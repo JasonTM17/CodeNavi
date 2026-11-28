@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CodeNavi — Algorithms, SQL, System Design &amp; Design Patterns</title>
+  <link rel="stylesheet" href="/codenavi/src/styles/tokens.css">
+  <link rel="stylesheet" href="/codenavi/src/styles/layout.css">
+  <link rel="stylesheet" href="/codenavi/src/styles/studios.css">
+  <style>body{margin:0;background:#eef2f7}</style>
+</head>
+<body>
+  <section id="codenavi" class="cn-app" aria-label="CodeNavi">
+    <header class="cn-topbar">
+      <a class="cn-brand" href="/codenavi"><span class="cn-mark" aria-hidden="true">&lt;/&gt;</span><span>Code<span class="cn-accent">Navi</span></span></a>
+      <nav class="cn-nav" aria-label="CodeNavi">
+        <a data-nav="practice" href="/codenavi">Luyện tập</a>
+        <a data-nav="history" href="/codenavi/history">Bài nộp</a>
+        <a data-nav="author" href="/codenavi/author">Biên soạn đề</a>
+      </nav>
+      <div class="cn-actions">
+        <select id="cn-locale" aria-label="Ngôn ngữ"><option value="vi">VI</option><option value="en">EN</option></select>
+        <button id="cn-theme" type="button" aria-label="Đổi giao diện sáng tối">◐</button>
+        <a id="cn-account" href="/codenavi/history">Đăng nhập</a>
+      </div>
+    </header>
+    <div id="cn-notice" class="cn-notice" role="status" aria-live="polite" hidden></div>
+    <main id="cn-main" tabindex="-1"><div class="cn-empty" role="status">Đang tải CodeNavi…</div></main>
+    <footer class="cn-footer">
+      <span>CodeNavi · Thuật toán, SQL, System Design &amp; Design Patterns</span>
+      <span><a href="https://github.com/JasonTM17/CodeNavi">Mã nguồn và giấy phép</a></span>
+    </footer>
+  </section>
+  <script type="module" src="/codenavi/src/main.mjs"></script>
+</body>
+</html>

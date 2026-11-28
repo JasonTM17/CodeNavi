@@ -1,0 +1,72 @@
+.cn-app {
+    --bg: #f6f8fc;
+    --panel: #fff;
+    --text: #17213a;
+    --muted: #66758d;
+    --line: #e1e7f0;
+    --accent: #465ee8;
+    --soft: #edf0ff;
+    --code: #f8fafc;
+    --ok: #12805c;
+    --ok-soft: #e6f7f1;
+    --warn: #b4690e;
+    --warn-soft: #fef6e6;
+    --danger: #c5304f;
+    --danger-soft: #fdeef2;
+    color: var(--text);
+    background: var(--bg);
+    font:
+        15px/1.65 system-ui,
+        sans-serif;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    margin: 20px auto;
+    max-width: 1480px;
+    min-height: 75vh;
+    overflow: hidden;
+    box-shadow: 0 12px 45px #18264008;
+}
+.cn-app[data-theme='dark'] {
+    --bg: #0f172a;
+    --panel: #162033;
+    --text: #e6edf8;
+    --muted: #a5b2ca;
+    --line: #2d3b55;
+    --accent: #8da2ff;
+    --soft: #223052;
+    --code: #0b1322;
+    --ok: #34d399;
+    --ok-soft: #103229;
+    --warn: #fbbf24;
+    --warn-soft: #33250c;
+    --danger: #fb7185;
+    --danger-soft: #3b1420;
+}
+.cn-app * {
+    box-sizing: border-box;
+}
+.cn-app a {
+    color: inherit;
+    text-decoration: none;
+}
+.cn-app button,
+.cn-app input,
+.cn-app select,
+.cn-app textarea {
+    font: inherit;
+}
+.cn-app button,
+.cn-app select {
+    cursor: pointer;
+}
+.cn-app button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+.cn-app :focus-visible {
+    outline: 3px solid #8da2ff;
+    outline-offset: 3px;
+}
+.cn-app [hidden] {
+    display: none !important;
+}
