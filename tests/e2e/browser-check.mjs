@@ -174,6 +174,20 @@ async function attachInterceptor(context) {
             if (!state.capabilityAvailable || !state.customRunAvailable || state.sqlCapabilityOverride) {
                 const realRes = await route.fetch();
                 const data = await realRes.json();
+                if (state.sqlCapabilityOverride) {
+                    for (const dialect of ['postgresql', 'mysql']) {
+                        if (!data.capabilities.some((c) => c.mode === 'sql_query' && c.runtimeId === dialect)) {
+                            data.capabilities.push({
+                                mode: 'sql_query',
+                                runtimeId: dialect,
+                                available: true,
+                                customRunAvailable: false,
+                                version: 'codenavi-sql/1',
+                                runtimeDigest: `sha256:${'0'.repeat(64)}`,
+                            });
+                        }
+                    }
+                }
                 for (const item of data.capabilities) {
                     if (!state.capabilityAvailable) item.available = false;
                     if (!state.customRunAvailable) item.customRunAvailable = false;
@@ -251,6 +265,24 @@ async function attachInterceptor(context) {
             return route.fulfill({ status: 202, contentType: 'application/json; charset=utf-8', body: JSON.stringify(rec) });
         }
 
+        if (state.historyMockMode && path === '/submissions/fixture-history-1') {
+            return route.fulfill({
+                status: 200,
+                contentType: 'application/json; charset=utf-8',
+                body: JSON.stringify({
+                    recordId: 'fixture-history-1',
+                    problemId: 8,
+                    revisionId: 'rev-8',
+                    runtimeId: 'python',
+                    purpose: 'submit',
+                    lifecycle: 'finished',
+                    verdict: 'AC',
+                    createdAt: '2026-11-27T09:30:00.000Z',
+                    source: '# Fixture submission\n',
+                }),
+            });
+        }
+
         if (/^\/submissions\/fixture-record-/.test(path)) {
             if (path.endsWith('/cancel')) {
                 const id = path.split('/')[2];
@@ -265,22 +297,6 @@ async function attachInterceptor(context) {
                     status: 200,
                     contentType: 'application/json; charset=utf-8',
                     body: JSON.stringify({ ...old, sequence: 2, lifecycle: 'canceled', verdict: 'SE', reasonCode: 'CANCELED' }),
-                });
-            }
-            if (state.historyMockMode && path === '/submissions/fixture-history-1') {
-                return route.fulfill({
-                    status: 200,
-                    contentType: 'application/json; charset=utf-8',
-                    body: JSON.stringify({
-                        recordId: 'fixture-history-1',
-                        problemId: 8,
-                        runtimeId: 'python',
-                        purpose: 'submit',
-                        lifecycle: 'finished',
-                        verdict: 'AC',
-                        createdAt: '2026-11-27T09:30:00.000Z',
-                        source: '# Fixture submission\n',
-                    }),
                 });
             }
             state.polls++;
@@ -581,7 +597,7 @@ try {
     await check('account switch clears visible source without overwriting either account draft', async () => {
         const s1 = { domainId: 'default', user: { id: 1, name: 'Dev Engineer' } };
         const s2 = { domainId: 'default', user: { id: 29, name: 'Học viên Bình' }, csrfToken: 'switch-csrf', permissions: { author: false, publish: false } };
-        const p8 = { problemId: 8, revisionId: '00000000-0000-4000-8000-000000000008' };
+        const p8 = { problemId: 8, revisionId: '00000000-0000-4000-8000-000000000008', mode: algoManifest.mode };
         const oldKey = draftKey(s1, p8, 'python');
         const newKey = draftKey(s2, p8, 'python');
         await workspace.getByRole('combobox', { name: 'Ngôn ngữ hoặc hệ SQL' }).selectOption('python');
@@ -597,9 +613,12 @@ try {
             assert.deepEqual(drafts, ['# independent Python draft\n', '# prior Bình draft\n']);
             await snapshot(workspace, '1440-account-switch');
             await workspace.reload();
+            await workspace.locator('#cn-account').filter({ hasText: 'Học viên Bình' }).waitFor();
+            await workspace.getByRole('combobox', { name: 'Ngôn ngữ hoặc hệ SQL' }).selectOption('python');
             assert.equal(await workspace.getByRole('textbox', { name: 'Mã nguồn lời giải' }).inputValue(), '# prior Bình draft\n');
         } finally {
             state.sessionOverride = null;
+            await workspace.close();
         }
     });
 
@@ -742,8 +761,8 @@ try {
         context.setDefaultTimeout(10000);
         await attachInterceptor(context);
         state.customXssFixtureMode = true;
-        const p1 = { problemId: 8, revisionId: '00000000-0000-4000-8000-000000000008' };
-        const p2 = { problemId: 8, revisionId: 'fixture-revision-algorithm-v2' };
+        const p1 = { problemId: 8, revisionId: '00000000-0000-4000-8000-000000000008', mode: algoManifest.mode };
+        const p2 = { problemId: 8, revisionId: 'fixture-revision-algorithm-v2', mode: algoManifest.mode };
         const accountA = { domainId: 'default', user: { id: 1, name: 'Dev Engineer' } };
         const accountB = { domainId: 'default', user: { id: 29, name: 'Học viên Bình' }, csrfToken: 'c-b', permissions: { author: false } };
         const pythonDraft = '[{"$int64":"9007199254740993"},-0.0,null]\n';
@@ -755,6 +774,7 @@ try {
             const choice = page.getByRole('combobox', { name: 'Dữ liệu để chạy', exact: true });
             const input = page.getByRole('textbox', { name: 'Dữ liệu tùy chọn', exact: true });
             const runtime = page.getByRole('combobox', { name: 'Ngôn ngữ hoặc hệ SQL' });
+            await runtime.selectOption('python');
             await choice.selectOption('custom');
             await input.fill(pythonDraft);
             const pythonKey = customInputDraftKey(accountA, p1, 'python');
@@ -767,11 +787,13 @@ try {
             state.problem8RevisionOverride = p2.revisionId;
             const nextRevisionKey = customInputDraftKey(accountA, p2, 'python');
             await page.reload();
+            await runtime.selectOption('python');
             await choice.selectOption('custom');
             assert.notEqual(await input.inputValue(), pythonDraft);
             await input.fill(nextRevisionDraft);
             state.problem8RevisionOverride = null;
             await page.reload();
+            await runtime.selectOption('python');
             await choice.selectOption('custom');
             assert.equal(await input.inputValue(), pythonDraft);
             const accountBKey = customInputDraftKey(accountB, p1, 'python');
@@ -790,6 +812,8 @@ try {
             );
             await snapshot(page, '1440-custom-account-switch');
             await page.reload();
+            await page.locator('#cn-account').filter({ hasText: 'Học viên Bình' }).waitFor();
+            await runtime.selectOption('python');
             await choice.selectOption('custom');
             assert.equal(await input.inputValue(), accountBDraft);
         } finally {
@@ -946,8 +970,8 @@ try {
         await page.getByRole('button', { name: 'Đặt lại', exact: true }).click();
         await page.getByRole('button', { name: 'Nộp bài →', exact: true }).click();
         await page.locator('.cn-sd-stamp.crashed').waitFor();
-        await page.locator('.cn-sd-node.bottleneck[data-node-id="db"]').waitFor();
-        await page.getByRole('button', { name: /Nút sập đầu tiên: db/i }).waitFor();
+        await page.locator('.cn-sd-node.bottleneck[data-node-id="app"]').waitFor();
+        await page.getByRole('button', { name: /Nút sập đầu tiên: app/i }).waitFor();
         await noOverflow(page);
         await page.close();
     });
@@ -1021,6 +1045,44 @@ try {
         await page.locator('.cn-ps-uml-svg').waitFor();
         await noOverflow(page);
         await mobile.close();
+    });
+
+    await check('REAL Algorithm Submit (#8) records AC in /history and marks solved in catalog', async () => {
+        const page = await openPage(desktop, '/problems/8');
+        page.on('dialog', (d) => d.accept());
+        await page.getByRole('combobox', { name: 'Ngôn ngữ hoặc hệ SQL' }).selectOption('javascript');
+        await page.getByRole('textbox', { name: 'Mã nguồn lời giải' }).fill(algoManifest.referenceSolutions.javascript);
+        await page.getByRole('button', { name: 'Nộp bài →', exact: true }).click();
+        await page.locator('.cn-verdict').filter({ hasText: /^AC$/ }).waitFor();
+        await page.getByText('Dữ liệu của bộ test ẩn được bảo vệ.', { exact: true }).waitFor();
+
+        await page.goto(`${origin}${base}/history?problemId=8`);
+        await page.locator('.cn-table tbody tr').first().waitFor();
+        await page.getByRole('button', { name: 'Chi tiết', exact: true }).first().click();
+        await page.getByRole('heading', { name: 'Mã nguồn đã nộp' }).waitFor();
+        assert.equal(await page.locator('.cn-history-section pre').textContent(), algoManifest.referenceSolutions.javascript);
+
+        await page.goto(`${origin}${base}?q=${encodeURIComponent(algoManifest.title)}`);
+        await page.locator('.cn-table tbody tr[data-problem-id="8"]').waitFor();
+        const solvedCell = await page.locator('.cn-table tbody tr[data-problem-id="8"] td').first().textContent();
+        assert.equal(solvedCell, '✓');
+        await page.close();
+    });
+
+    await check('REAL Bookmark persistence and /author real revision list without mocks', async () => {
+        const page = await openPage(desktop, '/problems/8');
+        const starBtn = page.getByRole('button', { name: 'Lưu bài tập', exact: true });
+        await starBtn.click();
+        await page.locator('button[aria-label="Lưu bài tập"]').filter({ hasText: '★' }).waitFor();
+        await page.reload();
+        await page.locator('button[aria-label="Lưu bài tập"]').filter({ hasText: '★' }).waitFor();
+
+        await page.goto(`${origin}${base}/author?problemId=41`);
+        const section = page.getByRole('region', { name: 'Lịch sử phiên bản đề', exact: true });
+        await section.getByText('Trang 1 · 1 phiên bản', { exact: true }).waitFor();
+        await section.locator('tbody .cn-revision-id').first().waitFor();
+        await noOverflow(page);
+        await page.close();
     });
 
     assert.deepEqual(errors, [], 'Browser application must not throw uncaught errors');

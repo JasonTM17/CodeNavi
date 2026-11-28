@@ -29,7 +29,12 @@ import { createPatternBlueprint, renderPatternVerdict } from '../design-patterns
 
 export async function renderWorkspaceView(main, app, pid) {
     const problem = await api(`/problems/${pid}`);
-    let runtime = problem.runtimes[0];
+    let runtime =
+        problem.runtimes.find((r) =>
+            clientState.capabilities.some(
+                (c) => c.mode === problem.mode && c.runtimeId === r && c.available,
+            ),
+        ) || problem.runtimes[0];
     let dirty = false;
     let pendingOperation;
     let current;
