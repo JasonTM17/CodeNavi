@@ -1,6 +1,7 @@
 import { el, button, pre, empty, showTable, notice, toast, formatDateTime, verdictBadge, pagination, runOutputBlock, setActiveNav, skeleton } from '../../core/dom.mjs';
 import { t, RUNTIME_LABELS, errorMessage } from '../../core/i18n.mjs';
 import { api, base, guardedApi, clientState } from '../../core/api.mjs';
+import { renderProfileStrip } from '../profile/profile-strip.mjs';
 
 // Read-only Monaco in the detail drawer uses the same host-injected lazy loader
 // pattern as the workspace (replicated locally to avoid cross-worker coupling).
@@ -83,6 +84,7 @@ export async function renderHistoryView(main) {
     let requestSeq = 0;
     let activeController = null;
     let monacoEditor = null;
+    let stripHandle = null;
 
     const root = el('section', { class: 'cn-history-section' });
     const toolbar = el('div', { class: 'cn-filters' });
@@ -443,6 +445,8 @@ export async function renderHistoryView(main) {
             requestSeq++; // invalidate any in-flight load
             activeController?.abort();
             disposeMonaco();
+            stripHandle?.dispose();
+            stripHandle = null;
         },
     };
 
@@ -462,6 +466,13 @@ export async function renderHistoryView(main) {
         );
         return view;
     }
+
+    // Phase 08 (idea 11): engagement strip above the toolbar — streaks/XP/badges
+    // derived from existing /submissions + /leaderboard data. Self-contained:
+    // it never blocks the list below and is torn down with the view.
+    const stripHost = el('div', { class: 'cn-profile-strip-host' });
+    root.insertBefore(stripHost, toolbar);
+    stripHandle = renderProfileStrip(stripHost);
 
     await load();
     return view;

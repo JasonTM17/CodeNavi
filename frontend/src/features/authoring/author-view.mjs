@@ -9,9 +9,11 @@ import {
     formatDateTime,
     setActiveNav,
     skeleton,
+    markdown,
 } from '../../core/dom.mjs';
 import { t, errorMessage } from '../../core/i18n.mjs';
 import { api, base, freshSession, clientState } from '../../core/api.mjs';
+import { createSplitPane } from '../../components/split-pane.mjs';
 
 // L2: raw revision/lifecycle codes surfaced by the backend, localized in place.
 const CODE_LABELS = {
@@ -53,8 +55,13 @@ function clearFieldError(input, error) {
 export async function renderAuthorView(main) {
     setActiveNav('author');
     let disposed = false;
+    let previewTimer = 0;
+    let statementSplit = null;
     const dispose = () => {
         disposed = true;
+        clearTimeout(previewTimer);
+        statementSplit?.dispose();
+        statementSplit = null;
     };
     if (!clientState.session?.permissions?.author) {
         main.replaceChildren(
@@ -100,6 +107,124 @@ export async function renderAuthorView(main) {
     const form = el('form', { class: 'cn-form', novalidate: true });
     const title = el('input', { class: 'cn-input', required: true, maxLength: 300 });
     const statement = el('textarea', { class: 'cn-input', required: true });
+    const statementEn = el('textarea', { class: 'cn-input', spellcheck: false });
+
+    // --- Phase 08 (research/06 idea 19): split-view statement editor with a
+    // live Markdown preview. The preview goes through core markdown(), whose
+    // whitelist forbids script/img/svg and non-https links — built via el() only.
+    // VI/EN tabs switch both the edited textarea and the rendered preview.
+    const statementViWrap = el('div', { class: 'cn-field-wrap', role: 'tabpanel' }, [
+        ...field(t('Mô tả tiếng Việt', 'Vietnamese statement'), statement),
+    ]);
+    const statementEnWrap = el('div', { class: 'cn-field-wrap', role: 'tabpanel', hidden: true }, [
+        ...field(t('Mô tả tiếng Anh', 'English statement'), statementEn),
+    ]);
+    let statementLang = 'vi';
+    const previewHost = el('div', {
+        class: 'cn-author-preview',
+        role: 'region',
+        'aria-label': t('Xem trước đề bài', 'Statement preview'),
+    });
+    previewHost.style.cssText = [
+        'min-width:0',
+        'max-height:420px',
+        'overflow:auto',
+        'padding:var(--space-4)',
+        'border:1px solid var(--line)',
+        'border-radius:var(--radius-md)',
+        'background:var(--code)',
+    ].join(';');
+
+    function updatePreview() {
+        if (disposed) return;
+        const source = statementLang === 'en' ? statementEn.value : statement.value;
+        previewHost.replaceChildren(
+            source.trim()
+                ? markdown(source)
+                : el('p', {
+                      class: 'cn-result-meta',
+                      text: t('Bản xem trước sẽ hiển thị tại đây.', 'The rendered preview will appear here.'),
+                  }),
+        );
+    }
+    function schedulePreview() {
+        clearTimeout(previewTimer);
+        previewTimer = setTimeout(updatePreview, 120);
+    }
+    statement.addEventListener('input', schedulePreview);
+    statementEn.addEventListener('input', schedulePreview);
+
+    const tabVi = el('button', {
+        type: 'button',
+        role: 'tab',
+        id: 'cn-author-statement-tab-vi',
+        class: 'cn-button primary',
+        'aria-selected': 'true',
+        text: t('Tiếng Việt', 'Vietnamese'),
+    });
+    const tabEn = el('button', {
+        type: 'button',
+        role: 'tab',
+        id: 'cn-author-statement-tab-en',
+        class: 'cn-button',
+        'aria-selected': 'false',
+        text: t('Tiếng Anh', 'English'),
+    });
+    function setStatementLang(lang) {
+        statementLang = lang === 'en' ? 'en' : 'vi';
+        const vi = statementLang === 'vi';
+        statementViWrap.hidden = !vi;
+        statementEnWrap.hidden = vi;
+        tabVi.classList.toggle('primary', vi);
+        tabEn.classList.toggle('primary', !vi);
+        tabVi.setAttribute('aria-selected', String(vi));
+        tabEn.setAttribute('aria-selected', String(!vi));
+        updatePreview();
+    }
+    tabVi.addEventListener('click', () => setStatementLang('vi'));
+    tabEn.addEventListener('click', () => setStatementLang('en'));
+    const statementTabs = el('div', {
+        class: 'cn-author-tabs',
+        role: 'tablist',
+        'aria-label': t('Ngôn ngữ đề bài', 'Statement language'),
+    });
+    statementTabs.style.cssText = 'display:flex;gap:var(--space-2);flex-wrap:wrap;margin:var(--space-4) 0 0';
+    statementTabs.append(tabVi, tabEn);
+    statementViWrap.setAttribute('aria-labelledby', 'cn-author-statement-tab-vi');
+    statementEnWrap.setAttribute('aria-labelledby', 'cn-author-statement-tab-en');
+
+    const editorPane = el('div', { class: 'cn-author-editor-pane' });
+    editorPane.style.cssText = 'min-width:0';
+    editorPane.append(statementTabs, statementViWrap, statementEnWrap);
+    const previewLabel = el('p', {
+        class: 'cn-result-meta',
+        text: t('Xem trước trực tiếp (Markdown an toàn)', 'Live preview (safe Markdown)'),
+        style: 'margin:var(--space-4) 0 var(--space-2);font-weight:var(--w-600);color:var(--text)',
+    });
+    const previewPane = el('div', { class: 'cn-author-preview-pane' });
+    previewPane.style.cssText = 'min-width:0';
+    previewPane.append(previewLabel, previewHost);
+    const statementSplitHost = el('div', { class: 'cn-author-split' });
+    statementSplitHost.style.cssText = [
+        'display:grid',
+        'grid-template-columns:minmax(0,1fr) minmax(0,1fr)',
+        'gap:var(--space-4)',
+        'align-items:start',
+        'min-width:0',
+    ].join(';');
+    statementSplitHost.append(editorPane, previewPane);
+    // Reuses the phase-03 persisted split pane; <=740px it collapses to a
+    // stacked single column (anti-pattern 13), ratio under codenavi.* key.
+    statementSplit = createSplitPane({
+        container: statementSplitHost,
+        first: editorPane,
+        second: previewPane,
+        defaultRatio: 0.5,
+        minFirst: 240,
+        minSecond: 240,
+        storageKey: 'codenavi.authorStatementSplit',
+    });
+    updatePreview();
     const raw = el('textarea', {
         class: 'cn-input cn-pre',
         spellcheck: false,
@@ -270,6 +395,8 @@ export async function renderAuthorView(main) {
             raw.value = stringifyJson(m, 2);
             title.value = m.title || '';
             statement.value = m.statement?.vi || '';
+            statementEn.value = m.statement?.en || '';
+            updatePreview();
             status.textContent = t(
                 'Đã đọc gói đề. Lưu bản nháp trước khi kiểm định.',
                 'Package loaded. Save a draft before validation.',
@@ -323,7 +450,7 @@ export async function renderAuthorView(main) {
             fileError,
         ]),
         ...field(t('Tên bài', 'Title'), title),
-        ...field(t('Mô tả tiếng Việt', 'Vietnamese statement'), statement),
+        statementSplitHost,
         advanced,
         el('div', { class: 'cn-form-actions' }, [save, validate, publish, archive]),
         status,
@@ -351,6 +478,8 @@ export async function renderAuthorView(main) {
             await freshSession(main);
             manifest.title = title.value;
             manifest.statement = { ...manifest.statement, vi: statement.value };
+            if (statementEn.value.trim()) manifest.statement.en = statementEn.value;
+            else delete manifest.statement.en;
             const result = await api(
                 problemId ? `/authoring/problems/${problemId}/revisions` : '/authoring/problems',
                 { manifest },
@@ -402,6 +531,8 @@ export async function renderAuthorView(main) {
             raw.value = stringifyJson(result.manifest, 2);
             title.value = result.manifest.title;
             statement.value = result.manifest.statement.vi;
+            statementEn.value = result.manifest.statement.en || '';
+            updatePreview();
             status.textContent = `${codeLabel(result.status)} · ${result.digest}`;
         } catch (error) {
             if (disposed) return { dispose };

@@ -3,6 +3,7 @@ import { el, empty, showTable, button, formatDateTime, setActiveNav, skeleton } 
 import { t, errorMessage } from '../../core/i18n.mjs';
 
 import { api } from '../../core/api.mjs';
+import { renderProfileStrip } from '../profile/profile-strip.mjs';
 
 // Skeleton rows are unstyled in the stylesheets, so give them a minimal local
 // treatment (token colors only) to make loading visible in both themes.
@@ -26,9 +27,15 @@ export async function renderLeaderboardView(main) {
     const section = el('section', { class: 'cn-leaderboard-section' }, [
         el('h1', { text: t('Bảng xếp hạng luyện tập', 'Practice leaderboard') }),
     ]);
+    const stripHost = el('div', { class: 'cn-profile-strip-host' });
     const content = el('div');
-    section.append(content);
+    section.append(stripHost, content);
     main.replaceChildren(section);
+
+    // Phase 08 (idea 11): engagement strip (streaks/XP/badges) derived from
+    // existing /submissions + /leaderboard data. Self-hides when signed out and
+    // is torn down with the view.
+    const stripHandle = renderProfileStrip(stripHost);
 
     async function load() {
         const requestId = ++requestSeq;
@@ -105,6 +112,7 @@ export async function renderLeaderboardView(main) {
         dispose() {
             requestSeq++; // invalidate any in-flight load
             activeController?.abort();
+            stripHandle.dispose();
         },
     };
 }
