@@ -1,0 +1,347 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { test } from 'node:test';
+import {
+    COMPONENT_CATALOG,
+    COMPONENT_TYPES,
+    TIERS,
+    convexQueueLatencyMs,
+    simulateArchitecture,
+    validateTopologySource,
+} from '../../packages/judge-sysdesign/src/index.ts';
+import type { SystemDesignSpec } from '../../packages/judge-sysdesign/src/index.ts';
+import {
+    createSysDesignExecutor,
+    registerSysDesignExecutor,
+    runStartupAttestation,
+} from '../../backend/src/modules/judges/sysdesign-executor.ts';
+
+const require = createRequire(import.meta.url);
+const contracts = require('../../packages/contracts/index.cjs');
+
+const EXPECTED_COMPONENTS = [
+    'client_ingress', 'dns_cdn', 'guardrail_waf', 'api_gateway', 'load_balancer',
+    'app_server', 'worker_pool', 'pgbouncer_pooler', 'redis_cache', 'message_queue',
+    'primary_db', 'read_replica', 'sharded_db', 'search_index', 'object_storage',
+    'vector_db', 'llm_router',
+];
+
+function baseSpec(overrides: Partial<SystemDesignSpec> = {}): SystemDesignSpec {
+    return {
+        version: 1,
+        world: 'test-world',
+        worldTitle: 'Test World',
+        scenarioBrief: 'Unit test scenario.',
+        sla: {
+            maxP95Ms: 140,
+            maxP99Ms: 280,
+            maxErrorRate: 0.02,
+            minAvailability: 0.98,
+            hardBudgetUsd: 500,
+            silverBudgetUsd: 400,
+            goldBudgetUsd: 300,
+        },
+        allowedComponents: [...EXPECTED_COMPONENTS] as any,
+        publicWaves: [{ id: 'pub-1', title: 'Public Wave', visibility: 'public', durationTicks: 5, rps: 1000, readRatio: 0.9 }],
+        hiddenWaves: [{ id: 'hid-1-CANARY', title: 'Hidden Wave', visibility: 'hidden', durationTicks: 6, rps: 1500, readRatio: 0.9 }],
+        starterTopology: {
+            nodes: [
+                { id: 'ingress', type: 'client_ingress' },
+                { id: 'app', type: 'app_server', tier: 't1_starter', replicas: 1 },
+            ],
+            edges: [{ from: 'ingress', to: 'app' }],
+        },
+        ...overrides,
+    };
+}
+
+test('catalog defines all 17 cloud & AI/RAG components with 4 pricing/capacity tiers', () => {
+    assert.equal(COMPONENT_TYPES.length, 17);
+    for (const c of EXPECTED_COMPONENTS) {
+        assert.ok(Object.hasOwn(COMPONENT_CATALOG, c), `Missing component ${c}`);
+        for (const tier of TIERS) {
+            const spec = COMPONENT_CATALOG[c as keyof typeof COMPONENT_CATALOG].tiers[tier];
+            assert.ok(Number.isFinite(spec.monthlyCostUsd) && spec.monthlyCostUsd >= 0);
+            assert.ok(Number.isFinite(spec.capacityRps) && spec.capacityRps > 0);
+            assert.ok(Number.isFinite(spec.baseLatencyMs) && spec.baseLatencyMs > 0);
+        }
+    }
+});
+
+test('validateTopologySource enforces bounds (<=40 nodes, <=80 edges), cycles, allowedComponents, and reachability', () => {
+    assert.throws(() => validateTopologySource('{bad json'), { code: 'INVALID_TOPOLOGY_JSON' });
+
+    const fortyOne = {
+        nodes: [
+            { id: 'ingress', type: 'client_ingress' },
+            ...Array.from({ length: 40 }, (_, i) => ({ id: `app-${i}`, type: 'app_server' })),
+        ],
+        edges: [{ from: 'ingress', to: 'app-0' }],
+    };
+    assert.throws(() => validateTopologySource(JSON.stringify(fortyOne)), { code: 'NODE_LIMIT_EXCEEDED' });
+
+    const manyNodes = Array.from({ length: 15 }, (_, i) => ({
+        id: i === 0 ? 'ingress' : `n-${i}`,
+        type: i === 0 ? 'client_ingress' : 'app_server',
+    }));
+    const eightyOneEdges = [];
+    for (let i = 0; i < manyNodes.length && eightyOneEdges.length < 81; i++) {
+        for (let k = i + 1; k < manyNodes.length && eightyOneEdges.length < 81; k++) {
+            eightyOneEdges.push({ from: manyNodes[i].id, to: manyNodes[k].id });
+        }
+    }
+    assert.throws(
+        () => validateTopologySource(JSON.stringify({ nodes: manyNodes, edges: eightyOneEdges })),
+        { code: 'EDGE_LIMIT_EXCEEDED' },
+    );
+
+    assert.throws(
+        () =>
+            validateTopologySource(
+                JSON.stringify({
+                    nodes: [
+                        { id: 'ingress', type: 'client_ingress' },
+                        { id: 'llm', type: 'llm_router' },
+                    ],
+                    edges: [{ from: 'ingress', to: 'llm' }],
+                }),
+                ['client_ingress', 'app_server'],
+            ),
+        { code: 'DISALLOWED_COMPONENT' },
+    );
+
+    assert.throws(
+        () =>
+            validateTopologySource(
+                JSON.stringify({
+                    nodes: [
+                        { id: 'ingress', type: 'client_ingress' },
+                        { id: 'a', type: 'app_server' },
+                        { id: 'b', type: 'primary_db' },
+                    ],
+                    edges: [
+                        { from: 'ingress', to: 'a' },
+                        { from: 'a', to: 'b' },
+                        { from: 'b', to: 'a' },
+                    ],
+                }),
+            ),
+        { code: 'TOPOLOGY_CYCLE_DETECTED' },
+    );
+
+    assert.throws(
+        () => validateTopologySource(JSON.stringify({ nodes: [{ id: 'app', type: 'app_server' }], edges: [] })),
+        { code: 'MISSING_INGRESS' },
+    );
+
+    assert.throws(
+        () =>
+            validateTopologySource(
+                JSON.stringify({
+                    nodes: [
+                        { id: 'ingress', type: 'client_ingress' },
+                        { id: 'app', type: 'app_server' },
+                    ],
+                    edges: [],
+                }),
+            ),
+        { code: 'NO_SERVICE_REACHABILITY' },
+    );
+});
+
+test('convex queueing latency matches L = L0 * (1 + rho^2 / (2 * (1 - min(rho, 0.995))))', () => {
+    assert.equal(convexQueueLatencyMs(10, 0), 10);
+    assert.equal(convexQueueLatencyMs(10, 0.5), 12.5);
+    assert.ok(Math.abs(convexQueueLatencyMs(10, 0.9) - 50.5) < 1e-9);
+    assert.ok(Math.abs(convexQueueLatencyMs(10, 1.0) - 1010) < 1e-6);
+    assert.ok(Math.abs(convexQueueLatencyMs(10, 1.5) - 2260) < 1e-6);
+});
+
+test('physics triggers and mitigates CONN_POOL_EXHAUSTED, RETRY_STORM_CASCADE, CACHE_STAMPEDE_OVERLOAD, QUEUE_BACKLOG_OVERFLOW, HOT_SHARD_SKEW, SPOF_DURING_FAILOVER, and TOKEN_BUDGET_BLOWOUT', () => {
+    const poolSpec = baseSpec({ hiddenWaves: [{ id: 'hid-pool', visibility: 'hidden', durationTicks: 4, rps: 1500, readRatio: 0.9 }] });
+    const badPool = {
+        nodes: [
+            { id: 'ingress', type: 'client_ingress' },
+            { id: 'app', type: 'app_server', tier: 't1_starter', replicas: 6, config: { dbPoolSize: 30 } },
+            { id: 'cache', type: 'redis_cache', tier: 't1_starter', replicas: 1, config: { ttlSeconds: 60, singleflightLock: true } },
+            { id: 'db', type: 'primary_db', tier: 't1_starter', replicas: 1 },
+        ],
+        edges: [{ from: 'ingress', to: 'app' }, { from: 'app', to: 'cache' }, { from: 'app', to: 'db' }],
+    };
+    const rBadPool = simulateArchitecture(poolSpec, JSON.stringify(badPool), { purpose: 'submit' });
+    assert.equal(rBadPool.verdict, 'WA');
+    assert.equal(rBadPool.reasonCode, 'CONN_POOL_EXHAUSTED');
+
+    const goodPool = {
+        nodes: [...badPool.nodes.slice(0, 3), { id: 'pgb', type: 'pgbouncer_pooler', tier: 't1_starter', replicas: 1 }, badPool.nodes[3]],
+        edges: [{ from: 'ingress', to: 'app' }, { from: 'app', to: 'cache' }, { from: 'app', to: 'pgb' }, { from: 'pgb', to: 'db' }],
+    };
+    assert.equal(simulateArchitecture(poolSpec, JSON.stringify(goodPool), { purpose: 'submit' }).verdict, 'AC');
+
+    const retrySpec = baseSpec({ hiddenWaves: [{ id: 'hid-retry', visibility: 'hidden', durationTicks: 6, rps: 2500, readRatio: 0.5 }] });
+    const badRetry = {
+        nodes: [
+            { id: 'ingress', type: 'client_ingress' },
+            { id: 'app', type: 'app_server', tier: 't2_standard', replicas: 2, config: { retryPolicy: 'immediate' } },
+            { id: 'db', type: 'primary_db', tier: 't1_starter', replicas: 1 },
+        ],
+        edges: [{ from: 'ingress', to: 'app' }, { from: 'app', to: 'db' }],
+    };
+    assert.equal(simulateArchitecture(retrySpec, JSON.stringify(badRetry), { purpose: 'submit' }).reasonCode, 'RETRY_STORM_CASCADE');
+
+    const stampedeSpec = baseSpec({
+        publicWaves: [{ id: 'pub-stamp', visibility: 'public', durationTicks: 6, rps: 3000, readRatio: 0.95, cacheBustTick: 2 }],
+        hiddenWaves: [{ id: 'hid-stamp', visibility: 'hidden', durationTicks: 6, rps: 3500, readRatio: 0.95, fault: { kind: 'cache_flush', startTick: 2, endTick: 2 } }],
+    });
+    const badStampede = {
+        nodes: [
+            { id: 'ingress', type: 'client_ingress' },
+            { id: 'app', type: 'app_server', tier: 't2_standard', replicas: 2 },
+            { id: 'cache', type: 'redis_cache', tier: 't1_starter', replicas: 1, config: { ttlSeconds: 60, singleflightLock: false } },
+            { id: 'db', type: 'primary_db', tier: 't1_starter', replicas: 1 },
+        ],
+        edges: [{ from: 'ingress', to: 'app' }, { from: 'app', to: 'cache' }, { from: 'app', to: 'db' }],
+    };
+    assert.equal(simulateArchitecture(stampedeSpec, JSON.stringify(badStampede), { purpose: 'submit' }).reasonCode, 'CACHE_STAMPEDE_OVERLOAD');
+
+    const queueSpec = baseSpec({ hiddenWaves: [{ id: 'hid-q', visibility: 'hidden', durationTicks: 6, rps: 1200, readRatio: 0.2 }] });
+    const badQueue = {
+        nodes: [
+            { id: 'ingress', type: 'client_ingress' },
+            { id: 'app', type: 'app_server', tier: 't2_standard', replicas: 1 },
+            { id: 'mq', type: 'message_queue', tier: 't1_starter', replicas: 1, config: { queueMaxDepth: 1500 } },
+            { id: 'db', type: 'primary_db', tier: 't1_starter', replicas: 1 },
+        ],
+        edges: [{ from: 'ingress', to: 'app' }, { from: 'app', to: 'mq' }, { from: 'app', to: 'db' }],
+    };
+    assert.equal(simulateArchitecture(queueSpec, JSON.stringify(badQueue), { purpose: 'submit' }).reasonCode, 'QUEUE_BACKLOG_OVERFLOW');
+
+    const shardSpec = baseSpec({
+        sla: { maxP95Ms: 140, maxErrorRate: 0.02, hardBudgetUsd: 700, goldBudgetUsd: 500 },
+        hiddenWaves: [{ id: 'hid-shard', visibility: 'hidden', durationTicks: 6, rps: 3000, readRatio: 0.5, hotKeySkew: 0.7, fault: { kind: 'hot_tenant_spike', startTick: 1, endTick: 5 } }],
+    });
+    const badShard = {
+        nodes: [
+            { id: 'ingress', type: 'client_ingress' },
+            { id: 'app', type: 'app_server', tier: 't2_standard', replicas: 2 },
+            { id: 'sdb', type: 'sharded_db', tier: 't1_starter', replicas: 1, config: { shardCount: 4, shardKeyQuality: 'poor_hot_key' } },
+        ],
+        edges: [{ from: 'ingress', to: 'app' }, { from: 'app', to: 'sdb' }],
+    };
+    assert.equal(simulateArchitecture(shardSpec, JSON.stringify(badShard), { purpose: 'submit' }).reasonCode, 'HOT_SHARD_SKEW');
+
+    const chaosSpec = baseSpec({
+        hiddenWaves: [{ id: 'hid-az', visibility: 'hidden', durationTicks: 6, rps: 1000, readRatio: 0.9, fault: { kind: 'az_outage', startTick: 1, endTick: 4 } }],
+    });
+    const spofTopo = {
+        nodes: [
+            { id: 'ingress', type: 'client_ingress' },
+            { id: 'app', type: 'app_server', tier: 't2_standard', replicas: 2 },
+            { id: 'db', type: 'primary_db', tier: 't1_starter', replicas: 1, config: { standbyMultiAz: false } },
+        ],
+        edges: [{ from: 'ingress', to: 'app' }, { from: 'app', to: 'db' }],
+    };
+    assert.equal(simulateArchitecture(chaosSpec, JSON.stringify(spofTopo), { purpose: 'submit' }).reasonCode, 'SPOF_DURING_FAILOVER');
+
+    const aiSpec = baseSpec({
+        sla: { maxP95Ms: 250, maxErrorRate: 0.02, hardBudgetUsd: 400, goldBudgetUsd: 300 },
+        publicWaves: [{ id: 'pub-ai', visibility: 'public', durationTicks: 5, rps: 200, readRatio: 0.9, aiRatio: 0.9, avgTokensPerReq: 1500 }],
+        hiddenWaves: [{ id: 'hid-ai', visibility: 'hidden', durationTicks: 5, rps: 250, readRatio: 0.9, aiRatio: 0.9, avgTokensPerReq: 1500 }],
+    });
+    const blowoutAi = {
+        nodes: [
+            { id: 'ingress', type: 'client_ingress' },
+            { id: 'app', type: 'app_server', tier: 't1_starter', replicas: 1 },
+            { id: 'vec', type: 'vector_db', tier: 't1_starter', replicas: 1 },
+            { id: 'llm', type: 'llm_router', tier: 't2_standard', replicas: 1, config: { tieredRouting: false, maxTokensPerReq: 1500 } },
+            { id: 'db', type: 'primary_db', tier: 't1_starter', replicas: 1 },
+        ],
+        edges: [{ from: 'ingress', to: 'app' }, { from: 'app', to: 'vec' }, { from: 'app', to: 'llm' }, { from: 'app', to: 'db' }],
+    };
+    assert.equal(simulateArchitecture(aiSpec, JSON.stringify(blowoutAi), { purpose: 'submit' }).reasonCode, 'TOKEN_BUDGET_BLOWOUT');
+});
+
+test('stars, determinism, run vs submit privacy, and >120 tick downsampling conform strictly to @codenavi/contracts', () => {
+    const manyPublicWaves = Array.from({ length: 10 }, (_, i) => ({
+        id: `pub-${i + 1}`,
+        visibility: 'public' as const,
+        durationTicks: 20,
+        rps: 400,
+        readRatio: 0.9,
+    }));
+    const spec = baseSpec({
+        sla: { maxP95Ms: 150, maxErrorRate: 0.02, hardBudgetUsd: 200, silverBudgetUsd: 160, goldBudgetUsd: 130 },
+        publicWaves: manyPublicWaves,
+        hiddenWaves: [{ id: 'hid-1-CANARY', title: 'Hidden Wave', visibility: 'hidden', durationTicks: 5, rps: 500, readRatio: 0.9 }],
+    });
+    const topo = JSON.stringify({
+        nodes: [
+            { id: 'ingress', type: 'client_ingress' },
+            { id: 'app', type: 'app_server', tier: 't1_starter', replicas: 2 },
+            { id: 'db', type: 'primary_db', tier: 't1_starter', replicas: 1 },
+        ],
+        edges: [{ from: 'ingress', to: 'app' }, { from: 'app', to: 'db' }],
+    });
+    const s1 = simulateArchitecture(spec, topo, { purpose: 'submit' });
+    const s2 = simulateArchitecture(spec, topo, { purpose: 'submit' });
+    assert.equal(s1.verdict, 'AC');
+    assert.equal(s1.stars, 3);
+    assert.equal(s1.crashReport.digest, s2.crashReport.digest);
+    assert.equal(contracts.canonicalJson(s1.systemDesignPreview), contracts.canonicalJson(s2.systemDesignPreview));
+    assert.equal(s1.systemDesignPreview.timeline!.length, 120);
+    assert.equal(s1.systemDesignPreview.waves!.length, 10);
+    assert.equal(JSON.stringify(s1.systemDesignPreview).includes('hid-1-CANARY'), false);
+
+    const runRes = simulateArchitecture(spec, topo, { purpose: 'run' });
+    assert.equal(runRes.total, 10);
+    assert.equal(JSON.stringify(runRes.systemDesignPreview).includes('hid-1-CANARY'), false);
+    assert.doesNotThrow(() => contracts.sanitizeSystemDesignPreview(runRes.systemDesignPreview, 'run'));
+
+    const silverSpec = baseSpec({
+        sla: { maxP95Ms: 150, maxErrorRate: 0.02, hardBudgetUsd: 150, silverBudgetUsd: 110, goldBudgetUsd: 80 },
+        publicWaves: [{ id: 'pub-1', visibility: 'public', durationTicks: 5, rps: 400, readRatio: 0.9 }],
+        hiddenWaves: [{ id: 'hid-1', visibility: 'hidden', durationTicks: 5, rps: 500, readRatio: 0.9 }],
+    });
+    assert.equal(simulateArchitecture(silverSpec, topo, { purpose: 'submit' }).stars, 2);
+
+    const bronzeSpec = baseSpec({
+        sla: { maxP95Ms: 150, maxErrorRate: 0.02, hardBudgetUsd: 120, silverBudgetUsd: 90, goldBudgetUsd: 70 },
+        publicWaves: [{ id: 'pub-1', visibility: 'public', durationTicks: 5, rps: 400, readRatio: 0.9 }],
+        hiddenWaves: [{ id: 'hid-1', visibility: 'hidden', durationTicks: 5, rps: 500, readRatio: 0.9 }],
+    });
+    assert.equal(simulateArchitecture(bronzeSpec, topo, { purpose: 'submit' }).stars, 1);
+});
+
+test('sysdesign-executor self-attests, registers executor, and honors AbortSignal', async () => {
+    const att = runStartupAttestation();
+    assert.equal(att.passed, true);
+    assert.match(att.runtimeDigest, /^sha256:[0-9a-f]{64}$/);
+
+    const registered: any[] = [];
+    let disposed = false;
+    const mockService: any = {
+        registerExecutor(mode: string, runtimeId: string, executor: any) {
+            registered.push({ mode, runtimeId, executor });
+            return () => {
+                disposed = true;
+            };
+        },
+    };
+    const cleanup = registerSysDesignExecutor(mockService);
+    assert.equal(registered.length, 1);
+    assert.equal(registered[0].mode, 'system_design');
+    assert.equal(registered[0].runtimeId, 'sysdesign_sim');
+    assert.equal(registered[0].executor.verified, true);
+    assert.equal(registered[0].executor.cancellationSafe, true);
+    assert.equal(disposed, false);
+    cleanup();
+    assert.equal(disposed, true);
+
+    const exec = createSysDesignExecutor();
+    const abortCtrl = new AbortController();
+    abortCtrl.abort();
+    await assert.rejects(
+        exec({ mode: 'system_design', runtimeId: 'sysdesign_sim', purpose: 'submit', source: '{}', execution: { systemDesign: baseSpec() } }, abortCtrl.signal),
+        { code: 'ABORTED' },
+    );
+});
