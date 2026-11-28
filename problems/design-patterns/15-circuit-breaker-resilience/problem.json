@@ -1,0 +1,327 @@
+{
+  "contractVersion": 1,
+  "designPattern": {
+    "antiPattern": {
+      "name": "Monolithic Breaker Conditional",
+      "smell": "Single execute() switches on string state with subtle cooldown bugs"
+    },
+    "patternFamily": "resilience",
+    "patternId": "circuit-breaker-resilience",
+    "patternName": "Circuit Breaker (State)",
+    "phases": {
+      "phaseA": {
+        "description": "Trips after threshold failures and recovers after cooldown.",
+        "driver": {
+          "cpp": {
+            "body": "\nauto up = std::make_shared<MockUpstreamA>();\nCircuitBreaker cb(up, 2, 1000);\nassertEq(cb.execute(\"a\", 100), std::string(\"OK:a\"));\nup->fail = true;\nassertEq(cb.execute(\"b\", 200), std::string(\"UPSTREAM_ERROR\"));\nassertEq(cb.execute(\"c\", 300), std::string(\"UPSTREAM_ERROR\"));\nassertEq(cb.stateName(), std::string(\"OPEN\"));\nup->fail = false;\nassertEq(cb.execute(\"d\", 1300), std::string(\"OK:d\"));\ncheck(cb.stateName() == \"CLOSED\");\n",
+            "decl": "\nclass MockUpstreamA : public UpstreamService {\npublic:\n    bool fail = false;\n    int calls = 0;\n    std::string call(const std::string& p) override {\n        calls++;\n        return fail ? \"ERR_TIMEOUT\" : (\"OK:\" + p);\n    }\n};\n"
+          },
+          "java": {
+            "body": "\nMockUpstreamA up = new MockUpstreamA();\nCircuitBreaker cb = new CircuitBreaker(up, 2, 1000);\nassertEq.accept(cb.execute(\"a\", 100), \"OK:a\");\nup.fail = true;\nassertEq.accept(cb.execute(\"b\", 200), \"UPSTREAM_ERROR\");\nassertEq.accept(cb.execute(\"c\", 300), \"UPSTREAM_ERROR\");\nassertEq.accept(cb.stateName(), \"OPEN\");\nup.fail = false;\nassertEq.accept(cb.execute(\"d\", 1300), \"OK:d\");\ncheck.accept(\"CLOSED\".equals(cb.stateName()));\n",
+            "decl": "\n    static class MockUpstreamA implements UpstreamService {\n        boolean fail = false;\n        int calls = 0;\n        public String call(String p) { calls++; return fail ? \"ERR_TIMEOUT\" : (\"OK:\" + p); }\n    }\n"
+          },
+          "javascript": "\nclass MockUpstreamA extends sub.UpstreamService {\n    constructor() { super(); this.fail = false; this.calls = 0; }\n    call(p) { this.calls++; return this.fail ? 'ERR_TIMEOUT' : `OK:${p}`; }\n}\nconst up = new MockUpstreamA();\nconst cb = new sub.CircuitBreaker(up, 2, 1000);\nassertEq(cb.execute('a', 100), 'OK:a');\nup.fail = true;\nassertEq(cb.execute('b', 200), 'UPSTREAM_ERROR');\nassertEq(cb.execute('c', 300), 'UPSTREAM_ERROR');\nassertEq(cb.stateName(), 'OPEN');\nup.fail = false;\nassertEq(cb.execute('d', 1300), 'OK:d');\ncheck(cb.stateName() === 'CLOSED');\n",
+          "python": "\nclass MockUpstreamA(sub.UpstreamService):\n    def __init__(self):\n        self.fail = False\n        self.calls = 0\n    def call(self, p):\n        self.calls += 1\n        return \"ERR_TIMEOUT\" if self.fail else f\"OK:{p}\"\n\nup = MockUpstreamA()\ncb = sub.CircuitBreaker(up, 2, 1000)\nassertEq(cb.execute(\"a\", 100), \"OK:a\")\nup.fail = True\nassertEq(cb.execute(\"b\", 200), \"UPSTREAM_ERROR\")\nassertEq(cb.execute(\"c\", 300), \"UPSTREAM_ERROR\")\nassertEq(cb.stateName(), \"OPEN\")\nup.fail = False\nassertEq(cb.execute(\"d\", 1300), \"OK:d\")\ncheck(cb.stateName() == \"CLOSED\")\n"
+        },
+        "title": "Phase A: Closed -> Open -> HalfOpen -> Closed Parity",
+        "totalCount": 4
+      },
+      "phaseB": {
+        "description": "OPEN makes 0 upstream calls before cooldown; failed HALF_OPEN probe resets full cooldown.",
+        "driver": {
+          "cpp": {
+            "body": "\nauto up = std::make_shared<MockUpstreamB>();\nCircuitBreaker cb(up, 2, 1000);\ncb.execute(\"1\", 100);\ncb.execute(\"2\", 200);\nint callsAtOpen = up->calls;\nassertEq(cb.execute(\"3\", 500), std::string(\"CIRCUIT_OPEN\"));\nassertEq(up->calls, callsAtOpen);\n// Probe at 1200 fails -> re-opens with openedAt=1200\nassertEq(cb.execute(\"4\", 1200), std::string(\"UPSTREAM_ERROR\"));\nassertEq(cb.stateName(), std::string(\"OPEN\"));\nassertEq(cb.execute(\"5\", 1700), std::string(\"CIRCUIT_OPEN\"));\n",
+            "decl": "\nclass MockUpstreamB : public UpstreamService {\npublic:\n    bool fail = true;\n    int calls = 0;\n    std::string call(const std::string& p) override {\n        calls++;\n        return fail ? \"ERR_503\" : (\"OK:\" + p);\n    }\n};\n"
+          },
+          "java": {
+            "body": "\nMockUpstreamB up = new MockUpstreamB();\nCircuitBreaker cb = new CircuitBreaker(up, 2, 1000);\ncb.execute(\"1\", 100);\ncb.execute(\"2\", 200);\nint callsAtOpen = up.calls;\nassertEq.accept(cb.execute(\"3\", 500), \"CIRCUIT_OPEN\");\nassertEq.accept(up.calls, callsAtOpen);\nassertEq.accept(cb.execute(\"4\", 1200), \"UPSTREAM_ERROR\");\nassertEq.accept(cb.stateName(), \"OPEN\");\nassertEq.accept(cb.execute(\"5\", 1700), \"CIRCUIT_OPEN\");\n",
+            "decl": "\n    static class MockUpstreamB implements UpstreamService {\n        boolean fail = true;\n        int calls = 0;\n        public String call(String p) { calls++; return fail ? \"ERR_503\" : (\"OK:\" + p); }\n    }\n"
+          },
+          "javascript": "\nclass MockUpstreamB extends sub.UpstreamService {\n    constructor() { super(); this.fail = true; this.calls = 0; }\n    call(p) { this.calls++; return this.fail ? 'ERR_503' : `OK:${p}`; }\n}\nconst up = new MockUpstreamB();\nconst cb = new sub.CircuitBreaker(up, 2, 1000);\ncb.execute('1', 100);\ncb.execute('2', 200);\nconst callsAtOpen = up.calls;\nassertEq(cb.execute('3', 500), 'CIRCUIT_OPEN');\nassertEq(up.calls, callsAtOpen);\nassertEq(cb.execute('4', 1200), 'UPSTREAM_ERROR');\nassertEq(cb.stateName(), 'OPEN');\nassertEq(cb.execute('5', 1700), 'CIRCUIT_OPEN');\n",
+          "python": "\nclass MockUpstreamB(sub.UpstreamService):\n    def __init__(self):\n        self.fail = True\n        self.calls = 0\n    def call(self, p):\n        self.calls += 1\n        return \"ERR_503\" if self.fail else f\"OK:{p}\"\n\nup = MockUpstreamB()\ncb = sub.CircuitBreaker(up, 2, 1000)\ncb.execute(\"1\", 100)\ncb.execute(\"2\", 200)\ncalls_at_open = up.calls\nassertEq(cb.execute(\"3\", 500), \"CIRCUIT_OPEN\")\nassertEq(up.calls, calls_at_open)\nassertEq(cb.execute(\"4\", 1200), \"UPSTREAM_ERROR\")\nassertEq(cb.stateName(), \"OPEN\")\nassertEq(cb.execute(\"5\", 1700), \"CIRCUIT_OPEN\")\n"
+        },
+        "title": "Phase B: Short-Circuit & Half-Open Re-Trip Invariant",
+        "totalCount": 4
+      },
+      "phaseC": {
+        "description": "Plugs a brand-new FlakyUpstream into CircuitBreaker and verifies full lifecycle recovery.",
+        "harness": {
+          "cpp": {
+            "body": "\nCircuitBreaker cb(std::make_shared<FlakyUpstream>(), 1, 500);\nassertEq(cb.execute(\"x\", 0), std::string(\"UPSTREAM_ERROR\"));\nassertEq(cb.execute(\"y\", 200), std::string(\"CIRCUIT_OPEN\"));\nassertEq(cb.execute(\"z\", 500), std::string(\"UPSTREAM_ERROR\"));\nassertEq(cb.execute(\"ok\", 1000), std::string(\"OK:ok\"));\ncheck(cb.stateName() == \"CLOSED\");\n",
+            "decl": "\nclass FlakyUpstream : public UpstreamService {\n    int step_ = 0;\npublic:\n    std::string call(const std::string& p) override {\n        step_++;\n        if (step_ <= 2) throw std::runtime_error(\"boom\");\n        return \"OK:\" + p;\n    }\n};\n"
+          },
+          "java": {
+            "body": "\nCircuitBreaker cb = new CircuitBreaker(new FlakyUpstream(), 1, 500);\nassertEq.accept(cb.execute(\"x\", 0), \"UPSTREAM_ERROR\");\nassertEq.accept(cb.execute(\"y\", 200), \"CIRCUIT_OPEN\");\nassertEq.accept(cb.execute(\"z\", 500), \"UPSTREAM_ERROR\");\nassertEq.accept(cb.execute(\"ok\", 1000), \"OK:ok\");\ncheck.accept(\"CLOSED\".equals(cb.stateName()));\n",
+            "decl": "\n    static class FlakyUpstream implements UpstreamService {\n        private int step = 0;\n        public String call(String p) {\n            step++;\n            if (step <= 2) throw new RuntimeException(\"boom\");\n            return \"OK:\" + p;\n        }\n    }\n"
+          },
+          "javascript": "\nclass FlakyUpstream extends sub.UpstreamService {\n    constructor() { super(); this._step = 0; }\n    call(p) {\n        this._step++;\n        if (this._step <= 2) throw new Error('boom');\n        return `OK:${p}`;\n    }\n}\nconst cb = new sub.CircuitBreaker(new FlakyUpstream(), 1, 500);\nassertEq(cb.execute('x', 0), 'UPSTREAM_ERROR');\nassertEq(cb.execute('y', 200), 'CIRCUIT_OPEN');\nassertEq(cb.execute('z', 500), 'UPSTREAM_ERROR');\nassertEq(cb.execute('ok', 1000), 'OK:ok');\ncheck(cb.stateName() === 'CLOSED');\n",
+          "python": "\nclass FlakyUpstream(sub.UpstreamService):\n    def __init__(self): self._step = 0\n    def call(self, p):\n        self._step += 1\n        if self._step <= 2:\n            raise RuntimeError(\"boom\")\n        return f\"OK:{p}\"\n\ncb = sub.CircuitBreaker(FlakyUpstream(), 1, 500)\nassertEq(cb.execute(\"x\", 0), \"UPSTREAM_ERROR\")\nassertEq(cb.execute(\"y\", 200), \"CIRCUIT_OPEN\")\nassertEq(cb.execute(\"z\", 500), \"UPSTREAM_ERROR\")\nassertEq(cb.execute(\"ok\", 1000), \"OK:ok\")\ncheck(cb.stateName() == \"CLOSED\")\n"
+        },
+        "title": "Phase C: OCP FlakyUpstream Resilience Probe",
+        "totalCount": 3
+      }
+    },
+    "sequenceSteps": [
+      {
+        "from": "Caller",
+        "message": "execute(payload, nowMs)",
+        "step": 1,
+        "to": "CircuitBreaker"
+      },
+      {
+        "from": "CircuitBreaker",
+        "message": "execute(this, payload, nowMs)",
+        "step": 2,
+        "to": "BreakerState"
+      },
+      {
+        "from": "BreakerState",
+        "message": "call(payload) unless short-circuited",
+        "step": 3,
+        "to": "UpstreamService"
+      }
+    ],
+    "structuralRules": [
+      {
+        "abstractOrInterface": [
+          "UpstreamService",
+          "BreakerState"
+        ],
+        "classes": [
+          "UpstreamService",
+          "BreakerState",
+          "ClosedState",
+          "OpenState",
+          "HalfOpenState",
+          "CircuitBreaker"
+        ],
+        "id": "declare-breaker-types",
+        "kind": "require_declarations",
+        "methods": [
+          {
+            "name": "call",
+            "owner": "UpstreamService"
+          },
+          {
+            "name": "execute",
+            "owner": "CircuitBreaker"
+          },
+          {
+            "name": "stateName",
+            "owner": "CircuitBreaker"
+          }
+        ],
+        "minInterfaces": 2
+      },
+      {
+        "id": "no-state-switch-in-breaker",
+        "kind": "forbid_type_dispatch",
+        "targets": [
+          "CircuitBreaker"
+        ]
+      },
+      {
+        "collaboratorTypes": [
+          "BreakerState",
+          "UpstreamService"
+        ],
+        "delegatedMethods": [
+          "execute",
+          "call",
+          "name"
+        ],
+        "fromClasses": [
+          "CircuitBreaker"
+        ],
+        "id": "breaker-delegates-state-and-upstream",
+        "kind": "require_delegation",
+        "minSubclasses": [
+          {
+            "base": "BreakerState",
+            "count": 3
+          }
+        ]
+      },
+      {
+        "classesToCheck": [
+          "CircuitBreaker"
+        ],
+        "forbiddenPublicFields": [
+          "state",
+          "failures",
+          "openedAt"
+        ],
+        "id": "encapsulate-breaker",
+        "kind": "require_encapsulation",
+        "requirePrivateFields": true
+      }
+    ],
+    "tradeoffs": {
+      "cons": [
+        "Requires careful clock/timestamp injection for deterministic testing"
+      ],
+      "pros": [
+        "Separates Closed, Open, and Half-Open recovery transitions cleanly",
+        "Prevents cascading retries against degraded upstreams"
+      ],
+      "whenToUse": "At unstable remote service boundaries to fail fast and recover gracefully."
+    },
+    "umlGraph": {
+      "edges": [
+        {
+          "from": "ClosedState",
+          "kind": "implements",
+          "to": "BreakerState"
+        },
+        {
+          "from": "OpenState",
+          "kind": "implements",
+          "to": "BreakerState"
+        },
+        {
+          "from": "HalfOpenState",
+          "kind": "implements",
+          "to": "BreakerState"
+        },
+        {
+          "from": "CircuitBreaker",
+          "kind": "owns",
+          "to": "BreakerState"
+        },
+        {
+          "from": "CircuitBreaker",
+          "kind": "uses",
+          "to": "UpstreamService"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "UpstreamService",
+          "label": "UpstreamService",
+          "stereotype": "interface"
+        },
+        {
+          "id": "BreakerState",
+          "label": "BreakerState",
+          "stereotype": "interface"
+        },
+        {
+          "id": "ClosedState",
+          "label": "ClosedState"
+        },
+        {
+          "id": "OpenState",
+          "label": "OpenState"
+        },
+        {
+          "id": "HalfOpenState",
+          "label": "HalfOpenState"
+        },
+        {
+          "id": "CircuitBreaker",
+          "label": "CircuitBreaker"
+        }
+      ]
+    },
+    "version": 1
+  },
+  "difficulty": "hard",
+  "editorial": {
+    "en": "Modeling `CircuitBreaker` via `BreakerState` isolates `ClosedState`, `OpenState` short-circuiting, and `HalfOpenState` probe recovery.",
+    "vi": "Áp dụng State cho Circuit Breaker tách biệt rõ logic của `ClosedState`, `OpenState` (short-circuit theo cooldown) và `HalfOpenState` (re-trip ngay khi probe lỗi)."
+  },
+  "limits": {
+    "compileMs": 20000,
+    "cpuMs": 5000,
+    "maxSourceBytes": 131072,
+    "memoryMb": 512,
+    "outputBytes": 1048576,
+    "pids": 64,
+    "wallMs": 12000
+  },
+  "mode": "design_pattern",
+  "mutantSolutions": {
+    "cpp": [
+      "#include <memory>\n#include <string>\nclass UpstreamService { public: virtual ~UpstreamService() = default; virtual std::string call(const std::string&) = 0; };\nclass BreakerState { public: virtual ~BreakerState() = default; virtual std::string name() const = 0; virtual std::string execute(class CircuitBreaker&, const std::string&, long long) = 0; };\nclass ClosedState : public BreakerState { public: std::string name() const override { return \"CLOSED\"; } std::string execute(CircuitBreaker&, const std::string& p, long long) override { return p; } };\nclass OpenState : public BreakerState { public: std::string name() const override { return \"OPEN\"; } std::string execute(CircuitBreaker&, const std::string&, long long) override { return \"CIRCUIT_OPEN\"; } };\nclass HalfOpenState : public BreakerState { public: std::string name() const override { return \"HALF_OPEN\"; } std::string execute(CircuitBreaker&, const std::string& p, long long) override { return p; } };\nclass CircuitBreaker {\n    std::shared_ptr<UpstreamService> u_;\n    std::shared_ptr<BreakerState> s_ = std::make_shared<ClosedState>();\npublic:\n    CircuitBreaker(std::shared_ptr<UpstreamService> u, int, long long) : u_(std::move(u)) {}\n    std::string stateName() const { return s_->name(); }\n    std::string execute(const std::string& p, long long nowMs) {\n        if (s_->name() == \"OPEN\") return \"CIRCUIT_OPEN\";\n        else if (s_->name() == \"HALF_OPEN\") return u_->call(p);\n        return u_->call(p);\n    }\n};\n",
+      "#include <memory>\n#include <string>\nclass UpstreamService { public: virtual ~UpstreamService() = default; virtual std::string call(const std::string&) = 0; };\nclass CircuitBreaker;\nclass BreakerState { public: virtual ~BreakerState() = default; virtual std::string name() const = 0; virtual std::string execute(CircuitBreaker&, const std::string&, long long) = 0; };\nclass CircuitBreaker {\n    std::shared_ptr<UpstreamService> u_; int t_; long long c_; int f_ = 0; long long o_ = 0; std::shared_ptr<BreakerState> s_;\npublic:\n    CircuitBreaker(std::shared_ptr<UpstreamService> u, int t, long long c);\n    void setState(std::shared_ptr<BreakerState> s) { s_ = std::move(s); }\n    std::string stateName() const { return s_->name(); }\n    std::string execute(const std::string& p, long long n) { return s_->execute(*this, p, n); }\n    int threshold() const { return t_; }\n    long long cooldownMs() const { return c_; }\n    void resetFailures() { f_ = 0; }\n    int incFailures() { return ++f_; }\n    long long openedAt() const { return o_; }\n    void markOpened(long long n) { o_ = n; }\n    std::string invokeUpstream(const std::string& p, bool& ok) {\n        try { auto r = u_->call(p); ok = r.rfind(\"ERR\", 0) != 0; return ok ? r : \"UPSTREAM_ERROR\"; }\n        catch (...) { ok = false; return \"UPSTREAM_ERROR\"; }\n    }\n};\nclass HalfOpenState : public BreakerState { public: std::string name() const override { return \"HALF_OPEN\"; } std::string execute(CircuitBreaker& b, const std::string& p, long long n) override; };\nclass OpenState : public BreakerState {\npublic:\n    std::string name() const override { return \"OPEN\"; }\n    std::string execute(CircuitBreaker& b, const std::string& p, long long n) override {\n        if (n - b.openedAt() < b.cooldownMs()) return \"CIRCUIT_OPEN\";\n        auto h = std::make_shared<HalfOpenState>(); b.setState(h); return h->execute(b, p, n);\n    }\n};\nclass ClosedState : public BreakerState {\npublic:\n    std::string name() const override { return \"CLOSED\"; }\n    std::string execute(CircuitBreaker& b, const std::string& p, long long n) override {\n        bool ok = false; auto r = b.invokeUpstream(p, ok);\n        if (ok) { b.resetFailures(); return r; }\n        if (b.incFailures() >= b.threshold()) { b.markOpened(n); b.setState(std::make_shared<OpenState>()); }\n        return \"UPSTREAM_ERROR\";\n    }\n};\ninline std::string HalfOpenState::execute(CircuitBreaker& b, const std::string& p, long long) {\n    bool ok = false; auto r = b.invokeUpstream(p, ok);\n    if (ok) { b.resetFailures(); b.setState(std::make_shared<ClosedState>()); return r; }\n    b.setState(std::make_shared<OpenState>());\n    return \"UPSTREAM_ERROR\";\n}\ninline CircuitBreaker::CircuitBreaker(std::shared_ptr<UpstreamService> u, int t, long long c) : u_(std::move(u)), t_(t), c_(c), s_(std::make_shared<ClosedState>()) {}\n"
+    ],
+    "java": [
+      "interface UpstreamService { String call(String p); }\ninterface BreakerState { String name(); String execute(CircuitBreaker b, String p, long n); }\nclass ClosedState implements BreakerState { public String name() { return \"CLOSED\"; } public String execute(CircuitBreaker b, String p, long n) { return p; } }\nclass OpenState implements BreakerState { public String name() { return \"OPEN\"; } public String execute(CircuitBreaker b, String p, long n) { return \"CIRCUIT_OPEN\"; } }\nclass HalfOpenState implements BreakerState { public String name() { return \"HALF_OPEN\"; } public String execute(CircuitBreaker b, String p, long n) { return p; } }\nclass CircuitBreaker {\n    private final UpstreamService u;\n    private final BreakerState s = new ClosedState();\n    public CircuitBreaker(UpstreamService u, int t, long c) { this.u = u; }\n    public String stateName() { return s.name(); }\n    public String execute(String p, long n) {\n        if (\"OPEN\".equals(s.name())) return \"CIRCUIT_OPEN\";\n        else if (\"HALF_OPEN\".equals(s.name())) return u.call(p);\n        return u.call(p);\n    }\n}\n",
+      "interface UpstreamService { String call(String p); }\ninterface BreakerState { String name(); String execute(CircuitBreaker b, String p, long n); }\nclass HalfOpenState implements BreakerState {\n    public String name() { return \"HALF_OPEN\"; }\n    public String execute(CircuitBreaker b, String p, long n) {\n        String r = b.invokeUpstream(p);\n        if (!\"UPSTREAM_ERROR\".equals(r)) { b.resetFailures(); b.setState(new ClosedState()); return r; }\n        b.setState(new OpenState());\n        return \"UPSTREAM_ERROR\";\n    }\n}\nclass OpenState implements BreakerState {\n    public String name() { return \"OPEN\"; }\n    public String execute(CircuitBreaker b, String p, long n) {\n        if (n - b.openedAt() < b.cooldownMs()) return \"CIRCUIT_OPEN\";\n        BreakerState h = new HalfOpenState(); b.setState(h); return h.execute(b, p, n);\n    }\n}\nclass ClosedState implements BreakerState {\n    public String name() { return \"CLOSED\"; }\n    public String execute(CircuitBreaker b, String p, long n) {\n        String r = b.invokeUpstream(p);\n        if (!\"UPSTREAM_ERROR\".equals(r)) { b.resetFailures(); return r; }\n        if (b.incFailures() >= b.threshold()) { b.markOpened(n); b.setState(new OpenState()); }\n        return \"UPSTREAM_ERROR\";\n    }\n}\nclass CircuitBreaker {\n    private final UpstreamService u; private final int t; private final long c; private int f = 0; private long o = 0; private BreakerState s = new ClosedState();\n    public CircuitBreaker(UpstreamService u, int t, long c) { this.u = u; this.t = t; this.c = c; }\n    public void setState(BreakerState s) { this.s = s; }\n    public String stateName() { return s.name(); }\n    public int threshold() { return t; }\n    public long cooldownMs() { return c; }\n    public void resetFailures() { f = 0; }\n    public int incFailures() { return ++f; }\n    public long openedAt() { return o; }\n    public void markOpened(long n) { o = n; }\n    public String invokeUpstream(String p) { try { String r = u.call(p); return (r != null && r.startsWith(\"ERR\")) ? \"UPSTREAM_ERROR\" : r; } catch (RuntimeException e) { return \"UPSTREAM_ERROR\"; } }\n    public String execute(String p, long n) { return s.execute(this, p, n); }\n}\n"
+    ],
+    "javascript": [
+      "'use strict';\nclass UpstreamService { call() {} }\nclass BreakerState { name() {} execute() {} }\nclass ClosedState extends BreakerState { name() { return 'CLOSED'; } }\nclass OpenState extends BreakerState { name() { return 'OPEN'; } }\nclass HalfOpenState extends BreakerState { name() { return 'HALF_OPEN'; } }\nclass CircuitBreaker {\n    constructor(u) { this._u = u; this._s = new ClosedState(); }\n    stateName() { return this._s.name(); }\n    execute(p) {\n        if (this._s.name() === 'OPEN') return 'CIRCUIT_OPEN';\n        else if (this._s.name() === 'HALF_OPEN') return this._u.call(p);\n        return this._u.call(p);\n    }\n}\nmodule.exports = { UpstreamService, BreakerState, ClosedState, OpenState, HalfOpenState, CircuitBreaker };\n",
+      "'use strict';\nclass UpstreamService { call() { throw new Error('Abstract'); } }\nclass BreakerState { name() { throw new Error('Abstract'); } execute() {} }\nclass HalfOpenState extends BreakerState {\n    name() { return 'HALF_OPEN'; }\n    execute(b, p) {\n        const [ok, r] = b.invokeUpstream(p);\n        if (ok) { b.resetFailures(); b.setState(new ClosedState()); return r; }\n        b.setState(new OpenState()); return 'UPSTREAM_ERROR';\n    }\n}\nclass OpenState extends BreakerState {\n    name() { return 'OPEN'; }\n    execute(b, p, n) {\n        if (n - b.openedAt() < b.cooldownMs()) return 'CIRCUIT_OPEN';\n        const h = new HalfOpenState(); b.setState(h); return h.execute(b, p, n);\n    }\n}\nclass ClosedState extends BreakerState {\n    name() { return 'CLOSED'; }\n    execute(b, p, n) {\n        const [ok, r] = b.invokeUpstream(p);\n        if (ok) { b.resetFailures(); return r; }\n        if (b.incFailures() >= b.threshold()) { b.markOpened(n); b.setState(new OpenState()); }\n        return 'UPSTREAM_ERROR';\n    }\n}\nclass CircuitBreaker {\n    constructor(u, t, c) { this._u = u; this._t = t; this._c = c; this._f = 0; this._o = 0; this._s = new ClosedState(); }\n    setState(s) { this._s = s; }\n    stateName() { return this._s.name(); }\n    threshold() { return this._t; }\n    cooldownMs() { return this._c; }\n    resetFailures() { this._f = 0; }\n    incFailures() { return ++this._f; }\n    openedAt() { return this._o; }\n    markOpened(n) { this._o = n; }\n    invokeUpstream(p) { try { const r = this._u.call(p); return typeof r === 'string' && r.startsWith('ERR') ? [false, 'UPSTREAM_ERROR'] : [true, r]; } catch { return [false, 'UPSTREAM_ERROR']; } }\n    execute(p, n) { return this._s.execute(this, p, n); }\n}\nmodule.exports = { UpstreamService, BreakerState, ClosedState, OpenState, HalfOpenState, CircuitBreaker };\n"
+    ],
+    "python": [
+      "from abc import ABC\nclass UpstreamService(ABC):\n    def call(self, p): raise NotImplementedError\nclass BreakerState(ABC):\n    def name(self): raise NotImplementedError\nclass ClosedState(BreakerState):\n    def name(self): return \"CLOSED\"\nclass OpenState(BreakerState):\n    def name(self): return \"OPEN\"\nclass HalfOpenState(BreakerState):\n    def name(self): return \"HALF_OPEN\"\nclass CircuitBreaker:\n    def __init__(self, u, t, c): self._u = u; self._s = ClosedState()\n    def stateName(self): return self._s.name()\n    def execute(self, p, n):\n        if self._s.name() == \"OPEN\": return \"CIRCUIT_OPEN\"\n        elif self._s.name() == \"HALF_OPEN\": return self._u.call(p)\n        return self._u.call(p)\n",
+      "from abc import ABC, abstractmethod\nclass UpstreamService(ABC):\n    @abstractmethod\n    def call(self, p): raise NotImplementedError\nclass BreakerState(ABC):\n    @abstractmethod\n    def name(self): raise NotImplementedError\n    @abstractmethod\n    def execute(self, b, p, n): raise NotImplementedError\nclass HalfOpenState(BreakerState):\n    def name(self): return \"HALF_OPEN\"\n    def execute(self, b, p, n):\n        ok, r = b.invokeUpstream(p)\n        if ok: b.resetFailures(); b.setState(ClosedState()); return r\n        b.setState(OpenState()); return \"UPSTREAM_ERROR\"\nclass OpenState(BreakerState):\n    def name(self): return \"OPEN\"\n    def execute(self, b, p, n):\n        if n - b.openedAt() < b.cooldownMs(): return \"CIRCUIT_OPEN\"\n        h = HalfOpenState(); b.setState(h); return h.execute(b, p, n)\nclass ClosedState(BreakerState):\n    def name(self): return \"CLOSED\"\n    def execute(self, b, p, n):\n        ok, r = b.invokeUpstream(p)\n        if ok: b.resetFailures(); return r\n        if b.incFailures() >= b.threshold(): b.markOpened(n); b.setState(OpenState())\n        return \"UPSTREAM_ERROR\"\nclass CircuitBreaker:\n    def __init__(self, u, t, c): self._u = u; self._t = t; self._c = c; self._f = 0; self._o = 0; self._s = ClosedState()\n    def setState(self, s): self._s = s\n    def stateName(self): return self._s.name()\n    def threshold(self): return self._t\n    def cooldownMs(self): return self._c\n    def resetFailures(self): self._f = 0\n    def incFailures(self): self._f += 1; return self._f\n    def openedAt(self): return self._o\n    def markOpened(self, n): self._o = n\n    def invokeUpstream(self, p):\n        try:\n            r = self._u.call(p)\n            return (False, \"UPSTREAM_ERROR\") if isinstance(r, str) and r.startswith(\"ERR\") else (True, r)\n        except Exception: return False, \"UPSTREAM_ERROR\"\n    def execute(self, p, n): return self._s.execute(self, p, n)\n"
+    ]
+  },
+  "provenance": {
+    "author": "CodeNavi",
+    "license": "CC0-1.0",
+    "origin": "CodeNavi Design Pattern Studio"
+  },
+  "referenceSolutions": {
+    "cpp": "#include <memory>\n#include <stdexcept>\n#include <string>\n\nclass UpstreamService {\npublic:\n    virtual ~UpstreamService() = default;\n    virtual std::string call(const std::string& payload) = 0;\n};\n\nclass CircuitBreaker;\n\nclass BreakerState {\npublic:\n    virtual ~BreakerState() = default;\n    virtual std::string name() const = 0;\n    virtual std::string execute(CircuitBreaker& breaker, const std::string& payload, long long nowMs) = 0;\n};\n\nclass CircuitBreaker {\n    std::shared_ptr<UpstreamService> upstream_;\n    int threshold_;\n    long long cooldownMs_;\n    int failures_ = 0;\n    long long openedAt_ = 0;\n    std::shared_ptr<BreakerState> state_;\npublic:\n    CircuitBreaker(std::shared_ptr<UpstreamService> upstream, int threshold, long long cooldownMs);\n    void setState(std::shared_ptr<BreakerState> s) { state_ = std::move(s); }\n    std::string stateName() const { return state_->name(); }\n    std::string execute(const std::string& payload, long long nowMs) { return state_->execute(*this, payload, nowMs); }\n    int threshold() const { return threshold_; }\n    long long cooldownMs() const { return cooldownMs_; }\n    int failures() const { return failures_; }\n    void resetFailures() { failures_ = 0; }\n    int incFailures() { return ++failures_; }\n    long long openedAt() const { return openedAt_; }\n    void markOpened(long long nowMs) { openedAt_ = nowMs; }\n    std::string invokeUpstream(const std::string& payload, bool& ok) {\n        try {\n            std::string res = upstream_->call(payload);\n            ok = res.rfind(\"ERR\", 0) != 0;\n            return ok ? res : \"UPSTREAM_ERROR\";\n        } catch (...) {\n            ok = false;\n            return \"UPSTREAM_ERROR\";\n        }\n    }\n};\n\nclass ClosedState;\n\nclass HalfOpenState : public BreakerState {\npublic:\n    std::string name() const override { return \"HALF_OPEN\"; }\n    std::string execute(CircuitBreaker& breaker, const std::string& payload, long long nowMs) override;\n};\n\nclass OpenState : public BreakerState {\npublic:\n    std::string name() const override { return \"OPEN\"; }\n    std::string execute(CircuitBreaker& breaker, const std::string& payload, long long nowMs) override {\n        if (nowMs - breaker.openedAt() < breaker.cooldownMs()) return \"CIRCUIT_OPEN\";\n        auto half = std::make_shared<HalfOpenState>();\n        breaker.setState(half);\n        return half->execute(breaker, payload, nowMs);\n    }\n};\n\nclass ClosedState : public BreakerState {\npublic:\n    std::string name() const override { return \"CLOSED\"; }\n    std::string execute(CircuitBreaker& breaker, const std::string& payload, long long nowMs) override {\n        bool ok = false;\n        std::string res = breaker.invokeUpstream(payload, ok);\n        if (ok) {\n            breaker.resetFailures();\n            return res;\n        }\n        if (breaker.incFailures() >= breaker.threshold()) {\n            breaker.markOpened(nowMs);\n            breaker.setState(std::make_shared<OpenState>());\n        }\n        return \"UPSTREAM_ERROR\";\n    }\n};\n\ninline std::string HalfOpenState::execute(CircuitBreaker& breaker, const std::string& payload, long long nowMs) {\n    bool ok = false;\n    std::string res = breaker.invokeUpstream(payload, ok);\n    if (ok) {\n        breaker.resetFailures();\n        breaker.setState(std::make_shared<ClosedState>());\n        return res;\n    }\n    breaker.markOpened(nowMs);\n    breaker.setState(std::make_shared<OpenState>());\n    return \"UPSTREAM_ERROR\";\n}\n\ninline CircuitBreaker::CircuitBreaker(std::shared_ptr<UpstreamService> upstream, int threshold, long long cooldownMs)\n    : upstream_(std::move(upstream)), threshold_(threshold), cooldownMs_(cooldownMs), state_(std::make_shared<ClosedState>()) {}\n",
+    "java": "interface UpstreamService {\n    String call(String payload);\n}\n\ninterface BreakerState {\n    String name();\n    String execute(CircuitBreaker breaker, String payload, long nowMs);\n}\n\nclass HalfOpenState implements BreakerState {\n    public String name() { return \"HALF_OPEN\"; }\n    public String execute(CircuitBreaker breaker, String payload, long nowMs) {\n        String res = breaker.invokeUpstream(payload);\n        if (!\"UPSTREAM_ERROR\".equals(res)) {\n            breaker.resetFailures();\n            breaker.setState(new ClosedState());\n            return res;\n        }\n        breaker.markOpened(nowMs);\n        breaker.setState(new OpenState());\n        return \"UPSTREAM_ERROR\";\n    }\n}\n\nclass OpenState implements BreakerState {\n    public String name() { return \"OPEN\"; }\n    public String execute(CircuitBreaker breaker, String payload, long nowMs) {\n        if (nowMs - breaker.openedAt() < breaker.cooldownMs()) return \"CIRCUIT_OPEN\";\n        BreakerState half = new HalfOpenState();\n        breaker.setState(half);\n        return half.execute(breaker, payload, nowMs);\n    }\n}\n\nclass ClosedState implements BreakerState {\n    public String name() { return \"CLOSED\"; }\n    public String execute(CircuitBreaker breaker, String payload, long nowMs) {\n        String res = breaker.invokeUpstream(payload);\n        if (!\"UPSTREAM_ERROR\".equals(res)) {\n            breaker.resetFailures();\n            return res;\n        }\n        if (breaker.incFailures() >= breaker.threshold()) {\n            breaker.markOpened(nowMs);\n            breaker.setState(new OpenState());\n        }\n        return \"UPSTREAM_ERROR\";\n    }\n}\n\nclass CircuitBreaker {\n    private final UpstreamService upstream;\n    private final int threshold;\n    private final long cooldownMs;\n    private int failures = 0;\n    private long openedAt = 0;\n    private BreakerState state = new ClosedState();\n\n    public CircuitBreaker(UpstreamService upstream, int threshold, long cooldownMs) {\n        this.upstream = upstream; this.threshold = threshold; this.cooldownMs = cooldownMs;\n    }\n    public void setState(BreakerState s) { this.state = s; }\n    public String stateName() { return state.name(); }\n    public int threshold() { return threshold; }\n    public long cooldownMs() { return cooldownMs; }\n    public void resetFailures() { failures = 0; }\n    public int incFailures() { return ++failures; }\n    public long openedAt() { return openedAt; }\n    public void markOpened(long nowMs) { openedAt = nowMs; }\n    public String invokeUpstream(String payload) {\n        try {\n            String res = upstream.call(payload);\n            return (res != null && res.startsWith(\"ERR\")) ? \"UPSTREAM_ERROR\" : res;\n        } catch (RuntimeException e) {\n            return \"UPSTREAM_ERROR\";\n        }\n    }\n    public String execute(String payload, long nowMs) { return state.execute(this, payload, nowMs); }\n}\n",
+    "javascript": "'use strict';\nclass UpstreamService {\n    call() { throw new Error('Abstract'); }\n}\nclass BreakerState {\n    name() { throw new Error('Abstract'); }\n    execute() { throw new Error('Abstract'); }\n}\nclass HalfOpenState extends BreakerState {\n    name() { return 'HALF_OPEN'; }\n    execute(breaker, payload, nowMs) {\n        const [ok, res] = breaker.invokeUpstream(payload);\n        if (ok) {\n            breaker.resetFailures();\n            breaker.setState(new ClosedState());\n            return res;\n        }\n        breaker.markOpened(nowMs);\n        breaker.setState(new OpenState());\n        return 'UPSTREAM_ERROR';\n    }\n}\nclass OpenState extends BreakerState {\n    name() { return 'OPEN'; }\n    execute(breaker, payload, nowMs) {\n        if (nowMs - breaker.openedAt() < breaker.cooldownMs()) return 'CIRCUIT_OPEN';\n        const half = new HalfOpenState();\n        breaker.setState(half);\n        return half.execute(breaker, payload, nowMs);\n    }\n}\nclass ClosedState extends BreakerState {\n    name() { return 'CLOSED'; }\n    execute(breaker, payload, nowMs) {\n        const [ok, res] = breaker.invokeUpstream(payload);\n        if (ok) {\n            breaker.resetFailures();\n            return res;\n        }\n        if (breaker.incFailures() >= breaker.threshold()) {\n            breaker.markOpened(nowMs);\n            breaker.setState(new OpenState());\n        }\n        return 'UPSTREAM_ERROR';\n    }\n}\nclass CircuitBreaker {\n    constructor(upstream, threshold, cooldownMs) {\n        this._upstream = upstream;\n        this._threshold = threshold;\n        this._cooldownMs = cooldownMs;\n        this._failures = 0;\n        this._openedAt = 0;\n        this._state = new ClosedState();\n    }\n    setState(s) { this._state = s; }\n    stateName() { return this._state.name(); }\n    threshold() { return this._threshold; }\n    cooldownMs() { return this._cooldownMs; }\n    resetFailures() { this._failures = 0; }\n    incFailures() { return ++this._failures; }\n    openedAt() { return this._openedAt; }\n    markOpened(nowMs) { this._openedAt = nowMs; }\n    invokeUpstream(payload) {\n        try {\n            const res = this._upstream.call(payload);\n            if (typeof res === 'string' && res.startsWith('ERR')) return [false, 'UPSTREAM_ERROR'];\n            return [true, res];\n        } catch {\n            return [false, 'UPSTREAM_ERROR'];\n        }\n    }\n    execute(payload, nowMs) { return this._state.execute(this, payload, nowMs); }\n}\nmodule.exports = { UpstreamService, BreakerState, ClosedState, OpenState, HalfOpenState, CircuitBreaker };\n",
+    "python": "from abc import ABC, abstractmethod\n\nclass UpstreamService(ABC):\n    @abstractmethod\n    def call(self, payload): raise NotImplementedError\n\nclass BreakerState(ABC):\n    @abstractmethod\n    def name(self): raise NotImplementedError\n    @abstractmethod\n    def execute(self, breaker, payload, nowMs): raise NotImplementedError\n\nclass HalfOpenState(BreakerState):\n    def name(self): return \"HALF_OPEN\"\n    def execute(self, breaker, payload, nowMs):\n        ok, res = breaker.invokeUpstream(payload)\n        if ok:\n            breaker.resetFailures()\n            breaker.setState(ClosedState())\n            return res\n        breaker.markOpened(nowMs)\n        breaker.setState(OpenState())\n        return \"UPSTREAM_ERROR\"\n\nclass OpenState(BreakerState):\n    def name(self): return \"OPEN\"\n    def execute(self, breaker, payload, nowMs):\n        if nowMs - breaker.openedAt() < breaker.cooldownMs():\n            return \"CIRCUIT_OPEN\"\n        half = HalfOpenState()\n        breaker.setState(half)\n        return half.execute(breaker, payload, nowMs)\n\nclass ClosedState(BreakerState):\n    def name(self): return \"CLOSED\"\n    def execute(self, breaker, payload, nowMs):\n        ok, res = breaker.invokeUpstream(payload)\n        if ok:\n            breaker.resetFailures()\n            return res\n        if breaker.incFailures() >= breaker.threshold():\n            breaker.markOpened(nowMs)\n            breaker.setState(OpenState())\n        return \"UPSTREAM_ERROR\"\n\nclass CircuitBreaker:\n    def __init__(self, upstream, threshold, cooldownMs):\n        self._upstream = upstream\n        self._threshold = threshold\n        self._cooldownMs = cooldownMs\n        self._failures = 0\n        self._openedAt = 0\n        self._state = ClosedState()\n\n    def setState(self, s): self._state = s\n    def stateName(self): return self._state.name()\n    def threshold(self): return self._threshold\n    def cooldownMs(self): return self._cooldownMs\n    def resetFailures(self): self._failures = 0\n    def incFailures(self): self._failures += 1; return self._failures\n    def openedAt(self): return self._openedAt\n    def markOpened(self, nowMs): self._openedAt = nowMs\n\n    def invokeUpstream(self, payload):\n        try:\n            res = self._upstream.call(payload)\n            if isinstance(res, str) and res.startswith(\"ERR\"):\n                return False, \"UPSTREAM_ERROR\"\n            return True, res\n        except Exception:\n            return False, \"UPSTREAM_ERROR\"\n\n    def execute(self, payload, nowMs):\n        return self._state.execute(self, payload, nowMs)\n"
+  },
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "samples": [
+    {
+      "expected": [
+        "UPSTREAM_ERROR",
+        "CIRCUIT_OPEN",
+        "OK:ping"
+      ],
+      "input": {
+        "cooldownMs": 1000,
+        "threshold": 2
+      }
+    }
+  ],
+  "starterCode": {
+    "cpp": "#include <string>\nclass CircuitBreaker {\npublic:\n    std::string state = \"CLOSED\";\n    int failures = 0;\n    long long openedAt = 0;\n    std::string execute(const std::string& p, long long nowMs) {\n        if (state == \"OPEN\") return \"CIRCUIT_OPEN\";\n        else if (state == \"HALF_OPEN\") return \"OK:\" + p;\n        return \"OK:\" + p;\n    }\n};\n",
+    "java": "class CircuitBreaker {\n    public String state = \"CLOSED\";\n    public int failures = 0;\n    public long openedAt = 0;\n    public String execute(String p, long nowMs) {\n        if (\"OPEN\".equals(state)) return \"CIRCUIT_OPEN\";\n        else if (\"HALF_OPEN\".equals(state)) return \"OK:\" + p;\n        return \"OK:\" + p;\n    }\n}\n",
+    "javascript": "'use strict';\nclass CircuitBreaker {\n    constructor() { this.state = 'CLOSED'; this.failures = 0; this.openedAt = 0; }\n    execute(p) {\n        if (this.state === 'OPEN') return 'CIRCUIT_OPEN';\n        else if (this.state === 'HALF_OPEN') return `OK:${p}`;\n        return `OK:${p}`;\n    }\n}\nmodule.exports = { CircuitBreaker };\n",
+    "python": "class CircuitBreaker:\n    def __init__(self): self.state = \"CLOSED\"; self.failures = 0; self.openedAt = 0\n    def execute(self, p, nowMs):\n        if self.state == \"OPEN\": return \"CIRCUIT_OPEN\"\n        elif self.state == \"HALF_OPEN\": return f\"OK:{p}\"\n        return f\"OK:{p}\"\n"
+  },
+  "statement": {
+    "en": "Refactor `CircuitBreaker` to **State + Resilience**: `UpstreamService` (`call(payload)`), `BreakerState` (`ClosedState`, `OpenState`, `HalfOpenState`), and encapsulated `CircuitBreaker(upstream, failureThreshold, cooldownMs)` implementing `execute(payload, nowMs)` and `stateName()`.",
+    "vi": "Lớp `CircuitBreaker` hiện đang viết bằng một khối `if/else` khổng lồ dựa trên chuỗi `state`, dễ sai sót khi chuyển từ `OPEN -> HALF_OPEN -> OPEN` hoặc `CLOSED`. Hãy tái cấu trúc theo **State + Circuit Breaker**:\n- `UpstreamService` interface: `call(payload)` trả `\"OK:<payload>\"` hoặc ném lỗi/trả `\"ERR\"` (quy ước ném exception hoặc trả chuỗi bắt đầu bằng `\"ERR\"` khi upstream lỗi).\n- `BreakerState` interface: `name()`, `execute(breaker, payload, nowMs)`.\n- Các trạng thái: `ClosedState` (`\"CLOSED\"`), `OpenState` (`\"OPEN\"`), `HalfOpenState` (`\"HALF_OPEN\"`).\n- `CircuitBreaker(upstream, failureThreshold, cooldownMs)`: đóng gói trạng thái & bộ đếm, cung cấp `execute(payload, nowMs)` và `stateName()`:\n  1. Ở `CLOSED`: gọi `upstream.call(payload)`. Nếu lỗi (`ERR` hoặc exception), tăng `failures`; khi `failures >= failureThreshold`, chuyển sang `OPEN` tại `nowMs` và trả `\"UPSTREAM_ERROR\"`. Nếu thành công, reset `failures = 0`.\n  2. Ở `OPEN`: nếu `nowMs - openedAt < cooldownMs`, KHÔNG gọi upstream và trả `\"CIRCUIT_OPEN\"`. Khi `nowMs - openedAt >= cooldownMs`, chuyển sang `HALF_OPEN` và thực thi probe ngay.\n  3. Ở `HALF_OPEN`: gọi `upstream.call(payload)`; thành công -> reset `failures = 0`, chuyển sang `CLOSED`; thất bại -> chuyển lại `OPEN` với `openedAt = nowMs` mới."
+  },
+  "tags": [
+    "design-pattern",
+    "resilience",
+    "state",
+    "circuit-breaker"
+  ],
+  "testcases": [
+    {
+      "expected": "CLOSED->OPEN->HALF_OPEN->CLOSED",
+      "hidden": false,
+      "id": "case-01",
+      "input": {
+        "cooldownMs": 1000,
+        "threshold": 2
+      }
+    },
+    {
+      "expected": "OPEN_FOR_FULL_COOLDOWN",
+      "hidden": true,
+      "id": "case-02",
+      "input": {
+        "halfOpenFailReopens": true
+      }
+    }
+  ],
+  "title": "Circuit Breaker: Bộ ngắt mạch bảo vệ dịch vụ thượng nguồn"
+}

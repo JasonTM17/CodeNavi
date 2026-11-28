@@ -1,0 +1,146 @@
+{
+  "contractVersion": 1,
+  "count": 20,
+  "problems": [
+    {
+      "id": "01-paid-orders",
+      "title": "Đơn hàng đã thanh toán",
+      "manifest": "01-paid-orders/manifest.json",
+      "status": "draft",
+      "nativeValidation": "not-run"
+    },
+    {
+      "id": "02-product-projection",
+      "title": "Danh sách tên sản phẩm",
+      "manifest": "02-product-projection/manifest.json",
+      "status": "draft",
+      "nativeValidation": "not-run"
+    },
+    {
+      "id": "03-store-revenue",
+      "title": "Doanh thu đã thu theo cửa hàng",
+      "manifest": "03-store-revenue/manifest.json",
+      "status": "draft",
+      "nativeValidation": "not-run"
+    },
+    {
+      "id": "04-customers-no-orders",
+      "title": "Khách hàng chưa có đơn",
+      "manifest": "04-customers-no-orders/manifest.json",
+      "status": "draft",
+      "nativeValidation": "not-run"
+    },
+    {
+      "id": "05-count-present-values",
+      "title": "Đếm đơn và số tiền đã biết",
+      "manifest": "05-count-present-values/manifest.json",
+      "status": "draft",
+      "nativeValidation": "not-run"
+    },
+    {
+      "id": "06-monthly-revenue",
+      "title": "Doanh thu theo năm và tháng",
+      "manifest": "06-monthly-revenue/manifest.json",
+      "status": "draft",
+      "nativeValidation": "not-run"
+    },
+    {
+      "id": "07-above-average-orders",
+      "title": "Đơn có giá trị cao hơn trung bình",
+      "manifest": "07-above-average-orders/manifest.json",
+      "status": "draft",
+      "nativeValidation": "not-run"
+    },
+    {
+      "id": "08-multiple-regions",
+      "title": "Sản phẩm được bán ở nhiều khu vực",
+      "manifest": "08-multiple-regions/manifest.json",
+      "status": "draft",
+      "nativeValidation": "not-run"
+    },
+    {
+      "id": "09-dense-sales-rank",
+      "title": "Xếp hạng doanh số liên tục",
+      "manifest": "09-dense-sales-rank/manifest.json",
+      "status": "draft",
+      "nativeValidation": "not-run"
+    },
+    {
+      "id": "10-latest-transaction",
+      "title": "Giao dịch mới nhất của tài khoản",
+      "manifest": "10-latest-transaction/manifest.json",
+      "status": "draft",
+      "nativeValidation": "not-run"
+    },
+    {
+      "id": "11-running-balance",
+      "title": "Tổng giao dịch cộng dồn",
+      "manifest": "11-running-balance/manifest.json",
+      "status": "draft",
+      "nativeValidation": "not-run"
+    },
+    {
+      "id": "12-previous-calendar-month",
+      "title": "So với tháng liền trước",
+      "manifest": "12-previous-calendar-month/manifest.json",
+      "status": "draft",
+      "nativeValidation": "not-run"
+    },
+    {
+      "id": "13-top-two-tiers",
+      "title": "Hai nhóm doanh số cao nhất",
+      "manifest": "13-top-two-tiers/manifest.json",
+      "status": "draft",
+      "nativeValidation": "not-run"
+    },
+    {
+      "id": "14-all-required-categories",
+      "title": "Mua đủ nhóm hàng yêu cầu",
+      "manifest": "14-all-required-categories/manifest.json",
+      "status": "draft",
+      "nativeValidation": "not-run"
+    },
+    {
+      "id": "15-product-pairs",
+      "title": "Cặp mặt hàng cùng đơn",
+      "manifest": "15-product-pairs/manifest.json",
+      "status": "draft",
+      "nativeValidation": "not-run"
+    },
+    {
+      "id": "16-inactive-accounts",
+      "title": "Tài khoản chưa hoạt động trong ba mươi ngày",
+      "manifest": "16-inactive-accounts/manifest.json",
+      "status": "draft",
+      "nativeValidation": "not-run"
+    },
+    {
+      "id": "17-completion-rate",
+      "title": "Tỷ lệ hoàn tất theo nhóm",
+      "manifest": "17-completion-rate/manifest.json",
+      "status": "draft",
+      "nativeValidation": "not-run"
+    },
+    {
+      "id": "18-reused-codes",
+      "title": "Mã đã được dùng nhiều lần",
+      "manifest": "18-reused-codes/manifest.json",
+      "status": "draft",
+      "nativeValidation": "not-run"
+    },
+    {
+      "id": "19-bounded-hierarchy",
+      "title": "Chuỗi cấp quản lý có giới hạn",
+      "manifest": "19-bounded-hierarchy/manifest.json",
+      "status": "draft",
+      "nativeValidation": "not-run"
+    },
+    {
+      "id": "20-combine-sources",
+      "title": "Gộp báo cáo từ hai nguồn",
+      "manifest": "20-combine-sources/manifest.json",
+      "status": "draft",
+      "nativeValidation": "not-run"
+    }
+  ]
+}

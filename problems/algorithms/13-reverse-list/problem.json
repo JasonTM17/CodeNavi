@@ -1,0 +1,157 @@
+{
+  "contractVersion": 1,
+  "title": "Đảo danh sách liên kết",
+  "statement": {
+    "vi": "Đảo chiều danh sách liên kết đơn và trả về đầu mới. Node có val và next. Danh sách đầu vào không có chu trình. Trên wire, [] biểu diễn danh sách rỗng.\n\n**Giới hạn:** ≤ 10000 node; giá trị int32.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format."
+  },
+  "mode": "function",
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "difficulty": "medium",
+  "tags": [
+    "linked-list",
+    "pointers"
+  ],
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 6000,
+    "memoryMb": 512,
+    "pids": 64,
+    "outputBytes": 1048576,
+    "compileMs": 20000,
+    "maxSourceBytes": 262144
+  },
+  "algorithm": {
+    "version": 1,
+    "mode": "function",
+    "invocation": {
+      "kind": "method",
+      "className": "Solution",
+      "methodName": "reverseList"
+    },
+    "parameters": [
+      {
+        "name": "head",
+        "type": {
+          "kind": "linked_list",
+          "items": "int32"
+        }
+      }
+    ],
+    "returns": {
+      "kind": "linked_list",
+      "items": "int32"
+    },
+    "comparison": {
+      "kind": "exact"
+    }
+  },
+  "samples": [
+    {
+      "input": [
+        [
+          1,
+          2,
+          3
+        ]
+      ],
+      "expected": [
+        3,
+        2,
+        1
+      ]
+    }
+  ],
+  "testcases": [
+    {
+      "id": "case-01",
+      "input": [
+        [
+          1,
+          2,
+          3
+        ]
+      ],
+      "expected": [
+        3,
+        2,
+        1
+      ],
+      "hidden": false
+    },
+    {
+      "id": "case-02",
+      "input": [
+        []
+      ],
+      "expected": [],
+      "hidden": true
+    },
+    {
+      "id": "case-03",
+      "input": [
+        [
+          7
+        ]
+      ],
+      "expected": [
+        7
+      ],
+      "hidden": true
+    },
+    {
+      "id": "case-04",
+      "input": [
+        [
+          2,
+          2,
+          -1
+        ]
+      ],
+      "expected": [
+        -1,
+        2,
+        2
+      ],
+      "hidden": true
+    }
+  ],
+  "starterCode": {
+    "python": "class Solution:\n    def reverseList(self, head):\n        raise NotImplementedError(\"Implement the required method\")\n",
+    "javascript": "class Solution {\n  reverseList(head) {\nthrow new Error(\"Implement the required method\");\n  }\n}\nmodule.exports = { Solution };\n",
+    "cpp": "using namespace std;\nclass Solution { public:\nListNode<int>* reverseList(ListNode<int>* head) {\nthrow logic_error(\"Implement the required method\");\n}\n};\n",
+    "java": "import java.util.*;\nclass Solution {\npublic ListNode<Integer> reverseList(ListNode<Integer> head) {\nthrow new UnsupportedOperationException(\"Implement the required method\");\n}\n}\n"
+  },
+  "referenceSolutions": {
+    "python": "class Solution:\n    def reverseList(self, head):\n        prev=None\n        while head is not None:\n            nxt=head.next;head.next=prev;prev=head;head=nxt\n        return prev\n",
+    "javascript": "class Solution {\n  reverseList(head) {\nlet prev=null;while(head!==null){let next=head.next;head.next=prev;prev=head;head=next;}return prev;\n  }\n}\nmodule.exports = { Solution };\n",
+    "cpp": "using namespace std;\nclass Solution { public:\nListNode<int>* reverseList(ListNode<int>* head) {\nListNode<int>*prev=nullptr;while(head){auto*next=head->next;head->next=prev;prev=head;head=next;}return prev;\n}\n};\n",
+    "java": "import java.util.*;\nclass Solution {\npublic ListNode<Integer> reverseList(ListNode<Integer> head) {\nListNode<Integer>prev=null;while(head!=null){ListNode<Integer>next=head.next;head.next=prev;prev=head;head=next;}return prev;\n}\n}\n"
+  },
+  "mutantSolutions": {
+    "cpp": [
+      "using namespace std;\nclass Solution { public:\nListNode<int>* reverseList(ListNode<int>* head) {\nreturn nullptr;\n}\n};\n"
+    ],
+    "python": [
+      "class Solution:\n    def reverseList(self, head):\n        return None\n"
+    ],
+    "java": [
+      "import java.util.*;\nclass Solution {\npublic ListNode<Integer> reverseList(ListNode<Integer> head) {\nreturn null;\n}\n}\n"
+    ],
+    "javascript": [
+      "class Solution {\n  reverseList(head) {\nreturn null;\n  }\n}\nmodule.exports = { Solution };\n"
+    ]
+  },
+  "editorial": {
+    "vi": "Lưu next trước khi đổi liên kết, rồi dịch prev và current. O(n), bộ nhớ phụ O(1). Checker giới hạn số node và phát hiện chu trình đầu ra."
+  },
+  "provenance": {
+    "author": "CodeNavi project",
+    "license": "CC0-1.0",
+    "origin": "Original exercise, synthetic fixtures and reference code authored for CodeNavi; not copied from a contest bank."
+  }
+}

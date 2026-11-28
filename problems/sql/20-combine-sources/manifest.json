@@ -1,0 +1,711 @@
+{
+  "contractVersion": 1,
+  "title": "Gộp báo cáo từ hai nguồn",
+  "statement": {
+    "vi": "Trả label, amount của toàn bộ bản ghi source_a và source_b. Mỗi bản ghi đầu vào tạo một dòng kết quả; bản ghi trùng nhau giữa hoặc trong nguồn vẫn giữ đủ số lần xuất hiện.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng."
+  },
+  "constraints": "Một truy vấn chỉ đọc; tối đa 65.536 byte mã SQL, 10.000 dòng kết quả và 4 MiB output. Giá trị integer có thể vượt 2^53; giữ độ chính xác decimal. Tuân theo kiểu và tên cột đã mô tả.",
+  "mode": "sql_query",
+  "runtimes": [
+    "postgresql",
+    "mysql"
+  ],
+  "tags": [
+    "union-all",
+    "duplicates",
+    "null"
+  ],
+  "difficulty": "medium",
+  "provenance": {
+    "author": "CodeNavi project",
+    "license": "AGPL-3.0-only",
+    "origin": "Original CodeNavi synthetic exercise written for this repository; no third-party problem text or dataset."
+  },
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 5000,
+    "memoryMb": 512,
+    "pids": 128,
+    "outputBytes": 4194304,
+    "compileMs": 10000,
+    "maxSourceBytes": 65536
+  },
+  "samples": [
+    {
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE source_a (label VARCHAR(64), amount DECIMAL(20,2))",
+            "CREATE TABLE source_b (label VARCHAR(64), amount DECIMAL(20,2))"
+          ],
+          "seed": [
+            "INSERT INTO source_a (label, amount) VALUES ('a', 1), ('b', 2)",
+            "INSERT INTO source_b (label, amount) VALUES ('a', 1), ('c', 3)"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE source_a (label VARCHAR(64), amount DECIMAL(20,2))",
+            "CREATE TABLE source_b (label VARCHAR(64), amount DECIMAL(20,2))"
+          ],
+          "seed": [
+            "INSERT INTO source_a (label, amount) VALUES ('a', 1), ('b', 2)",
+            "INSERT INTO source_b (label, amount) VALUES ('a', 1), ('c', 3)"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "label",
+              "type": "text",
+              "nullable": true
+            },
+            {
+              "name": "amount",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "text",
+                "value": "a"
+              },
+              {
+                "type": "decimal",
+                "value": "1"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "b"
+              },
+              {
+                "type": "decimal",
+                "value": "2"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "a"
+              },
+              {
+                "type": "decimal",
+                "value": "1"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "c"
+              },
+              {
+                "type": "decimal",
+                "value": "3"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "label",
+              "type": "text",
+              "nullable": true
+            },
+            {
+              "name": "amount",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "text",
+                "value": "a"
+              },
+              {
+                "type": "decimal",
+                "value": "1"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "b"
+              },
+              {
+                "type": "decimal",
+                "value": "2"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "a"
+              },
+              {
+                "type": "decimal",
+                "value": "1"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "c"
+              },
+              {
+                "type": "decimal",
+                "value": "3"
+              }
+            ]
+          ]
+        }
+      },
+      "explanation": "Bảng kết quả được giữ theo đúng kiểu từng cột. Tập mẫu này công khai."
+    }
+  ],
+  "testcases": [
+    {
+      "id": "sample",
+      "hidden": false,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE source_a (label VARCHAR(64), amount DECIMAL(20,2))",
+            "CREATE TABLE source_b (label VARCHAR(64), amount DECIMAL(20,2))"
+          ],
+          "seed": [
+            "INSERT INTO source_a (label, amount) VALUES ('a', 1), ('b', 2)",
+            "INSERT INTO source_b (label, amount) VALUES ('a', 1), ('c', 3)"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE source_a (label VARCHAR(64), amount DECIMAL(20,2))",
+            "CREATE TABLE source_b (label VARCHAR(64), amount DECIMAL(20,2))"
+          ],
+          "seed": [
+            "INSERT INTO source_a (label, amount) VALUES ('a', 1), ('b', 2)",
+            "INSERT INTO source_b (label, amount) VALUES ('a', 1), ('c', 3)"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "label",
+              "type": "text",
+              "nullable": true
+            },
+            {
+              "name": "amount",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "text",
+                "value": "a"
+              },
+              {
+                "type": "decimal",
+                "value": "1"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "b"
+              },
+              {
+                "type": "decimal",
+                "value": "2"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "a"
+              },
+              {
+                "type": "decimal",
+                "value": "1"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "c"
+              },
+              {
+                "type": "decimal",
+                "value": "3"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "label",
+              "type": "text",
+              "nullable": true
+            },
+            {
+              "name": "amount",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "text",
+                "value": "a"
+              },
+              {
+                "type": "decimal",
+                "value": "1"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "b"
+              },
+              {
+                "type": "decimal",
+                "value": "2"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "a"
+              },
+              {
+                "type": "decimal",
+                "value": "1"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "c"
+              },
+              {
+                "type": "decimal",
+                "value": "3"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "edge-1",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE source_a (label VARCHAR(64), amount DECIMAL(20,2))",
+            "CREATE TABLE source_b (label VARCHAR(64), amount DECIMAL(20,2))"
+          ],
+          "seed": [
+            "INSERT INTO source_a (label, amount) VALUES (NULL, NULL), ('x', 0.01), ('x', 0.01)",
+            "INSERT INTO source_b (label, amount) VALUES (NULL, NULL), ('x', 0.01)"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE source_a (label VARCHAR(64), amount DECIMAL(20,2))",
+            "CREATE TABLE source_b (label VARCHAR(64), amount DECIMAL(20,2))"
+          ],
+          "seed": [
+            "INSERT INTO source_a (label, amount) VALUES (NULL, NULL), ('x', 0.01), ('x', 0.01)",
+            "INSERT INTO source_b (label, amount) VALUES (NULL, NULL), ('x', 0.01)"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "label",
+              "type": "text",
+              "nullable": true
+            },
+            {
+              "name": "amount",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "null"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "x"
+              },
+              {
+                "type": "decimal",
+                "value": "0.01"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "x"
+              },
+              {
+                "type": "decimal",
+                "value": "0.01"
+              }
+            ],
+            [
+              {
+                "type": "null"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "x"
+              },
+              {
+                "type": "decimal",
+                "value": "0.01"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "label",
+              "type": "text",
+              "nullable": true
+            },
+            {
+              "name": "amount",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "null"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "x"
+              },
+              {
+                "type": "decimal",
+                "value": "0.01"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "x"
+              },
+              {
+                "type": "decimal",
+                "value": "0.01"
+              }
+            ],
+            [
+              {
+                "type": "null"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "x"
+              },
+              {
+                "type": "decimal",
+                "value": "0.01"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "edge-2",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE source_a (label VARCHAR(64), amount DECIMAL(20,2))",
+            "CREATE TABLE source_b (label VARCHAR(64), amount DECIMAL(20,2))"
+          ],
+          "seed": []
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE source_a (label VARCHAR(64), amount DECIMAL(20,2))",
+            "CREATE TABLE source_b (label VARCHAR(64), amount DECIMAL(20,2))"
+          ],
+          "seed": []
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "label",
+              "type": "text",
+              "nullable": true
+            },
+            {
+              "name": "amount",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": []
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "label",
+              "type": "text",
+              "nullable": true
+            },
+            {
+              "name": "amount",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": []
+        }
+      }
+    },
+    {
+      "id": "edge-3",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE source_a (label VARCHAR(64), amount DECIMAL(20,2))",
+            "CREATE TABLE source_b (label VARCHAR(64), amount DECIMAL(20,2))"
+          ],
+          "seed": [
+            "INSERT INTO source_a (label, amount) VALUES ('same', 1.00)",
+            "INSERT INTO source_b (label, amount) VALUES ('same', 1.00), ('same', 1.00)"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE source_a (label VARCHAR(64), amount DECIMAL(20,2))",
+            "CREATE TABLE source_b (label VARCHAR(64), amount DECIMAL(20,2))"
+          ],
+          "seed": [
+            "INSERT INTO source_a (label, amount) VALUES ('same', 1.00)",
+            "INSERT INTO source_b (label, amount) VALUES ('same', 1.00), ('same', 1.00)"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "label",
+              "type": "text",
+              "nullable": true
+            },
+            {
+              "name": "amount",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "text",
+                "value": "same"
+              },
+              {
+                "type": "decimal",
+                "value": "1.00"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "same"
+              },
+              {
+                "type": "decimal",
+                "value": "1.00"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "same"
+              },
+              {
+                "type": "decimal",
+                "value": "1.00"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "label",
+              "type": "text",
+              "nullable": true
+            },
+            {
+              "name": "amount",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "text",
+                "value": "same"
+              },
+              {
+                "type": "decimal",
+                "value": "1.00"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "same"
+              },
+              {
+                "type": "decimal",
+                "value": "1.00"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "same"
+              },
+              {
+                "type": "decimal",
+                "value": "1.00"
+              }
+            ]
+          ]
+        }
+      }
+    }
+  ],
+  "starterCode": {
+    "postgresql": "-- Viết một truy vấn SELECT chỉ đọc.\nSELECT 1;",
+    "mysql": "-- Viết một truy vấn SELECT chỉ đọc.\nSELECT 1;"
+  },
+  "referenceSolutions": {
+    "postgresql": "SELECT label,amount FROM source_a UNION ALL SELECT label,amount FROM source_b",
+    "mysql": "SELECT label,amount FROM source_a UNION ALL SELECT label,amount FROM source_b"
+  },
+  "mutantSolutions": {
+    "postgresql": [
+      "SELECT label,amount FROM source_a UNION SELECT label,amount FROM source_b"
+    ],
+    "mysql": [
+      "SELECT label,amount FROM source_a UNION SELECT label,amount FROM source_b"
+    ]
+  },
+  "sql": {
+    "publicSchema": "CREATE TABLE source_a (label VARCHAR(64), amount DECIMAL(20,2))\nCREATE TABLE source_b (label VARCHAR(64), amount DECIMAL(20,2))",
+    "dialects": {
+      "postgresql": {
+        "dialect": "postgresql",
+        "tables": [
+          "source_a",
+          "source_b"
+        ],
+        "columns": [
+          {
+            "name": "label",
+            "type": "text",
+            "nullable": true
+          },
+          {
+            "name": "amount",
+            "type": "decimal",
+            "nullable": true
+          }
+        ],
+        "comparison": {
+          "mode": "bag"
+        },
+        "limits": {
+          "max_bytes": 4194304
+        }
+      },
+      "mysql": {
+        "dialect": "mysql",
+        "tables": [
+          "source_a",
+          "source_b"
+        ],
+        "columns": [
+          {
+            "name": "label",
+            "type": "text",
+            "nullable": true
+          },
+          {
+            "name": "amount",
+            "type": "decimal",
+            "nullable": true
+          }
+        ],
+        "comparison": {
+          "mode": "bag"
+        },
+        "limits": {
+          "max_bytes": 4194304
+        }
+      }
+    }
+  }
+}

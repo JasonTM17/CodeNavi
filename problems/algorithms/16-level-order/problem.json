@@ -1,0 +1,195 @@
+{
+  "contractVersion": 1,
+  "title": "Duyệt cây theo tầng",
+  "statement": {
+    "vi": "Trả các giá trị của cây theo từng tầng, từ trên xuống; trong mỗi tầng từ trái sang phải. Cây rỗng trả [].\n\n**Giới hạn:** ≤ 10000 node, giá trị int32.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format."
+  },
+  "mode": "function",
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "difficulty": "medium",
+  "tags": [
+    "tree",
+    "queue",
+    "nested-array"
+  ],
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 6000,
+    "memoryMb": 512,
+    "pids": 64,
+    "outputBytes": 1048576,
+    "compileMs": 20000,
+    "maxSourceBytes": 262144
+  },
+  "algorithm": {
+    "version": 1,
+    "mode": "function",
+    "invocation": {
+      "kind": "method",
+      "className": "Solution",
+      "methodName": "levelOrder"
+    },
+    "parameters": [
+      {
+        "name": "root",
+        "type": {
+          "kind": "binary_tree",
+          "items": "int32"
+        }
+      }
+    ],
+    "returns": {
+      "kind": "array",
+      "items": {
+        "kind": "array",
+        "items": "int32"
+      }
+    },
+    "comparison": {
+      "kind": "exact"
+    }
+  },
+  "samples": [
+    {
+      "input": [
+        [
+          1,
+          2,
+          3,
+          null,
+          4
+        ]
+      ],
+      "expected": [
+        [
+          1
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          4
+        ]
+      ]
+    }
+  ],
+  "testcases": [
+    {
+      "id": "case-01",
+      "input": [
+        [
+          1,
+          2,
+          3,
+          null,
+          4
+        ]
+      ],
+      "expected": [
+        [
+          1
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          4
+        ]
+      ],
+      "hidden": false
+    },
+    {
+      "id": "case-02",
+      "input": [
+        []
+      ],
+      "expected": [],
+      "hidden": true
+    },
+    {
+      "id": "case-03",
+      "input": [
+        [
+          1,
+          null,
+          2,
+          null,
+          3
+        ]
+      ],
+      "expected": [
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ]
+      ],
+      "hidden": true
+    },
+    {
+      "id": "case-04",
+      "input": [
+        [
+          2,
+          2,
+          2
+        ]
+      ],
+      "expected": [
+        [
+          2
+        ],
+        [
+          2,
+          2
+        ]
+      ],
+      "hidden": true
+    }
+  ],
+  "starterCode": {
+    "python": "class Solution:\n    def levelOrder(self, root):\n        raise NotImplementedError(\"Implement the required method\")\n",
+    "javascript": "class Solution {\n  levelOrder(root) {\nthrow new Error(\"Implement the required method\");\n  }\n}\nmodule.exports = { Solution };\n",
+    "cpp": "using namespace std;\nclass Solution { public:\nvector<vector<int>> levelOrder(TreeNode<int>* root) {\nthrow logic_error(\"Implement the required method\");\n}\n};\n",
+    "java": "import java.util.*;\nclass Solution {\npublic List<List<Integer>> levelOrder(TreeNode<Integer> root) {\nthrow new UnsupportedOperationException(\"Implement the required method\");\n}\n}\n"
+  },
+  "referenceSolutions": {
+    "python": "class Solution:\n    def levelOrder(self, root):\n        out=[];queue=[root] if root is not None else []\n        while queue:\n            out.append([node.val for node in queue]);queue=[child for node in queue for child in (node.left,node.right) if child is not None]\n        return out\n",
+    "javascript": "class Solution {\n  levelOrder(root) {\nlet out=[],q=root?[root]:[];while(q.length){out.push(q.map(n=>n.val));let next=[];for(const n of q){if(n.left)next.push(n.left);if(n.right)next.push(n.right);}q=next;}return out;\n  }\n}\nmodule.exports = { Solution };\n",
+    "cpp": "using namespace std;\nclass Solution { public:\nvector<vector<int>> levelOrder(TreeNode<int>* root) {\nvector<vector<int>>out;if(!root)return out;deque<TreeNode<int>*>q{root};while(!q.empty()){int n=q.size();vector<int>row;while(n--){auto*x=q.front();q.pop_front();row.push_back(x->val);if(x->left)q.push_back(x->left);if(x->right)q.push_back(x->right);}out.push_back(row);}return out;\n}\n};\n",
+    "java": "import java.util.*;\nclass Solution {\npublic List<List<Integer>> levelOrder(TreeNode<Integer> root) {\nList<List<Integer>>out=new ArrayList<>();if(root==null)return out;ArrayDeque<TreeNode<Integer>>q=new ArrayDeque<>();q.add(root);while(!q.isEmpty()){int n=q.size();List<Integer>row=new ArrayList<>();while(n-->0){TreeNode<Integer>x=q.remove();row.add(x.val);if(x.left!=null)q.add(x.left);if(x.right!=null)q.add(x.right);}out.add(row);}return out;\n}\n}\n"
+  },
+  "mutantSolutions": {
+    "cpp": [
+      "using namespace std;\nclass Solution { public:\nvector<vector<int>> levelOrder(TreeNode<int>* root) {\nreturn {};\n}\n};\n"
+    ],
+    "python": [
+      "class Solution:\n    def levelOrder(self, root):\n        return []\n"
+    ],
+    "java": [
+      "import java.util.*;\nclass Solution {\npublic List<List<Integer>> levelOrder(TreeNode<Integer> root) {\nreturn new ArrayList<>();\n}\n}\n"
+    ],
+    "javascript": [
+      "class Solution {\n  levelOrder(root) {\nreturn [];\n  }\n}\nmodule.exports = { Solution };\n"
+    ]
+  },
+  "editorial": {
+    "vi": "Hàng đợi BFS với số phần tử đầu mỗi tầng cố định. O(n), bộ nhớ O(n) tính cả kết quả."
+  },
+  "provenance": {
+    "author": "CodeNavi project",
+    "license": "CC0-1.0",
+    "origin": "Original exercise, synthetic fixtures and reference code authored for CodeNavi; not copied from a contest bank."
+  }
+}

@@ -1,0 +1,193 @@
+{
+  "contractVersion": 1,
+  "title": "Nhóm mã cùng thành phần",
+  "statement": {
+    "vi": "Hai mã cùng nhóm nếu có cùng số lượng từng ký tự. Mã chỉ gồm a–z, có thể rỗng. Sắp xếp từng nhóm từ điển; sau đó sắp các nhóm theo mã đầu tiên. Giữ mã trùng.\n\n**Giới hạn:** ≤ 2000 mã; mỗi mã ≤ 50 ký tự.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format."
+  },
+  "mode": "function",
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "difficulty": "medium",
+  "tags": [
+    "hash-map",
+    "sorting",
+    "string"
+  ],
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 6000,
+    "memoryMb": 512,
+    "pids": 64,
+    "outputBytes": 1048576,
+    "compileMs": 20000,
+    "maxSourceBytes": 262144
+  },
+  "algorithm": {
+    "version": 1,
+    "mode": "function",
+    "invocation": {
+      "kind": "method",
+      "className": "Solution",
+      "methodName": "groupCodes"
+    },
+    "parameters": [
+      {
+        "name": "codes",
+        "type": {
+          "kind": "array",
+          "items": "string"
+        }
+      }
+    ],
+    "returns": {
+      "kind": "array",
+      "items": {
+        "kind": "array",
+        "items": "string"
+      }
+    },
+    "comparison": {
+      "kind": "exact"
+    }
+  },
+  "samples": [
+    {
+      "input": [
+        [
+          "ab",
+          "ba",
+          "c",
+          "abc",
+          "cab"
+        ]
+      ],
+      "expected": [
+        [
+          "ab",
+          "ba"
+        ],
+        [
+          "abc",
+          "cab"
+        ],
+        [
+          "c"
+        ]
+      ]
+    }
+  ],
+  "testcases": [
+    {
+      "id": "case-01",
+      "input": [
+        [
+          "ab",
+          "ba",
+          "c",
+          "abc",
+          "cab"
+        ]
+      ],
+      "expected": [
+        [
+          "ab",
+          "ba"
+        ],
+        [
+          "abc",
+          "cab"
+        ],
+        [
+          "c"
+        ]
+      ],
+      "hidden": false
+    },
+    {
+      "id": "case-02",
+      "input": [
+        []
+      ],
+      "expected": [],
+      "hidden": true
+    },
+    {
+      "id": "case-03",
+      "input": [
+        [
+          "",
+          "a",
+          "",
+          "a"
+        ]
+      ],
+      "expected": [
+        [
+          "",
+          ""
+        ],
+        [
+          "a",
+          "a"
+        ]
+      ],
+      "hidden": true
+    },
+    {
+      "id": "case-04",
+      "input": [
+        [
+          "bb",
+          "b"
+        ]
+      ],
+      "expected": [
+        [
+          "b"
+        ],
+        [
+          "bb"
+        ]
+      ],
+      "hidden": true
+    }
+  ],
+  "starterCode": {
+    "python": "class Solution:\n    def groupCodes(self, codes):\n        raise NotImplementedError(\"Implement the required method\")\n",
+    "javascript": "class Solution {\n  groupCodes(codes) {\nthrow new Error(\"Implement the required method\");\n  }\n}\nmodule.exports = { Solution };\n",
+    "cpp": "using namespace std;\nclass Solution { public:\nvector<vector<string>> groupCodes(vector<string>& codes) {\nthrow logic_error(\"Implement the required method\");\n}\n};\n",
+    "java": "import java.util.*;\nclass Solution {\npublic List<List<String>> groupCodes(List<String> codes) {\nthrow new UnsupportedOperationException(\"Implement the required method\");\n}\n}\n"
+  },
+  "referenceSolutions": {
+    "python": "class Solution:\n    def groupCodes(self, codes):\n        groups={}\n        for code in codes:groups.setdefault(\"\".join(sorted(code)),[]).append(code)\n        return sorted(sorted(g) for g in groups.values())\n",
+    "javascript": "class Solution {\n  groupCodes(codes) {\nconst g=new Map();for(const s of codes){const k=[...s].sort().join('');if(!g.has(k))g.set(k,[]);g.get(k).push(s);}return [...g.values()].map(a=>a.sort()).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);\n  }\n}\nmodule.exports = { Solution };\n",
+    "cpp": "using namespace std;\nclass Solution { public:\nvector<vector<string>> groupCodes(vector<string>& codes) {\nmap<string,vector<string>>g;for(auto s:codes){auto k=s;sort(k.begin(),k.end());g[k].push_back(s);}vector<vector<string>>out;for(auto&entry:g){sort(entry.second.begin(),entry.second.end());out.push_back(entry.second);}sort(out.begin(),out.end());return out;\n}\n};\n",
+    "java": "import java.util.*;\nclass Solution {\npublic List<List<String>> groupCodes(List<String> codes) {\nMap<String,List<String>>g=new HashMap<>();for(String s:codes){char[]a=s.toCharArray();Arrays.sort(a);g.computeIfAbsent(new String(a),k->new ArrayList<>()).add(s);}List<List<String>>out=new ArrayList<>(g.values());for(List<String>a:out)Collections.sort(a);out.sort((a,b)->a.get(0).compareTo(b.get(0)));return out;\n}\n}\n"
+  },
+  "mutantSolutions": {
+    "cpp": [
+      "using namespace std;\nclass Solution { public:\nvector<vector<string>> groupCodes(vector<string>& codes) {\nreturn {};\n}\n};\n"
+    ],
+    "python": [
+      "class Solution:\n    def groupCodes(self, codes):\n        return []\n"
+    ],
+    "java": [
+      "import java.util.*;\nclass Solution {\npublic List<List<String>> groupCodes(List<String> codes) {\nreturn new ArrayList<>();\n}\n}\n"
+    ],
+    "javascript": [
+      "class Solution {\n  groupCodes(codes) {\nreturn [];\n  }\n}\nmodule.exports = { Solution };\n"
+    ]
+  },
+  "editorial": {
+    "vi": "Dùng chuỗi ký tự đã sắp làm khóa hash. Sắp từng nhóm rồi sắp kết quả. Tổng thời gian O(Σ |s| log |s| + n log n)."
+  },
+  "provenance": {
+    "author": "CodeNavi project",
+    "license": "CC0-1.0",
+    "origin": "Original exercise, synthetic fixtures and reference code authored for CodeNavi; not copied from a contest bank."
+  }
+}

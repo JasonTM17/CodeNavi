@@ -1,0 +1,261 @@
+{
+  "contractVersion": 1,
+  "title": "Đếm và đánh dấu vùng bản đồ",
+  "statement": {
+    "vi": "Lưới chữ nhật gồm 0 và 1. Hai ô đất 1 nối nhau theo bốn hướng. Trả số vùng đất, đồng thời đổi mọi ô đất đã thăm thành 0 ngay trong grid. Hệ thống chấm cả giá trị trả về và grid sau lời gọi.\n\n**Giới hạn:** số hàng và cột ≤ 100; lưới rỗng hợp lệ.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format."
+  },
+  "mode": "function",
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "difficulty": "medium",
+  "tags": [
+    "graph",
+    "grid",
+    "mutation"
+  ],
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 6000,
+    "memoryMb": 512,
+    "pids": 64,
+    "outputBytes": 1048576,
+    "compileMs": 20000,
+    "maxSourceBytes": 262144
+  },
+  "algorithm": {
+    "version": 1,
+    "mode": "function",
+    "invocation": {
+      "kind": "method",
+      "className": "Solution",
+      "methodName": "countRegions"
+    },
+    "parameters": [
+      {
+        "name": "grid",
+        "type": {
+          "kind": "array",
+          "items": {
+            "kind": "array",
+            "items": "int32"
+          }
+        }
+      }
+    ],
+    "returns": "int32",
+    "comparison": {
+      "kind": "exact"
+    },
+    "mutation": {
+      "kind": "both",
+      "arguments": [
+        0
+      ]
+    }
+  },
+  "samples": [
+    {
+      "input": [
+        [
+          [
+            1,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ]
+        ]
+      ],
+      "expected": {
+        "value": 3,
+        "arguments": [
+          [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        ]
+      }
+    }
+  ],
+  "testcases": [
+    {
+      "id": "case-01",
+      "input": [
+        [
+          [
+            1,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ]
+        ]
+      ],
+      "expected": {
+        "value": 3,
+        "arguments": [
+          [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        ]
+      },
+      "hidden": false
+    },
+    {
+      "id": "case-02",
+      "input": [
+        []
+      ],
+      "expected": {
+        "value": 0,
+        "arguments": [
+          []
+        ]
+      },
+      "hidden": true
+    },
+    {
+      "id": "case-03",
+      "input": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      ],
+      "expected": {
+        "value": 0,
+        "arguments": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        ]
+      },
+      "hidden": true
+    },
+    {
+      "id": "case-04",
+      "input": [
+        [
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ]
+        ]
+      ],
+      "expected": {
+        "value": 2,
+        "arguments": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        ]
+      },
+      "hidden": true
+    }
+  ],
+  "starterCode": {
+    "python": "class Solution:\n    def countRegions(self, grid):\n        raise NotImplementedError(\"Implement the required method\")\n",
+    "javascript": "class Solution {\n  countRegions(grid) {\nthrow new Error(\"Implement the required method\");\n  }\n}\nmodule.exports = { Solution };\n",
+    "cpp": "using namespace std;\nclass Solution { public:\nint countRegions(vector<vector<int>>& grid) {\nthrow logic_error(\"Implement the required method\");\n}\n};\n",
+    "java": "import java.util.*;\nclass Solution {\npublic int countRegions(List<List<Integer>> grid) {\nthrow new UnsupportedOperationException(\"Implement the required method\");\n}\n}\n"
+  },
+  "referenceSolutions": {
+    "python": "class Solution:\n    def countRegions(self, grid):\n        h=len(grid);w=len(grid[0]) if h else 0;count=0\n        for r in range(h):\n            for c in range(w):\n                if grid[r][c]!=1:continue\n                count+=1;grid[r][c]=0;stack=[(r,c)]\n                while stack:\n                    x,y=stack.pop()\n                    for a,b in ((x-1,y),(x+1,y),(x,y-1),(x,y+1)):\n                        if 0<=a<h and 0<=b<w and grid[a][b]==1:grid[a][b]=0;stack.append((a,b))\n        return count\n",
+    "javascript": "class Solution {\n  countRegions(grid) {\nlet h=grid.length,w=h?grid[0].length:0,count=0;for(let r=0;r<h;r++)for(let c=0;c<w;c++){if(grid[r][c]!==1)continue;count++;grid[r][c]=0;let st=[[r,c]];while(st.length){const[x,y]=st.pop();for(const[a,b]of[[x-1,y],[x+1,y],[x,y-1],[x,y+1]])if(a>=0&&a<h&&b>=0&&b<w&&grid[a][b]===1){grid[a][b]=0;st.push([a,b]);}}}return count;\n  }\n}\nmodule.exports = { Solution };\n",
+    "cpp": "using namespace std;\nclass Solution { public:\nint countRegions(vector<vector<int>>& grid) {\nint h=grid.size(),w=h?grid[0].size():0,count=0;for(int r=0;r<h;r++)for(int c=0;c<w;c++){if(grid[r][c]!=1)continue;count++;grid[r][c]=0;vector<pair<int,int>>st{{r,c}};while(!st.empty()){auto[x,y]=st.back();st.pop_back();for(auto[a,b]:vector<pair<int,int>>{{x-1,y},{x+1,y},{x,y-1},{x,y+1}})if(a>=0&&a<h&&b>=0&&b<w&&grid[a][b]==1){grid[a][b]=0;st.push_back({a,b});}}}return count;\n}\n};\n",
+    "java": "import java.util.*;\nclass Solution {\npublic int countRegions(List<List<Integer>> grid) {\nint h=grid.size(),w=h==0?0:grid.get(0).size(),count=0;for(int r=0;r<h;r++)for(int c=0;c<w;c++){if(grid.get(r).get(c)!=1)continue;count++;grid.get(r).set(c,0);ArrayDeque<int[]>st=new ArrayDeque<>();st.push(new int[]{r,c});while(!st.isEmpty()){int[]p=st.pop();for(int[]a:new int[][]{{p[0]-1,p[1]},{p[0]+1,p[1]},{p[0],p[1]-1},{p[0],p[1]+1}})if(a[0]>=0&&a[0]<h&&a[1]>=0&&a[1]<w&&grid.get(a[0]).get(a[1])==1){grid.get(a[0]).set(a[1],0);st.push(a);}}}return count;\n}\n}\n"
+  },
+  "mutantSolutions": {
+    "cpp": [
+      "using namespace std;\nclass Solution { public:\nint countRegions(vector<vector<int>>& grid) {\nreturn 0;\n}\n};\n"
+    ],
+    "python": [
+      "class Solution:\n    def countRegions(self, grid):\n        return 0\n"
+    ],
+    "java": [
+      "import java.util.*;\nclass Solution {\npublic int countRegions(List<List<Integer>> grid) {\nreturn 0;\n}\n}\n"
+    ],
+    "javascript": [
+      "class Solution {\n  countRegions(grid) {\nreturn 0;\n  }\n}\nmodule.exports = { Solution };\n"
+    ]
+  },
+  "editorial": {
+    "vi": "Duyệt lưới; mỗi ô 1 chưa thăm mở một DFS/BFS và tăng bộ đếm. Dùng stack để tránh tràn ngăn xếp. O(h×w), bộ nhớ O(h×w)."
+  },
+  "provenance": {
+    "author": "CodeNavi project",
+    "license": "CC0-1.0",
+    "origin": "Original exercise, synthetic fixtures and reference code authored for CodeNavi; not copied from a contest bank."
+  }
+}

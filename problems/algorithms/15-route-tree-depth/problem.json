@@ -1,0 +1,146 @@
+{
+  "contractVersion": 1,
+  "title": "Chiều sâu cây tuyến",
+  "statement": {
+    "vi": "Trả số node trên đường dài nhất từ gốc xuống lá. Cây rỗng có chiều sâu 0. Wire format là level-order với null cho con thiếu; bỏ null cuối không đổi cây.\n\n**Giới hạn:** ≤ 10000 node; cây không có chu trình.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format."
+  },
+  "mode": "function",
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "difficulty": "medium",
+  "tags": [
+    "tree",
+    "bfs"
+  ],
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 6000,
+    "memoryMb": 512,
+    "pids": 64,
+    "outputBytes": 1048576,
+    "compileMs": 20000,
+    "maxSourceBytes": 262144
+  },
+  "algorithm": {
+    "version": 1,
+    "mode": "function",
+    "invocation": {
+      "kind": "method",
+      "className": "Solution",
+      "methodName": "treeDepth"
+    },
+    "parameters": [
+      {
+        "name": "root",
+        "type": {
+          "kind": "binary_tree",
+          "items": "int32"
+        }
+      }
+    ],
+    "returns": "int32",
+    "comparison": {
+      "kind": "exact"
+    }
+  },
+  "samples": [
+    {
+      "input": [
+        [
+          1,
+          2,
+          3,
+          null,
+          4
+        ]
+      ],
+      "expected": 3
+    }
+  ],
+  "testcases": [
+    {
+      "id": "case-01",
+      "input": [
+        [
+          1,
+          2,
+          3,
+          null,
+          4
+        ]
+      ],
+      "expected": 3,
+      "hidden": false
+    },
+    {
+      "id": "case-02",
+      "input": [
+        []
+      ],
+      "expected": 0,
+      "hidden": true
+    },
+    {
+      "id": "case-03",
+      "input": [
+        [
+          5
+        ]
+      ],
+      "expected": 1,
+      "hidden": true
+    },
+    {
+      "id": "case-04",
+      "input": [
+        [
+          1,
+          null,
+          2,
+          null,
+          3
+        ]
+      ],
+      "expected": 3,
+      "hidden": true
+    }
+  ],
+  "starterCode": {
+    "python": "class Solution:\n    def treeDepth(self, root):\n        raise NotImplementedError(\"Implement the required method\")\n",
+    "javascript": "class Solution {\n  treeDepth(root) {\nthrow new Error(\"Implement the required method\");\n  }\n}\nmodule.exports = { Solution };\n",
+    "cpp": "using namespace std;\nclass Solution { public:\nint treeDepth(TreeNode<int>* root) {\nthrow logic_error(\"Implement the required method\");\n}\n};\n",
+    "java": "import java.util.*;\nclass Solution {\npublic int treeDepth(TreeNode<Integer> root) {\nthrow new UnsupportedOperationException(\"Implement the required method\");\n}\n}\n"
+  },
+  "referenceSolutions": {
+    "python": "class Solution:\n    def treeDepth(self, root):\n        if root is None:return 0\n        queue=[root];depth=0\n        while queue:\n            depth+=1;queue=[child for node in queue for child in (node.left,node.right) if child is not None]\n        return depth\n",
+    "javascript": "class Solution {\n  treeDepth(root) {\nif(root===null)return 0;let q=[root],depth=0;while(q.length){depth++;let next=[];for(const n of q){if(n.left)next.push(n.left);if(n.right)next.push(n.right);}q=next;}return depth;\n  }\n}\nmodule.exports = { Solution };\n",
+    "cpp": "using namespace std;\nclass Solution { public:\nint treeDepth(TreeNode<int>* root) {\nif(!root)return 0;deque<TreeNode<int>*>q{root};int depth=0;while(!q.empty()){int n=q.size();depth++;while(n--){auto*x=q.front();q.pop_front();if(x->left)q.push_back(x->left);if(x->right)q.push_back(x->right);}}return depth;\n}\n};\n",
+    "java": "import java.util.*;\nclass Solution {\npublic int treeDepth(TreeNode<Integer> root) {\nif(root==null)return 0;ArrayDeque<TreeNode<Integer>>q=new ArrayDeque<>();q.add(root);int depth=0;while(!q.isEmpty()){int n=q.size();depth++;while(n-->0){TreeNode<Integer>x=q.remove();if(x.left!=null)q.add(x.left);if(x.right!=null)q.add(x.right);}}return depth;\n}\n}\n"
+  },
+  "mutantSolutions": {
+    "cpp": [
+      "using namespace std;\nclass Solution { public:\nint treeDepth(TreeNode<int>* root) {\nreturn 0;\n}\n};\n"
+    ],
+    "python": [
+      "class Solution:\n    def treeDepth(self, root):\n        return 0\n"
+    ],
+    "java": [
+      "import java.util.*;\nclass Solution {\npublic int treeDepth(TreeNode<Integer> root) {\nreturn 0;\n}\n}\n"
+    ],
+    "javascript": [
+      "class Solution {\n  treeDepth(root) {\nreturn 0;\n  }\n}\nmodule.exports = { Solution };\n"
+    ]
+  },
+  "editorial": {
+    "vi": "BFS theo tầng và đếm số tầng. Tránh phụ thuộc độ sâu đệ quy. O(n), bộ nhớ O(bề rộng cây)."
+  },
+  "provenance": {
+    "author": "CodeNavi project",
+    "license": "CC0-1.0",
+    "origin": "Original exercise, synthetic fixtures and reference code authored for CodeNavi; not copied from a contest bank."
+  }
+}

@@ -1,0 +1,200 @@
+{
+  "contractVersion": 1,
+  "title": "Tìm ngưỡng đầu tiên",
+  "statement": {
+    "vi": "Trong dãy int64 không giảm, tìm chỉ số nhỏ nhất có giá trị ≥ target. Nếu không có, trả −1.\n\n**Giới hạn:** 0 ≤ n ≤ 10000; toàn bộ miền int64. JavaScript phải giữ BigInt, không chuyển sang Number.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format."
+  },
+  "mode": "function",
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "difficulty": "medium",
+  "tags": [
+    "binary-search",
+    "int64"
+  ],
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 6000,
+    "memoryMb": 512,
+    "pids": 64,
+    "outputBytes": 1048576,
+    "compileMs": 20000,
+    "maxSourceBytes": 262144
+  },
+  "algorithm": {
+    "version": 1,
+    "mode": "function",
+    "invocation": {
+      "kind": "method",
+      "className": "Solution",
+      "methodName": "firstAtLeast"
+    },
+    "parameters": [
+      {
+        "name": "values",
+        "type": {
+          "kind": "array",
+          "items": "int64"
+        }
+      },
+      {
+        "name": "target",
+        "type": "int64"
+      }
+    ],
+    "returns": "int32",
+    "comparison": {
+      "kind": "exact"
+    }
+  },
+  "samples": [
+    {
+      "input": [
+        [
+          {
+            "$int64": "1"
+          },
+          {
+            "$int64": "3"
+          },
+          {
+            "$int64": "3"
+          },
+          {
+            "$int64": "7"
+          }
+        ],
+        {
+          "$int64": "3"
+        }
+      ],
+      "expected": 1
+    }
+  ],
+  "testcases": [
+    {
+      "id": "case-01",
+      "input": [
+        [
+          {
+            "$int64": "1"
+          },
+          {
+            "$int64": "3"
+          },
+          {
+            "$int64": "3"
+          },
+          {
+            "$int64": "7"
+          }
+        ],
+        {
+          "$int64": "3"
+        }
+      ],
+      "expected": 1,
+      "hidden": false
+    },
+    {
+      "id": "case-02",
+      "input": [
+        [],
+        {
+          "$int64": "0"
+        }
+      ],
+      "expected": -1,
+      "hidden": true
+    },
+    {
+      "id": "case-03",
+      "input": [
+        [
+          {
+            "$int64": "9007199254740992"
+          },
+          {
+            "$int64": "9007199254740993"
+          }
+        ],
+        {
+          "$int64": "9007199254740993"
+        }
+      ],
+      "expected": 1,
+      "hidden": true
+    },
+    {
+      "id": "case-04",
+      "input": [
+        [
+          {
+            "$int64": "-9223372036854775808"
+          },
+          {
+            "$int64": "9223372036854775807"
+          }
+        ],
+        {
+          "$int64": "9223372036854775807"
+        }
+      ],
+      "expected": 1,
+      "hidden": true
+    },
+    {
+      "id": "case-05",
+      "input": [
+        [
+          {
+            "$int64": "4"
+          }
+        ],
+        {
+          "$int64": "5"
+        }
+      ],
+      "expected": -1,
+      "hidden": true
+    }
+  ],
+  "starterCode": {
+    "python": "class Solution:\n    def firstAtLeast(self, values, target):\n        raise NotImplementedError(\"Implement the required method\")\n",
+    "javascript": "class Solution {\n  firstAtLeast(values, target) {\nthrow new Error(\"Implement the required method\");\n  }\n}\nmodule.exports = { Solution };\n",
+    "cpp": "using namespace std;\nclass Solution { public:\nint firstAtLeast(vector<long long>& values, long long target) {\nthrow logic_error(\"Implement the required method\");\n}\n};\n",
+    "java": "import java.util.*;\nclass Solution {\npublic int firstAtLeast(List<Long> values, long target) {\nthrow new UnsupportedOperationException(\"Implement the required method\");\n}\n}\n"
+  },
+  "referenceSolutions": {
+    "python": "class Solution:\n    def firstAtLeast(self, values, target):\n        lo,hi=0,len(values)\n        while lo<hi:\n            mid=(lo+hi)//2\n            if values[mid]<target:lo=mid+1\n            else:hi=mid\n        return lo if lo<len(values) else -1\n",
+    "javascript": "class Solution {\n  firstAtLeast(values, target) {\nlet lo=0,hi=values.length;while(lo<hi){const m=Math.floor((lo+hi)/2);if(values[m]<target)lo=m+1;else hi=m;}return lo<values.length?lo:-1;\n  }\n}\nmodule.exports = { Solution };\n",
+    "cpp": "using namespace std;\nclass Solution { public:\nint firstAtLeast(vector<long long>& values, long long target) {\nauto it=lower_bound(values.begin(),values.end(),target);return it==values.end()?-1:(int)(it-values.begin());\n}\n};\n",
+    "java": "import java.util.*;\nclass Solution {\npublic int firstAtLeast(List<Long> values, long target) {\nint lo=0,hi=values.size();while(lo<hi){int m=(lo+hi)/2;if(values.get(m)<target)lo=m+1;else hi=m;}return lo<values.size()?lo:-1;\n}\n}\n"
+  },
+  "mutantSolutions": {
+    "cpp": [
+      "using namespace std;\nclass Solution { public:\nint firstAtLeast(vector<long long>& values, long long target) {\nreturn 0;\n}\n};\n"
+    ],
+    "python": [
+      "class Solution:\n    def firstAtLeast(self, values, target):\n        return 0\n"
+    ],
+    "java": [
+      "import java.util.*;\nclass Solution {\npublic int firstAtLeast(List<Long> values, long target) {\nreturn 0;\n}\n}\n"
+    ],
+    "javascript": [
+      "class Solution {\n  firstAtLeast(values, target) {\nreturn 0;\n  }\n}\nmodule.exports = { Solution };\n"
+    ]
+  },
+  "editorial": {
+    "vi": "Tìm kiếm nhị phân trên khoảng nửa mở [l,r). Dùng so sánh trực tiếp, không trừ hai int64 vì có thể tràn. O(log n)."
+  },
+  "provenance": {
+    "author": "CodeNavi project",
+    "license": "CC0-1.0",
+    "origin": "Original exercise, synthetic fixtures and reference code authored for CodeNavi; not copied from a contest bank."
+  }
+}

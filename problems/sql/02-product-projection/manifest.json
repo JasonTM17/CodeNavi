@@ -1,0 +1,484 @@
+{
+  "contractVersion": 1,
+  "title": "Danh sách tên sản phẩm",
+  "statement": {
+    "vi": "Trả một cột name cho từng bản ghi của products. Hai sản phẩm trùng tên vẫn phải xuất hiện hai lần. Không chuẩn hóa khoảng trắng hoặc chữ hoa.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng."
+  },
+  "constraints": "Một truy vấn chỉ đọc; tối đa 65.536 byte mã SQL, 10.000 dòng kết quả và 4 MiB output. Giá trị integer có thể vượt 2^53; giữ độ chính xác decimal. Tuân theo kiểu và tên cột đã mô tả.",
+  "mode": "sql_query",
+  "runtimes": [
+    "postgresql",
+    "mysql"
+  ],
+  "tags": [
+    "projection",
+    "duplicates"
+  ],
+  "difficulty": "easy",
+  "provenance": {
+    "author": "CodeNavi project",
+    "license": "AGPL-3.0-only",
+    "origin": "Original CodeNavi synthetic exercise written for this repository; no third-party problem text or dataset."
+  },
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 5000,
+    "memoryMb": 512,
+    "pids": 128,
+    "outputBytes": 4194304,
+    "compileMs": 10000,
+    "maxSourceBytes": 65536
+  },
+  "samples": [
+    {
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE products (id BIGINT, name VARCHAR(100), category VARCHAR(32))"
+          ],
+          "seed": [
+            "INSERT INTO products (id, name, category) VALUES (1, 'Bút', 'school'), (2, 'Vở', 'school'), (3, 'Bút', 'office')"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE products (id BIGINT, name VARCHAR(100), category VARCHAR(32))"
+          ],
+          "seed": [
+            "INSERT INTO products (id, name, category) VALUES (1, 'Bút', 'school'), (2, 'Vở', 'school'), (3, 'Bút', 'office')"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "name",
+              "type": "text",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "text",
+                "value": "Bút"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "Vở"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "Bút"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "name",
+              "type": "text",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "text",
+                "value": "Bút"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "Vở"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "Bút"
+              }
+            ]
+          ]
+        }
+      },
+      "explanation": "Bảng kết quả được giữ theo đúng kiểu từng cột. Tập mẫu này công khai."
+    }
+  ],
+  "testcases": [
+    {
+      "id": "sample",
+      "hidden": false,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE products (id BIGINT, name VARCHAR(100), category VARCHAR(32))"
+          ],
+          "seed": [
+            "INSERT INTO products (id, name, category) VALUES (1, 'Bút', 'school'), (2, 'Vở', 'school'), (3, 'Bút', 'office')"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE products (id BIGINT, name VARCHAR(100), category VARCHAR(32))"
+          ],
+          "seed": [
+            "INSERT INTO products (id, name, category) VALUES (1, 'Bút', 'school'), (2, 'Vở', 'school'), (3, 'Bút', 'office')"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "name",
+              "type": "text",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "text",
+                "value": "Bút"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "Vở"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "Bút"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "name",
+              "type": "text",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "text",
+                "value": "Bút"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "Vở"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "Bút"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "edge-1",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE products (id BIGINT, name VARCHAR(100), category VARCHAR(32))"
+          ],
+          "seed": [
+            "INSERT INTO products (id, name, category) VALUES (4, 'Bút', 'school'), (5, 'Bút', 'school'), (6, NULL, 'office'), (7, ' bút ', 'office')"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE products (id BIGINT, name VARCHAR(100), category VARCHAR(32))"
+          ],
+          "seed": [
+            "INSERT INTO products (id, name, category) VALUES (4, 'Bút', 'school'), (5, 'Bút', 'school'), (6, NULL, 'office'), (7, ' bút ', 'office')"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "name",
+              "type": "text",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "text",
+                "value": "Bút"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "Bút"
+              }
+            ],
+            [
+              {
+                "type": "null"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": " bút "
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "name",
+              "type": "text",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "text",
+                "value": "Bút"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "Bút"
+              }
+            ],
+            [
+              {
+                "type": "null"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": " bút "
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "edge-2",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE products (id BIGINT, name VARCHAR(100), category VARCHAR(32))"
+          ],
+          "seed": []
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE products (id BIGINT, name VARCHAR(100), category VARCHAR(32))"
+          ],
+          "seed": []
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "name",
+              "type": "text",
+              "nullable": true
+            }
+          ],
+          "rows": []
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "name",
+              "type": "text",
+              "nullable": true
+            }
+          ],
+          "rows": []
+        }
+      }
+    },
+    {
+      "id": "edge-3",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE products (id BIGINT, name VARCHAR(100), category VARCHAR(32))"
+          ],
+          "seed": [
+            "INSERT INTO products (id, name, category) VALUES (8, 'A', 'x'), (9, 'a', 'x'), (10, 'A', 'x'), (11, '', 'x')"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE products (id BIGINT, name VARCHAR(100), category VARCHAR(32))"
+          ],
+          "seed": [
+            "INSERT INTO products (id, name, category) VALUES (8, 'A', 'x'), (9, 'a', 'x'), (10, 'A', 'x'), (11, '', 'x')"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "name",
+              "type": "text",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "text",
+                "value": "A"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "a"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "A"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": ""
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "name",
+              "type": "text",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "text",
+                "value": "A"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "a"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "A"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": ""
+              }
+            ]
+          ]
+        }
+      }
+    }
+  ],
+  "starterCode": {
+    "postgresql": "-- Viết một truy vấn SELECT chỉ đọc.\nSELECT 1;",
+    "mysql": "-- Viết một truy vấn SELECT chỉ đọc.\nSELECT 1;"
+  },
+  "referenceSolutions": {
+    "postgresql": "SELECT name FROM products",
+    "mysql": "SELECT name FROM products"
+  },
+  "mutantSolutions": {
+    "postgresql": [
+      "SELECT DISTINCT name FROM products"
+    ],
+    "mysql": [
+      "SELECT DISTINCT name FROM products"
+    ]
+  },
+  "sql": {
+    "publicSchema": "CREATE TABLE products (id BIGINT, name VARCHAR(100), category VARCHAR(32))",
+    "dialects": {
+      "postgresql": {
+        "dialect": "postgresql",
+        "tables": [
+          "products"
+        ],
+        "columns": [
+          {
+            "name": "name",
+            "type": "text",
+            "nullable": true
+          }
+        ],
+        "comparison": {
+          "mode": "bag"
+        },
+        "limits": {
+          "max_bytes": 4194304
+        }
+      },
+      "mysql": {
+        "dialect": "mysql",
+        "tables": [
+          "products"
+        ],
+        "columns": [
+          {
+            "name": "name",
+            "type": "text",
+            "nullable": true
+          }
+        ],
+        "comparison": {
+          "mode": "bag"
+        },
+        "limits": {
+          "max_bytes": 4194304
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,233 @@
+{
+  "contractVersion": 1,
+  "title": "Hàng đợi có truy vấn nhỏ nhất",
+  "statement": {
+    "vi": "Hỗ trợ push(value), pop() lấy phần tử đầu và minimum() xem giá trị nhỏ nhất mà không xóa. Khi rỗng, pop và minimum trả null. Giữ các giá trị trùng.\n\n**Giới hạn:** ≤ 2000 thao tác; value int32.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format."
+  },
+  "mode": "class_sequence",
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "difficulty": "medium",
+  "tags": [
+    "class",
+    "queue",
+    "monotonic-queue"
+  ],
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 6000,
+    "memoryMb": 512,
+    "pids": 64,
+    "outputBytes": 1048576,
+    "compileMs": 20000,
+    "maxSourceBytes": 262144
+  },
+  "algorithm": {
+    "version": 1,
+    "mode": "class_sequence",
+    "className": "MinQueue",
+    "constructorParameters": [],
+    "methods": [
+      {
+        "name": "push",
+        "parameters": [
+          {
+            "name": "value",
+            "type": "int32"
+          }
+        ],
+        "returns": "void"
+      },
+      {
+        "name": "pop",
+        "parameters": [],
+        "returns": {
+          "kind": "nullable",
+          "value": "int32"
+        }
+      },
+      {
+        "name": "minimum",
+        "parameters": [],
+        "returns": {
+          "kind": "nullable",
+          "value": "int32"
+        }
+      }
+    ],
+    "comparison": {
+      "kind": "exact"
+    }
+  },
+  "samples": [
+    {
+      "input": {
+        "operations": [
+          "MinQueue",
+          "push",
+          "push",
+          "minimum",
+          "pop",
+          "minimum"
+        ],
+        "arguments": [
+          [],
+          [
+            5
+          ],
+          [
+            2
+          ],
+          [],
+          [],
+          []
+        ]
+      },
+      "expected": [
+        null,
+        null,
+        null,
+        2,
+        5,
+        2
+      ]
+    }
+  ],
+  "testcases": [
+    {
+      "id": "case-01",
+      "input": {
+        "operations": [
+          "MinQueue",
+          "push",
+          "push",
+          "minimum",
+          "pop",
+          "minimum"
+        ],
+        "arguments": [
+          [],
+          [
+            5
+          ],
+          [
+            2
+          ],
+          [],
+          [],
+          []
+        ]
+      },
+      "expected": [
+        null,
+        null,
+        null,
+        2,
+        5,
+        2
+      ],
+      "hidden": false
+    },
+    {
+      "id": "case-02",
+      "input": {
+        "operations": [
+          "MinQueue",
+          "minimum",
+          "pop"
+        ],
+        "arguments": [
+          [],
+          [],
+          []
+        ]
+      },
+      "expected": [
+        null,
+        null,
+        null
+      ],
+      "hidden": true
+    },
+    {
+      "id": "case-03",
+      "input": {
+        "operations": [
+          "MinQueue",
+          "push",
+          "push",
+          "push",
+          "pop",
+          "minimum",
+          "pop",
+          "minimum"
+        ],
+        "arguments": [
+          [],
+          [
+            1
+          ],
+          [
+            1
+          ],
+          [
+            3
+          ],
+          [],
+          [],
+          [],
+          []
+        ]
+      },
+      "expected": [
+        null,
+        null,
+        null,
+        null,
+        1,
+        1,
+        1,
+        3
+      ],
+      "hidden": true
+    }
+  ],
+  "starterCode": {
+    "python": "class MinQueue:\n    def __init__(self):\n        pass\n    def push(self, value):\n        raise NotImplementedError(\"Implement method\")\n    def pop(self):\n        raise NotImplementedError(\"Implement method\")\n    def minimum(self):\n        raise NotImplementedError(\"Implement method\")\n",
+    "javascript": "class MinQueue {\n constructor() {}\n push(value){throw new Error(\"Implement method\");}\n pop(){throw new Error(\"Implement method\");}\n minimum(){throw new Error(\"Implement method\");}\n}\nmodule.exports={MinQueue};\n",
+    "cpp": "using namespace std;\nclass MinQueue {public:\nMinQueue() {}\nvoid push(int value){throw logic_error(\"Implement method\");}\noptional<int> pop(){throw logic_error(\"Implement method\");}\noptional<int> minimum(){throw logic_error(\"Implement method\");}\n};\n",
+    "java": "import java.util.*;\nclass MinQueue {\npublic MinQueue() {}\npublic void push(int value){throw new UnsupportedOperationException(\"Implement method\");}\npublic Integer pop(){throw new UnsupportedOperationException(\"Implement method\");}\npublic Integer minimum(){throw new UnsupportedOperationException(\"Implement method\");}\n}\n"
+  },
+  "referenceSolutions": {
+    "python": "from collections import deque\nclass MinQueue:\n    def __init__(self):self.q=deque();self.m=deque()\n    def push(self,value):\n        self.q.append(value)\n        while self.m and self.m[-1]>value:self.m.pop()\n        self.m.append(value)\n    def pop(self):\n        if not self.q:return None\n        v=self.q.popleft()\n        if self.m[0]==v:self.m.popleft()\n        return v\n    def minimum(self):return self.m[0] if self.m else None\n",
+    "javascript": "class MinQueue{constructor(){this.q=[];}push(v){this.q.push(v);}pop(){return this.q.length?this.q.shift():null;}minimum(){return this.q.length?Math.min(...this.q):null;}}module.exports={MinQueue};\n",
+    "cpp": "using namespace std;class MinQueue{deque<int>q,m;public:MinQueue(){}void push(int v){q.push_back(v);while(!m.empty()&&m.back()>v)m.pop_back();m.push_back(v);}optional<int>pop(){if(q.empty())return nullopt;int v=q.front();q.pop_front();if(m.front()==v)m.pop_front();return v;}optional<int>minimum(){if(m.empty())return nullopt;return m.front();}};\n",
+    "java": "import java.util.*;class MinQueue{ArrayDeque<Integer>q=new ArrayDeque<>(),m=new ArrayDeque<>();public MinQueue(){}public void push(int v){q.add(v);while(!m.isEmpty()&&m.peekLast()>v)m.removeLast();m.add(v);}public Integer pop(){if(q.isEmpty())return null;int v=q.remove();if(m.peek()==v)m.remove();return v;}public Integer minimum(){return m.peek();}}\n"
+  },
+  "mutantSolutions": {
+    "cpp": [
+      "using namespace std;class MinQueue{deque<int>q;public:MinQueue(){}void push(int v){q.push_back(v);}optional<int>pop(){if(q.empty())return nullopt;int v=q.front();q.pop_front();return v;}optional<int>minimum(){if(q.empty())return nullopt;return q.front();}};\n"
+    ],
+    "python": [
+      "class MinQueue:\n    def __init__(self):self.q=[]\n    def push(self,value):self.q.append(value)\n    def pop(self):return self.q.pop(0) if self.q else None\n    def minimum(self):return self.q[0] if self.q else None\n"
+    ],
+    "java": [
+      "import java.util.*;class MinQueue{ArrayDeque<Integer>q=new ArrayDeque<>();public MinQueue(){}public void push(int v){q.add(v);}public Integer pop(){return q.poll();}public Integer minimum(){return q.peek();}}\n"
+    ],
+    "javascript": [
+      "class MinQueue{constructor(){this.q=[];}push(v){this.q.push(v);}pop(){return this.q.length?this.q.shift():null;}minimum(){return this.q.length?this.q[0]:null;}}module.exports={MinQueue};\n"
+    ]
+  },
+  "editorial": {
+    "vi": "Dùng queue thường và deque đơn điệu. Khi thêm, chỉ loại giá trị lớn hơn, giữ bản sao của giá trị bằng nhau. Mỗi phần tử vào/ra tối đa một lần. Mutant trả phần tử đầu thay vì minimum bị loại."
+  },
+  "provenance": {
+    "author": "CodeNavi project",
+    "license": "CC0-1.0",
+    "origin": "Original exercise, synthetic fixtures and reference code authored for CodeNavi; not copied from a contest bank."
+  }
+}

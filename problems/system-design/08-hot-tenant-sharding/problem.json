@@ -1,0 +1,167 @@
+{
+  "contractVersion": 1,
+  "title": "Hot-Tenant Sharding & Skew Defense",
+  "statement": {
+    "vi": "Nền tảng SaaS B2B đạt 4.500 RPS (45% ghi) với biến động `hot_tenant_spike`. Nếu dùng `primary_db` đơn sẽ nghẽn write IOPS; nếu dùng `sharded_db` với `shardKeyQuality: \"poor_hot_key\"`, toàn bộ tải dồn vào 1 shard (`HOT_SHARD_SKEW`). Hãy chọn khóa phân mảnh cân bằng (`shardKeyQuality: \"balanced\"`) và kích hoạt Multi-AZ. Gold ≤ $680/tháng.",
+    "en": "A B2B SaaS platform handles 4,500 RPS (45% writes) with a `hot_tenant_spike`. A single `primary_db` saturates write IOPS, while `sharded_db` with `shardKeyQuality: \"poor_hot_key\"` pins traffic to one shard (`HOT_SHARD_SKEW`). Use `shardKeyQuality: \"balanced\"` with Multi-AZ. Gold ≤ $680/month."
+  },
+  "mode": "system_design",
+  "runtimes": [
+    "sysdesign_sim"
+  ],
+  "difficulty": "hard",
+  "tags": [
+    "sharding",
+    "hot-key",
+    "partitioning",
+    "world-3"
+  ],
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 5000,
+    "memoryMb": 256,
+    "pids": 16,
+    "outputBytes": 262144,
+    "compileMs": 1000,
+    "maxSourceBytes": 65536
+  },
+  "systemDesign": {
+    "version": 1,
+    "world": "world-3-chaos",
+    "worldTitle": "World 3: Chaos & Multi-AZ Resilience",
+    "scenarioBrief": "Scale multi-tenant writes horizontally across sharded_db with balanced partition keys and hot-tenant defense.",
+    "sla": {
+      "maxP95Ms": 140,
+      "maxP99Ms": 280,
+      "maxErrorRate": 0.01,
+      "minAvailability": 0.99,
+      "hardBudgetUsd": 900,
+      "silverBudgetUsd": 780,
+      "goldBudgetUsd": 680
+    },
+    "allowedComponents": [
+      "client_ingress",
+      "load_balancer",
+      "app_server",
+      "redis_cache",
+      "pgbouncer_pooler",
+      "sharded_db",
+      "primary_db"
+    ],
+    "publicWaves": [
+      {
+        "id": "wave-tenant-steady",
+        "title": "Multi-Tenant Steady",
+        "visibility": "public",
+        "durationTicks": 8,
+        "rps": 2600,
+        "readRatio": 0.55,
+        "hotKeySkew": 0.35
+      }
+    ],
+    "hiddenWaves": [
+      {
+        "id": "wave-hot-tenant",
+        "title": "Hidden Enterprise Tenant Spike",
+        "visibility": "hidden",
+        "durationTicks": 10,
+        "rps": 4500,
+        "readRatio": 0.55,
+        "hotKeySkew": 0.45,
+        "fault": {
+          "kind": "hot_tenant_spike",
+          "startTick": 2,
+          "endTick": 8
+        }
+      }
+    ],
+    "starterTopology": {
+      "nodes": [
+        {
+          "id": "ingress",
+          "type": "client_ingress"
+        },
+        {
+          "id": "app",
+          "type": "app_server",
+          "tier": "t2_standard",
+          "replicas": 2
+        },
+        {
+          "id": "sdb",
+          "type": "sharded_db",
+          "tier": "t1_starter",
+          "replicas": 1,
+          "config": {
+            "shardCount": 4,
+            "shardKeyQuality": "poor_hot_key"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "from": "ingress",
+          "to": "app"
+        },
+        {
+          "from": "app",
+          "to": "sdb"
+        }
+      ]
+    }
+  },
+  "samples": [
+    {
+      "input": {
+        "waveId": "wave-tenant-steady"
+      },
+      "expected": {
+        "sloMet": true
+      }
+    }
+  ],
+  "testcases": [
+    {
+      "id": "wave-tenant-steady",
+      "input": {
+        "waveId": "wave-tenant-steady"
+      },
+      "expected": {
+        "sloMet": true
+      },
+      "hidden": false
+    },
+    {
+      "id": "wave-hot-tenant",
+      "input": {
+        "waveId": "wave-hot-tenant"
+      },
+      "expected": {
+        "sloMet": true
+      },
+      "hidden": true
+    }
+  ],
+  "starterCode": {
+    "sysdesign_sim": "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"sdb\",\n      \"type\": \"sharded_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"shardCount\": 4,\n        \"shardKeyQuality\": \"poor_hot_key\"\n      }\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"sdb\"\n    }\n  ]\n}"
+  },
+  "referenceSolutions": {
+    "sysdesign_sim": "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"lb\",\n      \"type\": \"load_balancer\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 3,\n      \"config\": {\n        \"dbPoolSize\": 20,\n        \"retryPolicy\": \"exponential_backoff\"\n      }\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2,\n      \"config\": {\n        \"ttlSeconds\": 60,\n        \"singleflightLock\": true\n      }\n    },\n    {\n      \"id\": \"pgb\",\n      \"type\": \"pgbouncer_pooler\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"sdb\",\n      \"type\": \"sharded_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"shardCount\": 4,\n        \"shardKeyQuality\": \"balanced\",\n        \"standbyMultiAz\": true\n      }\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"lb\"\n    },\n    {\n      \"from\": \"lb\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"pgb\"\n    },\n    {\n      \"from\": \"pgb\",\n      \"to\": \"sdb\"\n    }\n  ]\n}"
+  },
+  "mutantSolutions": {
+    "sysdesign_sim": [
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"lb\",\n      \"type\": \"load_balancer\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 3,\n      \"config\": {\n        \"dbPoolSize\": 20\n      }\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2,\n      \"config\": {\n        \"ttlSeconds\": 60,\n        \"singleflightLock\": true\n      }\n    },\n    {\n      \"id\": \"pgb\",\n      \"type\": \"pgbouncer_pooler\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"sdb\",\n      \"type\": \"sharded_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"shardCount\": 4,\n        \"shardKeyQuality\": \"poor_hot_key\",\n        \"standbyMultiAz\": true\n      }\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"lb\"\n    },\n    {\n      \"from\": \"lb\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"pgb\"\n    },\n    {\n      \"from\": \"pgb\",\n      \"to\": \"sdb\"\n    }\n  ]\n}",
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"lb\",\n      \"type\": \"load_balancer\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 3,\n      \"config\": {\n        \"dbPoolSize\": 20\n      }\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2,\n      \"config\": {\n        \"ttlSeconds\": 60,\n        \"singleflightLock\": true\n      }\n    },\n    {\n      \"id\": \"pgb\",\n      \"type\": \"pgbouncer_pooler\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1,\n      \"config\": {\n        \"standbyMultiAz\": true\n      }\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"lb\"\n    },\n    {\n      \"from\": \"lb\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"pgb\"\n    },\n    {\n      \"from\": \"pgb\",\n      \"to\": \"db\"\n    }\n  ]\n}",
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"lb\",\n      \"type\": \"load_balancer\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 3,\n      \"config\": {\n        \"dbPoolSize\": 20\n      }\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2,\n      \"config\": {\n        \"ttlSeconds\": 60,\n        \"singleflightLock\": true\n      }\n    },\n    {\n      \"id\": \"pgb\",\n      \"type\": \"pgbouncer_pooler\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"sdb\",\n      \"type\": \"sharded_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"shardCount\": 12,\n        \"shardKeyQuality\": \"balanced\",\n        \"standbyMultiAz\": true\n      }\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"lb\"\n    },\n    {\n      \"from\": \"lb\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"pgb\"\n    },\n    {\n      \"from\": \"pgb\",\n      \"to\": \"sdb\"\n    }\n  ]\n}"
+    ]
+  },
+  "editorial": {
+    "vi": "Sử dụng khóa phân mảnh kết hợp `(tenant_id, bucket_hash)` (`shardKeyQuality: \"balanced\"`) trên 4 shard giúp chia đều tải ngay cả khi có tenant đột biến.",
+    "en": "Using a composite `(tenant_id, bucket_hash)` partition key (`shardKeyQuality: \"balanced\"`) across 4 shards distributes hot-tenant spikes evenly without over-provisioning."
+  },
+  "provenance": {
+    "author": "CodeNavi",
+    "license": "CC0-1.0",
+    "origin": "original"
+  }
+}

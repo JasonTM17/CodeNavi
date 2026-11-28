@@ -1,0 +1,557 @@
+{
+  "contractVersion": 1,
+  "title": "Đơn hàng đã thanh toán",
+  "statement": {
+    "vi": "Từ orders, trả id và amount của mọi đơn có status đúng bằng paid. Không loại đơn có amount bằng 0 hoặc NULL; trạng thái được so đúng chữ thường.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng."
+  },
+  "constraints": "Một truy vấn chỉ đọc; tối đa 65.536 byte mã SQL, 10.000 dòng kết quả và 4 MiB output. Giá trị integer có thể vượt 2^53; giữ độ chính xác decimal. Tuân theo kiểu và tên cột đã mô tả.",
+  "mode": "sql_query",
+  "runtimes": [
+    "postgresql",
+    "mysql"
+  ],
+  "tags": [
+    "filter",
+    "null",
+    "boundary"
+  ],
+  "difficulty": "easy",
+  "provenance": {
+    "author": "CodeNavi project",
+    "license": "AGPL-3.0-only",
+    "origin": "Original CodeNavi synthetic exercise written for this repository; no third-party problem text or dataset."
+  },
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 5000,
+    "memoryMb": 512,
+    "pids": 128,
+    "outputBytes": 4194304,
+    "compileMs": 10000,
+    "maxSourceBytes": 65536
+  },
+  "samples": [
+    {
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE orders (id BIGINT, customer_id BIGINT, store_id BIGINT, status VARCHAR(24), amount DECIMAL(20,2), ordered_on DATE)"
+          ],
+          "seed": [
+            "INSERT INTO orders (id, customer_id, store_id, status, amount, ordered_on) VALUES (1, 1, 1, 'paid', 10.25, '2026-01-01'), (2, 2, 1, 'pending', 20.00, '2026-01-02'), (3, 1, 2, 'paid', 0.00, '2026-02-01')"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE orders (id BIGINT, customer_id BIGINT, store_id BIGINT, status VARCHAR(24), amount DECIMAL(20,2), ordered_on DATE)"
+          ],
+          "seed": [
+            "INSERT INTO orders (id, customer_id, store_id, status, amount, ordered_on) VALUES (1, 1, 1, 'paid', 10.25, '2026-01-01'), (2, 2, 1, 'pending', 20.00, '2026-01-02'), (3, 1, 2, 'paid', 0.00, '2026-02-01')"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "amount",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "decimal",
+                "value": "10.25"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "3"
+              },
+              {
+                "type": "decimal",
+                "value": "0.00"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "amount",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "decimal",
+                "value": "10.25"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "3"
+              },
+              {
+                "type": "decimal",
+                "value": "0.00"
+              }
+            ]
+          ]
+        }
+      },
+      "explanation": "Bảng kết quả được giữ theo đúng kiểu từng cột. Tập mẫu này công khai."
+    }
+  ],
+  "testcases": [
+    {
+      "id": "sample",
+      "hidden": false,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE orders (id BIGINT, customer_id BIGINT, store_id BIGINT, status VARCHAR(24), amount DECIMAL(20,2), ordered_on DATE)"
+          ],
+          "seed": [
+            "INSERT INTO orders (id, customer_id, store_id, status, amount, ordered_on) VALUES (1, 1, 1, 'paid', 10.25, '2026-01-01'), (2, 2, 1, 'pending', 20.00, '2026-01-02'), (3, 1, 2, 'paid', 0.00, '2026-02-01')"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE orders (id BIGINT, customer_id BIGINT, store_id BIGINT, status VARCHAR(24), amount DECIMAL(20,2), ordered_on DATE)"
+          ],
+          "seed": [
+            "INSERT INTO orders (id, customer_id, store_id, status, amount, ordered_on) VALUES (1, 1, 1, 'paid', 10.25, '2026-01-01'), (2, 2, 1, 'pending', 20.00, '2026-01-02'), (3, 1, 2, 'paid', 0.00, '2026-02-01')"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "amount",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "decimal",
+                "value": "10.25"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "3"
+              },
+              {
+                "type": "decimal",
+                "value": "0.00"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "amount",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "decimal",
+                "value": "10.25"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "3"
+              },
+              {
+                "type": "decimal",
+                "value": "0.00"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "edge-1",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE orders (id BIGINT, customer_id BIGINT, store_id BIGINT, status VARCHAR(24), amount DECIMAL(20,2), ordered_on DATE)"
+          ],
+          "seed": [
+            "INSERT INTO orders (id, customer_id, store_id, status, amount, ordered_on) VALUES (4, 3, 2, NULL, NULL, '2026-12-31'), (5, 3, 1, 'paid', 123.45, '2026-01-31'), (6, 4, 1, 'refunded', 123.45, '2026-02-01'), (7, 4, 2, 'paid', NULL, '2026-02-28'), (8, 5, 2, 'paid', 0.01, '2026-03-01')"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE orders (id BIGINT, customer_id BIGINT, store_id BIGINT, status VARCHAR(24), amount DECIMAL(20,2), ordered_on DATE)"
+          ],
+          "seed": [
+            "INSERT INTO orders (id, customer_id, store_id, status, amount, ordered_on) VALUES (4, 3, 2, NULL, NULL, '2026-12-31'), (5, 3, 1, 'paid', 123.45, '2026-01-31'), (6, 4, 1, 'refunded', 123.45, '2026-02-01'), (7, 4, 2, 'paid', NULL, '2026-02-28'), (8, 5, 2, 'paid', 0.01, '2026-03-01')"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "amount",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "5"
+              },
+              {
+                "type": "decimal",
+                "value": "123.45"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "7"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "8"
+              },
+              {
+                "type": "decimal",
+                "value": "0.01"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "amount",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "5"
+              },
+              {
+                "type": "decimal",
+                "value": "123.45"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "7"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "8"
+              },
+              {
+                "type": "decimal",
+                "value": "0.01"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "edge-2",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE orders (id BIGINT, customer_id BIGINT, store_id BIGINT, status VARCHAR(24), amount DECIMAL(20,2), ordered_on DATE)"
+          ],
+          "seed": []
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE orders (id BIGINT, customer_id BIGINT, store_id BIGINT, status VARCHAR(24), amount DECIMAL(20,2), ordered_on DATE)"
+          ],
+          "seed": []
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "amount",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": []
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "amount",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": []
+        }
+      }
+    },
+    {
+      "id": "edge-3",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE orders (id BIGINT, customer_id BIGINT, store_id BIGINT, status VARCHAR(24), amount DECIMAL(20,2), ordered_on DATE)"
+          ],
+          "seed": [
+            "INSERT INTO orders (id, customer_id, store_id, status, amount, ordered_on) VALUES (9007199254740993, 1, 1, 'paid', 999999999999999.99, '2026-12-31'), (9007199254740994, 1, 1, 'paid', 0.01, '2027-01-01'), (9007199254740995, 2, 2, 'PAID', 100, '2027-01-01')"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE orders (id BIGINT, customer_id BIGINT, store_id BIGINT, status VARCHAR(24), amount DECIMAL(20,2), ordered_on DATE)"
+          ],
+          "seed": [
+            "INSERT INTO orders (id, customer_id, store_id, status, amount, ordered_on) VALUES (9007199254740993, 1, 1, 'paid', 999999999999999.99, '2026-12-31'), (9007199254740994, 1, 1, 'paid', 0.01, '2027-01-01'), (9007199254740995, 2, 2, 'PAID', 100, '2027-01-01')"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "amount",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "9007199254740993"
+              },
+              {
+                "type": "decimal",
+                "value": "999999999999999.99"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "9007199254740994"
+              },
+              {
+                "type": "decimal",
+                "value": "0.01"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "amount",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "9007199254740993"
+              },
+              {
+                "type": "decimal",
+                "value": "999999999999999.99"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "9007199254740994"
+              },
+              {
+                "type": "decimal",
+                "value": "0.01"
+              }
+            ]
+          ]
+        }
+      }
+    }
+  ],
+  "starterCode": {
+    "postgresql": "-- Viết một truy vấn SELECT chỉ đọc.\nSELECT 1;",
+    "mysql": "-- Viết một truy vấn SELECT chỉ đọc.\nSELECT 1;"
+  },
+  "referenceSolutions": {
+    "postgresql": "SELECT id, amount FROM orders WHERE status = 'paid'",
+    "mysql": "SELECT id, amount FROM orders WHERE status = 'paid'"
+  },
+  "mutantSolutions": {
+    "postgresql": [
+      "SELECT id, amount FROM orders WHERE status = 'paid' AND amount > 0"
+    ],
+    "mysql": [
+      "SELECT id, amount FROM orders WHERE status = 'paid' AND amount > 0"
+    ]
+  },
+  "sql": {
+    "publicSchema": "CREATE TABLE orders (id BIGINT, customer_id BIGINT, store_id BIGINT, status VARCHAR(24), amount DECIMAL(20,2), ordered_on DATE)",
+    "dialects": {
+      "postgresql": {
+        "dialect": "postgresql",
+        "tables": [
+          "orders"
+        ],
+        "columns": [
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": true
+          },
+          {
+            "name": "amount",
+            "type": "decimal",
+            "nullable": true
+          }
+        ],
+        "comparison": {
+          "mode": "bag"
+        },
+        "limits": {
+          "max_bytes": 4194304
+        }
+      },
+      "mysql": {
+        "dialect": "mysql",
+        "tables": [
+          "orders"
+        ],
+        "columns": [
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": true
+          },
+          {
+            "name": "amount",
+            "type": "decimal",
+            "nullable": true
+          }
+        ],
+        "comparison": {
+          "mode": "bag"
+        },
+        "limits": {
+          "max_bytes": 4194304
+        }
+      }
+    }
+  }
+}

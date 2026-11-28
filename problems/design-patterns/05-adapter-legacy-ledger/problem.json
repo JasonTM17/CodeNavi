@@ -1,0 +1,281 @@
+{
+  "contractVersion": 1,
+  "designPattern": {
+    "antiPattern": {
+      "name": "Inline Protocol Coupling",
+      "smell": "BillingService builds legacy XML inline with type branches"
+    },
+    "patternFamily": "structural",
+    "patternId": "adapter-legacy-ledger",
+    "patternName": "Adapter",
+    "phases": {
+      "phaseA": {
+        "description": "Adapter translates charge() to LegacyXmlLedger.postEntry() and propagates status.",
+        "driver": {
+          "cpp": {
+            "body": "\nauto ledger = std::make_shared<LegacyXmlLedger>();\nauto adapter = std::make_shared<LegacyLedgerAdapter>(ledger);\nBillingService svc(adapter);\nassertEq(svc.bill(\"acc-1\", 2500), std::string(\"OK:<entry account='acc-1' cents='2500'/>\"));\nassertEq(svc.bill(\"acc-2\", 0), std::string(\"REJECTED\"));\n"
+          },
+          "java": {
+            "body": "\nLegacyXmlLedger ledger = new LegacyXmlLedger();\nBillingService svc = new BillingService(new LegacyLedgerAdapter(ledger));\nassertEq.accept(svc.bill(\"acc-1\", 2500), \"OK:<entry account='acc-1' cents='2500'/>\");\nassertEq.accept(svc.bill(\"acc-2\", 0), \"REJECTED\");\n"
+          },
+          "javascript": "\nconst ledger = new sub.LegacyXmlLedger();\nconst svc = new sub.BillingService(new sub.LegacyLedgerAdapter(ledger));\nassertEq(svc.bill('acc-1', 2500), \"OK:<entry account='acc-1' cents='2500'/>\");\nassertEq(svc.bill('acc-2', 0), 'REJECTED');\n",
+          "python": "\nledger = sub.LegacyXmlLedger()\nsvc = sub.BillingService(sub.LegacyLedgerAdapter(ledger))\nassertEq(svc.bill(\"acc-1\", 2500), \"OK:<entry account='acc-1' cents='2500'/>\")\nassertEq(svc.bill(\"acc-2\", 0), \"REJECTED\")\n"
+        },
+        "title": "Phase A: Functional Parity",
+        "totalCount": 2
+      },
+      "phaseB": {
+        "description": "Invalid charges never hit LegacyXmlLedger.postEntry().",
+        "driver": {
+          "cpp": {
+            "body": "\nauto ledger = std::make_shared<LegacyXmlLedger>();\nBillingService svc(std::make_shared<LegacyLedgerAdapter>(ledger));\nassertEq(svc.bill(\"acc-neg\", -50), std::string(\"REJECTED\"));\nassertEq(ledger->postedCount(), 0);\n"
+          },
+          "java": {
+            "body": "\nLegacyXmlLedger ledger = new LegacyXmlLedger();\nBillingService svc = new BillingService(new LegacyLedgerAdapter(ledger));\nassertEq.accept(svc.bill(\"acc-neg\", -50), \"REJECTED\");\nassertEq.accept(ledger.postedCount(), 0);\n"
+          },
+          "javascript": "\nconst ledger = new sub.LegacyXmlLedger();\nconst svc = new sub.BillingService(new sub.LegacyLedgerAdapter(ledger));\nassertEq(svc.bill('acc-neg', -50), 'REJECTED');\nassertEq(ledger.postedCount(), 0);\n",
+          "python": "\nledger = sub.LegacyXmlLedger()\nsvc = sub.BillingService(sub.LegacyLedgerAdapter(ledger))\nassertEq(svc.bill(\"acc-neg\", -50), \"REJECTED\")\nassertEq(ledger.postedCount(), 0)\n"
+        },
+        "title": "Phase B: Adapter Spy & Guard Invariant",
+        "totalCount": 2
+      },
+      "phaseC": {
+        "description": "Plugs a brand-new ModernRestProcessor into BillingService.",
+        "harness": {
+          "cpp": {
+            "body": "\nBillingService svc(std::make_shared<ModernRestProcessor>());\nassertEq(svc.bill(\"vip-9\", 9900), std::string(\"REST:vip-9:9900\"));\nassertEq(svc.bill(\"vip-1\", 100), std::string(\"REST:vip-1:100\"));\n",
+            "decl": "\nclass ModernRestProcessor : public PaymentProcessor {\npublic:\n    std::string charge(const std::string& accountId, int cents) override {\n        return \"REST:\" + accountId + \":\" + std::to_string(cents);\n    }\n};\n"
+          },
+          "java": {
+            "body": "\nBillingService svc = new BillingService(new ModernRestProcessor());\nassertEq.accept(svc.bill(\"vip-9\", 9900), \"REST:vip-9:9900\");\nassertEq.accept(svc.bill(\"vip-1\", 100), \"REST:vip-1:100\");\n",
+            "decl": "\n    static class ModernRestProcessor implements PaymentProcessor {\n        public String charge(String accountId, int cents) { return \"REST:\" + accountId + \":\" + cents; }\n    }\n"
+          },
+          "javascript": "\nclass ModernRestProcessor extends sub.PaymentProcessor {\n    charge(accountId, cents) { return `REST:${accountId}:${cents}`; }\n}\nconst svc = new sub.BillingService(new ModernRestProcessor());\nassertEq(svc.bill('vip-9', 9900), 'REST:vip-9:9900');\nassertEq(svc.bill('vip-1', 100), 'REST:vip-1:100');\n",
+          "python": "\nclass ModernRestProcessor(sub.PaymentProcessor):\n    def charge(self, accountId, cents):\n        return f\"REST:{accountId}:{cents}\"\n\nsvc = sub.BillingService(ModernRestProcessor())\nassertEq(svc.bill(\"vip-9\", 9900), \"REST:vip-9:9900\")\nassertEq(svc.bill(\"vip-1\", 100), \"REST:vip-1:100\")\n"
+        },
+        "title": "Phase C: OCP Modern PaymentProcessor Probe",
+        "totalCount": 2
+      }
+    },
+    "sequenceSteps": [
+      {
+        "from": "BillingService",
+        "message": "charge(accountId, cents)",
+        "step": 1,
+        "to": "PaymentProcessor"
+      },
+      {
+        "from": "LegacyLedgerAdapter",
+        "message": "postEntry(xmlPayload)",
+        "step": 2,
+        "to": "LegacyXmlLedger"
+      }
+    ],
+    "structuralRules": [
+      {
+        "abstractOrInterface": [
+          "PaymentProcessor"
+        ],
+        "classes": [
+          "PaymentProcessor",
+          "LegacyXmlLedger",
+          "LegacyLedgerAdapter",
+          "BillingService"
+        ],
+        "id": "declare-adapter-types",
+        "kind": "require_declarations",
+        "methods": [
+          {
+            "name": "charge",
+            "owner": "PaymentProcessor"
+          },
+          {
+            "name": "postEntry",
+            "owner": "LegacyXmlLedger"
+          },
+          {
+            "name": "bill",
+            "owner": "BillingService"
+          }
+        ],
+        "minInterfaces": 1
+      },
+      {
+        "id": "no-gateway-switch",
+        "kind": "forbid_type_dispatch",
+        "targets": [
+          "BillingService"
+        ]
+      },
+      {
+        "forbiddenConcretes": [
+          "LegacyXmlLedger",
+          "LegacyLedgerAdapter"
+        ],
+        "fromClasses": [
+          "BillingService"
+        ],
+        "id": "billing-decoupled-from-legacy",
+        "kind": "forbid_concrete_coupling"
+      },
+      {
+        "collaboratorTypes": [
+          "PaymentProcessor"
+        ],
+        "delegatedMethods": [
+          "charge"
+        ],
+        "fromClasses": [
+          "BillingService"
+        ],
+        "id": "adapter-and-billing-delegate",
+        "kind": "require_delegation"
+      }
+    ],
+    "tradeoffs": {
+      "cons": [
+        "Adds an adapter indirection layer"
+      ],
+      "pros": [
+        "Keeps legacy ledger untouched",
+        "Allows BillingService to accept any modern PaymentProcessor"
+      ],
+      "whenToUse": "When integrating an incompatible legacy or third-party interface behind a clean domain port."
+    },
+    "umlGraph": {
+      "edges": [
+        {
+          "from": "LegacyLedgerAdapter",
+          "kind": "implements",
+          "to": "PaymentProcessor"
+        },
+        {
+          "from": "LegacyLedgerAdapter",
+          "kind": "uses",
+          "to": "LegacyXmlLedger"
+        },
+        {
+          "from": "BillingService",
+          "kind": "uses",
+          "to": "PaymentProcessor"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "PaymentProcessor",
+          "label": "PaymentProcessor",
+          "stereotype": "interface"
+        },
+        {
+          "id": "LegacyXmlLedger",
+          "label": "LegacyXmlLedger"
+        },
+        {
+          "id": "LegacyLedgerAdapter",
+          "label": "LegacyLedgerAdapter"
+        },
+        {
+          "id": "BillingService",
+          "label": "BillingService"
+        }
+      ]
+    },
+    "version": 1
+  },
+  "difficulty": "easy",
+  "editorial": {
+    "en": "Adapter translates `PaymentProcessor.charge` to `LegacyXmlLedger.postEntry` while keeping `BillingService` independent of legacy XML.",
+    "vi": "Adapter chuyển đổi lời gọi `charge(accountId, cents)` sang giao thức XML của `LegacyXmlLedger`, đồng thời cô lập `BillingService` khỏi chi tiết hệ thống cũ."
+  },
+  "limits": {
+    "compileMs": 20000,
+    "cpuMs": 5000,
+    "maxSourceBytes": 131072,
+    "memoryMb": 512,
+    "outputBytes": 1048576,
+    "pids": 64,
+    "wallMs": 12000
+  },
+  "mode": "design_pattern",
+  "mutantSolutions": {
+    "cpp": [
+      "#include <memory>\n#include <string>\nclass PaymentProcessor { public: virtual ~PaymentProcessor() = default; virtual std::string charge(const std::string&, int) = 0; };\nclass LegacyXmlLedger { int c = 0; public: std::string postEntry(const std::string& xml) { c++; return \"OK:\" + xml; } int postedCount() const { return c; } };\nclass LegacyLedgerAdapter : public PaymentProcessor {\n    std::shared_ptr<LegacyXmlLedger> l;\npublic:\n    explicit LegacyLedgerAdapter(std::shared_ptr<LegacyXmlLedger> x) : l(std::move(x)) {}\n    std::string charge(const std::string& a, int c) override { return l->postEntry(a); }\n};\nclass BillingService {\n    std::shared_ptr<PaymentProcessor> p;\npublic:\n    explicit BillingService(std::shared_ptr<PaymentProcessor> x) : p(std::move(x)) {}\n    std::string bill(const std::string& a, int c) {\n        if (a == \"legacy\") { LegacyXmlLedger l; return l.postEntry(a); }\n        else if (a == \"none\") return \"REJECTED\";\n        return p->charge(a, c);\n    }\n};\n",
+      "#include <memory>\n#include <string>\nclass PaymentProcessor { public: virtual ~PaymentProcessor() = default; virtual std::string charge(const std::string&, int) = 0; };\nclass LegacyXmlLedger { int c = 0; public: std::string postEntry(const std::string& xml) { c++; return \"OK:\" + xml; } int postedCount() const { return c; } };\nclass LegacyLedgerAdapter : public PaymentProcessor {\n    std::shared_ptr<LegacyXmlLedger> l;\npublic:\n    explicit LegacyLedgerAdapter(std::shared_ptr<LegacyXmlLedger> x) : l(std::move(x)) {}\n    std::string charge(const std::string& a, int c) override {\n        return l->postEntry(\"<entry account='\" + a + \"' cents='\" + std::to_string(c) + \"'/>\");\n    }\n};\nclass BillingService {\n    std::shared_ptr<PaymentProcessor> p;\npublic:\n    explicit BillingService(std::shared_ptr<PaymentProcessor> x) : p(std::move(x)) {}\n    std::string bill(const std::string& a, int c) { return p->charge(a, c); }\n};\n"
+    ],
+    "java": [
+      "interface PaymentProcessor { String charge(String a, int c); }\nclass LegacyXmlLedger { private int c = 0; public String postEntry(String xml) { c++; return \"OK:\" + xml; } public int postedCount() { return c; } }\nclass LegacyLedgerAdapter implements PaymentProcessor {\n    private final LegacyXmlLedger l;\n    public LegacyLedgerAdapter(LegacyXmlLedger l) { this.l = l; }\n    public String charge(String a, int c) { return l.postEntry(a); }\n}\nclass BillingService {\n    private final PaymentProcessor p;\n    public BillingService(PaymentProcessor p) { this.p = p; }\n    public String bill(String a, int c) {\n        if (\"legacy\".equals(a)) return new LegacyXmlLedger().postEntry(a);\n        else if (\"none\".equals(a)) return \"REJECTED\";\n        return p.charge(a, c);\n    }\n}\n",
+      "interface PaymentProcessor { String charge(String a, int c); }\nclass LegacyXmlLedger { private int c = 0; public String postEntry(String xml) { c++; return \"OK:\" + xml; } public int postedCount() { return c; } }\nclass LegacyLedgerAdapter implements PaymentProcessor {\n    private final LegacyXmlLedger l;\n    public LegacyLedgerAdapter(LegacyXmlLedger l) { this.l = l; }\n    public String charge(String a, int c) { return l.postEntry(\"<entry account='\" + a + \"' cents='\" + c + \"'/>\"); }\n}\nclass BillingService {\n    private final PaymentProcessor p;\n    public BillingService(PaymentProcessor p) { this.p = p; }\n    public String bill(String a, int c) { return p.charge(a, c); }\n}\n"
+    ],
+    "javascript": [
+      "'use strict';\nclass PaymentProcessor { charge() {} }\nclass LegacyXmlLedger { constructor() { this._c = 0; } postEntry(x) { this._c++; return 'OK:' + x; } postedCount() { return this._c; } }\nclass LegacyLedgerAdapter extends PaymentProcessor {\n    constructor(l) { super(); this._l = l; }\n    charge(a, c) { return this._l.postEntry(a); }\n}\nclass BillingService {\n    constructor(p) { this._p = p; }\n    bill(a, c) {\n        if (a === 'legacy') return new LegacyXmlLedger().postEntry(a);\n        else if (a === 'none') return 'REJECTED';\n        return this._p.charge(a, c);\n    }\n}\nmodule.exports = { PaymentProcessor, LegacyXmlLedger, LegacyLedgerAdapter, BillingService };\n",
+      "'use strict';\nclass PaymentProcessor { charge() { throw new Error('Abstract'); } }\nclass LegacyXmlLedger { constructor() { this._c = 0; } postEntry(x) { this._c++; return 'OK:' + x; } postedCount() { return this._c; } }\nclass LegacyLedgerAdapter extends PaymentProcessor {\n    constructor(l) { super(); this._l = l; }\n    charge(a, c) { return this._l.postEntry(`<entry account='${a}' cents='${c}'/>`); }\n}\nclass BillingService {\n    constructor(p) { this._p = p; }\n    bill(a, c) { return this._p.charge(a, c); }\n}\nmodule.exports = { PaymentProcessor, LegacyXmlLedger, LegacyLedgerAdapter, BillingService };\n"
+    ],
+    "python": [
+      "from abc import ABC\nclass PaymentProcessor(ABC):\n    def charge(self, a, c): raise NotImplementedError\nclass LegacyXmlLedger:\n    def __init__(self): self._c = 0\n    def postEntry(self, xml): self._c += 1; return \"OK:\" + xml\n    def postedCount(self): return self._c\nclass LegacyLedgerAdapter(PaymentProcessor):\n    def __init__(self, l): self._l = l\n    def charge(self, a, c): return self._l.postEntry(a)\nclass BillingService:\n    def __init__(self, p): self._p = p\n    def bill(self, a, c):\n        if a == \"legacy\": return LegacyXmlLedger().postEntry(a)\n        elif a == \"none\": return \"REJECTED\"\n        return self._p.charge(a, c)\n",
+      "from abc import ABC, abstractmethod\nclass PaymentProcessor(ABC):\n    @abstractmethod\n    def charge(self, a, c): raise NotImplementedError\nclass LegacyXmlLedger:\n    def __init__(self): self._c = 0\n    def postEntry(self, xml): self._c += 1; return \"OK:\" + xml\n    def postedCount(self): return self._c\nclass LegacyLedgerAdapter(PaymentProcessor):\n    def __init__(self, l): self._l = l\n    def charge(self, a, c): return self._l.postEntry(f\"<entry account='{a}' cents='{c}'/>\")\nclass BillingService:\n    def __init__(self, p): self._p = p\n    def bill(self, a, c): return self._p.charge(a, c)\n"
+    ]
+  },
+  "provenance": {
+    "author": "CodeNavi",
+    "license": "CC0-1.0",
+    "origin": "CodeNavi Design Pattern Studio"
+  },
+  "referenceSolutions": {
+    "cpp": "#include <memory>\n#include <string>\n\nclass PaymentProcessor {\npublic:\n    virtual ~PaymentProcessor() = default;\n    virtual std::string charge(const std::string& accountId, int cents) = 0;\n};\n\nclass LegacyXmlLedger {\n    int count_ = 0;\npublic:\n    std::string postEntry(const std::string& xml) {\n        count_++;\n        return \"OK:\" + xml;\n    }\n    int postedCount() const { return count_; }\n};\n\nclass LegacyLedgerAdapter : public PaymentProcessor {\n    std::shared_ptr<LegacyXmlLedger> ledger_;\npublic:\n    explicit LegacyLedgerAdapter(std::shared_ptr<LegacyXmlLedger> ledger) : ledger_(std::move(ledger)) {}\n    std::string charge(const std::string& accountId, int cents) override {\n        if (cents <= 0) return \"REJECTED\";\n        std::string xml = \"<entry account='\" + accountId + \"' cents='\" + std::to_string(cents) + \"'/>\";\n        return ledger_->postEntry(xml);\n    }\n};\n\nclass BillingService {\n    std::shared_ptr<PaymentProcessor> processor_;\npublic:\n    explicit BillingService(std::shared_ptr<PaymentProcessor> processor) : processor_(std::move(processor)) {}\n    std::string bill(const std::string& accountId, int cents) {\n        return processor_->charge(accountId, cents);\n    }\n};\n",
+    "java": "interface PaymentProcessor {\n    String charge(String accountId, int cents);\n}\n\nclass LegacyXmlLedger {\n    private int count = 0;\n    public String postEntry(String xml) {\n        count++;\n        return \"OK:\" + xml;\n    }\n    public int postedCount() { return count; }\n}\n\nclass LegacyLedgerAdapter implements PaymentProcessor {\n    private final LegacyXmlLedger ledger;\n    public LegacyLedgerAdapter(LegacyXmlLedger ledger) { this.ledger = ledger; }\n    public String charge(String accountId, int cents) {\n        if (cents <= 0) return \"REJECTED\";\n        String xml = \"<entry account='\" + accountId + \"' cents='\" + cents + \"'/>\";\n        return ledger.postEntry(xml);\n    }\n}\n\nclass BillingService {\n    private final PaymentProcessor processor;\n    public BillingService(PaymentProcessor processor) { this.processor = processor; }\n    public String bill(String accountId, int cents) { return processor.charge(accountId, cents); }\n}\n",
+    "javascript": "'use strict';\nclass PaymentProcessor {\n    charge() { throw new Error('Abstract'); }\n}\nclass LegacyXmlLedger {\n    constructor() { this._count = 0; }\n    postEntry(xml) { this._count++; return 'OK:' + xml; }\n    postedCount() { return this._count; }\n}\nclass LegacyLedgerAdapter extends PaymentProcessor {\n    constructor(ledger) { super(); this._ledger = ledger; }\n    charge(accountId, cents) {\n        if (cents <= 0) return 'REJECTED';\n        return this._ledger.postEntry(`<entry account='${accountId}' cents='${cents}'/>`);\n    }\n}\nclass BillingService {\n    constructor(processor) { this._processor = processor; }\n    bill(accountId, cents) { return this._processor.charge(accountId, cents); }\n}\nmodule.exports = { PaymentProcessor, LegacyXmlLedger, LegacyLedgerAdapter, BillingService };\n",
+    "python": "from abc import ABC, abstractmethod\n\nclass PaymentProcessor(ABC):\n    @abstractmethod\n    def charge(self, accountId, cents): raise NotImplementedError\n\nclass LegacyXmlLedger:\n    def __init__(self): self._count = 0\n    def postEntry(self, xml):\n        self._count += 1\n        return \"OK:\" + xml\n    def postedCount(self): return self._count\n\nclass LegacyLedgerAdapter(PaymentProcessor):\n    def __init__(self, ledger):\n        self._ledger = ledger\n\n    def charge(self, accountId, cents):\n        if cents <= 0:\n            return \"REJECTED\"\n        xml = f\"<entry account='{accountId}' cents='{cents}'/>\"\n        return self._ledger.postEntry(xml)\n\nclass BillingService:\n    def __init__(self, processor):\n        self._processor = processor\n\n    def bill(self, accountId, cents):\n        return self._processor.charge(accountId, cents)\n"
+  },
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "samples": [
+    {
+      "expected": "OK:<entry account='acc-1' cents='2500'/>",
+      "input": {
+        "accountId": "acc-1",
+        "cents": 2500
+      }
+    }
+  ],
+  "starterCode": {
+    "cpp": "#include <string>\nclass LegacyXmlLedger {\n    int count_ = 0;\npublic:\n    std::string postEntry(const std::string& xml) { count_++; return \"OK:\" + xml; }\n    int postedCount() const { return count_; }\n};\nclass BillingService {\npublic:\n    std::string bill(const std::string& mode, const std::string& acc, int cents) {\n        if (mode == \"legacy\") { LegacyXmlLedger l; return l.postEntry(\"<entry account='\" + acc + \"' cents='\" + std::to_string(cents) + \"'/>\"); }\n        return \"ERR\";\n    }\n};\n",
+    "java": "class LegacyXmlLedger {\n    private int count = 0;\n    public String postEntry(String xml) { count++; return \"OK:\" + xml; }\n    public int postedCount() { return count; }\n}\nclass BillingService {\n    public String bill(String mode, String acc, int cents) {\n        if (\"legacy\".equals(mode)) return new LegacyXmlLedger().postEntry(\"<entry account='\" + acc + \"' cents='\" + cents + \"'/>\");\n        return \"ERR\";\n    }\n}\n",
+    "javascript": "'use strict';\nclass LegacyXmlLedger {\n    constructor() { this._count = 0; }\n    postEntry(xml) { this._count++; return 'OK:' + xml; }\n    postedCount() { return this._count; }\n}\nclass BillingService {\n    bill(mode, acc, cents) {\n        if (mode === 'legacy') return new LegacyXmlLedger().postEntry(`<entry account='${acc}' cents='${cents}'/>`);\n        return 'ERR';\n    }\n}\nmodule.exports = { LegacyXmlLedger, BillingService };\n",
+    "python": "class LegacyXmlLedger:\n    def __init__(self): self._count = 0\n    def postEntry(self, xml): self._count += 1; return \"OK:\" + xml\n    def postedCount(self): return self._count\n\nclass BillingService:\n    def bill(self, mode, acc, cents):\n        if mode == \"legacy\":\n            return LegacyXmlLedger().postEntry(f\"<entry account='{acc}' cents='{cents}'/>\")\n        return \"ERR\"\n"
+  },
+  "statement": {
+    "en": "Refactor `BillingService` to **Adapter**: `PaymentProcessor` target interface (`charge(accountId, cents)`), `LegacyLedgerAdapter` wrapping `LegacyXmlLedger.postEntry(xml)`, and `BillingService` decoupled from `LegacyXmlLedger`.",
+    "vi": "`BillingService` hiện đang rẽ nhánh `if/else` và tự ghép XML để gọi `LegacyXmlLedger::postEntry(xml)`. Hãy tái cấu trúc theo **Adapter**:\n- Target interface: `PaymentProcessor` (`charge(accountId, cents)`).\n- Adaptee giữ nguyên: `LegacyXmlLedger` (`postEntry(xml)` trả về `\"OK:<tx>\"` hoặc `\"ERR:<msg>\"`).\n- Adapter: `LegacyLedgerAdapter` chuyển đổi `charge(accountId, cents)` sang XML `\"<entry account='<id>' cents='<n>'/>\"`, từ chối `cents <= 0` bằng `\"REJECTED\"` trước khi gọi sổ cái.\n- Client `BillingService` chỉ phụ thuộc `PaymentProcessor`."
+  },
+  "tags": [
+    "design-pattern",
+    "structural",
+    "adapter",
+    "ocp"
+  ],
+  "testcases": [
+    {
+      "expected": "OK:acc-1:2500",
+      "hidden": false,
+      "id": "case-01",
+      "input": {
+        "accountId": "acc-1",
+        "cents": 2500
+      }
+    },
+    {
+      "expected": "REJECTED",
+      "hidden": true,
+      "id": "case-02",
+      "input": {
+        "accountId": "acc-2",
+        "cents": 0
+      }
+    }
+  ],
+  "title": "Adapter: Tích hợp sổ cái XML kế thừa"
+}

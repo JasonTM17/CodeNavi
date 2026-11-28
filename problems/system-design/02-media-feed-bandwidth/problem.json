@@ -1,0 +1,159 @@
+{
+  "contractVersion": 1,
+  "title": "Short-Video Media Feed Origin Shield",
+  "statement": {
+    "vi": "Bảng tin video ngắn phục vụ 18.000 RPS với 75% là thumbnail/segment tĩnh. Nếu không ghép `dns_cdn` với `object_storage`, lưu lượng tĩnh sẽ đánh sập tầng `app_server`. Đạt p95 ≤ 110ms, errorRate ≤ 1%, Gold ≤ $440/tháng.",
+    "en": "A short-video feed serves 18,000 RPS where 75% of requests are static thumbnails and video segments. Pair `dns_cdn` with `object_storage` so static traffic never hits `app_server`. Meet p95 ≤ 110ms, errorRate ≤ 1%, Gold ≤ $440/month."
+  },
+  "mode": "system_design",
+  "runtimes": [
+    "sysdesign_sim"
+  ],
+  "difficulty": "easy",
+  "tags": [
+    "cdn",
+    "object-storage",
+    "media",
+    "world-1"
+  ],
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 5000,
+    "memoryMb": 256,
+    "pids": 16,
+    "outputBytes": 262144,
+    "compileMs": 1000,
+    "maxSourceBytes": 65536
+  },
+  "systemDesign": {
+    "version": 1,
+    "world": "world-1-surge",
+    "worldTitle": "World 1: Traffic Surge & Caching",
+    "scenarioBrief": "Shield compute and database tiers from a 75% static-media 18k RPS workload using CDN + Object Storage origin offload.",
+    "sla": {
+      "maxP95Ms": 110,
+      "maxP99Ms": 220,
+      "maxErrorRate": 0.01,
+      "minAvailability": 0.99,
+      "hardBudgetUsd": 560,
+      "silverBudgetUsd": 500,
+      "goldBudgetUsd": 440
+    },
+    "allowedComponents": [
+      "client_ingress",
+      "dns_cdn",
+      "object_storage",
+      "load_balancer",
+      "app_server",
+      "redis_cache",
+      "read_replica",
+      "primary_db"
+    ],
+    "publicWaves": [
+      {
+        "id": "wave-feed-morning",
+        "title": "Morning Commute Feed",
+        "visibility": "public",
+        "durationTicks": 8,
+        "rps": 7500,
+        "staticRatio": 0.75,
+        "readRatio": 0.94
+      }
+    ],
+    "hiddenWaves": [
+      {
+        "id": "wave-feed-primetime",
+        "title": "Primetime Viral Reels",
+        "visibility": "hidden",
+        "durationTicks": 10,
+        "rps": 18000,
+        "staticRatio": 0.75,
+        "readRatio": 0.94
+      }
+    ],
+    "starterTopology": {
+      "nodes": [
+        {
+          "id": "ingress",
+          "type": "client_ingress"
+        },
+        {
+          "id": "app",
+          "type": "app_server",
+          "tier": "t2_standard",
+          "replicas": 2
+        },
+        {
+          "id": "db",
+          "type": "primary_db",
+          "tier": "t1_starter",
+          "replicas": 1
+        }
+      ],
+      "edges": [
+        {
+          "from": "ingress",
+          "to": "app"
+        },
+        {
+          "from": "app",
+          "to": "db"
+        }
+      ]
+    }
+  },
+  "samples": [
+    {
+      "input": {
+        "waveId": "wave-feed-morning"
+      },
+      "expected": {
+        "sloMet": true
+      }
+    }
+  ],
+  "testcases": [
+    {
+      "id": "wave-feed-morning",
+      "input": {
+        "waveId": "wave-feed-morning"
+      },
+      "expected": {
+        "sloMet": true
+      },
+      "hidden": false
+    },
+    {
+      "id": "wave-feed-primetime",
+      "input": {
+        "waveId": "wave-feed-primetime"
+      },
+      "expected": {
+        "sloMet": true
+      },
+      "hidden": true
+    }
+  ],
+  "starterCode": {
+    "sysdesign_sim": "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}"
+  },
+  "referenceSolutions": {
+    "sysdesign_sim": "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"cdn\",\n      \"type\": \"dns_cdn\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"staticOffloadRatio\": 0.94\n      }\n    },\n    {\n      \"id\": \"blob\",\n      \"type\": \"object_storage\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"lb\",\n      \"type\": \"load_balancer\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 3,\n      \"config\": {\n        \"dbPoolSize\": 15\n      }\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1,\n      \"config\": {\n        \"ttlSeconds\": 90,\n        \"singleflightLock\": true\n      }\n    },\n    {\n      \"id\": \"rr\",\n      \"type\": \"read_replica\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"readReplicaRatio\": 0.85\n      }\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"cdn\"\n    },\n    {\n      \"from\": \"cdn\",\n      \"to\": \"blob\",\n      \"kind\": \"static\"\n    },\n    {\n      \"from\": \"cdn\",\n      \"to\": \"lb\"\n    },\n    {\n      \"from\": \"lb\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"rr\",\n      \"kind\": \"read\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}"
+  },
+  "mutantSolutions": {
+    "sysdesign_sim": [
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"ttlSeconds\": 90\n      }\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}",
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"cdn\",\n      \"type\": \"dns_cdn\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"staticOffloadRatio\": 0.65\n      }\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"ttlSeconds\": 90\n      }\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"cdn\"\n    },\n    {\n      \"from\": \"cdn\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}",
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"cdn\",\n      \"type\": \"dns_cdn\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"blob\",\n      \"type\": \"object_storage\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 3\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"cdn\"\n    },\n    {\n      \"from\": \"cdn\",\n      \"to\": \"blob\",\n      \"kind\": \"static\"\n    },\n    {\n      \"from\": \"cdn\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}"
+    ]
+  },
+  "editorial": {
+    "vi": "Kết nối `dns_cdn -> object_storage` tách hoàn toàn luồng tĩnh ra khỏi cụm API. Khi có cache miss ở CDN, `object_storage` phục vụ trực tiếp với chi phí chỉ $12/tháng.",
+    "en": "Wiring `dns_cdn -> object_storage` isolates static media from the API tier so origin cache misses fetch directly from low-cost blob storage."
+  },
+  "provenance": {
+    "author": "CodeNavi",
+    "license": "CC0-1.0",
+    "origin": "original"
+  }
+}

@@ -1,0 +1,317 @@
+{
+  "contractVersion": 1,
+  "designPattern": {
+    "antiPattern": {
+      "name": "Boolean Flag Explosion",
+      "smell": "Single class uses boolean flags and conditionals instead of recursive wrapping"
+    },
+    "patternFamily": "structural",
+    "patternId": "decorator-telemetry-stream",
+    "patternName": "Decorator",
+    "phases": {
+      "phaseA": {
+        "description": "Single and stacked decorators transform payload cleanly.",
+        "driver": {
+          "cpp": {
+            "body": "\nauto s1 = std::make_shared<EncryptDecorator>(std::make_shared<CompressDecorator>(std::make_shared<MemoryStream>()));\nassertEq(s1->write(\"abc\"), std::string(\"ENC(ZIP(abc))\"));\nassertEq(std::make_shared<MemoryStream>()->write(\"raw\"), std::string(\"raw\"));\n"
+          },
+          "java": {
+            "body": "\nDataStream s1 = new EncryptDecorator(new CompressDecorator(new MemoryStream()));\nassertEq.accept(s1.write(\"abc\"), \"ENC(ZIP(abc))\");\nassertEq.accept(new MemoryStream().write(\"raw\"), \"raw\");\n"
+          },
+          "javascript": "\nconst s1 = new sub.EncryptDecorator(new sub.CompressDecorator(new sub.MemoryStream()));\nassertEq(s1.write('abc'), 'ENC(ZIP(abc))');\nassertEq(new sub.MemoryStream().write('raw'), 'raw');\n",
+          "python": "\ns1 = sub.EncryptDecorator(sub.CompressDecorator(sub.MemoryStream()))\nassertEq(s1.write(\"abc\"), \"ENC(ZIP(abc))\")\nassertEq(sub.MemoryStream().write(\"raw\"), \"raw\")\n"
+        },
+        "title": "Phase A: Functional Parity",
+        "totalCount": 2
+      },
+      "phaseB": {
+        "description": "Supports repeated decorators and distinct ordering.",
+        "driver": {
+          "cpp": {
+            "body": "\nauto dbl = std::make_shared<ChecksumDecorator>(std::make_shared<EncryptDecorator>(std::make_shared<EncryptDecorator>(std::make_shared<MemoryStream>())));\nauto rev = std::make_shared<CompressDecorator>(std::make_shared<EncryptDecorator>(std::make_shared<MemoryStream>()));\nassertEq(dbl->write(\"xyz\"), std::string(\"CHK(ENC(ENC(xyz)))\"));\nassertEq(rev->write(\"abc\"), std::string(\"ZIP(ENC(abc))\"));\n"
+          },
+          "java": {
+            "body": "\nDataStream dbl = new ChecksumDecorator(new EncryptDecorator(new EncryptDecorator(new MemoryStream())));\nDataStream rev = new CompressDecorator(new EncryptDecorator(new MemoryStream()));\nassertEq.accept(dbl.write(\"xyz\"), \"CHK(ENC(ENC(xyz)))\");\nassertEq.accept(rev.write(\"abc\"), \"ZIP(ENC(abc))\");\n"
+          },
+          "javascript": "\nconst dbl = new sub.ChecksumDecorator(new sub.EncryptDecorator(new sub.EncryptDecorator(new sub.MemoryStream())));\nconst rev = new sub.CompressDecorator(new sub.EncryptDecorator(new sub.MemoryStream()));\nassertEq(dbl.write('xyz'), 'CHK(ENC(ENC(xyz)))');\nassertEq(rev.write('abc'), 'ZIP(ENC(abc))');\n",
+          "python": "\ndbl = sub.ChecksumDecorator(sub.EncryptDecorator(sub.EncryptDecorator(sub.MemoryStream())))\nrev = sub.CompressDecorator(sub.EncryptDecorator(sub.MemoryStream()))\nassertEq(dbl.write(\"xyz\"), \"CHK(ENC(ENC(xyz)))\")\nassertEq(rev.write(\"abc\"), \"ZIP(ENC(abc))\")\n"
+        },
+        "title": "Phase B: Arbitrary Composition & Double-Wrap Invariant",
+        "totalCount": 2
+      },
+      "phaseC": {
+        "description": "Wraps candidate decorators inside and outside a brand-new AuditTagDecorator.",
+        "harness": {
+          "cpp": {
+            "body": "\nauto s = std::make_shared<ChecksumDecorator>(std::make_shared<AuditTagDecorator>(std::make_shared<EncryptDecorator>(std::make_shared<MemoryStream>())));\nassertEq(s->write(\"m\"), std::string(\"CHK(TAG(ENC(m)))\"));\ncheck(dynamic_cast<DataStream*>(s.get()) != nullptr);\n",
+            "decl": "\nclass AuditTagDecorator : public StreamDecorator {\npublic:\n    using StreamDecorator::StreamDecorator;\n    std::string write(const std::string& payload) override {\n        return \"TAG(\" + StreamDecorator::write(payload) + \")\";\n    }\n};\n"
+          },
+          "java": {
+            "body": "\nDataStream s = new ChecksumDecorator(new AuditTagDecorator(new EncryptDecorator(new MemoryStream())));\nassertEq.accept(s.write(\"m\"), \"CHK(TAG(ENC(m)))\");\ncheck.accept(s instanceof DataStream);\n",
+            "decl": "\n    static class AuditTagDecorator extends StreamDecorator {\n        AuditTagDecorator(DataStream inner) { super(inner); }\n        public String write(String payload) { return \"TAG(\" + super.write(payload) + \")\"; }\n    }\n"
+          },
+          "javascript": "\nclass AuditTagDecorator extends sub.StreamDecorator {\n    write(payload) { return `TAG(${super.write(payload)})`; }\n}\nconst s = new sub.ChecksumDecorator(new AuditTagDecorator(new sub.EncryptDecorator(new sub.MemoryStream())));\nassertEq(s.write('m'), 'CHK(TAG(ENC(m)))');\ncheck(s instanceof sub.DataStream);\n",
+          "python": "\nclass AuditTagDecorator(sub.StreamDecorator):\n    def write(self, payload):\n        return f\"TAG({super().write(payload)})\"\n\ns = sub.ChecksumDecorator(AuditTagDecorator(sub.EncryptDecorator(sub.MemoryStream())))\nassertEq(s.write(\"m\"), \"CHK(TAG(ENC(m)))\")\ncheck(isinstance(s, sub.DataStream))\n"
+        },
+        "title": "Phase C: OCP Custom AuditTagDecorator Probe",
+        "totalCount": 2
+      }
+    },
+    "sequenceSteps": [
+      {
+        "from": "Client",
+        "message": "write(payload)",
+        "step": 1,
+        "to": "OuterDecorator"
+      },
+      {
+        "from": "OuterDecorator",
+        "message": "write(payload)",
+        "step": 2,
+        "to": "InnerDecorator"
+      },
+      {
+        "from": "InnerDecorator",
+        "message": "write(payload)",
+        "step": 3,
+        "to": "MemoryStream"
+      }
+    ],
+    "structuralRules": [
+      {
+        "abstractOrInterface": [
+          "DataStream",
+          "StreamDecorator"
+        ],
+        "classes": [
+          "DataStream",
+          "MemoryStream",
+          "StreamDecorator",
+          "EncryptDecorator",
+          "CompressDecorator",
+          "ChecksumDecorator"
+        ],
+        "id": "declare-decorator-types",
+        "kind": "require_declarations",
+        "methods": [
+          {
+            "name": "write",
+            "owner": "DataStream"
+          }
+        ],
+        "minInterfaces": 2
+      },
+      {
+        "id": "no-flag-dispatch-in-decorator",
+        "kind": "forbid_type_dispatch",
+        "targets": [
+          "StreamDecorator",
+          "MemoryStream"
+        ]
+      },
+      {
+        "collaboratorTypes": [
+          "DataStream"
+        ],
+        "fromClasses": [
+          "StreamDecorator"
+        ],
+        "id": "decorator-delegates-to-wrapped",
+        "kind": "require_delegation",
+        "minSubclasses": [
+          {
+            "base": "StreamDecorator",
+            "count": 3
+          }
+        ]
+      },
+      {
+        "classesToCheck": [
+          "StreamDecorator"
+        ],
+        "id": "encapsulate-wrapped-stream",
+        "kind": "require_encapsulation",
+        "requirePrivateFields": true
+      }
+    ],
+    "tradeoffs": {
+      "cons": [
+        "Deep decorator chains can complicate stack traces"
+      ],
+      "pros": [
+        "Supports arbitrary runtime stacking and repeated layers",
+        "Preserves uniform DataStream contract"
+      ],
+      "whenToUse": "When responsibilities must be attached dynamically in arbitrary combinations and orders."
+    },
+    "umlGraph": {
+      "edges": [
+        {
+          "from": "MemoryStream",
+          "kind": "implements",
+          "to": "DataStream"
+        },
+        {
+          "from": "StreamDecorator",
+          "kind": "implements",
+          "to": "DataStream"
+        },
+        {
+          "from": "StreamDecorator",
+          "kind": "owns",
+          "to": "DataStream"
+        },
+        {
+          "from": "EncryptDecorator",
+          "kind": "extends",
+          "to": "StreamDecorator"
+        },
+        {
+          "from": "CompressDecorator",
+          "kind": "extends",
+          "to": "StreamDecorator"
+        },
+        {
+          "from": "ChecksumDecorator",
+          "kind": "extends",
+          "to": "StreamDecorator"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "DataStream",
+          "label": "DataStream",
+          "stereotype": "interface"
+        },
+        {
+          "id": "MemoryStream",
+          "label": "MemoryStream"
+        },
+        {
+          "id": "StreamDecorator",
+          "label": "StreamDecorator",
+          "stereotype": "abstract"
+        },
+        {
+          "id": "EncryptDecorator",
+          "label": "EncryptDecorator"
+        },
+        {
+          "id": "CompressDecorator",
+          "label": "CompressDecorator"
+        },
+        {
+          "id": "ChecksumDecorator",
+          "label": "ChecksumDecorator"
+        }
+      ]
+    },
+    "version": 1
+  },
+  "difficulty": "medium",
+  "editorial": {
+    "en": "Decorator keeps both base and wrappers under `DataStream`, enabling arbitrary recursive composition.",
+    "vi": "Decorator giữ nguyên interface `DataStream` ở cả lớp nền và lớp bọc, giúp xếp lớp đệ quy theo bất kỳ thứ tự nào."
+  },
+  "limits": {
+    "compileMs": 20000,
+    "cpuMs": 5000,
+    "maxSourceBytes": 131072,
+    "memoryMb": 512,
+    "outputBytes": 1048576,
+    "pids": 64,
+    "wallMs": 12000
+  },
+  "mode": "design_pattern",
+  "mutantSolutions": {
+    "cpp": [
+      "#include <memory>\n#include <string>\nclass DataStream { public: virtual ~DataStream() = default; virtual std::string write(const std::string&) = 0; };\nclass MemoryStream : public DataStream { public: std::string write(const std::string& p) override { return p; } };\nclass StreamDecorator : public DataStream {\npublic:\n    std::shared_ptr<DataStream> wrapped;\n    explicit StreamDecorator(std::shared_ptr<DataStream> inner) : wrapped(std::move(inner)) {}\n    std::string write(const std::string& p) override { return wrapped->write(p); }\n};\nclass EncryptDecorator : public StreamDecorator { public: using StreamDecorator::StreamDecorator; std::string write(const std::string& p) override { return \"ENC(\" + StreamDecorator::write(p) + \")\"; } };\nclass CompressDecorator : public StreamDecorator { public: using StreamDecorator::StreamDecorator; std::string write(const std::string& p) override { return \"ZIP(\" + StreamDecorator::write(p) + \")\"; } };\nclass ChecksumDecorator : public StreamDecorator { public: using StreamDecorator::StreamDecorator; std::string write(const std::string& p) override { return \"CHK(\" + StreamDecorator::write(p) + \")\"; } };\n",
+      "#include <memory>\n#include <string>\nclass DataStream { public: virtual ~DataStream() = default; virtual std::string write(const std::string&) = 0; };\nclass MemoryStream : public DataStream { public: std::string write(const std::string& p) override { return p; } };\nclass StreamDecorator : public DataStream {\n    std::shared_ptr<DataStream> wrapped_;\npublic:\n    explicit StreamDecorator(std::shared_ptr<DataStream> inner) : wrapped_(std::move(inner)) {}\n    std::string write(const std::string& p) override { return wrapped_->write(p); }\n};\nclass EncryptDecorator : public StreamDecorator { public: using StreamDecorator::StreamDecorator; std::string write(const std::string& p) override { return \"ENC(\" + p + \")\"; } };\nclass CompressDecorator : public StreamDecorator { public: using StreamDecorator::StreamDecorator; std::string write(const std::string& p) override { return \"ZIP(\" + StreamDecorator::write(p) + \")\"; } };\nclass ChecksumDecorator : public StreamDecorator { public: using StreamDecorator::StreamDecorator; std::string write(const std::string& p) override { return \"CHK(\" + StreamDecorator::write(p) + \")\"; } };\n"
+    ],
+    "java": [
+      "interface DataStream { String write(String p); }\nclass MemoryStream implements DataStream { public String write(String p) { return p; } }\nabstract class StreamDecorator implements DataStream {\n    public DataStream wrapped;\n    public StreamDecorator(DataStream inner) { this.wrapped = inner; }\n    public String write(String p) { return wrapped.write(p); }\n}\nclass EncryptDecorator extends StreamDecorator { public EncryptDecorator(DataStream i) { super(i); } public String write(String p) { return \"ENC(\" + super.write(p) + \")\"; } }\nclass CompressDecorator extends StreamDecorator { public CompressDecorator(DataStream i) { super(i); } public String write(String p) { return \"ZIP(\" + super.write(p) + \")\"; } }\nclass ChecksumDecorator extends StreamDecorator { public ChecksumDecorator(DataStream i) { super(i); } public String write(String p) { return \"CHK(\" + super.write(p) + \")\"; } }\n",
+      "interface DataStream { String write(String p); }\nclass MemoryStream implements DataStream { public String write(String p) { return p; } }\nabstract class StreamDecorator implements DataStream {\n    private final DataStream wrapped;\n    public StreamDecorator(DataStream inner) { this.wrapped = inner; }\n    public String write(String p) { return wrapped.write(p); }\n}\nclass EncryptDecorator extends StreamDecorator { public EncryptDecorator(DataStream i) { super(i); } public String write(String p) { return \"ENC(\" + p + \")\"; } }\nclass CompressDecorator extends StreamDecorator { public CompressDecorator(DataStream i) { super(i); } public String write(String p) { return \"ZIP(\" + super.write(p) + \")\"; } }\nclass ChecksumDecorator extends StreamDecorator { public ChecksumDecorator(DataStream i) { super(i); } public String write(String p) { return \"CHK(\" + super.write(p) + \")\"; } }\n"
+    ],
+    "javascript": [
+      "'use strict';\nclass DataStream { write() {} }\nclass MemoryStream extends DataStream { write(p) { return p; } }\nclass StreamDecorator extends DataStream {\n    constructor(inner) { super(); this.wrapped = inner; }\n    write(p) { return this.wrapped.write(p); }\n}\nclass EncryptDecorator extends StreamDecorator { write(p) { return `ENC(${super.write(p)})`; } }\nclass CompressDecorator extends StreamDecorator { write(p) { return `ZIP(${super.write(p)})`; } }\nclass ChecksumDecorator extends StreamDecorator { write(p) { return `CHK(${super.write(p)})`; } }\nmodule.exports = { DataStream, MemoryStream, StreamDecorator, EncryptDecorator, CompressDecorator, ChecksumDecorator };\n",
+      "'use strict';\nclass DataStream { write() { throw new Error('Abstract'); } }\nclass MemoryStream extends DataStream { write(p) { return p; } }\nclass StreamDecorator extends DataStream {\n    constructor(inner) { super(); this._wrapped = inner; }\n    write(p) { return this._wrapped.write(p); }\n}\nclass EncryptDecorator extends StreamDecorator { write(p) { return `ENC(${p})`; } }\nclass CompressDecorator extends StreamDecorator { write(p) { return `ZIP(${super.write(p)})`; } }\nclass ChecksumDecorator extends StreamDecorator { write(p) { return `CHK(${super.write(p)})`; } }\nmodule.exports = { DataStream, MemoryStream, StreamDecorator, EncryptDecorator, CompressDecorator, ChecksumDecorator };\n"
+    ],
+    "python": [
+      "from abc import ABC\nclass DataStream(ABC):\n    def write(self, p): raise NotImplementedError\nclass MemoryStream(DataStream):\n    def write(self, p): return p\nclass StreamDecorator(DataStream):\n    def __init__(self, inner): self.wrapped = inner\n    def write(self, p): return self.wrapped.write(p)\nclass EncryptDecorator(StreamDecorator):\n    def write(self, p): return f\"ENC({super().write(p)})\"\nclass CompressDecorator(StreamDecorator):\n    def write(self, p): return f\"ZIP({super().write(p)})\"\nclass ChecksumDecorator(StreamDecorator):\n    def write(self, p): return f\"CHK({super().write(p)})\"\n",
+      "from abc import ABC, abstractmethod\nclass DataStream(ABC):\n    @abstractmethod\n    def write(self, p): raise NotImplementedError\nclass MemoryStream(DataStream):\n    def write(self, p): return p\nclass StreamDecorator(DataStream):\n    def __init__(self, inner): self._wrapped = inner\n    def write(self, p): return self._wrapped.write(p)\nclass EncryptDecorator(StreamDecorator):\n    def write(self, p): return f\"ENC({p})\"\nclass CompressDecorator(StreamDecorator):\n    def write(self, p): return f\"ZIP({super().write(p)})\"\nclass ChecksumDecorator(StreamDecorator):\n    def write(self, p): return f\"CHK({super().write(p)})\"\n"
+    ]
+  },
+  "provenance": {
+    "author": "CodeNavi",
+    "license": "CC0-1.0",
+    "origin": "CodeNavi Design Pattern Studio"
+  },
+  "referenceSolutions": {
+    "cpp": "#include <memory>\n#include <string>\n\nclass DataStream {\npublic:\n    virtual ~DataStream() = default;\n    virtual std::string write(const std::string& payload) = 0;\n};\n\nclass MemoryStream : public DataStream {\npublic:\n    std::string write(const std::string& payload) override { return payload; }\n};\n\nclass StreamDecorator : public DataStream {\n    std::shared_ptr<DataStream> wrapped_;\npublic:\n    explicit StreamDecorator(std::shared_ptr<DataStream> inner) : wrapped_(std::move(inner)) {}\n    std::string write(const std::string& payload) override { return wrapped_->write(payload); }\n};\n\nclass EncryptDecorator : public StreamDecorator {\npublic:\n    using StreamDecorator::StreamDecorator;\n    std::string write(const std::string& payload) override { return \"ENC(\" + StreamDecorator::write(payload) + \")\"; }\n};\n\nclass CompressDecorator : public StreamDecorator {\npublic:\n    using StreamDecorator::StreamDecorator;\n    std::string write(const std::string& payload) override { return \"ZIP(\" + StreamDecorator::write(payload) + \")\"; }\n};\n\nclass ChecksumDecorator : public StreamDecorator {\npublic:\n    using StreamDecorator::StreamDecorator;\n    std::string write(const std::string& payload) override { return \"CHK(\" + StreamDecorator::write(payload) + \")\"; }\n};\n",
+    "java": "interface DataStream {\n    String write(String payload);\n}\n\nclass MemoryStream implements DataStream {\n    public String write(String payload) { return payload; }\n}\n\nabstract class StreamDecorator implements DataStream {\n    private final DataStream wrapped;\n    public StreamDecorator(DataStream inner) { this.wrapped = inner; }\n    public String write(String payload) { return wrapped.write(payload); }\n}\n\nclass EncryptDecorator extends StreamDecorator {\n    public EncryptDecorator(DataStream inner) { super(inner); }\n    public String write(String payload) { return \"ENC(\" + super.write(payload) + \")\"; }\n}\n\nclass CompressDecorator extends StreamDecorator {\n    public CompressDecorator(DataStream inner) { super(inner); }\n    public String write(String payload) { return \"ZIP(\" + super.write(payload) + \")\"; }\n}\n\nclass ChecksumDecorator extends StreamDecorator {\n    public ChecksumDecorator(DataStream inner) { super(inner); }\n    public String write(String payload) { return \"CHK(\" + super.write(payload) + \")\"; }\n}\n",
+    "javascript": "'use strict';\nclass DataStream {\n    write() { throw new Error('Abstract'); }\n}\nclass MemoryStream extends DataStream {\n    write(payload) { return payload; }\n}\nclass StreamDecorator extends DataStream {\n    constructor(inner) { super(); this._wrapped = inner; }\n    write(payload) { return this._wrapped.write(payload); }\n}\nclass EncryptDecorator extends StreamDecorator {\n    write(payload) { return `ENC(${super.write(payload)})`; }\n}\nclass CompressDecorator extends StreamDecorator {\n    write(payload) { return `ZIP(${super.write(payload)})`; }\n}\nclass ChecksumDecorator extends StreamDecorator {\n    write(payload) { return `CHK(${super.write(payload)})`; }\n}\nmodule.exports = {\n    DataStream, MemoryStream, StreamDecorator,\n    EncryptDecorator, CompressDecorator, ChecksumDecorator,\n};\n",
+    "python": "from abc import ABC, abstractmethod\n\nclass DataStream(ABC):\n    @abstractmethod\n    def write(self, payload): raise NotImplementedError\n\nclass MemoryStream(DataStream):\n    def write(self, payload): return payload\n\nclass StreamDecorator(DataStream):\n    def __init__(self, inner):\n        self._wrapped = inner\n    def write(self, payload):\n        return self._wrapped.write(payload)\n\nclass EncryptDecorator(StreamDecorator):\n    def write(self, payload): return f\"ENC({super().write(payload)})\"\n\nclass CompressDecorator(StreamDecorator):\n    def write(self, payload): return f\"ZIP({super().write(payload)})\"\n\nclass ChecksumDecorator(StreamDecorator):\n    def write(self, payload): return f\"CHK({super().write(payload)})\"\n"
+  },
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "samples": [
+    {
+      "expected": "ENC(ZIP(abc))",
+      "input": {
+        "layers": [
+          "Encrypt",
+          "Compress"
+        ],
+        "payload": "abc"
+      }
+    }
+  ],
+  "starterCode": {
+    "cpp": "#include <string>\nclass MonolithStream {\npublic:\n    std::string write(const std::string& p, bool enc, bool zip) {\n        std::string r = p;\n        if (zip) r = \"ZIP(\" + r + \")\";\n        if (enc) r = \"ENC(\" + r + \")\";\n        return r;\n    }\n};\n",
+    "java": "class MonolithStream {\n    public String write(String p, boolean enc, boolean zip) {\n        if (zip) p = \"ZIP(\" + p + \")\";\n        if (enc) p = \"ENC(\" + p + \")\";\n        return p;\n    }\n}\n",
+    "javascript": "'use strict';\nclass MonolithStream {\n    write(p, enc, zip) {\n        if (zip) p = `ZIP(${p})`;\n        if (enc) p = `ENC(${p})`;\n        return p;\n    }\n}\nmodule.exports = { MonolithStream };\n",
+    "python": "class MonolithStream:\n    def write(self, p, enc=False, zip_=False):\n        if zip_: p = f\"ZIP({p})\"\n        if enc: p = f\"ENC({p})\"\n        return p\n"
+  },
+  "statement": {
+    "en": "Refactor `MonolithStream` to **Decorator**: `DataStream` (`write(payload)`), `MemoryStream`, abstract `StreamDecorator`, and composable `EncryptDecorator`, `CompressDecorator`, `ChecksumDecorator` supporting arbitrary nesting order.",
+    "vi": "Lớp `MonolithStream` hiện dùng các cờ boolean (`encrypt`, `compress`, `checksum`) và `if/else` nên không thể xếp chồng nhiều lớp hoặc đổi thứ tự biến đổi.\n\n**Yêu cầu:**\n- `DataStream` (`write(payload)` trả về chuỗi đã xử lý).\n- `MemoryStream` trả về nguyên bản `payload`.\n- `StreamDecorator` bọc `DataStream` (encapsulated).\n- `EncryptDecorator` bọc `\"ENC(\" + inner.write(payload) + \")\"`, `CompressDecorator` bọc `\"ZIP(\" + inner.write(payload) + \")\"`, `ChecksumDecorator` bọc `\"CHK(\" + inner.write(payload) + \")\"`. Lưu ý: mỗi decorator chuyển tiếp chuỗi đã biến đổi hoặc biến đổi kết quả của lớp trong theo đúng thứ tự bao bọc (`Outer(Inner(Memory))` -> `\"OUTER(INNER(payload))\"`)."
+  },
+  "tags": [
+    "design-pattern",
+    "structural",
+    "decorator",
+    "composition"
+  ],
+  "testcases": [
+    {
+      "expected": "ENC(ZIP(abc))",
+      "hidden": false,
+      "id": "case-01",
+      "input": {
+        "layers": [
+          "Encrypt",
+          "Compress"
+        ],
+        "payload": "abc"
+      }
+    },
+    {
+      "expected": "CHK(ENC(ENC(xyz)))",
+      "hidden": true,
+      "id": "case-02",
+      "input": {
+        "layers": [
+          "Checksum",
+          "Encrypt",
+          "Encrypt"
+        ],
+        "payload": "xyz"
+      }
+    }
+  ],
+  "title": "Decorator: Luồng dữ liệu Telemetry xếp lớp tùy ý"
+}

@@ -1,0 +1,169 @@
+{
+  "contractVersion": 1,
+  "title": "Flash-Sale Bot Tsunami & Retry Storm",
+  "statement": {
+    "vi": "Đợt flash-sale thu hút 9.000 RPS kèm theo lũ bot săn hàng (45% bot ẩn). Nếu `app_server` dùng `retryPolicy: \"immediate\"`, lưu lượng thử lại 2.4x sẽ gây bão sụp đổ dây chuyền (`RETRY_STORM_CASCADE`). Hãy dùng `guardrail_waf`, `api_gateway` (có `rateLimitRps`), `redis_cache` (`singleflightLock`), `exponential_backoff` + `circuitBreaker`. Gold ≤ $470/tháng.",
+    "en": "A flash sale draws 9,000 RPS mixed with a 45% scalper bot flood. Using `retryPolicy: \"immediate\"` amplifies drops by 2.4x into `RETRY_STORM_CASCADE`. Combine `guardrail_waf`, rate-limited `api_gateway`, `redis_cache`, and `exponential_backoff` + `circuitBreaker`. Gold ≤ $470/month."
+  },
+  "mode": "system_design",
+  "runtimes": [
+    "sysdesign_sim"
+  ],
+  "difficulty": "medium",
+  "tags": [
+    "waf",
+    "rate-limit",
+    "retry-storm",
+    "circuit-breaker",
+    "world-2"
+  ],
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 5000,
+    "memoryMb": 256,
+    "pids": 16,
+    "outputBytes": 262144,
+    "compileMs": 1000,
+    "maxSourceBytes": 65536
+  },
+  "systemDesign": {
+    "version": 1,
+    "world": "world-2-bottleneck",
+    "worldTitle": "World 2: Bottlenecks & Cascade Storms",
+    "scenarioBrief": "Mitigate scalper bot floods and prevent 2.4x retry storm cascades during a 9,000 RPS flash sale.",
+    "sla": {
+      "maxP95Ms": 130,
+      "maxP99Ms": 260,
+      "maxErrorRate": 0.03,
+      "minAvailability": 0.97,
+      "hardBudgetUsd": 600,
+      "silverBudgetUsd": 530,
+      "goldBudgetUsd": 470
+    },
+    "allowedComponents": [
+      "client_ingress",
+      "dns_cdn",
+      "guardrail_waf",
+      "api_gateway",
+      "load_balancer",
+      "app_server",
+      "redis_cache",
+      "pgbouncer_pooler",
+      "primary_db"
+    ],
+    "publicWaves": [
+      {
+        "id": "wave-sale-warmup",
+        "title": "Pre-Sale Queue",
+        "visibility": "public",
+        "durationTicks": 8,
+        "rps": 4500,
+        "botRatio": 0.25,
+        "readRatio": 0.92
+      }
+    ],
+    "hiddenWaves": [
+      {
+        "id": "wave-scalper-tsunami",
+        "title": "Hidden Scalper Bot Tsunami",
+        "visibility": "hidden",
+        "durationTicks": 10,
+        "rps": 9000,
+        "botRatio": 0.15,
+        "readRatio": 0.92,
+        "fault": {
+          "kind": "bot_flood",
+          "startTick": 0,
+          "endTick": 9
+        }
+      }
+    ],
+    "starterTopology": {
+      "nodes": [
+        {
+          "id": "ingress",
+          "type": "client_ingress"
+        },
+        {
+          "id": "app",
+          "type": "app_server",
+          "tier": "t2_standard",
+          "replicas": 2,
+          "config": {
+            "retryPolicy": "immediate"
+          }
+        },
+        {
+          "id": "db",
+          "type": "primary_db",
+          "tier": "t1_starter",
+          "replicas": 1
+        }
+      ],
+      "edges": [
+        {
+          "from": "ingress",
+          "to": "app"
+        },
+        {
+          "from": "app",
+          "to": "db"
+        }
+      ]
+    }
+  },
+  "samples": [
+    {
+      "input": {
+        "waveId": "wave-sale-warmup"
+      },
+      "expected": {
+        "sloMet": true
+      }
+    }
+  ],
+  "testcases": [
+    {
+      "id": "wave-sale-warmup",
+      "input": {
+        "waveId": "wave-sale-warmup"
+      },
+      "expected": {
+        "sloMet": true
+      },
+      "hidden": false
+    },
+    {
+      "id": "wave-scalper-tsunami",
+      "input": {
+        "waveId": "wave-scalper-tsunami"
+      },
+      "expected": {
+        "sloMet": true
+      },
+      "hidden": true
+    }
+  ],
+  "starterCode": {
+    "sysdesign_sim": "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 2,\n      \"config\": {\n        \"retryPolicy\": \"immediate\"\n      }\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}"
+  },
+  "referenceSolutions": {
+    "sysdesign_sim": "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"waf\",\n      \"type\": \"guardrail_waf\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1,\n      \"config\": {\n        \"botBlockRatio\": 0.95\n      }\n    },\n    {\n      \"id\": \"gw\",\n      \"type\": \"api_gateway\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1,\n      \"config\": {\n        \"rateLimitRps\": 8000\n      }\n    },\n    {\n      \"id\": \"lb\",\n      \"type\": \"load_balancer\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 2,\n      \"config\": {\n        \"dbPoolSize\": 20,\n        \"retryPolicy\": \"exponential_backoff\",\n        \"circuitBreaker\": true\n      }\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"ttlSeconds\": 60,\n        \"singleflightLock\": true\n      }\n    },\n    {\n      \"id\": \"pgb\",\n      \"type\": \"pgbouncer_pooler\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"waf\"\n    },\n    {\n      \"from\": \"waf\",\n      \"to\": \"gw\"\n    },\n    {\n      \"from\": \"gw\",\n      \"to\": \"lb\"\n    },\n    {\n      \"from\": \"lb\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"pgb\"\n    },\n    {\n      \"from\": \"pgb\",\n      \"to\": \"db\"\n    }\n  ]\n}"
+  },
+  "mutantSolutions": {
+    "sysdesign_sim": [
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"waf\",\n      \"type\": \"guardrail_waf\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1,\n      \"config\": {\n        \"botBlockRatio\": 0.95\n      }\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2,\n      \"config\": {\n        \"dbPoolSize\": 20,\n        \"retryPolicy\": \"immediate\"\n      }\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"ttlSeconds\": 60,\n        \"singleflightLock\": true\n      }\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"waf\"\n    },\n    {\n      \"from\": \"waf\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}",
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"gw\",\n      \"type\": \"api_gateway\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1,\n      \"config\": {\n        \"rateLimitRps\": 4500\n      }\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 2,\n      \"config\": {\n        \"retryPolicy\": \"exponential_backoff\"\n      }\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"ttlSeconds\": 60,\n        \"singleflightLock\": true\n      }\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"gw\"\n    },\n    {\n      \"from\": \"gw\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}",
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"waf\",\n      \"type\": \"guardrail_waf\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 4,\n      \"config\": {\n        \"dbPoolSize\": 40,\n        \"retryPolicy\": \"immediate\"\n      }\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"ttlSeconds\": 60\n      }\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"waf\"\n    },\n    {\n      \"from\": \"waf\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}"
+    ]
+  },
+  "editorial": {
+    "vi": "`guardrail_waf` loại 95% bot ngay từ biên để chúng không chiếm quota rate limit của người thật, kết hợp `pgbouncer_pooler`, `exponential_backoff` và `circuitBreaker` chặn đứng bão retry.",
+    "en": "`guardrail_waf` blocks 95% of scalper bots at the edge before they consume rate-limit quota, while `pgbouncer_pooler`, `exponential_backoff`, and `circuitBreaker` prevent retry storms."
+  },
+  "provenance": {
+    "author": "CodeNavi",
+    "license": "CC0-1.0",
+    "origin": "original"
+  }
+}

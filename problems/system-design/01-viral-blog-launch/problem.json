@@ -1,0 +1,158 @@
+{
+  "contractVersion": 1,
+  "title": "Viral Tech Blog Launch",
+  "statement": {
+    "vi": "Bài viết công nghệ vừa lên trang nhất toàn cầu, đẩy lưu lượng đọc tăng vọt lên 4.500 RPS (40% tài sản tĩnh, 92% đọc). Hãy thiết kế kiến trúc dùng `dns_cdn`, `redis_cache`, `app_server` và `primary_db` đạt p95 ≤ 120ms, errorRate ≤ 1% trong ngân sách Gold ≤ $270/tháng.",
+    "en": "A viral engineering post just hit the global front page, driving 4,500 RPS (40% static assets, 92% reads). Design a cost-efficient architecture using `dns_cdn`, `redis_cache`, `app_server`, and `primary_db` meeting p95 ≤ 120ms and errorRate ≤ 1% within a $270/month Gold budget."
+  },
+  "mode": "system_design",
+  "runtimes": [
+    "sysdesign_sim"
+  ],
+  "difficulty": "easy",
+  "tags": [
+    "cdn",
+    "caching",
+    "cost-optimization",
+    "world-1"
+  ],
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 5000,
+    "memoryMb": 256,
+    "pids": 16,
+    "outputBytes": 262144,
+    "compileMs": 1000,
+    "maxSourceBytes": 65536
+  },
+  "systemDesign": {
+    "version": 1,
+    "world": "world-1-surge",
+    "worldTitle": "World 1: Traffic Surge & Caching",
+    "scenarioBrief": "Absorb a 4,500 RPS read-heavy viral blog surge with CDN static offload and Redis read caching under tight startup budget.",
+    "sla": {
+      "maxP95Ms": 120,
+      "maxP99Ms": 240,
+      "maxErrorRate": 0.01,
+      "minAvailability": 0.99,
+      "hardBudgetUsd": 350,
+      "silverBudgetUsd": 310,
+      "goldBudgetUsd": 270
+    },
+    "allowedComponents": [
+      "client_ingress",
+      "dns_cdn",
+      "load_balancer",
+      "app_server",
+      "redis_cache",
+      "primary_db",
+      "object_storage"
+    ],
+    "publicWaves": [
+      {
+        "id": "wave-launch-baseline",
+        "title": "Initial HN Spike",
+        "visibility": "public",
+        "durationTicks": 8,
+        "rps": 1800,
+        "staticRatio": 0.4,
+        "readRatio": 0.92
+      }
+    ],
+    "hiddenWaves": [
+      {
+        "id": "wave-viral-peak",
+        "title": "Global Frontpage Peak",
+        "visibility": "hidden",
+        "durationTicks": 10,
+        "rps": 4500,
+        "staticRatio": 0.4,
+        "readRatio": 0.92
+      }
+    ],
+    "starterTopology": {
+      "nodes": [
+        {
+          "id": "ingress",
+          "type": "client_ingress"
+        },
+        {
+          "id": "app",
+          "type": "app_server",
+          "tier": "t1_starter",
+          "replicas": 1
+        },
+        {
+          "id": "db",
+          "type": "primary_db",
+          "tier": "t1_starter",
+          "replicas": 1
+        }
+      ],
+      "edges": [
+        {
+          "from": "ingress",
+          "to": "app"
+        },
+        {
+          "from": "app",
+          "to": "db"
+        }
+      ]
+    }
+  },
+  "samples": [
+    {
+      "input": {
+        "waveId": "wave-launch-baseline"
+      },
+      "expected": {
+        "sloMet": true
+      }
+    }
+  ],
+  "testcases": [
+    {
+      "id": "wave-launch-baseline",
+      "input": {
+        "waveId": "wave-launch-baseline"
+      },
+      "expected": {
+        "sloMet": true
+      },
+      "hidden": false
+    },
+    {
+      "id": "wave-viral-peak",
+      "input": {
+        "waveId": "wave-viral-peak"
+      },
+      "expected": {
+        "sloMet": true
+      },
+      "hidden": true
+    }
+  ],
+  "starterCode": {
+    "sysdesign_sim": "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}"
+  },
+  "referenceSolutions": {
+    "sysdesign_sim": "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"cdn\",\n      \"type\": \"dns_cdn\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"staticOffloadRatio\": 0.9\n      }\n    },\n    {\n      \"id\": \"lb\",\n      \"type\": \"load_balancer\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 2,\n      \"config\": {\n        \"dbPoolSize\": 20\n      }\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"ttlSeconds\": 120,\n        \"singleflightLock\": true\n      }\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"cdn\"\n    },\n    {\n      \"from\": \"cdn\",\n      \"to\": \"lb\"\n    },\n    {\n      \"from\": \"lb\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}"
+  },
+  "mutantSolutions": {
+    "sysdesign_sim": [
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}",
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"cdn\",\n      \"type\": \"dns_cdn\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"cdn\"\n    },\n    {\n      \"from\": \"cdn\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}",
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"cdn\",\n      \"type\": \"dns_cdn\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t3_scale\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t3_scale\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"cdn\"\n    },\n    {\n      \"from\": \"cdn\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}"
+    ]
+  },
+  "editorial": {
+    "vi": "Đặt `dns_cdn` ở biên để giải phóng 40% lưu lượng ảnh/JS tĩnh và `redis_cache` để hấp thụ >86% truy vấn đọc, giúp `primary_db` cỡ nhỏ xử lý nhẹ nhàng mà vẫn đạt 3 sao.",
+    "en": "Place `dns_cdn` at the edge to offload 40% static assets and `redis_cache` to absorb >86% of dynamic reads, keeping `primary_db` small and achieving a 3-star budget."
+  },
+  "provenance": {
+    "author": "CodeNavi",
+    "license": "CC0-1.0",
+    "origin": "original"
+  }
+}

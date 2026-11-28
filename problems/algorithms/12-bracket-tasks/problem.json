@@ -1,0 +1,131 @@
+{
+  "contractVersion": 1,
+  "title": "Kiểm tra ngoặc nhiệm vụ",
+  "statement": {
+    "vi": "Chuỗi chỉ gồm (), [] và {}. Trả true nếu mọi dấu mở được đóng đúng loại, đúng thứ tự; chuỗi rỗng hợp lệ.\n\n**Giới hạn:** độ dài ≤ 20000.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format."
+  },
+  "mode": "function",
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "difficulty": "easy",
+  "tags": [
+    "stack",
+    "string"
+  ],
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 6000,
+    "memoryMb": 512,
+    "pids": 64,
+    "outputBytes": 1048576,
+    "compileMs": 20000,
+    "maxSourceBytes": 262144
+  },
+  "algorithm": {
+    "version": 1,
+    "mode": "function",
+    "invocation": {
+      "kind": "method",
+      "className": "Solution",
+      "methodName": "validBrackets"
+    },
+    "parameters": [
+      {
+        "name": "text",
+        "type": "string"
+      }
+    ],
+    "returns": "boolean",
+    "comparison": {
+      "kind": "exact"
+    }
+  },
+  "samples": [
+    {
+      "input": [
+        "([]{})"
+      ],
+      "expected": true
+    }
+  ],
+  "testcases": [
+    {
+      "id": "case-01",
+      "input": [
+        "([]{})"
+      ],
+      "expected": true,
+      "hidden": false
+    },
+    {
+      "id": "case-02",
+      "input": [
+        ""
+      ],
+      "expected": true,
+      "hidden": true
+    },
+    {
+      "id": "case-03",
+      "input": [
+        "([)]"
+      ],
+      "expected": false,
+      "hidden": true
+    },
+    {
+      "id": "case-04",
+      "input": [
+        "(()"
+      ],
+      "expected": false,
+      "hidden": true
+    },
+    {
+      "id": "case-05",
+      "input": [
+        "]"
+      ],
+      "expected": false,
+      "hidden": true
+    }
+  ],
+  "starterCode": {
+    "python": "class Solution:\n    def validBrackets(self, text):\n        raise NotImplementedError(\"Implement the required method\")\n",
+    "javascript": "class Solution {\n  validBrackets(text) {\nthrow new Error(\"Implement the required method\");\n  }\n}\nmodule.exports = { Solution };\n",
+    "cpp": "using namespace std;\nclass Solution { public:\nbool validBrackets(string text) {\nthrow logic_error(\"Implement the required method\");\n}\n};\n",
+    "java": "import java.util.*;\nclass Solution {\npublic boolean validBrackets(String text) {\nthrow new UnsupportedOperationException(\"Implement the required method\");\n}\n}\n"
+  },
+  "referenceSolutions": {
+    "python": "class Solution:\n    def validBrackets(self, text):\n        stack=[];pairs={\"(\":\")\",\"[\":\"]\",\"{\":\"}\"}\n        for c in text:\n            if c in pairs:stack.append(pairs[c])\n            elif not stack or stack.pop()!=c:return False\n        return not stack\n",
+    "javascript": "class Solution {\n  validBrackets(text) {\nlet s=[],p={'(':')','[':']','{':'}'};for(const c of text){if(p[c])s.push(p[c]);else if(!s.length||s.pop()!==c)return false;}return s.length===0;\n  }\n}\nmodule.exports = { Solution };\n",
+    "cpp": "using namespace std;\nclass Solution { public:\nbool validBrackets(string text) {\nvector<char>st;for(char c:text){if(c=='(')st.push_back(')');else if(c=='[')st.push_back(']');else if(c=='{')st.push_back('}');else{if(st.empty()||st.back()!=c)return false;st.pop_back();}}return st.empty();\n}\n};\n",
+    "java": "import java.util.*;\nclass Solution {\npublic boolean validBrackets(String text) {\nArrayDeque<Character>s=new ArrayDeque<>();for(char c:text.toCharArray()){if(c=='(')s.push(')');else if(c=='[')s.push(']');else if(c=='{')s.push('}');else if(s.isEmpty()||s.pop()!=c)return false;}return s.isEmpty();\n}\n}\n"
+  },
+  "mutantSolutions": {
+    "cpp": [
+      "using namespace std;\nclass Solution { public:\nbool validBrackets(string text) {\nreturn false;\n}\n};\n"
+    ],
+    "python": [
+      "class Solution:\n    def validBrackets(self, text):\n        return False\n"
+    ],
+    "java": [
+      "import java.util.*;\nclass Solution {\npublic boolean validBrackets(String text) {\nreturn false;\n}\n}\n"
+    ],
+    "javascript": [
+      "class Solution {\n  validBrackets(text) {\nreturn false;\n  }\n}\nmodule.exports = { Solution };\n"
+    ]
+  },
+  "editorial": {
+    "vi": "Dùng stack lưu dấu đóng đang chờ. Gặp dấu đóng phải khớp đỉnh stack. O(n), bộ nhớ O(n)."
+  },
+  "provenance": {
+    "author": "CodeNavi project",
+    "license": "CC0-1.0",
+    "origin": "Original exercise, synthetic fixtures and reference code authored for CodeNavi; not copied from a contest bank."
+  }
+}

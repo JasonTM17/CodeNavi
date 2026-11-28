@@ -1,0 +1,126 @@
+{
+  "contractVersion": 1,
+  "count": 12,
+  "problems": [
+    {
+      "slug": "01-viral-blog-launch",
+      "title": "Viral Tech Blog Launch",
+      "world": "world-1-surge",
+      "difficulty": "easy",
+      "mode": "system_design",
+      "goldBudgetUsd": 270,
+      "hardBudgetUsd": 350,
+      "mutants": 3
+    },
+    {
+      "slug": "02-media-feed-bandwidth",
+      "title": "Short-Video Media Feed Origin Shield",
+      "world": "world-1-surge",
+      "difficulty": "easy",
+      "mode": "system_design",
+      "goldBudgetUsd": 440,
+      "hardBudgetUsd": 560,
+      "mutants": 3
+    },
+    {
+      "slug": "03-cache-stampede-midnight",
+      "title": "Midnight Cache Stampede",
+      "world": "world-1-surge",
+      "difficulty": "medium",
+      "mode": "system_design",
+      "goldBudgetUsd": 510,
+      "hardBudgetUsd": 640,
+      "mutants": 3
+    },
+    {
+      "slug": "04-flash-sale-tsunami",
+      "title": "Flash-Sale Bot Tsunami & Retry Storm",
+      "world": "world-2-bottleneck",
+      "difficulty": "medium",
+      "mode": "system_design",
+      "goldBudgetUsd": 470,
+      "hardBudgetUsd": 600,
+      "mutants": 3
+    },
+    {
+      "slug": "05-connection-pool-apocalypse",
+      "title": "Connection Pool Apocalypse",
+      "world": "world-2-bottleneck",
+      "difficulty": "medium",
+      "mode": "system_design",
+      "goldBudgetUsd": 490,
+      "hardBudgetUsd": 620,
+      "mutants": 3
+    },
+    {
+      "slug": "06-order-outbox-reliability",
+      "title": "Order Outbox & Async Write Smoothing",
+      "world": "world-2-bottleneck",
+      "difficulty": "medium",
+      "mode": "system_design",
+      "goldBudgetUsd": 310,
+      "hardBudgetUsd": 400,
+      "mutants": 3
+    },
+    {
+      "slug": "07-friday-primary-failover",
+      "title": "Friday 5PM AZ Outage & DB Failover",
+      "world": "world-3-chaos",
+      "difficulty": "medium",
+      "mode": "system_design",
+      "goldBudgetUsd": 560,
+      "hardBudgetUsd": 720,
+      "mutants": 3
+    },
+    {
+      "slug": "08-hot-tenant-sharding",
+      "title": "Hot-Tenant Sharding & Skew Defense",
+      "world": "world-3-chaos",
+      "difficulty": "hard",
+      "mode": "system_design",
+      "goldBudgetUsd": 680,
+      "hardBudgetUsd": 900,
+      "mutants": 3
+    },
+    {
+      "slug": "09-global-realtime-leaderboard",
+      "title": "Global Real-Time Gaming Leaderboard",
+      "world": "world-3-chaos",
+      "difficulty": "hard",
+      "mode": "system_design",
+      "goldBudgetUsd": 1050,
+      "hardBudgetUsd": 1350,
+      "mutants": 3
+    },
+    {
+      "slug": "10-rag-support-copilot",
+      "title": "RAG Customer Support Copilot",
+      "world": "world-4-ai",
+      "difficulty": "medium",
+      "mode": "system_design",
+      "goldBudgetUsd": 550,
+      "hardBudgetUsd": 700,
+      "mutants": 3
+    },
+    {
+      "slug": "11-prompt-flood-defense",
+      "title": "Adversarial Prompt Flood Defense",
+      "world": "world-4-ai",
+      "difficulty": "hard",
+      "mode": "system_design",
+      "goldBudgetUsd": 620,
+      "hardBudgetUsd": 820,
+      "mutants": 3
+    },
+    {
+      "slug": "12-autonomous-agent-harness",
+      "title": "Autonomous Agent Production Harness (Capstone)",
+      "world": "world-4-ai",
+      "difficulty": "hard",
+      "mode": "system_design",
+      "goldBudgetUsd": 1650,
+      "hardBudgetUsd": 2150,
+      "mutants": 3
+    }
+  ]
+}

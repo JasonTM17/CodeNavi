@@ -1,0 +1,175 @@
+{
+  "contractVersion": 1,
+  "title": "RAG Customer Support Copilot",
+  "statement": {
+    "vi": "Hệ thống AI hỗ trợ khách hàng xử lý 300 RPS (85% truy vấn RAG AI, trung bình 1.200 token/req). Nếu thiếu `vector_db`, độ trễ tìm kiếm sẽ phá vỡ SLA; nếu thiếu `semanticCache: true` và `tieredRouting: true` trên `llm_router`, hóa đơn token sẽ vượt trần (`TOKEN_BUDGET_BLOWOUT`). Gold ≤ $550/tháng.",
+    "en": "An AI support copilot serves 300 RPS (85% RAG queries, 1,200 tokens/req). Missing `vector_db` breaks latency SLA, while omitting `semanticCache: true` and `tieredRouting: true` on `llm_router` triggers `TOKEN_BUDGET_BLOWOUT`. Gold ≤ $550/month."
+  },
+  "mode": "system_design",
+  "runtimes": [
+    "sysdesign_sim"
+  ],
+  "difficulty": "medium",
+  "tags": [
+    "rag",
+    "vector-db",
+    "semantic-cache",
+    "llm-router",
+    "world-4"
+  ],
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 5000,
+    "memoryMb": 256,
+    "pids": 16,
+    "outputBytes": 262144,
+    "compileMs": 1000,
+    "maxSourceBytes": 65536
+  },
+  "systemDesign": {
+    "version": 1,
+    "world": "world-4-ai",
+    "worldTitle": "World 4: AI / RAG & Token Governance",
+    "scenarioBrief": "Architect a cost-effective RAG copilot combining vector_db, semantic caching, and tiered LLM routing.",
+    "sla": {
+      "maxP95Ms": 180,
+      "maxP99Ms": 320,
+      "maxErrorRate": 0.01,
+      "minAvailability": 0.99,
+      "hardBudgetUsd": 700,
+      "silverBudgetUsd": 620,
+      "goldBudgetUsd": 550
+    },
+    "allowedComponents": [
+      "client_ingress",
+      "api_gateway",
+      "load_balancer",
+      "app_server",
+      "redis_cache",
+      "vector_db",
+      "llm_router",
+      "primary_db"
+    ],
+    "publicWaves": [
+      {
+        "id": "wave-rag-normal",
+        "title": "Business Hours Support",
+        "visibility": "public",
+        "durationTicks": 8,
+        "rps": 180,
+        "readRatio": 0.9,
+        "aiRatio": 0.85,
+        "avgTokensPerReq": 1200
+      }
+    ],
+    "hiddenWaves": [
+      {
+        "id": "wave-rag-peak",
+        "title": "Hidden Release Day Spike",
+        "visibility": "hidden",
+        "durationTicks": 10,
+        "rps": 300,
+        "readRatio": 0.9,
+        "aiRatio": 0.85,
+        "avgTokensPerReq": 1200
+      }
+    ],
+    "starterTopology": {
+      "nodes": [
+        {
+          "id": "ingress",
+          "type": "client_ingress"
+        },
+        {
+          "id": "app",
+          "type": "app_server",
+          "tier": "t1_starter",
+          "replicas": 1
+        },
+        {
+          "id": "llm",
+          "type": "llm_router",
+          "tier": "t1_starter",
+          "replicas": 1,
+          "config": {
+            "tieredRouting": false
+          }
+        },
+        {
+          "id": "db",
+          "type": "primary_db",
+          "tier": "t1_starter",
+          "replicas": 1
+        }
+      ],
+      "edges": [
+        {
+          "from": "ingress",
+          "to": "app"
+        },
+        {
+          "from": "app",
+          "to": "llm"
+        },
+        {
+          "from": "app",
+          "to": "db"
+        }
+      ]
+    }
+  },
+  "samples": [
+    {
+      "input": {
+        "waveId": "wave-rag-normal"
+      },
+      "expected": {
+        "sloMet": true
+      }
+    }
+  ],
+  "testcases": [
+    {
+      "id": "wave-rag-normal",
+      "input": {
+        "waveId": "wave-rag-normal"
+      },
+      "expected": {
+        "sloMet": true
+      },
+      "hidden": false
+    },
+    {
+      "id": "wave-rag-peak",
+      "input": {
+        "waveId": "wave-rag-peak"
+      },
+      "expected": {
+        "sloMet": true
+      },
+      "hidden": true
+    }
+  ],
+  "starterCode": {
+    "sysdesign_sim": "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"llm\",\n      \"type\": \"llm_router\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"tieredRouting\": false\n      }\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"llm\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}"
+  },
+  "referenceSolutions": {
+    "sysdesign_sim": "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"gw\",\n      \"type\": \"api_gateway\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"dbPoolSize\": 20,\n        \"retryPolicy\": \"exponential_backoff\"\n      }\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"ttlSeconds\": 300,\n        \"singleflightLock\": true,\n        \"semanticCache\": true\n      }\n    },\n    {\n      \"id\": \"vec\",\n      \"type\": \"vector_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"llm\",\n      \"type\": \"llm_router\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"tieredRouting\": true,\n        \"maxTokensPerReq\": 1200,\n        \"circuitBreaker\": true\n      }\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"gw\"\n    },\n    {\n      \"from\": \"gw\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"vec\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"llm\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}"
+  },
+  "mutantSolutions": {
+    "sysdesign_sim": [
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"ttlSeconds\": 300,\n        \"semanticCache\": false\n      }\n    },\n    {\n      \"id\": \"vec\",\n      \"type\": \"vector_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"llm\",\n      \"type\": \"llm_router\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1,\n      \"config\": {\n        \"tieredRouting\": false,\n        \"maxTokensPerReq\": 1200\n      }\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"vec\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"llm\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}",
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"ttlSeconds\": 300,\n        \"semanticCache\": true\n      }\n    },\n    {\n      \"id\": \"llm\",\n      \"type\": \"llm_router\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"tieredRouting\": true,\n        \"maxTokensPerReq\": 1200\n      }\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"llm\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}",
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"vec\",\n      \"type\": \"vector_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"vec\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}"
+    ]
+  },
+  "editorial": {
+    "vi": "`semanticCache: true` cắt 52% lượng gọi mô hình lặp lại, kết hợp `tieredRouting: true` đẩy 70% câu hỏi đơn giản sang mô hình nhỏ ($0.15/1M token) để đạt chi phí Gold.",
+    "en": "`semanticCache: true` cuts 52% of repeated queries before inference, and `tieredRouting: true` routes simple prompts to a compact model, slashing token spend cleanly below the Gold cap."
+  },
+  "provenance": {
+    "author": "CodeNavi",
+    "license": "CC0-1.0",
+    "origin": "original"
+  }
+}

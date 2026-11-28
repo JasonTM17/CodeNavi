@@ -1,0 +1,286 @@
+{
+  "contractVersion": 1,
+  "designPattern": {
+    "antiPattern": {
+      "name": "Discriminated Union Tree Walk",
+      "smell": "Calculator switches on leaf vs composite tag"
+    },
+    "patternFamily": "structural",
+    "patternId": "composite-org-permissions",
+    "patternName": "Composite",
+    "phases": {
+      "phaseA": {
+        "description": "Computes 3-level nested budgets and recursive permissions.",
+        "driver": {
+          "cpp": {
+            "body": "\nauto eng = std::make_shared<DepartmentComposite>(\"Eng\");\nauto platform = std::make_shared<DepartmentComposite>(\"Platform\");\nauto alice = std::make_shared<EmployeeLeaf>(\"Alice\", 2000, std::vector<std::string>{\"deploy\"});\nauto bob = std::make_shared<EmployeeLeaf>(\"Bob\", 1500, std::vector<std::string>{\"read\"});\nplatform->add(alice);\neng->add(platform);\neng->add(bob);\nassertEq(eng->totalBudget(), 3500);\ncheck(eng->hasPermission(\"deploy\"));\ncheck(!eng->hasPermission(\"admin\"));\n"
+          },
+          "java": {
+            "body": "\nDepartmentComposite eng = new DepartmentComposite(\"Eng\");\nDepartmentComposite platform = new DepartmentComposite(\"Platform\");\nEmployeeLeaf alice = new EmployeeLeaf(\"Alice\", 2000, Arrays.asList(\"deploy\"));\nEmployeeLeaf bob = new EmployeeLeaf(\"Bob\", 1500, Arrays.asList(\"read\"));\nplatform.add(alice);\neng.add(platform);\neng.add(bob);\nassertEq.accept(eng.totalBudget(), 3500);\ncheck.accept(eng.hasPermission(\"deploy\"));\ncheck.accept(!eng.hasPermission(\"admin\"));\n"
+          },
+          "javascript": "\nconst eng = new sub.DepartmentComposite('Eng');\nconst platform = new sub.DepartmentComposite('Platform');\nconst alice = new sub.EmployeeLeaf('Alice', 2000, ['deploy']);\nconst bob = new sub.EmployeeLeaf('Bob', 1500, ['read']);\nplatform.add(alice);\neng.add(platform);\neng.add(bob);\nassertEq(eng.totalBudget(), 3500);\ncheck(eng.hasPermission('deploy'));\ncheck(!eng.hasPermission('admin'));\n",
+          "python": "\neng = sub.DepartmentComposite(\"Eng\")\nplatform = sub.DepartmentComposite(\"Platform\")\nalice = sub.EmployeeLeaf(\"Alice\", 2000, [\"deploy\"])\nbob = sub.EmployeeLeaf(\"Bob\", 1500, [\"read\"])\nplatform.add(alice)\neng.add(platform)\neng.add(bob)\nassertEq(eng.totalBudget(), 3500)\ncheck(eng.hasPermission(\"deploy\"))\ncheck(not eng.hasPermission(\"admin\"))\n"
+        },
+        "title": "Phase A: Functional Parity",
+        "totalCount": 3
+      },
+      "phaseB": {
+        "description": "Empty composite returns 0/false and remove() updates aggregates immediately.",
+        "driver": {
+          "cpp": {
+            "body": "\nauto dept = std::make_shared<DepartmentComposite>(\"Temp\");\nassertEq(dept->totalBudget(), 0);\nauto e = std::make_shared<EmployeeLeaf>(\"Eve\", 900, std::vector<std::string>{\"audit\"});\ndept->add(e);\nassertEq(dept->totalBudget(), 900);\ndept->remove(e);\nassertEq(dept->totalBudget(), 0);\n"
+          },
+          "java": {
+            "body": "\nDepartmentComposite dept = new DepartmentComposite(\"Temp\");\nassertEq.accept(dept.totalBudget(), 0);\nEmployeeLeaf e = new EmployeeLeaf(\"Eve\", 900, Arrays.asList(\"audit\"));\ndept.add(e);\nassertEq.accept(dept.totalBudget(), 900);\ndept.remove(e);\nassertEq.accept(dept.totalBudget(), 0);\n"
+          },
+          "javascript": "\nconst dept = new sub.DepartmentComposite('Temp');\nassertEq(dept.totalBudget(), 0);\nconst e = new sub.EmployeeLeaf('Eve', 900, ['audit']);\ndept.add(e);\nassertEq(dept.totalBudget(), 900);\ndept.remove(e);\nassertEq(dept.totalBudget(), 0);\n",
+          "python": "\ndept = sub.DepartmentComposite(\"Temp\")\nassertEq(dept.totalBudget(), 0)\ne = sub.EmployeeLeaf(\"Eve\", 900, [\"audit\"])\ndept.add(e)\nassertEq(dept.totalBudget(), 900)\ndept.remove(e)\nassertEq(dept.totalBudget(), 0)\n"
+        },
+        "title": "Phase B: Empty Composite & Dynamic Removal Invariant",
+        "totalCount": 3
+      },
+      "phaseC": {
+        "description": "Adds a brand-new ContractorNode implementing OrgNode into DepartmentComposite.",
+        "harness": {
+          "cpp": {
+            "body": "\nauto root = std::make_shared<DepartmentComposite>(\"Root\");\nroot->add(std::make_shared<EmployeeLeaf>(\"A\", 1000, std::vector<std::string>{\"read\"}));\nroot->add(std::make_shared<ContractorNode>(750));\nassertEq(root->totalBudget(), 1750);\ncheck(root->hasPermission(\"contractor\"));\n",
+            "decl": "\nclass ContractorNode : public OrgNode {\n    int fee_;\npublic:\n    explicit ContractorNode(int fee) : fee_(fee) {}\n    int totalBudget() const override { return fee_; }\n    bool hasPermission(const std::string& perm) const override { return perm == \"contractor\"; }\n};\n"
+          },
+          "java": {
+            "body": "\nDepartmentComposite root = new DepartmentComposite(\"Root\");\nroot.add(new EmployeeLeaf(\"A\", 1000, Arrays.asList(\"read\")));\nroot.add(new ContractorNode(750));\nassertEq.accept(root.totalBudget(), 1750);\ncheck.accept(root.hasPermission(\"contractor\"));\n",
+            "decl": "\n    static class ContractorNode implements OrgNode {\n        private final int fee;\n        ContractorNode(int fee) { this.fee = fee; }\n        public int totalBudget() { return fee; }\n        public boolean hasPermission(String perm) { return \"contractor\".equals(perm); }\n    }\n"
+          },
+          "javascript": "\nclass ContractorNode extends sub.OrgNode {\n    constructor(fee) { super(); this._fee = fee; }\n    totalBudget() { return this._fee; }\n    hasPermission(perm) { return perm === 'contractor'; }\n}\nconst root = new sub.DepartmentComposite('Root');\nroot.add(new sub.EmployeeLeaf('A', 1000, ['read']));\nroot.add(new ContractorNode(750));\nassertEq(root.totalBudget(), 1750);\ncheck(root.hasPermission('contractor'));\n",
+          "python": "\nclass ContractorNode(sub.OrgNode):\n    def __init__(self, fee): self._fee = fee\n    def totalBudget(self): return self._fee\n    def hasPermission(self, perm): return perm == \"contractor\"\n\nroot = sub.DepartmentComposite(\"Root\")\nroot.add(sub.EmployeeLeaf(\"A\", 1000, [\"read\"]))\nroot.add(ContractorNode(750))\nassertEq(root.totalBudget(), 1750)\ncheck(root.hasPermission(\"contractor\"))\n"
+        },
+        "title": "Phase C: OCP ContractorNode Probe",
+        "totalCount": 2
+      }
+    },
+    "sequenceSteps": [
+      {
+        "from": "Client",
+        "message": "totalBudget()",
+        "step": 1,
+        "to": "DepartmentComposite"
+      },
+      {
+        "from": "DepartmentComposite",
+        "message": "sum(child.totalBudget())",
+        "step": 2,
+        "to": "OrgNode"
+      }
+    ],
+    "structuralRules": [
+      {
+        "abstractOrInterface": [
+          "OrgNode"
+        ],
+        "classes": [
+          "OrgNode",
+          "EmployeeLeaf",
+          "DepartmentComposite"
+        ],
+        "id": "declare-composite-types",
+        "kind": "require_declarations",
+        "methods": [
+          {
+            "name": "totalBudget",
+            "owner": "OrgNode"
+          },
+          {
+            "name": "hasPermission",
+            "owner": "OrgNode"
+          },
+          {
+            "name": "add",
+            "owner": "DepartmentComposite"
+          },
+          {
+            "name": "remove",
+            "owner": "DepartmentComposite"
+          }
+        ],
+        "minInterfaces": 1
+      },
+      {
+        "id": "no-node-kind-switch",
+        "kind": "forbid_type_dispatch",
+        "targets": [
+          "DepartmentComposite",
+          "EmployeeLeaf"
+        ]
+      },
+      {
+        "collaboratorTypes": [
+          "OrgNode"
+        ],
+        "delegatedMethods": [
+          "totalBudget",
+          "hasPermission"
+        ],
+        "fromClasses": [
+          "DepartmentComposite"
+        ],
+        "id": "composite-delegates-children",
+        "kind": "require_delegation"
+      },
+      {
+        "classesToCheck": [
+          "DepartmentComposite"
+        ],
+        "id": "encapsulate-composite",
+        "kind": "require_encapsulation",
+        "requirePrivateFields": true
+      }
+    ],
+    "tradeoffs": {
+      "cons": [
+        "Harder to restrict specific child types at compile time"
+      ],
+      "pros": [
+        "Uniform treatment of leaves and nested departments",
+        "Zero type-switching when adding new node types"
+      ],
+      "whenToUse": "When modeling recursive part-whole hierarchies with uniform operations."
+    },
+    "umlGraph": {
+      "edges": [
+        {
+          "from": "EmployeeLeaf",
+          "kind": "implements",
+          "to": "OrgNode"
+        },
+        {
+          "from": "DepartmentComposite",
+          "kind": "implements",
+          "to": "OrgNode"
+        },
+        {
+          "from": "DepartmentComposite",
+          "kind": "owns",
+          "to": "OrgNode"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "OrgNode",
+          "label": "OrgNode",
+          "stereotype": "interface"
+        },
+        {
+          "id": "EmployeeLeaf",
+          "label": "EmployeeLeaf"
+        },
+        {
+          "id": "DepartmentComposite",
+          "label": "DepartmentComposite"
+        }
+      ]
+    },
+    "version": 1
+  },
+  "difficulty": "medium",
+  "editorial": {
+    "en": "Composite unifies leaves and nested departments under `OrgNode` so aggregation and authorization traverse arbitrarily deep trees uniformly.",
+    "vi": "Composite biểu diễn nhân sự và phòng ban qua cùng giao diện `OrgNode`, nhờ vậy tổng hợp và kiểm tra quyền hoạt động đệ quy đồng nhất."
+  },
+  "limits": {
+    "compileMs": 20000,
+    "cpuMs": 5000,
+    "maxSourceBytes": 131072,
+    "memoryMb": 512,
+    "outputBytes": 1048576,
+    "pids": 64,
+    "wallMs": 12000
+  },
+  "mode": "design_pattern",
+  "mutantSolutions": {
+    "cpp": [
+      "#include <memory>\n#include <string>\n#include <vector>\nclass OrgNode { public: virtual ~OrgNode() = default; virtual int totalBudget() const = 0; virtual bool hasPermission(const std::string&) const = 0; };\nclass EmployeeLeaf : public OrgNode { int b; public: EmployeeLeaf(std::string, int b, std::vector<std::string>) : b(b) {} int totalBudget() const override { return b; } bool hasPermission(const std::string&) const override { return false; } };\nclass DepartmentComposite : public OrgNode {\npublic:\n    std::vector<std::shared_ptr<OrgNode>> children;\n    explicit DepartmentComposite(std::string) {}\n    void add(std::shared_ptr<OrgNode> n) { children.push_back(n); }\n    void remove(const std::shared_ptr<OrgNode>&) {}\n    int totalBudget() const override { return 0; }\n    bool hasPermission(const std::string&) const override { return false; }\n};\n",
+      "#include <memory>\n#include <string>\n#include <vector>\nclass OrgNode { public: virtual ~OrgNode() = default; virtual int totalBudget() const = 0; virtual bool hasPermission(const std::string&) const = 0; };\nclass EmployeeLeaf : public OrgNode { int b; public: EmployeeLeaf(std::string, int b, std::vector<std::string>) : b(b) {} int totalBudget() const override { return b; } bool hasPermission(const std::string&) const override { return true; } };\nclass DepartmentComposite : public OrgNode {\n    std::vector<std::shared_ptr<OrgNode>> children_;\n    int cached_ = 0;\npublic:\n    explicit DepartmentComposite(std::string) {}\n    void add(std::shared_ptr<OrgNode> n) { cached_ += n->totalBudget(); children_.push_back(std::move(n)); }\n    void remove(const std::shared_ptr<OrgNode>&) {}\n    int totalBudget() const override { return cached_; }\n    bool hasPermission(const std::string& p) const override { for (auto& c : children_) if (c->hasPermission(p)) return true; return false; }\n};\n"
+    ],
+    "java": [
+      "import java.util.*;\ninterface OrgNode { int totalBudget(); boolean hasPermission(String p); }\nclass EmployeeLeaf implements OrgNode {\n    private final int b;\n    public EmployeeLeaf(String n, int b, List<String> p) { this.b = b; }\n    public int totalBudget() { return b; }\n    public boolean hasPermission(String p) { return false; }\n}\nclass DepartmentComposite implements OrgNode {\n    public List<OrgNode> children = new ArrayList<>();\n    public DepartmentComposite(String n) {}\n    public void add(OrgNode n) { children.add(n); }\n    public void remove(OrgNode n) {}\n    public int totalBudget() { int s = 0; for (OrgNode c : children) s += c.totalBudget(); return s; }\n    public boolean hasPermission(String p) { return false; }\n}\n",
+      "import java.util.*;\ninterface OrgNode { int totalBudget(); boolean hasPermission(String p); }\nclass EmployeeLeaf implements OrgNode {\n    private final int b; private final List<String> p;\n    public EmployeeLeaf(String n, int b, List<String> p) { this.b = b; this.p = p; }\n    public int totalBudget() { return b; }\n    public boolean hasPermission(String perm) { return p.contains(perm); }\n}\nclass DepartmentComposite implements OrgNode {\n    private final List<OrgNode> children = new ArrayList<>();\n    public DepartmentComposite(String n) {}\n    public void add(OrgNode n) { children.add(n); }\n    public void remove(OrgNode n) {}\n    public int totalBudget() { int s = 0; for (OrgNode c : children) s += c.totalBudget(); return s; }\n    public boolean hasPermission(String perm) { for (OrgNode c : children) if (c.hasPermission(perm)) return true; return false; }\n}\n"
+    ],
+    "javascript": [
+      "'use strict';\nclass OrgNode { totalBudget() {} hasPermission() {} }\nclass EmployeeLeaf extends OrgNode {\n    constructor(n, b) { super(); this._b = b; }\n    totalBudget() { return this._b; }\n    hasPermission() { return false; }\n}\nclass DepartmentComposite extends OrgNode {\n    constructor() { super(); this.children = []; }\n    add(n) { this.children.push(n); }\n    remove() {}\n    totalBudget() { return this.children.reduce((a, c) => a + c.totalBudget(), 0); }\n    hasPermission() { return false; }\n}\nmodule.exports = { OrgNode, EmployeeLeaf, DepartmentComposite };\n",
+      "'use strict';\nclass OrgNode { totalBudget() { throw new Error('Abstract'); } hasPermission() { throw new Error('Abstract'); } }\nclass EmployeeLeaf extends OrgNode {\n    constructor(n, b, p) { super(); this._b = b; this._p = new Set(p); }\n    totalBudget() { return this._b; }\n    hasPermission(perm) { return this._p.has(perm); }\n}\nclass DepartmentComposite extends OrgNode {\n    constructor() { super(); this._children = []; }\n    add(n) { this._children.push(n); }\n    remove() {}\n    totalBudget() { return this._children.reduce((a, c) => a + c.totalBudget(), 0); }\n    hasPermission(perm) { return this._children.some((c) => c.hasPermission(perm)); }\n}\nmodule.exports = { OrgNode, EmployeeLeaf, DepartmentComposite };\n"
+    ],
+    "python": [
+      "from abc import ABC\nclass OrgNode(ABC):\n    def totalBudget(self): raise NotImplementedError\n    def hasPermission(self, p): raise NotImplementedError\nclass EmployeeLeaf(OrgNode):\n    def __init__(self, n, b, p): self._b = b\n    def totalBudget(self): return self._b\n    def hasPermission(self, p): return False\nclass DepartmentComposite(OrgNode):\n    def __init__(self, n): self.children = []\n    def add(self, n): self.children.append(n)\n    def remove(self, n): pass\n    def totalBudget(self): return sum(c.totalBudget() for c in self.children)\n    def hasPermission(self, p): return False\n",
+      "from abc import ABC, abstractmethod\nclass OrgNode(ABC):\n    @abstractmethod\n    def totalBudget(self): raise NotImplementedError\n    @abstractmethod\n    def hasPermission(self, p): raise NotImplementedError\nclass EmployeeLeaf(OrgNode):\n    def __init__(self, n, b, p): self._b = b; self._p = p\n    def totalBudget(self): return self._b\n    def hasPermission(self, p): return p in self._p\nclass DepartmentComposite(OrgNode):\n    def __init__(self, n): self._children = []\n    def add(self, n): self._children.append(n)\n    def remove(self, n): pass\n    def totalBudget(self): return sum(c.totalBudget() for c in self._children)\n    def hasPermission(self, p): return any(c.hasPermission(p) for c in self._children)\n"
+    ]
+  },
+  "provenance": {
+    "author": "CodeNavi",
+    "license": "CC0-1.0",
+    "origin": "CodeNavi Design Pattern Studio"
+  },
+  "referenceSolutions": {
+    "cpp": "#include <algorithm>\n#include <memory>\n#include <string>\n#include <vector>\n\nclass OrgNode {\npublic:\n    virtual ~OrgNode() = default;\n    virtual int totalBudget() const = 0;\n    virtual bool hasPermission(const std::string& perm) const = 0;\n};\n\nclass EmployeeLeaf : public OrgNode {\n    std::string name_;\n    int budget_;\n    std::vector<std::string> perms_;\npublic:\n    EmployeeLeaf(std::string name, int budget, std::vector<std::string> perms)\n        : name_(std::move(name)), budget_(budget), perms_(std::move(perms)) {}\n    int totalBudget() const override { return budget_; }\n    bool hasPermission(const std::string& perm) const override {\n        return std::find(perms_.begin(), perms_.end(), perm) != perms_.end();\n    }\n};\n\nclass DepartmentComposite : public OrgNode {\n    std::string name_;\n    std::vector<std::shared_ptr<OrgNode>> children_;\npublic:\n    explicit DepartmentComposite(std::string name) : name_(std::move(name)) {}\n    void add(std::shared_ptr<OrgNode> node) { children_.push_back(std::move(node)); }\n    void remove(const std::shared_ptr<OrgNode>& node) {\n        children_.erase(std::remove(children_.begin(), children_.end(), node), children_.end());\n    }\n    int totalBudget() const override {\n        int sum = 0;\n        for (const auto& c : children_) sum += c->totalBudget();\n        return sum;\n    }\n    bool hasPermission(const std::string& perm) const override {\n        for (const auto& c : children_) {\n            if (c->hasPermission(perm)) return true;\n        }\n        return false;\n    }\n};\n",
+    "java": "import java.util.*;\n\ninterface OrgNode {\n    int totalBudget();\n    boolean hasPermission(String perm);\n}\n\nclass EmployeeLeaf implements OrgNode {\n    private final String name;\n    private final int budget;\n    private final Set<String> perms;\n\n    public EmployeeLeaf(String name, int budget, List<String> perms) {\n        this.name = name;\n        this.budget = budget;\n        this.perms = new HashSet<>(perms);\n    }\n    public int totalBudget() { return budget; }\n    public boolean hasPermission(String perm) { return perms.contains(perm); }\n}\n\nclass DepartmentComposite implements OrgNode {\n    private final String name;\n    private final List<OrgNode> children = new ArrayList<>();\n\n    public DepartmentComposite(String name) { this.name = name; }\n    public void add(OrgNode node) { children.add(node); }\n    public void remove(OrgNode node) { children.remove(node); }\n    public int totalBudget() {\n        int sum = 0;\n        for (OrgNode c : children) sum += c.totalBudget();\n        return sum;\n    }\n    public boolean hasPermission(String perm) {\n        for (OrgNode c : children) if (c.hasPermission(perm)) return true;\n        return false;\n    }\n}\n",
+    "javascript": "'use strict';\nclass OrgNode {\n    totalBudget() { throw new Error('Abstract'); }\n    hasPermission() { throw new Error('Abstract'); }\n}\nclass EmployeeLeaf extends OrgNode {\n    constructor(name, budget, perms) {\n        super();\n        this._name = name;\n        this._budget = budget;\n        this._perms = new Set(perms);\n    }\n    totalBudget() { return this._budget; }\n    hasPermission(perm) { return this._perms.has(perm); }\n}\nclass DepartmentComposite extends OrgNode {\n    constructor(name) {\n        super();\n        this._name = name;\n        this._children = [];\n    }\n    add(node) { this._children.push(node); }\n    remove(node) { this._children = this._children.filter((c) => c !== node); }\n    totalBudget() { return this._children.reduce((acc, c) => acc + c.totalBudget(), 0); }\n    hasPermission(perm) { return this._children.some((c) => c.hasPermission(perm)); }\n}\nmodule.exports = { OrgNode, EmployeeLeaf, DepartmentComposite };\n",
+    "python": "from abc import ABC, abstractmethod\n\nclass OrgNode(ABC):\n    @abstractmethod\n    def totalBudget(self): raise NotImplementedError\n    @abstractmethod\n    def hasPermission(self, perm): raise NotImplementedError\n\nclass EmployeeLeaf(OrgNode):\n    def __init__(self, name, budget, perms):\n        self._name = name\n        self._budget = budget\n        self._perms = set(perms)\n\n    def totalBudget(self): return self._budget\n    def hasPermission(self, perm): return perm in self._perms\n\nclass DepartmentComposite(OrgNode):\n    def __init__(self, name):\n        self._name = name\n        self._children = []\n\n    def add(self, node):\n        self._children.append(node)\n\n    def remove(self, node):\n        self._children = [c for c in self._children if c is not node]\n\n    def totalBudget(self):\n        return sum(c.totalBudget() for c in self._children)\n\n    def hasPermission(self, perm):\n        return any(c.hasPermission(perm) for c in self._children)\n"
+  },
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "samples": [
+    {
+      "expected": {
+        "hasDeploy": true,
+        "totalBudget": 3500
+      },
+      "input": {
+        "budget": 3500,
+        "root": "Engineering"
+      }
+    }
+  ],
+  "starterCode": {
+    "cpp": "#include <string>\n#include <vector>\nstruct RawNode { std::string kind; int budget; std::vector<RawNode> children; };\nclass OrgCalculator {\npublic:\n    int calc(const RawNode& n) {\n        if (n.kind == \"leaf\") return n.budget;\n        else { int s = 0; for (auto& c : n.children) s += calc(c); return s; }\n    }\n};\n",
+    "java": "import java.util.*;\nclass OrgCalculator {\n    int calc(String kind, int budget) {\n        if (\"leaf\".equals(kind)) return budget;\n        return 0;\n    }\n}\n",
+    "javascript": "'use strict';\nclass OrgCalculator {\n    calc(node) {\n        if (node.kind === 'leaf') return node.budget;\n        else if (node.kind === 'dept') return node.children.reduce((a, c) => a + this.calc(c), 0);\n        return 0;\n    }\n}\nmodule.exports = { OrgCalculator };\n",
+    "python": "class OrgCalculator:\n    def calc(self, node):\n        if node[\"kind\"] == \"leaf\": return node[\"budget\"]\n        elif node[\"kind\"] == \"dept\": return sum(self.calc(c) for c in node[\"children\"])\n        return 0\n"
+  },
+  "statement": {
+    "en": "Refactor flat type-checked tree traversal to **Composite**: `OrgNode`, `EmployeeLeaf`, and `DepartmentComposite` (`add`, `remove`, `totalBudget`, `hasPermission`).",
+    "vi": "Cây phòng ban và nhân sự hiện đang dùng `if (node.kind == \"leaf\") ... else if (node.kind == \"dept\")` để tính tổng ngân sách và kiểm tra quyền. Hãy tái cấu trúc theo **Composite**:\n- `OrgNode` (`totalBudget()`, `hasPermission(perm)`).\n- `EmployeeLeaf(name, budget, permissions)`.\n- `DepartmentComposite(name)`: `add(node)`, `remove(node)`, `totalBudget()` là tổng đệ quy các node con, `hasPermission(perm)` trả `true` nếu có ít nhất một node con có quyền."
+  },
+  "tags": [
+    "design-pattern",
+    "structural",
+    "composite",
+    "tree"
+  ],
+  "testcases": [
+    {
+      "expected": {
+        "hasDeploy": true,
+        "totalBudget": 3500
+      },
+      "hidden": false,
+      "id": "case-01",
+      "input": {
+        "root": "Engineering"
+      }
+    },
+    {
+      "expected": {
+        "hasDeploy": false,
+        "totalBudget": 0
+      },
+      "hidden": true,
+      "id": "case-02",
+      "input": {
+        "emptyDept": true
+      }
+    }
+  ],
+  "title": "Composite: Cây phân quyền và ngân sách tổ chức"
+}

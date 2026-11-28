@@ -1,0 +1,348 @@
+{
+  "contractVersion": 1,
+  "designPattern": {
+    "antiPattern": {
+      "name": "Monolithic Creator Switch",
+      "smell": "LogisticsCreator branches on string mode and instantiates concrete transports directly",
+      "symptoms": [
+        "Violates Open/Closed Principle on new transport modes",
+        "Tight coupling to every concrete Transport"
+      ]
+    },
+    "patternFamily": "creational",
+    "patternId": "factory-method-logistics",
+    "patternName": "Factory Method",
+    "phases": {
+      "phaseA": {
+        "description": "Road, Sea, and Air creators compute exact delivery quotes.",
+        "driver": {
+          "cpp": {
+            "body": "\nRoadLogistics road;\nSeaLogistics sea;\nAirLogistics air;\nassertEq(road.planDelivery(10), std::string(\"ROAD:50\"));\nassertEq(sea.planDelivery(15), std::string(\"SEA:50\"));\nassertEq(air.planDelivery(5), std::string(\"AIR:110\"));\n"
+          },
+          "java": {
+            "body": "\nassertEq.accept(new RoadLogistics().planDelivery(10), \"ROAD:50\");\nassertEq.accept(new SeaLogistics().planDelivery(15), \"SEA:50\");\nassertEq.accept(new AirLogistics().planDelivery(5), \"AIR:110\");\n"
+          },
+          "javascript": "\nassertEq(new sub.RoadLogistics().planDelivery(10), 'ROAD:50');\nassertEq(new sub.SeaLogistics().planDelivery(15), 'SEA:50');\nassertEq(new sub.AirLogistics().planDelivery(5), 'AIR:110');\n",
+          "python": "\nassertEq(sub.RoadLogistics().planDelivery(10), \"ROAD:50\")\nassertEq(sub.SeaLogistics().planDelivery(15), \"SEA:50\")\nassertEq(sub.AirLogistics().planDelivery(5), \"AIR:110\")\n"
+        },
+        "title": "Phase A: Functional Parity",
+        "totalCount": 3
+      },
+      "phaseB": {
+        "description": "Repeated createTransport() calls produce independent Transport instances.",
+        "driver": {
+          "cpp": {
+            "body": "\nRoadLogistics road;\nauto t1 = road.createTransport();\nauto t2 = road.createTransport();\ncheck(t1 != nullptr && t2 != nullptr && t1.get() != t2.get());\nassertEq(t1->deliver(4), std::string(\"ROAD:20\"));\n"
+          },
+          "java": {
+            "body": "\nRoadLogistics road = new RoadLogistics();\nTransport t1 = road.createTransport();\nTransport t2 = road.createTransport();\ncheck.accept(t1 != null && t2 != null && t1 != t2);\nassertEq.accept(t1.deliver(4), \"ROAD:20\");\n"
+          },
+          "javascript": "\nconst road = new sub.RoadLogistics();\nconst t1 = road.createTransport();\nconst t2 = road.createTransport();\ncheck(t1 !== null && t2 !== null && t1 !== t2);\nassertEq(t1.deliver(4), 'ROAD:20');\n",
+          "python": "\nroad = sub.RoadLogistics()\nt1 = road.createTransport()\nt2 = road.createTransport()\ncheck(t1 is not None and t2 is not None and t1 is not t2)\nassertEq(t1.deliver(4), \"ROAD:20\")\n"
+        },
+        "title": "Phase B: Factory Lifecycle Invariant",
+        "totalCount": 2
+      },
+      "phaseC": {
+        "description": "Plugs in a brand-new DroneLogistics creator without modifying candidate code.",
+        "harness": {
+          "cpp": {
+            "body": "\nDroneLogistics drone;\nLogisticsCreator& baseRef = drone;\nassertEq(baseRef.planDelivery(3), std::string(\"DRONE:60\"));\nassertEq(baseRef.planDelivery(0), std::string(\"DRONE:0\"));\n",
+            "decl": "\nclass DroneTransport : public Transport {\npublic:\n    std::string deliver(int weightKg) override {\n        return \"DRONE:\" + std::to_string(weightKg * 20);\n    }\n};\nclass DroneLogistics : public LogisticsCreator {\npublic:\n    std::shared_ptr<Transport> createTransport() override {\n        return std::make_shared<DroneTransport>();\n    }\n};\n"
+          },
+          "java": {
+            "body": "\nLogisticsCreator drone = new DroneLogistics();\nassertEq.accept(drone.planDelivery(3), \"DRONE:60\");\nassertEq.accept(drone.planDelivery(0), \"DRONE:0\");\n",
+            "decl": "\n    static class DroneTransport implements Transport {\n        public String deliver(int weightKg) { return \"DRONE:\" + (weightKg * 20); }\n    }\n    static class DroneLogistics extends LogisticsCreator {\n        public Transport createTransport() { return new DroneTransport(); }\n    }\n"
+          },
+          "javascript": "\nclass DroneTransport extends sub.Transport {\n    deliver(weightKg) { return `DRONE:${weightKg * 20}`; }\n}\nclass DroneLogistics extends sub.LogisticsCreator {\n    createTransport() { return new DroneTransport(); }\n}\nconst drone = new DroneLogistics();\nassertEq(drone.planDelivery(3), 'DRONE:60');\nassertEq(drone.planDelivery(0), 'DRONE:0');\n",
+          "python": "\nclass DroneTransport(sub.Transport):\n    def deliver(self, weightKg):\n        return f\"DRONE:{weightKg * 20}\"\n\nclass DroneLogistics(sub.LogisticsCreator):\n    def createTransport(self):\n        return DroneTransport()\n\ncreator = DroneLogistics()\nassertEq(creator.planDelivery(3), \"DRONE:60\")\nassertEq(creator.planDelivery(0), \"DRONE:0\")\n"
+        },
+        "title": "Phase C: OCP Extensibility Probe",
+        "totalCount": 2
+      }
+    },
+    "sequenceSteps": [
+      {
+        "from": "Client",
+        "message": "planDelivery(weightKg)",
+        "step": 1,
+        "to": "LogisticsCreator"
+      },
+      {
+        "from": "LogisticsCreator",
+        "message": "createTransport()",
+        "step": 2,
+        "to": "ConcreteCreator"
+      },
+      {
+        "from": "LogisticsCreator",
+        "message": "deliver(weightKg)",
+        "step": 3,
+        "to": "Transport"
+      }
+    ],
+    "structuralRules": [
+      {
+        "abstractOrInterface": [
+          "Transport",
+          "LogisticsCreator"
+        ],
+        "classes": [
+          "Transport",
+          "LogisticsCreator",
+          "RoadLogistics",
+          "SeaLogistics",
+          "AirLogistics"
+        ],
+        "id": "declare-factory-method-types",
+        "kind": "require_declarations",
+        "methods": [
+          {
+            "name": "deliver",
+            "owner": "Transport"
+          },
+          {
+            "name": "createTransport",
+            "owner": "LogisticsCreator"
+          },
+          {
+            "name": "planDelivery",
+            "owner": "LogisticsCreator"
+          }
+        ],
+        "minInterfaces": 2
+      },
+      {
+        "id": "no-type-switch-in-creator",
+        "kind": "forbid_type_dispatch",
+        "targets": [
+          "LogisticsCreator"
+        ]
+      },
+      {
+        "forbiddenConcretes": [
+          "TruckTransport",
+          "ShipTransport",
+          "AirTransport"
+        ],
+        "fromClasses": [
+          "LogisticsCreator"
+        ],
+        "id": "no-concrete-transport-in-creator",
+        "kind": "forbid_concrete_coupling"
+      },
+      {
+        "collaboratorTypes": [
+          "Transport"
+        ],
+        "delegatedMethods": [
+          "deliver"
+        ],
+        "fromClasses": [
+          "LogisticsCreator"
+        ],
+        "id": "creator-delegates-to-transport",
+        "kind": "require_delegation",
+        "minSubclasses": [
+          {
+            "base": "LogisticsCreator",
+            "count": 3
+          }
+        ],
+        "requireFieldOrMember": false
+      }
+    ],
+    "tradeoffs": {
+      "cons": [
+        "Introduces one creator subclass per product variant"
+      ],
+      "pros": [
+        "Adding a new transport mode requires zero edits to LogisticsCreator",
+        "Isolates product creation in subclasses"
+      ],
+      "whenToUse": "When a framework or coordinator cannot anticipate the exact concrete product class it must create."
+    },
+    "umlGraph": {
+      "edges": [
+        {
+          "from": "TruckTransport",
+          "kind": "implements",
+          "to": "Transport"
+        },
+        {
+          "from": "ShipTransport",
+          "kind": "implements",
+          "to": "Transport"
+        },
+        {
+          "from": "AirTransport",
+          "kind": "implements",
+          "to": "Transport"
+        },
+        {
+          "from": "RoadLogistics",
+          "kind": "extends",
+          "to": "LogisticsCreator"
+        },
+        {
+          "from": "SeaLogistics",
+          "kind": "extends",
+          "to": "LogisticsCreator"
+        },
+        {
+          "from": "AirLogistics",
+          "kind": "extends",
+          "to": "LogisticsCreator"
+        },
+        {
+          "from": "LogisticsCreator",
+          "kind": "uses",
+          "to": "Transport"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "Transport",
+          "label": "Transport",
+          "stereotype": "interface"
+        },
+        {
+          "id": "TruckTransport",
+          "label": "TruckTransport"
+        },
+        {
+          "id": "ShipTransport",
+          "label": "ShipTransport"
+        },
+        {
+          "id": "AirTransport",
+          "label": "AirTransport"
+        },
+        {
+          "id": "LogisticsCreator",
+          "label": "LogisticsCreator",
+          "stereotype": "abstract"
+        },
+        {
+          "id": "RoadLogistics",
+          "label": "RoadLogistics"
+        },
+        {
+          "id": "SeaLogistics",
+          "label": "SeaLogistics"
+        },
+        {
+          "id": "AirLogistics",
+          "label": "AirLogistics"
+        }
+      ]
+    },
+    "version": 1
+  },
+  "difficulty": "easy",
+  "editorial": {
+    "en": "Extracting `Transport` and deferring instantiation to `createTransport()` in subclasses decouples `LogisticsCreator` from concrete transports and satisfies the Open/Closed Principle.",
+    "vi": "Tách `Transport` thành interface/abstract base và đẩy việc khởi tạo sang `createTransport()` của từng lớp con `RoadLogistics`, `SeaLogistics`, `AirLogistics` giúp `LogisticsCreator` tuân thủ Open/Closed Principle."
+  },
+  "limits": {
+    "compileMs": 20000,
+    "cpuMs": 5000,
+    "maxSourceBytes": 131072,
+    "memoryMb": 512,
+    "outputBytes": 1048576,
+    "pids": 64,
+    "wallMs": 12000
+  },
+  "mode": "design_pattern",
+  "mutantSolutions": {
+    "cpp": [
+      "#include <memory>\n#include <string>\nclass Transport { public: virtual ~Transport() = default; virtual std::string deliver(int w) = 0; };\nclass TruckTransport : public Transport { public: std::string deliver(int w) override { return \"ROAD:\" + std::to_string(w * 5); } };\nclass ShipTransport : public Transport { public: std::string deliver(int w) override { return \"SEA:\" + std::to_string(w * 2 + 20); } };\nclass AirTransport : public Transport { public: std::string deliver(int w) override { return \"AIR:\" + std::to_string(w * 12 + 50); } };\nclass LogisticsCreator {\n    std::string mode = \"road\";\npublic:\n    virtual ~LogisticsCreator() = default;\n    virtual std::shared_ptr<Transport> createTransport() {\n        if (mode == \"road\") return std::make_shared<TruckTransport>();\n        else if (mode == \"sea\") return std::make_shared<ShipTransport>();\n        return std::make_shared<AirTransport>();\n    }\n    virtual std::string planDelivery(int w) { return createTransport()->deliver(w); }\n};\nclass RoadLogistics : public LogisticsCreator { public: std::shared_ptr<Transport> createTransport() override { return std::make_shared<TruckTransport>(); } };\nclass SeaLogistics : public LogisticsCreator { public: std::shared_ptr<Transport> createTransport() override { return std::make_shared<ShipTransport>(); } };\nclass AirLogistics : public LogisticsCreator { public: std::shared_ptr<Transport> createTransport() override { return std::make_shared<AirTransport>(); } };\n",
+      "#include <memory>\n#include <string>\nclass Transport { public: virtual ~Transport() = default; virtual std::string deliver(int w) = 0; };\nclass TruckTransport : public Transport { public: std::string deliver(int w) override { return \"ROAD:\" + std::to_string(w * 6); } };\nclass ShipTransport : public Transport { public: std::string deliver(int w) override { return \"SEA:\" + std::to_string(w * 2 + 20); } };\nclass AirTransport : public Transport { public: std::string deliver(int w) override { return \"AIR:\" + std::to_string(w * 12 + 50); } };\nclass LogisticsCreator {\npublic:\n    virtual ~LogisticsCreator() = default;\n    virtual std::shared_ptr<Transport> createTransport() = 0;\n    virtual std::string planDelivery(int w) { auto t = createTransport(); return t->deliver(w); }\n};\nclass RoadLogistics : public LogisticsCreator {\n    std::shared_ptr<Transport> cached = std::make_shared<TruckTransport>();\npublic:\n    std::shared_ptr<Transport> createTransport() override { return cached; }\n};\nclass SeaLogistics : public LogisticsCreator { public: std::shared_ptr<Transport> createTransport() override { return std::make_shared<ShipTransport>(); } };\nclass AirLogistics : public LogisticsCreator { public: std::shared_ptr<Transport> createTransport() override { return std::make_shared<AirTransport>(); } };\n"
+    ],
+    "java": [
+      "interface Transport { String deliver(int w); }\nclass TruckTransport implements Transport { public String deliver(int w) { return \"ROAD:\" + (w * 5); } }\nclass ShipTransport implements Transport { public String deliver(int w) { return \"SEA:\" + (w * 2 + 20); } }\nclass AirTransport implements Transport { public String deliver(int w) { return \"AIR:\" + (w * 12 + 50); } }\nabstract class LogisticsCreator {\n    String mode = \"road\";\n    public Transport createTransport() {\n        if (\"road\".equals(mode)) return new TruckTransport();\n        else if (\"sea\".equals(mode)) return new ShipTransport();\n        return new AirTransport();\n    }\n    public String planDelivery(int w) { return createTransport().deliver(w); }\n}\nclass RoadLogistics extends LogisticsCreator { public Transport createTransport() { return new TruckTransport(); } }\nclass SeaLogistics extends LogisticsCreator { public Transport createTransport() { return new ShipTransport(); } }\nclass AirLogistics extends LogisticsCreator { public Transport createTransport() { return new AirTransport(); } }\n",
+      "interface Transport { String deliver(int w); }\nclass TruckTransport implements Transport { public String deliver(int w) { return \"ROAD:\" + (w * 9); } }\nclass ShipTransport implements Transport { public String deliver(int w) { return \"SEA:\" + (w * 2 + 20); } }\nclass AirTransport implements Transport { public String deliver(int w) { return \"AIR:\" + (w * 12 + 50); } }\nabstract class LogisticsCreator {\n    public abstract Transport createTransport();\n    public String planDelivery(int w) { Transport t = createTransport(); return t.deliver(w); }\n}\nclass RoadLogistics extends LogisticsCreator {\n    private final Transport shared = new TruckTransport();\n    public Transport createTransport() { return shared; }\n}\nclass SeaLogistics extends LogisticsCreator { public Transport createTransport() { return new ShipTransport(); } }\nclass AirLogistics extends LogisticsCreator { public Transport createTransport() { return new AirTransport(); } }\n"
+    ],
+    "javascript": [
+      "'use strict';\nclass Transport { deliver() { throw new Error('Abstract'); } }\nclass TruckTransport extends Transport { deliver(w) { return `ROAD:${w * 5}`; } }\nclass ShipTransport extends Transport { deliver(w) { return `SEA:${w * 2 + 20}`; } }\nclass AirTransport extends Transport { deliver(w) { return `AIR:${w * 12 + 50}`; } }\nclass LogisticsCreator {\n    createTransport(mode = 'road') {\n        if (mode === 'road') return new TruckTransport();\n        else if (mode === 'sea') return new ShipTransport();\n        return new AirTransport();\n    }\n    planDelivery(w) { return this.createTransport().deliver(w); }\n}\nclass RoadLogistics extends LogisticsCreator { createTransport() { return new TruckTransport(); } }\nclass SeaLogistics extends LogisticsCreator { createTransport() { return new ShipTransport(); } }\nclass AirLogistics extends LogisticsCreator { createTransport() { return new AirTransport(); } }\nmodule.exports = { Transport, TruckTransport, ShipTransport, AirTransport, LogisticsCreator, RoadLogistics, SeaLogistics, AirLogistics };\n",
+      "'use strict';\nclass Transport { deliver() { throw new Error('Abstract'); } }\nclass TruckTransport extends Transport { deliver(w) { return `ROAD:${w * 9}`; } }\nclass ShipTransport extends Transport { deliver(w) { return `SEA:${w * 2 + 20}`; } }\nclass AirTransport extends Transport { deliver(w) { return `AIR:${w * 12 + 50}`; } }\nclass LogisticsCreator {\n    createTransport() { throw new Error('Abstract'); }\n    planDelivery(w) { const t = this.createTransport(); return t.deliver(w); }\n}\nconst sharedTruck = new TruckTransport();\nclass RoadLogistics extends LogisticsCreator { createTransport() { return sharedTruck; } }\nclass SeaLogistics extends LogisticsCreator { createTransport() { return new ShipTransport(); } }\nclass AirLogistics extends LogisticsCreator { createTransport() { return new AirTransport(); } }\nmodule.exports = { Transport, TruckTransport, ShipTransport, AirTransport, LogisticsCreator, RoadLogistics, SeaLogistics, AirLogistics };\n"
+    ],
+    "python": [
+      "from abc import ABC\nclass Transport(ABC):\n    def deliver(self, w): raise NotImplementedError\nclass TruckTransport(Transport):\n    def deliver(self, w): return f\"ROAD:{w * 5}\"\nclass ShipTransport(Transport):\n    def deliver(self, w): return f\"SEA:{w * 2 + 20}\"\nclass AirTransport(Transport):\n    def deliver(self, w): return f\"AIR:{w * 12 + 50}\"\nclass LogisticsCreator(ABC):\n    def createTransport(self, mode=\"road\"):\n        if mode == \"road\": return TruckTransport()\n        elif mode == \"sea\": return ShipTransport()\n        return AirTransport()\n    def planDelivery(self, w): return self.createTransport().deliver(w)\nclass RoadLogistics(LogisticsCreator):\n    def createTransport(self): return TruckTransport()\nclass SeaLogistics(LogisticsCreator):\n    def createTransport(self): return ShipTransport()\nclass AirLogistics(LogisticsCreator):\n    def createTransport(self): return AirTransport()\n",
+      "from abc import ABC, abstractmethod\nclass Transport(ABC):\n    @abstractmethod\n    def deliver(self, w): raise NotImplementedError\nclass TruckTransport(Transport):\n    def deliver(self, w): return f\"ROAD:{w * 4}\"\nclass ShipTransport(Transport):\n    def deliver(self, w): return f\"SEA:{w * 2 + 20}\"\nclass AirTransport(Transport):\n    def deliver(self, w): return f\"AIR:{w * 12 + 50}\"\nclass LogisticsCreator(ABC):\n    @abstractmethod\n    def createTransport(self): raise NotImplementedError\n    def planDelivery(self, w): return self.createTransport().deliver(w)\nclass RoadLogistics(LogisticsCreator):\n    _shared = TruckTransport()\n    def createTransport(self): return self._shared\nclass SeaLogistics(LogisticsCreator):\n    def createTransport(self): return ShipTransport()\nclass AirLogistics(LogisticsCreator):\n    def createTransport(self): return AirTransport()\n"
+    ]
+  },
+  "provenance": {
+    "author": "CodeNavi",
+    "license": "CC0-1.0",
+    "origin": "CodeNavi Design Pattern Studio"
+  },
+  "referenceSolutions": {
+    "cpp": "#include <memory>\n#include <string>\n\nclass Transport {\npublic:\n    virtual ~Transport() = default;\n    virtual std::string deliver(int weightKg) = 0;\n};\n\nclass TruckTransport : public Transport {\npublic:\n    std::string deliver(int weightKg) override { return \"ROAD:\" + std::to_string(weightKg * 5); }\n};\n\nclass ShipTransport : public Transport {\npublic:\n    std::string deliver(int weightKg) override { return \"SEA:\" + std::to_string(weightKg * 2 + 20); }\n};\n\nclass AirTransport : public Transport {\npublic:\n    std::string deliver(int weightKg) override { return \"AIR:\" + std::to_string(weightKg * 12 + 50); }\n};\n\nclass LogisticsCreator {\npublic:\n    virtual ~LogisticsCreator() = default;\n    virtual std::shared_ptr<Transport> createTransport() = 0;\n    virtual std::string planDelivery(int weightKg) {\n        auto transport = createTransport();\n        return transport->deliver(weightKg);\n    }\n};\n\nclass RoadLogistics : public LogisticsCreator {\npublic:\n    std::shared_ptr<Transport> createTransport() override { return std::make_shared<TruckTransport>(); }\n};\n\nclass SeaLogistics : public LogisticsCreator {\npublic:\n    std::shared_ptr<Transport> createTransport() override { return std::make_shared<ShipTransport>(); }\n};\n\nclass AirLogistics : public LogisticsCreator {\npublic:\n    std::shared_ptr<Transport> createTransport() override { return std::make_shared<AirTransport>(); }\n};\n",
+    "java": "interface Transport {\n    String deliver(int weightKg);\n}\n\nclass TruckTransport implements Transport {\n    public String deliver(int weightKg) { return \"ROAD:\" + (weightKg * 5); }\n}\n\nclass ShipTransport implements Transport {\n    public String deliver(int weightKg) { return \"SEA:\" + (weightKg * 2 + 20); }\n}\n\nclass AirTransport implements Transport {\n    public String deliver(int weightKg) { return \"AIR:\" + (weightKg * 12 + 50); }\n}\n\nabstract class LogisticsCreator {\n    public abstract Transport createTransport();\n    public String planDelivery(int weightKg) {\n        Transport transport = createTransport();\n        return transport.deliver(weightKg);\n    }\n}\n\nclass RoadLogistics extends LogisticsCreator {\n    public Transport createTransport() { return new TruckTransport(); }\n}\n\nclass SeaLogistics extends LogisticsCreator {\n    public Transport createTransport() { return new ShipTransport(); }\n}\n\nclass AirLogistics extends LogisticsCreator {\n    public Transport createTransport() { return new AirTransport(); }\n}\n",
+    "javascript": "'use strict';\nclass Transport {\n    deliver() { throw new Error('Abstract method'); }\n}\nclass TruckTransport extends Transport {\n    deliver(weightKg) { return `ROAD:${weightKg * 5}`; }\n}\nclass ShipTransport extends Transport {\n    deliver(weightKg) { return `SEA:${weightKg * 2 + 20}`; }\n}\nclass AirTransport extends Transport {\n    deliver(weightKg) { return `AIR:${weightKg * 12 + 50}`; }\n}\nclass LogisticsCreator {\n    createTransport() { throw new Error('Abstract method'); }\n    planDelivery(weightKg) {\n        const transport = this.createTransport();\n        return transport.deliver(weightKg);\n    }\n}\nclass RoadLogistics extends LogisticsCreator {\n    createTransport() { return new TruckTransport(); }\n}\nclass SeaLogistics extends LogisticsCreator {\n    createTransport() { return new ShipTransport(); }\n}\nclass AirLogistics extends LogisticsCreator {\n    createTransport() { return new AirTransport(); }\n}\nmodule.exports = {\n    Transport, TruckTransport, ShipTransport, AirTransport,\n    LogisticsCreator, RoadLogistics, SeaLogistics, AirLogistics,\n};\n",
+    "python": "from abc import ABC, abstractmethod\n\nclass Transport(ABC):\n    @abstractmethod\n    def deliver(self, weightKg):\n        raise NotImplementedError\n\nclass TruckTransport(Transport):\n    def deliver(self, weightKg):\n        return f\"ROAD:{weightKg * 5}\"\n\nclass ShipTransport(Transport):\n    def deliver(self, weightKg):\n        return f\"SEA:{weightKg * 2 + 20}\"\n\nclass AirTransport(Transport):\n    def deliver(self, weightKg):\n        return f\"AIR:{weightKg * 12 + 50}\"\n\nclass LogisticsCreator(ABC):\n    @abstractmethod\n    def createTransport(self):\n        raise NotImplementedError\n\n    def planDelivery(self, weightKg):\n        transport = self.createTransport()\n        return transport.deliver(weightKg)\n\nclass RoadLogistics(LogisticsCreator):\n    def createTransport(self):\n        return TruckTransport()\n\nclass SeaLogistics(LogisticsCreator):\n    def createTransport(self):\n        return ShipTransport()\n\nclass AirLogistics(LogisticsCreator):\n    def createTransport(self):\n        return AirTransport()\n"
+  },
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "samples": [
+    {
+      "expected": "ROAD:50",
+      "explanation": "Road transport charges 5 * 10 = 50",
+      "input": {
+        "mode": "road",
+        "weightKg": 10
+      }
+    }
+  ],
+  "starterCode": {
+    "cpp": "#include <string>\nclass TruckTransport { public: std::string deliver(int w) { return \"ROAD:\" + std::to_string(w * 5); } };\nclass ShipTransport { public: std::string deliver(int w) { return \"SEA:\" + std::to_string(w * 2 + 20); } };\nclass AirTransport { public: std::string deliver(int w) { return \"AIR:\" + std::to_string(w * 12 + 50); } };\n\nclass LogisticsCreator {\npublic:\n    std::string planDelivery(const std::string& mode, int w) {\n        if (mode == \"road\") { TruckTransport t; return t.deliver(w); }\n        else if (mode == \"sea\") { ShipTransport s; return s.deliver(w); }\n        else { AirTransport a; return a.deliver(w); }\n    }\n};\n",
+    "java": "// Keep top-level classes package-private in this single file\nclass TruckTransport { String deliver(int w) { return \"ROAD:\" + (w * 5); } }\nclass ShipTransport { String deliver(int w) { return \"SEA:\" + (w * 2 + 20); } }\nclass AirTransport { String deliver(int w) { return \"AIR:\" + (w * 12 + 50); } }\n\nclass LogisticsCreator {\n    String planDelivery(String mode, int w) {\n        if (\"road\".equals(mode)) return new TruckTransport().deliver(w);\n        else if (\"sea\".equals(mode)) return new ShipTransport().deliver(w);\n        else return new AirTransport().deliver(w);\n    }\n}\n",
+    "javascript": "'use strict';\nclass TruckTransport { deliver(w) { return `ROAD:${w * 5}`; } }\nclass ShipTransport { deliver(w) { return `SEA:${w * 2 + 20}`; } }\nclass AirTransport { deliver(w) { return `AIR:${w * 12 + 50}`; } }\n\nclass LogisticsCreator {\n    planDelivery(mode, w) {\n        if (mode === 'road') return new TruckTransport().deliver(w);\n        else if (mode === 'sea') return new ShipTransport().deliver(w);\n        return new AirTransport().deliver(w);\n    }\n}\nmodule.exports = { TruckTransport, ShipTransport, AirTransport, LogisticsCreator };\n",
+    "python": "class TruckTransport:\n    def deliver(self, w): return f\"ROAD:{w * 5}\"\n\nclass ShipTransport:\n    def deliver(self, w): return f\"SEA:{w * 2 + 20}\"\n\nclass AirTransport:\n    def deliver(self, w): return f\"AIR:{w * 12 + 50}\"\n\nclass LogisticsCreator:\n    def planDelivery(self, mode, w):\n        if mode == \"road\":\n            return TruckTransport().deliver(w)\n        elif mode == \"sea\":\n            return ShipTransport().deliver(w)\n        return AirTransport().deliver(w)\n"
+  },
+  "statement": {
+    "en": "The current freight dispatcher hardcodes `TruckTransport`, `ShipTransport`, and `AirTransport` inside a `switch`/`if-else` block in `LogisticsCreator`. Refactor it to **Factory Method** with a `Transport` abstraction, abstract `LogisticsCreator.createTransport()`, and concrete creators `RoadLogistics`, `SeaLogistics`, and `AirLogistics`.\n\n**Contract:**\n- `Transport.deliver(weightKg)` returns `\"<MODE>:<cost>\"` (`ROAD`: `5*w`, `SEA`: `2*w+20`, `AIR`: `12*w+50`).\n- `LogisticsCreator` delegates via `createTransport()` without direct concrete instantiation.",
+    "vi": "Hệ thống điều phối vận tải hiện tại đang gom toàn bộ logic khởi tạo `TruckTransport`, `ShipTransport`, `AirTransport` vào một chuỗi `switch`/`if-else` trong `LogisticsCreator::planDelivery`. Hãy tái cấu trúc theo **Factory Method**: tách interface `Transport`, lớp trừu tượng `LogisticsCreator` với `createTransport()`, và các creator cụ thể `RoadLogistics`, `SeaLogistics`, `AirLogistics`.\n\n**Yêu cầu:**\n- `Transport` có phương thức `deliver(weightKg)` trả về chuỗi `\"<MODE>:<cost>\"` (`ROAD` 5$/kg, `SEA` 2$/kg + 20$, `AIR` 12$/kg + 50$).\n- `LogisticsCreator` không phụ thuộc trực tiếp vào lớp vận tải cụ thể và mỗi lần gọi `createTransport()` phải tạo instance mới."
+  },
+  "tags": [
+    "design-pattern",
+    "creational",
+    "factory-method",
+    "ocp"
+  ],
+  "testcases": [
+    {
+      "expected": "ROAD:50",
+      "hidden": false,
+      "id": "case-01",
+      "input": {
+        "mode": "road",
+        "weightKg": 10
+      }
+    },
+    {
+      "expected": "SEA:50",
+      "hidden": true,
+      "id": "case-02",
+      "input": {
+        "mode": "sea",
+        "weightKg": 15
+      }
+    },
+    {
+      "expected": "AIR:110",
+      "hidden": true,
+      "id": "case-03",
+      "input": {
+        "mode": "air",
+        "weightKg": 5
+      }
+    }
+  ],
+  "title": "Factory Method: Điều phối vận tải đa phương thức"
+}

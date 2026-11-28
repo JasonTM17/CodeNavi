@@ -1,0 +1,177 @@
+{
+  "contractVersion": 1,
+  "title": "Midnight Cache Stampede",
+  "statement": {
+    "vi": "Vào 00:00 mỗi ngày (và trong đợt xả cache ẩn), hàng loạt khóa nóng hết hạn cùng lúc ở mức 6.000 RPS (95% đọc). Nếu thiếu `singleflightLock: true` trên `redis_cache`, hiệu ứng thundering herd sẽ đánh sập `primary_db`. Đạt p95 ≤ 135ms, Gold ≤ $510/tháng.",
+    "en": "At midnight (and during hidden cache-flush bursts), hot keys expire simultaneously under 6,000 RPS (95% reads). Without `singleflightLock: true` on `redis_cache`, a thundering herd crashes `primary_db`. Meet p95 ≤ 135ms, Gold ≤ $510/month."
+  },
+  "mode": "system_design",
+  "runtimes": [
+    "sysdesign_sim"
+  ],
+  "difficulty": "medium",
+  "tags": [
+    "redis",
+    "singleflight",
+    "cache-stampede",
+    "world-1"
+  ],
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 5000,
+    "memoryMb": 256,
+    "pids": 16,
+    "outputBytes": 262144,
+    "compileMs": 1000,
+    "maxSourceBytes": 65536
+  },
+  "systemDesign": {
+    "version": 1,
+    "world": "world-1-surge",
+    "worldTitle": "World 1: Traffic Surge & Caching",
+    "scenarioBrief": "Eliminate CACHE_STAMPEDE_OVERLOAD during synchronized TTL expiry and cache flushes at 6,000 RPS.",
+    "sla": {
+      "maxP95Ms": 135,
+      "maxP99Ms": 260,
+      "maxErrorRate": 0.01,
+      "minAvailability": 0.99,
+      "hardBudgetUsd": 640,
+      "silverBudgetUsd": 570,
+      "goldBudgetUsd": 510
+    },
+    "allowedComponents": [
+      "client_ingress",
+      "dns_cdn",
+      "load_balancer",
+      "app_server",
+      "redis_cache",
+      "read_replica",
+      "primary_db",
+      "pgbouncer_pooler"
+    ],
+    "publicWaves": [
+      {
+        "id": "wave-midnight-ttl",
+        "title": "Midnight TTL Expiry",
+        "visibility": "public",
+        "durationTicks": 10,
+        "rps": 3800,
+        "readRatio": 0.95,
+        "cacheBustTick": 4
+      }
+    ],
+    "hiddenWaves": [
+      {
+        "id": "wave-hidden-flush",
+        "title": "Hidden Emergency Cache Flush",
+        "visibility": "hidden",
+        "durationTicks": 10,
+        "rps": 6000,
+        "readRatio": 0.95,
+        "fault": {
+          "kind": "cache_flush",
+          "startTick": 3,
+          "endTick": 4
+        }
+      }
+    ],
+    "starterTopology": {
+      "nodes": [
+        {
+          "id": "ingress",
+          "type": "client_ingress"
+        },
+        {
+          "id": "app",
+          "type": "app_server",
+          "tier": "t2_standard",
+          "replicas": 3
+        },
+        {
+          "id": "cache",
+          "type": "redis_cache",
+          "tier": "t1_starter",
+          "replicas": 1,
+          "config": {
+            "ttlSeconds": 30,
+            "singleflightLock": false
+          }
+        },
+        {
+          "id": "db",
+          "type": "primary_db",
+          "tier": "t1_starter",
+          "replicas": 1
+        }
+      ],
+      "edges": [
+        {
+          "from": "ingress",
+          "to": "app"
+        },
+        {
+          "from": "app",
+          "to": "cache"
+        },
+        {
+          "from": "app",
+          "to": "db"
+        }
+      ]
+    }
+  },
+  "samples": [
+    {
+      "input": {
+        "waveId": "wave-midnight-ttl"
+      },
+      "expected": {
+        "sloMet": true
+      }
+    }
+  ],
+  "testcases": [
+    {
+      "id": "wave-midnight-ttl",
+      "input": {
+        "waveId": "wave-midnight-ttl"
+      },
+      "expected": {
+        "sloMet": true
+      },
+      "hidden": false
+    },
+    {
+      "id": "wave-hidden-flush",
+      "input": {
+        "waveId": "wave-hidden-flush"
+      },
+      "expected": {
+        "sloMet": true
+      },
+      "hidden": true
+    }
+  ],
+  "starterCode": {
+    "sysdesign_sim": "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 3\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"ttlSeconds\": 30,\n        \"singleflightLock\": false\n      }\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}"
+  },
+  "referenceSolutions": {
+    "sysdesign_sim": "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"lb\",\n      \"type\": \"load_balancer\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 4,\n      \"config\": {\n        \"dbPoolSize\": 20,\n        \"retryPolicy\": \"exponential_backoff\"\n      }\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1,\n      \"config\": {\n        \"ttlSeconds\": 180,\n        \"singleflightLock\": true\n      }\n    },\n    {\n      \"id\": \"rr\",\n      \"type\": \"read_replica\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"readReplicaRatio\": 0.85\n      }\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"lb\"\n    },\n    {\n      \"from\": \"lb\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"rr\",\n      \"kind\": \"read\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}"
+  },
+  "mutantSolutions": {
+    "sysdesign_sim": [
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"lb\",\n      \"type\": \"load_balancer\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 3\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"ttlSeconds\": 180,\n        \"singleflightLock\": false\n      }\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"lb\"\n    },\n    {\n      \"from\": \"lb\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}",
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 3\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"ttlSeconds\": 0,\n        \"singleflightLock\": true\n      }\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}",
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 3\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1,\n      \"config\": {\n        \"ttlSeconds\": 60,\n        \"singleflightLock\": false\n      }\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}"
+    ]
+  },
+  "editorial": {
+    "vi": "Bật `singleflightLock: true` trên `redis_cache` giúp gộp hàng nghìn yêu cầu cache-miss trùng khóa thành 1 truy vấn gốc duy nhất, giữ nguyên `primary_db` ở gói Starter.",
+    "en": "Enabling `singleflightLock: true` on `redis_cache` coalesces concurrent identical cache misses into a single origin fetch, protecting `primary_db` without over-provisioning."
+  },
+  "provenance": {
+    "author": "CodeNavi",
+    "license": "CC0-1.0",
+    "origin": "original"
+  }
+}

@@ -1,0 +1,102 @@
+{
+  "contractVersion": 1,
+  "title": "Đường đi trong mạng trạm",
+  "statement": {
+    "vi": "Có n trạm đánh số 0 đến n−1 và m cạnh hai chiều, mỗi cạnh đi mất một bước. Tìm số bước ít nhất từ s đến t; trả −1 nếu không tới được.\n\n**Input:** n m s t, rồi m dòng u v. **Output:** khoảng cách.\n\n**Giới hạn:** 1 ≤ n ≤ 10000; 0 ≤ m ≤ 30000. Cho phép cạnh trùng và khuyên.\n\n## Giao thức\nĐọc stdin và ghi stdout. Không in lời giải thích vào stdout."
+  },
+  "mode": "stdin_stdout",
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "difficulty": "medium",
+  "tags": [
+    "graph",
+    "bfs",
+    "queue"
+  ],
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 6000,
+    "memoryMb": 512,
+    "pids": 64,
+    "outputBytes": 1048576,
+    "compileMs": 20000,
+    "maxSourceBytes": 262144
+  },
+  "algorithm": {
+    "version": 1,
+    "mode": "stdin_stdout",
+    "comparison": {
+      "kind": "tokens"
+    }
+  },
+  "samples": [
+    {
+      "input": "5 4 0 4\n0 1\n1 4\n0 2\n2 3\n",
+      "expected": "2\n"
+    }
+  ],
+  "testcases": [
+    {
+      "id": "case-01",
+      "input": "5 4 0 4\n0 1\n1 4\n0 2\n2 3\n",
+      "expected": "2\n",
+      "hidden": false
+    },
+    {
+      "id": "case-02",
+      "input": "3 1 0 2\n0 1\n",
+      "expected": "-1\n",
+      "hidden": true
+    },
+    {
+      "id": "case-03",
+      "input": "1 1 0 0\n0 0\n",
+      "expected": "0\n",
+      "hidden": true
+    },
+    {
+      "id": "case-04",
+      "input": "4 5 0 3\n0 1\n1 2\n2 0\n2 3\n0 1\n",
+      "expected": "2\n",
+      "hidden": true
+    }
+  ],
+  "starterCode": {
+    "python": "import sys\n\ndef solve():\n    # Read input and write only the required result.\n    pass\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "javascript": "'use strict';\nconst input = require('node:fs').readFileSync(0, 'utf8');\n// Parse input and write the required result.\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main(){ios::sync_with_stdio(false);cin.tie(nullptr); /* Implement here. */}\n",
+    "java": "import java.util.*;\npublic class Main { public static void main(String[] args){ Scanner in=new Scanner(System.in); /* Implement here. */ } }\n"
+  },
+  "referenceSolutions": {
+    "python": "import sys\nfrom collections import deque\na=list(map(int,sys.stdin.buffer.read().split()));n,m,s,t=a[:4];g=[[]for _ in range(n)]\nfor i in range(m):u,v=a[4+2*i:6+2*i];g[u].append(v);g[v].append(u)\nd=[-1]*n;d[s]=0;q=deque([s])\nwhile q:\n u=q.popleft()\n for v in g[u]:\n  if d[v]<0:d[v]=d[u]+1;q.append(v)\nprint(d[t])\n",
+    "javascript": "const a=require('fs').readFileSync(0,'utf8').trim().split(/\\s+/).map(Number),[n,m,s,t]=a,g=Array.from({length:n},()=>[]);for(let i=0;i<m;i++){let u=a[4+2*i],v=a[5+2*i];g[u].push(v);g[v].push(u);}let d=Array(n).fill(-1),q=[s];d[s]=0;for(let i=0;i<q.length;i++)for(const v of g[q[i]])if(d[v]<0){d[v]=d[q[i]]+1;q.push(v);}console.log(d[t]);\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;int main(){int n,m,s,t;cin>>n>>m>>s>>t;vector<vector<int>>g(n);for(int i=0,u,v;i<m;i++){cin>>u>>v;g[u].push_back(v);g[v].push_back(u);}vector<int>d(n,-1);queue<int>q;q.push(s);d[s]=0;while(!q.empty()){int u=q.front();q.pop();for(int v:g[u])if(d[v]<0){d[v]=d[u]+1;q.push(v);}}cout<<d[t]<<\"\\n\";}\n",
+    "java": "import java.util.*;public class Main{public static void main(String[]args){Scanner in=new Scanner(System.in);int n=in.nextInt(),m=in.nextInt(),s=in.nextInt(),t=in.nextInt();List<List<Integer>>g=new ArrayList<>();for(int i=0;i<n;i++)g.add(new ArrayList<>());for(int i=0;i<m;i++){int u=in.nextInt(),v=in.nextInt();g.get(u).add(v);g.get(v).add(u);}int[]d=new int[n];Arrays.fill(d,-1);ArrayDeque<Integer>q=new ArrayDeque<>();q.add(s);d[s]=0;while(!q.isEmpty()){int u=q.remove();for(int v:g.get(u))if(d[v]<0){d[v]=d[u]+1;q.add(v);}}System.out.println(d[t]);}}\n"
+  },
+  "mutantSolutions": {
+    "cpp": [
+      "#include <iostream>\nint main(){std::cout<<0<<\"\\n\";}\n"
+    ],
+    "python": [
+      "print(0)\n"
+    ],
+    "java": [
+      "public class Main {public static void main(String[] x){System.out.println(0);}}\n"
+    ],
+    "javascript": [
+      "console.log(0);\n"
+    ]
+  },
+  "editorial": {
+    "vi": "BFS từ s, đánh dấu khoảng cách khi đưa vào hàng đợi. O(n+m). Có ca không liên thông, chu trình và s=t để loại DFS đếm sai hoặc bỏ trường hợp rỗng."
+  },
+  "provenance": {
+    "author": "CodeNavi project",
+    "license": "CC0-1.0",
+    "origin": "Original exercise, synthetic fixtures and reference code authored for CodeNavi; not copied from a contest bank."
+  }
+}

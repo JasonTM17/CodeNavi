@@ -1,0 +1,306 @@
+{
+  "contractVersion": 1,
+  "designPattern": {
+    "antiPattern": {
+      "name": "Tightly Coupled Concrete Listeners & Unsafe Iteration",
+      "smell": "Ticker checks listener type or mutates live collection mid-iteration"
+    },
+    "patternFamily": "behavioral",
+    "patternId": "observer-market-ticker",
+    "patternName": "Observer",
+    "phases": {
+      "phaseA": {
+        "description": "Observers receive updates in order and duplicate subscriptions notify only once.",
+        "driver": {
+          "cpp": {
+            "body": "\nMarketTicker ticker;\nauto alert = std::make_shared<AlertDisplay>();\nauto audit = std::make_shared<AuditLogObserver>();\nticker.subscribe(alert);\nticker.subscribe(alert);\nticker.subscribe(audit);\nticker.publish(\"BTC\", 90000);\nassertEq(alert->logs().size(), size_t(1));\nassertEq(audit->logs()[0], std::string(\"AUDIT:BTC=90000\"));\n"
+          },
+          "java": {
+            "body": "\nMarketTicker ticker = new MarketTicker();\nAlertDisplay alert = new AlertDisplay();\nAuditLogObserver audit = new AuditLogObserver();\nticker.subscribe(alert);\nticker.subscribe(alert);\nticker.subscribe(audit);\nticker.publish(\"BTC\", 90000);\nassertEq.accept(alert.logs().size(), 1);\nassertEq.accept(audit.logs().get(0), \"AUDIT:BTC=90000\");\n"
+          },
+          "javascript": "\nconst ticker = new sub.MarketTicker();\nconst alert = new sub.AlertDisplay();\nconst audit = new sub.AuditLogObserver();\nticker.subscribe(alert);\nticker.subscribe(alert);\nticker.subscribe(audit);\nticker.publish('BTC', 90000);\nassertEq(alert.logs().length, 1);\nassertEq(audit.logs()[0], 'AUDIT:BTC=90000');\n",
+          "python": "\nticker = sub.MarketTicker()\nalert = sub.AlertDisplay()\naudit = sub.AuditLogObserver()\nticker.subscribe(alert)\nticker.subscribe(alert)\nticker.subscribe(audit)\nticker.publish(\"BTC\", 90000)\nassertEq(len(alert.logs()), 1)\nassertEq(audit.logs()[0], \"AUDIT:BTC=90000\")\n"
+        },
+        "title": "Phase A: Functional Parity & Deduplication",
+        "totalCount": 2
+      },
+      "phaseB": {
+        "description": "Unsubscribing during publish does not skip the next observer and blocks future events.",
+        "driver": {
+          "cpp": {
+            "body": "\nMarketTicker ticker;\nauto one = std::make_shared<OneShotObserver>(ticker);\nauto audit = std::make_shared<AuditLogObserver>();\nticker.subscribe(one);\nticker.subscribe(audit);\nticker.publish(\"ETH\", 3000);\nticker.publish(\"ETH\", 3100);\nassertEq(one->hits, 1);\nassertEq(audit->logs().size(), size_t(2));\nassertEq(audit->logs()[0], std::string(\"AUDIT:ETH=3000\"));\n",
+            "decl": "\nclass OneShotObserver : public PriceObserver, public std::enable_shared_from_this<OneShotObserver> {\n    MarketTicker& ticker_;\npublic:\n    int hits = 0;\n    explicit OneShotObserver(MarketTicker& t) : ticker_(t) {}\n    void onPriceUpdate(const std::string&, int) override {\n        hits++;\n        ticker_.unsubscribe(shared_from_this());\n    }\n};\n"
+          },
+          "java": {
+            "body": "\nMarketTicker ticker = new MarketTicker();\nOneShotObserver one = new OneShotObserver(ticker);\nAuditLogObserver audit = new AuditLogObserver();\nticker.subscribe(one);\nticker.subscribe(audit);\nticker.publish(\"ETH\", 3000);\nticker.publish(\"ETH\", 3100);\nassertEq.accept(one.hits, 1);\nassertEq.accept(audit.logs().size(), 2);\nassertEq.accept(audit.logs().get(0), \"AUDIT:ETH=3000\");\n",
+            "decl": "\n    static class OneShotObserver implements PriceObserver {\n        private final MarketTicker ticker;\n        int hits = 0;\n        OneShotObserver(MarketTicker ticker) { this.ticker = ticker; }\n        public void onPriceUpdate(String symbol, int price) {\n            hits++;\n            ticker.unsubscribe(this);\n        }\n    }\n"
+          },
+          "javascript": "\nclass OneShotObserver extends sub.PriceObserver {\n    constructor(ticker) { super(); this._ticker = ticker; this.hits = 0; }\n    onPriceUpdate() { this.hits++; this._ticker.unsubscribe(this); }\n}\nconst ticker = new sub.MarketTicker();\nconst one = new OneShotObserver(ticker);\nconst audit = new sub.AuditLogObserver();\nticker.subscribe(one);\nticker.subscribe(audit);\nticker.publish('ETH', 3000);\nticker.publish('ETH', 3100);\nassertEq(one.hits, 1);\nassertEq(audit.logs().length, 2);\nassertEq(audit.logs()[0], 'AUDIT:ETH=3000');\n",
+          "python": "\nclass OneShotObserver(sub.PriceObserver):\n    def __init__(self, ticker):\n        self._ticker = ticker\n        self.hits = 0\n    def onPriceUpdate(self, symbol, price):\n        self.hits += 1\n        self._ticker.unsubscribe(self)\n\nticker = sub.MarketTicker()\none = OneShotObserver(ticker)\naudit = sub.AuditLogObserver()\nticker.subscribe(one)\nticker.subscribe(audit)\nticker.publish(\"ETH\", 3000)\nticker.publish(\"ETH\", 3100)\nassertEq(one.hits, 1)\nassertEq(len(audit.logs()), 2)\nassertEq(audit.logs()[0], \"AUDIT:ETH=3000\")\n"
+        },
+        "title": "Phase B: Mid-Emit Unsubscribe Invariant",
+        "totalCount": 3
+      },
+      "phaseC": {
+        "description": "Subscribes a brand-new SpyObserver into MarketTicker.",
+        "harness": {
+          "cpp": {
+            "body": "\nMarketTicker ticker;\nauto spy = std::make_shared<SpyObserver>();\nticker.subscribe(spy);\nticker.publish(\"SOL\", 200);\nticker.unsubscribe(spy);\nticker.publish(\"SOL\", 210);\nassertEq(spy->seen.size(), size_t(1));\nassertEq(spy->seen[0], std::string(\"SOL@200\"));\n",
+            "decl": "\nclass SpyObserver : public PriceObserver {\npublic:\n    std::vector<std::string> seen;\n    void onPriceUpdate(const std::string& symbol, int price) override {\n        seen.push_back(symbol + \"@\" + std::to_string(price));\n    }\n};\n"
+          },
+          "java": {
+            "body": "\nMarketTicker ticker = new MarketTicker();\nSpyObserver spy = new SpyObserver();\nticker.subscribe(spy);\nticker.publish(\"SOL\", 200);\nticker.unsubscribe(spy);\nticker.publish(\"SOL\", 210);\nassertEq.accept(spy.seen.size(), 1);\nassertEq.accept(spy.seen.get(0), \"SOL@200\");\n",
+            "decl": "\n    static class SpyObserver implements PriceObserver {\n        List<String> seen = new ArrayList<>();\n        public void onPriceUpdate(String symbol, int price) { seen.add(symbol + \"@\" + price); }\n    }\n"
+          },
+          "javascript": "\nclass SpyObserver extends sub.PriceObserver {\n    constructor() { super(); this.seen = []; }\n    onPriceUpdate(symbol, price) { this.seen.push(`${symbol}@${price}`); }\n}\nconst ticker = new sub.MarketTicker();\nconst spy = new SpyObserver();\nticker.subscribe(spy);\nticker.publish('SOL', 200);\nticker.unsubscribe(spy);\nticker.publish('SOL', 210);\nassertEq(spy.seen.length, 1);\nassertEq(spy.seen[0], 'SOL@200');\n",
+          "python": "\nclass SpyObserver(sub.PriceObserver):\n    def __init__(self): self.seen = []\n    def onPriceUpdate(self, symbol, price): self.seen.append(f\"{symbol}@{price}\")\n\nticker = sub.MarketTicker()\nspy = SpyObserver()\nticker.subscribe(spy)\nticker.publish(\"SOL\", 200)\nticker.unsubscribe(spy)\nticker.publish(\"SOL\", 210)\nassertEq(len(spy.seen), 1)\nassertEq(spy.seen[0], \"SOL@200\")\n"
+        },
+        "title": "Phase C: OCP SpyObserver Probe",
+        "totalCount": 2
+      }
+    },
+    "sequenceSteps": [
+      {
+        "from": "Client",
+        "message": "subscribe(observer)",
+        "step": 1,
+        "to": "MarketTicker"
+      },
+      {
+        "from": "MarketTicker",
+        "message": "onPriceUpdate(symbol, price) over snapshot",
+        "step": 2,
+        "to": "PriceObserver"
+      }
+    ],
+    "structuralRules": [
+      {
+        "abstractOrInterface": [
+          "PriceObserver"
+        ],
+        "classes": [
+          "PriceObserver",
+          "MarketTicker",
+          "AlertDisplay",
+          "AuditLogObserver"
+        ],
+        "id": "declare-observer-types",
+        "kind": "require_declarations",
+        "methods": [
+          {
+            "name": "onPriceUpdate",
+            "owner": "PriceObserver"
+          },
+          {
+            "name": "subscribe",
+            "owner": "MarketTicker"
+          },
+          {
+            "name": "unsubscribe",
+            "owner": "MarketTicker"
+          },
+          {
+            "name": "publish",
+            "owner": "MarketTicker"
+          }
+        ],
+        "minInterfaces": 1
+      },
+      {
+        "id": "no-observer-type-switch",
+        "kind": "forbid_type_dispatch",
+        "targets": [
+          "MarketTicker"
+        ]
+      },
+      {
+        "forbiddenConcretes": [
+          "AlertDisplay",
+          "AuditLogObserver"
+        ],
+        "fromClasses": [
+          "MarketTicker"
+        ],
+        "id": "ticker-decoupled-from-concrete-observers",
+        "kind": "forbid_concrete_coupling"
+      },
+      {
+        "collaboratorTypes": [
+          "PriceObserver"
+        ],
+        "delegatedMethods": [
+          "onPriceUpdate"
+        ],
+        "fromClasses": [
+          "MarketTicker"
+        ],
+        "id": "ticker-delegates-to-observers",
+        "kind": "require_delegation",
+        "minSubclasses": [
+          {
+            "base": "PriceObserver",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "classesToCheck": [
+          "MarketTicker"
+        ],
+        "id": "encapsulate-ticker",
+        "kind": "require_encapsulation",
+        "requirePrivateFields": true
+      }
+    ],
+    "tradeoffs": {
+      "cons": [
+        "Snapshot copy adds O(N) overhead per publish"
+      ],
+      "pros": [
+        "Decouples publisher from subscriber types",
+        "Snapshot iteration prevents missed notifications during mid-emit unsubscribe"
+      ],
+      "whenToUse": "When multiple independent listeners react to state changes and may subscribe/unsubscribe dynamically."
+    },
+    "umlGraph": {
+      "edges": [
+        {
+          "from": "AlertDisplay",
+          "kind": "implements",
+          "to": "PriceObserver"
+        },
+        {
+          "from": "AuditLogObserver",
+          "kind": "implements",
+          "to": "PriceObserver"
+        },
+        {
+          "from": "MarketTicker",
+          "kind": "owns",
+          "to": "PriceObserver"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "PriceObserver",
+          "label": "PriceObserver",
+          "stereotype": "interface"
+        },
+        {
+          "id": "MarketTicker",
+          "label": "MarketTicker"
+        },
+        {
+          "id": "AlertDisplay",
+          "label": "AlertDisplay"
+        },
+        {
+          "id": "AuditLogObserver",
+          "label": "AuditLogObserver"
+        }
+      ]
+    },
+    "version": 1
+  },
+  "difficulty": "medium",
+  "editorial": {
+    "en": "Iterating over a snapshot copy during `publish()` prevents index shifts and skipped listeners on mid-emit `unsubscribe()`.",
+    "vi": "Duyệt trên bản sao snapshot của danh sách observer giúp an toàn khi subscriber tự hủy đăng ký ngay trong callback `onPriceUpdate`."
+  },
+  "limits": {
+    "compileMs": 20000,
+    "cpuMs": 5000,
+    "maxSourceBytes": 131072,
+    "memoryMb": 512,
+    "outputBytes": 1048576,
+    "pids": 64,
+    "wallMs": 12000
+  },
+  "mode": "design_pattern",
+  "mutantSolutions": {
+    "cpp": [
+      "#include <memory>\n#include <string>\n#include <vector>\nclass PriceObserver { public: virtual ~PriceObserver() = default; virtual void onPriceUpdate(const std::string&, int) = 0; };\nclass AlertDisplay : public PriceObserver { std::vector<std::string> l; public: void onPriceUpdate(const std::string& s, int p) override { l.push_back(s); } const std::vector<std::string>& logs() const { return l; } };\nclass AuditLogObserver : public PriceObserver { std::vector<std::string> l; public: void onPriceUpdate(const std::string& s, int p) override { l.push_back(s); } const std::vector<std::string>& logs() const { return l; } };\nclass MarketTicker {\npublic:\n    std::vector<std::shared_ptr<PriceObserver>> observers;\n    void subscribe(const std::shared_ptr<PriceObserver>& o) { observers.push_back(o); }\n    void unsubscribe(const std::shared_ptr<PriceObserver>&) {}\n    void publish(const std::string& s, int p) { for (auto& o : observers) o->onPriceUpdate(s, p); }\n};\n",
+      "#include <algorithm>\n#include <memory>\n#include <string>\n#include <vector>\nclass PriceObserver { public: virtual ~PriceObserver() = default; virtual void onPriceUpdate(const std::string&, int) = 0; };\nclass AlertDisplay : public PriceObserver { std::vector<std::string> l; public: void onPriceUpdate(const std::string& s, int p) override { l.push_back(\"ALERT:\" + s + \"=\" + std::to_string(p)); } const std::vector<std::string>& logs() const { return l; } };\nclass AuditLogObserver : public PriceObserver { std::vector<std::string> l; public: void onPriceUpdate(const std::string& s, int p) override { l.push_back(\"AUDIT:\" + s + \"=\" + std::to_string(p)); } const std::vector<std::string>& logs() const { return l; } };\nclass MarketTicker {\n    std::vector<std::shared_ptr<PriceObserver>> observers_;\npublic:\n    void subscribe(const std::shared_ptr<PriceObserver>& obs) { if (std::find(observers_.begin(), observers_.end(), obs) == observers_.end()) observers_.push_back(obs); }\n    void unsubscribe(const std::shared_ptr<PriceObserver>& obs) { observers_.erase(std::remove(observers_.begin(), observers_.end(), obs), observers_.end()); }\n    void publish(const std::string& s, int p) {\n        for (size_t i = 0; i < observers_.size(); ++i) observers_[i]->onPriceUpdate(s, p);\n    }\n};\n"
+    ],
+    "java": [
+      "import java.util.*;\ninterface PriceObserver { void onPriceUpdate(String s, int p); }\nclass AlertDisplay implements PriceObserver { List<String> l = new ArrayList<>(); public void onPriceUpdate(String s, int p) { l.add(s); } public List<String> logs() { return l; } }\nclass AuditLogObserver implements PriceObserver { List<String> l = new ArrayList<>(); public void onPriceUpdate(String s, int p) { l.add(s); } public List<String> logs() { return l; } }\nclass MarketTicker {\n    public List<PriceObserver> observers = new ArrayList<>();\n    public void subscribe(PriceObserver o) { observers.add(o); }\n    public void unsubscribe(PriceObserver o) {}\n    public void publish(String s, int p) { for (PriceObserver o : observers) o.onPriceUpdate(s, p); }\n}\n",
+      "import java.util.*;\ninterface PriceObserver { void onPriceUpdate(String s, int p); }\nclass AlertDisplay implements PriceObserver { List<String> l = new ArrayList<>(); public void onPriceUpdate(String s, int p) { l.add(\"ALERT:\" + s + \"=\" + p); } public List<String> logs() { return l; } }\nclass AuditLogObserver implements PriceObserver { List<String> l = new ArrayList<>(); public void onPriceUpdate(String s, int p) { l.add(\"AUDIT:\" + s + \"=\" + p); } public List<String> logs() { return l; } }\nclass MarketTicker {\n    private final List<PriceObserver> observers = new ArrayList<>();\n    public void subscribe(PriceObserver o) { if (!observers.contains(o)) observers.add(o); }\n    public void unsubscribe(PriceObserver o) { observers.remove(o); }\n    public void publish(String s, int p) {\n        for (int i = 0; i < observers.size(); i++) observers.get(i).onPriceUpdate(s, p);\n    }\n}\n"
+    ],
+    "javascript": [
+      "'use strict';\nclass PriceObserver { onPriceUpdate() {} }\nclass AlertDisplay extends PriceObserver { constructor() { super(); this._l = []; } onPriceUpdate(s) { this._l.push(s); } logs() { return this._l; } }\nclass AuditLogObserver extends PriceObserver { constructor() { super(); this._l = []; } onPriceUpdate(s) { this._l.push(s); } logs() { return this._l; } }\nclass MarketTicker {\n    constructor() { this.observers = []; }\n    subscribe(o) { this.observers.push(o); }\n    unsubscribe() {}\n    publish(s, p) { for (const o of this.observers) o.onPriceUpdate(s, p); }\n}\nmodule.exports = { PriceObserver, AlertDisplay, AuditLogObserver, MarketTicker };\n",
+      "'use strict';\nclass PriceObserver { onPriceUpdate() { throw new Error('Abstract'); } }\nclass AlertDisplay extends PriceObserver { constructor() { super(); this._l = []; } onPriceUpdate(s, p) { this._l.push(`ALERT:${s}=${p}`); } logs() { return this._l; } }\nclass AuditLogObserver extends PriceObserver { constructor() { super(); this._l = []; } onPriceUpdate(s, p) { this._l.push(`AUDIT:${s}=${p}`); } logs() { return this._l; } }\nclass MarketTicker {\n    constructor() { this._observers = []; }\n    subscribe(o) { if (!this._observers.includes(o)) this._observers.push(o); }\n    unsubscribe(o) { this._observers = this._observers.filter((x) => x !== o); }\n    publish(s, p) {\n        this._observers = this._observers;\n        for (let i = 0; i < this._observers.length; i++) {\n            const o = this._observers[i];\n            if (o) o.onPriceUpdate(s, p);\n        }\n    }\n}\nmodule.exports = { PriceObserver, AlertDisplay, AuditLogObserver, MarketTicker };\n"
+    ],
+    "python": [
+      "from abc import ABC\nclass PriceObserver(ABC):\n    def onPriceUpdate(self, s, p): raise NotImplementedError\nclass AlertDisplay(PriceObserver):\n    def __init__(self): self._l = []\n    def onPriceUpdate(self, s, p): self._l.append(s)\n    def logs(self): return self._l\nclass AuditLogObserver(PriceObserver):\n    def __init__(self): self._l = []\n    def onPriceUpdate(self, s, p): self._l.append(s)\n    def logs(self): return self._l\nclass MarketTicker:\n    def __init__(self): self.observers = []\n    def subscribe(self, o): self.observers.append(o)\n    def unsubscribe(self, o): pass\n    def publish(self, s, p):\n        for o in self.observers: o.onPriceUpdate(s, p)\n",
+      "from abc import ABC, abstractmethod\nclass PriceObserver(ABC):\n    @abstractmethod\n    def onPriceUpdate(self, s, p): raise NotImplementedError\nclass AlertDisplay(PriceObserver):\n    def __init__(self): self._l = []\n    def onPriceUpdate(self, s, p): self._l.append(f\"ALERT:{s}={p}\")\n    def logs(self): return self._l\nclass AuditLogObserver(PriceObserver):\n    def __init__(self): self._l = []\n    def onPriceUpdate(self, s, p): self._l.append(f\"AUDIT:{s}={p}\")\n    def logs(self): return self._l\nclass MarketTicker:\n    def __init__(self): self._observers = []\n    def subscribe(self, o): self._observers.append(o)\n    def unsubscribe(self, o): self._observers.remove(o)\n    def publish(self, s, p):\n        for o in self._observers: o.onPriceUpdate(s, p)\n"
+    ]
+  },
+  "provenance": {
+    "author": "CodeNavi",
+    "license": "CC0-1.0",
+    "origin": "CodeNavi Design Pattern Studio"
+  },
+  "referenceSolutions": {
+    "cpp": "#include <algorithm>\n#include <memory>\n#include <string>\n#include <vector>\n\nclass PriceObserver {\npublic:\n    virtual ~PriceObserver() = default;\n    virtual void onPriceUpdate(const std::string& symbol, int price) = 0;\n};\n\nclass AlertDisplay : public PriceObserver {\n    std::vector<std::string> logs_;\npublic:\n    void onPriceUpdate(const std::string& symbol, int price) override {\n        logs_.push_back(\"ALERT:\" + symbol + \"=\" + std::to_string(price));\n    }\n    const std::vector<std::string>& logs() const { return logs_; }\n};\n\nclass AuditLogObserver : public PriceObserver {\n    std::vector<std::string> logs_;\npublic:\n    void onPriceUpdate(const std::string& symbol, int price) override {\n        logs_.push_back(\"AUDIT:\" + symbol + \"=\" + std::to_string(price));\n    }\n    const std::vector<std::string>& logs() const { return logs_; }\n};\n\nclass MarketTicker {\n    std::vector<std::shared_ptr<PriceObserver>> observers_;\npublic:\n    void subscribe(const std::shared_ptr<PriceObserver>& obs) {\n        if (std::find(observers_.begin(), observers_.end(), obs) == observers_.end()) {\n            observers_.push_back(obs);\n        }\n    }\n    void unsubscribe(const std::shared_ptr<PriceObserver>& obs) {\n        observers_.erase(std::remove(observers_.begin(), observers_.end(), obs), observers_.end());\n    }\n    void publish(const std::string& symbol, int price) {\n        auto snapshot = observers_;\n        for (const auto& obs : snapshot) {\n            obs->onPriceUpdate(symbol, price);\n        }\n    }\n};\n",
+    "java": "import java.util.*;\n\ninterface PriceObserver {\n    void onPriceUpdate(String symbol, int price);\n}\n\nclass AlertDisplay implements PriceObserver {\n    private final List<String> logs = new ArrayList<>();\n    public void onPriceUpdate(String symbol, int price) { logs.add(\"ALERT:\" + symbol + \"=\" + price); }\n    public List<String> logs() { return logs; }\n}\n\nclass AuditLogObserver implements PriceObserver {\n    private final List<String> logs = new ArrayList<>();\n    public void onPriceUpdate(String symbol, int price) { logs.add(\"AUDIT:\" + symbol + \"=\" + price); }\n    public List<String> logs() { return logs; }\n}\n\nclass MarketTicker {\n    private final List<PriceObserver> observers = new ArrayList<>();\n    public void subscribe(PriceObserver obs) {\n        if (!observers.contains(obs)) observers.add(obs);\n    }\n    public void unsubscribe(PriceObserver obs) { observers.remove(obs); }\n    public void publish(String symbol, int price) {\n        for (PriceObserver obs : new ArrayList<>(observers)) {\n            obs.onPriceUpdate(symbol, price);\n        }\n    }\n}\n",
+    "javascript": "'use strict';\nclass PriceObserver {\n    onPriceUpdate() { throw new Error('Abstract'); }\n}\nclass AlertDisplay extends PriceObserver {\n    constructor() { super(); this._logs = []; }\n    onPriceUpdate(symbol, price) { this._logs.push(`ALERT:${symbol}=${price}`); }\n    logs() { return [...this._logs]; }\n}\nclass AuditLogObserver extends PriceObserver {\n    constructor() { super(); this._logs = []; }\n    onPriceUpdate(symbol, price) { this._logs.push(`AUDIT:${symbol}=${price}`); }\n    logs() { return [...this._logs]; }\n}\nclass MarketTicker {\n    constructor() { this._observers = []; }\n    subscribe(obs) {\n        if (!this._observers.includes(obs)) this._observers.push(obs);\n    }\n    unsubscribe(obs) {\n        this._observers = this._observers.filter((o) => o !== obs);\n    }\n    publish(symbol, price) {\n        for (const obs of [...this._observers]) {\n            obs.onPriceUpdate(symbol, price);\n        }\n    }\n}\nmodule.exports = { PriceObserver, AlertDisplay, AuditLogObserver, MarketTicker };\n",
+    "python": "from abc import ABC, abstractmethod\n\nclass PriceObserver(ABC):\n    @abstractmethod\n    def onPriceUpdate(self, symbol, price): raise NotImplementedError\n\nclass AlertDisplay(PriceObserver):\n    def __init__(self): self._logs = []\n    def onPriceUpdate(self, symbol, price): self._logs.append(f\"ALERT:{symbol}={price}\")\n    def logs(self): return list(self._logs)\n\nclass AuditLogObserver(PriceObserver):\n    def __init__(self): self._logs = []\n    def onPriceUpdate(self, symbol, price): self._logs.append(f\"AUDIT:{symbol}={price}\")\n    def logs(self): return list(self._logs)\n\nclass MarketTicker:\n    def __init__(self):\n        self._observers = []\n\n    def subscribe(self, obs):\n        if obs not in self._observers:\n            self._observers.append(obs)\n\n    def unsubscribe(self, obs):\n        self._observers = [o for o in self._observers if o is not obs]\n\n    def publish(self, symbol, price):\n        for obs in list(self._observers):\n            obs.onPriceUpdate(symbol, price)\n"
+  },
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "samples": [
+    {
+      "expected": [
+        "ALERT:BTC=90000",
+        "AUDIT:BTC=90000"
+      ],
+      "input": {
+        "price": 90000,
+        "symbol": "BTC"
+      }
+    }
+  ],
+  "starterCode": {
+    "cpp": "#include <string>\n#include <vector>\nclass AlertDisplay { public: std::vector<std::string> l; void notify(const std::string& s) { l.push_back(s); } };\nclass MarketTicker {\n    AlertDisplay alert;\npublic:\n    void publish(const std::string& sym, int p) { alert.notify(\"ALERT:\" + sym + \"=\" + std::to_string(p)); }\n};\n",
+    "java": "import java.util.*;\nclass AlertDisplay { List<String> l = new ArrayList<>(); void notify(String s) { l.add(s); } }\nclass MarketTicker {\n    AlertDisplay alert = new AlertDisplay();\n    void publish(String sym, int p) { alert.notify(\"ALERT:\" + sym + \"=\" + p); }\n}\n",
+    "javascript": "'use strict';\nclass AlertDisplay { constructor() { this.l = []; } notify(s) { this.l.push(s); } }\nclass MarketTicker {\n    constructor() { this.alert = new AlertDisplay(); }\n    publish(sym, p) { this.alert.notify(`ALERT:${sym}=${p}`); }\n}\nmodule.exports = { AlertDisplay, MarketTicker };\n",
+    "python": "class AlertDisplay:\n    def __init__(self): self.l = []\n    def notify(self, s): self.l.append(s)\nclass MarketTicker:\n    def __init__(self): self.alert = AlertDisplay()\n    def publish(self, sym, p): self.alert.notify(f\"ALERT:{sym}={p}\")\n"
+  },
+  "statement": {
+    "en": "Refactor `MarketTicker` to **Observer**: `PriceObserver` (`onPriceUpdate(symbol, price)`), `MarketTicker` (`subscribe`, `unsubscribe`, snapshot-safe `publish`), `AlertDisplay`, and `AuditLogObserver`.",
+    "vi": "`MarketTicker` hiện giữ tham chiếu cứng tới `AlertDisplay` và `AuditLogObserver`, đồng thời gặp lỗi bỏ sót observer kế tiếp nếu một observer gọi `unsubscribe(self)` ngay trong lúc `publish()` đang chạy.\n\n**Yêu cầu:**\n- Interface `PriceObserver`: `onPriceUpdate(symbol, price)`.\n- `MarketTicker`: `subscribe(obs)` (chống đăng ký trùng), `unsubscribe(obs)`, `publish(symbol, price)` duyệt bản sao snapshot danh sách để nếu một observer tự hủy đăng ký giữa vòng lặp thì observer tiếp theo trong cùng đợt `publish()` KHÔNG bị bỏ sót.\n- `AlertDisplay` và `AuditLogObserver` lưu/xuất log thông báo."
+  },
+  "tags": [
+    "design-pattern",
+    "behavioral",
+    "observer",
+    "snapshot-emit"
+  ],
+  "testcases": [
+    {
+      "expected": [
+        "ALERT:BTC=90000",
+        "AUDIT:BTC=90000"
+      ],
+      "hidden": false,
+      "id": "case-01",
+      "input": {
+        "price": 90000,
+        "symbol": "BTC"
+      }
+    },
+    {
+      "expected": "NO_SKIP_ON_SECOND_OBSERVER",
+      "hidden": true,
+      "id": "case-02",
+      "input": {
+        "midEmitUnsubscribe": true
+      }
+    }
+  ],
+  "title": "Observer: Bảng giá thị trường an toàn khi hủy đăng ký giữa sự kiện"
+}

@@ -1,0 +1,257 @@
+{
+  "contractVersion": 1,
+  "title": "Danh bạ tiền tố",
+  "statement": {
+    "vi": "insert(word) thêm từ, thêm trùng không tạo bản sao. search(word) kiểm tra từ chính xác. startsWith(prefix) kiểm tra có ít nhất một từ bắt đầu bằng prefix. Chuỗi rỗng được phép: prefix rỗng trả true khi danh bạ có ít nhất một từ. Chỉ dùng a–z.\n\n**Giới hạn:** ≤ 2000 thao tác; mỗi chuỗi dài ≤ 100.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format."
+  },
+  "mode": "class_sequence",
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "difficulty": "medium",
+  "tags": [
+    "class",
+    "string",
+    "prefix",
+    "hash-map"
+  ],
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 6000,
+    "memoryMb": 512,
+    "pids": 64,
+    "outputBytes": 1048576,
+    "compileMs": 20000,
+    "maxSourceBytes": 262144
+  },
+  "algorithm": {
+    "version": 1,
+    "mode": "class_sequence",
+    "className": "PrefixDirectory",
+    "constructorParameters": [],
+    "methods": [
+      {
+        "name": "insert",
+        "parameters": [
+          {
+            "name": "word",
+            "type": "string"
+          }
+        ],
+        "returns": "void"
+      },
+      {
+        "name": "search",
+        "parameters": [
+          {
+            "name": "word",
+            "type": "string"
+          }
+        ],
+        "returns": "boolean"
+      },
+      {
+        "name": "startsWith",
+        "parameters": [
+          {
+            "name": "prefix",
+            "type": "string"
+          }
+        ],
+        "returns": "boolean"
+      }
+    ],
+    "comparison": {
+      "kind": "exact"
+    }
+  },
+  "samples": [
+    {
+      "input": {
+        "operations": [
+          "PrefixDirectory",
+          "insert",
+          "search",
+          "startsWith",
+          "insert",
+          "search"
+        ],
+        "arguments": [
+          [],
+          [
+            "route"
+          ],
+          [
+            "rou"
+          ],
+          [
+            "rou"
+          ],
+          [
+            "rou"
+          ],
+          [
+            "rou"
+          ]
+        ]
+      },
+      "expected": [
+        null,
+        null,
+        false,
+        true,
+        null,
+        true
+      ]
+    }
+  ],
+  "testcases": [
+    {
+      "id": "case-01",
+      "input": {
+        "operations": [
+          "PrefixDirectory",
+          "insert",
+          "search",
+          "startsWith",
+          "insert",
+          "search"
+        ],
+        "arguments": [
+          [],
+          [
+            "route"
+          ],
+          [
+            "rou"
+          ],
+          [
+            "rou"
+          ],
+          [
+            "rou"
+          ],
+          [
+            "rou"
+          ]
+        ]
+      },
+      "expected": [
+        null,
+        null,
+        false,
+        true,
+        null,
+        true
+      ],
+      "hidden": false
+    },
+    {
+      "id": "case-02",
+      "input": {
+        "operations": [
+          "PrefixDirectory",
+          "startsWith",
+          "insert",
+          "search",
+          "startsWith"
+        ],
+        "arguments": [
+          [],
+          [
+            ""
+          ],
+          [
+            ""
+          ],
+          [
+            ""
+          ],
+          [
+            ""
+          ]
+        ]
+      },
+      "expected": [
+        null,
+        false,
+        null,
+        true,
+        true
+      ],
+      "hidden": true
+    },
+    {
+      "id": "case-03",
+      "input": {
+        "operations": [
+          "PrefixDirectory",
+          "insert",
+          "insert",
+          "search",
+          "startsWith"
+        ],
+        "arguments": [
+          [],
+          [
+            "ab"
+          ],
+          [
+            "ab"
+          ],
+          [
+            "ab"
+          ],
+          [
+            "z"
+          ]
+        ]
+      },
+      "expected": [
+        null,
+        null,
+        null,
+        true,
+        false
+      ],
+      "hidden": true
+    }
+  ],
+  "starterCode": {
+    "python": "class PrefixDirectory:\n    def __init__(self):\n        pass\n    def insert(self, word):\n        raise NotImplementedError(\"Implement method\")\n    def search(self, word):\n        raise NotImplementedError(\"Implement method\")\n    def startsWith(self, prefix):\n        raise NotImplementedError(\"Implement method\")\n",
+    "javascript": "class PrefixDirectory {\n constructor() {}\n insert(word){throw new Error(\"Implement method\");}\n search(word){throw new Error(\"Implement method\");}\n startsWith(prefix){throw new Error(\"Implement method\");}\n}\nmodule.exports={PrefixDirectory};\n",
+    "cpp": "using namespace std;\nclass PrefixDirectory {public:\nPrefixDirectory() {}\nvoid insert(string word){throw logic_error(\"Implement method\");}\nbool search(string word){throw logic_error(\"Implement method\");}\nbool startsWith(string prefix){throw logic_error(\"Implement method\");}\n};\n",
+    "java": "import java.util.*;\nclass PrefixDirectory {\npublic PrefixDirectory() {}\npublic void insert(String word){throw new UnsupportedOperationException(\"Implement method\");}\npublic boolean search(String word){throw new UnsupportedOperationException(\"Implement method\");}\npublic boolean startsWith(String prefix){throw new UnsupportedOperationException(\"Implement method\");}\n}\n"
+  },
+  "referenceSolutions": {
+    "python": "class PrefixDirectory:\n    def __init__(self):self.words=set()\n    def insert(self,word):self.words.add(word)\n    def search(self,word):return word in self.words\n    def startsWith(self,prefix):return any(w.startswith(prefix) for w in self.words)\n",
+    "javascript": "class PrefixDirectory{constructor(){this.words=new Set();}insert(word){this.words.add(word);}search(word){return this.words.has(word);}startsWith(prefix){return [...this.words].some(w=>w.startsWith(prefix));}}module.exports={PrefixDirectory};\n",
+    "cpp": "using namespace std;class PrefixDirectory{set<string>words;public:PrefixDirectory(){}void insert(string word){words.insert(word);}bool search(string word){return words.count(word)>0;}bool startsWith(string prefix){auto it=words.lower_bound(prefix);return it!=words.end()&&it->compare(0,prefix.size(),prefix)==0;}};\n",
+    "java": "import java.util.*;class PrefixDirectory{Set<String>words=new HashSet<>();public PrefixDirectory(){}public void insert(String word){words.add(word);}public boolean search(String word){return words.contains(word);}public boolean startsWith(String prefix){for(String w:words)if(w.startsWith(prefix))return true;return false;}}\n"
+  },
+  "mutantSolutions": {
+    "cpp": [
+      "using namespace std;class PrefixDirectory{set<string>words;public:PrefixDirectory(){}void insert(string word){words.insert(word);}bool search(string word){return words.count(word)>0;}bool startsWith(string prefix){return words.count(prefix)>0;}};\n"
+    ],
+    "python": [
+      "class PrefixDirectory:\n    def __init__(self):self.words=set()\n    def insert(self,word):self.words.add(word)\n    def search(self,word):return word in self.words\n    def startsWith(self,prefix):return prefix in self.words\n"
+    ],
+    "java": [
+      "import java.util.*;class PrefixDirectory{Set<String>words=new HashSet<>();public PrefixDirectory(){}public void insert(String word){words.add(word);}public boolean search(String word){return words.contains(word);}public boolean startsWith(String prefix){return words.contains(prefix);}}\n"
+    ],
+    "javascript": [
+      "class PrefixDirectory{constructor(){this.words=new Set();}insert(word){this.words.add(word);}search(word){return this.words.has(word);}startsWith(prefix){return this.words.has(prefix);}}module.exports={PrefixDirectory};\n"
+    ]
+  },
+  "editorial": {
+    "vi": "Có thể dùng trie cho thời gian theo độ dài chuỗi. Reference dùng tập hợp để minh họa rõ semantics trong giới hạn nhỏ; C++ dùng lower_bound. Mutant nhầm tìm tiền tố với tìm từ đầy đủ bị loại."
+  },
+  "provenance": {
+    "author": "CodeNavi project",
+    "license": "CC0-1.0",
+    "origin": "Original exercise, synthetic fixtures and reference code authored for CodeNavi; not copied from a contest bank."
+  }
+}

@@ -1,0 +1,178 @@
+{
+  "contractVersion": 1,
+  "title": "Ghép danh sách công việc",
+  "statement": {
+    "vi": "Hai danh sách đơn đã sắp không giảm. Ghép thành danh sách không giảm và giữ số trùng; có thể tái sử dụng node đầu vào. Hai danh sách không chia sẻ node.\n\n**Giới hạn:** tổng node ≤ 10000; giá trị int32.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format."
+  },
+  "mode": "function",
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "difficulty": "medium",
+  "tags": [
+    "linked-list",
+    "two-pointers"
+  ],
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 6000,
+    "memoryMb": 512,
+    "pids": 64,
+    "outputBytes": 1048576,
+    "compileMs": 20000,
+    "maxSourceBytes": 262144
+  },
+  "algorithm": {
+    "version": 1,
+    "mode": "function",
+    "invocation": {
+      "kind": "method",
+      "className": "Solution",
+      "methodName": "mergeLists"
+    },
+    "parameters": [
+      {
+        "name": "left",
+        "type": {
+          "kind": "linked_list",
+          "items": "int32"
+        }
+      },
+      {
+        "name": "right",
+        "type": {
+          "kind": "linked_list",
+          "items": "int32"
+        }
+      }
+    ],
+    "returns": {
+      "kind": "linked_list",
+      "items": "int32"
+    },
+    "comparison": {
+      "kind": "exact"
+    }
+  },
+  "samples": [
+    {
+      "input": [
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "expected": [
+        1,
+        2,
+        3,
+        3
+      ]
+    }
+  ],
+  "testcases": [
+    {
+      "id": "case-01",
+      "input": [
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "expected": [
+        1,
+        2,
+        3,
+        3
+      ],
+      "hidden": false
+    },
+    {
+      "id": "case-02",
+      "input": [
+        [],
+        []
+      ],
+      "expected": [],
+      "hidden": true
+    },
+    {
+      "id": "case-03",
+      "input": [
+        [],
+        [
+          1
+        ]
+      ],
+      "expected": [
+        1
+      ],
+      "hidden": true
+    },
+    {
+      "id": "case-04",
+      "input": [
+        [
+          -3,
+          -3
+        ],
+        [
+          -4,
+          0
+        ]
+      ],
+      "expected": [
+        -4,
+        -3,
+        -3,
+        0
+      ],
+      "hidden": true
+    }
+  ],
+  "starterCode": {
+    "python": "class Solution:\n    def mergeLists(self, left, right):\n        raise NotImplementedError(\"Implement the required method\")\n",
+    "javascript": "class Solution {\n  mergeLists(left, right) {\nthrow new Error(\"Implement the required method\");\n  }\n}\nmodule.exports = { Solution };\n",
+    "cpp": "using namespace std;\nclass Solution { public:\nListNode<int>* mergeLists(ListNode<int>* left, ListNode<int>* right) {\nthrow logic_error(\"Implement the required method\");\n}\n};\n",
+    "java": "import java.util.*;\nclass Solution {\npublic ListNode<Integer> mergeLists(ListNode<Integer> left, ListNode<Integer> right) {\nthrow new UnsupportedOperationException(\"Implement the required method\");\n}\n}\n"
+  },
+  "referenceSolutions": {
+    "python": "class Solution:\n    def mergeLists(self, left, right):\n        dummy=ListNode(0);tail=dummy\n        while left is not None and right is not None:\n            if left.val<=right.val:tail.next=left;left=left.next\n            else:tail.next=right;right=right.next\n            tail=tail.next\n        tail.next=left if left is not None else right\n        return dummy.next\n",
+    "javascript": "class Solution {\n  mergeLists(left, right) {\nlet dummy=new ListNode(0),tail=dummy;while(left!==null&&right!==null){if(left.val<=right.val){tail.next=left;left=left.next;}else{tail.next=right;right=right.next;}tail=tail.next;}tail.next=left!==null?left:right;return dummy.next;\n  }\n}\nmodule.exports = { Solution };\n",
+    "cpp": "using namespace std;\nclass Solution { public:\nListNode<int>* mergeLists(ListNode<int>* left, ListNode<int>* right) {\nListNode<int>dummy;auto*tail=&dummy;while(left&&right){if(left->val<=right->val){tail->next=left;left=left->next;}else{tail->next=right;right=right->next;}tail=tail->next;}tail->next=left?left:right;return dummy.next;\n}\n};\n",
+    "java": "import java.util.*;\nclass Solution {\npublic ListNode<Integer> mergeLists(ListNode<Integer> left, ListNode<Integer> right) {\nListNode<Integer>dummy=new ListNode<>(0),tail=dummy;while(left!=null&&right!=null){if(left.val<=right.val){tail.next=left;left=left.next;}else{tail.next=right;right=right.next;}tail=tail.next;}tail.next=left!=null?left:right;return dummy.next;\n}\n}\n"
+  },
+  "mutantSolutions": {
+    "cpp": [
+      "using namespace std;\nclass Solution { public:\nListNode<int>* mergeLists(ListNode<int>* left, ListNode<int>* right) {\nreturn nullptr;\n}\n};\n"
+    ],
+    "python": [
+      "class Solution:\n    def mergeLists(self, left, right):\n        return None\n"
+    ],
+    "java": [
+      "import java.util.*;\nclass Solution {\npublic ListNode<Integer> mergeLists(ListNode<Integer> left, ListNode<Integer> right) {\nreturn null;\n}\n}\n"
+    ],
+    "javascript": [
+      "class Solution {\n  mergeLists(left, right) {\nreturn null;\n  }\n}\nmodule.exports = { Solution };\n"
+    ]
+  },
+  "editorial": {
+    "vi": "Dùng node giả và con trỏ tail, luôn chọn node có giá trị nhỏ hơn. O(n+m), bộ nhớ phụ O(1)."
+  },
+  "provenance": {
+    "author": "CodeNavi project",
+    "license": "CC0-1.0",
+    "origin": "Original exercise, synthetic fixtures and reference code authored for CodeNavi; not copied from a contest bank."
+  }
+}

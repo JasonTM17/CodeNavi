@@ -1,0 +1,146 @@
+{
+  "contractVersion": 1,
+  "count": 20,
+  "problems": [
+    {
+      "slug": "01-warehouse-totals",
+      "title": "Tổng kiện hàng tại các kho",
+      "mode": "stdin_stdout",
+      "testcases": 5,
+      "status": "draft-unverified"
+    },
+    {
+      "slug": "02-delivery-windows",
+      "title": "Ghép lịch giao hàng",
+      "mode": "stdin_stdout",
+      "testcases": 4,
+      "status": "draft-unverified"
+    },
+    {
+      "slug": "03-station-route",
+      "title": "Đường đi trong mạng trạm",
+      "mode": "stdin_stdout",
+      "testcases": 4,
+      "status": "draft-unverified"
+    },
+    {
+      "slug": "04-budget-selection",
+      "title": "Chọn lô hàng theo ngân sách",
+      "mode": "stdin_stdout",
+      "testcases": 4,
+      "status": "draft-unverified"
+    },
+    {
+      "slug": "05-pair-indices",
+      "title": "Cặp giá trị đạt mục tiêu",
+      "mode": "function",
+      "testcases": 4,
+      "status": "draft-unverified"
+    },
+    {
+      "slug": "06-unique-segment",
+      "title": "Đoạn mã không lặp dài nhất",
+      "mode": "function",
+      "testcases": 4,
+      "status": "draft-unverified"
+    },
+    {
+      "slug": "07-merge-sorted",
+      "title": "Gộp hai dãy đã sắp",
+      "mode": "function",
+      "testcases": 4,
+      "status": "draft-unverified"
+    },
+    {
+      "slug": "08-first-threshold",
+      "title": "Tìm ngưỡng đầu tiên",
+      "mode": "function",
+      "testcases": 5,
+      "status": "draft-unverified"
+    },
+    {
+      "slug": "09-code-groups",
+      "title": "Nhóm mã cùng thành phần",
+      "mode": "function",
+      "testcases": 4,
+      "status": "draft-unverified"
+    },
+    {
+      "slug": "10-map-regions",
+      "title": "Đếm và đánh dấu vùng bản đồ",
+      "mode": "function",
+      "testcases": 4,
+      "status": "draft-unverified"
+    },
+    {
+      "slug": "11-grid-cost",
+      "title": "Chi phí đường trên lưới",
+      "mode": "function",
+      "testcases": 4,
+      "status": "draft-unverified"
+    },
+    {
+      "slug": "12-bracket-tasks",
+      "title": "Kiểm tra ngoặc nhiệm vụ",
+      "mode": "function",
+      "testcases": 5,
+      "status": "draft-unverified"
+    },
+    {
+      "slug": "13-reverse-list",
+      "title": "Đảo danh sách liên kết",
+      "mode": "function",
+      "testcases": 4,
+      "status": "draft-unverified"
+    },
+    {
+      "slug": "14-merge-task-lists",
+      "title": "Ghép danh sách công việc",
+      "mode": "function",
+      "testcases": 4,
+      "status": "draft-unverified"
+    },
+    {
+      "slug": "15-route-tree-depth",
+      "title": "Chiều sâu cây tuyến",
+      "mode": "function",
+      "testcases": 4,
+      "status": "draft-unverified"
+    },
+    {
+      "slug": "16-level-order",
+      "title": "Duyệt cây theo tầng",
+      "mode": "function",
+      "testcases": 4,
+      "status": "draft-unverified"
+    },
+    {
+      "slug": "17-bounded-cache",
+      "title": "Bộ nhớ đệm dung lượng giới hạn",
+      "mode": "class_sequence",
+      "testcases": 3,
+      "status": "draft-unverified"
+    },
+    {
+      "slug": "18-minimum-queue",
+      "title": "Hàng đợi có truy vấn nhỏ nhất",
+      "mode": "class_sequence",
+      "testcases": 3,
+      "status": "draft-unverified"
+    },
+    {
+      "slug": "19-window-counter",
+      "title": "Bộ đếm theo cửa sổ thời gian",
+      "mode": "class_sequence",
+      "testcases": 3,
+      "status": "draft-unverified"
+    },
+    {
+      "slug": "20-prefix-directory",
+      "title": "Danh bạ tiền tố",
+      "mode": "class_sequence",
+      "testcases": 3,
+      "status": "draft-unverified"
+    }
+  ]
+}

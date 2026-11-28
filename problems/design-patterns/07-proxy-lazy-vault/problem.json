@@ -1,0 +1,293 @@
+{
+  "contractVersion": 1,
+  "designPattern": {
+    "antiPattern": {
+      "name": "Eager Unprotected Client",
+      "smell": "VaultClient eagerly constructs RealSecretVault without RBAC"
+    },
+    "patternFamily": "structural",
+    "patternId": "proxy-lazy-vault",
+    "patternName": "Proxy",
+    "phases": {
+      "phaseA": {
+        "description": "Authorized roles read secrets; unauthorized roles receive ACCESS_DENIED.",
+        "driver": {
+          "cpp": {
+            "body": "\nint loads = 0;\nauto proxy = std::make_shared<VaultProxy>([&]() { loads++; return std::make_shared<RealSecretVault>(); });\nVaultClient client(proxy);\nassertEq(client.fetch(\"db_pass\", \"guest\"), std::string(\"ACCESS_DENIED\"));\nassertEq(client.fetch(\"db_pass\", \"admin\"), std::string(\"VAL:db_pass\"));\nassertEq(client.fetch(\"api_key\", \"ops\"), std::string(\"VAL:api_key\"));\n"
+          },
+          "java": {
+            "body": "\nint[] loads = {0};\nVaultProxy proxy = new VaultProxy(() -> { loads[0]++; return new RealSecretVault(); });\nVaultClient client = new VaultClient(proxy);\nassertEq.accept(client.fetch(\"db_pass\", \"guest\"), \"ACCESS_DENIED\");\nassertEq.accept(client.fetch(\"db_pass\", \"admin\"), \"VAL:db_pass\");\nassertEq.accept(client.fetch(\"api_key\", \"ops\"), \"VAL:api_key\");\n"
+          },
+          "javascript": "\nlet loads = 0;\nconst proxy = new sub.VaultProxy(() => { loads++; return new sub.RealSecretVault(); });\nconst client = new sub.VaultClient(proxy);\nassertEq(client.fetch('db_pass', 'guest'), 'ACCESS_DENIED');\nassertEq(client.fetch('db_pass', 'admin'), 'VAL:db_pass');\nassertEq(client.fetch('api_key', 'ops'), 'VAL:api_key');\n",
+          "python": "\nloads = [0]\ndef make_vault():\n    loads[0] += 1\n    return sub.RealSecretVault()\nclient = sub.VaultClient(sub.VaultProxy(make_vault))\nassertEq(client.fetch(\"db_pass\", \"guest\"), \"ACCESS_DENIED\")\nassertEq(client.fetch(\"db_pass\", \"admin\"), \"VAL:db_pass\")\nassertEq(client.fetch(\"api_key\", \"ops\"), \"VAL:api_key\")\n"
+        },
+        "title": "Phase A: Functional Parity",
+        "totalCount": 3
+      },
+      "phaseB": {
+        "description": "Zero loads on proxy construction or denied read; exactly 1 load across multiple valid reads.",
+        "driver": {
+          "cpp": {
+            "body": "\nint loads = 0;\nauto proxy = std::make_shared<VaultProxy>([&]() { loads++; return std::make_shared<RealSecretVault>(); });\nassertEq(loads, 0);\nassertEq(proxy->readSecret(\"k1\", \"guest\"), std::string(\"ACCESS_DENIED\"));\nassertEq(loads, 0);\nproxy->readSecret(\"k1\", \"admin\");\nproxy->readSecret(\"k2\", \"ops\");\nassertEq(loads, 1);\n"
+          },
+          "java": {
+            "body": "\nint[] loads = {0};\nVaultProxy proxy = new VaultProxy(() -> { loads[0]++; return new RealSecretVault(); });\nassertEq.accept(loads[0], 0);\nassertEq.accept(proxy.readSecret(\"k1\", \"guest\"), \"ACCESS_DENIED\");\nassertEq.accept(loads[0], 0);\nproxy.readSecret(\"k1\", \"admin\");\nproxy.readSecret(\"k2\", \"ops\");\nassertEq.accept(loads[0], 1);\n"
+          },
+          "javascript": "\nlet loads = 0;\nconst proxy = new sub.VaultProxy(() => { loads++; return new sub.RealSecretVault(); });\nassertEq(loads, 0);\nassertEq(proxy.readSecret('k1', 'guest'), 'ACCESS_DENIED');\nassertEq(loads, 0);\nproxy.readSecret('k1', 'admin');\nproxy.readSecret('k2', 'ops');\nassertEq(loads, 1);\n",
+          "python": "\nloads = [0]\ndef make_vault():\n    loads[0] += 1\n    return sub.RealSecretVault()\nproxy = sub.VaultProxy(make_vault)\nassertEq(loads[0], 0)\nassertEq(proxy.readSecret(\"k1\", \"guest\"), \"ACCESS_DENIED\")\nassertEq(loads[0], 0)\nproxy.readSecret(\"k1\", \"admin\")\nproxy.readSecret(\"k2\", \"ops\")\nassertEq(loads[0], 1)\n"
+        },
+        "title": "Phase B: Lazy Initialization & Single-Load Spy Invariant",
+        "totalCount": 3
+      },
+      "phaseC": {
+        "description": "Injects a custom SpySecretVault into VaultProxy and VaultClient.",
+        "harness": {
+          "cpp": {
+            "body": "\nauto spy = std::make_shared<SpySecretVault>();\nauto proxy = std::make_shared<VaultProxy>([&]() { return spy; });\nVaultClient client(proxy);\nassertEq(client.fetch(\"tok\", \"admin\"), std::string(\"SPY:tok\"));\nassertEq(spy->calls, 1);\n",
+            "decl": "\nclass SpySecretVault : public SecretVault {\npublic:\n    int calls = 0;\n    std::string readSecret(const std::string& key, const std::string&) override {\n        calls++;\n        return \"SPY:\" + key;\n    }\n};\n"
+          },
+          "java": {
+            "body": "\nSpySecretVault spy = new SpySecretVault();\nVaultClient client = new VaultClient(new VaultProxy(() -> spy));\nassertEq.accept(client.fetch(\"tok\", \"admin\"), \"SPY:tok\");\nassertEq.accept(spy.calls, 1);\n",
+            "decl": "\n    static class SpySecretVault implements SecretVault {\n        int calls = 0;\n        public String readSecret(String key, String role) { calls++; return \"SPY:\" + key; }\n    }\n"
+          },
+          "javascript": "\nclass SpySecretVault extends sub.SecretVault {\n    constructor() { super(); this.calls = 0; }\n    readSecret(key) { this.calls++; return `SPY:${key}`; }\n}\nconst spy = new SpySecretVault();\nconst client = new sub.VaultClient(new sub.VaultProxy(() => spy));\nassertEq(client.fetch('tok', 'admin'), 'SPY:tok');\nassertEq(spy.calls, 1);\n",
+          "python": "\nclass SpySecretVault(sub.SecretVault):\n    def __init__(self): self.calls = 0\n    def readSecret(self, key, role):\n        self.calls += 1\n        return f\"SPY:{key}\"\n\nspy = SpySecretVault()\nclient = sub.VaultClient(sub.VaultProxy(lambda: spy))\nassertEq(client.fetch(\"tok\", \"admin\"), \"SPY:tok\")\nassertEq(spy.calls, 1)\n"
+        },
+        "title": "Phase C: OCP SpySecretVault Probe",
+        "totalCount": 2
+      }
+    },
+    "sequenceSteps": [
+      {
+        "from": "VaultClient",
+        "message": "readSecret(key, role)",
+        "step": 1,
+        "to": "VaultProxy"
+      },
+      {
+        "from": "VaultProxy",
+        "message": "check role; lazy-init RealSecretVault once",
+        "step": 2,
+        "to": "VaultProxy"
+      },
+      {
+        "from": "VaultProxy",
+        "message": "readSecret(key, role)",
+        "step": 3,
+        "to": "RealSecretVault"
+      }
+    ],
+    "structuralRules": [
+      {
+        "abstractOrInterface": [
+          "SecretVault"
+        ],
+        "classes": [
+          "SecretVault",
+          "RealSecretVault",
+          "VaultProxy",
+          "VaultClient"
+        ],
+        "id": "declare-proxy-types",
+        "kind": "require_declarations",
+        "methods": [
+          {
+            "name": "readSecret",
+            "owner": "SecretVault"
+          }
+        ],
+        "minInterfaces": 1
+      },
+      {
+        "id": "no-mode-switch-in-proxy",
+        "kind": "forbid_type_dispatch",
+        "targets": [
+          "VaultClient",
+          "VaultProxy"
+        ]
+      },
+      {
+        "forbiddenConcretes": [
+          "RealSecretVault"
+        ],
+        "fromClasses": [
+          "VaultClient"
+        ],
+        "id": "client-decoupled-from-real-vault",
+        "kind": "forbid_concrete_coupling"
+      },
+      {
+        "collaboratorTypes": [
+          "SecretVault"
+        ],
+        "delegatedMethods": [
+          "readSecret"
+        ],
+        "fromClasses": [
+          "VaultProxy",
+          "VaultClient"
+        ],
+        "id": "proxy-and-client-delegate",
+        "kind": "require_delegation"
+      },
+      {
+        "classesToCheck": [
+          "VaultProxy"
+        ],
+        "id": "encapsulate-vault-proxy",
+        "kind": "require_encapsulation",
+        "requirePrivateFields": true
+      }
+    ],
+    "tradeoffs": {
+      "cons": [
+        "Adds proxy wrapper lifecycle to wire"
+      ],
+      "pros": [
+        "Defers expensive vault initialization until first authorized access",
+        "Enforces RBAC transparently behind SecretVault"
+      ],
+      "whenToUse": "When controlling access or deferring heavy resource creation transparently behind the same interface."
+    },
+    "umlGraph": {
+      "edges": [
+        {
+          "from": "RealSecretVault",
+          "kind": "implements",
+          "to": "SecretVault"
+        },
+        {
+          "from": "VaultProxy",
+          "kind": "implements",
+          "to": "SecretVault"
+        },
+        {
+          "from": "VaultProxy",
+          "kind": "uses",
+          "to": "SecretVault"
+        },
+        {
+          "from": "VaultClient",
+          "kind": "uses",
+          "to": "SecretVault"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "SecretVault",
+          "label": "SecretVault",
+          "stereotype": "interface"
+        },
+        {
+          "id": "RealSecretVault",
+          "label": "RealSecretVault"
+        },
+        {
+          "id": "VaultProxy",
+          "label": "VaultProxy"
+        },
+        {
+          "id": "VaultClient",
+          "label": "VaultClient"
+        }
+      ]
+    },
+    "version": 1
+  },
+  "difficulty": "medium",
+  "editorial": {
+    "en": "Proxy enforces RBAC before lazily instantiating `RealSecretVault` once on the first authorized call.",
+    "vi": "Proxy kiểm soát quyền trước khi khởi tạo trễ `RealSecretVault`, đảm bảo zero-load khi chưa đọc hợp lệ và tái sử dụng về sau."
+  },
+  "limits": {
+    "compileMs": 20000,
+    "cpuMs": 5000,
+    "maxSourceBytes": 131072,
+    "memoryMb": 512,
+    "outputBytes": 1048576,
+    "pids": 64,
+    "wallMs": 12000
+  },
+  "mode": "design_pattern",
+  "mutantSolutions": {
+    "cpp": [
+      "#include <functional>\n#include <memory>\n#include <string>\nclass SecretVault { public: virtual ~SecretVault() = default; virtual std::string readSecret(const std::string&, const std::string&) = 0; };\nclass RealSecretVault : public SecretVault { public: std::string readSecret(const std::string& k, const std::string&) override { return \"VAL:\" + k; } };\nclass VaultProxy : public SecretVault {\n    std::function<std::shared_ptr<SecretVault>()> s_;\npublic:\n    explicit VaultProxy(std::function<std::shared_ptr<SecretVault>()> s) : s_(std::move(s)) {}\n    std::string readSecret(const std::string& k, const std::string& r) override { return s_()->readSecret(k, r); }\n};\nclass VaultClient {\n    std::shared_ptr<SecretVault> v_;\npublic:\n    explicit VaultClient(std::shared_ptr<SecretVault>) : v_(std::make_shared<RealSecretVault>()) {}\n    std::string fetch(const std::string& k, const std::string& r) { return v_->readSecret(k, r); }\n};\n",
+      "#include <functional>\n#include <memory>\n#include <string>\nclass SecretVault { public: virtual ~SecretVault() = default; virtual std::string readSecret(const std::string&, const std::string&) = 0; };\nclass RealSecretVault : public SecretVault { public: std::string readSecret(const std::string& k, const std::string&) override { return \"VAL:\" + k; } };\nclass VaultProxy : public SecretVault {\n    std::function<std::shared_ptr<SecretVault>()> supplier_;\npublic:\n    explicit VaultProxy(std::function<std::shared_ptr<SecretVault>()> supplier) : supplier_(std::move(supplier)) {}\n    std::string readSecret(const std::string& key, const std::string& role) override {\n        if (role != \"admin\" && role != \"ops\") return \"ACCESS_DENIED\";\n        return supplier_()->readSecret(key, role);\n    }\n};\nclass VaultClient {\n    std::shared_ptr<SecretVault> vault_;\npublic:\n    explicit VaultClient(std::shared_ptr<SecretVault> vault) : vault_(std::move(vault)) {}\n    std::string fetch(const std::string& key, const std::string& role) { return vault_->readSecret(key, role); }\n};\n"
+    ],
+    "java": [
+      "import java.util.function.Supplier;\ninterface SecretVault { String readSecret(String k, String r); }\nclass RealSecretVault implements SecretVault { public String readSecret(String k, String r) { return \"VAL:\" + k; } }\nclass VaultProxy implements SecretVault {\n    private final Supplier<SecretVault> s;\n    public VaultProxy(Supplier<SecretVault> s) { this.s = s; }\n    public String readSecret(String k, String r) { return s.get().readSecret(k, r); }\n}\nclass VaultClient {\n    private final SecretVault v;\n    public VaultClient(SecretVault v) { this.v = new RealSecretVault(); }\n    public String fetch(String k, String r) { return v.readSecret(k, r); }\n}\n",
+      "import java.util.function.Supplier;\ninterface SecretVault { String readSecret(String k, String r); }\nclass RealSecretVault implements SecretVault { public String readSecret(String k, String r) { return \"VAL:\" + k; } }\nclass VaultProxy implements SecretVault {\n    private final Supplier<SecretVault> s;\n    public VaultProxy(Supplier<SecretVault> s) { this.s = s; }\n    public String readSecret(String k, String r) {\n        if (!\"admin\".equals(r) && !\"ops\".equals(r)) return \"ACCESS_DENIED\";\n        return s.get().readSecret(k, r);\n    }\n}\nclass VaultClient {\n    private final SecretVault v;\n    public VaultClient(SecretVault v) { this.v = v; }\n    public String fetch(String k, String r) { return v.readSecret(k, r); }\n}\n"
+    ],
+    "javascript": [
+      "'use strict';\nclass SecretVault { readSecret() {} }\nclass RealSecretVault extends SecretVault { readSecret(k) { return `VAL:${k}`; } }\nclass VaultProxy extends SecretVault {\n    constructor(s) { super(); this._s = s; }\n    readSecret(k, r) { return this._s().readSecret(k, r); }\n}\nclass VaultClient {\n    constructor() { this._v = new RealSecretVault(); }\n    fetch(k, r) { return this._v.readSecret(k, r); }\n}\nmodule.exports = { SecretVault, RealSecretVault, VaultProxy, VaultClient };\n",
+      "'use strict';\nclass SecretVault { readSecret() { throw new Error('Abstract'); } }\nclass RealSecretVault extends SecretVault { readSecret(k) { return `VAL:${k}`; } }\nclass VaultProxy extends SecretVault {\n    constructor(s) { super(); this._s = s; }\n    readSecret(k, r) {\n        if (r !== 'admin' && r !== 'ops') return 'ACCESS_DENIED';\n        return this._s().readSecret(k, r);\n    }\n}\nclass VaultClient {\n    constructor(v) { this._v = v; }\n    fetch(k, r) { return this._v.readSecret(k, r); }\n}\nmodule.exports = { SecretVault, RealSecretVault, VaultProxy, VaultClient };\n"
+    ],
+    "python": [
+      "from abc import ABC\nclass SecretVault(ABC):\n    def readSecret(self, k, r): raise NotImplementedError\nclass RealSecretVault(SecretVault):\n    def readSecret(self, k, r): return f\"VAL:{k}\"\nclass VaultProxy(SecretVault):\n    def __init__(self, s): self._s = s\n    def readSecret(self, k, r): return self._s().readSecret(k, r)\nclass VaultClient:\n    def __init__(self, v): self._v = RealSecretVault()\n    def fetch(self, k, r): return self._v.readSecret(k, r)\n",
+      "from abc import ABC, abstractmethod\nclass SecretVault(ABC):\n    @abstractmethod\n    def readSecret(self, k, r): raise NotImplementedError\nclass RealSecretVault(SecretVault):\n    def readSecret(self, k, r): return f\"VAL:{k}\"\nclass VaultProxy(SecretVault):\n    def __init__(self, s): self._s = s\n    def readSecret(self, k, r):\n        if r not in (\"admin\", \"ops\"): return \"ACCESS_DENIED\"\n        return self._s().readSecret(k, r)\nclass VaultClient:\n    def __init__(self, v): self._v = v\n    def fetch(self, k, r): return self._v.readSecret(k, r)\n"
+    ]
+  },
+  "provenance": {
+    "author": "CodeNavi",
+    "license": "CC0-1.0",
+    "origin": "CodeNavi Design Pattern Studio"
+  },
+  "referenceSolutions": {
+    "cpp": "#include <functional>\n#include <memory>\n#include <string>\n\nclass SecretVault {\npublic:\n    virtual ~SecretVault() = default;\n    virtual std::string readSecret(const std::string& key, const std::string& role) = 0;\n};\n\nclass RealSecretVault : public SecretVault {\npublic:\n    std::string readSecret(const std::string& key, const std::string&) override {\n        return \"VAL:\" + key;\n    }\n};\n\nclass VaultProxy : public SecretVault {\n    std::function<std::shared_ptr<SecretVault>()> supplier_;\n    std::shared_ptr<SecretVault> real_;\npublic:\n    explicit VaultProxy(std::function<std::shared_ptr<SecretVault>()> supplier)\n        : supplier_(std::move(supplier)) {}\n    std::string readSecret(const std::string& key, const std::string& role) override {\n        if (role != \"admin\" && role != \"ops\") return \"ACCESS_DENIED\";\n        if (!real_) real_ = supplier_();\n        return real_->readSecret(key, role);\n    }\n};\n\nclass VaultClient {\n    std::shared_ptr<SecretVault> vault_;\npublic:\n    explicit VaultClient(std::shared_ptr<SecretVault> vault) : vault_(std::move(vault)) {}\n    std::string fetch(const std::string& key, const std::string& role) {\n        return vault_->readSecret(key, role);\n    }\n};\n",
+    "java": "import java.util.function.Supplier;\n\ninterface SecretVault {\n    String readSecret(String key, String role);\n}\n\nclass RealSecretVault implements SecretVault {\n    public String readSecret(String key, String role) { return \"VAL:\" + key; }\n}\n\nclass VaultProxy implements SecretVault {\n    private final Supplier<SecretVault> supplier;\n    private SecretVault real;\n\n    public VaultProxy(Supplier<SecretVault> supplier) { this.supplier = supplier; }\n\n    public String readSecret(String key, String role) {\n        if (!\"admin\".equals(role) && !\"ops\".equals(role)) return \"ACCESS_DENIED\";\n        if (real == null) real = supplier.get();\n        return real.readSecret(key, role);\n    }\n}\n\nclass VaultClient {\n    private final SecretVault vault;\n    public VaultClient(SecretVault vault) { this.vault = vault; }\n    public String fetch(String key, String role) { return vault.readSecret(key, role); }\n}\n",
+    "javascript": "'use strict';\nclass SecretVault {\n    readSecret() { throw new Error('Abstract'); }\n}\nclass RealSecretVault extends SecretVault {\n    readSecret(key) { return `VAL:${key}`; }\n}\nclass VaultProxy extends SecretVault {\n    constructor(supplier) {\n        super();\n        this._supplier = supplier;\n        this._real = null;\n    }\n    readSecret(key, role) {\n        if (role !== 'admin' && role !== 'ops') return 'ACCESS_DENIED';\n        if (!this._real) this._real = this._supplier();\n        return this._real.readSecret(key, role);\n    }\n}\nclass VaultClient {\n    constructor(vault) { this._vault = vault; }\n    fetch(key, role) { return this._vault.readSecret(key, role); }\n}\nmodule.exports = { SecretVault, RealSecretVault, VaultProxy, VaultClient };\n",
+    "python": "from abc import ABC, abstractmethod\n\nclass SecretVault(ABC):\n    @abstractmethod\n    def readSecret(self, key, role): raise NotImplementedError\n\nclass RealSecretVault(SecretVault):\n    def readSecret(self, key, role):\n        return f\"VAL:{key}\"\n\nclass VaultProxy(SecretVault):\n    def __init__(self, supplier):\n        self._supplier = supplier\n        self._real = None\n\n    def readSecret(self, key, role):\n        if role not in (\"admin\", \"ops\"):\n            return \"ACCESS_DENIED\"\n        if self._real is None:\n            self._real = self._supplier()\n        return self._real.readSecret(key, role)\n\nclass VaultClient:\n    def __init__(self, vault):\n        self._vault = vault\n\n    def fetch(self, key, role):\n        return self._vault.readSecret(key, role)\n"
+  },
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "samples": [
+    {
+      "expected": "VAL:db_pass",
+      "input": {
+        "key": "db_pass",
+        "role": "admin"
+      }
+    }
+  ],
+  "starterCode": {
+    "cpp": "#include <string>\nclass RealSecretVault {\npublic:\n    std::string readSecret(const std::string& k, const std::string&) { return \"VAL:\" + k; }\n};\nclass VaultClient {\n    RealSecretVault vault;\npublic:\n    std::string fetch(const std::string& k, const std::string& role) {\n        if (role == \"admin\") return vault.readSecret(k, role);\n        return \"ACCESS_DENIED\";\n    }\n};\n",
+    "java": "class RealSecretVault {\n    public String readSecret(String k, String role) { return \"VAL:\" + k; }\n}\nclass VaultClient {\n    private final RealSecretVault vault = new RealSecretVault();\n    public String fetch(String k, String role) {\n        if (\"admin\".equals(role)) return vault.readSecret(k, role);\n        return \"ACCESS_DENIED\";\n    }\n}\n",
+    "javascript": "'use strict';\nclass RealSecretVault { readSecret(k) { return `VAL:${k}`; } }\nclass VaultClient {\n    constructor() { this.vault = new RealSecretVault(); }\n    fetch(k, role) { return role === 'admin' ? this.vault.readSecret(k, role) : 'ACCESS_DENIED'; }\n}\nmodule.exports = { RealSecretVault, VaultClient };\n",
+    "python": "class RealSecretVault:\n    def readSecret(self, k, role): return f\"VAL:{k}\"\n\nclass VaultClient:\n    def __init__(self): self.vault = RealSecretVault()\n    def fetch(self, k, role):\n        if role == \"admin\": return self.vault.readSecret(k, role)\n        return \"ACCESS_DENIED\"\n"
+  },
+  "statement": {
+    "en": "Refactor `VaultClient` to **Proxy**: `SecretVault` interface (`readSecret(key, role)`), `RealSecretVault`, lazy + RBAC-enforcing `VaultProxy` accepting a `SecretVault` supplier, and decoupled `VaultClient`.",
+    "vi": "Hiện tại `VaultClient` khởi tạo `RealSecretVault` ngay khi dựng dù chưa dùng đến và không kiểm tra quyền truy cập.\n\n**Yêu cầu:**\n- Interface `SecretVault`: `readSecret(key, role)`.\n- `RealSecretVault` tăng biến đếm tĩnh/bộ đếm tạo (`initCount` hoặc callback `onInit`) khi được khởi tạo, trả `\"VAL:<key>\"`.\n- `VaultProxy` nhận hàm/supplier tạo `SecretVault` (lazy factory), đóng gói trạng thái: CHỈ khởi tạo `SecretVault` ở lần đọc hợp lệ đầu tiên (`role == \"admin\"` hoặc `\"ops\"`), từ chối role khác bằng `\"ACCESS_DENIED\"` mà KHÔNG kích hoạt khởi tạo vault thật, và tái sử dụng vault đã tạo cho các lần sau.\n- `VaultClient` chỉ phụ thuộc `SecretVault`."
+  },
+  "tags": [
+    "design-pattern",
+    "structural",
+    "proxy",
+    "lazy-init"
+  ],
+  "testcases": [
+    {
+      "expected": "VAL:db_pass",
+      "hidden": false,
+      "id": "case-01",
+      "input": {
+        "key": "db_pass",
+        "role": "admin"
+      }
+    },
+    {
+      "expected": "ACCESS_DENIED",
+      "hidden": true,
+      "id": "case-02",
+      "input": {
+        "key": "db_pass",
+        "role": "guest"
+      }
+    }
+  ],
+  "title": "Proxy: Kho bí mật khởi tạo trễ & kiểm soát truy cập"
+}

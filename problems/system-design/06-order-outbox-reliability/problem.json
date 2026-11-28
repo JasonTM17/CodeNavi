@@ -1,0 +1,158 @@
+{
+  "contractVersion": 1,
+  "title": "Order Outbox & Async Write Smoothing",
+  "statement": {
+    "vi": "Hệ thống đặt hàng nhận đỉnh ghi 1.800 RPS (70% ghi), vượt xa giới hạn IOPS ghi đồng bộ của `primary_db` (`DB_WRITE_IOPS_SATURATED`). Hãy đệm luồng ghi qua `message_queue -> worker_pool` để làm phẳng tải ghi về DB trong giới hạn IOPS, Gold ≤ $310/tháng.",
+    "en": "An order ingestion pipeline faces a 1,800 RPS burst (70% writes) that saturates synchronous `primary_db` write IOPS (`DB_WRITE_IOPS_SATURATED`). Buffer writes through `message_queue -> worker_pool` to smooth DB ingestion within IOPS limits. Gold ≤ $310/month."
+  },
+  "mode": "system_design",
+  "runtimes": [
+    "sysdesign_sim"
+  ],
+  "difficulty": "medium",
+  "tags": [
+    "message-queue",
+    "worker-pool",
+    "write-iops",
+    "outbox",
+    "world-2"
+  ],
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 5000,
+    "memoryMb": 256,
+    "pids": 16,
+    "outputBytes": 262144,
+    "compileMs": 1000,
+    "maxSourceBytes": 65536
+  },
+  "systemDesign": {
+    "version": 1,
+    "world": "world-2-bottleneck",
+    "worldTitle": "World 2: Bottlenecks & Cascade Storms",
+    "scenarioBrief": "Prevent DB_WRITE_IOPS_SATURATED and QUEUE_BACKLOG_OVERFLOW during heavy write bursts using async queue + worker drain.",
+    "sla": {
+      "maxP95Ms": 120,
+      "maxP99Ms": 240,
+      "maxErrorRate": 0.01,
+      "minAvailability": 0.99,
+      "hardBudgetUsd": 400,
+      "silverBudgetUsd": 350,
+      "goldBudgetUsd": 310
+    },
+    "allowedComponents": [
+      "client_ingress",
+      "load_balancer",
+      "app_server",
+      "message_queue",
+      "worker_pool",
+      "pgbouncer_pooler",
+      "primary_db",
+      "redis_cache"
+    ],
+    "publicWaves": [
+      {
+        "id": "wave-checkout-steady",
+        "title": "Checkout Steady Writes",
+        "visibility": "public",
+        "durationTicks": 8,
+        "rps": 1000,
+        "readRatio": 0.3
+      }
+    ],
+    "hiddenWaves": [
+      {
+        "id": "wave-checkout-burst",
+        "title": "Hidden Flash Checkout Burst",
+        "visibility": "hidden",
+        "durationTicks": 10,
+        "rps": 1800,
+        "readRatio": 0.3
+      }
+    ],
+    "starterTopology": {
+      "nodes": [
+        {
+          "id": "ingress",
+          "type": "client_ingress"
+        },
+        {
+          "id": "app",
+          "type": "app_server",
+          "tier": "t2_standard",
+          "replicas": 1
+        },
+        {
+          "id": "db",
+          "type": "primary_db",
+          "tier": "t1_starter",
+          "replicas": 1
+        }
+      ],
+      "edges": [
+        {
+          "from": "ingress",
+          "to": "app"
+        },
+        {
+          "from": "app",
+          "to": "db"
+        }
+      ]
+    }
+  },
+  "samples": [
+    {
+      "input": {
+        "waveId": "wave-checkout-steady"
+      },
+      "expected": {
+        "sloMet": true
+      }
+    }
+  ],
+  "testcases": [
+    {
+      "id": "wave-checkout-steady",
+      "input": {
+        "waveId": "wave-checkout-steady"
+      },
+      "expected": {
+        "sloMet": true
+      },
+      "hidden": false
+    },
+    {
+      "id": "wave-checkout-burst",
+      "input": {
+        "waveId": "wave-checkout-burst"
+      },
+      "expected": {
+        "sloMet": true
+      },
+      "hidden": true
+    }
+  ],
+  "starterCode": {
+    "sysdesign_sim": "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}"
+  },
+  "referenceSolutions": {
+    "sysdesign_sim": "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"lb\",\n      \"type\": \"load_balancer\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1,\n      \"config\": {\n        \"dbPoolSize\": 20,\n        \"retryPolicy\": \"exponential_backoff\"\n      }\n    },\n    {\n      \"id\": \"mq\",\n      \"type\": \"message_queue\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"queueMaxDepth\": 40000\n      }\n    },\n    {\n      \"id\": \"worker\",\n      \"type\": \"worker_pool\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2,\n      \"config\": {\n        \"dbPoolSize\": 10\n      }\n    },\n    {\n      \"id\": \"pgb\",\n      \"type\": \"pgbouncer_pooler\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"lb\"\n    },\n    {\n      \"from\": \"lb\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"mq\",\n      \"kind\": \"async\"\n    },\n    {\n      \"from\": \"mq\",\n      \"to\": \"worker\",\n      \"kind\": \"async\"\n    },\n    {\n      \"from\": \"worker\",\n      \"to\": \"pgb\",\n      \"kind\": \"write\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"pgb\",\n      \"kind\": \"read\"\n    },\n    {\n      \"from\": \"pgb\",\n      \"to\": \"db\"\n    }\n  ]\n}"
+  },
+  "mutantSolutions": {
+    "sysdesign_sim": [
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}",
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"mq\",\n      \"type\": \"message_queue\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"queueMaxDepth\": 3000\n      }\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"mq\",\n      \"kind\": \"async\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}",
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"mq\",\n      \"type\": \"message_queue\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"queueMaxDepth\": 40000\n      }\n    },\n    {\n      \"id\": \"worker\",\n      \"type\": \"worker_pool\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1,\n      \"config\": {\n        \"dbPoolSize\": 10\n      }\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"mq\",\n      \"kind\": \"async\"\n    },\n    {\n      \"from\": \"mq\",\n      \"to\": \"worker\",\n      \"kind\": \"async\"\n    },\n    {\n      \"from\": \"worker\",\n      \"to\": \"db\"\n    }\n  ]\n}"
+    ]
+  },
+  "editorial": {
+    "vi": "Tách luồng ghi qua `message_queue` + `worker_pool` giới hạn tốc độ drain dưới `iopsWrite` của `primary_db` (t2_standard: 1.100 write IOPS), giữ độ trễ đồng bộ thấp và không rớt đơn.",
+    "en": "Routing writes through `message_queue` + `worker_pool` caps drain throughput below `primary_db` write IOPS while buffering burst peaks cleanly."
+  },
+  "provenance": {
+    "author": "CodeNavi",
+    "license": "CC0-1.0",
+    "origin": "original"
+  }
+}

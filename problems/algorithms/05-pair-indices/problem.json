@@ -1,0 +1,177 @@
+{
+  "contractVersion": 1,
+  "title": "Cặp giá trị đạt mục tiêu",
+  "statement": {
+    "vi": "Trả về hai chỉ số khác nhau i,j sao cho values[i]+values[j]=target. Chấp nhận mọi cặp hợp lệ và cả hai thứ tự.\n\n**Giới hạn:** 2 ≤ n ≤ 1000; |values[i]|, |target| ≤ 10⁶; đảm bảo có lời giải.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format."
+  },
+  "mode": "function",
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "difficulty": "medium",
+  "tags": [
+    "hash-map",
+    "array"
+  ],
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 6000,
+    "memoryMb": 512,
+    "pids": 64,
+    "outputBytes": 1048576,
+    "compileMs": 20000,
+    "maxSourceBytes": 262144
+  },
+  "algorithm": {
+    "version": 1,
+    "mode": "function",
+    "invocation": {
+      "kind": "method",
+      "className": "Solution",
+      "methodName": "pairIndices"
+    },
+    "parameters": [
+      {
+        "name": "values",
+        "type": {
+          "kind": "array",
+          "items": "int32"
+        }
+      },
+      {
+        "name": "target",
+        "type": "int32"
+      }
+    ],
+    "returns": {
+      "kind": "array",
+      "items": "int32"
+    },
+    "comparison": {
+      "kind": "property",
+      "checkerId": "pair-indices-v1"
+    }
+  },
+  "samples": [
+    {
+      "input": [
+        [
+          2,
+          7,
+          11,
+          15
+        ],
+        9
+      ],
+      "expected": [
+        0,
+        1
+      ]
+    }
+  ],
+  "testcases": [
+    {
+      "id": "case-01",
+      "input": [
+        [
+          2,
+          7,
+          11,
+          15
+        ],
+        9
+      ],
+      "expected": [
+        0,
+        1
+      ],
+      "hidden": false
+    },
+    {
+      "id": "case-02",
+      "input": [
+        [
+          3,
+          3
+        ],
+        6
+      ],
+      "expected": [
+        0,
+        1
+      ],
+      "hidden": true
+    },
+    {
+      "id": "case-03",
+      "input": [
+        [
+          2,
+          3,
+          2,
+          3
+        ],
+        5
+      ],
+      "expected": [
+        0,
+        1
+      ],
+      "hidden": true
+    },
+    {
+      "id": "case-04",
+      "input": [
+        [
+          -4,
+          0,
+          9,
+          4
+        ],
+        0
+      ],
+      "expected": [
+        0,
+        3
+      ],
+      "hidden": true
+    }
+  ],
+  "starterCode": {
+    "python": "class Solution:\n    def pairIndices(self, values, target):\n        raise NotImplementedError(\"Implement the required method\")\n",
+    "javascript": "class Solution {\n  pairIndices(values, target) {\nthrow new Error(\"Implement the required method\");\n  }\n}\nmodule.exports = { Solution };\n",
+    "cpp": "using namespace std;\nclass Solution { public:\nvector<int> pairIndices(vector<int>& values, int target) {\nthrow logic_error(\"Implement the required method\");\n}\n};\n",
+    "java": "import java.util.*;\nclass Solution {\npublic List<Integer> pairIndices(List<Integer> values, int target) {\nthrow new UnsupportedOperationException(\"Implement the required method\");\n}\n}\n"
+  },
+  "referenceSolutions": {
+    "python": "class Solution:\n    def pairIndices(self, values, target):\n        seen={}\n        for i,v in enumerate(values):\n            if target-v in seen:return [seen[target-v],i]\n            seen[v]=i\n        return []\n",
+    "javascript": "class Solution {\n  pairIndices(values, target) {\nconst seen=new Map();for(let i=0;i<values.length;i++){if(seen.has(target-values[i]))return [seen.get(target-values[i]),i];seen.set(values[i],i);}return [];\n  }\n}\nmodule.exports = { Solution };\n",
+    "cpp": "using namespace std;\nclass Solution { public:\nvector<int> pairIndices(vector<int>& values, int target) {\nmap<int,int> seen;for(int i=0;i<(int)values.size();i++){auto it=seen.find(target-values[i]);if(it!=seen.end())return {it->second,i};seen[values[i]]=i;}return {};\n}\n};\n",
+    "java": "import java.util.*;\nclass Solution {\npublic List<Integer> pairIndices(List<Integer> values, int target) {\nMap<Integer,Integer> seen=new HashMap<>();for(int i=0;i<values.size();i++){Integer j=seen.get(target-values.get(i));if(j!=null)return Arrays.asList(j,i);seen.put(values.get(i),i);}return new ArrayList<>();\n}\n}\n"
+  },
+  "mutantSolutions": {
+    "cpp": [
+      "using namespace std;\nclass Solution { public:\nvector<int> pairIndices(vector<int>& values, int target) {\nreturn {};\n}\n};\n"
+    ],
+    "python": [
+      "class Solution:\n    def pairIndices(self, values, target):\n        return []\n"
+    ],
+    "java": [
+      "import java.util.*;\nclass Solution {\npublic List<Integer> pairIndices(List<Integer> values, int target) {\nreturn new ArrayList<>();\n}\n}\n"
+    ],
+    "javascript": [
+      "class Solution {\n  pairIndices(values, target) {\nreturn [];\n  }\n}\nmodule.exports = { Solution };\n"
+    ]
+  },
+  "editorial": {
+    "vi": "Lưu chỉ số của giá trị đã gặp trong hash map, kiểm tra phần bù trước khi thêm phần tử hiện tại. O(n). Checker kiểm tính chất thay vì ép một cặp chuẩn."
+  },
+  "provenance": {
+    "author": "CodeNavi project",
+    "license": "CC0-1.0",
+    "origin": "Original exercise, synthetic fixtures and reference code authored for CodeNavi; not copied from a contest bank."
+  }
+}

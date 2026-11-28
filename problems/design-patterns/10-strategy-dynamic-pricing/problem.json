@@ -1,0 +1,315 @@
+{
+  "contractVersion": 1,
+  "designPattern": {
+    "antiPattern": {
+      "name": "Hardcoded Pricing Branch",
+      "smell": "CartPricer switches on tier string"
+    },
+    "patternFamily": "behavioral",
+    "patternId": "strategy-dynamic-pricing",
+    "patternName": "Strategy",
+    "phases": {
+      "phaseA": {
+        "description": "Regular, Bulk, and VIP pricing strategies compute exact integer totals.",
+        "driver": {
+          "cpp": {
+            "body": "\nCartPricer p(std::make_shared<RegularPricing>());\nassertEq(p.checkoutTotal(1000, 2), 2000);\np.setStrategy(std::make_shared<BulkDiscountPricing>());\nassertEq(p.checkoutTotal(100, 5), 500);\nassertEq(p.checkoutTotal(100, 10), 850);\np.setStrategy(std::make_shared<VipTierPricing>());\nassertEq(p.checkoutTotal(1000, 2), 1600);\n"
+          },
+          "java": {
+            "body": "\nCartPricer p = new CartPricer(new RegularPricing());\nassertEq.accept(p.checkoutTotal(1000, 2), 2000);\np.setStrategy(new BulkDiscountPricing());\nassertEq.accept(p.checkoutTotal(100, 5), 500);\nassertEq.accept(p.checkoutTotal(100, 10), 850);\np.setStrategy(new VipTierPricing());\nassertEq.accept(p.checkoutTotal(1000, 2), 1600);\n"
+          },
+          "javascript": "\nconst p = new sub.CartPricer(new sub.RegularPricing());\nassertEq(p.checkoutTotal(1000, 2), 2000);\np.setStrategy(new sub.BulkDiscountPricing());\nassertEq(p.checkoutTotal(100, 5), 500);\nassertEq(p.checkoutTotal(100, 10), 850);\np.setStrategy(new sub.VipTierPricing());\nassertEq(p.checkoutTotal(1000, 2), 1600);\n",
+          "python": "\np = sub.CartPricer(sub.RegularPricing())\nassertEq(p.checkoutTotal(1000, 2), 2000)\np.setStrategy(sub.BulkDiscountPricing())\nassertEq(p.checkoutTotal(100, 5), 500)\nassertEq(p.checkoutTotal(100, 10), 850)\np.setStrategy(sub.VipTierPricing())\nassertEq(p.checkoutTotal(1000, 2), 1600)\n"
+        },
+        "title": "Phase A: Functional Parity",
+        "totalCount": 4
+      },
+      "phaseB": {
+        "description": "Swapping strategy on the same CartPricer instance updates quotes immediately.",
+        "driver": {
+          "cpp": {
+            "body": "\nCartPricer p(std::make_shared<VipTierPricing>());\nint vip = p.checkoutTotal(500, 4);\np.setStrategy(std::make_shared<RegularPricing>());\nint reg = p.checkoutTotal(500, 4);\nassertEq(vip, 1600);\nassertEq(reg, 2000);\n"
+          },
+          "java": {
+            "body": "\nCartPricer p = new CartPricer(new VipTierPricing());\nint vip = p.checkoutTotal(500, 4);\np.setStrategy(new RegularPricing());\nint reg = p.checkoutTotal(500, 4);\nassertEq.accept(vip, 1600);\nassertEq.accept(reg, 2000);\n"
+          },
+          "javascript": "\nconst p = new sub.CartPricer(new sub.VipTierPricing());\nconst vip = p.checkoutTotal(500, 4);\np.setStrategy(new sub.RegularPricing());\nconst reg = p.checkoutTotal(500, 4);\nassertEq(vip, 1600);\nassertEq(reg, 2000);\n",
+          "python": "\np = sub.CartPricer(sub.VipTierPricing())\nvip = p.checkoutTotal(500, 4)\np.setStrategy(sub.RegularPricing())\nreg = p.checkoutTotal(500, 4)\nassertEq(vip, 1600)\nassertEq(reg, 2000)\n"
+        },
+        "title": "Phase B: Dynamic Runtime Swap Invariant",
+        "totalCount": 2
+      },
+      "phaseC": {
+        "description": "Plugs a brand-new FlashSaleStrategy into CartPricer.",
+        "harness": {
+          "cpp": {
+            "body": "\nCartPricer p(std::make_shared<FlashSaleStrategy>());\nassertEq(p.checkoutTotal(400, 3), 600);\nassertEq(p.checkoutTotal(100, 1), 50);\n",
+            "decl": "\nclass FlashSaleStrategy : public PricingStrategy {\npublic:\n    int calculate(int unitCents, int qty) const override { return (unitCents * qty) / 2; }\n};\n"
+          },
+          "java": {
+            "body": "\nCartPricer p = new CartPricer(new FlashSaleStrategy());\nassertEq.accept(p.checkoutTotal(400, 3), 600);\nassertEq.accept(p.checkoutTotal(100, 1), 50);\n",
+            "decl": "\n    static class FlashSaleStrategy implements PricingStrategy {\n        public int calculate(int unitCents, int qty) { return (unitCents * qty) / 2; }\n    }\n"
+          },
+          "javascript": "\nclass FlashSaleStrategy extends sub.PricingStrategy {\n    calculate(unitCents, qty) { return Math.floor((unitCents * qty) / 2); }\n}\nconst p = new sub.CartPricer(new FlashSaleStrategy());\nassertEq(p.checkoutTotal(400, 3), 600);\nassertEq(p.checkoutTotal(100, 1), 50);\n",
+          "python": "\nclass FlashSaleStrategy(sub.PricingStrategy):\n    def calculate(self, unitCents, qty): return (unitCents * qty) // 2\n\np = sub.CartPricer(FlashSaleStrategy())\nassertEq(p.checkoutTotal(400, 3), 600)\nassertEq(p.checkoutTotal(100, 1), 50)\n"
+        },
+        "title": "Phase C: OCP FlashSaleStrategy Probe",
+        "totalCount": 2
+      }
+    },
+    "sequenceSteps": [
+      {
+        "from": "Client",
+        "message": "setStrategy(newStrategy)",
+        "step": 1,
+        "to": "CartPricer"
+      },
+      {
+        "from": "Client",
+        "message": "checkoutTotal(unitCents, qty)",
+        "step": 2,
+        "to": "CartPricer"
+      },
+      {
+        "from": "CartPricer",
+        "message": "calculate(unitCents, qty)",
+        "step": 3,
+        "to": "PricingStrategy"
+      }
+    ],
+    "structuralRules": [
+      {
+        "abstractOrInterface": [
+          "PricingStrategy"
+        ],
+        "classes": [
+          "PricingStrategy",
+          "RegularPricing",
+          "BulkDiscountPricing",
+          "VipTierPricing",
+          "CartPricer"
+        ],
+        "id": "declare-strategy-types",
+        "kind": "require_declarations",
+        "methods": [
+          {
+            "name": "calculate",
+            "owner": "PricingStrategy"
+          },
+          {
+            "name": "setStrategy",
+            "owner": "CartPricer"
+          },
+          {
+            "name": "checkoutTotal",
+            "owner": "CartPricer"
+          }
+        ],
+        "minInterfaces": 1
+      },
+      {
+        "id": "no-tier-switch",
+        "kind": "forbid_type_dispatch",
+        "targets": [
+          "CartPricer"
+        ]
+      },
+      {
+        "forbiddenConcretes": [
+          "RegularPricing",
+          "BulkDiscountPricing",
+          "VipTierPricing"
+        ],
+        "fromClasses": [
+          "CartPricer"
+        ],
+        "id": "pricer-decoupled-from-concrete-strategies",
+        "kind": "forbid_concrete_coupling"
+      },
+      {
+        "collaboratorTypes": [
+          "PricingStrategy"
+        ],
+        "delegatedMethods": [
+          "calculate"
+        ],
+        "fromClasses": [
+          "CartPricer"
+        ],
+        "id": "pricer-delegates-to-strategy",
+        "kind": "require_delegation",
+        "minSubclasses": [
+          {
+            "base": "PricingStrategy",
+            "count": 3
+          }
+        ]
+      },
+      {
+        "classesToCheck": [
+          "CartPricer"
+        ],
+        "id": "encapsulate-pricer",
+        "kind": "require_encapsulation",
+        "requirePrivateFields": true
+      }
+    ],
+    "tradeoffs": {
+      "cons": [
+        "Clients must select or inject the desired strategy"
+      ],
+      "pros": [
+        "Swaps pricing algorithms at runtime without modifying CartPricer",
+        "Each pricing policy is independently testable"
+      ],
+      "whenToUse": "When a class needs interchangeable algorithms selected or swapped at runtime."
+    },
+    "umlGraph": {
+      "edges": [
+        {
+          "from": "RegularPricing",
+          "kind": "implements",
+          "to": "PricingStrategy"
+        },
+        {
+          "from": "BulkDiscountPricing",
+          "kind": "implements",
+          "to": "PricingStrategy"
+        },
+        {
+          "from": "VipTierPricing",
+          "kind": "implements",
+          "to": "PricingStrategy"
+        },
+        {
+          "from": "CartPricer",
+          "kind": "uses",
+          "to": "PricingStrategy"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "PricingStrategy",
+          "label": "PricingStrategy",
+          "stereotype": "interface"
+        },
+        {
+          "id": "RegularPricing",
+          "label": "RegularPricing"
+        },
+        {
+          "id": "BulkDiscountPricing",
+          "label": "BulkDiscountPricing"
+        },
+        {
+          "id": "VipTierPricing",
+          "label": "VipTierPricing"
+        },
+        {
+          "id": "CartPricer",
+          "label": "CartPricer"
+        }
+      ]
+    },
+    "version": 1
+  },
+  "difficulty": "easy",
+  "editorial": {
+    "en": "Strategy encapsulates pricing policies behind `PricingStrategy`, enabling runtime swaps without branching inside `CartPricer`.",
+    "vi": "Strategy đóng gói từng công thức tính giá trong các lớp tách biệt và cho phép `CartPricer` thay đổi hành vi động qua composition."
+  },
+  "limits": {
+    "compileMs": 20000,
+    "cpuMs": 5000,
+    "maxSourceBytes": 131072,
+    "memoryMb": 512,
+    "outputBytes": 1048576,
+    "pids": 64,
+    "wallMs": 12000
+  },
+  "mode": "design_pattern",
+  "mutantSolutions": {
+    "cpp": [
+      "#include <memory>\nclass PricingStrategy { public: virtual ~PricingStrategy() = default; virtual int calculate(int, int) const = 0; };\nclass RegularPricing : public PricingStrategy { public: int calculate(int u, int q) const override { return u * q; } };\nclass BulkDiscountPricing : public PricingStrategy { public: int calculate(int u, int q) const override { return u * q; } };\nclass VipTierPricing : public PricingStrategy { public: int calculate(int u, int q) const override { return (u * q * 80) / 100; } };\nclass CartPricer {\n    std::shared_ptr<PricingStrategy> s_;\npublic:\n    explicit CartPricer(std::shared_ptr<PricingStrategy> s) : s_(std::move(s)) {}\n    void setStrategy(std::shared_ptr<PricingStrategy> s) { s_ = std::move(s); }\n    int checkoutTotal(int u, int q) const {\n        if (dynamic_cast<VipTierPricing*>(s_.get())) return (u * q * 80) / 100;\n        else if (dynamic_cast<BulkDiscountPricing*>(s_.get())) return (u * q * 85) / 100;\n        return s_->calculate(u, q);\n    }\n};\n",
+      "#include <memory>\nclass PricingStrategy { public: virtual ~PricingStrategy() = default; virtual int calculate(int, int) const = 0; };\nclass RegularPricing : public PricingStrategy { public: int calculate(int u, int q) const override { return u * q; } };\nclass BulkDiscountPricing : public PricingStrategy { public: int calculate(int u, int q) const override { return q >= 10 ? (u * q * 85) / 100 : u * q; } };\nclass VipTierPricing : public PricingStrategy { public: int calculate(int u, int q) const override { return (u * q * 80) / 100; } };\nclass CartPricer {\n    std::shared_ptr<PricingStrategy> s_;\npublic:\n    explicit CartPricer(std::shared_ptr<PricingStrategy> s) : s_(std::move(s)) {}\n    void setStrategy(std::shared_ptr<PricingStrategy>) {}\n    int checkoutTotal(int u, int q) const { return s_->calculate(u, q); }\n};\n"
+    ],
+    "java": [
+      "interface PricingStrategy { int calculate(int u, int q); }\nclass RegularPricing implements PricingStrategy { public int calculate(int u, int q) { return u * q; } }\nclass BulkDiscountPricing implements PricingStrategy { public int calculate(int u, int q) { return u * q; } }\nclass VipTierPricing implements PricingStrategy { public int calculate(int u, int q) { return (u * q * 80) / 100; } }\nclass CartPricer {\n    private PricingStrategy s;\n    public CartPricer(PricingStrategy s) { this.s = s; }\n    public void setStrategy(PricingStrategy s) { this.s = s; }\n    public int checkoutTotal(int u, int q) {\n        if (s instanceof VipTierPricing) return (u * q * 80) / 100;\n        else if (s instanceof BulkDiscountPricing) return (u * q * 85) / 100;\n        return s.calculate(u, q);\n    }\n}\n",
+      "interface PricingStrategy { int calculate(int u, int q); }\nclass RegularPricing implements PricingStrategy { public int calculate(int u, int q) { return u * q; } }\nclass BulkDiscountPricing implements PricingStrategy { public int calculate(int u, int q) { return q >= 10 ? (u * q * 85) / 100 : u * q; } }\nclass VipTierPricing implements PricingStrategy { public int calculate(int u, int q) { return (u * q * 80) / 100; } }\nclass CartPricer {\n    private PricingStrategy s;\n    public CartPricer(PricingStrategy s) { this.s = s; }\n    public void setStrategy(PricingStrategy s) {}\n    public int checkoutTotal(int u, int q) { return s.calculate(u, q); }\n}\n"
+    ],
+    "javascript": [
+      "'use strict';\nclass PricingStrategy { calculate() {} }\nclass RegularPricing extends PricingStrategy { calculate(u, q) { return u * q; } }\nclass BulkDiscountPricing extends PricingStrategy { calculate(u, q) { return u * q; } }\nclass VipTierPricing extends PricingStrategy { calculate(u, q) { return Math.floor((u * q * 80) / 100); } }\nclass CartPricer {\n    constructor(s) { this._s = s; }\n    setStrategy(s) { this._s = s; }\n    checkoutTotal(u, q) {\n        if (this._s instanceof VipTierPricing) return Math.floor((u * q * 80) / 100);\n        else if (this._s instanceof BulkDiscountPricing) return Math.floor((u * q * 85) / 100);\n        return this._s.calculate(u, q);\n    }\n}\nmodule.exports = { PricingStrategy, RegularPricing, BulkDiscountPricing, VipTierPricing, CartPricer };\n",
+      "'use strict';\nclass PricingStrategy { calculate() { throw new Error('Abstract'); } }\nclass RegularPricing extends PricingStrategy { calculate(u, q) { return u * q; } }\nclass BulkDiscountPricing extends PricingStrategy { calculate(u, q) { return q >= 10 ? Math.floor((u * q * 85) / 100) : u * q; } }\nclass VipTierPricing extends PricingStrategy { calculate(u, q) { return Math.floor((u * q * 80) / 100); } }\nclass CartPricer {\n    constructor(s) { this._s = s; }\n    setStrategy() {}\n    checkoutTotal(u, q) { return this._s.calculate(u, q); }\n}\nmodule.exports = { PricingStrategy, RegularPricing, BulkDiscountPricing, VipTierPricing, CartPricer };\n"
+    ],
+    "python": [
+      "from abc import ABC\nclass PricingStrategy(ABC):\n    def calculate(self, u, q): raise NotImplementedError\nclass RegularPricing(PricingStrategy):\n    def calculate(self, u, q): return u * q\nclass BulkDiscountPricing(PricingStrategy):\n    def calculate(self, u, q): return u * q\nclass VipTierPricing(PricingStrategy):\n    def calculate(self, u, q): return (u * q * 80) // 100\nclass CartPricer:\n    def __init__(self, s): self._s = s\n    def setStrategy(self, s): self._s = s\n    def checkoutTotal(self, u, q):\n        if isinstance(self._s, VipTierPricing): return (u * q * 80) // 100\n        elif isinstance(self._s, BulkDiscountPricing): return (u * q * 85) // 100\n        return self._s.calculate(u, q)\n",
+      "from abc import ABC, abstractmethod\nclass PricingStrategy(ABC):\n    @abstractmethod\n    def calculate(self, u, q): raise NotImplementedError\nclass RegularPricing(PricingStrategy):\n    def calculate(self, u, q): return u * q\nclass BulkDiscountPricing(PricingStrategy):\n    def calculate(self, u, q): return (u * q * 85) // 100 if q >= 10 else u * q\nclass VipTierPricing(PricingStrategy):\n    def calculate(self, u, q): return (u * q * 80) // 100\nclass CartPricer:\n    def __init__(self, s): self._s = s\n    def setStrategy(self, s): pass\n    def checkoutTotal(self, u, q): return self._s.calculate(u, q)\n"
+    ]
+  },
+  "provenance": {
+    "author": "CodeNavi",
+    "license": "CC0-1.0",
+    "origin": "CodeNavi Design Pattern Studio"
+  },
+  "referenceSolutions": {
+    "cpp": "#include <memory>\n\nclass PricingStrategy {\npublic:\n    virtual ~PricingStrategy() = default;\n    virtual int calculate(int unitCents, int qty) const = 0;\n};\n\nclass RegularPricing : public PricingStrategy {\npublic:\n    int calculate(int unitCents, int qty) const override { return unitCents * qty; }\n};\n\nclass BulkDiscountPricing : public PricingStrategy {\npublic:\n    int calculate(int unitCents, int qty) const override {\n        return qty >= 10 ? (unitCents * qty * 85) / 100 : unitCents * qty;\n    }\n};\n\nclass VipTierPricing : public PricingStrategy {\npublic:\n    int calculate(int unitCents, int qty) const override { return (unitCents * qty * 80) / 100; }\n};\n\nclass CartPricer {\n    std::shared_ptr<PricingStrategy> strategy_;\npublic:\n    explicit CartPricer(std::shared_ptr<PricingStrategy> strategy) : strategy_(std::move(strategy)) {}\n    void setStrategy(std::shared_ptr<PricingStrategy> strategy) { strategy_ = std::move(strategy); }\n    int checkoutTotal(int unitCents, int qty) const { return strategy_->calculate(unitCents, qty); }\n};\n",
+    "java": "interface PricingStrategy {\n    int calculate(int unitCents, int qty);\n}\n\nclass RegularPricing implements PricingStrategy {\n    public int calculate(int unitCents, int qty) { return unitCents * qty; }\n}\n\nclass BulkDiscountPricing implements PricingStrategy {\n    public int calculate(int unitCents, int qty) {\n        return qty >= 10 ? (unitCents * qty * 85) / 100 : unitCents * qty;\n    }\n}\n\nclass VipTierPricing implements PricingStrategy {\n    public int calculate(int unitCents, int qty) { return (unitCents * qty * 80) / 100; }\n}\n\nclass CartPricer {\n    private PricingStrategy strategy;\n    public CartPricer(PricingStrategy strategy) { this.strategy = strategy; }\n    public void setStrategy(PricingStrategy strategy) { this.strategy = strategy; }\n    public int checkoutTotal(int unitCents, int qty) { return strategy.calculate(unitCents, qty); }\n}\n",
+    "javascript": "'use strict';\nclass PricingStrategy {\n    calculate() { throw new Error('Abstract'); }\n}\nclass RegularPricing extends PricingStrategy {\n    calculate(unitCents, qty) { return unitCents * qty; }\n}\nclass BulkDiscountPricing extends PricingStrategy {\n    calculate(unitCents, qty) {\n        return qty >= 10 ? Math.floor((unitCents * qty * 85) / 100) : unitCents * qty;\n    }\n}\nclass VipTierPricing extends PricingStrategy {\n    calculate(unitCents, qty) { return Math.floor((unitCents * qty * 80) / 100); }\n}\nclass CartPricer {\n    constructor(strategy) { this._strategy = strategy; }\n    setStrategy(strategy) { this._strategy = strategy; }\n    checkoutTotal(unitCents, qty) { return this._strategy.calculate(unitCents, qty); }\n}\nmodule.exports = { PricingStrategy, RegularPricing, BulkDiscountPricing, VipTierPricing, CartPricer };\n",
+    "python": "from abc import ABC, abstractmethod\n\nclass PricingStrategy(ABC):\n    @abstractmethod\n    def calculate(self, unitCents, qty): raise NotImplementedError\n\nclass RegularPricing(PricingStrategy):\n    def calculate(self, unitCents, qty): return unitCents * qty\n\nclass BulkDiscountPricing(PricingStrategy):\n    def calculate(self, unitCents, qty):\n        return (unitCents * qty * 85) // 100 if qty >= 10 else unitCents * qty\n\nclass VipTierPricing(PricingStrategy):\n    def calculate(self, unitCents, qty): return (unitCents * qty * 80) // 100\n\nclass CartPricer:\n    def __init__(self, strategy):\n        self._strategy = strategy\n\n    def setStrategy(self, strategy):\n        self._strategy = strategy\n\n    def checkoutTotal(self, unitCents, qty):\n        return self._strategy.calculate(unitCents, qty)\n"
+  },
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "samples": [
+    {
+      "expected": 1600,
+      "input": {
+        "qty": 2,
+        "tier": "vip",
+        "unitCents": 1000
+      }
+    }
+  ],
+  "starterCode": {
+    "cpp": "#include <string>\nclass CartPricer {\npublic:\n    int checkoutTotal(const std::string& tier, int unitCents, int qty) {\n        if (tier == \"vip\") return (unitCents * qty * 80) / 100;\n        else if (tier == \"bulk\" && qty >= 10) return (unitCents * qty * 85) / 100;\n        return unitCents * qty;\n    }\n};\n",
+    "java": "class CartPricer {\n    public int checkoutTotal(String tier, int unitCents, int qty) {\n        if (\"vip\".equals(tier)) return (unitCents * qty * 80) / 100;\n        else if (\"bulk\".equals(tier) && qty >= 10) return (unitCents * qty * 85) / 100;\n        return unitCents * qty;\n    }\n}\n",
+    "javascript": "'use strict';\nclass CartPricer {\n    checkoutTotal(tier, unitCents, qty) {\n        if (tier === 'vip') return Math.floor((unitCents * qty * 80) / 100);\n        else if (tier === 'bulk' && qty >= 10) return Math.floor((unitCents * qty * 85) / 100);\n        return unitCents * qty;\n    }\n}\nmodule.exports = { CartPricer };\n",
+    "python": "class CartPricer:\n    def checkoutTotal(self, tier, unitCents, qty):\n        if tier == \"vip\": return (unitCents * qty * 80) // 100\n        elif tier == \"bulk\" and qty >= 10: return (unitCents * qty * 85) // 100\n        return unitCents * qty\n"
+  },
+  "statement": {
+    "en": "Refactor `CartPricer` to **Strategy**: `PricingStrategy` (`calculate(unitCents, qty)`), `RegularPricing`, `BulkDiscountPricing`, `VipTierPricing`, and `CartPricer` supporting runtime `setStrategy()`.",
+    "vi": "`CartPricer` hiện đang dùng `switch`/`if-else` theo chuỗi `tier` (`\"regular\"`, `\"bulk\"`, `\"vip\"`). Hãy tái cấu trúc theo **Strategy**:\n- `PricingStrategy`: `calculate(unitCents, qty)` trả về tổng tiền nguyên (integer cents).\n- `RegularPricing`: `unitCents * qty`.\n- `BulkDiscountPricing`: giảm 15% (`* 85 / 100`) khi `qty >= 10`, ngược lại `unitCents * qty`.\n- `VipTierPricing`: giảm 20% (`* 80 / 100`).\n- `CartPricer` đóng gói strategy hiện tại, hỗ trợ `setStrategy(s)` tại runtime và `checkoutTotal(unitCents, qty)`."
+  },
+  "tags": [
+    "design-pattern",
+    "behavioral",
+    "strategy",
+    "ocp"
+  ],
+  "testcases": [
+    {
+      "expected": 1600,
+      "hidden": false,
+      "id": "case-01",
+      "input": {
+        "qty": 2,
+        "tier": "vip",
+        "unitCents": 1000
+      }
+    },
+    {
+      "expected": 850,
+      "hidden": true,
+      "id": "case-02",
+      "input": {
+        "qty": 10,
+        "tier": "bulk",
+        "unitCents": 100
+      }
+    }
+  ],
+  "title": "Strategy: Động cơ tính giá linh hoạt"
+}

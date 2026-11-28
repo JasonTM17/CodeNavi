@@ -1,0 +1,318 @@
+{
+  "contractVersion": 1,
+  "designPattern": {
+    "antiPattern": {
+      "name": "Status String Switch",
+      "smell": "OrderContext switches on string status in every transition method"
+    },
+    "patternFamily": "behavioral",
+    "patternId": "state-order-lifecycle",
+    "patternName": "State",
+    "phases": {
+      "phaseA": {
+        "description": "Valid order lifecycle transitions succeed cleanly.",
+        "driver": {
+          "cpp": {
+            "body": "\nOrderContext o;\nassertEq(o.stateName(), std::string(\"PENDING\"));\ncheck(o.pay());\nassertEq(o.stateName(), std::string(\"PAID\"));\ncheck(o.ship());\nassertEq(o.stateName(), std::string(\"SHIPPED\"));\n"
+          },
+          "java": {
+            "body": "\nOrderContext o = new OrderContext();\nassertEq.accept(o.stateName(), \"PENDING\");\ncheck.accept(o.pay());\nassertEq.accept(o.stateName(), \"PAID\");\ncheck.accept(o.ship());\nassertEq.accept(o.stateName(), \"SHIPPED\");\n"
+          },
+          "javascript": "\nconst o = new sub.OrderContext();\nassertEq(o.stateName(), 'PENDING');\ncheck(o.pay());\nassertEq(o.stateName(), 'PAID');\ncheck(o.ship());\nassertEq(o.stateName(), 'SHIPPED');\n",
+          "python": "\no = sub.OrderContext()\nassertEq(o.stateName(), \"PENDING\")\ncheck(o.pay())\nassertEq(o.stateName(), \"PAID\")\ncheck(o.ship())\nassertEq(o.stateName(), \"SHIPPED\")\n"
+        },
+        "title": "Phase A: Functional Parity",
+        "totalCount": 4
+      },
+      "phaseB": {
+        "description": "Illegal transitions return false and preserve current state.",
+        "driver": {
+          "cpp": {
+            "body": "\nOrderContext o;\ncheck(!o.ship());\nassertEq(o.stateName(), std::string(\"PENDING\"));\ncheck(o.cancel());\nassertEq(o.stateName(), std::string(\"CANCELLED\"));\ncheck(!o.pay() && o.stateName() == \"CANCELLED\");\n"
+          },
+          "java": {
+            "body": "\nOrderContext o = new OrderContext();\ncheck.accept(!o.ship());\nassertEq.accept(o.stateName(), \"PENDING\");\ncheck.accept(o.cancel());\nassertEq.accept(o.stateName(), \"CANCELLED\");\ncheck.accept(!o.pay() && \"CANCELLED\".equals(o.stateName()));\n"
+          },
+          "javascript": "\nconst o = new sub.OrderContext();\ncheck(!o.ship());\nassertEq(o.stateName(), 'PENDING');\ncheck(o.cancel());\nassertEq(o.stateName(), 'CANCELLED');\ncheck(!o.pay() && o.stateName() === 'CANCELLED');\n",
+          "python": "\no = sub.OrderContext()\ncheck(not o.ship())\nassertEq(o.stateName(), \"PENDING\")\ncheck(o.cancel())\nassertEq(o.stateName(), \"CANCELLED\")\ncheck(not o.pay() and o.stateName() == \"CANCELLED\")\n"
+        },
+        "title": "Phase B: Illegal Transition Rejection Invariant",
+        "totalCount": 4
+      },
+      "phaseC": {
+        "description": "Injects a custom OnHoldState into OrderContext.",
+        "harness": {
+          "cpp": {
+            "body": "\nOrderContext o;\no.setState(std::make_shared<OnHoldState>());\nassertEq(o.stateName(), std::string(\"ON_HOLD\"));\ncheck(!o.ship());\ncheck(o.pay() && o.stateName() == \"PAID\");\n",
+            "decl": "\nclass OnHoldState : public OrderState {\npublic:\n    std::string name() const override { return \"ON_HOLD\"; }\n    bool pay(OrderContext& ctx) override { ctx.setState(std::make_shared<PaidState>()); return true; }\n    bool ship(OrderContext&) override { return false; }\n    bool cancel(OrderContext& ctx) override { ctx.setState(std::make_shared<CancelledState>()); return true; }\n};\n"
+          },
+          "java": {
+            "body": "\nOrderContext o = new OrderContext();\no.setState(new OnHoldState());\nassertEq.accept(o.stateName(), \"ON_HOLD\");\ncheck.accept(!o.ship());\ncheck.accept(o.pay() && \"PAID\".equals(o.stateName()));\n",
+            "decl": "\n    static class OnHoldState implements OrderState {\n        public String name() { return \"ON_HOLD\"; }\n        public boolean pay(OrderContext ctx) { ctx.setState(new PaidState()); return true; }\n        public boolean ship(OrderContext ctx) { return false; }\n        public boolean cancel(OrderContext ctx) { ctx.setState(new CancelledState()); return true; }\n    }\n"
+          },
+          "javascript": "\nclass OnHoldState extends sub.OrderState {\n    name() { return 'ON_HOLD'; }\n    pay(ctx) { ctx.setState(new sub.PaidState()); return true; }\n    ship() { return false; }\n    cancel(ctx) { ctx.setState(new sub.CancelledState()); return true; }\n}\nconst o = new sub.OrderContext();\no.setState(new OnHoldState());\nassertEq(o.stateName(), 'ON_HOLD');\ncheck(!o.ship());\ncheck(o.pay() && o.stateName() === 'PAID');\n",
+          "python": "\nclass OnHoldState(sub.OrderState):\n    def name(self): return \"ON_HOLD\"\n    def pay(self, ctx): ctx.setState(sub.PaidState()); return True\n    def ship(self, ctx): return False\n    def cancel(self, ctx): ctx.setState(sub.CancelledState()); return True\n\no = sub.OrderContext()\no.setState(OnHoldState())\nassertEq(o.stateName(), \"ON_HOLD\")\ncheck(not o.ship())\ncheck(o.pay() and o.stateName() == \"PAID\")\n"
+        },
+        "title": "Phase C: OCP OnHoldState Probe",
+        "totalCount": 3
+      }
+    },
+    "sequenceSteps": [
+      {
+        "from": "Client",
+        "message": "pay()",
+        "step": 1,
+        "to": "OrderContext"
+      },
+      {
+        "from": "OrderContext",
+        "message": "pay(this) -> setState(nextState)",
+        "step": 2,
+        "to": "OrderState"
+      }
+    ],
+    "structuralRules": [
+      {
+        "abstractOrInterface": [
+          "OrderState"
+        ],
+        "classes": [
+          "OrderState",
+          "PendingState",
+          "PaidState",
+          "ShippedState",
+          "CancelledState",
+          "OrderContext"
+        ],
+        "id": "declare-state-types",
+        "kind": "require_declarations",
+        "methods": [
+          {
+            "name": "pay",
+            "owner": "OrderState"
+          },
+          {
+            "name": "ship",
+            "owner": "OrderState"
+          },
+          {
+            "name": "cancel",
+            "owner": "OrderState"
+          },
+          {
+            "name": "setState",
+            "owner": "OrderContext"
+          }
+        ],
+        "minInterfaces": 1
+      },
+      {
+        "id": "no-status-switch-in-context",
+        "kind": "forbid_type_dispatch",
+        "targets": [
+          "OrderContext"
+        ]
+      },
+      {
+        "collaboratorTypes": [
+          "OrderState"
+        ],
+        "delegatedMethods": [
+          "pay",
+          "ship",
+          "cancel",
+          "name"
+        ],
+        "fromClasses": [
+          "OrderContext"
+        ],
+        "id": "context-delegates-to-state",
+        "kind": "require_delegation",
+        "minSubclasses": [
+          {
+            "base": "OrderState",
+            "count": 4
+          }
+        ]
+      },
+      {
+        "classesToCheck": [
+          "OrderContext"
+        ],
+        "forbiddenPublicFields": [
+          "status",
+          "state"
+        ],
+        "id": "encapsulate-order-context",
+        "kind": "require_encapsulation",
+        "requirePrivateFields": true
+      }
+    ],
+    "tradeoffs": {
+      "cons": [
+        "Increases number of state classes"
+      ],
+      "pros": [
+        "Eliminates status switch statements across transitions",
+        "Makes illegal transitions explicit per state class"
+      ],
+      "whenToUse": "When an object changes behavior drastically depending on its lifecycle state."
+    },
+    "umlGraph": {
+      "edges": [
+        {
+          "from": "PendingState",
+          "kind": "implements",
+          "to": "OrderState"
+        },
+        {
+          "from": "PaidState",
+          "kind": "implements",
+          "to": "OrderState"
+        },
+        {
+          "from": "ShippedState",
+          "kind": "implements",
+          "to": "OrderState"
+        },
+        {
+          "from": "CancelledState",
+          "kind": "implements",
+          "to": "OrderState"
+        },
+        {
+          "from": "OrderContext",
+          "kind": "owns",
+          "to": "OrderState"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "OrderState",
+          "label": "OrderState",
+          "stereotype": "interface"
+        },
+        {
+          "id": "PendingState",
+          "label": "PendingState"
+        },
+        {
+          "id": "PaidState",
+          "label": "PaidState"
+        },
+        {
+          "id": "ShippedState",
+          "label": "ShippedState"
+        },
+        {
+          "id": "CancelledState",
+          "label": "CancelledState"
+        },
+        {
+          "id": "OrderContext",
+          "label": "OrderContext"
+        }
+      ]
+    },
+    "version": 1
+  },
+  "difficulty": "hard",
+  "editorial": {
+    "en": "State isolates per-state transition rules in concrete `OrderState` classes while `OrderContext` simply delegates.",
+    "vi": "State tách mỗi trạng thái thành lớp riêng thực thi `OrderState`, loại bỏ hoàn toàn các nhánh `switch` trong `OrderContext`."
+  },
+  "limits": {
+    "compileMs": 20000,
+    "cpuMs": 5000,
+    "maxSourceBytes": 131072,
+    "memoryMb": 512,
+    "outputBytes": 1048576,
+    "pids": 64,
+    "wallMs": 12000
+  },
+  "mode": "design_pattern",
+  "mutantSolutions": {
+    "cpp": [
+      "#include <memory>\n#include <string>\nclass OrderContext;\nclass OrderState { public: virtual ~OrderState() = default; virtual std::string name() const = 0; virtual bool pay(OrderContext&) = 0; virtual bool ship(OrderContext&) = 0; virtual bool cancel(OrderContext&) = 0; };\nclass ShippedState : public OrderState { public: std::string name() const override { return \"SHIPPED\"; } bool pay(OrderContext&) override { return false; } bool ship(OrderContext&) override { return false; } bool cancel(OrderContext&) override { return false; } };\nclass CancelledState : public OrderState { public: std::string name() const override { return \"CANCELLED\"; } bool pay(OrderContext&) override { return false; } bool ship(OrderContext&) override { return false; } bool cancel(OrderContext&) override { return false; } };\nclass PaidState : public OrderState { public: std::string name() const override { return \"PAID\"; } bool pay(OrderContext&) override { return false; } bool ship(OrderContext&) override { return true; } bool cancel(OrderContext&) override { return true; } };\nclass PendingState : public OrderState { public: std::string name() const override { return \"PENDING\"; } bool pay(OrderContext&) override { return true; } bool ship(OrderContext&) override { return false; } bool cancel(OrderContext&) override { return true; } };\nclass OrderContext {\n    std::shared_ptr<OrderState> s_ = std::make_shared<PendingState>();\npublic:\n    void setState(std::shared_ptr<OrderState> s) { s_ = std::move(s); }\n    std::string stateName() const { return s_->name(); }\n    bool pay() {\n        if (s_->name() == \"PENDING\") { s_ = std::make_shared<PaidState>(); return true; }\n        else if (s_->name() == \"PAID\") return false;\n        return false;\n    }\n    bool ship() { return s_->ship(*this); }\n    bool cancel() { return s_->cancel(*this); }\n};\n",
+      "#include <memory>\n#include <string>\nclass OrderContext;\nclass OrderState { public: virtual ~OrderState() = default; virtual std::string name() const = 0; virtual bool pay(OrderContext&) = 0; virtual bool ship(OrderContext&) = 0; virtual bool cancel(OrderContext&) = 0; };\nclass OrderContext {\n    std::shared_ptr<OrderState> state_;\npublic:\n    OrderContext();\n    void setState(std::shared_ptr<OrderState> s) { state_ = std::move(s); }\n    std::string stateName() const { return state_->name(); }\n    bool pay() { return state_->pay(*this); }\n    bool ship() { return state_->ship(*this); }\n    bool cancel() { return state_->cancel(*this); }\n};\nclass ShippedState : public OrderState { public: std::string name() const override { return \"SHIPPED\"; } bool pay(OrderContext&) override { return false; } bool ship(OrderContext&) override { return false; } bool cancel(OrderContext&) override { return false; } };\nclass CancelledState : public OrderState { public: std::string name() const override { return \"CANCELLED\"; } bool pay(OrderContext&) override { return false; } bool ship(OrderContext&) override { return false; } bool cancel(OrderContext&) override { return false; } };\nclass PaidState : public OrderState { public: std::string name() const override { return \"PAID\"; } bool pay(OrderContext&) override { return false; } bool ship(OrderContext& c) override { c.setState(std::make_shared<ShippedState>()); return true; } bool cancel(OrderContext& c) override { c.setState(std::make_shared<CancelledState>()); return true; } };\nclass PendingState : public OrderState { public: std::string name() const override { return \"PENDING\"; } bool pay(OrderContext& c) override { c.setState(std::make_shared<PaidState>()); return true; } bool ship(OrderContext& c) override { c.setState(std::make_shared<ShippedState>()); return true; } bool cancel(OrderContext& c) override { c.setState(std::make_shared<CancelledState>()); return true; } };\ninline OrderContext::OrderContext() : state_(std::make_shared<PendingState>()) {}\n"
+    ],
+    "java": [
+      "interface OrderState { String name(); boolean pay(OrderContext c); boolean ship(OrderContext c); boolean cancel(OrderContext c); }\nclass ShippedState implements OrderState { public String name() { return \"SHIPPED\"; } public boolean pay(OrderContext c) { return false; } public boolean ship(OrderContext c) { return false; } public boolean cancel(OrderContext c) { return false; } }\nclass CancelledState implements OrderState { public String name() { return \"CANCELLED\"; } public boolean pay(OrderContext c) { return false; } public boolean ship(OrderContext c) { return false; } public boolean cancel(OrderContext c) { return false; } }\nclass PaidState implements OrderState { public String name() { return \"PAID\"; } public boolean pay(OrderContext c) { return false; } public boolean ship(OrderContext c) { return true; } public boolean cancel(OrderContext c) { return true; } }\nclass PendingState implements OrderState { public String name() { return \"PENDING\"; } public boolean pay(OrderContext c) { return true; } public boolean ship(OrderContext c) { return false; } public boolean cancel(OrderContext c) { return true; } }\nclass OrderContext {\n    private OrderState s = new PendingState();\n    public void setState(OrderState s) { this.s = s; }\n    public String stateName() { return s.name(); }\n    public boolean pay() {\n        if (\"PENDING\".equals(s.name())) { s = new PaidState(); return true; }\n        else if (\"PAID\".equals(s.name())) return false;\n        return false;\n    }\n    public boolean ship() { return s.ship(this); }\n    public boolean cancel() { return s.cancel(this); }\n}\n",
+      "interface OrderState { String name(); boolean pay(OrderContext c); boolean ship(OrderContext c); boolean cancel(OrderContext c); }\nclass ShippedState implements OrderState { public String name() { return \"SHIPPED\"; } public boolean pay(OrderContext c) { return false; } public boolean ship(OrderContext c) { return false; } public boolean cancel(OrderContext c) { return false; } }\nclass CancelledState implements OrderState { public String name() { return \"CANCELLED\"; } public boolean pay(OrderContext c) { return false; } public boolean ship(OrderContext c) { return false; } public boolean cancel(OrderContext c) { return false; } }\nclass PaidState implements OrderState { public String name() { return \"PAID\"; } public boolean pay(OrderContext c) { return false; } public boolean ship(OrderContext c) { c.setState(new ShippedState()); return true; } public boolean cancel(OrderContext c) { c.setState(new CancelledState()); return true; } }\nclass PendingState implements OrderState { public String name() { return \"PENDING\"; } public boolean pay(OrderContext c) { c.setState(new PaidState()); return true; } public boolean ship(OrderContext c) { c.setState(new ShippedState()); return true; } public boolean cancel(OrderContext c) { c.setState(new CancelledState()); return true; } }\nclass OrderContext {\n    private OrderState s = new PendingState();\n    public void setState(OrderState s) { this.s = s; }\n    public String stateName() { return s.name(); }\n    public boolean pay() { return s.pay(this); }\n    public boolean ship() { return s.ship(this); }\n    public boolean cancel() { return s.cancel(this); }\n}\n"
+    ],
+    "javascript": [
+      "'use strict';\nclass OrderState { name() {} pay() {} ship() {} cancel() {} }\nclass ShippedState extends OrderState { name() { return 'SHIPPED'; } }\nclass CancelledState extends OrderState { name() { return 'CANCELLED'; } }\nclass PaidState extends OrderState { name() { return 'PAID'; } }\nclass PendingState extends OrderState { name() { return 'PENDING'; } }\nclass OrderContext {\n    constructor() { this._s = new PendingState(); }\n    setState(s) { this._s = s; }\n    stateName() { return this._s.name(); }\n    pay() {\n        if (this._s.name() === 'PENDING') { this._s = new PaidState(); return true; }\n        else if (this._s.name() === 'PAID') return false;\n        return false;\n    }\n    ship() { return false; }\n    cancel() { return false; }\n}\nmodule.exports = { OrderState, PendingState, PaidState, ShippedState, CancelledState, OrderContext };\n",
+      "'use strict';\nclass OrderState { name() { throw new Error('Abstract'); } pay() {} ship() {} cancel() {} }\nclass ShippedState extends OrderState { name() { return 'SHIPPED'; } pay() { return false; } ship() { return false; } cancel() { return false; } }\nclass CancelledState extends OrderState { name() { return 'CANCELLED'; } pay() { return false; } ship() { return false; } cancel() { return false; } }\nclass PaidState extends OrderState { name() { return 'PAID'; } pay() { return false; } ship(c) { c.setState(new ShippedState()); return true; } cancel(c) { c.setState(new CancelledState()); return true; } }\nclass PendingState extends OrderState { name() { return 'PENDING'; } pay(c) { c.setState(new PaidState()); return true; } ship(c) { c.setState(new ShippedState()); return true; } cancel(c) { c.setState(new CancelledState()); return true; } }\nclass OrderContext {\n    constructor() { this._s = new PendingState(); }\n    setState(s) { this._s = s; }\n    stateName() { return this._s.name(); }\n    pay() { return this._s.pay(this); }\n    ship() { return this._s.ship(this); }\n    cancel() { return this._s.cancel(this); }\n}\nmodule.exports = { OrderState, PendingState, PaidState, ShippedState, CancelledState, OrderContext };\n"
+    ],
+    "python": [
+      "from abc import ABC\nclass OrderState(ABC): pass\nclass ShippedState(OrderState):\n    def name(self): return \"SHIPPED\"\nclass CancelledState(OrderState):\n    def name(self): return \"CANCELLED\"\nclass PaidState(OrderState):\n    def name(self): return \"PAID\"\nclass PendingState(OrderState):\n    def name(self): return \"PENDING\"\nclass OrderContext:\n    def __init__(self): self._s = PendingState()\n    def setState(self, s): self._s = s\n    def stateName(self): return self._s.name()\n    def pay(self):\n        if self._s.name() == \"PENDING\": self._s = PaidState(); return True\n        elif self._s.name() == \"PAID\": return False\n        return False\n    def ship(self): return False\n    def cancel(self): return False\n",
+      "from abc import ABC, abstractmethod\nclass OrderState(ABC):\n    @abstractmethod\n    def name(self): raise NotImplementedError\n    @abstractmethod\n    def pay(self, c): raise NotImplementedError\n    @abstractmethod\n    def ship(self, c): raise NotImplementedError\n    @abstractmethod\n    def cancel(self, c): raise NotImplementedError\nclass ShippedState(OrderState):\n    def name(self): return \"SHIPPED\"\n    def pay(self, c): return False\n    def ship(self, c): return False\n    def cancel(self, c): return False\nclass CancelledState(OrderState):\n    def name(self): return \"CANCELLED\"\n    def pay(self, c): return False\n    def ship(self, c): return False\n    def cancel(self, c): return False\nclass PaidState(OrderState):\n    def name(self): return \"PAID\"\n    def pay(self, c): return False\n    def ship(self, c): c.setState(ShippedState()); return True\n    def cancel(self, c): c.setState(CancelledState()); return True\nclass PendingState(OrderState):\n    def name(self): return \"PENDING\"\n    def pay(self, c): c.setState(PaidState()); return True\n    def ship(self, c): c.setState(ShippedState()); return True\n    def cancel(self, c): c.setState(CancelledState()); return True\nclass OrderContext:\n    def __init__(self): self._s = PendingState()\n    def setState(self, s): self._s = s\n    def stateName(self): return self._s.name()\n    def pay(self): return self._s.pay(self)\n    def ship(self): return self._s.ship(self)\n    def cancel(self): return self._s.cancel(self)\n"
+    ]
+  },
+  "provenance": {
+    "author": "CodeNavi",
+    "license": "CC0-1.0",
+    "origin": "CodeNavi Design Pattern Studio"
+  },
+  "referenceSolutions": {
+    "cpp": "#include <memory>\n#include <string>\n\nclass OrderContext;\n\nclass OrderState {\npublic:\n    virtual ~OrderState() = default;\n    virtual std::string name() const = 0;\n    virtual bool pay(OrderContext& ctx) = 0;\n    virtual bool ship(OrderContext& ctx) = 0;\n    virtual bool cancel(OrderContext& ctx) = 0;\n};\n\nclass OrderContext {\n    std::shared_ptr<OrderState> state_;\npublic:\n    OrderContext();\n    void setState(std::shared_ptr<OrderState> s) { state_ = std::move(s); }\n    std::string stateName() const;\n    bool pay();\n    bool ship();\n    bool cancel();\n};\n\nclass ShippedState : public OrderState {\npublic:\n    std::string name() const override { return \"SHIPPED\"; }\n    bool pay(OrderContext&) override { return false; }\n    bool ship(OrderContext&) override { return false; }\n    bool cancel(OrderContext&) override { return false; }\n};\n\nclass CancelledState : public OrderState {\npublic:\n    std::string name() const override { return \"CANCELLED\"; }\n    bool pay(OrderContext&) override { return false; }\n    bool ship(OrderContext&) override { return false; }\n    bool cancel(OrderContext&) override { return false; }\n};\n\nclass PaidState : public OrderState {\npublic:\n    std::string name() const override { return \"PAID\"; }\n    bool pay(OrderContext&) override { return false; }\n    bool ship(OrderContext& ctx) override { ctx.setState(std::make_shared<ShippedState>()); return true; }\n    bool cancel(OrderContext& ctx) override { ctx.setState(std::make_shared<CancelledState>()); return true; }\n};\n\nclass PendingState : public OrderState {\npublic:\n    std::string name() const override { return \"PENDING\"; }\n    bool pay(OrderContext& ctx) override { ctx.setState(std::make_shared<PaidState>()); return true; }\n    bool ship(OrderContext&) override { return false; }\n    bool cancel(OrderContext& ctx) override { ctx.setState(std::make_shared<CancelledState>()); return true; }\n};\n\ninline OrderContext::OrderContext() : state_(std::make_shared<PendingState>()) {}\ninline std::string OrderContext::stateName() const { return state_->name(); }\ninline bool OrderContext::pay() { return state_->pay(*this); }\ninline bool OrderContext::ship() { return state_->ship(*this); }\ninline bool OrderContext::cancel() { return state_->cancel(*this); }\n",
+    "java": "interface OrderState {\n    String name();\n    boolean pay(OrderContext ctx);\n    boolean ship(OrderContext ctx);\n    boolean cancel(OrderContext ctx);\n}\n\nclass ShippedState implements OrderState {\n    public String name() { return \"SHIPPED\"; }\n    public boolean pay(OrderContext ctx) { return false; }\n    public boolean ship(OrderContext ctx) { return false; }\n    public boolean cancel(OrderContext ctx) { return false; }\n}\n\nclass CancelledState implements OrderState {\n    public String name() { return \"CANCELLED\"; }\n    public boolean pay(OrderContext ctx) { return false; }\n    public boolean ship(OrderContext ctx) { return false; }\n    public boolean cancel(OrderContext ctx) { return false; }\n}\n\nclass PaidState implements OrderState {\n    public String name() { return \"PAID\"; }\n    public boolean pay(OrderContext ctx) { return false; }\n    public boolean ship(OrderContext ctx) { ctx.setState(new ShippedState()); return true; }\n    public boolean cancel(OrderContext ctx) { ctx.setState(new CancelledState()); return true; }\n}\n\nclass PendingState implements OrderState {\n    public String name() { return \"PENDING\"; }\n    public boolean pay(OrderContext ctx) { ctx.setState(new PaidState()); return true; }\n    public boolean ship(OrderContext ctx) { return false; }\n    public boolean cancel(OrderContext ctx) { ctx.setState(new CancelledState()); return true; }\n}\n\nclass OrderContext {\n    private OrderState state = new PendingState();\n    public void setState(OrderState s) { this.state = s; }\n    public String stateName() { return state.name(); }\n    public boolean pay() { return state.pay(this); }\n    public boolean ship() { return state.ship(this); }\n    public boolean cancel() { return state.cancel(this); }\n}\n",
+    "javascript": "'use strict';\nclass OrderState {\n    name() { throw new Error('Abstract'); }\n    pay() { throw new Error('Abstract'); }\n    ship() { throw new Error('Abstract'); }\n    cancel() { throw new Error('Abstract'); }\n}\nclass ShippedState extends OrderState {\n    name() { return 'SHIPPED'; }\n    pay() { return false; }\n    ship() { return false; }\n    cancel() { return false; }\n}\nclass CancelledState extends OrderState {\n    name() { return 'CANCELLED'; }\n    pay() { return false; }\n    ship() { return false; }\n    cancel() { return false; }\n}\nclass PaidState extends OrderState {\n    name() { return 'PAID'; }\n    pay() { return false; }\n    ship(ctx) { ctx.setState(new ShippedState()); return true; }\n    cancel(ctx) { ctx.setState(new CancelledState()); return true; }\n}\nclass PendingState extends OrderState {\n    name() { return 'PENDING'; }\n    pay(ctx) { ctx.setState(new PaidState()); return true; }\n    ship() { return false; }\n    cancel(ctx) { ctx.setState(new CancelledState()); return true; }\n}\nclass OrderContext {\n    constructor() { this._state = new PendingState(); }\n    setState(s) { this._state = s; }\n    stateName() { return this._state.name(); }\n    pay() { return this._state.pay(this); }\n    ship() { return this._state.ship(this); }\n    cancel() { return this._state.cancel(this); }\n}\nmodule.exports = { OrderState, PendingState, PaidState, ShippedState, CancelledState, OrderContext };\n",
+    "python": "from abc import ABC, abstractmethod\n\nclass OrderState(ABC):\n    @abstractmethod\n    def name(self): raise NotImplementedError\n    @abstractmethod\n    def pay(self, ctx): raise NotImplementedError\n    @abstractmethod\n    def ship(self, ctx): raise NotImplementedError\n    @abstractmethod\n    def cancel(self, ctx): raise NotImplementedError\n\nclass ShippedState(OrderState):\n    def name(self): return \"SHIPPED\"\n    def pay(self, ctx): return False\n    def ship(self, ctx): return False\n    def cancel(self, ctx): return False\n\nclass CancelledState(OrderState):\n    def name(self): return \"CANCELLED\"\n    def pay(self, ctx): return False\n    def ship(self, ctx): return False\n    def cancel(self, ctx): return False\n\nclass PaidState(OrderState):\n    def name(self): return \"PAID\"\n    def pay(self, ctx): return False\n    def ship(self, ctx): ctx.setState(ShippedState()); return True\n    def cancel(self, ctx): ctx.setState(CancelledState()); return True\n\nclass PendingState(OrderState):\n    def name(self): return \"PENDING\"\n    def pay(self, ctx): ctx.setState(PaidState()); return True\n    def ship(self, ctx): return False\n    def cancel(self, ctx): ctx.setState(CancelledState()); return True\n\nclass OrderContext:\n    def __init__(self): self._state = PendingState()\n    def setState(self, s): self._state = s\n    def stateName(self): return self._state.name()\n    def pay(self): return self._state.pay(self)\n    def ship(self): return self._state.ship(self)\n    def cancel(self): return self._state.cancel(self)\n"
+  },
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "samples": [
+    {
+      "expected": "SHIPPED",
+      "input": {
+        "actions": [
+          "pay",
+          "ship"
+        ]
+      }
+    }
+  ],
+  "starterCode": {
+    "cpp": "#include <string>\nclass OrderContext {\npublic:\n    std::string status = \"PENDING\";\n    bool pay() {\n        if (status == \"PENDING\") { status = \"PAID\"; return true; }\n        return false;\n    }\n    bool ship() {\n        if (status == \"PAID\") { status = \"SHIPPED\"; return true; }\n        return false;\n    }\n    bool cancel() {\n        if (status == \"PENDING\" || status == \"PAID\") { status = \"CANCELLED\"; return true; }\n        return false;\n    }\n};\n",
+    "java": "class OrderContext {\n    public String status = \"PENDING\";\n    public boolean pay() { if (\"PENDING\".equals(status)) { status = \"PAID\"; return true; } return false; }\n    public boolean ship() { if (\"PAID\".equals(status)) { status = \"SHIPPED\"; return true; } return false; }\n    public boolean cancel() { if (\"PENDING\".equals(status) || \"PAID\".equals(status)) { status = \"CANCELLED\"; return true; } return false; }\n}\n",
+    "javascript": "'use strict';\nclass OrderContext {\n    constructor() { this.status = 'PENDING'; }\n    pay() { if (this.status === 'PENDING') { this.status = 'PAID'; return true; } return false; }\n    ship() { if (this.status === 'PAID') { this.status = 'SHIPPED'; return true; } return false; }\n    cancel() { if (this.status === 'PENDING' || this.status === 'PAID') { this.status = 'CANCELLED'; return true; } return false; }\n}\nmodule.exports = { OrderContext };\n",
+    "python": "class OrderContext:\n    def __init__(self): self.status = \"PENDING\"\n    def pay(self):\n        if self.status == \"PENDING\": self.status = \"PAID\"; return True\n        return False\n    def ship(self):\n        if self.status == \"PAID\": self.status = \"SHIPPED\"; return True\n        return False\n    def cancel(self):\n        if self.status in (\"PENDING\", \"PAID\"): self.status = \"CANCELLED\"; return True\n        return False\n"
+  },
+  "statement": {
+    "en": "Refactor `OrderContext` to **State**: `OrderState` (`name`, `pay`, `ship`, `cancel`), `PendingState`, `PaidState`, `ShippedState`, `CancelledState`, and encapsulated `OrderContext` delegating transitions to the current state.",
+    "vi": "`OrderContext` hiện đang lưu chuỗi `status` và dùng `switch`/`if-else` khổng lồ cho `pay()`, `ship()`, `cancel()`. Hãy tái cấu trúc theo **State**:\n- Interface `OrderState`: `name()`, `pay(ctx)`, `ship(ctx)`, `cancel(ctx)` (trả về `bool`).\n- Các trạng thái: `PendingState` (`\"PENDING\"`), `PaidState` (`\"PAID\"`), `ShippedState` (`\"SHIPPED\"`), `CancelledState` (`\"CANCELLED\"`).\n- Chuyển đổi hợp lệ: `PENDING->pay->PAID`, `PENDING->cancel->CANCELLED`, `PAID->ship->SHIPPED`, `PAID->cancel->CANCELLED`. Chuyển đổi bất hợp pháp trả `false` và giữ nguyên trạng thái.\n- `OrderContext` khởi tạo ở `PendingState`, có `setState(state)`, `stateName()`, `pay()`, `ship()`, `cancel()`."
+  },
+  "tags": [
+    "design-pattern",
+    "behavioral",
+    "state",
+    "ocp"
+  ],
+  "testcases": [
+    {
+      "expected": "SHIPPED",
+      "hidden": false,
+      "id": "case-01",
+      "input": {
+        "actions": [
+          "pay",
+          "ship"
+        ]
+      }
+    },
+    {
+      "expected": false,
+      "hidden": true,
+      "id": "case-02",
+      "input": {
+        "illegal": "ship_from_pending"
+      }
+    }
+  ],
+  "title": "State: Vòng đời đơn hàng với máy trạng thái đa hình"
+}

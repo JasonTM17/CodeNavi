@@ -1,0 +1,282 @@
+{
+  "contractVersion": 1,
+  "designPattern": {
+    "antiPattern": {
+      "name": "Template Switch & Shallow Copy",
+      "smell": "Registry switches on template key and shares mutable collections across clones"
+    },
+    "patternFamily": "creational",
+    "patternId": "prototype-sandbox-snapshot",
+    "patternName": "Prototype",
+    "phases": {
+      "phaseA": {
+        "description": "Registry spawns prototypes and formats sorted environment/volume descriptions.",
+        "driver": {
+          "cpp": {
+            "body": "\nSnapshotRegistry reg;\nauto node = std::make_shared<ContainerProfile>(\"node24\");\nnode->withEnv(\"NODE_ENV\", \"prod\").mount(\"/app\");\nreg.registerPrototype(\"node\", node);\nauto c1 = reg.spawn(\"node\");\nc1->withEnv(\"PORT\", \"8080\");\nassertEq(c1->describe(), std::string(\"node24|env:NODE_ENV=prod,PORT=8080|vols:/app\"));\nassertEq(node->describe(), std::string(\"node24|env:NODE_ENV=prod|vols:/app\"));\n"
+          },
+          "java": {
+            "body": "\nSnapshotRegistry reg = new SnapshotRegistry();\nContainerProfile node = new ContainerProfile(\"node24\");\nnode.withEnv(\"NODE_ENV\", \"prod\").mount(\"/app\");\nreg.registerPrototype(\"node\", node);\nEnvironmentPrototype c1 = reg.spawn(\"node\");\nc1.withEnv(\"PORT\", \"8080\");\nassertEq.accept(c1.describe(), \"node24|env:NODE_ENV=prod,PORT=8080|vols:/app\");\nassertEq.accept(node.describe(), \"node24|env:NODE_ENV=prod|vols:/app\");\n"
+          },
+          "javascript": "\nconst reg = new sub.SnapshotRegistry();\nconst node = new sub.ContainerProfile('node24').withEnv('NODE_ENV', 'prod').mount('/app');\nreg.registerPrototype('node', node);\nconst c1 = reg.spawn('node');\nc1.withEnv('PORT', '8080');\nassertEq(c1.describe(), 'node24|env:NODE_ENV=prod,PORT=8080|vols:/app');\nassertEq(node.describe(), 'node24|env:NODE_ENV=prod|vols:/app');\n",
+          "python": "\nreg = sub.SnapshotRegistry()\nnode = sub.ContainerProfile(\"node24\").withEnv(\"NODE_ENV\", \"prod\").mount(\"/app\")\nreg.registerPrototype(\"node\", node)\nc1 = reg.spawn(\"node\")\nc1.withEnv(\"PORT\", \"8080\")\nassertEq(c1.describe(), \"node24|env:NODE_ENV=prod,PORT=8080|vols:/app\")\nassertEq(node.describe(), \"node24|env:NODE_ENV=prod|vols:/app\")\n"
+        },
+        "title": "Phase A: Functional Parity",
+        "totalCount": 2
+      },
+      "phaseB": {
+        "description": "Mutating spawned clones never leaks to prototype or sibling clones.",
+        "driver": {
+          "cpp": {
+            "body": "\nSnapshotRegistry reg;\nauto base = std::make_shared<ContainerProfile>(\"py314\");\nbase->withEnv(\"PY\", \"1\").mount(\"/app\");\nreg.registerPrototype(\"py\", base);\nauto a = reg.spawn(\"py\");\nauto b = reg.spawn(\"py\");\na->mount(\"/data\");\na->withEnv(\"SECRET\", \"x\");\nassertEq(b->describe(), std::string(\"py314|env:PY=1|vols:/app\"));\nassertEq(base->describe(), std::string(\"py314|env:PY=1|vols:/app\"));\n"
+          },
+          "java": {
+            "body": "\nSnapshotRegistry reg = new SnapshotRegistry();\nContainerProfile base = new ContainerProfile(\"py314\");\nbase.withEnv(\"PY\", \"1\").mount(\"/app\");\nreg.registerPrototype(\"py\", base);\nEnvironmentPrototype a = reg.spawn(\"py\");\nEnvironmentPrototype b = reg.spawn(\"py\");\na.mount(\"/data\").withEnv(\"SECRET\", \"x\");\nassertEq.accept(b.describe(), \"py314|env:PY=1|vols:/app\");\nassertEq.accept(base.describe(), \"py314|env:PY=1|vols:/app\");\n"
+          },
+          "javascript": "\nconst reg = new sub.SnapshotRegistry();\nconst base = new sub.ContainerProfile('py314').withEnv('PY', '1').mount('/app');\nreg.registerPrototype('py', base);\nconst a = reg.spawn('py');\nconst b = reg.spawn('py');\na.mount('/data').withEnv('SECRET', 'x');\nassertEq(b.describe(), 'py314|env:PY=1|vols:/app');\nassertEq(base.describe(), 'py314|env:PY=1|vols:/app');\n",
+          "python": "\nreg = sub.SnapshotRegistry()\nbase = sub.ContainerProfile(\"py314\").withEnv(\"PY\", \"1\").mount(\"/app\")\nreg.registerPrototype(\"py\", base)\na = reg.spawn(\"py\")\nb = reg.spawn(\"py\")\na.mount(\"/data\").withEnv(\"SECRET\", \"x\")\nassertEq(b.describe(), \"py314|env:PY=1|vols:/app\")\nassertEq(base.describe(), \"py314|env:PY=1|vols:/app\")\n"
+        },
+        "title": "Phase B: Deep-Clone Isolation Invariant",
+        "totalCount": 2
+      },
+      "phaseC": {
+        "description": "Registers a custom WasmProfile prototype into SnapshotRegistry.",
+        "harness": {
+          "cpp": {
+            "body": "\nSnapshotRegistry reg;\nreg.registerPrototype(\"wasm\", std::make_shared<WasmProfile>(\"wasm1\"));\nauto w1 = reg.spawn(\"wasm\");\nauto w2 = reg.spawn(\"wasm\");\nw1->withEnv(\"MEM\", \"64M\");\nassertEq(w1->describe(), std::string(\"wasm1|wasi,MEM=64M\"));\nassertEq(w2->describe(), std::string(\"wasm1|wasi\"));\n",
+            "decl": "\nclass WasmProfile : public EnvironmentPrototype {\n    std::string tag;\n    std::string cap = \"wasi\";\npublic:\n    explicit WasmProfile(std::string t) : tag(std::move(t)) {}\n    std::shared_ptr<EnvironmentPrototype> clone() const override {\n        return std::make_shared<WasmProfile>(*this);\n    }\n    EnvironmentPrototype& withEnv(const std::string& k, const std::string& v) override {\n        cap += \",\" + k + \"=\" + v;\n        return *this;\n    }\n    EnvironmentPrototype& mount(const std::string&) override { return *this; }\n    std::string describe() const override { return tag + \"|\" + cap; }\n};\n"
+          },
+          "java": {
+            "body": "\nSnapshotRegistry reg = new SnapshotRegistry();\nreg.registerPrototype(\"wasm\", new WasmProfile(\"wasm1\", \"wasi\"));\nEnvironmentPrototype w1 = reg.spawn(\"wasm\");\nEnvironmentPrototype w2 = reg.spawn(\"wasm\");\nw1.withEnv(\"MEM\", \"64M\");\nassertEq.accept(w1.describe(), \"wasm1|wasi,MEM=64M\");\nassertEq.accept(w2.describe(), \"wasm1|wasi\");\n",
+            "decl": "\n    static class WasmProfile implements EnvironmentPrototype {\n        private final String tag;\n        private String cap;\n        WasmProfile(String tag, String cap) { this.tag = tag; this.cap = cap; }\n        public EnvironmentPrototype clone() { return new WasmProfile(tag, cap); }\n        public EnvironmentPrototype withEnv(String k, String v) { cap += \",\" + k + \"=\" + v; return this; }\n        public EnvironmentPrototype mount(String vol) { return this; }\n        public String describe() { return tag + \"|\" + cap; }\n    }\n"
+          },
+          "javascript": "\nclass WasmProfile extends sub.EnvironmentPrototype {\n    constructor(tag, cap = 'wasi') { super(); this._tag = tag; this._cap = cap; }\n    clone() { return new WasmProfile(this._tag, this._cap); }\n    withEnv(k, v) { this._cap += `,${k}=${v}`; return this; }\n    mount() { return this; }\n    describe() { return `${this._tag}|${this._cap}`; }\n}\nconst reg = new sub.SnapshotRegistry();\nreg.registerPrototype('wasm', new WasmProfile('wasm1'));\nconst w1 = reg.spawn('wasm');\nconst w2 = reg.spawn('wasm');\nw1.withEnv('MEM', '64M');\nassertEq(w1.describe(), 'wasm1|wasi,MEM=64M');\nassertEq(w2.describe(), 'wasm1|wasi');\n",
+          "python": "\nclass WasmProfile(sub.EnvironmentPrototype):\n    def __init__(self, tag, cap=\"wasi\"):\n        self._tag = tag\n        self._cap = cap\n    def clone(self): return WasmProfile(self._tag, self._cap)\n    def withEnv(self, k, v):\n        self._cap += f\",{k}={v}\"\n        return self\n    def mount(self, v): return self\n    def describe(self): return f\"{self._tag}|{self._cap}\"\n\nreg = sub.SnapshotRegistry()\nreg.registerPrototype(\"wasm\", WasmProfile(\"wasm1\"))\nw1, w2 = reg.spawn(\"wasm\"), reg.spawn(\"wasm\")\nw1.withEnv(\"MEM\", \"64M\")\nassertEq(w1.describe(), \"wasm1|wasi,MEM=64M\")\nassertEq(w2.describe(), \"wasm1|wasi\")\n"
+        },
+        "title": "Phase C: OCP Extensibility Probe",
+        "totalCount": 2
+      }
+    },
+    "sequenceSteps": [
+      {
+        "from": "Client",
+        "message": "register(key, prototype)",
+        "step": 1,
+        "to": "SnapshotRegistry"
+      },
+      {
+        "from": "Client",
+        "message": "spawn(key) -> prototype.clone()",
+        "step": 2,
+        "to": "SnapshotRegistry"
+      }
+    ],
+    "structuralRules": [
+      {
+        "abstractOrInterface": [
+          "EnvironmentPrototype"
+        ],
+        "classes": [
+          "EnvironmentPrototype",
+          "ContainerProfile",
+          "SnapshotRegistry"
+        ],
+        "id": "declare-prototype-types",
+        "kind": "require_declarations",
+        "methods": [
+          {
+            "name": "clone",
+            "owner": "EnvironmentPrototype"
+          },
+          {
+            "name": "spawn",
+            "owner": "SnapshotRegistry"
+          }
+        ],
+        "minInterfaces": 1
+      },
+      {
+        "id": "no-template-switch",
+        "kind": "forbid_type_dispatch",
+        "targets": [
+          "SnapshotRegistry"
+        ]
+      },
+      {
+        "forbiddenConcretes": [
+          "ContainerProfile"
+        ],
+        "fromClasses": [
+          "SnapshotRegistry"
+        ],
+        "id": "registry-decoupled-from-concrete",
+        "kind": "forbid_concrete_coupling"
+      },
+      {
+        "collaboratorTypes": [
+          "EnvironmentPrototype"
+        ],
+        "delegatedMethods": [
+          "clone"
+        ],
+        "fromClasses": [
+          "SnapshotRegistry"
+        ],
+        "id": "registry-delegates-clone",
+        "kind": "require_delegation"
+      },
+      {
+        "classesToCheck": [
+          "ContainerProfile"
+        ],
+        "forbiddenPublicFields": [
+          "env",
+          "volumes"
+        ],
+        "id": "encapsulate-profile",
+        "kind": "require_encapsulation",
+        "requirePrivateFields": true
+      }
+    ],
+    "tradeoffs": {
+      "cons": [
+        "Requires disciplined deep-copy implementation for nested collections"
+      ],
+      "pros": [
+        "Avoids subclass explosion when cloning pre-configured graphs",
+        "Eliminates hardcoding template names in registry"
+      ],
+      "whenToUse": "When creating pre-configured objects via cloning is cheaper or more extensible than factory subclasses."
+    },
+    "umlGraph": {
+      "edges": [
+        {
+          "from": "ContainerProfile",
+          "kind": "implements",
+          "to": "EnvironmentPrototype"
+        },
+        {
+          "from": "SnapshotRegistry",
+          "kind": "uses",
+          "to": "EnvironmentPrototype"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "EnvironmentPrototype",
+          "label": "EnvironmentPrototype",
+          "stereotype": "interface"
+        },
+        {
+          "id": "ContainerProfile",
+          "label": "ContainerProfile"
+        },
+        {
+          "id": "SnapshotRegistry",
+          "label": "SnapshotRegistry"
+        }
+      ]
+    },
+    "version": 1
+  },
+  "difficulty": "medium",
+  "editorial": {
+    "en": "Prototype delegates object creation to `clone()` with deep-copied internal collections so spawned instances never share mutable state.",
+    "vi": "Prototype ủy quyền việc nhân bản cho `clone()`, đảm bảo bản sao chép sâu mọi collection bên trong `ContainerProfile` để tránh đột biến chéo."
+  },
+  "limits": {
+    "compileMs": 20000,
+    "cpuMs": 5000,
+    "maxSourceBytes": 131072,
+    "memoryMb": 512,
+    "outputBytes": 1048576,
+    "pids": 64,
+    "wallMs": 12000
+  },
+  "mode": "design_pattern",
+  "mutantSolutions": {
+    "cpp": [
+      "#include <map>\n#include <memory>\n#include <string>\n#include <unordered_map>\n#include <vector>\nclass EnvironmentPrototype { public: virtual ~EnvironmentPrototype() = default; virtual std::shared_ptr<EnvironmentPrototype> clone() const = 0; virtual EnvironmentPrototype& withEnv(const std::string&, const std::string&) = 0; virtual EnvironmentPrototype& mount(const std::string&) = 0; virtual std::string describe() const = 0; };\nclass ContainerProfile : public EnvironmentPrototype {\npublic:\n    std::string name;\n    std::map<std::string, std::string> env;\n    std::vector<std::string> volumes;\n    explicit ContainerProfile(std::string n) : name(std::move(n)) {}\n    std::shared_ptr<EnvironmentPrototype> clone() const override { return std::make_shared<ContainerProfile>(*this); }\n    EnvironmentPrototype& withEnv(const std::string& k, const std::string& v) override { env[k] = v; return *this; }\n    EnvironmentPrototype& mount(const std::string& vol) override { volumes.push_back(vol); return *this; }\n    std::string describe() const override { return name; }\n};\nclass SnapshotRegistry {\n    std::unordered_map<std::string, std::shared_ptr<EnvironmentPrototype>> map;\npublic:\n    void registerPrototype(const std::string& k, std::shared_ptr<EnvironmentPrototype> p) { map[k] = p; }\n    std::shared_ptr<EnvironmentPrototype> spawn(const std::string& k) const { return map.at(k)->clone(); }\n};\n",
+      "#include <algorithm>\n#include <map>\n#include <memory>\n#include <string>\n#include <unordered_map>\n#include <vector>\nclass EnvironmentPrototype { public: virtual ~EnvironmentPrototype() = default; virtual std::shared_ptr<EnvironmentPrototype> clone() const = 0; virtual EnvironmentPrototype& withEnv(const std::string&, const std::string&) = 0; virtual EnvironmentPrototype& mount(const std::string&) = 0; virtual std::string describe() const = 0; };\nclass ContainerProfile : public EnvironmentPrototype {\n    std::string name_;\n    std::shared_ptr<std::map<std::string, std::string>> env_;\n    std::shared_ptr<std::vector<std::string>> volumes_;\npublic:\n    explicit ContainerProfile(std::string n)\n        : name_(std::move(n)), env_(std::make_shared<std::map<std::string, std::string>>()), volumes_(std::make_shared<std::vector<std::string>>()) {}\n    std::shared_ptr<EnvironmentPrototype> clone() const override { return std::make_shared<ContainerProfile>(*this); }\n    EnvironmentPrototype& withEnv(const std::string& k, const std::string& v) override { (*env_)[k] = v; return *this; }\n    EnvironmentPrototype& mount(const std::string& vol) override { volumes_->push_back(vol); return *this; }\n    std::string describe() const override { return name_; }\n};\nclass SnapshotRegistry {\n    std::unordered_map<std::string, std::shared_ptr<EnvironmentPrototype>> map;\npublic:\n    void registerPrototype(const std::string& k, std::shared_ptr<EnvironmentPrototype> p) { map[k] = p; }\n    std::shared_ptr<EnvironmentPrototype> spawn(const std::string& k) const { return map.at(k)->clone(); }\n};\n"
+    ],
+    "java": [
+      "import java.util.*;\ninterface EnvironmentPrototype { EnvironmentPrototype clone(); EnvironmentPrototype withEnv(String k, String v); EnvironmentPrototype mount(String vol); String describe(); }\nclass ContainerProfile implements EnvironmentPrototype {\n    public String name;\n    public Map<String, String> env = new TreeMap<>();\n    public List<String> volumes = new ArrayList<>();\n    public ContainerProfile(String n) { this.name = n; }\n    public EnvironmentPrototype clone() { return this; }\n    public EnvironmentPrototype withEnv(String k, String v) { env.put(k, v); return this; }\n    public EnvironmentPrototype mount(String v) { volumes.add(v); return this; }\n    public String describe() { return name; }\n}\nclass SnapshotRegistry {\n    private final Map<String, EnvironmentPrototype> p = new HashMap<>();\n    public void registerPrototype(String k, EnvironmentPrototype pr) { p.put(k, pr); }\n    public EnvironmentPrototype spawn(String k) { return p.get(k).clone(); }\n}\n",
+      "import java.util.*;\ninterface EnvironmentPrototype { EnvironmentPrototype clone(); EnvironmentPrototype withEnv(String k, String v); EnvironmentPrototype mount(String vol); String describe(); }\nclass ContainerProfile implements EnvironmentPrototype {\n    private final String name;\n    private final Map<String, String> env;\n    private final List<String> volumes;\n    public ContainerProfile(String n) { this.name = n; this.env = new TreeMap<>(); this.volumes = new ArrayList<>(); }\n    private ContainerProfile(String n, Map<String, String> e, List<String> v) { this.name = n; this.env = e; this.volumes = v; }\n    public EnvironmentPrototype clone() { return new ContainerProfile(name, env, volumes); }\n    public EnvironmentPrototype withEnv(String k, String v) { env.put(k, v); return this; }\n    public EnvironmentPrototype mount(String v) { volumes.add(v); return this; }\n    public String describe() {\n        List<String> e = new ArrayList<>();\n        for (Map.Entry<String, String> entry : env.entrySet()) e.add(entry.getKey() + \"=\" + entry.getValue());\n        List<String> v = new ArrayList<>(volumes); Collections.sort(v);\n        return name + \"|env:\" + String.join(\",\", e) + \"|vols:\" + String.join(\",\", v);\n    }\n}\nclass SnapshotRegistry {\n    private final Map<String, EnvironmentPrototype> p = new HashMap<>();\n    public void registerPrototype(String k, EnvironmentPrototype pr) { p.put(k, pr); }\n    public EnvironmentPrototype spawn(String k) { return p.get(k).clone(); }\n}\n"
+    ],
+    "javascript": [
+      "'use strict';\nclass EnvironmentPrototype { clone() {} withEnv() {} mount() {} describe() {} }\nclass ContainerProfile extends EnvironmentPrototype {\n    constructor(n) { super(); this.name = n; this.env = {}; this.volumes = []; }\n    clone() { return this; }\n    withEnv(k, v) { this.env[k] = v; return this; }\n    mount(v) { this.volumes.push(v); return this; }\n    describe() { return this.name; }\n}\nclass SnapshotRegistry {\n    constructor() { this._p = new Map(); }\n    registerPrototype(k, p) { this._p.set(k, p); }\n    spawn(k) { return this._p.get(k).clone(); }\n}\nmodule.exports = { EnvironmentPrototype, ContainerProfile, SnapshotRegistry };\n",
+      "'use strict';\nclass EnvironmentPrototype { clone() { throw new Error('Abstract'); } withEnv() {} mount() {} describe() {} }\nclass ContainerProfile extends EnvironmentPrototype {\n    constructor(n, env = {}, vols = []) { super(); this._name = n; this._env = env; this._volumes = vols; }\n    clone() { return new ContainerProfile(this._name, this._env, this._volumes); }\n    withEnv(k, v) { this._env[k] = v; return this; }\n    mount(v) { this._volumes.push(v); return this; }\n    describe() {\n        const e = Object.keys(this._env).sort().map((k) => `${k}=${this._env[k]}`).join(',');\n        return `${this._name}|env:${e}|vols:${[...this._volumes].sort().join(',')}`;\n    }\n}\nclass SnapshotRegistry {\n    constructor() { this._p = new Map(); }\n    registerPrototype(k, p) { this._p.set(k, p); }\n    spawn(k) { return this._p.get(k).clone(); }\n}\nmodule.exports = { EnvironmentPrototype, ContainerProfile, SnapshotRegistry };\n"
+    ],
+    "python": [
+      "from abc import ABC\nclass EnvironmentPrototype(ABC):\n    def clone(self): raise NotImplementedError\n    def withEnv(self, k, v): raise NotImplementedError\n    def mount(self, vol): raise NotImplementedError\n    def describe(self): raise NotImplementedError\nclass ContainerProfile(EnvironmentPrototype):\n    def __init__(self, name):\n        self.name = name\n        self.env = {}\n        self.volumes = []\n    def clone(self):\n        c = ContainerProfile(self.name)\n        c.env = self.env\n        c.volumes = self.volumes\n        return c\n    def withEnv(self, k, v): self.env[k] = v; return self\n    def mount(self, v): self.volumes.append(v); return self\n    def describe(self): return self.name\nclass SnapshotRegistry:\n    def __init__(self): self._p = {}\n    def registerPrototype(self, k, p): self._p[k] = p\n    def spawn(self, k): return self._p[k].clone()\n",
+      "from abc import ABC, abstractmethod\nclass EnvironmentPrototype(ABC):\n    @abstractmethod\n    def clone(self): raise NotImplementedError\n    @abstractmethod\n    def withEnv(self, k, v): raise NotImplementedError\n    @abstractmethod\n    def mount(self, vol): raise NotImplementedError\n    @abstractmethod\n    def describe(self): raise NotImplementedError\nclass ContainerProfile(EnvironmentPrototype):\n    def __init__(self, name, env=None, volumes=None):\n        self._name = name\n        self._env = {} if env is None else env\n        self._volumes = [] if volumes is None else volumes\n    def clone(self): return ContainerProfile(self._name, self._env, self._volumes)\n    def withEnv(self, k, v): self._env[k] = v; return self\n    def mount(self, v): self._volumes.append(v); return self\n    def describe(self):\n        return f\"{self._name}|env:{','.join(f'{k}={self._env[k]}' for k in sorted(self._env))}|vols:{','.join(sorted(self._volumes))}\"\nclass SnapshotRegistry:\n    def __init__(self): self._p = {}\n    def registerPrototype(self, k, p): self._p[k] = p\n    def spawn(self, k): return self._p[k].clone()\n"
+    ]
+  },
+  "provenance": {
+    "author": "CodeNavi",
+    "license": "CC0-1.0",
+    "origin": "CodeNavi Design Pattern Studio"
+  },
+  "referenceSolutions": {
+    "cpp": "#include <algorithm>\n#include <map>\n#include <memory>\n#include <stdexcept>\n#include <string>\n#include <unordered_map>\n#include <vector>\n\nclass EnvironmentPrototype {\npublic:\n    virtual ~EnvironmentPrototype() = default;\n    virtual std::shared_ptr<EnvironmentPrototype> clone() const = 0;\n    virtual EnvironmentPrototype& withEnv(const std::string& k, const std::string& v) = 0;\n    virtual EnvironmentPrototype& mount(const std::string& vol) = 0;\n    virtual std::string describe() const = 0;\n};\n\nclass ContainerProfile : public EnvironmentPrototype {\n    std::string name_;\n    std::map<std::string, std::string> env_;\n    std::vector<std::string> volumes_;\npublic:\n    explicit ContainerProfile(std::string name) : name_(std::move(name)) {}\n    std::shared_ptr<EnvironmentPrototype> clone() const override {\n        auto copy = std::make_shared<ContainerProfile>(name_);\n        copy->env_ = env_;\n        copy->volumes_ = volumes_;\n        return copy;\n    }\n    EnvironmentPrototype& withEnv(const std::string& k, const std::string& v) override {\n        env_[k] = v;\n        return *this;\n    }\n    EnvironmentPrototype& mount(const std::string& vol) override {\n        volumes_.push_back(vol);\n        return *this;\n    }\n    std::string describe() const override {\n        std::string envStr;\n        bool first = true;\n        for (const auto& [k, v] : env_) {\n            if (!first) envStr += \",\";\n            first = false;\n            envStr += k + \"=\" + v;\n        }\n        auto vols = volumes_;\n        std::sort(vols.begin(), vols.end());\n        std::string volStr;\n        for (size_t i = 0; i < vols.size(); ++i) {\n            if (i) volStr += \",\";\n            volStr += vols[i];\n        }\n        return name_ + \"|env:\" + envStr + \"|vols:\" + volStr;\n    }\n};\n\nclass SnapshotRegistry {\n    std::unordered_map<std::string, std::shared_ptr<EnvironmentPrototype>> prototypes_;\npublic:\n    void registerPrototype(const std::string& key, std::shared_ptr<EnvironmentPrototype> proto) {\n        prototypes_[key] = std::move(proto);\n    }\n    std::shared_ptr<EnvironmentPrototype> spawn(const std::string& key) const {\n        auto it = prototypes_.find(key);\n        if (it == prototypes_.end()) throw std::runtime_error(\"unknown prototype\");\n        return it->second->clone();\n    }\n};\n",
+    "java": "import java.util.*;\n\ninterface EnvironmentPrototype {\n    EnvironmentPrototype clone();\n    EnvironmentPrototype withEnv(String k, String v);\n    EnvironmentPrototype mount(String vol);\n    String describe();\n}\n\nclass ContainerProfile implements EnvironmentPrototype {\n    private final String name;\n    private final Map<String, String> env;\n    private final List<String> volumes;\n\n    public ContainerProfile(String name) {\n        this.name = name;\n        this.env = new TreeMap<>();\n        this.volumes = new ArrayList<>();\n    }\n    private ContainerProfile(String name, Map<String, String> env, List<String> volumes) {\n        this.name = name;\n        this.env = new TreeMap<>(env);\n        this.volumes = new ArrayList<>(volumes);\n    }\n    public EnvironmentPrototype clone() {\n        return new ContainerProfile(name, env, volumes);\n    }\n    public EnvironmentPrototype withEnv(String k, String v) { env.put(k, v); return this; }\n    public EnvironmentPrototype mount(String vol) { volumes.add(vol); return this; }\n    public String describe() {\n        List<String> e = new ArrayList<>();\n        for (Map.Entry<String, String> entry : env.entrySet()) e.add(entry.getKey() + \"=\" + entry.getValue());\n        List<String> v = new ArrayList<>(volumes);\n        Collections.sort(v);\n        return name + \"|env:\" + String.join(\",\", e) + \"|vols:\" + String.join(\",\", v);\n    }\n}\n\nclass SnapshotRegistry {\n    private final Map<String, EnvironmentPrototype> prototypes = new HashMap<>();\n    public void registerPrototype(String key, EnvironmentPrototype proto) { prototypes.put(key, proto); }\n    public EnvironmentPrototype spawn(String key) {\n        EnvironmentPrototype proto = prototypes.get(key);\n        if (proto == null) throw new IllegalArgumentException(\"unknown prototype\");\n        return proto.clone();\n    }\n}\n",
+    "javascript": "'use strict';\nclass EnvironmentPrototype {\n    clone() { throw new Error('Abstract'); }\n    withEnv() { throw new Error('Abstract'); }\n    mount() { throw new Error('Abstract'); }\n    describe() { throw new Error('Abstract'); }\n}\nclass ContainerProfile extends EnvironmentPrototype {\n    constructor(name, env = {}, volumes = []) {\n        super();\n        this._name = name;\n        this._env = { ...env };\n        this._volumes = [...volumes];\n    }\n    clone() { return new ContainerProfile(this._name, { ...this._env }, [...this._volumes]); }\n    withEnv(k, v) { this._env[k] = v; return this; }\n    mount(vol) { this._volumes.push(vol); return this; }\n    describe() {\n        const envStr = Object.keys(this._env).sort().map((k) => `${k}=${this._env[k]}`).join(',');\n        const volStr = [...this._volumes].sort().join(',');\n        return `${this._name}|env:${envStr}|vols:${volStr}`;\n    }\n}\nclass SnapshotRegistry {\n    constructor() { this._prototypes = new Map(); }\n    registerPrototype(key, proto) { this._prototypes.set(key, proto); }\n    spawn(key) {\n        const proto = this._prototypes.get(key);\n        if (!proto) throw new Error('unknown prototype');\n        return proto.clone();\n    }\n}\nmodule.exports = { EnvironmentPrototype, ContainerProfile, SnapshotRegistry };\n",
+    "python": "from abc import ABC, abstractmethod\n\nclass EnvironmentPrototype(ABC):\n    @abstractmethod\n    def clone(self): raise NotImplementedError\n    @abstractmethod\n    def withEnv(self, k, v): raise NotImplementedError\n    @abstractmethod\n    def mount(self, vol): raise NotImplementedError\n    @abstractmethod\n    def describe(self): raise NotImplementedError\n\nclass ContainerProfile(EnvironmentPrototype):\n    def __init__(self, name, env=None, volumes=None):\n        self._name = name\n        self._env = dict(env or {})\n        self._volumes = list(volumes or [])\n\n    def clone(self):\n        return ContainerProfile(self._name, dict(self._env), list(self._volumes))\n\n    def withEnv(self, k, v):\n        self._env[k] = v\n        return self\n\n    def mount(self, vol):\n        self._volumes.append(vol)\n        return self\n\n    def describe(self):\n        env_s = \",\".join(f\"{k}={self._env[k]}\" for k in sorted(self._env))\n        vol_s = \",\".join(sorted(self._volumes))\n        return f\"{self._name}|env:{env_s}|vols:{vol_s}\"\n\nclass SnapshotRegistry:\n    def __init__(self):\n        self._prototypes = {}\n\n    def registerPrototype(self, key, proto):\n        self._prototypes[key] = proto\n\n    def spawn(self, key):\n        if key not in self._prototypes:\n            raise KeyError(key)\n        return self._prototypes[key].clone()\n"
+  },
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "samples": [
+    {
+      "expected": "node24|env:NODE_ENV=prod,PORT=8080|vols:/app",
+      "input": {
+        "extraEnv": {
+          "PORT": "8080"
+        },
+        "key": "node"
+      }
+    }
+  ],
+  "starterCode": {
+    "cpp": "#include <map>\n#include <string>\n#include <vector>\nclass ContainerProfile {\npublic:\n    std::string name;\n    std::map<std::string, std::string> env;\n    std::vector<std::string> volumes;\n};\nclass SnapshotRegistry {\npublic:\n    ContainerProfile spawn(const std::string& key) {\n        if (key == \"node\") { ContainerProfile p; p.name = \"node24\"; return p; }\n        else { ContainerProfile p; p.name = \"py314\"; return p; }\n    }\n};\n",
+    "java": "import java.util.*;\nclass ContainerProfile {\n    public String name;\n    public Map<String, String> env = new TreeMap<>();\n    public List<String> volumes = new ArrayList<>();\n}\nclass SnapshotRegistry {\n    public ContainerProfile spawn(String key) {\n        if (\"node\".equals(key)) return new ContainerProfile();\n        else return new ContainerProfile();\n    }\n}\n",
+    "javascript": "'use strict';\nclass ContainerProfile {\n    constructor(name) { this.name = name; this.env = {}; this.volumes = []; }\n}\nclass SnapshotRegistry {\n    spawn(key) {\n        if (key === 'node') return new ContainerProfile('node24');\n        else if (key === 'py') return new ContainerProfile('py314');\n        throw new Error('unknown');\n    }\n}\nmodule.exports = { ContainerProfile, SnapshotRegistry };\n",
+    "python": "class ContainerProfile:\n    def __init__(self, name):\n        self.name = name\n        self.env = {}\n        self.volumes = []\nclass SnapshotRegistry:\n    def spawn(self, key):\n        if key == \"node\": return ContainerProfile(\"node24\")\n        elif key == \"py\": return ContainerProfile(\"py314\")\n        raise KeyError(key)\n"
+  },
+  "statement": {
+    "en": "Refactor `SnapshotRegistry` to **Prototype**: `EnvironmentPrototype` (`clone`, `withEnv`, `mount`, `describe`), encapsulated `ContainerProfile` performing deep cloning, and `SnapshotRegistry` (`register`, `spawn`) delegating via `clone()`.",
+    "vi": "Hệ thống quản lý môi trường sandbox (`SnapshotRegistry`) hiện đang dùng `if/else` tạo cấu hình mẫu và sao chép nông (shallow copy), dẫn đến sửa biến môi trường ở clone này làm hỏng bản gốc.\n\n**Yêu cầu:**\n- Giao diện `EnvironmentPrototype`: `clone()`, `withEnv(key, val)`, `mount(vol)`, `describe()` (`\"<name>|env:<sorted k=v>|vols:<sorted vols>\"`).\n- `ContainerProfile` đóng gói sâu trạng thái (deep clone khi gọi `clone()`).\n- `SnapshotRegistry`: `register(key, proto)` và `spawn(key)` trả về bản clone độc lập."
+  },
+  "tags": [
+    "design-pattern",
+    "creational",
+    "prototype",
+    "deep-clone"
+  ],
+  "testcases": [
+    {
+      "expected": "node24|env:NODE_ENV=prod,PORT=8080|vols:/app",
+      "hidden": false,
+      "id": "case-01",
+      "input": {
+        "extraEnv": {
+          "PORT": "8080"
+        },
+        "key": "node"
+      }
+    },
+    {
+      "expected": "py314|env:PY=1|vols:/app,/data",
+      "hidden": true,
+      "id": "case-02",
+      "input": {
+        "key": "py",
+        "mount": "/data"
+      }
+    }
+  ],
+  "title": "Prototype: Nhân bản sâu môi trường sandbox"
+}

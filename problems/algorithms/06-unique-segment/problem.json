@@ -1,0 +1,123 @@
+{
+  "contractVersion": 1,
+  "title": "Đoạn mã không lặp dài nhất",
+  "statement": {
+    "vi": "Trả về độ dài đoạn con liên tiếp dài nhất không lặp ký tự. Chuỗi chỉ gồm ký tự ASCII in được; phân biệt hoa thường và dấu cách.\n\n**Giới hạn:** 0 ≤ độ dài ≤ 10000.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format."
+  },
+  "mode": "function",
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "difficulty": "medium",
+  "tags": [
+    "string",
+    "sliding-window"
+  ],
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 6000,
+    "memoryMb": 512,
+    "pids": 64,
+    "outputBytes": 1048576,
+    "compileMs": 20000,
+    "maxSourceBytes": 262144
+  },
+  "algorithm": {
+    "version": 1,
+    "mode": "function",
+    "invocation": {
+      "kind": "method",
+      "className": "Solution",
+      "methodName": "longestUnique"
+    },
+    "parameters": [
+      {
+        "name": "text",
+        "type": "string"
+      }
+    ],
+    "returns": "int32",
+    "comparison": {
+      "kind": "exact"
+    }
+  },
+  "samples": [
+    {
+      "input": [
+        "abcaef"
+      ],
+      "expected": 5
+    }
+  ],
+  "testcases": [
+    {
+      "id": "case-01",
+      "input": [
+        "abcaef"
+      ],
+      "expected": 5,
+      "hidden": false
+    },
+    {
+      "id": "case-02",
+      "input": [
+        ""
+      ],
+      "expected": 0,
+      "hidden": true
+    },
+    {
+      "id": "case-03",
+      "input": [
+        "abba"
+      ],
+      "expected": 2,
+      "hidden": true
+    },
+    {
+      "id": "case-04",
+      "input": [
+        "A aA"
+      ],
+      "expected": 3,
+      "hidden": true
+    }
+  ],
+  "starterCode": {
+    "python": "class Solution:\n    def longestUnique(self, text):\n        raise NotImplementedError(\"Implement the required method\")\n",
+    "javascript": "class Solution {\n  longestUnique(text) {\nthrow new Error(\"Implement the required method\");\n  }\n}\nmodule.exports = { Solution };\n",
+    "cpp": "using namespace std;\nclass Solution { public:\nint longestUnique(string text) {\nthrow logic_error(\"Implement the required method\");\n}\n};\n",
+    "java": "import java.util.*;\nclass Solution {\npublic int longestUnique(String text) {\nthrow new UnsupportedOperationException(\"Implement the required method\");\n}\n}\n"
+  },
+  "referenceSolutions": {
+    "python": "class Solution:\n    def longestUnique(self, text):\n        last={};left=0;best=0\n        for i,c in enumerate(text):\n            left=max(left,last.get(c,-1)+1);last[c]=i;best=max(best,i-left+1)\n        return best\n",
+    "javascript": "class Solution {\n  longestUnique(text) {\nlet last=new Map(),left=0,best=0;for(let i=0;i<text.length;i++){left=Math.max(left,(last.get(text[i])??-1)+1);last.set(text[i],i);best=Math.max(best,i-left+1);}return best;\n  }\n}\nmodule.exports = { Solution };\n",
+    "cpp": "using namespace std;\nclass Solution { public:\nint longestUnique(string text) {\nvector<int>last(128,-1);int left=0,best=0;for(int i=0;i<(int)text.size();i++){left=max(left,last[(unsigned char)text[i]]+1);last[(unsigned char)text[i]]=i;best=max(best,i-left+1);}return best;\n}\n};\n",
+    "java": "import java.util.*;\nclass Solution {\npublic int longestUnique(String text) {\nMap<Character,Integer>last=new HashMap<>();int left=0,best=0;for(int i=0;i<text.length();i++){char c=text.charAt(i);left=Math.max(left,last.getOrDefault(c,-1)+1);last.put(c,i);best=Math.max(best,i-left+1);}return best;\n}\n}\n"
+  },
+  "mutantSolutions": {
+    "cpp": [
+      "using namespace std;\nclass Solution { public:\nint longestUnique(string text) {\nreturn 0;\n}\n};\n"
+    ],
+    "python": [
+      "class Solution:\n    def longestUnique(self, text):\n        return 0\n"
+    ],
+    "java": [
+      "import java.util.*;\nclass Solution {\npublic int longestUnique(String text) {\nreturn 0;\n}\n}\n"
+    ],
+    "javascript": [
+      "class Solution {\n  longestUnique(text) {\nreturn 0;\n  }\n}\nmodule.exports = { Solution };\n"
+    ]
+  },
+  "editorial": {
+    "vi": "Duy trì cửa sổ trượt và vị trí xuất hiện cuối của mỗi ký tự. Khi lặp, tăng đầu trái nhưng không cho lùi. O(n), bộ nhớ O(128)."
+  },
+  "provenance": {
+    "author": "CodeNavi project",
+    "license": "CC0-1.0",
+    "origin": "Original exercise, synthetic fixtures and reference code authored for CodeNavi; not copied from a contest bank."
+  }
+}

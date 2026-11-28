@@ -1,0 +1,255 @@
+{
+  "contractVersion": 1,
+  "designPattern": {
+    "antiPattern": {
+      "name": "Telescoping Constructor & Mutable Product",
+      "smell": "Public mutable QuerySpec fields allow inconsistent partial queries"
+    },
+    "patternFamily": "creational",
+    "patternId": "builder-query-pipeline",
+    "patternName": "Builder",
+    "phases": {
+      "phaseA": {
+        "description": "Fluent builder produces exact SQL strings.",
+        "driver": {
+          "cpp": {
+            "body": "\nQueryBuilder b;\nauto q1 = b.select({\"id\", \"total\"}).fromTable(\"orders\").where(\"total > 100\").limit(10).build();\nassertEq(q1.toSql(), std::string(\"SELECT id, total FROM orders WHERE total > 100 LIMIT 10\"));\nb.reset();\nauto q2 = b.fromTable(\"users\").build();\nassertEq(q2.toSql(), std::string(\"SELECT * FROM users\"));\n"
+          },
+          "java": {
+            "body": "\nQueryBuilder b = new QueryBuilder();\nQuerySpec q1 = b.select(Arrays.asList(\"id\", \"total\")).fromTable(\"orders\").where(\"total > 100\").limit(10).build();\nassertEq.accept(q1.toSql(), \"SELECT id, total FROM orders WHERE total > 100 LIMIT 10\");\nb.reset();\nQuerySpec q2 = b.fromTable(\"users\").build();\nassertEq.accept(q2.toSql(), \"SELECT * FROM users\");\n"
+          },
+          "javascript": "\nconst b = new sub.QueryBuilder();\nconst q1 = b.select(['id', 'total']).fromTable('orders').where('total > 100').limit(10).build();\nassertEq(q1.toSql(), 'SELECT id, total FROM orders WHERE total > 100 LIMIT 10');\nb.reset();\nconst q2 = b.fromTable('users').build();\nassertEq(q2.toSql(), 'SELECT * FROM users');\n",
+          "python": "\nb = sub.QueryBuilder()\nq1 = b.select([\"id\", \"total\"]).fromTable(\"orders\").where(\"total > 100\").limit(10).build()\nassertEq(q1.toSql(), \"SELECT id, total FROM orders WHERE total > 100 LIMIT 10\")\nb.reset()\nq2 = b.fromTable(\"users\").build()\nassertEq(q2.toSql(), \"SELECT * FROM users\")\n"
+        },
+        "title": "Phase A: Functional Parity",
+        "totalCount": 2
+      },
+      "phaseB": {
+        "description": "Builder reset/mutation does not mutate earlier built QuerySpec and rejects missing table.",
+        "driver": {
+          "cpp": {
+            "body": "\nQueryBuilder b;\nauto snap = b.select({\"id\"}).fromTable(\"items\").build();\nb.fromTable(\"other\").limit(5);\nassertEq(snap.toSql(), std::string(\"SELECT id FROM items\"));\nb.reset();\nbool threw = false;\ntry { b.build(); } catch (const std::exception&) { threw = true; }\ncheck(threw);\n"
+          },
+          "java": {
+            "body": "\nQueryBuilder b = new QueryBuilder();\nQuerySpec snap = b.select(Arrays.asList(\"id\")).fromTable(\"items\").build();\nb.fromTable(\"other\").limit(5);\nassertEq.accept(snap.toSql(), \"SELECT id FROM items\");\nb.reset();\nboolean threw = false;\ntry { b.build(); } catch (RuntimeException e) { threw = true; }\ncheck.accept(threw);\n"
+          },
+          "javascript": "\nconst b = new sub.QueryBuilder();\nconst snap = b.select(['id']).fromTable('items').build();\nb.fromTable('other').limit(5);\nassertEq(snap.toSql(), 'SELECT id FROM items');\nb.reset();\nlet threw = false;\ntry { b.build(); } catch { threw = true; }\ncheck(threw);\n",
+          "python": "\nb = sub.QueryBuilder()\nsnap = b.select([\"id\"]).fromTable(\"items\").build()\nb.fromTable(\"other\").limit(5)\nassertEq(snap.toSql(), \"SELECT id FROM items\")\nb.reset()\nthrew = False\ntry:\n    b.build()\nexcept Exception:\n    threw = True\ncheck(threw)\n"
+        },
+        "title": "Phase B: Snapshot Isolation & Validation",
+        "totalCount": 2
+      },
+      "phaseC": {
+        "description": "External AuditDirector composes with QueryBuilder subclasses without touching candidate code.",
+        "harness": {
+          "cpp": {
+            "body": "\nAuditQueryBuilder ab;\nauto q = AuditDirector::buildRecent(ab, \"events\");\nassertEq(q.toSql(), std::string(\"SELECT id FROM events WHERE deleted_at IS NULL LIMIT 25\"));\nauto q2 = ab.reset().fromTable(\"logs\").build();\nassertEq(q2.toSql(), std::string(\"SELECT * FROM logs\"));\n",
+            "decl": "\nclass AuditQueryBuilder : public QueryBuilder {\npublic:\n    AuditQueryBuilder& auditActive() { this->where(\"deleted_at IS NULL\"); return *this; }\n};\nstruct AuditDirector {\n    static QuerySpec buildRecent(AuditQueryBuilder& b, const std::string& tbl) {\n        b.reset().select({\"id\"}).fromTable(tbl);\n        return b.auditActive().limit(25).build();\n    }\n};\n"
+          },
+          "java": {
+            "body": "\nAuditQueryBuilder ab = new AuditQueryBuilder();\nab.reset().select(Arrays.asList(\"id\")).fromTable(\"events\");\nQuerySpec q = ab.auditActive().limit(25).build();\nassertEq.accept(q.toSql(), \"SELECT id FROM events WHERE deleted_at IS NULL LIMIT 25\");\nQuerySpec q2 = ab.reset().fromTable(\"logs\").build();\nassertEq.accept(q2.toSql(), \"SELECT * FROM logs\");\n",
+            "decl": "\n    static class AuditQueryBuilder extends QueryBuilder {\n        public AuditQueryBuilder auditActive() { where(\"deleted_at IS NULL\"); return this; }\n    }\n"
+          },
+          "javascript": "\nclass AuditQueryBuilder extends sub.QueryBuilder {\n    auditActive() { return this.where('deleted_at IS NULL'); }\n}\nconst ab = new AuditQueryBuilder();\nconst q = ab.reset().select(['id']).fromTable('events').auditActive().limit(25).build();\nassertEq(q.toSql(), 'SELECT id FROM events WHERE deleted_at IS NULL LIMIT 25');\nconst q2 = ab.reset().fromTable('logs').build();\nassertEq(q2.toSql(), 'SELECT * FROM logs');\n",
+          "python": "\nclass AuditQueryBuilder(sub.QueryBuilder):\n    def auditActive(self):\n        return self.where(\"deleted_at IS NULL\")\n\nab = AuditQueryBuilder()\nq = ab.reset().select([\"id\"]).fromTable(\"events\").auditActive().limit(25).build()\nassertEq(q.toSql(), \"SELECT id FROM events WHERE deleted_at IS NULL LIMIT 25\")\nq2 = ab.reset().fromTable(\"logs\").build()\nassertEq(q2.toSql(), \"SELECT * FROM logs\")\n"
+        },
+        "title": "Phase C: OCP Director & Custom Builder Extension",
+        "totalCount": 2
+      }
+    },
+    "sequenceSteps": [
+      {
+        "from": "Director",
+        "message": "select(...).from(...).where(...).limit(...)",
+        "step": 1,
+        "to": "QueryBuilder"
+      },
+      {
+        "from": "Director",
+        "message": "build() -> immutable QuerySpec",
+        "step": 2,
+        "to": "QueryBuilder"
+      }
+    ],
+    "structuralRules": [
+      {
+        "classes": [
+          "QuerySpec",
+          "QueryBuilder"
+        ],
+        "id": "declare-builder-types",
+        "kind": "require_declarations",
+        "methods": [
+          {
+            "name": "toSql",
+            "owner": "QuerySpec"
+          },
+          {
+            "name": "fromTable",
+            "owner": "QueryBuilder"
+          },
+          {
+            "name": "build",
+            "owner": "QueryBuilder"
+          }
+        ]
+      },
+      {
+        "classesToCheck": [
+          "QuerySpec"
+        ],
+        "forbiddenPublicFields": [
+          "table",
+          "columns",
+          "whereClause",
+          "limitValue"
+        ],
+        "id": "encapsulate-queryspec",
+        "kind": "require_encapsulation",
+        "requirePrivateFields": true
+      },
+      {
+        "id": "no-type-switch-builder",
+        "kind": "forbid_type_dispatch",
+        "targets": [
+          "QueryBuilder"
+        ]
+      }
+    ],
+    "tradeoffs": {
+      "cons": [
+        "Extra builder boilerplate for simple structs"
+      ],
+      "pros": [
+        "Separates step-by-step construction from immutable product representation",
+        "Enforces validation before product creation"
+      ],
+      "whenToUse": "When constructing complex objects with optional clauses and invariants."
+    },
+    "umlGraph": {
+      "edges": [
+        {
+          "from": "QueryBuilder",
+          "kind": "uses",
+          "to": "QuerySpec"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "QuerySpec",
+          "label": "QuerySpec"
+        },
+        {
+          "id": "QueryBuilder",
+          "label": "QueryBuilder"
+        }
+      ]
+    },
+    "version": 1
+  },
+  "difficulty": "easy",
+  "editorial": {
+    "en": "Builder isolates incremental assembly from the immutable `QuerySpec` snapshot and validates invariants in `build()`.",
+    "vi": "Builder tách quá trình lắp ráp từng phần khỏi đối tượng kết quả `QuerySpec` bất biến, giúp xác thực đầu vào trước khi tạo snapshot."
+  },
+  "limits": {
+    "compileMs": 20000,
+    "cpuMs": 5000,
+    "maxSourceBytes": 131072,
+    "memoryMb": 512,
+    "outputBytes": 1048576,
+    "pids": 64,
+    "wallMs": 12000
+  },
+  "mode": "design_pattern",
+  "mutantSolutions": {
+    "cpp": [
+      "#include <string>\n#include <vector>\nclass QuerySpec {\npublic:\n    std::string table;\n    std::vector<std::string> columns;\n    std::string whereClause;\n    int limitValue = -1;\n    std::string toSql() const { return \"SELECT * FROM \" + table; }\n};\nclass QueryBuilder {\n    std::string table_;\npublic:\n    QueryBuilder& reset() { table_.clear(); return *this; }\n    QueryBuilder& select(std::vector<std::string>) { return *this; }\n    QueryBuilder& fromTable(std::string t) { table_ = std::move(t); return *this; }\n    QueryBuilder& where(std::string) { return *this; }\n    QueryBuilder& limit(int) { return *this; }\n    QuerySpec build() const { QuerySpec q; q.table = table_; return q; }\n};\n",
+      "#include <string>\n#include <vector>\nclass QuerySpec {\n    std::string table_;\npublic:\n    explicit QuerySpec(std::string t) : table_(std::move(t)) {}\n    std::string toSql() const { return \"SELECT * FROM \" + table_; }\n};\nclass QueryBuilder {\n    std::string table_;\npublic:\n    virtual ~QueryBuilder() = default;\n    QueryBuilder& reset() { table_.clear(); return *this; }\n    QueryBuilder& select(std::vector<std::string>) { return *this; }\n    QueryBuilder& fromTable(std::string t) { table_ = std::move(t); return *this; }\n    QueryBuilder& where(std::string) { return *this; }\n    QueryBuilder& limit(int) { return *this; }\n    QuerySpec build() const { return QuerySpec(table_); }\n};\n"
+    ],
+    "java": [
+      "import java.util.*;\nclass QuerySpec {\n    public String table;\n    public QuerySpec(String table) { this.table = table; }\n    public String toSql() { return \"SELECT * FROM \" + table; }\n}\nclass QueryBuilder {\n    private String table = \"\";\n    public QueryBuilder reset() { table = \"\"; return this; }\n    public QueryBuilder select(List<String> c) { return this; }\n    public QueryBuilder fromTable(String t) { table = t; return this; }\n    public QueryBuilder where(String w) { return this; }\n    public QueryBuilder limit(int n) { return this; }\n    public QuerySpec build() { return new QuerySpec(table); }\n}\n",
+      "import java.util.*;\nclass QuerySpec {\n    private final String table;\n    public QuerySpec(String table) { this.table = table; }\n    public String toSql() { return \"SELECT * FROM \" + table; }\n}\nclass QueryBuilder {\n    private String table = \"\";\n    public QueryBuilder reset() { table = \"\"; return this; }\n    public QueryBuilder select(List<String> c) { return this; }\n    public QueryBuilder fromTable(String t) { table = t; return this; }\n    public QueryBuilder where(String w) { return this; }\n    public QueryBuilder limit(int n) { return this; }\n    public QuerySpec build() { return new QuerySpec(table); }\n}\n"
+    ],
+    "javascript": [
+      "'use strict';\nclass QuerySpec {\n    constructor(table) { this.table = table; }\n    toSql() { return `SELECT * FROM ${this.table}`; }\n}\nclass QueryBuilder {\n    constructor() { this._table = ''; }\n    reset() { this._table = ''; return this; }\n    select() { return this; }\n    fromTable(t) { this._table = t; return this; }\n    where() { return this; }\n    limit() { return this; }\n    build() { return new QuerySpec(this._table); }\n}\nmodule.exports = { QuerySpec, QueryBuilder };\n",
+      "'use strict';\nclass QuerySpec {\n    constructor(table) { this._table = table; }\n    toSql() { return `SELECT * FROM ${this._table}`; }\n}\nclass QueryBuilder {\n    constructor() { this._table = ''; }\n    reset() { this._table = ''; return this; }\n    select() { return this; }\n    fromTable(t) { this._table = t; return this; }\n    where() { return this; }\n    limit() { return this; }\n    build() { return new QuerySpec(this._table); }\n}\nmodule.exports = { QuerySpec, QueryBuilder };\n"
+    ],
+    "python": [
+      "class QuerySpec:\n    def __init__(self, table):\n        self.table = table\n    def toSql(self): return f\"SELECT * FROM {self.table}\"\nclass QueryBuilder:\n    def __init__(self): self._table = \"\"\n    def reset(self): self._table = \"\"; return self\n    def select(self, c): return self\n    def fromTable(self, t): self._table = t; return self\n    def where(self, w): return self\n    def limit(self, n): return self\n    def build(self): return QuerySpec(self._table)\n",
+      "class QuerySpec:\n    def __init__(self, table):\n        self._table = table\n    def toSql(self): return f\"SELECT * FROM {self._table}\"\nclass QueryBuilder:\n    def __init__(self): self._table = \"\"\n    def reset(self): self._table = \"\"; return self\n    def select(self, c): return self\n    def fromTable(self, t): self._table = t; return self\n    def where(self, w): return self\n    def limit(self, n): return self\n    def build(self): return QuerySpec(self._table)\n"
+    ]
+  },
+  "provenance": {
+    "author": "CodeNavi",
+    "license": "CC0-1.0",
+    "origin": "CodeNavi Design Pattern Studio"
+  },
+  "referenceSolutions": {
+    "cpp": "#include <stdexcept>\n#include <string>\n#include <vector>\n\nclass QuerySpec {\n    std::string table_;\n    std::vector<std::string> columns_;\n    std::string whereClause_;\n    int limitValue_;\npublic:\n    QuerySpec(std::string table, std::vector<std::string> columns, std::string whereClause, int limitValue)\n        : table_(std::move(table)), columns_(std::move(columns)), whereClause_(std::move(whereClause)), limitValue_(limitValue) {}\n\n    std::string toSql() const {\n        std::string cols = \"*\";\n        if (!columns_.empty()) {\n            cols.clear();\n            for (size_t i = 0; i < columns_.size(); ++i) {\n                if (i) cols += \", \";\n                cols += columns_[i];\n            }\n        }\n        std::string sql = \"SELECT \" + cols + \" FROM \" + table_;\n        if (!whereClause_.empty()) sql += \" WHERE \" + whereClause_;\n        if (limitValue_ >= 0) sql += \" LIMIT \" + std::to_string(limitValue_);\n        return sql;\n    }\n};\n\nclass QueryBuilder {\n    std::string table_;\n    std::vector<std::string> columns_;\n    std::string whereClause_;\n    int limitValue_ = -1;\npublic:\n    virtual ~QueryBuilder() = default;\n    QueryBuilder& reset() {\n        table_.clear();\n        columns_.clear();\n        whereClause_.clear();\n        limitValue_ = -1;\n        return *this;\n    }\n    QueryBuilder& select(std::vector<std::string> cols) { columns_ = std::move(cols); return *this; }\n    QueryBuilder& fromTable(std::string table) { table_ = std::move(table); return *this; }\n    QueryBuilder& where(std::string cond) { whereClause_ = std::move(cond); return *this; }\n    QueryBuilder& limit(int n) {\n        if (n < 0) throw std::invalid_argument(\"negative limit\");\n        limitValue_ = n;\n        return *this;\n    }\n    QuerySpec build() const {\n        if (table_.empty()) throw std::logic_error(\"missing table\");\n        return QuerySpec(table_, columns_, whereClause_, limitValue_);\n    }\n};\n",
+    "java": "import java.util.*;\n\nclass QuerySpec {\n    private final String table;\n    private final List<String> columns;\n    private final String whereClause;\n    private final int limitValue;\n\n    public QuerySpec(String table, List<String> columns, String whereClause, int limitValue) {\n        this.table = table;\n        this.columns = Collections.unmodifiableList(new ArrayList<>(columns));\n        this.whereClause = whereClause;\n        this.limitValue = limitValue;\n    }\n\n    public String toSql() {\n        String cols = columns.isEmpty() ? \"*\" : String.join(\", \", columns);\n        StringBuilder sb = new StringBuilder(\"SELECT \").append(cols).append(\" FROM \").append(table);\n        if (whereClause != null && !whereClause.isEmpty()) sb.append(\" WHERE \").append(whereClause);\n        if (limitValue >= 0) sb.append(\" LIMIT \").append(limitValue);\n        return sb.toString();\n    }\n}\n\nclass QueryBuilder {\n    private String table = \"\";\n    private List<String> columns = new ArrayList<>();\n    private String whereClause = \"\";\n    private int limitValue = -1;\n\n    public QueryBuilder reset() {\n        table = \"\";\n        columns = new ArrayList<>();\n        whereClause = \"\";\n        limitValue = -1;\n        return this;\n    }\n    public QueryBuilder select(List<String> cols) { this.columns = new ArrayList<>(cols); return this; }\n    public QueryBuilder fromTable(String table) { this.table = table; return this; }\n    public QueryBuilder where(String cond) { this.whereClause = cond; return this; }\n    public QueryBuilder limit(int n) {\n        if (n < 0) throw new IllegalArgumentException(\"negative limit\");\n        this.limitValue = n;\n        return this;\n    }\n    public QuerySpec build() {\n        if (table == null || table.isEmpty()) throw new IllegalStateException(\"missing table\");\n        return new QuerySpec(table, columns, whereClause, limitValue);\n    }\n}\n",
+    "javascript": "'use strict';\nclass QuerySpec {\n    constructor(table, columns, whereClause, limitValue) {\n        this._table = table;\n        this._columns = [...columns];\n        this._whereClause = whereClause;\n        this._limitValue = limitValue;\n        Object.freeze(this._columns);\n        Object.freeze(this);\n    }\n    toSql() {\n        const cols = this._columns.length ? this._columns.join(', ') : '*';\n        let sql = `SELECT ${cols} FROM ${this._table}`;\n        if (this._whereClause) sql += ` WHERE ${this._whereClause}`;\n        if (this._limitValue !== null && this._limitValue >= 0) sql += ` LIMIT ${this._limitValue}`;\n        return sql;\n    }\n}\nclass QueryBuilder {\n    constructor() { this.reset(); }\n    reset() {\n        this._table = '';\n        this._columns = [];\n        this._whereClause = '';\n        this._limitValue = null;\n        return this;\n    }\n    select(cols) { this._columns = [...cols]; return this; }\n    fromTable(table) { this._table = table; return this; }\n    where(cond) { this._whereClause = cond; return this; }\n    limit(n) {\n        if (n < 0) throw new Error('negative limit');\n        this._limitValue = n;\n        return this;\n    }\n    build() {\n        if (!this._table) throw new Error('missing table');\n        return new QuerySpec(this._table, this._columns, this._whereClause, this._limitValue);\n    }\n}\nmodule.exports = { QuerySpec, QueryBuilder };\n",
+    "python": "class QuerySpec:\n    def __init__(self, table, columns, where_clause, limit_value):\n        self._table = table\n        self._columns = tuple(columns)\n        self._where = where_clause\n        self._limit = limit_value\n\n    def toSql(self):\n        cols = \", \".join(self._columns) if self._columns else \"*\"\n        sql = f\"SELECT {cols} FROM {self._table}\"\n        if self._where:\n            sql += f\" WHERE {self._where}\"\n        if self._limit is not None and self._limit >= 0:\n            sql += f\" LIMIT {self._limit}\"\n        return sql\n\nclass QueryBuilder:\n    def __init__(self):\n        self.reset()\n\n    def reset(self):\n        self._table = \"\"\n        self._columns = []\n        self._where = \"\"\n        self._limit = None\n        return self\n\n    def select(self, cols):\n        self._columns = list(cols)\n        return self\n\n    def fromTable(self, table):\n        self._table = table\n        return self\n\n    def where(self, cond):\n        self._where = cond\n        return self\n\n    def limit(self, n):\n        if n < 0:\n            raise ValueError(\"negative limit\")\n        self._limit = n\n        return self\n\n    def build(self):\n        if not self._table:\n            raise ValueError(\"missing table\")\n        return QuerySpec(self._table, self._columns, self._where, self._limit)\n"
+  },
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "samples": [
+    {
+      "expected": "SELECT id, total FROM orders WHERE total > 100 LIMIT 10",
+      "input": {
+        "cols": [
+          "id",
+          "total"
+        ],
+        "limit": 10,
+        "table": "orders",
+        "where": "total > 100"
+      }
+    }
+  ],
+  "starterCode": {
+    "cpp": "#include <string>\n#include <vector>\nclass QuerySpec {\npublic:\n    std::string table;\n    std::vector<std::string> columns;\n    std::string whereClause;\n    int limitValue = -1;\n    std::string toSql() const { return \"SELECT * FROM \" + table; }\n};\nclass QueryBuilder {\npublic:\n    QuerySpec buildRaw(const std::string& mode, const std::string& tbl) {\n        QuerySpec q; q.table = tbl; return q;\n    }\n};\n",
+    "java": "import java.util.*;\nclass QuerySpec {\n    public String table;\n    public List<String> columns = new ArrayList<>();\n    public String whereClause = \"\";\n    public int limitValue = -1;\n    public String toSql() { return \"SELECT * FROM \" + table; }\n}\nclass QueryBuilder {\n    public QuerySpec buildRaw(String table) { QuerySpec q = new QuerySpec(); q.table = table; return q; }\n}\n",
+    "javascript": "'use strict';\nclass QuerySpec {\n    constructor(table) { this.table = table; this.columns = []; this.whereClause = ''; this.limitValue = -1; }\n    toSql() { return `SELECT * FROM ${this.table}`; }\n}\nclass QueryBuilder {\n    buildRaw(table) { return new QuerySpec(table); }\n}\nmodule.exports = { QuerySpec, QueryBuilder };\n",
+    "python": "class QuerySpec:\n    def __init__(self, table=\"\", columns=None, whereClause=\"\", limitValue=-1):\n        self.table = table\n        self.columns = columns or []\n        self.whereClause = whereClause\n        self.limitValue = limitValue\n    def toSql(self):\n        return f\"SELECT * FROM {self.table}\"\n\nclass QueryBuilder:\n    def buildRaw(self, table):\n        return QuerySpec(table=table)\n"
+  },
+  "statement": {
+    "en": "Refactor the telescoping query constructor into a fluent **Builder**: encapsulated `QuerySpec` (`toSql()`) and `QueryBuilder` (`select`, `fromTable`, `where`, `limit`, `reset`, `build`) producing independent immutable snapshots.",
+    "vi": "Trình tạo câu lệnh truy vấn hiện tại cho phép chỉnh trực tiếp các trường của `QuerySpec` và dùng constructor dài dòng. Hãy tái cấu trúc theo **Builder**:\n- `QuerySpec` đóng gói trạng thái (private fields) và cung cấp `toSql()` cùng getters.\n- `QueryBuilder` cung cấp fluent API: `select(cols)`, `fromTable(table)`, `where(cond)`, `limit(n)`, `reset()`, `build()`. `build()` ném lỗi nếu thiếu `table` hoặc `limit < 0`."
+  },
+  "tags": [
+    "design-pattern",
+    "creational",
+    "builder",
+    "immutability"
+  ],
+  "testcases": [
+    {
+      "expected": "SELECT id, total FROM orders WHERE total > 100 LIMIT 10",
+      "hidden": false,
+      "id": "case-01",
+      "input": {
+        "cols": [
+          "id",
+          "total"
+        ],
+        "limit": 10,
+        "table": "orders",
+        "where": "total > 100"
+      }
+    },
+    {
+      "expected": "SELECT * FROM users",
+      "hidden": true,
+      "id": "case-02",
+      "input": {
+        "table": "users"
+      }
+    }
+  ],
+  "title": "Builder: Trình dựng truy vấn bất biến"
+}

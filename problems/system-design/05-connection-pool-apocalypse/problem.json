@@ -1,0 +1,183 @@
+{
+  "contractVersion": 1,
+  "title": "Connection Pool Apocalypse",
+  "statement": {
+    "vi": "Cụm microservice mở rộng lên nhiều replica `app_server` (mỗi replica mở 30 kết nối DB) khiến tổng cầu kết nối vượt ngưỡng `maxConnections` của `primary_db` (`CONN_POOL_EXHAUSTED`). Hãy chèn `pgbouncer_pooler` và tối ưu kết nối để chịu 5.000 RPS với Gold ≤ $490/tháng.",
+    "en": "Horizontal scaling of `app_server` replicas (30 DB connections each) pushes outbound connections past `primary_db.maxConnections` (`CONN_POOL_EXHAUSTED`). Insert `pgbouncer_pooler` and cache reads to sustain 5,000 RPS within a $490/month Gold budget."
+  },
+  "mode": "system_design",
+  "runtimes": [
+    "sysdesign_sim"
+  ],
+  "difficulty": "medium",
+  "tags": [
+    "pgbouncer",
+    "connection-pool",
+    "database",
+    "world-2"
+  ],
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 5000,
+    "memoryMb": 256,
+    "pids": 16,
+    "outputBytes": 262144,
+    "compileMs": 1000,
+    "maxSourceBytes": 65536
+  },
+  "systemDesign": {
+    "version": 1,
+    "world": "world-2-bottleneck",
+    "worldTitle": "World 2: Bottlenecks & Cascade Storms",
+    "scenarioBrief": "Resolve CONN_POOL_EXHAUSTED from high app_server replica fan-out using PgBouncer transaction pooling.",
+    "sla": {
+      "maxP95Ms": 110,
+      "maxP99Ms": 220,
+      "maxErrorRate": 0.01,
+      "minAvailability": 0.99,
+      "hardBudgetUsd": 620,
+      "silverBudgetUsd": 550,
+      "goldBudgetUsd": 490
+    },
+    "allowedComponents": [
+      "client_ingress",
+      "load_balancer",
+      "app_server",
+      "pgbouncer_pooler",
+      "redis_cache",
+      "read_replica",
+      "primary_db"
+    ],
+    "publicWaves": [
+      {
+        "id": "wave-scaleout-steady",
+        "title": "Scaled Fleet Steady",
+        "visibility": "public",
+        "durationTicks": 8,
+        "rps": 2800,
+        "readRatio": 0.9
+      }
+    ],
+    "hiddenWaves": [
+      {
+        "id": "wave-autoscale-burst",
+        "title": "Hidden Autoscale Fan-out Burst",
+        "visibility": "hidden",
+        "durationTicks": 10,
+        "rps": 5000,
+        "readRatio": 0.9
+      }
+    ],
+    "starterTopology": {
+      "nodes": [
+        {
+          "id": "ingress",
+          "type": "client_ingress"
+        },
+        {
+          "id": "lb",
+          "type": "load_balancer",
+          "tier": "t1_starter",
+          "replicas": 1
+        },
+        {
+          "id": "app",
+          "type": "app_server",
+          "tier": "t1_starter",
+          "replicas": 10,
+          "config": {
+            "dbPoolSize": 30
+          }
+        },
+        {
+          "id": "cache",
+          "type": "redis_cache",
+          "tier": "t1_starter",
+          "replicas": 1,
+          "config": {
+            "ttlSeconds": 60,
+            "singleflightLock": true
+          }
+        },
+        {
+          "id": "db",
+          "type": "primary_db",
+          "tier": "t2_standard",
+          "replicas": 1
+        }
+      ],
+      "edges": [
+        {
+          "from": "ingress",
+          "to": "lb"
+        },
+        {
+          "from": "lb",
+          "to": "app"
+        },
+        {
+          "from": "app",
+          "to": "cache"
+        },
+        {
+          "from": "app",
+          "to": "db"
+        }
+      ]
+    }
+  },
+  "samples": [
+    {
+      "input": {
+        "waveId": "wave-scaleout-steady"
+      },
+      "expected": {
+        "sloMet": true
+      }
+    }
+  ],
+  "testcases": [
+    {
+      "id": "wave-scaleout-steady",
+      "input": {
+        "waveId": "wave-scaleout-steady"
+      },
+      "expected": {
+        "sloMet": true
+      },
+      "hidden": false
+    },
+    {
+      "id": "wave-autoscale-burst",
+      "input": {
+        "waveId": "wave-autoscale-burst"
+      },
+      "expected": {
+        "sloMet": true
+      },
+      "hidden": true
+    }
+  ],
+  "starterCode": {
+    "sysdesign_sim": "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"lb\",\n      \"type\": \"load_balancer\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 10,\n      \"config\": {\n        \"dbPoolSize\": 30\n      }\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"ttlSeconds\": 60,\n        \"singleflightLock\": true\n      }\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"lb\"\n    },\n    {\n      \"from\": \"lb\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}"
+  },
+  "referenceSolutions": {
+    "sysdesign_sim": "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"lb\",\n      \"type\": \"load_balancer\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 10,\n      \"config\": {\n        \"dbPoolSize\": 30,\n        \"retryPolicy\": \"exponential_backoff\"\n      }\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"ttlSeconds\": 90,\n        \"singleflightLock\": true\n      }\n    },\n    {\n      \"id\": \"pgb\",\n      \"type\": \"pgbouncer_pooler\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"lb\"\n    },\n    {\n      \"from\": \"lb\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"pgb\"\n    },\n    {\n      \"from\": \"pgb\",\n      \"to\": \"db\"\n    }\n  ]\n}"
+  },
+  "mutantSolutions": {
+    "sysdesign_sim": [
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"lb\",\n      \"type\": \"load_balancer\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 8,\n      \"config\": {\n        \"dbPoolSize\": 30\n      }\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"ttlSeconds\": 90,\n        \"singleflightLock\": true\n      }\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"lb\"\n    },\n    {\n      \"from\": \"lb\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}",
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 6,\n      \"config\": {\n        \"dbPoolSize\": 30\n      }\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"ttlSeconds\": 90,\n        \"singleflightLock\": true\n      }\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}",
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 8,\n      \"config\": {\n        \"dbPoolSize\": 30\n      }\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"ttlSeconds\": 90,\n        \"singleflightLock\": true\n      }\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t3_scale\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}"
+    ]
+  },
+  "editorial": {
+    "vi": "Thay vì nâng cấp DB đắt đỏ để tăng `maxConnections`, một node `pgbouncer_pooler` ($15/tháng) gộp 240 kết nối ứng dụng xuống tối đa 60 kết nối backend an toàn.",
+    "en": "Instead of paying for a massive DB tier for connection slots, a $15/month `pgbouncer_pooler` multiplexes 240 app connections down to 60 safe backend sockets."
+  },
+  "provenance": {
+    "author": "CodeNavi",
+    "license": "CC0-1.0",
+    "origin": "original"
+  }
+}

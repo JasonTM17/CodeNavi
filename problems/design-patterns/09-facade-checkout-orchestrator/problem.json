@@ -1,0 +1,306 @@
+{
+  "contractVersion": 1,
+  "designPattern": {
+    "antiPattern": {
+      "name": "Subsystem Sprawl in Controller",
+      "smell": "StorefrontController directly constructs and orchestrates 3 subsystems"
+    },
+    "patternFamily": "structural",
+    "patternId": "facade-checkout-orchestrator",
+    "patternName": "Facade",
+    "phases": {
+      "phaseA": {
+        "description": "Happy path and out-of-stock handling work end to end.",
+        "driver": {
+          "cpp": {
+            "body": "\nauto inv = std::make_shared<DefaultInventoryService>(5);\nauto pay = std::make_shared<DefaultPaymentGateway>();\nauto ship = std::make_shared<DefaultShippingLabeler>();\nauto facade = std::make_shared<CheckoutFacade>(inv, pay, ship);\nStorefrontController ctrl(facade);\nassertEq(ctrl.submit(\"book\", 2, 1000, \"ok\"), std::string(\"CONFIRMED:LBL-book-2\"));\nassertEq(ctrl.submit(\"book\", 10, 1000, \"ok\"), std::string(\"OUT_OF_STOCK\"));\n"
+          },
+          "java": {
+            "body": "\nDefaultInventoryService inv = new DefaultInventoryService(5);\nDefaultPaymentGateway pay = new DefaultPaymentGateway();\nDefaultShippingLabeler ship = new DefaultShippingLabeler();\nStorefrontController ctrl = new StorefrontController(new CheckoutFacade(inv, pay, ship));\nassertEq.accept(ctrl.submit(\"book\", 2, 1000, \"ok\"), \"CONFIRMED:LBL-book-2\");\nassertEq.accept(ctrl.submit(\"book\", 10, 1000, \"ok\"), \"OUT_OF_STOCK\");\n"
+          },
+          "javascript": "\nconst inv = new sub.DefaultInventoryService(5);\nconst pay = new sub.DefaultPaymentGateway();\nconst ship = new sub.DefaultShippingLabeler();\nconst ctrl = new sub.StorefrontController(new sub.CheckoutFacade(inv, pay, ship));\nassertEq(ctrl.submit('book', 2, 1000, 'ok'), 'CONFIRMED:LBL-book-2');\nassertEq(ctrl.submit('book', 10, 1000, 'ok'), 'OUT_OF_STOCK');\n",
+          "python": "\ninv = sub.DefaultInventoryService(5)\npay = sub.DefaultPaymentGateway()\nship = sub.DefaultShippingLabeler()\nctrl = sub.StorefrontController(sub.CheckoutFacade(inv, pay, ship))\nassertEq(ctrl.submit(\"book\", 2, 1000, \"ok\"), \"CONFIRMED:LBL-book-2\")\nassertEq(ctrl.submit(\"book\", 10, 1000, \"ok\"), \"OUT_OF_STOCK\")\n"
+        },
+        "title": "Phase A: Functional Parity",
+        "totalCount": 2
+      },
+      "phaseB": {
+        "description": "Payment failure releases reserved stock and never creates a shipping label.",
+        "driver": {
+          "cpp": {
+            "body": "\nauto inv = std::make_shared<DefaultInventoryService>(4);\nauto pay = std::make_shared<DefaultPaymentGateway>();\nauto ship = std::make_shared<DefaultShippingLabeler>();\nCheckoutFacade facade(inv, pay, ship);\nassertEq(facade.placeOrder(\"book\", 3, 500, \"DECLINE\"), std::string(\"PAYMENT_FAILED\"));\nassertEq(inv->available(), 4);\nassertEq(ship->labelCount(), 0);\n"
+          },
+          "java": {
+            "body": "\nDefaultInventoryService inv = new DefaultInventoryService(4);\nDefaultPaymentGateway pay = new DefaultPaymentGateway();\nDefaultShippingLabeler ship = new DefaultShippingLabeler();\nCheckoutFacade facade = new CheckoutFacade(inv, pay, ship);\nassertEq.accept(facade.placeOrder(\"book\", 3, 500, \"DECLINE\"), \"PAYMENT_FAILED\");\nassertEq.accept(inv.available(), 4);\nassertEq.accept(ship.labelCount(), 0);\n"
+          },
+          "javascript": "\nconst inv = new sub.DefaultInventoryService(4);\nconst pay = new sub.DefaultPaymentGateway();\nconst ship = new sub.DefaultShippingLabeler();\nconst facade = new sub.CheckoutFacade(inv, pay, ship);\nassertEq(facade.placeOrder('book', 3, 500, 'DECLINE'), 'PAYMENT_FAILED');\nassertEq(inv.available(), 4);\nassertEq(ship.labelCount(), 0);\n",
+          "python": "\ninv = sub.DefaultInventoryService(4)\npay = sub.DefaultPaymentGateway()\nship = sub.DefaultShippingLabeler()\nfacade = sub.CheckoutFacade(inv, pay, ship)\nassertEq(facade.placeOrder(\"book\", 3, 500, \"DECLINE\"), \"PAYMENT_FAILED\")\nassertEq(inv.available(), 4)\nassertEq(ship.labelCount(), 0)\n"
+        },
+        "title": "Phase B: Compensating Rollback Invariant",
+        "totalCount": 3
+      },
+      "phaseC": {
+        "description": "Injects custom ShippingLabeler/PaymentGateway mocks into CheckoutFacade.",
+        "harness": {
+          "cpp": {
+            "body": "\nauto inv = std::make_shared<DefaultInventoryService>(5);\nauto pay = std::make_shared<DefaultPaymentGateway>();\nauto ship = std::make_shared<ExpressShippingLabeler>();\nStorefrontController ctrl(std::make_shared<CheckoutFacade>(inv, pay, ship));\nassertEq(ctrl.submit(\"pen\", 2, 100, \"ok\"), std::string(\"CONFIRMED:EXP-pen-2\"));\nassertEq(inv->available(), 3);\n",
+            "decl": "\nclass ExpressShippingLabeler : public ShippingLabeler {\npublic:\n    std::string createLabel(const std::string& sku, int qty) override {\n        return \"EXP-\" + sku + \"-\" + std::to_string(qty);\n    }\n};\n"
+          },
+          "java": {
+            "body": "\nDefaultInventoryService inv = new DefaultInventoryService(5);\nDefaultPaymentGateway pay = new DefaultPaymentGateway();\nStorefrontController ctrl = new StorefrontController(new CheckoutFacade(inv, pay, new ExpressShippingLabeler()));\nassertEq.accept(ctrl.submit(\"pen\", 2, 100, \"ok\"), \"CONFIRMED:EXP-pen-2\");\nassertEq.accept(inv.available(), 3);\n",
+            "decl": "\n    static class ExpressShippingLabeler implements ShippingLabeler {\n        public String createLabel(String sku, int qty) { return \"EXP-\" + sku + \"-\" + qty; }\n    }\n"
+          },
+          "javascript": "\nclass ExpressShippingLabeler extends sub.ShippingLabeler {\n    createLabel(sku, qty) { return `EXP-${sku}-${qty}`; }\n}\nconst inv = new sub.DefaultInventoryService(5);\nconst pay = new sub.DefaultPaymentGateway();\nconst ctrl = new sub.StorefrontController(new sub.CheckoutFacade(inv, pay, new ExpressShippingLabeler()));\nassertEq(ctrl.submit('pen', 2, 100, 'ok'), 'CONFIRMED:EXP-pen-2');\nassertEq(inv.available(), 3);\n",
+          "python": "\nclass ExpressShippingLabeler(sub.ShippingLabeler):\n    def createLabel(self, sku, qty): return f\"EXP-{sku}-{qty}\"\n\ninv = sub.DefaultInventoryService(5)\npay = sub.DefaultPaymentGateway()\nctrl = sub.StorefrontController(sub.CheckoutFacade(inv, pay, ExpressShippingLabeler()))\nassertEq(ctrl.submit(\"pen\", 2, 100, \"ok\"), \"CONFIRMED:EXP-pen-2\")\nassertEq(inv.available(), 3)\n"
+        },
+        "title": "Phase C: OCP Custom Subsystem Injection Probe",
+        "totalCount": 2
+      }
+    },
+    "sequenceSteps": [
+      {
+        "from": "StorefrontController",
+        "message": "placeOrder(...)",
+        "step": 1,
+        "to": "CheckoutFacade"
+      },
+      {
+        "from": "CheckoutFacade",
+        "message": "reserve / release on failure",
+        "step": 2,
+        "to": "InventoryService"
+      },
+      {
+        "from": "CheckoutFacade",
+        "message": "pay",
+        "step": 3,
+        "to": "PaymentGateway"
+      },
+      {
+        "from": "CheckoutFacade",
+        "message": "createLabel",
+        "step": 4,
+        "to": "ShippingLabeler"
+      }
+    ],
+    "structuralRules": [
+      {
+        "classes": [
+          "InventoryService",
+          "PaymentGateway",
+          "ShippingLabeler",
+          "CheckoutFacade",
+          "StorefrontController"
+        ],
+        "id": "declare-facade-types",
+        "kind": "require_declarations",
+        "methods": [
+          {
+            "name": "placeOrder",
+            "owner": "CheckoutFacade"
+          },
+          {
+            "name": "submit",
+            "owner": "StorefrontController"
+          }
+        ]
+      },
+      {
+        "id": "no-mode-switch-in-facade",
+        "kind": "forbid_type_dispatch",
+        "targets": [
+          "CheckoutFacade",
+          "StorefrontController"
+        ]
+      },
+      {
+        "forbiddenConcretes": [
+          "InventoryService",
+          "PaymentGateway",
+          "ShippingLabeler",
+          "DefaultInventoryService",
+          "DefaultPaymentGateway",
+          "DefaultShippingLabeler"
+        ],
+        "fromClasses": [
+          "StorefrontController"
+        ],
+        "id": "controller-decoupled-from-subsystems",
+        "kind": "forbid_concrete_coupling"
+      },
+      {
+        "delegatedMethods": [
+          "placeOrder",
+          "reserve",
+          "pay",
+          "createLabel"
+        ],
+        "fromClasses": [
+          "CheckoutFacade",
+          "StorefrontController"
+        ],
+        "id": "facade-and-controller-delegate",
+        "kind": "require_delegation"
+      }
+    ],
+    "tradeoffs": {
+      "cons": [
+        "Can grow into a god-object if not kept focused on one workflow"
+      ],
+      "pros": [
+        "Simplifies controller API and centralizes rollback policy",
+        "Hides subsystem sequencing"
+      ],
+      "whenToUse": "When clients need a simple, transactionally coordinated entry point over multiple subsystems."
+    },
+    "umlGraph": {
+      "edges": [
+        {
+          "from": "StorefrontController",
+          "kind": "uses",
+          "to": "CheckoutFacade"
+        },
+        {
+          "from": "CheckoutFacade",
+          "kind": "uses",
+          "to": "InventoryService"
+        },
+        {
+          "from": "CheckoutFacade",
+          "kind": "uses",
+          "to": "PaymentGateway"
+        },
+        {
+          "from": "CheckoutFacade",
+          "kind": "uses",
+          "to": "ShippingLabeler"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "InventoryService",
+          "label": "InventoryService",
+          "stereotype": "interface"
+        },
+        {
+          "id": "PaymentGateway",
+          "label": "PaymentGateway",
+          "stereotype": "interface"
+        },
+        {
+          "id": "ShippingLabeler",
+          "label": "ShippingLabeler",
+          "stereotype": "interface"
+        },
+        {
+          "id": "CheckoutFacade",
+          "label": "CheckoutFacade"
+        },
+        {
+          "id": "StorefrontController",
+          "label": "StorefrontController"
+        }
+      ]
+    },
+    "version": 1
+  },
+  "difficulty": "easy",
+  "editorial": {
+    "en": "Facade encapsulates multi-subsystem orchestration and compensating rollback behind a single clean method.",
+    "vi": "Facade gom quy trình phối hợp và hoàn tác kho khi thanh toán lỗi vào một điểm truy cập gọn nhẹ cho controller."
+  },
+  "limits": {
+    "compileMs": 20000,
+    "cpuMs": 5000,
+    "maxSourceBytes": 131072,
+    "memoryMb": 512,
+    "outputBytes": 1048576,
+    "pids": 64,
+    "wallMs": 12000
+  },
+  "mode": "design_pattern",
+  "mutantSolutions": {
+    "cpp": [
+      "#include <memory>\n#include <string>\nclass InventoryService { public: virtual ~InventoryService() = default; virtual bool reserve(const std::string&, int) = 0; virtual void release(const std::string&, int) = 0; };\nclass PaymentGateway { public: virtual ~PaymentGateway() = default; virtual bool pay(const std::string&, int) = 0; };\nclass ShippingLabeler { public: virtual ~ShippingLabeler() = default; virtual std::string createLabel(const std::string&, int) = 0; };\nclass DefaultInventoryService : public InventoryService { int s; public: explicit DefaultInventoryService(int s) : s(s) {} bool reserve(const std::string&, int q) override { s -= q; return true; } void release(const std::string&, int q) override { s += q; } int available() const { return s; } };\nclass DefaultPaymentGateway : public PaymentGateway { public: bool pay(const std::string& t, int) override { return t != \"DECLINE\"; } };\nclass DefaultShippingLabeler : public ShippingLabeler { public: std::string createLabel(const std::string& s, int q) override { return \"LBL-\" + s + \"-\" + std::to_string(q); } int labelCount() const { return 0; } };\nclass CheckoutFacade {\n    std::shared_ptr<InventoryService> i; std::shared_ptr<PaymentGateway> p; std::shared_ptr<ShippingLabeler> sh;\npublic:\n    CheckoutFacade(std::shared_ptr<InventoryService> i, std::shared_ptr<PaymentGateway> p, std::shared_ptr<ShippingLabeler> sh) : i(i), p(p), sh(sh) {}\n    std::string placeOrder(const std::string& s, int q, int pc, const std::string& t) { return \"CONFIRMED:\" + sh->createLabel(s, q); }\n};\nclass StorefrontController {\n    std::shared_ptr<CheckoutFacade> f;\npublic:\n    explicit StorefrontController(std::shared_ptr<CheckoutFacade> f) : f(f) {}\n    std::string submit(const std::string& s, int q, int pc, const std::string& t) {\n        DefaultInventoryService inv(1);\n        return f->placeOrder(s, q, pc, t);\n    }\n};\n",
+      "#include <memory>\n#include <string>\nclass InventoryService { public: virtual ~InventoryService() = default; virtual bool reserve(const std::string&, int) = 0; virtual void release(const std::string&, int) = 0; };\nclass PaymentGateway { public: virtual ~PaymentGateway() = default; virtual bool pay(const std::string&, int) = 0; };\nclass ShippingLabeler { public: virtual ~ShippingLabeler() = default; virtual std::string createLabel(const std::string&, int) = 0; };\nclass DefaultInventoryService : public InventoryService { int s; public: explicit DefaultInventoryService(int s) : s(s) {} bool reserve(const std::string&, int q) override { if (q > s) return false; s -= q; return true; } void release(const std::string&, int q) override { s += q; } int available() const { return s; } };\nclass DefaultPaymentGateway : public PaymentGateway { public: bool pay(const std::string& t, int) override { return t != \"DECLINE\"; } };\nclass DefaultShippingLabeler : public ShippingLabeler { int l = 0; public: std::string createLabel(const std::string& s, int q) override { l++; return \"LBL-\" + s + \"-\" + std::to_string(q); } int labelCount() const { return l; } };\nclass CheckoutFacade {\n    std::shared_ptr<InventoryService> i; std::shared_ptr<PaymentGateway> p; std::shared_ptr<ShippingLabeler> sh;\npublic:\n    CheckoutFacade(std::shared_ptr<InventoryService> i, std::shared_ptr<PaymentGateway> p, std::shared_ptr<ShippingLabeler> sh) : i(i), p(p), sh(sh) {}\n    std::string placeOrder(const std::string& s, int q, int pc, const std::string& t) {\n        if (!i->reserve(s, q)) return \"OUT_OF_STOCK\";\n        if (!p->pay(t, q * pc)) return \"PAYMENT_FAILED\";\n        return \"CONFIRMED:\" + sh->createLabel(s, q);\n    }\n};\nclass StorefrontController {\n    std::shared_ptr<CheckoutFacade> f;\npublic:\n    explicit StorefrontController(std::shared_ptr<CheckoutFacade> f) : f(f) {}\n    std::string submit(const std::string& s, int q, int pc, const std::string& t) { return f->placeOrder(s, q, pc, t); }\n};\n"
+    ],
+    "java": [
+      "interface InventoryService { boolean reserve(String s, int q); void release(String s, int q); }\ninterface PaymentGateway { boolean pay(String t, int a); }\ninterface ShippingLabeler { String createLabel(String s, int q); }\nclass DefaultInventoryService implements InventoryService { int s; public DefaultInventoryService(int s) { this.s = s; } public boolean reserve(String s, int q) { return true; } public void release(String s, int q) {} public int available() { return s; } }\nclass DefaultPaymentGateway implements PaymentGateway { public boolean pay(String t, int a) { return true; } }\nclass DefaultShippingLabeler implements ShippingLabeler { public String createLabel(String s, int q) { return \"LBL-\" + s + \"-\" + q; } public int labelCount() { return 0; } }\nclass CheckoutFacade {\n    private final InventoryService i; private final PaymentGateway p; private final ShippingLabeler sh;\n    public CheckoutFacade(InventoryService i, PaymentGateway p, ShippingLabeler sh) { this.i = i; this.p = p; this.sh = sh; }\n    public String placeOrder(String s, int q, int pc, String t) { return \"CONFIRMED:\" + sh.createLabel(s, q); }\n}\nclass StorefrontController {\n    private final CheckoutFacade f;\n    public StorefrontController(CheckoutFacade f) { this.f = f; }\n    public String submit(String s, int q, int pc, String t) {\n        new DefaultInventoryService(1);\n        return f.placeOrder(s, q, pc, t);\n    }\n}\n",
+      "interface InventoryService { boolean reserve(String s, int q); void release(String s, int q); }\ninterface PaymentGateway { boolean pay(String t, int a); }\ninterface ShippingLabeler { String createLabel(String s, int q); }\nclass DefaultInventoryService implements InventoryService { private int s; public DefaultInventoryService(int s) { this.s = s; } public boolean reserve(String sk, int q) { if (q > s) return false; s -= q; return true; } public void release(String sk, int q) { s += q; } public int available() { return s; } }\nclass DefaultPaymentGateway implements PaymentGateway { public boolean pay(String t, int a) { return !\"DECLINE\".equals(t); } }\nclass DefaultShippingLabeler implements ShippingLabeler { private int l = 0; public String createLabel(String s, int q) { l++; return \"LBL-\" + s + \"-\" + q; } public int labelCount() { return l; } }\nclass CheckoutFacade {\n    private final InventoryService i; private final PaymentGateway p; private final ShippingLabeler sh;\n    public CheckoutFacade(InventoryService i, PaymentGateway p, ShippingLabeler sh) { this.i = i; this.p = p; this.sh = sh; }\n    public String placeOrder(String s, int q, int pc, String t) {\n        if (!i.reserve(s, q)) return \"OUT_OF_STOCK\";\n        if (!p.pay(t, q * pc)) return \"PAYMENT_FAILED\";\n        return \"CONFIRMED:\" + sh.createLabel(s, q);\n    }\n}\nclass StorefrontController {\n    private final CheckoutFacade f;\n    public StorefrontController(CheckoutFacade f) { this.f = f; }\n    public String submit(String s, int q, int pc, String t) { return f.placeOrder(s, q, pc, t); }\n}\n"
+    ],
+    "javascript": [
+      "'use strict';\nclass InventoryService {} class PaymentGateway {} class ShippingLabeler {}\nclass DefaultInventoryService extends InventoryService { constructor(s) { super(); this._s = s; } reserve() { return true; } release() {} available() { return this._s; } }\nclass DefaultPaymentGateway extends PaymentGateway { pay() { return true; } }\nclass DefaultShippingLabeler extends ShippingLabeler { createLabel(s, q) { return `LBL-${s}-${q}`; } labelCount() { return 0; } }\nclass CheckoutFacade {\n    constructor(i, p, sh) { this._i = i; this._p = p; this._sh = sh; }\n    placeOrder(s, q, pc, t) { return 'CONFIRMED:' + this._sh.createLabel(s, q); }\n}\nclass StorefrontController {\n    constructor(f) { this._f = f; }\n    submit(s, q, pc, t) { new DefaultInventoryService(1); return this._f.placeOrder(s, q, pc, t); }\n}\nmodule.exports = { InventoryService, PaymentGateway, ShippingLabeler, DefaultInventoryService, DefaultPaymentGateway, DefaultShippingLabeler, CheckoutFacade, StorefrontController };\n",
+      "'use strict';\nclass InventoryService {} class PaymentGateway {} class ShippingLabeler {}\nclass DefaultInventoryService extends InventoryService { constructor(s) { super(); this._s = s; } reserve(_s, q) { if (q > this._s) return false; this._s -= q; return true; } release(_s, q) { this._s += q; } available() { return this._s; } }\nclass DefaultPaymentGateway extends PaymentGateway { pay(t) { return t !== 'DECLINE'; } }\nclass DefaultShippingLabeler extends ShippingLabeler { constructor() { super(); this._l = 0; } createLabel(s, q) { this._l++; return `LBL-${s}-${q}`; } labelCount() { return this._l; } }\nclass CheckoutFacade {\n    constructor(i, p, sh) { this._i = i; this._p = p; this._sh = sh; }\n    placeOrder(s, q, pc, t) {\n        if (!this._i.reserve(s, q)) return 'OUT_OF_STOCK';\n        if (!this._p.pay(t, q * pc)) return 'PAYMENT_FAILED';\n        return 'CONFIRMED:' + this._sh.createLabel(s, q);\n    }\n}\nclass StorefrontController {\n    constructor(f) { this._f = f; }\n    submit(s, q, pc, t) { return this._f.placeOrder(s, q, pc, t); }\n}\nmodule.exports = { InventoryService, PaymentGateway, ShippingLabeler, DefaultInventoryService, DefaultPaymentGateway, DefaultShippingLabeler, CheckoutFacade, StorefrontController };\n"
+    ],
+    "python": [
+      "from abc import ABC\nclass InventoryService(ABC): pass\nclass PaymentGateway(ABC): pass\nclass ShippingLabeler(ABC): pass\nclass DefaultInventoryService(InventoryService):\n    def __init__(self, s): self._s = s\n    def reserve(self, s, q): return True\n    def release(self, s, q): pass\n    def available(self): return self._s\nclass DefaultPaymentGateway(PaymentGateway):\n    def pay(self, t, a): return True\nclass DefaultShippingLabeler(ShippingLabeler):\n    def createLabel(self, s, q): return f\"LBL-{s}-{q}\"\n    def labelCount(self): return 0\nclass CheckoutFacade:\n    def __init__(self, i, p, sh): self._i = i; self._p = p; self._sh = sh\n    def placeOrder(self, s, q, pc, t): return \"CONFIRMED:\" + self._sh.createLabel(s, q)\nclass StorefrontController:\n    def __init__(self, f): self._f = f\n    def submit(self, s, q, pc, t):\n        _ = DefaultInventoryService(1)\n        return self._f.placeOrder(s, q, pc, t)\n",
+      "from abc import ABC\nclass InventoryService(ABC): pass\nclass PaymentGateway(ABC): pass\nclass ShippingLabeler(ABC): pass\nclass DefaultInventoryService(InventoryService):\n    def __init__(self, s): self._s = s\n    def reserve(self, s, q):\n        if q > self._s: return False\n        self._s -= q; return True\n    def release(self, s, q): self._s += q\n    def available(self): return self._s\nclass DefaultPaymentGateway(PaymentGateway):\n    def pay(self, t, a): return t != \"DECLINE\"\nclass DefaultShippingLabeler(ShippingLabeler):\n    def __init__(self): self._l = 0\n    def createLabel(self, s, q): self._l += 1; return f\"LBL-{s}-{q}\"\n    def labelCount(self): return self._l\nclass CheckoutFacade:\n    def __init__(self, i, p, sh): self._i = i; self._p = p; self._sh = sh\n    def placeOrder(self, s, q, pc, t):\n        if not self._i.reserve(s, q): return \"OUT_OF_STOCK\"\n        if not self._p.pay(t, q * pc): return \"PAYMENT_FAILED\"\n        return \"CONFIRMED:\" + self._sh.createLabel(s, q)\nclass StorefrontController:\n    def __init__(self, f): self._f = f\n    def submit(self, s, q, pc, t): return self._f.placeOrder(s, q, pc, t)\n"
+    ]
+  },
+  "provenance": {
+    "author": "CodeNavi",
+    "license": "CC0-1.0",
+    "origin": "CodeNavi Design Pattern Studio"
+  },
+  "referenceSolutions": {
+    "cpp": "#include <memory>\n#include <string>\n\nclass InventoryService {\npublic:\n    virtual ~InventoryService() = default;\n    virtual bool reserve(const std::string& sku, int qty) = 0;\n    virtual void release(const std::string& sku, int qty) = 0;\n};\n\nclass PaymentGateway {\npublic:\n    virtual ~PaymentGateway() = default;\n    virtual bool pay(const std::string& cardToken, int amountCents) = 0;\n};\n\nclass ShippingLabeler {\npublic:\n    virtual ~ShippingLabeler() = default;\n    virtual std::string createLabel(const std::string& sku, int qty) = 0;\n};\n\nclass DefaultInventoryService : public InventoryService {\n    int stock_;\npublic:\n    explicit DefaultInventoryService(int stock) : stock_(stock) {}\n    bool reserve(const std::string&, int qty) override {\n        if (qty <= 0 || qty > stock_) return false;\n        stock_ -= qty;\n        return true;\n    }\n    void release(const std::string&, int qty) override { stock_ += qty; }\n    int available() const { return stock_; }\n};\n\nclass DefaultPaymentGateway : public PaymentGateway {\npublic:\n    bool pay(const std::string& cardToken, int amountCents) override {\n        return cardToken != \"DECLINE\" && amountCents > 0;\n    }\n};\n\nclass DefaultShippingLabeler : public ShippingLabeler {\n    int labels_ = 0;\npublic:\n    std::string createLabel(const std::string& sku, int qty) override {\n        labels_++;\n        return \"LBL-\" + sku + \"-\" + std::to_string(qty);\n    }\n    int labelCount() const { return labels_; }\n};\n\nclass CheckoutFacade {\n    std::shared_ptr<InventoryService> inv_;\n    std::shared_ptr<PaymentGateway> pay_;\n    std::shared_ptr<ShippingLabeler> ship_;\npublic:\n    CheckoutFacade(std::shared_ptr<InventoryService> inv, std::shared_ptr<PaymentGateway> pay, std::shared_ptr<ShippingLabeler> ship)\n        : inv_(std::move(inv)), pay_(std::move(pay)), ship_(std::move(ship)) {}\n\n    std::string placeOrder(const std::string& sku, int qty, int priceCents, const std::string& cardToken) {\n        if (!inv_->reserve(sku, qty)) return \"OUT_OF_STOCK\";\n        if (!pay_->pay(cardToken, qty * priceCents)) {\n            inv_->release(sku, qty);\n            return \"PAYMENT_FAILED\";\n        }\n        return \"CONFIRMED:\" + ship_->createLabel(sku, qty);\n    }\n};\n\nclass StorefrontController {\n    std::shared_ptr<CheckoutFacade> facade_;\npublic:\n    explicit StorefrontController(std::shared_ptr<CheckoutFacade> facade) : facade_(std::move(facade)) {}\n    std::string submit(const std::string& sku, int qty, int priceCents, const std::string& cardToken) {\n        return facade_->placeOrder(sku, qty, priceCents, cardToken);\n    }\n};\n",
+    "java": "interface InventoryService { boolean reserve(String sku, int qty); void release(String sku, int qty); }\ninterface PaymentGateway { boolean pay(String cardToken, int amountCents); }\ninterface ShippingLabeler { String createLabel(String sku, int qty); }\n\nclass DefaultInventoryService implements InventoryService {\n    private int stock;\n    public DefaultInventoryService(int stock) { this.stock = stock; }\n    public boolean reserve(String sku, int qty) {\n        if (qty <= 0 || qty > stock) return false;\n        stock -= qty;\n        return true;\n    }\n    public void release(String sku, int qty) { stock += qty; }\n    public int available() { return stock; }\n}\n\nclass DefaultPaymentGateway implements PaymentGateway {\n    public boolean pay(String cardToken, int amountCents) {\n        return !\"DECLINE\".equals(cardToken) && amountCents > 0;\n    }\n}\n\nclass DefaultShippingLabeler implements ShippingLabeler {\n    private int labels = 0;\n    public String createLabel(String sku, int qty) {\n        labels++;\n        return \"LBL-\" + sku + \"-\" + qty;\n    }\n    public int labelCount() { return labels; }\n}\n\nclass CheckoutFacade {\n    private final InventoryService inv;\n    private final PaymentGateway pay;\n    private final ShippingLabeler ship;\n    public CheckoutFacade(InventoryService inv, PaymentGateway pay, ShippingLabeler ship) {\n        this.inv = inv; this.pay = pay; this.ship = ship;\n    }\n    public String placeOrder(String sku, int qty, int priceCents, String cardToken) {\n        if (!inv.reserve(sku, qty)) return \"OUT_OF_STOCK\";\n        if (!pay.pay(cardToken, qty * priceCents)) {\n            inv.release(sku, qty);\n            return \"PAYMENT_FAILED\";\n        }\n        return \"CONFIRMED:\" + ship.createLabel(sku, qty);\n    }\n}\n\nclass StorefrontController {\n    private final CheckoutFacade facade;\n    public StorefrontController(CheckoutFacade facade) { this.facade = facade; }\n    public String submit(String sku, int qty, int priceCents, String cardToken) {\n        return facade.placeOrder(sku, qty, priceCents, cardToken);\n    }\n}\n",
+    "javascript": "'use strict';\nclass InventoryService { reserve() {} release() {} }\nclass PaymentGateway { pay() {} }\nclass ShippingLabeler { createLabel() {} }\nclass DefaultInventoryService extends InventoryService {\n    constructor(stock) { super(); this._stock = stock; }\n    reserve(_sku, qty) {\n        if (qty <= 0 || qty > this._stock) return false;\n        this._stock -= qty;\n        return true;\n    }\n    release(_sku, qty) { this._stock += qty; }\n    available() { return this._stock; }\n}\nclass DefaultPaymentGateway extends PaymentGateway {\n    pay(cardToken, amountCents) { return cardToken !== 'DECLINE' && amountCents > 0; }\n}\nclass DefaultShippingLabeler extends ShippingLabeler {\n    constructor() { super(); this._labels = 0; }\n    createLabel(sku, qty) { this._labels++; return `LBL-${sku}-${qty}`; }\n    labelCount() { return this._labels; }\n}\nclass CheckoutFacade {\n    constructor(inv, pay, ship) { this._inv = inv; this._pay = pay; this._ship = ship; }\n    placeOrder(sku, qty, priceCents, cardToken) {\n        if (!this._inv.reserve(sku, qty)) return 'OUT_OF_STOCK';\n        if (!this._pay.pay(cardToken, qty * priceCents)) {\n            this._inv.release(sku, qty);\n            return 'PAYMENT_FAILED';\n        }\n        return `CONFIRMED:${this._ship.createLabel(sku, qty)}`;\n    }\n}\nclass StorefrontController {\n    constructor(facade) { this._facade = facade; }\n    submit(sku, qty, priceCents, cardToken) {\n        return this._facade.placeOrder(sku, qty, priceCents, cardToken);\n    }\n}\nmodule.exports = {\n    InventoryService, PaymentGateway, ShippingLabeler,\n    DefaultInventoryService, DefaultPaymentGateway, DefaultShippingLabeler,\n    CheckoutFacade, StorefrontController,\n};\n",
+    "python": "from abc import ABC, abstractmethod\n\nclass InventoryService(ABC):\n    @abstractmethod\n    def reserve(self, sku, qty): raise NotImplementedError\n    @abstractmethod\n    def release(self, sku, qty): raise NotImplementedError\n\nclass PaymentGateway(ABC):\n    @abstractmethod\n    def pay(self, cardToken, amountCents): raise NotImplementedError\n\nclass ShippingLabeler(ABC):\n    @abstractmethod\n    def createLabel(self, sku, qty): raise NotImplementedError\n\nclass DefaultInventoryService(InventoryService):\n    def __init__(self, stock): self._stock = stock\n    def reserve(self, sku, qty):\n        if qty <= 0 or qty > self._stock: return False\n        self._stock -= qty\n        return True\n    def release(self, sku, qty): self._stock += qty\n    def available(self): return self._stock\n\nclass DefaultPaymentGateway(PaymentGateway):\n    def pay(self, cardToken, amountCents):\n        return cardToken != \"DECLINE\" and amountCents > 0\n\nclass DefaultShippingLabeler(ShippingLabeler):\n    def __init__(self): self._labels = 0\n    def createLabel(self, sku, qty):\n        self._labels += 1\n        return f\"LBL-{sku}-{qty}\"\n    def labelCount(self): return self._labels\n\nclass CheckoutFacade:\n    def __init__(self, inv, pay, ship):\n        self._inv = inv\n        self._pay = pay\n        self._ship = ship\n\n    def placeOrder(self, sku, qty, priceCents, cardToken):\n        if not self._inv.reserve(sku, qty):\n            return \"OUT_OF_STOCK\"\n        if not self._pay.pay(cardToken, qty * priceCents):\n            self._inv.release(sku, qty)\n            return \"PAYMENT_FAILED\"\n        return f\"CONFIRMED:{self._ship.createLabel(sku, qty)}\"\n\nclass StorefrontController:\n    def __init__(self, facade):\n        self._facade = facade\n\n    def submit(self, sku, qty, priceCents, cardToken):\n        return self._facade.placeOrder(sku, qty, priceCents, cardToken)\n"
+  },
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "samples": [
+    {
+      "expected": "CONFIRMED:LBL-book-2",
+      "input": {
+        "card": "ok",
+        "qty": 2,
+        "sku": "book"
+      }
+    }
+  ],
+  "starterCode": {
+    "cpp": "#include <string>\nclass DefaultInventoryService { public: bool reserve(const std::string&, int) { return true; } void release(const std::string&, int) {} };\nclass DefaultPaymentGateway { public: bool pay(const std::string& t, int) { return t == \"ok\"; } };\nclass DefaultShippingLabeler { public: std::string createLabel(const std::string& s, int q) { return \"LBL-\" + s + \"-\" + std::to_string(q); } };\nclass StorefrontController {\npublic:\n    std::string submit(const std::string& s, int q, int p, const std::string& t) {\n        DefaultInventoryService inv; DefaultPaymentGateway pay; DefaultShippingLabeler ship;\n        inv.reserve(s, q);\n        if (pay.pay(t, p)) return \"CONFIRMED:\" + ship.createLabel(s, q);\n        return \"PAYMENT_FAILED\";\n    }\n};\n",
+    "java": "class DefaultInventoryService { boolean reserve(String s, int q) { return true; } }\nclass DefaultPaymentGateway { boolean pay(String t, int p) { return \"ok\".equals(t); } }\nclass DefaultShippingLabeler { String createLabel(String s, int q) { return \"LBL-\" + s + \"-\" + q; } }\nclass StorefrontController {\n    String submit(String s, int q, int p, String t) {\n        DefaultInventoryService inv = new DefaultInventoryService();\n        DefaultPaymentGateway pay = new DefaultPaymentGateway();\n        DefaultShippingLabeler ship = new DefaultShippingLabeler();\n        inv.reserve(s, q);\n        if (pay.pay(t, p)) return \"CONFIRMED:\" + ship.createLabel(s, q);\n        return \"PAYMENT_FAILED\";\n    }\n}\n",
+    "javascript": "'use strict';\nclass DefaultInventoryService { reserve() { return true; } }\nclass DefaultPaymentGateway { pay(t) { return t === 'ok'; } }\nclass DefaultShippingLabeler { createLabel(s, q) { return `LBL-${s}-${q}`; } }\nclass StorefrontController {\n    submit(s, q, p, t) {\n        const inv = new DefaultInventoryService(); const pay = new DefaultPaymentGateway(); const ship = new DefaultShippingLabeler();\n        inv.reserve(s, q);\n        if (pay.pay(t, p)) return 'CONFIRMED:' + ship.createLabel(s, q);\n        return 'PAYMENT_FAILED';\n    }\n}\nmodule.exports = { DefaultInventoryService, DefaultPaymentGateway, DefaultShippingLabeler, StorefrontController };\n",
+    "python": "class DefaultInventoryService:\n    def reserve(self, s, q): return True\nclass DefaultPaymentGateway:\n    def pay(self, t, p): return t == \"ok\"\nclass DefaultShippingLabeler:\n    def createLabel(self, s, q): return f\"LBL-{s}-{q}\"\nclass StorefrontController:\n    def submit(self, s, q, p, t):\n        inv = DefaultInventoryService(); pay = DefaultPaymentGateway(); ship = DefaultShippingLabeler()\n        inv.reserve(s, q)\n        if pay.pay(t, p): return \"CONFIRMED:\" + ship.createLabel(s, q)\n        return \"PAYMENT_FAILED\"\n"
+  },
+  "statement": {
+    "en": "Refactor `StorefrontController` to **Facade**: `CheckoutFacade` orchestrating `InventoryService`, `PaymentGateway`, and `ShippingLabeler` with compensating inventory rollback on payment failure, while keeping `StorefrontController` decoupled from subsystems.",
+    "vi": "`StorefrontController` hiện đang tự khởi tạo và điều phối `InventoryService`, `PaymentGateway`, `ShippingLabeler` với logic rollback rắc rối. Hãy tái cấu trúc theo **Facade**:\n- Giữ subsystem abstractions: `InventoryService` (`reserve(sku, qty)`, `release(sku, qty)`), `PaymentGateway` (`pay(cardToken, amountCents)`), `ShippingLabeler` (`createLabel(sku, qty)`).\n- `CheckoutFacade` nhận 3 dịch vụ, thực hiện `placeOrder(sku, qty, priceCents, cardToken)`: đặt giữ hàng (`reserve`), thanh toán (`pay`). Nếu thanh toán thất bại (`false`), PHẢI gọi `release` để hoàn tác kho và KHÔNG gọi `createLabel`, trả `\"PAYMENT_FAILED\"`. Nếu đặt giữ hàng thất bại, trả `\"OUT_OF_STOCK\"`. Thành công trả `\"CONFIRMED:<label>\"`.\n- `StorefrontController` chỉ phụ thuộc `CheckoutFacade`."
+  },
+  "tags": [
+    "design-pattern",
+    "structural",
+    "facade",
+    "rollback"
+  ],
+  "testcases": [
+    {
+      "expected": "CONFIRMED:LBL-book-2",
+      "hidden": false,
+      "id": "case-01",
+      "input": {
+        "card": "ok",
+        "qty": 2,
+        "sku": "book"
+      }
+    },
+    {
+      "expected": "PAYMENT_FAILED",
+      "hidden": true,
+      "id": "case-02",
+      "input": {
+        "card": "fail",
+        "qty": 2,
+        "sku": "book"
+      }
+    }
+  ],
+  "title": "Facade: Điều phối thanh toán đa dịch vụ có hoàn tác"
+}

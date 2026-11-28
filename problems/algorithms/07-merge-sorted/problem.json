@@ -1,0 +1,186 @@
+{
+  "contractVersion": 1,
+  "title": "Gộp hai dãy đã sắp",
+  "statement": {
+    "vi": "Gộp hai dãy không giảm thành một dãy không giảm, giữ đầy đủ số lần xuất hiện của mỗi giá trị. Không cần sửa hai dãy đầu vào.\n\n**Giới hạn:** tổng độ dài ≤ 20000; giá trị thuộc int32.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format."
+  },
+  "mode": "function",
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "difficulty": "easy",
+  "tags": [
+    "two-pointers",
+    "array"
+  ],
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 6000,
+    "memoryMb": 512,
+    "pids": 64,
+    "outputBytes": 1048576,
+    "compileMs": 20000,
+    "maxSourceBytes": 262144
+  },
+  "algorithm": {
+    "version": 1,
+    "mode": "function",
+    "invocation": {
+      "kind": "method",
+      "className": "Solution",
+      "methodName": "mergeSorted"
+    },
+    "parameters": [
+      {
+        "name": "left",
+        "type": {
+          "kind": "array",
+          "items": "int32"
+        }
+      },
+      {
+        "name": "right",
+        "type": {
+          "kind": "array",
+          "items": "int32"
+        }
+      }
+    ],
+    "returns": {
+      "kind": "array",
+      "items": "int32"
+    },
+    "comparison": {
+      "kind": "exact"
+    }
+  },
+  "samples": [
+    {
+      "input": [
+        [
+          1,
+          3,
+          3
+        ],
+        [
+          2,
+          3,
+          4
+        ]
+      ],
+      "expected": [
+        1,
+        2,
+        3,
+        3,
+        3,
+        4
+      ]
+    }
+  ],
+  "testcases": [
+    {
+      "id": "case-01",
+      "input": [
+        [
+          1,
+          3,
+          3
+        ],
+        [
+          2,
+          3,
+          4
+        ]
+      ],
+      "expected": [
+        1,
+        2,
+        3,
+        3,
+        3,
+        4
+      ],
+      "hidden": false
+    },
+    {
+      "id": "case-02",
+      "input": [
+        [],
+        []
+      ],
+      "expected": [],
+      "hidden": true
+    },
+    {
+      "id": "case-03",
+      "input": [
+        [],
+        [
+          -2,
+          0
+        ]
+      ],
+      "expected": [
+        -2,
+        0
+      ],
+      "hidden": true
+    },
+    {
+      "id": "case-04",
+      "input": [
+        [
+          -5,
+          -1
+        ],
+        [
+          2
+        ]
+      ],
+      "expected": [
+        -5,
+        -1,
+        2
+      ],
+      "hidden": true
+    }
+  ],
+  "starterCode": {
+    "python": "class Solution:\n    def mergeSorted(self, left, right):\n        raise NotImplementedError(\"Implement the required method\")\n",
+    "javascript": "class Solution {\n  mergeSorted(left, right) {\nthrow new Error(\"Implement the required method\");\n  }\n}\nmodule.exports = { Solution };\n",
+    "cpp": "using namespace std;\nclass Solution { public:\nvector<int> mergeSorted(vector<int>& left, vector<int>& right) {\nthrow logic_error(\"Implement the required method\");\n}\n};\n",
+    "java": "import java.util.*;\nclass Solution {\npublic List<Integer> mergeSorted(List<Integer> left, List<Integer> right) {\nthrow new UnsupportedOperationException(\"Implement the required method\");\n}\n}\n"
+  },
+  "referenceSolutions": {
+    "python": "class Solution:\n    def mergeSorted(self, left, right):\n        out=[];i=j=0\n        while i<len(left) and j<len(right):\n            if left[i]<=right[j]:out.append(left[i]);i+=1\n            else:out.append(right[j]);j+=1\n        return out+left[i:]+right[j:]\n",
+    "javascript": "class Solution {\n  mergeSorted(left, right) {\nlet o=[],i=0,j=0;while(i<left.length&&j<right.length)o.push(left[i]<=right[j]?left[i++]:right[j++]);return o.concat(left.slice(i),right.slice(j));\n  }\n}\nmodule.exports = { Solution };\n",
+    "cpp": "using namespace std;\nclass Solution { public:\nvector<int> mergeSorted(vector<int>& left, vector<int>& right) {\nvector<int>o;size_t i=0,j=0;while(i<left.size()&&j<right.size())o.push_back(left[i]<=right[j]?left[i++]:right[j++]);while(i<left.size())o.push_back(left[i++]);while(j<right.size())o.push_back(right[j++]);return o;\n}\n};\n",
+    "java": "import java.util.*;\nclass Solution {\npublic List<Integer> mergeSorted(List<Integer> left, List<Integer> right) {\nList<Integer>o=new ArrayList<>();int i=0,j=0;while(i<left.size()&&j<right.size())o.add(left.get(i)<=right.get(j)?left.get(i++):right.get(j++));while(i<left.size())o.add(left.get(i++));while(j<right.size())o.add(right.get(j++));return o;\n}\n}\n"
+  },
+  "mutantSolutions": {
+    "cpp": [
+      "using namespace std;\nclass Solution { public:\nvector<int> mergeSorted(vector<int>& left, vector<int>& right) {\nreturn {};\n}\n};\n"
+    ],
+    "python": [
+      "class Solution:\n    def mergeSorted(self, left, right):\n        return []\n"
+    ],
+    "java": [
+      "import java.util.*;\nclass Solution {\npublic List<Integer> mergeSorted(List<Integer> left, List<Integer> right) {\nreturn new ArrayList<>();\n}\n}\n"
+    ],
+    "javascript": [
+      "class Solution {\n  mergeSorted(left, right) {\nreturn [];\n  }\n}\nmodule.exports = { Solution };\n"
+    ]
+  },
+  "editorial": {
+    "vi": "Hai con trỏ chọn phần tử nhỏ hơn ở đầu mỗi dãy; thêm phần còn lại. O(n+m). Ca một dãy rỗng và số trùng phát hiện mất phần tử."
+  },
+  "provenance": {
+    "author": "CodeNavi project",
+    "license": "CC0-1.0",
+    "origin": "Original exercise, synthetic fixtures and reference code authored for CodeNavi; not copied from a contest bank."
+  }
+}

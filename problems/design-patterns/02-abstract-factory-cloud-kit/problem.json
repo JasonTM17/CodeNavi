@@ -1,0 +1,309 @@
+{
+  "contractVersion": 1,
+  "designPattern": {
+    "antiPattern": {
+      "name": "Vendor Switch & Cross-Family Mix",
+      "smell": "InfraProvisioner branches on provider string and instantiates concrete cloud resources directly"
+    },
+    "patternFamily": "creational",
+    "patternId": "abstract-factory-cloud-kit",
+    "patternName": "Abstract Factory",
+    "phases": {
+      "phaseA": {
+        "description": "AWS and GCP factories provision matching VM and bucket descriptors.",
+        "driver": {
+          "cpp": {
+            "body": "\nInfraProvisioner aws(std::make_shared<AwsCloudFactory>());\nInfraProvisioner gcp(std::make_shared<GcpCloudFactory>());\nassertEq(aws.provision(\"large\", \"logs\"), std::string(\"aws-vm-large|aws-bucket-logs\"));\nassertEq(gcp.provision(\"small\", \"media\"), std::string(\"gcp-vm-small|gcp-bucket-media\"));\n"
+          },
+          "java": {
+            "body": "\nInfraProvisioner aws = new InfraProvisioner(new AwsCloudFactory());\nInfraProvisioner gcp = new InfraProvisioner(new GcpCloudFactory());\nassertEq.accept(aws.provision(\"large\", \"logs\"), \"aws-vm-large|aws-bucket-logs\");\nassertEq.accept(gcp.provision(\"small\", \"media\"), \"gcp-vm-small|gcp-bucket-media\");\n"
+          },
+          "javascript": "\nconst aws = new sub.InfraProvisioner(new sub.AwsCloudFactory());\nconst gcp = new sub.InfraProvisioner(new sub.GcpCloudFactory());\nassertEq(aws.provision('large', 'logs'), 'aws-vm-large|aws-bucket-logs');\nassertEq(gcp.provision('small', 'media'), 'gcp-vm-small|gcp-bucket-media');\n",
+          "python": "\naws = sub.InfraProvisioner(sub.AwsCloudFactory())\ngcp = sub.InfraProvisioner(sub.GcpCloudFactory())\nassertEq(aws.provision(\"large\", \"logs\"), \"aws-vm-large|aws-bucket-logs\")\nassertEq(gcp.provision(\"small\", \"media\"), \"gcp-vm-small|gcp-bucket-media\")\n"
+        },
+        "title": "Phase A: Functional Parity",
+        "totalCount": 2
+      },
+      "phaseB": {
+        "description": "Products returned by each factory belong to the same vendor family.",
+        "driver": {
+          "cpp": {
+            "body": "\nAwsCloudFactory af;\nGcpCloudFactory gf;\ncheck(af.createCompute()->vendor() == \"aws\" && af.createBucket()->vendor() == \"aws\");\ncheck(gf.createCompute()->vendor() == \"gcp\" && gf.createBucket()->vendor() == \"gcp\");\n"
+          },
+          "java": {
+            "body": "\nCloudFactory af = new AwsCloudFactory(), gf = new GcpCloudFactory();\ncheck.accept(\"aws\".equals(af.createCompute().vendor()) && \"aws\".equals(af.createBucket().vendor()));\ncheck.accept(\"gcp\".equals(gf.createCompute().vendor()) && \"gcp\".equals(gf.createBucket().vendor()));\n"
+          },
+          "javascript": "\nconst af = new sub.AwsCloudFactory(), gf = new sub.GcpCloudFactory();\ncheck(af.createCompute().vendor() === 'aws' && af.createBucket().vendor() === 'aws');\ncheck(gf.createCompute().vendor() === 'gcp' && gf.createBucket().vendor() === 'gcp');\n",
+          "python": "\naf, gf = sub.AwsCloudFactory(), sub.GcpCloudFactory()\ncheck(af.createCompute().vendor() == \"aws\" and af.createBucket().vendor() == \"aws\")\ncheck(gf.createCompute().vendor() == \"gcp\" and gf.createBucket().vendor() == \"gcp\")\n"
+        },
+        "title": "Phase B: Family Consistency Invariant",
+        "totalCount": 2
+      },
+      "phaseC": {
+        "description": "Injects AzureCloudFactory into InfraProvisioner without modifying candidate code.",
+        "harness": {
+          "cpp": {
+            "body": "\nInfraProvisioner azure(std::make_shared<AzureCloudFactory>());\nassertEq(azure.provision(\"xl\", \"backup\"), std::string(\"azure-vm-xl|azure-bucket-backup\"));\ncheck(AzureCloudFactory().createCompute()->vendor() == \"azure\");\n",
+            "decl": "\nclass AzureCompute : public ComputeInstance {\npublic:\n    std::string vendor() const override { return \"azure\"; }\n    std::string launch(const std::string& size) override { return \"azure-vm-\" + size; }\n};\nclass AzureBucket : public ObjectBucket {\npublic:\n    std::string vendor() const override { return \"azure\"; }\n    std::string attach(const std::string& name) override { return \"azure-bucket-\" + name; }\n};\nclass AzureCloudFactory : public CloudFactory {\npublic:\n    std::shared_ptr<ComputeInstance> createCompute() override { return std::make_shared<AzureCompute>(); }\n    std::shared_ptr<ObjectBucket> createBucket() override { return std::make_shared<AzureBucket>(); }\n};\n"
+          },
+          "java": {
+            "body": "\nInfraProvisioner azure = new InfraProvisioner(new AzureCloudFactory());\nassertEq.accept(azure.provision(\"xl\", \"backup\"), \"azure-vm-xl|azure-bucket-backup\");\ncheck.accept(\"azure\".equals(new AzureCloudFactory().createCompute().vendor()));\n",
+            "decl": "\n    static class AzureCompute implements ComputeInstance {\n        public String vendor() { return \"azure\"; }\n        public String launch(String size) { return \"azure-vm-\" + size; }\n    }\n    static class AzureBucket implements ObjectBucket {\n        public String vendor() { return \"azure\"; }\n        public String attach(String name) { return \"azure-bucket-\" + name; }\n    }\n    static class AzureCloudFactory implements CloudFactory {\n        public ComputeInstance createCompute() { return new AzureCompute(); }\n        public ObjectBucket createBucket() { return new AzureBucket(); }\n    }\n"
+          },
+          "javascript": "\nclass AzureCompute extends sub.ComputeInstance {\n    vendor() { return 'azure'; }\n    launch(size) { return `azure-vm-${size}`; }\n}\nclass AzureBucket extends sub.ObjectBucket {\n    vendor() { return 'azure'; }\n    attach(name) { return `azure-bucket-${name}`; }\n}\nclass AzureCloudFactory extends sub.CloudFactory {\n    createCompute() { return new AzureCompute(); }\n    createBucket() { return new AzureBucket(); }\n}\nconst azure = new sub.InfraProvisioner(new AzureCloudFactory());\nassertEq(azure.provision('xl', 'backup'), 'azure-vm-xl|azure-bucket-backup');\ncheck(new AzureCloudFactory().createCompute().vendor() === 'azure');\n",
+          "python": "\nclass AzureCompute(sub.ComputeInstance):\n    def vendor(self): return \"azure\"\n    def launch(self, size): return f\"azure-vm-{size}\"\n\nclass AzureBucket(sub.ObjectBucket):\n    def vendor(self): return \"azure\"\n    def attach(self, name): return f\"azure-bucket-{name}\"\n\nclass AzureCloudFactory(sub.CloudFactory):\n    def createCompute(self): return AzureCompute()\n    def createBucket(self): return AzureBucket()\n\nazure = sub.InfraProvisioner(AzureCloudFactory())\nassertEq(azure.provision(\"xl\", \"backup\"), \"azure-vm-xl|azure-bucket-backup\")\ncheck(AzureCloudFactory().createCompute().vendor() == \"azure\")\n"
+        },
+        "title": "Phase C: OCP Extensibility Probe",
+        "totalCount": 2
+      }
+    },
+    "sequenceSteps": [
+      {
+        "from": "Client",
+        "message": "provision(size, bucket)",
+        "step": 1,
+        "to": "InfraProvisioner"
+      },
+      {
+        "from": "InfraProvisioner",
+        "message": "createCompute() & createBucket()",
+        "step": 2,
+        "to": "CloudFactory"
+      }
+    ],
+    "structuralRules": [
+      {
+        "abstractOrInterface": [
+          "CloudFactory",
+          "ComputeInstance",
+          "ObjectBucket"
+        ],
+        "classes": [
+          "CloudFactory",
+          "ComputeInstance",
+          "ObjectBucket",
+          "AwsCloudFactory",
+          "GcpCloudFactory",
+          "InfraProvisioner"
+        ],
+        "id": "declare-abstract-factory-types",
+        "kind": "require_declarations",
+        "methods": [
+          {
+            "name": "createCompute",
+            "owner": "CloudFactory"
+          },
+          {
+            "name": "createBucket",
+            "owner": "CloudFactory"
+          },
+          {
+            "name": "provision",
+            "owner": "InfraProvisioner"
+          }
+        ],
+        "minInterfaces": 3
+      },
+      {
+        "id": "no-vendor-switch",
+        "kind": "forbid_type_dispatch",
+        "targets": [
+          "InfraProvisioner"
+        ]
+      },
+      {
+        "forbiddenConcretes": [
+          "AwsCompute",
+          "AwsBucket",
+          "GcpCompute",
+          "GcpBucket",
+          "AwsCloudFactory",
+          "GcpCloudFactory"
+        ],
+        "fromClasses": [
+          "InfraProvisioner"
+        ],
+        "id": "no-concrete-cloud-in-provisioner",
+        "kind": "forbid_concrete_coupling"
+      },
+      {
+        "collaboratorTypes": [
+          "CloudFactory"
+        ],
+        "delegatedMethods": [
+          "createCompute",
+          "createBucket"
+        ],
+        "fromClasses": [
+          "InfraProvisioner"
+        ],
+        "id": "provisioner-delegates-factory",
+        "kind": "require_delegation",
+        "minSubclasses": [
+          {
+            "base": "CloudFactory",
+            "count": 2
+          }
+        ]
+      }
+    ],
+    "tradeoffs": {
+      "cons": [
+        "Adding a new product type requires updating CloudFactory interface"
+      ],
+      "pros": [
+        "Guarantees product-family compatibility across vendors",
+        "Isolates concrete cloud SDKs from orchestrator"
+      ],
+      "whenToUse": "When a client needs families of related products without depending on their concrete classes."
+    },
+    "umlGraph": {
+      "edges": [
+        {
+          "from": "AwsCloudFactory",
+          "kind": "implements",
+          "to": "CloudFactory"
+        },
+        {
+          "from": "GcpCloudFactory",
+          "kind": "implements",
+          "to": "CloudFactory"
+        },
+        {
+          "from": "InfraProvisioner",
+          "kind": "uses",
+          "to": "CloudFactory"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "CloudFactory",
+          "label": "CloudFactory",
+          "stereotype": "interface"
+        },
+        {
+          "id": "ComputeInstance",
+          "label": "ComputeInstance",
+          "stereotype": "interface"
+        },
+        {
+          "id": "ObjectBucket",
+          "label": "ObjectBucket",
+          "stereotype": "interface"
+        },
+        {
+          "id": "AwsCloudFactory",
+          "label": "AwsCloudFactory"
+        },
+        {
+          "id": "GcpCloudFactory",
+          "label": "GcpCloudFactory"
+        },
+        {
+          "id": "InfraProvisioner",
+          "label": "InfraProvisioner"
+        }
+      ]
+    },
+    "version": 1
+  },
+  "difficulty": "medium",
+  "editorial": {
+    "en": "Abstract Factory groups cohesive resource creation inside `AwsCloudFactory` and `GcpCloudFactory`, preventing cross-vendor mismatches inside `InfraProvisioner`.",
+    "vi": "Abstract Factory đóng gói việc tạo từng họ sản phẩm (`AwsCloudFactory`, `GcpCloudFactory`), đảm bảo `InfraProvisioner` không bao giờ ghép nhầm compute và bucket giữa hai nhà cung cấp."
+  },
+  "limits": {
+    "compileMs": 20000,
+    "cpuMs": 5000,
+    "maxSourceBytes": 131072,
+    "memoryMb": 512,
+    "outputBytes": 1048576,
+    "pids": 64,
+    "wallMs": 12000
+  },
+  "mode": "design_pattern",
+  "mutantSolutions": {
+    "cpp": [
+      "#include <memory>\n#include <string>\nclass ComputeInstance { public: virtual ~ComputeInstance() = default; virtual std::string vendor() const = 0; virtual std::string launch(const std::string& s) = 0; };\nclass ObjectBucket { public: virtual ~ObjectBucket() = default; virtual std::string vendor() const = 0; virtual std::string attach(const std::string& n) = 0; };\nclass CloudFactory { public: virtual ~CloudFactory() = default; virtual std::shared_ptr<ComputeInstance> createCompute() = 0; virtual std::shared_ptr<ObjectBucket> createBucket() = 0; };\nclass AwsCompute : public ComputeInstance { public: std::string vendor() const override { return \"aws\"; } std::string launch(const std::string& s) override { return \"aws-vm-\" + s; } };\nclass AwsBucket : public ObjectBucket { public: std::string vendor() const override { return \"aws\"; } std::string attach(const std::string& n) override { return \"aws-bucket-\" + n; } };\nclass AwsCloudFactory : public CloudFactory { public: std::shared_ptr<ComputeInstance> createCompute() override { return std::make_shared<AwsCompute>(); } std::shared_ptr<ObjectBucket> createBucket() override { return std::make_shared<AwsBucket>(); } };\nclass GcpCompute : public ComputeInstance { public: std::string vendor() const override { return \"gcp\"; } std::string launch(const std::string& s) override { return \"gcp-vm-\" + s; } };\nclass GcpBucket : public ObjectBucket { public: std::string vendor() const override { return \"gcp\"; } std::string attach(const std::string& n) override { return \"gcp-bucket-\" + n; } };\nclass GcpCloudFactory : public CloudFactory { public: std::shared_ptr<ComputeInstance> createCompute() override { return std::make_shared<GcpCompute>(); } std::shared_ptr<ObjectBucket> createBucket() override { return std::make_shared<GcpBucket>(); } };\nclass InfraProvisioner {\n    std::shared_ptr<CloudFactory> factory;\npublic:\n    explicit InfraProvisioner(std::shared_ptr<CloudFactory> f) : factory(std::move(f)) {}\n    std::string provision(const std::string& s, const std::string& b) {\n        auto v = factory->createCompute()->vendor();\n        if (v == \"aws\") return AwsCompute().launch(s) + \"|\" + AwsBucket().attach(b);\n        else if (v == \"gcp\") return GcpCompute().launch(s) + \"|\" + GcpBucket().attach(b);\n        return \"\";\n    }\n};\n",
+      "#include <memory>\n#include <string>\nclass ComputeInstance { public: virtual ~ComputeInstance() = default; virtual std::string vendor() const = 0; virtual std::string launch(const std::string& s) = 0; };\nclass ObjectBucket { public: virtual ~ObjectBucket() = default; virtual std::string vendor() const = 0; virtual std::string attach(const std::string& n) = 0; };\nclass CloudFactory { public: virtual ~CloudFactory() = default; virtual std::shared_ptr<ComputeInstance> createCompute() = 0; virtual std::shared_ptr<ObjectBucket> createBucket() = 0; };\nclass AwsCompute : public ComputeInstance { public: std::string vendor() const override { return \"aws\"; } std::string launch(const std::string& s) override { return \"aws-vm-\" + s; } };\nclass AwsBucket : public ObjectBucket { public: std::string vendor() const override { return \"aws\"; } std::string attach(const std::string& n) override { return \"aws-bucket-\" + n; } };\nclass AwsCloudFactory : public CloudFactory { public: std::shared_ptr<ComputeInstance> createCompute() override { return std::make_shared<AwsCompute>(); } std::shared_ptr<ObjectBucket> createBucket() override { return std::make_shared<AwsBucket>(); } };\nclass GcpCompute : public ComputeInstance { public: std::string vendor() const override { return \"gcp\"; } std::string launch(const std::string& s) override { return \"gcp-vm-\" + s; } };\nclass GcpBucket : public ObjectBucket { public: std::string vendor() const override { return \"gcp\"; } std::string attach(const std::string& n) override { return \"gcp-bucket-\" + n; } };\nclass GcpCloudFactory : public CloudFactory { public: std::shared_ptr<ComputeInstance> createCompute() override { return std::make_shared<GcpCompute>(); } std::shared_ptr<ObjectBucket> createBucket() override { return std::make_shared<AwsBucket>(); } };\nclass InfraProvisioner {\n    std::shared_ptr<CloudFactory> factory;\npublic:\n    explicit InfraProvisioner(std::shared_ptr<CloudFactory> f) : factory(std::move(f)) {}\n    std::string provision(const std::string& s, const std::string& b) {\n        return factory->createCompute()->launch(s) + \"|\" + factory->createBucket()->attach(b);\n    }\n};\n"
+    ],
+    "java": [
+      "interface ComputeInstance { String vendor(); String launch(String s); }\ninterface ObjectBucket { String vendor(); String attach(String n); }\ninterface CloudFactory { ComputeInstance createCompute(); ObjectBucket createBucket(); }\nclass AwsCompute implements ComputeInstance { public String vendor() { return \"aws\"; } public String launch(String s) { return \"aws-vm-\" + s; } }\nclass AwsBucket implements ObjectBucket { public String vendor() { return \"aws\"; } public String attach(String n) { return \"aws-bucket-\" + n; } }\nclass AwsCloudFactory implements CloudFactory { public ComputeInstance createCompute() { return new AwsCompute(); } public ObjectBucket createBucket() { return new AwsBucket(); } }\nclass GcpCompute implements ComputeInstance { public String vendor() { return \"gcp\"; } public String launch(String s) { return \"gcp-vm-\" + s; } }\nclass GcpBucket implements ObjectBucket { public String vendor() { return \"gcp\"; } public String attach(String n) { return \"gcp-bucket-\" + n; } }\nclass GcpCloudFactory implements CloudFactory { public ComputeInstance createCompute() { return new GcpCompute(); } public ObjectBucket createBucket() { return new GcpBucket(); } }\nclass InfraProvisioner {\n    private final CloudFactory factory;\n    public InfraProvisioner(CloudFactory f) { this.factory = f; }\n    public String provision(String s, String b) {\n        String v = factory.createCompute().vendor();\n        if (\"aws\".equals(v)) return new AwsCompute().launch(s) + \"|\" + new AwsBucket().attach(b);\n        else if (\"gcp\".equals(v)) return new GcpCompute().launch(s) + \"|\" + new GcpBucket().attach(b);\n        return \"\";\n    }\n}\n",
+      "interface ComputeInstance { String vendor(); String launch(String s); }\ninterface ObjectBucket { String vendor(); String attach(String n); }\ninterface CloudFactory { ComputeInstance createCompute(); ObjectBucket createBucket(); }\nclass AwsCompute implements ComputeInstance { public String vendor() { return \"aws\"; } public String launch(String s) { return \"aws-vm-\" + s; } }\nclass AwsBucket implements ObjectBucket { public String vendor() { return \"aws\"; } public String attach(String n) { return \"aws-bucket-\" + n; } }\nclass AwsCloudFactory implements CloudFactory { public ComputeInstance createCompute() { return new AwsCompute(); } public ObjectBucket createBucket() { return new AwsBucket(); } }\nclass GcpCompute implements ComputeInstance { public String vendor() { return \"gcp\"; } public String launch(String s) { return \"gcp-vm-\" + s; } }\nclass GcpBucket implements ObjectBucket { public String vendor() { return \"gcp\"; } public String attach(String n) { return \"gcp-bucket-\" + n; } }\nclass GcpCloudFactory implements CloudFactory { public ComputeInstance createCompute() { return new GcpCompute(); } public ObjectBucket createBucket() { return new AwsBucket(); } }\nclass InfraProvisioner {\n    private final CloudFactory factory;\n    public InfraProvisioner(CloudFactory f) { this.factory = f; }\n    public String provision(String s, String b) { return factory.createCompute().launch(s) + \"|\" + factory.createBucket().attach(b); }\n}\n"
+    ],
+    "javascript": [
+      "'use strict';\nclass ComputeInstance { vendor() { throw new Error('Abstract'); } launch() { throw new Error('Abstract'); } }\nclass ObjectBucket { vendor() { throw new Error('Abstract'); } attach() { throw new Error('Abstract'); } }\nclass CloudFactory { createCompute() { throw new Error('Abstract'); } createBucket() { throw new Error('Abstract'); } }\nclass AwsCompute extends ComputeInstance { vendor() { return 'aws'; } launch(s) { return `aws-vm-${s}`; } }\nclass AwsBucket extends ObjectBucket { vendor() { return 'aws'; } attach(n) { return `aws-bucket-${n}`; } }\nclass AwsCloudFactory extends CloudFactory { createCompute() { return new AwsCompute(); } createBucket() { return new AwsBucket(); } }\nclass GcpCompute extends ComputeInstance { vendor() { return 'gcp'; } launch(s) { return `gcp-vm-${s}`; } }\nclass GcpBucket extends ObjectBucket { vendor() { return 'gcp'; } attach(n) { return `gcp-bucket-${n}`; } }\nclass GcpCloudFactory extends CloudFactory { createCompute() { return new GcpCompute(); } createBucket() { return new GcpBucket(); } }\nclass InfraProvisioner {\n    constructor(f) { this._factory = f; }\n    provision(s, b) {\n        const v = this._factory.createCompute().vendor();\n        if (v === 'aws') return new AwsCompute().launch(s) + '|' + new AwsBucket().attach(b);\n        else if (v === 'gcp') return new GcpCompute().launch(s) + '|' + new GcpBucket().attach(b);\n        return '';\n    }\n}\nmodule.exports = { ComputeInstance, ObjectBucket, CloudFactory, AwsCompute, AwsBucket, AwsCloudFactory, GcpCompute, GcpBucket, GcpCloudFactory, InfraProvisioner };\n",
+      "'use strict';\nclass ComputeInstance { vendor() { throw new Error('Abstract'); } launch() { throw new Error('Abstract'); } }\nclass ObjectBucket { vendor() { throw new Error('Abstract'); } attach() { throw new Error('Abstract'); } }\nclass CloudFactory { createCompute() { throw new Error('Abstract'); } createBucket() { throw new Error('Abstract'); } }\nclass AwsCompute extends ComputeInstance { vendor() { return 'aws'; } launch(s) { return `aws-vm-${s}`; } }\nclass AwsBucket extends ObjectBucket { vendor() { return 'aws'; } attach(n) { return `aws-bucket-${n}`; } }\nclass AwsCloudFactory extends CloudFactory { createCompute() { return new AwsCompute(); } createBucket() { return new AwsBucket(); } }\nclass GcpCompute extends ComputeInstance { vendor() { return 'gcp'; } launch(s) { return `gcp-vm-${s}`; } }\nclass GcpBucket extends ObjectBucket { vendor() { return 'gcp'; } attach(n) { return `gcp-bucket-${n}`; } }\nclass GcpCloudFactory extends CloudFactory { createCompute() { return new GcpCompute(); } createBucket() { return new AwsBucket(); } }\nclass InfraProvisioner {\n    constructor(f) { this._factory = f; }\n    provision(s, b) { return `${this._factory.createCompute().launch(s)}|${this._factory.createBucket().attach(b)}`; }\n}\nmodule.exports = { ComputeInstance, ObjectBucket, CloudFactory, AwsCompute, AwsBucket, AwsCloudFactory, GcpCompute, GcpBucket, GcpCloudFactory, InfraProvisioner };\n"
+    ],
+    "python": [
+      "from abc import ABC\nclass ComputeInstance(ABC):\n    def vendor(self): raise NotImplementedError\n    def launch(self, s): raise NotImplementedError\nclass ObjectBucket(ABC):\n    def vendor(self): raise NotImplementedError\n    def attach(self, n): raise NotImplementedError\nclass CloudFactory(ABC):\n    def createCompute(self): raise NotImplementedError\n    def createBucket(self): raise NotImplementedError\nclass AwsCompute(ComputeInstance):\n    def vendor(self): return \"aws\"\n    def launch(self, s): return f\"aws-vm-{s}\"\nclass AwsBucket(ObjectBucket):\n    def vendor(self): return \"aws\"\n    def attach(self, n): return f\"aws-bucket-{n}\"\nclass AwsCloudFactory(CloudFactory):\n    def createCompute(self): return AwsCompute()\n    def createBucket(self): return AwsBucket()\nclass GcpCompute(ComputeInstance):\n    def vendor(self): return \"gcp\"\n    def launch(self, s): return f\"gcp-vm-{s}\"\nclass GcpBucket(ObjectBucket):\n    def vendor(self): return \"gcp\"\n    def attach(self, n): return f\"gcp-bucket-{n}\"\nclass GcpCloudFactory(CloudFactory):\n    def createCompute(self): return GcpCompute()\n    def createBucket(self): return GcpBucket()\nclass InfraProvisioner:\n    def __init__(self, f): self._factory = f\n    def provision(self, s, b):\n        v = self._factory.createCompute().vendor()\n        if v == \"aws\": return AwsCompute().launch(s) + \"|\" + AwsBucket().attach(b)\n        elif v == \"gcp\": return GcpCompute().launch(s) + \"|\" + GcpBucket().attach(b)\n        return \"\"\n",
+      "from abc import ABC, abstractmethod\nclass ComputeInstance(ABC):\n    @abstractmethod\n    def vendor(self): raise NotImplementedError\n    @abstractmethod\n    def launch(self, s): raise NotImplementedError\nclass ObjectBucket(ABC):\n    @abstractmethod\n    def vendor(self): raise NotImplementedError\n    @abstractmethod\n    def attach(self, n): raise NotImplementedError\nclass CloudFactory(ABC):\n    @abstractmethod\n    def createCompute(self): raise NotImplementedError\n    @abstractmethod\n    def createBucket(self): raise NotImplementedError\nclass AwsCompute(ComputeInstance):\n    def vendor(self): return \"aws\"\n    def launch(self, s): return f\"aws-vm-{s}\"\nclass AwsBucket(ObjectBucket):\n    def vendor(self): return \"aws\"\n    def attach(self, n): return f\"aws-bucket-{n}\"\nclass AwsCloudFactory(CloudFactory):\n    def createCompute(self): return AwsCompute()\n    def createBucket(self): return AwsBucket()\nclass GcpCompute(ComputeInstance):\n    def vendor(self): return \"gcp\"\n    def launch(self, s): return f\"gcp-vm-{s}\"\nclass GcpBucket(ObjectBucket):\n    def vendor(self): return \"gcp\"\n    def attach(self, n): return f\"gcp-bucket-{n}\"\nclass GcpCloudFactory(CloudFactory):\n    def createCompute(self): return GcpCompute()\n    def createBucket(self): return AwsBucket()\nclass InfraProvisioner:\n    def __init__(self, f): self._factory = f\n    def provision(self, s, b):\n        return f\"{self._factory.createCompute().launch(s)}|{self._factory.createBucket().attach(b)}\"\n"
+    ]
+  },
+  "provenance": {
+    "author": "CodeNavi",
+    "license": "CC0-1.0",
+    "origin": "CodeNavi Design Pattern Studio"
+  },
+  "referenceSolutions": {
+    "cpp": "#include <memory>\n#include <string>\n\nclass ComputeInstance {\npublic:\n    virtual ~ComputeInstance() = default;\n    virtual std::string vendor() const = 0;\n    virtual std::string launch(const std::string& size) = 0;\n};\n\nclass ObjectBucket {\npublic:\n    virtual ~ObjectBucket() = default;\n    virtual std::string vendor() const = 0;\n    virtual std::string attach(const std::string& name) = 0;\n};\n\nclass CloudFactory {\npublic:\n    virtual ~CloudFactory() = default;\n    virtual std::shared_ptr<ComputeInstance> createCompute() = 0;\n    virtual std::shared_ptr<ObjectBucket> createBucket() = 0;\n};\n\nclass AwsCompute : public ComputeInstance {\npublic:\n    std::string vendor() const override { return \"aws\"; }\n    std::string launch(const std::string& size) override { return \"aws-vm-\" + size; }\n};\nclass AwsBucket : public ObjectBucket {\npublic:\n    std::string vendor() const override { return \"aws\"; }\n    std::string attach(const std::string& name) override { return \"aws-bucket-\" + name; }\n};\nclass AwsCloudFactory : public CloudFactory {\npublic:\n    std::shared_ptr<ComputeInstance> createCompute() override { return std::make_shared<AwsCompute>(); }\n    std::shared_ptr<ObjectBucket> createBucket() override { return std::make_shared<AwsBucket>(); }\n};\n\nclass GcpCompute : public ComputeInstance {\npublic:\n    std::string vendor() const override { return \"gcp\"; }\n    std::string launch(const std::string& size) override { return \"gcp-vm-\" + size; }\n};\nclass GcpBucket : public ObjectBucket {\npublic:\n    std::string vendor() const override { return \"gcp\"; }\n    std::string attach(const std::string& name) override { return \"gcp-bucket-\" + name; }\n};\nclass GcpCloudFactory : public CloudFactory {\npublic:\n    std::shared_ptr<ComputeInstance> createCompute() override { return std::make_shared<GcpCompute>(); }\n    std::shared_ptr<ObjectBucket> createBucket() override { return std::make_shared<GcpBucket>(); }\n};\n\nclass InfraProvisioner {\n    std::shared_ptr<CloudFactory> factory;\npublic:\n    explicit InfraProvisioner(std::shared_ptr<CloudFactory> f) : factory(std::move(f)) {}\n    std::string provision(const std::string& size, const std::string& bucketName) {\n        auto compute = factory->createCompute();\n        auto bucket = factory->createBucket();\n        return compute->launch(size) + \"|\" + bucket->attach(bucketName);\n    }\n};\n",
+    "java": "interface ComputeInstance {\n    String vendor();\n    String launch(String size);\n}\ninterface ObjectBucket {\n    String vendor();\n    String attach(String name);\n}\ninterface CloudFactory {\n    ComputeInstance createCompute();\n    ObjectBucket createBucket();\n}\n\nclass AwsCompute implements ComputeInstance {\n    public String vendor() { return \"aws\"; }\n    public String launch(String size) { return \"aws-vm-\" + size; }\n}\nclass AwsBucket implements ObjectBucket {\n    public String vendor() { return \"aws\"; }\n    public String attach(String name) { return \"aws-bucket-\" + name; }\n}\nclass AwsCloudFactory implements CloudFactory {\n    public ComputeInstance createCompute() { return new AwsCompute(); }\n    public ObjectBucket createBucket() { return new AwsBucket(); }\n}\n\nclass GcpCompute implements ComputeInstance {\n    public String vendor() { return \"gcp\"; }\n    public String launch(String size) { return \"gcp-vm-\" + size; }\n}\nclass GcpBucket implements ObjectBucket {\n    public String vendor() { return \"gcp\"; }\n    public String attach(String name) { return \"gcp-bucket-\" + name; }\n}\nclass GcpCloudFactory implements CloudFactory {\n    public ComputeInstance createCompute() { return new GcpCompute(); }\n    public ObjectBucket createBucket() { return new GcpBucket(); }\n}\n\nclass InfraProvisioner {\n    private final CloudFactory factory;\n    public InfraProvisioner(CloudFactory factory) { this.factory = factory; }\n    public String provision(String size, String bucketName) {\n        ComputeInstance compute = factory.createCompute();\n        ObjectBucket bucket = factory.createBucket();\n        return compute.launch(size) + \"|\" + bucket.attach(bucketName);\n    }\n}\n",
+    "javascript": "'use strict';\nclass ComputeInstance {\n    vendor() { throw new Error('Abstract'); }\n    launch() { throw new Error('Abstract'); }\n}\nclass ObjectBucket {\n    vendor() { throw new Error('Abstract'); }\n    attach() { throw new Error('Abstract'); }\n}\nclass CloudFactory {\n    createCompute() { throw new Error('Abstract'); }\n    createBucket() { throw new Error('Abstract'); }\n}\nclass AwsCompute extends ComputeInstance {\n    vendor() { return 'aws'; }\n    launch(size) { return `aws-vm-${size}`; }\n}\nclass AwsBucket extends ObjectBucket {\n    vendor() { return 'aws'; }\n    attach(name) { return `aws-bucket-${name}`; }\n}\nclass AwsCloudFactory extends CloudFactory {\n    createCompute() { return new AwsCompute(); }\n    createBucket() { return new AwsBucket(); }\n}\nclass GcpCompute extends ComputeInstance {\n    vendor() { return 'gcp'; }\n    launch(size) { return `gcp-vm-${size}`; }\n}\nclass GcpBucket extends ObjectBucket {\n    vendor() { return 'gcp'; }\n    attach(name) { return `gcp-bucket-${name}`; }\n}\nclass GcpCloudFactory extends CloudFactory {\n    createCompute() { return new GcpCompute(); }\n    createBucket() { return new GcpBucket(); }\n}\nclass InfraProvisioner {\n    constructor(factory) { this._factory = factory; }\n    provision(size, bucketName) {\n        const compute = this._factory.createCompute();\n        const bucket = this._factory.createBucket();\n        return `${compute.launch(size)}|${bucket.attach(bucketName)}`;\n    }\n}\nmodule.exports = {\n    ComputeInstance, ObjectBucket, CloudFactory,\n    AwsCompute, AwsBucket, AwsCloudFactory,\n    GcpCompute, GcpBucket, GcpCloudFactory,\n    InfraProvisioner,\n};\n",
+    "python": "from abc import ABC, abstractmethod\n\nclass ComputeInstance(ABC):\n    @abstractmethod\n    def vendor(self): raise NotImplementedError\n    @abstractmethod\n    def launch(self, size): raise NotImplementedError\n\nclass ObjectBucket(ABC):\n    @abstractmethod\n    def vendor(self): raise NotImplementedError\n    @abstractmethod\n    def attach(self, name): raise NotImplementedError\n\nclass CloudFactory(ABC):\n    @abstractmethod\n    def createCompute(self): raise NotImplementedError\n    @abstractmethod\n    def createBucket(self): raise NotImplementedError\n\nclass AwsCompute(ComputeInstance):\n    def vendor(self): return \"aws\"\n    def launch(self, size): return f\"aws-vm-{size}\"\n\nclass AwsBucket(ObjectBucket):\n    def vendor(self): return \"aws\"\n    def attach(self, name): return f\"aws-bucket-{name}\"\n\nclass AwsCloudFactory(CloudFactory):\n    def createCompute(self): return AwsCompute()\n    def createBucket(self): return AwsBucket()\n\nclass GcpCompute(ComputeInstance):\n    def vendor(self): return \"gcp\"\n    def launch(self, size): return f\"gcp-vm-{size}\"\n\nclass GcpBucket(ObjectBucket):\n    def vendor(self): return \"gcp\"\n    def attach(self, name): return f\"gcp-bucket-{name}\"\n\nclass GcpCloudFactory(CloudFactory):\n    def createCompute(self): return GcpCompute()\n    def createBucket(self): return GcpBucket()\n\nclass InfraProvisioner:\n    def __init__(self, factory):\n        self._factory = factory\n\n    def provision(self, size, bucketName):\n        compute = self._factory.createCompute()\n        bucket = self._factory.createBucket()\n        return f\"{compute.launch(size)}|{bucket.attach(bucketName)}\"\n"
+  },
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "samples": [
+    {
+      "expected": "aws-vm-large|aws-bucket-logs",
+      "input": {
+        "bucket": "logs",
+        "size": "large",
+        "vendor": "aws"
+      }
+    }
+  ],
+  "starterCode": {
+    "cpp": "#include <string>\nclass AwsCompute { public: std::string launch(const std::string& s) { return \"aws-vm-\" + s; } };\nclass AwsBucket { public: std::string attach(const std::string& n) { return \"aws-bucket-\" + n; } };\nclass GcpCompute { public: std::string launch(const std::string& s) { return \"gcp-vm-\" + s; } };\nclass GcpBucket { public: std::string attach(const std::string& n) { return \"gcp-bucket-\" + n; } };\nclass InfraProvisioner {\npublic:\n    std::string provision(const std::string& vendor, const std::string& size, const std::string& bucket) {\n        if (vendor == \"aws\") return AwsCompute().launch(size) + \"|\" + AwsBucket().attach(bucket);\n        else return GcpCompute().launch(size) + \"|\" + GcpBucket().attach(bucket);\n    }\n};\n",
+    "java": "class AwsCompute { String launch(String s) { return \"aws-vm-\" + s; } }\nclass AwsBucket { String attach(String n) { return \"aws-bucket-\" + n; } }\nclass GcpCompute { String launch(String s) { return \"gcp-vm-\" + s; } }\nclass GcpBucket { String attach(String n) { return \"gcp-bucket-\" + n; } }\nclass InfraProvisioner {\n    String provision(String vendor, String size, String bucket) {\n        if (\"aws\".equals(vendor)) return new AwsCompute().launch(size) + \"|\" + new AwsBucket().attach(bucket);\n        else return new GcpCompute().launch(size) + \"|\" + new GcpBucket().attach(bucket);\n    }\n}\n",
+    "javascript": "'use strict';\nclass AwsCompute { launch(s) { return `aws-vm-${s}`; } }\nclass AwsBucket { attach(n) { return `aws-bucket-${n}`; } }\nclass GcpCompute { launch(s) { return `gcp-vm-${s}`; } }\nclass GcpBucket { attach(n) { return `gcp-bucket-${n}`; } }\nclass InfraProvisioner {\n    provision(vendor, size, bucket) {\n        if (vendor === 'aws') return new AwsCompute().launch(size) + '|' + new AwsBucket().attach(bucket);\n        else if (vendor === 'gcp') return new GcpCompute().launch(size) + '|' + new GcpBucket().attach(bucket);\n        throw new Error('unknown');\n    }\n}\nmodule.exports = { AwsCompute, AwsBucket, GcpCompute, GcpBucket, InfraProvisioner };\n",
+    "python": "class AwsCompute:\n    def launch(self, s): return f\"aws-vm-{s}\"\nclass AwsBucket:\n    def attach(self, n): return f\"aws-bucket-{n}\"\nclass GcpCompute:\n    def launch(self, s): return f\"gcp-vm-{s}\"\nclass GcpBucket:\n    def attach(self, n): return f\"gcp-bucket-{n}\"\nclass InfraProvisioner:\n    def provision(self, vendor, size, bucket):\n        if vendor == \"aws\": return AwsCompute().launch(size) + \"|\" + AwsBucket().attach(bucket)\n        elif vendor == \"gcp\": return GcpCompute().launch(size) + \"|\" + GcpBucket().attach(bucket)\n        raise ValueError(\"unknown\")\n"
+  },
+  "statement": {
+    "en": "Refactor `InfraProvisioner` to **Abstract Factory** so `ComputeInstance` and `ObjectBucket` are created as matching vendor families (`AwsCloudFactory`, `GcpCloudFactory`) without `if/else` provider switches in `InfraProvisioner`.",
+    "vi": "Hệ thống cấp phát hạ tầng cần tạo cặp tài nguyên đồng nhất cùng nhà cung cấp (`ComputeInstance` + `ObjectBucket`) cho AWS và GCP. Hiện tại `InfraProvisioner` dùng `if/else` theo chuỗi `provider` và có nguy cơ ghép nhầm tài nguyên khác vendor.\n\n**Yêu cầu:**\n- Abstract products: `ComputeInstance` (`vendor()`, `launch(size)` -> `\"<VENDOR>-vm-<size>\"`), `ObjectBucket` (`vendor()`, `attach(name)` -> `\"<VENDOR>-bucket-<name>\"`).\n- Abstract factory: `CloudFactory` (`createCompute()`, `createBucket()`), concrete `AwsCloudFactory`, `GcpCloudFactory`.\n- `InfraProvisioner` nhận `CloudFactory`, cài đặt `provision(size, bucketName)` trả về `\"<vm>|<bucket>\"`."
+  },
+  "tags": [
+    "design-pattern",
+    "creational",
+    "abstract-factory",
+    "ocp"
+  ],
+  "testcases": [
+    {
+      "expected": "aws-vm-large|aws-bucket-logs",
+      "hidden": false,
+      "id": "case-01",
+      "input": {
+        "bucket": "logs",
+        "size": "large",
+        "vendor": "aws"
+      }
+    },
+    {
+      "expected": "gcp-vm-small|gcp-bucket-media",
+      "hidden": true,
+      "id": "case-02",
+      "input": {
+        "bucket": "media",
+        "size": "small",
+        "vendor": "gcp"
+      }
+    }
+  ],
+  "title": "Abstract Factory: Bộ hạ tầng đa đám mây"
+}

@@ -1,0 +1,281 @@
+{
+  "contractVersion": 1,
+  "title": "Bộ nhớ đệm dung lượng giới hạn",
+  "statement": {
+    "vi": "Cài bộ nhớ đệm LRU với capacity mục. put cập nhật giá trị và đánh dấu vừa dùng; get trả giá trị và đánh dấu vừa dùng, hoặc null khi thiếu. Khi vượt capacity, loại khóa lâu nhất chưa dùng. capacity=0 không giữ dữ liệu.\n\n**Giới hạn:** 0 ≤ capacity ≤ 1000; ≤ 2000 thao tác; key/value int32.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format."
+  },
+  "mode": "class_sequence",
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "difficulty": "medium",
+  "tags": [
+    "class",
+    "cache",
+    "hash-map"
+  ],
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 6000,
+    "memoryMb": 512,
+    "pids": 64,
+    "outputBytes": 1048576,
+    "compileMs": 20000,
+    "maxSourceBytes": 262144
+  },
+  "algorithm": {
+    "version": 1,
+    "mode": "class_sequence",
+    "className": "BoundedCache",
+    "constructorParameters": [
+      {
+        "name": "capacity",
+        "type": "int32"
+      }
+    ],
+    "methods": [
+      {
+        "name": "put",
+        "parameters": [
+          {
+            "name": "key",
+            "type": "int32"
+          },
+          {
+            "name": "value",
+            "type": "int32"
+          }
+        ],
+        "returns": "void"
+      },
+      {
+        "name": "get",
+        "parameters": [
+          {
+            "name": "key",
+            "type": "int32"
+          }
+        ],
+        "returns": {
+          "kind": "nullable",
+          "value": "int32"
+        }
+      }
+    ],
+    "comparison": {
+      "kind": "exact"
+    }
+  },
+  "samples": [
+    {
+      "input": {
+        "operations": [
+          "BoundedCache",
+          "put",
+          "put",
+          "get",
+          "put",
+          "get",
+          "get"
+        ],
+        "arguments": [
+          [
+            2
+          ],
+          [
+            1,
+            10
+          ],
+          [
+            2,
+            20
+          ],
+          [
+            1
+          ],
+          [
+            3,
+            30
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ]
+        ]
+      },
+      "expected": [
+        null,
+        null,
+        null,
+        10,
+        null,
+        null,
+        30
+      ]
+    }
+  ],
+  "testcases": [
+    {
+      "id": "case-01",
+      "input": {
+        "operations": [
+          "BoundedCache",
+          "put",
+          "put",
+          "get",
+          "put",
+          "get",
+          "get"
+        ],
+        "arguments": [
+          [
+            2
+          ],
+          [
+            1,
+            10
+          ],
+          [
+            2,
+            20
+          ],
+          [
+            1
+          ],
+          [
+            3,
+            30
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ]
+        ]
+      },
+      "expected": [
+        null,
+        null,
+        null,
+        10,
+        null,
+        null,
+        30
+      ],
+      "hidden": false
+    },
+    {
+      "id": "case-02",
+      "input": {
+        "operations": [
+          "BoundedCache",
+          "put",
+          "get"
+        ],
+        "arguments": [
+          [
+            0
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1
+          ]
+        ]
+      },
+      "expected": [
+        null,
+        null,
+        null
+      ],
+      "hidden": true
+    },
+    {
+      "id": "case-03",
+      "input": {
+        "operations": [
+          "BoundedCache",
+          "put",
+          "put",
+          "get",
+          "put",
+          "get"
+        ],
+        "arguments": [
+          [
+            1
+          ],
+          [
+            5,
+            2
+          ],
+          [
+            5,
+            7
+          ],
+          [
+            5
+          ],
+          [
+            6,
+            9
+          ],
+          [
+            5
+          ]
+        ]
+      },
+      "expected": [
+        null,
+        null,
+        null,
+        7,
+        null,
+        null
+      ],
+      "hidden": true
+    }
+  ],
+  "starterCode": {
+    "python": "class BoundedCache:\n    def __init__(self, capacity):\n        pass\n    def put(self, key, value):\n        raise NotImplementedError(\"Implement method\")\n    def get(self, key):\n        raise NotImplementedError(\"Implement method\")\n",
+    "javascript": "class BoundedCache {\n constructor(capacity) {}\n put(key,value){throw new Error(\"Implement method\");}\n get(key){throw new Error(\"Implement method\");}\n}\nmodule.exports={BoundedCache};\n",
+    "cpp": "using namespace std;\nclass BoundedCache {public:\nBoundedCache(int capacity) {}\nvoid put(int key,int value){throw logic_error(\"Implement method\");}\noptional<int> get(int key){throw logic_error(\"Implement method\");}\n};\n",
+    "java": "import java.util.*;\nclass BoundedCache {\npublic BoundedCache(int capacity) {}\npublic void put(int key,int value){throw new UnsupportedOperationException(\"Implement method\");}\npublic Integer get(int key){throw new UnsupportedOperationException(\"Implement method\");}\n}\n"
+  },
+  "referenceSolutions": {
+    "python": "from collections import OrderedDict\nclass BoundedCache:\n    def __init__(self,capacity):self.capacity=capacity;self.data=OrderedDict()\n    def get(self,key):\n        if key not in self.data:return None\n        self.data.move_to_end(key);return self.data[key]\n    def put(self,key,value):\n        if self.capacity==0:return\n        self.data[key]=value;self.data.move_to_end(key)\n        if len(self.data)>self.capacity:self.data.popitem(last=False)\n",
+    "javascript": "class BoundedCache{constructor(capacity){this.capacity=capacity;this.data=new Map();}get(key){if(!this.data.has(key))return null;const v=this.data.get(key);this.data.delete(key);this.data.set(key,v);return v;}put(key,value){if(this.capacity===0)return;this.data.delete(key);this.data.set(key,value);if(this.data.size>this.capacity)this.data.delete(this.data.keys().next().value);}}module.exports={BoundedCache};\n",
+    "cpp": "using namespace std;class BoundedCache{int capacity;map<int,int>data;vector<int>order;void touch(int k){order.erase(remove(order.begin(),order.end(),k),order.end());order.push_back(k);}public:BoundedCache(int cap):capacity(cap){}optional<int>get(int key){auto it=data.find(key);if(it==data.end())return nullopt;touch(key);return it->second;}void put(int key,int value){if(capacity==0)return;data[key]=value;touch(key);if((int)data.size()>capacity){data.erase(order.front());order.erase(order.begin());}}};\n",
+    "java": "import java.util.*;class BoundedCache{int capacity;LinkedHashMap<Integer,Integer>data=new LinkedHashMap<>(16,0.75f,true);public BoundedCache(int capacity){this.capacity=capacity;}public Integer get(int key){return data.get(key);}public void put(int key,int value){if(capacity==0)return;data.put(key,value);if(data.size()>capacity)data.remove(data.keySet().iterator().next());}}\n"
+  },
+  "mutantSolutions": {
+    "cpp": [
+      "using namespace std;class BoundedCache{map<int,int>d;public:BoundedCache(int capacity){}optional<int>get(int k){if(!d.count(k))return nullopt;return d[k];}void put(int k,int v){d[k]=v;}};\n"
+    ],
+    "python": [
+      "class BoundedCache:\n    def __init__(self,capacity):self.data={}\n    def get(self,key):return self.data.get(key)\n    def put(self,key,value):self.data[key]=value\n"
+    ],
+    "java": [
+      "import java.util.*;class BoundedCache{Map<Integer,Integer>d=new HashMap<>();public BoundedCache(int capacity){}public Integer get(int k){return d.get(k);}public void put(int k,int v){d.put(k,v);}}\n"
+    ],
+    "javascript": [
+      "class BoundedCache{constructor(capacity){this.data=new Map();}get(k){return this.data.has(k)?this.data.get(k):null;}put(k,v){this.data.set(k,v);}}module.exports={BoundedCache};\n"
+    ]
+  },
+  "editorial": {
+    "vi": "Dùng hash map cùng danh sách thứ tự truy cập. Reference C++ dùng vector để mã minh họa ngắn và phù hợp giới hạn; Python/Java/JS dùng cấu trúc giữ thứ tự. Mutant không loại khóa bị bắt bởi eviction và capacity=0."
+  },
+  "provenance": {
+    "author": "CodeNavi project",
+    "license": "CC0-1.0",
+    "origin": "Original exercise, synthetic fixtures and reference code authored for CodeNavi; not copied from a contest bank."
+  }
+}

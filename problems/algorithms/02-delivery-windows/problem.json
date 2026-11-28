@@ -1,0 +1,102 @@
+{
+  "contractVersion": 1,
+  "title": "Ghép lịch giao hàng",
+  "statement": {
+    "vi": "Cho n đoạn thời gian đóng [l,r]. Hợp nhất các đoạn giao nhau hoặc chạm nhau. In các đoạn kết quả theo l tăng dần.\n\n**Input:** n rồi n dòng l r. **Output:** số đoạn k, tiếp theo k dòng l r.\n\n**Giới hạn:** 0 ≤ n ≤ 10000; −10⁶ ≤ l ≤ r ≤ 10⁶.\n\n## Giao thức\nĐọc stdin và ghi stdout. Không in lời giải thích vào stdout."
+  },
+  "mode": "stdin_stdout",
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "difficulty": "medium",
+  "tags": [
+    "sorting",
+    "intervals",
+    "stdin"
+  ],
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 6000,
+    "memoryMb": 512,
+    "pids": 64,
+    "outputBytes": 1048576,
+    "compileMs": 20000,
+    "maxSourceBytes": 262144
+  },
+  "algorithm": {
+    "version": 1,
+    "mode": "stdin_stdout",
+    "comparison": {
+      "kind": "tokens"
+    }
+  },
+  "samples": [
+    {
+      "input": "4\n1 3\n3 7\n10 12\n11 11\n",
+      "expected": "2\n1 7\n10 12\n"
+    }
+  ],
+  "testcases": [
+    {
+      "id": "case-01",
+      "input": "4\n1 3\n3 7\n10 12\n11 11\n",
+      "expected": "2\n1 7\n10 12\n",
+      "hidden": false
+    },
+    {
+      "id": "case-02",
+      "input": "0\n",
+      "expected": "0\n",
+      "hidden": true
+    },
+    {
+      "id": "case-03",
+      "input": "3\n-4 -2\n-3 4\n0 0\n",
+      "expected": "1\n-4 4\n",
+      "hidden": true
+    },
+    {
+      "id": "case-04",
+      "input": "3\n5 5\n1 1\n3 3\n",
+      "expected": "3\n1 1\n3 3\n5 5\n",
+      "hidden": true
+    }
+  ],
+  "starterCode": {
+    "python": "import sys\n\ndef solve():\n    # Read input and write only the required result.\n    pass\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "javascript": "'use strict';\nconst input = require('node:fs').readFileSync(0, 'utf8');\n// Parse input and write the required result.\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main(){ios::sync_with_stdio(false);cin.tie(nullptr); /* Implement here. */}\n",
+    "java": "import java.util.*;\npublic class Main { public static void main(String[] args){ Scanner in=new Scanner(System.in); /* Implement here. */ } }\n"
+  },
+  "referenceSolutions": {
+    "python": "import sys\na=list(map(int,sys.stdin.buffer.read().split()));p=sorted(zip(a[1::2],a[2::2]));out=[]\nfor l,r in p:\n    if out and l<=out[-1][1]:out[-1][1]=max(out[-1][1],r)\n    else:out.append([l,r])\nprint(len(out))\nfor row in out:print(*row)\n",
+    "javascript": "const a=require('fs').readFileSync(0,'utf8').trim().split(/\\s+/).map(Number),p=[];for(let i=0;i<a[0];i++)p.push([a[1+2*i],a[2+2*i]]);p.sort((x,y)=>x[0]-y[0]||x[1]-y[1]);let o=[];for(const [l,r] of p){if(o.length&&l<=o[o.length-1][1])o[o.length-1][1]=Math.max(r,o[o.length-1][1]);else o.push([l,r]);}console.log([String(o.length),...o.map(x=>x.join(' '))].join('\\n'));\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;int main(){int n;cin>>n;vector<pair<int,int>>p(n),o;for(auto&x:p)cin>>x.first>>x.second;sort(p.begin(),p.end());for(auto x:p){if(!o.empty()&&x.first<=o.back().second)o.back().second=max(o.back().second,x.second);else o.push_back(x);}cout<<o.size()<<\"\\n\";for(auto x:o)cout<<x.first<<\" \"<<x.second<<\"\\n\";}\n",
+    "java": "import java.util.*;public class Main{public static void main(String[]args){Scanner in=new Scanner(System.in);int n=in.nextInt();int[][]p=new int[n][2];for(int[]x:p){x[0]=in.nextInt();x[1]=in.nextInt();}Arrays.sort(p,(x,y)->Integer.compare(x[0],y[0]));List<int[]>o=new ArrayList<>();for(int[]x:p){if(!o.isEmpty()&&x[0]<=o.get(o.size()-1)[1])o.get(o.size()-1)[1]=Math.max(o.get(o.size()-1)[1],x[1]);else o.add(x.clone());}System.out.println(o.size());for(int[]x:o)System.out.println(x[0]+\" \"+x[1]);}}\n"
+  },
+  "mutantSolutions": {
+    "cpp": [
+      "#include <iostream>\nint main(){std::cout<<0<<\"\\n\";}\n"
+    ],
+    "python": [
+      "print(0)\n"
+    ],
+    "java": [
+      "public class Main {public static void main(String[] x){System.out.println(0);}}\n"
+    ],
+    "javascript": [
+      "console.log(0);\n"
+    ]
+  },
+  "editorial": {
+    "vi": "Sắp xếp theo đầu trái, rồi mở rộng đoạn cuối khi l ≤ r cuối. O(n log n), bộ nhớ O(n). Các ca chạm biên và đoạn lồng nhau bắt lỗi dùng < thay cho ≤."
+  },
+  "provenance": {
+    "author": "CodeNavi project",
+    "license": "CC0-1.0",
+    "origin": "Original exercise, synthetic fixtures and reference code authored for CodeNavi; not copied from a contest bank."
+  }
+}

@@ -1,0 +1,479 @@
+{
+  "contractVersion": 1,
+  "title": "Mã đã được dùng nhiều lần",
+  "statement": {
+    "vi": "Trả code và usage_count cho mỗi code khác NULL xuất hiện ít nhất hai lần trong redemptions. Phân biệt hoa thường và khoảng trắng theo collation đã pin; không nhóm NULL như một mã.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng."
+  },
+  "constraints": "Một truy vấn chỉ đọc; tối đa 65.536 byte mã SQL, 10.000 dòng kết quả và 4 MiB output. Giá trị integer có thể vượt 2^53; giữ độ chính xác decimal. Tuân theo kiểu và tên cột đã mô tả.",
+  "mode": "sql_query",
+  "runtimes": [
+    "postgresql",
+    "mysql"
+  ],
+  "tags": [
+    "having",
+    "null",
+    "collation"
+  ],
+  "difficulty": "medium",
+  "provenance": {
+    "author": "CodeNavi project",
+    "license": "AGPL-3.0-only",
+    "origin": "Original CodeNavi synthetic exercise written for this repository; no third-party problem text or dataset."
+  },
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 5000,
+    "memoryMb": 512,
+    "pids": 128,
+    "outputBytes": 4194304,
+    "compileMs": 10000,
+    "maxSourceBytes": 65536
+  },
+  "samples": [
+    {
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE redemptions (code VARCHAR(64))"
+          ],
+          "seed": [
+            "INSERT INTO redemptions (code) VALUES ('A'), ('A'), ('B')"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE redemptions (code VARCHAR(64))"
+          ],
+          "seed": [
+            "INSERT INTO redemptions (code) VALUES ('A'), ('A'), ('B')"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "code",
+              "type": "text",
+              "nullable": true
+            },
+            {
+              "name": "usage_count",
+              "type": "integer",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "text",
+                "value": "A"
+              },
+              {
+                "type": "integer",
+                "value": "2"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "code",
+              "type": "text",
+              "nullable": true
+            },
+            {
+              "name": "usage_count",
+              "type": "integer",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "text",
+                "value": "A"
+              },
+              {
+                "type": "integer",
+                "value": "2"
+              }
+            ]
+          ]
+        }
+      },
+      "explanation": "Bảng kết quả được giữ theo đúng kiểu từng cột. Tập mẫu này công khai."
+    }
+  ],
+  "testcases": [
+    {
+      "id": "sample",
+      "hidden": false,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE redemptions (code VARCHAR(64))"
+          ],
+          "seed": [
+            "INSERT INTO redemptions (code) VALUES ('A'), ('A'), ('B')"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE redemptions (code VARCHAR(64))"
+          ],
+          "seed": [
+            "INSERT INTO redemptions (code) VALUES ('A'), ('A'), ('B')"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "code",
+              "type": "text",
+              "nullable": true
+            },
+            {
+              "name": "usage_count",
+              "type": "integer",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "text",
+                "value": "A"
+              },
+              {
+                "type": "integer",
+                "value": "2"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "code",
+              "type": "text",
+              "nullable": true
+            },
+            {
+              "name": "usage_count",
+              "type": "integer",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "text",
+                "value": "A"
+              },
+              {
+                "type": "integer",
+                "value": "2"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "edge-1",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE redemptions (code VARCHAR(64))"
+          ],
+          "seed": [
+            "INSERT INTO redemptions (code) VALUES (NULL), (NULL), ('x'), ('X'), ('x')"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE redemptions (code VARCHAR(64))"
+          ],
+          "seed": [
+            "INSERT INTO redemptions (code) VALUES (NULL), (NULL), ('x'), ('X'), ('x')"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "code",
+              "type": "text",
+              "nullable": true
+            },
+            {
+              "name": "usage_count",
+              "type": "integer",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "text",
+                "value": "x"
+              },
+              {
+                "type": "integer",
+                "value": "2"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "code",
+              "type": "text",
+              "nullable": true
+            },
+            {
+              "name": "usage_count",
+              "type": "integer",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "text",
+                "value": "x"
+              },
+              {
+                "type": "integer",
+                "value": "2"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "edge-2",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE redemptions (code VARCHAR(64))"
+          ],
+          "seed": []
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE redemptions (code VARCHAR(64))"
+          ],
+          "seed": []
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "code",
+              "type": "text",
+              "nullable": true
+            },
+            {
+              "name": "usage_count",
+              "type": "integer",
+              "nullable": true
+            }
+          ],
+          "rows": []
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "code",
+              "type": "text",
+              "nullable": true
+            },
+            {
+              "name": "usage_count",
+              "type": "integer",
+              "nullable": true
+            }
+          ],
+          "rows": []
+        }
+      }
+    },
+    {
+      "id": "edge-3",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE redemptions (code VARCHAR(64))"
+          ],
+          "seed": [
+            "INSERT INTO redemptions (code) VALUES (''), (''), ('Z '), ('Z'), ('Z')"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE redemptions (code VARCHAR(64))"
+          ],
+          "seed": [
+            "INSERT INTO redemptions (code) VALUES (''), (''), ('Z '), ('Z'), ('Z')"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "code",
+              "type": "text",
+              "nullable": true
+            },
+            {
+              "name": "usage_count",
+              "type": "integer",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "text",
+                "value": ""
+              },
+              {
+                "type": "integer",
+                "value": "2"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "Z"
+              },
+              {
+                "type": "integer",
+                "value": "2"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "code",
+              "type": "text",
+              "nullable": true
+            },
+            {
+              "name": "usage_count",
+              "type": "integer",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "text",
+                "value": ""
+              },
+              {
+                "type": "integer",
+                "value": "2"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "Z"
+              },
+              {
+                "type": "integer",
+                "value": "2"
+              }
+            ]
+          ]
+        }
+      }
+    }
+  ],
+  "starterCode": {
+    "postgresql": "-- Viết một truy vấn SELECT chỉ đọc.\nSELECT 1;",
+    "mysql": "-- Viết một truy vấn SELECT chỉ đọc.\nSELECT 1;"
+  },
+  "referenceSolutions": {
+    "postgresql": "SELECT code, COUNT(*) AS usage_count FROM redemptions WHERE code IS NOT NULL GROUP BY code HAVING COUNT(*) >= 2",
+    "mysql": "SELECT code, COUNT(*) AS usage_count FROM redemptions WHERE code IS NOT NULL GROUP BY code HAVING COUNT(*) >= 2"
+  },
+  "mutantSolutions": {
+    "postgresql": [
+      "SELECT code, COUNT(*) AS usage_count FROM redemptions GROUP BY code HAVING COUNT(*) >= 2"
+    ],
+    "mysql": [
+      "SELECT code, COUNT(*) AS usage_count FROM redemptions GROUP BY code HAVING COUNT(*) >= 2"
+    ]
+  },
+  "sql": {
+    "publicSchema": "CREATE TABLE redemptions (code VARCHAR(64))",
+    "dialects": {
+      "postgresql": {
+        "dialect": "postgresql",
+        "tables": [
+          "redemptions"
+        ],
+        "columns": [
+          {
+            "name": "code",
+            "type": "text",
+            "nullable": true
+          },
+          {
+            "name": "usage_count",
+            "type": "integer",
+            "nullable": true
+          }
+        ],
+        "comparison": {
+          "mode": "bag"
+        },
+        "limits": {
+          "max_bytes": 4194304
+        }
+      },
+      "mysql": {
+        "dialect": "mysql",
+        "tables": [
+          "redemptions"
+        ],
+        "columns": [
+          {
+            "name": "code",
+            "type": "text",
+            "nullable": true
+          },
+          {
+            "name": "usage_count",
+            "type": "integer",
+            "nullable": true
+          }
+        ],
+        "comparison": {
+          "mode": "bag"
+        },
+        "limits": {
+          "max_bytes": 4194304
+        }
+      }
+    }
+  }
+}

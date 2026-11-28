@@ -1,0 +1,323 @@
+{
+  "contractVersion": 1,
+  "designPattern": {
+    "antiPattern": {
+      "name": "Command Dispatch Switch & Stale Redo Stack",
+      "smell": "History switches on op strings instead of polymorphic Command objects"
+    },
+    "patternFamily": "behavioral",
+    "patternId": "command-transactional-editor",
+    "patternName": "Command",
+    "phases": {
+      "phaseA": {
+        "description": "Append, Replace, Undo, and Redo produce exact document states.",
+        "driver": {
+          "cpp": {
+            "body": "\nauto doc = std::make_shared<TextDocument>();\nCommandHistory hist;\nhist.run(std::make_shared<AppendCommand>(doc, \"hi\"));\nhist.run(std::make_shared<AppendCommand>(doc, \"!\"));\nassertEq(doc->content(), std::string(\"hi!\"));\ncheck(hist.undo());\nassertEq(doc->content(), std::string(\"hi\"));\ncheck(hist.redo());\nassertEq(doc->content(), std::string(\"hi!\"));\n"
+          },
+          "java": {
+            "body": "\nTextDocument doc = new TextDocument();\nCommandHistory hist = new CommandHistory();\nhist.run(new AppendCommand(doc, \"hi\"));\nhist.run(new AppendCommand(doc, \"!\"));\nassertEq.accept(doc.content(), \"hi!\");\ncheck.accept(hist.undo());\nassertEq.accept(doc.content(), \"hi\");\ncheck.accept(hist.redo());\nassertEq.accept(doc.content(), \"hi!\");\n"
+          },
+          "javascript": "\nconst doc = new sub.TextDocument();\nconst hist = new sub.CommandHistory();\nhist.run(new sub.AppendCommand(doc, 'hi'));\nhist.run(new sub.AppendCommand(doc, '!'));\nassertEq(doc.content(), 'hi!');\ncheck(hist.undo());\nassertEq(doc.content(), 'hi');\ncheck(hist.redo());\nassertEq(doc.content(), 'hi!');\n",
+          "python": "\ndoc = sub.TextDocument()\nhist = sub.CommandHistory()\nhist.run(sub.AppendCommand(doc, \"hi\"))\nhist.run(sub.AppendCommand(doc, \"!\"))\nassertEq(doc.content(), \"hi!\")\ncheck(hist.undo())\nassertEq(doc.content(), \"hi\")\ncheck(hist.redo())\nassertEq(doc.content(), \"hi!\")\n"
+        },
+        "title": "Phase A: Functional Parity",
+        "totalCount": 4
+      },
+      "phaseB": {
+        "description": "Running a new command after undo clears redo stack; empty undo/redo return false.",
+        "driver": {
+          "cpp": {
+            "body": "\nauto doc = std::make_shared<TextDocument>();\nCommandHistory hist;\ncheck(!hist.undo());\nhist.run(std::make_shared<AppendCommand>(doc, \"A\"));\nhist.run(std::make_shared<ReplaceCommand>(doc, \"B\"));\ncheck(hist.undo());\nassertEq(doc->content(), std::string(\"A\"));\nhist.run(std::make_shared<AppendCommand>(doc, \"C\"));\ncheck(!hist.redo());\nassertEq(doc->content(), std::string(\"AC\"));\n"
+          },
+          "java": {
+            "body": "\nTextDocument doc = new TextDocument();\nCommandHistory hist = new CommandHistory();\ncheck.accept(!hist.undo());\nhist.run(new AppendCommand(doc, \"A\"));\nhist.run(new ReplaceCommand(doc, \"B\"));\ncheck.accept(hist.undo());\nassertEq.accept(doc.content(), \"A\");\nhist.run(new AppendCommand(doc, \"C\"));\ncheck.accept(!hist.redo());\nassertEq.accept(doc.content(), \"AC\");\n"
+          },
+          "javascript": "\nconst doc = new sub.TextDocument();\nconst hist = new sub.CommandHistory();\ncheck(!hist.undo());\nhist.run(new sub.AppendCommand(doc, 'A'));\nhist.run(new sub.ReplaceCommand(doc, 'B'));\ncheck(hist.undo());\nassertEq(doc.content(), 'A');\nhist.run(new sub.AppendCommand(doc, 'C'));\ncheck(!hist.redo());\nassertEq(doc.content(), 'AC');\n",
+          "python": "\ndoc = sub.TextDocument()\nhist = sub.CommandHistory()\ncheck(not hist.undo())\nhist.run(sub.AppendCommand(doc, \"A\"))\nhist.run(sub.ReplaceCommand(doc, \"B\"))\ncheck(hist.undo())\nassertEq(doc.content(), \"A\")\nhist.run(sub.AppendCommand(doc, \"C\"))\ncheck(not hist.redo())\nassertEq(doc.content(), \"AC\")\n"
+        },
+        "title": "Phase B: Redo Invalidation & Underflow Invariant",
+        "totalCount": 4
+      },
+      "phaseC": {
+        "description": "Runs a brand-new UppercaseCommand through CommandHistory with undo and redo.",
+        "harness": {
+          "cpp": {
+            "body": "\nauto doc = std::make_shared<TextDocument>();\nCommandHistory hist;\nhist.run(std::make_shared<AppendCommand>(doc, \"hello\"));\nhist.run(std::make_shared<UppercaseCommand>(doc));\nassertEq(doc->content(), std::string(\"HELLO\"));\ncheck(hist.undo());\nassertEq(doc->content(), std::string(\"hello\"));\ncheck(hist.redo() && doc->content() == \"HELLO\");\n",
+            "decl": "\nclass UppercaseCommand : public EditorCommand {\n    std::shared_ptr<TextDocument> doc_;\n    std::string prev_;\npublic:\n    explicit UppercaseCommand(std::shared_ptr<TextDocument> doc) : doc_(std::move(doc)) {}\n    void execute() override {\n        prev_ = doc_->content();\n        std::string up = prev_;\n        for (char& c : up) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));\n        doc_->setContent(up);\n    }\n    void undo() override { doc_->setContent(prev_); }\n};\n"
+          },
+          "java": {
+            "body": "\nTextDocument doc = new TextDocument();\nCommandHistory hist = new CommandHistory();\nhist.run(new AppendCommand(doc, \"hello\"));\nhist.run(new UppercaseCommand(doc));\nassertEq.accept(doc.content(), \"HELLO\");\ncheck.accept(hist.undo());\nassertEq.accept(doc.content(), \"hello\");\ncheck.accept(hist.redo() && \"HELLO\".equals(doc.content()));\n",
+            "decl": "\n    static class UppercaseCommand implements EditorCommand {\n        private final TextDocument doc;\n        private String prev = \"\";\n        UppercaseCommand(TextDocument doc) { this.doc = doc; }\n        public void execute() { prev = doc.content(); doc.setContent(prev.toUpperCase(Locale.ROOT)); }\n        public void undo() { doc.setContent(prev); }\n    }\n"
+          },
+          "javascript": "\nclass UppercaseCommand extends sub.EditorCommand {\n    constructor(doc) { super(); this._doc = doc; this._prev = ''; }\n    execute() { this._prev = this._doc.content(); this._doc.setContent(this._prev.toUpperCase()); }\n    undo() { this._doc.setContent(this._prev); }\n}\nconst doc = new sub.TextDocument();\nconst hist = new sub.CommandHistory();\nhist.run(new sub.AppendCommand(doc, 'hello'));\nhist.run(new UppercaseCommand(doc));\nassertEq(doc.content(), 'HELLO');\ncheck(hist.undo());\nassertEq(doc.content(), 'hello');\ncheck(hist.redo() && doc.content() === 'HELLO');\n",
+          "python": "\nclass UppercaseCommand(sub.EditorCommand):\n    def __init__(self, doc):\n        self._doc = doc\n        self._prev = \"\"\n    def execute(self):\n        self._prev = self._doc.content()\n        self._doc.setContent(self._prev.upper())\n    def undo(self):\n        self._doc.setContent(self._prev)\n\ndoc = sub.TextDocument()\nhist = sub.CommandHistory()\nhist.run(sub.AppendCommand(doc, \"hello\"))\nhist.run(UppercaseCommand(doc))\nassertEq(doc.content(), \"HELLO\")\ncheck(hist.undo())\nassertEq(doc.content(), \"hello\")\ncheck(hist.redo() and doc.content() == \"HELLO\")\n"
+        },
+        "title": "Phase C: OCP UppercaseCommand Probe",
+        "totalCount": 3
+      }
+    },
+    "sequenceSteps": [
+      {
+        "from": "Client",
+        "message": "run(cmd) -> cmd.execute(); clear redoStack",
+        "step": 1,
+        "to": "CommandHistory"
+      },
+      {
+        "from": "Client",
+        "message": "undo() -> cmd.undo(); push redoStack",
+        "step": 2,
+        "to": "CommandHistory"
+      },
+      {
+        "from": "Client",
+        "message": "redo() -> cmd.execute(); push undoStack",
+        "step": 3,
+        "to": "CommandHistory"
+      }
+    ],
+    "structuralRules": [
+      {
+        "abstractOrInterface": [
+          "EditorCommand"
+        ],
+        "classes": [
+          "TextDocument",
+          "EditorCommand",
+          "AppendCommand",
+          "ReplaceCommand",
+          "CommandHistory"
+        ],
+        "id": "declare-command-types",
+        "kind": "require_declarations",
+        "methods": [
+          {
+            "name": "execute",
+            "owner": "EditorCommand"
+          },
+          {
+            "name": "undo",
+            "owner": "EditorCommand"
+          },
+          {
+            "name": "run",
+            "owner": "CommandHistory"
+          },
+          {
+            "name": "undo",
+            "owner": "CommandHistory"
+          },
+          {
+            "name": "redo",
+            "owner": "CommandHistory"
+          }
+        ],
+        "minInterfaces": 1
+      },
+      {
+        "id": "no-op-switch-in-history",
+        "kind": "forbid_type_dispatch",
+        "targets": [
+          "CommandHistory"
+        ]
+      },
+      {
+        "forbiddenConcretes": [
+          "AppendCommand",
+          "ReplaceCommand"
+        ],
+        "fromClasses": [
+          "CommandHistory"
+        ],
+        "id": "history-decoupled-from-concrete-commands",
+        "kind": "forbid_concrete_coupling"
+      },
+      {
+        "collaboratorTypes": [
+          "EditorCommand"
+        ],
+        "delegatedMethods": [
+          "execute",
+          "undo"
+        ],
+        "fromClasses": [
+          "CommandHistory"
+        ],
+        "id": "history-delegates-commands",
+        "kind": "require_delegation",
+        "minSubclasses": [
+          {
+            "base": "EditorCommand",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "classesToCheck": [
+          "CommandHistory",
+          "TextDocument"
+        ],
+        "id": "encapsulate-history-and-doc",
+        "kind": "require_encapsulation",
+        "requirePrivateFields": true
+      }
+    ],
+    "tradeoffs": {
+      "cons": [
+        "Each action requires a command class"
+      ],
+      "pros": [
+        "Supports transactional undo/redo and macro queuing",
+        "Invoker is completely decoupled from concrete edits"
+      ],
+      "whenToUse": "When operations must be queued, logged, or undone/redone cleanly."
+    },
+    "umlGraph": {
+      "edges": [
+        {
+          "from": "AppendCommand",
+          "kind": "implements",
+          "to": "EditorCommand"
+        },
+        {
+          "from": "ReplaceCommand",
+          "kind": "implements",
+          "to": "EditorCommand"
+        },
+        {
+          "from": "CommandHistory",
+          "kind": "owns",
+          "to": "EditorCommand"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "TextDocument",
+          "label": "TextDocument"
+        },
+        {
+          "id": "EditorCommand",
+          "label": "EditorCommand",
+          "stereotype": "interface"
+        },
+        {
+          "id": "AppendCommand",
+          "label": "AppendCommand"
+        },
+        {
+          "id": "ReplaceCommand",
+          "label": "ReplaceCommand"
+        },
+        {
+          "id": "CommandHistory",
+          "label": "CommandHistory"
+        }
+      ]
+    },
+    "version": 1
+  },
+  "difficulty": "hard",
+  "editorial": {
+    "en": "Command encapsulates each edit and its inverse inside an `EditorCommand` object, keeping `CommandHistory` decoupled and redo-safe.",
+    "vi": "Command đóng gói mỗi thao tác cùng dữ liệu hoàn tác vào đối tượng `EditorCommand` độc lập, giúp `CommandHistory` quản lý stack giao dịch chính xác."
+  },
+  "limits": {
+    "compileMs": 20000,
+    "cpuMs": 5000,
+    "maxSourceBytes": 131072,
+    "memoryMb": 512,
+    "outputBytes": 1048576,
+    "pids": 64,
+    "wallMs": 12000
+  },
+  "mode": "design_pattern",
+  "mutantSolutions": {
+    "cpp": [
+      "#include <memory>\n#include <string>\n#include <vector>\nclass TextDocument { std::string t_; public: const std::string& content() const { return t_; } void setContent(std::string s) { t_ = std::move(s); } };\nclass EditorCommand { public: virtual ~EditorCommand() = default; virtual void execute() = 0; virtual void undo() = 0; };\nclass AppendCommand : public EditorCommand { std::shared_ptr<TextDocument> d; std::string s; public: AppendCommand(std::shared_ptr<TextDocument> d, std::string s) : d(d), s(s) {} void execute() override {} void undo() override {} };\nclass ReplaceCommand : public EditorCommand { std::shared_ptr<TextDocument> d; std::string s; public: ReplaceCommand(std::shared_ptr<TextDocument> d, std::string s) : d(d), s(s) {} void execute() override {} void undo() override {} };\nclass CommandHistory {\n    std::vector<std::shared_ptr<EditorCommand>> u;\npublic:\n    void run(std::shared_ptr<EditorCommand> c) {\n        if (dynamic_cast<AppendCommand*>(c.get())) c->execute();\n        else if (dynamic_cast<ReplaceCommand*>(c.get())) c->execute();\n        u.push_back(c);\n    }\n    bool undo() { return false; }\n    bool redo() { return false; }\n};\n",
+      "#include <memory>\n#include <string>\n#include <vector>\nclass TextDocument { std::string text_; public: const std::string& content() const { return text_; } void setContent(std::string s) { text_ = std::move(s); } };\nclass EditorCommand { public: virtual ~EditorCommand() = default; virtual void execute() = 0; virtual void undo() = 0; };\nclass AppendCommand : public EditorCommand {\n    std::shared_ptr<TextDocument> d; std::string s, p;\npublic:\n    AppendCommand(std::shared_ptr<TextDocument> d, std::string s) : d(d), s(s) {}\n    void execute() override { p = d->content(); d->setContent(p + s); }\n    void undo() override { d->setContent(p); }\n};\nclass ReplaceCommand : public EditorCommand {\n    std::shared_ptr<TextDocument> d; std::string n, p;\npublic:\n    ReplaceCommand(std::shared_ptr<TextDocument> d, std::string n) : d(d), n(n) {}\n    void execute() override { p = d->content(); d->setContent(n); }\n    void undo() override { d->setContent(p); }\n};\nclass CommandHistory {\n    std::vector<std::shared_ptr<EditorCommand>> undo_, redo_;\npublic:\n    void run(std::shared_ptr<EditorCommand> c) { c->execute(); undo_.push_back(std::move(c)); }\n    bool undo() { if (undo_.empty()) return false; auto c = undo_.back(); undo_.pop_back(); c->undo(); redo_.push_back(c); return true; }\n    bool redo() { if (redo_.empty()) return false; auto c = redo_.back(); redo_.pop_back(); c->execute(); undo_.push_back(c); return true; }\n};\n"
+    ],
+    "java": [
+      "import java.util.*;\nclass TextDocument { private String t = \"\"; public String content() { return t; } public void setContent(String s) { t = s; } }\ninterface EditorCommand { void execute(); void undo(); }\nclass AppendCommand implements EditorCommand { public AppendCommand(TextDocument d, String s) {} public void execute() {} public void undo() {} }\nclass ReplaceCommand implements EditorCommand { public ReplaceCommand(TextDocument d, String s) {} public void execute() {} public void undo() {} }\nclass CommandHistory {\n    private final Deque<EditorCommand> u = new ArrayDeque<>();\n    public void run(EditorCommand c) {\n        if (c instanceof AppendCommand) c.execute();\n        else if (c instanceof ReplaceCommand) c.execute();\n        u.push(c);\n    }\n    public boolean undo() { return false; }\n    public boolean redo() { return false; }\n}\n",
+      "import java.util.*;\nclass TextDocument { private String t = \"\"; public String content() { return t; } public void setContent(String s) { t = s; } }\ninterface EditorCommand { void execute(); void undo(); }\nclass AppendCommand implements EditorCommand {\n    private final TextDocument d; private final String s; private String p = \"\";\n    public AppendCommand(TextDocument d, String s) { this.d = d; this.s = s; }\n    public void execute() { p = d.content(); d.setContent(p + s); }\n    public void undo() { d.setContent(p); }\n}\nclass ReplaceCommand implements EditorCommand {\n    private final TextDocument d; private final String s; private String p = \"\";\n    public ReplaceCommand(TextDocument d, String s) { this.d = d; this.s = s; }\n    public void execute() { p = d.content(); d.setContent(s); }\n    public void undo() { d.setContent(p); }\n}\nclass CommandHistory {\n    private final Deque<EditorCommand> u = new ArrayDeque<>(), r = new ArrayDeque<>();\n    public void run(EditorCommand c) { c.execute(); u.push(c); }\n    public boolean undo() { if (u.isEmpty()) return false; EditorCommand c = u.pop(); c.undo(); r.push(c); return true; }\n    public boolean redo() { if (r.isEmpty()) return false; EditorCommand c = r.pop(); c.execute(); u.push(c); return true; }\n}\n"
+    ],
+    "javascript": [
+      "'use strict';\nclass TextDocument { constructor() { this._t = ''; } content() { return this._t; } setContent(s) { this._t = s; } }\nclass EditorCommand { execute() {} undo() {} }\nclass AppendCommand extends EditorCommand { execute() {} undo() {} }\nclass ReplaceCommand extends EditorCommand { execute() {} undo() {} }\nclass CommandHistory {\n    constructor() { this._u = []; }\n    run(c) {\n        if (c instanceof AppendCommand) c.execute();\n        else if (c instanceof ReplaceCommand) c.execute();\n        this._u.push(c);\n    }\n    undo() { return false; }\n    redo() { return false; }\n}\nmodule.exports = { TextDocument, EditorCommand, AppendCommand, ReplaceCommand, CommandHistory };\n",
+      "'use strict';\nclass TextDocument { constructor() { this._t = ''; } content() { return this._t; } setContent(s) { this._t = s; } }\nclass EditorCommand { execute() { throw new Error('Abstract'); } undo() { throw new Error('Abstract'); } }\nclass AppendCommand extends EditorCommand {\n    constructor(d, s) { super(); this._d = d; this._s = s; this._p = ''; }\n    execute() { this._p = this._d.content(); this._d.setContent(this._p + this._s); }\n    undo() { this._d.setContent(this._p); }\n}\nclass ReplaceCommand extends EditorCommand {\n    constructor(d, s) { super(); this._d = d; this._s = s; this._p = ''; }\n    execute() { this._p = this._d.content(); this._d.setContent(this._s); }\n    undo() { this._d.setContent(this._p); }\n}\nclass CommandHistory {\n    constructor() { this._u = []; this._r = []; }\n    run(c) { c.execute(); this._u.push(c); }\n    undo() { if (!this._u.length) return false; const c = this._u.pop(); c.undo(); this._r.push(c); return true; }\n    redo() { if (!this._r.length) return false; const c = this._r.pop(); c.execute(); this._u.push(c); return true; }\n}\nmodule.exports = { TextDocument, EditorCommand, AppendCommand, ReplaceCommand, CommandHistory };\n"
+    ],
+    "python": [
+      "from abc import ABC\nclass TextDocument:\n    def __init__(self): self._t = \"\"\n    def content(self): return self._t\n    def setContent(self, s): self._t = s\nclass EditorCommand(ABC):\n    def execute(self): raise NotImplementedError\n    def undo(self): raise NotImplementedError\nclass AppendCommand(EditorCommand):\n    def __init__(self, d, s): pass\n    def execute(self): pass\n    def undo(self): pass\nclass ReplaceCommand(EditorCommand):\n    def __init__(self, d, s): pass\n    def execute(self): pass\n    def undo(self): pass\nclass CommandHistory:\n    def __init__(self): self._u = []\n    def run(self, c):\n        if isinstance(c, AppendCommand): c.execute()\n        elif isinstance(c, ReplaceCommand): c.execute()\n        self._u.append(c)\n    def undo(self): return False\n    def redo(self): return False\n",
+      "from abc import ABC, abstractmethod\nclass TextDocument:\n    def __init__(self): self._t = \"\"\n    def content(self): return self._t\n    def setContent(self, s): self._t = s\nclass EditorCommand(ABC):\n    @abstractmethod\n    def execute(self): raise NotImplementedError\n    @abstractmethod\n    def undo(self): raise NotImplementedError\nclass AppendCommand(EditorCommand):\n    def __init__(self, d, s): self._d = d; self._s = s; self._p = \"\"\n    def execute(self): self._p = self._d.content(); self._d.setContent(self._p + self._s)\n    def undo(self): self._d.setContent(self._p)\nclass ReplaceCommand(EditorCommand):\n    def __init__(self, d, s): self._d = d; self._s = s; self._p = \"\"\n    def execute(self): self._p = self._d.content(); self._d.setContent(self._s)\n    def undo(self): self._d.setContent(self._p)\nclass CommandHistory:\n    def __init__(self): self._u = []; self._r = []\n    def run(self, c): c.execute(); self._u.append(c)\n    def undo(self):\n        if not self._u: return False\n        c = self._u.pop(); c.undo(); self._r.append(c); return True\n    def redo(self):\n        if not self._r: return False\n        c = self._r.pop(); c.execute(); self._u.append(c); return True\n"
+    ]
+  },
+  "provenance": {
+    "author": "CodeNavi",
+    "license": "CC0-1.0",
+    "origin": "CodeNavi Design Pattern Studio"
+  },
+  "referenceSolutions": {
+    "cpp": "#include <memory>\n#include <string>\n#include <vector>\n\nclass TextDocument {\n    std::string text_;\npublic:\n    const std::string& content() const { return text_; }\n    void setContent(std::string next) { text_ = std::move(next); }\n};\n\nclass EditorCommand {\npublic:\n    virtual ~EditorCommand() = default;\n    virtual void execute() = 0;\n    virtual void undo() = 0;\n};\n\nclass AppendCommand : public EditorCommand {\n    std::shared_ptr<TextDocument> doc_;\n    std::string suffix_;\n    std::string prev_;\npublic:\n    AppendCommand(std::shared_ptr<TextDocument> doc, std::string suffix)\n        : doc_(std::move(doc)), suffix_(std::move(suffix)) {}\n    void execute() override {\n        prev_ = doc_->content();\n        doc_->setContent(prev_ + suffix_);\n    }\n    void undo() override { doc_->setContent(prev_); }\n};\n\nclass ReplaceCommand : public EditorCommand {\n    std::shared_ptr<TextDocument> doc_;\n    std::string next_;\n    std::string prev_;\npublic:\n    ReplaceCommand(std::shared_ptr<TextDocument> doc, std::string nextText)\n        : doc_(std::move(doc)), next_(std::move(nextText)) {}\n    void execute() override {\n        prev_ = doc_->content();\n        doc_->setContent(next_);\n    }\n    void undo() override { doc_->setContent(prev_); }\n};\n\nclass CommandHistory {\n    std::vector<std::shared_ptr<EditorCommand>> undoStack_;\n    std::vector<std::shared_ptr<EditorCommand>> redoStack_;\npublic:\n    void run(std::shared_ptr<EditorCommand> cmd) {\n        cmd->execute();\n        undoStack_.push_back(std::move(cmd));\n        redoStack_.clear();\n    }\n    bool undo() {\n        if (undoStack_.empty()) return false;\n        auto cmd = std::move(undoStack_.back());\n        undoStack_.pop_back();\n        cmd->undo();\n        redoStack_.push_back(std::move(cmd));\n        return true;\n    }\n    bool redo() {\n        if (redoStack_.empty()) return false;\n        auto cmd = std::move(redoStack_.back());\n        redoStack_.pop_back();\n        cmd->execute();\n        undoStack_.push_back(std::move(cmd));\n        return true;\n    }\n};\n",
+    "java": "import java.util.*;\n\nclass TextDocument {\n    private String text = \"\";\n    public String content() { return text; }\n    public void setContent(String text) { this.text = text; }\n}\n\ninterface EditorCommand {\n    void execute();\n    void undo();\n}\n\nclass AppendCommand implements EditorCommand {\n    private final TextDocument doc;\n    private final String suffix;\n    private String prev = \"\";\n    public AppendCommand(TextDocument doc, String suffix) { this.doc = doc; this.suffix = suffix; }\n    public void execute() { prev = doc.content(); doc.setContent(prev + suffix); }\n    public void undo() { doc.setContent(prev); }\n}\n\nclass ReplaceCommand implements EditorCommand {\n    private final TextDocument doc;\n    private final String next;\n    private String prev = \"\";\n    public ReplaceCommand(TextDocument doc, String next) { this.doc = doc; this.next = next; }\n    public void execute() { prev = doc.content(); doc.setContent(next); }\n    public void undo() { doc.setContent(prev); }\n}\n\nclass CommandHistory {\n    private final Deque<EditorCommand> undoStack = new ArrayDeque<>();\n    private final Deque<EditorCommand> redoStack = new ArrayDeque<>();\n    public void run(EditorCommand cmd) {\n        cmd.execute();\n        undoStack.push(cmd);\n        redoStack.clear();\n    }\n    public boolean undo() {\n        if (undoStack.isEmpty()) return false;\n        EditorCommand cmd = undoStack.pop();\n        cmd.undo();\n        redoStack.push(cmd);\n        return true;\n    }\n    public boolean redo() {\n        if (redoStack.isEmpty()) return false;\n        EditorCommand cmd = redoStack.pop();\n        cmd.execute();\n        undoStack.push(cmd);\n        return true;\n    }\n}\n",
+    "javascript": "'use strict';\nclass TextDocument {\n    constructor() { this._text = ''; }\n    content() { return this._text; }\n    setContent(text) { this._text = text; }\n}\nclass EditorCommand {\n    execute() { throw new Error('Abstract'); }\n    undo() { throw new Error('Abstract'); }\n}\nclass AppendCommand extends EditorCommand {\n    constructor(doc, suffix) { super(); this._doc = doc; this._suffix = suffix; this._prev = ''; }\n    execute() { this._prev = this._doc.content(); this._doc.setContent(this._prev + this._suffix); }\n    undo() { this._doc.setContent(this._prev); }\n}\nclass ReplaceCommand extends EditorCommand {\n    constructor(doc, next) { super(); this._doc = doc; this._next = next; this._prev = ''; }\n    execute() { this._prev = this._doc.content(); this._doc.setContent(this._next); }\n    undo() { this._doc.setContent(this._prev); }\n}\nclass CommandHistory {\n    constructor() { this._undo = []; this._redo = []; }\n    run(cmd) {\n        cmd.execute();\n        this._undo.push(cmd);\n        this._redo = [];\n    }\n    undo() {\n        if (!this._undo.length) return false;\n        const cmd = this._undo.pop();\n        cmd.undo();\n        this._redo.push(cmd);\n        return true;\n    }\n    redo() {\n        if (!this._redo.length) return false;\n        const cmd = this._redo.pop();\n        cmd.execute();\n        this._undo.push(cmd);\n        return true;\n    }\n}\nmodule.exports = { TextDocument, EditorCommand, AppendCommand, ReplaceCommand, CommandHistory };\n",
+    "python": "from abc import ABC, abstractmethod\n\nclass TextDocument:\n    def __init__(self): self._text = \"\"\n    def content(self): return self._text\n    def setContent(self, text): self._text = text\n\nclass EditorCommand(ABC):\n    @abstractmethod\n    def execute(self): raise NotImplementedError\n    @abstractmethod\n    def undo(self): raise NotImplementedError\n\nclass AppendCommand(EditorCommand):\n    def __init__(self, doc, suffix):\n        self._doc = doc\n        self._suffix = suffix\n        self._prev = \"\"\n    def execute(self):\n        self._prev = self._doc.content()\n        self._doc.setContent(self._prev + self._suffix)\n    def undo(self):\n        self._doc.setContent(self._prev)\n\nclass ReplaceCommand(EditorCommand):\n    def __init__(self, doc, next_text):\n        self._doc = doc\n        self._next = next_text\n        self._prev = \"\"\n    def execute(self):\n        self._prev = self._doc.content()\n        self._doc.setContent(self._next)\n    def undo(self):\n        self._doc.setContent(self._prev)\n\nclass CommandHistory:\n    def __init__(self):\n        self._undo = []\n        self._redo = []\n    def run(self, cmd):\n        cmd.execute()\n        self._undo.append(cmd)\n        self._redo.clear()\n    def undo(self):\n        if not self._undo: return False\n        cmd = self._undo.pop()\n        cmd.undo()\n        self._redo.append(cmd)\n        return True\n    def redo(self):\n        if not self._redo: return False\n        cmd = self._redo.pop()\n        cmd.execute()\n        self._undo.append(cmd)\n        return True\n"
+  },
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "samples": [
+    {
+      "expected": "hi!",
+      "input": {
+        "ops": [
+          "append:hi",
+          "append:!",
+          "undo",
+          "redo"
+        ]
+      }
+    }
+  ],
+  "starterCode": {
+    "cpp": "#include <string>\nclass TextDocument {\npublic:\n    std::string text;\n};\nclass CommandHistory {\npublic:\n    void run(TextDocument& d, const std::string& op, const std::string& arg) {\n        if (op == \"append\") d.text += arg;\n        else if (op == \"replace\") d.text = arg;\n    }\n};\n",
+    "java": "class TextDocument { public String text = \"\"; }\nclass CommandHistory {\n    public void run(TextDocument doc, String op, String arg) {\n        if (\"append\".equals(op)) doc.text += arg;\n        else if (\"replace\".equals(op)) doc.text = arg;\n    }\n}\n",
+    "javascript": "'use strict';\nclass TextDocument { constructor() { this.text = ''; } }\nclass CommandHistory {\n    run(doc, op, arg) {\n        if (op === 'append') doc.text += arg;\n        else if (op === 'replace') doc.text = arg;\n    }\n}\nmodule.exports = { TextDocument, CommandHistory };\n",
+    "python": "class TextDocument:\n    def __init__(self): self.text = \"\"\nclass CommandHistory:\n    def run(self, doc, op, arg):\n        if op == \"append\": doc.text += arg\n        elif op == \"replace\": doc.text = arg\n"
+  },
+  "statement": {
+    "en": "Refactor `CommandHistory` to **Command**: encapsulated `TextDocument`, `EditorCommand` (`execute`, `undo`), `AppendCommand`, `ReplaceCommand`, and `CommandHistory` (`run`, `undo`, `redo`) clearing redo stack on new commands.",
+    "vi": "Bộ xử lý chỉnh sửa văn bản hiện dùng `if/else` theo chuỗi lệnh trong `CommandHistory` và không xóa redo stack khi có lệnh mới sau `undo()`.\n\n**Yêu cầu:**\n- `TextDocument`: đóng gói nội dung, `content()`, `setContent(s)`.\n- `EditorCommand` interface: `execute()`, `undo()`.\n- `AppendCommand(doc, suffix)` và `ReplaceCommand(doc, nextText)`.\n- `CommandHistory`: đóng gói undo/redo stacks; `run(cmd)` thực thi `cmd`, đẩy vào undo stack và **xóa redo stack**; `undo()`/`redo()` trả `true` nếu thực hiện được, `false` nếu stack rỗng."
+  },
+  "tags": [
+    "design-pattern",
+    "behavioral",
+    "command",
+    "undo-redo"
+  ],
+  "testcases": [
+    {
+      "expected": "hi!",
+      "hidden": false,
+      "id": "case-01",
+      "input": {
+        "ops": [
+          "append:hi",
+          "append:!",
+          "undo",
+          "redo"
+        ]
+      }
+    },
+    {
+      "expected": false,
+      "hidden": true,
+      "id": "case-02",
+      "input": {
+        "redoClearedAfterNewRun": true
+      }
+    }
+  ],
+  "title": "Command: Trình soạn thảo giao dịch với Undo/Redo"
+}

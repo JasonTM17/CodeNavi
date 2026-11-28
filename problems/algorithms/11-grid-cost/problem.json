@@ -1,0 +1,185 @@
+{
+  "contractVersion": 1,
+  "title": "Chi phí đường trên lưới",
+  "statement": {
+    "vi": "Từ góc trên trái đến góc dưới phải, mỗi bước chỉ đi sang phải hoặc xuống. Chi phí là tổng giá trị các ô đã đi qua, gồm hai đầu. Trả chi phí nhỏ nhất. Lưới rỗng trả 0.\n\n**Giới hạn:** hình chữ nhật h,w ≤ 100; mỗi ô 0…10⁶.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format."
+  },
+  "mode": "function",
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "difficulty": "medium",
+  "tags": [
+    "dynamic-programming",
+    "grid",
+    "int64"
+  ],
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 6000,
+    "memoryMb": 512,
+    "pids": 64,
+    "outputBytes": 1048576,
+    "compileMs": 20000,
+    "maxSourceBytes": 262144
+  },
+  "algorithm": {
+    "version": 1,
+    "mode": "function",
+    "invocation": {
+      "kind": "method",
+      "className": "Solution",
+      "methodName": "minimumCost"
+    },
+    "parameters": [
+      {
+        "name": "grid",
+        "type": {
+          "kind": "array",
+          "items": {
+            "kind": "array",
+            "items": "int32"
+          }
+        }
+      }
+    ],
+    "returns": "int64",
+    "comparison": {
+      "kind": "exact"
+    }
+  },
+  "samples": [
+    {
+      "input": [
+        [
+          [
+            1,
+            3,
+            1
+          ],
+          [
+            1,
+            5,
+            1
+          ],
+          [
+            4,
+            2,
+            1
+          ]
+        ]
+      ],
+      "expected": {
+        "$int64": "7"
+      }
+    }
+  ],
+  "testcases": [
+    {
+      "id": "case-01",
+      "input": [
+        [
+          [
+            1,
+            3,
+            1
+          ],
+          [
+            1,
+            5,
+            1
+          ],
+          [
+            4,
+            2,
+            1
+          ]
+        ]
+      ],
+      "expected": {
+        "$int64": "7"
+      },
+      "hidden": false
+    },
+    {
+      "id": "case-02",
+      "input": [
+        []
+      ],
+      "expected": {
+        "$int64": "0"
+      },
+      "hidden": true
+    },
+    {
+      "id": "case-03",
+      "input": [
+        [
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      ],
+      "expected": {
+        "$int64": "0"
+      },
+      "hidden": true
+    },
+    {
+      "id": "case-04",
+      "input": [
+        [
+          [
+            1000000
+          ],
+          [
+            1000000
+          ]
+        ]
+      ],
+      "expected": {
+        "$int64": "2000000"
+      },
+      "hidden": true
+    }
+  ],
+  "starterCode": {
+    "python": "class Solution:\n    def minimumCost(self, grid):\n        raise NotImplementedError(\"Implement the required method\")\n",
+    "javascript": "class Solution {\n  minimumCost(grid) {\nthrow new Error(\"Implement the required method\");\n  }\n}\nmodule.exports = { Solution };\n",
+    "cpp": "using namespace std;\nclass Solution { public:\nlong long minimumCost(vector<vector<int>>& grid) {\nthrow logic_error(\"Implement the required method\");\n}\n};\n",
+    "java": "import java.util.*;\nclass Solution {\npublic long minimumCost(List<List<Integer>> grid) {\nthrow new UnsupportedOperationException(\"Implement the required method\");\n}\n}\n"
+  },
+  "referenceSolutions": {
+    "python": "class Solution:\n    def minimumCost(self, grid):\n        if not grid or not grid[0]:return 0\n        w=len(grid[0]);d=[10**30]*w;d[0]=0\n        for row in grid:\n            for c,v in enumerate(row):d[c]=min(d[c],d[c-1] if c else 10**30)+v\n        return d[-1]\n",
+    "javascript": "class Solution {\n  minimumCost(grid) {\nif(!grid.length||!grid[0].length)return 0n;const w=grid[0].length,d=Array(w).fill(10n**30n);d[0]=0n;for(const row of grid)for(let c=0;c<w;c++){const left=c?d[c-1]:10n**30n;d[c]=(d[c]<left?d[c]:left)+BigInt(row[c]);}return d[w-1];\n  }\n}\nmodule.exports = { Solution };\n",
+    "cpp": "using namespace std;\nclass Solution { public:\nlong long minimumCost(vector<vector<int>>& grid) {\nif(grid.empty()||grid[0].empty())return 0LL;int w=grid[0].size();vector<long long>d(w,1LL<<60);d[0]=0;for(auto&row:grid)for(int c=0;c<w;c++)d[c]=min(d[c],c?d[c-1]:(1LL<<60))+row[c];return d.back();\n}\n};\n",
+    "java": "import java.util.*;\nclass Solution {\npublic long minimumCost(List<List<Integer>> grid) {\nif(grid.isEmpty()||grid.get(0).isEmpty())return 0L;int w=grid.get(0).size();long[]d=new long[w];Arrays.fill(d,Long.MAX_VALUE/4);d[0]=0;for(List<Integer>row:grid)for(int c=0;c<w;c++)d[c]=Math.min(d[c],c>0?d[c-1]:Long.MAX_VALUE/4)+row.get(c);return d[w-1];\n}\n}\n"
+  },
+  "mutantSolutions": {
+    "cpp": [
+      "using namespace std;\nclass Solution { public:\nlong long minimumCost(vector<vector<int>>& grid) {\nreturn 0LL;\n}\n};\n"
+    ],
+    "python": [
+      "class Solution:\n    def minimumCost(self, grid):\n        return 0\n"
+    ],
+    "java": [
+      "import java.util.*;\nclass Solution {\npublic long minimumCost(List<List<Integer>> grid) {\nreturn 0L;\n}\n}\n"
+    ],
+    "javascript": [
+      "class Solution {\n  minimumCost(grid) {\nreturn 0n;\n  }\n}\nmodule.exports = { Solution };\n"
+    ]
+  },
+  "editorial": {
+    "vi": "DP theo một hàng: d[c] là chi phí tốt nhất đến ô hiện tại; lấy min từ trên và trái. O(h×w), bộ nhớ O(w)."
+  },
+  "provenance": {
+    "author": "CodeNavi project",
+    "license": "CC0-1.0",
+    "origin": "Original exercise, synthetic fixtures and reference code authored for CodeNavi; not copied from a contest bank."
+  }
+}

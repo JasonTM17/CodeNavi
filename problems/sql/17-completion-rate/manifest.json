@@ -1,0 +1,599 @@
+{
+  "contractVersion": 1,
+  "title": "Tỷ lệ hoàn tất theo nhóm",
+  "statement": {
+    "vi": "Trả id và completion_percent của mọi teams. Phần trăm bằng số task done chia toàn bộ task của nhóm nhân 100, làm tròn hai số thập phân. Task có status NULL vẫn ở mẫu số; nhóm không có task có tỷ lệ 0.00.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng."
+  },
+  "constraints": "Một truy vấn chỉ đọc; tối đa 65.536 byte mã SQL, 10.000 dòng kết quả và 4 MiB output. Giá trị integer có thể vượt 2^53; giữ độ chính xác decimal. Tuân theo kiểu và tên cột đã mô tả.",
+  "mode": "sql_query",
+  "runtimes": [
+    "postgresql",
+    "mysql"
+  ],
+  "tags": [
+    "ratio",
+    "decimal",
+    "zero-denominator"
+  ],
+  "difficulty": "medium",
+  "provenance": {
+    "author": "CodeNavi project",
+    "license": "AGPL-3.0-only",
+    "origin": "Original CodeNavi synthetic exercise written for this repository; no third-party problem text or dataset."
+  },
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 5000,
+    "memoryMb": 512,
+    "pids": 128,
+    "outputBytes": 4194304,
+    "compileMs": 10000,
+    "maxSourceBytes": 65536
+  },
+  "samples": [
+    {
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE teams (id BIGINT)",
+            "CREATE TABLE tasks (id BIGINT, team_id BIGINT, status VARCHAR(24))"
+          ],
+          "seed": [
+            "INSERT INTO teams (id) VALUES (1), (2), (3)",
+            "INSERT INTO tasks (id, team_id, status) VALUES (1, 1, 'done'), (2, 1, 'todo'), (3, 2, 'done')"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE teams (id BIGINT)",
+            "CREATE TABLE tasks (id BIGINT, team_id BIGINT, status VARCHAR(24))"
+          ],
+          "seed": [
+            "INSERT INTO teams (id) VALUES (1), (2), (3)",
+            "INSERT INTO tasks (id, team_id, status) VALUES (1, 1, 'done'), (2, 1, 'todo'), (3, 2, 'done')"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "completion_percent",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "decimal",
+                "value": "50.00"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "2"
+              },
+              {
+                "type": "decimal",
+                "value": "100.00"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "3"
+              },
+              {
+                "type": "decimal",
+                "value": "0.00"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "completion_percent",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "decimal",
+                "value": "50.00"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "2"
+              },
+              {
+                "type": "decimal",
+                "value": "100.00"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "3"
+              },
+              {
+                "type": "decimal",
+                "value": "0.00"
+              }
+            ]
+          ]
+        }
+      },
+      "explanation": "Bảng kết quả được giữ theo đúng kiểu từng cột. Tập mẫu này công khai."
+    }
+  ],
+  "testcases": [
+    {
+      "id": "sample",
+      "hidden": false,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE teams (id BIGINT)",
+            "CREATE TABLE tasks (id BIGINT, team_id BIGINT, status VARCHAR(24))"
+          ],
+          "seed": [
+            "INSERT INTO teams (id) VALUES (1), (2), (3)",
+            "INSERT INTO tasks (id, team_id, status) VALUES (1, 1, 'done'), (2, 1, 'todo'), (3, 2, 'done')"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE teams (id BIGINT)",
+            "CREATE TABLE tasks (id BIGINT, team_id BIGINT, status VARCHAR(24))"
+          ],
+          "seed": [
+            "INSERT INTO teams (id) VALUES (1), (2), (3)",
+            "INSERT INTO tasks (id, team_id, status) VALUES (1, 1, 'done'), (2, 1, 'todo'), (3, 2, 'done')"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "completion_percent",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "decimal",
+                "value": "50.00"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "2"
+              },
+              {
+                "type": "decimal",
+                "value": "100.00"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "3"
+              },
+              {
+                "type": "decimal",
+                "value": "0.00"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "completion_percent",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "decimal",
+                "value": "50.00"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "2"
+              },
+              {
+                "type": "decimal",
+                "value": "100.00"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "3"
+              },
+              {
+                "type": "decimal",
+                "value": "0.00"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "edge-1",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE teams (id BIGINT)",
+            "CREATE TABLE tasks (id BIGINT, team_id BIGINT, status VARCHAR(24))"
+          ],
+          "seed": [
+            "INSERT INTO teams (id) VALUES (1), (2)",
+            "INSERT INTO tasks (id, team_id, status) VALUES (1, 1, 'done'), (2, 1, 'todo'), (3, 1, NULL)"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE teams (id BIGINT)",
+            "CREATE TABLE tasks (id BIGINT, team_id BIGINT, status VARCHAR(24))"
+          ],
+          "seed": [
+            "INSERT INTO teams (id) VALUES (1), (2)",
+            "INSERT INTO tasks (id, team_id, status) VALUES (1, 1, 'done'), (2, 1, 'todo'), (3, 1, NULL)"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "completion_percent",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "decimal",
+                "value": "33.33"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "2"
+              },
+              {
+                "type": "decimal",
+                "value": "0.00"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "completion_percent",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "decimal",
+                "value": "33.33"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "2"
+              },
+              {
+                "type": "decimal",
+                "value": "0.00"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "edge-2",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE teams (id BIGINT)",
+            "CREATE TABLE tasks (id BIGINT, team_id BIGINT, status VARCHAR(24))"
+          ],
+          "seed": []
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE teams (id BIGINT)",
+            "CREATE TABLE tasks (id BIGINT, team_id BIGINT, status VARCHAR(24))"
+          ],
+          "seed": []
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "completion_percent",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": []
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "completion_percent",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": []
+        }
+      }
+    },
+    {
+      "id": "edge-3",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE teams (id BIGINT)",
+            "CREATE TABLE tasks (id BIGINT, team_id BIGINT, status VARCHAR(24))"
+          ],
+          "seed": [
+            "INSERT INTO teams (id) VALUES (1), (2)",
+            "INSERT INTO tasks (id, team_id, status) VALUES (1, 1, 'done'), (2, 1, 'done'), (3, 1, 'todo'), (4, 2, 'todo')"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE teams (id BIGINT)",
+            "CREATE TABLE tasks (id BIGINT, team_id BIGINT, status VARCHAR(24))"
+          ],
+          "seed": [
+            "INSERT INTO teams (id) VALUES (1), (2)",
+            "INSERT INTO tasks (id, team_id, status) VALUES (1, 1, 'done'), (2, 1, 'done'), (3, 1, 'todo'), (4, 2, 'todo')"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "completion_percent",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "decimal",
+                "value": "66.67"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "2"
+              },
+              {
+                "type": "decimal",
+                "value": "0.00"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "completion_percent",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "decimal",
+                "value": "66.67"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "2"
+              },
+              {
+                "type": "decimal",
+                "value": "0.00"
+              }
+            ]
+          ]
+        }
+      }
+    }
+  ],
+  "starterCode": {
+    "postgresql": "-- Viết một truy vấn SELECT chỉ đọc.\nSELECT 1;",
+    "mysql": "-- Viết một truy vấn SELECT chỉ đọc.\nSELECT 1;"
+  },
+  "referenceSolutions": {
+    "postgresql": "SELECT t.id, CAST(CASE WHEN COUNT(k.id)=0 THEN 0 ELSE SUM(CASE WHEN k.status='done' THEN 1 ELSE 0 END)*100.0/COUNT(k.id) END AS DECIMAL(10,2)) AS completion_percent FROM teams t LEFT JOIN tasks k ON k.team_id=t.id GROUP BY t.id",
+    "mysql": "SELECT t.id, CAST(CASE WHEN COUNT(k.id)=0 THEN 0 ELSE SUM(CASE WHEN k.status='done' THEN 1 ELSE 0 END)*100.0/COUNT(k.id) END AS DECIMAL(10,2)) AS completion_percent FROM teams t LEFT JOIN tasks k ON k.team_id=t.id GROUP BY t.id"
+  },
+  "mutantSolutions": {
+    "postgresql": [
+      "SELECT t.id, CAST(CASE WHEN COUNT(k.status)=0 THEN 0 ELSE SUM(CASE WHEN k.status='done' THEN 1 ELSE 0 END)*100.0/COUNT(k.status) END AS DECIMAL(10,2)) AS completion_percent FROM teams t LEFT JOIN tasks k ON k.team_id=t.id GROUP BY t.id"
+    ],
+    "mysql": [
+      "SELECT t.id, CAST(CASE WHEN COUNT(k.status)=0 THEN 0 ELSE SUM(CASE WHEN k.status='done' THEN 1 ELSE 0 END)*100.0/COUNT(k.status) END AS DECIMAL(10,2)) AS completion_percent FROM teams t LEFT JOIN tasks k ON k.team_id=t.id GROUP BY t.id"
+    ]
+  },
+  "sql": {
+    "publicSchema": "CREATE TABLE teams (id BIGINT)\nCREATE TABLE tasks (id BIGINT, team_id BIGINT, status VARCHAR(24))",
+    "dialects": {
+      "postgresql": {
+        "dialect": "postgresql",
+        "tables": [
+          "teams",
+          "tasks"
+        ],
+        "columns": [
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": true
+          },
+          {
+            "name": "completion_percent",
+            "type": "decimal",
+            "nullable": true
+          }
+        ],
+        "comparison": {
+          "mode": "bag"
+        },
+        "limits": {
+          "max_bytes": 4194304
+        }
+      },
+      "mysql": {
+        "dialect": "mysql",
+        "tables": [
+          "teams",
+          "tasks"
+        ],
+        "columns": [
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": true
+          },
+          {
+            "name": "completion_percent",
+            "type": "decimal",
+            "nullable": true
+          }
+        ],
+        "comparison": {
+          "mode": "bag"
+        },
+        "limits": {
+          "max_bytes": 4194304
+        }
+      }
+    }
+  }
+}

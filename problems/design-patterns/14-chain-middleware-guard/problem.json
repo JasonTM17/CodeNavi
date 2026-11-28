@@ -1,0 +1,299 @@
+{
+  "contractVersion": 1,
+  "designPattern": {
+    "antiPattern": {
+      "name": "Nested Guard Pyramid",
+      "smell": "Fixed procedural if/else block prevents dynamic reordering or short-circuiting"
+    },
+    "patternFamily": "behavioral",
+    "patternId": "chain-middleware-guard",
+    "patternName": "Chain of Responsibility",
+    "phases": {
+      "phaseA": {
+        "description": "Chain validates auth, rate limit, and role in sequence.",
+        "driver": {
+          "cpp": {
+            "body": "\nauto auth = std::make_shared<AuthMiddleware>();\nauto rate = std::make_shared<RateLimitMiddleware>(5);\nauto role = std::make_shared<RoleGuardMiddleware>(\"admin\");\nauth->setNext(rate)->setNext(role);\nassertEq(auth->handle(RequestContext{\"tok\", \"admin\", 2}), std::string(\"OK\"));\nassertEq(auth->handle(RequestContext{\"\", \"admin\", 2}), std::string(\"ERR_AUTH\"));\nassertEq(auth->handle(RequestContext{\"tok\", \"admin\", 9}), std::string(\"ERR_RATE\"));\nassertEq(auth->handle(RequestContext{\"tok\", \"user\", 2}), std::string(\"ERR_FORBIDDEN\"));\n"
+          },
+          "java": {
+            "body": "\nAuthMiddleware auth = new AuthMiddleware();\nauth.setNext(new RateLimitMiddleware(5)).setNext(new RoleGuardMiddleware(\"admin\"));\nassertEq.accept(auth.handle(new RequestContext(\"tok\", \"admin\", 2)), \"OK\");\nassertEq.accept(auth.handle(new RequestContext(\"\", \"admin\", 2)), \"ERR_AUTH\");\nassertEq.accept(auth.handle(new RequestContext(\"tok\", \"admin\", 9)), \"ERR_RATE\");\nassertEq.accept(auth.handle(new RequestContext(\"tok\", \"user\", 2)), \"ERR_FORBIDDEN\");\n"
+          },
+          "javascript": "\nconst auth = new sub.AuthMiddleware();\nauth.setNext(new sub.RateLimitMiddleware(5)).setNext(new sub.RoleGuardMiddleware('admin'));\nassertEq(auth.handle(new sub.RequestContext('tok', 'admin', 2)), 'OK');\nassertEq(auth.handle(new sub.RequestContext('', 'admin', 2)), 'ERR_AUTH');\nassertEq(auth.handle(new sub.RequestContext('tok', 'admin', 9)), 'ERR_RATE');\nassertEq(auth.handle(new sub.RequestContext('tok', 'user', 2)), 'ERR_FORBIDDEN');\n",
+          "python": "\nauth = sub.AuthMiddleware()\nauth.setNext(sub.RateLimitMiddleware(5)).setNext(sub.RoleGuardMiddleware(\"admin\"))\nassertEq(auth.handle(sub.RequestContext(\"tok\", \"admin\", 2)), \"OK\")\nassertEq(auth.handle(sub.RequestContext(\"\", \"admin\", 2)), \"ERR_AUTH\")\nassertEq(auth.handle(sub.RequestContext(\"tok\", \"admin\", 9)), \"ERR_RATE\")\nassertEq(auth.handle(sub.RequestContext(\"tok\", \"user\", 2)), \"ERR_FORBIDDEN\")\n"
+        },
+        "title": "Phase A: Functional Parity",
+        "totalCount": 4
+      },
+      "phaseB": {
+        "description": "Rejected requests short-circuit downstream handlers; reordered chain changes precedence.",
+        "driver": {
+          "cpp": {
+            "body": "\nauto role = std::make_shared<RoleGuardMiddleware>(\"admin\");\nauto auth = std::make_shared<AuthMiddleware>();\nrole->setNext(auth);\nassertEq(role->handle(RequestContext{\"\", \"user\", 1}), std::string(\"ERR_FORBIDDEN\"));\nauto auth2 = std::make_shared<AuthMiddleware>();\nauth2->setNext(std::make_shared<RoleGuardMiddleware>(\"admin\"));\nassertEq(auth2->handle(RequestContext{\"\", \"user\", 1}), std::string(\"ERR_AUTH\"));\n"
+          },
+          "java": {
+            "body": "\nRoleGuardMiddleware role = new RoleGuardMiddleware(\"admin\");\nrole.setNext(new AuthMiddleware());\nassertEq.accept(role.handle(new RequestContext(\"\", \"user\", 1)), \"ERR_FORBIDDEN\");\nAuthMiddleware auth2 = new AuthMiddleware();\nauth2.setNext(new RoleGuardMiddleware(\"admin\"));\nassertEq.accept(auth2.handle(new RequestContext(\"\", \"user\", 1)), \"ERR_AUTH\");\n"
+          },
+          "javascript": "\nconst role = new sub.RoleGuardMiddleware('admin');\nrole.setNext(new sub.AuthMiddleware());\nassertEq(role.handle(new sub.RequestContext('', 'user', 1)), 'ERR_FORBIDDEN');\nconst auth2 = new sub.AuthMiddleware();\nauth2.setNext(new sub.RoleGuardMiddleware('admin'));\nassertEq(auth2.handle(new sub.RequestContext('', 'user', 1)), 'ERR_AUTH');\n",
+          "python": "\nrole = sub.RoleGuardMiddleware(\"admin\")\nrole.setNext(sub.AuthMiddleware())\nassertEq(role.handle(sub.RequestContext(\"\", \"user\", 1)), \"ERR_FORBIDDEN\")\nauth2 = sub.AuthMiddleware()\nauth2.setNext(sub.RoleGuardMiddleware(\"admin\"))\nassertEq(auth2.handle(sub.RequestContext(\"\", \"user\", 1)), \"ERR_AUTH\")\n"
+        },
+        "title": "Phase B: Short-Circuit & Reordering Invariant",
+        "totalCount": 2
+      },
+      "phaseC": {
+        "description": "Inserts a new AuditHeaderMiddleware into the chain and verifies short-circuiting.",
+        "harness": {
+          "cpp": {
+            "body": "\nauto auth = std::make_shared<AuthMiddleware>();\nauto audit = std::make_shared<AuditHeaderMiddleware>();\nauto role = std::make_shared<RoleGuardMiddleware>(\"admin\");\nauth->setNext(audit)->setNext(role);\nassertEq(auth->handle(RequestContext{\"\", \"admin\", 1}), std::string(\"ERR_AUTH\"));\nassertEq(audit->calls, 0);\nassertEq(auth->handle(RequestContext{\"tok\", \"admin\", 1}), std::string(\"OK\"));\nassertEq(audit->calls, 1);\n",
+            "decl": "\nclass AuditHeaderMiddleware : public Middleware {\npublic:\n    int calls = 0;\n    std::string handle(const RequestContext& ctx) override {\n        calls++;\n        return Middleware::handle(ctx);\n    }\n};\n"
+          },
+          "java": {
+            "body": "\nAuthMiddleware auth = new AuthMiddleware();\nAuditHeaderMiddleware audit = new AuditHeaderMiddleware();\nauth.setNext(audit).setNext(new RoleGuardMiddleware(\"admin\"));\nassertEq.accept(auth.handle(new RequestContext(\"\", \"admin\", 1)), \"ERR_AUTH\");\nassertEq.accept(audit.calls, 0);\nassertEq.accept(auth.handle(new RequestContext(\"tok\", \"admin\", 1)), \"OK\");\nassertEq.accept(audit.calls, 1);\n",
+            "decl": "\n    static class AuditHeaderMiddleware extends Middleware {\n        int calls = 0;\n        public String handle(RequestContext ctx) { calls++; return super.handle(ctx); }\n    }\n"
+          },
+          "javascript": "\nclass AuditHeaderMiddleware extends sub.Middleware {\n    constructor() { super(); this.calls = 0; }\n    handle(ctx) { this.calls++; return super.handle(ctx); }\n}\nconst auth = new sub.AuthMiddleware();\nconst audit = new AuditHeaderMiddleware();\nauth.setNext(audit).setNext(new sub.RoleGuardMiddleware('admin'));\nassertEq(auth.handle(new sub.RequestContext('', 'admin', 1)), 'ERR_AUTH');\nassertEq(audit.calls, 0);\nassertEq(auth.handle(new sub.RequestContext('tok', 'admin', 1)), 'OK');\nassertEq(audit.calls, 1);\n",
+          "python": "\nclass AuditHeaderMiddleware(sub.Middleware):\n    def __init__(self):\n        super().__init__()\n        self.calls = 0\n    def handle(self, ctx):\n        self.calls += 1\n        return super().handle(ctx)\n\nauth = sub.AuthMiddleware()\naudit = AuditHeaderMiddleware()\nauth.setNext(audit).setNext(sub.RoleGuardMiddleware(\"admin\"))\nassertEq(auth.handle(sub.RequestContext(\"\", \"admin\", 1)), \"ERR_AUTH\")\nassertEq(audit.calls, 0)\nassertEq(auth.handle(sub.RequestContext(\"tok\", \"admin\", 1)), \"OK\")\nassertEq(audit.calls, 1)\n"
+        },
+        "title": "Phase C: OCP AuditHeaderMiddleware Probe",
+        "totalCount": 3
+      }
+    },
+    "sequenceSteps": [
+      {
+        "from": "Client",
+        "message": "handle(ctx)",
+        "step": 1,
+        "to": "AuthMiddleware"
+      },
+      {
+        "from": "AuthMiddleware",
+        "message": "next.handle(ctx)",
+        "step": 2,
+        "to": "RateLimitMiddleware"
+      },
+      {
+        "from": "RateLimitMiddleware",
+        "message": "next.handle(ctx)",
+        "step": 3,
+        "to": "RoleGuardMiddleware"
+      }
+    ],
+    "structuralRules": [
+      {
+        "abstractOrInterface": [
+          "Middleware"
+        ],
+        "classes": [
+          "RequestContext",
+          "Middleware",
+          "AuthMiddleware",
+          "RateLimitMiddleware",
+          "RoleGuardMiddleware"
+        ],
+        "id": "declare-chain-types",
+        "kind": "require_declarations",
+        "methods": [
+          {
+            "name": "setNext",
+            "owner": "Middleware"
+          },
+          {
+            "name": "handle",
+            "owner": "Middleware"
+          }
+        ],
+        "minInterfaces": 1
+      },
+      {
+        "id": "no-switch-in-middleware",
+        "kind": "forbid_type_dispatch",
+        "targets": [
+          "Middleware"
+        ]
+      },
+      {
+        "collaboratorTypes": [
+          "Middleware"
+        ],
+        "delegatedMethods": [
+          "handle"
+        ],
+        "fromClasses": [
+          "Middleware"
+        ],
+        "id": "middleware-delegates-next",
+        "kind": "require_delegation",
+        "minSubclasses": [
+          {
+            "base": "Middleware",
+            "count": 3
+          }
+        ]
+      },
+      {
+        "classesToCheck": [
+          "Middleware"
+        ],
+        "id": "encapsulate-middleware",
+        "kind": "require_encapsulation",
+        "requirePrivateFields": true
+      }
+    ],
+    "tradeoffs": {
+      "cons": [
+        "Request flow spans multiple handler objects"
+      ],
+      "pros": [
+        "Handlers can be dynamically reordered or inserted",
+        "Short-circuits immediately on rejection"
+      ],
+      "whenToUse": "When a request passes through an extensible, reorderable sequence of guards or processors."
+    },
+    "umlGraph": {
+      "edges": [
+        {
+          "from": "AuthMiddleware",
+          "kind": "extends",
+          "to": "Middleware"
+        },
+        {
+          "from": "RateLimitMiddleware",
+          "kind": "extends",
+          "to": "Middleware"
+        },
+        {
+          "from": "RoleGuardMiddleware",
+          "kind": "extends",
+          "to": "Middleware"
+        },
+        {
+          "from": "Middleware",
+          "kind": "uses",
+          "to": "Middleware"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "RequestContext",
+          "label": "RequestContext"
+        },
+        {
+          "id": "Middleware",
+          "label": "Middleware",
+          "stereotype": "abstract"
+        },
+        {
+          "id": "AuthMiddleware",
+          "label": "AuthMiddleware"
+        },
+        {
+          "id": "RateLimitMiddleware",
+          "label": "RateLimitMiddleware"
+        },
+        {
+          "id": "RoleGuardMiddleware",
+          "label": "RoleGuardMiddleware"
+        }
+      ]
+    },
+    "version": 1
+  },
+  "difficulty": "medium",
+  "editorial": {
+    "en": "Chain of Responsibility links independent `Middleware` handlers with short-circuiting and arbitrary ordering.",
+    "vi": "Chain of Responsibility cho phép ghép nối, đảo thứ tự và ngắn mạch các middleware độc lập mà không sửa mã nguồn lẫn nhau."
+  },
+  "limits": {
+    "compileMs": 20000,
+    "cpuMs": 5000,
+    "maxSourceBytes": 131072,
+    "memoryMb": 512,
+    "outputBytes": 1048576,
+    "pids": 64,
+    "wallMs": 12000
+  },
+  "mode": "design_pattern",
+  "mutantSolutions": {
+    "cpp": [
+      "#include <memory>\n#include <string>\nstruct RequestContext { std::string token; std::string role; int rateCount; };\nclass Middleware {\npublic:\n    std::shared_ptr<Middleware> next;\n    virtual ~Middleware() = default;\n    std::shared_ptr<Middleware> setNext(std::shared_ptr<Middleware> n) { next = n; return n; }\n    virtual std::string handle(const RequestContext& c) { return next ? next->handle(c) : \"OK\"; }\n};\nclass AuthMiddleware : public Middleware {};\nclass RateLimitMiddleware : public Middleware { public: explicit RateLimitMiddleware(int) {} };\nclass RoleGuardMiddleware : public Middleware { public: explicit RoleGuardMiddleware(std::string) {} };\n",
+      "#include <memory>\n#include <string>\nstruct RequestContext { std::string token; std::string role; int rateCount; };\nclass Middleware {\n    std::shared_ptr<Middleware> next_;\npublic:\n    virtual ~Middleware() = default;\n    std::shared_ptr<Middleware> setNext(std::shared_ptr<Middleware> n) { next_ = std::move(n); return next_; }\n    virtual std::string handle(const RequestContext& c) { return next_ ? next_->handle(c) : \"OK\"; }\n};\nclass AuthMiddleware : public Middleware {\npublic:\n    std::string handle(const RequestContext& c) override {\n        auto r = Middleware::handle(c);\n        return c.token.empty() ? \"ERR_AUTH\" : r;\n    }\n};\nclass RateLimitMiddleware : public Middleware { int m; public: explicit RateLimitMiddleware(int m) : m(m) {} std::string handle(const RequestContext& c) override { return c.rateCount > m ? \"ERR_RATE\" : Middleware::handle(c); } };\nclass RoleGuardMiddleware : public Middleware { std::string r; public: explicit RoleGuardMiddleware(std::string r) : r(r) {} std::string handle(const RequestContext& c) override { return c.role != r ? \"ERR_FORBIDDEN\" : Middleware::handle(c); } };\n"
+    ],
+    "java": [
+      "class RequestContext { public String token, role; public int rateCount; RequestContext(String t, String r, int c) { token=t; role=r; rateCount=c; } }\nabstract class Middleware {\n    public Middleware next;\n    public Middleware setNext(Middleware n) { next = n; return n; }\n    public String handle(RequestContext c) { return next != null ? next.handle(c) : \"OK\"; }\n}\nclass AuthMiddleware extends Middleware {}\nclass RateLimitMiddleware extends Middleware { public RateLimitMiddleware(int m) {} }\nclass RoleGuardMiddleware extends Middleware { public RoleGuardMiddleware(String r) {} }\n",
+      "class RequestContext { public String token, role; public int rateCount; RequestContext(String t, String r, int c) { token=t; role=r; rateCount=c; } }\nabstract class Middleware {\n    private Middleware next;\n    public Middleware setNext(Middleware n) { next = n; return n; }\n    public String handle(RequestContext c) { return next != null ? next.handle(c) : \"OK\"; }\n}\nclass AuthMiddleware extends Middleware {\n    public String handle(RequestContext c) {\n        String r = super.handle(c);\n        return c.token.isEmpty() ? \"ERR_AUTH\" : r;\n    }\n}\nclass RateLimitMiddleware extends Middleware { int m; public RateLimitMiddleware(int m) { this.m = m; } public String handle(RequestContext c) { return c.rateCount > m ? \"ERR_RATE\" : super.handle(c); } }\nclass RoleGuardMiddleware extends Middleware { String r; public RoleGuardMiddleware(String r) { this.r = r; } public String handle(RequestContext c) { return !r.equals(c.role) ? \"ERR_FORBIDDEN\" : super.handle(c); } }\n"
+    ],
+    "javascript": [
+      "'use strict';\nclass RequestContext { constructor(t, r, c) { this.token=t; this.role=r; this.rateCount=c; } }\nclass Middleware {\n    constructor() { this.next = null; }\n    setNext(n) { this.next = n; return n; }\n    handle(c) { return this.next ? this.next.handle(c) : 'OK'; }\n}\nclass AuthMiddleware extends Middleware {}\nclass RateLimitMiddleware extends Middleware {}\nclass RoleGuardMiddleware extends Middleware {}\nmodule.exports = { RequestContext, Middleware, AuthMiddleware, RateLimitMiddleware, RoleGuardMiddleware };\n",
+      "'use strict';\nclass RequestContext { constructor(t, r, c) { this.token=t; this.role=r; this.rateCount=c; } }\nclass Middleware {\n    constructor() { this._next = null; }\n    setNext(n) { this._next = n; return n; }\n    handle(c) { return this._next ? this._next.handle(c) : 'OK'; }\n}\nclass AuthMiddleware extends Middleware {\n    handle(c) { const r = super.handle(c); return !c.token ? 'ERR_AUTH' : r; }\n}\nclass RateLimitMiddleware extends Middleware {\n    constructor(m) { super(); this._m = m; }\n    handle(c) { return c.rateCount > this._m ? 'ERR_RATE' : super.handle(c); }\n}\nclass RoleGuardMiddleware extends Middleware {\n    constructor(r) { super(); this._r = r; }\n    handle(c) { return c.role !== this._r ? 'ERR_FORBIDDEN' : super.handle(c); }\n}\nmodule.exports = { RequestContext, Middleware, AuthMiddleware, RateLimitMiddleware, RoleGuardMiddleware };\n"
+    ],
+    "python": [
+      "class RequestContext:\n    def __init__(self, t, r, c): self.token=t; self.role=r; self.rateCount=c\nclass Middleware:\n    def __init__(self): self.next = None\n    def setNext(self, n): self.next = n; return n\n    def handle(self, c): return self.next.handle(c) if self.next else \"OK\"\nclass AuthMiddleware(Middleware): pass\nclass RateLimitMiddleware(Middleware):\n    def __init__(self, m): super().__init__()\nclass RoleGuardMiddleware(Middleware):\n    def __init__(self, r): super().__init__()\n",
+      "class RequestContext:\n    def __init__(self, t, r, c): self.token=t; self.role=r; self.rateCount=c\nclass Middleware:\n    def __init__(self): self._next = None\n    def setNext(self, n): self._next = n; return n\n    def handle(self, c): return self._next.handle(c) if self._next else \"OK\"\nclass AuthMiddleware(Middleware):\n    def handle(self, c):\n        r = super().handle(c)\n        return \"ERR_AUTH\" if not c.token else r\nclass RateLimitMiddleware(Middleware):\n    def __init__(self, m): super().__init__(); self._m = m\n    def handle(self, c): return \"ERR_RATE\" if c.rateCount > self._m else super().handle(c)\nclass RoleGuardMiddleware(Middleware):\n    def __init__(self, r): super().__init__(); self._r = r\n    def handle(self, c): return \"ERR_FORBIDDEN\" if c.role != self._r else super().handle(c)\n"
+    ]
+  },
+  "provenance": {
+    "author": "CodeNavi",
+    "license": "CC0-1.0",
+    "origin": "CodeNavi Design Pattern Studio"
+  },
+  "referenceSolutions": {
+    "cpp": "#include <memory>\n#include <string>\n\nstruct RequestContext {\n    std::string token;\n    std::string role;\n    int rateCount;\n};\n\nclass Middleware {\n    std::shared_ptr<Middleware> next_;\npublic:\n    virtual ~Middleware() = default;\n    std::shared_ptr<Middleware> setNext(std::shared_ptr<Middleware> next) {\n        next_ = std::move(next);\n        return next_;\n    }\n    virtual std::string handle(const RequestContext& ctx) {\n        if (next_) return next_->handle(ctx);\n        return \"OK\";\n    }\n};\n\nclass AuthMiddleware : public Middleware {\npublic:\n    std::string handle(const RequestContext& ctx) override {\n        if (ctx.token.empty()) return \"ERR_AUTH\";\n        return Middleware::handle(ctx);\n    }\n};\n\nclass RateLimitMiddleware : public Middleware {\n    int maxRate_;\npublic:\n    explicit RateLimitMiddleware(int maxRate) : maxRate_(maxRate) {}\n    std::string handle(const RequestContext& ctx) override {\n        if (ctx.rateCount > maxRate_) return \"ERR_RATE\";\n        return Middleware::handle(ctx);\n    }\n};\n\nclass RoleGuardMiddleware : public Middleware {\n    std::string requiredRole_;\npublic:\n    explicit RoleGuardMiddleware(std::string role) : requiredRole_(std::move(role)) {}\n    std::string handle(const RequestContext& ctx) override {\n        if (ctx.role != requiredRole_) return \"ERR_FORBIDDEN\";\n        return Middleware::handle(ctx);\n    }\n};\n",
+    "java": "class RequestContext {\n    public final String token;\n    public final String role;\n    public final int rateCount;\n    public RequestContext(String token, String role, int rateCount) {\n        this.token = token; this.role = role; this.rateCount = rateCount;\n    }\n}\n\nabstract class Middleware {\n    private Middleware next;\n    public Middleware setNext(Middleware next) { this.next = next; return next; }\n    public String handle(RequestContext ctx) { return next != null ? next.handle(ctx) : \"OK\"; }\n}\n\nclass AuthMiddleware extends Middleware {\n    public String handle(RequestContext ctx) {\n        if (ctx.token == null || ctx.token.isEmpty()) return \"ERR_AUTH\";\n        return super.handle(ctx);\n    }\n}\n\nclass RateLimitMiddleware extends Middleware {\n    private final int maxRate;\n    public RateLimitMiddleware(int maxRate) { this.maxRate = maxRate; }\n    public String handle(RequestContext ctx) {\n        if (ctx.rateCount > maxRate) return \"ERR_RATE\";\n        return super.handle(ctx);\n    }\n}\n\nclass RoleGuardMiddleware extends Middleware {\n    private final String requiredRole;\n    public RoleGuardMiddleware(String requiredRole) { this.requiredRole = requiredRole; }\n    public String handle(RequestContext ctx) {\n        if (!requiredRole.equals(ctx.role)) return \"ERR_FORBIDDEN\";\n        return super.handle(ctx);\n    }\n}\n",
+    "javascript": "'use strict';\nclass RequestContext {\n    constructor(token, role, rateCount) {\n        this.token = token;\n        this.role = role;\n        this.rateCount = rateCount;\n    }\n}\nclass Middleware {\n    constructor() { this._next = null; }\n    setNext(next) { this._next = next; return next; }\n    handle(ctx) { return this._next ? this._next.handle(ctx) : 'OK'; }\n}\nclass AuthMiddleware extends Middleware {\n    handle(ctx) { return !ctx.token ? 'ERR_AUTH' : super.handle(ctx); }\n}\nclass RateLimitMiddleware extends Middleware {\n    constructor(maxRate) { super(); this._maxRate = maxRate; }\n    handle(ctx) { return ctx.rateCount > this._maxRate ? 'ERR_RATE' : super.handle(ctx); }\n}\nclass RoleGuardMiddleware extends Middleware {\n    constructor(requiredRole) { super(); this._requiredRole = requiredRole; }\n    handle(ctx) { return ctx.role !== this._requiredRole ? 'ERR_FORBIDDEN' : super.handle(ctx); }\n}\nmodule.exports = { RequestContext, Middleware, AuthMiddleware, RateLimitMiddleware, RoleGuardMiddleware };\n",
+    "python": "class RequestContext:\n    def __init__(self, token, role, rateCount):\n        self.token = token\n        self.role = role\n        self.rateCount = rateCount\n\nclass Middleware:\n    def __init__(self):\n        self._next = None\n\n    def setNext(self, nxt):\n        self._next = nxt\n        return nxt\n\n    def handle(self, ctx):\n        if self._next is not None:\n            return self._next.handle(ctx)\n        return \"OK\"\n\nclass AuthMiddleware(Middleware):\n    def handle(self, ctx):\n        if not ctx.token:\n            return \"ERR_AUTH\"\n        return super().handle(ctx)\n\nclass RateLimitMiddleware(Middleware):\n    def __init__(self, maxRate):\n        super().__init__()\n        self._maxRate = maxRate\n\n    def handle(self, ctx):\n        if ctx.rateCount > self._maxRate:\n            return \"ERR_RATE\"\n        return super().handle(ctx)\n\nclass RoleGuardMiddleware(Middleware):\n    def __init__(self, requiredRole):\n        super().__init__()\n        self._requiredRole = requiredRole\n\n    def handle(self, ctx):\n        if ctx.role != self._requiredRole:\n            return \"ERR_FORBIDDEN\"\n        return super().handle(ctx)\n"
+  },
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "samples": [
+    {
+      "expected": "OK",
+      "input": {
+        "rate": 2,
+        "role": "admin",
+        "token": "t"
+      }
+    }
+  ],
+  "starterCode": {
+    "cpp": "#include <string>\nstruct RequestContext { std::string token; std::string role; int rateCount; };\nclass ApiGateway {\npublic:\n    std::string handle(const RequestContext& c) {\n        if (c.token.empty()) return \"ERR_AUTH\";\n        else if (c.rateCount > 5) return \"ERR_RATE\";\n        else if (c.role != \"admin\") return \"ERR_FORBIDDEN\";\n        return \"OK\";\n    }\n};\n",
+    "java": "class RequestContext { String token; String role; int rateCount; RequestContext(String t, String r, int c) { token=t; role=r; rateCount=c; } }\nclass ApiGateway {\n    public String handle(RequestContext c) {\n        if (c.token.isEmpty()) return \"ERR_AUTH\";\n        else if (c.rateCount > 5) return \"ERR_RATE\";\n        else if (!\"admin\".equals(c.role)) return \"ERR_FORBIDDEN\";\n        return \"OK\";\n    }\n}\n",
+    "javascript": "'use strict';\nclass RequestContext { constructor(token, role, rateCount) { this.token = token; this.role = role; this.rateCount = rateCount; } }\nclass ApiGateway {\n    handle(c) {\n        if (!c.token) return 'ERR_AUTH';\n        else if (c.rateCount > 5) return 'ERR_RATE';\n        else if (c.role !== 'admin') return 'ERR_FORBIDDEN';\n        return 'OK';\n    }\n}\nmodule.exports = { RequestContext, ApiGateway };\n",
+    "python": "class RequestContext:\n    def __init__(self, token, role, rateCount): self.token = token; self.role = role; self.rateCount = rateCount\nclass ApiGateway:\n    def handle(self, c):\n        if not c.token: return \"ERR_AUTH\"\n        elif c.rateCount > 5: return \"ERR_RATE\"\n        elif c.role != \"admin\": return \"ERR_FORBIDDEN\"\n        return \"OK\"\n"
+  },
+  "statement": {
+    "en": "Refactor nested `if/else` gateway checks to **Chain of Responsibility**: `RequestContext`, `Middleware` (`setNext`, `handle`), `AuthMiddleware`, `RateLimitMiddleware`, and `RoleGuardMiddleware`.",
+    "vi": "`ApiGateway` hiện lồng hàng loạt `if/else` cứng nhắc để kiểm tra xác thực, giới hạn tốc độ và phân quyền. Hãy tái cấu trúc theo **Chain of Responsibility**:\n- `RequestContext(token, role, rateCount)`.\n- `Middleware` abstract class: `setNext(next)` (trả về `next` để chain fluent), `handle(ctx)` gọi `next->handle(ctx)` nếu còn mắt xích kế tiếp, mặc định trả `\"OK\"`.\n- `AuthMiddleware`: nếu `token` rỗng trả `\"ERR_AUTH\"`, ngược lại chuyển tiếp.\n- `RateLimitMiddleware(maxRate)`: nếu `rateCount > maxRate` trả `\"ERR_RATE\"`, ngược lại chuyển tiếp.\n- `RoleGuardMiddleware(requiredRole)`: nếu `role != requiredRole` trả `\"ERR_FORBIDDEN\"`, ngược lại chuyển tiếp."
+  },
+  "tags": [
+    "design-pattern",
+    "behavioral",
+    "chain-of-responsibility",
+    "pipeline"
+  ],
+  "testcases": [
+    {
+      "expected": "OK",
+      "hidden": false,
+      "id": "case-01",
+      "input": {
+        "rate": 2,
+        "role": "admin",
+        "token": "t"
+      }
+    },
+    {
+      "expected": "ERR_AUTH",
+      "hidden": true,
+      "id": "case-02",
+      "input": {
+        "rate": 1,
+        "role": "admin",
+        "token": ""
+      }
+    }
+  ],
+  "title": "Chain of Responsibility: Đường ống Middleware bảo vệ API"
+}
