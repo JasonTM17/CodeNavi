@@ -1,55 +1,200 @@
+/* CodeNavi design tokens — the single source of truth for color, radius, spacing,
+   type, weight, motion, elevation and z. Palette follows research/07 ("dev-tool
+   premium"): slate neutrals, cyan/teal accent family, crisp 1px borders.
+   Light values live on :root / .cn-app; dark values on .cn-app[data-theme='dark'].
+   The page backdrop is themed CSS-only via body:has() so index.html needs no edit. */
+
+:root {
+    color-scheme: light;
+
+    /* page backdrop (outside the app card) */
+    --bg-page: #f6f7fb;
+
+    /* radius scale */
+    --radius-xs: 4px;
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
+    --radius-2xl: 20px;
+    --radius-pill: 999px;
+    --radius-app: 26px;
+
+    /* spacing scale (4px base) */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --space-7: 32px;
+    --space-8: 40px;
+    --space-9: 48px;
+
+    /* type scale (research/07: 12/13/15/16/20/24/32 + display clamp) */
+    --text-2xs: 10px;
+    --text-xs: 11px;
+    --text-sm: 12px;
+    --text-md: 13px;
+    --text-lg: 14px;
+    --text-xl: 15px;
+    --text-2xl: 16px;
+    --text-3xl: 20px;
+    --text-4xl: 24px;
+    --text-5xl: 32px;
+    --text-hero: clamp(30px, 4vw, 42px);
+
+    /* font weights (variable font 400..800 is loaded by phase 02) */
+    --w-400: 400;
+    --w-600: 600;
+    --w-650: 650;
+    --w-700: 700;
+    --w-750: 750;
+    --w-800: 800;
+    --w-850: 850;
+
+    /* motion */
+    --dur-1: 150ms;
+    --dur-2: 200ms;
+    --ease: ease;
+    --ease-out: ease-out;
+
+    /* layout */
+    --app-max: 1480px;
+    --z-sticky: 10;
+
+    /* focus ring shared by inputs and the fallback editor (A12) */
+    --focus-ring: 0 0 0 4px color-mix(in srgb, var(--accent) 13%, transparent);
+
+    /* data-viz (canvas edges, sparklines, budget bars; consumed via CSS vars) */
+    --sky: #38bdf8;
+    --info: #3b82f6;
+    --ok-viz: #10b981;
+    --warn-viz: #f59e0b;
+    --danger-viz: #ef4444;
+    --violet: #8b5cf6;
+    --gold: #b45309;
+    --canvas-grid: color-mix(in srgb, var(--line) 70%, transparent);
+
+    /* UML class heads (stereo text sits on these, so they stay dark enough for AA) */
+    --uml-interface: #005a71;
+    --uml-abstract: #7c3aed;
+    --uml-concrete: #475569;
+    --uml-stereo: #ffffff;
+
+    /* legacy alias: --accent-strong is --accent-ink */
+    --accent-strong: var(--accent-ink);
+}
+
+/* CSS-only page backdrop: darkens as soon as the theme is known — either from the
+   pre-paint inline script on <html data-theme> or from the app shell's own
+   data-theme — no JS and no index.html edit required (fixes the static light body bg). */
+body {
+    background: var(--bg-page);
+}
+html[data-theme='dark'] {
+    color-scheme: dark;
+}
+html[data-theme='dark'] body,
+body:has(.cn-app[data-theme='dark']) {
+    --bg-page: #05070d;
+    color-scheme: dark;
+    background: var(--bg-page);
+}
+
 .cn-app {
-    --bg: #f6f8fc;
-    --panel: #fff;
-    --text: #17213a;
-    --muted: #66758d;
-    --line: #e1e7f0;
-    --accent: #465ee8;
-    --accent-2: #7c3aed;
-    --accent-strong: #3348d4;
-    --soft: #edf0ff;
+    color-scheme: light;
+
+    /* light theme palette (research/07, AA-verified on --bg/--panel) */
+    --bg: #ffffff;
+    --panel: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --accent: #0e7490;
+    --accent-ink: #005a71;
+    --accent-2: #0f766e;
+    --soft: #ecfeff;
     --code: #f8fafc;
-    --shadow: 0 24px 70px rgba(24, 38, 64, 0.12);
-    --shadow-soft: 0 12px 32px rgba(24, 38, 64, 0.08);
-    --ok: #12805c;
-    --ok-soft: #e6f7f1;
-    --warn: #b4690e;
+    --ok: #047857;
+    --ok-soft: #d8f8ea;
+    --warn: #b45309;
     --warn-soft: #fef6e6;
-    --danger: #c5304f;
+    --danger: #dc2626;
     --danger-soft: #fdeef2;
+    --danger-ink: #b91c1c;
+    --on-accent: #ffffff;
+    --on-danger: #ffffff;
+
+    /* elevation (borders carry structure; shadows only lift) */
+    --shadow-1: 0 4px 12px rgba(15, 23, 42, 0.08);
+    --shadow-2: 0 12px 32px rgba(15, 23, 42, 0.08);
+    --shadow-3: 0 24px 70px rgba(15, 23, 42, 0.12);
+    --shadow-lift: 0 8px 22px rgba(15, 23, 42, 0.1);
+    --shadow: var(--shadow-3);
+    --shadow-soft: var(--shadow-2);
+
     color: var(--text);
     background: var(--bg);
     font:
-        15px/1.65 system-ui,
+        var(--text-xl)/1.6 "Be Vietnam Pro",
+        system-ui,
         sans-serif;
     border: 1px solid var(--line);
-    border-radius: 26px;
-    margin: 24px auto;
-    max-width: 1480px;
+    border-radius: var(--radius-app);
+    margin: var(--space-6) auto;
+    max-width: var(--app-max);
     min-height: 75vh;
     overflow: hidden;
-    box-shadow: var(--shadow);
+    box-shadow: var(--shadow-3);
 }
-.cn-app[data-theme='dark'] {
+
+.cn-app[data-theme='dark'],
+html[data-theme='dark'] .cn-app {
+    color-scheme: dark;
+
+    /* dark theme palette (research/07: near-black page, slate app, desaturated accents) */
     --bg: #0f172a;
-    --panel: #162033;
+    --panel: #1a2436;
     --text: #e6edf8;
-    --muted: #a5b2ca;
-    --line: #2d3b55;
-    --accent: #8da2ff;
-    --accent-2: #c4b5fd;
-    --accent-strong: #7288ff;
-    --soft: #223052;
+    --muted: #94a3b8;
+    --line: #263349;
+    --accent: #81d1f0;
+    --accent-ink: #b9eaff;
+    --accent-2: #5eead4;
+    --soft: #12323c;
     --code: #0b1322;
-    --shadow: 0 24px 70px rgba(0, 0, 0, 0.32);
-    --shadow-soft: 0 12px 32px rgba(0, 0, 0, 0.22);
     --ok: #34d399;
     --ok-soft: #103229;
     --warn: #fbbf24;
     --warn-soft: #33250c;
     --danger: #fb7185;
     --danger-soft: #3b1420;
+    --danger-ink: #fb7185;
+    --on-accent: #062833;
+    --on-danger: #3b1420;
+
+    --shadow-1: 0 4px 12px rgba(0, 0, 0, 0.3);
+    --shadow-2: 0 12px 32px rgba(0, 0, 0, 0.35);
+    --shadow-3: 0 24px 70px rgba(0, 0, 0, 0.5);
+    --shadow-lift: 0 8px 22px rgba(0, 0, 0, 0.4);
+
+    /* data-viz dark variants */
+    --sky: #7dd3fc;
+    --info: #60a5fa;
+    --ok-viz: #34d399;
+    --warn-viz: #fbbf24;
+    --danger-viz: #f87171;
+    --violet: #a78bfa;
+    --gold: #fbbf24;
+
+    /* UML heads keep white stereo text AA-passing in dark too */
+    --uml-interface: #0e7490;
+    --uml-abstract: #6d28d9;
+    --uml-concrete: #64748b;
+    --uml-stereo: #ffffff;
 }
+
 .cn-app * {
     box-sizing: border-box;
 }
@@ -74,9 +219,34 @@
     box-shadow: none !important;
 }
 .cn-app :focus-visible {
-    outline: 3px solid #8da2ff;
+    outline: 3px solid var(--accent);
     outline-offset: 3px;
 }
 .cn-app [hidden] {
     display: none !important;
+}
+
+/* Tabular numerals for tables, scoreboard, countdown and KPIs (research/07). */
+.cn-app .cn-table,
+.cn-app .cn-kpi-card strong,
+.cn-app .cn-countdown,
+.cn-app .cn-score-cell {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+}
+
+/* Global reduced-motion kill-switch: the JS-side rAF gating is phase 06. */
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto !important;
+    }
+    .cn-app *,
+    .cn-app *::before,
+    .cn-app *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        transition-delay: 0ms !important;
+        scroll-behavior: auto !important;
+    }
 }
