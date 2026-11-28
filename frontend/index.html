@@ -45,6 +45,7 @@
         <select id="cn-locale" data-i18n-aria="shell.locale" aria-label="Ngôn ngữ"><option value="vi">VI</option><option value="en">EN</option></select>
         <button id="cn-theme" type="button" aria-pressed="false" data-i18n-aria="shell.theme" aria-label="Đổi giao diện sáng tối">◐</button>
         <a id="cn-account" href="/codenavi/history" data-i18n="shell.account">Đăng nhập</a>
+        <button id="cn-cmdk" type="button" class="cn-palette-btn" aria-label="Mở bảng lệnh (Ctrl+K)"><kbd aria-hidden="true">⌘K</kbd></button>
       </div>
     </header>
     <div id="cn-notice" class="cn-notice" role="status" aria-live="polite" hidden></div>
@@ -53,6 +54,8 @@
       <span data-i18n="shell.footerTagline">CodeNavi · Thuật toán, SQL, System Design &amp; Design Patterns</span>
       <span><a href="https://github.com/JasonTM17/CodeNavi" data-i18n="shell.footerSource">Mã nguồn và giấy phép</a></span>
     </footer>
+    <!-- Phase 07 host for fixed-position overlays (command palette, shortcut map, tour). -->
+    <div id="cn-overlay-root"></div>
   </section>
   <script type="module" src="/codenavi/src/main.mjs"></script>
 </body>

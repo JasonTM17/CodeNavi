@@ -10,6 +10,9 @@ import {
 } from './core/i18n.mjs';
 import { api, base, freshSession, clientState } from './core/api.mjs';
 import { setSession } from './core/state.mjs';
+import { mountShortcuts } from './core/shortcuts.mjs';
+import { mountPalette, recordRecent } from './core/palette.mjs';
+import { mountTour } from './core/tour.mjs';
 
 const app = document.querySelector('#codenavi');
 const main = document.querySelector('#cn-main');
@@ -56,6 +59,8 @@ const routes = [
         pattern: /^\/problems\/(\d+)$/,
         nav: 'practice', // R3: workspace lights up the Practice nav item
         title: 'CodeNavi',
+        // Phase 07: opening a problem feeds the palette recents (codenavi.recents).
+        record: (m) => recordRecent(Number(m[1])),
         load: (m) =>
             import('./features/workspace/workspace-view.mjs').then((mod) =>
                 mod.renderWorkspaceView(main, app, Number(m[1])),
@@ -165,10 +170,27 @@ async function renderCurrentRoute() {
         if (seq !== renderSeq) return; // superseded by a newer navigation
         currentView = view && typeof view === 'object' ? view : null;
         setActiveNav(route.nav);
+        if (typeof route.record === 'function') {
+            try {
+                route.record(route.pattern.exec(routePath));
+            } catch (e) {
+                console.error(e);
+            }
+        }
     }
     // A18: focus main after in-place re-renders (not on the initial boot, so a
     // fresh page load keeps the browser's natural tab order from the topbar).
     if (booted) main.focus({ preventScroll: true });
+}
+
+/** Phase 07: programmatic in-place navigation for palette/shortcuts (app-relative path, '' = catalog). */
+function navigate(path) {
+    const target = `${base}${path.startsWith('/') ? path : `/${path}`}`;
+    const url = new URL(target, location.href);
+    if (url.origin !== location.origin) return;
+    if (url.pathname === location.pathname && url.search === location.search && url.hash === location.hash) return;
+    history.pushState(null, '', url.pathname + url.search + url.hash);
+    renderCurrentRoute().catch(renderRouteError);
 }
 
 /** Click interception for same-origin in-app links; MPA fallback for the rest. */
@@ -218,15 +240,40 @@ async function boot() {
     });
     document.addEventListener('click', onClickNavigate);
     window.addEventListener('popstate', () => renderCurrentRoute().catch(renderRouteError));
+
+    // Phase 07 global chrome: shortcut registry + "?" map, Ctrl+K palette, onboarding tour.
+    // All mounts are idempotent and return { dispose }; they live for the page lifetime.
+    const cmdkButton = document.querySelector('#cn-cmdk');
+    const syncCmdkLabel = () =>
+        cmdkButton?.setAttribute('aria-label', t('Mở bảng lệnh (Ctrl+K)', 'Open command palette (Ctrl+K)'));
+    mountShortcuts({ navigate });
+    const palette = mountPalette({
+        navigate,
+        toggleTheme: () => {
+            const next = app.dataset.theme === 'dark' ? 'light' : 'dark';
+            storage.set('codenavi.theme', next);
+            applyTheme(next);
+        },
+    });
+    const tour = mountTour({ navigate });
+    // Idea 15: the topbar ⌘K-styled button opens the palette pre-filled with the catalog query.
+    cmdkButton?.addEventListener('click', () => {
+        palette.open(new URLSearchParams(location.search).get('q') || '');
+    });
+    syncCmdkLabel();
+
     // R4: locale switch re-renders the current route in place — no reload.
     window.addEventListener(LOCALE_EVENT, () => {
         applyShellStrings(document);
         syncAccount();
+        syncCmdkLabel();
         if (booted) renderCurrentRoute().catch(renderRouteError);
     });
 
     await renderCurrentRoute();
     booted = true;
+    // Onboarding tour: only for a signed-in account with zero submissions.
+    tour.start();
 }
 
 boot().catch((e) => {
