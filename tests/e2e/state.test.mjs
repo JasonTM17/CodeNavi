@@ -157,3 +157,35 @@ test('system design cost calculation, normalization, layout, and validation matc
     const nextPos = nextNonOverlappingPos(positions, positions.app.x, positions.app.y);
     assert.ok(Math.abs(nextPos.x - positions.app.x) >= 164 || Math.abs(nextPos.y - positions.app.y) >= 82);
 });
+
+test('catalog client-side filters compose case-insensitively and unknown modes map to the algorithm track', () => {
+    assert.equal(problemTrack('stdin_stdout'), 'algorithm');
+    assert.equal(problemTrack('whatever_new_mode'), 'algorithm');
+    assert.equal(problemTrack(''), 'algorithm');
+    assert.equal(starGlyphs(-1), '☆☆☆');
+    assert.equal(starGlyphs(9), '★★★');
+    assert.equal(starGlyphs(1.5), '☆☆☆');
+    const items = [
+        { problemId: 1, title: 'Two Sum', mode: 'function', difficulty: 'easy', progress: 'solved', runtimes: ['python'], tags: ['Array'] },
+        { problemId: 2, title: 'Orders Revenue', mode: 'sql_query', difficulty: 'medium', progress: 'attempted', runtimes: ['postgresql'], tags: ['SQL'] },
+        { problemId: 3, title: 'Viral Blog', mode: 'system_design', difficulty: 'easy', progress: 'unattempted', runtimes: ['sysdesign_sim'], tags: ['cdn'] },
+    ];
+    assert.equal(filterCatalogItems(items, { q: 'TWO' }).length, 1);
+    assert.equal(filterCatalogItems(items, { tag: 'array' }).length, 1);
+    assert.equal(filterCatalogItems(items, { progress: 'solved' }).length, 1);
+    assert.equal(filterCatalogItems(items, { difficulty: 'easy', track: 'algorithm' }).length, 1);
+    assert.equal(filterCatalogItems(items, { difficulty: 'easy', track: 'sql' }).length, 0);
+    assert.equal(filterCatalogItems(items, { track: 'sql', mode: 'sql_query' }).length, 1);
+    assert.equal(filterCatalogItems(null, {}).length, 0);
+    assert.equal(filterCatalogItems(items, { runtime: 'python', progress: 'unattempted' }).length, 0);
+});
+
+test('polling backoff is capped and grows exponentially per attempt', () => {
+    assert.equal(boundedDelay(0), 800);
+    assert.equal(boundedDelay(1), 1600);
+    assert.equal(boundedDelay(2), 3200);
+    assert.equal(boundedDelay(3), 6400);
+    assert.equal(boundedDelay(4), 10000);
+    assert.equal(boundedDelay(5), 10000);
+    assert.equal(boundedDelay(100), 10000);
+});

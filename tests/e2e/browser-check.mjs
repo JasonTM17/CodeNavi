@@ -18,6 +18,12 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const artifacts = resolve(process.env.CODENAVI_UI_ARTIFACTS || resolve(root, 'artifacts/ui'));
 const require = createRequire(import.meta.url);
 
+// One failing scenario must not hide the rest: --continue-on-fail (or CODENAVI_E2E_CONTINUE_ON_FAIL=1)
+// keeps running and the JSON report lists per-scenario pass/fail.
+const continueOnFail =
+    process.argv.includes('--continue-on-fail') ||
+    ['1', 'true', 'yes'].includes(String(process.env.CODENAVI_E2E_CONTINUE_ON_FAIL || '').toLowerCase());
+
 async function resolvePlaywright() {
     const candidates = [];
     if (process.env.CODENAVI_PLAYWRIGHT_MODULE) candidates.push(process.env.CODENAVI_PLAYWRIGHT_MODULE);
@@ -100,6 +106,7 @@ const revisionCursor = Buffer.from(
 // Scoped fault/fixture state (default = completely passthrough to REAL backend)
 const state = {
     sessionOverride: null,
+    sessionFailure: false,
     capabilityAvailable: true,
     customRunAvailable: true,
     sqlCapabilityOverride: false,
@@ -143,6 +150,10 @@ function responseDelay() {
 }
 
 async function attachInterceptor(context) {
+    // Deterministic offline stub for the Google Fonts stylesheet so page `load` never hangs on the network.
+    await context.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) =>
+        route.fulfill({ status: 200, contentType: 'text/css; charset=utf-8', body: '/* codenavi e2e offline font stub */' }),
+    );
     await context.route(`${origin}${base}/api/v1/**`, async (route, request) => {
         const url = new URL(request.url());
         const path = url.pathname.slice(`${base}/api/v1`.length);
@@ -158,6 +169,9 @@ async function attachInterceptor(context) {
         }
 
         if (path === '/session') {
+            if (state.sessionFailure) {
+                return route.fulfill({ status: 503, contentType: 'application/json; charset=utf-8', body: JSON.stringify({ error: { code: 'FIXTURE_SESSION_UNAVAILABLE' } }) });
+            }
             if (state.sessionDelay) {
                 const d = state.sessionDelay;
                 state.sessionDelay = null;
@@ -376,7 +390,7 @@ try {
 } catch (error) {
     await writeFile(
         resolve(artifacts, 'browser-report.json'),
-        `${JSON.stringify({ gate: 'P05_E2E_BROWSER_QA', status: 'blocked', timestamp: new Date().toISOString(), reason: 'BROWSER_LAUNCH_UNAVAILABLE', detail: error.message }, null, 2)}\n`,
+        `${JSON.stringify({ gate: 'P05_E2E_BROWSER_QA', status: 'blocked', continueOnFail, timestamp: new Date().toISOString(), reason: 'BROWSER_LAUNCH_UNAVAILABLE', detail: error.message }, null, 2)}\n`,
     );
     await app.close();
     console.error('BLOCKED: Chromium could not launch.');
@@ -396,7 +410,9 @@ async function check(name, action) {
         console.log(`PASS ${name}`);
     } catch (error) {
         results.push({ name, status: 'fail', error: error.message, durationMs: Date.now() - started });
-        throw error;
+        console.error(`FAIL ${name}: ${error.message}`);
+        failure = failure || error;
+        if (!continueOnFail) throw error;
     }
 }
 async function snapshot(page, name) {
@@ -419,7 +435,8 @@ function observePage(page) {
                 expected:
                     response.status() === 503 &&
                     ((state.catalogFailure && path === `${base}/api/v1/problems`) ||
-                        (state.revisionFailure && path === `${base}/api/v1/authoring/problems/8/revisions`)),
+                        (state.revisionFailure && path === `${base}/api/v1/authoring/problems/8/revisions`) ||
+                        (state.sessionFailure && path === `${base}/api/v1/session`)),
             });
         }
     });
@@ -494,6 +511,224 @@ try {
         await snapshot(page, '1440-catalog-dark');
         await page.locator('#cn-theme').click();
         await page.close();
+    });
+
+    // === PHASE 09-A: persistence / empty-state / keyboard / tablet / pagination / boot-failure scenarios ===
+    await check('theme choice persists across reload (#codenavi[data-theme=dark])', async () => {
+        const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'vi-VN' });
+        context.setDefaultTimeout(10000);
+        await attachInterceptor(context);
+        try {
+            const page = await openPage(context, '');
+            // Set dark, reload, and assert the persisted dark theme on the app shell.
+            await page.evaluate(() => localStorage.setItem('codenavi.theme', 'dark'));
+            await page.reload();
+            await page.locator('#cn-account').filter({ hasText: 'Dev Engineer' }).waitFor();
+            assert.equal(await page.locator('#codenavi[data-theme="dark"]').count(), 1);
+            assert.equal(await page.locator('#codenavi').getAttribute('data-theme'), 'dark');
+            assert.equal(await page.evaluate(() => localStorage.getItem('codenavi.theme')), 'dark');
+            await noOverflow(page);
+            // The topbar toggle flips the theme and that flip survives a reload too.
+            await page.locator('#cn-theme').click();
+            assert.equal(await page.locator('#codenavi').getAttribute('data-theme'), 'light');
+            assert.equal(await page.evaluate(() => localStorage.getItem('codenavi.theme')), 'light');
+            await page.reload();
+            await page.locator('#cn-account').filter({ hasText: 'Dev Engineer' }).waitFor();
+            assert.equal(await page.locator('#codenavi').getAttribute('data-theme'), 'light');
+            assert.equal(await page.locator('#codenavi[data-theme="light"]').count(), 1);
+            await page.close();
+        } finally {
+            await context.close();
+        }
+    });
+
+    await check('locale choice persists across reload (EN shell labels + codenavi.locale + html lang)', async () => {
+        const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'vi-VN' });
+        context.setDefaultTimeout(10000);
+        await attachInterceptor(context);
+        try {
+            const page = await openPage(context, '');
+            await page.getByRole('link', { name: 'Luyện tập', exact: true }).waitFor();
+            await page.locator('#cn-locale').selectOption('en');
+            await page.getByRole('link', { name: 'Practice', exact: true }).waitFor();
+            assert.equal(await page.evaluate(() => localStorage.getItem('codenavi.locale')), 'en');
+            assert.equal(await page.evaluate(() => document.documentElement.lang), 'en');
+            assert.equal(await page.locator('[data-nav=contests]').textContent(), 'Contests');
+            assert.equal(await page.locator('[data-nav=history]').textContent(), 'Submissions');
+            await page.reload();
+            await page.locator('#cn-account').filter({ hasText: 'Dev Engineer' }).waitFor();
+            await page.getByRole('link', { name: 'Practice', exact: true }).waitFor();
+            assert.equal(await page.evaluate(() => localStorage.getItem('codenavi.locale')), 'en');
+            assert.equal(await page.evaluate(() => document.documentElement.lang), 'en');
+            assert.equal(await page.locator('[data-nav=leaderboard]').textContent(), 'Leaderboard');
+            assert.equal(await page.locator('[data-nav=author]').textContent(), 'Authoring');
+            await noOverflow(page);
+            await page.locator('#cn-locale').selectOption('vi');
+            await page.getByRole('link', { name: 'Luyện tập', exact: true }).waitFor();
+            assert.equal(await page.evaluate(() => localStorage.getItem('codenavi.locale')), 'vi');
+            await page.reload();
+            await page.locator('#cn-account').filter({ hasText: 'Dev Engineer' }).waitFor();
+            await page.getByRole('link', { name: 'Luyện tập', exact: true }).waitFor();
+            assert.equal(await page.evaluate(() => localStorage.getItem('codenavi.locale')), 'vi');
+            assert.equal(await page.evaluate(() => document.documentElement.lang), 'vi');
+            await page.close();
+        } finally {
+            await context.close();
+        }
+    });
+
+    await check('fresh learner session sees empty states on /history, /leaderboard and /contests', async () => {
+        const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'vi-VN' });
+        context.setDefaultTimeout(10000);
+        await attachInterceptor(context);
+        try {
+            const page = await openPage(context, '');
+            await page.evaluate(async () => {
+                const s = await fetch('/codenavi/api/v1/session').then((r) => r.json());
+                await fetch('/codenavi/api/v1/dev/role', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CodeNavi-CSRF': s.csrfToken },
+                    body: JSON.stringify({ role: 'learner', id: 29, name: 'Học viên Mới' }),
+                });
+            });
+            await page.close();
+
+            const history = await openPage(context, '/history', 'Học viên Mới');
+            await history.getByRole('heading', { name: 'Bạn chưa có bài nộp', exact: true }).waitFor();
+            await noOverflow(history);
+            await history.close();
+
+            const leaderboard = await openPage(context, '/leaderboard', 'Học viên Mới');
+            await leaderboard.getByRole('heading', { name: 'Chưa có dữ liệu xếp hạng', exact: true }).waitFor();
+            await noOverflow(leaderboard);
+            await leaderboard.close();
+
+            const contests = await openPage(context, '/contests', 'Học viên Mới');
+            await contests.getByRole('heading', { name: 'Chưa có contest nào', exact: true }).waitFor();
+            assert.equal(await contests.locator('.cn-contest-create').count(), 0, 'Learner must not see the contest creation panel');
+            await noOverflow(contests);
+            await contests.close();
+        } finally {
+            await context.close();
+        }
+    });
+
+    await check('keyboard Tab from body reaches skip link, topbar brand, all nav links, then actions in DOM order', async () => {
+        const page = await openPage(desktop, '');
+        try {
+            await page.locator('.cn-table tbody tr').first().waitFor();
+            // Reset focus to <body> so Tab walks the document from the very top.
+            await page.evaluate(() => {
+                const body = document.body;
+                body.setAttribute('tabindex', '-1');
+                body.focus();
+                body.removeAttribute('tabindex');
+            });
+            const trail = [];
+            for (let i = 0; i < 10; i++) {
+                await page.keyboard.press('Tab');
+                trail.push(
+                    await page.evaluate(() => {
+                        const node = document.activeElement;
+                        return {
+                            tag: node ? node.tagName.toLowerCase() : 'none',
+                            nav: node?.getAttribute('data-nav') || '',
+                            id: node?.id || '',
+                            cls: node ? String(node.className || '').split(' ')[0] : '',
+                        };
+                    }),
+                );
+            }
+            assert.deepEqual(
+                trail.map((f) => f.cls || f.nav || f.id),
+                ['cn-skip', 'cn-brand', 'practice', 'contests', 'leaderboard', 'history', 'author', 'cn-locale', 'cn-theme', 'cn-account'],
+            );
+            assert.deepEqual(
+                trail.map((f) => f.tag),
+                ['a', 'a', 'a', 'a', 'a', 'a', 'a', 'select', 'button', 'a'],
+            );
+            await page.close();
+        } finally {
+            await page.close().catch(() => {});
+        }
+    });
+
+    await check('768x1024 context sweeps all 8 routes with no horizontal overflow', async () => {
+        const tablet = await browser.newContext({ viewport: { width: 768, height: 1024 }, locale: 'vi-VN' });
+        tablet.setDefaultTimeout(10000);
+        await attachInterceptor(tablet);
+        const routes = [
+            ['', '.cn-catalog'],
+            ['/problems/8', '.cn-workspace'],
+            ['/history', '.cn-history-section'],
+            ['/leaderboard', '.cn-leaderboard-section'],
+            ['/contests', '.cn-contest-section'],
+            ['/author', 'form.cn-form'],
+            ['/problems/41', '.cn-sd-workbench'],
+            ['/problems/62', '.cn-workspace'],
+        ];
+        try {
+            for (const [route, selector] of routes) {
+                const page = await openPage(tablet, route);
+                await page.locator(selector).first().waitFor();
+                await settleFrontend(page);
+                await noOverflow(page);
+                await page.close();
+            }
+        } finally {
+            await tablet.close();
+        }
+    });
+
+    await check('catalog pagination ?page=2 round-trip keeps URL, rows and KPI consistent', async () => {
+        const page = await openPage(desktop, '?page=2');
+        try {
+            await page.locator('.cn-kpi-card strong').filter({ hasText: /^67$/ }).waitFor();
+            await page.locator('.cn-pagination').getByText(/Trang 2\/4/).waitFor();
+            assert.match(await page.evaluate(() => location.search), /[?&]page=2\b/);
+            assert.equal(await page.locator('.cn-table tbody tr').count(), 20);
+            const pageTwoFirst = await page.locator('.cn-table tbody tr').first().getAttribute('data-problem-id');
+            const controls = page.locator('.cn-pagination-controls button');
+            assert.equal(await controls.count(), 2);
+            await controls.first().click();
+            await page.locator('.cn-pagination').getByText(/Trang 1\/4/).waitFor();
+            assert.match(await page.evaluate(() => location.search), /[?&]page=1\b/);
+            assert.equal(await page.locator('.cn-table tbody tr').count(), 20);
+            const pageOneFirst = await page.locator('.cn-table tbody tr').first().getAttribute('data-problem-id');
+            assert.notEqual(pageOneFirst, pageTwoFirst);
+            await controls.last().click();
+            await page.locator('.cn-pagination').getByText(/Trang 2\/4/).waitFor();
+            assert.match(await page.evaluate(() => location.search), /[?&]page=2\b/);
+            assert.equal(await page.locator('.cn-table tbody tr').first().getAttribute('data-problem-id'), pageTwoFirst);
+            await noOverflow(page);
+            await page.close();
+        } finally {
+            await page.close().catch(() => {});
+        }
+    });
+
+    await check('boot failure with mocked /session 503 renders the generic error UI with zero pageerror', async () => {
+        const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'vi-VN' });
+        context.setDefaultTimeout(10000);
+        await attachInterceptor(context);
+        state.sessionFailure = true;
+        try {
+            const page = await context.newPage();
+            observePage(page);
+            const errorsBefore = errors.length;
+            const session503 = page.waitForResponse((response) => response.url().endsWith('/api/v1/session') && response.status() === 503);
+            await page.goto(`${origin}${base}`);
+            await (await session503).finished();
+            await page.getByRole('heading', { name: 'Không mở được không gian học tập', exact: true }).waitFor();
+            await page.getByRole('button', { name: 'Thử lại', exact: true }).waitFor();
+            assert.equal(await page.locator('#cn-main .cn-empty').count(), 1);
+            assert.match(await page.locator('#cn-main .cn-empty p').textContent(), /FIXTURE_SESSION_UNAVAILABLE/);
+            assert.equal(errors.length, errorsBefore, 'Boot failure must not produce uncaught page errors');
+            await page.close();
+        } finally {
+            state.sessionFailure = false;
+            await context.close();
+        }
     });
 
     let workspace;
@@ -1145,13 +1380,25 @@ try {
     console.error(error);
 } finally {
     for (const delayObj of activeDelays) delayObj.release();
+    const failedResults = results.filter((r) => r.status === 'fail');
     const report = {
         gate: 'P05_E2E_BROWSER_QA',
         scope: 'Real standalone backend + modular frontend (67 seeded problems, real SysDesign + JS Pattern/Algo judges) in Chromium',
-        status: failure ? 'fail' : 'pass',
+        status: failure || failedResults.length ? 'fail' : 'pass',
+        continueOnFail,
+        summary: {
+            total: results.length,
+            passed: results.length - failedResults.length,
+            failed: failedResults.length,
+            failures: failedResults.map((r) => ({ name: r.name, error: r.error })),
+        },
         timestamp: new Date().toISOString(),
         browser: browser ? await browser.version() : null,
-        viewports: [{ width: 1440, height: 1000 }, { width: 390, height: 844 }],
+        viewports: [
+            { width: 1440, height: 1000 },
+            { width: 390, height: 844 },
+            { width: 768, height: 1024 },
+        ],
         results,
         screenshots,
         consoleErrors: errors,
@@ -1162,4 +1409,4 @@ try {
     if (browser) await browser.close();
     await app.close();
 }
-if (failure) process.exitCode = 1;
+if (failure || results.some((r) => r.status === 'fail')) process.exitCode = 1;
