@@ -1,0 +1,1319 @@
+import { randomUUID } from 'node:crypto';
+import { createRequire } from 'node:module';
+import {
+    CONTRACT_VERSION,
+    ContractError,
+    parseSubmissionRequest,
+    sanitizeDesignPatternPreview,
+    sanitizeSystemDesignPreview,
+} from '@codenavi/contracts';
+import { STATUS, type AuthUser } from '../../domain/constants.ts';
+import { ObjectId, type CollectionLike, type Store } from '../../repositories/store.ts';
+
+const require = createRequire(import.meta.url);
+const domain = require('../../domain/validation.cjs');
+
+export interface Executor {
+    execute: (job: any, signal: AbortSignal) => Promise<any>;
+    version: string;
+    runtimeDigest: string;
+    verified: boolean;
+    cancellationSafe: boolean;
+    customRunVerified?: boolean;
+    evidenceRef: string;
+}
+
+export interface CoreConfig {
+    worker?: boolean;
+    concurrency?: number;
+    leaseMs?: number;
+    maxPending?: number;
+}
+
+const nativeStatus: Record<string, number> = {
+    AC: STATUS.STATUS_ACCEPTED,
+    WA: STATUS.STATUS_WRONG_ANSWER,
+    CE: STATUS.STATUS_COMPILE_ERROR,
+    RE: STATUS.STATUS_RUNTIME_ERROR,
+    TLE: STATUS.STATUS_TIME_LIMIT_EXCEEDED,
+    MLE: STATUS.STATUS_MEMORY_LIMIT_EXCEEDED,
+    OLE: STATUS.STATUS_OUTPUT_LIMIT_EXCEEDED,
+    SE: STATUS.STATUS_SYSTEM_ERROR,
+};
+
+const date = () => new Date();
+const queueId = (rid: ObjectId, generation: number) =>
+    new ObjectId(domain.digest(`${rid}:${generation}`).replace(/^sha256:/, '').slice(0, 24));
+const controllerKey = (rid: ObjectId | string, attemptId: string) => `${rid}:${attemptId}`;
+
+export class CodeNaviService {
+    public capabilities = new Map<string, Executor>();
+    public controllers = new Map<string, AbortController>();
+    public revisions: CollectionLike<any>;
+    public publications: CollectionLike<any>;
+    public operations: CollectionLike<any>;
+    public audit: CollectionLike<any>;
+    public problems: CollectionLike<any>;
+    public bookmarks: CollectionLike<any>;
+    public records: CollectionLike<any>;
+    public queue: CollectionLike<any>;
+    public histories: CollectionLike<any>;
+
+    private leaseMs: number;
+    private reconcileRunning = false;
+    private drainTimer: ReturnType<typeof setTimeout> | null = null;
+    private reconcileInterval: ReturnType<typeof setInterval> | null = null;
+    private activeWorkers = new Set<Promise<void>>();
+    private destroyed = false;
+
+    public readonly store: Store;
+    public config: CoreConfig;
+
+    constructor(store: Store, config: CoreConfig = {}) {
+        this.store = store;
+        this.config = config;
+        this.revisions = store.collection('codenavi.revisions');
+        this.publications = store.collection('codenavi.publications');
+        this.operations = store.collection('codenavi.operations');
+        this.audit = store.collection('codenavi.audit');
+        this.problems = store.collection('problems');
+        this.bookmarks = store.collection('bookmarks');
+        this.records = store.collection('records');
+        this.queue = store.collection('tasks');
+        this.histories = store.collection('record.histories');
+        this.leaseMs = Math.max(10000, Math.min(120000, config.leaseMs || 30000));
+    }
+
+    async initialize() {
+        await Promise.all([
+            this.problems.createIndex({ domainId: 1, docId: 1 }, { unique: true }),
+            this.bookmarks.createIndex({ domainId: 1, pid: 1, uid: 1 }, { unique: true }),
+            this.revisions.createIndex({ domainId: 1, problemId: 1, createdAt: -1 }),
+            this.revisions.createIndex(
+                { domainId: 1, problemId: 1, createdAt: -1, _id: -1 },
+                { name: 'codenavi_revision_cursor_v1', collation: { locale: 'simple' } },
+            ),
+            this.publications.createIndex({ domainId: 1, problemId: 1 }, { unique: true }),
+            this.operations.createIndex({ domainId: 1, uid: 1, purpose: 1, keyHash: 1 }, { unique: true }),
+            this.operations.createIndex({ readyAt: 1, createdAt: 1 }),
+            this.records.createIndex({ domainId: 1, uid: 1, 'codenavi.createdAt': -1 }),
+            this.records.createIndex({ 'codenavi.lifecycle': 1, 'codenavi.leaseUntil': 1 }),
+            this.queue.createIndex({ type: 1, status: 1, priority: 1, createdAt: 1 }),
+            this.audit.createIndex({ domainId: 1, createdAt: -1 }),
+        ]);
+
+        if (this.config.worker) {
+            this.reconcileInterval = setInterval(() => {
+                this.reconcile().catch(() => {
+                    /* next tick retries */
+                });
+            }, 5000);
+            this.reconcileInterval.unref?.();
+            await this.reconcile();
+            this.scheduleDrain();
+        }
+    }
+
+    async destroy() {
+        this.destroyed = true;
+        if (this.drainTimer) {
+            clearTimeout(this.drainTimer);
+            this.drainTimer = null;
+        }
+        if (this.reconcileInterval) {
+            clearInterval(this.reconcileInterval);
+            this.reconcileInterval = null;
+        }
+        for (const controller of this.controllers.values()) controller.abort();
+        await Promise.allSettled([...this.activeWorkers]);
+    }
+
+    private scheduleDrain() {
+        if (!this.config.worker || this.destroyed || this.drainTimer) return;
+        this.drainTimer = setTimeout(() => {
+            this.drainTimer = null;
+            this.drainQueue().catch(() => {
+                /* next reconcile retries */
+            });
+        }, 5);
+        this.drainTimer.unref?.();
+    }
+
+    async drainQueue() {
+        if (!this.config.worker || this.destroyed) return;
+        const maxConcurrency = Math.max(1, Math.min(8, this.config.concurrency || 1));
+        while (!this.destroyed && this.activeWorkers.size < maxConcurrency) {
+            const task = await this.queue.findOneAndUpdate(
+                { type: 'codenavi', status: 'pending' },
+                { $set: { status: 'claimed', claimedAt: date() } },
+                { returnDocument: 'after' },
+            );
+            if (!task) break;
+            const work = (async () => {
+                try {
+                    await this.executeTask(task);
+                } finally {
+                    await this.queue.deleteOne({ _id: task._id, status: 'claimed' }).catch(() => {});
+                }
+            })();
+            this.activeWorkers.add(work);
+            work.finally(() => {
+                this.activeWorkers.delete(work);
+                if (!this.destroyed) this.scheduleDrain();
+            });
+        }
+    }
+
+    registerExecutor(mode: string, runtimeId: string, executor: Executor) {
+        const key = `${mode}:${runtimeId}`;
+        if (this.capabilities.has(key)) domain.fail('DUPLICATE_CAPABILITY', 409);
+        if (
+            typeof executor.execute !== 'function' ||
+            !executor.version ||
+            !executor.cancellationSafe ||
+            !/^sha256:[0-9a-f]{64}$/.test(executor.runtimeDigest) ||
+            !executor.evidenceRef
+        ) {
+            domain.fail('EXECUTOR_NOT_CERTIFIED', 503);
+        }
+        this.capabilities.set(key, executor);
+        return () => this.capabilities.delete(key);
+    }
+
+    listCapabilities() {
+        return [...this.capabilities].map(([key, value]) => {
+            const [mode, runtimeId] = key.split(':');
+            const available = value.verified && value.cancellationSafe;
+            return {
+                mode,
+                runtimeId,
+                available,
+                version: value.version,
+                customRunAvailable:
+                    available &&
+                    ['stdin_stdout', 'function', 'class_sequence'].includes(mode) &&
+                    value.customRunVerified === true,
+            };
+        });
+    }
+
+    async log(domainId: string, uid: number, action: string, subject: string) {
+        await this.audit.insertOne({ domainId, uid, action, subject, createdAt: date() });
+    }
+
+    async nextProblemId(domainId: string): Promise<number> {
+        const latest = await this.problems.find({ domainId }).sort({ docId: -1 }).limit(1).toArray();
+        return (latest[0]?.docId || 0) + 1;
+    }
+
+    async getProblemDoc(domainId: string, problemId: number) {
+        return this.problems.findOne({ domainId, docId: problemId });
+    }
+
+    canViewProblem(pdoc: any, user: AuthUser | null): boolean {
+        if (!pdoc) return false;
+        if (!pdoc.hidden) return true;
+        if (!user) return false;
+        return user.permissions.viewHidden || pdoc.owner === user.id;
+    }
+
+    async createProblemDoc(
+        domainId: string,
+        uid: number,
+        manifest: any,
+        options: { problemId?: number; hidden?: boolean } = {},
+    ): Promise<number> {
+        const docId = options.problemId ?? (await this.nextProblemId(domainId));
+        await this.problems.updateOne(
+            { domainId, docId },
+            {
+                $setOnInsert: {
+                    domainId,
+                    docId,
+                    title: manifest.title,
+                    content: manifest.statement?.vi || '',
+                    tag: manifest.tags || [],
+                    hidden: options.hidden ?? true,
+                    owner: uid,
+                    codenavi: { managed: true },
+                    createdAt: date(),
+                },
+            },
+            { upsert: true },
+        );
+        return docId;
+    }
+
+    async getBookmark(domainId: string, pid: number, uid: number): Promise<boolean> {
+        if (!uid) return false;
+        const row = await this.bookmarks.findOne({ domainId, pid, uid });
+        return !!row?.star;
+    }
+
+    async setBookmark(domainId: string, pid: number, uid: number, bookmarked: boolean): Promise<void> {
+        await this.bookmarks.updateOne(
+            { domainId, pid, uid },
+            { $set: { star: bookmarked, updatedAt: date() } },
+            { upsert: true },
+        );
+    }
+
+    async catalog(domainId: string, user: AuthUser, options: any = {}) {
+        if (!user.permissions.viewProblem) domain.fail('PERMISSION_DENIED', 403);
+        const page = Math.max(1, Math.min(100000, Math.floor(Number(options.page)) || 1));
+        const pageSize = 20;
+        const query = String(options.q || '').trim().slice(0, 100);
+        const tag = options.tag ? String(options.tag).slice(0, 50) : undefined;
+        const difficulty = ['easy', 'medium', 'hard'].includes(options.difficulty)
+            ? options.difficulty
+            : undefined;
+        const mode = domain.MODES.includes(options.mode) ? options.mode : undefined;
+        const progress = ['unattempted', 'attempted', 'solved'].includes(options.progress)
+            ? options.progress
+            : undefined;
+
+        const { items: rawItems, total } = await this.store.catalogQuery({
+            domainId,
+            uid: user.id,
+            includeHidden: user.permissions.viewHidden,
+            q: query || undefined,
+            tag,
+            difficulty,
+            mode,
+            progress,
+            page,
+            pageSize,
+        });
+
+        const items = rawItems.map((entry) =>
+            domain.publicProblem(entry.revision, entry.pdoc, {
+                progress: entry.progress,
+                bookmarked: entry.bookmarked,
+                bestStars: entry.bestStars || 0,
+            }),
+        );
+        return { items, total, page, pageSize };
+    }
+
+    async activeRevision(domainId: string, problemId: number) {
+        const active = await this.publications.findOne({ domainId, problemId });
+        if (!active || !active.revisionId) return null;
+        return this.revisions.findOne({
+            _id: active.revisionId,
+            domainId,
+            problemId,
+            status: 'published',
+        });
+    }
+
+    async revision(domainId: string, problemId: number, revisionId: string) {
+        return this.revisions.findOne({ _id: revisionId, domainId, problemId });
+    }
+
+    async listRevisions(domainId: string, problemId: number, options: any = {}) {
+        const { pageSize, before } = domain.parseRevisionPage(domainId, problemId, options);
+        const query: any = { domainId, problemId };
+        if (before) {
+            query.$or = [
+                { createdAt: { $lt: before.createdAt } },
+                { createdAt: before.createdAt, _id: { $lt: before.revisionId } },
+            ];
+        }
+        const rows = await this.revisions
+            .find(query)
+            .project({
+                _id: 1,
+                status: 1,
+                digest: 1,
+                createdAt: 1,
+                createdBy: 1,
+                publishedAt: 1,
+                archivedAt: 1,
+            })
+            .collation({ locale: 'simple' })
+            .sort({ createdAt: -1, _id: -1 })
+            .limit(pageSize + 1)
+            .toArray();
+        const hasMore = rows.length > pageSize;
+        const page = rows.slice(0, pageSize);
+        const items = page.map(({ _id, status, digest, createdAt, createdBy, publishedAt, archivedAt }) => ({
+            revisionId: _id,
+            status,
+            digest,
+            createdAt,
+            createdBy,
+            ...(publishedAt !== undefined ? { publishedAt } : {}),
+            ...(archivedAt !== undefined ? { archivedAt } : {}),
+        }));
+        return {
+            items,
+            pageSize,
+            hasMore,
+            nextCursor: hasMore ? domain.revisionPageCursor(domainId, problemId, page[page.length - 1]) : null,
+        };
+    }
+
+    async createDraft(domainId: string, problemId: number, uid: number, rawManifest: any) {
+        const manifest = domain.validateManifest(rawManifest);
+        const revision = {
+            _id: randomUUID(),
+            domainId,
+            problemId,
+            manifest,
+            digest: domain.digest(manifest),
+            status: 'draft',
+            createdBy: uid,
+            createdAt: date(),
+        };
+        await this.revisions.insertOne(revision);
+        await this.log(domainId, uid, 'revision.create', revision._id);
+        return { revisionId: revision._id, digest: revision.digest, status: revision.status };
+    }
+
+    async validateDraft(domainId: string, problemId: number, revisionId: string, uid: number) {
+        const revision = await this.revision(domainId, problemId, revisionId);
+        if (!revision || revision.status !== 'draft') domain.fail('DRAFT_NOT_FOUND', 404);
+        if (domain.digest(revision.manifest) !== revision.digest) domain.fail('REVISION_DIGEST_MISMATCH', 409);
+        const manifest = domain.validateManifest(revision.manifest);
+        const validationAttemptId = randomUUID();
+        const claimed = await this.revisions.updateOne(
+            {
+                _id: revision._id,
+                domainId,
+                problemId,
+                digest: revision.digest,
+                status: 'draft',
+                validationActive: { $ne: true },
+                validationCleanupPending: { $ne: true },
+            },
+            {
+                $set: {
+                    validationActive: true,
+                    validationAttemptId,
+                    validationCleanupPending: false,
+                    validationStartedAt: date(),
+                    validationStartedBy: uid,
+                },
+                $unset: { validationFinishedAt: '' },
+            },
+        );
+        if (!claimed.modifiedCount) domain.fail('VALIDATION_STILL_ACTIVE', 409);
+        const fence = { _id: revision._id, domainId, problemId, validationActive: true, validationAttemptId };
+        const key = `validation:${revision._id}:${validationAttemptId}`;
+        let cleanupConfirmed = true;
+        try {
+            const runtimes: Record<string, any> = {};
+            for (const runtimeId of manifest.runtimes) {
+                const capability = this.capabilities.get(`${manifest.mode}:${runtimeId}`);
+                if (!capability?.verified || !capability.cancellationSafe) {
+                    domain.fail('CAPABILITY_UNAVAILABLE', 503);
+                }
+                const controller = new AbortController();
+                this.controllers.set(key, controller);
+                const budgetMs = Math.min(
+                    120000,
+                    manifest.limits.compileMs + manifest.limits.wallMs * manifest.testcases.length + 10000,
+                );
+                const timer = setTimeout(() => controller.abort(), budgetMs);
+                try {
+                    const makeJob = (source: string) => ({
+                        contractVersion: CONTRACT_VERSION,
+                        recordId: new ObjectId().toHexString(),
+                        domainId,
+                        attemptId: randomUUID(),
+                        generation: 1,
+                        leaseToken: domain.newLease(),
+                        sequence: 1,
+                        revisionId,
+                        source,
+                        runtimeId,
+                        mode: manifest.mode,
+                        purpose: 'validate',
+                        execution: this.execution(manifest, 'validate'),
+                    });
+                    const reference = domain.sanitizeResult(
+                        await capability.execute(makeJob(manifest.referenceSolutions[runtimeId]), controller.signal),
+                    );
+                    if (reference.verdict !== 'AC' || controller.signal.aborted) {
+                        domain.fail('REFERENCE_VALIDATION_FAILED', 422);
+                    }
+                    const repeated = domain.sanitizeResult(
+                        await capability.execute(makeJob(manifest.referenceSolutions[runtimeId]), controller.signal),
+                    );
+                    if (repeated.verdict !== 'AC' || controller.signal.aborted) {
+                        domain.fail('REFERENCE_NOT_STABLE', 422);
+                    }
+                    for (const source of manifest.mutantSolutions[runtimeId]) {
+                        const mutant = domain.sanitizeResult(
+                            await capability.execute(makeJob(source), controller.signal),
+                        );
+                        if (mutant.verdict !== 'WA' || controller.signal.aborted) {
+                            domain.fail('MUTANT_NOT_REJECTED', 422);
+                        }
+                    }
+                    runtimes[runtimeId] = {
+                        executorVersion: capability.version,
+                        runtimeDigest: capability.runtimeDigest,
+                        referencePassed: true,
+                        mutantsRejected: true,
+                        evidenceRef: capability.evidenceRef,
+                    };
+                } finally {
+                    clearTimeout(timer);
+                    controller.abort();
+                    this.controllers.delete(key);
+                }
+            }
+            const certificate = {
+                contractVersion: CONTRACT_VERSION,
+                manifestDigest: revision.digest,
+                runtimes,
+                validatedAt: date(),
+                validatedBy: uid,
+            };
+            const result = await this.revisions.updateOne(
+                { ...fence, digest: revision.digest, status: 'draft' },
+                { $set: { status: 'validated', certificate } },
+            );
+            if (!result.modifiedCount) domain.fail('REVISION_CONFLICT', 409);
+            await this.log(domainId, uid, 'revision.validate', revisionId);
+            return { revisionId, status: 'validated', runtimes: Object.keys(runtimes) };
+        } catch (error: any) {
+            if (error?.cleanupPending === true) {
+                cleanupConfirmed = false;
+                await this.revisions.updateOne(fence, { $set: { validationCleanupPending: true } });
+            }
+            throw error;
+        } finally {
+            if (cleanupConfirmed) {
+                await this.revisions.updateOne(fence, {
+                    $set: {
+                        validationActive: false,
+                        validationCleanupPending: false,
+                        validationFinishedAt: date(),
+                    },
+                });
+            }
+        }
+    }
+
+    async activeValidationCount(domainId: string) {
+        return this.revisions.countDocuments({
+            domainId,
+            $or: [{ validationActive: true }, { validationCleanupPending: true }],
+        });
+    }
+
+    private async problemVisibility(domainId: string, problemId: number, epoch: number, hidden: boolean) {
+        await this.problems.updateOne(
+            {
+                domainId,
+                docId: problemId,
+                $or: [{ 'codenavi.epoch': { $exists: false } }, { 'codenavi.epoch': { $lte: epoch } }],
+            },
+            { $set: { hidden, 'codenavi.managed': true, 'codenavi.epoch': epoch } },
+        );
+    }
+
+    private async publicationLock<T>(domainId: string, problemId: number, action: (lock: any) => Promise<T>) {
+        try {
+            await this.publications.updateOne(
+                { domainId, problemId },
+                { $setOnInsert: { domainId, problemId, epoch: 0 } },
+                { upsert: true },
+            );
+        } catch (error: any) {
+            if (error.code !== 11000) throw error;
+        }
+        const lockToken = domain.newLease();
+        const lock = await this.publications.findOneAndUpdate(
+            {
+                domainId,
+                problemId,
+                $or: [{ lockUntil: { $exists: false } }, { lockUntil: { $lte: date() } }],
+            },
+            { $set: { lockToken, lockUntil: new Date(Date.now() + 30000) }, $inc: { epoch: 1 } },
+            { returnDocument: 'after' },
+        );
+        if (!lock) domain.fail('PUBLICATION_BUSY', 409);
+        try {
+            return await action(lock);
+        } finally {
+            await this.publications.updateOne(
+                { domainId, problemId, lockToken },
+                { $unset: { lockToken: '', lockUntil: '' } },
+            );
+        }
+    }
+
+    async publish(domainId: string, problemId: number, revisionId: string, uid: number) {
+        return this.publicationLock(domainId, problemId, async (lock) => {
+            const revision = await this.revision(domainId, problemId, revisionId);
+            if (!revision || !['validated', 'published'].includes(revision.status)) {
+                domain.fail('VALIDATED_REVISION_REQUIRED', 409);
+            }
+            if (
+                domain.digest(revision.manifest) !== revision.digest ||
+                !domain.certificateValid(revision, this.capabilities)
+            ) {
+                domain.fail('CERTIFICATE_INVALID', 409);
+            }
+            const changed = await this.revisions.updateOne(
+                {
+                    _id: revision._id,
+                    status: { $in: ['validated', 'published'] },
+                    $or: [{ controlEpoch: { $exists: false } }, { controlEpoch: { $lte: lock.epoch } }],
+                },
+                {
+                    $set: {
+                        status: 'published',
+                        controlEpoch: lock.epoch,
+                        publishedAt: date(),
+                        publishedBy: uid,
+                    },
+                },
+            );
+            if (!changed.matchedCount) domain.fail('REVISION_CONFLICT', 409);
+            const active = await this.publications.updateOne(
+                {
+                    domainId,
+                    problemId,
+                    epoch: lock.epoch,
+                    lockToken: lock.lockToken,
+                    lockUntil: { $gt: date() },
+                },
+                { $set: { revisionId, digest: revision.digest, updatedAt: date(), updatedBy: uid } },
+            );
+            if (!active.matchedCount) domain.fail('PUBLICATION_LEASE_EXPIRED', 409);
+            await this.problemVisibility(domainId, problemId, lock.epoch, false);
+            await this.log(domainId, uid, 'revision.publish', revisionId);
+            return { revisionId, status: 'published' };
+        });
+    }
+
+    async archive(domainId: string, problemId: number, revisionId: string, uid: number) {
+        return this.publicationLock(domainId, problemId, async (lock) => {
+            const revision = await this.revision(domainId, problemId, revisionId);
+            if (!revision) domain.fail('REVISION_NOT_FOUND', 404);
+            const current = await this.publications.findOne({ domainId, problemId, revisionId });
+            if (current) {
+                const removed = await this.publications.updateOne(
+                    {
+                        domainId,
+                        problemId,
+                        revisionId,
+                        epoch: lock.epoch,
+                        lockToken: lock.lockToken,
+                        lockUntil: { $gt: date() },
+                    },
+                    {
+                        $unset: { revisionId: '', digest: '' },
+                        $set: { updatedAt: date(), updatedBy: uid },
+                    },
+                );
+                if (!removed.matchedCount) domain.fail('PUBLICATION_LEASE_EXPIRED', 409);
+                await this.problemVisibility(domainId, problemId, lock.epoch, true);
+            }
+            const archived = await this.revisions.updateOne(
+                {
+                    _id: revision._id,
+                    $or: [{ controlEpoch: { $exists: false } }, { controlEpoch: { $lte: lock.epoch } }],
+                },
+                {
+                    $set: {
+                        status: 'archived',
+                        controlEpoch: lock.epoch,
+                        archivedAt: date(),
+                        archivedBy: uid,
+                    },
+                },
+            );
+            if (!archived.matchedCount) domain.fail('REVISION_CONFLICT', 409);
+            await this.log(domainId, uid, 'revision.archive', revisionId);
+            return { revisionId, status: 'archived' };
+        });
+    }
+
+    execution(manifest: any, purpose: string, input?: any) {
+        if (input !== undefined) {
+            if (purpose !== 'run') domain.fail('INPUT_ONLY_FOR_RUN', 400);
+            if (manifest.mode === 'sql_query') domain.fail('SQL_CUSTOM_INPUT_UNSUPPORTED', 400);
+            if (!domain.ALGORITHM_MODES.includes(manifest.mode)) domain.fail('CUSTOM_INPUT_UNSUPPORTED', 400);
+            return {
+                algorithm: manifest.algorithm,
+                limits: manifest.limits,
+                runKind: 'custom',
+                customInput: domain.normalizeCustomInput(manifest.algorithm, input),
+            };
+        }
+        const testcases =
+            purpose === 'run'
+                ? manifest.samples.map((s: any, i: number) => ({ id: `sample-${i + 1}`, ...s, hidden: false }))
+                : manifest.testcases;
+        return {
+            algorithm: manifest.algorithm,
+            sql: manifest.sql,
+            ...(manifest.mode === 'system_design'
+                ? {
+                      systemDesign:
+                          purpose === 'run'
+                              ? domain.publicSystemDesignSpec(manifest.systemDesign)
+                              : manifest.systemDesign,
+                  }
+                : {}),
+            ...(manifest.mode === 'design_pattern'
+                ? {
+                      designPattern:
+                          purpose === 'run'
+                              ? domain.publicDesignPatternSpec(manifest.designPattern)
+                              : manifest.designPattern,
+                  }
+                : {}),
+            limits: manifest.limits,
+            testcases,
+        };
+    }
+
+    async submit(domainId: string, uid: number, purpose: 'run' | 'submit', body: any) {
+        const request = parseSubmissionRequest(body);
+        if (purpose !== 'run' && Object.hasOwn(request, 'input')) domain.fail('INPUT_ONLY_FOR_RUN', 400);
+        const fingerprint = domain.digest({ purpose, ...request });
+        const keyHash = domain.digest([domainId, uid, purpose, request.idempotencyKey]);
+        let operation = await this.operations.findOne({ domainId, uid, purpose, keyHash });
+        if (operation) {
+            if (operation.fingerprint !== fingerprint) domain.fail('IDEMPOTENCY_CONFLICT', 409);
+            await this.materializeOperation(operation);
+            const replay = await this.records.findOne({ _id: operation.recordId, domainId, uid });
+            if (!replay) domain.fail('SUBMISSION_RECOVERY_PENDING', 503);
+            return domain.publicRecord(replay, true);
+        }
+        const revision = await this.revision(domainId, request.problemId, request.revisionId);
+        const active = await this.activeRevision(domainId, request.problemId);
+        if (!revision || revision.status !== 'published' || active?._id !== revision._id) {
+            domain.fail('REVISION_CHANGED', 409);
+        }
+        if (!revision.manifest.runtimes.includes(request.runtimeId)) domain.fail('RUNTIME_NOT_ALLOWED', 400);
+        if (!domain.certificateValidForRuntime(revision, request.runtimeId, this.capabilities)) {
+            domain.fail('CAPABILITY_UNAVAILABLE', 503);
+        }
+        if (domain.digest(revision.manifest) !== revision.digest) domain.fail('REVISION_DIGEST_MISMATCH', 503);
+        if (Buffer.byteLength(request.source) > revision.manifest.limits.maxSourceBytes) {
+            domain.fail('SOURCE_TOO_LARGE', 413);
+        }
+        const execution = this.execution(revision.manifest, purpose, request.input);
+        const custom = execution.runKind === 'custom';
+        if (
+            custom &&
+            this.capabilities.get(`${revision.manifest.mode}:${request.runtimeId}`)?.customRunVerified !== true
+        ) {
+            domain.fail('CUSTOM_INPUT_NOT_CERTIFIED', 503);
+        }
+        if (!operation) {
+            const pending = await this.records.countDocuments({
+                'codenavi.lifecycle': { $in: domain.ACTIVE },
+            });
+            if (pending >= (this.config.maxPending || 1000)) domain.fail('QUEUE_OVERLOADED', 429);
+            const now = date();
+            const recordId = new ObjectId();
+            const record = {
+                _id: recordId,
+                domainId,
+                pid: request.problemId,
+                uid,
+                lang: request.runtimeId,
+                code: request.source,
+                status: STATUS.STATUS_WAITING,
+                score: 0,
+                time: 0,
+                memory: 0,
+                judgeTexts: [],
+                compilerTexts: [],
+                testCases: [],
+                judger: null,
+                judgeAt: null,
+                rejudged: false,
+                codenavi: {
+                    contractVersion: CONTRACT_VERSION,
+                    purpose,
+                    mode: revision.manifest.mode,
+                    runtimeId: request.runtimeId,
+                    revisionId: revision._id,
+                    revisionDigest: revision.digest,
+                    ...(purpose === 'run' ? { runKind: custom ? 'custom' : 'samples' } : {}),
+                    ...(custom
+                        ? {
+                              customInput: execution.customInput,
+                              customInputDigest: domain.digest(execution.customInput),
+                          }
+                        : {}),
+                    lifecycle: 'queued',
+                    generation: 1,
+                    attemptId: randomUUID(),
+                    sequence: 0,
+                    retryCount: 0,
+                    createdAt: now,
+                    updatedAt: now,
+                    requestFingerprint: fingerprint,
+                },
+            };
+            try {
+                await this.operations.insertOne({
+                    domainId,
+                    uid,
+                    purpose,
+                    keyHash,
+                    fingerprint,
+                    recordId,
+                    pendingRecord: record,
+                    createdAt: now,
+                });
+            } catch (error: any) {
+                if (error.code !== 11000) throw error;
+            }
+            operation = await this.operations.findOne({ domainId, uid, purpose, keyHash });
+        }
+        if (operation.fingerprint !== fingerprint) domain.fail('IDEMPOTENCY_CONFLICT', 409);
+        await this.materializeOperation(operation);
+        const record = await this.records.findOne({ _id: operation.recordId, domainId, uid });
+        if (!record) domain.fail('SUBMISSION_RECOVERY_PENDING', 503);
+        return domain.publicRecord(record, true);
+    }
+
+    async materializeOperation(operation: any) {
+        if (operation.pendingRecord) {
+            await this.records.updateOne(
+                { _id: operation.recordId },
+                { $setOnInsert: operation.pendingRecord },
+                { upsert: true },
+            );
+        }
+        const record = await this.records.findOne({ _id: operation.recordId });
+        if (record?.codenavi.lifecycle === 'queued') await this.enqueue(record);
+        if (record && !operation.readyAt) {
+            await this.operations.updateOne(
+                { _id: operation._id },
+                { $set: { readyAt: date() }, $unset: { pendingRecord: '' } },
+            );
+        }
+    }
+
+    async enqueue(record: any) {
+        const c = record.codenavi;
+        const id = queueId(record._id, c.generation);
+        await this.queue.updateOne(
+            { _id: id },
+            {
+                $setOnInsert: {
+                    _id: id,
+                    type: 'codenavi',
+                    status: 'pending',
+                    rid: record._id,
+                    domainId: record.domainId,
+                    generation: c.generation,
+                    priority: c.purpose === 'run' ? -20 : 0,
+                    createdAt: date(),
+                },
+            },
+            { upsert: true },
+        );
+        this.scheduleDrain();
+    }
+
+    async executeTask(task: any) {
+        const leaseToken = domain.newLease();
+        const now = date();
+        const record = await this.records.findOneAndUpdate(
+            domain.claimFilter(task.rid, task.domainId, task.generation, now),
+            {
+                $set: {
+                    'codenavi.lifecycle': 'preparing',
+                    'codenavi.leaseHash': domain.tokenHash(leaseToken),
+                    'codenavi.leaseUntil': new Date(+now + this.leaseMs),
+                    'codenavi.updatedAt': now,
+                    status: STATUS.STATUS_FETCHED,
+                },
+                $inc: { 'codenavi.sequence': 1, 'codenavi.retryCount': 1 },
+            },
+            { returnDocument: 'after' },
+        );
+        if (!record) return;
+        const c = record.codenavi;
+        const identity = {
+            recordId: record._id,
+            domainId: record.domainId,
+            attemptId: c.attemptId,
+            generation: c.generation,
+            leaseToken,
+        };
+        const controller = new AbortController();
+        this.controllers.set(controllerKey(record._id, c.attemptId), controller);
+        let cleanupConfirmed = true;
+        const heartbeat = setInterval(async () => {
+            try {
+                const result = await this.records.updateOne(
+                    {
+                        _id: record._id,
+                        domainId: record.domainId,
+                        'codenavi.generation': c.generation,
+                        'codenavi.attemptId': c.attemptId,
+                        'codenavi.leaseHash': domain.tokenHash(leaseToken),
+                        'codenavi.leaseUntil': { $gt: date() },
+                        'codenavi.lifecycle': { $in: domain.ACTIVE },
+                    },
+                    { $set: { 'codenavi.leaseUntil': new Date(Date.now() + this.leaseMs) } },
+                );
+                if (!result.matchedCount) controller.abort();
+            } catch {
+                controller.abort();
+            }
+        }, Math.min(2000, this.leaseMs / 3));
+        heartbeat.unref?.();
+        try {
+            const revision = await this.revision(record.domainId, record.pid, c.revisionId);
+            if (!revision || domain.digest(revision.manifest) !== c.revisionDigest) {
+                domain.fail('REVISION_DIGEST_MISMATCH', 500);
+            }
+            if (revision.manifest.mode !== c.mode || !revision.manifest.runtimes.includes(c.runtimeId)) {
+                domain.fail('REVISION_CONTEXT_MISMATCH', 500);
+            }
+            const executor = this.capabilities.get(`${c.mode}:${c.runtimeId}`);
+            if (!executor?.verified || !executor.cancellationSafe) {
+                domain.fail('CAPABILITY_UNAVAILABLE', 503);
+            }
+            const custom = c.runKind === 'custom';
+            if (
+                custom &&
+                (!domain.isCustomRun(c) ||
+                    !Object.hasOwn(c, 'customInput') ||
+                    domain.digest(c.customInput) !== c.customInputDigest)
+            ) {
+                domain.fail('CUSTOM_INPUT_DIGEST_MISMATCH', 500);
+            }
+            if (custom && executor.customRunVerified !== true) {
+                domain.fail('CUSTOM_INPUT_NOT_CERTIFIED', 503);
+            }
+            const execution = this.execution(revision.manifest, c.purpose, custom ? c.customInput : undefined);
+            if (custom && domain.digest(execution.customInput) !== c.customInputDigest) {
+                domain.fail('CUSTOM_INPUT_DIGEST_MISMATCH', 500);
+            }
+            const job = {
+                contractVersion: CONTRACT_VERSION,
+                ...identity,
+                recordId: String(record._id),
+                revisionId: c.revisionId,
+                sequence: c.sequence,
+                source: record.code,
+                mode: c.mode,
+                runtimeId: c.runtimeId,
+                purpose: c.purpose,
+                execution,
+            };
+            const running = await this.records.updateOne(
+                domain.fenceFilter(identity, date(), c.sequence + 1),
+                {
+                    $set: {
+                        'codenavi.lifecycle': 'running',
+                        'codenavi.sequence': c.sequence + 1,
+                        'codenavi.updatedAt': date(),
+                        status: STATUS.STATUS_JUDGING,
+                    },
+                },
+            );
+            if (!running.modifiedCount) return;
+            const result = await executor.execute(job, controller.signal);
+            if (!controller.signal.aborted) await this.finalize(identity, c.sequence + 2, result);
+        } catch (error: any) {
+            if (error?.cleanupPending === true) {
+                cleanupConfirmed = false;
+                await this.records.updateOne(
+                    {
+                        _id: record._id,
+                        domainId: record.domainId,
+                        'codenavi.attemptId': c.attemptId,
+                    },
+                    { $set: { 'codenavi.cleanupPending': true, 'codenavi.cleanupAttemptId': c.attemptId } },
+                );
+            }
+            if (!controller.signal.aborted) {
+                await this.finalize(identity, c.sequence + 2, {
+                    verdict: 'SE',
+                    reasonCode: !cleanupConfirmed
+                        ? 'WORKER_CLEANUP_UNCONFIRMED'
+                        : error instanceof domain.CodeNaviError
+                          ? error.code
+                          : 'WORKER_FAILURE',
+                    ...(domain.isCustomRun(c) ? { executionStatus: 'failed' } : {}),
+                });
+            }
+        } finally {
+            clearInterval(heartbeat);
+            this.controllers.delete(controllerKey(record._id, c.attemptId));
+            if (cleanupConfirmed) {
+                await this.records.updateOne(
+                    { _id: record._id, 'codenavi.cleanupAttemptId': c.attemptId },
+                    {
+                        $set: { 'codenavi.cleanupPending': false },
+                        $unset: { 'codenavi.cleanupAttemptId': '' },
+                    },
+                );
+            }
+        }
+    }
+
+    async finalize(identity: any, sequence: number, raw: any) {
+        const record = await this.records.findOne(domain.fenceFilter(identity, date(), sequence));
+        if (!record) return false;
+        const custom = domain.isCustomRun(record.codenavi);
+        const result = custom ? domain.sanitizeCustomRunResult(raw, record.codenavi) : domain.sanitizeResult(raw);
+        let preview: any = null;
+        let systemDesignPreview: any = null;
+        let designPatternPreview: any = null;
+        let stars: number | undefined;
+        let monthlyCostUsd: number | undefined;
+        const purpose = record.codenavi.purpose;
+        const mode = record.codenavi.mode;
+        if (!custom && raw.publicFeedback) {
+            if (purpose === 'run' && mode === 'sql_query') {
+                const revision = await this.revision(record.domainId, record.pid, record.codenavi.revisionId);
+                if (revision && domain.digest(revision.manifest) === record.codenavi.revisionDigest) {
+                    preview = domain.publicSqlRunPreview(
+                        raw.publicFeedback,
+                        revision.manifest,
+                        record.codenavi.runtimeId,
+                        'run',
+                    );
+                }
+            }
+        }
+        if (!custom && mode === 'system_design' && raw.systemDesignPreview !== undefined) {
+            try {
+                systemDesignPreview = sanitizeSystemDesignPreview(raw.systemDesignPreview, purpose);
+            } catch (err) {
+                if (err instanceof ContractError) domain.fail('INVALID_WORKER_RESULT', 500);
+                throw err;
+            }
+        }
+        if (!custom && mode === 'design_pattern' && raw.designPatternPreview !== undefined) {
+            try {
+                designPatternPreview = sanitizeDesignPatternPreview(raw.designPatternPreview, purpose);
+            } catch (err) {
+                if (err instanceof ContractError) domain.fail('INVALID_WORKER_RESULT', 500);
+                throw err;
+            }
+        }
+        if (!custom && purpose === 'submit' && mode === 'system_design' && result.verdict === 'AC') {
+            const rawStars =
+                Object.hasOwn(raw, 'stars') && raw.stars !== undefined
+                    ? raw.stars
+                    : systemDesignPreview?.stars;
+            if (rawStars !== undefined) {
+                if (!Number.isSafeInteger(rawStars) || rawStars < 1 || rawStars > 3) {
+                    domain.fail('INVALID_WORKER_RESULT', 500);
+                }
+                stars = rawStars;
+            }
+            const rawCost =
+                Object.hasOwn(raw, 'monthlyCostUsd') && raw.monthlyCostUsd !== undefined
+                    ? raw.monthlyCostUsd
+                    : systemDesignPreview?.monthlyCostUsd;
+            if (rawCost !== undefined) {
+                if (typeof rawCost !== 'number' || !Number.isFinite(rawCost) || rawCost < 0) {
+                    domain.fail('INVALID_WORKER_RESULT', 500);
+                }
+                monthlyCostUsd = rawCost;
+            }
+        }
+        const accepted = await this.records.findOneAndUpdate(
+            domain.fenceFilter(identity, date(), sequence),
+            {
+                $set: {
+                    status:
+                        custom && result.verdict === null
+                            ? STATUS.STATUS_IGNORED
+                            : nativeStatus[result.verdict],
+                    score: purpose === 'submit' && result.verdict === 'AC' ? 100 : 0,
+                    time: result.timeMs,
+                    memory: result.memoryKiB,
+                    judgeAt: date(),
+                    'codenavi.lifecycle': 'finished',
+                    'codenavi.verdict': result.verdict,
+                    'codenavi.reasonCode': result.reasonCode,
+                    'codenavi.sequence': sequence,
+                    'codenavi.updatedAt': date(),
+                    ...(custom ? { 'codenavi.executionStatus': result.executionStatus } : {}),
+                    ...(custom && result.runOutput ? { 'codenavi.runOutput': result.runOutput } : {}),
+                    ...(preview ? { 'codenavi.preview': preview } : {}),
+                    ...(systemDesignPreview ? { 'codenavi.systemDesignPreview': systemDesignPreview } : {}),
+                    ...(designPatternPreview ? { 'codenavi.designPatternPreview': designPatternPreview } : {}),
+                    ...(stars !== undefined ? { 'codenavi.stars': stars } : {}),
+                    ...(monthlyCostUsd !== undefined ? { 'codenavi.monthlyCostUsd': monthlyCostUsd } : {}),
+                },
+                $unset: {
+                    'codenavi.leaseHash': '',
+                    'codenavi.leaseUntil': '',
+                    ...(!preview ? { 'codenavi.preview': '' } : {}),
+                    ...(!systemDesignPreview ? { 'codenavi.systemDesignPreview': '' } : {}),
+                    ...(!designPatternPreview ? { 'codenavi.designPatternPreview': '' } : {}),
+                    ...(stars === undefined ? { 'codenavi.stars': '' } : {}),
+                    ...(monthlyCostUsd === undefined ? { 'codenavi.monthlyCostUsd': '' } : {}),
+                    ...(!custom ? { 'codenavi.executionStatus': '' } : {}),
+                    ...(!custom || !result.runOutput ? { 'codenavi.runOutput': '' } : {}),
+                },
+            },
+            { returnDocument: 'after' },
+        );
+        return !!accepted;
+    }
+
+    async getRecord(domainId: string, rid: string, uid: number, staff = false) {
+        if (!ObjectId.isValid(rid)) domain.fail('RECORD_NOT_FOUND', 404);
+        const record = await this.records.findOne({
+            _id: new ObjectId(rid),
+            domainId,
+            codenavi: { $exists: true },
+        });
+        if (!record || (record.uid !== uid && !staff)) domain.fail('RECORD_NOT_FOUND', 404);
+        return record;
+    }
+
+    async history(domainId: string, uid: number, problemId?: number, page = 1) {
+        const query = {
+            domainId,
+            uid,
+            codenavi: { $exists: true },
+            ...(problemId ? { pid: problemId } : {}),
+        };
+        const [records, total] = await Promise.all([
+            this.records.find(query).sort({ _id: -1 }).skip((page - 1) * 20).limit(20).toArray(),
+            this.records.countDocuments(query),
+        ]);
+        return { items: records.map((r: any) => domain.publicRecord(r)), total, page, pageSize: 20 };
+    }
+
+    async cancel(domainId: string, rid: string, uid: number, staff = false) {
+        const before = await this.getRecord(domainId, rid, uid, staff);
+        const c = before.codenavi;
+        if (domain.TERMINAL.includes(c.lifecycle)) return domain.publicRecord(before);
+        const running = c.lifecycle !== 'queued';
+        const record = await this.records.findOneAndUpdate(
+            {
+                _id: before._id,
+                domainId,
+                'codenavi.generation': c.generation,
+                'codenavi.lifecycle': { $in: domain.ACTIVE },
+            },
+            {
+                $set: {
+                    status: STATUS.STATUS_CANCELED,
+                    score: 0,
+                    'codenavi.lifecycle': 'canceled',
+                    'codenavi.updatedAt': date(),
+                    'codenavi.cleanupPending': running,
+                    'codenavi.cleanupAttemptId': c.attemptId,
+                },
+                $inc: { 'codenavi.generation': 1, 'codenavi.sequence': 1 },
+                $unset: { 'codenavi.leaseHash': '', 'codenavi.leaseUntil': '' },
+            },
+            { returnDocument: 'after' },
+        );
+        if (record) {
+            this.controllers.get(controllerKey(rid, c.attemptId))?.abort();
+            await this.queue.deleteMany({ type: 'codenavi', rid: before._id, generation: c.generation });
+            await this.log(domainId, uid, 'submission.cancel', rid);
+        }
+        return domain.publicRecord(record || (await this.getRecord(domainId, rid, uid, staff)));
+    }
+
+    async rejudge(domainId: string, rid: string, uid: number, revisionId?: string) {
+        const old = await this.getRecord(domainId, rid, uid, true);
+        if (!domain.TERMINAL.includes(old.codenavi.lifecycle) || old.codenavi.cleanupPending) {
+            domain.fail('ATTEMPT_STILL_ACTIVE', 409);
+        }
+        const revision = await this.revision(domainId, old.pid, revisionId || old.codenavi.revisionId);
+        if (
+            !revision ||
+            !domain.certificateValidForRuntime(revision, old.codenavi.runtimeId, this.capabilities) ||
+            !revision.manifest.runtimes.includes(old.codenavi.runtimeId)
+        ) {
+            domain.fail('REVISION_UNAVAILABLE', 409);
+        }
+        if (domain.digest(revision.manifest) !== revision.digest) {
+            domain.fail('REVISION_DIGEST_MISMATCH', 409);
+        }
+        const custom = old.codenavi.runKind === 'custom';
+        if (
+            custom &&
+            (!domain.isCustomRun(old.codenavi) ||
+                !Object.hasOwn(old.codenavi, 'customInput') ||
+                domain.digest(old.codenavi.customInput) !== old.codenavi.customInputDigest)
+        ) {
+            domain.fail('CUSTOM_INPUT_DIGEST_MISMATCH', 409);
+        }
+        if (Buffer.byteLength(old.code) > revision.manifest.limits.maxSourceBytes) {
+            domain.fail('SOURCE_TOO_LARGE', 413);
+        }
+        const execution = this.execution(
+            revision.manifest,
+            old.codenavi.purpose,
+            custom ? old.codenavi.customInput : undefined,
+        );
+        if (
+            custom &&
+            this.capabilities.get(`${revision.manifest.mode}:${old.codenavi.runtimeId}`)?.customRunVerified !== true
+        ) {
+            domain.fail('CUSTOM_INPUT_NOT_CERTIFIED', 503);
+        }
+        await this.histories.updateOne(
+            { rid: old._id, 'codenavi.generation': old.codenavi.generation },
+            { $setOnInsert: { ...old, _id: queueId(old._id, old.codenavi.generation), rid: old._id } },
+            { upsert: true },
+        );
+        const updated = await this.records.findOneAndUpdate(
+            {
+                _id: old._id,
+                'codenavi.generation': old.codenavi.generation,
+                'codenavi.lifecycle': old.codenavi.lifecycle,
+            },
+            {
+                $set: {
+                    status: STATUS.STATUS_WAITING,
+                    score: 0,
+                    time: 0,
+                    memory: 0,
+                    judgeAt: null,
+                    rejudged: true,
+                    'codenavi.lifecycle': 'queued',
+                    'codenavi.attemptId': randomUUID(),
+                    'codenavi.retryCount': 0,
+                    'codenavi.revisionId': revision._id,
+                    'codenavi.revisionDigest': revision.digest,
+                    ...(old.codenavi.purpose === 'run'
+                        ? { 'codenavi.runKind': custom ? 'custom' : 'samples' }
+                        : {}),
+                    ...(custom
+                        ? {
+                              'codenavi.customInput': execution.customInput,
+                              'codenavi.customInputDigest': domain.digest(execution.customInput),
+                          }
+                        : {}),
+                    'codenavi.mode': revision.manifest.mode,
+                    'codenavi.updatedAt': date(),
+                },
+                $inc: { 'codenavi.generation': 1, 'codenavi.sequence': 1 },
+                $unset: {
+                    'codenavi.verdict': '',
+                    'codenavi.reasonCode': '',
+                    'codenavi.preview': '',
+                    'codenavi.systemDesignPreview': '',
+                    'codenavi.designPatternPreview': '',
+                    'codenavi.stars': '',
+                    'codenavi.monthlyCostUsd': '',
+                    'codenavi.executionStatus': '',
+                    'codenavi.runOutput': '',
+                    ...(!custom ? { 'codenavi.customInput': '', 'codenavi.customInputDigest': '' } : {}),
+                    ...(old.codenavi.purpose !== 'run' ? { 'codenavi.runKind': '' } : {}),
+                },
+            },
+            { returnDocument: 'after' },
+        );
+        if (!updated) domain.fail('ATTEMPT_CONFLICT', 409);
+        await this.enqueue(updated);
+        await this.log(domainId, uid, 'submission.rejudge', rid);
+        return domain.publicRecord(updated);
+    }
+
+    async progress(domainId: string, uid: number, problemId: number) {
+        const query = { domainId, uid, pid: problemId, 'codenavi.purpose': 'submit' };
+        if (
+            await this.records.findOne(
+                { ...query, 'codenavi.lifecycle': 'finished', 'codenavi.verdict': 'AC' },
+                { projection: { _id: 1 } },
+            )
+        ) {
+            return 'solved';
+        }
+        return (await this.records.findOne(query, { projection: { _id: 1 } })) ? 'attempted' : 'unattempted';
+    }
+
+    async bestStars(domainId: string, uid: number, problemId: number) {
+        if (!uid) return 0;
+        const rows = await this.records
+            .find({
+                domainId,
+                uid,
+                pid: problemId,
+                'codenavi.purpose': 'submit',
+                'codenavi.lifecycle': 'finished',
+                'codenavi.verdict': 'AC',
+            })
+            .project({ 'codenavi.stars': 1 })
+            .sort({ 'codenavi.stars': -1 })
+            .limit(100)
+            .toArray();
+        let best = 0;
+        for (const row of rows) {
+            const s = row?.codenavi?.stars;
+            if (Number.isSafeInteger(s) && s > best && s <= 3) best = s;
+        }
+        return best;
+    }
+
+    async reconcile() {
+        if (this.reconcileRunning) return;
+        this.reconcileRunning = true;
+        try {
+            const reservations = await this.operations
+                .find({ readyAt: { $exists: false } })
+                .limit(100)
+                .toArray();
+            for (const operation of reservations) await this.materializeOperation(operation);
+            const expired = await this.records
+                .find({
+                    'codenavi.lifecycle': { $in: domain.ACTIVE.filter((s: string) => s !== 'queued') },
+                    'codenavi.leaseUntil': { $lte: date() },
+                })
+                .limit(100)
+                .toArray();
+            for (const old of expired) {
+                const c = old.codenavi;
+                const exhausted = c.retryCount >= 3;
+                const record = await this.records.findOneAndUpdate(
+                    {
+                        _id: old._id,
+                        'codenavi.generation': c.generation,
+                        'codenavi.leaseUntil': { $lte: date() },
+                        'codenavi.lifecycle': { $in: domain.ACTIVE },
+                    },
+                    {
+                        $set: {
+                            status: exhausted ? STATUS.STATUS_SYSTEM_ERROR : STATUS.STATUS_WAITING,
+                            'codenavi.lifecycle': exhausted ? 'finished' : 'queued',
+                            'codenavi.attemptId': randomUUID(),
+                            'codenavi.updatedAt': date(),
+                            ...(exhausted ? { 'codenavi.verdict': 'SE', 'codenavi.reasonCode': 'WORKER_LOST' } : {}),
+                            ...(exhausted && domain.isCustomRun(c)
+                                ? { 'codenavi.executionStatus': 'failed' }
+                                : {}),
+                        },
+                        $inc: { 'codenavi.generation': 1, 'codenavi.sequence': 1 },
+                        $unset: {
+                            'codenavi.leaseHash': '',
+                            'codenavi.leaseUntil': '',
+                            'codenavi.runOutput': '',
+                            ...(!exhausted || !domain.isCustomRun(c)
+                                ? { 'codenavi.executionStatus': '' }
+                                : {}),
+                        },
+                    },
+                    { returnDocument: 'after' },
+                );
+                this.controllers.get(controllerKey(old._id, c.attemptId))?.abort();
+                if (record && !exhausted) await this.enqueue(record);
+            }
+            const queued = await this.records.find({ 'codenavi.lifecycle': 'queued' }).limit(100).toArray();
+            for (const record of queued) await this.enqueue(record);
+        } finally {
+            this.reconcileRunning = false;
+        }
+    }
+}

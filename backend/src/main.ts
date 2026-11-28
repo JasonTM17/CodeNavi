@@ -1,0 +1,71 @@
+import { createApp } from './app.ts';
+import { MemoryStore, MongoStore } from './repositories/store.ts';
+
+const devLocal = process.env.CODENAVI_DEV_LOCAL === '1';
+const mongoUrl = process.env.CODENAVI_MONGO_URL || process.env.MONGO_URL;
+const mongoDb = process.env.CODENAVI_MONGO_DB || 'codenavi';
+const host = process.env.HOST || '127.0.0.1';
+const port = process.env.PORT ? Number(process.env.PORT) : 8888;
+
+const store = mongoUrl ? await MongoStore.connect(mongoUrl, mongoDb) : new MemoryStore();
+
+const app = createApp({
+    store,
+    host,
+    port,
+    devLocal,
+    seedProblems: devLocal || process.env.CODENAVI_SEED_PROBLEMS === '1',
+    worker: process.env.CODENAVI_WORKER !== '0',
+    goJudge: process.env.CODENAVI_GOJUDGE_URL
+        ? {
+              enabled: true,
+              endpoint: process.env.CODENAVI_GOJUDGE_URL,
+              attestationFile: process.env.CODENAVI_GOJUDGE_ATTESTATION || '',
+              evidenceSha256: process.env.CODENAVI_GOJUDGE_EVIDENCE_SHA256 || '',
+              sourceCommit: process.env.CODENAVI_SOURCE_COMMIT || '',
+              runtimeImageDigest: process.env.CODENAVI_RUNTIME_IMAGE_DIGEST || '',
+          }
+        : undefined,
+    patternJudge: process.env.CODENAVI_PATTERN_GOJUDGE_URL
+        ? {
+              enabled: true,
+              endpoint: process.env.CODENAVI_PATTERN_GOJUDGE_URL,
+              attestationFile: process.env.CODENAVI_PATTERN_ATTESTATION || '',
+              evidenceSha256: process.env.CODENAVI_PATTERN_EVIDENCE_SHA256 || '',
+              sourceCommit: process.env.CODENAVI_SOURCE_COMMIT || '',
+              runtimeImageDigest: process.env.CODENAVI_RUNTIME_IMAGE_DIGEST || '',
+          }
+        : undefined,
+    sql: process.env.CODENAVI_SQL_CERT
+        ? {
+              endpoint: process.env.CODENAVI_SQL_ENDPOINT || 'http://127.0.0.1:8110',
+              certificateFile: process.env.CODENAVI_SQL_CERT,
+              sourceCommit: process.env.CODENAVI_SOURCE_COMMIT || '',
+              evidenceSha256: process.env.CODENAVI_SQL_EVIDENCE_SHA256 || '',
+          }
+        : undefined,
+});
+
+const info = await app.start();
+console.log(
+    JSON.stringify({
+        event: 'codenavi.ready',
+        url: `${info.origin}/codenavi`,
+        store: store.kind,
+        devLocal,
+        capabilities: app.service.listCapabilities().length,
+        seeded: info.seeded || null,
+    }),
+);
+
+let closing = false;
+async function shutdown() {
+    if (closing) return;
+    closing = true;
+    await app.close();
+    if (mongoUrl) await store.close();
+    process.exit(0);
+}
+
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);

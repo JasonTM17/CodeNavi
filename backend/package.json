@@ -1,0 +1,15 @@
+{
+  "name": "@codenavi/backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/app.ts",
+  "license": "AGPL-3.0-only",
+  "dependencies": {
+    "@codenavi/algorithm": "*",
+    "@codenavi/contracts": "*",
+    "@codenavi/patterns": "*",
+    "@codenavi/sysdesign": "*",
+    "mongodb": "^7.0.0"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "target": "es2022",
+    "lib": ["esnext"],
+    "types": ["node"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "allowImportingTsExtensions": true,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "esModuleInterop": true,
+    "allowJs": true,
+    "resolveJsonModule": true,
+    "composite": true,
+    "outDir": "../.cache/ts-out/backend",
+    "tsBuildInfoFile": "../.cache/ts-out/backend/build.tsbuildinfo",
+    "rootDir": "src",
+    "skipLibCheck": true
+  },
+  "references": [
+    { "path": "../packages/contracts" },
+    { "path": "../packages/judge-algorithm" },
+    { "path": "../packages/judge-sysdesign" },
+    { "path": "../packages/judge-patterns" }
+  ],
+  "include": ["src/**/*.ts"]
+}
