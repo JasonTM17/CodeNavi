@@ -1,0 +1,220 @@
+"""Disposable, networkless database containers with manifest-scoped cleanup.
+
+Only the trusted worker calls Docker. Neither Hydro web nor the database guest
+receives its socket. SQL always goes through database drivers, never this CLI.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import shutil
+import subprocess
+import tempfile
+import time
+import uuid
+
+from .errors import ConfigurationError, JudgeError
+
+PINNED_IMAGE = re.compile(r"[a-zA-Z0-9./:_-]+@sha256:[a-f0-9]{64}\Z")
+SLOT_NAME = re.compile(r"[a-f0-9]{32}\Z")
+MANAGED_LABEL = "io.codenavi.managed"
+
+
+@dataclass(frozen=True)
+class SlotConfig:
+    root: Path
+    images: dict[str, str]
+    docker: str = "docker"
+    memory_bytes: int = 512*1024*1024
+    disk_bytes: int = 256*1024*1024
+    pids: int = 128
+
+    @classmethod
+    def from_env(cls) -> "SlotConfig":
+        default_root = str(Path(tempfile.gettempdir()) / "codenavi-sql" / "slots") if os.name == "nt" else "/var/lib/codenavi-sql/slots"
+        return cls(Path(os.environ.get("CODENAVI_SQL_SLOT_ROOT", default_root)), {
+            "postgresql": os.environ.get("CODENAVI_POSTGRES_IMAGE", ""),
+            "mysql": os.environ.get("CODENAVI_MYSQL_IMAGE", ""),
+        })
+
+
+def _docker(config: SlotConfig, args: list[str], *, env: dict | None = None, timeout: float = 30, check: bool = True) -> subprocess.CompletedProcess:
+    command_env = {"PATH": os.environ.get("PATH", os.defpath)}
+    if env:
+        command_env.update(env)
+    try:
+        result = subprocess.run([config.docker, *args], text=True, capture_output=True, timeout=timeout, check=False, env=command_env)
+    except (FileNotFoundError, PermissionError):
+        raise ConfigurationError("DOCKER_UNAVAILABLE") from None
+    except subprocess.TimeoutExpired:
+        raise JudgeError("CONTAINER_CONTROL_TIMEOUT") from None
+    if check and result.returncode:
+        raise JudgeError("CONTAINER_CONTROL_ERROR")
+    return result
+
+
+def preflight(config: SlotConfig, dialect: str) -> dict:
+    image = config.images.get(dialect, "")
+    if not PINNED_IMAGE.fullmatch(image):
+        return {"available": False, "reasonCode": "ENGINE_DIGEST_REQUIRED"}
+    try:
+        info = json.loads(_docker(config, ["info", "--format", "{{json .}}"], timeout=5).stdout)
+        if info.get("OSType") != "linux" or not info.get("MemoryLimit") or not info.get("PidsLimit") or not (info.get("CPUCfsQuota") or info.get("CpuCfsQuota")):
+            raise ConfigurationError("LINUX_RESOURCE_ISOLATION_REQUIRED")
+        if not any("seccomp" in option for option in info.get("SecurityOptions", [])):
+            raise ConfigurationError("SECCOMP_REQUIRED")
+        image_info = json.loads(_docker(config, ["image", "inspect", image], timeout=5).stdout)[0]
+        digest = image.split("@", 1)[1]
+        if not any(ref.endswith("@"+digest) for ref in image_info.get("RepoDigests", [])):
+            raise ConfigurationError("ENGINE_DIGEST_MISMATCH")
+        return {"available": True, "image": image, "imageId": image_info["Id"], "nativeVerified": False}
+    except (JudgeError, ValueError, KeyError, IndexError) as exc:
+        return {"available": False, "reasonCode": exc.code if isinstance(exc, JudgeError) else "INVALID_DOCKER_RESPONSE"}
+
+
+class Slot:
+    def __init__(self, config: SlotConfig, dialect: str, attempt_id: str) -> None:
+        self.config, self.dialect = config, dialect
+        self.id = uuid.uuid4().hex
+        self.path = config.root / self.id
+        self.socket_path = self.path / "sockets"
+        self.password = secrets.token_urlsafe(32)
+        self.author_password = secrets.token_urlsafe(32)
+        self.candidate_password = secrets.token_urlsafe(32)
+        self.container_id: str | None = None
+        self.tcp_port: int | None = None
+        self.attempt_id = attempt_id
+        self.runtime: dict = {}
+
+    def __enter__(self) -> "Slot":
+        capability = preflight(self.config, self.dialect)
+        if not capability["available"]:
+            raise ConfigurationError(capability["reasonCode"])
+        self.runtime = capability
+        self.config.root.mkdir(parents=True, exist_ok=True, mode=0o700)
+        if self.config.root.is_symlink() or not self.config.root.is_absolute():
+            raise ConfigurationError("INVALID_SLOT_ROOT")
+        self.path.mkdir(mode=0o700)
+        self.socket_path.mkdir(mode=0o777)
+        self.socket_path.chmod(0o777)  # only this private parent is mounted in guest
+        manifest = {"version": 1, "slotId": self.id, "attemptId": self.attempt_id, "dialect": self.dialect, "image": self.config.images[self.dialect], "expiresAt": time.time()+300, "containerId": None, "state": "creating"}
+        self.manifest = manifest
+        self._write_manifest()
+        win_tcp = os.name == "nt"
+        container_port = 5432 if self.dialect == "postgresql" else 3306
+        common = ["create", "--name", "codenavi-sql-"+self.id,
+                  "--label", MANAGED_LABEL+"=sql-slot", "--label", "io.codenavi.slot="+self.id,
+                  *(["--publish", f"127.0.0.1::{container_port}"] if win_tcp else ["--network", "none"]),
+                  "--read-only", "--cap-drop", "ALL",
+                  "--security-opt", "no-new-privileges", "--pids-limit", str(self.config.pids),
+                  "--memory", str(self.config.memory_bytes), "--memory-swap", str(self.config.memory_bytes),
+                  "--cpus", "1", "--user", "999:999", "--log-driver", "none",
+                  "--tmpfs", "/tmp:rw,noexec,nosuid,size=67108864,mode=1777",
+                  *([] if win_tcp else ["--mount", f"type=bind,src={self.socket_path},dst=/run/codenavi"]),
+                  "--ulimit", "nofile=256:256"]
+        env: dict = {}
+        if self.dialect == "postgresql":
+            env = {"POSTGRES_PASSWORD": self.password, "POSTGRES_USER": "codenavi_bootstrap", "POSTGRES_DB": "codenavi", "POSTGRES_INITDB_ARGS": "--auth-local=scram-sha-256 --auth-host=scram-sha-256", "PGDATA": "/var/lib/postgresql/data"}
+            common += ["--tmpfs", f"/var/lib/postgresql/data:rw,noexec,nosuid,size={self.config.disk_bytes},uid=999,gid=999,mode=0700",
+                       "--tmpfs", "/var/run/postgresql:rw,noexec,nosuid,size=1048576,uid=999,gid=999,mode=0755"]
+            listen_args = ["-c", "listen_addresses=*", "-c", "port=5432"] if win_tcp else ["-c", "unix_socket_directories=/run/codenavi", "-c", "listen_addresses="]
+            command = ["postgres", *listen_args, "-c", "max_parallel_workers_per_gather=0", "-c", "shared_buffers=64MB", "-c", "work_mem=4MB", "-c", "temp_file_limit=65536", "-c", "max_connections=12", "-c", "log_statement=none", "-c", "log_min_error_statement=panic", "-c", "log_min_messages=panic", "-c", "log_connections=off", "-c", "log_disconnections=off"]
+        else:
+            env = {"MYSQL_ROOT_PASSWORD": self.password, "MYSQL_DATABASE": "codenavi"}
+            common += ["--tmpfs", f"/var/lib/mysql:rw,noexec,nosuid,size={self.config.disk_bytes},uid=999,gid=999,mode=0750",
+                       "--tmpfs", "/var/run/mysqld:rw,noexec,nosuid,size=1048576,uid=999,gid=999,mode=0755"]
+            net_args = ["--port=3306", "--bind-address=0.0.0.0"] if win_tcp else ["--skip-networking", "--socket=/run/codenavi/mysql.sock"]
+            command = ["mysqld", *net_args, "--mysqlx=0", "--skip-log-bin", "--local-infile=0", "--secure-file-priv=NULL", "--max-allowed-packet=16M", "--max-connections=12", "--innodb-buffer-pool-size=64M", "--performance-schema=OFF", "--tmp-table-size=16M", "--max-heap-table-size=16M", "--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_bin", "--default-time-zone=+00:00", "--sql-mode=STRICT_TRANS_TABLES,ONLY_FULL_GROUP_BY,NO_ZERO_DATE,NO_ZERO_IN_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION", "--log-error-verbosity=1"]
+        for key in env:
+            common += ["--env", key]
+        try:
+            created = _docker(self.config, common+[self.config.images[self.dialect], *command], env=env)
+            cid = created.stdout.strip()
+            if not re.fullmatch(r"[a-f0-9]{64}", cid):
+                raise JudgeError("INVALID_CONTAINER_ID")
+            self.container_id = cid
+            self.manifest.update(containerId=cid, state="starting")
+            self._write_manifest()
+            _docker(self.config, ["start", cid])
+            if win_tcp:
+                port_out = _docker(self.config, ["port", cid, f"{container_port}/tcp"], timeout=5).stdout.strip().splitlines()[0]
+                self.tcp_port = int(port_out.rsplit(":", 1)[-1])
+            return self
+        except Exception:
+            self.cleanup()
+            raise
+
+    def _write_manifest(self) -> None:
+        path = self.path / "manifest.json"
+        path.write_text(json.dumps(self.manifest), encoding="utf-8")
+        path.chmod(0o600)
+
+    def was_oom_killed(self) -> bool:
+        if not self.container_id:
+            return False
+        try:
+            inspected = json.loads(_docker(self.config, ["inspect", self.container_id], timeout=5).stdout)
+            return inspected[0].get("State", {}).get("OOMKilled") is True
+        except (JudgeError, ValueError, IndexError):
+            return False
+
+    def terminate(self) -> None:
+        if self.container_id:
+            _docker(self.config, ["kill", self.container_id], check=False, timeout=10)
+
+    def cleanup(self) -> None:
+        target = self.container_id or "codenavi-sql-"+self.id
+        try:
+            _docker(self.config, ["rm", "--force", "--volumes", target], check=False, timeout=15)
+            remaining = _docker(self.config, ["ps", "-aq", "--filter", "name=^/codenavi-sql-"+self.id+"$"], timeout=5)
+            if remaining.stdout.strip():
+                raise JudgeError("SLOT_CLEANUP_FAILED")
+        except JudgeError:
+            if self.path.exists():
+                self.manifest["state"] = "quarantined"
+                self._write_manifest()
+            raise JudgeError("SLOT_CLEANUP_FAILED") from None
+        if self.path.exists():
+            shutil.rmtree(self.path)
+
+    def __exit__(self, *_args) -> None:
+        self.cleanup()
+
+
+def reap_expired(config: SlotConfig) -> dict:
+    """Only expired, locally manifested and Docker-label-matched resources."""
+    count = 0
+    quarantined = 0
+    if not config.root.exists():
+        return {"removed": 0, "quarantined": 0}
+    for path in config.root.iterdir():
+        if path.is_symlink() or not path.is_dir() or not SLOT_NAME.fullmatch(path.name):
+            continue
+        manifest_file = path / "manifest.json"
+        if manifest_file.is_symlink():
+            continue
+        try:
+            manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
+            if manifest.get("slotId") != path.name or manifest.get("expiresAt", float("inf")) > time.time():
+                continue
+            target = manifest.get("containerId") or "codenavi-sql-"+path.name
+            inspection = _docker(config, ["inspect", target], check=False, timeout=5)
+            if inspection.returncode == 0:
+                labels = json.loads(inspection.stdout)[0]["Config"]["Labels"]
+                if labels.get(MANAGED_LABEL) != "sql-slot" or labels.get("io.codenavi.slot") != path.name:
+                    quarantined += 1
+                    continue
+                _docker(config, ["rm", "--force", "--volumes", target], timeout=15)
+            remaining = _docker(config, ["ps", "-aq", "--filter", "name=^/codenavi-sql-"+path.name+"$"], timeout=5)
+            if remaining.stdout.strip():
+                quarantined += 1
+                continue
+            shutil.rmtree(path)
+            count += 1
+        except (OSError, ValueError, KeyError, JudgeError):
+            quarantined += 1
+    return {"removed": count, "quarantined": quarantined}

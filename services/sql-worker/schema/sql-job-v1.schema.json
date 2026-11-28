@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/JasonTM17/CodeNavi/contracts/sql-job-v1",
+  "title": "CodeNavi private SQL worker payload",
+  "description": "Proposed SQL specialization; canonical identity/purpose/contractVersion remain owned by modules/codenavi-contracts. Python additionally enforces resource ceilings and exact package digests.",
+  "allOf": [{"$ref": "https://github.com/JasonTM17/CodeNavi/contracts/protocol-v1"}],
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contractVersion", "identity", "purpose", "source", "spec", "datasets", "testPackageDigest"],
+  "properties": {
+    "contractVersion": {}, "identity": {}, "purpose": {},
+    "source": {"type": "string", "minLength": 1, "maxLength": 65536},
+    "problemRevisionId": {"type": "string", "maxLength": 128},
+    "runtimeImageDigest": {"type": "string", "pattern": "^sha256:[a-f0-9]{64}$"},
+    "testPackageDigest": {"type": "string", "pattern": "^sha256:[a-f0-9]{64}$"},
+    "spec": {
+      "type": "object", "additionalProperties": false,
+      "required": ["dialect", "tables", "columns"],
+      "properties": {
+        "dialect": {"enum": ["postgresql", "mysql"]},
+        "tables": {"type": "array", "minItems": 1, "maxItems": 64, "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,62}$"}},
+        "columns": {"type": "array", "minItems": 1, "maxItems": 64, "items": {"$ref": "#/$defs/column"}},
+        "comparison": {"type": "object"},
+        "limits": {"type": "object", "description": "Snake-case worker stage budgets; see contracts.Limits. Values may only reduce hard ceilings."}
+      }
+    },
+    "datasets": {
+      "type": "array", "minItems": 1, "maxItems": 64,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "visibility", "schema", "seed", "expected"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1, "maxLength": 128},
+          "visibility": {"enum": ["public", "hidden"]},
+          "schema": {"type": "array", "minItems": 1, "maxItems": 128, "items": {"type": "string"}},
+          "seed": {"type": "array", "maxItems": 128, "items": {"type": "string"}},
+          "expected": {"$ref": "#/$defs/table"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "column": {"type": "object", "additionalProperties": false, "required": ["name", "type"], "properties": {"name": {"type": "string", "minLength": 1, "maxLength": 256}, "type": {"enum": ["integer", "decimal", "float", "boolean", "text", "date", "timestamp", "instant"]}, "nullable": {"type": "boolean"}}},
+    "cell": {"oneOf": [{"type": "object", "additionalProperties": false, "required": ["type"], "properties": {"type": {"const": "null"}}}, {"type": "object", "additionalProperties": false, "required": ["type", "value"], "properties": {"type": {"enum": ["integer", "decimal", "float", "text", "date", "timestamp", "instant"]}, "value": {"type": "string"}}}, {"type": "object", "additionalProperties": false, "required": ["type", "value"], "properties": {"type": {"const": "boolean"}, "value": {"type": "boolean"}}}]},
+    "table": {"type": "object", "additionalProperties": false, "required": ["columns", "rows"], "properties": {"columns": {"type": "array", "items": {"$ref": "#/$defs/column"}}, "rows": {"type": "array", "items": {"type": "array", "items": {"$ref": "#/$defs/cell"}}}}}
+  }
+}

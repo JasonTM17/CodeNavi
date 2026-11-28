@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "codenavi-sql-worker"
+version = "0.1.0"
+description = "Internal bounded PostgreSQL and MySQL execution worker for CodeNavi Hydro"
+requires-python = ">=3.12,<3.13"
+license = "AGPL-3.0-only"
+dependencies = ["sqlglot==30.35.0", "psycopg[binary]==3.3.9", "PyMySQL==1.2.4"]
+
+[project.scripts]
+codenavi-sql = "codenavi_sql.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
