@@ -1,0 +1,9 @@
+{
+    auto_https off
+}
+:8080 {
+    redir / /codenavi 302
+    reverse_proxy web:8888
+    header X-Content-Type-Options nosniff
+    header Referrer-Policy same-origin
+}

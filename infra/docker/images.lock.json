@@ -1,0 +1,14 @@
+{
+  "resolvedAt": "2026-11-27",
+  "source": "Docker Registry v2 manifest digest header",
+  "verified": "registry-resolved; containers not executed locally",
+  "images": {
+    "NODE_IMAGE": "node:24-bookworm-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530",
+    "MONGO_IMAGE": "mongo:8.0@sha256:479e85ced54ffb8a40dade1dcde2da2a9ae858515b9415e9cc54bfb8f0575d01",
+    "CODENAVI_POSTGRES_IMAGE": "postgres:17-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7",
+    "CODENAVI_MYSQL_IMAGE": "mysql:8.4@sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00",
+    "PYTHON_IMAGE": "python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64",
+    "DOCKER_CLI_IMAGE": "docker:cli@sha256:4e60c31615e83523afbb59773b25d055c0da9edcd5f80a4c6a6eebad49de1a25",
+    "CADDY_IMAGE": "caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0"
+  }
+}

@@ -1,0 +1,115 @@
+name: ${COMPOSE_PROJECT_NAME:-codenavi}
+services:
+  gateway:
+    image: ${CADDY_IMAGE:?Run prepare-local.mjs}
+    ports: ["127.0.0.1:${CODENAVI_HTTP_PORT:-8080}:8080"]
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro"]
+    depends_on:
+      web: {condition: service_healthy}
+    networks: [frontend]
+    read_only: true
+    tmpfs: [/data, /config]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+  web:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.web
+      args:
+        NODE_IMAGE: ${NODE_IMAGE:?Run prepare-local.mjs}
+        SOURCE_COMMIT: ${CODENAVI_SOURCE_COMMIT:?Run prepare-local.mjs}
+    user: "${CODENAVI_UID:-1000}:${CODENAVI_GID:-1000}"
+    volumes:
+      - ${CODENAVI_STATE_ROOT:?Run prepare-local.mjs}/data:/data/codenavi
+      - ${CODENAVI_STATE_ROOT}/certificates:/run/codenavi-certificates:ro
+    secrets: [mongo_app_password, session_key, sql_token]
+    depends_on:
+      mongo: {condition: service_healthy}
+    networks: [frontend, database, control]
+    read_only: true
+    tmpfs: [/tmp:size=128m, /var/tmp:size=32m]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 128
+    mem_limit: 2g
+    stop_grace_period: 45s
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:8888/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 20s
+      timeout: 5s
+      start_period: 60s
+      retries: 6
+    restart: unless-stopped
+  mongo:
+    image: ${MONGO_IMAGE:?Run prepare-local.mjs}
+    entrypoint: [/bin/bash, /etc/codenavi/mongo-entrypoint.sh]
+    command: [mongod, --bind_ip_all]
+    tmpfs: [/run/codenavi-mongo:size=1m,mode=0700]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: codenavi_admin
+      MONGO_INITDB_ROOT_PASSWORD_FILE: /run/secrets/mongo_root_password
+    secrets: [mongo_root_password, mongo_app_password]
+    volumes:
+      - mongo-data:/data/db
+      - ./mongo-init.js:/docker-entrypoint-initdb.d/10-codenavi.js:ro
+      - ./mongo-entrypoint.sh:/etc/codenavi/mongo-entrypoint.sh:ro
+    networks: [database]
+    healthcheck:
+      test: [CMD, mongosh, --quiet, --eval, "quit(db.adminCommand('ping').ok ? 0 : 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+  sandbox:
+    profiles: [judge]
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.sandbox
+      args: {NODE_IMAGE: "${NODE_IMAGE}"}
+    privileged: true
+    cgroup: host
+    volumes: ["/sys/fs/cgroup:/sys/fs/cgroup:rw"]
+    networks: [control]
+    restart: unless-stopped
+  sql-worker:
+    profiles: [judge]
+    user: "${CODENAVI_UID:-1000}:${CODENAVI_GID:-1000}"
+    group_add: ["${CODENAVI_DOCKER_GID:?Docker socket group required}"]
+    build:
+      context: ../..
+      dockerfile: services/sql-worker/Dockerfile
+      args:
+        PYTHON_IMAGE: ${PYTHON_IMAGE:?Run prepare-local.mjs}
+        DOCKER_CLI_IMAGE: ${DOCKER_CLI_IMAGE:?Run prepare-local.mjs}
+    environment:
+      CODENAVI_POSTGRES_IMAGE: ${CODENAVI_POSTGRES_IMAGE:?Run prepare-local.mjs}
+      CODENAVI_MYSQL_IMAGE: ${CODENAVI_MYSQL_IMAGE:?Run prepare-local.mjs}
+      CODENAVI_SQL_SLOT_ROOT: ${CODENAVI_SQL_SLOT_ROOT:?Run prepare-local.mjs}
+    secrets: [sql_token]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${CODENAVI_SQL_SLOT_ROOT}:${CODENAVI_SQL_SLOT_ROOT}
+      - ./sql-entrypoint.py:/app/sql-entrypoint.py:ro
+    entrypoint: [python, /app/sql-entrypoint.py]
+    command: [serve, --host, 0.0.0.0, --port, '8110', --slots, '2']
+    networks: [control]
+    read_only: true
+    tmpfs: [/tmp:size=128m]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 128
+    mem_limit: 1g
+    stop_grace_period: 150s
+    restart: unless-stopped
+networks:
+  frontend:
+  database: {internal: true}
+  control: {internal: true}
+volumes:
+  mongo-data:
+secrets:
+  mongo_root_password: {file: "${CODENAVI_STATE_ROOT}/secrets/mongo-root"}
+  mongo_app_password: {file: "${CODENAVI_STATE_ROOT}/secrets/mongo-app"}
+  session_key: {file: "${CODENAVI_STATE_ROOT}/secrets/session-key"}
+  sql_token: {file: "${CODENAVI_STATE_ROOT}/secrets/sql-token"}

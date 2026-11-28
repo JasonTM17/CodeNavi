@@ -1,0 +1,21 @@
+ARG NODE_IMAGE=node:24-bookworm-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530
+FROM ${NODE_IMAGE} AS build
+WORKDIR /app
+COPY package.json package-lock.json tsconfig.json ./
+COPY packages ./packages
+COPY backend ./backend
+COPY frontend ./frontend
+COPY problems ./problems
+COPY infra ./infra
+RUN npm ci --omit=dev && npm install --no-save typescript @types/node && npm run build
+FROM ${NODE_IMAGE}
+ARG SOURCE_COMMIT=unknown
+LABEL org.opencontainers.image.source="https://github.com/JasonTM17/CodeNavi" \
+      org.opencontainers.image.revision="${SOURCE_COMMIT}"
+WORKDIR /app
+COPY --from=build --chown=node:node /app /app
+RUN mkdir -p /data/codenavi && chown -R node:node /data/codenavi
+USER node
+ENV NODE_ENV=production CODENAVI_DATA_DIR=/data/codenavi PORT=8888 HOST=0.0.0.0
+EXPOSE 8888
+ENTRYPOINT ["node", "/app/infra/docker/web-entrypoint.mjs"]

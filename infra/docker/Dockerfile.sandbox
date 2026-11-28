@@ -1,0 +1,18 @@
+ARG NODE_IMAGE=node:24-bookworm-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530
+FROM ${NODE_IMAGE}
+ARG GO_JUDGE_VERSION=1.14.0
+ARG GO_JUDGE_SHA256=b49c711f22dfce6c2d3620ff71eb9bc284de5d474ffe73b286b7ede64d72c634
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl g++ python3 openjdk-17-jdk-headless \
+    && rm -rf /var/lib/apt/lists/* \
+    && ln -s /usr/local/bin/node /usr/bin/node
+RUN curl --fail --location --retry 3 --output /usr/local/sbin/go-judge \
+    "https://github.com/criyle/go-judge/releases/download/v${GO_JUDGE_VERSION}/go-judge_${GO_JUDGE_VERSION}_linux_amd64" \
+    && echo "${GO_JUDGE_SHA256}  /usr/local/sbin/go-judge" | sha256sum --check --strict \
+    && chmod 0755 /usr/local/sbin/go-judge
+WORKDIR /sandbox
+COPY infra/docker/sandbox-mount.yaml /sandbox/mount.yaml
+RUN dpkg-query -W > /sandbox/toolchain-packages.txt
+ENV ES_HTTP_ADDR=:5050 ES_MONITOR_ADDR=:5052 ES_ENABLE_METRICS=true \
+    ES_NO_FALLBACK=true ES_PRE_FORK=2 ES_PARALLELISM=2 ES_CONTAINER_CRED_START=20000
+EXPOSE 5050 5052
+ENTRYPOINT ["/usr/local/sbin/go-judge"]
