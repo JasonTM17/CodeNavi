@@ -1,0 +1,28 @@
+{
+  "name": "codenavi",
+  "version": "1.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "description": "CodeNavi 4-Pillar Engineering Arena (Algorithms, SQL Lab, System Design Crash Lab, Design Pattern Studio)",
+  "workspaces": [
+    "frontend",
+    "backend",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env -e \"process.env.CODENAVI_DEV_LOCAL='1'; import('./backend/src/main.ts');\"",
+    "start": "node --env-file-if-exists=.env backend/src/main.ts",
+    "build": "tsc -b --verbose",
+    "check": "node infra/scripts/check.mjs",
+    "test": "node infra/scripts/test.mjs",
+    "test:e2e": "node tests/e2e/browser-check.mjs",
+    "test:patterns:live": "node --test tests/patterns/catalog-live.integration.ts",
+    "test:sql": "node -e \"const {spawnSync}=require('node:child_process');const {existsSync}=require('node:fs');const py=existsSync('services/sql-worker/.venv/Scripts/python.exe')?'services/sql-worker/.venv/Scripts/python.exe':existsSync('services/sql-worker/.venv/bin/python')?'services/sql-worker/.venv/bin/python':'python';const r=spawnSync(py,['-m','unittest','discover','-s','tests/sql','-p','test_*.py','-v'],{stdio:'inherit',env:{...process.env,PYTHONPATH:'services/sql-worker/src'}});process.exit(r.status??1);\"",
+    "test:mongo": "node infra/scripts/mongo-integration.mjs --all"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "playwright-core": "^1.52.0",
+    "typescript": "^5.8.3"
+  }
+}

@@ -1,0 +1,48 @@
+# Dependencies & virtual environments
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Build & cache artifacts
+dist/
+.cache/
+*.tsbuildinfo
+*.js.map
+*.log
+coverage/
+.nyc_output/
+
+# Local runtime state & secrets
+.env
+.env.*
+!.env.example
+.codenavi/
+artifacts/
+backups/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local AgentKit, plans & internal workflow notes (kept on disk, excluded from git)
+/.agentkit/
+/.agents/
+/.codex/
+/.devin/
+/AGENTS.md
+/GEMINI.md
+/plans/
+/docs/handoff.md
+/docs/phase-board.md
+/docs/source-inventory.md
+/docs/requirements-traceability.md
+/docs/upstream-baseline.md
+/docs/upstream-patches.md
+/docs/specification/
+/docs/evidence/
