@@ -1,0 +1,9 @@
+{
+  "name": "@codenavi/sysdesign",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "license": "AGPL-3.0-only",
+  "description": "Deterministic discrete-tick system design crash-lab simulator, component catalog, and topology validator for CodeNavi"
+}
