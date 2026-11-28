@@ -52,6 +52,9 @@ Base: `/codenavi/api/v1`.
 | POST | `/contests/:contestId/register` | Body rỗng; idempotent theo unique `(domainId,contestId,uid)` |
 | GET | `/contests/:contestId/scoreboard` | Public ACM projection |
 | GET | `/contests/:contestId/scoreboard?full=true` | Creator/staff xem qua freeze |
+| GET | `/contests/:contestId/clarifications` | Danh sách question/announcement công khai, mới nhất trước |
+| POST | `/contests/:contestId/clarifications` | Thí sinh đã đăng ký đặt question trong lúc contest chạy; staff/creator cũng có thể phát announcement |
+| POST | `/contests/:contestId/clarifications/:clarificationId/answer` | Creator/staff trả lời công khai một question |
 | POST | `/contests/:contestId/archive` | Creator hoặc staff `rejudge`; body rỗng |
 
 Ngày giờ là ISO 8601 UTC canonical (`2026-01-01T10:00:00.000Z` hoặc không có phần milliseconds khi bằng 0). Duration hợp lệ từ 5 phút tới 30 ngày; `penaltyMinutes` là số nguyên 0–120, mặc định 20.
@@ -67,6 +70,14 @@ projection:{authoritativeRecords,replaySafe:true,source:"finished-submit-records
 
 Display name là snapshot tại thời điểm đăng ký. Projection không chứa source, testcase ẩn, diagnostic, lease hay metadata executor.
 
+## Clarification và trải nghiệm live
+
+Clarification là thông tin công khai của contest, theo mô hình DOMjudge/DMOJ nhưng chưa mở kênh private vì chưa có moderation queue. Body/answer tối đa 2000 ký tự, HTML không được render. Người học phải đăng ký và contest phải đang chạy để đặt question; trường `kind` từ client không thể leo quyền vì non-staff luôn được server ép thành `question`. Creator/staff phát `announcement` hoặc trả lời question. UI contest có countdown client-side và refresh scoreboard định kỳ khi đang mở trang; đây chỉ là presentation freshness. Mọi window, freeze, registration và ACL vẫn được server xác thực lại ở từng API request.
+
+## Leaderboard practice
+
+`/leaderboard` là projection replay-safe riêng cho luyện tập, cũng tính lại từ finished `submit` records thay vì counter. Chỉ problem public và submission public-submit được xếp hạng; run/custom-run, validation và record chưa finished không tính. Sắp xếp theo số problem distinct đã AC giảm dần, tổng submission tăng dần, `lastActivityAt` sớm hơn xếp trước, rồi `uid`. Cùng `solved` và tổng submission nhận cùng rank. Display name đến từ hồ sơ người dùng được cập nhật theo session, với fallback `User <uid>` cho dữ liệu lịch sử.
+
 ## Tính đúng đắn sau fault/rejudge
 
 Projection không lưu kết quả tích lũy. Nếu một submission bị rejudge và verdict thay đổi, lần đọc scoreboard sau phản ánh verdict authoritative mới. `createdAt` vẫn là thời điểm nộp ban đầu; rejudge không tạo lợi thế/thiệt hại về elapsed time. Nếu finalizer nhận duplicate callback và từ chối callback cũ, scoreboard không đổi vì record chỉ có một trạng thái cuối cùng.
@@ -76,5 +87,7 @@ Các index phục vụ projection:
 - `records`: `{domainId:1,'codenavi.purpose':1,pid:1,'codenavi.createdAt':1}`
 - `contests`: `{domainId:1,status:1,startAt:-1}`
 - `contest.registrations`: unique `{domainId:1,contestId:1,uid:1}` và `{domainId:1,contestId:1,joinedAt:1}`
+- `contest.clarifications`: `{domainId:1,contestId:1,createdAt:-1}`
+- `user.profiles`: unique `{domainId:1,uid:1}`
 
-Mongo concurrency/fault-injection vẫn là gate vận hành riêng. Unit/HTTP tests hiện kiểm chứng validation, ACL, registration idempotency, freeze, CE/SE non-scoring, submission sau AC, submission trước khi đăng ký, run/chưa finished bị loại và archive lifecycle.
+Mongo concurrency/fault-injection vẫn là gate vận hành riêng. Unit/HTTP tests hiện kiểm chứng validation, ACL, registration idempotency, freeze, CE/SE non-scoring, submission sau AC, submission trước khi đăng ký, run/chưa finished bị loại, clarification RBAC, leaderboard replay-safe và archive lifecycle.

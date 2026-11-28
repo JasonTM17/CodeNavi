@@ -58,6 +58,23 @@ function validateContestId(value) {
     return value;
 }
 
+function validateClarificationPayload(body, answerOnly = false) {
+    if (!plain(body)) fail('INVALID_CLARIFICATION', 400);
+    const field = answerOnly ? 'answer' : 'body';
+    const allowed = answerOnly ? new Set(['answer']) : new Set(['body', 'kind']);
+    if (Object.keys(body).some((key) => !allowed.has(key))) fail('UNEXPECTED_FIELD', 400);
+    const text = string(body[field], `CLARIFICATION_${field.toUpperCase()}`, 2000).trim();
+    if (!text) fail(`INVALID_CLARIFICATION_${field.toUpperCase()}`, 400);
+    const result = { [field]: text };
+    if (!answerOnly) {
+        if (body.kind !== undefined && !['question', 'announcement'].includes(body.kind)) {
+            fail('INVALID_CLARIFICATION_KIND', 400);
+        }
+        result.kind = body.kind === 'announcement' ? 'announcement' : 'question';
+    }
+    return result;
+}
+
 function contestState(contest, now = new Date()) {
     if (contest.status === 'archived') return 'archived';
     const current = +now;
@@ -228,6 +245,7 @@ module.exports = {
     CONTEST_ID_PATTERN,
     validateContestPayload,
     validateContestId,
+    validateClarificationPayload,
     contestState,
     projectionCutoff,
     computeScoreboard,

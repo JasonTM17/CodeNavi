@@ -13,6 +13,7 @@ import { ObjectId, type CollectionLike, type Store } from '../../repositories/st
 const require = createRequire(import.meta.url);
 const domain = require('../../domain/validation.cjs');
 const contestDomain = require('../../domain/contest.cjs');
+const leaderboardDomain = require('../../domain/leaderboard.cjs');
 
 export interface Executor {
     execute: (job: any, signal: AbortSignal) => Promise<any>;
@@ -61,12 +62,15 @@ export class CodeNaviService {
     public histories: CollectionLike<any>;
     public contests: CollectionLike<any>;
     public contestRegistrations: CollectionLike<any>;
+    public contestClarifications: CollectionLike<any>;
+    public userProfiles: CollectionLike<any>;
 
     private leaseMs: number;
     private reconcileRunning = false;
     private drainTimer: ReturnType<typeof setTimeout> | null = null;
     private reconcileInterval: ReturnType<typeof setInterval> | null = null;
     private activeWorkers = new Set<Promise<void>>();
+    private profileTouchCache = new Map<string, number>();
     private destroyed = false;
 
     public readonly store: Store;
@@ -86,6 +90,8 @@ export class CodeNaviService {
         this.histories = store.collection('record.histories');
         this.contests = store.collection('codenavi.contests');
         this.contestRegistrations = store.collection('codenavi.contest.registrations');
+        this.contestClarifications = store.collection('codenavi.contest.clarifications');
+        this.userProfiles = store.collection('codenavi.user.profiles');
         this.leaseMs = Math.max(10000, Math.min(120000, config.leaseMs || 30000));
     }
 
@@ -108,6 +114,8 @@ export class CodeNaviService {
             this.contests.createIndex({ domainId: 1, status: 1, startAt: -1 }),
             this.contestRegistrations.createIndex({ domainId: 1, contestId: 1, uid: 1 }, { unique: true }),
             this.contestRegistrations.createIndex({ domainId: 1, contestId: 1, joinedAt: 1 }),
+            this.contestClarifications.createIndex({ domainId: 1, contestId: 1, createdAt: -1 }),
+            this.userProfiles.createIndex({ domainId: 1, uid: 1 }, { unique: true }),
             this.audit.createIndex({ domainId: 1, createdAt: -1 }),
         ]);
 
@@ -437,6 +445,156 @@ export class CodeNaviService {
                 replaySafe: true,
                 source: 'finished-submit-records',
             },
+        };
+    }
+
+    async touchUser(domainId: string, user: AuthUser) {
+        if (!user?.id) return;
+        const cacheKey = `${domainId}:${user.id}`;
+        const lastTouch = this.profileTouchCache.get(cacheKey) || 0;
+        if (Date.now() - lastTouch < 5 * 60 * 1000) return;
+        this.profileTouchCache.set(cacheKey, Date.now());
+        const now = date();
+        const displayName = String(user.name || `User ${user.id}`).slice(0, 120);
+        try {
+            await this.userProfiles.updateOne(
+                { domainId, uid: user.id },
+                {
+                    $set: { displayName, lastSeenAt: now },
+                    $setOnInsert: { domainId, uid: user.id, firstSeenAt: now },
+                },
+                { upsert: true },
+            );
+        } catch {
+            this.profileTouchCache.delete(cacheKey);
+        }
+    }
+
+    async leaderboard(domainId: string, limit = 50, now = date()) {
+        const publicProblems = await this.problems
+            .find({ domainId, hidden: { $ne: true } })
+            .project({ docId: 1 })
+            .toArray();
+        const publicPids = new Set(publicProblems.map((pdoc: any) => pdoc.docId));
+        const records = await this.records
+            .find({
+                domainId,
+                'codenavi.purpose': 'submit',
+                'codenavi.lifecycle': 'finished',
+            })
+            .project({ uid: 1, pid: 1, codenavi: 1 })
+            .sort({ 'codenavi.createdAt': 1, _id: 1 })
+            .toArray();
+        const scoped = records.filter((record: any) => publicPids.has(record.pid));
+        const uids = [...new Set(scoped.map((record: any) => record.uid))];
+        const profiles = uids.length
+            ? await this.userProfiles
+                  .find({ domainId, uid: { $in: uids } })
+                  .project({ uid: 1, displayName: 1 })
+                  .toArray()
+            : [];
+        const board = leaderboardDomain.computeLeaderboard(scoped, profiles, now);
+        return {
+            generatedAt: board.generatedAt,
+            total: board.rows.length,
+            items: board.rows.slice(0, limit),
+            projection: {
+                authoritativeRecords: scoped.length,
+                replaySafe: true,
+                source: 'finished-public-submit-records',
+            },
+        };
+    }
+
+    async listClarifications(domainId: string, contestId: string, user: AuthUser | null) {
+        const contest = await this.contestById(domainId, contestId);
+        const registration = user?.id
+            ? await this.contestRegistrations.findOne({ domainId, contestId: contest._id, uid: user.id })
+            : null;
+        const canManage = !!user && (user.permissions.rejudge || contest.createdBy === user.id);
+        const items = await this.contestClarifications
+            .find({ domainId, contestId: contest._id })
+            .sort({ createdAt: -1, _id: -1 })
+            .limit(100)
+            .toArray();
+        return {
+            items,
+            canManage,
+            canAsk:
+                !!user?.id &&
+                contestDomain.contestState(contest, date()) === 'running' &&
+                (!!registration || canManage),
+        };
+    }
+
+    async createClarification(domainId: string, contestId: string, user: AuthUser, raw: any) {
+        const input = contestDomain.validateClarificationPayload(raw);
+        const contest = await this.contestById(domainId, contestId);
+        const staff = user.permissions.rejudge || contest.createdBy === user.id;
+        const kind = staff ? input.kind : 'question';
+        if (kind === 'announcement' && !staff) domain.fail('PERMISSION_DENIED', 403);
+        if (kind === 'question') {
+            if (!user.permissions.submit) domain.fail('PERMISSION_DENIED', 403);
+            if (contestDomain.contestState(contest, date()) !== 'running') domain.fail('CONTEST_NOT_RUNNING', 409);
+            if (!staff) {
+                const registration = await this.contestRegistrations.findOne({
+                    domainId,
+                    contestId: contest._id,
+                    uid: user.id,
+                });
+                if (!registration) domain.fail('PERMISSION_DENIED', 403);
+            }
+        }
+        const now = date();
+        const clarification = {
+            _id: randomUUID(),
+            domainId,
+            contestId: contest._id,
+            uid: user.id,
+            displayName: String(user.name || `User ${user.id}`).slice(0, 120),
+            kind,
+            body: input.body,
+            answer: null,
+            answeredBy: null,
+            answeredAt: null,
+            createdAt: now,
+            updatedAt: now,
+        };
+        await this.contestClarifications.insertOne(clarification);
+        await this.log(domainId, user.id, `contest.clarification.${kind}`, contest._id);
+        return clarification;
+    }
+
+    async answerClarification(domainId: string, contestId: string, clarificationId: string, user: AuthUser, raw: any) {
+        const input = contestDomain.validateClarificationPayload(raw, true);
+        contestDomain.validateContestId(clarificationId);
+        const contest = await this.contestById(domainId, contestId);
+        if (!(user.permissions.rejudge || contest.createdBy === user.id)) domain.fail('PERMISSION_DENIED', 403);
+        const clarification = await this.contestClarifications.findOne({
+            _id: clarificationId,
+            domainId,
+            contestId: contest._id,
+        });
+        if (!clarification || clarification.kind !== 'question') domain.fail('CLARIFICATION_NOT_FOUND', 404);
+        const now = date();
+        await this.contestClarifications.updateOne(
+            { _id: clarification._id, domainId, contestId: contest._id },
+            {
+                $set: {
+                    answer: input.answer,
+                    answeredBy: String(user.name || `User ${user.id}`).slice(0, 120),
+                    answeredAt: now,
+                    updatedAt: now,
+                },
+            },
+        );
+        await this.log(domainId, user.id, 'contest.clarification.answer', contest._id);
+        return {
+            ...clarification,
+            answer: input.answer,
+            answeredBy: String(user.name || `User ${user.id}`).slice(0, 120),
+            answeredAt: now,
+            updatedAt: now,
         };
     }
 

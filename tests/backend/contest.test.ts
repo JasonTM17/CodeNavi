@@ -235,6 +235,43 @@ test('contest HTTP API enforces RBAC, registration, scoreboard projection, SPA r
         const full = await admin.req('GET', `/codenavi/api/v1/contests/${contestId}/scoreboard?full=true`);
         assert.equal(full.status, 200);
 
+        const question = await alice.req('POST', `/codenavi/api/v1/contests/${contestId}/clarifications`, {
+            body: 'Khi nào công bố test mạnh?',
+            kind: 'announcement',
+        });
+        assert.equal(question.status, 201);
+        assert.equal(question.json.kind, 'question');
+        const forbiddenAnswer = await alice.req('POST', `/codenavi/api/v1/contests/${contestId}/clarifications/${question.json._id}/answer`, {
+            answer: 'Không được trả lời thay ban tổ chức',
+        });
+        assert.equal(forbiddenAnswer.status, 403);
+        const answered = await admin.req('POST', `/codenavi/api/v1/contests/${contestId}/clarifications/${question.json._id}/answer`, {
+            answer: 'Test mạnh đã có ngay từ đầu contest.',
+        });
+        assert.equal(answered.status, 200);
+        assert.equal(answered.json.answer.includes('Test mạnh'), true);
+        const announced = await admin.req('POST', `/codenavi/api/v1/contests/${contestId}/clarifications`, {
+            body: 'Không thay đổi giới hạn trong contest.',
+            kind: 'announcement',
+        });
+        assert.equal(announced.status, 201);
+        assert.equal(announced.json.kind, 'announcement');
+        const clarifications = await bob.req('GET', `/codenavi/api/v1/contests/${contestId}/clarifications`);
+        assert.equal(clarifications.status, 200);
+        assert.equal(clarifications.json.items.length, 2);
+        assert.equal(clarifications.json.items.some((item: any) => item.answer), true);
+
+        const leaderboard = await alice.req('GET', '/codenavi/api/v1/leaderboard');
+        assert.equal(leaderboard.status, 200);
+        assert.equal(leaderboard.json.projection.replaySafe, true);
+        const leaderAlice = leaderboard.json.items.find((row: any) => row.uid === 2);
+        const leaderBob = leaderboard.json.items.find((row: any) => row.uid === 3);
+        assert.equal(leaderAlice.displayName, 'Alice');
+        assert.equal(leaderAlice.solved, 1);
+        assert.equal(leaderAlice.submissions, 2);
+        assert.equal(leaderBob.rank, 1);
+        assert.equal(leaderAlice.rank, 3);
+
         const deniedArchive = await alice.req('POST', `/codenavi/api/v1/contests/${contestId}/archive`, {});
         assert.equal(deniedArchive.status, 403);
         const archived = await admin.req('POST', `/codenavi/api/v1/contests/${contestId}/archive`, {});

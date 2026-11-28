@@ -113,6 +113,8 @@ describe('Mongo-backed CodeNavi lifecycle (trusted executor only)', { concurrenc
             'codenavi.audit',
             'codenavi.contests',
             'codenavi.contest.registrations',
+            'codenavi.contest.clarifications',
+            'codenavi.user.profiles',
         ]) {
             await db.collection(name).deleteMany({});
         }
@@ -293,6 +295,22 @@ describe('Mongo-backed CodeNavi lifecycle (trusted executor only)', { concurrenc
         assert.equal(board.rows[0].problems['7'].attempts, 1);
         assert.equal(board.projection.authoritativeRecords, 1);
         assert.equal(board.projection.replaySafe, true);
+
+        const questioner = { id: 4, name: 'Mongo Questioner', permissions: { submit: true } } as any;
+        await service.registerContest('school', contest.contestId, questioner);
+        await service.touchUser('school', questioner);
+        assert.equal(await service.userProfiles.countDocuments({ domainId: 'school', uid: 4 }), 1);
+        const question = await service.createClarification('school', contest.contestId, questioner, {
+            body: 'Mongo clarification question',
+            kind: 'announcement',
+        });
+        assert.equal(question.kind, 'question');
+        const answered = await service.answerClarification('school', contest.contestId, question._id, learner, {
+            answer: 'Mongo clarification answer',
+        });
+        assert.equal(answered.answer, 'Mongo clarification answer');
+        const clarifications = await service.listClarifications('school', contest.contestId, questioner);
+        assert.equal(clarifications.items.length, 1);
     });
 
     it('owner/domain privacy and run-only progress survive real Mongo aggregation', async () => {

@@ -1062,8 +1062,24 @@ try {
         await page.goto(contestUrl);
         await page.locator('.cn-score-cell.solved').filter({ hasText: 'AC/1' }).waitFor();
         await page.getByText('Projection replay-safe', { exact: false }).waitFor();
+        await page.locator('.cn-countdown').first().waitFor();
+
+        await page.getByPlaceholder('Đặt câu hỏi công khai cho ban tổ chức…').fill('Test hidden có thay đổi không?');
+        await page.getByRole('button', { name: 'Gửi clarification', exact: true }).click();
+        await page.getByText('Test hidden có thay đổi không?', { exact: true }).waitFor();
+        await page.getByPlaceholder('Trả lời công khai…').fill('Không, test giữ nguyên trong suốt contest.');
+        await page.getByRole('button', { name: 'Trả lời', exact: true }).click();
+        await page.getByText('Không, test giữ nguyên trong suốt contest.', { exact: true }).waitFor();
+
         await noOverflow(page);
         await snapshot(page, '1440-contest-scoreboard-light');
+
+        await page.goto(`${origin}${base}/leaderboard`);
+        await page.getByRole('heading', { name: 'Bảng xếp hạng luyện tập', exact: true }).waitFor();
+        await page.getByText('Dev Engineer', { exact: true }).first().waitFor();
+        await page.getByText('Projection replay-safe', { exact: false }).waitFor();
+        await noOverflow(page);
+        await snapshot(page, '1440-leaderboard-light');
         await page.close();
     });
 

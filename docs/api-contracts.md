@@ -41,6 +41,9 @@ Successful API responses use an explicit `application/json` type and a UTF-8 Buf
 | GET | `/contests/:contestId` | Contest metadata, ACL-aware problem summaries, registration and management flags |
 | POST | `/contests/:contestId/register` | Authenticated learner registration; empty body; unique and idempotent per contest/user |
 | GET | `/contests/:contestId/scoreboard` | Replay-safe ACM projection; `?full=true` during freeze is restricted to creator/staff |
+| GET/POST | `/contests/:contestId/clarifications` | Public contest questions/announcements; creation requires contest participation unless staff |
+| POST | `/contests/:contestId/clarifications/:clarificationId/answer` | Creator/staff answers a question publicly |
+| GET | `/leaderboard` | Replay-safe practice standings from finished public `submit` records; `limit` is clamped to 1–100 |
 | POST | `/contests/:contestId/archive` | Creator or staff `rejudge`; empty body |
 
 A catalog/history page is `{items:[],total,page,pageSize:20}`. The catalog uses native problem/domain visibility, active publication, search and learning state in the database before pagination. Authoring revision metadata uses the bounded cursor contract documented below; it does not silently stop after 100 revisions.

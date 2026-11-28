@@ -151,6 +151,7 @@ export function createApp(options: AppOptions = {}) {
             const authenticated = await options.authenticate(req);
             if (authenticated) session.user = authenticated;
         }
+        if (session.user.id) await service.touchUser(session.domainId, session.user);
         const setCookieHeader = isNew
             ? `codenavi_sid=${session.sid}; HttpOnly; SameSite=Lax; Path=/`
             : undefined;
@@ -300,6 +301,12 @@ export function createApp(options: AppOptions = {}) {
             }
 
             let match: RegExpExecArray | null;
+            if (method === 'GET' && path === '/leaderboard') {
+                const limit = Math.max(1, Math.min(100, Math.floor(Number(url.searchParams.get('limit'))) || 50));
+                const result = await service.leaderboard(session.domainId, limit);
+                return sendJson(res, 200, result, baseHeaders);
+            }
+
             if (method === 'GET' && path === '/contests') {
                 const result = await service.listContests(session.domainId, session.user);
                 return sendJson(res, 200, result, baseHeaders);
@@ -337,6 +344,25 @@ export function createApp(options: AppOptions = {}) {
                     match[1],
                     includeFrozenOut,
                 );
+                return sendJson(res, 200, result, baseHeaders);
+            }
+
+            if (method === 'GET' && (match = /^\/contests\/([^/]+)\/clarifications$/.exec(path))) {
+                const result = await service.listClarifications(session.domainId, match[1], session.user);
+                return sendJson(res, 200, result, baseHeaders);
+            }
+
+            if (method === 'POST' && (match = /^\/contests\/([^/]+)\/clarifications$/.exec(path))) {
+                rateLimiter.check(`contest-clarify:${session.user.id}`, 60, 10);
+                const body = await readJsonBody(req, 16 * 1024);
+                const result = await service.createClarification(session.domainId, match[1], session.user, body);
+                return sendJson(res, 201, result, baseHeaders);
+            }
+
+            if (method === 'POST' && (match = /^\/contests\/([^/]+)\/clarifications\/([^/]+)\/answer$/.exec(path))) {
+                rateLimiter.check(`contest-answer:${session.user.id}`, 60, 20);
+                const body = await readJsonBody(req, 16 * 1024);
+                const result = await service.answerClarification(session.domainId, match[1], match[2], session.user, body);
                 return sendJson(res, 200, result, baseHeaders);
             }
 
@@ -705,6 +731,7 @@ export function createApp(options: AppOptions = {}) {
                 /^\/codenavi\/problems\/\d+$/.test(pathname) ||
                 pathname === '/codenavi/contests' ||
                 /^\/codenavi\/contests\/[a-f0-9-]{36}$/.test(pathname) ||
+                pathname === '/codenavi/leaderboard' ||
                 pathname === '/codenavi/author' ||
                 pathname === '/codenavi/history'
             ) {

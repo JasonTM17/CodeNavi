@@ -1,4 +1,4 @@
-import { el, button, empty, showTable, notice, markdown } from '../../core/dom.mjs';
+import { el, button, empty, showTable, notice, markdown, select } from '../../core/dom.mjs';
 import { t, getLocale, errorMessage } from '../../core/i18n.mjs';
 import { api, base, clientState, freshSession } from '../../core/api.mjs';
 
@@ -215,11 +215,178 @@ function scoreboardTable(detail, board) {
     return showTable(headers, rows);
 }
 
+function projectionMeta(board) {
+    return el('p', {
+        class: 'cn-result-meta',
+        text: t(
+            `Projection replay-safe từ ${board.projection.authoritativeRecords} submit đã hoàn tất.`,
+            `Replay-safe projection from ${board.projection.authoritativeRecords} finished submissions.`,
+        ),
+    });
+}
+
+function durationText(ms) {
+    const totalMinutes = Math.max(0, Math.floor(ms / 60000));
+    const days = Math.floor(totalMinutes / 1440);
+    const hours = Math.floor((totalMinutes % 1440) / 60);
+    const minutes = totalMinutes % 60;
+    if (days) return `${days}d ${hours}h`;
+    if (hours) return `${hours}h ${minutes}m`;
+    return `${minutes}m`;
+}
+
+function contestCountdown(detail) {
+    const node = el('span', { class: 'cn-countdown' });
+    const update = () => {
+        const now = Date.now();
+        const starts = +new Date(detail.startAt);
+        const ends = +new Date(detail.endAt);
+        if (now < starts) {
+            node.textContent = t(`Bắt đầu sau ${durationText(starts - now)}`, `Starts in ${durationText(starts - now)}`);
+        } else if (now < ends) {
+            node.textContent = t(`Còn ${durationText(ends - now)}`, `${durationText(ends - now)} left`);
+        } else {
+            node.textContent = t('Đã kết thúc', 'Ended');
+        }
+    };
+    update();
+    const timer = setInterval(() => {
+        if (!node.isConnected) {
+            clearInterval(timer);
+            return;
+        }
+        update();
+    }, 1000);
+    return node;
+}
+
+function refreshScoreboard(host, detail, contestId) {
+    const timer = setInterval(async () => {
+        if (!host.isConnected) {
+            clearInterval(timer);
+            return;
+        }
+        if (document.hidden) return;
+        try {
+            const board = await api(`/contests/${contestId}/scoreboard`);
+            host.replaceChildren(scoreboardTable(detail, board), projectionMeta(board));
+        } catch {
+            /* polling retries on the next tick */
+        }
+    }, 20000);
+}
+
+function clarificationCard(item, canManage, contestId, main) {
+    const children = [
+        el('div', { class: 'cn-clarification-meta' }, [
+            el('span', {
+                class: `cn-clarification-kind ${item.kind}`,
+                text: item.kind === 'announcement' ? t('Thông báo', 'Announcement') : t('Hỏi đáp', 'Question'),
+            }),
+            el('strong', { text: item.displayName || `User #${item.uid}` }),
+            el('span', { text: formatDate(item.createdAt) }),
+        ]),
+        el('p', { class: 'cn-clarification-body', text: item.body }),
+    ];
+    if (item.answer) {
+        children.push(el('div', { class: 'cn-clarification-answer' }, [
+            el('strong', { text: t(`Ban tổ chức (${item.answeredBy}):`, `Contest staff (${item.answeredBy}):`) }),
+            el('p', { text: item.answer }),
+        ]));
+    } else if (canManage && item.kind === 'question') {
+        const answer = el('textarea', {
+            class: 'cn-input cn-clarification-input',
+            rows: 2,
+            maxlength: 2000,
+            placeholder: t('Trả lời công khai…', 'Public answer…'),
+        });
+        children.push(el('form', {
+            class: 'cn-clarification-answer-form',
+            onsubmit: async (event) => {
+                event.preventDefault();
+                try {
+                    await api(`/contests/${contestId}/clarifications/${item._id}/answer`, { answer: answer.value });
+                    notice(t('Đã gửi câu trả lời.', 'Answer published.'));
+                    await renderContestDetailView(main, contestId);
+                } catch (error) {
+                    notice(errorMessage(error), true);
+                }
+            },
+        }, [
+            answer,
+            el('button', { class: 'cn-button small', type: 'submit', text: t('Trả lời', 'Answer') }),
+        ]));
+    }
+    return el('article', { class: 'cn-clarification-card' }, children);
+}
+
+function clarificationsPanel(contestId, data, main) {
+    const section = el('section', { class: 'cn-clarifications' }, [
+        el('h2', { text: t('Clarifications', 'Clarifications') }),
+        el('p', {
+            class: 'cn-result-meta',
+            text: t(
+                'Câu hỏi và trả lời trong contest này đều công khai; không gửi source code hay dữ liệu riêng tư.',
+                'Contest questions and answers are public; do not include source code or private data.',
+            ),
+        }),
+    ]);
+    if (data.canAsk) {
+        const body = el('textarea', {
+            class: 'cn-input cn-clarification-input',
+            rows: 3,
+            maxlength: 2000,
+            required: true,
+            placeholder: t('Đặt câu hỏi công khai cho ban tổ chức…', 'Ask contest staff a public question…'),
+        });
+        const kind = select(
+            [
+                ['question', t('Câu hỏi', 'Question')],
+                ['announcement', t('Thông báo', 'Announcement')],
+            ],
+            'question',
+            t('Loại clarification', 'Clarification type'),
+        );
+        section.append(el('form', {
+            class: 'cn-clarification-form',
+            onsubmit: async (event) => {
+                event.preventDefault();
+                try {
+                    await api(`/contests/${contestId}/clarifications`, {
+                        body: body.value,
+                        kind: data.canManage ? kind.value : 'question',
+                    });
+                    notice(t('Đã gửi clarification.', 'Clarification published.'));
+                    await renderContestDetailView(main, contestId);
+                } catch (error) {
+                    notice(errorMessage(error), true);
+                }
+            },
+        }, [
+            el('div', {
+                class: `cn-clarification-compose${data.canManage ? '' : ' single'}`,
+            }, [body, ...(data.canManage ? [kind] : [])]),
+            el('button', { class: 'cn-button primary', type: 'submit', text: t('Gửi clarification', 'Post clarification') }),
+        ]));
+    }
+    if (!data.items?.length) {
+        section.append(empty(
+            t('Chưa có clarification', 'No clarifications yet'),
+            t('Thông báo và câu trả lời của ban tổ chức sẽ xuất hiện tại đây.', 'Contest announcements and staff answers will appear here.'),
+        ));
+    } else {
+        section.append(el('div', { class: 'cn-clarification-list' },
+            data.items.map((item) => clarificationCard(item, data.canManage, contestId, main))));
+    }
+    return section;
+}
+
 export async function renderContestDetailView(main, contestId) {
     document.querySelector('[data-nav=contests]')?.setAttribute('aria-current', 'page');
-    const [detail, board] = await Promise.all([
+    const [detail, board, clarifications] = await Promise.all([
         api(`/contests/${contestId}`),
         api(`/contests/${contestId}/scoreboard`),
+        api(`/contests/${contestId}/clarifications`),
     ]);
     const section = el('section', { class: 'cn-contest-section' });
     const actions = el('div', { class: 'cn-contest-actions' });
@@ -266,6 +433,7 @@ export async function renderContestDetailView(main, contestId) {
                     el('span', { text: `${formatDate(detail.startAt)} → ${formatDate(detail.endAt)}` }),
                     el('span', { text: t(`${detail.participantCount} thí sinh`, `${detail.participantCount} participants`) }),
                     el('span', { text: t(`Phạt ${detail.penaltyMinutes} phút/lượt sai`, `${detail.penaltyMinutes} penalty minutes per wrong try`) }),
+                    contestCountdown(detail),
                 ]),
             ]),
             actions,
@@ -285,16 +453,14 @@ export async function renderContestDetailView(main, contestId) {
             ),
         }));
     }
+    const scoreboardHost = el('div', {}, [scoreboardTable(detail, board), projectionMeta(board)]);
     section.append(
         el('h2', { text: t('Bảng điểm', 'Scoreboard') }),
-        scoreboardTable(detail, board),
-        el('p', {
-            class: 'cn-result-meta',
-            text: t(
-                `Projection replay-safe từ ${board.projection.authoritativeRecords} submit đã hoàn tất.`,
-                `Replay-safe projection from ${board.projection.authoritativeRecords} finished submissions.`,
-            ),
-        }),
+        scoreboardHost,
+        clarificationsPanel(contestId, clarifications, main),
     );
     main.replaceChildren(section);
+    if (detail.state === 'running' || detail.state === 'upcoming') {
+        refreshScoreboard(scoreboardHost, detail, contestId);
+    }
 }

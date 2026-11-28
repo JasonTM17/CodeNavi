@@ -18,7 +18,7 @@ CodeNavi được xây dựng theo kiến trúc **standalone full-stack monorepo
    - Bộ phân tích cấu trúc 4 ngôn ngữ theo máy trạng thái (`packages/judge-patterns/`) phát hiện anti-pattern (`forbid_type_dispatch`, `forbid_concrete_coupling`, `require_declarations`, `require_delegation`, `require_encapsulation`).
    - Harness **3 pha trong một lượt chạy** (`Phase A` chức năng, `Phase B` bất biến vòng đời, `Phase C` **OCP Extensibility Probe** ẩn chỉ chạy khi `submit`/`validate`) kèm 128-bit nonce sentinel.
 
-Ngoài luyện tập tự do, CodeNavi có **ACM Contest** với đăng ký thí sinh, freeze scoreboard và bảng điểm replay-safe tính lại từ authoritative finished submit records (không counter có thể bị cộng trùng). Xem [docs/contest-projection.md](docs/contest-projection.md).
+Ngoài luyện tập tự do, CodeNavi có **ACM Contest** với đăng ký thí sinh, freeze scoreboard, clarification/announcement công khai, countdown/live refresh và **practice leaderboard** replay-safe — cả hai projection đều tính lại từ authoritative finished submit records (không counter có thể bị cộng trùng). Xem [docs/contest-projection.md](docs/contest-projection.md) và [docs/foreign-oj-benchmark.md](docs/foreign-oj-benchmark.md).
 
 ## Cấu trúc mã nguồn
 
