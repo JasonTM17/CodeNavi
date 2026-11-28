@@ -87,6 +87,20 @@ export function errorMessage(e) {
             'Sơ đồ kiến trúc JSON chưa hợp lệ.',
             'Architecture topology JSON is invalid.',
         ),
+        CONTEST_NOT_FOUND: t('Contest không tồn tại hoặc đã lưu trữ.', 'Contest not found or archived.'),
+        CONTEST_ENDED: t('Contest đã kết thúc, không thể đăng ký.', 'The contest has ended; registration is closed.'),
+        CONTEST_PROBLEM_UNAVAILABLE: t(
+            'Một hoặc nhiều bài trong contest chưa public hoặc không khả dụng.',
+            'One or more contest problems are not publicly available.',
+        ),
+        INVALID_CONTEST_WINDOW: t(
+            'Khoảng thời gian contest chưa hợp lệ.',
+            'The contest time window is invalid.',
+        ),
+        INVALID_CONTEST_FREEZE: t(
+            'Thời điểm đóng bảng điểm phải nằm trong contest.',
+            'The scoreboard freeze time must be inside the contest window.',
+        ),
     };
     return (
         map[e?.code] ||

@@ -299,13 +299,66 @@ export function createApp(options: AppOptions = {}) {
                 );
             }
 
+            let match: RegExpExecArray | null;
+            if (method === 'GET' && path === '/contests') {
+                const result = await service.listContests(session.domainId, session.user);
+                return sendJson(res, 200, result, baseHeaders);
+            }
+
+            if (method === 'POST' && path === '/contests') {
+                requirePerm(session.user.permissions.publish && session.user.permissions.readProblemData);
+                rateLimiter.check(`contest-create:${session.user.id}`, 60, 5);
+                const body = await readJsonBody(req, 64 * 1024);
+                const result = await service.createContest(session.domainId, session.user.id, body);
+                return sendJson(res, 201, result, baseHeaders);
+            }
+
+            if (method === 'GET' && (match = /^\/contests\/([^/]+)$/.exec(path))) {
+                const result = await service.contestDetail(session.domainId, match[1], session.user);
+                return sendJson(res, 200, result, baseHeaders);
+            }
+
+            if (method === 'POST' && (match = /^\/contests\/([^/]+)\/register$/.exec(path))) {
+                rateLimiter.check(`contest-register:${session.user.id}`, 60, 20);
+                const body = await readJsonBody(req, 16 * 1024);
+                if (Object.keys(body).length) domain.fail('UNEXPECTED_FIELD', 400);
+                const result = await service.registerContest(session.domainId, match[1], session.user);
+                return sendJson(res, 200, result, baseHeaders);
+            }
+
+            if (method === 'GET' && (match = /^\/contests\/([^/]+)\/scoreboard$/.exec(path))) {
+                const contest = await service.contestById(session.domainId, match[1]);
+                const includeFrozenOut = url.searchParams.get('full') === 'true';
+                if (includeFrozenOut) {
+                    requirePerm(session.user.permissions.rejudge || contest.createdBy === session.user.id);
+                }
+                const result = await service.contestScoreboard(
+                    session.domainId,
+                    match[1],
+                    includeFrozenOut,
+                );
+                return sendJson(res, 200, result, baseHeaders);
+            }
+
+            if (method === 'POST' && (match = /^\/contests\/([^/]+)\/archive$/.exec(path))) {
+                requirePerm(session.user.permissions.publish);
+                const body = await readJsonBody(req, 16 * 1024);
+                if (Object.keys(body).length) domain.fail('UNEXPECTED_FIELD', 400);
+                const result = await service.archiveContest(
+                    session.domainId,
+                    match[1],
+                    session.user.id,
+                    session.user.permissions.rejudge,
+                );
+                return sendJson(res, 200, result, baseHeaders);
+            }
+
             if (method === 'GET' && path === '/problems') {
                 const queryObj = Object.fromEntries(url.searchParams.entries());
                 const result = await service.catalog(session.domainId, session.user, queryObj);
                 return sendJson(res, 200, result, baseHeaders);
             }
 
-            let match: RegExpExecArray | null;
             if (method === 'GET' && (match = /^\/problems\/([^/]+)$/.exec(path))) {
                 const problemId = positiveInt(match[1], 'PROBLEM_ID');
                 const pdoc = await authorizeProblem(problemId, session.user);
@@ -409,7 +462,6 @@ export function createApp(options: AppOptions = {}) {
                         ownRecentSubmissions: queue,
                         activeValidations,
                         limitations: [
-                            'CONTEST_PROJECTION_NOT_CERTIFIED',
                             ...(!capabilities.some((c) => c.customRunAvailable) ? ['CUSTOM_INPUT_NOT_CERTIFIED'] : []),
                         ],
                     },
@@ -651,6 +703,8 @@ export function createApp(options: AppOptions = {}) {
                 pathname === '/codenavi' ||
                 pathname === '/codenavi/' ||
                 /^\/codenavi\/problems\/\d+$/.test(pathname) ||
+                pathname === '/codenavi/contests' ||
+                /^\/codenavi\/contests\/[a-f0-9-]{36}$/.test(pathname) ||
                 pathname === '/codenavi/author' ||
                 pathname === '/codenavi/history'
             ) {
