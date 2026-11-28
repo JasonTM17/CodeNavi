@@ -1,37 +1,69 @@
-import { el, empty, showTable } from '../../core/dom.mjs';
-import { t, getLocale } from '../../core/i18n.mjs';
+import { el, empty, showTable, button, formatDateTime, setActiveNav, skeleton } from '../../core/dom.mjs';
+
+import { t, errorMessage } from '../../core/i18n.mjs';
+
 import { api } from '../../core/api.mjs';
 
-function formatDate(value) {
-    if (!value) return '—';
-    return new Intl.DateTimeFormat(getLocale() === 'vi' ? 'vi-VN' : 'en-US', {
-        dateStyle: 'short',
-        timeStyle: 'short',
-        timeZone: 'Asia/Ho_Chi_Minh',
-    }).format(new Date(value));
+// Skeleton rows are unstyled in the stylesheets, so give them a minimal local
+// treatment (token colors only) to make loading visible in both themes.
+function decorateSkeleton(node) {
+    for (const row of node.children) {
+        row.style.height = '16px';
+        row.style.marginBottom = 'var(--space-2)';
+        row.style.borderRadius = 'var(--radius-sm)';
+        row.style.background = 'color-mix(in srgb, var(--line) 55%, transparent)';
+    }
+    return node;
 }
 
 export async function renderLeaderboardView(main) {
-    document.querySelector('[data-nav=leaderboard]')?.setAttribute('aria-current', 'page');
-    const data = await api('/leaderboard');
+    setActiveNav('leaderboard');
+
+    // S2-style guard: last-issued load wins; dispose() aborts in-flight work.
+    let requestSeq = 0;
+    let activeController = null;
+
     const section = el('section', { class: 'cn-leaderboard-section' }, [
-        el('p', { class: 'cn-eyebrow', text: 'RANKING' }),
         el('h1', { text: t('Bảng xếp hạng luyện tập', 'Practice leaderboard') }),
-        el('p', {
-            class: 'cn-lead',
-            text: t(
-                'Xếp hạng theo số bài public đã AC, tính lại từ các submit đã hoàn tất; Run và validation không được tính.',
-                'Ranked by distinct accepted public problems, recomputed from finished submissions; runs and validation jobs are excluded.',
-            ),
-        }),
     ]);
-    if (!data.items?.length) {
-        section.append(empty(
-            t('Chưa có dữ liệu xếp hạng', 'No ranking data yet'),
-            t('Hãy nộp một lời giải AC cho bài public để xuất hiện tại đây.', 'Submit an accepted solution to a public problem to appear here.'),
-        ));
-    } else {
-        section.append(
+    const content = el('div');
+    section.append(content);
+    main.replaceChildren(section);
+
+    async function load() {
+        const requestId = ++requestSeq;
+        activeController?.abort();
+        const controller = new AbortController();
+        activeController = controller;
+
+        content.setAttribute('aria-busy', 'true');
+        content.replaceChildren(decorateSkeleton(skeleton('table')));
+        try {
+            const data = await api('/leaderboard', undefined, { signal: controller.signal });
+            if (requestId !== requestSeq || controller.signal.aborted) return;
+            content.removeAttribute('aria-busy');
+            renderData(data);
+        } catch (e) {
+            if (requestId !== requestSeq || controller.signal.aborted) return;
+            content.removeAttribute('aria-busy');
+            content.replaceChildren(
+                empty(t('Không tải được bảng xếp hạng', 'Could not load the leaderboard'), errorMessage(e)),
+                el('p', {}, [button(t('Thử lại', 'Retry'), () => load())]),
+            );
+        }
+    }
+
+    function renderData(data) {
+        if (!data.items?.length) {
+            content.replaceChildren(
+                empty(
+                    t('Chưa có dữ liệu xếp hạng', 'No ranking data yet'),
+                    t('Hãy nộp một lời giải AC cho bài public để xuất hiện tại đây.', 'Submit an accepted solution to a public problem to appear here.'),
+                ),
+            );
+            return;
+        }
+        content.replaceChildren(
             showTable(
                 [
                     '#',
@@ -52,17 +84,27 @@ export async function renderLeaderboardView(main) {
                     el('td', {}, [el('strong', { class: 'cn-leader-solved', text: String(row.solved) })]),
                     el('td', { text: String(row.submissions) }),
                     el('td', { text: `${row.acceptanceRate}%` }),
-                    el('td', { text: formatDate(row.lastActivityAt) }),
+                    // D1: shared locale-aware formatter instead of a local Intl copy.
+                    el('td', { text: formatDateTime(row.lastActivityAt) }),
                 ])),
             ),
             el('p', {
                 class: 'cn-result-meta',
                 text: t(
-                    `Projection replay-safe từ ${data.projection.authoritativeRecords} submit public đã hoàn tất.`,
-                    `Replay-safe projection from ${data.projection.authoritativeRecords} finished public submissions.`,
+                    `Projection replay-safe từ ${data.projection?.authoritativeRecords ?? 0} submit public đã hoàn tất.`,
+                    `Replay-safe projection from ${data.projection?.authoritativeRecords ?? 0} finished public submissions.`,
                 ),
             }),
         );
     }
-    main.replaceChildren(section);
+
+    await load();
+
+    // L1 dispose contract: the in-place router calls this before swapping views.
+    return {
+        dispose() {
+            requestSeq++; // invalidate any in-flight load
+            activeController?.abort();
+        },
+    };
 }

@@ -4,6 +4,7 @@ import {
     starGlyphs,
     filterCatalogItems,
 } from '../../core/state.mjs';
+
 import {
     el,
     button,
@@ -12,21 +13,79 @@ import {
     tags,
     difficulty,
     showTable,
+    pagination,
+    setActiveNav,
+    skeleton,
 } from '../../core/dom.mjs';
+
 import { t, MODE_LABELS, RUNTIME_LABELS, errorMessage } from '../../core/i18n.mjs';
-import { api, base, clientState } from '../../core/api.mjs';
+
+import { api, base } from '../../core/api.mjs';
+
+// Idea 15: search input is debounced before it triggers a reload.
+const SEARCH_DEBOUNCE_MS = 250;
+const PAGE_SIZE = 20;
+// P7/L3: the backend /problems endpoint has a fixed pageSize of 20 and ignores a
+// ?pageSize override, so the capped fallback is a small bounded page batch
+// (4 pages cover all 67 seeded problems) issued as ONE parallel batch instead of
+// the old 10-page fan-out. The first request still asks for pageSize=200 so a
+// backend that learns the param gets a single capped request.
+const CLIENT_PAGE_CAP = 4;
+
+// A16: the progress cell keeps its visible glyph as the only DOM text and carries
+// a localized accessible name via role="img" + aria-label on the glyph span.
+const PROGRESS_META = {
+    solved: { glyph: '✓', vi: 'Đã giải', en: 'Solved' },
+    attempted: { glyph: '◔', vi: 'Đã thử', en: 'Attempted' },
+    unattempted: { glyph: '—', vi: 'Chưa làm', en: 'Not started' },
+};
+
+// Idea 15: multi-field fuzzy match — every whitespace token of the query must hit
+// the problem id, title or tags haystack (title-only matching lives in state.mjs).
+function matchesQuery(p, qText) {
+    const tokens = String(qText || '').toLowerCase().split(/\s+/).filter(Boolean);
+    if (!tokens.length) return true;
+    const haystack = `${p.problemId ?? ''} ${p.title ?? ''} ${(p.tags || []).join(' ')}`.toLowerCase();
+    return tokens.every((token) => haystack.includes(token));
+}
+
+// Skeleton rows are unstyled in the stylesheets, so give them a minimal local
+// treatment (token colors only) to make loading visible in both themes.
+function decorateSkeleton(node) {
+    for (const row of node.children) {
+        row.style.height = '16px';
+        row.style.marginBottom = 'var(--space-2)';
+        row.style.borderRadius = 'var(--radius-sm)';
+        row.style.background = 'color-mix(in srgb, var(--line) 55%, transparent)';
+    }
+    return node;
+}
 
 export async function renderCatalogView(main) {
-    document.querySelector('[data-nav=practice]')?.setAttribute('aria-current', 'page');
+
+    setActiveNav('practice');
     const query = new URLSearchParams(location.search);
     let activeTrack = query.get('track') || (query.get('mode') ? problemTrack(query.get('mode')) : '');
     if (!TRACKS.some((tr) => tr.id === activeTrack)) activeTrack = '';
+
+    // S2: monotonically increasing request id + AbortController — the last-issued
+    // load wins and every stale response is dropped before it touches the DOM.
+    let requestSeq = 0;
+    let activeController = null;
+    let searchTimer = null;
 
     const q = el('input', {
         class: 'cn-input cn-search',
         placeholder: t('Tìm tên bài…', 'Search problem titles…'),
         value: query.get('q') || '',
         'aria-label': t('Tìm bài', 'Search problems'),
+        oninput: () => {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => {
+                query.set('page', '1');
+                load({ push: true });
+            }, SEARCH_DEBOUNCE_MS);
+        },
     });
     const mode = select(
         [['', t('Tất cả dạng bài', 'All modes')], ...Object.entries(MODE_LABELS)],
@@ -41,7 +100,7 @@ export async function renderCatalogView(main) {
             ['hard', t('Nâng cao', 'Hard')],
         ],
         query.get('difficulty') || '',
-        'Difficulty',
+        t('Độ khó', 'Difficulty'),
     );
     const progress = select(
         [
@@ -51,7 +110,7 @@ export async function renderCatalogView(main) {
             ['solved', t('Đã giải', 'Solved')],
         ],
         query.get('progress') || '',
-        'Progress',
+        t('Tiến độ', 'Progress'),
     );
     const runtimeFilter = select(
         [
@@ -65,7 +124,7 @@ export async function renderCatalogView(main) {
         class: 'cn-input',
         placeholder: t('Nhãn chủ đề', 'Topic tag'),
         value: query.get('tag') || '',
-        'aria-label': 'Tag',
+        'aria-label': t('Nhãn chủ đề', 'Tag'),
         size: 12,
     });
 
@@ -95,7 +154,7 @@ export async function renderCatalogView(main) {
                     }
                     query.set('page', '1');
                     syncTabs();
-                    load();
+                    load({ push: true });
                 },
             },
             [
@@ -126,10 +185,11 @@ export async function renderCatalogView(main) {
             class: 'cn-filters',
             onsubmit: (event) => {
                 event.preventDefault();
+                clearTimeout(searchTimer);
                 if (mode.value) activeTrack = problemTrack(mode.value);
                 syncTabs();
                 query.set('page', '1');
-                load();
+                load({ push: true });
             },
         },
         [
@@ -145,49 +205,15 @@ export async function renderCatalogView(main) {
     const results = el('div');
     content.append(trackTabs, kpiStrip, form, results);
 
-    const side = el('aside', { class: 'cn-side' }, [
-        el('div', { class: 'cn-side-title', text: t('4 Trụ cột học tập', '4 Learning Pillars') }),
-        el('a', { href: base, text: t('Tất cả bài tập (67)', 'All problems (67)') }),
-        el('a', { href: `${base}?track=algorithm`, text: t('Thuật toán (20)', 'Algorithms (20)') }),
-        el('a', { href: `${base}?mode=sql_query`, text: 'SQL Lab (20)' }),
-        el('a', { href: `${base}?mode=system_design`, text: 'System Design (12)' }),
-        el('a', { href: `${base}?mode=design_pattern`, text: 'Design Patterns (15)' }),
-        el('div', {
-            class: 'cn-side-title',
-            style: 'margin-top:16px',
-            text: t('Không gian của bạn', 'Your workspace'),
-        }),
-        el('a', { href: `${base}/history`, text: t('Lịch sử của tôi', 'My submissions') }),
-    ]);
-    if (clientState.session?.permissions?.author) {
-        side.append(
-            el('a', { href: `${base}/author`, text: t('Biên soạn đề', 'Author problems') }),
-        );
-    }
-    side.append(
-        el('p', {
-            text: t(
-                'Chọn trụ cột phù hợp, rèn tư duy hệ thống và kiểm chứng lời giải.',
-                'Pick a pillar, design cleanly, and verify every edge case.',
-            ),
-        }),
-    );
-
     main.replaceChildren(
-        el('section', { class: 'cn-hero' }, [
-            el('p', { class: 'cn-eyebrow', text: 'ALGORITHMS · SQL · SYSTEM DESIGN · PATTERNS' }),
-            el('h1', {
-                text: t('Mỗi bài toán, một bước tiến.', 'Make progress, one problem at a time.'),
-            }),
-            el('p', {
-                class: 'cn-lead',
-                text: t(
-                    'Đấu trường 4 trụ cột: Thuật toán, SQL Lab, System Design Crash Lab và Design Pattern Studio trong một không gian thống nhất.',
-                    '4-Pillar Engineering Arena: Algorithms, SQL Lab, System Design Crash Lab, and Design Pattern Studio in one unified workspace.',
-                ),
-            }),
+        el('div', { class: 'cn-catalog' }, [
+            el('div', { class: 'cn-catalog-bar' }, [
+                // A10: the catalog landing title is a real h1 (class kept for styling/e2e).
+                el('h1', { class: 'cn-side-title', text: t('Kho bài tập', 'Problem catalog') }),
+                kpiStrip,
+            ]),
+            content,
         ]),
-        el('div', { class: 'cn-catalog' }, [side, content]),
     );
 
     function renderKpis(items, totalCount) {
@@ -218,7 +244,8 @@ export async function renderCatalogView(main) {
         );
     }
 
-    async function load() {
+    async function load({ push = false } = {}) {
+        // Keep the ?track/?q/?mode/... param names identical (e2e depends on ?page/?q).
         for (const [key, value] of Object.entries({
             track: activeTrack,
             q: q.value,
@@ -230,8 +257,18 @@ export async function renderCatalogView(main) {
         })) {
             value ? query.set(key, value) : query.delete(key);
         }
-        history.replaceState(null, '', `${base}?${query}`);
-        results.replaceChildren(empty(t('Đang tải…', 'Loading…'), ''));
+        // R5: user-initiated filter changes push a history entry; the initial load
+        // only replaces. popstate re-renders via the phase-02 router.
+        const qs = query.toString();
+        history[push ? 'pushState' : 'replaceState'](null, '', qs ? `${base}?${qs}` : base);
+
+        const requestId = ++requestSeq;
+        activeController?.abort();
+        const controller = new AbortController();
+        activeController = controller;
+
+        results.setAttribute('aria-busy', 'true');
+        results.replaceChildren(decorateSkeleton(skeleton('table')));
         try {
             const apiParams = new URLSearchParams();
             for (const key of ['q', 'mode', 'difficulty', 'progress', 'tag', 'page']) {
@@ -241,26 +278,33 @@ export async function renderCatalogView(main) {
             if (activeTrack === 'system_design' && !apiParams.get('mode')) apiParams.set('mode', 'system_design');
             if (activeTrack === 'design_pattern' && !apiParams.get('mode')) apiParams.set('mode', 'design_pattern');
 
+            const qText = (q.value || '').trim();
+            // Client-side filtering is needed for the runtime filter (no server
+            // param), for multi-field search (server q is title-only) and for the
+            // algorithm track without an explicit mode.
             const needsClientFilter =
-                (activeTrack === 'algorithm' && !mode.value) || Boolean(runtimeFilter.value);
+                Boolean(runtimeFilter.value) || Boolean(qText) || (activeTrack === 'algorithm' && !mode.value);
             let data;
             if (!needsClientFilter) {
-                data = await api(`/problems?${apiParams}`);
+                data = await api(`/problems?${apiParams}`, undefined, { signal: controller.signal });
             } else {
-                const baseParams = new URLSearchParams(apiParams);
-                baseParams.set('page', '1');
-                const first = await api(`/problems?${baseParams}`);
+                // q/tag/runtime are matched locally, so they must not narrow the fetch.
+                for (const key of ['q', 'tag', 'runtime']) apiParams.delete(key);
+                const firstParams = new URLSearchParams(apiParams);
+                firstParams.set('page', '1');
+                // Single capped request attempt (P7); backends with a fixed pageSize ignore it.
+                firstParams.set('pageSize', '200');
+                const first = await api(`/problems?${firstParams}`, undefined, { signal: controller.signal });
                 const allItems = [...(first.items || [])];
-                const totalPages = Math.min(
-                    10,
-                    Math.ceil((first.total || allItems.length) / (first.pageSize || 20)),
-                );
-                if (totalPages > 1) {
+                const fetchedPageSize = first.pageSize || PAGE_SIZE;
+                const total = Number.isFinite(first.total) ? first.total : allItems.length;
+                const totalPages = Math.min(CLIENT_PAGE_CAP, Math.max(1, Math.ceil(total / fetchedPageSize)));
+                if (totalPages > 1 && allItems.length < total) {
                     const rest = await Promise.all(
                         Array.from({ length: totalPages - 1 }, (_, i) => {
-                            const p = new URLSearchParams(baseParams);
+                            const p = new URLSearchParams(apiParams);
                             p.set('page', String(i + 2));
-                            return api(`/problems?${p}`);
+                            return api(`/problems?${p}`, undefined, { signal: controller.signal }).catch(() => ({ items: [] }));
                         }),
                     );
                     for (const pageData of rest) allItems.push(...(pageData.items || []));
@@ -271,18 +315,18 @@ export async function renderCatalogView(main) {
                     difficulty: level.value,
                     progress: progress.value,
                     runtime: runtimeFilter.value,
-                    q: q.value,
                     tag: tag.value,
-                });
+                }).filter((p) => matchesQuery(p, qText));
                 const curPage = Math.max(1, Number(query.get('page')) || 1);
-                const pageSize = 20;
                 data = {
-                    items: filtered.slice((curPage - 1) * pageSize, curPage * pageSize),
+                    items: filtered.slice((curPage - 1) * PAGE_SIZE, curPage * PAGE_SIZE),
                     total: filtered.length,
                     page: curPage,
-                    pageSize,
+                    pageSize: PAGE_SIZE,
                 };
             }
+            if (requestId !== requestSeq || controller.signal.aborted) return; // stale response
+            results.removeAttribute('aria-busy');
 
             if (!data.items.length) {
                 renderKpis([], 0);
@@ -313,11 +357,15 @@ export async function renderCatalogView(main) {
                 if (p.mode === 'design_pattern' && p.patternFamily) {
                     subBadges.push(el('span', { class: 'cn-tag accent', text: p.patternFamily }));
                 }
+                const meta = PROGRESS_META[p.progress] || { glyph: '—', vi: String(p.progress || ''), en: String(p.progress || '') };
                 return el('tr', { 'data-problem-id': String(p.problemId), 'data-mode': p.mode }, [
-                    el('td', {
-                        text: p.progress === 'solved' ? '✓' : p.progress === 'attempted' ? '◔' : '—',
-                        'aria-label': p.progress,
-                    }),
+                    el('td', {}, [
+                        el('span', {
+                            role: 'img',
+                            'aria-label': t(meta.vi, meta.en),
+                            text: meta.glyph,
+                        }),
+                    ]),
                     el('td', {}, [
                         el('div', { class: 'cn-title-row' }, [
                             el('a', {
@@ -335,39 +383,42 @@ export async function renderCatalogView(main) {
                 ]);
             });
             const page = data.page || 1;
-            const pages = Math.max(1, Math.ceil(data.total / (data.pageSize || 20)));
-            const prev = button('←', () => {
-                query.set('page', String(page - 1));
-                load();
-            });
-            prev.disabled = page <= 1;
-            const next = button('→', () => {
-                query.set('page', String(page + 1));
-                load();
-            });
-            next.disabled = page >= pages;
+            const pages = Math.max(1, Math.ceil(data.total / (data.pageSize || PAGE_SIZE)));
             results.replaceChildren(
                 showTable(
                     ['', t('Bài tập', 'Problem'), t('Độ khó', 'Difficulty'), t('Dạng', 'Mode'), ''],
                     rows,
                     [3],
                 ),
-                el('div', { class: 'cn-pagination' }, [
-                    el('span', {
-                        text: t(
-                            `${data.total} bài · Trang ${page}/${pages}`,
-                            `${data.total} problems · Page ${page}/${pages}`,
-                        ),
-                    }),
-                    el('div', { class: 'cn-pagination-controls' }, [prev, next]),
-                ]),
+                // D3 + A15: shared pagination bar with labelled prev/next buttons.
+                pagination({
+                    page,
+                    pages,
+                    total: data.total,
+                    onGo: (nextPage) => {
+                        query.set('page', String(nextPage));
+                        load({ push: true });
+                    },
+                }),
             );
         } catch (e) {
+            if (requestId !== requestSeq || controller.signal.aborted) return; // superseded by a newer load
+            results.removeAttribute('aria-busy');
             results.replaceChildren(
                 empty(t('Không tải được danh sách', 'Could not load problems'), errorMessage(e)),
+                el('p', {}, [button(t('Thử lại', 'Retry'), () => load())]),
             );
         }
     }
 
     await load();
+
+    // L1 dispose contract: the in-place router calls this before swapping views.
+    return {
+        dispose() {
+            requestSeq++; // invalidate any in-flight load
+            activeController?.abort();
+            clearTimeout(searchTimer);
+        },
+    };
 }

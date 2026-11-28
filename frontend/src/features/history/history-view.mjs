@@ -1,12 +1,454 @@
-import { starGlyphs } from '../../core/state.mjs';
-import { el, button, pre, empty, showTable, notice } from '../../core/dom.mjs';
-import { t, getLocale, RUNTIME_LABELS, errorMessage } from '../../core/i18n.mjs';
-import { api, base, freshSession, clientState } from '../../core/api.mjs';
+import { el, button, pre, empty, showTable, notice, toast, formatDateTime, verdictBadge, pagination, runOutputBlock, setActiveNav, skeleton } from '../../core/dom.mjs';
+import { t, RUNTIME_LABELS, errorMessage } from '../../core/i18n.mjs';
+import { api, base, guardedApi, clientState } from '../../core/api.mjs';
+
+// Read-only Monaco in the detail drawer uses the same host-injected lazy loader
+// pattern as the workspace (replicated locally to avoid cross-worker coupling).
+const MONACO_LANGUAGES = {
+    cpp: 'cpp',
+    python: 'python',
+    java: 'java',
+    javascript: 'javascript',
+    postgresql: 'sql',
+    mysql: 'sql',
+    sysdesign_sim: 'json',
+};
+
+const DIFF_ROW_CAP = 400;
+
+// Skeleton rows are unstyled in the stylesheets, so give them a minimal local
+// treatment (token colors only) to make loading visible in both themes.
+function decorateSkeleton(node) {
+    for (const row of node.children) {
+        row.style.height = '16px';
+        row.style.marginBottom = 'var(--space-2)';
+        row.style.borderRadius = 'var(--radius-sm)';
+        row.style.background = 'color-mix(in srgb, var(--line) 55%, transparent)';
+    }
+    return node;
+}
+
+function prefersReducedMotion() {
+    return typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/**
+ * Small local line diff (LCS) for "So sánh" — duplicated on purpose instead of
+ * importing a phase-03 component to avoid cross-worker coupling. Pure: no DOM.
+ */
+function diffLines(aText, bText) {
+    const a = String(aText ?? '').split('\n');
+    const b = String(bText ?? '').split('\n');
+    const LIMIT = 800;
+    if (a.length * b.length > LIMIT * LIMIT) {
+        return {
+            truncated: true,
+            rows: [
+                ...a.map((text, i) => ({ mark: '-', text, aLine: i + 1, bLine: null })),
+                ...b.map((text, i) => ({ mark: '+', text, aLine: null, bLine: i + 1 })),
+            ],
+        };
+    }
+    const dp = Array.from({ length: a.length + 1 }, () => new Uint32Array(b.length + 1));
+    for (let i = a.length - 1; i >= 0; i--) {
+        for (let j = b.length - 1; j >= 0; j--) {
+            dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+        }
+    }
+    const rows = [];
+    let i = 0;
+    let j = 0;
+    while (i < a.length && j < b.length) {
+        if (a[i] === b[j]) {
+            rows.push({ mark: ' ', text: a[i], aLine: i + 1, bLine: j + 1 });
+            i++;
+            j++;
+        } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+            rows.push({ mark: '-', text: a[i], aLine: i + 1, bLine: null });
+            i++;
+        } else {
+            rows.push({ mark: '+', text: b[j], aLine: null, bLine: j + 1 });
+            j++;
+        }
+    }
+    while (i < a.length) rows.push({ mark: '-', text: a[i], aLine: i + 1, bLine: null }), i++;
+    while (j < b.length) rows.push({ mark: '+', text: b[j], aLine: null, bLine: j + 1 }), j++;
+    return { truncated: false, rows };
+}
 
 export async function renderHistoryView(main) {
-    document.querySelector('[data-nav=history]')?.setAttribute('aria-current', 'page');
+    setActiveNav('history');
+
+    // S2-style guard: last-issued load wins; dispose() aborts in-flight work.
+    let requestSeq = 0;
+    let activeController = null;
+    let monacoEditor = null;
+
+    const root = el('section', { class: 'cn-history-section' });
+    const toolbar = el('div', { class: 'cn-filters' });
+    const listHost = el('div');
+    const detail = el('div', { class: 'cn-history-detail' });
+    root.append(el('h1', { text: t('Lịch sử bài nộp', 'Submission history') }), toolbar, listHost, detail);
+    main.replaceChildren(root);
+
+    const params = new URLSearchParams(location.search);
+    const selected = new Map(); // recordId -> row item, for "So sánh" (max 2)
+
+    function disposeMonaco() {
+        try {
+            monacoEditor?.dispose();
+        } catch {}
+        monacoEditor = null;
+    }
+
+    function scrollToDetail() {
+        detail.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'nearest' });
+    }
+
+    async function load({ push = false } = {}) {
+        const requestId = ++requestSeq;
+        activeController?.abort();
+        const controller = new AbortController();
+        activeController = controller;
+
+        const page = Math.max(1, Number(params.get('page')) || 1);
+        const problemId = params.get('problemId') || '';
+        // R5: pagination/filter changes push a history entry (?page/?problemId names
+        // unchanged); popstate re-renders via the phase-02 router.
+        const qs = params.toString();
+        history[push ? 'pushState' : 'replaceState'](null, '', qs ? `${base}/history?${qs}` : `${base}/history`);
+
+        renderToolbar();
+        listHost.setAttribute('aria-busy', 'true');
+        listHost.replaceChildren(decorateSkeleton(skeleton('table')));
+        try {
+            const apiParams = new URLSearchParams();
+            if (problemId) apiParams.set('problemId', problemId);
+            apiParams.set('page', String(page));
+            const data = await api(`/submissions?${apiParams}`, undefined, { signal: controller.signal });
+            if (requestId !== requestSeq || controller.signal.aborted) return;
+            listHost.removeAttribute('aria-busy');
+            renderList(data, page);
+        } catch (e) {
+            if (requestId !== requestSeq || controller.signal.aborted) return;
+            listHost.removeAttribute('aria-busy');
+            listHost.replaceChildren(
+                empty(t('Không tải được lịch sử', 'Could not load submissions'), errorMessage(e)),
+                el('p', {}, [button(t('Thử lại', 'Retry'), () => load())]),
+            );
+        }
+    }
+
+    function renderToolbar() {
+        const problemId = params.get('problemId') || '';
+        const compareBtn = button(t('So sánh', 'Compare'), () => compareSelected());
+        compareBtn.disabled = selected.size !== 2;
+        compareBtn.id = 'cn-history-compare';
+        toolbar.replaceChildren(
+            problemId
+                ? el('span', { class: 'cn-tag accent' }, [
+                      el('span', { text: `${t('Bài', 'Problem')} #${problemId}` }),
+                      el('button', {
+                          type: 'button',
+                          class: 'cn-button',
+                          text: '✕',
+                          'aria-label': t('Bỏ lọc theo bài này', 'Clear problem filter'),
+                          onclick: () => {
+                              params.delete('problemId');
+                              params.set('page', '1');
+                              selected.clear();
+                              load({ push: true });
+                          },
+                      }),
+                  ])
+                : null,
+            compareBtn,
+        );
+    }
+
+    function renderList(data, page) {
+        const items = Array.isArray(data.items) ? data.items : [];
+        if (!items.length) {
+            listHost.replaceChildren(
+                empty(
+                    t('Bạn chưa có bài nộp', 'No submissions yet'),
+                    t(
+                        'Bắt đầu từ một bài tập trong ngân hàng đề.',
+                        'Start with a problem from the catalog.',
+                    ),
+                ),
+                // Idea 12: empty state carries one primary CTA to the catalog.
+                el('p', {}, [
+                    el('a', {
+                        class: 'cn-button',
+                        href: base,
+                        text: t('Đi tới kho bài tập', 'Go to the problem catalog'),
+                    }),
+                ]),
+            );
+            return;
+        }
+        const rows = items.map((r) =>
+            el('tr', { 'data-record-id': String(r.recordId) }, [
+                el('td', {}, [
+                    el('input', {
+                        type: 'checkbox',
+                        'aria-label': t('Chọn để so sánh', 'Select to compare'),
+                        onchange: (ev) => {
+                            if (ev.target.checked) {
+                                if (selected.size >= 2) {
+                                    ev.target.checked = false;
+                                    toast(
+                                        t('Chỉ chọn được tối đa hai bài nộp để so sánh.', 'Select at most two submissions to compare.'),
+                                    );
+                                    return;
+                                }
+                                selected.set(r.recordId, r);
+                            } else {
+                                selected.delete(r.recordId);
+                            }
+                            const compareBtn = toolbar.querySelector('#cn-history-compare');
+                            if (compareBtn) compareBtn.disabled = selected.size !== 2;
+                        },
+                    }),
+                ]),
+                el('td', {}, [
+                    el('a', { href: `${base}/problems/${r.problemId}`, text: `#${r.problemId}` }),
+                ]),
+                el('td', { text: RUNTIME_LABELS[r.runtimeId] || r.runtimeId }),
+                el('td', {
+                    text:
+                        r.purpose === 'submit'
+                            ? t('Nộp bài', 'Submit')
+                            : r.purpose === 'run'
+                              ? t('Chạy thử', 'Run')
+                              : r.purpose,
+                }),
+                el('td', {}, [verdictBadge(r)]),
+                el('td', { text: formatDateTime(r.createdAt) }),
+                el('td', {}, [
+                    button(t('Chi tiết', 'Details'), () => openDetail(r)),
+                ]),
+            ]),
+        );
+        // L4 + D3/A15: total/hasMore from the API when present, heuristic otherwise.
+        const pageSize = data.pageSize || 20;
+        const hasTotal = Number.isFinite(data.total);
+        const hasMore = data.hasMore ?? items.length >= pageSize;
+        const pages = hasTotal ? Math.max(1, Math.ceil(data.total / pageSize)) : hasMore ? page + 1 : page;
+        listHost.replaceChildren(
+            showTable(
+                [
+                    '',
+                    t('Bài', 'Problem'),
+                    t('Ngôn ngữ', 'Language'),
+                    t('Chạy / Nộp', 'Run / Submit'),
+                    t('Kết quả', 'Result'),
+                    t('Thời gian UTC+7', 'Time UTC+7'),
+                    '',
+                ],
+                rows,
+            ),
+            pagination({
+                page,
+                pages,
+                total: hasTotal ? data.total : items.length,
+                onGo: (nextPage) => {
+                    params.set('page', String(nextPage));
+                    load({ push: true });
+                },
+            }),
+        );
+    }
+
+    async function openDetail(r) {
+        try {
+            const full = await guardedApi(main, `/submissions/${r.recordId}`);
+            if (clientState.sessionInvalid) return;
+            renderDetail(full);
+        } catch (e) {
+            notice(errorMessage(e), true);
+        }
+    }
+
+    function renderDetail(full) {
+        disposeMonaco();
+        const sourceText = full.source || t('Không có quyền xem mã nguồn.', 'Source is not available.');
+        // The <pre> fallback always stays in the DOM (no-Monaco path + e2e target).
+        const sourcePre = pre(sourceText);
+        const monacoHost = el('div', { class: 'cn-monaco', hidden: true });
+        const customDetail = [];
+        if (full.purpose === 'run' && full.runKind === 'custom') {
+            if (Object.hasOwn(full, 'customInput')) {
+                customDetail.push(
+                    el('h3', { text: t('Dữ liệu đã chạy', 'Executed input') }),
+                    pre(full.customInput),
+                );
+            }
+            if (full.executionStatus === 'completed') {
+                customDetail.push(
+                    el('p', {
+                        text: t(
+                            'Đã chạy — chưa kiểm tra đúng/sai',
+                            'Completed — correctness not checked',
+                        ),
+                    }),
+                );
+            }
+            customDetail.push(runOutputBlock(full.runOutput));
+        }
+        const rerunBtn = button(t('Chạy lại', 'Re-run'), () => rerun(full, rerunBtn));
+        detail.replaceChildren(
+            el('section', { class: 'cn-sample' }, [
+                el('h2', { text: t('Mã nguồn đã nộp', 'Submitted source') }),
+                el('p', {
+                    class: 'cn-result-meta',
+                    text: `${full.recordId} · ${full.revisionId}`,
+                }),
+                el('div', { class: 'cn-actions' }, [rerunBtn]),
+                monacoHost,
+                sourcePre,
+                ...customDetail,
+            ]),
+        );
+        loadMonacoReadOnly(monacoHost, sourceText, full.runtimeId, sourcePre);
+        scrollToDetail();
+    }
+
+    async function loadMonacoReadOnly(host, value, runtimeId, fallbackPre) {
+        if (!window.HydroExports?.loadMonaco) return; // <pre> fallback stays visible
+        try {
+            const { monaco } = await window.HydroExports.loadMonaco([]);
+            if (!host.isConnected) return;
+            host.hidden = false;
+            fallbackPre.hidden = true; // kept in the DOM as the fallback
+            monacoEditor = monaco.editor.create(host, {
+                value,
+                language: MONACO_LANGUAGES[runtimeId] || 'plaintext',
+                readOnly: true,
+                automaticLayout: true,
+                minimap: { enabled: false },
+                fontSize: 13,
+                scrollBeyondLastLine: false,
+                theme: document.querySelector('#codenavi')?.dataset.theme === 'dark' ? 'vs-dark' : 'vs',
+            });
+        } catch {
+            host.hidden = true;
+            fallbackPre.hidden = false;
+        }
+    }
+
+    async function rerun(full, btn) {
+        if (btn) btn.disabled = true;
+        try {
+            const body = {
+                problemId: full.problemId,
+                revisionId: full.revisionId,
+                runtimeId: full.runtimeId,
+                source: full.source || '',
+                // Fresh idempotency key: a re-run must create a NEW record, never
+                // replay the original operation (operationFingerprint dedupe in the
+                // workspace deliberately does not apply here).
+                idempotencyKey: crypto.randomUUID(),
+            };
+            if (full.purpose === 'run' && full.runKind === 'custom' && Object.hasOwn(full, 'customInput')) {
+                body.input = full.customInput;
+            }
+            const path = full.purpose === 'run' ? '/runs' : '/submissions';
+            await guardedApi(main, path, body);
+            if (clientState.sessionInvalid) return;
+            toast(
+                t(
+                    'Đã gửi lại bài này — bản ghi mới sẽ xuất hiện đầu danh sách.',
+                    'Re-submitted — the new record will appear at the top of the list.',
+                ),
+            );
+            await load();
+        } catch (e) {
+            notice(errorMessage(e), true);
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    }
+
+    async function compareSelected() {
+        const picks = [...selected.values()];
+        if (picks.length !== 2) return;
+        const [a, b] = picks;
+        try {
+            const [fullA, fullB] = await Promise.all([
+                guardedApi(main, `/submissions/${a.recordId}`),
+                guardedApi(main, `/submissions/${b.recordId}`),
+            ]);
+            if (clientState.sessionInvalid) return;
+            if (fullA.problemId !== fullB.problemId) {
+                notice(
+                    t(
+                        'Chỉ so sánh được hai bài nộp của cùng một bài tập.',
+                        'Only two submissions of the same problem can be compared.',
+                    ),
+                    true,
+                );
+                return;
+            }
+            renderDiff(fullA, fullB);
+        } catch (e) {
+            notice(errorMessage(e), true);
+        }
+    }
+
+    function renderDiff(a, b) {
+        disposeMonaco();
+        const { rows, truncated } = diffLines(a.source || '', b.source || '');
+        const shown = rows.slice(0, DIFF_ROW_CAP);
+        const markStyle = {
+            '-': 'color: var(--danger); font-weight: var(--w-700);',
+            '+': 'color: var(--ok); font-weight: var(--w-700);',
+        };
+        detail.replaceChildren(
+            el('section', { class: 'cn-sample' }, [
+                el('h2', { text: t('So sánh mã nguồn', 'Source diff') }),
+                el('p', {
+                    class: 'cn-result-meta',
+                    text: `${t('Bài', 'Problem')} #${a.problemId} · ${a.recordId} → ${b.recordId}`,
+                }),
+                el('div', { class: 'cn-pre' }, [
+                    ...shown.map((row) =>
+                        el('div', {}, [
+                            el('span', {
+                                text: row.mark === ' ' ? '  ' : `${row.mark} `,
+                                style: markStyle[row.mark] || '',
+                                'aria-hidden': 'true',
+                            }),
+                            el('span', { text: row.text || ' ' }),
+                        ]),
+                    ),
+                ]),
+                truncated || rows.length > shown.length
+                    ? el('p', {
+                          class: 'cn-result-meta',
+                          text: t(
+                              `Diff hiển thị ${shown.length}/${rows.length} dòng.`,
+                              `Showing ${shown.length}/${rows.length} diff lines.`,
+                          ),
+                      })
+                    : null,
+            ]),
+        );
+        scrollToDetail();
+    }
+
+    const view = {
+        dispose() {
+            requestSeq++; // invalidate any in-flight load
+            activeController?.abort();
+            disposeMonaco();
+        },
+    };
+
     if (!clientState.session?.user) {
-        main.replaceChildren(
+        root.replaceChildren(
+            el('h1', { text: t('Lịch sử bài nộp', 'Submission history') }),
             empty(
                 t('Đăng nhập để xem bài nộp', 'Sign in to view submissions'),
                 t(
@@ -14,161 +456,13 @@ export async function renderHistoryView(main) {
                     'Submission history and source are protected by account permissions.',
                 ),
             ),
+            el('p', {}, [
+                el('a', { class: 'cn-button', href: base, text: t('Về kho bài tập', 'Back to the problem catalog') }),
+            ]),
         );
-        return;
+        return view;
     }
-    const params = new URLSearchParams(location.search);
-    const page = Math.max(1, Number(params.get('page')) || 1);
-    const data = await api(`/submissions?${params}`);
-    const section = el('section', { class: 'cn-history-section' });
-    section.append(
-        el('h1', { text: t('Lịch sử bài nộp', 'Submission history') }),
-        el('p', {
-            class: 'cn-lead',
-            text: t(
-                'Mỗi lần nộp giữ nguyên mã nguồn và phiên bản đề tại thời điểm gửi.',
-                'Each submission preserves its source and problem revision.',
-            ),
-        }),
-    );
-    if (!data.items?.length) {
-        section.append(
-            empty(
-                t('Bạn chưa có bài nộp', 'No submissions yet'),
-                t(
-                    'Bắt đầu từ một bài tập trong ngân hàng đề.',
-                    'Start with a problem from the catalog.',
-                ),
-            ),
-        );
-        main.replaceChildren(section);
-        return;
-    }
-    const detail = el('div');
-    const locale = getLocale();
-    const rows = data.items.map((r) =>
-        el('tr', {}, [
-            el('td', {}, [
-                el('a', { href: `${base}/problems/${r.problemId}`, text: `#${r.problemId}` }),
-            ]),
-            el('td', { text: RUNTIME_LABELS[r.runtimeId] || r.runtimeId }),
-            el('td', { text: r.purpose }),
-            el('td', {}, [
-                el('span', {
-                    class: `cn-verdict ${r.verdict || ''}`,
-                    text:
-                        r.purpose === 'run' &&
-                        r.runKind === 'custom' &&
-                        r.executionStatus === 'completed' &&
-                        r.verdict === null
-                            ? t('Đã chạy, chưa chấm', 'Completed, ungraded')
-                            : `${r.verdict || r.lifecycle}${r.stars ? ` ${starGlyphs(r.stars)}` : ''}`,
-                }),
-            ]),
-            el('td', {
-                text: new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : 'en-US', {
-                    dateStyle: 'short',
-                    timeStyle: 'short',
-                    timeZone: 'Asia/Ho_Chi_Minh',
-                }).format(new Date(r.createdAt)),
-            }),
-            el('td', {}, [
-                button(t('Chi tiết', 'Details'), async () => {
-                    try {
-                        await freshSession(main);
-                        const full = await api(`/submissions/${r.recordId}`);
-                        if (clientState.sessionInvalid) return;
-                        const customDetail = [];
-                        if (full.purpose === 'run' && full.runKind === 'custom') {
-                            if (Object.hasOwn(full, 'customInput')) {
-                                customDetail.push(
-                                    el('h3', { text: t('Dữ liệu đã chạy', 'Executed input') }),
-                                    pre(full.customInput),
-                                );
-                            }
-                            if (full.executionStatus === 'completed') {
-                                customDetail.push(
-                                    el('p', {
-                                        text: t(
-                                            'Đã chạy — chưa kiểm tra đúng/sai',
-                                            'Completed — correctness not checked',
-                                        ),
-                                    }),
-                                );
-                            }
-                            for (const [key, label] of [
-                                ['stdout', t('Nội dung stdout', 'Standard output')],
-                                ['result', t('Giá trị trả về', 'Returned value')],
-                            ]) {
-                                const output = full.runOutput?.[key];
-                                if (!output || typeof output.text !== 'string') continue;
-                                customDetail.push(el('h3', { text: label }), pre(output.text));
-                                if (output.truncated) {
-                                    customDetail.push(
-                                        el('small', {
-                                            text: t(
-                                                'Đầu ra hiển thị đã được rút gọn.',
-                                                'Displayed output was truncated.',
-                                            ),
-                                        }),
-                                    );
-                                }
-                            }
-                        }
-                        detail.replaceChildren(
-                            el('section', { class: 'cn-sample' }, [
-                                el('h2', { text: t('Mã nguồn đã nộp', 'Submitted source') }),
-                                el('p', {
-                                    class: 'cn-result-meta',
-                                    text: `${full.recordId} · ${full.revisionId}`,
-                                }),
-                                pre(
-                                    full.source ||
-                                        t(
-                                            'Không có quyền xem mã nguồn.',
-                                            'Source is not available.',
-                                        ),
-                                ),
-                                ...customDetail,
-                            ]),
-                        );
-                        detail.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                    } catch (e) {
-                        notice(errorMessage(e), true);
-                    }
-                }),
-            ]),
-        ]),
-    );
-    section.append(
-        showTable(
-            [
-                t('Bài', 'Problem'),
-                t('Ngôn ngữ', 'Language'),
-                'Run / Submit',
-                t('Kết quả', 'Result'),
-                t('Thời gian UTC+7', 'Time UTC+7'),
-                '',
-            ],
-            rows,
-        ),
-        detail,
-    );
-    const prev = button('←', () => {
-        params.set('page', String(page - 1));
-        location.search = params;
-    });
-    prev.disabled = page <= 1;
-    const next = button('→', () => {
-        params.set('page', String(page + 1));
-        location.search = params;
-    });
-    next.disabled = data.items.length < 20;
-    section.append(
-        el('div', { class: 'cn-pagination' }, [
-            el('span', { text: t(`Trang ${page}`, `Page ${page}`) }),
-            el('div', { class: 'cn-pagination-controls' }, [prev, next]),
-        ]),
-    );
-    main.replaceChildren(section);
+
+    await load();
+    return view;
 }
