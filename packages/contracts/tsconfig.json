@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "es2022",
+    "lib": ["esnext"],
+    "types": ["node"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "allowJs": true,
+    "resolveJsonModule": true,
+    "composite": true,
+    "emitDeclarationOnly": true,
+    "declaration": true,
+    "outDir": "../../.cache/ts-out/packages/contracts",
+    "tsBuildInfoFile": "../../.cache/ts-out/packages/contracts/build.tsbuildinfo",
+    "rootDir": ".",
+    "skipLibCheck": true
+  },
+  "include": ["index.d.ts"]
+}

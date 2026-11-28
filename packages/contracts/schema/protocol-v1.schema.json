@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/JasonTM17/CodeNavi/contracts/protocol-v1",
+  "title": "CodeNavi internal protocol version 1",
+  "type": "object",
+  "required": ["contractVersion", "identity", "purpose"],
+  "properties": {
+    "contractVersion": {"const": 1},
+    "identity": {"$ref": "#/$defs/identity"},
+    "purpose": {"$ref": "#/$defs/purpose"}
+  },
+  "$defs": {
+    "mode": {"type": "string", "enum": ["stdin_stdout", "function", "class_sequence", "sql_query", "system_design", "design_pattern"]},
+    "runtime": {"type": "string", "enum": ["cpp", "python", "java", "javascript", "postgresql", "mysql", "sysdesign_sim"]},
+    "verdict": {"type": "string", "enum": ["AC", "WA", "CE", "RE", "TLE", "MLE", "OLE", "SE"]},
+    "purpose": {"type": "string", "enum": ["run", "submit", "validate"]},
+    "identity": {
+      "type": "object", "additionalProperties": false,
+      "required": ["recordId", "domainId", "attemptId", "generation", "leaseToken", "sequence"],
+      "properties": {
+        "recordId": {"type": "string", "pattern": "^[a-f0-9]{24}$"},
+        "domainId": {"type": "string", "minLength": 1, "maxLength": 160, "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]*$"},
+        "attemptId": {"type": "string", "minLength": 16, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$"},
+        "generation": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "leaseToken": {"type": "string", "minLength": 32, "maxLength": 256, "pattern": "^[a-zA-Z0-9_-]+$"},
+        "sequence": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+      }
+    }
+  }
+}

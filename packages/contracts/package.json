@@ -1,0 +1,8 @@
+{
+  "name": "@codenavi/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.cjs",
+  "types": "index.d.ts",
+  "license": "AGPL-3.0-only"
+}
