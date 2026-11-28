@@ -110,6 +110,7 @@ export class CodeNaviService {
             this.records.createIndex({ domainId: 1, uid: 1, 'codenavi.createdAt': -1 }),
             this.records.createIndex({ 'codenavi.lifecycle': 1, 'codenavi.leaseUntil': 1 }),
             this.records.createIndex({ domainId: 1, 'codenavi.purpose': 1, pid: 1, 'codenavi.createdAt': 1 }),
+            this.records.createIndex({ domainId: 1, 'codenavi.purpose': 1, 'codenavi.lifecycle': 1, 'codenavi.createdAt': 1, _id: 1 }),
             this.queue.createIndex({ type: 1, status: 1, priority: 1, createdAt: 1 }),
             this.contests.createIndex({ domainId: 1, status: 1, startAt: -1 }),
             this.contestRegistrations.createIndex({ domainId: 1, contestId: 1, uid: 1 }, { unique: true }),
@@ -308,21 +309,24 @@ export class CodeNaviService {
                 .toArray(),
             this.contests.countDocuments({ domainId, status: 'published' }),
         ]);
-        const items = await Promise.all(
-            rows.map(async (contest: any) => {
-                const [participantCount, registration] = await Promise.all([
-                    this.contestRegistrations.countDocuments({ domainId, contestId: contest._id }),
-                    user?.id
-                        ? this.contestRegistrations.findOne({ domainId, contestId: contest._id, uid: user.id })
-                        : Promise.resolve(null),
-                ]);
-                return contestDomain.publicContest(contest, {
-                    participantCount,
-                    registered: !!registration,
-                    canManage: !!user && (user.permissions.rejudge || contest.createdBy === user.id),
-                });
-            }),
-        );
+        const contestIds = rows.map((contest: any) => contest._id);
+        const registrations = contestIds.length
+            ? await this.contestRegistrations
+                  .find({ domainId, contestId: { $in: contestIds } })
+                  .project({ contestId: 1, uid: 1 })
+                  .toArray()
+            : [];
+        const participantCounts = new Map<string, number>();
+        const registeredContestIds = new Set<string>();
+        for (const registration of registrations) {
+            participantCounts.set(registration.contestId, (participantCounts.get(registration.contestId) || 0) + 1);
+            if (user?.id && registration.uid === user.id) registeredContestIds.add(registration.contestId);
+        }
+        const items = rows.map((contest: any) => contestDomain.publicContest(contest, {
+            participantCount: participantCounts.get(contest._id) || 0,
+            registered: registeredContestIds.has(contest._id),
+            canManage: !!user && (user.permissions.rejudge || contest.createdBy === user.id),
+        }));
         return { items, total };
     }
 
@@ -453,6 +457,9 @@ export class CodeNaviService {
         const cacheKey = `${domainId}:${user.id}`;
         const lastTouch = this.profileTouchCache.get(cacheKey) || 0;
         if (Date.now() - lastTouch < 5 * 60 * 1000) return;
+        if (!this.profileTouchCache.has(cacheKey) && this.profileTouchCache.size >= 5000) {
+            this.profileTouchCache.delete(this.profileTouchCache.keys().next().value);
+        }
         this.profileTouchCache.set(cacheKey, Date.now());
         const now = date();
         const displayName = String(user.name || `User ${user.id}`).slice(0, 120);
@@ -531,8 +538,8 @@ export class CodeNaviService {
         const input = contestDomain.validateClarificationPayload(raw);
         const contest = await this.contestById(domainId, contestId);
         const staff = user.permissions.rejudge || contest.createdBy === user.id;
+        if (input.kind === 'announcement' && !staff) domain.fail('PERMISSION_DENIED', 403);
         const kind = staff ? input.kind : 'question';
-        if (kind === 'announcement' && !staff) domain.fail('PERMISSION_DENIED', 403);
         if (kind === 'question') {
             if (!user.permissions.submit) domain.fail('PERMISSION_DENIED', 403);
             if (contestDomain.contestState(contest, date()) !== 'running') domain.fail('CONTEST_NOT_RUNNING', 409);
@@ -576,23 +583,29 @@ export class CodeNaviService {
             contestId: contest._id,
         });
         if (!clarification || clarification.kind !== 'question') domain.fail('CLARIFICATION_NOT_FOUND', 404);
+        if (clarification.answer) {
+            if (clarification.answer === input.answer) return clarification;
+            domain.fail('CLARIFICATION_ALREADY_ANSWERED', 409);
+        }
         const now = date();
-        await this.contestClarifications.updateOne(
-            { _id: clarification._id, domainId, contestId: contest._id },
+        const answeredBy = String(user.name || `User ${user.id}`).slice(0, 120);
+        const result = await this.contestClarifications.updateOne(
+            { _id: clarification._id, domainId, contestId: contest._id, answer: null },
             {
                 $set: {
                     answer: input.answer,
-                    answeredBy: String(user.name || `User ${user.id}`).slice(0, 120),
+                    answeredBy,
                     answeredAt: now,
                     updatedAt: now,
                 },
             },
         );
+        if (!result.matchedCount) domain.fail('CLARIFICATION_ALREADY_ANSWERED', 409);
         await this.log(domainId, user.id, 'contest.clarification.answer', contest._id);
         return {
             ...clarification,
             answer: input.answer,
-            answeredBy: String(user.name || `User ${user.id}`).slice(0, 120),
+            answeredBy,
             answeredAt: now,
             updatedAt: now,
         };

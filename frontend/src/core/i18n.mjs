@@ -93,6 +93,7 @@ export function errorMessage(e) {
         CLARIFICATION_NOT_FOUND: t('Clarification không tồn tại.', 'Clarification not found.'),
         INVALID_CLARIFICATION_BODY: t('Nội dung clarification không hợp lệ.', 'The clarification body is invalid.'),
         INVALID_CLARIFICATION_ANSWER: t('Câu trả lời clarification không hợp lệ.', 'The clarification answer is invalid.'),
+        CLARIFICATION_ALREADY_ANSWERED: t('Clarification này đã được trả lời.', 'This clarification has already been answered.'),
         CONTEST_PROBLEM_UNAVAILABLE: t(
             'Một hoặc nhiều bài trong contest chưa public hoặc không khả dụng.',
             'One or more contest problems are not publicly available.',

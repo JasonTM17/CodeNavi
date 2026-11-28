@@ -33,6 +33,7 @@ function recordOutcome(record) {
 }
 
 export async function renderWorkspaceView(main, app, pid) {
+    document.querySelector('[data-nav=practice]')?.setAttribute('aria-current', 'page');
     const problem = await api(`/problems/${pid}`);
     let runtime =
         problem.runtimes.find((r) =>

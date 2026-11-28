@@ -300,15 +300,27 @@ describe('Mongo-backed CodeNavi lifecycle (trusted executor only)', { concurrenc
         await service.registerContest('school', contest.contestId, questioner);
         await service.touchUser('school', questioner);
         assert.equal(await service.userProfiles.countDocuments({ domainId: 'school', uid: 4 }), 1);
+        await assert.rejects(
+            service.createClarification('school', contest.contestId, questioner, {
+                body: 'Mongo spoofed announcement',
+                kind: 'announcement',
+            }),
+            { code: 'PERMISSION_DENIED' },
+        );
         const question = await service.createClarification('school', contest.contestId, questioner, {
             body: 'Mongo clarification question',
-            kind: 'announcement',
         });
         assert.equal(question.kind, 'question');
         const answered = await service.answerClarification('school', contest.contestId, question._id, learner, {
             answer: 'Mongo clarification answer',
         });
         assert.equal(answered.answer, 'Mongo clarification answer');
+        await assert.rejects(
+            service.answerClarification('school', contest.contestId, question._id, learner, {
+                answer: 'Conflicting Mongo answer',
+            }),
+            { code: 'CLARIFICATION_ALREADY_ANSWERED' },
+        );
         const clarifications = await service.listClarifications('school', contest.contestId, questioner);
         assert.equal(clarifications.items.length, 1);
     });
