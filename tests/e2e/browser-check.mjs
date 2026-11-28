@@ -12,7 +12,7 @@ import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createApp } from '../../backend/src/app.ts';
-import { customInputDraftKey, draftKey } from '../../frontend/src/core/state.mjs';
+import { customInputDraftKey, draftKey, stringifyJson } from '../../frontend/src/core/state.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const artifacts = resolve(process.env.CODENAVI_UI_ARTIFACTS || resolve(root, 'artifacts/ui'));
@@ -80,6 +80,11 @@ const base = '/codenavi';
 assert.equal(info.seeded?.total, 67, 'Standalone server must seed all 67 problems');
 
 const algoManifest = JSON.parse(await readFile(resolve(root, 'problems/algorithms/08-first-threshold/problem.json'), 'utf8'));
+
+// Wave-4 (phase 09-B): custom-run fixture whose result matches public sample #1 of
+// problem 8 (function mode compares the {"value":…} envelope), so the diff viewer
+// renders a passing chip + two-pane diff. Computed with the same codec the view uses.
+const sampleDiffResult = stringifyJson({ value: algoManifest.samples[0].expected });
 const sdManifest = JSON.parse(await readFile(resolve(root, 'problems/system-design/01-viral-blog-launch/problem.json'), 'utf8'));
 const dpManifest = JSON.parse(await readFile(resolve(root, 'problems/design-patterns/10-strategy-dynamic-pricing/problem.json'), 'utf8'));
 
@@ -122,6 +127,9 @@ const state = {
     revisionDelay: null,
     cancelDelay: null,
     historyMockMode: false,
+    resumeMockMode: false,
+    customDiffFixtureMode: false,
+    stepperHold: null,
     problem8RevisionOverride: null,
     posts: [],
     polls: 0,
@@ -256,7 +264,22 @@ async function attachInterceptor(context) {
             });
         }
 
-        if ((path === '/runs' || (path === '/submissions' && method === 'POST')) && (state.pendingMode || state.sqlFixtureMode || state.customXssFixtureMode || state.algoSuccessMockMode)) {
+        // Wave-4: resume-after-reload fixture — the workspace's resume lookup
+        // (GET /submissions?problemId=…) lists the in-flight mock records.
+        if (path === '/submissions' && method === 'GET' && state.resumeMockMode) {
+            const items = [...state.storedMockRecords.values()].map((rec) => ({
+                ...rec,
+                lifecycle: state.pendingMode ? 'running' : 'finished',
+                verdict: state.pendingMode ? null : 'AC',
+            }));
+            return route.fulfill({
+                status: 200,
+                contentType: 'application/json; charset=utf-8',
+                body: JSON.stringify({ items, total: items.length, page: 1, pageSize: 20 }),
+            });
+        }
+
+        if ((path === '/runs' || (path === '/submissions' && method === 'POST')) && (state.pendingMode || state.sqlFixtureMode || state.customXssFixtureMode || state.algoSuccessMockMode || state.customDiffFixtureMode)) {
             const body = JSON.parse(request.postData() || '{}');
             const recordId = `fixture-record-${state.posts.length}`;
             const isCustom = path === '/runs' && Object.hasOwn(body, 'input');
@@ -298,6 +321,14 @@ async function attachInterceptor(context) {
         }
 
         if (/^\/submissions\/fixture-record-/.test(path)) {
+            // Wave-4: hold the FIRST poll of a fixture record so the queued step of
+            // the judging stepper is observable deterministically (no fixed sleeps).
+            if (state.stepperHold) {
+                const d = state.stepperHold;
+                state.stepperHold = null;
+                d.arrive({ path });
+                await d.released;
+            }
             if (path.endsWith('/cancel')) {
                 const id = path.split('/')[2];
                 if (state.cancelDelay) {
@@ -344,7 +375,11 @@ async function attachInterceptor(context) {
                           reasonCode: 'CUSTOM_RUN_COMPLETED',
                           runOutput: {
                               stdout: { text: customStdout, bytes: Buffer.byteLength(customStdout), truncated: false },
-                              result: { text: customResult, bytes: Buffer.byteLength(customResult), truncated: false },
+                              result: {
+                                  text: state.customDiffFixtureMode ? sampleDiffResult : customResult,
+                                  bytes: Buffer.byteLength(state.customDiffFixtureMode ? sampleDiffResult : customResult),
+                                  truncated: false,
+                              },
                           },
                       }
                     : {}),
@@ -1370,6 +1405,672 @@ try {
         await section.locator('tbody .cn-revision-id').first().waitFor();
         await noOverflow(page);
         await page.close();
+    });
+
+    // === PHASE 09-B/C (wave 4): guards for the wave-2/3 UI — split pane, diff viewer,
+    // judging stepper + resume, markdown pipe tables/links, toasts, canvas zoom/drag/
+    // keyboard, pattern play/pause + UML keys, contest freeze/tabs/back link, palette,
+    // shortcut overlay, tour, profile strip, author preview, full-width palette sweep ===
+
+    await check('markdown pipe tables render ONE table with thead+tbody; only https links survive; javascript: stays literal text', async () => {
+        state.markdownXssInjection =
+            '## Bảng mẫu\n\n| Cột A | Cột B |\n| --- | ---: |\n| 1 | 2 |\n| 3 | 4 |\n| 5 | 6 |\n\nXem [tài liệu](https://example.com/docs) và [độc](javascript:alert(1)).\n\n<script>window.__tableInjected=true</script>';
+        try {
+            const page = await openPage(desktop, '/problems/21');
+            await page.getByRole('heading', { name: 'Bảng mẫu', exact: true }).waitFor();
+            const md = page.locator('.cn-markdown');
+            await md.locator('table.cn-table').waitFor();
+            assert.equal(await md.locator('table.cn-table').count(), 1, 'regression 3612b5e: one pipe block must render exactly one table');
+            assert.equal(await md.locator('table.cn-table thead th').count(), 2);
+            assert.equal(await md.locator('table.cn-table tbody tr').count(), 3, 'all pipe rows accumulate into the same tbody');
+            assert.deepEqual(await md.locator('table.cn-table tbody tr').first().locator('td').allTextContents(), ['1', '2']);
+            const link = md.locator('a');
+            assert.equal(await link.count(), 1, 'only the https:// link becomes an anchor');
+            assert.equal(await link.getAttribute('href'), 'https://example.com/docs');
+            assert.match(await link.getAttribute('rel') || '', /noopener/);
+            assert.equal(await link.getAttribute('target'), '_blank');
+            assert((await md.textContent()).includes('[độc](javascript:alert(1))'), 'javascript: URL must remain literal text');
+            assert.equal(await md.locator('script,img,svg,iframe').count(), 0);
+            const onAttrs = await md.evaluate((node) => [...node.querySelectorAll('*')].flatMap((n) => [...n.attributes].map((a) => a.name)).filter((n) => n.startsWith('on')));
+            assert.deepEqual(onAttrs, []);
+            assert.equal(await page.evaluate(() => window.__tableInjected), undefined);
+            await noOverflow(page);
+            await page.close();
+        } finally {
+            state.markdownXssInjection = null;
+        }
+    });
+
+    await check('success action fires a toast and #cn-toasts is mounted inside #codenavi', async () => {
+        state.historyMockMode = true;
+        state.algoSuccessMockMode = true;
+        const page = await openPage(desktop, '/history');
+        try {
+            await page.getByRole('button', { name: 'Chi tiết', exact: true }).first().click();
+            await page.getByRole('heading', { name: 'Mã nguồn đã nộp' }).waitFor();
+            await page.getByRole('button', { name: 'Chạy lại', exact: true }).click();
+            const toast = page.locator('#cn-toasts .cn-toast').filter({ hasText: 'Đã gửi lại bài này' });
+            await toast.first().waitFor();
+            assert.equal(
+                await page.evaluate(() => document.querySelector('#cn-toasts')?.parentElement?.id),
+                'codenavi',
+                '#cn-toasts must live inside the #codenavi app shell (theme token scope, fix 3612b5e)',
+            );
+            assert.equal(await page.evaluate(() => document.querySelector('#cn-toasts').getAttribute('aria-live')), 'polite');
+            await noOverflow(page);
+            await page.close();
+        } finally {
+            state.historyMockMode = false;
+            state.algoSuccessMockMode = false;
+            await page.close().catch(() => {});
+        }
+    });
+
+    await check('split pane: drag persists codenavi.split + restores after reload, arrows resize, double-click resets', async () => {
+        const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'vi-VN' });
+        context.setDefaultTimeout(10000);
+        await attachInterceptor(context);
+        await context.addInitScript(() => localStorage.setItem('codenavi.toured', '1'));
+        try {
+            const page = await openPage(context, '/problems/8');
+            const sep = page.locator('.cn-workspace .cn-split-separator');
+            await sep.waitFor();
+            assert.equal(await sep.getAttribute('role'), 'separator');
+            assert.equal(await sep.getAttribute('aria-orientation'), 'vertical');
+            assert.equal(await page.evaluate(() => localStorage.getItem('codenavi.split')), null);
+            const box = await sep.boundingBox();
+            await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+            await page.mouse.down();
+            for (let i = 1; i <= 10; i++) await page.mouse.move(box.x + box.width / 2 + i * 14, box.y + box.height / 2);
+            await page.mouse.up();
+            const persisted = await page.evaluate(() => localStorage.getItem('codenavi.split'));
+            assert(persisted, 'drag must persist codenavi.split');
+            assert.notEqual(Number.parseFloat(persisted), 0.42, 'drag must change the default 0.42 ratio');
+            assert.equal(await sep.getAttribute('aria-valuenow'), String(Math.round(Number.parseFloat(persisted) * 100)));
+            await page.reload();
+            await page.locator('#cn-account').filter({ hasText: 'Dev Engineer' }).waitFor();
+            await sep.waitFor();
+            assert.equal(await sep.getAttribute('aria-valuenow'), String(Math.round(Number.parseFloat(persisted) * 100)), 'ratio restored after reload');
+            const before = Number(await sep.getAttribute('aria-valuenow'));
+            await sep.focus();
+            await page.keyboard.press('ArrowRight');
+            const afterRight = Number(await sep.getAttribute('aria-valuenow'));
+            assert(Math.abs(afterRight - before - 2) <= 1, `ArrowRight should grow aria-valuenow by ~2 (${before} -> ${afterRight})`);
+            await page.keyboard.press('ArrowLeft');
+            const afterLeft = Number(await sep.getAttribute('aria-valuenow'));
+            assert(Math.abs(afterLeft - before) <= 1, `ArrowLeft should shrink back (${afterRight} -> ${afterLeft})`);
+            await sep.dblclick();
+            assert.equal(await page.evaluate(() => localStorage.getItem('codenavi.split')), '0.42');
+            assert.equal(await sep.getAttribute('aria-valuenow'), '42', 'double-click resets to the default ratio');
+            await noOverflow(page);
+            await page.close();
+        } finally {
+            await context.close();
+        }
+    });
+
+    await check('390px workspace hides the split separator and keeps the data-panel tabs with noOverflow', async () => {
+        const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, deviceScaleFactor: 1, locale: 'vi-VN' });
+        mobile.setDefaultTimeout(10000);
+        await attachInterceptor(mobile);
+        await mobile.addInitScript(() => localStorage.setItem('codenavi.toured', '1'));
+        try {
+            const page = await openPage(mobile, '/problems/8');
+            await page.locator('.cn-mobile-tabs button').first().waitFor();
+            assert.equal(await page.locator('.cn-split-separator').count(), 1);
+            assert.equal(await page.evaluate(() => document.querySelector('.cn-split-separator').hidden), true, 'separator hidden at <=740px');
+            assert.equal(await page.locator('.cn-mobile-tabs button').count(), 2);
+            await page.getByRole('button', { name: 'Soạn lời giải', exact: true }).click();
+            assert.equal(await page.locator('.cn-workspace').getAttribute('data-panel'), 'editor');
+            assert.equal(await page.locator('.cn-statement').isVisible(), false);
+            assert.equal(await page.locator('.cn-editor-column').isVisible(), true);
+            await noOverflow(page);
+            await page.getByRole('button', { name: 'Đề bài', exact: true }).click();
+            assert.equal(await page.locator('.cn-workspace').getAttribute('data-panel'), 'statement');
+            assert.equal(await page.locator('.cn-statement').isVisible(), true);
+            await noOverflow(page);
+            await page.close();
+        } finally {
+            await mobile.close();
+        }
+    });
+
+    await check('custom run matching a public sample renders two-pane diff + pass chip; submit keeps hidden-test protection', async () => {
+        state.customDiffFixtureMode = true;
+        const page = await openPage(desktop, '/problems/8');
+        try {
+            await page.getByRole('combobox', { name: 'Dữ liệu để chạy', exact: true }).selectOption('custom');
+            const input = page.getByRole('textbox', { name: 'Dữ liệu tùy chọn', exact: true });
+            await input.fill(stringifyJson(algoManifest.samples[0].input));
+            await page.getByRole('button', { name: '▷ Chạy tùy chọn', exact: true }).click();
+            const diff = page.locator('.cn-diff');
+            await diff.waitFor();
+            assert.equal(await diff.locator('.cn-diff-pane').count(), 2, 'two-pane expected/actual diff');
+            assert((await diff.locator('.cn-diff-pane').first().textContent()).includes('Kỳ vọng'));
+            assert.ok((await diff.locator('.cn-diff-pane').first().locator('div').count()) >= 1, 'diff rows rendered');
+            const chip = page.locator('.cn-sample-chips span');
+            assert.equal(await chip.count(), 1);
+            const chipText = await chip.textContent();
+            assert(chipText.includes('Ví dụ 1') && chipText.includes('✓'), `sample chip must pass, got "${chipText}"`);
+            // Submit path never leaks hidden test data.
+            state.algoSuccessMockMode = true;
+            await page.getByRole('button', { name: 'Nộp bài →', exact: true }).click();
+            await page.locator('.cn-verdict').filter({ hasText: /^AC$/ }).waitFor();
+            await page.getByText('Dữ liệu của bộ test ẩn được bảo vệ.', { exact: true }).waitFor();
+            assert.equal(await page.locator('.cn-diff').count(), 0, 'diff viewer only for run records, never submit');
+            await noOverflow(page);
+            await page.close();
+        } finally {
+            state.customDiffFixtureMode = false;
+            state.algoSuccessMockMode = false;
+            await page.close().catch(() => {});
+        }
+    });
+
+    await check('judging stepper walks Queued -> Running -> Finished on a fixture-gated submission', async () => {
+        state.pendingMode = true;
+        const hold = (state.stepperHold = responseDelay());
+        const page = await openPage(desktop, '/problems/8');
+        try {
+            await page.getByRole('textbox', { name: 'Mã nguồn lời giải' }).fill('# stepper draft' + String.fromCharCode(10));
+            await page.getByRole('button', { name: '▷ Chạy mẫu', exact: true }).click();
+            const stepper = page.locator('ol.cn-stepper');
+            await stepper.waitFor();
+            // The first poll is held, so the Queued step is observable deterministically.
+            await waitForFixture(hold.entered, 'first poll hold');
+            await stepper.locator('li[data-step="active"]').filter({ hasText: '1. Chờ chấm' }).waitFor();
+            assert.equal(await stepper.locator('li').count(), 3);
+            hold.release();
+            await stepper.locator('li[data-step="active"]').filter({ hasText: '2. Đang chấm' }).waitFor();
+            assert.equal(await page.locator('.cn-verdict').textContent(), 'running');
+            state.pendingMode = false;
+            await page.locator('.cn-verdict').filter({ hasText: /^AC$/ }).waitFor();
+            const steps = stepper.locator('li');
+            assert.deepEqual(await steps.allTextContents(), ['1. Chờ chấm', '2. Đang chấm', '3. Hoàn tất']);
+            assert.deepEqual(await steps.evaluateAll((lis) => lis.map((li) => li.dataset.step)), ['done', 'done', 'active']);
+            await page.close();
+        } finally {
+            state.stepperHold?.release();
+            state.stepperHold = null;
+            state.pendingMode = false;
+            await page.close().catch(() => {});
+        }
+    });
+    await check('resume-after-reload re-attaches a running submission and lands the final verdict', async () => {
+        const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'vi-VN' });
+        context.setDefaultTimeout(10000);
+        await attachInterceptor(context);
+        await context.addInitScript(() => localStorage.setItem('codenavi.toured', '1'));
+        state.resumeMockMode = true;
+        state.pendingMode = true;
+        try {
+            const page = await openPage(context, '/problems/8');
+            await page.getByRole('textbox', { name: 'Mã nguồn lời giải' }).fill('# resume draft\n');
+            await page.getByRole('button', { name: '▷ Chạy mẫu', exact: true }).click();
+            await page.locator('.cn-verdict').filter({ hasText: /^running$/ }).waitFor();
+            const pollsBefore = state.polls;
+            await page.reload();
+            await page.locator('#cn-account').filter({ hasText: 'Dev Engineer' }).waitFor();
+            await page.locator('ol.cn-stepper li[data-step="active"]').filter({ hasText: '2. Đang chấm' }).waitFor();
+            const deadline = Date.now() + 8000;
+            while (state.polls <= pollsBefore && Date.now() < deadline) await new Promise((r) => setTimeout(r, 50));
+            assert(state.polls > pollsBefore, 'polling must resume after reload');
+            state.pendingMode = false;
+            await page.locator('.cn-verdict').filter({ hasText: /^AC$/ }).waitFor();
+            await page.locator('ol.cn-stepper li[data-step="active"]').filter({ hasText: '3. Hoàn tất' }).waitFor();
+            await page.close();
+        } finally {
+            state.pendingMode = false;
+            state.resumeMockMode = false;
+            await context.close();
+        }
+    });
+
+    await check('canvas: drag persists layout + restores after reload, unwire removes edge, wheel zoom changes zoom%, minimap, keyboard select+nudge', async () => {
+        const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'vi-VN' });
+        context.setDefaultTimeout(10000);
+        await attachInterceptor(context);
+        await context.addInitScript(() => localStorage.setItem('codenavi.toured', '1'));
+        try {
+            const page = await openPage(context, '/problems/41');
+            await page.locator('.cn-sd-workbench').waitFor();
+            const layoutKeyOf = () => page.evaluate(() => Object.keys(localStorage).find((k) => k.endsWith(':layout')) || null);
+            const readApp = async () => {
+                const k = await layoutKeyOf();
+                return k ? page.evaluate((key) => JSON.parse(localStorage.getItem(key))?.app ?? null, k) : null;
+            };
+            assert.equal(await page.locator('.cn-sd-minimap').count(), 1, 'minimap exists');
+            await page.locator('.cn-sd-minimap rect').first().waitFor();
+            // Wheel zoom changes the zoom% indicator and persists the view transform.
+            const stage = page.locator('.cn-sd-stage');
+            await stage.scrollIntoViewIfNeeded();
+            const zoomLbl = page.locator('.cn-sd-zoom-label');
+            assert.equal((await zoomLbl.textContent()).trim(), '100%');
+            const stageBox = await stage.boundingBox();
+            await page.mouse.move(stageBox.x + stageBox.width / 2, stageBox.y + Math.min(stageBox.height / 2, 980 - stageBox.y));
+            await page.mouse.wheel(0, -300);
+            await page.waitForFunction(() => document.querySelector('.cn-sd-zoom-label').textContent.trim() !== '100%');
+            assert(Number.parseInt(await zoomLbl.textContent(), 10) > 100, 'wheel up zooms in past 100%');
+            const viewKey = await page.evaluate(() => Object.keys(localStorage).find((k) => k.endsWith(':layout:view')));
+            assert(viewKey, 'view transform persisted under <draft>:layout:view');
+            assert(JSON.parse(await page.evaluate((k) => localStorage.getItem(k), viewKey)).scale > 1);
+            // Mouse drag of a node changes its position and persists to the layout key.
+            const app = page.locator('.cn-sd-node[data-node-id="app"]');
+            await app.scrollIntoViewIfNeeded();
+            await app.waitFor();
+            const before = await readApp();
+            const nb = await app.boundingBox();
+            assert(nb.y >= 0 && nb.y + nb.height <= 1000, 'node card must be inside the viewport after scroll: ' + JSON.stringify(nb));
+            await page.mouse.move(nb.x + nb.width / 2, nb.y + nb.height / 2);
+            await page.mouse.down();
+            for (let i = 1; i <= 8; i++) await page.mouse.move(nb.x + nb.width / 2 + i * 12, nb.y + nb.height / 2 + i * 8);
+            await page.mouse.up();
+            const afterDrag = await readApp();
+            assert(afterDrag, 'layout key persisted after drag');
+            assert(before == null || afterDrag.x !== before.x || afterDrag.y !== before.y, 'mouse drag must move the node');
+            await page.reload();
+            await page.locator('#cn-account').filter({ hasText: 'Dev Engineer' }).waitFor();
+            await page.locator('.cn-sd-workbench').waitFor();
+            assert.deepEqual(await readApp(), afterDrag, 'node position restored from the layout key after reload');
+            const leftPct = Number.parseFloat(await page.locator('.cn-sd-node[data-node-id="app"]').evaluate((n) => n.style.left));
+            assert(Math.abs(leftPct - (afterDrag.x / 820) * 100) < 0.001, 'card left% matches the persisted layout position');
+            // Wire app -> dns_1, then unwire via the inspector button.
+            await page.locator('.cn-sd-comp-btn[data-component="dns_cdn"]').click();
+            await page.locator('.cn-sd-node[data-node-id="dns_1"]').waitFor();
+            await page.locator('.cn-sd-node[data-node-id="app"] .cn-sd-port.out').click();
+            await page.locator('.cn-sd-wiring-hint').waitFor();
+            // Auto-layout may park the new node at the stage edge where Playwright's
+            // actionability check sees the workspace container; the port is a plain
+            // onclick target, so dispatch the click on the element itself.
+            await page.locator('.cn-sd-node[data-node-id="dns_1"] .cn-sd-port.in').dispatchEvent('click');
+            await page.locator('path[data-edge="app->dns_1"]').waitFor();
+            await page.locator('.cn-sd-node[data-node-id="app"]').click();
+            await page.getByRole('button', { name: 'Ngắt nối app → dns_1', exact: true }).click();
+            await page.waitForFunction(() => document.querySelectorAll('path[data-edge="app->dns_1"]').length === 0);
+            // Keyboard: focus node, Enter selects, ArrowRight nudges (+8px, persisted).
+            const app2 = page.locator('.cn-sd-node[data-node-id="app"]');
+            await app2.focus();
+            await page.keyboard.press('Enter');
+            await page.waitForFunction(() => document.querySelector('.cn-sd-node[data-node-id="app"]')?.classList.contains('selected'));
+            const x0 = (await readApp()).x;
+            await page.keyboard.press('ArrowRight');
+            await page.waitForFunction((x) => {
+                const k = Object.keys(localStorage).find((kk) => kk.endsWith(':layout'));
+                return JSON.parse(localStorage.getItem(k)).app.x === x + 8;
+            }, x0);
+            await noOverflow(page);
+            await page.close();
+        } finally {
+            await context.close();
+        }
+    });
+    await check('pattern studio: Play auto-advances the stepper then pause freezes it; UML node Enter activates', async () => {
+        const page = await openPage(desktop, '/problems/62');
+        try {
+            await page.locator('button[data-left-tab="arch"]').click();
+            await page.locator('.cn-ps-uml-svg').waitFor();
+            const umlNode = page.locator('.cn-ps-uml-node[data-uml-node="PricingStrategy"]');
+            await umlNode.focus();
+            await page.keyboard.press('Enter');
+            await page.waitForFunction(() => document.querySelector('.cn-ps-uml-node[data-uml-node="PricingStrategy"]')?.classList.contains('selected'));
+            assert((await page.locator('.cn-ps-uml-detail').textContent()).includes('PricingStrategy'));
+            const readout = page.locator('.cn-ps-seq-readout');
+            assert((await readout.textContent()).includes('Bước 1/3'));
+            // prev/play/next controls; the middle button toggles and relabels itself.
+            const playBtn = page.locator('.cn-ps-seq-controls .cn-button').nth(1);
+            assert.equal(await playBtn.textContent(), '▶ Phát');
+            await playBtn.click();
+            await readout.filter({ hasText: 'Bước 2/3' }).waitFor();
+            assert.equal(await playBtn.getAttribute('aria-pressed'), 'true');
+            assert.equal(await playBtn.textContent(), '⏸ Tạm dừng');
+            await playBtn.click();
+            assert.equal(await playBtn.getAttribute('aria-pressed'), 'false');
+            const frozen = await readout.textContent();
+            await page.waitForTimeout(1300); // bounded: one play interval is 1100ms
+            assert.equal(await readout.textContent(), frozen, 'pause must freeze auto-advance');
+            await noOverflow(page);
+            await page.close();
+        } finally {
+            await page.close().catch(() => {});
+        }
+    });
+    await check('contest freeze banner + post-freeze submit leaves the public score cell unchanged; detail tabs arrow-navigable; back link', async () => {
+        const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'vi-VN' });
+        context.setDefaultTimeout(10000);
+        await attachInterceptor(context);
+        await context.addInitScript(() => localStorage.setItem('codenavi.toured', '1'));
+        try {
+            const page = await openPage(context, '');
+            const now = Date.now();
+            const iso = (ms) => new Date(ms).toISOString();
+            const title = 'E2E Freeze ' + now;
+            const created = await page.evaluate(async (payload) => {
+                const s = await fetch('/codenavi/api/v1/session').then((r) => r.json());
+                const res = await fetch('/codenavi/api/v1/contests', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CodeNavi-CSRF': s.csrfToken },
+                    body: JSON.stringify(payload),
+                });
+                return { status: res.status, body: await res.json() };
+            }, {
+                title,
+                problemIds: [8, 9],
+                startAt: iso(now - 2 * 3600e3),
+                endAt: iso(now + 2 * 3600e3),
+                freezeAt: iso(now - 60e3),
+                penaltyMinutes: 20,
+            });
+            assert.equal(created.status, 201);
+            const contestId = created.body.contestId;
+            await app.store.collection('codenavi.contest.registrations').insertOne({
+                domainId: 'default',
+                contestId,
+                uid: 1,
+                displayName: 'Dev Engineer',
+                joinedAt: new Date(now - 2 * 3600e3),
+            });
+            // Full record shape (publicRecord DTO requires revisionId/runtimeId/mode/
+            // generation/sequence) so later GET /submissions listings stay 200.
+            const recordBase = {
+                domainId: 'default',
+                uid: 1,
+                code: 'fixture',
+                status: 1,
+                time: 4.5,
+                memory: 12000,
+            };
+            const codenaviBase = (pid, createdAt) => ({
+                revisionId: '00000000-0000-4000-8000-' + String(pid).padStart(12, '0'),
+                runtimeId: 'javascript',
+                mode: 'function',
+                purpose: 'submit',
+                lifecycle: 'finished',
+                verdict: 'AC',
+                generation: 1,
+                sequence: 1,
+                createdAt,
+                updatedAt: createdAt,
+            });
+            await app.store.collection('records').insertOne({
+                _id: crypto.randomUUID(),
+                ...recordBase,
+                pid: 8,
+                codenavi: codenaviBase(8, new Date(now - 2 * 3600e3 + 30 * 60e3)), // pre-freeze AC
+            });
+            await app.store.collection('records').insertOne({
+                _id: crypto.randomUUID(),
+                ...recordBase,
+                pid: 9, // second contest problem: a post-freeze AC is frozen OUT of the public cell
+                codenavi: codenaviBase(9, new Date(now - 30e3)), // after freezeAt
+            });
+            await page.goto(origin + base + '/contests/' + contestId);
+            await page.getByRole('heading', { name: title, exact: true }).waitFor();
+            const banner = page.locator('.cn-contest-freeze');
+            await banner.waitFor();
+            assert((await banner.textContent()).includes('đang đóng'), 'freeze banner visible with fixture freezeAt');
+            assert.equal(await page.locator('.cn-back-link').getAttribute('href'), base + '/contests', 'back link to the contest list');
+            const tabOverview = page.locator('#cn-contest-tab-overview');
+            await tabOverview.focus();
+            await page.keyboard.press('ArrowRight');
+            assert.equal(await page.locator('#cn-contest-tab-problems').getAttribute('aria-selected'), 'true');
+            await page.keyboard.press('End');
+            assert.equal(await page.locator('#cn-contest-tab-clarifications').getAttribute('aria-selected'), 'true');
+            await page.keyboard.press('Home');
+            assert.equal(await tabOverview.getAttribute('aria-selected'), 'true');
+            await page.locator('.cn-score-cell.solved').filter({ hasText: 'AC/1' }).waitFor();
+            const cells = page.locator('.cn-score-cell');
+            assert.equal(await cells.count(), 2, 'one score cell per contest problem');
+            assert.equal(await cells.nth(0).textContent(), 'AC/1', 'pre-freeze AC counts');
+            assert.equal(await cells.nth(1).textContent(), '—', 'post-freeze submit must not change the public #9 cell');
+            const full = await page.evaluate(async (id) => {
+                const res = await fetch('/codenavi/api/v1/contests/' + id + '/scoreboard?full=true');
+                return res.json();
+            }, contestId);
+            assert.equal(full.frozen, false);
+            assert.equal(full.rows[0].solved, 2, 'full staff projection includes the post-freeze AC');
+            assert.equal(full.rows[0].problems['9'].solved, true, 'full view sees the post-freeze AC on #9');
+            assert.equal(full.rows[0].problems['9'].attempts, 1);
+            await noOverflow(page);
+            await page.close();
+        } finally {
+            await context.close();
+        }
+    });
+    await check('workspace Editorial + History left tabs switch with aria-selected', async () => {
+        state.historyMockMode = true;
+        const page = await openPage(desktop, '/problems/8');
+        try {
+            const tabs = page.locator('.cn-left-tabs [data-left-tab]');
+            await tabs.first().waitFor();
+            assert.equal(await tabs.count(), 4);
+            const problem = page.locator('button[data-left-tab="problem"]');
+            const editorial = page.locator('button[data-left-tab="editorial"]');
+            const history = page.locator('button[data-left-tab="history"]');
+            assert.equal(await problem.getAttribute('aria-selected'), 'true');
+            await editorial.click();
+            assert.equal(await editorial.getAttribute('aria-selected'), 'true');
+            assert.equal(await problem.getAttribute('aria-selected'), 'false');
+            assert.equal(await page.locator('.cn-statement .cn-left-tab-pane:visible').count(), 1);
+            await history.click();
+            assert.equal(await history.getAttribute('aria-selected'), 'true');
+            await page.locator('.cn-statement .cn-table tbody tr').first().waitFor();
+            assert.equal(await page.locator('.cn-statement .cn-left-tab-pane:visible').count(), 1);
+            await problem.click();
+            assert.equal(await problem.getAttribute('aria-selected'), 'true');
+            await page.locator('.cn-statement .cn-markdown').waitFor();
+            await noOverflow(page);
+            await page.close();
+        } finally {
+            state.historyMockMode = false;
+            await page.close().catch(() => {});
+        }
+    });
+
+    await check('Ctrl+K palette opens on catalog + workspace, inert in text inputs, fuzzy "#8" ranks problem 8 first, Enter navigates, recents recorded', async () => {
+        const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'vi-VN' });
+        context.setDefaultTimeout(10000);
+        await attachInterceptor(context);
+        await context.addInitScript(() => localStorage.setItem('codenavi.toured', '1'));
+        try {
+            const page = await openPage(context, '');
+            await page.locator('.cn-table tbody tr').first().waitFor();
+            await page.keyboard.press('Control+k');
+            const palette = page.locator('#cn-palette');
+            await palette.waitFor({ state: 'visible' });
+            assert.equal(await palette.getAttribute('data-open'), 'true');
+            assert.equal(await page.evaluate(() => document.activeElement.classList.contains('cn-palette-input')), true, 'palette input focused');
+            await page.keyboard.type('#8');
+            await page.waitForFunction(() => (document.querySelector('.cn-palette-item .cn-palette-label')?.textContent || '').trim().startsWith('#8'));
+            const firstLabel = await page.locator('.cn-palette-item.active .cn-palette-label').textContent();
+            assert(firstLabel.trim().startsWith('#8'), `fuzzy "#8" must rank #8 first, got "${firstLabel}"`);
+            await page.keyboard.press('Enter');
+            await page.waitForURL(/\/codenavi\/problems\/8$/);
+            await page.locator('.cn-workspace').waitFor();
+            const recents = await page.evaluate(() => JSON.parse(localStorage.getItem('codenavi.recents') || '[]'));
+            assert(recents.some((r) => r.kind === 'problem' && r.id === 8), 'codenavi.recents must record the visited problem');
+            await page.keyboard.press('Control+k');
+            await palette.waitFor({ state: 'visible' });
+            await page.keyboard.press('Escape');
+            await palette.waitFor({ state: 'hidden' });
+            await page.getByRole('textbox', { name: 'Mã nguồn lời giải' }).focus();
+            await page.keyboard.press('Control+k');
+            assert.equal(await palette.getAttribute('data-open'), 'false', 'palette must not open from the editor');
+            await page.getByRole('combobox', { name: 'Dữ liệu để chạy', exact: true }).selectOption('custom');
+            await page.getByRole('textbox', { name: 'Dữ liệu tùy chọn', exact: true }).focus();
+            await page.keyboard.press('Control+k');
+            assert.equal(await palette.getAttribute('data-open'), 'false', 'palette must not open from the custom input');
+            await page.locator('#cn-cmdk').click();
+            await palette.waitFor({ state: 'visible' });
+            assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#cn-palette')).position), 'fixed');
+            await noOverflow(page);
+            await page.keyboard.press('Escape');
+            await palette.waitFor({ state: 'hidden' });
+            await page.close();
+        } finally {
+            await context.close();
+        }
+    });
+
+    await check('"?" opens the shortcut overlay and Esc closes it', async () => {
+        const page = await openPage(desktop, '');
+        try {
+            await page.locator('.cn-table tbody tr').first().waitFor();
+            await page.keyboard.press('?');
+            const overlay = page.locator('#cn-shortcuts');
+            await overlay.waitFor({ state: 'visible' });
+            assert.equal(await overlay.getAttribute('data-open'), 'true');
+            await page.getByRole('heading', { name: 'Phím tắt', exact: true }).waitFor();
+            assert((await page.locator('.cn-shortcut-row').count()) >= 5, 'shortcut rows listed');
+            await page.keyboard.press('Escape');
+            await overlay.waitFor({ state: 'hidden' });
+            assert.equal(await overlay.getAttribute('data-open'), 'false');
+            await page.close();
+        } finally {
+            await page.close().catch(() => {});
+        }
+    });
+
+    await check('onboarding tour starts for a zero-submission account, sets codenavi.toured and never returns', async () => {
+        const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'vi-VN' });
+        context.setDefaultTimeout(10000);
+        await attachInterceptor(context);
+        try {
+            let page = await openPage(context, '');
+            await page.evaluate(async () => {
+                const s = await fetch('/codenavi/api/v1/session').then((r) => r.json());
+                await fetch('/codenavi/api/v1/dev/role', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CodeNavi-CSRF': s.csrfToken },
+                    body: JSON.stringify({ role: 'learner', id: 29, name: 'Học viên Mới' }),
+                });
+            });
+            await page.close();
+            page = await openPage(context, '', 'Học viên Mới');
+            // The pre-switch load ran as Dev Engineer (who has real submissions), which
+            // silently sets codenavi.toured — clear it so the learner boot can start the tour.
+            await page.evaluate(() => localStorage.removeItem('codenavi.toured'));
+            await page.reload();
+            await page.locator('#cn-account').filter({ hasText: 'Học viên Mới' }).waitFor();
+            await page.locator('.cn-table tbody tr').first().waitFor();
+            const card = page.locator('#cn-tour .cn-tour-card');
+            await card.waitFor({ state: 'visible' });
+            assert.equal(await page.locator('.cn-tour-progress').textContent(), '1/4');
+            assert.equal(await page.locator('#cn-tour-title').textContent(), 'Bắt đầu nhanh với CodeNavi');
+            assert.equal(await page.evaluate(() => localStorage.getItem('codenavi.toured')), null, 'not set until dismissed');
+            await page.getByRole('button', { name: 'Bỏ qua', exact: true }).click();
+            await card.waitFor({ state: 'hidden' });
+            assert.equal(await page.evaluate(() => localStorage.getItem('codenavi.toured')), '1');
+            await page.reload();
+            await page.locator('#cn-account').filter({ hasText: 'Học viên Mới' }).waitFor();
+            await page.locator('.cn-table tbody tr').first().waitFor();
+            assert.equal(await page.locator('#cn-tour').count(), 0, 'tour must never return once toured');
+            await page.close();
+        } finally {
+            await context.close();
+        }
+    });
+
+    await check('profile strip renders streak + badges on /history and /leaderboard', async () => {
+        const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'vi-VN' });
+        context.setDefaultTimeout(10000);
+        await attachInterceptor(context);
+        await context.addInitScript(() => localStorage.setItem('codenavi.toured', '1'));
+        state.historyMockMode = true;
+        try {
+            const page = await openPage(context, '/history');
+            const strip = page.locator('.cn-profile-strip');
+            await strip.waitFor();
+            assert.equal(await strip.locator('.cn-strip-stat').count(), 5);
+            assert.equal(await strip.locator('.cn-badge').count(), 4);
+            assert.equal(await strip.locator('.cn-badge[data-badge="first-ac"]').getAttribute('data-earned'), 'true');
+            assert.match((await strip.locator('.cn-strip-stat strong').first().textContent()) || '', /🔥 \d+/);
+            await noOverflow(page);
+            await page.goto(`${origin}${base}/leaderboard`);
+            await page.locator('.cn-leaderboard-section').waitFor();
+            await strip.waitFor();
+            assert.equal(await strip.locator('.cn-badge').count(), 4);
+            await noOverflow(page);
+            await page.close();
+        } finally {
+            state.historyMockMode = false;
+            await context.close();
+        }
+    });
+
+    await check('author split preview renders markdown safely (one table, https-only link, zero script/img/svg/on*)', async () => {
+        const page = await openPage(desktop, '/author');
+        try {
+            await page.locator('form.cn-form').waitFor();
+            const stmt = page.getByRole('textbox', { name: 'Mô tả tiếng Việt', exact: true });
+            await stmt.fill(
+                '# Xem trước\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n\n[an toàn](https://example.com/x) và [độc](javascript:alert(1))\n\n<script>window.__authorInjected=true</script>',
+            );
+            const preview = page.locator('.cn-author-preview');
+            await preview.locator('table.cn-table').waitFor();
+            assert.equal(await preview.locator('table.cn-table').count(), 1);
+            assert.equal(await preview.locator('table.cn-table thead th').count(), 2);
+            assert.equal(await preview.locator('table.cn-table tbody tr').count(), 1);
+            const link = preview.locator('a');
+            assert.equal(await link.count(), 1);
+            assert.equal(await link.getAttribute('href'), 'https://example.com/x');
+            assert.match(await link.getAttribute('rel') || '', /noopener/);
+            assert.equal(await link.getAttribute('target'), '_blank');
+            assert((await preview.textContent()).includes('[độc](javascript:alert(1))'));
+            assert.equal(await preview.locator('script,img,svg,iframe').count(), 0);
+            const onAttrs = await preview.evaluate((node) => [...node.querySelectorAll('*')].flatMap((n) => [...n.attributes].map((a) => a.name)).filter((n) => n.startsWith('on')));
+            assert.deepEqual(onAttrs, []);
+            assert.equal(await page.evaluate(() => window.__authorInjected), undefined);
+            assert.equal(await page.locator('.cn-author-split .cn-split-separator').count(), 1, 'author split pane separator present');
+            await noOverflow(page);
+            await page.close();
+        } finally {
+            await page.close().catch(() => {});
+        }
+    });
+
+    await check('390/768/1440 sweep over all routes with the palette open (fixed overlay, no layout push)', async () => {
+        const routes = [
+            ['', '.cn-catalog'],
+            ['/problems/8', '.cn-workspace'],
+            ['/history', '.cn-history-section'],
+            ['/leaderboard', '.cn-leaderboard-section'],
+            ['/contests', '.cn-contest-section'],
+            ['/author', 'form.cn-form'],
+            ['/problems/41', '.cn-workspace'],
+            ['/problems/62', '.cn-workspace'],
+        ];
+        for (const [width, height] of [[390, 844], [768, 1024], [1440, 1000]]) {
+            const context = await browser.newContext({
+                viewport: { width, height },
+                locale: 'vi-VN',
+                ...(width === 390 ? { isMobile: true, deviceScaleFactor: 1 } : {}),
+            });
+            context.setDefaultTimeout(10000);
+            await attachInterceptor(context);
+            await context.addInitScript(() => localStorage.setItem('codenavi.toured', '1'));
+            try {
+                for (const [route, marker] of routes) {
+                    const page = await openPage(context, route);
+                    await page.locator(marker).first().waitFor();
+                    await settleFrontend(page);
+                    await page.keyboard.press('Control+k');
+                    const palette = page.locator('#cn-palette');
+                    await palette.waitFor({ state: 'visible' });
+                    assert.equal(await palette.getAttribute('data-open'), 'true', `palette open at ${width}px on ${route || '/'}`);
+                    assert.equal(
+                        await page.evaluate(() => getComputedStyle(document.querySelector('#cn-palette')).position),
+                        'fixed',
+                        'palette must be a fixed overlay, not layout',
+                    );
+                    await noOverflow(page);
+                    await page.keyboard.press('Escape');
+                    await palette.waitFor({ state: 'hidden' });
+                    await page.close();
+                }
+            } finally {
+                await context.close();
+            }
+        }
     });
 
     assert.deepEqual(errors, [], 'Browser application must not throw uncaught errors');
