@@ -17,4 +17,4 @@ Evaluating system design topologies cannot rely on subjective LLM grading or non
 
 - Every failure mode is reproducible across local dev, CI, and production workers without external container sandboxes.
 - Hidden chaos waves (`az_outage`, `cache_flush`, `bot_flood`, `hot_tenant_spike`, `token_flood`) cannot be leaked through `Run` telemetry or oversized timelines.
-- See [system-design-engine.md](../system-design-engine.md) and [tests/codenavi/sysdesign/](../../../tests/codenavi/sysdesign/engine.test.ts).
+- See [system-design-engine.md](../system-design-engine.md) and [tests/sysdesign/engine.test.ts](../../tests/sysdesign/engine.test.ts).

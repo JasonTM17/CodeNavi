@@ -6,7 +6,7 @@ CodeNavi giữ nền Hydro b615eaaa70fdaadf075d11973d20bc61c0d0e3b4, lịch sử
 
 Một backend mới sẽ tạo hai hệ thống user, session, bài nộp và hàng đợi, trái yêu cầu một nguồn dữ liệu có thẩm quyền. SQL worker chỉ thực thi và trả kết quả nội bộ; PostgreSQL/MySQL không lưu dữ liệu ứng dụng. Không thêm Prisma, JWT, Redis, BullMQ hoặc judge engine thay thế.
 
-Platform specialist khảo sát models, routes, permissions và callbacks; algorithm specialist đối chiếu JudgeTask, sandbox và checker; SQL specialist xác nhận worker Python và hai driver native. Coordinator chấp thuận sau khi ghi rõ phần còn thiếu của upstream: revision bất biến, attempt fencing, harness có cấu trúc, SQL dispatch và public DTO.
+Thiết kế xác minh models, routes, permissions, callbacks, JudgeTask, sandbox/checker và worker Python với hai driver native, đồng thời bổ sung các thành phần còn thiếu của nền: revision bất biến, attempt fencing, harness có cấu trúc, SQL dispatch và public DTO.
 
 Kiểm chứng bắt buộc: native AC/WA/TLE, function spike, PostgreSQL spike, tương thích producer/consumer, ACL và hidden privacy. Import thành công hoặc unit test pass không đóng gate runtime.
 

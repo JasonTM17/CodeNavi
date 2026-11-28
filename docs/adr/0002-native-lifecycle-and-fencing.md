@@ -2,13 +2,13 @@
 
 Trạng thái: chấp thuận thiết kế; integration và recovery gates phải kiểm chứng riêng.
 
-## Đề xuất và phản biện
+## Phân tích thiết kế
 
-Platform specialist xác minh RecordModel, TaskModel và JudgeResultCallbackContext. Native task bị xóa khi claim; callback chủ yếu dựa trên record ID. Algorithm specialist yêu cầu reporter đi qua finalizer tin cậy, không lấy verdict từ harness. SQL specialist yêu cầu identity record/domain/attempt/generation/lease/sequence được giữ nguyên qua HTTP worker.
+Phân tích RecordModel, TaskModel và JudgeResultCallbackContext cho thấy native task bị xóa khi claim và callback chủ yếu dựa trên record ID; do đó reporter phải đi qua finalizer tin cậy (không lấy verdict từ harness), và identity record/domain/attempt/generation/lease/sequence phải được giữ nguyên qua HTTP worker.
 
 CAS rồi gọi postJudge ngăn callback trùng ở luồng bình thường nhưng chưa an toàn nếu process chết giữa ghi kết quả và tăng counters. Đây là phản ví dụ từ các phép tăng counter trong source postJudge; khóa bộ nhớ không giải quyết được.
 
-## Quyết định sau vòng điều chỉnh
+## Quyết định thiết kế
 
 Native record là định danh bài nộp. Metadata codenavi giữ source/revision snapshot và generation. Reservation idempotency có unique key theo domain, user, action, operation key; cùng key khác payload phải conflict.
 

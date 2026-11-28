@@ -10,6 +10,6 @@ SQL comparator ở trusted worker. Bag giữ multiplicity; ordered giữ toàn c
 
 Capability bắt đầu chưa chứng nhận. Không quảng cáo supported chỉ vì có harness/driver. Publish certificate gắn digest revision, fixtures, checker và runtime thực sự chạy; thay nội dung làm mất hiệu lực chứng nhận.
 
-Round 1: SQL owner đề xuất TCP private network hoặc Unix socket; coordinator yêu cầu topology không mâu thuẫn với network=none. Round 2: chọn Unix socket riêng theo job, DB container không network. Docker control chỉ ở judge host/worker nội bộ, không mount vào web. Bind mount phải dùng cùng đường dẫn host đã cấu hình; kiểm isolation/cleanup trước tái sử dụng.
+SQL worker sử dụng Unix socket riêng theo job với DB container không network (`--network none`). Docker control chỉ ở judge host/worker nội bộ, không mount vào web. Bind mount phải dùng cùng đường dẫn host đã cấu hình; kiểm isolation/cleanup trước tái sử dụng.
 
 Thiếu Docker/cgroup phải trả blocked/failure, không chuyển sang subprocess trên web host. Không giả AC hoặc runtime sẵn sàng.

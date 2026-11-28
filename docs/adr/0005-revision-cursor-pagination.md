@@ -20,4 +20,4 @@ Traversal không phải snapshot giao dịch. Chèn revision mới phía trướ
 
 Collection-double tests duyệt 237 revisions với timestamp ties, nhiều page sizes, head inserts, deleted anchor, cursor scope/shape và metadata privacy. Browser fixtures kiểm trước/sau/refresh/error/account switch và form preservation. Cần Mongo compound-index/query evidence, authenticated HTTP permission revocation và hành trình author trên Hydro thật để đóng gate.
 
-Nguồn: [API contracts](../api-contracts.md), [pagination tests](../../../tests/codenavi/platform/revision-pagination.test.cjs), [phase board](../phase-board.md).
+Nguồn: [API contracts](../api-contracts.md), [pagination tests](../../tests/backend/revision-pagination.test.ts).

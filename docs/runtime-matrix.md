@@ -4,7 +4,7 @@
 
 CodeNavi hiện vận hành theo ma trận **4 trụ cột / 7 runtime IDs** (`cpp`, `python`, `java`, `javascript`, `postgresql`, `mysql`, `sysdesign_sim`) và **6 execution modes** (`stdin_stdout`, `function`, `class_sequence`, `sql_query`, `system_design`, `design_pattern`).
 
-Tình trạng chứng nhận tại [Local 2026-11-28 Report](evidence/local-2026-11-28/REPORT.md):
+Tình trạng chứng nhận cục bộ (28/11/2026):
 - **System Design (`system_design:sysdesign_sim`):** `plugins/codenavi-sysdesign` chạy `runStartupAttestation()` khi khởi động để tự chứng nhận và đăng ký `verified: true`, `cancellationSafe: true`.
 - **SQL (`postgresql` 17.12 & `mysql` 8.4.13):** Đã vượt qua **15/15 behavioral checks** và **20/20 catalog problems** trên Docker Desktop (`postgres:17-bookworm`, `mysql:8.4`) tại Windows + WSL2; trên Linux CI/production vẫn giữ nguyên cô lập `--network none` + AF_UNIX socket và yêu cầu certificate khớp commit/image.
 - **Design Pattern (`design_pattern` × 4 ngôn ngữ):** Đã vượt qua kiểm định corpus cục bộ **60/60 reference AC + 60/60 run-mode AC + 120/120 mutants WA** qua `CODENAVI_LOCAL_PATTERN_CERT=1`; ở production `plugins/codenavi-patterns` mặc định **fail-closed**, đòi hỏi `GO_JUDGE_URL` và `P04_PATTERN_MATRIX` attestation trên Linux.
@@ -42,4 +42,4 @@ Tình trạng chứng nhận tại [Local 2026-11-28 Report](evidence/local-2026
 - **System Design (`plugins/codenavi-sysdesign`):** Tự chạy `runStartupAttestation()` xác minh AC, over-budget WA, SPOF WA, conn-pool WA, replay digest determinism và `Run` privacy trước khi đăng ký executor `system_design:sysdesign_sim`.
 - **SQL (`plugins/codenavi-sql`):** Yêu cầu `sql-native` behavioral certificate khớp `sourceCommit` và image `RepoDigests`/`Id`, cộng `sql-content-native` (20/20) cho từng dialect (`postgresql`, `mysql`).
 
-Chi tiết các lệnh kiểm tra, ngân sách cấu hình và hướng dẫn CI xem tại [system-design-engine.md](system-design-engine.md), [design-patterns-studio.md](design-patterns-studio.md), [algorithm-contracts.md](algorithm-contracts.md), [sql-policies.md](sql-policies.md), và [evidence/local-2026-11-28/REPORT.md](evidence/local-2026-11-28/REPORT.md).
+Chi tiết các lệnh kiểm tra, ngân sách cấu hình và hướng dẫn CI xem tại [system-design-engine.md](system-design-engine.md), [design-patterns-studio.md](design-patterns-studio.md), [algorithm-contracts.md](algorithm-contracts.md) và [sql-policies.md](sql-policies.md).
