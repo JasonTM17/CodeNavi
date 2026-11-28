@@ -58,7 +58,7 @@ Không cấp Docker socket cho Hydro hoặc sandbox guest. Chỉ SQL control wor
 
 Submit ghi reservation và native record rồi enqueue. Reconciler xử lý khoảng trống enqueue và reservation khi tiến trình bị ngắt. Mỗi lần thực thi mang `recordId`, `domainId`, `attemptId`, `generation`, `leaseToken`, `sequence`. Callback sai attempt, quá hạn lease hoặc sequence cũ không được ghi đè kết quả.
 
-Tiến độ CodeNavi đọc từ records đã được finalizer chấp nhận, không tăng counters ở một callback có thể bị gửi lại. Native Hydro `postJudge` có side effect tăng đếm; CodeNavi không gọi lại một cách không idempotent. Vì vậy native contest scoreboard cho CodeNavi records vẫn là **gate chưa hoàn thành**.
+Tiến độ CodeNavi đọc từ records đã được finalizer chấp nhận, không tăng counters ở một callback có thể bị gửi lại. Contest ACM cũng theo nguyên tắc đó: scoreboard là projection tính lại từ authoritative finished submit records, có registration cutoff và freeze công khai, không gọi native `postJudge` hay counter tích lũy. Xem [contest-projection.md](contest-projection.md) và [ADR 0008](adr/0008-replay-safe-contest-projection.md).
 
 Giao diện `plugins/codenavi-ui` tách mô-đun rõ ràng: `state.mjs` quản lý track switcher (`All 67`, `Algorithms 20`, `SQL Lab 20`, `System Design 12`, `Design Patterns 15`), draft namespace theo user/domain/revision/runtime, và monotonic polling; `sysdesign-canvas.mjs` dựng canvas SVG tương tác, budget bar và player mô phỏng; `pattern-studio.mjs` dựng UML collaborator SVG, Sequence Stepper và verdict 3 pha; `app.mjs` điều phối workspace và render bằng `textContent` / SVG `createElementNS` (không dùng `innerHTML` cho dữ liệu tác giả hoặc người học).
 

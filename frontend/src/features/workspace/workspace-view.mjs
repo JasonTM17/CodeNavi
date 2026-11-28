@@ -27,6 +27,11 @@ import { api, base, freshSession, clientState } from '../../core/api.mjs';
 import { createSysDesignWorkbench } from '../system-design/sysdesign-canvas.mjs';
 import { createPatternBlueprint, renderPatternVerdict } from '../design-patterns/pattern-studio.mjs';
 
+function recordOutcome(record) {
+    const ungradedRun = record.purpose === 'run' && record.lifecycle === 'finished' && record.verdict === null;
+    return `${ungradedRun ? t('Đã chạy, chưa chấm', 'Completed, ungraded') : record.verdict || record.lifecycle}${record.stars ? ` ${starGlyphs(record.stars)}` : ''}`;
+}
+
 export async function renderWorkspaceView(main, app, pid) {
     const problem = await api(`/problems/${pid}`);
     let runtime =
@@ -424,7 +429,7 @@ export async function renderWorkspaceView(main, app, pid) {
                             el('td', {}, [
                                 el('span', {
                                     class: `cn-verdict ${r.verdict || ''}`,
-                                    text: `${r.verdict || r.lifecycle}${r.stars ? ` ${starGlyphs(r.stars)}` : ''}`,
+                                    text: recordOutcome(r),
                                 }),
                             ]),
                         ]),

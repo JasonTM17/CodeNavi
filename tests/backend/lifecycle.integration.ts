@@ -111,6 +111,10 @@ describe('Mongo-backed CodeNavi lifecycle (trusted executor only)', { concurrenc
             'codenavi.publications',
             'codenavi.operations',
             'codenavi.audit',
+            'codenavi.contests',
+            'codenavi.contest.registrations',
+            'codenavi.contest.clarifications',
+            'codenavi.user.profiles',
         ]) {
             await db.collection(name).deleteMany({});
         }
@@ -263,6 +267,50 @@ describe('Mongo-backed CodeNavi lifecycle (trusted executor only)', { concurrenc
         assert.equal(record.codenavi.cleanupPending, true);
         assert.equal(record.codenavi.reasonCode, 'WORKER_CLEANUP_UNCONFIRMED');
         await assert.rejects(service.rejudge('school', saved.recordId, 3), { code: 'ATTEMPT_STILL_ACTIVE' });
+    });
+
+    it('Mongo contest registration and scoreboard projection are unique and record-derived', async () => {
+        await service.problems.updateOne(
+            { domainId: 'school', docId: 7 },
+            { $set: { hidden: false } },
+        );
+        const contest = await service.createContest('school', 3, {
+            title: 'Mongo integration cup',
+            problemIds: [7],
+            startAt: new Date(Date.now() - 60000).toISOString(),
+            endAt: new Date(Date.now() + 3600000).toISOString(),
+            penaltyMinutes: 20,
+        });
+        const learner = { id: 3, name: 'Mongo Learner', permissions: { submit: true } } as any;
+        await Promise.all(Array.from({ length: 12 }, () => service.registerContest('school', contest.contestId, learner)));
+        assert.equal(await service.contestRegistrations.countDocuments({ contestId: contest.contestId, uid: 3 }), 1);
+
+        const saved = await service.submit('school', 3, 'submit', body);
+        await service.executeTask(await nextTask());
+        assert.equal((await service.getRecord('school', saved.recordId, 3)).codenavi.verdict, 'AC');
+
+        const board = await service.contestScoreboard('school', contest.contestId);
+        assert.equal(board.participantCount, 1);
+        assert.equal(board.rows[0].solved, 1);
+        assert.equal(board.rows[0].problems['7'].attempts, 1);
+        assert.equal(board.projection.authoritativeRecords, 1);
+        assert.equal(board.projection.replaySafe, true);
+
+        const questioner = { id: 4, name: 'Mongo Questioner', permissions: { submit: true } } as any;
+        await service.registerContest('school', contest.contestId, questioner);
+        await service.touchUser('school', questioner);
+        assert.equal(await service.userProfiles.countDocuments({ domainId: 'school', uid: 4 }), 1);
+        const question = await service.createClarification('school', contest.contestId, questioner, {
+            body: 'Mongo clarification question',
+            kind: 'announcement',
+        });
+        assert.equal(question.kind, 'question');
+        const answered = await service.answerClarification('school', contest.contestId, question._id, learner, {
+            answer: 'Mongo clarification answer',
+        });
+        assert.equal(answered.answer, 'Mongo clarification answer');
+        const clarifications = await service.listClarifications('school', contest.contestId, questioner);
+        assert.equal(clarifications.items.length, 1);
     });
 
     it('owner/domain privacy and run-only progress survive real Mongo aggregation', async () => {

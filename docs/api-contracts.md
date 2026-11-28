@@ -37,6 +37,14 @@ Successful API responses use an explicit `application/json` type and a UTF-8 Buf
 | POST | `/submissions/:rid/cancel` | Atomically fence active result and request real executor cleanup |
 | POST | `/admin/submissions/:rid/rejudge` | Staff only; `{}` reuses original revision; optional `revisionId` explicitly selects another certified revision |
 | GET | `/admin/operations` | Restricted capability, domain-scoped `activeValidations` count and recent own-record diagnostics; no raw worker log |
+| GET/POST | `/contests` | List public contests / publisher creates an immutable ACM contest |
+| GET | `/contests/:contestId` | Contest metadata, ACL-aware problem summaries, registration and management flags |
+| POST | `/contests/:contestId/register` | Authenticated learner registration; empty body; unique and idempotent per contest/user |
+| GET | `/contests/:contestId/scoreboard` | Replay-safe ACM projection; `?full=true` during freeze is restricted to creator/staff |
+| GET/POST | `/contests/:contestId/clarifications` | Public contest questions/announcements; creation requires contest participation unless staff |
+| POST | `/contests/:contestId/clarifications/:clarificationId/answer` | Creator/staff answers a question publicly |
+| GET | `/leaderboard` | Replay-safe practice standings from finished public `submit` records; `limit` is clamped to 1–100 |
+| POST | `/contests/:contestId/archive` | Creator or staff `rejudge`; empty body |
 
 A catalog/history page is `{items:[],total,page,pageSize:20}`. The catalog uses native problem/domain visibility, active publication, search and learning state in the database before pagination. Authoring revision metadata uses the bounded cursor contract documented below; it does not silently stop after 100 revisions.
 
@@ -193,4 +201,4 @@ Capabilities are currently process-local. The supported deployment co-locates Hy
 
 ## Known gates
 
-Native contest projection, full cancellation/orphan cleanup, distributed quotas, Mongo concurrency/fault injection, fresh installation, the custom algorithm native-runtime matrix and both real SQL engines require live evidence. These are V1 requirements still blocked/not verified, not features removed from scope. Native contest/learning pages are reused where appropriate, but CodeNavi results do not call native increment-based `postJudge` until its replay semantics are safely integrated.
+The ACM contest projection is implemented as a replay-safe read model and documented in [contest-projection.md](contest-projection.md); it does not call native increment-based `postJudge`. Full cancellation/orphan cleanup, distributed quotas, Mongo concurrency/fault injection, fresh installation, the custom algorithm native-runtime matrix and both real SQL engines require live evidence. These are V1 requirements still blocked/not verified, not features removed from scope.

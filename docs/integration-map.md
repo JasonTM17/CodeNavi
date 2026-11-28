@@ -13,10 +13,10 @@ The pinned Hydro baseline is `b615eaaa70fdaadf075d11973d20bc61c0d0e3b4`. This ma
 | Queue | `packages/hydrooj/src/model/task.ts` exposes `coll` and `consume`; claim uses findOneAndDelete | Same collection and consumer, `type:codenavi`, deterministic per-generation queue IDs |
 | Worker | `packages/hydrojudge/src/task.ts` and `src/interface.ts` define native judge/sandbox interfaces | Dedicated algorithm executor adapter; no second application scheduler |
 | Finalize | Native `JudgeResultCallbackContext.end` updates by rid and calls increment-based postJudge | CodeNavi CAS checks domain/record/attempt/generation/hashed lease/expiry/sequence before one terminal result |
-| Progress | Native status and counters have increment semantics | CodeNavi reads authoritative native records for solved state; Run excluded; native contest bridge still gated |
+| Progress | Native status and counters have increment semantics | CodeNavi reads authoritative native records for solved state; Run excluded; ACM contest standings use the replay-safe projection in `contest-projection.md` |
 | Custom Run | Native `STATUS_IGNORED` and zero-score pretest records | Algorithm input is snapshotted and digest-bound; completion is ungraded and owner/staff output is bounded |
 | Bookmark | `ProblemModel.setStar` / native document status | Reused directly |
-| Study plans/editorial/discussion/contests | Native TrainingModel, SolutionModel, DiscussionModel, ContestModel and routes | Existing pages remain; compatibility with managed results needs runtime acceptance |
+| Study plans/editorial/discussion/contests | Native TrainingModel, SolutionModel, DiscussionModel, ContestModel and routes | Study/editorial/discussion compatibility needs runtime acceptance; CodeNavi contests use their own immutable contest metadata and record-derived projection |
 
 ## Why direct native collection insertion
 
@@ -42,7 +42,7 @@ Tests check actual upstream handler names, route registration and the event-befo
 
 The private revision manifest is immutable and digest-checked before execution. Publication changes a separate active pointer. A certificate binds the exact content digest to every advertised runtime image digest and executor version. New source or a changed runtime requires new validation. An in-flight record continues to reference its original manifest even if the active pointer changes or the revision is archived.
 
-Publication/archive operations use a per-problem expiring lock and fencing epoch on the active-pointer update. A crashed publisher can leave an inactive published revision, but cannot change an active pointer after losing its lease. Mongo concurrency and crash behavior must still be tested before production certification. Per-request queue depth checks are backpressure, not a globally atomic distributed quota. Native contest stats are intentionally not incremented from the new finalizer because duplicate callbacks/crashes could corrupt native counts. A replay-safe projection bridge is still an outstanding V1 requirement.
+Publication/archive operations use a per-problem expiring lock and fencing epoch on the active-pointer update. A crashed publisher can leave an inactive published revision, but cannot change an active pointer after losing its lease. Mongo concurrency and crash behavior must still be tested before production certification. Per-request queue depth checks are backpressure, not a globally atomic distributed quota. Native contest stats are intentionally not incremented from the new finalizer because duplicate callbacks/crashes could corrupt native counts. The supported ACM scoreboard instead recomputes from authoritative records through the replay-safe projection documented in ADR 0008.
 
 ## Integration evidence and reproducible checks
 

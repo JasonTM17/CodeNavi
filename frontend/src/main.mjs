@@ -5,6 +5,8 @@ import { renderCatalogView } from './features/catalog/catalog-view.mjs';
 import { renderWorkspaceView } from './features/workspace/workspace-view.mjs';
 import { renderHistoryView } from './features/history/history-view.mjs';
 import { renderAuthorView } from './features/authoring/author-view.mjs';
+import { renderContestDetailView, renderContestListView } from './features/contests/contest-view.mjs';
+import { renderLeaderboardView } from './features/leaderboard/leaderboard-view.mjs';
 
 const app = document.querySelector('#codenavi');
 const main = document.querySelector('#cn-main');
@@ -44,6 +46,8 @@ async function boot() {
     if (getLocale() === 'en') {
         const navLabels = {
             practice: 'Practice',
+            contests: 'Contests',
+            leaderboard: 'Leaderboard',
             history: 'Submissions',
             author: 'Authoring',
         };
@@ -56,6 +60,12 @@ async function boot() {
     const route = location.pathname.slice(base.length);
     if (/^\/problems\/\d+$/.test(route)) {
         await renderWorkspaceView(main, app, Number(route.split('/')[2]));
+    } else if (/^\/contests\/[a-f0-9-]{36}$/.test(route)) {
+        await renderContestDetailView(main, route.split('/')[2]);
+    } else if (route === '/contests') {
+        await renderContestListView(main);
+    } else if (route === '/leaderboard') {
+        await renderLeaderboardView(main);
     } else if (route === '/history') {
         await renderHistoryView(main);
     } else if (route === '/author') {

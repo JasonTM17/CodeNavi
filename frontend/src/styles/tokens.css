@@ -5,8 +5,12 @@
     --muted: #66758d;
     --line: #e1e7f0;
     --accent: #465ee8;
+    --accent-2: #7c3aed;
+    --accent-strong: #3348d4;
     --soft: #edf0ff;
     --code: #f8fafc;
+    --shadow: 0 24px 70px rgba(24, 38, 64, 0.12);
+    --shadow-soft: 0 12px 32px rgba(24, 38, 64, 0.08);
     --ok: #12805c;
     --ok-soft: #e6f7f1;
     --warn: #b4690e;
@@ -19,12 +23,12 @@
         15px/1.65 system-ui,
         sans-serif;
     border: 1px solid var(--line);
-    border-radius: 18px;
-    margin: 20px auto;
+    border-radius: 26px;
+    margin: 24px auto;
     max-width: 1480px;
     min-height: 75vh;
     overflow: hidden;
-    box-shadow: 0 12px 45px #18264008;
+    box-shadow: var(--shadow);
 }
 .cn-app[data-theme='dark'] {
     --bg: #0f172a;
@@ -33,8 +37,12 @@
     --muted: #a5b2ca;
     --line: #2d3b55;
     --accent: #8da2ff;
+    --accent-2: #c4b5fd;
+    --accent-strong: #7288ff;
     --soft: #223052;
     --code: #0b1322;
+    --shadow: 0 24px 70px rgba(0, 0, 0, 0.32);
+    --shadow-soft: 0 12px 32px rgba(0, 0, 0, 0.22);
     --ok: #34d399;
     --ok-soft: #103229;
     --warn: #fbbf24;
@@ -62,6 +70,8 @@
 .cn-app button:disabled {
     cursor: not-allowed;
     opacity: 0.5;
+    transform: none !important;
+    box-shadow: none !important;
 }
 .cn-app :focus-visible {
     outline: 3px solid #8da2ff;

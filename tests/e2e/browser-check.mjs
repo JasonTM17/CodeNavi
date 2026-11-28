@@ -1031,6 +1031,58 @@ try {
         await page.close();
     });
 
+    await check('REAL ACM contest creation, registration, algorithm scoring and scoreboard UI', async () => {
+        const page = await openPage(desktop, '/contests');
+        const inputValue = (offsetMs) => {
+            const d = new Date(Date.now() + offsetMs);
+            const pad = (n) => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        };
+        const title = `E2E ACM Cup ${Date.now()}`;
+        await page.locator('.cn-contest-create summary').click();
+        await page.getByLabel('Tên contest', { exact: true }).fill(title);
+        await page.getByLabel('Mã bài (phân tách bằng dấu phẩy)', { exact: true }).fill('8');
+        await page.getByLabel('Bắt đầu', { exact: true }).fill(inputValue(-60 * 60000));
+        await page.getByLabel('Kết thúc', { exact: true }).fill(inputValue(120 * 60000));
+        await page.getByLabel('Phạt mỗi lượt sai (phút)', { exact: true }).fill('20');
+        await page.getByRole('button', { name: 'Tạo contest', exact: true }).click();
+        await page.getByRole('heading', { name: title, exact: true }).waitFor();
+        const contestUrl = page.url();
+
+        await page.getByRole('button', { name: 'Đăng ký thi', exact: true }).click();
+        await page.getByText('Đã đăng ký', { exact: true }).waitFor();
+
+        await page.goto(`${origin}${base}/problems/8`);
+        page.on('dialog', (d) => d.accept());
+        await page.getByRole('combobox', { name: 'Ngôn ngữ hoặc hệ SQL' }).selectOption('javascript');
+        await page.getByRole('textbox', { name: 'Mã nguồn lời giải' }).fill(algoManifest.referenceSolutions.javascript);
+        await page.getByRole('button', { name: 'Nộp bài →', exact: true }).click();
+        await page.locator('.cn-verdict').filter({ hasText: /^AC$/ }).waitFor();
+
+        await page.goto(contestUrl);
+        await page.locator('.cn-score-cell.solved').filter({ hasText: 'AC/1' }).waitFor();
+        await page.getByText('Projection replay-safe', { exact: false }).waitFor();
+        await page.locator('.cn-countdown').first().waitFor();
+
+        await page.getByPlaceholder('Đặt câu hỏi công khai cho ban tổ chức…').fill('Test hidden có thay đổi không?');
+        await page.getByRole('button', { name: 'Gửi clarification', exact: true }).click();
+        await page.getByText('Test hidden có thay đổi không?', { exact: true }).waitFor();
+        await page.getByPlaceholder('Trả lời công khai…').fill('Không, test giữ nguyên trong suốt contest.');
+        await page.getByRole('button', { name: 'Trả lời', exact: true }).click();
+        await page.getByText('Không, test giữ nguyên trong suốt contest.', { exact: true }).waitFor();
+
+        await noOverflow(page);
+        await snapshot(page, '1440-contest-scoreboard-light');
+
+        await page.goto(`${origin}${base}/leaderboard`);
+        await page.getByRole('heading', { name: 'Bảng xếp hạng luyện tập', exact: true }).waitFor();
+        await page.getByText('Dev Engineer', { exact: true }).first().waitFor();
+        await page.getByText('Projection replay-safe', { exact: false }).waitFor();
+        await noOverflow(page);
+        await snapshot(page, '1440-leaderboard-light');
+        await page.close();
+    });
+
     await check('EN locale toggle & 390px mobile responsiveness across System Design and Pattern Studio', async () => {
         const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, deviceScaleFactor: 1, locale: 'en-US' });
         await attachInterceptor(mobile);
