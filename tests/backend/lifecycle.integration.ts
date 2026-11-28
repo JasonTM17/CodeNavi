@@ -7,7 +7,6 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createRequire } from 'node:module';
-import { MongoMemoryServer } from 'mongodb-memory-server';
 import { MongoClient } from 'mongodb';
 import { MongoStore, ObjectId } from '../../backend/src/repositories/store.ts';
 import { CodeNaviService } from '../../backend/src/modules/core/codenavi-service.ts';
@@ -18,7 +17,7 @@ const domain = require('../../backend/src/domain/validation.cjs');
 
 const databaseName = `codenavi_platform_${randomUUID().replaceAll('-', '')}`;
 const runtimeDigest = `sha256:${'a'.repeat(64)}`;
-let mongod: MongoMemoryServer | undefined;
+let mongod: { getUri: () => string; stop: () => Promise<void> } | undefined;
 let client: MongoClient;
 let db: any;
 let store: MongoStore;
@@ -83,6 +82,7 @@ describe('Mongo-backed CodeNavi lifecycle (trusted executor only)', { concurrenc
             if (externalMongoUrl) {
                 client = await MongoClient.connect(externalMongoUrl);
             } else {
+                const { MongoMemoryServer } = await import('mongodb-memory-server');
                 mongod = await MongoMemoryServer.create({
                     binary: { version: process.env.MONGOMS_VERSION || '7.0.24' },
                     instance: { dbName: databaseName },
