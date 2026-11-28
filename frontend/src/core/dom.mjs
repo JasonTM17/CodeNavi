@@ -186,13 +186,16 @@ export function markdown(text) {
             ]),
         );
     };
-    const flush = () => {
-        flushTable();
+    const flushText = () => {
         if (paragraph.length) {
             container.append(inline(el('p'), paragraph.join(' ')));
             paragraph = [];
         }
         list = null;
+    };
+    const flush = () => {
+        flushTable();
+        flushText();
     };
     for (const line of String(text || '').split('\n')) {
         if (line.trim().startsWith('```')) {
@@ -210,7 +213,7 @@ export function markdown(text) {
             continue;
         }
         if (line.trim().startsWith('|')) {
-            flush();
+            flushText();
             tableLines = tableLines || [];
             tableLines.push(line);
             continue;
@@ -283,7 +286,8 @@ export function toast(message, { kind = 'info', timeout = TOAST_TIMEOUT } = {}) 
             role: 'status',
             'aria-live': 'polite',
         });
-        document.body.append(stack);
+        // Mount inside the .cn-app shell so theme tokens (var(--panel) etc.) resolve.
+        (document.querySelector('#codenavi') || document.body).append(stack);
     }
     while (stack.children.length >= TOAST_LIMIT) stack.firstElementChild?.remove();
     const item = el('div', { class: `cn-toast ${kind}`, text: message });
