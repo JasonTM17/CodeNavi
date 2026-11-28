@@ -9,359 +9,31 @@ import {
     validateLocalTopology,
 } from '../../core/state.mjs';
 import { el, svgEl } from '../../core/dom.mjs';
+import {
+    SYSDESIGN_CATALOG,
+    CATALOG_BY_TYPE,
+    CATEGORY_META,
+    CRASH_DIAGNOSES,
+    diagnoseSysDesignReason,
+    TIER_LABELS,
+    CONFIG_LABELS,
+    RETRY_OPTION_LABELS,
+    SHARD_QUALITY_LABELS,
+} from './sysdesign-catalog.mjs';
+import { createSysDesignResults } from './sysdesign-results.mjs';
+
+// Public API compat: workspace-view.mjs only imports createSysDesignWorkbench,
+// but the catalog data used to live here — keep re-exporting it.
+export { SYSDESIGN_CATALOG, CRASH_DIAGNOSES, diagnoseSysDesignReason };
 
 const CANVAS_W = 820;
 const CANVAS_H = 420;
 const NODE_W = 158;
 const NODE_H = 74;
+const MIN_SCALE = 0.5;
+const MAX_SCALE = 2.5;
 
-export const SYSDESIGN_CATALOG = Object.freeze([
-    {
-        type: 'client_ingress',
-        category: 'edge',
-        icon: '🌐',
-        title: 'Client Ingress',
-        viTitle: 'Lưu lượng người dùng',
-        supportsMultiAz: false,
-        tiers: {
-            t1_starter: { label: 'Starter', monthlyCostUsd: 0, capacityRps: 250000, baseLatencyMs: 2 },
-            t2_standard: { label: 'Standard', monthlyCostUsd: 0, capacityRps: 500000, baseLatencyMs: 2 },
-            t3_scale: { label: 'Scale', monthlyCostUsd: 0, capacityRps: 1000000, baseLatencyMs: 2 },
-            t4_enterprise: { label: 'Enterprise', monthlyCostUsd: 0, capacityRps: 2500000, baseLatencyMs: 1 },
-        },
-        defaultConfig: {},
-    },
-    {
-        type: 'dns_cdn',
-        category: 'edge',
-        icon: '⚡',
-        title: 'DNS & Edge CDN',
-        viTitle: 'DNS & CDN biên',
-        supportsMultiAz: true,
-        tiers: {
-            t1_starter: { label: 'Starter', monthlyCostUsd: 20, capacityRps: 25000, baseLatencyMs: 5 },
-            t2_standard: { label: 'Standard', monthlyCostUsd: 55, capacityRps: 80000, baseLatencyMs: 4 },
-            t3_scale: { label: 'Scale', monthlyCostUsd: 140, capacityRps: 250000, baseLatencyMs: 3 },
-            t4_enterprise: { label: 'Enterprise', monthlyCostUsd: 320, capacityRps: 750000, baseLatencyMs: 2 },
-        },
-        defaultConfig: { staticOffloadRatio: 0.92, ttlSeconds: 300 },
-    },
-    {
-        type: 'guardrail_waf',
-        category: 'edge',
-        icon: '🛡',
-        title: 'Guardrail WAF',
-        viTitle: 'Tường lửa WAF & AI',
-        supportsMultiAz: true,
-        tiers: {
-            t1_starter: { label: 'Starter', monthlyCostUsd: 25, capacityRps: 8000, baseLatencyMs: 3 },
-            t2_standard: { label: 'Standard', monthlyCostUsd: 70, capacityRps: 25000, baseLatencyMs: 2.5 },
-            t3_scale: { label: 'Scale', monthlyCostUsd: 160, capacityRps: 80000, baseLatencyMs: 2 },
-            t4_enterprise: { label: 'Enterprise', monthlyCostUsd: 380, capacityRps: 250000, baseLatencyMs: 1.5 },
-        },
-        defaultConfig: { botBlockRatio: 0.94 },
-    },
-    {
-        type: 'api_gateway',
-        category: 'edge',
-        icon: '🚪',
-        title: 'API Gateway',
-        viTitle: 'Cổng API & Rate Limit',
-        supportsMultiAz: true,
-        tiers: {
-            t1_starter: { label: 'Starter', monthlyCostUsd: 25, capacityRps: 3000, baseLatencyMs: 4 },
-            t2_standard: { label: 'Standard', monthlyCostUsd: 65, capacityRps: 10000, baseLatencyMs: 3 },
-            t3_scale: { label: 'Scale', monthlyCostUsd: 160, capacityRps: 35000, baseLatencyMs: 2.5 },
-            t4_enterprise: { label: 'Enterprise', monthlyCostUsd: 380, capacityRps: 100000, baseLatencyMs: 2 },
-        },
-        defaultConfig: { rateLimitRps: 0 },
-    },
-    {
-        type: 'load_balancer',
-        category: 'edge',
-        icon: '⚖',
-        title: 'L7 Load Balancer',
-        viTitle: 'Cân bằng tải L7',
-        supportsMultiAz: true,
-        tiers: {
-            t1_starter: { label: 'Starter', monthlyCostUsd: 18, capacityRps: 6000, baseLatencyMs: 2 },
-            t2_standard: { label: 'Standard', monthlyCostUsd: 45, capacityRps: 20000, baseLatencyMs: 1.5 },
-            t3_scale: { label: 'Scale', monthlyCostUsd: 110, capacityRps: 60000, baseLatencyMs: 1.2 },
-            t4_enterprise: { label: 'Enterprise', monthlyCostUsd: 260, capacityRps: 180000, baseLatencyMs: 1 },
-        },
-        defaultConfig: { standbyMultiAz: false },
-    },
-    {
-        type: 'app_server',
-        category: 'compute',
-        icon: '⚙',
-        title: 'Application Server',
-        viTitle: 'Máy chủ ứng dụng',
-        supportsMultiAz: true,
-        tiers: {
-            t1_starter: { label: 'Starter', monthlyCostUsd: 30, capacityRps: 650, baseLatencyMs: 12 },
-            t2_standard: { label: 'Standard', monthlyCostUsd: 75, capacityRps: 2200, baseLatencyMs: 9 },
-            t3_scale: { label: 'Scale', monthlyCostUsd: 180, capacityRps: 6500, baseLatencyMs: 7 },
-            t4_enterprise: { label: 'Enterprise', monthlyCostUsd: 420, capacityRps: 18000, baseLatencyMs: 5 },
-        },
-        defaultConfig: { dbPoolSize: 20, retryPolicy: 'none', circuitBreaker: false, standbyMultiAz: false },
-    },
-    {
-        type: 'worker_pool',
-        category: 'compute',
-        icon: '🔧',
-        title: 'Async Worker Pool',
-        viTitle: 'Cụm Worker bất đồng bộ',
-        supportsMultiAz: true,
-        tiers: {
-            t1_starter: { label: 'Starter', monthlyCostUsd: 25, capacityRps: 500, baseLatencyMs: 15 },
-            t2_standard: { label: 'Standard', monthlyCostUsd: 65, capacityRps: 2000, baseLatencyMs: 12 },
-            t3_scale: { label: 'Scale', monthlyCostUsd: 150, capacityRps: 6500, baseLatencyMs: 10 },
-            t4_enterprise: { label: 'Enterprise', monthlyCostUsd: 340, capacityRps: 18000, baseLatencyMs: 8 },
-        },
-        defaultConfig: { dbPoolSize: 10, retryPolicy: 'exponential_backoff', batchSize: 16 },
-    },
-    {
-        type: 'redis_cache',
-        category: 'cache_queue',
-        icon: '🔥',
-        title: 'Redis Cache',
-        viTitle: 'Bộ nhớ đệm Redis',
-        supportsMultiAz: true,
-        tiers: {
-            t1_starter: { label: 'Starter', monthlyCostUsd: 25, capacityRps: 15000, baseLatencyMs: 1.5 },
-            t2_standard: { label: 'Standard', monthlyCostUsd: 70, capacityRps: 45000, baseLatencyMs: 1.2 },
-            t3_scale: { label: 'Scale', monthlyCostUsd: 170, capacityRps: 120000, baseLatencyMs: 1 },
-            t4_enterprise: { label: 'Enterprise', monthlyCostUsd: 390, capacityRps: 300000, baseLatencyMs: 0.8 },
-        },
-        defaultConfig: { ttlSeconds: 60, singleflightLock: false, semanticCache: false },
-    },
-    {
-        type: 'message_queue',
-        category: 'cache_queue',
-        icon: '📨',
-        title: 'Message Queue / Outbox',
-        viTitle: 'Hàng đợi thông điệp',
-        supportsMultiAz: true,
-        tiers: {
-            t1_starter: { label: 'Starter', monthlyCostUsd: 25, capacityRps: 6000, baseLatencyMs: 3 },
-            t2_standard: { label: 'Standard', monthlyCostUsd: 65, capacityRps: 20000, baseLatencyMs: 2.5 },
-            t3_scale: { label: 'Scale', monthlyCostUsd: 150, capacityRps: 65000, baseLatencyMs: 2 },
-            t4_enterprise: { label: 'Enterprise', monthlyCostUsd: 340, capacityRps: 180000, baseLatencyMs: 1.5 },
-        },
-        defaultConfig: { queueMaxDepth: 50000 },
-    },
-    {
-        type: 'pgbouncer_pooler',
-        category: 'database',
-        icon: '🔌',
-        title: 'PgBouncer Pooler',
-        viTitle: 'Bộ ghép kết nối PgBouncer',
-        supportsMultiAz: true,
-        tiers: {
-            t1_starter: { label: 'Starter', monthlyCostUsd: 15, capacityRps: 6000, baseLatencyMs: 1.5 },
-            t2_standard: { label: 'Standard', monthlyCostUsd: 35, capacityRps: 18000, baseLatencyMs: 1.2 },
-            t3_scale: { label: 'Scale', monthlyCostUsd: 80, capacityRps: 50000, baseLatencyMs: 1 },
-            t4_enterprise: { label: 'Enterprise', monthlyCostUsd: 180, capacityRps: 140000, baseLatencyMs: 0.8 },
-        },
-        defaultConfig: { standbyMultiAz: false },
-    },
-    {
-        type: 'primary_db',
-        category: 'database',
-        icon: '🗄',
-        title: 'Primary Relational DB',
-        viTitle: 'CSDL quan hệ chính',
-        supportsMultiAz: true,
-        tiers: {
-            t1_starter: { label: 'Starter', monthlyCostUsd: 40, capacityRps: 700, baseLatencyMs: 10 },
-            t2_standard: { label: 'Standard', monthlyCostUsd: 110, capacityRps: 2200, baseLatencyMs: 8 },
-            t3_scale: { label: 'Scale', monthlyCostUsd: 260, capacityRps: 6000, baseLatencyMs: 6 },
-            t4_enterprise: { label: 'Enterprise', monthlyCostUsd: 620, capacityRps: 15000, baseLatencyMs: 5 },
-        },
-        defaultConfig: { standbyMultiAz: false },
-    },
-    {
-        type: 'read_replica',
-        category: 'database',
-        icon: '📖',
-        title: 'DB Read Replica',
-        viTitle: 'Bản sao chỉ đọc DB',
-        supportsMultiAz: true,
-        tiers: {
-            t1_starter: { label: 'Starter', monthlyCostUsd: 35, capacityRps: 1200, baseLatencyMs: 9 },
-            t2_standard: { label: 'Standard', monthlyCostUsd: 90, capacityRps: 3800, baseLatencyMs: 7 },
-            t3_scale: { label: 'Scale', monthlyCostUsd: 210, capacityRps: 10500, baseLatencyMs: 5.5 },
-            t4_enterprise: { label: 'Enterprise', monthlyCostUsd: 480, capacityRps: 28000, baseLatencyMs: 4.5 },
-        },
-        defaultConfig: { readReplicaRatio: 0.85 },
-    },
-    {
-        type: 'sharded_db',
-        category: 'database',
-        icon: '🧩',
-        title: 'Sharded Distributed DB',
-        viTitle: 'CSDL phân mảnh (Sharding)',
-        supportsMultiAz: true,
-        tiers: {
-            t1_starter: { label: 'Starter', monthlyCostUsd: 55, capacityRps: 1200, baseLatencyMs: 11 },
-            t2_standard: { label: 'Standard', monthlyCostUsd: 130, capacityRps: 3200, baseLatencyMs: 9 },
-            t3_scale: { label: 'Scale', monthlyCostUsd: 290, capacityRps: 8500, baseLatencyMs: 7 },
-            t4_enterprise: { label: 'Enterprise', monthlyCostUsd: 650, capacityRps: 22000, baseLatencyMs: 6 },
-        },
-        defaultConfig: { shardCount: 4, shardKeyQuality: 'balanced', standbyMultiAz: false },
-    },
-    {
-        type: 'search_index',
-        category: 'database',
-        icon: '🔍',
-        title: 'Search & Ranking Index',
-        viTitle: 'Chỉ mục tìm kiếm & xếp hạng',
-        supportsMultiAz: true,
-        tiers: {
-            t1_starter: { label: 'Starter', monthlyCostUsd: 35, capacityRps: 2500, baseLatencyMs: 8 },
-            t2_standard: { label: 'Standard', monthlyCostUsd: 90, capacityRps: 8000, baseLatencyMs: 6 },
-            t3_scale: { label: 'Scale', monthlyCostUsd: 210, capacityRps: 24000, baseLatencyMs: 5 },
-            t4_enterprise: { label: 'Enterprise', monthlyCostUsd: 490, capacityRps: 70000, baseLatencyMs: 4 },
-        },
-        defaultConfig: {},
-    },
-    {
-        type: 'object_storage',
-        category: 'database',
-        icon: '📦',
-        title: 'Object Storage',
-        viTitle: 'Lưu trữ đối tượng (Blob)',
-        supportsMultiAz: false,
-        tiers: {
-            t1_starter: { label: 'Starter', monthlyCostUsd: 12, capacityRps: 10000, baseLatencyMs: 18 },
-            t2_standard: { label: 'Standard', monthlyCostUsd: 30, capacityRps: 35000, baseLatencyMs: 15 },
-            t3_scale: { label: 'Scale', monthlyCostUsd: 75, capacityRps: 120000, baseLatencyMs: 12 },
-            t4_enterprise: { label: 'Enterprise', monthlyCostUsd: 180, capacityRps: 400000, baseLatencyMs: 10 },
-        },
-        defaultConfig: {},
-    },
-    {
-        type: 'vector_db',
-        category: 'ai',
-        icon: '🧠',
-        title: 'Vector Database',
-        viTitle: 'CSDL Vector (RAG)',
-        supportsMultiAz: true,
-        tiers: {
-            t1_starter: { label: 'Starter', monthlyCostUsd: 45, capacityRps: 800, baseLatencyMs: 14 },
-            t2_standard: { label: 'Standard', monthlyCostUsd: 110, capacityRps: 2600, baseLatencyMs: 10 },
-            t3_scale: { label: 'Scale', monthlyCostUsd: 260, capacityRps: 8000, baseLatencyMs: 8 },
-            t4_enterprise: { label: 'Enterprise', monthlyCostUsd: 580, capacityRps: 24000, baseLatencyMs: 6 },
-        },
-        defaultConfig: {},
-    },
-    {
-        type: 'llm_router',
-        category: 'ai',
-        icon: '🤖',
-        title: 'LLM Model Router',
-        viTitle: 'Bộ định tuyến mô hình LLM',
-        supportsMultiAz: true,
-        tiers: {
-            t1_starter: { label: 'Starter', monthlyCostUsd: 40, capacityRps: 220, baseLatencyMs: 85 },
-            t2_standard: { label: 'Standard', monthlyCostUsd: 95, capacityRps: 750, baseLatencyMs: 65 },
-            t3_scale: { label: 'Scale', monthlyCostUsd: 220, capacityRps: 2200, baseLatencyMs: 50 },
-            t4_enterprise: { label: 'Enterprise', monthlyCostUsd: 480, capacityRps: 6500, baseLatencyMs: 40 },
-        },
-        defaultConfig: {
-            tieredRouting: false,
-            maxTokensPerReq: 1500,
-            retryPolicy: 'exponential_backoff',
-            circuitBreaker: true,
-        },
-    },
-]);
-
-const CATALOG_BY_TYPE = Object.fromEntries(SYSDESIGN_CATALOG.map((c) => [c.type, c]));
-
-const CATEGORY_META = Object.freeze([
-    { id: 'edge', vi: 'Biên & Bảo mật', en: 'Edge & Security' },
-    { id: 'compute', vi: 'Tính toán', en: 'Compute' },
-    { id: 'cache_queue', vi: 'Cache & Hàng đợi', en: 'Cache & Queue' },
-    { id: 'database', vi: 'CSDL & Lưu trữ', en: 'Database & Storage' },
-    { id: 'ai', vi: 'AI & LLM', en: 'AI & LLM' },
-]);
-
-const CRASH_DIAGNOSES = Object.freeze({
-    SPOF_DURING_FAILOVER: {
-        vi: 'Điểm lỗi đơn (SPOF) khi mất vùng AZ hoặc failover: nút chưa bật standbyMultiAz hoặc có ít hơn 2 replicas.',
-        en: 'Single point of failure during AZ outage/failover: enable standbyMultiAz or scale replicas >= 2.',
-    },
-    BOT_FLOOD_UNMITIGATED: {
-        vi: 'Lưu lượng bot tràn vào hệ thống lõi vì thiếu guardrail_waf hoặc api_gateway giới hạn tốc độ.',
-        en: 'Bot flood reached core compute without guardrail_waf filtering or api_gateway rate limiting.',
-    },
-    ORIGIN_BANDWIDTH_EXHAUSTED: {
-        vi: 'Lưu lượng tĩnh tràn qua origin quá mức do thiếu dns_cdn hoặc object_storage.',
-        en: 'Static asset traffic overwhelmed the origin; add dns_cdn and object_storage.',
-    },
-    CACHE_STAMPEDE_OVERLOAD: {
-        vi: 'Hiệu ứng đàn bò (Cache Stampede) làm sập DB sau cache flush; hãy bật singleflightLock trên redis_cache.',
-        en: 'Cache stampede crushed the DB on cache expiry/flush; enable singleflightLock on redis_cache.',
-    },
-    QUEUE_BACKLOG_OVERFLOW: {
-        vi: 'Hàng đợi tràn giới hạn queueMaxDepth; tăng worker_pool replicas hoặc tier xử lý.',
-        en: 'Message queue backlog exceeded queueMaxDepth; scale worker_pool or increase queueMaxDepth.',
-    },
-    CONN_POOL_EXHAUSTED: {
-        vi: 'Cạn kiệt kết nối tới DB; hãy thêm pgbouncer_pooler hoặc giảm dbPoolSize trên app_server.',
-        en: 'Database connection slots exhausted; insert pgbouncer_pooler or tune app_server dbPoolSize.',
-    },
-    HOT_SHARD_SKEW: {
-        vi: 'Lệch khóa phân mảnh (hot shard) làm quá tải một shard; chuyển shardKeyQuality sang balanced.',
-        en: 'Hot tenant skew saturated a single shard; switch shardKeyQuality to balanced.',
-    },
-    DB_WRITE_IOPS_SATURATED: {
-        vi: 'Bão hòa IOPS ghi trên primary_db; hãy đệm ghi qua message_queue + worker_pool hoặc dùng sharded_db.',
-        en: 'Primary DB write IOPS saturated; buffer writes with message_queue + worker_pool or shard writes.',
-    },
-    VECTOR_INDEX_MISSING: {
-        vi: 'Tác vụ RAG thiếu vector_db nên phải quét toàn bảng làm độ trễ vượt SLA.',
-        en: 'RAG workload is missing a reachable vector_db, forcing expensive full scans.',
-    },
-    LLM_ROUTER_MISSING: {
-        vi: 'Lưu lượng AI không tìm thấy nút llm_router kết nối từ app_server.',
-        en: 'AI workload requires a reachable llm_router node.',
-    },
-    RETRY_STORM_CASCADE: {
-        vi: 'Chính sách retryPolicy = immediate khuếch đại lỗi 2.4x; chuyển sang exponential_backoff và bật circuitBreaker.',
-        en: 'Immediate retries amplified downstream errors by 2.4x; switch to exponential_backoff and enable circuitBreaker.',
-    },
-    TOKEN_BUDGET_BLOWOUT: {
-        vi: 'Chi phí suy luận LLM vượt trần ngân sách; bật semanticCache trên Redis và tieredRouting trên llm_router.',
-        en: 'LLM inference token cost blew the budget; enable Redis semanticCache and llm_router tieredRouting.',
-    },
-    BUDGET_EXCEEDED: {
-        vi: 'Tổng chi phí hạ tầng + AI hàng tháng vượt quá ngân sách tối đa (hardBudgetUsd).',
-        en: 'Total monthly cost exceeded the scenario hardBudgetUsd limit.',
-    },
-    SLA_LATENCY_EXCEEDED: {
-        vi: 'Độ trễ p95/p99 vượt ngưỡng SLA cho phép; giảm tải nút nghẽn bằng cache, replica hoặc nâng tier.',
-        en: 'p95/p99 latency exceeded the SLA target; offload the bottleneck node with caching, replicas, or a higher tier.',
-    },
-    SLA_ERROR_RATE_EXCEEDED: {
-        vi: 'Tỉ lệ lỗi vượt ngưỡng SLA; kiểm tra nút quá tải hoặc đường truyền bị ngắt.',
-        en: 'Error rate exceeded the SLA threshold; inspect overloaded nodes and edge wiring.',
-    },
-    SLA_THROUGHPUT_BELOW_TARGET: {
-        vi: 'Thông lượng thực đạt thấp hơn mục tiêu SLA tối thiểu.',
-        en: 'Delivered throughput fell below the minimum SLA target.',
-    },
-});
-
-export function diagnoseSysDesignReason(reasonCode, locale = 'vi') {
-    const entry = CRASH_DIAGNOSES[reasonCode];
-    if (entry) return locale === 'en' ? entry.en : entry.vi;
-    return locale === 'en'
-        ? `Simulation failed with reason code ${reasonCode}.`
-        : `Mô phỏng thất bại với mã nguyên nhân ${reasonCode}.`;
-}
+const clamp = (min, max, v) => Math.max(min, Math.min(max, v));
 
 export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, onSubmit, storageKey }) {
     const spec = problem.systemDesign || {};
@@ -378,6 +50,18 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
     );
 
     const t = (vi, en) => (getLocale() === 'en' ? en : vi);
+    const reducedMotion = () =>
+        typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+            ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+            : false;
+    const cfgLabel = (key) => {
+        const pair = CONFIG_LABELS[key];
+        return pair ? t(pair.vi, pair.en) : key;
+    };
+    const tierLabelOf = (tid) => {
+        const pair = TIER_LABELS[tid];
+        return pair ? t(pair.vi, pair.en) : tid;
+    };
 
     let topology = normalizeTopology(spec.starterTopology || { nodes: [{ id: 'ingress', type: 'client_ingress' }], edges: [] });
     let positions = autoLayoutTopology(topology, CANVAS_W, CANVAS_H);
@@ -387,8 +71,13 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
     let lastPreview = null;
     let activeVerdict = null;
     let animFrame = null;
+    let disposed = false;
+    let edgeRecords = [];
 
     const layoutStorageKey = storageKey ? `${storageKey}:layout` : null;
+    // Existing codenavi.layout.* mechanism: node positions stay at `<key>:layout` (unchanged
+    // format), the canvas view transform gets the additive sibling `<key>:layout:view`.
+    const viewStorageKey = storageKey ? `${storageKey}:layout:view` : null;
     try {
         const savedLayout = layoutStorageKey ? localStorage.getItem(layoutStorageKey) : null;
         if (savedLayout) {
@@ -399,9 +88,29 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
         }
     } catch {}
 
+    // view = { x, y, scale } — CSS transform applied to both stage layers (origin 0 0).
+    const view = { x: 0, y: 0, scale: 1 };
+    try {
+        const savedView = viewStorageKey ? localStorage.getItem(viewStorageKey) : null;
+        if (savedView) {
+            const parsedView = JSON.parse(savedView);
+            if (parsedView && Number.isFinite(parsedView.x) && Number.isFinite(parsedView.y) && Number.isFinite(parsedView.scale)) {
+                view.x = parsedView.x;
+                view.y = parsedView.y;
+                view.scale = clamp(MIN_SCALE, MAX_SCALE, parsedView.scale);
+            }
+        }
+    } catch {}
+
     function persistLayout() {
         try {
             if (layoutStorageKey) localStorage.setItem(layoutStorageKey, JSON.stringify(positions));
+        } catch {}
+    }
+
+    function persistView() {
+        try {
+            if (viewStorageKey) localStorage.setItem(viewStorageKey, JSON.stringify(view));
         } catch {}
     }
 
@@ -422,13 +131,13 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
             el('span', {
                 class: 'cn-sd-marker gold',
                 style: `left:${goldPct}%`,
-                title: `Gold ★★★ ≤ $${goldBudget}`,
+                title: t(`Vàng ★★★ ≤ $${goldBudget}`, `Gold ★★★ ≤ $${goldBudget}`),
                 text: `★★★ $${goldBudget}`,
             }),
             el('span', {
                 class: 'cn-sd-marker silver',
                 style: `left:${silverPct}%`,
-                title: `Silver ★★☆ ≤ $${silverBudget}`,
+                title: t(`Bạc ★★☆ ≤ $${silverBudget}`, `Silver ★★☆ ≤ $${silverBudget}`),
                 text: `★★☆ $${silverBudget}`,
             }),
         ]),
@@ -437,9 +146,9 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
     const slaStrip = el('div', { class: 'cn-sd-sla-pills' }, [
         el('span', { class: 'cn-sd-sla-pill', text: `p95 ≤ ${sla.maxP95Ms ?? '-'}ms` }),
         el('span', { class: 'cn-sd-sla-pill', text: `p99 ≤ ${maxP99}ms` }),
-        el('span', { class: 'cn-sd-sla-pill', text: `Err ≤ ${((sla.maxErrorRate ?? 0.01) * 100).toFixed(1)}%` }),
-        el('span', { class: 'cn-sd-sla-pill', text: `Avail ≥ ${(minAvail * 100).toFixed(1)}%` }),
-        el('span', { class: 'cn-sd-sla-pill', text: `Cap ≤ $${hardBudget}/mo` }),
+        el('span', { class: 'cn-sd-sla-pill', text: `${t('Lỗi ≤', 'Err ≤')} ${((sla.maxErrorRate ?? 0.01) * 100).toFixed(1)}%` }),
+        el('span', { class: 'cn-sd-sla-pill', text: `${t('Khả dụng ≥', 'Avail ≥')} ${(minAvail * 100).toFixed(1)}%` }),
+        el('span', { class: 'cn-sd-sla-pill', text: `${t('Trần ≤', 'Cap ≤')} $${hardBudget}/${t('tháng', 'mo')}` }),
     ]);
 
     const worldHeader = el('div', { class: 'cn-sd-header' }, [
@@ -462,19 +171,20 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
             el('div', { class: 'cn-sd-palette-items' }, items.map((comp) => {
                 const allowed = allowedSet.has(comp.type);
                 const cost = comp.tiers.t1_starter.monthlyCostUsd;
+                const name = t(comp.viTitle, comp.title);
                 return el('button', {
                     type: 'button',
                     class: `cn-sd-comp-btn${allowed ? '' : ' disabled'}`,
                     disabled: !allowed,
                     title: allowed
-                        ? `${comp.title} ($${cost}/mo)`
+                        ? `${name} ($${cost}/mo)`
                         : t('Không dùng trong kịch bản này', 'Not enabled in this scenario'),
                     'data-component': comp.type,
                     onclick: () => addNode(comp.type),
                 }, [
                     el('span', { text: comp.icon, 'aria-hidden': 'true' }),
-                    el('span', { text: comp.title }),
-                    el('small', { text: cost > 0 ? `$${cost}` : 'Free' }),
+                    el('span', { text: name }),
+                    el('small', { text: cost > 0 ? `$${cost}` : t('Miễn phí', 'Free') }),
                 ]);
             })),
         ]);
@@ -482,20 +192,191 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
     }
 
     const wiringBanner = el('div', { class: 'cn-sd-wiring-hint', hidden: true });
+    const kbdHint = el('p', {
+        class: 'cn-sd-kbd-hint',
+        text: t(
+            'Bàn phím: Tab tới một nút, Enter/Space để chọn, các phím mũi tên để di chuyển nút (8px, Shift = 1px); hoặc sửa trực tiếp trong Topology JSON.',
+            'Keyboard: Tab to a node, Enter/Space to select, arrow keys to nudge the node (8px, Shift = 1px); or edit the Topology JSON directly.',
+        ),
+    });
+    kbdHint.style.cssText = 'margin:0;font-size:var(--text-xs);color:var(--muted);';
+
     const stageSvg = svgEl('svg', {
         class: 'cn-sd-svg',
         viewBox: `0 0 ${CANVAS_W} ${CANVAS_H}`,
         preserveAspectRatio: 'none',
     });
     const nodesLayer = el('div', { class: 'cn-sd-nodes' });
-    const stage = el('div', { class: 'cn-sd-stage' }, [stageSvg, nodesLayer]);
+
+    // --- view transform controls: zoom% + Fit overlay, minimap corner ---
+    const zoomLabel = el('span', {
+        class: 'cn-sd-zoom-label',
+        'aria-label': t('Mức thu phóng', 'Zoom level'),
+        text: '100%',
+    });
+    zoomLabel.style.cssText = 'min-width:38px;text-align:center;font-variant-numeric:tabular-nums;';
+
+    function zoomAtCenter(factor) {
+        const rect = stage.getBoundingClientRect();
+        zoomAt(rect.width / 2, rect.height / 2, view.scale * factor);
+    }
+
+    function fitView() {
+        view.x = 0;
+        view.y = 0;
+        view.scale = 1;
+        applyView();
+        persistView();
+    }
+
+    const zoomOverlay = el('div', { class: 'cn-sd-zoom' }, [
+        el('button', {
+            type: 'button',
+            class: 'cn-button small',
+            text: '−',
+            'aria-label': t('Thu nhỏ', 'Zoom out'),
+            onclick: () => zoomAtCenter(1 / 1.25),
+        }),
+        zoomLabel,
+        el('button', {
+            type: 'button',
+            class: 'cn-button small',
+            text: '+',
+            'aria-label': t('Phóng to', 'Zoom in'),
+            onclick: () => zoomAtCenter(1.25),
+        }),
+        el('button', {
+            type: 'button',
+            class: 'cn-button small',
+            'data-action': 'fit-view',
+            text: t('Vừa khung', 'Fit'),
+            'aria-label': t('Đặt lại khung nhìn vừa toàn bộ canvas', 'Reset view to fit the whole canvas'),
+            onclick: fitView,
+        }),
+    ]);
+    zoomOverlay.style.cssText =
+        'position:absolute;left:8px;bottom:8px;display:flex;align-items:center;gap:4px;' +
+        'background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:2px 6px;' +
+        'font-size:var(--text-xs);z-index:3;';
+
+    const minimapSvg = svgEl('svg', {
+        class: 'cn-sd-minimap',
+        viewBox: `0 0 ${CANVAS_W} ${CANVAS_H}`,
+        'aria-hidden': 'true',
+    });
+    minimapSvg.style.cssText =
+        'position:absolute;right:8px;bottom:8px;width:132px;height:auto;' +
+        'background:var(--panel);border:1px solid var(--line);border-radius:8px;' +
+        'pointer-events:none;opacity:0.94;z-index:3;';
+
+    const stage = el('div', { class: 'cn-sd-stage' }, [stageSvg, nodesLayer, zoomOverlay, minimapSvg]);
+
+    function applyView() {
+        const tf = `translate(${view.x.toFixed(2)}px, ${view.y.toFixed(2)}px) scale(${view.scale})`;
+        stageSvg.style.transformOrigin = '0 0';
+        stageSvg.style.transform = tf;
+        nodesLayer.style.transformOrigin = '0 0';
+        nodesLayer.style.transform = tf;
+        zoomLabel.textContent = `${Math.round(view.scale * 100)}%`;
+        drawMinimap();
+    }
+
+    function zoomAt(mx, my, nextScale) {
+        const s2 = clamp(MIN_SCALE, MAX_SCALE, nextScale);
+        if (s2 === view.scale) return;
+        const k = s2 / view.scale;
+        view.x = mx - (mx - view.x) * k;
+        view.y = my - (my - view.y) * k;
+        view.scale = s2;
+        applyView();
+        persistView();
+    }
+
+    function drawMinimap() {
+        minimapSvg.replaceChildren();
+        for (const node of topology.nodes) {
+            const p = positions[node.id];
+            if (!p) continue;
+            const r = svgEl('rect', { x: p.x, y: p.y, width: NODE_W, height: NODE_H, rx: 8 });
+            r.style.fill = 'var(--info)';
+            r.style.opacity = '0.45';
+            minimapSvg.append(r);
+        }
+        const cw = stage.clientWidth || CANVAS_W;
+        const ch = stage.clientHeight || CANVAS_H;
+        const vx = clamp(0, CANVAS_W, (-view.x * (CANVAS_W / cw)) / view.scale);
+        const vy = clamp(0, CANVAS_H, (-view.y * (CANVAS_H / ch)) / view.scale);
+        const vw = clamp(0, CANVAS_W - vx, CANVAS_W / view.scale);
+        const vh = clamp(0, CANVAS_H - vy, CANVAS_H / view.scale);
+        const vp = svgEl('rect', { x: vx.toFixed(1), y: vy.toFixed(1), width: vw.toFixed(1), height: vh.toFixed(1), rx: 4 });
+        vp.style.fill = 'none';
+        vp.style.stroke = 'var(--accent)';
+        vp.style.strokeWidth = '10';
+        minimapSvg.append(vp);
+    }
+
+    // Wheel zoom at cursor. Decision (phase 06): plain wheel over the stage zooms at the
+    // cursor (preventDefault, so the page does not scroll); Ctrl+wheel zooms faster.
+    stage.addEventListener(
+        'wheel',
+        (ev) => {
+            ev.preventDefault();
+            const rect = stage.getBoundingClientRect();
+            const mx = ev.clientX - rect.left;
+            const my = ev.clientY - rect.top;
+            const factor = Math.exp(-ev.deltaY * (ev.ctrlKey ? 0.01 : 0.0022));
+            zoomAt(mx, my, view.scale * factor);
+        },
+        { passive: false },
+    );
+
+    // Drag empty stage space to pan the view.
+    stage.addEventListener('pointerdown', (ev) => {
+        if (ev.button !== 0) return;
+        if (ev.target.closest('.cn-sd-node') || ev.target.closest('[data-edge]') || ev.target.closest('.cn-sd-zoom')) return;
+        const startX = ev.clientX;
+        const startY = ev.clientY;
+        const origX = view.x;
+        const origY = view.y;
+        let moved = false;
+        const cleanup = () => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+        };
+        const onMove = (moveEv) => {
+            if (disposed || !root.isConnected) {
+                cleanup();
+                return;
+            }
+            const dx = moveEv.clientX - startX;
+            const dy = moveEv.clientY - startY;
+            if (Math.abs(dx) + Math.abs(dy) > 2) moved = true;
+            view.x = origX + dx;
+            view.y = origY + dy;
+            applyView();
+        };
+        const onUp = () => {
+            cleanup();
+            if (moved) persistView();
+        };
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+    });
+
+    let resizeObserver = null;
+    if (typeof ResizeObserver === 'function') {
+        resizeObserver = new ResizeObserver(() => drawMinimap());
+        resizeObserver.observe(stage);
+    }
 
     const jsonEditor = el('textarea', {
         class: 'cn-sd-json-area',
         spellcheck: false,
         'aria-label': 'Topology JSON',
+        'aria-describedby': 'cn-sd-json-err',
     });
-    const jsonError = el('p', { class: 'cn-sd-json-err', hidden: true });
+    // A11: JSON parse/schema errors are announced assertively and wired to the textarea.
+    const jsonError = el('p', { class: 'cn-sd-json-err', hidden: true, role: 'alert', id: 'cn-sd-json-err' });
     const jsonWrap = el('div', { class: 'cn-sd-json-wrap', hidden: true }, [
         jsonEditor,
         el('div', { class: 'cn-sd-json-actions' }, [
@@ -541,6 +422,7 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
             class: 'cn-button small',
             'data-action': 'toggle-json',
             text: t('Xem Topology JSON', 'View Topology JSON'),
+            title: t('Mở khung JSON để chỉnh topology bằng bàn phím', 'Open the JSON editor to edit the topology by keyboard'),
             onclick: () => {
                 jsonOpen = !jsonOpen;
                 jsonWrap.hidden = !jsonOpen;
@@ -558,6 +440,7 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
         el('div', { class: 'cn-sd-canvas-col' }, [
             canvasToolbar,
             wiringBanner,
+            kbdHint,
             stage,
             jsonWrap,
         ]),
@@ -582,21 +465,21 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
         const pct = Math.min(100, Math.round((totalUsd / Math.max(1, hardBudget)) * 100));
         budgetFill.style.width = `${pct}%`;
         budgetFill.className = 'cn-sd-budget-fill';
-        let starLabel = '★★★ Gold';
+        let starLabel = t('★★★ Vàng', '★★★ Gold');
         if (totalUsd > hardBudget) {
             budgetFill.classList.add('over');
             starLabel = t('Vượt ngân sách', 'Over budget');
         } else if (totalUsd > silverBudget) {
             budgetFill.classList.add('bronze');
-            starLabel = '★☆☆ Hard';
+            starLabel = t('★☆☆ Cứng', '★☆☆ Hard');
         } else if (totalUsd > goldBudget) {
             budgetFill.classList.add('silver');
-            starLabel = '★★☆ Silver';
+            starLabel = t('★★☆ Bạc', '★★☆ Silver');
         } else {
             budgetFill.classList.add('gold');
         }
         const aiExtra = Number.isFinite(overrideTotalUsd) && overrideTotalUsd > infraUsd + 0.01
-            ? ` (Infra $${infraUsd} + AI $${Math.round((overrideTotalUsd - infraUsd) * 100) / 100})`
+            ? ` (${t('hạ tầng', 'infra')} $${infraUsd} + AI $${Math.round((overrideTotalUsd - infraUsd) * 100) / 100})`
             : '';
         budgetText.textContent = `$${totalUsd} / $${hardBudget}${aiExtra}`;
         budgetStarBadge.textContent = starLabel;
@@ -656,17 +539,27 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
         renderAll();
     }
 
+    function showJsonError(message) {
+        jsonError.hidden = false;
+        jsonError.textContent = message;
+        jsonEditor.setAttribute('aria-invalid', 'true');
+    }
+
+    function clearJsonError() {
+        jsonError.hidden = true;
+        jsonEditor.removeAttribute('aria-invalid');
+    }
+
     function applyRawJson(raw) {
         try {
             const parsed = JSON.parse(raw);
             const normalized = normalizeTopology(parsed);
             const check = validateLocalTopology(normalized, spec.allowedComponents);
             if (!check.valid) {
-                jsonError.hidden = false;
-                jsonError.textContent = `${t('Lỗi cấu trúc:', 'Schema error:')} ${check.code}`;
+                showJsonError(`${t('Lỗi cấu trúc:', 'Schema error:')} ${check.code}`);
                 return false;
             }
-            jsonError.hidden = true;
+            clearJsonError();
             topology = normalized;
             const auto = autoLayoutTopology(topology, CANVAS_W, CANVAS_H);
             const nextPos = {};
@@ -679,8 +572,7 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
             renderAll();
             return true;
         } catch {
-            jsonError.hidden = false;
-            jsonError.textContent = t('JSON không hợp lệ.', 'Malformed JSON.');
+            showJsonError(t('JSON không hợp lệ.', 'Malformed JSON.'));
             return false;
         }
     }
@@ -692,9 +584,19 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
         }
     }
 
+    function edgePathD(fromPos, toPos) {
+        const x1 = fromPos.x + NODE_W;
+        const y1 = fromPos.y + NODE_H / 2;
+        const x2 = toPos.x;
+        const y2 = toPos.y + NODE_H / 2;
+        const dx = Math.max(40, Math.abs(x2 - x1) * 0.45);
+        return `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+    }
+
     function renderEdges() {
         stopParticles();
         stageSvg.replaceChildren();
+        edgeRecords = [];
         const defs = svgEl('defs');
         const marker = svgEl('marker', {
             id: 'cn-sd-arrow',
@@ -714,16 +616,11 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
             const fromPos = positions[edge.from];
             const toPos = positions[edge.to];
             if (!fromPos || !toPos) continue;
-            const x1 = fromPos.x + NODE_W;
-            const y1 = fromPos.y + NODE_H / 2;
-            const x2 = toPos.x;
-            const y2 = toPos.y + NODE_H / 2;
-            const dx = Math.max(40, Math.abs(x2 - x1) * 0.45);
-            const d = `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
             const isBottleneckEdge = lastPreview?.bottleneckNodeId && (edge.from === lastPreview.bottleneckNodeId || edge.to === lastPreview.bottleneckNodeId);
+            const hot = isBottleneckEdge && activeVerdict && activeVerdict !== 'AC';
             const path = svgEl('path', {
-                d,
-                class: `cn-sd-edge${isBottleneckEdge && activeVerdict && activeVerdict !== 'AC' ? ' hot' : ''}`,
+                d: edgePathD(fromPos, toPos),
+                class: `cn-sd-edge${hot ? ' hot' : ''}`,
                 'marker-end': 'url(#cn-sd-arrow)',
                 'data-edge': `${edge.from}->${edge.to}`,
             });
@@ -731,10 +628,14 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
                 toggleEdge(edge.from, edge.to);
             });
             stageSvg.append(path);
-            particlePaths.push({ path, hot: isBottleneckEdge && activeVerdict && activeVerdict !== 'AC' });
+            // P2: getTotalLength cached per edge at build time, recomputed only when `d` changes.
+            path._cnLen = path.getTotalLength();
+            edgeRecords.push({ edge, path });
+            particlePaths.push({ path, hot });
         }
 
-        if (lastPreview && particlePaths.length > 0) {
+        // A13: no particle animation under prefers-reduced-motion.
+        if (lastPreview && particlePaths.length > 0 && !reducedMotion()) {
             const particles = particlePaths.map(({ path, hot }, idx) => {
                 const circle = svgEl('circle', {
                     r: hot ? 4.5 : 3.5,
@@ -745,13 +646,17 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
             });
             let lastTs = performance.now();
             const step = (now) => {
-                if (!root.isConnected) return;
+                // P2: stop the rAF loop when the view is disposed, disconnected, hidden, or reduced-motion.
+                if (disposed || !root.isConnected || document.hidden || reducedMotion()) {
+                    animFrame = null;
+                    return;
+                }
                 const dt = Math.min(0.05, (now - lastTs) / 1000);
                 lastTs = now;
                 for (const p of particles) {
                     p.phase = (p.phase + dt * 0.55) % 1;
                     try {
-                        const len = p.path.getTotalLength();
+                        const len = p.path._cnLen || (p.path._cnLen = p.path.getTotalLength());
                         const pt = p.path.getPointAtLength(p.phase * len);
                         p.circle.setAttribute('cx', pt.x.toFixed(1));
                         p.circle.setAttribute('cy', pt.y.toFixed(1));
@@ -763,12 +668,48 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
         }
     }
 
+    // P1: during node drags only rewrite the existing edge paths' `d` in place.
+    function refreshEdgeGeometry() {
+        for (const rec of edgeRecords) {
+            const fromPos = positions[rec.edge.from];
+            const toPos = positions[rec.edge.to];
+            if (!fromPos || !toPos) continue;
+            rec.path.setAttribute('d', edgePathD(fromPos, toPos));
+            rec.path._cnLen = rec.path.getTotalLength();
+        }
+    }
+
+    function selectNodeInPlace(nodeId) {
+        selectedNodeId = nodeId;
+        for (const card of nodesLayer.children) {
+            card.classList.toggle('selected', card.getAttribute('data-node-id') === nodeId);
+        }
+        renderInspector();
+    }
+
+    function nudgeNode(nodeId, dx, dy) {
+        const pos = positions[nodeId];
+        if (!pos) return;
+        const nx = clamp(8, CANVAS_W - NODE_W - 8, Math.round(pos.x + dx));
+        const ny = clamp(8, CANVAS_H - NODE_H - 8, Math.round(pos.y + dy));
+        if (nx === pos.x && ny === pos.y) return;
+        positions[nodeId] = { x: nx, y: ny };
+        const card = nodesLayer.querySelector(`[data-node-id="${nodeId}"]`);
+        if (card) {
+            card.style.left = `${(nx / CANVAS_W) * 100}%`;
+            card.style.top = `${(ny / CANVAS_H) * 100}%`;
+        }
+        refreshEdgeGeometry();
+        drawMinimap();
+        persistLayout();
+    }
+
     function renderCanvas() {
         wiringBanner.hidden = !wiringFromId;
         if (wiringFromId) {
             wiringBanner.textContent = t(
-                `Đang nối từ "${wiringFromId}" — nhấp cổng Input (trái) của nút đích để nối/ngắt, hoặc nhấp lại cổng Output để hủy.`,
-                `Wiring from "${wiringFromId}" — click a target node's Input port (left) to wire/unwire, or click Output again to cancel.`,
+                `Đang nối từ "${wiringFromId}" — nhấp cổng Input (trái) của nút đích để nối/ngắt, hoặc nhấp lại cổng Output để hủy. Bàn phím: mở khung "Topology JSON" để nối trực tiếp.`,
+                `Wiring from "${wiringFromId}" — click a target node's Input port (left) to wire/unwire, or click Output again to cancel. Keyboard: open the "Topology JSON" editor to wire directly.`,
             );
         }
 
@@ -779,7 +720,7 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
             const isBottleneck = lastPreview?.bottleneckNodeId === node.id;
             const isCrashed = isBottleneck && activeVerdict && activeVerdict !== 'AC';
             const cost = nodeMonthlyCost(node);
-            const tierLabel = def.tiers?.[node.tier || 't1_starter']?.label || 'Starter';
+            const tierLabel = tierLabelOf(node.tier || 't1_starter');
             const replicas = node.replicas ?? 1;
 
             const inPort = el('button', {
@@ -788,7 +729,7 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
                 'data-port': 'in',
                 'data-node': node.id,
                 title: t('Cổng nhận lưu lượng (Input)', 'Input port'),
-                'aria-label': `Input port ${node.id}`,
+                'aria-label': `${t('Cổng nhận lưu lượng (Input)', 'Input port')} ${node.id}`,
                 onclick: (ev) => {
                     ev.stopPropagation();
                     if (wiringFromId && wiringFromId !== node.id) {
@@ -803,7 +744,7 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
                 'data-port': 'out',
                 'data-node': node.id,
                 title: t('Cổng xuất lưu lượng (Output)', 'Output port'),
-                'aria-label': `Output port ${node.id}`,
+                'aria-label': `${t('Cổng xuất lưu lượng (Output)', 'Output port')} ${node.id}`,
                 onclick: (ev) => {
                     ev.stopPropagation();
                     wiringFromId = wiringFromId === node.id ? null : node.id;
@@ -811,52 +752,81 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
                 },
             });
 
+            // A7: node cards are keyboard-operable (tabindex + role=button + Enter/Space/arrows).
             const card = el('div', {
                 class: `cn-sd-node${isSelected ? ' selected' : ''}${isCrashed ? ' bottleneck' : isBottleneck && activeVerdict === 'AC' ? ' healthy' : ''}`,
                 style: `left:${(pos.x / CANVAS_W) * 100}%;top:${(pos.y / CANVAS_H) * 100}%;width:${(NODE_W / CANVAS_W) * 100}%;height:${(NODE_H / CANVAS_H) * 100}%`,
                 'data-node-id': node.id,
                 'data-node-type': node.type,
+                tabindex: '0',
+                role: 'button',
+                'aria-label': `${node.id} — ${t(def.viTitle, def.title)}`,
             }, [
                 inPort,
                 el('div', { class: 'cn-sd-node-head' }, [
                     el('span', { class: 'cn-sd-node-icon', text: def.icon, 'aria-hidden': 'true' }),
                     el('span', { class: 'cn-sd-node-title', text: node.id }),
-                    isCrashed ? el('span', { class: 'cn-sd-crash-pill', text: 'CRASH' }) : null,
+                    isCrashed ? el('span', { class: 'cn-sd-crash-pill', text: t('SẬP', 'CRASH') }) : null,
                 ]),
                 el('div', { class: 'cn-sd-node-meta' }, [
                     el('span', { text: `${tierLabel} ×${replicas}` }),
-                    el('span', { text: cost > 0 ? `$${cost}` : 'Free' }),
+                    el('span', { text: cost > 0 ? `$${cost}` : t('Miễn phí', 'Free') }),
                 ]),
                 outPort,
             ]);
 
+            card.addEventListener('keydown', (ev) => {
+                if (ev.target !== card) return;
+                const step = ev.shiftKey ? 1 : 8;
+                let handled = true;
+                if (ev.key === 'Enter' || ev.key === ' ') {
+                    selectNodeInPlace(node.id);
+                } else if (ev.key === 'ArrowLeft') nudgeNode(node.id, -step, 0);
+                else if (ev.key === 'ArrowRight') nudgeNode(node.id, step, 0);
+                else if (ev.key === 'ArrowUp') nudgeNode(node.id, 0, -step);
+                else if (ev.key === 'ArrowDown') nudgeNode(node.id, 0, step);
+                else handled = false;
+                if (handled) ev.preventDefault();
+            });
+
             card.addEventListener('pointerdown', (ev) => {
                 if (ev.target.closest('button')) return;
-                selectedNodeId = node.id;
+                selectNodeInPlace(node.id);
                 const rect = stage.getBoundingClientRect();
                 const startX = ev.clientX;
                 const startY = ev.clientY;
                 const origX = pos.x;
                 const origY = pos.y;
                 let moved = false;
+                // view-aware pointer→world mapping (stage size ÷ canvas size ÷ view scale)
+                const wpx = CANVAS_W / Math.max(1, rect.width) / view.scale;
+                const wpy = CANVAS_H / Math.max(1, rect.height) / view.scale;
+
+                const cleanup = () => {
+                    window.removeEventListener('pointermove', onMove);
+                    window.removeEventListener('pointerup', onUp);
+                };
 
                 const onMove = (moveEv) => {
+                    if (disposed || !root.isConnected) {
+                        cleanup();
+                        return;
+                    }
                     const dxPx = moveEv.clientX - startX;
                     const dyPx = moveEv.clientY - startY;
                     if (Math.abs(dxPx) > 3 || Math.abs(dyPx) > 3) moved = true;
-                    const scaleX = CANVAS_W / Math.max(1, rect.width);
-                    const scaleY = CANVAS_H / Math.max(1, rect.height);
-                    const nx = Math.max(8, Math.min(CANVAS_W - NODE_W - 8, Math.round(origX + dxPx * scaleX)));
-                    const ny = Math.max(8, Math.min(CANVAS_H - NODE_H - 8, Math.round(origY + dyPx * scaleY)));
+                    const nx = clamp(8, CANVAS_W - NODE_W - 8, Math.round(origX + dxPx * wpx));
+                    const ny = clamp(8, CANVAS_H - NODE_H - 8, Math.round(origY + dyPx * wpy));
                     positions[node.id] = { x: nx, y: ny };
                     card.style.left = `${(nx / CANVAS_W) * 100}%`;
                     card.style.top = `${(ny / CANVAS_H) * 100}%`;
-                    renderEdges();
+                    // P1: update edge paths in place instead of rebuilding the SVG per move.
+                    refreshEdgeGeometry();
+                    drawMinimap();
                 };
 
                 const onUp = () => {
-                    window.removeEventListener('pointermove', onMove);
-                    window.removeEventListener('pointerup', onUp);
+                    cleanup();
                     if (moved) persistLayout();
                     renderAll();
                 };
@@ -869,6 +839,7 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
 
         nodesLayer.replaceChildren(...nodeCards);
         renderEdges();
+        drawMinimap();
     }
 
     function renderInspector() {
@@ -907,7 +878,7 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
             return el('option', {
                 value: tid,
                 selected: tier === tid,
-                text: `${specTier.label} ($${specTier.monthlyCostUsd}/mo · ${specTier.capacityRps.toLocaleString()} RPS)`,
+                text: `${tierLabelOf(tid)} ($${specTier.monthlyCostUsd}/mo · ${specTier.capacityRps.toLocaleString()} RPS)`,
             });
         }));
 
@@ -991,13 +962,17 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
                 step: String(step),
                 value: String(val),
                 'aria-label': label,
-                oninput: () => {
-                    const num = Number(input.value);
-                    cfg[key] = num;
-                    readout.textContent = format(num);
-                    emitChange();
-                    renderCanvas();
-                },
+            });
+            // P3: oninput updates only the readout + budget/draft; the full re-render
+            // happens on `change` (pointer release / keyboard commit).
+            input.addEventListener('input', () => {
+                const num = Number(input.value);
+                cfg[key] = num;
+                readout.textContent = format(num);
+                emitChange();
+            });
+            input.addEventListener('change', () => {
+                mutate();
             });
             controls.push(
                 el('label', { class: 'cn-sd-field' }, [
@@ -1025,79 +1000,74 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
         };
 
         if (node.type === 'app_server' || node.type === 'worker_pool') {
-            addRange('dbPoolSize', 'dbPoolSize', 2, 160, 2, node.type === 'app_server' ? 20 : 10);
+            addRange(cfgLabel('dbPoolSize'), 'dbPoolSize', 2, 160, 2, node.type === 'app_server' ? 20 : 10);
             addSelect(
-                'retryPolicy',
+                cfgLabel('retryPolicy'),
                 'retryPolicy',
                 [
-                    ['none', 'none (no retry)'],
+                    ['none', t(RETRY_OPTION_LABELS.none.vi, RETRY_OPTION_LABELS.none.en)],
                     ['exponential_backoff', 'exponential_backoff'],
-                    ['immediate', 'immediate (storm risk)'],
+                    ['immediate', t(RETRY_OPTION_LABELS.immediate.vi, RETRY_OPTION_LABELS.immediate.en)],
                 ],
                 node.type === 'app_server' ? 'none' : 'exponential_backoff',
             );
-            addToggle('circuitBreaker', 'circuitBreaker', false);
+            addToggle(cfgLabel('circuitBreaker'), 'circuitBreaker', false);
         }
         if (node.type === 'redis_cache') {
-            addToggle('singleflightLock (anti-stampede)', 'singleflightLock', false);
-            addToggle('semanticCache (+$45/mo)', 'semanticCache', false);
-            addRange('ttlSeconds', 'ttlSeconds', 10, 600, 10, 60, (v) => `${v}s`);
+            addToggle(cfgLabel('singleflightLock'), 'singleflightLock', false);
+            addToggle(cfgLabel('semanticCache'), 'semanticCache', false);
+            addRange(cfgLabel('ttlSeconds'), 'ttlSeconds', 10, 600, 10, 60, (v) => `${v}s`);
         }
         if (node.type === 'sharded_db') {
             addSelect(
+                cfgLabel('shardCount'),
                 'shardCount',
-                'shardCount',
-                [
-                    [2, '2 shards'],
-                    [4, '4 shards'],
-                    [8, '8 shards'],
-                    [16, '16 shards'],
-                ],
+                [2, 4, 8, 16].map((n) => [n, t(`${n} shard`, `${n} shards`)]),
                 4,
                 Number,
             );
             addSelect(
-                'shardKeyQuality',
+                cfgLabel('shardKeyQuality'),
                 'shardKeyQuality',
                 [
-                    ['balanced', 'balanced'],
-                    ['poor_hot_key', 'poor_hot_key'],
+                    ['balanced', t(SHARD_QUALITY_LABELS.balanced.vi, SHARD_QUALITY_LABELS.balanced.en)],
+                    ['poor_hot_key', t(SHARD_QUALITY_LABELS.poor_hot_key.vi, SHARD_QUALITY_LABELS.poor_hot_key.en)],
                 ],
                 'balanced',
             );
         }
         if (node.type === 'llm_router') {
-            addToggle('tieredRouting (small + frontier)', 'tieredRouting', false);
-            addRange('maxTokensPerReq', 'maxTokensPerReq', 300, 4000, 100, 1500);
+            addToggle(cfgLabel('tieredRouting'), 'tieredRouting', false);
+            addRange(cfgLabel('maxTokensPerReq'), 'maxTokensPerReq', 300, 4000, 100, 1500);
             addSelect(
-                'retryPolicy',
+                cfgLabel('retryPolicy'),
                 'retryPolicy',
                 [
-                    ['none', 'none'],
+                    ['none', t(RETRY_OPTION_LABELS.none.vi, RETRY_OPTION_LABELS.none.en)],
                     ['exponential_backoff', 'exponential_backoff'],
-                    ['immediate', 'immediate'],
+                    ['immediate', t(RETRY_OPTION_LABELS.immediate.vi, RETRY_OPTION_LABELS.immediate.en)],
                 ],
                 'exponential_backoff',
             );
-            addToggle('circuitBreaker', 'circuitBreaker', true);
+            addToggle(cfgLabel('circuitBreaker'), 'circuitBreaker', true);
         }
         if (node.type === 'dns_cdn') {
-            addRange('staticOffloadRatio', 'staticOffloadRatio', 0.5, 0.98, 0.02, 0.92, (v) => `${Math.round(v * 100)}%`);
+            addRange(cfgLabel('staticOffloadRatio'), 'staticOffloadRatio', 0.5, 0.98, 0.02, 0.92, (v) => `${Math.round(v * 100)}%`);
         }
         if (node.type === 'guardrail_waf') {
-            addRange('botBlockRatio', 'botBlockRatio', 0.5, 0.99, 0.01, 0.94, (v) => `${Math.round(v * 100)}%`);
+            addRange(cfgLabel('botBlockRatio'), 'botBlockRatio', 0.5, 0.99, 0.01, 0.94, (v) => `${Math.round(v * 100)}%`);
         }
         if (node.type === 'api_gateway') {
-            addRange('rateLimitRps (0 = off)', 'rateLimitRps', 0, 50000, 250, 0);
+            addRange(cfgLabel('rateLimitRps'), 'rateLimitRps', 0, 50000, 250, 0);
         }
         if (node.type === 'message_queue') {
-            addRange('queueMaxDepth', 'queueMaxDepth', 5000, 200000, 5000, 50000);
+            addRange(cfgLabel('queueMaxDepth'), 'queueMaxDepth', 5000, 200000, 5000, 50000);
         }
         if (node.type === 'read_replica') {
-            addRange('readReplicaRatio', 'readReplicaRatio', 0.2, 0.95, 0.05, 0.85, (v) => `${Math.round(v * 100)}%`);
+            addRange(cfgLabel('readReplicaRatio'), 'readReplicaRatio', 0.2, 0.95, 0.05, 0.85, (v) => `${Math.round(v * 100)}%`);
         }
         if (def.supportsMultiAz) {
-            addToggle('standbyMultiAz (HA failover)', 'standbyMultiAz', false);
+            addToggle(cfgLabel('standbyMultiAz'), 'standbyMultiAz', false);
         }
 
         const connected = topology.edges.filter((e) => e.from === node.id || e.to === node.id);
@@ -1112,7 +1082,7 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
                                   type: 'button',
                                   class: 'cn-button small',
                                   text: '×',
-                                  'aria-label': `Unwire ${e.from} to ${e.to}`,
+                                  'aria-label': `${t('Ngắt nối', 'Unwire')} ${e.from} → ${e.to}`,
                                   onclick: () => toggleEdge(e.from, e.to),
                               }),
                           ]),
@@ -1130,269 +1100,26 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
         renderInspector();
     }
 
-    function kpiItem(label, value) {
-        return el('div', { class: 'cn-sd-kpi' }, [
-            el('span', { text: label }),
-            el('strong', { text: value }),
-        ]);
-    }
-
-    function renderSimulationResult(container, record) {
-        const preview = record.systemDesignPreview;
-        lastPreview = preview || null;
-        activeVerdict = record.verdict || null;
-        renderCanvas();
-        renderInspector();
-        updateBudget(preview?.monthlyCostUsd);
-
-        if (!preview) {
-            container.replaceChildren(
-                el('div', { class: 'cn-result-title' }, [
-                    el('span', { class: `cn-verdict ${record.verdict || ''}`, text: record.verdict || record.lifecycle }),
-                    el('span', { class: 'cn-result-meta', text: record.reasonCode || '' }),
-                ]),
-            );
-            return;
-        }
-
-        const nodes = [];
-        const isSurvived = record.verdict === 'AC' || preview.sloMet === true;
-        if (record.lifecycle === 'finished') {
-            if (isSurvived) {
-                const stars = preview.stars ?? record.stars ?? 1;
-                nodes.push(
-                    el('div', { class: 'cn-sd-verdict-banner survived' }, [
-                        el('div', { class: 'cn-sd-stamp survived', text: `SURVIVED · ${starGlyphs(stars)}` }),
-                        el('div', {}, [
-                            el('strong', {
-                                text: stars === 3
-                                    ? t('Đạt chuẩn Gold Budget!', 'Gold Budget Achieved!')
-                                    : stars === 2
-                                      ? t('Đạt chuẩn Silver Budget!', 'Silver Budget Achieved!')
-                                      : t('Vượt qua mọi đợt tải!', 'All Traffic Waves Survived!'),
-                            }),
-                            el('p', {
-                                class: 'cn-result-meta',
-                                text: `$${preview.monthlyCostUsd ?? computeTopologyCost(topology)}/mo · ${record.purpose === 'run' ? 'Run (public wave)' : 'Submit (full suite)'}`,
-                            }),
-                        ]),
-                    ]),
-                );
-            } else {
-                const reason = record.reasonCode || preview.waves?.find((w) => !w.passed)?.reasonCode || 'SLA_LATENCY_EXCEEDED';
-                nodes.push(
-                    el('div', { class: 'cn-sd-verdict-banner crashed' }, [
-                        el('div', { class: 'cn-sd-stamp crashed', text: 'CRASHED' }),
-                        el('div', {}, [
-                            el('strong', { text: reason }),
-                            el('p', { text: diagnoseSysDesignReason(reason, getLocale()) }),
-                            preview.bottleneckNodeId
-                                ? el('button', {
-                                      type: 'button',
-                                      class: 'cn-button small danger',
-                                      text: `${t('Nút sập đầu tiên:', 'First-Failing Node:')} ${preview.bottleneckNodeId}`,
-                                      onclick: () => {
-                                          selectedNodeId = preview.bottleneckNodeId;
-                                          renderCanvas();
-                                          renderInspector();
-                                      },
-                                  })
-                                : null,
-                        ]),
-                    ]),
-                );
-            }
-        }
-
-        const summary = preview.summary || {};
-        nodes.push(
-            el('div', { class: 'cn-sd-kpis' }, [
-                kpiItem('p95', `${summary.p95LatencyMs ?? 0} ms`),
-                kpiItem('p99', `${summary.p99LatencyMs ?? 0} ms`),
-                kpiItem(t('Khả dụng', 'Avail'), `${((summary.availability ?? 1) * 100).toFixed(2)}%`),
-                kpiItem('Throughput', `${Math.round(summary.throughputRps ?? 0)} RPS`),
-                kpiItem('Cache Hit', `${Math.round((summary.cacheHitRate ?? 0) * 100)}%`),
-                kpiItem(t('Chi phí', 'Cost'), `$${preview.monthlyCostUsd ?? computeTopologyCost(topology)}/mo`),
-            ]),
-        );
-
-        const ticks = Array.isArray(preview.timeline) ? preview.timeline : [];
-        if (ticks.length > 0) {
-            let curIdx = ticks.length - 1;
-            let playing = false;
-            let playTimer = null;
-
-            const tickReadout = el('div', { class: 'cn-sd-tick-readout' });
-            const slider = el('input', {
-                type: 'range',
-                min: '0',
-                max: String(ticks.length - 1),
-                value: String(curIdx),
-                class: 'cn-sd-scrubber',
-                'aria-label': t('Thanh tua thời gian mô phỏng', 'Simulation timeline scrubber'),
-            });
-            const playBtn = el('button', {
-                type: 'button',
-                class: 'cn-button small',
-                text: '▶ Play',
-            });
-
-            const sparkWrap = el('div', { class: 'cn-sd-sparklines' });
-            const chartConfigs = [
-                {
-                    title: t('Lưu lượng (RPS)', 'Throughput (RPS)'),
-                    color: '#3b82f6',
-                    val: (tk) => tk.deliveredRps ?? tk.rps ?? 0,
-                    max: Math.max(10, ...ticks.map((tk) => Math.max(tk.rps ?? 0, tk.deliveredRps ?? 0))),
-                    unit: 'RPS',
-                },
-                {
-                    title: 'p95 Latency (ms)',
-                    color: '#f59e0b',
-                    val: (tk) => tk.p95LatencyMs ?? 0,
-                    max: Math.max(sla.maxP95Ms || 100, ...ticks.map((tk) => tk.p95LatencyMs ?? 0)),
-                    threshold: sla.maxP95Ms,
-                    unit: 'ms',
-                },
-                {
-                    title: t('Khả dụng (%)', 'Availability (%)'),
-                    color: '#10b981',
-                    val: (tk) => (1 - (tk.errorRate ?? 0)) * 100,
-                    max: 100,
-                    threshold: minAvail * 100,
-                    unit: '%',
-                },
-            ];
-
-            const cursors = [];
-            for (const cfg of chartConfigs) {
-                const w = 220;
-                const h = 62;
-                const svg = svgEl('svg', { viewBox: `0 0 ${w} ${h}`, class: 'cn-sd-spark' });
-                const pts = ticks.map((tk, i) => {
-                    const x = ticks.length === 1 ? w / 2 : (i / (ticks.length - 1)) * (w - 8) + 4;
-                    const norm = Math.max(0, Math.min(1, cfg.val(tk) / Math.max(1, cfg.max)));
-                    const y = h - 6 - norm * (h - 14);
-                    return `${x.toFixed(1)},${y.toFixed(1)}`;
-                });
-                if (Number.isFinite(cfg.threshold)) {
-                    const ty = h - 6 - Math.max(0, Math.min(1, cfg.threshold / Math.max(1, cfg.max))) * (h - 14);
-                    svg.append(svgEl('line', {
-                        x1: 0,
-                        y1: ty.toFixed(1),
-                        x2: w,
-                        y2: ty.toFixed(1),
-                        stroke: '#ef4444',
-                        'stroke-dasharray': '3,3',
-                        'stroke-width': '1',
-                    }));
-                }
-                svg.append(svgEl('polyline', {
-                    fill: 'none',
-                    stroke: cfg.color,
-                    'stroke-width': '2',
-                    points: pts.join(' '),
-                }));
-                const cursor = svgEl('line', { x1: 0, y1: 0, x2: 0, y2: h, stroke: 'currentColor', 'stroke-width': '1.5', opacity: '0.6' });
-                svg.append(cursor);
-                cursors.push(cursor);
-                const latest = ticks[curIdx];
-                const valText = el('small', { text: `${cfg.val(latest).toFixed(1)} ${cfg.unit}` });
-                sparkWrap.append(
-                    el('div', { class: 'cn-sd-spark-card' }, [
-                        el('div', { class: 'cn-sd-spark-head' }, [el('span', { text: cfg.title }), valText]),
-                        svg,
-                    ]),
-                );
-                cfg.valText = valText;
-            }
-
-            const syncTick = (idx) => {
-                curIdx = Math.max(0, Math.min(ticks.length - 1, idx));
-                slider.value = String(curIdx);
-                const tk = ticks[curIdx];
-                const x = ticks.length === 1 ? 110 : (curIdx / (ticks.length - 1)) * 212 + 4;
-                cursors.forEach((c) => {
-                    c.setAttribute('x1', x.toFixed(1));
-                    c.setAttribute('x2', x.toFixed(1));
-                });
-                chartConfigs.forEach((cfg) => {
-                    cfg.valText.textContent = `${cfg.val(tk).toFixed(1)} ${cfg.unit}`;
-                });
-                tickReadout.textContent = `Tick ${tk.tick} (${tk.waveId || 'wave'}) · RPS ${Math.round(tk.deliveredRps ?? 0)}/${Math.round(tk.rps ?? 0)} · p95 ${tk.p95LatencyMs ?? 0}ms · Err ${((tk.errorRate ?? 0) * 100).toFixed(1)}%${tk.circuitOpen ? ' · CIRCUIT OPEN' : ''}`;
-            };
-
-            slider.addEventListener('input', () => syncTick(Number(slider.value)));
-            playBtn.addEventListener('click', () => {
-                playing = !playing;
-                playBtn.textContent = playing ? '⏸ Pause' : '▶ Play';
-                clearInterval(playTimer);
-                if (playing) {
-                    if (curIdx >= ticks.length - 1) curIdx = -1;
-                    playTimer = setInterval(() => {
-                        if (!container.isConnected) {
-                            clearInterval(playTimer);
-                            return;
-                        }
-                        if (curIdx >= ticks.length - 1) {
-                            playing = false;
-                            playBtn.textContent = '▶ Play';
-                            clearInterval(playTimer);
-                            return;
-                        }
-                        syncTick(curIdx + 1);
-                    }, 220);
-                }
-            });
-            syncTick(curIdx);
-
-            nodes.push(
-                el('div', { class: 'cn-sd-player' }, [
-                    el('div', { class: 'cn-sd-player-bar' }, [playBtn, slider]),
-                    tickReadout,
-                    sparkWrap,
-                ]),
-            );
-        }
-
-        const waves = Array.isArray(preview.waves) ? preview.waves : [];
-        if (waves.length > 0) {
-            nodes.push(
-                el('div', { class: 'cn-sd-waves' }, [
-                    el('h4', { text: t('Chi tiết từng đợt tải (Waves)', 'Traffic Wave Breakdown') }),
-                    el('div', { class: 'cn-table-wrap' }, [
-                        el('table', { class: 'cn-table' }, [
-                            el('thead', {}, [
-                                el('tr', {}, [
-                                    el('th', { text: 'Wave' }),
-                                    el('th', { text: t('Trạng thái', 'Status') }),
-                                    el('th', { text: 'p95' }),
-                                    el('th', { text: 'Avail' }),
-                                    el('th', { text: t('Nguyên nhân', 'Reason') }),
-                                ]),
-                            ]),
-                            el('tbody', {}, waves.map((w) =>
-                                el('tr', {}, [
-                                    el('td', { text: w.title || w.waveId }),
-                                    el('td', {}, [
-                                        el('span', {
-                                            class: `cn-verdict ${w.passed ? 'AC' : 'WA'}`,
-                                            text: w.passed ? 'PASS' : 'FAIL',
-                                        }),
-                                    ]),
-                                    el('td', { text: w.p95LatencyMs !== undefined ? `${w.p95LatencyMs} ms` : '—' }),
-                                    el('td', { text: w.availability !== undefined ? `${(w.availability * 100).toFixed(2)}%` : '—' }),
-                                    el('td', { text: w.reasonCode || '—' }),
-                                ]),
-                            )),
-                        ]),
-                    ]),
-                ]),
-            );
-        }
-
-        container.replaceChildren(...nodes);
-    }
+    const results = createSysDesignResults({
+        t,
+        getLocale,
+        getTopology: () => topology,
+        setPreview: (preview, verdict) => {
+            lastPreview = preview;
+            activeVerdict = verdict;
+        },
+        refresh: () => {
+            renderCanvas();
+            renderInspector();
+        },
+        updateBudget,
+        selectNode: (nodeId) => {
+            selectedNodeId = nodeId;
+            renderCanvas();
+            renderInspector();
+        },
+        sla: { maxP95Ms: sla.maxP95Ms, minAvail },
+    });
 
     root.addEventListener('keydown', (e) => {
         if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && e.target !== jsonEditor) {
@@ -1402,6 +1129,7 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
         }
     });
 
+    applyView();
     renderAll();
 
     return {
@@ -1426,7 +1154,16 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
             if (jsonOpen) jsonEditor.value = stringifyJson(topology, 2);
             renderAll();
         },
-        layout: () => renderCanvas(),
-        renderSimulationResult,
+        layout: () => {
+            applyView();
+            renderCanvas();
+        },
+        renderSimulationResult: (container, record) => results.renderSimulationResult(container, record),
+        dispose() {
+            disposed = true;
+            stopParticles();
+            resizeObserver?.disconnect();
+            results.dispose();
+        },
     };
 }

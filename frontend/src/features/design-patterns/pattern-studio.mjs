@@ -1,4 +1,6 @@
-import { el, svgEl } from '../../core/dom.mjs';
+import { el, svgEl, selfCleaningInterval } from '../../core/dom.mjs';
+// D9: use the shared translator from core/i18n.mjs instead of a local shim.
+import { t } from '../../core/i18n.mjs';
 
 const RULE_KIND_LABELS = Object.freeze({
     require_declarations: { vi: 'Khai báo lớp / interface', en: 'Required Declarations' },
@@ -39,9 +41,15 @@ const REASON_HINTS = Object.freeze({
     },
 });
 
-export function createPatternBlueprint(problem, getLocale) {
+const reducedMotion = () =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        : false;
+
+const clamp = (min, max, v) => Math.max(min, Math.min(max, v));
+
+export function createPatternBlueprint(problem, _getLocale) {
     const dp = problem.designPattern || {};
-    const t = (vi, en) => (getLocale() === 'en' ? en : vi);
 
     const umlNodes = Array.isArray(dp.umlGraph?.nodes) ? dp.umlGraph.nodes : [];
     const umlEdges = Array.isArray(dp.umlGraph?.edges) ? dp.umlGraph.edges : [];
@@ -49,19 +57,22 @@ export function createPatternBlueprint(problem, getLocale) {
 
     let activeStep = 0;
     let playing = false;
-    let playTimer = null;
+    let stopPlay = null;
     let selectedUmlId = umlNodes[0]?.id || null;
+    // UML view transform {x, y, scale} applied to the world <g> (wheel zoom + drag pan).
+    const umlView = { x: 0, y: 0, scale: 1 };
+    let edgePulse = null;
 
     const anti = dp.antiPattern || {};
     const tradeoffs = dp.tradeoffs || {};
     const cardsRow = el('div', { class: 'cn-ps-cards' }, [
         el('div', { class: 'cn-ps-card smell' }, [
             el('span', { class: 'cn-ps-card-badge smell', text: t('Mùi Anti-Pattern', 'Anti-Pattern Smell') }),
-            el('h4', { text: anti.name || 'Monolithic Branching' }),
+            el('h4', { text: anti.name || t('Rẽ nhánh nguyên khối', 'Monolithic Branching') }),
             el('p', { text: anti.smell || '' }),
         ]),
         el('div', { class: 'cn-ps-card clean' }, [
-            el('span', { class: 'cn-ps-card-badge clean', text: `${dp.patternName || 'Pattern'} · ${dp.patternFamily || ''}` }),
+            el('span', { class: 'cn-ps-card-badge clean', text: `${dp.patternName || t('Mẫu thiết kế', 'Pattern')} · ${dp.patternFamily || ''}` }),
             el('h4', { text: t('Khi nào áp dụng & Đánh đổi', 'When to Use & Trade-offs') }),
             tradeoffs.whenToUse ? el('p', { text: tradeoffs.whenToUse }) : null,
             Array.isArray(tradeoffs.pros) && tradeoffs.pros.length
@@ -76,7 +87,88 @@ export function createPatternBlueprint(problem, getLocale) {
     const umlBox = el('div', { class: 'cn-ps-uml-box' });
     const umlDetail = el('div', { class: 'cn-ps-uml-detail' });
 
+    function applyUmlView() {
+        const worldG = umlBox.querySelector('.cn-ps-uml-world');
+        if (worldG) {
+            worldG.setAttribute('transform', `translate(${umlView.x.toFixed(2)}, ${umlView.y.toFixed(2)}) scale(${umlView.scale})`);
+        }
+    }
+
+    function umlEventPoint(svg, ev) {
+        const rect = svg.getBoundingClientRect();
+        const pt = svg.createSVGPoint();
+        pt.x = ev.clientX - rect.left;
+        pt.y = ev.clientY - rect.top;
+        const ctm = svg.getScreenCTM();
+        if (!ctm) return { x: 0, y: 0 };
+        const loc = pt.matrixTransform(ctm.inverse());
+        return { x: loc.x, y: loc.y };
+    }
+
+    function umlZoomAt(vx, vy, nextScale) {
+        const s2 = clamp(0.4, 3, nextScale);
+        if (s2 === umlView.scale) return;
+        const k = s2 / umlView.scale;
+        umlView.x = vx - (vx - umlView.x) * k;
+        umlView.y = vy - (vy - umlView.y) * k;
+        umlView.scale = s2;
+        applyUmlView();
+    }
+
+    // Idea 18: wheel zoom at cursor over the UML diagram.
+    umlBox.addEventListener(
+        'wheel',
+        (ev) => {
+            const svg = umlBox.querySelector('svg.cn-ps-uml-svg');
+            if (!svg) return;
+            ev.preventDefault();
+            const p = umlEventPoint(svg, ev);
+            umlZoomAt(p.x, p.y, umlView.scale * Math.exp(-ev.deltaY * 0.0022));
+        },
+        { passive: false },
+    );
+
+    // Drag empty UML space to pan.
+    umlBox.addEventListener('pointerdown', (ev) => {
+        if (ev.button !== 0) return;
+        if (ev.target.closest('.cn-ps-uml-node')) return;
+        const svg = umlBox.querySelector('svg.cn-ps-uml-svg');
+        if (!svg) return;
+        const vb = svg.viewBox.baseVal;
+        const rect = svg.getBoundingClientRect();
+        const startX = ev.clientX;
+        const startY = ev.clientY;
+        const origX = umlView.x;
+        const origY = umlView.y;
+        const toVbX = vb.width / Math.max(1, rect.width);
+        const toVbY = vb.height / Math.max(1, rect.height);
+        const onMove = (moveEv) => {
+            umlView.x = origX + (moveEv.clientX - startX) * toVbX;
+            umlView.y = origY + (moveEv.clientY - startY) * toVbY;
+            applyUmlView();
+        };
+        const onUp = () => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+        };
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+    });
+
+    // Re-fit the viewBox to the real container width once the box is laid out
+    // (first render happens before attachment, when clientWidth is 0).
+    if (typeof ResizeObserver === 'function') {
+        const ro = new ResizeObserver(() => {
+            if (umlBox.isConnected) renderUml();
+        });
+        ro.observe(umlBox);
+    }
+
     function renderUml() {
+        if (edgePulse) {
+            try { edgePulse.cancel(); } catch {}
+            edgePulse = null;
+        }
         const boxW = 144;
         const boxH = 52;
         const gapX = 16;
@@ -84,7 +176,11 @@ export function createPatternBlueprint(problem, getLocale) {
         const bottomNodes = umlNodes.filter((n) => n.stereotype !== 'interface' && n.stereotype !== 'abstract');
         const rows = [topNodes, bottomNodes].filter((r) => r.length > 0);
         const maxCols = Math.max(1, ...rows.map((r) => r.length));
-        const w = Math.max(560, maxCols * boxW + Math.max(0, maxCols - 1) * gapX + 28);
+        const needed = maxCols * boxW + Math.max(0, maxCols - 1) * gapX + 28;
+        // Fit the container: no fixed 560px min-width (overflow risk at 390px) — the SVG
+        // scales its viewBox to the box width, and wheel zoom/pan explores beyond it.
+        const avail = umlBox.clientWidth > 0 ? umlBox.clientWidth : 0;
+        const w = Math.max(280, needed, avail);
         const h = Math.max(190, rows.length * 105 + 24);
         const pos = new Map();
 
@@ -110,6 +206,9 @@ export function createPatternBlueprint(problem, getLocale) {
         defs.append(solidArrow, hollowArrow);
         svg.append(defs);
 
+        const worldG = svgEl('g', { class: 'cn-ps-uml-world' });
+        svg.append(worldG);
+
         for (const edge of umlEdges) {
             const fp = pos.get(edge.from);
             const tp = pos.get(edge.to);
@@ -120,6 +219,7 @@ export function createPatternBlueprint(problem, getLocale) {
             const y2 = fp.y > tp.y ? tp.y + boxH : tp.y;
             const isHighlighted = (edge.from === selectedUmlId || edge.to === selectedUmlId)
                 || (activeFrom && activeTo && ((edge.from === activeFrom && edge.to === activeTo) || (edge.from === activeTo && edge.to === activeFrom)));
+            const isStepEdge = Boolean(activeFrom && activeTo && ((edge.from === activeFrom && edge.to === activeTo) || (edge.from === activeTo && edge.to === activeFrom)));
             const isInherit = edge.kind === 'implements' || edge.kind === 'extends';
             const line = svgEl('line', {
                 x1, y1, x2, y2,
@@ -127,14 +227,23 @@ export function createPatternBlueprint(problem, getLocale) {
                 'stroke-dasharray': edge.kind === 'implements' || edge.kind === 'uses' ? '5,4' : '',
                 'marker-end': isInherit ? 'url(#cn-uml-impl)' : 'url(#cn-uml-arrow)',
             });
-            svg.append(line);
+            worldG.append(line);
+            // Pulse the active call-flow edge (skipped under prefers-reduced-motion).
+            if (isStepEdge && isHighlighted && !reducedMotion() && typeof line.animate === 'function') {
+                try {
+                    edgePulse = line.animate(
+                        [{ strokeWidth: '2.3px' }, { strokeWidth: '5.5px' }, { strokeWidth: '2.3px' }],
+                        { duration: 1100, iterations: Infinity },
+                    );
+                } catch {}
+            }
             const lbl = svgEl('text', {
                 x: ((x1 + x2) / 2 + 4).toFixed(1),
                 y: ((y1 + y2) / 2 - 2).toFixed(1),
                 class: 'cn-ps-uml-edge-label',
             });
             lbl.textContent = edge.kind || 'uses';
-            svg.append(lbl);
+            worldG.append(lbl);
         }
 
         for (const node of umlNodes) {
@@ -143,10 +252,14 @@ export function createPatternBlueprint(problem, getLocale) {
             const stereo = node.stereotype || 'concrete';
             const isStepActive = node.id === activeFrom || node.id === activeTo;
             const isSel = node.id === selectedUmlId;
+            // A17: UML <g> nodes are keyboard-activatable.
             const g = svgEl('g', {
                 class: `cn-ps-uml-node ${stereo}${isSel ? ' selected' : ''}${isStepActive ? ' step-active' : ''}`,
                 transform: `translate(${p.x}, ${p.y})`,
                 'data-uml-node': node.id,
+                tabindex: '0',
+                role: 'button',
+                'aria-label': `${node.label || node.id} (${stereo})`,
             });
             g.append(svgEl('rect', { width: boxW, height: boxH, rx: 8, class: 'cn-ps-uml-box-rect' }));
             g.append(svgEl('rect', { width: boxW, height: 18, rx: 8, class: `cn-ps-uml-head-rect ${stereo}` }));
@@ -159,9 +272,18 @@ export function createPatternBlueprint(problem, getLocale) {
                 selectedUmlId = node.id;
                 renderUml();
             });
-            svg.append(g);
+            g.addEventListener('keydown', (ev) => {
+                if (ev.key === 'Enter' || ev.key === ' ') {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    selectedUmlId = node.id;
+                    renderUml();
+                }
+            });
+            worldG.append(g);
         }
 
+        applyUmlView();
         umlBox.replaceChildren(svg);
         const selNode = umlNodes.find((n) => n.id === selectedUmlId);
         if (selNode) {
@@ -173,7 +295,7 @@ export function createPatternBlueprint(problem, getLocale) {
     }
 
     const seqContainer = el('div', { class: 'cn-ps-seq' });
-    const stepReadout = el('div', { class: 'cn-ps-seq-readout' });
+    const stepReadout = el('div', { class: 'cn-ps-seq-readout', 'aria-live': 'polite' });
     const stepPills = el('div', { class: 'cn-ps-seq-pills' });
     const prevBtn = el('button', {
         type: 'button',
@@ -184,19 +306,19 @@ export function createPatternBlueprint(problem, getLocale) {
     const playBtn = el('button', {
         type: 'button',
         class: 'cn-button small',
-        text: '▶ Play',
+        text: t('▶ Phát', '▶ Play'),
+        'aria-pressed': 'false',
         onclick: () => {
             playing = !playing;
-            playBtn.textContent = playing ? '⏸ Pause' : '▶ Play';
-            clearInterval(playTimer);
+            playBtn.textContent = playing ? t('⏸ Tạm dừng', '⏸ Pause') : t('▶ Phát', '▶ Play');
+            playBtn.setAttribute('aria-pressed', playing ? 'true' : 'false');
+            stopPlay?.();
+            stopPlay = null;
             if (playing && steps.length) {
-                playTimer = setInterval(() => {
-                    if (!seqContainer.isConnected) {
-                        clearInterval(playTimer);
-                        return;
-                    }
+                // L1: self-cleaning interval — stops once the studio leaves the DOM.
+                stopPlay = selfCleaningInterval(() => {
                     goStep((activeStep + 1) % steps.length);
-                }, 1100);
+                }, 1100, seqContainer);
             }
         },
     });
@@ -205,6 +327,25 @@ export function createPatternBlueprint(problem, getLocale) {
         class: 'cn-button small',
         text: t('Bước sau →', 'Next →'),
         onclick: () => goStep(activeStep + 1),
+    });
+
+    // Arrow-key stepper: Left/Right (plus Home/End) step the sequence while any
+    // stepper control (prev/next/play buttons or step pills) is focused.
+    seqContainer.addEventListener('keydown', (ev) => {
+        if (!ev.target.closest('button')) return;
+        if (ev.key === 'ArrowRight') {
+            ev.preventDefault();
+            goStep(activeStep + 1);
+        } else if (ev.key === 'ArrowLeft') {
+            ev.preventDefault();
+            goStep(activeStep - 1);
+        } else if (ev.key === 'Home') {
+            ev.preventDefault();
+            goStep(0);
+        } else if (ev.key === 'End') {
+            ev.preventDefault();
+            goStep(steps.length - 1);
+        }
     });
 
     function goStep(idx) {
@@ -229,6 +370,10 @@ export function createPatternBlueprint(problem, getLocale) {
                     type: 'button',
                     class: `cn-ps-seq-step${idx === activeStep ? ' active' : ''}`,
                     'data-seq-step': String(idx + 1),
+                    'aria-label': t(
+                        `Bước ${s.step ?? idx + 1}: ${s.from} → ${s.to}${s.message ? `, ${s.message}` : ''}`,
+                        `Step ${s.step ?? idx + 1}: ${s.from} → ${s.to}${s.message ? `, ${s.message}` : ''}`,
+                    ),
                     onclick: () => goStep(idx),
                 }, [
                     el('span', { class: 'cn-ps-seq-num', text: `${s.step ?? idx + 1}` }),
@@ -266,15 +411,14 @@ export function createPatternBlueprint(problem, getLocale) {
     ]);
 }
 
-export function renderPatternVerdict(container, record, _problem, getLocale, extraNodes = []) {
-    const t = (vi, en) => (getLocale() === 'en' ? en : vi);
+export function renderPatternVerdict(container, record, _problem, _getLocale, extraNodes = []) {
     const dp = record.designPatternPreview;
     if (!dp) return false;
 
     const nodes = [];
     const reasonText = REASON_HINTS[record.reasonCode];
     if (reasonText) {
-        nodes.push(el('p', { class: 'cn-ps-reason-hint', text: getLocale() === 'en' ? reasonText.en : reasonText.vi }));
+        nodes.push(el('p', { class: 'cn-ps-reason-hint', text: t(reasonText.vi, reasonText.en) }));
     }
 
     const checks = Array.isArray(dp.structuralChecks) ? dp.structuralChecks : [];
@@ -326,12 +470,16 @@ export function renderPatternVerdict(container, record, _problem, getLocale, ext
 
     const metrics = dp.metrics || {};
     const metricBadges = [];
-    if (Number.isFinite(metrics.interfaceCount)) metricBadges.push(`Interfaces: ${metrics.interfaceCount}`);
-    if (Number.isFinite(metrics.cyclomaticComplexity)) metricBadges.push(`Complexity: ${metrics.cyclomaticComplexity}`);
-    if (Number.isFinite(metrics.couplingScore)) metricBadges.push(`Coupling: ${metrics.couplingScore}`);
-    if (Number.isFinite(metrics.branchCount)) metricBadges.push(`Branches: ${metrics.branchCount}`);
+    if (Number.isFinite(metrics.interfaceCount)) metricBadges.push(t(`Giao diện: ${metrics.interfaceCount}`, `Interfaces: ${metrics.interfaceCount}`));
+    if (Number.isFinite(metrics.cyclomaticComplexity)) metricBadges.push(t(`Độ phức tạp: ${metrics.cyclomaticComplexity}`, `Complexity: ${metrics.cyclomaticComplexity}`));
+    if (Number.isFinite(metrics.couplingScore)) metricBadges.push(t(`Liên kết: ${metrics.couplingScore}`, `Coupling: ${metrics.couplingScore}`));
+    if (Number.isFinite(metrics.branchCount)) metricBadges.push(t(`Số nhánh: ${metrics.branchCount}`, `Branches: ${metrics.branchCount}`));
     if (dp.behavioralSummary?.extensionPointsVerified !== undefined) {
-        metricBadges.push(`OCP Verified: ${dp.behavioralSummary.extensionPointsVerified ? 'Yes' : 'No'}`);
+        metricBadges.push(
+            dp.behavioralSummary.extensionPointsVerified
+                ? t('OCP xác minh: Có', 'OCP Verified: Yes')
+                : t('OCP xác minh: Không', 'OCP Verified: No'),
+        );
     }
     if (metricBadges.length) {
         nodes.push(
