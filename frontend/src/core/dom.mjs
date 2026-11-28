@@ -1,5 +1,5 @@
-import { stringifyJson } from './state.mjs';
-import { t } from './i18n.mjs';
+import { stringifyJson, starGlyphs } from './state.mjs';
+import { t, getLocale } from './i18n.mjs';
 
 export const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -30,7 +30,8 @@ export function el(tag, props = {}, children = []) {
         else if (key in n && !key.startsWith('aria')) n[key] = value;
         else n.setAttribute(key, value);
     }
-    n.append(...children.filter(Boolean));
+    const list = Array.isArray(children) ? children : [children];
+    n.append(...list.filter(Boolean));
     return n;
 }
 
@@ -112,20 +113,37 @@ export function showTable(headers, rows, hiddenColumns = []) {
     ]);
 }
 
+/**
+ * Whitelist description for the markdown() renderer (consumed by the e2e worker).
+ * Output is built exclusively with el()/textContent — no HTML string assignment.
+ */
+export const MARKDOWN_ALLOWED =
+    'p, h3, ul, li, strong, code, pre, table.cn-table (thead/tr/th[scope=col], tbody/tr/td), ' +
+    'a[href^="https://"] with rel="noopener noreferrer" target="_blank"; ' +
+    'forbidden: script, img, svg, iframe, on* attributes, non-https URLs (javascript: etc.)';
+
 export function markdown(text) {
     const container = el('div', { class: 'cn-copy cn-markdown' });
     const inline = (target, line) => {
-        const pattern = /(\*\*[^*]+\*\*|`[^`]+`)/g;
+        const pattern = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https:\/\/[^\s)]+\))/g;
         let offset = 0;
         for (const match of line.matchAll(pattern)) {
             target.append(document.createTextNode(line.slice(offset, match.index)));
-            const strong = match[0].startsWith('**');
-            target.append(
-                el(strong ? 'strong' : 'code', {
-                    text: match[0].slice(strong ? 2 : 1, strong ? -2 : -1),
-                }),
-            );
-            offset = match.index + match[0].length;
+            const token = match[0];
+            if (token.startsWith('**')) {
+                target.append(el('strong', { text: token.slice(2, -2) }));
+            } else if (token.startsWith('`')) {
+                target.append(el('code', { text: token.slice(1, -1) }));
+            } else {
+                // https-only links; anything else (javascript:, http:, ...) stays literal text.
+                const link = /^\[([^\]]+)\]\((https:\/\/[^\s)]+)\)$/.exec(token);
+                const anchor = el('a', { text: link[1] });
+                anchor.setAttribute('href', link[2]);
+                anchor.setAttribute('rel', 'noopener noreferrer');
+                anchor.setAttribute('target', '_blank');
+                target.append(anchor);
+            }
+            offset = match.index + token.length;
         }
         target.append(document.createTextNode(line.slice(offset)));
         return target;
@@ -133,7 +151,43 @@ export function markdown(text) {
     let paragraph = [];
     let code = null;
     let list = null;
+    let tableLines = null;
+    const parseRow = (line) =>
+        line
+            .trim()
+            .replace(/^\|/, '')
+            .replace(/\|$/, '')
+            .split('|')
+            .map((cell) => cell.trim());
+    const isSeparator = (cells) => cells.length > 0 && cells.every((cell) => /^:?-{3,}:?$/.test(cell));
+    const flushTable = () => {
+        if (!tableLines) return;
+        const rows = tableLines.map(parseRow);
+        tableLines = null;
+        if (!rows.length) return;
+        const [header, ...rest] = rows;
+        const body = rest.length && isSeparator(rest[0]) ? rest.slice(1) : rest;
+        container.append(
+            el('div', { class: 'cn-table-wrap' }, [
+                el('table', { class: 'cn-table' }, [
+                    el('thead', {}, [
+                        el(
+                            'tr',
+                            {},
+                            header.map((cell) => inline(el('th', { scope: 'col' }), cell)),
+                        ),
+                    ]),
+                    el(
+                        'tbody',
+                        {},
+                        body.map((cells) => el('tr', {}, cells.map((cell) => inline(el('td'), cell)))),
+                    ),
+                ]),
+            ]),
+        );
+    };
     const flush = () => {
+        flushTable();
         if (paragraph.length) {
             container.append(inline(el('p'), paragraph.join(' ')));
             paragraph = [];
@@ -155,6 +209,13 @@ export function markdown(text) {
             code.push(line);
             continue;
         }
+        if (line.trim().startsWith('|')) {
+            flush();
+            tableLines = tableLines || [];
+            tableLines.push(line);
+            continue;
+        }
+        flushTable();
         const heading = /^#{1,4}\s+(.+)$/.exec(line);
         if (heading) {
             flush();
@@ -183,10 +244,170 @@ export function markdown(text) {
     return container;
 }
 
+/** Sticky global notice (errors). Now dismissible via a close button (S3). */
 export function notice(message, error = false) {
     const n = document.querySelector('#cn-notice');
     if (!n) return;
-    n.hidden = !message;
-    n.textContent = message;
-    n.classList.toggle('error', error);
+    n.replaceChildren();
+    if (!message) {
+        n.hidden = true;
+        return;
+    }
+    n.classList.toggle('error', !!error);
+    n.hidden = false;
+    n.append(
+        el('span', { class: 'cn-notice-text', text: message }),
+        el('button', {
+            type: 'button',
+            class: 'cn-notice-close',
+            text: '✕',
+            'aria-label': t('Đóng thông báo', 'Dismiss notification'),
+            onclick: () => {
+                n.hidden = true;
+                n.replaceChildren();
+            },
+        }),
+    );
+}
+
+const TOAST_LIMIT = 3;
+const TOAST_TIMEOUT = 4000;
+
+/** Transient toast (success/info), aria-live polite, max 3 stacked, auto-dismiss (S3/D7). */
+export function toast(message, { kind = 'info', timeout = TOAST_TIMEOUT } = {}) {
+    let stack = document.querySelector('#cn-toasts');
+    if (!stack) {
+        stack = el('div', {
+            id: 'cn-toasts',
+            class: 'cn-toasts',
+            role: 'status',
+            'aria-live': 'polite',
+        });
+        document.body.append(stack);
+    }
+    while (stack.children.length >= TOAST_LIMIT) stack.firstElementChild?.remove();
+    const item = el('div', { class: `cn-toast ${kind}`, text: message });
+    item.append(
+        el('button', {
+            type: 'button',
+            class: 'cn-toast-close',
+            text: '✕',
+            'aria-label': t('Đóng', 'Dismiss'),
+            onclick: () => item.remove(),
+        }),
+    );
+    stack.append(item);
+    if (timeout > 0) {
+        setTimeout(() => {
+            if (item.isConnected) item.remove();
+        }, timeout);
+    }
+    return item;
+}
+
+/** D1: locale-aware timestamp, Asia/Ho_Chi_Minh timezone. */
+export function formatDateTime(value) {
+    if (value === null || value === undefined || value === '') return '—';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return String(value);
+    return new Intl.DateTimeFormat(getLocale() === 'en' ? 'en-US' : 'vi-VN', {
+        dateStyle: 'short',
+        timeStyle: 'short',
+        timeZone: 'Asia/Ho_Chi_Minh',
+    }).format(date);
+}
+
+/** D2: verdict pill incl. the ungraded custom-run label, mapped through t(). */
+export function verdictBadge(record) {
+    const r = record || {};
+    const ungraded =
+        r.purpose === 'run' && r.runKind === 'custom' && r.verdict == null && r.executionStatus === 'completed';
+    return el('span', {
+        class: `cn-verdict ${r.verdict || ''}`,
+        text: ungraded
+            ? t('Đã chạy, chưa chấm', 'Completed, ungraded')
+            : `${r.verdict || r.lifecycle || ''}${r.stars ? ` ${starGlyphs(r.stars)}` : ''}`,
+    });
+}
+
+/** D3 + A15: pagination bar with labelled prev/next buttons. */
+export function pagination({ page, pages, total, onGo }) {
+    const prev = button('←', () => onGo?.(page - 1));
+    prev.disabled = page <= 1;
+    prev.setAttribute('aria-label', t('Trang trước', 'Previous page'));
+    const next = button('→', () => onGo?.(page + 1));
+    next.disabled = page >= pages;
+    next.setAttribute('aria-label', t('Trang sau', 'Next page'));
+    return el('div', { class: 'cn-pagination' }, [
+        el('span', {
+            text: t(`${total} mục · Trang ${page}/${pages}`, `${total} items · Page ${page}/${pages}`),
+        }),
+        el('div', { class: 'cn-pagination-controls' }, [prev, next]),
+    ]);
+}
+
+/** D4: custom-run stdout/result output blocks with truncation note. */
+export function runOutputBlock(runOutput) {
+    const block = el('div', { class: 'cn-run-output' });
+    for (const [key, label] of [
+        ['stdout', t('Nội dung stdout', 'Standard output')],
+        ['result', t('Giá trị trả về', 'Returned value')],
+    ]) {
+        const output = runOutput?.[key];
+        if (!output || typeof output.text !== 'string') continue;
+        block.append(el('h3', { text: label }), pre(output.text));
+        if (output.truncated) {
+            block.append(
+                el('small', {
+                    text: t(
+                        `Đang hiển thị một phần của ${output.bytes} byte đầu ra.`,
+                        `Showing part of ${output.bytes} output bytes.`,
+                    ),
+                }),
+            );
+        }
+    }
+    return block;
+}
+
+/** D5: set aria-current="page" on the matching shell nav link, clear the rest. */
+export function setActiveNav(key) {
+    document.querySelectorAll('.cn-nav a[data-nav]').forEach((a) => {
+        if (key && a.getAttribute('data-nav') === key) a.setAttribute('aria-current', 'page');
+        else a.removeAttribute('aria-current');
+    });
+}
+
+/** D10: loading placeholder for view-level loading states. */
+export function loadingBlock() {
+    return el('div', { class: 'cn-loading', role: 'status', text: t('Đang tải…', 'Loading…') });
+}
+
+/** D10: skeleton placeholder; kind is 'block' | 'list' | 'table'. */
+export function skeleton(kind = 'block') {
+    const rows = kind === 'table' ? 5 : kind === 'list' ? 4 : 3;
+    return el(
+        'div',
+        { class: `cn-skeleton cn-skeleton-${kind}`, 'aria-hidden': 'true' },
+        Array.from({ length: rows }, () => el('div', { class: 'cn-skeleton-row' })),
+    );
+}
+
+/** Label+input pair wired by id (from the author-view pattern). Returns [label, input]. */
+export function field(label, input) {
+    const id = `cn-field-${crypto.randomUUID()}`;
+    input.id = id;
+    return [el('label', { htmlFor: id, text: label }), input];
+}
+
+/** L1 idiom: interval that clears itself once `scope` leaves the DOM. Returns a stop handle. */
+export function selfCleaningInterval(fn, ms, scope) {
+    const timer = setInterval(() => {
+        if (!scope || !scope.isConnected) {
+            clearInterval(timer);
+            return;
+        }
+        fn();
+    }, ms);
+    return () => clearInterval(timer);
 }

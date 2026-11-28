@@ -1,3 +1,37 @@
+// S1: single encapsulated client store. api.mjs re-exports this object as
+// `clientState` for backward compatibility; prefer the helpers below.
+const clientStore = {
+    session: null,
+    sessionInvalid: false,
+    suppressDraftWrite: false,
+    capabilities: [],
+    editor: null,
+    monacoInstance: null,
+};
+
+export function getClientState() {
+    return clientStore;
+}
+
+export function setSession(session) {
+    clientStore.session = session;
+    return clientStore;
+}
+
+/** Atomic session invalidation (was inline in api.mjs freshSession). */
+export function invalidateSession(session) {
+    clientStore.sessionInvalid = true;
+    clientStore.suppressDraftWrite = true;
+    clientStore.capabilities = [];
+    clientStore.session = session;
+    try {
+        clientStore.editor?.setValue('');
+    } catch {}
+    clientStore.editor = null;
+    clientStore.monacoInstance = null;
+    return clientStore;
+}
+
 export const TRACKS = Object.freeze([
     { id: '', vi: 'Tất cả', en: 'All', count: 67 },
     { id: 'algorithm', vi: 'Thuật toán', en: 'Algorithms', count: 20 },
@@ -290,6 +324,40 @@ export function operationFingerprint(body) {
 export function customInputDraftKey(session, problem, runtime) {
     const sourceKey = draftKey(session, problem, runtime);
     return sourceKey ? `${sourceKey}:custom-input` : null;
+}
+
+const DRAFT_KEY_PREFIX = 'codenavi:draft:';
+
+/**
+ * P10: prune draft keys, keeping only the newest `keepPerProblem` keys per
+ * (domain, user, problem) across revisions/runtimes/custom-input variants.
+ * Key parts are encodeURIComponent'd, so ':' never appears inside a part.
+ * Returns the number of removed keys. Pure: pass `storageLike` in tests.
+ */
+export function pruneDrafts(keepPerProblem = 2, storageLike) {
+    const store = storageLike ?? (typeof localStorage !== 'undefined' ? localStorage : null);
+    if (!store || typeof store.length !== 'number' || typeof store.key !== 'function') return 0;
+    const keep = Math.max(1, Number.isSafeInteger(keepPerProblem) ? keepPerProblem : 2);
+    const groups = new Map();
+    for (let i = 0; i < store.length; i++) {
+        const key = store.key(i);
+        if (typeof key !== 'string' || !key.startsWith(DRAFT_KEY_PREFIX)) continue;
+        const parts = key.split(':');
+        const group = parts.slice(3, 6).join(':'); // domain:user:problem
+        if (!groups.has(group)) groups.set(group, []);
+        groups.get(group).push(key);
+    }
+    let removed = 0;
+    for (const keys of groups.values()) {
+        if (keys.length <= keep) continue;
+        for (const key of keys.slice(0, keys.length - keep)) {
+            try {
+                store.removeItem(key);
+                removed++;
+            } catch {}
+        }
+    }
+    return removed;
 }
 
 export function customRunInput(mode, text) {

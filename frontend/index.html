@@ -3,34 +3,55 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>CodeNavi — Algorithms, SQL, System Design &amp; Design Patterns</title>
+  <script>
+    // Pre-paint theme bootstrap (no FOUC): mirrors resolveTheme() in main.mjs.
+    (function () {
+      var theme = null;
+      try { theme = localStorage.getItem('codenavi.theme'); } catch (e) { /* storage blocked */ }
+      if (theme !== 'dark' && theme !== 'light') {
+        theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      var root = document.documentElement;
+      root.dataset.theme = theme;
+      root.classList.add(theme === 'dark' ? 'cn-theme-dark' : 'cn-theme-light');
+      root.style.colorScheme = theme;
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400..800&display=swap">
   <link rel="stylesheet" href="/codenavi/src/styles/tokens.css">
   <link rel="stylesheet" href="/codenavi/src/styles/layout.css">
   <link rel="stylesheet" href="/codenavi/src/styles/studios.css">
-  <style>body{margin:0;background:radial-gradient(circle at top left,#dfe7ff 0,#eef2f7 34%,#f7f9fd 100%);min-height:100vh}</style>
+  <link rel="stylesheet" href="/codenavi/src/styles/contests.css">
+  <style>body{margin:0;min-height:100vh}</style>
 </head>
 <body>
+  <a class="cn-skip" href="#cn-main" data-i18n="shell.skip">Bỏ qua nội dung chính</a>
   <section id="codenavi" class="cn-app" aria-label="CodeNavi">
+
     <header class="cn-topbar">
       <a class="cn-brand" href="/codenavi"><span class="cn-mark" aria-hidden="true">&lt;/&gt;</span><span>Code<span class="cn-accent">Navi</span></span></a>
       <nav class="cn-nav" aria-label="CodeNavi">
-        <a data-nav="practice" href="/codenavi">Luyện tập</a>
-        <a data-nav="contests" href="/codenavi/contests">Contest</a>
-        <a data-nav="leaderboard" href="/codenavi/leaderboard">Xếp hạng</a>
-        <a data-nav="history" href="/codenavi/history">Bài nộp</a>
-        <a data-nav="author" href="/codenavi/author">Biên soạn đề</a>
+        <a data-nav="practice" href="/codenavi" data-i18n="nav.practice">Luyện tập</a>
+        <a data-nav="contests" href="/codenavi/contests" data-i18n="nav.contests">Contest</a>
+        <a data-nav="leaderboard" href="/codenavi/leaderboard" data-i18n="nav.leaderboard">Xếp hạng</a>
+        <a data-nav="history" href="/codenavi/history" data-i18n="nav.history">Bài nộp</a>
+        <a data-nav="author" href="/codenavi/author" data-i18n="nav.author">Biên soạn đề</a>
       </nav>
       <div class="cn-actions">
-        <select id="cn-locale" aria-label="Ngôn ngữ"><option value="vi">VI</option><option value="en">EN</option></select>
-        <button id="cn-theme" type="button" aria-label="Đổi giao diện sáng tối">◐</button>
-        <a id="cn-account" href="/codenavi/history">Đăng nhập</a>
+        <select id="cn-locale" data-i18n-aria="shell.locale" aria-label="Ngôn ngữ"><option value="vi">VI</option><option value="en">EN</option></select>
+        <button id="cn-theme" type="button" aria-pressed="false" data-i18n-aria="shell.theme" aria-label="Đổi giao diện sáng tối">◐</button>
+        <a id="cn-account" href="/codenavi/history" data-i18n="shell.account">Đăng nhập</a>
       </div>
     </header>
     <div id="cn-notice" class="cn-notice" role="status" aria-live="polite" hidden></div>
-    <main id="cn-main" tabindex="-1"><div class="cn-empty" role="status">Đang tải CodeNavi…</div></main>
+    <main id="cn-main" tabindex="-1"><div class="cn-empty" role="status" data-i18n="shell.loading">Đang tải CodeNavi…</div></main>
     <footer class="cn-footer">
-      <span>CodeNavi · Thuật toán, SQL, System Design &amp; Design Patterns</span>
-      <span><a href="https://github.com/JasonTM17/CodeNavi">Mã nguồn và giấy phép</a></span>
+      <span data-i18n="shell.footerTagline">CodeNavi · Thuật toán, SQL, System Design &amp; Design Patterns</span>
+      <span><a href="https://github.com/JasonTM17/CodeNavi" data-i18n="shell.footerSource">Mã nguồn và giấy phép</a></span>
     </footer>
   </section>
   <script type="module" src="/codenavi/src/main.mjs"></script>

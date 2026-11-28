@@ -12,14 +12,56 @@ export function getLocale() {
     return currentLocale;
 }
 
+export const LOCALE_EVENT = 'codenavi:locale';
+
 export function setLocale(next) {
     currentLocale = next === 'en' ? 'en' : 'vi';
     try {
         localStorage.setItem('codenavi.locale', currentLocale);
     } catch {}
+    // R4/A8: switch in place — update <html lang> and notify the shell instead of reloading.
+    if (typeof document !== 'undefined') {
+        document.documentElement.lang = currentLocale;
+    }
+    if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent(LOCALE_EVENT, { detail: { locale: currentLocale } }));
+    }
 }
 
 export const t = (vi, en) => (currentLocale === 'en' ? en : vi);
+
+/** Static shell strings rendered by index.html (consumed via data-i18n / data-i18n-aria). */
+export const SHELL_STRINGS = Object.freeze({
+    'shell.skip': ['Bỏ qua nội dung chính', 'Skip to main content'],
+    'nav.practice': ['Luyện tập', 'Practice'],
+    'nav.contests': ['Contest', 'Contests'],
+    'nav.leaderboard': ['Xếp hạng', 'Leaderboard'],
+    'nav.history': ['Bài nộp', 'Submissions'],
+    'nav.author': ['Biên soạn đề', 'Authoring'],
+    'shell.locale': ['Ngôn ngữ', 'Language'],
+    'shell.theme': ['Đổi giao diện sáng tối', 'Toggle light/dark theme'],
+    'shell.account': ['Đăng nhập', 'Sign in'],
+    'shell.loading': ['Đang tải CodeNavi…', 'Loading CodeNavi…'],
+    'shell.footerTagline': [
+        'CodeNavi · Thuật toán, SQL, System Design & Design Patterns',
+        'CodeNavi · Algorithms, SQL, System Design & Design Patterns',
+    ],
+    'shell.footerSource': ['Mã nguồn và giấy phép', 'Source code and license'],
+});
+
+/** Translate every [data-i18n] (text) and [data-i18n-aria] (aria-label) node under root. */
+export function applyShellStrings(root) {
+    const scope = root || (typeof document !== 'undefined' ? document : null);
+    if (!scope || typeof scope.querySelectorAll !== 'function') return;
+    for (const node of scope.querySelectorAll('[data-i18n]')) {
+        const pair = SHELL_STRINGS[node.getAttribute('data-i18n')];
+        if (pair) node.textContent = t(pair[0], pair[1]);
+    }
+    for (const node of scope.querySelectorAll('[data-i18n-aria]')) {
+        const pair = SHELL_STRINGS[node.getAttribute('data-i18n-aria')];
+        if (pair) node.setAttribute('aria-label', t(pair[0], pair[1]));
+    }
+}
 
 export const RUNTIME_LABELS = Object.freeze({
     cpp: 'C++',
@@ -89,14 +131,27 @@ export function errorMessage(e) {
         ),
         CONTEST_NOT_FOUND: t('Contest không tồn tại hoặc đã lưu trữ.', 'Contest not found or archived.'),
         CONTEST_ENDED: t('Contest đã kết thúc, không thể đăng ký.', 'The contest has ended; registration is closed.'),
+        CONTEST_REGISTRATION_UNAVAILABLE: t(
+            'Không xác nhận được đăng ký contest.',
+            'The contest registration could not be confirmed.',
+        ),
         CONTEST_NOT_RUNNING: t('Clarification chỉ mở khi contest đang diễn ra.', 'Clarifications open only while the contest is running.'),
         CLARIFICATION_NOT_FOUND: t('Clarification không tồn tại.', 'Clarification not found.'),
         INVALID_CLARIFICATION_BODY: t('Nội dung clarification không hợp lệ.', 'The clarification body is invalid.'),
         INVALID_CLARIFICATION_ANSWER: t('Câu trả lời clarification không hợp lệ.', 'The clarification answer is invalid.'),
+        INVALID_CLARIFICATION: t(
+            'Dữ liệu clarification không phải đối tượng JSON hợp lệ.',
+            'The clarification data is not a valid JSON object.',
+        ),
+        INVALID_CLARIFICATION_KIND: t(
+            'Loại clarification phải là câu hỏi hoặc thông báo.',
+            'The clarification type must be a question or an announcement.',
+        ),
         CONTEST_PROBLEM_UNAVAILABLE: t(
             'Một hoặc nhiều bài trong contest chưa public hoặc không khả dụng.',
             'One or more contest problems are not publicly available.',
         ),
+        INVALID_CONTEST: t('Thông tin contest chưa hợp lệ.', 'Contest details are invalid.'),
         INVALID_CONTEST_WINDOW: t(
             'Khoảng thời gian contest chưa hợp lệ.',
             'The contest time window is invalid.',
@@ -105,7 +160,57 @@ export function errorMessage(e) {
             'Thời điểm đóng bảng điểm phải nằm trong contest.',
             'The scoreboard freeze time must be inside the contest window.',
         ),
+        INVALID_CONTEST_PROBLEMS: t(
+            'Danh sách bài của contest chưa hợp lệ.',
+            'The contest problem list is invalid.',
+        ),
+        INVALID_CONTEST_VIEW: t('Chế độ bảng điểm không hợp lệ.', 'That standings view is invalid.'),
+        INVALID_CONTEST_TITLE: t(
+            'Tên contest còn trống hoặc quá dài.',
+            'The contest title is empty or too long.',
+        ),
+        INVALID_CONTEST_DESCRIPTION: t(
+            'Mô tả contest không phải chuỗi hoặc dài quá 8192 byte.',
+            'The contest description is not a string or is longer than 8192 bytes.',
+        ),
+        INVALID_CONTEST_START_AT: t(
+            'Thời điểm bắt đầu contest không phải thời gian UTC hợp lệ.',
+            'The contest start time is not a valid UTC timestamp.',
+        ),
+        INVALID_CONTEST_END_AT: t(
+            'Thời điểm kết thúc contest không phải thời gian UTC hợp lệ.',
+            'The contest end time is not a valid UTC timestamp.',
+        ),
+        INVALID_CONTEST_FREEZE_AT: t(
+            'Thời điểm đóng bảng điểm không phải thời gian UTC hợp lệ.',
+            'The scoreboard freeze time is not a valid UTC timestamp.',
+        ),
+        INVALID_CONTEST_PENALTY: t(
+            'Phạt mỗi lượt sai phải là số nguyên từ 0 đến 120 phút.',
+            'The penalty per wrong try must be an integer from 0 to 120 minutes.',
+        ),
+        INVALID_CONTEST_ID: t(
+            'Mã contest không đúng định dạng UUID chữ thường.',
+            'The contest ID is not a lowercase UUID.',
+        ),
+        DUPLICATE_CONTEST_PROBLEM: t(
+            'Danh sách bài của contest có bài trùng.',
+            'The contest problem list contains a duplicate.',
+        ),
+        CONTEST_SLUG_TAKEN: t('Slug contest đã được dùng.', 'That contest slug is already used.'),
+        CONTEST_CLOSED: t('Contest đã đóng đăng ký.', 'Registration for this contest is closed.'),
+        CONTEST_IMMUTABLE: t(
+            'Contest không còn ở trạng thái cho phép thao tác này.',
+            'This contest can no longer accept that change.',
+        ),
+        PERMISSION_DENIED: t('Bạn không có quyền thực hiện thao tác này.', 'You do not have permission.'),
+        AUTHENTICATION_REQUIRED: t('Hãy đăng nhập để tiếp tục.', 'Sign in to continue.'),
+        TIMEOUT: t('Yêu cầu quá chậm, hãy thử lại.', 'The request timed out. Please try again.'),
     };
+    if (/^HTTP_\d+$/.test(e?.code || '')) {
+        const status = String(e.code).slice(5);
+        return t(`Máy chủ đang gặp sự cố (HTTP ${status}).`, `The server had a problem (HTTP ${status}).`);
+    }
     return (
         map[e?.code] ||
         `${t('Không thể hoàn tất thao tác', 'The operation could not be completed')}${/^[A-Z0-9_]+$/.test(e?.code || '') ? ` (${e.code})` : ''}.`
