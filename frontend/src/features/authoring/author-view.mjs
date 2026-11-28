@@ -1,10 +1,61 @@
 import { stringifyJson } from '../../core/state.mjs';
-import { el, button, empty, showTable, notice } from '../../core/dom.mjs';
-import { t, getLocale, errorMessage } from '../../core/i18n.mjs';
+import {
+    el,
+    button,
+    empty,
+    showTable,
+    notice,
+    field,
+    formatDateTime,
+    setActiveNav,
+    skeleton,
+} from '../../core/dom.mjs';
+import { t, errorMessage } from '../../core/i18n.mjs';
 import { api, base, freshSession, clientState } from '../../core/api.mjs';
 
+// L2: raw revision/lifecycle codes surfaced by the backend, localized in place.
+const CODE_LABELS = {
+    draft: () => t('Bản nháp', 'Draft'),
+    validated: () => t('Đã kiểm định', 'Validated'),
+    published: () => t('Đã xuất bản', 'Published'),
+    archived: () => t('Đã lưu trữ', 'Archived'),
+    validate: () => t('Kiểm định', 'Validate'),
+    publish: () => t('Xuất bản', 'Publish'),
+    archive: () => t('Lưu trữ', 'Archive'),
+    queued: () => t('Đang chờ', 'Queued'),
+    running: () => t('Đang chạy', 'Running'),
+    finished: () => t('Đã hoàn tất', 'Finished'),
+    canceled: () => t('Đã hủy', 'Canceled'),
+};
+
+function codeLabel(code) {
+    const label = CODE_LABELS[code];
+    return label ? label() : String(code || '');
+}
+
+const FIELD_ERROR_STYLE =
+    'margin:0;color:var(--danger);font-size:var(--text-sm);font-weight:var(--w-600);';
+
+function setFieldError(input, error, message) {
+    input.setAttribute('aria-invalid', 'true');
+    input.setAttribute('aria-describedby', error.id);
+    error.textContent = message;
+    error.hidden = false;
+}
+
+function clearFieldError(input, error) {
+    input.removeAttribute('aria-invalid');
+    input.removeAttribute('aria-describedby');
+    error.textContent = '';
+    error.hidden = true;
+}
+
 export async function renderAuthorView(main) {
-    document.querySelector('[data-nav=author]')?.setAttribute('aria-current', 'page');
+    setActiveNav('author');
+    let disposed = false;
+    const dispose = () => {
+        disposed = true;
+    };
     if (!clientState.session?.permissions?.author) {
         main.replaceChildren(
             empty(
@@ -15,7 +66,7 @@ export async function renderAuthorView(main) {
                 ),
             ),
         );
-        return;
+        return { dispose };
     }
 
     let problemId = Number(new URLSearchParams(location.search).get('problemId')) || null;
@@ -46,7 +97,7 @@ export async function renderAuthorView(main) {
     existingProblem.addEventListener('input', updateExistingLink);
     updateExistingLink();
 
-    const form = el('form', { class: 'cn-form' });
+    const form = el('form', { class: 'cn-form', novalidate: true });
     const title = el('input', { class: 'cn-input', required: true, maxLength: 300 });
     const statement = el('textarea', { class: 'cn-input', required: true });
     const raw = el('textarea', {
@@ -55,7 +106,19 @@ export async function renderAuthorView(main) {
         value: '{}',
         'aria-label': 'Judge manifest JSON',
     });
+    const rawError = el('p', {
+        class: 'cn-field-error',
+        id: 'cn-author-manifest-error',
+        role: 'alert',
+        hidden: true,
+        style: FIELD_ERROR_STYLE,
+    });
+    raw.addEventListener('input', () => clearFieldError(raw, rawError));
     const status = el('p', { class: 'cn-result-meta' });
+    const bootRetry = button(t('Thử lại', 'Retry'), () => {
+        renderAuthorView(main);
+    });
+    bootRetry.hidden = true;
 
     const revisionSection = el('section', {
         class: 'cn-revision-history',
@@ -67,6 +130,7 @@ export async function renderAuthorView(main) {
     let revisionPage = 0;
     let revisionNext = null;
     let revisionLoading = false;
+    let failedPage = 0;
 
     const previousRevisions = button(t('← Trang trước', '← Previous'), () =>
         loadRevisions(revisionPage - 1),
@@ -75,45 +139,44 @@ export async function renderAuthorView(main) {
     const refreshRevisions = button(t('Làm mới phiên bản', 'Refresh revisions'), () =>
         loadRevisions(0, true),
     );
+    const retryRevisions = button(t('Thử lại', 'Retry'), () => loadRevisions(failedPage));
+    retryRevisions.hidden = true;
 
     function revisionControls() {
         previousRevisions.disabled = revisionLoading || revisionPage <= 0;
         nextRevisions.disabled = revisionLoading || !revisionNext;
         refreshRevisions.disabled = revisionLoading || !problemId;
+        retryRevisions.disabled = revisionLoading;
         revisionSection.setAttribute('aria-busy', String(revisionLoading));
     }
 
     async function loadRevisions(page = 0, reset = false) {
-        if (!problemId || revisionLoading || page < 0 || clientState.sessionInvalid) return;
+        if (!problemId || revisionLoading || page < 0 || clientState.sessionInvalid || disposed) return;
         const requestedProblem = problemId;
         const cursor = reset ? null : page > revisionPage ? revisionNext : revisionCursors[page];
         if (page > 0 && !cursor) return;
         revisionLoading = true;
+        failedPage = page;
         revisionStatus.textContent = t('Đang tải phiên bản…', 'Loading revisions…');
+        retryRevisions.hidden = true;
+        revisionRows.replaceChildren(skeleton('table'));
         revisionControls();
         try {
             await freshSession(main);
             const query = new URLSearchParams({ pageSize: '20' });
             if (cursor) query.set('cursor', cursor);
             const result = await api(`/authoring/problems/${requestedProblem}/revisions?${query}`);
-            if (clientState.sessionInvalid || problemId !== requestedProblem) return;
+            if (clientState.sessionInvalid || disposed || problemId !== requestedProblem) return;
             if (reset) revisionCursors = [null];
             revisionCursors[page] = cursor;
             revisionCursors.length = page + 1;
             revisionPage = page;
             revisionNext = result.hasMore ? result.nextCursor : null;
-            const locale = getLocale();
             const rows = result.items.map((revision) =>
                 el('tr', {}, [
                     el('td', { class: 'cn-revision-id', text: revision.revisionId }),
-                    el('td', { text: revision.status }),
-                    el('td', {
-                        text: new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : 'en-US', {
-                            dateStyle: 'short',
-                            timeStyle: 'short',
-                            timeZone: 'Asia/Ho_Chi_Minh',
-                        }).format(new Date(revision.createdAt)),
-                    }),
+                    el('td', { text: codeLabel(revision.status) }),
+                    el('td', { text: formatDateTime(revision.createdAt) }),
                     el('td', {}, [
                         el('a', {
                             class: 'cn-button',
@@ -145,8 +208,14 @@ export async function renderAuthorView(main) {
                 `Page ${page + 1} · ${rows.length} revisions`,
             );
         } catch (error) {
-            if (!clientState.sessionInvalid) {
+            if (!clientState.sessionInvalid && !disposed) {
+                // S1: inline error inside the section + Retry (form state preserved)
                 revisionStatus.textContent = errorMessage(error);
+                revisionRows.replaceChildren(el('p', {
+                    class: 'cn-result-meta',
+                    text: t('Không tải được danh sách phiên bản.', 'Could not load the revision list.'),
+                }));
+                retryRevisions.hidden = false;
             }
         } finally {
             revisionLoading = false;
@@ -170,23 +239,26 @@ export async function renderAuthorView(main) {
                 previousRevisions,
                 nextRevisions,
                 refreshRevisions,
+                retryRevisions,
             ]),
         ]),
     );
     revisionSection.hidden = !problemId;
     revisionControls();
 
-    function field(text, input) {
-        const id = `cn-field-${crypto.randomUUID()}`;
-        input.id = id;
-        return [el('label', { htmlFor: id, text }), input];
-    }
-
     const file = el('input', {
         type: 'file',
         accept: '.json,application/json',
         'aria-label': t('Nhập gói đề JSON', 'Import problem JSON'),
     });
+    const fileError = el('p', {
+        class: 'cn-field-error',
+        id: 'cn-author-import-error',
+        role: 'alert',
+        hidden: true,
+        style: FIELD_ERROR_STYLE,
+    });
+    file.addEventListener('change', () => clearFieldError(file, fileError));
     file.addEventListener('change', async () => {
         try {
             const f = file.files[0];
@@ -203,7 +275,9 @@ export async function renderAuthorView(main) {
                 'Package loaded. Save a draft before validation.',
             );
         } catch (e) {
-            notice(errorMessage(e), true);
+            // S5: inline error next to the import field (replaces notice-only)
+            setFieldError(file, fileError, errorMessage(e));
+            status.textContent = errorMessage(e);
         }
     });
 
@@ -222,6 +296,7 @@ export async function renderAuthorView(main) {
             ),
         }),
         raw,
+        rawError,
     ]);
 
     const save = el('button', {
@@ -241,37 +316,46 @@ export async function renderAuthorView(main) {
     updateActions();
 
     form.append(
-        el('p', { class: 'cn-eyebrow', text: 'AUTHOR WORKSPACE' }),
         el('h1', { text: t('Biên soạn đề bài', 'Author a problem') }),
-        el('p', {
-            class: 'cn-lead',
-            text: t(
-                'Tạo bản nháp, kiểm chứng lời giải chuẩn và bộ test, rồi xuất bản một phiên bản bất biến.',
-                'Create a draft, verify references and tests, then publish an immutable revision.',
-            ),
-        }),
         el('div', { class: 'cn-form-actions' }, [existingProblem, existingLink]),
-        ...field(t('Nhập gói đề', 'Import a problem package'), file),
+        el('div', { class: 'cn-field-wrap' }, [
+            ...field(t('Nhập gói đề', 'Import a problem package'), file),
+            fileError,
+        ]),
         ...field(t('Tên bài', 'Title'), title),
         ...field(t('Mô tả tiếng Việt', 'Vietnamese statement'), statement),
         advanced,
         el('div', { class: 'cn-form-actions' }, [save, validate, publish, archive]),
         status,
+        bootRetry,
     );
 
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
+        clearFieldError(raw, rawError);
         save.disabled = true;
+        let manifest;
+        try {
+            manifest = JSON.parse(raw.value);
+        } catch (err) {
+            // S5: inline manifest parse error, no POST
+            const message = `${t('Manifest không phải JSON hợp lệ', 'Manifest is not valid JSON')}: ${err.message}`;
+            advanced.open = true;
+            setFieldError(raw, rawError, message);
+            status.textContent = message;
+            raw.focus();
+            save.disabled = false;
+            return;
+        }
         try {
             await freshSession(main);
-            const manifest = JSON.parse(raw.value);
             manifest.title = title.value;
             manifest.statement = { ...manifest.statement, vi: statement.value };
             const result = await api(
                 problemId ? `/authoring/problems/${problemId}/revisions` : '/authoring/problems',
                 { manifest },
             );
-            if (clientState.sessionInvalid) return;
+            if (clientState.sessionInvalid || disposed) return;
             problemId = result.problemId || problemId;
             revisionId = result.revisionId;
             raw.value = stringifyJson(manifest, 2);
@@ -287,6 +371,7 @@ export async function renderAuthorView(main) {
             await loadRevisions(0, true);
         } catch (err) {
             notice(errorMessage(err), true);
+            status.textContent = errorMessage(err);
         } finally {
             save.disabled = clientState.sessionInvalid;
         }
@@ -299,23 +384,32 @@ export async function renderAuthorView(main) {
                 `/authoring/problems/${problemId}/revisions/${revisionId}/${name}`,
                 {},
             );
-            if (clientState.sessionInvalid) return;
-            status.textContent = `${t('Trạng thái', 'Status')}: ${result.status || name}`;
+            if (clientState.sessionInvalid || disposed) return;
+            status.textContent = `${t('Trạng thái', 'Status')}: ${codeLabel(result.status || name)}`;
             notice(t('Thao tác đã hoàn tất.', 'Operation completed.'));
             await loadRevisions(0, true);
         } catch (err) {
             notice(errorMessage(err), true);
+            status.textContent = errorMessage(err);
         }
     }
 
     main.replaceChildren(form, revisionSection);
     if (problemId && revisionId) {
-        const result = await api(`/authoring/problems/${problemId}/revisions/${revisionId}`);
-        if (clientState.sessionInvalid) return;
-        raw.value = stringifyJson(result.manifest, 2);
-        title.value = result.manifest.title;
-        statement.value = result.manifest.statement.vi;
-        status.textContent = `${result.status} · ${result.digest}`;
+        try {
+            const result = await api(`/authoring/problems/${problemId}/revisions/${revisionId}`);
+            if (clientState.sessionInvalid || disposed) return { dispose };
+            raw.value = stringifyJson(result.manifest, 2);
+            title.value = result.manifest.title;
+            statement.value = result.manifest.statement.vi;
+            status.textContent = `${codeLabel(result.status)} · ${result.digest}`;
+        } catch (error) {
+            if (disposed) return { dispose };
+            // S1: inline error + Retry, form contents preserved
+            status.textContent = errorMessage(error);
+            bootRetry.hidden = false;
+        }
     }
     if (problemId) await loadRevisions();
+    return { dispose };
 }

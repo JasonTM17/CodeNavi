@@ -1,5 +1,17 @@
-import { el, button, empty, showTable, notice, markdown, select } from '../../core/dom.mjs';
-import { t, getLocale, errorMessage } from '../../core/i18n.mjs';
+import {
+    el,
+    button,
+    empty,
+    showTable,
+    notice,
+    markdown,
+    select,
+    formatDateTime,
+    setActiveNav,
+    skeleton,
+    selfCleaningInterval,
+} from '../../core/dom.mjs';
+import { t, errorMessage } from '../../core/i18n.mjs';
 import { api, base, clientState, freshSession } from '../../core/api.mjs';
 
 const STATE_LABELS = {
@@ -13,12 +25,41 @@ function contestStateLabel(state) {
     return (STATE_LABELS[state] || STATE_LABELS.ended)();
 }
 
-function formatDate(value) {
-    return new Intl.DateTimeFormat(getLocale() === 'vi' ? 'vi-VN' : 'en-US', {
-        dateStyle: 'short',
-        timeStyle: 'short',
-        timeZone: 'Asia/Ho_Chi_Minh',
-    }).format(new Date(value));
+// L2: raw lifecycle/verdict codes surfaced by the backend, localized in place.
+const CODE_LABELS = {
+    draft: () => t('Bản nháp', 'Draft'),
+    validated: () => t('Đã kiểm định', 'Validated'),
+    published: () => t('Đã xuất bản', 'Published'),
+    archived: () => t('Đã lưu trữ', 'Archived'),
+    queued: () => t('Đang chờ', 'Queued'),
+    running: () => t('Đang chạy', 'Running'),
+    finished: () => t('Đã hoàn tất', 'Finished'),
+    canceled: () => t('Đã hủy', 'Canceled'),
+};
+
+function codeLabel(code) {
+    const label = CODE_LABELS[code];
+    return label ? label() : String(code || '');
+}
+
+// L1/L2: every interval a view starts is registered here; dispose() (router) and
+// every re-render of the same view stop the previous ones, so in-place routing can
+// never leave a stale scoreboard poll or countdown running.
+let viewStops = [];
+
+function stopViewTimers() {
+    for (const stop of viewStops) {
+        try {
+            stop();
+        } catch {
+            /* already stopped */
+        }
+    }
+    viewStops = [];
+}
+
+function prefersReducedMotion() {
+    return typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 function isoFromLocalInput(value) {
@@ -26,6 +67,98 @@ function isoFromLocalInput(value) {
     const parsed = new Date(value);
     return Number.isFinite(+parsed) ? parsed.toISOString() : null;
 }
+
+// --- Create-contest modal (S5) -------------------------------------------------
+// The bare <details> only keeps the summary trigger (e2e clicks it); the form
+// itself lives in a role=dialog modal with Esc/backdrop close and focus return.
+
+let creationModal = null;
+
+function closeCreationModal() {
+    if (!creationModal) return;
+    const { backdrop, onKeydown, opener } = creationModal;
+    creationModal = null;
+    document.removeEventListener('keydown', onKeydown, true);
+    backdrop.remove();
+    if (opener && opener.isConnected) opener.focus();
+}
+
+function openCreationModal({ form, opener, firstField }) {
+    closeCreationModal();
+    const backdrop = el('div', {
+        class: 'cn-modal-backdrop',
+        style:
+            'position:fixed;inset:0;z-index:60;display:flex;align-items:flex-start;justify-content:center;' +
+            'padding:clamp(16px,4vh,48px) 16px;overflow:auto;background:color-mix(in srgb, var(--bg-page) 55%, transparent);',
+        onclick: (event) => {
+            if (event.target === backdrop) closeCreationModal();
+        },
+    });
+    const dialog = el(
+        'div',
+        {
+            class: 'cn-modal',
+            role: 'dialog',
+            'aria-modal': 'true',
+            'aria-label': t('Tạo contest ACM mới', 'Create a new ACM contest'),
+            style:
+                'width:min(760px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--panel);color:var(--text);' +
+                'border:1px solid var(--line);border-radius:var(--radius-xl);padding:var(--space-5);box-shadow:var(--shadow-3);',
+        },
+        [
+            el('div', {
+                class: 'cn-modal-header',
+                style: 'display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);margin-bottom:var(--space-4);',
+            }, [
+                el('h2', {
+                    text: t('Tạo contest ACM mới', 'Create a new ACM contest'),
+                    style: 'margin:0;font-size:var(--text-2xl);font-weight:var(--w-700);',
+                }),
+                el('button', {
+                    type: 'button',
+                    class: 'cn-button small',
+                    text: '✕',
+                    'aria-label': t('Đóng hộp thoại', 'Close dialog'),
+                    onclick: () => closeCreationModal(),
+                }),
+            ]),
+            form,
+        ],
+    );
+    backdrop.append(dialog);
+    const onKeydown = (event) => {
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            closeCreationModal();
+            return;
+        }
+        if (event.key !== 'Tab') return;
+        // focus trap-lite: keep Tab cycling inside the dialog
+        const focusables = [...dialog.querySelectorAll('button, input, textarea, select, a[href]')].filter(
+            (node) => !node.disabled && node.offsetParent !== null,
+        );
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+        } else if (!dialog.contains(document.activeElement)) {
+            event.preventDefault();
+            (event.shiftKey ? last : first).focus();
+        }
+    };
+    document.body.append(backdrop);
+    document.addEventListener('keydown', onKeydown, true);
+    creationModal = { backdrop, onKeydown, opener };
+    firstField.focus();
+}
+
+const FIELD_ERROR_STYLE =
+    'margin:0;color:var(--danger);font-size:var(--text-sm);font-weight:var(--w-600);';
 
 function creationPanel(onCreated) {
     const title = el('input', { class: 'cn-input', type: 'text', required: true, maxlength: 200 });
@@ -56,27 +189,111 @@ function creationPanel(onCreated) {
         type: 'submit',
         text: t('Tạo contest', 'Create contest'),
     });
+
+    // S5: inline field errors. The error node is a sibling of the <label> (never
+    // inside it) so the input's accessible name stays exactly the field label.
+    const fields = {};
+    const makeField = (key, labelText, input) => {
+        const error = el('p', {
+            class: 'cn-field-error',
+            id: `cn-contest-error-${key}`,
+            role: 'alert',
+            hidden: true,
+            style: FIELD_ERROR_STYLE,
+        });
+        const wrap = el('div', { class: 'cn-contest-field' }, [
+            el('label', { class: 'cn-field' }, [el('span', { text: labelText }), input]),
+            error,
+        ]);
+        fields[key] = { input, error };
+        input.addEventListener('input', () => clearFieldError(fields[key]));
+        input.addEventListener('change', () => clearFieldError(fields[key]));
+        return wrap;
+    };
+    const setFieldError = ({ input, error }, message) => {
+        input.setAttribute('aria-invalid', 'true');
+        input.setAttribute('aria-describedby', error.id);
+        error.textContent = message;
+        error.hidden = false;
+    };
+    const clearFieldError = (entry) => {
+        if (!entry) return;
+        entry.input.removeAttribute('aria-invalid');
+        entry.input.removeAttribute('aria-describedby');
+        entry.error.textContent = '';
+        entry.error.hidden = true;
+    };
+
     const form = el('form', {
         class: 'cn-contest-form',
+        novalidate: true,
         onsubmit: async (event) => {
             event.preventDefault();
+            Object.values(fields).forEach(clearFieldError);
+            const idTokens = problemIds.value
+                .split(',')
+                .map((part) => part.trim())
+                .filter(Boolean);
+            const ids = idTokens.map(Number);
+            const startIso = isoFromLocalInput(startAt.value);
+            const endIso = isoFromLocalInput(endAt.value);
+            const freezeIso = isoFromLocalInput(freezeAt.value);
+            const penalty = Number(penaltyMinutes.value);
+            let firstInvalid = null;
+            const fail = (key, message) => {
+                setFieldError(fields[key], message);
+                if (!firstInvalid) firstInvalid = fields[key].input;
+            };
+            if (!title.value.trim()) {
+                fail('title', t('Tên contest không được để trống.', 'Contest title must not be empty.'));
+            }
+            if (!idTokens.length || ids.some((value) => !Number.isSafeInteger(value) || value <= 0)) {
+                fail('problemIds', t(
+                    'Cần ít nhất một mã bài là số nguyên dương.',
+                    'At least one positive integer problem ID is required.',
+                ));
+            } else if (new Set(ids).size !== ids.length) {
+                fail('problemIds', t('Danh sách mã bài bị trùng.', 'Duplicate problem IDs.'));
+            }
+            if (!startIso) fail('startAt', t('Cần thời điểm bắt đầu hợp lệ.', 'A valid start time is required.'));
+            if (!endIso) {
+                fail('endAt', t('Cần thời điểm kết thúc hợp lệ.', 'A valid end time is required.'));
+            } else if (startIso && +new Date(endIso) <= +new Date(startIso)) {
+                fail('endAt', t('Thời điểm kết thúc phải sau thời điểm bắt đầu.', 'End must be after start.'));
+            }
+            if (freezeAt.value && !freezeIso) {
+                fail('freezeAt', t('Thời điểm đóng bảng điểm không hợp lệ.', 'Invalid scoreboard freeze time.'));
+            } else if (freezeIso && startIso && endIso &&
+                (+new Date(freezeIso) < +new Date(startIso) || +new Date(freezeIso) > +new Date(endIso))) {
+                fail('freezeAt', t(
+                    'Thời điểm đóng bảng điểm phải nằm trong khoảng contest.',
+                    'The scoreboard freeze time must fall inside the contest window.',
+                ));
+            }
+            if (!Number.isSafeInteger(penalty) || penalty < 0 || penalty > 120) {
+                fail('penalty', t(
+                    'Phạt mỗi lượt sai phải là số nguyên từ 0 đến 120.',
+                    'Penalty per wrong try must be an integer from 0 to 120.',
+                ));
+            }
+            if (firstInvalid) {
+                // invalid client-side: never POST
+                firstInvalid.focus();
+                return;
+            }
             submit.disabled = true;
             try {
-                const ids = problemIds.value
-                    .split(',')
-                    .map((part) => Number(part.trim()))
-                    .filter((value) => Number.isSafeInteger(value) && value > 0);
                 const payload = {
                     title: title.value.trim(),
                     description: description.value,
                     problemIds: ids,
-                    startAt: isoFromLocalInput(startAt.value),
-                    endAt: isoFromLocalInput(endAt.value),
-                    penaltyMinutes: Number(penaltyMinutes.value),
+                    startAt: startIso,
+                    endAt: endIso,
+                    penaltyMinutes: penalty,
                 };
-                const freezeIso = isoFromLocalInput(freezeAt.value);
                 if (freezeIso) payload.freezeAt = freezeIso;
                 const created = await api('/contests', payload);
+                closeCreationModal();
                 notice(t('Contest đã được tạo.', 'Contest created.'));
                 onCreated(created);
             } catch (error) {
@@ -87,35 +304,44 @@ function creationPanel(onCreated) {
         },
     }, [
         el('div', { class: 'cn-contest-form-grid' }, [
-            el('label', { class: 'cn-field' }, [el('span', { text: t('Tên contest', 'Contest title') }), title]),
-            el('label', { class: 'cn-field' }, [el('span', { text: t('Mã bài (phân tách bằng dấu phẩy)', 'Problem IDs (comma-separated)') }), problemIds]),
-            el('label', { class: 'cn-field' }, [el('span', { text: t('Bắt đầu', 'Starts') }), startAt]),
-            el('label', { class: 'cn-field' }, [el('span', { text: t('Kết thúc', 'Ends') }), endAt]),
-            el('label', { class: 'cn-field' }, [el('span', { text: t('Đóng bảng điểm (tuỳ chọn)', 'Scoreboard freeze (optional)') }), freezeAt]),
-            el('label', { class: 'cn-field' }, [el('span', { text: t('Phạt mỗi lượt sai (phút)', 'Penalty per wrong try (minutes)') }), penaltyMinutes]),
+            makeField('title', t('Tên contest', 'Contest title'), title),
+            makeField('problemIds', t('Mã bài (phân tách bằng dấu phẩy)', 'Problem IDs (comma-separated)'), problemIds),
+            makeField('startAt', t('Bắt đầu', 'Starts'), startAt),
+            makeField('endAt', t('Kết thúc', 'Ends'), endAt),
+            makeField('freezeAt', t('Đóng bảng điểm (tuỳ chọn)', 'Scoreboard freeze (optional)'), freezeAt),
+            makeField('penalty', t('Phạt mỗi lượt sai (phút)', 'Penalty per wrong try (minutes)'), penaltyMinutes),
         ]),
-        el('label', { class: 'cn-field' }, [el('span', { text: t('Mô tả', 'Description') }), description]),
+        makeField('description', t('Mô tả', 'Description'), description),
         el('div', { class: 'cn-form-actions' }, [submit]),
     ]);
-    return el('details', { class: 'cn-contest-create' }, [
-        el('summary', { text: t('Tạo contest ACM mới', 'Create a new ACM contest') }),
-        form,
-    ]);
+
+    const summary = el('summary', { text: t('Tạo contest ACM mới', 'Create a new ACM contest') });
+    summary.addEventListener('click', (event) => {
+        event.preventDefault(); // the details never opens; the modal hosts the form
+        openCreationModal({ form, opener: summary, firstField: title });
+    });
+    return el('details', { class: 'cn-contest-create' }, [summary]);
 }
 
 export async function renderContestListView(main) {
-    document.querySelector('[data-nav=contests]')?.setAttribute('aria-current', 'page');
-    const data = await api('/contests');
+    setActiveNav('contests');
+    closeCreationModal(); // idempotent re-render: never a second modal/listener
+    main.replaceChildren(skeleton('table'));
+    let data;
+    try {
+        data = await api('/contests');
+    } catch (error) {
+        // S1: inline empty + Retry instead of a misleading generic boot error
+        main.replaceChildren(
+            empty(t('Không tải được danh sách contest', 'Could not load contests'), errorMessage(error)),
+            button(t('Thử lại', 'Retry'), () => {
+                renderContestListView(main);
+            }),
+        );
+        return { dispose: () => closeCreationModal() };
+    }
     const section = el('section', { class: 'cn-contest-section' }, [
-        el('p', { class: 'cn-eyebrow', text: 'ACM' }),
         el('h1', { text: t('Contest lập trình', 'Programming contests') }),
-        el('p', {
-            class: 'cn-lead',
-            text: t(
-                'Bảng điểm được tính lại từ bản ghi submit có thẩm quyền, không dùng counter có thể bị cộng trùng.',
-                'Standings are recomputed from authoritative submit records rather than replay-prone counters.',
-            ),
-        }),
     ]);
     if (clientState.session?.permissions?.publish) {
         section.append(creationPanel((created) => {
@@ -133,7 +359,7 @@ export async function renderContestListView(main) {
             ),
         );
         main.replaceChildren(section);
-        return;
+        return { dispose: () => closeCreationModal() };
     }
     section.append(showTable(
         [
@@ -153,27 +379,40 @@ export async function renderContestListView(main) {
                 }),
             ]),
             el('td', {}, [el('span', { class: `cn-contest-state ${contest.state}`, text: contestStateLabel(contest.state) })]),
-            el('td', { text: formatDate(contest.startAt) }),
-            el('td', { text: formatDate(contest.endAt) }),
+            el('td', { text: formatDateTime(contest.startAt) }),
+            el('td', { text: formatDateTime(contest.endAt) }),
             el('td', { text: String(contest.problemIds.length) }),
             el('td', { text: String(contest.participantCount) }),
         ])),
     ));
     main.replaceChildren(section);
+    return { dispose: () => closeCreationModal() };
 }
 
-function problemList(detail) {
+function problemList(detail, ownRow) {
     return el('div', { class: 'cn-contest-problems' },
-        detail.problems.map((problem) => problem.available
-            ? el('a', {
-                class: 'cn-contest-problem',
-                href: `${base}/problems/${problem.problemId}`,
-                text: `#${problem.problemId} ${problem.title}`,
-            })
-            : el('span', {
-                class: 'cn-contest-problem unavailable',
-                text: `#${problem.problemId} ${t('không khả dụng', 'unavailable')}`,
-            })));
+        detail.problems.map((problem) => {
+            const cell = ownRow?.problems?.[String(problem.problemId)] || null;
+            const status = !cell || (!cell.solved && !cell.attempts)
+                ? el('span', { class: 'cn-contest-problem-status', text: t('Chưa thử', 'Not attempted') })
+                : el('span', {
+                    class: `cn-contest-problem-status ${cell.solved ? 'solved' : 'attempted'}`,
+                    text: cell.solved
+                        ? t(`Đã giải (AC/${cell.attempts})`, `Solved (AC/${cell.attempts})`)
+                        : t(`Đã thử ${cell.attempts} lần, chưa đúng`, `${cell.attempts} tries, not solved yet`),
+                });
+            const link = problem.available
+                ? el('a', {
+                    class: 'cn-contest-problem',
+                    href: `${base}/problems/${problem.problemId}`,
+                    text: `#${problem.problemId} ${problem.title}`,
+                })
+                : el('span', {
+                    class: 'cn-contest-problem unavailable',
+                    text: `#${problem.problemId} ${t('không khả dụng', 'unavailable')}`,
+                });
+            return el('div', { class: 'cn-contest-problem-item' }, [link, status]);
+        }));
 }
 
 function scoreboardTable(detail, board) {
@@ -237,43 +476,125 @@ function durationText(ms) {
 
 function contestCountdown(detail) {
     const node = el('span', { class: 'cn-countdown' });
+    let lastText = null;
     const update = () => {
         const now = Date.now();
         const starts = +new Date(detail.startAt);
         const ends = +new Date(detail.endAt);
+        let text;
         if (now < starts) {
-            node.textContent = t(`Bắt đầu sau ${durationText(starts - now)}`, `Starts in ${durationText(starts - now)}`);
+            text = t(`Bắt đầu sau ${durationText(starts - now)}`, `Starts in ${durationText(starts - now)}`);
         } else if (now < ends) {
-            node.textContent = t(`Còn ${durationText(ends - now)}`, `${durationText(ends - now)} left`);
+            text = t(`Còn ${durationText(ends - now)}`, `${durationText(ends - now)} left`);
         } else {
-            node.textContent = t('Đã kết thúc', 'Ended');
+            text = t('Đã kết thúc', 'Ended');
+        }
+        // P8: only touch the DOM when the rendered value actually changed
+        if (text !== lastText) {
+            node.textContent = text;
+            lastText = text;
         }
     };
     update();
-    const timer = setInterval(() => {
-        if (!node.isConnected) {
-            clearInterval(timer);
-            return;
-        }
-        update();
-    }, 1000);
+    viewStops.push(selfCleaningInterval(update, 1000, node));
     return node;
 }
 
-function refreshScoreboard(host, detail, contestId) {
-    const timer = setInterval(async () => {
-        if (!host.isConnected) {
-            clearInterval(timer);
-            return;
+function windowProgress(detail) {
+    const starts = +new Date(detail.startAt);
+    const ends = +new Date(detail.endAt);
+    const bar = el('progress', {
+        class: 'cn-contest-progress',
+        max: 100,
+        value: 0,
+        style: 'width:100%;max-width:100%;accent-color:var(--accent);',
+        'aria-label': t('Tiến độ thời gian của contest', 'Contest time progress'),
+    });
+    const text = el('span', { class: 'cn-contest-progress-text', text: '' });
+    let lastPct = -1;
+    const update = () => {
+        const now = Date.now();
+        const total = Math.max(1, ends - starts);
+        const pct = Math.max(0, Math.min(100, Math.round(((now - starts) / total) * 100)));
+        if (pct !== lastPct) {
+            lastPct = pct;
+            bar.value = pct;
+            text.textContent = pct >= 100
+                ? t('Đã hết thời gian contest', 'The contest window has elapsed')
+                : t(`Đã qua ${pct}% thời gian contest`, `${pct}% of the contest window has elapsed`);
         }
-        if (document.hidden) return;
-        try {
-            const board = await api(`/contests/${contestId}/scoreboard`);
-            host.replaceChildren(scoreboardTable(detail, board), projectionMeta(board));
-        } catch {
-            /* polling retries on the next tick */
-        }
-    }, 20000);
+    };
+    update();
+    viewStops.push(selfCleaningInterval(update, 1000, bar));
+    return el('div', { class: 'cn-contest-progress-wrap' }, [
+        el('p', { class: 'cn-result-meta', text: t('Tiến độ thời gian', 'Time progress') }),
+        bar,
+        text,
+    ]);
+}
+
+function lobbyTabs(panels) {
+    const tablist = el('div', {
+        class: 'cn-track-tabs cn-contest-tabs',
+        role: 'tablist',
+        'aria-label': t('Khu vực của contest', 'Contest sections'),
+    });
+    const buttons = [];
+    let active = 0;
+    const select = (index, { focus = false } = {}) => {
+        active = ((index % panels.length) + panels.length) % panels.length;
+        panels.forEach((panel, i) => {
+            const on = i === active;
+            buttons[i].classList.toggle('active', on);
+            buttons[i].setAttribute('aria-selected', String(on));
+            // Panels stay in the document flow (e2e drives every section without
+            // switching tabs); activating a tab scrolls its panel into view.
+            if (on) {
+                panel.node.scrollIntoView({
+                    block: 'nearest',
+                    behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+                });
+            }
+        });
+        if (focus) buttons[active].focus();
+    };
+    panels.forEach((panel, i) => {
+        const btn = el('button', {
+            type: 'button',
+            role: 'tab',
+            id: `cn-contest-tab-${panel.id}`,
+            class: `cn-track-tab${i === 0 ? ' active' : ''}`,
+            'aria-selected': String(i === 0),
+            'aria-controls': `cn-contest-panel-${panel.id}`,
+            text: panel.label,
+            onclick: () => select(i),
+        });
+        btn.addEventListener('keydown', (event) => {
+            if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                select(active + 1, { focus: true });
+            } else if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                select(active - 1, { focus: true });
+            } else if (event.key === 'Home') {
+                event.preventDefault();
+                select(0, { focus: true });
+            } else if (event.key === 'End') {
+                event.preventDefault();
+                select(panels.length - 1, { focus: true });
+            }
+        });
+        buttons.push(btn);
+        tablist.append(btn);
+    });
+    const panelNodes = panels.map((panel) => el('div', {
+        role: 'tabpanel',
+        id: `cn-contest-panel-${panel.id}`,
+        'aria-labelledby': `cn-contest-tab-${panel.id}`,
+        class: 'cn-contest-panel',
+        tabindex: '0',
+    }, [panel.node]));
+    return { tablist, panelNodes };
 }
 
 function clarificationCard(item, canManage, contestId, main) {
@@ -284,7 +605,7 @@ function clarificationCard(item, canManage, contestId, main) {
                 text: item.kind === 'announcement' ? t('Thông báo', 'Announcement') : t('Hỏi đáp', 'Question'),
             }),
             el('strong', { text: item.displayName || `User #${item.uid}` }),
-            el('span', { text: formatDate(item.createdAt) }),
+            el('span', { text: formatDateTime(item.createdAt) }),
         ]),
         el('p', { class: 'cn-clarification-body', text: item.body }),
     ];
@@ -299,6 +620,7 @@ function clarificationCard(item, canManage, contestId, main) {
             rows: 2,
             maxlength: 2000,
             placeholder: t('Trả lời công khai…', 'Public answer…'),
+            'aria-label': t('Trả lời công khai', 'Public answer'),
         });
         children.push(el('form', {
             class: 'cn-clarification-answer-form',
@@ -338,6 +660,7 @@ function clarificationsPanel(contestId, data, main) {
             maxlength: 2000,
             required: true,
             placeholder: t('Đặt câu hỏi công khai cho ban tổ chức…', 'Ask contest staff a public question…'),
+            'aria-label': t('Đặt câu hỏi công khai cho ban tổ chức', 'Ask contest staff a public question'),
         });
         const kind = select(
             [
@@ -382,13 +705,38 @@ function clarificationsPanel(contestId, data, main) {
 }
 
 export async function renderContestDetailView(main, contestId) {
-    document.querySelector('[data-nav=contests]')?.setAttribute('aria-current', 'page');
-    const [detail, board, clarifications] = await Promise.all([
-        api(`/contests/${contestId}`),
-        api(`/contests/${contestId}/scoreboard`),
-        api(`/contests/${contestId}/clarifications`),
-    ]);
+    setActiveNav('contests');
+    // L2: a re-render in place (register/clarification/locale) must kill the
+    // previous countdown + scoreboard poll before starting new ones.
+    stopViewTimers();
+    main.replaceChildren(skeleton('block'));
+    let detail;
+    let board;
+    let clarifications;
+    try {
+        [detail, board, clarifications] = await Promise.all([
+            api(`/contests/${contestId}`),
+            api(`/contests/${contestId}/scoreboard`),
+            api(`/contests/${contestId}/clarifications`),
+        ]);
+    } catch (error) {
+        // S1: inline empty + Retry
+        main.replaceChildren(
+            empty(t('Không tải được contest', 'Could not load the contest'), errorMessage(error)),
+            button(t('Thử lại', 'Retry'), () => {
+                renderContestDetailView(main, contestId);
+            }),
+        );
+        return { dispose: stopViewTimers };
+    }
+    document.title = `${detail.title} — CodeNavi`;
     const section = el('section', { class: 'cn-contest-section' });
+    // R6: back link to the contest list (in-place routed)
+    section.append(el('a', {
+        class: 'cn-back-link',
+        href: `${base}/contests`,
+        text: t('← Danh sách contest', '← Contest list'),
+    }));
     const actions = el('div', { class: 'cn-contest-actions' });
     if (clientState.session?.user && !detail.registered && detail.state !== 'ended') {
         const register = button(t('Đăng ký thi', 'Register'), async () => {
@@ -423,44 +771,67 @@ export async function renderContestDetailView(main, contestId) {
         }));
     }
 
-    section.append(
-        el('div', { class: 'cn-contest-hero' }, [
-            el('div', {}, [
-                el('p', { class: 'cn-eyebrow', text: 'ACM' }),
-                el('h1', { text: detail.title }),
-                el('div', { class: 'cn-contest-meta' }, [
-                    el('span', { class: `cn-contest-state ${detail.state}`, text: contestStateLabel(detail.state) }),
-                    el('span', { text: `${formatDate(detail.startAt)} → ${formatDate(detail.endAt)}` }),
-                    el('span', { text: t(`${detail.participantCount} thí sinh`, `${detail.participantCount} participants`) }),
-                    el('span', { text: t(`Phạt ${detail.penaltyMinutes} phút/lượt sai`, `${detail.penaltyMinutes} penalty minutes per wrong try`) }),
-                    contestCountdown(detail),
-                ]),
+    const ownRow = board.rows.find((row) => clientState.session?.user && row.uid === clientState.session.user.id) || null;
+
+    const hero = el('div', { class: 'cn-contest-hero' }, [
+        el('div', {}, [
+            el('h1', { text: detail.title }),
+            el('div', { class: 'cn-contest-meta' }, [
+                el('span', { class: `cn-contest-state ${detail.state}`, text: contestStateLabel(detail.state) }),
+                el('span', { text: `${formatDateTime(detail.startAt)} → ${formatDateTime(detail.endAt)}` }),
+                el('span', { text: t(`${detail.participantCount} thí sinh`, `${detail.participantCount} participants`) }),
+                el('span', { text: t(`Phạt ${detail.penaltyMinutes} phút/lượt sai`, `${detail.penaltyMinutes} penalty minutes per wrong try`) }),
+                contestCountdown(detail),
             ]),
-            actions,
         ]),
-    );
-    if (detail.description) section.append(markdown(detail.description));
-    section.append(
+        actions,
+    ]);
+    const overviewNode = el('div', {}, [
+        hero,
+        ...(detail.description ? [markdown(detail.description)] : []),
+        windowProgress(detail),
+    ]);
+    const problemsNode = el('div', {}, [
         el('h2', { text: t('Bài thi', 'Contest problems') }),
-        problemList(detail),
-    );
-    if (board.frozen) {
-        section.append(el('p', {
+        problemList(detail, ownRow),
+    ]);
+    const freezeBanner = board.frozen
+        ? el('p', {
             class: 'cn-contest-freeze',
             text: t(
-                `Bảng điểm công khai đang đóng tại ${formatDate(board.cutoffAt)}.`,
-                `The public scoreboard is frozen at ${formatDate(board.cutoffAt)}.`,
+                `Bảng điểm công khai đang đóng tại ${formatDateTime(board.cutoffAt)}.`,
+                `The public scoreboard is frozen at ${formatDateTime(board.cutoffAt)}.`,
             ),
-        }));
-    }
+        })
+        : null;
     const scoreboardHost = el('div', {}, [scoreboardTable(detail, board), projectionMeta(board)]);
-    section.append(
+    const scoreboardNode = el('div', {}, [
+        ...(freezeBanner ? [freezeBanner] : []),
         el('h2', { text: t('Bảng điểm', 'Scoreboard') }),
         scoreboardHost,
-        clarificationsPanel(contestId, clarifications, main),
-    );
+    ]);
+    const clarificationsNode = clarificationsPanel(contestId, clarifications, main);
+
+    const tabs = lobbyTabs([
+        { id: 'overview', label: t('Tổng quan', 'Overview'), node: overviewNode },
+        { id: 'problems', label: t('Bài thi', 'Problems'), node: problemsNode },
+        { id: 'scoreboard', label: t('Bảng điểm', 'Scoreboard'), node: scoreboardNode },
+        { id: 'clarifications', label: t('Clarifications', 'Clarifications'), node: clarificationsNode },
+    ]);
+    section.append(tabs.tablist, ...tabs.panelNodes);
+
     main.replaceChildren(section);
     if (detail.state === 'running' || detail.state === 'upcoming') {
-        refreshScoreboard(scoreboardHost, detail, contestId);
+        viewStops.push(selfCleaningInterval(async () => {
+            if (document.hidden) return;
+            try {
+                const next = await api(`/contests/${contestId}/scoreboard`);
+                if (!scoreboardHost.isConnected) return;
+                scoreboardHost.replaceChildren(scoreboardTable(detail, next), projectionMeta(next));
+            } catch {
+                /* polling retries on the next tick */
+            }
+        }, 20000, scoreboardHost));
     }
+    return { dispose: stopViewTimers };
 }
