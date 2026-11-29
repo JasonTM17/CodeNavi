@@ -733,7 +733,8 @@ export function createApp(options: AppOptions = {}) {
                 /^\/codenavi\/contests\/[a-f0-9-]{36}$/.test(pathname) ||
                 pathname === '/codenavi/leaderboard' ||
                 pathname === '/codenavi/author' ||
-                pathname === '/codenavi/history'
+                pathname === '/codenavi/history' ||
+                pathname === '/codenavi/contests/'
             ) {
                 await serveStaticFile(res, resolve(frontendDir, 'index.html'), 'no-store');
                 return;

@@ -100,6 +100,19 @@ test('contest payload validation and ACM projection are deterministic, replay-sa
     assert.equal(fullBoard.rows.find((row: any) => row.uid === 2).problems['2'].solved, true);
     const recomputed = contestDomain.computeScoreboard(contest, registrations, records, now, true);
     assert.deepEqual(recomputed.rows, fullBoard.rows);
+
+    const rejudged = records.map((record) => (
+        record.uid === 1 && record.pid === 2 && record.codenavi.purpose === 'submit' && record.codenavi.verdict === 'AC'
+            ? { ...record, codenavi: { ...record.codenavi, verdict: 'WA' } }
+            : record
+    ));
+    const afterRejudge = contestDomain.computeScoreboard(contest, registrations, rejudged, now, true);
+    const reread = contestDomain.computeScoreboard(contest, registrations, rejudged, now, true);
+    assert.deepEqual(reread.rows, afterRejudge.rows);
+    const rejudgedRow = afterRejudge.rows.find((row: any) => row.uid === 1);
+    assert.equal(rejudgedRow.problems['2'].solved, false);
+    assert.equal(rejudgedRow.solved, 1);
+    assert.equal(fullBoard.rows.find((row: any) => row.uid === 1).problems['2'].solved, true);
 });
 
 class ClientJar {

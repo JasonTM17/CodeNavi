@@ -199,6 +199,27 @@ An executor must return only after resource cleanup is confirmed. If a dispatche
 
 Capabilities are currently process-local. The supported deployment co-locates Hydro HTTP/API, author validation and the trusted native-queue dispatcher with `codenavi-core.worker=true`. Contestant programs and SQL engines still execute in their separate isolated runtime services. A dedicated web process plus a separate dispatcher process is not operational until capability heartbeats and validation routing are implemented; setting up two processes alone does not provide that bridge.
 
+## Contests
+
+Contest standings are a pure replay of authoritative submit records. They are not a counter and they are not a Hydro `postJudge` bridge. See [ADR 0008](adr/0008-replay-safe-contest-projection.md).
+
+The live routes are scoreboard, registration, clarification, and archive. They are listed in [contest-projection.md](contest-projection.md). This page does not describe a draft/publish contest or a `/standings` view.
+
+`startAt` and `endAt` are UTC timestamps. Only `purpose=submit` records inside `[startAt, endAt)` affect the board. Run, cancel, compile error and system error do not. The public board hides submissions at or after the freeze instant until `endAt`.
+
+The live contest API can return:
+
+- `INVALID_CONTEST_TITLE`: title must be a non-empty string of at most 200 bytes.
+- `INVALID_CONTEST_DESCRIPTION`: not a string or longer than 8192 bytes.
+- `INVALID_CONTEST_START_AT`, `INVALID_CONTEST_END_AT`, `INVALID_CONTEST_FREEZE_AT`: timestamp is not valid UTC.
+- `INVALID_CONTEST_PENALTY`: integer from 0 to 120 minutes.
+- `INVALID_CONTEST_ID`: not a lowercase UUID.
+- `DUPLICATE_CONTEST_PROBLEM`
+- `INVALID_CLARIFICATION`: body is not a JSON object.
+- `INVALID_CLARIFICATION_KIND`: must be question or announcement.
+
+`CONTEST_REGISTRATION_UNAVAILABLE` is an internal 500 if a registration write cannot be read back. It is not a client contract. The concurrent Mongo registration drill is not-run.
+
 ## Known gates
 
 The ACM contest projection is implemented as a replay-safe read model and documented in [contest-projection.md](contest-projection.md); it does not call native increment-based `postJudge`. Full cancellation/orphan cleanup, distributed quotas, Mongo concurrency/fault injection, fresh installation, the custom algorithm native-runtime matrix and both real SQL engines require live evidence. These are V1 requirements still blocked/not verified, not features removed from scope.
