@@ -235,9 +235,13 @@ test('contest HTTP API enforces RBAC, registration, scoreboard projection, SPA r
         const full = await admin.req('GET', `/codenavi/api/v1/contests/${contestId}/scoreboard?full=true`);
         assert.equal(full.status, 200);
 
+        const spoofedAnnouncement = await alice.req('POST', `/codenavi/api/v1/contests/${contestId}/clarifications`, {
+            body: 'Người thi không được tự phát announcement',
+            kind: 'announcement',
+        });
+        assert.equal(spoofedAnnouncement.status, 403);
         const question = await alice.req('POST', `/codenavi/api/v1/contests/${contestId}/clarifications`, {
             body: 'Khi nào công bố test mạnh?',
-            kind: 'announcement',
         });
         assert.equal(question.status, 201);
         assert.equal(question.json.kind, 'question');
@@ -250,6 +254,14 @@ test('contest HTTP API enforces RBAC, registration, scoreboard projection, SPA r
         });
         assert.equal(answered.status, 200);
         assert.equal(answered.json.answer.includes('Test mạnh'), true);
+        const replayedAnswer = await admin.req('POST', `/codenavi/api/v1/contests/${contestId}/clarifications/${question.json._id}/answer`, {
+            answer: 'Test mạnh đã có ngay từ đầu contest.',
+        });
+        assert.equal(replayedAnswer.status, 200);
+        const conflictingAnswer = await admin.req('POST', `/codenavi/api/v1/contests/${contestId}/clarifications/${question.json._id}/answer`, {
+            answer: 'Cố ghi đè câu trả lời cũ',
+        });
+        assert.equal(conflictingAnswer.status, 409);
         const announced = await admin.req('POST', `/codenavi/api/v1/contests/${contestId}/clarifications`, {
             body: 'Không thay đổi giới hạn trong contest.',
             kind: 'announcement',
@@ -271,6 +283,13 @@ test('contest HTTP API enforces RBAC, registration, scoreboard projection, SPA r
         assert.equal(leaderAlice.submissions, 2);
         assert.equal(leaderBob.rank, 1);
         assert.equal(leaderAlice.rank, 3);
+
+        await app.service.problems.updateOne({ domainId: 'default', docId: 3 }, { $set: { hidden: true } });
+        await insert(2, 3, submitTime(3), 'AC');
+        const leaderboardAfterHidden = await alice.req('GET', '/codenavi/api/v1/leaderboard');
+        const hiddenScopedAlice = leaderboardAfterHidden.json.items.find((row: any) => row.uid === 2);
+        assert.equal(hiddenScopedAlice.solved, 1);
+        assert.equal(hiddenScopedAlice.submissions, 2);
 
         const deniedArchive = await alice.req('POST', `/codenavi/api/v1/contests/${contestId}/archive`, {});
         assert.equal(deniedArchive.status, 403);

@@ -500,6 +500,17 @@ function contestCountdown(detail) {
     return node;
 }
 
+function freezeNotice(board) {
+    if (!board.frozen) return null;
+    return el('p', {
+        class: 'cn-contest-freeze',
+        text: t(
+            `Bảng điểm công khai đang đóng tại ${formatDateTime(board.cutoffAt)}.`,
+            `The public scoreboard is frozen at ${formatDateTime(board.cutoffAt)}.`,
+        ),
+    });
+}
+
 function windowProgress(detail) {
     const starts = +new Date(detail.startAt);
     const ends = +new Date(detail.endAt);
@@ -622,21 +633,24 @@ function clarificationCard(item, canManage, contestId, main) {
             placeholder: t('Trả lời công khai…', 'Public answer…'),
             'aria-label': t('Trả lời công khai', 'Public answer'),
         });
+        const submitAnswer = el('button', { class: 'cn-button small', type: 'submit', text: t('Trả lời', 'Answer') });
         children.push(el('form', {
             class: 'cn-clarification-answer-form',
             onsubmit: async (event) => {
                 event.preventDefault();
+                submitAnswer.disabled = true;
                 try {
                     await api(`/contests/${contestId}/clarifications/${item._id}/answer`, { answer: answer.value });
                     notice(t('Đã gửi câu trả lời.', 'Answer published.'));
                     await renderContestDetailView(main, contestId);
                 } catch (error) {
+                    submitAnswer.disabled = false;
                     notice(errorMessage(error), true);
                 }
             },
         }, [
             answer,
-            el('button', { class: 'cn-button small', type: 'submit', text: t('Trả lời', 'Answer') }),
+            submitAnswer,
         ]));
     }
     return el('article', { class: 'cn-clarification-card' }, children);
@@ -670,10 +684,12 @@ function clarificationsPanel(contestId, data, main) {
             'question',
             t('Loại clarification', 'Clarification type'),
         );
+        const submitClarification = el('button', { class: 'cn-button primary', type: 'submit', text: t('Gửi clarification', 'Post clarification') });
         section.append(el('form', {
             class: 'cn-clarification-form',
             onsubmit: async (event) => {
                 event.preventDefault();
+                submitClarification.disabled = true;
                 try {
                     await api(`/contests/${contestId}/clarifications`, {
                         body: body.value,
@@ -682,6 +698,7 @@ function clarificationsPanel(contestId, data, main) {
                     notice(t('Đã gửi clarification.', 'Clarification published.'));
                     await renderContestDetailView(main, contestId);
                 } catch (error) {
+                    submitClarification.disabled = false;
                     notice(errorMessage(error), true);
                 }
             },
@@ -689,7 +706,7 @@ function clarificationsPanel(contestId, data, main) {
             el('div', {
                 class: `cn-clarification-compose${data.canManage ? '' : ' single'}`,
             }, [body, ...(data.canManage ? [kind] : [])]),
-            el('button', { class: 'cn-button primary', type: 'submit', text: t('Gửi clarification', 'Post clarification') }),
+            submitClarification,
         ]));
     }
     if (!data.items?.length) {
@@ -773,13 +790,16 @@ export async function renderContestDetailView(main, contestId) {
 
     const ownRow = board.rows.find((row) => clientState.session?.user && row.uid === clientState.session.user.id) || null;
 
+    const participantNode = el('span', {
+        text: t(`${detail.participantCount} thí sinh`, `${detail.participantCount} participants`),
+    });
     const hero = el('div', { class: 'cn-contest-hero' }, [
         el('div', {}, [
             el('h1', { text: detail.title }),
             el('div', { class: 'cn-contest-meta' }, [
                 el('span', { class: `cn-contest-state ${detail.state}`, text: contestStateLabel(detail.state) }),
                 el('span', { text: `${formatDateTime(detail.startAt)} → ${formatDateTime(detail.endAt)}` }),
-                el('span', { text: t(`${detail.participantCount} thí sinh`, `${detail.participantCount} participants`) }),
+                participantNode,
                 el('span', { text: t(`Phạt ${detail.penaltyMinutes} phút/lượt sai`, `${detail.penaltyMinutes} penalty minutes per wrong try`) }),
                 contestCountdown(detail),
             ]),
@@ -795,18 +815,10 @@ export async function renderContestDetailView(main, contestId) {
         el('h2', { text: t('Bài thi', 'Contest problems') }),
         problemList(detail, ownRow),
     ]);
-    const freezeBanner = board.frozen
-        ? el('p', {
-            class: 'cn-contest-freeze',
-            text: t(
-                `Bảng điểm công khai đang đóng tại ${formatDateTime(board.cutoffAt)}.`,
-                `The public scoreboard is frozen at ${formatDateTime(board.cutoffAt)}.`,
-            ),
-        })
-        : null;
+    const freezeHost = el('div', {}, [freezeNotice(board)].filter(Boolean));
     const scoreboardHost = el('div', {}, [scoreboardTable(detail, board), projectionMeta(board)]);
     const scoreboardNode = el('div', {}, [
-        ...(freezeBanner ? [freezeBanner] : []),
+        freezeHost,
         el('h2', { text: t('Bảng điểm', 'Scoreboard') }),
         scoreboardHost,
     ]);
@@ -825,9 +837,25 @@ export async function renderContestDetailView(main, contestId) {
         viewStops.push(selfCleaningInterval(async () => {
             if (document.hidden) return;
             try {
-                const next = await api(`/contests/${contestId}/scoreboard`);
+                const [freshDetail, next] = await Promise.all([
+                    api(`/contests/${contestId}`),
+                    api(`/contests/${contestId}/scoreboard`),
+                ]);
                 if (!scoreboardHost.isConnected) return;
-                scoreboardHost.replaceChildren(scoreboardTable(detail, next), projectionMeta(next));
+                if (
+                    freshDetail.state !== detail.state ||
+                    freshDetail.registered !== detail.registered ||
+                    freshDetail.canManage !== detail.canManage
+                ) {
+                    await renderContestDetailView(main, contestId);
+                    return;
+                }
+                participantNode.textContent = t(
+                    `${next.participantCount} thí sinh`,
+                    `${next.participantCount} participants`,
+                );
+                freezeHost.replaceChildren(...[freezeNotice(next)].filter(Boolean));
+                scoreboardHost.replaceChildren(scoreboardTable(freshDetail, next), projectionMeta(next));
             } catch {
                 /* polling retries on the next tick */
             }

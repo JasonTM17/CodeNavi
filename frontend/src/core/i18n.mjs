@@ -139,6 +139,7 @@ export function errorMessage(e) {
         CLARIFICATION_NOT_FOUND: t('Clarification không tồn tại.', 'Clarification not found.'),
         INVALID_CLARIFICATION_BODY: t('Nội dung clarification không hợp lệ.', 'The clarification body is invalid.'),
         INVALID_CLARIFICATION_ANSWER: t('Câu trả lời clarification không hợp lệ.', 'The clarification answer is invalid.'),
+        CLARIFICATION_ALREADY_ANSWERED: t('Clarification này đã được trả lời.', 'This clarification has already been answered.'),
         INVALID_CLARIFICATION: t(
             'Dữ liệu clarification không phải đối tượng JSON hợp lệ.',
             'The clarification data is not a valid JSON object.',

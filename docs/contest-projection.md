@@ -72,7 +72,7 @@ Display name là snapshot tại thời điểm đăng ký. Projection không ch�
 
 ## Clarification và trải nghiệm live
 
-Clarification là thông tin công khai của contest, theo mô hình DOMjudge/DMOJ nhưng chưa mở kênh private vì chưa có moderation queue. Body/answer tối đa 2000 ký tự, HTML không được render. Người học phải đăng ký và contest phải đang chạy để đặt question; trường `kind` từ client không thể leo quyền vì non-staff luôn được server ép thành `question`. Creator/staff phát `announcement` hoặc trả lời question. UI contest có countdown client-side và refresh scoreboard định kỳ khi đang mở trang; đây chỉ là presentation freshness. Mọi window, freeze, registration và ACL vẫn được server xác thực lại ở từng API request.
+Clarification là thông tin công khai của contest, theo mô hình DOMjudge/DMOJ nhưng chưa mở kênh private vì chưa có moderation queue. Body/answer tối đa 2000 ký tự, HTML không được render. Người học phải đăng ký và contest phải đang chạy để đặt question; non-staff gửi `kind=announcement` bị server từ chối fail-closed thay vì âm thầm đổi quyền. Creator/staff phát `announcement` hoặc trả lời question. Answer là first-write-wins: replay cùng nội dung là idempotent, còn cố ghi đè bằng nội dung khác trả `409 CLARIFICATION_ALREADY_ANSWERED`. UI contest có countdown client-side và refresh scoreboard định kỳ khi đang mở trang; đây chỉ là presentation freshness. Mọi window, freeze, registration và ACL vẫn được server xác thực lại ở từng API request.
 
 ## Leaderboard practice
 
@@ -84,7 +84,7 @@ Projection không lưu kết quả tích lũy. Nếu một submission bị rejud
 
 Các index phục vụ projection:
 
-- `records`: `{domainId:1,'codenavi.purpose':1,pid:1,'codenavi.createdAt':1}`
+- `records`: `{domainId:1,'codenavi.purpose':1,pid:1,'codenavi.createdAt':1}` cho contest và `{domainId:1,'codenavi.purpose':1,'codenavi.lifecycle':1,'codenavi.createdAt':1,_id:1}` cho practice leaderboard
 - `contests`: `{domainId:1,status:1,startAt:-1}`
 - `contest.registrations`: unique `{domainId:1,contestId:1,uid:1}` và `{domainId:1,contestId:1,joinedAt:1}`
 - `contest.clarifications`: `{domainId:1,contestId:1,createdAt:-1}`

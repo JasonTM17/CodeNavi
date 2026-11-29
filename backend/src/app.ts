@@ -367,7 +367,7 @@ export function createApp(options: AppOptions = {}) {
             }
 
             if (method === 'POST' && (match = /^\/contests\/([^/]+)\/archive$/.exec(path))) {
-                requirePerm(session.user.permissions.publish);
+                requirePerm(session.user.permissions.publish || session.user.permissions.rejudge);
                 const body = await readJsonBody(req, 16 * 1024);
                 if (Object.keys(body).length) domain.fail('UNEXPECTED_FIELD', 400);
                 const result = await service.archiveContest(
