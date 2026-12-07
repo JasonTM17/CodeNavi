@@ -12,7 +12,7 @@ if (!['--all', '--mongo', '--http'].includes(selected)) {
 }
 
 const files = [
-    ...(selected !== '--http' ? ['tests/backend/lifecycle.integration.ts', 'tests/backend/auth-mongo.integration.ts', 'tests/backend/worker-fault.integration.ts', 'tests/backend/revision-mongo.integration.ts', 'tests/backend/contest-mongo.integration.ts', 'tests/backend/ops-data-mongo.integration.ts'] : []),
+    ...(selected !== '--http' ? ['tests/backend/lifecycle.integration.ts', 'tests/backend/auth-mongo.integration.ts', 'tests/backend/worker-fault.integration.ts', 'tests/backend/revision-mongo.integration.ts', 'tests/backend/contest-mongo.integration.ts', 'tests/backend/ops-data-mongo.integration.ts', 'tests/backend/authoring-mongo.integration.ts'] : []),
     ...(selected !== '--mongo' ? ['tests/backend/app.test.ts', 'tests/backend/app-mongo.integration.ts'] : []),
 ];
 
