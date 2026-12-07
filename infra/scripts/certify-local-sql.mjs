@@ -77,8 +77,10 @@ if (!postgresImage.includes('@sha256:') || !mysqlImage.includes('@sha256:')) {
     throw new Error('Pinned PostgreSQL/MySQL image digests are required in .env');
 }
 
-run(['docker', 'pull', postgresImage], { inherit: true });
-run(['docker', 'pull', mysqlImage], { inherit: true });
+for (const image of [postgresImage, mysqlImage]) {
+    const present = spawnSync('docker', ['image', 'inspect', image], { stdio: 'ignore' }).status === 0;
+    if (!present) run(['docker', 'pull', image], { inherit: true });
+}
 if (!process.argv.includes('--skip-build')) {
     run([...compose, 'build', 'sql-worker', 'web'], { inherit: true });
 }
