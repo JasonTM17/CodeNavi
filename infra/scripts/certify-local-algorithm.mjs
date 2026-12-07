@@ -68,7 +68,7 @@ await mkdir(certDir, { recursive: true });
 
 const compose = ['docker', 'compose', '--env-file', envPath, '-f', composeFile, '--profile', 'judge'];
 if (!process.argv.includes('--skip-build')) {
-    run([...compose, 'build', 'sandbox'], { inherit: true });
+    run([...compose, 'build', 'sandbox', 'web'], { inherit: true });
 }
 run([...compose, 'up', '-d', '--wait', 'sandbox'], { inherit: true });
 
