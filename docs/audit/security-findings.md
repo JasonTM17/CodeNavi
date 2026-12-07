@@ -1,0 +1,40 @@
+# Security Findings
+
+Scope: current standalone backend/frontend auth slice, judge trust boundaries, storage, and operations.
+Severities consider asset, trust boundary, precondition, impact, and existing mitigation. Statuses are
+evidence states, not broad production claims.
+
+## Closed or mitigated in the current auth slice
+
+| ID | Severity | Finding | Evidence and current state |
+| --- | --- | --- | --- |
+| AUTH-001 | HIGH | Production could silently boot with MemoryStore/default development behavior | **Fixed locally.** `backend/src/main.ts` accepts only development/test/staging/production; staging/production require `CODENAVI_MONGO_URL`, forbid `CODENAVI_DEV_LOCAL`, and require a session secret of at least 32 chars. Manual gate check exits with `Production requires CODENAVI_MONGO_URL`. |
+| AUTH-002 | HIGH | Session ids in memory/store could be stolen or forged | **Mitigated.** Sessions are random 256-bit values, stored only as HMAC-SHA256 under the configured secret; expiry/revocation are checked server-side. Default secret is a random ephemeral process secret, not a hardcoded public value. |
+| AUTH-003 | HIGH | No persistent register/login/password-change flow | **Implemented locally.** scrypt(16384,8,1), per-password salt, `timingSafeEqual`, unique username/uid indexes, bootstrap admin only from explicit password, password rotation revokes user sessions. |
+| AUTH-004 | MEDIUM | Session fixation on login/register | **Mitigated.** Login revokes the prior session and issues a fresh sid/CSRF pair; register also revokes the anonymous caller session before issuing its authenticated session. |
+| AUTH-005 | MEDIUM | CSRF/origin bypass on mutations | **Mitigated.** All POSTs pass `domain.assertSameOrigin`, require JSON content type, exact CSRF token match, same-host Origin/Referer, and reject `sec-fetch-site: cross-site`. Existing regression test passes. |
+| AUTH-006 | MEDIUM | Unbounded rate-limiter/session-cache growth | **Mostly mitigated.** Compatibility session cache removed; limiter buckets are swept periodically; first-session creation is rate-limited; expired Mongo sessions use a TTL index and expired docs are opportunistically purged. MemoryStore remains non-durable dev-only. |
+| AUTH-007 | MEDIUM | Username allocation race | **Fixed.** uid counters use atomic upsert-aware `findOneAndUpdate`; Mongo integration verifies eight concurrent registrations produce unique uids. |
+| SEC-008 | MEDIUM | Inline theme bootstrap conflicted with strict CSP | **Fixed.** Inline script moved to same-origin `frontend/src/theme-boot.js`; strict `script-src 'self'` is covered by E2E because the real UI boots. |
+
+## Open release blockers / risks
+
+| ID | Severity | Status | Finding | Required remediation |
+| --- | --- | --- | --- | --- |
+| JUDGE-001 | HIGH | BLOCKED | GoJudge is absent locally; Linux namespace/cgroup/seccomp certification for algorithm and GoJudge-backed pattern execution has not run. Production capability must remain fail-closed. | Certify the full runtime matrix on an isolated Linux judge host with source commit, image digest, attestation, isolation probes, cancellation and cleanup evidence. |
+| JUDGE-002 | HIGH | PARTIAL | Local algorithm/pattern executors in devLocal are trusted fixture/development execution paths, not a production sandbox boundary. | Keep devLocal forbidden in staging/production; never advertise uncertified runtimes; certify real runtime isolation. |
+| SQL-001 | HIGH | PARTIAL | SQL worker defense-in-depth is implemented, but live Linux isolation proof (Unix socket, no network, read-only role, confirmed cleanup) is incomplete. | Run real PostgreSQL/MySQL escape, timeout, resource, cleanup and network-isolation drills on Linux. |
+| SCALE-001 | MEDIUM | PARTIAL | Executor capability registry is process-local. Split API/dispatcher deployment is not safe without shared heartbeats/registry/routing validation. | Implement a shared capability registry or document/enforce single-process topology. |
+| OPS-001 | MEDIUM | PARTIAL | Backup/restore and staging deployment drills are not evidenced. | Perform and document restoration into a fresh MongoDB/project with ACL, record, revision and auth-session checks. |
+| AUTH-008 | MEDIUM | MISSING | Full production identity model is incomplete: no email verification, password reset tokens, account suspension administration, OAuth/OIDC, or the full seven-role authorization matrix. | Implement in dependency order with migration design and server-side permission tests. Do not claim complete production auth yet. |
+| AUTH-009 | LOW | PARTIAL | Rate limiting is in-memory per process. It is appropriate for the current single-process local topology but not distributed abuse protection. | Move counters to shared storage or a dedicated edge limiter when multi-process deployment exists. |
+| AUTH-010 | LOW | OPEN | MemoryStore does not enforce TTL in the background. Application-level expiry and opportunistic purges mitigate correctness, but memory growth remains possible in long-lived dev servers. | Optional periodic sweeper for MemoryStore or explicit dev-only warning. |
+| DOC-001 | MEDIUM | OPEN | Some architecture/API docs still describe Hydro-era ownership and routes even though source of truth is standalone. | Rewrite or banner stale Hydro sections against current source. |
+
+## Positive verified controls
+
+- Hidden testcase data is not exposed by public problem/record projections in the covered regression tests.
+- Custom run output is sanitized and does not produce an AC/WA learner verdict.
+- Trusted checker/finalizer logic does not trust learner stdout as the verdict.
+- Retry/finalization fences reject stale, duplicate, expired, canceled and wrong-lease attempts in unit tests.
+- Client rendering uses DOM/textContent/SVG construction rather than HTML string injection in the audited auth view.

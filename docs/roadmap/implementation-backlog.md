@@ -1,0 +1,62 @@
+# CodeNavi — Implementation Backlog (dependency-ordered)
+
+Order reflects hard dependencies: production foundation gates everything; executor
+certification gates judging; live data-plane verification gates trust claims; scheduler
+reliability gates scale; curriculum expansion is last because it multiplies load on all
+of the above.
+
+Status vocabulary: VERIFIED / PARTIAL / MISSING / BLOCKED / NOT_APPLICABLE.
+
+## Phase 1 — Production foundation (do first)
+
+| ID | Item | Depends on | Status | Acceptance |
+|---|---|---|---|---|
+| F1 | Production env guards: `CODENAVI_ENV` allowlist, mandatory `CODENAVI_MONGO_URL`, `CODENAVI_SESSION_SECRET >= 32`, `CODENAVI_DEV_LOCAL` forbidden, valid `PORT` | — | VERIFIED locally (manual missing-Mongo boot refusal; broader per-guard matrix pending) | Process refuses unsafe production boot; tests for each guard |
+| F2 | Auth slice completion: `AuthService` (register/login/logout/password change), HttpOnly/SameSite cookies, Secure in production, CSRF, per-route rate limits, bootstrap admin | F1 | VERIFIED locally at R1; not R2/R3 | Full register→login→session→CSRF→mutation flow green against MongoStore; security headers on all responses |
+| F3 | Mongo-backed production store: `MongoStore` lifecycle + HTTP integration, index creation incl. `codenavi_revision_cursor_v1`, `ping()` behind `/readyz` | F1 | PARTIAL (Mongo lifecycle 8/8 + auth 2/2 locally; main HTTP fixture still MemoryStore) | Repeat on Linux CI; `/readyz` 503 path drill |
+| F4 | Security hardening: static security headers (CSP, nosniff, DENY, Referrer-Policy, Permissions-Policy), `X-Request-Id`, sliding rate-limiter bucket GC, error-code allowlist | F2 | PARTIAL (core headers/CSP and limiter verified locally; exhaustive every-route header/GC matrix pending) | Header audit on every route; limiter GC unit test |
+| F5 | Ops: backup/restore drill (Mongo + storage + secrets + runtime certificates), staging deploy, restore into fresh project with ACL/record/revision checks | F3 | BLOCKED (staging/restore drill still pending per docs) | Documented drill with evidence |
+| F6 | Frontend boot ordering: session established before parallel API calls; `/account` auth view; theme boot externalized | F2 | VERIFIED locally (51/51 Chromium E2E incl. /account desktop+390px) | E2E re-run incl. first-boot race |
+
+## Phase 2 — Linux GoJudge certification & performance
+
+| ID | Item | Depends on | Status | Acceptance |
+|---|---|---|---|---|
+| G1 | GoJudge sandbox on Linux host: cgroup/namespace isolation for cpp/python/java/javascript across all 12 algorithm cells (`test-algorithm-matrix.sh`) | F1 | BLOCKED (awaiting Linux CI / GoJudge host) | Matrix script green on Linux; isolation probes (no host FS/net leak) |
+| G2 | GoJudge-backed Design Pattern execution + `P04_PATTERN_MATRIX` attestation; fail-closed production (requires `GO_JUDGE_URL`) | G1 | BLOCKED (local corpus only: 60 ref AC + 60 run AC + 120 mutants WA) | Pattern matrix green via GoJudge |
+| G3 | Cancellation safety: abort → real executor cleanup, `cleanupPending` fence, rejudge blocked until cleanup acknowledged | G1 | PARTIAL (fence logic implemented in service; live evidence missing) | Fault-injection drill: kill worker mid-run, verify fence + no rejudge |
+| G4 | Custom algorithm Run certification (`customRunVerified`, 64 KiB input bound, `verdict:null`, no solved/progress increments) | G1 | BLOCKED (unit/fixture only; never enables production capability) | Native runtime evidence covering custom execution, output isolation, cleanup |
+| G5 | Performance: judge latency/memory under load, queue backpressure (`QUEUE_OVERLOADED` at maxPending), concurrency 1–8 tuning | G1, S1 | MISSING | Load test report with p50/p99 |
+
+## Phase 3 — SQL live verification & isolation
+
+| ID | Item | Depends on | Status | Acceptance |
+|---|---|---|---|---|
+| Q1 | Real SQL engine preview acceptance (PostgreSQL 17 / MySQL 8.4 containers, one-shot, no network, Unix socket on Linux) | F1 | BLOCKED (behavioral/catalog suites green locally on Windows Docker Desktop; Linux path unverified) | Preview acceptance suite on Linux host |
+| Q2 | Isolation proof: whole-AST allowlist (sqlglot), read-only role, single statement, watchdog timeout, container cleanup with confirmation | Q1 | PARTIAL | Attempted escape queries rejected; slot cleanup acknowledged |
+| Q3 | Comparator fidelity: duplicates, NULL, Decimal, typed cells; bounded preview (20 rows / 64 cols / 512 B cell / 64 KiB) | Q1 | VERIFIED locally (PG 15/15 + 20/20 catalog; MySQL 15/15 + 20/20) | Re-run on Linux; cross-dialect parity |
+
+## Phase 4 — Scheduler & data-plane reliability
+
+| ID | Item | Depends on | Status | Acceptance |
+|---|---|---|---|---|
+| S1 | Reconciler + lease/heartbeat loop: claim fences, generation/attempt/lease tokens, sequence monotonicity, late-callback rejection | F3 | PARTIAL (implemented; Mongo concurrency/fault injection not run) | Kill-process drill; duplicate enqueue/reservation reconciliation |
+| S2 | Cancellation & orphan cleanup end-to-end (cancel fences result, executor cleanup, `cleanupPending` handling) | S1, G3 | BLOCKED (listed as requiring live evidence in api-contracts) | Cancel during each lifecycle stage |
+| S3 | Idempotency & operations: unique (domain,user,purpose,keyHash), fingerprint conflict 409, recovery (`SUBMISSION_RECOVERY_PENDING`), rejudge with explicit revision selection | S1 | PARTIAL | Concurrent same-key submits; changed-body 409 |
+| S4 | Distributed quotas / multi-process dispatcher: capability heartbeats + shared registry + routing validation (single-process co-location is the only supported topology today) | S1 | BLOCKED (explicitly not operational) | Two-process deploy with heartbeat registry |
+| S5 | Replay-safe projections: contest scoreboard & practice leaderboard recomputed from finished submit records; freeze; registration cutoff; concurrent registration drill | F3 | PARTIAL (projection implemented; concurrent Mongo registration drill not run) | Drill + replay determinism check |
+| S6 | Authoring pipeline hardening: draft→validate (double reference + mutants, `validationActive` claim)→publish (certificate + digest + publication lock)→archive; cursor pagination beyond 100 revisions; import/export ZIP bounds | F3, G2 | PARTIAL (unit-tested against doubles; native Mongo index/perf unproven) | Live Mongo authoring E2E incl. 237-revision traversal |
+
+## Phase 5 — Curriculum & content expansion (last)
+
+| ID | Item | Depends on | Status | Acceptance |
+|---|---|---|---|---|
+| C1 | Grow beyond 67 problems (20 algo / 20 SQL / 12 sysdesign / 15 patterns) via authoring pipeline, each with reference ×2 + targeted mutants | S6, G2 | MISSING (pipeline exists; new content not yet produced at scale) | New validated+published revisions |
+| C2 | Contest operations at scale: clarifications/announcements, freeze UX, archive/rejudge workflow | S5 | PARTIAL | Live contest drill |
+| C3 | Localization & UX polish (VI/EN, dark/light, canvas/stepper) | F6 | PARTIAL (E2E 51/51 locally) | E2E on Linux CI |
+
+## Explicitly out of scope / not applicable now
+
+- Hydro-native `postJudge` bridge or counter-based scoreboards — NOT_APPLICABLE (replay-safe projections replace them, ADR 0008).
+- Separate web + dispatcher processes without registry — NOT_APPLICABLE until S4.
+- Docker socket for the web/sandbox tier — NOT_APPLICABLE (only the SQL control worker drives one-shot DB containers).

@@ -1,0 +1,80 @@
+# CodeNavi — Progress Status
+
+Statuses: VERIFIED (executed evidence read) / PARTIAL (implemented, incomplete evidence) /
+MISSING (not implemented) / BLOCKED (implemented or planned, awaiting environment or gate) /
+NOT_APPLICABLE (out of scope by design).
+
+Current slice status: **auth/session/production-hardening is R1-verified locally**. It is not R2/R3:
+no CI on a pushed exact SHA, no staging deploy, no backup/restore drill, and no production smoke.
+
+## Verification snapshot — 2026-12-07 working tree
+
+| Gate | Status | Evidence |
+| --- | --- | --- |
+| Build | VERIFIED | `npm run build` exit 0 |
+| Source check | VERIFIED | `npm run check`: 59 JS, 55 TS, 85 JSON |
+| Unit/backend tests | VERIFIED | `npm test`: 297/297 |
+| SQL worker tests | VERIFIED | `npm run test:sql`: 63/63 |
+| Mongo integration | VERIFIED | `npm run test:mongo`: lifecycle 8/8, Mongo auth 2/2, HTTP fixture 16/16 |
+| Chromium E2E | VERIFIED | `npm run test:e2e`: browser report 51/51 |
+| Auth UI smoke | VERIFIED | `AUTH_UI_SMOKE_PASS`, register HTTP 201 |
+| Production guard drill | VERIFIED | missing production Mongo URL fails boot with expected error |
+| GoJudge/pattern live certification | BLOCKED | deliberate fail-closed gate; no local GoJudge/attestation |
+
+Detailed evidence: `docs/audit/auth-slice-verification.md`.
+
+## Auth & session slice
+
+| Area | Status | Evidence / gap |
+| --- | --- | --- |
+| `AuthService` register/login/logout/password change over `Store` | VERIFIED | focused backend tests + real Mongo integration |
+| Persistent server-side sessions | VERIFIED | HMAC-keyed session docs; Mongo restart proof |
+| Cookie hardening | VERIFIED | HttpOnly, SameSite=Lax, Path, Max-Age; Secure when staging/production config enables it |
+| CSRF + same-origin mutations | VERIFIED | existing regression plus auth flows |
+| Rate limiting | PARTIAL | per-process sliding limits implemented; distributed limiting not applicable until multi-process topology |
+| Security headers/CSP | VERIFIED | static responses carry CSP/security headers; real UI boots under strict `script-src 'self'` |
+| Production boot guards | VERIFIED | env enum, Mongo requirement, secret length, devLocal ban; manual missing-Mongo refusal |
+| Bootstrap admin | VERIFIED | created only from explicit `CODENAVI_BOOTSTRAP_ADMIN_PASSWORD` in covered test |
+| `/readyz` readiness | VERIFIED | store `ping()` and 200 path tested; 503 dependency-failure drill pending |
+| `/account` UX | VERIFIED | 51/51 E2E includes register/password rotation/login/logout at desktop and 390px |
+| Full production identity | MISSING | email verification/reset, suspension administration, OAuth/OIDC, full seven-role matrix |
+
+## Judging pillars
+
+| Area | Status | Evidence / gap |
+| --- | --- | --- |
+| Mongo lifecycle integration | VERIFIED | 8/8 locally with MongoMemoryServer 7.0.24 |
+| Mongo auth integration | VERIFIED | 2/2: restart persistence/TTL index/concurrent uid allocation |
+| Main HTTP fixture | PARTIAL | 16/16 passes but still uses MemoryStore; see TD-005 |
+| System Design Crash Lab | VERIFIED | local unit/catalog + real E2E simulator submissions |
+| Design Pattern Studio local corpus | VERIFIED | local fixture-backed studio and catalog behavior; live GoJudge certification still blocked |
+| SQL worker policy | VERIFIED | 63/63 local Python tests |
+| SQL live Linux isolation | BLOCKED | requires Linux socket/no-network/container cleanup drills |
+| Algorithm GoJudge isolation | BLOCKED | `go-judge` absent locally; production capability must remain fail-closed |
+| Judge performance/backpressure | MISSING | no p50/p99 latency/memory evidence under load |
+
+## Core service & scheduler
+
+| Area | Status | Evidence / gap |
+| --- | --- | --- |
+| Executor registry and capability gating | VERIFIED | fail-closed registration requirements in unit coverage |
+| Lease/generation/sequence fencing | PARTIAL | unit regressions pass; live fault injection pending |
+| Idempotent finalization | PARTIAL | unit regressions pass; distributed worker evidence pending |
+| Cancellation/orphan cleanup | PARTIAL | fences implemented; no live worker-kill drill |
+| Contest/leaderboard replay projections | PARTIAL | replay-safe implementation and tests; large-scale live drill pending |
+| Multi-process dispatcher | BLOCKED | process-local capabilities; needs shared registry/heartbeats |
+
+## Curriculum & content
+
+| Area | Status | Evidence / gap |
+| --- | --- | --- |
+| 67 seeded problems | VERIFIED | 20 algorithm, 20 SQL, 12 system design, 15 design patterns; E2E catalog checks |
+| Content expansion beyond seed corpus | MISSING | authoring pipeline exists but no scaled validated corpus yet |
+| Live contest operations at scale | PARTIAL | real E2E contest flow; scale/freeze/rejudge operations need drills |
+
+## Out of scope / explicit non-claims
+
+- Hydro-native `postJudge` or counter scoreboards: NOT_APPLICABLE; replay-safe projections are the design.
+- Docker socket for web/sandbox tier: NOT_APPLICABLE.
+- Production readiness: NOT_CLAIMED. Current completion is local R1 only.
+- MCP Stitch design validation: NOT_VERIFIED; no Stitch server/API key is configured.
