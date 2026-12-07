@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
+import sys
 import secrets
 import threading
 import time
@@ -66,6 +68,7 @@ def run_native(config: SlotConfig, dialect: str) -> dict:
     parsed=SqlSpec.parse(spec)
     with Slot(config,dialect,secrets.token_hex(16)) as slot:
         runtime=driver.provision(slot,parsed,dataset,threading.Event())
+        measured_isolation=slot.isolation_evidence()
         try:
             driver.execute(slot,parsed,"SELECT 1; SELECT 2",threading.Event())
         except JudgeError as error:
@@ -138,7 +141,12 @@ def run_native(config: SlotConfig, dialect: str) -> dict:
     finally:
         orphan.cleanup()
     checks.append({"gate":"expired manifest recovers abandoned slot","status":"pass"})
-    return {"dialect":dialect,"image":config.images[dialect],"status":"pass","checks":checks,"scope":"SQL worker only; Hydro queue/record/UI integration is a separate gate"}
+    environment = {
+        "hostPlatform": sys.platform,
+        "hostOs": os.name,
+        **measured_isolation,
+    }
+    return {"dialect":dialect,"image":config.images[dialect],"status":"pass","checks":checks,"environment":environment,"scope":"SQL worker only; Hydro queue/record/UI integration is a separate gate"}
 
 
 def run_catalog(config: SlotConfig, dialect: str, root: Path) -> dict:

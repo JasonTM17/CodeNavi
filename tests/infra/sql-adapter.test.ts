@@ -144,6 +144,14 @@ test('SQL certification binds exact evidence, deployed source and native cancell
         sourceCommit: 'a'.repeat(40),
         dialect: 'postgresql',
         checks: requiredSqlChecks.map((gate) => ({ gate, status: 'pass' })),
+        environment: {
+            hostPlatform: 'linux',
+            hostOs: 'posix',
+            containerNetwork: 'none',
+            databaseTransport: 'unix-socket',
+            socketMountPresent: true,
+            productionIsolationEvidence: true,
+        },
         dialects: {
             postgresql: {
                 passed: true,
@@ -162,6 +170,27 @@ test('SQL certification binds exact evidence, deployed source and native cancell
     assert.equal(validateSqlCertificate(bytes, config).dialects.postgresql.cancellationSafe, true);
     assert.throws(() => validateSqlCertificate(bytes, { ...config, sourceCommit: 'd'.repeat(40) }));
     assert.throws(() => validateSqlCertificate(Buffer.from(JSON.stringify({ ...report, gate: 'sql-content-native' })), config));
+    const windowsBytes = Buffer.from(
+        JSON.stringify({
+            ...report,
+            environment: {
+                hostPlatform: 'win32',
+                hostOs: 'nt',
+                containerNetwork: 'bridge',
+                databaseTransport: 'loopback-tcp',
+                socketMountPresent: false,
+                productionIsolationEvidence: false,
+            },
+        }),
+    );
+    assert.throws(
+        () =>
+            validateSqlCertificate(windowsBytes, {
+                ...config,
+                evidenceSha256: `sha256:${createHash('sha256').update(windowsBytes).digest('hex')}`,
+            }),
+        (error: any) => error.message === 'SQL_ISOLATION_ENVIRONMENT_UNVERIFIED',
+    );
     const missing = Buffer.from(JSON.stringify({ ...report, checks: [] }));
     assert.throws(() =>
         validateSqlCertificate(missing, { ...config, evidenceSha256: `sha256:${createHash('sha256').update(missing).digest('hex')}` }),

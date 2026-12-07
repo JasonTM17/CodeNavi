@@ -62,6 +62,17 @@ export function validateSqlCertificate(
         ) {
             throw new Error('SQL_NATIVE_GATES_INCOMPLETE');
         }
+        const environment = report.environment;
+        if (
+            environment?.hostPlatform !== 'linux' ||
+            environment?.hostOs !== 'posix' ||
+            environment?.containerNetwork !== 'none' ||
+            environment?.databaseTransport !== 'unix-socket' ||
+            environment?.socketMountPresent !== true ||
+            environment?.productionIsolationEvidence !== true
+        ) {
+            throw new Error('SQL_ISOLATION_ENVIRONMENT_UNVERIFIED');
+        }
         if (
             proof.passed !== true ||
             proof.cancellationSafe !== true ||

@@ -32,9 +32,9 @@ Status vocabulary: VERIFIED / PARTIAL / MISSING / BLOCKED / NOT_APPLICABLE.
 
 | ID | Item | Depends on | Status | Acceptance |
 |---|---|---|---|---|
-| Q1 | Real SQL engine preview acceptance (PostgreSQL 17 / MySQL 8.4 containers, one-shot, no network, Unix socket on Linux) | F1 | BLOCKED (behavioral/catalog suites green locally on Windows Docker Desktop; Linux path unverified) | Preview acceptance suite on Linux host |
-| Q2 | Isolation proof: whole-AST allowlist (sqlglot), read-only role, single statement, watchdog timeout, container cleanup with confirmation | Q1 | PARTIAL | Attempted escape queries rejected; slot cleanup acknowledged |
-| Q3 | Comparator fidelity: duplicates, NULL, Decimal, typed cells; bounded preview (20 rows / 64 cols / 512 B cell / 64 KiB) | Q1 | VERIFIED locally (PG 15/15 + 20/20 catalog; MySQL 15/15 + 20/20) | Re-run on Linux; cross-dialect parity |
+| Q1 | Real SQL engine preview acceptance (PostgreSQL 17 / MySQL 8.4 containers, one-shot, no network, Unix socket on Linux) | F1 | BLOCKED for production isolation (real PostgreSQL 17.12/MySQL 8.4.13 functional gates pass on Windows Docker Desktop, but Windows uses default-bridge loopback TCP; Linux path unverified) | Preview acceptance suite on Linux host |
+| Q2 | Isolation proof: whole-AST allowlist (sqlglot), read-only role, single statement, watchdog timeout, container cleanup with confirmation | Q1 | PARTIAL (native privilege/write/multi-statement/watchdog/cancel/slot-cleanup gates pass on Windows; network-none/Unix-socket proof blocked with Q1) | Attempted escape queries rejected; slot cleanup acknowledged on Linux |
+| Q3 | Comparator fidelity: duplicates, NULL, Decimal, typed cells; bounded preview (20 rows / 64 cols / 512 B cell / 64 KiB) | Q1 | VERIFIED for Windows native comparator semantics (real PostgreSQL/MySQL duplicate/NULL/bigint/decimal/output-limit gates); Linux certification pending | Re-run on Linux; cross-dialect parity |
 
 ## Phase 4 — Scheduler & data-plane reliability
 

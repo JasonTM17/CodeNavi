@@ -162,6 +162,24 @@ class Slot:
         except (JudgeError, ValueError, IndexError):
             return False
 
+    def isolation_evidence(self) -> dict:
+        if not self.container_id:
+            raise JudgeError("CONTAINER_ID_REQUIRED")
+        inspected = json.loads(_docker(self.config, ["inspect", self.container_id], timeout=5).stdout)[0]
+        host_config = inspected.get("HostConfig", {})
+        network_mode = host_config.get("NetworkMode") or "unknown"
+        transport = "loopback-tcp" if self.tcp_port is not None else "unix-socket"
+        socket_mounted = any(
+            mount.get("Type") == "bind" and mount.get("Destination") == "/run/codenavi"
+            for mount in inspected.get("Mounts", [])
+        )
+        return {
+            "containerNetwork": network_mode,
+            "databaseTransport": transport,
+            "socketMountPresent": socket_mounted,
+            "productionIsolationEvidence": network_mode == "none" and transport == "unix-socket" and socket_mounted,
+        }
+
     def terminate(self) -> None:
         if self.container_id:
             _docker(self.config, ["kill", self.container_id], check=False, timeout=10)

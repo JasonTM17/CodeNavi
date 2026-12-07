@@ -48,17 +48,17 @@ Stage timings separate parse, fixture preparation, query/stream, comparison and 
 
 | Requirement | Implementation and evidence | Native status |
 | --- | --- | --- |
-| SQL-01 / SQL-02 | Python service, strict contract, native driver variants, original dataset packages and digest checks | Hydro native integration and engine identity gates pending |
-| SQL-03 | Dialect AST allowlist, subprocess limits, nested write rejection; parser unit corpus | Driver protocol assertions written, not run without engine |
-| SQL-04 / SQL-05 | Exact bags, duplicate counts, ties, typed codecs, perfect matching; unit adversarial cases | Cross-engine physical mapping requires native matrix |
-| SQL-06 | Full bounded collector, independent preview and output-limit path; beyond-preview unit regression | Physical streaming abort gate pending |
-| SQL-07 / SQL-08 | Separate disposable slots, restricted author/candidate, private expected data and no network | Container permissions, actual privilege/isolation tests pending |
-| SQL-09 / SQL-10 | Stage budgets, actual container termination, native cancellation endpoint and scoped janitor | Native timeout/cancel/concurrency/crash gates pending |
+| SQL-01 / SQL-02 | Python service, strict contract, native driver variants, original dataset packages and digest checks | Windows native engine gates pass; Linux/no-network production identity evidence pending |
+| SQL-03 | Dialect AST allowlist, subprocess limits, nested write rejection; parser unit corpus | Native multi-statement and privileged-catalog/write defense passed on Windows PostgreSQL/MySQL |
+| SQL-04 / SQL-05 | Exact bags, duplicate counts, ties, typed codecs, perfect matching; unit adversarial cases | Real PostgreSQL/MySQL duplicate, NULL, bigint and decimal checks passed on Windows |
+| SQL-06 | Full bounded collector, independent preview and output-limit path; beyond-preview unit regression | Physical output-limit stream termination passed on Windows native gates |
+| SQL-07 / SQL-08 | Separate disposable slots, restricted author/candidate, private expected data and no network | Privilege and separate-state gates passed on Windows; network isolation remains unproven because Windows uses default-bridge loopback TCP |
+| SQL-09 / SQL-10 | Stage budgets, actual container termination, native cancellation endpoint and scoped janitor | Watchdog, cancellation, clean subsequent attempt, concurrent slots and expired-slot recovery passed on Windows native gates |
 | SQL-11 | Allowlisted response and public-only preview; hidden marker test | Hydro REST/WS/UI leak tests remain platform gate |
-| SQL-12 / A19–A23 | Explicit PostgreSQL/MySQL gate commands, nonzero blocked result | Neither engine gate passed in the development environment |
+| SQL-12 / A19–A23 | Explicit PostgreSQL/MySQL gate commands, nonzero blocked result | PostgreSQL 17.12 and MySQL 8.4.13 Windows functional gates passed; production certificate validation now requires Linux + Docker-inspected network-none/Unix-socket/socket-mount metadata and rejects the Windows reports |
 | E5 / P09 / A32 | Twenty original SQL packages, both dialect variants, one public plus three hidden demo datasets, references/mutants/provenance | Native reference AC and mutant WA still mandatory before publish |
 
-Pure unit, local HTTP and package validation is not evidence of a real database run. No fake runtime logs, image digests or server versions are supplied. The runtime has no Docker executable in the inspected environment; actual digest configuration and a Docker-capable Linux executor are prerequisites. Use the exact commands in the worker README and retain native JSON reports with code SHA and observed runtime identity. Engine availability in health is a preflight result; it is not a publication certificate.
+Pure unit, local HTTP and package validation is not evidence of a real database run. On 2026-12-08 the exact digest-pinned PostgreSQL image (`postgres:17-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7`, observed server 17.12) and MySQL image (`mysql:8.4@sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00`, observed server 8.4.13) passed the worker-native gates on Windows Docker Desktop. That evidence is intentionally **not** production isolation certification: `os.name == "nt"` uses the default bridge with loopback TCP, not network `none` plus a private Unix socket. Certificate validation now fails closed unless the report environment is Linux/posix with Docker-inspected network `none`, Unix-socket transport, `/run/codenavi` bind mount and `productionIsolationEvidence: true`. Use the exact commands in the worker README and retain native JSON reports with code SHA and observed runtime identity. Engine availability in health is a preflight result; it is not a publication certificate.
 
 ## Primary sources consulted
 
