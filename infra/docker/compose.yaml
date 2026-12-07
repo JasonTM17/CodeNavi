@@ -20,6 +20,13 @@ services:
         NODE_IMAGE: ${NODE_IMAGE:?Run prepare-local.mjs}
         SOURCE_COMMIT: ${CODENAVI_SOURCE_COMMIT:?Run prepare-local.mjs}
     user: "${CODENAVI_UID:-1000}:${CODENAVI_GID:-1000}"
+    environment:
+      CODENAVI_SEED_PROBLEMS: ${CODENAVI_SEED_PROBLEMS:-false}
+      CODENAVI_SECURE_COOKIES: ${CODENAVI_SECURE_COOKIES:-true}
+      CODENAVI_TRUST_PROXY: ${CODENAVI_TRUST_PROXY:-true}
+      CODENAVI_BOOTSTRAP_ADMIN_EMAIL: ${CODENAVI_BOOTSTRAP_ADMIN_EMAIL:-}
+      CODENAVI_BOOTSTRAP_ADMIN_PASSWORD: ${CODENAVI_BOOTSTRAP_ADMIN_PASSWORD:-}
+      CODENAVI_BOOTSTRAP_ADMIN_NAME: ${CODENAVI_BOOTSTRAP_ADMIN_NAME:-Administrator}
     volumes:
       - ${CODENAVI_STATE_ROOT:?Run prepare-local.mjs}/data:/data/codenavi
       - ${CODENAVI_STATE_ROOT}/certificates:/run/codenavi-certificates:ro
@@ -45,7 +52,7 @@ services:
     image: ${MONGO_IMAGE:?Run prepare-local.mjs}
     entrypoint: [/bin/bash, /etc/codenavi/mongo-entrypoint.sh]
     command: [mongod, --bind_ip_all]
-    tmpfs: [/run/codenavi-mongo:size=1m,mode=0700]
+    tmpfs: [/run/codenavi-mongo:size=1m]
     environment:
       MONGO_INITDB_ROOT_USERNAME: codenavi_admin
       MONGO_INITDB_ROOT_PASSWORD_FILE: /run/secrets/mongo_root_password
