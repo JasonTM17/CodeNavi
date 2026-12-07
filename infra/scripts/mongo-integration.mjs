@@ -13,7 +13,7 @@ if (!['--all', '--mongo', '--http'].includes(selected)) {
 
 const files = [
     ...(selected !== '--http' ? ['tests/backend/lifecycle.integration.ts', 'tests/backend/auth-mongo.integration.ts'] : []),
-    ...(selected !== '--mongo' ? ['tests/backend/app.test.ts'] : []),
+    ...(selected !== '--mongo' ? ['tests/backend/app.test.ts', 'tests/backend/app-mongo.integration.ts'] : []),
 ];
 
 const mongoMode =
@@ -30,6 +30,7 @@ for (const file of files) {
             env: {
                 ...process.env,
                 MONGOMS_VERSION: process.env.MONGOMS_VERSION || '7.0.24',
+                CODENAVI_TEST_MONGO_HTTP: file.includes('app.test.ts') ? '1' : process.env.CODENAVI_TEST_MONGO_HTTP,
             },
         });
         child.once('error', reject);

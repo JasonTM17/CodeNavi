@@ -12,10 +12,10 @@ no CI on a pushed exact SHA, no staging deploy, no backup/restore drill, and no 
 | Gate | Status | Evidence |
 | --- | --- | --- |
 | Build | VERIFIED | `npm run build` exit 0 |
-| Source check | VERIFIED | `npm run check`: 59 JS, 55 TS, 85 JSON |
+| Source check | VERIFIED | `npm run check`: 60 JS, 56 TS, 85 JSON |
 | Unit/backend tests | VERIFIED | `npm test`: 303/303 |
 | SQL worker tests | VERIFIED | `npm run test:sql`: 63/63 |
-| Mongo integration | VERIFIED | `npm run test:mongo`: lifecycle 9/9, Mongo auth 2/2, HTTP fixture 16/16 |
+| Mongo integration | VERIFIED locally | `npm run test:mongo`: lifecycle 9/9, Mongo auth 2/2, Mongo-backed HTTP fixture 16/16, readiness drill 1/1 |
 | Chromium E2E | VERIFIED | `npm run test:e2e`: browser report 51/51 |
 | Auth UI smoke | VERIFIED | `AUTH_UI_SMOKE_PASS`, register HTTP 201 |
 | Production guard drill | VERIFIED | missing production Mongo URL fails boot with expected error |
@@ -35,7 +35,7 @@ Detailed evidence: `docs/audit/auth-slice-verification.md`; queue slice evidence
 | Security headers/CSP | VERIFIED | static responses carry CSP/security headers; real UI boots under strict `script-src 'self'` |
 | Production boot guards | VERIFIED | env enum, Mongo requirement, secret length, devLocal ban; manual missing-Mongo refusal |
 | Bootstrap admin | VERIFIED | created only from explicit `CODENAVI_BOOTSTRAP_ADMIN_PASSWORD` in covered test |
-| `/readyz` readiness | VERIFIED | store `ping()` and 200 path tested; 503 dependency-failure drill pending |
+| `/readyz` readiness | VERIFIED locally | Mongo 200 path plus dependency-loss 503 drill |
 | `/account` UX | VERIFIED | 51/51 E2E includes register/password rotation/login/logout at desktop and 390px |
 | Full production identity | MISSING | email verification/reset, suspension administration, OAuth/OIDC, full seven-role matrix |
 
@@ -45,7 +45,7 @@ Detailed evidence: `docs/audit/auth-slice-verification.md`; queue slice evidence
 | --- | --- | --- |
 | Mongo lifecycle integration | VERIFIED | 8/8 locally with MongoMemoryServer 7.0.24 |
 | Mongo auth integration | VERIFIED | 2/2: restart persistence/TTL index/concurrent uid allocation |
-| Main HTTP fixture | PARTIAL | 16/16 passes but still uses MemoryStore; see TD-005 |
+| Main HTTP fixture | VERIFIED locally | same 16/16 HTTP flow runs against MongoStore in `test:mongo` as well as MemoryStore in unit mode |
 | System Design Crash Lab | VERIFIED | local unit/catalog + real E2E simulator submissions |
 | Design Pattern Studio local corpus | VERIFIED | local fixture-backed studio and catalog behavior; live GoJudge certification still blocked |
 | SQL worker policy | VERIFIED | 63/63 local Python tests |

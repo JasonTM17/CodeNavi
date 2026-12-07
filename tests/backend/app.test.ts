@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { createRequire } from 'node:module';
 import { setTimeout as delay } from 'node:timers/promises';
+import { MongoClient } from 'mongodb';
 import { createApp } from '../../backend/src/app.ts';
+import { MongoStore } from '../../backend/src/repositories/store.ts';
 
 const require = createRequire(import.meta.url);
 const { manifest } = require('./domain.test.cjs');
@@ -16,6 +18,32 @@ async function pollUntil(fn: () => Promise<any>, label: string) {
         await delay(25);
     }
     assert.fail(`Timed out waiting for: ${label}`);
+}
+
+
+async function startMongoBackedStore() {
+    if (process.env.CODENAVI_TEST_MONGO_HTTP !== '1') return null;
+    const databaseName = `codenavi_http_${Date.now()}_${Math.random().toString(16).slice(2)}`;
+    const external = process.env.CODENAVI_MONGO_URL || process.env.MONGO_URL;
+    let mongod: any;
+    let uri = external || '';
+    if (!uri) {
+        const { MongoMemoryServer } = await import('mongodb-memory-server');
+        mongod = await MongoMemoryServer.create({
+            binary: { version: process.env.MONGOMS_VERSION || '7.0.24' },
+            instance: { dbName: databaseName },
+        });
+        uri = mongod.getUri();
+    }
+    const client = await MongoClient.connect(uri);
+    const store = new MongoStore(client.db(databaseName), client);
+    return {
+        store,
+        async close() {
+            await client.close();
+            if (mongod) await mongod.stop();
+        },
+    };
 }
 
 class ClientJar {
@@ -59,7 +87,8 @@ class ClientJar {
 test('standalone server serves UI, 67 seeded problems, executes real System Design & Pattern submissions, and enforces CSRF/RBAC', async () => {
     const prevDevLocal = process.env.CODENAVI_DEV_LOCAL;
     process.env.CODENAVI_DEV_LOCAL = '1';
-    const app = createApp({ devLocal: true, port: 0, worker: true });
+    const mongo = await startMongoBackedStore();
+    const app = createApp({ store: mongo?.store, devLocal: true, port: 0, worker: true });
     const info = await app.start();
     const client = new ClientJar(info.origin);
 
@@ -72,7 +101,7 @@ test('standalone server serves UI, 67 seeded problems, executes real System Desi
         const health = await client.req('GET', '/healthz');
         assert.equal(health.status, 200);
         assert.equal(health.json.ok, true);
-        assert.equal(health.json.store, 'memory');
+        assert.equal(health.json.store, mongo ? 'mongo' : 'memory');
 
         const html = await client.req('GET', '/codenavi');
         assert.equal(html.status, 200);
@@ -220,6 +249,7 @@ test('standalone server serves UI, 67 seeded problems, executes real System Desi
         assert.equal(finishedRejudge.verdict, 'AC');
     } finally {
         await app.close();
+        if (mongo) await mongo.close();
         if (prevDevLocal === undefined) delete process.env.CODENAVI_DEV_LOCAL;
         else process.env.CODENAVI_DEV_LOCAL = prevDevLocal;
     }
