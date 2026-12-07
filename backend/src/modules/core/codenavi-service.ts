@@ -6,6 +6,8 @@ import { ProfileService } from '../identity/profile-service.ts';
 import { LeaderboardService } from '../leaderboard/leaderboard-service.ts';
 import type { Executor } from '../judges/executor-types.ts';
 import { ProblemService } from '../problems/problem-service.ts';
+import { RevisionService } from '../revision/revision-service.ts';
+import { AuditService } from '../audit/audit-service.ts';
 import { AuthoringService } from '../authoring/authoring-service.ts';
 import { JudgeOrchestrator } from '../judging/judge-orchestrator.ts';
 import { SubmissionService } from '../submissions/submission-service.ts';
@@ -46,6 +48,8 @@ export class CodeNaviService {
     private readonly profileService: ProfileService;
     private readonly leaderboardService: LeaderboardService;
     private readonly problemService: ProblemService;
+    private readonly revisionService: RevisionService;
+    private readonly auditService: AuditService;
     private readonly authoringService: AuthoringService;
     private readonly judgeOrchestrator: JudgeOrchestrator;
     private readonly submissionService: SubmissionService;
@@ -76,9 +80,12 @@ export class CodeNaviService {
             store,
             problems: this.problems,
             bookmarks: this.bookmarks,
+        });
+        this.revisionService = new RevisionService({
             revisions: this.revisions,
             publications: this.publications,
         });
+        this.auditService = new AuditService(this.audit);
         this.authoringService = new AuthoringService(this);
         this.judgeOrchestrator = new JudgeOrchestrator({
             config,
@@ -178,7 +185,7 @@ export class CodeNaviService {
     }
 
     async log(domainId: string, uid: number, action: string, subject: string) {
-        await this.audit.insertOne({ domainId, uid, action, subject, createdAt: date() });
+        await this.auditService.log(domainId, uid, action, subject);
     }
 
     async nextProblemId(domainId: string): Promise<number> {
@@ -268,15 +275,15 @@ export class CodeNaviService {
     }
 
     async activeRevision(domainId: string, problemId: number) {
-        return this.problemService.activeRevision(domainId, problemId);
+        return this.revisionService.activeRevision(domainId, problemId);
     }
 
     async revision(domainId: string, problemId: number, revisionId: string) {
-        return this.problemService.revision(domainId, problemId, revisionId);
+        return this.revisionService.revision(domainId, problemId, revisionId);
     }
 
     async listRevisions(domainId: string, problemId: number, options: any = {}) {
-        return this.problemService.listRevisions(domainId, problemId, options);
+        return this.revisionService.listRevisions(domainId, problemId, options);
     }
 
     async createDraft(domainId: string, problemId: number, uid: number, rawManifest: any) {

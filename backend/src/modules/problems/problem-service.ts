@@ -10,29 +10,23 @@ const date = () => new Date();
 /**
  * Problem catalog/read-model bounded context.
  *
- * Owns problem documents, bookmarks, public catalog projection, and revision
- * read models. It does not know about judge execution, queueing, sessions, or
+ * Owns problem documents, bookmarks and the public catalog projection.
+ * Revision lookups are delegated to the Revision bounded context. It does not know about judge execution, queueing, sessions, or
  * contest scoring.
  */
 export class ProblemService {
     private readonly store: Store;
     private readonly problems: CollectionLike<any>;
     private readonly bookmarks: CollectionLike<any>;
-    private readonly revisions: CollectionLike<any>;
-    private readonly publications: CollectionLike<any>;
 
     constructor(deps: {
         store: Store;
         problems: CollectionLike<any>;
         bookmarks: CollectionLike<any>;
-        revisions: CollectionLike<any>;
-        publications: CollectionLike<any>;
     }) {
         this.store = deps.store;
         this.problems = deps.problems;
         this.bookmarks = deps.bookmarks;
-        this.revisions = deps.revisions;
-        this.publications = deps.publications;
     }
 
     async nextProblemId(domainId: string): Promise<number> {
@@ -130,62 +124,5 @@ export class ProblemService {
         return { items, total, page, pageSize };
     }
 
-    async activeRevision(domainId: string, problemId: number) {
-        const active = await this.publications.findOne({ domainId, problemId });
-        if (!active || !active.revisionId) return null;
-        return this.revisions.findOne({
-            _id: active.revisionId,
-            domainId,
-            problemId,
-            status: 'published',
-        });
-    }
-
-    async revision(domainId: string, problemId: number, revisionId: string) {
-        return this.revisions.findOne({ _id: revisionId, domainId, problemId });
-    }
-
-    async listRevisions(domainId: string, problemId: number, options: any = {}) {
-        const { pageSize, before } = domain.parseRevisionPage(domainId, problemId, options);
-        const query: any = { domainId, problemId };
-        if (before) {
-            query.$or = [
-                { createdAt: { $lt: before.createdAt } },
-                { createdAt: before.createdAt, _id: { $lt: before.revisionId } },
-            ];
-        }
-        const rows = await this.revisions
-            .find(query)
-            .project({
-                _id: 1,
-                status: 1,
-                digest: 1,
-                createdAt: 1,
-                createdBy: 1,
-                publishedAt: 1,
-                archivedAt: 1,
-            })
-            .collation({ locale: 'simple' })
-            .sort({ createdAt: -1, _id: -1 })
-            .limit(pageSize + 1)
-            .toArray();
-        const hasMore = rows.length > pageSize;
-        const page = rows.slice(0, pageSize);
-        const items = page.map(({ _id, status, digest, createdAt, createdBy, publishedAt, archivedAt }) => ({
-            revisionId: _id,
-            status,
-            digest,
-            createdAt,
-            createdBy,
-            ...(publishedAt !== undefined ? { publishedAt } : {}),
-            ...(archivedAt !== undefined ? { archivedAt } : {}),
-        }));
-        return {
-            items,
-            pageSize,
-            hasMore,
-            nextCursor: hasMore ? domain.revisionPageCursor(domainId, problemId, page[page.length - 1]) : null,
-        };
-    }
 
 }
