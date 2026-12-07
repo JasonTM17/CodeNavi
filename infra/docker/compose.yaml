@@ -8,7 +8,9 @@ services:
       web: {condition: service_healthy}
     networks: [frontend]
     read_only: true
-    tmpfs: [/data, /config]
+    tmpfs:
+      - /data
+      - /config
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     restart: unless-stopped
@@ -28,7 +30,9 @@ services:
       mongo: {condition: service_healthy}
     networks: [frontend, database, control]
     read_only: true
-    tmpfs: [/tmp:size=128m, /var/tmp:size=32m]
+    tmpfs:
+      - /tmp:size=128m
+      - /var/tmp:size=32m
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     pids_limit: 128
@@ -45,7 +49,8 @@ services:
     image: ${MONGO_IMAGE:?Run prepare-local.mjs}
     entrypoint: [/bin/bash, /etc/codenavi/mongo-entrypoint.sh]
     command: [mongod, --bind_ip_all]
-    tmpfs: [/run/codenavi-mongo:size=1m,mode=0700]
+    tmpfs:
+      - "/run/codenavi-mongo:size=1m,mode=0700"
     environment:
       MONGO_INITDB_ROOT_USERNAME: codenavi_admin
       MONGO_INITDB_ROOT_PASSWORD_FILE: /run/secrets/mongo_root_password
@@ -95,7 +100,8 @@ services:
     command: [serve, --host, 0.0.0.0, --port, '8110', --slots, '2']
     networks: [control]
     read_only: true
-    tmpfs: [/tmp:size=128m]
+    tmpfs:
+      - /tmp:size=128m
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     pids_limit: 128
