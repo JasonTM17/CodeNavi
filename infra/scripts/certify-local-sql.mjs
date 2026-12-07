@@ -203,5 +203,7 @@ for (const [key, value] of Object.entries(updates)) {
     else next += `${key}=${value}\n`;
 }
 await writeFile(envPath, next);
-run([...compose, 'up', '-d', '--wait', 'sql-worker', 'web', 'gateway'], { inherit: true });
+if (!process.argv.includes('--defer-web')) {
+    run([...compose, 'up', '-d', '--wait', 'sql-worker', 'web', 'gateway'], { inherit: true });
+}
 console.log(`SQL runtimes certified locally for ${commit.slice(0, 12)}; evidence digest ${evidenceDigest}; content digest ${contentDigest}`);

@@ -70,10 +70,15 @@ const compose = ['docker', 'compose', '--env-file', envPath, '-f', composeFile, 
 if (!process.argv.includes('--skip-build')) {
     run([...compose, 'build', 'sandbox', 'web'], { inherit: true });
 }
-run([...compose, 'up', '-d', '--wait', 'sandbox'], { inherit: true });
+run([...compose, 'up', '-d', '--force-recreate', '--wait', 'sandbox'], { inherit: true });
 
 const imageDigest = run(['docker', 'image', 'inspect', 'codenavi-sandbox', '--format', '{{.Id}}']);
 if (!/^sha256:[0-9a-f]{64}$/.test(imageDigest)) throw new Error('Cannot resolve local sandbox image digest');
+const sandboxContainer = run([...compose, 'ps', '-q', 'sandbox']);
+const sandboxContainerImage = run(['docker', 'inspect', sandboxContainer, '--format', '{{.Image}}']);
+if (sandboxContainerImage !== imageDigest) {
+    throw new Error(`Live sandbox image ${sandboxContainerImage} does not match certified image ${imageDigest}`);
+}
 await rm(evidenceHostPath, { force: true });
 
 const envText = await readFile(envPath, 'utf8');
@@ -116,5 +121,7 @@ for (const [key, value] of Object.entries(updates)) {
     else next += `${key}=${value}\n`;
 }
 await writeFile(envPath, next);
-run([...compose, 'up', '-d', '--wait', 'web', 'gateway'], { inherit: true });
+if (!process.argv.includes('--defer-web')) {
+    run([...compose, 'up', '-d', '--wait', 'web', 'gateway'], { inherit: true });
+}
 console.log(`Algorithm runtime certified locally for ${commit.slice(0, 12)}; evidence digest ${evidenceDigest}`);

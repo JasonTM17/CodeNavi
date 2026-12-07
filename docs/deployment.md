@@ -75,12 +75,10 @@ Sandbox và SQL worker nằm dưới profile `judge` và không start trong smok
 
 ```bash
 git status --short   # phải sạch trước khi certify
-node infra/scripts/certify-local-algorithm.mjs
-node infra/scripts/certify-local-sql.mjs
-node infra/scripts/certify-local-pattern.mjs
+node infra/scripts/certify-local-judges.mjs
 ```
 
-Các script chạy matrix thật qua internal control network, không publish judge ra host, ghi evidence vào `.codenavi/certificates/`, ghi digest cấu hình vào `.env`, rồi recreate `web`/`gateway`:
+Orchestrator `certify-local-judges.mjs` chạy từng certification trên cùng clean commit rồi mới activate Compose một lần; các script riêng vẫn còn cho từng runtime. Các certification chạy matrix thật qua internal control network, không publish judge ra host, force-recreate sandbox vào đúng image vừa build, ghi evidence vào `.codenavi/certificates/`, ghi digest cấu hình vào `.env`, rồi recreate `web`/`gateway`:
 
 - Algorithm: GoJudge reference/mutant matrix, custom-run cells, resource limits, cancellation và artifact cleanup.
 - SQL: PostgreSQL/MySQL native protocol/privilege/resource/cancellation gates và catalog gate 20 problem × 2 dialects trong database containers networkless dùng per-slot named-volume subpaths.
