@@ -200,6 +200,7 @@ function projectDoc(doc: any, projection?: Record<string, 0 | 1>): any {
 interface IndexDef {
     keys: Record<string, any>;
     unique: boolean;
+    expireAfterSeconds?: number;
 }
 
 export class MemoryCollection<T = any> implements CollectionLike<T> {
@@ -214,9 +215,25 @@ export class MemoryCollection<T = any> implements CollectionLike<T> {
 
     async createIndex(keys: IndexSpecification, options: CreateIndexesOptions = {}): Promise<void> {
         const keyMap = typeof keys === 'string' ? { [keys]: 1 } : (keys as Record<string, any>);
-        if (options.unique) {
-            this.indexes.push({ keys: keyMap, unique: true });
+        if (options.expireAfterSeconds !== undefined && (!Number.isFinite(options.expireAfterSeconds) || options.expireAfterSeconds < 0)) {
+            throw new Error('expireAfterSeconds must be a finite non-negative number');
         }
+        if (options.unique || typeof options.expireAfterSeconds === 'number') {
+            this.indexes.push({ keys: keyMap, unique: Boolean(options.unique), expireAfterSeconds: options.expireAfterSeconds });
+        }
+    }
+
+    private purgeExpired() {
+        const ttlIndexes = this.indexes.filter((idx) => typeof idx.expireAfterSeconds === 'number');
+        if (ttlIndexes.length === 0) return;
+        const now = Date.now();
+        this.docs = this.docs.filter((doc) => ttlIndexes.every((idx) => {
+            const field = Object.keys(idx.keys)[0];
+            const value = getPath(doc, field);
+            const dates = value instanceof Date ? [value] : Array.isArray(value) ? value.filter((entry) => entry instanceof Date) : [];
+            if (dates.length === 0) return true;
+            return Math.min(...dates.map((dated) => dated.getTime())) + idx.expireAfterSeconds! * 1000 > now;
+        }));
     }
 
     private assertUnique(candidate: any, ignoreDoc?: any) {
@@ -236,11 +253,13 @@ export class MemoryCollection<T = any> implements CollectionLike<T> {
     }
 
     async findOne(filter: Record<string, any>, options?: { projection?: Record<string, 0 | 1> }): Promise<T | null> {
+        this.purgeExpired();
         const found = this.docs.find((d) => matchesFilter(d, filter));
         return found ? projectDoc(found, options?.projection) : null;
     }
 
     async insertOne(doc: Record<string, any>): Promise<{ insertedId: any }> {
+        this.purgeExpired();
         if (this.failure) {
             const err = this.failure;
             this.failure = null;
@@ -283,6 +302,7 @@ export class MemoryCollection<T = any> implements CollectionLike<T> {
             this.failure = null;
             throw err;
         }
+        this.purgeExpired();
         let target = this.docs.find((d) => matchesFilter(d, filter));
         let inserted = false;
         if (!target && options.upsert) {
@@ -313,6 +333,7 @@ export class MemoryCollection<T = any> implements CollectionLike<T> {
         update: Record<string, any>,
         options: { returnDocument?: 'before' | 'after'; upsert?: boolean; sort?: Record<string, 1 | -1> } = {},
     ): Promise<T | null> {
+        this.purgeExpired();
         let target: any;
         if (options.sort) {
             target = this.docs.filter((d) => matchesFilter(d, filter)).sort((a, b) => compareBySort(a, b, options.sort))[0];
@@ -343,16 +364,19 @@ export class MemoryCollection<T = any> implements CollectionLike<T> {
     }
 
     async countDocuments(filter: Record<string, any> = {}): Promise<number> {
+        this.purgeExpired();
         return this.docs.filter((d) => matchesFilter(d, filter)).length;
     }
 
     async deleteMany(filter: Record<string, any>): Promise<{ deletedCount: number }> {
+        this.purgeExpired();
         const before = this.docs.length;
         this.docs = this.docs.filter((d) => !matchesFilter(d, filter));
         return { deletedCount: before - this.docs.length };
     }
 
     async deleteOne(filter: Record<string, any>): Promise<{ deletedCount: number }> {
+        this.purgeExpired();
         const idx = this.docs.findIndex((d) => matchesFilter(d, filter));
         if (idx < 0) return { deletedCount: 0 };
         this.docs.splice(idx, 1);
@@ -360,6 +384,7 @@ export class MemoryCollection<T = any> implements CollectionLike<T> {
     }
 
     find(filter: Record<string, any> = {}): CursorLike<T> {
+        this.purgeExpired();
         const docs = this.docs;
         let projection: Record<string, 0 | 1> | undefined;
         let sortOrder: Record<string, 1 | -1> | undefined;

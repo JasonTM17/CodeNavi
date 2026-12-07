@@ -28,7 +28,7 @@ evidence states, not broad production claims.
 | OPS-001 | MEDIUM | PARTIAL | Backup/restore and staging deployment drills are not evidenced. | Perform and document restoration into a fresh MongoDB/project with ACL, record, revision and auth-session checks. |
 | AUTH-008 | MEDIUM | MISSING | Full production identity model is incomplete: no email verification, password reset tokens, account suspension administration, OAuth/OIDC, or the full seven-role authorization matrix. | Implement in dependency order with migration design and server-side permission tests. Do not claim complete production auth yet. |
 | AUTH-009 | LOW | PARTIAL | Rate limiting is in-memory per process. It is appropriate for the current single-process local topology but not distributed abuse protection. | Move counters to shared storage or a dedicated edge limiter when multi-process deployment exists. |
-| AUTH-010 | LOW | OPEN | MemoryStore does not enforce TTL in the background. Application-level expiry and opportunistic purges mitigate correctness, but memory growth remains possible in long-lived dev servers. | Optional periodic sweeper for MemoryStore or explicit dev-only warning. |
+| AUTH-010 | LOW | FIXED locally for correctness | MemoryStore now enforces TTL deterministically on collection activity, including earliest-date array semantics and invalid TTL rejection. It remains non-durable dev-only and has no background sweeper. | No production action; shared/durable expiry belongs to Mongo topology. |
 | DOC-001 | MEDIUM | OPEN | Some architecture/API docs still describe Hydro-era ownership and routes even though source of truth is standalone. | Rewrite or banner stale Hydro sections against current source. |
 
 ## Positive verified controls

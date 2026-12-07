@@ -1094,3 +1094,29 @@ test('catalog projection enforces mode filter, world, patternFamily, bestStars, 
     assert.equal(dpCatalog.items[0].bestStars, null);
     assert.equal(dpCatalog.items[0].progress, 'unattempted');
 });
+
+test('memory store enforces TTL expiry deterministically', async () => {
+    const store = new MemoryStore();
+    const sessions = store.collection('ttl.sessions') as any;
+    await sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+    await sessions.insertOne({ _id: 'expired', expiresAt: new Date(Date.now() - 1000), marker: true });
+    await sessions.insertOne({ _id: 'active', expiresAt: new Date(Date.now() + 60000), marker: true });
+
+    assert.equal(await sessions.findOne({ _id: 'expired' }), null);
+    assert.equal((await sessions.findOne({ _id: 'active' }))?.marker, true);
+    assert.equal(await sessions.countDocuments(), 1);
+    assert.deepEqual((await sessions.find().toArray()).map((doc: any) => doc._id), ['active']);
+
+    await sessions.updateOne({ _id: 'active' }, { $set: { expiresAt: new Date(Date.now() - 1000) } });
+    assert.equal(await sessions.countDocuments(), 0);
+
+    const delayed = store.collection('ttl.delayed') as any;
+    await delayed.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 30 });
+    await delayed.insertOne({ _id: 'within-ttl', expiresAt: new Date(Date.now() - 1000) });
+    await delayed.insertOne({ _id: 'beyond-ttl', expiresAt: new Date(Date.now() - 31000) });
+    assert.deepEqual((await delayed.find().sort({ _id: 1 }).toArray()).map((doc: any) => doc._id), ['within-ttl']);
+
+    await sessions.insertOne({ _id: 'array-ttl', expiresAt: [new Date(Date.now() + 60000), new Date(Date.now() - 1000)] });
+    assert.equal(await sessions.findOne({ _id: 'array-ttl' }), null);
+    await assert.rejects(() => sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: Number.NaN }), /finite non-negative/);
+});
