@@ -1,6 +1,7 @@
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'services/sql-worker/src'))
 from codenavi_sql.policy import _inspect, validate_sql
@@ -81,6 +82,15 @@ class PolicyTests(unittest.TestCase):
         with self.assertRaises(JudgeError) as err:
             validate_sql("SELECT id FROM orders", "postgresql", ("orders",), Limits(parse_ms=1))
         self.assertEqual(err.exception.code, "SQL_PARSER_TIMEOUT")
+
+    def test_author_fixture_validation_cache_reuses_identical_success(self):
+        import codenavi_sql.policy as policy
+        policy._validation_cache.clear()
+        source = "INSERT INTO orders (id, amount) VALUES (1, 1.25)"
+        with patch("subprocess.run", wraps=policy.subprocess.run) as run:
+            validate_sql(source, "postgresql", ("orders",), Limits(), purpose="seed")
+            validate_sql(source, "postgresql", ("orders",), Limits(), purpose="seed")
+        self.assertEqual(run.call_count, 1)
 
     def test_author_can_create_only_declared_table(self):
         _inspect("CREATE TABLE orders (id BIGINT, amount DECIMAL(12,2))", "postgresql", ["orders"], Limits(), "schema")
