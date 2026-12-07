@@ -851,6 +851,45 @@
     padding: 1px 5px;
     border-radius: var(--radius-xs);
 }
+.cn-auth-shell {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-5);
+    width: min(1120px, calc(100vw - 32px));
+    margin: var(--space-8) auto;
+}
+.cn-auth-card {
+    padding: var(--space-6);
+    min-width: 0;
+}
+.cn-auth-card h1,
+.cn-auth-card h2,
+.cn-auth-card h3 {
+    margin-top: 0;
+}
+.cn-auth-card .cn-form {
+    max-width: none;
+    padding: 0;
+    margin: 0;
+}
+.cn-auth-wide {
+    grid-column: 1 / -1;
+}
+.cn-auth-grid-inner {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-6);
+}
+.cn-form-error {
+    min-height: 1.4em;
+    margin: var(--space-3) 0 0;
+    color: var(--danger, #d84848);
+    font-size: var(--text-sm);
+}
+.cn-muted {
+    color: var(--muted);
+}
+
 /* Card tiers for later phases: elevated / flat / soft. */
 .cn-card {
     background: var(--panel);
@@ -908,6 +947,14 @@
     }
 }
 @media (max-width: 740px) {
+    .cn-auth-shell,
+    .cn-auth-grid-inner {
+        grid-template-columns: 1fr;
+    }
+    .cn-auth-shell {
+        width: calc(100vw - 24px);
+        margin: var(--space-5) auto;
+    }
     .cn-app {
         margin: 0;
         border: 0;

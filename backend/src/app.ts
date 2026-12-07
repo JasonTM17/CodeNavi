@@ -554,6 +554,7 @@ export function createApp(options: AppOptions = {}) {
                 pathname === '/codenavi/leaderboard' ||
                 pathname === '/codenavi/author' ||
                 pathname === '/codenavi/history' ||
+                pathname === '/codenavi/signin' ||
                 pathname === '/codenavi/contests/'
             ) {
                 await serveStaticFile(res, resolve(frontendDir, 'index.html'), 'no-store');
