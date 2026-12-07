@@ -15,7 +15,7 @@ no CI on a pushed exact SHA, no staging deploy, no backup/restore drill, and no 
 | Source check | VERIFIED | `npm run check`: 60 JS, 61 TS, 85 JSON |
 | Unit/backend tests | VERIFIED | `npm test`: 309/309 |
 | SQL worker tests | VERIFIED | `npm run test:sql`: 63/63 |
-| Mongo integration | VERIFIED locally | `npm run test:mongo`: lifecycle 9/9, Mongo auth 2/2, Mongo-backed HTTP fixture 16/16, readiness drill 1/1, worker-crash recovery drill 1/1, indexed 237-revision cursor drill 1/1, concurrent contest-registration drill 1/1 |
+| Mongo integration | VERIFIED locally | `npm run test:mongo`: lifecycle 10/10, Mongo auth 2/2, Mongo-backed HTTP fixture 16/16, readiness drill 1/1, worker-crash recovery drill 1/1, indexed 237-revision cursor drill 1/1, concurrent contest-registration drill 1/1 |
 | Chromium E2E | VERIFIED | `npm run test:e2e`: browser report 51/51 |
 | Auth UI smoke | VERIFIED | `AUTH_UI_SMOKE_PASS`, register HTTP 201 |
 | Production guard drill | VERIFIED locally | 11-case fail-closed env/queue-config boot matrix |
@@ -43,7 +43,7 @@ Detailed evidence: `docs/audit/auth-slice-verification.md`; queue slice evidence
 
 | Area | Status | Evidence / gap |
 | --- | --- | --- |
-| Mongo lifecycle integration | VERIFIED | 8/8 locally with MongoMemoryServer 7.0.24 |
+| Mongo lifecycle integration | VERIFIED locally | 10/10 with MongoMemoryServer 7.0.24, including queued-cancellation stale-task fencing |
 | Mongo auth integration | VERIFIED | 2/2: restart persistence/TTL index/concurrent uid allocation |
 | Main HTTP fixture | VERIFIED locally | same 16/16 HTTP flow runs against MongoStore in `test:mongo` as well as MemoryStore in unit mode |
 | System Design Crash Lab | VERIFIED | local unit/catalog + real E2E simulator submissions |
