@@ -658,7 +658,7 @@ try {
         try {
             const page = await context.newPage();
             observePage(page);
-            await page.goto(`${authInfo.origin}${base}/account`);
+            await page.goto(`${authInfo.origin}${base}/account?next=${encodeURIComponent('/leaderboard')}`);
             await page.getByRole('heading', { name: 'Đăng nhập hoặc tạo tài khoản', exact: true }).waitFor();
             await noOverflow(page);
             await page.setViewportSize({ width: 390, height: 844 });
@@ -674,10 +674,10 @@ try {
             await page.getByLabel('Tên hiển thị').fill('E2E Learner');
             await page.getByLabel(/Mật khẩu mới/).fill(password);
             await page.getByRole('button', { name: 'Tạo tài khoản', exact: true }).click();
-            await page.waitForURL(new RegExp(`${base}/history$`));
+            await page.waitForURL(new RegExp(`${base}/leaderboard$`));
             await page.locator('#cn-account').filter({ hasText: 'E2E Learner' }).waitFor();
 
-            await page.goto(`${authInfo.origin}${base}/account`);
+            await page.goto(`${authInfo.origin}${base}/account?next=${encodeURIComponent('/problems/1')}`);
             await page.getByRole('heading', { name: 'E2E Learner', exact: true }).waitFor();
             await page.getByLabel('Mật khẩu hiện tại').fill(password);
             await page.getByLabel(/Mật khẩu mới/).fill(replacement);
@@ -687,12 +687,18 @@ try {
             await page.getByLabel('Tên đăng nhập').fill(username);
             await page.getByLabel(/^Mật khẩu/).fill(replacement);
             await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
-            await page.waitForURL(new RegExp(`${base}/history$`));
+            await page.waitForURL(new RegExp(`${base}/problems/1$`));
             await page.locator('#cn-account').filter({ hasText: 'E2E Learner' }).waitFor();
 
             await page.goto(`${authInfo.origin}${base}/account`);
             await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click();
             await page.getByRole('heading', { name: 'Đăng nhập hoặc tạo tài khoản', exact: true }).waitFor();
+
+            await page.goto(`${authInfo.origin}${base}/account?next=${encodeURIComponent('//evil.example')}`);
+            await page.getByLabel('Tên đăng nhập').fill(username);
+            await page.getByLabel(/^Mật khẩu/).fill(replacement);
+            await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+            await page.waitForURL(new RegExp(`${base}/history$`));
             await page.close();
         } finally {
             await context.close();

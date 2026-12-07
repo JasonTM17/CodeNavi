@@ -21,6 +21,21 @@ async function refreshAndGo(path = '/history') {
     location.href = `${base}${path}`;
 }
 
+function postAuthPath() {
+    const next = new URLSearchParams(location.search).get('next');
+    if (!next || !next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return '/history';
+    const pathname = next.split(/[?#]/, 1)[0];
+    const internal = ['/', '/contests', '/leaderboard', '/author', '/history', '/account'].includes(pathname)
+        || /^\/problems\/\d+$/.test(pathname)
+        || /^\/contests\/[a-f0-9-]{36}$/.test(pathname);
+    return internal ? next : '/history';
+}
+
+function reauthenticationPath() {
+    const next = postAuthPath();
+    return `${base}/account${next === '/history' ? '' : `?next=${encodeURIComponent(next)}`}`;
+}
+
 export function renderAuthView(main) {
     const disposed = { value: false };
     const shell = el('section', { class: 'cn-auth-shell' });
@@ -34,7 +49,7 @@ export function renderAuthView(main) {
         try {
             const result = await api(action, body);
             notice(t(successMessage[0], successMessage[1]));
-            await refreshAndGo('/history');
+            await refreshAndGo(postAuthPath());
             return result;
         } catch (error) {
             notice(errorMessage(error), true);
@@ -130,7 +145,7 @@ export function renderAuthView(main) {
                 change.disabled = true;
                 try {
                     await api('/auth/password/change', { currentPassword: currentPassword.value, newPassword: newPassword.value });
-                    location.href = `${base}/account`;
+                    location.href = reauthenticationPath();
                 } catch (error) {
                     notice(errorMessage(error), true);
                     change.disabled = false;

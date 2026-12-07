@@ -37,7 +37,7 @@ Detailed evidence: `docs/audit/auth-slice-verification.md`; queue slice evidence
 | Production boot guards | VERIFIED locally | 11-case env/port/mongo/devLocal/secret/queue-config fail-closed matrix |
 | Bootstrap admin | VERIFIED | created only from explicit `CODENAVI_BOOTSTRAP_ADMIN_PASSWORD` in covered test |
 | `/readyz` readiness | VERIFIED locally | Mongo 200 path plus dependency-loss 503 drill |
-| `/account` UX | VERIFIED | 51/51 E2E includes register/password rotation/login/logout at desktop and 390px |
+| `/account` UX | VERIFIED | 51/51 E2E includes register/password rotation/login/logout at desktop and 390px, safe internal `?next=` post-auth redirects, and external-target fallback to `/history` |
 | Full production identity | MISSING | email verification/reset, suspension administration, OAuth/OIDC, full seven-role matrix |
 
 ## Judging pillars
