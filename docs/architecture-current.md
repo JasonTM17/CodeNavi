@@ -19,9 +19,10 @@ backend/src/app.ts  createApp(): node:http server
   ▼
 CodeNaviService (modules/core/codenavi-service.ts)
   ├─ process-local executor registry: capabilities Map<"mode:runtime", Executor>
-  ├─ in-process worker: drainQueue() claims tasks (concurrency 1–8) + 5 s reconcile()
+  ├─ in-process worker: drainQueue() atomically claims tasks by priority then FIFO (concurrency 1–8) + 5 s reconcile()
   ├─ lease/heartbeat fencing: generation, attemptId, leaseHash/leaseUntil, sequence
   ├─ finalizer: fences wrong attempt / expired lease / stale sequence; cleanupPending blocks rejudge
+  ├─ admission: atomic process-local global/per-user capacity reservations + active-record quotas
   └─ idempotency operations: unique (domain,uid,purpose,keyHash), fingerprint, recovery
   ▼
 Store (repositories/store.ts): MemoryStore (dev) | MongoStore (prod)
@@ -58,6 +59,6 @@ Executors (registered at start(), all must be verified + cancellationSafe + sha2
 ## Known current limitations
 
 - GoJudge certification is absent locally and SQL Linux isolation is unverified; only trusted fixture/local development evidence exists here.
-- Mongo concurrency / fault injection, cancellation orphans, distributed quotas: no live evidence.
+- Mongo fault injection, cancellation orphans, distributed quotas: no live evidence. Priority/FIFO atomic claiming and single-process quota serialization have local regression evidence only.
 - Validation orphan claims have no auto-expiry; recovery needs a trusted cleanup-ack workflow.
 - Process-local capabilities; no heartbeat registry for multi-process.

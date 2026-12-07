@@ -39,6 +39,7 @@ export interface AppOptions {
     concurrency?: number;
     leaseMs?: number;
     maxPending?: number;
+    maxPendingPerUser?: number;
     rootDir?: string;
     frontendDir?: string;
     problemsDir?: string;
@@ -135,6 +136,7 @@ export function createApp(options: AppOptions = {}) {
         concurrency: options.concurrency ?? 2,
         leaseMs: options.leaseMs ?? 30000,
         maxPending: options.maxPending ?? 1000,
+        maxPendingPerUser: options.maxPendingPerUser ?? 10,
     });
 
     const auth = new AuthService(store, options.sessionSecret);

@@ -30,6 +30,7 @@ export interface CoreConfig {
     concurrency?: number;
     leaseMs?: number;
     maxPending?: number;
+    maxPendingPerUser?: number;
 }
 
 const nativeStatus: Record<string, number> = {
@@ -71,6 +72,10 @@ export class CodeNaviService {
     private reconcileInterval: ReturnType<typeof setInterval> | null = null;
     private activeWorkers = new Set<Promise<void>>();
     private profileTouchCache = new Map<string, number>();
+    private admissionLock: Promise<void> = Promise.resolve();
+    private admissionReservations = 0;
+    private userAdmissionLocks = new Map<string, Promise<void>>();
+    private userAdmissionReservations = new Map<string, number>();
     private destroyed = false;
 
     public readonly store: Store;
@@ -157,6 +162,37 @@ export class CodeNaviService {
         this.drainTimer.unref?.();
     }
 
+    private async withAdmissionLock<T>(action: () => Promise<T>): Promise<T> {
+        const run = this.admissionLock.then(action);
+        this.admissionLock = run.then(
+            () => undefined,
+            () => undefined,
+        );
+        return run;
+    }
+
+    private releaseAdmissionReservation(key: string) {
+        this.admissionReservations = Math.max(0, this.admissionReservations - 1);
+        const remaining = Math.max(0, (this.userAdmissionReservations.get(key) || 0) - 1);
+        if (remaining) this.userAdmissionReservations.set(key, remaining);
+        else this.userAdmissionReservations.delete(key);
+    }
+
+    private async withUserAdmissionLock<T>(key: string, action: () => Promise<T>): Promise<T> {
+        const previous = this.userAdmissionLocks.get(key) || Promise.resolve();
+        const run = previous.then(action);
+        const tail = run.then(
+            () => undefined,
+            () => undefined,
+        );
+        this.userAdmissionLocks.set(key, tail);
+        try {
+            return await run;
+        } finally {
+            if (this.userAdmissionLocks.get(key) === tail) this.userAdmissionLocks.delete(key);
+        }
+    }
+
     async drainQueue() {
         if (!this.config.worker || this.destroyed) return;
         const maxConcurrency = Math.max(1, Math.min(8, this.config.concurrency || 1));
@@ -164,7 +200,7 @@ export class CodeNaviService {
             const task = await this.queue.findOneAndUpdate(
                 { type: 'codenavi', status: 'pending' },
                 { $set: { status: 'claimed', claimedAt: date() } },
-                { returnDocument: 'after' },
+                { returnDocument: 'after', sort: { priority: 1, createdAt: 1 } },
             );
             if (!task) break;
             const work = (async () => {
@@ -1062,69 +1098,98 @@ export class CodeNaviService {
             domain.fail('CUSTOM_INPUT_NOT_CERTIFIED', 503);
         }
         if (!operation) {
-            const pending = await this.records.countDocuments({
-                'codenavi.lifecycle': { $in: domain.ACTIVE },
+            const reservationKey = `${domainId}:${uid}`;
+            await this.withUserAdmissionLock(reservationKey, async () => {
+                operation = await this.operations.findOne({ domainId, uid, purpose, keyHash });
+                if (operation) return;
+                let reserved = false;
+                try {
+                    await this.withAdmissionLock(async () => {
+                        const activeFilter = { 'codenavi.lifecycle': { $in: domain.ACTIVE } };
+                        const pendingOperationFilter = { pendingRecord: { $exists: true } };
+                        const [pending, userPending, pendingOperations, userPendingOperations] = await Promise.all([
+                            this.records.countDocuments(activeFilter),
+                            this.records.countDocuments({ domainId, uid, ...activeFilter }),
+                            this.operations.countDocuments(pendingOperationFilter),
+                            this.operations.countDocuments({ domainId, uid, ...pendingOperationFilter }),
+                        ]);
+                        if (pending + pendingOperations + this.admissionReservations >= (this.config.maxPending || 1000)) domain.fail('QUEUE_OVERLOADED', 429);
+                        if (userPending + userPendingOperations + (this.userAdmissionReservations.get(reservationKey) || 0) >= Math.max(1, this.config.maxPendingPerUser || 10)) {
+                            domain.fail('USER_QUEUE_QUOTA_EXCEEDED', 429);
+                        }
+                        this.admissionReservations += 1;
+                        this.userAdmissionReservations.set(reservationKey, (this.userAdmissionReservations.get(reservationKey) || 0) + 1);
+                        reserved = true;
+                    });
+                    const now = date();
+                    const recordId = new ObjectId();
+                    const record = {
+                        _id: recordId,
+                        domainId,
+                        pid: request.problemId,
+                        uid,
+                        lang: request.runtimeId,
+                        code: request.source,
+                        status: STATUS.STATUS_WAITING,
+                        score: 0,
+                        time: 0,
+                        memory: 0,
+                        judgeTexts: [],
+                        compilerTexts: [],
+                        testCases: [],
+                        judger: null,
+                        judgeAt: null,
+                        rejudged: false,
+                        codenavi: {
+                            contractVersion: CONTRACT_VERSION,
+                            purpose,
+                            mode: revision.manifest.mode,
+                            runtimeId: request.runtimeId,
+                            revisionId: revision._id,
+                            revisionDigest: revision.digest,
+                            ...(purpose === 'run' ? { runKind: custom ? 'custom' : 'samples' } : {}),
+                            ...(custom
+                                ? {
+                                      customInput: execution.customInput,
+                                      customInputDigest: domain.digest(execution.customInput),
+                                  }
+                                : {}),
+                            lifecycle: 'queued',
+                            generation: 1,
+                            attemptId: randomUUID(),
+                            sequence: 0,
+                            retryCount: 0,
+                            createdAt: now,
+                            updatedAt: now,
+                            requestFingerprint: fingerprint,
+                        },
+                    };
+                    try {
+                        await this.operations.insertOne({
+                            domainId,
+                            uid,
+                            purpose,
+                            keyHash,
+                            fingerprint,
+                            recordId,
+                            pendingRecord: record,
+                            createdAt: now,
+                        });
+                    } catch (error: any) {
+                        if (error.code !== 11000) throw error;
+                    }
+                    if (reserved) {
+                        this.releaseAdmissionReservation(reservationKey);
+                        reserved = false;
+                    }
+                    operation = await this.operations.findOne({ domainId, uid, purpose, keyHash });
+                    if (operation) await this.materializeOperation(operation);
+                } finally {
+                    if (reserved) this.releaseAdmissionReservation(reservationKey);
+                }
             });
-            if (pending >= (this.config.maxPending || 1000)) domain.fail('QUEUE_OVERLOADED', 429);
-            const now = date();
-            const recordId = new ObjectId();
-            const record = {
-                _id: recordId,
-                domainId,
-                pid: request.problemId,
-                uid,
-                lang: request.runtimeId,
-                code: request.source,
-                status: STATUS.STATUS_WAITING,
-                score: 0,
-                time: 0,
-                memory: 0,
-                judgeTexts: [],
-                compilerTexts: [],
-                testCases: [],
-                judger: null,
-                judgeAt: null,
-                rejudged: false,
-                codenavi: {
-                    contractVersion: CONTRACT_VERSION,
-                    purpose,
-                    mode: revision.manifest.mode,
-                    runtimeId: request.runtimeId,
-                    revisionId: revision._id,
-                    revisionDigest: revision.digest,
-                    ...(purpose === 'run' ? { runKind: custom ? 'custom' : 'samples' } : {}),
-                    ...(custom
-                        ? {
-                              customInput: execution.customInput,
-                              customInputDigest: domain.digest(execution.customInput),
-                          }
-                        : {}),
-                    lifecycle: 'queued',
-                    generation: 1,
-                    attemptId: randomUUID(),
-                    sequence: 0,
-                    retryCount: 0,
-                    createdAt: now,
-                    updatedAt: now,
-                    requestFingerprint: fingerprint,
-                },
-            };
-            try {
-                await this.operations.insertOne({
-                    domainId,
-                    uid,
-                    purpose,
-                    keyHash,
-                    fingerprint,
-                    recordId,
-                    pendingRecord: record,
-                    createdAt: now,
-                });
-            } catch (error: any) {
-                if (error.code !== 11000) throw error;
-            }
-            operation = await this.operations.findOne({ domainId, uid, purpose, keyHash });
         }
+        if (!operation) domain.fail('SUBMISSION_RECOVERY_PENDING', 503);
         if (operation.fingerprint !== fingerprint) domain.fail('IDEMPOTENCY_CONFLICT', 409);
         await this.materializeOperation(operation);
         const record = await this.records.findOne({ _id: operation.recordId, domainId, uid });

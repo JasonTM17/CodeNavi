@@ -140,6 +140,31 @@ describe('Mongo-backed CodeNavi lifecycle (trusted executor only)', { concurrenc
         };
     });
 
+    it('Mongo queue claiming honors priority ordering and never double-claims concurrent workers', async () => {
+        const tasks = store.collection('tasks');
+        await tasks.insertOne({ _id: new ObjectId(), type: 'codenavi', status: 'pending', rid: new ObjectId(), domainId: databaseName, generation: 1, priority: 0, createdAt: new Date(1000) });
+        await tasks.insertOne({ _id: new ObjectId(), type: 'codenavi', status: 'pending', rid: new ObjectId(), domainId: databaseName, generation: 1, priority: 0, createdAt: new Date(2000) });
+        const priorityId = new ObjectId();
+        await tasks.insertOne({ _id: priorityId, type: 'codenavi', status: 'pending', rid: new ObjectId(), domainId: databaseName, generation: 1, priority: -20, createdAt: new Date(3000) });
+
+        const [first, second] = await Promise.all([
+            tasks.findOneAndUpdate(
+                { type: 'codenavi', status: 'pending' },
+                { $set: { status: 'claimed', claimedAt: new Date() } },
+                { returnDocument: 'after', sort: { priority: 1, createdAt: 1 } },
+            ),
+            tasks.findOneAndUpdate(
+                { type: 'codenavi', status: 'pending' },
+                { $set: { status: 'claimed', claimedAt: new Date() } },
+                { returnDocument: 'after', sort: { priority: 1, createdAt: 1 } },
+            ),
+        ]);
+        assert.ok(first);
+        assert.ok(second);
+        assert.notEqual(String(first._id), String(second._id));
+        assert.equal(String(first.priority === -20 ? first._id : second._id), String(priorityId));
+    });
+
     it('validates, publishes, and executes queued tasks into persisted Mongo records', async () => {
         const saved = await service.submit('school', 3, 'submit', body);
         const task = await nextTask();

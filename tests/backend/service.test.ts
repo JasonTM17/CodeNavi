@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { MemoryStore } from '../../backend/src/repositories/store.ts';
+import { MemoryStore, ObjectId } from '../../backend/src/repositories/store.ts';
 import { CodeNaviService } from '../../backend/src/modules/core/codenavi-service.ts';
 import { STATUS } from '../../backend/src/domain/constants.ts';
 
@@ -72,6 +72,103 @@ test('concurrent same-key requests produce one record and one queue entry', asyn
     assert.equal(coll('task').docs.length, 1);
     assert.equal(coll('codenavi.operations').docs.length, 1);
     assert.equal(coll('codenavi.operations').docs[0].pendingRecord, undefined);
+});
+
+test('same-key concurrent replay is not rejected by its own in-flight quota reservation', async () => {
+    const { service, body } = await ready();
+    service.config.maxPendingPerUser = 1;
+    const attempts = await Promise.allSettled(Array.from({ length: 2 }, () => service.submit('one', 3, 'submit', body)));
+    assert.ok(attempts.every((result) => result.status === 'fulfilled'), JSON.stringify(attempts.map((result) => result.status === 'rejected' ? result.reason?.code : 'ok')));
+    const [first, second] = attempts.map((result) => (result as PromiseFulfilledResult<any>).value);
+    assert.equal(first.recordId, second.recordId);
+});
+
+test('memory store findOneAndUpdate honors priority and creation-time sort', async () => {
+    const store = new MemoryStore();
+    const tasks = store.collection('sort.tasks') as any;
+    await tasks.insertOne({ _id: 'submit-older', status: 'pending', priority: 0, createdAt: new Date(1000) });
+    await tasks.insertOne({ _id: 'run-priority', status: 'pending', priority: -20, createdAt: new Date(3000) });
+    await tasks.insertOne({ _id: 'submit-newer', status: 'pending', priority: 0, createdAt: new Date(2000) });
+
+    const first = await tasks.findOneAndUpdate(
+        { status: 'pending' },
+        { $set: { status: 'claimed' } },
+        { returnDocument: 'after', sort: { priority: 1, createdAt: 1 } },
+    );
+    assert.equal(first._id, 'run-priority');
+    const second = await tasks.findOneAndUpdate(
+        { status: 'pending' },
+        { $set: { status: 'claimed' } },
+        { returnDocument: 'after', sort: { priority: 1, createdAt: 1 } },
+    );
+    assert.equal(second._id, 'submit-older');
+});
+
+test('drainQueue claims through the priority/createdAt index ordering', async () => {
+    const { service } = await setup();
+    let seenOptions: any;
+    const original = service.queue.findOneAndUpdate.bind(service.queue);
+    service.queue.findOneAndUpdate = async (filter: any, update: any, options: any) => {
+        seenOptions = options;
+        return null;
+    };
+    service.config.worker = true;
+    try {
+        await service.drainQueue();
+    } finally {
+        service.queue.findOneAndUpdate = original;
+        service.config.worker = false;
+    }
+    assert.deepEqual(seenOptions?.sort, { priority: 1, createdAt: 1 });
+});
+
+test('per-user active queue quota is enforced under concurrent distinct submissions', async () => {
+    const { service, coll, body } = await ready();
+    service.config.maxPendingPerUser = 2;
+    const attempts = await Promise.allSettled(Array.from({ length: 6 }, (_, index) =>
+        service.submit('one', 3, 'submit', { ...body, idempotencyKey: `quota-operation-${index}` }),
+    ));
+    assert.equal(attempts.filter((result) => result.status === 'fulfilled').length, 2, JSON.stringify(attempts.map((result) => result.status === 'rejected' ? String(result.reason?.message || result.reason) : 'ok')));
+    const rejected = attempts.filter((result) => result.status === 'rejected') as PromiseRejectedResult[];
+    assert.equal(rejected.length, 4);
+    assert.ok(rejected.every((result) => result.reason?.code === 'USER_QUEUE_QUOTA_EXCEEDED'));
+    assert.equal(coll('record').docs.length, 2);
+    assert.equal(coll('task').docs.length, 2);
+});
+
+test('global active queue cap is enforced across concurrent users', async () => {
+    const { service, coll, body } = await ready();
+    service.config.maxPending = 2;
+    service.config.maxPendingPerUser = 10;
+    const attempts = await Promise.allSettled(Array.from({ length: 6 }, (_, index) =>
+        service.submit('one', 10 + index, 'submit', { ...body, idempotencyKey: `global-operation-${index}` }),
+    ));
+    assert.equal(attempts.filter((result) => result.status === 'fulfilled').length, 2);
+    const rejected = attempts.filter((result) => result.status === 'rejected') as PromiseRejectedResult[];
+    assert.equal(rejected.length, 4);
+    assert.ok(rejected.every((result) => result.reason?.code === 'QUEUE_OVERLOADED'));
+    assert.equal(coll('record').docs.length, 2);
+    assert.equal(coll('task').docs.length, 2);
+});
+
+test('durable pending operation snapshots consume per-user admission quota', async () => {
+    const { service, coll, body } = await ready();
+    service.config.maxPendingPerUser = 1;
+    await coll('codenavi.operations').insertOne({
+        domainId: 'one',
+        uid: 3,
+        purpose: 'submit',
+        keyHash: 'recovery-reservation',
+        fingerprint: 'recovery-fingerprint',
+        recordId: new ObjectId(),
+        pendingRecord: { codenavi: { lifecycle: 'queued' } },
+        createdAt: new Date(),
+    });
+    await assert.rejects(
+        service.submit('one', 3, 'submit', { ...body, idempotencyKey: 'quota-after-recovery' }),
+        (error: any) => error?.code === 'USER_QUEUE_QUOTA_EXCEEDED',
+    );
+    assert.equal(coll('record').docs.length, 0);
 });
 
 test('same key with a changed source conflicts and retains original snapshot', async () => {

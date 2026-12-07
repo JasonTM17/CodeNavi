@@ -10,6 +10,14 @@ const environment = process.env.CODENAVI_ENV || process.env.NODE_ENV || 'develop
 if (!['development', 'test', 'staging', 'production'].includes(environment)) throw new Error('Invalid CODENAVI_ENV/NODE_ENV');
 const production = environment === 'production' || environment === 'staging';
 
+function optionalPositiveInt(name: string, maximum = Number.MAX_SAFE_INTEGER, minimum = 1): number | undefined {
+    const raw = process.env[name];
+    if (raw === undefined || raw === '') return undefined;
+    const value = Number(raw);
+    if (!Number.isSafeInteger(value) || value < minimum || value > maximum) throw new Error(`Invalid ${name}`);
+    return value;
+}
+
 if (!Number.isSafeInteger(port) || port < 1 || port > 65535) throw new Error('Invalid PORT');
 if (production) {
     if (!mongoUrl) throw new Error('Production requires CODENAVI_MONGO_URL');
@@ -29,6 +37,10 @@ const app = createApp({
     bootstrapAdminPassword: process.env.CODENAVI_BOOTSTRAP_ADMIN_PASSWORD || undefined,
     seedProblems: devLocal || process.env.CODENAVI_SEED_PROBLEMS === '1',
     worker: process.env.CODENAVI_WORKER !== '0',
+    concurrency: optionalPositiveInt('CODENAVI_JUDGE_CONCURRENCY', 8),
+    leaseMs: optionalPositiveInt('CODENAVI_LEASE_MS', 120000, 10000),
+    maxPending: optionalPositiveInt('CODENAVI_MAX_PENDING'),
+    maxPendingPerUser: optionalPositiveInt('CODENAVI_MAX_PENDING_PER_USER'),
     goJudge: process.env.CODENAVI_GOJUDGE_URL
         ? {
               enabled: true,

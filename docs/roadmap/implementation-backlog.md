@@ -26,7 +26,7 @@ Status vocabulary: VERIFIED / PARTIAL / MISSING / BLOCKED / NOT_APPLICABLE.
 | G2 | GoJudge-backed Design Pattern execution + `P04_PATTERN_MATRIX` attestation; fail-closed production (requires `GO_JUDGE_URL`) | G1 | BLOCKED (local corpus only: 60 ref AC + 60 run AC + 120 mutants WA) | Pattern matrix green via GoJudge |
 | G3 | Cancellation safety: abort → real executor cleanup, `cleanupPending` fence, rejudge blocked until cleanup acknowledged | G1 | PARTIAL (fence logic implemented in service; live evidence missing) | Fault-injection drill: kill worker mid-run, verify fence + no rejudge |
 | G4 | Custom algorithm Run certification (`customRunVerified`, 64 KiB input bound, `verdict:null`, no solved/progress increments) | G1 | BLOCKED (unit/fixture only; never enables production capability) | Native runtime evidence covering custom execution, output isolation, cleanup |
-| G5 | Performance: judge latency/memory under load, queue backpressure (`QUEUE_OVERLOADED` at maxPending), concurrency 1–8 tuning | G1, S1 | MISSING | Load test report with p50/p99 |
+| G5 | Performance: judge latency/memory under load, queue backpressure (`QUEUE_OVERLOADED` at maxPending), concurrency 1–8 tuning | G1, S1 | PARTIAL (trusted no-op scheduler benchmark only; real runtime evidence blocked by G1) | Load test report with p50/p99 under certified executor |
 
 ## Phase 3 — SQL live verification & isolation
 
@@ -42,8 +42,9 @@ Status vocabulary: VERIFIED / PARTIAL / MISSING / BLOCKED / NOT_APPLICABLE.
 |---|---|---|---|---|
 | S1 | Reconciler + lease/heartbeat loop: claim fences, generation/attempt/lease tokens, sequence monotonicity, late-callback rejection | F3 | PARTIAL (implemented; Mongo concurrency/fault injection not run) | Kill-process drill; duplicate enqueue/reservation reconciliation |
 | S2 | Cancellation & orphan cleanup end-to-end (cancel fences result, executor cleanup, `cleanupPending` handling) | S1, G3 | BLOCKED (listed as requiring live evidence in api-contracts) | Cancel during each lifecycle stage |
-| S3 | Idempotency & operations: unique (domain,user,purpose,keyHash), fingerprint conflict 409, recovery (`SUBMISSION_RECOVERY_PENDING`), rejudge with explicit revision selection | S1 | PARTIAL | Concurrent same-key submits; changed-body 409 |
+| S3 | Idempotency & operations: unique (domain,user,purpose,keyHash), fingerprint conflict 409, recovery (`SUBMISSION_RECOVERY_PENDING`), rejudge with explicit revision selection | S1 | PARTIAL (concurrent same-key and changed-body regressions green locally; distributed evidence pending) | Concurrent same-key submits; changed-body 409 |
 | S4 | Distributed quotas / multi-process dispatcher: capability heartbeats + shared registry + routing validation (single-process co-location is the only supported topology today) | S1 | BLOCKED (explicitly not operational) | Two-process deploy with heartbeat registry |
+| S4a | Single-process admission fairness: priority/FIFO claiming, global backpressure, per-user active quota | S1, S3 | VERIFIED locally at R1 for co-located process; not a distributed control | Memory and Mongo atomic-claim regressions; concurrent same-user quota regression |
 | S5 | Replay-safe projections: contest scoreboard & practice leaderboard recomputed from finished submit records; freeze; registration cutoff; concurrent registration drill | F3 | PARTIAL (projection implemented; concurrent Mongo registration drill not run) | Drill + replay determinism check |
 | S6 | Authoring pipeline hardening: draft→validate (double reference + mutants, `validationActive` claim)→publish (certificate + digest + publication lock)→archive; cursor pagination beyond 100 revisions; import/export ZIP bounds | F3, G2 | PARTIAL (unit-tested against doubles; native Mongo index/perf unproven) | Live Mongo authoring E2E incl. 237-revision traversal |
 

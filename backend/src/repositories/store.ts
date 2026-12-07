@@ -25,7 +25,7 @@ export interface CollectionLike<T = any> {
     findOneAndUpdate(
         filter: Record<string, any>,
         update: Record<string, any>,
-        options?: { returnDocument?: 'before' | 'after'; upsert?: boolean },
+        options?: { returnDocument?: 'before' | 'after'; upsert?: boolean; sort?: Record<string, 1 | -1> },
     ): Promise<T | null>;
     countDocuments(filter?: Record<string, any>): Promise<number>;
     deleteMany(filter: Record<string, any>): Promise<{ deletedCount?: number }>;
@@ -101,6 +101,14 @@ function compareValues(a: any, b: any): number {
     if (va === undefined || va === null) return -1;
     if (vb === undefined || vb === null) return 1;
     return va < vb ? -1 : 1;
+}
+
+function compareBySort(a: any, b: any, sort: Record<string, 1 | -1> = {}): number {
+    for (const [path, direction] of Object.entries(sort)) {
+        const compared = compareValues(getPath(a, path), getPath(b, path));
+        if (compared !== 0) return direction === 1 ? compared : -compared;
+    }
+    return 0;
 }
 
 function isPlainConditionObject(expected: any): boolean {
@@ -303,9 +311,14 @@ export class MemoryCollection<T = any> implements CollectionLike<T> {
     async findOneAndUpdate(
         filter: Record<string, any>,
         update: Record<string, any>,
-        options: { returnDocument?: 'before' | 'after'; upsert?: boolean } = {},
+        options: { returnDocument?: 'before' | 'after'; upsert?: boolean; sort?: Record<string, 1 | -1> } = {},
     ): Promise<T | null> {
-        let target = this.docs.find((d) => matchesFilter(d, filter));
+        let target: any;
+        if (options.sort) {
+            target = this.docs.filter((d) => matchesFilter(d, filter)).sort((a, b) => compareBySort(a, b, options.sort))[0];
+        } else {
+            target = this.docs.find((d) => matchesFilter(d, filter));
+        }
         if (!target) {
             if (!options.upsert) return null;
             target = {};

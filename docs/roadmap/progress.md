@@ -13,15 +13,15 @@ no CI on a pushed exact SHA, no staging deploy, no backup/restore drill, and no 
 | --- | --- | --- |
 | Build | VERIFIED | `npm run build` exit 0 |
 | Source check | VERIFIED | `npm run check`: 59 JS, 55 TS, 85 JSON |
-| Unit/backend tests | VERIFIED | `npm test`: 297/297 |
+| Unit/backend tests | VERIFIED | `npm test`: 303/303 |
 | SQL worker tests | VERIFIED | `npm run test:sql`: 63/63 |
-| Mongo integration | VERIFIED | `npm run test:mongo`: lifecycle 8/8, Mongo auth 2/2, HTTP fixture 16/16 |
+| Mongo integration | VERIFIED | `npm run test:mongo`: lifecycle 9/9, Mongo auth 2/2, HTTP fixture 16/16 |
 | Chromium E2E | VERIFIED | `npm run test:e2e`: browser report 51/51 |
 | Auth UI smoke | VERIFIED | `AUTH_UI_SMOKE_PASS`, register HTTP 201 |
 | Production guard drill | VERIFIED | missing production Mongo URL fails boot with expected error |
 | GoJudge/pattern live certification | BLOCKED | deliberate fail-closed gate; no local GoJudge/attestation |
 
-Detailed evidence: `docs/audit/auth-slice-verification.md`.
+Detailed evidence: `docs/audit/auth-slice-verification.md`; queue slice evidence: `docs/audit/queue-reliability-performance.md`.
 
 ## Auth & session slice
 
@@ -51,7 +51,7 @@ Detailed evidence: `docs/audit/auth-slice-verification.md`.
 | SQL worker policy | VERIFIED | 63/63 local Python tests |
 | SQL live Linux isolation | BLOCKED | requires Linux socket/no-network/container cleanup drills |
 | Algorithm GoJudge isolation | BLOCKED | `go-judge` absent locally; production capability must remain fail-closed |
-| Judge performance/backpressure | MISSING | no p50/p99 latency/memory evidence under load |
+| Judge performance/backpressure | PARTIAL | scheduler-overhead benchmark exists (`docs/audit/queue-reliability-performance.md`); real GoJudge/runtime load evidence remains blocked by G1 |
 
 ## Core service & scheduler
 
@@ -60,6 +60,8 @@ Detailed evidence: `docs/audit/auth-slice-verification.md`.
 | Executor registry and capability gating | VERIFIED | fail-closed registration requirements in unit coverage |
 | Lease/generation/sequence fencing | PARTIAL | unit regressions pass; live fault injection pending |
 | Idempotent finalization | PARTIAL | unit regressions pass; distributed worker evidence pending |
+| Priority/FIFO queue claiming | VERIFIED locally | memory regression plus MongoMemoryServer concurrent-claim proof; production load unproven |
+| Per-user admission quota | PARTIAL | single-process concurrent global/per-user reservation regressions pass; distributed quota remains blocked |
 | Cancellation/orphan cleanup | PARTIAL | fences implemented; no live worker-kill drill |
 | Contest/leaderboard replay projections | PARTIAL | replay-safe implementation and tests; large-scale live drill pending |
 | Multi-process dispatcher | BLOCKED | process-local capabilities; needs shared registry/heartbeats |
