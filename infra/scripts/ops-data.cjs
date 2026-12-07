@@ -32,15 +32,17 @@ const { ACTIVE } = require('../../backend/src/domain/validation.cjs');
             .collection('codenavi.revisions')
             .countDocuments({ $or: [{ validationActive: true }, { validationCleanupPending: true }] });
         const collections = [
-            'users',
             'problems',
             'records',
             'bookmarks',
+            'tasks',
             'codenavi.revisions',
             'codenavi.operations',
             'codenavi.publications',
             'codenavi.audit',
-            'codenavi.tasks',
+            'codenavi.auth.users',
+            'codenavi.auth.sessions',
+            'codenavi.auth.counters',
         ];
         const counts = {};
         for (const name of collections) counts[name] = await db.collection(name).countDocuments();
