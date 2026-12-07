@@ -17,6 +17,8 @@ import { handleLiveContestApi } from './modules/contest/live-routes.ts';
 import { handleProblemApi } from './modules/problems/routes.ts';
 import { handleSubmissionApi } from './modules/submissions/routes.ts';
 import { handleAuthoringApi } from './modules/authoring/routes.ts';
+import { IdentityService, type PasswordMailer } from './modules/identity/identity-service.ts';
+import { handleIdentityApi } from './modules/identity/routes.ts';
 
 const require = createRequire(import.meta.url);
 const domain = require('./domain/validation.cjs');
@@ -39,6 +41,12 @@ export interface AppOptions {
     patternJudge?: PatternPluginConfig;
     sql?: SqlConfig;
     authenticate?: (req: IncomingMessage) => Promise<AuthUser | null> | AuthUser | null;
+    secureCookies?: boolean;
+    trustProxy?: boolean;
+    sessionTtlMs?: number;
+    sessionRotateMs?: number;
+    bootstrapAdmin?: { email: string; password: string; name?: string };
+    mailer?: PasswordMailer;
 }
 
 const MIME_TYPES: Record<string, string> = {
@@ -121,37 +129,104 @@ export function createApp(options: AppOptions = {}) {
         maxPending: options.maxPending ?? 1000,
     });
 
+    const identity = new IdentityService(
+        store.collection('codenavi.identity.users'),
+        store.collection('codenavi.identity.sessions'),
+        store.collection('codenavi.identity.tokens'),
+        { sessionTtlMs: options.sessionTtlMs, sessionRotateMs: options.sessionRotateMs },
+    );
     const sessions = new Map<string, SessionState>();
     const rateLimiter = new SlidingRateLimiter();
     const cleanups: Array<() => Promise<void> | void> = [];
+    const secureCookies = options.secureCookies ?? false;
+    const memorySessionTtlMs = 24 * 60 * 60 * 1000;
 
-    function getOrCreateSession(req: IncomingMessage): { session: SessionState; isNew: boolean } {
-        const cookies = parseCookies(req.headers.cookie);
-        const sid = cookies.codenavi_sid;
-        if (sid && sessions.has(sid)) {
-            return { session: sessions.get(sid)!, isNew: false };
+    function sessionCookie(sid: string, maxAgeSeconds = identity.sessionTtlSeconds): string {
+        const parts = [
+            `codenavi_sid=${sid}`,
+            'HttpOnly',
+            'SameSite=Lax',
+            'Path=/',
+            `Max-Age=${Math.max(0, Math.floor(maxAgeSeconds))}`,
+        ];
+        if (secureCookies) parts.push('Secure');
+        return parts.join('; ');
+    }
+
+    function clearSessionCookie(): string {
+        return `codenavi_sid=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secureCookies ? '; Secure' : ''}`;
+    }
+
+    function clientAddress(req: IncomingMessage): string {
+        if (options.trustProxy) {
+            const forwarded = req.headers['x-forwarded-for'];
+            const first = Array.isArray(forwarded) ? forwarded[0] : forwarded;
+            if (first) return first.split(',')[0].trim().slice(0, 120);
         }
+        return req.socket.remoteAddress || 'unknown';
+    }
+
+    function createMemorySession(): SessionState {
         const newSid = randomBytes(24).toString('hex');
+        if (sessions.size >= 10000) {
+            const oldest = sessions.keys().next().value;
+            if (oldest) sessions.delete(oldest);
+        }
         const created: SessionState = {
             sid: newSid,
             domainId,
             csrfToken: randomBytes(32).toString('hex'),
             user: devLocal ? buildUser(1, 'Dev Engineer', 'admin') : buildUser(0, 'Guest', 'guest'),
+            expiresAt: new Date(Date.now() + memorySessionTtlMs),
+            persistent: false,
         };
         sessions.set(newSid, created);
-        return { session: created, isNew: true };
+        return created;
     }
 
     async function resolveSession(req: IncomingMessage): Promise<{ session: SessionState; setCookieHeader?: string }> {
-        const { session, isNew } = getOrCreateSession(req);
+        const cookies = parseCookies(req.headers.cookie);
+        const sid = cookies.codenavi_sid;
+        let session: SessionState | undefined;
+        let setCookieHeader: string | undefined;
+
+        if (sid) {
+            const memory = sessions.get(sid);
+            if (memory && (!memory.expiresAt || memory.expiresAt.getTime() > Date.now())) {
+                session = memory;
+            } else if (memory) {
+                sessions.delete(sid);
+            }
+
+            // Embedded deployments may provide their own principal. In that mode
+            // the memory session remains the integration boundary; CodeNavi's
+            // persistent identity store is intentionally bypassed.
+            if (!session && !options.authenticate) {
+                const persisted = await identity.resolveSession(domainId, sid);
+                if (persisted) {
+                    session = {
+                        sid: persisted.sid,
+                        domainId,
+                        csrfToken: persisted.csrfToken,
+                        user: persisted.user,
+                        expiresAt: persisted.expiresAt,
+                        persistent: true,
+                    };
+                    if (persisted.rotated) setCookieHeader = sessionCookie(persisted.sid);
+                }
+            }
+        }
+
+        if (!session) {
+            session = createMemorySession();
+            setCookieHeader = sessionCookie(session.sid, memorySessionTtlMs / 1000);
+        }
+
         if (options.authenticate) {
             const authenticated = await options.authenticate(req);
             if (authenticated) session.user = authenticated;
         }
         if (session.user.id) await service.touchUser(session.domainId, session.user);
-        const setCookieHeader = isNew
-            ? `codenavi_sid=${session.sid}; HttpOnly; SameSite=Lax; Path=/`
-            : undefined;
         return { session, setCookieHeader };
     }
 
@@ -191,6 +266,37 @@ export function createApp(options: AppOptions = {}) {
         if (!user.id || user.role === 'guest') domain.fail('AUTHENTICATION_REQUIRED', 401);
     }
 
+    function sessionPayload(session: SessionState) {
+        return {
+            domainId: session.domainId,
+            csrfToken: session.csrfToken,
+            user: session.user.id ? { id: session.user.id, name: session.user.name } : null,
+            permissions: {
+                author: session.user.permissions.author,
+                publish: session.user.permissions.publish,
+                rejudge: session.user.permissions.rejudge,
+            },
+            ...(devLocal ? { role: session.user.role, devLocal: true } : {}),
+        };
+    }
+
+    async function authenticatedResult(user: AuthUser, status = 200) {
+        const persisted = await identity.createSession(domainId, user);
+        const nextSession: SessionState = {
+            sid: persisted.sid,
+            domainId,
+            csrfToken: persisted.csrfToken,
+            user,
+            expiresAt: persisted.expiresAt,
+            persistent: true,
+        };
+        return {
+            status,
+            body: sessionPayload(nextSession),
+            headers: { 'Set-Cookie': sessionCookie(persisted.sid) },
+        };
+    }
+
     async function authorizeAuthorProblem(pidRaw: string, user: AuthUser) {
         requireSignedIn(user);
         const pid = positiveInt(pidRaw, 'PROBLEM_ID');
@@ -217,7 +323,14 @@ export function createApp(options: AppOptions = {}) {
         try {
             requirePerm(session.user.permissions.view);
             if (method === 'POST') {
-                if (path !== '/dev/role') {
+                const publicPostPaths = new Set([
+                    '/dev/role',
+                    '/auth/register',
+                    '/auth/login',
+                    '/auth/password/reset/request',
+                    '/auth/password/reset/confirm',
+                ]);
+                if (!publicPostPaths.has(path)) {
                     requireSignedIn(session.user);
                 }
                 domain.assertSameOrigin(
@@ -228,22 +341,7 @@ export function createApp(options: AppOptions = {}) {
             }
 
             if (method === 'GET' && path === '/session') {
-                return sendJson(
-                    res,
-                    200,
-                    {
-                        domainId: session.domainId,
-                        csrfToken: session.csrfToken,
-                        user: session.user.id ? { id: session.user.id, name: session.user.name } : null,
-                        permissions: {
-                            author: session.user.permissions.author,
-                            publish: session.user.permissions.publish,
-                            rejudge: session.user.permissions.rejudge,
-                        },
-                        ...(devLocal ? { role: session.user.role, devLocal: true } : {}),
-                    },
-                    baseHeaders,
-                );
+                return sendJson(res, 200, sessionPayload(session), baseHeaders);
             }
 
             if (method === 'POST' && path === '/dev/role') {
@@ -304,12 +402,59 @@ export function createApp(options: AppOptions = {}) {
                 return sendJson(res, 200, result, baseHeaders);
             }
 
+            const auth = {
+                register: async (body: any) => {
+                    const user = await identity.register(session.domainId, body);
+                    sessions.delete(session.sid);
+                    return authenticatedResult(user, 201);
+                },
+                login: async (body: any) => {
+                    const user = await identity.authenticate(session.domainId, body.email, body.password);
+                    sessions.delete(session.sid);
+                    return authenticatedResult(user, 200);
+                },
+                logout: async () => {
+                    await identity.revokeSession(session.domainId, session.sid);
+                    sessions.delete(session.sid);
+                    return {
+                        status: 200,
+                        body: { ok: true },
+                        headers: { 'Set-Cookie': clearSessionCookie() },
+                    };
+                },
+                changePassword: async (body: any) => {
+                    requireSignedIn(session.user);
+                    await identity.changePassword(
+                        session.domainId,
+                        session.user.id,
+                        body.currentPassword,
+                        body.newPassword,
+                    );
+                    sessions.delete(session.sid);
+                    return authenticatedResult(session.user, 200);
+                },
+                requestPasswordReset: async (body: any) => {
+                    await identity.requestPasswordReset(session.domainId, body.email, options.mailer);
+                    return { status: 200, body: { ok: true } };
+                },
+                confirmPasswordReset: async (body: any) => {
+                    await identity.confirmPasswordReset(session.domainId, body.token, body.password);
+                    return { status: 200, body: { ok: true } };
+                },
+                setSuspended: async (uid: number, suspended: boolean) => ({
+                    status: 200,
+                    body: await identity.setSuspended(session.domainId, uid, suspended),
+                }),
+            };
+
             const routeContext: ApiRouteContext = {
                 method,
                 path,
                 url,
+                clientAddress: clientAddress(req),
                 session,
                 service,
+                auth,
                 readJsonBody: (maxBytes) => readJsonBody(req, maxBytes),
                 sendJson: (status, body, extraHeaders = {}) =>
                     sendJson(res, status, body, { ...baseHeaders, ...extraHeaders }),
@@ -321,6 +466,7 @@ export function createApp(options: AppOptions = {}) {
                 rateLimit: (key, windowSeconds, limit) => rateLimiter.check(key, windowSeconds, limit),
                 positiveInt,
             };
+            if (await handleIdentityApi(routeContext)) return;
             if (await handleLiveContestApi(routeContext)) return;
             if (await handleProblemApi(routeContext)) return;
             if (await handleSubmissionApi(routeContext)) return;
@@ -424,6 +570,15 @@ export function createApp(options: AppOptions = {}) {
     });
 
     async function start(): Promise<{ port: number; origin: string; seeded?: any }> {
+        await identity.initialize();
+        if (options.bootstrapAdmin) {
+            await identity.bootstrapAdmin(
+                domainId,
+                options.bootstrapAdmin.email,
+                options.bootstrapAdmin.password,
+                options.bootstrapAdmin.name,
+            );
+        }
         await service.initialize();
         cleanups.push(registerSysDesignExecutor(service));
         cleanups.push(
