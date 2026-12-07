@@ -1,5 +1,8 @@
 # ADR 0008 Replay-safe ACM contest projection
 
+> **Historical design record.** ADR này mô tả nền Hydro/adapter cũ và không còn là topology hiện hành. Source of truth hiện tại là ADR 0009, `docs/architecture-current.md` và source tại HEAD.
+
+
 Trạng thái: chấp thuận.
 
 ## Bối cảnh

@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import json
+import os
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import secrets
 import threading
@@ -144,8 +146,8 @@ def run_native(config: SlotConfig, dialect: str) -> dict:
 def run_catalog(config: SlotConfig, dialect: str, root: Path) -> dict:
     capability=preflight(config,dialect)
     if not capability["available"]:raise JudgeError(capability["reasonCode"])
-    checks=[]
-    for path in sorted(root.glob("*/manifest.json")):
+
+    def validate_problem(path: Path) -> dict:
         manifest=json.loads(path.read_text(encoding="utf-8"))
         result=execute_job(manifest_job(manifest,dialect,manifest["referenceSolutions"][dialect]),config)
         if result["verdict"]!="AC":
@@ -156,6 +158,11 @@ def run_catalog(config: SlotConfig, dialect: str, root: Path) -> dict:
             if bad["verdict"]!="WA":
                 raise AssertionError(f"{path.parent.name}: mutant expected WA, received {bad['verdict']}/{bad['reasonCode']}")
             mutant_results.append(bad["verdict"])
-        checks.append({"problem":path.parent.name,"reference":"AC","mutants":mutant_results,"runtime":result.get("runtime")})
+        return {"problem":path.parent.name,"reference":"AC","mutants":mutant_results,"runtime":result.get("runtime")}
+
+    paths=sorted(root.glob("*/manifest.json"))
+    workers=max(1,min(4,int(os.environ.get("CODENAVI_SQL_CATALOG_WORKERS","4"))))
+    with ThreadPoolExecutor(max_workers=workers,thread_name_prefix="sql-catalog") as pool:
+        checks=list(pool.map(validate_problem,paths))
     if len(checks)!=20:raise AssertionError(f"Expected 20 manifests, found {len(checks)}")
-    return {"status":"pass","dialect":dialect,"checks":checks,"scope":"Native reference/mutant validation; publication still requires platform ACL/digest certification"}
+    return {"status":"pass","dialect":dialect,"parallelism":workers,"checks":checks,"scope":"Native reference/mutant validation; publication still requires platform ACL/digest certification"}

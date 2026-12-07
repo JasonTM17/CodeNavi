@@ -56,6 +56,36 @@ export interface SeedOptions {
     validateAll?: boolean;
 }
 
+function runtimeCertificates(service: CodeNaviService, entry: CatalogEntry): Record<string, any> {
+    const runtimesCert: Record<string, any> = {};
+    for (const runtimeId of entry.manifest.runtimes) {
+        const cap = service.capabilities.get(`${entry.manifest.mode}:${runtimeId}`);
+        if (cap?.verified && cap?.cancellationSafe) {
+            runtimesCert[runtimeId] = {
+                executorVersion: cap.version,
+                runtimeDigest: cap.runtimeDigest,
+                referencePassed: true,
+                mutantsRejected: true,
+                evidenceRef: cap.evidenceRef,
+            };
+        }
+    }
+    return runtimesCert;
+}
+
+function certificateNeedsRefresh(existing: any, updates: Record<string, any>): boolean {
+    const current = existing?.certificate?.runtimes || {};
+    return Object.entries(updates).some(([runtimeId, next]) => {
+        const cert = current[runtimeId];
+        return !cert ||
+            cert.executorVersion !== next.executorVersion ||
+            cert.runtimeDigest !== next.runtimeDigest ||
+            cert.referencePassed !== true ||
+            cert.mutantsRejected !== true ||
+            cert.evidenceRef !== next.evidenceRef;
+    });
+}
+
 export async function seedDevCatalog(
     service: CodeNaviService,
     options: SeedOptions,
@@ -74,8 +104,27 @@ export async function seedDevCatalog(
     for (const entry of entries) {
         tracks[entry.track] = (tracks[entry.track] || 0) + 1;
         const digest = domain.digest(entry.manifest);
+        const runtimesCert = runtimeCertificates(service, entry);
         const existing = await service.activeRevision(domainId, entry.problemId);
-        if (existing && existing.digest === digest) continue;
+        if (existing && existing.digest === digest) {
+            if (certificateNeedsRefresh(existing, runtimesCert)) {
+                await service.revisions.updateOne(
+                    { _id: existing._id, digest },
+                    {
+                        $set: {
+                            certificate: {
+                                contractVersion: CONTRACT_VERSION,
+                                manifestDigest: digest,
+                                runtimes: { ...(existing.certificate?.runtimes || {}), ...runtimesCert },
+                                validatedAt: new Date(),
+                                validatedBy: ownerUid,
+                            },
+                        },
+                    },
+                );
+            }
+            continue;
+        }
 
         await service.createProblemDoc(domainId, ownerUid, entry.manifest, {
             problemId: entry.problemId,
@@ -105,20 +154,6 @@ export async function seedDevCatalog(
             await service.publish(domainId, entry.problemId, draft.revisionId, ownerUid);
             seeded++;
             continue;
-        }
-
-        const runtimesCert: Record<string, any> = {};
-        for (const runtimeId of entry.manifest.runtimes) {
-            const cap = service.capabilities.get(`${entry.manifest.mode}:${runtimeId}`);
-            if (cap?.verified && cap?.cancellationSafe) {
-                runtimesCert[runtimeId] = {
-                    executorVersion: cap.version,
-                    runtimeDigest: cap.runtimeDigest,
-                    referencePassed: true,
-                    mutantsRejected: true,
-                    evidenceRef: cap.evidenceRef,
-                };
-            }
         }
 
         const now = new Date();

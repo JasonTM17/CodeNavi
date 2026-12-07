@@ -20,12 +20,32 @@ services:
         NODE_IMAGE: ${NODE_IMAGE:?Run prepare-local.mjs}
         SOURCE_COMMIT: ${CODENAVI_SOURCE_COMMIT:?Run prepare-local.mjs}
     user: "${CODENAVI_UID:-1000}:${CODENAVI_GID:-1000}"
+    environment:
+      CODENAVI_SOURCE_COMMIT: ${CODENAVI_SOURCE_COMMIT:?Run prepare-local.mjs}
+      CODENAVI_SEED_PROBLEMS: ${CODENAVI_SEED_PROBLEMS:-false}
+      CODENAVI_SECURE_COOKIES: ${CODENAVI_SECURE_COOKIES:-true}
+      CODENAVI_TRUST_PROXY: ${CODENAVI_TRUST_PROXY:-true}
+      CODENAVI_BOOTSTRAP_ADMIN_EMAIL: ${CODENAVI_BOOTSTRAP_ADMIN_EMAIL:-}
+      CODENAVI_BOOTSTRAP_ADMIN_PASSWORD: ${CODENAVI_BOOTSTRAP_ADMIN_PASSWORD:-}
+      CODENAVI_BOOTSTRAP_ADMIN_PASSWORD_FILE: /run/secrets/bootstrap_admin_password
+      CODENAVI_BOOTSTRAP_ADMIN_NAME: ${CODENAVI_BOOTSTRAP_ADMIN_NAME:-Administrator}
+      CODENAVI_GOJUDGE_URL: ${CODENAVI_GOJUDGE_URL:-}
+      CODENAVI_GOJUDGE_ATTESTATION: ${CODENAVI_GOJUDGE_ATTESTATION:-}
+      CODENAVI_GOJUDGE_EVIDENCE_SHA256: ${CODENAVI_GOJUDGE_EVIDENCE_SHA256:-}
+      CODENAVI_PATTERN_GOJUDGE_URL: ${CODENAVI_PATTERN_GOJUDGE_URL:-}
+      CODENAVI_PATTERN_ATTESTATION: ${CODENAVI_PATTERN_ATTESTATION:-}
+      CODENAVI_PATTERN_EVIDENCE_SHA256: ${CODENAVI_PATTERN_EVIDENCE_SHA256:-}
+      CODENAVI_RUNTIME_IMAGE_DIGEST: ${CODENAVI_RUNTIME_IMAGE_DIGEST:-}
+      CODENAVI_SQL_CERT: ${CODENAVI_SQL_CERT:-}
+      CODENAVI_SQL_EVIDENCE_SHA256: ${CODENAVI_SQL_EVIDENCE_SHA256:-}
     volumes:
       - ${CODENAVI_STATE_ROOT:?Run prepare-local.mjs}/data:/data/codenavi
       - ${CODENAVI_STATE_ROOT}/certificates:/run/codenavi-certificates:ro
-    secrets: [mongo_app_password, session_key, sql_token]
+    secrets: [mongo_app_password, bootstrap_admin_password, session_key, sql_token]
     depends_on:
       mongo: {condition: service_healthy}
+      sandbox: {condition: service_healthy, required: false}
+      sql-worker: {condition: service_healthy, required: false}
     networks: [frontend, database, control]
     read_only: true
     tmpfs: [/tmp:size=128m, /var/tmp:size=32m]
@@ -45,7 +65,7 @@ services:
     image: ${MONGO_IMAGE:?Run prepare-local.mjs}
     entrypoint: [/bin/bash, /etc/codenavi/mongo-entrypoint.sh]
     command: [mongod, --bind_ip_all]
-    tmpfs: [/run/codenavi-mongo:size=1m,mode=0700]
+    tmpfs: [/run/codenavi-mongo:size=1m]
     environment:
       MONGO_INITDB_ROOT_USERNAME: codenavi_admin
       MONGO_INITDB_ROOT_PASSWORD_FILE: /run/secrets/mongo_root_password
@@ -71,6 +91,11 @@ services:
     cgroup: host
     volumes: ["/sys/fs/cgroup:/sys/fs/cgroup:rw"]
     networks: [control]
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, --show-error, http://127.0.0.1:5050/version]
+      interval: 10s
+      timeout: 5s
+      retries: 12
     restart: unless-stopped
   sql-worker:
     profiles: [judge]
@@ -85,11 +110,12 @@ services:
     environment:
       CODENAVI_POSTGRES_IMAGE: ${CODENAVI_POSTGRES_IMAGE:?Run prepare-local.mjs}
       CODENAVI_MYSQL_IMAGE: ${CODENAVI_MYSQL_IMAGE:?Run prepare-local.mjs}
-      CODENAVI_SQL_SLOT_ROOT: ${CODENAVI_SQL_SLOT_ROOT:?Run prepare-local.mjs}
+      CODENAVI_SQL_SLOT_ROOT: /var/lib/codenavi-sql/slots
+      CODENAVI_SQL_SLOT_VOLUME: ${COMPOSE_PROJECT_NAME:-codenavi}_sql_slots
     secrets: [sql_token]
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-      - ${CODENAVI_SQL_SLOT_ROOT}:${CODENAVI_SQL_SLOT_ROOT}
+      - sql-slot-data:/var/lib/codenavi-sql/slots
       - ./sql-entrypoint.py:/app/sql-entrypoint.py:ro
     entrypoint: [python, /app/sql-entrypoint.py]
     command: [serve, --host, 0.0.0.0, --port, '8110', --slots, '2']
@@ -101,6 +127,12 @@ services:
     pids_limit: 128
     mem_limit: 1g
     stop_grace_period: 150s
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; token=open('/run/secrets/sql_token').read().strip(); req=urllib.request.Request('http://127.0.0.1:8110/healthz', headers={'Authorization':'Bearer '+token}); urllib.request.urlopen(req, timeout=4)"]
+      interval: 30s
+      timeout: 8s
+      start_period: 30s
+      retries: 6
     restart: unless-stopped
 networks:
   frontend:
@@ -108,8 +140,11 @@ networks:
   control: {internal: true}
 volumes:
   mongo-data:
+  sql-slot-data:
+    name: ${COMPOSE_PROJECT_NAME:-codenavi}_sql_slots
 secrets:
   mongo_root_password: {file: "${CODENAVI_STATE_ROOT}/secrets/mongo-root"}
   mongo_app_password: {file: "${CODENAVI_STATE_ROOT}/secrets/mongo-app"}
+  bootstrap_admin_password: {file: "${CODENAVI_STATE_ROOT}/secrets/bootstrap-admin-password"}
   session_key: {file: "${CODENAVI_STATE_ROOT}/secrets/session-key"}
   sql_token: {file: "${CODENAVI_STATE_ROOT}/secrets/sql-token"}

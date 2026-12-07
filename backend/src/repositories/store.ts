@@ -49,6 +49,7 @@ export interface Store {
         page: number;
         pageSize: number;
     }): Promise<{ items: any[]; total: number }>;
+    ping(): Promise<void>;
     close(): Promise<void>;
 }
 
@@ -493,6 +494,8 @@ export class MemoryStore implements Store {
         return { items: items.slice(start, start + params.pageSize), total };
     }
 
+    async ping(): Promise<void> {}
+
     async close(): Promise<void> {}
 }
 
@@ -655,6 +658,10 @@ export class MongoStore implements Store {
             })),
             total: result?.total?.[0]?.count || 0,
         };
+    }
+
+    async ping(): Promise<void> {
+        await this.db.command({ ping: 1 });
     }
 
     async close(): Promise<void> {

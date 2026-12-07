@@ -1,5 +1,8 @@
 # ADR 0006 — Deterministic System Design Simulation and Privacy Separation
 
+> **Historical design record.** ADR này mô tả nền Hydro/adapter cũ và không còn là topology hiện hành. Source of truth hiện tại là ADR 0009, `docs/architecture-current.md` và source tại HEAD.
+
+
 Status: accepted for engine, plugin, 12-level campaign, and unit/catalog verification. Date: 2026-11-28.
 
 ## Context

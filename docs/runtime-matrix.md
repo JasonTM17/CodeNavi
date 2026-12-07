@@ -1,14 +1,14 @@
 # Ma trận runtime và điều kiện bật khả năng chấm
 
-## Trạng thái tại ngày 28/11/2026
+## Trạng thái tại ngày 07/12/2026
 
 CodeNavi hiện vận hành theo ma trận **4 trụ cột / 7 runtime IDs** (`cpp`, `python`, `java`, `javascript`, `postgresql`, `mysql`, `sysdesign_sim`) và **6 execution modes** (`stdin_stdout`, `function`, `class_sequence`, `sql_query`, `system_design`, `design_pattern`).
 
-Tình trạng chứng nhận cục bộ (28/11/2026):
+Tình trạng chứng nhận cục bộ (07/12/2026):
 - **System Design (`system_design:sysdesign_sim`):** `plugins/codenavi-sysdesign` chạy `runStartupAttestation()` khi khởi động để tự chứng nhận và đăng ký `verified: true`, `cancellationSafe: true`.
 - **SQL (`postgresql` 17.12 & `mysql` 8.4.13):** Đã vượt qua **15/15 behavioral checks** và **20/20 catalog problems** trên Docker Desktop (`postgres:17-bookworm`, `mysql:8.4`) tại Windows + WSL2; trên Linux CI/production vẫn giữ nguyên cô lập `--network none` + AF_UNIX socket và yêu cầu certificate khớp commit/image.
 - **Design Pattern (`design_pattern` × 4 ngôn ngữ):** Đã vượt qua kiểm định corpus cục bộ **60/60 reference AC + 60/60 run-mode AC + 120/120 mutants WA** qua `CODENAVI_LOCAL_PATTERN_CERT=1`; ở production `plugins/codenavi-patterns` mặc định **fail-closed**, đòi hỏi `GO_JUDGE_URL` và `P04_PATTERN_MATRIX` attestation trên Linux.
-- **Algorithm (`stdin_stdout`, `function`, `class_sequence` × 4 ngôn ngữ):** `91/91` unit/catalog/custom tests đạt; **GoJudge Linux sandbox matrix** (`12` checked + `12` custom cells) vẫn `blocked` trên Windows vì `writableCgroup: false` và chưa có `GO_JUDGE_URL`, chờ runner Linux CI.
+- **Algorithm (`stdin_stdout`, `function`, `class_sequence` × 4 ngôn ngữ):** `91/91` unit/catalog/custom tests đạt; **GoJudge Linux sandbox matrix trong local Docker Compose** đạt `12/12` checked cells + `12/12` custom cells, resource isolation/environment/egress/case-reset và cancellation ACK pass. Đây là chứng nhận local sandbox, không thay thế isolated Linux runner cho public production.
 - **MongoDB (`mongo:8.0` `8.0.38`) & Chromium (`Browser QA`):** `platform-integration.mjs --all` đạt `7/7` lifecycle + `8/8` HTTP trên Docker `mongo:8.0`; `browser-check.mjs` đạt `25/25` kịch bản desktop/mobile với API fixture.
 
 ## 1. Bảng tổng hợp 7 Runtime IDs
@@ -18,10 +18,10 @@ Tình trạng chứng nhận cục bộ (28/11/2026):
 | `sysdesign_sim` | `system_design` | Deterministic TS Simulator (`@codenavi/sysdesign`) | **Verified (`runStartupAttestation`)** — 12/12 levels pass |
 | `postgresql` | `sql_query` | `postgres:17-bookworm` (PG `17.12`, `psycopg` `3.3.9`) | **Verified Local Docker** (`15/15` + `20/20`), chờ Linux CI confirm |
 | `mysql` | `sql_query` | `mysql:8.4` (MySQL `8.4.13`, `PyMySQL` `1.2.4`) | **Verified Local Docker** (`15/15` + `20/20`), chờ Linux CI confirm |
-| `python` | `stdin_stdout`, `function`, `class_sequence`, `design_pattern` | Python `3.12` / GoJudge sandbox | Algo: Unit pass, GoJudge `blocked`; Patterns: Local corpus `AC/WA` pass, GoJudge prod `blocked` |
-| `cpp` | `stdin_stdout`, `function`, `class_sequence`, `design_pattern` | `g++ -std=c++17` / GoJudge sandbox | Algo: Unit pass, GoJudge `blocked`; Patterns: Local corpus `AC/WA` pass, GoJudge prod `blocked` |
-| `java` | `stdin_stdout`, `function`, `class_sequence`, `design_pattern` | OpenJDK `javac`/`java` / GoJudge sandbox | Algo: Unit pass, GoJudge `blocked`; Patterns: Local corpus `AC/WA` pass, GoJudge prod `blocked` |
-| `javascript` | `stdin_stdout`, `function`, `class_sequence`, `design_pattern` | Node.js `v24.12.0` / GoJudge sandbox | Algo: Unit pass, GoJudge `blocked`; Patterns: Local corpus `AC/WA` pass, GoJudge prod `blocked` |
+| `python` | `stdin_stdout`, `function`, `class_sequence`, `design_pattern` | Python `3.13` / GoJudge sandbox | Algo: Unit + GoJudge local Docker pass, isolated production runner open; Patterns: Local corpus `AC/WA` pass, GoJudge prod `blocked` |
+| `cpp` | `stdin_stdout`, `function`, `class_sequence`, `design_pattern` | `g++ -std=c++17` / GoJudge sandbox | Algo: Unit + GoJudge local Docker pass, isolated production runner open; Patterns: Local corpus `AC/WA` pass, GoJudge prod `blocked` |
+| `java` | `stdin_stdout`, `function`, `class_sequence`, `design_pattern` | OpenJDK `javac`/`java` / GoJudge sandbox | Algo: Unit + GoJudge local Docker pass, isolated production runner open; Patterns: Local corpus `AC/WA` pass, GoJudge prod `blocked` |
+| `javascript` | `stdin_stdout`, `function`, `class_sequence`, `design_pattern` | Node.js `v24` / GoJudge sandbox | Algo: Unit + GoJudge local Docker pass, isolated production runner open; Patterns: Local corpus `AC/WA` pass, GoJudge prod `blocked` |
 
 ## 2. Image references khóa bằng digest (`deploy/codenavi/images.lock.json`)
 

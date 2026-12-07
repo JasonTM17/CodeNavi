@@ -2036,6 +2036,7 @@ try {
             ['/leaderboard', '.cn-leaderboard-section'],
             ['/contests', '.cn-contest-section'],
             ['/author', 'form.cn-form'],
+            ['/signin', '.cn-auth-shell'],
             ['/problems/41', '.cn-workspace'],
             ['/problems/62', '.cn-workspace'],
         ];

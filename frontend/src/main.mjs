@@ -45,10 +45,11 @@ function syncAccount() {
     if (!account) return;
     if (clientState.session?.user) {
         account.textContent = clientState.session.user.name;
-        account.href = `${base}/history`;
+        account.href = `${base}/signin`;
     } else {
         const pair = SHELL_STRINGS['shell.account'];
         if (pair) account.textContent = t(pair[0], pair[1]);
+        account.href = `${base}/signin`;
     }
 }
 
@@ -98,6 +99,12 @@ const routes = [
         nav: 'author',
         title: () => t('Biên soạn — CodeNavi', 'Authoring — CodeNavi'),
         load: () => import('./features/authoring/author-view.mjs').then((mod) => mod.renderAuthorView(main)),
+    },
+    {
+        pattern: /^\/signin$/,
+        nav: null,
+        title: () => t('Tài khoản — CodeNavi', 'Account — CodeNavi'),
+        load: () => import('./features/auth/auth-view.mjs').then((mod) => mod.renderAuthView(main)),
     },
     {
         pattern: /^\/?$/,
@@ -229,9 +236,12 @@ async function boot() {
     applyShellStrings(document);
     syncAccount();
 
-    // Boot fetches in parallel.
-    const [session, capabilities] = await Promise.all([api('/session'), api('/capabilities')]);
+    // Session must complete before any other API call: an anonymous first
+    // response sets the guest cookie, and a parallel response could overwrite
+    // it with a different CSRF session.
+    const session = await api('/session');
     setSession(session);
+    const capabilities = await api('/capabilities');
     clientState.capabilities = capabilities.capabilities || [];
     syncAccount();
 
@@ -263,6 +273,7 @@ async function boot() {
     syncCmdkLabel();
 
     // R4: locale switch re-renders the current route in place — no reload.
+    window.addEventListener('codenavi:session-changed', syncAccount);
     window.addEventListener(LOCALE_EVENT, () => {
         applyShellStrings(document);
         syncAccount();

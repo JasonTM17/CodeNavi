@@ -73,10 +73,22 @@ test('standalone server serves UI, 67 seeded problems, executes real System Desi
         assert.equal(health.status, 200);
         assert.equal(health.json.ok, true);
         assert.equal(health.json.store, 'memory');
+        assert.match(health.headers.get('x-request-id') || '', /^[0-9a-f-]{36}$/i);
+        assert.match(health.headers.get('content-security-policy') || '', /script-src 'self'/);
+        assert.equal(health.headers.get('x-content-type-options'), 'nosniff');
+
+        const live = await client.req('GET', '/livez');
+        assert.equal(live.status, 200);
+        assert.equal(live.json.live, true);
+        const ready = await client.req('GET', '/readyz');
+        assert.equal(ready.status, 200);
+        assert.equal(ready.json.ready, true);
 
         const html = await client.req('GET', '/codenavi');
         assert.equal(html.status, 200);
         assert.match(html.text, /src="\/codenavi\/src\/main\.mjs"/);
+        assert.doesNotMatch(html.text, /<script>\s*\(function/);
+        assert.doesNotMatch(html.text, /<style>/);
 
         const asset = await client.req('GET', '/codenavi/src/main.mjs');
         assert.equal(asset.status, 200);
@@ -222,5 +234,28 @@ test('standalone server serves UI, 67 seeded problems, executes real System Desi
         await app.close();
         if (prevDevLocal === undefined) delete process.env.CODENAVI_DEV_LOCAL;
         else process.env.CODENAVI_DEV_LOCAL = prevDevLocal;
+    }
+});
+
+test('liveness stays independent while readiness reflects store health', async () => {
+    const app = createApp({ port: 0, worker: false, devLocal: false, seedProblems: false });
+    const info = await app.start();
+    try {
+        const live = await fetch(`${info.origin}/livez`);
+        assert.equal(live.status, 200);
+        const ready = await fetch(`${info.origin}/readyz`);
+        assert.equal(ready.status, 200);
+        assert.equal((await ready.json()).ready, true);
+
+        app.store.ping = async () => {
+            throw new Error('store unavailable');
+        };
+        const degraded = await fetch(`${info.origin}/readyz`);
+        assert.equal(degraded.status, 503);
+        assert.equal((await degraded.json()).ready, false);
+        const stillLive = await fetch(`${info.origin}/livez`);
+        assert.equal(stillLive.status, 200);
+    } finally {
+        await app.close();
     }
 });

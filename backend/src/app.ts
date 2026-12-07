@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -12,17 +12,18 @@ import { registerPatternExecutors, type PatternPluginConfig } from './modules/ju
 import { registerSqlExecutors, type SqlConfig } from './modules/judges/sql-executor.ts';
 import { registerSysDesignExecutor } from './modules/judges/sysdesign-executor.ts';
 import { seedDevCatalog } from './modules/seed/problem-seeder.ts';
+import type { ApiRouteContext, SessionState } from './http/api-context.ts';
+import { handleLiveContestApi } from './modules/contest/live-routes.ts';
+import { handleProblemApi } from './modules/problems/routes.ts';
+import { handleSubmissionApi } from './modules/submissions/routes.ts';
+import { handleAuthoringApi } from './modules/authoring/routes.ts';
+import { handleAuditApi } from './modules/audit/routes.ts';
+import { IdentityService, type PasswordMailer } from './modules/identity/identity-service.ts';
+import { handleIdentityApi } from './modules/identity/routes.ts';
+import { securityHeaders } from './http/security.ts';
 
 const require = createRequire(import.meta.url);
 const domain = require('./domain/validation.cjs');
-const { readManifestZip, MAX_ARCHIVE } = require('./domain/archive.cjs');
-
-interface SessionState {
-    sid: string;
-    domainId: string;
-    csrfToken: string;
-    user: AuthUser;
-}
 
 export interface AppOptions {
     store?: Store;
@@ -42,6 +43,12 @@ export interface AppOptions {
     patternJudge?: PatternPluginConfig;
     sql?: SqlConfig;
     authenticate?: (req: IncomingMessage) => Promise<AuthUser | null> | AuthUser | null;
+    secureCookies?: boolean;
+    trustProxy?: boolean;
+    sessionTtlMs?: number;
+    sessionRotateMs?: number;
+    bootstrapAdmin?: { email: string; password: string; name?: string };
+    mailer?: PasswordMailer;
 }
 
 const MIME_TYPES: Record<string, string> = {
@@ -124,37 +131,105 @@ export function createApp(options: AppOptions = {}) {
         maxPending: options.maxPending ?? 1000,
     });
 
+    const identity = new IdentityService(
+        store.collection('codenavi.identity.users'),
+        store.collection('codenavi.identity.sessions'),
+        store.collection('codenavi.identity.tokens'),
+        { sessionTtlMs: options.sessionTtlMs, sessionRotateMs: options.sessionRotateMs },
+        (auditDomain, uid, action, subject) => service.log(auditDomain, uid, action, subject),
+    );
     const sessions = new Map<string, SessionState>();
     const rateLimiter = new SlidingRateLimiter();
     const cleanups: Array<() => Promise<void> | void> = [];
+    const secureCookies = options.secureCookies ?? false;
+    const memorySessionTtlMs = 24 * 60 * 60 * 1000;
 
-    function getOrCreateSession(req: IncomingMessage): { session: SessionState; isNew: boolean } {
-        const cookies = parseCookies(req.headers.cookie);
-        const sid = cookies.codenavi_sid;
-        if (sid && sessions.has(sid)) {
-            return { session: sessions.get(sid)!, isNew: false };
+    function sessionCookie(sid: string, maxAgeSeconds = identity.sessionTtlSeconds): string {
+        const parts = [
+            `codenavi_sid=${sid}`,
+            'HttpOnly',
+            'SameSite=Lax',
+            'Path=/',
+            `Max-Age=${Math.max(0, Math.floor(maxAgeSeconds))}`,
+        ];
+        if (secureCookies) parts.push('Secure');
+        return parts.join('; ');
+    }
+
+    function clearSessionCookie(): string {
+        return `codenavi_sid=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secureCookies ? '; Secure' : ''}`;
+    }
+
+    function clientAddress(req: IncomingMessage): string {
+        if (options.trustProxy) {
+            const forwarded = req.headers['x-forwarded-for'];
+            const first = Array.isArray(forwarded) ? forwarded[0] : forwarded;
+            if (first) return first.split(',')[0].trim().slice(0, 120);
         }
+        return req.socket.remoteAddress || 'unknown';
+    }
+
+    function createMemorySession(): SessionState {
         const newSid = randomBytes(24).toString('hex');
+        if (sessions.size >= 10000) {
+            const oldest = sessions.keys().next().value;
+            if (oldest) sessions.delete(oldest);
+        }
         const created: SessionState = {
             sid: newSid,
             domainId,
             csrfToken: randomBytes(32).toString('hex'),
             user: devLocal ? buildUser(1, 'Dev Engineer', 'admin') : buildUser(0, 'Guest', 'guest'),
+            expiresAt: new Date(Date.now() + memorySessionTtlMs),
+            persistent: false,
         };
         sessions.set(newSid, created);
-        return { session: created, isNew: true };
+        return created;
     }
 
     async function resolveSession(req: IncomingMessage): Promise<{ session: SessionState; setCookieHeader?: string }> {
-        const { session, isNew } = getOrCreateSession(req);
+        const cookies = parseCookies(req.headers.cookie);
+        const sid = cookies.codenavi_sid;
+        let session: SessionState | undefined;
+        let setCookieHeader: string | undefined;
+
+        if (sid) {
+            const memory = sessions.get(sid);
+            if (memory && (!memory.expiresAt || memory.expiresAt.getTime() > Date.now())) {
+                session = memory;
+            } else if (memory) {
+                sessions.delete(sid);
+            }
+
+            // Embedded deployments may provide their own principal. In that mode
+            // the memory session remains the integration boundary; CodeNavi's
+            // persistent identity store is intentionally bypassed.
+            if (!session && !options.authenticate) {
+                const persisted = await identity.resolveSession(domainId, sid);
+                if (persisted) {
+                    session = {
+                        sid: persisted.sid,
+                        domainId,
+                        csrfToken: persisted.csrfToken,
+                        user: persisted.user,
+                        expiresAt: persisted.expiresAt,
+                        persistent: true,
+                    };
+                    if (persisted.rotated) setCookieHeader = sessionCookie(persisted.sid);
+                }
+            }
+        }
+
+        if (!session) {
+            session = createMemorySession();
+            setCookieHeader = sessionCookie(session.sid, memorySessionTtlMs / 1000);
+        }
+
         if (options.authenticate) {
             const authenticated = await options.authenticate(req);
             if (authenticated) session.user = authenticated;
         }
         if (session.user.id) await service.touchUser(session.domainId, session.user);
-        const setCookieHeader = isNew
-            ? `codenavi_sid=${session.sid}; HttpOnly; SameSite=Lax; Path=/`
-            : undefined;
         return { session, setCookieHeader };
     }
 
@@ -169,7 +244,12 @@ export function createApp(options: AppOptions = {}) {
         res.end(encoded);
     }
 
-    function sendError(res: ServerResponse, error: any, extraHeaders: Record<string, string> = {}) {
+    function sendError(
+        res: ServerResponse,
+        error: any,
+        extraHeaders: Record<string, string> = {},
+        logContext: { requestId?: string; method?: string; path?: string } = {},
+    ) {
         const known = error instanceof domain.CodeNaviError || error instanceof ContractError;
         const status = known
             ? error.status || 400
@@ -177,7 +257,24 @@ export function createApp(options: AppOptions = {}) {
               ? Number(error.code)
               : 500;
         const code = known ? error.code : status === 500 ? 'INTERNAL_ERROR' : 'ACCESS_DENIED';
-        sendJson(res, status, { error: { code } }, extraHeaders);
+        if (status >= 500) {
+            console.error(
+                JSON.stringify({
+                    event: 'http.request_failed',
+                    requestId: logContext.requestId,
+                    method: logContext.method,
+                    path: logContext.path,
+                    status,
+                    error: error?.code || error?.name || 'Error',
+                }),
+            );
+        }
+        sendJson(
+            res,
+            status,
+            { error: { code, ...(logContext.requestId ? { requestId: logContext.requestId } : {}) } },
+            extraHeaders,
+        );
     }
 
     async function authorizeProblem(problemId: number, user: AuthUser) {
@@ -192,6 +289,40 @@ export function createApp(options: AppOptions = {}) {
 
     function requireSignedIn(user: AuthUser) {
         if (!user.id || user.role === 'guest') domain.fail('AUTHENTICATION_REQUIRED', 401);
+    }
+
+    function sessionPayload(session: SessionState) {
+        return {
+            domainId: session.domainId,
+            csrfToken: session.csrfToken,
+            user: session.user.id ? { id: session.user.id, name: session.user.name, role: session.user.role } : null,
+            permissions: {
+                author: session.user.permissions.author,
+                publish: session.user.permissions.publish,
+                rejudge: session.user.permissions.rejudge,
+                manageContests: session.user.permissions.manageContests,
+                moderate: session.user.permissions.moderate,
+                manageUsers: session.user.permissions.manageUsers,
+            },
+            ...(devLocal ? { role: session.user.role, devLocal: true } : {}),
+        };
+    }
+
+    async function authenticatedResult(user: AuthUser, status = 200) {
+        const persisted = await identity.createSession(domainId, user);
+        const nextSession: SessionState = {
+            sid: persisted.sid,
+            domainId,
+            csrfToken: persisted.csrfToken,
+            user,
+            expiresAt: persisted.expiresAt,
+            persistent: true,
+        };
+        return {
+            status,
+            body: sessionPayload(nextSession),
+            headers: { 'Set-Cookie': sessionCookie(persisted.sid) },
+        };
     }
 
     async function authorizeAuthorProblem(pidRaw: string, user: AuthUser) {
@@ -211,7 +342,7 @@ export function createApp(options: AppOptions = {}) {
         return pdoc;
     }
 
-    async function handleApi(req: IncomingMessage, res: ServerResponse, url: URL) {
+    async function handleApi(req: IncomingMessage, res: ServerResponse, url: URL, requestId: string) {
         const { session, setCookieHeader } = await resolveSession(req);
         const baseHeaders: Record<string, string> = setCookieHeader ? { 'Set-Cookie': setCookieHeader } : {};
         const method = (req.method || 'GET').toUpperCase();
@@ -220,7 +351,14 @@ export function createApp(options: AppOptions = {}) {
         try {
             requirePerm(session.user.permissions.view);
             if (method === 'POST') {
-                if (path !== '/dev/role') {
+                const publicPostPaths = new Set([
+                    '/dev/role',
+                    '/auth/register',
+                    '/auth/login',
+                    '/auth/password/reset/request',
+                    '/auth/password/reset/confirm',
+                ]);
+                if (!publicPostPaths.has(path)) {
                     requireSignedIn(session.user);
                 }
                 domain.assertSameOrigin(
@@ -231,29 +369,14 @@ export function createApp(options: AppOptions = {}) {
             }
 
             if (method === 'GET' && path === '/session') {
-                return sendJson(
-                    res,
-                    200,
-                    {
-                        domainId: session.domainId,
-                        csrfToken: session.csrfToken,
-                        user: session.user.id ? { id: session.user.id, name: session.user.name } : null,
-                        permissions: {
-                            author: session.user.permissions.author,
-                            publish: session.user.permissions.publish,
-                            rejudge: session.user.permissions.rejudge,
-                        },
-                        ...(devLocal ? { role: session.user.role, devLocal: true } : {}),
-                    },
-                    baseHeaders,
-                );
+                return sendJson(res, 200, sessionPayload(session), baseHeaders);
             }
 
             if (method === 'POST' && path === '/dev/role') {
                 if (!devLocal) domain.fail('ROUTE_NOT_FOUND', 404);
                 const body = await readJsonBody(req, 16 * 1024);
                 const role = body.role as RoleName;
-                if (!['guest', 'learner', 'author', 'admin'].includes(role)) {
+                if (!['guest', 'learner', 'author', 'reviewer', 'contestManager', 'moderator', 'admin'].includes(role)) {
                     domain.fail('INVALID_ROLE', 400);
                 }
                 const uid =
@@ -268,6 +391,9 @@ export function createApp(options: AppOptions = {}) {
                     guest: 'Guest',
                     learner: 'Học viên CodeNavi',
                     author: 'Biên soạn viên',
+                    reviewer: 'Reviewer',
+                    contestManager: 'Contest Manager',
+                    moderator: 'Moderator',
                     admin: 'Dev Engineer',
                 };
                 const name = typeof body.name === 'string' && body.name.trim() ? body.name.trim().slice(0, 64) : defaultNames[role];
@@ -278,11 +404,14 @@ export function createApp(options: AppOptions = {}) {
                     {
                         domainId: session.domainId,
                         csrfToken: session.csrfToken,
-                        user: session.user.id ? { id: session.user.id, name: session.user.name } : null,
+                        user: session.user.id ? { id: session.user.id, name: session.user.name, role: session.user.role } : null,
                         permissions: {
                             author: session.user.permissions.author,
                             publish: session.user.permissions.publish,
                             rejudge: session.user.permissions.rejudge,
+                            manageContests: session.user.permissions.manageContests,
+                            moderate: session.user.permissions.moderate,
+                            manageUsers: session.user.permissions.manageUsers,
                         },
                         role: session.user.role,
                         devLocal: true,
@@ -307,354 +436,88 @@ export function createApp(options: AppOptions = {}) {
                 return sendJson(res, 200, result, baseHeaders);
             }
 
-            if (method === 'GET' && path === '/contests') {
-                const result = await service.listContests(session.domainId, session.user);
-                return sendJson(res, 200, result, baseHeaders);
-            }
+            const auth = {
+                register: async (body: any) => {
+                    const user = await identity.register(session.domainId, body);
+                    sessions.delete(session.sid);
+                    return authenticatedResult(user, 201);
+                },
+                login: async (body: any) => {
+                    const user = await identity.authenticate(session.domainId, body.email, body.password);
+                    sessions.delete(session.sid);
+                    return authenticatedResult(user, 200);
+                },
+                logout: async () => {
+                    await identity.revokeSession(session.domainId, session.sid);
+                    sessions.delete(session.sid);
+                    return {
+                        status: 200,
+                        body: { ok: true },
+                        headers: { 'Set-Cookie': clearSessionCookie() },
+                    };
+                },
+                changePassword: async (body: any) => {
+                    requireSignedIn(session.user);
+                    await identity.changePassword(
+                        session.domainId,
+                        session.user.id,
+                        body.currentPassword,
+                        body.newPassword,
+                    );
+                    sessions.delete(session.sid);
+                    return authenticatedResult(session.user, 200);
+                },
+                requestPasswordReset: async (body: any) => {
+                    await identity.requestPasswordReset(session.domainId, body.email, options.mailer);
+                    return { status: 200, body: { ok: true } };
+                },
+                confirmPasswordReset: async (body: any) => {
+                    await identity.confirmPasswordReset(session.domainId, body.token, body.password);
+                    return { status: 200, body: { ok: true } };
+                },
+                setSuspended: async (uid: number, suspended: boolean) => ({
+                    status: 200,
+                    body: await identity.setSuspended(session.domainId, uid, suspended),
+                }),
+                setRole: async (uid: number, role: any) => ({
+                    status: 200,
+                    body: await identity.setRole(session.domainId, uid, role),
+                }),
+                listUsers: async (limit: number) => ({
+                    status: 200,
+                    body: await identity.listUsers(session.domainId, limit),
+                }),
+            };
 
-            if (method === 'POST' && path === '/contests') {
-                requirePerm(session.user.permissions.publish && session.user.permissions.readProblemData);
-                rateLimiter.check(`contest-create:${session.user.id}`, 60, 5);
-                const body = await readJsonBody(req, 64 * 1024);
-                const result = await service.createContest(session.domainId, session.user.id, body);
-                return sendJson(res, 201, result, baseHeaders);
-            }
-
-            if (method === 'GET' && (match = /^\/contests\/([^/]+)$/.exec(path))) {
-                const result = await service.contestDetail(session.domainId, match[1], session.user);
-                return sendJson(res, 200, result, baseHeaders);
-            }
-
-            if (method === 'POST' && (match = /^\/contests\/([^/]+)\/register$/.exec(path))) {
-                rateLimiter.check(`contest-register:${session.user.id}`, 60, 20);
-                const body = await readJsonBody(req, 16 * 1024);
-                if (Object.keys(body).length) domain.fail('UNEXPECTED_FIELD', 400);
-                const result = await service.registerContest(session.domainId, match[1], session.user);
-                return sendJson(res, 200, result, baseHeaders);
-            }
-
-            if (method === 'GET' && (match = /^\/contests\/([^/]+)\/scoreboard$/.exec(path))) {
-                const contest = await service.contestById(session.domainId, match[1]);
-                const includeFrozenOut = url.searchParams.get('full') === 'true';
-                if (includeFrozenOut) {
-                    requirePerm(session.user.permissions.rejudge || contest.createdBy === session.user.id);
-                }
-                const result = await service.contestScoreboard(
-                    session.domainId,
-                    match[1],
-                    includeFrozenOut,
-                );
-                return sendJson(res, 200, result, baseHeaders);
-            }
-
-            if (method === 'GET' && (match = /^\/contests\/([^/]+)\/clarifications$/.exec(path))) {
-                const result = await service.listClarifications(session.domainId, match[1], session.user);
-                return sendJson(res, 200, result, baseHeaders);
-            }
-
-            if (method === 'POST' && (match = /^\/contests\/([^/]+)\/clarifications$/.exec(path))) {
-                rateLimiter.check(`contest-clarify:${session.user.id}`, 60, 10);
-                const body = await readJsonBody(req, 16 * 1024);
-                const result = await service.createClarification(session.domainId, match[1], session.user, body);
-                return sendJson(res, 201, result, baseHeaders);
-            }
-
-            if (method === 'POST' && (match = /^\/contests\/([^/]+)\/clarifications\/([^/]+)\/answer$/.exec(path))) {
-                rateLimiter.check(`contest-answer:${session.user.id}`, 60, 20);
-                const body = await readJsonBody(req, 16 * 1024);
-                const result = await service.answerClarification(session.domainId, match[1], match[2], session.user, body);
-                return sendJson(res, 200, result, baseHeaders);
-            }
-
-            if (method === 'POST' && (match = /^\/contests\/([^/]+)\/archive$/.exec(path))) {
-                requirePerm(session.user.permissions.publish || session.user.permissions.rejudge);
-                const body = await readJsonBody(req, 16 * 1024);
-                if (Object.keys(body).length) domain.fail('UNEXPECTED_FIELD', 400);
-                const result = await service.archiveContest(
-                    session.domainId,
-                    match[1],
-                    session.user.id,
-                    session.user.permissions.rejudge,
-                );
-                return sendJson(res, 200, result, baseHeaders);
-            }
-
-            if (method === 'GET' && path === '/problems') {
-                const queryObj = Object.fromEntries(url.searchParams.entries());
-                const result = await service.catalog(session.domainId, session.user, queryObj);
-                return sendJson(res, 200, result, baseHeaders);
-            }
-
-            if (method === 'GET' && (match = /^\/problems\/([^/]+)$/.exec(path))) {
-                const problemId = positiveInt(match[1], 'PROBLEM_ID');
-                const pdoc = await authorizeProblem(problemId, session.user);
-                const revision = await service.activeRevision(session.domainId, problemId);
-                if (!revision) domain.fail('PROBLEM_NOT_PUBLISHED', 404);
-                const [bookmarked, progress, bestStars] = await Promise.all([
-                    service.getBookmark(session.domainId, problemId, session.user.id),
-                    service.progress(session.domainId, session.user.id, problemId),
-                    revision.manifest.mode === 'system_design'
-                        ? service.bestStars(session.domainId, session.user.id, problemId)
-                        : Promise.resolve(0),
-                ]);
-                return sendJson(
-                    res,
-                    200,
-                    domain.publicProblem(revision, pdoc, { progress, bookmarked, bestStars }),
-                    baseHeaders,
-                );
-            }
-
-            if (method === 'POST' && (match = /^\/problems\/([^/]+)\/bookmark$/.exec(path))) {
-                const problemId = positiveInt(match[1], 'PROBLEM_ID');
-                await authorizeProblem(problemId, session.user);
-                const body = await readJsonBody(req, 16 * 1024);
-                if (typeof body.bookmarked !== 'boolean' || Object.keys(body).length !== 1) {
-                    domain.fail('INVALID_BOOKMARK', 400);
-                }
-                await service.setBookmark(session.domainId, problemId, session.user.id, body.bookmarked);
-                return sendJson(res, 200, { problemId, bookmarked: body.bookmarked }, baseHeaders);
-            }
-
-            if (method === 'GET' && path === '/submissions') {
-                requireSignedIn(session.user);
-                const pidParam = url.searchParams.get('problemId');
-                const pageParam = url.searchParams.get('page');
-                const result = await service.history(
-                    session.domainId,
-                    session.user.id,
-                    pidParam ? positiveInt(pidParam, 'PROBLEM_ID') : undefined,
-                    pageParam ? positiveInt(pageParam, 'PAGE') : 1,
-                );
-                return sendJson(res, 200, result, baseHeaders);
-            }
-
-            if (method === 'POST' && (path === '/submissions' || path === '/runs')) {
-                requirePerm(session.user.permissions.submit);
-                rateLimiter.check(`submit:${session.user.id}`, 60, 20);
-                const body = await readJsonBody(req, 512 * 1024);
-                await authorizeProblem(positiveInt(body.problemId, 'PROBLEM_ID'), session.user);
-                const purpose = path === '/runs' ? 'run' : 'submit';
-                const result = await service.submit(session.domainId, session.user.id, purpose, body);
-                return sendJson(res, 202, result, baseHeaders);
-            }
-
-            if (method === 'GET' && (match = /^\/submissions\/([^/]+)$/.exec(path))) {
-                requireSignedIn(session.user);
-                const record = await service.getRecord(
-                    session.domainId,
-                    match[1],
-                    session.user.id,
-                    session.user.permissions.readRecordCode,
-                );
-                await authorizeProblem(record.pid, session.user);
-                return sendJson(res, 200, domain.publicRecord(record, true), baseHeaders);
-            }
-
-            if (method === 'POST' && (match = /^\/submissions\/([^/]+)\/cancel$/.exec(path))) {
-                rateLimiter.check(`cancel:${session.user.id}`, 60, 30);
-                const rid = match[1];
-                const staff = session.user.permissions.rejudge;
-                const record = await service.getRecord(session.domainId, rid, session.user.id, staff);
-                await authorizeProblem(record.pid, session.user);
-                const result = await service.cancel(session.domainId, rid, session.user.id, staff);
-                return sendJson(res, 200, result, baseHeaders);
-            }
-
-            if (method === 'POST' && (match = /^\/admin\/submissions\/([^/]+)\/rejudge$/.exec(path))) {
-                requirePerm(session.user.permissions.rejudge);
-                rateLimiter.check(`rejudge:${session.user.id}`, 60, 10);
-                const body = await readJsonBody(req, 16 * 1024);
-                if (Object.keys(body).some((k) => k !== 'revisionId')) domain.fail('UNEXPECTED_FIELD', 400);
-                const rid = match[1];
-                const record = await service.getRecord(session.domainId, rid, session.user.id, true);
-                await authorizeProblem(record.pid, session.user);
-                const result = await service.rejudge(session.domainId, rid, session.user.id, body.revisionId);
-                return sendJson(res, 200, result, baseHeaders);
-            }
-
-            if (method === 'GET' && path === '/admin/operations') {
-                requirePerm(session.user.permissions.rejudge);
-                const [queue, activeValidations] = await Promise.all([
-                    service.history(session.domainId, session.user.id, undefined, 1),
-                    service.activeValidationCount(session.domainId),
-                ]);
-                const capabilities = service.listCapabilities();
-                return sendJson(
-                    res,
-                    200,
-                    {
-                        capabilities,
-                        ownRecentSubmissions: queue,
-                        activeValidations,
-                        limitations: [
-                            ...(!capabilities.some((c) => c.customRunAvailable) ? ['CUSTOM_INPUT_NOT_CERTIFIED'] : []),
-                        ],
-                    },
-                    baseHeaders,
-                );
-            }
-
-            // Authoring routes
-            if (method === 'POST' && path === '/authoring/problems') {
-                requirePerm(session.user.permissions.author && session.user.permissions.readProblemData);
-                rateLimiter.check(`author:${session.user.id}`, 60, 10);
-                const body = await readJsonBody(req, 5 * 1024 * 1024);
-                if (Object.keys(body).some((k) => k !== 'manifest')) domain.fail('UNEXPECTED_FIELD', 400);
-                const manifest = domain.validateManifest(body.manifest);
-                const pid = await service.createProblemDoc(session.domainId, session.user.id, manifest, {
-                    hidden: true,
-                });
-                const result = await service.createDraft(session.domainId, pid, session.user.id, manifest);
-                return sendJson(res, 201, { problemId: pid, ...result }, baseHeaders);
-            }
-
-            if (method === 'GET' && (match = /^\/authoring\/problems\/([^/]+)\/revisions$/.exec(path))) {
-                const pdoc = await authorizeAuthorProblem(match[1], session.user);
-                const queryObj = Object.fromEntries(url.searchParams.entries());
-                const result = await service.listRevisions(session.domainId, pdoc.docId, queryObj);
-                return sendJson(res, 200, result, baseHeaders);
-            }
-
-            if (method === 'POST' && (match = /^\/authoring\/problems\/([^/]+)\/revisions$/.exec(path))) {
-                const pdoc = await authorizePrivateProblem(match[1], session.user);
-                rateLimiter.check(`author:${session.user.id}`, 60, 10);
-                const body = await readJsonBody(req, 5 * 1024 * 1024);
-                if (Object.keys(body).some((k) => k !== 'manifest')) domain.fail('UNEXPECTED_FIELD', 400);
-                const result = await service.createDraft(
-                    session.domainId,
-                    pdoc.docId,
-                    session.user.id,
-                    body.manifest,
-                );
-                return sendJson(res, 201, result, baseHeaders);
-            }
-
-            if (method === 'POST' && (match = /^\/authoring\/problems\/([^/]+)\/import$/.exec(path))) {
-                const pdoc = await authorizePrivateProblem(match[1], session.user);
-                rateLimiter.check(`author:${session.user.id}`, 60, 10);
-                const body = await readJsonBody(req, 12 * 1024 * 1024);
-                let manifest: any;
-                if (Object.keys(body).length === 1 && body.manifest) {
-                    manifest = body.manifest;
-                } else if (Object.keys(body).length === 1 && typeof body.archiveBase64 === 'string') {
-                    if (
-                        body.archiveBase64.length > Math.ceil((MAX_ARCHIVE * 4) / 3) + 4 ||
-                        !/^[A-Za-z0-9+/]*={0,2}$/.test(body.archiveBase64)
-                    ) {
-                        domain.fail('INVALID_ARCHIVE_SIZE', 413);
-                    }
-                    manifest = readManifestZip(Buffer.from(body.archiveBase64, 'base64'));
-                } else {
-                    domain.fail('INVALID_IMPORT', 400);
-                }
-                const result = await service.createDraft(session.domainId, pdoc.docId, session.user.id, manifest);
-                return sendJson(res, 201, result, baseHeaders);
-            }
-
-            if (
-                method === 'GET' &&
-                (match = /^\/authoring\/problems\/([^/]+)\/revisions\/([^/]+)$/.exec(path))
-            ) {
-                const pdoc = await authorizePrivateProblem(match[1], session.user);
-                const revision = await service.revision(session.domainId, pdoc.docId, match[2]);
-                if (!revision) domain.fail('REVISION_NOT_FOUND', 404);
-                await service.log(session.domainId, session.user.id, 'revision.private-read', revision._id);
-                return sendJson(
-                    res,
-                    200,
-                    {
-                        revisionId: revision._id,
-                        status: revision.status,
-                        digest: revision.digest,
-                        manifest: revision.manifest,
-                    },
-                    baseHeaders,
-                );
-            }
-
-            if (
-                method === 'GET' &&
-                (match = /^\/authoring\/problems\/([^/]+)\/revisions\/([^/]+)\/preview$/.exec(path))
-            ) {
-                const pdoc = await authorizeAuthorProblem(match[1], session.user);
-                const revision = await service.revision(session.domainId, pdoc.docId, match[2]);
-                if (!revision) domain.fail('REVISION_NOT_FOUND', 404);
-                return sendJson(res, 200, domain.publicProblem(revision, pdoc), baseHeaders);
-            }
-
-            if (
-                method === 'POST' &&
-                (match = /^\/authoring\/problems\/([^/]+)\/revisions\/([^/]+)\/validate$/.exec(path))
-            ) {
-                const pdoc = await authorizePrivateProblem(match[1], session.user);
-                rateLimiter.check(`author:${session.user.id}`, 60, 10);
-                const result = await service.validateDraft(
-                    session.domainId,
-                    pdoc.docId,
-                    match[2],
-                    session.user.id,
-                );
-                return sendJson(res, 200, result, baseHeaders);
-            }
-
-            if (
-                method === 'POST' &&
-                (match = /^\/authoring\/problems\/([^/]+)\/revisions\/([^/]+)\/publish$/.exec(path))
-            ) {
-                const pdoc = await authorizePrivateProblem(match[1], session.user);
-                requirePerm(session.user.permissions.publish);
-                rateLimiter.check(`author:${session.user.id}`, 60, 10);
-                const result = await service.publish(
-                    session.domainId,
-                    pdoc.docId,
-                    match[2],
-                    session.user.id,
-                );
-                return sendJson(res, 200, result, baseHeaders);
-            }
-
-            if (
-                method === 'POST' &&
-                (match = /^\/authoring\/problems\/([^/]+)\/revisions\/([^/]+)\/archive$/.exec(path))
-            ) {
-                const pdoc = await authorizeAuthorProblem(match[1], session.user);
-                requirePerm(session.user.permissions.publish);
-                const result = await service.archive(
-                    session.domainId,
-                    pdoc.docId,
-                    match[2],
-                    session.user.id,
-                );
-                return sendJson(res, 200, result, baseHeaders);
-            }
-
-            if (
-                method === 'GET' &&
-                (match = /^\/authoring\/problems\/([^/]+)\/revisions\/([^/]+)\/export$/.exec(path))
-            ) {
-                const pdoc = await authorizeAuthorProblem(match[1], session.user);
-                const revision = await service.revision(session.domainId, pdoc.docId, match[2]);
-                if (!revision) domain.fail('REVISION_NOT_FOUND', 404);
-                const full = url.searchParams.get('full') === 'true';
-                if (full) {
-                    requirePerm(session.user.permissions.readProblemData);
-                    await service.log(session.domainId, session.user.id, 'revision.full-export', revision._id);
-                }
-                return sendJson(
-                    res,
-                    200,
-                    full ? { manifest: revision.manifest } : domain.publicProblem(revision, pdoc),
-                    {
-                        ...baseHeaders,
-                        'Content-Disposition': `attachment; filename="codenavi-${pdoc.docId}-${full ? 'judge' : 'public'}.json"`,
-                    },
-                );
-            }
+            const routeContext: ApiRouteContext = {
+                method,
+                path,
+                url,
+                clientAddress: clientAddress(req),
+                session,
+                service,
+                auth,
+                readJsonBody: (maxBytes) => readJsonBody(req, maxBytes),
+                sendJson: (status, body, extraHeaders = {}) =>
+                    sendJson(res, status, body, { ...baseHeaders, ...extraHeaders }),
+                requirePerm,
+                requireSignedIn,
+                authorizeProblem,
+                authorizeAuthorProblem,
+                authorizePrivateProblem,
+                rateLimit: (key, windowSeconds, limit) => rateLimiter.check(key, windowSeconds, limit),
+                positiveInt,
+            };
+            if (await handleIdentityApi(routeContext)) return;
+            if (await handleAuditApi(routeContext)) return;
+            if (await handleLiveContestApi(routeContext)) return;
+            if (await handleProblemApi(routeContext)) return;
+            if (await handleSubmissionApi(routeContext)) return;
+            if (await handleAuthoringApi(routeContext)) return;
 
             domain.fail('ROUTE_NOT_FOUND', 404);
         } catch (error) {
-            return sendError(res, error, baseHeaders);
+            return sendError(res, error, baseHeaders, { requestId, method, path });
         }
     }
 
@@ -675,6 +538,11 @@ export function createApp(options: AppOptions = {}) {
     }
 
     const server: Server = createServer(async (req, res) => {
+        const requestId = randomUUID();
+        res.setHeader('X-Request-Id', requestId);
+        for (const [name, value] of Object.entries(securityHeaders({ hsts: secureCookies }))) {
+            res.setHeader(name, value);
+        }
         try {
             const url = new URL(req.url || '/', `http://${req.headers.host || '127.0.0.1'}`);
             const pathname = url.pathname;
@@ -685,9 +553,20 @@ export function createApp(options: AppOptions = {}) {
                 return;
             }
 
-            if (pathname === '/healthz') {
-                return sendJson(res, 200, {
-                    ok: true,
+            if (pathname === '/livez') {
+                return sendJson(res, 200, { ok: true, live: true });
+            }
+
+            if (pathname === '/healthz' || pathname === '/readyz') {
+                let storeReady = true;
+                try {
+                    await store.ping();
+                } catch {
+                    storeReady = false;
+                }
+                return sendJson(res, storeReady ? 200 : 503, {
+                    ok: storeReady,
+                    ready: storeReady,
                     store: store.kind,
                     capabilities: service.listCapabilities().length,
                     devLocal,
@@ -695,7 +574,7 @@ export function createApp(options: AppOptions = {}) {
             }
 
             if (pathname.startsWith('/codenavi/api/v1')) {
-                await handleApi(req, res, url);
+                await handleApi(req, res, url, requestId);
                 return;
             }
 
@@ -734,6 +613,7 @@ export function createApp(options: AppOptions = {}) {
                 pathname === '/codenavi/leaderboard' ||
                 pathname === '/codenavi/author' ||
                 pathname === '/codenavi/history' ||
+                pathname === '/codenavi/signin' ||
                 pathname === '/codenavi/contests/'
             ) {
                 await serveStaticFile(res, resolve(frontendDir, 'index.html'), 'no-store');
@@ -750,6 +630,15 @@ export function createApp(options: AppOptions = {}) {
     });
 
     async function start(): Promise<{ port: number; origin: string; seeded?: any }> {
+        await identity.initialize();
+        if (options.bootstrapAdmin) {
+            await identity.bootstrapAdmin(
+                domainId,
+                options.bootstrapAdmin.email,
+                options.bootstrapAdmin.password,
+                options.bootstrapAdmin.name,
+            );
+        }
         await service.initialize();
         cleanups.push(registerSysDesignExecutor(service));
         cleanups.push(

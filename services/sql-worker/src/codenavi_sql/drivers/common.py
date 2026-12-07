@@ -10,6 +10,22 @@ from ..slots import Slot
 T = TypeVar("T")
 
 
+def final_socket_ready(slot: Slot, socket_name: str) -> bool:
+    """Wait out the image entrypoint's temporary initialization server.
+
+    Both database images start a temporary server, run initdb hooks, stop it,
+    then start the real postmaster/mysqld. Our init hook markers are written in
+    the temporary phase; a socket recreated after that marker belongs to final
+    server rather than the initialization server.
+    """
+    try:
+        marker = slot.socket_path / "init-complete"
+        socket_file = slot.socket_path / socket_name
+        return socket_file.stat().st_mtime_ns > marker.stat().st_mtime_ns
+    except OSError:
+        return False
+
+
 def wait_ready(connect: Callable[[], T], slot: Slot, deadline: float, cancel: threading.Event) -> T:
     while time.monotonic() < deadline:
         if cancel.is_set():

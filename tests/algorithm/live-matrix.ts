@@ -25,12 +25,17 @@ if (!endpoint) {
     process.exit(2);
 }
 const outputPath = resolve(process.env.CODENAVI_ALGORITHM_EVIDENCE || '/tmp/codenavi-algorithm-evidence.json');
+const gitOutput = (args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trim();
+const sourceCommit = process.env.CODENAVI_SOURCE_COMMIT || gitOutput(['rev-parse', 'HEAD']);
+const worktreeDirty = process.env.CODENAVI_WORKTREE_DIRTY !== undefined
+    ? process.env.CODENAVI_WORKTREE_DIRTY === '1'
+    : gitOutput(['status', '--porcelain']) !== '';
 const report: any = {
     gate: 'P04_ALGORITHM_MATRIX',
     status: 'running',
     timestamp: new Date().toISOString(),
-    commit: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
-    dirty: execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim() !== '',
+    commit: sourceCommit,
+    dirty: worktreeDirty,
     command: 'node tests/algorithm/live-matrix.ts',
     runs: [],
     harnessVersion: 'codenavi-harness/1',

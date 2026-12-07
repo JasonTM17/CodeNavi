@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import threading
 from dataclasses import asdict
 
 from .contracts import Limits
@@ -37,6 +38,9 @@ BOOLEAN DATE TIMESTAMP TIMESTAMPTZ DATETIME CHAR VARCHAR TEXT
 """.split())
 DATE_UNITS = {"YEAR", "QUARTER", "MONTH", "WEEK", "DAY", "HOUR", "MINUTE", "SECOND", "DOW", "DOY", "EPOCH"}
 RESERVED_TABLE_PREFIXES = ("pg_", "sqlite_", "information_schema", "performance_schema", "mysql", "sys")
+_VALIDATION_CACHE_MAX = 256
+_validation_cache: dict[tuple, dict] = {}
+_validation_cache_lock = threading.Lock()
 
 
 def _inspect(source: str, dialect: str, tables: list[str], limits: Limits, purpose: str = "query") -> dict:
@@ -111,9 +115,17 @@ def validate_sql(source: str, dialect: str, tables: tuple[str, ...], limits: Lim
         raise PolicyError("SQL_SOURCE_LIMIT_EXCEEDED")
     if dialect not in {"postgresql", "mysql"}:
         raise PolicyError("UNSUPPORTED_DIALECT")
+    cacheable = purpose in {"schema", "seed"}
+    key = (source, dialect, tuple(tables), json.dumps(asdict(limits), sort_keys=True), purpose)
+    if cacheable:
+        with _validation_cache_lock:
+            cached = _validation_cache.get(key)
+            if cached is not None:
+                return dict(cached)
     payload = json.dumps({"source": source, "dialect": dialect, "tables": tables, "limits": asdict(limits), "purpose": purpose})
     env = {"PATH": os.defpath, "PYTHONPATH": str(Path(__file__).resolve().parents[1]), "PYTHONHASHSEED": "0"}
-    parse_timeout = (limits.parse_ms + (2000 if os.name == "nt" and limits.parse_ms >= 500 else 0)) / 1000
+    startup_ms = (2000 if os.name == "nt" else 750) if limits.parse_ms >= 500 else 0
+    parse_timeout = (limits.parse_ms + startup_ms) / 1000
     try:
         result = subprocess.run([sys.executable, "-m", "codenavi_sql.policy", "--child"], input=payload, text=True, capture_output=True, timeout=parse_timeout, env=env, check=False)
     except subprocess.TimeoutExpired:
@@ -126,6 +138,11 @@ def validate_sql(source: str, dialect: str, tables: tuple[str, ...], limits: Lim
         raise JudgeError("SQL_PARSER_ERROR") from None
     if "error" in data:
         raise JudgeError(data["error"], data["verdict"])
+    if cacheable:
+        with _validation_cache_lock:
+            while len(_validation_cache) >= _VALIDATION_CACHE_MAX:
+                _validation_cache.pop(next(iter(_validation_cache)))
+            _validation_cache[key] = dict(data)
     return data
 
 
