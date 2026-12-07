@@ -1,5 +1,8 @@
 # Kiến trúc CodeNavi (4 Trụ cột)
 
+> **Trạng thái tài liệu:** đây là tài liệu kiến trúc Hydro-era lịch sử, không còn mô tả chính xác topology standalone hiện tại. Dùng [architecture-current.md](architecture-current.md) và source hiện tại làm chuẩn; tài liệu này chỉ giữ để trace quyết định/ngoại lệ cho tới khi được rewrite hoàn chỉnh.
+
+
 ## Quyết định nền tảng
 
 CodeNavi là tập addon/module mở rộng trực tiếp trong repository Hydro đầy đủ. `packages/hydrooj` sở hữu identity, session, domain, permission và dữ liệu native (`RecordModel`, `TaskModel`, `ProblemModel`). Không có hệ tài khoản hoặc database người dùng thứ hai. MongoDB là nguồn sự thật cho revision, submission và task. Python SQL worker không đọc MongoDB, không biết session trình duyệt và không nhận job trực tiếp từ người học.

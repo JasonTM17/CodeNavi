@@ -1,5 +1,8 @@
 # CodeNavi API contract version 1
 
+> **Trạng thái tài liệu:** đây là tài liệu kiến trúc Hydro-era lịch sử, không còn mô tả chính xác topology standalone hiện tại. Dùng [architecture-current.md](architecture-current.md) và source hiện tại làm chuẩn; tài liệu này chỉ giữ để trace quyết định/ngoại lệ cho tới khi được rewrite hoàn chỉnh.
+
+
 These routes are implemented by the CodeNavi Hydro addons. HTTP/Mongo execution has not yet been certified in this environment. An empty capability array means there is no verified executor; it is an honest unavailable state. Contract unit tests do not enable a capability.
 
 ## Sessions and authorization
