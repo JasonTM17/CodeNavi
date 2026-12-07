@@ -8,12 +8,12 @@ evidence states, not broad production claims.
 
 | ID | Severity | Finding | Evidence and current state |
 | --- | --- | --- | --- |
-| AUTH-001 | HIGH | Production could silently boot with MemoryStore/default development behavior | **Fixed locally.** `backend/src/main.ts` accepts only development/test/staging/production; staging/production require `CODENAVI_MONGO_URL`, forbid `CODENAVI_DEV_LOCAL`, and require a session secret of at least 32 chars. Manual gate check exits with `Production requires CODENAVI_MONGO_URL`. |
+| AUTH-001 | HIGH | Production could silently boot with MemoryStore/default development behavior | **Fixed locally.** `backend/src/main.ts` accepts only development/test/staging/production; staging/production require `CODENAVI_MONGO_URL`, forbid `CODENAVI_DEV_LOCAL`, and require a session secret of at least 32 chars. An 11-case boot matrix now covers environment allowlist, port bounds, missing Mongo, devLocal ban, secret length, and queue numeric bounds. |
 | AUTH-002 | HIGH | Session ids in memory/store could be stolen or forged | **Mitigated.** Sessions are random 256-bit values, stored only as HMAC-SHA256 under the configured secret; expiry/revocation are checked server-side. Default secret is a random ephemeral process secret, not a hardcoded public value. |
 | AUTH-003 | HIGH | No persistent register/login/password-change flow | **Implemented locally.** scrypt(16384,8,1), per-password salt, `timingSafeEqual`, unique username/uid indexes, bootstrap admin only from explicit password, password rotation revokes user sessions. |
 | AUTH-004 | MEDIUM | Session fixation on login/register | **Mitigated.** Login revokes the prior session and issues a fresh sid/CSRF pair; register also revokes the anonymous caller session before issuing its authenticated session. |
 | AUTH-005 | MEDIUM | CSRF/origin bypass on mutations | **Mitigated.** All POSTs pass `domain.assertSameOrigin`, require JSON content type, exact CSRF token match, same-host Origin/Referer, and reject `sec-fetch-site: cross-site`. Existing regression test passes. |
-| AUTH-006 | MEDIUM | Unbounded rate-limiter/session-cache growth | **Mostly mitigated.** Compatibility session cache removed; limiter buckets are swept periodically; first-session creation is rate-limited; expired Mongo sessions use a TTL index and expired docs are opportunistically purged. MemoryStore remains non-durable dev-only. |
+| AUTH-006 | MEDIUM | Unbounded rate-limiter/session-cache growth | **Mitigated locally.** Compatibility session cache removed; limiter entries carry per-window expiry and idle buckets are swept on activity, with a regression proving expiry without weakening active windows; first-session creation is rate-limited; expired Mongo sessions use a TTL index and opportunistic purge. MemoryStore remains non-durable dev-only. |
 | AUTH-007 | MEDIUM | Username allocation race | **Fixed.** uid counters use atomic upsert-aware `findOneAndUpdate`; Mongo integration verifies eight concurrent registrations produce unique uids. |
 | SEC-008 | MEDIUM | Inline theme bootstrap conflicted with strict CSP | **Fixed.** Inline script moved to same-origin `frontend/src/theme-boot.js`; strict `script-src 'self'` is covered by E2E because the real UI boots. |
 
@@ -38,3 +38,5 @@ evidence states, not broad production claims.
 - Trusted checker/finalizer logic does not trust learner stdout as the verdict.
 - Retry/finalization fences reject stale, duplicate, expired, canceled and wrong-lease attempts in unit tests.
 - Client rendering uses DOM/textContent/SVG construction rather than HTML string injection in the audited auth view.
+- Security headers, CSP and request ids are set centrally before routing and are regression-tested across redirect, API, static asset, error and 404 response classes.
+- Unknown internal failures are converted to `INTERNAL_ERROR` without echoing implementation detail strings.

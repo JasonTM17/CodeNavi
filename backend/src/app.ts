@@ -99,25 +99,37 @@ function positiveInt(value: unknown, name: string): number {
     return n;
 }
 
-class SlidingRateLimiter {
-    private buckets = new Map<string, number[]>();
+export class SlidingRateLimiter {
+    private buckets = new Map<string, Array<{ at: number; expiresAt: number }>>();
     private checks = 0;
+    private readonly now: () => number;
+
+    constructor(now: () => number = Date.now) {
+        this.now = now;
+    }
+
+    get bucketCount() {
+        return this.buckets.size;
+    }
+
+    private sweep(now: number) {
+        for (const [bucket, entries] of this.buckets) {
+            const live = entries.filter((entry) => entry.expiresAt > now);
+            if (live.length) this.buckets.set(bucket, live);
+            else this.buckets.delete(bucket);
+        }
+    }
 
     check(key: string, windowSeconds: number, limit: number) {
-        const now = Date.now();
-        const cutoff = now - windowSeconds * 1000;
-        const times = (this.buckets.get(key) || []).filter((ts) => ts > cutoff);
-        if (times.length >= limit) domain.fail('RATE_LIMITED', 429);
-        times.push(now);
-        this.buckets.set(key, times);
+        const now = this.now();
+        const windowMs = windowSeconds * 1000;
+        const cutoff = now - windowMs;
+        const entries = (this.buckets.get(key) || []).filter((entry) => entry.expiresAt > now && entry.at > cutoff);
+        if (entries.length >= limit) domain.fail('RATE_LIMITED', 429);
+        entries.push({ at: now, expiresAt: now + windowMs });
+        this.buckets.set(key, entries);
         this.checks += 1;
-        if (this.checks % 1000 === 0) {
-            for (const [bucket, entries] of this.buckets) {
-                const live = entries.filter((ts) => ts > cutoff);
-                if (live.length) this.buckets.set(bucket, live);
-                else this.buckets.delete(bucket);
-            }
-        }
+        if (this.checks % 1000 === 0) this.sweep(now);
     }
 }
 
@@ -755,6 +767,7 @@ export function createApp(options: AppOptions = {}) {
 
     const server: Server = createServer(async (req, res) => {
         try {
+            for (const [name, value] of Object.entries(staticSecurityHeaders())) res.setHeader(name, value);
             res.setHeader('X-Request-Id', randomBytes(8).toString('hex'));
             const url = new URL(req.url || '/', `http://${req.headers.host || '127.0.0.1'}`);
             const pathname = url.pathname;

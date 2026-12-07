@@ -13,7 +13,8 @@ Browser (frontend/ ESM: main.mjs, sysdesign-canvas, pattern-studio, auth-view)
   ▼
 backend/src/app.ts  createApp(): node:http server
   ├─ /readyz            → store.ping() (503 STORE_NOT_READY on failure)
-  ├─ /codenavi/api/v1/* → handleApi (session, CSRF, same-origin, rate limits)
+  ├─ central security headers + request id before routing
+  ├─ /codenavi/api/v1/* → handleApi (session, CSRF, same-origin, expiring rate buckets)
   ├─ /auth/register|login|logout|password/change → AuthService (R1 local)
   └─ static frontend    → staticSecurityHeaders() + X-Request-Id on every response
   ▼

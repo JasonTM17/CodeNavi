@@ -12,13 +12,13 @@ no CI on a pushed exact SHA, no staging deploy, no backup/restore drill, and no 
 | Gate | Status | Evidence |
 | --- | --- | --- |
 | Build | VERIFIED | `npm run build` exit 0 |
-| Source check | VERIFIED | `npm run check`: 60 JS, 56 TS, 85 JSON |
-| Unit/backend tests | VERIFIED | `npm test`: 303/303 |
+| Source check | VERIFIED | `npm run check`: 60 JS, 58 TS, 85 JSON |
+| Unit/backend tests | VERIFIED | `npm test`: 307/307 |
 | SQL worker tests | VERIFIED | `npm run test:sql`: 63/63 |
 | Mongo integration | VERIFIED locally | `npm run test:mongo`: lifecycle 9/9, Mongo auth 2/2, Mongo-backed HTTP fixture 16/16, readiness drill 1/1 |
 | Chromium E2E | VERIFIED | `npm run test:e2e`: browser report 51/51 |
 | Auth UI smoke | VERIFIED | `AUTH_UI_SMOKE_PASS`, register HTTP 201 |
-| Production guard drill | VERIFIED | missing production Mongo URL fails boot with expected error |
+| Production guard drill | VERIFIED locally | 11-case fail-closed env/queue-config boot matrix |
 | GoJudge/pattern live certification | BLOCKED | deliberate fail-closed gate; no local GoJudge/attestation |
 
 Detailed evidence: `docs/audit/auth-slice-verification.md`; queue slice evidence: `docs/audit/queue-reliability-performance.md`.
@@ -31,9 +31,9 @@ Detailed evidence: `docs/audit/auth-slice-verification.md`; queue slice evidence
 | Persistent server-side sessions | VERIFIED | HMAC-keyed session docs; Mongo restart proof |
 | Cookie hardening | VERIFIED | HttpOnly, SameSite=Lax, Path, Max-Age; Secure when staging/production config enables it |
 | CSRF + same-origin mutations | VERIFIED | existing regression plus auth flows |
-| Rate limiting | PARTIAL | per-process sliding limits implemented; distributed limiting not applicable until multi-process topology |
-| Security headers/CSP | VERIFIED | static responses carry CSP/security headers; real UI boots under strict `script-src 'self'` |
-| Production boot guards | VERIFIED | env enum, Mongo requirement, secret length, devLocal ban; manual missing-Mongo refusal |
+| Rate limiting | PARTIAL | per-process sliding limits implemented with expiry/activity-triggered GC regression; distributed limiting not applicable until multi-process topology |
+| Security headers/CSP | VERIFIED locally | central response headers cover redirect/API/static/error/404 route classes; real UI boots under strict `script-src 'self'` |
+| Production boot guards | VERIFIED locally | 11-case env/port/mongo/devLocal/secret/queue-config fail-closed matrix |
 | Bootstrap admin | VERIFIED | created only from explicit `CODENAVI_BOOTSTRAP_ADMIN_PASSWORD` in covered test |
 | `/readyz` readiness | VERIFIED locally | Mongo 200 path plus dependency-loss 503 drill |
 | `/account` UX | VERIFIED | 51/51 E2E includes register/password rotation/login/logout at desktop and 390px |
