@@ -1,5 +1,8 @@
 # ADR 0002 Native records và kết quả có thẩm quyền
 
+> **Historical design record.** ADR này mô tả nền Hydro/adapter cũ và không còn là topology hiện hành. Source of truth hiện tại là ADR 0009, `docs/architecture-current.md` và source tại HEAD.
+
+
 Trạng thái: chấp thuận thiết kế; integration và recovery gates phải kiểm chứng riêng.
 
 ## Phân tích thiết kế

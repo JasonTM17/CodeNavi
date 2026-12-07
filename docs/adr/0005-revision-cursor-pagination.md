@@ -1,5 +1,8 @@
 # ADR 0005 — Phân trang metadata revision bằng cursor
 
+> **Historical design record.** ADR này mô tả nền Hydro/adapter cũ và không còn là topology hiện hành. Source of truth hiện tại là ADR 0009, `docs/architecture-current.md` và source tại HEAD.
+
+
 Trạng thái: accepted cho thiết kế và implementation; Mongo/HTTP acceptance chưa đạt. Ngày: 27/11/2026.
 
 ## Bối cảnh

@@ -1,5 +1,8 @@
 # ADR 0001 Mở rộng Hydro bằng addon
 
+> **Historical design record.** ADR này mô tả nền Hydro/adapter cũ và không còn là topology hiện hành. Source of truth hiện tại là ADR 0009, `docs/architecture-current.md` và source tại HEAD.
+
+
 Trạng thái: chấp thuận thiết kế; runtime verification theo từng gate.
 
 CodeNavi giữ nền Hydro b615eaaa70fdaadf075d11973d20bc61c0d0e3b4, lịch sử, license và native models. Các thư mục plugins/codenavi-*, modules/codenavi-*, services/codenavi-sql-worker, deploy/codenavi, tests/codenavi, examples/codenavi-problems, docs/codenavi phù hợp workspace hiện có.

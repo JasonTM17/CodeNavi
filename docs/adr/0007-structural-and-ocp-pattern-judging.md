@@ -1,5 +1,8 @@
 # ADR 0007 — Chấm điểm cấu trúc và tính mở rộng (OCP) cho Design Pattern Studio
 
+> **Historical design record.** ADR này mô tả nền Hydro/adapter cũ và không còn là topology hiện hành. Source of truth hiện tại là ADR 0009, `docs/architecture-current.md` và source tại HEAD.
+
+
 Trạng thái: accepted cho thiết kế, implementation và chứng nhận corpus cục bộ 4 ngôn ngữ.
 
 ## Bối cảnh

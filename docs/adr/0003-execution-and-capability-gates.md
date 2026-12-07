@@ -1,5 +1,8 @@
 # ADR 0003 Cách ly thực thi và chứng nhận capability
 
+> **Historical design record.** ADR này mô tả nền Hydro/adapter cũ và không còn là topology hiện hành. Source of truth hiện tại là ADR 0009, `docs/architecture-current.md` và source tại HEAD.
+
+
 Trạng thái: chấp thuận thiết kế; runtime verification theo dõi riêng.
 
 Expected results và reference nằm ngoài sandbox. Harness cùng process với source không đáng tin: result.json, stdout và mọi field đều phải được trusted checker xác thực. Int64 dùng tagged decimal string; compile và runtime đều có giới hạn.

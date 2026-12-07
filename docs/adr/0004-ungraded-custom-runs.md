@@ -1,5 +1,8 @@
 # ADR 0004 — Custom Run trả đầu ra, không suy ra đúng/sai
 
+> **Historical design record.** ADR này mô tả nền Hydro/adapter cũ và không còn là topology hiện hành. Source of truth hiện tại là ADR 0009, `docs/architecture-current.md` và source tại HEAD.
+
+
 Trạng thái: accepted cho thiết kế và implementation; native acceptance chưa đạt. Ngày: 27/11/2026.
 
 ## Bối cảnh

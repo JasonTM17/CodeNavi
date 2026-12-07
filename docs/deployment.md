@@ -1,89 +1,129 @@
 # Cài đặt và vận hành
 
-## Trạng thái kiểm chứng
+## Trạng thái kiểm chứng hiện tại
 
-Dockerfiles/Compose và các lệnh dưới đây là triển khai có thể review, **chưa được chạy fresh-install trong workspace này** vì không có Docker daemon/cgroup phù hợp và Mongo native bị chặn syscall. YAML parse, shell syntax và JavaScript syntax được kiểm tra riêng; chúng không thay thế `docker compose config`, build image, health checks hoặc kiểm thử ứng dụng.
+Docker/Compose đã được chạy thật trong workspace này sau khi sửa hai lỗi packaging:
 
-Không mở public traffic trước khi các gate P01/P04/P05/P06/P10/P11 đạt. Cấu hình mặc định chỉ publish gateway lên loopback `127.0.0.1:8080` và chưa bật executor.
+- `docker compose build web`: PASS.
+- `docker compose up -d --wait mongo web gateway`: PASS; cả mongo/web/gateway healthy.
+- `GET /livez`: PASS độc lập store.
+- `GET /readyz`: PASS với `store=mongo`, `devLocal=false`.
+- Browser production-like register ở `http://127.0.0.1:8080/codenavi/signin`: PASS với Secure+HttpOnly cookie trên loopback.
+- Restart `web` rồi login lại bằng tài khoản đã đăng ký: PASS, chứng minh account/session durable trong Mongo.
 
-## Máy yêu cầu
+Các pass trên là fresh local private deployment smoke, **không phải certification public production**. Chưa mở public ingress và chưa bật/certify algorithm/SQL judge profiles.
 
-Linux x86_64, Docker Engine + Compose v2 có memory/PID/CPU controls và seccomp. Sandbox thuật toán cần cgroup write, namespace và quyền privileged trên một host judge được cách ly. SQL worker điều khiển Docker; app web và database guest không có Docker socket. Chuẩn bị dung lượng cho toolchain Java/C++, image PostgreSQL/MySQL, Mongo và backup riêng; không đặt runner chấm bài không tin cậy cạnh credentials dịch vụ khác.
+## Yêu cầu máy
 
-Runtime identities lấy từ `deploy/codenavi/images.lock.json`. Các digest trong lock đã được resolve từ registry; việc một digest tồn tại không chứng minh image đã khởi động/chấm đúng. Sau build, lưu image ID/toolchain inventory và chạy native gate tương ứng.
+Linux x86_64, Docker Engine + Compose v2 có memory/PID/CPU controls. Web/Mongo/gateway có thể chạy như một private single-node deployment. Sandbox thuật toán và SQL execution cần host judge cách ly, cgroup/namespace và Docker socket chỉ cấp cho đúng control service.
 
-## Khởi tạo riêng tư
+`infra/docker/images.lock.json` pin image digests. Resolve digest không đồng nghĩa runtime đã được certify; judge evidence phải bind đúng source commit và image/toolchain thật.
 
-Từ root repository ở đúng release commit:
+## Khởi tạo private local deployment
 
-```bash
-node scripts/codenavi/prepare-local.mjs
-scripts/codenavi/compose.sh config
-scripts/codenavi/compose.sh build web
-scripts/codenavi/compose.sh up -d --wait mongo web gateway
-scripts/codenavi/compose.sh logs --tail 100 web
-```
-
-Mở `http://127.0.0.1:8080/codenavi` trên chính host hoặc qua SSH tunnel. Không có tài khoản/mật khẩu admin cố định. `prepare-local` tạo secrets ngẫu nhiên bằng CSPRNG, file mode 0600, giữ secrets và `.env` đã có, không in giá trị. `web-entrypoint` chỉ đặt cấu hình mặc định bằng `$setOnInsert`, không ghi đè operator settings khi restart.
-
-App dùng Mongo user `codenavi_app` có `readWrite` trên database `hydro`, không dùng tài khoản Mongo root. Root Mongo chỉ phục vụ init/backup/restore. Secrets, database URI và filesystem data ở `.codenavi/`, đã bị loại khỏi Git và Docker context. Thiết lập UID/GID ở `.env` khớp chủ thư mục bind mount; preparation từ chối UID root. `HYDRO_DATA_DIR=/home/node/.hydro` giữ đường dẫn Hydro ổn định cả khi numeric UID không có passwd entry. SQL worker dùng cùng UID và Docker socket group lấy từ host, không dựa vào root đọc vượt quyền. Mongo wrapper copy secrets vào tmpfs riêng mode0400 thuộc user `mongodb` trước khi official entrypoint hạ quyền; host secret vẫn0600.
-
-## Tài khoản quản trị và native Hydro
-
-Dùng UI đăng ký native Hydro để tạo tài khoản của operator. Thăng quyền cho **đúng UID đã xác minh**, qua native model trong container:
+Từ root repository:
 
 ```bash
-# Thay REAL_OPERATOR_UID bằng UID thực đã kiểm tra trong native user model.
-scripts/codenavi/compose.sh exec web node packages/hydrooj/bin/hydrooj.js \
-  cli user setSuperAdmin REAL_OPERATOR_UID
+node infra/scripts/prepare-local.mjs
+bash infra/scripts/compose.sh config
+bash infra/scripts/compose.sh build web
+bash infra/scripts/compose.sh up -d --wait mongo web gateway
+bash infra/scripts/compose.sh logs --tail 100 web
 ```
 
-Không tạo sẵn user có password dùng chung và không ghi password vào repository hoặc lịch sử shell. Sau khi đăng nhập, kiểm tra domain và role thật trước khi import/publish. Route authoring dùng các native permission khác nhau cho xem dữ liệu chấm, sửa và publish.
+Mở:
 
-## Bật bộ chấm sau certification
+```text
+http://127.0.0.1:8080/codenavi
+```
+
+`prepare-local` tạo `.env` và `.codenavi/secrets` random bằng CSPRNG, mode 0600 khi hệ điều hành hỗ trợ, không in secret và không ghi đè file đã có. `.env`/`.codenavi/` đã được gitignore.
+
+Trên Windows checkout, shell scripts phải giữ LF. Repository có `.gitattributes` `*.sh text eol=lf`; không convert các file này sang CRLF vì Mongo container sẽ không chạy được entrypoint.
+
+## Tài khoản và nội dung ban đầu
+
+Không có admin/password mặc định. Có hai cách vận hành:
+
+1. Người dùng thường có thể tự đăng ký ở `/codenavi/signin` với role `learner`.
+2. Để bootstrap admin lần đầu, thêm vào `.env` trước khi start web:
 
 ```bash
-scripts/codenavi/compose.sh --profile judge build sandbox sql-worker
-# Pull exact engine digests from the lock before the private worker needs them.
-scripts/codenavi/compose.sh --profile judge up -d sandbox sql-worker
+CODENAVI_BOOTSTRAP_ADMIN_EMAIL=admin@example.com
+CODENAVI_BOOTSTRAP_ADMIN_PASSWORD=<mật-khẩu-mạnh-duy nhất>
+CODENAVI_BOOTSTRAP_ADMIN_NAME=Administrator
 ```
 
-SQL worker không pull image theo request người học. Pull image trước bằng chính chuỗi digest trong `.env`/lock. Worker dùng Unix sockets riêng cho database container `--network none`; slot root phải là cùng đường dẫn tuyệt đối ở host và container điều khiển.
+Sau khi bootstrap thành công, xoá password khỏi `.env` và restart/recreate nếu cần. Không commit hoặc log giá trị này. Admin có thể list user, đổi role và suspend account qua API `/admin/users`.
 
-Chạy `scripts/codenavi/test-algorithm-matrix.sh` trên runner riêng. Với SQL, chạy **cả** `integration --dialect ...` và `integration --dialect ... --catalog ...` như [SQL policies](sql-policies.md). Không dùng content-only report để chứng nhận cancellation.
+Mặc định production không seed catalog. Để private demo có sẵn 67 bài public examples:
 
-Cấu hình plugin được lưu bởi native Hydro trong `system.config` (YAML), scope theo tên package:
+```bash
+CODENAVI_SEED_PROBLEMS=true
+```
 
-| Scope | Cấu hình cần thiết |
-|---|---|
-| `@codenavi/core` | `worker: true`; API và trusted dispatcher cùng tiến trình; `concurrency`, `leaseMs`, `maxPending` |
-| `@codenavi/method` | `enabled: true`, private `endpoint`, `attestationFile`, `evidenceSha256`, `sourceCommit`, `runtimeImageDigest` khớp bằng chứng |
-| `@codenavi/sql` | private `endpoint`, `certificateFile`, `sourceCommit`, `evidenceSha256`; token đọc từ secret file ở entrypoint |
+rồi recreate `web`. Với production thật, giữ `false` và import/publish nội dung qua authoring workflow.
 
-Gắn tệp certificate vào `.codenavi/certificates/`; đường dẫn trong container là `/run/codenavi-certificates/`. Tính SHA-256 đúng bytes của tệp sau khi tạo báo cáo, không tự điền verdict pass. Mọi chứng nhận phải gắn đúng release SHA. Nếu cấu hình sai hoặc sandbox khác evidence, capability không được quảng cáo sẵn sàng.
+## Public ingress và cookie/TLS
 
-Capability registry hiện ở bộ nhớ. **Không scale web thành nhiều replica hoặc tách một API không có executor registrations** trước khi triển khai registry/heartbeat và validation routing chung. Không coi một endpoint `/healthz` trả available là native verification.
+Compose mặc định publish gateway chỉ trên loopback `127.0.0.1:8080`, `auto_https off`, phù hợp SSH tunnel/private review. `CODENAVI_SECURE_COOKIES=true` và `CODENAVI_TRUST_PROXY=true` là mặc định trong compose.
 
-## Nhập bộ 40 bài
+Trước khi expose ra mạng thật:
 
-Giao diện `/codenavi/author` nhận `problem.json` (algorithm) hoặc `manifest.json` (SQL) của từng thư mục trong `examples/codenavi-problems/`. Đăng nhập tác giả đúng domain, import rồi lưu draft. Chạy validation trên từng runtime được manifest yêu cầu; reference được chạy lặp lại và mutant phải bị từ chối bởi kết quả. Publish chỉ hợp lệ với revision digest và capability certificates hiện hành.
+1. Đặt gateway sau TLS terminator/domain HTTPS thật hoặc cấu hình Caddy TLS.
+2. Giữ `CODENAVI_SECURE_COOKIES=true`.
+3. Chỉ bật `CODENAVI_TRUST_PROXY=true` khi proxy trusted strip/set `X-Forwarded-For` đúng.
+4. Không expose trực tiếp port web `8888` hoặc Mongo `27017`.
+5. Đổi host/port publish có chủ đích trong `.env`.
 
-Nguồn ví dụ được commit công khai; testcase mang `hidden:true` chỉ biểu diễn chính sách không gửi dữ liệu tới người học, không khiến dữ liệu trong repo công khai trở thành bí mật. Khi vận hành contest thật, tạo bộ hidden riêng có provenance và lưu trong storage riêng.
+Không dùng `CODENAVI_SECURE_COOKIES=false` cho public ingress.
 
-## Theo dõi, drain và rollback
+## Judge profiles
 
-Endpoint admin `/codenavi/api/v1/admin/operations` dùng quyền Hydro; không trả payload chấm bí mật. Theo dõi queue tuổi lớn, runtime unavailable, lease expiry, attempt retry và `cleanupPending`. Mất HTTP transport không chứng minh guest đã dừng. Không tự bỏ cờ cleanupPending để rejudge; kiểm tra worker/container identity và thu hồi thật.
+Sandbox và SQL worker nằm dưới profile `judge` và không start trong smoke mặc định:
 
-Trước khi đổi release: đóng ingress, drain, xác nhận cleanup, backup, pin source/image digests mới, rồi chạy migration và smoke tests. Rollback chỉ về code/runtime/contract tương thích với snapshot đã ghi; không chạy worker contract cũ trên revision mới hoặc xóa revision để ép chạy.
+```bash
+bash infra/scripts/compose.sh --profile judge build sandbox sql-worker
+bash infra/scripts/compose.sh --profile judge up -d sandbox sql-worker
+```
 
-Build frontend đã bỏ plugin tự gửi telemetry/source maps về Sentry của upstream. Runtime telemetry chỉ được cấu hình riêng bởi operator khi có chủ đích; CodeNavi không cài DSN hoặc token mặc định.
+Không bật profile này trên máy chứa secrets/dữ liệu khác. SQL worker là control plane duy nhất có Docker socket; database execution containers không có network theo thiết kế. Sandbox privileged và phải nằm trên host judge riêng.
 
-## Những gate còn phải đóng
+Trước khi advertise runtime cho learner:
 
-- Fresh Mongo/Hydro initialization, bootstrap account, author preview/publish/import và learner HTTP journey.
-- 12 algorithm cells + hai SQL engines native trên source/image chính xác.
-- Queue/record/finalizer kết nối các bộ chấm thật, crash/orphan cleanup, cancellation race và bounded recovery.
-- Native contest/training projections, custom Run input, source/privacy/WS xuyên domain.
-- Browser responsive/Monaco trong ứng dụng Hydro thật, backup → restore → ACL/record/fixture journey.
+- Chạy native algorithm matrix đủ 12 cells trên exact source/image digest.
+- Chạy cả PostgreSQL và MySQL native integration, bao gồm cancellation/cleanup.
+- Gắn certificate/evidence vào `.codenavi/certificates/` và cấu hình digest khớp source release.
+- Không tự điền evidence hoặc dùng content-only report làm chứng nhận.
 
-Các điều kiện này giữ nguyên phạm vi V1; danh sách không phải tuyên bố đã hoàn tất hoặc tự loại chức năng.
+## Backup/restore
+
+Scripts nằm ở `infra/scripts/backup.sh` và `infra/scripts/restore.sh`; guard tests hiện pass. Trước production cần live drill:
+
+1. backup stack đang chạy;
+2. restore sang project/volume isolated;
+3. xác minh Mongo users/sessions/records/problems;
+4. xác minh không leak secrets và không có container failed;
+5. mới cho phép traffic quay lại.
+
+## Observability/vận hành hiện tại
+
+- `/livez`: process sống, không ping store.
+- `/readyz` và `/healthz`: ping store; trả 503 khi store unavailable.
+- `X-Request-Id` có trên responses và error envelope.
+- Startup/shutdown/lỗi 5xx có structured JSON logs tối thiểu.
+- Admin operations endpoint: `/codenavi/api/v1/admin/operations` cho staff có quyền rejudge.
+
+Chưa có metrics/tracing dashboard. Cần bổ sung queue age, active attempts, lease expiry, retry count, cleanupPending, auth failures và rate-limit counters trước public production.
+
+## Gates còn mở
+
+- Native algorithm matrix và SQL two-engine execution certification.
+- Durable remote cleanup reconciliation/fault injection.
+- Distributed capability registry/heartbeat trước khi scale hoặc tách dispatcher.
+- Full backup→restore drill trên Docker stack thật.
+- Email provider verification/reset delivery.
+- Metrics/tracing/audit query.
+- Public HTTPS ingress review.
+
+Không mở public production traffic khi các gate trên chưa đóng.
