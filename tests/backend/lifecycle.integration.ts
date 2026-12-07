@@ -211,6 +211,25 @@ describe('Mongo-backed CodeNavi lifecycle (trusted executor only)', { concurrenc
         assert.equal((await service.getRecord('school', saved.recordId, 3)).codenavi.verdict, 'AC');
     });
 
+    it('cancel while queued removes the claim, requires no cleanup, and fences the stale task', async () => {
+        const saved = await service.submit('school', 3, 'submit', body);
+        const task = await nextTask();
+        let executed = false;
+        service.capabilities.get('stdin_stdout:python')!.execute = async () => {
+            executed = true;
+            return { verdict: 'AC' };
+        };
+        const canceled = await service.cancel('school', saved.recordId, 3);
+        assert.equal(canceled.lifecycle, 'canceled');
+        assert.equal(canceled.cleanupPending, false);
+        assert.equal(await service.queue.countDocuments({ rid: new ObjectId(saved.recordId) }), 0);
+        await service.executeTask(task);
+        assert.equal(executed, false);
+        const record = await service.getRecord('school', saved.recordId, 3);
+        assert.equal(record.codenavi.lifecycle, 'canceled');
+        assert.equal(record.codenavi.cleanupPending, false);
+    });
+
     it('cancel fences late results, propagates abort, confirms cleanup, and rejudges the same record', async () => {
         const saved = await service.submit('school', 3, 'submit', body);
         const entered = deferred();
