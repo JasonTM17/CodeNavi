@@ -183,7 +183,7 @@ async function main() {
         };
         if (!dryRun) {
             await mkdir(dirname(evidencePath), { recursive: true });
-            writeFileSync(evidencePath, `${JSON.stringify(evidence, null, 2)}\n`, { mode: 0o600 });
+            writeFileSync(evidencePath, `${JSON.stringify(evidence, null, 2)}\n`);
         }
         console.log(JSON.stringify({ status: evidence.status, dryRun, ...summary, resourceCases: resources.cases.length, cancellation: cancellation.status, timingMs: evidence.timingMs }));
     } catch (error) {
@@ -205,7 +205,7 @@ async function main() {
         };
         if (!dryRun) {
             await mkdir(dirname(evidencePath), { recursive: true });
-            writeFileSync(evidencePath, `${JSON.stringify(evidence, null, 2)}\n`, { mode: 0o600 });
+            writeFileSync(evidencePath, `${JSON.stringify(evidence, null, 2)}\n`);
         }
         throw error;
     } finally {
