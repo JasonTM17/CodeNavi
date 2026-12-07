@@ -88,11 +88,14 @@ function runGuard(scenario) {
         writeFileSync(join(bin, 'docker'), dockerDouble, { mode: 0o700 });
         writeFileSync(join(bin, 'tar'), tarDouble, { mode: 0o700 });
         const backup = join(directory, 'backup');
+        const bashPath = process.platform === 'win32'
+            ? [toBashPath(bin), toBashPath(dirname(process.execPath)), '/usr/bin', '/bin'].join(':')
+            : bin + delimiter + process.env.PATH;
         const result = spawnSync(bashBin, [toBashPath(join(scripts, 'backup.sh')), toBashPath(backup)], {
             cwd: directory,
             encoding: 'utf8',
             timeout: 15000,
-            env: { ...process.env, PATH: bin + delimiter + process.env.PATH, GUARD_CASE: scenario, GUARD_LOG: log, GUARD_CONFIG: config },
+            env: { ...process.env, PATH: bashPath, GUARD_CASE: scenario, GUARD_LOG: log, GUARD_CONFIG: config },
         });
         const calls = readFileSync(log, 'utf8').trim().split('\n').map((line) => JSON.parse(line));
         const verbs = calls
