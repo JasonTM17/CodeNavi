@@ -69,21 +69,24 @@ Không dùng `CODENAVI_SECURE_COOKIES=false` cho public ingress.
 
 ## Judge profiles
 
-Sandbox và SQL worker nằm dưới profile `judge` và không start trong smoke mặc định:
+Sandbox và SQL worker nằm dưới profile `judge` và không start trong smoke mặc định. Algorithm runtime chỉ được advertise khi có evidence khớp exact source commit và sandbox image digest; không có chế độ fake/bypass trong Compose.
+
+Để certify và bật algorithm judge local thật:
 
 ```bash
-bash infra/scripts/compose.sh --profile judge build sandbox sql-worker
-bash infra/scripts/compose.sh --profile judge up -d sandbox sql-worker
+git status --short   # phải sạch trước khi certify
+node infra/scripts/certify-local-algorithm.mjs
 ```
 
-Không bật profile này trên máy chứa secrets/dữ liệu khác. SQL worker là control plane duy nhất có Docker socket; database execution containers không có network theo thiết kế. Sandbox privileged và phải nằm trên host judge riêng.
+Script này:
 
-Trước khi advertise runtime cho learner:
+1. build/start sandbox Linux GoJudge trong profile `judge`;
+2. chạy matrix thật qua internal control network, không publish judge ra host;
+3. ghi evidence vào `.codenavi/certificates/algorithm-evidence.json`;
+4. ghi digest cấu hình vào `.env`;
+5. recreate `web`/`gateway` để algorithm capabilities xuất hiện trong `/codenavi/api/v1/capabilities`.
 
-- Chạy native algorithm matrix đủ 12 cells trên exact source/image digest.
-- Chạy cả PostgreSQL và MySQL native integration, bao gồm cancellation/cleanup.
-- Gắn certificate/evidence vào `.codenavi/certificates/` và cấu hình digest khớp source release.
-- Không tự điền evidence hoặc dùng content-only report làm chứng nhận.
+Nếu source tree dirty, thiếu clean exact commit, sandbox isolation/resources/cancellation/custom-run matrix fail, hoặc evidence digest không khớp thì runtime vẫn fail-closed. SQL worker và database execution containers vẫn cần native PostgreSQL/MySQL certification riêng trước khi bật SQL execution thật.
 
 ## Backup/restore
 

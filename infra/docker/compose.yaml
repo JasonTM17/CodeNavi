@@ -21,6 +21,7 @@ services:
         SOURCE_COMMIT: ${CODENAVI_SOURCE_COMMIT:?Run prepare-local.mjs}
     user: "${CODENAVI_UID:-1000}:${CODENAVI_GID:-1000}"
     environment:
+      CODENAVI_SOURCE_COMMIT: ${CODENAVI_SOURCE_COMMIT:?Run prepare-local.mjs}
       CODENAVI_SEED_PROBLEMS: ${CODENAVI_SEED_PROBLEMS:-false}
       CODENAVI_SECURE_COOKIES: ${CODENAVI_SECURE_COOKIES:-true}
       CODENAVI_TRUST_PROXY: ${CODENAVI_TRUST_PROXY:-true}
@@ -28,12 +29,17 @@ services:
       CODENAVI_BOOTSTRAP_ADMIN_PASSWORD: ${CODENAVI_BOOTSTRAP_ADMIN_PASSWORD:-}
       CODENAVI_BOOTSTRAP_ADMIN_PASSWORD_FILE: /run/secrets/bootstrap_admin_password
       CODENAVI_BOOTSTRAP_ADMIN_NAME: ${CODENAVI_BOOTSTRAP_ADMIN_NAME:-Administrator}
+      CODENAVI_GOJUDGE_URL: ${CODENAVI_GOJUDGE_URL:-}
+      CODENAVI_GOJUDGE_ATTESTATION: ${CODENAVI_GOJUDGE_ATTESTATION:-}
+      CODENAVI_GOJUDGE_EVIDENCE_SHA256: ${CODENAVI_GOJUDGE_EVIDENCE_SHA256:-}
+      CODENAVI_RUNTIME_IMAGE_DIGEST: ${CODENAVI_RUNTIME_IMAGE_DIGEST:-}
     volumes:
       - ${CODENAVI_STATE_ROOT:?Run prepare-local.mjs}/data:/data/codenavi
       - ${CODENAVI_STATE_ROOT}/certificates:/run/codenavi-certificates:ro
     secrets: [mongo_app_password, bootstrap_admin_password, session_key, sql_token]
     depends_on:
       mongo: {condition: service_healthy}
+      sandbox: {condition: service_healthy, required: false}
     networks: [frontend, database, control]
     read_only: true
     tmpfs: [/tmp:size=128m, /var/tmp:size=32m]
@@ -79,6 +85,11 @@ services:
     cgroup: host
     volumes: ["/sys/fs/cgroup:/sys/fs/cgroup:rw"]
     networks: [control]
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, --show-error, http://127.0.0.1:5050/version]
+      interval: 10s
+      timeout: 5s
+      retries: 12
     restart: unless-stopped
   sql-worker:
     profiles: [judge]
