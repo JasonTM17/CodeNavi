@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { spawn } from 'node:child_process';
+import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -739,6 +739,36 @@ export class GoJudgeClient {
 
 export const DEV_ALGORITHM_DIGEST = `sha256:${createHash('sha256').update('codenavi-dev-local-algorithm-v1').digest('hex')}` as const;
 
+function terminateChildTree(child: ChildProcess): Promise<boolean> {
+    const pid = child.pid;
+    if (!pid || child.exitCode !== null || child.signalCode !== null) return Promise.resolve(true);
+    if (process.platform === 'win32') {
+        return new Promise((resolve) => {
+            execFile('taskkill', ['/PID', String(pid), '/T', '/F'], { windowsHide: true }, (error) => {
+                if (error) {
+                    try {
+                        child.kill('SIGKILL');
+                    } catch {
+                        try {
+                            child.kill();
+                        } catch {}
+                    }
+                }
+                resolve(!error);
+            });
+        });
+    }
+    try {
+        process.kill(-pid, 'SIGKILL');
+        return Promise.resolve(true);
+    } catch (error: any) {
+        try {
+            child.kill('SIGKILL');
+        } catch {}
+        return Promise.resolve(error?.code === 'ESRCH');
+    }
+}
+
 function execLocalChild(
     cmd: string,
     args: string[],
@@ -754,7 +784,12 @@ function execLocalChild(
             return;
         }
         const started = performance.now();
-        const child = spawn(cmd, args, { cwd, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+        const child = spawn(cmd, args, {
+            cwd,
+            stdio: ['pipe', 'pipe', 'pipe'],
+            windowsHide: true,
+            detached: process.platform !== 'win32',
+        });
         const stdoutChunks: Buffer[] = [];
         const stderrChunks: Buffer[] = [];
         let outBytes = 0;
@@ -762,37 +797,39 @@ function execLocalChild(
         let timedOut = false;
         let ole = false;
         let settled = false;
+        let abortReason: unknown;
+        let treeTermination: Promise<boolean> | undefined;
+        let killConfirmTimer: ReturnType<typeof setTimeout> | undefined;
         const done = (err?: unknown, res?: any) => {
             if (settled) return;
             settled = true;
             clearTimeout(timer);
+            if (killConfirmTimer) clearTimeout(killConfirmTimer);
             signal.removeEventListener('abort', onAbort);
             if (err) reject(err);
             else resolve(res);
         };
-        const kill = () => {
-            try {
-                child.kill('SIGKILL');
-            } catch {
-                try {
-                    child.kill();
-                } catch {}
+        const requestKill = (reason?: unknown) => {
+            if (reason !== undefined && abortReason === undefined) abortReason = reason;
+            if (!treeTermination) treeTermination = terminateChildTree(child);
+            if (!killConfirmTimer) {
+                killConfirmTimer = setTimeout(() => {
+                    done(new SandboxCleanupUnconfirmedError('Dev-local guest process tree did not confirm termination'));
+                }, 5000);
+                killConfirmTimer.unref?.();
             }
         };
-        const onAbort = () => {
-            kill();
-            done(signal.reason || new Error('Aborted'));
-        };
+        const onAbort = () => requestKill(signal.reason || new Error('Aborted'));
         signal.addEventListener('abort', onAbort, { once: true });
         const timer = setTimeout(() => {
             timedOut = true;
-            kill();
+            requestKill();
         }, timeoutMs);
         child.stdout.on('data', (chunk: Buffer) => {
             outBytes += chunk.byteLength;
             if (outBytes > maxOutputBytes) {
                 ole = true;
-                kill();
+                requestKill();
                 return;
             }
             stdoutChunks.push(chunk);
@@ -802,16 +839,31 @@ function execLocalChild(
             if (errBytes <= 65536) stderrChunks.push(chunk);
         });
         child.on('error', (err) => done(err));
-        child.on('close', (code) =>
-            done(undefined, {
-                exitCode: code,
-                stdout: Buffer.concat(stdoutChunks).toString('utf8'),
-                stderr: Buffer.concat(stderrChunks).toString('utf8'),
-                timedOut,
-                ole,
-                elapsedMs: Math.max(1, Math.round(performance.now() - started)),
-            }),
-        );
+        child.on('close', (code) => {
+            const settleClose = () => {
+                if (abortReason !== undefined) {
+                    done(abortReason);
+                    return;
+                }
+                done(undefined, {
+                    exitCode: code,
+                    stdout: Buffer.concat(stdoutChunks).toString('utf8'),
+                    stderr: Buffer.concat(stderrChunks).toString('utf8'),
+                    timedOut,
+                    ole,
+                    elapsedMs: Math.max(1, Math.round(performance.now() - started)),
+                });
+            };
+            if (treeTermination) {
+                void treeTermination.then((treeConfirmed) => {
+                    if (!treeConfirmed) {
+                        done(new SandboxCleanupUnconfirmedError('Dev-local guest process tree termination was not confirmed'));
+                        return;
+                    }
+                    settleClose();
+                });
+            } else settleClose();
+        });
         child.stdin.on('error', () => {});
         child.stdin.end(stdin, 'utf8');
     });

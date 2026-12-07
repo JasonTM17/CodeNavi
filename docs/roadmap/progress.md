@@ -12,8 +12,8 @@ no CI on a pushed exact SHA, no staging deploy, no backup/restore drill, and no 
 | Gate | Status | Evidence |
 | --- | --- | --- |
 | Build | VERIFIED | `npm run build` exit 0 |
-| Source check | VERIFIED | `npm run check`: 60 JS, 60 TS, 85 JSON |
-| Unit/backend tests | VERIFIED | `npm test`: 307/307 |
+| Source check | VERIFIED | `npm run check`: 60 JS, 61 TS, 85 JSON |
+| Unit/backend tests | VERIFIED | `npm test`: 308/308 |
 | SQL worker tests | VERIFIED | `npm run test:sql`: 63/63 |
 | Mongo integration | VERIFIED locally | `npm run test:mongo`: lifecycle 9/9, Mongo auth 2/2, Mongo-backed HTTP fixture 16/16, readiness drill 1/1, worker-crash recovery drill 1/1 |
 | Chromium E2E | VERIFIED | `npm run test:e2e`: browser report 51/51 |
@@ -62,7 +62,7 @@ Detailed evidence: `docs/audit/auth-slice-verification.md`; queue slice evidence
 | Idempotent finalization | PARTIAL | unit regressions pass; distributed worker evidence pending |
 | Priority/FIFO queue claiming | VERIFIED locally | memory regression plus MongoMemoryServer concurrent-claim proof; production load unproven |
 | Per-user admission quota | PARTIAL | single-process concurrent global/per-user reservation regressions pass; distributed quota remains blocked |
-| Cancellation/orphan cleanup | PARTIAL | cancel fences and orphaned claimed-queue reconciliation verified; physical guest-process cleanup acknowledgement still unproven |
+| Cancellation/orphan cleanup | PARTIAL | cancel fences, orphan queue reconciliation, and a Windows dev-local parent+grandchild PID termination regression verified; production/GoJudge physical guest cleanup acknowledgement still unproven |
 | Contest/leaderboard replay projections | PARTIAL | replay-safe implementation and tests; large-scale live drill pending |
 | Multi-process dispatcher | BLOCKED | process-local capabilities; needs shared registry/heartbeats |
 

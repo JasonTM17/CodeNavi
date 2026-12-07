@@ -60,6 +60,6 @@ Executors (registered at start(), all must be verified + cancellationSafe + sha2
 ## Known current limitations
 
 - GoJudge certification is absent locally and SQL Linux isolation is unverified; only trusted fixture/local development evidence exists here.
-- Mongo fault injection, cancellation orphans, distributed quotas: no live evidence. Priority/FIFO atomic claiming and single-process quota serialization have local regression evidence only.
+- Mongo worker-crash logical recovery and dev-local Windows process-tree cancellation now have local fault-injection evidence. Linux/GoJudge physical cleanup, distributed quotas, and multi-process recovery remain unverified. Priority/FIFO atomic claiming and single-process quota serialization have local regression evidence only.
 - Validation orphan claims have no auto-expiry; recovery needs a trusted cleanup-ack workflow.
 - Process-local capabilities; no heartbeat registry for multi-process.

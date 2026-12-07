@@ -78,4 +78,4 @@ numbers, not capacity targets; small-sample p99 values are indicative only.
 - A Mongo worker-process-kill drill now proves logical lease-expiry recovery: the killed
   generation is requeued, its orphaned claimed queue row is removed, and a replacement
   trusted executor completes the record once. This does **not** prove physical guest-process
-  cleanup; cancellation/orphan-process acknowledgement remains a separate blocker.
+  cleanup. A dev-local Windows regression now proves that abort waits for direct parent and grandchild PID termination before releasing the attempt, but this unsandboxed fixture is not Linux/GoJudge production cleanup evidence; cgroup/guest acknowledgement remains a separate blocker.
