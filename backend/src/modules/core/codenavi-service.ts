@@ -109,8 +109,8 @@ export class CodeNaviService {
             revision: (domainId, problemId, revisionId) => this.revision(domainId, problemId, revisionId),
             activeRevision: (domainId, problemId) => this.activeRevision(domainId, problemId),
             execution: (manifest, purpose, input) => this.execution(manifest, purpose, input),
-            materializeOperation: (operation) => this.judgeOrchestrator.materializeOperation(operation),
-            enqueue: (record) => this.judgeOrchestrator.enqueue(record),
+            materializeOperation: (operation) => this.materializeOperation(operation),
+            enqueue: (record) => this.enqueue(record),
             log: (domainId, uid, action, subject) => this.log(domainId, uid, action, subject),
         });
     }
