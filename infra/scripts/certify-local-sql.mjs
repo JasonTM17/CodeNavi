@@ -128,6 +128,7 @@ const integrationArgs = (dialect, kind) => {
         '-e', 'CODENAVI_SQL_SLOT_ROOT=/var/lib/codenavi-sql/slots',
         '-e', `CODENAVI_SQL_SLOT_VOLUME=${sqlVolume}`,
         '-e', `CODENAVI_SOURCE_COMMIT=${commit}`,
+        '-e', 'CODENAVI_SQL_CATALOG_WORKERS=4',
         workerImage,
         '-m', 'codenavi_sql.cli', 'integration',
         '--dialect', dialect,
