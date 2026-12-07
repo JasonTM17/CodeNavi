@@ -17,6 +17,7 @@ import { handleLiveContestApi } from './modules/contest/live-routes.ts';
 import { handleProblemApi } from './modules/problems/routes.ts';
 import { handleSubmissionApi } from './modules/submissions/routes.ts';
 import { handleAuthoringApi } from './modules/authoring/routes.ts';
+import { handleAuditApi } from './modules/audit/routes.ts';
 import { IdentityService, type PasswordMailer } from './modules/identity/identity-service.ts';
 import { handleIdentityApi } from './modules/identity/routes.ts';
 import { securityHeaders } from './http/security.ts';
@@ -135,6 +136,7 @@ export function createApp(options: AppOptions = {}) {
         store.collection('codenavi.identity.sessions'),
         store.collection('codenavi.identity.tokens'),
         { sessionTtlMs: options.sessionTtlMs, sessionRotateMs: options.sessionRotateMs },
+        (auditDomain, uid, action, subject) => service.log(auditDomain, uid, action, subject),
     );
     const sessions = new Map<string, SessionState>();
     const rateLimiter = new SlidingRateLimiter();
@@ -507,6 +509,7 @@ export function createApp(options: AppOptions = {}) {
                 positiveInt,
             };
             if (await handleIdentityApi(routeContext)) return;
+            if (await handleAuditApi(routeContext)) return;
             if (await handleLiveContestApi(routeContext)) return;
             if (await handleProblemApi(routeContext)) return;
             if (await handleSubmissionApi(routeContext)) return;

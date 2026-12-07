@@ -132,12 +132,14 @@ export class CodeNaviService {
             this.records.createIndex({ domainId: 1, 'codenavi.purpose': 1, pid: 1, 'codenavi.createdAt': 1 }),
             this.records.createIndex({ domainId: 1, 'codenavi.purpose': 1, 'codenavi.lifecycle': 1, 'codenavi.createdAt': 1, _id: 1 }),
             this.queue.createIndex({ type: 1, status: 1, priority: 1, createdAt: 1 }),
+            this.histories.createIndex({ rid: 1, 'codenavi.generation': 1 }, { unique: true }),
             this.contests.createIndex({ domainId: 1, status: 1, startAt: -1 }),
             this.contestRegistrations.createIndex({ domainId: 1, contestId: 1, uid: 1 }, { unique: true }),
             this.contestRegistrations.createIndex({ domainId: 1, contestId: 1, joinedAt: 1 }),
             this.contestClarifications.createIndex({ domainId: 1, contestId: 1, createdAt: -1 }),
             this.userProfiles.createIndex({ domainId: 1, uid: 1 }, { unique: true }),
             this.audit.createIndex({ domainId: 1, createdAt: -1 }),
+            this.audit.createIndex({ domainId: 1, action: 1, createdAt: -1 }),
         ]);
 
         await this.judgeOrchestrator.start();
@@ -186,6 +188,10 @@ export class CodeNaviService {
 
     async log(domainId: string, uid: number, action: string, subject: string) {
         await this.auditService.log(domainId, uid, action, subject);
+    }
+
+    async auditLog(domainId: string, options: { action?: string; uid?: number; limit?: number } = {}) {
+        return this.auditService.list(domainId, options);
     }
 
     async nextProblemId(domainId: string): Promise<number> {

@@ -207,6 +207,18 @@ test('identity registration, persistent sessions, revocation, reset and suspensi
         });
         assert.equal(relogin.status, 200);
 
+        const forbiddenAudit = await restartClient.req('GET', '/codenavi/api/v1/admin/audit');
+        assert.equal(forbiddenAudit.status, 403);
+        const invalidAuditAction = await admin.req('GET', '/codenavi/api/v1/admin/audit?action=BAD');
+        assert.equal(invalidAuditAction.status, 400);
+        const roleAudit = await admin.req('GET', '/codenavi/api/v1/admin/audit?action=identity.user.role&limit=10');
+        assert.equal(roleAudit.status, 200);
+        assert.equal(roleAudit.json.items.some((row: any) => row.uid === learnerId && row.subject === `${learnerId}:reviewer`), true);
+        const identityAudit = await admin.req('GET', `/codenavi/api/v1/admin/audit?uid=${learnerId}&limit=100`);
+        assert.equal(identityAudit.status, 200);
+        assert.equal(identityAudit.json.items.some((row: any) => row.action === 'identity.user.suspend'), true);
+        assert.equal(identityAudit.json.items.some((row: any) => row.action === 'identity.login'), true);
+
         const logout = await learnerLoginClient.req('POST', '/codenavi/api/v1/auth/logout', {});
         assert.equal(logout.status, 200);
         assert.match(logout.headers.get('set-cookie') || '', /Max-Age=0/);

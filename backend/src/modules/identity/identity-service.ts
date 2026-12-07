@@ -101,16 +101,19 @@ export class IdentityService {
     private readonly sessions: CollectionLike<any>;
     private readonly tokens: CollectionLike<any>;
     private readonly config: Required<IdentityConfig>;
+    private readonly auditLog: (domainId: string, uid: number, action: string, subject: string) => Promise<void>;
 
     constructor(
         users: CollectionLike<any>,
         sessions: CollectionLike<any>,
         tokens: CollectionLike<any>,
         config: IdentityConfig = {},
+        auditLog: (domainId: string, uid: number, action: string, subject: string) => Promise<void> = async () => {},
     ) {
         this.users = users;
         this.sessions = sessions;
         this.tokens = tokens;
+        this.auditLog = auditLog;
         this.config = {
             sessionTtlMs: config.sessionTtlMs ?? 14 * 24 * 60 * 60 * 1000,
             sessionRotateMs: config.sessionRotateMs ?? 12 * 60 * 60 * 1000,
@@ -174,6 +177,7 @@ export class IdentityService {
             if (error?.code === 11000) domain.fail('EMAIL_ALREADY_REGISTERED', 409);
             throw error;
         }
+        await this.auditLog(domainId, doc.uid, 'identity.register', String(doc.uid));
         return this.authUser(doc);
     }
 
@@ -203,6 +207,7 @@ export class IdentityService {
             if (raced) return this.authUser(raced);
             throw error;
         }
+        await this.auditLog(domainId, doc.uid, 'identity.bootstrap_admin', String(doc.uid));
         return this.authUser(doc);
     }
 
@@ -212,6 +217,7 @@ export class IdentityService {
         const doc = await this.users.findOne({ domainId, email });
         const valid = doc ? await verifyPassword(password, doc.passwordHash) : false;
         if (!doc || !valid || doc.suspendedAt) domain.fail('INVALID_CREDENTIALS', 401);
+        await this.auditLog(domainId, doc.uid, 'identity.login', String(doc.uid));
         return this.authUser(doc);
     }
 
@@ -322,6 +328,7 @@ export class IdentityService {
             usedAt: null,
         });
         await mailer.sendPasswordReset(email, token);
+        await this.auditLog(domainId, user.uid, 'identity.password_reset.request', String(user.uid));
     }
 
     async confirmPasswordReset(domainId: string, tokenRaw: unknown, passwordRaw: unknown): Promise<void> {
@@ -349,6 +356,7 @@ export class IdentityService {
             },
         );
         await this.revokeUserSessions(domainId, doc.uid, 'password-reset');
+        await this.auditLog(domainId, doc.uid, 'identity.password_reset.confirm', String(doc.uid));
     }
 
     async changePassword(domainId: string, uid: number, currentPasswordRaw: unknown, newPasswordRaw: unknown): Promise<void> {
@@ -363,6 +371,7 @@ export class IdentityService {
             { $set: { passwordHash, updatedAt: date() }, $inc: { passwordVersion: 1 } },
         );
         await this.revokeUserSessions(domainId, uid, 'password-change');
+        await this.auditLog(domainId, uid, 'identity.password.change', String(uid));
     }
 
     async setSuspended(domainId: string, uid: number, suspended: boolean) {
@@ -373,6 +382,7 @@ export class IdentityService {
             { $set: { suspendedAt: suspended ? date() : null, updatedAt: date() } },
         );
         if (suspended) await this.revokeUserSessions(domainId, uid, 'account-suspended');
+        await this.auditLog(domainId, uid, suspended ? 'identity.user.suspend' : 'identity.user.unsuspend', String(uid));
         return { id: uid, suspended };
     }
 
@@ -380,6 +390,7 @@ export class IdentityService {
         const user = await this.users.findOne({ domainId, uid });
         if (!user) domain.fail('USER_NOT_FOUND', 404);
         await this.users.updateOne({ _id: user._id }, { $set: { role, updatedAt: date() } });
+        await this.auditLog(domainId, uid, 'identity.user.role', `${uid}:${role}`);
         return { id: uid, role };
     }
 
