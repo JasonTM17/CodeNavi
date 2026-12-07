@@ -1,6 +1,7 @@
+'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync } = require('node:fs');
+const { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join, resolve, delimiter, dirname } = require('node:path');
 const { spawnSync } = require('node:child_process');
@@ -14,12 +15,15 @@ function resolveBash() {
     ];
     for (const entry of (process.env.PATH || '').split(delimiter).filter(Boolean)) {
         const bashExe = join(entry, 'bash.exe');
-        if (!/\\(system32|windowsapps)$/i.test(entry) && existsSync(bashExe)) candidates.unshift(bashExe);
-        if (existsSync(join(entry, 'git.exe'))) {
+        if (!/\\(system32|windowsapps)$/i.test(entry) && existsSyncSafe(bashExe)) candidates.unshift(bashExe);
+        if (existsSyncSafe(join(entry, 'git.exe'))) {
             candidates.push(join(dirname(entry), 'bin', 'bash.exe'), join(dirname(entry), 'usr', 'bin', 'bash.exe'));
         }
     }
-    return candidates.find((c) => c && existsSync(c)) || 'bash';
+    return candidates.find((c) => c && existsSyncSafe(c)) || 'bash';
+}
+function existsSyncSafe(path) {
+    try { return require('node:fs').existsSync(path); } catch { return false; }
 }
 const bashBin = resolveBash();
 const toBashPath = (p) =>
@@ -44,9 +48,67 @@ for (const scenario of ['failed-container-inventory', 'existing-target', 'failed
             );
             assert.equal(result.status, 2);
             const calls = readFileSync(log, 'utf8');
-            assert.deepEqual(calls.trim().split('\n').map((line) => line.split(' ')[0]), scenario === 'failed-volume-inventory' ? ['ps', 'volume'] : ['ps']);
+            assert.deepEqual(calls.trim().split(/\r?\n/).map((line) => line.split(' ')[0]), scenario === 'failed-volume-inventory' ? ['ps', 'volume'] : ['ps']);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
     });
 }
+
+test('restore builds the web image before capturing operational counts', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'codenavi-restore-success-'));
+    try {
+        const scripts = join(dir, 'infra/scripts');
+        const dockerDir = join(dir, 'infra/docker');
+        const bin = join(dir, 'bin');
+        const backup = join(dir, 'backup-input');
+        const payload = join(dir, 'payload');
+        mkdirSync(scripts, { recursive: true });
+        mkdirSync(dockerDir, { recursive: true });
+        mkdirSync(bin);
+        mkdirSync(backup);
+        for (const name of ['data', 'secrets', 'certificates']) {
+            mkdirSync(join(payload, name), { recursive: true });
+            writeFileSync(join(payload, name, 'fixture'), name);
+        }
+        writeFileSync(join(scripts, 'restore.sh'), readFileSync(resolve(__dirname, '../../infra/scripts/restore.sh')), { mode: 0o700 });
+        writeFileSync(join(dockerDir, 'compose.yaml'), 'services: {}\n');
+        writeFileSync(join(dir, '.env'), 'COMPOSE_PROJECT_NAME=fixture\nCODENAVI_STATE_ROOT=/unused\nCODENAVI_SQL_SLOT_ROOT=/unused\nCODENAVI_HTTP_PORT=18080\n');
+        const tar = spawnSync('tar', ['-czf', toBashPath(join(backup, 'files-config.tar.gz')), '-C', toBashPath(payload), 'data', 'secrets', 'certificates']);
+        assert.equal(tar.status, 0, tar.stderr?.toString());
+        writeFileSync(join(backup, 'mongo.archive.gz'), 'docker-double-does-not-read-this-archive');
+        const counts = { activeOrCleanupPending: 0, pendingReservations: 0, activeValidations: 0, counts: { records: 0 } };
+        writeFileSync(join(backup, 'counts.json'), JSON.stringify(counts));
+        writeFileSync(join(backup, 'source-commit.txt'), 'a'.repeat(40));
+        writeFileSync(join(backup, 'images.lock.json'), '{}');
+        const { createHash } = require('node:crypto');
+        const sums = ['mongo.archive.gz', 'files-config.tar.gz', 'counts.json', 'source-commit.txt', 'images.lock.json']
+            .map((name) => `${createHash('sha256').update(readFileSync(join(backup, name))).digest('hex')}  ${name}`)
+            .join('\n');
+        writeFileSync(join(backup, 'SHA256SUMS'), `${sums}\n`);
+        const log = join(dir, 'calls.jsonl');
+        const dockerDouble = String.raw`#!/bin/sh
+verb=""
+if [ "$1" = ps ] || [ "$1" = volume ]; then verb="$1"; else
+for arg in "$@"; do case "$arg" in build|up|exec|run) verb="$arg"; break;; esac; done
+fi
+echo "$verb" >> "$GUARD_LOG"
+if [ "$verb" = run ]; then echo '${JSON.stringify(counts)}'; fi
+exit 0
+`;
+        writeFileSync(join(bin, 'docker'), dockerDouble, { mode: 0o700 });
+        writeFileSync(join(bin, 'git'), `#!/bin/sh\nif [ "$1" = rev-parse ]; then echo ${'a'.repeat(40)}; exit 0; fi\nexit 0\n`, { mode: 0o700 });
+        const result = spawnSync(
+            bashBin,
+            [toBashPath(join(scripts, 'restore.sh')), toBashPath(backup), 'codenavi-restore-fixture', '18081'],
+            { cwd: dir, env: { ...process.env, PATH: bin + delimiter + process.env.PATH, GUARD_LOG: toBashPath(log) }, encoding: 'utf8', timeout: 20000 },
+        );
+        assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
+        const verbs = readFileSync(log, 'utf8').trim().split(/\r?\n/);
+        assert.ok(verbs.indexOf('build') !== -1 && verbs.indexOf('build') < verbs.indexOf('run'), JSON.stringify(verbs));
+        const restoredCounts = readFileSync(join(dir, '.codenavi/restore/codenavi-restore-fixture/restored-counts.json'), 'utf8');
+        assert.deepEqual(JSON.parse(restoredCounts), counts);
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+});

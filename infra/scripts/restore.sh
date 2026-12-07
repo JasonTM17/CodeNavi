@@ -50,6 +50,7 @@ compose() {
     CODENAVI_HTTP_PORT="$restore_port" \
     docker compose --env-file "$restore_state/restore.env" -f "$root/infra/docker/compose.yaml" --project-name "$restore_project" "$@"
 }
+compose build web
 compose up -d --wait mongo
 compose exec -T mongo sh -ec 'exec mongorestore --quiet --username codenavi_admin --password "$(cat /run/secrets/mongo_root_password)" --authenticationDatabase admin --archive --gzip --nsInclude "codenavi.*" --drop' < "$backup_dir/mongo.archive.gz"
 compose run --rm --no-deps --entrypoint node web infra/scripts/ops-data.cjs inspect > "$restore_state/restored-counts.json"

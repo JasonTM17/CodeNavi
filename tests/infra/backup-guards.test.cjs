@@ -81,7 +81,7 @@ function runGuard(scenario) {
             config,
             JSON.stringify({
                 services: {
-                    web: { volumes: [{ target: '/data/codenavi', type: 'bind', source: toBashPath(join(state, 'data')) }] },
+                    web: { volumes: [{ target: '/data/codenavi', type: 'bind', source: process.platform === 'win32' ? `${state}/data` : join(state, 'data') }] },
                 },
             }),
         );

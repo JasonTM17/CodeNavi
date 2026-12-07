@@ -8,8 +8,22 @@ backup_dir="${1:?Usage: backup.sh /absolute/new/backup-directory}"
 mkdir -m 700 -p "$(dirname "$backup_dir")"
 mkdir -m 700 "$backup_dir"
 compose() { "$root/infra/scripts/compose.sh" "$@"; }
-state_root="$(compose config --format json | node -e 'let b="";process.stdin.on("data",d=>b+=d);process.stdin.on("end",()=>{const c=JSON.parse(b);const v=c.services.web.volumes.find(v=>v.target==="/data/codenavi");if(!v||v.type!=="bind"||!v.source.endsWith("/data"))process.exit(2);process.stdout.write(v.source.slice(0,-5));});')"
-[[ "$state_root" = /* && -d "$state_root/secrets" ]] || exit 2
+host_local_path() {
+  case "$1" in
+    /*) printf '%s\n' "$1" ;;
+    [A-Za-z]:*)
+      command -v cygpath >/dev/null 2>&1 || return 2
+      local converted
+      converted="$(cygpath -u -- "$1" 2>/dev/null)" || return 2
+      [[ "$converted" = /* ]] || return 2
+      printf '%s\n' "$converted"
+      ;;
+    *) return 2 ;;
+  esac
+}
+state_root_raw="$(compose config --format json | node -e 'let b="";process.stdin.on("data",d=>b+=d);process.stdin.on("end",()=>{const c=JSON.parse(b);const v=c.services.web.volumes.find(v=>v.target==="/data/codenavi");if(!v||v.type!=="bind"||!v.source.endsWith("/data"))process.exit(2);process.stdout.write(v.source.slice(0,-5));});')"
+state_root="$(host_local_path "$state_root_raw")" || exit 2
+[[ -d "$state_root/secrets" ]] || exit 2
 running_services="$(compose ps --status running --services)" || exit 2
 for service in web gateway; do
   if [[ $'\n'"$running_services"$'\n' != *$'\n'"$service"$'\n'* ]]; then
