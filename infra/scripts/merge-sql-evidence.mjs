@@ -28,7 +28,7 @@ for (const [dialect, file] of [
     dialects[dialect] = report.dialects[dialect];
 }
 
-const result = { contractVersion: 1, gate: 'sql-native', passed: true, sourceCommit, dialects, reports };
+const result = { contractVersion: 1, gate: 'sql-native', passed: true, sourceCommit, sourceTreeVerified: true, dialects, reports };
 const text = `${JSON.stringify(result, null, 2)}\n`;
 await mkdir(dirname(resolve(outFile)), { recursive: true });
 await writeFile(outFile, text, { flag: 'wx', mode: 0o600 });

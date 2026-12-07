@@ -142,6 +142,7 @@ test('SQL certification binds exact evidence, deployed source and native cancell
         passed: true,
         status: 'pass',
         sourceCommit: 'a'.repeat(40),
+        sourceTreeVerified: true,
         dialect: 'postgresql',
         checks: requiredSqlChecks.map((gate) => ({ gate, status: 'pass' })),
         environment: {
@@ -170,6 +171,15 @@ test('SQL certification binds exact evidence, deployed source and native cancell
     assert.equal(validateSqlCertificate(bytes, config).dialects.postgresql.cancellationSafe, true);
     assert.throws(() => validateSqlCertificate(bytes, { ...config, sourceCommit: 'd'.repeat(40) }));
     assert.throws(() => validateSqlCertificate(Buffer.from(JSON.stringify({ ...report, gate: 'sql-content-native' })), config));
+    const unverifiedBytes = Buffer.from(JSON.stringify({ ...report, sourceTreeVerified: false }));
+    assert.throws(
+        () =>
+            validateSqlCertificate(unverifiedBytes, {
+                ...config,
+                evidenceSha256: `sha256:${createHash('sha256').update(unverifiedBytes).digest('hex')}`,
+            }),
+        (error: any) => error.message === 'SQL_SOURCE_TREE_UNVERIFIED',
+    );
     const windowsBytes = Buffer.from(
         JSON.stringify({
             ...report,

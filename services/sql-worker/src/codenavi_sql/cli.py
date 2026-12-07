@@ -15,6 +15,29 @@ from .server import serve
 from .slots import SlotConfig, preflight, reap_expired
 
 
+def _source_tree_state() -> tuple[str, str]:
+    try:
+        head = subprocess.run(["git", "rev-parse", "HEAD"], text=True, capture_output=True, check=True).stdout.strip()
+        status = subprocess.run(
+            ["git", "status", "--porcelain=v1", "--untracked-files=all"],
+            text=True,
+            capture_output=True,
+            check=True,
+        ).stdout
+    except (OSError, subprocess.CalledProcessError):
+        raise JudgeError("SOURCE_TREE_UNVERIFIED") from None
+    return head, status
+
+
+def _verified_source_state(source_commit: str) -> tuple[str, str]:
+    head, status = _source_tree_state()
+    if head != source_commit:
+        raise JudgeError("SOURCE_COMMIT_MISMATCH")
+    if status:
+        raise JudgeError("SOURCE_TREE_DIRTY")
+    return head, status
+
+
 def main() -> None:
     parser=argparse.ArgumentParser(description="CodeNavi internal native SQL worker")
     sub=parser.add_subparsers(dest="command",required=True)
@@ -46,7 +69,6 @@ def main() -> None:
         elif args.command=="execute":
             output=execute_job(json.loads(args.job.read_text()),config);code=0 if output["verdict"]!="SE" else 2
         else:
-            output=run_catalog(config,args.dialect,args.catalog) if args.catalog else run_native(config,args.dialect)
             source_commit=args.source_commit or os.environ.get("GITHUB_SHA") or os.environ.get("CODENAVI_SOURCE_COMMIT")
             if not source_commit:
                 try:
@@ -55,11 +77,16 @@ def main() -> None:
                     raise JudgeError("SOURCE_COMMIT_REQUIRED") from None
             if not re.fullmatch(r"[a-f0-9]{40}",source_commit):
                 raise JudgeError("INVALID_SOURCE_COMMIT")
+            _verified_source_state(source_commit)
+            output=run_catalog(config,args.dialect,args.catalog) if args.catalog else run_native(config,args.dialect)
+            after_head, after_status = _source_tree_state()
+            if after_head != source_commit or after_status:
+                raise JudgeError("SOURCE_TREE_CHANGED")
             evidence_ref=args.evidence_ref or (str(args.report) if args.report else "stdout")
             capability=preflight(config,args.dialect)
             if not capability["available"]:
                 raise JudgeError(capability["reasonCode"])
-            output.update(contractVersion=1,gate="sql-content-native" if args.catalog else "sql-native",passed=True,sourceCommit=source_commit,
+            output.update(contractVersion=1,gate="sql-content-native" if args.catalog else "sql-native",passed=True,sourceCommit=source_commit,sourceTreeVerified=True,
                           dialects={args.dialect:{"passed":True,"cancellationSafe":not bool(args.catalog),"imageId":capability.get("imageId"),"runtimeDigest":config.images[args.dialect].split("@")[-1],"evidenceRef":evidence_ref}})
             if args.report:
                 args.report.parent.mkdir(parents=True,exist_ok=True)

@@ -38,6 +38,7 @@ export function validateSqlCertificate(
     ) {
         throw new Error('SQL_CERTIFICATE_RELEASE_MISMATCH');
     }
+    if (cert.sourceTreeVerified !== true) throw new Error('SQL_SOURCE_TREE_UNVERIFIED');
     const verified: Record<string, any> = {};
     for (const dialect of ['postgresql', 'mysql']) {
         const proof = cert.dialects?.[dialect];
@@ -50,6 +51,7 @@ export function validateSqlCertificate(
             report.sourceCommit !== sourceCommit ||
             report.dialect !== dialect ||
             report.status !== 'pass' ||
+            report.sourceTreeVerified !== true ||
             !Array.isArray(report.checks)
         ) {
             throw new Error('SQL_NATIVE_REPORT_REQUIRED');
