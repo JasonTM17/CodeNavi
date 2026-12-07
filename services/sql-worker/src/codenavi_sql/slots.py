@@ -86,6 +86,7 @@ class Slot:
         self.id = uuid.uuid4().hex
         self.path = config.root / self.id
         self.socket_path = self.path / "sockets"
+        self.initdb_path = self.path / "initdb"
         self.password = secrets.token_urlsafe(32)
         self.author_password = secrets.token_urlsafe(32)
         self.candidate_password = secrets.token_urlsafe(32)
@@ -105,6 +106,11 @@ class Slot:
         self.path.mkdir(mode=0o700)
         self.socket_path.mkdir(mode=0o777)
         self.socket_path.chmod(0o777)  # only this private parent is mounted in guest
+        self.initdb_path.mkdir(mode=0o755)
+        self.initdb_path.chmod(0o755)
+        ready_hook = self.initdb_path / "99-codenavi-ready.sh"
+        ready_hook.write_text("touch /run/codenavi/init-complete\n", encoding="utf-8")
+        ready_hook.chmod(0o644)
         manifest = {"version": 1, "slotId": self.id, "attemptId": self.attempt_id, "dialect": self.dialect, "image": self.config.images[self.dialect], "expiresAt": time.time()+300, "containerId": None, "state": "creating"}
         self.manifest = manifest
         self._write_manifest()
@@ -118,7 +124,7 @@ class Slot:
                   "--memory", str(self.config.memory_bytes), "--memory-swap", str(self.config.memory_bytes),
                   "--cpus", "1", "--user", "999:999", "--log-driver", "none",
                   "--tmpfs", "/tmp:rw,noexec,nosuid,size=67108864,mode=1777",
-                  *([] if win_tcp else ["--mount", self._socket_mount()]),
+                  *([] if win_tcp else ["--mount", self._socket_mount(), "--mount", self._initdb_mount()]),
                   "--ulimit", "nofile=256:256"]
         env: dict = {}
         if self.dialect == "postgresql":
@@ -156,6 +162,11 @@ class Slot:
         if self.config.slot_volume:
             return f"type=volume,src={self.config.slot_volume},dst=/run/codenavi,volume-subpath={self.id}/sockets"
         return f"type=bind,src={self.socket_path},dst=/run/codenavi"
+
+    def _initdb_mount(self) -> str:
+        if self.config.slot_volume:
+            return f"type=volume,src={self.config.slot_volume},dst=/docker-entrypoint-initdb.d,volume-subpath={self.id}/initdb,readonly"
+        return f"type=bind,src={self.initdb_path},dst=/docker-entrypoint-initdb.d,readonly"
 
     def _write_manifest(self) -> None:
         path = self.path / "manifest.json"

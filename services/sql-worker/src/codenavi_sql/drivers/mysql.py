@@ -12,12 +12,14 @@ from ..codec import collect, driver_cell, Table
 from ..contracts import Column, SqlSpec
 from ..errors import JudgeError
 from ..slots import Slot
-from .common import guarded, wait_ready
+from .common import final_socket_ready, guarded, wait_ready
 
 TYPES = {FIELD_TYPE.TINY: "integer", FIELD_TYPE.SHORT: "integer", FIELD_TYPE.LONG: "integer", FIELD_TYPE.INT24: "integer", FIELD_TYPE.LONGLONG: "integer", FIELD_TYPE.DECIMAL: "decimal", FIELD_TYPE.NEWDECIMAL: "decimal", FIELD_TYPE.FLOAT: "float", FIELD_TYPE.DOUBLE: "float", FIELD_TYPE.STRING: "text", FIELD_TYPE.VAR_STRING: "text", FIELD_TYPE.VARCHAR: "text", FIELD_TYPE.BLOB: "text", FIELD_TYPE.TINY_BLOB: "text", FIELD_TYPE.MEDIUM_BLOB: "text", FIELD_TYPE.LONG_BLOB: "text", FIELD_TYPE.DATE: "date", FIELD_TYPE.DATETIME: "timestamp", FIELD_TYPE.TIMESTAMP: "instant"}
 
 
 def _connect(slot: Slot, user: str, password: str):
+    if slot.tcp_port is None and not final_socket_ready(slot, "mysql.sock"):
+        raise pymysql.err.OperationalError(2003, "database initialization is still in progress")
     target = {"host": "127.0.0.1", "port": slot.tcp_port} if slot.tcp_port is not None else {"unix_socket": str(slot.socket_path / "mysql.sock")}
     connection = pymysql.connect(**target, user=user, password=password, database="codenavi", charset="utf8mb4", collation="utf8mb4_0900_bin", autocommit=True, connect_timeout=1, read_timeout=5, write_timeout=5, local_infile=False, client_flag=0)
     if connection.client_flag & (CLIENT.MULTI_STATEMENTS | CLIENT.LOCAL_FILES):
