@@ -48,7 +48,7 @@ Detailed evidence: `docs/audit/auth-slice-verification.md`; queue slice evidence
 | Main HTTP fixture | VERIFIED locally | same 16/16 HTTP flow runs against MongoStore in `test:mongo` as well as MemoryStore in unit mode |
 | System Design Crash Lab | VERIFIED | local unit/catalog + real E2E simulator submissions |
 | Design Pattern Studio local corpus | VERIFIED | local fixture-backed studio and catalog behavior; live GoJudge certification still blocked |
-| SQL worker policy | VERIFIED locally | 63/63 local Python tests plus real PostgreSQL 17.12/MySQL 8.4.13 native functional gates on Windows Docker Desktop |
+| SQL worker policy | VERIFIED locally | 63/63 local Python tests plus real PostgreSQL 17.12/MySQL 8.4.13 native functional gates and 20-problem reference/mutant catalog validation on Windows Docker Desktop |
 | SQL live Linux isolation | BLOCKED | Windows functional gates pass but use default-bridge loopback TCP; production certificate validation now requires Linux network-none/Unix-socket evidence |
 | Algorithm GoJudge isolation | BLOCKED | `go-judge` absent locally; production capability must remain fail-closed |
 | Judge performance/backpressure | PARTIAL | scheduler-overhead benchmark exists (`docs/audit/queue-reliability-performance.md`); real GoJudge/runtime load evidence remains blocked by G1 |
@@ -70,7 +70,7 @@ Detailed evidence: `docs/audit/auth-slice-verification.md`; queue slice evidence
 
 | Area | Status | Evidence / gap |
 | --- | --- | --- |
-| 67 seeded problems | VERIFIED | 20 algorithm, 20 SQL, 12 system design, 15 design patterns; E2E catalog checks |
+| 67 seeded problems | VERIFIED locally | 20 algorithm, 20 SQL, 12 system design, 15 design patterns; E2E catalog checks plus native SQL reference/mutant validation on both dialects |
 | Content expansion beyond seed corpus | MISSING | authoring pipeline exists but no scaled validated corpus yet |
 | Live contest operations at scale | PARTIAL | real E2E contest flow; scale/freeze/rejudge operations need drills |
 
