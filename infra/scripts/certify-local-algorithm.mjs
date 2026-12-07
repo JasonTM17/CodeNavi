@@ -11,7 +11,29 @@ const composeFile = resolve(root, 'infra/docker/compose.yaml');
 const envPath = resolve(root, '.env');
 const certDir = resolve(root, '.codenavi/certificates');
 const evidenceHostPath = resolve(certDir, 'algorithm-evidence.json');
-const evidenceContainerPath = '/work/.codenavi/certificates/algorithm-evidence.json';
+const containerRoot = '/work';
+const evidenceContainerPath = `${containerRoot}/.codenavi/certificates/algorithm-evidence.json`;
+
+const bootstrap = `
+const fs = require('node:fs');
+const base = '/work/node_modules/@codenavi';
+fs.mkdirSync(base, { recursive: true });
+for (const [name, target] of Object.entries({
+    algorithm: '/work/packages/judge-algorithm',
+    backend: '/work/backend',
+    contracts: '/work/packages/contracts',
+    frontend: '/work/frontend',
+    patterns: '/work/packages/judge-patterns',
+    sysdesign: '/work/packages/judge-sysdesign',
+})) {
+    fs.symlinkSync(target, base + '/' + name, 'dir');
+}
+import('./tests/algorithm/live-matrix.ts').catch((error) => {
+    console.error(error);
+    process.exit(1);
+});
+`;
+
 
 if (!existsSync(envPath)) {
     console.error('Run node infra/scripts/prepare-local.mjs first.');
@@ -62,9 +84,10 @@ const runArgs = [
     '--user', '0:0',
     '--entrypoint', 'node',
     '--network', network,
-    '-v', `${dockerPath(root)}:/work:ro`,
-    '-v', `${dockerPath(certDir)}:/work/.codenavi/certificates:rw`,
-    '-w', '/work',
+    '-v', `${dockerPath(root)}:${containerRoot}:ro`,
+    '-v', `${dockerPath(certDir)}:${containerRoot}/.codenavi/certificates:rw`,
+    '--tmpfs', `${containerRoot}/node_modules`,
+    '-w', containerRoot,
     '-e', 'GO_JUDGE_URL=http://sandbox:5050',
     '-e', 'GO_JUDGE_METRICS_URL=http://sandbox:5052/metrics',
     '-e', `CODENAVI_SOURCE_COMMIT=${commit}`,
@@ -72,7 +95,8 @@ const runArgs = [
     '-e', `CODENAVI_RUNTIME_IMAGE_DIGEST=${imageDigest}`,
     '-e', `CODENAVI_ALGORITHM_EVIDENCE=${evidenceContainerPath}`,
     'codenavi-sandbox',
-    'tests/algorithm/live-matrix.ts',
+    '-e',
+    bootstrap,
 ];
 run(runArgs, { inherit: true });
 
