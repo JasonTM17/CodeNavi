@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 export interface RuntimeConfig {
     nodeEnv: string;
     production: boolean;
@@ -47,6 +49,21 @@ function booleanEnv(value: string | undefined, fallback = false): boolean {
     throw new Error(`Invalid boolean environment value: ${value}`);
 }
 
+function readBootstrapPassword(env: NodeJS.ProcessEnv, enabled: boolean): string | undefined {
+    if (!enabled) return undefined;
+    const direct = env.CODENAVI_BOOTSTRAP_ADMIN_PASSWORD;
+    const file = env.CODENAVI_BOOTSTRAP_ADMIN_PASSWORD_FILE;
+    if (direct && file) {
+        throw new Error('Configure either CODENAVI_BOOTSTRAP_ADMIN_PASSWORD or CODENAVI_BOOTSTRAP_ADMIN_PASSWORD_FILE, not both');
+    }
+    if (!file) return direct;
+    try {
+        return readFileSync(file, 'utf8').trim();
+    } catch {
+        throw new Error('Unable to read CODENAVI_BOOTSTRAP_ADMIN_PASSWORD_FILE');
+    }
+}
+
 function portEnv(value: string | undefined): number {
     const port = value ? Number(value) : 8888;
     if (!Number.isSafeInteger(port) || port < 1 || port > 65535) {
@@ -66,7 +83,7 @@ export function loadRuntimeConfig(env: NodeJS.ProcessEnv = process.env): Runtime
     const devLocal = booleanEnv(env.CODENAVI_DEV_LOCAL, false);
     const mongoUrl = env.CODENAVI_MONGO_URL || env.MONGO_URL;
     const bootstrapEmail = env.CODENAVI_BOOTSTRAP_ADMIN_EMAIL;
-    const bootstrapPassword = env.CODENAVI_BOOTSTRAP_ADMIN_PASSWORD;
+    const bootstrapPassword = readBootstrapPassword(env, !!bootstrapEmail);
 
     if (production && devLocal) {
         throw new Error('CODENAVI_DEV_LOCAL is forbidden when NODE_ENV=production');

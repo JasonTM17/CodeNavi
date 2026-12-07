@@ -26,11 +26,12 @@ services:
       CODENAVI_TRUST_PROXY: ${CODENAVI_TRUST_PROXY:-true}
       CODENAVI_BOOTSTRAP_ADMIN_EMAIL: ${CODENAVI_BOOTSTRAP_ADMIN_EMAIL:-}
       CODENAVI_BOOTSTRAP_ADMIN_PASSWORD: ${CODENAVI_BOOTSTRAP_ADMIN_PASSWORD:-}
+      CODENAVI_BOOTSTRAP_ADMIN_PASSWORD_FILE: /run/secrets/bootstrap_admin_password
       CODENAVI_BOOTSTRAP_ADMIN_NAME: ${CODENAVI_BOOTSTRAP_ADMIN_NAME:-Administrator}
     volumes:
       - ${CODENAVI_STATE_ROOT:?Run prepare-local.mjs}/data:/data/codenavi
       - ${CODENAVI_STATE_ROOT}/certificates:/run/codenavi-certificates:ro
-    secrets: [mongo_app_password, session_key, sql_token]
+    secrets: [mongo_app_password, bootstrap_admin_password, session_key, sql_token]
     depends_on:
       mongo: {condition: service_healthy}
     networks: [frontend, database, control]
@@ -118,5 +119,6 @@ volumes:
 secrets:
   mongo_root_password: {file: "${CODENAVI_STATE_ROOT}/secrets/mongo-root"}
   mongo_app_password: {file: "${CODENAVI_STATE_ROOT}/secrets/mongo-app"}
+  bootstrap_admin_password: {file: "${CODENAVI_STATE_ROOT}/secrets/bootstrap-admin-password"}
   session_key: {file: "${CODENAVI_STATE_ROOT}/secrets/session-key"}
   sql_token: {file: "${CODENAVI_STATE_ROOT}/secrets/sql-token"}

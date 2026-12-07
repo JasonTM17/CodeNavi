@@ -37,32 +37,21 @@ Mở:
 http://127.0.0.1:8080/codenavi
 ```
 
-`prepare-local` tạo `.env` và `.codenavi/secrets` random bằng CSPRNG, mode 0600 khi hệ điều hành hỗ trợ, không in secret và không ghi đè file đã có. `.env`/`.codenavi/` đã được gitignore.
+`prepare-local` tạo `.env` và `.codenavi/secrets` random bằng CSPRNG, mode 0600 khi hệ điều hành hỗ trợ, không in secret. File secret đã có không bị ghi đè; `.env` đã có được giữ nguyên giá trị hiện hữu và chỉ bổ sung các local-default còn thiếu. `.env`/`.codenavi/` đã được gitignore.
 
 Trên Windows checkout, shell scripts phải giữ LF. Repository có `.gitattributes` `*.sh text eol=lf`; không convert các file này sang CRLF vì Mongo container sẽ không chạy được entrypoint.
 
 ## Tài khoản và nội dung ban đầu
 
-Không có admin/password mặc định. Có hai cách vận hành:
+`prepare-local` là local-first nhưng không dùng password mặc định:
 
-1. Người dùng thường có thể tự đăng ký ở `/codenavi/signin` với role `learner`.
-2. Để bootstrap admin lần đầu, thêm vào `.env` trước khi start web:
+- `.env` mặc định có `CODENAVI_SEED_PROBLEMS=true`, nên fresh local Compose có đủ 67 bài public examples sau khi web healthy.
+- `.env` mặc định có `CODENAVI_BOOTSTRAP_ADMIN_EMAIL=admin@local.test`.
+- Password admin random được tạo một lần tại `.codenavi/secrets/bootstrap-admin-password` mode 0600 và truyền vào container bằng Docker secret, không nằm plaintext trong `.env`.
+- Đăng nhập local bằng email `admin@local.test` và password đọc từ file secret đó. Không commit, không log và không chia sẻ file này.
+- Người dùng thường vẫn có thể tự đăng ký ở `/codenavi/signin` với role `learner`; admin có thể đổi role/suspend qua API `/admin/users`.
 
-```bash
-CODENAVI_BOOTSTRAP_ADMIN_EMAIL=admin@example.com
-CODENAVI_BOOTSTRAP_ADMIN_PASSWORD=<mật-khẩu-mạnh-duy nhất>
-CODENAVI_BOOTSTRAP_ADMIN_NAME=Administrator
-```
-
-Sau khi bootstrap thành công, xoá password khỏi `.env` và restart/recreate nếu cần. Không commit hoặc log giá trị này. Admin có thể list user, đổi role và suspend account qua API `/admin/users`.
-
-Mặc định production không seed catalog. Để private demo có sẵn 67 bài public examples:
-
-```bash
-CODENAVI_SEED_PROBLEMS=true
-```
-
-rồi recreate `web`. Với production thật, giữ `false` và import/publish nội dung qua authoring workflow.
+Nếu đổi sang vận hành không phải local demo, đặt `CODENAVI_SEED_PROBLEMS=false` và import/publish nội dung qua authoring workflow. Có thể dùng `CODENAVI_BOOTSTRAP_ADMIN_PASSWORD` trực tiếp hoặc `CODENAVI_BOOTSTRAP_ADMIN_PASSWORD_FILE`, nhưng không được cấu hình đồng thời cả hai.
 
 ## Public ingress và cookie/TLS
 

@@ -11,7 +11,7 @@ const state = resolve(root, '.codenavi');
 for (const dir of ['secrets', 'data', 'certificates', 'slots']) {
     await mkdir(resolve(state, dir), { recursive: true, mode: 0o700 });
 }
-for (const file of ['mongo-root', 'mongo-app', 'session-key', 'sql-token']) {
+for (const file of ['mongo-root', 'mongo-app', 'bootstrap-admin-password', 'session-key', 'sql-token']) {
     const path = resolve(state, 'secrets', file);
     try {
         await stat(path);
@@ -45,13 +45,27 @@ const values = {
     CODENAVI_GID: process.getgid?.() ?? 1000,
     CODENAVI_DOCKER_GID: dockerGid,
     CODENAVI_SOURCE_COMMIT: sourceCommit,
+    CODENAVI_SEED_PROBLEMS: 'true',
+    CODENAVI_BOOTSTRAP_ADMIN_EMAIL: 'admin@local.test',
+    CODENAVI_BOOTSTRAP_ADMIN_NAME: 'Administrator',
     ...images,
 };
+const localDefaults = ['CODENAVI_SEED_PROBLEMS', 'CODENAVI_BOOTSTRAP_ADMIN_EMAIL', 'CODENAVI_BOOTSTRAP_ADMIN_NAME'];
 const env = `${Object.entries(values).map(([key, value]) => `${key}=${value}`).join('\n')}\n`;
+const envPath = resolve(root, '.env');
 try {
-    await writeFile(resolve(root, '.env'), env, { flag: 'wx', mode: 0o600 });
+    await writeFile(envPath, env, { flag: 'wx', mode: 0o600 });
 } catch (error) {
     if (error.code !== 'EEXIST') throw error;
-    console.log('Existing .env preserved. Update CODENAVI_SOURCE_COMMIT explicitly when changing release.');
+    const existing = await readFile(envPath, 'utf8');
+    const missing = localDefaults.filter((key) => !new RegExp(`^${key}=`, 'm').test(existing));
+    if (missing.length) {
+        const suffix = missing.map((key) => `${key}=${values[key]}`).join('\n');
+        await writeFile(envPath, `${existing.replace(/\s*$/, '\n')}${suffix}\n`);
+        console.log(`Existing .env preserved; added missing local defaults: ${missing.join(', ')}`);
+    } else {
+        console.log('Existing .env preserved. Update CODENAVI_SOURCE_COMMIT explicitly when changing release.');
+    }
 }
 console.log('Private local configuration prepared. No containers started and no runtime certified.');
+console.log('Local admin: admin@local.test; password is only in .codenavi/secrets/bootstrap-admin-password');
