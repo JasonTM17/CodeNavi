@@ -14,7 +14,7 @@ Ordered by delivery risk. Each item includes evidence and a proposed boundary fo
 | TD-010 | LOW | Rate limiter is local-memory only | `SlidingRateLimiter` per process | Shared limiter only when multi-process deployment exists |
 | TD-011 | LOW | Account UX can improve further | router navigation uses full reload; no `?next=`; no field-level error association | UX follow-up after core identity model stabilizes |
 | TD-012 | LOW | MCP Stitch design validation unavailable | no Stitch server/API key configured | Document `NOT_VERIFIED`; do not claim Stitch usage |
-| TD-013 | MEDIUM | Global/per-user admission quotas are process-local | admission reservation counters in `CodeNaviService` are in-memory process-local state | Replace with distributed quota/ledger before multi-process admission; current topology remains single-process only |
+| TD-013 | MEDIUM | Distributed admission coordination is lease-based and globally serialized | Mongo-backed admission lock removes process-local quota counters and passes independent-instance Memory/Mongo regressions, but it is not a strict pause-proof quorum/ledger and serializes admissions cluster-wide | Replace with a sharded transactional quota/ledger or admission service before high-throughput multi-process deployment; multi-process remains blocked by TD-003 |
 
 ## Deliberate non-debt / rejected shortcuts
 

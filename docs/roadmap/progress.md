@@ -13,9 +13,9 @@ no CI on a pushed exact SHA, no staging deploy, no Linux/production backup-resto
 | --- | --- | --- |
 | Build | VERIFIED | `npm run build` exit 0 |
 | Source check | VERIFIED | `npm run check`: 61 JS, 65 TS, 85 JSON |
-| Unit/backend tests | VERIFIED | `npm test`: 313/313 |
+| Unit/backend tests | VERIFIED | `npm test`: 318/318 |
 | SQL worker tests | VERIFIED | `npm run test:sql`: 68/68 |
-| Mongo integration | VERIFIED locally | `npm run test:mongo`: lifecycle 10/10, Mongo auth 2/2, Mongo-backed HTTP fixture 16/16, readiness drill 1/1, worker-crash recovery drill 1/1, indexed 237-revision cursor drill 1/1, concurrent contest-registration drill 1/1, operational inventory/drain drill 1/1, authoring-pipeline drill 1/1 |
+| Mongo integration | VERIFIED locally | `npm run test:mongo`: lifecycle 12/12, Mongo auth 2/2, Mongo-backed HTTP fixture 16/16, readiness drill 1/1, worker-crash recovery drill 1/1, indexed 237-revision cursor drill 1/1, concurrent contest-registration drill 1/1, operational inventory/drain drill 1/1, authoring-pipeline drill 1/1 |
 | Chromium E2E | VERIFIED | `npm run test:e2e`: browser report 51/51 |
 | Auth UI smoke | VERIFIED | `AUTH_UI_SMOKE_PASS`, register HTTP 201 |
 | Production guard drill | VERIFIED locally | 11-case fail-closed env/queue-config boot matrix |
@@ -44,7 +44,7 @@ Detailed evidence: `docs/audit/auth-slice-verification.md`; queue slice evidence
 
 | Area | Status | Evidence / gap |
 | --- | --- | --- |
-| Mongo lifecycle integration | VERIFIED locally | 10/10 with MongoMemoryServer 7.0.24, including queued-cancellation stale-task fencing |
+| Mongo lifecycle integration | VERIFIED locally | 12/12 with MongoMemoryServer 7.0.24, including queued-cancellation stale-task fencing plus independent-instance admission replay/quota drills |
 | Mongo auth integration | VERIFIED | 2/2: restart persistence/TTL index/concurrent uid allocation |
 | Main HTTP fixture | VERIFIED locally | same 16/16 HTTP flow runs against MongoStore in `test:mongo` as well as MemoryStore in unit mode |
 | System Design Crash Lab | VERIFIED | local unit/catalog + real E2E simulator submissions |
@@ -62,7 +62,7 @@ Detailed evidence: `docs/audit/auth-slice-verification.md`; queue slice evidence
 | Lease/generation/sequence fencing | VERIFIED locally | unit regressions plus Mongo worker-process-kill lease-expiry/retry drill; distributed multi-process evidence pending |
 | Idempotent finalization | PARTIAL | unit regressions pass; distributed worker evidence pending |
 | Priority/FIFO queue claiming | VERIFIED locally | memory regression plus MongoMemoryServer concurrent-claim proof; production load unproven |
-| Per-user admission quota | PARTIAL | single-process concurrent global/per-user reservation regressions pass; distributed quota remains blocked |
+| Per-user admission quota | PARTIAL | Mongo-backed admission lease lock coordinates quota check + durable operation insert across independent service instances in Memory/Mongo regressions; strict pause-proof quorum fencing, high-throughput sharded ledger, and real multi-process deployment evidence remain open |
 | Cancellation/orphan cleanup | PARTIAL | cancel fences, orphan queue reconciliation, and Windows dev-local parent+grandchild PID plus service `cleanupPending` release regressions verified; production/GoJudge physical guest cleanup acknowledgement still unproven |
 | Contest/leaderboard replay projections | PARTIAL | replay-safe implementation and tests; large-scale live drill pending |
 | Multi-process dispatcher | BLOCKED | process-local capabilities; needs shared registry/heartbeats |

@@ -1,8 +1,9 @@
 # Queue Reliability and Scheduler-Overhead Benchmark
 
 Date: 2026-12-07
-Scope: local single-process scheduler/admission slice only. This is **not** GoJudge,
-language-runtime, sandbox, production deployment, or distributed-queue certification.
+Scope: local scheduler/admission slice over a single MongoDB deployment. This is **not** GoJudge,
+language-runtime, sandbox, production deployment, high-throughput distributed-queue, or
+strict quorum-fencing certification.
 
 ## Implemented behavior
 
@@ -11,15 +12,18 @@ language-runtime, sandbox, production deployment, or distributed-queue certifica
   are claimed before queued Submits; equal priorities remain FIFO by creation time.
 - `MemoryCollection.findOneAndUpdate` implements the same optional multi-key sort contract
   as the MongoDB driver path, using the store's existing value comparator.
-- New submission admission is serialized per `(domainId, uid)` so same-key concurrent
-  requests replay rather than compete with their own reservation. Distinct users can still
-  admit in parallel. Global/per-user capacity is then reserved inside a short process-local
-  admission critical section. Active records plus durable unmaterialized
-  operation snapshots plus in-flight reservations are counted together; the reservation is
-  released once the durable operation snapshot exists. This closes capacity-check,
-  crash-recovery, and record-creation races in the supported co-located process. Pending
-  snapshots and newly active records may overlap briefly during materialization, so near-cap
-  rejection is intentionally conservative.
+- New submission admission uses the singleton store-backed lease lock
+  `codenavi.admission.locks/admission:global`. The lock owner is a random UUID, the lease is
+  10 seconds with renewal every 2 seconds while the critical section is active, waiters fail
+  closed after 15 seconds, and release is owner-scoped. The lock covers operation recheck,
+  active/pending quota counting, owner fencing immediately before insert, and creation of
+  the durable pending-operation snapshot. This removes process-local quota reservation
+  counters; active records plus durable unmaterialized operation snapshots are counted
+  together. Pending snapshots and newly active records may overlap briefly during
+  materialization, so near-cap rejection is intentionally conservative.
+- Operation materialization after lock release is replay-safe: record and queue upserts use
+  deterministic ids plus duplicate-key tolerance, so concurrent same-key replays across
+  independent service instances converge to one record and one queue entry.
 - Per-user active submission admission is bounded by `maxPendingPerUser` (default `10`).
   The HTTP app can override it with `CODENAVI_MAX_PENDING_PER_USER`; invalid values fail
   startup. Global `maxPending` remains in force.
@@ -35,6 +39,11 @@ Focused evidence in this working tree:
   - `drainQueue()` passes the exact priority/FIFO sort to the store claim operation.
   - Six concurrent distinct same-user submissions with quota `2` produce exactly two
     records/tasks and four `USER_QUEUE_QUOTA_EXCEEDED` rejections.
+  - Independent `CodeNaviService` instances sharing one store cannot bypass per-user quota.
+  - Independent instances replaying the same idempotency key converge to one materialized
+    record/task/operation.
+  - Expiring lock takeover, critical-section failure release, and `ADMISSION_LOCK_LOST`
+    fencing regressions pass.
   - Existing concurrent same-idempotency-key and changed-body conflict regressions remain green.
 - `tests/backend/lifecycle.integration.ts` against MongoMemoryServer 7.0.24
   - two concurrent atomic claims never return the same task;
@@ -57,22 +66,26 @@ Observed local results, MongoMemoryServer 7.0.24, 32 submissions, 8 logical user
 
 | Concurrency | Wall time | Throughput | End-to-end p50 | p95 | p99 | Max |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 1123.23 ms | 28.49/s | 653.45 ms | 1072.12 ms | 1104.62 ms | 1104.62 ms |
-| 2 | 520.81 ms | 61.44/s | 301.21 ms | 518.42 ms | 518.57 ms | 518.57 ms |
-| 4 | 305.79 ms | 104.65/s | 198.50 ms | 287.19 ms | 287.22 ms | 287.22 ms |
+| 1 | 1410.97 ms | 22.68/s | 1008.79 ms | 1360.78 ms | 1392.81 ms | 1392.81 ms |
+| 2 | 553.23 ms | 57.84/s | 533.96 ms | 534.40 ms | 534.59 ms | 534.59 ms |
+| 4 | 739.95 ms | 43.25/s | 715.52 ms | 716.36 ms | 737.02 ms | 737.02 ms |
 
 Latency is measured from just before the admitted `submit()` call until the terminal record
 is first observed, so it includes admission waiting. These are single-machine development
-numbers, not capacity targets; small-sample p99 values are indicative only.
+numbers, not capacity targets; small-sample p99 values are indicative only. The flattened
+concurrency-4 result is expected evidence of the current globally serialized admission
+lock, not executor saturation.
 
 ## Boundaries and remaining gaps
 
-- Admission reservation counters are process-local by design. They are valid only for the
-  current supported single-process co-located topology. They are **not** distributed quotas
-  and do not satisfy multi-process admission control.
-- Quota accounting uses active persisted records, not a separate distributed ledger.
-  MongoDB interruption or multi-process deployment still requires a dedicated reliability
-  design.
+- Admission coordination is now store-backed rather than process-local, but it is a coarse
+  global lease lock. It is not a strict pause-proof quorum protocol or a high-throughput
+  sharded quota/ledger; client-clock skew and a tiny post-fencing write window remain
+  theoretical lease-lock residuals.
+- Quota accounting still uses active persisted records plus durable pending operations, not
+  a separate transactional distributed ledger. High-throughput multi-process admission needs
+  a sharded ledger or admission service and remains blocked with the process-local executor
+  registry.
 - The benchmark's trusted executor does not execute untrusted code. No claim is made about
   GoJudge CPU, memory, sandbox, compile-time, or language-runtime throughput.
 - A Mongo worker-process-kill drill now proves logical lease-expiry recovery: the killed

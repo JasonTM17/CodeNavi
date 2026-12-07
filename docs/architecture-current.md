@@ -23,12 +23,12 @@ CodeNaviService (modules/core/codenavi-service.ts)
   ├─ in-process worker: drainQueue() atomically claims tasks by priority then FIFO (concurrency 1–8) + 5 s reconcile()
   ├─ lease/heartbeat fencing: generation, attemptId, leaseHash/leaseUntil, sequence
   ├─ finalizer: fences wrong attempt / expired lease / stale sequence; cleanupPending blocks rejudge
-  ├─ admission: atomic process-local global/per-user capacity reservations + active-record quotas
+  ├─ admission: Mongo-backed global lease lock serializes quota checks + durable operation insert
   └─ idempotency operations: unique (domain,uid,purpose,keyHash), fingerprint, recovery
   ▼
 Store (repositories/store.ts): MemoryStore (dev) | MongoStore (prod)
   └─ collections: problems, bookmarks, records, tasks(queue), codenavi.revisions,
-     codenavi.publications, codenavi.operations, codenavi.audit, codenavi.contests,
+     codenavi.publications, codenavi.operations, codenavi.admission.locks, codenavi.audit, codenavi.contests,
      codenavi.contest.registrations, codenavi.contest.clarifications, codenavi.user.profiles,
      codenavi.auth.users, codenavi.auth.sessions, codenavi.auth.counters
   ▼
@@ -60,6 +60,6 @@ Executors (registered at start(), all must be verified + cancellationSafe + sha2
 ## Known current limitations
 
 - GoJudge certification is absent locally and SQL Linux isolation is unverified; only trusted fixture/local development evidence exists here.
-- Mongo worker-crash logical recovery and dev-local Windows process-tree cancellation now have local fault-injection evidence. Linux/GoJudge physical cleanup, distributed quotas, and multi-process recovery remain unverified. Priority/FIFO atomic claiming and single-process quota serialization have local regression evidence only.
+- Mongo worker-crash logical recovery and dev-local Windows process-tree cancellation now have local fault-injection evidence. Linux/GoJudge physical cleanup and multi-process recovery remain unverified. Priority/FIFO atomic claiming and Mongo-backed admission-lock coordination have local regression evidence only; strict pause-proof quorum fencing and a high-throughput distributed quota ledger remain open.
 - Validation orphan claims have no auto-expiry; recovery needs a trusted cleanup-ack workflow.
 - Process-local capabilities; no heartbeat registry for multi-process.

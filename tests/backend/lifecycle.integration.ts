@@ -110,6 +110,7 @@ describe('Mongo-backed CodeNavi lifecycle (trusted executor only)', { concurrenc
             'codenavi.revisions',
             'codenavi.publications',
             'codenavi.operations',
+            'codenavi.admission.locks',
             'codenavi.audit',
             'codenavi.contests',
             'codenavi.contest.registrations',
@@ -163,6 +164,45 @@ describe('Mongo-backed CodeNavi lifecycle (trusted executor only)', { concurrenc
         assert.ok(second);
         assert.notEqual(String(first._id), String(second._id));
         assert.equal(String(first.priority === -20 ? first._id : second._id), String(priorityId));
+    });
+
+
+
+    it('Mongo independent service instances replay the same key to one materialized record', async () => {
+        const second = new CodeNaviService(store, { worker: false, leaseMs: 10000 });
+        await second.initialize();
+        for (const [key, executor] of service.capabilities) second.capabilities.set(key, executor);
+        try {
+            const [first, replay] = await Promise.all([
+                service.submit('school', 3, 'submit', body),
+                second.submit('school', 3, 'submit', body),
+            ]);
+            assert.equal(first.recordId, replay.recordId);
+            assert.equal(await service.records.countDocuments({}), 1);
+            assert.equal(await service.queue.countDocuments({}), 1);
+        } finally {
+            await second.destroy();
+        }
+    });
+
+    it('Mongo admission lock enforces per-user quota across independent service instances', async () => {
+        const second = new CodeNaviService(store, { worker: false, leaseMs: 10000 });
+        await second.initialize();
+        for (const [key, executor] of service.capabilities) second.capabilities.set(key, executor);
+        service.config.maxPendingPerUser = 1;
+        second.config.maxPendingPerUser = 1;
+        try {
+            const attempts = await Promise.allSettled([
+                service.submit('school', 3, 'submit', { ...body, idempotencyKey: 'mongo-distributed-quota-a' }),
+                second.submit('school', 3, 'submit', { ...body, idempotencyKey: 'mongo-distributed-quota-b' }),
+            ]);
+            assert.equal(attempts.filter((result) => result.status === 'fulfilled').length, 1, JSON.stringify(attempts.map((result) => result.status === 'rejected' ? result.reason?.code : 'ok')));
+            const rejected = attempts.find((result) => result.status === 'rejected') as PromiseRejectedResult;
+            assert.equal(rejected.reason?.code, 'USER_QUEUE_QUOTA_EXCEEDED');
+            assert.equal(await service.records.countDocuments({}), 1);
+        } finally {
+            await second.destroy();
+        }
     });
 
     it('validates, publishes, and executes queued tasks into persisted Mongo records', async () => {

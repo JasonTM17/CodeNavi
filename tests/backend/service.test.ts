@@ -151,6 +151,81 @@ test('global active queue cap is enforced across concurrent users', async () => 
     assert.equal(coll('task').docs.length, 2);
 });
 
+
+
+test('expiring admission lock is taken over instead of blocking submission', async () => {
+    const { service, coll, body } = await ready();
+    await service.admissionLocks.insertOne({ _id: 'admission:global', owner: 'crashed-owner', expiresAt: new Date(Date.now() + 20), createdAt: new Date() });
+    const saved = await service.submit('one', 3, 'submit', body);
+    assert.ok(saved.recordId);
+    assert.equal(coll('record').docs.length, 1);
+    assert.equal(service.admissionLocks.docs.length, 0);
+});
+
+
+test('admission lock is released when the critical section fails', async () => {
+    const { service, body } = await ready();
+    const originalCount = service.records.countDocuments.bind(service.records);
+    service.records.countDocuments = async () => {
+        throw new Error('injected admission count failure');
+    };
+    try {
+        await assert.rejects(service.submit('one', 3, 'submit', body), /injected admission count failure/);
+    } finally {
+        service.records.countDocuments = originalCount;
+    }
+    assert.equal(service.admissionLocks.docs.length, 0);
+});
+
+test('lost admission ownership fences the pending operation insert', async () => {
+    const { service, coll, body } = await ready();
+    const originalFindOne = service.admissionLocks.findOne.bind(service.admissionLocks);
+    service.admissionLocks.findOne = async (filter: any) => {
+        if (filter?._id === 'admission:global' && filter.owner && filter.expiresAt?.$gt) return null;
+        return originalFindOne(filter);
+    };
+    try {
+        await assert.rejects(service.submit('one', 3, 'submit', body), { code: 'ADMISSION_LOCK_LOST' });
+    } finally {
+        service.admissionLocks.findOne = originalFindOne;
+    }
+    assert.equal(coll('codenavi.operations').docs.length, 0);
+    assert.equal(coll('record').docs.length, 0);
+    assert.equal(service.admissionLocks.docs.length, 0);
+});
+
+test('independent service instances replay the same key to one materialized record', async () => {
+    const { service, store, coll, body } = await ready();
+    const second = new CodeNaviService(store, { worker: false });
+    await second.initialize();
+    for (const [key, executor] of service.capabilities) second.capabilities.set(key, executor);
+    const [first, replay] = await Promise.all([
+        service.submit('one', 3, 'submit', body),
+        second.submit('one', 3, 'submit', body),
+    ]);
+    assert.equal(first.recordId, replay.recordId);
+    assert.equal(coll('record').docs.length, 1);
+    assert.equal(coll('task').docs.length, 1);
+    assert.equal(coll('codenavi.operations').docs.length, 1);
+});
+
+test('distributed admission lock prevents independent service instances from bypassing quota', async () => {
+    const { service, store, coll, body } = await ready();
+    const second = new CodeNaviService(store, { worker: false });
+    await second.initialize();
+    for (const [key, executor] of service.capabilities) second.capabilities.set(key, executor);
+    service.config.maxPendingPerUser = 1;
+    second.config.maxPendingPerUser = 1;
+    const attempts = await Promise.allSettled([
+        service.submit('one', 3, 'submit', { ...body, idempotencyKey: 'distributed-quota-a' }),
+        second.submit('one', 3, 'submit', { ...body, idempotencyKey: 'distributed-quota-b' }),
+    ]);
+    assert.equal(attempts.filter((result) => result.status === 'fulfilled').length, 1, JSON.stringify(attempts.map((result) => result.status === 'rejected' ? result.reason?.code : 'ok')));
+    const rejected = attempts.find((result) => result.status === 'rejected') as PromiseRejectedResult;
+    assert.equal(rejected.reason?.code, 'USER_QUEUE_QUOTA_EXCEEDED');
+    assert.equal(coll('record').docs.length, 1);
+});
+
 test('durable pending operation snapshots consume per-user admission quota', async () => {
     const { service, coll, body } = await ready();
     service.config.maxPendingPerUser = 1;

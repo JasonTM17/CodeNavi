@@ -23,6 +23,7 @@ current working tree. This is an inventory of the standalone monorepo, not stale
 | `codenavi.revisions` | Immutable problem revisions and validation state | `{domainId:1, problemId:1, createdAt:-1}` plus the revision cursor unique index declared in source |
 | `codenavi.publications` | Current published revision pointer per problem | unique `{domainId:1, problemId:1}` |
 | `codenavi.operations` | Idempotency/recovery operations | unique `{domainId:1, uid:1, purpose:1, keyHash:1}`; `{readyAt:1, createdAt:1}` |
+| `codenavi.admission.locks` | Singleton distributed admission lease lock | TTL `{expiresAt:1}` with `expireAfterSeconds:0` |
 | `codenavi.audit` | Audit event log | `{domainId:1, createdAt:-1}` |
 | `codenavi.contests` | Contest definitions/state | `{domainId:1, status:1, startAt:-1}` |
 | `codenavi.contest.registrations` | Contest participation | unique `{domainId:1, contestId:1, uid:1}`; `{domainId:1, contestId:1, joinedAt:1}` |

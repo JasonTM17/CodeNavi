@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
 import { createRequire } from 'node:module';
 import {
     CONTRACT_VERSION,
@@ -45,6 +46,17 @@ const nativeStatus: Record<string, number> = {
 };
 
 const date = () => new Date();
+const ADMISSION_LOCK_ID = 'admission:global';
+const ADMISSION_LOCK_LEASE_MS = 10000;
+const ADMISSION_LOCK_WAIT_MS = 15000;
+const ADMISSION_LOCK_RENEW_MS = 2000;
+const ignoringDuplicateKey = async (write: () => Promise<unknown>) => {
+    try {
+        await write();
+    } catch (error: any) {
+        if (error?.code !== 11000) throw error;
+    }
+};
 const queueId = (rid: ObjectId, generation: number) =>
     new ObjectId(domain.digest(`${rid}:${generation}`).replace(/^sha256:/, '').slice(0, 24));
 const controllerKey = (rid: ObjectId | string, attemptId: string) => `${rid}:${attemptId}`;
@@ -55,6 +67,7 @@ export class CodeNaviService {
     public revisions: CollectionLike<any>;
     public publications: CollectionLike<any>;
     public operations: CollectionLike<any>;
+    public admissionLocks: CollectionLike<any>;
     public audit: CollectionLike<any>;
     public problems: CollectionLike<any>;
     public bookmarks: CollectionLike<any>;
@@ -72,10 +85,6 @@ export class CodeNaviService {
     private reconcileInterval: ReturnType<typeof setInterval> | null = null;
     private activeWorkers = new Set<Promise<void>>();
     private profileTouchCache = new Map<string, number>();
-    private admissionLock: Promise<void> = Promise.resolve();
-    private admissionReservations = 0;
-    private userAdmissionLocks = new Map<string, Promise<void>>();
-    private userAdmissionReservations = new Map<string, number>();
     private destroyed = false;
 
     public readonly store: Store;
@@ -87,6 +96,7 @@ export class CodeNaviService {
         this.revisions = store.collection('codenavi.revisions');
         this.publications = store.collection('codenavi.publications');
         this.operations = store.collection('codenavi.operations');
+        this.admissionLocks = store.collection('codenavi.admission.locks');
         this.audit = store.collection('codenavi.audit');
         this.problems = store.collection('problems');
         this.bookmarks = store.collection('bookmarks');
@@ -112,6 +122,7 @@ export class CodeNaviService {
             this.publications.createIndex({ domainId: 1, problemId: 1 }, { unique: true }),
             this.operations.createIndex({ domainId: 1, uid: 1, purpose: 1, keyHash: 1 }, { unique: true }),
             this.operations.createIndex({ readyAt: 1, createdAt: 1 }),
+            this.admissionLocks.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
             this.records.createIndex({ domainId: 1, uid: 1, 'codenavi.createdAt': -1 }),
             this.records.createIndex({ 'codenavi.lifecycle': 1, 'codenavi.leaseUntil': 1 }),
             this.records.createIndex({ domainId: 1, 'codenavi.purpose': 1, pid: 1, 'codenavi.createdAt': 1 }),
@@ -162,34 +173,61 @@ export class CodeNaviService {
         this.drainTimer.unref?.();
     }
 
-    private async withAdmissionLock<T>(action: () => Promise<T>): Promise<T> {
-        const run = this.admissionLock.then(action);
-        this.admissionLock = run.then(
-            () => undefined,
-            () => undefined,
-        );
-        return run;
+    private async acquireAdmissionLock(owner: string): Promise<void> {
+        const lockId = ADMISSION_LOCK_ID;
+        const deadline = Date.now() + ADMISSION_LOCK_WAIT_MS;
+        for (;;) {
+            const expiresAt = new Date(Date.now() + ADMISSION_LOCK_LEASE_MS);
+            try {
+                await this.admissionLocks.insertOne({ _id: lockId, owner, expiresAt, createdAt: date() });
+                return;
+            } catch (error: any) {
+                if (error?.code !== 11000) throw error;
+            }
+            const claimed = await this.admissionLocks.findOneAndUpdate(
+                { _id: lockId, expiresAt: { $lte: date() } },
+                { $set: { owner, expiresAt, updatedAt: date() } },
+                { returnDocument: 'after' },
+            );
+            if (claimed?.owner === owner) return;
+            if (Date.now() >= deadline) domain.fail('ADMISSION_LOCK_TIMEOUT', 503);
+            await delay(5);
+        }
     }
 
-    private releaseAdmissionReservation(key: string) {
-        this.admissionReservations = Math.max(0, this.admissionReservations - 1);
-        const remaining = Math.max(0, (this.userAdmissionReservations.get(key) || 0) - 1);
-        if (remaining) this.userAdmissionReservations.set(key, remaining);
-        else this.userAdmissionReservations.delete(key);
+    private async assertAdmissionLockOwner(owner: string) {
+        const owned = await this.admissionLocks.findOne({ _id: ADMISSION_LOCK_ID, owner, expiresAt: { $gt: date() } });
+        if (!owned) domain.fail('ADMISSION_LOCK_LOST', 503);
     }
 
-    private async withUserAdmissionLock<T>(key: string, action: () => Promise<T>): Promise<T> {
-        const previous = this.userAdmissionLocks.get(key) || Promise.resolve();
-        const run = previous.then(action);
-        const tail = run.then(
-            () => undefined,
-            () => undefined,
+    private async renewAdmissionLock(owner: string) {
+        await this.admissionLocks.updateOne(
+            { _id: ADMISSION_LOCK_ID, owner },
+            { $set: { expiresAt: new Date(Date.now() + ADMISSION_LOCK_LEASE_MS), updatedAt: date() } },
         );
-        this.userAdmissionLocks.set(key, tail);
+    }
+
+    private async withAdmissionLock<T>(action: (owner: string) => Promise<T>): Promise<T> {
+        const owner = randomUUID();
+        await this.acquireAdmissionLock(owner);
+        let active = true;
+        let renewing = false;
+        const renewalTimer = setInterval(() => {
+            if (!active || renewing) return;
+            renewing = true;
+            this.renewAdmissionLock(owner)
+                .catch(() => undefined)
+                .finally(() => {
+                    renewing = false;
+                });
+        }, ADMISSION_LOCK_RENEW_MS);
+        renewalTimer.unref?.();
         try {
-            return await run;
+            return await action(owner);
         } finally {
-            if (this.userAdmissionLocks.get(key) === tail) this.userAdmissionLocks.delete(key);
+            active = false;
+            clearInterval(renewalTimer);
+            await this.admissionLocks.deleteOne({ _id: ADMISSION_LOCK_ID, owner }).catch(() => undefined);
         }
     }
 
@@ -1098,96 +1136,82 @@ export class CodeNaviService {
             domain.fail('CUSTOM_INPUT_NOT_CERTIFIED', 503);
         }
         if (!operation) {
-            const reservationKey = `${domainId}:${uid}`;
-            await this.withUserAdmissionLock(reservationKey, async () => {
+            await this.withAdmissionLock(async (admissionOwner) => {
                 operation = await this.operations.findOne({ domainId, uid, purpose, keyHash });
                 if (operation) return;
-                let reserved = false;
-                try {
-                    await this.withAdmissionLock(async () => {
-                        const activeFilter = { 'codenavi.lifecycle': { $in: domain.ACTIVE } };
-                        const pendingOperationFilter = { pendingRecord: { $exists: true } };
-                        const [pending, userPending, pendingOperations, userPendingOperations] = await Promise.all([
-                            this.records.countDocuments(activeFilter),
-                            this.records.countDocuments({ domainId, uid, ...activeFilter }),
-                            this.operations.countDocuments(pendingOperationFilter),
-                            this.operations.countDocuments({ domainId, uid, ...pendingOperationFilter }),
-                        ]);
-                        if (pending + pendingOperations + this.admissionReservations >= (this.config.maxPending || 1000)) domain.fail('QUEUE_OVERLOADED', 429);
-                        if (userPending + userPendingOperations + (this.userAdmissionReservations.get(reservationKey) || 0) >= Math.max(1, this.config.maxPendingPerUser || 10)) {
-                            domain.fail('USER_QUEUE_QUOTA_EXCEEDED', 429);
-                        }
-                        this.admissionReservations += 1;
-                        this.userAdmissionReservations.set(reservationKey, (this.userAdmissionReservations.get(reservationKey) || 0) + 1);
-                        reserved = true;
-                    });
-                    const now = date();
-                    const recordId = new ObjectId();
-                    const record = {
-                        _id: recordId,
-                        domainId,
-                        pid: request.problemId,
-                        uid,
-                        lang: request.runtimeId,
-                        code: request.source,
-                        status: STATUS.STATUS_WAITING,
-                        score: 0,
-                        time: 0,
-                        memory: 0,
-                        judgeTexts: [],
-                        compilerTexts: [],
-                        testCases: [],
-                        judger: null,
-                        judgeAt: null,
-                        rejudged: false,
-                        codenavi: {
-                            contractVersion: CONTRACT_VERSION,
-                            purpose,
-                            mode: revision.manifest.mode,
-                            runtimeId: request.runtimeId,
-                            revisionId: revision._id,
-                            revisionDigest: revision.digest,
-                            ...(purpose === 'run' ? { runKind: custom ? 'custom' : 'samples' } : {}),
-                            ...(custom
-                                ? {
-                                      customInput: execution.customInput,
-                                      customInputDigest: domain.digest(execution.customInput),
-                                  }
-                                : {}),
-                            lifecycle: 'queued',
-                            generation: 1,
-                            attemptId: randomUUID(),
-                            sequence: 0,
-                            retryCount: 0,
-                            createdAt: now,
-                            updatedAt: now,
-                            requestFingerprint: fingerprint,
-                        },
-                    };
-                    try {
-                        await this.operations.insertOne({
-                            domainId,
-                            uid,
-                            purpose,
-                            keyHash,
-                            fingerprint,
-                            recordId,
-                            pendingRecord: record,
-                            createdAt: now,
-                        });
-                    } catch (error: any) {
-                        if (error.code !== 11000) throw error;
-                    }
-                    if (reserved) {
-                        this.releaseAdmissionReservation(reservationKey);
-                        reserved = false;
-                    }
-                    operation = await this.operations.findOne({ domainId, uid, purpose, keyHash });
-                    if (operation) await this.materializeOperation(operation);
-                } finally {
-                    if (reserved) this.releaseAdmissionReservation(reservationKey);
+                const activeFilter = { 'codenavi.lifecycle': { $in: domain.ACTIVE } };
+                const pendingOperationFilter = { pendingRecord: { $exists: true } };
+                const [pending, userPending, pendingOperations, userPendingOperations] = await Promise.all([
+                    this.records.countDocuments(activeFilter),
+                    this.records.countDocuments({ domainId, uid, ...activeFilter }),
+                    this.operations.countDocuments(pendingOperationFilter),
+                    this.operations.countDocuments({ domainId, uid, ...pendingOperationFilter }),
+                ]);
+                if (pending + pendingOperations >= (this.config.maxPending || 1000)) domain.fail('QUEUE_OVERLOADED', 429);
+                if (userPending + userPendingOperations >= Math.max(1, this.config.maxPendingPerUser || 10)) {
+                    domain.fail('USER_QUEUE_QUOTA_EXCEEDED', 429);
                 }
+                const now = date();
+                const recordId = new ObjectId();
+                const record = {
+                    _id: recordId,
+                    domainId,
+                    pid: request.problemId,
+                    uid,
+                    lang: request.runtimeId,
+                    code: request.source,
+                    status: STATUS.STATUS_WAITING,
+                    score: 0,
+                    time: 0,
+                    memory: 0,
+                    judgeTexts: [],
+                    compilerTexts: [],
+                    testCases: [],
+                    judger: null,
+                    judgeAt: null,
+                    rejudged: false,
+                    codenavi: {
+                        contractVersion: CONTRACT_VERSION,
+                        purpose,
+                        mode: revision.manifest.mode,
+                        runtimeId: request.runtimeId,
+                        revisionId: revision._id,
+                        revisionDigest: revision.digest,
+                        ...(purpose === 'run' ? { runKind: custom ? 'custom' : 'samples' } : {}),
+                        ...(custom
+                            ? {
+                                  customInput: execution.customInput,
+                                  customInputDigest: domain.digest(execution.customInput),
+                              }
+                            : {}),
+                        lifecycle: 'queued',
+                        generation: 1,
+                        attemptId: randomUUID(),
+                        sequence: 0,
+                        retryCount: 0,
+                        createdAt: now,
+                        updatedAt: now,
+                        requestFingerprint: fingerprint,
+                    },
+                };
+                await this.assertAdmissionLockOwner(admissionOwner);
+                try {
+                    await this.operations.insertOne({
+                        domainId,
+                        uid,
+                        purpose,
+                        keyHash,
+                        fingerprint,
+                        recordId,
+                        pendingRecord: record,
+                        createdAt: now,
+                    });
+                } catch (error: any) {
+                    if (error.code !== 11000) throw error;
+                }
+                operation = await this.operations.findOne({ domainId, uid, purpose, keyHash });
             });
+            if (operation) await this.materializeOperation(operation);
         }
         if (!operation) domain.fail('SUBMISSION_RECOVERY_PENDING', 503);
         if (operation.fingerprint !== fingerprint) domain.fail('IDEMPOTENCY_CONFLICT', 409);
@@ -1199,11 +1223,11 @@ export class CodeNaviService {
 
     async materializeOperation(operation: any) {
         if (operation.pendingRecord) {
-            await this.records.updateOne(
+            await ignoringDuplicateKey(() => this.records.updateOne(
                 { _id: operation.recordId },
                 { $setOnInsert: operation.pendingRecord },
                 { upsert: true },
-            );
+            ));
         }
         const record = await this.records.findOne({ _id: operation.recordId });
         if (record?.codenavi.lifecycle === 'queued') await this.enqueue(record);
@@ -1218,7 +1242,7 @@ export class CodeNaviService {
     async enqueue(record: any) {
         const c = record.codenavi;
         const id = queueId(record._id, c.generation);
-        await this.queue.updateOne(
+        await ignoringDuplicateKey(() => this.queue.updateOne(
             { _id: id },
             {
                 $setOnInsert: {
@@ -1233,7 +1257,7 @@ export class CodeNaviService {
                 },
             },
             { upsert: true },
-        );
+        ));
         this.scheduleDrain();
     }
 
