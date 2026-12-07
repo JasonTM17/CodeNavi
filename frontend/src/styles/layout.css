@@ -2,6 +2,11 @@
    All colors/radii/spacing/type/motion come from tokens.css (research/02 + research/07).
    Contest/leaderboard-only classes live in contests.css; studio classes in studios.css. */
 
+body {
+    margin: 0;
+    min-height: 100vh;
+}
+
 .cn-topbar {
     display: flex;
     align-items: center;

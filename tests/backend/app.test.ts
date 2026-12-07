@@ -73,10 +73,22 @@ test('standalone server serves UI, 67 seeded problems, executes real System Desi
         assert.equal(health.status, 200);
         assert.equal(health.json.ok, true);
         assert.equal(health.json.store, 'memory');
+        assert.match(health.headers.get('x-request-id') || '', /^[0-9a-f-]{36}$/i);
+        assert.match(health.headers.get('content-security-policy') || '', /script-src 'self'/);
+        assert.equal(health.headers.get('x-content-type-options'), 'nosniff');
+
+        const live = await client.req('GET', '/livez');
+        assert.equal(live.status, 200);
+        assert.equal(live.json.live, true);
+        const ready = await client.req('GET', '/readyz');
+        assert.equal(ready.status, 200);
+        assert.equal(ready.json.ready, true);
 
         const html = await client.req('GET', '/codenavi');
         assert.equal(html.status, 200);
         assert.match(html.text, /src="\/codenavi\/src\/main\.mjs"/);
+        assert.doesNotMatch(html.text, /<script>\s*\(function/);
+        assert.doesNotMatch(html.text, /<style>/);
 
         const asset = await client.req('GET', '/codenavi/src/main.mjs');
         assert.equal(asset.status, 200);

@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -19,6 +19,7 @@ import { handleSubmissionApi } from './modules/submissions/routes.ts';
 import { handleAuthoringApi } from './modules/authoring/routes.ts';
 import { IdentityService, type PasswordMailer } from './modules/identity/identity-service.ts';
 import { handleIdentityApi } from './modules/identity/routes.ts';
+import { securityHeaders } from './http/security.ts';
 
 const require = createRequire(import.meta.url);
 const domain = require('./domain/validation.cjs');
@@ -241,7 +242,12 @@ export function createApp(options: AppOptions = {}) {
         res.end(encoded);
     }
 
-    function sendError(res: ServerResponse, error: any, extraHeaders: Record<string, string> = {}) {
+    function sendError(
+        res: ServerResponse,
+        error: any,
+        extraHeaders: Record<string, string> = {},
+        logContext: { requestId?: string; method?: string; path?: string } = {},
+    ) {
         const known = error instanceof domain.CodeNaviError || error instanceof ContractError;
         const status = known
             ? error.status || 400
@@ -249,7 +255,24 @@ export function createApp(options: AppOptions = {}) {
               ? Number(error.code)
               : 500;
         const code = known ? error.code : status === 500 ? 'INTERNAL_ERROR' : 'ACCESS_DENIED';
-        sendJson(res, status, { error: { code } }, extraHeaders);
+        if (status >= 500) {
+            console.error(
+                JSON.stringify({
+                    event: 'http.request_failed',
+                    requestId: logContext.requestId,
+                    method: logContext.method,
+                    path: logContext.path,
+                    status,
+                    error: error?.code || error?.name || 'Error',
+                }),
+            );
+        }
+        sendJson(
+            res,
+            status,
+            { error: { code, ...(logContext.requestId ? { requestId: logContext.requestId } : {}) } },
+            extraHeaders,
+        );
     }
 
     async function authorizeProblem(problemId: number, user: AuthUser) {
@@ -314,7 +337,7 @@ export function createApp(options: AppOptions = {}) {
         return pdoc;
     }
 
-    async function handleApi(req: IncomingMessage, res: ServerResponse, url: URL) {
+    async function handleApi(req: IncomingMessage, res: ServerResponse, url: URL, requestId: string) {
         const { session, setCookieHeader } = await resolveSession(req);
         const baseHeaders: Record<string, string> = setCookieHeader ? { 'Set-Cookie': setCookieHeader } : {};
         const method = (req.method || 'GET').toUpperCase();
@@ -474,7 +497,7 @@ export function createApp(options: AppOptions = {}) {
 
             domain.fail('ROUTE_NOT_FOUND', 404);
         } catch (error) {
-            return sendError(res, error, baseHeaders);
+            return sendError(res, error, baseHeaders, { requestId, method, path });
         }
     }
 
@@ -495,6 +518,11 @@ export function createApp(options: AppOptions = {}) {
     }
 
     const server: Server = createServer(async (req, res) => {
+        const requestId = randomUUID();
+        res.setHeader('X-Request-Id', requestId);
+        for (const [name, value] of Object.entries(securityHeaders({ hsts: secureCookies }))) {
+            res.setHeader(name, value);
+        }
         try {
             const url = new URL(req.url || '/', `http://${req.headers.host || '127.0.0.1'}`);
             const pathname = url.pathname;
@@ -505,9 +533,14 @@ export function createApp(options: AppOptions = {}) {
                 return;
             }
 
-            if (pathname === '/healthz') {
+            if (pathname === '/livez') {
+                return sendJson(res, 200, { ok: true, live: true });
+            }
+
+            if (pathname === '/healthz' || pathname === '/readyz') {
                 return sendJson(res, 200, {
                     ok: true,
+                    ready: true,
                     store: store.kind,
                     capabilities: service.listCapabilities().length,
                     devLocal,
@@ -515,7 +548,7 @@ export function createApp(options: AppOptions = {}) {
             }
 
             if (pathname.startsWith('/codenavi/api/v1')) {
-                await handleApi(req, res, url);
+                await handleApi(req, res, url, requestId);
                 return;
             }
 
