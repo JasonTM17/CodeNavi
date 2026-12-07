@@ -5,7 +5,7 @@ MISSING (not implemented) / BLOCKED (implemented or planned, awaiting environmen
 NOT_APPLICABLE (out of scope by design).
 
 Current slice status: **auth/session/production-hardening is R1-verified locally**. It is not R2/R3:
-no CI on a pushed exact SHA, no staging deploy, no backup/restore drill, and no production smoke.
+no CI on a pushed exact SHA, no staging deploy, no Linux/production backup-restore acceptance drill, and no production smoke.
 
 ## Verification snapshot — 2026-12-07 working tree
 
@@ -19,6 +19,7 @@ no CI on a pushed exact SHA, no staging deploy, no backup/restore drill, and no 
 | Chromium E2E | VERIFIED | `npm run test:e2e`: browser report 51/51 |
 | Auth UI smoke | VERIFIED | `AUTH_UI_SMOKE_PASS`, register HTTP 201 |
 | Production guard drill | VERIFIED locally | 11-case fail-closed env/queue-config boot matrix |
+| Backup/restore drill | PARTIAL | exact-source Windows Docker Desktop drill at `8d4d48e`: backup/restore exit 0, strict checksums, 15-collection counts match, restored login pass; ACL/record/revision/download/history/progress and certified executor journey still missing |
 | GoJudge/pattern live certification | BLOCKED | deliberate fail-closed gate; no local GoJudge/attestation |
 
 Detailed evidence: `docs/audit/auth-slice-verification.md`; queue slice evidence: `docs/audit/queue-reliability-performance.md`.
