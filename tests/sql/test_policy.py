@@ -1,8 +1,10 @@
 from pathlib import Path
+import subprocess
 import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'services/sql-worker/src'))
+import codenavi_sql.policy as policy
 from codenavi_sql.policy import _inspect, validate_sql
 from codenavi_sql.contracts import Limits
 from codenavi_sql.errors import JudgeError
@@ -81,6 +83,50 @@ class PolicyTests(unittest.TestCase):
         with self.assertRaises(JudgeError) as err:
             validate_sql("SELECT id FROM orders", "postgresql", ("orders",), Limits(parse_ms=1))
         self.assertEqual(err.exception.code, "SQL_PARSER_TIMEOUT")
+
+    def test_validation_cache_reuses_exact_parser_result_and_policy_rejection(self):
+        policy._VALIDATION_CACHE.clear()
+        policy._VALIDATION_CACHE_BYTES = 0
+        original_run = policy.subprocess.run
+        calls = []
+        def counting_run(*args, **kwargs):
+            calls.append(args)
+            return original_run(*args, **kwargs)
+        try:
+            policy.subprocess.run = counting_run
+            query = "SELECT id AS cache_probe FROM orders"
+            first = validate_sql(query, "postgresql", ("orders",), Limits())
+            for _ in range(3):
+                self.assertEqual(validate_sql(query, "postgresql", ("orders",), Limits()), first)
+            self.assertEqual(len(calls), 1)
+
+            invalid = "SELECT id AS cache_probe FROM orders; SELECT 2"
+            for _ in range(2):
+                with self.assertRaises(JudgeError) as err:
+                    validate_sql(invalid, "postgresql", ("orders",), Limits())
+                self.assertEqual(err.exception.code, "SQL_SINGLE_STATEMENT_REQUIRED")
+            self.assertEqual(len(calls), 2)
+        finally:
+            policy.subprocess.run = original_run
+            policy._VALIDATION_CACHE.clear()
+            policy._VALIDATION_CACHE_BYTES = 0
+
+    def test_validation_cache_is_bounded(self):
+        policy._VALIDATION_CACHE.clear()
+        policy._VALIDATION_CACHE_BYTES = 0
+        original_run = policy.subprocess.run
+        def fake_run(*args, **kwargs):
+            return subprocess.CompletedProcess(args[0], 0, stdout='{"nodeCount":1,"depth":1,"parserVersion":"test"}', stderr='')
+        try:
+            policy.subprocess.run = fake_run
+            for index in range(policy.VALIDATION_CACHE_MAX_ENTRIES + 20):
+                validate_sql(f"SELECT {index + 1} AS v FROM orders", "postgresql", ("orders",), Limits())
+            self.assertLessEqual(len(policy._VALIDATION_CACHE), policy.VALIDATION_CACHE_MAX_ENTRIES)
+            self.assertLessEqual(policy._VALIDATION_CACHE_BYTES, policy.VALIDATION_CACHE_MAX_BYTES)
+        finally:
+            policy.subprocess.run = original_run
+            policy._VALIDATION_CACHE.clear()
+            policy._VALIDATION_CACHE_BYTES = 0
 
     def test_author_can_create_only_declared_table(self):
         _inspect("CREATE TABLE orders (id BIGINT, amount DECIMAL(12,2))", "postgresql", ["orders"], Limits(), "schema")

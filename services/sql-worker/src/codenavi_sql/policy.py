@@ -10,6 +10,8 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import threading
+from collections import OrderedDict
 from dataclasses import asdict
 
 from .contracts import Limits
@@ -37,6 +39,41 @@ BOOLEAN DATE TIMESTAMP TIMESTAMPTZ DATETIME CHAR VARCHAR TEXT
 """.split())
 DATE_UNITS = {"YEAR", "QUARTER", "MONTH", "WEEK", "DAY", "HOUR", "MINUTE", "SECOND", "DOW", "DOY", "EPOCH"}
 RESERVED_TABLE_PREFIXES = ("pg_", "sqlite_", "information_schema", "performance_schema", "mysql", "sys")
+VALIDATION_CACHE_MAX_ENTRIES = 256
+VALIDATION_CACHE_MAX_BYTES = 4 * 1024 * 1024
+_VALIDATION_CACHE = OrderedDict()
+_VALIDATION_CACHE_BYTES = 0
+_VALIDATION_CACHE_LOCK = threading.Lock()
+
+
+def _validation_cache_get(payload: str) -> dict | None:
+    with _VALIDATION_CACHE_LOCK:
+        entry = _VALIDATION_CACHE.get(payload)
+        if entry is None:
+            return None
+        _VALIDATION_CACHE.move_to_end(payload)
+        return dict(entry[0])
+
+
+def _validation_cache_put(payload: str, output: dict) -> None:
+    global _VALIDATION_CACHE_BYTES
+    encoded = json.dumps(output, separators=(",", ":")).encode("utf-8")
+    size = len(payload.encode("utf-8")) + len(encoded)
+    if size > VALIDATION_CACHE_MAX_BYTES:
+        return
+    with _VALIDATION_CACHE_LOCK:
+        previous = _VALIDATION_CACHE.pop(payload, None)
+        if previous is not None:
+            _VALIDATION_CACHE_BYTES -= previous[1]
+        while _VALIDATION_CACHE and (
+            len(_VALIDATION_CACHE) >= VALIDATION_CACHE_MAX_ENTRIES
+            or _VALIDATION_CACHE_BYTES + size > VALIDATION_CACHE_MAX_BYTES
+        ):
+            _, removed = _VALIDATION_CACHE.popitem(last=False)
+            _VALIDATION_CACHE_BYTES -= removed[1]
+        if len(_VALIDATION_CACHE) < VALIDATION_CACHE_MAX_ENTRIES and _VALIDATION_CACHE_BYTES + size <= VALIDATION_CACHE_MAX_BYTES:
+            _VALIDATION_CACHE[payload] = (dict(output), size)
+            _VALIDATION_CACHE_BYTES += size
 
 
 def _inspect(source: str, dialect: str, tables: list[str], limits: Limits, purpose: str = "query") -> dict:
@@ -114,16 +151,20 @@ def validate_sql(source: str, dialect: str, tables: tuple[str, ...], limits: Lim
     payload = json.dumps({"source": source, "dialect": dialect, "tables": tables, "limits": asdict(limits), "purpose": purpose})
     env = {"PATH": os.defpath, "PYTHONPATH": str(Path(__file__).resolve().parents[1]), "PYTHONHASHSEED": "0"}
     parse_timeout = (limits.parse_ms + (2000 if os.name == "nt" and limits.parse_ms >= 500 else 0)) / 1000
-    try:
-        result = subprocess.run([sys.executable, "-m", "codenavi_sql.policy", "--child"], input=payload, text=True, capture_output=True, timeout=parse_timeout, env=env, check=False)
-    except subprocess.TimeoutExpired:
-        raise PolicyError("SQL_PARSER_TIMEOUT") from None
-    if result.returncode != 0:
-        raise JudgeError("SQL_PARSER_RESOURCE_LIMIT")
-    try:
-        data = json.loads(result.stdout)
-    except (ValueError, TypeError):
-        raise JudgeError("SQL_PARSER_ERROR") from None
+    data = _validation_cache_get(payload)
+    if data is None:
+        try:
+            result = subprocess.run([sys.executable, "-m", "codenavi_sql.policy", "--child"], input=payload, text=True, capture_output=True, timeout=parse_timeout, env=env, check=False)
+        except subprocess.TimeoutExpired:
+            raise PolicyError("SQL_PARSER_TIMEOUT") from None
+        if result.returncode != 0:
+            raise JudgeError("SQL_PARSER_RESOURCE_LIMIT")
+        try:
+            data = json.loads(result.stdout)
+        except (ValueError, TypeError):
+            raise JudgeError("SQL_PARSER_ERROR") from None
+        if "error" not in data or (data.get("verdict") == "RE" and data.get("error") != "SQL_PARSER_ERROR"):
+            _validation_cache_put(payload, data)
     if "error" in data:
         raise JudgeError(data["error"], data["verdict"])
     return data
