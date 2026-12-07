@@ -9,6 +9,7 @@ COPY services/sql-worker/requirements.lock /app/requirements.lock
 RUN python -m pip install --no-cache-dir --require-hashes -r /app/requirements.lock
 COPY packages/contracts/schema/protocol-v1.schema.json /app/packages/contracts/schema/protocol-v1.schema.json
 COPY services/sql-worker/src /app/services/sql-worker/src
+RUN mkdir -p /var/lib/codenavi-sql/slots && chown -R 1000:1000 /var/lib/codenavi-sql
 ENV PYTHONPATH=/app/services/sql-worker/src \
     CODENAVI_CONTRACT_SCHEMA=/app/packages/contracts/schema/protocol-v1.schema.json \
     PYTHONDONTWRITEBYTECODE=1 \

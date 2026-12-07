@@ -20,7 +20,8 @@
     "test:patterns:live": "node --test tests/patterns/catalog-live.integration.ts",
     "test:sql": "node -e \"const {spawnSync}=require('node:child_process');const {existsSync}=require('node:fs');const py=existsSync('services/sql-worker/.venv/Scripts/python.exe')?'services/sql-worker/.venv/Scripts/python.exe':existsSync('services/sql-worker/.venv/bin/python')?'services/sql-worker/.venv/bin/python':'python';const r=spawnSync(py,['-m','unittest','discover','-s','tests/sql','-p','test_*.py','-v'],{stdio:'inherit',env:{...process.env,PYTHONPATH:'services/sql-worker/src'}});process.exit(r.status??1);\"",
     "test:mongo": "node infra/scripts/mongo-integration.mjs --all",
-    "certify:algorithm:local": "node infra/scripts/certify-local-algorithm.mjs"
+    "certify:algorithm:local": "node infra/scripts/certify-local-algorithm.mjs",
+    "certify:sql:local": "node infra/scripts/certify-local-sql.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

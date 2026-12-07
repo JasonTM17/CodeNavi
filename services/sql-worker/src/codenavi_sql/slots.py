@@ -22,6 +22,7 @@ from .errors import ConfigurationError, JudgeError
 PINNED_IMAGE = re.compile(r"[a-zA-Z0-9./:_-]+@sha256:[a-f0-9]{64}\Z")
 SLOT_NAME = re.compile(r"[a-f0-9]{32}\Z")
 MANAGED_LABEL = "io.codenavi.managed"
+VOLUME_NAME = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,200}\Z")
 
 
 @dataclass(frozen=True)
@@ -32,6 +33,7 @@ class SlotConfig:
     memory_bytes: int = 512*1024*1024
     disk_bytes: int = 256*1024*1024
     pids: int = 128
+    slot_volume: str | None = None
 
     @classmethod
     def from_env(cls) -> "SlotConfig":
@@ -39,7 +41,7 @@ class SlotConfig:
         return cls(Path(os.environ.get("CODENAVI_SQL_SLOT_ROOT", default_root)), {
             "postgresql": os.environ.get("CODENAVI_POSTGRES_IMAGE", ""),
             "mysql": os.environ.get("CODENAVI_MYSQL_IMAGE", ""),
-        })
+        }, slot_volume=os.environ.get("CODENAVI_SQL_SLOT_VOLUME") or None)
 
 
 def _docker(config: SlotConfig, args: list[str], *, env: dict | None = None, timeout: float = 30, check: bool = True) -> subprocess.CompletedProcess:
@@ -67,6 +69,8 @@ def preflight(config: SlotConfig, dialect: str) -> dict:
             raise ConfigurationError("LINUX_RESOURCE_ISOLATION_REQUIRED")
         if not any("seccomp" in option for option in info.get("SecurityOptions", [])):
             raise ConfigurationError("SECCOMP_REQUIRED")
+        if config.slot_volume and not VOLUME_NAME.fullmatch(config.slot_volume):
+            raise ConfigurationError("INVALID_SLOT_VOLUME")
         image_info = json.loads(_docker(config, ["image", "inspect", image], timeout=5).stdout)[0]
         digest = image.split("@", 1)[1]
         if not any(ref.endswith("@"+digest) for ref in image_info.get("RepoDigests", [])):
@@ -114,14 +118,14 @@ class Slot:
                   "--memory", str(self.config.memory_bytes), "--memory-swap", str(self.config.memory_bytes),
                   "--cpus", "1", "--user", "999:999", "--log-driver", "none",
                   "--tmpfs", "/tmp:rw,noexec,nosuid,size=67108864,mode=1777",
-                  *([] if win_tcp else ["--mount", f"type=bind,src={self.socket_path},dst=/run/codenavi"]),
+                  *([] if win_tcp else ["--mount", self._socket_mount()]),
                   "--ulimit", "nofile=256:256"]
         env: dict = {}
         if self.dialect == "postgresql":
             env = {"POSTGRES_PASSWORD": self.password, "POSTGRES_USER": "codenavi_bootstrap", "POSTGRES_DB": "codenavi", "POSTGRES_INITDB_ARGS": "--auth-local=scram-sha-256 --auth-host=scram-sha-256", "PGDATA": "/var/lib/postgresql/data"}
             common += ["--tmpfs", f"/var/lib/postgresql/data:rw,noexec,nosuid,size={self.config.disk_bytes},uid=999,gid=999,mode=0700",
                        "--tmpfs", "/var/run/postgresql:rw,noexec,nosuid,size=1048576,uid=999,gid=999,mode=0755"]
-            listen_args = ["-c", "listen_addresses=*", "-c", "port=5432"] if win_tcp else ["-c", "unix_socket_directories=/run/codenavi", "-c", "listen_addresses="]
+            listen_args = ["-c", "listen_addresses=*", "-c", "port=5432"] if win_tcp else ["-c", "unix_socket_directories=/run/codenavi,/var/run/postgresql", "-c", "listen_addresses="]
             command = ["postgres", *listen_args, "-c", "max_parallel_workers_per_gather=0", "-c", "shared_buffers=64MB", "-c", "work_mem=4MB", "-c", "temp_file_limit=65536", "-c", "max_connections=12", "-c", "log_statement=none", "-c", "log_min_error_statement=panic", "-c", "log_min_messages=panic", "-c", "log_connections=off", "-c", "log_disconnections=off"]
         else:
             env = {"MYSQL_ROOT_PASSWORD": self.password, "MYSQL_DATABASE": "codenavi"}
@@ -147,6 +151,11 @@ class Slot:
         except Exception:
             self.cleanup()
             raise
+
+    def _socket_mount(self) -> str:
+        if self.config.slot_volume:
+            return f"type=volume,src={self.config.slot_volume},dst=/run/codenavi,volume-subpath={self.id}/sockets"
+        return f"type=bind,src={self.socket_path},dst=/run/codenavi"
 
     def _write_manifest(self) -> None:
         path = self.path / "manifest.json"
