@@ -1728,6 +1728,23 @@ export class CodeNaviService {
                 this.controllers.get(controllerKey(old._id, c.attemptId))?.abort();
                 if (record && !exhausted) await this.enqueue(record);
             }
+            const claimedTasks = await this.queue.find({ type: 'codenavi', status: 'claimed' }).limit(100).toArray();
+            for (const task of claimedTasks) {
+                const record = await this.records.findOne({ _id: task.rid });
+                const c = record?.codenavi;
+                const activeSameGeneration =
+                    !!c && c.generation === task.generation && domain.ACTIVE.includes(c.lifecycle) && c.lifecycle !== 'queued';
+                const staleQueuedClaim =
+                    !!c &&
+                    c.generation === task.generation &&
+                    c.lifecycle === 'queued' &&
+                    task.claimedAt instanceof Date &&
+                    +task.claimedAt + this.leaseMs < Date.now();
+                const missingMismatchedOrTerminal = !c || c.generation !== task.generation || domain.TERMINAL.includes(c.lifecycle);
+                if (missingMismatchedOrTerminal || (!activeSameGeneration && staleQueuedClaim)) {
+                    await this.queue.deleteOne({ _id: task._id, status: 'claimed' });
+                }
+            }
             const queued = await this.records.find({ 'codenavi.lifecycle': 'queued' }).limit(100).toArray();
             for (const record of queued) await this.enqueue(record);
         } finally {

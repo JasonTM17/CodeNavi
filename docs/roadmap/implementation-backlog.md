@@ -40,7 +40,7 @@ Status vocabulary: VERIFIED / PARTIAL / MISSING / BLOCKED / NOT_APPLICABLE.
 
 | ID | Item | Depends on | Status | Acceptance |
 |---|---|---|---|---|
-| S1 | Reconciler + lease/heartbeat loop: claim fences, generation/attempt/lease tokens, sequence monotonicity, late-callback rejection | F3 | PARTIAL (implemented; Mongo concurrency/fault injection not run) | Kill-process drill; duplicate enqueue/reservation reconciliation |
+| S1 | Reconciler + lease/heartbeat loop: claim fences, generation/attempt/lease tokens, sequence monotonicity, late-callback rejection | F3 | VERIFIED locally at R1 (Mongo worker-process-kill drill requeues generation, reconciles orphan claimed queue row, completes once); distributed evidence pending | Linux/multi-process repetition |
 | S2 | Cancellation & orphan cleanup end-to-end (cancel fences result, executor cleanup, `cleanupPending` handling) | S1, G3 | BLOCKED (listed as requiring live evidence in api-contracts) | Cancel during each lifecycle stage |
 | S3 | Idempotency & operations: unique (domain,user,purpose,keyHash), fingerprint conflict 409, recovery (`SUBMISSION_RECOVERY_PENDING`), rejudge with explicit revision selection | S1 | PARTIAL (concurrent same-key and changed-body regressions green locally; distributed evidence pending) | Concurrent same-key submits; changed-body 409 |
 | S4 | Distributed quotas / multi-process dispatcher: capability heartbeats + shared registry + routing validation (single-process co-location is the only supported topology today) | S1 | BLOCKED (explicitly not operational) | Two-process deploy with heartbeat registry |

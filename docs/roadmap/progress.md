@@ -12,10 +12,10 @@ no CI on a pushed exact SHA, no staging deploy, no backup/restore drill, and no 
 | Gate | Status | Evidence |
 | --- | --- | --- |
 | Build | VERIFIED | `npm run build` exit 0 |
-| Source check | VERIFIED | `npm run check`: 60 JS, 58 TS, 85 JSON |
+| Source check | VERIFIED | `npm run check`: 60 JS, 60 TS, 85 JSON |
 | Unit/backend tests | VERIFIED | `npm test`: 307/307 |
 | SQL worker tests | VERIFIED | `npm run test:sql`: 63/63 |
-| Mongo integration | VERIFIED locally | `npm run test:mongo`: lifecycle 9/9, Mongo auth 2/2, Mongo-backed HTTP fixture 16/16, readiness drill 1/1 |
+| Mongo integration | VERIFIED locally | `npm run test:mongo`: lifecycle 9/9, Mongo auth 2/2, Mongo-backed HTTP fixture 16/16, readiness drill 1/1, worker-crash recovery drill 1/1 |
 | Chromium E2E | VERIFIED | `npm run test:e2e`: browser report 51/51 |
 | Auth UI smoke | VERIFIED | `AUTH_UI_SMOKE_PASS`, register HTTP 201 |
 | Production guard drill | VERIFIED locally | 11-case fail-closed env/queue-config boot matrix |
@@ -58,11 +58,11 @@ Detailed evidence: `docs/audit/auth-slice-verification.md`; queue slice evidence
 | Area | Status | Evidence / gap |
 | --- | --- | --- |
 | Executor registry and capability gating | VERIFIED | fail-closed registration requirements in unit coverage |
-| Lease/generation/sequence fencing | PARTIAL | unit regressions pass; live fault injection pending |
+| Lease/generation/sequence fencing | VERIFIED locally | unit regressions plus Mongo worker-process-kill lease-expiry/retry drill; distributed multi-process evidence pending |
 | Idempotent finalization | PARTIAL | unit regressions pass; distributed worker evidence pending |
 | Priority/FIFO queue claiming | VERIFIED locally | memory regression plus MongoMemoryServer concurrent-claim proof; production load unproven |
 | Per-user admission quota | PARTIAL | single-process concurrent global/per-user reservation regressions pass; distributed quota remains blocked |
-| Cancellation/orphan cleanup | PARTIAL | fences implemented; no live worker-kill drill |
+| Cancellation/orphan cleanup | PARTIAL | cancel fences and orphaned claimed-queue reconciliation verified; physical guest-process cleanup acknowledgement still unproven |
 | Contest/leaderboard replay projections | PARTIAL | replay-safe implementation and tests; large-scale live drill pending |
 | Multi-process dispatcher | BLOCKED | process-local capabilities; needs shared registry/heartbeats |
 

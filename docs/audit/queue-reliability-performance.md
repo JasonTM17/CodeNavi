@@ -75,5 +75,7 @@ numbers, not capacity targets; small-sample p99 values are indicative only.
   design.
 - The benchmark's trusted executor does not execute untrusted code. No claim is made about
   GoJudge CPU, memory, sandbox, compile-time, or language-runtime throughput.
-- Cancellation/orphan recovery and worker-kill fault injection remain separate roadmap
-  blockers.
+- A Mongo worker-process-kill drill now proves logical lease-expiry recovery: the killed
+  generation is requeued, its orphaned claimed queue row is removed, and a replacement
+  trusted executor completes the record once. This does **not** prove physical guest-process
+  cleanup; cancellation/orphan-process acknowledgement remains a separate blocker.
