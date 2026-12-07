@@ -236,9 +236,12 @@ async function boot() {
     applyShellStrings(document);
     syncAccount();
 
-    // Boot fetches in parallel.
-    const [session, capabilities] = await Promise.all([api('/session'), api('/capabilities')]);
+    // Session must complete before any other API call: an anonymous first
+    // response sets the guest cookie, and a parallel response could overwrite
+    // it with a different CSRF session.
+    const session = await api('/session');
     setSession(session);
+    const capabilities = await api('/capabilities');
     clientState.capabilities = capabilities.capabilities || [];
     syncAccount();
 
