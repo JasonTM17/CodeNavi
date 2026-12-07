@@ -25,7 +25,7 @@ export interface CollectionLike<T = any> {
     findOneAndUpdate(
         filter: Record<string, any>,
         update: Record<string, any>,
-        options?: { returnDocument?: 'before' | 'after' },
+        options?: { returnDocument?: 'before' | 'after'; upsert?: boolean },
     ): Promise<T | null>;
     countDocuments(filter?: Record<string, any>): Promise<number>;
     deleteMany(filter: Record<string, any>): Promise<{ deletedCount?: number }>;
@@ -49,6 +49,7 @@ export interface Store {
         page: number;
         pageSize: number;
     }): Promise<{ items: any[]; total: number }>;
+    ping(): Promise<void>;
     close(): Promise<void>;
 }
 
@@ -302,10 +303,23 @@ export class MemoryCollection<T = any> implements CollectionLike<T> {
     async findOneAndUpdate(
         filter: Record<string, any>,
         update: Record<string, any>,
-        options: { returnDocument?: 'before' | 'after' } = {},
+        options: { returnDocument?: 'before' | 'after'; upsert?: boolean } = {},
     ): Promise<T | null> {
-        const target = this.docs.find((d) => matchesFilter(d, filter));
-        if (!target) return null;
+        let target = this.docs.find((d) => matchesFilter(d, filter));
+        if (!target) {
+            if (!options.upsert) return null;
+            target = {};
+            for (const [k, v] of Object.entries(filter)) {
+                if (!k.startsWith('$') && (!isPlainConditionObject(v) || !Object.keys(v).some((x) => x.startsWith('$')))) {
+                    setPath(target, k, v);
+                }
+            }
+            this.applyUpdate(target, update, true);
+            if (target._id === undefined) target._id = new ObjectId();
+            this.assertUnique(target);
+            this.docs.push(target);
+            return options.returnDocument === 'before' ? null : cloneValue(target);
+        }
         const before = cloneValue(target);
         const candidate = cloneValue(target);
         this.applyUpdate(candidate, update, false);
@@ -493,6 +507,8 @@ export class MemoryStore implements Store {
         return { items: items.slice(start, start + params.pageSize), total };
     }
 
+    async ping(): Promise<void> {}
+
     async close(): Promise<void> {}
 }
 
@@ -655,6 +671,10 @@ export class MongoStore implements Store {
             })),
             total: result?.total?.[0]?.count || 0,
         };
+    }
+
+    async ping(): Promise<void> {
+        await this.db.admin().ping();
     }
 
     async close(): Promise<void> {

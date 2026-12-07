@@ -12,7 +12,7 @@ if (!['--all', '--mongo', '--http'].includes(selected)) {
 }
 
 const files = [
-    ...(selected !== '--http' ? ['tests/backend/lifecycle.integration.ts'] : []),
+    ...(selected !== '--http' ? ['tests/backend/lifecycle.integration.ts', 'tests/backend/auth-mongo.integration.ts'] : []),
     ...(selected !== '--mongo' ? ['tests/backend/app.test.ts'] : []),
 ];
 

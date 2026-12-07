@@ -1415,3 +1415,25 @@
         display: none;
     }
 }
+
+/* Authentication surface */
+.cn-auth-shell {
+  max-width: 680px;
+  margin: 0 auto;
+}
+.cn-auth-card {
+  padding: var(--space-6);
+}
+.cn-auth-form,
+.cn-auth-card .cn-form-actions {
+  display: grid;
+  gap: var(--space-4);
+}
+.cn-auth-card .cn-field {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.cn-auth-card .cn-input {
+  min-height: 2.75rem;
+}

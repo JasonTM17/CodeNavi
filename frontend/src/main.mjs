@@ -47,6 +47,7 @@ function syncAccount() {
         account.textContent = clientState.session.user.name;
         account.href = `${base}/history`;
     } else {
+        account.href = `${base}/account`;
         const pair = SHELL_STRINGS['shell.account'];
         if (pair) account.textContent = t(pair[0], pair[1]);
     }
@@ -92,6 +93,12 @@ const routes = [
         nav: 'history',
         title: () => t('Lịch sử bài nộp — CodeNavi', 'Submissions — CodeNavi'),
         load: () => import('./features/history/history-view.mjs').then((mod) => mod.renderHistoryView(main)),
+    },
+    {
+        pattern: /^\/account$/,
+        nav: null,
+        title: () => t('Tài khoản — CodeNavi', 'Account — CodeNavi'),
+        load: () => import('./features/auth/auth-view.mjs').then((mod) => mod.renderAuthView(main)),
     },
     {
         pattern: /^\/author$/,
@@ -229,9 +236,12 @@ async function boot() {
     applyShellStrings(document);
     syncAccount();
 
-    // Boot fetches in parallel.
-    const [session, capabilities] = await Promise.all([api('/session'), api('/capabilities')]);
+    // Session must be established before other API calls: parallel first-boot
+    // requests would otherwise race to create different guest sessions/cookies.
+    const session = await api('/session');
     setSession(session);
+    syncAccount();
+    const capabilities = await api('/capabilities');
     clientState.capabilities = capabilities.capabilities || [];
     syncAccount();
 

@@ -1,0 +1,162 @@
+import { el, button, notice } from '../../core/dom.mjs';
+import { t, errorMessage } from '../../core/i18n.mjs';
+import { api, base } from '../../core/api.mjs';
+
+function field(labelText, input) {
+    return el('label', { class: 'cn-field' }, [
+        el('span', { text: labelText }),
+        input,
+    ]);
+}
+
+function input(type, autocomplete, value = '') {
+    return el('input', { class: 'cn-input', type, autocomplete, value, required: true });
+}
+
+
+async function refreshAndGo(path = '/history') {
+    const fresh = await api('/session');
+    const { setSession } = await import('../../core/state.mjs');
+    setSession(fresh);
+    location.href = `${base}${path}`;
+}
+
+export function renderAuthView(main) {
+    const disposed = { value: false };
+    const shell = el('section', { class: 'cn-auth-shell' });
+    const title = el('h1', { text: t('Tài khoản CodeNavi', 'CodeNavi account') });
+    const card = el('div', { class: 'cn-card cn-auth-card' });
+    shell.append(title, card);
+    main.replaceChildren(shell);
+
+    async function run(action, body, successMessage) {
+        notice('');
+        try {
+            const result = await api(action, body);
+            notice(t(successMessage[0], successMessage[1]));
+            await refreshAndGo('/history');
+            return result;
+        } catch (error) {
+            notice(errorMessage(error), true);
+            throw error;
+        }
+    }
+
+    function renderSignedOut() {
+        const username = input('text', 'username');
+        username.maxLength = 32;
+        username.pattern = '[A-Za-z0-9._\\-]{3,32}';
+        username.autocapitalize = 'none';
+        username.spellcheck = false;
+        const password = input('password', 'current-password');
+        const displayName = input('text', 'nickname');
+        displayName.required = false;
+        displayName.maxLength = 64;
+        const newPassword = input('password', 'new-password');
+        newPassword.minLength = 12;
+        const mode = { value: 'login' };
+        const submit = el('button', { type: 'submit', class: 'cn-button primary' });
+        const toggle = button('', () => {
+            mode.value = mode.value === 'login' ? 'register' : 'login';
+            renderForm();
+        });
+        const form = el('form', {
+            class: 'cn-form cn-auth-form',
+            onsubmit: async (event) => {
+                event.preventDefault();
+                submit.disabled = true;
+                try {
+                    if (mode.value === 'login') {
+                        await run('/auth/login', { username: username.value, password: password.value }, ['Đăng nhập thành công.', 'Signed in successfully.']);
+                    } else {
+                        await run('/auth/register', {
+                            username: username.value,
+                            displayName: displayName.value || username.value,
+                            password: newPassword.value,
+                        }, ['Tạo tài khoản thành công.', 'Account created successfully.']);
+                    }
+                } catch {
+                    submit.disabled = false;
+                }
+            },
+        });
+
+        function renderForm() {
+            const register = mode.value === 'register';
+            submit.textContent = register ? t('Tạo tài khoản', 'Create account') : t('Đăng nhập', 'Sign in');
+            toggle.textContent = register
+                ? t('Đã có tài khoản? Đăng nhập', 'Already have an account? Sign in')
+                : t('Chưa có tài khoản? Đăng ký', 'Need an account? Register');
+            form.replaceChildren(
+                field(t('Tên đăng nhập', 'Username'), username),
+                register ? field(t('Tên hiển thị', 'Display name'), displayName) : null,
+                register ? field(t('Mật khẩu mới (tối thiểu 12 ký tự)', 'New password (minimum 12 characters)'), newPassword) : field(t('Mật khẩu', 'Password'), password),
+                el('div', { class: 'cn-form-actions' }, [submit, toggle]),
+            );
+        }
+        renderForm();
+        card.replaceChildren(
+            el('h2', { text: t('Đăng nhập hoặc tạo tài khoản', 'Sign in or create an account') }),
+            el('p', {
+                class: 'cn-muted',
+                text: t(
+                    'Phiên đăng nhập được lưu phía máy chủ; cookie HttpOnly chỉ giữ định danh phiên.',
+                    'Sessions are stored server-side; the HttpOnly cookie only carries the session identifier.',
+                ),
+            }),
+            form,
+        );
+    }
+
+    function renderSignedIn(user) {
+        const currentPassword = input('password', 'current-password');
+        const newPassword = input('password', 'new-password');
+        const logout = button(t('Đăng xuất', 'Sign out'), async () => {
+            logout.disabled = true;
+            try {
+                await api('/auth/logout', {});
+                location.href = `${base}/account`;
+            } catch (error) {
+                notice(errorMessage(error), true);
+                logout.disabled = false;
+            }
+        }, true);
+        newPassword.minLength = 12;
+        const change = el('button', { type: 'submit', class: 'cn-button', text: t('Đổi mật khẩu', 'Change password') });
+        const passwordForm = el('form', {
+            class: 'cn-form cn-auth-form',
+            onsubmit: async (event) => {
+                event.preventDefault();
+                change.disabled = true;
+                try {
+                    await api('/auth/password/change', { currentPassword: currentPassword.value, newPassword: newPassword.value });
+                    location.href = `${base}/account`;
+                } catch (error) {
+                    notice(errorMessage(error), true);
+                    change.disabled = false;
+                }
+            },
+        }, [
+            field(t('Mật khẩu hiện tại', 'Current password'), currentPassword),
+            field(t('Mật khẩu mới (tối thiểu 12 ký tự)', 'New password (minimum 12 characters)'), newPassword),
+            el('div', { class: 'cn-form-actions' }, [change]),
+        ]);
+        card.replaceChildren(
+            el('h2', { text: user.name }),
+            el('p', { class: 'cn-muted', text: t('Tài khoản đang đăng nhập.', 'This account is signed in.') }),
+            el('div', { class: 'cn-form-actions' }, [logout]),
+            el('h3', { text: t('Bảo mật mật khẩu', 'Password security') }),
+            passwordForm,
+        );
+    }
+
+    api('/session').then((session) => {
+        if (disposed.value) return;
+        if (session.user) renderSignedIn(session.user);
+        else renderSignedOut();
+    }).catch((error) => {
+        if (!disposed.value) card.replaceChildren(el('p', { text: errorMessage(error) }));
+    });
+
+    return { dispose() { disposed.value = true; } };
+}

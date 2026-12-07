@@ -5,20 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>CodeNavi — Algorithms, SQL, System Design &amp; Design Patterns</title>
-  <script>
-    // Pre-paint theme bootstrap (no FOUC): mirrors resolveTheme() in main.mjs.
-    (function () {
-      var theme = null;
-      try { theme = localStorage.getItem('codenavi.theme'); } catch (e) { /* storage blocked */ }
-      if (theme !== 'dark' && theme !== 'light') {
-        theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      }
-      var root = document.documentElement;
-      root.dataset.theme = theme;
-      root.classList.add(theme === 'dark' ? 'cn-theme-dark' : 'cn-theme-light');
-      root.style.colorScheme = theme;
-    })();
-  </script>
+  <script src="/codenavi/src/theme-boot.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400..800&display=swap">

@@ -75,6 +75,8 @@ const { chromium } = await resolvePlaywright();
 process.env.CODENAVI_DEV_LOCAL = '1';
 const app = createApp({ devLocal: true, port: 0, worker: true });
 const info = await app.start();
+const authApp = createApp({ devLocal: false, port: 0, worker: false, seedProblems: false });
+const authInfo = await authApp.start();
 const origin = info.origin;
 const base = '/codenavi';
 assert.equal(info.seeded?.total, 67, 'Standalone server must seed all 67 problems');
@@ -428,6 +430,7 @@ try {
         `${JSON.stringify({ gate: 'P05_E2E_BROWSER_QA', status: 'blocked', continueOnFail, timestamp: new Date().toISOString(), reason: 'BROWSER_LAUNCH_UNAVAILABLE', detail: error.message }, null, 2)}\n`,
     );
     await app.close();
+    await authApp.close();
     console.error('BLOCKED: Chromium could not launch.');
     process.exit(2);
 }
@@ -648,6 +651,54 @@ try {
         }
     });
 
+    await check('/account real register, logout, password rotation and login flow works on desktop and 390px', async () => {
+        const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'vi-VN' });
+        context.setDefaultTimeout(10000);
+        await attachInterceptor(context);
+        try {
+            const page = await context.newPage();
+            observePage(page);
+            await page.goto(`${authInfo.origin}${base}/account`);
+            await page.getByRole('heading', { name: 'Đăng nhập hoặc tạo tài khoản', exact: true }).waitFor();
+            await noOverflow(page);
+            await page.setViewportSize({ width: 390, height: 844 });
+            await settleFrontend(page);
+            await noOverflow(page);
+            await page.setViewportSize({ width: 1440, height: 1000 });
+
+            const username = `e2e-user-${Date.now().toString(36)}`;
+            const password = 'e2e first password long enough';
+            const replacement = 'e2e replacement password long enough';
+            await page.getByRole('button', { name: 'Chưa có tài khoản? Đăng ký', exact: true }).click();
+            await page.getByLabel('Tên đăng nhập').fill(username);
+            await page.getByLabel('Tên hiển thị').fill('E2E Learner');
+            await page.getByLabel(/Mật khẩu mới/).fill(password);
+            await page.getByRole('button', { name: 'Tạo tài khoản', exact: true }).click();
+            await page.waitForURL(new RegExp(`${base}/history$`));
+            await page.locator('#cn-account').filter({ hasText: 'E2E Learner' }).waitFor();
+
+            await page.goto(`${authInfo.origin}${base}/account`);
+            await page.getByRole('heading', { name: 'E2E Learner', exact: true }).waitFor();
+            await page.getByLabel('Mật khẩu hiện tại').fill(password);
+            await page.getByLabel(/Mật khẩu mới/).fill(replacement);
+            await page.getByRole('button', { name: 'Đổi mật khẩu', exact: true }).click();
+            await page.getByRole('heading', { name: 'Đăng nhập hoặc tạo tài khoản', exact: true }).waitFor();
+
+            await page.getByLabel('Tên đăng nhập').fill(username);
+            await page.getByLabel(/^Mật khẩu/).fill(replacement);
+            await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+            await page.waitForURL(new RegExp(`${base}/history$`));
+            await page.locator('#cn-account').filter({ hasText: 'E2E Learner' }).waitFor();
+
+            await page.goto(`${authInfo.origin}${base}/account`);
+            await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click();
+            await page.getByRole('heading', { name: 'Đăng nhập hoặc tạo tài khoản', exact: true }).waitFor();
+            await page.close();
+        } finally {
+            await context.close();
+        }
+    });
+
     await check('keyboard Tab from body reaches skip link, topbar brand, all nav links, then actions in DOM order', async () => {
         const page = await openPage(desktop, '');
         try {
@@ -699,6 +750,7 @@ try {
             ['/leaderboard', '.cn-leaderboard-section'],
             ['/contests', '.cn-contest-section'],
             ['/author', 'form.cn-form'],
+            ['/account', '.cn-auth-shell'],
             ['/problems/41', '.cn-sd-workbench'],
             ['/problems/62', '.cn-workspace'],
         ];
@@ -2109,5 +2161,6 @@ try {
     await writeFile(resolve(artifacts, 'browser-report.json'), `${JSON.stringify(report, null, 2)}\n`);
     if (browser) await browser.close();
     await app.close();
+    await authApp.close();
 }
 if (failure || results.some((r) => r.status === 'fail')) process.exitCode = 1;

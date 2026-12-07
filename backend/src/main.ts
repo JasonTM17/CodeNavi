@@ -6,6 +6,16 @@ const mongoUrl = process.env.CODENAVI_MONGO_URL || process.env.MONGO_URL;
 const mongoDb = process.env.CODENAVI_MONGO_DB || 'codenavi';
 const host = process.env.HOST || '127.0.0.1';
 const port = process.env.PORT ? Number(process.env.PORT) : 8888;
+const environment = process.env.CODENAVI_ENV || process.env.NODE_ENV || 'development';
+if (!['development', 'test', 'staging', 'production'].includes(environment)) throw new Error('Invalid CODENAVI_ENV/NODE_ENV');
+const production = environment === 'production' || environment === 'staging';
+
+if (!Number.isSafeInteger(port) || port < 1 || port > 65535) throw new Error('Invalid PORT');
+if (production) {
+    if (!mongoUrl) throw new Error('Production requires CODENAVI_MONGO_URL');
+    if (devLocal) throw new Error('CODENAVI_DEV_LOCAL is forbidden in production');
+    if ((process.env.CODENAVI_SESSION_SECRET || '').length < 32) throw new Error('Production requires CODENAVI_SESSION_SECRET of at least 32 characters');
+}
 
 const store = mongoUrl ? await MongoStore.connect(mongoUrl, mongoDb) : new MemoryStore();
 
@@ -14,6 +24,9 @@ const app = createApp({
     host,
     port,
     devLocal,
+    secureCookies: production,
+    sessionSecret: process.env.CODENAVI_SESSION_SECRET || undefined,
+    bootstrapAdminPassword: process.env.CODENAVI_BOOTSTRAP_ADMIN_PASSWORD || undefined,
     seedProblems: devLocal || process.env.CODENAVI_SEED_PROBLEMS === '1',
     worker: process.env.CODENAVI_WORKER !== '0',
     goJudge: process.env.CODENAVI_GOJUDGE_URL

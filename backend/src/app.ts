@@ -7,6 +7,7 @@ import { ContractError } from '@codenavi/contracts';
 import { buildUser, type AuthUser, type RoleName } from './domain/constants.ts';
 import { MemoryStore, type Store } from './repositories/store.ts';
 import { CodeNaviService } from './modules/core/codenavi-service.ts';
+import { AuthService } from './modules/core/auth-service.ts';
 import { registerAlgorithmExecutors, type AlgorithmPluginConfig } from './modules/judges/algorithm-executor.ts';
 import { registerPatternExecutors, type PatternPluginConfig } from './modules/judges/pattern-executor.ts';
 import { registerSqlExecutors, type SqlConfig } from './modules/judges/sql-executor.ts';
@@ -30,6 +31,9 @@ export interface AppOptions {
     port?: number;
     domainId?: string;
     devLocal?: boolean;
+    secureCookies?: boolean;
+    sessionSecret?: string;
+    bootstrapAdminPassword?: string;
     seedProblems?: boolean;
     worker?: boolean;
     concurrency?: number;
@@ -96,6 +100,7 @@ function positiveInt(value: unknown, name: string): number {
 
 class SlidingRateLimiter {
     private buckets = new Map<string, number[]>();
+    private checks = 0;
 
     check(key: string, windowSeconds: number, limit: number) {
         const now = Date.now();
@@ -104,6 +109,14 @@ class SlidingRateLimiter {
         if (times.length >= limit) domain.fail('RATE_LIMITED', 429);
         times.push(now);
         this.buckets.set(key, times);
+        this.checks += 1;
+        if (this.checks % 1000 === 0) {
+            for (const [bucket, entries] of this.buckets) {
+                const live = entries.filter((ts) => ts > cutoff);
+                if (live.length) this.buckets.set(bucket, live);
+                else this.buckets.delete(bucket);
+            }
+        }
     }
 }
 
@@ -124,37 +137,41 @@ export function createApp(options: AppOptions = {}) {
         maxPending: options.maxPending ?? 1000,
     });
 
-    const sessions = new Map<string, SessionState>();
+    const auth = new AuthService(store, options.sessionSecret);
     const rateLimiter = new SlidingRateLimiter();
     const cleanups: Array<() => Promise<void> | void> = [];
 
-    function getOrCreateSession(req: IncomingMessage): { session: SessionState; isNew: boolean } {
+    function sessionCookie(sid: string, maxAge?: number) {
+        const secure = options.secureCookies ? '; Secure' : '';
+        const expiry = maxAge === undefined ? '; Max-Age=604800' : `; Max-Age=${maxAge}`;
+        return `codenavi_sid=${sid}; HttpOnly; SameSite=Lax; Path=/${secure}${expiry}`;
+    }
+
+    async function getOrCreateSession(req: IncomingMessage): Promise<{ session: SessionState; isNew: boolean }> {
         const cookies = parseCookies(req.headers.cookie);
         const sid = cookies.codenavi_sid;
-        if (sid && sessions.has(sid)) {
-            return { session: sessions.get(sid)!, isNew: false };
+        if (sid) {
+            const existing = await auth.resolveSession(domainId, sid, devLocal);
+            if (existing) {
+                const state: SessionState = { sid: existing.sid, domainId, csrfToken: existing.csrfToken, user: existing.user };
+                return { session: state, isNew: false };
+            }
         }
-        const newSid = randomBytes(24).toString('hex');
-        const created: SessionState = {
-            sid: newSid,
-            domainId,
-            csrfToken: randomBytes(32).toString('hex'),
-            user: devLocal ? buildUser(1, 'Dev Engineer', 'admin') : buildUser(0, 'Guest', 'guest'),
-        };
-        sessions.set(newSid, created);
-        return { session: created, isNew: true };
+        rateLimiter.check(`session-create:${req.socket.remoteAddress || 'unknown'}`, 60, 30);
+        const user = devLocal ? buildUser(1, 'Dev Engineer', 'admin') : buildUser(0, 'Guest', 'guest');
+        const created = await auth.createSession(domainId, user, { devUser: devLocal && user.id !== 0 });
+        const state: SessionState = { sid: created.sid, domainId, csrfToken: created.csrfToken, user };
+        return { session: state, isNew: true };
     }
 
     async function resolveSession(req: IncomingMessage): Promise<{ session: SessionState; setCookieHeader?: string }> {
-        const { session, isNew } = getOrCreateSession(req);
+        const { session, isNew } = await getOrCreateSession(req);
         if (options.authenticate) {
             const authenticated = await options.authenticate(req);
             if (authenticated) session.user = authenticated;
         }
         if (session.user.id) await service.touchUser(session.domainId, session.user);
-        const setCookieHeader = isNew
-            ? `codenavi_sid=${session.sid}; HttpOnly; SameSite=Lax; Path=/`
-            : undefined;
+        const setCookieHeader = isNew ? sessionCookie(session.sid) : undefined;
         return { session, setCookieHeader };
     }
 
@@ -173,10 +190,18 @@ export function createApp(options: AppOptions = {}) {
         const known = error instanceof domain.CodeNaviError || error instanceof ContractError;
         const status = known
             ? error.status || 400
-            : [400, 401, 403, 404, 413, 415, 422, 429].includes(Number(error?.code))
-              ? Number(error.code)
-              : 500;
-        const code = known ? error.code : status === 500 ? 'INTERNAL_ERROR' : 'ACCESS_DENIED';
+            : Number.isSafeInteger(error?.status) && error.status >= 400 && error.status < 500
+              ? error.status
+              : [400, 401, 403, 404, 409, 413, 415, 422, 429].includes(Number(error?.code))
+                ? Number(error.code)
+                : 500;
+        const code = known
+            ? error.code
+            : status === 500
+              ? 'INTERNAL_ERROR'
+              : typeof error?.code === 'string' && /^[A-Z0-9_]+$/.test(error.code)
+                ? error.code
+                : 'ACCESS_DENIED';
         sendJson(res, status, { error: { code } }, extraHeaders);
     }
 
@@ -220,7 +245,7 @@ export function createApp(options: AppOptions = {}) {
         try {
             requirePerm(session.user.permissions.view);
             if (method === 'POST') {
-                if (path !== '/dev/role') {
+                if (!['/dev/role', '/auth/register', '/auth/login'].includes(path)) {
                     requireSignedIn(session.user);
                 }
                 domain.assertSameOrigin(
@@ -249,6 +274,47 @@ export function createApp(options: AppOptions = {}) {
                 );
             }
 
+            if (method === 'POST' && path === '/auth/register') {
+                if (session.user.id !== 0 && !devLocal) domain.fail('ALREADY_AUTHENTICATED', 409);
+                const body = await readJsonBody(req, 16 * 1024);
+                if (!body || !['password,username', 'displayName,password,username'].includes(Object.keys(body).sort().join(','))) domain.fail('INVALID_BODY', 400);
+                rateLimiter.check(`auth-register:${req.socket.remoteAddress || 'unknown'}`, 60, 5);
+                const user = await auth.register(domainId, body);
+                await auth.revokeSession(domainId, session.sid);
+                const created = await auth.createSession(domainId, user);
+                session.sid = created.sid;
+                session.user = user;
+                session.csrfToken = created.csrfToken;
+                return sendJson(res, 201, { ok: true, user: { id: user.id, name: user.name }, csrfToken: created.csrfToken }, { ...baseHeaders, 'Set-Cookie': sessionCookie(created.sid) });
+            }
+
+            if (method === 'POST' && path === '/auth/login') {
+                const body = await readJsonBody(req, 16 * 1024);
+                if (!body || Object.keys(body).sort().join(',') !== 'password,username') domain.fail('INVALID_BODY', 400);
+                rateLimiter.check(`auth-login:${req.socket.remoteAddress || 'unknown'}:${String(body.username || '').toLowerCase()}`, 60, 10);
+                const user = await auth.authenticate(domainId, body);
+                await auth.revokeSession(domainId, session.sid);
+                const created = await auth.createSession(domainId, user);
+                session.sid = created.sid;
+                session.user = user;
+                session.csrfToken = created.csrfToken;
+                return sendJson(res, 200, { ok: true, user: { id: user.id, name: user.name }, csrfToken: created.csrfToken }, { ...baseHeaders, 'Set-Cookie': sessionCookie(created.sid) });
+            }
+
+            if (method === 'POST' && path === '/auth/logout') {
+                await auth.revokeSession(domainId, session.sid);
+                return sendJson(res, 200, { ok: true }, { ...baseHeaders, 'Set-Cookie': sessionCookie('', 0) });
+            }
+
+            if (method === 'POST' && path === '/auth/password/change') {
+                requireSignedIn(session.user);
+                const body = await readJsonBody(req, 16 * 1024);
+                if (!body || Object.keys(body).sort().join(',') !== 'currentPassword,newPassword') domain.fail('INVALID_BODY', 400);
+                rateLimiter.check(`auth-password:${session.user.id}`, 60, 10);
+                await auth.changePassword(domainId, session.user.id, body.currentPassword, body.newPassword);
+                return sendJson(res, 200, { ok: true }, { ...baseHeaders, 'Set-Cookie': sessionCookie('', 0) });
+            }
+
             if (method === 'POST' && path === '/dev/role') {
                 if (!devLocal) domain.fail('ROUTE_NOT_FOUND', 404);
                 const body = await readJsonBody(req, 16 * 1024);
@@ -272,6 +338,7 @@ export function createApp(options: AppOptions = {}) {
                 };
                 const name = typeof body.name === 'string' && body.name.trim() ? body.name.trim().slice(0, 64) : defaultNames[role];
                 session.user = buildUser(uid, name, role);
+                await auth.updateSessionUser(domainId, session.sid, session.user, true);
                 return sendJson(
                     res,
                     200,
@@ -658,6 +725,16 @@ export function createApp(options: AppOptions = {}) {
         }
     }
 
+    function staticSecurityHeaders() {
+        return {
+            'X-Content-Type-Options': 'nosniff',
+            'X-Frame-Options': 'DENY',
+            'Referrer-Policy': 'no-referrer',
+            'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+            'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+        };
+    }
+
     async function serveStaticFile(res: ServerResponse, filePath: string, cacheControl: string) {
         try {
             const content = await readFile(filePath);
@@ -665,7 +742,7 @@ export function createApp(options: AppOptions = {}) {
             res.writeHead(200, {
                 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
                 'Cache-Control': cacheControl,
-                'X-Content-Type-Options': 'nosniff',
+                ...staticSecurityHeaders(),
             });
             res.end(content);
         } catch {
@@ -676,6 +753,7 @@ export function createApp(options: AppOptions = {}) {
 
     const server: Server = createServer(async (req, res) => {
         try {
+            res.setHeader('X-Request-Id', randomBytes(8).toString('hex'));
             const url = new URL(req.url || '/', `http://${req.headers.host || '127.0.0.1'}`);
             const pathname = url.pathname;
 
@@ -692,6 +770,15 @@ export function createApp(options: AppOptions = {}) {
                     capabilities: service.listCapabilities().length,
                     devLocal,
                 });
+            }
+
+            if (pathname === '/readyz') {
+                try {
+                    await store.ping();
+                    return sendJson(res, 200, { ok: true, store: store.kind });
+                } catch {
+                    return sendJson(res, 503, { ok: false, error: { code: 'STORE_NOT_READY' } });
+                }
             }
 
             if (pathname.startsWith('/codenavi/api/v1')) {
@@ -734,6 +821,7 @@ export function createApp(options: AppOptions = {}) {
                 pathname === '/codenavi/leaderboard' ||
                 pathname === '/codenavi/author' ||
                 pathname === '/codenavi/history' ||
+                pathname === '/codenavi/account' ||
                 pathname === '/codenavi/contests/'
             ) {
                 await serveStaticFile(res, resolve(frontendDir, 'index.html'), 'no-store');
@@ -750,7 +838,10 @@ export function createApp(options: AppOptions = {}) {
     });
 
     async function start(): Promise<{ port: number; origin: string; seeded?: any }> {
-        await service.initialize();
+        await Promise.all([service.initialize(), auth.initialize()]);
+        if (options.bootstrapAdminPassword) {
+            await auth.ensureBootstrapAdmin(domainId, options.bootstrapAdminPassword);
+        }
         cleanups.push(registerSysDesignExecutor(service));
         cleanups.push(
             await registerAlgorithmExecutors(service, {
@@ -803,7 +894,6 @@ export function createApp(options: AppOptions = {}) {
         server,
         service,
         store,
-        sessions,
         start,
         close,
     };
