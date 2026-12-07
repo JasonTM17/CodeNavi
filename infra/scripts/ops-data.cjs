@@ -31,19 +31,10 @@ const { ACTIVE } = require('../../backend/src/domain/validation.cjs');
         const validations = await db
             .collection('codenavi.revisions')
             .countDocuments({ $or: [{ validationActive: true }, { validationCleanupPending: true }] });
-        const collections = [
-            'problems',
-            'records',
-            'bookmarks',
-            'tasks',
-            'codenavi.revisions',
-            'codenavi.operations',
-            'codenavi.publications',
-            'codenavi.audit',
-            'codenavi.auth.users',
-            'codenavi.auth.sessions',
-            'codenavi.auth.counters',
-        ];
+        const collections = (await db.listCollections({}, { nameOnly: true }).toArray())
+            .map((collection) => collection.name)
+            .filter((name) => !name.startsWith('system.'))
+            .sort();
         const counts = {};
         for (const name of collections) counts[name] = await db.collection(name).countDocuments();
         console.log(
