@@ -555,9 +555,15 @@ export function createApp(options: AppOptions = {}) {
             }
 
             if (pathname === '/healthz' || pathname === '/readyz') {
-                return sendJson(res, 200, {
-                    ok: true,
-                    ready: true,
+                let storeReady = true;
+                try {
+                    await store.ping();
+                } catch {
+                    storeReady = false;
+                }
+                return sendJson(res, storeReady ? 200 : 503, {
+                    ok: storeReady,
+                    ready: storeReady,
                     store: store.kind,
                     capabilities: service.listCapabilities().length,
                     devLocal,

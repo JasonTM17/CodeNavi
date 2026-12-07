@@ -236,3 +236,26 @@ test('standalone server serves UI, 67 seeded problems, executes real System Desi
         else process.env.CODENAVI_DEV_LOCAL = prevDevLocal;
     }
 });
+
+test('liveness stays independent while readiness reflects store health', async () => {
+    const app = createApp({ port: 0, worker: false, devLocal: false, seedProblems: false });
+    const info = await app.start();
+    try {
+        const live = await fetch(`${info.origin}/livez`);
+        assert.equal(live.status, 200);
+        const ready = await fetch(`${info.origin}/readyz`);
+        assert.equal(ready.status, 200);
+        assert.equal((await ready.json()).ready, true);
+
+        app.store.ping = async () => {
+            throw new Error('store unavailable');
+        };
+        const degraded = await fetch(`${info.origin}/readyz`);
+        assert.equal(degraded.status, 503);
+        assert.equal((await degraded.json()).ready, false);
+        const stillLive = await fetch(`${info.origin}/livez`);
+        assert.equal(stillLive.status, 200);
+    } finally {
+        await app.close();
+    }
+});
