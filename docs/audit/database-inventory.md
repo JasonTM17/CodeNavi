@@ -9,7 +9,7 @@ current working tree. This is an inventory of the standalone monorepo, not stale
 | Store | Role | Evidence-backed behavior | Limitations |
 | --- | --- | --- | --- |
 | `MemoryStore` | Development, unit tests, trusted fixture integration | Mongo-like filters/operators, unique-index enforcement with E11000-style errors, projections, upsert-aware `findOneAndUpdate`, aggregation subset, `ping()` | Process-local and non-durable; TTL indexes are enforced deterministically on collection activity for dev/test parity, but there is no background sweeper and MemoryStore remains non-durable/non-production |
-| `MongoStore` | Production-target authoritative store | Real MongoDB collections/indexes, `catalogQuery` aggregation, `ping()`; lifecycle integration passes locally | Linux CI certification still pending; operational backup/restore drill not yet evidenced |
+| `MongoStore` | Production-target authoritative store | Real MongoDB collections/indexes, `catalogQuery` aggregation, `ping()`; lifecycle integration passes locally | Linux CI certification still pending; Windows exact-source backup/restore drill now has partial ACL/record/revision/export/history/progress evidence, not production/off-host acceptance |
 
 ## Authoritative collections
 

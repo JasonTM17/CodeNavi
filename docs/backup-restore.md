@@ -4,14 +4,14 @@
 
 Backup phải giữ MongoDB (users, domains, problems, immutable revisions, native records/tasks, operations, ACL), filesystem storage, secrets cấu hình và runtime certificates. Chỉ copy đề bài hoặc mongodump riêng lẻ không đủ để khôi phục một release.
 
-`backup.sh` và `restore.sh` đã có **local drill thật trên Windows Docker Desktop** tại source SHA `8d4d48e27603336394ea677589674ada5e714b5e`: backup exit 0 sau drain, strict `sha256sum --check --strict` pass cho cả 5 artifact, web/gateway được restart healthy; restore vào project isolated `codenavi-restore-exact` exit 0, aggregate counts khớp đúng 15 collections (4 users/6 sessions), web/gateway của project restore healthy trên port 18082 và user `persist_mxdrwcwp` login lại thành công với session hiển thị `Persistence Smoke`.
+`backup.sh` và `restore.sh` đã có **local drill thật trên Windows Docker Desktop** tại source SHA `e526f6dd778e4e0bd4835dc1fc52485aeebf718f`: backup exit 0 sau drain, strict `sha256sum --check --strict` pass cho cả 5 artifact, web/gateway được restart healthy; restore vào project isolated `codenavi-restore-rich` exit 0, aggregate counts khớp byte-for-byte, web/gateway của project restore healthy trên port 18083. Acceptance harness HTTP đã pass trên bản restore: login user cũ, history/progress/bookmark/bestStars, owner đọc đúng source record AC, user khác bị 404, admin đọc private revision/export full có hidden waves, learner export full bị 403, và một System Design submit smoke sau restore kết thúc `AC`.
 
-Đây vẫn **chưa phải** acceptance P11/A31: dataset rất nhỏ, chưa kiểm tra ACL/record/revision/download/history/progress, chưa chạy certified executor reference/mutant/cancel/rejudge, chưa restore trên Linux/off-host machine và backup chưa được mã hóa vận chuyển. Không dùng drill local này để mở public traffic.
+Đây vẫn **chưa phải** acceptance P11/A31 đầy đủ: drill chạy trên Windows Docker Desktop thay vì Linux/off-host production, backup chưa được mã hóa vận chuyển, và executor smoke là System Design simulator local chứ không phải ma trận certified algorithm/SQL reference/mutant/cancel/rejudge. Không dùng drill local này để mở public traffic.
 
 ## Backup có drain
 
 ```bash
-scripts/codenavi/backup.sh /absolute/private-backups/codenavi-YYYYMMDD-HHMMSS
+infra/scripts/backup.sh /absolute/private-backups/codenavi-YYYYMMDD-HHMMSS
 ```
 
 Script từ chối thư mục đích đã tồn tại, tạo thư mục 0700/file0600, yêu cầu web và gateway vốn đang chạy, đóng gateway trước, đợi tối đa 60 lần kiểm tra active records/cleanup/reservations/author validation, rồi dừng web dispatcher. Sau đó script kiểm tra drain một lần nữa và từ chối dump nếu còn marker, kể cả marker phát sinh giữa lần kiểm tra trước và lúc dừng web. Nếu drain chưa xong, backup bị hủy và app/gateway được khởi động lại. Mongo dump được stream vào archive; file/config snapshot chỉ được lấy sau khi app dừng ghi. Trap được kích hoạt trước lệnh dừng gateway để phục hồi cả trường hợp dừng một phần hoặc dump thất bại.
@@ -27,7 +27,7 @@ Script lấy đúng bind source `/data/file` từ Compose đã resolve, hỗ tr�
 Checkout đúng source SHA trong `source-commit.txt`, kiểm tra phiên bản image và chuẩn bị Docker trên máy Linux riêng:
 
 ```bash
-scripts/codenavi/restore.sh /absolute/private-backups/codenavi-YYYYMMDD-HHMMSS \
+infra/scripts/restore.sh /absolute/private-backups/codenavi-YYYYMMDD-HHMMSS \
   codenavi-restore-drill 18080
 ```
 
@@ -39,11 +39,14 @@ Sau restore, script so sánh aggregate counts và giữ môi trường để ki�
 ### Evidence drill local 2026-12-08
 
 - Host/runtime: Windows Docker Desktop, Git Bash/MSYS path conversion; không phải Linux production evidence.
-- Source commit trong `source-commit.txt`: `8d4d48e27603336394ea677589674ada5e714b5e`.
-- Backup command exit 0; artifact checksums strict pass. `mongo.archive.gz` SHA-256 `0dabe7057431ccd25e0729ed032c470290cc2b189a9e8e196827f3a3960fbcde`; `files-config.tar.gz` SHA-256 `7ab00406cf1813d4d609ef08817d1043743d1a3d982ee9b7ee012ee7fb693aae`.
+- Source commit trong `source-commit.txt`: `e526f6dd778e4e0bd4835dc1fc52485aeebf718f`; image label của cả web gốc và web restore đúng cùng SHA này.
+- Dataset fixture gồm 67 problems/revisions/publications đã seed, 7 users, 11 sessions, 1 bookmark, 1 operation và 1 record AC trước backup.
+- Backup command exit 0; artifact checksums strict pass. `mongo.archive.gz` SHA-256 `078226bf0cad1fe74803d60635ed373c32257002f7371c25a540b54dabd88ee2`; `files-config.tar.gz` SHA-256 `841dcd7cac50a405ba2821bc29547c13d7486c875eda16d1e4127d48a53179cf`.
 - Backup pre-drain/final drain đều không có active/cleanup/pending validation marker; sau backup web/gateway restart healthy.
-- Restore command exit 0 trong project `codenavi-restore-exact`; `restored-counts.json` parse JSON sạch và khớp byte-for-byte với `counts.json` sau khi restore.
-- `web`/`gateway` của restore project healthy; login HTTP 200 cho user đã tồn tại trước backup và session sau login đúng display name `Persistence Smoke`.
+- Restore command exit 0 trong project `codenavi-restore-rich`; `restored-counts.json` parse JSON sạch và khớp byte-for-byte với `counts.json` sau khi restore.
+- `web`/`gateway` của restore project healthy trên port 18083.
+- `restore-acceptance.mjs verify ... --execute-smoke` pass: revision active `e9777774-5a5c-4bbd-a3b1-5c79a5f85af2`, record fixture `6b1744da322afc6459dddec9` vẫn `AC` với source khớp byte-for-byte, progress `solved`, bookmark true, bestStars 3, cross-user record read trả 404, learner full export trả 403, admin full export giữ hidden waves, và submit smoke sau restore `6b17451a57acde675bfdf12e` kết thúc `AC`.
+- Harness có regression test MemoryStore end-to-end trong `tests/infra/restore-acceptance.test.mjs`; test này không thay thế Docker/Mongo drill ở trên.
 
 ## Drill nghiệm thu bắt buộc
 

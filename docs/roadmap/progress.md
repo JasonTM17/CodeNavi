@@ -12,14 +12,14 @@ no CI on a pushed exact SHA, no staging deploy, no Linux/production backup-resto
 | Gate | Status | Evidence |
 | --- | --- | --- |
 | Build | VERIFIED | `npm run build` exit 0 |
-| Source check | VERIFIED | `npm run check`: 61 JS, 65 TS, 85 JSON |
-| Unit/backend tests | VERIFIED | `npm test`: 318/318 |
+| Source check | VERIFIED | `npm run check`: 64 JS, 65 TS, 85 JSON |
+| Unit/backend tests | VERIFIED | `npm test`: 319/319 |
 | SQL worker tests | VERIFIED | `npm run test:sql`: 68/68 |
 | Mongo integration | VERIFIED locally | `npm run test:mongo`: lifecycle 12/12, Mongo auth 2/2, Mongo-backed HTTP fixture 16/16, readiness drill 1/1, worker-crash recovery drill 1/1, indexed 237-revision cursor drill 1/1, concurrent contest-registration drill 1/1, operational inventory/drain drill 1/1, authoring-pipeline drill 1/1 |
 | Chromium E2E | VERIFIED | `npm run test:e2e`: browser report 51/51 |
 | Auth UI smoke | VERIFIED | `AUTH_UI_SMOKE_PASS`, register HTTP 201 |
 | Production guard drill | VERIFIED locally | 11-case fail-closed env/queue-config boot matrix |
-| Backup/restore drill | PARTIAL | exact-source Windows Docker Desktop drill at `8d4d48e`: backup/restore exit 0, strict checksums, 15-collection counts match, restored login pass; ACL/record/revision/download/history/progress and certified executor journey still missing |
+| Backup/restore drill | PARTIAL | exact-source Windows Docker Desktop drill at `e526f6d`: backup/restore exit 0, strict checksums, 67-problem fixture counts match, ACL/record/revision/export/history/progress acceptance pass, post-restore System Design smoke AC; Linux/off-host and certified algorithm/SQL executor journey still missing |
 | GoJudge/pattern live certification | BLOCKED | deliberate fail-closed gate; no local GoJudge/attestation |
 
 Detailed evidence: `docs/audit/auth-slice-verification.md`; queue slice evidence: `docs/audit/queue-reliability-performance.md`.
