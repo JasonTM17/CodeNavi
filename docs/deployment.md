@@ -2,7 +2,9 @@
 
 ## Trạng thái kiểm chứng
 
-Dockerfiles/Compose và các lệnh dưới đây là triển khai có thể review, **chưa được chạy fresh-install trong workspace này** vì không có Docker daemon/cgroup phù hợp và Mongo native bị chặn syscall. YAML parse, shell syntax và JavaScript syntax được kiểm tra riêng; chúng không thay thế `docker compose config`, build image, health checks hoặc kiểm thử ứng dụng.
+Dockerfiles/Compose đã có **local smoke evidence trên Windows Docker Desktop** cho default profile `mongo + web + gateway`: cả ba container healthy, `/codenavi` và `/healthz` trả HTTP 200, log web báo `store mongo`, register/login bằng HTTP và real Chrome pass, cùng một user đăng nhập lại được sau khi restart `web`/`mongo`. Evidence này chạy trên nội dung cấu hình tương ứng commit `05e1b3c`, nhưng không phải immutable Linux/CI exact-source certification.
+
+Phạm vi smoke rất hẹp: judge profile (`sandbox`, `sql-worker`) không được bật, `capabilities: 1` không phải chứng nhận algorithm/SQL, và Windows default-bridge/loopback không chứng minh production network isolation. Linux x86_64 vẫn là yêu cầu vận hành/production.
 
 Không mở public traffic trước khi các gate P01/P04/P05/P06/P10/P11 đạt. Cấu hình mặc định chỉ publish gateway lên loopback `127.0.0.1:8080` và chưa bật executor.
 
@@ -80,7 +82,7 @@ Build frontend đã bỏ plugin tự gửi telemetry/source maps về Sentry c�
 
 ## Những gate còn phải đóng
 
-- Fresh Mongo/Hydro initialization, bootstrap account, author preview/publish/import và learner HTTP journey.
+- Fresh Linux Mongo/Hydro initialization, bootstrap account, author preview/publish/import và learner HTTP journey trên exact immutable source; smoke Windows local chỉ là prerequisite evidence.
 - 12 algorithm cells + hai SQL engines native trên source/image chính xác.
 - Queue/record/finalizer kết nối các bộ chấm thật, crash/orphan cleanup, cancellation race và bounded recovery.
 - Native contest/training projections, custom Run input, source/privacy/WS xuyên domain.

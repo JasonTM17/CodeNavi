@@ -12,8 +12,8 @@ no CI on a pushed exact SHA, no staging deploy, no backup/restore drill, and no 
 | Gate | Status | Evidence |
 | --- | --- | --- |
 | Build | VERIFIED | `npm run build` exit 0 |
-| Source check | VERIFIED | `npm run check`: 60 JS, 65 TS, 85 JSON |
-| Unit/backend tests | VERIFIED | `npm test`: 309/309 |
+| Source check | VERIFIED | `npm run check`: 61 JS, 65 TS, 85 JSON |
+| Unit/backend tests | VERIFIED | `npm test`: 312/312 |
 | SQL worker tests | VERIFIED | `npm run test:sql`: 68/68 |
 | Mongo integration | VERIFIED locally | `npm run test:mongo`: lifecycle 10/10, Mongo auth 2/2, Mongo-backed HTTP fixture 16/16, readiness drill 1/1, worker-crash recovery drill 1/1, indexed 237-revision cursor drill 1/1, concurrent contest-registration drill 1/1, operational inventory/drain drill 1/1, authoring-pipeline drill 1/1 |
 | Chromium E2E | VERIFIED | `npm run test:e2e`: browser report 51/51 |
