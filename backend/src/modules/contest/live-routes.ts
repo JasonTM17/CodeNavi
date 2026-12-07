@@ -25,7 +25,7 @@ export async function handleLiveContestApi(ctx: ApiRouteContext): Promise<boolea
     }
 
     if (method === 'POST' && path === '/contests') {
-        requirePerm(session.user.permissions.publish && session.user.permissions.readProblemData);
+        requirePerm(session.user.permissions.manageContests || (session.user.permissions.publish && session.user.permissions.readProblemData));
         rateLimit(`contest-create:${session.user.id}`, 60, 5);
         const body = await readJsonBody(64 * 1024);
         sendJson(201, await service.createContest(session.domainId, session.user.id, body));
@@ -75,7 +75,7 @@ export async function handleLiveContestApi(ctx: ApiRouteContext): Promise<boolea
     }
 
     if (method === 'POST' && (match = /^\/contests\/([^/]+)\/archive$/.exec(path))) {
-        requirePerm(session.user.permissions.publish || session.user.permissions.rejudge);
+        requirePerm(session.user.permissions.manageContests || session.user.permissions.publish || session.user.permissions.rejudge);
         const body = await readJsonBody(16 * 1024);
         if (Object.keys(body).length) domain.fail('UNEXPECTED_FIELD', 400);
         sendJson(

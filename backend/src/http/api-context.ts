@@ -30,6 +30,8 @@ export interface AuthApi {
     requestPasswordReset(body: any): Promise<AuthActionResult>;
     confirmPasswordReset(body: any): Promise<AuthActionResult>;
     setSuspended(uid: number, suspended: boolean): Promise<AuthActionResult>;
+    setRole(uid: number, role: string): Promise<AuthActionResult>;
+    listUsers(limit: number): Promise<AuthActionResult>;
 }
 
 export interface ApiRouteContext {

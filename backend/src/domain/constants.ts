@@ -14,7 +14,7 @@ export const STATUS = Object.freeze({
     STATUS_IGNORED: 30,
 });
 
-export type RoleName = 'guest' | 'learner' | 'author' | 'admin';
+export type RoleName = 'guest' | 'learner' | 'author' | 'reviewer' | 'contestManager' | 'moderator' | 'admin';
 
 export interface RolePermissions {
     view: boolean;
@@ -26,41 +26,54 @@ export interface RolePermissions {
     rejudge: boolean;
     readRecordCode: boolean;
     readProblemData: boolean;
+    manageContests: boolean;
+    moderate: boolean;
+    manageUsers: boolean;
 }
 
+const base = {
+    view: true,
+    viewProblem: true,
+    viewHidden: false,
+    submit: false,
+    author: false,
+    publish: false,
+    rejudge: false,
+    readRecordCode: false,
+    readProblemData: false,
+    manageContests: false,
+    moderate: false,
+    manageUsers: false,
+} satisfies RolePermissions;
+
 export const ROLE_PERMISSIONS: Record<RoleName, RolePermissions> = {
-    guest: {
-        view: true,
-        viewProblem: true,
-        viewHidden: false,
-        submit: false,
-        author: false,
-        publish: false,
-        rejudge: false,
-        readRecordCode: false,
-        readProblemData: false,
-    },
-    learner: {
-        view: true,
-        viewProblem: true,
-        viewHidden: false,
-        submit: true,
-        author: false,
-        publish: false,
-        rejudge: false,
-        readRecordCode: false,
-        readProblemData: false,
-    },
+    guest: { ...base },
+    learner: { ...base, submit: true },
     author: {
-        view: true,
-        viewProblem: true,
+        ...base,
         viewHidden: true,
         submit: true,
         author: true,
         publish: true,
-        rejudge: false,
-        readRecordCode: false,
         readProblemData: true,
+    },
+    reviewer: {
+        ...base,
+        viewHidden: true,
+        submit: true,
+        publish: true,
+        readProblemData: true,
+    },
+    contestManager: {
+        ...base,
+        submit: true,
+        manageContests: true,
+    },
+    moderator: {
+        ...base,
+        submit: true,
+        moderate: true,
+        manageUsers: true,
     },
     admin: {
         view: true,
@@ -72,6 +85,9 @@ export const ROLE_PERMISSIONS: Record<RoleName, RolePermissions> = {
         rejudge: true,
         readRecordCode: true,
         readProblemData: true,
+        manageContests: true,
+        moderate: true,
+        manageUsers: true,
     },
 };
 

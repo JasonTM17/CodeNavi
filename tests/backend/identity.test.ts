@@ -164,6 +164,25 @@ test('identity registration, persistent sessions, revocation, reset and suspensi
         const learnerLoginClient = new ClientJar(restartedInfo.origin, firstLoginCookie);
         learnerLoginClient.csrfToken = persisted.csrfToken;
 
+        const forbiddenUsers = await restartClient.req('GET', '/codenavi/api/v1/admin/users');
+        assert.equal(forbiddenUsers.status, 403);
+        const users = await admin.req('GET', '/codenavi/api/v1/admin/users');
+        assert.equal(users.status, 200);
+        assert.equal(users.json.items.some((row: any) => row.id === learnerId), true);
+
+        const invalidRole = await admin.req('POST', `/codenavi/api/v1/admin/users/${learnerId}/role`, {
+            role: 'owner',
+        });
+        assert.equal(invalidRole.status, 400);
+        const promoted = await admin.req('POST', `/codenavi/api/v1/admin/users/${learnerId}/role`, {
+            role: 'reviewer',
+        });
+        assert.equal(promoted.status, 200);
+        assert.equal(promoted.json.role, 'reviewer');
+        const promotedSession = await restartClient.refreshSession();
+        assert.equal(promotedSession.user.role, 'reviewer');
+        assert.equal(promotedSession.permissions.publish, true);
+
         const suspended = await admin.req('POST', `/codenavi/api/v1/admin/users/${learnerId}/suspension`, {
             suspended: true,
         });

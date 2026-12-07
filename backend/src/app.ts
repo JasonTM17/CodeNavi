@@ -293,11 +293,14 @@ export function createApp(options: AppOptions = {}) {
         return {
             domainId: session.domainId,
             csrfToken: session.csrfToken,
-            user: session.user.id ? { id: session.user.id, name: session.user.name } : null,
+            user: session.user.id ? { id: session.user.id, name: session.user.name, role: session.user.role } : null,
             permissions: {
                 author: session.user.permissions.author,
                 publish: session.user.permissions.publish,
                 rejudge: session.user.permissions.rejudge,
+                manageContests: session.user.permissions.manageContests,
+                moderate: session.user.permissions.moderate,
+                manageUsers: session.user.permissions.manageUsers,
             },
             ...(devLocal ? { role: session.user.role, devLocal: true } : {}),
         };
@@ -371,7 +374,7 @@ export function createApp(options: AppOptions = {}) {
                 if (!devLocal) domain.fail('ROUTE_NOT_FOUND', 404);
                 const body = await readJsonBody(req, 16 * 1024);
                 const role = body.role as RoleName;
-                if (!['guest', 'learner', 'author', 'admin'].includes(role)) {
+                if (!['guest', 'learner', 'author', 'reviewer', 'contestManager', 'moderator', 'admin'].includes(role)) {
                     domain.fail('INVALID_ROLE', 400);
                 }
                 const uid =
@@ -386,6 +389,9 @@ export function createApp(options: AppOptions = {}) {
                     guest: 'Guest',
                     learner: 'Học viên CodeNavi',
                     author: 'Biên soạn viên',
+                    reviewer: 'Reviewer',
+                    contestManager: 'Contest Manager',
+                    moderator: 'Moderator',
                     admin: 'Dev Engineer',
                 };
                 const name = typeof body.name === 'string' && body.name.trim() ? body.name.trim().slice(0, 64) : defaultNames[role];
@@ -396,11 +402,14 @@ export function createApp(options: AppOptions = {}) {
                     {
                         domainId: session.domainId,
                         csrfToken: session.csrfToken,
-                        user: session.user.id ? { id: session.user.id, name: session.user.name } : null,
+                        user: session.user.id ? { id: session.user.id, name: session.user.name, role: session.user.role } : null,
                         permissions: {
                             author: session.user.permissions.author,
                             publish: session.user.permissions.publish,
                             rejudge: session.user.permissions.rejudge,
+                            manageContests: session.user.permissions.manageContests,
+                            moderate: session.user.permissions.moderate,
+                            manageUsers: session.user.permissions.manageUsers,
                         },
                         role: session.user.role,
                         devLocal: true,
@@ -467,6 +476,14 @@ export function createApp(options: AppOptions = {}) {
                 setSuspended: async (uid: number, suspended: boolean) => ({
                     status: 200,
                     body: await identity.setSuspended(session.domainId, uid, suspended),
+                }),
+                setRole: async (uid: number, role: any) => ({
+                    status: 200,
+                    body: await identity.setRole(session.domainId, uid, role),
+                }),
+                listUsers: async (limit: number) => ({
+                    status: 200,
+                    body: await identity.listUsers(session.domainId, limit),
                 }),
             };
 

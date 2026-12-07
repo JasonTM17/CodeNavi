@@ -376,6 +376,31 @@ export class IdentityService {
         return { id: uid, suspended };
     }
 
+    async setRole(domainId: string, uid: number, role: RoleName) {
+        const user = await this.users.findOne({ domainId, uid });
+        if (!user) domain.fail('USER_NOT_FOUND', 404);
+        await this.users.updateOne({ _id: user._id }, { $set: { role, updatedAt: date() } });
+        return { id: uid, role };
+    }
+
+    async listUsers(domainId: string, limit = 50) {
+        const rows = await this.users
+            .find({ domainId })
+            .sort({ createdAt: -1, _id: -1 })
+            .limit(Math.max(1, Math.min(100, Math.floor(limit))))
+            .toArray();
+        return {
+            items: rows.map((row) => ({
+                id: row.uid,
+                name: row.displayName,
+                email: row.email,
+                role: row.role,
+                suspended: !!row.suspendedAt,
+                createdAt: row.createdAt,
+            })),
+        };
+    }
+
     accountSnapshot(user: AuthUser) {
         return { id: user.id, name: user.name, role: user.role };
     }
