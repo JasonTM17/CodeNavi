@@ -11,7 +11,7 @@ Docker/Compose đã được chạy thật trong workspace này sau khi sửa ha
 - Browser production-like register ở `http://127.0.0.1:8080/codenavi/signin`: PASS với Secure+HttpOnly cookie trên loopback.
 - Restart `web` rồi login lại bằng tài khoản đã đăng ký: PASS, chứng minh account/session durable trong Mongo.
 
-Các pass trên là fresh local private deployment smoke, **không phải certification public production**. Chưa mở public ingress và chưa bật/certify algorithm/SQL judge profiles.
+Các pass trên là fresh local private deployment smoke, **không phải certification public production**. Judge algorithm/SQL/Design Pattern có thể được certify local qua các script dưới đây; public ingress vẫn chưa được mở hoặc certify.
 
 ## Yêu cầu máy
 
@@ -69,24 +69,24 @@ Không dùng `CODENAVI_SECURE_COOKIES=false` cho public ingress.
 
 ## Judge profiles
 
-Sandbox và SQL worker nằm dưới profile `judge` và không start trong smoke mặc định. Algorithm runtime chỉ được advertise khi có evidence khớp exact source commit và sandbox image digest; không có chế độ fake/bypass trong Compose.
+Sandbox và SQL worker nằm dưới profile `judge` và không start trong smoke mặc định. Algorithm, SQL và Design Pattern runtime chỉ được advertise khi có evidence khớp exact source commit và runtime image/database digest; không có chế độ fake/bypass trong Compose.
 
-Để certify và bật algorithm judge local thật:
+Để certify và bật cả ba judge local thật trên cùng một clean commit:
 
 ```bash
 git status --short   # phải sạch trước khi certify
 node infra/scripts/certify-local-algorithm.mjs
+node infra/scripts/certify-local-sql.mjs
+node infra/scripts/certify-local-pattern.mjs
 ```
 
-Script này:
+Các script chạy matrix thật qua internal control network, không publish judge ra host, ghi evidence vào `.codenavi/certificates/`, ghi digest cấu hình vào `.env`, rồi recreate `web`/`gateway`:
 
-1. build/start sandbox Linux GoJudge trong profile `judge`;
-2. chạy matrix thật qua internal control network, không publish judge ra host;
-3. ghi evidence vào `.codenavi/certificates/algorithm-evidence.json`;
-4. ghi digest cấu hình vào `.env`;
-5. recreate `web`/`gateway` để algorithm capabilities xuất hiện trong `/codenavi/api/v1/capabilities`.
+- Algorithm: GoJudge reference/mutant matrix, custom-run cells, resource limits, cancellation và artifact cleanup.
+- SQL: PostgreSQL/MySQL native protocol/privilege/resource/cancellation gates và catalog gate 20 problem × 2 dialects trong database containers networkless dùng per-slot named-volume subpaths.
+- Design Pattern: 60 reference submit AC, 60 run-mode AC, 120 mutant WA trên GoJudge, resource-limit cases và cancellation/artifact reconciliation.
 
-Nếu source tree dirty, thiếu clean exact commit, sandbox isolation/resources/cancellation/custom-run matrix fail, hoặc evidence digest không khớp thì runtime vẫn fail-closed. SQL worker và database execution containers vẫn cần native PostgreSQL/MySQL certification riêng trước khi bật SQL execution thật.
+Nếu source tree dirty, thiếu clean exact commit, matrix fail, live worker khác evidence, hoặc evidence digest không khớp thì runtime fail-closed. Vì evidence bind exact commit, sau khi đổi source cần chạy lại các certification liên quan trên cùng commit cuối trước khi kỳ vọng đủ capabilities.
 
 ## Backup/restore
 
@@ -110,7 +110,7 @@ Chưa có metrics/tracing dashboard. Cần bổ sung queue age, active attempts,
 
 ## Gates còn mở
 
-- SQL two-engine execution certification; algorithm matrix đã pass cho local Docker sandbox nhưng vẫn cần isolated Linux runner trước public production.
+- Local judge certification có thể pass trên Docker host hiện tại, nhưng public production vẫn cần isolated Linux runner/certification pipeline riêng.
 - Durable remote cleanup reconciliation/fault injection.
 - Distributed capability registry/heartbeat trước khi scale hoặc tách dispatcher.
 - Full backup→restore drill trên Docker stack thật.
