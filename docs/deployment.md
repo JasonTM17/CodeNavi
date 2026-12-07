@@ -110,7 +110,7 @@ Chưa có metrics/tracing dashboard. Cần bổ sung queue age, active attempts,
 
 ## Gates còn mở
 
-- Native algorithm matrix và SQL two-engine execution certification.
+- SQL two-engine execution certification; algorithm matrix đã pass cho local Docker sandbox nhưng vẫn cần isolated Linux runner trước public production.
 - Durable remote cleanup reconciliation/fault injection.
 - Distributed capability registry/heartbeat trước khi scale hoặc tách dispatcher.
 - Full backup→restore drill trên Docker stack thật.

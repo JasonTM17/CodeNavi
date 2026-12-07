@@ -20,7 +20,7 @@
 | Integration | Status | Notes |
 |---|---|---|
 | MongoDB | Production authoritative store | readiness probe pings store; production startup fail-closed without URL |
-| GoJudge algorithm runtime | Adapter exists; native certification open | production registration requires endpoint/attestation/evidence digest |
+| GoJudge algorithm runtime | Local Docker certification path verified; isolated production runner open | registration requires endpoint/attestation/evidence digest exact commit/runtime image |
 | GoJudge pattern runtime | Adapter exists; local corpus certification separate | production fail-closed without certificate |
 | Python SQL worker | Separate service boundary | private health/auth token; no Mongo/session access |
 | Email provider | Hook/interface only | password reset delivery depends on injected mailer; no built-in SMTP yet |

@@ -20,7 +20,7 @@
 
 | ID | Severity | Finding | Remediation đề xuất |
 |---|---|---|---|
-| SEC-12 | High | Untrusted algorithm/pattern execution chưa được certify native trong workspace này | chạy GoJudge matrix trên Linux isolated runner, bind evidence digest exact release |
+| SEC-12 | High | Algorithm đã có local Docker GoJudge evidence nhưng algorithm/pattern chưa được certify trên isolated production runner | chạy matrix trên Linux isolated runner, bind evidence digest exact release; giữ fail-closed cho production chưa chứng nhận |
 | SEC-13 | High | SQL worker điều khiển Docker socket là privileged control boundary | giữ socket chỉ trong sql-worker profile, isolate host/network, chạy native cancellation/escape tests |
 | SEC-14 | Medium | Capability registry process-local | shared registry/heartbeat + validation routing trước khi scale/tách process |
 | SEC-15 | Medium | Rate limiter process-local | Redis/Mongo distributed limiter hoặc gateway/WAF policy khi nhiều replica |

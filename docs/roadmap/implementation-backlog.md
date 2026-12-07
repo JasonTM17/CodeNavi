@@ -37,7 +37,7 @@ Backlog có dependency; trạng thái cập nhật trong `progress.md`.
 | CN-JUDGE-002 | OPEN | Full lifecycle state machine: claimed/preparing/compiling/running/judging/finished/canceling/canceled/failed/cleanup_pending | CN-JUDGE-001 |
 | CN-JUDGE-003 | OPEN | Durable distributed capability registry/heartbeat replacing process-local map | CN-ARCH-002 |
 | CN-JUDGE-004 | OPEN | Remote cleanup evidence protocol and reconciliation for lost workers | CN-JUDGE-003 |
-| CN-JUDGE-005 | OPEN | Native 12-cell algorithm matrix certification on isolated Linux runner | runner + GoJudge |
+| CN-JUDGE-005 | PARTIAL | Local Docker GoJudge 12-cell algorithm matrix/certified Compose execution done; isolated Linux production runner still open | runner + GoJudge |
 | CN-JUDGE-006 | OPEN | Native PostgreSQL/MySQL container certification including cancellation and cleanup | runner + Docker isolation |
 | CN-JUDGE-007 | OPEN | Backpressure/global quota correctness across multiple replicas | CN-JUDGE-003 |
 

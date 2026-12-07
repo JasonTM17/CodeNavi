@@ -7,7 +7,7 @@ Trạng thái: `VERIFIED`, `PARTIAL`, `MISSING`, `BLOCKED`, `NOT_APPLICABLE`. `V
 | Algorithm Arena catalog | VERIFIED | 67 seeded problems trong browser/backend suite; catalog filters tests |
 | Algorithm submit/run contract | VERIFIED | contract/framing/int64/signed-zero/checker/custom-run unit tests |
 | Custom Run không verdict/không score | VERIFIED | `sanitizeCustomRunResult`, admission digest, redaction tests |
-| GoJudge algorithm executor production certification | PARTIAL | adapter/certification gates exist; chưa chạy native 12-cell matrix trên host này |
+| GoJudge algorithm executor certification | PARTIAL | local Docker matrix/custom-run/resource/cancellation evidence pass; isolated Linux production runner remains open |
 | SQL Lab worker logic | VERIFIED | Python unittest suite; adapter/cancellation/certification tests |
 | SQL PostgreSQL/MySQL native containers | PARTIAL | worker logic verified; full native two-engine integration chưa được certify trong session |
 | System Design Crash Lab | VERIFIED | deterministic simulator, catalog 12 packs, privacy/downsampling tests, browser E2E workspace |
@@ -46,7 +46,7 @@ Trạng thái: `VERIFIED`, `PARTIAL`, `MISSING`, `BLOCKED`, `NOT_APPLICABLE`. `V
 | Audit query API | VERIFIED | `GET /admin/audit` is staff-only with action/uid filters |
 | Audit admin UI/retention policy | MISSING | API exists; no UI or retention lifecycle yet |
 | Multi-replica web scaling | BLOCKED | capability registry/rate limiter are process-local |
-| Docker Compose fresh private install | VERIFIED | config/build/up healthy + browser register/restart login pass; public ingress and judge profiles remain open |
+| Docker Compose fresh private install | VERIFIED | config/build/up healthy, seeded catalog, bootstrap admin login, certified local algorithm submit/custom-run pass; public ingress and SQL/pattern judge profiles remain open |
 | Backup/restore scripts | PARTIAL | shell guard tests pass; chưa hoàn tất restore drill trên Docker stack thật |
 | Observability metrics/tracing | MISSING | chỉ structured startup/error logs; chưa metrics/tracing |
 | Study plans/editorials/discussions | MISSING | không có trong standalone source hiện tại |
