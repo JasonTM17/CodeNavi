@@ -132,7 +132,7 @@ test('password reset tokens are single-use, expiring, revoking, and enumeration-
     const delivered: Array<{ username: string, token: string }> = [];
     const app = createApp({
         devLocal: false, port: 0, worker: false, seedProblems: false,
-        passwordResetDelivery: async (_d: string, username: string, token: string) => { delivered.push({ username, token }); },
+        passwordResetDelivery: async (_d: string, username: string, _email: string | null, token: string) => { delivered.push({ username, token }); },
     });
     const info = await app.start();
     const jar = new ClientJar(info.origin);
@@ -220,7 +220,7 @@ test('expired reset tokens are rejected', async () => {
     const delivered: Array<{ username: string, token: string }> = [];
     const app = createApp({
         store, devLocal: false, port: 0, worker: false, seedProblems: false,
-        passwordResetDelivery: async (_d: string, username: string, token: string) => { delivered.push({ username, token }); },
+        passwordResetDelivery: async (_d: string, username: string, _email: string | null, token: string) => { delivered.push({ username, token }); },
     });
     const info = await app.start();
     const jar = new ClientJar(info.origin);

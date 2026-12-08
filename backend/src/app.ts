@@ -32,7 +32,7 @@ export interface AppOptions {
     port?: number;
     domainId?: string;
     devLocal?: boolean;
-    passwordResetDelivery?: ((domainId: string, username: string, token: string) => Promise<void>) | null;
+    passwordResetDelivery?: ((domainId: string, username: string, email: string | null, token: string) => Promise<void>) | null;
     emailVerificationDelivery?: ((domainId: string, username: string, email: string, token: string) => Promise<void>) | null;
     oidcProviders?: Record<string, OidcProviderConfig>;
     publicBaseUrl?: string;
@@ -169,7 +169,7 @@ export function createApp(options: AppOptions = {}) {
 
     const devResetOutbox: Array<{ username: string, token: string }> = [];
     const resetDelivery = options.passwordResetDelivery
-        || (devLocal ? async (_d: string, username: string, token: string) => { devResetOutbox.push({ username, token }); if (devResetOutbox.length > 50) devResetOutbox.shift(); } : null);
+        || (devLocal ? async (_d: string, username: string, _e: string | null, token: string) => { devResetOutbox.push({ username, token }); if (devResetOutbox.length > 50) devResetOutbox.shift(); } : null);
     const oidc = new OidcService(store, options.oidcProviders || {}, options.sessionSecret || '');
     const oidcRedirectUri = (providerKey: string, req: any) => buildOidcRedirectUri(options.publicBaseUrl, providerKey, req);
     const auth = new AuthService(store, options.sessionSecret, resetDelivery);

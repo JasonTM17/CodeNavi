@@ -70,12 +70,12 @@ export class AuthService {
     private store: Store;
     private sessionSecret: string;
     private sessionCreations = 0;
-    private resetDelivery: ((domainId: string, username: string, token: string) => Promise<void>) | null;
+    private resetDelivery: ((domainId: string, username: string, email: string | null, token: string) => Promise<void>) | null;
 
     constructor(
         store: Store,
         sessionSecret = randomBytes(32).toString('hex'),
-        resetDelivery: ((domainId: string, username: string, token: string) => Promise<void>) | null = null,
+        resetDelivery: ((domainId: string, username: string, email: string | null, token: string) => Promise<void>) | null = null,
     ) {
         this.store = store;
         this.sessionSecret = sessionSecret;
@@ -407,7 +407,7 @@ export class AuthService {
             expiresAt: new Date(now.getTime() + 30 * 60 * 1000),
             usedAt: null,
         });
-        await this.resetDelivery(domainId, username, token);
+        await this.resetDelivery(domainId, username, typeof account.email === "string" ? account.email : null, token);
         return { requested: true, deliverable: true };
     }
 
