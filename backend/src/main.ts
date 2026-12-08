@@ -26,10 +26,58 @@ if (production) {
     if ((process.env.CODENAVI_SESSION_SECRET || '').length < 32) throw new Error('Production requires CODENAVI_SESSION_SECRET of at least 32 characters');
 }
 
+const publicBaseUrl = process.env.CODENAVI_PUBLIC_BASE_URL || undefined;
+const oidcProviders = parseOidcProviders(process.env.CODENAVI_OIDC_PROVIDERS || '', production);
+if (oidcProviders && production && !publicBaseUrl) {
+    throw new Error('OIDC providers in production require CODENAVI_PUBLIC_BASE_URL so redirect_uri never derives from the Host header');
+}
+if (production && publicBaseUrl && !/^https:\/\/[a-zA-Z0-9.-]+(:[0-9]+)?(\/[^\s]*)?$/.test(publicBaseUrl)) {
+    throw new Error('Production CODENAVI_PUBLIC_BASE_URL must be a valid https URL');
+}
+
 const store = mongoUrl ? await MongoStore.connect(mongoUrl, mongoDb) : new MemoryStore();
 
 const smtpUrl = process.env.CODENAVI_SMTP_URL || '';
-const publicBaseUrl = process.env.CODENAVI_PUBLIC_BASE_URL || undefined;
+
+function parseOidcProviders(raw, isProduction) {
+    if (!raw) return undefined;
+    let parsed;
+    try {
+        parsed = JSON.parse(raw);
+    } catch {
+        throw new Error('Invalid CODENAVI_OIDC_PROVIDERS: not valid JSON');
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Invalid CODENAVI_OIDC_PROVIDERS: expected a JSON object keyed by provider');
+    const providers = {};
+    for (const [key, value] of Object.entries(parsed) as [string, any][]) {
+        if (!/^[a-z0-9][a-z0-9-]{0,30}$/.test(key)) throw new Error(`Invalid CODENAVI_OIDC_PROVIDERS: unsafe provider key ${JSON.stringify(key)}`);
+        const required = ['issuer', 'clientId', 'authorizeUrl', 'tokenUrl', 'jwksUrl'];
+        if (!value || typeof value !== 'object' || required.some((field) => typeof value[field] !== 'string' || !value[field])) {
+            throw new Error(`Invalid CODENAVI_OIDC_PROVIDERS: provider ${JSON.stringify(key)} misses required fields`);
+        }
+        const urlFields = ['issuer', 'authorizeUrl', 'tokenUrl', 'jwksUrl'];
+        for (const field of urlFields) {
+            const url = value[field];
+            const valid = isProduction ? /^https:\/\/[a-zA-Z0-9.-]+(:[0-9]+)?(\/|$)/.test(url) : /^https?:\/\//.test(url);
+            if (!valid) throw new Error(`Invalid CODENAVI_OIDC_PROVIDERS: provider ${JSON.stringify(key)} field ${field} must be ${isProduction ? 'an https' : 'an http(s)'} URL`);
+        }
+        if (value.clientSecret !== undefined && typeof value.clientSecret !== 'string') throw new Error(`Invalid CODENAVI_OIDC_PROVIDERS: provider ${JSON.stringify(key)} clientSecret must be a string`);
+        if (value.displayName !== undefined && (typeof value.displayName !== 'string' || value.displayName.length > 100)) throw new Error(`Invalid CODENAVI_OIDC_PROVIDERS: provider ${JSON.stringify(key)} displayName invalid`);
+        providers[key] = {
+            issuer: value.issuer,
+            clientId: value.clientId,
+            ...(value.clientSecret !== undefined ? { clientSecret: value.clientSecret } : {}),
+            authorizeUrl: value.authorizeUrl,
+            tokenUrl: value.tokenUrl,
+            jwksUrl: value.jwksUrl,
+            ...(value.displayName !== undefined ? { displayName: value.displayName } : {}),
+        };
+    }
+    if (!Object.keys(providers).length) return undefined;
+    return providers;
+}
+
+
 let mailer: { send: (to: string, subject: string, text: string) => Promise<void> } | null = null;
 if (smtpUrl) {
     const smtpConfig = parseSmtpUrl(smtpUrl, process.env.CODENAVI_MAIL_FROM || undefined);
@@ -80,6 +128,7 @@ const app = createApp({
     secureCookies: production,
     sessionSecret: process.env.CODENAVI_SESSION_SECRET || undefined,
     publicBaseUrl,
+    oidcProviders,
     passwordResetDelivery: resetDeliveryHook,
     emailVerificationDelivery: emailVerificationHook,
     bootstrapAdminPassword: process.env.CODENAVI_BOOTSTRAP_ADMIN_PASSWORD || undefined,
