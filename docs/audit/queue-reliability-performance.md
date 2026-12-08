@@ -103,8 +103,11 @@ lock, not executor saturation.
   queued records every 5s and `enqueue` writes routing fields with `$set` on existing rows;
   rows whose record never returns to `queued` stay unclaimed fail-closed.
   Cross-process task pickup has no wake-up propagation: a worker process learns about rows
-  enqueued by other processes through the 5s `reconcile()` sweep, so multi-process dispatch
-  latency is bounded by that sweep rather than the 5ms local drain timer.
+  enqueued by other processes through a 500ms idle drain self-poll (`IDLE_DRAIN_MS`), so
+  multi-process dispatch latency is bounded by that poll rather than the 5ms local drain
+  timer; the 5s `reconcile()` sweep remains as the crash-recovery backstop. A unit regression
+  proves an idle worker picks up API-enqueued work within a 1.6s window that closes before
+  any reconcile sweep can fire.
   `listSharedCapabilities()` is informational only — it advertises live versions without
   binding them to a revision certificate; admission, enqueue, and execution are all exact-match.
 - The benchmark's trusted executor does not execute untrusted code. No claim is made about

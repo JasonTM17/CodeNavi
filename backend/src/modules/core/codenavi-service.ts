@@ -49,6 +49,7 @@ const date = () => new Date();
 const ADMISSION_LOCK_ID = 'admission:global';
 const ADMISSION_LOCK_LEASE_MS = 10000;
 const ADMISSION_LOCK_WAIT_MS = 15000;
+const IDLE_DRAIN_MS = 500;
 const ADMISSION_LOCK_RENEW_MS = 2000;
 const CAPABILITY_LEASE_MS = 10000;
 const CAPABILITY_RENEW_MS = 2000;
@@ -174,14 +175,14 @@ export class CodeNaviService {
         await Promise.allSettled([...this.activeWorkers]);
     }
 
-    private scheduleDrain() {
+    private scheduleDrain(delayMs = 5) {
         if (!this.config.worker || this.destroyed || this.drainTimer) return;
         this.drainTimer = setTimeout(() => {
             this.drainTimer = null;
             this.drainQueue().catch(() => {
-                /* next reconcile retries */
+                /* next idle tick or reconcile retries */
             });
-        }, 5);
+        }, delayMs);
         this.drainTimer.unref?.();
     }
 
@@ -252,6 +253,7 @@ export class CodeNaviService {
         }));
         if (!routes.length) return;
         const maxConcurrency = Math.max(1, Math.min(8, this.config.concurrency || 1));
+        let claimed = 0;
         while (!this.destroyed && this.activeWorkers.size < maxConcurrency) {
             const task = await this.queue.findOneAndUpdate(
                 { type: 'codenavi', status: 'pending', $or: routes },
@@ -259,6 +261,7 @@ export class CodeNaviService {
                 { returnDocument: 'after', sort: { priority: 1, createdAt: 1 } },
             );
             if (!task) break;
+            claimed += 1;
             const work = (async () => {
                 const executor = this.capabilities.get(task.capabilityKey);
                 const routeCurrent =
@@ -284,6 +287,7 @@ export class CodeNaviService {
                 if (!this.destroyed) this.scheduleDrain();
             });
         }
+        if (!claimed && !this.destroyed) this.scheduleDrain(IDLE_DRAIN_MS);
     }
 
     async registerExecutor(mode: string, runtimeId: string, executor: Executor) {
@@ -337,6 +341,7 @@ export class CodeNaviService {
         const existingHeartbeat = this.capabilityHeartbeats.get(key);
         if (existingHeartbeat) clearInterval(existingHeartbeat);
         this.capabilityHeartbeats.set(key, heartbeat);
+        this.scheduleDrain();
         return async () => {
             const timer = this.capabilityHeartbeats.get(key);
             if (timer) clearInterval(timer);

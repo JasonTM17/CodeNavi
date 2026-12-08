@@ -104,6 +104,48 @@ test('memory store findOneAndUpdate honors priority and creation-time sort', asy
     assert.equal(second._id, 'submit-older');
 });
 
+test('idle worker picks up api-enqueued work within the bounded poll interval', async () => {
+    const store = new MemoryStore();
+    const api = new CodeNaviService(store, { worker: false });
+    const worker = new CodeNaviService(store, { worker: true, concurrency: 1 });
+    await Promise.all([api.initialize(), worker.initialize()]);
+    const rev = revision();
+    await store.collection('codenavi.revisions').insertOne(rev);
+    await store.collection('codenavi.publications').insertOne({ domainId: 'one', problemId: 7, revisionId: rev._id });
+    let executions = 0;
+    try {
+        await worker.registerExecutor('stdin_stdout', 'python', {
+            verified: true,
+            cancellationSafe: true,
+            version: 'test-v1',
+            runtimeDigest: `sha256:${'a'.repeat(64)}`,
+            evidenceRef: 'unit:fixture',
+            execute: async () => {
+                executions++;
+                return { verdict: 'AC' };
+            },
+        });
+        // Let the startup drains settle so the worker is genuinely idle; the API instance
+        // enqueues without any direct signal to the worker, mirroring the cross-process topology.
+        await new Promise((resolve) => setTimeout(resolve, 900));
+        const submitted = await api.submit('one', 3, 'submit', {
+            problemId: 7,
+            revisionId: rev._id,
+            runtimeId: 'python',
+            source: 'print(3)',
+            idempotencyKey: 'idle-pickup-probe',
+        });
+        assert.ok(submitted.recordId);
+        const started = Date.now();
+        while (!executions && Date.now() - started < 1600) {
+            await new Promise((resolve) => setTimeout(resolve, 25));
+        }
+        assert.equal(executions, 1, 'idle worker must pick up api-enqueued work within the bounded poll interval, not the 5s reconcile sweep');
+    } finally {
+        await Promise.allSettled([api.destroy(), worker.destroy()]);
+    }
+});
+
 test('drainQueue claims exact capability routes through the priority/createdAt index ordering', async () => {
     const { service } = await setup();
     service.capabilities.set('stdin_stdout:python', {
