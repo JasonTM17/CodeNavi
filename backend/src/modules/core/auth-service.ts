@@ -19,6 +19,18 @@ export interface AuthSessionRecord {
     user: AuthUser;
 }
 
+function validateOptionalEmail(value: unknown): string | null {
+    if (value === undefined || value === null || value === '') return null;
+    if (typeof value !== 'string' || value.length > 254) {
+        throw Object.assign(new Error('INVALID_EMAIL'), { code: 'INVALID_EMAIL', status: 400 });
+    }
+    const email = value.trim().toLowerCase();
+    if (!/^[^\s@(),:;<>\[\]\\"]+@[^\s@(),:;<>\[\]\\"]+\.[^\s@(),:;<>\[\]\\"]+$/.test(email) || email.length > 254) {
+        throw Object.assign(new Error('INVALID_EMAIL'), { code: 'INVALID_EMAIL', status: 400 });
+    }
+    return email;
+}
+
 function validateUsername(username: unknown): string {
     if (typeof username !== 'string') throw Object.assign(new Error('INVALID_USERNAME'), { code: 'INVALID_USERNAME', status: 400 });
     const normalized = username.trim().toLowerCase();
@@ -71,6 +83,15 @@ export class AuthService {
         this.counters = store.collection('codenavi.auth.counters');
         this.resets = store.collection('codenavi.auth.resets');
         this.resetDelivery = resetDelivery;
+        this.emailTokens = store.collection('codenavi.auth.emailtokens');
+        this.emailDelivery = null;
+    }
+
+    private emailTokens: CollectionLike<any>;
+    private emailDelivery: ((domainId: string, username: string, email: string, token: string) => Promise<void>) | null;
+
+    setEmailDelivery(hook: ((domainId: string, username: string, email: string, token: string) => Promise<void>) | null) {
+        this.emailDelivery = hook;
     }
 
     async initialize() {
@@ -81,6 +102,7 @@ export class AuthService {
             this.sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
             this.resets.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
             this.resets.createIndex({ domainId: 1, uid: 1, createdAt: -1 }),
+            this.emailTokens.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
         ]);
     }
 
@@ -105,9 +127,10 @@ export class AuthService {
         const displayName = typeof input?.displayName === 'string' && input.displayName.trim()
             ? input.displayName.trim().slice(0, 64)
             : username;
+        const email = validateOptionalEmail(input?.email);
         const now = new Date();
         const uid = await this.nextUid(domainId);
-        const doc = {
+        const doc: any = {
             domainId,
             uid,
             username,
@@ -119,6 +142,10 @@ export class AuthService {
             createdAt: now,
             updatedAt: now,
         };
+        if (email) {
+            doc.email = email;
+            doc.emailVerifiedAt = null;
+        }
         try {
             await this.users.insertOne(doc);
         } catch (error: any) {
@@ -246,6 +273,59 @@ export class AuthService {
         if (!updated.matchedCount) throw Object.assign(new Error('USER_STATUS_CONFLICT'), { code: 'USER_STATUS_CONFLICT', status: 409 });
         if (status === 'suspended') await this.revokeUserSessions(domainId, targetUid);
         return { uid: targetUid, status, changed: true };
+    }
+
+    async updateEmail(domainId: string, uid: number, input: any): Promise<{ updated: true }> {
+        const email = validateOptionalEmail(input?.email);
+        if (!email) throw Object.assign(new Error('INVALID_EMAIL'), { code: 'INVALID_EMAIL', status: 400 });
+        const updated = await this.users.updateOne(
+            { domainId, uid },
+            { $set: { email, emailVerifiedAt: null, updatedAt: new Date() } },
+        );
+        if (!updated.matchedCount) throw Object.assign(new Error('USER_NOT_FOUND'), { code: 'USER_NOT_FOUND', status: 404 });
+        return { updated: true };
+    }
+
+    async requestEmailVerification(domainId: string, uid: number): Promise<{ requested: true, deliverable: boolean }> {
+        const account = await this.users.findOne({ domainId, uid });
+        if (!account || !account.email || account.status !== 'active' || !this.emailDelivery) {
+            return { requested: true, deliverable: false };
+        }
+        const token = randomBytes(32).toString('hex');
+        const now = new Date();
+        await this.emailTokens.deleteMany({ domainId, uid, usedAt: null });
+        await this.emailTokens.insertOne({
+            _id: this.tokenHash(token),
+            domainId,
+            uid,
+            email: account.email,
+            createdAt: now,
+            expiresAt: new Date(now.getTime() + 24 * 60 * 60 * 1000),
+            usedAt: null,
+        });
+        await this.emailDelivery(domainId, account.username, account.email, token);
+        return { requested: true, deliverable: true };
+    }
+
+    async verifyEmail(domainId: string, token: unknown): Promise<{ verified: true }> {
+        if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) {
+            throw Object.assign(new Error('INVALID_VERIFICATION_TOKEN'), { code: 'INVALID_VERIFICATION_TOKEN', status: 400 });
+        }
+        const now = new Date();
+        const claimed = await this.emailTokens.findOneAndUpdate(
+            { _id: this.tokenHash(token), domainId, usedAt: null, expiresAt: { $gt: now } },
+            { $set: { usedAt: now } },
+            { returnDocument: 'after' },
+        );
+        if (!claimed) throw Object.assign(new Error('INVALID_VERIFICATION_TOKEN'), { code: 'INVALID_VERIFICATION_TOKEN', status: 400 });
+        const marked = await this.users.updateOne(
+            { domainId, uid: claimed.uid, email: claimed.email },
+            { $set: { emailVerifiedAt: now, updatedAt: now } },
+        );
+        if (!marked.matchedCount) {
+            throw Object.assign(new Error('INVALID_VERIFICATION_TOKEN'), { code: 'INVALID_VERIFICATION_TOKEN', status: 400 });
+        }
+        return { verified: true };
     }
 
     async requestPasswordReset(domainId: string, input: any): Promise<{ requested: true, deliverable: boolean }> {

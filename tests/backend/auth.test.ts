@@ -246,6 +246,110 @@ test('expired reset tokens are rejected', async () => {
     }
 });
 
+test('email verification tokens are single-use, email-bound, and re-issue invalidating', async () => {
+    const delivered: Array<{ username: string, email: string, token: string }> = [];
+    const store = new MemoryStore();
+    const app = createApp({
+        store, devLocal: false, port: 0, worker: false, seedProblems: false,
+        emailVerificationDelivery: async (_d: string, username: string, email: string, token: string) => { delivered.push({ username, email, token }); },
+    });
+    const info = await app.start();
+    const jar = new ClientJar(info.origin);
+    try {
+        await jar.session();
+        const reg = await jar.req('POST', '/codenavi/api/v1/auth/register', {
+            username: 'verify-me', displayName: 'Verify Me', password: 'learner password with enough length',
+        });
+        assert.equal(reg.status, 201);
+        jar.csrfToken = reg.json.csrfToken;
+
+        // No email set yet: request is a deliverable:false no-op and creates no token.
+        const noEmail = await jar.req('POST', '/codenavi/api/v1/auth/email/verify/request', {});
+        assert.equal(noEmail.status, 200);
+        assert.equal(noEmail.json.deliverable, false);
+        assert.equal(delivered.length, 0);
+
+        // Invalid email formats are rejected at update time.
+        for (const bad of ['plainstring', 'a@b', '@x.com', 'a b@c.com']) {
+            const rejected = await jar.req('POST', '/codenavi/api/v1/auth/email/update', { email: bad });
+            assert.equal(rejected.status, 400, `rejects ${bad}`);
+        }
+
+        // Set a valid email, request verification, complete it.
+        const updated = await jar.req('POST', '/codenavi/api/v1/auth/email/update', { email: 'User@Example.com' });
+        assert.equal(updated.status, 200);
+        const requested = await jar.req('POST', '/codenavi/api/v1/auth/email/verify/request', {});
+        assert.equal(requested.status, 200);
+        assert.equal(requested.json.deliverable, true);
+        assert.equal(delivered.length, 1);
+        assert.equal(delivered[0].email, 'user@example.com');
+        const token = delivered[0].token;
+        assert.match(token, /^[a-f0-9]{64}$/);
+
+        // Malformed and unknown tokens are rejected uniformly.
+        const malformed = await jar.req('POST', '/codenavi/api/v1/auth/email/verify', { token: 'z'.repeat(64) });
+        assert.equal(malformed.status, 400);
+
+        const verified = await jar.req('POST', '/codenavi/api/v1/auth/email/verify', { token });
+        assert.equal(verified.status, 200);
+        const account = await store.collection('codenavi.auth.users').findOne({ username: 'verify-me' });
+        assert.ok(account.emailVerifiedAt instanceof Date, 'emailVerifiedAt stamped');
+        assert.equal(account.email, 'user@example.com');
+
+        // Single-use: replay rejected.
+        const replay = await jar.req('POST', '/codenavi/api/v1/auth/email/verify', { token });
+        assert.equal(replay.status, 400);
+
+        // Re-issue invalidates the previous unused token.
+        await jar.req('POST', '/codenavi/api/v1/auth/email/update', { email: 'second@example.com' });
+        const unverified = await store.collection('codenavi.auth.users').findOne({ username: 'verify-me' });
+        assert.equal(unverified.emailVerifiedAt, null, 'email change clears verification');
+        await jar.req('POST', '/codenavi/api/v1/auth/email/verify/request', {});
+        await jar.req('POST', '/codenavi/api/v1/auth/email/verify/request', {});
+        assert.equal(delivered.length, 3);
+        const stale = await jar.req('POST', '/codenavi/api/v1/auth/email/verify', { token: delivered[1].token });
+        assert.equal(stale.status, 400, 'earlier token invalidated by re-issue');
+
+        // Email change after issuance fences the outstanding token.
+        const newest = delivered[2].token;
+        await jar.req('POST', '/codenavi/api/v1/auth/email/update', { email: 'third@example.com' });
+        const fenced = await jar.req('POST', '/codenavi/api/v1/auth/email/verify', { token: newest });
+        assert.equal(fenced.status, 400, 'token bound to superseded email cannot verify');
+    } finally {
+        await app.close();
+    }
+});
+
+test('expired email verification tokens are rejected', async () => {
+    const store = new MemoryStore();
+    const delivered: Array<{ username: string, email: string, token: string }> = [];
+    const app = createApp({
+        store, devLocal: false, port: 0, worker: false, seedProblems: false,
+        emailVerificationDelivery: async (_d: string, username: string, email: string, token: string) => { delivered.push({ username, email, token }); },
+    });
+    const info = await app.start();
+    const jar = new ClientJar(info.origin);
+    try {
+        await jar.session();
+        const reg = await jar.req('POST', '/codenavi/api/v1/auth/register', {
+            username: 'expire-verify', password: 'learner password with enough length', email: 'expire@example.com',
+        });
+        assert.equal(reg.status, 201);
+        jar.csrfToken = reg.json.csrfToken;
+        await jar.req('POST', '/codenavi/api/v1/auth/email/verify/request', {});
+        assert.equal(delivered.length, 1, 'registration email is usable for verification');
+        const doc = await store.collection('codenavi.auth.emailtokens').findOne({});
+        assert.ok(doc, 'verification token row exists');
+        await store.collection('codenavi.auth.emailtokens').updateOne({ _id: doc._id }, { $set: { expiresAt: new Date(Date.now() - 1000) } });
+        const expired = await jar.req('POST', '/codenavi/api/v1/auth/email/verify', { token: delivered[0].token });
+        assert.equal(expired.status, 400);
+        const account = await store.collection('codenavi.auth.users').findOne({ username: 'expire-verify' });
+        assert.equal(account.emailVerifiedAt, null, 'expired token verifies nothing');
+    } finally {
+        await app.close();
+    }
+});
+
 test('admin suspension revokes sessions, blocks login, and fences authorization', async () => {
     const adminPassword = 'bootstrap password with enough length';
     const learnerPassword = 'learner password with enough length';

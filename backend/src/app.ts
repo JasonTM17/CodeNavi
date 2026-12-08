@@ -32,6 +32,7 @@ export interface AppOptions {
     domainId?: string;
     devLocal?: boolean;
     passwordResetDelivery?: ((domainId: string, username: string, token: string) => Promise<void>) | null;
+    emailVerificationDelivery?: ((domainId: string, username: string, email: string, token: string) => Promise<void>) | null;
     secureCookies?: boolean;
     sessionSecret?: string;
     bootstrapAdminPassword?: string;
@@ -159,6 +160,9 @@ export function createApp(options: AppOptions = {}) {
     const resetDelivery = options.passwordResetDelivery
         || (devLocal ? async (_d: string, username: string, token: string) => { devResetOutbox.push({ username, token }); if (devResetOutbox.length > 50) devResetOutbox.shift(); } : null);
     const auth = new AuthService(store, options.sessionSecret, resetDelivery);
+    const devEmailOutbox: Array<{ username: string, email: string, token: string }> = [];
+    auth.setEmailDelivery(options.emailVerificationDelivery
+        || (devLocal ? async (_d: string, username: string, email: string, token: string) => { devEmailOutbox.push({ username, email, token }); if (devEmailOutbox.length > 50) devEmailOutbox.shift(); } : null));
     const rateLimiter = new SlidingRateLimiter();
     const cleanups: Array<() => Promise<void> | void> = [];
 
@@ -266,7 +270,7 @@ export function createApp(options: AppOptions = {}) {
         try {
             requirePerm(session.user.permissions.view);
             if (method === 'POST') {
-                if (!['/dev/role', '/auth/register', '/auth/login', '/auth/password/forgot', '/auth/password/reset'].includes(path)) {
+                if (!['/dev/role', '/auth/register', '/auth/login', '/auth/password/forgot', '/auth/password/reset', '/auth/email/verify'].includes(path)) {
                     requireSignedIn(session.user);
                 }
                 domain.assertSameOrigin(
@@ -298,7 +302,8 @@ export function createApp(options: AppOptions = {}) {
             if (method === 'POST' && path === '/auth/register') {
                 if (session.user.id !== 0 && !devLocal) domain.fail('ALREADY_AUTHENTICATED', 409);
                 const body = await readJsonBody(req, 16 * 1024);
-                if (!body || !['password,username', 'displayName,password,username'].includes(Object.keys(body).sort().join(','))) domain.fail('INVALID_BODY', 400);
+                const registerKeys = Object.keys(body || {});
+                if (!body || !registerKeys.includes('username') || !registerKeys.includes('password') || registerKeys.some((k) => !['username', 'password', 'displayName', 'email'].includes(k))) domain.fail('INVALID_BODY', 400);
                 rateLimiter.check(`auth-register:${req.socket.remoteAddress || 'unknown'}`, 60, 5);
                 const user = await auth.register(domainId, body);
                 await auth.revokeSession(domainId, session.sid);
@@ -338,9 +343,35 @@ export function createApp(options: AppOptions = {}) {
                 return sendJson(res, 200, { ok: true }, baseHeaders);
             }
 
+            if (method === 'POST' && path === '/auth/email/update') {
+                requireSignedIn(session.user);
+                const body = await readJsonBody(req, 4 * 1024);
+                if (!body || Object.keys(body).sort().join(',') !== 'email') domain.fail('INVALID_BODY', 400);
+                rateLimiter.check(`auth-email-update:${session.user.id}`, 60, 10);
+                await auth.updateEmail(domainId, session.user.id, body);
+                return sendJson(res, 200, { ok: true }, baseHeaders);
+            }
+
+            if (method === 'POST' && path === '/auth/email/verify/request') {
+                requireSignedIn(session.user);
+                const body = await readJsonBody(req, 1024);
+                if (Object.keys(body || {}).length) domain.fail('INVALID_BODY', 400);
+                rateLimiter.check(`auth-email-req:${session.user.id}`, 60, 5);
+                const result = await auth.requestEmailVerification(domainId, session.user.id);
+                return sendJson(res, 200, { ok: true, deliverable: result.deliverable }, baseHeaders);
+            }
+
+            if (method === 'POST' && path === '/auth/email/verify') {
+                const body = await readJsonBody(req, 4 * 1024);
+                if (!body || Object.keys(body).sort().join(',') !== 'token') domain.fail('INVALID_BODY', 400);
+                rateLimiter.check(`auth-email-verify:${req.socket.remoteAddress || 'unknown'}`, 60, 10);
+                await auth.verifyEmail(domainId, body.token);
+                return sendJson(res, 200, { ok: true }, baseHeaders);
+            }
+
             if (method === 'GET' && path === '/dev/outbox') {
                 if (!devLocal) domain.fail('NOT_FOUND', 404);
-                return sendJson(res, 200, { passwordResets: [...devResetOutbox] }, baseHeaders);
+                return sendJson(res, 200, { passwordResets: [...devResetOutbox], emailVerifications: [...devEmailOutbox] }, baseHeaders);
             }
 
             if (method === 'POST' && path === '/auth/logout') {
