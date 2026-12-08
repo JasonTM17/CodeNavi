@@ -65,7 +65,7 @@ Detailed evidence: `docs/audit/auth-slice-verification.md`; queue slice evidence
 | Per-user admission quota | PARTIAL | Mongo-backed admission lease lock coordinates quota check + durable operation insert across independent service instances in Memory/Mongo regressions; strict pause-proof quorum fencing, high-throughput sharded ledger, and real multi-process deployment evidence remain open |
 | Cancellation/orphan cleanup | PARTIAL | cancel fences, orphan queue reconciliation, and Windows dev-local parent+grandchild PID plus service `cleanupPending` release regressions verified; production/GoJudge physical guest cleanup acknowledgement still unproven |
 | Contest/leaderboard replay projections | PARTIAL | replay-safe implementation and tests; large-scale live drill pending |
-| Multi-process dispatcher | PARTIAL | shared capability registry with leases/heartbeats and exact `(mode, runtimeId, executorVersion, runtimeDigest)` queue routing verified in Memory/Mongo integration including the worker-crash drill; real multi-process deployment, mixed-version rolling upgrade drills, and Linux evidence remain open |
+| Multi-process dispatcher | VERIFIED locally at R1 | real cross-process Mongo drill: separate worker OS process heartbeat admits/executes exactly, SIGKILL expiry fails admission closed, restart recovers; cross-process pickup latency bounded by 5s reconcile sweep, mixed-version rolling upgrade drills and Linux evidence remain open |
 
 ## Curriculum & content
 

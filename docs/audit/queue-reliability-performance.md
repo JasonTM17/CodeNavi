@@ -102,6 +102,9 @@ lock, not executor saturation.
   `pending` rows without routing fields are backfilled because `reconcile()` re-enqueues
   queued records every 5s and `enqueue` writes routing fields with `$set` on existing rows;
   rows whose record never returns to `queued` stay unclaimed fail-closed.
+  Cross-process task pickup has no wake-up propagation: a worker process learns about rows
+  enqueued by other processes through the 5s `reconcile()` sweep, so multi-process dispatch
+  latency is bounded by that sweep rather than the 5ms local drain timer.
   `listSharedCapabilities()` is informational only — it advertises live versions without
   binding them to a revision certificate; admission, enqueue, and execution are all exact-match.
 - The benchmark's trusted executor does not execute untrusted code. No claim is made about
