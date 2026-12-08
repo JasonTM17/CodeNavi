@@ -355,16 +355,22 @@ export class AuthService {
         }
         const token = randomBytes(32).toString('hex');
         const now = new Date();
-        await this.emailTokens.deleteMany({ domainId, uid, usedAt: null });
-        await this.emailTokens.insertOne({
-            _id: this.tokenHash(token),
-            domainId,
-            uid,
-            email: account.email,
-            createdAt: now,
-            expiresAt: new Date(now.getTime() + 24 * 60 * 60 * 1000),
-            usedAt: null,
-        });
+        // Same single-document-per-account atomic re-issue discipline as password resets.
+        await this.emailTokens.updateOne(
+            { _id: `${domainId}|verify|${uid}` },
+            {
+                $set: {
+                    tokenHash: this.tokenHash(token),
+                    domainId,
+                    uid,
+                    email: account.email,
+                    createdAt: now,
+                    expiresAt: new Date(now.getTime() + 24 * 60 * 60 * 1000),
+                    usedAt: null,
+                },
+            },
+            { upsert: true },
+        );
         await this.emailDelivery(domainId, account.username, account.email, token);
         return { requested: true, deliverable: true };
     }
@@ -375,7 +381,7 @@ export class AuthService {
         }
         const now = new Date();
         const claimed = await this.emailTokens.findOneAndUpdate(
-            { _id: this.tokenHash(token), domainId, usedAt: null, expiresAt: { $gt: now } },
+            { tokenHash: this.tokenHash(token), domainId, usedAt: null, expiresAt: { $gt: now } },
             { $set: { usedAt: now } },
             { returnDocument: 'after' },
         );
@@ -398,15 +404,22 @@ export class AuthService {
         }
         const token = randomBytes(32).toString('hex');
         const now = new Date();
-        await this.resets.deleteMany({ domainId, uid: account.uid, usedAt: null });
-        await this.resets.insertOne({
-            _id: this.tokenHash(token),
-            domainId,
-            uid: account.uid,
-            createdAt: now,
-            expiresAt: new Date(now.getTime() + 30 * 60 * 1000),
-            usedAt: null,
-        });
+        // One document per account keyed deterministically: re-issue is a single atomic
+        // upsert, so concurrent requests can never leave two live tokens behind.
+        await this.resets.updateOne(
+            { _id: `${domainId}|reset|${account.uid}` },
+            {
+                $set: {
+                    tokenHash: this.tokenHash(token),
+                    domainId,
+                    uid: account.uid,
+                    createdAt: now,
+                    expiresAt: new Date(now.getTime() + 30 * 60 * 1000),
+                    usedAt: null,
+                },
+            },
+            { upsert: true },
+        );
         await this.resetDelivery(domainId, username, typeof account.email === "string" ? account.email : null, token);
         return { requested: true, deliverable: true };
     }
@@ -418,7 +431,7 @@ export class AuthService {
         }
         const now = new Date();
         const claimed = await this.resets.findOneAndUpdate(
-            { _id: this.tokenHash(token), domainId, usedAt: null, expiresAt: { $gt: now } },
+            { tokenHash: this.tokenHash(token), domainId, usedAt: null, expiresAt: { $gt: now } },
             { $set: { usedAt: now } },
             { returnDocument: 'after' },
         );

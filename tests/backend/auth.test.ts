@@ -192,6 +192,43 @@ test('password reset tokens are single-use, expiring, revoking, and enumeration-
     }
 });
 
+test('concurrent password reset re-issue leaves exactly one live token', async () => {
+    const delivered: Array<{ username: string, token: string }> = [];
+    const app = createApp({
+        devLocal: false, port: 0, worker: false, seedProblems: false,
+        passwordResetDelivery: async (_d: string, username: string, _email: string | null, token: string) => { delivered.push({ username, token }); },
+    });
+    const info = await app.start();
+    const jar = new ClientJar(info.origin);
+    try {
+        await jar.session();
+        const registered = await jar.req('POST', '/codenavi/api/v1/auth/register', {
+            username: 'race-reset', displayName: 'Race Reset', password: 'race reset password long enough',
+        });
+        assert.equal(registered.status, 201);
+        jar.csrfToken = registered.json.csrfToken;
+
+        // Four concurrent re-issues (inside the forgot rate limit): every request delivers
+        // an email, but the atomic per-account upsert means exactly one token can be live.
+        const results = await Promise.all([1, 2, 3, 4].map(() => jar.req('POST', '/codenavi/api/v1/auth/password/forgot', { username: 'race-reset' })));
+        for (const result of results) assert.equal(result.status, 200);
+        assert.equal(delivered.length, 4, 'every re-issue request delivers its email');
+        assert.equal(new Set(delivered.map((entry) => entry.token)).size, 4, 'each delivery carries a distinct token');
+
+        const outcomes = [];
+        for (const entry of delivered) {
+            const attempt = await jar.req('POST', '/codenavi/api/v1/auth/password/reset', {
+                token: entry.token, password: 'replacement password long enough',
+            });
+            outcomes.push(attempt.status);
+        }
+        assert.equal(outcomes.filter((status) => status === 200).length, 1, 'exactly one of the concurrently issued tokens is live');
+        assert.equal(outcomes.filter((status) => status !== 200).length, 3, 'the other three tokens are dead');
+    } finally {
+        await app.close();
+    }
+});
+
 test('dev-local outbox captures password reset tokens', async () => {
     const app = createApp({ devLocal: true, port: 0, worker: false, seedProblems: false });
     const info = await app.start();
