@@ -32,7 +32,7 @@ Detailed evidence: `docs/audit/auth-slice-verification.md`; queue slice evidence
 | Persistent server-side sessions | VERIFIED | HMAC-keyed session docs; Mongo restart proof |
 | Cookie hardening | VERIFIED | HttpOnly, SameSite=Lax, Path, Max-Age; Secure when staging/production config enables it |
 | CSRF + same-origin mutations | VERIFIED | existing regression plus auth flows |
-| Rate limiting | PARTIAL | per-process sliding limits implemented with expiry/activity-triggered GC regression; distributed limiting not applicable until multi-process topology |
+| Rate limiting | VERIFIED locally | exact sliding-window limits enforced jointly across independent app instances on shared Mongo (atomic single-document pipeline update, nonce-membership admission); memory-backed stores keep the in-process limiter; expiry/GC regression plus cross-instance drill pass |
 | Security headers/CSP | VERIFIED locally | central response headers cover redirect/API/static/error/404 route classes; real UI boots under strict `script-src 'self'` |
 | Production boot guards | VERIFIED locally | 11-case env/port/mongo/devLocal/secret/queue-config fail-closed matrix |
 | Bootstrap admin | VERIFIED | created only from explicit `CODENAVI_BOOTSTRAP_ADMIN_PASSWORD` in covered test |

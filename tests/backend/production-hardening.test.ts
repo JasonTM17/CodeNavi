@@ -56,17 +56,17 @@ test('security headers and request ids cover redirects, API, static assets, erro
 test('rate limiter expires idle buckets automatically without weakening active windows', async () => {
     let now = 1000;
     const limiter = new SlidingRateLimiter(() => now);
-    for (let index = 0; index < 1000; index += 1) limiter.check(`expired-${index}`, 60, 100);
+    for (let index = 0; index < 1000; index += 1) await limiter.check(`expired-${index}`, 60, 100);
     assert.equal(limiter.bucketCount, 1000);
 
     now += 61000;
-    for (let index = 0; index < 1000; index += 1) limiter.check(`live-${index}`, 60, 2000);
+    for (let index = 0; index < 1000; index += 1) await limiter.check(`live-${index}`, 60, 2000);
     assert.equal(limiter.bucketCount, 1000);
 
-    limiter.check('windowed', 30, 1);
-    assert.throws(() => limiter.check('windowed', 30, 1), (error: any) => error?.code === 'RATE_LIMITED');
+    await limiter.check('windowed', 30, 1);
+    await assert.rejects(limiter.check('windowed', 30, 1), (error: any) => error?.code === 'RATE_LIMITED');
     now += 30001;
-    limiter.check('windowed', 30, 1);
+    await limiter.check('windowed', 30, 1);
 });
 
 test('unknown internal failures use a safe error envelope without leaking implementation details', async () => {

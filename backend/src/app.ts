@@ -136,7 +136,7 @@ export class SlidingRateLimiter {
         }
     }
 
-    check(key: string, windowSeconds: number, limit: number) {
+    async check(key: string, windowSeconds: number, limit: number): Promise<void> {
         const now = this.now();
         const windowMs = windowSeconds * 1000;
         const cutoff = now - windowMs;
@@ -146,6 +146,79 @@ export class SlidingRateLimiter {
         this.buckets.set(key, entries);
         this.checks += 1;
         if (this.checks % 1000 === 0) this.sweep(now);
+    }
+}
+
+/**
+ * Mongo-backed sliding-window rate limiter preserving exact per-key sliding semantics
+ * across processes. Each key is a single document whose entries array holds [ts, nonce]
+ * pairs; a pipeline update atomically filters expired entries and appends the new entry
+ * only when the live count is below the limit, so concurrent writers in separate
+ * processes cannot over-admit. Admission is decided by nonce membership in the stored
+ * array, which is collision-free even for same-millisecond concurrent checks.
+ */
+export class MongoSlidingRateLimiter {
+    private readonly collection: any;
+    private readonly now: () => number;
+
+    constructor(collection: any, now: () => number = Date.now) {
+        this.collection = collection;
+        this.now = now;
+    }
+
+    async check(key: string, windowSeconds: number, limit: number): Promise<void> {
+        const now = this.now();
+        const windowMs = windowSeconds * 1000;
+        const cutoff = now - windowMs;
+        const nonce = randomBytes(8).toString('hex');
+        const pipeline = [
+            {
+                $set: {
+                    entries: {
+                        $let: {
+                            vars: {
+                                live: {
+                                    $filter: {
+                                        input: { $ifNull: ['$entries', []] },
+                                        as: 'entry',
+                                        cond: { $gt: [{ $arrayElemAt: ['$$entry', 0] }, cutoff] },
+                                    },
+                                },
+                            },
+                            in: {
+                                $cond: [
+                                    { $lt: [{ $size: '$$live' }, limit] },
+                                    { $concatArrays: ['$$live', [[now, nonce]]] },
+                                    '$$live',
+                                ],
+                            },
+                        },
+                    },
+                    expiresAt: new Date(now + windowMs),
+                },
+            },
+        ];
+        let updated: any;
+        try {
+            updated = await this.collection.findOneAndUpdate(
+                { _id: key },
+                pipeline,
+                { upsert: true, returnDocument: 'after' },
+            );
+        } catch (error: any) {
+            // Concurrent first-use upsert in another process can lose the insert race
+            // with a duplicate-key error; retry once — the winner's document now exists
+            // and the retry is a plain atomic update on it.
+            if (error?.code !== 11000) throw error;
+            updated = await this.collection.findOneAndUpdate(
+                { _id: key },
+                pipeline,
+                { upsert: false, returnDocument: 'after' },
+            );
+        }
+        const entries = updated?.entries || [];
+        const admitted = entries.some((entry: any) => Array.isArray(entry) && entry[1] === nonce);
+        if (!admitted) domain.fail('RATE_LIMITED', 429);
     }
 }
 
@@ -176,7 +249,16 @@ export function createApp(options: AppOptions = {}) {
     const devEmailOutbox: Array<{ username: string, email: string, token: string }> = [];
     auth.setEmailDelivery(options.emailVerificationDelivery
         || (devLocal ? async (_d: string, username: string, email: string, token: string) => { devEmailOutbox.push({ username, email, token }); if (devEmailOutbox.length > 50) devEmailOutbox.shift(); } : null));
-    const rateLimiter = new SlidingRateLimiter();
+    const rateLimiter = store.kind === 'mongo'
+        ? new MongoSlidingRateLimiter(store.collection('codenavi.ratelimits'))
+        : new SlidingRateLimiter();
+    if (store.kind === 'mongo') {
+        // Best-effort TTL index so idle rate-limit keys are reaped; correctness never
+        // depends on TTL timing because window filtering happens inside the pipeline.
+        store.collection('codenavi.ratelimits')
+            .createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
+            .catch(() => {});
+    }
     const cleanups: Array<() => Promise<void> | void> = [];
 
     function sessionCookie(sid: string, maxAge?: number) {
@@ -195,7 +277,7 @@ export function createApp(options: AppOptions = {}) {
                 return { session: state, isNew: false };
             }
         }
-        rateLimiter.check(`session-create:${req.socket.remoteAddress || 'unknown'}`, 60, 30);
+        await rateLimiter.check(`session-create:${req.socket.remoteAddress || 'unknown'}`, 60, 30);
         const user = devLocal ? buildUser(1, 'Dev Engineer', 'admin') : buildUser(0, 'Guest', 'guest');
         const created = await auth.createSession(domainId, user, { devUser: devLocal && user.id !== 0 });
         const state: SessionState = { sid: created.sid, domainId, csrfToken: created.csrfToken, user };
@@ -305,7 +387,7 @@ export function createApp(options: AppOptions = {}) {
 
             let match: RegExpExecArray | null;
             if (method === 'GET' && (match = /^\/auth\/oidc\/([a-z0-9-]+)\/start$/.exec(path))) {
-                rateLimiter.check(`oidc-start:${req.socket.remoteAddress || 'unknown'}`, 60, 20);
+                await rateLimiter.check(`oidc-start:${req.socket.remoteAddress || 'unknown'}`, 60, 20);
                 const redirectUri = oidcRedirectUri(match[1], req);
                 const target = await oidc.startAuth(domainId, match[1], redirectUri, session.sid);
                 res.writeHead(302, { ...baseHeaders, Location: target });
@@ -313,7 +395,7 @@ export function createApp(options: AppOptions = {}) {
             }
 
             if (method === 'GET' && (match = /^\/auth\/oidc\/([a-z0-9-]+)\/callback$/.exec(path))) {
-                rateLimiter.check(`oidc-callback:${req.socket.remoteAddress || 'unknown'}`, 60, 20);
+                await rateLimiter.check(`oidc-callback:${req.socket.remoteAddress || 'unknown'}`, 60, 20);
                 const redirectUri = oidcRedirectUri(match[1], req);
                 try {
                     const { identity, profile } = await oidc.validateCallback(
@@ -363,7 +445,7 @@ export function createApp(options: AppOptions = {}) {
                 const body = await readJsonBody(req, 16 * 1024);
                 const registerKeys = Object.keys(body || {});
                 if (!body || !registerKeys.includes('username') || !registerKeys.includes('password') || registerKeys.some((k) => !['username', 'password', 'displayName', 'email'].includes(k))) domain.fail('INVALID_BODY', 400);
-                rateLimiter.check(`auth-register:${req.socket.remoteAddress || 'unknown'}`, 60, 5);
+                await rateLimiter.check(`auth-register:${req.socket.remoteAddress || 'unknown'}`, 60, 5);
                 const user = await auth.register(domainId, body);
                 await auth.revokeSession(domainId, session.sid);
                 const created = await auth.createSession(domainId, user);
@@ -376,7 +458,7 @@ export function createApp(options: AppOptions = {}) {
             if (method === 'POST' && path === '/auth/login') {
                 const body = await readJsonBody(req, 16 * 1024);
                 if (!body || Object.keys(body).sort().join(',') !== 'password,username') domain.fail('INVALID_BODY', 400);
-                rateLimiter.check(`auth-login:${req.socket.remoteAddress || 'unknown'}:${String(body.username || '').toLowerCase()}`, 60, 10);
+                await rateLimiter.check(`auth-login:${req.socket.remoteAddress || 'unknown'}:${String(body.username || '').toLowerCase()}`, 60, 10);
                 const user = await auth.authenticate(domainId, body);
                 await auth.revokeSession(domainId, session.sid);
                 const created = await auth.createSession(domainId, user);
@@ -389,7 +471,7 @@ export function createApp(options: AppOptions = {}) {
             if (method === 'POST' && path === '/auth/password/forgot') {
                 const body = await readJsonBody(req, 4 * 1024);
                 if (!body || Object.keys(body).sort().join(',') !== 'username') domain.fail('INVALID_BODY', 400);
-                rateLimiter.check(`auth-forgot:${req.socket.remoteAddress || 'unknown'}`, 60, 5);
+                await rateLimiter.check(`auth-forgot:${req.socket.remoteAddress || 'unknown'}`, 60, 5);
                 await auth.requestPasswordReset(domainId, body);
                 return sendJson(res, 200, { ok: true }, baseHeaders);
             }
@@ -397,7 +479,7 @@ export function createApp(options: AppOptions = {}) {
             if (method === 'POST' && path === '/auth/password/reset') {
                 const body = await readJsonBody(req, 4 * 1024);
                 if (!body || Object.keys(body).sort().join(',') !== 'password,token') domain.fail('INVALID_BODY', 400);
-                rateLimiter.check(`auth-reset:${req.socket.remoteAddress || 'unknown'}`, 60, 10);
+                await rateLimiter.check(`auth-reset:${req.socket.remoteAddress || 'unknown'}`, 60, 10);
                 await auth.resetPassword(domainId, body.token, body.password);
                 return sendJson(res, 200, { ok: true }, baseHeaders);
             }
@@ -412,7 +494,7 @@ export function createApp(options: AppOptions = {}) {
                 requireSignedIn(session.user);
                 const body = await readJsonBody(req, 4 * 1024);
                 if (!body || Object.keys(body).sort().join(',') !== 'email') domain.fail('INVALID_BODY', 400);
-                rateLimiter.check(`auth-email-update:${session.user.id}`, 60, 10);
+                await rateLimiter.check(`auth-email-update:${session.user.id}`, 60, 10);
                 await auth.updateEmail(domainId, session.user.id, body);
                 return sendJson(res, 200, { ok: true }, baseHeaders);
             }
@@ -421,7 +503,7 @@ export function createApp(options: AppOptions = {}) {
                 requireSignedIn(session.user);
                 const body = await readJsonBody(req, 1024);
                 if (Object.keys(body || {}).length) domain.fail('INVALID_BODY', 400);
-                rateLimiter.check(`auth-email-req:${session.user.id}`, 60, 5);
+                await rateLimiter.check(`auth-email-req:${session.user.id}`, 60, 5);
                 const result = await auth.requestEmailVerification(domainId, session.user.id);
                 return sendJson(res, 200, { ok: true, deliverable: result.deliverable }, baseHeaders);
             }
@@ -429,7 +511,7 @@ export function createApp(options: AppOptions = {}) {
             if (method === 'POST' && path === '/auth/email/verify') {
                 const body = await readJsonBody(req, 4 * 1024);
                 if (!body || Object.keys(body).sort().join(',') !== 'token') domain.fail('INVALID_BODY', 400);
-                rateLimiter.check(`auth-email-verify:${req.socket.remoteAddress || 'unknown'}`, 60, 10);
+                await rateLimiter.check(`auth-email-verify:${req.socket.remoteAddress || 'unknown'}`, 60, 10);
                 await auth.verifyEmail(domainId, body.token);
                 return sendJson(res, 200, { ok: true }, baseHeaders);
             }
@@ -448,7 +530,7 @@ export function createApp(options: AppOptions = {}) {
                 requireSignedIn(session.user);
                 const body = await readJsonBody(req, 16 * 1024);
                 if (!body || Object.keys(body).sort().join(',') !== 'currentPassword,newPassword') domain.fail('INVALID_BODY', 400);
-                rateLimiter.check(`auth-password:${session.user.id}`, 60, 10);
+                await rateLimiter.check(`auth-password:${session.user.id}`, 60, 10);
                 await auth.changePassword(domainId, session.user.id, body.currentPassword, body.newPassword);
                 return sendJson(res, 200, { ok: true }, { ...baseHeaders, 'Set-Cookie': sessionCookie('', 0) });
             }
@@ -518,7 +600,7 @@ export function createApp(options: AppOptions = {}) {
 
             if (method === 'POST' && path === '/contests') {
                 requirePerm(session.user.permissions.publish && session.user.permissions.readProblemData);
-                rateLimiter.check(`contest-create:${session.user.id}`, 60, 5);
+                await rateLimiter.check(`contest-create:${session.user.id}`, 60, 5);
                 const body = await readJsonBody(req, 64 * 1024);
                 const result = await service.createContest(session.domainId, session.user.id, body);
                 return sendJson(res, 201, result, baseHeaders);
@@ -530,7 +612,7 @@ export function createApp(options: AppOptions = {}) {
             }
 
             if (method === 'POST' && (match = /^\/contests\/([^/]+)\/register$/.exec(path))) {
-                rateLimiter.check(`contest-register:${session.user.id}`, 60, 20);
+                await rateLimiter.check(`contest-register:${session.user.id}`, 60, 20);
                 const body = await readJsonBody(req, 16 * 1024);
                 if (Object.keys(body).length) domain.fail('UNEXPECTED_FIELD', 400);
                 const result = await service.registerContest(session.domainId, match[1], session.user);
@@ -557,14 +639,14 @@ export function createApp(options: AppOptions = {}) {
             }
 
             if (method === 'POST' && (match = /^\/contests\/([^/]+)\/clarifications$/.exec(path))) {
-                rateLimiter.check(`contest-clarify:${session.user.id}`, 60, 10);
+                await rateLimiter.check(`contest-clarify:${session.user.id}`, 60, 10);
                 const body = await readJsonBody(req, 16 * 1024);
                 const result = await service.createClarification(session.domainId, match[1], session.user, body);
                 return sendJson(res, 201, result, baseHeaders);
             }
 
             if (method === 'POST' && (match = /^\/contests\/([^/]+)\/clarifications\/([^/]+)\/answer$/.exec(path))) {
-                rateLimiter.check(`contest-answer:${session.user.id}`, 60, 20);
+                await rateLimiter.check(`contest-answer:${session.user.id}`, 60, 20);
                 const body = await readJsonBody(req, 16 * 1024);
                 const result = await service.answerClarification(session.domainId, match[1], match[2], session.user, body);
                 return sendJson(res, 200, result, baseHeaders);
@@ -635,7 +717,7 @@ export function createApp(options: AppOptions = {}) {
 
             if (method === 'POST' && (path === '/submissions' || path === '/runs')) {
                 requirePerm(session.user.permissions.submit);
-                rateLimiter.check(`submit:${session.user.id}`, 60, 20);
+                await rateLimiter.check(`submit:${session.user.id}`, 60, 20);
                 const body = await readJsonBody(req, 512 * 1024);
                 await authorizeProblem(positiveInt(body.problemId, 'PROBLEM_ID'), session.user);
                 const purpose = path === '/runs' ? 'run' : 'submit';
@@ -656,7 +738,7 @@ export function createApp(options: AppOptions = {}) {
             }
 
             if (method === 'POST' && (match = /^\/submissions\/([^/]+)\/cancel$/.exec(path))) {
-                rateLimiter.check(`cancel:${session.user.id}`, 60, 30);
+                await rateLimiter.check(`cancel:${session.user.id}`, 60, 30);
                 const rid = match[1];
                 const staff = session.user.permissions.rejudge;
                 const record = await service.getRecord(session.domainId, rid, session.user.id, staff);
@@ -667,7 +749,7 @@ export function createApp(options: AppOptions = {}) {
 
             if (method === 'POST' && (match = /^\/admin\/submissions\/([^/]+)\/rejudge$/.exec(path))) {
                 requirePerm(session.user.permissions.rejudge);
-                rateLimiter.check(`rejudge:${session.user.id}`, 60, 10);
+                await rateLimiter.check(`rejudge:${session.user.id}`, 60, 10);
                 const body = await readJsonBody(req, 16 * 1024);
                 if (Object.keys(body).some((k) => k !== 'revisionId')) domain.fail('UNEXPECTED_FIELD', 400);
                 const rid = match[1];
@@ -679,7 +761,7 @@ export function createApp(options: AppOptions = {}) {
 
             if (method === 'POST' && (match = /^\/admin\/users\/(\d+)\/status$/.exec(path))) {
                 requirePerm(session.user.permissions.rejudge);
-                rateLimiter.check(`admin-user-status:${session.user.id}`, 60, 30);
+                await rateLimiter.check(`admin-user-status:${session.user.id}`, 60, 30);
                 const body = await readJsonBody(req, 4 * 1024);
                 if (Object.keys(body).some((k) => k !== 'status' && k !== 'reason')) domain.fail('UNEXPECTED_FIELD', 400);
                 if ('reason' in body && (typeof body.reason !== 'string' || !body.reason.length || body.reason.length > 200 || Array.from(body.reason).some((ch: string) => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127))) domain.fail('INVALID_BODY', 400);
@@ -723,7 +805,7 @@ export function createApp(options: AppOptions = {}) {
             // Authoring routes
             if (method === 'POST' && path === '/authoring/problems') {
                 requirePerm(session.user.permissions.author && session.user.permissions.readProblemData);
-                rateLimiter.check(`author:${session.user.id}`, 60, 10);
+                await rateLimiter.check(`author:${session.user.id}`, 60, 10);
                 const body = await readJsonBody(req, 5 * 1024 * 1024);
                 if (Object.keys(body).some((k) => k !== 'manifest')) domain.fail('UNEXPECTED_FIELD', 400);
                 const manifest = domain.validateManifest(body.manifest);
@@ -743,7 +825,7 @@ export function createApp(options: AppOptions = {}) {
 
             if (method === 'POST' && (match = /^\/authoring\/problems\/([^/]+)\/revisions$/.exec(path))) {
                 const pdoc = await authorizePrivateProblem(match[1], session.user);
-                rateLimiter.check(`author:${session.user.id}`, 60, 10);
+                await rateLimiter.check(`author:${session.user.id}`, 60, 10);
                 const body = await readJsonBody(req, 5 * 1024 * 1024);
                 if (Object.keys(body).some((k) => k !== 'manifest')) domain.fail('UNEXPECTED_FIELD', 400);
                 const result = await service.createDraft(
@@ -757,7 +839,7 @@ export function createApp(options: AppOptions = {}) {
 
             if (method === 'POST' && (match = /^\/authoring\/problems\/([^/]+)\/import$/.exec(path))) {
                 const pdoc = await authorizePrivateProblem(match[1], session.user);
-                rateLimiter.check(`author:${session.user.id}`, 60, 10);
+                await rateLimiter.check(`author:${session.user.id}`, 60, 10);
                 const body = await readJsonBody(req, 12 * 1024 * 1024);
                 let manifest: any;
                 if (Object.keys(body).length === 1 && body.manifest) {
@@ -813,7 +895,7 @@ export function createApp(options: AppOptions = {}) {
                 (match = /^\/authoring\/problems\/([^/]+)\/revisions\/([^/]+)\/validate$/.exec(path))
             ) {
                 const pdoc = await authorizePrivateProblem(match[1], session.user);
-                rateLimiter.check(`author:${session.user.id}`, 60, 10);
+                await rateLimiter.check(`author:${session.user.id}`, 60, 10);
                 const result = await service.validateDraft(
                     session.domainId,
                     pdoc.docId,
@@ -829,7 +911,7 @@ export function createApp(options: AppOptions = {}) {
             ) {
                 const pdoc = await authorizePrivateProblem(match[1], session.user);
                 requirePerm(session.user.permissions.publish);
-                rateLimiter.check(`author:${session.user.id}`, 60, 10);
+                await rateLimiter.check(`author:${session.user.id}`, 60, 10);
                 const result = await service.publish(
                     session.domainId,
                     pdoc.docId,
