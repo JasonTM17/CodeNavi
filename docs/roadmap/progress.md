@@ -74,7 +74,7 @@ Detailed evidence: `docs/audit/auth-slice-verification.md`; queue slice evidence
 | --- | --- | --- |
 | 67 seeded problems | VERIFIED locally | 20 algorithm, 20 SQL, 12 system design, 15 design patterns; E2E catalog checks plus native SQL reference/mutant validation on both dialects |
 | Content expansion beyond seed corpus | MISSING | authoring pipeline exists but no scaled validated corpus yet |
-| Live contest operations at scale | PARTIAL | real E2E contest flow; scale/freeze/rejudge operations need drills |
+| Live contest operations at scale | VERIFIED locally | 16-participant scale drill on real Mongo: concurrent registrations and queue-executed scripted submissions across 3 problems, exact full/frozen scoreboard equality against an independent ICPC oracle recomputed from authoritative records (solved/penalty/lastAcceptedAt ordering), freeze cutoff proven decisive with records on both sides; rejudge-in-contest flows into the record-derived projection with exact oracle equality post-rejudge and a decisive +1 solved delta |
 
 ## Out of scope / explicit non-claims
 
