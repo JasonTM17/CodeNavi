@@ -73,6 +73,7 @@ export function renderAuthView(main) {
         const submit = el('button', { type: 'submit', class: 'cn-button primary' });
         const toggle = button('', () => {
             mode.value = mode.value === 'login' ? 'register' : 'login';
+            notice('');
             renderForm();
         });
         const form = el('form', {
@@ -81,6 +82,17 @@ export function renderAuthView(main) {
                 event.preventDefault();
                 submit.disabled = true;
                 try {
+                    if (mode.value === 'forgot') {
+                        notice('');
+                        try {
+                            await api('/auth/password/forgot', { username: username.value });
+                            notice(t('Nếu tài khoản tồn tại, hướng dẫn đặt lại mật khẩu đã được gửi.', 'If the account exists, password reset instructions have been sent.'));
+                        } catch (error) {
+                            notice(errorMessage(error), true);
+                        }
+                        submit.disabled = false;
+                        return;
+                    }
                     if (mode.value === 'login') {
                         await run('/auth/login', { username: username.value, password: password.value }, ['Đăng nhập thành công.', 'Signed in successfully.']);
                     } else {
@@ -96,17 +108,24 @@ export function renderAuthView(main) {
             },
         });
 
+        const forgotToggle = button(t('Quên mật khẩu?', 'Forgot password?'), () => {
+            mode.value = 'forgot';
+            renderForm();
+        }, true);
         function renderForm() {
             const register = mode.value === 'register';
-            submit.textContent = register ? t('Tạo tài khoản', 'Create account') : t('Đăng nhập', 'Sign in');
-            toggle.textContent = register
+            const forgot = mode.value === 'forgot';
+            submit.textContent = forgot
+                ? t('Gửi hướng dẫn đặt lại', 'Send reset instructions')
+                : register ? t('Tạo tài khoản', 'Create account') : t('Đăng nhập', 'Sign in');
+            toggle.textContent = register || forgot
                 ? t('Đã có tài khoản? Đăng nhập', 'Already have an account? Sign in')
                 : t('Chưa có tài khoản? Đăng ký', 'Need an account? Register');
             form.replaceChildren(
                 field(t('Tên đăng nhập', 'Username'), username),
                 register ? field(t('Tên hiển thị', 'Display name'), displayName) : null,
-                register ? field(t('Mật khẩu mới (tối thiểu 12 ký tự)', 'New password (minimum 12 characters)'), newPassword) : field(t('Mật khẩu', 'Password'), password),
-                el('div', { class: 'cn-form-actions' }, [submit, toggle]),
+                forgot ? null : register ? field(t('Mật khẩu mới (tối thiểu 12 ký tự)', 'New password (minimum 12 characters)'), newPassword) : field(t('Mật khẩu', 'Password'), password),
+                el('div', { class: 'cn-form-actions' }, [submit, toggle, !register && !forgot ? forgotToggle : null]),
             );
         }
         renderForm();
@@ -165,7 +184,41 @@ export function renderAuthView(main) {
         );
     }
 
-    api('/session').then((session) => {
+    function renderReset(token) {
+        const newPassword = input('password', 'new-password');
+        newPassword.minLength = 12;
+        const submit = el('button', { type: 'submit', class: 'cn-button primary', text: t('Đặt lại mật khẩu', 'Reset password') });
+        const form = el('form', {
+            class: 'cn-form cn-auth-form',
+            onsubmit: async (event) => {
+                event.preventDefault();
+                submit.disabled = true;
+                notice('');
+                try {
+                    await api('/auth/password/reset', { token, password: newPassword.value });
+                    notice(t('Mật khẩu đã được đặt lại. Hãy đăng nhập bằng mật khẩu mới.', 'Password has been reset. Sign in with your new password.'));
+                    setTimeout(() => { location.replace(`${base}/account`); }, 1200);
+                } catch (error) {
+                    notice(errorMessage(error), true);
+                    submit.disabled = false;
+                }
+            },
+        }, [
+            field(t('Mật khẩu mới (tối thiểu 12 ký tự)', 'New password (minimum 12 characters)'), newPassword),
+            el('div', { class: 'cn-form-actions' }, [submit]),
+        ]);
+        card.replaceChildren(
+            el('h2', { text: t('Đặt lại mật khẩu', 'Reset password') }),
+            el('p', { class: 'cn-muted', text: t('Liên kết đặt lại chỉ dùng được một lần và hết hạn sau 30 phút.', 'The reset link is single-use and expires after 30 minutes.') }),
+            form,
+        );
+    }
+
+    const resetToken = new URLSearchParams(location.search).get('reset');
+    if (resetToken && /^[a-f0-9]{64}$/.test(resetToken)) {
+        history.replaceState(null, '', `${base}/account`);
+        renderReset(resetToken);
+    } else api('/session').then((session) => {
         if (disposed.value) return;
         if (session.user) renderSignedIn(session.user);
         else renderSignedOut();

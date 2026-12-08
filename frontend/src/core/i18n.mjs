@@ -137,6 +137,10 @@ export function errorMessage(e) {
         ),
         CONTEST_NOT_RUNNING: t('Clarification chỉ mở khi contest đang diễn ra.', 'Clarifications open only while the contest is running.'),
         CLARIFICATION_NOT_FOUND: t('Clarification không tồn tại.', 'Clarification not found.'),
+        INVALID_RESET_TOKEN: t(
+            'Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.',
+            'The password reset link is invalid or has expired.',
+        ),
         INVALID_CLARIFICATION_BODY: t('Nội dung clarification không hợp lệ.', 'The clarification body is invalid.'),
         INVALID_CLARIFICATION_ANSWER: t('Câu trả lời clarification không hợp lệ.', 'The clarification answer is invalid.'),
         CLARIFICATION_ALREADY_ANSWERED: t('Clarification này đã được trả lời.', 'This clarification has already been answered.'),
