@@ -39,7 +39,7 @@ Detailed evidence: `docs/audit/auth-slice-verification.md`; queue slice evidence
 | `/readyz` readiness | VERIFIED locally | Mongo 200 path plus dependency-loss 503 drill |
 | `/account` UX | VERIFIED | 51/51 E2E includes register/password rotation/login/logout at desktop and 390px, safe internal `?next=` post-auth redirects, and external-target fallback to `/history` |
 | Account suspension administration | VERIFIED locally | admin endpoint suspends/reactivates learner accounts with session revocation, login blocking, idempotent replay, self-targeting and admin-immutability fences in HTTP regression |
-| Full production identity | PARTIAL | suspension + password reset + email verification verified locally end-to-end incl. browser UI flows (dev-local/hook delivery, no SMTP); still missing OAuth/OIDC, full seven-role matrix, production SMTP delivery |
+| Full production identity | PARTIAL | suspension + password reset + email verification + OIDC verified locally end-to-end (OIDC: RSA-signed mock-provider drill covering PKCE/state/nonce/signature/replay/login-CSRF plus account UI wiring; dev-local/hook delivery, no SMTP); still missing external-provider OIDC integration evidence, full seven-role matrix, production SMTP delivery |
 
 ## Judging pillars
 
