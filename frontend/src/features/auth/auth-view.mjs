@@ -175,10 +175,64 @@ export function renderAuthView(main) {
             field(t('Mật khẩu mới (tối thiểu 12 ký tự)', 'New password (minimum 12 characters)'), newPassword),
             el('div', { class: 'cn-form-actions' }, [change]),
         ]);
+        const emailInput = input('email', 'email');
+        emailInput.required = true;
+        emailInput.maxLength = 254;
+        const emailStatus = el('p', { class: 'cn-muted' });
+        const emailSave = el('button', { type: 'submit', class: 'cn-button', text: t('Lưu email', 'Save email') });
+        const verifySend = button(t('Gửi email xác nhận', 'Send verification email'), async () => {
+            verifySend.disabled = true;
+            notice('');
+            try {
+                const result = await api('/auth/email/verify/request', {});
+                notice(result.deliverable
+                    ? t('Liên kết xác nhận đã được gửi tới email của bạn.', 'A verification link has been sent to your email.')
+                    : t('Chưa thể gửi xác nhận — hãy lưu email trước.', 'Verification cannot be sent yet — save an email first.'), !result.deliverable);
+            } catch (error) {
+                notice(errorMessage(error), true);
+            } finally {
+                verifySend.disabled = false;
+            }
+        }, true);
+        function renderEmailStatus(status) {
+            emailInput.value = status.email || '';
+            emailStatus.textContent = status.email
+                ? status.verified
+                    ? t('Email đã được xác nhận.', 'Email is verified.')
+                    : t('Email chưa được xác nhận.', 'Email is not verified yet.')
+                : t('Chưa có email nào cho tài khoản này.', 'No email is set for this account.');
+        }
+        const emailForm = el('form', {
+            class: 'cn-form cn-auth-form',
+            onsubmit: async (event) => {
+                event.preventDefault();
+                emailSave.disabled = true;
+                notice('');
+                try {
+                    await api('/auth/email/update', { email: emailInput.value });
+                    const fresh = await api('/auth/email/status');
+                    renderEmailStatus(fresh);
+                    notice(t('Email đã được lưu.', 'Email saved.'));
+                } catch (error) {
+                    notice(errorMessage(error), true);
+                } finally {
+                    emailSave.disabled = false;
+                }
+            },
+        }, [
+            field(t('Email khôi phục', 'Recovery email'), emailInput),
+            el('div', { class: 'cn-form-actions' }, [emailSave, verifySend]),
+        ]);
+        api('/auth/email/status').then((status) => {
+            if (!disposed.value) renderEmailStatus(status);
+        }).catch(() => {});
         card.replaceChildren(
             el('h2', { text: user.name }),
             el('p', { class: 'cn-muted', text: t('Tài khoản đang đăng nhập.', 'This account is signed in.') }),
             el('div', { class: 'cn-form-actions' }, [logout]),
+            el('h3', { text: t('Email khôi phục', 'Recovery email') }),
+            emailStatus,
+            emailForm,
             el('h3', { text: t('Bảo mật mật khẩu', 'Password security') }),
             passwordForm,
         );
@@ -214,8 +268,34 @@ export function renderAuthView(main) {
         );
     }
 
-    const resetToken = new URLSearchParams(location.search).get('reset');
-    if (resetToken && /^[a-f0-9]{64}$/.test(resetToken)) {
+    function renderVerify(token) {
+        const statusLine = el('p', { class: 'cn-muted', text: t('Đang xác nhận email…', 'Verifying email…') });
+        const back = el('button', {
+            type: 'button',
+            class: 'cn-button',
+            text: t('Về trang tài khoản', 'Back to account'),
+            onclick: () => location.reload(),
+        });
+        card.replaceChildren(
+            el('h2', { text: t('Xác nhận email', 'Email verification') }),
+            statusLine,
+            el('div', { class: 'cn-form-actions' }, [back]),
+        );
+        api('/auth/email/verify', { token }).then(() => {
+            if (disposed.value) return;
+            statusLine.textContent = t('Email đã được xác nhận thành công.', 'Email verified successfully.');
+        }).catch((error) => {
+            if (!disposed.value) statusLine.textContent = errorMessage(error);
+        });
+    }
+
+    const params = new URLSearchParams(location.search);
+    const resetToken = params.get('reset');
+    const verifyToken = params.get('verify');
+    if (verifyToken && /^[a-f0-9]{64}$/.test(verifyToken)) {
+        history.replaceState(null, '', `${base}/account`);
+        renderVerify(verifyToken);
+    } else if (resetToken && /^[a-f0-9]{64}$/.test(resetToken)) {
         history.replaceState(null, '', `${base}/account`);
         renderReset(resetToken);
     } else api('/session').then((session) => {

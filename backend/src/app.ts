@@ -343,6 +343,12 @@ export function createApp(options: AppOptions = {}) {
                 return sendJson(res, 200, { ok: true }, baseHeaders);
             }
 
+            if (method === 'GET' && path === '/auth/email/status') {
+                requireSignedIn(session.user);
+                const status = await auth.getEmailStatus(domainId, session.user.id);
+                return sendJson(res, 200, status, baseHeaders);
+            }
+
             if (method === 'POST' && path === '/auth/email/update') {
                 requireSignedIn(session.user);
                 const body = await readJsonBody(req, 4 * 1024);

@@ -275,6 +275,12 @@ export class AuthService {
         return { uid: targetUid, status, changed: true };
     }
 
+    async getEmailStatus(domainId: string, uid: number): Promise<{ email: string | null, verified: boolean }> {
+        const account = await this.users.findOne({ domainId, uid });
+        if (!account) return { email: null, verified: false };
+        return { email: account.email || null, verified: Boolean(account.email && account.emailVerifiedAt) };
+    }
+
     async updateEmail(domainId: string, uid: number, input: any): Promise<{ updated: true }> {
         const email = validateOptionalEmail(input?.email);
         if (!email) throw Object.assign(new Error('INVALID_EMAIL'), { code: 'INVALID_EMAIL', status: 400 });
