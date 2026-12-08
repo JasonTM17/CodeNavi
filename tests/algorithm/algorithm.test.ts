@@ -13,7 +13,7 @@ import {
     stringifyWire,
 } from '../../packages/judge-algorithm/src/index.ts';
 import type { AlgorithmSpec, TypeSpec } from '../../packages/judge-algorithm/src/index.ts';
-import { createAlgorithmExecutor, GoJudgeClient } from '../../apps/api/src/modules/judges/algorithm-executor.ts';
+import { createAlgorithmExecutor, GoJudgeClient } from '../../apps/api/src/executors/algorithm-executor.ts';
 
 const spec: AlgorithmSpec = {
     version: 1,

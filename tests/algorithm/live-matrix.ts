@@ -16,8 +16,8 @@ import {
     GoJudgeClient,
     createAlgorithmExecutor,
     SandboxExecutionError,
-} from '../../apps/api/src/modules/judges/algorithm-executor.ts';
-import type { ExecutionLimits } from '../../apps/api/src/modules/judges/algorithm-executor.ts';
+} from '../../apps/api/src/executors/algorithm-executor.ts';
+import type { ExecutionLimits } from '../../apps/api/src/executors/algorithm-executor.ts';
 
 const endpoint = process.env.GO_JUDGE_URL;
 if (!endpoint) {

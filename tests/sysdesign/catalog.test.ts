@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
-import { createSysDesignExecutor } from '../../apps/api/src/modules/judges/sysdesign-executor.ts';
+import { createSysDesignExecutor } from '../../apps/api/src/executors/sysdesign-executor.ts';
 
 const require = createRequire(import.meta.url);
 const root = resolve(import.meta.dirname, '../..');

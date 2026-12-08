@@ -12,16 +12,16 @@
     "allowJs": true,
     "resolveJsonModule": true,
     "composite": true,
-    "outDir": "../.cache/ts-out/backend",
-    "tsBuildInfoFile": "../.cache/ts-out/backend/build.tsbuildinfo",
+    "outDir": "../../.cache/ts-out/apps-api",
+    "tsBuildInfoFile": "../../.cache/ts-out/apps-api/build.tsbuildinfo",
     "rootDir": "src",
     "skipLibCheck": true
   },
   "references": [
-    { "path": "../packages/contracts" },
-    { "path": "../packages/judge-algorithm" },
-    { "path": "../packages/judge-sysdesign" },
-    { "path": "../packages/judge-patterns" }
+    { "path": "../../packages/contracts" },
+    { "path": "../../packages/judge-algorithm" },
+    { "path": "../../packages/judge-sysdesign" },
+    { "path": "../../packages/judge-patterns" }
   ],
   "include": ["src/**/*.ts"]
 }

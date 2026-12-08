@@ -1,7 +1,7 @@
 # Database Inventory
 
-Evidence source: `apps/api/src/modules/core/codenavi-service.ts`,
-`apps/api/src/modules/core/auth-service.ts`, and `apps/api/src/repositories/store.ts` in the
+Evidence source: `apps/api/src/application/codenavi-service.ts`,
+`apps/api/src/contexts/identity/auth-service.ts`, and `apps/api/src/platform/store.ts` in the
 current working tree. This is an inventory of the standalone monorepo, not stale Hydro docs.
 
 ## Store implementations
@@ -13,26 +13,36 @@ current working tree. This is an inventory of the standalone monorepo, not stale
 
 ## Authoritative collections
 
-| Collection | Purpose | Indexes declared in source |
-| --- | --- | --- |
-| `problems` | Problem documents visible through catalog and ownership rules | unique `{domainId:1, docId:1}` |
-| `bookmarks` | Per-user problem bookmarks | unique `{domainId:1, pid:1, uid:1}` |
-| `records` | Submission/run records and public/private result projections | `{domainId:1, uid:1, codenavi.createdAt:-1}`; `{codenavi.lifecycle:1, codenavi.leaseUntil:1}`; `{domainId:1, codenavi.purpose:1, pid:1, codenavi.createdAt:1}`; `{domainId:1, codenavi.purpose:1, codenavi.lifecycle:1, codenavi.createdAt:1, _id:1}` |
-| `record.histories` | Record history/audit projection | none declared in `initialize()` |
-| `tasks` | Trusted judge queue tasks with exact capability routing fields (`capabilityKey`, `executorVersion`, `runtimeDigest`) | `{type:1, status:1, priority:1, createdAt:1}`; `{type:1, status:1, capabilityKey:1, priority:1, createdAt:1}` |
-| `codenavi.revisions` | Immutable problem revisions and validation state | `{domainId:1, problemId:1, createdAt:-1}` plus the revision cursor unique index declared in source |
-| `codenavi.publications` | Current published revision pointer per problem | unique `{domainId:1, problemId:1}` |
-| `codenavi.operations` | Idempotency/recovery operations | unique `{domainId:1, uid:1, purpose:1, keyHash:1}`; `{readyAt:1, createdAt:1}` |
-| `codenavi.admission.locks` | Singleton distributed admission lease lock | TTL `{expiresAt:1}` with `expireAfterSeconds:0` |
-| `codenavi.executor.capabilities` | Shared executor capability registry heartbeats for cross-process admission and exact routing | unique `{key:1, instanceId:1}`; TTL `{expiresAt:1}` with `expireAfterSeconds:0`; `{key:1, expiresAt:1}` |
-| `codenavi.audit` | Audit event log | `{domainId:1, createdAt:-1}` |
-| `codenavi.contests` | Contest definitions/state | `{domainId:1, status:1, startAt:-1}` |
-| `codenavi.contest.registrations` | Contest participation | unique `{domainId:1, contestId:1, uid:1}`; `{domainId:1, contestId:1, joinedAt:1}` |
-| `codenavi.contest.clarifications` | Contest clarification Q&A | `{domainId:1, contestId:1, createdAt:-1}` |
-| `codenavi.user.profiles` | User profile/progress touch cache backing store | unique `{domainId:1, uid:1}` |
-| `codenavi.auth.users` | Real local accounts | unique `{domainId:1, username:1}`; unique `{domainId:1, uid:1}` |
-| `codenavi.auth.sessions` | Server-side sessions keyed by HMAC(session id) | `{domainId:1, uid:1}`; TTL `{expiresAt:1}` with `expireAfterSeconds:0` on MongoDB |
-| `codenavi.auth.counters` | Atomic uid allocation per domain | `_id` uniqueness; updated through upsert-aware atomic `findOneAndUpdate` |
+One owning context per collection, enforced by the data-ownership half of `infra/scripts/boundaries.mjs`
+against `DATA_OWNERSHIP`; the gate also fails if this table disagrees with that inventory row for row, so
+the list an extractor copies from cannot drift from the list the build protects. Extracting a context means
+migrating exactly its rows into its own database.
+
+| Collection | Owning context | Purpose | Indexes declared in source |
+| --- | --- | --- | --- |
+| `problems` | catalog | Problem documents visible through catalog and ownership rules | unique `{domainId:1, docId:1}` |
+| `bookmarks` | catalog | Per-user problem bookmarks | unique `{domainId:1, pid:1, uid:1}` |
+| `records` | submission | Submission/run records and public/private result projections | `{domainId:1, uid:1, codenavi.createdAt:-1}`; `{codenavi.lifecycle:1, codenavi.leaseUntil:1}`; `{domainId:1, codenavi.purpose:1, pid:1, codenavi.createdAt:1}`; `{domainId:1, codenavi.purpose:1, codenavi.lifecycle:1, codenavi.createdAt:1, _id:1}` |
+| `record.histories` | submission | Record history/audit projection | none declared in `initialize()` |
+| `tasks` | judging | Trusted judge queue tasks with exact capability routing fields (`capabilityKey`, `executorVersion`, `runtimeDigest`) | `{type:1, status:1, priority:1, createdAt:1}`; `{type:1, status:1, capabilityKey:1, priority:1, createdAt:1}` |
+| `codenavi.revisions` | authoring | Immutable problem revisions and validation state | `{domainId:1, problemId:1, createdAt:-1}` plus the revision cursor unique index declared in source |
+| `codenavi.publications` | authoring | Current published revision pointer per problem | unique `{domainId:1, problemId:1}` |
+| `codenavi.operations` | submission | Idempotency/recovery operations | unique `{domainId:1, uid:1, purpose:1, keyHash:1}`; `{readyAt:1, createdAt:1}` |
+| `codenavi.admission.locks` | submission | Singleton distributed admission lease lock | TTL `{expiresAt:1}` with `expireAfterSeconds:0` |
+| `codenavi.executor.capabilities` | judging | Shared executor capability registry heartbeats for cross-process admission and exact routing | unique `{key:1, instanceId:1}`; TTL `{expiresAt:1}` with `expireAfterSeconds:0`; `{key:1, expiresAt:1}` |
+| `codenavi.audit` | audit | Audit event log | `{domainId:1, createdAt:-1}` |
+| `codenavi.contests` | contest | Contest definitions/state | `{domainId:1, status:1, startAt:-1}` |
+| `codenavi.contest.registrations` | contest | Contest participation | unique `{domainId:1, contestId:1, uid:1}`; `{domainId:1, contestId:1, joinedAt:1}` |
+| `codenavi.contest.clarifications` | contest | Contest clarification Q&A | `{domainId:1, contestId:1, createdAt:-1}` |
+| `codenavi.user.profiles` | leaderboard | User profile/progress touch cache backing store | unique `{domainId:1, uid:1}` |
+| `codenavi.auth.users` | identity | Real local accounts | unique `{domainId:1, username:1}`; unique `{domainId:1, uid:1}` |
+| `codenavi.auth.sessions` | identity | Server-side sessions keyed by HMAC(session id) | `{domainId:1, uid:1}`; TTL `{expiresAt:1}` with `expireAfterSeconds:0` on MongoDB |
+| `codenavi.auth.counters` | identity | Atomic uid allocation per domain | `_id` uniqueness; updated through upsert-aware atomic `findOneAndUpdate` |
+
+`codenavi.contest_registrations` (underscore) appears in no row above and has no writer left anywhere in
+the tree: it belonged to the pre-standalone contest module that ADR 0009's reachability gate found and the
+owner later merged away. The name is recorded here because a dotted-versus-underscore typo is the cheapest
+way for a future extraction to grow a phantom table.
 
 ## Inventory observations
 

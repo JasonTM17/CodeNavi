@@ -8,8 +8,8 @@ import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createRequire } from 'node:module';
 import { MongoClient } from 'mongodb';
-import { MongoStore, ObjectId } from '../../apps/api/src/repositories/store.ts';
-import { CodeNaviService } from '../../apps/api/src/modules/core/codenavi-service.ts';
+import { MongoStore, ObjectId } from '../../apps/api/src/platform/store.ts';
+import { CodeNaviService } from '../../apps/api/src/application/codenavi-service.ts';
 import { STATUS } from '../../apps/api/src/domain/constants.ts';
 
 const require = createRequire(import.meta.url);

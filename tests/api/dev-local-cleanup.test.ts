@@ -11,9 +11,9 @@ import {
     createDevLocalAlgorithmPort,
     DEV_ALGORITHM_DIGEST,
     type ExecutionLimits,
-} from '../../apps/api/src/modules/judges/algorithm-executor.ts';
-import { MemoryStore } from '../../apps/api/src/repositories/store.ts';
-import { CodeNaviService } from '../../apps/api/src/modules/core/codenavi-service.ts';
+} from '../../apps/api/src/executors/algorithm-executor.ts';
+import { MemoryStore } from '../../apps/api/src/platform/store.ts';
+import { CodeNaviService } from '../../apps/api/src/application/codenavi-service.ts';
 
 
 const require = createRequire(import.meta.url);

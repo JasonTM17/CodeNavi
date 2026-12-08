@@ -1,7 +1,7 @@
 # CodeNavi — Current Architecture (as implemented in this workspace)
 
 Standalone full-stack monorepo: Node.js 24 native TypeScript backend (`node:http`, no web
-framework), modular ESM apps/web, Python SQL worker, 67 seeded problems. The intended
+framework), modular ESM frontend, Python SQL worker, 67 seeded problems. The intended
 trust boundary is that untrusted execution never runs in the web process; certified
 production isolation for algorithm/SQL/pattern execution is still incomplete.
 
@@ -14,19 +14,21 @@ Browser (apps/web/ ESM: main.mjs, sysdesign-canvas, pattern-studio, auth-view)
 apps/api/src/app.ts  createApp(): node:http server
   ├─ /readyz            → store.ping() (503 STORE_NOT_READY on failure)
   ├─ central security headers + request id before routing
-  ├─ /codenavi/api/v1/* → handleApi (session, CSRF, same-origin, expiring rate buckets)
+  ├─ /codenavi/api/v1/* → createApiRouter (transport/api-context.ts): session, CSRF, same-origin,
+  │                        expiring rate buckets, then first-match-wins over the context handlers
   ├─ /auth/register|login|logout|password/change → AuthService (R1 local)
-  └─ static apps/web    → staticSecurityHeaders() + X-Request-Id on every response
+  └─ static frontend    → staticSecurityHeaders() + X-Request-Id on every response
   ▼
-CodeNaviService (modules/core/codenavi-service.ts)
-  ├─ process-local executor registry: capabilities Map<"mode:runtime", Executor>
+CodeNaviService (application/codenavi-service.ts — composition root, thin delegation only)
+  ├─ eight bounded contexts under contexts/, one directory per future service
+  ├─ shared Mongo-backed capability registry: codenavi.executor.capabilities (+ local Map mirror)
   ├─ in-process worker: drainQueue() atomically claims tasks by priority then FIFO (concurrency 1–8) + 5 s reconcile()
   ├─ lease/heartbeat fencing: generation, attemptId, leaseHash/leaseUntil, sequence
   ├─ finalizer: fences wrong attempt / expired lease / stale sequence; cleanupPending blocks rejudge
   ├─ admission: Mongo-backed global lease lock serializes quota checks + durable operation insert
   └─ idempotency operations: unique (domain,uid,purpose,keyHash), fingerprint, recovery
   ▼
-Store (repositories/store.ts): MemoryStore (dev) | MongoStore (prod)
+Store (platform/store.ts): MemoryStore (dev) | MongoStore (prod)
   └─ collections: problems, bookmarks, records, tasks(queue), codenavi.revisions,
      codenavi.publications, codenavi.operations, codenavi.admission.locks, codenavi.audit, codenavi.contests,
      codenavi.contest.registrations, codenavi.contest.clarifications, codenavi.user.profiles,
@@ -38,11 +40,117 @@ Executors (registered at start(), all must be verified + cancellationSafe + sha2
   └─ system_design → in-process deterministic simulator (self-attestation at startup)
 ```
 
+### Process roles (today)
+
+One codebase and one image serve three roles, chosen by `CODENAVI_ROLE`. `all` is the default and is
+what has always run; `http` + `worker` is the same code split across two processes, proven end to end
+by `tests/api/role-split.integration.ts`.
+
+```mermaid
+flowchart LR
+  GW[gateway] -->|HTTP| HTTP["role=http · apps/api/src/main.ts"]
+  HTTP --> SVC1[CodeNaviService<br/>judgeRoster: false]
+  W["role=worker · apps/api/src/worker.ts"] --> SVC2[CodeNaviService<br/>worker: true]
+  SVC1 -->|"admits on shared capability"| REG[(codenavi.executor.capabilities<br/>heartbeat + TTL)]
+  SVC1 -->|enqueue lease-checked work| Q[(judge queue)]
+  SVC2 -->|"register + heartbeat"| REG
+  SVC2 -->|"claim on exact route"| Q
+  SVC2 --> EXEC[executors]
+```
+
+| Role | Inbound port | Session secret | Registers executors | Claims queue work | Seeds catalog |
+| --- | --- | --- | --- | --- | --- |
+| `all` | yes | required | yes | yes | yes (dev) |
+| `http` | yes | required | no | no | yes, certified from the registry |
+| `worker` | none | never read | yes | yes | no |
+
+The single composition seam is `bootstrap/runtime-config.ts` (env → role), `bootstrap/judge-runtime.ts`
+(one executor roster, drainable) and the shared registry the admission path already trusts. The judging
+tier carries no port and no signing key, which is the privilege difference that makes the future
+extraction worth doing.
+
+## Module topology (today)
+
+The repository is a modular monolith: one API image that runs as a single process by default and as
+two roles when the split is exercised, organised so each capability is a separable unit. See
+`docs/adr/0009-modular-monolith-service-boundaries.md` for the rules and the extraction order.
+
+```mermaid
+graph LR
+    subgraph deploy["Deployable units"]
+        WEB["apps/web — ESM SPA"]
+        API["apps/api — node:http (role=all|http)"]
+        DISP["apps/api — judging only, no port (role=worker: src/worker.ts)"]
+        SQL["workers/sql — Python"]
+    end
+    subgraph api["apps/api/src"]
+        EDGE["main.ts / worker.ts / app.ts"]
+        APP["application/ — composition root"]
+        TR["transport/ — ApiContext"]
+        BOOT["bootstrap/ — runtime config, judge roster, dev seeding"]
+        CTX["contexts/ — identity, catalog, authoring, submission, judging, leaderboard, contest, audit"]
+        EXE["executors/"]
+        KER["platform/ + domain/"]
+    end
+    PKG["packages/ — contracts, judge-algorithm, judge-patterns, judge-sysdesign"]
+    CONTENT["content/problems — manifests only"]
+
+    WEB -- "HTTP + cookie session" --> API
+    API --> SQL
+    DISP --> SQL
+    EDGE --> APP
+    EDGE --> TR
+    BOOT --> APP
+    APP --> CTX
+    APP --> EXE
+    TR --> APP
+    CTX -- "http.ts only" --> TR
+    CTX -- "ports" --> KER
+    EXE --> KER
+    CTX --> PKG
+    EXE --> PKG
+    CONTENT --> APP
+```
+
+`npm run check` runs two enforcement scripts. `infra/scripts/boundaries.mjs` fails the build on any
+arrow in that graph that ADR 0009 forbids — cross-context imports, contexts reaching the composition
+root, libraries depending on a deployable unit, or the SPA importing server source — and on three more
+things the graph cannot see: a module under `apps/api/src` that no production entrypoint reaches, a
+collection opened by a second context, and a published table (the ADR rule list or the datastore inventory)
+that no longer matches the inventory it documents. Two
+practice-shell exemptions are declared there with removal conditions.
+`infra/scripts/check-doc-links.mjs` then fails the build when any shipped document links to a file
+that is not there or names a path under the current taxonomy that does not exist; dated records are
+exempt only when they declare `<!-- layout: historical -->`, so documentation cannot drift into
+describing a layout the code no longer has.
+
+The browser app mirrors the same taxonomy: `apps/web/src/features/` has one directory per
+bounded context, and the shared layers sit beside it as siblings — `core/` (infrastructure:
+DOM, i18n, api, state), `components/` (UI rendered by more than one feature, e.g.
+`profile-strip.mjs`) and `domain/` (pure client rules, e.g. `engagement.mjs`). A module used
+by two features must live in `components/` or `domain/`, because `web-feature-no-siblings`
+forbids one feature importing another.
+
 ## Key current properties
 
 - **Single-process deployment**: HTTP API + author validation + trusted queue dispatcher
   co-located (`worker=true`). Capabilities are process-local; a split web/dispatcher
   deployment is NOT operational without a shared registry (not built).
+- **Extractable boundaries, gated**: no context imports another context, the composition
+  root, or a sibling feature's internals; cross-context calls go through interfaces in
+  `platform/ports.ts` wired by `application/`. Enforced by `npm run check`, in three halves —
+  import direction (15 rules), reachability (every module under `apps/api/src` must be
+  importable from `app.ts`/`main.ts`/`worker.ts`) and datastore ownership. The reachability half
+  now reports zero tracked orphans: the four pre-standalone contest modules it used to name
+  (`contest-service.ts`, `project.ts`, `routes.ts`, `types.ts`) are gone, their projection and
+  route properties ported onto the wired path as `tests/api/contest-projection.test.ts`, and the
+  inventory stays as the mechanism that makes the next such finding written-down before tolerated.
+- **Single-owner datastore footprint**: every collection a context opens is declared in `DATA_OWNERSHIP`
+  with exactly one owning context — 18 collections today, no second writers — so the migration list for
+  giving a context its own database already exists, and it is published as the owner column of
+  [`docs/audit/database-inventory.md`](audit/database-inventory.md). `npm run check` fails on an undeclared
+  collection, a second writer, a declaration nothing opens, or a doc table that no longer mirrors the
+  enforced inventory row for row.
 - **Trust boundary**: submit/run reserve an operation + record, enqueue a task; executors
   return only after confirmed cleanup, else `cleanupPending:true` fences the record.
 - **Public projections**: run vs submit sanitization strips hidden waves / Phase C OCP

@@ -1,74 +1,27 @@
 import { createApp } from './app.ts';
-import { MemoryStore, MongoStore } from './repositories/store.ts';
+import { MemoryStore, MongoStore } from './platform/store.ts';
+import { judgeServiceOptions, readRuntimeConfig } from './bootstrap/runtime-config.ts';
 
-const devLocal = process.env.CODENAVI_DEV_LOCAL === '1';
-const mongoUrl = process.env.CODENAVI_MONGO_URL || process.env.MONGO_URL;
-const mongoDb = process.env.CODENAVI_MONGO_DB || 'codenavi';
-const host = process.env.HOST || '127.0.0.1';
-const port = process.env.PORT ? Number(process.env.PORT) : 8888;
-const environment = process.env.CODENAVI_ENV || process.env.NODE_ENV || 'development';
-if (!['development', 'test', 'staging', 'production'].includes(environment)) throw new Error('Invalid CODENAVI_ENV/NODE_ENV');
-const production = environment === 'production' || environment === 'staging';
-
-function optionalPositiveInt(name: string, maximum = Number.MAX_SAFE_INTEGER, minimum = 1): number | undefined {
-    const raw = process.env[name];
-    if (raw === undefined || raw === '') return undefined;
-    const value = Number(raw);
-    if (!Number.isSafeInteger(value) || value < minimum || value > maximum) throw new Error(`Invalid ${name}`);
-    return value;
-}
-
-if (!Number.isSafeInteger(port) || port < 1 || port > 65535) throw new Error('Invalid PORT');
-if (production) {
-    if (!mongoUrl) throw new Error('Production requires CODENAVI_MONGO_URL');
-    if (devLocal) throw new Error('CODENAVI_DEV_LOCAL is forbidden in production');
-    if ((process.env.CODENAVI_SESSION_SECRET || '').length < 32) throw new Error('Production requires CODENAVI_SESSION_SECRET of at least 32 characters');
-}
-
-const store = mongoUrl ? await MongoStore.connect(mongoUrl, mongoDb) : new MemoryStore();
+const config = readRuntimeConfig();
+// This entry owns the HTTP edge. A judging process is started by worker.ts so its container can
+// hold neither the session secret nor an inbound port.
+if (config.role === 'worker') throw new Error('CODENAVI_ROLE=worker is started by apps/api/src/worker.ts');
+const store = config.mongoUrl ? await MongoStore.connect(config.mongoUrl, config.mongoDb) : new MemoryStore();
 
 const app = createApp({
     store,
-    host,
-    port,
-    devLocal,
-    secureCookies: production,
-    sessionSecret: process.env.CODENAVI_SESSION_SECRET || undefined,
-    bootstrapAdminPassword: process.env.CODENAVI_BOOTSTRAP_ADMIN_PASSWORD || undefined,
-    seedProblems: devLocal || process.env.CODENAVI_SEED_PROBLEMS === '1',
-    worker: process.env.CODENAVI_WORKER !== '0',
-    concurrency: optionalPositiveInt('CODENAVI_JUDGE_CONCURRENCY', 8),
-    leaseMs: optionalPositiveInt('CODENAVI_LEASE_MS', 120000, 10000),
-    maxPending: optionalPositiveInt('CODENAVI_MAX_PENDING'),
-    maxPendingPerUser: optionalPositiveInt('CODENAVI_MAX_PENDING_PER_USER'),
-    goJudge: process.env.CODENAVI_GOJUDGE_URL
-        ? {
-              enabled: true,
-              endpoint: process.env.CODENAVI_GOJUDGE_URL,
-              attestationFile: process.env.CODENAVI_GOJUDGE_ATTESTATION || '',
-              evidenceSha256: process.env.CODENAVI_GOJUDGE_EVIDENCE_SHA256 || '',
-              sourceCommit: process.env.CODENAVI_SOURCE_COMMIT || '',
-              runtimeImageDigest: process.env.CODENAVI_RUNTIME_IMAGE_DIGEST || '',
-          }
-        : undefined,
-    patternJudge: process.env.CODENAVI_PATTERN_GOJUDGE_URL
-        ? {
-              enabled: true,
-              endpoint: process.env.CODENAVI_PATTERN_GOJUDGE_URL,
-              attestationFile: process.env.CODENAVI_PATTERN_ATTESTATION || '',
-              evidenceSha256: process.env.CODENAVI_PATTERN_EVIDENCE_SHA256 || '',
-              sourceCommit: process.env.CODENAVI_SOURCE_COMMIT || '',
-              runtimeImageDigest: process.env.CODENAVI_RUNTIME_IMAGE_DIGEST || '',
-          }
-        : undefined,
-    sql: process.env.CODENAVI_SQL_CERT
-        ? {
-              endpoint: process.env.CODENAVI_SQL_ENDPOINT || 'http://127.0.0.1:8110',
-              certificateFile: process.env.CODENAVI_SQL_CERT,
-              sourceCommit: process.env.CODENAVI_SOURCE_COMMIT || '',
-              evidenceSha256: process.env.CODENAVI_SQL_EVIDENCE_SHA256 || '',
-          }
-        : undefined,
+    host: config.host,
+    port: config.port,
+    devLocal: config.devLocal,
+    secureCookies: config.production,
+    sessionSecret: config.sessionSecret,
+    bootstrapAdminPassword: config.bootstrapAdminPassword,
+    seedProblems: config.seedProblems,
+    judgeRoster: config.dispatches,
+    ...judgeServiceOptions(config),
+    goJudge: config.goJudge,
+    patternJudge: config.patternJudge,
+    sql: config.sql,
 });
 
 const info = await app.start();
@@ -77,7 +30,7 @@ console.log(
         event: 'codenavi.ready',
         url: `${info.origin}/codenavi`,
         store: store.kind,
-        devLocal,
+        devLocal: config.devLocal,
         capabilities: (await app.service.listSharedCapabilities()).length,
         seeded: info.seeded || null,
     }),
@@ -88,7 +41,7 @@ async function shutdown() {
     if (closing) return;
     closing = true;
     await app.close();
-    if (mongoUrl) await store.close();
+    if (config.mongoUrl) await store.close();
     process.exit(0);
 }
 

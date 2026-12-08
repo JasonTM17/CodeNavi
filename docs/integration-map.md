@@ -2,12 +2,26 @@
 
 The pinned Hydro baseline is `b615eaaa70fdaadf075d11973d20bc61c0d0e3b4`. This map records source-verified interfaces and the code added around them. Runtime confirmation remains separate from source inspection.
 
+> **Re-reading this file after the standalone rewrite (08/12/2026):** the `packages/hydrooj/…`,
+> `framework/framework/…` and `packages/hydrojudge/…` columns still point at the pinned upstream
+> baseline and are intentional. The CodeNavi-side column is not: the addon layout became the
+> standalone taxonomy of ADR 0009 — `plugins/codenavi-core` → `apps/api/src/transport/` plus
+> `apps/api/src/contexts/*/http.ts`, `plugins/codenavi-authoring` → `apps/api/src/contexts/authoring/`,
+> `tests/codenavi/platform/` → `tests/contracts/` and `tests/api/`,
+> `scripts/codenavi/platform-integration.mjs` → `infra/scripts/mongo-integration.mjs`, and
+> `codenavi-core.worker=true` → the `worker` option of `createApp()` (`apps/api/src/app.ts`), now
+> derived from `CODENAVI_ROLE` in `apps/api/src/bootstrap/runtime-config.ts`.
+> CodeNavi no longer runs as a Hydro plugin: it is its own `node:http` application — one process by
+> default, and two (`main.ts` serving, `worker.ts` judging) when the split profile is exercised — that
+> keeps the native collection *shapes* (`record`, `task`) as a compatibility lineage, not as a runtime
+> dependency.
+
 ## Native submission and CodeNavi adapter
 
 | Boundary | Pinned source | CodeNavi behavior |
 |---|---|---|
 | Session and domain | `packages/hydrooj/src/service/server.ts` and `service/layers/user.ts` | Native Handler context supplies domain and user; every CodeNavi request checks native permissions |
-| API routes | `framework/framework/server.ts` registers Handler classes with `ctx.Route` | `plugins/codenavi-core/src/handlers.ts` registers the v1 namespace |
+| API routes | `framework/framework/server.ts` registers Handler classes with `ctx.Route` | `apps/api/src/transport/api-context.ts` (`createApiRouter`, `API_BASE_PATH = /codenavi/api/v1`) and each context's own `http.ts` |
 | Problem identity | `packages/hydrooj/src/model/problem.ts` uses numeric `docId` | Native identities preserved; namespaced immutable revision collection references domain + docId |
 | Source and record | `packages/hydrooj/src/model/record.ts` exposes `coll`, ObjectId `_id`, code/lang/pid/uid/status | Native `record` collection remains canonical; namespaced fields capture immutable revision and attempts |
 | Queue | `packages/hydrooj/src/model/task.ts` exposes `coll` and `consume`; claim uses findOneAndDelete | Same collection and consumer, `type:codenavi`, deterministic per-generation queue IDs |
@@ -28,7 +42,15 @@ The operation reservation has a unique domain/user/action/key. A pending record 
 
 Abort controllers are keyed by record and attempt. A late worker's cleanup cannot delete the controller for a newer attempt. An explicit unconfirmed-cleanup error preserves `cleanupPending`; both rejudge and queued claims are blocked while that marker remains. Durable remote cleanup reconciliation, including a lost worker that cannot acknowledge cleanup, is still a production gate.
 
-The current capability registry is process-local. The supported topology co-locates the Hydro API and trusted task dispatcher (`codenavi-core.worker=true`); the native sandbox and SQL engines remain remote isolated execution services. A separate web/dispatcher deployment requires a shared capability heartbeat registry and author-validation routing before it can accept submissions or publish revisions reliably.
+Executor capabilities are no longer process-local: they register in the shared Mongo-backed
+`codenavi.executor.capabilities` collection with 10 s leases and 2 s heartbeats, so an API process
+and a separate worker process can see the same capability set (see
+`docs/architecture-current.md`). The default topology still co-locates the HTTP API and the trusted
+task dispatcher in one process (`worker: true` in `createApp`, `apps/api/src/app.ts`); the sandbox and
+SQL engines remain remote isolated execution services. Splitting web from dispatcher is now an
+operational question rather than a missing-primitive question — the remaining gaps are cross-process
+task-pickup latency (bounded by the 5 s reconcile sweep, no change-stream wake-up) and the absence of
+mixed-version rolling-deployment evidence.
 
 Custom algorithm Run uses the same native record, queue and attempt fences. Its server-derived `runKind`, normalized `customInput`, and input digest survive reservations, retries and rejudge. A separate `customRunVerified` capability is required at admission and dispatch; absence defaults to unavailable. The custom execution envelope has no testcases or expected answers. The context-bound finalizer permits null only for a successful persisted custom Run and maps it to native `STATUS_IGNORED`. All Run scores stay zero, including public-sample checks. A changed-revision rejudge validates the original input before mutating history or the active record. Generic Submit, SQL and author validation remain graded.
 
@@ -48,7 +70,15 @@ Publication/archive operations use a per-problem expiring lock and fencing epoch
 
 On 2026-11-27, Node 24.22.3 and TypeScript 6.0.3 were available after the workspace dependency installation. The focused compile below passed against the actual Hydro source with the upstream repository's `strict:false` convention. This does not imply that every upstream workspace build passed.
 
+The command is recorded verbatim from that date and uses the pre-standalone addon layout; those paths no longer exist. Today the same coverage comes from the workspace build and the renamed suites:
+
 ```sh
+npm run build                                  # tsc -b over every workspace project
+node --test tests/contracts/*.test.cjs tests/api/*.test.ts
+```
+
+```sh
+# Historical (2026-11-27, pre-standalone layout) — kept as an evidence record, not a runnable command.
 node_modules/.bin/tsc --noEmit --target es2022 --lib esnext,DOM \
   --module preserve --moduleResolution bundler --allowImportingTsExtensions \
   --esModuleInterop --skipLibCheck --experimentalDecorators --strict false --ignoreConfig \
@@ -59,9 +89,9 @@ node --test tests/codenavi/platform/*.test.cjs
 The platform unit suite covers immutable snapshots, signed-zero preservation through snapshot and API wire encoding, literal catalog search, revision cursor pagination, CSRF, DTO redaction, bounded ZIP import, actual upstream route/hook names, safe SQL Run preview, and the service's reservation/fencing/cancel/recovery logic. Custom Run tests cover typed/byte admission bounds, context-only null verdicts, immutable input and idempotency, capability withdrawal, zero scores, private output, cancellation, changed-revision validation and cleanup uncertainty. Author validation tests cover atomic duplicate rejection, acknowledged failure/retry, durable cleanup uncertainty and orphan fencing, and stale-owner cleanup updates. Service unit tests use atomic collection doubles and are labeled accordingly; they are not MongoDB concurrency evidence. The API wire tests exercise the bounded UTF-8 Buffer encoder and verify Hydro's explicit JSON response path in the pinned framework source; they do not claim a live HTTP round trip. The current run count is recorded in the verification report rather than treated as a permanent API property.
 
 ```sh
-node scripts/codenavi/platform-integration.mjs --mongo
-node scripts/codenavi/platform-integration.mjs --http
-node scripts/codenavi/platform-integration.mjs --all
+node infra/scripts/mongo-integration.mjs --mongo
+node infra/scripts/mongo-integration.mjs --http
+node infra/scripts/mongo-integration.mjs --all   # npm run test:mongo
 ```
 
 The Mongo suite uses actual Hydro `RecordModel`, `TaskModel.getFirst`/`consume`, actual Mongo collections/indexes and a trusted callback that never evaluates source. It exercises concurrent reservations, one-writer CAS, source snapshots, cancel/rejudge, reservation/queue-loss recovery and native-record progress. The HTTP suite starts Hydro with an isolated Mongo database and temporary profile, explicitly overriding any inherited `HYDRO_DATA_DIR`, then exercises native login, session CSRF, author permissions, immutable publish, idempotent submission, source ownership, custom Run admission/private detail/cancel/rejudge, signed-zero author GET/export and custom-input Mongo/HTTP fidelity, actual legacy HTTP/WebSocket guards and CodeNavi asset routes. It does not load algorithm or SQL execution plugins and cannot certify contestant isolation. Its custom capability is a trusted-fixture flag for exercising routing and permissions only.

@@ -5,11 +5,11 @@ FROM ${DOCKER_CLI_IMAGE} AS docker_cli
 FROM ${PYTHON_IMAGE}
 COPY --from=docker_cli /usr/local/bin/docker /usr/local/bin/docker
 WORKDIR /app
-COPY services/sql-worker/requirements.lock /app/requirements.lock
+COPY workers/sql/requirements.lock /app/requirements.lock
 RUN python -m pip install --no-cache-dir --require-hashes -r /app/requirements.lock
 COPY packages/contracts/schema/protocol-v1.schema.json /app/packages/contracts/schema/protocol-v1.schema.json
-COPY services/sql-worker/src /app/services/sql-worker/src
-ENV PYTHONPATH=/app/services/sql-worker/src \
+COPY workers/sql/src /app/workers/sql/src
+ENV PYTHONPATH=/app/workers/sql/src \
     CODENAVI_CONTRACT_SCHEMA=/app/packages/contracts/schema/protocol-v1.schema.json \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1

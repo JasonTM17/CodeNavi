@@ -6,8 +6,8 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { MongoClient } from 'mongodb';
-import { MongoStore, ObjectId } from '../../apps/api/src/repositories/store.ts';
-import { CodeNaviService } from '../../apps/api/src/modules/core/codenavi-service.ts';
+import { MongoStore, ObjectId } from '../../apps/api/src/platform/store.ts';
+import { CodeNaviService } from '../../apps/api/src/application/codenavi-service.ts';
 
 const databaseName = `codenavi_fault_${randomUUID().replaceAll('-', '')}`;
 const runtimeDigest = `sha256:${'a'.repeat(64)}`;

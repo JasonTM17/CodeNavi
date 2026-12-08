@@ -5,11 +5,11 @@ import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createRequire } from 'node:module';
 import { MongoClient } from 'mongodb';
-import { MongoStore } from '../../backend/src/repositories/store.ts';
-import { CodeNaviService } from '../../backend/src/modules/core/codenavi-service.ts';
+import { MongoStore } from '../../apps/api/src/platform/store.ts';
+import { CodeNaviService } from '../../apps/api/src/application/codenavi-service.ts';
 
 const require = createRequire(import.meta.url);
-const domain = require('../../backend/src/domain/validation.cjs');
+const domain = require('../../apps/api/src/domain/validation.cjs');
 
 const databaseName = `codenavi_contest_live_${randomUUID().replaceAll('-', '')}`;
 const runtimeDigest = `sha256:${'a'.repeat(64)}`;

@@ -11,7 +11,7 @@ import {
 const require = createRequire(import.meta.url);
 const domain = require('../../apps/api/src/domain/validation.cjs');
 
-const base = new URL('../../problems/design-patterns/', import.meta.url);
+const base = new URL('../../content/problems/design-patterns/', import.meta.url);
 const folders = readdirSync(base).filter((name) => /^\d\d-/.test(name)).sort();
 
 test('design pattern catalog contains all 15 packs covering creational, structural, behavioral, and resilience families', () => {

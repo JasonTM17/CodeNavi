@@ -9,7 +9,7 @@ R1-verified locally (build/check/unit/SQL/Mongo/E2E gates pass) but remains shor
 R2/R3 production evidence. `test:patterns:live` is BLOCKED by deliberate fail-closed
 `CODENAVI_LOCAL_PATTERN_CERT=1` / GoJudge attestation policy.
 
-## Core judging pipeline (apps/api/src/modules/core/codenavi-service.ts)
+## Core judging pipeline (apps/api/src/application/codenavi-service.ts)
 
 | Feature | Status | Evidence |
 | --- | --- | --- |
@@ -85,7 +85,7 @@ complete production identity or R2/R3 release evidence; see
 | Poll-friendly record merge (generation/sequence fencing) | VERIFIED | `newerRecord`, `applyPolledRecord` |
 | Star glyph rendering (0-3) | VERIFIED | `starGlyphs` |
 
-## Problem distribution (VERIFIED, apps/web TRACKS; backend seeds not re-verified in this pass)
+## Problem distribution (VERIFIED, frontend TRACKS; backend seeds not re-verified in this pass)
 
 - Total: 67
 - algorithm: 20
@@ -95,6 +95,6 @@ complete production identity or R2/R3 release evidence; see
 
 Backend problem documents are stored per-domain in the `problems` collection
 (`domainId` + `docId` unique); the 67-problem distribution itself is asserted by
-the apps/web track constants — the seed data files were not read in this pass,
+the frontend track constants — the seed data files were not read in this pass,
 so the per-track counts are VERIFIED as declared constants, PARTIAL as live
 catalog counts.

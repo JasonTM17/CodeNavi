@@ -65,7 +65,7 @@ The first two require native AC/WA, exact decimal/bigint/null/multiplicity, empt
 Run the manifest-scoped janitor periodically and at restart:
 
 ```bash
-PYTHONPATH=services/codenavi-sql-worker/src services/codenavi-sql-worker/.venv/bin/python -m codenavi_sql.cli janitor
+PYTHONPATH=workers/sql/src workers/sql/.venv/bin/python -m codenavi_sql.cli janitor
 ```
 
 A cleanup failure preserves the manifest in quarantine and returns a system error. The janitor removes only expired resources whose local manifest and Docker labels match. It never uses a broad wildcard to delete host containers or volumes.

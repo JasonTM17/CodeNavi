@@ -3,7 +3,7 @@ import { el, empty, showTable, button, formatDateTime, setActiveNav, skeleton } 
 import { t, errorMessage } from '../../core/i18n.mjs';
 
 import { api } from '../../core/api.mjs';
-import { renderProfileStrip } from '../profile/profile-strip.mjs';
+import { renderProfileStrip } from '../../components/profile-strip.mjs';
 
 // Skeleton rows are unstyled in the stylesheets, so give them a minimal local
 // treatment (token colors only) to make loading visible in both themes.

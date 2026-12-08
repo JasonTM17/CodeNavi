@@ -62,6 +62,40 @@ contests, registrations, clarifications, user profiles, auth sessions
    the 67 seeded problems; cursor pagination proven on native Mongo beyond 100 revisions;
    bounded single-file ZIP import/export; live ACM contest operations at scale.
 
+## Service-extraction readiness
+
+The topology above is reachable one context at a time rather than as a big-bang rewrite,
+because `apps/api` is already a modular monolith (ADR 0009): eight bounded contexts under
+`apps/api/src/contexts/`, no context importing another, all cross-context traffic through
+interfaces in `platform/ports.ts`, an import-direction gate inside `npm run check`, and a
+doc-reference gate that keeps the published boundary map honest about the tree it describes.
+
+| Context | Extraction order (ADR 0009) | Structural blocker today |
+|---|---|---|
+| identity | 1 | none — sessions are already store-backed |
+| audit | 2 | none — append-only, no cross-context reads |
+| leaderboard | 3 | none — pure replay of finished records |
+| catalog | 4 | none — reads never reach judging state |
+| authoring | 5 | revision immutability + publication lock need live proof |
+| contest | 6 | scoreboard replay proof at scale (the pre-standalone lifecycle it used to carry is merged and gone, ADR 0009) |
+| submission | 7 | idempotency/fencing must be shown independent of judging |
+| judging | 8 | shared queue latency bound by the 5 s reconciler; no broker, no per-context datastore |
+
+Extracting a context is therefore: move the directory into `apps/<name>/`, keep its `http.ts` behind the same
+`ApiRouteHandler` shape, replace the injected ports with clients, migrate the collections its row in
+[`docs/audit/database-inventory.md`](audit/database-inventory.md) owns (that table is checked against
+`DATA_OWNERSHIP` by the gate, so the migration list cannot be stale), and add a deployable. Nothing in
+`contexts/` may need to be unwound first — that is the property the gate protects.
+
+That recipe has been rehearsed once, for the hardest context in the table. `apps/api/src/worker.ts`
+is judging running as its own process against the same MongoDB: it registers the executors,
+heartbeats the shared capability registry and claims by exact route, while an HTTP-only process in the
+same test registers nothing, still admits submissions, and lets the other process finish them. The
+compose `dispatcher` service runs that same entrypoint on the `database`/`control` networks with no
+inbound port and no session key. What an actual extraction still owes — a broker or claim-notify path
+instead of the 5 s sweep, per-service datastore ownership, mixed-version rolling-upgrade evidence, and
+a live multi-container drill — is listed in the ADR 0009 amendment of 2026-12-08.
+
 ## Invariants that must hold in the target
 
 - Learner code never executes in the web process; no Docker socket for web/sandbox tier.
@@ -70,4 +104,7 @@ contests, registrations, clarifications, user profiles, auth sessions
 - Standings are pure replays of authoritative finished submit records (ADR 0008); no counters.
 - Executors register with version + sha256 runtime digest + evidenceRef + cancellation safety;
   capability is never enabled by unit tests or browser-supplied data.
+- Bounded contexts never import each other, the composition root, or a sibling web feature;
+  `npm run check` fails the build on such an edge, and a documented exemption that stops
+  matching a real edge is reported as stale.
 - Current auth foundation is R1-verified locally; full production identity and R2/R3 release evidence remain separate gates.

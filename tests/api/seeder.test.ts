@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
-import { MemoryStore } from '../../apps/api/src/repositories/store.ts';
-import { CodeNaviService } from '../../apps/api/src/modules/core/codenavi-service.ts';
-import { registerSysDesignExecutor } from '../../apps/api/src/modules/judges/sysdesign-executor.ts';
-import { loadCatalogManifests, seedDevCatalog } from '../../apps/api/src/modules/seed/problem-seeder.ts';
+import { MemoryStore } from '../../apps/api/src/platform/store.ts';
+import { CodeNaviService } from '../../apps/api/src/application/codenavi-service.ts';
+import { registerSysDesignExecutor } from '../../apps/api/src/executors/sysdesign-executor.ts';
+import { loadCatalogManifests, seedDevCatalog } from '../../apps/api/src/bootstrap/problem-seeder.ts';
 
-const problemsDir = resolve(import.meta.dirname, '../../problems');
+const problemsDir = resolve(import.meta.dirname, '../../content/problems');
 
 test('loadCatalogManifests loads and validates all 67 problems across 4 tracks', () => {
     const entries = loadCatalogManifests(problemsDir);

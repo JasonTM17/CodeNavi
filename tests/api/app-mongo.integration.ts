@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { MongoClient } from 'mongodb';
 import { createApp } from '../../apps/api/src/app.ts';
-import { MongoStore } from '../../apps/api/src/repositories/store.ts';
+import { MongoStore } from '../../apps/api/src/platform/store.ts';
 
 const databaseName = `codenavi_ready_${randomUUID().replaceAll('-', '')}`;
 let mongod: { getUri: () => string; stop: () => Promise<void> } | undefined;

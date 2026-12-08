@@ -1,5 +1,5 @@
 /**
- * End-to-End Chromium QA against the real standalone CodeNavi backend + modular apps/web.
+ * End-to-End Chromium QA against the real standalone CodeNavi backend + modular frontend.
  * Uses real 67 seeded problems, real System Design simulator, real Design Pattern AST/runner,
  * and deterministic Playwright route overrides ONLY for fault injection, XSS canaries, timing delays,
  * and uncertified local SQL/21-revision fixtures.
@@ -12,7 +12,7 @@ import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createApp } from '../../apps/api/src/app.ts';
-import { customInputDraftKey, draftKey, stringifyJson } from '../../frontend/src/core/state.mjs';
+import { customInputDraftKey, draftKey, stringifyJson } from '../../apps/web/src/core/state.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const artifacts = resolve(process.env.CODENAVI_UI_ARTIFACTS || resolve(root, 'artifacts/ui'));
@@ -23,6 +23,12 @@ const require = createRequire(import.meta.url);
 const continueOnFail =
     process.argv.includes('--continue-on-fail') ||
     ['1', 'true', 'yes'].includes(String(process.env.CODENAVI_E2E_CONTINUE_ON_FAIL || '').toLowerCase());
+
+// Debug-only selector: CODENAVI_E2E_ONLY=<substring> runs just the matching scenarios and
+// reports the run as BLOCKED (exit 2) when it filtered, so a filtered pass can never be
+// mistaken for the full-suite gate.
+const onlyFilter = (process.env.CODENAVI_E2E_ONLY || '').trim();
+let filteredChecks = 0;
 
 async function resolvePlaywright() {
     const candidates = [];
@@ -441,6 +447,11 @@ const httpErrors = [];
 const screenshots = [];
 
 async function check(name, action) {
+    if (onlyFilter && !name.includes(onlyFilter)) {
+        filteredChecks++;
+        console.log(`SKIP ${name}`);
+        return;
+    }
     const started = Date.now();
     try {
         await action();
@@ -2142,7 +2153,7 @@ try {
     const failedResults = results.filter((r) => r.status === 'fail');
     const report = {
         gate: 'P05_E2E_BROWSER_QA',
-        scope: 'Real standalone backend + modular apps/web (67 seeded problems, real SysDesign + JS Pattern/Algo judges) in Chromium',
+        scope: 'Real standalone backend + modular frontend (67 seeded problems, real SysDesign + JS Pattern/Algo judges) in Chromium',
         status: failure || failedResults.length ? 'fail' : 'pass',
         continueOnFail,
         summary: {
@@ -2170,3 +2181,9 @@ try {
     await authApp.close();
 }
 if (failure || results.some((r) => r.status === 'fail')) process.exitCode = 1;
+if (onlyFilter) {
+    console.log(
+        `BLOCKED: filtered run (CODENAVI_E2E_ONLY=${onlyFilter}) executed ${results.length} of ${results.length + filteredChecks} scenarios; this is not the full E2E gate.`,
+    );
+    if (!process.exitCode) process.exitCode = 2;
+}

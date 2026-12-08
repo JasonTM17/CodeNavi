@@ -1,10 +1,13 @@
 # Repository Audit — CodeNavi
 
+<!-- layout: historical — audit snapshot tại HEAD có ghim; finding về layout cũ giữ nguyên chữ,
+     trạng thái đóng finding ghi bằng chú thích ngày. -->
+
 Date of audit: baseline taken at HEAD `33abcd5`. The post-baseline auth slice is **not** part of this baseline.
 
 ## 1. Repository shape
 
-CodeNavi is a **standalone full-stack monorepo** (npm workspaces: `apps/web`, `backend`, `packages/*`), confirmed from the root `package.json` and `README.md`:
+CodeNavi is a **standalone full-stack monorepo** (npm workspaces: `apps/*`, `packages/*`), confirmed from the root `package.json` and `README.md`:
 
 - `packages/contracts/` — shared v1 contracts (`@codenavi/contracts`)
 - `packages/judge-algorithm/`, `packages/judge-sysdesign/`, `packages/judge-patterns/` — judge engines
@@ -27,7 +30,7 @@ License: root `AGPL-3.0-only`; `problems/` content `CC0-1.0`.
 | `npm test` | PASS — 293/293 |
 | `npm run test:sql` | PASS — 63/63 (Python unittest via SQL venv) |
 | `npm run test:mongo` | PASS — lifecycle 8/8, HTTP 16/16 |
-| `npm run test:e2e` | PASS — 50/50 (Chromium, real backend + apps/web) |
+| `npm run test:e2e` | PASS — 50/50 (Chromium, real backend + frontend) |
 | `npm run test:patterns:live` | **NOT_RUN / BLOCKED** — deliberate fail-closed gate (`CODENAVI_LOCAL_PATTERN_CERT=1` required) |
 
 The patterns live gate is a designed fail-closed state, not a defect: production requires `GO_JUDGE_URL` and `P04_PATTERN_MATRIX` attestation, and the local corpus mode is only enabled via `CODENAVI_LOCAL_PATTERN_CERT=1` (see `docs/architecture.md`, ADR 0007).
@@ -43,9 +46,11 @@ The patterns live gate is a designed fail-closed state, not a defect: production
 
 The **source of truth is the standalone codebase** (root `README.md`, `package.json`, `infra/`). Several docs still describe the earlier **Hydro-based addon architecture** and are stale on these points:
 
-- `docs/architecture.md` describes CodeNavi as "an addon/module extension inside the full Hydro repository", with `packages/hydrooj` owning identity/session/domain, Hydro `RecordModel`/`TaskModel`/`ProblemModel`, a Hydro trusted dispatcher, and plugins (`codenavi-method`, `codenavi-sql`, `codenavi-ui`, etc.). The standalone reality is a self-hosted `node:http` backend with `MemoryStore`/`MongoStore` and `@codenavi/*` workspace packages.
-- `docs/api-contracts.md` states routes "are implemented by the CodeNavi Hydro addons" and that responses go "through Hydro's supported response interface"; sessions/CSRF are described as inherited from the Hydro session. In the standalone backend these are implemented directly by `@codenavi/backend`.
-- Stale path references: `modules/codenavi-algorithm`, `modules/codenavi-sysdesign`, `modules/codenavi-patterns`, `services/codenavi-sql-worker`, `plugins/codenavi-*`, `scripts/codenavi/test-algorithm-matrix.sh` — none of these exist in the standalone tree.
+- `docs/architecture.md` describes CodeNavi as "an addon/module extension inside the full Hydro repository", with `packages/hydrooj` owning identity/session/domain, Hydro `RecordModel`/`TaskModel`/`ProblemModel`, a Hydro trusted dispatcher, and plugins (`codenavi-method`, `codenavi-sql`, `codenavi-ui`, etc.). The standalone reality is a self-hosted `node:http` backend with `MemoryStore`/`MongoStore` and `@codenavi/*` workspace packages. **— Resolved 08/12/2026:** the file no longer contains addon-era language.
+- `docs/api-contracts.md` states routes "are implemented by the CodeNavi Hydro addons" and that responses go "through Hydro's supported response interface"; sessions/CSRF are described as inherited from the Hydro session. In the standalone backend these are implemented directly by `@codenavi/backend`. **— Resolved 08/12/2026:** no addon/Hydro-session claims remain in the file.
+- Stale path references: `modules/codenavi-algorithm`, `modules/codenavi-sysdesign`, `modules/codenavi-patterns`, `services/codenavi-sql-worker`, `plugins/codenavi-*`, `scripts/codenavi/test-algorithm-matrix.sh` — none of these exist in the standalone tree. **— Resolved 08/12/2026:** re-pointed at the ADR 0009 taxonomy in `docs/algorithm-contracts.md`, `docs/system-design-engine.md`, `docs/design-patterns-studio.md`, `docs/runtime-matrix.md` and `docs/integration-map.md`; `scripts/codenavi/test-algorithm-matrix.sh` stays referenced only as history because no successor script exists. The ADRs that recorded the old layout (`0001`, `0006`, `0007`) were annotated rather than rewritten, since an ADR is a decision record.
+
+This audit is a dated baseline snapshot (HEAD `33abcd5`); the three findings above are closed as of 08/12/2026, and `docs/roadmap/progress.md` is the live gate record.
 
 Judgment: domain rules, trust boundaries, contracts (v1 schema, idempotency, cleanup fences, replay-safe contest projection) remain conceptually valid, but **any deployment/upgrade procedure that assumes Hydro must be treated as superseded** until the docs are rewritten against the standalone backend.
 

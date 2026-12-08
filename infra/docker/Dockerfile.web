@@ -3,9 +3,9 @@ FROM ${NODE_IMAGE} AS build
 WORKDIR /app
 COPY package.json package-lock.json tsconfig.json ./
 COPY packages ./packages
-COPY backend ./backend
-COPY frontend ./frontend
-COPY problems ./problems
+COPY apps/api ./apps/api
+COPY apps/web ./apps/web
+COPY content ./content
 COPY infra ./infra
 RUN npm ci --omit=dev && npm install --no-save typescript @types/node && npm run build
 FROM ${NODE_IMAGE}

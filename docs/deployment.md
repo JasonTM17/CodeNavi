@@ -30,7 +30,7 @@ Mở `http://127.0.0.1:8080/codenavi` trên host hoặc qua SSH tunnel.
 
 `prepare-local` tạo `.codenavi/{secrets,data,certificates,slots}` và bốn secret ngẫu nhiên `mongo-root`, `mongo-app`, `session-key`, `sql-token` mode 0600. File `.env` cũng mode 0600 và chỉ được tạo nếu chưa có. Khi đổi release phải cập nhật tường minh `CODENAVI_SOURCE_COMMIT` trong `.env`, rebuild `web` và kiểm tra label `org.opencontainers.image.revision` trước khi dùng container làm evidence.
 
-`web-entrypoint.mjs` đọc secrets, dựng Mongo URI cho user ứng dụng, chờ Mongo và khởi động `apps/api/src/main.ts`. Mongo app user chỉ có quyền trên database ứng dụng; root Mongo chỉ dùng cho init/backup/restore. Không in secret vào log và không commit `.codenavi` hoặc `.env`.
+`web-entrypoint.mjs` đọc secrets, dựng Mongo URI cho user ứng dụng qua `mongo-url.mjs`, chờ Mongo và khởi động đúng entry theo `CODENAVI_ROLE`: `worker` chạy `apps/api/src/worker.ts` (không cần `session_key`, không mở port), các role còn lại chạy `apps/api/src/main.ts`. Mongo app user chỉ có quyền trên database ứng dụng; root Mongo chỉ dùng cho init/backup/restore. Không in secret vào log và không commit `.codenavi` hoặc `.env`.
 
 ## Tài khoản và seed dữ liệu
 
@@ -49,7 +49,21 @@ infra/scripts/compose.sh --profile judge up -d sandbox sql-worker
 
 Không bật profile này như một certification. Algorithm/pattern capabilities chỉ được đăng ký khi cấu hình GoJudge/attestation/evidence digest/source commit/runtime digest khớp; SQL chỉ đăng ký khi certificate file và evidence Linux isolation khớp. Nếu thiếu evidence, backend phải fail-closed và không quảng cáo capability sẵn sàng.
 
-Shared capability registry/heartbeat (10s lease, 2s renew, TTL cleanup) và exact queue routing theo `(mode, runtimeId, executorVersion, runtimeDigest)` đã được triển khai và kiểm chứng trong Memory/Mongo integration. Tuy nhiên topology mặc định vẫn là web co-located single-process: chưa có drill deployment multi-process thật, chưa có bằng chứng rolling upgrade mixed-version, và distributed admission vẫn là global lease lock serialize toàn cụm (xem `docs/audit/queue-reliability-performance.md`). Không scale web thành nhiều replica hoặc tách dispatcher/worker cho production cho tới khi các drill đó pass.
+Shared capability registry/heartbeat (10s lease, 2s renew, TTL cleanup) và exact queue routing theo `(mode, runtimeId, executorVersion, runtimeDigest)` đã được triển khai và kiểm chứng trong Memory/Mongo integration, kể cả bằng chứng hai tiến trình thật: `tests/api/role-split.integration.ts` chạy `apps/api/src/worker.ts` như một OS process riêng và một web tier không đăng ký executor nào, submission vẫn được chấp nhận và hoàn tất (`latencyMs=3745`, nằm trong bound reconcile 5s). Tuy nhiên web tier mặc định vẫn là single-process co-located: chưa có drill `docker compose --profile split up -d` thật trên máy chủ, chưa có bằng chứng rolling upgrade mixed-version, và distributed admission vẫn là global lease lock serialize toàn cụm (xem `docs/audit/queue-reliability-performance.md`). Không scale web thành nhiều replica hoặc tách dispatcher/worker cho production cho tới khi các drill đó pass.
+
+## Tách dispatcher khỏi web (profile `split`)
+
+Cùng một image gánh ba role, chọn bằng `CODENAVI_ROLE`: `all` (mặc định, hành vi cũ), `http` (chỉ serving) và `worker` (chỉ judging). Dispatcher không mở port, không đọc `session_key` và không seed catalog; nó chỉ đăng ký executor, heartbeat và claim queue theo route chính xác.
+
+```bash
+# bật drilling split trên máy local, không phải production
+CODENAVI_ROLE=http infra/scripts/compose.sh --profile split up -d web dispatcher
+infra/scripts/compose.sh --profile split ps dispatcher
+```
+
+Healthcheck của dispatcher đếm heartbeat của chính nó trong `codenavi.executor.capabilities` theo `CODENAVI_INSTANCE_ID` (`dispatcher-health.mjs`, stale sau 30s). Đó là lý do instance id mang thêm pid: nếu không, một replica khác có thể "giữ khỏe" cho container đã chết.
+
+Dừng dispatcher thì web vẫn phục vụ catalog, còn submission mới fail-closed `CAPABILITY_UNAVAILABLE` ngay ở admission sau khi lease của tier đã chết hết hạn — queue không im lặng lớn dần. Hành vi này có bằng chứng tự động: `npm run test:split` in `CROSS_PROCESS_FAILCLOSED_PASS` sau khi SIGKILL tiến trình judging. `docs/adr/0009-modular-monolith-service-boundaries.md` (Amendment 2026-12-08) ghi rõ những seam đã phải sửa để nó đúng.
 
 ## Backup, drain và restore
 

@@ -1,7 +1,7 @@
 /**
  * Unit tests for the pure helpers of the wave-2/3 UI components:
  *  - components/diff-view.mjs: computeLineDiff / outputsMatch (diff viewer, phase 03)
- *  - features/profile/profile-strip.mjs: dayKeyOf / computeStreak / computeEngagement (phase 08)
+ *  - domain/engagement.mjs: dayKeyOf / computeStreak / computeEngagement (phase 08)
  *
  * Both modules are Node-safe (DOM/api access is lazy or guarded), so they are
  * imported dynamically exactly like the app lazy-imports core/api.mjs.
@@ -9,14 +9,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-const { computeLineDiff, outputsMatch, DIFF_LINE_CAP } = await import('../../frontend/src/components/diff-view.mjs');
+const { computeLineDiff, outputsMatch, DIFF_LINE_CAP } = await import('../../apps/web/src/components/diff-view.mjs');
 const {
     BADGE_DEFS,
     STREAK_TIMEZONE,
     computeEngagement,
     computeStreak,
     dayKeyOf,
-} = await import('../../frontend/src/features/profile/profile-strip.mjs');
+} = await import('../../apps/web/src/domain/engagement.mjs');
 
 test('diff-view module is Node-safe and exports the pure helpers', () => {
     assert.equal(typeof computeLineDiff, 'function');

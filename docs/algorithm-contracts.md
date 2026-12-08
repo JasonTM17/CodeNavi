@@ -1,6 +1,6 @@
 # Algorithm contracts and execution
 
-CodeNavi keeps Hydro's native records and task ownership. `@codenavi/algorithm` implements the versioned invocation contract, deterministic guest files, bounded wire codecs and an external checker. `@codenavi/method` connects an evidence-certified worker to the same go-judge sandbox engine used by Hydro. Neither package owns accounts, a second submission queue, scoreboards or MongoDB result finalization.
+CodeNavi keeps Hydro's native records and task ownership. `@codenavi/algorithm` implements the versioned invocation contract, deterministic guest files, bounded wire codecs and an external checker. The algorithm executor in `apps/api/src/executors/` connects an evidence-certified worker to the same go-judge sandbox engine used by Hydro. Neither the package nor the executor owns accounts, a second submission queue, scoreboards or MongoDB result finalization.
 
 ## Current verification boundary
 
@@ -12,18 +12,18 @@ These are draft packages until reference and mutant runs pass on the intended ru
 
 | Component | Location | Responsibility |
 | --- | --- | --- |
-| Contract and semantic validation | `modules/codenavi-algorithm/src/contract.ts` | Version, mode, identifiers, signature, mutation and type rules |
-| Bounded wire codecs | `modules/codenavi-algorithm/src/codec.ts` | Exact int64, finite floats, UTF-8, structural limits, duplicate-key rejection, signed zero |
-| External comparison | `modules/codenavi-algorithm/src/checker.ts` | Typed answer, token/numeric or property comparison; safe reason codes |
-| Custom Run boundary | `modules/codenavi-algorithm/src/custom-run.ts` | Bounded typed input and actual-output projection without a correctness verdict |
-| Source generation | `modules/codenavi-algorithm/src/generator.ts` | Fixed filenames/argv and reproducible wrappers; no execution |
-| Guest support code | `modules/codenavi-algorithm/templates/` | Python, CommonJS, C++17 and Java codecs inside the sandbox |
-| Attempt execution | `plugins/codenavi-method/src/executor.ts` | Compile once, fresh run per case, bounded results, cleanup |
-| go-judge transport | `plugins/codenavi-method/src/gojudge.ts` | Isolated command requests, acknowledged cancel, owned cache cleanup |
-| Capability activation | `plugins/codenavi-method/src/attestation.ts`, `index.ts` | Exact source/runtime/evidence identities, readiness, core registration |
-| Legacy native API adapter | `plugins/codenavi-method/src/native-adapter.ts` | Documented baseline compile/runQueued bridge; incomplete capabilities remain disabled |
+| Contract and semantic validation | `packages/judge-algorithm/src/contract.ts` | Version, mode, identifiers, signature, mutation and type rules |
+| Bounded wire codecs | `packages/judge-algorithm/src/codec.ts` | Exact int64, finite floats, UTF-8, structural limits, duplicate-key rejection, signed zero |
+| External comparison | `packages/judge-algorithm/src/checker.ts` | Typed answer, token/numeric or property comparison; safe reason codes |
+| Custom Run boundary | `packages/judge-algorithm/src/custom-run.ts` | Bounded typed input and actual-output projection without a correctness verdict |
+| Source generation | `packages/judge-algorithm/src/generator.ts` | Fixed filenames/argv and reproducible wrappers; no execution |
+| Guest support code | `packages/judge-algorithm/templates/` | `runner.py`, `runner.cjs`, `codenavi.hpp`, `CN.java` — the codecs inside the sandbox |
+| Attempt execution | `apps/api/src/executors/algorithm-executor.ts` (`createAlgorithmExecutor`) | Compile once, fresh run per case, bounded results, cleanup |
+| go-judge transport | `apps/api/src/executors/algorithm-executor.ts` (`GoJudgeClient`) | Isolated command requests, acknowledged cancel, owned cache cleanup |
+| Capability activation | `apps/api/src/executors/algorithm-executor.ts` (`validateRuntimeAttestation`, `registerAlgorithmExecutors`) | Exact source/runtime/evidence identities, readiness, registration through `ExecutorRegistryPort` |
+| Sandbox seam | `apps/api/src/executors/algorithm-executor.ts` (`NativeSandboxPort`) | The only interface the executor runs against: `compileIsolation`, `runIsolation`, `cancellationSafe`, `completeLimits`, `customRunVerified` |
 
-The legacy adapter retains `cancellationSafe: false` and `completeLimits: false`: the pinned baseline `runQueued` interface alone does not implement all CodeNavi controls. The production path uses the go-judge WebSocket batch protocol and the native CodeNavi task consumer; it does not add a scheduler.
+`NativeSandboxPort` is what makes this pillar liftable: swapping the in-process call for a remote worker changes the adapter, not the judging logic. The production port is `GoJudgeClient`; `createDevLocalAlgorithmPort` is an unsandboxed development port that asserts the same capability flags and is reachable only under an explicit `CODENAVI_DEV_LOCAL=1` — it is never enabled in production and its flags are self-assertions, not certification evidence. The production path uses the go-judge WebSocket batch protocol and the native CodeNavi task consumer; it does not add a scheduler.
 
 ## Contract version 1
 
@@ -130,7 +130,7 @@ The `result` text is the normalized structured result envelope without the `prot
 
 Display budgets are **16 KiB stdout**, **32 KiB structured result**, and **64 KiB for the JSON-escaped complete `runOutput` object**. The projector cuts only at UTF-8 boundaries and reports the full byte count with `truncated: true`. If escaping would exceed the whole-object bound, debug stdout is shortened before the structured result. A shortened result is display text and need not remain parseable JSON. The finalizer independently calls `sanitizeCustomRunOutput`, which reconstructs only these fields and rejects false size/truncation metadata or excessive escaped output. The UI must render preview strings as text.
 
-The pure helper module is `modules/codenavi-algorithm/src/custom-run.ts`; `validateCustomInput`, `projectCustomRunOutput` and `sanitizeCustomRunOutput` are also exported by `@codenavi/algorithm`. `decodeStructuredResult` is exported from the checker. These helpers grant no authorization: core persists the custom run kind/input identity, fences attempts, restricts previews to owner/staff record details, and maps completed ungraded runs to native ignored status with zero score. Such runs must never update solved state, accepted counts or rankings. List views and ordinary checked results do not expose the preview.
+The pure helper module is `packages/judge-algorithm/src/custom-run.ts`; `validateCustomInput`, `projectCustomRunOutput` and `sanitizeCustomRunOutput` are also exported by `@codenavi/algorithm`. `decodeStructuredResult` is exported from the checker. These helpers grant no authorization: core persists the custom run kind/input identity, fences attempts, restricts previews to owner/staff record details, and maps completed ungraded runs to native ignored status with zero score. Such runs must never update solved state, accepted counts or rankings. List views and ordinary checked results do not expose the preview.
 
 ## Isolation and cancellation
 
@@ -165,7 +165,7 @@ Deployment must keep the sandbox endpoint on a private worker network, use a cur
 After installing the pinned root Yarn workspaces:
 
 ```bash
-node --test tests/codenavi/algorithm/*.test.ts
+node --test tests/algorithm/*.test.ts
 ```
 
 On a dedicated disposable Linux sandbox with g++/Python/JDK/Node and go-judge v1.14.0:
@@ -175,7 +175,7 @@ export GO_JUDGE_URL=http://127.0.0.1:5050
 export GO_JUDGE_METRICS_URL=http://127.0.0.1:5052/metrics
 export CODENAVI_RUNTIME_IMAGE_DIGEST=sha256:<actual-image-digest>
 export CODENAVI_ALGORITHM_EVIDENCE=/tmp/codenavi-algorithm-evidence.json
-node tests/codenavi/algorithm/live-matrix.ts --all
+node tests/algorithm/live-matrix.ts --all
 ```
 
 Omit `--all` for the twelve mode/runtime cells using representative stdin, int64 function and stateful cache tasks. The custom Run matrix always covers those same twelve cells through the custom executor; `--all` additionally checks references and mutants for all twenty packages. Full content certification requires `--all`. The report records the actual Git HEAD, dirty state, sandbox identity, observed cells and failures; it never stores source or hidden input/output. An integration environment must inject a real image digest; the placeholder above is documentation only and cannot certify a worker.
@@ -184,4 +184,4 @@ The gate currently tests CPU/wall timeout, memory/output flood, runtime exceptio
 
 ## Original exercise inventory
 
-`examples/codenavi-problems/algorithm/catalog.json` indexes all twenty packages. Their content/reference fixtures are CC0-1.0 and contain synthetic examples only. The `hidden` flag represents the application's intended visibility after import; these development files are public in Git and are unsuitable as a private contest's secret data. `build_catalog.py` regenerates exactly these packages without running any submitted/reference source. Per-package READMEs explain the solution and failure modes.
+`content/problems/algorithms/catalog.json` indexes all twenty packages. Their content/reference fixtures are CC0-1.0 and contain synthetic examples only. The `hidden` flag represents the application's intended visibility after import; these development files are public in Git and are unsuitable as a private contest's secret data. `build_catalog.py` regenerates exactly these packages without running any submitted/reference source. Per-package READMEs explain the solution and failure modes.

@@ -1,0 +1,106 @@
+import type { AuthUser } from '../domain/constants.ts';
+import type { CollectionLike, Store } from './store.ts';
+
+/**
+ * Shared kernel ports: the contracts every bounded context may depend on
+ * without importing another context's implementation.
+ */
+export interface Executor {
+    execute: (job: any, signal: AbortSignal) => Promise<any>;
+    version: string;
+    runtimeDigest: string;
+    verified: boolean;
+    cancellationSafe: boolean;
+    customRunVerified?: boolean;
+    evidenceRef: string;
+}
+
+/**
+ * The judging capability surface other contexts are allowed to see. When
+ * `contexts/judging` becomes a service this is replaced by an HTTP/gRPC client
+ * implementing the same shape; no caller changes.
+ */
+export interface JudgePort {
+    execution(manifest: any, purpose: string, input?: any): any;
+    localCapability(mode: string, runtimeId: string): Executor | undefined;
+    capabilityMap(certificate?: any): Promise<Map<string, Executor>>;
+    trackController(key: string, controller: AbortController): void;
+    releaseController(key: string): void;
+}
+
+/** Read access the contest/authoring contexts need from the catalog. */
+export interface CatalogPort {
+    getProblemDoc(domainId: string, problemId: number): Promise<any>;
+    canViewProblem(pdoc: any, user: AuthUser | null): boolean;
+    setVisibility(domainId: string, problemId: number, epoch: number, hidden: boolean): Promise<void>;
+}
+
+/** Append-only audit trail port. */
+export interface AuditPort {
+    log(domainId: string, uid: number, action: string, subject: string): Promise<unknown>;
+}
+
+/** Published-manifest reads the submission and judging contexts depend on. */
+export interface AuthoringPort {
+    revision(domainId: string, problemId: number, revisionId: string): Promise<any>;
+    activeRevision(domainId: string, problemId: number): Promise<any>;
+}
+
+/**
+ * The queue-side surface the submission context needs. Extracting judging into
+ * its own service replaces this with a client that enqueues over the wire and
+ * signals cancellation, without touching `submit` / `cancel` / `rejudge`.
+ */
+export interface PipelinePort {
+    capabilityMap(certificate?: any): Promise<Map<string, Executor>>;
+    enqueue(record: any): Promise<void>;
+    abortAttempt(recordId: any, attemptId: string): void;
+    dequeueAttempts(recordId: any, generation: number): Promise<void>;
+}
+
+/** A session as every layer outside identity is allowed to see it. */
+export interface IdentitySessionRecord {
+    sid: string;
+    csrfToken: string;
+    user: AuthUser;
+}
+
+/**
+ * The identity surface transport and the composition root depend on. Keeping
+ * it a port means the HTTP layer never imports a concrete context class, and
+ * `contexts/identity` can be lifted into an auth service whose client
+ * implements this same shape.
+ */
+export interface IdentityPort {
+    register(domainId: string, input: any): Promise<AuthUser>;
+    authenticate(domainId: string, input: any): Promise<AuthUser>;
+    createSession(domainId: string, user: AuthUser, options?: { devUser?: boolean }): Promise<IdentitySessionRecord>;
+    resolveSession(domainId: string, sid: string, devLocal?: boolean): Promise<IdentitySessionRecord | null>;
+    updateSessionUser(domainId: string, sid: string, user: AuthUser, devUser?: boolean): Promise<unknown>;
+    revokeSession(domainId: string, sid: string): Promise<unknown>;
+    changePassword(domainId: string, uid: number, currentPassword: string, newPassword: string): Promise<unknown>;
+}
+
+/**
+ * What a runtime adapter needs from the process it runs inside: a place to
+ * publish its capabilities. Adapters depend on this instead of the composition
+ * root, so an executor can be started in its own container and register with a
+ * remote judging service instead.
+ */
+export interface ExecutorRegistryPort {
+    registerExecutor(mode: string, runtimeId: string, executor: Executor): Promise<() => Promise<void>>;
+}
+
+/**
+ * The facade-shaped contract the unmounted contest draft is written against.
+ * It lists the members that draft actually touches rather than naming
+ * `CodeNaviService`, so the draft stays compilable as a context-local
+ * implementation and can be promoted without depending on a concrete class.
+ */
+export interface ContestCorePort {
+    store: Store;
+    records: CollectionLike<any>;
+    getProblemDoc(domainId: string, problemId: number): Promise<any>;
+    canViewProblem(pdoc: any, user: AuthUser | null): boolean;
+    activeRevision(domainId: string, problemId: number): Promise<any>;
+}

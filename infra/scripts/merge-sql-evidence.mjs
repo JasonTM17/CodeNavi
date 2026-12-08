@@ -2,7 +2,7 @@
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
-import { validateSqlCertificate } from '../../apps/api/src/modules/judges/sql-executor.ts';
+import { validateSqlCertificate } from '../../apps/api/src/executors/sql-executor.ts';
 
 const [postgresFile, mysqlFile, outFile] = process.argv.slice(2);
 if (!postgresFile || !mysqlFile || !outFile) {

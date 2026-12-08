@@ -3,7 +3,7 @@ const { createHash, randomBytes } = require('node:crypto');
 const {
   CONTRACT_VERSION, EXECUTION_MODES, ALGORITHM_MODES: CONTRACT_ALGORITHM_MODES, RUNTIMES, VERDICTS,
   canonicalJson, sha256, sanitizeSystemDesignPreview, sanitizeDesignPatternPreview,
-} = require('../../../packages/contracts/index.cjs');
+} = require('../../../../packages/contracts/index.cjs');
 
 class CodeNaviError extends Error {
   constructor(code, status = 400) { super(code); this.code = code; this.status = status; }
@@ -16,8 +16,8 @@ const list = (v) => Array.isArray(v) ? v : Object.values(v || {});
 const MODES = list(EXECUTION_MODES);
 const RUNTIME_IDS = list(RUNTIMES);
 const VERDICT_IDS = list(VERDICTS);
-const { validateAlgorithmSpec } = require('../../../packages/judge-algorithm/src/contract.ts');
-const { validateCustomInput, sanitizeCustomRunOutput } = require('../../../packages/judge-algorithm/src/custom-run.ts');
+const { validateAlgorithmSpec } = require('../../../../packages/judge-algorithm/src/contract.ts');
+const { validateCustomInput, sanitizeCustomRunOutput } = require('../../../../packages/judge-algorithm/src/custom-run.ts');
 const ALGORITHM_MODES = list(CONTRACT_ALGORITHM_MODES);
 const EXECUTION_FAILURES = ['CE', 'RE', 'TLE', 'MLE', 'OLE', 'SE'];
 const MAX_MANIFEST_BYTES = 4 * 1024 * 1024;

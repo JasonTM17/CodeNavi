@@ -7,17 +7,19 @@ Tài liệu này mô tả topology **standalone hiện tại** của repository.
 ```mermaid
 flowchart TD
     Browser["Browser apps/web/ ESM"] --> App["apps/api/src/app.ts node:http"]
-    App --> Auth["AuthService: users/sessions Mongo"]
-    App --> Core["CodeNaviService"]
+    App --> Transport["transport/api-context.ts: session, CSRF, rate, first-match routing"]
+    Transport --> Core["CodeNaviService (composition root)"]
+    Core --> Ctx["contexts/: identity, audit, leaderboard, catalog, authoring, contest, submission, judging"]
+    Ctx --> Ports["platform/ports.ts (seams cross-context)"]
     Core --> Store["Store: MemoryStore dev | MongoStore prod"]
-    Core --> Executors["Verified executor capabilities"]
+    Core --> Executors["executors/: algorithm, sql, sysdesign, pattern"]
     Store --> Mongo["MongoDB collections"]
 ```
 
-- HTTP server là `node:http`, không framework; apps/web là ESM tĩnh.
+- HTTP server là `node:http`, không framework; frontend là ESM tĩnh.
 - Session cookie `codenavi_sid` là server-side session, HttpOnly, SameSite=Lax, Secure theo cấu hình production.
-- `CodeNaviService` hiện là monolith nội bộ đa trách nhiệm: catalog, authoring, submissions, queue, contest, audit.
-- Executor capability registry vẫn process-local. Vì vậy topology được hỗ trợ hiện tại là API và trusted dispatcher cùng process (`worker=true`); split web/dispatcher chưa an toàn.
+- `CodeNaviService` (`application/codenavi-service.ts`, ~340 dòng) chỉ còn là composition root: nối dây 8 bounded contexts trong `contexts/`, không còn giữ logic đơn trách nhiệm nữa. Cross-context đi qua `platform/ports.ts`.
+- Capability registry dùng chung qua Mongo (`codenavi.executor.capabilities`, lease 10 s + heartbeat 2 s), nên API và worker khác tiến trình thấy cùng capability set. Topology mặc định vẫn gộp API + trusted dispatcher một process (`worker: true`); phần còn thiếu để split không còn là primitive mà là bằng chứng vận hành (xem [architecture-current.md](architecture-current.md)).
 - Admission quota không còn counters process-local: quota check và durable operation insert được serialize qua singleton lease lock `codenavi.admission.locks/admission:global`. Lock này có renewal/fencing nhưng vẫn là coarse lease lock, không phải high-throughput distributed ledger.
 - Queue claim dùng atomic `findOneAndUpdate`, priority trước rồi FIFO. Execution dùng generation/attempt/lease/sequence fencing và finalization idempotent.
 

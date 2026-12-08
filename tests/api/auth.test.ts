@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from '../../apps/api/src/app.ts';
-import { MemoryStore } from '../../apps/api/src/repositories/store.ts';
+import { MemoryStore } from '../../apps/api/src/platform/store.ts';
 
 class ClientJar {
     cookie = '';

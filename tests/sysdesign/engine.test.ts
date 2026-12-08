@@ -14,7 +14,7 @@ import {
     createSysDesignExecutor,
     registerSysDesignExecutor,
     runStartupAttestation,
-} from '../../apps/api/src/modules/judges/sysdesign-executor.ts';
+} from '../../apps/api/src/executors/sysdesign-executor.ts';
 
 const require = createRequire(import.meta.url);
 const contracts = require('../../packages/contracts/index.cjs');

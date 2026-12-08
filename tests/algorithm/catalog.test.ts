@@ -10,7 +10,7 @@ import {
     validateInput,
 } from '../../packages/judge-algorithm/src/index.ts';
 
-const base = new URL('../../problems/algorithms/', import.meta.url);
+const base = new URL('../../content/problems/algorithms/', import.meta.url);
 const folders = readdirSync(base).filter((name) => /^\d\d-/.test(name));
 
 test('catalog has twenty original packages covering required algorithm modes', () => {

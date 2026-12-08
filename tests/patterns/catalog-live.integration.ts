@@ -10,7 +10,7 @@ if (process.env.CODENAVI_LOCAL_PATTERN_CERT !== '1') {
     throw new Error('catalog-live.integration.ts requires CODENAVI_LOCAL_PATTERN_CERT=1');
 }
 
-const base = new URL('../../problems/design-patterns/', import.meta.url);
+const base = new URL('../../content/problems/design-patterns/', import.meta.url);
 const folders = readdirSync(base).filter((name) => /^\d\d-/.test(name)).sort();
 const execute = createPatternExecutor({ allowLocalCert: true });
 

@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { setTimeout as delay } from 'node:timers/promises';
 import { MongoClient } from 'mongodb';
 import { createApp } from '../../apps/api/src/app.ts';
-import { MongoStore } from '../../apps/api/src/repositories/store.ts';
+import { MongoStore } from '../../apps/api/src/platform/store.ts';
 
 const require = createRequire(import.meta.url);
 const { manifest } = require('./domain.test.cjs');

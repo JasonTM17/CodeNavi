@@ -1,18 +1,18 @@
 # System Design Crash Lab Engine
 
-CodeNavi's **System Design Crash Lab** (`@codenavi/sysdesign` + `codenavi-sysdesign` plugin) provides a deterministic, discrete-tick graph flow simulator and multi-world campaign for evaluating cloud and AI/RAG architectures against latency, availability, fault-injection, and monthly cost SLAs.
+CodeNavi's **System Design Crash Lab** (`@codenavi/sysdesign` + the `sysdesign` executor in `apps/api/src/executors/`) provides a deterministic, discrete-tick graph flow simulator and multi-world campaign for evaluating cloud and AI/RAG architectures against latency, availability, fault-injection, and monthly cost SLAs.
 
 ## Ownership and Source Map
 
 | Component | Location | Responsibility |
 | --- | --- | --- |
-| Typed component catalog | `modules/codenavi-sysdesign/src/catalog.ts` | 17 cloud & AI/RAG component definitions across 4 pricing/capacity tiers |
-| Contract & topology validator | `modules/codenavi-sysdesign/src/contract.ts` | Bounds (`<= 40` nodes, `<= 80` edges), DAG cycle checks, config ranges, ingress-to-service reachability |
-| Discrete-tick simulator | `modules/codenavi-sysdesign/src/simulator.ts` | Deterministic flow propagation, queueing latency, failure detection, star grading, preview sanitization |
-| Startup self-attestation | `plugins/codenavi-sysdesign/src/attestation.ts` | Verifies reference AC, over-budget WA, SPOF WA, conn-pool WA, replay digest determinism, and Run privacy |
-| Core task executor adapter | `plugins/codenavi-sysdesign/src/executor.ts`, `index.ts` | Registers `system_design:sysdesign_sim` on `@codenavi/core` with `verified: true` and `cancellationSafe: true` |
-| 12-level campaign corpus | `examples/codenavi-problems/sysdesign/` | 4 worlds x 3 levels (`01..12`), `catalog.json`, bilingual statements (`vi`/`en`), 3-star references, >=3 WA mutants/level |
-| Test suites | `tests/codenavi/sysdesign/` | Unit physics/contract tests (`engine.test.ts`) and 12-level certification (`catalog.test.ts`) |
+| Typed component catalog | `packages/judge-sysdesign/src/catalog.ts` | 17 cloud & AI/RAG component definitions across 4 pricing/capacity tiers |
+| Contract & topology validator | `packages/judge-sysdesign/src/contract.ts` | Bounds (`<= 40` nodes, `<= 80` edges), DAG cycle checks, config ranges, ingress-to-service reachability |
+| Discrete-tick simulator | `packages/judge-sysdesign/src/simulator.ts` | Deterministic flow propagation, queueing latency, failure detection, star grading, preview sanitization |
+| Startup self-attestation | `apps/api/src/executors/sysdesign-executor.ts` (`runStartupAttestation`) | Verifies reference AC, over-budget WA, SPOF WA, conn-pool WA, replay digest determinism, and Run privacy |
+| Executor adapter | `apps/api/src/executors/sysdesign-executor.ts` (`createSysDesignExecutor`, `registerSysDesignExecutor`) | Registers `system_design:sysdesign_sim` through `ExecutorRegistryPort` with `verified: true` and `cancellationSafe: true` |
+| 12-level campaign corpus | `content/problems/system-design/` | 4 worlds x 3 levels (`01..12`), `catalog.json`, bilingual statements (`vi`/`en`), 3-star references, >=3 WA mutants/level |
+| Test suites | `tests/sysdesign/` | Unit physics/contract tests (`engine.test.ts`) and 12-level certification (`catalog.test.ts`) |
 
 ## Component Catalog (17 Components)
 

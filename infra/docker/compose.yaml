@@ -1,4 +1,12 @@
 name: ${COMPOSE_PROJECT_NAME:-codenavi}
+# One image carries every Node role, so extracting a tier is a new service on the same build rather
+# than a second Dockerfile that can drift away from the first.
+x-app-build: &app-build
+  context: ../..
+  dockerfile: infra/docker/Dockerfile.web
+  args:
+    NODE_IMAGE: ${NODE_IMAGE:?Run prepare-local.mjs}
+    SOURCE_COMMIT: ${CODENAVI_SOURCE_COMMIT:?Run prepare-local.mjs}
 services:
   gateway:
     image: ${CADDY_IMAGE:?Run prepare-local.mjs}
@@ -6,7 +14,7 @@ services:
     volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro"]
     depends_on:
       web: {condition: service_healthy}
-    networks: [apps/web]
+    networks: [frontend]
     read_only: true
     tmpfs:
       - /data
@@ -15,20 +23,19 @@ services:
     security_opt: [no-new-privileges:true]
     restart: unless-stopped
   web:
-    build:
-      context: ../..
-      dockerfile: infra/docker/Dockerfile.web
-      args:
-        NODE_IMAGE: ${NODE_IMAGE:?Run prepare-local.mjs}
-        SOURCE_COMMIT: ${CODENAVI_SOURCE_COMMIT:?Run prepare-local.mjs}
+    build: *app-build
     user: "${CODENAVI_UID:-1000}:${CODENAVI_GID:-1000}"
+    environment:
+      # Default `all` keeps the single-container topology that has always judged its own submissions.
+      # Flip to `http` together with the `split` profile to hand judging to the dispatcher tier.
+      CODENAVI_ROLE: ${CODENAVI_ROLE:-all}
     volumes:
       - ${CODENAVI_STATE_ROOT:?Run prepare-local.mjs}/data:/data/codenavi
       - ${CODENAVI_STATE_ROOT}/certificates:/run/codenavi-certificates:ro
     secrets: [mongo_app_password, session_key, sql_token]
     depends_on:
       mongo: {condition: service_healthy}
-    networks: [apps/web, database, control]
+    networks: [frontend, database, control]
     read_only: true
     tmpfs:
       - /tmp:size=128m
@@ -42,6 +49,33 @@ services:
       test: [CMD, node, -e, "fetch('http://127.0.0.1:8888/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 20s
       timeout: 5s
+      start_period: 60s
+      retries: 6
+    restart: unless-stopped
+  dispatcher:
+    profiles: [split]
+    build: *app-build
+    user: "${CODENAVI_UID:-1000}:${CODENAVI_GID:-1000}"
+    environment:
+      CODENAVI_ROLE: worker
+      CODENAVI_INSTANCE_ID: dispatcher
+    secrets: [mongo_app_password, sql_token]
+    depends_on:
+      mongo: {condition: service_healthy}
+    networks: [database, control]
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m
+      - /var/tmp:size=32m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 128
+    mem_limit: 2g
+    stop_grace_period: 45s
+    healthcheck:
+      test: [CMD, node, /app/infra/docker/dispatcher-health.mjs]
+      interval: 20s
+      timeout: 10s
       start_period: 60s
       retries: 6
     restart: unless-stopped
@@ -109,7 +143,7 @@ services:
     stop_grace_period: 150s
     restart: unless-stopped
 networks:
-  apps/web:
+  frontend:
   database: {internal: true}
   control: {internal: true}
 volumes:

@@ -1,5 +1,8 @@
 # ADR 0007 — Chấm điểm cấu trúc và tính mở rộng (OCP) cho Design Pattern Studio
 
+<!-- layout: historical — ADR là hồ sơ quyết định, không viết lại; tên thành phần cũ được chú thích
+     thêm chứ không thay. -->
+
 Trạng thái: accepted cho thiết kế, implementation và chứng nhận corpus cục bộ 4 ngôn ngữ.
 
 ## Bối cảnh
@@ -18,7 +21,7 @@ Chấm bài Design Pattern chỉ bằng black-box input/output thất bại trư
    - Thực thi Phase A (Functional Parity), Phase B (Lifecycle & Spy Invariants), và Phase C (OCP Extensibility Plug-in Probe) trong một lần chạy duy nhất dùng sentinel + 128-bit nonce truyền qua `stdin`.
    - Phase C chỉ tồn tại trong `submit`/`validate`; `run` bị cắt bỏ cả ở `publicDesignPatternSpec`, `buildPatternHarness` lẫn `sanitizeDesignPatternPreview` (`HIDDEN_DATA_FORBIDDEN`).
 4. **Ranh giới thực thi fail-closed**:
-   - Production chỉ chạy qua `GO_JUDGE_URL` đã chứng nhận (`plugins/codenavi-patterns`); chế độ thực thi cục bộ (`g++`, `python`, `javac`/`java`, `node`) bị khóa chặt sau `CODENAVI_LOCAL_PATTERN_CERT=1` phục vụ kiểm định corpus.
+   - Production chỉ chạy qua `GO_JUDGE_URL` đã chứng nhận (`apps/api/src/executors/pattern-executor.ts` + `packages/judge-patterns/`, formerly the `plugins/codenavi-patterns` addon); chế độ thực thi cục bộ (`g++`, `python`, `javac`/`java`, `node`) bị khóa chặt sau `CODENAVI_LOCAL_PATTERN_CERT=1` phục vụ kiểm định corpus.
 
 ## Hệ quả
 

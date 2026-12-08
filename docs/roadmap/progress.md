@@ -7,6 +7,59 @@ NOT_APPLICABLE (out of scope by design).
 Current slice status: **auth/session/production-hardening is R1-verified locally**. It is not R2/R3:
 no CI on a pushed exact SHA, no staging deploy, no Linux/production backup-restore acceptance drill, and no production smoke.
 
+## Verification snapshot — 2026-12-08 working tree (service-boundary restructure)
+
+| Gate | Status | Evidence |
+| --- | --- | --- |
+| Build | VERIFIED | `npm run build` exit 0 after `apps/api/src/{modules→application,bootstrap,contexts,executors,platform}` and `apps/web/src/{domain,components,features}` moves |
+| Source check | VERIFIED | `npm run check`: 70 JS, 89 TS, 85 JSON (script now chains `check.mjs` and `check-doc-links.mjs`) |
+| Boundary gate | VERIFIED | same `npm run check` run: `Boundary gate passed: 259 internal import edges across 86 source files honour ADR 0009, 2 documented exemption(s).` — 15 rules, each proven to fire on a temporary probe import; unused exemptions are reported stale. The two newest rules are what keep the process split honest: `bootstrap-no-transport` (shared wiring may not reach the HTTP edge) and `worker-headless` (`worker.ts` composes without transport, contexts or the web edge) |
+| Boundary self-test | VERIFIED | `tests/infra/service-boundaries.test.mjs`: 13/13 — every rule fires on its illegal edge and stays silent on the legal edge beside it, the live tree yields zero failures and zero tracked orphans (the module count is cross-checked against an independent filesystem walk of `contexts/`, so a walker that quietly measures less cannot pass), both exemption entries are still load-bearing, and each inventory half plus each published-table binding is proven red on a synthetic fixture before it is trusted green on the live tree. Mutation-checked: neutering a rule and making one always-true each turn this suite red |
+| Doc reference gate | VERIFIED | `npm run check:docs`: `All current-layout doc references resolve (118 files).` — every markdown link and every backticked repo path in shipped docs resolves; three legitimate exception classes are reported separately, never silently: `UPSTREAM` (Hydro lineage paths the standalone repo does not vendor), `KNOWN-GAP` (`THIRD_PARTY_NOTICES.md`, owner decision pending), `HISTORICAL` (dated records marked `<!-- layout: historical -->` or labelled fences) |
+| Doc gate self-test | VERIFIED | 11/11 cases in `infra/scripts/check-doc-links.mjs --self-test`: dead link, missing current path and retired path in a current doc each fire once; historical file, historical-labelled fence, `content/problems/*`, upstream path, known gap and rule-name tokens each stay silent. Fixed while writing it: the live-fence case was initially missed because `String.prototype.replace`-style state — a `/g` regex `.test()` advances `lastIndex` and desynchronised the later `matchAll` — so a non-global twin is now used for membership tests |
+| Unit/backend tests | VERIFIED | `npm test`: 348/348 — includes the 6 process-role cases in `tests/api/process-roles.test.ts`, 6 compose-shape cases in `tests/infra/compose-config.test.cjs`, 13 gate self-test cases in `tests/infra/service-boundaries.test.mjs` and the 36 wired-contest cases in `tests/api/contest-projection.test.ts` |
+| Data-ownership gate | VERIFIED | third half of `infra/scripts/boundaries.mjs`: `Data-ownership gate passed: 18 collections opened by a context, each by exactly one owner (18 declared in DATA_OWNERSHIP).` Fails on an undeclared collection, a second writer, a moved owner and a stale declaration; the per-context migration list for database-per-service is therefore already enumerable instead of being rediscovered at extraction time |
+| Inventory-doc gate | VERIFIED | fourth assertion of the same script: `Inventory-doc gate passed: 18 rows in docs/audit/database-inventory.md agree with DATA_OWNERSHIP owner for owner.` The published table now carries an `Owning context` column and is compared row by row against the enforced inventory — a missing row, a renamed section, a duplicated row, a doc-only collection and a doc that names a different owner each fail `npm run check` and are each covered by a synthetic red case |
+| Rule-doc gate | VERIFIED | fifth assertion: `Rule-doc gate passed: 15 rule rows in docs/adr/0009-modular-monolith-service-boundaries.md match the enforced rules one for one.` It found real drift the moment it was written — the ADR table still listed 13 rules after `bootstrap-no-transport` and `worker-headless` were added, so two enforced contracts were unpublished. Both rows are in the table now |
+| Reachability gate | VERIFIED | second half of `infra/scripts/boundaries.mjs`, run by `npm run check`: `Reachability gate passed: 39 API modules, every one reachable from a production entrypoint except 0 tracked orphan(s).` It fails three ways — an unlisted unreachable module, a tracked orphan that no longer matches the tree, and an inventory entry that skips its reason or removal condition. The four pre-standalone contest modules it used to list (`contest-service`, `project`, `routes`, `types`) are gone: their 32 proven properties were ported onto the wired path as 36 cases in `tests/api/contest-projection.test.ts`, and the owner decision recorded in ADR 0009 was taken on 2026-12-08 |
+| Process roles | VERIFIED | `CODENAVI_ROLE=http\|worker\|all` parsed once in `apps/api/src/bootstrap/runtime-config.ts`; `main.ts` refuses to boot as `worker`, `worker.ts` boots headless (TCP probe on its port: `refused`) and advertises 9 executors; the judging tier needs no `CODENAVI_SESSION_SECRET` |
+| Cross-process judging | VERIFIED | `tests/api/role-split.integration.ts` (also `npm run test:split`): a web-only process that registers zero executors accepts `POST /runs` and the separate `worker.ts` process finalizes it over shared MongoDB — `CROSS_PROCESS_JUDGE_PASS record=6b17af43d2fe12752a6211b8 latencyMs=3025`, inside the 5 s reconcile bound, verdict `WA` matching the monolith. Killing the judging tier then yields `CROSS_PROCESS_FAILCLOSED_PASS`: the capability row stops being usable once its lease expires, the catalog still answers `200` with 67 problems, and a new run is refused `503 CAPABILITY_UNAVAILABLE` instead of queueing invisibly |
+| Deployment split | PARTIAL | `infra/docker/compose.yaml` now carries a `dispatcher` service (`profiles: [split]`, same anchored image, `database` + `control` networks only, no `session_key`, heartbeat healthcheck); `docker compose --profile split config` renders clean. Both shipped deployment scripts are inside the `node --check` sweep over `infra/` that `npm run check` runs, and the fields the healthcheck probes (`instanceId`, `lastHeartbeatAt`) are the ones written at `apps/api/src/contexts/judging/judging-context.ts:223`. No live `up -d` of the split topology has been run, so the healthcheck has never executed inside a container |
+| SQL worker tests | VERIFIED | `npm run test:sql` exit 0 |
+| Mongo integration | VERIFIED locally | `npm run test:mongo` exit 0 (lifecycle 12/12, Mongo auth 2/2, HTTP fixture 16/16, role split 1/1, plus the six 1/1 drills) |
+| Chromium E2E | VERIFIED | `npm run test:e2e` exit 0 — 51/51 scenarios incl. the relocated `profile strip renders streak + badges` case |
+| Backup/restore, GoJudge, SQL Linux | unchanged | Still PARTIAL / BLOCKED as recorded in the 2026-12-07 snapshot below |
+
+Structural outcome: `apps/api` is a modular monolith with eight bounded contexts and no
+context-to-context import; the last layering violations were closed by naming ports
+(`IdentityPort`, `ExecutorRegistryPort`, `ContestCorePort`) instead of allowlisting them.
+Extraction is now a directory move per `docs/adr/0009-modular-monolith-service-boundaries.md`, and
+the move has been rehearsed rather than asserted: `bootstrap/runtime-config.ts` parses every role
+from one place, `bootstrap/judge-runtime.ts` owns one executor roster, `apps/api/src/worker.ts` runs
+the judging tier with no listener and no signing secret, and `compose.yaml` ships it as the
+`dispatcher` service.
+
+Two defects found while proving that split, both invisible in a single process:
+
+- The headless judging tier exited by itself seconds after booting. Every lease and heartbeat timer in
+  the judging context is `unref()`-ed, and role `worker` binds no server handle, so the event loop ran
+  empty. A worker-only container would have crash-looped in production while every in-process test
+  stayed green. Fixed with an explicit keep-alive anchor cleared on shutdown, plus an assertion that
+  the tier is still alive three seconds after it reports ready.
+- `bootstrap/problem-seeder.ts` derived runtime certificates from `service.capabilities`, which is
+  this process's local roster. A web-only tier therefore published 67 revisions whose certificate
+  named no runtime, and `certificateValidForRuntime` rejected every submission with
+  `CAPABILITY_UNAVAILABLE` — the admission path already honoured the shared registry, so the failure
+  looked like a routing bug. Certification now reads the shared registry
+  (`sharedCapabilityMap()`), while validation still requires a local roster because it executes the
+  reference and mutant solutions in-process.
+
+Defect found and fixed during this snapshot: splitting `features/profile/profile-strip.mjs`
+into `domain/engagement.mjs` (pure rules) + `components/profile-strip.mjs` (renderer) left
+`MAX_PAGES` behind in the domain file, so `fetchAllPages` threw a `ReferenceError` that the
+renderer's intentional silent-catch swallowed — the strip rendered empty for every user while
+all endpoints returned 200 and no console error appeared. Caught only by the Chromium gate.
+
 ## Verification snapshot — 2026-12-07 working tree
 
 | Gate | Status | Evidence |

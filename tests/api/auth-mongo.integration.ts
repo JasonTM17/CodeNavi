@@ -3,8 +3,8 @@ import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { MongoClient } from 'mongodb';
-import { MongoStore } from '../../apps/api/src/repositories/store.ts';
-import { AuthService } from '../../apps/api/src/modules/core/auth-service.ts';
+import { MongoStore } from '../../apps/api/src/platform/store.ts';
+import { AuthService } from '../../apps/api/src/contexts/identity/auth-service.ts';
 import { createApp } from '../../apps/api/src/app.ts';
 
 const databaseName = `codenavi_auth_${randomUUID().replaceAll('-', '')}`;

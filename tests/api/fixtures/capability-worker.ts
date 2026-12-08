@@ -1,6 +1,6 @@
 import { MongoClient } from 'mongodb';
-import { MongoStore } from '../../../apps/api/src/repositories/store.ts';
-import { CodeNaviService } from '../../../apps/api/src/modules/core/codenavi-service.ts';
+import { MongoStore } from '../../../apps/api/src/platform/store.ts';
+import { CodeNaviService } from '../../../apps/api/src/application/codenavi-service.ts';
 
 const [uri, databaseName] = process.argv.slice(2);
 if (!uri || !databaseName) {

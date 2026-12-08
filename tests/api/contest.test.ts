@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { createApp } from '../../apps/api/src/app.ts';
-import { ObjectId } from '../../apps/api/src/repositories/store.ts';
+import { ObjectId } from '../../apps/api/src/platform/store.ts';
 
 const require = createRequire(import.meta.url);
 const contestDomain = require('../../apps/api/src/domain/contest.cjs');

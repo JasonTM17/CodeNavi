@@ -5,16 +5,19 @@
   "license": "AGPL-3.0-only",
   "description": "CodeNavi 4-Pillar Engineering Arena (Algorithms, SQL Lab, System Design Crash Lab, Design Pattern Studio)",
   "workspaces": [
-    "apps/web",
-    "backend",
+    "apps/*",
     "packages/*"
   ],
   "scripts": {
-    "dev": "node --env-file-if-exists=.env -e \"process.env.CODENAVI_DEV_LOCAL='1'; import('./backend/src/main.ts');\"",
+    "dev": "node --env-file-if-exists=.env -e \"process.env.CODENAVI_DEV_LOCAL='1'; import('./apps/api/src/main.ts');\"",
     "start": "node --env-file-if-exists=.env apps/api/src/main.ts",
+    "start:http": "node --env-file-if-exists=.env -e \"process.env.CODENAVI_ROLE='http'; import('./apps/api/src/main.ts');\"",
+    "start:worker": "node --env-file-if-exists=.env apps/api/src/worker.ts",
     "build": "tsc -b --verbose",
-    "check": "node infra/scripts/check.mjs",
+    "check": "node infra/scripts/check.mjs && node infra/scripts/check-doc-links.mjs --self-test",
+    "check:docs": "node infra/scripts/check-doc-links.mjs --self-test",
     "test": "node infra/scripts/test.mjs",
+    "test:split": "node --test tests/api/role-split.integration.ts",
     "test:e2e": "node tests/e2e/browser-check.mjs",
     "test:patterns:live": "node --test tests/patterns/catalog-live.integration.ts",
     "test:sql": "node -e \"const {spawnSync}=require('node:child_process');const {existsSync}=require('node:fs');const py=existsSync('workers/sql/.venv/Scripts/python.exe')?'workers/sql/.venv/Scripts/python.exe':existsSync('workers/sql/.venv/bin/python')?'workers/sql/.venv/bin/python':'python';const r=spawnSync(py,['-m','unittest','discover','-s','tests/sql','-p','test_*.py','-v'],{stdio:'inherit',env:{...process.env,PYTHONPATH:'workers/sql/src'}});process.exit(r.status??1);\"",

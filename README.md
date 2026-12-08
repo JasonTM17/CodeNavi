@@ -2,7 +2,7 @@
 
 **Nền tảng luyện thi 4 trụ cột bằng tiếng Việt/Anh: Thuật toán (Algorithm OJ), SQL Sandbox, System Design Crash Lab và Design Pattern Studio.**
 
-CodeNavi được xây dựng theo kiến trúc **standalone full-stack monorepo** (Node.js 24 native TypeScript backend + Web modular apps/web ESM + Python SQL Worker + 67 bài chuẩn hóa), không còn phụ thuộc framework bên ngoài. Mã người học không bao giờ chạy trên giao diện; mọi lượt chấm đều qua adapter tách biệt (`go-judge` sandbox, container SQL dùng một lần, simulator System Design xác định, hoặc harness Design Pattern 3 pha có nonce chống giả mạo).
+CodeNavi được xây dựng theo kiến trúc **standalone full-stack monorepo** (Node.js 24 native TypeScript backend + Web modular frontend ESM + Python SQL Worker + 67 bài chuẩn hóa), không còn phụ thuộc framework bên ngoài. Mã người học không bao giờ chạy trên giao diện; mọi lượt chấm đều qua adapter tách biệt (`go-judge` sandbox, container SQL dùng một lần, simulator System Design xác định, hoặc harness Design Pattern 3 pha có nonce chống giả mạo).
 
 ## Bốn trụ cột & bộ 67 bài luyện tập
 
@@ -24,17 +24,31 @@ Ngoài luyện tập tự do, CodeNavi có **ACM Contest** với đăng ký thí
 
 | Đường dẫn | Trách nhiệm |
 |---|---|
+| `apps/api/` | **Đơn vị triển khai** — HTTP server `node:http` mỏng (`src/app.ts`), composition root (`src/application/`), bounded contexts (`src/contexts/`), runtime adapters (`src/executors/`), shared kernel (`src/platform/`), pure rules (`src/domain/`) — `@codenavi/api` |
+| `apps/web/` | **Đơn vị triển khai** — Giao diện web modular ESM 4 trụ cột (`apps/web/src/`), Canvas kéo/nối cổng System Design, UML & Stepper Design Pattern, VI/EN, Dark/Light (`@codenavi/web`) |
 | `packages/contracts/` | Contract/version/schema v1 dùng chung TypeScript & Python (`@codenavi/contracts`) |
 | `packages/judge-algorithm/` | Typed codecs, harness generators 4 ngôn ngữ, trusted checker (`@codenavi/algorithm`) |
 | `packages/judge-sysdesign/` | Simulator Crash Lab xác định, 17-component catalog, validator & star grader (`@codenavi/sysdesign`) |
 | `packages/judge-patterns/` | Bộ phân tích cấu trúc 4 ngôn ngữ, harness 3 pha + OCP probe, executor (`@codenavi/patterns`) |
-| `backend/` | Standalone HTTP server (`node:http`), `CodeNaviService`, `Store` (`MemoryStore` / `MongoStore`), judge adapters & problem seeder (`@codenavi/backend`) |
-| `apps/web/` | Giao diện web modular ESM 4 trụ cột (`apps/web/src/`), Canvas kéo/nối cổng System Design, UML & Stepper Design Pattern, VI/EN, Dark/Light (`@codenavi/frontend`) |
-| `workers/sql/` | SQL parser (`sqlglot`), PostgreSQL/MySQL drivers, comparator, Docker slot lifecycle |
-| `problems/` | Bộ **67 bài**: 20 `algorithms/` + 20 `sql/` + 12 `system-design/` + 15 `design-patterns/` |
+| `workers/sql/` | **Worker ngoài tiến trình** — SQL parser (`sqlglot`), PostgreSQL/MySQL drivers, comparator, Docker slot lifecycle |
+| `content/problems/` | Bộ **67 bài**: 20 `algorithms/` + 20 `sql/` + 12 `system-design/` + 15 `design-patterns/` |
 | `infra/` | Docker Compose, Dockerfiles, Caddyfile, digest locks (`infra/docker/`) và scripts kiểm tra/vận hành (`infra/scripts/`) |
-| `tests/` | Unit, contract, backend HTTP/Mongo integration, SQL tests và Chromium E2E (`tests/e2e/browser-check.mjs`) |
-| `docs/` | Kiến trúc hệ thống, ADRs `0001`–`0008`, API/engine/contest contracts và hướng dẫn triển khai |
+| `tests/` | Unit, contract, API HTTP/Mongo integration (`tests/api/`), SQL tests và Chromium E2E (`tests/e2e/browser-check.mjs`) |
+| `docs/` | Kiến trúc hệ thống, ADRs, API/engine/contest contracts và hướng dẫn triển khai |
+
+### Hướng tới microservices
+
+Repo là **modular monolith**: một tiến trình triển khai hôm nay, tổ chức sao cho mỗi khả năng nghiệp vụ là một đơn vị tách được. Tám bounded context nằm trong `apps/api/src/contexts/` (`identity`, `audit`, `leaderboard`, `catalog`, `authoring`, `contest`, `submission`, `judging`); context **không** import context khác, không import composition root, và mọi luồng chéo context đi qua interface trong `platform/ports.ts` do `application/` nối dây. `apps/web/src/` gương lại cùng phân loại: `domain/` (thuần logic), `core/` (hạ tầng), `components/` (UI dùng chung), `features/<context>/`.
+
+Hướng tách service được **thực thi bằng gate**, không bằng thói quen review: `npm run check` chạy `infra/scripts/boundaries.mjs` gồm năm cổng — 15 quy tắc chiều import, cổng reachability (mọi module dưới `apps/api/src` phải được `app.ts`/`main.ts`/`worker.ts` chạm tới, nợ cũ khai báo rõ trong `ORPHANS` kèm điều kiện gỡ), và cổng data-ownership (`DATA_OWNERSHIP` khai báo **một context sở hữu một collection**: 18 collection đang mở, không collection nào có writer thứ hai) — rồi `infra/scripts/check-doc-links.mjs` (mọi link và đường dẫn repo mà tài liệu đang tuyên bố phải resolve thật). Một import chéo context làm hỏng build, vì đó chính là phần sẽ âm thầm biến việc tách thư mục thành viết lại — và một tài liệu trỏ vào thư mục đã dời cũng làm hỏng gate, vì seam sai trên giấy sẽ thành seam sai khi tách thật. Hai quy tắc mới nhất (`bootstrap-no-transport`, `worker-headless`) giữ cho tier judging thật sự headless: wiring dùng chung không được import `transport/`, và `worker.ts` không được chạm HTTP hay context. Nhờ cổng data-ownership, danh sách migration khi một context cần database riêng **đã có sẵn trên giấy** thay vì phải dò lại lúc tách — và bảng `Authoritative collections` trong `docs/audit/database-inventory.md` được gate so khớp **từng dòng** với `DATA_OWNERSHIP`, nên bản danh công bố cho người không thể lệch khỏi bản mà build bảo vệ. Bảng luật ở ADR 0009 cũng bị buộc như vậy: bao nhiêu rule trong `RULES` thì phải bấy nhiêu dòng tài liệu (chính cổng này vừa bắt được hai rule `bootstrap-no-transport`/`worker-headless` đã áp dụng nhưng chưa được công bố).
+
+Cổng reachability từng tìm ra một khoản nợ thật và khoản nợ đó đã được xử lý gọn: `apps/api/src/contexts/contest/` từng giữ bốn module thời pre-standalone (`contest-service.ts`, `project.ts`, `routes.ts`, `types.ts`) mà **không entrypoint nào** import — chỉ test của chính chúng dùng — và bản chết kia mở collection `codenavi.contest_registrations` trong khi bản sống owns `codenavi.contest.registrations`. Hai projection cho một hợp đồng, hai tên cho một datastore, là đúng kiểu lệch nhịp khiến việc tách thành viết lại. Trước khi gỡ, toàn bộ tính chất mà ba suite chết chứng minh đã được **chuyển lên đường thật**: `tests/api/contest-projection.test.ts` có 36 case bám vào `computeScoreboard` trong `domain/contest.cjs` và `handleContestHttpApi` trong `contexts/contest/http.ts`, thay cho 32 case cũ chỉ bám code không chạy. Hai tính chất cố ý **không** chuyển: khử `recordId` trùng (query `_id` duy nhất của đường thật làm nó không thể xảy ra) và vòng đời draft/slug/private (chưa surface nào từng phục vụ). Kết quả hiện tại: `39 API modules, every one reachable from a production entrypoint except 0 tracked orphan(s)`; danh sách `ORPHANS` rỗng **có chủ đích**, cơ chế giữ nguyên, và gate giờ còn fail thêm một hướng nữa — entry ghi nợ mà thiếu lý do hoặc thiếu điều kiện gỡ.
+
+`check-doc-links.mjs` có self-test 11 case và phân biệt ba loại ngoại lệ có chủ đích: đường dẫn **upstream** (cây Hydro gốc, repo standalone không vendor), **known-gap** (deliverable repo knowingly chưa có, ví dụ `THIRD_PARTY_NOTICES.md`), và **historical** (hồ sơ theo ngày được đánh dấu `<!-- layout: historical -->` hoặc fence ghi rõ "historical"). Vì hồ sơ lịch sử giữ nguyên chữ, gate không viết lại quá khứ nhưng vẫn chặn tài liệu *hiện hành* dẫn đường dẫn đã chết.
+
+Lộ trình tách (thấp → cao coupling): **identity → audit → leaderboard → catalog → authoring → contest → submission → judging**. Tiêu chí tách, các seam đã đặt tên (`IdentityPort`, `ExecutorRegistryPort`, `materializeOperation`, `replayReservation`) và rủi ro ghi trong [docs/adr/0009-modular-monolith-service-boundaries.md](docs/adr/0009-modular-monolith-service-boundaries.md); bản đồ hiện tại và bản đích lần lượt ở `docs/architecture-current.md`, `docs/architecture-target.md`.
+
+Việc tách đã được **diễn tập bằng hai tiến trình thật**, không chỉ bằng mô tả. Một parser env duy nhất (`apps/api/src/bootstrap/runtime-config.ts`) chọn role qua `CODENAVI_ROLE=http|worker|all`; một roster executor duy nhất (`bootstrap/judge-runtime.ts`) được cả monolith và tier judging dùng; `apps/api/src/worker.ts` chạy tier judging không mở port, không đọc session secret, không seed catalog. `npm run test:split` chứng minh web tier tự đăng ký **0** executor vẫn nhận `POST /runs` (`202`) và tiến trình `worker.ts` hoàn tất bài nộp thật qua MongoDB shared, rồi kill tier đó để chứng minh phần còn lại degrade đúng: catalog vẫn trả 67 bài, submission mới bị từ chối `503 CAPABILITY_UNAVAILABLE` thay vì nằm im trong queue. Ở tầng deploy, `infra/docker/compose.yaml` có service `dispatcher` (profile `split`, cùng image, chỉ mạng `database`/`control`, không có `session_key`, healthcheck đếm heartbeat của chính nó).
 
 ## Khởi chạy & kiểm tra nhanh (Development)
 
@@ -53,12 +67,18 @@ Chạy kiểm định mã nguồn & test suite:
 
 ```bash
 npm run build        # Kiểm tra TypeScript composite project references
-npm run check        # Kiểm tra cú pháp JS/TS và parse toàn bộ JSON manifests
-npm test             # Chạy unit + backend HTTP/seeder tests
-npm run test:e2e     # Chạy E2E trên Chromium với backend + apps/web thực tế
+npm run check        # Cú pháp JS/TS, parse JSON manifests, cổng biên ADR 0009 (infra/scripts/boundaries.mjs) và cổng tham chiếu tài liệu (infra/scripts/check-doc-links.mjs)
+npm run check:docs   # Chỉ cổng tài liệu: link/đường dẫn phải resolve, kèm self-test 11 case
+npm test             # Chạy unit + backend HTTP/seeder tests, gồm self-test của cổng biên
+npm run test:e2e     # Chạy E2E trên Chromium với backend + frontend thực tế
 npm run test:sql     # Chạy bộ unittest Python SQL worker
-npm run test:mongo   # Chạy lifecycle integration với MongoDB
+npm run test:mongo   # Chạy lifecycle integration với MongoDB (gồm cả bài kiểm tra tách tiến trình)
+npm run test:split   # Hai tiến trình thật: web-only tier + apps/api/src/worker.ts qua MongoDB shared
+npm run start:http   # Chỉ serving (CODENAVI_ROLE=http) — cần dispatcher chạy kèm
+npm run start:worker # Chỉ judging (CODENAVI_ROLE=worker) — không mở port, không cần session secret
 ```
+
+Hai cờ hỗ trợ khi chẩn đoán lỗi E2E (không thay đổi hành vi mặc định): `--continue-on-fail` chạy hết các kịch bản và liệt kê từng lỗi trong báo cáo, còn `CODENAVI_E2E_ONLY="<đoạn tên kịch bản>"` chỉ chạy kịch bản khớp — một lượt có lọc luôn trả exit `2` (BLOCKED) để không thể nhầm với cổng E2E đầy đủ.
 
 ## Tài liệu kỹ thuật
 
@@ -66,4 +86,6 @@ Xem mục lục tại [docs/README.md](docs/README.md), gồm kiến trúc tổn
 
 ## Giấy phép
 
-Phát hành theo [LICENSE](LICENSE) (`AGPL-3.0-only`). Bộ 67 bài luyện tập trong `problems/` phát hành theo giấy phép `CC0-1.0` ghi nhận trong từng manifest.
+Phát hành theo [LICENSE](LICENSE) (`AGPL-3.0-only`). Bộ 67 bài luyện tập trong `content/problems/` có hai nhóm giấy phép được ghi rõ trong từng `problem.json`: **47 bài CC0-1.0** (20 Algorithm + 12 System Design + 15 Design Pattern) và **20 bài SQL theo `AGPL-3.0-only`** — khác biệt này là hiện trạng của manifest, không phải lỗi hiển thị; nếu muốn thống nhất CC0 cho cả trụ cột SQL thì cần một quyết định cấp phép rõ ràng trước khi sửa manifest.
+
+Toàn bộ mã nguồn, tài liệu và cấu hình còn lại của repository theo `AGPL-3.0-only`. Vì repo giữ lineage của nền Hydro (`b615eaaa70fdaadf075d11973d20bc61c0d0e3b4`) và `testlib` (`2d20123984e9479b8a56ebe0d6a51e23ad7c35b3`), bản phát hành công khai phải kèm corresponding source và copyright notices theo [ADR 0001](docs/adr/0001-platform-foundation.md).

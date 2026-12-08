@@ -24,7 +24,7 @@ Khác với bài toán thuật toán thuần túy chỉ kiểm tra input/output,
 - Với `purpose === "run"`, `publicDesignPatternSpec` loại bỏ toàn bộ `phaseC.harness` / `ocpProbeHarnesses`, `buildPatternHarness` không phát Phase C, và `sanitizeDesignPatternPreview` từ `@codenavi/contracts` chặn nghiêm ngặt `phaseC` (`HIDDEN_DATA_FORBIDDEN`).
 - Executor mặc định **fail-closed** (`SANDBOX_NOT_CONFIGURED`) nếu không có kết nối `GO_JUDGE_URL` được chứng nhận hoặc cờ chứng nhận corpus cục bộ `CODENAVI_LOCAL_PATTERN_CERT=1`.
 
-## Danh mục 15 Pack (`examples/codenavi-problems/patterns/`)
+## Danh mục 15 Pack (`content/problems/design-patterns/`)
 
 - **Creational**: `01-factory-method-logistics`, `02-abstract-factory-cloud-kit`, `03-builder-query-pipeline`, `04-prototype-sandbox-snapshot`
 - **Structural**: `05-adapter-legacy-ledger`, `06-decorator-telemetry-stream`, `07-proxy-lazy-vault`, `08-composite-org-permissions`, `09-facade-checkout-orchestrator`
@@ -32,5 +32,5 @@ Khác với bài toán thuật toán thuần túy chỉ kiểm tra input/output,
 
 ## Lệnh kiểm thử & chứng nhận
 
-- Unit & catalog validation: `node --test tests/codenavi/patterns/*.test.ts`
-- Live 4-language corpus certification (60 reference + 120 mutants): `CODENAVI_LOCAL_PATTERN_CERT=1 node --test tests/codenavi/patterns/catalog-live.integration.ts`
+- Unit & catalog validation: `node --test tests/patterns/*.test.ts`
+- Live 4-language corpus certification (60 reference + 120 mutants): `CODENAVI_LOCAL_PATTERN_CERT=1 node --test tests/patterns/catalog-live.integration.ts`

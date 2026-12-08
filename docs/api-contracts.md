@@ -1,6 +1,6 @@
 # CodeNavi API contract v1 — current standalone server
 
-Nguồn chuẩn là `apps/api/src/app.ts` và `apps/api/src/modules/core/codenavi-service.ts`. Base path: `/codenavi/api/v1`. JSON mutations yêu cầu session hợp lệ, same-origin/CSRF policy và pass route rate limits; lỗi domain trả `{error:{code,message}}` với HTTP status tương ứng.
+Nguồn chuẩn là `apps/api/src/app.ts` và `apps/api/src/application/codenavi-service.ts`. Base path: `/codenavi/api/v1`. JSON mutations yêu cầu session hợp lệ, same-origin/CSRF policy và pass route rate limits; lỗi domain trả `{error:{code,message}}` với HTTP status tương ứng.
 
 ## Session/auth
 
@@ -17,7 +17,7 @@ Nguồn chuẩn là `apps/api/src/app.ts` và `apps/api/src/modules/core/codenav
 
 | Method/path | Contract |
 |---|---|
-| `GET /capabilities` | Danh sách executor capabilities đã đăng ký/verified trong process. Không bật capability từ client. |
+| `GET /capabilities` | Danh sách executor capabilities đã đăng ký/verified trong shared registry (`codenavi.executor.capabilities`), không phải theo từng process. Không bật capability từ client. |
 | `GET /problems` | Catalog page có filter/search/mode/progress; projection public, không hidden content. |
 | `GET /problems/:problemId` | Public problem detail của published revision; owner/staff có quyền riêng theo projection. |
 | `POST /problems/:problemId/bookmark` | Toggle bookmark cho user hiện tại. |
@@ -65,7 +65,7 @@ Manifest theo mode phải qua `@codenavi/contracts` validation. Hidden testcases
 
 - `GET /healthz`: process liveness.
 - `GET /readyz`: 200 khi store ping được; 503 `STORE_NOT_READY` khi dependency mất.
-- Static apps/web và SPA routes nằm ngoài contract JSON này.
+- Static frontend và SPA routes nằm ngoài contract JSON này.
 
 ## Non-goals và gates còn lại
 

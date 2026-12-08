@@ -1,0 +1,570 @@
+#!/usr/bin/env node
+// Mechanical enforcement of the modular-monolith boundaries in
+// docs/adr/0009-modular-monolith-service-boundaries.md. Every rule below is a
+// precondition for lifting one directory into its own deployable service, so a
+// violation is not style: it is a future extraction that silently becomes a
+// rewrite. Run standalone with `node infra/scripts/boundaries.mjs`.
+import { readdirSync, readFileSync } from 'node:fs';
+import { dirname, relative, resolve, sep } from 'node:path';
+
+const root = resolve(import.meta.dirname, '../..');
+const IGNORED_DIRS = new Set(['node_modules', '.venv', '__pycache__', '.cache', 'dist', 'build', '.git', 'coverage']);
+const SOURCE_EXT = /\.(ts|tsx|mts|cts|js|mjs|cjs)$/;
+const SPECIFIER = /(?:^|[\s;])(?:import|export)\b[\s\S]{0,400}?from\s*['"]([^'"]+)['"]|(?:^|[\s;])import\s*['"]([^'"]+)['"]|\brequire\(\s*['"]([^'"]+)['"]\s*\)|import\(\s*['"]([^'"]+)['"]\s*\)/g;
+
+// `@codenavi/<name>` is the workspace alias for `packages/<name>`.
+const WORKSPACE_ALIAS = /^@codenavi\/([^/]+)/;
+
+function walk(dir) {
+    let entries;
+    try {
+        entries = readdirSync(dir, { withFileTypes: true });
+    } catch {
+        return [];
+    }
+    return entries.flatMap((entry) => {
+        const full = dir + sep + entry.name;
+        if (entry.isDirectory()) return IGNORED_DIRS.has(entry.name) ? [] : walk(full);
+        return SOURCE_EXT.test(entry.name) ? [full] : [];
+    });
+}
+
+function toPosix(p) {
+    return p.split(sep).join('/');
+}
+
+function normalizeRepoPath(abs) {
+    return toPosix(relative(root, abs)).replace(/^\.\//, '');
+}
+
+// Strip the extension TypeScript/bundlers would resolve to a module.
+function stripExt(p) {
+    return p.replace(/\.(ts|tsx|mts|cts|js|mjs|cjs|json)$/, '');
+}
+
+function resolveSpecifier(fromFile, spec) {
+    const alias = WORKSPACE_ALIAS.exec(spec);
+    if (alias) return `packages/${alias[1]}/index`;
+    if (!spec.startsWith('.')) return null;
+    return stripExt(normalizeRepoPath(resolve(dirname(fromFile), spec)));
+}
+
+function specifiers(source) {
+    const out = [];
+    for (const match of source.matchAll(SPECIFIER)) {
+        const spec = match[1] ?? match[2] ?? match[3] ?? match[4];
+        if (spec && !spec.startsWith('node:')) out.push({ spec, index: (match.index ?? 0) + match[0].lastIndexOf(spec) });
+    }
+    return out;
+}
+
+const SRC = 'apps/api/src';
+
+// A layer is a directory family whose members share one dependency contract.
+const LAYERS = [
+    { name: 'domain', test: (p) => p.startsWith(`${SRC}/domain/`) },
+    { name: 'packages', test: (p) => p.startsWith('packages/') },
+    { name: 'platform', test: (p) => p.startsWith(`${SRC}/platform/`) },
+    { name: 'executors', test: (p) => p.startsWith(`${SRC}/executors/`) },
+    { name: 'transport', test: (p) => p.startsWith(`${SRC}/transport/`) },
+    { name: 'bootstrap', test: (p) => p.startsWith(`${SRC}/bootstrap/`) },
+    { name: 'application', test: (p) => p.startsWith(`${SRC}/application/`) },
+    { name: 'contexts', test: (p) => p.startsWith(`${SRC}/contexts/`) },
+    { name: 'api-edge', test: (p) => p === `${SRC}/app.ts` || p === `${SRC}/main.ts` || p === `${SRC}/worker.ts` },
+    { name: 'web', test: (p) => p.startsWith('apps/web/') },
+    { name: 'workers', test: (p) => p.startsWith('workers/') },
+];
+
+function layerOf(p) {
+    return LAYERS.find((layer) => layer.test(p))?.name ?? null;
+}
+
+function contextOf(p) {
+    const match = new RegExp(`^${SRC}/contexts/([^/]+)/`).exec(p);
+    return match ? match[1] : null;
+}
+
+function webFeatureOf(p) {
+    const match = /^apps\/web\/src\/features\/([^/]+)\//.exec(p);
+    return match ? match[1] : null;
+}
+
+// Each rule names the extraction it protects, so a failure explains itself.
+// Deliberately absent: transport/ may type the composition root. It is the HTTP
+// edge of this one deployable process, same tier as app.ts, and the facade is the
+// seam a lifted service replaces. The rule that does matter — contexts never see
+// the facade, and transport never names a concrete context — is enforced below.
+const RULES = [
+    {
+        id: 'domain-pure',
+        describe: 'domain/ holds pure rules: no I/O and no collaborator from another API layer',
+        check: (from, to) => layerOf(from) === 'domain' && to.startsWith(SRC) && !to.startsWith(`${SRC}/domain/`),
+    },
+    {
+        id: 'platform-leaf',
+        describe: 'platform/ is the shared kernel: it may not depend on a context or on composition',
+        check: (from, to) => layerOf(from) === 'platform' && ['contexts', 'application', 'transport', 'executors', 'bootstrap'].includes(layerOf(to)),
+    },
+    {
+        id: 'context-no-siblings',
+        describe: 'contexts must not import each other — cross-context calls go through the composition root',
+        check: (from, to) => {
+            const own = contextOf(from);
+            const other = contextOf(to);
+            return own !== null && other !== null && own !== other;
+        },
+    },
+    {
+        id: 'context-no-composition',
+        describe: 'contexts may not import the composition root (application/, bootstrap/)',
+        check: (from, to) => contextOf(from) !== null && ['application', 'bootstrap'].includes(layerOf(to)),
+    },
+    {
+        id: 'transport-via-http',
+        describe: 'only contexts/<name>/http.ts may import the transport contract',
+        check: (from, to) => contextOf(from) !== null && layerOf(to) === 'transport' && !/\/http\.[a-z]+$/.test(from),
+    },
+    {
+        id: 'executor-no-facade',
+        describe: 'executors register through a port: no import of application/, contexts/ or bootstrap/',
+        check: (from, to) => layerOf(from) === 'executors' && ['application', 'contexts', 'bootstrap'].includes(layerOf(to)),
+    },
+    {
+        id: 'transport-no-context',
+        describe: 'transport/ defines the per-request contract without naming a concrete context',
+        check: (from, to) => layerOf(from) === 'transport' && ['contexts', 'bootstrap'].includes(layerOf(to)),
+    },
+    // The judging tier is the first service actually lifted out of this monolith, so its edge
+    // file is held to a stricter contract than app.ts: an HTTP import there is the seam leaking.
+    {
+        id: 'worker-headless',
+        describe: 'apps/api/src/worker.ts composes without HTTP: no transport, no context, no web edge',
+        check: (from, to) => from === `${SRC}/worker.ts` && (layerOf(to) === 'transport' || to === `${SRC}/app.ts` || to === `${SRC}/main.ts` || contextOf(to) !== null),
+    },
+    {
+        id: 'bootstrap-no-transport',
+        describe: 'bootstrap/ wiring is shared with the headless judging tier, so it may not import transport/',
+        check: (from, to) => layerOf(from) === 'bootstrap' && layerOf(to) === 'transport',
+    },
+    {
+        id: 'packages-no-apps',
+        describe: 'shared libraries never depend on a deployable unit',
+        check: (from, to) => (layerOf(from) === 'packages' || from.startsWith('packages/')) && (to.startsWith('apps/') || to.startsWith('workers/')),
+    },
+    {
+        id: 'workers-leaf',
+        describe: 'workers are isolated execution boundaries, not API consumers',
+        check: (from, to) => layerOf(from) === 'workers' && to.startsWith('apps/'),
+    },
+    {
+        id: 'web-http-only',
+        describe: 'apps/web talks to the API over HTTP, never by importing server source',
+        check: (from, to) => layerOf(from) === 'web' && to.startsWith(SRC),
+    },
+    // The browser app is split into the same bounded contexts as the API, so the
+    // same rules apply: a feature is a future micro-frontend, not a peer of its
+    // neighbours, and core/ + components/ are its shared kernel.
+    {
+        id: 'web-feature-no-siblings',
+        describe: 'apps/web features must not import each other — mirror of the API context rule',
+        check: (from, to) => {
+            const own = webFeatureOf(from);
+            const other = webFeatureOf(to);
+            return own !== null && other !== null && own !== other;
+        },
+    },
+    {
+        id: 'web-shared-leaf',
+        describe: 'apps/web core/ and components/ are shared UI: they may not reach into a feature',
+        check: (from, to) => /^apps\/web\/src\/(core|components)\//.test(from) && webFeatureOf(to) !== null,
+    },
+    {
+        id: 'web-domain-leaf',
+        describe: 'apps/web domain/ holds pure client rules: no DOM, no feature, no fetch',
+        check: (from, to) =>
+            /^apps\/web\/src\/domain\//.test(from) && (webFeatureOf(to) !== null || /^apps\/web\/src\/components\//.test(to)),
+    },
+];
+
+// Every entry is a boundary that is knowingly not enforced yet, with the reason
+// and what would remove it. An exception that no longer matches a real edge is
+// reported as stale, so this list can only shrink.
+const EXCEPTIONS = [
+    {
+        from: 'apps/web/src/features/workspace/workspace-view.mjs',
+        to: 'apps/web/src/features/system-design/sysdesign-canvas',
+        rule: 'web-feature-no-siblings',
+        reason:
+            'workspace is the practice shell and the only module that knows a problem track; the ' +
+            'editor is loaded lazily per track, so hoisting it behind a registry would pull every ' +
+            'track bundle onto every problem page. Remove by inverting to a self-registering editor ' +
+            'contract once track payloads are code-split.',
+    },
+    {
+        from: 'apps/web/src/features/workspace/workspace-view.mjs',
+        to: 'apps/web/src/features/design-patterns/pattern-studio',
+        rule: 'web-feature-no-siblings',
+        reason: 'same practice-shell rationale as the system-design editor above.',
+    },
+];
+
+function exceptionFor(from, to, ruleId) {
+    return EXCEPTIONS.find((ex) => ex.from === from && ex.rule === ruleId && (to === ex.to || to.startsWith(`${ex.to}/`)));
+}
+
+// The entrypoints a deployable tier actually starts from. Everything under apps/api/src is expected to
+// be reachable from one of them; a module only tests can reach is extraction debt, because lifting its
+// directory would carry a phantom owner of collections and contracts no running process ever touches.
+const ENTRYPOINTS = ['app.ts', 'main.ts', 'worker.ts'].map((f) => `${SRC}/${f}`);
+
+// Known debt, named. Each entry states why the module is still in the tree and what removes it, and the
+// gate fails in three directions: a new unreachable module, an entry that stops being unreachable, and an
+// entry that skips either field. The list is empty on purpose. The four pre-standalone contest modules
+// (contest-service, project, routes, types) that used to be here are gone: their projection and route
+// properties were ported onto the wired path in tests/api/contest-projection.test.ts, and the duplicate
+// `codenavi.contest_registrations` collection they opened has no writer left in the tree.
+const ORPHANS = [];
+
+/** Rules an edge (both repo-relative, extension-stripped) breaks, in declaration order. */
+export function violationsFor(from, to) {
+    return RULES.filter((rule) => rule.check(from, to)).map((rule) => rule.id);
+}
+
+export { RULES, EXCEPTIONS, ORPHANS, ENTRYPOINTS, DATA_OWNERSHIP, INVENTORY_DOC, RULE_DOC };
+
+/**
+ * One collection, one owning context. This is the datastore half of extraction: the day a context becomes
+ * a service it needs its own database, and that move is only mechanical if every collection it opens is
+ * already exclusive to it. `lineage` marks the names inherited from the native Hydro record/task/problem
+ * shapes, kept as a compatibility lineage rather than renamed.
+ *
+ * platform/store.ts also names collections: those are the store's own query internals (the catalog
+ * aggregation, the memory-store mirror of Mongo semantics), not a context opening a datastore, so they are
+ * out of scope here on purpose.
+ */
+const DATA_OWNERSHIP = [
+    { collection: 'problems', owner: 'catalog', lineage: true },
+    { collection: 'bookmarks', owner: 'catalog', lineage: true },
+    { collection: 'codenavi.revisions', owner: 'authoring' },
+    { collection: 'codenavi.publications', owner: 'authoring' },
+    { collection: 'codenavi.audit', owner: 'audit' },
+    { collection: 'codenavi.auth.users', owner: 'identity' },
+    { collection: 'codenavi.auth.sessions', owner: 'identity' },
+    { collection: 'codenavi.auth.counters', owner: 'identity' },
+    { collection: 'codenavi.contests', owner: 'contest' },
+    { collection: 'codenavi.contest.registrations', owner: 'contest' },
+    { collection: 'codenavi.contest.clarifications', owner: 'contest' },
+    { collection: 'tasks', owner: 'judging', lineage: true },
+    { collection: 'codenavi.executor.capabilities', owner: 'judging' },
+    { collection: 'records', owner: 'submission', lineage: true },
+    { collection: 'record.histories', owner: 'submission', lineage: true },
+    { collection: 'codenavi.operations', owner: 'submission' },
+    { collection: 'codenavi.admission.locks', owner: 'submission' },
+    { collection: 'codenavi.user.profiles', owner: 'leaderboard' },
+];
+
+const COLLECTION_LITERAL = /\.collection\(\s*['"]([^'"]+)['"]/g;
+
+/**
+ * Findings for the collection-ownership inventory: an undeclared collection, a collection a second context
+ * starts opening, and a declared owner that no longer opens it are all failures. Pure over the collected
+ * map, so the gate can be proven to fire without sharing a datastore between two contexts for real.
+ */
+export function dataOwnershipFindings({ opens, inventory = DATA_OWNERSHIP }) {
+    const declared = new Map(inventory.map((e) => [e.collection, e.owner]));
+    const failures = [];
+    for (const [collection, owners] of [...opens.entries()].sort()) {
+        const owner = declared.get(collection);
+        if (owner === undefined) {
+            failures.push(
+                `contexts/${[...owners].join(', ')} opens ${collection} [undeclared-collection] the datastore footprint of a ` +
+                    'context is its future service boundary — add it to DATA_OWNERSHIP with the owning context',
+            );
+            continue;
+        }
+        if (!owners.has(owner)) {
+            failures.push(
+                `${collection} [foreign-collection] owned by ${owner} but opened only by ${[...owners].join(', ')}; ` +
+                    'move the declaration or, better, the writes behind a port call',
+            );
+        } else if (owners.size > 1) {
+            const others = [...owners].filter((o) => o !== owner).join(', ');
+            failures.push(
+                `${collection} [shared-collection] ${owner} shares this datastore with ${others}; a second writer is the ` +
+                    'extraction blocker this gate exists to catch — read through a port instead',
+            );
+        }
+    }
+    for (const entry of inventory) {
+        if (!opens.has(entry.collection)) {
+            failures.push(`${entry.collection} [stale-ownership] declared as owned by ${entry.owner} but no context opens it any more`);
+        }
+    }
+    return { failures, collections: inventory.length };
+}
+
+const INVENTORY_DOC = 'docs/audit/database-inventory.md';
+const INVENTORY_HEADING = '## Authoritative collections';
+const INVENTORY_ROW = /^\|\s*`([^`]+)`\s*\|\s*`?([a-z]+)`?\s*\|/;
+
+/**
+ * The published datastore map must be the same map the gate enforces. Two lists describing one set of
+ * collections is exactly how the contest directory grew a second registrations table next to the live one,
+ * so every row of `docs/audit/database-inventory.md` is compared against DATA_OWNERSHIP by name and owner.
+ * Pure over the markdown, so both directions of the rule are provable without editing a doc from a test.
+ */
+export function ownershipDocFindings({ markdown, inventory = DATA_OWNERSHIP, docPath = INVENTORY_DOC }) {
+    const at = markdown.indexOf(INVENTORY_HEADING);
+    if (at === -1) {
+        return {
+            failures: [
+                `${docPath} [missing-inventory] no "${INVENTORY_HEADING}" table to compare against DATA_OWNERSHIP; ` +
+                    'the extraction migration lists are published there, not only in code',
+            ],
+            documented: 0,
+        };
+    }
+    const rest = markdown.slice(at + INVENTORY_HEADING.length);
+    const section = rest.slice(0, rest.search(/^## /m) === -1 ? rest.length : rest.search(/^## /m));
+    const documented = new Map();
+    const failures = [];
+    for (const line of section.split('\n')) {
+        const match = INVENTORY_ROW.exec(line);
+        if (!match) continue;
+        if (documented.has(match[1])) {
+            failures.push(`${match[1]} [duplicate-doc-row] listed twice in ${docPath}; the table is a manifest, not prose`);
+            continue;
+        }
+        documented.set(match[1], match[2]);
+    }
+    for (const entry of inventory) {
+        const owner = documented.get(entry.collection);
+        if (owner === undefined) {
+            failures.push(
+                `${entry.collection} [missing-doc-row] DATA_OWNERSHIP assigns it to ${entry.owner} but ${docPath} never publishes that owner`,
+            );
+        } else if (owner !== entry.owner) {
+            failures.push(
+                `${entry.collection} [doc-owner-mismatch] ${docPath} says ${owner}, DATA_OWNERSHIP says ${entry.owner}; ` +
+                    'the doc is what an extractor copies its migration list from, so one of them is wrong',
+            );
+        }
+    }
+    for (const collection of documented.keys()) {
+        if (!inventory.some((entry) => entry.collection === collection)) {
+            failures.push(
+                `${collection} [doc-undeclared-collection] ${docPath} publishes an owner for a collection no context is declared to open — ` +
+                    'delete the row or add the DATA_OWNERSHIP entry',
+            );
+        }
+    }
+    return { failures, documented: documented.size };
+}
+
+const RULE_DOC = 'docs/adr/0009-modular-monolith-service-boundaries.md';
+const RULE_DOC_HEADING = '### 5. Boundaries are enforced by a gate';
+const RULE_DOC_ROW = /^\|\s*`([a-z][a-z-]+)`\s*\|/;
+
+/**
+ * Same argument as the inventory table, one level up: section 5 of ADR 0009 is the published contract list,
+ * and a rule that exists in code but not in the ADR is invisible to whoever is about to extract a context.
+ * Writing these two bindings found real drift — the table had 13 rows while the gate carried 15 rules.
+ */
+export function ruleDocFindings({ markdown, rules = RULES, docPath = RULE_DOC }) {
+    const ids = rules.map((rule) => rule.id);
+    const at = markdown.indexOf(RULE_DOC_HEADING);
+    if (at === -1) {
+        return {
+            failures: [
+                `${docPath} [missing-rule-section] no "${RULE_DOC_HEADING}" table to compare against RULES; ` +
+                    'the ADR is the contract, the script is only the enforcement',
+            ],
+            documented: 0,
+        };
+    }
+    const rest = markdown.slice(at + RULE_DOC_HEADING.length);
+    const cut = rest.search(/^#{2,3} /m);
+    const section = cut === -1 ? rest : rest.slice(0, cut);
+    const documented = new Set();
+    const failures = [];
+    for (const line of section.split('\n')) {
+        const match = RULE_DOC_ROW.exec(line);
+        if (!match) continue;
+        if (documented.has(match[1])) {
+            failures.push(`${match[1]} [duplicate-rule-row] ${docPath} lists the rule twice`);
+            continue;
+        }
+        documented.add(match[1]);
+    }
+    for (const id of ids) {
+        if (!documented.has(id)) {
+            failures.push(
+                `${id} [missing-rule-row] the gate enforces it but ${docPath} never publishes its contract or the extraction it protects`,
+            );
+        }
+    }
+    for (const id of documented) {
+        if (!ids.includes(id)) {
+            failures.push(`${id} [doc-undeclared-rule] ${docPath} documents a rule the gate no longer enforces`);
+        }
+    }
+    return { failures, documented: documented.size };
+}
+
+/**
+ * Which API modules a production entrypoint can actually reach, and the findings for the ones it cannot.
+ * Kept free of filesystem access so all three directions of the rule are testable: a new orphan must fire,
+ * an inventory entry that no longer matches the tree must fire too, and an entry that does not justify
+ * itself must fire, so the inventory can never become a quiet place to park dead code.
+ */
+export function reachabilityFindings({ importsFrom, moduleIds, inventory = ORPHANS, entrypoints = ENTRYPOINTS }) {
+    const seedIds = entrypoints.map(stripExt);
+    const reachable = new Set();
+    const pending = [...seedIds];
+    while (pending.length) {
+        const id = pending.pop();
+        if (reachable.has(id)) continue;
+        reachable.add(id);
+        for (const target of importsFrom.get(id) ?? []) pending.push(target, `${target}/index`);
+    }
+    const apiModules = [...moduleIds.keys()].filter(
+        (id) => id.startsWith(`${SRC}/`) && !id.endsWith('.d') && !seedIds.includes(id),
+    );
+    const inventoryIds = new Set(inventory.map((o) => o.module));
+    const found = apiModules.filter((id) => !reachable.has(id)).sort();
+    const failures = [];
+    for (const id of found) {
+        if (inventoryIds.has(id)) continue;
+        failures.push(
+            `${moduleIds.get(id)} [unreachable-module] no production entrypoint (${entrypoints
+                .map((e) => e.split('/').pop())
+                .join(', ')}) reaches it; a directory move would carry dead code and a phantom datastore ` +
+                'owner — wire it, delete it, or list it in ORPHANS',
+        );
+    }
+    for (const orphan of inventory) {
+        if (!String(orphan.reason || '').trim() || !String(orphan.removeWhen || '').trim()) {
+            failures.push(
+                `${orphan.module || '[unnamed module]'} [unjustified-orphan] a tracked orphan must state why it is still in ` +
+                'the tree and what removes it; an inventory entry without both is how dead code gets parked instead of deleted',
+            );
+        }
+        if (!moduleIds.has(orphan.module)) {
+            failures.push(`${orphan.module} [stale-orphan] the tracked orphan no longer exists in the tree; delete the inventory entry`);
+        } else if (reachable.has(orphan.module)) {
+            failures.push(
+                `${moduleIds.get(orphan.module)} [stale-orphan] a production entrypoint now reaches a module listed as unreachable; ` +
+                    `delete the inventory entry (${orphan.removeWhen})`,
+            );
+        }
+    }
+    return { failures, found, modules: apiModules.length + seedIds.length, tracked: found.length };
+}
+
+/**
+ * The sentence the reachability half prints on success, kept in one place so the summary and any
+ * document that quotes it cannot drift into describing a different measurement.
+ */
+export function reachabilitySentence({ modules, tracked }) {
+    return (
+        `Reachability gate passed: ${modules} API modules, every one reachable from a production entrypoint ` +
+        `except ${tracked} tracked orphan(s).`
+    );
+}
+
+export function checkBoundaries() {
+    const failures = [];
+    const used = new Set();
+    const importsFrom = new Map();
+    const moduleIds = new Map();
+    const opens = new Map();
+    const trackedOrphans = new Set(ORPHANS.map((o) => o.module));
+    let edges = 0;
+    let files = 0;
+
+    for (const file of [...walk(resolve(root, 'apps')), ...walk(resolve(root, 'packages')), ...walk(resolve(root, 'workers'))]) {
+        const from = normalizeRepoPath(file);
+        const source = readFileSync(file, 'utf8');
+        files++;
+        const fromId = stripExt(from);
+        moduleIds.set(fromId, from);
+        const outgoing = importsFrom.get(fromId) ?? [];
+        importsFrom.set(fromId, outgoing);
+        for (const { spec, index } of specifiers(source)) {
+            const to = resolveSpecifier(file, spec);
+            if (!to) continue;
+            edges++;
+            outgoing.push(to);
+            for (const rule of RULES) {
+                if (!rule.check(from, to)) continue;
+                const exemption = exceptionFor(from, to, rule.id);
+                if (exemption) {
+                    used.add(exemption);
+                    continue;
+                }
+                const line = source.slice(0, index).split('\n').length;
+                failures.push(`${from}:${line} -> ${spec} [${rule.id}] ${rule.describe}`);
+            }
+        }
+        const context = contextOf(from);
+        if (context && !trackedOrphans.has(fromId)) {
+            for (const match of source.matchAll(COLLECTION_LITERAL)) {
+                const owners = opens.get(match[1]) ?? new Set();
+                owners.add(context);
+                opens.set(match[1], owners);
+            }
+        }
+    }
+
+    for (const exemption of EXCEPTIONS) {
+        if (!used.has(exemption)) {
+            failures.push(`${exemption.from} -> ${exemption.to} [stale-exception] the ${exemption.rule} edge this waived no longer exists; delete the exemption`);
+        }
+    }
+
+    const reach = reachabilityFindings({ importsFrom, moduleIds });
+    failures.push(...reach.failures);
+    const ownership = dataOwnershipFindings({ opens });
+    failures.push(...ownership.failures);
+    const inventoryDoc = ownershipDocFindings({
+        markdown: readFileSync(resolve(root, INVENTORY_DOC), 'utf8'),
+    });
+    failures.push(...inventoryDoc.failures);
+    const ruleDoc = ruleDocFindings({ markdown: readFileSync(resolve(root, RULE_DOC), 'utf8') });
+    failures.push(...ruleDoc.failures);
+
+    return {
+        failures,
+        edges,
+        files,
+        exempted: used.size,
+        modules: reach.modules,
+        tracked: reach.tracked,
+        collections: opens.size,
+        owned: ownership.collections,
+        docRows: inventoryDoc.documented,
+        ruleRows: ruleDoc.documented,
+    };
+}
+
+if (resolve(process.argv[1] ?? '') === resolve(import.meta.filename)) {
+    const { failures, edges, files, exempted, modules, tracked, collections, owned, docRows, ruleRows } = checkBoundaries();
+    if (failures.length) {
+        console.error(`Boundary gate FAILED: ${failures.length} violation(s).\n${failures.join('\n')}`);
+        process.exit(1);
+    }
+    const waiver = exempted ? `, ${exempted} documented exemption(s)` : '';
+    console.log(`Boundary gate passed: ${edges} internal import edges across ${files} source files honour ADR 0009${waiver}.`);
+    console.log(reachabilitySentence({ modules, tracked }));
+    console.log(
+        `Data-ownership gate passed: ${collections} collections opened by a context, each by exactly one owner ` +
+            `(${owned} declared in DATA_OWNERSHIP).`,
+    );
+    console.log(
+        `Inventory-doc gate passed: ${docRows} rows in ${INVENTORY_DOC} name the same owner as DATA_OWNERSHIP, ` +
+            `so the published migration list cannot drift from the enforced one.`,
+    );
+    console.log(
+        `Rule-doc gate passed: ${ruleRows} rule rows in ${RULE_DOC} match the ${RULES.length} enforced rules one for one.`,
+    );
+}

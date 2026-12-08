@@ -2,11 +2,11 @@
 import { readFile } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import { resolve } from 'node:path';
-import { MongoStore } from '../../apps/api/src/repositories/store.ts';
-import { CodeNaviService } from '../../apps/api/src/modules/core/codenavi-service.ts';
-import { AuthService } from '../../apps/api/src/modules/core/auth-service.ts';
-import { registerSysDesignExecutor } from '../../apps/api/src/modules/judges/sysdesign-executor.ts';
-import { seedDevCatalog } from '../../apps/api/src/modules/seed/problem-seeder.ts';
+import { MongoStore } from '../../apps/api/src/platform/store.ts';
+import { CodeNaviService } from '../../apps/api/src/application/codenavi-service.ts';
+import { AuthService } from '../../apps/api/src/contexts/identity/auth-service.ts';
+import { registerSysDesignExecutor } from '../../apps/api/src/executors/sysdesign-executor.ts';
+import { seedDevCatalog } from '../../apps/api/src/bootstrap/problem-seeder.ts';
 
 function fail(message) {
     console.error(message);
@@ -40,7 +40,7 @@ try {
     const seeded = await seedDevCatalog(service, {
         domainId: 'default',
         ownerUid: 1,
-        problemsDir: resolve(import.meta.dirname, '../../problems'),
+        problemsDir: resolve(import.meta.dirname, '../../content/problems'),
     });
     const auth = new AuthService(store, randomBytes(32).toString('hex'));
     await auth.initialize();
