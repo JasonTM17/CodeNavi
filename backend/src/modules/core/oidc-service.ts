@@ -35,6 +35,7 @@ function base64urlJson(input: string): any {
 
 const STATE_TTL_MS = 10 * 60 * 1000;
 const JWKS_CACHE_MS = 60 * 60 * 1000;
+const JWKS_FORCED_REFETCH_MIN_MS = 30_000;
 const CLOCK_LEEWAY_MS = 60 * 1000;
 
 /**
@@ -121,9 +122,17 @@ export class OidcService {
         return claimed;
     }
 
-    private async jwks(config: OidcProviderConfig): Promise<any[]> {
+    private lastForcedJwksFetch = new Map<string, number>();
+
+    private async jwks(config: OidcProviderConfig, forceRefresh = false): Promise<any[]> {
         const cached = this.jwksCache.get(config.jwksUrl);
-        if (cached && Date.now() - cached.fetchedAt < JWKS_CACHE_MS) return cached.keys;
+        if (!forceRefresh && cached && Date.now() - cached.fetchedAt < JWKS_CACHE_MS) return cached.keys;
+        if (forceRefresh) {
+            // Bound forced refetches to resist amplification from tokens with random kids.
+            const lastForced = this.lastForcedJwksFetch.get(config.jwksUrl) || 0;
+            if (cached && Date.now() - lastForced < JWKS_FORCED_REFETCH_MIN_MS) return cached.keys;
+            this.lastForcedJwksFetch.set(config.jwksUrl, Date.now());
+        }
         const response = await fetch(config.jwksUrl, { signal: AbortSignal.timeout(10000) });
         if (!response.ok) fail('OIDC_PROVIDER_UNREACHABLE', 502);
         const body: any = await response.json();
@@ -160,8 +169,15 @@ export class OidcService {
         const payload = base64urlJson(parts[1]);
         if (!header || !payload) fail('OIDC_TOKEN_INVALID', 400);
         if (header.alg !== 'RS256' || typeof header.kid !== 'string') fail('OIDC_TOKEN_INVALID', 400);
-        const keys = await this.jwks(config);
-        const jwk = keys.find((key: any) => key.kid === header.kid && key.kty === 'RSA');
+        let keys = await this.jwks(config);
+        let jwk = keys.find((key: any) => key.kid === header.kid && key.kty === 'RSA');
+        if (!jwk) {
+            // Unknown kid: provider may have rotated keys since the cache was filled.
+            // Force one bounded refetch before failing so rotation does not cause a
+            // cache-lifetime login outage.
+            keys = await this.jwks(config, true);
+            jwk = keys.find((key: any) => key.kid === header.kid && key.kty === 'RSA');
+        }
         if (!jwk) fail('OIDC_TOKEN_INVALID', 400);
         try {
             const publicKey = createPublicKey({ key: jwk, format: 'jwk' });

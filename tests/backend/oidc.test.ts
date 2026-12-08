@@ -9,12 +9,19 @@ function b64url(input: string): string {
 }
 
 async function startMockProvider() {
-    const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
-    const jwk: any = publicKey.export({ format: 'jwk' });
-    jwk.kid = 'mock-key-1';
-    jwk.alg = 'RS256';
-    jwk.use = 'sig';
-    const state: any = { codes: new Map(), tokens: [], jwksCalls: 0, tamper: null, issuer: '' };
+    const makeKey = (kid: string) => {
+        const pair = generateKeyPairSync('rsa', { modulusLength: 2048 });
+        const jwk: any = pair.publicKey.export({ format: 'jwk' });
+        jwk.kid = kid;
+        jwk.alg = 'RS256';
+        jwk.use = 'sig';
+        return { kid, jwk, privateKey: pair.privateKey };
+    };
+    const firstKey = makeKey('mock-key-1');
+    const state: any = {
+        codes: new Map(), tokens: [], jwksCalls: 0, tamper: null, issuer: '',
+        activeKey: firstKey, publishedJwks: [firstKey.jwk],
+    };
     const server = createServer((req, res) => {
         const url = new URL(req.url || '/', 'http://localhost');
         if (url.pathname === '/authorize') {
@@ -39,7 +46,7 @@ async function startMockProvider() {
                     res.writeHead(400, { 'Content-Type': 'application/json' });
                     return res.end(JSON.stringify({ error: 'invalid_grant' }));
                 }
-                const header = b64url(JSON.stringify({ alg: 'RS256', kid: 'mock-key-1', typ: 'JWT' }));
+                const header = b64url(JSON.stringify({ alg: 'RS256', kid: state.activeKey.kid, typ: 'JWT' }));
                 const payload = b64url(JSON.stringify({
                     iss: state.issuer,
                     sub: state.tamper?.sub || 'subject-123',
@@ -51,7 +58,7 @@ async function startMockProvider() {
                 }));
                 const signer = createSign('RSA-SHA256');
                 signer.update(`${header}.${payload}`);
-                const signature = signer.sign(state.tamper?.wrongKey || privateKey, 'base64url');
+                const signature = signer.sign(state.tamper?.wrongKey || state.activeKey.privateKey, 'base64url');
                 res.writeHead(200, { 'Content-Type': 'application/json' });
                 res.end(JSON.stringify({ id_token: `${header}.${payload}.${signature}`, token_type: 'Bearer' }));
             });
@@ -60,7 +67,7 @@ async function startMockProvider() {
         if (url.pathname === '/jwks') {
             state.jwksCalls += 1;
             res.writeHead(200, { 'Content-Type': 'application/json' });
-            return res.end(JSON.stringify({ keys: [jwk] }));
+            return res.end(JSON.stringify({ keys: state.publishedJwks }));
         }
         res.writeHead(404);
         res.end();
@@ -70,6 +77,14 @@ async function startMockProvider() {
     state.issuer = `http://127.0.0.1:${port}`;
     return {
         state,
+        rotate: () => {
+            const next = makeKey(`mock-key-rotated-${state.jwksCalls + 1}`);
+            state.activeKey = next;
+            state.publishedJwks = [next.jwk];
+        },
+        activateUnpublishedKey: () => {
+            state.activeKey = makeKey('never-published');
+        },
         close: () => new Promise<void>((resolve) => server.close(() => resolve())),
         config: {
             issuer: state.issuer,
@@ -279,5 +294,56 @@ test('oidc endpoints fail closed when no provider is configured', async () => {
         assert.equal(start.status, 404);
     } finally {
         await app.close();
+    }
+});
+
+test('oidc jwks unknown kid triggers one bounded forced refetch, enabling key rotation', async () => {
+    const provider = await startMockProvider();
+    const app = createApp({
+        devLocal: false, port: 0, worker: false, seedProblems: false,
+        oidcProviders: { mock: provider.config },
+    });
+    const info = await app.start();
+    const jar = new ClientJar(info.origin);
+    try {
+        await jar.session();
+
+        // First login populates the JWKS cache with the original key.
+        const first = await fetch(await driveOidcFlow(provider, jar), { redirect: 'manual', headers: { Cookie: jar.cookie } });
+        assert.equal(first.status, 302);
+        assert.ok(!new URL(first.headers.get('location') || '', info.origin).searchParams.get('authError'), 'first login succeeds');
+        jar.cookie = (first.headers.get('set-cookie') as string).split(';')[0];
+        const callsAfterFirstLogin = provider.state.jwksCalls;
+
+        // Provider rotates keys: the cached JWKS no longer contains the signing kid.
+        provider.rotate();
+
+        // Second login must still succeed — the unknown kid forces one cache-bypassing refetch.
+        const second = await fetch(await driveOidcFlow(provider, jar), { redirect: 'manual', headers: { Cookie: jar.cookie } });
+        assert.equal(second.status, 302);
+        const secondTarget = new URL(second.headers.get('location') || '', info.origin);
+        assert.ok(!secondTarget.searchParams.get('authError'), 'login after key rotation succeeds via forced refetch');
+        jar.cookie = (second.headers.get('set-cookie') as string).split(';')[0];
+        assert.ok(provider.state.jwksCalls > callsAfterFirstLogin, 'forced refetch hit the provider');
+        const session = await jar.session();
+        assert.equal(session.user.name, 'OIDC Learner', 'rotated-key login resolves the same linked account');
+
+        // A token signed by a key that is never published fails even after a refetch.
+        provider.activateUnpublishedKey();
+        const callsBeforeBadKid = provider.state.jwksCalls;
+        const third = await fetch(await driveOidcFlow(provider, jar), { redirect: 'manual', headers: { Cookie: jar.cookie } });
+        assert.equal(third.status, 302);
+        assert.equal(new URL(third.headers.get('location') || '', info.origin).searchParams.get('authError'), 'OIDC_TOKEN_INVALID');
+        const callsAfterBadKid = provider.state.jwksCalls;
+        assert.ok(callsAfterBadKid - callsBeforeBadKid <= 1, 'at most one forced refetch per unknown-kid attempt');
+
+        // Rate limiting: a further unknown-kid attempt inside the 30s window does not refetch again.
+        const fourth = await fetch(await driveOidcFlow(provider, jar), { redirect: 'manual', headers: { Cookie: jar.cookie } });
+        assert.equal(fourth.status, 302);
+        assert.equal(new URL(fourth.headers.get('location') || '', info.origin).searchParams.get('authError'), 'OIDC_TOKEN_INVALID');
+        assert.equal(provider.state.jwksCalls, callsAfterBadKid, 'forced refetch is rate-limited inside the window');
+    } finally {
+        await app.close();
+        await provider.close();
     }
 });
