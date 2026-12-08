@@ -193,6 +193,18 @@ export class OidcService {
         const audiences = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
         if (!audiences.includes(config.clientId)) fail('OIDC_TOKEN_INVALID', 400);
         if (typeof payload.exp !== 'number' || payload.exp * 1000 + CLOCK_LEEWAY_MS < now) fail('OIDC_TOKEN_INVALID', 400);
+        // Hardening: azp must match the client id whenever present, and is required
+        // when the token carries multiple audiences (OIDC Core 3.1.3.7); nbf/iat must
+        // not be in the future beyond the clock leeway when present.
+        if (payload.azp !== undefined || audiences.length > 1) {
+            if (payload.azp !== config.clientId) fail('OIDC_TOKEN_INVALID', 400);
+        }
+        if (payload.nbf !== undefined) {
+            if (typeof payload.nbf !== 'number' || payload.nbf * 1000 - CLOCK_LEEWAY_MS > now) fail('OIDC_TOKEN_INVALID', 400);
+        }
+        if (payload.iat !== undefined) {
+            if (typeof payload.iat !== 'number' || payload.iat * 1000 - CLOCK_LEEWAY_MS > now) fail('OIDC_TOKEN_INVALID', 400);
+        }
         if (typeof payload.nonce !== 'string' || payload.nonce !== expectedNonce) fail('OIDC_TOKEN_INVALID', 400);
         if (typeof payload.sub !== 'string' || !payload.sub || payload.sub.length > 255) fail('OIDC_TOKEN_INVALID', 400);
         return payload;

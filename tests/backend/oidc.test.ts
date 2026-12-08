@@ -50,11 +50,14 @@ async function startMockProvider() {
                 const payload = b64url(JSON.stringify({
                     iss: state.issuer,
                     sub: state.tamper?.sub || 'subject-123',
-                    aud: 'codenavi-test',
+                    aud: state.tamper?.extraAud ? ['codenavi-test', 'other-audience'] : 'codenavi-test',
                     exp: Math.floor(Date.now() / 1000) + 600,
                     nonce: state.tamper?.nonce || code.nonce,
                     name: 'OIDC Learner',
                     email: 'oidc@example.com',
+                    ...(state.tamper?.azp !== undefined ? { azp: state.tamper.azp } : {}),
+                    ...(state.tamper?.iat !== undefined ? { iat: state.tamper.iat } : {}),
+                    ...(state.tamper?.nbf !== undefined ? { nbf: state.tamper.nbf } : {}),
                 }));
                 const signer = createSign('RSA-SHA256');
                 signer.update(`${header}.${payload}`);
@@ -294,6 +297,58 @@ test('oidc endpoints fail closed when no provider is configured', async () => {
         assert.equal(start.status, 404);
     } finally {
         await app.close();
+    }
+});
+
+test('oidc rejects wrong azp, future nbf/iat, and multi-audience tokens without azp', async () => {
+    const provider = await startMockProvider();
+    const app = createApp({
+        devLocal: false, port: 0, worker: false, seedProblems: false,
+        oidcProviders: { mock: provider.config },
+    });
+    const info = await app.start();
+    const jar = new ClientJar(info.origin);
+    const future = Math.floor(Date.now() / 1000) + 3600;
+    try {
+        await jar.session();
+
+        const attempt = async () => {
+            const callbackUrl = await driveOidcFlow(provider, jar);
+            const response = await fetch(callbackUrl, { redirect: 'manual', headers: { Cookie: jar.cookie } });
+            return new URL(response.headers.get('location') || '', info.origin).searchParams.get('authError');
+        };
+
+        // Baseline sanity: untampered login succeeds.
+        provider.state.tamper = null;
+        assert.equal(await attempt(), null, 'untampered login succeeds');
+
+        // Wrong azp is rejected.
+        provider.state.tamper = { azp: 'not-the-client' };
+        assert.equal(await attempt(), 'OIDC_TOKEN_INVALID', 'wrong azp rejected');
+
+        // Correct azp is accepted.
+        provider.state.tamper = { azp: 'codenavi-test' };
+        assert.equal(await attempt(), null, 'matching azp accepted');
+
+        // Multi-audience token without azp is rejected even though clientId is in aud.
+        provider.state.tamper = { extraAud: true };
+        assert.equal(await attempt(), 'OIDC_TOKEN_INVALID', 'multi-audience without azp rejected');
+
+        // Future nbf is rejected.
+        provider.state.tamper = { nbf: future };
+        assert.equal(await attempt(), 'OIDC_TOKEN_INVALID', 'future nbf rejected');
+
+        // Future iat is rejected.
+        provider.state.tamper = { iat: future };
+        assert.equal(await attempt(), 'OIDC_TOKEN_INVALID', 'future iat rejected');
+
+        // Present-but-valid nbf/iat are accepted.
+        provider.state.tamper = { nbf: Math.floor(Date.now() / 1000) - 10, iat: Math.floor(Date.now() / 1000) - 10 };
+        assert.equal(await attempt(), null, 'valid nbf/iat accepted');
+    } finally {
+        provider.state.tamper = null;
+        await app.close();
+        await provider.close();
     }
 });
 
