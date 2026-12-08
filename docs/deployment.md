@@ -30,7 +30,7 @@ Mở `http://127.0.0.1:8080/codenavi` trên host hoặc qua SSH tunnel.
 
 `prepare-local` tạo `.codenavi/{secrets,data,certificates,slots}` và bốn secret ngẫu nhiên `mongo-root`, `mongo-app`, `session-key`, `sql-token` mode 0600. File `.env` cũng mode 0600 và chỉ được tạo nếu chưa có. Khi đổi release phải cập nhật tường minh `CODENAVI_SOURCE_COMMIT` trong `.env`, rebuild `web` và kiểm tra label `org.opencontainers.image.revision` trước khi dùng container làm evidence.
 
-`web-entrypoint.mjs` đọc secrets, dựng Mongo URI cho user ứng dụng, chờ Mongo và khởi động `backend/src/main.ts`. Mongo app user chỉ có quyền trên database ứng dụng; root Mongo chỉ dùng cho init/backup/restore. Không in secret vào log và không commit `.codenavi` hoặc `.env`.
+`web-entrypoint.mjs` đọc secrets, dựng Mongo URI cho user ứng dụng, chờ Mongo và khởi động `apps/api/src/main.ts`. Mongo app user chỉ có quyền trên database ứng dụng; root Mongo chỉ dùng cho init/backup/restore. Không in secret vào log và không commit `.codenavi` hoặc `.env`.
 
 ## Tài khoản và seed dữ liệu
 

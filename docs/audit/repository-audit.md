@@ -4,13 +4,13 @@ Date of audit: baseline taken at HEAD `33abcd5`. The post-baseline auth slice is
 
 ## 1. Repository shape
 
-CodeNavi is a **standalone full-stack monorepo** (npm workspaces: `frontend`, `backend`, `packages/*`), confirmed from the root `package.json` and `README.md`:
+CodeNavi is a **standalone full-stack monorepo** (npm workspaces: `apps/web`, `backend`, `packages/*`), confirmed from the root `package.json` and `README.md`:
 
 - `packages/contracts/` — shared v1 contracts (`@codenavi/contracts`)
 - `packages/judge-algorithm/`, `packages/judge-sysdesign/`, `packages/judge-patterns/` — judge engines
 - `backend/` — standalone HTTP server (`node:http`), `CodeNaviService`, `MemoryStore` / `MongoStore`, judge adapters
-- `frontend/` — modular ESM web UI, 4 pillars
-- `services/sql-worker/` — Python SQL worker (`sqlglot` allowlist, PostgreSQL/MySQL drivers)
+- `apps/web/` — modular ESM web UI, 4 pillars
+- `workers/sql/` — Python SQL worker (`sqlglot` allowlist, PostgreSQL/MySQL drivers)
 - `problems/` — 67 problems: 20 algorithms + 20 SQL + 12 system-design + 15 design-patterns
 - `infra/` — Docker Compose, Caddyfile, digest locks; `infra/scripts/` holds `check.mjs`, `test.mjs`, `mongo-integration.mjs`, `ops-data.cjs`
 - `tests/` — unit, contract, backend HTTP/Mongo integration, SQL, Chromium E2E (`tests/e2e/browser-check.mjs`)
@@ -27,7 +27,7 @@ License: root `AGPL-3.0-only`; `problems/` content `CC0-1.0`.
 | `npm test` | PASS — 293/293 |
 | `npm run test:sql` | PASS — 63/63 (Python unittest via SQL venv) |
 | `npm run test:mongo` | PASS — lifecycle 8/8, HTTP 16/16 |
-| `npm run test:e2e` | PASS — 50/50 (Chromium, real backend + frontend) |
+| `npm run test:e2e` | PASS — 50/50 (Chromium, real backend + apps/web) |
 | `npm run test:patterns:live` | **NOT_RUN / BLOCKED** — deliberate fail-closed gate (`CODENAVI_LOCAL_PATTERN_CERT=1` required) |
 
 The patterns live gate is a designed fail-closed state, not a defect: production requires `GO_JUDGE_URL` and `P04_PATTERN_MATRIX` attestation, and the local corpus mode is only enabled via `CODENAVI_LOCAL_PATTERN_CERT=1` (see `docs/architecture.md`, ADR 0007).

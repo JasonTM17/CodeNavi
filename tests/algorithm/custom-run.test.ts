@@ -17,13 +17,13 @@ import {
     createAlgorithmExecutor,
     SandboxCleanupUnconfirmedError,
     SandboxExecutionError,
-} from '../../backend/src/modules/judges/algorithm-executor.ts';
+} from '../../apps/api/src/modules/judges/algorithm-executor.ts';
 import type {
     AlgorithmJob,
     CustomRunSuccess,
     NativeSandboxPort,
     SandboxOutcome,
-} from '../../backend/src/modules/judges/algorithm-executor.ts';
+} from '../../apps/api/src/modules/judges/algorithm-executor.ts';
 
 const stdio: AlgorithmSpec = { version: 1, mode: 'stdin_stdout', comparison: { kind: 'exact' } };
 const fn = (type: TypeSpec = 'int64'): AlgorithmSpec => ({

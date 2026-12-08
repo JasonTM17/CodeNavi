@@ -1,7 +1,7 @@
 # Database Inventory
 
-Evidence source: `backend/src/modules/core/codenavi-service.ts`,
-`backend/src/modules/core/auth-service.ts`, and `backend/src/repositories/store.ts` in the
+Evidence source: `apps/api/src/modules/core/codenavi-service.ts`,
+`apps/api/src/modules/core/auth-service.ts`, and `apps/api/src/repositories/store.ts` in the
 current working tree. This is an inventory of the standalone monorepo, not stale Hydro docs.
 
 ## Store implementations

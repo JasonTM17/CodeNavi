@@ -9,11 +9,11 @@ import { performance } from 'node:perf_hooks';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createRequire } from 'node:module';
 import { MongoClient } from 'mongodb';
-import { MemoryStore, MongoStore } from '../../backend/src/repositories/store.ts';
-import { CodeNaviService } from '../../backend/src/modules/core/codenavi-service.ts';
+import { MemoryStore, MongoStore } from '../../apps/api/src/repositories/store.ts';
+import { CodeNaviService } from '../../apps/api/src/modules/core/codenavi-service.ts';
 
 const require = createRequire(import.meta.url);
-const domain = require('../../backend/src/domain/validation.cjs');
+const domain = require('../../apps/api/src/domain/validation.cjs');
 
 function argValue(name, fallback) {
     const prefix = `--${name}=`;

@@ -3,7 +3,7 @@ import subprocess
 import sys
 import unittest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'services/sql-worker/src'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'workers/sql/src'))
 import codenavi_sql.policy as policy
 from codenavi_sql.policy import _inspect, validate_sql
 from codenavi_sql.contracts import Limits

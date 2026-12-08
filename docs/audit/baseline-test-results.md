@@ -13,7 +13,7 @@ Environment: Node.js 24.12.0, npm 11.6.2; Python system 3.14.2 with SQL venv 3.1
 | SQL worker (Python) | `npm run test:sql` | PASS | 63/63 unittest |
 | Mongo lifecycle integration | `npm run test:mongo` | PASS | lifecycle 8/8 |
 | Mongo HTTP integration | `npm run test:mongo` | PASS | HTTP 16/16 |
-| E2E (Chromium) | `npm run test:e2e` | PASS | 50/50, real backend + frontend |
+| E2E (Chromium) | `npm run test:e2e` | PASS | 50/50, real backend + apps/web |
 | Patterns live catalog | `npm run test:patterns:live` | NOT_RUN (BLOCKED) | Deliberate fail-closed gate |
 
 ## Blocked suite detail

@@ -9,7 +9,7 @@ R1-verified locally (build/check/unit/SQL/Mongo/E2E gates pass) but remains shor
 R2/R3 production evidence. `test:patterns:live` is BLOCKED by deliberate fail-closed
 `CODENAVI_LOCAL_PATTERN_CERT=1` / GoJudge attestation policy.
 
-## Core judging pipeline (backend/src/modules/core/codenavi-service.ts)
+## Core judging pipeline (apps/api/src/modules/core/codenavi-service.ts)
 
 | Feature | Status | Evidence |
 | --- | --- | --- |
@@ -70,7 +70,7 @@ Mongo lifecycle/auth integration, and 51/51 Chromium E2E scenarios. This is not
 complete production identity or R2/R3 release evidence; see
 `docs/audit/auth-slice-verification.md` and `docs/audit/security-findings.md`.
 
-## Frontend (frontend/src/core/state.mjs)
+## Frontend (apps/web/src/core/state.mjs)
 
 | Feature | Status | Evidence |
 | --- | --- | --- |
@@ -85,7 +85,7 @@ complete production identity or R2/R3 release evidence; see
 | Poll-friendly record merge (generation/sequence fencing) | VERIFIED | `newerRecord`, `applyPolledRecord` |
 | Star glyph rendering (0-3) | VERIFIED | `starGlyphs` |
 
-## Problem distribution (VERIFIED, frontend TRACKS; backend seeds not re-verified in this pass)
+## Problem distribution (VERIFIED, apps/web TRACKS; backend seeds not re-verified in this pass)
 
 - Total: 67
 - algorithm: 20
@@ -95,6 +95,6 @@ complete production identity or R2/R3 release evidence; see
 
 Backend problem documents are stored per-domain in the `problems` collection
 (`domainId` + `docId` unique); the 67-problem distribution itself is asserted by
-the frontend track constants — the seed data files were not read in this pass,
+the apps/web track constants — the seed data files were not read in this pass,
 so the per-track counts are VERIFIED as declared constants, PARTIAL as live
 catalog counts.

@@ -9,7 +9,7 @@ import {
 } from '../../packages/judge-patterns/src/index.ts';
 
 const require = createRequire(import.meta.url);
-const domain = require('../../backend/src/domain/validation.cjs');
+const domain = require('../../apps/api/src/domain/validation.cjs');
 
 const base = new URL('../../problems/design-patterns/', import.meta.url);
 const folders = readdirSync(base).filter((name) => /^\d\d-/.test(name)).sort();

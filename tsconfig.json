@@ -20,7 +20,7 @@
     { "path": "packages/judge-algorithm" },
     { "path": "packages/judge-sysdesign" },
     { "path": "packages/judge-patterns" },
-    { "path": "backend" }
+    { "path": "apps/api" }
   ],
   "files": []
 }

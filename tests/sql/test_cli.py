@@ -57,7 +57,7 @@ class CliSourceProvenanceTests(unittest.TestCase):
 
     def test_dirty_source_tree_blocks_before_execution(self):
         code, output, events = invoke_cli(
-            [COMMIT + "\n", " M services/sql-worker/src/codenavi_sql/policy.py\n"],
+            [COMMIT + "\n", " M workers/sql/src/codenavi_sql/policy.py\n"],
             lambda config, dialect: {"status": "pass", "checks": []},
         )
         self.assertEqual(code, 2)

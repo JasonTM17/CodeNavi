@@ -6,7 +6,7 @@ services:
     volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro"]
     depends_on:
       web: {condition: service_healthy}
-    networks: [frontend]
+    networks: [apps/web]
     read_only: true
     tmpfs:
       - /data
@@ -28,7 +28,7 @@ services:
     secrets: [mongo_app_password, session_key, sql_token]
     depends_on:
       mongo: {condition: service_healthy}
-    networks: [frontend, database, control]
+    networks: [apps/web, database, control]
     read_only: true
     tmpfs:
       - /tmp:size=128m
@@ -83,7 +83,7 @@ services:
     group_add: ["${CODENAVI_DOCKER_GID:?Docker socket group required}"]
     build:
       context: ../..
-      dockerfile: services/sql-worker/Dockerfile
+      dockerfile: workers/sql/Dockerfile
       args:
         PYTHON_IMAGE: ${PYTHON_IMAGE:?Run prepare-local.mjs}
         DOCKER_CLI_IMAGE: ${DOCKER_CLI_IMAGE:?Run prepare-local.mjs}
@@ -109,7 +109,7 @@ services:
     stop_grace_period: 150s
     restart: unless-stopped
 networks:
-  frontend:
+  apps/web:
   database: {internal: true}
   control: {internal: true}
 volumes:

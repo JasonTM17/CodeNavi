@@ -3,7 +3,7 @@
 const { readFileSync } = require('node:fs');
 const { resolve } = require('node:path');
 const { MongoClient } = require('mongodb');
-const { ACTIVE } = require('../../backend/src/domain/validation.cjs');
+const { ACTIVE } = require('../../apps/api/src/domain/validation.cjs');
 
 (async () => {
     const uri =

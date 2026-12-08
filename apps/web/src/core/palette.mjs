@@ -1,0 +1,473 @@
+// Phase 07 — Ctrl+K / Ctrl+Shift+P command palette (benchmark ideas 1 + 15).
+//
+// Overlay-only (never pushes layout — anti-pattern 5), built with el() like the
+// rest of apps/web/src (zero HTML-string assignment), fuzzy subsequence matching
+// over problems + static actions + recents (localStorage codenavi.recents, max 8). Never fires while typing:
+// the global registry skips editable targets, and the palette registers itself
+// as a modal so every other global binding stays inert while it is open.
+import { el, storage } from './dom.mjs';
+import { t, getLocale, setLocale, MODE_LABELS } from './i18n.mjs';
+import { api, base } from './api.mjs';
+import { registerShortcut, setModal, anyModalOpen, isEditableTarget } from './shortcuts.mjs';
+
+const RECENTS_KEY = 'codenavi.recents';
+const RECENTS_MAX = 8;
+const VISIBLE_MAX = 12;
+// Mirrors the catalog's bounded page fan-out (backend pageSize is fixed at 20).
+const PROBLEM_PAGE_CAP = 4;
+
+let host = null;
+let input = null;
+let listEl = null;
+let isOpen = false;
+let lastFocus = null;
+let staticCmds = [];
+let problemCmds = [];
+let recentCmds = [];
+let activeIndex = 0;
+let visible = [];
+let problemsPromise = null;
+let unregisters = [];
+let mounted = null;
+
+// --- recents (localStorage codenavi.recents, additive key) -------------------
+
+export function readRecents() {
+    try {
+        const raw = storage.get(RECENTS_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(arr)) return [];
+        return arr
+            .filter((x) => x && x.kind === 'problem' && x.id !== undefined && x.id !== null)
+            .slice(0, RECENTS_MAX);
+    } catch {
+        return [];
+    }
+}
+
+/** Most-recent-first, deduped by problem id, capped at RECENTS_MAX. */
+export function recordRecent(problemId, title) {
+    const id = Number(problemId);
+    const list = readRecents().filter((r) => String(r.id) !== String(id));
+    const entry = { kind: 'problem', id: Number.isSafeInteger(id) ? id : String(problemId) };
+    if (title) entry.title = String(title);
+    list.unshift(entry);
+    storage.set(RECENTS_KEY, JSON.stringify(list.slice(0, RECENTS_MAX)));
+}
+
+// --- problems cache: fetch /problems once per page load ----------------------
+
+function loadProblems() {
+    if (!problemsPromise) {
+        problemsPromise = (async () => {
+            const first = await api('/problems?pageSize=200&page=1');
+            const all = [...(Array.isArray(first.items) ? first.items : [])];
+            const total = Number.isFinite(first.total) ? first.total : all.length;
+            const pageSize = Number.isFinite(first.pageSize) && first.pageSize > 0 ? first.pageSize : 200;
+            const pages = Math.min(PROBLEM_PAGE_CAP, Math.max(1, Math.ceil(total / pageSize)));
+            if (pages > 1 && all.length < total) {
+                const rest = await Promise.all(
+                    Array.from({ length: pages - 1 }, (_, i) =>
+                        api(`/problems?pageSize=200&page=${i + 2}`).catch(() => ({ items: [] })),
+                    ),
+                );
+                for (const pageData of rest) all.push(...(Array.isArray(pageData.items) ? pageData.items : []));
+            }
+            return all;
+        })().catch((e) => {
+            problemsPromise = null; // allow retry on next open
+            throw e;
+        });
+    }
+    return problemsPromise;
+}
+
+// --- fuzzy subsequence scoring ------------------------------------------------
+
+function fuzzyScore(query, text) {
+    const q = String(query || '').toLowerCase().trim();
+    const s = String(text || '').toLowerCase();
+    if (!q) return 0;
+    if (!s) return -1;
+    let qi = 0;
+    let score = 0;
+    let streak = 0;
+    for (let si = 0; si < s.length && qi < q.length; si++) {
+        if (s[si] === q[qi]) {
+            qi++;
+            streak++;
+            const wordStart = si === 0 || /[\s\-_#./]/.test(s[si - 1]);
+            score += 1 + streak * 2 + (wordStart ? 4 : 0);
+        } else {
+            streak = 0;
+        }
+    }
+    if (qi < q.length) return -1;
+    return score - s.length * 0.01;
+}
+
+function scoreCommand(cmd, q) {
+    return Math.max(
+        fuzzyScore(q, cmd.label),
+        fuzzyScore(q, cmd.keywords || ''),
+        cmd.problemId !== undefined ? fuzzyScore(q, `#${cmd.problemId}`) : -1,
+        fuzzyScore(q, String(cmd.problemId ?? '')),
+    );
+}
+
+// --- command sources ----------------------------------------------------------
+
+function buildStaticCommands({ navigate, toggleTheme }) {
+    const cmds = [];
+    const navs = [
+        ['', t('Luyện tập — kho bài tập', 'Practice — problem catalog'), 'practice catalog problems kho bài'],
+        ['contests', t('Contest', 'Contests'), 'contest cuộc thi'],
+        ['leaderboard', t('Xếp hạng', 'Leaderboard'), 'leaderboard rank bảng xếp hạng'],
+        ['history', t('Bài nộp', 'Submissions'), 'history submissions lịch sử bài nộp'],
+        ['author', t('Biên soạn đề', 'Authoring'), 'author biên soạn đề soạn đề'],
+    ];
+    for (const [path, label, keywords] of navs) {
+        cmds.push({ kind: 'nav', id: `nav-${path || 'practice'}`, label, keywords, run: () => navigate(path) });
+    }
+    cmds.push({
+        kind: 'action',
+        id: 'toggle-theme',
+        label: t('Đổi giao diện sáng / tối', 'Toggle light / dark theme'),
+        keywords: 'theme dark light giao diện sáng tối',
+        run: () => toggleTheme?.(),
+    });
+    cmds.push({
+        kind: 'action',
+        id: 'switch-locale',
+        label: t('Chuyển ngôn ngữ VI ⇄ EN', 'Switch language VI ⇄ EN'),
+        keywords: 'locale language ngôn ngữ vi en english',
+        run: () => setLocale(getLocale() === 'vi' ? 'en' : 'vi'),
+    });
+    // Workspace actions only exist while the workspace view is mounted; the
+    // registry is read at open time so the palette stays loosely coupled.
+    const ws = window.__codenavi?.workspace;
+    if (ws) {
+        cmds.push({
+            kind: 'ws',
+            id: 'ws-run',
+            label: t('Chạy bài hiện tại', 'Run current problem'),
+            keywords: 'run chạy mẫu samples ctrl enter',
+            run: () => ws.run?.(),
+        });
+        cmds.push({
+            kind: 'ws',
+            id: 'ws-submit',
+            label: t('Nộp bài hiện tại', 'Submit current problem'),
+            keywords: 'submit nộp bài ctrl shift enter',
+            run: () => ws.submit?.(),
+        });
+        cmds.push({
+            kind: 'ws',
+            id: 'ws-reset',
+            label: t('Đặt lại bản nháp về đề bài', 'Reset draft to the statement'),
+            keywords: 'reset draft đặt lại',
+            run: () => ws.reset?.(),
+        });
+        const tabs = [
+            ['problem', t('Chuyển sang tab Đề bài', 'Switch to Problem tab')],
+            ['arch', t('Chuyển sang tab Kiến trúc / UML', 'Switch to Architecture / UML tab')],
+            ['editorial', t('Chuyển sang tab Lời giải', 'Switch to Editorial tab')],
+            ['history', t('Chuyển sang tab Lịch sử', 'Switch to History tab')],
+        ];
+        for (const [tabId, label] of tabs) {
+            cmds.push({
+                kind: 'ws',
+                id: `ws-tab-${tabId}`,
+                label,
+                keywords: `tab ${tabId} workspace left`,
+                run: () => ws.switchLeftTab?.(tabId),
+            });
+        }
+    }
+    return cmds;
+}
+
+function problemToCommand(p, navigate, { recent = false } = {}) {
+    const id = p.problemId ?? p.id;
+    return {
+        kind: 'problem',
+        recent,
+        problemId: id,
+        title: p.title,
+        label: `#${id}${p.title ? ` ${p.title}` : ''}`,
+        keywords: [p.mode, p.difficulty, ...(Array.isArray(p.tags) ? p.tags : [])].filter(Boolean).join(' '),
+        hint: MODE_LABELS[p.mode] || p.mode || '',
+        run: () => {
+            recordRecent(id, p.title);
+            navigate(`problems/${id}`);
+        },
+    };
+}
+
+function buildRecentCommands(navigate) {
+    return readRecents().map((r) =>
+        problemToCommand({ problemId: r.id, title: r.title, mode: '' }, navigate, { recent: true }),
+    );
+}
+
+// --- rendering ----------------------------------------------------------------
+
+const KIND_LABELS = () => ({
+    problem: t('Bài tập', 'Problem'),
+    nav: t('Điều hướng', 'Go to'),
+    action: t('Hành động', 'Action'),
+    ws: t('Workspace', 'Workspace'),
+});
+
+function currentItems(q) {
+    if (!q) {
+        return [...recentCmds.slice(0, 5), ...staticCmds].slice(0, VISIBLE_MAX);
+    }
+    return [...recentCmds, ...staticCmds, ...problemCmds]
+        .map((c) => ({ c, s: scoreCommand(c, q) }))
+        .filter((x) => x.s >= 0)
+        .sort((a, b) => b.s - a.s)
+        .slice(0, VISIBLE_MAX)
+        .map((x) => x.c);
+}
+
+function renderList() {
+    if (!listEl) return;
+    const q = input?.value.trim() || '';
+    visible = currentItems(q);
+    if (activeIndex >= visible.length) activeIndex = Math.max(0, visible.length - 1);
+    const kinds = KIND_LABELS();
+    if (!visible.length) {
+        listEl.replaceChildren(
+            el('div', { class: 'cn-palette-empty', text: t('Không có kết quả phù hợp', 'No matching results') }),
+        );
+        input?.removeAttribute('aria-activedescendant');
+        return;
+    }
+    const nodes = visible.map((cmd, i) => {
+        const item = el(
+            'div',
+            {
+                class: `cn-palette-item${i === activeIndex ? ' active' : ''}`,
+                role: 'option',
+                id: `cn-palette-opt-${i}`,
+                'aria-selected': String(i === activeIndex),
+                onmouseenter: () => {
+                    activeIndex = i;
+                    paintActive();
+                },
+                onclick: () => runCommand(cmd),
+            },
+            [
+                el('span', { class: `cn-palette-kind cn-palette-kind-${cmd.kind}`, text: kinds[cmd.kind] || cmd.kind }),
+                el('span', { class: 'cn-palette-label', text: cmd.label }),
+                cmd.hint ? el('span', { class: 'cn-palette-hint', text: cmd.hint }) : null,
+            ],
+        );
+        return item;
+    });
+    listEl.replaceChildren(...nodes);
+    input?.setAttribute('aria-activedescendant', `cn-palette-opt-${activeIndex}`);
+}
+
+function paintActive() {
+    if (!listEl) return;
+    [...listEl.children].forEach((node, i) => {
+        node.classList.toggle('active', i === activeIndex);
+        node.setAttribute('aria-selected', String(i === activeIndex));
+    });
+    input?.setAttribute('aria-activedescendant', visible.length ? `cn-palette-opt-${activeIndex}` : '');
+    const active = listEl.children[activeIndex];
+    active?.scrollIntoView({ block: 'nearest' });
+}
+
+function runCommand(cmd) {
+    if (!cmd) return;
+    close();
+    try {
+        cmd.run();
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+function refresh() {
+    renderList();
+}
+
+// --- open / close -------------------------------------------------------------
+
+function open(prefill = '') {
+    if (isOpen) {
+        input?.focus();
+        return;
+    }
+    isOpen = true;
+    lastFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const opts = mounted?.opts || {};
+    staticCmds = buildStaticCommands(opts);
+    recentCmds = buildRecentCommands(opts.navigate || (() => {}));
+    activeIndex = 0;
+    if (host) {
+        host.hidden = false;
+        host.dataset.open = 'true';
+    }
+    setModal('palette', true);
+    if (input) {
+        input.value = prefill || '';
+        input.focus();
+        input.select();
+    }
+    renderList();
+    // Problems load once and are cached for the page lifetime.
+    loadProblems()
+        .then((all) => {
+            if (!isOpen) return;
+            problemCmds = all.map((p) => problemToCommand(p, opts.navigate || (() => {})));
+            // Enrich recents with cached titles when available.
+            const byId = new Map(problemCmds.map((c) => [String(c.problemId), c]));
+            for (const rc of recentCmds) {
+                const hit = byId.get(String(rc.problemId));
+                if (hit && !rc.title) {
+                    rc.title = hit.title;
+                    rc.label = hit.label;
+                }
+            }
+            refresh();
+        })
+        .catch(() => {
+            /* palette still works with actions + recents */
+        });
+}
+
+function close() {
+    if (!isOpen) return;
+    isOpen = false;
+    if (host) {
+        host.hidden = true;
+        host.dataset.open = 'false';
+    }
+    setModal('palette', false);
+    if (lastFocus && lastFocus.isConnected) lastFocus.focus({ preventScroll: true });
+    lastFocus = null;
+}
+
+function onInputKeydown(e) {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!visible.length) return;
+        activeIndex =
+            e.key === 'ArrowDown'
+                ? (activeIndex + 1) % visible.length
+                : (activeIndex - 1 + visible.length) % visible.length;
+        paintActive();
+    } else if (e.key === 'Enter') {
+        e.preventDefault();
+        e.stopPropagation();
+        runCommand(visible[activeIndex]);
+    } else if (e.key === 'Escape' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) {
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+    }
+}
+
+/**
+ * Mount the palette overlay and register Ctrl+K / Ctrl+Shift+P.
+ * Idempotent. opts: { navigate, toggleTheme }.
+ */
+export function mountPalette(opts) {
+    if (mounted) return mounted.api;
+
+    const overlayRoot = document.querySelector('#cn-overlay-root') || document.body;
+    input = el('input', {
+        class: 'cn-palette-input',
+        type: 'text',
+        role: 'combobox',
+        'aria-expanded': 'true',
+        'aria-controls': 'cn-palette-list',
+        'aria-autocomplete': 'list',
+        'aria-label': t('Tìm lệnh hoặc bài tập…', 'Search commands or problems…'),
+        placeholder: t('Tìm lệnh hoặc bài tập… (gõ để lọc)', 'Type to filter commands or problems…'),
+        autocomplete: 'off',
+        spellcheck: 'false',
+        oninput: () => {
+            activeIndex = 0;
+            refresh();
+        },
+        onkeydown: onInputKeydown,
+    });
+    listEl = el('div', { class: 'cn-palette-list', role: 'listbox', id: 'cn-palette-list' });
+    const foot = el('div', { class: 'cn-palette-foot' }, [
+        el('span', {}, [el('kbd', { class: 'cn-kbd', text: '↑↓' }), ' ', t('chọn', 'choose')]),
+        el('span', {}, [el('kbd', { class: 'cn-kbd', text: '↵' }), ' ', t('thực thi', 'run')]),
+        el('span', {}, [el('kbd', { class: 'cn-kbd', text: 'esc' }), ' ', t('đóng', 'close')]),
+    ]);
+    host = el('div', {
+        id: 'cn-palette',
+        class: 'cn-overlay cn-palette-overlay',
+        hidden: true,
+        'data-open': 'false',
+    });
+    const panel = el(
+        'div',
+        {
+            class: 'cn-modal cn-palette-modal',
+            role: 'dialog',
+            'aria-modal': 'true',
+            'aria-label': t('Bảng lệnh', 'Command palette'),
+        },
+        [el('div', { class: 'cn-palette-inputrow' }, [input]), listEl, foot],
+    );
+    host.append(el('div', { class: 'cn-backdrop', onclick: () => close() }), panel);
+    overlayRoot.append(host);
+
+    unregisters.push(
+        registerShortcut({
+            id: 'open-palette',
+            keys: ['ctrl+k', 'ctrl+shift+p'],
+            when: (e) => !anyModalOpen() && !isEditableTarget(e.target),
+            run: () => open(''),
+            describe: {
+                group: 'palette',
+                chips: [
+                    ['Ctrl', 'K'],
+                    ['Ctrl', '⇧', 'P'],
+                ],
+                vi: 'Mở bảng lệnh (tìm bài tập, điều hướng, hành động)',
+                en: 'Open the command palette (problems, navigation, actions)',
+            },
+        }),
+    );
+    // Esc closes even when focus is not inside the palette input (e.g. after mouse use).
+    unregisters.push(
+        registerShortcut({
+            id: 'close-palette',
+            keys: ['escape'],
+            when: () => isOpen,
+            run: () => close(),
+        }),
+    );
+
+    const api = {
+        open,
+        close,
+        isOpen: () => isOpen,
+        dispose() {
+            close();
+            for (const fn of unregisters.splice(0)) fn();
+            host?.remove();
+            host = null;
+            input = null;
+            listEl = null;
+            staticCmds = [];
+            problemCmds = [];
+            recentCmds = [];
+            visible = [];
+            mounted = null;
+        },
+    };
+    mounted = { api, opts };
+    return api;
+}

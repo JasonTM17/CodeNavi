@@ -1,6 +1,6 @@
 # CodeNavi API contract v1 — current standalone server
 
-Nguồn chuẩn là `backend/src/app.ts` và `backend/src/modules/core/codenavi-service.ts`. Base path: `/codenavi/api/v1`. JSON mutations yêu cầu session hợp lệ, same-origin/CSRF policy và pass route rate limits; lỗi domain trả `{error:{code,message}}` với HTTP status tương ứng.
+Nguồn chuẩn là `apps/api/src/app.ts` và `apps/api/src/modules/core/codenavi-service.ts`. Base path: `/codenavi/api/v1`. JSON mutations yêu cầu session hợp lệ, same-origin/CSRF policy và pass route rate limits; lỗi domain trả `{error:{code,message}}` với HTTP status tương ứng.
 
 ## Session/auth
 
@@ -65,7 +65,7 @@ Manifest theo mode phải qua `@codenavi/contracts` validation. Hidden testcases
 
 - `GET /healthz`: process liveness.
 - `GET /readyz`: 200 khi store ping được; 503 `STORE_NOT_READY` khi dependency mất.
-- Static frontend và SPA routes nằm ngoài contract JSON này.
+- Static apps/web và SPA routes nằm ngoài contract JSON này.
 
 ## Non-goals và gates còn lại
 

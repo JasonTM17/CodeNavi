@@ -2,11 +2,11 @@
 import { readFile } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import { resolve } from 'node:path';
-import { MongoStore } from '../../backend/src/repositories/store.ts';
-import { CodeNaviService } from '../../backend/src/modules/core/codenavi-service.ts';
-import { AuthService } from '../../backend/src/modules/core/auth-service.ts';
-import { registerSysDesignExecutor } from '../../backend/src/modules/judges/sysdesign-executor.ts';
-import { seedDevCatalog } from '../../backend/src/modules/seed/problem-seeder.ts';
+import { MongoStore } from '../../apps/api/src/repositories/store.ts';
+import { CodeNaviService } from '../../apps/api/src/modules/core/codenavi-service.ts';
+import { AuthService } from '../../apps/api/src/modules/core/auth-service.ts';
+import { registerSysDesignExecutor } from '../../apps/api/src/modules/judges/sysdesign-executor.ts';
+import { seedDevCatalog } from '../../apps/api/src/modules/seed/problem-seeder.ts';
 
 function fail(message) {
     console.error(message);

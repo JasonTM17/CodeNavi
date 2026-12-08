@@ -130,7 +130,7 @@ async function prepare(origin, fixturePath) {
         otherPassword: password(),
         adminUsername: 'admin',
         adminPassword: process.env.CODENAVI_RESTORE_ADMIN_PASSWORD || '',
-        sourceDigestSource: 'problems/system-design/01-viral-blog-launch referenceSolutions.sysdesign_sim',
+        sourceDigestSource: 'content/problems/system-design/01-viral-blog-launch referenceSolutions.sysdesign_sim',
     };
     assert(fixture.adminPassword.length >= 12, 'CODENAVI_RESTORE_ADMIN_PASSWORD is required for prepare');
 

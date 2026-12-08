@@ -5,7 +5,7 @@ import {
     GoJudgeClient,
     createAlgorithmExecutor,
     validateRuntimeAttestation,
-} from '../../backend/src/modules/judges/algorithm-executor.ts';
+} from '../../apps/api/src/modules/judges/algorithm-executor.ts';
 import { RUNTIMES } from '../../packages/judge-algorithm/src/index.ts';
 import type { HarnessPlan } from '../../packages/judge-algorithm/src/index.ts';
 

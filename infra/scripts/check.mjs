@@ -19,10 +19,10 @@ function walk(dir) {
 const roots = [
     'packages',
     'backend',
-    'frontend',
+    'apps/web',
     'infra',
     'problems',
-    'services/sql-worker',
+    'workers/sql',
     'tests',
 ].map((rel) => join(root, rel));
 

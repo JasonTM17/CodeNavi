@@ -3,14 +3,14 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
-import { createSysDesignExecutor } from '../../backend/src/modules/judges/sysdesign-executor.ts';
+import { createSysDesignExecutor } from '../../apps/api/src/modules/judges/sysdesign-executor.ts';
 
 const require = createRequire(import.meta.url);
 const root = resolve(import.meta.dirname, '../..');
-const domain = require(join(root, 'backend/src/domain/validation.cjs'));
+const domain = require(join(root, 'apps/api/src/domain/validation.cjs'));
 const contracts = require(join(root, 'packages/contracts/index.cjs'));
 
-const sysdesignRoot = join(root, 'problems/system-design');
+const sysdesignRoot = join(root, 'content/problems/system-design');
 
 test('sysdesign catalog.json lists all 12 multi-world campaign packs', () => {
     const catalog = JSON.parse(readFileSync(join(sysdesignRoot, 'catalog.json'), 'utf8'));

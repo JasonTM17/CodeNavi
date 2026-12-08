@@ -1,22 +1,22 @@
 # CodeNavi — Current Architecture (as implemented in this workspace)
 
 Standalone full-stack monorepo: Node.js 24 native TypeScript backend (`node:http`, no web
-framework), modular ESM frontend, Python SQL worker, 67 seeded problems. The intended
+framework), modular ESM apps/web, Python SQL worker, 67 seeded problems. The intended
 trust boundary is that untrusted execution never runs in the web process; certified
 production isolation for algorithm/SQL/pattern execution is still incomplete.
 
 ## Runtime topology (today)
 
 ```
-Browser (frontend/ ESM: main.mjs, sysdesign-canvas, pattern-studio, auth-view)
+Browser (apps/web/ ESM: main.mjs, sysdesign-canvas, pattern-studio, auth-view)
   │  HTTP + cookie session (codenavi_sid, HttpOnly, SameSite=Lax, Secure in prod)
   ▼
-backend/src/app.ts  createApp(): node:http server
+apps/api/src/app.ts  createApp(): node:http server
   ├─ /readyz            → store.ping() (503 STORE_NOT_READY on failure)
   ├─ central security headers + request id before routing
   ├─ /codenavi/api/v1/* → handleApi (session, CSRF, same-origin, expiring rate buckets)
   ├─ /auth/register|login|logout|password/change → AuthService (R1 local)
-  └─ static frontend    → staticSecurityHeaders() + X-Request-Id on every response
+  └─ static apps/web    → staticSecurityHeaders() + X-Request-Id on every response
   ▼
 CodeNaviService (modules/core/codenavi-service.ts)
   ├─ process-local executor registry: capabilities Map<"mode:runtime", Executor>

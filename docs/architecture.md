@@ -1,12 +1,12 @@
 # Kiến trúc CodeNavi hiện tại
 
-Tài liệu này mô tả topology **standalone hiện tại** của repository. Nguồn chi tiết canonical tiếng Anh là [architecture-current.md](architecture-current.md); nếu hai tài liệu lệch nhau, source trong `backend/src` và `frontend/` là chuẩn.
+Tài liệu này mô tả topology **standalone hiện tại** của repository. Nguồn chi tiết canonical tiếng Anh là [architecture-current.md](architecture-current.md); nếu hai tài liệu lệch nhau, source trong `apps/api/src` và `apps/web/` là chuẩn.
 
 ## Topology runtime
 
 ```mermaid
 flowchart TD
-    Browser["Browser frontend/ ESM"] --> App["backend/src/app.ts node:http"]
+    Browser["Browser apps/web/ ESM"] --> App["apps/api/src/app.ts node:http"]
     App --> Auth["AuthService: users/sessions Mongo"]
     App --> Core["CodeNaviService"]
     Core --> Store["Store: MemoryStore dev | MongoStore prod"]
@@ -14,7 +14,7 @@ flowchart TD
     Store --> Mongo["MongoDB collections"]
 ```
 
-- HTTP server là `node:http`, không framework; frontend là ESM tĩnh.
+- HTTP server là `node:http`, không framework; apps/web là ESM tĩnh.
 - Session cookie `codenavi_sid` là server-side session, HttpOnly, SameSite=Lax, Secure theo cấu hình production.
 - `CodeNaviService` hiện là monolith nội bộ đa trách nhiệm: catalog, authoring, submissions, queue, contest, audit.
 - Executor capability registry vẫn process-local. Vì vậy topology được hỗ trợ hiện tại là API và trusted dispatcher cùng process (`worker=true`); split web/dispatcher chưa an toàn.

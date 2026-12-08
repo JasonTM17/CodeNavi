@@ -22,9 +22,9 @@ exact SHA, no staging deployment, no backup/restore drill, and no production smo
 
 ## Focused auth evidence
 
-- Register/login/logout/password-change regression passes in `tests/backend/auth.test.ts`.
+- Register/login/logout/password-change regression passes in `tests/api/auth.test.ts`.
 - Store-backed session survives application restart with a stable configured secret in MemoryStore coverage.
-- Real Mongo proof passes in `tests/backend/auth-mongo.integration.ts`:
+- Real Mongo proof passes in `tests/api/auth-mongo.integration.ts`:
   - login state survives a full Mongo client/store restart;
   - `codenavi.auth.sessions` has TTL index `{expiresAt:1}` with `expireAfterSeconds:0`;
   - eight concurrent registrations allocate eight unique uids.
@@ -39,7 +39,7 @@ findings; those findings were repaired. A final frozen-diff review of the post-r
 **ACCEPT for a local R1 commit**, with only medium/low residual items (fixed 7-day expiry UX, opportunistic
 purge timing, bootstrap-admin no-op note, and an unreachable missing-`lastSeenAt` latent case). CSRF token
 comparison was outside that reviewer's provided file scope but was verified directly in
-`backend/src/domain/validation.cjs` and by regression tests. Agent output was treated as evidence and
+`apps/api/src/domain/validation.cjs` and by regression tests. Agent output was treated as evidence and
 material claims were verified directly through tests/source.
 
 ## Explicit non-claims

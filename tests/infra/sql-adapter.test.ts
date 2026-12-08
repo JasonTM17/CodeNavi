@@ -7,7 +7,7 @@ import {
     createSqlExecutor,
     validateSqlCertificate,
     requiredSqlChecks,
-} from '../../backend/src/modules/judges/sql-executor.ts';
+} from '../../apps/api/src/modules/judges/sql-executor.ts';
 
 const identity = {
     recordId: 'a'.repeat(24),

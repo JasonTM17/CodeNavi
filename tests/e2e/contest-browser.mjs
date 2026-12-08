@@ -18,9 +18,9 @@ import { dirname, join, resolve } from 'node:path';
 
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { createApp } from '../../backend/src/app.ts';
+import { createApp } from '../../apps/api/src/app.ts';
 
-import { STATUS } from '../../backend/src/domain/constants.ts';
+import { STATUS } from '../../apps/api/src/domain/constants.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -28,7 +28,7 @@ const artifacts = resolve(root, 'artifacts/ui');
 
 const require = createRequire(import.meta.url);
 
-const domain = require('../../backend/src/domain/validation.cjs');
+const domain = require('../../apps/api/src/domain/validation.cjs');
 
 async function resolvePlaywright() {
     for (const candidate of ['playwright', 'playwright-core']) {

@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 import unittest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'services/sql-worker/src'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'workers/sql/src'))
 from codenavi_sql.codec import collect, parse_table, driver_cell
 from codenavi_sql.comparator import compare
 from codenavi_sql.contracts import Column, Comparison, Limits, TieKey

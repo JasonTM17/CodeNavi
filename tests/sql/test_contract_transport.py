@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / 'services/sql-worker/src'))
+sys.path.insert(0, str(ROOT / 'workers/sql/src'))
 from codenavi_sql.contracts import Limits, SqlSpec, dataset_digest
 from codenavi_sql.errors import JudgeError
 from codenavi_sql.executor import execute_job, parse_job

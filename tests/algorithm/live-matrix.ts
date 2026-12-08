@@ -16,8 +16,8 @@ import {
     GoJudgeClient,
     createAlgorithmExecutor,
     SandboxExecutionError,
-} from '../../backend/src/modules/judges/algorithm-executor.ts';
-import type { ExecutionLimits } from '../../backend/src/modules/judges/algorithm-executor.ts';
+} from '../../apps/api/src/modules/judges/algorithm-executor.ts';
+import type { ExecutionLimits } from '../../apps/api/src/modules/judges/algorithm-executor.ts';
 
 const endpoint = process.env.GO_JUDGE_URL;
 if (!endpoint) {
@@ -173,7 +173,7 @@ async function verifyCancellation() {
 
 try {
     report.sandbox = await client.inspect();
-    const root = resolve('problems/algorithms');
+    const root = resolve('content/problems/algorithms');
     const all = process.argv.includes('--all') || process.env.CODENAVI_ALGORITHM_ALL === '1';
     const folders = readdirSync(root).filter((name) => /^\d\d-/.test(name));
     const selected = all ? folders : folders.filter((name) => ['01-', '08-', '17-'].some((prefix) => name.startsWith(prefix)));

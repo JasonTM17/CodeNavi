@@ -4,7 +4,7 @@ import sys
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / 'services/sql-worker/src'))
+sys.path.insert(0, str(ROOT / 'workers/sql/src'))
 from codenavi_sql.codec import parse_table
 from codenavi_sql.contracts import SqlSpec
 from codenavi_sql.executor import parse_job
@@ -13,7 +13,7 @@ from codenavi_sql.policy import _inspect
 
 class CatalogTests(unittest.TestCase):
     def test_all_20_packages_have_typed_dialect_variants_and_valid_ast(self):
-        files = sorted((ROOT / 'problems/sql').glob('*/manifest.json'))
+        files = sorted((ROOT / 'content/problems/sql').glob('*/manifest.json'))
         self.assertEqual(len(files), 20)
         for path in files:
             with self.subTest(problem=path.parent.name):

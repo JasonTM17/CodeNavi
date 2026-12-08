@@ -23,4 +23,4 @@ V1 chỉ hỗ trợ open contest trên problem public. Hidden problem bị từ 
 
 ## Kiểm chứng
 
-`tests/backend/contest.test.ts` kiểm chứng scoring đúng ACM, freeze/full projection, submission trước đăng ký bị loại, run và non-finished bị loại, CE/SE non-scoring, idempotent registration, RBAC create/full/archive và lifecycle 404 sau archive. HTTP integration chạy trên standalone app thật với MemoryStore; Mongo live gate vẫn thuộc ma trận vận hành riêng.
+`tests/api/contest.test.ts` kiểm chứng scoring đúng ACM, freeze/full projection, submission trước đăng ký bị loại, run và non-finished bị loại, CE/SE non-scoring, idempotent registration, RBAC create/full/archive và lifecycle 404 sau archive. HTTP integration chạy trên standalone app thật với MemoryStore; Mongo live gate vẫn thuộc ma trận vận hành riêng.

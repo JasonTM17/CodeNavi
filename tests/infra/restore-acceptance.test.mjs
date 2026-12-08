@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { createApp } from '../../backend/src/app.ts';
+import { createApp } from '../../apps/api/src/app.ts';
 
 const adminPassword = 'restore-drill-admin-password';
 const script = resolve(import.meta.dirname, '../../infra/scripts/restore-acceptance.mjs');

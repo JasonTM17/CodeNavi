@@ -1,5 +1,5 @@
 /**
- * End-to-End Chromium QA against the real standalone CodeNavi backend + modular frontend.
+ * End-to-End Chromium QA against the real standalone CodeNavi backend + modular apps/web.
  * Uses real 67 seeded problems, real System Design simulator, real Design Pattern AST/runner,
  * and deterministic Playwright route overrides ONLY for fault injection, XSS canaries, timing delays,
  * and uncertified local SQL/21-revision fixtures.
@@ -11,7 +11,7 @@ import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { createApp } from '../../backend/src/app.ts';
+import { createApp } from '../../apps/api/src/app.ts';
 import { customInputDraftKey, draftKey, stringifyJson } from '../../frontend/src/core/state.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -81,14 +81,14 @@ const origin = info.origin;
 const base = '/codenavi';
 assert.equal(info.seeded?.total, 67, 'Standalone server must seed all 67 problems');
 
-const algoManifest = JSON.parse(await readFile(resolve(root, 'problems/algorithms/08-first-threshold/problem.json'), 'utf8'));
+const algoManifest = JSON.parse(await readFile(resolve(root, 'content/problems/algorithms/08-first-threshold/problem.json'), 'utf8'));
 
 // Wave-4 (phase 09-B): custom-run fixture whose result matches public sample #1 of
 // problem 8 (function mode compares the {"value":…} envelope), so the diff viewer
 // renders a passing chip + two-pane diff. Computed with the same codec the view uses.
 const sampleDiffResult = stringifyJson({ value: algoManifest.samples[0].expected });
-const sdManifest = JSON.parse(await readFile(resolve(root, 'problems/system-design/01-viral-blog-launch/problem.json'), 'utf8'));
-const dpManifest = JSON.parse(await readFile(resolve(root, 'problems/design-patterns/10-strategy-dynamic-pricing/problem.json'), 'utf8'));
+const sdManifest = JSON.parse(await readFile(resolve(root, 'content/problems/system-design/01-viral-blog-launch/problem.json'), 'utf8'));
+const dpManifest = JSON.parse(await readFile(resolve(root, 'content/problems/design-patterns/10-strategy-dynamic-pricing/problem.json'), 'utf8'));
 
 const customStdout = '<img src=x onerror="window.__customInjected=true">\nfixture stdout\n';
 const customResult = '[{"$int64":"9007199254740993"},-0.0,null,"<script>window.__customInjected=true</script>"]';
@@ -2142,7 +2142,7 @@ try {
     const failedResults = results.filter((r) => r.status === 'fail');
     const report = {
         gate: 'P05_E2E_BROWSER_QA',
-        scope: 'Real standalone backend + modular frontend (67 seeded problems, real SysDesign + JS Pattern/Algo judges) in Chromium',
+        scope: 'Real standalone backend + modular apps/web (67 seeded problems, real SysDesign + JS Pattern/Algo judges) in Chromium',
         status: failure || failedResults.length ? 'fail' : 'pass',
         continueOnFail,
         summary: {

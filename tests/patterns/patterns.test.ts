@@ -10,7 +10,7 @@ import {
     stripCommentsAndStrings,
 } from '../../packages/judge-patterns/src/index.ts';
 import type { DesignPatternSpec, PatternSandboxPort, StructuralRule } from '../../packages/judge-patterns/src/index.ts';
-import { registerPatternExecutors } from '../../backend/src/modules/judges/pattern-executor.ts';
+import { registerPatternExecutors } from '../../apps/api/src/modules/judges/pattern-executor.ts';
 
 const require = createRequire(import.meta.url);
 const contracts = require('../../packages/contracts/index.cjs');

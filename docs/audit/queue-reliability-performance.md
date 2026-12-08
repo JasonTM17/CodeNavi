@@ -34,7 +34,7 @@ strict quorum-fencing certification.
 
 Focused evidence in this working tree:
 
-- `tests/backend/service.test.ts`
+- `tests/api/service.test.ts`
   - MemoryStore sorted `findOneAndUpdate` chooses priority first, then oldest `createdAt`.
   - `drainQueue()` passes the exact priority/FIFO sort to the store claim operation.
   - Six concurrent distinct same-user submissions with quota `2` produce exactly two
@@ -45,7 +45,7 @@ Focused evidence in this working tree:
   - Expiring lock takeover, critical-section failure release, and `ADMISSION_LOCK_LOST`
     fencing regressions pass.
   - Existing concurrent same-idempotency-key and changed-body conflict regressions remain green.
-- `tests/backend/lifecycle.integration.ts` against MongoMemoryServer 7.0.24
+- `tests/api/lifecycle.integration.ts` against MongoMemoryServer 7.0.24
   - two concurrent atomic claims never return the same task;
   - the priority `-20` task is claimed ahead of older priority `0` tasks.
 
