@@ -87,8 +87,11 @@ async function readJsonBody(req: IncomingMessage, maxBytes: number): Promise<any
     const text = Buffer.concat(chunks).toString('utf8');
     if (!text.trim()) return {};
     try {
-        return JSON.parse(text);
-    } catch {
+        const parsed = JSON.parse(text);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) domain.fail('INVALID_JSON', 400);
+        return parsed;
+    } catch (error: any) {
+        if (error instanceof domain.CodeNaviError) throw error;
         domain.fail('INVALID_JSON', 400);
     }
 }
@@ -551,6 +554,16 @@ export function createApp(options: AppOptions = {}) {
                 const record = await service.getRecord(session.domainId, rid, session.user.id, true);
                 await authorizeProblem(record.pid, session.user);
                 const result = await service.rejudge(session.domainId, rid, session.user.id, body.revisionId);
+                return sendJson(res, 200, result, baseHeaders);
+            }
+
+            if (method === 'POST' && (match = /^\/admin\/users\/(\d+)\/status$/.exec(path))) {
+                requirePerm(session.user.permissions.rejudge);
+                rateLimiter.check(`admin-user-status:${session.user.id}`, 60, 30);
+                const body = await readJsonBody(req, 4 * 1024);
+                if (Object.keys(body).some((k) => k !== 'status')) domain.fail('UNEXPECTED_FIELD', 400);
+                const result = await auth.setUserStatus(session.domainId, Number(match[1]), body.status, session.user.id);
+                await service.log(session.domainId, session.user.id, 'admin.user.status', `${match[1]}:${String(body.status)}`);
                 return sendJson(res, 200, result, baseHeaders);
             }
 

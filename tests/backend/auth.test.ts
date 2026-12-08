@@ -127,6 +127,83 @@ test('auth mutations reject bad payloads and bootstrap admin is created only fro
 });
 
 
+test('admin suspension revokes sessions, blocks login, and fences authorization', async () => {
+    const adminPassword = 'bootstrap password with enough length';
+    const learnerPassword = 'learner password with enough length';
+    const store = new MemoryStore();
+    const app = createApp({ store, devLocal: false, port: 0, worker: false, seedProblems: false, bootstrapAdminPassword: adminPassword });
+    const info = await app.start();
+    const learner = new ClientJar(info.origin);
+    const admin = new ClientJar(info.origin);
+    try {
+        await learner.session();
+        const registered = await learner.req('POST', '/codenavi/api/v1/auth/register', {
+            username: 'suspend-me', displayName: 'Suspend Me', password: learnerPassword,
+        });
+        assert.equal(registered.status, 201);
+        const learnerUid = registered.json.user.id;
+        assert.equal((await learner.session()).user.name, 'Suspend Me');
+
+        // Non-admin cannot reach the endpoint at all.
+        const forbidden = await learner.req('POST', `/codenavi/api/v1/admin/users/${learnerUid}/status`, { status: 'suspended' });
+        assert.equal(forbidden.status, 403);
+
+        await admin.session();
+        const adminLogin = await admin.req('POST', '/codenavi/api/v1/auth/login', { username: 'admin', password: adminPassword });
+        assert.equal(adminLogin.status, 200);
+        admin.csrfToken = adminLogin.json.csrfToken;
+
+        // Admin suspension revokes the learner's live session and blocks fresh login.
+        const suspended = await admin.req('POST', `/codenavi/api/v1/admin/users/${learnerUid}/status`, { status: 'suspended' });
+        assert.equal(suspended.status, 200);
+        assert.equal(suspended.json.changed, true);
+        assert.equal((await learner.session()).user, null);
+        const blockedLogin = await learner.req('POST', '/codenavi/api/v1/auth/login', { username: 'suspend-me', password: learnerPassword });
+        assert.equal(blockedLogin.status, 401);
+
+        // Idempotent replay, validation, and authorization fences.
+        const replay = await admin.req('POST', `/codenavi/api/v1/admin/users/${learnerUid}/status`, { status: 'suspended' });
+        assert.equal(replay.status, 200);
+        assert.equal(replay.json.changed, false);
+        const badStatus = await admin.req('POST', `/codenavi/api/v1/admin/users/${learnerUid}/status`, { status: 'banned' });
+        assert.equal(badStatus.status, 400);
+        const extraField = await admin.req('POST', `/codenavi/api/v1/admin/users/${learnerUid}/status`, { status: 'active', reason: 'x' });
+        assert.equal(extraField.status, 400);
+        const missing = await admin.req('POST', '/codenavi/api/v1/admin/users/999999/status', { status: 'suspended' });
+        assert.equal(missing.status, 404);
+        const adminUid = adminLogin.json.user.id;
+        const selfSuspend = await admin.req('POST', `/codenavi/api/v1/admin/users/${adminUid}/status`, { status: 'suspended' });
+        assert.equal(selfSuspend.status, 409);
+        assert.equal(selfSuspend.json.error.code, 'CANNOT_SUSPEND_SELF');
+
+        // Reactivation restores login.
+        const reactivated = await admin.req('POST', `/codenavi/api/v1/admin/users/${learnerUid}/status`, { status: 'active' });
+        assert.equal(reactivated.status, 200);
+        assert.equal(reactivated.json.changed, true);
+        const relogin = await learner.req('POST', '/codenavi/api/v1/auth/login', { username: 'suspend-me', password: learnerPassword });
+        assert.equal(relogin.status, 200);
+
+        // Admin-role accounts cannot be suspended through this endpoint, even by another admin.
+        await store.collection('codenavi.auth.users').insertOne({
+            domainId: 'default',
+            uid: 7001,
+            username: 'second-admin',
+            displayName: 'Second Admin',
+            role: 'admin',
+            status: 'active',
+            passwordHash: 'scrypt$16384$8$1$94HeFW/E4u46RwiGo5uAwQ==$Mn58sWHwV/PZRXB3dw+G77AiAKpbW8Zx9I3mLjp22Mw=',
+            passwordVersion: 1,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+        });
+        const adminTarget = await admin.req('POST', '/codenavi/api/v1/admin/users/7001/status', { status: 'suspended' });
+        assert.equal(adminTarget.status, 409);
+        assert.equal(adminTarget.json.error.code, 'ADMIN_STATUS_IMMUTABLE');
+    } finally {
+        await app.close();
+    }
+});
+
 test('store-backed session survives an application restart when the configured secret is stable', async () => {
     const store = new MemoryStore();
     const sessionSecret = 'test-only-session-secret-with-at-least-32-chars';

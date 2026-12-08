@@ -213,6 +213,31 @@ export class AuthService {
         await this.sessions.deleteMany({ domainId, uid });
     }
 
+    async setUserStatus(domainId: string, targetUid: number, status: unknown, actorUid: number) {
+        if (status !== 'active' && status !== 'suspended') {
+            throw Object.assign(new Error('INVALID_USER_STATUS'), { code: 'INVALID_USER_STATUS', status: 400 });
+        }
+        if (!Number.isSafeInteger(targetUid) || targetUid < 1) {
+            throw Object.assign(new Error('INVALID_USER_ID'), { code: 'INVALID_USER_ID', status: 400 });
+        }
+        if (targetUid === actorUid) {
+            throw Object.assign(new Error('CANNOT_SUSPEND_SELF'), { code: 'CANNOT_SUSPEND_SELF', status: 409 });
+        }
+        const account = await this.users.findOne({ domainId, uid: targetUid });
+        if (!account) throw Object.assign(new Error('USER_NOT_FOUND'), { code: 'USER_NOT_FOUND', status: 404 });
+        if (account.role === 'admin') {
+            throw Object.assign(new Error('ADMIN_STATUS_IMMUTABLE'), { code: 'ADMIN_STATUS_IMMUTABLE', status: 409 });
+        }
+        if (account.status === status) return { uid: targetUid, status, changed: false };
+        const updated = await this.users.updateOne(
+            { domainId, uid: targetUid, status: account.status },
+            { $set: { status, updatedAt: new Date() } },
+        );
+        if (!updated.matchedCount) throw Object.assign(new Error('USER_STATUS_CONFLICT'), { code: 'USER_STATUS_CONFLICT', status: 409 });
+        if (status === 'suspended') await this.revokeUserSessions(domainId, targetUid);
+        return { uid: targetUid, status, changed: true };
+    }
+
     async changePassword(domainId: string, uid: number, currentPassword: string, newPassword: string) {
         validatePassword(newPassword);
         const account = await this.users.findOne({ domainId, uid });
