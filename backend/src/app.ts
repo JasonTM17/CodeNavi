@@ -586,9 +586,20 @@ export function createApp(options: AppOptions = {}) {
                 requirePerm(session.user.permissions.rejudge);
                 rateLimiter.check(`admin-user-status:${session.user.id}`, 60, 30);
                 const body = await readJsonBody(req, 4 * 1024);
-                if (Object.keys(body).some((k) => k !== 'status')) domain.fail('UNEXPECTED_FIELD', 400);
-                const result = await auth.setUserStatus(session.domainId, Number(match[1]), body.status, session.user.id);
-                await service.log(session.domainId, session.user.id, 'admin.user.status', `${match[1]}:${String(body.status)}`);
+                if (Object.keys(body).some((k) => k !== 'status' && k !== 'reason')) domain.fail('UNEXPECTED_FIELD', 400);
+                if ('reason' in body && (typeof body.reason !== 'string' || !body.reason.length || body.reason.length > 200 || Array.from(body.reason).some((ch: string) => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127))) domain.fail('INVALID_BODY', 400);
+                const target = Number(match[1]);
+                const requested = Array.from(String(body.status)).filter((ch: string) => ch.charCodeAt(0) >= 32 && ch.charCodeAt(0) !== 127).join('').slice(0, 50);
+                let result: any;
+                try {
+                    result = await auth.setUserStatus(session.domainId, target, body.status, session.user.id);
+                } catch (error: any) {
+                    const code = typeof error?.code === 'string' ? error.code : 'UNKNOWN';
+                    await service.log(session.domainId, session.user.id, 'admin.user.status.denied', `${target}:${requested}:${code}`);
+                    throw error;
+                }
+                const reason = typeof body.reason === 'string' && body.reason ? `:${body.reason}` : '';
+                await service.log(session.domainId, session.user.id, 'admin.user.status', `${target}:${requested}${reason}`);
                 return sendJson(res, 200, result, baseHeaders);
             }
 

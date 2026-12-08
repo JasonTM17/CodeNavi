@@ -286,8 +286,12 @@ test('admin suspension revokes sessions, blocks login, and fences authorization'
         assert.equal(replay.json.changed, false);
         const badStatus = await admin.req('POST', `/codenavi/api/v1/admin/users/${learnerUid}/status`, { status: 'banned' });
         assert.equal(badStatus.status, 400);
-        const extraField = await admin.req('POST', `/codenavi/api/v1/admin/users/${learnerUid}/status`, { status: 'active', reason: 'x' });
+        const extraField = await admin.req('POST', `/codenavi/api/v1/admin/users/${learnerUid}/status`, { status: 'active', note: 'x' });
         assert.equal(extraField.status, 400);
+        const overlongReason = await admin.req('POST', `/codenavi/api/v1/admin/users/${learnerUid}/status`, { status: 'active', reason: 'x'.repeat(201) });
+        assert.equal(overlongReason.status, 400);
+        const controlCharReason = await admin.req('POST', `/codenavi/api/v1/admin/users/${learnerUid}/status`, { status: 'active', reason: 'line one\nforged row' });
+        assert.equal(controlCharReason.status, 400);
         const missing = await admin.req('POST', '/codenavi/api/v1/admin/users/999999/status', { status: 'suspended' });
         assert.equal(missing.status, 404);
         const adminUid = adminLogin.json.user.id;
@@ -318,6 +322,22 @@ test('admin suspension revokes sessions, blocks login, and fences authorization'
         const adminTarget = await admin.req('POST', '/codenavi/api/v1/admin/users/7001/status', { status: 'suspended' });
         assert.equal(adminTarget.status, 409);
         assert.equal(adminTarget.json.error.code, 'ADMIN_STATUS_IMMUTABLE');
+
+        // Successful transition with a reason is audited with the reason embedded.
+        const reasoned = await admin.req('POST', `/codenavi/api/v1/admin/users/${learnerUid}/status`, { status: 'suspended', reason: 'repeated abuse' });
+        assert.equal(reasoned.status, 200);
+        const auditRows = await store.collection('codenavi.audit').find({ action: 'admin.user.status' }).toArray();
+        const reasonedRow = auditRows.find((row: any) => row.subject === `${learnerUid}:suspended:repeated abuse`);
+        assert.ok(reasonedRow, 'successful transition audited with reason');
+        assert.equal(reasonedRow.uid, adminUid);
+
+        // Denied transitions are audited with their error codes.
+        const deniedRows = await store.collection('codenavi.audit').find({ action: 'admin.user.status.denied' }).toArray();
+        const deniedCodes = deniedRows.map((row: any) => row.subject.split(':').slice(2).join(':'));
+        assert.ok(deniedCodes.includes('INVALID_USER_STATUS'), 'bad status denial audited');
+        assert.ok(deniedCodes.includes('USER_NOT_FOUND'), 'missing user denial audited');
+        assert.ok(deniedCodes.includes('CANNOT_SUSPEND_SELF'), 'self suspension denial audited');
+        assert.ok(deniedCodes.includes('ADMIN_STATUS_IMMUTABLE'), 'admin target denial audited');
     } finally {
         await app.close();
     }
