@@ -53,7 +53,7 @@ Status vocabulary: VERIFIED / PARTIAL / MISSING / BLOCKED / NOT_APPLICABLE.
 | ID | Item | Depends on | Status | Acceptance |
 |---|---|---|---|---|
 | C1 | Grow beyond 67 problems (20 algo / 20 SQL / 12 sysdesign / 15 patterns) via authoring pipeline, each with reference ×2 + targeted mutants | S6, G2 | MISSING (pipeline exists; new content not yet produced at scale) | New validated+published revisions |
-| C2 | Contest operations at scale: clarifications/announcements, freeze UX, archive/rejudge workflow | S5 | PARTIAL | Live contest drill |
+| C2 | Contest operations at scale: clarifications/announcements, freeze UX, archive/rejudge workflow | S5 | VERIFIED locally at R1 (real Mongo live-contest drill: service-level creation/registration, queue-executed ACM scoring with exact penalty math, replay determinism, clarification permission fences, freeze projection split public/manager, archive authorization); freeze browser UX, multi-problem aggregation beyond unit coverage, create-time freeze validation, freeze timestamp transitions in real time, and large-scale/live-duration evidence remain open (the drill advances the freeze timestamp directly instead of waiting minutes) | Large-scale multi-problem live drill incl. freeze UX |
 | C3 | Localization & UX polish (VI/EN, dark/light, canvas/stepper) | F6 | PARTIAL (E2E 51/51 locally) | E2E on Linux CI |
 
 ## Explicitly out of scope / not applicable now
