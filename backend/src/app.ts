@@ -31,6 +31,7 @@ export interface AppOptions {
     port?: number;
     domainId?: string;
     devLocal?: boolean;
+    passwordResetDelivery?: ((domainId: string, username: string, token: string) => Promise<void>) | null;
     secureCookies?: boolean;
     sessionSecret?: string;
     bootstrapAdminPassword?: string;
@@ -154,7 +155,10 @@ export function createApp(options: AppOptions = {}) {
         maxPendingPerUser: options.maxPendingPerUser ?? 10,
     });
 
-    const auth = new AuthService(store, options.sessionSecret);
+    const devResetOutbox: Array<{ username: string, token: string }> = [];
+    const resetDelivery = options.passwordResetDelivery
+        || (devLocal ? async (_d: string, username: string, token: string) => { devResetOutbox.push({ username, token }); if (devResetOutbox.length > 50) devResetOutbox.shift(); } : null);
+    const auth = new AuthService(store, options.sessionSecret, resetDelivery);
     const rateLimiter = new SlidingRateLimiter();
     const cleanups: Array<() => Promise<void> | void> = [];
 
@@ -262,7 +266,7 @@ export function createApp(options: AppOptions = {}) {
         try {
             requirePerm(session.user.permissions.view);
             if (method === 'POST') {
-                if (!['/dev/role', '/auth/register', '/auth/login'].includes(path)) {
+                if (!['/dev/role', '/auth/register', '/auth/login', '/auth/password/forgot', '/auth/password/reset'].includes(path)) {
                     requireSignedIn(session.user);
                 }
                 domain.assertSameOrigin(
@@ -316,6 +320,27 @@ export function createApp(options: AppOptions = {}) {
                 session.user = user;
                 session.csrfToken = created.csrfToken;
                 return sendJson(res, 200, { ok: true, user: { id: user.id, name: user.name }, csrfToken: created.csrfToken }, { ...baseHeaders, 'Set-Cookie': sessionCookie(created.sid) });
+            }
+
+            if (method === 'POST' && path === '/auth/password/forgot') {
+                const body = await readJsonBody(req, 4 * 1024);
+                if (!body || Object.keys(body).sort().join(',') !== 'username') domain.fail('INVALID_BODY', 400);
+                rateLimiter.check(`auth-forgot:${req.socket.remoteAddress || 'unknown'}`, 60, 5);
+                await auth.requestPasswordReset(domainId, body);
+                return sendJson(res, 200, { ok: true }, baseHeaders);
+            }
+
+            if (method === 'POST' && path === '/auth/password/reset') {
+                const body = await readJsonBody(req, 4 * 1024);
+                if (!body || Object.keys(body).sort().join(',') !== 'password,token') domain.fail('INVALID_BODY', 400);
+                rateLimiter.check(`auth-reset:${req.socket.remoteAddress || 'unknown'}`, 60, 10);
+                await auth.resetPassword(domainId, body.token, body.password);
+                return sendJson(res, 200, { ok: true }, baseHeaders);
+            }
+
+            if (method === 'GET' && path === '/dev/outbox') {
+                if (!devLocal) domain.fail('NOT_FOUND', 404);
+                return sendJson(res, 200, { passwordResets: [...devResetOutbox] }, baseHeaders);
             }
 
             if (method === 'POST' && path === '/auth/logout') {

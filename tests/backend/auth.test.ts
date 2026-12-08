@@ -127,6 +127,125 @@ test('auth mutations reject bad payloads and bootstrap admin is created only fro
 });
 
 
+test('password reset tokens are single-use, expiring, revoking, and enumeration-safe', async () => {
+    const learnerPassword = 'learner password with enough length';
+    const delivered: Array<{ username: string, token: string }> = [];
+    const app = createApp({
+        devLocal: false, port: 0, worker: false, seedProblems: false,
+        passwordResetDelivery: async (_d: string, username: string, token: string) => { delivered.push({ username, token }); },
+    });
+    const info = await app.start();
+    const jar = new ClientJar(info.origin);
+    try {
+        await jar.session();
+        const registered = await jar.req('POST', '/codenavi/api/v1/auth/register', {
+            username: 'reset-me', displayName: 'Reset Me', password: learnerPassword,
+        });
+        assert.equal(registered.status, 201);
+        jar.csrfToken = registered.json.csrfToken;
+
+        // Uniform response regardless of account existence: no user enumeration.
+        const unknown = await jar.req('POST', '/codenavi/api/v1/auth/password/forgot', { username: 'no-such-user' });
+        assert.equal(unknown.status, 200);
+        const known = await jar.req('POST', '/codenavi/api/v1/auth/password/forgot', { username: 'reset-me' });
+        assert.equal(known.status, 200);
+        assert.deepEqual(Object.keys(unknown.json).sort(), Object.keys(known.json).sort());
+
+        // The delivery hook fires exactly once, for the real user only.
+        assert.equal(delivered.length, 1);
+        assert.equal(delivered[0].username, 'reset-me');
+        const token = delivered[0].token;
+        assert.match(token, /^[a-f0-9]{64}$/);
+
+        // Malformed tokens are rejected before any lookup.
+        const malformed = await jar.req('POST', '/codenavi/api/v1/auth/password/reset', { token: 'x'.repeat(64), password: 'new password long enough' });
+        assert.equal(malformed.status, 400);
+
+        // Valid reset: new password works, old one fails, live session is revoked.
+        const newPassword = 'replacement password with enough length';
+        const reset = await jar.req('POST', '/codenavi/api/v1/auth/password/reset', { token, password: newPassword });
+        assert.equal(reset.status, 200);
+        assert.equal((await jar.session()).user, null);
+        const oldLogin = await jar.req('POST', '/codenavi/api/v1/auth/login', { username: 'reset-me', password: learnerPassword });
+        assert.equal(oldLogin.status, 401);
+        const newLogin = await jar.req('POST', '/codenavi/api/v1/auth/login', { username: 'reset-me', password: newPassword });
+        assert.equal(newLogin.status, 200);
+        jar.csrfToken = newLogin.json.csrfToken;
+
+        // Single-use: replaying the same token is rejected.
+        const replay = await jar.req('POST', '/codenavi/api/v1/auth/password/reset', { token, password: 'another password long enough' });
+        assert.equal(replay.status, 400);
+
+        // A fresh forgot invalidates the previous unused token: only the newest is live.
+        await jar.req('POST', '/codenavi/api/v1/auth/password/forgot', { username: 'reset-me' });
+        assert.equal(delivered.length, 2);
+        const firstToken = delivered[1].token;
+        jar.csrfToken = (await jar.req('GET', '/codenavi/api/v1/session')).json.csrfToken;
+        await jar.req('POST', '/codenavi/api/v1/auth/password/forgot', { username: 'reset-me' });
+        assert.equal(delivered.length, 3);
+        const stale = await jar.req('POST', '/codenavi/api/v1/auth/password/reset', { token: firstToken, password: 'stale token password long enough' });
+        assert.equal(stale.status, 400);
+        const newest = await jar.req('POST', '/codenavi/api/v1/auth/password/reset', { token: delivered[2].token, password: 'newest token password long enough' });
+        assert.equal(newest.status, 200);
+    } finally {
+        await app.close();
+    }
+});
+
+test('dev-local outbox captures password reset tokens', async () => {
+    const app = createApp({ devLocal: true, port: 0, worker: false, seedProblems: false });
+    const info = await app.start();
+    const jar = new ClientJar(info.origin);
+    try {
+        await jar.session();
+        const reg = await jar.req('POST', '/codenavi/api/v1/auth/register', {
+            username: 'outbox-me', displayName: 'Outbox Me', password: 'learner password with enough length',
+        });
+        assert.equal(reg.status, 201);
+        jar.csrfToken = reg.json.csrfToken;
+        const forgot = await jar.req('POST', '/codenavi/api/v1/auth/password/forgot', { username: 'outbox-me' });
+        assert.equal(forgot.status, 200);
+        const outbox = await jar.req('GET', '/codenavi/api/v1/dev/outbox');
+        assert.equal(outbox.status, 200);
+        assert.equal(outbox.json.passwordResets.length, 1);
+        assert.equal(outbox.json.passwordResets[0].username, 'outbox-me');
+        assert.match(outbox.json.passwordResets[0].token, /^[a-f0-9]{64}$/);
+    } finally {
+        await app.close();
+    }
+});
+
+test('expired reset tokens are rejected', async () => {
+    const store = new MemoryStore();
+    const delivered: Array<{ username: string, token: string }> = [];
+    const app = createApp({
+        store, devLocal: false, port: 0, worker: false, seedProblems: false,
+        passwordResetDelivery: async (_d: string, username: string, token: string) => { delivered.push({ username, token }); },
+    });
+    const info = await app.start();
+    const jar = new ClientJar(info.origin);
+    try {
+        await jar.session();
+        const reg = await jar.req('POST', '/codenavi/api/v1/auth/register', {
+            username: 'expire-me', displayName: 'Expire Me', password: 'learner password with enough length',
+        });
+        assert.equal(reg.status, 201);
+        jar.csrfToken = reg.json.csrfToken;
+        await jar.req('POST', '/codenavi/api/v1/auth/password/forgot', { username: 'expire-me' });
+        const token = delivered[0].token;
+        const resets = store.collection('codenavi.auth.resets');
+        const doc = await resets.findOne({});
+        assert.ok(doc, 'reset row exists');
+        await resets.updateOne({ _id: doc._id }, { $set: { expiresAt: new Date(Date.now() - 1000) } });
+        const expired = await jar.req('POST', '/codenavi/api/v1/auth/password/reset', { token, password: 'replacement password long enough' });
+        assert.equal(expired.status, 400);
+        const stillWorks = await jar.req('POST', '/codenavi/api/v1/auth/login', { username: 'expire-me', password: 'learner password with enough length' });
+        assert.equal(stillWorks.status, 200);
+    } finally {
+        await app.close();
+    }
+});
+
 test('admin suspension revokes sessions, blocks login, and fences authorization', async () => {
     const adminPassword = 'bootstrap password with enough length';
     const learnerPassword = 'learner password with enough length';

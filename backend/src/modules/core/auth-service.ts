@@ -52,17 +52,25 @@ export class AuthService {
     private users: CollectionLike<any>;
     private sessions: CollectionLike<any>;
     private counters: CollectionLike<any>;
+    private resets: CollectionLike<any>;
 
     private store: Store;
     private sessionSecret: string;
     private sessionCreations = 0;
+    private resetDelivery: ((domainId: string, username: string, token: string) => Promise<void>) | null;
 
-    constructor(store: Store, sessionSecret = randomBytes(32).toString('hex')) {
+    constructor(
+        store: Store,
+        sessionSecret = randomBytes(32).toString('hex'),
+        resetDelivery: ((domainId: string, username: string, token: string) => Promise<void>) | null = null,
+    ) {
         this.store = store;
         this.sessionSecret = sessionSecret;
         this.users = store.collection('codenavi.auth.users');
         this.sessions = store.collection('codenavi.auth.sessions');
         this.counters = store.collection('codenavi.auth.counters');
+        this.resets = store.collection('codenavi.auth.resets');
+        this.resetDelivery = resetDelivery;
     }
 
     async initialize() {
@@ -71,6 +79,8 @@ export class AuthService {
             this.users.createIndex({ domainId: 1, uid: 1 }, { unique: true }),
             this.sessions.createIndex({ domainId: 1, uid: 1 }),
             this.sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+            this.resets.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+            this.resets.createIndex({ domainId: 1, uid: 1, createdAt: -1 }),
         ]);
     }
 
@@ -236,6 +246,50 @@ export class AuthService {
         if (!updated.matchedCount) throw Object.assign(new Error('USER_STATUS_CONFLICT'), { code: 'USER_STATUS_CONFLICT', status: 409 });
         if (status === 'suspended') await this.revokeUserSessions(domainId, targetUid);
         return { uid: targetUid, status, changed: true };
+    }
+
+    async requestPasswordReset(domainId: string, input: any): Promise<{ requested: true, deliverable: boolean }> {
+        const username = validateUsername(input?.username);
+        const account = await this.users.findOne({ domainId, username });
+        if (!account || account.status !== 'active' || !this.resetDelivery) {
+            return { requested: true, deliverable: false };
+        }
+        const token = randomBytes(32).toString('hex');
+        const now = new Date();
+        await this.resets.deleteMany({ domainId, uid: account.uid, usedAt: null });
+        await this.resets.insertOne({
+            _id: this.tokenHash(token),
+            domainId,
+            uid: account.uid,
+            createdAt: now,
+            expiresAt: new Date(now.getTime() + 30 * 60 * 1000),
+            usedAt: null,
+        });
+        await this.resetDelivery(domainId, username, token);
+        return { requested: true, deliverable: true };
+    }
+
+    async resetPassword(domainId: string, token: unknown, newPassword: unknown): Promise<{ reset: true }> {
+        validatePassword(newPassword);
+        if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) {
+            throw Object.assign(new Error('INVALID_RESET_TOKEN'), { code: 'INVALID_RESET_TOKEN', status: 400 });
+        }
+        const now = new Date();
+        const claimed = await this.resets.findOneAndUpdate(
+            { _id: this.tokenHash(token), domainId, usedAt: null, expiresAt: { $gt: now } },
+            { $set: { usedAt: now } },
+            { returnDocument: 'after' },
+        );
+        if (!claimed) throw Object.assign(new Error('INVALID_RESET_TOKEN'), { code: 'INVALID_RESET_TOKEN', status: 400 });
+        await this.users.updateOne(
+            { domainId, uid: claimed.uid },
+            {
+                $set: { passwordHash: await passwordHash(newPassword as string), updatedAt: now },
+                $inc: { passwordVersion: 1 },
+            },
+        );
+        await this.revokeUserSessions(domainId, claimed.uid);
+        return { reset: true };
     }
 
     async changePassword(domainId: string, uid: number, currentPassword: string, newPassword: string) {
