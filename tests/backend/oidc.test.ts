@@ -238,6 +238,37 @@ test('oidc state is bound to the initiating session - cross-session login CSRF r
     }
 });
 
+test('oidc providers endpoint lists configured providers without secrets', async () => {
+    const provider = await startMockProvider();
+    const app = createApp({
+        devLocal: false, port: 0, worker: false, seedProblems: false,
+        oidcProviders: { mock: { ...provider.config, displayName: 'Mock SSO', clientSecret: 'secret-value' } },
+    });
+    const info = await app.start();
+    const jar = new ClientJar(info.origin);
+    try {
+        await jar.session();
+        const res = await jar.req('GET', '/codenavi/api/v1/auth/oidc/providers');
+        assert.equal(res.status, 200);
+        assert.deepEqual(res.json.providers, [{ key: 'mock', displayName: 'Mock SSO' }]);
+        assert.ok(!JSON.stringify(res.json).includes('secret-value'), 'no client secret leaks');
+
+        // Empty when nothing is configured — verified in the fail-closed app below.
+    } finally {
+        await app.close();
+        await provider.close();
+    }
+    const bare = createApp({ devLocal: false, port: 0, worker: false, seedProblems: false });
+    const bareInfo = await bare.start();
+    try {
+        const res = await fetch(`${bareInfo.origin}/codenavi/api/v1/auth/oidc/providers`);
+        assert.equal(res.status, 200);
+        assert.deepEqual((await res.json()).providers, []);
+    } finally {
+        await bare.close();
+    }
+});
+
 test('oidc endpoints fail closed when no provider is configured', async () => {
     const app = createApp({ devLocal: false, port: 0, worker: false, seedProblems: false });
     const info = await app.start();

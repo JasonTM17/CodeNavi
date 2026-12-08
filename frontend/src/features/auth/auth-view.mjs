@@ -44,6 +44,12 @@ export function renderAuthView(main) {
     shell.append(title, card);
     main.replaceChildren(shell);
 
+    const authError = new URLSearchParams(location.search).get('authError');
+    if (authError && /^[A-Z0-9_]+$/.test(authError)) {
+        history.replaceState(null, '', `${base}/account`);
+        notice(errorMessage({ code: authError }), true);
+    }
+
     async function run(action, body, successMessage) {
         notice('');
         try {
@@ -129,6 +135,7 @@ export function renderAuthView(main) {
             );
         }
         renderForm();
+        const oidcSection = el('div', { class: 'cn-oidc-providers' });
         card.replaceChildren(
             el('h2', { text: t('Đăng nhập hoặc tạo tài khoản', 'Sign in or create an account') }),
             el('p', {
@@ -139,7 +146,23 @@ export function renderAuthView(main) {
                 ),
             }),
             form,
+            oidcSection,
         );
+        fetch(`${base}/api/v1/auth/oidc/providers`)
+            .then((response) => (response.ok ? response.json() : { providers: [] }))
+            .then((data) => {
+                const providers = Array.isArray(data.providers) ? data.providers : [];
+                if (!providers.length) return;
+                oidcSection.replaceChildren(
+                    el('p', { class: 'cn-muted', text: t('Hoặc đăng nhập qua:', 'Or sign in with:') }),
+                    ...providers.map((provider) => el('a', {
+                        class: 'cn-button cn-oidc-link',
+                        href: `${base}/api/v1/auth/oidc/${encodeURIComponent(provider.key)}/start`,
+                        text: provider.displayName,
+                    })),
+                );
+            })
+            .catch(() => {});
     }
 
     function renderSignedIn(user) {

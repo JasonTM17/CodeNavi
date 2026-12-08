@@ -293,6 +293,16 @@ export function createApp(options: AppOptions = {}) {
                 );
             }
 
+            if (method === 'GET' && path === '/auth/oidc/providers') {
+                res.writeHead(200, { ...baseHeaders, 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({
+                    providers: oidc.providerKeys().map((key) => ({
+                        key,
+                        displayName: oidc.provider(key).displayName || key,
+                    })),
+                }));
+            }
+
             let match: RegExpExecArray | null;
             if (method === 'GET' && (match = /^\/auth\/oidc\/([a-z0-9-]+)\/start$/.exec(path))) {
                 rateLimiter.check(`oidc-start:${req.socket.remoteAddress || 'unknown'}`, 60, 20);

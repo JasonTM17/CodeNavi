@@ -145,6 +145,26 @@ export function errorMessage(e) {
             'Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.',
             'The password reset link is invalid or has expired.',
         ),
+        OIDC_STATE_INVALID: t(
+            'Phiên đăng nhập SSO không hợp lệ hoặc đã hết hạn. Hãy thử lại.',
+            'The single sign-on session is invalid or has expired. Please try again.',
+        ),
+        OIDC_EXCHANGE_FAILED: t(
+            'Không hoàn tất được đăng nhập SSO với nhà cung cấp.',
+            'The single sign-on exchange with the provider could not be completed.',
+        ),
+        OIDC_TOKEN_INVALID: t(
+            'Thông tin xác thực SSO không hợp lệ.',
+            'The single sign-on credentials are invalid.',
+        ),
+        OIDC_FAILED: t(
+            'Đăng nhập SSO không thành công. Hãy thử lại.',
+            'Single sign-on failed. Please try again.',
+        ),
+        OIDC_PROVIDER_UNREACHABLE: t(
+            'Không kết nối được nhà cung cấp SSO.',
+            'The single sign-on provider is unreachable.',
+        ),
         INVALID_CLARIFICATION_BODY: t('Nội dung clarification không hợp lệ.', 'The clarification body is invalid.'),
         INVALID_CLARIFICATION_ANSWER: t('Câu trả lời clarification không hợp lệ.', 'The clarification answer is invalid.'),
         CLARIFICATION_ALREADY_ANSWERED: t('Clarification này đã được trả lời.', 'This clarification has already been answered.'),
