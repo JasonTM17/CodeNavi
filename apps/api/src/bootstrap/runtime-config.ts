@@ -3,6 +3,7 @@
 import type { AlgorithmPluginConfig } from '../executors/algorithm-executor.ts';
 import type { PatternPluginConfig } from '../executors/pattern-executor.ts';
 import type { SqlConfig } from '../executors/sql-executor.ts';
+import type { OidcProviderConfig } from '../contexts/identity/oidc-service.ts';
 
 export const PROCESS_ROLES = ['http', 'worker', 'all'] as const;
 export type ProcessRole = (typeof PROCESS_ROLES)[number];
@@ -27,6 +28,11 @@ export interface RuntimeConfig {
     port: number;
     sessionSecret?: string;
     bootstrapAdminPassword?: string;
+    /** Absolute public origin; in production the only allowed source of an OIDC redirect_uri. */
+    publicBaseUrl?: string;
+    oidcProviders?: Record<string, OidcProviderConfig>;
+    smtpUrl?: string;
+    mailFrom?: string;
     seedProblems: boolean;
     judge: JudgeQueueConfig;
     goJudge?: AlgorithmPluginConfig;
@@ -56,6 +62,60 @@ export function judgeServiceOptions(config: RuntimeConfig) {
     };
 }
 
+/**
+ * Fail-closed parsing of `CODENAVI_OIDC_PROVIDERS`. A malformed provider set must
+ * stop the boot rather than silently disable external login, and in production every
+ * endpoint must be https so a downgrade cannot be configured by accident.
+ */
+export function parseOidcProviders(raw: string, isProduction: boolean): Record<string, OidcProviderConfig> | undefined {
+    if (!raw) return undefined;
+    let parsed: unknown;
+    try {
+        parsed = JSON.parse(raw);
+    } catch {
+        throw new Error('Invalid CODENAVI_OIDC_PROVIDERS: not valid JSON');
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('Invalid CODENAVI_OIDC_PROVIDERS: expected a JSON object keyed by provider');
+    }
+    const providers: Record<string, OidcProviderConfig> = {};
+    for (const [key, value] of Object.entries(parsed as Record<string, any>)) {
+        if (!/^[a-z0-9][a-z0-9-]{0,30}$/.test(key)) {
+            throw new Error(`Invalid CODENAVI_OIDC_PROVIDERS: unsafe provider key ${JSON.stringify(key)}`);
+        }
+        const required = ['issuer', 'clientId', 'authorizeUrl', 'tokenUrl', 'jwksUrl'];
+        if (!value || typeof value !== 'object' || required.some((field) => typeof value[field] !== 'string' || !value[field])) {
+            throw new Error(`Invalid CODENAVI_OIDC_PROVIDERS: provider ${JSON.stringify(key)} misses required fields`);
+        }
+        for (const field of ['issuer', 'authorizeUrl', 'tokenUrl', 'jwksUrl']) {
+            const url = value[field] as string;
+            const valid = isProduction ? /^https:\/\/[a-zA-Z0-9.-]+(:[0-9]+)?(\/|$)/.test(url) : /^https?:\/\//.test(url);
+            if (!valid) {
+                throw new Error(
+                    `Invalid CODENAVI_OIDC_PROVIDERS: provider ${JSON.stringify(key)} field ${field} must be ${isProduction ? 'an https' : 'an http(s)'} URL`,
+                );
+            }
+        }
+        if (value.clientSecret !== undefined && typeof value.clientSecret !== 'string') {
+            throw new Error(`Invalid CODENAVI_OIDC_PROVIDERS: provider ${JSON.stringify(key)} clientSecret must be a string`);
+        }
+        if (value.displayName !== undefined && (typeof value.displayName !== 'string' || value.displayName.length > 100)) {
+            throw new Error(`Invalid CODENAVI_OIDC_PROVIDERS: provider ${JSON.stringify(key)} displayName invalid`);
+        }
+        providers[key] = {
+            issuer: value.issuer,
+            clientId: value.clientId,
+            ...(value.clientSecret !== undefined ? { clientSecret: value.clientSecret } : {}),
+            authorizeUrl: value.authorizeUrl,
+            tokenUrl: value.tokenUrl,
+            jwksUrl: value.jwksUrl,
+            ...(value.displayName !== undefined ? { displayName: value.displayName } : {}),
+        } as OidcProviderConfig;
+    }
+    if (!Object.keys(providers).length) return undefined;
+    return providers;
+}
+
 export function readRuntimeConfig(env: NodeJS.ProcessEnv = process.env): RuntimeConfig {
     const rawRole = env.CODENAVI_ROLE || 'all';
     if (!(PROCESS_ROLES as readonly string[]).includes(rawRole)) throw new Error('Invalid CODENAVI_ROLE');
@@ -73,6 +133,10 @@ export function readRuntimeConfig(env: NodeJS.ProcessEnv = process.env): Runtime
     const host = env.HOST || '127.0.0.1';
     const port = env.PORT ? Number(env.PORT) : 8888;
     if (!Number.isSafeInteger(port) || port < 1 || port > 65535) throw new Error('Invalid PORT');
+    const publicBaseUrl = env.CODENAVI_PUBLIC_BASE_URL || undefined;
+    const oidcProviders = parseOidcProviders(env.CODENAVI_OIDC_PROVIDERS || '', production);
+    const smtpUrl = env.CODENAVI_SMTP_URL || undefined;
+
     if (production) {
         if (!mongoUrl) throw new Error('Production requires CODENAVI_MONGO_URL');
         if (devLocal) throw new Error('CODENAVI_DEV_LOCAL is forbidden in production');
@@ -80,6 +144,17 @@ export function readRuntimeConfig(env: NodeJS.ProcessEnv = process.env): Runtime
         if (servesHttp && (env.CODENAVI_SESSION_SECRET || '').length < 32) {
             throw new Error('Production requires CODENAVI_SESSION_SECRET of at least 32 characters');
         }
+        // Without a configured origin the callback URL would be derived from the Host header,
+        // which an attacker can influence; production therefore refuses to boot.
+        if (oidcProviders && !publicBaseUrl) {
+            throw new Error('OIDC providers in production require CODENAVI_PUBLIC_BASE_URL so redirect_uri never derives from the Host header');
+        }
+        if (publicBaseUrl && !/^https:\/\/[a-zA-Z0-9.-]+(:[0-9]+)?(\/[^\s]*)?$/.test(publicBaseUrl)) {
+            throw new Error('Production CODENAVI_PUBLIC_BASE_URL must be a valid https URL');
+        }
+    }
+    if (smtpUrl && !publicBaseUrl) {
+        throw new Error('CODENAVI_SMTP_URL requires CODENAVI_PUBLIC_BASE_URL so delivered links are absolute and stable');
     }
 
     const sourceCommit = env.CODENAVI_SOURCE_COMMIT || '';
@@ -96,6 +171,10 @@ export function readRuntimeConfig(env: NodeJS.ProcessEnv = process.env): Runtime
         port,
         sessionSecret: env.CODENAVI_SESSION_SECRET || undefined,
         bootstrapAdminPassword: env.CODENAVI_BOOTSTRAP_ADMIN_PASSWORD || undefined,
+        publicBaseUrl,
+        oidcProviders,
+        smtpUrl,
+        mailFrom: env.CODENAVI_MAIL_FROM || undefined,
         seedProblems: devLocal || env.CODENAVI_SEED_PROBLEMS === '1',
         judge: {
             concurrency: optionalPositiveInt('CODENAVI_JUDGE_CONCURRENCY', 8, 1, env),

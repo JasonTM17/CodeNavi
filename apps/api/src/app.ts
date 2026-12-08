@@ -11,8 +11,9 @@ import type { PatternPluginConfig } from './executors/pattern-executor.ts';
 import type { SqlConfig } from './executors/sql-executor.ts';
 import { ROSTER_GRACE_MS, seedDevCatalog } from './bootstrap/problem-seeder.ts';
 import { parseCookies, sendJson, serveStaticFile, staticSecurityHeaders } from './platform/http.ts';
-import { SlidingRateLimiter } from './platform/rate-limit.ts';
-import { createApiRouter, type ApiSession } from './transport/api-context.ts';
+import { MongoSlidingRateLimiter, RATE_LIMIT_COLLECTION, SlidingRateLimiter } from './platform/rate-limit.ts';
+import { OidcService, type OidcProviderConfig } from './contexts/identity/oidc-service.ts';
+import { API_BASE_PATH, createApiRouter, type ApiSession } from './transport/api-context.ts';
 import { createSessionCookie } from './contexts/identity/cookie.ts';
 import { handleIdentityApi } from './contexts/identity/http.ts';
 import { handleJudgingApi } from './contexts/judging/http.ts';
@@ -28,6 +29,10 @@ export interface AppOptions {
     port?: number;
     domainId?: string;
     devLocal?: boolean;
+    passwordResetDelivery?: ((domainId: string, username: string, email: string | null, token: string) => Promise<void>) | null;
+    emailVerificationDelivery?: ((domainId: string, username: string, email: string, token: string) => Promise<void>) | null;
+    oidcProviders?: Record<string, OidcProviderConfig>;
+    publicBaseUrl?: string;
     secureCookies?: boolean;
     sessionSecret?: string;
     bootstrapAdminPassword?: string;
@@ -100,8 +105,48 @@ export function createApp(options: AppOptions = {}) {
         maxPendingPerUser: options.maxPendingPerUser ?? 10,
     });
 
-    const auth = new AuthService(store, options.sessionSecret);
-    const rateLimiter = new SlidingRateLimiter();
+    const devResetOutbox: Array<{ username: string; token: string }> = [];
+    const resetDelivery =
+        options.passwordResetDelivery ||
+        (devLocal
+            ? async (_d: string, username: string, _e: string | null, token: string) => {
+                  devResetOutbox.push({ username, token });
+                  if (devResetOutbox.length > 50) devResetOutbox.shift();
+              }
+            : null);
+    const devEmailOutbox: Array<{ username: string; email: string; token: string }> = [];
+    const oidc = new OidcService(store, options.oidcProviders || {}, options.sessionSecret || '');
+    const oidcRedirectUri = (providerKey: string, host?: string) => {
+        const suffix = `${API_BASE_PATH}/auth/oidc/${providerKey}/callback`;
+        const publicBaseUrl = options.publicBaseUrl;
+        if (typeof publicBaseUrl === 'string' && /^https?:\/\/[a-zA-Z0-9.:-]+/.test(publicBaseUrl)) {
+            return `${publicBaseUrl.replace(/\/+$/, '')}${suffix}`;
+        }
+        return `http://${host}${suffix}`;
+    };
+    const auth = new AuthService(store, options.sessionSecret, resetDelivery);
+    auth.setEmailDelivery(
+        options.emailVerificationDelivery ||
+            (devLocal
+                ? async (_d: string, username: string, email: string, token: string) => {
+                      devEmailOutbox.push({ username, email, token });
+                      if (devEmailOutbox.length > 50) devEmailOutbox.shift();
+                  }
+                : null),
+    );
+    // One limiter contract, two backends: the Mongo-backed limiter is what makes
+    // the budget joint across processes, so the http and worker roles cannot
+    // over-admit between them.
+    const rateLimiter =
+        store.kind === 'mongo' ? new MongoSlidingRateLimiter(store.collection(RATE_LIMIT_COLLECTION)) : new SlidingRateLimiter();
+    if (store.kind === 'mongo') {
+        // Best-effort TTL index so idle rate-limit keys are reaped; correctness never
+        // depends on TTL timing because window filtering happens inside the pipeline.
+        store
+            .collection(RATE_LIMIT_COLLECTION)
+            .createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
+            .catch(() => {});
+    }
     const sessionCookie = createSessionCookie(!!options.secureCookies);
     const cleanups: Array<() => Promise<void> | void> = [];
 
@@ -120,7 +165,7 @@ export function createApp(options: AppOptions = {}) {
                 return { session: state, isNew: false };
             }
         }
-        rateLimiter.check(`session-create:${req.socket.remoteAddress || 'unknown'}`, 60, 30);
+        await rateLimiter.check(`session-create:${req.socket.remoteAddress || 'unknown'}`, 60, 30);
         const user = devLocal ? buildUser(1, 'Dev Engineer', 'admin') : buildUser(0, 'Guest', 'guest');
         const created = await auth.createSession(domainId, user, { devUser: devLocal && user.id !== 0 });
         const state: ApiSession = { sid: created.sid, domainId, csrfToken: created.csrfToken, user };
@@ -138,7 +183,20 @@ export function createApp(options: AppOptions = {}) {
         return { session, baseHeaders };
     }
 
-    const handleApi = createApiRouter({ service, auth, rateLimiter, domainId, devLocal, sessionCookie }, API_ROUTES);
+    const handleApi = createApiRouter(
+        {
+            service,
+            auth,
+            oidc,
+            rateLimiter,
+            domainId,
+            devLocal,
+            sessionCookie,
+            oidcRedirectUri,
+            devOutbox: () => ({ passwordResets: [...devResetOutbox], emailVerifications: [...devEmailOutbox] }),
+        },
+        API_ROUTES,
+    );
 
     async function handleApiRequest(req: IncomingMessage, res: ServerResponse, url: URL) {
         const { session, baseHeaders } = await resolveSession(req);

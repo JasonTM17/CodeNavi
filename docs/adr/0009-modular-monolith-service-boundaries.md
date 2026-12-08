@@ -312,14 +312,14 @@ onto the wired path as `tests/api/contest-projection.test.ts`, 36 cases against 
 `domain/contest.cjs` and `handleContestHttpApi` in `contexts/contest/http.ts`, replacing the 32 they had
 proved against code nothing runs. Two dead properties were deliberately not ported: duplicate-`recordId`
 suppression, which the live single-`_id` scoreboard query makes unreachable, and the draft / slug /
-private-visibility lifecycle, which no shipped surface ever served. Current state: `39 API modules, every
+private-visibility lifecycle, which no shipped surface ever served. Current state: `41 API modules, every
 one reachable from a production entrypoint except 0 tracked orphan(s)`, with the inventory empty by design
 and the mechanism left in place so the next such finding has to be written down before it can be tolerated.
 
 The third half of the gate is the datastore. An extraction is only mechanical if the moved directory also
 takes its collections with it, so `DATA_OWNERSHIP` declares one owning context per collection and the gate
 counts who actually opens each one: an undeclared collection, a second writer, a moved owner and a
-declaration nobody opens are all build failures. Measured on the live tree: `18 collections opened by a
+declaration nobody opens are all build failures. Measured on the live tree: `22 collections opened by a
 context, each by exactly one owner`. Five of them
 (`problems`, `bookmarks`, `records`, `tasks`, `record.histories`) carry `lineage: true` because they are the
 native Hydro shapes kept as a compatibility lineage; the rest are `codenavi.*` with dotted segments only —
@@ -339,7 +339,7 @@ That list is also published for humans, in the "Authoritative collections" table
 fault this amendment exists to catch. So the fourth assertion of the gate compares the two row by row: a
 collection the inventory owns but the doc omits, an owner the doc disagrees with, a doc row for a collection
 nothing is declared to open, a duplicated row and a renamed section are all build failures. Current state:
-`18 rows in docs/audit/database-inventory.md name the same owner as DATA_OWNERSHIP`. The doc table is a
+`22 rows in docs/audit/database-inventory.md name the same owner as DATA_OWNERSHIP`. The doc table is a
 manifest now, not prose: whoever changes ownership changes both or the build says so. The same assertion
 runs against the rule table in section 5 — one row per entry in `RULES`, no more and no less — because a
 rule that is enforced but unpublished is a contract nobody outside the build can read.

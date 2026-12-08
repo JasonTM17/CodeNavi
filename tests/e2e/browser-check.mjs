@@ -81,7 +81,13 @@ const { chromium } = await resolvePlaywright();
 process.env.CODENAVI_DEV_LOCAL = '1';
 const app = createApp({ devLocal: true, port: 0, worker: true });
 const info = await app.start();
-const authApp = createApp({ devLocal: false, port: 0, worker: false, seedProblems: false });
+const resetTokens = [];
+const emailTokens = [];
+const authApp = createApp({
+    devLocal: false, port: 0, worker: false, seedProblems: false,
+    passwordResetDelivery: async (_domain, username, _email, token) => { resetTokens.push({ username, token }); },
+    emailVerificationDelivery: async (_domain, username, email, token) => { emailTokens.push({ username, email, token }); },
+});
 const authInfo = await authApp.start();
 const origin = info.origin;
 const base = '/codenavi';
@@ -125,6 +131,8 @@ const state = {
     sqlCapabilityOverride: false,
     catalogFailure: false,
     revisionFailure: false,
+    resetReplayExpected: false,
+    verifyReplayExpected: false,
     revisionPaginationMock: false,
     sqlFixtureMode: false,
     customXssFixtureMode: false,
@@ -485,7 +493,9 @@ function observePage(page) {
                     response.status() === 503 &&
                     ((state.catalogFailure && path === `${base}/api/v1/problems`) ||
                         (state.revisionFailure && path === `${base}/api/v1/authoring/problems/8/revisions`) ||
-                        (state.sessionFailure && path === `${base}/api/v1/session`)),
+                        (state.sessionFailure && path === `${base}/api/v1/session`)) ||
+                    (response.status() === 400 && state.resetReplayExpected && path === `${base}/api/v1/auth/password/reset`) ||
+                    (response.status() === 400 && state.verifyReplayExpected && path === `${base}/api/v1/auth/email/verify`),
             });
         }
     });
@@ -710,6 +720,107 @@ try {
             await page.getByLabel(/^Mật khẩu/).fill(replacement);
             await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
             await page.waitForURL(new RegExp(`${base}/history$`));
+            await page.close();
+        } finally {
+            await context.close();
+        }
+    });
+
+    await check('/account forgot/reset browser flow uses single-use token end-to-end', async () => {
+        const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'vi-VN' });
+        context.setDefaultTimeout(10000);
+        await attachInterceptor(context);
+        try {
+            const page = await context.newPage();
+            observePage(page);
+            const username = `e2e-reset-${Date.now().toString(36)}`;
+            const password = 'e2e reset original password';
+            const replacement = 'e2e reset replacement password';
+            await page.goto(`${authInfo.origin}${base}/account`);
+            await page.getByRole('button', { name: 'Chưa có tài khoản? Đăng ký', exact: true }).click();
+            await page.getByLabel('Tên đăng nhập').fill(username);
+            await page.getByLabel('Tên hiển thị').fill('Reset Learner');
+            await page.getByLabel(/Mật khẩu mới/).fill(password);
+            await page.getByRole('button', { name: 'Tạo tài khoản', exact: true }).click();
+            await page.waitForURL(new RegExp(`${base}/history$`));
+
+            await page.goto(`${authInfo.origin}${base}/account`);
+            await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click();
+            await page.getByRole('heading', { name: 'Đăng nhập hoặc tạo tài khoản', exact: true }).waitFor();
+
+            // Forgot mode hides the password field and returns a uniform anti-enumeration notice.
+            await page.getByRole('button', { name: 'Quên mật khẩu?', exact: true }).click();
+            assert.equal(await page.getByLabel(/^Mật khẩu/).count(), 0, 'forgot mode must not render a password field');
+            await page.getByLabel('Tên đăng nhập').fill(username);
+            await page.getByRole('button', { name: 'Gửi hướng dẫn đặt lại', exact: true }).click();
+            await page.getByText('Nếu tài khoản tồn tại, hướng dẫn đặt lại mật khẩu đã được gửi.', { exact: true }).waitFor();
+            assert.equal(resetTokens.filter((entry) => entry.username === username).length, 1, 'exactly one reset token delivered');
+            const { token } = resetTokens.find((entry) => entry.username === username);
+
+            // Reset form is driven by the token URL parameter; success returns to the sign-in view.
+            await page.goto(`${authInfo.origin}${base}/account?reset=${token}`);
+            await page.getByRole('heading', { name: 'Đặt lại mật khẩu', exact: true }).waitFor();
+            await page.getByLabel(/Mật khẩu mới/).fill(replacement);
+            await page.getByRole('button', { name: 'Đặt lại mật khẩu', exact: true }).click();
+            await page.getByText('Mật khẩu đã được đặt lại. Hãy đăng nhập bằng mật khẩu mới.', { exact: true }).waitFor();
+            await page.waitForURL(new RegExp(`${base}/account$`), { timeout: 15000 });
+
+            await page.getByLabel('Tên đăng nhập').fill(username);
+            await page.getByLabel(/^Mật khẩu/).fill(replacement);
+            await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+            await page.waitForURL(new RegExp(`${base}/history$`));
+            await page.locator('#cn-account').filter({ hasText: 'Reset Learner' }).waitFor();
+
+            // Replaying the same reset link is single-use fenced at the server.
+            await page.goto(`${authInfo.origin}${base}/account?reset=${token}`);
+            await page.getByLabel(/Mật khẩu mới/).fill('e2e third password long enough');
+            state.resetReplayExpected = true;
+            await page.getByRole('button', { name: 'Đặt lại mật khẩu', exact: true }).click();
+            await page.getByText(/INVALID_RESET_TOKEN|invalid|không hợp lệ/i).waitFor();
+            await page.close();
+        } finally {
+            await context.close();
+        }
+    });
+
+    await check('/account email verification browser flow end-to-end', async () => {
+        const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'vi-VN' });
+        context.setDefaultTimeout(10000);
+        await attachInterceptor(context);
+        try {
+            const page = await context.newPage();
+            observePage(page);
+            const username = `e2e-verify-${Date.now().toString(36)}`;
+            await page.goto(`${authInfo.origin}${base}/account`);
+            await page.getByRole('button', { name: 'Chưa có tài khoản? Đăng ký', exact: true }).click();
+            await page.getByLabel('Tên đăng nhập').fill(username);
+            await page.getByLabel(/Mật khẩu mới/).fill('e2e verify password long');
+            await page.getByRole('button', { name: 'Tạo tài khoản', exact: true }).click();
+            await page.waitForURL(new RegExp(`${base}/history$`));
+
+            await page.goto(`${authInfo.origin}${base}/account`);
+            await page.getByText('Chưa có email nào cho tài khoản này.', { exact: true }).waitFor();
+            await page.getByLabel('Email khôi phục').fill('verify@example.com');
+            await page.getByRole('button', { name: 'Lưu email', exact: true }).click();
+            await page.getByText('Email chưa được xác nhận.', { exact: true }).waitFor();
+
+            await page.getByRole('button', { name: 'Gửi email xác nhận', exact: true }).click();
+            await page.getByText('Liên kết xác nhận đã được gửi tới email của bạn.', { exact: true }).waitFor();
+            assert.equal(emailTokens.filter((entry) => entry.username === username).length, 1, 'exactly one verification token delivered');
+            const { token } = emailTokens.find((entry) => entry.username === username);
+
+            await page.goto(`${authInfo.origin}${base}/account?verify=${token}`);
+            await page.getByText('Email đã được xác nhận thành công.', { exact: true }).waitFor();
+            await page.getByRole('button', { name: 'Về trang tài khoản', exact: true }).click();
+            await page.getByText('Email đã được xác nhận.', { exact: true }).waitFor();
+            await page.goto(`${authInfo.origin}${base}/account`);
+            await page.getByText('Email đã được xác nhận.', { exact: true }).waitFor();
+            assert.equal(await page.getByLabel('Email khôi phục').inputValue(), 'verify@example.com');
+
+            // Replaying the verification link surfaces the invalid-token message.
+            state.verifyReplayExpected = true;
+            await page.goto(`${authInfo.origin}${base}/account?verify=${token}`);
+            await page.getByText(/không hợp lệ|invalid/i).waitFor();
             await page.close();
         } finally {
             await context.close();

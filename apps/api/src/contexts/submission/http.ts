@@ -35,7 +35,7 @@ export const handleSubmissionApi: ApiRouteHandler = async (ctx: ApiContext) => {
 
     if (method === 'POST' && (path === '/submissions' || path === '/runs')) {
         ctx.requirePerm(ctx.user.permissions.submit);
-        ctx.rateLimiter.check(`submit:${ctx.user.id}`, 60, 20);
+        await ctx.rateLimiter.check(`submit:${ctx.user.id}`, 60, 20);
         const body = await ctx.readJsonBody(512 * 1024);
         await ctx.authorizeProblem(positiveInt(body.problemId, 'PROBLEM_ID'));
         const purpose = path === '/runs' ? 'run' : 'submit';
@@ -45,7 +45,7 @@ export const handleSubmissionApi: ApiRouteHandler = async (ctx: ApiContext) => {
 
     if (method === 'POST' && (match = RECORD_REJUDGE.exec(path))) {
         ctx.requirePerm(ctx.user.permissions.rejudge);
-        ctx.rateLimiter.check(`rejudge:${ctx.user.id}`, 60, 10);
+        await ctx.rateLimiter.check(`rejudge:${ctx.user.id}`, 60, 10);
         const body = await ctx.readJsonBody(16 * 1024);
         if (Object.keys(body).some((k) => k !== 'revisionId')) domain.fail('UNEXPECTED_FIELD', 400);
         const rid = match[1];
@@ -69,7 +69,7 @@ export const handleSubmissionApi: ApiRouteHandler = async (ctx: ApiContext) => {
     }
 
     if (method === 'POST' && (match = RECORD_CANCEL.exec(path))) {
-        ctx.rateLimiter.check(`cancel:${ctx.user.id}`, 60, 30);
+        await ctx.rateLimiter.check(`cancel:${ctx.user.id}`, 60, 30);
         const rid = match[1];
         const staff = ctx.user.permissions.rejudge;
         const record = await ctx.service.getRecord(ctx.domainId, rid, ctx.user.id, staff);

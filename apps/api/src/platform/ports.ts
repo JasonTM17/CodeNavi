@@ -79,6 +79,31 @@ export interface IdentityPort {
     updateSessionUser(domainId: string, sid: string, user: AuthUser, devUser?: boolean): Promise<unknown>;
     revokeSession(domainId: string, sid: string): Promise<unknown>;
     changePassword(domainId: string, uid: number, currentPassword: string, newPassword: string): Promise<unknown>;
+    requestPasswordReset(domainId: string, input: any): Promise<unknown>;
+    resetPassword(domainId: string, token: string, password: string): Promise<unknown>;
+    getEmailStatus(domainId: string, uid: number): Promise<unknown>;
+    updateEmail(domainId: string, uid: number, input: any): Promise<unknown>;
+    requestEmailVerification(domainId: string, uid: number): Promise<{ deliverable: boolean }>;
+    verifyEmail(domainId: string, token: string): Promise<unknown>;
+    resolveExternalIdentity(domainId: string, identity: any, profile: any): Promise<AuthUser>;
+    setUserStatus(domainId: string, targetUid: number, status: unknown, actorUid: number): Promise<unknown>;
+}
+
+/**
+ * External identity provider surface. Kept as a port so the HTTP edge depends on
+ * the authorization-code contract, not on the JWKS/nonce implementation.
+ */
+export interface OidcPort {
+    providerKeys(): string[];
+    provider(key: string): { displayName?: string };
+    startAuth(domainId: string, providerKey: string, redirectUri: string, sid: string): Promise<string>;
+    validateCallback(
+        domainId: string,
+        providerKey: string,
+        callback: { code: string | null; state: string | null },
+        redirectUri: string,
+        sid: string,
+    ): Promise<{ identity: any; profile: any }>;
 }
 
 /**

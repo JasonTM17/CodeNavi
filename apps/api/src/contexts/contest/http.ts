@@ -26,7 +26,7 @@ export const handleContestHttpApi: ApiRouteHandler = async (ctx: ApiContext) => 
 
     if (method === 'POST' && path === '/contests') {
         ctx.requirePerm(ctx.user.permissions.publish && ctx.user.permissions.readProblemData);
-        ctx.rateLimiter.check(`contest-create:${ctx.user.id}`, 60, 5);
+        await ctx.rateLimiter.check(`contest-create:${ctx.user.id}`, 60, 5);
         const body = await ctx.readJsonBody(64 * 1024);
         ctx.sendJson(201, await ctx.service.createContest(ctx.domainId, ctx.user.id, body));
         return true;
@@ -43,7 +43,7 @@ export const handleContestHttpApi: ApiRouteHandler = async (ctx: ApiContext) => 
     }
 
     if (method === 'POST' && (match = CONTEST_REGISTER.exec(path))) {
-        ctx.rateLimiter.check(`contest-register:${ctx.user.id}`, 60, 20);
+        await ctx.rateLimiter.check(`contest-register:${ctx.user.id}`, 60, 20);
         const body = await ctx.readJsonBody(16 * 1024);
         if (Object.keys(body).length) domain.fail('UNEXPECTED_FIELD', 400);
         ctx.sendJson(200, await ctx.service.registerContest(ctx.domainId, match[1], ctx.user));
@@ -56,14 +56,14 @@ export const handleContestHttpApi: ApiRouteHandler = async (ctx: ApiContext) => 
     }
 
     if (method === 'POST' && (match = CONTEST_CLARIFICATIONS.exec(path))) {
-        ctx.rateLimiter.check(`contest-clarify:${ctx.user.id}`, 60, 10);
+        await ctx.rateLimiter.check(`contest-clarify:${ctx.user.id}`, 60, 10);
         const body = await ctx.readJsonBody(16 * 1024);
         ctx.sendJson(201, await ctx.service.createClarification(ctx.domainId, match[1], ctx.user, body));
         return true;
     }
 
     if (method === 'POST' && (match = CONTEST_ANSWER.exec(path))) {
-        ctx.rateLimiter.check(`contest-answer:${ctx.user.id}`, 60, 20);
+        await ctx.rateLimiter.check(`contest-answer:${ctx.user.id}`, 60, 20);
         const body = await ctx.readJsonBody(16 * 1024);
         ctx.sendJson(
             200,

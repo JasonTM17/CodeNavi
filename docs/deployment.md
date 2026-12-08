@@ -38,6 +38,16 @@ Production không tạo admin mặc định với password cố định. Có th�
 
 `CODENAVI_SEED_PROBLEMS=1` là opt-in rõ ràng để seed catalog phát triển/drill. Không bật trong production trừ khi đó là môi trường drill được kiểm soát. Một số drill restore dùng `infra/scripts/seed-restore-fixture.mjs`; script này yêu cầu `CODENAVI_RESTORE_DRILL_FIXTURE=1` và chỉ là fixture tooling, không phải đường vận hành production.
 
+## Giao email (SMTP) và public base URL
+
+Password reset và email verification là fail-closed theo mặc định: không có kênh giao thì không token nào được tạo. Để bật giao thật cấu hình:
+
+- `CODENAVI_SMTP_URL` — `smtp://user:pass@host:port` hoặc `smtps://user:pass@host:port` (STARTTLS được nâng cấp tự động khi server quảng bá; credentials chỉ dùng cho AUTH LOGIN, không bao giờ xuất hiện trong nội dung thư hay log).
+- `CODENAVI_MAIL_FROM` — optional override địa chỉ gửi khi SMTP user vắng mặt.
+- `CODENAVI_PUBLIC_BASE_URL` — origin public tuyệt đối (ví dụ `https://oj.example.com`); **bắt buộc** khi bật SMTP vì link reset/verify phải tuyệt đối và ổn định, đồng thời là nguồn redirect_uri cho OIDC. Boot sẽ throw nếu SMTP bật mà thiếu biến này.
+
+Delivery SMTP đã được drill local end-to-end với mock server in-process (dialogue EHLO/AUTH/DATA đầy đủ, dot-stuffing, chống CRLF injection, token trích từ thư thật hoàn tất được reset).
+
 ## Judge profile và capability fail-closed
 
 Compose có profile `judge` cho `sandbox` và `sql-worker`:

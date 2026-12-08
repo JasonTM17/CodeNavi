@@ -17,6 +17,8 @@ function bootEnv(overrides: Record<string, string>) {
     delete env.CODENAVI_MAX_PENDING_PER_USER;
     delete env.CODENAVI_BOOTSTRAP_ADMIN_PASSWORD;
     delete env.CODENAVI_WORKER;
+    delete env.CODENAVI_OIDC_PROVIDERS;
+    delete env.CODENAVI_PUBLIC_BASE_URL;
     return { ...env, HOST: '127.0.0.1', ...overrides };
 }
 
@@ -43,7 +45,53 @@ const cases: Array<[string, Record<string, string>, string]> = [
     ['lease ceiling', { CODENAVI_LEASE_MS: '120001' }, 'Invalid CODENAVI_LEASE_MS'],
     ['global pending positivity', { CODENAVI_MAX_PENDING: '0' }, 'Invalid CODENAVI_MAX_PENDING'],
     ['per-user pending positivity', { CODENAVI_MAX_PENDING_PER_USER: '0' }, 'Invalid CODENAVI_MAX_PENDING_PER_USER'],
+    ['oidc providers malformed json', { CODENAVI_OIDC_PROVIDERS: 'not-json' }, 'CODENAVI_OIDC_PROVIDERS: not valid JSON'],
+    ['oidc providers non-object', { CODENAVI_OIDC_PROVIDERS: '[1]' }, 'expected a JSON object keyed by provider'],
+    ['oidc providers unsafe key', { CODENAVI_OIDC_PROVIDERS: JSON.stringify({ 'evil/../x': {} }) }, 'unsafe provider key'],
+    ['oidc providers missing fields', { CODENAVI_OIDC_PROVIDERS: JSON.stringify({ acme: { issuer: 'https://a.example' } }) }, 'misses required fields'],
+    ['oidc production requires https urls', {
+        CODENAVI_ENV: 'production', CODENAVI_MONGO_URL: mongo, CODENAVI_SESSION_SECRET: secret, PORT: '18884',
+        CODENAVI_PUBLIC_BASE_URL: 'https://cn.example',
+        CODENAVI_OIDC_PROVIDERS: JSON.stringify({ acme: { issuer: 'http://insecure.example', clientId: 'c', authorizeUrl: 'https://a.example', tokenUrl: 'https://t.example', jwksUrl: 'https://j.example' } }),
+    }, 'must be an https URL'],
+    ['oidc production requires public base url', {
+        CODENAVI_ENV: 'production', CODENAVI_MONGO_URL: mongo, CODENAVI_SESSION_SECRET: secret, PORT: '18885',
+        CODENAVI_OIDC_PROVIDERS: JSON.stringify({ acme: { issuer: 'https://i.example', clientId: 'c', authorizeUrl: 'https://a.example', tokenUrl: 'https://t.example', jwksUrl: 'https://j.example' } }),
+    }, 'require CODENAVI_PUBLIC_BASE_URL'],
 ];
+
+test('dev boot with valid oidc provider json gets past config validation', () => {
+    // Positive control: valid provider config must not be rejected at boot. The process
+    // keeps running (boot succeeds), so the spawn times out instead of exiting with an error.
+    const result = bootCase(bootEnv({
+        PORT: '18886',
+        CODENAVI_OIDC_PROVIDERS: JSON.stringify({ acme: { issuer: 'https://i.example', clientId: 'c', authorizeUrl: 'https://a.example', tokenUrl: 'https://t.example', jwksUrl: 'https://j.example' } }),
+    }));
+    const output = `${result.stdout}
+${result.stderr}`;
+    assert.ok(!output.includes('Invalid CODENAVI_OIDC_PROVIDERS'), `valid provider config must not be rejected
+${output}`);
+    assert.ok(!output.includes('require CODENAVI_PUBLIC_BASE_URL'), `public base url is not required outside production
+${output}`);
+    assert.equal(result.status, null, 'process must not have exited — boot must survive config validation');
+    assert.ok(
+        result.error?.code === 'ETIMEDOUT' || result.signal === 'SIGTERM',
+        `process must still be running at the probe deadline (killed by the timeout), proving boot completed
+${output}`,
+    );
+});
+
+test('production boot refuses a non-https public base url', () => {
+    const result = bootCase(bootEnv({
+        CODENAVI_ENV: 'production', CODENAVI_MONGO_URL: mongo, CODENAVI_SESSION_SECRET: secret, PORT: '18887',
+        CODENAVI_PUBLIC_BASE_URL: 'http://insecure.example',
+    }));
+    const output = `${result.stdout}
+${result.stderr}`;
+    assert.notEqual(result.status, 0, 'process unexpectedly booted');
+    assert.ok(output.includes('must be a valid https URL'), `missing expected refusal
+${output}`);
+});
 
 test('production boot and judge queue configuration fail closed for invalid environment matrix', () => {
     for (const [label, overrides, expected] of cases) {

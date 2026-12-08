@@ -14,6 +14,12 @@ const date = () => new Date();
 const CAPABILITY_LEASE_MS = 10000;
 const CAPABILITY_RENEW_MS = 2000;
 const RECONCILE_INTERVAL_MS = 5000;
+/**
+ * An idle worker re-checks the queue on this cadence. Cross-process enqueue has no
+ * in-process signal to wake on, so this bound — not the reconcile sweep — is what
+ * decides how long accepted work waits for a free judging slot.
+ */
+const IDLE_DRAIN_MS = 500;
 const DRAIN_TICK_MS = 5;
 const MAX_DRAIN_CONCURRENCY = 8;
 const RECONCILE_PAGE = 100;
@@ -140,14 +146,14 @@ export class JudgingContext {
         await Promise.allSettled([...this.activeWorkers]);
     }
 
-    private scheduleDrain() {
+    private scheduleDrain(delayMs = DRAIN_TICK_MS) {
         if (!this.config.worker || this.destroyed || this.drainTimer) return;
         this.drainTimer = setTimeout(() => {
             this.drainTimer = null;
             this.drainQueue().catch(() => {
-                /* next reconcile retries */
+                /* next idle tick or reconcile retries */
             });
-        }, DRAIN_TICK_MS);
+        }, delayMs);
         this.drainTimer.unref?.();
     }
 
@@ -160,6 +166,7 @@ export class JudgingContext {
         }));
         if (!routes.length) return;
         const maxConcurrency = Math.max(1, Math.min(MAX_DRAIN_CONCURRENCY, this.config.concurrency || 1));
+        let claimed = false;
         while (!this.destroyed && this.activeWorkers.size < maxConcurrency) {
             const task = await this.queue.findOneAndUpdate(
                 { type: 'codenavi', status: 'pending', $or: routes },
@@ -167,6 +174,7 @@ export class JudgingContext {
                 { returnDocument: 'after', sort: { priority: 1, createdAt: 1 } },
             );
             if (!task) break;
+            claimed = true;
             const work = (async () => {
                 const executor = this.capabilities.get(task.capabilityKey);
                 const routeCurrent =
@@ -192,6 +200,9 @@ export class JudgingContext {
                 if (!this.destroyed) this.scheduleDrain();
             });
         }
+        // Nothing claimable right now: re-arm on the idle cadence so work enqueued by
+        // another process is picked up in bounded time instead of waiting for reconcile.
+        if (!claimed && !this.destroyed) this.scheduleDrain(IDLE_DRAIN_MS);
     }
 
     async registerExecutor(mode: string, runtimeId: string, executor: Executor) {

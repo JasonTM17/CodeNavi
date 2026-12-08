@@ -38,6 +38,10 @@ migrating exactly its rows into its own database.
 | `codenavi.auth.users` | identity | Real local accounts | unique `{domainId:1, username:1}`; unique `{domainId:1, uid:1}` |
 | `codenavi.auth.sessions` | identity | Server-side sessions keyed by HMAC(session id) | `{domainId:1, uid:1}`; TTL `{expiresAt:1}` with `expireAfterSeconds:0` on MongoDB |
 | `codenavi.auth.counters` | identity | Atomic uid allocation per domain | `_id` uniqueness; updated through upsert-aware atomic `findOneAndUpdate` |
+| `codenavi.auth.resets` | identity | Single-use password-reset tokens, HMAC-hashed | TTL `{expiresAt:1}` with `expireAfterSeconds:0`; `{domainId:1, uid:1, createdAt:-1}` for per-account re-issue |
+| `codenavi.auth.emailtokens` | identity | Single-use email-verification tokens, HMAC-hashed | TTL `{expiresAt:1}` with `expireAfterSeconds:0` |
+| `codenavi.auth.externals` | identity | Links an external identity (OIDC provider + subject) to a local account | `_id` is the deterministic provider/subject link key, so a link cannot be created twice |
+| `codenavi.auth.oidcstates` | identity | Authorization-code `state`/nonce records, bound to the initiating session | TTL `{expiresAt:1}` with `expireAfterSeconds:0` |
 
 `codenavi.contest_registrations` (underscore) appears in no row above and has no writer left anywhere in
 the tree: it belonged to the pre-standalone contest module that ADR 0009's reachability gate found and the

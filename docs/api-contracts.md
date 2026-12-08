@@ -7,11 +7,21 @@ Nguồn chuẩn là `apps/api/src/app.ts` và `apps/api/src/application/codenavi
 | Method/path | Contract |
 |---|---|
 | `GET /session` | Trả trạng thái phiên/user hiện tại hoặc unauthenticated projection. |
-| `POST /auth/register` | Tạo local account; username/password validate ở server; trả session user khi thành công. |
+| `POST /auth/register` | Tạo local account; username/password validate ở server, `displayName`/`email` optional; trả session user khi thành công. |
 | `POST /auth/login` | Đăng nhập, tạo server-side session cookie `codenavi_sid`. |
 | `POST /auth/logout` | Hủy session hiện tại. |
 | `POST /auth/password/change` | Đổi password sau khi xác thực password hiện tại; rotate/invalidate theo AuthService. |
+| `POST /auth/password/forgot` | Public; body đúng `{username}`; response uniform `200 {ok:true}` cho cả user tồn tại/không (chống enumeration). Rate limit 5/60s/IP. Token reset chỉ được tạo khi có delivery hook hoặc dev-local outbox — fail-closed khi không có kênh giao. |
+| `POST /auth/password/reset` | Public; body đúng `{token,password}`. Token là 64-hex single-use, lưu HMAC-hash, hết hạn 30 phút, token cũ bị vô hiệu khi phát hành token mới. Thành công thu hồi toàn bộ session của user. Lỗi uniform `400 INVALID_RESET_TOKEN` cho malformed/used/expired/unknown. Rate limit 10/60s/IP. |
+| `POST /admin/users/:uid/status` | Staff-only (`rejudge`); body `{status}` hoặc `{status,reason}` với `reason` non-empty ≤200 chars, không control characters. `status` ∈ `active|suspended`; suspension thu hồi mọi session và chặn login. Self-targeting `409 CANNOT_SUSPEND_SELF`, admin target `409 ADMIN_STATUS_IMMUTABLE`, transition lưu CAS với `409 USER_STATUS_CONFLICT`. Success và denial đều audit logged (`admin.user.status` / `admin.user.status.denied`). |
+| `POST /auth/email/update` | Signed-in; body đúng `{email}`; validate format, lowercase, cập nhật email và xóa trạng thái verified cũ. Rate limit 10/60s/user. |
+| `POST /auth/email/verify/request` | Signed-in; body rỗng; phát hành token verify 24h single-use cho email hiện tại, vô hiệu token cũ chưa dùng. `deliverable:false` khi chưa có email hoặc không có kênh giao — fail-closed. Rate limit 5/60s/user. |
+| `GET /auth/email/status` | Signed-in; trả `{email, verified}` của chính user — không lộ thông tin user khác. |
+| `POST /auth/email/verify` | Public; body đúng `{token}`; token 64-hex HMAC-hashed single-use, bound với đúng email lúc phát hành — đổi email sau phát hành làm token mất hiệu lực. Lỗi uniform `400 INVALID_VERIFICATION_TOKEN`. Rate limit 10/60s/IP. |
+| `GET /auth/oidc/:provider/start` | Bắt đầu authorization-code flow với PKCE (S256); `302` tới authorize URL của provider. `404 OIDC_PROVIDER_UNKNOWN` khi provider chưa cấu hình — fail-closed. Rate limit 20/60s/IP. |
+| `GET /auth/oidc/:provider/callback` | Consume single-use state (HMAC-keyed, TTL 10 phút), trao đổi code có PKCE verifier, validate RS256 `id_token` (exact issuer, audience chứa clientId, exp leeway 60s, exact nonce, signature verify qua JWKS cache 1h). Link/provision account qua `codenavi.auth.externals` (username `u<uid>` tự sinh, external-only không có password). Thành công: `302 /codenavi/account` + session cookie mới. Thất bại: `302 /codenavi/account?authError=<code>` — không lộ chi tiết ra ngoài. Rate limit 20/60s/IP. |
 | `POST /dev/role` | Chỉ development/test khi được cấu hình; không phải production contract. |
+| `GET /dev/outbox` | Chỉ dev-local; `404` ở mọi mode khác. Trả password-reset và email-verification tokens đã phát hành trong process — không phải production contract. |
 
 ## Catalog và learner APIs
 

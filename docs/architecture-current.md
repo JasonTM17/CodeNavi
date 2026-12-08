@@ -32,7 +32,9 @@ Store (platform/store.ts): MemoryStore (dev) | MongoStore (prod)
   └─ collections: problems, bookmarks, records, tasks(queue), codenavi.revisions,
      codenavi.publications, codenavi.operations, codenavi.admission.locks, codenavi.audit, codenavi.contests,
      codenavi.contest.registrations, codenavi.contest.clarifications, codenavi.user.profiles,
-     codenavi.auth.users, codenavi.auth.sessions, codenavi.auth.counters
+     codenavi.auth.users, codenavi.auth.sessions, codenavi.auth.counters, codenavi.auth.resets,
+     codenavi.auth.emailtokens, codenavi.auth.externals, codenavi.auth.oidcstates
+     (+ codenavi.ratelimits, opened by the HTTP edge rather than a context)
   ▼
 Executors (registered at start(), all must be verified + cancellationSafe + sha256 digest + evidenceRef)
   ├─ algorithm / design-pattern → intended GoJudge sandbox (Linux host; currently BLOCKED/fail-closed)
@@ -146,7 +148,7 @@ forbids one feature importing another.
   route properties ported onto the wired path as `tests/api/contest-projection.test.ts`, and the
   inventory stays as the mechanism that makes the next such finding written-down before tolerated.
 - **Single-owner datastore footprint**: every collection a context opens is declared in `DATA_OWNERSHIP`
-  with exactly one owning context — 18 collections today, no second writers — so the migration list for
+  with exactly one owning context — 22 collections today, no second writers — so the migration list for
   giving a context its own database already exists, and it is published as the owner column of
   [`docs/audit/database-inventory.md`](audit/database-inventory.md). `npm run check` fails on an undeclared
   collection, a second writer, a declaration nothing opens, or a doc table that no longer mirrors the
@@ -170,4 +172,4 @@ forbids one feature importing another.
 - GoJudge certification is absent locally and SQL Linux isolation is unverified; only trusted fixture/local development evidence exists here.
 - Mongo worker-crash logical recovery and dev-local Windows process-tree cancellation now have local fault-injection evidence. Linux/GoJudge physical cleanup and multi-process recovery remain unverified. Priority/FIFO atomic claiming and Mongo-backed admission-lock coordination have local regression evidence only; strict pause-proof quorum fencing and a high-throughput distributed quota ledger remain open.
 - Validation orphan claims have no auto-expiry; recovery needs a trusted cleanup-ack workflow.
-- Executor capabilities now register in the shared Mongo-backed `codenavi.executor.capabilities` registry with 10s leases, 2s heartbeats, TTL cleanup, and exact `(mode, runtimeId, executorVersion, runtimeDigest)` queue routing; Memory/Mongo regressions cover cross-instance admission, exact-version routing, and expiry fail-closed behavior. Remaining limits: routing metadata is admission/routing evidence only (never a remote executor), submissions whose exact certified version has no live worker wait fail-closed in the queue, a real cross-process Mongo drill proves API/worker OS-process admission, exact execution, SIGKILL expiry fail-closed and restart recovery, but cross-process task pickup latency is bounded only by the 5s reconcile sweep (no change-stream/wake-up propagation), and no mixed-version rolling or Linux deployment evidence exists yet.
+- Executor capabilities now register in the shared Mongo-backed `codenavi.executor.capabilities` registry with 10s leases, 2s heartbeats, TTL cleanup, and exact `(mode, runtimeId, executorVersion, runtimeDigest)` queue routing; Memory/Mongo regressions cover cross-instance admission, exact-version routing, and expiry fail-closed behavior. Remaining limits: routing metadata is admission/routing evidence only (never a remote executor), submissions whose exact certified version has no live worker wait fail-closed in the queue, a real cross-process Mongo drill proves API/worker OS-process admission, exact execution, SIGKILL expiry fail-closed and restart recovery, cross-process task pickup latency is bounded by a 500ms idle drain self-poll (verified by a regression proving pickup within a 1.6s window before any reconcile sweep fires) with the 5s reconcile sweep remaining as the crash-recovery backstop, and no mixed-version rolling or Linux deployment evidence exists yet.

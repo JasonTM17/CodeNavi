@@ -25,7 +25,7 @@ export const handleAuthoringApi: ApiRouteHandler = async (ctx: ApiContext) => {
 
     if (method === 'POST' && path === '/authoring/problems') {
         ctx.requirePerm(ctx.user.permissions.author && ctx.user.permissions.readProblemData);
-        ctx.rateLimiter.check(`author:${ctx.user.id}`, 60, 10);
+        await ctx.rateLimiter.check(`author:${ctx.user.id}`, 60, 10);
         const body = await ctx.readJsonBody(5 * 1024 * 1024);
         if (Object.keys(body).some((k) => k !== 'manifest')) domain.fail('UNEXPECTED_FIELD', 400);
         const manifest = domain.validateManifest(body.manifest);
@@ -44,7 +44,7 @@ export const handleAuthoringApi: ApiRouteHandler = async (ctx: ApiContext) => {
 
     if (method === 'POST' && (match = REVISIONS.exec(path))) {
         const pdoc = await ctx.authorizePrivateProblem(match[1]);
-        ctx.rateLimiter.check(`author:${ctx.user.id}`, 60, 10);
+        await ctx.rateLimiter.check(`author:${ctx.user.id}`, 60, 10);
         const body = await ctx.readJsonBody(5 * 1024 * 1024);
         if (Object.keys(body).some((k) => k !== 'manifest')) domain.fail('UNEXPECTED_FIELD', 400);
         ctx.sendJson(201, await ctx.service.createDraft(ctx.domainId, pdoc.docId, ctx.user.id, body.manifest));
@@ -53,7 +53,7 @@ export const handleAuthoringApi: ApiRouteHandler = async (ctx: ApiContext) => {
 
     if (method === 'POST' && (match = PROBLEM_IMPORT.exec(path))) {
         const pdoc = await ctx.authorizePrivateProblem(match[1]);
-        ctx.rateLimiter.check(`author:${ctx.user.id}`, 60, 10);
+        await ctx.rateLimiter.check(`author:${ctx.user.id}`, 60, 10);
         const body = await ctx.readJsonBody(12 * 1024 * 1024);
         let manifest: any;
         if (Object.keys(body).length === 1 && body.manifest) {
@@ -75,7 +75,7 @@ export const handleAuthoringApi: ApiRouteHandler = async (ctx: ApiContext) => {
 
     if (method === 'POST' && (match = REVISION_VALIDATE.exec(path))) {
         const pdoc = await ctx.authorizePrivateProblem(match[1]);
-        ctx.rateLimiter.check(`author:${ctx.user.id}`, 60, 10);
+        await ctx.rateLimiter.check(`author:${ctx.user.id}`, 60, 10);
         ctx.sendJson(200, await ctx.service.validateDraft(ctx.domainId, pdoc.docId, match[2], ctx.user.id));
         return true;
     }
@@ -83,7 +83,7 @@ export const handleAuthoringApi: ApiRouteHandler = async (ctx: ApiContext) => {
     if (method === 'POST' && (match = REVISION_PUBLISH.exec(path))) {
         const pdoc = await ctx.authorizePrivateProblem(match[1]);
         ctx.requirePerm(ctx.user.permissions.publish);
-        ctx.rateLimiter.check(`author:${ctx.user.id}`, 60, 10);
+        await ctx.rateLimiter.check(`author:${ctx.user.id}`, 60, 10);
         ctx.sendJson(200, await ctx.service.publish(ctx.domainId, pdoc.docId, match[2], ctx.user.id));
         return true;
     }

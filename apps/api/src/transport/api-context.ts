@@ -2,8 +2,8 @@ import { createRequire } from 'node:module';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { AuthUser } from '../domain/constants.ts';
 import type { CodeNaviService } from '../application/codenavi-service.ts';
-import type { IdentityPort } from '../platform/ports.ts';
-import type { SlidingRateLimiter } from '../platform/rate-limit.ts';
+import type { IdentityPort, OidcPort } from '../platform/ports.ts';
+import type { RateLimiter } from '../platform/rate-limit.ts';
 import { positiveInt, readJsonBody as readBody, sendError, sendJson as writeJson } from '../platform/http.ts';
 
 const require = createRequire(import.meta.url);
@@ -36,11 +36,18 @@ export interface ApiContext {
     readonly user: AuthUser;
     service: CodeNaviService;
     auth: IdentityPort;
-    rateLimiter: SlidingRateLimiter;
+    /** External identity providers; the identity context never sees JWKS or nonces. */
+    oidc: OidcPort;
+    rateLimiter: RateLimiter;
     /** Injected so only the identity context owns the auth-cookie format. */
     sessionCookie(sid: string, maxAge?: number): string;
+    /** Absolute callback URL for a provider; owned by the process config, never by the Host header in production. */
+    oidcRedirectUri(providerKey: string): string;
+    /** Dev-local delivery outbox; empty in production, where real mail hooks run. */
+    devOutbox(): { passwordResets: unknown[]; emailVerifications: unknown[] };
     readJsonBody(maxBytes: number): Promise<any>;
     sendJson(status: number, body: unknown, extraHeaders?: Record<string, string>): void;
+    sendRedirect(status: number, location: string, extraHeaders?: Record<string, string>): void;
     requirePerm(allowed: boolean): void;
     requireSignedIn(): void;
     authorizeProblem(problemId: number): Promise<any>;
@@ -51,10 +58,13 @@ export interface ApiContext {
 export interface ApiRouterDeps {
     service: CodeNaviService;
     auth: IdentityPort;
-    rateLimiter: SlidingRateLimiter;
+    oidc: OidcPort;
+    rateLimiter: RateLimiter;
     domainId: string;
     devLocal: boolean;
     sessionCookie(sid: string, maxAge?: number): string;
+    oidcRedirectUri(providerKey: string, host?: string): string;
+    devOutbox(): { passwordResets: unknown[]; emailVerifications: unknown[] };
 }
 
 /**
@@ -102,10 +112,17 @@ export function createApiRouter(deps: ApiRouterDeps, routes: ApiRouteHandler[]) 
             },
             service: deps.service,
             auth: deps.auth,
+            oidc: deps.oidc,
             rateLimiter: deps.rateLimiter,
             sessionCookie: deps.sessionCookie,
+            oidcRedirectUri: (providerKey) => deps.oidcRedirectUri(providerKey, req.headers.host),
+            devOutbox: deps.devOutbox,
             readJsonBody: (maxBytes) => readBody(req, maxBytes),
             sendJson: (status, body, extraHeaders) => writeJson(res, status, body, { ...baseHeaders, ...extraHeaders }),
+            sendRedirect: (status, location, extraHeaders) => {
+                res.writeHead(status, { ...baseHeaders, ...extraHeaders, Location: location });
+                res.end();
+            },
             requirePerm,
             requireSignedIn: () => requireSignedIn(session.user),
             authorizeProblem: (problemId) => authorizeProblem(problemId, session.user),
@@ -129,7 +146,7 @@ export function createApiRouter(deps: ApiRouterDeps, routes: ApiRouteHandler[]) 
         try {
             requirePerm(session.user.permissions.view);
             if (method === 'POST') {
-                if (!['/dev/role', '/auth/register', '/auth/login'].includes(path)) {
+                if (!['/dev/role', '/auth/register', '/auth/login', '/auth/password/forgot', '/auth/password/reset', '/auth/email/verify'].includes(path)) {
                     requireSignedIn(session.user);
                 }
                 domain.assertSameOrigin(
