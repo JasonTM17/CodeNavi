@@ -120,7 +120,7 @@ describe('Mongo-backed CodeNavi lifecycle (trusted executor only)', { concurrenc
             await db.collection(name).deleteMany({});
         }
         service.capabilities.clear();
-        service.registerExecutor('stdin_stdout', 'python', {
+        await service.registerExecutor('stdin_stdout', 'python', {
             execute: trustedExecute,
             version: 'trusted-lifecycle-test-v1',
             runtimeDigest,

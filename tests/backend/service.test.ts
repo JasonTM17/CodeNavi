@@ -104,11 +104,21 @@ test('memory store findOneAndUpdate honors priority and creation-time sort', asy
     assert.equal(second._id, 'submit-older');
 });
 
-test('drainQueue claims through the priority/createdAt index ordering', async () => {
+test('drainQueue claims exact capability routes through the priority/createdAt index ordering', async () => {
     const { service } = await setup();
+    service.capabilities.set('stdin_stdout:python', {
+        verified: true,
+        cancellationSafe: true,
+        version: 'test-v1',
+        runtimeDigest: `sha256:${'a'.repeat(64)}`,
+        evidenceRef: 'unit:fixture',
+        execute: async () => ({ verdict: 'AC' }),
+    });
     let seenOptions: any;
+    let seenFilter: any;
     const original = service.queue.findOneAndUpdate.bind(service.queue);
     service.queue.findOneAndUpdate = async (filter: any, update: any, options: any) => {
+        seenFilter = filter;
         seenOptions = options;
         return null;
     };
@@ -120,6 +130,11 @@ test('drainQueue claims through the priority/createdAt index ordering', async ()
         service.config.worker = false;
     }
     assert.deepEqual(seenOptions?.sort, { priority: 1, createdAt: 1 });
+    assert.deepEqual(seenFilter?.$or, [{
+        capabilityKey: 'stdin_stdout:python',
+        executorVersion: 'test-v1',
+        runtimeDigest: `sha256:${'a'.repeat(64)}`,
+    }]);
 });
 
 test('per-user active queue quota is enforced under concurrent distinct submissions', async () => {
@@ -224,6 +239,119 @@ test('distributed admission lock prevents independent service instances from byp
     const rejected = attempts.find((result) => result.status === 'rejected') as PromiseRejectedResult;
     assert.equal(rejected.reason?.code, 'USER_QUEUE_QUOTA_EXCEEDED');
     assert.equal(coll('record').docs.length, 1);
+});
+
+test('shared capability registry admits on an API instance and routes only to an exact local worker', async () => {
+    const store = new MemoryStore();
+    const api = new CodeNaviService(store, { worker: false });
+    const worker = new CodeNaviService(store, { worker: true, concurrency: 1 });
+    const wrongVersion = new CodeNaviService(store, { worker: true, concurrency: 1 });
+    const unrelated = new CodeNaviService(store, { worker: true, concurrency: 1 });
+    await Promise.all([api.initialize(), worker.initialize(), wrongVersion.initialize(), unrelated.initialize()]);
+    const rev = revision();
+    await store.collection('codenavi.revisions').insertOne(rev);
+    await store.collection('codenavi.publications').insertOne({ domainId: 'one', problemId: 7, revisionId: rev._id });
+    let executions = 0;
+    const unregister = await worker.registerExecutor('stdin_stdout', 'python', {
+        verified: true,
+        cancellationSafe: true,
+        version: 'test-v1',
+        runtimeDigest: `sha256:${'a'.repeat(64)}`,
+        evidenceRef: 'unit:fixture',
+        execute: async () => {
+            executions++;
+            return { verdict: 'AC' };
+        },
+    });
+    wrongVersion.capabilities.set('stdin_stdout:python', {
+        verified: true,
+        cancellationSafe: true,
+        version: 'test-v2',
+        runtimeDigest: `sha256:${'a'.repeat(64)}`,
+        evidenceRef: 'unit:fixture',
+        execute: async () => ({ verdict: 'AC' }),
+    });
+    unrelated.capabilities.set('stdin_stdout:javascript', {
+        verified: true,
+        cancellationSafe: true,
+        version: 'test-v1',
+        runtimeDigest: `sha256:${'a'.repeat(64)}`,
+        evidenceRef: 'unit:fixture',
+        execute: async () => ({ verdict: 'AC' }),
+    });
+    try {
+        assert.equal(api.capabilities.size, 0);
+        const advertised = await api.listSharedCapabilities();
+        assert.equal(advertised.length, 1);
+        assert.equal(advertised[0].mode, 'stdin_stdout');
+        assert.equal(advertised[0].runtimeId, 'python');
+        assert.equal(advertised[0].version, 'test-v1');
+        const submitted = await api.submit('one', 3, 'submit', {
+            problemId: 7,
+            revisionId: rev._id,
+            runtimeId: 'python',
+            source: 'print(3)',
+            idempotencyKey: 'shared-registry-operation',
+        });
+        const task = await store.collection('tasks').findOne({ rid: new ObjectId(submitted.recordId) });
+        assert.equal(task.capabilityKey, 'stdin_stdout:python');
+        assert.equal(task.executorVersion, 'test-v1');
+        assert.equal(task.runtimeDigest, `sha256:${'a'.repeat(64)}`);
+
+        await Promise.all([wrongVersion.drainQueue(), unrelated.drainQueue()]);
+        assert.equal((await store.collection('tasks').findOne({ _id: task._id })).status, 'pending');
+        await worker.drainQueue();
+        let record;
+        for (let i = 0; i < 30; i++) {
+            record = await api.getRecord('one', submitted.recordId, 3);
+            if (record.codenavi.lifecycle === 'finished') break;
+            await new Promise((resolveWait) => setTimeout(resolveWait, 20));
+        }
+        assert.equal(record?.codenavi?.lifecycle, 'finished');
+        assert.equal(record?.codenavi?.verdict, 'AC');
+        assert.equal(executions, 1);
+        assert.equal(await store.collection('tasks').countDocuments({ _id: task._id }), 0);
+    } finally {
+        await unregister();
+        await Promise.all([api.destroy(), worker.destroy(), wrongVersion.destroy(), unrelated.destroy()]);
+    }
+});
+
+test('expired shared capability registration is not used for admission', async () => {
+    const store = new MemoryStore();
+    const api = new CodeNaviService(store, { worker: false });
+    const worker = new CodeNaviService(store, { worker: false });
+    await Promise.all([api.initialize(), worker.initialize()]);
+    const rev = revision();
+    await store.collection('codenavi.revisions').insertOne(rev);
+    await store.collection('codenavi.publications').insertOne({ domainId: 'one', problemId: 7, revisionId: rev._id });
+    const unregister = await worker.registerExecutor('stdin_stdout', 'python', {
+        verified: true,
+        cancellationSafe: true,
+        version: 'test-v1',
+        runtimeDigest: `sha256:${'a'.repeat(64)}`,
+        evidenceRef: 'unit:fixture',
+        execute: async () => ({ verdict: 'AC' }),
+    });
+    try {
+        await worker.capabilityRegistrations.updateOne(
+            { key: 'stdin_stdout:python' },
+            { $set: { expiresAt: new Date(Date.now() - 1000) } },
+        );
+        await assert.rejects(
+            api.submit('one', 3, 'submit', {
+                problemId: 7,
+                revisionId: rev._id,
+                runtimeId: 'python',
+                source: 'print(3)',
+                idempotencyKey: 'expired-capability-operation',
+            }),
+            { code: 'CAPABILITY_UNAVAILABLE' },
+        );
+    } finally {
+        await unregister();
+        await Promise.all([api.destroy(), worker.destroy()]);
+    }
 });
 
 test('durable pending operation snapshots consume per-user admission quota', async () => {
@@ -945,7 +1073,7 @@ test('system_design execution strips hidden waves on run, persists stars/cost on
     const draft = await service.createDraft('one', 31, 9, manifest);
     const seenJobs: any[] = [];
     const runtimeDigest = `sha256:${'c'.repeat(64)}`;
-    service.registerExecutor('system_design', 'sysdesign_sim', {
+    await service.registerExecutor('system_design', 'sysdesign_sim', {
         verified: true,
         cancellationSafe: true,
         version: 'sd-v1',
@@ -1068,7 +1196,7 @@ test('design_pattern execution strips hidden Phase C probes on run and attaches 
     const runtimeDigest = `sha256:${'d'.repeat(64)}`;
     const seenJobs: any[] = [];
     for (const rt of manifest.runtimes) {
-        service.registerExecutor('design_pattern', rt, {
+        await service.registerExecutor('design_pattern', rt, {
             verified: true,
             cancellationSafe: true,
             version: 'dp-v1',

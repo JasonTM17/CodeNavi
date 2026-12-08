@@ -942,9 +942,9 @@ export async function registerAlgorithmExecutors(
             sourceCommit: config.sourceCommit,
             runtimeImageDigest: config.runtimeImageDigest,
         });
-        const dispose: Array<() => void> = [];
+        const dispose: Array<() => void | Promise<void>> = [];
         const unregister = () => {
-            for (const remove of dispose.splice(0)) remove();
+            for (const remove of dispose.splice(0)) void remove();
         };
         const sandbox = new GoJudgeClient(config.endpoint, unregister);
         const observed = await sandbox.inspect();
@@ -964,7 +964,7 @@ export async function registerAlgorithmExecutors(
         for (const runtimeId of RUNTIMES) {
             for (const mode of ['stdin_stdout', 'function', 'class_sequence']) {
                 dispose.push(
-                    service.registerExecutor(mode, runtimeId, {
+                    await service.registerExecutor(mode, runtimeId, {
                         execute,
                         version: 'codenavi-harness/1',
                         runtimeDigest: config.runtimeImageDigest,
@@ -984,11 +984,11 @@ export async function registerAlgorithmExecutors(
 
     if (config.devLocal && process.env.CODENAVI_DEV_LOCAL === '1') {
         const execute = createAlgorithmExecutor(createDevLocalAlgorithmPort());
-        const dispose: Array<() => void> = [];
+        const dispose: Array<() => void | Promise<void>> = [];
         for (const runtimeId of ['javascript', 'python'] as const) {
             for (const mode of ['stdin_stdout', 'function', 'class_sequence']) {
                 dispose.push(
-                    service.registerExecutor(mode, runtimeId, {
+                    await service.registerExecutor(mode, runtimeId, {
                         execute,
                         version: 'codenavi-dev-local/1',
                         runtimeDigest: DEV_ALGORITHM_DIGEST,
@@ -1001,7 +1001,7 @@ export async function registerAlgorithmExecutors(
             }
         }
         return async () => {
-            for (const remove of dispose.splice(0)) remove();
+            for (const remove of dispose.splice(0)) await remove();
         };
     }
 

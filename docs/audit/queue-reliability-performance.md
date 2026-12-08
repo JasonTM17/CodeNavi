@@ -84,8 +84,26 @@ lock, not executor saturation.
   theoretical lease-lock residuals.
 - Quota accounting still uses active persisted records plus durable pending operations, not
   a separate transactional distributed ledger. High-throughput multi-process admission needs
-  a sharded ledger or admission service and remains blocked with the process-local executor
-  registry.
+  a sharded ledger or admission service.
+- Executor routing is exact and shared: queue rows carry `capabilityKey`, `executorVersion`,
+  and `runtimeDigest` copied from the immutable revision certificate at enqueue time;
+  `drainQueue` claims only rows matching a locally registered executor's exact version and
+  digest, re-checks at execution, and releases mismatched claims back to `pending`.
+  Cross-process admission consults the fresh shared registry (10s lease, 2s heartbeat, TTL
+  cleanup) rather than process-local state. Memory and Mongo regressions cover API-instance
+  admission through another instance's registration, rejection of expired registrations,
+  and non-execution by wrong-version workers. Rows whose exact certified version has no live
+  worker remain queued fail-closed; mixed-version rolling upgrades and real multi-process
+  deployment drills remain unverified.
+- Registry residuals (independent review, MEDIUM): `sharedCapabilityMap` reads at most 1000
+  live registration rows per lookup — acceptable for a trusted single-Mongo cluster but a
+  silent cap beyond that scale. Mongo TTL physical deletion lags the `expiresAt` filter
+  (reads are exact in both stores; only physical deletion timing differs). Pre-upgrade
+  `pending` rows without routing fields are backfilled because `reconcile()` re-enqueues
+  queued records every 5s and `enqueue` writes routing fields with `$set` on existing rows;
+  rows whose record never returns to `queued` stay unclaimed fail-closed.
+  `listSharedCapabilities()` is informational only — it advertises live versions without
+  binding them to a revision certificate; admission, enqueue, and execution are all exact-match.
 - The benchmark's trusted executor does not execute untrusted code. No claim is made about
   GoJudge CPU, memory, sandbox, compile-time, or language-runtime throughput.
 - A Mongo worker-process-kill drill now proves logical lease-expiry recovery: the killed

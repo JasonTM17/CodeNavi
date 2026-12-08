@@ -19,11 +19,12 @@ current working tree. This is an inventory of the standalone monorepo, not stale
 | `bookmarks` | Per-user problem bookmarks | unique `{domainId:1, pid:1, uid:1}` |
 | `records` | Submission/run records and public/private result projections | `{domainId:1, uid:1, codenavi.createdAt:-1}`; `{codenavi.lifecycle:1, codenavi.leaseUntil:1}`; `{domainId:1, codenavi.purpose:1, pid:1, codenavi.createdAt:1}`; `{domainId:1, codenavi.purpose:1, codenavi.lifecycle:1, codenavi.createdAt:1, _id:1}` |
 | `record.histories` | Record history/audit projection | none declared in `initialize()` |
-| `tasks` | Trusted judge queue tasks | `{type:1, status:1, priority:1, createdAt:1}` |
+| `tasks` | Trusted judge queue tasks with exact capability routing fields (`capabilityKey`, `executorVersion`, `runtimeDigest`) | `{type:1, status:1, priority:1, createdAt:1}`; `{type:1, status:1, capabilityKey:1, priority:1, createdAt:1}` |
 | `codenavi.revisions` | Immutable problem revisions and validation state | `{domainId:1, problemId:1, createdAt:-1}` plus the revision cursor unique index declared in source |
 | `codenavi.publications` | Current published revision pointer per problem | unique `{domainId:1, problemId:1}` |
 | `codenavi.operations` | Idempotency/recovery operations | unique `{domainId:1, uid:1, purpose:1, keyHash:1}`; `{readyAt:1, createdAt:1}` |
 | `codenavi.admission.locks` | Singleton distributed admission lease lock | TTL `{expiresAt:1}` with `expireAfterSeconds:0` |
+| `codenavi.executor.capabilities` | Shared executor capability registry heartbeats for cross-process admission and exact routing | unique `{key:1, instanceId:1}`; TTL `{expiresAt:1}` with `expireAfterSeconds:0`; `{key:1, expiresAt:1}` |
 | `codenavi.audit` | Audit event log | `{domainId:1, createdAt:-1}` |
 | `codenavi.contests` | Contest definitions/state | `{domainId:1, status:1, startAt:-1}` |
 | `codenavi.contest.registrations` | Contest participation | unique `{domainId:1, contestId:1, uid:1}`; `{domainId:1, contestId:1, joinedAt:1}` |

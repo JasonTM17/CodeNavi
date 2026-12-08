@@ -79,7 +79,7 @@ describe('Mongo worker-crash recovery drill', { concurrency: false, timeout: 450
             await client.db(databaseName).collection(name).deleteMany({});
         }
         service.capabilities.clear();
-        service.registerExecutor('stdin_stdout', 'python', {
+        await service.registerExecutor('stdin_stdout', 'python', {
             execute: trustedExecute,
             version: 'trusted-fault-test-v1',
             runtimeDigest,

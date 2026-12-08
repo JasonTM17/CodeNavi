@@ -327,14 +327,14 @@ test('sysdesign-executor self-attests, registers executor, and honors AbortSigna
             };
         },
     };
-    const cleanup = registerSysDesignExecutor(mockService);
+    const cleanup = await registerSysDesignExecutor(mockService);
     assert.equal(registered.length, 1);
     assert.equal(registered[0].mode, 'system_design');
     assert.equal(registered[0].runtimeId, 'sysdesign_sim');
     assert.equal(registered[0].executor.verified, true);
     assert.equal(registered[0].executor.cancellationSafe, true);
     assert.equal(disposed, false);
-    cleanup();
+    await cleanup();
     assert.equal(disposed, true);
 
     const exec = createSysDesignExecutor();

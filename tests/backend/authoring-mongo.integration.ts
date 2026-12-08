@@ -58,7 +58,7 @@ describe('Mongo authoring pipeline', { concurrency: false, timeout: 60000 }, () 
             const service = new CodeNaviService(store, { worker: false });
             await service.initialize();
             const calls: Array<{ source: string; purpose: string; attemptId: string }> = [];
-            service.registerExecutor('stdin_stdout', 'python', {
+            await service.registerExecutor('stdin_stdout', 'python', {
                 version: 'trusted-authoring-test-v1',
                 runtimeDigest,
                 verified: true,

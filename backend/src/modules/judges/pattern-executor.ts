@@ -66,9 +66,9 @@ export async function registerPatternExecutors(
             throw new Error('Design Pattern runtime attestation and endpoint are required');
         }
         const evidence = verifyPatternAttestation(readFileSync(config.attestationFile), config);
-        const dispose: Array<() => void> = [];
+        const dispose: Array<() => void | Promise<void>> = [];
         const unregister = () => {
-            for (const remove of dispose.splice(0)) remove();
+            for (const remove of dispose.splice(0)) void remove();
         };
         const sandbox = new GoJudgePatternClient(config.endpoint, unregister);
         const observed = await sandbox.inspect();
@@ -83,7 +83,7 @@ export async function registerPatternExecutors(
         });
         for (const runtimeId of PATTERN_RUNTIMES) {
             dispose.push(
-                service.registerExecutor('design_pattern', runtimeId, {
+                await service.registerExecutor('design_pattern', runtimeId, {
                     execute,
                     version: 'codenavi-patterns/1',
                     runtimeDigest: config.runtimeImageDigest,
@@ -113,10 +113,10 @@ export async function registerPatternExecutors(
         }
         const runtimes =
             prev === '1' ? PATTERN_RUNTIMES : (['javascript', 'python'] as const);
-        const dispose: Array<() => void> = [];
+        const dispose: Array<() => void | Promise<void>> = [];
         for (const runtimeId of runtimes) {
             dispose.push(
-                service.registerExecutor('design_pattern', runtimeId, {
+                await service.registerExecutor('design_pattern', runtimeId, {
                     execute,
                     version: 'codenavi-patterns/1',
                     runtimeDigest: DEV_PATTERN_DIGEST,
@@ -127,7 +127,7 @@ export async function registerPatternExecutors(
             );
         }
         return async () => {
-            for (const remove of dispose.splice(0)) remove();
+            for (const remove of dispose.splice(0)) await remove();
         };
     }
 

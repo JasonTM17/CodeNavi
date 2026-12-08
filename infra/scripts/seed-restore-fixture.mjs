@@ -36,7 +36,7 @@ const service = new CodeNaviService(store, { worker: false });
 let unregister = null;
 try {
     await service.initialize();
-    unregister = registerSysDesignExecutor(service);
+    unregister = await registerSysDesignExecutor(service);
     const seeded = await seedDevCatalog(service, {
         domainId: 'default',
         ownerUid: 1,
@@ -51,7 +51,7 @@ try {
         adminCreated,
     }));
 } finally {
-    if (unregister) unregister();
+    if (unregister) await unregister();
     await service.destroy();
     await store.close();
 }

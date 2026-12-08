@@ -273,10 +273,10 @@ export function createSysDesignExecutor() {
     };
 }
 
-export function registerSysDesignExecutor(service: CodeNaviService): () => void {
+export async function registerSysDesignExecutor(service: CodeNaviService): Promise<() => Promise<void>> {
     const attestation = runStartupAttestation();
     const execute = createSysDesignExecutor();
-    return service.registerExecutor('system_design', 'sysdesign_sim', {
+    return await service.registerExecutor('system_design', 'sysdesign_sim', {
         execute,
         version: attestation.version,
         runtimeDigest: attestation.runtimeDigest,

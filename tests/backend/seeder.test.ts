@@ -31,7 +31,7 @@ test('seedDevCatalog publishes all 67 problems idempotently and validates System
     const store = new MemoryStore();
     const service = new CodeNaviService(store, { worker: false });
     await service.initialize();
-    const cleanSysDesign = registerSysDesignExecutor(service);
+    const cleanSysDesign = await registerSysDesignExecutor(service);
     try {
         const first = await seedDevCatalog(service, { problemsDir });
         assert.equal(first.total, 67);
@@ -61,7 +61,7 @@ test('seedDevCatalog publishes all 67 problems idempotently and validates System
         assert.equal(second.total, 67);
         assert.equal(second.seeded, 0);
     } finally {
-        cleanSysDesign();
+        await cleanSysDesign();
         await service.destroy();
     }
 });

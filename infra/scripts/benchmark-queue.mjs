@@ -97,7 +97,7 @@ async function runScenario(store, concurrency) {
         maxPendingPerUser: samples,
     });
     await service.initialize();
-    service.registerExecutor('stdin_stdout', 'python', {
+    await service.registerExecutor('stdin_stdout', 'python', {
         verified: true,
         cancellationSafe: true,
         version: 'queue-benchmark-trusted-v1',

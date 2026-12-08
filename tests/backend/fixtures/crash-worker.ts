@@ -13,13 +13,13 @@ const service = new CodeNaviService(new MongoStore(client.db(databaseName), clie
     worker: false,
     leaseMs: 10000,
 });
-service.registerExecutor('stdin_stdout', 'python', {
+await service.registerExecutor('stdin_stdout', 'python', {
     execute: async () => {
         console.log('CRASH_WORKER_EXECUTING');
         await new Promise(() => {});
     },
-    version: 'crash-worker-fixture-v1',
-    runtimeDigest: `sha256:${'b'.repeat(64)}`,
+    version: 'trusted-fault-test-v1',
+    runtimeDigest: `sha256:${'a'.repeat(64)}`,
     verified: true,
     cancellationSafe: true,
     evidenceRef: 'integration:crash-worker-fixture',

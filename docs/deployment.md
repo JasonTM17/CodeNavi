@@ -49,7 +49,7 @@ infra/scripts/compose.sh --profile judge up -d sandbox sql-worker
 
 Không bật profile này như một certification. Algorithm/pattern capabilities chỉ được đăng ký khi cấu hình GoJudge/attestation/evidence digest/source commit/runtime digest khớp; SQL chỉ đăng ký khi certificate file và evidence Linux isolation khớp. Nếu thiếu evidence, backend phải fail-closed và không quảng cáo capability sẵn sàng.
 
-Topology hiện tại chỉ hỗ trợ web co-located single-process cho dispatcher/executor registry. Không scale web thành nhiều replica hoặc tách dispatcher/worker cho tới khi shared capability registry/heartbeat (TD-003/S4) được triển khai và kiểm chứng.
+Shared capability registry/heartbeat (10s lease, 2s renew, TTL cleanup) và exact queue routing theo `(mode, runtimeId, executorVersion, runtimeDigest)` đã được triển khai và kiểm chứng trong Memory/Mongo integration. Tuy nhiên topology mặc định vẫn là web co-located single-process: chưa có drill deployment multi-process thật, chưa có bằng chứng rolling upgrade mixed-version, và distributed admission vẫn là global lease lock serialize toàn cụm (xem `docs/audit/queue-reliability-performance.md`). Không scale web thành nhiều replica hoặc tách dispatcher/worker cho production cho tới khi các drill đó pass.
 
 ## Backup, drain và restore
 

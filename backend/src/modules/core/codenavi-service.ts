@@ -50,6 +50,8 @@ const ADMISSION_LOCK_ID = 'admission:global';
 const ADMISSION_LOCK_LEASE_MS = 10000;
 const ADMISSION_LOCK_WAIT_MS = 15000;
 const ADMISSION_LOCK_RENEW_MS = 2000;
+const CAPABILITY_LEASE_MS = 10000;
+const CAPABILITY_RENEW_MS = 2000;
 const ignoringDuplicateKey = async (write: () => Promise<unknown>) => {
     try {
         await write();
@@ -68,6 +70,7 @@ export class CodeNaviService {
     public publications: CollectionLike<any>;
     public operations: CollectionLike<any>;
     public admissionLocks: CollectionLike<any>;
+    public capabilityRegistrations: CollectionLike<any>;
     public audit: CollectionLike<any>;
     public problems: CollectionLike<any>;
     public bookmarks: CollectionLike<any>;
@@ -86,6 +89,8 @@ export class CodeNaviService {
     private activeWorkers = new Set<Promise<void>>();
     private profileTouchCache = new Map<string, number>();
     private destroyed = false;
+    private readonly instanceId = randomUUID();
+    private capabilityHeartbeats = new Map<string, ReturnType<typeof setInterval>>();
 
     public readonly store: Store;
     public config: CoreConfig;
@@ -97,6 +102,7 @@ export class CodeNaviService {
         this.publications = store.collection('codenavi.publications');
         this.operations = store.collection('codenavi.operations');
         this.admissionLocks = store.collection('codenavi.admission.locks');
+        this.capabilityRegistrations = store.collection('codenavi.executor.capabilities');
         this.audit = store.collection('codenavi.audit');
         this.problems = store.collection('problems');
         this.bookmarks = store.collection('bookmarks');
@@ -123,11 +129,15 @@ export class CodeNaviService {
             this.operations.createIndex({ domainId: 1, uid: 1, purpose: 1, keyHash: 1 }, { unique: true }),
             this.operations.createIndex({ readyAt: 1, createdAt: 1 }),
             this.admissionLocks.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+            this.capabilityRegistrations.createIndex({ key: 1, instanceId: 1 }, { unique: true }),
+            this.capabilityRegistrations.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+            this.capabilityRegistrations.createIndex({ key: 1, expiresAt: 1 }),
             this.records.createIndex({ domainId: 1, uid: 1, 'codenavi.createdAt': -1 }),
             this.records.createIndex({ 'codenavi.lifecycle': 1, 'codenavi.leaseUntil': 1 }),
             this.records.createIndex({ domainId: 1, 'codenavi.purpose': 1, pid: 1, 'codenavi.createdAt': 1 }),
             this.records.createIndex({ domainId: 1, 'codenavi.purpose': 1, 'codenavi.lifecycle': 1, 'codenavi.createdAt': 1, _id: 1 }),
             this.queue.createIndex({ type: 1, status: 1, priority: 1, createdAt: 1 }),
+            this.queue.createIndex({ type: 1, status: 1, capabilityKey: 1, priority: 1, createdAt: 1 }),
             this.contests.createIndex({ domainId: 1, status: 1, startAt: -1 }),
             this.contestRegistrations.createIndex({ domainId: 1, contestId: 1, uid: 1 }, { unique: true }),
             this.contestRegistrations.createIndex({ domainId: 1, contestId: 1, joinedAt: 1 }),
@@ -150,6 +160,8 @@ export class CodeNaviService {
 
     async destroy() {
         this.destroyed = true;
+        for (const timer of this.capabilityHeartbeats.values()) clearInterval(timer);
+        this.capabilityHeartbeats.clear();
         if (this.drainTimer) {
             clearTimeout(this.drainTimer);
             this.drainTimer = null;
@@ -233,19 +245,37 @@ export class CodeNaviService {
 
     async drainQueue() {
         if (!this.config.worker || this.destroyed) return;
+        const routes = [...this.capabilities].map(([capabilityKey, executor]) => ({
+            capabilityKey,
+            executorVersion: executor.version,
+            runtimeDigest: executor.runtimeDigest,
+        }));
+        if (!routes.length) return;
         const maxConcurrency = Math.max(1, Math.min(8, this.config.concurrency || 1));
         while (!this.destroyed && this.activeWorkers.size < maxConcurrency) {
             const task = await this.queue.findOneAndUpdate(
-                { type: 'codenavi', status: 'pending' },
+                { type: 'codenavi', status: 'pending', $or: routes },
                 { $set: { status: 'claimed', claimedAt: date() } },
                 { returnDocument: 'after', sort: { priority: 1, createdAt: 1 } },
             );
             if (!task) break;
             const work = (async () => {
+                const executor = this.capabilities.get(task.capabilityKey);
+                const routeCurrent =
+                    executor &&
+                    executor.version === task.executorVersion &&
+                    executor.runtimeDigest === task.runtimeDigest;
                 try {
-                    await this.executeTask(task);
+                    if (routeCurrent) await this.executeTask(task);
                 } finally {
-                    await this.queue.deleteOne({ _id: task._id, status: 'claimed' }).catch(() => {});
+                    if (routeCurrent) {
+                        await this.queue.deleteOne({ _id: task._id, status: 'claimed' }).catch(() => {});
+                    } else {
+                        await this.queue.updateOne(
+                            { _id: task._id, status: 'claimed' },
+                            { $set: { status: 'pending' }, $unset: { claimedAt: '' } },
+                        ).catch(() => {});
+                    }
                 }
             })();
             this.activeWorkers.add(work);
@@ -256,7 +286,7 @@ export class CodeNaviService {
         }
     }
 
-    registerExecutor(mode: string, runtimeId: string, executor: Executor) {
+    async registerExecutor(mode: string, runtimeId: string, executor: Executor) {
         const key = `${mode}:${runtimeId}`;
         if (this.capabilities.has(key)) domain.fail('DUPLICATE_CAPABILITY', 409);
         if (
@@ -269,7 +299,128 @@ export class CodeNaviService {
             domain.fail('EXECUTOR_NOT_CERTIFIED', 503);
         }
         this.capabilities.set(key, executor);
-        return () => this.capabilities.delete(key);
+        const now = date();
+        const registration = {
+            _id: `${this.instanceId}:${key}`,
+            instanceId: this.instanceId,
+            key,
+            mode,
+            runtimeId,
+            version: executor.version,
+            runtimeDigest: executor.runtimeDigest,
+            verified: executor.verified === true,
+            cancellationSafe: executor.cancellationSafe === true,
+            customRunVerified: executor.customRunVerified === true,
+            evidenceRef: executor.evidenceRef,
+            lastHeartbeatAt: now,
+            expiresAt: new Date(+now + CAPABILITY_LEASE_MS),
+        };
+        try {
+            const { _id: registrationId, ...registrationFields } = registration;
+            await this.capabilityRegistrations.updateOne(
+                { _id: registrationId },
+                { $set: registrationFields, $setOnInsert: { registeredAt: now } },
+                { upsert: true },
+            );
+        } catch (error) {
+            this.capabilities.delete(key);
+            throw error;
+        }
+        const heartbeat = setInterval(async () => {
+            const beatAt = date();
+            await this.capabilityRegistrations.updateOne(
+                { _id: registration._id, instanceId: this.instanceId },
+                { $set: { lastHeartbeatAt: beatAt, expiresAt: new Date(+beatAt + CAPABILITY_LEASE_MS) } },
+            ).catch(() => {});
+        }, CAPABILITY_RENEW_MS);
+        heartbeat.unref?.();
+        const existingHeartbeat = this.capabilityHeartbeats.get(key);
+        if (existingHeartbeat) clearInterval(existingHeartbeat);
+        this.capabilityHeartbeats.set(key, heartbeat);
+        return async () => {
+            const timer = this.capabilityHeartbeats.get(key);
+            if (timer) clearInterval(timer);
+            this.capabilityHeartbeats.delete(key);
+            this.capabilities.delete(key);
+            await this.capabilityRegistrations.deleteOne({ _id: registration._id, instanceId: this.instanceId }).catch(() => undefined);
+        };
+    }
+
+    private registrationDescriptor(row: any): Executor | null {
+        if (
+            !row ||
+            row.verified !== true ||
+            row.cancellationSafe !== true ||
+            typeof row.version !== 'string' ||
+            !row.version ||
+            typeof row.runtimeDigest !== 'string' ||
+            !/^sha256:[0-9a-f]{64}$/.test(row.runtimeDigest) ||
+            typeof row.evidenceRef !== 'string' ||
+            !row.evidenceRef
+        ) {
+            return null;
+        }
+        return {
+            execute: async () => domain.fail('CAPABILITY_NOT_LOCAL', 503),
+            version: row.version,
+            runtimeDigest: row.runtimeDigest,
+            verified: true,
+            cancellationSafe: true,
+            ...(row.customRunVerified === true ? { customRunVerified: true } : {}),
+            evidenceRef: row.evidenceRef,
+        };
+    }
+
+    private async sharedCapabilityMap(certificate?: any): Promise<Map<string, Executor>> {
+        const rows = await this.capabilityRegistrations
+            .find({ expiresAt: { $gt: date() } })
+            .limit(1000)
+            .toArray();
+        const grouped = new Map<string, any[]>();
+        for (const row of rows) {
+            if (!grouped.has(row.key)) grouped.set(row.key, []);
+            grouped.get(row.key)!.push(row);
+        }
+        const keys = new Set([...this.capabilities.keys(), ...grouped.keys()]);
+        const result = new Map<string, Executor>();
+        for (const key of keys) {
+            const local = this.capabilities.get(key);
+            const runtimeId = key.split(':')[1];
+            const attestation = certificate?.runtimes?.[runtimeId];
+            const rowsForKey = (grouped.get(key) || [])
+                .map((row) => this.registrationDescriptor(row))
+                .filter(Boolean) as Executor[];
+            const exact = (candidate?: Executor) =>
+                candidate &&
+                (!attestation ||
+                    (candidate.version === attestation.executorVersion &&
+                        candidate.runtimeDigest === attestation.runtimeDigest));
+            const selected =
+                (exact(local) ? local : undefined) ||
+                rowsForKey.find((row) => exact(row)) ||
+                local ||
+                rowsForKey.sort((a, b) => a.version.localeCompare(b.version))[0];
+            if (selected?.verified && selected.cancellationSafe) result.set(key, selected);
+        }
+        return result;
+    }
+
+    async listSharedCapabilities() {
+        const capabilities = await this.sharedCapabilityMap();
+        return [...capabilities].map(([key, value]) => {
+            const [mode, runtimeId] = key.split(':');
+            const available = value.verified && value.cancellationSafe;
+            return {
+                mode,
+                runtimeId,
+                available,
+                version: value.version,
+                customRunAvailable:
+                    available &&
+                    ['stdin_stdout', 'function', 'class_sequence'].includes(mode) &&
+                    value.customRunVerified === true,
+            };
+        });
     }
 
     listCapabilities() {
@@ -981,7 +1132,7 @@ export class CodeNaviService {
             }
             if (
                 domain.digest(revision.manifest) !== revision.digest ||
-                !domain.certificateValid(revision, this.capabilities)
+                !domain.certificateValid(revision, await this.sharedCapabilityMap(revision.certificate))
             ) {
                 domain.fail('CERTIFICATE_INVALID', 409);
             }
@@ -1120,7 +1271,8 @@ export class CodeNaviService {
             domain.fail('REVISION_CHANGED', 409);
         }
         if (!revision.manifest.runtimes.includes(request.runtimeId)) domain.fail('RUNTIME_NOT_ALLOWED', 400);
-        if (!domain.certificateValidForRuntime(revision, request.runtimeId, this.capabilities)) {
+        const admissionCapabilities = await this.sharedCapabilityMap(revision.certificate);
+        if (!domain.certificateValidForRuntime(revision, request.runtimeId, admissionCapabilities)) {
             domain.fail('CAPABILITY_UNAVAILABLE', 503);
         }
         if (domain.digest(revision.manifest) !== revision.digest) domain.fail('REVISION_DIGEST_MISMATCH', 503);
@@ -1131,7 +1283,7 @@ export class CodeNaviService {
         const custom = execution.runKind === 'custom';
         if (
             custom &&
-            this.capabilities.get(`${revision.manifest.mode}:${request.runtimeId}`)?.customRunVerified !== true
+            admissionCapabilities.get(`${revision.manifest.mode}:${request.runtimeId}`)?.customRunVerified !== true
         ) {
             domain.fail('CUSTOM_INPUT_NOT_CERTIFIED', 503);
         }
@@ -1241,10 +1393,18 @@ export class CodeNaviService {
 
     async enqueue(record: any) {
         const c = record.codenavi;
+        const revision = await this.revision(record.domainId, record.pid, c.revisionId);
+        const attestation = revision?.certificate?.runtimes?.[c.runtimeId];
+        if (!attestation?.executorVersion || !attestation?.runtimeDigest) domain.fail('CERTIFICATE_INVALID', 409);
         const id = queueId(record._id, c.generation);
         await ignoringDuplicateKey(() => this.queue.updateOne(
             { _id: id },
             {
+                $set: {
+                    capabilityKey: `${c.mode}:${c.runtimeId}`,
+                    executorVersion: attestation.executorVersion,
+                    runtimeDigest: attestation.runtimeDigest,
+                },
                 $setOnInsert: {
                     _id: id,
                     type: 'codenavi',
@@ -1320,6 +1480,15 @@ export class CodeNaviService {
             }
             const executor = this.capabilities.get(`${c.mode}:${c.runtimeId}`);
             if (!executor?.verified || !executor.cancellationSafe) {
+                domain.fail('CAPABILITY_UNAVAILABLE', 503);
+            }
+            if (
+                !domain.certificateValidForRuntime(
+                    revision,
+                    c.runtimeId,
+                    new Map([[`${c.mode}:${c.runtimeId}`, executor]]),
+                )
+            ) {
                 domain.fail('CAPABILITY_UNAVAILABLE', 503);
             }
             const custom = c.runKind === 'custom';
@@ -1572,9 +1741,10 @@ export class CodeNaviService {
             domain.fail('ATTEMPT_STILL_ACTIVE', 409);
         }
         const revision = await this.revision(domainId, old.pid, revisionId || old.codenavi.revisionId);
+        const rejudgeCapabilities = revision ? await this.sharedCapabilityMap(revision.certificate) : new Map();
         if (
             !revision ||
-            !domain.certificateValidForRuntime(revision, old.codenavi.runtimeId, this.capabilities) ||
+            !domain.certificateValidForRuntime(revision, old.codenavi.runtimeId, rejudgeCapabilities) ||
             !revision.manifest.runtimes.includes(old.codenavi.runtimeId)
         ) {
             domain.fail('REVISION_UNAVAILABLE', 409);
@@ -1601,7 +1771,7 @@ export class CodeNaviService {
         );
         if (
             custom &&
-            this.capabilities.get(`${revision.manifest.mode}:${old.codenavi.runtimeId}`)?.customRunVerified !== true
+            rejudgeCapabilities.get(`${revision.manifest.mode}:${old.codenavi.runtimeId}`)?.customRunVerified !== true
         ) {
             domain.fail('CUSTOM_INPUT_NOT_CERTIFIED', 503);
         }

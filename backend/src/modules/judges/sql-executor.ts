@@ -294,7 +294,7 @@ export async function registerSqlExecutors(
     });
     if (!response.ok) return () => {};
     const health = (await response.json()) as any;
-    const dispose: Array<() => void> = [];
+    const dispose: Array<() => void | Promise<void>> = [];
     for (const dialect of ['postgresql', 'mysql']) {
         const proof = certificate.dialects?.[dialect];
         const live = health.capabilities?.[dialect];
@@ -309,7 +309,7 @@ export async function registerSqlExecutors(
             continue;
         }
         dispose.push(
-            service.registerExecutor(
+            await service.registerExecutor(
                 'sql_query',
                 dialect,
                 createSqlExecutor({
@@ -322,7 +322,7 @@ export async function registerSqlExecutors(
             ),
         );
     }
-    return () => {
-        for (const remove of dispose.splice(0)) remove();
+    return async () => {
+        for (const remove of dispose.splice(0)) await remove();
     };
 }

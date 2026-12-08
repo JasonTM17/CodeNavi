@@ -58,14 +58,14 @@ Detailed evidence: `docs/audit/auth-slice-verification.md`; queue slice evidence
 
 | Area | Status | Evidence / gap |
 | --- | --- | --- |
-| Executor registry and capability gating | VERIFIED | fail-closed registration requirements in unit coverage |
+| Executor registry and capability gating | VERIFIED locally | fail-closed registration requirements in unit coverage plus shared Mongo-backed registry/heartbeat regressions (cross-instance admission, exact-version routing, expiry fail-closed) in Memory and Mongo integration |
 | Lease/generation/sequence fencing | VERIFIED locally | unit regressions plus Mongo worker-process-kill lease-expiry/retry drill; distributed multi-process evidence pending |
 | Idempotent finalization | PARTIAL | unit regressions pass; distributed worker evidence pending |
 | Priority/FIFO queue claiming | VERIFIED locally | memory regression plus MongoMemoryServer concurrent-claim proof; production load unproven |
 | Per-user admission quota | PARTIAL | Mongo-backed admission lease lock coordinates quota check + durable operation insert across independent service instances in Memory/Mongo regressions; strict pause-proof quorum fencing, high-throughput sharded ledger, and real multi-process deployment evidence remain open |
 | Cancellation/orphan cleanup | PARTIAL | cancel fences, orphan queue reconciliation, and Windows dev-local parent+grandchild PID plus service `cleanupPending` release regressions verified; production/GoJudge physical guest cleanup acknowledgement still unproven |
 | Contest/leaderboard replay projections | PARTIAL | replay-safe implementation and tests; large-scale live drill pending |
-| Multi-process dispatcher | BLOCKED | process-local capabilities; needs shared registry/heartbeats |
+| Multi-process dispatcher | PARTIAL | shared capability registry with leases/heartbeats and exact `(mode, runtimeId, executorVersion, runtimeDigest)` queue routing verified in Memory/Mongo integration including the worker-crash drill; real multi-process deployment, mixed-version rolling upgrade drills, and Linux evidence remain open |
 
 ## Curriculum & content
 

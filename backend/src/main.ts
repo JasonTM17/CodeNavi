@@ -78,7 +78,7 @@ console.log(
         url: `${info.origin}/codenavi`,
         store: store.kind,
         devLocal,
-        capabilities: app.service.listCapabilities().length,
+        capabilities: (await app.service.listSharedCapabilities()).length,
         seeded: info.seeded || null,
     }),
 );

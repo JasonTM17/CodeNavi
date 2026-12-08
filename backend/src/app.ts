@@ -376,7 +376,7 @@ export function createApp(options: AppOptions = {}) {
                 return sendJson(
                     res,
                     200,
-                    { contractVersion: 1, capabilities: service.listCapabilities() },
+                    { contractVersion: 1, capabilities: await service.listSharedCapabilities() },
                     baseHeaders,
                 );
             }
@@ -560,7 +560,7 @@ export function createApp(options: AppOptions = {}) {
                     service.history(session.domainId, session.user.id, undefined, 1),
                     service.activeValidationCount(session.domainId),
                 ]);
-                const capabilities = service.listCapabilities();
+                const capabilities = await service.listSharedCapabilities();
                 return sendJson(
                     res,
                     200,
@@ -782,7 +782,7 @@ export function createApp(options: AppOptions = {}) {
                 return sendJson(res, 200, {
                     ok: true,
                     store: store.kind,
-                    capabilities: service.listCapabilities().length,
+                    capabilities: (await service.listSharedCapabilities()).length,
                     devLocal,
                 });
             }
@@ -857,7 +857,7 @@ export function createApp(options: AppOptions = {}) {
         if (options.bootstrapAdminPassword) {
             await auth.ensureBootstrapAdmin(domainId, options.bootstrapAdminPassword);
         }
-        cleanups.push(registerSysDesignExecutor(service));
+        cleanups.push(await registerSysDesignExecutor(service));
         cleanups.push(
             await registerAlgorithmExecutors(service, {
                 ...(options.goJudge || {}),
