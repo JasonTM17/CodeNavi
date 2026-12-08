@@ -79,7 +79,7 @@ const resetTokens = [];
 const emailTokens = [];
 const authApp = createApp({
     devLocal: false, port: 0, worker: false, seedProblems: false,
-    passwordResetDelivery: async (_domain, username, token) => { resetTokens.push({ username, token }); },
+    passwordResetDelivery: async (_domain, username, _email, token) => { resetTokens.push({ username, token }); },
     emailVerificationDelivery: async (_domain, username, email, token) => { emailTokens.push({ username, email, token }); },
 });
 const authInfo = await authApp.start();
