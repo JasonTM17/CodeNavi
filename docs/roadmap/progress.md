@@ -39,7 +39,7 @@ Detailed evidence: `docs/audit/auth-slice-verification.md`; queue slice evidence
 | `/readyz` readiness | VERIFIED locally | Mongo 200 path plus dependency-loss 503 drill |
 | `/account` UX | VERIFIED | 51/51 E2E includes register/password rotation/login/logout at desktop and 390px, safe internal `?next=` post-auth redirects, and external-target fallback to `/history` |
 | Account suspension administration | VERIFIED locally | admin endpoint suspends/reactivates learner accounts with session revocation, login blocking, idempotent replay, self-targeting and admin-immutability fences in HTTP regression |
-| Full production identity | PARTIAL | suspension + password reset + email verification + OIDC verified locally end-to-end (OIDC: RSA-signed mock-provider drill covering PKCE/state/nonce/signature/replay/login-CSRF plus account UI wiring; dev-local/hook delivery, no SMTP); still missing external-provider OIDC integration evidence, full seven-role matrix, production SMTP delivery |
+| Full production identity | PARTIAL | suspension + password reset + email verification + OIDC verified locally end-to-end (OIDC: RSA-signed mock-provider drill covering PKCE/state/nonce/signature/replay/login-CSRF plus account UI wiring; dev-local/hook delivery, no SMTP); production SMTP delivery wired with mock-server drill proving reset end-to-end; still missing external-provider OIDC integration evidence, full seven-role matrix, real-SMTP/provider delivery evidence |
 
 ## Judging pillars
 
@@ -61,7 +61,7 @@ Detailed evidence: `docs/audit/auth-slice-verification.md`; queue slice evidence
 | --- | --- | --- |
 | Executor registry and capability gating | VERIFIED locally | fail-closed registration requirements in unit coverage plus shared Mongo-backed registry/heartbeat regressions (cross-instance admission, exact-version routing, expiry fail-closed) in Memory and Mongo integration |
 | Lease/generation/sequence fencing | VERIFIED locally | unit regressions plus Mongo worker-process-kill lease-expiry/retry drill; distributed multi-process evidence pending |
-| Idempotent finalization | PARTIAL | unit regressions pass; distributed worker evidence pending |
+| Idempotent finalization | VERIFIED locally | real-Mongo race drill: two independent service instances racing finalize produce exactly one winner across repeated rounds, winner verdict persisted exactly once, late retries fenced; each fence violation (wrong lease token, stale sequence, wrong generation, queued lifecycle) proven independently decisive on otherwise-eligible running records |
 | Priority/FIFO queue claiming | VERIFIED locally | memory regression plus MongoMemoryServer concurrent-claim proof; production load unproven |
 | Per-user admission quota | PARTIAL | Mongo-backed admission lease lock coordinates quota check + durable operation insert across independent service instances in Memory/Mongo regressions; strict pause-proof quorum fencing, high-throughput sharded ledger, and real multi-process deployment evidence remain open |
 | Cancellation/orphan cleanup | PARTIAL | cancel fences, orphan queue reconciliation, and Windows dev-local parent+grandchild PID plus service `cleanupPending` release regressions verified; production/GoJudge physical guest cleanup acknowledgement still unproven |
