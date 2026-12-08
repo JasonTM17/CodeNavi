@@ -8,6 +8,7 @@ import { buildUser, type AuthUser, type RoleName } from './domain/constants.ts';
 import { MemoryStore, type Store } from './repositories/store.ts';
 import { CodeNaviService } from './modules/core/codenavi-service.ts';
 import { AuthService } from './modules/core/auth-service.ts';
+import { OidcService, type OidcProviderConfig } from './modules/core/oidc-service.ts';
 import { registerAlgorithmExecutors, type AlgorithmPluginConfig } from './modules/judges/algorithm-executor.ts';
 import { registerPatternExecutors, type PatternPluginConfig } from './modules/judges/pattern-executor.ts';
 import { registerSqlExecutors, type SqlConfig } from './modules/judges/sql-executor.ts';
@@ -33,6 +34,8 @@ export interface AppOptions {
     devLocal?: boolean;
     passwordResetDelivery?: ((domainId: string, username: string, token: string) => Promise<void>) | null;
     emailVerificationDelivery?: ((domainId: string, username: string, email: string, token: string) => Promise<void>) | null;
+    oidcProviders?: Record<string, OidcProviderConfig>;
+    publicBaseUrl?: string;
     secureCookies?: boolean;
     sessionSecret?: string;
     bootstrapAdminPassword?: string;
@@ -98,6 +101,14 @@ async function readJsonBody(req: IncomingMessage, maxBytes: number): Promise<any
     }
 }
 
+function buildOidcRedirectUri(publicBaseUrl: string | undefined, providerKey: string, req: any): string {
+    const suffix = `/codenavi/api/v1/auth/oidc/${providerKey}/callback`;
+    if (typeof publicBaseUrl === 'string' && /^https?:\/\/[a-zA-Z0-9.:-]+/.test(publicBaseUrl)) {
+        return `${publicBaseUrl.replace(/\/+$/, '')}${suffix}`;
+    }
+    return `http://${req.headers.host}${suffix}`;
+}
+
 function positiveInt(value: unknown, name: string): number {
     const n = Number(value);
     if (!Number.isSafeInteger(n) || n < 1) domain.fail(`INVALID_${name}`, 400);
@@ -159,6 +170,8 @@ export function createApp(options: AppOptions = {}) {
     const devResetOutbox: Array<{ username: string, token: string }> = [];
     const resetDelivery = options.passwordResetDelivery
         || (devLocal ? async (_d: string, username: string, token: string) => { devResetOutbox.push({ username, token }); if (devResetOutbox.length > 50) devResetOutbox.shift(); } : null);
+    const oidc = new OidcService(store, options.oidcProviders || {}, options.sessionSecret || '');
+    const oidcRedirectUri = (providerKey: string, req: any) => buildOidcRedirectUri(options.publicBaseUrl, providerKey, req);
     const auth = new AuthService(store, options.sessionSecret, resetDelivery);
     const devEmailOutbox: Array<{ username: string, email: string, token: string }> = [];
     auth.setEmailDelivery(options.emailVerificationDelivery
@@ -278,6 +291,42 @@ export function createApp(options: AppOptions = {}) {
                     session.csrfToken,
                     req.headers['x-codenavi-csrf'],
                 );
+            }
+
+            let match: RegExpExecArray | null;
+            if (method === 'GET' && (match = /^\/auth\/oidc\/([a-z0-9-]+)\/start$/.exec(path))) {
+                rateLimiter.check(`oidc-start:${req.socket.remoteAddress || 'unknown'}`, 60, 20);
+                const redirectUri = oidcRedirectUri(match[1], req);
+                const target = await oidc.startAuth(domainId, match[1], redirectUri, session.sid);
+                res.writeHead(302, { ...baseHeaders, Location: target });
+                return res.end();
+            }
+
+            if (method === 'GET' && (match = /^\/auth\/oidc\/([a-z0-9-]+)\/callback$/.exec(path))) {
+                rateLimiter.check(`oidc-callback:${req.socket.remoteAddress || 'unknown'}`, 60, 20);
+                const redirectUri = oidcRedirectUri(match[1], req);
+                try {
+                    const { identity, profile } = await oidc.validateCallback(
+                        domainId,
+                        match[1],
+                        { code: url.searchParams.get('code'), state: url.searchParams.get('state') },
+                        redirectUri,
+                        session.sid,
+                    );
+                    const user = await auth.resolveExternalIdentity(domainId, identity, profile);
+                    await auth.revokeSession(domainId, session.sid);
+                    const created = await auth.createSession(domainId, user);
+                    res.writeHead(302, {
+                        ...baseHeaders,
+                        Location: `${'/codenavi'}/account`,
+                        'Set-Cookie': sessionCookie(created.sid),
+                    });
+                    return res.end();
+                } catch (error: any) {
+                    const code = typeof error?.code === 'string' && /^[A-Z0-9_]+$/.test(error.code) ? error.code : 'OIDC_FAILED';
+                    res.writeHead(302, { ...baseHeaders, Location: `${'/codenavi'}/account?authError=${code}` });
+                    return res.end();
+                }
             }
 
             if (method === 'GET' && path === '/session') {
@@ -446,7 +495,6 @@ export function createApp(options: AppOptions = {}) {
                 );
             }
 
-            let match: RegExpExecArray | null;
             if (method === 'GET' && path === '/leaderboard') {
                 const limit = Math.max(1, Math.min(100, Math.floor(Number(url.searchParams.get('limit'))) || 50));
                 const result = await service.leaderboard(session.domainId, limit);
@@ -939,7 +987,7 @@ export function createApp(options: AppOptions = {}) {
     });
 
     async function start(): Promise<{ port: number; origin: string; seeded?: any }> {
-        await Promise.all([service.initialize(), auth.initialize()]);
+        await Promise.all([service.initialize(), auth.initialize(), oidc.init()]);
         if (options.bootstrapAdminPassword) {
             await auth.ensureBootstrapAdmin(domainId, options.bootstrapAdminPassword);
         }

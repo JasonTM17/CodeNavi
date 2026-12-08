@@ -65,6 +65,7 @@ export class AuthService {
     private sessions: CollectionLike<any>;
     private counters: CollectionLike<any>;
     private resets: CollectionLike<any>;
+    private externals: CollectionLike<any>;
 
     private store: Store;
     private sessionSecret: string;
@@ -82,6 +83,7 @@ export class AuthService {
         this.sessions = store.collection('codenavi.auth.sessions');
         this.counters = store.collection('codenavi.auth.counters');
         this.resets = store.collection('codenavi.auth.resets');
+        this.externals = store.collection('codenavi.auth.externals');
         this.resetDelivery = resetDelivery;
         this.emailTokens = store.collection('codenavi.auth.emailtokens');
         this.emailDelivery = null;
@@ -273,6 +275,60 @@ export class AuthService {
         if (!updated.matchedCount) throw Object.assign(new Error('USER_STATUS_CONFLICT'), { code: 'USER_STATUS_CONFLICT', status: 409 });
         if (status === 'suspended') await this.revokeUserSessions(domainId, targetUid);
         return { uid: targetUid, status, changed: true };
+    }
+
+    async resolveExternalIdentity(
+        domainId: string,
+        identity: { issuer: string, sub: string },
+        profile: { displayName: string, email: string | null },
+    ): Promise<AuthUser> {
+        const linkId = this.tokenHash(`${domainId}|${identity.issuer}|${identity.sub}`);
+        for (let attempt = 0; attempt < 2; attempt++) {
+            const link = await this.externals.findOne({ _id: linkId });
+            if (link) {
+                const account = await this.users.findOne({ domainId, uid: link.uid });
+                if (!account || account.status !== 'active') {
+                    throw Object.assign(new Error('INVALID_CREDENTIALS'), { code: 'INVALID_CREDENTIALS', status: 401 });
+                }
+                return buildUser(account.uid, account.displayName || account.username, account.role || 'learner');
+            }
+            {
+                const now = new Date();
+                const uid = await this.nextUid(domainId);
+                const username = `u${uid}`;
+                const doc: any = {
+                    domainId,
+                    uid,
+                    username,
+                    displayName: profile.displayName.slice(0, 64) || username,
+                    role: 'learner' as RoleName,
+                    status: 'active',
+                    passwordHash: null,
+                    passwordVersion: 0,
+                    externalOnly: true,
+                    createdAt: now,
+                    updatedAt: now,
+                };
+                if (profile.email) {
+                    doc.email = profile.email;
+                    doc.emailVerifiedAt = null;
+                }
+                try {
+                    await this.users.insertOne(doc);
+                    await this.externals.insertOne({
+                        _id: linkId,
+                        domainId,
+                        uid,
+                        issuer: identity.issuer,
+                        sub: identity.sub,
+                        createdAt: now,
+                    });
+                } catch (error: any) {
+                    if (error?.code !== 11000) throw error;
+                }
+            }
+        }
+        throw Object.assign(new Error('OIDC_LINK_FAILED'), { code: 'OIDC_LINK_FAILED', status: 500 });
     }
 
     async getEmailStatus(domainId: string, uid: number): Promise<{ email: string | null, verified: boolean }> {

@@ -18,6 +18,8 @@ Nguồn chuẩn là `backend/src/app.ts` và `backend/src/modules/core/codenavi-
 | `POST /auth/email/verify/request` | Signed-in; body rỗng; phát hành token verify 24h single-use cho email hiện tại, vô hiệu token cũ chưa dùng. `deliverable:false` khi chưa có email hoặc không có kênh giao — fail-closed. Rate limit 5/60s/user. |
 | `GET /auth/email/status` | Signed-in; trả `{email, verified}` của chính user — không lộ thông tin user khác. |
 | `POST /auth/email/verify` | Public; body đúng `{token}`; token 64-hex HMAC-hashed single-use, bound với đúng email lúc phát hành — đổi email sau phát hành làm token mất hiệu lực. Lỗi uniform `400 INVALID_VERIFICATION_TOKEN`. Rate limit 10/60s/IP. |
+| `GET /auth/oidc/:provider/start` | Bắt đầu authorization-code flow với PKCE (S256); `302` tới authorize URL của provider. `404 OIDC_PROVIDER_UNKNOWN` khi provider chưa cấu hình — fail-closed. Rate limit 20/60s/IP. |
+| `GET /auth/oidc/:provider/callback` | Consume single-use state (HMAC-keyed, TTL 10 phút), trao đổi code có PKCE verifier, validate RS256 `id_token` (exact issuer, audience chứa clientId, exp leeway 60s, exact nonce, signature verify qua JWKS cache 1h). Link/provision account qua `codenavi.auth.externals` (username `u<uid>` tự sinh, external-only không có password). Thành công: `302 /codenavi/account` + session cookie mới. Thất bại: `302 /codenavi/account?authError=<code>` — không lộ chi tiết ra ngoài. Rate limit 20/60s/IP. |
 | `POST /dev/role` | Chỉ development/test khi được cấu hình; không phải production contract. |
 | `GET /dev/outbox` | Chỉ dev-local; `404` ở mọi mode khác. Trả password-reset và email-verification tokens đã phát hành trong process — không phải production contract. |
 
