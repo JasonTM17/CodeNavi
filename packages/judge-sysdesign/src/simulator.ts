@@ -279,6 +279,10 @@ export function simulateArchitecture(
     let overallQueuePeak = 0;
     let passedWaveCount = 0;
 
+    // Node ids that reached saturation during the current tick, cleared every tick, so the
+    // client can paint exactly the overloaded nodes instead of re-deriving engine math.
+    const tickOverloadedIds = new Set<string>();
+
     const recordNodeMetric = (
         r: NodeRuntime,
         rps: number,
@@ -286,6 +290,7 @@ export function simulateArchitecture(
         dropped: number,
         latencyMs: number,
     ) => {
+        if (util >= 1) tickOverloadedIds.add(r.node.id);
         r.peakRps = Math.max(r.peakRps, rps);
         r.peakUtilization = Math.max(r.peakUtilization, util);
         r.droppedRpsTotal += dropped;
@@ -343,6 +348,7 @@ export function simulateArchitecture(
             let tickDropped = 0;
             let tickMaxUtil = 0;
             let tickCircuitOpen = false;
+            tickOverloadedIds.clear();
 
             const azFactorFor = (nodes: NodeRuntime[], isPrimaryDb = false): number => {
                 if (!azFaultActive || nodes.length === 0) return 1.0;
@@ -980,6 +986,7 @@ export function simulateArchitecture(
                     cacheHitRate: round3(tickCacheHitRate),
                     cpuUtilization: round3(clamp(tickMaxUtil, 0, 10)),
                     circuitOpen: tickCircuitOpen,
+                    overloadedNodeIds: [...tickOverloadedIds].sort().slice(0, 40),
                 });
             }
 
@@ -1090,11 +1097,29 @@ export function simulateArchitecture(
     const avgCacheHitRate = overallCacheTicks > 0 ? round3(overallCacheHitRateSum / overallCacheTicks) : 0;
     const boundedTimeline = downsampleTimeline(publicTicks, 120);
 
+    // Per-node load is what makes a numeric failure explanation possible on the client:
+    // without peakRps against capacityRps the UI could only ever say "something crashed".
+    // Sorted by node id and capped, so the same topology always yields the same preview.
+    const nodeLoad = [...runtimeMap.entries()]
+        .map(([id, r]) => ({
+            nodeId: id,
+            type: r.node.type,
+            tier: r.tier,
+            peakRps: round3(r.peakRps),
+            capacityRps: round3(getTierSpec(r.node.type, r.tier).capacityRps * r.replicas),
+            peakUtilization: round3(r.peakUtilization),
+            droppedRpsTotal: round3(r.droppedRpsTotal),
+            overloaded: r.peakUtilization >= 1,
+        }))
+        .sort((a, b) => (a.nodeId < b.nodeId ? -1 : a.nodeId > b.nodeId ? 1 : 0))
+        .slice(0, 40);
+
     const rawPreview: SystemDesignPreview = {
         stars,
         monthlyCostUsd,
         sloMet,
         bottleneckNodeId,
+        nodeLoad,
         summary: {
             p50LatencyMs: round3(overallMaxP50),
             p95LatencyMs: round3(overallMaxP95),

@@ -454,6 +454,9 @@ export class JudgingContext {
             }
         }, Math.min(2000, this.leaseMs / 3));
         heartbeat.unref?.();
+        // Hoisted out of the try so the failure path can name the engine it was running
+        // against; without it a terminal SE record would silently keep older metadata.
+        let engine: { executorVersion?: string; runtimeDigest?: string } | undefined;
         try {
             const revision = await this.authoring.revision(record.domainId, record.pid, c.revisionId);
             if (!revision || domain.digest(revision.manifest) !== c.revisionDigest) {
@@ -463,6 +466,7 @@ export class JudgingContext {
                 domain.fail('REVISION_CONTEXT_MISMATCH', 500);
             }
             const executor = this.capabilities.get(`${c.mode}:${c.runtimeId}`);
+            engine = executor ? { executorVersion: executor.version, runtimeDigest: executor.runtimeDigest } : undefined;
             if (!executor?.verified || !executor.cancellationSafe) {
                 domain.fail('CAPABILITY_UNAVAILABLE', 503);
             }
@@ -516,7 +520,7 @@ export class JudgingContext {
             );
             if (!running.modifiedCount) return;
             const result = await executor.execute(job, controller.signal);
-            if (!controller.signal.aborted) await this.finalize(identity, c.sequence + 2, result);
+            if (!controller.signal.aborted) await this.finalize(identity, c.sequence + 2, result, engine);
         } catch (error: any) {
             if (error?.cleanupPending === true) {
                 cleanupConfirmed = false;
@@ -530,15 +534,20 @@ export class JudgingContext {
                 );
             }
             if (!controller.signal.aborted) {
-                await this.finalize(identity, c.sequence + 2, {
-                    verdict: 'SE',
-                    reasonCode: !cleanupConfirmed
-                        ? 'WORKER_CLEANUP_UNCONFIRMED'
-                        : error instanceof domain.CodeNaviError
-                          ? error.code
-                          : 'WORKER_FAILURE',
-                    ...(domain.isCustomRun(c) ? { executionStatus: 'failed' } : {}),
-                });
+                await this.finalize(
+                    identity,
+                    c.sequence + 2,
+                    {
+                        verdict: 'SE',
+                        reasonCode: !cleanupConfirmed
+                            ? 'WORKER_CLEANUP_UNCONFIRMED'
+                            : error instanceof domain.CodeNaviError
+                              ? error.code
+                              : 'WORKER_FAILURE',
+                        ...(domain.isCustomRun(c) ? { executionStatus: 'failed' } : {}),
+                    },
+                    engine,
+                );
             }
         } finally {
             clearInterval(heartbeat);
@@ -555,7 +564,7 @@ export class JudgingContext {
         }
     }
 
-    async finalize(identity: any, sequence: number, raw: any) {
+    async finalize(identity: any, sequence: number, raw: any, engine?: { executorVersion?: string; runtimeDigest?: string }) {
         const record = await this.records.findOne(domain.fenceFilter(identity, date(), sequence));
         if (!record) return false;
         const custom = domain.isCustomRun(record.codenavi);
@@ -646,6 +655,11 @@ export class JudgingContext {
                     ...(designPatternPreview ? { 'codenavi.designPatternPreview': designPatternPreview } : {}),
                     ...(stars !== undefined ? { 'codenavi.stars': stars } : {}),
                     ...(monthlyCostUsd !== undefined ? { 'codenavi.monthlyCostUsd': monthlyCostUsd } : {}),
+                    // The record must name the engine that produced its verdict: queue routing
+                    // already matched these exactly, but tasks are deleted on completion, so
+                    // without this a finished record could never prove which engine graded it.
+                    ...(engine?.executorVersion ? { 'codenavi.executorVersion': engine.executorVersion } : {}),
+                    ...(engine?.runtimeDigest ? { 'codenavi.runtimeDigest': engine.runtimeDigest } : {}),
                 },
                 $unset: {
                     'codenavi.leaseHash': '',
@@ -655,6 +669,8 @@ export class JudgingContext {
                     ...(!designPatternPreview ? { 'codenavi.designPatternPreview': '' } : {}),
                     ...(stars === undefined ? { 'codenavi.stars': '' } : {}),
                     ...(monthlyCostUsd === undefined ? { 'codenavi.monthlyCostUsd': '' } : {}),
+                    ...(!engine?.executorVersion ? { 'codenavi.executorVersion': '' } : {}),
+                    ...(!engine?.runtimeDigest ? { 'codenavi.runtimeDigest': '' } : {}),
                     ...(!custom ? { 'codenavi.executionStatus': '' } : {}),
                     ...(!custom || !result.runOutput ? { 'codenavi.runOutput': '' } : {}),
                 },

@@ -215,6 +215,23 @@ export interface SystemDesignTimelineTick {
     cacheHitRate?: number;
     cpuUtilization?: number;
     circuitOpen?: boolean;
+    overloadedNodeIds?: readonly string[];
+}
+
+/**
+ * Aggregate load for one topology node across the whole run. This is the numeric basis a
+ * player needs to see why a node failed ("received 600 req/s, capacity 500 req/s") rather
+ * than being told only that something crashed.
+ */
+export interface SystemDesignNodeLoad {
+    nodeId: string;
+    type: ComponentType;
+    tier: TierId;
+    peakRps: number;
+    capacityRps: number;
+    peakUtilization: number;
+    droppedRpsTotal: number;
+    overloaded: boolean;
 }
 
 export interface SystemDesignPreview {
@@ -235,6 +252,7 @@ export interface SystemDesignPreview {
     };
     waves?: readonly SystemDesignWavePreview[];
     timeline?: readonly SystemDesignTimelineTick[];
+    nodeLoad?: readonly SystemDesignNodeLoad[];
 }
 
 export interface SimulationResult {

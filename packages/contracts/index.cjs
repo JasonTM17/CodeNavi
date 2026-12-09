@@ -137,7 +137,7 @@ const IDENT_PATTERN = /^[a-zA-Z0-9_.-]+$/;
 function sanitizeSystemDesignPreview(raw, purpose = 'submit') {
     object(raw, 'systemDesignPreview');
     if (!PURPOSES.includes(purpose)) throw new ContractError('UNKNOWN_PURPOSE', 'purpose');
-    exactKeys(raw, ['stars', 'monthlyCostUsd', 'sloMet', 'bottleneckNodeId', 'summary', 'waves', 'timeline'], 'systemDesignPreview');
+    exactKeys(raw, ['stars', 'monthlyCostUsd', 'sloMet', 'bottleneckNodeId', 'summary', 'waves', 'timeline', 'nodeLoad'], 'systemDesignPreview');
     const out = {};
     if (Object.hasOwn(raw, 'stars') && raw.stars !== undefined) {
         const stars = integer(raw.stars, 'systemDesignPreview.stars', 0);
@@ -154,6 +154,30 @@ function sanitizeSystemDesignPreview(raw, purpose = 'submit') {
         out.bottleneckNodeId = raw.bottleneckNodeId === null
             ? null
             : string(raw.bottleneckNodeId, 'systemDesignPreview.bottleneckNodeId', 128, IDENT_PATTERN);
+    }
+    if (Object.hasOwn(raw, 'nodeLoad') && raw.nodeLoad !== undefined) {
+        if (!Array.isArray(raw.nodeLoad) || raw.nodeLoad.length > 40) {
+            throw new ContractError('NODELOAD_LIMIT', 'systemDesignPreview.nodeLoad');
+        }
+        const loadFields = ['nodeId', 'type', 'tier', 'peakRps', 'capacityRps', 'peakUtilization', 'droppedRpsTotal', 'overloaded'];
+        const loadNumFields = ['peakRps', 'capacityRps', 'peakUtilization', 'droppedRpsTotal'];
+        const nodeLoad = [];
+        for (let i = 0; i < raw.nodeLoad.length; i++) {
+            const n = raw.nodeLoad[i];
+            const nf = `systemDesignPreview.nodeLoad[${i}]`;
+            exactKeys(n, loadFields, nf);
+            const item = {
+                nodeId: string(n.nodeId, `${nf}.nodeId`, 128, IDENT_PATTERN),
+                type: string(n.type, `${nf}.type`, 64, IDENT_PATTERN),
+                tier: string(n.tier, `${nf}.tier`, 32, IDENT_PATTERN),
+            };
+            for (const key of loadNumFields) {
+                item[key] = finiteNumber(n[key], `${nf}.${key}`, 0, 1e12);
+            }
+            item.overloaded = boolean(n.overloaded, `${nf}.overloaded`);
+            nodeLoad.push(Object.freeze(item));
+        }
+        out.nodeLoad = Object.freeze(nodeLoad);
     }
     if (Object.hasOwn(raw, 'summary') && raw.summary !== undefined) {
         const summaryFields = [
@@ -213,7 +237,7 @@ function sanitizeSystemDesignPreview(raw, purpose = 'submit') {
         const tickFields = [
             'tick', 'waveId', 'visibility', 'rps', 'deliveredRps', 'droppedRps',
             'p95LatencyMs', 'p99LatencyMs', 'errorRate', 'queueDepth', 'cacheHitRate',
-            'cpuUtilization', 'circuitOpen',
+            'cpuUtilization', 'circuitOpen', 'overloadedNodeIds',
         ];
         const tickNumFields = [
             'rps', 'deliveredRps', 'droppedRps', 'p95LatencyMs', 'p99LatencyMs',
@@ -242,6 +266,14 @@ function sanitizeSystemDesignPreview(raw, purpose = 'submit') {
             }
             if (Object.hasOwn(t, 'circuitOpen') && t.circuitOpen !== undefined) {
                 item.circuitOpen = boolean(t.circuitOpen, `${tf}.circuitOpen`);
+            }
+            if (Object.hasOwn(t, 'overloadedNodeIds') && t.overloadedNodeIds !== undefined) {
+                if (!Array.isArray(t.overloadedNodeIds) || t.overloadedNodeIds.length > 40) {
+                    throw new ContractError('NODELOAD_LIMIT', `${tf}.overloadedNodeIds`);
+                }
+                item.overloadedNodeIds = Object.freeze(
+                    t.overloadedNodeIds.map((id, index) => string(id, `${tf}.overloadedNodeIds[${index}]`, 128, IDENT_PATTERN)),
+                );
             }
             if (purpose === 'run' || (purpose === 'submit' && visibility === 'public')) {
                 timeline.push(Object.freeze(item));

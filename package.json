@@ -22,7 +22,9 @@
     "test:patterns:live": "node --test tests/patterns/catalog-live.integration.ts",
     "test:sql": "node -e \"const {spawnSync}=require('node:child_process');const {existsSync}=require('node:fs');const py=existsSync('workers/sql/.venv/Scripts/python.exe')?'workers/sql/.venv/Scripts/python.exe':existsSync('workers/sql/.venv/bin/python')?'workers/sql/.venv/bin/python':'python';const r=spawnSync(py,['-m','unittest','discover','-s','tests/sql','-p','test_*.py','-v'],{stdio:'inherit',env:{...process.env,PYTHONPATH:'workers/sql/src'}});process.exit(r.status??1);\"",
     "test:mongo": "node infra/scripts/mongo-integration.mjs --all",
-    "bench:queue": "node infra/scripts/benchmark-queue.mjs"
+    "bench:queue": "node infra/scripts/benchmark-queue.mjs",
+    "golden:update": "node infra/scripts/golden-vectors.mjs --update",
+    "test:sysdesign:golden": "node infra/scripts/golden-vectors.mjs && node --test tests/sysdesign/golden.test.ts"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
