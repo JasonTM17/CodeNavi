@@ -25,7 +25,9 @@
     "bench:queue": "node infra/scripts/benchmark-queue.mjs",
     "golden:update": "node infra/scripts/golden-vectors.mjs --update",
     "test:sysdesign:golden": "node infra/scripts/golden-vectors.mjs && node --test tests/sysdesign/golden.test.ts",
-    "oracle:sysdesign": "node infra/scripts/sysdesign-oracle.mjs"
+    "oracle:sysdesign": "node infra/scripts/sysdesign-oracle.mjs",
+    "content:campaign": "node infra/scripts/content-campaign.mjs",
+    "content:certify": "node infra/scripts/content-campaign.mjs --check && node infra/scripts/content-certify.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

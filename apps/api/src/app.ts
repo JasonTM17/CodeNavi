@@ -49,6 +49,8 @@ export interface AppOptions {
     rootDir?: string;
     frontendDir?: string;
     problemsDir?: string;
+    /** Generated campaign manifest path, defaults to `content/game/campaign.json`. */
+    campaignFile?: string;
     goJudge?: AlgorithmPluginConfig;
     patternJudge?: PatternPluginConfig;
     sql?: SqlConfig;
@@ -106,6 +108,7 @@ export function createApp(options: AppOptions = {}) {
         maxPending: options.maxPending ?? 1000,
         maxPendingPerUser: options.maxPendingPerUser ?? 10,
         problemsDir,
+        campaignFile: options.campaignFile || resolve(rootDir, 'content/game/campaign.json'),
     });
 
     const devResetOutbox: Array<{ username: string; token: string }> = [];

@@ -120,9 +120,13 @@ function worldUnlocked(campaign, totals, worldId, previouslyUnlocked = []) {
     const index = campaign.worlds.findIndex((world) => world.id === worldId);
     if (index <= 0) return true;
     if (previouslyUnlocked.includes(worldId)) return true;
+    const target = campaign.worlds[index];
     let earned = 0;
     let possible = 0;
     for (const world of campaign.worlds.slice(0, index)) {
+        // A campaign pillar gates itself: stars earned on design patterns must not decide
+        // whether the next system-design world opens, and the other way round.
+        if (target?.pillar && world.pillar && world.pillar !== target.pillar) continue;
         earned += totals[world.id]?.earned || 0;
         possible += world.maxStars || totals[world.id]?.possible || 0;
     }

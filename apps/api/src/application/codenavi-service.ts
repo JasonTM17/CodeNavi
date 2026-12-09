@@ -19,6 +19,8 @@ export interface CoreConfig {
     maxPendingPerUser?: number;
     /** Content catalog root, used to derive the campaign manifest for the game projections. */
     problemsDir?: string;
+    /** Generated campaign manifest; preferred over the derived view when it exists. */
+    campaignFile?: string;
 }
 
 const date = () => new Date();
@@ -130,7 +132,7 @@ export class CodeNaviService {
         });
         this.gameContext = new GameContext(store, {
             records: this.submissionContext.records,
-            campaign: () => (config.problemsDir ? campaignFromCatalogs(config.problemsDir) : { worlds: [], levels: [] }),
+            campaign: () => campaignFromCatalogs(config.problemsDir, config.campaignFile),
         });
         this.audit = this.auditContext.audit;
         this.problems = this.catalogContext.problems;

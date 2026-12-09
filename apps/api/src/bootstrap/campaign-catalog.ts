@@ -8,13 +8,30 @@ const CAMPAIGN_TRACKS = [
 ];
 
 /**
- * Derives the campaign manifest from the published problem catalogs so the progression spine
- * has something to project before Phase 5 ships the explicit `content/game/campaign.json`.
- * Chapters and bosses are placeholders here on purpose: one chapter per world, no boss. When
- * the real manifest exists it is used instead, and the derived fallback keeps existing levels
- * addressable rather than silently dropping them.
+ * Loads the campaign manifest. `content/game/campaign.json` is authoritative once Phase 5 has
+ * generated it; until then (or if it is unreadable) the manifest is derived from the published
+ * catalogs so existing levels stay addressable instead of silently disappearing from the map.
  */
-export function campaignFromCatalogs(problemsDir: string): CampaignManifest {
+export function campaignFromCatalogs(problemsDir: string, campaignFile?: string): CampaignManifest {
+    if (campaignFile && existsSync(campaignFile)) {
+        try {
+            const manifest = JSON.parse(readFileSync(campaignFile, 'utf8'));
+            if (Array.isArray(manifest?.worlds) && Array.isArray(manifest?.levels)) {
+                return {
+                    worlds: manifest.worlds.map((world) => ({ id: String(world.id), maxStars: Number(world.maxStars) || 0, ...world })),
+                    levels: manifest.levels.map((level) => ({
+                        levelId: String(level.levelId),
+                        worldId: String(level.worldId),
+                        chapterId: String(level.chapterId),
+                        isBoss: level.isBoss === true,
+                        pillar: String(level.pillar),
+                    })),
+                };
+            }
+        } catch {
+            // A malformed manifest falls back to the derivation rather than blanking the map.
+        }
+    }
     const levels: CampaignLevel[] = [];
     for (const track of CAMPAIGN_TRACKS) {
         const catalogPath = join(problemsDir, track.dir, 'catalog.json');

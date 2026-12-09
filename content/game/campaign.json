@@ -1,0 +1,626 @@
+{
+  "contractVersion": 1,
+  "generator": "infra/scripts/content-campaign.mjs",
+  "totals": {
+    "worlds": 8,
+    "chapters": 8,
+    "levels": 27
+  },
+  "rules": {
+    "worldUnlockStarRatio": 0.7,
+    "dailyRunQuota": 100,
+    "timezone": "Asia/Ho_Chi_Minh",
+    "solutionHintStarCap": 1
+  },
+  "worlds": [
+    {
+      "id": "patterns-behavioral",
+      "pillar": "design_pattern",
+      "title": "patterns-behavioral",
+      "maxStars": 15
+    },
+    {
+      "id": "patterns-creational",
+      "pillar": "design_pattern",
+      "title": "patterns-creational",
+      "maxStars": 12
+    },
+    {
+      "id": "patterns-resilience",
+      "pillar": "design_pattern",
+      "title": "patterns-resilience",
+      "maxStars": 3
+    },
+    {
+      "id": "patterns-structural",
+      "pillar": "design_pattern",
+      "title": "patterns-structural",
+      "maxStars": 15
+    },
+    {
+      "id": "world-1-surge",
+      "pillar": "system_design",
+      "title": "Nền tảng",
+      "maxStars": 9
+    },
+    {
+      "id": "world-2-bottleneck",
+      "pillar": "system_design",
+      "title": "Hệ thống tải cao",
+      "maxStars": 9
+    },
+    {
+      "id": "world-3-chaos",
+      "pillar": "system_design",
+      "title": "Ứng dụng AI",
+      "maxStars": 9
+    },
+    {
+      "id": "world-4-ai",
+      "pillar": "system_design",
+      "title": "Agent Harness",
+      "maxStars": 9
+    }
+  ],
+  "levels": [
+    {
+      "levelId": "41",
+      "pillar": "system_design",
+      "track": "system-design",
+      "slug": "01-viral-blog-launch",
+      "worldId": "world-1-surge",
+      "chapterId": "w1-c01",
+      "title": "Viral Tech Blog Launch",
+      "difficulty": "easy",
+      "topics": [
+        "cache",
+        "cdn",
+        "scale-out"
+      ],
+      "budget": {
+        "hard": 350,
+        "silver": null,
+        "gold": 270
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "42",
+      "pillar": "system_design",
+      "track": "system-design",
+      "slug": "02-media-feed-bandwidth",
+      "worldId": "world-1-surge",
+      "chapterId": "w1-c01",
+      "title": "Short-Video Media Feed Origin Shield",
+      "difficulty": "easy",
+      "topics": [
+        "cdn",
+        "origin-shield",
+        "scale-out"
+      ],
+      "budget": {
+        "hard": 560,
+        "silver": null,
+        "gold": 440
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "43",
+      "pillar": "system_design",
+      "track": "system-design",
+      "slug": "03-cache-stampede-midnight",
+      "worldId": "world-1-surge",
+      "chapterId": "w1-c01",
+      "title": "Midnight Cache Stampede",
+      "difficulty": "medium",
+      "topics": [
+        "cache",
+        "queue",
+        "background-job"
+      ],
+      "budget": {
+        "hard": 640,
+        "silver": null,
+        "gold": 510
+      },
+      "status": "published",
+      "isBoss": true
+    },
+    {
+      "levelId": "44",
+      "pillar": "system_design",
+      "track": "system-design",
+      "slug": "04-flash-sale-tsunami",
+      "worldId": "world-2-bottleneck",
+      "chapterId": "w2-c01",
+      "title": "Flash-Sale Bot Tsunami & Retry Storm",
+      "difficulty": "medium",
+      "topics": [
+        "queue",
+        "rate-limiting",
+        "scale-out"
+      ],
+      "budget": {
+        "hard": 600,
+        "silver": null,
+        "gold": 470
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "45",
+      "pillar": "system_design",
+      "track": "system-design",
+      "slug": "05-connection-pool-apocalypse",
+      "worldId": "world-2-bottleneck",
+      "chapterId": "w2-c01",
+      "title": "Connection Pool Apocalypse",
+      "difficulty": "medium",
+      "topics": [
+        "connection-pool",
+        "read-replica"
+      ],
+      "budget": {
+        "hard": 620,
+        "silver": null,
+        "gold": 490
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "46",
+      "pillar": "system_design",
+      "track": "system-design",
+      "slug": "06-order-outbox-reliability",
+      "worldId": "world-2-bottleneck",
+      "chapterId": "w2-c01",
+      "title": "Order Outbox & Async Write Smoothing",
+      "difficulty": "medium",
+      "topics": [
+        "queue",
+        "sharding"
+      ],
+      "budget": {
+        "hard": 400,
+        "silver": null,
+        "gold": 310
+      },
+      "status": "published",
+      "isBoss": true
+    },
+    {
+      "levelId": "47",
+      "pillar": "system_design",
+      "track": "system-design",
+      "slug": "07-friday-primary-failover",
+      "worldId": "world-3-chaos",
+      "chapterId": "w3-c01",
+      "title": "Friday 5PM AZ Outage & DB Failover",
+      "difficulty": "medium",
+      "topics": [
+        "failover",
+        "read-replica"
+      ],
+      "budget": {
+        "hard": 720,
+        "silver": null,
+        "gold": 560
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "48",
+      "pillar": "system_design",
+      "track": "system-design",
+      "slug": "08-hot-tenant-sharding",
+      "worldId": "world-3-chaos",
+      "chapterId": "w3-c01",
+      "title": "Hot-Tenant Sharding & Skew Defense",
+      "difficulty": "hard",
+      "topics": [
+        "sharding",
+        "partitioning"
+      ],
+      "budget": {
+        "hard": 900,
+        "silver": null,
+        "gold": 680
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "49",
+      "pillar": "system_design",
+      "track": "system-design",
+      "slug": "09-global-realtime-leaderboard",
+      "worldId": "world-3-chaos",
+      "chapterId": "w3-c01",
+      "title": "Global Real-Time Gaming Leaderboard",
+      "difficulty": "hard",
+      "topics": [
+        "queue",
+        "cache",
+        "multi-zone"
+      ],
+      "budget": {
+        "hard": 1350,
+        "silver": null,
+        "gold": 1050
+      },
+      "status": "published",
+      "isBoss": true
+    },
+    {
+      "levelId": "50",
+      "pillar": "system_design",
+      "track": "system-design",
+      "slug": "10-rag-support-copilot",
+      "worldId": "world-4-ai",
+      "chapterId": "w4-c01",
+      "title": "RAG Customer Support Copilot",
+      "difficulty": "medium",
+      "topics": [
+        "rag",
+        "vector-search",
+        "token-cost"
+      ],
+      "budget": {
+        "hard": 700,
+        "silver": null,
+        "gold": 550
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "51",
+      "pillar": "system_design",
+      "track": "system-design",
+      "slug": "11-prompt-flood-defense",
+      "worldId": "world-4-ai",
+      "chapterId": "w4-c01",
+      "title": "Adversarial Prompt Flood Defense",
+      "difficulty": "hard",
+      "topics": [
+        "guardrails",
+        "token-cost",
+        "model-routing"
+      ],
+      "budget": {
+        "hard": 820,
+        "silver": null,
+        "gold": 620
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "52",
+      "pillar": "system_design",
+      "track": "system-design",
+      "slug": "12-autonomous-agent-harness",
+      "worldId": "world-4-ai",
+      "chapterId": "w4-c01",
+      "title": "Autonomous Agent Production Harness (Capstone)",
+      "difficulty": "hard",
+      "topics": [
+        "agent-loop-cost",
+        "guardrails"
+      ],
+      "budget": {
+        "hard": 2150,
+        "silver": null,
+        "gold": 1650
+      },
+      "status": "published",
+      "isBoss": true
+    },
+    {
+      "levelId": "53",
+      "pillar": "design_pattern",
+      "track": "design-patterns",
+      "slug": "01-factory-method-logistics",
+      "worldId": "patterns-creational",
+      "chapterId": "patterns-creational-c01",
+      "title": "Factory Method: Điều phối vận tải đa phương thức",
+      "difficulty": "easy",
+      "topics": [
+        "creational"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "54",
+      "pillar": "design_pattern",
+      "track": "design-patterns",
+      "slug": "02-abstract-factory-cloud-kit",
+      "worldId": "patterns-creational",
+      "chapterId": "patterns-creational-c01",
+      "title": "Abstract Factory: Bộ hạ tầng đa đám mây",
+      "difficulty": "medium",
+      "topics": [
+        "creational"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "55",
+      "pillar": "design_pattern",
+      "track": "design-patterns",
+      "slug": "03-builder-query-pipeline",
+      "worldId": "patterns-creational",
+      "chapterId": "patterns-creational-c01",
+      "title": "Builder: Trình dựng truy vấn bất biến",
+      "difficulty": "easy",
+      "topics": [
+        "creational"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "56",
+      "pillar": "design_pattern",
+      "track": "design-patterns",
+      "slug": "04-prototype-sandbox-snapshot",
+      "worldId": "patterns-creational",
+      "chapterId": "patterns-creational-c01",
+      "title": "Prototype: Nhân bản sâu môi trường sandbox",
+      "difficulty": "medium",
+      "topics": [
+        "creational"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": true
+    },
+    {
+      "levelId": "57",
+      "pillar": "design_pattern",
+      "track": "design-patterns",
+      "slug": "05-adapter-legacy-ledger",
+      "worldId": "patterns-structural",
+      "chapterId": "patterns-structural-c01",
+      "title": "Adapter: Tích hợp sổ cái XML kế thừa",
+      "difficulty": "easy",
+      "topics": [
+        "structural"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "58",
+      "pillar": "design_pattern",
+      "track": "design-patterns",
+      "slug": "06-decorator-telemetry-stream",
+      "worldId": "patterns-structural",
+      "chapterId": "patterns-structural-c01",
+      "title": "Decorator: Luồng dữ liệu Telemetry xếp lớp tùy ý",
+      "difficulty": "medium",
+      "topics": [
+        "structural"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "59",
+      "pillar": "design_pattern",
+      "track": "design-patterns",
+      "slug": "07-proxy-lazy-vault",
+      "worldId": "patterns-structural",
+      "chapterId": "patterns-structural-c01",
+      "title": "Proxy: Kho bí mật khởi tạo trễ & kiểm soát truy cập",
+      "difficulty": "medium",
+      "topics": [
+        "structural"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "60",
+      "pillar": "design_pattern",
+      "track": "design-patterns",
+      "slug": "08-composite-org-permissions",
+      "worldId": "patterns-structural",
+      "chapterId": "patterns-structural-c01",
+      "title": "Composite: Cây phân quyền và ngân sách tổ chức",
+      "difficulty": "medium",
+      "topics": [
+        "structural"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "61",
+      "pillar": "design_pattern",
+      "track": "design-patterns",
+      "slug": "09-facade-checkout-orchestrator",
+      "worldId": "patterns-structural",
+      "chapterId": "patterns-structural-c01",
+      "title": "Facade: Điều phối thanh toán đa dịch vụ có hoàn tác",
+      "difficulty": "easy",
+      "topics": [
+        "structural"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": true
+    },
+    {
+      "levelId": "62",
+      "pillar": "design_pattern",
+      "track": "design-patterns",
+      "slug": "10-strategy-dynamic-pricing",
+      "worldId": "patterns-behavioral",
+      "chapterId": "patterns-behavioral-c01",
+      "title": "Strategy: Động cơ tính giá linh hoạt",
+      "difficulty": "easy",
+      "topics": [
+        "behavioral"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "63",
+      "pillar": "design_pattern",
+      "track": "design-patterns",
+      "slug": "11-observer-market-ticker",
+      "worldId": "patterns-behavioral",
+      "chapterId": "patterns-behavioral-c01",
+      "title": "Observer: Bảng giá thị trường an toàn khi hủy đăng ký giữa sự kiện",
+      "difficulty": "medium",
+      "topics": [
+        "behavioral"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "64",
+      "pillar": "design_pattern",
+      "track": "design-patterns",
+      "slug": "12-command-transactional-editor",
+      "worldId": "patterns-behavioral",
+      "chapterId": "patterns-behavioral-c01",
+      "title": "Command: Trình soạn thảo giao dịch với Undo/Redo",
+      "difficulty": "hard",
+      "topics": [
+        "behavioral"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "65",
+      "pillar": "design_pattern",
+      "track": "design-patterns",
+      "slug": "13-state-order-lifecycle",
+      "worldId": "patterns-behavioral",
+      "chapterId": "patterns-behavioral-c01",
+      "title": "State: Vòng đời đơn hàng với máy trạng thái đa hình",
+      "difficulty": "hard",
+      "topics": [
+        "behavioral"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "66",
+      "pillar": "design_pattern",
+      "track": "design-patterns",
+      "slug": "14-chain-middleware-guard",
+      "worldId": "patterns-behavioral",
+      "chapterId": "patterns-behavioral-c01",
+      "title": "Chain of Responsibility: Đường ống Middleware bảo vệ API",
+      "difficulty": "medium",
+      "topics": [
+        "behavioral"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": true
+    },
+    {
+      "levelId": "67",
+      "pillar": "design_pattern",
+      "track": "design-patterns",
+      "slug": "15-circuit-breaker-resilience",
+      "worldId": "patterns-resilience",
+      "chapterId": "patterns-resilience-c01",
+      "title": "Circuit Breaker: Bộ ngắt mạch bảo vệ dịch vụ thượng nguồn",
+      "difficulty": "hard",
+      "topics": [
+        "resilience"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": true
+    }
+  ]
+}

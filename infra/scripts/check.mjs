@@ -23,6 +23,7 @@ const roots = [
     'apps/web',
     'infra',
     'content/problems',
+    'content/game',
     'workers/sql',
     'tests',
 ].map((rel) => join(root, rel));
