@@ -24,7 +24,8 @@
     "test:mongo": "node infra/scripts/mongo-integration.mjs --all",
     "bench:queue": "node infra/scripts/benchmark-queue.mjs",
     "golden:update": "node infra/scripts/golden-vectors.mjs --update",
-    "test:sysdesign:golden": "node infra/scripts/golden-vectors.mjs && node --test tests/sysdesign/golden.test.ts"
+    "test:sysdesign:golden": "node infra/scripts/golden-vectors.mjs && node --test tests/sysdesign/golden.test.ts",
+    "oracle:sysdesign": "node infra/scripts/sysdesign-oracle.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
