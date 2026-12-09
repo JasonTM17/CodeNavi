@@ -3,6 +3,7 @@
   "count": 20,
   "problems": [
     {
+      "problemId": 21,
       "id": "01-paid-orders",
       "title": "Đơn hàng đã thanh toán",
       "manifest": "01-paid-orders/manifest.json",
@@ -10,6 +11,7 @@
       "nativeValidation": "not-run"
     },
     {
+      "problemId": 22,
       "id": "02-product-projection",
       "title": "Danh sách tên sản phẩm",
       "manifest": "02-product-projection/manifest.json",
@@ -17,6 +19,7 @@
       "nativeValidation": "not-run"
     },
     {
+      "problemId": 23,
       "id": "03-store-revenue",
       "title": "Doanh thu đã thu theo cửa hàng",
       "manifest": "03-store-revenue/manifest.json",
@@ -24,6 +27,7 @@
       "nativeValidation": "not-run"
     },
     {
+      "problemId": 24,
       "id": "04-customers-no-orders",
       "title": "Khách hàng chưa có đơn",
       "manifest": "04-customers-no-orders/manifest.json",
@@ -31,6 +35,7 @@
       "nativeValidation": "not-run"
     },
     {
+      "problemId": 25,
       "id": "05-count-present-values",
       "title": "Đếm đơn và số tiền đã biết",
       "manifest": "05-count-present-values/manifest.json",
@@ -38,6 +43,7 @@
       "nativeValidation": "not-run"
     },
     {
+      "problemId": 26,
       "id": "06-monthly-revenue",
       "title": "Doanh thu theo năm và tháng",
       "manifest": "06-monthly-revenue/manifest.json",
@@ -45,6 +51,7 @@
       "nativeValidation": "not-run"
     },
     {
+      "problemId": 27,
       "id": "07-above-average-orders",
       "title": "Đơn có giá trị cao hơn trung bình",
       "manifest": "07-above-average-orders/manifest.json",
@@ -52,6 +59,7 @@
       "nativeValidation": "not-run"
     },
     {
+      "problemId": 28,
       "id": "08-multiple-regions",
       "title": "Sản phẩm được bán ở nhiều khu vực",
       "manifest": "08-multiple-regions/manifest.json",
@@ -59,6 +67,7 @@
       "nativeValidation": "not-run"
     },
     {
+      "problemId": 29,
       "id": "09-dense-sales-rank",
       "title": "Xếp hạng doanh số liên tục",
       "manifest": "09-dense-sales-rank/manifest.json",
@@ -66,6 +75,7 @@
       "nativeValidation": "not-run"
     },
     {
+      "problemId": 30,
       "id": "10-latest-transaction",
       "title": "Giao dịch mới nhất của tài khoản",
       "manifest": "10-latest-transaction/manifest.json",
@@ -73,6 +83,7 @@
       "nativeValidation": "not-run"
     },
     {
+      "problemId": 31,
       "id": "11-running-balance",
       "title": "Tổng giao dịch cộng dồn",
       "manifest": "11-running-balance/manifest.json",
@@ -80,6 +91,7 @@
       "nativeValidation": "not-run"
     },
     {
+      "problemId": 32,
       "id": "12-previous-calendar-month",
       "title": "So với tháng liền trước",
       "manifest": "12-previous-calendar-month/manifest.json",
@@ -87,6 +99,7 @@
       "nativeValidation": "not-run"
     },
     {
+      "problemId": 33,
       "id": "13-top-two-tiers",
       "title": "Hai nhóm doanh số cao nhất",
       "manifest": "13-top-two-tiers/manifest.json",
@@ -94,6 +107,7 @@
       "nativeValidation": "not-run"
     },
     {
+      "problemId": 34,
       "id": "14-all-required-categories",
       "title": "Mua đủ nhóm hàng yêu cầu",
       "manifest": "14-all-required-categories/manifest.json",
@@ -101,6 +115,7 @@
       "nativeValidation": "not-run"
     },
     {
+      "problemId": 35,
       "id": "15-product-pairs",
       "title": "Cặp mặt hàng cùng đơn",
       "manifest": "15-product-pairs/manifest.json",
@@ -108,6 +123,7 @@
       "nativeValidation": "not-run"
     },
     {
+      "problemId": 36,
       "id": "16-inactive-accounts",
       "title": "Tài khoản chưa hoạt động trong ba mươi ngày",
       "manifest": "16-inactive-accounts/manifest.json",
@@ -115,6 +131,7 @@
       "nativeValidation": "not-run"
     },
     {
+      "problemId": 37,
       "id": "17-completion-rate",
       "title": "Tỷ lệ hoàn tất theo nhóm",
       "manifest": "17-completion-rate/manifest.json",
@@ -122,6 +139,7 @@
       "nativeValidation": "not-run"
     },
     {
+      "problemId": 38,
       "id": "18-reused-codes",
       "title": "Mã đã được dùng nhiều lần",
       "manifest": "18-reused-codes/manifest.json",
@@ -129,6 +147,7 @@
       "nativeValidation": "not-run"
     },
     {
+      "problemId": 39,
       "id": "19-bounded-hierarchy",
       "title": "Chuỗi cấp quản lý có giới hạn",
       "manifest": "19-bounded-hierarchy/manifest.json",
@@ -136,6 +155,7 @@
       "nativeValidation": "not-run"
     },
     {
+      "problemId": 40,
       "id": "20-combine-sources",
       "title": "Gộp báo cáo từ hai nguồn",
       "manifest": "20-combine-sources/manifest.json",

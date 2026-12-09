@@ -3,6 +3,7 @@
   "count": 12,
   "problems": [
     {
+      "problemId": 41,
       "slug": "01-viral-blog-launch",
       "title": "Viral Tech Blog Launch",
       "world": "world-1-surge",
@@ -13,6 +14,7 @@
       "mutants": 3
     },
     {
+      "problemId": 42,
       "slug": "02-media-feed-bandwidth",
       "title": "Short-Video Media Feed Origin Shield",
       "world": "world-1-surge",
@@ -23,6 +25,7 @@
       "mutants": 3
     },
     {
+      "problemId": 43,
       "slug": "03-cache-stampede-midnight",
       "title": "Midnight Cache Stampede",
       "world": "world-1-surge",
@@ -33,6 +36,7 @@
       "mutants": 3
     },
     {
+      "problemId": 44,
       "slug": "04-flash-sale-tsunami",
       "title": "Flash-Sale Bot Tsunami & Retry Storm",
       "world": "world-2-bottleneck",
@@ -43,6 +47,7 @@
       "mutants": 3
     },
     {
+      "problemId": 45,
       "slug": "05-connection-pool-apocalypse",
       "title": "Connection Pool Apocalypse",
       "world": "world-2-bottleneck",
@@ -53,6 +58,7 @@
       "mutants": 3
     },
     {
+      "problemId": 46,
       "slug": "06-order-outbox-reliability",
       "title": "Order Outbox & Async Write Smoothing",
       "world": "world-2-bottleneck",
@@ -63,6 +69,7 @@
       "mutants": 3
     },
     {
+      "problemId": 47,
       "slug": "07-friday-primary-failover",
       "title": "Friday 5PM AZ Outage & DB Failover",
       "world": "world-3-chaos",
@@ -73,6 +80,7 @@
       "mutants": 3
     },
     {
+      "problemId": 48,
       "slug": "08-hot-tenant-sharding",
       "title": "Hot-Tenant Sharding & Skew Defense",
       "world": "world-3-chaos",
@@ -83,6 +91,7 @@
       "mutants": 3
     },
     {
+      "problemId": 49,
       "slug": "09-global-realtime-leaderboard",
       "title": "Global Real-Time Gaming Leaderboard",
       "world": "world-3-chaos",
@@ -93,6 +102,7 @@
       "mutants": 3
     },
     {
+      "problemId": 50,
       "slug": "10-rag-support-copilot",
       "title": "RAG Customer Support Copilot",
       "world": "world-4-ai",
@@ -103,6 +113,7 @@
       "mutants": 3
     },
     {
+      "problemId": 51,
       "slug": "11-prompt-flood-defense",
       "title": "Adversarial Prompt Flood Defense",
       "world": "world-4-ai",
@@ -113,6 +124,7 @@
       "mutants": 3
     },
     {
+      "problemId": 52,
       "slug": "12-autonomous-agent-harness",
       "title": "Autonomous Agent Production Harness (Capstone)",
       "world": "world-4-ai",

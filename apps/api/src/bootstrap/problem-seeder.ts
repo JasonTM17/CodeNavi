@@ -25,12 +25,40 @@ const TRACK_SPECS: Array<{
     { dir: 'design-patterns', file: 'problem.json' },
 ];
 
+/**
+ * Slug to authoritatively stamped problemId for one track. `catalog.json` uses `slug`
+ * for most tracks and `id` for the SQL packs, so both are accepted; entries without a
+ * valid integer id are simply not registered here.
+ */
+function readStampedIds(trackDir: string): Map<string, number> {
+    const ids = new Map<string, number>();
+    const catalogPath = join(trackDir, 'catalog.json');
+    if (!existsSync(catalogPath)) return ids;
+    let catalog: any;
+    try {
+        catalog = JSON.parse(readFileSync(catalogPath, 'utf8'));
+    } catch {
+        return ids;
+    }
+    for (const entry of catalog?.problems ?? []) {
+        const slug = entry?.slug ?? entry?.id;
+        if (typeof slug === 'string' && Number.isSafeInteger(entry?.problemId)) ids.set(slug, entry.problemId);
+    }
+    return ids;
+}
+
 export function loadCatalogManifests(problemsDir: string): CatalogEntry[] {
-    const entries: CatalogEntry[] = [];
-    let problemId = 1;
+    // Pass 1: read every manifest plus the ids its track catalog stamps.
+    const scanned: Array<{
+        track: (typeof TRACK_SPECS)[number]['dir'];
+        slug: string;
+        manifest: any;
+        explicitId: number | null;
+    }> = [];
     for (const track of TRACK_SPECS) {
         const trackDir = join(problemsDir, track.dir);
         if (!existsSync(trackDir)) continue;
+        const idsBySlug = readStampedIds(trackDir);
         const folders = readdirSync(trackDir, { withFileTypes: true })
             .filter((d) => d.isDirectory() && /^\d{2}-/.test(d.name))
             .map((d) => d.name)
@@ -38,10 +66,34 @@ export function loadCatalogManifests(problemsDir: string): CatalogEntry[] {
         for (const slug of folders) {
             const filePath = join(trackDir, slug, track.file);
             if (!existsSync(filePath)) continue;
-            const raw = JSON.parse(readFileSync(filePath, 'utf8'));
-            const manifest = domain.validateManifest(raw);
-            entries.push({ problemId: problemId++, track: track.dir, slug, manifest });
+            const manifest = domain.validateManifest(JSON.parse(readFileSync(filePath, 'utf8')));
+            scanned.push({ track: track.dir, slug, manifest, explicitId: idsBySlug.get(slug) ?? null });
         }
+    }
+
+    // Pass 2: stamped ids are authoritative, so adding a level never renumbers a
+    // published one and orphaned records, bookmarks and revisions keep pointing at the
+    // same problem. Unstamped folders take the lowest free id, in scan order.
+    const entries: CatalogEntry[] = [];
+    const stamped = new Set<number>();
+    for (const found of scanned) if (found.explicitId !== null) stamped.add(found.explicitId);
+
+    const assigned = new Set<number>();
+    let nextFree = 1;
+    for (const found of scanned) {
+        let problemId = found.explicitId;
+        if (problemId === null) {
+            while (stamped.has(nextFree) || assigned.has(nextFree)) nextFree += 1;
+            problemId = nextFree;
+        }
+        if (!Number.isSafeInteger(problemId) || problemId < 1) {
+            throw new Error(`Invalid problemId for ${found.track}/${found.slug}`);
+        }
+        if (assigned.has(problemId)) {
+            throw new Error(`Duplicate problemId ${problemId} at ${found.track}/${found.slug}`);
+        }
+        assigned.add(problemId);
+        entries.push({ problemId, track: found.track, slug: found.slug, manifest: found.manifest });
     }
     return entries;
 }

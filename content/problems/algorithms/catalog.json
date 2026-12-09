@@ -3,6 +3,7 @@
   "count": 20,
   "problems": [
     {
+      "problemId": 1,
       "slug": "01-warehouse-totals",
       "title": "Tổng kiện hàng tại các kho",
       "mode": "stdin_stdout",
@@ -10,6 +11,7 @@
       "status": "draft-unverified"
     },
     {
+      "problemId": 2,
       "slug": "02-delivery-windows",
       "title": "Ghép lịch giao hàng",
       "mode": "stdin_stdout",
@@ -17,6 +19,7 @@
       "status": "draft-unverified"
     },
     {
+      "problemId": 3,
       "slug": "03-station-route",
       "title": "Đường đi trong mạng trạm",
       "mode": "stdin_stdout",
@@ -24,6 +27,7 @@
       "status": "draft-unverified"
     },
     {
+      "problemId": 4,
       "slug": "04-budget-selection",
       "title": "Chọn lô hàng theo ngân sách",
       "mode": "stdin_stdout",
@@ -31,6 +35,7 @@
       "status": "draft-unverified"
     },
     {
+      "problemId": 5,
       "slug": "05-pair-indices",
       "title": "Cặp giá trị đạt mục tiêu",
       "mode": "function",
@@ -38,6 +43,7 @@
       "status": "draft-unverified"
     },
     {
+      "problemId": 6,
       "slug": "06-unique-segment",
       "title": "Đoạn mã không lặp dài nhất",
       "mode": "function",
@@ -45,6 +51,7 @@
       "status": "draft-unverified"
     },
     {
+      "problemId": 7,
       "slug": "07-merge-sorted",
       "title": "Gộp hai dãy đã sắp",
       "mode": "function",
@@ -52,6 +59,7 @@
       "status": "draft-unverified"
     },
     {
+      "problemId": 8,
       "slug": "08-first-threshold",
       "title": "Tìm ngưỡng đầu tiên",
       "mode": "function",
@@ -59,6 +67,7 @@
       "status": "draft-unverified"
     },
     {
+      "problemId": 9,
       "slug": "09-code-groups",
       "title": "Nhóm mã cùng thành phần",
       "mode": "function",
@@ -66,6 +75,7 @@
       "status": "draft-unverified"
     },
     {
+      "problemId": 10,
       "slug": "10-map-regions",
       "title": "Đếm và đánh dấu vùng bản đồ",
       "mode": "function",
@@ -73,6 +83,7 @@
       "status": "draft-unverified"
     },
     {
+      "problemId": 11,
       "slug": "11-grid-cost",
       "title": "Chi phí đường trên lưới",
       "mode": "function",
@@ -80,6 +91,7 @@
       "status": "draft-unverified"
     },
     {
+      "problemId": 12,
       "slug": "12-bracket-tasks",
       "title": "Kiểm tra ngoặc nhiệm vụ",
       "mode": "function",
@@ -87,6 +99,7 @@
       "status": "draft-unverified"
     },
     {
+      "problemId": 13,
       "slug": "13-reverse-list",
       "title": "Đảo danh sách liên kết",
       "mode": "function",
@@ -94,6 +107,7 @@
       "status": "draft-unverified"
     },
     {
+      "problemId": 14,
       "slug": "14-merge-task-lists",
       "title": "Ghép danh sách công việc",
       "mode": "function",
@@ -101,6 +115,7 @@
       "status": "draft-unverified"
     },
     {
+      "problemId": 15,
       "slug": "15-route-tree-depth",
       "title": "Chiều sâu cây tuyến",
       "mode": "function",
@@ -108,6 +123,7 @@
       "status": "draft-unverified"
     },
     {
+      "problemId": 16,
       "slug": "16-level-order",
       "title": "Duyệt cây theo tầng",
       "mode": "function",
@@ -115,6 +131,7 @@
       "status": "draft-unverified"
     },
     {
+      "problemId": 17,
       "slug": "17-bounded-cache",
       "title": "Bộ nhớ đệm dung lượng giới hạn",
       "mode": "class_sequence",
@@ -122,6 +139,7 @@
       "status": "draft-unverified"
     },
     {
+      "problemId": 18,
       "slug": "18-minimum-queue",
       "title": "Hàng đợi có truy vấn nhỏ nhất",
       "mode": "class_sequence",
@@ -129,6 +147,7 @@
       "status": "draft-unverified"
     },
     {
+      "problemId": 19,
       "slug": "19-window-counter",
       "title": "Bộ đếm theo cửa sổ thời gian",
       "mode": "class_sequence",
@@ -136,6 +155,7 @@
       "status": "draft-unverified"
     },
     {
+      "problemId": 20,
       "slug": "20-prefix-directory",
       "title": "Danh bạ tiền tố",
       "mode": "class_sequence",

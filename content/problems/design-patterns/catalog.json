@@ -3,6 +3,7 @@
   "count": 15,
   "problems": [
     {
+      "problemId": 53,
       "slug": "01-factory-method-logistics",
       "title": "Factory Method: Điều phối vận tải đa phương thức",
       "mode": "design_pattern",
@@ -13,6 +14,7 @@
       "status": "certified-local"
     },
     {
+      "problemId": 54,
       "slug": "02-abstract-factory-cloud-kit",
       "title": "Abstract Factory: Bộ hạ tầng đa đám mây",
       "mode": "design_pattern",
@@ -23,6 +25,7 @@
       "status": "certified-local"
     },
     {
+      "problemId": 55,
       "slug": "03-builder-query-pipeline",
       "title": "Builder: Trình dựng truy vấn bất biến",
       "mode": "design_pattern",
@@ -33,6 +36,7 @@
       "status": "certified-local"
     },
     {
+      "problemId": 56,
       "slug": "04-prototype-sandbox-snapshot",
       "title": "Prototype: Nhân bản sâu môi trường sandbox",
       "mode": "design_pattern",
@@ -43,6 +47,7 @@
       "status": "certified-local"
     },
     {
+      "problemId": 57,
       "slug": "05-adapter-legacy-ledger",
       "title": "Adapter: Tích hợp sổ cái XML kế thừa",
       "mode": "design_pattern",
@@ -53,6 +58,7 @@
       "status": "certified-local"
     },
     {
+      "problemId": 58,
       "slug": "06-decorator-telemetry-stream",
       "title": "Decorator: Luồng dữ liệu Telemetry xếp lớp tùy ý",
       "mode": "design_pattern",
@@ -63,6 +69,7 @@
       "status": "certified-local"
     },
     {
+      "problemId": 59,
       "slug": "07-proxy-lazy-vault",
       "title": "Proxy: Kho bí mật khởi tạo trễ & kiểm soát truy cập",
       "mode": "design_pattern",
@@ -73,6 +80,7 @@
       "status": "certified-local"
     },
     {
+      "problemId": 60,
       "slug": "08-composite-org-permissions",
       "title": "Composite: Cây phân quyền và ngân sách tổ chức",
       "mode": "design_pattern",
@@ -83,6 +91,7 @@
       "status": "certified-local"
     },
     {
+      "problemId": 61,
       "slug": "09-facade-checkout-orchestrator",
       "title": "Facade: Điều phối thanh toán đa dịch vụ có hoàn tác",
       "mode": "design_pattern",
@@ -93,6 +102,7 @@
       "status": "certified-local"
     },
     {
+      "problemId": 62,
       "slug": "10-strategy-dynamic-pricing",
       "title": "Strategy: Động cơ tính giá linh hoạt",
       "mode": "design_pattern",
@@ -103,6 +113,7 @@
       "status": "certified-local"
     },
     {
+      "problemId": 63,
       "slug": "11-observer-market-ticker",
       "title": "Observer: Bảng giá thị trường an toàn khi hủy đăng ký giữa sự kiện",
       "mode": "design_pattern",
@@ -113,6 +124,7 @@
       "status": "certified-local"
     },
     {
+      "problemId": 64,
       "slug": "12-command-transactional-editor",
       "title": "Command: Trình soạn thảo giao dịch với Undo/Redo",
       "mode": "design_pattern",
@@ -123,6 +135,7 @@
       "status": "certified-local"
     },
     {
+      "problemId": 65,
       "slug": "13-state-order-lifecycle",
       "title": "State: Vòng đời đơn hàng với máy trạng thái đa hình",
       "mode": "design_pattern",
@@ -133,6 +146,7 @@
       "status": "certified-local"
     },
     {
+      "problemId": 66,
       "slug": "14-chain-middleware-guard",
       "title": "Chain of Responsibility: Đường ống Middleware bảo vệ API",
       "mode": "design_pattern",
@@ -143,6 +157,7 @@
       "status": "certified-local"
     },
     {
+      "problemId": 67,
       "slug": "15-circuit-breaker-resilience",
       "title": "Circuit Breaker: Bộ ngắt mạch bảo vệ dịch vụ thượng nguồn",
       "mode": "design_pattern",
