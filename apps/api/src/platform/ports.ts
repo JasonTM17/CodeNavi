@@ -107,6 +107,24 @@ export interface OidcPort {
 }
 
 /**
+ * Campaign manifest shapes. Declared in the shared kernel because the loader lives in
+ * `bootstrap/` while the consumer is a context, and ADR 0009 forbids a context from
+ * importing the wiring layer.
+ */
+export interface CampaignLevel {
+    levelId: string;
+    worldId: string;
+    chapterId: string;
+    isBoss: boolean;
+    pillar: string;
+}
+
+export interface CampaignManifest {
+    worlds: Array<{ id: string; maxStars: number }>;
+    levels: CampaignLevel[];
+}
+
+/**
  * What a runtime adapter needs from the process it runs inside: a place to
  * publish its capabilities. Adapters depend on this instead of the composition
  * root, so an executor can be started in its own container and register with a

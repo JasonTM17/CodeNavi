@@ -1,0 +1,76 @@
+{
+  "campaign": {
+    "worlds": [
+      { "id": "w1", "maxStars": 6 },
+      { "id": "w2", "maxStars": 6 }
+    ],
+    "levels": [
+      { "levelId": "w1-l01", "worldId": "w1", "chapterId": "w1-c01", "isBoss": false },
+      { "levelId": "w1-l02", "worldId": "w1", "chapterId": "w1-c01", "isBoss": true },
+      { "levelId": "w2-l01", "worldId": "w2", "chapterId": "w2-c01", "isBoss": false },
+      { "levelId": "w2-l02", "worldId": "w2", "chapterId": "w2-c01", "isBoss": true }
+    ]
+  },
+  "bestStarsByLevel": {
+    "w1-l01": 3,
+    "w1-l02": 2,
+    "w1-l02:hints": ["solution"],
+    "w2-l01": 0
+  },
+  "expected": {
+    "totals": {
+      "w1": { "earned": 4, "possible": 6, "cleared": 2, "levels": 2 },
+      "w2": { "earned": 0, "possible": 6, "cleared": 0, "levels": 2 }
+    },
+    "totalStars": 4,
+    "titleRank": "bronze",
+    "w2Unlocked": false,
+    "mapPosition": "w2-l01"
+  },
+  "unlockAtThreshold": {
+    "bestStarsByLevel": { "w1-l01": 3, "w1-l02": 2, "w1-l02:hints": ["nudge"] },
+    "w2Unlocked": true
+  },
+  "capCases": [
+    { "engineStars": 3, "hints": [], "expected": 3 },
+    { "engineStars": 3, "hints": ["nudge"], "expected": 3 },
+    { "engineStars": 3, "hints": ["nudge", "diagram"], "expected": 3 },
+    { "engineStars": 3, "hints": ["nudge", "diagram", "solution"], "expected": 1 },
+    { "engineStars": 1, "hints": ["solution"], "expected": 1 },
+    { "engineStars": 0, "hints": ["solution"], "expected": 0 },
+    { "engineStars": 9, "hints": [], "expected": 3 }
+  ],
+  "timeCases": [
+    { "iso": "2026-06-30T16:59:00Z", "dayKey": "2026-06-30" },
+    { "iso": "2026-06-30T17:00:00Z", "dayKey": "2026-07-01" },
+    { "iso": "2026-01-01T00:00:00Z", "weekKey": "2026-W01" },
+    { "iso": "2025-12-28T00:00:00Z", "weekKey": "2025-W52" },
+    { "iso": "2025-12-31T00:00:00Z", "weekKey": "2026-W01" }
+  ],
+  "weekly": {
+    "now": "2026-01-02T02:00:00Z",
+    "records": [
+      { "uid": 7, "levelId": "w1-l01", "stars": 3, "weekKey": "2026-W01" },
+      { "uid": 7, "levelId": "w1-l01", "stars": 3, "weekKey": "2026-W01" },
+      { "uid": 7, "levelId": "w1-l02", "stars": 2, "isBoss": true, "weekKey": "2026-W01" },
+      { "uid": 7, "levelId": "w2-l01", "stars": 3, "weekKey": "2025-W52" }
+    ],
+    "expectedPoints": 7
+  },
+  "titleBoundaries": [
+    { "stars": 0, "rank": "bronze" },
+    { "stars": 19, "rank": "bronze" },
+    { "stars": 20, "rank": "silver" },
+    { "stars": 44, "rank": "silver" },
+    { "stars": 45, "rank": "gold" },
+    { "stars": 74, "rank": "gold" },
+    { "stars": 75, "rank": "platinum" },
+    { "stars": 109, "rank": "platinum" },
+    { "stars": 110, "rank": "diamond" },
+    { "stars": 149, "rank": "diamond" },
+    { "stars": 150, "rank": "master" },
+    { "stars": 184, "rank": "master" },
+    { "stars": 185, "rank": "grandmaster" },
+    { "stars": 999, "rank": "grandmaster" }
+  ]
+}

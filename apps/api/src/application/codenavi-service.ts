@@ -8,6 +8,8 @@ import { SubmissionContext } from '../contexts/submission/submission-context.ts'
 import { JudgingContext } from '../contexts/judging/judging-context.ts';
 import { LeaderboardService } from '../contexts/leaderboard/leaderboard-service.ts';
 import { ContestContext } from '../contexts/contest/contest-context.ts';
+import { GameContext } from '../contexts/game/game-context.ts';
+import { campaignFromCatalogs } from '../bootstrap/campaign-catalog.ts';
 
 export interface CoreConfig {
     worker?: boolean;
@@ -15,6 +17,8 @@ export interface CoreConfig {
     leaseMs?: number;
     maxPending?: number;
     maxPendingPerUser?: number;
+    /** Content catalog root, used to derive the campaign manifest for the game projections. */
+    problemsDir?: string;
 }
 
 const date = () => new Date();
@@ -54,6 +58,7 @@ export class CodeNaviService {
     private readonly submissionContext: SubmissionContext;
     private readonly judgingContext: JudgingContext;
     private readonly leaderboardContext: LeaderboardService;
+    private readonly gameContext: GameContext;
     private readonly contestContext: ContestContext;
 
     /**
@@ -120,6 +125,10 @@ export class CodeNaviService {
             activeRevision: (domainId, problemId) => this.authoringContext.activeRevision(domainId, problemId),
             records: this.submissionContext.records,
             log: (domainId, uid, action, subject) => this.auditContext.log(domainId, uid, action, subject),
+        });
+        this.gameContext = new GameContext({
+            records: this.submissionContext.records,
+            campaign: () => (config.problemsDir ? campaignFromCatalogs(config.problemsDir) : { worlds: [], levels: [] }),
         });
         this.audit = this.auditContext.audit;
         this.problems = this.catalogContext.problems;
@@ -334,6 +343,15 @@ export class CodeNaviService {
 
     async progress(domainId: string, uid: number, problemId: number) {
         return this.leaderboardContext.progress(domainId, uid, problemId);
+    }
+
+    /** Campaign projections. Read-only replay of finished records through the progression spine. */
+    async gameProfile(domainId: string, user: AuthUser) {
+        return this.gameContext.profile(domainId, user);
+    }
+
+    async gameMap(domainId: string, user: AuthUser) {
+        return this.gameContext.map(domainId, user);
     }
 
     async bestStars(domainId: string, uid: number, problemId: number) {

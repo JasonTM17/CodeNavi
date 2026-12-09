@@ -22,6 +22,7 @@ import { handleContestHttpApi } from './contexts/contest/http.ts';
 import { handleCatalogApi } from './contexts/catalog/http.ts';
 import { handleSubmissionApi } from './contexts/submission/http.ts';
 import { handleAuthoringApi } from './contexts/authoring/http.ts';
+import { handleGameApi } from './contexts/game/http.ts';
 
 export interface AppOptions {
     store?: Store;
@@ -72,6 +73,7 @@ const API_ROUTES = [
     handleCatalogApi,
     handleSubmissionApi,
     handleAuthoringApi,
+    handleGameApi,
 ];
 
 const SPA_ROUTES: RegExp[] = [
@@ -103,6 +105,7 @@ export function createApp(options: AppOptions = {}) {
         leaseMs: options.leaseMs ?? 30000,
         maxPending: options.maxPending ?? 1000,
         maxPendingPerUser: options.maxPendingPerUser ?? 10,
+        problemsDir,
     });
 
     const devResetOutbox: Array<{ username: string; token: string }> = [];
