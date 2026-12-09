@@ -81,7 +81,7 @@ export interface IdentityPort {
     changePassword(domainId: string, uid: number, currentPassword: string, newPassword: string): Promise<unknown>;
     requestPasswordReset(domainId: string, input: any): Promise<unknown>;
     resetPassword(domainId: string, token: string, password: string): Promise<unknown>;
-    getEmailStatus(domainId: string, uid: number): Promise<unknown>;
+    getEmailStatus(domainId: string, uid: number): Promise<{ email: string | null; verified: boolean }>;
     updateEmail(domainId: string, uid: number, input: any): Promise<unknown>;
     requestEmailVerification(domainId: string, uid: number): Promise<{ deliverable: boolean }>;
     verifyEmail(domainId: string, token: string): Promise<unknown>;

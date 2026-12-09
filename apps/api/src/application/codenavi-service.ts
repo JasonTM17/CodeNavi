@@ -25,6 +25,8 @@ const date = () => new Date();
 
 
 export class CodeNaviService {
+    public gameRuns: CollectionLike<any>;
+    public gameHintUnlocks: CollectionLike<any>;
     public capabilities: Map<string, Executor>;
     public controllers: Map<string, AbortController>;
     public revisions: CollectionLike<any>;
@@ -126,7 +128,7 @@ export class CodeNaviService {
             records: this.submissionContext.records,
             log: (domainId, uid, action, subject) => this.auditContext.log(domainId, uid, action, subject),
         });
-        this.gameContext = new GameContext({
+        this.gameContext = new GameContext(store, {
             records: this.submissionContext.records,
             campaign: () => (config.problemsDir ? campaignFromCatalogs(config.problemsDir) : { worlds: [], levels: [] }),
         });
@@ -147,6 +149,8 @@ export class CodeNaviService {
         this.contests = this.contestContext.contests;
         this.contestRegistrations = this.contestContext.contestRegistrations;
         this.contestClarifications = this.contestContext.contestClarifications;
+        this.gameRuns = this.gameContext.gameRuns;
+        this.gameHintUnlocks = this.gameContext.gameHintUnlocks;
     }
 
     async initialize() {
@@ -158,6 +162,7 @@ export class CodeNaviService {
             this.judgingContext.createIndexes(),
             this.leaderboardContext.createIndexes(),
             this.contestContext.createIndexes(),
+            this.gameContext.createIndexes(),
         ]);
 
         await this.judgingContext.start();
@@ -352,6 +357,18 @@ export class CodeNaviService {
 
     async gameMap(domainId: string, user: AuthUser) {
         return this.gameContext.map(domainId, user);
+    }
+
+    async gameReserveRun(domainId: string, uid: number, levelId: string, topology: string) {
+        return this.gameContext.reserveRun(domainId, uid, levelId, topology);
+    }
+
+    async gameReleaseRun(domainId: string, uid: number, levelId: string, topology: string) {
+        return this.gameContext.releaseRun(domainId, uid, levelId, topology);
+    }
+
+    async gameOpenHint(domainId: string, uid: number, levelId: string, tier: string) {
+        return this.gameContext.openHint(domainId, uid, levelId, tier);
     }
 
     async bestStars(domainId: string, uid: number, problemId: number) {

@@ -42,6 +42,8 @@ migrating exactly its rows into its own database.
 | `codenavi.auth.emailtokens` | identity | Single-use email-verification tokens, HMAC-hashed | TTL `{expiresAt:1}` with `expireAfterSeconds:0` |
 | `codenavi.auth.externals` | identity | Links an external identity (OIDC provider + subject) to a local account | `_id` is the deterministic provider/subject link key, so a link cannot be created twice |
 | `codenavi.auth.oidcstates` | identity | Authorization-code `state`/nonce records, bound to the initiating session | TTL `{expiresAt:1}` with `expireAfterSeconds:0` |
+| `codenavi.game.runs` | game | One row per distinct design run per Vietnam day; the daily budget and the free re-run are both derived from it | `_id` is `domain:uid:dayKey:designDigest`, so a replay collides instead of consuming budget; `{domainId:1, uid:1, dayKey:1}` |
+| `codenavi.game.hintunlocks` | game | Which hint tiers a player opened per level - the one progression fact no record replay can reconstruct | unique `{domainId:1, uid:1, levelId:1, tier:1}` |
 
 `codenavi.contest_registrations` (underscore) appears in no row above and has no writer left anywhere in
 the tree: it belonged to the pre-standalone contest module that ADR 0009's reachability gate found and the

@@ -261,9 +261,15 @@ test('the live datastore footprint is single-owner, declared and consistently na
     assert.deepEqual(failures, [], `gate violations:\n${failures.join('\n')}`);
     assert.equal(collections, owned, `${owned} declared owner(s) but ${collections} opened by a context`);
     assert.ok(owned >= 15, `expected a substantial datastore footprint, saw ${owned}`);
-    const contexts = new Set(['identity', 'catalog', 'authoring', 'submission', 'judging', 'leaderboard', 'contest', 'audit']);
+    // Derived from the tree, so adding a bounded context cannot silently retire this assertion.
+    const contexts = new Set(
+        readdirSync(new URL('../../apps/api/src/contexts', import.meta.url), { withFileTypes: true })
+            .filter((entry) => entry.isDirectory())
+            .map((entry) => entry.name),
+    );
+    assert.ok(contexts.size >= 8, `expected at least the eight shipped contexts, found ${[...contexts].join(', ')}`);
     for (const entry of DATA_OWNERSHIP) {
-        assert.ok(contexts.has(entry.owner), `${entry.collection} must be owned by one of the eight bounded contexts`);
+        assert.ok(contexts.has(entry.owner), `${entry.collection} must be owned by a real bounded context (${[...contexts].sort().join(', ')})`);
         const native = ['problems', 'bookmarks', 'records', 'tasks', 'record.histories'].includes(entry.collection);
         assert.equal(!!entry.lineage, native, `${entry.collection} lineage flag must match the native Hydro shapes`);
         if (entry.collection.startsWith('codenavi.')) {

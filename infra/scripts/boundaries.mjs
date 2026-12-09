@@ -255,6 +255,8 @@ const DATA_OWNERSHIP = [
     { collection: 'codenavi.auth.emailtokens', owner: 'identity' },
     { collection: 'codenavi.auth.externals', owner: 'identity' },
     { collection: 'codenavi.auth.oidcstates', owner: 'identity' },
+    { collection: 'codenavi.game.runs', owner: 'game' },
+    { collection: 'codenavi.game.hintunlocks', owner: 'game' },
     { collection: 'codenavi.contests', owner: 'contest' },
     { collection: 'codenavi.contest.registrations', owner: 'contest' },
     { collection: 'codenavi.contest.clarifications', owner: 'contest' },
