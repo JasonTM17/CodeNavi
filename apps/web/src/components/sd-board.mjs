@@ -7,8 +7,8 @@ import {
     starGlyphs,
     stringifyJson,
     validateLocalTopology,
-} from '../../core/state.mjs';
-import { el, svgEl } from '../../core/dom.mjs';
+} from '../core/state.mjs';
+import { el, svgEl } from '../core/dom.mjs';
 import {
     SYSDESIGN_CATALOG,
     CATALOG_BY_TYPE,
@@ -19,8 +19,8 @@ import {
     CONFIG_LABELS,
     RETRY_OPTION_LABELS,
     SHARD_QUALITY_LABELS,
-} from './sysdesign-catalog.mjs';
-import { createSysDesignResults } from './sysdesign-results.mjs';
+} from '../domain/sysdesign.mjs';
+import { createSysDesignResults } from './sd-verdict.mjs';
 
 // Public API compat: workspace-view.mjs only imports createSysDesignWorkbench,
 // but the catalog data used to live here — keep re-exporting it.

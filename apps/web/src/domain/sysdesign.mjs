@@ -1,6 +1,6 @@
 /**
  * Phase 06 split: static SysDesign component catalog + crash diagnoses + i18n label maps.
- * Pure data module — no DOM access. Re-exported by sysdesign-canvas.mjs for API compat.
+ * Pure data module — no DOM access. Consumed by apps/web/src/components/sd-board.mjs and the game views.
  */
 
 export const SYSDESIGN_CATALOG = Object.freeze([

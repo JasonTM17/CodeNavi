@@ -192,16 +192,6 @@ const RULES = [
 const EXCEPTIONS = [
     {
         from: 'apps/web/src/features/workspace/workspace-view.mjs',
-        to: 'apps/web/src/features/system-design/sysdesign-canvas',
-        rule: 'web-feature-no-siblings',
-        reason:
-            'workspace is the practice shell and the only module that knows a problem track; the ' +
-            'editor is loaded lazily per track, so hoisting it behind a registry would pull every ' +
-            'track bundle onto every problem page. Remove by inverting to a self-registering editor ' +
-            'contract once track payloads are code-split.',
-    },
-    {
-        from: 'apps/web/src/features/workspace/workspace-view.mjs',
         to: 'apps/web/src/features/design-patterns/pattern-studio',
         rule: 'web-feature-no-siblings',
         reason: 'same practice-shell rationale as the system-design editor above.',

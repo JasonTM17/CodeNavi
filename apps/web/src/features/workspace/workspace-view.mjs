@@ -36,7 +36,7 @@ import { createSplitPane } from '../../components/split-pane.mjs';
 
 import { diffView, sampleChips, outputsMatch } from '../../components/diff-view.mjs';
 
-import { createSysDesignWorkbench } from '../system-design/sysdesign-canvas.mjs';
+import { createSysDesignWorkbench } from '../../components/sd-board.mjs';
 
 import { createPatternBlueprint, renderPatternVerdict } from '../design-patterns/pattern-studio.mjs';
 

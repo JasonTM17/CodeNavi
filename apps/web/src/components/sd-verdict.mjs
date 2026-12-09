@@ -1,11 +1,11 @@
 /**
  * Phase 06 split: SysDesign simulation results (verdict banners, KPIs,
  * timeline player + sparklines, wave table). Rendering only — all topology
- * state lives in sysdesign-canvas.mjs and is passed in through the ctx object.
+ * state lives in apps/web/src/components/sd-board.mjs and is passed in through the ctx object.
  */
-import { el, svgEl, showTable, selfCleaningInterval } from '../../core/dom.mjs';
-import { computeTopologyCost, starGlyphs } from '../../core/state.mjs';
-import { diagnoseSysDesignReason } from './sysdesign-catalog.mjs';
+import { el, svgEl, showTable, selfCleaningInterval } from '../core/dom.mjs';
+import { computeTopologyCost, starGlyphs } from '../core/state.mjs';
+import { diagnoseSysDesignReason } from '../domain/sysdesign.mjs';
 
 export function createSysDesignResults(ctx) {
     // ctx: { t, getLocale, getTopology, setPreview, refresh, updateBudget, selectNode, sla }
