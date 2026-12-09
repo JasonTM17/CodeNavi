@@ -107,6 +107,18 @@ const routes = [
         load: () => import('./features/authoring/author-view.mjs').then((mod) => mod.renderAuthorView(main)),
     },
     {
+        pattern: /^\/game$/,
+        nav: 'contests',
+        title: () => t('Chiến dịch System Design — CodeNavi', 'System Design campaign — CodeNavi'),
+        load: () => import('./features/game/game-view.mjs').then((mod) => mod.renderGameMapView(main)),
+    },
+    {
+        pattern: /^\/game\/level\/(\d+)$/,
+        nav: 'contests',
+        title: () => t('Giữ hệ thống không sập — CodeNavi', 'Keep it standing — CodeNavi'),
+        load: (m) => import('./features/game/level-view.mjs').then((mod) => mod.renderGameLevelView(main, m[1])),
+    },
+    {
         pattern: /^\/?$/,
         nav: 'practice',
         title: 'CodeNavi',

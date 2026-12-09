@@ -89,6 +89,8 @@ const SPA_ROUTES: RegExp[] = [
     /^\/codenavi\/author$/,
     /^\/codenavi\/history$/,
     /^\/codenavi\/account$/,
+    /^\/codenavi\/game$/,
+    /^\/codenavi\/game\/level\/\d+$/,
 ];
 
 export function createApp(options: AppOptions = {}) {

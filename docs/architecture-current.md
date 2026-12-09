@@ -127,11 +127,14 @@ exempt only when they declare `<!-- layout: historical -->`, so documentation ca
 describing a layout the code no longer has.
 
 The browser app mirrors the same taxonomy: `apps/web/src/features/` has one directory per
-bounded context, and the shared layers sit beside it as siblings — `core/` (infrastructure:
-DOM, i18n, api, state), `components/` (UI rendered by more than one feature, e.g.
-`profile-strip.mjs`) and `domain/` (pure client rules, e.g. `engagement.mjs`). A module used
-by two features must live in `components/` or `domain/`, because `web-feature-no-siblings`
-forbids one feature importing another.
+bounded context (now including `game/`, the campaign map and level views), and the shared layers
+sit beside it as siblings — `core/` (infrastructure: DOM, i18n, api, state), `components/` (UI
+rendered by more than one feature, e.g. `profile-strip.mjs`, `sd-board.mjs`, `sd-verdict.mjs`) and
+`domain/` (pure client rules, e.g. `engagement.mjs`, `sysdesign.mjs`, `progression.mjs`). A module
+used by two features must live in `components/` or `domain/`, because `web-feature-no-siblings`
+forbids one feature importing another. Hoisting the system-design board out of
+`features/system-design/` removed the workspace edge that needed an exemption, so the gate now
+carries one documented exception instead of two.
 
 ## Key current properties
 

@@ -4,7 +4,7 @@ import type { ApiContext, ApiRouteHandler } from '../../transport/api-context.ts
 const require = createRequire(import.meta.url);
 const domain = require('../../domain/validation.cjs');
 
-const RUN_FIELDS = ['levelId', 'topology', 'revisionId'];
+const RUN_FIELDS = ['levelId', 'topology', 'revisionId', 'runtimeId', 'idempotencyKey'];
 const HINT_FIELDS = ['levelId', 'tier'];
 
 /**
@@ -14,6 +14,10 @@ const HINT_FIELDS = ['levelId', 'tier'];
  * require a verified email, while the map and level statements stay readable to everyone.
  */
 async function requireVerifiedEmail(ctx: ApiContext) {
+    // devLocal synthesises an identity that owns no account row, so it can never hold a verified
+    // email; the boot guard already refuses CODENAVI_DEV_LOCAL in production, which is what makes
+    // this exemption dev-only rather than a hole. Everything else must verify.
+    if (ctx.devLocal) return;
     const status = await ctx.auth.getEmailStatus(ctx.domainId, ctx.user.id);
     if (!status?.verified) domain.fail('EMAIL_VERIFICATION_REQUIRED', 403);
 }
@@ -51,7 +55,9 @@ export const handleGameApi: ApiRouteHandler = async (ctx: ApiContext) => {
             const result = await ctx.service.submit(ctx.domainId, ctx.user.id, 'submit', {
                 problemId: body.levelId,
                 revisionId: body.revisionId,
+                runtimeId: body.runtimeId,
                 source: body.topology,
+                ...(body.idempotencyKey ? { idempotencyKey: body.idempotencyKey } : {}),
             });
             ctx.sendJson(202, { ...result, quota: { counted: reservation.counted, runsUsed: reservation.runsUsed, limit: reservation.limit } });
         } catch (error) {

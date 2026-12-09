@@ -69,11 +69,22 @@ export function createSysDesignResults(ctx) {
                 );
             } else {
                 const reason = record.reasonCode || preview.waves?.find((w) => !w.passed)?.reasonCode || 'SLA_LATENCY_EXCEEDED';
+                // The numbers come from the engine's per-node load, not from decoration: a player
+                // has to see "received 600 req/s against a 500 req/s ceiling" to know what to fix.
+                const load = Array.isArray(preview.nodeLoad) ? preview.nodeLoad : [];
+                const failing = load.find((node) => node.overloaded) || load.find((node) => node.nodeId === preview.bottleneckNodeId);
+                const numeric = failing
+                    ? t(
+                          `${failing.nodeId}: nhận ${failing.peakRps} req/s, chịu được ${failing.capacityRps} req/s · rơi ${failing.droppedRpsTotal} req/s`,
+                          `${failing.nodeId}: received ${failing.peakRps} req/s, capacity ${failing.capacityRps} req/s · dropped ${failing.droppedRpsTotal} req/s`,
+                      )
+                    : '';
                 nodes.push(
                     el('div', { class: 'cn-sd-verdict-banner crashed' }, [
                         el('div', { class: 'cn-sd-stamp crashed', text: 'CRASHED' }),
                         el('div', {}, [
                             el('strong', { text: reason }),
+                            numeric ? el('p', { class: 'cn-sd-crash-numbers', 'data-testid': 'crash-reason', text: numeric }) : null,
                             el('p', { text: diagnoseSysDesignReason(reason, getLocale()) }),
                             preview.bottleneckNodeId
                                 ? el('button', {

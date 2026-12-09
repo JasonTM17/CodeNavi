@@ -27,7 +27,8 @@
     "test:sysdesign:golden": "node infra/scripts/golden-vectors.mjs && node --test tests/sysdesign/golden.test.ts",
     "oracle:sysdesign": "node infra/scripts/sysdesign-oracle.mjs",
     "content:campaign": "node infra/scripts/content-campaign.mjs",
-    "content:certify": "node infra/scripts/content-campaign.mjs --check && node infra/scripts/content-certify.mjs"
+    "content:certify": "node infra/scripts/content-campaign.mjs --check && node infra/scripts/content-certify.mjs",
+    "test:game:browser": "node tests/e2e/game-browser.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

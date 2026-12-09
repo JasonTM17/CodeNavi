@@ -5,6 +5,43 @@ import { GameContext } from '../../apps/api/src/contexts/game/game-context.ts';
 import { MemoryStore } from '../../apps/api/src/platform/store.ts';
 
 const DAY_MS = 86400000;
+
+/** Minimal cookie+CSRF client so one test can walk a real account lifecycle. */
+class ClientJar {
+    cookie = '';
+    csrfToken = '';
+    origin: string;
+
+    constructor(origin: string) {
+        this.origin = origin;
+    }
+
+    async req(method: string, path: string, body?: unknown) {
+        const headers: Record<string, string> = {};
+        if (this.cookie) headers.Cookie = this.cookie;
+        let payload: string | undefined;
+        if (method === 'POST') {
+            headers.Origin = this.origin;
+            headers['Content-Type'] = 'application/json';
+            if (this.csrfToken) headers['X-CodeNavi-CSRF'] = this.csrfToken;
+            payload = JSON.stringify(body ?? {});
+        }
+        const res = await fetch(`${this.origin}${path}`, { method, headers, body: payload, redirect: 'manual' });
+        const setCookie = res.headers.get('set-cookie');
+        if (setCookie) this.cookie = setCookie.split(';')[0];
+        const text = await res.text();
+        let json: any = null;
+        try { json = JSON.parse(text); } catch {}
+        return { status: res.status, json, text };
+    }
+
+    async session() {
+        const res = await this.req('GET', '/codenavi/api/v1/session');
+        this.csrfToken = res.json.csrfToken;
+        return res.json;
+    }
+}
+
 const campaign = {
     worlds: [{ id: 'world-1-surge', maxStars: 9 }],
     levels: [
@@ -92,31 +129,79 @@ test('hint unlocking is idempotent and the solution tier caps the level at one s
     await assert.rejects(() => game.openHint('default', 13, '41', 'answer', now), { code: 'INVALID_HINT_TIER' });
 });
 
-test('runs and hints need a verified email while the map stays public', async () => {
-    const app = createApp({ devLocal: true, port: 0, worker: false });
+test('runs and hints require a verified email on a real account, while the map stays public', async () => {
+    const delivered: Array<{ username: string; email: string; token: string }> = [];
+    const app = createApp({
+        store: new MemoryStore(),
+        devLocal: false,
+        port: 0,
+        worker: false,
+        seedProblems: true,
+        sessionSecret: 'x'.repeat(32),
+        emailVerificationDelivery: async (_d: string, username: string, email: string, token: string) => {
+            delivered.push({ username, email, token });
+        },
+    });
     const info = await app.start();
+    const jar = new ClientJar(info.origin);
     try {
-        const sessionRes = await fetch(`${info.origin}/codenavi/api/v1/session`);
-        const session: any = await sessionRes.json();
-        const cookie = (sessionRes.headers.get('set-cookie') || '').split(';')[0];
-        const headers = { 'Content-Type': 'application/json', Origin: info.origin, Cookie: cookie, 'X-CodeNavi-CSRF': session.csrfToken };
-        const run = await fetch(`${info.origin}/codenavi/api/v1/game/runs`, {
-            method: 'POST',
-            headers,
-            body: JSON.stringify({ levelId: 41, topology: '{"nodes":[],"edges":[]}' }),
+        await jar.session();
+        const reg = await jar.req('POST', '/codenavi/api/v1/auth/register', {
+            username: 'campaign-runner',
+            password: 'a long enough passphrase',
+            email: 'runner@example.test',
         });
-        assert.equal(run.status, 403, 'a dev session without a verified email cannot spend runs');
-        assert.equal((await run.json()).error.code, 'EMAIL_VERIFICATION_REQUIRED');
+        assert.equal(reg.status, 201);
+        jar.csrfToken = reg.json.csrfToken;
 
-        const hint = await fetch(`${info.origin}/codenavi/api/v1/game/hints`, {
-            method: 'POST',
-            headers,
-            body: JSON.stringify({ levelId: 41, tier: 'nudge' }),
+        const map = await jar.req('GET', '/codenavi/api/v1/game/map');
+        assert.equal(map.status, 200, 'an unverified account still reads the map');
+
+        const blocked = await jar.req('POST', '/codenavi/api/v1/game/runs', {
+            levelId: 41,
+            topology: '{"nodes":[],"edges":[]}',
+            runtimeId: 'sysdesign_sim',
         });
-        assert.equal(hint.status, 403);
+        assert.equal(blocked.status, 403);
+        assert.equal(blocked.json.error.code, 'EMAIL_VERIFICATION_REQUIRED');
 
-        const map = await fetch(`${info.origin}/codenavi/api/v1/game/map`);
-        assert.equal(map.status, 200, 'reading the map never requires verification');
+        const hintBlocked = await jar.req('POST', '/codenavi/api/v1/game/hints', { levelId: 41, tier: 'nudge' });
+        assert.equal(hintBlocked.status, 403);
+
+        await jar.req('POST', '/codenavi/api/v1/auth/email/verify/request', {});
+        assert.equal(delivered.length, 1, 'the verification hook delivered a token');
+        const verified = await jar.req('POST', '/codenavi/api/v1/auth/email/verify', { token: delivered[0].token });
+        assert.equal(verified.status, 200);
+
+        const levelDoc = await jar.req('GET', '/codenavi/api/v1/problems/41');
+        assert.equal(levelDoc.status, 200, JSON.stringify(levelDoc.json));
+        const topology = JSON.stringify({ nodes: [{ id: 'ingress', type: 'client_ingress' }], edges: [] });
+        const allowed = await jar.req('POST', '/codenavi/api/v1/game/runs', {
+            levelId: 41,
+            topology,
+            runtimeId: (levelDoc.json.runtimes || ['sysdesign_sim'])[0],
+            revisionId: levelDoc.json.revisionId,
+            idempotencyKey: 'verified-run-1',
+        });
+        assert.equal(allowed.status, 202, JSON.stringify(allowed.json));
+        assert.equal(allowed.json.quota.counted, true);
+        assert.equal(allowed.json.quota.runsUsed, 1);
+
+        const rerun = await jar.req('POST', '/codenavi/api/v1/game/runs', {
+            levelId: 41,
+            topology,
+            runtimeId: (levelDoc.json.runtimes || ['sysdesign_sim'])[0],
+            revisionId: levelDoc.json.revisionId,
+            idempotencyKey: 'verified-run-2',
+        });
+        assert.equal(rerun.status, 202);
+        assert.equal(rerun.json.quota.counted, false, 'the same design on the same day is free');
+
+        const hint = await jar.req('POST', '/codenavi/api/v1/game/hints', { levelId: 41, tier: 'solution' });
+        assert.equal(hint.status, 200);
+        assert.equal(hint.json.capped, true);
+        const profile = await jar.req('GET', '/codenavi/api/v1/game/profile');
+        assert.equal(profile.status, 200);
     } finally {
         await app.close();
     }
