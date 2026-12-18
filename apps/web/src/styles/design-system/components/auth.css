@@ -19,3 +19,6 @@
 .cn-auth-card .cn-input {
   min-height: 2.75rem;
 }
+.cn-muted {
+  color: var(--muted);
+}

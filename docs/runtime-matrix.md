@@ -8,6 +8,21 @@
 > `packages/judge-*`, `deploy/codenavi/` → `infra/docker/`,
 > `scripts/codenavi/platform-integration.mjs` → `infra/scripts/mongo-integration.mjs`.
 
+## Certification tooling theo cây nguồn hiện tại
+
+Phần này mô tả entry point hiện tại; bảng trạng thái ngày 28/11/2026 bên dưới là snapshot lịch sử, không phải evidence mới cho integration HEAD.
+
+| Gate | Entry point và đường dẫn hiện tại | Evidence chỉ được chấp nhận khi | Trạng thái trong integration port |
+|---|---|---|---|
+| Algorithm | `npm run certify:algorithm:local` → `tests/algorithm/live-matrix.ts`; catalog `content/problems/algorithms`; workspace `apps/api`, `apps/web`, `packages/judge-*` | GoJudge Linux thực tế pass, exact commit sạch, runtime image digest và SHA-256 của `algorithm-evidence.json` khớp | **NOT_RUN**; chỉ syntax/static contract pass |
+| Design Pattern | `npm run certify:pattern:local` → `tests/patterns/gojudge-matrix.ts`; catalog `content/problems/design-patterns` | 15 đề × 4 runtime: 60 reference submit AC, 60 reference run AC, 120 mutant WA; resource/cancellation pass; seccomp và symlink-escape evidence hợp lệ | **NOT_RUN**; fixture/static assumptions được test, chưa chạy GoJudge |
+| SQL | `npm run certify:sql:local` → `workers/sql/src/codenavi_sql/cli.py`; catalog `content/problems/sql` | Native + 20/20 catalog cho từng dialect, source tree verified trước/sau, parallelism 1–4, evidence và digest khớp; bind mount Linux mode 700 | **NOT_RUN**; fail-closed trên Windows, chưa build/start container |
+| Tổng hợp | `npm run certify:judges:local` | Chạy SQL → Pattern → Algorithm rồi probe đủ 11 capability qua `/codenavi/api/v1/capabilities` | **NOT_RUN**; thứ tự và payload được static test |
+
+Với SQL, `sql-content-evidence.json` chứng minh local catalog gate 20/20; runtime hiện tại chỉ validate native `sql-evidence.json` qua `CODENAVI_SQL_CERT` và `CODENAVI_SQL_EVIDENCE_SHA256`. Integration không thêm một env reader content không tồn tại chỉ để giống tài liệu cũ.
+
+Các script certification từ chối worktree bẩn và yêu cầu exact 40-hex commit. `CODENAVI_PATTERN_MATRIX_DRY_RUN=1` chỉ bỏ điều kiện commit/evidence-write trong matrix Pattern; nó vẫn tạo client, inspect sandbox và chạy các execution nên **không phải runner-free dry-run**. Compose được render bằng `docker compose ... config` với env tạm trong phase tĩnh; lệnh này không phải bằng chứng container healthy.
+
 ## Trạng thái tại ngày 28/11/2026
 
 CodeNavi hiện vận hành theo ma trận **4 trụ cột / 7 runtime IDs** (`cpp`, `python`, `java`, `javascript`, `postgresql`, `mysql`, `sysdesign_sim`) và **6 execution modes** (`stdin_stdout`, `function`, `class_sequence`, `sql_query`, `system_design`, `design_pattern`).

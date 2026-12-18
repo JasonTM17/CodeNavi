@@ -28,7 +28,11 @@
     "oracle:sysdesign": "node infra/scripts/sysdesign-oracle.mjs",
     "content:campaign": "node infra/scripts/content-campaign.mjs",
     "content:certify": "node infra/scripts/content-campaign.mjs --check && node infra/scripts/content-certify.mjs",
-    "test:game:browser": "node tests/e2e/game-browser.mjs"
+    "test:game:browser": "node tests/e2e/game-browser.mjs",
+    "certify:algorithm:local": "node infra/scripts/certify-local-algorithm.mjs",
+    "certify:sql:local": "node infra/scripts/certify-local-sql.mjs",
+    "certify:pattern:local": "node infra/scripts/certify-local-pattern.mjs",
+    "certify:judges:local": "node infra/scripts/certify-local-judges.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

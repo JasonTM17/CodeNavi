@@ -1,0 +1,138 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { PATTERN_RUNTIMES } from '../../packages/judge-patterns/src/types.ts';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const read = (path) => readFileSync(resolve(root, path), 'utf8');
+const algorithm = read('infra/scripts/certify-local-algorithm.mjs');
+const pattern = read('infra/scripts/certify-local-pattern.mjs');
+const sql = read('infra/scripts/certify-local-sql.mjs');
+const judges = read('infra/scripts/certify-local-judges.mjs');
+const matrix = read('tests/patterns/gojudge-matrix.ts');
+
+test('algorithm and pattern certification use current workspace links and project-scoped Docker resources', () => {
+    for (const [name, script] of [['algorithm', algorithm], ['pattern', pattern]]) {
+        assert.match(script, /algorithm: '\/work\/packages\/judge-algorithm'/, name);
+        assert.match(script, /api: '\/work\/apps\/api'/, name);
+        assert.match(script, /web: '\/work\/apps\/web'/, name);
+        assert.match(script, /patterns: '\/work\/packages\/judge-patterns'/, name);
+        assert.match(script, /sysdesign: '\/work\/packages\/judge-sysdesign'/, name);
+        assert.doesNotMatch(script, /backend: '\/work\/backend'|frontend: '\/work\/frontend'/, name);
+        assert.match(script, /const sandboxImage = `\$\{project\}-sandbox`/, name);
+        assert.match(script, /const network = `\$\{project\}_control`/, name);
+        assert.doesNotMatch(script, /['"]codenavi-sandbox['"]|['"]codenavi_control['"]/, name);
+        assert.match(script, /'--tmpfs', `\$\{containerRoot\}\/node_modules`/, name);
+        assert.match(script, /'CODENAVI_WORKTREE_DIRTY=0'/, name);
+        assert.match(script, /git\(\['status', '--porcelain'\]\) !== ''/, name);
+        assert.match(script, /\^\[0-9a-f\]\{40\}\$/, name);
+    }
+    assert.match(algorithm, /CODENAVI_GOJUDGE_ATTESTATION: '\/run\/codenavi-certificates\/algorithm-evidence\.json'/);
+    assert.match(algorithm, /CODENAVI_GOJUDGE_EVIDENCE_SHA256: evidenceDigest/);
+    assert.match(pattern, /CODENAVI_PATTERN_ATTESTATION: '\/run\/codenavi-certificates\/pattern-evidence\.json'/);
+    assert.match(pattern, /CODENAVI_PATTERN_EVIDENCE_SHA256: evidenceDigest/);
+});
+
+test('SQL certification keeps host-matching bind mounts, current content paths and verified source evidence', () => {
+    assert.match(sql, /process\.platform === 'win32'/);
+    assert.match(sql, /CODENAVI_SQL_SLOT_ROOT must be an existing absolute Linux directory/);
+    assert.match(sql, /statSync\(sqlSlotRoot\)\.mode & 0o077/);
+    assert.ok(sql.includes("'-v', `${dockerPath(sqlSlotRoot)}:${sqlSlotRoot}`"), 'sibling SQL containers must share the identical host path');
+    assert.ok(sql.includes("'--catalog', `${containerRoot}/content/problems/sql`"));
+    assert.match(sql, /'GIT_OPTIONAL_LOCKS=0'/);
+    assert.match(sql, /'--source-commit', commit/);
+    assert.match(sql, /raw\.sourceTreeVerified !== true/);
+    assert.match(sql, /raw\.sourceCommit !== commit/);
+    assert.match(sql, /raw\.parallelism > 4/);
+    assert.match(sql, /raw\.checks\.length !== 20/);
+    assert.doesNotMatch(sql, /CODENAVI_SQL_SLOT_VOLUME|sqlVolume|_sql_slots|\/var\/lib\/codenavi-sql\/slots/);
+});
+
+test('SQL certification catalog assumptions match all current manifests and both dialect payloads', () => {
+    const catalogRoot = resolve(root, 'content/problems/sql');
+    const entries = readdirSync(catalogRoot, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory() && /^\d\d-/.test(entry.name))
+        .map((entry) => entry.name)
+        .sort();
+    assert.equal(entries.length, 20);
+    for (const id of entries) {
+        const manifest = JSON.parse(readFileSync(join(catalogRoot, id, 'manifest.json'), 'utf8'));
+        assert.ok(Array.isArray(manifest.testcases) && manifest.testcases.length > 0, id);
+        for (const dialect of ['postgresql', 'mysql']) {
+            assert.equal(typeof manifest.referenceSolutions[dialect], 'string', `${id}/${dialect} reference`);
+            assert.ok(Array.isArray(manifest.mutantSolutions[dialect]) && manifest.mutantSolutions[dialect].length > 0, `${id}/${dialect} mutants`);
+            assert.equal(manifest.sql.dialects[dialect].dialect, dialect, `${id}/${dialect} spec`);
+            for (const testcase of manifest.testcases) {
+                assert.ok(Array.isArray(testcase.input[dialect].schema), `${id}/${dialect}/${testcase.id} schema`);
+                assert.ok(Array.isArray(testcase.input[dialect].seed), `${id}/${dialect}/${testcase.id} seed`);
+                assert.ok(testcase.expected[dialect], `${id}/${dialect}/${testcase.id} expected`);
+            }
+        }
+    }
+});
+
+test('the pattern matrix has resolvable imports and its catalog assumptions match current content', () => {
+    assert.match(matrix, /^import assert from 'node:assert\/strict';/m);
+    assert.match(matrix, /from '\.\.\/\.\.\/packages\/judge-patterns\/src\/types\.ts'/);
+    assert.match(matrix, /join\(root, 'content\/problems\/design-patterns'\)/);
+    assert.doesNotMatch(matrix, /join\(root, 'problems\/design-patterns'\)/);
+    assert.match(matrix, /1\\\.14\\\.0/);
+    assert.match(matrix, /sandbox\.seccomp, true/);
+    assert.match(matrix, /sandbox\.fixSymlinkEscape, true/);
+
+    const catalogRoot = resolve(root, 'content/problems/design-patterns');
+    const entries = readdirSync(catalogRoot, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory() && /^\d\d-/.test(entry.name))
+        .map((entry) => entry.name)
+        .sort();
+    assert.equal(entries.length, 15);
+    let pairs = 0;
+    let mutants = 0;
+    for (const id of entries) {
+        const manifest = JSON.parse(readFileSync(join(catalogRoot, id, 'problem.json'), 'utf8'));
+        assert.deepEqual([...manifest.runtimes].sort(), [...PATTERN_RUNTIMES].sort(), id);
+        for (const runtime of PATTERN_RUNTIMES) {
+            pairs += 1;
+            assert.equal(typeof manifest.referenceSolutions[runtime], 'string', `${id}/${runtime} reference`);
+            assert.equal(manifest.mutantSolutions[runtime].length, 2, `${id}/${runtime} mutants`);
+            mutants += manifest.mutantSolutions[runtime].length;
+        }
+        assert.equal(manifest.designPattern.version, 1, id);
+        assert.ok(Array.isArray(manifest.testcases) && manifest.testcases.length > 0, id);
+    }
+    assert.equal(pairs, 60);
+    assert.equal(mutants, 120);
+});
+
+test('the aggregate local judge gate preserves current capability contracts and activation order', () => {
+    const required = [
+        ['stdin_stdout', 'cpp'], ['stdin_stdout', 'python'], ['function', 'java'],
+        ['class_sequence', 'javascript'], ['sql_query', 'postgresql'], ['sql_query', 'mysql'],
+        ['system_design', 'sysdesign_sim'], ['design_pattern', 'cpp'], ['design_pattern', 'python'],
+        ['design_pattern', 'java'], ['design_pattern', 'javascript'],
+    ];
+    for (const [mode, runtime] of required) {
+        assert.ok(judges.includes(`['${mode}', '${runtime}']`), `missing ${mode}/${runtime}`);
+    }
+    assert.match(judges, /entry\.mode === mode && entry\.runtimeId === runtimeId && entry\.available/);
+    const sqlStep = judges.indexOf("'infra/scripts/certify-local-sql.mjs'");
+    const patternStep = judges.indexOf("'infra/scripts/certify-local-pattern.mjs'");
+    const algorithmStep = judges.indexOf("'infra/scripts/certify-local-algorithm.mjs'");
+    assert.ok(sqlStep >= 0 && sqlStep < patternStep && patternStep < algorithmStep);
+    assert.match(judges, /\/codenavi\/api\/v1\/capabilities/);
+
+    const pkg = JSON.parse(read('package.json'));
+    assert.deepEqual({
+        algorithm: pkg.scripts['certify:algorithm:local'],
+        sql: pkg.scripts['certify:sql:local'],
+        pattern: pkg.scripts['certify:pattern:local'],
+        judges: pkg.scripts['certify:judges:local'],
+    }, {
+        algorithm: 'node infra/scripts/certify-local-algorithm.mjs',
+        sql: 'node infra/scripts/certify-local-sql.mjs',
+        pattern: 'node infra/scripts/certify-local-pattern.mjs',
+        judges: 'node infra/scripts/certify-local-judges.mjs',
+    });
+});

@@ -3,6 +3,7 @@ ARG DOCKER_CLI_IMAGE
 ARG PYTHON_IMAGE
 FROM ${DOCKER_CLI_IMAGE} AS docker_cli
 FROM ${PYTHON_IMAGE}
+RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
 COPY --from=docker_cli /usr/local/bin/docker /usr/local/bin/docker
 WORKDIR /app
 COPY workers/sql/requirements.lock /app/requirements.lock
