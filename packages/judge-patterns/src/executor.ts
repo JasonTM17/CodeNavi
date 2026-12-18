@@ -227,6 +227,10 @@ export function createLocalPatternPort(): PatternSandboxPort {
     };
 }
 
+function normalizeGoJudgeStatus(status: unknown): string {
+    return String(status || '').replace(/\s+/g, '');
+}
+
 type GoJudgeFile = { content: string } | { fileId: string };
 interface GoJudgeArtifact { plan: HarnessPlan; copyIn: Record<string, GoJudgeFile>; fileIds: string[] }
 
@@ -276,7 +280,13 @@ export class GoJudgePatternClient {
         ) {
             throw new Error('Sandbox isolation capability is missing or unverified');
         }
-        return { buildVersion: version.buildVersion, cgroupType: runner.cgroupType, controllers };
+        return {
+            buildVersion: version.buildVersion,
+            cgroupType: runner.cgroupType,
+            controllers,
+            seccomp: runner.seccomp === true,
+            fixSymlinkEscape: config.fixSymlinkEscape === true,
+        };
     }
 
     private async runCommand(
@@ -406,9 +416,10 @@ export class GoJudgePatternClient {
         if (!plan.compileArgv) return { plan, copyIn, fileIds: [] };
         const result = await this.runCommand(plan.compileArgv, copyIn, '', limits, [], [`${plan.entrypoint}?`], signal, true);
         const fileIds = Object.values(result.fileIds || {}) as string[];
-        if (result.status !== 'Accepted' || result.exitStatus !== 0 || !result.fileIds?.[plan.entrypoint]) {
+        const compileStatus = normalizeGoJudgeStatus(result.status);
+        if (compileStatus !== 'Accepted' || result.exitStatus !== 0 || !result.fileIds?.[plan.entrypoint]) {
             await this.deleteFiles(fileIds);
-            if (['InternalError', 'FileError'].includes(result.status)) {
+            if (['InternalError', 'FileError'].includes(compileStatus)) {
                 throw new PatternSandboxExecutionError('SE', 'Compiler infrastructure failed');
             }
             throw new PatternSandboxExecutionError('CE', result.files?.stderr || 'Compilation failed');
@@ -430,8 +441,9 @@ export class GoJudgePatternClient {
             InternalError: 'SE',
             FileError: 'SE',
         };
+        const normalizedStatus = normalizeGoJudgeStatus(result.status);
         return {
-            verdict: map[result.status] || 'SE',
+            verdict: map[normalizedStatus] || 'SE',
             stdout: result.files?.stdout || '',
             stderr: result.files?.stderr || '',
             timeMs: (result.time || 0) / 1000000,
@@ -453,6 +465,7 @@ export class GoJudgePatternClient {
     }
 
     async dispose(artifact: GoJudgeArtifact) { await this.deleteFiles(artifact.fileIds); }
+    trackedArtifactCount() { return this.knownFiles.size; }
     async close() { await this.deleteFiles([...this.knownFiles]); }
 
     port(certification: { cancellationVerified: boolean; resourceLimitsVerified: boolean }): PatternSandboxPort {

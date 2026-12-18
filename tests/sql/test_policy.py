@@ -2,6 +2,7 @@ from pathlib import Path
 import subprocess
 import sys
 import unittest
+from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'workers/sql/src'))
 import codenavi_sql.policy as policy
@@ -125,6 +126,28 @@ class PolicyTests(unittest.TestCase):
             self.assertLessEqual(policy._VALIDATION_CACHE_BYTES, policy.VALIDATION_CACHE_MAX_BYTES)
         finally:
             policy.subprocess.run = original_run
+            policy._VALIDATION_CACHE.clear()
+            policy._VALIDATION_CACHE_BYTES = 0
+
+    def test_parser_startup_allowance_is_bounded_by_platform_and_parse_budget(self):
+        original_run = policy.subprocess.run
+        original_os = policy.os
+        calls = []
+        def fake_run(*args, **kwargs):
+            calls.append(kwargs["timeout"])
+            return subprocess.CompletedProcess(args[0], 0, stdout='{"nodeCount":1,"depth":1,"parserVersion":"test"}', stderr='')
+        try:
+            policy.subprocess.run = fake_run
+            for os_name, parse_ms, expected in [("nt", 1000, 3.0), ("posix", 1000, 1.75), ("posix", 100, 0.1), ("nt", 100, 0.1)]:
+                with self.subTest(os_name=os_name, parse_ms=parse_ms):
+                    policy.os = SimpleNamespace(name=os_name, defpath=original_os.defpath)
+                    policy._VALIDATION_CACHE.clear()
+                    policy._VALIDATION_CACHE_BYTES = 0
+                    validate_sql(f"SELECT {parse_ms} AS startup_probe FROM orders", "postgresql", ("orders",), Limits(parse_ms=parse_ms))
+                    self.assertEqual(calls[-1], expected)
+        finally:
+            policy.subprocess.run = original_run
+            policy.os = original_os
             policy._VALIDATION_CACHE.clear()
             policy._VALIDATION_CACHE_BYTES = 0
 

@@ -5,15 +5,70 @@ import {
     analyzeDesignPatternStructure,
     buildPatternHarness,
     createPatternExecutor,
+    GoJudgePatternClient,
     parseHarnessOutput,
     PATTERN_RUNTIMES,
     stripCommentsAndStrings,
 } from '../../packages/judge-patterns/src/index.ts';
-import type { DesignPatternSpec, PatternSandboxPort, StructuralRule } from '../../packages/judge-patterns/src/index.ts';
+import type { DesignPatternSpec, HarnessPlan, PatternSandboxPort, StructuralRule } from '../../packages/judge-patterns/src/index.ts';
 import { registerPatternExecutors } from '../../apps/api/src/executors/pattern-executor.ts';
 
 const require = createRequire(import.meta.url);
 const contracts = require('../../packages/contracts/index.cjs');
+
+test('pattern inspection reports isolation evidence and tracked artifact count', async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async (url: any) => new Response(JSON.stringify(
+        String(url).endsWith('/version')
+            ? { buildVersion: '1.14.0' }
+            : { fixSymlinkEscape: true, runnerConfig: { seccomp: true, cgroupType: 2, cgroupControllers: ['memory', 'pids'] } },
+    ), { status: 200 })) as any;
+    try {
+        const client = new GoJudgePatternClient('http://127.0.0.1:5050');
+        const observed = await client.inspect();
+        assert.equal(observed.seccomp, true);
+        assert.equal(observed.fixSymlinkEscape, true);
+        assert.equal(client.trackedArtifactCount(), 0);
+        (client as any).knownFiles.add('owned-artifact');
+        assert.equal(client.trackedArtifactCount(), 1);
+    } finally {
+        globalThis.fetch = originalFetch;
+    }
+});
+
+test('pattern GoJudge statuses are normalized before compile and verdict mapping', async () => {
+    const client = new GoJudgePatternClient('http://127.0.0.1:5050');
+    const plan: HarnessPlan = {
+        version: 'codenavi-patterns-harness/1',
+        runtime: 'cpp',
+        nonce: 'test-nonce',
+        purpose: 'submit',
+        files: { 'submission.cpp': 'trusted test fixture' },
+        sourceFile: 'submission.cpp',
+        driverFile: 'Driver.cpp',
+        entrypoint: 'program',
+        compileArgv: ['/usr/bin/g++', 'submission.cpp'],
+        runArgv: ['./program'],
+        expectedPhases: ['A'],
+    };
+    const limits = { cpuMs: 1000, wallMs: 3000, memoryMb: 256, pids: 32, outputBytes: 1024, compileMs: 5000, maxSourceBytes: 262144 };
+    const signal = new AbortController().signal;
+    (client as any).deleteFiles = async () => {};
+    (client as any).runCommand = async () => ({
+        status: ' Accepted ', exitStatus: 0, time: 100, memory: 1024, fileIds: { program: 'owned-compile-id' },
+    });
+    const artifact = await client.compile(plan, limits, signal);
+    assert.deepEqual(artifact.fileIds, ['owned-compile-id']);
+
+    (client as any).runCommand = async () => ({
+        status: ' Time Limit Exceeded ', exitStatus: 0, time: 1000000, memory: 1024, files: { stdout: '' },
+    });
+    const outcome = await client.run(artifact, '', limits, signal);
+    assert.equal(outcome.verdict, 'TLE');
+
+    (client as any).runCommand = async () => ({ status: ' Internal Error ', exitStatus: 1, fileIds: {} });
+    await assert.rejects(client.compile(plan, limits, signal), (error: any) => error.verdict === 'SE');
+});
 
 test('stripCommentsAndStrings safely neutralizes comments, raw strings, text blocks, templates, and JS regexes', () => {
     const cpp = `

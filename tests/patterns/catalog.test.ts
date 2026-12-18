@@ -61,6 +61,10 @@ for (const folder of folders) {
             assert.deepEqual(runPlan.expectedPhases, ['A', 'B']);
             const submitPlan = buildPatternHarness(manifest.designPattern, runtime, manifest.referenceSolutions[runtime], 'submit');
             assert.deepEqual(submitPlan.expectedPhases, ['A', 'B', 'C']);
+            if (runtime === 'java') {
+                assert.match(runPlan.files['compile.sh'], /\/usr\/bin\/jar -J-Djava\.io\.tmpdir=\. --create/);
+                assert.match(submitPlan.files['compile.sh'], /\/usr\/bin\/jar -J-Djava\.io\.tmpdir=\. --create/);
+            }
 
             assert.ok(manifest.mutantSolutions[runtime].length >= 2);
             for (const mutant of manifest.mutantSolutions[runtime]) {

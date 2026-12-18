@@ -82,6 +82,7 @@ class Slot:
         self.id = uuid.uuid4().hex
         self.path = config.root / self.id
         self.socket_path = self.path / "sockets"
+        self.initdb_path = self.path / "initdb"
         self.password = secrets.token_urlsafe(32)
         self.author_password = secrets.token_urlsafe(32)
         self.candidate_password = secrets.token_urlsafe(32)
@@ -101,6 +102,7 @@ class Slot:
         self.path.mkdir(mode=0o700)
         self.socket_path.mkdir(mode=0o777)
         self.socket_path.chmod(0o777)  # only this private parent is mounted in guest
+        self._write_ready_hook()
         manifest = {"version": 1, "slotId": self.id, "attemptId": self.attempt_id, "dialect": self.dialect, "image": self.config.images[self.dialect], "expiresAt": time.time()+300, "containerId": None, "state": "creating"}
         self.manifest = manifest
         self._write_manifest()
@@ -114,14 +116,14 @@ class Slot:
                   "--memory", str(self.config.memory_bytes), "--memory-swap", str(self.config.memory_bytes),
                   "--cpus", "1", "--user", "999:999", "--log-driver", "none",
                   "--tmpfs", "/tmp:rw,noexec,nosuid,size=67108864,mode=1777",
-                  *([] if win_tcp else ["--mount", f"type=bind,src={self.socket_path},dst=/run/codenavi"]),
+                  *([] if win_tcp else ["--mount", self._socket_mount(), "--mount", self._initdb_mount()]),
                   "--ulimit", "nofile=256:256"]
         env: dict = {}
         if self.dialect == "postgresql":
             env = {"POSTGRES_PASSWORD": self.password, "POSTGRES_USER": "codenavi_bootstrap", "POSTGRES_DB": "codenavi", "POSTGRES_INITDB_ARGS": "--auth-local=scram-sha-256 --auth-host=scram-sha-256", "PGDATA": "/var/lib/postgresql/data"}
             common += ["--tmpfs", f"/var/lib/postgresql/data:rw,noexec,nosuid,size={self.config.disk_bytes},uid=999,gid=999,mode=0700",
                        "--tmpfs", "/var/run/postgresql:rw,noexec,nosuid,size=1048576,uid=999,gid=999,mode=0755"]
-            listen_args = ["-c", "listen_addresses=*", "-c", "port=5432"] if win_tcp else ["-c", "unix_socket_directories=/run/codenavi", "-c", "listen_addresses="]
+            listen_args = ["-c", "listen_addresses=*", "-c", "port=5432"] if win_tcp else ["-c", "unix_socket_directories=/run/codenavi,/var/run/postgresql", "-c", "listen_addresses="]
             command = ["postgres", *listen_args, "-c", "max_parallel_workers_per_gather=0", "-c", "shared_buffers=64MB", "-c", "work_mem=4MB", "-c", "temp_file_limit=65536", "-c", "max_connections=12", "-c", "log_statement=none", "-c", "log_min_error_statement=panic", "-c", "log_min_messages=panic", "-c", "log_connections=off", "-c", "log_disconnections=off"]
         else:
             env = {"MYSQL_ROOT_PASSWORD": self.password, "MYSQL_DATABASE": "codenavi"}
@@ -147,6 +149,19 @@ class Slot:
         except Exception:
             self.cleanup()
             raise
+
+    def _socket_mount(self) -> str:
+        return f"type=bind,src={self.socket_path},dst=/run/codenavi"
+
+    def _initdb_mount(self) -> str:
+        return f"type=bind,src={self.initdb_path},dst=/docker-entrypoint-initdb.d,readonly"
+
+    def _write_ready_hook(self) -> None:
+        self.initdb_path.mkdir(parents=True, exist_ok=True, mode=0o755)
+        self.initdb_path.chmod(0o755)
+        ready_hook = self.initdb_path / "99-codenavi-ready.sh"
+        ready_hook.write_text("touch /run/codenavi/init-complete\n", encoding="utf-8")
+        ready_hook.chmod(0o644)
 
     def _write_manifest(self) -> None:
         path = self.path / "manifest.json"

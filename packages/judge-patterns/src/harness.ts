@@ -437,7 +437,7 @@ export function buildPatternHarness(
             includePhaseC ? normalizeJavaSnippet(rawC as string | JavaDriverSnippet) : null,
             expectedCounts,
         );
-        const compileSh = '#!/bin/sh\nset -eu\n/usr/bin/javac -encoding UTF-8 Driver.java Solution.java\n/usr/bin/jar --create --file program.jar --main-class Driver ./*.class\n';
+        const compileSh = '#!/bin/sh\nset -eu\n/usr/bin/javac -encoding UTF-8 Driver.java Solution.java\n/usr/bin/jar -J-Djava.io.tmpdir=. --create --file program.jar --main-class Driver ./*.class\n';
         return {
             version: 'codenavi-patterns-harness/1',
             runtime,
