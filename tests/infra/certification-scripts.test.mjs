@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PATTERN_RUNTIMES } from '../../packages/judge-patterns/src/types.ts';
@@ -104,6 +105,25 @@ test('the pattern matrix has resolvable imports and its catalog assumptions matc
     }
     assert.equal(pairs, 60);
     assert.equal(mutants, 120);
+});
+
+test('the pattern matrix parses as ESM after type stripping without executing the runner', () => {
+    const parser = `
+        import { readFileSync } from 'node:fs';
+        import { stripTypeScriptTypes } from 'node:module';
+        import { SourceTextModule } from 'node:vm';
+        const filename = process.argv[1];
+        const source = readFileSync(filename, 'utf8');
+        new SourceTextModule(stripTypeScriptTypes(source, { mode: 'strip' }), { identifier: filename });
+    `;
+    const result = spawnSync(process.execPath, [
+        '--experimental-vm-modules',
+        '--input-type=module',
+        '--eval',
+        parser,
+        resolve(root, 'tests/patterns/gojudge-matrix.ts'),
+    ], { encoding: 'utf8' });
+    assert.equal(result.status, 0, `Pattern matrix ESM parse failed:\n${result.stdout}\n${result.stderr}`);
 });
 
 test('the aggregate local judge gate preserves current capability contracts and activation order', () => {

@@ -135,6 +135,15 @@ function certificateNeedsRefresh(existing: any, updates: Record<string, any>): b
     });
 }
 
+function certificateManagedBySeeder(existing: any, ownerUid: number): boolean {
+    // Shared runtime evidence never re-runs one revision's reference and mutants. Only
+    // revisions issued and validated by this seeder may be refreshed; an author's
+    // attestation stays unchanged and fails closed until that author revalidates it.
+    return existing?.createdBy === ownerUid &&
+        existing?.publishedBy === ownerUid &&
+        existing?.certificate?.validatedBy === ownerUid;
+}
+
 export interface SeedOptions {
     domainId?: string;
     ownerUid?: number;
@@ -181,7 +190,7 @@ export async function seedDevCatalog(
         if (existing && existing.digest === digest) {
             await refreshRoster();
             const runtimesCert = runtimeCertificates(certified, entry, usable);
-            if (certificateNeedsRefresh(existing, runtimesCert)) {
+            if (certificateManagedBySeeder(existing, ownerUid) && certificateNeedsRefresh(existing, runtimesCert)) {
                 await service.revisions.updateOne(
                     { _id: existing._id, digest },
                     {
@@ -190,8 +199,10 @@ export async function seedDevCatalog(
                                 contractVersion: CONTRACT_VERSION,
                                 manifestDigest: digest,
                                 runtimes: { ...(existing.certificate?.runtimes || {}), ...runtimesCert },
-                                validatedAt: new Date(),
-                                validatedBy: ownerUid,
+                                validatedAt: existing.certificate.validatedAt,
+                                validatedBy: existing.certificate.validatedBy,
+                                refreshedAt: new Date(),
+                                refreshedBy: ownerUid,
                             },
                         },
                     },

@@ -38,6 +38,8 @@ Production không tạo admin mặc định với password cố định. Có th�
 
 `CODENAVI_SEED_PROBLEMS=1` là default cục bộ được `prepare-local` ghi khi tạo `.env` mới (hoặc khi khóa còn thiếu), và là opt-in rõ ràng để seed catalog phát triển/drill. Script không thay đổi giá trị seed đã có trong `.env`. Không bật trong production trừ khi đó là môi trường drill được kiểm soát. Một số drill restore dùng `infra/scripts/seed-restore-fixture.mjs`; script này yêu cầu `CODENAVI_RESTORE_DRILL_FIXTURE=1` và chỉ là fixture tooling, không phải đường vận hành production.
 
+Khi digest đề không đổi, seeder chỉ refresh certificate của revision mà chính nó đã tạo, publish và validate; `validatedAt`/`validatedBy` gốc được giữ nguyên và lượt refresh ghi `refreshedAt`/`refreshedBy` riêng. Certificate của author không bị ghi đè bằng runtime evidence dùng chung: khi executor version/runtime digest đổi, revision đó phải được author validate lại trước khi admission mở cho runtime mới.
+
 ## Giao email (SMTP) và public base URL
 
 Password reset và email verification là fail-closed theo mặc định: không có kênh giao thì không token nào được tạo. Để bật giao thật cấu hình:
