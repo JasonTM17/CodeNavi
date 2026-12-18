@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 // One environment parser for every deployable entrypoint. A second process role must not
 // invent its own defaults, or the split works in the README and fails on the host.
 import type { AlgorithmPluginConfig } from '../executors/algorithm-executor.ts';
@@ -45,6 +47,23 @@ function optionalPositiveInt(name: string, maximum = Number.MAX_SAFE_INTEGER, mi
     if (raw === undefined || raw === '') return undefined;
     const value = Number(raw);
     if (!Number.isSafeInteger(value) || value < minimum || value > maximum) throw new Error(`Invalid ${name}`);
+    return value;
+}
+
+function readBootstrapAdminPassword(env: NodeJS.ProcessEnv): string | undefined {
+    const direct = env.CODENAVI_BOOTSTRAP_ADMIN_PASSWORD;
+    const file = env.CODENAVI_BOOTSTRAP_ADMIN_PASSWORD_FILE;
+    if (direct && file) {
+        throw new Error('Configure either CODENAVI_BOOTSTRAP_ADMIN_PASSWORD or CODENAVI_BOOTSTRAP_ADMIN_PASSWORD_FILE, not both');
+    }
+    if (!file) return direct || undefined;
+    let value: string;
+    try {
+        value = readFileSync(file, 'utf8').trim();
+    } catch {
+        throw new Error('Unable to read CODENAVI_BOOTSTRAP_ADMIN_PASSWORD_FILE');
+    }
+    if (!value) throw new Error('CODENAVI_BOOTSTRAP_ADMIN_PASSWORD_FILE must not be empty');
     return value;
 }
 
@@ -170,7 +189,7 @@ export function readRuntimeConfig(env: NodeJS.ProcessEnv = process.env): Runtime
         host,
         port,
         sessionSecret: env.CODENAVI_SESSION_SECRET || undefined,
-        bootstrapAdminPassword: env.CODENAVI_BOOTSTRAP_ADMIN_PASSWORD || undefined,
+        bootstrapAdminPassword: readBootstrapAdminPassword(env),
         publicBaseUrl,
         oidcProviders,
         smtpUrl,

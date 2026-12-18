@@ -16,4 +16,11 @@ export class AuditRepository {
     async insert(record: AuditRecordDto) {
         await this.audit.insertOne(record);
     }
+
+    async list(domainId: string, options: { action?: string; uid?: number; limit: number }): Promise<any[]> {
+        const query: Record<string, any> = { domainId };
+        if (options.action) query.action = options.action;
+        if (options.uid !== undefined) query.uid = options.uid;
+        return this.audit.find(query).sort({ createdAt: -1, _id: -1 }).limit(options.limit).toArray();
+    }
 }

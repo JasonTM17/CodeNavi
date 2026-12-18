@@ -5,10 +5,16 @@ import { createApp, SlidingRateLimiter } from '../../apps/api/src/app.ts';
 function assertSecurityHeaders(res: Response, label: string) {
     assert.match(res.headers.get('content-security-policy') || '', /default-src 'self'/, label);
     assert.match(res.headers.get('content-security-policy') || '', /frame-ancestors 'none'/, label);
+    assert.match(res.headers.get('content-security-policy') || '', /form-action 'self'/, label);
     assert.equal(res.headers.get('x-frame-options'), 'DENY', label);
     assert.equal(res.headers.get('x-content-type-options'), 'nosniff', label);
     assert.equal(res.headers.get('referrer-policy'), 'no-referrer', label);
     assert.match(res.headers.get('permissions-policy') || '', /camera=\(\)/, label);
+    assert.match(res.headers.get('permissions-policy') || '', /payment=\(\)/, label);
+    assert.match(res.headers.get('permissions-policy') || '', /usb=\(\)/, label);
+    assert.equal(res.headers.get('cross-origin-opener-policy'), 'same-origin', label);
+    assert.equal(res.headers.get('cross-origin-resource-policy'), 'same-origin', label);
+    assert.equal(res.headers.get('strict-transport-security'), null, `${label}: HSTS must be opt-in`);
     assert.match(res.headers.get('x-request-id') || '', /^[0-9a-f]{16}$/, label);
 }
 
@@ -48,6 +54,20 @@ test('security headers and request ids cover redirects, API, static assets, erro
         const missing = await fetch(`${info.origin}/missing-route`);
         assert.equal(missing.status, 404);
         assertSecurityHeaders(missing, 'plain 404');
+    } finally {
+        await app.close();
+    }
+});
+
+test('HSTS is enabled with secure cookies on API, HTML and static assets', async () => {
+    const app = createApp({ devLocal: false, seedProblems: false, worker: false, port: 0, secureCookies: true });
+    const info = await app.start();
+    try {
+        for (const path of ['/healthz', '/codenavi', '/codenavi/src/main.mjs']) {
+            const res = await fetch(`${info.origin}${path}`);
+            assert.equal(res.status, 200, path);
+            assert.equal(res.headers.get('strict-transport-security'), 'max-age=31536000; includeSubDomains', path);
+        }
     } finally {
         await app.close();
     }

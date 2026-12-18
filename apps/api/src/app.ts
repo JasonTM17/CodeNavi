@@ -16,6 +16,7 @@ import { OidcService, type OidcProviderConfig } from './contexts/identity/oidc-s
 import { API_BASE_PATH, createApiRouter, type ApiSession } from './transport/api-context.ts';
 import { createSessionCookie } from './contexts/identity/cookie.ts';
 import { handleIdentityApi } from './contexts/identity/http.ts';
+import { handleAuditApi } from './contexts/audit/controller/audit-controller.ts';
 import { handleJudgingApi } from './contexts/judging/http.ts';
 import { handleLeaderboardApi } from './contexts/leaderboard/http.ts';
 import { handleContestHttpApi } from './contexts/contest/http.ts';
@@ -69,6 +70,7 @@ export type { ApiRouteHandler, ApiContext } from './transport/api-context.ts';
  */
 const API_ROUTES = [
     handleIdentityApi,
+    handleAuditApi,
     handleJudgingApi,
     handleLeaderboardApi,
     handleContestHttpApi,
@@ -213,7 +215,7 @@ export function createApp(options: AppOptions = {}) {
 
     const server: Server = createServer(async (req, res) => {
         try {
-            for (const [name, value] of Object.entries(staticSecurityHeaders())) res.setHeader(name, value);
+            for (const [name, value] of Object.entries(staticSecurityHeaders({ hsts: !!options.secureCookies }))) res.setHeader(name, value);
             res.setHeader('X-Request-Id', randomBytes(8).toString('hex'));
             const url = new URL(req.url || '/', `http://${req.headers.host || '127.0.0.1'}`);
             const pathname = url.pathname;
@@ -265,12 +267,12 @@ export function createApp(options: AppOptions = {}) {
                     res.end('Forbidden');
                     return;
                 }
-                await serveStaticFile(res, resolved, devLocal ? 'no-store' : 'public, max-age=300');
+                await serveStaticFile(res, resolved, devLocal ? 'no-store' : 'public, max-age=300', { hsts: !!options.secureCookies });
                 return;
             }
 
             if (SPA_ROUTES.some((pattern) => pattern.test(pathname))) {
-                await serveStaticFile(res, resolve(frontendDir, 'index.html'), 'no-store');
+                await serveStaticFile(res, resolve(frontendDir, 'index.html'), 'no-store', { hsts: !!options.secureCookies });
                 return;
             }
 

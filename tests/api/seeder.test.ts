@@ -65,3 +65,48 @@ test('seedDevCatalog publishes all 67 problems idempotently and validates System
         await service.destroy();
     }
 });
+
+test('seedDevCatalog refreshes same-digest certificates from shared capabilities without reseeding', async () => {
+    const store = new MemoryStore();
+    const service = new CodeNaviService(store, { worker: false });
+    await service.initialize();
+    const cleanSysDesign = await registerSysDesignExecutor(service);
+    try {
+        await seedDevCatalog(service, { problemsDir });
+        const before = await service.activeRevision('default', 1);
+        assert.equal(before.certificate?.runtimes?.cpp, undefined);
+
+        const removeCpp = await service.registerExecutor('stdin_stdout', 'cpp', {
+            execute: async () => {
+                throw new Error('seed certificate refresh must not execute submissions');
+            },
+            version: 'codenavi-harness/1',
+            runtimeDigest: `sha256:${'a'.repeat(64)}`,
+            verified: true,
+            cancellationSafe: true,
+            customRunVerified: true,
+            evidenceRef: 'sha256:test-evidence',
+        });
+        try {
+            const second = await seedDevCatalog(service, { problemsDir });
+            assert.equal(second.seeded, 0);
+            const after = await service.activeRevision('default', 1);
+            assert.equal(after.digest, before.digest);
+            assert.equal(after.certificate?.runtimes?.cpp?.runtimeDigest, `sha256:${'a'.repeat(64)}`);
+            assert.equal(after.certificate?.runtimes?.cpp?.referencePassed, true);
+            assert.equal(after.certificate?.runtimes?.cpp?.mutantsRejected, true);
+            assert.equal(after.certificate?.runtimes?.cpp?.evidenceRef, 'sha256:test-evidence');
+
+            const validatedAt = after.certificate.validatedAt.getTime();
+            const third = await seedDevCatalog(service, { problemsDir });
+            assert.equal(third.seeded, 0);
+            const unchanged = await service.activeRevision('default', 1);
+            assert.equal(unchanged.certificate.validatedAt.getTime(), validatedAt, 'an unchanged certificate is not rewritten');
+        } finally {
+            await removeCpp();
+        }
+    } finally {
+        await cleanSysDesign();
+        await service.destroy();
+    }
+});

@@ -6,6 +6,7 @@ import { ExternalIdentityRepository } from '../repository/external-repository.ts
 import { SessionRepository } from '../repository/session-repository.ts';
 import { EmailVerificationTokenRepository, PasswordResetTokenRepository } from '../repository/token-repository.ts';
 import { UserRepository } from '../repository/user-repository.ts';
+import { adminUserListDto } from '../dto/identity-dto.ts';
 
 const scrypt = promisify(scryptCallback);
 const USERNAME_PATTERN = /^[a-z0-9][a-z0-9._-]{2,31}$/;
@@ -239,6 +240,12 @@ export class AuthService {
 
     async revokeUserSessions(domainId: string, uid: number) {
         await this.sessions.deleteUserSessions(domainId, uid);
+    }
+
+    async listUsers(domainId: string, limit = 50) {
+        const bounded = Math.max(1, Math.min(100, Math.floor(limit) || 50));
+        const rows = await this.users.list(domainId, bounded);
+        return adminUserListDto(rows, bounded);
     }
 
     async setUserStatus(domainId: string, targetUid: number, status: unknown, actorUid: number) {

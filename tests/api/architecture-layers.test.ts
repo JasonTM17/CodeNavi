@@ -20,7 +20,7 @@ interface LayerExpectation {
 // deliberately absent rather than weakening the invariant for completed slices.
 const LAYERED_CONTEXTS: Record<string, LayerExpectation> = {
     catalog: { http: true },
-    audit: { http: false },
+    audit: { http: true },
     leaderboard: { http: true },
     game: { http: true },
     identity: { http: true },

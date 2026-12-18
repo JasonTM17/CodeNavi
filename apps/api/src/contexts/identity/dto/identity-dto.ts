@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 import { buildUser, type AuthUser, type RoleName } from '../../../domain/constants.ts';
 import type { OidcPort } from '../../../platform/ports.ts';
+import { positiveInt } from '../../../platform/http.ts';
 
 const require = createRequire(import.meta.url);
 const domain = require('../../../domain/validation.cjs');
@@ -115,6 +116,31 @@ export function adminUserStatusRequestDto(body: any): AdminUserStatusDto {
         .join('')
         .slice(0, 50);
     return { status: body.status, reason: body.reason, requested };
+}
+
+export function adminUserListQueryDto(searchParams: URLSearchParams): { limit: number } {
+    const raw = searchParams.get('limit');
+    return { limit: raw ? positiveInt(raw, 'LIMIT') : 50 };
+}
+
+/** Operational user projection; credential hashes and reset state never cross this boundary. */
+export function adminUserListDto(rows: any[], limit: number) {
+    return {
+        items: rows.map((row) => {
+            const status = typeof row.status === 'string' ? row.status : 'active';
+            return {
+                id: row.uid,
+                username: row.username,
+                name: row.displayName || row.username,
+                email: row.email ?? null,
+                role: row.role || 'learner',
+                status,
+                suspended: status === 'suspended',
+                createdAt: row.createdAt,
+            };
+        }),
+        limit,
+    };
 }
 
 /** Dev-local role switch: validates the role and maps the request to a user. */

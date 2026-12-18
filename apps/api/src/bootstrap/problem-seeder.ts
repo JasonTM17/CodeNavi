@@ -102,6 +102,39 @@ function deterministicRevisionId(problemId: number): string {
     return `00000000-0000-4000-8000-${String(problemId).padStart(12, '0')}`;
 }
 
+function runtimeCertificates(
+    certified: Map<string, any>,
+    entry: CatalogEntry,
+    usable: (capability: any) => boolean,
+): Record<string, any> {
+    const runtimesCert: Record<string, any> = {};
+    for (const runtimeId of entry.manifest.runtimes) {
+        const cap = certified.get(`${entry.manifest.mode}:${runtimeId}`);
+        if (!usable(cap)) continue;
+        runtimesCert[runtimeId] = {
+            executorVersion: cap.version,
+            runtimeDigest: cap.runtimeDigest,
+            referencePassed: true,
+            mutantsRejected: true,
+            evidenceRef: cap.evidenceRef,
+        };
+    }
+    return runtimesCert;
+}
+
+function certificateNeedsRefresh(existing: any, updates: Record<string, any>): boolean {
+    const current = existing?.certificate?.runtimes || {};
+    return Object.entries(updates).some(([runtimeId, next]: [string, any]) => {
+        const cert = current[runtimeId];
+        return !cert ||
+            cert.executorVersion !== next.executorVersion ||
+            cert.runtimeDigest !== next.runtimeDigest ||
+            cert.referencePassed !== true ||
+            cert.mutantsRejected !== true ||
+            cert.evidenceRef !== next.evidenceRef;
+    });
+}
+
 export interface SeedOptions {
     domainId?: string;
     ownerUid?: number;
@@ -145,7 +178,27 @@ export async function seedDevCatalog(
         tracks[entry.track] = (tracks[entry.track] || 0) + 1;
         const digest = domain.digest(entry.manifest);
         const existing = await service.activeRevision(domainId, entry.problemId);
-        if (existing && existing.digest === digest) continue;
+        if (existing && existing.digest === digest) {
+            await refreshRoster();
+            const runtimesCert = runtimeCertificates(certified, entry, usable);
+            if (certificateNeedsRefresh(existing, runtimesCert)) {
+                await service.revisions.updateOne(
+                    { _id: existing._id, digest },
+                    {
+                        $set: {
+                            certificate: {
+                                contractVersion: CONTRACT_VERSION,
+                                manifestDigest: digest,
+                                runtimes: { ...(existing.certificate?.runtimes || {}), ...runtimesCert },
+                                validatedAt: new Date(),
+                                validatedBy: ownerUid,
+                            },
+                        },
+                    },
+                );
+            }
+            continue;
+        }
 
         await service.createProblemDoc(domainId, ownerUid, entry.manifest, {
             problemId: entry.problemId,
@@ -179,18 +232,7 @@ export async function seedDevCatalog(
             continue;
         }
 
-        const runtimesCert: Record<string, any> = {};
-        for (const runtimeId of entry.manifest.runtimes) {
-            const cap = certified.get(`${entry.manifest.mode}:${runtimeId}`);
-            if (!usable(cap)) continue;
-            runtimesCert[runtimeId] = {
-                executorVersion: cap.version,
-                runtimeDigest: cap.runtimeDigest,
-                referencePassed: true,
-                mutantsRejected: true,
-                evidenceRef: cap.evidenceRef,
-            };
-        }
+        const runtimesCert = runtimeCertificates(certified, entry, usable);
 
         const now = new Date();
         const revisionId = deterministicRevisionId(entry.problemId);

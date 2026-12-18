@@ -93,25 +93,33 @@ export function sendError(res: ServerResponse, error: any, extraHeaders: Record<
     sendJson(res, status, { error: { code } }, extraHeaders);
 }
 
-export function staticSecurityHeaders() {
+export function staticSecurityHeaders(options: { hsts?: boolean } = {}) {
     return {
         'X-Content-Type-Options': 'nosniff',
         'X-Frame-Options': 'DENY',
         'Referrer-Policy': 'no-referrer',
-        'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+        'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+        'Cross-Origin-Opener-Policy': 'same-origin',
+        'Cross-Origin-Resource-Policy': 'same-origin',
         'Content-Security-Policy':
-            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+        ...(options.hsts ? { 'Strict-Transport-Security': 'max-age=31536000; includeSubDomains' } : {}),
     };
 }
 
-export async function serveStaticFile(res: ServerResponse, filePath: string, cacheControl: string) {
+export async function serveStaticFile(
+    res: ServerResponse,
+    filePath: string,
+    cacheControl: string,
+    options: { hsts?: boolean } = {},
+) {
     try {
         const content = await readFile(filePath);
         const ext = extname(filePath).toLowerCase();
         res.writeHead(200, {
             'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
             'Cache-Control': cacheControl,
-            ...staticSecurityHeaders(),
+            ...staticSecurityHeaders(options),
         });
         res.end(content);
     } catch {
