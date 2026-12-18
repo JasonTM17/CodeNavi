@@ -1,0 +1,55 @@
+.cn-app * {
+    box-sizing: border-box;
+}
+.cn-app a {
+    color: inherit;
+    text-decoration: none;
+}
+.cn-app button,
+.cn-app input,
+.cn-app select,
+.cn-app textarea {
+    font: inherit;
+}
+.cn-app button,
+.cn-app select {
+    cursor: pointer;
+}
+.cn-app button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+    transform: none !important;
+    box-shadow: none !important;
+}
+.cn-app :focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+}
+.cn-app [hidden] {
+    display: none !important;
+}
+
+/* Tabular numerals for tables, scoreboard, countdown and KPIs (research/07). */
+.cn-app .cn-table,
+.cn-app .cn-kpi-card strong,
+.cn-app .cn-countdown,
+.cn-app .cn-score-cell {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+}
+
+/* Global reduced-motion kill-switch: the JS-side rAF gating is phase 06. */
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto !important;
+    }
+    .cn-app *,
+    .cn-app *::before,
+    .cn-app *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        transition-delay: 0ms !important;
+        scroll-behavior: auto !important;
+    }
+}

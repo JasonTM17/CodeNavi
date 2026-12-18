@@ -98,7 +98,7 @@ graph TD
     APP --> contexts
     APP --> EX
     TR --> APP
-    contexts -- "http.ts only" --> TR
+    contexts -- "http.ts / controller/ only" --> TR
     contexts -- "ports, never a sibling" --> PF
     contexts --> DM
     EX -- "ExecutorRegistryPort" --> PF
@@ -165,7 +165,7 @@ enforcement cannot be quietly disabled.
 | `platform-leaf` | `platform/` never depends on a context or on composition | the shared kernel stays shareable |
 | `context-no-siblings` | `contexts/a` never imports `contexts/b` | a context moves as one unit |
 | `context-no-composition` | contexts never import `application/` or `bootstrap/` | no context knows the monolith exists |
-| `transport-via-http` | only `contexts/*/http.ts` may import the transport contract | service logic stays transport-free |
+| `transport-via-http` | only `contexts/*/http.ts` and `contexts/*/controller/` may import the transport contract | service logic stays transport-free |
 | `executor-no-facade` | executors depend on `ExecutorRegistryPort` only | an executor can run in another container |
 | `transport-no-context` | `transport/` names no concrete context | the edge is reusable per service |
 | `bootstrap-no-transport` | `bootstrap/` wiring never imports `transport/` | the same wiring boots the headless judging tier |
@@ -343,4 +343,32 @@ nothing is declared to open, a duplicated row and a renamed section are all buil
 manifest now, not prose: whoever changes ownership changes both or the build says so. The same assertion
 runs against the rule table in section 5 — one row per entry in `RULES`, no more and no less — because a
 rule that is enforced but unpublished is a contract nobody outside the build can read.
+
+## Amendment — 2026-12-17: layered context internals and web Design System
+
+The dated acceptance evidence above remains historical. Where earlier present-tense structural
+descriptions differ, this amendment is the current description; it does not change the extraction
+order in section 4 or authorize a service/database split.
+
+- Nine bounded contexts now exist: identity, catalog, authoring, submission, judging, leaderboard,
+  contest, game and audit. Eight HTTP route handlers are mounted because audit intentionally has no
+  HTTP surface.
+- Every HTTP context separates `controller/`, `dto/`, `service/` and `repository/`; audit has the same
+  non-HTTP layers except controller. Legacy root entrypoints are thin compatibility façades.
+  `application/codenavi-service.ts` wires repositories and ports as the composition root.
+- Judging depends on the narrow `JudgingRecordStore` interface. The submission-owned
+  `SubmissionRecordStore` adapter preserves lease/generation/attempt/sequence predicates and the
+  replaceable `replayReservation` materialization seam; raw record/operation collections are not
+  handed to judging.
+- Browser System Design pure rules live under `domain/sysdesign/`, while workbench/canvas/inspector/
+  palette rendering lives under `components/system-design/`; legacy exports remain façades. CSS lives
+  under `styles/design-system/` behind four ordered import façades, with ownership documented in
+  `docs/design-system.md`.
+- Current gate snapshot: 87 API modules with 0 tracked orphans, 24 collections matching 24 inventory
+  rows, 15 published rules and one documented exemption. Architecture tests cover real layers, thin
+  façades, the narrow port and synthetic regex firing; boundary tests additionally cover synthetic
+  non-http transport paths; `tests/e2e/design-system.test.mjs` pins stylesheet URL/import order.
+
+See `docs/architecture-current.md` for the current runtime/module topology and
+`docs/api-contracts.md` for the unchanged HTTP contract plus the layered code map.
 

@@ -57,8 +57,8 @@ const CASES = [
     },
     {
         rule: 'transport-via-http',
-        illegal: ['apps/api/src/contexts/catalog/catalog-context.ts', 'apps/api/src/transport/api-context'],
-        legal: ['apps/api/src/contexts/catalog/http.ts', 'apps/api/src/transport/api-context'],
+        illegal: ['apps/api/src/contexts/catalog/service/catalog-service.ts', 'apps/api/src/transport/api-context'],
+        legal: ['apps/api/src/contexts/catalog/controller/catalog-controller.ts', 'apps/api/src/transport/api-context'],
     },
     {
         rule: 'executor-no-facade',
@@ -124,6 +124,23 @@ test('each boundary rule fires on its illegal edge and stays silent on its legal
     for (const { rule, illegal, legal } of CASES) {
         assert.ok(violationsFor(...illegal).includes(rule), `rule ${rule} did not fire on ${illegal[0]} -> ${illegal[1]}`);
         assert.ok(!violationsFor(...legal).includes(rule), `rule ${rule} fired on the legal edge ${legal[0]} -> ${legal[1]}`);
+    }
+});
+
+const TRANSPORT_EDGE_CASES = [
+    ['apps/api/src/contexts/catalog/catalog-service.ts', true],
+    ['apps/api/src/contexts/catalog/service/catalog-service.ts', true],
+    ['apps/api/src/contexts/catalog/dto/catalog-dto.ts', true],
+    ['apps/api/src/contexts/catalog/repository/catalog-repository.ts', true],
+    ['apps/api/src/contexts/catalog/http-helper.ts', true],
+    ['apps/api/src/contexts/catalog/http.ts', false],
+    ['apps/api/src/contexts/catalog/controller/catalog-controller.ts', false],
+];
+
+test('transport-via-http fires on synthetic non-http paths and allows only http.ts or controller/', () => {
+    for (const [from, illegal] of TRANSPORT_EDGE_CASES) {
+        const fired = violationsFor(from, 'apps/api/src/transport/api-context').includes('transport-via-http');
+        assert.equal(fired, illegal, `${from} produced the wrong transport-via-http verdict`);
     }
 });
 

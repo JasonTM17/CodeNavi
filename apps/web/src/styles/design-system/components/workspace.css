@@ -1,0 +1,313 @@
+.cn-work-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-5);
+    padding: var(--space-5) var(--space-7);
+    background:
+        radial-gradient(circle at right top, color-mix(in srgb, var(--accent) 10%, transparent), transparent 34%),
+        var(--panel);
+    border-bottom: 1px solid var(--line);
+}
+.cn-back {
+    font-size: var(--text-sm);
+    color: var(--muted) !important;
+}
+.cn-work-header h1 {
+    font-size: var(--text-3xl);
+    margin: var(--space-1) 0 0;
+    letter-spacing: -0.4px;
+}
+.cn-workspace {
+    display: grid;
+    grid-template-columns: minmax(280px, 42%) minmax(380px, 1fr);
+    gap: var(--space-4);
+    background: transparent;
+    min-height: 640px;
+    padding: 0 var(--space-5) var(--space-6);
+}
+.cn-workspace.sysdesign {
+    grid-template-columns: minmax(260px, 33%) minmax(520px, 1fr);
+}
+.cn-statement {
+    background: var(--panel);
+    padding: var(--space-2) var(--space-5) var(--space-6);
+    resize: horizontal;
+    overflow: auto;
+    min-width: 260px;
+    max-width: 95vw;
+    border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+    border-radius: var(--radius-md);
+}
+.cn-left-tabs {
+    display: flex;
+    gap: var(--space-1);
+    flex-wrap: wrap;
+    margin: 0 0 var(--space-4);
+    border-bottom: 1px solid var(--line);
+}
+.cn-left-tab {
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-pill);
+    font-size: var(--text-md);
+    font-weight: var(--w-600);
+}
+.cn-left-tab:hover {
+    color: var(--text);
+}
+.cn-left-tab.active {
+    color: var(--accent);
+    background: transparent;
+    border-bottom-color: var(--accent);
+}
+.cn-copy {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: var(--text-lg);
+    line-height: 1.85;
+}
+.cn-sample {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    padding: var(--space-4);
+    margin-top: var(--space-4);
+    background: var(--code);
+}
+.cn-pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font:
+        var(--text-sm)/1.7 ui-monospace,
+        Consolas,
+        monospace;
+    margin: var(--space-2) 0;
+    color: var(--text);
+}
+.cn-editor-column {
+    background: var(--panel);
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+}
+.cn-editor-toolbar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--panel) 90%, var(--code));
+}
+.cn-editor-toolbar .cn-select {
+    max-width: 170px;
+    padding: var(--space-2) var(--space-3);
+}
+.cn-spacer {
+    flex: 1;
+}
+.cn-draft-status {
+    font-size: var(--text-xs);
+    color: var(--muted);
+}
+/* Fallback editor textarea: standard :focus-visible outline applies (A12 fix —
+   the old `outline:none!important` is gone, tokens.css provides the ring). */
+.cn-app .cn-editor {
+    height: 350px;
+    min-height: 250px;
+    width: 100%;
+    border: 0;
+    resize: vertical;
+    padding: var(--space-5);
+    background: var(--code);
+    color: var(--text);
+    font:
+        var(--text-md)/1.8 ui-monospace,
+        Consolas,
+        monospace;
+    tab-size: 4;
+}
+.cn-monaco {
+    height: 350px;
+    min-height: 250px;
+}
+.cn-runbar {
+    display: flex;
+    gap: var(--space-3);
+    align-items: center;
+    padding: var(--space-3) var(--space-4);
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--panel) 90%, var(--code));
+}
+.cn-runbar small {
+    font-size: var(--text-xs);
+    color: var(--muted);
+    flex: 1;
+}
+.cn-results {
+    padding: var(--space-4) var(--space-5);
+    flex: 1;
+    overflow: auto;
+    max-height: 580px;
+    min-height: 180px;
+}
+.cn-result-title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-bottom: var(--space-3);
+}
+.cn-verdict {
+    font-weight: var(--w-750);
+}
+.cn-result-meta {
+    font-size: var(--text-sm);
+    color: var(--muted);
+}
+.cn-history-section {
+    padding: var(--space-7);
+}
+.cn-footer {
+    padding: var(--space-4) var(--space-7);
+    border-top: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-5);
+    flex-wrap: wrap;
+    font-size: var(--text-xs);
+    color: var(--muted);
+    background: var(--panel);
+}
+.cn-footer a {
+    color: var(--accent);
+}
+.cn-form,
+.cn-revision-history {
+    max-width: 960px;
+    padding: var(--space-8);
+    margin: 0 auto;
+}
+.cn-revision-history {
+    border-top: 1px solid var(--line);
+}
+.cn-revision-id {
+    max-width: 280px;
+    overflow-wrap: anywhere;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: var(--text-sm);
+}
+.cn-revision-history .cn-pagination-controls {
+    flex-wrap: wrap;
+}
+.cn-run-input-select {
+    padding: var(--space-3) var(--space-4);
+    border-top: 1px solid var(--line);
+}
+.cn-custom-panel {
+    padding: 0 var(--space-4) var(--space-4);
+}
+.cn-custom-panel label {
+    display: block;
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-md);
+    font-weight: var(--w-600);
+}
+.cn-custom-input {
+    display: block;
+    width: 100%;
+    min-height: 130px;
+    resize: vertical;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: var(--text-md);
+}
+.cn-form label {
+    display: block;
+    font-size: var(--text-md);
+    font-weight: var(--w-600);
+    margin: var(--space-4) 0 var(--space-2);
+}
+.cn-form textarea,
+.cn-form input,
+.cn-form select {
+    width: 100%;
+}
+.cn-form textarea {
+    min-height: 180px;
+}
+.cn-form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-4);
+}
+.cn-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    font-size: var(--text-md);
+    font-weight: var(--w-650);
+    min-width: 0;
+}
+.cn-field .cn-input {
+    width: 100%;
+}
+.cn-form-actions {
+    display: flex;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+    margin-top: var(--space-6);
+}
+.cn-form details {
+    margin-top: var(--space-5);
+}
+.cn-form summary {
+    cursor: pointer;
+    font-weight: var(--w-600);
+}
+.cn-mobile-tabs {
+    display: none;
+}
+.cn-capabilities {
+    font-size: var(--text-sm);
+    color: var(--muted);
+    padding: var(--space-4) 0 0;
+}
+.cn-markdown {
+    white-space: normal;
+}
+.cn-markdown p {
+    margin: 0 0 var(--space-3);
+}
+.cn-markdown ul {
+    margin: var(--space-2) 0 var(--space-3);
+    padding-left: var(--space-5);
+}
+.cn-markdown code {
+    font: var(--text-sm) ui-monospace, Consolas, monospace;
+    background: var(--code);
+    padding: 1px 5px;
+    border-radius: var(--radius-xs);
+}
+/* Card tiers for later phases: elevated / flat / soft. */
+.cn-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-2);
+}
+.cn-card-flat {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xl);
+}
+.cn-card-soft {
+    background: var(--code);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xl);
+}

@@ -1,0 +1,269 @@
+import { randomUUID } from 'node:crypto';
+import { createRequire } from 'node:module';
+import { STATUS } from '../../../domain/constants.ts';
+import type { CollectionLike, Store } from '../../../platform/store.ts';
+import { ignoringDuplicateKey, queueId } from '../../../platform/grading-ids.ts';
+
+const require = createRequire(import.meta.url);
+const domain = require('../../../domain/validation.cjs');
+
+const date = () => new Date();
+
+/**
+ * Persistence gateway for the collections owned by the submission context:
+ * `records`, `record.histories`, the idempotency ledger `codenavi.operations`
+ * and the global admission lock `codenavi.admission.locks`. Every collection
+ * construction and every query in the context lives here, named after the use
+ * case it serves; the service layer orchestrates and issues no query of its
+ * own. All fence predicates and update operators are kept byte-equivalent to
+ * the pre-layered context.
+ */
+export class SubmissionRepository {
+    public readonly records: CollectionLike<any>;
+    public readonly histories: CollectionLike<any>;
+    public readonly operations: CollectionLike<any>;
+    public readonly admissionLocks: CollectionLike<any>;
+
+    constructor(store: Store) {
+        this.records = store.collection('records');
+        this.histories = store.collection('record.histories');
+        this.operations = store.collection('codenavi.operations');
+        this.admissionLocks = store.collection('codenavi.admission.locks');
+    }
+
+    async createIndexes() {
+        await Promise.all([
+            this.operations.createIndex({ domainId: 1, uid: 1, purpose: 1, keyHash: 1 }, { unique: true }),
+            this.operations.createIndex({ readyAt: 1, createdAt: 1 }),
+            this.admissionLocks.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+            this.records.createIndex({ domainId: 1, uid: 1, 'codenavi.createdAt': -1 }),
+            this.records.createIndex({ 'codenavi.lifecycle': 1, 'codenavi.leaseUntil': 1 }),
+            this.records.createIndex({ domainId: 1, 'codenavi.purpose': 1, pid: 1, 'codenavi.createdAt': 1 }),
+            this.records.createIndex({
+                domainId: 1,
+                'codenavi.purpose': 1,
+                'codenavi.lifecycle': 1,
+                'codenavi.createdAt': 1,
+                _id: 1,
+            }),
+        ]);
+    }
+
+    // --- admission lock (codenavi.admission.locks) ---------------------------
+
+    /** Insert-style acquisition; resolves false when another owner holds the lock (duplicate key). */
+    async tryInsertAdmissionLock(lockId: string, owner: string, expiresAt: Date): Promise<boolean> {
+        try {
+            await this.admissionLocks.insertOne({ _id: lockId, owner, expiresAt, createdAt: date() });
+            return true;
+        } catch (error: any) {
+            if (error?.code !== 11000) throw error;
+            return false;
+        }
+    }
+
+    /** Take over an expired lock; resolves the post-update document (null when nobody expired). */
+    async takeOverExpiredAdmissionLock(lockId: string, owner: string, expiresAt: Date) {
+        return this.admissionLocks.findOneAndUpdate(
+            { _id: lockId, expiresAt: { $lte: date() } },
+            { $set: { owner, expiresAt, updatedAt: date() } },
+            { returnDocument: 'after' },
+        );
+    }
+
+    /** The live lock document owned by `owner`, or null when ownership was lost. */
+    async findLiveAdmissionLock(lockId: string, owner: string) {
+        return this.admissionLocks.findOne({ _id: lockId, owner, expiresAt: { $gt: date() } });
+    }
+
+    async renewAdmissionLock(lockId: string, owner: string, expiresAt: Date) {
+        await this.admissionLocks.updateOne(
+            { _id: lockId, owner },
+            { $set: { expiresAt, updatedAt: date() } },
+        );
+    }
+
+    async releaseAdmissionLock(lockId: string, owner: string) {
+        return this.admissionLocks.deleteOne({ _id: lockId, owner });
+    }
+
+    // --- idempotency ledger (codenavi.operations) -----------------------------
+
+    async findOperationByKey(domainId: string, uid: number, purpose: string, keyHash: string) {
+        return this.operations.findOne({ domainId, uid, purpose, keyHash });
+    }
+
+    /** Durable reservation insert; resolves false when a racer won the same key (duplicate key). */
+    async insertPendingOperation(operation: any): Promise<boolean> {
+        try {
+            await this.operations.insertOne(operation);
+            return true;
+        } catch (error: any) {
+            if (error.code !== 11000) throw error;
+            return false;
+        }
+    }
+
+    /**
+     * The four admission-quota counters, taken as one snapshot inside the lock:
+     * active records and unmaterialized operations, global and per user.
+     */
+    async admissionQuotaSnapshot(domainId: string, uid: number) {
+        const activeFilter = { 'codenavi.lifecycle': { $in: domain.ACTIVE } };
+        const pendingOperationFilter = { pendingRecord: { $exists: true } };
+        return Promise.all([
+            this.records.countDocuments(activeFilter),
+            this.records.countDocuments({ domainId, uid, ...activeFilter }),
+            this.operations.countDocuments(pendingOperationFilter),
+            this.operations.countDocuments({ domainId, uid, ...pendingOperationFilter }),
+        ]);
+    }
+
+    /** Marks a reservation materialized: stamps readyAt and drops the pending snapshot. */
+    async markOperationReady(operationId: any) {
+        await this.operations.updateOne(
+            { _id: operationId },
+            { $set: { readyAt: date() }, $unset: { pendingRecord: '' } },
+        );
+    }
+
+    // --- records ---------------------------------------------------------------
+
+    /** The record a reservation points at, scoped to its owner (replay/read path). */
+    async findRecordForOperation(recordId: any, domainId: string, uid: number) {
+        return this.records.findOne({ _id: recordId, domainId, uid });
+    }
+
+    async findRecordById(recordId: any) {
+        return this.records.findOne({ _id: recordId });
+    }
+
+    /** Materializes a reservation snapshot exactly once; a racer's insert is ignored. */
+    async insertPendingRecord(recordId: any, pendingRecord: any) {
+        await ignoringDuplicateKey(() => this.records.updateOne(
+            { _id: recordId },
+            { $setOnInsert: pendingRecord },
+            { upsert: true },
+        ));
+    }
+
+    /** Owner-scoped record read; only codenavi-era records are visible. */
+    async findOwnedRecord(recordId: any, domainId: string) {
+        return this.records.findOne({
+            _id: recordId,
+            domainId,
+            codenavi: { $exists: true },
+        });
+    }
+
+    async findHistoryPage(domainId: string, uid: number, problemId: number | undefined, page: number, pageSize: number) {
+        const query = {
+            domainId,
+            uid,
+            codenavi: { $exists: true },
+            ...(problemId ? { pid: problemId } : {}),
+        };
+        const [records, total] = await Promise.all([
+            this.records.find(query).sort({ _id: -1 }).skip((page - 1) * pageSize).limit(pageSize).toArray(),
+            this.records.countDocuments(query),
+        ]);
+        return { records, total };
+    }
+
+    /**
+     * Cancellation CAS: only the exact generation still in an active lifecycle
+     * may be canceled; the generation and sequence fence forward together and
+     * any lease is dropped so a stale worker cannot finalize over the cancel.
+     */
+    async cancelActiveRecord(domainId: string, before: any, running: boolean) {
+        const c = before.codenavi;
+        return this.records.findOneAndUpdate(
+            {
+                _id: before._id,
+                domainId,
+                'codenavi.generation': c.generation,
+                'codenavi.lifecycle': { $in: domain.ACTIVE },
+            },
+            {
+                $set: {
+                    status: STATUS.STATUS_CANCELED,
+                    score: 0,
+                    'codenavi.lifecycle': 'canceled',
+                    'codenavi.updatedAt': date(),
+                    'codenavi.cleanupPending': running,
+                    'codenavi.cleanupAttemptId': c.attemptId,
+                },
+                $inc: { 'codenavi.generation': 1, 'codenavi.sequence': 1 },
+                $unset: { 'codenavi.leaseHash': '', 'codenavi.leaseUntil': '' },
+            },
+            { returnDocument: 'after' },
+        );
+    }
+
+    // --- rejudge ----------------------------------------------------------------
+
+    /** Snapshots the outgoing attempt into record.histories under its queue id. */
+    async archiveRecordSnapshot(old: any) {
+        await this.histories.updateOne(
+            { rid: old._id, 'codenavi.generation': old.codenavi.generation },
+            { $setOnInsert: { ...old, _id: queueId(old._id, old.codenavi.generation), rid: old._id } },
+            { upsert: true },
+        );
+    }
+
+    /**
+     * Requeue CAS: only the exact generation/lifecycle read by the use case may
+     * be reset; generation and sequence fence forward together and every
+     * verdict-scoped field of the outgoing attempt is cleared.
+     */
+    async resetRecordForRejudge(old: any, revision: any, execution: any, custom: boolean) {
+        return this.records.findOneAndUpdate(
+            {
+                _id: old._id,
+                'codenavi.generation': old.codenavi.generation,
+                'codenavi.lifecycle': old.codenavi.lifecycle,
+            },
+            {
+                $set: {
+                    status: STATUS.STATUS_WAITING,
+                    score: 0,
+                    time: 0,
+                    memory: 0,
+                    judgeAt: null,
+                    rejudged: true,
+                    'codenavi.lifecycle': 'queued',
+                    'codenavi.attemptId': randomUUID(),
+                    'codenavi.retryCount': 0,
+                    'codenavi.revisionId': revision._id,
+                    'codenavi.revisionDigest': revision.digest,
+                    ...(old.codenavi.purpose === 'run'
+                        ? { 'codenavi.runKind': custom ? 'custom' : 'samples' }
+                        : {}),
+                    ...(custom
+                        ? {
+                              'codenavi.customInput': execution.customInput,
+                              'codenavi.customInputDigest': domain.digest(execution.customInput),
+                          }
+                        : {}),
+                    'codenavi.mode': revision.manifest.mode,
+                    'codenavi.updatedAt': date(),
+                },
+                $inc: { 'codenavi.generation': 1, 'codenavi.sequence': 1 },
+                $unset: {
+                    'codenavi.verdict': '',
+                    'codenavi.reasonCode': '',
+                    'codenavi.preview': '',
+                    'codenavi.systemDesignPreview': '',
+                    'codenavi.designPatternPreview': '',
+                    'codenavi.stars': '',
+                    'codenavi.monthlyCostUsd': '',
+                    'codenavi.executionStatus': '',
+                    'codenavi.runOutput': '',
+                    ...(!custom ? { 'codenavi.customInput': '', 'codenavi.customInputDigest': '' } : {}),
+                    ...(old.codenavi.purpose !== 'run' ? { 'codenavi.runKind': '' } : {}),
+                },
+            },
+            { returnDocument: 'after' },
+        );
+    }
+}

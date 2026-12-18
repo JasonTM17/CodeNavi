@@ -1,0 +1,97 @@
+/* ==========================================================================
+   Phase 07 — global chrome: ⌘K topbar button, command palette, shortcut map,
+   onboarding tour, plus skeleton/loading styles for the .cn-skeleton markup
+   that list/workspace views already emit. Append-only section: every color,
+   radius, spacing, type and motion value comes from the phase-01 tokens.
+   All overlays are fixed-position (anti-pattern 5) — they never push layout.
+   ========================================================================== */
+
+.cn-actions .cn-palette-btn {
+    order: -1; /* visually first in the actions row; DOM order (tab order) is unchanged */
+    display: inline-flex;
+    align-items: center;
+    font-size: var(--text-sm);
+    white-space: nowrap;
+}
+.cn-palette-btn kbd {
+    font: var(--w-650) var(--text-sm) ui-monospace, monospace;
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-bottom-width: 2px;
+    border-radius: var(--radius-xs);
+    padding: 0 var(--space-1);
+    color: var(--muted);
+    line-height: 1.5;
+}
+
+/* --- shared overlay + modal -------------------------------------------------- */
+.cn-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 11vh var(--space-4) var(--space-4);
+}
+.cn-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgb(2 6 23 / 0.5);
+}
+.cn-modal {
+    position: relative;
+    width: min(560px, 92vw);
+    max-height: 72vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-3);
+    overflow: hidden;
+    animation: cn-overlay-in var(--dur-2) var(--ease-out);
+}
+@keyframes cn-overlay-in {
+    from {
+        opacity: 0;
+        transform: translateY(-8px) scale(0.99);
+    }
+}
+.cn-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--line);
+}
+.cn-modal-title {
+    margin: 0;
+    font-size: var(--text-2xl);
+    font-weight: var(--w-700);
+}
+.cn-modal-close {
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--muted);
+    border-radius: var(--radius-pill);
+    min-width: 32px;
+    min-height: 32px;
+    font-size: var(--text-md);
+}
+.cn-modal-close:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+.cn-kbd {
+    font: var(--w-650) var(--text-sm) ui-monospace, monospace;
+    background: var(--code);
+    border: 1px solid var(--line);
+    border-bottom-width: 2px;
+    border-radius: var(--radius-xs);
+    padding: 1px 5px;
+    color: var(--text);
+    white-space: nowrap;
+}

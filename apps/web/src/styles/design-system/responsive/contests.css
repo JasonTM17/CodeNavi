@@ -1,0 +1,39 @@
+@media (max-width: 740px) {
+    .cn-contest-section,
+    .cn-leaderboard-section {
+        padding: var(--space-4) var(--space-4) var(--space-6);
+    }
+
+    .cn-contest-section > h1,
+    .cn-leaderboard-section > h1,
+    .cn-contest-hero h1 {
+        font-size: var(--text-4xl);
+    }
+
+    .cn-contest-hero {
+        display: block;
+        padding: var(--space-3);
+    }
+
+    .cn-contest-actions {
+        margin-top: var(--space-3);
+    }
+
+    .cn-contest-actions .cn-button {
+        flex: 1 1 100%;
+    }
+
+    .cn-contest-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .cn-clarification-compose {
+        grid-template-columns: 1fr;
+    }
+
+    .cn-contest-section .cn-table-wrap,
+    .cn-leaderboard-section .cn-table-wrap {
+        max-width: 100%;
+        overflow-x: auto;
+    }
+}

@@ -1,0 +1,87 @@
+/* CodeNavi design tokens — the single source of truth for color, radius, spacing,
+   type, weight, motion, elevation and z. Palette follows research/07 ("dev-tool
+   premium"): slate neutrals, cyan/teal accent family, crisp 1px borders.
+   Light values live on :root / .cn-app; dark values on .cn-app[data-theme='dark'].
+   The page backdrop is themed CSS-only via body:has() so index.html needs no edit. */
+
+:root {
+    color-scheme: light;
+
+    /* page backdrop (outside the app card) */
+    --bg-page: #f6f7fb;
+
+    /* radius scale */
+    --radius-xs: 4px;
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
+    --radius-2xl: 20px;
+    --radius-pill: 999px;
+    --radius-app: 26px;
+
+    /* spacing scale (4px base) */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --space-7: 32px;
+    --space-8: 40px;
+    --space-9: 48px;
+
+    /* type scale (research/07: 12/13/15/16/20/24/32 + display clamp) */
+    --text-2xs: 10px;
+    --text-xs: 11px;
+    --text-sm: 12px;
+    --text-md: 13px;
+    --text-lg: 14px;
+    --text-xl: 15px;
+    --text-2xl: 16px;
+    --text-3xl: 20px;
+    --text-4xl: 24px;
+    --text-5xl: 32px;
+    --text-hero: clamp(30px, 4vw, 42px);
+
+    /* font weights (variable font 400..800 is loaded by phase 02) */
+    --w-400: 400;
+    --w-600: 600;
+    --w-650: 650;
+    --w-700: 700;
+    --w-750: 750;
+    --w-800: 800;
+    --w-850: 850;
+
+    /* motion */
+    --dur-1: 150ms;
+    --dur-2: 200ms;
+    --ease: ease;
+    --ease-out: ease-out;
+
+    /* layout */
+    --app-max: 1480px;
+    --z-sticky: 10;
+
+    /* focus ring shared by inputs and the fallback editor (A12) */
+    --focus-ring: 0 0 0 4px color-mix(in srgb, var(--accent) 13%, transparent);
+
+    /* data-viz (canvas edges, sparklines, budget bars; consumed via CSS vars) */
+    --sky: #38bdf8;
+    --info: #3b82f6;
+    --ok-viz: #10b981;
+    --warn-viz: #f59e0b;
+    --danger-viz: #ef4444;
+    --violet: #8b5cf6;
+    --gold: #b45309;
+    --canvas-grid: color-mix(in srgb, var(--line) 70%, transparent);
+
+    /* UML class heads (stereo text sits on these, so they stay dark enough for AA) */
+    --uml-interface: #005a71;
+    --uml-abstract: #7c3aed;
+    --uml-concrete: #475569;
+    --uml-stereo: #ffffff;
+
+    /* legacy alias: --accent-strong is --accent-ink */
+    --accent-strong: var(--accent-ink);
+}

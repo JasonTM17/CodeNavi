@@ -1,0 +1,20 @@
+@media (max-width: 1060px) {
+    .cn-sd-main-grid {
+        grid-template-columns: 1fr;
+    }
+}
+@media (max-width: 740px) {
+    .cn-sd-stage {
+        min-height: 240px;
+    }
+    .cn-sd-node {
+        max-height: 64px;
+        overflow: hidden;
+    }
+    .cn-sd-sparklines {
+        grid-template-columns: 1fr;
+    }
+    .cn-ps-cards {
+        grid-template-columns: 1fr;
+    }
+}

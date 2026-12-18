@@ -121,8 +121,8 @@ const RULES = [
     },
     {
         id: 'transport-via-http',
-        describe: 'only contexts/<name>/http.ts may import the transport contract',
-        check: (from, to) => contextOf(from) !== null && layerOf(to) === 'transport' && !/\/http\.[a-z]+$/.test(from),
+        describe: 'only contexts/<name>/http.ts or controller/ may import the transport contract',
+        check: (from, to) => contextOf(from) !== null && layerOf(to) === 'transport' && !(/\/http\.[a-z]+$/.test(from) || /\/controller\//.test(from)),
     },
     {
         id: 'executor-no-facade',

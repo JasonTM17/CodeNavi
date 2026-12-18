@@ -8,7 +8,7 @@ production isolation for algorithm/SQL/pattern execution is still incomplete.
 ## Runtime topology (today)
 
 ```
-Browser (apps/web/ ESM: main.mjs, sysdesign-canvas, pattern-studio, auth-view)
+Browser (apps/web/ ESM: main.mjs, components/system-design/, pattern-studio, auth-view)
   │  HTTP + cookie session (codenavi_sid, HttpOnly, SameSite=Lax, Secure in prod)
   ▼
 apps/api/src/app.ts  createApp(): node:http server
@@ -20,7 +20,7 @@ apps/api/src/app.ts  createApp(): node:http server
   └─ static frontend    → staticSecurityHeaders() + X-Request-Id on every response
   ▼
 CodeNaviService (application/codenavi-service.ts — composition root, thin delegation only)
-  ├─ eight bounded contexts under contexts/, one directory per future service
+  ├─ contexts/: nine bounded contexts; app.ts + application/ wire HTTP adapters and ports
   ├─ shared Mongo-backed capability registry: codenavi.executor.capabilities (+ local Map mirror)
   ├─ in-process worker: drainQueue() atomically claims tasks by priority then FIFO (concurrency 1–8) + 5 s reconcile()
   ├─ lease/heartbeat fencing: generation, attemptId, leaseHash/leaseUntil, sequence
@@ -29,11 +29,12 @@ CodeNaviService (application/codenavi-service.ts — composition root, thin dele
   └─ idempotency operations: unique (domain,uid,purpose,keyHash), fingerprint, recovery
   ▼
 Store (platform/store.ts): MemoryStore (dev) | MongoStore (prod)
-  └─ collections: problems, bookmarks, records, tasks(queue), codenavi.revisions,
+  └─ collections: problems, bookmarks, records, record.histories, tasks(queue), codenavi.revisions,
      codenavi.publications, codenavi.operations, codenavi.admission.locks, codenavi.audit, codenavi.contests,
      codenavi.contest.registrations, codenavi.contest.clarifications, codenavi.user.profiles,
      codenavi.auth.users, codenavi.auth.sessions, codenavi.auth.counters, codenavi.auth.resets,
-     codenavi.auth.emailtokens, codenavi.auth.externals, codenavi.auth.oidcstates
+     codenavi.auth.emailtokens, codenavi.auth.externals, codenavi.auth.oidcstates,
+     codenavi.game.runs, codenavi.game.hintunlocks, codenavi.executor.capabilities
      (+ codenavi.ratelimits, opened by the HTTP edge rather than a context)
   ▼
 Executors (registered at start(), all must be verified + cancellationSafe + sha256 digest + evidenceRef)
@@ -90,7 +91,7 @@ graph LR
         APP["application/ — composition root"]
         TR["transport/ — ApiContext"]
         BOOT["bootstrap/ — runtime config, judge roster, dev seeding"]
-        CTX["contexts/ — identity, catalog, authoring, submission, judging, leaderboard, contest, audit"]
+        CTX["contexts/ — identity, catalog, authoring, submission, judging, leaderboard, contest, game, audit"]
         EXE["executors/"]
         KER["platform/ + domain/"]
     end
@@ -106,7 +107,7 @@ graph LR
     APP --> CTX
     APP --> EXE
     TR --> APP
-    CTX -- "http.ts only" --> TR
+    CTX -- "http.ts / controller/ only" --> TR
     CTX -- "ports" --> KER
     EXE --> KER
     CTX --> PKG
@@ -114,27 +115,42 @@ graph LR
     CONTENT --> APP
 ```
 
+Each HTTP context separates `controller/` (HTTP adapter), `dto/` (request/response mapping),
+`service/` (use cases and rules) and `repository/` (collection construction and persistence). Audit
+intentionally has no controller because it exposes no HTTP surface. Legacy root `http.ts` and
+service/context entrypoints are thin re-export façades. `application/codenavi-service.ts` is the
+composition root: it wires repositories and ports, including the submission-owned
+`SubmissionRecordStore` adapter behind judging's narrow `JudgingRecordStore` interface; judging never
+receives raw record or operation collections.
+
 `npm run check` runs two enforcement scripts. `infra/scripts/boundaries.mjs` fails the build on any
 arrow in that graph that ADR 0009 forbids — cross-context imports, contexts reaching the composition
 root, libraries depending on a deployable unit, or the SPA importing server source — and on three more
 things the graph cannot see: a module under `apps/api/src` that no production entrypoint reaches, a
 collection opened by a second context, and a published table (the ADR rule list or the datastore inventory)
-that no longer matches the inventory it documents. Two
-practice-shell exemptions are declared there with removal conditions.
+that no longer matches the inventory it documents. One
+practice-shell exemption is declared there with its removal condition.
 `infra/scripts/check-doc-links.mjs` then fails the build when any shipped document links to a file
 that is not there or names a path under the current taxonomy that does not exist; dated records are
 exempt only when they declare `<!-- layout: historical -->`, so documentation cannot drift into
 describing a layout the code no longer has.
 
 The browser app mirrors the same taxonomy: `apps/web/src/features/` has one directory per
-bounded context (now including `game/`, the campaign map and level views), and the shared layers
-sit beside it as siblings — `core/` (infrastructure: DOM, i18n, api, state), `components/` (UI
-rendered by more than one feature, e.g. `profile-strip.mjs`, `sd-board.mjs`, `sd-verdict.mjs`) and
-`domain/` (pure client rules, e.g. `engagement.mjs`, `sysdesign.mjs`, `progression.mjs`). A module
-used by two features must live in `components/` or `domain/`, because `web-feature-no-siblings`
-forbids one feature importing another. Hoisting the system-design board out of
-`features/system-design/` removed the workspace edge that needed an exemption, so the gate now
-carries one documented exception instead of two.
+bounded context (including `game/`, the campaign map and level views), and the shared layers sit
+beside it as siblings — `core/` (infrastructure: DOM, i18n, api, state), `components/` (shared UI)
+and `domain/` (pure client rules). System Design now separates pure catalog/diagnosis/label/topology
+rules under `domain/sysdesign/` from workbench state, canvas, inspector and palette rendering under
+`components/system-design/`; `sd-board.mjs`, `domain/sysdesign.mjs` and the existing `core/state.mjs`
+exports remain compatibility façades. A module used by two features must live in `components/` or
+`domain/`, because `web-feature-no-siblings` forbids one feature importing another. Hoisting the
+system-design board out of `features/system-design/` removed the workspace edge that needed an
+exemption, so the gate now carries one documented exception instead of two.
+
+Styles follow the same ownership rule: `apps/web/src/styles/design-system/` separates primitive
+tokens, themes, base/accessibility, shared components, feature rules and responsive rules. The four
+legacy stylesheet URLs are ordered `@import` façades; their exact cascade and component-addition
+contract are documented in [`docs/design-system.md`](design-system.md) and pinned by
+`tests/e2e/design-system.test.mjs`.
 
 ## Key current properties
 
@@ -151,7 +167,7 @@ carries one documented exception instead of two.
   route properties ported onto the wired path as `tests/api/contest-projection.test.ts`, and the
   inventory stays as the mechanism that makes the next such finding written-down before tolerated.
 - **Single-owner datastore footprint**: every collection a context opens is declared in `DATA_OWNERSHIP`
-  with exactly one owning context — 22 collections today, no second writers — so the migration list for
+  with exactly one owning context — 24 collections today, no second writers — so the migration list for
   giving a context its own database already exists, and it is published as the owner column of
   [`docs/audit/database-inventory.md`](audit/database-inventory.md). `npm run check` fails on an undeclared
   collection, a second writer, a declaration nothing opens, or a doc table that no longer mirrors the

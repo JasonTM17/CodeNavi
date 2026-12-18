@@ -111,48 +111,44 @@ export class CodeNaviService {
         });
         this.judgingContext = new JudgingContext(store, {
             authoring: authoringPort,
-            submission: {
-                records: this.submissionContext.records,
-                operations: this.submissionContext.operations,
-                materializeOperation: (operation) => this.materializeOperation(operation),
-            },
+            recordStore: this.submissionContext.recordStore,
             config,
         });
         this.materializeOperation = (operation) => this.submissionContext.materializeOperation(operation);
         this.leaderboardContext = new LeaderboardService(store, {
-            problems: this.catalogContext.problems,
-            records: this.submissionContext.records,
+            problems: this.catalogContext.repository.problems,
+            records: this.submissionContext.repository.records,
         });
         this.contestContext = new ContestContext(store, {
             getProblemDoc: (domainId, problemId) => this.catalogContext.getProblemDoc(domainId, problemId),
             canViewProblem: (pdoc, user) => this.catalogContext.canViewProblem(pdoc, user),
             activeRevision: (domainId, problemId) => this.authoringContext.activeRevision(domainId, problemId),
-            records: this.submissionContext.records,
+            records: this.submissionContext.repository.records,
             log: (domainId, uid, action, subject) => this.auditContext.log(domainId, uid, action, subject),
         });
         this.gameContext = new GameContext(store, {
-            records: this.submissionContext.records,
+            records: this.submissionContext.repository.records,
             campaign: () => campaignFromCatalogs(config.problemsDir, config.campaignFile),
         });
-        this.audit = this.auditContext.audit;
-        this.problems = this.catalogContext.problems;
-        this.bookmarks = this.catalogContext.bookmarks;
-        this.revisions = this.authoringContext.revisions;
-        this.publications = this.authoringContext.publications;
-        this.records = this.submissionContext.records;
-        this.histories = this.submissionContext.histories;
-        this.operations = this.submissionContext.operations;
-        this.admissionLocks = this.submissionContext.admissionLocks;
-        this.queue = this.judgingContext.queue;
-        this.capabilityRegistrations = this.judgingContext.capabilityRegistrations;
+        this.audit = this.auditContext.repository.audit;
+        this.problems = this.catalogContext.repository.problems;
+        this.bookmarks = this.catalogContext.repository.bookmarks;
+        this.revisions = this.authoringContext.repository.revisions;
+        this.publications = this.authoringContext.repository.publications;
+        this.records = this.submissionContext.repository.records;
+        this.histories = this.submissionContext.repository.histories;
+        this.operations = this.submissionContext.repository.operations;
+        this.admissionLocks = this.submissionContext.repository.admissionLocks;
+        this.queue = this.judgingContext.repository.tasks;
+        this.capabilityRegistrations = this.judgingContext.repository.capabilityRegistrations;
         this.capabilities = this.judgingContext.capabilities;
         this.controllers = this.judgingContext.controllers;
-        this.userProfiles = this.leaderboardContext.userProfiles;
-        this.contests = this.contestContext.contests;
-        this.contestRegistrations = this.contestContext.contestRegistrations;
-        this.contestClarifications = this.contestContext.contestClarifications;
-        this.gameRuns = this.gameContext.gameRuns;
-        this.gameHintUnlocks = this.gameContext.gameHintUnlocks;
+        this.userProfiles = this.leaderboardContext.repository.userProfiles;
+        this.contests = this.contestContext.repository.contests;
+        this.contestRegistrations = this.contestContext.repository.contestRegistrations;
+        this.contestClarifications = this.contestContext.repository.contestClarifications;
+        this.gameRuns = this.gameContext.repository.gameRuns;
+        this.gameHintUnlocks = this.gameContext.repository.gameHintUnlocks;
     }
 
     async initialize() {

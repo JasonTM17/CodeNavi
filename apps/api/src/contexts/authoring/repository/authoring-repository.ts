@@ -1,0 +1,300 @@
+import type { CollectionLike, Store } from '../../../platform/store.ts';
+
+/**
+ * Persistence gateway for the collections owned by the authoring context
+ * (`codenavi.revisions` / `codenavi.publications`). Every collection
+ * construction and every query of the revision lifecycle lives here; the
+ * service layer orchestrates use cases through these methods and never
+ * touches a collection directly. Filters and updates are kept byte-for-byte
+ * equivalent to the pre-refactor context, including the fences and lease
+ * predicates, so draft/validation/publication/archive behavior is unchanged.
+ */
+export class AuthoringRepository {
+    public readonly revisions: CollectionLike<any>;
+    public readonly publications: CollectionLike<any>;
+
+    constructor(store: Store) {
+        this.revisions = store.collection('codenavi.revisions');
+        this.publications = store.collection('codenavi.publications');
+    }
+
+    async createIndexes() {
+        await Promise.all([
+            this.revisions.createIndex({ domainId: 1, problemId: 1, createdAt: -1 }),
+            this.revisions.createIndex(
+                { domainId: 1, problemId: 1, createdAt: -1, _id: -1 },
+                { name: 'codenavi_revision_cursor_v1', collation: { locale: 'simple' } },
+            ),
+            this.publications.createIndex({ domainId: 1, problemId: 1 }, { unique: true }),
+        ]);
+    }
+
+    /** Publication lease row for a problem, whatever revision it names. */
+    async findPublication(domainId: string, problemId: number) {
+        return this.publications.findOne({ domainId, problemId });
+    }
+
+    /** Publication lease row restricted to the revision it currently names. */
+    async findPublicationForRevision(domainId: string, problemId: number, revisionId: string) {
+        return this.publications.findOne({ domainId, problemId, revisionId });
+    }
+
+    async findRevision(domainId: string, problemId: number, revisionId: string) {
+        return this.revisions.findOne({ _id: revisionId, domainId, problemId });
+    }
+
+    async findPublishedRevision(domainId: string, problemId: number, revisionId: string) {
+        return this.revisions.findOne({ _id: revisionId, domainId, problemId, status: 'published' });
+    }
+
+    /**
+     * One cursor page of revision list rows. Fetches pageSize + 1 rows so the
+     * service can detect continuation; the cursor predicate, projection,
+     * collation and sort mirror the codenavi_revision_cursor_v1 index.
+     */
+    async findRevisionPage(
+        domainId: string,
+        problemId: number,
+        pageSize: number,
+        before: { createdAt: Date; revisionId: string } | null,
+    ) {
+        const query: any = { domainId, problemId };
+        if (before) {
+            query.$or = [
+                { createdAt: { $lt: before.createdAt } },
+                { createdAt: before.createdAt, _id: { $lt: before.revisionId } },
+            ];
+        }
+        return this.revisions
+            .find(query)
+            .project({
+                _id: 1,
+                status: 1,
+                digest: 1,
+                createdAt: 1,
+                createdBy: 1,
+                publishedAt: 1,
+                archivedAt: 1,
+            })
+            .collation({ locale: 'simple' })
+            .sort({ createdAt: -1, _id: -1 })
+            .limit(pageSize + 1)
+            .toArray();
+    }
+
+    async insertRevision(revision: any) {
+        return this.revisions.insertOne(revision);
+    }
+
+    async countActiveValidations(domainId: string) {
+        return this.revisions.countDocuments({
+            domainId,
+            $or: [{ validationActive: true }, { validationCleanupPending: true }],
+        });
+    }
+
+    /**
+     * Claim the validation lease on a draft. The filter is the claim fence:
+     * same digest, still a draft, and no other active or cleanup-pending
+     * validation. Resolves to the raw update result so the service maps
+     * modifiedCount to its error code exactly as before.
+     */
+    async claimValidation(
+        domainId: string,
+        problemId: number,
+        revisionId: string,
+        digest: string,
+        attemptId: string,
+        uid: number,
+        startedAt: Date,
+    ) {
+        return this.revisions.updateOne(
+            {
+                _id: revisionId,
+                domainId,
+                problemId,
+                digest,
+                status: 'draft',
+                validationActive: { $ne: true },
+                validationCleanupPending: { $ne: true },
+            },
+            {
+                $set: {
+                    validationActive: true,
+                    validationAttemptId: attemptId,
+                    validationCleanupPending: false,
+                    validationStartedAt: startedAt,
+                    validationStartedBy: uid,
+                },
+                $unset: { validationFinishedAt: '' },
+            },
+        );
+    }
+
+    /** Fence shared by every validation lifecycle write below. */
+    private validationFence(domainId: string, problemId: number, revisionId: string, attemptId: string) {
+        return { _id: revisionId, domainId, problemId, validationActive: true, validationAttemptId: attemptId };
+    }
+
+    /** Mark the claimed draft validated; the digest/status terms extend the fence. */
+    async markValidated(
+        domainId: string,
+        problemId: number,
+        revisionId: string,
+        attemptId: string,
+        digest: string,
+        certificate: any,
+    ) {
+        return this.revisions.updateOne(
+            { ...this.validationFence(domainId, problemId, revisionId, attemptId), digest, status: 'draft' },
+            { $set: { status: 'validated', certificate } },
+        );
+    }
+
+    /** Record that post-failure cleanup is still pending on the fenced attempt. */
+    async markValidationCleanupPending(domainId: string, problemId: number, revisionId: string, attemptId: string) {
+        return this.revisions.updateOne(this.validationFence(domainId, problemId, revisionId, attemptId), {
+            $set: { validationCleanupPending: true },
+        });
+    }
+
+    /** Release the validation lease on the fenced attempt. */
+    async finishValidation(
+        domainId: string,
+        problemId: number,
+        revisionId: string,
+        attemptId: string,
+        finishedAt: Date,
+    ) {
+        return this.revisions.updateOne(this.validationFence(domainId, problemId, revisionId, attemptId), {
+            $set: {
+                validationActive: false,
+                validationCleanupPending: false,
+                validationFinishedAt: finishedAt,
+            },
+        });
+    }
+
+    /**
+     * Ensure the publication lease row exists. Concurrent first touches race on
+     * the unique index; the duplicate-key loser is tolerated exactly as before.
+     */
+    async ensurePublication(domainId: string, problemId: number) {
+        try {
+            await this.publications.updateOne(
+                { domainId, problemId },
+                { $setOnInsert: { domainId, problemId, epoch: 0 } },
+                { upsert: true },
+            );
+        } catch (error: any) {
+            if (error.code !== 11000) throw error;
+        }
+    }
+
+    /** Acquire the publication lease; resolves to null while it is still held. */
+    async acquirePublicationLock(domainId: string, problemId: number, lockToken: string, lockUntil: Date) {
+        return this.publications.findOneAndUpdate(
+            {
+                domainId,
+                problemId,
+                $or: [{ lockUntil: { $exists: false } }, { lockUntil: { $lte: new Date() } }],
+            },
+            { $set: { lockToken, lockUntil }, $inc: { epoch: 1 } },
+            { returnDocument: 'after' },
+        );
+    }
+
+    async releasePublicationLock(domainId: string, problemId: number, lockToken: string) {
+        return this.publications.updateOne(
+            { domainId, problemId, lockToken },
+            { $unset: { lockToken: '', lockUntil: '' } },
+        );
+    }
+
+    /**
+     * Publish transition fenced on the publication epoch. Deliberately keyed on
+     * the revision id alone, exactly like the pre-refactor query.
+     */
+    async markRevisionPublished(revisionId: string, epoch: number, uid: number) {
+        return this.revisions.updateOne(
+            {
+                _id: revisionId,
+                status: { $in: ['validated', 'published'] },
+                $or: [{ controlEpoch: { $exists: false } }, { controlEpoch: { $lte: epoch } }],
+            },
+            {
+                $set: {
+                    status: 'published',
+                    controlEpoch: epoch,
+                    publishedAt: new Date(),
+                    publishedBy: uid,
+                },
+            },
+        );
+    }
+
+    /** Archive transition fenced on the publication epoch (revision id only). */
+    async markRevisionArchived(revisionId: string, epoch: number, uid: number) {
+        return this.revisions.updateOne(
+            {
+                _id: revisionId,
+                $or: [{ controlEpoch: { $exists: false } }, { controlEpoch: { $lte: epoch } }],
+            },
+            {
+                $set: {
+                    status: 'archived',
+                    controlEpoch: epoch,
+                    archivedAt: new Date(),
+                    archivedBy: uid,
+                },
+            },
+        );
+    }
+
+    /** Point the publication lease at a revision while the lock is held. */
+    async setActiveRevision(
+        domainId: string,
+        problemId: number,
+        epoch: number,
+        lockToken: string,
+        revisionId: string,
+        digest: string,
+        uid: number,
+    ) {
+        return this.publications.updateOne(
+            {
+                domainId,
+                problemId,
+                epoch,
+                lockToken,
+                lockUntil: { $gt: new Date() },
+            },
+            { $set: { revisionId, digest, updatedAt: new Date(), updatedBy: uid } },
+        );
+    }
+
+    /** Remove the active pointer while the lock is held (archive path). */
+    async clearActiveRevision(
+        domainId: string,
+        problemId: number,
+        revisionId: string,
+        epoch: number,
+        lockToken: string,
+        uid: number,
+    ) {
+        return this.publications.updateOne(
+            {
+                domainId,
+                problemId,
+                revisionId,
+                epoch,
+                lockToken,
+                lockUntil: { $gt: new Date() },
+            },
+            {
+                $unset: { revisionId: '', digest: '' },
+                $set: { updatedAt: new Date(), updatedBy: uid },
+            },
+        );
+    }
+}

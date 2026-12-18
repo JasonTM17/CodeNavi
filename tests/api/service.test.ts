@@ -462,6 +462,39 @@ test('crash after reservation or record insert is recovered without duplicates',
     assert.equal(coll('task').docs.length, 1);
 });
 
+test('reconcile uses the replaceable composition-root materialization seam', async () => {
+    const { service, coll } = await ready();
+    const recordId = new ObjectId();
+    await coll('codenavi.operations').insertOne({
+        domainId: 'one',
+        uid: 3,
+        purpose: 'submit',
+        keyHash: 'reconcile-materialization-seam',
+        fingerprint: 'reconcile-materialization-seam',
+        recordId,
+        pendingRecord: {
+            _id: recordId,
+            domainId: 'one',
+            pid: 7,
+            uid: 3,
+            codenavi: { lifecycle: 'finished' },
+        },
+        createdAt: new Date(),
+    });
+    const original = service.materializeOperation;
+    let calls = 0;
+    service.materializeOperation = async () => {
+        calls += 1;
+        throw new Error('TRUSTED_RECONCILE_MATERIALIZATION_SEAM');
+    };
+    try {
+        await assert.rejects(service.reconcile(), /TRUSTED_RECONCILE_MATERIALIZATION_SEAM/);
+        assert.equal(calls, 1, 'reconcile must observe the replaced composition-root seam');
+    } finally {
+        service.materializeOperation = original;
+    }
+});
+
 test('run and submit keys are scoped independently and runs do not solve a problem', async () => {
     const { service, coll, body } = await ready();
     await service.submit('one', 3, 'run', body);

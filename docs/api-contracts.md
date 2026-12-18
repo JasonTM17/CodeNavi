@@ -1,6 +1,15 @@
 # CodeNavi API contract v1 — current standalone server
 
-Nguồn chuẩn là `apps/api/src/app.ts` và `apps/api/src/application/codenavi-service.ts`. Base path: `/codenavi/api/v1`. JSON mutations yêu cầu session hợp lệ, same-origin/CSRF policy và pass route rate limits; lỗi domain trả `{error:{code,message}}` với HTTP status tương ứng.
+Nguồn chuẩn HTTP là `apps/api/src/app.ts`, `apps/api/src/transport/api-context.ts` và các `contexts/<name>/controller/`; use case nằm ở `service/`, persistence nằm ở `repository/`, còn `apps/api/src/application/codenavi-service.ts` là composition root nối repository/port. Base path: `/codenavi/api/v1`. JSON mutations yêu cầu session hợp lệ, same-origin/CSRF policy và pass route rate limits; lỗi domain trả `{error:{code,message}}` với HTTP status tương ứng.
+
+## Layered code map
+
+- `controller/`: HTTP adapter, authorization transport và compensation ordering; chỉ `http.ts` hoặc `controller/` được import transport contract.
+- `dto/`: map request/response và validate shape ở boundary; không sở hữu collection.
+- `service/`: use case và domain rules; không tạo collection hoặc thực hiện persistence query.
+- `repository/`: owner duy nhất của collection construction và persistence query trong context.
+- Root `http.ts`, `*-service.ts` và `*-context.ts` là thin compatibility façade. Audit là non-HTTP context nên có DTO/service/repository nhưng không có controller.
+- Judging nhận persistence qua narrow `JudgingRecordStore`; composition root nối adapter `SubmissionRecordStore` thuộc submission, không truyền raw record/operation collection.
 
 ## Session/auth
 
@@ -40,6 +49,15 @@ Nguồn chuẩn là `apps/api/src/app.ts` và `apps/api/src/application/codenavi
 | `GET /admin/operations` | Operational inventory/drain state cho staff; dùng cho backup/restore safeguards. |
 
 Submission admission dùng Mongo-backed global lease lock. Các lỗi liên quan gồm `USER_QUEUE_QUOTA_EXCEEDED`/`QUEUE_OVERLOADED` 429, `ADMISSION_LOCK_TIMEOUT`/`ADMISSION_LOCK_LOST` 503. Cùng idempotency key và payload replay cùng record; đổi payload trả `IDEMPOTENCY_CONFLICT` 409. Record execution lifecycle dùng generation/attempt/lease/sequence fencing.
+
+## Game campaign
+
+| Method/path | Contract |
+|---|---|
+| `GET /game/profile` | Signed-in; trả daily run budget, hint tiers và progression projection của user hiện tại. |
+| `GET /game/map` | Trả campaign map/level projection cho user hiện tại từ campaign manifest và catalog. |
+| `POST /game/runs` | Signed-in với submit permission và verified email; body gồm `levelId`, `revisionId`, `runtimeId`, `topology`, `idempotencyKey`. Reserve run budget trước submit và compensate khi submit thất bại; success trả `202` với run/response projection. |
+| `POST /game/hints` | Signed-in với verified email; body `{levelId,tier}`; mở hint theo tier và daily budget rules, có route rate limit riêng. |
 
 ## Contests và leaderboard
 

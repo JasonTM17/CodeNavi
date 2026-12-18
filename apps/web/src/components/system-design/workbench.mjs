@@ -1,0 +1,454 @@
+import { starGlyphs, stringifyJson } from '../../core/state.mjs';
+import { el } from '../../core/dom.mjs';
+import {
+    autoLayoutTopology,
+    computeTopologyCost,
+    nextNonOverlappingPos,
+    normalizeTopology,
+    validateLocalTopology,
+} from '../../domain/sysdesign/topology.mjs';
+import { SYSDESIGN_CATALOG, CATALOG_BY_TYPE } from '../../domain/sysdesign/catalog.mjs';
+import { createSysDesignResults } from '../sd-verdict.mjs';
+import { createSysDesignCanvas } from './canvas.mjs';
+import { createSysDesignInspector } from './inspector.mjs';
+import { createSysDesignPalette } from './palette.mjs';
+import {
+    CANVAS_W,
+    CANVAS_H,
+    MIN_SCALE,
+    MAX_SCALE,
+    clamp,
+    createSysDesignViewHelpers,
+} from './view-helpers.mjs';
+
+export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, onSubmit, storageKey }) {
+    const spec = problem.systemDesign || {};
+    const sla = spec.sla || {};
+    const hardBudget = Number(sla.hardBudgetUsd ?? sla.maxMonthlyCostUsd ?? 1000);
+    const silverBudget = Number(sla.silverBudgetUsd ?? Math.round(hardBudget * 0.85));
+    const goldBudget = Number(sla.goldBudgetUsd ?? Math.round(hardBudget * 0.65));
+    const maxP99 = Number(sla.maxP99Ms ?? Math.round((sla.maxP95Ms || 200) * 2.5));
+    const minAvail = Number(sla.minAvailability ?? (1 - (sla.maxErrorRate ?? 0.01)));
+    const allowedSet = new Set(
+        Array.isArray(spec.allowedComponents) && spec.allowedComponents.length
+            ? spec.allowedComponents.map((c) => (typeof c === 'string' ? c : (c?.type || c?.kind || c?.id))).filter(Boolean)
+            : SYSDESIGN_CATALOG.map((c) => c.type),
+    );
+
+    const t = (vi, en) => (getLocale() === 'en' ? en : vi);
+    const { cfgLabel, tierLabelOf } = createSysDesignViewHelpers(t);
+
+    let topology = normalizeTopology(spec.starterTopology || { nodes: [{ id: 'ingress', type: 'client_ingress' }], edges: [] });
+    let positions = autoLayoutTopology(topology, CANVAS_W, CANVAS_H);
+    let selectedNodeId = topology.nodes.find((n) => n.type !== 'client_ingress')?.id || topology.nodes[0]?.id || null;
+    let wiringFromId = null;
+    let jsonOpen = false;
+    let lastPreview = null;
+    let activeVerdict = null;
+    let disposed = false;
+
+    const layoutStorageKey = storageKey ? `${storageKey}:layout` : null;
+    // Existing codenavi.layout.* mechanism: node positions stay at `<key>:layout` (unchanged
+    // format), the canvas view transform gets the additive sibling `<key>:layout:view`.
+    const viewStorageKey = storageKey ? `${storageKey}:layout:view` : null;
+    try {
+        const savedLayout = layoutStorageKey ? localStorage.getItem(layoutStorageKey) : null;
+        if (savedLayout) {
+            const parsedLayout = JSON.parse(savedLayout);
+            if (parsedLayout && typeof parsedLayout === 'object') {
+                positions = { ...positions, ...parsedLayout };
+            }
+        }
+    } catch {}
+
+    // view = { x, y, scale } — CSS transform applied to both stage layers (origin 0 0).
+    const view = { x: 0, y: 0, scale: 1 };
+    try {
+        const savedView = viewStorageKey ? localStorage.getItem(viewStorageKey) : null;
+        if (savedView) {
+            const parsedView = JSON.parse(savedView);
+            if (parsedView && Number.isFinite(parsedView.x) && Number.isFinite(parsedView.y) && Number.isFinite(parsedView.scale)) {
+                view.x = parsedView.x;
+                view.y = parsedView.y;
+                view.scale = clamp(MIN_SCALE, MAX_SCALE, parsedView.scale);
+            }
+        }
+    } catch {}
+
+    function persistLayout() {
+        try {
+            if (layoutStorageKey) localStorage.setItem(layoutStorageKey, JSON.stringify(positions));
+        } catch {}
+    }
+
+    function persistView() {
+        try {
+            if (viewStorageKey) localStorage.setItem(viewStorageKey, JSON.stringify(view));
+        } catch {}
+    }
+
+    const budgetFill = el('div', { class: 'cn-sd-budget-fill' });
+    const budgetText = el('span', { class: 'cn-sd-budget-text' });
+    const budgetStarBadge = el('span', { class: 'cn-sd-star-badge' });
+    const goldPct = Math.min(98, Math.max(5, (goldBudget / Math.max(1, hardBudget)) * 100));
+    const silverPct = Math.min(99, Math.max(goldPct + 2, (silverBudget / Math.max(1, hardBudget)) * 100));
+
+    const budgetBar = el('div', { class: 'cn-sd-budget-bar', role: 'region', 'aria-label': t('Ngân sách hàng tháng', 'Monthly budget') }, [
+        el('div', { class: 'cn-sd-budget-head' }, [
+            el('strong', { text: t('Ngân sách hạ tầng hàng tháng', 'Monthly Budget Meter') }),
+            budgetText,
+            budgetStarBadge,
+        ]),
+        el('div', { class: 'cn-sd-budget-track' }, [
+            budgetFill,
+            el('span', {
+                class: 'cn-sd-marker gold',
+                style: `left:${goldPct}%`,
+                title: t(`Vàng ★★★ ≤ $${goldBudget}`, `Gold ★★★ ≤ $${goldBudget}`),
+                text: `★★★ $${goldBudget}`,
+            }),
+            el('span', {
+                class: 'cn-sd-marker silver',
+                style: `left:${silverPct}%`,
+                title: t(`Bạc ★★☆ ≤ $${silverBudget}`, `Silver ★★☆ ≤ $${silverBudget}`),
+                text: `★★☆ $${silverBudget}`,
+            }),
+        ]),
+    ]);
+
+    const slaStrip = el('div', { class: 'cn-sd-sla-pills' }, [
+        el('span', { class: 'cn-sd-sla-pill', text: `p95 ≤ ${sla.maxP95Ms ?? '-'}ms` }),
+        el('span', { class: 'cn-sd-sla-pill', text: `p99 ≤ ${maxP99}ms` }),
+        el('span', { class: 'cn-sd-sla-pill', text: `${t('Lỗi ≤', 'Err ≤')} ${((sla.maxErrorRate ?? 0.01) * 100).toFixed(1)}%` }),
+        el('span', { class: 'cn-sd-sla-pill', text: `${t('Khả dụng ≥', 'Avail ≥')} ${(minAvail * 100).toFixed(1)}%` }),
+        el('span', { class: 'cn-sd-sla-pill', text: `${t('Trần ≤', 'Cap ≤')} $${hardBudget}/${t('tháng', 'mo')}` }),
+    ]);
+
+    const worldHeader = el('div', { class: 'cn-sd-header' }, [
+        el('div', { class: 'cn-sd-world-row' }, [
+            el('span', { class: 'cn-sd-world-pill', text: spec.worldTitle || spec.world || 'System Design' }),
+            el('span', {
+                class: 'cn-sd-best-stars',
+                text: `${t('Kỷ lục:', 'Best:')} ${starGlyphs(problem.bestStars || 0)}`,
+            }),
+        ]),
+        slaStrip,
+        budgetBar,
+    ]);
+
+    const paletteSection = createSysDesignPalette({ t, allowedSet, addNode });
+
+    const canvasView = createSysDesignCanvas({
+        t,
+        view,
+        tierLabelOf,
+        getTopology: () => topology,
+        getPositions: () => positions,
+        getSelectedNodeId: () => selectedNodeId,
+        getWiringFromId: () => wiringFromId,
+        setWiringFromId: (nodeId) => { wiringFromId = nodeId; },
+        getLastPreview: () => lastPreview,
+        getActiveVerdict: () => activeVerdict,
+        setSelectedNodeId: (nodeId) => { selectedNodeId = nodeId; },
+        isDisposed: () => disposed,
+        getRoot: () => root,
+        persistLayout,
+        persistView,
+        toggleEdge,
+        renderAll,
+        renderInspector,
+    });
+    const { wiringBanner, kbdHint, stage, applyView, renderCanvas } = canvasView;
+
+    const jsonEditor = el('textarea', {
+        class: 'cn-sd-json-area',
+        spellcheck: false,
+        'aria-label': 'Topology JSON',
+        'aria-describedby': 'cn-sd-json-err',
+    });
+    // A11: JSON parse/schema errors are announced assertively and wired to the textarea.
+    const jsonError = el('p', { class: 'cn-sd-json-err', hidden: true, role: 'alert', id: 'cn-sd-json-err' });
+    const jsonWrap = el('div', { class: 'cn-sd-json-wrap', hidden: true }, [
+        jsonEditor,
+        el('div', { class: 'cn-sd-json-actions' }, [
+            el('button', {
+                type: 'button',
+                class: 'cn-button small primary',
+                text: t('Áp dụng JSON', 'Apply JSON'),
+                onclick: () => applyRawJson(jsonEditor.value),
+            }),
+            jsonError,
+        ]),
+    ]);
+
+    const canvasToolbar = el('div', { class: 'cn-sd-toolbar' }, [
+        el('button', {
+            type: 'button',
+            class: 'cn-button small',
+            text: t('Sắp xếp tự động', 'Auto layout'),
+            onclick: () => {
+                positions = autoLayoutTopology(topology, CANVAS_W, CANVAS_H);
+                persistLayout();
+                renderCanvas();
+            },
+        }),
+        el('button', {
+            type: 'button',
+            class: 'cn-button small',
+            text: t('Khôi phục mẫu đầu', 'Reset starter'),
+            onclick: () => {
+                topology = normalizeTopology(spec.starterTopology || { nodes: [], edges: [] });
+                positions = autoLayoutTopology(topology, CANVAS_W, CANVAS_H);
+                selectedNodeId = topology.nodes.find((n) => n.type !== 'client_ingress')?.id || topology.nodes[0]?.id || null;
+                wiringFromId = null;
+                lastPreview = null;
+                activeVerdict = null;
+                persistLayout();
+                emitChange();
+                renderAll();
+            },
+        }),
+        el('button', {
+            type: 'button',
+            class: 'cn-button small',
+            'data-action': 'toggle-json',
+            text: t('Xem Topology JSON', 'View Topology JSON'),
+            title: t('Mở khung JSON để chỉnh topology bằng bàn phím', 'Open the JSON editor to edit the topology by keyboard'),
+            onclick: () => {
+                jsonOpen = !jsonOpen;
+                jsonWrap.hidden = !jsonOpen;
+                if (jsonOpen) jsonEditor.value = stringifyJson(topology, 2);
+            },
+        }),
+    ]);
+
+    const inspectorView = createSysDesignInspector({
+        t,
+        cfgLabel,
+        tierLabelOf,
+        getTopology: () => topology,
+        getSelectedNodeId: () => selectedNodeId,
+        emitChange,
+        renderCanvas: () => renderCanvas(),
+        deleteNode,
+        toggleEdge,
+    });
+    const inspector = inspectorView.element;
+
+    function renderInspector() {
+        inspectorView.render();
+    }
+
+    const canvasAndInspector = el('div', { class: 'cn-sd-main-grid' }, [
+        el('div', { class: 'cn-sd-canvas-col' }, [
+            canvasToolbar,
+            wiringBanner,
+            kbdHint,
+            stage,
+            jsonWrap,
+        ]),
+        inspector,
+    ]);
+
+    const root = el('div', { class: 'cn-sd-workbench' }, [
+        worldHeader,
+        paletteSection,
+        canvasAndInspector,
+    ]);
+
+    function emitChange() {
+        updateBudget();
+        if (jsonOpen) jsonEditor.value = stringifyJson(topology, 2);
+        onChange?.(stringifyJson(topology, 2));
+    }
+
+    function updateBudget(overrideTotalUsd) {
+        const infraUsd = computeTopologyCost(topology);
+        const totalUsd = Number.isFinite(overrideTotalUsd) ? overrideTotalUsd : infraUsd;
+        const pct = Math.min(100, Math.round((totalUsd / Math.max(1, hardBudget)) * 100));
+        budgetFill.style.width = `${pct}%`;
+        budgetFill.className = 'cn-sd-budget-fill';
+        let starLabel = t('★★★ Vàng', '★★★ Gold');
+        if (totalUsd > hardBudget) {
+            budgetFill.classList.add('over');
+            starLabel = t('Vượt ngân sách', 'Over budget');
+        } else if (totalUsd > silverBudget) {
+            budgetFill.classList.add('bronze');
+            starLabel = t('★☆☆ Cứng', '★☆☆ Hard');
+        } else if (totalUsd > goldBudget) {
+            budgetFill.classList.add('silver');
+            starLabel = t('★★☆ Bạc', '★★☆ Silver');
+        } else {
+            budgetFill.classList.add('gold');
+        }
+        const aiExtra = Number.isFinite(overrideTotalUsd) && overrideTotalUsd > infraUsd + 0.01
+            ? ` (${t('hạ tầng', 'infra')} $${infraUsd} + AI $${Math.round((overrideTotalUsd - infraUsd) * 100) / 100})`
+            : '';
+        budgetText.textContent = `$${totalUsd} / $${hardBudget}${aiExtra}`;
+        budgetStarBadge.textContent = starLabel;
+    }
+
+    function addNode(type) {
+        if (!allowedSet.has(type)) return;
+        const baseId = type.replace(/_(server|pooler|cache|queue|db|index|storage|router|balancer|gateway|waf|cdn|ingress)$/, '') || type;
+        const existingIds = new Set(topology.nodes.map((n) => n.id));
+        let idx = 1;
+        let id = `${baseId}_${idx}`;
+        while (existingIds.has(id)) {
+            idx++;
+            id = `${baseId}_${idx}`;
+        }
+        const def = CATALOG_BY_TYPE[type];
+        const newNode = {
+            id,
+            type,
+            tier: 't1_starter',
+            replicas: 1,
+            ...(Object.keys(def.defaultConfig || {}).length ? { config: { ...def.defaultConfig } } : {}),
+        };
+        topology.nodes.push(newNode);
+        const preferredX = def.category === 'edge' ? 160 : def.category === 'compute' ? 360 : 580;
+        positions[id] = nextNonOverlappingPos(positions, preferredX, 90, CANVAS_W, CANVAS_H);
+        selectedNodeId = id;
+        persistLayout();
+        emitChange();
+        renderAll();
+    }
+
+    function deleteNode(nodeId) {
+        const node = topology.nodes.find((n) => n.id === nodeId);
+        if (!node) return;
+        const ingressCount = topology.nodes.filter((n) => n.type === 'client_ingress').length;
+        if (node.type === 'client_ingress' && ingressCount <= 1) return;
+        topology.nodes = topology.nodes.filter((n) => n.id !== nodeId);
+        topology.edges = topology.edges.filter((e) => e.from !== nodeId && e.to !== nodeId);
+        delete positions[nodeId];
+        if (wiringFromId === nodeId) wiringFromId = null;
+        if (selectedNodeId === nodeId) {
+            selectedNodeId = topology.nodes.find((n) => n.type !== 'client_ingress')?.id || topology.nodes[0]?.id || null;
+        }
+        persistLayout();
+        emitChange();
+        renderAll();
+    }
+
+    function toggleEdge(fromId, toId) {
+        if (!fromId || !toId || fromId === toId) return;
+        const idx = topology.edges.findIndex((e) => e.from === fromId && e.to === toId);
+        if (idx >= 0) topology.edges.splice(idx, 1);
+        else topology.edges.push({ from: fromId, to: toId });
+        wiringFromId = null;
+        emitChange();
+        renderAll();
+    }
+
+    function showJsonError(message) {
+        jsonError.hidden = false;
+        jsonError.textContent = message;
+        jsonEditor.setAttribute('aria-invalid', 'true');
+    }
+
+    function clearJsonError() {
+        jsonError.hidden = true;
+        jsonEditor.removeAttribute('aria-invalid');
+    }
+
+    function applyRawJson(raw) {
+        try {
+            const parsed = JSON.parse(raw);
+            const normalized = normalizeTopology(parsed);
+            const check = validateLocalTopology(normalized, spec.allowedComponents);
+            if (!check.valid) {
+                showJsonError(`${t('Lỗi cấu trúc:', 'Schema error:')} ${check.code}`);
+                return false;
+            }
+            clearJsonError();
+            topology = normalized;
+            const auto = autoLayoutTopology(topology, CANVAS_W, CANVAS_H);
+            const nextPos = {};
+            for (const n of topology.nodes) nextPos[n.id] = positions[n.id] || auto[n.id] || { x: 80, y: 80 };
+            positions = nextPos;
+            if (!topology.nodes.some((n) => n.id === selectedNodeId)) {
+                selectedNodeId = topology.nodes.find((n) => n.type !== 'client_ingress')?.id || topology.nodes[0]?.id || null;
+            }
+            emitChange();
+            renderAll();
+            return true;
+        } catch {
+            showJsonError(t('JSON không hợp lệ.', 'Malformed JSON.'));
+            return false;
+        }
+    }
+
+    function renderAll() {
+        updateBudget(lastPreview?.monthlyCostUsd);
+        renderCanvas();
+        renderInspector();
+    }
+
+    const results = createSysDesignResults({
+        t,
+        getLocale,
+        getTopology: () => topology,
+        setPreview: (preview, verdict) => {
+            lastPreview = preview;
+            activeVerdict = verdict;
+        },
+        refresh: () => {
+            renderCanvas();
+            renderInspector();
+        },
+        updateBudget,
+        selectNode: (nodeId) => {
+            selectedNodeId = nodeId;
+            renderCanvas();
+            renderInspector();
+        },
+        sla: { maxP95Ms: sla.maxP95Ms, minAvail },
+    });
+
+    root.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && e.target !== jsonEditor) {
+            e.preventDefault();
+            if (e.shiftKey) onSubmit?.();
+            else onRun?.();
+        }
+    });
+
+    applyView();
+    renderAll();
+
+    return {
+        root,
+        getValue: () => stringifyJson(topology, 2),
+        setValue: (raw) => {
+            try {
+                const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+                topology = normalizeTopology(parsed);
+            } catch {
+                topology = normalizeTopology(spec.starterTopology || { nodes: [], edges: [] });
+            }
+            const auto = autoLayoutTopology(topology, CANVAS_W, CANVAS_H);
+            const nextPos = {};
+            for (const n of topology.nodes) nextPos[n.id] = positions[n.id] || auto[n.id] || { x: 80, y: 80 };
+            positions = nextPos;
+            if (!topology.nodes.some((n) => n.id === selectedNodeId)) {
+                selectedNodeId = topology.nodes.find((n) => n.type !== 'client_ingress')?.id || topology.nodes[0]?.id || null;
+            }
+            lastPreview = null;
+            activeVerdict = null;
+            if (jsonOpen) jsonEditor.value = stringifyJson(topology, 2);
+            renderAll();
+        },
+        layout: () => {
+            applyView();
+            renderCanvas();
+        },
+        renderSimulationResult: (container, record) => results.renderSimulationResult(container, record),
+        dispose() {
+            disposed = true;
+            canvasView.dispose();
+            results.dispose();
+        },
+    };
+}

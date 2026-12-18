@@ -1,0 +1,100 @@
+/* --- onboarding tour ------------------------------------------------------------ */
+.cn-tour-card {
+    position: fixed;
+    z-index: 55; /* below modal overlays (z 60) so the palette can cover it */
+    width: min(320px, 92vw);
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-3);
+    padding: var(--space-4);
+    pointer-events: none; /* clicks pass through except on the card's own buttons */
+    animation: cn-overlay-in var(--dur-2) var(--ease-out);
+}
+.cn-tour-card::after {
+    content: '';
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    transform: rotate(45deg);
+}
+.cn-tour-card[data-pos='right']::after {
+    left: -7px;
+    top: calc(50% - 6px);
+    border-right: 0;
+    border-bottom: 0;
+}
+.cn-tour-card[data-pos='left']::after {
+    right: -7px;
+    top: calc(50% - 6px);
+    border-left: 0;
+    border-top: 0;
+}
+.cn-tour-card[data-pos='bottom']::after {
+    top: -7px;
+    left: calc(50% - 6px);
+    border-right: 0;
+    border-top: 0;
+}
+.cn-tour-card[data-pos='top']::after {
+    bottom: -7px;
+    left: calc(50% - 6px);
+    border-left: 0;
+    border-bottom: 0;
+}
+.cn-tour-card button {
+    pointer-events: auto;
+}
+.cn-tour-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-bottom: var(--space-2);
+}
+.cn-tour-head strong {
+    font-size: var(--text-2xl);
+    font-weight: var(--w-700);
+}
+.cn-tour-progress {
+    font-size: var(--text-sm);
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.cn-tour-desc {
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-lg);
+    line-height: 1.55;
+}
+.cn-tour-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+}
+.cn-tour-btn {
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--text);
+    border-radius: var(--radius-pill);
+    padding: var(--space-1) var(--space-3);
+    font-size: var(--text-md);
+    font-weight: var(--w-600);
+    cursor: pointer;
+}
+.cn-tour-btn.primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    border-color: transparent;
+    color: var(--on-accent);
+}
+.cn-tour-btn:hover {
+    box-shadow: var(--shadow-lift);
+}
+.cn-tour-highlight {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: var(--radius-sm);
+}
