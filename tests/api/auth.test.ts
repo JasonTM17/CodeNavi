@@ -484,6 +484,62 @@ test('admin suspension revokes sessions, blocks login, and fences authorization'
     }
 });
 
+test('admin user list is read-only, bounded and restricted to operational admins', async () => {
+    const adminPassword = 'bootstrap password with enough length';
+    const learnerPassword = 'learner password with enough length';
+    const app = createApp({ devLocal: false, port: 0, worker: false, seedProblems: false, bootstrapAdminPassword: adminPassword });
+    const info = await app.start();
+    const guest = new ClientJar(info.origin);
+    const learner = new ClientJar(info.origin);
+    const admin = new ClientJar(info.origin);
+    try {
+        await guest.session();
+        const guestRead = await guest.req('GET', '/codenavi/api/v1/admin/users');
+        assert.equal(guestRead.status, 403);
+
+        await learner.session();
+        const registered = await learner.req('POST', '/codenavi/api/v1/auth/register', {
+            username: 'list-learner', displayName: 'List Learner', password: learnerPassword,
+        });
+        assert.equal(registered.status, 201);
+        const learnerUid = registered.json.user.id;
+        const learnerRead = await learner.req('GET', '/codenavi/api/v1/admin/users');
+        assert.equal(learnerRead.status, 403);
+
+        await admin.session();
+        const adminLogin = await admin.req('POST', '/codenavi/api/v1/auth/login', { username: 'admin', password: adminPassword });
+        assert.equal(adminLogin.status, 200);
+        admin.csrfToken = adminLogin.json.csrfToken;
+
+        const response = await admin.req('GET', '/codenavi/api/v1/admin/users');
+        assert.equal(response.status, 200);
+        assert.equal(response.json.limit, 50);
+        const item = response.json.items.find((row: any) => row.id === learnerUid);
+        assert.ok(item, 'registered user is visible to the operational admin');
+        assert.deepEqual(Object.keys(item).sort(), ['createdAt', 'email', 'id', 'name', 'role', 'status', 'suspended', 'username'].sort());
+        assert.equal(item.username, 'list-learner');
+        assert.equal(item.name, 'List Learner');
+        assert.equal(item.role, 'learner');
+        assert.equal(item.status, 'active');
+        assert.equal(item.suspended, false);
+        assert.equal(JSON.stringify(response.json).includes('passwordHash'), false, 'credential material never crosses the DTO');
+
+        const limited = await admin.req('GET', '/codenavi/api/v1/admin/users?limit=1');
+        assert.equal(limited.status, 200);
+        assert.equal(limited.json.limit, 1);
+        assert.equal(limited.json.items.length, 1);
+        const clamped = await admin.req('GET', '/codenavi/api/v1/admin/users?limit=500');
+        assert.equal(clamped.status, 200);
+        assert.equal(clamped.json.limit, 100);
+        for (const raw of ['0', 'abc', '1.5']) {
+            const invalid = await admin.req('GET', `/codenavi/api/v1/admin/users?limit=${raw}`);
+            assert.equal(invalid.status, 400, `invalid limit ${raw} is rejected`);
+        }
+    } finally {
+        await app.close();
+    }
+});
+
 test('store-backed session survives an application restart when the configured secret is stable', async () => {
     const store = new MemoryStore();
     const sessionSecret = 'test-only-session-secret-with-at-least-32-chars';

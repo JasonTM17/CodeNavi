@@ -116,6 +116,35 @@ test('readiness accepts prefixed and plain pinned version and rejects missing is
     }
 });
 
+test('GoJudge statuses are normalized before compile and verdict mapping', async () => {
+    const client = new GoJudgeClient('http://127.0.0.1:5050');
+    const plan: HarnessPlan = {
+        version: 'codenavi-harness/1',
+        runtime: 'cpp',
+        files: { 'submission.cpp': 'trusted test fixture' },
+        sourceFile: 'submission.cpp',
+        entrypoint: 'program',
+        compileArgv: ['/usr/bin/g++', 'submission.cpp'],
+        runArgv: ['./program'],
+    };
+    const signal = new AbortController().signal;
+    (client as any).deleteFiles = async () => {};
+    (client as any).runCommand = async () => ({
+        status: ' Accepted ', exitStatus: 0, time: 100, memory: 1024, fileIds: { program: 'owned-compile-id' },
+    });
+    const artifact = await client.compile(plan, limits, signal);
+    assert.deepEqual(artifact.fileIds, ['owned-compile-id']);
+
+    (client as any).runCommand = async () => ({
+        status: ' Time Limit Exceeded ', exitStatus: 0, time: 1000000, memory: 1024, files: { stdout: '' },
+    });
+    const outcome = await client.run(artifact, '', limits, signal);
+    assert.equal(outcome.verdict, 'TLE');
+
+    (client as any).runCommand = async () => ({ status: ' Internal Error ', exitStatus: 1, fileIds: {} });
+    await assert.rejects(client.compile(plan, limits, signal), (error: any) => error.verdict === 'SE');
+});
+
 test('dispatched connection loss preserves cleanup uncertainty after cancellation and revokes ports', async () => {
     const originalWebSocket = globalThis.WebSocket;
     const controller = new AbortController();

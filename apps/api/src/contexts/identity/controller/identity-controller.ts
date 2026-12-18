@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 import type { ApiContext, ApiRouteHandler } from '../../../transport/api-context.ts';
 import {
+    adminUserListQueryDto,
     adminUserStatusRequestDto,
     devRoleRequestDto,
     emailUpdateRequestDto,
@@ -52,6 +53,14 @@ export const handleIdentityApi: ApiRouteHandler = async (ctx) => {
 
     if (method === 'GET' && path === '/session') {
         ctx.sendJson(200, sessionPayloadDto(ctx.session, ctx.devLocal));
+        return true;
+    }
+
+    if (method === 'GET' && path === '/admin/users') {
+        ctx.requirePerm(ctx.user.permissions.rejudge);
+        await ctx.rateLimiter.check(`admin-user-list:${ctx.user.id}`, 60, 30);
+        const { limit } = adminUserListQueryDto(ctx.url.searchParams);
+        ctx.sendJson(200, await ctx.auth.listUsers(ctx.domainId, limit));
         return true;
     }
 

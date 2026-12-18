@@ -43,6 +43,10 @@ export class UserRepository {
         return this.users.findOne({ domainId, uid });
     }
 
+    async list(domainId: string, limit: number): Promise<any[]> {
+        return this.users.find({ domainId }).sort({ createdAt: -1, _id: -1 }).limit(limit).toArray();
+    }
+
     /**
      * Inserts a fully assembled user document. Duplicate-key (11000) errors
      * propagate to the caller, which maps them to the use-case conflict.

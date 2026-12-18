@@ -194,6 +194,10 @@ export class CodeNaviService {
         return this.auditContext.log(domainId, uid, action, subject);
     }
 
+    async listAudit(domainId: string, options: { action?: string; uid?: number; limit?: number } = {}) {
+        return this.auditContext.list(domainId, options);
+    }
+
     async nextProblemId(domainId: string): Promise<number> {
         return this.catalogContext.nextProblemId(domainId);
     }

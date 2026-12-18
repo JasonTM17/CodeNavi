@@ -150,7 +150,8 @@ def validate_sql(source: str, dialect: str, tables: tuple[str, ...], limits: Lim
         raise PolicyError("UNSUPPORTED_DIALECT")
     payload = json.dumps({"source": source, "dialect": dialect, "tables": tables, "limits": asdict(limits), "purpose": purpose})
     env = {"PATH": os.defpath, "PYTHONPATH": str(Path(__file__).resolve().parents[1]), "PYTHONHASHSEED": "0"}
-    parse_timeout = (limits.parse_ms + (2000 if os.name == "nt" and limits.parse_ms >= 500 else 0)) / 1000
+    startup_ms = (2000 if os.name == "nt" else 750) if limits.parse_ms >= 500 else 0
+    parse_timeout = (limits.parse_ms + startup_ms) / 1000
     data = _validation_cache_get(payload)
     if data is None:
         try:

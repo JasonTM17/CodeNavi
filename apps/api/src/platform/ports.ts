@@ -86,6 +86,7 @@ export interface IdentityPort {
     requestEmailVerification(domainId: string, uid: number): Promise<{ deliverable: boolean }>;
     verifyEmail(domainId: string, token: string): Promise<unknown>;
     resolveExternalIdentity(domainId: string, identity: any, profile: any): Promise<AuthUser>;
+    listUsers(domainId: string, limit?: number): Promise<unknown>;
     setUserStatus(domainId: string, targetUid: number, status: unknown, actorUid: number): Promise<unknown>;
 }
 

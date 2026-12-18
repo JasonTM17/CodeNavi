@@ -1,6 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { readRuntimeConfig } from '../../apps/api/src/bootstrap/runtime-config.ts';
 
 function bootEnv(overrides: Record<string, string>) {
     const env: Record<string, string> = { ...process.env } as Record<string, string>;
@@ -16,6 +20,7 @@ function bootEnv(overrides: Record<string, string>) {
     delete env.CODENAVI_MAX_PENDING;
     delete env.CODENAVI_MAX_PENDING_PER_USER;
     delete env.CODENAVI_BOOTSTRAP_ADMIN_PASSWORD;
+    delete env.CODENAVI_BOOTSTRAP_ADMIN_PASSWORD_FILE;
     delete env.CODENAVI_WORKER;
     delete env.CODENAVI_OIDC_PROVIDERS;
     delete env.CODENAVI_PUBLIC_BASE_URL;
@@ -59,6 +64,38 @@ const cases: Array<[string, Record<string, string>, string]> = [
         CODENAVI_OIDC_PROVIDERS: JSON.stringify({ acme: { issuer: 'https://i.example', clientId: 'c', authorizeUrl: 'https://a.example', tokenUrl: 'https://t.example', jwksUrl: 'https://j.example' } }),
     }, 'require CODENAVI_PUBLIC_BASE_URL'],
 ];
+
+test('bootstrap admin password file is exclusive, readable and non-empty', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'codenavi-config-'));
+    const secretPath = join(dir, 'bootstrap-password');
+    const emptyPath = join(dir, 'empty-password');
+    writeFileSync(secretPath, 'File-Generated-Secret-42!\n', { mode: 0o600 });
+    writeFileSync(emptyPath, '\n', { mode: 0o600 });
+    try {
+        assert.equal(readRuntimeConfig({ CODENAVI_BOOTSTRAP_ADMIN_PASSWORD: 'direct-secret' }).bootstrapAdminPassword, 'direct-secret');
+        assert.equal(
+            readRuntimeConfig({ CODENAVI_BOOTSTRAP_ADMIN_PASSWORD_FILE: secretPath }).bootstrapAdminPassword,
+            'File-Generated-Secret-42!',
+        );
+        assert.throws(
+            () => readRuntimeConfig({
+                CODENAVI_BOOTSTRAP_ADMIN_PASSWORD: 'direct-secret',
+                CODENAVI_BOOTSTRAP_ADMIN_PASSWORD_FILE: secretPath,
+            }),
+            /not both/,
+        );
+        assert.throws(
+            () => readRuntimeConfig({ CODENAVI_BOOTSTRAP_ADMIN_PASSWORD_FILE: join(dir, 'missing') }),
+            /Unable to read CODENAVI_BOOTSTRAP_ADMIN_PASSWORD_FILE/,
+        );
+        assert.throws(
+            () => readRuntimeConfig({ CODENAVI_BOOTSTRAP_ADMIN_PASSWORD_FILE: emptyPath }),
+            /must not be empty/,
+        );
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+});
 
 test('dev boot with valid oidc provider json gets past config validation', () => {
     // Positive control: valid provider config must not be rejected at boot. The process

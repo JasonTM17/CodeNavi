@@ -11,13 +11,15 @@ from ..codec import collect, driver_cell, Table
 from ..contracts import Column, SqlSpec
 from ..errors import JudgeError
 from ..slots import Slot
-from .common import guarded, wait_ready
+from .common import final_socket_ready, guarded, wait_ready
 
 TYPES = {16: "boolean", 20: "integer", 21: "integer", 23: "integer", 25: "text", 1042: "text", 1043: "text", 700: "float", 701: "float", 1700: "decimal", 1082: "date", 1114: "timestamp", 1184: "instant"}
 SAFE_FUNCTIONS = "abs ceil ceiling floor round sum avg min max count rank row_number dense_rank lag lead ntile first_value last_value nth_value lower upper length char_length character_length substring btrim ltrim rtrim concat concat_ws date_trunc extract date_part int2 int4 int8 numeric float4 float8 text varchar bpchar date timestamp timestamptz".split()
 
 
 def _connect(slot: Slot, user: str, password: str):
+    if slot.tcp_port is None and not final_socket_ready(slot, ".s.PGSQL.5432"):
+        raise psycopg.OperationalError("database initialization is still in progress")
     target = {"host": "127.0.0.1", "port": slot.tcp_port} if slot.tcp_port is not None else {"host": str(slot.socket_path)}
     return psycopg.connect(**target, dbname="codenavi", user=user, password=password, connect_timeout=1, autocommit=True, application_name="codenavi-sql")
 

@@ -126,6 +126,7 @@ const revisionCursor = Buffer.from(
 const state = {
     sessionOverride: null,
     sessionFailure: false,
+    failedLoginExpected: false,
     capabilityAvailable: true,
     customRunAvailable: true,
     sqlCapabilityOverride: false,
@@ -490,10 +491,11 @@ function observePage(page) {
                 path,
                 status: response.status(),
                 expected:
-                    response.status() === 503 &&
+                    (response.status() === 401 && state.failedLoginExpected && path === `${base}/api/v1/auth/login`) ||
+                    (response.status() === 503 &&
                     ((state.catalogFailure && path === `${base}/api/v1/problems`) ||
                         (state.revisionFailure && path === `${base}/api/v1/authoring/problems/8/revisions`) ||
-                        (state.sessionFailure && path === `${base}/api/v1/session`)) ||
+                        (state.sessionFailure && path === `${base}/api/v1/session`))) ||
                     (response.status() === 400 && state.resetReplayExpected && path === `${base}/api/v1/auth/password/reset`) ||
                     (response.status() === 400 && state.verifyReplayExpected && path === `${base}/api/v1/auth/email/verify`),
             });
@@ -706,6 +708,18 @@ try {
             await page.getByRole('heading', { name: 'Đăng nhập hoặc tạo tài khoản', exact: true }).waitFor();
 
             await page.getByLabel('Tên đăng nhập').fill(username);
+            await page.getByLabel(/^Mật khẩu/).fill('e2e wrong password');
+            state.failedLoginExpected = true;
+            try {
+                await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+                await page.locator('#cn-notice:not([hidden])').filter({ hasText: 'INVALID_CREDENTIALS' }).waitFor();
+            } finally {
+                state.failedLoginExpected = false;
+            }
+            assert.equal(await page.locator('#cn-notice').evaluate((node) => node.classList.contains('error')), true);
+            assert.equal(await page.getByRole('button', { name: 'Đăng nhập', exact: true }).isEnabled(), true);
+            assert.equal(new URL(page.url()).pathname, `${base}/account`);
+
             await page.getByLabel(/^Mật khẩu/).fill(replacement);
             await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
             await page.waitForURL(new RegExp(`${base}/problems/1$`));

@@ -217,6 +217,13 @@ test('contracts reject unsupported fields, versions, identities and permissive l
     assert.throws(() => validateAlgorithmSpec({ ...spec, returns: { kind: 'record', fields: JSON.parse('{"__proto__":"int32"}') } }));
 });
 
+test('java harnesses create jars with the workspace tempdir', () => {
+    for (const contract of [spec, classSpec, { version: 1, mode: 'stdin_stdout', comparison: { kind: 'exact' } } as AlgorithmSpec]) {
+        const plan = generateHarness(contract, 'java', 'CONTROLLED_SOURCE_TOKEN');
+        assert.match(plan.files['compile.sh'], /\/usr\/bin\/jar -J-Djava\.io\.tmpdir=\. --create/, contract.mode);
+    }
+});
+
 for (const runtime of RUNTIMES) {
     for (const contract of [spec, classSpec, { version: 1, mode: 'stdin_stdout', comparison: { kind: 'exact' } } as AlgorithmSpec]) {
         test(`${runtime}/${contract.mode} generates deterministic files without executing source`, () => {

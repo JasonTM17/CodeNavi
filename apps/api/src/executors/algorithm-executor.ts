@@ -92,6 +92,10 @@ export type AlgorithmResult = CheckedAlgorithmResult | CustomRunSuccess | Custom
 
 const executionFailures: readonly string[] = ['CE', 'RE', 'TLE', 'MLE', 'OLE', 'SE'];
 
+function normalizeGoJudgeStatus(status: unknown): string {
+    return String(status || '').replace(/\s+/g, '');
+}
+
 export class SandboxExecutionError extends Error {
     verdict: Verdict;
     constructor(verdict: Verdict, message: string) {
@@ -641,9 +645,10 @@ export class GoJudgeClient {
             true,
         );
         const fileIds = Object.values(result.fileIds || {}) as string[];
-        if (result.status !== 'Accepted' || result.exitStatus !== 0 || !result.fileIds?.[plan.entrypoint]) {
+        const compileStatus = normalizeGoJudgeStatus(result.status);
+        if (compileStatus !== 'Accepted' || result.exitStatus !== 0 || !result.fileIds?.[plan.entrypoint]) {
             await this.deleteFiles(fileIds);
-            if (['InternalError', 'FileError'].includes(result.status)) {
+            if (['InternalError', 'FileError'].includes(compileStatus)) {
                 throw new SandboxExecutionError('SE', 'Compiler infrastructure failed');
             }
             throw new SandboxExecutionError('CE', 'Compilation failed');
@@ -679,7 +684,8 @@ export class GoJudgeClient {
             InternalError: 'SE',
             FileError: 'SE',
         } as const;
-        const verdict = verdicts[result.status as keyof typeof verdicts] || 'SE';
+        const normalizedStatus = normalizeGoJudgeStatus(result.status);
+        const verdict = verdicts[normalizedStatus as keyof typeof verdicts] || 'SE';
         return {
             verdict,
             stdout: result.files?.stdout || '',

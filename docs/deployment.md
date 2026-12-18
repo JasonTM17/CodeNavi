@@ -28,15 +28,17 @@ infra/scripts/compose.sh logs --tail 100 web
 
 Mở `http://127.0.0.1:8080/codenavi` trên host hoặc qua SSH tunnel.
 
-`prepare-local` tạo `.codenavi/{secrets,data,certificates,slots}` và bốn secret ngẫu nhiên `mongo-root`, `mongo-app`, `session-key`, `sql-token` mode 0600. File `.env` cũng mode 0600 và chỉ được tạo nếu chưa có. Khi đổi release phải cập nhật tường minh `CODENAVI_SOURCE_COMMIT` trong `.env`, rebuild `web` và kiểm tra label `org.opencontainers.image.revision` trước khi dùng container làm evidence.
+`prepare-local` tạo `.codenavi/{secrets,data,certificates,slots}` và năm secret ngẫu nhiên `mongo-root`, `mongo-app`, `bootstrap-admin-password`, `session-key`, `sql-token` mode 0600. File `.env` mới cũng mode 0600. Nếu `.env` đã tồn tại, script giữ nguyên toàn bộ giá trị hiện có và chỉ bổ sung `CODENAVI_SEED_PROBLEMS=1` khi khóa này còn thiếu; secret đã tồn tại không bị ghi đè. Khi đổi release phải cập nhật tường minh `CODENAVI_SOURCE_COMMIT` trong `.env`, rebuild `web` và kiểm tra label `org.opencontainers.image.revision` trước khi dùng container làm evidence.
 
 `web-entrypoint.mjs` đọc secrets, dựng Mongo URI cho user ứng dụng qua `mongo-url.mjs`, chờ Mongo và khởi động đúng entry theo `CODENAVI_ROLE`: `worker` chạy `apps/api/src/worker.ts` (không cần `session_key`, không mở port), các role còn lại chạy `apps/api/src/main.ts`. Mongo app user chỉ có quyền trên database ứng dụng; root Mongo chỉ dùng cho init/backup/restore. Không in secret vào log và không commit `.codenavi` hoặc `.env`.
 
 ## Tài khoản và seed dữ liệu
 
-Production không tạo admin mặc định với password cố định. Có thể cung cấp `CODENAVI_BOOTSTRAP_ADMIN_PASSWORD` qua cơ chế secret của môi trường khi boot lần đầu; backend chỉ tạo `admin` nếu user này chưa tồn tại. Không ghi password vào repository, shell history hoặc backup công khai.
+Production không tạo admin mặc định với password cố định. Có thể cung cấp `CODENAVI_BOOTSTRAP_ADMIN_PASSWORD` hoặc `CODENAVI_BOOTSTRAP_ADMIN_PASSWORD_FILE` qua cơ chế secret của môi trường khi boot lần đầu; hai hình thức này loại trừ lẫn nhau và file được chọn phải đọc được, khác rỗng. Backend chỉ tạo `admin` nếu user này chưa tồn tại. Compose local dùng `_FILE=/run/secrets/bootstrap_admin_password`; secret này cùng `session_key` chỉ gắn vào `web`, không gắn vào `dispatcher`. `prepare-local` chỉ log username `admin`, không log password. Không ghi password vào repository, shell history hoặc backup công khai.
 
-`CODENAVI_SEED_PROBLEMS=1` là opt-in rõ ràng để seed catalog phát triển/drill. Không bật trong production trừ khi đó là môi trường drill được kiểm soát. Một số drill restore dùng `infra/scripts/seed-restore-fixture.mjs`; script này yêu cầu `CODENAVI_RESTORE_DRILL_FIXTURE=1` và chỉ là fixture tooling, không phải đường vận hành production.
+`CODENAVI_SEED_PROBLEMS=1` là default cục bộ được `prepare-local` ghi khi tạo `.env` mới (hoặc khi khóa còn thiếu), và là opt-in rõ ràng để seed catalog phát triển/drill. Script không thay đổi giá trị seed đã có trong `.env`. Không bật trong production trừ khi đó là môi trường drill được kiểm soát. Một số drill restore dùng `infra/scripts/seed-restore-fixture.mjs`; script này yêu cầu `CODENAVI_RESTORE_DRILL_FIXTURE=1` và chỉ là fixture tooling, không phải đường vận hành production.
+
+Khi digest đề không đổi, seeder chỉ refresh certificate của revision mà chính nó đã tạo, publish và validate; `validatedAt`/`validatedBy` gốc được giữ nguyên và lượt refresh ghi `refreshedAt`/`refreshedBy` riêng. Certificate của author không bị ghi đè bằng runtime evidence dùng chung: khi executor version/runtime digest đổi, revision đó phải được author validate lại trước khi admission mở cho runtime mới.
 
 ## Giao email (SMTP) và public base URL
 
@@ -58,6 +60,24 @@ infra/scripts/compose.sh --profile judge up -d sandbox sql-worker
 ```
 
 Không bật profile này như một certification. Algorithm/pattern capabilities chỉ được đăng ký khi cấu hình GoJudge/attestation/evidence digest/source commit/runtime digest khớp; SQL chỉ đăng ký khi certificate file và evidence Linux isolation khớp. Nếu thiếu evidence, backend phải fail-closed và không quảng cáo capability sẵn sàng.
+
+### Certification local có orchestration
+
+Bốn command sau gọi các matrix hiện tại và ghi evidence vào `.codenavi/certificates/`; chúng **có build/start container** và chỉ được chạy khi đã có authorization trên target host phù hợp:
+
+```bash
+npm run certify:sql:local -- --defer-web
+npm run certify:pattern:local -- --defer-web
+npm run certify:algorithm:local
+npm run certify:judges:local
+```
+
+- `certify:algorithm:local` build `sandbox`/`web`, chạy `tests/algorithm/live-matrix.ts` với workspace links tới `apps/api`, `apps/web` và `packages/judge-*`, rồi ghi `algorithm-evidence.json`. Image và network được suy ra từ `COMPOSE_PROJECT_NAME`, không cố định tên project.
+- `certify:pattern:local` chạy `tests/patterns/gojudge-matrix.ts` trên `content/problems/design-patterns` (15 đề × 4 runtime, 60 reference submit, 60 reference run và 120 mutant) và ghi `pattern-evidence.json`.
+- `certify:sql:local` chạy native và catalog cho cả PostgreSQL/MySQL trên `content/problems/sql`, rồi ghi `sql-evidence.json` và `sql-content-evidence.json`. File content là artifact của local catalog gate; runtime hiện tại chỉ đọc native certificate qua `CODENAVI_SQL_CERT`, nên không có env reader content nào được bịa thêm. Command này fail-closed trên Windows; target phải là Linux với `CODENAVI_SQL_SLOT_ROOT` là thư mục tuyệt đối đã tồn tại, mode 700, không có whitespace/dấu phẩy. Bind source và target phải giống nhau để các sibling container thấy cùng path; không có named-volume migration hay `CODENAVI_SQL_SLOT_VOLUME`.
+- `certify:judges:local` chạy theo thứ tự SQL → Pattern → Algorithm, chỉ để Algorithm kích hoạt web/gateway, sau đó probe `/codenavi/api/v1/capabilities` và yêu cầu đủ 11 mode/runtime được liệt kê trong script. Dùng command tổng hợp này thay vì chạy lặp lại ba command riêng phía trên.
+
+Mọi certification script yêu cầu worktree sạch và exact 40-hex source commit trước khi tạo evidence; `--defer-web` chỉ trì hoãn kích hoạt web, không biến một matrix thành runner-free dry-run. Image digest được pin không thay thế cho live evidence. Trong integration port này chỉ có syntax/static tests và `docker compose ... config` được chạy; build image, container `up`, GoJudge và SQL certification đều **NOT_RUN**. Không suy ra capability production từ các command chưa được thực thi.
 
 Shared capability registry/heartbeat (10s lease, 2s renew, TTL cleanup) và exact queue routing theo `(mode, runtimeId, executorVersion, runtimeDigest)` đã được triển khai và kiểm chứng trong Memory/Mongo integration, kể cả bằng chứng hai tiến trình thật: `tests/api/role-split.integration.ts` chạy `apps/api/src/worker.ts` như một OS process riêng và một web tier không đăng ký executor nào, submission vẫn được chấp nhận và hoàn tất (`latencyMs=3745`, nằm trong bound reconcile 5s). Tuy nhiên web tier mặc định vẫn là single-process co-located: chưa có drill `docker compose --profile split up -d` thật trên máy chủ, chưa có bằng chứng rolling upgrade mixed-version, và distributed admission vẫn là global lease lock serialize toàn cụm (xem `docs/audit/queue-reliability-performance.md`). Không scale web thành nhiều replica hoặc tách dispatcher/worker cho production cho tới khi các drill đó pass.
 

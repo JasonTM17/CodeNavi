@@ -1,5 +1,5 @@
 import type { Store } from '../../../platform/store.ts';
-import { auditRecordDto } from '../dto/audit-dto.ts';
+import { auditListDto, auditRecordDto } from '../dto/audit-dto.ts';
 import { AuditRepository } from '../repository/audit-repository.ts';
 
 /** Audit use case; the repository is the only collection writer. */
@@ -16,5 +16,11 @@ export class AuditService {
 
     async log(domainId: string, uid: number, action: string, subject: string) {
         await this.repository.insert(auditRecordDto({ domainId, uid, action, subject }));
+    }
+
+    async list(domainId: string, options: { action?: string; uid?: number; limit?: number } = {}) {
+        const limit = Math.max(1, Math.min(100, Math.floor(options.limit || 50)));
+        const rows = await this.repository.list(domainId, { action: options.action, uid: options.uid, limit });
+        return auditListDto(rows, limit);
     }
 }
