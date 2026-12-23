@@ -1,88 +1,202 @@
 import { el } from '../../core/dom.mjs';
 import { api } from '../../core/api.mjs';
-import { t } from '../../core/i18n.mjs';
+import { tg, gameRankLabel } from '../../core/strings/game.mjs';
 import { starGlyphs } from '../../core/state.mjs';
 
-/**
- * Campaign map: every world, every level, the stars earned and where the player currently is.
- * Data comes from GET /game/map and GET /game/profile, both pure replays - the browser never
- * computes a star itself.
- */
-
-const RANK_LABELS = {
-    bronze: ['Đồng', 'Bronze'],
-    silver: ['Bạc', 'Silver'],
-    gold: ['Vàng', 'Gold'],
-    platinum: ['Bạch kim', 'Platinum'],
-    diamond: ['Kim cương', 'Diamond'],
-    master: ['Cao thủ', 'Master'],
-    grandmaster: ['Đại kiện tướng', 'Grandmaster'],
-};
+/** Return a safe, localized difficulty label without inventing a progression rule. */
+function difficultyLabel(value) {
+    return ['easy', 'medium', 'hard'].includes(value) ? tg(`game.difficulty.${value}`) : (value || '—');
+}
 
 function levelCell(level, position) {
+    const isHere = position?.levelId === level.levelId;
+    const title = level.title || tg('game.levelFallback', { id: level.levelId });
+    const suffix = isHere ? ` · ${tg('game.youAreHere')}` : '';
+    const classes = [
+        'cn-game-level',
+        'cn-game-level-card',
+        level.isBoss ? 'is-boss' : '',
+        isHere ? 'is-here' : '',
+        level.stars > 0 ? 'is-cleared' : '',
+    ].filter(Boolean).join(' ');
+    const topics = Array.isArray(level.topics) ? level.topics.slice(0, 3) : [];
     return el('a', {
-        class: `cn-game-level${level.isBoss ? ' is-boss' : ''}${position?.levelId === level.levelId ? ' is-here' : ''}`,
-        href: `/codenavi/game/level/${level.levelId}`,
-        title: `${level.levelId}`,
-        'aria-label': t(
-            `Level ${level.levelId}: ${starGlyphs(level.stars)}`,
-            `Level ${level.levelId}: ${starGlyphs(level.stars)}`,
-        ),
+        class: classes,
+        href: `/codenavi/game/level/${encodeURIComponent(level.levelId)}`,
+        'data-level-id': level.levelId,
+        'aria-label': tg('game.levelAria', { id: level.levelId, title, stars: level.stars || 0, suffix }),
+        ...(isHere ? { 'aria-current': 'step' } : {}),
     }, [
-        el('span', { class: 'cn-game-level-no', text: String(level.levelId) }),
-        el('span', { class: 'cn-game-level-stars', text: starGlyphs(level.stars) }),
-        level.isBoss ? el('span', { class: 'cn-game-level-boss', text: '♛', 'aria-hidden': 'true' }) : null,
+        el('span', { class: 'cn-game-level-top' }, [
+            el('span', { class: 'cn-game-level-no', text: String(level.levelId) }),
+            el('span', { class: 'cn-game-level-stars', text: starGlyphs(level.stars || 0), 'aria-hidden': 'true' }),
+            level.isBoss ? el('span', { class: 'cn-game-level-boss', text: '♛', 'aria-hidden': 'true' }) : null,
+        ].filter(Boolean)),
+        el('span', { class: 'cn-game-level-title', text: title }),
+        topics.length ? el('span', { class: 'cn-game-level-topics' }, topics.map((topic) =>
+            el('span', { class: 'cn-game-topic', text: topic }),
+        )) : null,
+        el('span', { class: 'cn-game-level-footer' }, [
+            el('span', {
+                class: isHere ? 'cn-game-you-are-here' : '',
+                text: isHere
+                    ? tg('game.youAreHere')
+                    : level.isBoss
+                      ? tg('game.boss')
+                      : level.stars > 0
+                        ? tg('game.cleared')
+                        : difficultyLabel(level.difficulty),
+            }),
+            el('span', { class: 'cn-game-level-cta', text: tg('game.openLevel'), 'aria-hidden': 'true' }),
+        ]),
     ].filter(Boolean));
 }
 
+function statCard(label, value, accent = false) {
+    return el('div', { class: 'cn-game-stat' }, [
+        el('span', { class: 'cn-game-stat-label', text: label }),
+        el('strong', { class: `cn-game-stat-value${accent ? ' accent' : ''}`, text: value }),
+    ]);
+}
+
+/**
+ * Campaign map composition. The server remains authoritative for stars, world
+ * unlock state and hint tiers; this module only turns that projection into UI.
+ */
 export async function renderGameMapView(main) {
-    const [map, profile] = await Promise.all([api('/game/map'), api('/game/profile')]);
+    // Map is public. Profile is an optional personalization read, not a reason
+    // to blank the whole campaign for a signed-out visitor.
+    const map = await api('/game/map');
+    let profile = null;
+    try {
+        profile = await api('/game/profile');
+    } catch {
+        profile = null;
+    }
+
+    const levels = Array.isArray(map.levels) ? map.levels : [];
     const byWorld = new Map();
-    for (const level of map.levels) {
+    for (const level of levels) {
         if (!byWorld.has(level.worldId)) byWorld.set(level.worldId, []);
         byWorld.get(level.worldId).push(level);
     }
-    const rank = RANK_LABELS[profile.rank] || [profile.rank, profile.rank];
-    const node = el('section', { class: 'cn-game cn-game-map', 'aria-label': t('Bản đồ chiến dịch', 'Campaign map') }, [
-        el('header', { class: 'cn-game-head' }, [
-            el('h1', { class: 'cn-game-title', text: t('Giữ hệ thống không sập', 'Keep it standing') }),
-            el('p', {
-                class: 'cn-game-sub',
-                text: t(
-                    `Danh hiệu ${t(rank[0], rank[1])} · ${profile.totalStars} sao`,
-                    `${t(rank[0], rank[1])} · ${profile.totalStars} stars`,
-                ),
-            }),
-            profile.signedIn
-                ? el('p', {
-                    class: 'cn-game-quota',
-                    text: t(
-                        `Lượt hôm nay: ${profile.runsUsed}/${profile.runLimit}`,
-                        `Runs today: ${profile.runsUsed}/${profile.runLimit}`,
-                    ),
-                })
-                : el('p', {
-                    class: 'cn-game-quota',
-                    text: t('Đăng nhập để lưu tiến trình.', 'Sign in to save progress.'),
-                }),
-        ]),
-        el(
-            'div',
-            { class: 'cn-game-worlds' },
-            [...byWorld.entries()].map(([worldId, levels]) => {
-                const meta = (profile.worlds || []).find((world) => world.id === worldId);
-                const earned = levels.reduce((sum, level) => sum + level.stars, 0);
-                return el('article', { class: 'cn-game-world' }, [
-                    el('h2', { class: 'cn-game-world-title', text: meta?.title || worldId }),
-                    el('p', {
-                        class: 'cn-game-world-meta',
-                        text: t(`${earned}/${meta?.maxStars || levels.length * 3} sao`, `${earned}/${meta?.maxStars || levels.length * 3} stars`),
+    const worldMeta = new Map((map.worlds || profile?.worlds || []).map((world) => [world.id, world]));
+    const worldIds = [
+        ...(map.worlds || []).map((world) => world.id),
+        ...[...byWorld.keys()].filter((id) => !worldMeta.has(id)),
+    ];
+    const totalStars = Number.isSafeInteger(map.totalStars) ? map.totalStars : (profile?.totalStars || 0);
+    const rank = map.rank || profile?.rank || 'bronze';
+    const runsUsed = Number.isSafeInteger(profile?.runsUsed) ? profile.runsUsed : 0;
+    const runLimit = Number.isSafeInteger(profile?.runLimit) ? profile.runLimit : 100;
+    // Campaign-wide progress (ported from the Stitch dark campaign-map reference):
+    // the hero shows one progressbar over all worlds, derived only from the public
+    // projection — the server remains authoritative for stars and world state.
+    let campaignMax = 0;
+    for (const worldId of worldIds) {
+        const meta = worldMeta.get(worldId) || {};
+        const worldLevels = byWorld.get(worldId) || [];
+        campaignMax += Number.isSafeInteger(meta.maxStars) && meta.maxStars > 0 ? meta.maxStars : worldLevels.length * 3;
+    }
+    const campaignPercent = campaignMax > 0 ? Math.min(100, Math.round((totalStars / campaignMax) * 100)) : 0;
+    const campaignFill = el('span', { class: 'cn-game-progress-fill' });
+    campaignFill.style.width = `${campaignPercent}%`;
+    let disposed = false;
+
+    const node = el('section', { class: 'cn-game cn-game-map', 'aria-label': tg('game.mapAria') }, [
+        el('header', { class: 'cn-game-hero' }, [
+            el('div', { class: 'cn-game-hero-copy' }, [
+                el('p', { class: 'cn-game-eyebrow', text: tg('game.eyebrow') }),
+                el('h1', { class: 'cn-game-title', text: tg('game.title') }),
+                el('p', { class: 'cn-game-sub', text: tg('game.subtitle') }),
+                el('div', { class: 'cn-game-hero-badges' }, [
+                    el('span', { class: 'cn-game-badge', text: `${tg('game.rank')}: ${gameRankLabel(rank)}` }),
+                    el('span', { class: 'cn-game-badge muted', text: `${totalStars} ★` }),
+                    profile?.signedIn
+                        ? el('span', { class: 'cn-game-badge muted cn-game-quota', text: tg('game.quotaShort', { used: runsUsed, limit: runLimit }) })
+                        : el('span', { class: 'cn-game-badge muted cn-game-quota', text: tg('game.signIn') }),
+                ]),
+                el('div', {
+                    class: 'cn-game-progress cn-game-campaign-progress',
+                    role: 'progressbar',
+                    'aria-label': tg('game.campaignProgress'),
+                    'aria-valuemin': '0',
+                    'aria-valuemax': String(campaignMax),
+                    'aria-valuenow': String(Math.min(totalStars, campaignMax)),
+                }, [
+                    el('span', { class: 'cn-game-progress-track', 'aria-hidden': 'true' }, [campaignFill]),
+                    el('span', {
+                        class: 'cn-game-progress-value',
+                        text: tg('game.campaignProgressValue', { earned: totalStars, max: campaignMax, percent: campaignPercent }),
                     }),
-                    el('div', { class: 'cn-game-levels' }, levels.map((level) => levelCell(level, map.position))),
-                ]);
-            }),
-        ),
+                ]),
+            ]),
+            el('div', { class: 'cn-game-stat-grid', 'aria-label': tg('game.mapAria') }, [
+                statCard(tg('game.rank'), gameRankLabel(rank), true),
+                statCard(tg('game.stars'), String(totalStars), true),
+                statCard(tg('game.runs'), profile?.signedIn ? `${runsUsed}/${runLimit}` : '—'),
+            ]),
+        ]),
+        el('div', { class: 'cn-game-worlds' }, worldIds.map((worldId) => {
+            const worldLevels = byWorld.get(worldId) || [];
+            const meta = worldMeta.get(worldId) || {};
+            const earned = Number.isSafeInteger(meta.earned)
+                ? meta.earned
+                : worldLevels.reduce((sum, level) => sum + (level.stars || 0), 0);
+            const maxStars = Number.isSafeInteger(meta.maxStars) && meta.maxStars > 0
+                ? meta.maxStars
+                : worldLevels.length * 3;
+            const cleared = Number.isSafeInteger(meta.cleared)
+                ? meta.cleared
+                : worldLevels.filter((level) => level.stars > 0).length;
+            const unlocked = meta.unlocked !== false;
+            const percent = maxStars > 0 ? Math.min(100, Math.round((earned / maxStars) * 100)) : 0;
+            const fill = el('span', { class: 'cn-game-progress-fill' });
+            fill.style.width = `${percent}%`;
+            const title = meta.title || tg('game.worldFallback', { id: worldId });
+            return el('article', {
+                class: `cn-game-world${unlocked ? '' : ' is-locked'}`,
+                'data-world-id': worldId,
+                'data-unlocked': String(unlocked),
+            }, [
+                el('div', { class: 'cn-game-world-head' }, [
+                    el('div', { class: 'cn-game-world-heading' }, [
+                        el('h2', { class: 'cn-game-world-title', text: title }),
+                        el('p', {
+                            class: 'cn-game-world-meta',
+                            text: tg('game.worldProgress', {
+                                earned,
+                                max: maxStars,
+                                cleared,
+                                levels: worldLevels.length,
+                            }),
+                        }),
+                    ]),
+                    el('span', {
+                        class: `cn-game-world-status${unlocked ? ' unlocked' : ''}`,
+                        text: unlocked ? tg('game.worldUnlocked') : tg('game.worldLocked'),
+                    }),
+                ]),
+                el('div', {
+                    class: 'cn-game-progress',
+                    role: 'progressbar',
+                    'aria-label': title,
+                    'aria-valuemin': '0',
+                    'aria-valuemax': String(maxStars),
+                    'aria-valuenow': String(earned),
+                }, [
+                    el('span', { class: 'cn-game-progress-track', 'aria-hidden': 'true' }, [fill]),
+                    el('span', { class: 'cn-game-progress-value', text: `${earned}/${maxStars} ★` }),
+                ]),
+                el('div', { class: 'cn-game-levels' }, worldLevels.map((level) => levelCell(level, map.position))),
+            ]);
+        })),
     ]);
-    main.replaceChildren(node);
-    return { dispose: () => {} };
+
+    if (!disposed) main.replaceChildren(node);
+    return {
+        dispose() {
+            disposed = true;
+        },
+    };
 }

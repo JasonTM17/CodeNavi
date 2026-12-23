@@ -69,6 +69,11 @@ try {
         const levelLinks = await page.locator('.cn-game-level').count();
         assert.ok(levelLinks >= 27, `${label}: campaign map must list every published level, saw ${levelLinks}`);
         assert.ok(await page.locator('.cn-game-world').count(), `${label}: worlds must be grouped`);
+        const campaignBar = page.locator('.cn-game-hero [role="progressbar"]');
+        assert.equal(await campaignBar.count(), 1, `${label}: hero must show exactly one campaign progressbar`);
+        const barNow = Number(await campaignBar.getAttribute('aria-valuenow'));
+        const barMax = Number(await campaignBar.getAttribute('aria-valuemax'));
+        assert.ok(barMax > 0 && barNow >= 0 && barNow <= barMax, `${label}: campaign progress aria values must be consistent (now=${barNow}, max=${barMax})`);
         const mapOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         assert.ok(mapOverflow <= 1, `${label}: map must not overflow horizontally (${mapOverflow}px)`);
 

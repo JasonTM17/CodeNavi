@@ -18,6 +18,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-3);
+    font-family: var(--font-display, inherit);
     font-size: var(--text-4xl);
     font-weight: var(--w-750);
     letter-spacing: -0.9px;
@@ -78,9 +79,15 @@
 }
 .cn-actions {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     gap: var(--space-3);
     align-items: center;
     font-size: var(--text-md);
+}
+
+#cn-skin {
+    max-width: 96px;
 }
 .cn-actions select,
 .cn-actions button {

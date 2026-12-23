@@ -1,4 +1,6 @@
 /* Ordered Design System façade; keep imports in cascade order and add no rules here. */
 @import './design-system/features/contests.css';
 @import './design-system/features/leaderboard.css';
+@import './design-system/features/game.css';
 @import './design-system/responsive/contests.css';
+@import './design-system/responsive/game.css';

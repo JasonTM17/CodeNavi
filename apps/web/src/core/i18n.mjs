@@ -39,6 +39,7 @@ export const SHELL_STRINGS = Object.freeze({
     'nav.history': ['Bài nộp', 'Submissions'],
     'nav.author': ['Biên soạn đề', 'Authoring'],
     'shell.locale': ['Ngôn ngữ', 'Language'],
+    'shell.skin': ['Kiểu giao diện', 'Interface skin'],
     'shell.theme': ['Đổi giao diện sáng tối', 'Toggle light/dark theme'],
     'shell.account': ['Đăng nhập', 'Sign in'],
     'shell.loading': ['Đang tải CodeNavi…', 'Loading CodeNavi…'],

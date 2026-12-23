@@ -25,6 +25,11 @@ export function campaignFromCatalogs(problemsDir: string, campaignFile?: string)
                         chapterId: String(level.chapterId),
                         isBoss: level.isBoss === true,
                         pillar: String(level.pillar),
+                        ...(typeof level.title === 'string' ? { title: level.title } : {}),
+                        ...(typeof level.difficulty === 'string' ? { difficulty: level.difficulty } : {}),
+                        ...(Array.isArray(level.topics)
+                            ? { topics: level.topics.filter((topic) => typeof topic === 'string').slice(0, 12) }
+                            : {}),
                     })),
                 };
             }
@@ -46,13 +51,26 @@ export function campaignFromCatalogs(problemsDir: string, campaignFile?: string)
             const problemId = Number.isSafeInteger(entry?.problemId) ? entry.problemId : null;
             if (problemId === null) continue;
             const worldId = String(entry[track.key] ?? `${track.dir}-default`);
-            levels.push({ levelId: String(problemId), worldId, chapterId: `${worldId}-c01`, isBoss: false, pillar: track.pillar });
+            levels.push({
+                levelId: String(problemId),
+                worldId,
+                chapterId: `${worldId}-c01`,
+                isBoss: false,
+                pillar: track.pillar,
+                ...(typeof entry.title === 'string' ? { title: entry.title } : {}),
+                ...(typeof entry.difficulty === 'string' ? { difficulty: entry.difficulty } : {}),
+                ...(Array.isArray(entry.topics || entry.tags)
+                    ? { topics: (entry.topics || entry.tags).filter((topic) => typeof topic === 'string').slice(0, 12) }
+                    : {}),
+            });
         }
     }
     levels.sort((a, b) => Number(a.levelId) - Number(b.levelId));
     const worlds = [...new Set(levels.map((level) => level.worldId))].map((id) => ({
         id,
         maxStars: levels.filter((level) => level.worldId === id).length * 3,
+        title: id,
+        pillar: levels.find((level) => level.worldId === id)?.pillar,
     }));
     return { worlds, levels };
 }

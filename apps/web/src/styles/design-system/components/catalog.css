@@ -177,7 +177,7 @@
     border: 1px solid var(--line);
     color: var(--text);
     background: var(--panel);
-    border-radius: var(--radius-lg);
+    border-radius: var(--control-radius, var(--radius-lg));
     padding: var(--space-2) var(--space-4);
     font-weight: var(--w-600);
     display: inline-flex;

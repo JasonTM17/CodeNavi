@@ -118,10 +118,21 @@ export interface CampaignLevel {
     chapterId: string;
     isBoss: boolean;
     pillar: string;
+    /** Public catalog metadata used by the campaign map; never hidden judge data. */
+    title?: string;
+    difficulty?: string;
+    topics?: string[];
+}
+
+export interface CampaignWorld {
+    id: string;
+    maxStars: number;
+    title?: string;
+    pillar?: string;
 }
 
 export interface CampaignManifest {
-    worlds: Array<{ id: string; maxStars: number }>;
+    worlds: CampaignWorld[];
     levels: CampaignLevel[];
 }
 
