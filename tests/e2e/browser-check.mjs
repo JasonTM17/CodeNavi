@@ -853,7 +853,7 @@ try {
                 body.removeAttribute('tabindex');
             });
             const trail = [];
-            for (let i = 0; i < 10; i++) {
+            for (let i = 0; i < 11; i++) {
                 await page.keyboard.press('Tab');
                 trail.push(
                     await page.evaluate(() => {
@@ -869,11 +869,11 @@ try {
             }
             assert.deepEqual(
                 trail.map((f) => f.cls || f.nav || f.id),
-                ['cn-skip', 'cn-brand', 'practice', 'contests', 'leaderboard', 'history', 'author', 'cn-locale', 'cn-theme', 'cn-account'],
+                ['cn-skip', 'cn-brand', 'practice', 'contests', 'leaderboard', 'history', 'author', 'cn-locale', 'cn-skin', 'cn-theme', 'cn-account'],
             );
             assert.deepEqual(
                 trail.map((f) => f.tag),
-                ['a', 'a', 'a', 'a', 'a', 'a', 'a', 'select', 'button', 'a'],
+                ['a', 'a', 'a', 'a', 'a', 'a', 'a', 'select', 'select', 'button', 'a'],
             );
             await page.close();
         } finally {

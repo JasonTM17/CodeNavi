@@ -124,6 +124,7 @@ test('hint unlocking is idempotent and the solution tier caps the level at one s
     assert.deepEqual(again.tiers, ['solution']);
     const map = await game.map('default', { id: 13, name: 'Player', role: 'learner', permissions: { submit: true } } as any, now);
     assert.equal(map.levels.find((level: any) => level.levelId === '41').stars, 1, 'the engine said 3, the solution tier caps it to 1');
+    assert.deepEqual(map.levels.find((level: any) => level.levelId === '41').hintTiers, ['solution']);
     const profile = await game.profile('default', { id: 13, name: 'Player', role: 'learner', permissions: { submit: true } } as any, now);
     assert.equal(profile.totalStars, 1);
     await assert.rejects(() => game.openHint('default', 13, '41', 'answer', now), { code: 'INVALID_HINT_TIER' });

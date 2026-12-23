@@ -9,7 +9,8 @@ Design System của `apps/web` được tổ chức theo ownership, không theo 
 1. `styles/tokens.css`
    1. `design-system/tokens/primitives.css`
    2. `design-system/tokens/themes.css`
-   3. `design-system/tokens/base.css`
+   3. `design-system/tokens/skins.css`
+   4. `design-system/tokens/base.css`
 2. `styles/layout.css`
    1. `design-system/components/shell.css`
    2. `design-system/components/catalog.css`
@@ -29,7 +30,9 @@ Design System của `apps/web` được tổ chức theo ownership, không theo 
 4. `styles/contests.css`
    1. `design-system/features/contests.css`
    2. `design-system/features/leaderboard.css`
-   3. `design-system/responsive/contests.css`
+   3. `design-system/features/game.css`
+   4. `design-system/responsive/contests.css`
+   5. `design-system/responsive/game.css`
 
 Thứ tự trên là một phần của public behavior. Không được dồn toàn bộ responsive rule xuống cuối hoặc sắp xếp lại import theo tên file: `responsive/layout.css` hiện đứng trước overlay, `responsive/overlays.css` đứng trước auth, và các responsive studio/contest đứng sau feature rule tương ứng.
 
@@ -39,10 +42,11 @@ Thứ tự trên là một phần của public behavior. Không được dồn t
 | --- | --- |
 | `design-system/tokens/primitives.css` | Primitive scale trên `:root`: radius, spacing, type, weight, motion, layout/z, focus ring, data-viz và UML token. |
 | `design-system/tokens/themes.css` | Page backdrop, light/dark semantic palette và các token theme của `.cn-app`. |
+| `design-system/tokens/skins.css` | Semantic skin aliases cho trục `data-skin` (Soft/Sketch), orthogonal với light/dark theme; chỉ override alias ngữ nghĩa, không đổi primitive palette. |
 | `design-system/tokens/base.css` | Base/reset/accessibility dùng chung: box sizing, font inheritance, disabled, focus-visible, hidden, tabular numerals và reduced-motion. |
 | `design-system/components/` | Rule dùng chung cho shell, catalog, workspace, overlay/modal, command palette, shortcut map, onboarding, loading feedback và auth. |
-| `design-system/features/` | Rule thuộc một feature: System Design Crash Lab, Design Pattern Studio, contest và leaderboard. |
-| `design-system/responsive/` | Media query theo đúng vị trí cascade ban đầu của layout, overlay, studio và contest/leaderboard. |
+| `design-system/features/` | Rule thuộc một feature: System Design Crash Lab, Design Pattern Studio, contest, leaderboard và game campaign. |
+| `design-system/responsive/` | Media query theo đúng vị trí cascade ban đầu của layout, overlay, studio, contest/leaderboard và game. |
 
 Primitive token không được import component/feature rule. Component dùng token hiện có thay vì tạo một palette riêng; feature rule chỉ nên phụ thuộc token và shared component contract, không tạo một Design System song song.
 

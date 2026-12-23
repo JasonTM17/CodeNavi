@@ -54,6 +54,11 @@ test('the game projections replay finished records instead of storing counters',
         assert.ok(map.levels.length >= 27, 'every published system-design and pattern level is addressable');
         const solved = map.levels.find((level: any) => level.levelId === '41');
         assert.equal(solved.stars, 3);
+        assert.equal(solved.title, 'Viral Tech Blog Launch', 'public catalog metadata survives campaign loading');
+        assert.equal(solved.difficulty, 'easy');
+        assert.ok(Array.isArray(solved.topics) && solved.topics.includes('cache'));
+        assert.deepEqual(solved.hintTiers, []);
+        assert.ok(map.worlds.some((world: any) => world.id === 'world-1-surge' && world.title === 'Nền tảng'));
         assert.equal(map.levels.find((level: any) => level.levelId === '53').stars, 1);
         assert.ok(map.levels.some((level: any) => level.stars === 0), 'unsolved levels still appear on the map');
 
@@ -75,6 +80,33 @@ test('an unknown level never invents stars and the map stays deterministic', asy
         assert.equal(first.totalStars, 0);
         assert.ok(first.levels.every((level: any) => level.stars === 0));
         assert.ok(first.levels.every((level: any) => typeof level.levelId === 'string' && level.worldId));
+    } finally {
+        await app.close();
+    }
+});
+
+test('a guest can read the public map while the personal profile stays protected', async () => {
+    const app = createApp({
+        devLocal: false,
+        port: 0,
+        worker: false,
+        seedProblems: true,
+        sessionSecret: 'x'.repeat(32),
+    });
+    const info = await app.start();
+    try {
+        const sessionResponse = await fetch(`${info.origin}/codenavi/api/v1/session`);
+        assert.equal(sessionResponse.status, 200);
+        const guest = await sessionResponse.json();
+        assert.equal(guest.user, null);
+        const cookie = (sessionResponse.headers.get('set-cookie') || '').split(';')[0];
+        const mapResponse = await fetch(`${info.origin}/codenavi/api/v1/game/map`, { headers: { Cookie: cookie } });
+        assert.equal(mapResponse.status, 200);
+        const map: any = await mapResponse.json();
+        assert.ok(map.levels.length >= 27);
+        assert.ok(map.worlds.length > 0);
+        const profileResponse = await fetch(`${info.origin}/codenavi/api/v1/game/profile`, { headers: { Cookie: cookie } });
+        assert.equal(profileResponse.status, 401);
     } finally {
         await app.close();
     }

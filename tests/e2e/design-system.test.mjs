@@ -11,6 +11,7 @@ const FACADES = {
     'tokens.css': [
         './design-system/tokens/primitives.css',
         './design-system/tokens/themes.css',
+        './design-system/tokens/skins.css',
         './design-system/tokens/base.css',
     ],
     'layout.css': [
@@ -34,7 +35,9 @@ const FACADES = {
     'contests.css': [
         './design-system/features/contests.css',
         './design-system/features/leaderboard.css',
+        './design-system/features/game.css',
         './design-system/responsive/contests.css',
+        './design-system/responsive/game.css',
     ],
 };
 

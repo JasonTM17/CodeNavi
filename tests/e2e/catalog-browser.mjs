@@ -134,6 +134,10 @@ try {
     // Wave-4 (phase 09-B): the same probes in the dark theme (AA both themes).
     await desktop.locator('#cn-theme').click();
     assert.equal(await desktop.locator('#codenavi').getAttribute('data-theme'), 'dark');
+    // .cn-track-tab animates color/background for 150ms after a theme toggle; sampling
+    // immediately races the transition and measures interpolated colors (flaky 2.98:1
+    // on clean HEAD too). Settle first — same 250ms convention as pages-contrast.mjs.
+    await desktop.waitForTimeout(250);
     const catalogDark = await sample(desktop);
     await desktop.screenshot({ path: resolve(artifacts, '1440-catalog-dark-stitch.png'), fullPage: true });
     await desktop.locator('#cn-theme').click();
@@ -149,6 +153,7 @@ try {
     const workspace = await sample(desktop);
     await desktop.screenshot({ path: resolve(artifacts, '1440-workspace-stitch.png'), fullPage: true });
     await desktop.locator('#cn-theme').click();
+    await desktop.waitForTimeout(250); // settle the 150ms theme transition before probing contrast
     const workspaceDark = await sample(desktop);
     await desktop.screenshot({ path: resolve(artifacts, '1440-workspace-dark-stitch.png'), fullPage: true });
     await desktop.locator('#cn-theme').click();

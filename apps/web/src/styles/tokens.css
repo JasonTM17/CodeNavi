@@ -1,4 +1,5 @@
 /* Ordered Design System façade; keep imports in cascade order and add no rules here. */
 @import './design-system/tokens/primitives.css';
 @import './design-system/tokens/themes.css';
+@import './design-system/tokens/skins.css';
 @import './design-system/tokens/base.css';

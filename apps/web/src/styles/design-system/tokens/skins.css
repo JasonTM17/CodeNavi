@@ -1,0 +1,34 @@
+/* Orthogonal appearance axis: data-skin changes semantic aliases only.
+   Light/dark color ownership remains in themes.css; no feature JS reads these. */
+
+.cn-app {
+    --font-display: "Be Vietnam Pro", system-ui, sans-serif;
+    --control-radius: var(--radius-lg);
+    --game-card-radius: var(--radius-lg);
+    --game-border-style: solid;
+    --node-radius: 9px;
+    --node-border-width: 1.5px;
+    --node-border-style: solid;
+}
+
+html[data-skin='sketch'] .cn-app,
+.cn-app[data-skin='sketch'] {
+    --font-display: "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
+    --control-radius: 3px;
+    --game-card-radius: 3px;
+    --game-border-style: dashed;
+    --node-radius: 2px;
+    --node-border-width: 2px;
+    --node-border-style: dashed;
+}
+
+html[data-skin='soft'] .cn-app,
+.cn-app[data-skin='soft'] {
+    --font-display: "Be Vietnam Pro", system-ui, sans-serif;
+    --control-radius: var(--radius-lg);
+    --game-card-radius: var(--radius-lg);
+    --game-border-style: solid;
+    --node-radius: 9px;
+    --node-border-width: 1.5px;
+    --node-border-style: solid;
+}

@@ -1,0 +1,280 @@
+/* Game-only responsive contract. Kept after the shared studio/contest rules so
+   the mobile workbench can be composed without changing other features. */
+
+@media (max-width: 1060px) {
+    .cn-game-hero {
+        grid-template-columns: minmax(0, 1fr) minmax(240px, 0.55fr);
+        gap: var(--space-5);
+        padding: var(--space-6);
+    }
+
+    .cn-game-stat-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .cn-game-stat {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-3);
+        padding: var(--space-3) var(--space-4);
+    }
+
+    .cn-game-stat-label {
+        margin: 0;
+    }
+
+    .cn-game-stat-value {
+        font-size: var(--text-3xl);
+        text-align: right;
+    }
+}
+
+@media (max-width: 740px) {
+    .cn-game-map,
+    .cn-game-level {
+        padding: var(--space-4) var(--space-3) var(--space-7);
+    }
+
+    .cn-game-hero {
+        display: block;
+        padding: var(--space-5) var(--space-4);
+        border-radius: var(--radius-xl);
+    }
+
+    .cn-game-hero::after {
+        inset: 45% 0 0;
+        mask-image: linear-gradient(180deg, transparent, #000);
+    }
+
+    .cn-game-title {
+        font-size: 30px;
+        letter-spacing: -0.8px;
+    }
+
+    .cn-game-sub {
+        font-size: var(--text-lg);
+        line-height: 1.65;
+    }
+
+    .cn-game-stat-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        margin-top: var(--space-5);
+    }
+
+    .cn-game-stat {
+        display: block;
+        padding: var(--space-3) var(--space-2);
+        text-align: center;
+    }
+
+    .cn-game-stat-label {
+        min-height: 32px;
+        margin-bottom: var(--space-1);
+        font-size: var(--text-2xs);
+    }
+
+    .cn-game-stat-value {
+        font-size: var(--text-3xl);
+        text-align: center;
+    }
+
+    .cn-game-worlds {
+        gap: var(--space-4);
+        margin-top: var(--space-5);
+    }
+
+    .cn-game-world {
+        padding: var(--space-4) var(--space-3);
+        border-radius: var(--radius-lg);
+    }
+
+    .cn-game-world-head,
+    .cn-game-level-head,
+    .cn-game-hints-head {
+        flex-direction: column;
+        gap: var(--space-3);
+    }
+
+    .cn-game-world-status {
+        align-self: flex-start;
+    }
+
+    .cn-game-progress {
+        grid-template-columns: 1fr;
+        gap: var(--space-2);
+    }
+
+    .cn-game-progress-value {
+        text-align: right;
+    }
+
+    .cn-game-levels {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-2);
+    }
+
+    .cn-game-map .cn-game-level-card {
+        min-height: 154px;
+        padding: var(--space-3);
+    }
+
+    .cn-game-map .cn-game-level-title {
+        font-size: var(--text-md);
+        -webkit-line-clamp: 4;
+    }
+
+    .cn-game-level-topics {
+        display: none;
+    }
+
+    .cn-game-level-head {
+        padding: var(--space-4);
+        border-radius: var(--radius-lg);
+    }
+
+    .cn-game-level-title {
+        font-size: 25px;
+    }
+
+    .cn-game-stars {
+        font-size: var(--text-3xl);
+    }
+
+    .cn-game-back {
+        align-self: flex-start;
+    }
+
+    .cn-game-quota-line {
+        display: flex;
+        width: 100%;
+        font-size: var(--text-sm);
+    }
+
+    .cn-game-board {
+        overflow: visible;
+        border-radius: var(--radius-lg);
+    }
+
+    .cn-game-board .cn-sd-workbench {
+        gap: var(--space-3);
+        padding: var(--space-3);
+    }
+
+    .cn-game-board .cn-sd-header,
+    .cn-game-board .cn-sd-palette,
+    .cn-game-board .cn-sd-inspector {
+        border-radius: var(--radius-lg);
+    }
+
+    .cn-game-board .cn-sd-palette-group {
+        display: block;
+    }
+
+    .cn-game-board .cn-sd-palette-label {
+        display: block;
+        min-width: 0;
+        margin-bottom: var(--space-2);
+    }
+
+    .cn-game-board .cn-sd-palette-items {
+        flex-wrap: nowrap;
+        width: 100%;
+        margin: 0 calc(-1 * var(--space-3));
+        padding: 0 var(--space-3) var(--space-2);
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scrollbar-width: thin;
+    }
+
+    .cn-game-board .cn-sd-comp-btn {
+        flex: 0 0 auto;
+        min-height: 44px;
+        white-space: nowrap;
+    }
+
+    .cn-game-board .cn-sd-main-grid {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+
+    .cn-game-board .cn-sd-canvas-col,
+    .cn-game-board .cn-sd-inspector {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .cn-game-board .cn-sd-stage {
+        min-height: 280px;
+        aspect-ratio: 4 / 3;
+    }
+
+    /* The inspector becomes a readable bottom sheet rather than a clipped
+       fixed-height desktop column. Its own scrolling remains available. */
+    .cn-game-board .cn-sd-inspector {
+        max-height: min(62vh, 560px);
+        overflow: auto;
+        overscroll-behavior: contain;
+        border: 1px solid var(--line);
+        box-shadow: 0 -8px 24px color-mix(in srgb, var(--text) 8%, transparent);
+    }
+
+    .cn-game-board .cn-sd-node {
+        max-height: none;
+        overflow: visible;
+    }
+
+    .cn-game-controls {
+        position: sticky;
+        z-index: var(--z-sticky);
+        bottom: var(--space-2);
+        gap: var(--space-2);
+        margin-top: var(--space-3);
+        padding: var(--space-3);
+        box-shadow: var(--shadow-2);
+    }
+
+    .cn-game-controls .cn-button {
+        flex: 1 1 120px;
+        min-height: 48px;
+    }
+
+    .cn-game-control-hint {
+        flex-basis: 100%;
+        order: 3;
+        text-align: left;
+    }
+
+    .cn-game-hints {
+        padding: var(--space-4) var(--space-3);
+        border-radius: var(--radius-lg);
+    }
+
+    .cn-game-hint-list {
+        grid-template-columns: 1fr;
+    }
+
+    .cn-game-hint {
+        min-height: 44px;
+    }
+}
+
+@media (max-width: 390px) {
+    .cn-game-levels {
+        grid-template-columns: 1fr;
+    }
+
+    .cn-game-map .cn-game-level-card {
+        min-height: 0;
+    }
+
+    .cn-game-map .cn-game-level-title {
+        -webkit-line-clamp: 3;
+    }
+
+    .cn-game-stat-value {
+        font-size: var(--text-2xl);
+    }
+}

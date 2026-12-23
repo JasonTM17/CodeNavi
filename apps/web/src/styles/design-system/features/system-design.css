@@ -251,8 +251,8 @@
     position: absolute;
     pointer-events: auto;
     background: var(--panel);
-    border: 1.5px solid var(--line);
-    border-radius: 9px;
+    border: var(--node-border-width, 1.5px) var(--node-border-style, solid) var(--line);
+    border-radius: var(--node-radius, 9px);
     padding: var(--space-2) 9px;
     display: flex;
     flex-direction: column;

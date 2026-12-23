@@ -13,6 +13,7 @@ import { setSession } from './core/state.mjs';
 import { mountShortcuts } from './core/shortcuts.mjs';
 import { mountPalette, recordRecent } from './core/palette.mjs';
 import { mountTour } from './core/tour.mjs';
+import { applySkin, getSkin, setSkin } from './core/skin.mjs';
 
 const app = document.querySelector('#codenavi');
 const main = document.querySelector('#cn-main');
@@ -138,11 +139,9 @@ let currentView = null;
 let renderSeq = 0;
 let booted = false;
 
-// L1 dispose contract: the router calls dispose() on the outgoing view before
-// swapping. TODO(phase 03-06): make every render*View return { dispose() } —
-// currently NONE of them do, so this stays defensive until then:
-//   renderCatalogView, renderWorkspaceView, renderHistoryView, renderAuthorView,
-//   renderContestListView, renderContestDetailView, renderLeaderboardView.
+// L1 view contract: the router calls dispose() on the outgoing view before
+// swapping. Views may also expose refresh() for in-place locale changes; a
+// refresh must preserve expensive state such as a canvas or editor instance.
 function disposeCurrentView() {
     if (currentView && typeof currentView.dispose === 'function') {
         try {
@@ -232,7 +231,14 @@ function onClickNavigate(event) {
 
 async function boot() {
     applyTheme(resolveTheme());
+    applySkin(getSkin());
     document.documentElement.lang = getLocale();
+
+    const skinSelect = document.querySelector('#cn-skin');
+    if (skinSelect) {
+        skinSelect.value = getSkin();
+        skinSelect.addEventListener('change', () => setSkin(skinSelect.value));
+    }
 
     document.querySelector('#cn-theme')?.addEventListener('click', () => {
         const next = app.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -284,12 +290,23 @@ async function boot() {
     });
     syncCmdkLabel();
 
-    // R4: locale switch re-renders the current route in place — no reload.
+    // R4: locale switch re-renders in place — no reload. A view with refresh()
+    // owns its expensive state and updates copy without being reconstructed.
     window.addEventListener(LOCALE_EVENT, () => {
         applyShellStrings(document);
         syncAccount();
         syncCmdkLabel();
-        if (booted) renderCurrentRoute().catch(renderRouteError);
+        if (!booted) return;
+        if (currentView && typeof currentView.refresh === 'function') {
+            try {
+                currentView.refresh();
+            } catch (e) {
+                console.error(e);
+                renderCurrentRoute().catch(renderRouteError);
+            }
+        } else {
+            renderCurrentRoute().catch(renderRouteError);
+        }
     });
 
     await renderCurrentRoute();

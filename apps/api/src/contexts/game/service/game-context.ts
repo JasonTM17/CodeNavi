@@ -71,6 +71,8 @@ export class GameContext {
             runLimit: DAILY_RUN_LIMIT,
             worlds: campaign.worlds.map((world) => ({
                 id: world.id,
+                ...(world.title ? { title: world.title } : {}),
+                ...(world.pillar ? { pillar: world.pillar } : {}),
                 maxStars: world.maxStars,
                 earned: totals[world.id]?.earned || 0,
                 cleared: totals[world.id]?.cleared || 0,
@@ -81,21 +83,39 @@ export class GameContext {
     }
 
     async map(domainId: string, user: AuthUser, now = new Date()) {
-        const profile = await this.profile(domainId, user, now);
         const campaign = this.repository.campaign();
         const best = user?.id ? await this.bestStarsByLevel(domainId, user.id) : {};
+        const totals = progression.perWorldTotals(campaign, best);
+        const totalStars = Object.values(totals).reduce((sum: number, bucket: any) => sum + bucket.earned, 0);
         return {
-            rank: profile.rank,
-            totalStars: profile.totalStars,
-            position: profile.position,
-            levels: campaign.levels.map((level) => ({
-                levelId: level.levelId,
-                worldId: level.worldId,
-                chapterId: level.chapterId,
-                isBoss: level.isBoss,
-                pillar: level.pillar,
-                stars: progression.effectiveStars((best[level.levelId] as number) || 0, (best[`${level.levelId}:hints`] as string[]) || []),
+            rank: progression.titleRankOf(totalStars).id,
+            totalStars,
+            position: progression.mapPosition(campaign, best),
+            worlds: campaign.worlds.map((world) => ({
+                id: world.id,
+                ...(world.title ? { title: world.title } : {}),
+                ...(world.pillar ? { pillar: world.pillar } : {}),
+                maxStars: world.maxStars,
+                earned: totals[world.id]?.earned || 0,
+                cleared: totals[world.id]?.cleared || 0,
+                levels: totals[world.id]?.levels || 0,
+                unlocked: progression.worldUnlocked(campaign, totals, world.id),
             })),
+            levels: campaign.levels.map((level) => {
+                const hintTiers = [...((best[`${level.levelId}:hints`] as string[]) || [])];
+                return {
+                    levelId: level.levelId,
+                    worldId: level.worldId,
+                    chapterId: level.chapterId,
+                    isBoss: level.isBoss,
+                    pillar: level.pillar,
+                    ...(level.title ? { title: level.title } : {}),
+                    ...(level.difficulty ? { difficulty: level.difficulty } : {}),
+                    ...(level.topics ? { topics: [...level.topics] } : {}),
+                    hintTiers,
+                    stars: progression.effectiveStars((best[level.levelId] as number) || 0, hintTiers),
+                };
+            }),
         };
     }
 
