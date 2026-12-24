@@ -7,12 +7,15 @@ CodeNavi's **System Design Crash Lab** (`@codenavi/sysdesign` + the `sysdesign` 
 | Component | Location | Responsibility |
 | --- | --- | --- |
 | Typed component catalog | `packages/judge-sysdesign/src/catalog.ts` | 17 cloud & AI/RAG component definitions across 4 pricing/capacity tiers |
-| Contract & topology validator | `packages/judge-sysdesign/src/contract.ts` | Bounds (`<= 40` nodes, `<= 80` edges), DAG cycle checks, config ranges, ingress-to-service reachability |
-| Discrete-tick simulator | `packages/judge-sysdesign/src/simulator.ts` | Deterministic flow propagation, queueing latency, failure detection, star grading, preview sanitization |
-| Startup self-attestation | `apps/api/src/executors/sysdesign-executor.ts` (`runStartupAttestation`) | Verifies reference AC, over-budget WA, SPOF WA, conn-pool WA, replay digest determinism, and Run privacy |
-| Executor adapter | `apps/api/src/executors/sysdesign-executor.ts` (`createSysDesignExecutor`, `registerSysDesignExecutor`) | Registers `system_design:sysdesign_sim` through `ExecutorRegistryPort` with `verified: true` and `cancellationSafe: true` |
+| Contract & topology validator | `packages/judge-sysdesign/src/contract.ts` | Bounds (`<= 40` nodes, `<= 80` edges), DAG cycle checks, config ranges (`replicaLagMs` in `[0, 10000]`), fault/target validation, ingress-to-service reachability |
+| Discrete-tick simulator | `packages/judge-sysdesign/src/simulator.ts` | Deterministic flow propagation, queueing latency, failover/disruption faults, token-throughput enforcement, star grading, preview sanitization |
+| Startup self-attestation | `apps/api/src/executors/sysdesign-executor.ts` (`runStartupAttestation`) | Verifies 11 invariants: reference AC, over-budget WA, SPOF WA, conn-pool WA, replay digest determinism, Run privacy, replica lag, fallback failover, token capacity, unhealthy fault, rollout fault |
+| Executor adapter | `apps/api/src/executors/sysdesign-executor.ts` (`createSysDesignExecutor`, `registerSysDesignExecutor`) | Registers `system_design:sysdesign_sim` at version `codenavi-sysdesign/2` through `ExecutorRegistryPort` with `verified: true` and `cancellationSafe: true` |
 | 12-level campaign corpus | `content/problems/system-design/` | 4 worlds x 3 levels (`01..12`), `catalog.json`, bilingual statements (`vi`/`en`), 3-star references, >=3 WA mutants/level |
-| Test suites | `tests/sysdesign/` | Unit physics/contract tests (`engine.test.ts`) and 12-level certification (`catalog.test.ts`) |
+| Pure browser rules | `apps/web/src/domain/sysdesign/` | Catalog pricing mirror, topology layout/validation, crash-reason diagnosis (`diagnoses.mjs`), config labels including `replicaLagMs` |
+| Shared browser rendering | `apps/web/src/components/system-design/` | Workbench, canvas, inspector, palette, verdict/results renderer and preview timeline; legacy root files are thin facades |
+| Engine adoption record | `docs/adr/0011-sysdesign-engine-capability-envelope.md` | What the engine grades, version bump, and deliberate golden re-scoring note |
+| Test suites | `tests/sysdesign/` | Unit physics/contract tests (`engine.test.ts`), 12-level certification (`catalog.test.ts`), frozen decisions (`golden.test.ts`, `golden-vectors.json`), independent scoring oracle (`oracle.test.ts`) |
 
 ## Component Catalog (17 Components)
 
@@ -22,7 +25,7 @@ CodeNavi's **System Design Crash Lab** (`@codenavi/sysdesign` + the `sysdesign` 
 4. **Databases & Storage**: `pgbouncer_pooler`, `primary_db`, `read_replica`, `sharded_db`, `search_index`, `object_storage`
 5. **AI / RAG**: `vector_db`, `llm_router`
 
-Each component ships four tiers (`t1_starter`, `t2_standard`, `t3_scale`, `t4_enterprise`) with explicit `monthlyCostUsd`, `capacityRps`, `baseLatencyMs`, `maxConnections`, `iopsRead`, `iopsWrite`, and `memoryGb`.
+Each component ships four tiers (`t1_starter`, `t2_standard`, `t3_scale`, `t4_enterprise`) with explicit `monthlyCostUsd`, `capacityRps`, `baseLatencyMs`, `maxConnections`, `iopsRead`, `iopsWrite`, and `memoryGb`; `llm_router` tiers also declare `tokenCapacityPerSec` used below.
 
 ## Physics & Crash Failure Modes
 
@@ -32,7 +35,10 @@ Each component ships four tiers (`t1_starter`, `t2_standard`, `t3_scale`, `t4_en
 - **Retry Storm Amplification (`RETRY_STORM_CASCADE`)**: `retryPolicy: "immediate"` multiplies downstream pressure by `2.4x` when drops occur, whereas `exponential_backoff` + `circuitBreaker` bounds retry load and sheds gracefully.
 - **Cache Stampede (`CACHE_STAMPEDE_OVERLOAD`)**: `cache_flush` faults or `cacheBustTick` cause a `3.5x` miss surge unless `redis_cache.config.singleflightLock === true`.
 - **Async Outbox & Backlog (`QUEUE_BACKLOG_OVERFLOW`, `DB_WRITE_IOPS_SATURATED`)**: `message_queue` buffers write bursts and drains smoothly via `worker_pool` within `primary_db.iopsWrite`.
-- **Chaos & Failover (`SPOF_DURING_FAILOVER`)**: `az_outage` and `primary_failover` fail single-replica components and primary DBs lacking `standbyMultiAz: true` or `replicas >= 2`.
+- **Chaos & Failover (`SPOF_DURING_FAILOVER`, `EdgeKind: 'fallback'`)**: `az_outage` and `primary_failover` fail single-replica components and primary DBs lacking `standbyMultiAz: true` or `replicas >= 2`. A reachable edge with `kind: "fallback"` marks its target as a standby/failover endpoint, so a single primary DB with a fallback target survives while the same edge as `sync` still crashes with `SPOF_DURING_FAILOVER`.
+- **Read Replica Replication Lag (`REPLICA_LAG_STALE_READS`)**: `read_replica.config.replicaLagMs` (0–10000 ms) makes a deterministic share of offloaded reads stale (`min(0.8, lagMs / 1000)`, weighted 25% when the wave has no writes); stale reads fall back to `primary_db`, raising primary utilization/latency. When the stale share reaches `0.2`, a degraded diagnostic names the lagging replica.
+- **Health-Check & Rolling-Deploy Faults (`NODE_UNHEALTHY_OUTAGE`, `DEPLOY_ROLLOUT_DOWNTIME`)**: `node_unhealthy` and `deploy_rollout` faults target a component type (default `app_server`). A fleet with at least two replicas loses one replica's capacity (`(n-1)/n`); a single-replica fleet fails with the corresponding fatal reason code instead of silently degrading. Spec validation rejects unknown fault kinds and target types.
+- **Token Throughput (`TOKEN_CAPACITY_SATURATED`)**: `llm_router` request capacity is capped by `min(capacityRps, tokenCapacityPerSec / tokensPerRequest)`, where tokens per request is `maxTokensPerReq ?? avgTokensPerReq ?? 1500`. Demand over the token-bound cap drops requests, records a diagnostic, and marks the node overloaded; below the cap, existing RPS utilization physics are unchanged.
 - **Sharding Skew (`HOT_SHARD_SKEW`)**: `sharded_db` with `shardKeyQuality: "poor_hot_key"` pins skewed load onto a single shard; `"balanced"` distributes evenly across `shardCount`.
 - **AI Token Governance (`TOKEN_BUDGET_BLOWOUT`)**: Evaluates variable monthly inference spend from RAG/LLM RPS and tokens/req; `redis_cache` (`semanticCache: true`) and `llm_router` (`tieredRouting: true`) keep token spend within budget.
 
@@ -43,3 +49,8 @@ Each component ships four tiers (`t1_starter`, `t2_standard`, `t3_scale`, `t4_en
 - **Privacy (`run` vs `submit` / `validate`)**:
   - `purpose === 'run'` evaluates **only** `publicWaves` and emits only public waves/ticks (`visibility: 'public'`).
   - `purpose === 'submit' | 'validate'` evaluates `publicWaves + hiddenWaves`, keeps `systemDesignPreview.waves` restricted to public waves, downsamples `timeline` to `<= 120` public ticks, and validates output through `sanitizeSystemDesignPreview` in `@codenavi/contracts`.
+- **Golden freeze**: `tests/sysdesign/golden-vectors.json` freezes decisions for all 12 published levels. Regenerate only through `node infra/scripts/golden-vectors.mjs --update` with a re-scoring note; the current deliberate update is recorded in ADR 0011 §6.
+
+## Capability Envelope
+
+`docs/system-design-capability-ledger.md` lists which topics the engine can actually grade. `SIMULABLE` topics may be graded; `PARTIAL` topics need a caveat in the level README; `NOT-SIMULABLE` topics are reading only and the campaign certifier rejects them in `topicTags`.

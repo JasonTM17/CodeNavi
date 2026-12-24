@@ -245,6 +245,7 @@ export function createSysDesignInspector({
         }
         if (node.type === 'read_replica') {
             addRange(cfgLabel('readReplicaRatio'), 'readReplicaRatio', 0.2, 0.95, 0.05, 0.85, (v) => `${Math.round(v * 100)}%`);
+            addRange(cfgLabel('replicaLagMs'), 'replicaLagMs', 0, 2000, 100, 0, (v) => `${v} ms`);
         }
         if (def.supportsMultiAz) {
             addToggle(cfgLabel('standbyMultiAz'), 'standbyMultiAz', false);

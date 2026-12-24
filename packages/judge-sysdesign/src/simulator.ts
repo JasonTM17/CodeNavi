@@ -207,6 +207,15 @@ export function simulateArchitecture(
     }
     infrastructureCostUsd = round3(infrastructureCostUsd);
 
+    // A reachable `fallback` edge is an explicit failover path: its target is treated as a
+    // standby endpoint during AZ/failover faults instead of being ignored as decorative wiring.
+    const fallbackTargetIds = new Set<string>();
+    for (const edge of topology.edges) {
+        if (edge.kind === 'fallback' && reachableIds.has(edge.from) && reachableIds.has(edge.to)) {
+            fallbackTargetIds.add(edge.to);
+        }
+    }
+
     const nodesOfType = (type: ComponentType): NodeRuntime[] =>
         topology.nodes
             .filter((n) => n.type === type && reachableIds.has(n.id))
@@ -333,6 +342,8 @@ export function simulateArchitecture(
             const hotSpikeActive = hasFault('hot_tenant_spike');
             const tokenFloodActive = hasFault('token_flood');
             const slowdownActive = hasFault('downstream_slowdown');
+            const disruptionFaults = faults.filter((f) => f.kind === 'node_unhealthy' || f.kind === 'deploy_rollout');
+            const disruptionActive = disruptionFaults.length > 0;
 
             const botRatio = clamp((wave.botRatio ?? 0) + (botFloodActive ? 0.45 : 0), 0, 0.85);
             const aiRatio = clamp(baseAiRatio + (tokenFloodActive ? 0.25 : 0), 0, 1);
@@ -352,8 +363,9 @@ export function simulateArchitecture(
 
             const azFactorFor = (nodes: NodeRuntime[], isPrimaryDb = false): number => {
                 if (!azFaultActive || nodes.length === 0) return 1.0;
+                const hasFallbackTarget = nodes.some((n) => fallbackTargetIds.has(n.node.id));
                 if (isPrimaryDb) {
-                    const hasStandby = nodes.some((n) => n.node.config?.standbyMultiAz || n.replicas >= 2);
+                    const hasStandby = hasFallbackTarget || nodes.some((n) => n.node.config?.standbyMultiAz || n.replicas >= 2);
                     if (!hasStandby) {
                         addCrash({
                             reasonCode: 'SPOF_DURING_FAILOVER',
@@ -368,7 +380,7 @@ export function simulateArchitecture(
                     return 0.88;
                 }
                 const totalReplicas = nodes.reduce((acc, n) => acc + n.replicas, 0);
-                const hasStandby = nodes.some((n) => n.node.config?.standbyMultiAz);
+                const hasStandby = hasFallbackTarget || nodes.some((n) => n.node.config?.standbyMultiAz);
                 if (totalReplicas < 2 && !hasStandby) {
                     addCrash({
                         reasonCode: 'SPOF_DURING_FAILOVER',
@@ -381,6 +393,36 @@ export function simulateArchitecture(
                     return 0;
                 }
                 return hasStandby ? 0.85 : Math.max(0.5, (totalReplicas - 1) / totalReplicas);
+            };
+
+            // Hard health failure / planned rolling drain removes one replica of the targeted
+            // component type for the tick. Redundant fleets degrade proportionally; single-replica
+            // fleets fail with a distinct reason code so health-checks and rolling deploys are graded.
+            const disruptionFactorFor = (nodes: NodeRuntime[], type: ComponentType): number => {
+                if (!disruptionActive || nodes.length === 0) return 1.0;
+                const matches = (fault: FaultInjection, kind: FaultInjection['kind']) =>
+                    fault.kind === kind && (fault.targetType ?? 'app_server') === type;
+                const unhealthy = disruptionFaults.some((fault) => matches(fault, 'node_unhealthy'));
+                const rollout = disruptionFaults.some((fault) => matches(fault, 'deploy_rollout'));
+                if (!unhealthy && !rollout) return 1.0;
+                const totalReplicas = nodes.reduce((acc, n) => acc + n.replicas, 0);
+                if (totalReplicas <= 1) {
+                    const reasonCode = unhealthy ? 'NODE_UNHEALTHY_OUTAGE' : 'DEPLOY_ROLLOUT_DOWNTIME';
+                    addCrash({
+                        reasonCode,
+                        severity: 'fatal',
+                        tick: globalTick,
+                        waveId,
+                        nodeId: nodes[0].node.id,
+                        message: unhealthy
+                            ? `${type} has one replica and went unhealthy without a surviving peer`
+                            : `${type} has one replica, so a rolling deployment drains all capacity`,
+                        metric: totalReplicas,
+                        threshold: 2,
+                    });
+                    return 0;
+                }
+                return (totalReplicas - 1) / totalReplicas;
             };
 
             // 1. DNS / CDN & Object Storage static offload
@@ -405,7 +447,8 @@ export function simulateArchitecture(
                 cdnDeliveredStatic = served * offload;
                 const originFetch = served - cdnDeliveredStatic;
                 if (hasObj) {
-                    const objCap = objectStores.reduce((acc, r) => acc + getTierSpec('object_storage', r.tier).capacityRps * r.replicas, 0);
+                    const objCap = objectStores.reduce((acc, r) => acc + getTierSpec('object_storage', r.tier).capacityRps * r.replicas, 0)
+                        * disruptionFactorFor(objectStores, 'object_storage');
                     const objServed = Math.min(originFetch, objCap);
                     const objDropped = Math.max(0, originFetch - objCap);
                     tickDropped += objDropped;
@@ -429,7 +472,8 @@ export function simulateArchitecture(
             let passingBots = botRps;
             let blockedBots = 0;
             if (wafs.length > 0) {
-                const wafCap = wafs.reduce((acc, r) => acc + getTierSpec('guardrail_waf', r.tier).capacityRps * r.replicas, 0);
+                const wafCap = wafs.reduce((acc, r) => acc + getTierSpec('guardrail_waf', r.tier).capacityRps * r.replicas, 0)
+                    * disruptionFactorFor(wafs, 'guardrail_waf');
                 const wafDemand = dynamicTotalRps + originStaticLeak;
                 const rhoWaf = wafCap > 0 ? wafDemand / wafCap : 1;
                 const latWaf = convexQueueLatencyMs(getTierSpec('guardrail_waf', wafs[0].tier).baseLatencyMs, rhoWaf);
@@ -460,7 +504,8 @@ export function simulateArchitecture(
             const gateways = nodesOfType('api_gateway');
             let postEdgeDynamicRps = legitDynamicRps + passingBots + originStaticLeak;
             if (gateways.length > 0) {
-                const gwCap = gateways.reduce((acc, r) => acc + getTierSpec('api_gateway', r.tier).capacityRps * r.replicas, 0);
+                const gwCap = gateways.reduce((acc, r) => acc + getTierSpec('api_gateway', r.tier).capacityRps * r.replicas, 0)
+                    * disruptionFactorFor(gateways, 'api_gateway');
                 const configuredLimit = gateways.reduce((acc, r) => acc + (r.node.config?.rateLimitRps ?? 0), 0);
                 const effectiveCap = configuredLimit > 0 ? Math.min(gwCap, configuredLimit) : gwCap;
                 const gwDemand = postEdgeDynamicRps;
@@ -484,7 +529,8 @@ export function simulateArchitecture(
             const lbs = nodesOfType('load_balancer');
             if (lbs.length > 0) {
                 const azFactor = azFactorFor(lbs, false);
-                const lbCap = lbs.reduce((acc, r) => acc + getTierSpec('load_balancer', r.tier).capacityRps * r.replicas, 0) * azFactor;
+                const lbCap = lbs.reduce((acc, r) => acc + getTierSpec('load_balancer', r.tier).capacityRps * r.replicas, 0)
+                    * azFactor * disruptionFactorFor(lbs, 'load_balancer');
                 const rhoLb = lbCap > 0 ? postEdgeDynamicRps / lbCap : 10;
                 const latLb = convexQueueLatencyMs(getTierSpec('load_balancer', lbs[0].tier).baseLatencyMs, rhoLb);
                 tickLatencySum += latLb;
@@ -506,7 +552,8 @@ export function simulateArchitecture(
 
             if (apps.length > 0) {
                 const azFactor = azFactorFor(apps, false);
-                const appCap = apps.reduce((acc, r) => acc + getTierSpec('app_server', r.tier).capacityRps * r.replicas, 0) * azFactor;
+                const appCap = apps.reduce((acc, r) => acc + getTierSpec('app_server', r.tier).capacityRps * r.replicas, 0)
+                    * azFactor * disruptionFactorFor(apps, 'app_server');
                 const amplifiedDemand = postEdgeDynamicRps * retryCarryFactor;
                 const rhoApp = appCap > 0 ? amplifiedDemand / appCap : 10;
                 const latApp = convexQueueLatencyMs(getTierSpec('app_server', apps[0].tier).baseLatencyMs, rhoApp);
@@ -551,7 +598,8 @@ export function simulateArchitecture(
 
             if (caches.length > 0 && isReachableFromType('client_ingress', 'redis_cache')) {
                 const azFactor = azFactorFor(caches, false);
-                const cacheCap = caches.reduce((acc, r) => acc + getTierSpec('redis_cache', r.tier).capacityRps * r.replicas, 0) * azFactor;
+                const cacheCap = caches.reduce((acc, r) => acc + getTierSpec('redis_cache', r.tier).capacityRps * r.replicas, 0)
+                    * azFactor * disruptionFactorFor(caches, 'redis_cache');
                 const cacheCfg = caches[0].node.config ?? {};
                 const ttl = cacheCfg.ttlSeconds ?? 60;
                 const baseHit = ttl <= 0 ? 0 : (cacheCfg.cacheHitRatio ?? getTierSpec('redis_cache', caches[0].tier).cacheHitBase ?? 0.88);
@@ -606,7 +654,8 @@ export function simulateArchitecture(
 
             if (hasAsyncWritePath && dynamicWriteRps > 0) {
                 const azFactorQ = azFactorFor(queues, false);
-                const qCap = queues.reduce((acc, r) => acc + getTierSpec('message_queue', r.tier).capacityRps * r.replicas, 0) * azFactorQ;
+                const qCap = queues.reduce((acc, r) => acc + getTierSpec('message_queue', r.tier).capacityRps * r.replicas, 0)
+                    * azFactorQ * disruptionFactorFor(queues, 'message_queue');
                 const maxDepth = queues.reduce((acc, r) => acc + (r.node.config?.queueMaxDepth ?? getTierSpec('message_queue', r.tier).memoryGb * 5000), 0);
 
                 const rhoQ = qCap > 0 ? dynamicWriteRps / qCap : 10;
@@ -633,7 +682,8 @@ export function simulateArchitecture(
 
                 if (workers.length > 0 && isReachableFromType('message_queue', 'worker_pool')) {
                     const azFactorW = azFactorFor(workers, false);
-                    const workerCap = workers.reduce((acc, r) => acc + getTierSpec('worker_pool', r.tier).capacityRps * r.replicas, 0) * azFactorW;
+                    const workerCap = workers.reduce((acc, r) => acc + getTierSpec('worker_pool', r.tier).capacityRps * r.replicas, 0)
+                        * azFactorW * disruptionFactorFor(workers, 'worker_pool');
                     const drained = Math.min(queueDepth, workerCap);
                     queueDepth -= drained;
                     dbWriteRps = drained;
@@ -690,10 +740,30 @@ export function simulateArchitecture(
             // Read Replica & Search Index offload
             let primaryReadRps = dbReadRps;
             if (readReplicas.length > 0 && dbReadRps > 0) {
-                const rrOffload = clamp(readReplicas[0].node.config?.readReplicaRatio ?? 0.85, 0, 0.92);
-                const rrDemand = dbReadRps * rrOffload;
-                const rrCap = readReplicas.reduce((acc, r) => acc + getTierSpec('read_replica', r.tier).capacityRps * r.replicas, 0);
-                const rrIops = readReplicas.reduce((acc, r) => acc + getTierSpec('read_replica', r.tier).iopsRead * r.replicas, 0);
+                const rrCfg = readReplicas[0].node.config ?? {};
+                const rrOffload = clamp(rrCfg.readReplicaRatio ?? 0.85, 0, 0.92);
+                const replicaLagMs = clamp(rrCfg.replicaLagMs ?? 0, 0, 10000);
+                // Replication lag makes replicas stale: up to 80% of offloaded reads fall back to
+                // the primary for fresh data (write-heavy traffic feels the full lag window).
+                const lagFallbackShare = replicaLagMs > 0
+                    ? clamp(replicaLagMs / 1000, 0, 0.8) * (dynamicWriteRps > 0 ? 1 : 0.25)
+                    : 0;
+                const rrDemand = dbReadRps * rrOffload * (1 - lagFallbackShare);
+                if (lagFallbackShare >= 0.2) {
+                    addCrash({
+                        reasonCode: 'REPLICA_LAG_STALE_READS',
+                        severity: 'degraded',
+                        tick: globalTick,
+                        waveId,
+                        nodeId: readReplicas[0].node.id,
+                        message: `replicaLagMs=${replicaLagMs} routes ${Math.round(lagFallbackShare * 100)}% of replica reads back to primary`,
+                        metric: replicaLagMs,
+                        threshold: 200,
+                    });
+                }
+                const rrDisruption = disruptionFactorFor(readReplicas, 'read_replica');
+                const rrCap = readReplicas.reduce((acc, r) => acc + getTierSpec('read_replica', r.tier).capacityRps * r.replicas, 0) * rrDisruption;
+                const rrIops = readReplicas.reduce((acc, r) => acc + getTierSpec('read_replica', r.tier).iopsRead * r.replicas, 0) * rrDisruption;
                 const effCap = Math.min(rrCap, rrIops);
                 const rhoRr = effCap > 0 ? rrDemand / effCap : 10;
                 const latRr = convexQueueLatencyMs(getTierSpec('read_replica', readReplicas[0].tier).baseLatencyMs, rhoRr);
@@ -709,7 +779,8 @@ export function simulateArchitecture(
 
             if (searchIndexes.length > 0 && primaryReadRps > 0) {
                 const searchDemand = primaryReadRps * 0.45;
-                const searchCap = searchIndexes.reduce((acc, r) => acc + getTierSpec('search_index', r.tier).capacityRps * r.replicas, 0);
+                const searchCap = searchIndexes.reduce((acc, r) => acc + getTierSpec('search_index', r.tier).capacityRps * r.replicas, 0)
+                    * disruptionFactorFor(searchIndexes, 'search_index');
                 const rhoSearch = searchCap > 0 ? searchDemand / searchCap : 10;
                 const latSearch = convexQueueLatencyMs(getTierSpec('search_index', searchIndexes[0].tier).baseLatencyMs, rhoSearch);
                 tickLatencySum += latSearch * 0.35;
@@ -731,7 +802,8 @@ export function simulateArchitecture(
                 const shards = Math.max(2, shardedDbs[0].node.config?.shardCount ?? 4);
                 const sdbTier = getTierSpec('sharded_db', shardedDbs[0].tier);
                 const replicas = shardedDbs.reduce((acc, r) => acc + r.replicas, 0);
-                const maxConns = sdbTier.maxConnections * shards * replicas;
+                const sdbDisruption = disruptionFactorFor(shardedDbs, 'sharded_db');
+                const maxConns = sdbTier.maxConnections * shards * replicas * sdbDisruption;
                 if (dbIncomingConns > maxConns) {
                     addCrash({
                         reasonCode: 'CONN_POOL_EXHAUSTED',
@@ -748,8 +820,8 @@ export function simulateArchitecture(
                 }
                 const quality = shardedDbs[0].node.config?.shardKeyQuality ?? 'balanced';
                 const totalSdbDemand = (primaryReadRps + dbWriteRps) * retryCarryFactor;
-                const totalSdbCap = sdbTier.capacityRps * shards * replicas * azFactor;
-                const singleShardCap = sdbTier.capacityRps * replicas * azFactor;
+                const totalSdbCap = sdbTier.capacityRps * shards * replicas * azFactor * sdbDisruption;
+                const singleShardCap = sdbTier.capacityRps * replicas * azFactor * sdbDisruption;
                 let rhoSdb = totalSdbCap > 0 ? totalSdbDemand / totalSdbCap : 10;
 
                 if (quality === 'poor_hot_key') {
@@ -789,7 +861,8 @@ export function simulateArchitecture(
                 const pdb = primaryDbs[0];
                 const pdbTier = getTierSpec('primary_db', pdb.tier);
                 const totalReplicas = primaryDbs.reduce((acc, r) => acc + r.replicas, 0);
-                const maxConns = pdbTier.maxConnections * totalReplicas;
+                const pdbDisruption = disruptionFactorFor(primaryDbs, 'primary_db');
+                const maxConns = pdbTier.maxConnections * totalReplicas * pdbDisruption;
 
                 if (dbIncomingConns > maxConns) {
                     addCrash({
@@ -810,9 +883,9 @@ export function simulateArchitecture(
                 const primaryShare = shardedDbs.length > 0 ? 0.2 : 1.0;
                 const effWriteDemand = dbWriteRps * primaryShare * retryCarryFactor;
                 const effReadDemand = primaryReadRps * primaryShare * retryCarryFactor;
-                const writeCap = pdbTier.iopsWrite * totalReplicas * azFactor;
-                const readCap = pdbTier.iopsRead * totalReplicas * azFactor;
-                const totalCap = pdbTier.capacityRps * totalReplicas * azFactor;
+                const writeCap = pdbTier.iopsWrite * totalReplicas * azFactor * pdbDisruption;
+                const readCap = pdbTier.iopsRead * totalReplicas * azFactor * pdbDisruption;
+                const totalCap = pdbTier.capacityRps * totalReplicas * azFactor * pdbDisruption;
 
                 const rhoWrite = writeCap > 0 ? effWriteDemand / writeCap : 10;
                 const rhoRead = readCap > 0 ? effReadDemand / readCap : 10;
@@ -860,7 +933,8 @@ export function simulateArchitecture(
 
                 if (vectorDbs.length > 0) {
                     const azFactorV = azFactorFor(vectorDbs, false);
-                    const vecCap = vectorDbs.reduce((acc, r) => acc + getTierSpec('vector_db', r.tier).capacityRps * r.replicas, 0) * azFactorV;
+                    const vecCap = vectorDbs.reduce((acc, r) => acc + getTierSpec('vector_db', r.tier).capacityRps * r.replicas, 0)
+                        * azFactorV * disruptionFactorFor(vectorDbs, 'vector_db');
                     const rhoVec = vecCap > 0 ? ragRps / vecCap : 10;
                     const latVec = convexQueueLatencyMs(getTierSpec('vector_db', vectorDbs[0].tier).baseLatencyMs, rhoVec);
                     tickLatencySum += latVec * aiRatio;
@@ -885,18 +959,43 @@ export function simulateArchitecture(
 
                 if (llmRouters.length > 0) {
                     const azFactorL = azFactorFor(llmRouters, false);
-                    const llmCap = llmRouters.reduce((acc, r) => acc + getTierSpec('llm_router', r.tier).capacityRps * r.replicas, 0) * azFactorL;
+                    const llmLiveFactor = azFactorL * disruptionFactorFor(llmRouters, 'llm_router');
+                    const llmRpsCap = llmRouters.reduce((acc, r) => acc + getTierSpec('llm_router', r.tier).capacityRps * r.replicas, 0) * llmLiveFactor;
+                    const llmTokenCap = llmRouters.reduce(
+                        (acc, r) => acc + (getTierSpec('llm_router', r.tier).tokenCapacityPerSec ?? Number.POSITIVE_INFINITY) * r.replicas,
+                        0,
+                    ) * llmLiveFactor;
+                    const avgTokens = llmRouters[0].node.config?.maxTokensPerReq ?? wave.avgTokensPerReq ?? 1500;
+                    const tokenRequestCap = Number.isFinite(llmTokenCap) && avgTokens > 0 ? llmTokenCap / avgTokens : Number.POSITIVE_INFINITY;
+                    const tokenBound = Number.isFinite(tokenRequestCap) && tokenRequestCap < llmRpsCap;
+                    const effectiveLlmCap = Math.min(llmRpsCap, tokenRequestCap);
                     const llmDemand = ragRps * retryCarryFactor;
-                    const rhoLlm = llmCap > 0 ? llmDemand / llmCap : 10;
+                    const tokenSaturated = tokenBound && llmDemand > tokenRequestCap;
+                    // Keep request-utilization physics stable for workloads that never hit the token
+                    // ceiling; once token throughput binds, the node reports the tighter saturation.
+                    const rhoLlm = llmRpsCap > 0
+                        ? (tokenSaturated ? llmDemand / Math.max(1e-9, effectiveLlmCap) : llmDemand / llmRpsCap)
+                        : 10;
                     const tiered = llmRouters.some((r) => r.node.config?.tieredRouting === true);
                     const baseLlmLat = getTierSpec('llm_router', llmRouters[0].tier).baseLatencyMs * (tiered ? 0.68 : 1.0);
                     const latLlm = convexQueueLatencyMs(baseLlmLat * slowdownPenalty, rhoLlm);
                     tickLatencySum += latLlm * aiRatio;
                     tickMaxUtil = Math.max(tickMaxUtil, rhoLlm);
-                    const llmDrop = Math.max(0, llmDemand - llmCap);
+                    const llmDrop = Math.max(0, llmDemand - effectiveLlmCap);
                     downstreamErrorRps += llmDrop;
+                    if (tokenSaturated) {
+                        addCrash({
+                            reasonCode: 'TOKEN_CAPACITY_SATURATED',
+                            severity: 'degraded',
+                            tick: globalTick,
+                            waveId,
+                            nodeId: llmRouters[0].node.id,
+                            message: `Token demand (${round3(llmDemand * avgTokens)} tok/s) exceeded llm_router token throughput (${round3(llmTokenCap)} tok/s)`,
+                            metric: round3(llmDemand * avgTokens),
+                            threshold: round3(llmTokenCap),
+                        });
+                    }
 
-                    const avgTokens = llmRouters[0].node.config?.maxTokensPerReq ?? wave.avgTokensPerReq ?? 1500;
                     const usdPer1M = tiered ? TIERED_USD_PER_1M_TOKENS : FRONTIER_USD_PER_1M_TOKENS;
                     const tickInferenceCost = (ragRps * MONTHLY_AI_PEAK_SECONDS * avgTokens / 1_000_000) * usdPer1M;
                     waveMaxInferenceCost = Math.max(waveMaxInferenceCost, tickInferenceCost);

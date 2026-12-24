@@ -179,7 +179,7 @@ export const SYSDESIGN_CATALOG = Object.freeze([
             t3_scale: { label: 'Scale', monthlyCostUsd: 210, capacityRps: 10500, baseLatencyMs: 5.5 },
             t4_enterprise: { label: 'Enterprise', monthlyCostUsd: 480, capacityRps: 28000, baseLatencyMs: 4.5 },
         },
-        defaultConfig: { readReplicaRatio: 0.85 },
+        defaultConfig: { readReplicaRatio: 0.85, replicaLagMs: 0 },
     },
     {
         type: 'sharded_db',

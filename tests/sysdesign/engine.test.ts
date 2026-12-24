@@ -261,6 +261,140 @@ test('physics triggers and mitigates CONN_POOL_EXHAUSTED, RETRY_STORM_CASCADE, C
     assert.equal(simulateArchitecture(aiSpec, JSON.stringify(blowoutAi), { purpose: 'submit' }).reasonCode, 'TOKEN_BUDGET_BLOWOUT');
 });
 
+test('extended capability envelope: replica lag, fallback edges, unhealthy/rollout faults, and token throughput are graded', () => {
+    // 1. replicaLagMs makes stale replica reads fall back to the primary DB.
+    const lagSpec = baseSpec({
+        sla: { maxP95Ms: 220, maxErrorRate: 0.05, hardBudgetUsd: 700, goldBudgetUsd: 600 },
+        publicWaves: [{ id: 'lag-wave', visibility: 'public', durationTicks: 5, rps: 1500, readRatio: 0.9 }],
+        hiddenWaves: [],
+    });
+    const lagTopology = (replicaLagMs: number) => JSON.stringify({
+        nodes: [
+            { id: 'ingress', type: 'client_ingress' },
+            { id: 'app', type: 'app_server', tier: 't1_starter', replicas: 5, config: { dbPoolSize: 20 } },
+            { id: 'rr', type: 'read_replica', tier: 't1_starter', replicas: 1, config: { readReplicaRatio: 0.85, replicaLagMs } },
+            { id: 'db', type: 'primary_db', tier: 't2_standard', replicas: 1, config: { standbyMultiAz: true } },
+        ],
+        edges: [
+            { from: 'ingress', to: 'app' },
+            { from: 'app', to: 'rr' },
+            { from: 'app', to: 'db' },
+        ],
+    });
+    const lagFree = simulateArchitecture(lagSpec, lagTopology(0), { purpose: 'submit' });
+    const lagged = simulateArchitecture(lagSpec, lagTopology(1500), { purpose: 'submit' });
+    assert.equal(lagFree.crashReport.crashes.some((c) => c.reasonCode === 'REPLICA_LAG_STALE_READS'), false);
+    assert.equal(lagged.crashReport.crashes.some((c) => c.reasonCode === 'REPLICA_LAG_STALE_READS'), true);
+    assert.notEqual(lagged.crashReport.digest, lagFree.crashReport.digest);
+    assert.ok(lagged.crashReport.nodeStats.db.peakRps > lagFree.crashReport.nodeStats.db.peakRps);
+    assert.ok(lagged.crashReport.nodeStats.db.peakLatencyMs > lagFree.crashReport.nodeStats.db.peakLatencyMs);
+    assert.ok(lagged.crashReport.nodeStats.rr.peakRps < lagFree.crashReport.nodeStats.rr.peakRps);
+    assert.throws(
+        () => validateTopologySource(JSON.stringify({
+            nodes: [
+                { id: 'ingress', type: 'client_ingress' },
+                { id: 'app', type: 'app_server' },
+                { id: 'rr', type: 'read_replica', config: { replicaLagMs: 10001 } },
+            ],
+            edges: [{ from: 'ingress', to: 'app' }, { from: 'app', to: 'rr' }],
+        })),
+        { code: 'INVALID_CONFIG' },
+    );
+
+    // 2. EdgeKind:'fallback' turns an otherwise SPOF primary DB into a surviving failover pair.
+    const failoverSpec = baseSpec({
+        sla: { maxP95Ms: 140, maxErrorRate: 0.02, hardBudgetUsd: 500, goldBudgetUsd: 350 },
+        publicWaves: [{
+            id: 'failover-wave',
+            visibility: 'public',
+            durationTicks: 5,
+            rps: 500,
+            readRatio: 0.9,
+            fault: { kind: 'az_outage', startTick: 1, endTick: 3 },
+        }],
+        hiddenWaves: [],
+    });
+    const failoverNodes = [
+        { id: 'ingress', type: 'client_ingress' },
+        { id: 'app', type: 'app_server', tier: 't1_starter', replicas: 5, config: { dbPoolSize: 20 } },
+        { id: 'db', type: 'primary_db', tier: 't1_starter', replicas: 1, config: { standbyMultiAz: false } },
+        { id: 'db2', type: 'primary_db', tier: 't1_starter', replicas: 1, config: { standbyMultiAz: false } },
+    ];
+    const baseEdges = [
+        { from: 'ingress', to: 'app' },
+        { from: 'app', to: 'db' },
+    ];
+    const withFallback = simulateArchitecture(failoverSpec, JSON.stringify({
+        nodes: failoverNodes,
+        edges: [...baseEdges, { from: 'app', to: 'db2', kind: 'fallback' }],
+    }), { purpose: 'submit' });
+    const withoutFallback = simulateArchitecture(failoverSpec, JSON.stringify({
+        nodes: failoverNodes,
+        edges: [...baseEdges, { from: 'app', to: 'db2', kind: 'sync' }],
+    }), { purpose: 'submit' });
+    assert.equal(withFallback.verdict, 'AC');
+    assert.equal(withoutFallback.verdict, 'WA');
+    assert.equal(withoutFallback.reasonCode, 'SPOF_DURING_FAILOVER');
+
+    // 3. node_unhealthy and deploy_rollout take one replica out; single-replica fleets fail loudly.
+    const disruptionSpec = (kind: 'node_unhealthy' | 'deploy_rollout') => baseSpec({
+        publicWaves: [{
+            id: `wave-${kind}`,
+            visibility: 'public',
+            durationTicks: 4,
+            rps: 800,
+            readRatio: 0.9,
+            fault: { kind, ...(kind === 'node_unhealthy' ? {} : { targetType: 'app_server' as const }), startTick: 1, endTick: 2 },
+        }],
+        hiddenWaves: [],
+    });
+    const appTopology = (replicas: number) => JSON.stringify({
+        nodes: [
+            { id: 'ingress', type: 'client_ingress' },
+            { id: 'app', type: 'app_server', tier: 't2_standard', replicas },
+        ],
+        edges: [{ from: 'ingress', to: 'app' }],
+    });
+    const unhealthySingle = simulateArchitecture(disruptionSpec('node_unhealthy'), appTopology(1), { purpose: 'submit' });
+    assert.equal(unhealthySingle.verdict, 'WA');
+    assert.equal(unhealthySingle.reasonCode, 'NODE_UNHEALTHY_OUTAGE');
+    const rolloutSingle = simulateArchitecture(disruptionSpec('deploy_rollout'), appTopology(1), { purpose: 'submit' });
+    assert.equal(rolloutSingle.verdict, 'WA');
+    assert.equal(rolloutSingle.reasonCode, 'DEPLOY_ROLLOUT_DOWNTIME');
+    assert.equal(simulateArchitecture(disruptionSpec('node_unhealthy'), appTopology(3), { purpose: 'submit' }).verdict, 'AC');
+    assert.equal(simulateArchitecture(disruptionSpec('deploy_rollout'), appTopology(3), { purpose: 'submit' }).verdict, 'AC');
+    assert.throws(
+        () => simulateArchitecture(baseSpec({
+            publicWaves: [{ id: 'bad-fault', visibility: 'public', durationTicks: 2, rps: 100, fault: { kind: 'meteor_strike' as any } }],
+        }), appTopology(1), { purpose: 'submit' }),
+        { code: 'INVALID_FAULT_KIND' },
+    );
+
+    // 4. tokenCapacityPerSec caps LLM requests even when RPS capacity still has headroom.
+    const tokenSpec = baseSpec({
+        sla: { maxP95Ms: 220, maxErrorRate: 0.02, hardBudgetUsd: 2600, silverBudgetUsd: 2400, goldBudgetUsd: 2200 },
+        publicWaves: [{ id: 'token-wave', visibility: 'public', durationTicks: 5, rps: 250, readRatio: 0.9, aiRatio: 0.9, avgTokensPerReq: 4000 }],
+        hiddenWaves: [],
+    });
+    const tokenTopology = (llmReplicas: number) => JSON.stringify({
+        nodes: [
+            { id: 'ingress', type: 'client_ingress' },
+            { id: 'app', type: 'app_server', tier: 't1_starter', replicas: 2 },
+            { id: 'vec', type: 'vector_db', tier: 't1_starter', replicas: 1 },
+            { id: 'llm', type: 'llm_router', tier: 't1_starter', replicas: llmReplicas, config: { maxTokensPerReq: 4000, tieredRouting: true } },
+        ],
+        edges: [
+            { from: 'ingress', to: 'app' },
+            { from: 'app', to: 'vec' },
+            { from: 'app', to: 'llm' },
+        ],
+    });
+    const saturated = simulateArchitecture(tokenSpec, tokenTopology(1), { purpose: 'submit' });
+    assert.equal(saturated.verdict, 'WA');
+    assert.equal(saturated.reasonCode, 'TOKEN_CAPACITY_SATURATED');
+    assert.equal(simulateArchitecture(tokenSpec, tokenTopology(8), { purpose: 'submit' }).verdict, 'AC');
+});
+
 test('stars, determinism, run vs submit privacy, and >120 tick downsampling conform strictly to @codenavi/contracts', () => {
     const manyPublicWaves = Array.from({ length: 10 }, (_, i) => ({
         id: `pub-${i + 1}`,
@@ -315,6 +449,8 @@ test('stars, determinism, run vs submit privacy, and >120 tick downsampling conf
 test('sysdesign-executor self-attests, registers executor, and honors AbortSignal', async () => {
     const att = runStartupAttestation();
     assert.equal(att.passed, true);
+    assert.equal(att.version, 'codenavi-sysdesign/2');
+    assert.deepEqual(Object.values(att.checks), Array(11).fill(true));
     assert.match(att.runtimeDigest, /^sha256:[0-9a-f]{64}$/);
 
     const registered: any[] = [];

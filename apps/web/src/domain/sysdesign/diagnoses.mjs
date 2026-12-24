@@ -49,6 +49,22 @@ export const CRASH_DIAGNOSES = Object.freeze({
         vi: 'Chi phí suy luận LLM vượt trần ngân sách; bật semanticCache trên Redis và tieredRouting trên llm_router.',
         en: 'LLM inference token cost blew the budget; enable Redis semanticCache and llm_router tieredRouting.',
     },
+    TOKEN_CAPACITY_SATURATED: {
+        vi: 'Lưu lượng token theo giây vượt tokenCapacityPerSec của llm_router; nâng tier/replica hoặc bật tieredRouting và semanticCache.',
+        en: 'Token demand per second exceeded llm_router tokenCapacityPerSec; scale replicas/tier or enable tieredRouting and semanticCache.',
+    },
+    REPLICA_LAG_STALE_READS: {
+        vi: 'Độ trễ đồng bộ read_replica (replicaLagMs) khiến đọc bị cũ và phải dội về primary_db; giảm lag hoặc hạ readReplicaRatio.',
+        en: 'Read replica replication lag (replicaLagMs) made reads stale and forced fallback to primary_db; lower lag or readReplicaRatio.',
+    },
+    NODE_UNHEALTHY_OUTAGE: {
+        vi: 'Nút đích bị đánh dấu unhealthy nhưng không còn replica khỏe nào; chạy tối thiểu 2 replica để health-check loại bỏ an toàn.',
+        en: 'Target node failed health checks with no healthy peer left; run at least 2 replicas so health checks can drain it safely.',
+    },
+    DEPLOY_ROLLOUT_DOWNTIME: {
+        vi: 'Rolling deploy rút hết capacity vì thành phần chỉ có 1 replica; chạy >= 2 replica để triển khai không downtime.',
+        en: 'Rolling deployment drained all capacity because the component has a single replica; run >= 2 replicas for zero-downtime rollout.',
+    },
     BUDGET_EXCEEDED: {
         vi: 'Tổng chi phí hạ tầng + AI hàng tháng vượt quá ngân sách tối đa (hardBudgetUsd).',
         en: 'Total monthly cost exceeded the scenario hardBudgetUsd limit.',

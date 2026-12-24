@@ -6,7 +6,7 @@ import type { ExecutorRegistryPort } from '../platform/ports.ts';
 const require = createRequire(import.meta.url);
 const contracts = require('../../../../packages/contracts/index.cjs');
 
-export const EXECUTOR_VERSION = 'codenavi-sysdesign/1';
+export const EXECUTOR_VERSION = 'codenavi-sysdesign/2';
 
 export interface SysDesignJob {
     mode: string;
@@ -34,6 +34,11 @@ export interface SysDesignAttestation {
         connPoolWa: boolean;
         replayDigestMatch: boolean;
         runPrivacyIsolated: boolean;
+        replicaLagBites: boolean;
+        fallbackFailoverSurvives: boolean;
+        tokenCapacityCaps: boolean;
+        nodeUnhealthyWa: boolean;
+        deployRolloutWa: boolean;
     };
 }
 
@@ -59,6 +64,9 @@ function buildAttestationSpec(): SystemDesignSpec {
             'pgbouncer_pooler',
             'redis_cache',
             'primary_db',
+            'read_replica',
+            'vector_db',
+            'llm_router',
         ],
         publicWaves: [
             {
@@ -187,6 +195,100 @@ export function runStartupAttestation(): SysDesignAttestation {
     const spof = simulateArchitecture(spec, spofTopology, { purpose: 'submit' });
     const connPool = simulateArchitecture(spec, connPoolTopology, { purpose: 'submit' });
 
+    const probeSpec = (publicWaves: SystemDesignSpec['publicWaves']): SystemDesignSpec => ({
+        ...spec,
+        publicWaves,
+        hiddenWaves: [],
+        faultSchedules: [],
+        hiddenFaultSchedules: [],
+    });
+
+    const lagSpec = probeSpec([{ id: 'attest-lag', visibility: 'public', durationTicks: 5, rps: 1500, readRatio: 0.9 }]);
+    const lagTopology = (replicaLagMs: number) => JSON.stringify({
+        nodes: [
+            { id: 'ingress', type: 'client_ingress' },
+            { id: 'app', type: 'app_server', tier: 't1_starter', replicas: 5, config: { dbPoolSize: 20 } },
+            { id: 'rr', type: 'read_replica', tier: 't1_starter', replicas: 1, config: { readReplicaRatio: 0.85, replicaLagMs } },
+            { id: 'db', type: 'primary_db', tier: 't2_standard', replicas: 1, config: { standbyMultiAz: true } },
+        ],
+        edges: [
+            { from: 'ingress', to: 'app' },
+            { from: 'app', to: 'rr' },
+            { from: 'app', to: 'db' },
+        ],
+    });
+    const lagFree = simulateArchitecture(lagSpec, lagTopology(0), { purpose: 'submit' });
+    const lagProbe = simulateArchitecture(lagSpec, lagTopology(1500), { purpose: 'submit' });
+
+    const failoverSpec = probeSpec([{
+        id: 'attest-fallback',
+        visibility: 'public',
+        durationTicks: 5,
+        rps: 600,
+        readRatio: 0.9,
+        fault: { kind: 'az_outage', startTick: 1, endTick: 3 },
+    }]);
+    const failoverNodes = [
+        { id: 'ingress', type: 'client_ingress' },
+        { id: 'app', type: 'app_server', tier: 't1_starter', replicas: 5, config: { dbPoolSize: 20 } },
+        { id: 'pgb', type: 'pgbouncer_pooler', tier: 't1_starter', replicas: 1 },
+        { id: 'db', type: 'primary_db', tier: 't1_starter', replicas: 1, config: { standbyMultiAz: false } },
+        { id: 'db-fallback', type: 'primary_db', tier: 't1_starter', replicas: 1, config: { standbyMultiAz: false } },
+    ];
+    const failoverEdges = [
+        { from: 'ingress', to: 'app' },
+        { from: 'app', to: 'pgb' },
+        { from: 'pgb', to: 'db' },
+        { from: 'app', to: 'db-fallback', kind: 'fallback' },
+    ];
+    const fallbackTopology = JSON.stringify({ nodes: failoverNodes, edges: failoverEdges });
+    const syncTopology = JSON.stringify({
+        nodes: failoverNodes,
+        edges: failoverEdges.map((edge) => (edge.to === 'db-fallback' ? { ...edge, kind: 'sync' } : edge)),
+    });
+    const fallbackProbe = simulateArchitecture(failoverSpec, fallbackTopology, { purpose: 'submit' });
+    const syncProbe = simulateArchitecture(failoverSpec, syncTopology, { purpose: 'submit' });
+
+    const tokenSpec = probeSpec([{ id: 'attest-token', visibility: 'public', durationTicks: 5, rps: 400, readRatio: 0.9, aiRatio: 0.9, avgTokensPerReq: 4000 }]);
+    const tokenTopology = JSON.stringify({
+        nodes: [
+            { id: 'ingress', type: 'client_ingress' },
+            { id: 'app', type: 'app_server', tier: 't1_starter', replicas: 2 },
+            { id: 'vec', type: 'vector_db', tier: 't1_starter', replicas: 1 },
+            { id: 'llm', type: 'llm_router', tier: 't1_starter', replicas: 1, config: { maxTokensPerReq: 4000, tieredRouting: true } },
+        ],
+        edges: [
+            { from: 'ingress', to: 'app' },
+            { from: 'app', to: 'vec' },
+            { from: 'app', to: 'llm' },
+        ],
+    });
+    const tokenProbe = simulateArchitecture(tokenSpec, tokenTopology, { purpose: 'submit' });
+
+    const disruptionTopology = JSON.stringify({
+        nodes: [
+            { id: 'ingress', type: 'client_ingress' },
+            { id: 'app', type: 'app_server', tier: 't2_standard', replicas: 1 },
+        ],
+        edges: [{ from: 'ingress', to: 'app' }],
+    });
+    const unhealthyProbe = simulateArchitecture(probeSpec([{
+        id: 'attest-unhealthy',
+        visibility: 'public',
+        durationTicks: 4,
+        rps: 800,
+        readRatio: 0.9,
+        fault: { kind: 'node_unhealthy', targetType: 'app_server', startTick: 1, endTick: 2 },
+    }]), disruptionTopology, { purpose: 'submit' });
+    const rolloutProbe = simulateArchitecture(probeSpec([{
+        id: 'attest-rollout',
+        visibility: 'public',
+        durationTicks: 4,
+        rps: 800,
+        readRatio: 0.9,
+        fault: { kind: 'deploy_rollout', targetType: 'app_server', startTick: 1, endTick: 2 },
+    }]), disruptionTopology, { purpose: 'submit' });
+
     const checks = {
         referenceAc: ref1.verdict === 'AC' && ref1.stars >= 1,
         overBudgetWa: overBudget.verdict === 'WA' && overBudget.reasonCode === 'BUDGET_EXCEEDED',
@@ -199,6 +301,19 @@ export function runStartupAttestation(): SysDesignAttestation {
             !JSON.stringify(runProbe.systemDesignPreview).includes('attest-hidden-chaos') &&
             (runProbe.systemDesignPreview.waves?.length ?? 0) === 1 &&
             runProbe.total === 1,
+        replicaLagBites:
+            lagProbe.crashReport.digest !== lagFree.crashReport.digest &&
+            lagProbe.crashReport.crashes.some((crash) => crash.reasonCode === 'REPLICA_LAG_STALE_READS'),
+        fallbackFailoverSurvives:
+            fallbackProbe.verdict === 'AC' &&
+            syncProbe.verdict === 'WA' &&
+            syncProbe.reasonCode === 'SPOF_DURING_FAILOVER',
+        tokenCapacityCaps:
+            tokenProbe.verdict === 'WA' && tokenProbe.reasonCode === 'TOKEN_CAPACITY_SATURATED',
+        nodeUnhealthyWa:
+            unhealthyProbe.verdict === 'WA' && unhealthyProbe.reasonCode === 'NODE_UNHEALTHY_OUTAGE',
+        deployRolloutWa:
+            rolloutProbe.verdict === 'WA' && rolloutProbe.reasonCode === 'DEPLOY_ROLLOUT_DOWNTIME',
     };
 
     if (!Object.values(checks).every(Boolean)) {

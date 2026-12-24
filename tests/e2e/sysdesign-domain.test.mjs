@@ -11,6 +11,8 @@ import {
     SYSDESIGN_COMPONENT_COSTS,
 } from '../../apps/web/src/domain/sysdesign/catalog.mjs';
 import * as topology from '../../apps/web/src/domain/sysdesign/topology.mjs';
+import { CRASH_DIAGNOSES, diagnoseSysDesignReason } from '../../apps/web/src/domain/sysdesign/diagnoses.mjs';
+import { CONFIG_LABELS } from '../../apps/web/src/domain/sysdesign/labels.mjs';
 
 const FUNCTION_EXPORTS = [
     'nodeMonthlyCost',
@@ -50,6 +52,20 @@ test('component costs derive from catalog tiers in the legacy key order', () => 
         'legacy cost order must cover every catalog type exactly once',
     );
     assert.equal(Object.isFrozen(SYSDESIGN_COMPONENT_COSTS), true);
+});
+
+test('extended engine reason codes and replica-lag label are covered in pure browser domain', () => {
+    for (const code of [
+        'REPLICA_LAG_STALE_READS',
+        'NODE_UNHEALTHY_OUTAGE',
+        'DEPLOY_ROLLOUT_DOWNTIME',
+        'TOKEN_CAPACITY_SATURATED',
+    ]) {
+        assert.ok(CRASH_DIAGNOSES[code], `missing diagnosis for ${code}`);
+        assert.match(diagnoseSysDesignReason(code, 'en'), new RegExp(code === 'REPLICA_LAG_STALE_READS' ? 'replication lag' : '.'), code);
+        assert.doesNotMatch(diagnoseSysDesignReason(code, 'en'), /^Simulation failed with reason code/);
+    }
+    assert.ok(CONFIG_LABELS.replicaLagMs?.vi && CONFIG_LABELS.replicaLagMs?.en);
 });
 
 test('System Design domain modules stay free of DOM, fetch and storage side effects', () => {
