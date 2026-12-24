@@ -8,7 +8,7 @@ production isolation for algorithm/SQL/pattern execution is still incomplete.
 ## Runtime topology (today)
 
 ```
-Browser (apps/web/ ESM: main.mjs, components/system-design/, components/pattern-studio.mjs, features/auth/auth-view.mjs)
+Browser (apps/web/ ESM: main.mjs, components/system-design/ incl. verdict.mjs, components/pattern-studio/ via facade, features/auth/auth-view.mjs)
   │  HTTP + cookie session (codenavi_sid, HttpOnly, SameSite=Lax, Secure in prod)
   ▼
 apps/api/src/app.ts  createApp(): node:http server
@@ -28,7 +28,7 @@ CodeNaviService (application/codenavi-service.ts — composition root, thin dele
   ├─ admission: Mongo-backed global lease lock serializes quota checks + durable operation insert
   └─ idempotency operations: unique (domain,uid,purpose,keyHash), fingerprint, recovery
   ▼
-Store (platform/store.ts): MemoryStore (dev) | MongoStore (prod)
+Store (platform/store.ts facade over platform/store/{types,query,memory-store,mongo-store}.ts): MemoryStore (dev) | MongoStore (prod)
   └─ collections: problems, bookmarks, records, record.histories, tasks(queue), codenavi.revisions,
      codenavi.publications, codenavi.operations, codenavi.admission.locks, codenavi.audit, codenavi.contests,
      codenavi.contest.registrations, codenavi.contest.clarifications, codenavi.user.profiles,
@@ -40,7 +40,7 @@ Store (platform/store.ts): MemoryStore (dev) | MongoStore (prod)
 Executors (registered at start(), all must be verified + cancellationSafe + sha256 digest + evidenceRef)
   ├─ algorithm / design-pattern → intended GoJudge sandbox (Linux host; currently BLOCKED/fail-closed)
   ├─ sql_query → Python worker, one-shot postgres:17 / mysql:8.4 container per dataset
-  └─ system_design → in-process deterministic simulator (self-attestation at startup)
+  └─ system_design → in-process deterministic simulator, version codenavi-sysdesign/2 (11-check self-attestation at startup)
 ```
 
 ### Process roles (today)
@@ -139,13 +139,23 @@ The browser app uses route-level `apps/web/src/features/` views plus shared sibl
 `core/` (infrastructure: DOM, i18n, api, state), `components/` (shared UI) and `domain/` (pure client
 rules). Web feature names are UI slices, not a claimed one-to-one name mapping with API bounded
 contexts. System Design separates pure catalog/diagnosis/label/topology rules under
-`domain/sysdesign/` from workbench state, canvas, inspector and palette rendering under
-`components/system-design/`; `sd-board.mjs`, `domain/sysdesign.mjs` and the existing `core/state.mjs`
-exports remain compatibility façades. The Pattern renderer likewise lives at
-`components/pattern-studio.mjs`, so workspace consumes shared UI rather than importing a sibling
-feature. A module used by two features must live in `components/` or `domain/`, because
+`domain/sysdesign/` from workbench state, canvas, inspector, palette and result rendering under
+`components/system-design/` (`verdict.mjs` owns the verdict/timeline/wave renderer);
+`sd-board.mjs`, `sd-verdict.mjs`, `domain/sysdesign.mjs` and the existing `core/state.mjs`
+exports remain thin compatibility façades. The Pattern renderer is partitioned under
+`components/pattern-studio/` (`blueprint.mjs`, `verdict.mjs`, pure `labels.mjs`, `index.mjs`) behind
+the `components/pattern-studio.mjs` facade, so workspace consumes shared UI rather than importing a
+sibling feature. A module used by two features must live in `components/` or `domain/`, because
 `web-feature-no-siblings` forbids one feature importing another. Moving both practice editors into
 shared components removed the old workspace edges; the gate now carries zero documented exceptions.
+
+The shared kernel is partitioned the same way: `apps/api/src/platform/store.ts` is a thin public
+facade over `platform/store/` — `types.ts` (Cursor/Collection/Store contracts), `query.ts` (pure
+MemoryStore filter/projection helpers, including catalog tag matching), `memory-store.ts` (dev/test
+in-process implementation) and `mongo-store.ts` (production driver + catalog aggregation). Consumers
+and tests keep importing `platform/store.ts`, while each implementation has a single, reviewable
+home. See ADR 0009's 2026-12-24 folder-partition amendment and ADR 0011 for the System Design engine
+capability envelope (version `codenavi-sysdesign/2`).
 
 Styles follow the same ownership rule: `apps/web/src/styles/design-system/` separates primitive
 tokens, themes, base/accessibility, shared components, feature rules and responsive rules. The four

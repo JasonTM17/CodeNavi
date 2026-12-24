@@ -1,6 +1,6 @@
 # Kiến trúc CodeNavi hiện tại
 
-Tài liệu này mô tả topology **standalone hiện tại** của repository. Nguồn chi tiết canonical tiếng Anh là [architecture-current.md](architecture-current.md); nếu hai tài liệu lệch nhau, source trong `apps/api/src` và `apps/web/` là chuẩn.
+Tài liệu này mô tả topology **standalone hiện tại** của repository và cách phân chia thư mục. Nguồn chi tiết canonical tiếng Anh là [architecture-current.md](architecture-current.md); nếu hai tài liệu lệch nhau, source trong `apps/api/src` và `apps/web/src` là chuẩn.
 
 ## Topology runtime
 
@@ -9,30 +9,86 @@ flowchart TD
     Browser["Browser apps/web/ ESM"] --> App["apps/api/src/app.ts node:http"]
     App --> Transport["transport/api-context.ts: session, CSRF, rate, first-match routing"]
     Transport --> Core["CodeNaviService (composition root)"]
-    Core --> Ctx["contexts/: identity, audit, leaderboard, catalog, authoring, contest, submission, judging"]
+    Core --> Ctx["contexts/: identity, audit, leaderboard, catalog, authoring, contest, submission, judging, game"]
     Ctx --> Ports["platform/ports.ts (seams cross-context)"]
-    Core --> Store["Store: MemoryStore dev | MongoStore prod"]
+    Core --> Store["Store: MemoryStore dev | MongoStore prod (platform/store/)"]
     Core --> Executors["executors/: algorithm, sql, sysdesign, pattern"]
     Store --> Mongo["MongoDB collections"]
 ```
 
 - HTTP server là `node:http`, không framework; frontend là ESM tĩnh.
 - Session cookie `codenavi_sid` là server-side session, HttpOnly, SameSite=Lax, Secure theo cấu hình production.
-- `CodeNaviService` (`application/codenavi-service.ts`, ~340 dòng) chỉ còn là composition root: nối dây 8 bounded contexts trong `contexts/`, không còn giữ logic đơn trách nhiệm nữa. Cross-context đi qua `platform/ports.ts`.
+- `CodeNaviService` (`application/codenavi-service.ts`) là composition root: nối dây **chín** bounded contexts trong `contexts/`, không còn giữ logic đơn trách nhiệm. Cross-context đi qua `platform/ports.ts`.
 - Capability registry dùng chung qua Mongo (`codenavi.executor.capabilities`, lease 10 s + heartbeat 2 s), nên API và worker khác tiến trình thấy cùng capability set. Topology mặc định vẫn gộp API + trusted dispatcher một process (`worker: true`); phần còn thiếu để split không còn là primitive mà là bằng chứng vận hành (xem [architecture-current.md](architecture-current.md)).
 - Admission quota không còn counters process-local: quota check và durable operation insert được serialize qua singleton lease lock `codenavi.admission.locks/admission:global`. Lock này có renewal/fencing nhưng vẫn là coarse lease lock, không phải high-throughput distributed ledger.
 - Queue claim dùng atomic `findOneAndUpdate`, priority trước rồi FIFO. Execution dùng generation/attempt/lease/sequence fencing và finalization idempotent.
+
+## Phân chia thư mục
+
+Repository là **modular monolith** chia theo loại đơn vị triển khai, thư viện dùng chung, worker ngoài tiến trình và nội dung:
+
+```text
+apps/
+  api/
+    src/
+      app.ts / main.ts / worker.ts   # entrypoint của role all|http|worker
+      application/                   # composition root duy nhất nối contexts + ports
+      bootstrap/                     # runtime-config, judge-runtime, seeder
+      contexts/<context>/            # 9 bounded contexts: controller/ dto/ service/ repository/
+      executors/                     # algorithm, sql, sysdesign, pattern adapters
+      platform/
+        ports.ts                     # interface cross-context
+        stores: store.ts (facade) -> store/{types,query,memory-store,mongo-store}.ts
+        http.ts, rate-limit.ts, execution-spec.ts, ...
+      domain/                        # pure rules (no I/O)
+      transport/                     # ApiContext contract
+  web/
+    src/
+      core/                          # hạ tầng trình duyệt: dom, i18n, api, state, skin
+      components/
+        system-design/               # workbench, canvas, inspector, palette, verdict
+        pattern-studio/              # blueprint, verdict, labels (facade pattern-studio.mjs)
+      domain/                        # pure client rules; domain/sysdesign/*
+      features/                      # route-level UI slices (không import nhau)
+      styles/design-system/          # tokens, components, features, responsive
+packages/
+  contracts/                         # protocol-v1 schema + sanitizers
+  judge-algorithm/ judge-patterns/ judge-sysdesign/   # pure grading libraries
+workers/sql/                         # Python SQL worker ngoài tiến trình
+content/
+  problems/{algorithms,sql,system-design,design-patterns}/
+  game/                              # campaign manifest + topic verdicts
+infra/
+  docker/                            # compose, Dockerfiles, Caddy, digest locks
+  scripts/                           # check/boundaries, doc-links, certify, benchmark
+tests/                               # unit, contract, API/Mongo, SQL, E2E
+docs/                                # kiến trúc, ADRs, contracts, audit, evidence
+```
+
+Quy tắc phụ thuộc được **thực thi bằng gate** trong `npm run check` (`infra/scripts/boundaries.mjs` + `infra/scripts/check-doc-links.mjs`): 15 quy tắc chiều import, reachability cho mọi module API, data-ownership một chủ sở hữu cho mỗi collection (`24` collection), và so khớp bảng tài liệu (inventory/rule table) với code. Xem [ADR 0009](adr/0009-modular-monolith-service-boundaries.md) cho luật đầy đủ và lộ trình tách service.
 
 ## Bốn trụ cột
 
 1. **Algorithm Arena**: các mode `stdin_stdout`, `function`, `class_sequence`; production GoJudge Linux certification vẫn blocked/fail-closed.
 2. **SQL Lab**: Python policy/worker, PostgreSQL/MySQL thật trong one-shot containers; production certificate yêu cầu Linux network-none/Unix-socket evidence.
-3. **System Design Crash Lab**: simulator deterministic in-process với self-attestation.
+3. **System Design Crash Lab**: simulator deterministic in-process (`packages/judge-sysdesign/`) với bản đồ khả năng ở [system-design-capability-ledger.md](system-design-capability-ledger.md). Executor `codenavi-sysdesign/2` chấm thêm **replication lag** (`replicaLagMs`), **fallback edge** cho failover, fault **node_unhealthy**/**deploy_rollout**, và **token throughput** (`tokenCapacityPerSec`) bên cạnh 7 failure mode cũ; xem [system-design-engine.md](system-design-engine.md) và [ADR 0011](adr/0011-sysdesign-engine-capability-envelope.md).
 4. **Design Pattern Studio**: structural/static analysis và hidden Phase C probes; live GoJudge certification vẫn blocked.
+
+## System Design: ownership giữa các tầng
+
+| Tầng | Thư mục / file | Vai trò |
+| --- | --- | --- |
+| Pure rules (browser) | `apps/web/src/domain/sysdesign/` | catalog mirror, topology layout/validation, labels, diagnoses |
+| Shared rendering | `apps/web/src/components/system-design/` | workbench, canvas, inspector, palette, verdict/timeline/waves |
+| Pure engine | `packages/judge-sysdesign/src/` | `types.ts`, `catalog.ts`, `contract.ts`, `simulator.ts` |
+| Executor adapter | `apps/api/src/executors/sysdesign-executor.ts` | self-attestation, version/digest, `ExecutorRegistryPort` |
+| Content | `content/problems/system-design/` + `content/game/` | 12 level đã publish, campaign manifest/topics |
+
+Các file gốc `components/sd-board.mjs`, `components/sd-verdict.mjs`, `components/pattern-studio.mjs` và `domain/sysdesign.mjs` chỉ còn là facade mỏng để giữ tương thích import.
 
 ## Collections chính
 
-`problems`, `bookmarks`, `records`, `tasks`, `record.histories`, `codenavi.revisions`, `codenavi.publications`, `codenavi.operations`, `codenavi.admission.locks`, `codenavi.audit`, contest collections, profile và auth collections. Inventory chi tiết: [audit/database-inventory.md](audit/database-inventory.md).
+`problems`, `bookmarks`, `records`, `tasks`, `record.histories`, `codenavi.revisions`, `codenavi.publications`, `codenavi.operations`, `codenavi.admission.locks`, `codenavi.audit`, contest collections, `codenavi.game.*`, `codenavi.user.profiles` và auth collections. Inventory chi tiết: [audit/database-inventory.md](audit/database-inventory.md).
 
 ## Privacy và replay safety
 

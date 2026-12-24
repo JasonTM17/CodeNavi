@@ -372,10 +372,18 @@ database split.
   Pattern renderer is shared at `components/pattern-studio.mjs`, so workspace has no sibling-feature
   import. CSS lives under `styles/design-system/` behind four ordered import façades, with ownership
   documented in `docs/design-system.md`.
-- Current gate snapshot: 88 API modules with 0 tracked orphans, 24 collections matching 24 inventory
+- Current gate snapshot: 92 API modules with 0 tracked orphans, 24 collections matching 24 inventory
   rows, 15 published rules and zero documented exemptions. Architecture tests cover real layers, thin
   façades, the narrow port and synthetic regex firing; boundary tests additionally cover synthetic
   non-http transport paths; `tests/e2e/design-system.test.mjs` pins stylesheet URL/import order.
+- Folder partition (2026-12-24): `platform/store.ts` is a thin facade over `platform/store/`
+  (`types.ts`, `query.ts`, `memory-store.ts`, `mongo-store.ts`); `components/pattern-studio.mjs` is a
+  facade over `components/pattern-studio/` (`index.mjs`, `blueprint.mjs`, `verdict.mjs`, `labels.mjs`);
+  and `components/sd-verdict.mjs` is a facade over `components/system-design/verdict.mjs`.
+  Structural tests in `tests/infra/service-boundaries.test.mjs` assert each facade stays thin and every
+  nested relative import resolves. The engine capability extension and its deliberate golden-vector
+  re-scoring note live in ADR 0011; this folder partition changes no boundary rule, ownership row or
+  extraction order.
 
 See `docs/architecture-current.md` for the current runtime/module topology and
 `docs/api-contracts.md` for the unchanged HTTP contract plus the layered code map.

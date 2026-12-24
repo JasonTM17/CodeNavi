@@ -8,7 +8,7 @@ import {
     validateLocalTopology,
 } from '../../domain/sysdesign/topology.mjs';
 import { SYSDESIGN_CATALOG, CATALOG_BY_TYPE } from '../../domain/sysdesign/catalog.mjs';
-import { createSysDesignResults } from '../sd-verdict.mjs';
+import { createSysDesignResults } from './verdict.mjs';
 import { createSysDesignCanvas } from './canvas.mjs';
 import { createSysDesignInspector } from './inspector.mjs';
 import { createSysDesignPalette } from './palette.mjs';

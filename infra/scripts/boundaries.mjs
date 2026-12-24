@@ -222,9 +222,9 @@ export { RULES, EXCEPTIONS, ORPHANS, ENTRYPOINTS, DATA_OWNERSHIP, INVENTORY_DOC,
  * already exclusive to it. `lineage` marks the names inherited from the native Hydro record/task/problem
  * shapes, kept as a compatibility lineage rather than renamed.
  *
- * platform/store.ts also names collections: those are the store's own query internals (the catalog
- * aggregation, the memory-store mirror of Mongo semantics), not a context opening a datastore, so they are
- * out of scope here on purpose.
+ * platform/store.ts (a facade over platform/store/*.ts) also names collections: those are the store's
+ * own query internals (the catalog aggregation, the memory-store mirror of Mongo semantics), not a
+ * context opening a datastore, so they are out of scope here on purpose.
  */
 const DATA_OWNERSHIP = [
     { collection: 'problems', owner: 'catalog', lineage: true },

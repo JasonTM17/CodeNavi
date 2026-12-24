@@ -1,8 +1,10 @@
 # Database Inventory
 
 Evidence source: `apps/api/src/application/codenavi-service.ts`,
-`apps/api/src/contexts/identity/auth-service.ts`, and `apps/api/src/platform/store.ts` in the
-current working tree. This is an inventory of the standalone monorepo, not stale Hydro docs.
+`apps/api/src/contexts/identity/auth-service.ts`, and the shared kernel under
+`apps/api/src/platform/store.ts` (facade over `apps/api/src/platform/store/types.ts`,
+`apps/api/src/platform/store/query.ts`, `apps/api/src/platform/store/memory-store.ts` and
+`apps/api/src/platform/store/mongo-store.ts`) in the current working tree. This is an inventory of the standalone monorepo, not stale Hydro docs.
 
 ## Store implementations
 
