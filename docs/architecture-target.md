@@ -65,10 +65,12 @@ contests, registrations, clarifications, user profiles, auth sessions
 ## Service-extraction readiness
 
 The topology above is reachable one context at a time rather than as a big-bang rewrite,
-because `apps/api` is already a modular monolith (ADR 0009): eight bounded contexts under
+because `apps/api` is already a modular monolith (ADR 0009): nine bounded contexts under
 `apps/api/src/contexts/`, no context importing another, all cross-context traffic through
 interfaces in `platform/ports.ts`, an import-direction gate inside `npm run check`, and a
 doc-reference gate that keeps the published boundary map honest about the tree it describes.
+The first eight rows are the original sequence; on 2026-12-23 the owner explicitly approved
+`game` at position 9 after `judging`. This records extraction order only, not a deployed split.
 
 | Context | Extraction order (ADR 0009) | Structural blocker today |
 |---|---|---|
@@ -80,6 +82,7 @@ doc-reference gate that keeps the published boundary map honest about the tree i
 | contest | 6 | scoreboard replay proof at scale (the pre-standalone lifecycle it used to carry is merged and gone, ADR 0009) |
 | submission | 7 | idempotency/fencing must be shown independent of judging |
 | judging | 8 | shared queue latency bound by the 5 s reconciler; no broker, no per-context datastore |
+| game | 9 — owner-approved after judging on 2026-12-23 | campaign/run projection and run-reservation compensation still need service-specific deployment evidence |
 
 Extracting a context is therefore: move the directory into `apps/<name>/`, keep its `http.ts` behind the same
 `ApiRouteHandler` shape, replace the injected ports with clients, migrate the collections its row in

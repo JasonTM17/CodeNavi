@@ -47,6 +47,7 @@ const info = await app.start();
 const { chromium } = await resolvePlaywright();
 await mkdir(artifacts, { recursive: true });
 const pageErrors = [];
+const tagFilterIds = { uppercase: [], padded: [] };
 let browser;
 try {
     const executablePath = detectBrowserExecutable();
@@ -148,6 +149,23 @@ try {
     const catalogNarrow = await sample(narrow);
     await narrow.screenshot({ path: resolve(artifacts, '390-catalog-stitch.png'), fullPage: true });
 
+    // Tag filtering is a public catalog contract, not only a client-side helper:
+    // mixed case and surrounding whitespace must return the same real rows.
+    const tagPage = await open(1440, 1000);
+    await tagPage.goto(`${info.origin}/codenavi?tag=ARRAY`);
+    await tagPage.locator('.cn-table tbody tr').first().waitFor();
+    tagFilterIds.uppercase = await tagPage.locator('.cn-table tbody tr').evaluateAll((rows) =>
+        rows.map((row) => row.getAttribute('data-problem-id')),
+    );
+    assert.deepEqual(tagFilterIds.uppercase, ['1', '5', '7']);
+    await tagPage.goto(`${info.origin}/codenavi?tag=${encodeURIComponent(' array ')}`);
+    await tagPage.locator('.cn-table tbody tr').first().waitFor();
+    tagFilterIds.padded = await tagPage.locator('.cn-table tbody tr').evaluateAll((rows) =>
+        rows.map((row) => row.getAttribute('data-problem-id')),
+    );
+    assert.deepEqual(tagFilterIds.padded, ['1', '5', '7']);
+    await tagPage.close();
+
     await desktop.locator('.cn-problem-title').first().click();
     await desktop.locator('.cn-editor, .cn-monaco, .cn-sd-canvas, .cn-ps-studio').first().waitFor();
     const workspace = await sample(desktop);
@@ -183,6 +201,7 @@ try {
         catalog,
         catalogNarrow,
         workspace,
+        tagFilterIds,
         pageErrors,
     };
     await writeFile(resolve(artifacts, 'catalog-browser.json'), `${JSON.stringify(report, null, 2)}\n`);

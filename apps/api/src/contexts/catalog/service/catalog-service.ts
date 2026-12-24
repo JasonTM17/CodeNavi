@@ -59,7 +59,7 @@ export class CatalogService {
         const page = Math.max(1, Math.min(100000, Math.floor(Number(options.page)) || 1));
         const pageSize = 20;
         const query = String(options.q || '').trim().slice(0, 100);
-        const tag = options.tag ? String(options.tag).slice(0, 50) : undefined;
+        const tag = options.tag ? String(options.tag).trim().slice(0, 50) : undefined;
         const difficulty = ['easy', 'medium', 'hard'].includes(options.difficulty)
             ? options.difficulty
             : undefined;
@@ -73,7 +73,7 @@ export class CatalogService {
             uid: user.id,
             includeHidden: user.permissions.viewHidden,
             q: query || undefined,
-            tag,
+            tag: tag || undefined,
             difficulty,
             mode,
             progress,

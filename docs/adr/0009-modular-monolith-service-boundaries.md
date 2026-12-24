@@ -56,16 +56,16 @@ apps/api/src/
 │   ├── judging/         tasks, operations, executor capability registry
 │   ├── leaderboard/     replay-only ranking projections
 │   ├── contest/         contests, registrations, clarifications, scoreboard
-│   └── audit/           append-only trail (no HTTP surface by design)
+│   ├── game/            campaigns, runs, hint unlocks
+│   └── audit/           append-only writes + read-only admin queries
 ├── executors/           runtime adapters (algorithm, pattern, sql, sysdesign)
 ├── platform/            shared kernel: store, ports, http, rate-limit, ids
 └── domain/              pure rules, no I/O
 ```
 
-Each context ships exactly two kinds of file: a service/context class holding the
-capability, and an `http.ts` exporting one `handle<Context>Api: ApiRouteHandler`.
-`app.ts` composes the seven route handlers into `API_ROUTES`; adding a capability is
-adding a directory plus one entry in that list.
+Each context separates `controller/`, `dto/`, `service/` and `repository/`; legacy root
+entrypoints are thin compatibility façades. `app.ts` composes the nine route handlers into
+`API_ROUTES`; adding a capability is adding a directory plus one entry in that list.
 
 The dependency direction that makes extraction cheap:
 
@@ -85,6 +85,7 @@ graph TD
         JDG["judging"]
         LB["leaderboard"]
         CON["contest"]
+        GAME["game"]
         AUD["audit"]
     end
     subgraph kernel["Shared kernel (leaf-most)"]
@@ -134,16 +135,17 @@ its exit criterion is met; until then it stays in-process behind the facade.
 | Order | Context | Owns | Exit criterion before extraction |
 |---|---|---|---|
 | 1 | identity | `codenavi.auth.*` | Sessions already store-backed; no in-process session map. |
-| 2 | audit | `codenavi.audit` | Write-only, no cross-context reads. |
+| 2 | audit | `codenavi.audit` | Append-only writes and read-only admin queries; no cross-context writes. |
 | 3 | leaderboard | `codenavi.user.profiles` | Projections are pure replays of finished records. |
 | 4 | catalog | `problems`, `bookmarks` | Reads never reach into judging state. |
 | 5 | authoring | `codenavi.revisions`, `codenavi.publications` | Revision immutability and publication lock proven. |
 | 6 | contest | `codenavi.contests`, `codenavi.contest.*` | Scoreboard replays from authoritative submissions. |
 | 7 | submission | `records`, `record.histories` | Idempotency keys and fencing independent of judging. |
 | 8 | judging | `tasks`, `codenavi.operations`, `codenavi.executor.capabilities` | Shared capability registry, lease fencing, reconciler. |
+| 9 | game | `codenavi.game.runs`, `codenavi.game.hintunlocks` | Owner-approved after judging; campaign/run projection and run-reservation compensation need service-specific deployment evidence. |
 
 The table's right-hand column is about *state and behaviour*. The prerequisite this ADR
-adds is structural and is already satisfied for all eight contexts: none of them imports
+adds is structural and is already satisfied for all nine contexts: none of them imports
 another. That is what §5 enforces, so the exit criteria below are the remaining work, not
 the directory layout.
 
@@ -177,14 +179,13 @@ enforcement cannot be quietly disabled.
 | `web-shared-leaf` | `core/` and `components/` never reach into a feature | shared UI stays shareable |
 | `web-domain-leaf` | `apps/web/src/domain/` holds pure client rules only | mirrors `apps/api/src/domain/` |
 
-`apps/web/src/features/` is deliberately the same bounded-context taxonomy as
-`apps/api/src/contexts/`, so a capability is one vertical slice across both apps.
+`apps/web/src/features/` contains route-level UI slices; shared rendering lives in
+`components/` and pure client rules in `domain/`. Web feature names are not claimed to mirror
+API bounded-context names one-to-one.
 
-Two exemptions are declared in that file with a written rationale, and the gate reports an
-exemption as **stale** when the edge it waives no longer exists — so the list can only
-shrink. Both are the practice shell (`workspace-view.mjs`) resolving a lazily-loaded track
-editor; hoisting it behind a registry today would pull every track bundle onto every problem
-page.
+The exemption inventory is empty. The gate reports any future exemption as **stale** when the
+edge it waives no longer exists, so the list can only shrink. Both practice editors now live in
+shared components, and workspace consumes them without a sibling-feature import.
 
 ### 6. What is explicitly NOT decided here
 
@@ -205,19 +206,20 @@ page.
   delegation, with the capability logic living in its context. It is no longer a
   1 950-line owner of fifteen collections.
 - The import direction is enforced by `npm run check`, not by review discipline.
-- The browser app carries the same taxonomy, so one capability is one vertical slice.
+- The browser app separates route-level features from shared components and pure domain rules,
+  so cross-feature UI has an explicit owner instead of a sibling import.
 
 **Cost / risk**
 
-- Eight contexts plus `transport/` and `bootstrap/` mean more files to navigate before a
+- Nine contexts plus `transport/` and `bootstrap/` mean more files to navigate before a
   reader sees one flow end to end. Mitigated by `docs/architecture-current.md` and by the
   route list in `app.ts` naming every context in one place.
 - The facade still exposes the union of every context's public methods, so callers can
   reach a capability through it. That is intentional during extraction: the gate prevents
   *context-to-context* coupling, and call-site migration to context receivers is a later,
   mechanical change.
-- Two frontend exemptions (practice shell → track editors) are open work, tracked in the
-  gate file with their removal condition.
+- Shared practice editors live under `components/`; the frontend exemption inventory is empty.
+  Any future exception needs a written rationale and removal condition in the gate file.
 - Path churn touched build config, Docker, CI scripts, tests and docs in one change.
   Mitigated by the gate evidence below.
 
@@ -344,28 +346,34 @@ manifest now, not prose: whoever changes ownership changes both or the build say
 runs against the rule table in section 5 — one row per entry in `RULES`, no more and no less — because a
 rule that is enforced but unpublished is a contract nobody outside the build can read.
 
-## Amendment — 2026-12-17: layered context internals and web Design System
+## Amendment — 2026-12-17, current revision 2026-12-23: layered context internals and web Design System
 
 The dated acceptance evidence above remains historical. Where earlier present-tense structural
-descriptions differ, this amendment is the current description; it does not change the extraction
-order in section 4 or authorize a service/database split.
+descriptions differ, this amendment is the current description. The owner ruling on 2026-12-23
+extends section 4 with `game` at position 9 after `judging`; it does not authorize a service or
+database split.
 
 - Nine bounded contexts now exist: identity, catalog, authoring, submission, judging, leaderboard,
-  contest, game and audit. Eight HTTP route handlers are mounted because audit intentionally has no
-  HTTP surface.
-- Every HTTP context separates `controller/`, `dto/`, `service/` and `repository/`; audit has the same
-  non-HTTP layers except controller. Legacy root entrypoints are thin compatibility façades.
-  `application/codenavi-service.ts` wires repositories and ports as the composition root.
+  contest, game and audit. Nine HTTP route handlers are mounted; audit exposes read-only
+  `GET /admin/audit` while its write path remains append-only.
+- Every context separates `controller/`, `dto/`, `service/` and `repository/`, including audit.
+  Legacy root entrypoints are thin compatibility façades. `application/codenavi-service.ts` wires
+  repositories and ports as the composition root.
+- The current extraction sequence is **identity → audit → leaderboard → catalog → authoring →
+  contest → submission → judging → game**. The owner explicitly approved `game = 9` after reviewing
+  the controller → service submission call, repository record reads, and catalog-wired campaign data;
+  this records sequence only and is not evidence that a standalone game service has been deployed.
 - Judging depends on the narrow `JudgingRecordStore` interface. The submission-owned
   `SubmissionRecordStore` adapter preserves lease/generation/attempt/sequence predicates and the
   replaceable `replayReservation` materialization seam; raw record/operation collections are not
   handed to judging.
 - Browser System Design pure rules live under `domain/sysdesign/`, while workbench/canvas/inspector/
-  palette rendering lives under `components/system-design/`; legacy exports remain façades. CSS lives
-  under `styles/design-system/` behind four ordered import façades, with ownership documented in
-  `docs/design-system.md`.
-- Current gate snapshot: 87 API modules with 0 tracked orphans, 24 collections matching 24 inventory
-  rows, 15 published rules and one documented exemption. Architecture tests cover real layers, thin
+  palette rendering lives under `components/system-design/`; legacy exports remain façades. The
+  Pattern renderer is shared at `components/pattern-studio.mjs`, so workspace has no sibling-feature
+  import. CSS lives under `styles/design-system/` behind four ordered import façades, with ownership
+  documented in `docs/design-system.md`.
+- Current gate snapshot: 88 API modules with 0 tracked orphans, 24 collections matching 24 inventory
+  rows, 15 published rules and zero documented exemptions. Architecture tests cover real layers, thin
   façades, the narrow port and synthetic regex firing; boundary tests additionally cover synthetic
   non-http transport paths; `tests/e2e/design-system.test.mjs` pins stylesheet URL/import order.
 

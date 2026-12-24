@@ -1,6 +1,6 @@
-import { el, svgEl, selfCleaningInterval } from '../../core/dom.mjs';
+import { el, svgEl, selfCleaningInterval } from '../core/dom.mjs';
 // D9: use the shared translator from core/i18n.mjs instead of a local shim.
-import { t } from '../../core/i18n.mjs';
+import { t } from '../core/i18n.mjs';
 
 const RULE_KIND_LABELS = Object.freeze({
     require_declarations: { vi: 'Khai báo lớp / interface', en: 'Required Declarations' },

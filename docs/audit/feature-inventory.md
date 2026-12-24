@@ -26,24 +26,23 @@ R2/R3 production evidence. `test:patterns:live` is BLOCKED by deliberate fail-cl
 | Design-pattern previews | VERIFIED | `finalize()` via `sanitizeDesignPatternPreview` |
 | Pending-work backpressure | VERIFIED | `QUEUE_OVERLOADED` 429 when active records >= `maxPending` (default 1000) |
 
-## Process-local capability registry constraint (VERIFIED, load-bearing)
+## Store-backed capability registry (VERIFIED locally, load-bearing)
 
-Executors live in `this.capabilities`, an in-process `Map<string, Executor>`
-keyed `mode:runtimeId` inside `CodeNaviService`. Consequences:
+Execution still uses a local `Map<string, Executor>` roster keyed by `mode:runtimeId`, but admission
+and certification also read the durable `codenavi.executor.capabilities` registry through
+`sharedCapabilityMap()`. Consequences:
 
-- No executor state is persisted in any collection; a process that has not
-  registered a certified executor cannot judge, validate, publish, or accept
-  submissions (`CAPABILITY_UNAVAILABLE` 503).
-- Registration is fail-closed: `registerExecutor` rejects duplicates (409) and
-  requires `execute`, `version`, `cancellationSafe`,
-  `runtimeDigest` matching `^sha256:[0-9a-f]{64}$`, and `evidenceRef`
+- A process without a live certified registration cannot admit work (`CAPABILITY_UNAVAILABLE` 503);
+  registration rows carry instance identity, heartbeat and expiry rather than pretending that a local
+  map is cluster-wide state.
+- Registration is fail-closed: `registerExecutor` rejects duplicates (409) and requires `execute`,
+  `version`, `cancellationSafe`, `runtimeDigest` matching `^sha256:[0-9a-f]{64}$`, and `evidenceRef`
   (`EXECUTOR_NOT_CERTIFIED` 503).
-- Publications carry runtime certificates validated against the current
-  process-local registry (`certificateValid`), so a validated revision remains
-  publishable/submittable only while its runtimes are re-certified in the
-  current process.
-- Local pattern executors are deliberately blocked without
-  `CODENAVI_LOCAL_PATTERN_CERT=1` (see gate table below).
+- Publications carry runtime certificates validated against the shared registry. Local validation still
+  requires a local roster because it executes reference and mutant solutions in-process; the split
+  rehearsal proves the HTTP/worker roles over shared Mongo, not a live multi-container deployment.
+- Local pattern executors are deliberately blocked without `CODENAVI_LOCAL_PATTERN_CERT=1` (see gate
+  table below).
 
 ## Contests and social features
 

@@ -10,6 +10,7 @@ import time
 
 from .errors import JudgeError
 from .executor import execute_job, parse_job
+from .policy import warm_parser
 from .protocol import CONTRACT_VERSION, validate_identity
 from .slots import SlotConfig, preflight, reap_expired
 
@@ -176,5 +177,7 @@ class Handler(BaseHTTPRequestHandler):
 def serve(host: str, port: int, config: SlotConfig, token: str, slots: int = 2) -> None:
     # Expired manifest-only cleanup is explicit and can be repeated after crash.
     reap_expired(config)
+    # Pay the pinned parser import at boot, not inside the first request deadline.
+    warm_parser()
     with WorkerServer((host, port), config, token, slots) as server:
         server.serve_forever(poll_interval=0.5)

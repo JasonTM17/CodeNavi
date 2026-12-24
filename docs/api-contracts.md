@@ -37,7 +37,7 @@ Nguồn chuẩn HTTP là `apps/api/src/app.ts`, `apps/api/src/transport/api-cont
 | Method/path | Contract |
 |---|---|
 | `GET /capabilities` | Danh sách executor capabilities đã đăng ký/verified trong shared registry (`codenavi.executor.capabilities`), không phải theo từng process. Không bật capability từ client. |
-| `GET /problems` | Catalog page có filter/search/mode/progress; projection public, không hidden content. |
+| `GET /problems` | Catalog page có filter/search/mode/progress; projection public, không hidden content. Input `tag` được trim và so khớp exact toàn bộ stored label không phân biệt hoa/thường; stored label không được trim ngầm, ký tự regex trong tag là literal. |
 | `GET /problems/:problemId` | Public problem detail của published revision; owner/staff có quyền riêng theo projection. |
 | `POST /problems/:problemId/bookmark` | Toggle bookmark cho user hiện tại. |
 | `GET /submissions` | History phân trang của user; chỉ metadata/public projection. |
@@ -47,6 +47,8 @@ Nguồn chuẩn HTTP là `apps/api/src/app.ts`, `apps/api/src/transport/api-cont
 | `POST /submissions/:recordId/cancel` | Cancel active attempt; stale generation/attempt bị fence. |
 | `POST /admin/submissions/:recordId/rejudge` | Staff-only rejudge; bị chặn khi `cleanupPending` chưa clear. |
 | `GET /admin/operations` | Operational inventory/drain state cho staff; dùng cho backup/restore safeguards. |
+
+Catalog tag semantics được giữ giống nhau ở browser helper, `MemoryStore` và `MongoStore` (chỉ trim input, case-insensitive exact match trên stored label, regex characters literal). Regression phủ cả browser helper, service boundary, MemoryStore, MongoStore và Chromium tại `tests/api/catalog-filter.test.ts`, `tests/api/app-mongo.integration.ts`, `tests/e2e/catalog-browser.mjs`.
 
 Submission admission dùng Mongo-backed global lease lock. Các lỗi liên quan gồm `USER_QUEUE_QUOTA_EXCEEDED`/`QUEUE_OVERLOADED` 429, `ADMISSION_LOCK_TIMEOUT`/`ADMISSION_LOCK_LOST` 503. Cùng idempotency key và payload replay cùng record; đổi payload trả `IDEMPOTENCY_CONFLICT` 409. Record execution lifecycle dùng generation/attempt/lease/sequence fencing.
 

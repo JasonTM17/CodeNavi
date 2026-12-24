@@ -53,6 +53,22 @@ export interface Store {
     close(): Promise<void>;
 }
 
+// Catalog tags are exact labels, not regular expressions. Only filter input is trimmed;
+// stored labels remain exact apart from case in the browser, MemoryStore and MongoStore.
+function normalizeCatalogTag(value: unknown): string {
+    return String(value ?? '').trim().toLowerCase();
+}
+
+function catalogTagMatches(tags: unknown, expected: unknown): boolean {
+    const needle = normalizeCatalogTag(expected);
+    if (!needle) return true;
+    return Array.isArray(tags) && tags.some((tag) => String(tag).toLowerCase() === needle);
+}
+
+function escapeRegExp(value: string): string {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 function cloneValue(value: any): any {
     if (value instanceof ObjectId) return new ObjectId(value.toHexString());
     if (value instanceof Date) return new Date(value.getTime());
@@ -498,7 +514,7 @@ export class MemoryStore implements Store {
 
             const m = rev.manifest;
             if (qLower && !String(m.title || '').toLowerCase().includes(qLower)) continue;
-            if (params.tag && !(Array.isArray(m.tags) && m.tags.includes(params.tag))) continue;
+            if (!catalogTagMatches(m.tags, params.tag)) continue;
             if (params.difficulty && m.difficulty !== params.difficulty) continue;
             if (params.mode && m.mode !== params.mode) continue;
 
@@ -589,10 +605,13 @@ export class MongoStore implements Store {
         }
         const contentMatch: Record<string, any> = { 'revision.status': 'published' };
         if (params.q) {
-            const escaped = params.q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const escaped = escapeRegExp(params.q);
             contentMatch['revision.manifest.title'] = { $regex: escaped, $options: 'i' };
         }
-        if (params.tag) contentMatch['revision.manifest.tags'] = params.tag;
+        const tag = normalizeCatalogTag(params.tag);
+        if (tag) {
+            contentMatch['revision.manifest.tags'] = { $regex: `^${escapeRegExp(tag)}$`, $options: 'i' };
+        }
         if (params.difficulty) contentMatch['revision.manifest.difficulty'] = params.difficulty;
         if (params.mode) contentMatch['revision.manifest.mode'] = params.mode;
 

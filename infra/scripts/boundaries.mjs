@@ -188,15 +188,9 @@ const RULES = [
 
 // Every entry is a boundary that is knowingly not enforced yet, with the reason
 // and what would remove it. An exception that no longer matches a real edge is
-// reported as stale, so this list can only shrink.
-const EXCEPTIONS = [
-    {
-        from: 'apps/web/src/features/workspace/workspace-view.mjs',
-        to: 'apps/web/src/features/design-patterns/pattern-studio',
-        rule: 'web-feature-no-siblings',
-        reason: 'same practice-shell rationale as the system-design editor above.',
-    },
-];
+// reported as stale, so this list can only shrink. The practice Pattern renderer
+// now lives in shared components, so the inventory is intentionally empty.
+const EXCEPTIONS = [];
 
 function exceptionFor(from, to, ruleId) {
     return EXCEPTIONS.find((ex) => ex.from === from && ex.rule === ruleId && (to === ex.to || to.startsWith(`${ex.to}/`)));

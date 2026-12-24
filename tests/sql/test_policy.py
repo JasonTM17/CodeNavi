@@ -80,6 +80,37 @@ class PolicyTests(unittest.TestCase):
     def test_parser_subprocess(self):
         self.assertEqual(validate_sql("SELECT id FROM orders", "postgresql", ("orders",), Limits())["parserVersion"], "30.35.0")
 
+    def test_parser_warmup_is_one_time_and_precedes_cold_child_launches(self):
+        policy._VALIDATION_CACHE.clear()
+        policy._VALIDATION_CACHE_BYTES = 0
+        policy._PARSER_WARMED = False
+        original_import = policy.importlib.import_module
+        original_run = policy.subprocess.run
+        events = []
+
+        def tracking_import(name):
+            events.append(f"import:{name}")
+            return original_import(name)
+
+        def fake_run(*args, **kwargs):
+            events.append(f"run:{kwargs['timeout']}")
+            return subprocess.CompletedProcess(args[0], 0, stdout='{"nodeCount":1,"depth":1,"parserVersion":"test"}', stderr='')
+
+        try:
+            policy.importlib.import_module = tracking_import
+            policy.subprocess.run = fake_run
+            validate_sql("SELECT 1 AS warmup_a FROM orders", "postgresql", ("orders",), Limits())
+            validate_sql("SELECT 2 AS warmup_b FROM orders", "postgresql", ("orders",), Limits())
+            self.assertEqual([event.split(":", 1)[0] for event in events], ["import", "run", "run"])
+            self.assertEqual(events[0], "import:sqlglot")
+            self.assertEqual(len([event for event in events if event.startswith("import:")]), 1)
+        finally:
+            policy.importlib.import_module = original_import
+            policy.subprocess.run = original_run
+            policy._VALIDATION_CACHE.clear()
+            policy._VALIDATION_CACHE_BYTES = 0
+            policy._PARSER_WARMED = False
+
     def test_parser_wall_deadline(self):
         with self.assertRaises(JudgeError) as err:
             validate_sql("SELECT id FROM orders", "postgresql", ("orders",), Limits(parse_ms=1))

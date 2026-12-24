@@ -8,7 +8,7 @@ production isolation for algorithm/SQL/pattern execution is still incomplete.
 ## Runtime topology (today)
 
 ```
-Browser (apps/web/ ESM: main.mjs, components/system-design/, pattern-studio, auth-view)
+Browser (apps/web/ ESM: main.mjs, components/system-design/, components/pattern-studio.mjs, features/auth/auth-view.mjs)
   │  HTTP + cookie session (codenavi_sid, HttpOnly, SameSite=Lax, Secure in prod)
   ▼
 apps/api/src/app.ts  createApp(): node:http server
@@ -115,9 +115,9 @@ graph LR
     CONTENT --> APP
 ```
 
-Each HTTP context separates `controller/` (HTTP adapter), `dto/` (request/response mapping),
-`service/` (use cases and rules) and `repository/` (collection construction and persistence). Audit
-intentionally has no controller because it exposes no HTTP surface. Legacy root `http.ts` and
+Each of the nine contexts separates `controller/` (HTTP adapter), `dto/` (request/response mapping),
+`service/` (use cases and rules) and `repository/` (collection construction and persistence). Audit has
+a read-only `GET /admin/audit` controller; its write path remains append-only. Legacy root `http.ts` and
 service/context entrypoints are thin re-export façades. `application/codenavi-service.ts` is the
 composition root: it wires repositories and ports, including the submission-owned
 `SubmissionRecordStore` adapter behind judging's narrow `JudgingRecordStore` interface; judging never
@@ -128,23 +128,24 @@ arrow in that graph that ADR 0009 forbids — cross-context imports, contexts re
 root, libraries depending on a deployable unit, or the SPA importing server source — and on three more
 things the graph cannot see: a module under `apps/api/src` that no production entrypoint reaches, a
 collection opened by a second context, and a published table (the ADR rule list or the datastore inventory)
-that no longer matches the inventory it documents. One
-practice-shell exemption is declared there with its removal condition.
+that no longer matches the inventory it documents. The exemption inventory is currently empty;
+any future exception must declare its rationale and removal condition.
 `infra/scripts/check-doc-links.mjs` then fails the build when any shipped document links to a file
 that is not there or names a path under the current taxonomy that does not exist; dated records are
 exempt only when they declare `<!-- layout: historical -->`, so documentation cannot drift into
 describing a layout the code no longer has.
 
-The browser app mirrors the same taxonomy: `apps/web/src/features/` has one directory per
-bounded context (including `game/`, the campaign map and level views), and the shared layers sit
-beside it as siblings — `core/` (infrastructure: DOM, i18n, api, state), `components/` (shared UI)
-and `domain/` (pure client rules). System Design now separates pure catalog/diagnosis/label/topology
-rules under `domain/sysdesign/` from workbench state, canvas, inspector and palette rendering under
+The browser app uses route-level `apps/web/src/features/` views plus shared sibling layers:
+`core/` (infrastructure: DOM, i18n, api, state), `components/` (shared UI) and `domain/` (pure client
+rules). Web feature names are UI slices, not a claimed one-to-one name mapping with API bounded
+contexts. System Design separates pure catalog/diagnosis/label/topology rules under
+`domain/sysdesign/` from workbench state, canvas, inspector and palette rendering under
 `components/system-design/`; `sd-board.mjs`, `domain/sysdesign.mjs` and the existing `core/state.mjs`
-exports remain compatibility façades. A module used by two features must live in `components/` or
-`domain/`, because `web-feature-no-siblings` forbids one feature importing another. Hoisting the
-system-design board out of `features/system-design/` removed the workspace edge that needed an
-exemption, so the gate now carries one documented exception instead of two.
+exports remain compatibility façades. The Pattern renderer likewise lives at
+`components/pattern-studio.mjs`, so workspace consumes shared UI rather than importing a sibling
+feature. A module used by two features must live in `components/` or `domain/`, because
+`web-feature-no-siblings` forbids one feature importing another. Moving both practice editors into
+shared components removed the old workspace edges; the gate now carries zero documented exceptions.
 
 Styles follow the same ownership rule: `apps/web/src/styles/design-system/` separates primitive
 tokens, themes, base/accessibility, shared components, feature rules and responsive rules. The four
@@ -155,8 +156,10 @@ contract are documented in [`docs/design-system.md`](design-system.md) and pinne
 ## Key current properties
 
 - **Single-process deployment**: HTTP API + author validation + trusted queue dispatcher
-  co-located (`worker=true`). Capabilities are process-local; a split web/dispatcher
-  deployment is NOT operational without a shared registry (not built).
+  co-located (`worker=true`) by default. Executor execution still uses a local roster, while
+  admission and certification read the store-backed `codenavi.executor.capabilities` registry;
+  the split-process rehearsal uses that shared registry. This is local/cross-process evidence,
+  not a live multi-container production certification.
 - **Extractable boundaries, gated**: no context imports another context, the composition
   root, or a sibling feature's internals; cross-context calls go through interfaces in
   `platform/ports.ts` wired by `application/`. Enforced by `npm run check`, in three halves —

@@ -5,6 +5,7 @@ still mandatory. SQL is never executed by this module and never transpiled.
 """
 from __future__ import annotations
 
+import importlib
 import json
 import os
 from pathlib import Path
@@ -44,6 +45,8 @@ VALIDATION_CACHE_MAX_BYTES = 4 * 1024 * 1024
 _VALIDATION_CACHE = OrderedDict()
 _VALIDATION_CACHE_BYTES = 0
 _VALIDATION_CACHE_LOCK = threading.Lock()
+_PARSER_WARMUP_LOCK = threading.Lock()
+_PARSER_WARMED = False
 
 
 def _validation_cache_get(payload: str) -> dict | None:
@@ -141,6 +144,26 @@ def _inspect(source: str, dialect: str, tables: list[str], limits: Limits, purpo
     return {"nodeCount": nodes, "depth": max_depth, "parserVersion": sqlglot.__version__}
 
 
+def warm_parser() -> None:
+    """Warm the pinned parser installation without parsing untrusted SQL in the parent.
+
+    The child remains the only AST inspector and the parent wall deadline is unchanged.
+    Importing once in the trusted parent warms the shared OS/module cache before the
+    short-lived child pays its interpreter and SQLGlot import cost.
+    """
+    global _PARSER_WARMED
+    if _PARSER_WARMED:
+        return
+    with _PARSER_WARMUP_LOCK:
+        if _PARSER_WARMED:
+            return
+        try:
+            importlib.import_module("sqlglot")
+        except Exception:
+            raise JudgeError("SQL_PARSER_ERROR") from None
+        _PARSER_WARMED = True
+
+
 def validate_sql(source: str, dialect: str, tables: tuple[str, ...], limits: Limits, *, purpose: str = "query") -> dict:
     if not isinstance(source, str) or not source.strip():
         raise JudgeError("SQL_SYNTAX_ERROR", "RE")
@@ -154,6 +177,7 @@ def validate_sql(source: str, dialect: str, tables: tuple[str, ...], limits: Lim
     parse_timeout = (limits.parse_ms + startup_ms) / 1000
     data = _validation_cache_get(payload)
     if data is None:
+        warm_parser()
         try:
             result = subprocess.run([sys.executable, "-m", "codenavi_sql.policy", "--child"], input=payload, text=True, capture_output=True, timeout=parse_timeout, env=env, check=False)
         except subprocess.TimeoutExpired:

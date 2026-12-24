@@ -14,7 +14,7 @@ from codenavi_sql.errors import JudgeError
 from codenavi_sql.executor import execute_job, parse_job
 from codenavi_sql.integration import job
 from codenavi_sql.protocol import SCHEMA_PATH, VERDICTS
-from codenavi_sql.server import WorkerServer
+from codenavi_sql.server import WorkerServer, serve
 from codenavi_sql.slots import SlotConfig
 
 COLUMNS = [{'name': 'value', 'type': 'integer', 'nullable': True}]
@@ -86,6 +86,29 @@ class ContractTests(unittest.TestCase):
         self.assertNotIn('HIDDEN_ORACLE_MARKER', json.dumps(result))
         self.assertNotIn('publicFeedback', result)
         self.assertEqual(result['identity']['sequence'], data['identity']['sequence'] + 1)
+
+    def test_serve_warms_parser_before_opening_listener(self):
+        events = []
+
+        class FakeServer:
+            def __init__(self, *_args):
+                events.append('listen')
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def serve_forever(self, *_args, **_kwargs):
+                events.append('serve')
+
+        config = SlotConfig(Path('/tmp/unused-codenavi-test'), {'postgresql': '', 'mysql': ''})
+        with patch('codenavi_sql.server.reap_expired', side_effect=lambda _config: events.append('reap')), \
+             patch('codenavi_sql.server.warm_parser', side_effect=lambda: events.append('warm')), \
+             patch('codenavi_sql.server.WorkerServer', FakeServer):
+            serve('127.0.0.1', 0, config, 'x' * 32)
+        self.assertEqual(events, ['reap', 'warm', 'listen', 'serve'])
 
 class TransportTests(unittest.TestCase):
     @classmethod

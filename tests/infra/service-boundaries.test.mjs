@@ -14,7 +14,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import {
@@ -150,9 +150,28 @@ test('the live tree honours every boundary rule', () => {
     assert.deepEqual(failures, [], `illegal import edges:\n${failures.join('\n')}`);
 });
 
-test('documented exemptions are all still load-bearing', () => {
+test('practice Pattern rendering is owned by shared components, not a sibling feature', () => {
+    const workspace = fileURLToPath(new URL('../../apps/web/src/features/workspace/workspace-view.mjs', import.meta.url));
+    const shared = fileURLToPath(new URL('../../apps/web/src/components/pattern-studio.mjs', import.meta.url));
+    const source = readFileSync(workspace, 'utf8');
+    assert.ok(existsSync(shared), 'the shared Pattern renderer must exist at components/pattern-studio.mjs');
+    assert.match(source, /components\/pattern-studio\.mjs/, 'workspace must consume the shared Pattern renderer');
+    assert.doesNotMatch(source, /from\s+['"]\.\.\/design-patterns\/pattern-studio\.mjs['"]/, 'workspace must not import a sibling feature');
+});
+
+test('shared Pattern renderer relative imports resolve from its new components location', () => {
+    const sharedUrl = new URL('../../apps/web/src/components/pattern-studio.mjs', import.meta.url);
+    const source = readFileSync(sharedUrl, 'utf8');
+    const relativeImports = [...source.matchAll(/\bfrom\s+['"](\.[^'"]+)['"]/g)].map((match) => match[1]);
+    assert.ok(relativeImports.length >= 2, 'the shared Pattern renderer must retain its core DOM/i18n dependencies');
+    for (const specifier of relativeImports) {
+        const resolved = new URL(specifier, sharedUrl);
+        assert.ok(existsSync(resolved), `${specifier} must resolve from components/pattern-studio.mjs to ${resolved.href}`);
+    }
+});
+
+test('documented exemptions are all still load-bearing (an empty inventory is valid)', () => {
     const { exempted } = checkBoundaries();
-    assert.ok(EXCEPTIONS.length > 0, 'the gate is expected to carry documented exemptions');
     assert.equal(
         exempted,
         EXCEPTIONS.length,

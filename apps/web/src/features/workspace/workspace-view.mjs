@@ -38,7 +38,7 @@ import { diffView, sampleChips, outputsMatch } from '../../components/diff-view.
 
 import { createSysDesignWorkbench } from '../../components/sd-board.mjs';
 
-import { createPatternBlueprint, renderPatternVerdict } from '../design-patterns/pattern-studio.mjs';
+import { createPatternBlueprint, renderPatternVerdict } from '../../components/pattern-studio.mjs';
 
 /** L2: lifecycle codes mapped through t() (verdict codes stay universal, e.g. AC/WA). */
 const LIFECYCLE_LABELS = {
