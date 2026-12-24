@@ -98,5 +98,12 @@ and add `/account` scenarios (desktop + 390px) to `browser-check.mjs`.
 - `minLength` is now set for new-password fields; change-password fields are wrapped in a real form.
 - Dead `sessionPayload()` is absent from the current implementation.
 - `/account` desktop and 390px coverage has been added to `tests/e2e/browser-check.mjs` against a real
-  non-devLocal backend. Remaining follow-ups are router-level navigation/`?next=`, field-level error
-  association, and visual hierarchy polish.
+  non-devLocal backend.
+- Router-level navigation/`?next=` is implemented (`main.mjs` intercepts same-origin links with
+  `pushState`; `auth-view.mjs` validates internal `?next=` targets) and covered by E2E.
+- Field-level error association is implemented for login/register/forgot, password change, reset and
+  recovery-email forms: server errors map to the offending control with `aria-invalid`, an
+  `aria-describedby` link to a localized `.cn-field-error` message, and focus moved to that control;
+  editing the field clears its error state while the global notice remains for transport failures.
+  The failed-login E2E scenario pins the association and focus behaviour. Remaining polish is visual
+  hierarchy only.

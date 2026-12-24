@@ -103,6 +103,12 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
         relabels.push(fn);
         return fn;
     };
+    const localized = (value) => {
+        if (!value) return '';
+        if (typeof value === 'string') return value;
+        const locale = getLocale();
+        return value[locale] || value.vi || value.en || '';
+    };
     let refreshView = () => {};
 
     // Outer-scope handles so dispose() can tear everything down (phase-02 contract).
@@ -545,12 +551,15 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
         attrTx(bookmark, 'aria-label', 'Lưu bài tập', 'Bookmark problem');
         bookmark.disabled = !clientState.session?.user;
 
-        const locale = getLocale();
         const problemDescriptionHeading = tx(el('h2'), 'Mô tả', 'Description');
+        const statementMarkdown = el('div', { class: 'cn-problem-markdown' });
+        onRelabel(() => {
+            statementMarkdown.replaceChildren(markdown(localized(problem.statement)));
+        });
         const tabProblemContent = el('div', { class: 'cn-left-tab-pane' }, [
             tags([MODE_LABELS[problem.mode] || problem.mode, ...(problem.tags || [])]),
             problemDescriptionHeading,
-            markdown(problem.statement[locale] || problem.statement.vi),
+            statementMarkdown,
         ]);
         if (problem.constraints) {
             const constraintsHeading = tx(el('h3'), 'Giới hạn', 'Constraints');
@@ -625,10 +634,14 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
         }
 
         const tabEditorialContent = el('div', { class: 'cn-left-tab-pane', hidden: true });
-        if (problem.editorial?.[locale] || problem.editorial?.vi) {
+        if (problem.editorial && (problem.editorial.vi || problem.editorial.en)) {
+            const editorialMarkdown = el('div', { class: 'cn-editorial-markdown' });
+            onRelabel(() => {
+                editorialMarkdown.replaceChildren(markdown(localized(problem.editorial)));
+            });
             tabEditorialContent.append(
                 tx(el('h2'), 'Phân tích & Lời giải tham khảo', 'Editorial & Approach'),
-                markdown(problem.editorial[locale] || problem.editorial.vi),
+                editorialMarkdown,
             );
         } else if (isPattern && problem.designPattern?.tradeoffs) {
             tabEditorialContent.append(
@@ -872,6 +885,8 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
 
         refreshView = () => {
             for (const apply of relabels) apply();
+            blueprint?.refresh?.();
+            sdWorkbench?.refresh?.();
             setAvailability();
             if (historyLoaded && inlineHistoryData) renderInlineHistory();
             else if (activeLeftTab === 'history' && !clientState.session?.user) renderInlineHistory();

@@ -638,6 +638,60 @@ try {
         }
     });
 
+    await check('in-place locale switch refreshes workspace markdown and board chrome while preserving board state', async () => {
+        const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'vi-VN' });
+        context.setDefaultTimeout(10000);
+        await attachInterceptor(context);
+        try {
+            const page = await openPage(context, '/problems/41');
+            const viStatement = await page.locator('.cn-statement .cn-markdown').first().innerText();
+            await page.locator('.cn-sd-comp-btn[data-component="redis_cache"]').click();
+            await page.locator('.cn-sd-node[data-node-id="redis_1"]').waitFor();
+            await page.locator('#cn-locale').selectOption('en');
+            await page.getByRole('heading', { name: 'Description', exact: true }).waitFor();
+            await page.getByRole('button', { name: 'Auto layout', exact: true }).waitFor();
+            assert.equal(await page.locator('.cn-sd-node[data-node-id="redis_1"]').count(), 1, 'topology node survives locale refresh');
+            assert.notEqual(await page.locator('.cn-statement .cn-markdown').first().textContent(), viStatement, 'statement markdown must re-render in English');
+            await page.locator('#cn-locale').selectOption('vi');
+            await page.getByRole('heading', { name: 'Mô tả', exact: true }).waitFor();
+            await page.getByRole('button', { name: 'Sắp xếp tự động', exact: true }).waitFor();
+            assert.equal(await page.locator('.cn-sd-node[data-node-id="redis_1"]').count(), 1, 'topology node survives switching back');
+            await page.close();
+        } finally {
+            await context.close();
+        }
+    });
+
+    await check('Pattern Studio blueprint refresh preserves draft and active call-flow step across locale switch', async () => {
+        const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'vi-VN' });
+        context.setDefaultTimeout(10000);
+        await attachInterceptor(context);
+        try {
+            const page = await openPage(context, '/problems/62');
+            await page.getByRole('combobox', { name: 'Ngôn ngữ hoặc hệ SQL' }).selectOption('javascript');
+            const draft = '// locale refresh keeps this pattern draft\nclass Strategy { choose() { return 0; } }';
+            await page.getByRole('textbox', { name: 'Mã nguồn lời giải' }).fill(draft);
+            const viStatement = await page.locator('.cn-statement .cn-markdown').first().innerText();
+            await page.getByRole('tab', { name: 'Kiến trúc / UML', exact: true }).click();
+            await page.locator('.cn-ps-uml-svg').waitFor();
+            await page.getByRole('button', { name: 'Bước sau →', exact: true }).click();
+            assert.equal(await page.locator('.cn-ps-seq-step.active').getAttribute('data-seq-step'), '2');
+            await page.locator('#cn-locale').selectOption('en');
+            await page.getByRole('heading', { name: 'UML Collaborator Diagram', exact: true }).waitFor();
+            await page.getByRole('heading', { name: 'Call-Flow Sequence Stepper', exact: true }).waitFor();
+            assert.equal(await page.locator('.cn-ps-seq-step.active').getAttribute('data-seq-step'), '2');
+            assert.equal(await page.getByRole('textbox', { name: 'Solution source' }).inputValue(), draft, 'draft must survive locale refresh');
+            assert.notEqual(await page.locator('.cn-statement .cn-markdown').first().textContent(), viStatement, 'bilingual statement markdown must re-render in English');
+            await page.locator('#cn-locale').selectOption('vi');
+            await page.getByRole('heading', { name: 'Sơ đồ cộng tác UML', exact: true }).waitFor();
+            assert.equal(await page.locator('.cn-ps-seq-step.active').getAttribute('data-seq-step'), '2');
+            assert.equal(await page.getByRole('textbox', { name: 'Mã nguồn lời giải' }).inputValue(), draft);
+            await page.close();
+        } finally {
+            await context.close();
+        }
+    });
+
     await check('fresh learner session sees empty states on /history, /leaderboard and /contests', async () => {
         const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'vi-VN' });
         context.setDefaultTimeout(10000);
@@ -717,10 +771,19 @@ try {
                 state.failedLoginExpected = false;
             }
             assert.equal(await page.locator('#cn-notice').evaluate((node) => node.classList.contains('error')), true);
+            const failedPassword = page.getByLabel(/^Mật khẩu/);
+            assert.equal(await failedPassword.getAttribute('aria-invalid'), 'true', 'failed login marks the password field invalid');
+            const errorId = await failedPassword.getAttribute('aria-describedby');
+            assert.ok(errorId, 'failed login associates the field with its error message');
+            const fieldError = page.locator(`#${errorId}`);
+            await fieldError.waitFor();
+            assert.match(await fieldError.textContent(), /INVALID_CREDENTIALS/);
+            assert.equal(await failedPassword.evaluate((node) => document.activeElement === node), true, 'focus moves to the invalid field');
             assert.equal(await page.getByRole('button', { name: 'Đăng nhập', exact: true }).isEnabled(), true);
             assert.equal(new URL(page.url()).pathname, `${base}/account`);
 
-            await page.getByLabel(/^Mật khẩu/).fill(replacement);
+            await failedPassword.fill(replacement);
+            assert.equal(await failedPassword.getAttribute('aria-invalid'), null, 'editing clears the field error state');
             await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
             await page.waitForURL(new RegExp(`${base}/problems/1$`));
             await page.locator('#cn-account').filter({ hasText: 'E2E Learner' }).waitFor();

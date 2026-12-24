@@ -26,15 +26,22 @@ export function createPatternBlueprint(problem, _getLocale) {
 
     const anti = dp.antiPattern || {};
     const tradeoffs = dp.tradeoffs || {};
+    const smellBadge = el('span', { class: 'cn-ps-card-badge smell', text: t('Mùi Anti-Pattern', 'Anti-Pattern Smell') });
+    const smellTitle = el('h4', { text: anti.name || t('Rẽ nhánh nguyên khối', 'Monolithic Branching') });
+    const cleanBadge = el('span', {
+        class: 'cn-ps-card-badge clean',
+        text: `${dp.patternName || t('Mẫu thiết kế', 'Pattern')} · ${dp.patternFamily || ''}`,
+    });
+    const tradeoffTitle = el('h4', { text: t('Khi nào áp dụng & Đánh đổi', 'When to Use & Trade-offs') });
     const cardsRow = el('div', { class: 'cn-ps-cards' }, [
         el('div', { class: 'cn-ps-card smell' }, [
-            el('span', { class: 'cn-ps-card-badge smell', text: t('Mùi Anti-Pattern', 'Anti-Pattern Smell') }),
-            el('h4', { text: anti.name || t('Rẽ nhánh nguyên khối', 'Monolithic Branching') }),
+            smellBadge,
+            smellTitle,
             el('p', { text: anti.smell || '' }),
         ]),
         el('div', { class: 'cn-ps-card clean' }, [
-            el('span', { class: 'cn-ps-card-badge clean', text: `${dp.patternName || t('Mẫu thiết kế', 'Pattern')} · ${dp.patternFamily || ''}` }),
-            el('h4', { text: t('Khi nào áp dụng & Đánh đổi', 'When to Use & Trade-offs') }),
+            cleanBadge,
+            tradeoffTitle,
             tradeoffs.whenToUse ? el('p', { text: tradeoffs.whenToUse }) : null,
             Array.isArray(tradeoffs.pros) && tradeoffs.pros.length
                 ? el('ul', { class: 'cn-ps-list pros' }, tradeoffs.pros.map((p) => el('li', { text: `+ ${p}` })))
@@ -262,6 +269,8 @@ export function createPatternBlueprint(problem, _getLocale) {
     }
 
     const seqContainer = el('div', { class: 'cn-ps-seq' });
+    const seqHeading = el('h4', { text: t('Chuỗi gọi tương tác (Call-Flow Sequence)', 'Call-Flow Sequence Stepper') });
+    const umlHeading = el('h4', { text: t('Sơ đồ cộng tác UML', 'UML Collaborator Diagram') });
     const stepReadout = el('div', { class: 'cn-ps-seq-readout', 'aria-live': 'polite' });
     const stepPills = el('div', { class: 'cn-ps-seq-pills' });
     const prevBtn = el('button', {
@@ -357,12 +366,24 @@ export function createPatternBlueprint(problem, _getLocale) {
 
     seqContainer.append(
         el('div', { class: 'cn-ps-seq-head' }, [
-            el('h4', { text: t('Chuỗi gọi tương tác (Call-Flow Sequence)', 'Call-Flow Sequence Stepper') }),
+            seqHeading,
             el('div', { class: 'cn-ps-seq-controls' }, [prevBtn, playBtn, nextBtn]),
         ]),
         stepPills,
         stepReadout,
     );
+
+    function syncStaticLabels() {
+        smellBadge.textContent = t('Mùi Anti-Pattern', 'Anti-Pattern Smell');
+        smellTitle.textContent = anti.name || t('Rẽ nhánh nguyên khối', 'Monolithic Branching');
+        cleanBadge.textContent = `${dp.patternName || t('Mẫu thiết kế', 'Pattern')} · ${dp.patternFamily || ''}`;
+        tradeoffTitle.textContent = t('Khi nào áp dụng & Đánh đổi', 'When to Use & Trade-offs');
+        umlHeading.textContent = t('Sơ đồ cộng tác UML', 'UML Collaborator Diagram');
+        seqHeading.textContent = t('Chuỗi gọi tương tác (Call-Flow Sequence)', 'Call-Flow Sequence Stepper');
+        prevBtn.textContent = t('← Bước trước', '← Prev');
+        nextBtn.textContent = t('Bước sau →', 'Next →');
+        playBtn.textContent = playing ? t('⏸ Tạm dừng', '⏸ Pause') : t('▶ Phát', '▶ Play');
+    }
 
     renderSequence();
     renderUml();
@@ -370,7 +391,7 @@ export function createPatternBlueprint(problem, _getLocale) {
     const explorer = el('div', { class: 'cn-ps-explorer' }, [
         cardsRow,
         el('div', { class: 'cn-ps-uml-section' }, [
-            el('h4', { text: t('Sơ đồ cộng tác UML', 'UML Collaborator Diagram') }),
+            umlHeading,
             umlBox,
             umlDetail,
         ]),
@@ -388,6 +409,11 @@ export function createPatternBlueprint(problem, _getLocale) {
             try { edgePulse.cancel(); } catch {}
             edgePulse = null;
         }
+    };
+    explorer.refresh = () => {
+        syncStaticLabels();
+        renderSequence();
+        renderUml();
     };
     return explorer;
 }

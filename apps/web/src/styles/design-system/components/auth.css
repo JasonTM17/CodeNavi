@@ -11,10 +11,17 @@
   display: grid;
   gap: var(--space-4);
 }
+.cn-auth-field {
+  display: grid;
+  gap: var(--space-2);
+}
 .cn-auth-card .cn-field {
   display: grid;
   gap: var(--space-2);
   margin-bottom: var(--space-4);
+}
+.cn-auth-card .cn-auth-field .cn-field {
+  margin-bottom: 0;
 }
 .cn-auth-card .cn-input {
   min-height: 2.75rem;

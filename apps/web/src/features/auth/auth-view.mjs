@@ -2,15 +2,52 @@ import { el, button, notice } from '../../core/dom.mjs';
 import { t, errorMessage } from '../../core/i18n.mjs';
 import { api, base } from '../../core/api.mjs';
 
+let fieldSequence = 0;
+
 function field(labelText, input) {
-    return el('label', { class: 'cn-field' }, [
-        el('span', { text: labelText }),
-        input,
-    ]);
+    const fieldId = input.id || `cn-auth-field-${++fieldSequence}`;
+    input.id = fieldId;
+    const labelTextNode = el('span', { text: labelText });
+    const error = el('p', { id: `${fieldId}-error`, class: 'cn-field-error', hidden: true });
+    const control = el('label', { class: 'cn-field', htmlFor: fieldId }, [labelTextNode, input]);
+    const node = el('div', { class: 'cn-auth-field' }, [control, error]);
+    node.input = input;
+    node.labelText = labelTextNode;
+    node.setLabel = (text) => {
+        labelTextNode.textContent = text;
+    };
+    node.setError = (message) => {
+        if (!message) {
+            node.clearError();
+            return;
+        }
+        error.textContent = message;
+        error.hidden = false;
+        input.setAttribute('aria-invalid', 'true');
+        input.setAttribute('aria-describedby', error.id);
+    };
+    node.clearError = () => {
+        error.textContent = '';
+        error.hidden = true;
+        input.removeAttribute('aria-invalid');
+        input.removeAttribute('aria-describedby');
+    };
+    input.addEventListener('input', () => node.clearError());
+    return node;
 }
 
 function input(type, autocomplete, value = '') {
     return el('input', { class: 'cn-input', type, autocomplete, value, required: true });
+}
+
+function fieldByError(error, mapping) {
+    return mapping[error?.code] || null;
+}
+
+function showFieldError(target, error) {
+    if (!target) return;
+    target.setError(errorMessage(error));
+    target.input.focus();
 }
 
 
@@ -76,9 +113,25 @@ export function renderAuthView(main) {
         const newPassword = input('password', 'new-password');
         newPassword.minLength = 12;
         const mode = { value: 'login' };
+        const usernameField = field(t('Tên đăng nhập', 'Username'), username);
+        const displayNameField = field(t('Tên hiển thị', 'Display name'), displayName);
+        const passwordField = field(t('Mật khẩu', 'Password'), password);
+        const newPasswordField = field(t('Mật khẩu mới (tối thiểu 12 ký tự)', 'New password (minimum 12 characters)'), newPassword);
+        const signedOutFields = [usernameField, displayNameField, passwordField, newPasswordField];
+        const clearSignedOutErrors = () => {
+            for (const item of signedOutFields) item.clearError();
+        };
+        const signedOutErrorTargets = () => ({
+            INVALID_USERNAME: usernameField,
+            USERNAME_UNAVAILABLE: usernameField,
+            INVALID_PASSWORD_POLICY: mode.value === 'register' ? newPasswordField : passwordField,
+            INVALID_CREDENTIALS: passwordField,
+            INVALID_BODY: usernameField,
+        });
         const submit = el('button', { type: 'submit', class: 'cn-button primary' });
         const toggle = button('', () => {
             mode.value = mode.value === 'login' ? 'register' : 'login';
+            clearSignedOutErrors();
             notice('');
             renderForm();
         });
@@ -86,6 +139,7 @@ export function renderAuthView(main) {
             class: 'cn-form cn-auth-form',
             onsubmit: async (event) => {
                 event.preventDefault();
+                clearSignedOutErrors();
                 submit.disabled = true;
                 try {
                     if (mode.value === 'forgot') {
@@ -95,6 +149,7 @@ export function renderAuthView(main) {
                             notice(t('Nếu tài khoản tồn tại, hướng dẫn đặt lại mật khẩu đã được gửi.', 'If the account exists, password reset instructions have been sent.'));
                         } catch (error) {
                             notice(errorMessage(error), true);
+                            showFieldError(fieldByError(error, signedOutErrorTargets()), error);
                         }
                         submit.disabled = false;
                         return;
@@ -108,7 +163,8 @@ export function renderAuthView(main) {
                             password: newPassword.value,
                         }, ['Tạo tài khoản thành công.', 'Account created successfully.']);
                     }
-                } catch {
+                } catch (error) {
+                    showFieldError(fieldByError(error, signedOutErrorTargets()), error);
                     submit.disabled = false;
                 }
             },
@@ -116,6 +172,8 @@ export function renderAuthView(main) {
 
         const forgotToggle = button(t('Quên mật khẩu?', 'Forgot password?'), () => {
             mode.value = 'forgot';
+            clearSignedOutErrors();
+            notice('');
             renderForm();
         }, true);
         function renderForm() {
@@ -127,10 +185,14 @@ export function renderAuthView(main) {
             toggle.textContent = register || forgot
                 ? t('Đã có tài khoản? Đăng nhập', 'Already have an account? Sign in')
                 : t('Chưa có tài khoản? Đăng ký', 'Need an account? Register');
+            usernameField.setLabel(t('Tên đăng nhập', 'Username'));
+            displayNameField.setLabel(t('Tên hiển thị', 'Display name'));
+            passwordField.setLabel(t('Mật khẩu', 'Password'));
+            newPasswordField.setLabel(t('Mật khẩu mới (tối thiểu 12 ký tự)', 'New password (minimum 12 characters)'));
             form.replaceChildren(
-                field(t('Tên đăng nhập', 'Username'), username),
-                register ? field(t('Tên hiển thị', 'Display name'), displayName) : null,
-                forgot ? null : register ? field(t('Mật khẩu mới (tối thiểu 12 ký tự)', 'New password (minimum 12 characters)'), newPassword) : field(t('Mật khẩu', 'Password'), password),
+                usernameField,
+                register ? displayNameField : null,
+                forgot ? null : register ? newPasswordField : passwordField,
                 el('div', { class: 'cn-form-actions' }, [submit, toggle, !register && !forgot ? forgotToggle : null]),
             );
         }
@@ -179,28 +241,41 @@ export function renderAuthView(main) {
             }
         }, true);
         newPassword.minLength = 12;
+        const currentPasswordField = field(t('Mật khẩu hiện tại', 'Current password'), currentPassword);
+        const newPasswordField = field(t('Mật khẩu mới (tối thiểu 12 ký tự)', 'New password (minimum 12 characters)'), newPassword);
         const change = el('button', { type: 'submit', class: 'cn-button', text: t('Đổi mật khẩu', 'Change password') });
         const passwordForm = el('form', {
             class: 'cn-form cn-auth-form',
             onsubmit: async (event) => {
                 event.preventDefault();
+                currentPasswordField.clearError();
+                newPasswordField.clearError();
                 change.disabled = true;
                 try {
                     await api('/auth/password/change', { currentPassword: currentPassword.value, newPassword: newPassword.value });
                     location.href = reauthenticationPath();
                 } catch (error) {
+                    showFieldError(
+                        fieldByError(error, {
+                            INVALID_CREDENTIALS: currentPasswordField,
+                            INVALID_PASSWORD_POLICY: newPasswordField,
+                            INVALID_BODY: currentPasswordField,
+                        }),
+                        error,
+                    );
                     notice(errorMessage(error), true);
                     change.disabled = false;
                 }
             },
         }, [
-            field(t('Mật khẩu hiện tại', 'Current password'), currentPassword),
-            field(t('Mật khẩu mới (tối thiểu 12 ký tự)', 'New password (minimum 12 characters)'), newPassword),
+            currentPasswordField,
+            newPasswordField,
             el('div', { class: 'cn-form-actions' }, [change]),
         ]);
         const emailInput = input('email', 'email');
         emailInput.required = true;
         emailInput.maxLength = 254;
+        const emailField = field(t('Email khôi phục', 'Recovery email'), emailInput);
         const emailStatus = el('p', { class: 'cn-muted' });
         const emailSave = el('button', { type: 'submit', class: 'cn-button', text: t('Lưu email', 'Save email') });
         const verifySend = button(t('Gửi email xác nhận', 'Send verification email'), async () => {
@@ -229,6 +304,7 @@ export function renderAuthView(main) {
             class: 'cn-form cn-auth-form',
             onsubmit: async (event) => {
                 event.preventDefault();
+                emailField.clearError();
                 emailSave.disabled = true;
                 notice('');
                 try {
@@ -238,12 +314,16 @@ export function renderAuthView(main) {
                     notice(t('Email đã được lưu.', 'Email saved.'));
                 } catch (error) {
                     notice(errorMessage(error), true);
+                    showFieldError(
+                        fieldByError(error, { INVALID_EMAIL: emailField, INVALID_BODY: emailField }),
+                        error,
+                    );
                 } finally {
                     emailSave.disabled = false;
                 }
             },
         }, [
-            field(t('Email khôi phục', 'Recovery email'), emailInput),
+            emailField,
             el('div', { class: 'cn-form-actions' }, [emailSave, verifySend]),
         ]);
         api('/auth/email/status').then((status) => {
@@ -261,14 +341,17 @@ export function renderAuthView(main) {
         );
     }
 
+
     function renderReset(token) {
         const newPassword = input('password', 'new-password');
         newPassword.minLength = 12;
+        const newPasswordField = field(t('Mật khẩu mới (tối thiểu 12 ký tự)', 'New password (minimum 12 characters)'), newPassword);
         const submit = el('button', { type: 'submit', class: 'cn-button primary', text: t('Đặt lại mật khẩu', 'Reset password') });
         const form = el('form', {
             class: 'cn-form cn-auth-form',
             onsubmit: async (event) => {
                 event.preventDefault();
+                newPasswordField.clearError();
                 submit.disabled = true;
                 notice('');
                 try {
@@ -277,11 +360,15 @@ export function renderAuthView(main) {
                     setTimeout(() => { location.replace(`${base}/account`); }, 1200);
                 } catch (error) {
                     notice(errorMessage(error), true);
+                    showFieldError(
+                        fieldByError(error, { INVALID_PASSWORD_POLICY: newPasswordField }),
+                        error,
+                    );
                     submit.disabled = false;
                 }
             },
         }, [
-            field(t('Mật khẩu mới (tối thiểu 12 ký tự)', 'New password (minimum 12 characters)'), newPassword),
+            newPasswordField,
             el('div', { class: 'cn-form-actions' }, [submit]),
         ]);
         card.replaceChildren(
