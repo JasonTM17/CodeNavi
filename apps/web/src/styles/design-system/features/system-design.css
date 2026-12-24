@@ -201,6 +201,11 @@
     font-size: var(--text-sm);
     font-weight: var(--w-600);
 }
+.cn-sd-kbd-hint {
+    margin: 0;
+    font-size: var(--text-xs);
+    color: var(--muted);
+}
 .cn-sd-stage {
     position: relative;
     width: 100%;
@@ -218,6 +223,48 @@
     width: 100%;
     height: 100%;
     color: var(--muted);
+    transform-origin: 0 0;
+}
+.cn-sd-zoom {
+    position: absolute;
+    left: var(--space-2);
+    bottom: var(--space-2);
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    padding: 2px var(--space-1);
+    font-size: var(--text-xs);
+    z-index: 3;
+}
+.cn-sd-zoom-label {
+    min-width: 38px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+.cn-sd-minimap {
+    position: absolute;
+    right: var(--space-2);
+    bottom: var(--space-2);
+    width: 132px;
+    height: auto;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    pointer-events: none;
+    opacity: 0.94;
+    z-index: 3;
+}
+.cn-sd-minimap-node {
+    fill: var(--info);
+    opacity: 0.45;
+}
+.cn-sd-minimap-viewport {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 10;
 }
 .cn-sd-edge {
     fill: none;
@@ -246,6 +293,7 @@
     position: absolute;
     inset: 0;
     pointer-events: none;
+    transform-origin: 0 0;
 }
 .cn-sd-node {
     position: absolute;
@@ -407,7 +455,7 @@
     gap: var(--space-3);
 }
 .cn-sd-json-err {
-    color: var(--danger);
+    color: var(--danger-ink);
     font-size: var(--text-sm);
     margin: 0;
 }
@@ -441,7 +489,7 @@
     color: var(--ok);
 }
 .cn-sd-stamp.crashed {
-    color: var(--danger);
+    color: var(--danger-ink);
     transform: rotate(-2deg);
 }
 .cn-sd-kpis {
@@ -507,6 +555,20 @@
     width: 100%;
     height: 54px;
     display: block;
+}
+.cn-sd-spark-threshold {
+    stroke: var(--danger-viz);
+    stroke-dasharray: 3, 3;
+    stroke-width: 1;
+}
+.cn-sd-spark-line {
+    fill: none;
+    stroke-width: 2;
+}
+.cn-sd-spark-cursor {
+    stroke: currentColor;
+    stroke-width: 1.5;
+    opacity: 0.6;
 }
 .cn-sd-waves {
     margin-top: var(--space-3);

@@ -1,11 +1,11 @@
 import type { CollectionLike, Store } from '../../../platform/store.ts';
-import type { CampaignManifest } from '../../../platform/ports.ts';
+import type { CampaignManifest, SubmissionRecordReadPort } from '../../../platform/ports.ts';
 
 const CAMPAIGN_PILLARS = ['system_design', 'design_pattern'];
 const MAX_RECORDS_SCANNED = 5000;
 
 export interface GameSources {
-    records: CollectionLike<any>;
+    records: SubmissionRecordReadPort;
     campaign: () => CampaignManifest;
 }
 
@@ -33,18 +33,7 @@ export class GameRepository {
     }
 
     async finishedCampaignRecords(domainId: string, uid: number) {
-        return this.sources.records
-            .find({
-                domainId,
-                uid,
-                'codenavi.purpose': 'submit',
-                'codenavi.lifecycle': 'finished',
-                'codenavi.mode': { $in: CAMPAIGN_PILLARS },
-            })
-            .project({ pid: 1, 'codenavi.stars': 1, 'codenavi.mode': 1 })
-            .sort({ 'codenavi.createdAt': 1, _id: 1 })
-            .limit(MAX_RECORDS_SCANNED)
-            .toArray();
+        return this.sources.records.finishedCampaignRecords(domainId, uid, CAMPAIGN_PILLARS);
     }
 
     async hintUnlockProjection(domainId: string, uid: number) {

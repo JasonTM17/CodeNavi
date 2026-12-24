@@ -63,47 +63,26 @@ export function computeLineDiff(expectedText, actualText, cap = DIFF_LINE_CAP) {
 }
 
 function lineRow(row) {
-    const div = el('div', { text: row ? row.text : '' });
-    let background = 'transparent';
-    let color = 'var(--text)';
-    if (row && row.type === 'add') {
-        background = 'var(--ok-soft)';
-        color = 'var(--ok)';
-    } else if (row && row.type === 'del') {
-        background = 'var(--danger-soft)';
-        color = 'var(--danger-ink)';
+    const type = row ? row.type : 'empty';
+    const attrs = {
+        class: `cn-diff-line is-${type}`,
+        text: row ? row.text : '',
+        'data-diff-type': type,
+    };
+    if (!row) {
+        attrs['aria-hidden'] = 'true';
+    } else {
+        attrs.role = 'group';
+        if (row.type === 'add') attrs['aria-label'] = `${t('Dòng thêm', 'Added line')}: ${row.text}`;
+        else if (row.type === 'del') attrs['aria-label'] = `${t('Dòng xóa', 'Removed line')}: ${row.text}`;
+        else attrs['aria-label'] = `${t('Dòng không đổi', 'Unchanged line')}: ${row.text}`;
     }
-    div.style.cssText = [
-        'white-space:pre',
-        'overflow-wrap:anywhere',
-        'font:11px/1.6 ui-monospace,Consolas,monospace',
-        'padding:0 8px',
-        `background:${background}`,
-        `color:${color}`,
-        'min-height:17.6px',
-    ].join(';');
-    return div;
+    return el('div', attrs);
 }
 
 function makePane(labelText) {
     const pane = el('div', { class: 'cn-diff-pane' });
-    pane.style.cssText = [
-        'min-width:0',
-        'overflow:auto',
-        'max-height:420px',
-        'border:1px solid var(--line)',
-        'border-radius:var(--radius-md)',
-        'background:var(--code)',
-    ].join(';');
-    const header = el('div', { text: labelText });
-    header.style.cssText = [
-        'font-size:11px',
-        'font-weight:700',
-        'color:var(--muted)',
-        'padding:4px 8px',
-        'border-bottom:1px solid var(--line)',
-        'background:var(--panel)',
-    ].join(';');
+    const header = el('div', { class: 'cn-diff-header', text: labelText });
     pane.append(header);
     return pane;
 }
@@ -118,7 +97,6 @@ export function diffView(expectedText, actualText, { expectedLabel, actualLabel 
         actualText,
     );
     const wrap = el('div', { class: 'cn-diff' });
-    wrap.style.cssText = 'display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; margin:8px 0;';
     const left = makePane(expectedLabel ?? t('Kỳ vọng (mẫu công khai)', 'Expected (public sample)'));
     const right = makePane(actualLabel ?? t('Thực tế', 'Actual'));
     for (const row of rows) {
@@ -148,19 +126,12 @@ export function diffView(expectedText, actualText, { expectedLabel, actualLabel 
  */
 export function sampleChips(checks) {
     const wrap = el('div', { class: 'cn-sample-chips' });
-    wrap.style.cssText = 'display:flex; flex-wrap:wrap; gap:6px; margin:8px 0;';
     for (const check of checks || []) {
         const pass = check.state === 'pass';
-        const chip = el('span', { text: `${check.label} ${pass ? '✓' : '✗'}` });
-        chip.style.cssText = [
-            'font-size:11px',
-            'font-weight:700',
-            'padding:2px 10px',
-            'border-radius:999px',
-            `border:1px solid ${pass ? 'var(--ok)' : 'var(--danger)'}`,
-            `color:${pass ? 'var(--ok)' : 'var(--danger-ink)'}`,
-            `background:${pass ? 'var(--ok-soft)' : 'var(--danger-soft)'}`,
-        ].join(';');
+        const chip = el('span', {
+            class: `cn-sample-chip ${pass ? 'is-pass' : 'is-fail'}`,
+            text: `${check.label} ${pass ? '✓' : '✗'}`,
+        });
         if (check.title) chip.title = String(check.title);
         wrap.append(chip);
     }

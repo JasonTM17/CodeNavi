@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import type { AuthUser } from '../../../domain/constants.ts';
-import type { CollectionLike, Store } from '../../../platform/store.ts';
+import type { SubmissionRecordReadPort } from '../../../platform/ports.ts';
+import type { Store } from '../../../platform/store.ts';
 import { ContestRepository } from '../repository/contest-repository.ts';
 
 const require = createRequire(import.meta.url);
@@ -19,7 +20,7 @@ export interface ContestDeps {
     getProblemDoc(domainId: string, problemId: number): Promise<any>;
     canViewProblem(pdoc: any, user: AuthUser | null): boolean;
     activeRevision(domainId: string, problemId: number): Promise<any>;
-    records: CollectionLike<any>;
+    records: SubmissionRecordReadPort;
     log(domainId: string, uid: number, action: string, subject: string): Promise<unknown>;
 }
 

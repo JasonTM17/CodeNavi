@@ -1,6 +1,14 @@
 import type { AuthUser } from '../domain/constants.ts';
 import type { CollectionLike, Store } from '../platform/store.ts';
-import type { AuthoringPort, Executor, JudgePort, PipelinePort } from '../platform/ports.ts';
+import type { RejudgeActor } from '../contexts/submission/service/submission-context.ts';
+import type {
+    AuthoringPort,
+    Executor,
+    JudgePort,
+    PipelinePort,
+    ProblemReadPort,
+    SubmissionRecordReadPort,
+} from '../platform/ports.ts';
 import { AuditService } from '../contexts/audit/audit-service.ts';
 import { CatalogService } from '../contexts/catalog/catalog-service.ts';
 import { AuthoringContext } from '../contexts/authoring/authoring-context.ts';
@@ -115,19 +123,21 @@ export class CodeNaviService {
             config,
         });
         this.materializeOperation = (operation) => this.submissionContext.materializeOperation(operation);
+        const submissionRecordRead: SubmissionRecordReadPort = this.submissionContext.repository;
+        const problemRead: ProblemReadPort = this.catalogContext.repository;
         this.leaderboardContext = new LeaderboardService(store, {
-            problems: this.catalogContext.repository.problems,
-            records: this.submissionContext.repository.records,
+            problems: problemRead,
+            records: submissionRecordRead,
         });
         this.contestContext = new ContestContext(store, {
             getProblemDoc: (domainId, problemId) => this.catalogContext.getProblemDoc(domainId, problemId),
             canViewProblem: (pdoc, user) => this.catalogContext.canViewProblem(pdoc, user),
             activeRevision: (domainId, problemId) => this.authoringContext.activeRevision(domainId, problemId),
-            records: this.submissionContext.repository.records,
+            records: submissionRecordRead,
             log: (domainId, uid, action, subject) => this.auditContext.log(domainId, uid, action, subject),
         });
         this.gameContext = new GameContext(store, {
-            records: this.submissionContext.repository.records,
+            records: submissionRecordRead,
             campaign: () => campaignFromCatalogs(config.problemsDir, config.campaignFile),
         });
         this.audit = this.auditContext.repository.audit;
@@ -332,8 +342,8 @@ export class CodeNaviService {
         return this.submissionContext.cancel(domainId, rid, uid, staff);
     }
 
-    async rejudge(domainId: string, rid: string, uid: number, revisionId?: string) {
-        return this.submissionContext.rejudge(domainId, rid, uid, revisionId);
+    async rejudge(domainId: string, rid: string, actor: RejudgeActor, revisionId?: string) {
+        return this.submissionContext.rejudge(domainId, rid, actor, revisionId);
     }
 
     async enqueue(record: any) {

@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { extname } from 'node:path';
 import { ContractError } from '@codenavi/contracts';
+import { fail, isDomainError } from './errors.ts';
 
 const require = createRequire(import.meta.url);
 const domain = require('../domain/validation.cjs');
@@ -45,7 +46,7 @@ export async function readJsonBody(req: IncomingMessage, maxBytes: number): Prom
     for await (const chunk of req) {
         const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
         total += buf.byteLength;
-        if (total > maxBytes) domain.fail('PAYLOAD_TOO_LARGE', 413);
+        if (total > maxBytes) fail('PAYLOAD_TOO_LARGE', 413);
         chunks.push(buf);
     }
     const text = Buffer.concat(chunks).toString('utf8');
@@ -53,13 +54,13 @@ export async function readJsonBody(req: IncomingMessage, maxBytes: number): Prom
     try {
         return JSON.parse(text);
     } catch {
-        domain.fail('INVALID_JSON', 400);
+        fail('INVALID_JSON', 400);
     }
 }
 
 export function positiveInt(value: unknown, name: string): number {
     const n = Number(value);
-    if (!Number.isSafeInteger(n) || n < 1) domain.fail(`INVALID_${name}`, 400);
+    if (!Number.isSafeInteger(n) || n < 1) fail(`INVALID_${name}`, 400);
     return n;
 }
 
@@ -75,16 +76,16 @@ export function sendJson(res: ServerResponse, status: number, body: unknown, ext
 }
 
 export function sendError(res: ServerResponse, error: any, extraHeaders: Record<string, string> = {}) {
-    const known = error instanceof domain.CodeNaviError || error instanceof ContractError;
+    const known = isDomainError(error) || error instanceof ContractError;
     const status = known
-        ? error.status || 400
+        ? (error as any).status || 400
         : Number.isSafeInteger(error?.status) && error.status >= 400 && error.status < 500
           ? error.status
           : [400, 401, 403, 404, 409, 413, 415, 422, 429].includes(Number(error?.code))
             ? Number(error.code)
             : 500;
     const code = known
-        ? error.code
+        ? (error as any).code
         : status === 500
           ? 'INTERNAL_ERROR'
           : typeof error?.code === 'string' && /^[A-Z0-9_]+$/.test(error.code)

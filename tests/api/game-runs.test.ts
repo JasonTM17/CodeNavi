@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createApp } from '../../apps/api/src/app.ts';
 import { GameContext } from '../../apps/api/src/contexts/game/game-context.ts';
+import { SubmissionRepository } from '../../apps/api/src/contexts/submission/repository/submission-repository.ts';
 import { MemoryStore } from '../../apps/api/src/platform/store.ts';
 
 const DAY_MS = 86400000;
@@ -53,7 +54,7 @@ const campaign = {
 
 function setup() {
     const store = new MemoryStore();
-    const game = new GameContext(store, { records: store.collection('records'), campaign: () => campaign });
+    const game = new GameContext(store, { records: new SubmissionRepository(store), campaign: () => campaign });
     return { store, game };
 }
 

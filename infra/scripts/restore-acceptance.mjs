@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-import { readFile, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
+import { fixtureAccessError, fixturePathKind } from './lib/restore-fixture.mjs';
 
 const DEFAULT_PROBLEM_ID = 41;
 
@@ -22,6 +23,35 @@ function assert(condition, message, details) {
 
 function argFlag(name) {
     return process.argv.includes(`--${name}`);
+}
+
+async function lstatIfExists(path) {
+    try {
+        return await lstat(path);
+    } catch (error) {
+        if (error?.code === 'ENOENT') return null;
+        throw error;
+    }
+}
+
+async function assertNewFixturePath(fixturePath) {
+    const existing = await lstatIfExists(fixturePath);
+    assert(existing === null, 'refusing to overwrite existing fixture path', {
+        path: fixturePath,
+        kind: existing ? fixturePathKind(existing) : 'missing',
+    });
+}
+
+async function readPrivateFixture(fixturePath) {
+    const info = await lstatIfExists(fixturePath);
+    const problem = fixtureAccessError(info);
+    if (problem) {
+        fail(problem, {
+            path: fixturePath,
+            ...(info ? { kind: fixturePathKind(info), mode: (info.mode & 0o777).toString(8).padStart(4, '0') } : {}),
+        });
+    }
+    return readFile(fixturePath, 'utf8');
 }
 
 class ApiClient {
@@ -117,6 +147,7 @@ async function referenceSource() {
 }
 
 async function prepare(origin, fixturePath) {
+    await assertNewFixturePath(fixturePath);
     const suffix = randomBytes(3).toString('hex');
     const ownerName = `restore-owner-${suffix}`;
     const otherName = `restore-other-${suffix}`;
@@ -162,7 +193,22 @@ async function prepare(origin, fixturePath) {
     fixture.expectedStars = finished.stars || 0;
     fixture.idempotencyKey = `restore-${suffix}`;
 
-    await writeFile(fixturePath, `${JSON.stringify(fixture, null, 2)}\n`, { mode: 0o600 });
+    try {
+        await mkdir(dirname(fixturePath), { recursive: true, mode: 0o700 });
+    } catch (error) {
+        fail('cannot create fixture parent directory', { code: error?.code || 'UNKNOWN' });
+    }
+    await assertNewFixturePath(fixturePath);
+    try {
+        await writeFile(fixturePath, `${JSON.stringify(fixture, null, 2)}\n`, {
+            encoding: 'utf8',
+            mode: 0o600,
+            flag: 'wx',
+        });
+    } catch (error) {
+        if (error?.code === 'EEXIST') fail('refusing to overwrite existing fixture path', { path: fixturePath });
+        fail('cannot write private fixture', { code: error?.code || 'UNKNOWN' });
+    }
     console.log(JSON.stringify({
         event: 'restore-acceptance-fixture-ready',
         fixturePath,
@@ -173,7 +219,7 @@ async function prepare(origin, fixturePath) {
 }
 
 async function verify(origin, fixturePath) {
-    const fixture = JSON.parse(await readFile(fixturePath, 'utf8'));
+    const fixture = JSON.parse(await readPrivateFixture(fixturePath));
     assert(fixture.version === 1, 'unsupported fixture version');
     for (const key of ['problemId', 'revisionId', 'recordId', 'ownerUsername', 'otherUsername', 'ownerPassword', 'otherPassword', 'adminPassword', 'expectedSource']) {
         assert(fixture[key], `fixture missing ${key}`);

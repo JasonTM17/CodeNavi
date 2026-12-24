@@ -12,8 +12,8 @@ import { t } from '../core/i18n.mjs';
  *     (anti-pattern 13) — the CSS media query switches .cn-workspace to
  *     display:block, the component just clears its inline grid columns.
  *
- * Styles are inline on purpose: styles/*.css is owned by phase 01, so this
- * component carries its own minimal styling via style.cssText (token vars).
+ * Visuals live in styles/design-system/components/feedback.css
+ * (.cn-split-separator / .cn-split-grip); only grid geometry stays inline.
  */
 
 export const SPLIT_STORAGE_KEY = 'codenavi.split';
@@ -42,6 +42,7 @@ export function createSplitPane({
     if (!container || !first || !second) {
         throw new Error('createSplitPane requires container, first and second elements');
     }
+    first.classList.add('cn-split-pane-first');
 
     const separator = el('div', {
         class: 'cn-split-separator',
@@ -56,37 +57,8 @@ export function createSplitPane({
         'aria-valuemax': String(Math.round(MAX_RATIO * 100)),
         'data-action': 'split-resize',
     });
-    separator.style.cssText = [
-        `width:${SEPARATOR_WIDTH}px`,
-        'align-self:stretch',
-        'margin:-6px 0',
-        'cursor:col-resize',
-        'position:relative',
-        'touch-action:none',
-        'border-radius:999px',
-        'background:transparent',
-        'border:0',
-        'padding:0',
-    ].join(';');
-
-    const grip = el('div');
-    grip.style.cssText = [
-        'position:absolute',
-        'left:3px',
-        'top:50%',
-        'transform:translateY(-50%)',
-        'width:3px',
-        'height:44px',
-        'border-radius:999px',
-        'background:var(--line)',
-    ].join(';');
+    const grip = el('div', { class: 'cn-split-grip' });
     separator.append(grip);
-    separator.addEventListener('focus', () => {
-        grip.style.background = 'var(--accent)';
-    });
-    separator.addEventListener('blur', () => {
-        grip.style.background = 'var(--line)';
-    });
 
     let ratio = clampRatio(storage.get(storageKey), defaultRatio);
     let dragging = false;
@@ -119,8 +91,6 @@ export function createSplitPane({
         const left = Math.min(Math.max(ratio * avail, minFirst), Math.max(minFirst, avail - minSecond));
         container.style.gridTemplateColumns = `${Math.round(left)}px ${SEPARATOR_WIDTH}px minmax(0, 1fr)`;
         separator.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
-        // The layout.css `resize:horizontal` hack is superseded by this separator.
-        first.style.resize = 'none';
     }
 
     function setRatio(next, persist = true) {
@@ -198,10 +168,23 @@ export function createSplitPane({
     apply();
     readyRaf = requestAnimationFrame(apply);
 
+    function updateLabel() {
+        separator.setAttribute(
+            'aria-label',
+            t(
+                'Kéo hoặc dùng phím mũi tên để đổi tỉ lệ khung đề bài và khung soạn thảo',
+                'Drag or use arrow keys to resize the statement and editor panes',
+            ),
+        );
+    }
+
     return {
         separator,
         getRatio: () => ratio,
         setRatio,
+        refresh() {
+            if (!disposed) updateLabel();
+        },
         dispose() {
             if (disposed) return;
             disposed = true;

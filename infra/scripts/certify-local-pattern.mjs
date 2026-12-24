@@ -1,15 +1,22 @@
 #!/usr/bin/env node
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
+import { mkdir, readFile, rm } from 'node:fs/promises';
+import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import {
+    buildComposeEnvironment,
+    CERTIFICATE_FRAGMENT_NAME,
+    readCertificateFragment,
+    writeCertificateFragment,
+} from './lib/local-env.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const composeFile = resolve(root, 'infra/docker/compose.yaml');
 const envPath = resolve(root, '.env');
 const certDir = resolve(root, '.codenavi/certificates');
+const fragmentPath = resolve(certDir, CERTIFICATE_FRAGMENT_NAME);
 const evidenceHostPath = resolve(certDir, 'pattern-evidence.json');
 const containerRoot = '/work';
 const evidenceContainerPath = `${containerRoot}/.codenavi/certificates/pattern-evidence.json`;
@@ -49,6 +56,7 @@ const run = (args, options = {}) => {
         cwd: root,
         encoding: 'utf8',
         stdio: options.inherit ? 'inherit' : 'pipe',
+        env: options.env || process.env,
     });
     if (result.status !== 0) {
         if (!options.inherit) {
@@ -67,17 +75,18 @@ if (git(['status', '--porcelain']) !== '') {
     console.error('BLOCKED: commit or stash all worktree changes before certifying; evidence must bind a clean exact commit.');
     process.exit(2);
 }
-await mkdir(certDir, { recursive: true });
+await mkdir(certDir, { recursive: true, mode: 0o700 });
+let composeEnv = buildComposeEnvironment(process.env, await readCertificateFragment(fragmentPath));
 
 const compose = ['docker', 'compose', '--env-file', envPath, '-f', composeFile, '--profile', 'judge'];
 if (!process.argv.includes('--skip-build')) {
-    run([...compose, 'build', 'sandbox', 'web'], { inherit: true });
+    run([...compose, 'build', 'sandbox', 'web'], { inherit: true, env: composeEnv });
 }
-run([...compose, 'up', '-d', '--force-recreate', '--wait', 'sandbox'], { inherit: true });
+run([...compose, 'up', '-d', '--force-recreate', '--wait', 'sandbox'], { inherit: true, env: composeEnv });
 
 const imageDigest = run(['docker', 'image', 'inspect', sandboxImage, '--format', '{{.Id}}']);
 if (!/^sha256:[0-9a-f]{64}$/.test(imageDigest)) throw new Error('Cannot resolve local sandbox image digest');
-const sandboxContainer = run([...compose, 'ps', '-q', 'sandbox']);
+const sandboxContainer = run([...compose, 'ps', '-q', 'sandbox'], { env: composeEnv });
 const sandboxContainerImage = run(['docker', 'inspect', sandboxContainer, '--format', '{{.Image}}']);
 if (sandboxContainerImage !== imageDigest) {
     throw new Error(`Live sandbox image ${sandboxContainerImage} does not match certified image ${imageDigest}`);
@@ -113,14 +122,13 @@ const updates = {
     CODENAVI_PATTERN_EVIDENCE_SHA256: evidenceDigest,
     CODENAVI_RUNTIME_IMAGE_DIGEST: imageDigest,
 };
-let next = envText.replace(/\s*$/, '\n');
-for (const [key, value] of Object.entries(updates)) {
-    const pattern = new RegExp(`^${key}=.*$`, 'm');
-    if (pattern.test(next)) next = next.replace(pattern, `${key}=${value}`);
-    else next += `${key}=${value}\n`;
-}
-await writeFile(envPath, next);
+const fragment = await writeCertificateFragment(fragmentPath, updates);
+composeEnv = buildComposeEnvironment(process.env, fragment.text);
 if (!process.argv.includes('--defer-web')) {
-    run([...compose, 'up', '-d', '--wait', 'web', 'gateway'], { inherit: true });
+    run([...compose, 'up', '-d', '--wait', 'web', 'gateway'], { inherit: true, env: composeEnv });
 }
+const fragmentDisplayPath = relative(root, fragmentPath).replace(/\\/g, '/');
 console.log(`Design Pattern runtime certified locally for ${commit.slice(0, 12)}; evidence digest ${evidenceDigest}`);
+console.log(`Certificate env fragment written: ${fragmentDisplayPath} (existing .env left untouched)`);
+console.log(`Supply it to a shell with: set -a; . ./${fragmentDisplayPath}; set +a`);
+console.log(`Or pass it to Compose after --env-file .env: --env-file ${fragmentDisplayPath}`);

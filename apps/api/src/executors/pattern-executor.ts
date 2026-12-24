@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { isReleaseCommit, isSha256Identity, sha256EvidenceDigest } from './executor-attestation.ts';
 import {
     createLocalPatternPort,
     createPatternExecutor,
@@ -30,11 +31,12 @@ export interface PatternPluginConfig {
 
 export function verifyPatternAttestation(bytes: Uint8Array, config: PatternPluginConfig) {
     if (bytes.byteLength > 4 * 1024 * 1024) throw new Error('Pattern runtime evidence is oversized');
-    for (const digest of [config.runtimeImageDigest || '', config.evidenceSha256 || '']) {
-        if (!/^sha256:[0-9a-f]{64}$/.test(digest)) throw new Error('Resolved SHA-256 identity required');
+    const evidenceSha256 = config.evidenceSha256 || '';
+    for (const digest of [config.runtimeImageDigest || '', evidenceSha256]) {
+        if (!isSha256Identity(digest)) throw new Error('Resolved SHA-256 identity required');
     }
-    if (!/^[0-9a-f]{40}$/.test(config.sourceCommit || '')) throw new Error('Exact release commit required');
-    if (`sha256:${createHash('sha256').update(bytes).digest('hex')}` !== config.evidenceSha256) {
+    if (!isReleaseCommit(config.sourceCommit || '')) throw new Error('Exact release commit required');
+    if (sha256EvidenceDigest(bytes) !== config.evidenceSha256) {
         throw new Error('Pattern runtime evidence digest mismatch');
     }
     const evidence = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));

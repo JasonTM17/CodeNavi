@@ -194,7 +194,7 @@ test('all 5 structural rule detectors enforce invariants across cpp, python, jav
     assert.equal(analyzeDesignPatternStructure('class Context:\n    def __init__(self, s): self.strategy = s\n', 'python', [rules[4]]).reasonCode, 'BROKEN_ENCAPSULATION');
 });
 
-test('harness nonce anti-spoofing and purpose phaseC isolation work end to end', async () => {
+test('harness nonce frame integrity (not sandbox anti-spoofing) and purpose phaseC isolation work end to end', async () => {
     const spec: DesignPatternSpec = {
         version: 1,
         patternId: 'strategy-demo',
@@ -317,6 +317,56 @@ test('harness nonce anti-spoofing and purpose phaseC isolation work end to end',
     assert.equal(submitRes.verdict, 'AC');
     assert.equal(submitRes.designPatternPreview.phases?.phaseC?.passed, true);
     assert.doesNotThrow(() => contracts.sanitizeDesignPatternPreview(submitRes.designPatternPreview, 'submit'));
+});
+
+test('parseHarnessOutput rejects unknown-nonce, extra, and incomplete frames as frame integrity (not sandbox anti-spoofing)', () => {
+    const nonce = 'a'.repeat(32);
+    const unknownNonce = 'b'.repeat(32);
+    const frame = (key: string, payload: Record<string, unknown>) => `__CN_PAT_${key}__ ${JSON.stringify(payload)}`;
+    const phaseA = frame(nonce, { phase: 'A', passed: true, passedCount: 1, totalCount: 1 });
+    const phaseB = frame(nonce, { phase: 'B', passed: true, passedCount: 1, totalCount: 1 });
+    const phaseC = frame(nonce, { phase: 'C', passed: true, passedCount: 1, totalCount: 1 });
+    const done = frame(nonce, { phase: 'DONE', ok: true });
+    const violation = { valid: false, reasonCode: 'HARNESS_PROTOCOL_VIOLATION' };
+
+    const validRun = [phaseA, phaseB, done].join('\n');
+    assert.equal(parseHarnessOutput(validRun, nonce, 'run').valid, true);
+
+    const fabricatedNonceOnly = [
+        frame(unknownNonce, { phase: 'A', passed: true, passedCount: 1, totalCount: 1 }),
+        frame(unknownNonce, { phase: 'B', passed: true, passedCount: 1, totalCount: 1 }),
+        frame(unknownNonce, { phase: 'DONE', ok: true }),
+    ].join('\n');
+    assert.deepEqual(parseHarnessOutput(fabricatedNonceOnly, nonce, 'run'), violation);
+
+    // Lines outside the expected nonce prefix are ignored, so they cannot supply required phases.
+    const mixedUnknownNonce = [
+        frame(unknownNonce, { phase: 'A', passed: true, passedCount: 1, totalCount: 1 }),
+        validRun,
+    ].join('\n');
+    assert.equal(parseHarnessOutput(mixedUnknownNonce, nonce, 'run').valid, true);
+
+    const extraFrames = [
+        ['duplicate phase A', [phaseA, phaseA, phaseB, done], 'run'],
+        ['unknown phase', [phaseA, phaseB, frame(nonce, { phase: 'D', passed: true }), done], 'run'],
+        ['duplicate DONE', [phaseA, phaseB, done, done], 'run'],
+        ['phase C in run purpose', [phaseA, phaseB, phaseC, done], 'run'],
+        ['malformed frame payload', [phaseA, phaseB, `__CN_PAT_${nonce}__ {not-json`, done], 'run'],
+    ] as const;
+    for (const [label, lines, purpose] of extraFrames) {
+        assert.deepEqual(parseHarnessOutput(lines.join('\n'), nonce, purpose), violation, label);
+    }
+
+    const incompleteFrames = [
+        ['missing DONE', [phaseA, phaseB], 'run'],
+        ['missing phase B', [phaseA, done], 'run'],
+        ['missing phase A', [phaseB, done], 'run'],
+        ['missing phase C for submit', [phaseA, phaseB, done], 'submit'],
+        ['DONE with ok false', [phaseA, phaseB, frame(nonce, { phase: 'DONE', ok: false })], 'run'],
+    ] as const;
+    for (const [label, lines, purpose] of incompleteFrames) {
+        assert.deepEqual(parseHarnessOutput(lines.join('\n'), nonce, purpose), violation, label);
+    }
 });
 
 test('pattern executor registration remains fail-closed when disabled', async () => {

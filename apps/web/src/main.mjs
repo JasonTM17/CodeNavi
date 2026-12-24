@@ -14,31 +14,15 @@ import { mountShortcuts } from './core/shortcuts.mjs';
 import { mountPalette, recordRecent } from './core/palette.mjs';
 import { mountTour } from './core/tour.mjs';
 import { applySkin, getSkin, setSkin } from './core/skin.mjs';
+import { THEME_STORAGE_KEY, resolveTheme, applyTheme } from './core/theme.mjs';
 
 const app = document.querySelector('#codenavi');
 const main = document.querySelector('#cn-main');
 
 // --- Theme (no FOUC: index.html's inline script sets documentElement pre-paint) ---
 
-function resolveTheme() {
-    const stored = storage.get('codenavi.theme');
-    if (stored === 'dark' || stored === 'light') return stored;
-    return typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches
-        ? 'dark'
-        : 'light';
-}
-
-function applyTheme(theme) {
-    app.dataset.theme = theme;
-    // Mirror to <html> for phase-01 CSS (page backdrop, color-scheme).
-    document.documentElement.dataset.theme = theme;
-    document.documentElement.classList.toggle('cn-theme-dark', theme === 'dark');
-    document.documentElement.classList.toggle('cn-theme-light', theme === 'light');
-    document.documentElement.style.colorScheme = theme;
-    document.querySelector('#cn-theme')?.setAttribute('aria-pressed', String(theme === 'dark'));
-    if (clientState.monacoInstance?.editor?.setTheme) {
-        clientState.monacoInstance.editor.setTheme(theme === 'dark' ? 'vs-dark' : 'vs');
-    }
+function applyAppTheme(theme) {
+    applyTheme(theme, { app, monaco: clientState.monacoInstance });
 }
 
 function syncAccount() {
@@ -63,67 +47,78 @@ const routes = [
         title: 'CodeNavi',
         // Phase 07: opening a problem feeds the palette recents (codenavi.recents).
         record: (m) => recordRecent(Number(m[1])),
-        load: (m) =>
+        load: (m, ctx) =>
             import('./features/workspace/workspace-view.mjs').then((mod) =>
-                mod.renderWorkspaceView(main, app, Number(m[1])),
+                mod.renderWorkspaceView(ctx.root, app, Number(m[1]), ctx),
             ),
     },
     {
         pattern: /^\/contests\/([a-f0-9-]{36})$/,
         nav: 'contests',
         title: 'Contest — CodeNavi',
-        load: (m) =>
+        load: (m, ctx) =>
             import('./features/contests/contest-view.mjs').then((mod) =>
-                mod.renderContestDetailView(main, m[1]),
+                mod.renderContestDetailView(ctx.root, m[1], ctx),
             ),
     },
     {
         pattern: /^\/contests$/,
         nav: 'contests',
         title: 'Contest — CodeNavi',
-        load: () => import('./features/contests/contest-view.mjs').then((mod) => mod.renderContestListView(main)),
+        load: (_m, ctx) =>
+            import('./features/contests/contest-view.mjs').then((mod) => mod.renderContestListView(ctx.root, ctx)),
     },
     {
         pattern: /^\/leaderboard$/,
         nav: 'leaderboard',
         title: () => t('Xếp hạng — CodeNavi', 'Leaderboard — CodeNavi'),
-        load: () => import('./features/leaderboard/leaderboard-view.mjs').then((mod) => mod.renderLeaderboardView(main)),
+        load: (_m, ctx) =>
+            import('./features/leaderboard/leaderboard-view.mjs').then((mod) =>
+                mod.renderLeaderboardView(ctx.root, ctx),
+            ),
     },
     {
         pattern: /^\/history$/,
         nav: 'history',
         title: () => t('Lịch sử bài nộp — CodeNavi', 'Submissions — CodeNavi'),
-        load: () => import('./features/history/history-view.mjs').then((mod) => mod.renderHistoryView(main)),
+        load: (_m, ctx) =>
+            import('./features/history/history-view.mjs').then((mod) => mod.renderHistoryView(ctx.root, ctx)),
     },
     {
         pattern: /^\/account$/,
         nav: null,
         title: () => t('Tài khoản — CodeNavi', 'Account — CodeNavi'),
-        load: () => import('./features/auth/auth-view.mjs').then((mod) => mod.renderAuthView(main)),
+        load: (_m, ctx) => import('./features/auth/auth-view.mjs').then((mod) => mod.renderAuthView(ctx.root)),
     },
     {
         pattern: /^\/author$/,
         nav: 'author',
         title: () => t('Biên soạn — CodeNavi', 'Authoring — CodeNavi'),
-        load: () => import('./features/authoring/author-view.mjs').then((mod) => mod.renderAuthorView(main)),
+        load: (_m, ctx) =>
+            import('./features/authoring/author-view.mjs').then((mod) => mod.renderAuthorView(ctx.root, ctx)),
     },
     {
         pattern: /^\/game$/,
         nav: 'contests',
         title: () => t('Chiến dịch System Design — CodeNavi', 'System Design campaign — CodeNavi'),
-        load: () => import('./features/game/game-view.mjs').then((mod) => mod.renderGameMapView(main)),
+        load: (_m, ctx) =>
+            import('./features/game/game-view.mjs').then((mod) => mod.renderGameMapView(ctx.root, ctx)),
     },
     {
         pattern: /^\/game\/level\/(\d+)$/,
         nav: 'contests',
         title: () => t('Giữ hệ thống không sập — CodeNavi', 'Keep it standing — CodeNavi'),
-        load: (m) => import('./features/game/level-view.mjs').then((mod) => mod.renderGameLevelView(main, m[1])),
+        load: (m, ctx) =>
+            import('./features/game/level-view.mjs').then((mod) =>
+                mod.renderGameLevelView(ctx.root, m[1], ctx),
+            ),
     },
     {
         pattern: /^\/?$/,
         nav: 'practice',
         title: 'CodeNavi',
-        load: () => import('./features/catalog/catalog-view.mjs').then((mod) => mod.renderCatalogView(main)),
+        load: (_m, ctx) =>
+            import('./features/catalog/catalog-view.mjs').then((mod) => mod.renderCatalogView(ctx.root, ctx)),
     },
 ];
 
@@ -137,20 +132,61 @@ function routePathOf(pathname) {
 
 let currentView = null;
 let renderSeq = 0;
+let activeRenderController = null;
 let booted = false;
 
 // L1 view contract: the router calls dispose() on the outgoing view before
 // swapping. Views may also expose refresh() for in-place locale changes; a
 // refresh must preserve expensive state such as a canvas or editor instance.
-function disposeCurrentView() {
-    if (currentView && typeof currentView.dispose === 'function') {
+function disposeViewInstance(view) {
+    if (view && typeof view.dispose === 'function') {
         try {
-            currentView.dispose();
+            view.dispose();
         } catch (e) {
             console.error(e);
         }
     }
+}
+
+function disposeCurrentView() {
+    const view = currentView;
     currentView = null;
+    disposeViewInstance(view);
+}
+
+// A render can outlive its navigation (lazy import + API await). Views receive
+// this guarded root so a stale render can never replace the live DOM, attach
+// listeners through main, or touch shell chrome; the isCurrent callback lets
+// them stop expensive work early. `signal` aborts when a newer render starts.
+const ROOT_MUTATIONS = new Set([
+    'replaceChildren',
+    'append',
+    'prepend',
+    'appendChild',
+    'insertBefore',
+    'removeChild',
+    'replaceChild',
+    'setAttribute',
+    'removeAttribute',
+    'toggleAttribute',
+    'focus',
+    'remove',
+]);
+
+function guardRoot(root, isCurrent) {
+    return new Proxy(root, {
+        get(target, prop) {
+            const value = Reflect.get(target, prop, target);
+            if (typeof value !== 'function') return value;
+            const bound = value.bind(target);
+            if (!ROOT_MUTATIONS.has(prop)) return bound;
+            return (...args) => (isCurrent() ? bound(...args) : undefined);
+        },
+        set(target, prop, value) {
+            if (!isCurrent()) return true;
+            return Reflect.set(target, prop, value, target);
+        },
+    });
 }
 
 function renderRouteError(e) {
@@ -165,6 +201,12 @@ function renderRouteError(e) {
 
 async function renderCurrentRoute() {
     const seq = ++renderSeq;
+    activeRenderController?.abort();
+    const controller = new AbortController();
+    activeRenderController = controller;
+    const isCurrent = () => seq === renderSeq && !controller.signal.aborted;
+    const ctx = { signal: controller.signal, isCurrent, root: guardRoot(main, isCurrent) };
+
     const routePath = routePathOf(location.pathname);
     const route = routes.find((r) => r.pattern.test(routePath));
     disposeCurrentView();
@@ -184,13 +226,25 @@ async function renderCurrentRoute() {
         );
     } else {
         document.title = typeof route.title === 'function' ? route.title() : route.title;
-        const view = await route.load(route.pattern.exec(routePath));
-        if (seq !== renderSeq) return; // superseded by a newer navigation
+        const match = route.pattern.exec(routePath);
+        let view;
+        try {
+            view = await route.load(match, ctx);
+        } catch (e) {
+            if (!isCurrent()) return; // stale failures must not replace the live route
+            throw e;
+        }
+        if (!isCurrent()) {
+            // The stale loader may have returned a live handle (timers/listeners);
+            // tear it down without touching the active route or nav.
+            disposeViewInstance(view);
+            return;
+        }
         currentView = view && typeof view === 'object' ? view : null;
         setActiveNav(route.nav);
         if (typeof route.record === 'function') {
             try {
-                route.record(route.pattern.exec(routePath));
+                route.record(match);
             } catch (e) {
                 console.error(e);
             }
@@ -230,7 +284,7 @@ function onClickNavigate(event) {
 }
 
 async function boot() {
-    applyTheme(resolveTheme());
+    applyAppTheme(resolveTheme());
     applySkin(getSkin());
     document.documentElement.lang = getLocale();
 
@@ -242,8 +296,8 @@ async function boot() {
 
     document.querySelector('#cn-theme')?.addEventListener('click', () => {
         const next = app.dataset.theme === 'dark' ? 'light' : 'dark';
-        storage.set('codenavi.theme', next);
-        applyTheme(next);
+        storage.set(THEME_STORAGE_KEY, next);
+        applyAppTheme(next);
     });
 
     const localeSelect = document.querySelector('#cn-locale');
@@ -279,8 +333,8 @@ async function boot() {
         navigate,
         toggleTheme: () => {
             const next = app.dataset.theme === 'dark' ? 'light' : 'dark';
-            storage.set('codenavi.theme', next);
-            applyTheme(next);
+            storage.set(THEME_STORAGE_KEY, next);
+            applyAppTheme(next);
         },
     });
     const tour = mountTour({ navigate });
@@ -304,6 +358,9 @@ async function boot() {
                 console.error(e);
                 renderCurrentRoute().catch(renderRouteError);
             }
+            const route = routes.find((r) => r.pattern.test(routePathOf(location.pathname)));
+            // Views without a dynamic title keep their own document.title (e.g. workspace problem title).
+            if (route && typeof route.title === 'function') document.title = route.title();
         } else {
             renderCurrentRoute().catch(renderRouteError);
         }

@@ -1,7 +1,7 @@
-import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import type { ExecutorRegistryPort } from '../platform/ports.ts';
+import { isReleaseCommit, isSha256Identity, sha256EvidenceDigest } from './executor-attestation.ts';
 
 const require = createRequire(import.meta.url);
 const { canonicalJson, sha256, validateIdentity, VERDICTS } = require('../../../../packages/contracts/index.cjs');
@@ -21,12 +21,12 @@ export function validateSqlCertificate(
 ) {
     if (
         bytes.byteLength > 2 * 1024 * 1024 ||
-        !/^sha256:[a-f0-9]{64}$/.test(evidenceSha256) ||
-        !/^([a-f0-9]{40})$/.test(sourceCommit)
+        !isSha256Identity(evidenceSha256) ||
+        !isReleaseCommit(sourceCommit)
     ) {
         throw new Error('SQL_CERTIFICATE_IDENTITY_REQUIRED');
     }
-    if (`sha256:${createHash('sha256').update(bytes).digest('hex')}` !== evidenceSha256) {
+    if (sha256EvidenceDigest(bytes) !== evidenceSha256) {
         throw new Error('SQL_EVIDENCE_DIGEST_MISMATCH');
     }
     const cert = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
@@ -78,8 +78,8 @@ export function validateSqlCertificate(
         if (
             proof.passed !== true ||
             proof.cancellationSafe !== true ||
-            !/^sha256:[a-f0-9]{64}$/.test(proof.runtimeDigest) ||
-            !/^sha256:[a-f0-9]{64}$/.test(proof.imageId) ||
+            !isSha256Identity(proof.runtimeDigest) ||
+            !isSha256Identity(proof.imageId) ||
             typeof proof.evidenceRef !== 'string' ||
             !proof.evidenceRef
         ) {
@@ -303,7 +303,7 @@ export async function registerSqlExecutors(
             !proof.cancellationSafe ||
             !live?.available ||
             live.imageId !== proof.imageId ||
-            !/^sha256:[a-f0-9]{64}$/.test(proof.runtimeDigest) ||
+            !isSha256Identity(proof.runtimeDigest) ||
             !certificate.sourceCommit
         ) {
             continue;

@@ -1,4 +1,4 @@
-import { el, button, pre, empty, showTable, notice, toast, formatDateTime, verdictBadge, pagination, runOutputBlock, setActiveNav, skeleton } from '../../core/dom.mjs';
+import { el, button, pre, empty, showTable, notice, toast, formatDateTime, verdictBadge, pagination, runOutputBlock, skeleton } from '../../core/dom.mjs';
 import { t, RUNTIME_LABELS, errorMessage } from '../../core/i18n.mjs';
 import { api, base, guardedApi, clientState } from '../../core/api.mjs';
 import { renderProfileStrip } from '../../components/profile-strip.mjs';
@@ -16,18 +16,6 @@ const MONACO_LANGUAGES = {
 };
 
 const DIFF_ROW_CAP = 400;
-
-// Skeleton rows are unstyled in the stylesheets, so give them a minimal local
-// treatment (token colors only) to make loading visible in both themes.
-function decorateSkeleton(node) {
-    for (const row of node.children) {
-        row.style.height = '16px';
-        row.style.marginBottom = 'var(--space-2)';
-        row.style.borderRadius = 'var(--radius-sm)';
-        row.style.background = 'color-mix(in srgb, var(--line) 55%, transparent)';
-    }
-    return node;
-}
 
 function prefersReducedMotion() {
     return typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -77,14 +65,17 @@ function diffLines(aText, bText) {
     return { truncated: false, rows };
 }
 
-export async function renderHistoryView(main) {
-    setActiveNav('history');
+export async function renderHistoryView(main, ctx) {
+    const routeActive = () => !ctx || typeof ctx.isCurrent !== 'function' || ctx.isCurrent();
+    if (!routeActive()) return { dispose() {} };
 
     // S2-style guard: last-issued load wins; dispose() aborts in-flight work.
     let requestSeq = 0;
     let activeController = null;
     let monacoEditor = null;
     let stripHandle = null;
+    let disposed = false;
+    const live = () => !disposed && routeActive();
 
     const root = el('section', { class: 'cn-history-section' });
     const toolbar = el('div', { class: 'cn-filters' });
@@ -108,6 +99,7 @@ export async function renderHistoryView(main) {
     }
 
     async function load({ push = false } = {}) {
+        if (!live()) return;
         const requestId = ++requestSeq;
         activeController?.abort();
         const controller = new AbortController();
@@ -122,17 +114,17 @@ export async function renderHistoryView(main) {
 
         renderToolbar();
         listHost.setAttribute('aria-busy', 'true');
-        listHost.replaceChildren(decorateSkeleton(skeleton('table')));
+        listHost.replaceChildren(skeleton('table'));
         try {
             const apiParams = new URLSearchParams();
             if (problemId) apiParams.set('problemId', problemId);
             apiParams.set('page', String(page));
             const data = await api(`/submissions?${apiParams}`, undefined, { signal: controller.signal });
-            if (requestId !== requestSeq || controller.signal.aborted) return;
+            if (requestId !== requestSeq || controller.signal.aborted || !live()) return;
             listHost.removeAttribute('aria-busy');
             renderList(data, page);
         } catch (e) {
-            if (requestId !== requestSeq || controller.signal.aborted) return;
+            if (requestId !== requestSeq || controller.signal.aborted || !live()) return;
             listHost.removeAttribute('aria-busy');
             listHost.replaceChildren(
                 empty(t('Không tải được lịch sử', 'Could not load submissions'), errorMessage(e)),
@@ -266,9 +258,10 @@ export async function renderHistoryView(main) {
     async function openDetail(r) {
         try {
             const full = await guardedApi(main, `/submissions/${r.recordId}`);
-            if (clientState.sessionInvalid) return;
+            if (clientState.sessionInvalid || !live()) return;
             renderDetail(full);
         } catch (e) {
+            if (!live()) return;
             notice(errorMessage(e), true);
         }
     }
@@ -358,7 +351,7 @@ export async function renderHistoryView(main) {
             }
             const path = full.purpose === 'run' ? '/runs' : '/submissions';
             await guardedApi(main, path, body);
-            if (clientState.sessionInvalid) return;
+            if (clientState.sessionInvalid || !live()) return;
             toast(
                 t(
                     'Đã gửi lại bài này — bản ghi mới sẽ xuất hiện đầu danh sách.',
@@ -367,6 +360,7 @@ export async function renderHistoryView(main) {
             );
             await load();
         } catch (e) {
+            if (!live()) return;
             notice(errorMessage(e), true);
         } finally {
             if (btn) btn.disabled = false;
@@ -382,7 +376,7 @@ export async function renderHistoryView(main) {
                 guardedApi(main, `/submissions/${a.recordId}`),
                 guardedApi(main, `/submissions/${b.recordId}`),
             ]);
-            if (clientState.sessionInvalid) return;
+            if (clientState.sessionInvalid || !live()) return;
             if (fullA.problemId !== fullB.problemId) {
                 notice(
                     t(
@@ -395,6 +389,7 @@ export async function renderHistoryView(main) {
             }
             renderDiff(fullA, fullB);
         } catch (e) {
+            if (!live()) return;
             notice(errorMessage(e), true);
         }
     }
@@ -403,10 +398,6 @@ export async function renderHistoryView(main) {
         disposeMonaco();
         const { rows, truncated } = diffLines(a.source || '', b.source || '');
         const shown = rows.slice(0, DIFF_ROW_CAP);
-        const markStyle = {
-            '-': 'color: var(--danger); font-weight: var(--w-700);',
-            '+': 'color: var(--ok); font-weight: var(--w-700);',
-        };
         detail.replaceChildren(
             el('section', { class: 'cn-sample' }, [
                 el('h2', { text: t('So sánh mã nguồn', 'Source diff') }),
@@ -415,16 +406,16 @@ export async function renderHistoryView(main) {
                     text: `${t('Bài', 'Problem')} #${a.problemId} · ${a.recordId} → ${b.recordId}`,
                 }),
                 el('div', { class: 'cn-pre' }, [
-                    ...shown.map((row) =>
-                        el('div', {}, [
+                    ...shown.map((row) => {
+                        const markClass = row.mark === '+' ? 'is-add' : row.mark === '-' ? 'is-del' : 'is-same';
+                        return el('div', { class: `cn-diff-line ${markClass}` }, [
                             el('span', {
                                 text: row.mark === ' ' ? '  ' : `${row.mark} `,
-                                style: markStyle[row.mark] || '',
                                 'aria-hidden': 'true',
                             }),
                             el('span', { text: row.text || ' ' }),
-                        ]),
-                    ),
+                        ]);
+                    }),
                 ]),
                 truncated || rows.length > shown.length
                     ? el('p', {
@@ -442,6 +433,8 @@ export async function renderHistoryView(main) {
 
     const view = {
         dispose() {
+            if (disposed) return;
+            disposed = true;
             requestSeq++; // invalidate any in-flight load
             activeController?.abort();
             disposeMonaco();
@@ -472,7 +465,7 @@ export async function renderHistoryView(main) {
     // it never blocks the list below and is torn down with the view.
     const stripHost = el('div', { class: 'cn-profile-strip-host' });
     root.insertBefore(stripHost, toolbar);
-    stripHandle = renderProfileStrip(stripHost);
+    stripHandle = renderProfileStrip(stripHost, { signal: ctx?.signal });
 
     await load();
     return view;

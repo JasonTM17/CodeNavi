@@ -121,7 +121,16 @@ a read-only `GET /admin/audit` controller; its write path remains append-only. L
 service/context entrypoints are thin re-export façades. `application/codenavi-service.ts` is the
 composition root: it wires repositories and ports, including the submission-owned
 `SubmissionRecordStore` adapter behind judging's narrow `JudgingRecordStore` interface; judging never
-receives raw record or operation collections.
+receives raw record or operation collections. Contest, game and leaderboard consume purpose-specific
+read ports (`SubmissionRecordReadPort`, `ProblemReadPort`) whose named query methods and schema filters
+live in the owning submission/catalog repositories; the contexts never receive raw `records` or
+`problems` collections. Staff rejudge authorization is enforced inside the submission use case through
+an explicit `RejudgeActor` capability (a bare uid is rejected), and shared typed errors in
+`platform/errors.ts` wrap the domain `CodeNaviError` so every context keeps one error contract.
+`platform/store.ts` is a façade over the partitioned `platform/store/` kernel
+(`types`/`query`/`memory-store`/`mongo-store`), and the algorithm executor delegates GoJudge
+transport, dev-local process sandboxing and attestation validation to focused modules under
+`apps/api/src/executors/` while preserving its public exports.
 
 `npm run check` runs two enforcement scripts. `infra/scripts/boundaries.mjs` fails the build on any
 arrow in that graph that ADR 0009 forbids — cross-context imports, contexts reaching the composition
@@ -139,16 +148,7 @@ The browser app uses route-level `apps/web/src/features/` views plus shared sibl
 `core/` (infrastructure: DOM, i18n, api, state), `components/` (shared UI) and `domain/` (pure client
 rules). Web feature names are UI slices, not a claimed one-to-one name mapping with API bounded
 contexts. System Design separates pure catalog/diagnosis/label/topology rules under
-`domain/sysdesign/` from workbench state, canvas, inspector, palette and result rendering under
-`components/system-design/` (`verdict.mjs` owns the verdict/timeline/wave renderer);
-`sd-board.mjs`, `sd-verdict.mjs`, `domain/sysdesign.mjs` and the existing `core/state.mjs`
-exports remain thin compatibility façades. The Pattern renderer is partitioned under
-`components/pattern-studio/` (`blueprint.mjs`, `verdict.mjs`, pure `labels.mjs`, `index.mjs`) behind
-the `components/pattern-studio.mjs` facade, so workspace consumes shared UI rather than importing a
-sibling feature. A module used by two features must live in `components/` or `domain/`, because
-`web-feature-no-siblings` forbids one feature importing another. Moving both practice editors into
-shared components removed the old workspace edges; the gate now carries zero documented exceptions.
-
+\n
 The shared kernel is partitioned the same way: `apps/api/src/platform/store.ts` is a thin public
 facade over `platform/store/` — `types.ts` (Cursor/Collection/Store contracts), `query.ts` (pure
 MemoryStore filter/projection helpers, including catalog tag matching), `memory-store.ts` (dev/test
@@ -161,7 +161,10 @@ Styles follow the same ownership rule: `apps/web/src/styles/design-system/` sepa
 tokens, themes, base/accessibility, shared components, feature rules and responsive rules. The four
 legacy stylesheet URLs are ordered `@import` façades; their exact cascade and component-addition
 contract are documented in [`docs/design-system.md`](design-system.md) and pinned by
-`tests/e2e/design-system.test.mjs`.
+`tests/e2e/design-system.test.mjs`. The suite also guards token ownership/reference integrity,
+light/dark and Soft/Sketch parity, WCAG AA contrast pairs, no inline `<style>`, no outline resets,
+no `!important` outside `base.css`, disabled/focus-visible coverage and the styled token-scoped skip
+link.
 
 ## Key current properties
 

@@ -1,28 +1,20 @@
-import { el, empty, showTable, button, formatDateTime, setActiveNav, skeleton } from '../../core/dom.mjs';
+import { el, empty, showTable, button, formatDateTime, skeleton } from '../../core/dom.mjs';
 
 import { t, errorMessage } from '../../core/i18n.mjs';
 
 import { api } from '../../core/api.mjs';
 import { renderProfileStrip } from '../../components/profile-strip.mjs';
 
-// Skeleton rows are unstyled in the stylesheets, so give them a minimal local
-// treatment (token colors only) to make loading visible in both themes.
-function decorateSkeleton(node) {
-    for (const row of node.children) {
-        row.style.height = '16px';
-        row.style.marginBottom = 'var(--space-2)';
-        row.style.borderRadius = 'var(--radius-sm)';
-        row.style.background = 'color-mix(in srgb, var(--line) 55%, transparent)';
-    }
-    return node;
-}
-
-export async function renderLeaderboardView(main) {
-    setActiveNav('leaderboard');
+export async function renderLeaderboardView(main, ctx) {
+    const routeActive = () => !ctx || typeof ctx.isCurrent !== 'function' || ctx.isCurrent();
+    if (!routeActive()) return { dispose() {} };
 
     // S2-style guard: last-issued load wins; dispose() aborts in-flight work.
     let requestSeq = 0;
     let activeController = null;
+    let disposed = false;
+    let stripHandle = null;
+    const live = () => !disposed && routeActive();
 
     const section = el('section', { class: 'cn-leaderboard-section' }, [
         el('h1', { text: t('Bảng xếp hạng luyện tập', 'Practice leaderboard') }),
@@ -35,23 +27,24 @@ export async function renderLeaderboardView(main) {
     // Phase 08 (idea 11): engagement strip (streaks/XP/badges) derived from
     // existing /submissions + /leaderboard data. Self-hides when signed out and
     // is torn down with the view.
-    const stripHandle = renderProfileStrip(stripHost);
+    stripHandle = renderProfileStrip(stripHost, { signal: ctx?.signal });
 
     async function load() {
+        if (!live()) return;
         const requestId = ++requestSeq;
         activeController?.abort();
         const controller = new AbortController();
         activeController = controller;
 
         content.setAttribute('aria-busy', 'true');
-        content.replaceChildren(decorateSkeleton(skeleton('table')));
+        content.replaceChildren(skeleton('table'));
         try {
             const data = await api('/leaderboard', undefined, { signal: controller.signal });
-            if (requestId !== requestSeq || controller.signal.aborted) return;
+            if (requestId !== requestSeq || controller.signal.aborted || !live()) return;
             content.removeAttribute('aria-busy');
             renderData(data);
         } catch (e) {
-            if (requestId !== requestSeq || controller.signal.aborted) return;
+            if (requestId !== requestSeq || controller.signal.aborted || !live()) return;
             content.removeAttribute('aria-busy');
             content.replaceChildren(
                 empty(t('Không tải được bảng xếp hạng', 'Could not load the leaderboard'), errorMessage(e)),
@@ -110,9 +103,12 @@ export async function renderLeaderboardView(main) {
     // L1 dispose contract: the in-place router calls this before swapping views.
     return {
         dispose() {
+            if (disposed) return;
+            disposed = true;
             requestSeq++; // invalidate any in-flight load
             activeController?.abort();
-            stripHandle.dispose();
+            stripHandle?.dispose();
+            stripHandle = null;
         },
     };
 }

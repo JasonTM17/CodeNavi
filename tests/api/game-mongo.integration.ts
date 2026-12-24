@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { MongoClient } from 'mongodb';
 import { MongoStore } from '../../apps/api/src/platform/store.ts';
 import { GameContext } from '../../apps/api/src/contexts/game/game-context.ts';
+import { SubmissionRepository } from '../../apps/api/src/contexts/submission/repository/submission-repository.ts';
 
 const databaseName = `codenavi_game_${randomUUID().replaceAll('-', '')}`;
 let mongod: { getUri: () => string; stop: () => Promise<void> } | undefined;
@@ -16,7 +17,7 @@ const campaign = {
 };
 
 function contextFor(store: any) {
-    return new GameContext(store, { records: store.collection('records'), campaign: () => campaign });
+    return new GameContext(store, { records: new SubmissionRepository(store), campaign: () => campaign });
 }
 
 describe('Mongo shared game run budget', { concurrency: false, timeout: 60000 }, () => {

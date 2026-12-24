@@ -118,11 +118,17 @@ export function createPatternBlueprint(problem, _getLocale) {
 
     // Re-fit the viewBox to the real container width once the box is laid out
     // (first render happens before attachment, when clientWidth is 0).
+    let resizeObserver = null;
     if (typeof ResizeObserver === 'function') {
-        const ro = new ResizeObserver(() => {
-            if (umlBox.isConnected) renderUml();
+        resizeObserver = new ResizeObserver(() => {
+            if (!umlBox.isConnected) {
+                resizeObserver?.disconnect();
+                resizeObserver = null;
+                return;
+            }
+            renderUml();
         });
-        ro.observe(umlBox);
+        resizeObserver.observe(umlBox);
     }
 
     function renderUml() {
@@ -361,7 +367,7 @@ export function createPatternBlueprint(problem, _getLocale) {
     renderSequence();
     renderUml();
 
-    return el('div', { class: 'cn-ps-explorer' }, [
+    const explorer = el('div', { class: 'cn-ps-explorer' }, [
         cardsRow,
         el('div', { class: 'cn-ps-uml-section' }, [
             el('h4', { text: t('Sơ đồ cộng tác UML', 'UML Collaborator Diagram') }),
@@ -370,4 +376,18 @@ export function createPatternBlueprint(problem, _getLocale) {
         ]),
         seqContainer,
     ]);
+    // Preserve the element return shape used by workspace-view while exposing
+    // explicit cleanup for callers that dispose tab content.
+    explorer.dispose = () => {
+        resizeObserver?.disconnect();
+        resizeObserver = null;
+        stopPlay?.();
+        stopPlay = null;
+        playing = false;
+        if (edgePulse) {
+            try { edgePulse.cancel(); } catch {}
+            edgePulse = null;
+        }
+    };
+    return explorer;
 }

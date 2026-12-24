@@ -9,13 +9,17 @@
 //   so global bindings stay inert while an overlay owns the keyboard.
 // - mountShortcuts({ navigate }) is idempotent and returns { dispose }.
 import { el } from './dom.mjs';
-import { t } from './i18n.mjs';
+import { t, LOCALE_EVENT } from './i18n.mjs';
+import { createFocusTrap } from './overlay.mjs';
 
 const bindings = [];
 const modalKinds = new Set();
 let host = null;
 let modal = null;
 let listEl = null;
+let closeBtn = null;
+let titleEl = null;
+let focusTrap = null;
 let helpOpen = false;
 let lastFocus = null;
 let pendingGAt = 0;
@@ -163,6 +167,13 @@ function renderHelp() {
     listEl.replaceChildren(...nodes);
 }
 
+function applyLabels() {
+    modal?.setAttribute('aria-label', t('Bản đồ phím tắt', 'Keyboard shortcuts'));
+    if (titleEl) titleEl.textContent = t('Phím tắt', 'Keyboard shortcuts');
+    closeBtn?.setAttribute('aria-label', t('Đóng', 'Close'));
+    if (helpOpen) renderHelp();
+}
+
 function openHelp() {
     if (helpOpen) return;
     helpOpen = true;
@@ -171,7 +182,9 @@ function openHelp() {
         host.hidden = false;
         host.dataset.open = 'true';
     }
+    applyLabels();
     setModal('shortcuts', true);
+    focusTrap?.activate();
     renderHelp();
     modal?.focus({ preventScroll: true });
 }
@@ -179,6 +192,7 @@ function openHelp() {
 function closeHelp() {
     if (!helpOpen) return;
     helpOpen = false;
+    focusTrap?.deactivate();
     if (host) {
         host.hidden = true;
         host.dataset.open = 'false';
@@ -218,13 +232,14 @@ export function mountShortcuts({ navigate }) {
         hidden: true,
         'data-open': 'false',
     });
-    const closeBtn = el('button', {
+    closeBtn = el('button', {
         type: 'button',
         class: 'cn-modal-close',
         text: '✕',
         'aria-label': t('Đóng', 'Close'),
         onclick: () => closeHelp(),
     });
+    titleEl = el('h2', { class: 'cn-modal-title', text: t('Phím tắt', 'Keyboard shortcuts') });
     modal = el(
         'div',
         {
@@ -235,15 +250,15 @@ export function mountShortcuts({ navigate }) {
             tabindex: '-1',
         },
         [
-            el('div', { class: 'cn-modal-head' }, [
-                el('h2', { class: 'cn-modal-title', text: t('Phím tắt', 'Keyboard shortcuts') }),
-                closeBtn,
-            ]),
+            el('div', { class: 'cn-modal-head' }, [titleEl, closeBtn]),
             (listEl = el('div', { class: 'cn-shortcuts-body' })),
         ],
     );
+    focusTrap = createFocusTrap(modal, { scope: 'document' });
     host.append(el('div', { class: 'cn-backdrop', onclick: () => closeHelp() }), modal);
     overlayRoot.append(host);
+    const onLocaleChange = () => applyLabels();
+    window.addEventListener(LOCALE_EVENT, onLocaleChange);
 
     const unregisters = [];
     const base = (def) => unregisters.push(registerShortcut(def));
@@ -315,6 +330,9 @@ export function mountShortcuts({ navigate }) {
         isHelpOpen: () => helpOpen,
         dispose() {
             document.removeEventListener('keydown', onKeydown);
+            window.removeEventListener(LOCALE_EVENT, onLocaleChange);
+            focusTrap?.deactivate();
+            focusTrap = null;
             for (const fn of unregisters.splice(0)) fn();
             setModal('shortcuts', false);
             helpOpen = false;
@@ -323,6 +341,8 @@ export function mountShortcuts({ navigate }) {
             host = null;
             modal = null;
             listEl = null;
+            closeBtn = null;
+            titleEl = null;
             mounted = null;
         },
     };

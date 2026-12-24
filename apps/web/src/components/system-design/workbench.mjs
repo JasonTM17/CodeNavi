@@ -93,50 +93,58 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
     const goldPct = Math.min(98, Math.max(5, (goldBudget / Math.max(1, hardBudget)) * 100));
     const silverPct = Math.min(99, Math.max(goldPct + 2, (silverBudget / Math.max(1, hardBudget)) * 100));
 
+    const budgetTitle = el('strong', { text: t('Ngân sách hạ tầng hàng tháng', 'Monthly Budget Meter') });
+    const goldMarker = el('span', {
+        class: 'cn-sd-marker gold',
+        style: `left:${goldPct}%`,
+        title: t(`Vàng ★★★ ≤ $${goldBudget}`, `Gold ★★★ ≤ $${goldBudget}`),
+        text: `★★★ $${goldBudget}`,
+    });
+    const silverMarker = el('span', {
+        class: 'cn-sd-marker silver',
+        style: `left:${silverPct}%`,
+        title: t(`Bạc ★★☆ ≤ $${silverBudget}`, `Silver ★★☆ ≤ $${silverBudget}`),
+        text: `★★☆ $${silverBudget}`,
+    });
     const budgetBar = el('div', { class: 'cn-sd-budget-bar', role: 'region', 'aria-label': t('Ngân sách hàng tháng', 'Monthly budget') }, [
-        el('div', { class: 'cn-sd-budget-head' }, [
-            el('strong', { text: t('Ngân sách hạ tầng hàng tháng', 'Monthly Budget Meter') }),
-            budgetText,
-            budgetStarBadge,
-        ]),
-        el('div', { class: 'cn-sd-budget-track' }, [
-            budgetFill,
-            el('span', {
-                class: 'cn-sd-marker gold',
-                style: `left:${goldPct}%`,
-                title: t(`Vàng ★★★ ≤ $${goldBudget}`, `Gold ★★★ ≤ $${goldBudget}`),
-                text: `★★★ $${goldBudget}`,
-            }),
-            el('span', {
-                class: 'cn-sd-marker silver',
-                style: `left:${silverPct}%`,
-                title: t(`Bạc ★★☆ ≤ $${silverBudget}`, `Silver ★★☆ ≤ $${silverBudget}`),
-                text: `★★☆ $${silverBudget}`,
-            }),
-        ]),
+        el('div', { class: 'cn-sd-budget-head' }, [budgetTitle, budgetText, budgetStarBadge]),
+        el('div', { class: 'cn-sd-budget-track' }, [budgetFill, goldMarker, silverMarker]),
     ]);
 
+    const slaErrorPill = el('span', {
+        class: 'cn-sd-sla-pill',
+        text: `${t('Lỗi ≤', 'Err ≤')} ${((sla.maxErrorRate ?? 0.01) * 100).toFixed(1)}%`,
+    });
+    const slaAvailPill = el('span', {
+        class: 'cn-sd-sla-pill',
+        text: `${t('Khả dụng ≥', 'Avail ≥')} ${(minAvail * 100).toFixed(1)}%`,
+    });
+    const slaCapPill = el('span', {
+        class: 'cn-sd-sla-pill',
+        text: `${t('Trần ≤', 'Cap ≤')} $${hardBudget}/${t('tháng', 'mo')}`,
+    });
     const slaStrip = el('div', { class: 'cn-sd-sla-pills' }, [
         el('span', { class: 'cn-sd-sla-pill', text: `p95 ≤ ${sla.maxP95Ms ?? '-'}ms` }),
         el('span', { class: 'cn-sd-sla-pill', text: `p99 ≤ ${maxP99}ms` }),
-        el('span', { class: 'cn-sd-sla-pill', text: `${t('Lỗi ≤', 'Err ≤')} ${((sla.maxErrorRate ?? 0.01) * 100).toFixed(1)}%` }),
-        el('span', { class: 'cn-sd-sla-pill', text: `${t('Khả dụng ≥', 'Avail ≥')} ${(minAvail * 100).toFixed(1)}%` }),
-        el('span', { class: 'cn-sd-sla-pill', text: `${t('Trần ≤', 'Cap ≤')} $${hardBudget}/${t('tháng', 'mo')}` }),
+        slaErrorPill,
+        slaAvailPill,
+        slaCapPill,
     ]);
 
+    const worldBest = el('span', {
+        class: 'cn-sd-best-stars',
+        text: `${t('Kỷ lục:', 'Best:')} ${starGlyphs(problem.bestStars || 0)}`,
+    });
     const worldHeader = el('div', { class: 'cn-sd-header' }, [
         el('div', { class: 'cn-sd-world-row' }, [
             el('span', { class: 'cn-sd-world-pill', text: spec.worldTitle || spec.world || 'System Design' }),
-            el('span', {
-                class: 'cn-sd-best-stars',
-                text: `${t('Kỷ lục:', 'Best:')} ${starGlyphs(problem.bestStars || 0)}`,
-            }),
+            worldBest,
         ]),
         slaStrip,
         budgetBar,
     ]);
 
-    const paletteSection = createSysDesignPalette({ t, allowedSet, addNode });
+    let paletteSection = createSysDesignPalette({ t, allowedSet, addNode });
 
     const canvasView = createSysDesignCanvas({
         t,
@@ -158,69 +166,66 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
         renderAll,
         renderInspector,
     });
-    const { wiringBanner, kbdHint, stage, applyView, renderCanvas } = canvasView;
+    const { wiringBanner, kbdHint, stage, applyView, refreshLabels: refreshCanvasLabels, renderCanvas } = canvasView;
 
     const jsonEditor = el('textarea', {
         class: 'cn-sd-json-area',
         spellcheck: false,
-        'aria-label': 'Topology JSON',
+        'aria-label': t('Topology JSON', 'Topology JSON'),
         'aria-describedby': 'cn-sd-json-err',
     });
     // A11: JSON parse/schema errors are announced assertively and wired to the textarea.
     const jsonError = el('p', { class: 'cn-sd-json-err', hidden: true, role: 'alert', id: 'cn-sd-json-err' });
+    const jsonApplyBtn = el('button', {
+        type: 'button',
+        class: 'cn-button small primary',
+        text: t('Áp dụng JSON', 'Apply JSON'),
+        onclick: () => applyRawJson(jsonEditor.value),
+    });
     const jsonWrap = el('div', { class: 'cn-sd-json-wrap', hidden: true }, [
         jsonEditor,
-        el('div', { class: 'cn-sd-json-actions' }, [
-            el('button', {
-                type: 'button',
-                class: 'cn-button small primary',
-                text: t('Áp dụng JSON', 'Apply JSON'),
-                onclick: () => applyRawJson(jsonEditor.value),
-            }),
-            jsonError,
-        ]),
+        el('div', { class: 'cn-sd-json-actions' }, [jsonApplyBtn, jsonError]),
     ]);
 
-    const canvasToolbar = el('div', { class: 'cn-sd-toolbar' }, [
-        el('button', {
-            type: 'button',
-            class: 'cn-button small',
-            text: t('Sắp xếp tự động', 'Auto layout'),
-            onclick: () => {
-                positions = autoLayoutTopology(topology, CANVAS_W, CANVAS_H);
-                persistLayout();
-                renderCanvas();
-            },
-        }),
-        el('button', {
-            type: 'button',
-            class: 'cn-button small',
-            text: t('Khôi phục mẫu đầu', 'Reset starter'),
-            onclick: () => {
-                topology = normalizeTopology(spec.starterTopology || { nodes: [], edges: [] });
-                positions = autoLayoutTopology(topology, CANVAS_W, CANVAS_H);
-                selectedNodeId = topology.nodes.find((n) => n.type !== 'client_ingress')?.id || topology.nodes[0]?.id || null;
-                wiringFromId = null;
-                lastPreview = null;
-                activeVerdict = null;
-                persistLayout();
-                emitChange();
-                renderAll();
-            },
-        }),
-        el('button', {
-            type: 'button',
-            class: 'cn-button small',
-            'data-action': 'toggle-json',
-            text: t('Xem Topology JSON', 'View Topology JSON'),
-            title: t('Mở khung JSON để chỉnh topology bằng bàn phím', 'Open the JSON editor to edit the topology by keyboard'),
-            onclick: () => {
-                jsonOpen = !jsonOpen;
-                jsonWrap.hidden = !jsonOpen;
-                if (jsonOpen) jsonEditor.value = stringifyJson(topology, 2);
-            },
-        }),
-    ]);
+    const autoLayoutBtn = el('button', {
+        type: 'button',
+        class: 'cn-button small',
+        text: t('Sắp xếp tự động', 'Auto layout'),
+        onclick: () => {
+            positions = autoLayoutTopology(topology, CANVAS_W, CANVAS_H);
+            persistLayout();
+            renderCanvas();
+        },
+    });
+    const resetStarterBtn = el('button', {
+        type: 'button',
+        class: 'cn-button small',
+        text: t('Khôi phục mẫu đầu', 'Reset starter'),
+        onclick: () => {
+            topology = normalizeTopology(spec.starterTopology || { nodes: [], edges: [] });
+            positions = autoLayoutTopology(topology, CANVAS_W, CANVAS_H);
+            selectedNodeId = topology.nodes.find((n) => n.type !== 'client_ingress')?.id || topology.nodes[0]?.id || null;
+            wiringFromId = null;
+            lastPreview = null;
+            activeVerdict = null;
+            persistLayout();
+            emitChange();
+            renderAll();
+        },
+    });
+    const jsonToggleBtn = el('button', {
+        type: 'button',
+        class: 'cn-button small',
+        'data-action': 'toggle-json',
+        text: t('Xem Topology JSON', 'View Topology JSON'),
+        title: t('Mở khung JSON để chỉnh topology bằng bàn phím', 'Open the JSON editor to edit the topology by keyboard'),
+        onclick: () => {
+            jsonOpen = !jsonOpen;
+            jsonWrap.hidden = !jsonOpen;
+            if (jsonOpen) jsonEditor.value = stringifyJson(topology, 2);
+        },
+    });
+    const canvasToolbar = el('div', { class: 'cn-sd-toolbar' }, [autoLayoutBtn, resetStarterBtn, jsonToggleBtn]);
 
     const inspectorView = createSysDesignInspector({
         t,
@@ -386,6 +391,43 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
         renderInspector();
     }
 
+    /** Relabel localized chrome in place without resetting topology/layout/draft. */
+    function refresh() {
+        if (disposed) return;
+        budgetTitle.textContent = t('Ngân sách hạ tầng hàng tháng', 'Monthly Budget Meter');
+        budgetBar.setAttribute('aria-label', t('Ngân sách hàng tháng', 'Monthly budget'));
+        goldMarker.title = t(`Vàng ★★★ ≤ $${goldBudget}`, `Gold ★★★ ≤ $${goldBudget}`);
+        silverMarker.title = t(`Bạc ★★☆ ≤ $${silverBudget}`, `Silver ★★☆ ≤ $${silverBudget}`);
+        slaErrorPill.textContent = `${t('Lỗi ≤', 'Err ≤')} ${((sla.maxErrorRate ?? 0.01) * 100).toFixed(1)}%`;
+        slaAvailPill.textContent = `${t('Khả dụng ≥', 'Avail ≥')} ${(minAvail * 100).toFixed(1)}%`;
+        slaCapPill.textContent = `${t('Trần ≤', 'Cap ≤')} $${hardBudget}/${t('tháng', 'mo')}`;
+        worldBest.textContent = `${t('Kỷ lục:', 'Best:')} ${starGlyphs(problem.bestStars || 0)}`;
+        autoLayoutBtn.textContent = t('Sắp xếp tự động', 'Auto layout');
+        resetStarterBtn.textContent = t('Khôi phục mẫu đầu', 'Reset starter');
+        jsonToggleBtn.textContent = t('Xem Topology JSON', 'View Topology JSON');
+        jsonToggleBtn.title = t('Mở khung JSON để chỉnh topology bằng bàn phím', 'Open the JSON editor to edit the topology by keyboard');
+        jsonEditor.setAttribute('aria-label', t('Topology JSON', 'Topology JSON'));
+        jsonApplyBtn.textContent = t('Áp dụng JSON', 'Apply JSON');
+
+        const active = document.activeElement;
+        const activeComp =
+            active && paletteSection.contains(active) ? active.getAttribute('data-component') : null;
+        const nextPalette = createSysDesignPalette({ t, allowedSet, addNode });
+        paletteSection.replaceWith(nextPalette);
+        paletteSection = nextPalette;
+        if (activeComp) {
+            const match = Array.from(nextPalette.querySelectorAll('[data-component]')).find(
+                (btn) => btn.getAttribute('data-component') === activeComp && !btn.disabled,
+            );
+            match?.focus({ preventScroll: true });
+        }
+
+        refreshCanvasLabels();
+        updateBudget(lastPreview?.monthlyCostUsd);
+        renderCanvas();
+        renderInspector();
+    }
+
     const results = createSysDesignResults({
         t,
         getLocale,
@@ -444,6 +486,7 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
             applyView();
             renderCanvas();
         },
+        refresh,
         renderSimulationResult: (container, record) => results.renderSimulationResult(container, record),
         dispose() {
             disposed = true;

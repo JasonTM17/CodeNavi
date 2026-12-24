@@ -555,7 +555,7 @@ test('uncertain executor cleanup persists a terminal safety fence and blocks rej
     assert.equal(record.codenavi.reasonCode, 'WORKER_CLEANUP_UNCONFIRMED');
     assert.equal(record.codenavi.cleanupPending, true);
     assert.equal(record.codenavi.cleanupAttemptId, record.codenavi.attemptId);
-    await assert.rejects(() => service.rejudge('one', saved.recordId, 3), { code: 'ATTEMPT_STILL_ACTIVE' });
+    await assert.rejects(() => service.rejudge('one', saved.recordId, { id: 3, permissions: { rejudge: true } }), { code: 'ATTEMPT_STILL_ACTIVE' });
 });
 
 test('canceled attempt retains cleanupPending when remote cleanup is unconfirmed', async () => {
@@ -977,15 +977,15 @@ test('custom rejudge validates a changed revision before mutation and clears pre
     next.certificate.manifestDigest = next.digest;
     await coll('codenavi.revisions').insertOne(next);
     service.capabilities.set('function:python', executor);
-    await assert.rejects(() => service.rejudge('one', accepted.recordId, 99, next._id), { code: 'INVALID_CUSTOM_INPUT' });
+    await assert.rejects(() => service.rejudge('one', accepted.recordId, { id: 99, permissions: { rejudge: true } }, next._id), { code: 'INVALID_CUSTOM_INPUT' });
     assert.deepEqual(coll('record').docs[0], original);
     assert.equal(coll('record.history').docs.length, 0);
     executor.customRunVerified = false;
-    await assert.rejects(() => service.rejudge('one', accepted.recordId, 99), { code: 'CUSTOM_INPUT_NOT_CERTIFIED' });
+    await assert.rejects(() => service.rejudge('one', accepted.recordId, { id: 99, permissions: { rejudge: true } }), { code: 'CUSTOM_INPUT_NOT_CERTIFIED' });
     assert.deepEqual(coll('record').docs[0], original);
     assert.equal(coll('record.history').docs.length, 0);
     executor.customRunVerified = true;
-    const queued = await service.rejudge('one', accepted.recordId, 99);
+    const queued = await service.rejudge('one', accepted.recordId, { id: 99, permissions: { rejudge: true } });
     const record = coll('record').docs[0];
     assert.equal(queued.runKind, 'custom');
     assert.equal(queued.generation, 2);
@@ -1067,7 +1067,7 @@ test('custom cleanup uncertainty persists a failed terminal state and blocks rej
     assert.equal(record.codenavi.executionStatus, 'failed');
     assert.equal(record.codenavi.cleanupPending, true);
     assert.equal(record.codenavi.runOutput, undefined);
-    await assert.rejects(() => service.rejudge('one', accepted.recordId, 99), { code: 'ATTEMPT_STILL_ACTIVE' });
+    await assert.rejects(() => service.rejudge('one', accepted.recordId, { id: 99, permissions: { rejudge: true } }), { code: 'ATTEMPT_STILL_ACTIVE' });
 });
 
 test('author validation never accepts an ungraded custom completion as a reference result', async () => {

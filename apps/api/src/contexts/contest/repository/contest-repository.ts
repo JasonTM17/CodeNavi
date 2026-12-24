@@ -1,3 +1,4 @@
+import type { SubmissionRecordReadPort } from '../../../platform/ports.ts';
 import type { CollectionLike, Store } from '../../../platform/store.ts';
 
 /**
@@ -6,7 +7,7 @@ import type { CollectionLike, Store } from '../../../platform/store.ts';
  * context never opens that collection itself.
  */
 export interface ContestSources {
-    records: CollectionLike<any>;
+    records: SubmissionRecordReadPort;
 }
 
 /**
@@ -141,16 +142,6 @@ export class ContestRepository {
     // --- scoreboard replay source (injected submission records) --------------
 
     async scoreboardRecords(domainId: string, contest: any) {
-        return this.sources.records
-            .find({
-                domainId,
-                pid: { $in: contest.problemIds },
-                'codenavi.purpose': 'submit',
-                'codenavi.lifecycle': 'finished',
-                'codenavi.createdAt': { $gte: contest.startAt, $lt: contest.endAt },
-            })
-            .project({ _id: 1, uid: 1, pid: 1, codenavi: 1 })
-            .sort({ 'codenavi.createdAt': 1, _id: 1 })
-            .toArray();
+        return this.sources.records.scoreboardRecords(domainId, contest);
     }
 }

@@ -2,7 +2,7 @@
 
 **Nền tảng luyện thi 4 trụ cột bằng tiếng Việt/Anh: Thuật toán (Algorithm OJ), SQL Sandbox, System Design Crash Lab và Design Pattern Studio.**
 
-CodeNavi được xây dựng theo kiến trúc **standalone full-stack monorepo** (Node.js 24 native TypeScript backend + Web modular frontend ESM + Python SQL Worker + 67 bài chuẩn hóa), không còn phụ thuộc framework bên ngoài. Mã người học không bao giờ chạy trên giao diện; mọi lượt chấm đều qua adapter tách biệt (`go-judge` sandbox, container SQL dùng một lần, simulator System Design xác định, hoặc harness Design Pattern 3 pha có nonce chống giả mạo).
+CodeNavi được xây dựng theo kiến trúc **standalone full-stack monorepo** (Node.js 24 native TypeScript backend + Web modular frontend ESM + Python SQL Worker + 67 bài chuẩn hóa), không còn phụ thuộc framework bên ngoài. Mã người học không bao giờ chạy trên giao diện; mọi lượt chấm đều qua adapter tách biệt (`go-judge` sandbox, container SQL dùng một lần, simulator System Design xác định, hoặc harness Design Pattern 3 pha với nonce bảo đảm toàn vẹn khung giao thức — không phải ranh giới sandbox chống giả mạo cho tới khi cách ly tiến trình/VM được chứng nhận).
 
 ## Bốn trụ cột & bộ 67 bài luyện tập
 
@@ -16,7 +16,7 @@ CodeNavi được xây dựng theo kiến trúc **standalone full-stack monorepo
    - Chấm **3 sao theo SLA & ngân sách** (`gold`/`silver`/`hard`), startup self-attestation 11 invariant và tách biệt tuyệt đối public waves (`run`) với hidden chaos waves (`submit`).
 4. **Design Pattern Studio (`content/problems/design-patterns/` — 15 bài `01..15` × 4 ngôn ngữ):**
    - Bộ phân tích cấu trúc 4 ngôn ngữ theo máy trạng thái (`packages/judge-patterns/`) phát hiện anti-pattern (`forbid_type_dispatch`, `forbid_concrete_coupling`, `require_declarations`, `require_delegation`, `require_encapsulation`).
-   - Harness **3 pha trong một lượt chạy** (`Phase A` chức năng, `Phase B` bất biến vòng đời, `Phase C` **OCP Extensibility Probe** ẩn chỉ chạy khi `submit`/`validate`) kèm 128-bit nonce sentinel.
+   - Harness **3 pha trong một lượt chạy** (`Phase A` chức năng, `Phase B` bất biến vòng đời, `Phase C` **OCP Extensibility Probe** ẩn chỉ chạy khi `submit`/`validate`) kèm 128-bit nonce sentinel cho toàn vẹn khung giao thức (không phải ranh giới sandbox chống giả mạo).
 
 Ngoài luyện tập tự do, CodeNavi có **ACM Contest** với đăng ký thí sinh, freeze scoreboard, clarification/announcement công khai, countdown/live refresh và **practice leaderboard** replay-safe — cả hai projection đều tính lại từ authoritative finished submit records (không counter có thể bị cộng trùng). Xem [docs/contest-projection.md](docs/contest-projection.md) và [docs/foreign-oj-benchmark.md](docs/foreign-oj-benchmark.md).
 

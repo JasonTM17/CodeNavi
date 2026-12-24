@@ -1,5 +1,5 @@
 import { el } from '../../core/dom.mjs';
-import { api } from '../../core/api.mjs';
+import { api, base } from '../../core/api.mjs';
 import { tg, gameRankLabel } from '../../core/strings/game.mjs';
 import { starGlyphs } from '../../core/state.mjs';
 
@@ -22,7 +22,7 @@ function levelCell(level, position) {
     const topics = Array.isArray(level.topics) ? level.topics.slice(0, 3) : [];
     return el('a', {
         class: classes,
-        href: `/codenavi/game/level/${encodeURIComponent(level.levelId)}`,
+        href: `${base}/game/level/${encodeURIComponent(level.levelId)}`,
         'data-level-id': level.levelId,
         'aria-label': tg('game.levelAria', { id: level.levelId, title, stars: level.stars || 0, suffix }),
         ...(isHere ? { 'aria-current': 'step' } : {}),
@@ -63,16 +63,20 @@ function statCard(label, value, accent = false) {
  * Campaign map composition. The server remains authoritative for stars, world
  * unlock state and hint tiers; this module only turns that projection into UI.
  */
-export async function renderGameMapView(main) {
+export async function renderGameMapView(main, ctx) {
+    const routeActive = () => !ctx || typeof ctx.isCurrent !== 'function' || ctx.isCurrent();
+    if (!routeActive()) return { dispose() {} };
     // Map is public. Profile is an optional personalization read, not a reason
     // to blank the whole campaign for a signed-out visitor.
     const map = await api('/game/map');
+    if (!routeActive()) return { dispose() {} };
     let profile = null;
     try {
         profile = await api('/game/profile');
     } catch {
         profile = null;
     }
+    if (!routeActive()) return { dispose() {} };
 
     const levels = Array.isArray(map.levels) ? map.levels : [];
     const byWorld = new Map();
@@ -193,7 +197,7 @@ export async function renderGameMapView(main) {
         })),
     ]);
 
-    if (!disposed) main.replaceChildren(node);
+    if (!disposed && routeActive()) main.replaceChildren(node);
     return {
         dispose() {
             disposed = true;

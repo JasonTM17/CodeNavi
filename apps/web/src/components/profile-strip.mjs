@@ -13,30 +13,13 @@ import { computeEngagement } from '../domain/engagement.mjs';
 
 // --- rendering ---------------------------------------------------------------
 
-// Skeleton rows are unstyled in the stylesheets, so give them the same minimal
-// local treatment the list views use (token colors only).
-function decorateSkeleton(node) {
-    for (const row of node.children) {
-        row.style.height = '16px';
-        row.style.marginBottom = 'var(--space-2)';
-        row.style.borderRadius = 'var(--radius-sm)';
-        row.style.background = 'color-mix(in srgb, var(--line) 55%, transparent)';
-    }
-    return node;
-}
-
 function stripStat(valueText, labelText) {
-    const box = el('div', { class: 'cn-strip-stat' });
-    box.style.cssText = 'display:flex;flex-direction:column;gap:2px;min-width:0';
+    const box = el('div', { class: 'cn-strip-stat cn-profile-stat' });
     box.append(
-        el('strong', {
-            text: valueText,
-            style: 'font-size:var(--text-lg);font-weight:var(--w-750);white-space:nowrap',
-        }),
+        el('strong', { text: valueText }),
         el('span', {
-            class: 'cn-strip-label',
+            class: 'cn-strip-label cn-profile-label',
             text: labelText,
-            style: 'font-size:var(--text-xs);color:var(--muted);white-space:nowrap',
         }),
     );
     return box;
@@ -47,29 +30,17 @@ function renderStripCard(stats, user) {
         class: 'cn-card-flat cn-profile-strip',
         'aria-label': t('Tiến độ và huy hiệu của bạn', 'Your progress and badges'),
     });
-    card.style.cssText = [
-        'display:flex',
-        'flex-wrap:wrap',
-        'align-items:center',
-        'gap:var(--space-3) var(--space-5)',
-        'padding:var(--space-4) var(--space-5)',
-        'margin:0 0 var(--space-4)',
-        'min-width:0',
-    ].join(';');
 
-    const title = el('div', { class: 'cn-strip-title' });
-    title.style.cssText = 'display:flex;flex-direction:column;gap:2px;min-width:0;margin-right:auto';
+    const title = el('div', { class: 'cn-strip-title cn-profile-title' });
     title.append(
         el('strong', { text: t('Tiến độ của bạn', 'Your progress') }),
         el('span', {
-            class: 'cn-strip-label',
+            class: 'cn-strip-label cn-profile-label',
             text: user?.name ? String(user.name) : '',
-            style: 'font-size:var(--text-xs);color:var(--muted);overflow-wrap:anywhere',
         }),
     );
 
-    const statsRow = el('div', { class: 'cn-strip-stats' });
-    statsRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:var(--space-3) var(--space-5);align-items:center;min-width:0';
+    const statsRow = el('div', { class: 'cn-strip-stats cn-profile-stats' });
     statsRow.append(
         stripStat(
             `🔥 ${stats.streak.current}`,
@@ -81,8 +52,7 @@ function renderStripCard(stats, user) {
         stripStat(String(stats.xp), 'XP'),
     );
 
-    const badgesRow = el('div', { class: 'cn-strip-badges cn-tags' });
-    badgesRow.style.marginTop = '0';
+    const badgesRow = el('div', { class: 'cn-strip-badges cn-tags cn-profile-badges' });
     for (const badge of stats.badges) {
         const pill = el('span', {
             class: `cn-pill ${badge.earned ? 'is-gold' : 'is-muted'} cn-badge`,
@@ -130,14 +100,16 @@ async function fetchAllPages(api, path, signal) {
  */
 export function renderProfileStrip(container, { signal } = {}) {
     const controller = new AbortController();
+    const abortFromSignal = () => controller.abort();
     if (signal) {
         if (signal.aborted) controller.abort();
-        else signal.addEventListener('abort', () => controller.abort(), { once: true });
+        else signal.addEventListener('abort', abortFromSignal, { once: true });
     }
     let disposed = false;
     const dispose = () => {
         if (disposed) return;
         disposed = true;
+        if (signal) signal.removeEventListener('abort', abortFromSignal);
         controller.abort();
     };
 
@@ -145,13 +117,14 @@ export function renderProfileStrip(container, { signal } = {}) {
         if (!container) return;
         // Lazy import: core/api.mjs reads `location` at module scope.
         const { api, clientState } = await import('../core/api.mjs');
+        if (disposed || controller.signal.aborted) return;
         const user = clientState.session?.user;
         if (!user) {
             container.replaceChildren();
             return;
         }
         container.setAttribute('aria-busy', 'true');
-        container.replaceChildren(decorateSkeleton(skeleton('list')));
+        container.replaceChildren(skeleton('list'));
         try {
             const [submissions, board, easyProblems] = await Promise.all([
                 fetchAllPages(api, '/submissions', controller.signal),

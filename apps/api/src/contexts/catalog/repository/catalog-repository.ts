@@ -1,7 +1,8 @@
+import type { ProblemReadPort } from '../../../platform/ports.ts';
 import type { CollectionLike, Store } from '../../../platform/store.ts';
 
 /** Persistence gateway for the collections owned by the catalog context. */
-export class CatalogRepository {
+export class CatalogRepository implements ProblemReadPort {
     public readonly problems: CollectionLike<any>;
     public readonly bookmarks: CollectionLike<any>;
     private readonly store: Store;
@@ -26,6 +27,13 @@ export class CatalogRepository {
 
     async getProblemDoc(domainId: string, problemId: number) {
         return this.problems.findOne({ domainId, docId: problemId });
+    }
+
+    async publicProblemIds(domainId: string) {
+        return this.problems
+            .find({ domainId, hidden: { $ne: true } })
+            .project({ docId: 1 })
+            .toArray();
     }
 
     async createProblemDoc(

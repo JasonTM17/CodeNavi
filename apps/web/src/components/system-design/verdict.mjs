@@ -180,20 +180,17 @@ export function createSysDesignResults(ctx) {
                         y1: ty.toFixed(1),
                         x2: w,
                         y2: ty.toFixed(1),
-                        'stroke-dasharray': '3,3',
-                        'stroke-width': '1',
+                        class: 'cn-sd-spark-threshold',
                     });
-                    thr.style.stroke = 'var(--danger-viz)';
                     svg.append(thr);
                 }
                 const poly = svgEl('polyline', {
-                    fill: 'none',
-                    'stroke-width': '2',
+                    class: 'cn-sd-spark-line',
                     points: pts.join(' '),
                 });
                 poly.style.stroke = `var(${cfg.colorVar})`;
                 svg.append(poly);
-                const cursor = svgEl('line', { x1: 0, y1: 0, x2: 0, y2: h, stroke: 'currentColor', 'stroke-width': '1.5', opacity: '0.6' });
+                const cursor = svgEl('line', { x1: 0, y1: 0, x2: 0, y2: h, class: 'cn-sd-spark-cursor' });
                 svg.append(cursor);
                 cursors.push(cursor);
                 const latest = ticks[curIdx];

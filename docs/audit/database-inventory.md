@@ -63,5 +63,8 @@ way for a future extraction to grow a phantom table.
    Production boot now fails closed without `CODENAVI_MONGO_URL` in staging/production.
 4. Hidden testcase privacy is enforced at API projection boundaries, not by separate storage. Therefore
    every new read path must reuse the projection/sanitization layer rather than querying raw records directly.
+   Cross-context replay reads go through purpose-specific ports (`SubmissionRecordReadPort`,
+   `ProblemReadPort`) whose schema filters live in the owning submission/catalog repositories, not through raw
+   collections passed to contest/game/leaderboard.
 5. The replay-safe contest/leaderboard design derives standings from finished submit records; there are no
    authoritative score counters to reconcile.

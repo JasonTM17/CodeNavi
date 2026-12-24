@@ -1,5 +1,7 @@
 /* Orthogonal appearance axis: data-skin changes semantic aliases only.
-   Light/dark color ownership remains in themes.css; no feature JS reads these. */
+   Light/dark color ownership remains in themes.css; no feature JS reads these.
+   Soft is the documented default alias set on .cn-app (no redundant override
+   block); Sketch replaces every key below, so the two skins stay in parity. */
 
 .cn-app {
     --font-display: "Be Vietnam Pro", system-ui, sans-serif;
@@ -20,15 +22,4 @@ html[data-skin='sketch'] .cn-app,
     --node-radius: 2px;
     --node-border-width: 2px;
     --node-border-style: dashed;
-}
-
-html[data-skin='soft'] .cn-app,
-.cn-app[data-skin='soft'] {
-    --font-display: "Be Vietnam Pro", system-ui, sans-serif;
-    --control-radius: var(--radius-lg);
-    --game-card-radius: var(--radius-lg);
-    --game-border-style: solid;
-    --node-radius: 9px;
-    --node-border-width: 1.5px;
-    --node-border-style: solid;
 }

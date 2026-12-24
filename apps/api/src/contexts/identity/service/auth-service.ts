@@ -7,6 +7,7 @@ import { SessionRepository } from '../repository/session-repository.ts';
 import { EmailVerificationTokenRepository, PasswordResetTokenRepository } from '../repository/token-repository.ts';
 import { UserRepository } from '../repository/user-repository.ts';
 import { adminUserListDto } from '../dto/identity-dto.ts';
+import { fail } from '../../../platform/errors.ts';
 
 const scrypt = promisify(scryptCallback);
 const USERNAME_PATTERN = /^[a-z0-9][a-z0-9._-]{2,31}$/;
@@ -27,25 +28,25 @@ export interface AuthSessionRecord {
 function validateOptionalEmail(value: unknown): string | null {
     if (value === undefined || value === null || value === '') return null;
     if (typeof value !== 'string' || value.length > 254) {
-        throw Object.assign(new Error('INVALID_EMAIL'), { code: 'INVALID_EMAIL', status: 400 });
+        fail('INVALID_EMAIL', 400);
     }
     const email = value.trim().toLowerCase();
     if (!/^[^\s@(),:;<>\[\]\\"]+@[^\s@(),:;<>\[\]\\"]+\.[^\s@(),:;<>\[\]\\"]+$/.test(email) || email.length > 254) {
-        throw Object.assign(new Error('INVALID_EMAIL'), { code: 'INVALID_EMAIL', status: 400 });
+        fail('INVALID_EMAIL', 400);
     }
     return email;
 }
 
 function validateUsername(username: unknown): string {
-    if (typeof username !== 'string') throw Object.assign(new Error('INVALID_USERNAME'), { code: 'INVALID_USERNAME', status: 400 });
+    if (typeof username !== 'string') fail('INVALID_USERNAME', 400);
     const normalized = username.trim().toLowerCase();
-    if (!USERNAME_PATTERN.test(normalized)) throw Object.assign(new Error('INVALID_USERNAME'), { code: 'INVALID_USERNAME', status: 400 });
+    if (!USERNAME_PATTERN.test(normalized)) fail('INVALID_USERNAME', 400);
     return normalized;
 }
 
 function validatePassword(password: unknown): string {
     if (typeof password !== 'string' || password.length < 12 || password.length > 256 || Buffer.byteLength(password) > 512) {
-        throw Object.assign(new Error('INVALID_PASSWORD_POLICY'), { code: 'INVALID_PASSWORD_POLICY', status: 400 });
+        fail('INVALID_PASSWORD_POLICY', 400);
     }
     return password;
 }
@@ -117,7 +118,7 @@ export class AuthService {
     async register(domainId: string, input: any): Promise<AuthUser> {
         const username = validateUsername(input?.username);
         const password = validatePassword(input?.password);
-        if (username === 'admin') throw Object.assign(new Error('USERNAME_UNAVAILABLE'), { code: 'USERNAME_UNAVAILABLE', status: 409 });
+        if (username === 'admin') fail('USERNAME_UNAVAILABLE', 409);
         const displayName = typeof input?.displayName === 'string' && input.displayName.trim()
             ? input.displayName.trim().slice(0, 64)
             : username;
@@ -143,7 +144,7 @@ export class AuthService {
         try {
             await this.users.insertUser(doc);
         } catch (error: any) {
-            if (error?.code === 11000) throw Object.assign(new Error('USERNAME_UNAVAILABLE'), { code: 'USERNAME_UNAVAILABLE', status: 409 });
+            if (error?.code === 11000) fail('USERNAME_UNAVAILABLE', 409);
             throw error;
         }
         return buildUser(uid, displayName, 'learner');
@@ -173,10 +174,10 @@ export class AuthService {
 
     async authenticate(domainId: string, input: any): Promise<AuthUser> {
         const username = validateUsername(input?.username);
-        if (typeof input?.password !== 'string') throw Object.assign(new Error('INVALID_CREDENTIALS'), { code: 'INVALID_CREDENTIALS', status: 401 });
+        if (typeof input?.password !== 'string') fail('INVALID_CREDENTIALS', 401);
         const user = await this.users.findByUsername(domainId, username);
         const passwordOk = await verifyPassword(input.password, user ? String(user.passwordHash || '') : DUMMY_PASSWORD_HASH);
-        if (!user || user.status !== 'active' || !passwordOk) throw Object.assign(new Error('INVALID_CREDENTIALS'), { code: 'INVALID_CREDENTIALS', status: 401 });
+        if (!user || user.status !== 'active' || !passwordOk) fail('INVALID_CREDENTIALS', 401);
         return buildUser(user.uid, user.displayName || username, user.role || 'learner');
     }
 
@@ -250,22 +251,22 @@ export class AuthService {
 
     async setUserStatus(domainId: string, targetUid: number, status: unknown, actorUid: number) {
         if (status !== 'active' && status !== 'suspended') {
-            throw Object.assign(new Error('INVALID_USER_STATUS'), { code: 'INVALID_USER_STATUS', status: 400 });
+            fail('INVALID_USER_STATUS', 400);
         }
         if (!Number.isSafeInteger(targetUid) || targetUid < 1) {
-            throw Object.assign(new Error('INVALID_USER_ID'), { code: 'INVALID_USER_ID', status: 400 });
+            fail('INVALID_USER_ID', 400);
         }
         if (targetUid === actorUid) {
-            throw Object.assign(new Error('CANNOT_SUSPEND_SELF'), { code: 'CANNOT_SUSPEND_SELF', status: 409 });
+            fail('CANNOT_SUSPEND_SELF', 409);
         }
         const account = await this.users.findByUid(domainId, targetUid);
-        if (!account) throw Object.assign(new Error('USER_NOT_FOUND'), { code: 'USER_NOT_FOUND', status: 404 });
+        if (!account) fail('USER_NOT_FOUND', 404);
         if (account.role === 'admin') {
-            throw Object.assign(new Error('ADMIN_STATUS_IMMUTABLE'), { code: 'ADMIN_STATUS_IMMUTABLE', status: 409 });
+            fail('ADMIN_STATUS_IMMUTABLE', 409);
         }
         if (account.status === status) return { uid: targetUid, status, changed: false };
         const updated = await this.users.updateStatusIfCurrent(domainId, targetUid, account.status, status);
-        if (!updated.matchedCount) throw Object.assign(new Error('USER_STATUS_CONFLICT'), { code: 'USER_STATUS_CONFLICT', status: 409 });
+        if (!updated.matchedCount) fail('USER_STATUS_CONFLICT', 409);
         if (status === 'suspended') await this.revokeUserSessions(domainId, targetUid);
         return { uid: targetUid, status, changed: true };
     }
@@ -281,7 +282,7 @@ export class AuthService {
             if (link) {
                 const account = await this.users.findByUid(domainId, link.uid);
                 if (!account || account.status !== 'active') {
-                    throw Object.assign(new Error('INVALID_CREDENTIALS'), { code: 'INVALID_CREDENTIALS', status: 401 });
+                    fail('INVALID_CREDENTIALS', 401);
                 }
                 return buildUser(account.uid, account.displayName || account.username, account.role || 'learner');
             }
@@ -321,7 +322,7 @@ export class AuthService {
                 }
             }
         }
-        throw Object.assign(new Error('OIDC_LINK_FAILED'), { code: 'OIDC_LINK_FAILED', status: 500 });
+        fail('OIDC_LINK_FAILED', 500);
     }
 
     async getEmailStatus(domainId: string, uid: number): Promise<{ email: string | null, verified: boolean }> {
@@ -332,9 +333,9 @@ export class AuthService {
 
     async updateEmail(domainId: string, uid: number, input: any): Promise<{ updated: true }> {
         const email = validateOptionalEmail(input?.email);
-        if (!email) throw Object.assign(new Error('INVALID_EMAIL'), { code: 'INVALID_EMAIL', status: 400 });
+        if (!email) fail('INVALID_EMAIL', 400);
         const updated = await this.users.updateEmail(domainId, uid, email);
-        if (!updated.matchedCount) throw Object.assign(new Error('USER_NOT_FOUND'), { code: 'USER_NOT_FOUND', status: 404 });
+        if (!updated.matchedCount) fail('USER_NOT_FOUND', 404);
         return { updated: true };
     }
 
@@ -360,14 +361,14 @@ export class AuthService {
 
     async verifyEmail(domainId: string, token: unknown): Promise<{ verified: true }> {
         if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) {
-            throw Object.assign(new Error('INVALID_VERIFICATION_TOKEN'), { code: 'INVALID_VERIFICATION_TOKEN', status: 400 });
+            fail('INVALID_VERIFICATION_TOKEN', 400);
         }
         const now = new Date();
         const claimed = await this.emailTokens.claimToken(this.tokenHash(token), domainId, now);
-        if (!claimed) throw Object.assign(new Error('INVALID_VERIFICATION_TOKEN'), { code: 'INVALID_VERIFICATION_TOKEN', status: 400 });
+        if (!claimed) fail('INVALID_VERIFICATION_TOKEN', 400);
         const marked = await this.users.markEmailVerified(domainId, claimed.uid, claimed.email, now);
         if (!marked.matchedCount) {
-            throw Object.assign(new Error('INVALID_VERIFICATION_TOKEN'), { code: 'INVALID_VERIFICATION_TOKEN', status: 400 });
+            fail('INVALID_VERIFICATION_TOKEN', 400);
         }
         return { verified: true };
     }
@@ -396,11 +397,11 @@ export class AuthService {
     async resetPassword(domainId: string, token: unknown, newPassword: unknown): Promise<{ reset: true }> {
         validatePassword(newPassword);
         if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) {
-            throw Object.assign(new Error('INVALID_RESET_TOKEN'), { code: 'INVALID_RESET_TOKEN', status: 400 });
+            fail('INVALID_RESET_TOKEN', 400);
         }
         const now = new Date();
         const claimed = await this.resets.claimToken(this.tokenHash(token), domainId, now);
-        if (!claimed) throw Object.assign(new Error('INVALID_RESET_TOKEN'), { code: 'INVALID_RESET_TOKEN', status: 400 });
+        if (!claimed) fail('INVALID_RESET_TOKEN', 400);
         await this.users.updatePassword(domainId, claimed.uid, await passwordHash(newPassword as string), now);
         await this.revokeUserSessions(domainId, claimed.uid);
         return { reset: true };
@@ -410,7 +411,7 @@ export class AuthService {
         validatePassword(newPassword);
         const account = await this.users.findByUid(domainId, uid);
         if (!account || !(await verifyPassword(currentPassword, String(account.passwordHash || '')))) {
-            throw Object.assign(new Error('INVALID_CREDENTIALS'), { code: 'INVALID_CREDENTIALS', status: 401 });
+            fail('INVALID_CREDENTIALS', 401);
         }
         await this.users.updatePassword(domainId, uid, await passwordHash(newPassword), new Date());
         await this.revokeUserSessions(domainId, uid);
