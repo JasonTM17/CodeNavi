@@ -25,7 +25,6 @@ import {
     skeleton,
     verdictBadge,
     runOutputBlock,
-    setActiveNav,
 } from '../../core/dom.mjs';
 
 import { t, getLocale, MODE_LABELS, RUNTIME_LABELS, errorMessage } from '../../core/i18n.mjs';
@@ -76,13 +75,35 @@ function clampInt(value, min, max, fallback) {
     return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
 }
 
-export async function renderWorkspaceView(main, app, pid) {
-    // R3: light up the Practice nav item for the workspace route.
-    setActiveNav('practice');
-
+export async function renderWorkspaceView(main, app, pid, ctx) {
+    const routeActive = () => !ctx || typeof ctx.isCurrent !== 'function' || ctx.isCurrent();
     const disposers = [];
     const onDispose = (fn) => disposers.push(fn);
     let disposed = false;
+    const live = () => !disposed && routeActive();
+    const relabels = [];
+    const tx = (node, vi, en) => {
+        const apply = () => {
+            node.textContent = t(vi, en);
+        };
+        apply();
+        relabels.push(apply);
+        return node;
+    };
+    const attrTx = (node, name, vi, en) => {
+        const apply = () => {
+            node.setAttribute(name, t(vi, en));
+        };
+        apply();
+        relabels.push(apply);
+        return node;
+    };
+    const onRelabel = (fn) => {
+        fn();
+        relabels.push(fn);
+        return fn;
+    };
+    let refreshView = () => {};
 
     // Outer-scope handles so dispose() can tear everything down (phase-02 contract).
     let timer = null;
@@ -96,8 +117,10 @@ export async function renderWorkspaceView(main, app, pid) {
     let monacoRef = null;
     let editorFacade = null;
     let split = null;
+    let blueprint = null;
 
     async function boot() {
+        if (!live()) return;
         // S1/S2: view-level skeleton while the problem loads, inline error + Retry on failure.
         main.setAttribute('aria-busy', 'true');
         main.replaceChildren(skeleton('workspace'));
@@ -105,7 +128,7 @@ export async function renderWorkspaceView(main, app, pid) {
         try {
             problem = await api(`/problems/${pid}`);
         } catch (e) {
-            if (disposed) return;
+            if (!live()) return;
             main.removeAttribute('aria-busy');
             main.replaceChildren(
                 empty(t('Không tải được đề bài', 'Unable to load this problem'), errorMessage(e)),
@@ -115,7 +138,7 @@ export async function renderWorkspaceView(main, app, pid) {
             );
             return;
         }
-        if (disposed || clientState.sessionInvalid) return;
+        if (!live() || clientState.sessionInvalid) return;
         if (problem.problemId != null && problem.title != null) {
             document.title = `${problem.problemId}. ${problem.title} — CodeNavi`;
         }
@@ -135,15 +158,27 @@ export async function renderWorkspaceView(main, app, pid) {
             runtime,
             t('Ngôn ngữ hoặc hệ SQL', 'Language or SQL engine'),
         );
+        attrTx(runtimeSelect, 'aria-label', 'Ngôn ngữ hoặc hệ SQL', 'Language or SQL engine');
+        let draftStatusState = 'scoped';
         const draftStatus = el('span', {
             class: 'cn-draft-status',
-            text: t('Bản nháp theo tài khoản', 'Draft scoped to your account'),
+            text: '',
         });
+        const applyDraftStatus = () => {
+            draftStatus.textContent =
+                draftStatusState === 'saved'
+                    ? t('Đã lưu bản nháp trên thiết bị', 'Draft saved on this device')
+                    : draftStatusState === 'unavailable'
+                      ? t('Không thể lưu trên thiết bị này', 'Device storage is unavailable')
+                      : t('Bản nháp theo tài khoản', 'Draft scoped to your account');
+        };
+        onRelabel(applyDraftStatus);
         const textarea = el('textarea', {
             class: 'cn-editor',
             spellcheck: false,
             'aria-label': t('Mã nguồn lời giải', 'Solution source'),
         });
+        attrTx(textarea, 'aria-label', 'Mã nguồn lời giải', 'Solution source');
         const monacoHost = el('div', { class: 'cn-monaco', hidden: true });
         const supportsCustom = ['stdin_stdout', 'function', 'class_sequence'].includes(problem.mode);
         const runKind = select(
@@ -154,29 +189,43 @@ export async function renderWorkspaceView(main, app, pid) {
             'samples',
             t('Dữ liệu để chạy', 'Run input selection'),
         );
+        attrTx(runKind, 'aria-label', 'Dữ liệu để chạy', 'Run input selection');
+        onRelabel(() => {
+            if (runKind.options[0]) runKind.options[0].textContent = t('Chạy mẫu', 'Run samples');
+            if (runKind.options[1]) runKind.options[1].textContent = t('Dữ liệu tùy chọn', 'Custom input');
+        });
         const customInput = el('textarea', {
             class: 'cn-input cn-custom-input',
             spellcheck: false,
             'aria-label': t('Dữ liệu tùy chọn', 'Custom input'),
         });
-        const inputHint =
-            problem.mode === 'stdin_stdout'
-                ? t('Nhập nội dung gửi vào stdin.', 'Enter the text to send to stdin.')
-                : problem.mode === 'function'
-                  ? t(
-                        'Nhập mảng đối số dạng JSON, theo cấu trúc của ví dụ.',
-                        'Enter a JSON argument array using the sample format.',
-                    )
-                  : t(
-                        'Nhập JSON có operations và arguments, theo cấu trúc của ví dụ.',
-                        'Enter JSON with operations and arguments using the sample format.',
-                    );
+        attrTx(customInput, 'aria-label', 'Dữ liệu tùy chọn', 'Custom input');
+        const customHintText = () => {
+            const hint =
+                problem.mode === 'stdin_stdout'
+                    ? t('Nhập nội dung gửi vào stdin.', 'Enter the text to send to stdin.')
+                    : problem.mode === 'function'
+                      ? t(
+                            'Nhập mảng đối số dạng JSON, theo cấu trúc của ví dụ.',
+                            'Enter a JSON argument array using the sample format.',
+                        )
+                      : t(
+                            'Nhập JSON có operations và arguments, theo cấu trúc của ví dụ.',
+                            'Enter JSON with operations and arguments using the sample format.',
+                        );
+            return `${hint} ${t('Tối đa 64 KiB. Kết quả chạy này chưa được kiểm tra đúng/sai.', 'Up to 64 KiB. This execution does not check correctness.')}`;
+        };
+        const customPanelLabel = el('label', { htmlFor: 'cn-custom-input' });
+        onRelabel(() => {
+            customPanelLabel.textContent = t('Dữ liệu tùy chọn', 'Custom input');
+        });
+        const customPanelHint = el('p', { class: 'cn-result-meta' });
+        onRelabel(() => {
+            customPanelHint.textContent = customHintText();
+        });
         const customPanel = el('div', { class: 'cn-custom-panel', hidden: true }, [
-            el('label', { htmlFor: 'cn-custom-input', text: t('Dữ liệu tùy chọn', 'Custom input') }),
-            el('p', {
-                class: 'cn-result-meta',
-                text: `${inputHint} ${t('Tối đa 64 KiB. Kết quả chạy này chưa được kiểm tra đúng/sai.', 'Up to 64 KiB. This execution does not check correctness.')}`,
-            }),
+            customPanelLabel,
+            customPanelHint,
             customInput,
         ]);
         customInput.id = 'cn-custom-input';
@@ -196,10 +245,11 @@ export async function renderWorkspaceView(main, app, pid) {
             try {
                 localStorage.setItem(key, value);
                 lastSavedSource = value;
-                draftStatus.textContent = t('Đã lưu bản nháp trên thiết bị', 'Draft saved on this device');
+                draftStatusState = 'saved';
             } catch {
-                draftStatus.textContent = t('Không thể lưu trên thiết bị này', 'Device storage is unavailable');
+                draftStatusState = 'unavailable';
             }
+            applyDraftStatus();
         }
 
         function saveDraft() {
@@ -269,53 +319,67 @@ export async function renderWorkspaceView(main, app, pid) {
         });
         restoreDraft();
 
+        const resultHintText = () =>
+            isSysDesign
+                ? t(
+                      'Chạy mô phỏng kiểm tra sóng tải công khai. Nộp bài chấm cả ẩn tải & tính sao.',
+                      'Run simulates public waves. Submit grades hidden chaos waves and awards stars.',
+                  )
+                : isPattern
+                  ? t(
+                        'Chạy kiểm tra kiểm định AST + Phase A/B. Nộp bài kích hoạt thêm Phase C (OCP Probe).',
+                        'Run checks AST structure + Phase A/B. Submit additionally runs Phase C (OCP Probe).',
+                    )
+                  : t(
+                        'Run kiểm tra mẫu. Submit chấm toàn bộ bộ test.',
+                        'Run checks samples. Submit grades the full test suite.',
+                    );
+        const resultHeading = el('h3');
+        onRelabel(() => {
+            resultHeading.textContent = t('Kết quả', 'Results');
+        });
+        const resultHint = el('p', { id: 'cn-run-submit-hint', class: 'cn-result-meta' });
+        onRelabel(() => {
+            resultHint.textContent = resultHintText();
+        });
         const resultBox = el('div', { class: 'cn-results', 'aria-live': 'polite' }, [
-            el('h3', { text: t('Kết quả', 'Results') }),
-            el('p', {
-                id: 'cn-run-submit-hint',
-                class: 'cn-result-meta',
-                text: isSysDesign
-                    ? t(
-                          'Chạy mô phỏng kiểm tra sóng tải công khai. Nộp bài chấm cả ẩn tải & tính sao.',
-                          'Run simulates public waves. Submit grades hidden chaos waves and awards stars.',
-                      )
-                    : isPattern
-                      ? t(
-                            'Chạy kiểm tra kiểm định AST + Phase A/B. Nộp bài kích hoạt thêm Phase C (OCP Probe).',
-                            'Run checks AST structure + Phase A/B. Submit additionally runs Phase C (OCP Probe).',
-                        )
-                      : t(
-                            'Run kiểm tra mẫu. Submit chấm toàn bộ bộ test.',
-                            'Run checks samples. Submit grades the full test suite.',
-                        ),
-            }),
+            resultHeading,
+            resultHint,
         ]);
 
-        const defaultRunLabel = isSysDesign
-            ? t('▷ Chạy mô phỏng', '▷ Run simulation')
-            : isPattern
-              ? t('▷ Chạy kiểm tra', '▷ Run checks')
-              : t('▷ Chạy mẫu', '▷ Run samples');
+        const defaultRunLabel = () =>
+            isSysDesign
+                ? t('▷ Chạy mô phỏng', '▷ Run simulation')
+                : isPattern
+                  ? t('▷ Chạy kiểm tra', '▷ Run checks')
+                  : t('▷ Chạy mẫu', '▷ Run samples');
 
-        const run = button(defaultRunLabel, () => submit('run'));
-        const submitButton = button(t('Nộp bài →', 'Submit →'), () => submit('submit'), true);
+        const run = button(defaultRunLabel(), () => submit('run'));
+        const submitButton = button('', () => submit('submit'), true);
+        onRelabel(() => {
+            submitButton.textContent = t('Nộp bài →', 'Submit →');
+        });
         // S6: disabled run/submit buttons explain themselves via the hint paragraph.
         run.setAttribute('aria-describedby', 'cn-run-submit-hint');
         submitButton.setAttribute('aria-describedby', 'cn-run-submit-hint');
         run.dataset.action = 'run';
         submitButton.dataset.action = 'submit';
-        const cancel = button(t('Hủy chấm', 'Cancel judging'), async () => {
+        const cancel = button('', async () => {
             if (!current) return;
             const expectedId = current.recordId;
             try {
                 await freshSession(main);
                 const incoming = await api(`/submissions/${expectedId}/cancel`, {});
-                if (disposed || clientState.sessionInvalid || current?.recordId !== expectedId) return;
+                if (!live() || clientState.sessionInvalid || current?.recordId !== expectedId) return;
                 current = applyPolledRecord(current, expectedId, incoming);
                 renderResult();
             } catch (e) {
+                if (!live()) return;
                 notice(errorMessage(e), true);
             }
+        });
+        onRelabel(() => {
+            cancel.textContent = t('Hủy chấm', 'Cancel judging');
         });
         cancel.hidden = true;
 
@@ -332,7 +396,7 @@ export async function renderWorkspaceView(main, app, pid) {
             run.textContent =
                 runKind.value === 'custom'
                     ? t('▷ Chạy tùy chọn', '▷ Run custom input')
-                    : defaultRunLabel;
+                    : defaultRunLabel();
             availability.textContent = !clientState.session?.user
                 ? t('Đăng nhập để chạy và nộp bài.', 'Sign in to run and submit.')
                 : !available()
@@ -385,7 +449,7 @@ export async function renderWorkspaceView(main, app, pid) {
             );
         });
 
-        const reset = button(t('Đặt lại', 'Reset'), () => {
+        const reset = button('', () => {
             if (
                 confirm(
                     t(
@@ -397,6 +461,9 @@ export async function renderWorkspaceView(main, app, pid) {
                 clientState.editor?.setValue(starter());
                 saveDraft();
             }
+        });
+        onRelabel(() => {
+            reset.textContent = t('Đặt lại', 'Reset');
         });
         reset.classList.add('small');
         reset.dataset.action = 'reset';
@@ -434,14 +501,14 @@ export async function renderWorkspaceView(main, app, pid) {
             applyFontSize();
         });
         fontDec.classList.add('small');
-        fontDec.setAttribute('aria-label', t('Giảm cỡ chữ trình soạn thảo', 'Decrease editor font size'));
+        attrTx(fontDec, 'aria-label', 'Giảm cỡ chữ trình soạn thảo', 'Decrease editor font size');
         fontDec.dataset.action = 'editor-font-dec';
         const fontInc = button('A+', () => {
             editorPrefs.fontSize = Math.min(20, editorPrefs.fontSize + 1);
             applyFontSize();
         });
         fontInc.classList.add('small');
-        fontInc.setAttribute('aria-label', t('Tăng cỡ chữ trình soạn thảo', 'Increase editor font size'));
+        attrTx(fontInc, 'aria-label', 'Tăng cỡ chữ trình soạn thảo', 'Increase editor font size');
         fontInc.dataset.action = 'editor-font-inc';
         const zenButton = button('⤢', () => {
             editorPrefs.zen = !editorPrefs.zen;
@@ -449,7 +516,7 @@ export async function renderWorkspaceView(main, app, pid) {
         });
         zenButton.classList.add('small');
         zenButton.setAttribute('aria-pressed', String(editorPrefs.zen));
-        zenButton.setAttribute('aria-label', t('Chế độ zen: soạn thảo toàn chiều cao', 'Zen mode: full-height editor'));
+        attrTx(zenButton, 'aria-label', 'Chế độ zen: soạn thảo toàn chiều cao', 'Zen mode: full-height editor');
         zenButton.dataset.action = 'editor-zen';
         const minimapButton = button('▦', () => {
             editorPrefs.minimap = !editorPrefs.minimap;
@@ -457,7 +524,7 @@ export async function renderWorkspaceView(main, app, pid) {
         });
         minimapButton.classList.add('small');
         minimapButton.setAttribute('aria-pressed', String(editorPrefs.minimap));
-        minimapButton.setAttribute('aria-label', t('Bật/tắt minimap của trình soạn thảo', 'Toggle editor minimap'));
+        attrTx(minimapButton, 'aria-label', 'Bật/tắt minimap của trình soạn thảo', 'Toggle editor minimap');
         minimapButton.dataset.action = 'editor-minimap';
         applyFontSize();
         applyMinimap();
@@ -465,160 +532,216 @@ export async function renderWorkspaceView(main, app, pid) {
         const bookmark = button(problem.bookmarked ? '★' : '☆', async () => {
             try {
                 await freshSession(main);
+                if (!live()) return;
                 const d = await api(`/problems/${pid}/bookmark`, { bookmarked: !problem.bookmarked });
+                if (!live()) return;
                 problem.bookmarked = d.bookmarked;
                 bookmark.textContent = d.bookmarked ? '★' : '☆';
             } catch (e) {
+                if (!live()) return;
                 notice(errorMessage(e), true);
             }
         });
-        bookmark.setAttribute('aria-label', t('Lưu bài tập', 'Bookmark problem'));
+        attrTx(bookmark, 'aria-label', 'Lưu bài tập', 'Bookmark problem');
         bookmark.disabled = !clientState.session?.user;
 
         const locale = getLocale();
+        const problemDescriptionHeading = tx(el('h2'), 'Mô tả', 'Description');
         const tabProblemContent = el('div', { class: 'cn-left-tab-pane' }, [
             tags([MODE_LABELS[problem.mode] || problem.mode, ...(problem.tags || [])]),
-            el('h2', { text: t('Mô tả', 'Description') }),
+            problemDescriptionHeading,
             markdown(problem.statement[locale] || problem.statement.vi),
         ]);
         if (problem.constraints) {
+            const constraintsHeading = tx(el('h3'), 'Giới hạn', 'Constraints');
             tabProblemContent.append(
-                el('h3', { text: t('Giới hạn', 'Constraints') }),
+                constraintsHeading,
                 el('div', { class: 'cn-copy', text: problem.constraints }),
             );
         }
         if (problem.sqlSchema) {
-            tabProblemContent.append(
-                el('h3', { text: t('Lược đồ dữ liệu', 'Database schema') }),
-                pre(problem.sqlSchema),
-            );
+            const schemaHeading = tx(el('h3'), 'Lược đồ dữ liệu', 'Database schema');
+            tabProblemContent.append(schemaHeading, pre(problem.sqlSchema));
         }
-        (problem.samples || []).forEach((s, i) =>
+        (problem.samples || []).forEach((s, i) => {
+            const sampleHeading = tx(el('h3'), `Ví dụ ${i + 1}`, `Example ${i + 1}`);
+            const inputLabel = tx(el('strong'), 'Đầu vào', 'Input');
+            const expectedLabel = tx(el('strong'), 'Kết quả', 'Expected');
             tabProblemContent.append(
                 el('section', { class: 'cn-sample' }, [
-                    el('h3', { text: t(`Ví dụ ${i + 1}`, `Example ${i + 1}`) }),
-                    el('strong', { text: t('Đầu vào', 'Input') }),
+                    sampleHeading,
+                    inputLabel,
                     pre(s.input),
-                    el('strong', { text: t('Kết quả', 'Expected') }),
+                    expectedLabel,
                     pre(s.expected),
                     s.explanation ? el('p', { text: s.explanation }) : null,
                 ]),
-            ),
-        );
+            );
+        });
 
         const tabArchContent = el('div', { class: 'cn-left-tab-pane', hidden: true });
         if (isPattern && problem.designPattern) {
-            tabArchContent.append(createPatternBlueprint(problem, getLocale));
+            blueprint = createPatternBlueprint(problem, getLocale);
+            tabArchContent.append(blueprint);
+            onDispose(() => {
+                blueprint?.dispose?.();
+                blueprint = null;
+            });
         } else if (isSysDesign && problem.systemDesign) {
             const sd = problem.systemDesign;
             const waves = Array.isArray(sd.publicWaves) ? sd.publicWaves : [];
+            const wavesHeading = tx(el('h3'), 'Đợt tải công khai (Public Waves)', 'Public Traffic Waves');
+            const allowedHeading = tx(el('h3'), 'Linh kiện được phép', 'Allowed Components');
             tabArchContent.append(
                 el('h2', { text: sd.worldTitle || 'System Design Blueprint' }),
                 el('p', { class: 'cn-copy', text: sd.scenarioBrief || '' }),
-                el('h3', { text: t('Đợt tải công khai (Public Waves)', 'Public Traffic Waves') }),
-                el('div', { class: 'cn-sd-waves' }, waves.map((w) =>
-                    el('div', { class: 'cn-sample' }, [
+                wavesHeading,
+                el('div', { class: 'cn-sd-waves' }, waves.map((w) => {
+                    const waveMeta = el('p', { class: 'cn-result-meta' });
+                    onRelabel(() => {
+                        waveMeta.textContent = `${w.rps} ${t('RPS', 'RPS')} · ${t('Tĩnh', 'Static')} ${Math.round((w.staticRatio ?? 0) * 100)}% · ${t('Đọc', 'Read')} ${Math.round((w.readRatio ?? 0.85) * 100)}%${w.aiRatio ? ` · ${t('AI', 'AI')} ${Math.round(w.aiRatio * 100)}%` : ''}`;
+                    });
+                    return el('div', { class: 'cn-sample' }, [
                         el('strong', { text: w.title || w.id || 'Wave' }),
-                        el('p', {
-                            class: 'cn-result-meta',
-                            text: `${w.rps} ${t('RPS', 'RPS')} · ${t('Tĩnh', 'Static')} ${Math.round((w.staticRatio ?? 0) * 100)}% · ${t('Đọc', 'Read')} ${Math.round((w.readRatio ?? 0.85) * 100)}%${w.aiRatio ? ` · ${t('AI', 'AI')} ${Math.round(w.aiRatio * 100)}%` : ''}`,
-                        }),
-                    ]),
-                )),
-                el('h3', { text: t('Linh kiện được phép', 'Allowed Components') }),
+                        waveMeta,
+                    ]);
+                })),
+                allowedHeading,
                 tags((sd.allowedComponents || []).map((c) => (typeof c === 'string' ? c : c.type || c.id))),
             );
         } else {
+            const executionHeading = tx(el('h2'), 'Đặc tả thực thi', 'Execution Contract');
+            const executionMeta = el('p', { class: 'cn-result-meta' });
+            onRelabel(() => {
+                executionMeta.textContent = `${t('Chế độ:', 'Mode:')} ${MODE_LABELS[problem.mode] || problem.mode} · ${t('Môi trường:', 'Runtimes:')} ${problem.runtimes.map((r) => RUNTIME_LABELS[r] || r).join(', ')}`;
+            });
             tabArchContent.append(
-                el('h2', { text: t('Đặc tả thực thi', 'Execution Contract') }),
-                el('p', {
-                    class: 'cn-result-meta',
-                    text: `${t('Chế độ:', 'Mode:')} ${MODE_LABELS[problem.mode] || problem.mode} · ${t('Môi trường:', 'Runtimes:')} ${problem.runtimes.map((r) => RUNTIME_LABELS[r] || r).join(', ')}`,
-                }),
+                executionHeading,
+                executionMeta,
                 problem.limits
                     ? pre(problem.limits)
-                    : el('p', { class: 'cn-result-meta', text: t('Giới hạn mặc định.', 'Standard limits.') }),
+                    : tx(el('p', { class: 'cn-result-meta' }), 'Giới hạn mặc định.', 'Standard limits.'),
             );
         }
 
         const tabEditorialContent = el('div', { class: 'cn-left-tab-pane', hidden: true });
         if (problem.editorial?.[locale] || problem.editorial?.vi) {
             tabEditorialContent.append(
-                el('h2', { text: t('Phân tích & Lời giải tham khảo', 'Editorial & Approach') }),
+                tx(el('h2'), 'Phân tích & Lời giải tham khảo', 'Editorial & Approach'),
                 markdown(problem.editorial[locale] || problem.editorial.vi),
             );
         } else if (isPattern && problem.designPattern?.tradeoffs) {
             tabEditorialContent.append(
-                el('h2', { text: t('Hướng dẫn kiến trúc mẫu', 'Pattern Guidance') }),
+                tx(el('h2'), 'Hướng dẫn kiến trúc mẫu', 'Pattern Guidance'),
                 el('p', { class: 'cn-copy', text: problem.designPattern.tradeoffs.whenToUse || '' }),
             );
         } else if (isSysDesign && problem.systemDesign) {
             tabEditorialContent.append(
-                el('h2', { text: t('Chiến lược đạt Gold Budget', 'Gold Budget Strategy') }),
+                tx(el('h2'), 'Chiến lược đạt Gold Budget', 'Gold Budget Strategy'),
                 el('p', { class: 'cn-copy', text: problem.systemDesign.scenarioBrief || '' }),
             );
         } else {
-            tabEditorialContent.append(
-                empty(
-                    t('Chưa mở khóa Editorial', 'Editorial unavailable'),
-                    t('Hãy phân tích ràng buộc và kiểm tra với Run/Submit trước.', 'Analyze constraints and test with Run/Submit.'),
-                ),
+            const editorialEmpty = empty('', '');
+            const [editorialTitle, editorialDesc] = editorialEmpty.children;
+            tx(editorialTitle, 'Chưa mở khóa Editorial', 'Editorial unavailable');
+            tx(
+                editorialDesc,
+                'Hãy phân tích ràng buộc và kiểm tra với Run/Submit trước.',
+                'Analyze constraints and test with Run/Submit before.',
             );
+            tabEditorialContent.append(editorialEmpty);
         }
 
         const tabHistoryContent = el('div', { class: 'cn-left-tab-pane', hidden: true });
         let historyLoaded = false;
+        let inlineHistoryData = null;
 
-        async function loadInlineHistory() {
+        function renderInlineHistory() {
             if (!clientState.session?.user) {
                 tabHistoryContent.replaceChildren(
                     empty(t('Đăng nhập để xem lịch sử', 'Sign in to view history'), ''),
                 );
                 return;
             }
-            tabHistoryContent.replaceChildren(el('p', { class: 'cn-result-meta', text: t('Đang tải…', 'Loading…') }));
+            if (!inlineHistoryData) {
+                tabHistoryContent.replaceChildren(
+                    el('p', { class: 'cn-result-meta', text: t('Đang tải…', 'Loading…') }),
+                );
+                return;
+            }
+            const items = inlineHistoryData;
+            if (!items.length) {
+                tabHistoryContent.replaceChildren(
+                    empty(t('Chưa có bài nộp cho bài này', 'No submissions yet'), ''),
+                );
+                return;
+            }
+            tabHistoryContent.replaceChildren(
+                showTable(
+                    [t('Môi trường', 'Runtime'), t('Chạy/Nộp', 'Run/Submit'), t('Kết quả', 'Verdict')],
+                    items.slice(0, 10).map((r) =>
+                        el('tr', {}, [
+                            el('td', { text: RUNTIME_LABELS[r.runtimeId] || r.runtimeId }),
+                            el('td', {
+                                text: r.purpose === 'run' ? t('Run', 'Run') : t('Submit', 'Submit'),
+                            }),
+                            el('td', {}, [recordBadge(r)]),
+                        ]),
+                    ),
+                ),
+                el('div', { class: 'cn-inline-history-link' }, [
+                    el('a', {
+                        href: `${base}/history?problemId=${pid}`,
+                        class: 'cn-button small',
+                        text: t('Mở toàn bộ lịch sử →', 'Open full history →'),
+                    }),
+                ]),
+            );
+        }
+
+        async function loadInlineHistory() {
+            if (!live()) return;
+            if (!clientState.session?.user) {
+                historyLoaded = false;
+                renderInlineHistory();
+                return;
+            }
+            tabHistoryContent.replaceChildren(
+                el('p', { class: 'cn-result-meta', text: t('Đang tải…', 'Loading…') }),
+            );
             try {
                 const data = await api(`/submissions?problemId=${pid}`);
-                if (disposed || clientState.sessionInvalid) return;
-                const items = data.items || [];
-                if (!items.length) {
-                    tabHistoryContent.replaceChildren(
-                        empty(t('Chưa có bài nộp cho bài này', 'No submissions yet'), ''),
-                    );
-                    return;
-                }
-                tabHistoryContent.replaceChildren(
-                    showTable(
-                        [t('Môi trường', 'Runtime'), t('Chạy/Nộp', 'Run/Submit'), t('Kết quả', 'Verdict')],
-                        items.slice(0, 10).map((r) =>
-                            el('tr', {}, [
-                                el('td', { text: RUNTIME_LABELS[r.runtimeId] || r.runtimeId }),
-                                el('td', {
-                                    text: r.purpose === 'run' ? t('Run', 'Run') : t('Submit', 'Submit'),
-                                }),
-                                el('td', {}, [recordBadge(r)]),
-                            ]),
-                        ),
-                    ),
-                    el('div', { style: 'margin-top:12px' }, [
-                        el('a', {
-                            href: `${base}/history?problemId=${pid}`,
-                            class: 'cn-button small',
-                            text: t('Mở toàn bộ lịch sử →', 'Open full history →'),
-                        }),
-                    ]),
-                );
+                if (!live() || clientState.sessionInvalid) return;
+                inlineHistoryData = data.items || [];
                 historyLoaded = true;
+                renderInlineHistory();
             } catch (e) {
+                if (!live()) return;
                 tabHistoryContent.replaceChildren(el('p', { class: 'cn-result-meta', text: errorMessage(e) }));
             }
         }
 
         const leftTabsMeta = [
-            { id: 'problem', label: t('Đề bài', 'Problem'), pane: tabProblemContent },
-            { id: 'arch', label: t('Kiến trúc / UML', 'Architecture / UML'), pane: tabArchContent },
-            { id: 'editorial', label: t('Lời giải', 'Editorial'), pane: tabEditorialContent },
-            { id: 'history', label: t('Lịch sử', 'History'), pane: tabHistoryContent },
+            {
+                id: 'problem',
+                label: () => t('Đề bài', 'Problem'),
+                pane: tabProblemContent,
+            },
+            {
+                id: 'arch',
+                label: () => t('Kiến trúc / UML', 'Architecture / UML'),
+                pane: tabArchContent,
+            },
+            {
+                id: 'editorial',
+                label: () => t('Lời giải', 'Editorial'),
+                pane: tabEditorialContent,
+            },
+            {
+                id: 'history',
+                label: () => t('Lịch sử', 'History'),
+                pane: tabHistoryContent,
+            },
         ];
         let activeLeftTab = 'problem';
         const leftTabButtons = new Map();
@@ -631,7 +754,7 @@ export async function renderWorkspaceView(main, app, pid) {
                 'aria-selected': String(item.id === activeLeftTab),
                 'data-left-tab': item.id,
                 'data-action': 'switch-left-tab',
-                text: item.label,
+                text: item.label(),
                 onclick: () => {
                     activeLeftTab = item.id;
                     for (const m of leftTabsMeta) {
@@ -643,6 +766,9 @@ export async function renderWorkspaceView(main, app, pid) {
                     }
                     if (activeLeftTab === 'history' && !historyLoaded) loadInlineHistory();
                 },
+            });
+            onRelabel(() => {
+                btn.textContent = item.label();
             });
             leftTabButtons.set(item.id, btn);
             leftTabBar.append(btn);
@@ -656,11 +782,14 @@ export async function renderWorkspaceView(main, app, pid) {
             tabHistoryContent,
         ]);
 
-        const historyLink = el('a', {
-            href: `${base}/history?problemId=${pid}`,
-            class: 'cn-button small',
-            text: t('Lịch sử', 'History'),
-        });
+        const historyLink = tx(
+            el('a', {
+                href: `${base}/history?problemId=${pid}`,
+                class: 'cn-button small',
+            }),
+            'Lịch sử',
+            'History',
+        );
 
         const toolbar = el('div', { class: 'cn-editor-toolbar' }, [
             runtimeSelect,
@@ -672,8 +801,6 @@ export async function renderWorkspaceView(main, app, pid) {
             draftStatus,
             reset,
         ]);
-        // Keep the toolbar from overflowing narrow editor columns (no-overflow gate).
-        toolbar.style.flexWrap = 'wrap';
 
         const editorColumn = el('section', {
             class: 'cn-editor-column',
@@ -687,32 +814,50 @@ export async function renderWorkspaceView(main, app, pid) {
             el('div', { class: 'cn-runbar' }, [availability, run, submitButton, cancel]),
             resultBox,
         ]);
+        attrTx(editorColumn, 'aria-label', 'Trình soạn thảo', 'Editor');
         const panels = el('div', { class: `cn-workspace${isSysDesign ? ' sysdesign' : ''}`, 'data-panel': 'statement' }, [
             statement,
             editorColumn,
         ]);
-        const tabStatement = button(t('Đề bài', 'Problem'), () => {
+        const tabStatement = button('', () => {
             panels.dataset.panel = 'statement';
         });
-        const tabEditor = button(
-            isSysDesign ? t('Sơ đồ kiến trúc', 'Architecture Canvas') : t('Soạn lời giải', 'Code'),
-            () => {
-                panels.dataset.panel = 'editor';
-                clientState.editor?.layout?.();
-            },
+        tx(tabStatement, 'Đề bài', 'Problem');
+        const tabEditor = button('', () => {
+            panels.dataset.panel = 'editor';
+            clientState.editor?.layout?.();
+        });
+        onRelabel(() => {
+            tabEditor.textContent = isSysDesign
+                ? t('Sơ đồ kiến trúc', 'Architecture Canvas')
+                : t('Soạn lời giải', 'Code');
+        });
+        const backLink = tx(
+            el('a', {
+                href: base,
+                class: 'cn-back',
+            }),
+            '← Ngân hàng bài tập',
+            '← Problem catalog',
         );
+        const difficultyNode = difficulty(problem.difficulty);
+        onRelabel(() => {
+            difficultyNode.textContent =
+                {
+                    easy: t('Cơ bản', 'Easy'),
+                    medium: t('Trung bình', 'Medium'),
+                    hard: t('Nâng cao', 'Hard'),
+                }[problem.difficulty] || problem.difficulty;
+        });
 
+        if (!live()) return;
         main.replaceChildren(
             el('header', { class: 'cn-work-header' }, [
                 el('div', {}, [
-                    el('a', {
-                        href: base,
-                        class: 'cn-back',
-                        text: t('← Ngân hàng bài tập', '← Problem catalog'),
-                    }),
+                    backLink,
                     el('div', { class: 'cn-title-row' }, [
                         el('h1', { text: `${problem.problemId}. ${problem.title}` }),
-                        difficulty(problem.difficulty),
+                        difficultyNode,
                         isSysDesign && problem.bestStars > 0
                             ? el('span', { class: 'cn-star-pill earned', text: starGlyphs(problem.bestStars) })
                             : null,
@@ -724,6 +869,15 @@ export async function renderWorkspaceView(main, app, pid) {
             panels,
         );
         main.removeAttribute('aria-busy');
+
+        refreshView = () => {
+            for (const apply of relabels) apply();
+            setAvailability();
+            if (historyLoaded && inlineHistoryData) renderInlineHistory();
+            else if (activeLeftTab === 'history' && !clientState.session?.user) renderInlineHistory();
+            if (current) renderResult();
+            split?.refresh?.();
+        };
 
         // Idea 2: persisted draggable split pane between statement and editor.
         split = createSplitPane({
@@ -786,7 +940,7 @@ export async function renderWorkspaceView(main, app, pid) {
         if (!isSysDesign && window.HydroExports?.loadMonaco) {
             try {
                 const { monaco } = await window.HydroExports.loadMonaco([]);
-                if (disposed || clientState.sessionInvalid) return;
+                if (!live() || clientState.sessionInvalid) return;
                 const value = clientState.editor.getValue();
                 monacoHost.hidden = false;
                 textarea.hidden = true;
@@ -821,7 +975,7 @@ export async function renderWorkspaceView(main, app, pid) {
         }
 
         async function submit(purpose) {
-            if (disposed || sending || !available() || (purpose === 'run' && !runAvailable())) return;
+            if (!live() || sending || !available() || (purpose === 'run' && !runAvailable())) return;
             sending = true;
             run.disabled = true;
             submitButton.disabled = true;
@@ -829,6 +983,7 @@ export async function renderWorkspaceView(main, app, pid) {
 
             try {
                 await freshSession(main);
+                if (!live()) return;
                 const source = clientState.editor.getValue();
                 if (isSysDesign) {
                     try {
@@ -854,16 +1009,17 @@ export async function renderWorkspaceView(main, app, pid) {
                 }
                 body.idempotencyKey = pendingOperation.key;
                 current = await api(purpose === 'run' ? '/runs' : '/submissions', body);
-                if (disposed || clientState.sessionInvalid) return;
+                if (!live() || clientState.sessionInvalid) return;
                 pendingOperation = null;
                 historyLoaded = false;
                 renderResult();
                 schedulePoll(0);
             } catch (e) {
+                if (!live()) return;
                 notice(errorMessage(e), true);
             } finally {
                 sending = false;
-                setAvailability();
+                if (live()) setAvailability();
             }
         }
 
@@ -882,23 +1038,12 @@ export async function renderWorkspaceView(main, app, pid) {
         function renderStepper() {
             const idx = stepIndexOf(current.lifecycle);
             const ol = el('ol', { class: 'cn-stepper', 'aria-label': t('Tiến trình chấm bài', 'Judging progress') });
-            ol.style.cssText =
-                'display:flex; flex-wrap:wrap; gap:6px; list-style:none; margin:0 0 12px; padding:0;';
             STEPPER_STEPS.forEach((step, i) => {
                 const active = i === idx;
                 const done = i < idx;
                 const li = el('li', { text: `${i + 1}. ${step.label()}` });
                 li.dataset.step = done ? 'done' : active ? 'active' : 'todo';
                 if (active) li.setAttribute('aria-current', 'step');
-                li.style.cssText = [
-                    'font-size:11px',
-                    'font-weight:700',
-                    'padding:2px 10px',
-                    'border-radius:999px',
-                    'border:1px solid var(--line)',
-                    `color:${done ? 'var(--ok)' : active ? 'var(--accent)' : 'var(--muted)'}`,
-                    `background:${done ? 'var(--ok-soft)' : active ? 'var(--soft)' : 'transparent'}`,
-                ].join(';');
                 // Entrance animation, disabled under prefers-reduced-motion (A13).
                 if (active && idx < 2 && lastStepIndex !== idx && !reducedMotion()) {
                     li.animate(
@@ -1086,22 +1231,22 @@ export async function renderWorkspaceView(main, app, pid) {
 
         function schedulePoll(delay) {
             clearTimeout(timer);
-            if (disposed || clientState.sessionInvalid || !current || ['finished', 'canceled'].includes(current.lifecycle)) {
+            if (!live() || clientState.sessionInvalid || !current || ['finished', 'canceled'].includes(current.lifecycle)) {
                 return;
             }
             const expectedId = current.recordId;
             timer = setTimeout(async () => {
-                if (disposed) return;
+                if (!live()) return;
                 try {
                     await freshSession(main);
                     const incoming = await api(`/submissions/${expectedId}`);
-                    if (disposed || clientState.sessionInvalid || current?.recordId !== expectedId) return;
+                    if (!live() || clientState.sessionInvalid || current?.recordId !== expectedId) return;
                     current = applyPolledRecord(current, expectedId, incoming);
                     lost = 0;
                     renderResult();
                     schedulePoll(800);
                 } catch (e) {
-                    if (disposed) return;
+                    if (!live()) return;
                     if (e.code === 'SESSION_CHANGED') {
                         pendingOperation = null;
                         notice(errorMessage(e), true);
@@ -1122,10 +1267,10 @@ export async function renderWorkspaceView(main, app, pid) {
         // L1: resume-after-reload — attach to the latest non-finished submission
         // for this problem and keep polling it (800ms + backoff, unchanged).
         async function resumePendingSubmission() {
-            if (!clientState.session?.user || clientState.sessionInvalid) return;
+            if (!live() || !clientState.session?.user || clientState.sessionInvalid) return;
             try {
                 const data = await api(`/submissions?problemId=${pid}`);
-                if (disposed || clientState.sessionInvalid) return;
+                if (!live() || clientState.sessionInvalid) return;
                 const pending = (data.items || []).find(
                     (r) => r && !['finished', 'canceled'].includes(r.lifecycle),
                 );
@@ -1144,6 +1289,10 @@ export async function renderWorkspaceView(main, app, pid) {
     await boot();
 
     return {
+        refresh() {
+            if (!live()) return;
+            refreshView();
+        },
         dispose() {
             if (disposed) return;
             disposed = true;

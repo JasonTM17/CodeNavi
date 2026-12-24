@@ -1,10 +1,21 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PATTERN_RUNTIMES } from '../../packages/judge-patterns/src/types.ts';
+import {
+    assertCertificateFragmentPath,
+    buildComposeEnvironment,
+    CERTIFICATE_FRAGMENT_NAME,
+    isProtectedEnvPath,
+    mergeEnvFragment,
+    parseEnvText,
+    readCertificateFragment,
+    writeCertificateFragment,
+} from '../../infra/scripts/lib/local-env.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
@@ -34,6 +45,77 @@ test('algorithm and pattern certification use current workspace links and projec
     assert.match(algorithm, /CODENAVI_GOJUDGE_EVIDENCE_SHA256: evidenceDigest/);
     assert.match(pattern, /CODENAVI_PATTERN_ATTESTATION: '\/run\/codenavi-certificates\/pattern-evidence\.json'/);
     assert.match(pattern, /CODENAVI_PATTERN_EVIDENCE_SHA256: evidenceDigest/);
+});
+
+test('certification scripts write a merged certificate fragment without rewriting protected .env files', () => {
+    assert.equal(CERTIFICATE_FRAGMENT_NAME, 'local-certification.fragment');
+    assert.doesNotMatch(CERTIFICATE_FRAGMENT_NAME, /^\.env/);
+    for (const [name, script] of [['algorithm', algorithm], ['pattern', pattern], ['sql', sql]]) {
+        assert.match(script, /CERTIFICATE_FRAGMENT_NAME/, `${name}: shared fragment name`);
+        assert.match(script, /writeCertificateFragment\(fragmentPath, updates\)/, `${name}: fragment writer`);
+        assert.match(script, /buildComposeEnvironment\(process\.env,/, `${name}: process env for Compose`);
+        assert.match(script, /env: composeEnv/, `${name}: Compose invocation receives certificate env`);
+        assert.doesNotMatch(script, /writeFile\s*\(\s*envPath/, `${name}: must never overwrite .env`);
+        assert.doesNotMatch(script, /writeFile\s*\([^)]*['"]\.env/, `${name}: must never target a .env file`);
+        assert.ok(!script.includes('writeFile(envPath'), `${name}: must not write envPath`);
+    }
+});
+
+test('local env helper merges certificate fragments atomically and refuses protected .env targets', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'codenavi-certificate-fragment-'));
+    try {
+        assert.equal(isProtectedEnvPath(join(dir, '.env')), true);
+        assert.equal(isProtectedEnvPath(join(dir, '.env.local')), true);
+        assert.equal(isProtectedEnvPath(join(dir, CERTIFICATE_FRAGMENT_NAME)), false);
+        assert.throws(() => assertCertificateFragmentPath(join(dir, '.env')), /protected environment file/i);
+        await assert.rejects(() => writeCertificateFragment(join(dir, '.env'), { CODENAVI_SOURCE_COMMIT: 'a'.repeat(40) }), /protected environment file/i);
+        await assert.rejects(() => writeCertificateFragment(join(dir, '.env.local'), { CODENAVI_SOURCE_COMMIT: 'a'.repeat(40) }), /protected environment file/i);
+        assert.equal(existsSync(join(dir, '.env')), false);
+        assert.equal(existsSync(join(dir, '.env.local')), false);
+
+        const untouchedFixture = join(dir, 'existing-env.fixture');
+        const untouchedBytes = 'COMPOSE_PROJECT_NAME=fixture\n';
+        writeFileSync(untouchedFixture, untouchedBytes, { mode: 0o600 });
+
+        assert.equal(
+            mergeEnvFragment('KEEP=one\nOVERRIDE=old\n', { OVERRIDE: 'new', ADDED: 'two' }),
+            'ADDED=two\nKEEP=one\nOVERRIDE=new\n',
+        );
+        assert.deepEqual(
+            parseEnvText('# comment\nQUOTED="x y"\nSINGLE=\'z\'\nEMPTY=\n'),
+            { QUOTED: 'x y', SINGLE: 'z', EMPTY: '' },
+        );
+        assert.deepEqual(
+            buildComposeEnvironment({ BASE: 'base', OVERRIDE: 'shell' }, 'FROM_FRAGMENT=yes\nOVERRIDE=fragment\n', { EXTRA: 'cert' }),
+            { BASE: 'base', OVERRIDE: 'fragment', FROM_FRAGMENT: 'yes', EXTRA: 'cert' },
+        );
+
+        const fragmentPath = join(dir, 'nested', CERTIFICATE_FRAGMENT_NAME);
+        const first = await writeCertificateFragment(fragmentPath, {
+            CODENAVI_SOURCE_COMMIT: 'a'.repeat(40),
+            CODENAVI_SQL_CERT: '/run/codenavi-certificates/sql-evidence.json',
+        });
+        assert.deepEqual(first.values, {
+            CODENAVI_SOURCE_COMMIT: 'a'.repeat(40),
+            CODENAVI_SQL_CERT: '/run/codenavi-certificates/sql-evidence.json',
+        });
+        const second = await writeCertificateFragment(fragmentPath, {
+            CODENAVI_PATTERN_ATTESTATION: '/run/codenavi-certificates/pattern-evidence.json',
+            CODENAVI_SOURCE_COMMIT: 'b'.repeat(40),
+        });
+        assert.deepEqual(second.values, {
+            CODENAVI_PATTERN_ATTESTATION: '/run/codenavi-certificates/pattern-evidence.json',
+            CODENAVI_SOURCE_COMMIT: 'b'.repeat(40),
+            CODENAVI_SQL_CERT: '/run/codenavi-certificates/sql-evidence.json',
+        });
+        assert.equal(await readCertificateFragment(fragmentPath), second.text);
+        assert.deepEqual(readdirSync(join(dir, 'nested')), [CERTIFICATE_FRAGMENT_NAME]);
+        if (process.platform !== 'win32') assert.equal(statSync(fragmentPath).mode & 0o777, 0o600);
+        await assert.rejects(() => writeCertificateFragment(fragmentPath, { CODENAVI_BAD: 'line1\nline2' }), /single line/);
+        assert.equal(readFileSync(untouchedFixture, 'utf8'), untouchedBytes);
+    } finally {
+        rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    }
 });
 
 test('SQL certification keeps host-matching bind mounts, current content paths and verified source evidence', () => {

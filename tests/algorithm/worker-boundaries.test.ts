@@ -1,13 +1,46 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import * as algorithmExecutor from '../../apps/api/src/executors/algorithm-executor.ts';
 import {
     GoJudgeClient,
     createAlgorithmExecutor,
     validateRuntimeAttestation,
 } from '../../apps/api/src/executors/algorithm-executor.ts';
+import { createDevLocalAlgorithmPort, DEV_ALGORITHM_DIGEST } from '../../apps/api/src/executors/dev-local-sandbox.ts';
+import { validateRuntimeAttestation as validateAttestationModule } from '../../apps/api/src/executors/executor-attestation.ts';
+import { GoJudgeClient as GoJudgeClientModule } from '../../apps/api/src/executors/gojudge-client.ts';
+import {
+    SandboxCleanupUnconfirmedError,
+    SandboxExecutionError,
+} from '../../apps/api/src/executors/sandbox-contract.ts';
 import { RUNTIMES } from '../../packages/judge-algorithm/src/index.ts';
 import type { HarnessPlan } from '../../packages/judge-algorithm/src/index.ts';
+
+test('executor orchestration delegates to bounded transport, sandbox and attestation modules', () => {
+    assert.equal(algorithmExecutor.GoJudgeClient, GoJudgeClientModule);
+    assert.equal(algorithmExecutor.validateRuntimeAttestation, validateAttestationModule);
+    assert.equal(algorithmExecutor.createDevLocalAlgorithmPort, createDevLocalAlgorithmPort);
+    assert.equal(algorithmExecutor.DEV_ALGORITHM_DIGEST, DEV_ALGORITHM_DIGEST);
+    assert.equal(algorithmExecutor.SandboxCleanupUnconfirmedError, SandboxCleanupUnconfirmedError);
+    assert.equal(algorithmExecutor.SandboxExecutionError, SandboxExecutionError);
+    assert.equal(typeof algorithmExecutor.createAlgorithmExecutor, 'function');
+    assert.equal(typeof algorithmExecutor.registerAlgorithmExecutors, 'function');
+
+    const source = readFileSync(
+        new URL('../../apps/api/src/executors/algorithm-executor.ts', import.meta.url),
+        'utf8',
+    );
+    assert.equal(source.includes('class GoJudgeClient'), false, 'GoJudgeClient must live in its transport module');
+    assert.equal(source.includes('function execLocalChild'), false, 'dev-local process code must live in its sandbox module');
+    assert.equal(
+        source.includes('function validateRuntimeAttestation'),
+        false,
+        'attestation validation must live in the shared attestation module',
+    );
+    assert.ok(source.split('\n').length < 450, 'algorithm-executor.ts must remain a bounded orchestrator');
+});
 
 const limits = { cpuMs: 1000, wallMs: 3000, memoryMb: 256, pids: 32, outputBytes: 1024, compileMs: 5000, maxSourceBytes: 262144 };
 

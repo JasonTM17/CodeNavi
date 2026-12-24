@@ -7,7 +7,6 @@ import {
     markdown,
     select,
     formatDateTime,
-    setActiveNav,
     skeleton,
     selfCleaningInterval,
 } from '../../core/dom.mjs';
@@ -42,20 +41,16 @@ function codeLabel(code) {
     return label ? label() : String(code || '');
 }
 
-// L1/L2: every interval a view starts is registered here; dispose() (router) and
-// every re-render of the same view stop the previous ones, so in-place routing can
-// never leave a stale scoreboard poll or countdown running.
-let viewStops = [];
-
-function stopViewTimers() {
-    for (const stop of viewStops) {
+// L1/L2: every interval a view starts is registered on that view's own stop
+// list, so a stale view disposal can never cancel the live view's timers.
+function stopStops(stops) {
+    for (const stop of stops.splice(0)) {
         try {
             stop();
         } catch {
             /* already stopped */
         }
     }
-    viewStops = [];
 }
 
 function prefersReducedMotion() {
@@ -86,10 +81,7 @@ function closeCreationModal() {
 function openCreationModal({ form, opener, firstField }) {
     closeCreationModal();
     const backdrop = el('div', {
-        class: 'cn-modal-backdrop',
-        style:
-            'position:fixed;inset:0;z-index:60;display:flex;align-items:flex-start;justify-content:center;' +
-            'padding:clamp(16px,4vh,48px) 16px;overflow:auto;background:color-mix(in srgb, var(--bg-page) 55%, transparent);',
+        class: 'cn-overlay cn-modal-backdrop',
         onclick: (event) => {
             if (event.target === backdrop) closeCreationModal();
         },
@@ -97,22 +89,16 @@ function openCreationModal({ form, opener, firstField }) {
     const dialog = el(
         'div',
         {
-            class: 'cn-modal',
+            class: 'cn-modal cn-contest-modal',
             role: 'dialog',
             'aria-modal': 'true',
             'aria-label': t('Tạo contest ACM mới', 'Create a new ACM contest'),
-            style:
-                'width:min(760px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--panel);color:var(--text);' +
-                'border:1px solid var(--line);border-radius:var(--radius-xl);padding:var(--space-5);box-shadow:var(--shadow-3);',
         },
         [
-            el('div', {
-                class: 'cn-modal-header',
-                style: 'display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);margin-bottom:var(--space-4);',
-            }, [
+            el('div', { class: 'cn-modal-head cn-contest-modal-head' }, [
                 el('h2', {
+                    class: 'cn-modal-title',
                     text: t('Tạo contest ACM mới', 'Create a new ACM contest'),
-                    style: 'margin:0;font-size:var(--text-2xl);font-weight:var(--w-700);',
                 }),
                 el('button', {
                     type: 'button',
@@ -157,9 +143,6 @@ function openCreationModal({ form, opener, firstField }) {
     firstField.focus();
 }
 
-const FIELD_ERROR_STYLE =
-    'margin:0;color:var(--danger);font-size:var(--text-sm);font-weight:var(--w-600);';
-
 function creationPanel(onCreated) {
     const title = el('input', { class: 'cn-input', type: 'text', required: true, maxlength: 200 });
     const problemIds = el('input', {
@@ -199,7 +182,6 @@ function creationPanel(onCreated) {
             id: `cn-contest-error-${key}`,
             role: 'alert',
             hidden: true,
-            style: FIELD_ERROR_STYLE,
         });
         const wrap = el('div', { class: 'cn-contest-field' }, [
             el('label', { class: 'cn-field' }, [el('span', { text: labelText }), input]),
@@ -323,23 +305,26 @@ function creationPanel(onCreated) {
     return el('details', { class: 'cn-contest-create' }, [summary]);
 }
 
-export async function renderContestListView(main) {
-    setActiveNav('contests');
+export async function renderContestListView(main, ctx) {
+    const routeActive = () => !ctx || typeof ctx.isCurrent !== 'function' || ctx.isCurrent();
+    if (!routeActive()) return { dispose() {} };
     closeCreationModal(); // idempotent re-render: never a second modal/listener
     main.replaceChildren(skeleton('table'));
     let data;
     try {
         data = await api('/contests');
     } catch (error) {
+        if (!routeActive()) return { dispose() {} };
         // S1: inline empty + Retry instead of a misleading generic boot error
         main.replaceChildren(
             empty(t('Không tải được danh sách contest', 'Could not load contests'), errorMessage(error)),
             button(t('Thử lại', 'Retry'), () => {
-                renderContestListView(main);
+                renderContestListView(main, ctx);
             }),
         );
         return { dispose: () => closeCreationModal() };
     }
+    if (!routeActive()) return { dispose() {} };
     const section = el('section', { class: 'cn-contest-section' }, [
         el('h1', { text: t('Contest lập trình', 'Programming contests') }),
     ]);
@@ -474,7 +459,7 @@ function durationText(ms) {
     return `${minutes}m`;
 }
 
-function contestCountdown(detail) {
+function contestCountdown(detail, stops) {
     const node = el('span', { class: 'cn-countdown' });
     let lastText = null;
     const update = () => {
@@ -496,7 +481,7 @@ function contestCountdown(detail) {
         }
     };
     update();
-    viewStops.push(selfCleaningInterval(update, 1000, node));
+    stops.push(selfCleaningInterval(update, 1000, node));
     return node;
 }
 
@@ -511,14 +496,13 @@ function freezeNotice(board) {
     });
 }
 
-function windowProgress(detail) {
+function windowProgress(detail, stops) {
     const starts = +new Date(detail.startAt);
     const ends = +new Date(detail.endAt);
     const bar = el('progress', {
         class: 'cn-contest-progress',
         max: 100,
         value: 0,
-        style: 'width:100%;max-width:100%;accent-color:var(--accent);',
         'aria-label': t('Tiến độ thời gian của contest', 'Contest time progress'),
     });
     const text = el('span', { class: 'cn-contest-progress-text', text: '' });
@@ -536,7 +520,7 @@ function windowProgress(detail) {
         }
     };
     update();
-    viewStops.push(selfCleaningInterval(update, 1000, bar));
+    stops.push(selfCleaningInterval(update, 1000, bar));
     return el('div', { class: 'cn-contest-progress-wrap' }, [
         el('p', { class: 'cn-result-meta', text: t('Tiến độ thời gian', 'Time progress') }),
         bar,
@@ -608,7 +592,7 @@ function lobbyTabs(panels) {
     return { tablist, panelNodes };
 }
 
-function clarificationCard(item, canManage, contestId, main) {
+function clarificationCard(item, canManage, contestId, rerender) {
     const children = [
         el('div', { class: 'cn-clarification-meta' }, [
             el('span', {
@@ -642,7 +626,7 @@ function clarificationCard(item, canManage, contestId, main) {
                 try {
                     await api(`/contests/${contestId}/clarifications/${item._id}/answer`, { answer: answer.value });
                     notice(t('Đã gửi câu trả lời.', 'Answer published.'));
-                    await renderContestDetailView(main, contestId);
+                    await rerender();
                 } catch (error) {
                     submitAnswer.disabled = false;
                     notice(errorMessage(error), true);
@@ -656,7 +640,7 @@ function clarificationCard(item, canManage, contestId, main) {
     return el('article', { class: 'cn-clarification-card' }, children);
 }
 
-function clarificationsPanel(contestId, data, main) {
+function clarificationsPanel(contestId, data, rerender) {
     const section = el('section', { class: 'cn-clarifications' }, [
         el('h2', { text: t('Clarifications', 'Clarifications') }),
         el('p', {
@@ -696,7 +680,7 @@ function clarificationsPanel(contestId, data, main) {
                         kind: data.canManage ? kind.value : 'question',
                     });
                     notice(t('Đã gửi clarification.', 'Clarification published.'));
-                    await renderContestDetailView(main, contestId);
+                    await rerender();
                 } catch (error) {
                     submitClarification.disabled = false;
                     notice(errorMessage(error), true);
@@ -716,16 +700,32 @@ function clarificationsPanel(contestId, data, main) {
         ));
     } else {
         section.append(el('div', { class: 'cn-clarification-list' },
-            data.items.map((item) => clarificationCard(item, data.canManage, contestId, main))));
+            data.items.map((item) => clarificationCard(item, data.canManage, contestId, rerender))));
     }
     return section;
 }
 
-export async function renderContestDetailView(main, contestId) {
-    setActiveNav('contests');
-    // L2: a re-render in place (register/clarification/locale) must kill the
-    // previous countdown + scoreboard poll before starting new ones.
-    stopViewTimers();
+export async function renderContestDetailView(
+    main,
+    contestId,
+    ctx,
+    lifecycle = { disposed: false, stops: [] },
+) {
+    const routeActive = () => !ctx || typeof ctx.isCurrent !== 'function' || ctx.isCurrent();
+    if (lifecycle.disposed || !routeActive()) return { dispose() {} };
+    const stops = [];
+    lifecycle.stops = stops;
+    let disposed = false;
+    const live = () => !disposed && !lifecycle.disposed && routeActive();
+    const stopOwn = () => {
+        disposed = true;
+        stopStops(lifecycle.stops);
+    };
+    const rerender = () => {
+        if (!live()) return Promise.resolve();
+        stopStops(lifecycle.stops);
+        return renderContestDetailView(main, contestId, ctx, lifecycle);
+    };
     main.replaceChildren(skeleton('block'));
     let detail;
     let board;
@@ -737,15 +737,22 @@ export async function renderContestDetailView(main, contestId) {
             api(`/contests/${contestId}/clarifications`),
         ]);
     } catch (error) {
+        if (!live()) return { dispose: stopOwn };
         // S1: inline empty + Retry
         main.replaceChildren(
             empty(t('Không tải được contest', 'Could not load the contest'), errorMessage(error)),
             button(t('Thử lại', 'Retry'), () => {
-                renderContestDetailView(main, contestId);
+                renderContestDetailView(main, contestId, ctx, lifecycle);
             }),
         );
-        return { dispose: stopViewTimers };
+        return {
+            dispose() {
+                lifecycle.disposed = true;
+                stopOwn();
+            },
+        };
     }
+    if (!live()) return { dispose: stopOwn };
     document.title = `${detail.title} — CodeNavi`;
     const section = el('section', { class: 'cn-contest-section' });
     // R6: back link to the contest list (in-place routed)
@@ -761,9 +768,11 @@ export async function renderContestDetailView(main, contestId) {
             try {
                 await freshSession(main);
                 await api(`/contests/${contestId}/register`, {});
+                if (!live()) return;
                 notice(t('Bạn đã đăng ký contest.', 'You are registered.'));
-                await renderContestDetailView(main, contestId);
+                await rerender();
             } catch (error) {
+                if (!live()) return;
                 notice(errorMessage(error), true);
                 register.disabled = false;
             }
@@ -780,9 +789,11 @@ export async function renderContestDetailView(main, contestId) {
         actions.append(button(t('Lưu trữ contest', 'Archive contest'), async () => {
             try {
                 await api(`/contests/${contestId}/archive`, {});
+                if (!live()) return;
                 notice(t('Contest đã được lưu trữ.', 'Contest archived.'));
                 location.href = `${base}/contests`;
             } catch (error) {
+                if (!live()) return;
                 notice(errorMessage(error), true);
             }
         }));
@@ -801,7 +812,7 @@ export async function renderContestDetailView(main, contestId) {
                 el('span', { text: `${formatDateTime(detail.startAt)} → ${formatDateTime(detail.endAt)}` }),
                 participantNode,
                 el('span', { text: t(`Phạt ${detail.penaltyMinutes} phút/lượt sai`, `${detail.penaltyMinutes} penalty minutes per wrong try`) }),
-                contestCountdown(detail),
+                contestCountdown(detail, stops),
             ]),
         ]),
         actions,
@@ -809,7 +820,7 @@ export async function renderContestDetailView(main, contestId) {
     const overviewNode = el('div', {}, [
         hero,
         ...(detail.description ? [markdown(detail.description)] : []),
-        windowProgress(detail),
+        windowProgress(detail, stops),
     ]);
     const problemsNode = el('div', {}, [
         el('h2', { text: t('Bài thi', 'Contest problems') }),
@@ -822,7 +833,7 @@ export async function renderContestDetailView(main, contestId) {
         el('h2', { text: t('Bảng điểm', 'Scoreboard') }),
         scoreboardHost,
     ]);
-    const clarificationsNode = clarificationsPanel(contestId, clarifications, main);
+    const clarificationsNode = clarificationsPanel(contestId, clarifications, rerender);
 
     const tabs = lobbyTabs([
         { id: 'overview', label: t('Tổng quan', 'Overview'), node: overviewNode },
@@ -832,22 +843,23 @@ export async function renderContestDetailView(main, contestId) {
     ]);
     section.append(tabs.tablist, ...tabs.panelNodes);
 
+    if (!live()) return { dispose: stopOwn };
     main.replaceChildren(section);
     if (detail.state === 'running' || detail.state === 'upcoming') {
-        viewStops.push(selfCleaningInterval(async () => {
-            if (document.hidden) return;
+        stops.push(selfCleaningInterval(async () => {
+            if (document.hidden || !live()) return;
             try {
                 const [freshDetail, next] = await Promise.all([
                     api(`/contests/${contestId}`),
                     api(`/contests/${contestId}/scoreboard`),
                 ]);
-                if (!scoreboardHost.isConnected) return;
+                if (!live() || !scoreboardHost.isConnected) return;
                 if (
                     freshDetail.state !== detail.state ||
                     freshDetail.registered !== detail.registered ||
                     freshDetail.canManage !== detail.canManage
                 ) {
-                    await renderContestDetailView(main, contestId);
+                    await rerender();
                     return;
                 }
                 participantNode.textContent = t(
@@ -861,5 +873,10 @@ export async function renderContestDetailView(main, contestId) {
             }
         }, 20000, scoreboardHost));
     }
-    return { dispose: stopViewTimers };
+    return {
+        dispose() {
+            lifecycle.disposed = true;
+            stopOwn();
+        },
+    };
 }

@@ -40,15 +40,24 @@ Thứ tự trên là một phần của public behavior. Không được dồn t
 
 | Thư mục | Owner và phạm vi |
 | --- | --- |
-| `design-system/tokens/primitives.css` | Primitive scale trên `:root`: radius, spacing, type, weight, motion, layout/z, focus ring, data-viz và UML token. |
-| `design-system/tokens/themes.css` | Page backdrop, light/dark semantic palette và các token theme của `.cn-app`. |
-| `design-system/tokens/skins.css` | Semantic skin aliases cho trục `data-skin` (Soft/Sketch), orthogonal với light/dark theme; chỉ override alias ngữ nghĩa, không đổi primitive palette. |
-| `design-system/tokens/base.css` | Base/reset/accessibility dùng chung: box sizing, font inheritance, disabled, focus-visible, hidden, tabular numerals và reduced-motion. |
+| `design-system/tokens/primitives.css` | Primitive scale trên `:root`: radius, spacing, type, weight, motion, layout/z, focus ring, data-viz và UML token mặc định (light). |
+| `design-system/tokens/themes.css` | Ownership của theme: `:root` giữ page backdrop light `--bg-page` (dark override trên `html[data-theme='dark'] body` / `body:has(.cn-app[data-theme='dark'])`), light/dark semantic palette của `.cn-app`, `--backdrop`, shadow theme tokens và dark data-viz/UML override. |
+| `design-system/tokens/skins.css` | Semantic skin aliases cho trục `data-skin` (Soft/Sketch), orthogonal với light/dark theme; Soft là bộ mặc định trên `.cn-app`, Sketch override đủ cùng tập key, không có block Soft trùng lặp và không đổi primitive palette. |
+| `design-system/tokens/base.css` | Base/reset/accessibility dùng chung: body reset (`margin: 0; min-height: 100vh`), box sizing, font inheritance, disabled cho button/input/select/textarea/`aria-disabled`, skip link, focus-visible, hidden, tabular numerals và reduced-motion. Đây là nơi duy nhất được phép dùng `!important` (disabled override và reduced-motion). |
 | `design-system/components/` | Rule dùng chung cho shell, catalog, workspace, overlay/modal, command palette, shortcut map, onboarding, loading feedback và auth. |
 | `design-system/features/` | Rule thuộc một feature: System Design Crash Lab, Design Pattern Studio, contest, leaderboard và game campaign. |
 | `design-system/responsive/` | Media query theo đúng vị trí cascade ban đầu của layout, overlay, studio, contest/leaderboard và game. |
 
 Primitive token không được import component/feature rule. Component dùng token hiện có thay vì tạo một palette riêng; feature rule chỉ nên phụ thuộc token và shared component contract, không tạo một Design System song song.
+
+## Token và accessibility invariants
+
+- `index.html` không chứa `<style>` inline; body reset nằm trong `tokens/base.css`. Skip link `.cn-skip` nằm trong `.cn-app` để dùng token scope, ẩn trước khi nhận focus, hiện rõ với target tối thiểu 44px và focus ring khi focus/focus-visible; `href="#cn-main"` trỏ tới `<main id="cn-main" tabindex="-1">`.
+- `--danger` chỉ dùng cho border/fill; mọi text lỗi dùng `--danger-ink` để đạt WCAG AA trên `--danger-soft` ở cả light và dark. `--backdrop` là token duy nhất cho `.cn-backdrop`.
+- Semantic palette light/dark phải có cùng tập key; dark có thể override thêm các key data-viz/UML vốn có default trong `primitives.css`. Soft dùng default `.cn-app`, Sketch override đủ cùng tập key.
+- Không dùng `outline: none` / `outline: 0`; `:focus-visible` giữ ring chung. `!important` chỉ được phép trong `tokens/base.css`. SVG UML node có focus-visible stroke riêng trong `pattern-studio.css`.
+- Static tests trong `tests/e2e/design-system.test.mjs` kiểm tra cascade/import khớp tài liệu, token reference ownership, parity light/dark và Soft/Sketch, contrast các cặp semantic chính ở cả hai theme, cùng các invariant trên. `tests/e2e/appearance.test.mjs` kiểm tra `theme-boot.js` với storage bị chặn hoặc giá trị không hợp lệ, và kiểm tra parity giữa pre-paint boot với `core/theme.mjs` (module dùng chung cho `main.mjs`).
+- Rule JS/CSS: static presentation style phải nằm trong module Design System, JS chỉ được set geometry/state động (`left`/`top`/`width`/`height`/`transform`/`gridTemplateColumns`/`fontSize`/zen flex/theme `colorScheme`). Các class dùng chung như `.cn-skeleton-row`, `.cn-field-error`, `.cn-diff-line`, `.cn-sample-chip`, `.cn-split-separator`, `.cn-profile-*` sống trong `components/feedback.css`; JS không dùng `style.cssText`, static `style:` literal, `var(--danger)` cho text hoặc tự tạo skeleton/diff inline. Test hygiene trong `design-system.test.mjs` chặn hồi quy.
 
 ## Thêm hoặc sửa component
 

@@ -21,9 +21,18 @@ export function createSysDesignInspector({
     });
 
     function render() {
+        inspector.setAttribute('aria-label', t('Cấu hình nút', 'Node inspector'));
         const topology = getTopology();
         const selectedNodeId = getSelectedNodeId();
         const node = topology.nodes.find((n) => n.id === selectedNodeId);
+        // Mutations re-render the panel; preserve keyboard focus on the equivalent control.
+        const previousActive = typeof document !== 'undefined' ? document.activeElement : null;
+        const restoreKey =
+            previousActive && inspector.contains(previousActive)
+                ? previousActive.getAttribute?.('data-focus-key') ||
+                  previousActive.closest?.('[data-focus-key]')?.getAttribute('data-focus-key') ||
+                  null
+                : null;
         if (!node) {
             inspector.replaceChildren(
                 el('div', { class: 'cn-sd-inspector-empty' }, [
@@ -49,6 +58,7 @@ export function createSysDesignInspector({
         const tierSelect = el('select', {
             class: 'cn-select',
             'aria-label': t('Cấu hình tier', 'Node tier'),
+            'data-focus-key': 'tier',
             onchange: (e) => {
                 node.tier = e.target.value;
                 mutate();
@@ -66,6 +76,8 @@ export function createSysDesignInspector({
             type: 'button',
             class: 'cn-button small',
             'aria-label': t('Giảm replica', 'Decrease replicas'),
+            'data-focus-key': 'replicas-minus',
+            'data-focus-fallback': 'replicas-plus',
             text: '−',
             disabled: replicas <= 1 || node.type === 'client_ingress',
             onclick: () => {
@@ -77,6 +89,8 @@ export function createSysDesignInspector({
             type: 'button',
             class: 'cn-button small',
             'aria-label': t('Tăng replica', 'Increase replicas'),
+            'data-focus-key': 'replicas-plus',
+            'data-focus-fallback': 'replicas-minus',
             text: '+',
             disabled: replicas >= 32 || node.type === 'client_ingress',
             onclick: () => {
@@ -100,6 +114,7 @@ export function createSysDesignInspector({
                     type: 'button',
                     class: 'cn-button small danger',
                     text: t('Xóa nút', 'Delete'),
+                    'data-focus-key': 'delete-node',
                     disabled: node.type === 'client_ingress' && topology.nodes.filter((n) => n.type === 'client_ingress').length <= 1,
                     onclick: () => deleteNode(node.id),
                 }),
@@ -122,6 +137,7 @@ export function createSysDesignInspector({
                 type: 'checkbox',
                 checked,
                 'aria-label': label,
+                'data-focus-key': `toggle:${key}`,
                 onchange: () => {
                     cfg[key] = input.checked;
                     mutate();
@@ -142,6 +158,7 @@ export function createSysDesignInspector({
                 step: String(step),
                 value: String(val),
                 'aria-label': label,
+                'data-focus-key': `range:${key}`,
             });
             // P3: oninput updates only the readout + budget/draft; the full re-render
             // happens on `change` (pointer release / keyboard commit).
@@ -170,6 +187,7 @@ export function createSysDesignInspector({
                     el('select', {
                         class: 'cn-select',
                         'aria-label': label,
+                        'data-focus-key': `select:${key}`,
                         onchange: (e) => {
                             cfg[key] = parse(e.target.value);
                             mutate();
@@ -245,6 +263,7 @@ export function createSysDesignInspector({
         }
         if (node.type === 'read_replica') {
             addRange(cfgLabel('readReplicaRatio'), 'readReplicaRatio', 0.2, 0.95, 0.05, 0.85, (v) => `${Math.round(v * 100)}%`);
+            addRange(cfgLabel('replicaLagMs'), 'replicaLagMs', 0, 2000, 100, 0, (v) => `${v} ms`);
         }
         if (def.supportsMultiAz) {
             addToggle(cfgLabel('standbyMultiAz'), 'standbyMultiAz', false);
@@ -263,6 +282,7 @@ export function createSysDesignInspector({
                                   class: 'cn-button small',
                                   text: '×',
                                   'aria-label': `${t('Ngắt nối', 'Unwire')} ${e.from} → ${e.to}`,
+                                  'data-focus-key': `edge:${e.from}->${e.to}`,
                                   onclick: () => toggleEdge(e.from, e.to),
                               }),
                           ]),
@@ -272,6 +292,19 @@ export function createSysDesignInspector({
         );
 
         inspector.replaceChildren(...controls.filter(Boolean));
+        if (restoreKey) {
+            const candidates = Array.from(inspector.querySelectorAll('[data-focus-key]'));
+            let target = candidates.find((n) => n.getAttribute('data-focus-key') === restoreKey) || null;
+            if (target?.disabled) {
+                const fallbackKey = target.getAttribute('data-focus-fallback');
+                target =
+                    (fallbackKey && candidates.find((n) => n.getAttribute('data-focus-key') === fallbackKey && !n.disabled)) ||
+                    null;
+            }
+            if (target && !target.disabled && typeof target.focus === 'function') {
+                target.focus({ preventScroll: true });
+            }
+        }
     }
 
     return { element: inspector, render };

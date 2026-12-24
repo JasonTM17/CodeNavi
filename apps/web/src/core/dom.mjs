@@ -397,9 +397,38 @@ export function skeleton(kind = 'block') {
     );
 }
 
+let uidCounter = 0;
+
+/**
+ * Cross-context unique id. crypto.randomUUID is unavailable on non-secure
+ * origins (plain HTTP LAN hosts), so fall back to getRandomValues and finally
+ * to a timestamp/counter/random string that never throws.
+ */
+export function uid(prefix = 'cn', cryptoSource = globalThis.crypto) {
+    let value = '';
+    try {
+        if (cryptoSource && typeof cryptoSource.randomUUID === 'function') {
+            value = String(cryptoSource.randomUUID());
+        } else if (cryptoSource && typeof cryptoSource.getRandomValues === 'function') {
+            const bytes = cryptoSource.getRandomValues(new Uint8Array(16));
+            bytes[6] = (bytes[6] & 0x0f) | 0x40;
+            bytes[8] = (bytes[8] & 0x3f) | 0x80;
+            const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+            value = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+        }
+    } catch {
+        value = '';
+    }
+    if (!value) {
+        uidCounter = (uidCounter + 1) % 0xffffff;
+        value = `${Date.now().toString(36)}-${uidCounter.toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+    }
+    return prefix ? `${prefix}-${value}` : value;
+}
+
 /** Label+input pair wired by id (from the author-view pattern). Returns [label, input]. */
 export function field(label, input) {
-    const id = `cn-field-${crypto.randomUUID()}`;
+    const id = uid('cn-field');
     input.id = id;
     return [el('label', { htmlFor: id, text: label }), input];
 }

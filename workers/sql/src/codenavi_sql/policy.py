@@ -12,6 +12,7 @@ from pathlib import Path
 import subprocess
 import sys
 import threading
+import time
 from collections import OrderedDict
 from dataclasses import asdict
 
@@ -147,9 +148,10 @@ def _inspect(source: str, dialect: str, tables: list[str], limits: Limits, purpo
 def warm_parser() -> None:
     """Warm the pinned parser installation without parsing untrusted SQL in the parent.
 
-    The child remains the only AST inspector and the parent wall deadline is unchanged.
-    Importing once in the trusted parent warms the shared OS/module cache before the
-    short-lived child pays its interpreter and SQLGlot import cost.
+    The child remains the only AST inspector. Importing once in the trusted parent warms
+    the shared OS/module cache before the short-lived child pays its interpreter and
+    SQLGlot import cost. At worker boot this happens before requests; a lazy direct-caller
+    warmup runs inside that caller's wall deadline, so a slow import cannot extend it.
     """
     global _PARSER_WARMED
     if _PARSER_WARMED:
@@ -177,9 +179,13 @@ def validate_sql(source: str, dialect: str, tables: tuple[str, ...], limits: Lim
     parse_timeout = (limits.parse_ms + startup_ms) / 1000
     data = _validation_cache_get(payload)
     if data is None:
+        deadline = time.monotonic() + parse_timeout
         warm_parser()
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise PolicyError("SQL_PARSER_TIMEOUT")
         try:
-            result = subprocess.run([sys.executable, "-m", "codenavi_sql.policy", "--child"], input=payload, text=True, capture_output=True, timeout=parse_timeout, env=env, check=False)
+            result = subprocess.run([sys.executable, "-m", "codenavi_sql.policy", "--child"], input=payload, text=True, capture_output=True, timeout=remaining, env=env, check=False)
         except subprocess.TimeoutExpired:
             raise PolicyError("SQL_PARSER_TIMEOUT") from None
         if result.returncode != 0:

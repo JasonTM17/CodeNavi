@@ -1,5 +1,15 @@
+/* Theme token ownership:
+   - light semantic palette + light page backdrop live on :root / .cn-app here
+   - dark semantic palette + dark data-viz/UML overrides live on the dark selectors
+   - primitive scales, default data-viz/UML live in primitives.css
+   - skin aliases live in skins.css */
+:root {
+    /* page backdrop (outside the app card) */
+    --bg-page: #f6f7fb;
+}
+
 /* CSS-only page backdrop: darkens as soon as the theme is known — either from the
-   pre-paint inline script on <html data-theme> or from the app shell's own
+   pre-paint theme-boot script on <html data-theme> or from the app shell's own
    data-theme — no JS and no index.html edit required (fixes the static light body bg). */
 body {
     background: var(--bg-page);
@@ -37,6 +47,7 @@ body:has(.cn-app[data-theme='dark']) {
     --danger-ink: #b91c1c;
     --on-accent: #ffffff;
     --on-danger: #ffffff;
+    --backdrop: rgb(2 6 23 / 0.5);
 
     /* elevation (borders carry structure; shadows only lift) */
     --shadow-1: 0 4px 12px rgba(15, 23, 42, 0.08);
@@ -85,11 +96,14 @@ html[data-theme='dark'] .cn-app {
     --danger-ink: #fb7185;
     --on-accent: #062833;
     --on-danger: #3b1420;
+    --backdrop: rgb(2 6 23 / 0.5);
 
     --shadow-1: 0 4px 12px rgba(0, 0, 0, 0.3);
     --shadow-2: 0 12px 32px rgba(0, 0, 0, 0.35);
     --shadow-3: 0 24px 70px rgba(0, 0, 0, 0.5);
     --shadow-lift: 0 8px 22px rgba(0, 0, 0, 0.4);
+    --shadow: var(--shadow-3);
+    --shadow-soft: var(--shadow-2);
 
     /* data-viz dark variants */
     --sky: #7dd3fc;
@@ -97,7 +111,6 @@ html[data-theme='dark'] .cn-app {
     --ok-viz: #34d399;
     --warn-viz: #fbbf24;
     --danger-viz: #f87171;
-    --violet: #a78bfa;
     --gold: #fbbf24;
 
     /* UML heads keep white stereo text AA-passing in dark too */

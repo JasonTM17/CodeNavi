@@ -61,6 +61,8 @@ export interface NodeConfig {
     queueMaxDepth?: number;
     batchSize?: number;
     readReplicaRatio?: number;
+    /** Async replication lag in milliseconds. Stale reads fall back to the primary. */
+    replicaLagMs?: number;
     cacheHitRatio?: number;
 }
 
@@ -103,7 +105,21 @@ export type FaultKind =
     | 'bot_flood'
     | 'hot_tenant_spike'
     | 'token_flood'
-    | 'downstream_slowdown';
+    | 'downstream_slowdown'
+    | 'node_unhealthy'
+    | 'deploy_rollout';
+
+export const FAULT_KINDS: readonly FaultKind[] = Object.freeze([
+    'az_outage',
+    'primary_failover',
+    'cache_flush',
+    'bot_flood',
+    'hot_tenant_spike',
+    'token_flood',
+    'downstream_slowdown',
+    'node_unhealthy',
+    'deploy_rollout',
+]);
 
 export interface FaultInjection {
     kind: FaultKind;

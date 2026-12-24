@@ -159,15 +159,45 @@ test('practice Pattern rendering is owned by shared components, not a sibling fe
     assert.doesNotMatch(source, /from\s+['"]\.\.\/design-patterns\/pattern-studio\.mjs['"]/, 'workspace must not import a sibling feature');
 });
 
-test('shared Pattern renderer relative imports resolve from its new components location', () => {
-    const sharedUrl = new URL('../../apps/web/src/components/pattern-studio.mjs', import.meta.url);
-    const source = readFileSync(sharedUrl, 'utf8');
-    const relativeImports = [...source.matchAll(/\bfrom\s+['"](\.[^'"]+)['"]/g)].map((match) => match[1]);
-    assert.ok(relativeImports.length >= 2, 'the shared Pattern renderer must retain its core DOM/i18n dependencies');
-    for (const specifier of relativeImports) {
-        const resolved = new URL(specifier, sharedUrl);
-        assert.ok(existsSync(resolved), `${specifier} must resolve from components/pattern-studio.mjs to ${resolved.href}`);
+test('shared Pattern renderer is partitioned under components/pattern-studio/ behind a thin facade', () => {
+    const facadeUrl = new URL('../../apps/web/src/components/pattern-studio.mjs', import.meta.url);
+    const facade = readFileSync(facadeUrl, 'utf8');
+    assert.match(facade, /\.\/pattern-studio\/index\.mjs/, 'the root facade must delegate to the pattern-studio folder');
+    const folder = fileURLToPath(new URL('../../apps/web/src/components/pattern-studio', import.meta.url));
+    for (const file of ['index.mjs', 'blueprint.mjs', 'verdict.mjs', 'labels.mjs']) {
+        assert.ok(existsSync(`${folder}/${file}`), `components/pattern-studio/${file} must exist`);
     }
+    const sources = [facadeUrl, ...['index.mjs', 'blueprint.mjs', 'verdict.mjs', 'labels.mjs'].map((file) => new URL(`../../apps/web/src/components/pattern-studio/${file}`, import.meta.url))];
+    let resolvedEdges = 0;
+    for (const sourceUrl of sources) {
+        const source = readFileSync(sourceUrl, 'utf8');
+        for (const match of source.matchAll(/\bfrom\s+['"](\.[^'"]+)['"]/g)) {
+            resolvedEdges += 1;
+            const resolved = new URL(match[1], sourceUrl);
+            assert.ok(existsSync(resolved), `${match[1]} must resolve from ${sourceUrl.pathname} to ${resolved.href}`);
+        }
+    }
+    assert.ok(resolvedEdges >= 5, 'the nested Pattern renderer modules must retain their core DOM/i18n imports');
+});
+
+test('System Design result rendering is owned by components/system-design/ behind its legacy facade', () => {
+    const implementation = fileURLToPath(new URL('../../apps/web/src/components/system-design/verdict.mjs', import.meta.url));
+    const facade = readFileSync(new URL('../../apps/web/src/components/sd-verdict.mjs', import.meta.url), 'utf8');
+    assert.ok(existsSync(implementation), 'components/system-design/verdict.mjs must hold the renderer');
+    assert.ok(facade.trim().split(/\r?\n/).filter((line) => line.trim() && !line.trim().startsWith('//')).length <= 2, 'sd-verdict.mjs must stay a thin facade');
+    assert.match(facade, /\.\/system-design\/verdict\.mjs/);
+    const workbench = readFileSync(new URL('../../apps/web/src/components/system-design/workbench.mjs', import.meta.url), 'utf8');
+    assert.match(workbench, /from\s+['"]\.\/verdict\.mjs['"]/, 'workbench must consume the local system-design verdict module');
+});
+
+test('shared platform Store kernel is partitioned under platform/store/ behind the store.ts facade', () => {
+    const root = new URL('../../apps/api/src/platform/', import.meta.url);
+    const facade = readFileSync(new URL('store.ts', root), 'utf8');
+    for (const file of ['types.ts', 'query.ts', 'memory-store.ts', 'mongo-store.ts']) {
+        assert.ok(existsSync(new URL(`store/${file}`, root)), `platform/store/${file} must exist`);
+        assert.match(facade, new RegExp(`\\./store/${file.replace('.', '\\.')}`), `store.ts facade must re-export from store/${file}`);
+    }
+    assert.doesNotMatch(facade, /class\s+(?:MemoryStore|MongoStore)/, 'store.ts must stay a facade, not own the implementations');
 });
 
 test('documented exemptions are all still load-bearing (an empty inventory is valid)', () => {

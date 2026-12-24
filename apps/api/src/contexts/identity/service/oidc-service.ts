@@ -1,6 +1,7 @@
 import { createHash, createHmac, createPublicKey, createVerify, randomBytes } from 'node:crypto';
 import type { Store } from '../../../platform/store.ts';
 import { OidcStateRepository } from '../repository/oidc-state-repository.ts';
+import { fail } from '../../../platform/errors.ts';
 
 export interface OidcProviderConfig {
     issuer: string;
@@ -20,10 +21,6 @@ export interface OidcIdentity {
 export interface OidcProfile {
     displayName: string;
     email: string | null;
-}
-
-function fail(code: string, status: number): never {
-    throw Object.assign(new Error(code), { code, status });
 }
 
 function base64urlJson(input: string): any {

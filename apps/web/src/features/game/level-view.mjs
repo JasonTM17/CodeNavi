@@ -1,5 +1,5 @@
 import { el } from '../../core/dom.mjs';
-import { api } from '../../core/api.mjs';
+import { api, base } from '../../core/api.mjs';
 import { errorMessage, getLocale } from '../../core/i18n.mjs';
 import { tg } from '../../core/strings/game.mjs';
 import { starGlyphs } from '../../core/state.mjs';
@@ -7,8 +7,11 @@ import { createSysDesignWorkbench } from '../../components/sd-board.mjs';
 import { createHintPanel } from './hint-panel.mjs';
 
 /** A single campaign level; the shared workbench remains the only board implementation. */
-export async function renderGameLevelView(main, levelId) {
+export async function renderGameLevelView(main, levelId, ctx) {
+    const routeActive = () => !ctx || typeof ctx.isCurrent !== 'function' || ctx.isCurrent();
+    if (!routeActive()) return { dispose() {} };
     const [problem, map] = await Promise.all([api(`/problems/${levelId}`), api('/game/map')]);
+    if (!routeActive()) return { dispose() {} };
     const level = map.levels.find((entry) => entry.levelId === String(levelId)) || {
         levelId: String(levelId),
         stars: 0,
@@ -34,6 +37,8 @@ export async function renderGameLevelView(main, levelId) {
     } catch {
         profile = null;
     }
+    if (!routeActive()) return { dispose() {} };
+    const live = () => !disposed && routeActive();
 
     const status = el('p', { class: 'cn-game-status', role: 'status', 'aria-live': 'polite' });
     const quota = el('p', { class: 'cn-game-quota-line' });
@@ -42,7 +47,7 @@ export async function renderGameLevelView(main, levelId) {
     const stars = el('span', { class: 'cn-game-stars', 'aria-label': tg('game.stars') });
     const kicker = el('p', { class: 'cn-game-level-kicker', text: tg('game.eyebrow') });
     const title = el('h1', { class: 'cn-game-level-title', text: problem.title || tg('game.levelFallback', { id: levelId }) });
-    const back = el('a', { class: 'cn-game-back', href: '/codenavi/game', text: tg('game.backToMap') });
+    const back = el('a', { class: 'cn-game-back', href: `${base}/game`, text: tg('game.backToMap') });
     const controlHint = el('p', { class: 'cn-game-control-hint', text: tg('game.runHint') });
     const note = el('p', { class: 'cn-game-note', text: tg('game.note') });
 
@@ -50,14 +55,14 @@ export async function renderGameLevelView(main, levelId) {
         statusKey = key;
         statusParams = params;
         statusRaw = '';
-        if (!disposed) status.textContent = key ? tg(key, params) : '';
+        if (live()) status.textContent = key ? tg(key, params) : '';
     }
 
     function setRawStatus(message) {
         statusKey = '';
         statusParams = {};
         statusRaw = String(message || '');
-        if (!disposed) status.textContent = statusRaw;
+        if (live()) status.textContent = statusRaw;
     }
 
     function gameError(error) {
@@ -68,14 +73,14 @@ export async function renderGameLevelView(main, levelId) {
     }
 
     function paintQuota() {
-        if (disposed) return;
+        if (!live()) return;
         quota.textContent = profile?.signedIn
             ? tg('game.quota', { used: profile.runsUsed ?? 0, limit: profile.runLimit ?? 100 })
             : tg('game.signedOutQuota');
     }
 
     function paintStars() {
-        if (disposed) return;
+        if (!live()) return;
         const value = Number.isSafeInteger(level.stars) ? level.stars : 0;
         stars.textContent = starGlyphs(value);
         stars.setAttribute('aria-label', `${tg('game.stars')}: ${value}/3`);
@@ -119,8 +124,9 @@ export async function renderGameLevelView(main, levelId) {
 
     async function poll(recordId, controller, seq) {
         for (let attempt = 0; attempt < 60; attempt += 1) {
-            if (disposed || seq !== runSeq || controller.signal.aborted) return null;
+            if (!live() || seq !== runSeq || controller.signal.aborted) return null;
             const record = await api(`/submissions/${encodeURIComponent(recordId)}`, undefined, { signal: controller.signal });
+            if (!live() || seq !== runSeq || controller.signal.aborted) return null;
             if (record?.lifecycle === 'finished') return record;
             await waitForNextPoll(500);
         }
@@ -128,7 +134,7 @@ export async function renderGameLevelView(main, levelId) {
     }
 
     async function submit(purpose) {
-        if (disposed) return;
+        if (!live()) return;
         const topology = workbench.getValue();
         const seq = ++runSeq;
         activeController?.abort();
@@ -157,14 +163,14 @@ export async function renderGameLevelView(main, levelId) {
             const recordId = started.recordId || started._id || started.id;
             if (!recordId) throw Object.assign(new Error('RUN_TIMEOUT'), { code: 'RUN_TIMEOUT' });
             const record = await poll(recordId, controller, seq);
-            if (!record || disposed || seq !== runSeq) return;
+            if (!record || !live() || seq !== runSeq) return;
             workbench.renderSimulationResult(resultHost, record);
             if (Number.isSafeInteger(record?.stars)) level.stars = record.stars;
             paintStars();
             setStatus(record?.verdict === 'AC' ? 'game.statusHeld' : 'game.statusCrashed');
             try {
                 const nextProfile = await api('/game/profile', undefined, { signal: controller.signal });
-                if (!disposed && seq === runSeq) {
+                if (live() && seq === runSeq) {
                     profile = nextProfile;
                     paintQuota();
                 }
@@ -173,10 +179,10 @@ export async function renderGameLevelView(main, levelId) {
                 // into a failed run; the next map/profile read can retry it.
             }
         } catch (error) {
-            if (disposed || seq !== runSeq || error?.name === 'AbortError') return;
+            if (!live() || seq !== runSeq || error?.name === 'AbortError') return;
             setRawStatus(gameError(error));
         } finally {
-            if (!disposed && seq === runSeq) {
+            if (live() && seq === runSeq) {
                 setControlsDisabled(false);
                 activeController = null;
             }
@@ -201,6 +207,7 @@ export async function renderGameLevelView(main, levelId) {
 
     async function openHint(tier) {
         const result = await api('/game/hints', { levelId: Number(levelId), tier });
+        if (!live()) return result;
         if (Array.isArray(result?.tiers)) level.hintTiers = result.tiers;
         // This is presentation of the server's cap, not a second progression
         // engine. The next map replay remains authoritative.
@@ -246,10 +253,10 @@ export async function renderGameLevelView(main, levelId) {
 
     paintQuota();
     paintStars();
-    main.replaceChildren(node);
+    if (live()) main.replaceChildren(node);
 
     function refresh() {
-        if (disposed) return;
+        if (!live()) return;
         kicker.textContent = tg('game.eyebrow');
         back.textContent = tg('game.backToMap');
         runButton.textContent = tg('game.run');

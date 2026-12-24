@@ -6,9 +6,10 @@
 // the global registry skips editable targets, and the palette registers itself
 // as a modal so every other global binding stays inert while it is open.
 import { el, storage } from './dom.mjs';
-import { t, getLocale, setLocale, MODE_LABELS } from './i18n.mjs';
+import { t, getLocale, setLocale, MODE_LABELS, LOCALE_EVENT } from './i18n.mjs';
 import { api, base } from './api.mjs';
 import { registerShortcut, setModal, anyModalOpen, isEditableTarget } from './shortcuts.mjs';
+import { createFocusTrap } from './overlay.mjs';
 
 const RECENTS_KEY = 'codenavi.recents';
 const RECENTS_MAX = 8;
@@ -29,6 +30,9 @@ let visible = [];
 let problemsPromise = null;
 let unregisters = [];
 let mounted = null;
+let panelEl = null;
+let footEl = null;
+let focusTrap = null;
 
 // --- recents (localStorage codenavi.recents, additive key) -------------------
 
@@ -295,10 +299,26 @@ function refresh() {
     renderList();
 }
 
+/** Recompute all locale-dependent text of the overlay (labels, placeholder, footer, list). */
+function applyLabels() {
+    if (input) {
+        input.setAttribute('aria-label', t('Tìm lệnh hoặc bài tập…', 'Search commands or problems…'));
+        input.setAttribute('placeholder', t('Tìm lệnh hoặc bài tập… (gõ để lọc)', 'Type to filter commands or problems…'));
+    }
+    panelEl?.setAttribute('aria-label', t('Bảng lệnh', 'Command palette'));
+    footEl?.replaceChildren(
+        el('span', {}, [el('kbd', { class: 'cn-kbd', text: '↑↓' }), ' ', t('chọn', 'choose')]),
+        el('span', {}, [el('kbd', { class: 'cn-kbd', text: '↵' }), ' ', t('thực thi', 'run')]),
+        el('span', {}, [el('kbd', { class: 'cn-kbd', text: 'esc' }), ' ', t('đóng', 'close')]),
+    );
+    if (isOpen) renderList();
+}
+
 // --- open / close -------------------------------------------------------------
 
 function open(prefill = '') {
     if (isOpen) {
+        applyLabels();
         input?.focus();
         return;
     }
@@ -312,7 +332,9 @@ function open(prefill = '') {
         host.hidden = false;
         host.dataset.open = 'true';
     }
+    applyLabels();
     setModal('palette', true);
+    focusTrap?.activate();
     if (input) {
         input.value = prefill || '';
         input.focus();
@@ -343,6 +365,7 @@ function open(prefill = '') {
 function close() {
     if (!isOpen) return;
     isOpen = false;
+    focusTrap?.deactivate();
     if (host) {
         host.hidden = true;
         host.dataset.open = 'false';
@@ -399,7 +422,7 @@ export function mountPalette(opts) {
         onkeydown: onInputKeydown,
     });
     listEl = el('div', { class: 'cn-palette-list', role: 'listbox', id: 'cn-palette-list' });
-    const foot = el('div', { class: 'cn-palette-foot' }, [
+    footEl = el('div', { class: 'cn-palette-foot' }, [
         el('span', {}, [el('kbd', { class: 'cn-kbd', text: '↑↓' }), ' ', t('chọn', 'choose')]),
         el('span', {}, [el('kbd', { class: 'cn-kbd', text: '↵' }), ' ', t('thực thi', 'run')]),
         el('span', {}, [el('kbd', { class: 'cn-kbd', text: 'esc' }), ' ', t('đóng', 'close')]),
@@ -410,7 +433,7 @@ export function mountPalette(opts) {
         hidden: true,
         'data-open': 'false',
     });
-    const panel = el(
+    panelEl = el(
         'div',
         {
             class: 'cn-modal cn-palette-modal',
@@ -418,10 +441,13 @@ export function mountPalette(opts) {
             'aria-modal': 'true',
             'aria-label': t('Bảng lệnh', 'Command palette'),
         },
-        [el('div', { class: 'cn-palette-inputrow' }, [input]), listEl, foot],
+        [el('div', { class: 'cn-palette-inputrow' }, [input]), listEl, footEl],
     );
-    host.append(el('div', { class: 'cn-backdrop', onclick: () => close() }), panel);
+    focusTrap = createFocusTrap(panelEl, { scope: 'document' });
+    host.append(el('div', { class: 'cn-backdrop', onclick: () => close() }), panelEl);
     overlayRoot.append(host);
+    const onLocaleChange = () => applyLabels();
+    window.addEventListener(LOCALE_EVENT, onLocaleChange);
 
     unregisters.push(
         registerShortcut({
@@ -456,11 +482,16 @@ export function mountPalette(opts) {
         isOpen: () => isOpen,
         dispose() {
             close();
+            focusTrap?.deactivate();
+            focusTrap = null;
+            window.removeEventListener(LOCALE_EVENT, onLocaleChange);
             for (const fn of unregisters.splice(0)) fn();
             host?.remove();
             host = null;
             input = null;
             listEl = null;
+            panelEl = null;
+            footEl = null;
             staticCmds = [];
             problemCmds = [];
             recentCmds = [];

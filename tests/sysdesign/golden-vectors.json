@@ -971,8 +971,8 @@
         "stars": 0,
         "monthlyCostUsd": 1946,
         "sloMet": false,
-        "previewDigest": "5bc20a59016037f35e85d0dd569257e2091aba8dc44e3cab6f8d9050d10b77c8",
-        "crashDigest": "7543f9144551d1dce536fe3892119de6c4e1daca22f01c42df69f9800e009ecf",
+        "previewDigest": "4310b8f29f1ed02c1838175726df6d5614c7d7aacba173738868ab4ceee63cd6",
+        "crashDigest": "a760de63fab36cbae7767390cc7710a1675a5db1525a07e206f3dffcb01bc5f9",
         "nodeCount": 4,
         "overloadedCount": 1,
         "firstCrash": {
@@ -1073,10 +1073,10 @@
         "stars": 0,
         "monthlyCostUsd": 5781,
         "sloMet": false,
-        "previewDigest": "c6c1860f3b9d184bafa901e7df7362ccedbeeff901e8e5cd0565178e67352cd7",
-        "crashDigest": "a623a8c703315c59d40c327433d3227a43b091f750788428b89116d04f6edc6f",
+        "previewDigest": "8dfaa10579d19afdea8e7d645c6ece97c3734c34f5087ff41bbd6ef8a57e1271",
+        "crashDigest": "9b868b65fc001e1a6f24859fcce4add1d239cfbe4a2d58926a92904fa213db49",
         "nodeCount": 4,
-        "overloadedCount": 1,
+        "overloadedCount": 2,
         "firstCrash": {
           "reasonCode": "VECTOR_INDEX_MISSING",
           "nodeId": null

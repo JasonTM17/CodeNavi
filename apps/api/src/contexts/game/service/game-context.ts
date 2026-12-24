@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import type { AuthUser } from '../../../domain/constants.ts';
 import type { Store } from '../../../platform/store.ts';
 import { GameRepository, type GameSources } from '../repository/game-repository.ts';
+import { fail } from '../../../platform/errors.ts';
 
 const require = createRequire(import.meta.url);
 const progression = require('../../../domain/progression.cjs');
@@ -12,13 +13,6 @@ const HINT_TIERS = ['nudge', 'diagram', 'solution'];
 
 function digestOf(topology: string) {
     return createHash('sha256').update(String(topology)).digest('hex');
-}
-
-function fail(code: string, status: number, message: string) {
-    const error: any = new Error(message);
-    error.code = code;
-    error.status = status;
-    throw error;
 }
 
 export type { GameSources } from '../repository/game-repository.ts';

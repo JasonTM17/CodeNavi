@@ -320,7 +320,7 @@ describe('Mongo live contest scale drill', { concurrency: false, timeout: 180000
         assert.ok(waOnly.length > 0, 'drill contains an unsolved problem with failed attempts');
         const target = waOnly[0];
         executorControl.flipToAc = true;
-        await service.rejudge('one', String(target._id), target.uid);
+        await service.rejudge('one', String(target._id), { id: target.uid, permissions: { rejudge: true } });
         await until(async () => {
             const row = await db.collection('records').findOne({ _id: target._id });
             return row?.codenavi?.verdict === 'AC' && row?.codenavi?.lifecycle === 'finished' ? row : null;

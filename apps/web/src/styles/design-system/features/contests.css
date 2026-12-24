@@ -60,8 +60,8 @@
     line-height: 1.4;
 }
 
-/* Pill family: .cn-pill base (layout.css) is absorbed by these legacy classes. */
-.cn-pill,
+/* Contest status pills share the semantic pill contract with .cn-pill, which
+   owns the single base rule in catalog.css. */
 .cn-contest-state,
 .cn-contest-phase,
 .cn-clarification-kind {
@@ -326,4 +326,30 @@
     display: grid;
     gap: var(--space-2);
     margin-top: var(--space-3);
+}
+
+.cn-overlay.cn-modal-backdrop {
+    z-index: 60;
+    padding: clamp(16px, 4vh, 48px) var(--space-4) var(--space-4);
+    overflow: auto;
+    background: color-mix(in srgb, var(--bg-page) 55%, transparent);
+}
+
+.cn-modal.cn-contest-modal {
+    width: min(760px, 100%);
+    max-height: calc(100vh - 32px);
+    overflow: auto;
+    padding: var(--space-5);
+}
+
+.cn-contest-modal-head {
+    padding: 0;
+    border-bottom: 0;
+    margin-bottom: var(--space-4);
+}
+
+.cn-contest-progress {
+    width: 100%;
+    max-width: 100%;
+    accent-color: var(--accent);
 }

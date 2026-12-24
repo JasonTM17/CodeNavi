@@ -45,8 +45,6 @@ export function createSysDesignCanvas({
             'Keyboard: Tab to a node, Enter/Space to select, arrow keys to nudge the node (8px, Shift = 1px); or edit the Topology JSON directly.',
         ),
     });
-    kbdHint.style.cssText = 'margin:0;font-size:var(--text-xs);color:var(--muted);';
-
     const stageSvg = svgEl('svg', {
         class: 'cn-sd-svg',
         viewBox: `0 0 ${CANVAS_W} ${CANVAS_H}`,
@@ -60,8 +58,6 @@ export function createSysDesignCanvas({
         'aria-label': t('Mức thu phóng', 'Zoom level'),
         text: '100%',
     });
-    zoomLabel.style.cssText = 'min-width:38px;text-align:center;font-variant-numeric:tabular-nums;';
-
     function zoomAtCenter(factor) {
         const rect = stage.getBoundingClientRect();
         zoomAt(rect.width / 2, rect.height / 2, view.scale * factor);
@@ -75,53 +71,54 @@ export function createSysDesignCanvas({
         persistView();
     }
 
-    const zoomOverlay = el('div', { class: 'cn-sd-zoom' }, [
-        el('button', {
-            type: 'button',
-            class: 'cn-button small',
-            text: '−',
-            'aria-label': t('Thu nhỏ', 'Zoom out'),
-            onclick: () => zoomAtCenter(1 / 1.25),
-        }),
-        zoomLabel,
-        el('button', {
-            type: 'button',
-            class: 'cn-button small',
-            text: '+',
-            'aria-label': t('Phóng to', 'Zoom in'),
-            onclick: () => zoomAtCenter(1.25),
-        }),
-        el('button', {
-            type: 'button',
-            class: 'cn-button small',
-            'data-action': 'fit-view',
-            text: t('Vừa khung', 'Fit'),
-            'aria-label': t('Đặt lại khung nhìn vừa toàn bộ canvas', 'Reset view to fit the whole canvas'),
-            onclick: fitView,
-        }),
-    ]);
-    zoomOverlay.style.cssText =
-        'position:absolute;left:8px;bottom:8px;display:flex;align-items:center;gap:4px;' +
-        'background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:2px 6px;' +
-        'font-size:var(--text-xs);z-index:3;';
+    const zoomOutBtn = el('button', {
+        type: 'button',
+        class: 'cn-button small',
+        text: '−',
+        'aria-label': t('Thu nhỏ', 'Zoom out'),
+        onclick: () => zoomAtCenter(1 / 1.25),
+    });
+    const zoomInBtn = el('button', {
+        type: 'button',
+        class: 'cn-button small',
+        text: '+',
+        'aria-label': t('Phóng to', 'Zoom in'),
+        onclick: () => zoomAtCenter(1.25),
+    });
+    const fitBtn = el('button', {
+        type: 'button',
+        class: 'cn-button small',
+        'data-action': 'fit-view',
+        text: t('Vừa khung', 'Fit'),
+        'aria-label': t('Đặt lại khung nhìn vừa toàn bộ canvas', 'Reset view to fit the whole canvas'),
+        onclick: fitView,
+    });
+    const zoomOverlay = el('div', { class: 'cn-sd-zoom' }, [zoomOutBtn, zoomLabel, zoomInBtn, fitBtn]);
 
     const minimapSvg = svgEl('svg', {
         class: 'cn-sd-minimap',
         viewBox: `0 0 ${CANVAS_W} ${CANVAS_H}`,
         'aria-hidden': 'true',
     });
-    minimapSvg.style.cssText =
-        'position:absolute;right:8px;bottom:8px;width:132px;height:auto;' +
-        'background:var(--panel);border:1px solid var(--line);border-radius:8px;' +
-        'pointer-events:none;opacity:0.94;z-index:3;';
 
     const stage = el('div', { class: 'cn-sd-stage' }, [stageSvg, nodesLayer, zoomOverlay, minimapSvg]);
 
+    /** Refresh locale-dependent static copy without rebuilding the view transform. */
+    function refreshLabels() {
+        kbdHint.textContent = t(
+            'Bàn phím: Tab tới một nút, Enter/Space để chọn, các phím mũi tên để di chuyển nút (8px, Shift = 1px); hoặc sửa trực tiếp trong Topology JSON.',
+            'Keyboard: Tab to a node, Enter/Space to select, arrow keys to nudge the node (8px, Shift = 1px); or edit the Topology JSON directly.',
+        );
+        zoomLabel.setAttribute('aria-label', t('Mức thu phóng', 'Zoom level'));
+        zoomOutBtn.setAttribute('aria-label', t('Thu nhỏ', 'Zoom out'));
+        zoomInBtn.setAttribute('aria-label', t('Phóng to', 'Zoom in'));
+        fitBtn.textContent = t('Vừa khung', 'Fit');
+        fitBtn.setAttribute('aria-label', t('Đặt lại khung nhìn vừa toàn bộ canvas', 'Reset view to fit the whole canvas'));
+    }
+
     function applyView() {
         const tf = `translate(${view.x.toFixed(2)}px, ${view.y.toFixed(2)}px) scale(${view.scale})`;
-        stageSvg.style.transformOrigin = '0 0';
         stageSvg.style.transform = tf;
-        nodesLayer.style.transformOrigin = '0 0';
         nodesLayer.style.transform = tf;
         zoomLabel.textContent = `${Math.round(view.scale * 100)}%`;
         drawMinimap();
@@ -145,9 +142,14 @@ export function createSysDesignCanvas({
         for (const node of topology.nodes) {
             const p = positions[node.id];
             if (!p) continue;
-            const r = svgEl('rect', { x: p.x, y: p.y, width: NODE_W, height: NODE_H, rx: 8 });
-            r.style.fill = 'var(--info)';
-            r.style.opacity = '0.45';
+            const r = svgEl('rect', {
+                x: p.x,
+                y: p.y,
+                width: NODE_W,
+                height: NODE_H,
+                rx: 8,
+                class: 'cn-sd-minimap-node',
+            });
             minimapSvg.append(r);
         }
         const cw = stage.clientWidth || CANVAS_W;
@@ -156,10 +158,14 @@ export function createSysDesignCanvas({
         const vy = clamp(0, CANVAS_H, (-view.y * (CANVAS_H / ch)) / view.scale);
         const vw = clamp(0, CANVAS_W - vx, CANVAS_W / view.scale);
         const vh = clamp(0, CANVAS_H - vy, CANVAS_H / view.scale);
-        const vp = svgEl('rect', { x: vx.toFixed(1), y: vy.toFixed(1), width: vw.toFixed(1), height: vh.toFixed(1), rx: 4 });
-        vp.style.fill = 'none';
-        vp.style.stroke = 'var(--accent)';
-        vp.style.strokeWidth = '10';
+        const vp = svgEl('rect', {
+            x: vx.toFixed(1),
+            y: vy.toFixed(1),
+            width: vw.toFixed(1),
+            height: vh.toFixed(1),
+            rx: 4,
+            class: 'cn-sd-minimap-viewport',
+        });
         minimapSvg.append(vp);
     }
 
@@ -408,14 +414,16 @@ export function createSysDesignCanvas({
                 },
             });
 
-            // A7: node cards are keyboard-operable (tabindex + role=button + Enter/Space/arrows).
+            // A7: node cards are keyboard-operable (tabindex + Enter/Space/arrows).
+            // role=group avoids nesting the port buttons inside an interactive
+            // button role; keyboard selection/nudging stays on the card itself.
             const card = el('div', {
                 class: `cn-sd-node${isSelected ? ' selected' : ''}${isCrashed ? ' bottleneck' : isBottleneck && activeVerdict === 'AC' ? ' healthy' : ''}`,
                 style: `left:${(pos.x / CANVAS_W) * 100}%;top:${(pos.y / CANVAS_H) * 100}%;width:${(NODE_W / CANVAS_W) * 100}%;height:${(NODE_H / CANVAS_H) * 100}%`,
                 'data-node-id': node.id,
                 'data-node-type': node.type,
                 tabindex: '0',
-                role: 'button',
+                role: 'group',
                 'aria-label': `${node.id} — ${t(def.viTitle, def.title)}`,
             }, [
                 inPort,
@@ -503,6 +511,7 @@ export function createSysDesignCanvas({
         kbdHint,
         stage,
         applyView,
+        refreshLabels,
         renderCanvas,
         dispose() {
             stopParticles();

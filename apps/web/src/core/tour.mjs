@@ -9,9 +9,10 @@
 // pointer-transparent except for its own buttons, and it never covers its
 // anchor. The anchor gets aria-describedby -> the bubble description.
 import { el, storage } from './dom.mjs';
-import { t } from './i18n.mjs';
+import { t, LOCALE_EVENT } from './i18n.mjs';
 import { api, clientState } from './api.mjs';
 import { registerShortcut, anyModalOpen } from './shortcuts.mjs';
+import { createFocusTrap } from './overlay.mjs';
 
 const TOURED_KEY = 'codenavi.toured';
 const POLL_MS = 400;
@@ -54,6 +55,7 @@ let pollTimer = 0;
 let escUnregister = null;
 let highlighted = null; // { anchor, prevDescribedby }
 let mounted = null;
+let focusTrap = null;
 
 function overlayRoot() {
     return document.querySelector('#cn-overlay-root') || document.body;
@@ -91,8 +93,19 @@ function ensureHost() {
             el('div', { class: 'cn-tour-actions' }, [skipBtn, nextBtn]),
         ],
     );
+    focusTrap = createFocusTrap(card, { scope: 'root' });
     host.append(card);
     overlayRoot().append(host);
+}
+
+/** Recompute locale-dependent copy for the active step, in place. */
+function applyLabels(step = STEPS[stepIndex]) {
+    if (!card || !step) return;
+    const last = stepIndex >= STEPS.length - 1;
+    titleEl.textContent = t('Bắt đầu nhanh với CodeNavi', 'Quick start with CodeNavi');
+    descEl.textContent = t(step.vi, step.en);
+    skipBtn.textContent = t('Bỏ qua', 'Skip');
+    nextBtn.textContent = last ? t('Hoàn tất', 'Done') : t('Tiếp theo', 'Next');
 }
 
 function setHighlight(anchor) {
@@ -162,11 +175,8 @@ function position(anchor) {
 
 function show(step, anchor) {
     ensureHost();
-    const last = stepIndex >= STEPS.length - 1;
-    titleEl.textContent = t('Bắt đầu nhanh với CodeNavi', 'Quick start with CodeNavi');
-    descEl.textContent = t(step.vi, step.en);
+    applyLabels(step);
     progressEl.textContent = `${stepIndex + 1}/${STEPS.length}`;
-    nextBtn.textContent = last ? t('Hoàn tất', 'Done') : t('Tiếp theo', 'Next');
     setHighlight(anchor);
     card.hidden = false;
     position(anchor);
@@ -212,6 +222,7 @@ function finish() {
     pollTimer = 0;
     window.removeEventListener('resize', reposition);
     window.removeEventListener('scroll', reposition, true);
+    focusTrap?.deactivate();
     if (escUnregister) {
         escUnregister();
         escUnregister = null;
@@ -229,6 +240,7 @@ function begin() {
     active = true;
     stepIndex = 0;
     ensureHost();
+    focusTrap?.activate();
     pollTimer = setInterval(poll, POLL_MS);
     window.addEventListener('resize', reposition);
     window.addEventListener('scroll', reposition, true);
@@ -268,15 +280,28 @@ async function start() {
  */
 export function mountTour(_opts) {
     if (mounted) return mounted;
+    const onLocaleChange = () => {
+        if (!active) return;
+        poll();
+    };
+    window.addEventListener(LOCALE_EVENT, onLocaleChange);
     const api = {
         start,
         isActive: () => active,
         dispose() {
             finish();
+            window.removeEventListener(LOCALE_EVENT, onLocaleChange);
+            focusTrap?.deactivate();
+            focusTrap = null;
             card?.remove();
             host?.remove();
             host = null;
             card = null;
+            titleEl = null;
+            descEl = null;
+            progressEl = null;
+            nextBtn = null;
+            skipBtn = null;
             mounted = null;
         },
     };

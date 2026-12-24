@@ -287,13 +287,13 @@ describe('Mongo-backed CodeNavi lifecycle (trusted executor only)', { concurrenc
         assert.equal(signal.aborted, true);
         assert.equal(canceled.lifecycle, 'canceled');
         assert.equal(canceled.cleanupPending, true);
-        await assert.rejects(service.rejudge('school', saved.recordId, 3), { code: 'ATTEMPT_STILL_ACTIVE' });
+        await assert.rejects(service.rejudge('school', saved.recordId, { id: 3, permissions: { rejudge: true } }), { code: 'ATTEMPT_STILL_ACTIVE' });
         cleanup.resolve();
         await execution;
         const old = await service.getRecord('school', saved.recordId, 3);
         assert.equal(old.codenavi.cleanupPending, false);
         service.capabilities.get('stdin_stdout:python')!.execute = trustedExecute;
-        const rejudged = await service.rejudge('school', saved.recordId, 3);
+        const rejudged = await service.rejudge('school', saved.recordId, { id: 3, permissions: { rejudge: true } });
         assert.equal(rejudged.recordId, saved.recordId);
         assert.ok(rejudged.generation > canceled.generation);
         await service.executeTask(await nextTask());
@@ -350,7 +350,7 @@ describe('Mongo-backed CodeNavi lifecycle (trusted executor only)', { concurrenc
         record = await service.getRecord('school', saved.recordId, 3);
         assert.equal(record.codenavi.cleanupPending, true);
         assert.equal(record.codenavi.reasonCode, 'WORKER_CLEANUP_UNCONFIRMED');
-        await assert.rejects(service.rejudge('school', saved.recordId, 3), { code: 'ATTEMPT_STILL_ACTIVE' });
+        await assert.rejects(service.rejudge('school', saved.recordId, { id: 3, permissions: { rejudge: true } }), { code: 'ATTEMPT_STILL_ACTIVE' });
     });
 
     it('Mongo contest registration and scoreboard projection are unique and record-derived', async () => {

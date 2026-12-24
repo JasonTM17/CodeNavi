@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { STATUS } from '../../../domain/constants.ts';
+import type { SubmissionRecordReadPort } from '../../../platform/ports.ts';
 import type { CollectionLike, Store } from '../../../platform/store.ts';
 import { ignoringDuplicateKey, queueId } from '../../../platform/grading-ids.ts';
 
@@ -18,7 +19,7 @@ const date = () => new Date();
  * own. All fence predicates and update operators are kept byte-equivalent to
  * the pre-layered context.
  */
-export class SubmissionRepository {
+export class SubmissionRepository implements SubmissionRecordReadPort {
     public readonly records: CollectionLike<any>;
     public readonly histories: CollectionLike<any>;
     public readonly operations: CollectionLike<any>;
@@ -29,6 +30,86 @@ export class SubmissionRepository {
         this.histories = store.collection('record.histories');
         this.operations = store.collection('codenavi.operations');
         this.admissionLocks = store.collection('codenavi.admission.locks');
+    }
+
+    // --- read-only port for other contexts' replay projections ----------------
+
+    async finishedSubmitRecords(domainId: string) {
+        return this.records
+            .find({
+                domainId,
+                'codenavi.purpose': 'submit',
+                'codenavi.lifecycle': 'finished',
+            })
+            .project({ uid: 1, pid: 1, codenavi: 1 })
+            .sort({ 'codenavi.createdAt': 1, _id: 1 })
+            .toArray();
+    }
+
+    async hasSolvedSubmission(domainId: string, uid: number, problemId: number) {
+        return this.records.findOne(
+            {
+                domainId,
+                uid,
+                pid: problemId,
+                'codenavi.purpose': 'submit',
+                'codenavi.lifecycle': 'finished',
+                'codenavi.verdict': 'AC',
+            },
+            { projection: { _id: 1 } },
+        );
+    }
+
+    async hasSubmission(domainId: string, uid: number, problemId: number) {
+        return this.records.findOne(
+            { domainId, uid, pid: problemId, 'codenavi.purpose': 'submit' },
+            { projection: { _id: 1 } },
+        );
+    }
+
+    async acceptedStarRows(domainId: string, uid: number, problemId: number) {
+        return this.records
+            .find({
+                domainId,
+                uid,
+                pid: problemId,
+                'codenavi.purpose': 'submit',
+                'codenavi.lifecycle': 'finished',
+                'codenavi.verdict': 'AC',
+            })
+            .project({ 'codenavi.stars': 1 })
+            .sort({ 'codenavi.stars': -1 })
+            .limit(100)
+            .toArray();
+    }
+
+    async scoreboardRecords(domainId: string, contest: any) {
+        return this.records
+            .find({
+                domainId,
+                pid: { $in: contest.problemIds },
+                'codenavi.purpose': 'submit',
+                'codenavi.lifecycle': 'finished',
+                'codenavi.createdAt': { $gte: contest.startAt, $lt: contest.endAt },
+            })
+            .project({ _id: 1, uid: 1, pid: 1, codenavi: 1 })
+            .sort({ 'codenavi.createdAt': 1, _id: 1 })
+            .toArray();
+    }
+
+    async finishedCampaignRecords(domainId: string, uid: number, pillars: string[]) {
+        return this.records
+            .find({
+                domainId,
+                uid,
+                'codenavi.purpose': 'submit',
+                'codenavi.lifecycle': 'finished',
+                'codenavi.mode': { $in: pillars },
+            })
+            .project({ pid: 1, 'codenavi.stars': 1, 'codenavi.mode': 1 })
+            .sort({ 'codenavi.createdAt': 1, _id: 1 })
+            .limit(5000)
+            .toArray();
     }
 
     async createIndexes() {

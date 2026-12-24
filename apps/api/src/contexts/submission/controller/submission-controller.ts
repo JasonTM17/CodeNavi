@@ -7,6 +7,7 @@ import {
     rejudgeRequestDto,
 } from '../dto/submission-dto.ts';
 import { positiveInt } from '../../../platform/http.ts';
+import type { RejudgeActor } from '../service/submission-context.ts';
 
 const RECORD = /^\/submissions\/([^/]+)$/;
 const RECORD_CANCEL = /^\/submissions\/([^/]+)\/cancel$/;
@@ -47,7 +48,13 @@ export const handleSubmissionApi: ApiRouteHandler = async (ctx: ApiContext) => {
         const rid = match[1];
         const record = await ctx.service.getRecord(ctx.domainId, rid, ctx.user.id, true);
         await ctx.authorizeProblem(record.pid);
-        ctx.sendJson(200, await ctx.service.rejudge(ctx.domainId, rid, ctx.user.id, request.revisionId));
+        const actor: RejudgeActor = {
+            id: ctx.user.id,
+            permissions: { rejudge: ctx.user.permissions.rejudge },
+        };
+        // The facade forwards this capability to the submission use case, which
+        // re-checks it so direct service calls cannot bypass authorization.
+        ctx.sendJson(200, await ctx.service.rejudge(ctx.domainId, rid, actor, request.revisionId));
         return true;
     }
 

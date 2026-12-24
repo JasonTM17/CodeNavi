@@ -30,7 +30,7 @@
     margin-bottom: var(--space-2);
 }
 .cn-ps-card-badge.smell {
-    color: var(--danger);
+    color: var(--danger-ink);
 }
 .cn-ps-card-badge.clean {
     color: var(--ok);
@@ -76,6 +76,12 @@
 .cn-ps-uml-node.step-active .cn-ps-uml-box-rect {
     stroke: var(--accent);
     stroke-width: 2.5;
+}
+.cn-ps-uml-node:focus-visible .cn-ps-uml-box-rect,
+.cn-ps-uml-node:focus-visible .cn-ps-uml-head-rect {
+    stroke: var(--accent);
+    stroke-width: 3;
+    paint-order: stroke;
 }
 .cn-ps-uml-head-rect.interface {
     fill: var(--uml-interface);
@@ -192,7 +198,7 @@
     background: var(--danger-soft);
 }
 .cn-ps-rule.fail .cn-ps-rule-icon {
-    color: var(--danger);
+    color: var(--danger-ink);
     font-weight: var(--w-800);
 }
 .cn-ps-rule-head {

@@ -1,14 +1,12 @@
 /* CodeNavi design tokens — the single source of truth for color, radius, spacing,
    type, weight, motion, elevation and z. Palette follows research/07 ("dev-tool
    premium"): slate neutrals, cyan/teal accent family, crisp 1px borders.
-   Light values live on :root / .cn-app; dark values on .cn-app[data-theme='dark'].
-   The page backdrop is themed CSS-only via body:has() so index.html needs no edit. */
+   Shared primitive scales, data-viz and UML defaults live on :root here.
+   The light/dark semantic palette and page backdrop are owned by themes.css;
+   skin aliases are owned by skins.css. */
 
 :root {
     color-scheme: light;
-
-    /* page backdrop (outside the app card) */
-    --bg-page: #f6f7fb;
 
     /* radius scale */
     --radius-xs: 4px;
@@ -72,7 +70,6 @@
     --ok-viz: #10b981;
     --warn-viz: #f59e0b;
     --danger-viz: #ef4444;
-    --violet: #8b5cf6;
     --gold: #b45309;
     --canvas-grid: color-mix(in srgb, var(--line) 70%, transparent);
 
@@ -81,7 +78,4 @@
     --uml-abstract: #7c3aed;
     --uml-concrete: #475569;
     --uml-stereo: #ffffff;
-
-    /* legacy alias: --accent-strong is --accent-ink */
-    --accent-strong: var(--accent-ink);
 }

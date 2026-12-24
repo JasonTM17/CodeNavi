@@ -9,7 +9,9 @@
     color: var(--text);
     font-size: var(--text-2xl);
     padding: var(--space-4);
-    outline: none;
+}
+.cn-palette-input:focus-visible {
+    outline-offset: -3px;
 }
 .cn-palette-input::placeholder {
     color: var(--muted);

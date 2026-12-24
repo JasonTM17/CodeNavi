@@ -2,14 +2,21 @@
 import { createHash } from 'node:crypto';
 import { existsSync, statSync } from 'node:fs';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
+import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn, spawnSync } from 'node:child_process';
+import {
+    buildComposeEnvironment,
+    CERTIFICATE_FRAGMENT_NAME,
+    readCertificateFragment,
+    writeCertificateFragment,
+} from './lib/local-env.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const composeFile = resolve(root, 'infra/docker/compose.yaml');
 const envPath = resolve(root, '.env');
 const certDir = resolve(root, '.codenavi/certificates');
+const fragmentPath = resolve(certDir, CERTIFICATE_FRAGMENT_NAME);
 const containerRoot = '/work';
 const evidenceHostPath = resolve(certDir, 'sql-evidence.json');
 const contentEvidenceHostPath = resolve(certDir, 'sql-content-evidence.json');
@@ -29,6 +36,7 @@ const run = (args, options = {}) => {
         cwd: root,
         encoding: 'utf8',
         stdio: options.inherit ? 'inherit' : 'pipe',
+        env: options.env || process.env,
     });
     if (result.status !== 0) {
         if (!options.inherit) {
@@ -66,7 +74,8 @@ if (git(['status', '--porcelain']) !== '') {
     console.error('BLOCKED: commit or stash all worktree changes before certifying; evidence must bind a clean exact commit.');
     process.exit(2);
 }
-await mkdir(certDir, { recursive: true });
+await mkdir(certDir, { recursive: true, mode: 0o700 });
+let composeEnv = buildComposeEnvironment(process.env, await readCertificateFragment(fragmentPath));
 
 const compose = ['docker', 'compose', '--env-file', envPath, '-f', composeFile, '--profile', 'judge'];
 const envText = await readFile(envPath, 'utf8');
@@ -92,7 +101,7 @@ for (const image of [postgresImage, mysqlImage]) {
     if (!present) run(['docker', 'pull', image], { inherit: true });
 }
 if (!process.argv.includes('--skip-build')) {
-    run([...compose, 'build', 'sql-worker', 'web'], { inherit: true });
+    run([...compose, 'build', 'sql-worker', 'web'], { inherit: true, env: composeEnv });
 }
 
 const workerImage = `${project}-sql-worker`;
@@ -206,14 +215,13 @@ const updates = {
     CODENAVI_SQL_CERT: '/run/codenavi-certificates/sql-evidence.json',
     CODENAVI_SQL_EVIDENCE_SHA256: evidenceDigest,
 };
-let next = envText.replace(/\s*$/, '\n');
-for (const [key, value] of Object.entries(updates)) {
-    const pattern = new RegExp(`^${key}=.*$`, 'm');
-    if (pattern.test(next)) next = next.replace(pattern, `${key}=${value}`);
-    else next += `${key}=${value}\n`;
-}
-await writeFile(envPath, next);
+const fragment = await writeCertificateFragment(fragmentPath, updates);
+composeEnv = buildComposeEnvironment(process.env, fragment.text);
 if (!process.argv.includes('--defer-web')) {
-    run([...compose, 'up', '-d', '--wait', 'sql-worker', 'web', 'gateway'], { inherit: true });
+    run([...compose, 'up', '-d', '--wait', 'sql-worker', 'web', 'gateway'], { inherit: true, env: composeEnv });
 }
+const fragmentDisplayPath = relative(root, fragmentPath).replace(/\\/g, '/');
 console.log(`SQL runtimes certified locally for ${commit.slice(0, 12)}; evidence digest ${evidenceDigest}; content digest ${contentDigest}`);
+console.log(`Certificate env fragment written: ${fragmentDisplayPath} (existing .env left untouched)`);
+console.log(`Supply it to a shell with: set -a; . ./${fragmentDisplayPath}; set +a`);
+console.log(`Or pass it to Compose after --env-file .env: --env-file ${fragmentDisplayPath}`);

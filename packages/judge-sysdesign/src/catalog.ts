@@ -187,7 +187,7 @@ export const COMPONENT_CATALOG: Record<ComponentType, ComponentDefinition> = {
             t3_scale: { monthlyCostUsd: 210, capacityRps: 10500, baseLatencyMs: 5.5, maxConnections: 600, iopsRead: 13000, iopsWrite: 0, memoryGb: 64 },
             t4_enterprise: { monthlyCostUsd: 480, capacityRps: 28000, baseLatencyMs: 4.5, maxConnections: 1200, iopsRead: 35000, iopsWrite: 0, memoryGb: 256 },
         }),
-        defaultConfig: { readReplicaRatio: 0.85 },
+        defaultConfig: { readReplicaRatio: 0.85, replicaLagMs: 0 },
     },
     sharded_db: {
         type: 'sharded_db',

@@ -109,7 +109,7 @@ function runGuard(scenario) {
             archiveCreated: existsSync(join(backup, 'files-config.tar.gz')),
         };
     } finally {
-        rmSync(directory, { recursive: true, force: true });
+        rmSync(directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
 }
 

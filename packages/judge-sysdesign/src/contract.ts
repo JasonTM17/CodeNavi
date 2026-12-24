@@ -1,7 +1,9 @@
 import { COMPONENT_CATALOG, COMPONENT_TYPES, TIERS } from './catalog.ts';
+import { FAULT_KINDS } from './types.ts';
 import type {
     ComponentType,
     EdgeKind,
+    FaultInjection,
     NodeConfig,
     RetryPolicy,
     ShardKeyQuality,
@@ -10,11 +12,13 @@ import type {
     Topology,
     TopologyEdge,
     TopologyNode,
+    TrafficWave,
 } from './types.ts';
 
 export const MAX_TOPOLOGY_NODES = 40;
 export const MAX_TOPOLOGY_EDGES = 80;
 export const MAX_NODE_REPLICAS = 100;
+export const MAX_REPLICA_LAG_MS = 10000;
 
 const IDENT_PATTERN = /^[a-zA-Z0-9_.-]{1,64}$/;
 const RETRY_POLICIES: readonly RetryPolicy[] = ['none', 'exponential_backoff', 'immediate'];
@@ -79,6 +83,7 @@ function normalizeNodeConfig(raw: unknown, nodeField: string): NodeConfig {
         'queueMaxDepth',
         'batchSize',
         'readReplicaRatio',
+        'replicaLagMs',
         'cacheHitRatio',
     ]);
     for (const key of Object.keys(raw)) {
@@ -118,8 +123,33 @@ function normalizeNodeConfig(raw: unknown, nodeField: string): NodeConfig {
     if (raw.queueMaxDepth !== undefined) out.queueMaxDepth = assertFiniteRange(raw.queueMaxDepth, `${nodeField}.config.queueMaxDepth`, 1, 1e9);
     if (raw.batchSize !== undefined) out.batchSize = assertFiniteRange(raw.batchSize, `${nodeField}.config.batchSize`, 1, 10000);
     if (raw.readReplicaRatio !== undefined) out.readReplicaRatio = assertFiniteRange(raw.readReplicaRatio, `${nodeField}.config.readReplicaRatio`, 0, 1);
+    if (raw.replicaLagMs !== undefined) out.replicaLagMs = assertFiniteRange(raw.replicaLagMs, `${nodeField}.config.replicaLagMs`, 0, MAX_REPLICA_LAG_MS);
     if (raw.cacheHitRatio !== undefined) out.cacheHitRatio = assertFiniteRange(raw.cacheHitRatio, `${nodeField}.config.cacheHitRatio`, 0, 1);
     return out;
+}
+
+function validateWave(wave: unknown, field: string): TrafficWave {
+    if (!isPlainObject(wave)) {
+        throw new SysDesignValidationError('INVALID_SYSTEM_DESIGN_WAVES', field);
+    }
+    const faultFields: Array<[string, unknown]> = [];
+    if (wave.fault !== undefined) faultFields.push([`${field}.fault`, wave.fault]);
+    if (wave.faultSchedule !== undefined) {
+        if (Array.isArray(wave.faultSchedule)) {
+            wave.faultSchedule.forEach((entry, index) => faultFields.push([`${field}.faultSchedule[${index}]`, entry]));
+        } else {
+            faultFields.push([`${field}.faultSchedule`, wave.faultSchedule]);
+        }
+    }
+    for (const [faultField, fault] of faultFields) {
+        if (!isPlainObject(fault) || typeof fault.kind !== 'string' || !FAULT_KINDS.includes(fault.kind as FaultInjection['kind'])) {
+            throw new SysDesignValidationError('INVALID_FAULT_KIND', `${faultField}.kind`, `Unknown fault kind at ${faultField}.kind`);
+        }
+        if (fault.targetType !== undefined && (typeof fault.targetType !== 'string' || !Object.hasOwn(COMPONENT_CATALOG, fault.targetType))) {
+            throw new SysDesignValidationError('INVALID_FAULT_TARGET', `${faultField}.targetType`);
+        }
+    }
+    return wave as unknown as TrafficWave;
 }
 
 export function extractAllowedComponentTypes(
@@ -177,6 +207,24 @@ export function validateSystemDesignSpec(raw: unknown): SystemDesignSpec {
     }
     if (!isPlainObject(raw.starterTopology)) {
         throw new SysDesignValidationError('INVALID_SYSTEM_DESIGN_TOPOLOGY', 'systemDesign.starterTopology');
+    }
+    (raw.publicWaves as unknown[]).forEach((wave, index) => validateWave(wave, `systemDesign.publicWaves[${index}]`));
+    if (Array.isArray(raw.hiddenWaves)) {
+        raw.hiddenWaves.forEach((wave, index) => validateWave(wave, `systemDesign.hiddenWaves[${index}]`));
+    }
+    for (const key of ['faultSchedules', 'hiddenFaultSchedules'] as const) {
+        if (raw[key] === undefined) continue;
+        if (!Array.isArray(raw[key]) || (raw[key] as unknown[]).length > 100) {
+            throw new SysDesignValidationError('INVALID_FAULT_SCHEDULES', `systemDesign.${key}`);
+        }
+        (raw[key] as unknown[]).forEach((fault, index) => {
+            if (!isPlainObject(fault) || typeof fault.kind !== 'string' || !FAULT_KINDS.includes(fault.kind as FaultInjection['kind'])) {
+                throw new SysDesignValidationError('INVALID_FAULT_KIND', `systemDesign.${key}[${index}].kind`);
+            }
+            if (fault.targetType !== undefined && (typeof fault.targetType !== 'string' || !Object.hasOwn(COMPONENT_CATALOG, fault.targetType))) {
+                throw new SysDesignValidationError('INVALID_FAULT_TARGET', `systemDesign.${key}[${index}].targetType`);
+            }
+        });
     }
     return raw as unknown as SystemDesignSpec;
 }

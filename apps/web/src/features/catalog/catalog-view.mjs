@@ -14,7 +14,6 @@ import {
     difficulty,
     showTable,
     pagination,
-    setActiveNav,
     skeleton,
 } from '../../core/dom.mjs';
 
@@ -49,21 +48,10 @@ function matchesQuery(p, qText) {
     return tokens.every((token) => haystack.includes(token));
 }
 
-// Skeleton rows are unstyled in the stylesheets, so give them a minimal local
-// treatment (token colors only) to make loading visible in both themes.
-function decorateSkeleton(node) {
-    for (const row of node.children) {
-        row.style.height = '16px';
-        row.style.marginBottom = 'var(--space-2)';
-        row.style.borderRadius = 'var(--radius-sm)';
-        row.style.background = 'color-mix(in srgb, var(--line) 55%, transparent)';
-    }
-    return node;
-}
+export async function renderCatalogView(main, ctx) {
+    const routeActive = () => !ctx || typeof ctx.isCurrent !== 'function' || ctx.isCurrent();
+    if (!routeActive()) return { dispose() {} };
 
-export async function renderCatalogView(main) {
-
-    setActiveNav('practice');
     const query = new URLSearchParams(location.search);
     let activeTrack = query.get('track') || (query.get('mode') ? problemTrack(query.get('mode')) : '');
     if (!TRACKS.some((tr) => tr.id === activeTrack)) activeTrack = '';
@@ -245,6 +233,7 @@ export async function renderCatalogView(main) {
     }
 
     async function load({ push = false } = {}) {
+        if (!routeActive()) return;
         // Keep the ?track/?q/?mode/... param names identical (e2e depends on ?page/?q).
         for (const [key, value] of Object.entries({
             track: activeTrack,
@@ -268,7 +257,7 @@ export async function renderCatalogView(main) {
         activeController = controller;
 
         results.setAttribute('aria-busy', 'true');
-        results.replaceChildren(decorateSkeleton(skeleton('table')));
+        results.replaceChildren(skeleton('table'));
         try {
             const apiParams = new URLSearchParams();
             for (const key of ['q', 'mode', 'difficulty', 'progress', 'tag', 'page']) {
@@ -295,6 +284,7 @@ export async function renderCatalogView(main) {
                 // Single capped request attempt (P7); backends with a fixed pageSize ignore it.
                 firstParams.set('pageSize', '200');
                 const first = await api(`/problems?${firstParams}`, undefined, { signal: controller.signal });
+                if (requestId !== requestSeq || controller.signal.aborted || !routeActive()) return;
                 const allItems = [...(first.items || [])];
                 const fetchedPageSize = first.pageSize || PAGE_SIZE;
                 const total = Number.isFinite(first.total) ? first.total : allItems.length;
@@ -309,6 +299,7 @@ export async function renderCatalogView(main) {
                     );
                     for (const pageData of rest) allItems.push(...(pageData.items || []));
                 }
+                if (requestId !== requestSeq || controller.signal.aborted || !routeActive()) return;
                 const filtered = filterCatalogItems(allItems, {
                     track: activeTrack,
                     mode: mode.value,
@@ -325,7 +316,7 @@ export async function renderCatalogView(main) {
                     pageSize: PAGE_SIZE,
                 };
             }
-            if (requestId !== requestSeq || controller.signal.aborted) return; // stale response
+            if (requestId !== requestSeq || controller.signal.aborted || !routeActive()) return; // stale response
             results.removeAttribute('aria-busy');
 
             if (!data.items.length) {
@@ -402,7 +393,7 @@ export async function renderCatalogView(main) {
                 }),
             );
         } catch (e) {
-            if (requestId !== requestSeq || controller.signal.aborted) return; // superseded by a newer load
+            if (requestId !== requestSeq || controller.signal.aborted || !routeActive()) return; // superseded by a newer load
             results.removeAttribute('aria-busy');
             results.replaceChildren(
                 empty(t('Không tải được danh sách', 'Could not load problems'), errorMessage(e)),

@@ -6,6 +6,7 @@ import { STATUS } from '../../../domain/constants.ts';
 import { ObjectId, type Store } from '../../../platform/store.ts';
 import type { AuditPort, AuthoringPort, PipelinePort } from '../../../platform/ports.ts';
 import { buildExecutionSpec } from '../../../platform/execution-spec.ts';
+import { fail } from '../../../platform/errors.ts';
 import { SubmissionRepository } from '../repository/submission-repository.ts';
 import { SubmissionRecordStore } from '../repository/submission-record-store.ts';
 
@@ -36,6 +37,24 @@ export interface SubmissionDeps {
      * composition root owns it; the default keeps the context self-contained.
      */
     replayReservation?: (operation: any) => Promise<any>;
+}
+
+/**
+ * Explicit capability required by the staff rejudge use case. Passing the
+ * actor (rather than trusting the HTTP edge) keeps direct service calls on the
+ * same authorization boundary as the controller.
+ */
+export interface RejudgeActor {
+    readonly id: number;
+    readonly permissions: { readonly rejudge: boolean };
+}
+
+function resolveRejudgeActor(actor: RejudgeActor): number {
+    if (!actor || typeof actor !== 'object') fail('PERMISSION_DENIED', 403);
+    if (!actor.permissions?.rejudge || !Number.isSafeInteger(actor.id) || actor.id < 0) {
+        fail('PERMISSION_DENIED', 403);
+    }
+    return actor.id;
 }
 
 /**
@@ -131,13 +150,7 @@ export class SubmissionContext {
         const fingerprint = domain.digest({ purpose, ...request });
         const keyHash = domain.digest([domainId, uid, purpose, request.idempotencyKey]);
         let operation = await this.repository.findOperationByKey(domainId, uid, purpose, keyHash);
-        if (operation) {
-            if (operation.fingerprint !== fingerprint) domain.fail('IDEMPOTENCY_CONFLICT', 409);
-            await this.replayReservation(operation);
-            const replay = await this.repository.findRecordForOperation(operation.recordId, domainId, uid);
-            if (!replay) domain.fail('SUBMISSION_RECOVERY_PENDING', 503);
-            return domain.publicRecord(replay, true);
-        }
+        if (operation) return this.replaySubmitOperation(operation, domainId, uid, fingerprint);
         const revision = await this.authoring.revision(domainId, request.problemId, request.revisionId);
         const active = await this.authoring.activeRevision(domainId, request.problemId);
         if (!revision || revision.status !== 'published' || active?._id !== revision._id) {
@@ -216,7 +229,7 @@ export class SubmissionContext {
                     },
                 };
                 await this.assertAdmissionLockOwner(admissionOwner);
-                await this.repository.insertPendingOperation({
+                const inserted = await this.repository.insertPendingOperation({
                     domainId,
                     uid,
                     purpose,
@@ -226,15 +239,26 @@ export class SubmissionContext {
                     pendingRecord: record,
                     createdAt: now,
                 });
+                if (!inserted) {
+                    // Another process raced the unique key between our lock read
+                    // and insert. Adopt its reservation instead of replaying ours.
+                    operation = await this.repository.findOperationByKey(domainId, uid, purpose, keyHash);
+                    if (!operation) fail('SUBMISSION_RECOVERY_PENDING', 503);
+                    return;
+                }
                 operation = await this.repository.findOperationByKey(domainId, uid, purpose, keyHash);
+                if (!operation) fail('SUBMISSION_RECOVERY_PENDING', 503);
             });
-            if (operation) await this.replayReservation(operation);
         }
-        if (!operation) domain.fail('SUBMISSION_RECOVERY_PENDING', 503);
-        if (operation.fingerprint !== fingerprint) domain.fail('IDEMPOTENCY_CONFLICT', 409);
+        if (!operation) fail('SUBMISSION_RECOVERY_PENDING', 503);
+        return this.replaySubmitOperation(operation, domainId, uid, fingerprint);
+    }
+
+    private async replaySubmitOperation(operation: any, domainId: string, uid: number, fingerprint: string) {
+        if (operation.fingerprint !== fingerprint) fail('IDEMPOTENCY_CONFLICT', 409);
         await this.replayReservation(operation);
         const record = await this.repository.findRecordForOperation(operation.recordId, domainId, uid);
-        if (!record) domain.fail('SUBMISSION_RECOVERY_PENDING', 503);
+        if (!record) fail('SUBMISSION_RECOVERY_PENDING', 503);
         return domain.publicRecord(record, true);
     }
 
@@ -281,7 +305,8 @@ export class SubmissionContext {
         return domain.publicRecord(record || (await this.getRecord(domainId, rid, uid, staff)));
     }
 
-    async rejudge(domainId: string, rid: string, uid: number, revisionId?: string) {
+    async rejudge(domainId: string, rid: string, actor: RejudgeActor, revisionId?: string) {
+        const uid = resolveRejudgeActor(actor);
         const old = await this.getRecord(domainId, rid, uid, true);
         if (!domain.TERMINAL.includes(old.codenavi.lifecycle) || old.codenavi.cleanupPending) {
             domain.fail('ATTEMPT_STILL_ACTIVE', 409);

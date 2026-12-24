@@ -35,6 +35,30 @@ export interface CatalogPort {
     setVisibility(domainId: string, problemId: number, epoch: number, hidden: boolean): Promise<void>;
 }
 
+/**
+ * Purpose-specific submission record reads exposed to other contexts' replay
+ * and progression projections. SubmissionRepository owns every schema filter
+ * and implements this port; no caller receives the raw `records` collection or
+ * composes submission record queries itself.
+ */
+export interface SubmissionRecordReadPort {
+    finishedSubmitRecords(domainId: string): Promise<any[]>;
+    hasSolvedSubmission(domainId: string, uid: number, problemId: number): Promise<any | null>;
+    hasSubmission(domainId: string, uid: number, problemId: number): Promise<any | null>;
+    acceptedStarRows(domainId: string, uid: number, problemId: number): Promise<any[]>;
+    scoreboardRecords(domainId: string, contest: any): Promise<any[]>;
+    finishedCampaignRecords(domainId: string, uid: number, pillars: string[]): Promise<any[]>;
+}
+
+/**
+ * Read-only catalog problem read the leaderboard needs to scope its replay to
+ * public problems. CatalogRepository owns the projection and visibility filter
+ * and implements this port.
+ */
+export interface ProblemReadPort {
+    publicProblemIds(domainId: string): Promise<Array<{ docId: number }>>;
+}
+
 /** Append-only audit trail port. */
 export interface AuditPort {
     log(domainId: string, uid: number, action: string, subject: string): Promise<unknown>;

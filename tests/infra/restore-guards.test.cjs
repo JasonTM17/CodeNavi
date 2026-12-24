@@ -30,6 +30,23 @@ const toBashPath = (p) =>
     process.platform === 'win32'
         ? p.replace(/^([A-Za-z]):/, (_, d) => `/${d.toLowerCase()}`).replaceAll('\\', '/')
         : p;
+function removeDir(dir) {
+    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+}
+function runRestoreScript(scriptPath, args, { cwd, env, pathPrefix, timeout } = {}) {
+    return spawnSync(
+        bashBin,
+        [
+            '-c',
+            'export PATH="$1:$PATH"; shift; exec bash "$@"',
+            'bash',
+            toBashPath(pathPrefix),
+            toBashPath(scriptPath),
+            ...args.map(toBashPath),
+        ],
+        { cwd, env, encoding: 'utf8', timeout },
+    );
+}
 
 for (const scenario of ['failed-container-inventory', 'existing-target', 'failed-volume-inventory']) {
     test(`restore refuses ${scenario} before any mutation`, () => {
@@ -41,16 +58,19 @@ for (const scenario of ['failed-container-inventory', 'existing-target', 'failed
                 '#!/bin/sh\nprintf "%s\\n" "$*" >> "$GUARD_LOG"\ncase "$GUARD_CASE:$1" in\n failed-container-inventory:ps) exit 9;;\n existing-target:ps) printf "existing-container\\n";exit 0;;\n failed-volume-inventory:ps) exit 0;;\n failed-volume-inventory:volume) exit 9;;\n *) exit 88;;\nesac\n',
                 { mode: 0o700 },
             );
-            const result = spawnSync(
-                bashBin,
-                [toBashPath(resolve(__dirname, '../../infra/scripts/restore.sh')), toBashPath(dir), 'codenavi-restore-fixture'],
-                { env: { ...process.env, PATH: dir + delimiter + process.env.PATH, GUARD_LOG: toBashPath(log), GUARD_CASE: scenario }, encoding: 'utf8' },
+            const result = runRestoreScript(
+                resolve(__dirname, '../../infra/scripts/restore.sh'),
+                [dir, 'codenavi-restore-fixture'],
+                {
+                    pathPrefix: dir,
+                    env: { ...process.env, PATH: dir + delimiter + process.env.PATH, GUARD_LOG: toBashPath(log), GUARD_CASE: scenario },
+                },
             );
             assert.equal(result.status, 2);
             const calls = readFileSync(log, 'utf8');
             assert.deepEqual(calls.trim().split(/\r?\n/).map((line) => line.split(' ')[0]), scenario === 'failed-volume-inventory' ? ['ps', 'volume'] : ['ps']);
         } finally {
-            rmSync(dir, { recursive: true, force: true });
+            removeDir(dir);
         }
     });
 }
@@ -74,7 +94,7 @@ test('restore builds the web image before capturing operational counts', () => {
         writeFileSync(join(scripts, 'restore.sh'), readFileSync(resolve(__dirname, '../../infra/scripts/restore.sh')), { mode: 0o700 });
         writeFileSync(join(dockerDir, 'compose.yaml'), 'services: {}\n');
         writeFileSync(join(dir, '.env'), 'COMPOSE_PROJECT_NAME=fixture\nCODENAVI_STATE_ROOT=/unused\nCODENAVI_SQL_SLOT_ROOT=/unused\nCODENAVI_HTTP_PORT=18080\n');
-        const tar = spawnSync('tar', ['-czf', toBashPath(join(backup, 'files-config.tar.gz')), '-C', toBashPath(payload), 'data', 'secrets', 'certificates']);
+        const tar = spawnSync('tar', ['-czf', join(backup, 'files-config.tar.gz'), '-C', payload, 'data', 'secrets', 'certificates']);
         assert.equal(tar.status, 0, tar.stderr?.toString());
         writeFileSync(join(backup, 'mongo.archive.gz'), 'docker-double-does-not-read-this-archive');
         const counts = { activeOrCleanupPending: 0, pendingReservations: 0, activeValidations: 0, counts: { records: 0 } };
@@ -98,10 +118,15 @@ exit 0
 `;
         writeFileSync(join(bin, 'docker'), dockerDouble, { mode: 0o700 });
         writeFileSync(join(bin, 'git'), `#!/bin/sh\nif [ "$1" = rev-parse ]; then echo ${'a'.repeat(40)}; exit 0; fi\nexit 0\n`, { mode: 0o700 });
-        const result = spawnSync(
-            bashBin,
-            [toBashPath(join(scripts, 'restore.sh')), toBashPath(backup), 'codenavi-restore-fixture', '18081'],
-            { cwd: dir, env: { ...process.env, PATH: bin + delimiter + process.env.PATH, GUARD_LOG: toBashPath(log) }, encoding: 'utf8', timeout: 20000 },
+        const result = runRestoreScript(
+            join(scripts, 'restore.sh'),
+            [backup, 'codenavi-restore-fixture', '18081'],
+            {
+                cwd: dir,
+                pathPrefix: bin,
+                env: { ...process.env, PATH: bin + delimiter + process.env.PATH, GUARD_LOG: toBashPath(log) },
+                timeout: 20000,
+            },
         );
         assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
         const verbs = readFileSync(log, 'utf8').trim().split(/\r?\n/);
@@ -109,6 +134,6 @@ exit 0
         const restoredCounts = readFileSync(join(dir, '.codenavi/restore/codenavi-restore-fixture/restored-counts.json'), 'utf8');
         assert.deepEqual(JSON.parse(restoredCounts), counts);
     } finally {
-        rmSync(dir, { recursive: true, force: true });
+        removeDir(dir);
     }
 });

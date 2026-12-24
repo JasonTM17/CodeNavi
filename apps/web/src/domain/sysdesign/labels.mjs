@@ -24,6 +24,7 @@ export const CONFIG_LABELS = Object.freeze({
     rateLimitRps: { vi: 'Giới hạn tốc độ RPS, 0 = tắt (rateLimitRps)', en: 'Rate limit RPS, 0 = off (rateLimitRps)' },
     queueMaxDepth: { vi: 'Độ sâu hàng đợi tối đa (queueMaxDepth)', en: 'Max queue depth (queueMaxDepth)' },
     readReplicaRatio: { vi: 'Tỉ lệ đọc từ bản sao (readReplicaRatio)', en: 'Read replica ratio (readReplicaRatio)' },
+    replicaLagMs: { vi: 'Độ trễ đồng bộ bản sao, ms (replicaLagMs)', en: 'Replica replication lag, ms (replicaLagMs)' },
     standbyMultiAz: { vi: 'standbyMultiAz — dự phòng đa vùng AZ (standbyMultiAz)', en: 'standbyMultiAz — multi-AZ standby (standbyMultiAz)' },
 });
 

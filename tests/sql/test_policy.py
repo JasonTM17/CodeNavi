@@ -1,14 +1,29 @@
+from contextlib import contextmanager
 from pathlib import Path
 import subprocess
 import sys
 import unittest
 from types import SimpleNamespace
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'workers/sql/src'))
 import codenavi_sql.policy as policy
 from codenavi_sql.policy import _inspect, validate_sql
 from codenavi_sql.contracts import Limits
 from codenavi_sql.errors import JudgeError
+
+
+@contextmanager
+def isolated_policy_state(*, warmed=False):
+    with mock.patch.object(policy, "_PARSER_WARMED", warmed):
+        with mock.patch.object(policy, "_VALIDATION_CACHE", policy.OrderedDict()):
+            with mock.patch.object(policy, "_VALIDATION_CACHE_BYTES", 0):
+                yield
+
+
+def fake_subprocess(run):
+    return SimpleNamespace(run=run, TimeoutExpired=subprocess.TimeoutExpired)
+
 
 class PolicyTests(unittest.TestCase):
     def test_read_queries(self):
@@ -81,11 +96,7 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(validate_sql("SELECT id FROM orders", "postgresql", ("orders",), Limits())["parserVersion"], "30.35.0")
 
     def test_parser_warmup_is_one_time_and_precedes_cold_child_launches(self):
-        policy._VALIDATION_CACHE.clear()
-        policy._VALIDATION_CACHE_BYTES = 0
-        policy._PARSER_WARMED = False
         original_import = policy.importlib.import_module
-        original_run = policy.subprocess.run
         events = []
 
         def tracking_import(name):
@@ -96,20 +107,77 @@ class PolicyTests(unittest.TestCase):
             events.append(f"run:{kwargs['timeout']}")
             return subprocess.CompletedProcess(args[0], 0, stdout='{"nodeCount":1,"depth":1,"parserVersion":"test"}', stderr='')
 
-        try:
-            policy.importlib.import_module = tracking_import
-            policy.subprocess.run = fake_run
+        with isolated_policy_state(warmed=False), \
+             mock.patch.object(policy, "importlib", SimpleNamespace(import_module=tracking_import)), \
+             mock.patch.object(policy, "subprocess", fake_subprocess(fake_run)):
             validate_sql("SELECT 1 AS warmup_a FROM orders", "postgresql", ("orders",), Limits())
             validate_sql("SELECT 2 AS warmup_b FROM orders", "postgresql", ("orders",), Limits())
             self.assertEqual([event.split(":", 1)[0] for event in events], ["import", "run", "run"])
             self.assertEqual(events[0], "import:sqlglot")
             self.assertEqual(len([event for event in events if event.startswith("import:")]), 1)
-        finally:
-            policy.importlib.import_module = original_import
-            policy.subprocess.run = original_run
-            policy._VALIDATION_CACHE.clear()
-            policy._VALIDATION_CACHE_BYTES = 0
-            policy._PARSER_WARMED = False
+
+    def test_lazy_warmup_counts_toward_wall_deadline(self):
+        clock = [100.0]
+        calls = []
+
+        def slow_import(name):
+            self.assertEqual(name, "sqlglot")
+            clock[0] += 5.0
+            return SimpleNamespace()
+
+        def fake_run(*args, **kwargs):
+            calls.append(kwargs["timeout"])
+            raise AssertionError("child must not launch after deadline")
+
+        with isolated_policy_state(warmed=False), \
+             mock.patch.object(policy, "importlib", SimpleNamespace(import_module=slow_import)), \
+             mock.patch.object(policy, "subprocess", fake_subprocess(fake_run)), \
+             mock.patch.object(policy, "time", SimpleNamespace(monotonic=lambda: clock[0])):
+            with self.assertRaises(JudgeError) as err:
+                validate_sql("SELECT 1 AS slow_warmup FROM orders", "postgresql", ("orders",), Limits(parse_ms=1000))
+            self.assertEqual(err.exception.code, "SQL_PARSER_TIMEOUT")
+            self.assertEqual(calls, [])
+            self.assertTrue(policy._PARSER_WARMED)
+
+    def test_successful_warmup_time_is_subtracted_from_child_deadline(self):
+        clock = [100.0]
+        calls = []
+
+        def slow_import(name):
+            clock[0] += 1.0
+            return SimpleNamespace()
+
+        def fake_run(*args, **kwargs):
+            calls.append(kwargs["timeout"])
+            return subprocess.CompletedProcess(args[0], 0, stdout='{"nodeCount":1,"depth":1,"parserVersion":"test"}', stderr='')
+
+        with isolated_policy_state(warmed=False), \
+             mock.patch.object(policy, "importlib", SimpleNamespace(import_module=slow_import)), \
+             mock.patch.object(policy, "subprocess", fake_subprocess(fake_run)), \
+             mock.patch.object(policy, "os", SimpleNamespace(name="posix", defpath=policy.os.defpath)), \
+             mock.patch.object(policy, "time", SimpleNamespace(monotonic=lambda: clock[0])):
+            validate_sql("SELECT 1 AS timed_warmup FROM orders", "postgresql", ("orders",), Limits(parse_ms=1000))
+            self.assertEqual(len(calls), 1)
+            self.assertAlmostEqual(calls[0], 0.75, places=9)
+
+    def test_failed_warmup_is_reported_without_launching_child(self):
+        calls = []
+
+        def failing_import(name):
+            raise ImportError("missing parser")
+
+        def fake_run(*args, **kwargs):
+            calls.append(args)
+            return subprocess.CompletedProcess(args[0], 0, stdout='{}', stderr='')
+
+        with isolated_policy_state(warmed=False), \
+             mock.patch.object(policy, "importlib", SimpleNamespace(import_module=failing_import)), \
+             mock.patch.object(policy, "subprocess", fake_subprocess(fake_run)):
+            with self.assertRaises(JudgeError) as err:
+                validate_sql("SELECT 1 AS failed_warmup FROM orders", "postgresql", ("orders",), Limits())
+            self.assertEqual(err.exception.code, "SQL_PARSER_ERROR")
+            self.assertEqual(calls, [])
+            self.assertFalse(policy._PARSER_WARMED)
 
     def test_parser_wall_deadline(self):
         with self.assertRaises(JudgeError) as err:
@@ -117,15 +185,15 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(err.exception.code, "SQL_PARSER_TIMEOUT")
 
     def test_validation_cache_reuses_exact_parser_result_and_policy_rejection(self):
-        policy._VALIDATION_CACHE.clear()
-        policy._VALIDATION_CACHE_BYTES = 0
         original_run = policy.subprocess.run
         calls = []
+
         def counting_run(*args, **kwargs):
             calls.append(args)
             return original_run(*args, **kwargs)
-        try:
-            policy.subprocess.run = counting_run
+
+        with isolated_policy_state(), \
+             mock.patch.object(policy, "subprocess", fake_subprocess(counting_run)):
             query = "SELECT id AS cache_probe FROM orders"
             first = validate_sql(query, "postgresql", ("orders",), Limits())
             for _ in range(3):
@@ -138,49 +206,36 @@ class PolicyTests(unittest.TestCase):
                     validate_sql(invalid, "postgresql", ("orders",), Limits())
                 self.assertEqual(err.exception.code, "SQL_SINGLE_STATEMENT_REQUIRED")
             self.assertEqual(len(calls), 2)
-        finally:
-            policy.subprocess.run = original_run
-            policy._VALIDATION_CACHE.clear()
-            policy._VALIDATION_CACHE_BYTES = 0
 
     def test_validation_cache_is_bounded(self):
-        policy._VALIDATION_CACHE.clear()
-        policy._VALIDATION_CACHE_BYTES = 0
-        original_run = policy.subprocess.run
         def fake_run(*args, **kwargs):
             return subprocess.CompletedProcess(args[0], 0, stdout='{"nodeCount":1,"depth":1,"parserVersion":"test"}', stderr='')
-        try:
-            policy.subprocess.run = fake_run
+
+        with isolated_policy_state(), \
+             mock.patch.object(policy, "subprocess", fake_subprocess(fake_run)):
             for index in range(policy.VALIDATION_CACHE_MAX_ENTRIES + 20):
                 validate_sql(f"SELECT {index + 1} AS v FROM orders", "postgresql", ("orders",), Limits())
             self.assertLessEqual(len(policy._VALIDATION_CACHE), policy.VALIDATION_CACHE_MAX_ENTRIES)
             self.assertLessEqual(policy._VALIDATION_CACHE_BYTES, policy.VALIDATION_CACHE_MAX_BYTES)
-        finally:
-            policy.subprocess.run = original_run
-            policy._VALIDATION_CACHE.clear()
-            policy._VALIDATION_CACHE_BYTES = 0
 
     def test_parser_startup_allowance_is_bounded_by_platform_and_parse_budget(self):
-        original_run = policy.subprocess.run
-        original_os = policy.os
+        original_defpath = policy.os.defpath
         calls = []
+
         def fake_run(*args, **kwargs):
             calls.append(kwargs["timeout"])
             return subprocess.CompletedProcess(args[0], 0, stdout='{"nodeCount":1,"depth":1,"parserVersion":"test"}', stderr='')
-        try:
-            policy.subprocess.run = fake_run
+
+        with isolated_policy_state(warmed=True), \
+             mock.patch.object(policy, "subprocess", fake_subprocess(fake_run)), \
+             mock.patch.object(policy, "time", SimpleNamespace(monotonic=lambda: 0.0)):
             for os_name, parse_ms, expected in [("nt", 1000, 3.0), ("posix", 1000, 1.75), ("posix", 100, 0.1), ("nt", 100, 0.1)]:
                 with self.subTest(os_name=os_name, parse_ms=parse_ms):
-                    policy.os = SimpleNamespace(name=os_name, defpath=original_os.defpath)
-                    policy._VALIDATION_CACHE.clear()
-                    policy._VALIDATION_CACHE_BYTES = 0
-                    validate_sql(f"SELECT {parse_ms} AS startup_probe FROM orders", "postgresql", ("orders",), Limits(parse_ms=parse_ms))
-                    self.assertEqual(calls[-1], expected)
-        finally:
-            policy.subprocess.run = original_run
-            policy.os = original_os
-            policy._VALIDATION_CACHE.clear()
-            policy._VALIDATION_CACHE_BYTES = 0
+                    with mock.patch.object(policy, "os", SimpleNamespace(name=os_name, defpath=original_defpath)):
+                        policy._VALIDATION_CACHE.clear()
+                        policy._VALIDATION_CACHE_BYTES = 0
+                        validate_sql(f"SELECT {parse_ms} AS startup_probe FROM orders", "postgresql", ("orders",), Limits(parse_ms=parse_ms))
+                        self.assertEqual(calls[-1], expected)
 
     def test_author_can_create_only_declared_table(self):
         _inspect("CREATE TABLE orders (id BIGINT, amount DECIMAL(12,2))", "postgresql", ["orders"], Limits(), "schema")
