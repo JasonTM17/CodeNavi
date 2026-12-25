@@ -36,6 +36,23 @@ test('applyTabIndent inserts spaces for collapsed caret and indents/dedents mult
     assert.equal(dedented.selectionEnd, 5);
 });
 
+test('applyTabIndent does not indent a line when the selection ends at its column 0', () => {
+    const indented = applyTabIndent('a\nb', 0, 2, false);
+    assert.equal(indented.value, `    a\nb`);
+    assert.equal(indented.selectionStart, 4);
+    assert.equal(indented.selectionEnd, 6);
+
+    const dedented = applyTabIndent('    a\nb', 0, 6, true);
+    assert.equal(dedented.value, 'a\nb');
+    assert.equal(dedented.selectionStart, 0);
+    assert.equal(dedented.selectionEnd, 2);
+
+    const wholeLines = applyTabIndent('a\nb', 0, 3, false);
+    assert.equal(wholeLines.value, '    a\n    b');
+    assert.equal(wholeLines.selectionStart, 4);
+    assert.equal(wholeLines.selectionEnd, 11);
+});
+
 test('icon helper exposes a unique, uniform icon set', async () => {
     const { iconNames } = await import('../../apps/web/src/core/icons.mjs');
     const names = iconNames();

@@ -85,6 +85,56 @@ export const MODE_LABELS = Object.freeze({
 
 export function errorMessage(e) {
     const map = {
+        INVALID_CREDENTIALS: t(
+            'Tên đăng nhập hoặc mật khẩu không đúng.',
+            'Incorrect username or password.',
+        ),
+        INVALID_USERNAME: t(
+            'Tên đăng nhập không hợp lệ (3–32 ký tự chữ, số, dấu chấm, gạch dưới hoặc gạch ngang).',
+            'Invalid username (3–32 characters: letters, digits, dot, underscore or hyphen).',
+        ),
+        USERNAME_UNAVAILABLE: t(
+            'Tên đăng nhập này đã được sử dụng.',
+            'That username is already taken.',
+        ),
+        INVALID_PASSWORD_POLICY: t(
+            'Mật khẩu phải có ít nhất 12 ký tự.',
+            'Password must be at least 12 characters long.',
+        ),
+        INVALID_EMAIL: t('Địa chỉ email không hợp lệ.', 'The email address is invalid.'),
+        INVALID_BODY: t('Dữ liệu gửi lên chưa hợp lệ.', 'The submitted data is invalid.'),
+        USER_NOT_FOUND: t('Không tìm thấy tài khoản.', 'Account not found.'),
+        CANNOT_SUSPEND_SELF: t(
+            'Bạn không thể tự khóa tài khoản của mình.',
+            'You cannot suspend your own account.',
+        ),
+        ADMIN_STATUS_IMMUTABLE: t(
+            'Không thể thay đổi trạng thái tài khoản quản trị.',
+            'The administrator account status cannot be changed.',
+        ),
+        USER_STATUS_CONFLICT: t(
+            'Trạng thái tài khoản đã thay đổi. Hãy tải lại và thử lại.',
+            'The account status changed. Reload and try again.',
+        ),
+        OIDC_LINK_FAILED: t(
+            'Không liên kết được tài khoản SSO. Hãy thử lại.',
+            'Could not link the single sign-on account. Please try again.',
+        ),
+        INVALID_JSON: t('Nội dung JSON không hợp lệ.', 'The JSON content is invalid.'),
+        INVALID_TITLE: t(
+            'Tên bài không được để trống hoặc quá dài.',
+            'The problem title is empty or too long.',
+        ),
+        INVALID_STATEMENT: t(
+            'Mô tả đề bài không được để trống hoặc quá dài.',
+            'The problem statement is empty or too long.',
+        ),
+        VIETNAMESE_STATEMENT_REQUIRED: t(
+            'Cần có mô tả tiếng Việt cho đề bài.',
+            'A Vietnamese statement is required.',
+        ),
+        UNEXPECTED_FIELD: t('Dữ liệu gửi lên chưa hợp lệ.', 'The submitted data is invalid.'),
+        PAYLOAD_TOO_LARGE: t('Dữ liệu gửi lên quá lớn.', 'The submitted data is too large.'),
         CAPABILITY_UNAVAILABLE: t(
             'Máy chấm cho lựa chọn này chưa sẵn sàng.',
             'This judge capability is unavailable.',

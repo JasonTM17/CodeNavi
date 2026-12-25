@@ -1,3 +1,17 @@
+/* --- visually hidden but accessible to assistive tech --------------------------- */
+.cn-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
 /* --- skeleton + loading placeholders (markup emitted by dom.mjs) ---------------- */
 .cn-skeleton {
     display: grid;
@@ -217,8 +231,10 @@
     flex: 0 0 auto;
     display: inline-grid;
     place-items: center;
-    width: 24px;
-    height: 24px;
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
     border: 1px solid transparent;
     border-radius: var(--radius-pill);
     background: transparent;
@@ -231,6 +247,17 @@
     border-color: var(--line);
     color: var(--text);
     background: var(--code);
+}
+
+/* --- command palette async/loading failure row ---------------------------------- */
+.cn-palette-error {
+    padding: var(--space-3) var(--space-4);
+    border-top: 1px solid color-mix(in srgb, var(--danger) 35%, var(--line));
+    background: var(--danger-soft);
+    color: var(--danger-ink);
+    font-size: var(--text-sm);
+    font-weight: var(--w-600);
+    line-height: 1.45;
 }
 
 /* --- history detail & line-numbered diff ---------------------------------------- */

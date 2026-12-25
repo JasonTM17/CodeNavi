@@ -393,6 +393,20 @@
 .cn-row-bookmark.is-bookmarked {
     color: var(--gold);
 }
+/* Inline title-row bookmark is mobile-only; desktop keeps the dedicated column. */
+.cn-row-bookmark-mobile {
+    display: none;
+}
+@media (max-width: 740px) {
+    .cn-row-bookmark-mobile {
+        display: inline-grid;
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
+        min-height: 44px;
+        flex: 0 0 auto;
+    }
+}
 .cn-input,
 .cn-select {
     height: 36px;
@@ -762,8 +776,10 @@ button.cn-tag.is-active {
     flex: 0 0 auto;
     display: inline-grid;
     place-items: center;
-    width: 28px;
-    height: 28px;
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
     border: 1px solid var(--line);
     border-radius: var(--radius-pill);
     background: var(--panel);

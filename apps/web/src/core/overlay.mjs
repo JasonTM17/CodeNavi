@@ -12,17 +12,63 @@ export const FOCUSABLE_SELECTOR = [
     'iframe',
     'object',
     'embed',
-    '[contenteditable="true"]',
+    'summary',
+    'audio[controls]',
+    'video[controls]',
+    '[contenteditable]:not([contenteditable="false"])',
     '[tabindex]:not([tabindex="-1"])',
 ].join(',');
 
+function computedStyleReader(node) {
+    const view = node?.ownerDocument?.defaultView;
+    if (view && typeof view.getComputedStyle === 'function') {
+        return (target) => view.getComputedStyle(target);
+    }
+    if (typeof globalThis.getComputedStyle === 'function') {
+        return (target) => globalThis.getComputedStyle(target);
+    }
+    return null;
+}
+
+function isStyleHidden(node) {
+    const getStyle = computedStyleReader(node);
+    if (!getStyle) return false;
+    for (let current = node; current; current = current.parentElement || null) {
+        let style;
+        try {
+            style = getStyle(current);
+        } catch {
+            continue;
+        }
+        if (!style) continue;
+        if (style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse') {
+            return true;
+        }
+    }
+    return false;
+}
+
 function isFocusable(node) {
     if (!node || node.disabled || node.hidden) return false;
+    if (node.inert === true) return false;
     if (typeof node.getAttribute === 'function') {
         if (node.getAttribute('aria-hidden') === 'true') return false;
         if (node.getAttribute('tabindex') === '-1') return false;
+        if (node.getAttribute('contenteditable') === 'false') return false;
+        const inertAttr = node.getAttribute('inert');
+        if (inertAttr !== null && inertAttr !== undefined) return false;
     }
-    if (typeof node.closest === 'function' && node.closest('[hidden]')) return false;
+    if (typeof node.checkVisibility === 'function') {
+        try {
+            if (node.checkVisibility() === false) return false;
+        } catch {}
+    }
+    if (typeof node.closest === 'function') {
+        if (node.closest('[hidden]')) return false;
+        if (node.closest('[inert]')) return false;
+        if (node.closest('[aria-hidden="true"]')) return false;
+    }
+    if (isStyleHidden(node)) return false;
     return true;
 }
 

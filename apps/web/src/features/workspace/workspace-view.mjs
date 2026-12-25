@@ -26,12 +26,14 @@ import {
     skeleton,
     verdictBadge,
     runOutputBlock,
+    uid,
 } from '../../core/dom.mjs';
 
 import { t, getLocale, MODE_LABELS, RUNTIME_LABELS, errorMessage } from '../../core/i18n.mjs';
 import { icon } from '../../core/icons.mjs';
 
-import { api, base, freshSession, clientState } from '../../core/api.mjs';
+import { api, base, freshSession, guardedApi, clientState } from '../../core/api.mjs';
+import { anyModalOpen, isEditableTarget } from '../../core/shortcuts.mjs';
 
 import { createSplitPane } from '../../components/split-pane.mjs';
 
@@ -42,6 +44,7 @@ import { attachCodeEditorGutter } from '../../components/code-editor-gutter.mjs'
 import {
     createProblemDrawer,
     fetchAllProblems,
+    invalidateCatalog,
     pickAdjacentProblem,
     pickRandomProblem,
 } from '../../components/problem-drawer.mjs';
@@ -188,6 +191,19 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
 
     async function boot() {
         if (!live()) return;
+        const renderSessionInvalid = () => {
+            main.removeAttribute('aria-busy');
+            main.replaceChildren(
+                empty(
+                    t('Phiên làm việc đã thay đổi', 'Session changed'),
+                    t(
+                        'Tài khoản đã thay đổi hoặc phiên đăng nhập không còn hợp lệ. Hãy tải lại trang để tiếp tục.',
+                        'Your account changed or your session is no longer valid. Reload the page to continue.',
+                    ),
+                ),
+                button(t('Tải lại', 'Reload'), () => location.reload()),
+            );
+        };
         // S1/S2: view-level skeleton while the problem loads, inline error + Retry on failure.
         main.setAttribute('aria-busy', 'true');
         main.replaceChildren(skeleton('workspace'));
@@ -205,7 +221,11 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             );
             return;
         }
-        if (!live() || clientState.sessionInvalid) return;
+        if (!live()) return;
+        if (clientState.sessionInvalid) {
+            renderSessionInvalid();
+            return;
+        }
         if (problem.problemId != null && problem.title != null) {
             document.title = `${problem.problemId}. ${problem.title} — CodeNavi`;
         }
@@ -216,6 +236,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                 ),
             ) || problem.runtimes[0];
         let dirty = false;
+        let restoringDraft = false;
 
         const isSysDesign = problem.mode === 'system_design';
         const isPattern = problem.mode === 'design_pattern';
@@ -243,6 +264,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
         const textarea = el('textarea', {
             class: 'cn-editor',
             spellcheck: false,
+            wrap: 'off',
             'aria-label': t('Mã nguồn lời giải', 'Solution source'),
         });
         attrTx(textarea, 'aria-label', 'Mã nguồn lời giải', 'Solution source');
@@ -274,6 +296,14 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             if (runKind.options[0]) runKind.options[0].textContent = t('Chạy mẫu', 'Run samples');
             if (runKind.options[1]) runKind.options[1].textContent = t('Dữ liệu tùy chọn', 'Custom input');
         });
+        const quickSampleButtons = [];
+        const syncQuickSampleActive = (activeIndex = -1) => {
+            quickSampleButtons.forEach((btn, idx) => {
+                const on = idx === activeIndex;
+                btn.classList.toggle('is-active', on);
+                btn.setAttribute('aria-pressed', String(on));
+            });
+        };
         const customInput = el('textarea', {
             class: 'cn-input cn-custom-input',
             spellcheck: false,
@@ -303,7 +333,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
         onRelabel(() => {
             customPanelHint.textContent = customHintText();
         });
-        const customPanel = el('div', { class: 'cn-custom-panel', hidden: true }, [
+        const customPanel = el('div', { id: 'cn-console-testcase', class: 'cn-custom-panel', hidden: true }, [
             customPanelLabel,
             customPanelHint,
             customInput,
@@ -333,7 +363,12 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
         }
 
         function saveDraft() {
+            if (restoringDraft) return;
             if (clientState.sessionInvalid || clientState.suppressDraftWrite || !clientState.editor) return;
+            if (clientState.editor.getValue() === lastSavedSource) {
+                dirty = false;
+                return;
+            }
             dirty = true;
             clearTimeout(draftTimer);
             draftTimer = setTimeout(flushDraft, 300);
@@ -379,7 +414,12 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             try {
                 value = key ? localStorage.getItem(key) : null;
             } catch {}
-            clientState.editor?.setValue(value ?? starter());
+            restoringDraft = true;
+            try {
+                clientState.editor?.setValue(value ?? starter());
+            } finally {
+                restoringDraft = false;
+            }
             editorGutter?.sync();
             lastSavedSource = clientState.editor?.getValue?.() ?? null;
             const inputKey = customInputDraftKey(clientState.session, problem, runtime);
@@ -389,11 +429,13 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                 (problem.mode === 'stdin_stdout'
                     ? String(sample ?? '')
                     : stringifyJson(sample ?? [], 2));
+            syncQuickSampleActive(-1);
             dirty = false;
         }
 
         textarea.addEventListener('input', saveDraft);
         customInput.addEventListener('input', () => {
+            syncQuickSampleActive(-1);
             if (clientState.sessionInvalid || clientState.suppressDraftWrite) return;
             clearTimeout(customInputTimer);
             customInputTimer = setTimeout(flushCustomInput, 300);
@@ -423,7 +465,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
         onRelabel(() => {
             resultHint.textContent = resultHintText();
         });
-        const resultBox = el('div', { class: 'cn-results', 'aria-live': 'polite' }, [
+        const resultBox = el('div', { id: 'cn-console-result', class: 'cn-results', 'aria-live': 'polite' }, [
             resultHeading,
             resultHint,
         ]);
@@ -497,8 +539,8 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
         let syncConsoleTabs = () => {};
 
         runKind.addEventListener('change', () => {
-            customPanel.hidden = runKind.value !== 'custom';
             if (runKind.value === 'custom') activeConsoleTab = 'testcase';
+            else if (activeConsoleTab === 'testcase') activeConsoleTab = 'result';
             syncConsoleTabs();
             setAvailability();
         });
@@ -639,20 +681,37 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
         applyFontSize();
         applyMinimap();
 
-        const bookmark = button(problem.bookmarked ? '★' : '☆', async () => {
+        let bookmarkBusy = false;
+        function syncBookmarkUi() {
+            const active = Boolean(problem.bookmarked);
+            bookmark.textContent = active ? '★' : '☆';
+            bookmark.classList.toggle('is-bookmarked', active);
+            bookmark.setAttribute('aria-pressed', String(active));
+            const label = active ? t('Bỏ lưu bài tập', 'Remove bookmark') : t('Lưu bài tập', 'Bookmark problem');
+            bookmark.setAttribute('aria-label', label);
+            bookmark.setAttribute('title', label);
+        }
+        const bookmark = button('★', async () => {
+            if (bookmarkBusy || !live()) return;
+            const target = !problem.bookmarked;
+            bookmarkBusy = true;
+            bookmark.disabled = true;
             try {
-                await freshSession(main);
+                const d = await guardedApi(main, `/problems/${pid}/bookmark`, { bookmarked: target });
                 if (!live()) return;
-                const d = await api(`/problems/${pid}/bookmark`, { bookmarked: !problem.bookmarked });
-                if (!live()) return;
-                problem.bookmarked = d.bookmarked;
-                bookmark.textContent = d.bookmarked ? '★' : '☆';
+                problem.bookmarked = typeof d?.bookmarked === 'boolean' ? d.bookmarked : target;
+                invalidateCatalog();
+                syncBookmarkUi();
             } catch (e) {
                 if (!live()) return;
                 notice(errorMessage(e), true);
+            } finally {
+                bookmarkBusy = false;
+                if (live()) bookmark.disabled = !clientState.session?.user;
             }
         });
-        attrTx(bookmark, 'aria-label', 'Lưu bài tập', 'Bookmark problem');
+        onRelabel(syncBookmarkUi);
+        syncBookmarkUi();
         bookmark.disabled = !clientState.session?.user;
 
         const problemDescriptionHeading = tx(el('h2'), 'Mô tả', 'Description');
@@ -686,17 +745,19 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                 ? sample.expected
                 : stringifyJson(sample?.expected ?? null, 2);
         }
-        function loadSampleIntoCustom(sample) {
+        function loadSampleIntoCustom(sample, sampleIndex = -1) {
             if (!supportsCustom) return;
+            const index =
+                sampleIndex >= 0 ? sampleIndex : (Array.isArray(problem.samples) ? problem.samples.indexOf(sample) : -1);
             runKind.value = 'custom';
             customInput.value = formatSampleInput(sample);
-            customPanel.hidden = false;
+            syncQuickSampleActive(index);
             activeConsoleTab = 'testcase';
             syncConsoleTabs();
             setAvailability();
             flushCustomInput();
             if (window.matchMedia('(max-width: 740px)').matches) {
-                panels.dataset.panel = 'editor';
+                setMobilePanel('editor');
             }
             customInput.focus();
             toast(t('Đã nạp ví dụ vào dữ liệu tùy chọn', 'Loaded example into custom input'), {
@@ -714,20 +775,40 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                 onclick: () => copyText(formatSampleInput(s), 'Đã chép đầu vào', 'Input copied'),
             });
             tx(copyInBtn, 'Sao chép', 'Copy');
+            attrTx(
+                copyInBtn,
+                'aria-label',
+                `Sao chép đầu vào ví dụ ${i + 1}`,
+                `Copy input for example ${i + 1}`,
+            );
             const copyOutBtn = el('button', {
                 type: 'button',
                 class: 'cn-sample-btn',
                 onclick: () => copyText(formatSampleExpected(s), 'Đã chép kết quả mẫu', 'Expected output copied'),
             });
             tx(copyOutBtn, 'Sao chép', 'Copy');
+            attrTx(
+                copyOutBtn,
+                'aria-label',
+                `Sao chép kết quả mẫu ví dụ ${i + 1}`,
+                `Copy expected output for example ${i + 1}`,
+            );
             const useSampleBtn = supportsCustom
                 ? el('button', {
                       type: 'button',
                       class: 'cn-sample-btn',
-                      onclick: () => loadSampleIntoCustom(s),
+                      onclick: () => loadSampleIntoCustom(s, i),
                   })
                 : null;
-            if (useSampleBtn) tx(useSampleBtn, 'Dùng làm test tùy chọn', 'Use as custom input');
+            if (useSampleBtn) {
+                tx(useSampleBtn, 'Dùng làm test tùy chọn', 'Use as custom input');
+                attrTx(
+                    useSampleBtn,
+                    'aria-label',
+                    `Dùng ví dụ ${i + 1} làm dữ liệu tùy chọn`,
+                    `Use example ${i + 1} as custom input`,
+                );
+            }
             tabProblemContent.append(
                 el('section', { class: 'cn-sample' }, [
                     el('div', { class: 'cn-sample-head' }, [sampleHeading, useSampleBtn]),
@@ -876,13 +957,33 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             );
             try {
                 const data = await api(`/submissions?problemId=${pid}`);
-                if (!live() || clientState.sessionInvalid) return;
+                if (!live()) return;
+                if (clientState.sessionInvalid) {
+                    historyLoaded = false;
+                    inlineHistoryData = null;
+                    tabHistoryContent.replaceChildren(
+                        el('p', {
+                            class: 'cn-result-meta',
+                            text: errorMessage({ code: 'SESSION_CHANGED' }),
+                        }),
+                    );
+                    return;
+                }
                 inlineHistoryData = data.items || [];
                 historyLoaded = true;
                 renderInlineHistory();
             } catch (e) {
                 if (!live()) return;
-                tabHistoryContent.replaceChildren(el('p', { class: 'cn-result-meta', text: errorMessage(e) }));
+                inlineHistoryData = null;
+                historyLoaded = false;
+                tabHistoryContent.replaceChildren(
+                    el('div', { class: 'cn-inline-history-error' }, [
+                        el('p', { class: 'cn-result-meta', text: errorMessage(e) }),
+                        button(t('Thử lại', 'Retry'), () => {
+                            loadInlineHistory().catch(() => {});
+                        }),
+                    ]),
+                );
             }
         }
 
@@ -966,11 +1067,12 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
         ]);
 
         // Vertical console split (Editor / Console), persisted under codenavi.consoleSplit.
+        const defaultConsoleSplitPct = supportsCustom ? 42 : 30;
         let consoleSplitPct = clampInt(
             storage.get(CONSOLE_SPLIT_KEY),
             22,
             68,
-            supportsCustom ? 42 : 30,
+            defaultConsoleSplitPct,
         );
         const consoleEl = el('div', { class: 'cn-console' });
         const consoleSep = !isSysDesign
@@ -998,46 +1100,64 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             if (consoleSep) consoleSep.setAttribute('aria-valuenow', String(consoleSplitPct));
         }
 
+        function activateConsoleTab(tab, { focus = false } = {}) {
+            activeConsoleTab = tab;
+            if (tab === 'testcase') runKind.value = 'custom';
+            syncConsoleTabs();
+            setAvailability();
+            if (focus) (tab === 'testcase' ? consoleTabTestcase : consoleTabResult)?.focus();
+        }
+        function onConsoleTabKeydown(event, index) {
+            if (event.altKey || event.ctrlKey || event.metaKey) return;
+            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+            event.preventDefault();
+            let next = index;
+            if (event.key === 'ArrowLeft') next = (index - 1 + 2) % 2;
+            else if (event.key === 'ArrowRight') next = (index + 1) % 2;
+            else if (event.key === 'Home') next = 0;
+            else if (event.key === 'End') next = 1;
+            activateConsoleTab(next === 0 ? 'testcase' : 'result', { focus: true });
+        }
         const consoleTabTestcase = supportsCustom
             ? el('button', {
                   type: 'button',
+                  role: 'tab',
+                  id: 'cn-console-tab-testcase',
                   class: 'cn-console-tab',
-                  onclick: () => {
-                      activeConsoleTab = 'testcase';
-                      runKind.value = 'custom';
-                      customPanel.hidden = false;
-                      syncConsoleTabs();
-                      setAvailability();
-                  },
+                  'aria-controls': 'cn-console-testcase cn-console-samples',
+                  'aria-selected': 'false',
+                  tabindex: '-1',
+                  onclick: () => activateConsoleTab('testcase'),
+                  onkeydown: (event) => onConsoleTabKeydown(event, 0),
               })
             : null;
         if (consoleTabTestcase) tx(consoleTabTestcase, 'Testcase', 'Testcase');
         const consoleTabResult = supportsCustom
             ? el('button', {
                   type: 'button',
+                  role: 'tab',
+                  id: 'cn-console-tab-result',
                   class: 'cn-console-tab active',
-                  onclick: () => {
-                      activeConsoleTab = 'result';
-                      syncConsoleTabs();
-                  },
+                  'aria-controls': 'cn-console-result',
+                  'aria-selected': 'true',
+                  tabindex: '0',
+                  onclick: () => activateConsoleTab('result'),
+                  onkeydown: (event) => onConsoleTabKeydown(event, 1),
               })
             : null;
         if (consoleTabResult) tx(consoleTabResult, 'Kết quả', 'Test Result');
 
-        const quickSampleButtons = [];
         const quickSampleBar =
             supportsCustom && Array.isArray(problem.samples) && problem.samples.length > 0
                 ? el(
                       'div',
-                      { class: 'cn-sample-quick', hidden: true },
+                      { id: 'cn-console-samples', class: 'cn-sample-quick', hidden: true },
                       problem.samples.map((s, i) => {
                           const b = el('button', {
                               type: 'button',
                               class: 'cn-sample-quick-btn',
-                              onclick: () => {
-                                  quickSampleButtons.forEach((btn, idx) => btn.classList.toggle('is-active', idx === i));
-                                  loadSampleIntoCustom(s);
-                              },
+                              'aria-pressed': 'false',
+                              onclick: () => loadSampleIntoCustom(s, i),
                           });
                           tx(b, `Ví dụ ${i + 1}`, `Case ${i + 1}`);
                           quickSampleButtons.push(b);
@@ -1048,16 +1168,35 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
 
         syncConsoleTabs = () => {
             if (!supportsCustom) return;
-            consoleTabTestcase?.classList.toggle('active', activeConsoleTab === 'testcase');
-            consoleTabResult?.classList.toggle('active', activeConsoleTab === 'result');
-            if (quickSampleBar) quickSampleBar.hidden = runKind.value !== 'custom';
-            customPanel.hidden = runKind.value !== 'custom';
+            const testcaseActive = activeConsoleTab === 'testcase';
+            const resultActive = activeConsoleTab === 'result';
+            consoleTabTestcase?.classList.toggle('active', testcaseActive);
+            consoleTabResult?.classList.toggle('active', resultActive);
+            consoleTabTestcase?.setAttribute('aria-selected', String(testcaseActive));
+            consoleTabResult?.setAttribute('aria-selected', String(resultActive));
+            if (consoleTabTestcase) consoleTabTestcase.setAttribute('tabindex', testcaseActive ? '0' : '-1');
+            if (consoleTabResult) consoleTabResult.setAttribute('tabindex', resultActive ? '0' : '-1');
+            const showCustom = testcaseActive && runKind.value === 'custom';
+            if (quickSampleBar) quickSampleBar.hidden = !showCustom;
+            customPanel.hidden = !showCustom;
+            resultBox.hidden = !resultActive;
         };
         syncConsoleTabs();
 
+        const consoleTabsEl = supportsCustom
+            ? attrTx(
+                  el('div', { class: 'cn-console-tabs', role: 'tablist' }, [
+                      consoleTabTestcase,
+                      consoleTabResult,
+                  ]),
+                  'aria-label',
+                  'Bảng điều khiển',
+                  'Console',
+              )
+            : null;
         const consoleHead = supportsCustom
             ? el('div', { class: 'cn-console-head' }, [
-                  el('div', { class: 'cn-console-tabs' }, [consoleTabTestcase, consoleTabResult]),
+                  consoleTabsEl,
                   el('div', { class: 'cn-run-input-select' }, [runKind]),
               ])
             : null;
@@ -1110,50 +1249,96 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             consoleSep.addEventListener('pointermove', onMove);
             consoleSep.addEventListener('pointerup', onUp);
             consoleSep.addEventListener('pointercancel', onUp);
+            const applyKeySplit = (next) => {
+                consoleSplitPct = Math.min(68, Math.max(22, next));
+                applyConsoleHeight();
+                storage.set(CONSOLE_SPLIT_KEY, String(consoleSplitPct));
+                clientState.editor?.layout?.();
+            };
             consoleSep.addEventListener('keydown', (ev) => {
                 const step = ev.shiftKey ? 8 : 3;
                 if (ev.key === 'ArrowUp') {
-                    consoleSplitPct = Math.min(68, consoleSplitPct + step);
-                    applyConsoleHeight();
-                    storage.set(CONSOLE_SPLIT_KEY, String(consoleSplitPct));
-                    clientState.editor?.layout?.();
+                    applyKeySplit(consoleSplitPct + step);
                     ev.preventDefault();
                 } else if (ev.key === 'ArrowDown') {
-                    consoleSplitPct = Math.max(22, consoleSplitPct - step);
-                    applyConsoleHeight();
-                    storage.set(CONSOLE_SPLIT_KEY, String(consoleSplitPct));
-                    clientState.editor?.layout?.();
+                    applyKeySplit(consoleSplitPct - step);
+                    ev.preventDefault();
+                } else if (ev.key === 'Home') {
+                    applyKeySplit(22);
+                    ev.preventDefault();
+                } else if (ev.key === 'End') {
+                    applyKeySplit(68);
                     ev.preventDefault();
                 }
             });
             consoleSep.addEventListener('dblclick', () => {
-                consoleSplitPct = 42;
+                consoleSplitPct = defaultConsoleSplitPct;
                 applyConsoleHeight();
                 storage.set(CONSOLE_SPLIT_KEY, String(consoleSplitPct));
                 clientState.editor?.layout?.();
             });
         }
+        statement.id = 'cn-panel-statement';
+        editorColumn.id = 'cn-panel-editor';
         const panels = el('div', { class: `cn-workspace${isSysDesign ? ' sysdesign' : ''}`, 'data-panel': 'statement' }, [
             statement,
             editorColumn,
         ]);
-        const tabStatement = button('', () => {
-            panels.dataset.panel = 'statement';
-        });
+        function setMobilePanel(panel) {
+            panels.dataset.panel = panel;
+            const statementOn = panel !== 'editor';
+            tabStatement.classList.toggle('active', statementOn);
+            tabEditor.classList.toggle('active', !statementOn);
+            tabStatement.setAttribute('aria-selected', String(statementOn));
+            tabEditor.setAttribute('aria-selected', String(!statementOn));
+            tabStatement.setAttribute('tabindex', statementOn ? '0' : '-1');
+            tabEditor.setAttribute('tabindex', statementOn ? '-1' : '0');
+            if (!statementOn) clientState.editor?.layout?.();
+        }
+        const tabStatement = button('', () => setMobilePanel('statement'));
+        tabStatement.setAttribute('role', 'tab');
+        tabStatement.id = 'cn-mobile-tab-statement';
+        tabStatement.setAttribute('aria-selected', 'true');
+        tabStatement.setAttribute('aria-controls', 'cn-panel-statement');
+        tabStatement.setAttribute('tabindex', '0');
         tx(tabStatement, 'Đề bài', 'Problem');
-        const tabEditor = button('', () => {
-            panels.dataset.panel = 'editor';
-            clientState.editor?.layout?.();
-        });
+        const tabEditor = button('', () => setMobilePanel('editor'));
+        tabEditor.setAttribute('role', 'tab');
+        tabEditor.id = 'cn-mobile-tab-editor';
+        tabEditor.setAttribute('aria-selected', 'false');
+        tabEditor.setAttribute('aria-controls', 'cn-panel-editor');
+        tabEditor.setAttribute('tabindex', '-1');
         onRelabel(() => {
             tabEditor.textContent = isSysDesign
                 ? t('Sơ đồ kiến trúc', 'Architecture Canvas')
                 : t('Soạn lời giải', 'Code');
         });
+        const mobileTabs = attrTx(
+            el('div', {
+                class: 'cn-mobile-tabs',
+                role: 'tablist',
+                onkeydown: (event) => {
+                    if (event.altKey || event.ctrlKey || event.metaKey) return;
+                    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+                    const currentOn = panels.dataset.panel === 'editor' ? 1 : 0;
+                    let next = currentOn;
+                    if (event.key === 'ArrowLeft') next = (currentOn - 1 + 2) % 2;
+                    else if (event.key === 'ArrowRight') next = (currentOn + 1) % 2;
+                    else if (event.key === 'Home') next = 0;
+                    else if (event.key === 'End') next = 1;
+                    event.preventDefault();
+                    setMobilePanel(next === 0 ? 'statement' : 'editor');
+                    (next === 0 ? tabStatement : tabEditor).focus();
+                },
+            }, [tabStatement, tabEditor]),
+            'aria-label',
+            'Chế độ xem',
+            'Workspace view',
+        );
         const backLink = tx(
             el('a', {
                 href: base,
-                class: 'cn-back',
+                class: 'cn-back cn-work-back',
             }),
             '← Ngân hàng bài tập',
             '← Problem catalog',
@@ -1245,59 +1430,79 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
         attrTx(randomBtn, 'title', 'Chọn bài ngẫu nhiên', 'Pick random problem');
 
         // Study stopwatch timer (LeetCode-style focus timer; starts paused to stay calm).
-        let elapsedSec = 0;
+        let elapsedMs = 0;
+        let timerStartedAt = null;
         let timerRunning = false;
         const timerText = el('span', { text: '00:00' });
+        function stopTimerInterval() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+        function startTimerInterval() {
+            if (timerInterval) return;
+            timerInterval = setInterval(() => {
+                if (!timerRunning || !live()) return;
+                paintTimer();
+            }, 1000);
+        }
+        function timerElapsedMs() {
+            if (!timerRunning || timerStartedAt == null) return elapsedMs;
+            return elapsedMs + Math.max(0, Date.now() - timerStartedAt);
+        }
+        function paintTimer() {
+            timerText.textContent = formatElapsed(timerElapsedMs() / 1000);
+            timerBtn.replaceChildren(icon(timerRunning ? 'pause' : 'clock', { size: 13 }), timerText);
+        }
         const timerBtn = el('button', {
             type: 'button',
             class: 'cn-timer-btn',
             'data-action': 'study-timer',
             'aria-pressed': 'false',
             onclick: () => {
-                timerRunning = !timerRunning;
+                if (timerRunning) {
+                    elapsedMs = timerElapsedMs();
+                    timerStartedAt = null;
+                    timerRunning = false;
+                    stopTimerInterval();
+                } else {
+                    timerStartedAt = Date.now();
+                    timerRunning = true;
+                    startTimerInterval();
+                }
                 timerBtn.classList.toggle('is-running', timerRunning);
                 timerBtn.setAttribute('aria-pressed', String(timerRunning));
                 paintTimer();
-                if (timerRunning && !timerInterval) {
-                    timerInterval = setInterval(() => {
-                        if (!timerRunning || !live()) return;
-                        elapsedSec += 1;
-                        paintTimer();
-                    }, 1000);
-                } else if (!timerRunning && timerInterval) {
-                    clearInterval(timerInterval);
-                    timerInterval = null;
-                }
             },
         });
         const timerResetBtn = el('button', {
             type: 'button',
             class: 'cn-timer-reset',
             onclick: () => {
-                elapsedSec = 0;
+                elapsedMs = 0;
+                timerStartedAt = null;
                 timerRunning = false;
-                clearInterval(timerInterval);
-                timerInterval = null;
+                stopTimerInterval();
                 timerBtn.classList.remove('is-running');
                 timerBtn.setAttribute('aria-pressed', 'false');
                 paintTimer();
             },
         }, [icon('rotateCcw', { size: 13 })]);
-        const paintTimer = () => {
-            timerText.textContent = formatElapsed(elapsedSec);
-            timerBtn.replaceChildren(icon(timerRunning ? 'pause' : 'clock', { size: 13 }), timerText);
-        };
         paintTimer();
         attrTx(timerBtn, 'aria-label', 'Bấm giờ luyện tập', 'Practice stopwatch');
         attrTx(timerBtn, 'title', 'Bắt đầu / tạm dừng đồng hồ', 'Start / pause timer');
         attrTx(timerResetBtn, 'aria-label', 'Đặt lại đồng hồ', 'Reset timer');
         attrTx(timerResetBtn, 'title', 'Đặt lại đồng hồ', 'Reset timer');
         onDispose(() => {
-            clearInterval(timerInterval);
-            timerInterval = null;
+            stopTimerInterval();
         });
 
         if (!live()) return;
+        if (clientState.sessionInvalid) {
+            renderSessionInvalid();
+            return;
+        }
         main.replaceChildren(
             el('header', { class: 'cn-work-header' }, [
                 el('div', { class: 'cn-work-left' }, [
@@ -1318,7 +1523,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                 ]),
                 el('div', { class: 'cn-actions' }, [timerBtn, timerResetBtn, bookmark, historyLink]),
             ]),
-            el('div', { class: 'cn-mobile-tabs' }, [tabStatement, tabEditor]),
+            mobileTabs,
             panels,
         );
         main.removeAttribute('aria-busy');
@@ -1373,6 +1578,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
         window.addEventListener('pagehide', onPagehide, { once: true });
         onDispose(() => window.removeEventListener('pagehide', onPagehide));
         const onVisibility = () => {
+            if (timerRunning) paintTimer();
             if (document.hidden) {
                 flushDraft();
                 flushCustomInput();
@@ -1397,19 +1603,28 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                 submit(e.shiftKey ? 'submit' : 'run');
             }
         });
+        const onWorkspaceShortcut = (e) => {
+            if (!live() || e.defaultPrevented) return;
+            if (!(e.ctrlKey || e.metaKey) || e.key !== 'Enter') return;
+            if (anyModalOpen()) return;
+            if (isEditableTarget(e.target)) return;
+            if (sending) return;
+            e.preventDefault();
+            submit(e.shiftKey ? 'submit' : 'run');
+        };
+        document.addEventListener('keydown', onWorkspaceShortcut);
+        onDispose(() => document.removeEventListener('keydown', onWorkspaceShortcut));
 
         if (!isSysDesign && window.HydroExports?.loadMonaco) {
+            const fallbackFacade = editorFacade;
+            let instance = null;
             try {
-                const { monaco } = await window.HydroExports.loadMonaco([]);
+                const loaded = await window.HydroExports.loadMonaco([]);
+                const monaco = loaded?.monaco;
+                if (!monaco?.editor?.create) throw new Error('Monaco unavailable');
                 if (!live() || clientState.sessionInvalid) return;
-                const value = clientState.editor.getValue();
-                monacoHost.hidden = false;
-                textarea.hidden = true;
-                if (editorGutter) {
-                    editorGutter.surface.hidden = true;
-                    editorGutter.statusBar.hidden = true;
-                }
-                const instance = monaco.editor.create(monacoHost, {
+                const value = fallbackFacade?.getValue?.() ?? '';
+                instance = monaco.editor.create(monacoHost, {
                     value,
                     language:
                         { cpp: 'cpp', python: 'python', java: 'java', javascript: 'javascript' }[runtime] || 'sql',
@@ -1420,22 +1635,49 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                     scrollBeyondLastLine: false,
                     tabSize: 4,
                 });
+                if (!instance) throw new Error('Monaco create returned no instance');
                 monacoRef = { monaco, instance };
                 clientState.monacoInstance = monaco;
-                editorFacade = {
+                const nextFacade = {
                     getValue: () => instance.getValue(),
                     setValue: (v) => instance.setValue(v),
                     layout: () => instance.layout(),
                     setLanguage: (l) => monaco.editor.setModelLanguage(instance.getModel(), l),
                 };
-                clientState.editor = editorFacade;
                 instance.onDidChangeModelContent(saveDraft);
                 instance.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => submit('run'));
-                instance.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.Enter, () => submit('submit'));
+                instance.addCommand(
+                    monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.Enter,
+                    () => submit('submit'),
+                );
+                editorFacade = nextFacade;
+                clientState.editor = nextFacade;
+                monacoHost.hidden = false;
+                textarea.hidden = true;
+                if (editorGutter) {
+                    editorGutter.surface.hidden = true;
+                    editorGutter.statusBar.hidden = true;
+                }
                 applyZen();
             } catch {
+                try {
+                    instance?.dispose?.();
+                } catch {}
+                if (monacoRef && monacoRef.instance === instance) {
+                    if (clientState.monacoInstance === monacoRef.monaco) clientState.monacoInstance = null;
+                    monacoRef = null;
+                } else if (clientState.monacoInstance && !clientState.sessionInvalid) {
+                    clientState.monacoInstance = null;
+                }
                 monacoHost.hidden = true;
                 textarea.hidden = false;
+                if (editorGutter) {
+                    editorGutter.surface.hidden = false;
+                    editorGutter.statusBar.hidden = false;
+                }
+                editorFacade = fallbackFacade;
+                clientState.editor = fallbackFacade;
+                applyZen();
             }
         }
 
@@ -1470,16 +1712,18 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                 }
                 const fingerprint = `${purpose}:${operationFingerprint(body)}`;
                 if (!pendingOperation || pendingOperation.fingerprint !== fingerprint) {
-                    pendingOperation = { fingerprint, key: crypto.randomUUID() };
+                    pendingOperation = { fingerprint, key: uid('') };
                 }
                 body.idempotencyKey = pendingOperation.key;
                 current = await api(purpose === 'run' ? '/runs' : '/submissions', body);
                 if (!live() || clientState.sessionInvalid) return;
                 pendingOperation = null;
+                if (purpose === 'submit') invalidateCatalog();
                 historyLoaded = false;
                 activeConsoleTab = 'result';
                 syncConsoleTabs();
                 renderResult();
+                if (activeLeftTab === 'history') loadInlineHistory().catch(() => {});
                 schedulePoll(0);
             } catch (e) {
                 if (!live()) return;

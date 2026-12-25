@@ -66,10 +66,15 @@ export async function renderLeaderboardView(main, ctx) {
         const myUid = Number(clientState.session?.user?.id);
         const items = data.items || [];
         const displayName = (row) => row.displayName || `User #${row.uid}`;
+        const acceptanceRate = (row) => Math.max(0, Math.min(100, Number(row.acceptanceRate) || 0));
         const topThree = items.slice(0, 3);
+        const podiumClass = topThree.length === 1 ? ' is-single' : topThree.length === 2 ? ' is-pair' : '';
         const podium = el(
             'ol',
-            { class: 'cn-leader-podium', 'aria-label': t('Ba thí sinh dẫn đầu', 'Top three contestants') },
+            {
+                class: `cn-leader-podium${podiumClass}`,
+                'aria-hidden': 'true',
+            },
             topThree.map((row, index) =>
                 el('li', {
                     class: `cn-podium-card is-rank-${index + 1}${Number(row.uid) === myUid ? ' is-me' : ''}`,
@@ -84,8 +89,8 @@ export async function renderLeaderboardView(main, ctx) {
                     el('span', {
                         class: 'cn-podium-meta',
                         text: t(
-                            `${row.solved} bài · ${row.acceptanceRate}% AC`,
-                            `${row.solved} solved · ${row.acceptanceRate}% AC`,
+                            `${row.solved} bài · ${acceptanceRate(row)}% AC`,
+                            `${row.solved} solved · ${acceptanceRate(row)}% AC`,
                         ),
                     }),
                 ]),
@@ -93,9 +98,9 @@ export async function renderLeaderboardView(main, ctx) {
         );
         const rows = items.map((row) => {
             const isMe = Number(row.uid) === myUid;
-            const rate = Math.max(0, Math.min(100, Number(row.acceptanceRate) || 0));
+            const rate = acceptanceRate(row);
             return el('tr', {
-                class: `${row.rank <= 3 ? 'is-top ' : ''}${isMe ? 'is-me' : ''}`.trim() || undefined,
+                class: `${row.rank <= 3 ? 'is-top ' : ''}${isMe ? 'is-me ' : ''}`.trim() || undefined,
             }, [
                 el('td', {}, [
                     el('span', {
@@ -119,12 +124,12 @@ export async function renderLeaderboardView(main, ctx) {
                 el('td', { text: String(row.submissions) }),
                 el('td', {}, [
                     el('div', { class: 'cn-ac-cell' }, [
-                        el('span', { text: `${row.acceptanceRate}%` }),
+                        el('span', { text: `${rate}%` }),
                         el('progress', {
                             class: 'cn-ac-progress',
                             max: 100,
                             value: rate,
-                            'aria-label': t(`Tỉ lệ AC ${row.acceptanceRate}%`, `AC rate ${row.acceptanceRate}%`),
+                            'aria-label': t(`Tỉ lệ AC ${rate}%`, `AC rate ${rate}%`),
                         }),
                     ]),
                 ]),
@@ -132,6 +137,16 @@ export async function renderLeaderboardView(main, ctx) {
                 el('td', { text: formatDateTime(row.lastActivityAt) }),
             ]);
         });
+        const total = Number(data.total) || 0;
+        const shownNote = total > items.length
+            ? el('p', {
+                class: 'cn-result-meta',
+                text: t(
+                    `Top ${items.length} / ${total} thí sinh.`,
+                    `Top ${items.length} of ${total} contestants.`,
+                ),
+            })
+            : null;
         content.replaceChildren(
             podium,
             showTable(
@@ -145,6 +160,7 @@ export async function renderLeaderboardView(main, ctx) {
                 ],
                 rows,
             ),
+            ...[shownNote].filter(Boolean),
             el('p', {
                 class: 'cn-result-meta',
                 text: t(

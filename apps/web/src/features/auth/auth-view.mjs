@@ -75,6 +75,8 @@ function reauthenticationPath() {
 
 export function renderAuthView(main) {
     const disposed = { value: false };
+    let resetTimer = 0;
+    let oidcController = null;
     const shell = el('section', { class: 'cn-auth-shell' });
     const title = el('h1', { class: 'cn-auth-title', text: t('Tài khoản CodeNavi', 'CodeNavi account') });
     const card = el('div', { class: 'cn-card cn-auth-card' });
@@ -151,6 +153,7 @@ export function renderAuthView(main) {
             clearSignedOutErrors();
             notice('');
             renderForm();
+            username.focus();
         });
         const form = el('form', {
             class: 'cn-form cn-auth-form',
@@ -192,6 +195,7 @@ export function renderAuthView(main) {
             clearSignedOutErrors();
             notice('');
             renderForm();
+            username.focus();
         }, true);
         function renderForm() {
             const register = mode.value === 'register';
@@ -233,9 +237,12 @@ export function renderAuthView(main) {
             form,
             oidcSection,
         );
-        fetch(`${base}/api/v1/auth/oidc/providers`)
+        const controller = new AbortController();
+        oidcController = controller;
+        fetch(`${base}/api/v1/auth/oidc/providers`, { signal: controller.signal })
             .then((response) => (response.ok ? response.json() : { providers: [] }))
             .then((data) => {
+                if (disposed.value || controller.signal.aborted) return;
                 const providers = Array.isArray(data.providers) ? data.providers : [];
                 if (!providers.length) return;
                 oidcSection.replaceChildren(
@@ -380,7 +387,8 @@ export function renderAuthView(main) {
                 try {
                     await api('/auth/password/reset', { token, password: newPassword.value });
                     notice(t('Mật khẩu đã được đặt lại. Hãy đăng nhập bằng mật khẩu mới.', 'Password has been reset. Sign in with your new password.'));
-                    setTimeout(() => { location.replace(`${base}/account`); }, 1200);
+                    clearTimeout(resetTimer);
+                    resetTimer = setTimeout(() => { location.replace(`${base}/account`); }, 1200);
                 } catch (error) {
                     notice(errorMessage(error), true);
                     showFieldError(
@@ -439,5 +447,12 @@ export function renderAuthView(main) {
         if (!disposed.value) card.replaceChildren(el('p', { text: errorMessage(error) }));
     });
 
-    return { dispose() { disposed.value = true; } };
+    return {
+        dispose() {
+            disposed.value = true;
+            clearTimeout(resetTimer);
+            oidcController?.abort();
+            oidcController = null;
+        },
+    };
 }

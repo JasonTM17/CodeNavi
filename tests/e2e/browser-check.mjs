@@ -743,6 +743,7 @@ try {
             await page.setViewportSize({ width: 390, height: 844 });
             await settleFrontend(page);
             await noOverflow(page);
+            assert.equal(await page.locator('.cn-auth-title').isVisible(), true, 'auth h1 stays visible on mobile');
             await page.setViewportSize({ width: 1440, height: 1000 });
 
             const username = `e2e-user-${Date.now().toString(36)}`;
@@ -768,7 +769,7 @@ try {
             state.failedLoginExpected = true;
             try {
                 await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
-                await page.locator('#cn-notice:not([hidden])').filter({ hasText: 'INVALID_CREDENTIALS' }).waitFor();
+                await page.locator('#cn-notice:not([hidden])').filter({ hasText: 'Tên đăng nhập hoặc mật khẩu không đúng.' }).waitFor();
             } finally {
                 state.failedLoginExpected = false;
             }
@@ -779,7 +780,7 @@ try {
             assert.ok(errorId, 'failed login associates the field with its error message');
             const fieldError = page.locator(`#${errorId}`);
             await fieldError.waitFor();
-            assert.match(await fieldError.textContent(), /INVALID_CREDENTIALS/);
+            assert.match(await fieldError.textContent(), /Tên đăng nhập hoặc mật khẩu không đúng\./);
             assert.equal(await failedPassword.evaluate((node) => document.activeElement === node), true, 'focus moves to the invalid field');
             assert.equal(await page.getByRole('button', { name: 'Đăng nhập', exact: true }).isEnabled(), true);
             assert.equal(new URL(page.url()).pathname, `${base}/account`);
@@ -1181,7 +1182,7 @@ try {
         await noOverflow(page);
         await snapshot(page, '390-catalog-vi');
         await page.goto(`${origin}${base}/problems/8`);
-        await page.getByRole('button', { name: 'Soạn lời giải', exact: true }).click();
+        await page.locator('.cn-mobile-tabs').getByRole('tab', { name: 'Soạn lời giải', exact: true }).click();
         assert.equal(await page.locator('.cn-statement').isVisible(), false);
         assert.equal(await page.locator('.cn-editor-column').isVisible(), true);
         await page.locator('#cn-theme').click();
@@ -1189,7 +1190,7 @@ try {
         await noOverflow(page);
         await snapshot(page, '390-editor-dark-vi');
         await page.getByRole('combobox', { name: 'Ngôn ngữ', exact: true }).selectOption('en');
-        await page.getByRole('button', { name: 'Code', exact: true }).waitFor();
+        await page.locator('.cn-mobile-tabs').getByRole('tab', { name: 'Code', exact: true }).waitFor();
         assert.equal(await page.locator('#codenavi').getAttribute('data-theme'), 'dark');
         await mobile.close();
     });
@@ -1627,8 +1628,8 @@ try {
         await attachInterceptor(mobile);
         const page = await openPage(mobile, '/problems/41');
         await page.getByRole('combobox', { name: 'Ngôn ngữ', exact: true }).selectOption('en');
-        await page.getByRole('button', { name: 'Architecture Canvas', exact: true }).waitFor();
-        await page.getByRole('button', { name: 'Architecture Canvas', exact: true }).click();
+        await page.locator('.cn-mobile-tabs').getByRole('tab', { name: 'Architecture Canvas', exact: true }).waitFor();
+        await page.locator('.cn-mobile-tabs').getByRole('tab', { name: 'Architecture Canvas', exact: true }).click();
         await page.locator('.cn-sd-workbench').waitFor();
         await noOverflow(page);
         await page.goto(`${origin}${base}/problems/62`);
@@ -1662,11 +1663,11 @@ try {
 
     await check('REAL Bookmark persistence and /author real revision list without mocks', async () => {
         const page = await openPage(desktop, '/problems/8');
-        const starBtn = page.getByRole('button', { name: 'Lưu bài tập', exact: true });
+        const starBtn = page.locator('.cn-work-header button[aria-label="Lưu bài tập"]');
         await starBtn.click();
-        await page.locator('button[aria-label="Lưu bài tập"]').filter({ hasText: '★' }).waitFor();
+        await page.locator('.cn-work-header button[aria-label="Bỏ lưu bài tập"][aria-pressed="true"]').filter({ hasText: '★' }).waitFor();
         await page.reload();
-        await page.locator('button[aria-label="Lưu bài tập"]').filter({ hasText: '★' }).waitFor();
+        await page.locator('.cn-work-header button[aria-label="Bỏ lưu bài tập"][aria-pressed="true"]').filter({ hasText: '★' }).waitFor();
 
         await page.goto(`${origin}${base}/author?problemId=41`);
         const section = page.getByRole('region', { name: 'Lịch sử phiên bản đề', exact: true });
@@ -1789,12 +1790,12 @@ try {
             assert.equal(await page.locator('.cn-split-separator').count(), 1);
             assert.equal(await page.evaluate(() => document.querySelector('.cn-split-separator').hidden), true, 'separator hidden at <=740px');
             assert.equal(await page.locator('.cn-mobile-tabs button').count(), 2);
-            await page.getByRole('button', { name: 'Soạn lời giải', exact: true }).click();
+            await page.locator('.cn-mobile-tabs').getByRole('tab', { name: 'Soạn lời giải', exact: true }).click();
             assert.equal(await page.locator('.cn-workspace').getAttribute('data-panel'), 'editor');
             assert.equal(await page.locator('.cn-statement').isVisible(), false);
             assert.equal(await page.locator('.cn-editor-column').isVisible(), true);
             await noOverflow(page);
-            await page.getByRole('button', { name: 'Đề bài', exact: true }).click();
+            await page.locator('.cn-mobile-tabs').getByRole('tab', { name: 'Đề bài', exact: true }).click();
             assert.equal(await page.locator('.cn-workspace').getAttribute('data-panel'), 'statement');
             assert.equal(await page.locator('.cn-statement').isVisible(), true);
             await noOverflow(page);

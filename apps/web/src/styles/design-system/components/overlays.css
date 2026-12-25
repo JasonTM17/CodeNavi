@@ -187,6 +187,15 @@
     flex-direction: column;
     gap: 2px;
 }
+.cn-drawer-list .cn-palette-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+}
+.cn-drawer-list .cn-palette-empty p {
+    margin: 0;
+}
 .cn-drawer-item {
     display: grid;
     grid-template-columns: 24px minmax(0, 1fr) auto;

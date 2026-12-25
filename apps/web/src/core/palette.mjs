@@ -5,8 +5,8 @@
 // over problems + static actions + recents (localStorage codenavi.recents, max 8). Never fires while typing:
 // the global registry skips editable targets, and the palette registers itself
 // as a modal so every other global binding stays inert while it is open.
-import { el, storage } from './dom.mjs';
-import { t, getLocale, setLocale, MODE_LABELS, LOCALE_EVENT } from './i18n.mjs';
+import { el, storage, toast } from './dom.mjs';
+import { t, getLocale, setLocale, MODE_LABELS, LOCALE_EVENT, errorMessage } from './i18n.mjs';
 import { api, base } from './api.mjs';
 import { registerShortcut, setModal, anyModalOpen, isEditableTarget } from './shortcuts.mjs';
 import { createFocusTrap } from './overlay.mjs';
@@ -28,6 +28,7 @@ let recentCmds = [];
 let activeIndex = 0;
 let visible = [];
 let problemsPromise = null;
+let problemsError = false;
 let unregisters = [];
 let mounted = null;
 let panelEl = null;
@@ -145,7 +146,9 @@ function buildStaticCommands({ navigate, toggleTheme }) {
                 if (!list.length) return;
                 const pick = list[Math.floor(Math.random() * list.length)];
                 pick.run();
-            } catch {}
+            } catch (e) {
+                toast(errorMessage(e), { kind: 'error' });
+            }
         },
     });
     cmds.push({
@@ -256,13 +259,6 @@ function renderList() {
     visible = currentItems(q);
     if (activeIndex >= visible.length) activeIndex = Math.max(0, visible.length - 1);
     const kinds = KIND_LABELS();
-    if (!visible.length) {
-        listEl.replaceChildren(
-            el('div', { class: 'cn-palette-empty', text: t('Không có kết quả phù hợp', 'No matching results') }),
-        );
-        input?.removeAttribute('aria-activedescendant');
-        return;
-    }
     const nodes = visible.map((cmd, i) => {
         const item = el(
             'div',
@@ -275,7 +271,9 @@ function renderList() {
                     activeIndex = i;
                     paintActive();
                 },
-                onclick: () => runCommand(cmd),
+                onclick: () => {
+                    void runCommand(cmd);
+                },
             },
             [
                 el('span', { class: `cn-palette-kind cn-palette-kind-${cmd.kind}`, text: kinds[cmd.kind] || cmd.kind }),
@@ -285,28 +283,52 @@ function renderList() {
         );
         return item;
     });
+    if (problemsError) {
+        nodes.push(
+            el('div', {
+                class: 'cn-palette-error',
+                role: 'alert',
+                text: t(
+                    'Không tải được danh sách bài. Mở lại bảng lệnh để thử lại.',
+                    'Could not load problems. Reopen the palette to retry.',
+                ),
+            }),
+        );
+    }
+    if (!nodes.length) {
+        listEl.replaceChildren(
+            el('div', { class: 'cn-palette-empty', text: t('Không có kết quả phù hợp', 'No matching results') }),
+        );
+        input?.removeAttribute('aria-activedescendant');
+        return;
+    }
     listEl.replaceChildren(...nodes);
-    input?.setAttribute('aria-activedescendant', `cn-palette-opt-${activeIndex}`);
+    if (visible.length) input?.setAttribute('aria-activedescendant', `cn-palette-opt-${activeIndex}`);
+    else input?.removeAttribute('aria-activedescendant');
 }
 
 function paintActive() {
     if (!listEl) return;
-    [...listEl.children].forEach((node, i) => {
+    const items = [...listEl.querySelectorAll('.cn-palette-item')];
+    items.forEach((node, i) => {
         node.classList.toggle('active', i === activeIndex);
         node.setAttribute('aria-selected', String(i === activeIndex));
     });
     input?.setAttribute('aria-activedescendant', visible.length ? `cn-palette-opt-${activeIndex}` : '');
-    const active = listEl.children[activeIndex];
+    const active = items[activeIndex];
     active?.scrollIntoView({ block: 'nearest' });
 }
 
-function runCommand(cmd) {
+async function runCommand(cmd) {
     if (!cmd) return;
-    close();
     try {
-        cmd.run();
+        close();
+        await cmd.run?.();
     } catch (e) {
         console.error(e);
+        try {
+            toast(errorMessage(e), { kind: 'error' });
+        } catch {}
     }
 }
 
@@ -355,11 +377,13 @@ function open(prefill = '') {
         input.focus();
         input.select();
     }
+    problemsError = false;
     renderList();
     // Problems load once and are cached for the page lifetime.
     loadProblems()
         .then((all) => {
             if (!isOpen) return;
+            problemsError = false;
             problemCmds = all.map((p) => problemToCommand(p, opts.navigate || (() => {})));
             // Enrich recents with cached titles when available.
             const byId = new Map(problemCmds.map((c) => [String(c.problemId), c]));
@@ -374,6 +398,8 @@ function open(prefill = '') {
         })
         .catch(() => {
             /* palette still works with actions + recents */
+            problemsError = true;
+            if (isOpen) refresh();
         });
 }
 
@@ -403,7 +429,7 @@ function onInputKeydown(e) {
     } else if (e.key === 'Enter') {
         e.preventDefault();
         e.stopPropagation();
-        runCommand(visible[activeIndex]);
+        void runCommand(visible[activeIndex]);
     } else if (e.key === 'Escape' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) {
         e.preventDefault();
         e.stopPropagation();

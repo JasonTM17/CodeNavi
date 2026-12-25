@@ -52,6 +52,7 @@ export async function renderAuthorView(main, ctx) {
     const routeActive = () => !ctx || typeof ctx.isCurrent !== 'function' || ctx.isCurrent();
     if (!routeActive()) return { dispose() {} };
     let disposed = false;
+    let busy = false;
     let previewTimer = 0;
     let statementSplit = null;
     const relabels = [];
@@ -116,21 +117,55 @@ export async function renderAuthorView(main, ctx) {
         text: '',
     });
     tx(existingLink, 'Mở bài trong tab mới', 'Open problem in new tab');
-    function updateExistingLink() {
+    function existingProblemId() {
         const value = existingProblem.value.trim();
         const id = Number(value);
-        const valid = /^[1-9]\d*$/.test(value) && Number.isSafeInteger(id);
-        existingLink.setAttribute('aria-disabled', String(!valid));
-        if (valid) existingLink.href = `${base}/author?problemId=${id}`;
+        return /^[1-9]\d*$/.test(value) && Number.isSafeInteger(id) ? id : null;
+    }
+    function loadExistingProblem() {
+        const id = existingProblemId();
+        if (id === null || busy) {
+            existingProblem.focus();
+            return;
+        }
+        location.href = `${base}/author?problemId=${id}`;
+    }
+    const loadExisting = button('', loadExistingProblem);
+    tx(loadExisting, 'Tải đề', 'Load');
+    function updateExistingLink() {
+        const id = existingProblemId();
+        existingLink.setAttribute('aria-disabled', String(id === null));
+        if (id !== null) existingLink.href = `${base}/author?problemId=${id}`;
         else existingLink.removeAttribute('href');
+        loadExisting.disabled = id === null || busy;
     }
     existingProblem.addEventListener('input', updateExistingLink);
+    existingProblem.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        if (loadExisting.disabled) return;
+        loadExistingProblem();
+    });
     updateExistingLink();
 
     const form = el('form', { class: 'cn-form', novalidate: true });
     const title = el('input', { class: 'cn-input', required: true, maxLength: 300 });
     const statement = el('textarea', { class: 'cn-input', required: true });
     const statementEn = el('textarea', { class: 'cn-input', spellcheck: false });
+    const titleError = el('p', {
+        class: 'cn-field-error',
+        id: 'cn-author-title-error',
+        role: 'alert',
+        hidden: true,
+    });
+    const statementError = el('p', {
+        class: 'cn-field-error',
+        id: 'cn-author-statement-error',
+        role: 'alert',
+        hidden: true,
+    });
+    title.addEventListener('input', () => clearFieldError(title, titleError));
+    statement.addEventListener('input', () => clearFieldError(statement, statementError));
 
     // --- Phase 08 (research/06 idea 19): split-view statement editor with a
     // live Markdown preview. The preview goes through core markdown(), whose
@@ -138,7 +173,10 @@ export async function renderAuthorView(main, ctx) {
     // VI/EN tabs switch both the edited textarea and the rendered preview.
     const statementViField = field('', statement);
     tx(statementViField[0], 'Mô tả tiếng Việt', 'Vietnamese statement');
-    const statementViWrap = el('div', { class: 'cn-field-wrap', role: 'tabpanel' }, statementViField);
+    const statementViWrap = el('div', { class: 'cn-field-wrap', role: 'tabpanel' }, [
+        ...statementViField,
+        statementError,
+    ]);
     const statementEnField = field('', statementEn);
     tx(statementEnField[0], 'Mô tả tiếng Anh', 'English statement');
     const statementEnWrap = el('div', { class: 'cn-field-wrap', role: 'tabpanel', hidden: true }, statementEnField);
@@ -238,6 +276,7 @@ export async function renderAuthorView(main, ctx) {
         value: '{}',
         'aria-label': 'Judge manifest JSON',
     });
+    attrTx(raw, 'aria-label', 'Manifest JSON của bộ chấm', 'Judge manifest JSON');
     const rawError = el('p', {
         class: 'cn-field-error',
         id: 'cn-author-manifest-error',
@@ -403,29 +442,53 @@ export async function renderAuthorView(main, ctx) {
         role: 'alert',
         hidden: true,
     });
-    file.addEventListener('change', () => clearFieldError(file, fileError));
     file.addEventListener('change', async () => {
+        if (busy) return;
+        const f = file.files[0];
+        if (!f) return;
+        clearFieldError(file, fileError);
+        clearFieldError(raw, rawError);
+        clearFieldError(title, titleError);
+        clearFieldError(statement, statementError);
+        busy = true;
+        updateActions();
         try {
-            const f = file.files[0];
-            if (!f) return;
             if (f.size > 4 * 1024 * 1024) {
                 throw Object.assign(new Error(), { code: 'PAYLOAD_TOO_LARGE' });
             }
-            const m = JSON.parse(await f.text());
+            let m;
+            try {
+                m = JSON.parse(await f.text());
+            } catch {
+                throw Object.assign(new Error(), { code: 'INVALID_JSON' });
+            }
             if (!live()) return;
             raw.value = stringifyJson(m, 2);
             title.value = m.title || '';
             statement.value = m.statement?.vi || '';
             statementEn.value = m.statement?.en || '';
             updatePreview();
+            // A freshly imported package is a new problem, not an edit of the
+            // problem/revision currently open in the URL.
+            problemId = null;
+            revisionId = null;
+            existingProblem.value = '';
+            updateExistingLink();
+            history.replaceState(null, '', `${base}/author`);
+            revisionSection.hidden = true;
             status.textContent = t(
                 'Đã đọc gói đề. Lưu bản nháp trước khi kiểm định.',
                 'Package loaded. Save a draft before validation.',
             );
         } catch (e) {
             // S5: inline error next to the import field (replaces notice-only)
+            if (!live()) return;
             setFieldError(file, fileError, errorMessage(e));
             status.textContent = errorMessage(e);
+        } finally {
+            file.value = '';
+            busy = false;
+            if (live()) updateActions();
         }
     });
 
@@ -462,9 +525,13 @@ export async function renderAuthorView(main, ctx) {
     tx(archive, 'Lưu trữ', 'Archive');
 
     function updateActions() {
-        validate.disabled = !revisionId;
-        publish.disabled = !revisionId || !clientState.session.permissions.publish;
-        archive.disabled = !revisionId || !clientState.session.permissions.publish;
+        const canPublish = Boolean(clientState.session?.permissions?.publish);
+        save.disabled = busy || Boolean(clientState.sessionInvalid);
+        validate.disabled = busy || !revisionId;
+        publish.disabled = busy || !revisionId || !canPublish;
+        archive.disabled = busy || !revisionId || !canPublish;
+        file.disabled = busy;
+        updateExistingLink();
     }
     updateActions();
 
@@ -476,12 +543,13 @@ export async function renderAuthorView(main, ctx) {
     tx(titleField[0], 'Tên bài', 'Title');
     form.append(
         formHeading,
-        el('div', { class: 'cn-form-actions' }, [existingProblem, existingLink]),
+        el('div', { class: 'cn-form-actions' }, [existingProblem, loadExisting, existingLink]),
         el('div', { class: 'cn-field-wrap' }, [
             ...importField,
             fileError,
         ]),
         ...titleField,
+        titleError,
         statementSplitHost,
         advanced,
         el('div', { class: 'cn-form-actions' }, [save, validate, publish, archive]),
@@ -491,21 +559,54 @@ export async function renderAuthorView(main, ctx) {
 
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (busy) return;
         clearFieldError(raw, rawError);
-        save.disabled = true;
+        clearFieldError(title, titleError);
+        clearFieldError(statement, statementError);
+        if (!title.value.trim()) {
+            setFieldError(title, titleError, t('Tên bài không được để trống.', 'Title must not be empty.'));
+            title.focus();
+            return;
+        }
+        if (new TextEncoder().encode(title.value).length > 300) {
+            setFieldError(title, titleError, t('Tên bài tối đa 300 byte.', 'Title must be at most 300 bytes.'));
+            title.focus();
+            return;
+        }
+        if (!statement.value.trim()) {
+            setFieldError(
+                statement,
+                statementError,
+                t('Mô tả tiếng Việt không được để trống.', 'Vietnamese statement must not be empty.'),
+            );
+            setStatementLang('vi');
+            statement.focus();
+            return;
+        }
+        if (new TextEncoder().encode(statement.value).length > 256 * 1024) {
+            setFieldError(
+                statement,
+                statementError,
+                t('Mô tả tiếng Việt tối đa 256 KiB.', 'Vietnamese statement must be at most 256 KiB.'),
+            );
+            setStatementLang('vi');
+            statement.focus();
+            return;
+        }
         let manifest;
         try {
             manifest = JSON.parse(raw.value);
         } catch (err) {
             // S5: inline manifest parse error, no POST
-            const message = `${t('Manifest không phải JSON hợp lệ', 'Manifest is not valid JSON')}: ${err.message}`;
+            const message = errorMessage({ code: 'INVALID_JSON' });
             advanced.open = true;
             setFieldError(raw, rawError, message);
             status.textContent = message;
             raw.focus();
-            save.disabled = false;
             return;
         }
+        busy = true;
+        updateActions();
         try {
             await freshSession(main);
             manifest.title = title.value;
@@ -519,6 +620,8 @@ export async function renderAuthorView(main, ctx) {
             if (clientState.sessionInvalid || !live()) return;
             problemId = result.problemId || problemId;
             revisionId = result.revisionId;
+            existingProblem.value = String(problemId);
+            updateExistingLink();
             raw.value = stringifyJson(manifest, 2);
             status.textContent = `${t('Đã lưu bản nháp', 'Draft saved')}: #${problemId} · ${revisionId}`;
             history.replaceState(
@@ -532,14 +635,31 @@ export async function renderAuthorView(main, ctx) {
             await loadRevisions(0, true);
         } catch (err) {
             if (!live()) return;
+            const code = err?.code;
+            if (code === 'INVALID_TITLE') {
+                setFieldError(title, titleError, errorMessage(err));
+                title.focus();
+            } else if (code === 'INVALID_STATEMENT' || code === 'VIETNAMESE_STATEMENT_REQUIRED') {
+                setStatementLang('vi');
+                setFieldError(statement, statementError, errorMessage(err));
+                statement.focus();
+            } else if (['INVALID_JSON', 'INVALID_MANIFEST_JSON', 'PAYLOAD_TOO_LARGE', 'UNEXPECTED_FIELD'].includes(code)) {
+                advanced.open = true;
+                setFieldError(raw, rawError, errorMessage(err));
+                raw.focus();
+            }
             notice(errorMessage(err), true);
             status.textContent = errorMessage(err);
         } finally {
-            save.disabled = clientState.sessionInvalid;
+            busy = false;
+            if (live()) updateActions();
         }
     });
 
     async function action(name) {
+        if (busy || !revisionId) return;
+        busy = true;
+        updateActions();
         try {
             await freshSession(main);
             if (!live()) return;
@@ -555,6 +675,9 @@ export async function renderAuthorView(main, ctx) {
             if (!live()) return;
             notice(errorMessage(err), true);
             status.textContent = errorMessage(err);
+        } finally {
+            busy = false;
+            if (live()) updateActions();
         }
     }
 

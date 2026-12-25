@@ -1,4 +1,4 @@
-import { el } from '../../core/dom.mjs';
+import { el, uid } from '../../core/dom.mjs';
 import { api, base } from '../../core/api.mjs';
 import { errorMessage, getLocale } from '../../core/i18n.mjs';
 import { tg } from '../../core/strings/game.mjs';
@@ -117,7 +117,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
     function operationKey(purpose, body) {
         const fingerprint = `${purpose}:${JSON.stringify(body)}`;
         if (!pendingOperation || pendingOperation.fingerprint !== fingerprint) {
-            pendingOperation = { fingerprint, key: crypto.randomUUID() };
+            pendingOperation = { fingerprint, key: uid('') };
         }
         return pendingOperation.key;
     }

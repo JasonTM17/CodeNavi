@@ -76,3 +76,16 @@
 .cn-muted {
   color: var(--muted);
 }
+@media (max-width: 900px) {
+  .cn-app .cn-auth-intro {
+    display: block;
+    padding: var(--space-4);
+  }
+  .cn-app .cn-auth-intro .cn-auth-lead,
+  .cn-app .cn-auth-intro .cn-auth-points {
+    display: none;
+  }
+  .cn-app .cn-auth-intro .cn-auth-title {
+    margin-bottom: 0;
+  }
+}
