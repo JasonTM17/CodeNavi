@@ -115,7 +115,23 @@ try {
         const live = await page.locator('.cn-game-status[role="status"]').count();
         assert.equal(live, 1, `${label}: the verdict needs a polite live region`);
 
-        await page.locator('.cn-game-hint').first().click();
+        assert.equal(await page.locator('.cn-game-hint-cost').count(), 3, `${label}: every hint tier shows its star cost`);
+        assert.equal(await page.locator('.cn-game-hint-cost.is-cost').count(), 1, `${label}: only the solution tier carries a star cap`);
+        const progressText = (await page.locator('.cn-game-hints-count').textContent()) || '';
+        const initialOpened = Number(/^(\d)\/3$/.exec(progressText)?.[1]);
+        assert.ok(initialOpened >= 0 && initialOpened <= 2, `${label}: hint progress shows opened tiers (${progressText})`);
+        const firstContent = page.locator('.cn-game-hint-content').first();
+        if (!(await firstContent.isVisible())) {
+            await page.locator('.cn-game-hint').first().click();
+        }
+        await firstContent.waitFor();
+        const afterClick = Number(/^(\d)\/3$/.exec((await page.locator('.cn-game-hints-count').textContent()) || '')?.[1]);
+        assert.ok(afterClick >= initialOpened, `${label}: opening a hint preserves/updates progress`);
+        assert.equal(await firstContent.locator('.cn-game-hint-actions .cn-game-hint-next').count(), 1, `${label}: opened hint offers the guided next tier`);
+        await firstContent.locator('.cn-game-hint-next').click();
+        await page.locator('.cn-game-hint-content').nth(1).waitFor();
+        const afterNext = Number(/^(\d)\/3$/.exec((await page.locator('.cn-game-hints-count').textContent()) || '')?.[1]);
+        assert.ok(afterNext >= afterClick, `${label}: next-tier action opens the following hint`);
         const quota = await page.locator('.cn-game-quota-line').textContent();
         assert.match(quota || '', /\d+\/\d+/, `${label}: the quota counter must update`);
 

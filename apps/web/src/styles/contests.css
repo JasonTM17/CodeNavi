@@ -2,5 +2,6 @@
 @import './design-system/features/contests.css';
 @import './design-system/features/leaderboard.css';
 @import './design-system/features/game.css';
+@import './design-system/features/game-hints.css';
 @import './design-system/responsive/contests.css';
 @import './design-system/responsive/game.css';
