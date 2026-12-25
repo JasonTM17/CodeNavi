@@ -1654,13 +1654,36 @@ try {
         assert.equal(await page.evaluate(() => document.body.classList.contains('cn-modal-open')), true, 'contest modal locks background scroll');
         const modalBg = await page.locator('#cn-overlay-root .cn-contest-modal').evaluate((node) => getComputedStyle(node).backgroundColor);
         assert.notEqual(modalBg, 'rgba(0, 0, 0, 0)', 'contest modal inherits design-system panel background');
+        assert.equal(await page.locator('.cn-contest-modal').getAttribute('aria-labelledby'), 'cn-contest-modal-title');
+        assert.match(await page.locator('.cn-contest-time-hint').textContent(), /UTC\+7/);
+        assert.match(await page.getByLabel('Bắt đầu', { exact: true }).getAttribute('aria-describedby'), /cn-contest-time-hint/);
         await page.getByLabel('Tên contest', { exact: true }).fill(title);
         await page.getByLabel('Mã bài (phân tách bằng dấu phẩy)', { exact: true }).fill('8');
-        await page.getByLabel('Bắt đầu', { exact: true }).fill(inputValue(-60 * 60000));
-        await page.getByLabel('Kết thúc', { exact: true }).fill(inputValue(120 * 60000));
+        const startWall = inputValue(-60 * 60000);
+        const endWall = inputValue(120 * 60000);
+        await page.getByLabel('Bắt đầu', { exact: true }).fill(startWall);
+        await page.getByLabel('Kết thúc', { exact: true }).fill(endWall);
         await page.getByLabel('Phạt mỗi lượt sai (phút)', { exact: true }).fill('20');
+        const contestPosts = () => state.posts.filter((post) => post.path === '/contests').length;
+        const beforeInvalid = contestPosts();
+        // Client validation matches server rules: freeze must be strictly before end.
+        await page.getByLabel('Đóng bảng điểm (tuỳ chọn)', { exact: true }).fill(endWall);
+        await page.getByRole('button', { name: 'Tạo contest', exact: true }).click();
+        await page.locator('.cn-field-error').filter({ hasText: 'trước khi kết thúc' }).waitFor();
+        assert.equal(await page.locator('.cn-contest-modal').count(), 1, 'invalid freeze keeps modal open');
+        assert.equal(contestPosts(), beforeInvalid, 'invalid freeze must not POST');
+        await page.getByLabel('Đóng bảng điểm (tuỳ chọn)', { exact: true }).fill('');
+        // Minimum duration is 5 minutes.
+        await page.getByLabel('Kết thúc', { exact: true }).fill(inputValue(-58 * 60000));
+        await page.getByRole('button', { name: 'Tạo contest', exact: true }).click();
+        await page.locator('.cn-field-error').filter({ hasText: '5 phút' }).waitFor();
+        assert.equal(contestPosts(), beforeInvalid, 'too-short window must not POST');
+        await page.getByLabel('Kết thúc', { exact: true }).fill(endWall);
         await page.getByRole('button', { name: 'Tạo contest', exact: true }).click();
         await page.getByRole('heading', { name: title, exact: true }).waitFor();
+        const createdPost = state.posts.filter((post) => post.path === '/contests').at(-1);
+        assert.equal(createdPost.body.startAt, new Date(`${startWall}:00+07:00`).toISOString(), 'wall time is parsed as UTC+7');
+        assert.equal(createdPost.body.endAt, new Date(`${endWall}:00+07:00`).toISOString());
         const contestUrl = page.url();
 
         await page.goto(`${origin}${base}/contests`);
@@ -1668,6 +1691,8 @@ try {
         assert.equal(await page.locator('.cn-contest-section > .cn-kpi-grid .cn-kpi-card').count(), 4, 'contest list shows overview KPI cards');
         await page.goto(contestUrl);
         await page.getByRole('heading', { name: title, exact: true }).waitFor();
+        assert.equal(await page.locator('.cn-contest-tabs [role="tab"][aria-selected="true"]').getAttribute('tabindex'), '0');
+        assert.equal(await page.locator('.cn-contest-tabs [role="tab"][aria-selected="false"]').first().getAttribute('tabindex'), '-1');
 
         await page.getByRole('button', { name: 'Đăng ký thi', exact: true }).click();
         await page.getByText('Đã đăng ký', { exact: true }).waitFor();
@@ -1733,8 +1758,18 @@ try {
 
         await page.goto(`${origin}${base}/history?problemId=8`);
         await page.locator('.cn-table tbody tr').first().waitFor();
+        assert.match(
+            await page.locator('.cn-history-section tbody input[type=checkbox]').first().getAttribute('aria-label'),
+            /Chọn bài nộp .+ \(bài #8\)/,
+            'compare checkbox names carry record/problem context',
+        );
         await page.getByRole('button', { name: 'Chi tiết', exact: true }).first().click();
         await page.getByRole('heading', { name: 'Mã nguồn đã nộp' }).waitFor();
+        assert.equal(
+            await page.evaluate(() => document.activeElement?.tagName === 'H2' && document.activeElement.textContent.includes('Mã nguồn đã nộp')),
+            true,
+            'history detail moves focus to its heading',
+        );
         assert.equal(await page.locator('.cn-history-section pre').textContent(), algoManifest.referenceSolutions.javascript);
 
         await page.goto(`${origin}${base}?q=${encodeURIComponent(algoManifest.title)}`);
@@ -1896,11 +1931,26 @@ try {
             const historyAnchor = page.locator('.cn-results .cn-back');
             await historyAnchor.waitFor();
             assert.equal(await historyAnchor.isVisible(), true, 'result-panel history link must be visible');
+            const runBtn = page.locator('.cn-runbar button[data-action="run"]');
+            assert.match(
+                (await runBtn.getAttribute('aria-describedby')) || '',
+                /(^|\s)cn-run-submit-hint(\s|$)/,
+                'run button keeps describing itself via the stable hint id',
+            );
+            assert.equal(await page.locator('#cn-run-submit-hint').count(), 1, 'hint survives result rendering/polling');
+            assert.equal(await page.locator('#cn-run-submit-hint').isVisible(), true);
+            assert.equal(await page.locator('#cn-result-status').getAttribute('role'), 'status');
+            await page.waitForFunction(() => (document.querySelector('#cn-result-status')?.textContent || '').trim().length > 0);
+            assert.equal(await page.locator('#cn-console-result').getAttribute('role'), 'tabpanel');
+            assert.equal(await page.locator('#cn-console-result').getAttribute('aria-labelledby'), 'cn-console-tab-result');
 
             const resultTab = page.locator('#cn-console-tab-result');
             const testcaseTab = page.locator('#cn-console-tab-testcase');
             await resultTab.waitFor();
             assert.equal(await resultTab.getAttribute('aria-selected'), 'true');
+            assert.equal(await testcaseTab.getAttribute('role'), 'tab');
+            assert.equal(await page.locator('#cn-console-testcase').getAttribute('role'), 'tabpanel');
+            assert.equal(await page.locator('#cn-console-testcase').getAttribute('aria-labelledby'), 'cn-console-tab-testcase');
             assert.equal(await page.locator('.cn-results').isVisible(), true);
             await testcaseTab.click();
             assert.equal(await testcaseTab.getAttribute('aria-selected'), 'true');
@@ -2257,8 +2307,23 @@ try {
             await tabs.first().waitFor();
             assert.equal(await tabs.count(), 4);
             const problem = page.locator('button[data-left-tab="problem"]');
+            const arch = page.locator('button[data-left-tab="arch"]');
             const editorial = page.locator('button[data-left-tab="editorial"]');
             const history = page.locator('button[data-left-tab="history"]');
+            assert.equal(await page.locator('.cn-left-tabs').getAttribute('role'), 'tablist');
+            assert.ok(await page.locator('.cn-left-tabs').getAttribute('aria-label'), 'left tablist has an accessible name');
+            assert.equal(await problem.getAttribute('aria-selected'), 'true');
+            assert.equal(await problem.getAttribute('tabindex'), '0');
+            assert.equal(await editorial.getAttribute('tabindex'), '-1');
+            assert.equal(await problem.getAttribute('aria-controls'), 'cn-left-panel-problem');
+            assert.equal(await page.locator('#cn-left-panel-problem').getAttribute('role'), 'tabpanel');
+            assert.equal(await page.locator('#cn-left-panel-problem').getAttribute('aria-labelledby'), 'cn-left-tab-problem');
+            await problem.focus();
+            await page.keyboard.press('ArrowRight');
+            assert.equal(await arch.getAttribute('aria-selected'), 'true', 'ArrowRight moves to the next left tab');
+            assert.equal(await page.locator('#cn-left-panel-arch').getAttribute('role'), 'tabpanel');
+            assert.equal(await page.locator('#cn-left-panel-arch').getAttribute('aria-labelledby'), 'cn-left-tab-arch');
+            await page.keyboard.press('Home');
             assert.equal(await problem.getAttribute('aria-selected'), 'true');
             await editorial.click();
             assert.equal(await editorial.getAttribute('aria-selected'), 'true');
@@ -2266,6 +2331,7 @@ try {
             assert.equal(await page.locator('.cn-statement .cn-left-tab-pane:visible').count(), 1);
             await history.click();
             assert.equal(await history.getAttribute('aria-selected'), 'true');
+            assert.equal(await page.locator('#cn-left-panel-history').getAttribute('aria-labelledby'), 'cn-left-tab-history');
             await page.locator('.cn-statement .cn-table tbody tr').first().waitFor();
             assert.equal(await page.locator('.cn-statement .cn-left-tab-pane:visible').count(), 1);
             await problem.click();
@@ -2449,6 +2515,19 @@ try {
         assert.equal(await page.locator('.cn-author-page .cn-author-toolbar').count(), 1, 'authoring toolbar card is present');
         try {
             await page.locator('form.cn-form').waitFor();
+            const viTab = page.locator('#cn-author-tab-vi');
+            const enTab = page.locator('#cn-author-tab-en');
+            await viTab.waitFor();
+            assert.equal(await viTab.getAttribute('aria-controls'), 'cn-author-panel-vi');
+            assert.equal(await enTab.getAttribute('aria-controls'), 'cn-author-panel-en');
+            await viTab.focus();
+            await page.keyboard.press('ArrowRight');
+            assert.equal(await enTab.getAttribute('aria-selected'), 'true');
+            assert.equal(await page.locator('#cn-author-panel-en').isVisible(), true);
+            assert.equal(await page.evaluate(() => document.activeElement?.id), 'cn-author-tab-en');
+            await page.keyboard.press('Home');
+            assert.equal(await viTab.getAttribute('aria-selected'), 'true');
+            assert.equal(await page.locator('#cn-author-panel-vi').isVisible(), true);
             const stmt = page.getByRole('textbox', { name: 'Mô tả tiếng Việt', exact: true });
             await stmt.fill(
                 '# Xem trước\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n\n[an toàn](https://example.com/x) và [độc](javascript:alert(1))\n\n<script>window.__authorInjected=true</script>',
