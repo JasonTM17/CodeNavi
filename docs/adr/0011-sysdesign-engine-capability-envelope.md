@@ -104,6 +104,29 @@ An intentional engine change requires regenerating `tests/sysdesign/golden-vecto
   scoring physics change, and land its golden-vector diff with a written re-scoring note such as the
   one above.
 
+## Amendment 2026-12-25 — version `codenavi-sysdesign/3` (AI/RAG fairness and preview privacy)
+
+AI/RAG grading fixes require a new engine version (`codenavi-sysdesign/3`) and a fresh golden-vector
+re-scoring note:
+
+- **Context caps are not discounts**: token cost and throughput always use the wave's
+  `avgTokensPerReq`; a reachable `llm_router.maxTokensPerReq` below that requirement is fatal
+  `CONTEXT_BUDGET_TRUNCATED`.
+- **Semantic cache** now computes a deterministic combined hit rate instead of recursive averaging;
+  the fixed 52% AI request saving and +$45/month cache surcharge remain.
+- **Tiered routing** applies a 0.70× token-throughput demand factor (in addition to ×0.68 latency and
+  $0.95/1M blended cost) so it genuinely relieves `TOKEN_CAPACITY_SATURATED`; token exhaustion is
+  fatal and budget failures (`TOKEN_BUDGET_BLOWOUT` / `BUDGET_EXCEEDED`) rank ahead of non-fatal SLA
+  reasons.
+- **Hidden-wave preview privacy**: `summary`, `nodeLoad`, and `bottleneckNodeId` aggregate public
+  waves only; hidden waves still decide verdict/stars/monthly cost.
+- Golden re-score: all twelve references remain 3★ AC and all starters/mutants WA. Level 11
+  (`11-prompt-flood-defense`) raises its context cap from 1200 to the real 1600-token wave size and
+  retunes budgets to Hard $880 / Silver $760 / Gold $680 (reference cost $672.06); its first mutant
+  now isolates `TOKEN_BUDGET_BLOWOUT` rather than context truncation. Preview/crash digests change
+  across levels because preview aggregates are public-only; starter reasons on levels 10/11 become
+  `TOKEN_CAPACITY_SATURATED`, and capstone mutant 2 surfaces `TOKEN_BUDGET_BLOWOUT`.
+
 ## Verification
 
 - `node --test tests/sysdesign/engine.test.ts tests/sysdesign/golden.test.ts tests/sysdesign/catalog.test.ts tests/sysdesign/oracle.test.ts`

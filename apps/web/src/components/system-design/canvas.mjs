@@ -65,9 +65,13 @@ export function createSysDesignCanvas({
     }
 
     function fitView() {
-        view.x = 0;
-        view.y = 0;
-        view.scale = 1;
+        const rect = stage.getBoundingClientRect();
+        const stageW = rect.width > 0 ? rect.width : CANVAS_W;
+        const stageH = rect.height > 0 ? rect.height : CANVAS_H;
+        const scale = clamp(MIN_SCALE, MAX_SCALE, Math.min(stageW / CANVAS_W, stageH / CANVAS_H));
+        view.scale = scale;
+        view.x = (stageW - CANVAS_W * scale) / 2;
+        view.y = (stageH - CANVAS_H * scale) / 2;
         applyView();
         persistView();
     }
@@ -423,6 +427,7 @@ export function createSysDesignCanvas({
                 style: `left:${(pos.x / CANVAS_W) * 100}%;top:${(pos.y / CANVAS_H) * 100}%;width:${(NODE_W / CANVAS_W) * 100}%;height:${(NODE_H / CANVAS_H) * 100}%`,
                 'data-node-id': node.id,
                 'data-node-type': node.type,
+                'data-node-category': def.category || 'unknown',
                 tabindex: '0',
                 role: 'group',
                 'aria-label': `${node.id} — ${t(def.viTitle, def.title)}`,

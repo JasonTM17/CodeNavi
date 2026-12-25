@@ -164,8 +164,8 @@ export async function renderLeaderboardView(main, ctx) {
             el('p', {
                 class: 'cn-result-meta',
                 text: t(
-                    `Projection replay-safe từ ${data.projection?.authoritativeRecords ?? 0} submit public đã hoàn tất.`,
-                    `Replay-safe projection from ${data.projection?.authoritativeRecords ?? 0} finished public submissions.`,
+                    `Bảng xếp hạng được tính lại từ ${data.projection?.authoritativeRecords ?? 0} bài nộp công khai đã hoàn tất.`,
+                    `Recomputed from ${data.projection?.authoritativeRecords ?? 0} finished public submissions.`,
                 ),
             }),
         );

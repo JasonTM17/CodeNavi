@@ -37,6 +37,10 @@ export const SYSDESIGN_CATALOG = Object.freeze([
         icon: '🛡',
         title: 'Guardrail WAF',
         viTitle: 'Tường lửa WAF & AI',
+        description: {
+            vi: 'WAF biên và guardrail AI chặn bot flood, prompt xấu trước khi tới lõi.',
+            en: 'Edge WAF and AI prompt guardrail filtering bot floods and abusive prompts before core.',
+        },
         supportsMultiAz: true,
         tiers: {
             t1_starter: { label: 'Starter', monthlyCostUsd: 25, capacityRps: 8000, baseLatencyMs: 3 },
@@ -112,6 +116,10 @@ export const SYSDESIGN_CATALOG = Object.freeze([
         icon: '🔥',
         title: 'Redis Cache',
         viTitle: 'Bộ nhớ đệm Redis',
+        description: {
+            vi: 'Cache trong bộ nhớ hỗ trợ singleflight và cache ngữ nghĩa tùy chọn cho AI.',
+            en: 'In-memory cache with singleflight and optional semantic embedding cache for AI.',
+        },
         supportsMultiAz: true,
         tiers: {
             t1_starter: { label: 'Starter', monthlyCostUsd: 25, capacityRps: 15000, baseLatencyMs: 1.5 },
@@ -232,6 +240,10 @@ export const SYSDESIGN_CATALOG = Object.freeze([
         icon: '🧠',
         title: 'Vector Database',
         viTitle: 'CSDL Vector (RAG)',
+        description: {
+            vi: 'CSDL vector HNSW/IVF lưu embedding tài liệu cho truy hồi RAG độ trễ thấp.',
+            en: 'HNSW/IVF vector store indexing document embeddings for low-latency RAG retrieval.',
+        },
         supportsMultiAz: true,
         tiers: {
             t1_starter: { label: 'Starter', monthlyCostUsd: 45, capacityRps: 800, baseLatencyMs: 14 },
@@ -247,19 +259,18 @@ export const SYSDESIGN_CATALOG = Object.freeze([
         icon: '🤖',
         title: 'LLM Model Router',
         viTitle: 'Bộ định tuyến mô hình LLM',
+        description: {
+            vi: 'Cổng suy luận AI định tuyến mô hình nhỏ/lớn, giới hạn token và dự phòng.',
+            en: 'AI inference gateway with tiered small/frontier routing, token budgets, and fallbacks.',
+        },
         supportsMultiAz: true,
         tiers: {
-            t1_starter: { label: 'Starter', monthlyCostUsd: 40, capacityRps: 220, baseLatencyMs: 85 },
-            t2_standard: { label: 'Standard', monthlyCostUsd: 95, capacityRps: 750, baseLatencyMs: 65 },
-            t3_scale: { label: 'Scale', monthlyCostUsd: 220, capacityRps: 2200, baseLatencyMs: 50 },
-            t4_enterprise: { label: 'Enterprise', monthlyCostUsd: 480, capacityRps: 6500, baseLatencyMs: 40 },
+            t1_starter: { label: 'Starter', monthlyCostUsd: 40, capacityRps: 220, baseLatencyMs: 85, tokenCapacityPerSec: 250000 },
+            t2_standard: { label: 'Standard', monthlyCostUsd: 95, capacityRps: 750, baseLatencyMs: 65, tokenCapacityPerSec: 900000 },
+            t3_scale: { label: 'Scale', monthlyCostUsd: 220, capacityRps: 2200, baseLatencyMs: 50, tokenCapacityPerSec: 3000000 },
+            t4_enterprise: { label: 'Enterprise', monthlyCostUsd: 480, capacityRps: 6500, baseLatencyMs: 40, tokenCapacityPerSec: 9000000 },
         },
-        defaultConfig: {
-            tieredRouting: false,
-            maxTokensPerReq: 1500,
-            retryPolicy: 'exponential_backoff',
-            circuitBreaker: true,
-        },
+        defaultConfig: { tieredRouting: false },
     },
 ]);
 

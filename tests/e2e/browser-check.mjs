@@ -101,6 +101,7 @@ const algoManifest = JSON.parse(await readFile(resolve(root, 'content/problems/a
 const sampleDiffResult = stringifyJson({ value: algoManifest.samples[0].expected });
 const sdManifest = JSON.parse(await readFile(resolve(root, 'content/problems/system-design/01-viral-blog-launch/problem.json'), 'utf8'));
 const dpManifest = JSON.parse(await readFile(resolve(root, 'content/problems/design-patterns/10-strategy-dynamic-pricing/problem.json'), 'utf8'));
+const ragManifest = JSON.parse(await readFile(resolve(root, 'content/problems/system-design/10-rag-support-copilot/problem.json'), 'utf8'));
 
 const customStdout = '<img src=x onerror="window.__customInjected=true">\nfixture stdout\n';
 const customResult = '[{"$int64":"9007199254740993"},-0.0,null,"<script>window.__customInjected=true</script>"]';
@@ -1257,7 +1258,7 @@ try {
         await noOverflow(page);
         await snapshot(page, '390-catalog-vi');
         await page.goto(`${origin}${base}/problems/8`);
-        await page.locator('.cn-mobile-tabs').getByRole('tab', { name: 'Soạn lời giải', exact: true }).click();
+        await page.locator('.cn-mobile-tabs').getByRole('tab', { name: 'Trình soạn', exact: true }).click();
         assert.equal(await page.locator('.cn-statement').isVisible(), false);
         assert.equal(await page.locator('.cn-editor-column').isVisible(), true);
         await page.locator('#cn-theme').click();
@@ -1265,7 +1266,7 @@ try {
         await noOverflow(page);
         await snapshot(page, '390-editor-dark-vi');
         await page.getByRole('combobox', { name: 'Ngôn ngữ', exact: true }).selectOption('en');
-        await page.locator('.cn-mobile-tabs').getByRole('tab', { name: 'Code', exact: true }).waitFor();
+        await page.locator('.cn-mobile-tabs').getByRole('tab', { name: 'Editor', exact: true }).waitFor();
         assert.equal(await page.locator('#codenavi').getAttribute('data-theme'), 'dark');
         await mobile.close();
     });
@@ -1638,6 +1639,134 @@ try {
         await page.close();
     });
 
+    await check('AI/RAG System Design: readiness quick-add, context-cap failure, localized crash and RAG insights on submit', async () => {
+        const page = await openPage(desktop, '/problems/50');
+        try {
+            await page.locator('.cn-sd-workbench').waitFor();
+            const ragPanel = page.locator('.cn-sd-rag-panel');
+            await ragPanel.waitFor();
+            assert.equal(await ragPanel.locator('.cn-sd-rag-check[data-check="vector_db"]').evaluate((n) => n.classList.contains('warn')), true);
+            assert.equal(await ragPanel.locator('.cn-sd-rag-check[data-check="semantic_cache"]').evaluate((n) => n.classList.contains('warn')), true);
+            assert.equal(await ragPanel.locator('.cn-sd-rag-check[data-check="tiered_routing"]').evaluate((n) => n.classList.contains('warn')), true);
+            assert.match(await ragPanel.locator('.cn-sd-rag-metrics').textContent(), /153 RPS/);
+
+            // Quick-add inserts the missing AI component; it stays a warning until wired.
+            await ragPanel.locator('[data-rag-add="vector_db"]').click();
+            await page.locator('.cn-sd-node[data-node-type="vector_db"]').waitFor();
+            assert.match(
+                await ragPanel.locator('.cn-sd-rag-check[data-check="vector_db"]').textContent(),
+                /chưa nối|not reachable/,
+                'quick-added node tells the learner to wire it from app_server',
+            );
+
+            // Context cap lower than the 1,200-token RAG wave is rejected, not priced as a discount.
+            const contextTopology = JSON.parse(ragManifest.referenceSolutions.sysdesign_sim);
+            contextTopology.nodes.find((n) => n.type === 'llm_router').config.maxTokensPerReq = 1000;
+            await page.locator('[data-action="toggle-json"]').click();
+            await page.locator('.cn-sd-json-area').fill(JSON.stringify(contextTopology));
+            await page.getByRole('button', { name: 'Áp dụng JSON', exact: true }).click();
+            await page.locator('.cn-runbar button[data-action="run"]').click();
+            await page.locator('.cn-sd-verdict-banner.crashed').waitFor({ timeout: 20000 });
+            assert.match(await page.locator('.cn-sd-verdict-banner.crashed .cn-sd-reason-code').textContent(), /CONTEXT_BUDGET_TRUNCATED/);
+            assert.equal(await page.locator('.cn-sd-verdict-banner.crashed').getAttribute('role'), 'alert');
+            const ragInsights = page.locator('.cn-sd-rag-insights');
+            await ragInsights.waitFor();
+            assert.match(await ragInsights.textContent(), /AI \/ RAG & Token/);
+            assert.match(await ragInsights.locator('.cn-sd-next-steps').textContent(), /ngữ cảnh|context/i);
+            assert.match(await page.locator('#cn-console-result .cn-sd-waves').textContent(), /Vượt|Ngữ cảnh|context/i, 'wave table shows localized reason instead of raw enum');
+
+            // Apply the 3-star reference and submit: RAG cost split + AI node load are visible.
+            await page.locator('.cn-sd-json-area').fill(ragManifest.referenceSolutions.sysdesign_sim);
+            await page.getByRole('button', { name: 'Áp dụng JSON', exact: true }).click();
+            await page.locator('.cn-runbar button[data-action="submit"]').click();
+            await page.locator('.cn-sd-verdict-banner.survived').waitFor({ timeout: 30000 });
+            assert.match(await page.locator('.cn-sd-verdict-banner.survived').textContent(), /Gold Budget/);
+            const costText = await ragInsights.locator('.cn-sd-rag-costs').textContent();
+            assert.match(costText, /529\.072/);
+            assert.match(costText, /250/);
+            assert.match(costText, /279\.072/);
+            assert.match(await ragInsights.locator('.cn-sd-rag-config').textContent(), /semanticCache: BẬT|semanticCache: ON/);
+            assert.match(await ragInsights.locator('.cn-sd-rag-config').textContent(), /tieredRouting: BẬT|tieredRouting: ON/);
+            assert.equal(await ragInsights.locator('.cn-sd-next-steps').count(), 0, 'successful submit has no failure next steps');
+            assert.equal(await page.locator('.cn-sd-rag-load-row').first().isVisible(), true);
+
+            // Editorial tab now exposes the authored RAG editorial.
+            await page.locator('button[data-left-tab="editorial"]').click();
+            const editorial = page.locator('#cn-left-panel-editorial .cn-markdown');
+            await editorial.waitFor();
+            assert.match(await editorial.textContent(), /semanticCache/);
+            assert.match(await editorial.textContent(), /tieredRouting/);
+            await noOverflow(page);
+            await snapshot(page, '1440-rag-copilot-submit');
+            await page.close();
+        } finally {
+            await page.close().catch(() => {});
+        }
+    });
+
+    await check('game World 4 labels, real hint content/disclosures and pattern-level practice fallback', async () => {
+        const page = await openPage(desktop, '/game');
+        page.on('dialog', (dialog) => dialog.accept());
+        try {
+            const world4 = page.locator('.cn-game-world[data-world-id="world-4-ai"]');
+            await world4.waitFor();
+            assert.match(await world4.locator('.cn-game-world-title').textContent(), /AI \/ RAG/);
+            assert.match(await world4.locator('.cn-game-world-desc').textContent(), /vector DB|semantic cache|token/i);
+            assert.equal(await world4.locator('.cn-game-level').count(), 3);
+            const world3 = page.locator('.cn-game-world[data-world-id="world-3-chaos"]');
+            assert.match(await world3.locator('.cn-game-world-title').textContent(), /Chaos/);
+            assert.doesNotMatch(await world4.textContent(), /agent-loop-cost/, 'raw topic slugs are localized on cards');
+
+            await page.goto(`${origin}${base}/game/level/50`);
+            await page.locator('.cn-game-level').waitFor();
+            const waitHint = async (locator, pattern) => {
+                const id = await locator.getAttribute('aria-controls');
+                await page.waitForFunction(
+                    ([contentId, reSource]) =>
+                        (document.getElementById(contentId)?.textContent || '').trim().length > 20 &&
+                        new RegExp(reSource).test(document.getElementById(contentId)?.textContent || ''),
+                    [id, pattern.source],
+                );
+            };
+            const nudge = page.locator('[data-testid="hint-tier-nudge"]');
+            await nudge.click();
+            await waitHint(nudge, /Bối cảnh/);
+            const nudgeContent = page.locator(`#${await nudge.getAttribute('aria-controls')}`);
+            await nudgeContent.waitFor({ state: 'visible' });
+            assert.match(await nudgeContent.textContent(), /vector_db/);
+            assert.equal(await nudge.getAttribute('aria-expanded'), 'true');
+            const diagram = page.locator('[data-testid="hint-tier-diagram"]');
+            await diagram.click();
+            await waitHint(diagram, /Thành phần được phép|Allowed components/);
+            const diagramContent = page.locator(`#${await diagram.getAttribute('aria-controls')}`);
+            await diagramContent.waitFor({ state: 'visible' });
+            assert.match(await diagramContent.textContent(), /vector_db|CSDL Vector/i);
+            const solution = page.locator('[data-testid="hint-tier-solution"]');
+            await solution.click();
+            await waitHint(solution, /semanticCache/);
+            const solutionContent = page.locator(`#${await solution.getAttribute('aria-controls')}`);
+            await solutionContent.waitFor({ state: 'visible' });
+            assert.match(await solutionContent.textContent(), /tieredRouting/);
+            assert.match(await page.locator('[data-testid="hint-cap-warning"]').textContent(), /1 sao|1 star/i);
+            await noOverflow(page);
+
+            await page.goto(`${origin}${base}/game/level/53`);
+            await page.locator('.cn-game-level-pattern').waitFor();
+            assert.equal(await page.locator('.cn-sd-workbench').count(), 0, 'pattern level must not render the topology workbench');
+            await page.locator('.cn-game-pattern-panel').waitFor();
+            const cta = page.locator('.cn-game-pattern-cta');
+            assert.equal(await cta.getAttribute('href'), `${base}/problems/53`);
+            assert.match(await page.locator('.cn-game-pattern-statement').textContent(), /Factory Method/);
+            await page.locator('[data-testid="hint-tier-nudge"]').click();
+            await page.locator('.cn-game-hint-content:visible').waitFor();
+            await noOverflow(page);
+            await snapshot(page, '1440-game-pattern-practice');
+            await page.close();
+        } finally {
+            await page.close().catch(() => {});
+        }
+    });
+
     await check('REAL ACM contest creation, registration, algorithm scoring and scoreboard UI', async () => {
         const page = await openPage(desktop, '/contests');
         const inputValue = (offsetMs) => {
@@ -1706,11 +1835,11 @@ try {
 
         await page.goto(contestUrl);
         await page.locator('.cn-score-cell.solved').filter({ hasText: 'AC/1' }).waitFor();
-        await page.getByText('Projection replay-safe', { exact: false }).waitFor();
+        await page.getByText(/được tính lại từ \d+ bài nộp/).waitFor();
         await page.locator('.cn-countdown').first().waitFor();
 
-        await page.getByPlaceholder('Đặt câu hỏi công khai cho ban tổ chức…').fill('Test hidden có thay đổi không?');
-        await page.getByRole('button', { name: 'Gửi clarification', exact: true }).click();
+        await page.getByPlaceholder('Nhập câu hỏi công khai cho ban tổ chức…').fill('Test hidden có thay đổi không?');
+        await page.getByRole('button', { name: 'Gửi giải đáp', exact: true }).click();
         await page.getByText('Test hidden có thay đổi không?', { exact: true }).waitFor();
         await page.getByPlaceholder('Trả lời công khai…').fill('Không, test giữ nguyên trong suốt contest.');
         await page.getByRole('button', { name: 'Trả lời', exact: true }).click();
@@ -1722,7 +1851,7 @@ try {
         await page.goto(`${origin}${base}/leaderboard`);
         await page.getByRole('heading', { name: 'Bảng xếp hạng luyện tập', exact: true }).waitFor();
         await page.getByText('Dev Engineer', { exact: true }).first().waitFor();
-        await page.getByText('Projection replay-safe', { exact: false }).waitFor();
+        await page.getByText(/được tính lại từ \d+ bài nộp/).waitFor();
         await page.locator('.cn-leader-podium .cn-podium-card').first().waitFor();
         assert.ok(await page.locator('.cn-leader-podium .cn-podium-card').count() >= 1, 'leaderboard shows a top-contestant podium');
         assert.ok(await page.locator('.cn-rank-badge.is-top').count() >= 1, 'leaderboard ranks use badge styling');
@@ -1908,12 +2037,12 @@ try {
             assert.equal(await page.locator('.cn-split-separator').count(), 1);
             assert.equal(await page.evaluate(() => document.querySelector('.cn-split-separator').hidden), true, 'separator hidden at <=740px');
             assert.equal(await page.locator('.cn-mobile-tabs button').count(), 2);
-            await page.locator('.cn-mobile-tabs').getByRole('tab', { name: 'Soạn lời giải', exact: true }).click();
+            await page.locator('.cn-mobile-tabs').getByRole('tab', { name: 'Trình soạn', exact: true }).click();
             assert.equal(await page.locator('.cn-workspace').getAttribute('data-panel'), 'editor');
             assert.equal(await page.locator('.cn-statement').isVisible(), false);
             assert.equal(await page.locator('.cn-editor-column').isVisible(), true);
             await noOverflow(page);
-            await page.locator('.cn-mobile-tabs').getByRole('tab', { name: 'Đề bài', exact: true }).click();
+            await page.locator('.cn-mobile-tabs').getByRole('tab', { name: 'Nội dung', exact: true }).click();
             assert.equal(await page.locator('.cn-workspace').getAttribute('data-panel'), 'statement');
             assert.equal(await page.locator('.cn-statement').isVisible(), true);
             await noOverflow(page);
@@ -2329,6 +2458,9 @@ try {
             assert.equal(await editorial.getAttribute('aria-selected'), 'true');
             assert.equal(await problem.getAttribute('aria-selected'), 'false');
             assert.equal(await page.locator('.cn-statement .cn-left-tab-pane:visible').count(), 1);
+            const editorialMarkdown = page.locator('#cn-left-panel-editorial .cn-markdown');
+            await editorialMarkdown.waitFor();
+            assert.ok(((await editorialMarkdown.textContent()) || '').trim().length > 20, 'publicProblem must expose sanitized editorial content to the Editorial tab');
             await history.click();
             assert.equal(await history.getAttribute('aria-selected'), 'true');
             assert.equal(await page.locator('#cn-left-panel-history').getAttribute('aria-labelledby'), 'cn-left-tab-history');
@@ -2336,7 +2468,7 @@ try {
             assert.equal(await page.locator('.cn-statement .cn-left-tab-pane:visible').count(), 1);
             await problem.click();
             assert.equal(await problem.getAttribute('aria-selected'), 'true');
-            await page.locator('.cn-statement .cn-markdown').waitFor();
+            await page.locator('#cn-left-panel-problem .cn-markdown:visible').waitFor();
             await noOverflow(page);
             await page.close();
         } finally {

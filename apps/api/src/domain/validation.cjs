@@ -333,6 +333,17 @@ function publicDesignPatternSpec(raw) {
     phases,
   };
 }
+function publicEditorial(raw) {
+  if (!plain(raw)) return null;
+  const out = {};
+  for (const locale of ['vi', 'en']) {
+    const text = raw[locale];
+    if (typeof text === 'string' && text.length && Buffer.byteLength(text, 'utf8') <= 16 * 1024) {
+      out[locale] = text;
+    }
+  }
+  return Object.keys(out).length ? out : null;
+}
 function publicProblem(revision, nativeProblem, state = {}) {
   const m = revision.manifest;
   return {
@@ -340,6 +351,7 @@ function publicProblem(revision, nativeProblem, state = {}) {
     revisionId: revision._id,
     title: m.title,
     statement: { vi: m.statement.vi, ...(m.statement.en ? { en: m.statement.en } : {}) },
+    editorial: publicEditorial(m.editorial),
     mode: m.mode,
     runtimes: [...m.runtimes],
     tags: [...(m.tags || [])],

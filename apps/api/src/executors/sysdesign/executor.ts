@@ -6,7 +6,7 @@ import type { ExecutorRegistryPort } from '../../platform/contracts/ports.ts';
 const require = createRequire(import.meta.url);
 const contracts = require('../../../../../packages/contracts/index.cjs');
 
-export const EXECUTOR_VERSION = 'codenavi-sysdesign/2';
+export const EXECUTOR_VERSION = 'codenavi-sysdesign/3';
 
 export interface SysDesignJob {
     mode: string;

@@ -153,10 +153,12 @@
 .cn-game-worlds {
     display: grid;
     gap: var(--space-5);
-    margin-top: var(--space-7);
+    max-width: 1200px;
+    margin: var(--space-7) auto 0;
 }
 
 .cn-game-world {
+    width: 100%;
     min-width: 0;
     padding: var(--space-5);
     border: 1px var(--game-border-style, solid) var(--line);
@@ -187,6 +189,14 @@
     letter-spacing: -0.4px;
     line-height: 1.25;
     overflow-wrap: anywhere;
+}
+
+.cn-game-world-desc {
+    max-width: 72ch;
+    margin: var(--space-2) 0 0;
+    color: var(--muted);
+    font-size: var(--text-md);
+    line-height: 1.55;
 }
 
 .cn-game-world-meta {
@@ -254,7 +264,7 @@
 
 .cn-game-levels {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
     gap: var(--space-3);
 }
 
@@ -572,10 +582,10 @@
 }
 
 .cn-game-hint {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--space-2);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--space-2) var(--space-3);
     min-width: 0;
     min-height: 112px;
     padding: var(--space-4);
@@ -601,11 +611,38 @@
     background: var(--ok-soft);
 }
 
+.cn-game-hint[aria-expanded='true'] {
+    border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+}
+
+.cn-game-hint:focus-visible {
+    border-color: var(--accent);
+}
+
 .cn-game-hint-copy {
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
     min-width: 0;
+}
+
+.cn-game-hint-chevron {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    color: var(--muted);
+    font-size: var(--text-sm);
+    line-height: 1;
+    transition:
+        color var(--dur-1) var(--ease-out),
+        transform var(--dur-1) var(--ease-out);
+}
+
+.cn-game-hint[aria-expanded='true'] .cn-game-hint-chevron {
+    color: var(--accent-ink);
+    transform: rotate(90deg);
 }
 
 .cn-game-hint-title {
@@ -633,6 +670,238 @@
 
 .cn-game-hint-warning:empty {
     display: none;
+}
+
+.cn-game-hint-panels {
+    display: grid;
+    gap: var(--space-3);
+    margin-top: var(--space-3);
+}
+
+.cn-game-hint-panels:empty {
+    display: none;
+}
+
+.cn-game-hint-content {
+    min-width: 0;
+    padding: var(--space-4) var(--space-5);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius-lg);
+    background: var(--bg);
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+
+.cn-game-hint-content:focus-visible,
+.cn-game-hint-content a:focus-visible {
+    border-color: var(--accent);
+}
+
+.cn-game-hint-content .cn-markdown {
+    font-size: var(--text-md);
+    line-height: 1.65;
+}
+
+.cn-game-hint-content .cn-markdown h3 {
+    margin: var(--space-4) 0 var(--space-2);
+    color: var(--text);
+    font-size: var(--text-lg);
+    font-weight: var(--w-750);
+    line-height: 1.35;
+}
+
+.cn-game-hint-content .cn-markdown h3:first-child {
+    margin-top: 0;
+}
+
+.cn-game-hint-content .cn-markdown p {
+    margin: 0 0 var(--space-3);
+}
+
+.cn-game-hint-content .cn-markdown p:last-child {
+    margin-bottom: 0;
+}
+
+.cn-game-hint-content .cn-markdown ul {
+    margin: var(--space-2) 0 var(--space-3);
+    padding-left: var(--space-5);
+}
+
+.cn-game-hint-content .cn-markdown li {
+    margin-bottom: var(--space-1);
+}
+
+.cn-game-hint-content .cn-markdown strong {
+    color: var(--text);
+    font-weight: var(--w-700);
+}
+
+.cn-game-hint-content .cn-markdown code {
+    padding: 1px 5px;
+    border-radius: var(--radius-xs);
+    background: var(--code);
+    color: var(--accent-ink);
+    font: var(--text-sm) ui-monospace, Consolas, monospace;
+    overflow-wrap: anywhere;
+}
+
+.cn-game-hint-content .cn-table-wrap {
+    max-width: 100%;
+    margin: var(--space-2) 0 var(--space-3);
+    overflow-x: auto;
+}
+
+.cn-game-hint-content .cn-markdown table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+}
+
+.cn-game-hint-content .cn-markdown th,
+.cn-game-hint-content .cn-markdown td {
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+}
+
+.cn-game-hint-content .cn-markdown th {
+    background: var(--code);
+    color: var(--text);
+    font-weight: var(--w-700);
+}
+
+.cn-game-hint-state {
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--text-md);
+    line-height: 1.6;
+}
+
+.cn-game-hint-state.is-loading {
+    color: var(--accent-ink);
+    font-weight: var(--w-600);
+}
+
+.cn-game-hint-state.is-error {
+    padding: var(--space-2) var(--space-3);
+    border-left: 3px solid var(--warn);
+    border-radius: var(--radius-xs);
+    background: var(--warn-soft);
+    color: var(--warn);
+    font-weight: var(--w-600);
+}
+
+.cn-game-pattern-panel {
+    margin-top: var(--space-4);
+    padding: var(--space-6);
+    border: 1px var(--game-border-style, solid) var(--line);
+    border-radius: var(--game-card-radius, var(--radius-xl));
+    background: var(--panel);
+    box-shadow: var(--shadow-1);
+}
+
+.cn-game-pattern-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+}
+
+.cn-game-pattern-meta:empty {
+    display: none;
+}
+
+.cn-game-pattern-title {
+    margin: 0;
+    color: var(--text);
+    font-family: var(--font-display, inherit);
+    font-size: var(--text-3xl);
+    font-weight: var(--w-750);
+    letter-spacing: -0.4px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.cn-game-pattern-explainer {
+    max-width: 760px;
+    margin: var(--space-3) 0 0;
+    color: var(--muted);
+    font-size: var(--text-md);
+    line-height: 1.65;
+}
+
+.cn-game-pattern-section {
+    margin-top: var(--space-5);
+}
+
+.cn-game-pattern-section-title {
+    margin: 0 0 var(--space-2);
+    color: var(--accent-ink);
+    font-size: var(--text-sm);
+    font-weight: var(--w-800);
+    letter-spacing: 0.6px;
+    line-height: 1.4;
+    text-transform: uppercase;
+}
+
+.cn-game-pattern-statement,
+.cn-game-pattern-editorial {
+    min-width: 0;
+    padding: var(--space-4) var(--space-5);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--bg);
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+
+.cn-game-pattern-statement .cn-markdown,
+.cn-game-pattern-editorial .cn-markdown {
+    font-size: var(--text-md);
+    line-height: 1.7;
+}
+
+.cn-game-pattern-statement .cn-markdown p:last-child,
+.cn-game-pattern-editorial .cn-markdown p:last-child {
+    margin-bottom: 0;
+}
+
+.cn-game-pattern-statement .cn-markdown ul,
+.cn-game-pattern-editorial .cn-markdown ul {
+    padding-left: var(--space-5);
+}
+
+.cn-game-pattern-statement .cn-markdown code,
+.cn-game-pattern-editorial .cn-markdown code {
+    padding: 1px 5px;
+    border-radius: var(--radius-xs);
+    background: var(--code);
+    color: var(--accent-ink);
+    font: var(--text-sm) ui-monospace, Consolas, monospace;
+    overflow-wrap: anywhere;
+}
+
+.cn-game-pattern-empty {
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--text-md);
+    line-height: 1.6;
+}
+
+.cn-game-pattern-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    margin-top: var(--space-5);
+}
+
+.cn-app .cn-game-pattern-cta {
+    min-height: 44px;
+    padding: var(--space-2) var(--space-5);
+    text-decoration: none;
 }
 
 .cn-game-note {
@@ -676,8 +945,43 @@
     color: var(--warn);
 }
 
+@media (max-width: 740px) {
+    .cn-game-hint-content,
+    .cn-game-pattern-panel {
+        padding: var(--space-4);
+    }
+
+    .cn-game-pattern-statement,
+    .cn-game-pattern-editorial {
+        padding: var(--space-3) var(--space-4);
+    }
+
+    .cn-game-hint-content .cn-markdown table {
+        min-width: 420px;
+    }
+
+    .cn-game-pattern-cta {
+        width: 100%;
+    }
+}
+
+@media (max-width: 390px) {
+    .cn-game-hint-content {
+        padding: var(--space-3);
+    }
+
+    .cn-game-pattern-panel {
+        padding: var(--space-3);
+    }
+
+    .cn-game-pattern-title {
+        font-size: var(--text-2xl);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
-    .cn-game-progress-fill {
+    .cn-game-progress-fill,
+    .cn-game-hint-chevron {
         transition: none;
     }
 }

@@ -19,8 +19,12 @@ const WORLD_ORDER = ['world-1-surge', 'world-2-bottleneck', 'world-3-chaos', 'wo
 const WORLD_TITLES = {
     'world-1-surge': 'Nền tảng',
     'world-2-bottleneck': 'Hệ thống tải cao',
-    'world-3-chaos': 'Ứng dụng AI',
-    'world-4-ai': 'Agent Harness',
+    'world-3-chaos': 'World 3: Chaos & Multi-AZ Resilience',
+    'world-4-ai': 'World 4: AI / RAG & Token Governance',
+    'patterns-creational': 'Design Patterns · Creational',
+    'patterns-structural': 'Design Patterns · Structural',
+    'patterns-behavioral': 'Design Patterns · Behavioral',
+    'patterns-resilience': 'Design Patterns · Resilience',
 };
 
 // Chapter split for the levels that exist today. Phase 8 adds the remaining chapters of the 13.
@@ -52,10 +56,21 @@ function catalogOf(track) {
     return JSON.parse(readFileSync(path, 'utf8')).problems ?? [];
 }
 
+function problemOf(track, slug) {
+    const path = join(PROBLEMS, track, slug, 'problem.json');
+    if (!existsSync(path)) return null;
+    try {
+        return JSON.parse(readFileSync(path, 'utf8'));
+    } catch {
+        return null;
+    }
+}
+
 function build() {
     const levels = [];
     for (const entry of catalogOf('system-design')) {
         const worldId = WORLD_ORDER.includes(entry.world) ? entry.world : WORLD_ORDER[0];
+        const sla = problemOf('system-design', entry.slug)?.systemDesign?.sla ?? {};
         levels.push({
             levelId: String(entry.problemId),
             pillar: 'system_design',
@@ -66,7 +81,11 @@ function build() {
             title: entry.title,
             difficulty: entry.difficulty,
             topics: TOPIC_BY_SLUG[entry.slug] ?? [],
-            budget: { hard: entry.hardBudgetUsd ?? null, silver: entry.silverBudgetUsd ?? null, gold: entry.goldBudgetUsd ?? null },
+            budget: {
+                hard: sla.hardBudgetUsd ?? entry.hardBudgetUsd ?? null,
+                silver: sla.silverBudgetUsd ?? entry.silverBudgetUsd ?? null,
+                gold: sla.goldBudgetUsd ?? entry.goldBudgetUsd ?? null,
+            },
             status: 'published',
         });
     }

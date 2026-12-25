@@ -28,7 +28,7 @@ Executor tier (isolated, certified)
   ├─ SQL Sandbox: Python worker driving one-shot postgres:17 / mysql:8.4 containers,
   │    no network, Unix socket on Linux, whole-AST allowlist, read-only role,
   │    watchdog timeout, confirmed slot cleanup
-  └─ System Design: deterministic in-process simulator (`codenavi-sysdesign/2`),
+  └─ System Design: deterministic in-process simulator (`codenavi-sysdesign/3`),
        11-check startup self-attestation, versioned capability envelope (ADR 0011),
        public waves (run) vs hidden chaos waves (submit)
   ▼

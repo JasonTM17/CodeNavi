@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
 import { test } from 'node:test';
 import {
     COMPONENT_CATALOG,
@@ -18,6 +20,10 @@ import {
 
 const require = createRequire(import.meta.url);
 const contracts = require('../../packages/contracts/index.cjs');
+const ROOT = resolve(import.meta.dirname, '../..');
+const loadProblem = (slug: string) => JSON.parse(
+    readFileSync(resolve(ROOT, 'content/problems/system-design', slug, 'problem.json'), 'utf8'),
+);
 
 const EXPECTED_COMPONENTS = [
     'client_ingress', 'dns_cdn', 'guardrail_waf', 'api_gateway', 'load_balancer',
@@ -446,10 +452,208 @@ test('stars, determinism, run vs submit privacy, and >120 tick downsampling conf
     assert.equal(simulateArchitecture(bronzeSpec, topo, { purpose: 'submit' }).stars, 1);
 });
 
+test('maxTokensPerReq is a context cap: below-average caps crash fatally, larger caps never cheapen cost or throughput', () => {
+    const spec = baseSpec({
+        sla: { maxP95Ms: 300, maxErrorRate: 0.02, hardBudgetUsd: 5000, silverBudgetUsd: 4000, goldBudgetUsd: 3000 },
+        publicWaves: [{
+            id: 'cap-wave', visibility: 'public', durationTicks: 4, rps: 60,
+            readRatio: 0.9, aiRatio: 0.75, avgTokensPerReq: 4000,
+        }],
+        hiddenWaves: [],
+    });
+    const topo = (config: Record<string, unknown>) => JSON.stringify({
+        nodes: [
+            { id: 'ingress', type: 'client_ingress' },
+            { id: 'app', type: 'app_server', tier: 't1_starter', replicas: 1 },
+            { id: 'vec', type: 'vector_db', tier: 't1_starter', replicas: 1 },
+            { id: 'llm', type: 'llm_router', tier: 't1_starter', replicas: 1, config },
+        ],
+        edges: [{ from: 'ingress', to: 'app' }, { from: 'app', to: 'vec' }, { from: 'app', to: 'llm' }],
+    });
+
+    for (const cap of [1, 1200, 3999]) {
+        const truncated = simulateArchitecture(spec, topo({ maxTokensPerReq: cap }), { purpose: 'submit' });
+        assert.equal(truncated.verdict, 'WA', `cap ${cap} must not yield AC`);
+        assert.equal(truncated.reasonCode, 'CONTEXT_BUDGET_TRUNCATED');
+        const crash = truncated.crashReport.crashes.find((c) => c.reasonCode === 'CONTEXT_BUDGET_TRUNCATED');
+        assert.ok(crash);
+        assert.equal(crash.severity, 'fatal');
+        assert.equal(crash.nodeId, 'llm');
+        assert.equal(crash.metric, cap);
+        assert.equal(crash.threshold, 4000);
+        assert.match(crash.message, /truncates context below/i);
+    }
+
+    const noCap = simulateArchitecture(spec, topo({}), { purpose: 'submit' });
+    const atCap = simulateArchitecture(spec, topo({ maxTokensPerReq: 4000 }), { purpose: 'submit' });
+    const aboveCap = simulateArchitecture(spec, topo({ maxTokensPerReq: 8000 }), { purpose: 'submit' });
+    assert.equal(noCap.verdict, 'AC');
+    assert.equal(noCap.stars, 3);
+    for (const capped of [atCap, aboveCap]) {
+        assert.equal(capped.verdict, 'AC');
+        assert.equal(capped.monthlyCostUsd, noCap.monthlyCostUsd);
+        assert.equal(capped.inferenceCostUsd, noCap.inferenceCostUsd);
+        assert.equal(capped.crashReport.nodeStats.llm.peakRps, noCap.crashReport.nodeStats.llm.peakRps);
+        assert.equal(capped.crashReport.crashes.some((c) => c.reasonCode === 'CONTEXT_BUDGET_TRUNCATED'), false);
+    }
+});
+
+test('semantic cache hit rate combines exact and semantic hits deterministically instead of recursively averaging', () => {
+    const spec = baseSpec({
+        sla: { maxP95Ms: 300, maxErrorRate: 0.02, hardBudgetUsd: 2000, silverBudgetUsd: 1800, goldBudgetUsd: 1500 },
+        publicWaves: [{
+            id: 'semantic-wave', visibility: 'public', durationTicks: 3, rps: 120,
+            readRatio: 0.9, aiRatio: 0.9, avgTokensPerReq: 1200,
+        }],
+        hiddenWaves: [],
+    });
+    const topo = (semanticCache: boolean) => JSON.stringify({
+        nodes: [
+            { id: 'ingress', type: 'client_ingress' },
+            { id: 'app', type: 'app_server', tier: 't1_starter', replicas: 1 },
+            {
+                id: 'cache', type: 'redis_cache', tier: 't1_starter', replicas: 1,
+                config: { ttlSeconds: 300, singleflightLock: true, semanticCache },
+            },
+            { id: 'vec', type: 'vector_db', tier: 't1_starter', replicas: 1 },
+            { id: 'llm', type: 'llm_router', tier: 't2_standard', replicas: 1, config: { tieredRouting: true } },
+            { id: 'db', type: 'primary_db', tier: 't1_starter', replicas: 1 },
+        ],
+        edges: [
+            { from: 'ingress', to: 'app' }, { from: 'app', to: 'cache' },
+            { from: 'app', to: 'vec' }, { from: 'app', to: 'llm' }, { from: 'app', to: 'db' },
+        ],
+    });
+
+    const first = simulateArchitecture(spec, topo(true), { purpose: 'submit' });
+    const second = simulateArchitecture(spec, topo(true), { purpose: 'submit' });
+    const exactOnly = simulateArchitecture(spec, topo(false), { purpose: 'submit' });
+    assert.equal(first.verdict, 'AC');
+    assert.equal(first.stars, 3);
+    assert.equal(first.crashReport.digest, second.crashReport.digest);
+    assert.equal(
+        contracts.canonicalJson(first.systemDesignPreview),
+        contracts.canonicalJson(second.systemDesignPreview),
+    );
+    // Exact hit = 0.86 from t1 redis, semantic hit = 0.52 * aiRatio(0.9) = 0.468.
+    const expectedCombined = 1 - (1 - 0.86) * (1 - 0.52 * 0.9);
+    assert.equal(first.systemDesignPreview.summary!.cacheHitRate, Math.round(expectedCombined * 1000) / 1000);
+    for (const tick of first.systemDesignPreview.timeline!) {
+        assert.equal(tick.cacheHitRate, Math.round(expectedCombined * 1000) / 1000);
+    }
+    assert.notEqual(first.systemDesignPreview.summary!.cacheHitRate, 0.69);
+    // Semantic hits still cut 52% of RAG token spend.
+    const ratio = first.inferenceCostUsd / exactOnly.inferenceCostUsd;
+    assert.ok(Math.abs(ratio - 0.48) < 0.005, `expected ~48% inference cost, got ${ratio}`);
+});
+
+test('tieredRouting relieves token saturation that fails without tiered routing', () => {
+    const spec = baseSpec({
+        sla: { maxP95Ms: 300, maxErrorRate: 0.02, hardBudgetUsd: 5000, silverBudgetUsd: 4000, goldBudgetUsd: 3000 },
+        publicWaves: [{
+            id: 'tier-wave', visibility: 'public', durationTicks: 4, rps: 100,
+            readRatio: 0.9, aiRatio: 0.75, avgTokensPerReq: 4000,
+        }],
+        hiddenWaves: [],
+    });
+    const topo = (tieredRouting: boolean) => JSON.stringify({
+        nodes: [
+            { id: 'ingress', type: 'client_ingress' },
+            { id: 'app', type: 'app_server', tier: 't1_starter', replicas: 1 },
+            { id: 'vec', type: 'vector_db', tier: 't1_starter', replicas: 1 },
+            { id: 'llm', type: 'llm_router', tier: 't1_starter', replicas: 1, config: { tieredRouting } },
+        ],
+        edges: [{ from: 'ingress', to: 'app' }, { from: 'app', to: 'vec' }, { from: 'app', to: 'llm' }],
+    });
+
+    const frontier = simulateArchitecture(spec, topo(false), { purpose: 'submit' });
+    const tiered = simulateArchitecture(spec, topo(true), { purpose: 'submit' });
+    assert.equal(frontier.verdict, 'WA');
+    assert.equal(frontier.reasonCode, 'TOKEN_CAPACITY_SATURATED');
+    assert.equal(frontier.crashReport.crashes.some((c) => c.reasonCode === 'TOKEN_CAPACITY_SATURATED'), true);
+    assert.equal(tiered.verdict, 'AC');
+    assert.equal(tiered.stars, 3);
+    assert.equal(tiered.crashReport.crashes.some((c) => c.reasonCode === 'TOKEN_CAPACITY_SATURATED'), false);
+});
+
+test('hidden waves grade verdict without leaking peaks into preview summary, nodeLoad, or bottleneckNodeId', () => {
+    const spec = baseSpec({
+        sla: { maxP95Ms: 140, maxErrorRate: 0.02, hardBudgetUsd: 1000, goldBudgetUsd: 800 },
+        publicWaves: [{ id: 'pub-calm', title: 'Calm Public', visibility: 'public', durationTicks: 4, rps: 300, readRatio: 0.9 }],
+        hiddenWaves: [{
+            id: 'hid-OVERLOAD-CANARY', title: 'Hidden Overload Canary',
+            visibility: 'hidden', durationTicks: 6, rps: 9000, readRatio: 0.9,
+        }],
+    });
+    const topo = JSON.stringify({
+        nodes: [
+            { id: 'ingress', type: 'client_ingress' },
+            { id: 'app', type: 'app_server', tier: 't1_starter', replicas: 1 },
+            { id: 'db', type: 'primary_db', tier: 't1_starter', replicas: 1 },
+        ],
+        edges: [{ from: 'ingress', to: 'app' }, { from: 'app', to: 'db' }],
+    });
+
+    const run = simulateArchitecture(spec, topo, { purpose: 'run' });
+    const submit = simulateArchitecture(spec, topo, { purpose: 'submit' });
+    assert.equal(run.verdict, 'AC');
+    assert.equal(submit.verdict, 'WA', 'hidden overload still grades the submission');
+    assert.deepEqual(submit.systemDesignPreview.summary, run.systemDesignPreview.summary);
+    assert.deepEqual(submit.systemDesignPreview.nodeLoad, run.systemDesignPreview.nodeLoad);
+    assert.equal(submit.systemDesignPreview.bottleneckNodeId, run.systemDesignPreview.bottleneckNodeId);
+    const previewJson = JSON.stringify(submit.systemDesignPreview);
+    assert.equal(previewJson.includes('hid-OVERLOAD-CANARY'), false);
+    assert.equal(previewJson.includes('Hidden Overload Canary'), false);
+    assert.deepEqual(submit.systemDesignPreview.waves!.map((w) => w.waveId), ['pub-calm']);
+});
+
+test('multi-fault capstone wave (token_flood + bot_flood + az_outage + cache_flush) is deterministic', () => {
+    const problem = loadProblem('12-autonomous-agent-harness');
+    const spec = structuredClone(problem.systemDesign);
+    spec.hiddenWaves[0].faultSchedule.push({ kind: 'bot_flood', startTick: 0, endTick: 11 });
+    const topo = problem.referenceSolutions.sysdesign_sim;
+    const first = simulateArchitecture(spec, topo, { purpose: 'submit' });
+    const second = simulateArchitecture(spec, topo, { purpose: 'submit' });
+    assert.equal(first.crashReport.digest, second.crashReport.digest);
+    assert.equal(contracts.canonicalJson(first.systemDesignPreview), contracts.canonicalJson(second.systemDesignPreview));
+    assert.equal(first.verdict, second.verdict);
+    assert.equal(first.reasonCode, second.reasonCode);
+    assert.ok(first.verdict === 'AC' || first.verdict === 'WA');
+    assert.match(first.reasonCode, /^[A-Z][A-Z0-9_]+$/);
+    const preview = JSON.stringify(first.systemDesignPreview);
+    assert.equal(preview.includes('wave-capstone-chaos'), false);
+    assert.equal(preview.includes('Hidden Multi-Fault Apocalypse'), false);
+});
+
+test('RAG reference levels stay 3-star AC and omission mutants stay WA with meaningful reason codes', () => {
+    const expectedMutantReasons: Record<string, string[]> = {
+        '10-rag-support-copilot': ['TOKEN_BUDGET_BLOWOUT', 'VECTOR_INDEX_MISSING', 'LLM_ROUTER_MISSING'],
+        '11-prompt-flood-defense': ['TOKEN_BUDGET_BLOWOUT', 'TOKEN_BUDGET_BLOWOUT', 'SLA_ERROR_RATE_EXCEEDED'],
+        '12-autonomous-agent-harness': ['CACHE_STAMPEDE_OVERLOAD', 'SPOF_DURING_FAILOVER', 'TOKEN_BUDGET_BLOWOUT'],
+    };
+    for (const [slug, reasons] of Object.entries(expectedMutantReasons)) {
+        const problem = loadProblem(slug);
+        const spec = problem.systemDesign;
+        const reference = simulateArchitecture(spec, problem.referenceSolutions.sysdesign_sim, { purpose: 'submit' });
+        assert.equal(reference.verdict, 'AC', `${slug} reference must AC`);
+        assert.equal(reference.stars, 3, `${slug} reference must be 3 stars`);
+        assert.equal(reference.reasonCode, 'SLO_AND_BUDGET_MET', `${slug} reference reason`);
+        assert.ok(reference.monthlyCostUsd <= spec.sla.goldBudgetUsd, `${slug} reference must stay within Gold`);
+
+        problem.mutantSolutions.sysdesign_sim.forEach((mutant: string, index: number) => {
+            const result = simulateArchitecture(spec, mutant, { purpose: 'submit' });
+            assert.equal(result.verdict, 'WA', `${slug} mutant ${index} must WA`);
+            assert.equal(result.stars, 0, `${slug} mutant ${index} must not earn stars`);
+            assert.equal(result.reasonCode, reasons[index], `${slug} mutant ${index} reason`);
+            assert.match(result.reasonCode, /^[A-Z][A-Z0-9_]+$/);
+        });
+    }
+});
+
 test('sysdesign-executor self-attests, registers executor, and honors AbortSignal', async () => {
     const att = runStartupAttestation();
     assert.equal(att.passed, true);
-    assert.equal(att.version, 'codenavi-sysdesign/2');
+    assert.equal(att.version, 'codenavi-sysdesign/3');
     assert.deepEqual(Object.values(att.checks), Array(11).fill(true));
     assert.match(att.runtimeDigest, /^sha256:[0-9a-f]{64}$/);
 

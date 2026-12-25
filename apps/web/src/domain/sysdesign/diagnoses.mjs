@@ -46,12 +46,16 @@ export const CRASH_DIAGNOSES = Object.freeze({
         en: 'Immediate retries amplified downstream errors by 2.4x; switch to exponential_backoff and enable circuitBreaker.',
     },
     TOKEN_BUDGET_BLOWOUT: {
-        vi: 'Chi phí suy luận LLM vượt trần ngân sách; bật semanticCache trên Redis và tieredRouting trên llm_router.',
-        en: 'LLM inference token cost blew the budget; enable Redis semanticCache and llm_router tieredRouting.',
+        vi: 'Chi phí suy luận LLM vượt trần ngân sách; bật semanticCache trên Redis (bớt 52% lời gọi AI) và tieredRouting trên llm_router ($0.95/1M token, hệ số nhu cầu 0.70).',
+        en: 'LLM inference token cost blew the budget; enable Redis semanticCache (cuts 52% of AI calls) and llm_router tieredRouting ($0.95/1M tokens, 0.70 demand factor).',
     },
     TOKEN_CAPACITY_SATURATED: {
-        vi: 'Lưu lượng token theo giây vượt tokenCapacityPerSec của llm_router; nâng tier/replica hoặc bật tieredRouting và semanticCache.',
-        en: 'Token demand per second exceeded llm_router tokenCapacityPerSec; scale replicas/tier or enable tieredRouting and semanticCache.',
+        vi: 'Lưu lượng token theo giây vượt tokenCapacityPerSec của llm_router; nâng tier/replica, bật tieredRouting (giảm nhu cầu token còn 0.70×) hoặc semanticCache (bớt 52% lời gọi AI).',
+        en: 'Token demand per second exceeded llm_router tokenCapacityPerSec; scale tier/replicas, enable tieredRouting (0.70× token demand) or semanticCache (cuts 52% of AI calls).',
+    },
+    CONTEXT_BUDGET_TRUNCATED: {
+        vi: 'maxTokensPerReq của llm_router nhỏ hơn ngữ cảnh RAG cần; nâng maxTokensPerReq (hoặc bỏ trống để không giới hạn) hoặc rút gọn ngữ cảnh.',
+        en: 'llm_router maxTokensPerReq is below the required RAG context tokens; raise maxTokensPerReq (or leave it unset) or shorten the context.',
     },
     REPLICA_LAG_STALE_READS: {
         vi: 'Độ trễ đồng bộ read_replica (replicaLagMs) khiến đọc bị cũ và phải dội về primary_db; giảm lag hoặc hạ readReplicaRatio.',
@@ -83,10 +87,56 @@ export const CRASH_DIAGNOSES = Object.freeze({
     },
 });
 
+/** Short human labels used as headlines in the crash banner and wave table. */
+export const REASON_LABELS = Object.freeze({
+    SPOF_DURING_FAILOVER: { vi: 'Điểm lỗi đơn khi failover', en: 'Single point of failure' },
+    BOT_FLOOD_UNMITIGATED: { vi: 'Bot flood chưa được chặn', en: 'Unmitigated bot flood' },
+    ORIGIN_BANDWIDTH_EXHAUSTED: { vi: 'Quá tải băng thông origin', en: 'Origin bandwidth exhausted' },
+    CACHE_STAMPEDE_OVERLOAD: { vi: 'Cache stampede làm sập DB', en: 'Cache stampede overload' },
+    QUEUE_BACKLOG_OVERFLOW: { vi: 'Hàng đợi tràn backlog', en: 'Queue backlog overflow' },
+    CONN_POOL_EXHAUSTED: { vi: 'Cạn kết nối DB', en: 'DB connection pool exhausted' },
+    HOT_SHARD_SKEW: { vi: 'Lệch tải shard nóng', en: 'Hot shard skew' },
+    DB_WRITE_IOPS_SATURATED: { vi: 'Bão hòa IOPS ghi DB', en: 'DB write IOPS saturated' },
+    VECTOR_INDEX_MISSING: { vi: 'Thiếu Vector DB cho RAG', en: 'Vector index missing' },
+    LLM_ROUTER_MISSING: { vi: 'Thiếu LLM Router', en: 'LLM router missing' },
+    RETRY_STORM_CASCADE: { vi: 'Bão retry lan truyền', en: 'Retry storm cascade' },
+    TOKEN_BUDGET_BLOWOUT: { vi: 'Vượt ngân sách token AI', en: 'AI token budget blown' },
+    TOKEN_CAPACITY_SATURATED: { vi: 'Bão hòa thông lượng token', en: 'Token capacity saturated' },
+    CONTEXT_BUDGET_TRUNCATED: { vi: 'Cắt ngữ cảnh do giới hạn token', en: 'Context budget truncated' },
+    REPLICA_LAG_STALE_READS: { vi: 'Đọc cũ do lag replica', en: 'Stale reads from replica lag' },
+    NODE_UNHEALTHY_OUTAGE: { vi: 'Nút lỗi không còn replica khỏe', en: 'Unhealthy node outage' },
+    DEPLOY_ROLLOUT_DOWNTIME: { vi: 'Triển khai gây gián đoạn', en: 'Deployment rollout downtime' },
+    BUDGET_EXCEEDED: { vi: 'Vượt ngân sách hạ tầng', en: 'Budget exceeded' },
+    SLA_LATENCY_EXCEEDED: { vi: 'Vượt SLA độ trễ', en: 'SLA latency exceeded' },
+    SLA_ERROR_RATE_EXCEEDED: { vi: 'Vượt SLA tỉ lệ lỗi', en: 'SLA error rate exceeded' },
+    SLA_THROUGHPUT_BELOW_TARGET: { vi: 'Dưới SLA thông lượng', en: 'Throughput below SLA' },
+    INVALID_TOPOLOGY_JSON: { vi: 'JSON topology không hợp lệ', en: 'Invalid topology JSON' },
+    INVALID_TOPOLOGY_SCHEMA: { vi: 'Cấu trúc topology không hợp lệ', en: 'Invalid topology schema' },
+    TOPOLOGY_CYCLE_DETECTED: { vi: 'Sơ đồ có vòng lặp', en: 'Topology cycle detected' },
+    MISSING_INGRESS: { vi: 'Thiếu client_ingress', en: 'Missing client ingress' },
+    NO_SERVICE_REACHABILITY: { vi: 'Không có dịch vụ nào được nối', en: 'No reachable service' },
+    NODE_LIMIT_EXCEEDED: { vi: 'Quá nhiều nút', en: 'Too many nodes' },
+    EDGE_LIMIT_EXCEEDED: { vi: 'Quá nhiều kết nối', en: 'Too many edges' },
+    INVALID_NODE_ID: { vi: 'Mã nút không hợp lệ', en: 'Invalid node ID' },
+    DUPLICATE_NODE_ID: { vi: 'Trùng mã nút', en: 'Duplicate node ID' },
+    UNKNOWN_COMPONENT: { vi: 'Linh kiện không tồn tại', en: 'Unknown component' },
+    DISALLOWED_COMPONENT: { vi: 'Linh kiện không được phép', en: 'Disallowed component' },
+    INVALID_EDGE: { vi: 'Kết nối không hợp lệ', en: 'Invalid edge' },
+    SLO_MET: { vi: 'Đạt SLO', en: 'SLO met' },
+    SLO_AND_BUDGET_MET: { vi: 'Đạt SLO & ngân sách', en: 'SLO and budget met' },
+});
+
 export function diagnoseSysDesignReason(reasonCode, locale = 'vi') {
     const entry = CRASH_DIAGNOSES[reasonCode];
     if (entry) return locale === 'en' ? entry.en : entry.vi;
     return locale === 'en'
         ? `Simulation failed with reason code ${reasonCode}.`
         : `Mô phỏng thất bại với mã nguyên nhân ${reasonCode}.`;
+}
+
+/** Short localized label for banners/tables; never leaks a raw enum as the headline. */
+export function reasonLabel(reasonCode, locale = 'vi') {
+    const entry = REASON_LABELS[reasonCode];
+    if (entry) return locale === 'en' ? entry.en : entry.vi;
+    return locale === 'en' ? 'Simulation issue' : 'Sự cố mô phỏng';
 }

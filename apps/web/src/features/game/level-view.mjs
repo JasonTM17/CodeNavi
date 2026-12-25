@@ -1,10 +1,18 @@
-import { el, uid, skeleton } from '../../core/ui/dom.mjs';
+import { el, uid, skeleton, markdown } from '../../core/ui/dom.mjs';
 import { api, base } from '../../core/http/api.mjs';
 import { errorMessage, getLocale } from '../../core/i18n/i18n.mjs';
-import { tg } from '../../core/i18n/strings/game.mjs';
+import { tg, gameTopicLabel } from '../../core/i18n/strings/game.mjs';
 import { starGlyphs, boundedDelay } from '../../core/state/state.mjs';
 import { createSysDesignWorkbench } from '../../components/sd-board.mjs';
-import { createHintPanel } from './hint-panel.mjs';
+import { createHintPanel, buildHintContent } from './hint-panel.mjs';
+
+export { buildHintContent };
+
+function localizedProblemText(value, locale = getLocale()) {
+    if (typeof value === 'string') return value.trim();
+    if (!value || typeof value !== 'object') return '';
+    return String(value[locale === 'en' ? 'en' : 'vi'] ?? value.vi ?? value.en ?? '').trim();
+}
 
 /** A single campaign level; the shared workbench remains the only board implementation. */
 export async function renderGameLevelView(main, levelId, ctx) {
@@ -43,6 +51,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
         hintTiers: [],
     };
     const runtime = (problem.runtimes && problem.runtimes[0]) || 'sysdesign_sim';
+    const isPattern = problem.mode === 'design_pattern';
 
     let disposed = false;
     let runSeq = 0;
@@ -52,6 +61,8 @@ export async function renderGameLevelView(main, levelId, ctx) {
     let hintPanel = null;
     let runButton = null;
     let submitButton = null;
+    let workbench = null;
+    let paintPattern = () => {};
     let statusKey = '';
     let statusParams = {};
     let statusRaw = '';
@@ -64,11 +75,14 @@ export async function renderGameLevelView(main, levelId, ctx) {
     const boardHost = el('div', { class: 'cn-game-board' });
     const resultHost = el('div', { class: 'cn-game-result' });
     const stars = el('span', { class: 'cn-game-stars', role: 'img', 'aria-label': tg('game.stars') });
-    const kicker = el('p', { class: 'cn-game-level-kicker', text: tg('game.eyebrow') });
+    const kicker = el('p', {
+        class: 'cn-game-level-kicker',
+        text: tg(isPattern ? 'game.pattern.eyebrow' : 'game.eyebrow'),
+    });
     const title = el('h1', { class: 'cn-game-level-title', text: problem.title || tg('game.levelFallback', { id: levelId }) });
     const back = el('a', { class: 'cn-game-back', href: `${base}/game`, text: tg('game.backToMap') });
     const controlHint = el('p', { class: 'cn-game-control-hint', text: tg('game.runHint') });
-    const note = el('p', { class: 'cn-game-note', text: tg('game.note') });
+    const note = el('p', { class: 'cn-game-note', text: tg(isPattern ? 'game.pattern.note' : 'game.note') });
 
     function setStatus(key, params = {}) {
         statusKey = key;
@@ -168,7 +182,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
     }
 
     async function submit(purpose) {
-        if (!live()) return;
+        if (!live() || !workbench) return;
         const topology = workbench.getValue();
         const seq = ++runSeq;
         activeController?.abort();
@@ -236,22 +250,6 @@ export async function renderGameLevelView(main, levelId, ctx) {
         }
     }
 
-    runButton = el('button', {
-        type: 'button',
-        class: 'cn-button primary',
-        'data-action': 'game-run',
-        text: tg('game.run'),
-        onclick: () => submit('run'),
-    });
-    submitButton = el('button', {
-        type: 'button',
-        class: 'cn-button',
-        'data-action': 'game-submit',
-        text: tg('game.submit'),
-        onclick: () => submit('submit'),
-    });
-    const controls = el('div', { class: 'cn-game-controls' }, [runButton, submitButton, controlHint]);
-
     async function openHint(tier) {
         const result = await api('/game/hints', { levelId: Number(levelId), tier });
         if (!live()) return result;
@@ -266,57 +264,128 @@ export async function renderGameLevelView(main, levelId, ctx) {
     hintPanel = createHintPanel({
         initialTiers: level.hintTiers,
         engineStars: level.stars,
+        hints: buildHintContent(problem, getLocale()),
         onOpen: openHint,
         onError: (error) => setRawStatus(gameError(error)),
     });
 
-    const workbench = createSysDesignWorkbench({
-        problem,
-        getLocale,
-        onChange: () => {},
-        onRun: () => submit('run'),
-        onSubmit: () => submit('submit'),
-        storageKey: `game:${levelId}`,
-    });
-    boardHost.append(workbench.root);
+    let controls = null;
+    let patternPanel = null;
 
-    const node = el('section', { class: 'cn-game cn-game-level', role: 'region', 'aria-label': problem.title || tg('game.levelFallback', { id: levelId }) }, [
-        el('header', { class: 'cn-game-level-head' }, [
-            el('div', { class: 'cn-game-level-heading' }, [
-                kicker,
-                title,
-                el('div', { class: 'cn-game-level-badges' }, [stars]),
-            ]),
-            back,
+    if (isPattern) {
+        const dp = problem.designPattern && typeof problem.designPattern === 'object' ? problem.designPattern : {};
+        const patternMeta = el('div', { class: 'cn-game-pattern-meta' });
+        const patternTitle = el('h2', {
+            class: 'cn-game-pattern-title',
+            id: `cn-game-pattern-title-${levelId}`,
+            text: tg('game.pattern.heading'),
+        });
+        const patternExplainer = el('p', { class: 'cn-game-pattern-explainer', text: tg('game.pattern.explainer') });
+        const statementHeading = el('h3', { class: 'cn-game-pattern-section-title', text: tg('game.pattern.statement') });
+        const statementBody = el('div', { class: 'cn-game-pattern-statement' });
+        const editorialHeading = el('h3', { class: 'cn-game-pattern-section-title', text: tg('game.pattern.editorial') });
+        const editorialBody = el('div', { class: 'cn-game-pattern-editorial' });
+        const cta = el('a', {
+            class: 'cn-button primary cn-game-pattern-cta',
+            href: `${base}/problems/${encodeURIComponent(levelId)}`,
+            text: tg('game.pattern.openStudio'),
+        });
+        patternPanel = el('section', {
+            class: 'cn-game-pattern-panel',
+            'aria-labelledby': patternTitle.id,
+        }, [
+            patternMeta,
+            patternTitle,
+            patternExplainer,
+            el('div', { class: 'cn-game-pattern-section' }, [statementHeading, statementBody]),
+            el('div', { class: 'cn-game-pattern-section' }, [editorialHeading, editorialBody]),
+            el('div', { class: 'cn-game-pattern-actions' }, [cta]),
+        ]);
+
+        paintPattern = () => {
+            const patternName = dp.patternName || problem.patternFamily || '';
+            const family = dp.patternFamily || problem.patternFamily || '';
+            patternMeta.replaceChildren(...[
+                patternName ? el('span', { class: 'cn-game-badge', text: String(patternName) }) : null,
+                family ? el('span', { class: 'cn-game-badge muted', text: gameTopicLabel(family, getLocale()) }) : null,
+            ].filter(Boolean));
+            patternTitle.textContent = tg('game.pattern.heading');
+            patternExplainer.textContent = tg('game.pattern.explainer');
+            statementHeading.textContent = tg('game.pattern.statement');
+            editorialHeading.textContent = tg('game.pattern.editorial');
+            cta.textContent = tg('game.pattern.openStudio');
+            cta.setAttribute('href', `${base}/problems/${encodeURIComponent(levelId)}`);
+            const statementText = localizedProblemText(problem.statement, getLocale());
+            statementBody.replaceChildren(markdown(statementText || tg('game.hint.noStatement')));
+            const editorialText = localizedProblemText(problem.editorial, getLocale());
+            if (editorialText) editorialBody.replaceChildren(markdown(editorialText));
+            else editorialBody.replaceChildren(el('p', { class: 'cn-game-pattern-empty', text: tg('game.pattern.editorialUnavailable') }));
+        };
+    } else {
+        runButton = el('button', {
+            type: 'button',
+            class: 'cn-button primary',
+            'data-action': 'game-run',
+            text: tg('game.run'),
+            onclick: () => submit('run'),
+        });
+        submitButton = el('button', {
+            type: 'button',
+            class: 'cn-button',
+            'data-action': 'game-submit',
+            text: tg('game.submit'),
+            onclick: () => submit('submit'),
+        });
+        controls = el('div', { class: 'cn-game-controls' }, [runButton, submitButton, controlHint]);
+
+        workbench = createSysDesignWorkbench({
+            problem,
+            getLocale,
+            onChange: () => {},
+            onRun: () => submit('run'),
+            onSubmit: () => submit('submit'),
+            storageKey: `game:${levelId}`,
+        });
+        boardHost.append(workbench.root);
+    }
+
+    const header = el('header', { class: 'cn-game-level-head' }, [
+        el('div', { class: 'cn-game-level-heading' }, [
+            kicker,
+            title,
+            el('div', { class: 'cn-game-level-badges' }, [stars]),
         ]),
-        quota,
-        status,
-        boardHost,
-        controls,
-        resultHost,
-        hintPanel.root,
-        note,
+        back,
     ]);
+    const node = el('section', {
+        class: `cn-game cn-game-level${isPattern ? ' cn-game-level-pattern' : ''}`,
+        role: 'region',
+        'aria-label': problem.title || tg('game.levelFallback', { id: levelId }),
+    }, isPattern
+        ? [header, quota, status, patternPanel, hintPanel.root, note]
+        : [header, quota, status, boardHost, controls, resultHost, hintPanel.root, note]);
 
+    if (isPattern) paintPattern();
     paintQuota();
     paintStars();
     if (live()) main.replaceChildren(node);
 
     function refresh() {
         if (!live()) return;
-        kicker.textContent = tg('game.eyebrow');
+        kicker.textContent = tg(isPattern ? 'game.pattern.eyebrow' : 'game.eyebrow');
         back.textContent = tg('game.backToMap');
-        runButton.textContent = tg('game.run');
-        submitButton.textContent = tg('game.submit');
+        if (runButton) runButton.textContent = tg('game.run');
+        if (submitButton) submitButton.textContent = tg('game.submit');
         controlHint.textContent = tg('game.runHint');
-        note.textContent = tg('game.note');
+        note.textContent = tg(isPattern ? 'game.pattern.note' : 'game.note');
         paintQuota();
         paintStars();
-        hintPanel.refresh();
+        hintPanel.setHints(buildHintContent(problem, getLocale()));
+        if (isPattern) paintPattern();
         if (statusKey) status.textContent = tg(statusKey, statusParams);
         else status.textContent = statusRaw;
         // The board instance and its topology/positions are intentionally kept.
-        workbench.refresh?.();
+        workbench?.refresh?.();
     }
 
     return {
@@ -329,7 +398,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
             activeController = null;
             cancelPollWaits();
             hintPanel.dispose();
-            workbench.dispose?.();
+            workbench?.dispose?.();
         },
     };
 }

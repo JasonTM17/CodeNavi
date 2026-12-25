@@ -25,6 +25,10 @@ const contracts = require('../../contracts/index.cjs');
 const MONTHLY_AI_PEAK_SECONDS = 2000;
 const FRONTIER_USD_PER_1M_TOKENS = 3.0;
 const TIERED_USD_PER_1M_TOKENS = 0.95;
+// Tiered routing sends simple prompts to a compact model, so the routed token
+// demand that hits the token-throughput ceiling is 70% of raw prompt tokens.
+const TIERED_ROUTING_TOKEN_DEMAND_FACTOR = 0.7;
+const DEFAULT_AVG_TOKENS_PER_REQ = 1500;
 
 function round3(n: number): number {
     if (!Number.isFinite(n)) return 0;
@@ -55,6 +59,12 @@ interface NodeRuntime {
     peakUtilization: number;
     droppedRpsTotal: number;
     peakLatencyMs: number;
+    // Public-wave-only peaks for player-facing previews, so hidden waves can grade the
+    // submission without leaking their load into summary, nodeLoad, or bottleneckNodeId.
+    publicPeakRps: number;
+    publicPeakUtilization: number;
+    publicDroppedRpsTotal: number;
+    publicPeakLatencyMs: number;
 }
 
 function computeNodeMonthlyCost(node: TopologyNode): number {
@@ -203,6 +213,10 @@ export function simulateArchitecture(
             peakUtilization: 0,
             droppedRpsTotal: 0,
             peakLatencyMs: 0,
+            publicPeakRps: 0,
+            publicPeakUtilization: 0,
+            publicDroppedRpsTotal: 0,
+            publicPeakLatencyMs: 0,
         });
     }
     infrastructureCostUsd = round3(infrastructureCostUsd);
@@ -276,17 +290,19 @@ export function simulateArchitecture(
 
     let globalTick = 0;
     let peakInferenceCostUsd = 0;
-    let overallMaxP50 = 0;
     let overallMaxP95 = 0;
-    let overallMaxP99 = 0;
-    let overallMaxErrorRate = 0;
-    let overallMinAvailability = 1;
-    let overallThroughputRps = 0;
-    let overallDroppedRps = 0;
-    let overallCacheHitRateSum = 0;
-    let overallCacheTicks = 0;
-    let overallQueuePeak = 0;
+    let publicMaxP50 = 0;
+    let publicMaxP95 = 0;
+    let publicMaxP99 = 0;
+    let publicMaxErrorRate = 0;
+    let publicMinAvailability = 1;
+    let publicThroughputRps = 0;
+    let publicDroppedRps = 0;
+    let publicCacheHitRateSum = 0;
+    let publicCacheTicks = 0;
+    let publicQueuePeak = 0;
     let passedWaveCount = 0;
+    let recordPublicMetrics = true;
 
     // Node ids that reached saturation during the current tick, cleared every tick, so the
     // client can paint exactly the overloaded nodes instead of re-deriving engine math.
@@ -304,6 +320,12 @@ export function simulateArchitecture(
         r.peakUtilization = Math.max(r.peakUtilization, util);
         r.droppedRpsTotal += dropped;
         r.peakLatencyMs = Math.max(r.peakLatencyMs, latencyMs);
+        if (recordPublicMetrics) {
+            r.publicPeakRps = Math.max(r.publicPeakRps, rps);
+            r.publicPeakUtilization = Math.max(r.publicPeakUtilization, util);
+            r.publicDroppedRpsTotal += dropped;
+            r.publicPeakLatencyMs = Math.max(r.publicPeakLatencyMs, latencyMs);
+        }
     };
 
     const addCrash = (crash: CrashDiagnostic) => {
@@ -315,6 +337,7 @@ export function simulateArchitecture(
 
     for (const entry of activeWaves) {
         const { wave, waveId, visibility } = entry;
+        recordPublicMetrics = visibility === 'public';
         const duration = Math.max(1, Math.min(40, wave.durationTicks ?? 10));
         let queueDepth = 0;
         let retryCarryFactor = 1.0;
@@ -706,7 +729,7 @@ export function simulateArchitecture(
                         });
                     }
                 }
-                overallQueuePeak = Math.max(overallQueuePeak, queueDepth);
+                if (visibility === 'public') publicQueuePeak = Math.max(publicQueuePeak, queueDepth);
                 for (const r of queues) {
                     recordNodeMetric(r, dynamicWriteRps / queues.length, rhoQ, 0, latQ);
                 }
@@ -927,7 +950,11 @@ export function simulateArchitecture(
                 const hasSemanticCache = caches.some((c) => c.node.config?.semanticCache === true);
                 const semHit = hasSemanticCache ? 0.52 : 0;
                 if (hasSemanticCache) {
-                    tickCacheHitRate = caches.length > 0 ? (tickCacheHitRate + semHit) / 2 : semHit;
+                    // Exact-key hits and semantic hits are independent misses; combine them
+                    // deterministically for the tick instead of averaging hit rates recursively.
+                    const effectiveExactHit = tickCacheHitRate;
+                    const semanticHit = clamp(semHit * aiRatio, 0, 1);
+                    tickCacheHitRate = clamp(1 - (1 - effectiveExactHit) * (1 - semanticHit), 0, 1);
                 }
                 const ragRps = aiRps * (1 - semHit);
 
@@ -965,18 +992,42 @@ export function simulateArchitecture(
                         (acc, r) => acc + (getTierSpec('llm_router', r.tier).tokenCapacityPerSec ?? Number.POSITIVE_INFINITY) * r.replicas,
                         0,
                     ) * llmLiveFactor;
-                    const avgTokens = llmRouters[0].node.config?.maxTokensPerReq ?? wave.avgTokensPerReq ?? 1500;
-                    const tokenRequestCap = Number.isFinite(llmTokenCap) && avgTokens > 0 ? llmTokenCap / avgTokens : Number.POSITIVE_INFINITY;
+                    // Wave prompt length is the only token average used for throughput and cost;
+                    // maxTokensPerReq is strictly a context-window cap, never a cheaper average.
+                    const requiredAvgTokens = typeof wave.avgTokensPerReq === 'number' && wave.avgTokensPerReq > 0
+                        ? wave.avgTokensPerReq
+                        : DEFAULT_AVG_TOKENS_PER_REQ;
+                    for (const r of llmRouters) {
+                        const contextCap = r.node.config?.maxTokensPerReq;
+                        if (contextCap !== undefined && contextCap < requiredAvgTokens) {
+                            addCrash({
+                                reasonCode: 'CONTEXT_BUDGET_TRUNCATED',
+                                severity: 'fatal',
+                                tick: globalTick,
+                                waveId,
+                                nodeId: r.node.id,
+                                message: `llm_router maxTokensPerReq (${contextCap}) truncates context below the wave's required average of ${requiredAvgTokens} tokens/request`,
+                                metric: contextCap,
+                                threshold: requiredAvgTokens,
+                            });
+                        }
+                    }
+                    const tiered = llmRouters.some((r) => r.node.config?.tieredRouting === true);
+                    const tokenDemandFactor = tiered ? TIERED_ROUTING_TOKEN_DEMAND_FACTOR : 1.0;
+                    const effectiveTokensPerReq = requiredAvgTokens * tokenDemandFactor;
+                    const tokenRequestCap = Number.isFinite(llmTokenCap) && effectiveTokensPerReq > 0
+                        ? llmTokenCap / effectiveTokensPerReq
+                        : Number.POSITIVE_INFINITY;
                     const tokenBound = Number.isFinite(tokenRequestCap) && tokenRequestCap < llmRpsCap;
                     const effectiveLlmCap = Math.min(llmRpsCap, tokenRequestCap);
                     const llmDemand = ragRps * retryCarryFactor;
+                    const tokenDemand = llmDemand * effectiveTokensPerReq;
                     const tokenSaturated = tokenBound && llmDemand > tokenRequestCap;
                     // Keep request-utilization physics stable for workloads that never hit the token
                     // ceiling; once token throughput binds, the node reports the tighter saturation.
                     const rhoLlm = llmRpsCap > 0
                         ? (tokenSaturated ? llmDemand / Math.max(1e-9, effectiveLlmCap) : llmDemand / llmRpsCap)
                         : 10;
-                    const tiered = llmRouters.some((r) => r.node.config?.tieredRouting === true);
                     const baseLlmLat = getTierSpec('llm_router', llmRouters[0].tier).baseLatencyMs * (tiered ? 0.68 : 1.0);
                     const latLlm = convexQueueLatencyMs(baseLlmLat * slowdownPenalty, rhoLlm);
                     tickLatencySum += latLlm * aiRatio;
@@ -984,20 +1035,22 @@ export function simulateArchitecture(
                     const llmDrop = Math.max(0, llmDemand - effectiveLlmCap);
                     downstreamErrorRps += llmDrop;
                     if (tokenSaturated) {
+                        // Token throughput exhaustion drops LLM work outright; treating it as a
+                        // fatal capacity crash keeps it decisive ahead of budget/SLA fallbacks.
                         addCrash({
                             reasonCode: 'TOKEN_CAPACITY_SATURATED',
-                            severity: 'degraded',
+                            severity: 'fatal',
                             tick: globalTick,
                             waveId,
                             nodeId: llmRouters[0].node.id,
-                            message: `Token demand (${round3(llmDemand * avgTokens)} tok/s) exceeded llm_router token throughput (${round3(llmTokenCap)} tok/s)`,
-                            metric: round3(llmDemand * avgTokens),
+                            message: `Token demand (${round3(tokenDemand)} tok/s) exceeded llm_router token throughput (${round3(llmTokenCap)} tok/s)`,
+                            metric: round3(tokenDemand),
                             threshold: round3(llmTokenCap),
                         });
                     }
 
                     const usdPer1M = tiered ? TIERED_USD_PER_1M_TOKENS : FRONTIER_USD_PER_1M_TOKENS;
-                    const tickInferenceCost = (ragRps * MONTHLY_AI_PEAK_SECONDS * avgTokens / 1_000_000) * usdPer1M;
+                    const tickInferenceCost = (ragRps * MONTHLY_AI_PEAK_SECONDS * requiredAvgTokens / 1_000_000) * usdPer1M;
                     waveMaxInferenceCost = Math.max(waveMaxInferenceCost, tickInferenceCost);
                     peakInferenceCostUsd = Math.max(peakInferenceCostUsd, tickInferenceCost);
 
@@ -1058,16 +1111,19 @@ export function simulateArchitecture(
             waveTotalDelivered += deliveredRps;
             waveTotalDropped += effectiveDrop;
 
-            overallMaxP50 = Math.max(overallMaxP50, tickP50);
             overallMaxP95 = Math.max(overallMaxP95, tickP95);
-            overallMaxP99 = Math.max(overallMaxP99, tickP99);
-            overallMaxErrorRate = Math.max(overallMaxErrorRate, tickErrorRate);
-            overallMinAvailability = Math.min(overallMinAvailability, 1 - tickErrorRate);
-            overallThroughputRps = Math.max(overallThroughputRps, deliveredRps);
-            overallDroppedRps += effectiveDrop;
-            if (caches.length > 0 || cdns.length > 0) {
-                overallCacheHitRateSum += tickCacheHitRate;
-                overallCacheTicks++;
+            if (visibility === 'public') {
+                publicMaxP50 = Math.max(publicMaxP50, tickP50);
+                publicMaxP95 = Math.max(publicMaxP95, tickP95);
+                publicMaxP99 = Math.max(publicMaxP99, tickP99);
+                publicMaxErrorRate = Math.max(publicMaxErrorRate, tickErrorRate);
+                publicMinAvailability = Math.min(publicMinAvailability, 1 - tickErrorRate);
+                publicThroughputRps = Math.max(publicThroughputRps, deliveredRps);
+                publicDroppedRps += effectiveDrop;
+                if (caches.length > 0 || cdns.length > 0) {
+                    publicCacheHitRateSum += tickCacheHitRate;
+                    publicCacheTicks++;
+                }
             }
 
             if (visibility === 'public') {
@@ -1146,8 +1202,6 @@ export function simulateArchitecture(
     let finalReasonCode = 'SLO_AND_BUDGET_MET';
     if (fatalCrash) {
         finalReasonCode = fatalCrash.reasonCode;
-    } else if (!allWavesPassed) {
-        finalReasonCode = crashes[0]?.reasonCode ?? (overallMaxP95 > sla.maxP95Ms ? 'SLA_LATENCY_EXCEEDED' : 'SLA_ERROR_RATE_EXCEEDED');
     } else if (!budgetOk) {
         finalReasonCode = inferenceCostUsd > infrastructureCostUsd * 0.45 ? 'TOKEN_BUDGET_BLOWOUT' : 'BUDGET_EXCEEDED';
         addCrash({
@@ -1162,6 +1216,8 @@ export function simulateArchitecture(
             metric: monthlyCostUsd,
             threshold: hardBudgetUsd,
         });
+    } else if (!allWavesPassed) {
+        finalReasonCode = crashes[0]?.reasonCode ?? (overallMaxP95 > sla.maxP95Ms ? 'SLA_LATENCY_EXCEEDED' : 'SLA_ERROR_RATE_EXCEEDED');
     }
 
     const verdict: 'AC' | 'WA' = sloMet ? 'AC' : 'WA';
@@ -1187,28 +1243,29 @@ export function simulateArchitecture(
             droppedRpsTotal: round3(r.droppedRpsTotal),
             peakLatencyMs: round3(r.peakLatencyMs),
         };
-        if (r.node.type !== 'client_ingress' && r.peakUtilization > maxNodeUtil) {
-            maxNodeUtil = r.peakUtilization;
+        if (r.node.type !== 'client_ingress' && r.publicPeakUtilization > maxNodeUtil) {
+            maxNodeUtil = r.publicPeakUtilization;
             bottleneckNodeId = id;
         }
     }
 
-    const avgCacheHitRate = overallCacheTicks > 0 ? round3(overallCacheHitRateSum / overallCacheTicks) : 0;
+    const avgCacheHitRate = publicCacheTicks > 0 ? round3(publicCacheHitRateSum / publicCacheTicks) : 0;
     const boundedTimeline = downsampleTimeline(publicTicks, 120);
 
     // Per-node load is what makes a numeric failure explanation possible on the client:
     // without peakRps against capacityRps the UI could only ever say "something crashed".
     // Sorted by node id and capped, so the same topology always yields the same preview.
+    // Public waves only: hidden waves grade the verdict without leaking their peaks here.
     const nodeLoad = [...runtimeMap.entries()]
         .map(([id, r]) => ({
             nodeId: id,
             type: r.node.type,
             tier: r.tier,
-            peakRps: round3(r.peakRps),
+            peakRps: round3(r.publicPeakRps),
             capacityRps: round3(getTierSpec(r.node.type, r.tier).capacityRps * r.replicas),
-            peakUtilization: round3(r.peakUtilization),
-            droppedRpsTotal: round3(r.droppedRpsTotal),
-            overloaded: r.peakUtilization >= 1,
+            peakUtilization: round3(r.publicPeakUtilization),
+            droppedRpsTotal: round3(r.publicDroppedRpsTotal),
+            overloaded: r.publicPeakUtilization >= 1,
         }))
         .sort((a, b) => (a.nodeId < b.nodeId ? -1 : a.nodeId > b.nodeId ? 1 : 0))
         .slice(0, 40);
@@ -1220,15 +1277,15 @@ export function simulateArchitecture(
         bottleneckNodeId,
         nodeLoad,
         summary: {
-            p50LatencyMs: round3(overallMaxP50),
-            p95LatencyMs: round3(overallMaxP95),
-            p99LatencyMs: round3(overallMaxP99),
-            errorRate: round3(overallMaxErrorRate),
-            availability: round3(overallMinAvailability),
-            throughputRps: round3(overallThroughputRps),
-            droppedRps: round3(overallDroppedRps),
+            p50LatencyMs: round3(publicMaxP50),
+            p95LatencyMs: round3(publicMaxP95),
+            p99LatencyMs: round3(publicMaxP99),
+            errorRate: round3(publicMaxErrorRate),
+            availability: round3(publicMinAvailability),
+            throughputRps: round3(publicThroughputRps),
+            droppedRps: round3(publicDroppedRps),
             cacheHitRate: avgCacheHitRate,
-            queueDepthPeak: round3(overallQueuePeak),
+            queueDepthPeak: round3(publicQueuePeak),
         },
         waves: wavePreviews,
         timeline: boundedTimeline,

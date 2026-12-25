@@ -16,25 +16,25 @@
     {
       "id": "patterns-behavioral",
       "pillar": "design_pattern",
-      "title": "patterns-behavioral",
+      "title": "Design Patterns · Behavioral",
       "maxStars": 15
     },
     {
       "id": "patterns-creational",
       "pillar": "design_pattern",
-      "title": "patterns-creational",
+      "title": "Design Patterns · Creational",
       "maxStars": 12
     },
     {
       "id": "patterns-resilience",
       "pillar": "design_pattern",
-      "title": "patterns-resilience",
+      "title": "Design Patterns · Resilience",
       "maxStars": 3
     },
     {
       "id": "patterns-structural",
       "pillar": "design_pattern",
-      "title": "patterns-structural",
+      "title": "Design Patterns · Structural",
       "maxStars": 15
     },
     {
@@ -52,13 +52,13 @@
     {
       "id": "world-3-chaos",
       "pillar": "system_design",
-      "title": "Ứng dụng AI",
+      "title": "World 3: Chaos & Multi-AZ Resilience",
       "maxStars": 9
     },
     {
       "id": "world-4-ai",
       "pillar": "system_design",
-      "title": "Agent Harness",
+      "title": "World 4: AI / RAG & Token Governance",
       "maxStars": 9
     }
   ],
@@ -79,7 +79,7 @@
       ],
       "budget": {
         "hard": 350,
-        "silver": null,
+        "silver": 310,
         "gold": 270
       },
       "status": "published",
@@ -101,7 +101,7 @@
       ],
       "budget": {
         "hard": 560,
-        "silver": null,
+        "silver": 500,
         "gold": 440
       },
       "status": "published",
@@ -123,7 +123,7 @@
       ],
       "budget": {
         "hard": 640,
-        "silver": null,
+        "silver": 570,
         "gold": 510
       },
       "status": "published",
@@ -145,7 +145,7 @@
       ],
       "budget": {
         "hard": 600,
-        "silver": null,
+        "silver": 530,
         "gold": 470
       },
       "status": "published",
@@ -166,7 +166,7 @@
       ],
       "budget": {
         "hard": 620,
-        "silver": null,
+        "silver": 550,
         "gold": 490
       },
       "status": "published",
@@ -187,7 +187,7 @@
       ],
       "budget": {
         "hard": 400,
-        "silver": null,
+        "silver": 350,
         "gold": 310
       },
       "status": "published",
@@ -208,7 +208,7 @@
       ],
       "budget": {
         "hard": 720,
-        "silver": null,
+        "silver": 640,
         "gold": 560
       },
       "status": "published",
@@ -229,7 +229,7 @@
       ],
       "budget": {
         "hard": 900,
-        "silver": null,
+        "silver": 780,
         "gold": 680
       },
       "status": "published",
@@ -251,7 +251,7 @@
       ],
       "budget": {
         "hard": 1350,
-        "silver": null,
+        "silver": 1200,
         "gold": 1050
       },
       "status": "published",
@@ -273,7 +273,7 @@
       ],
       "budget": {
         "hard": 700,
-        "silver": null,
+        "silver": 620,
         "gold": 550
       },
       "status": "published",
@@ -294,9 +294,9 @@
         "model-routing"
       ],
       "budget": {
-        "hard": 820,
-        "silver": null,
-        "gold": 620
+        "hard": 880,
+        "silver": 760,
+        "gold": 680
       },
       "status": "published",
       "isBoss": false
@@ -316,7 +316,7 @@
       ],
       "budget": {
         "hard": 2150,
-        "silver": null,
+        "silver": 1880,
         "gold": 1650
       },
       "status": "published",

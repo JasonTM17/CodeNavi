@@ -605,8 +605,8 @@ function projectionMeta(board) {
     return el('p', {
         class: 'cn-result-meta',
         text: t(
-            `Projection replay-safe từ ${board.projection.authoritativeRecords} submit đã hoàn tất.`,
-            `Replay-safe projection from ${board.projection.authoritativeRecords} finished submissions.`,
+            `Bảng điểm được tính lại từ ${board.projection.authoritativeRecords} bài nộp đã hoàn tất.`,
+            `Recomputed from ${board.projection.authoritativeRecords} finished submissions.`,
         ),
     });
 }
@@ -842,7 +842,7 @@ function clarificationCard(item, canManage, contestId, rerender, main) {
 
 function clarificationsPanel(main, contestId, data, rerender) {
     const section = el('section', { class: 'cn-clarifications' }, [
-        el('h2', { text: t('Clarifications', 'Clarifications') }),
+        el('h2', { text: t('Giải đáp', 'Clarifications') }),
         el('p', {
             class: 'cn-result-meta',
             text: t(
@@ -857,7 +857,7 @@ function clarificationsPanel(main, contestId, data, rerender) {
             rows: 3,
             maxlength: 2000,
             required: true,
-            placeholder: t('Đặt câu hỏi công khai cho ban tổ chức…', 'Ask contest staff a public question…'),
+            placeholder: t('Nhập câu hỏi công khai cho ban tổ chức…', 'Ask contest staff a public question…'),
             'aria-label': t('Đặt câu hỏi công khai cho ban tổ chức', 'Ask contest staff a public question'),
         });
         const kind = select(
@@ -866,9 +866,9 @@ function clarificationsPanel(main, contestId, data, rerender) {
                 ['announcement', t('Thông báo', 'Announcement')],
             ],
             'question',
-            t('Loại clarification', 'Clarification type'),
+            t('Loại giải đáp', 'Clarification type'),
         );
-        const submitClarification = el('button', { class: 'cn-button primary', type: 'submit', text: t('Gửi clarification', 'Post clarification') });
+        const submitClarification = el('button', { class: 'cn-button primary', type: 'submit', text: t('Gửi giải đáp', 'Post clarification') });
         const questionError = el('p', {
             class: 'cn-field-error',
             id: uid('cn-clarification-question-error'),
@@ -898,7 +898,7 @@ function clarificationsPanel(main, contestId, data, rerender) {
                 const text = body.value.trim();
                 if (!text) {
                     showQuestionError(t(
-                        'Nội dung clarification không được để trống.',
+                        'Nội dung giải đáp không được để trống.',
                         'Clarification body must not be empty.',
                     ));
                     body.focus();
@@ -911,7 +911,7 @@ function clarificationsPanel(main, contestId, data, rerender) {
                         body: text,
                         kind: data.canManage ? kind.value : 'question',
                     });
-                    notice(t('Đã gửi clarification.', 'Clarification published.'));
+                    notice(t('Đã gửi giải đáp.', 'Clarification published.'));
                     await rerender();
                 } catch (error) {
                     submittingClarification = false;
@@ -931,7 +931,7 @@ function clarificationsPanel(main, contestId, data, rerender) {
     }
     if (!data.items?.length) {
         section.append(empty(
-            t('Chưa có clarification', 'No clarifications yet'),
+            t('Chưa có giải đáp', 'No clarifications yet'),
             t('Thông báo và câu trả lời của ban tổ chức sẽ xuất hiện tại đây.', 'Contest announcements and staff answers will appear here.'),
         ));
     } else {
@@ -1090,7 +1090,7 @@ export async function renderContestDetailView(
         { id: 'overview', label: t('Tổng quan', 'Overview'), node: overviewNode },
         { id: 'problems', label: t('Bài thi', 'Problems'), node: problemsNode },
         { id: 'scoreboard', label: t('Bảng điểm', 'Scoreboard'), node: scoreboardNode },
-        { id: 'clarifications', label: t('Clarifications', 'Clarifications'), node: clarificationsNode },
+        { id: 'clarifications', label: t('Giải đáp', 'Clarifications'), node: clarificationsNode },
     ]);
     section.append(tabs.tablist, ...tabs.panelNodes);
 

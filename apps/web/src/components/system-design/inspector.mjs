@@ -1,7 +1,10 @@
 import { el } from '../../core/ui/dom.mjs';
 import { CATALOG_BY_TYPE } from '../../domain/sysdesign/catalog.mjs';
 import { nodeMonthlyCost } from '../../domain/sysdesign/topology.mjs';
-import { RETRY_OPTION_LABELS, SHARD_QUALITY_LABELS } from '../../domain/sysdesign/labels.mjs';
+import { CONFIG_HELP, RETRY_OPTION_LABELS, SHARD_QUALITY_LABELS } from '../../domain/sysdesign/labels.mjs';
+import { RAG_TIERED_TOKEN_FACTOR } from '../../domain/sysdesign/rag.mjs';
+
+const fmtInt = (value) => Math.round(Number.isFinite(value) ? value : 0).toLocaleString('en-US');
 
 /** Node inspector rendering and control events; topology mutations stay in the workbench. */
 export function createSysDesignInspector({
@@ -10,6 +13,7 @@ export function createSysDesignInspector({
     tierLabelOf,
     getTopology,
     getSelectedNodeId,
+    getRequiredTokens = () => 1500,
     emitChange,
     renderCanvas,
     deleteNode,
@@ -49,6 +53,17 @@ export function createSysDesignInspector({
         const cost = nodeMonthlyCost(node);
         const capRps = (def?.tiers?.[tier]?.capacityRps || 0) * replicas;
 
+        const helpId = (key) => `cn-sd-help-${node.id}-${key}`.replace(/[^a-zA-Z0-9_-]/g, '-');
+        const helpTextFor = (key) => {
+            const entry = CONFIG_HELP[key];
+            return entry ? `${t(entry.vi, entry.en)} (${key})` : '';
+        };
+        const describedBy = (key) => (CONFIG_HELP[key] ? { 'aria-describedby': helpId(key) } : {});
+        const helpNode = (key) => {
+            const text = helpTextFor(key);
+            return text ? el('small', { class: 'cn-sd-help', id: helpId(key), text }) : null;
+        };
+
         const mutate = () => {
             emitChange();
             renderCanvas();
@@ -65,10 +80,14 @@ export function createSysDesignInspector({
             },
         }, ['t1_starter', 't2_standard', 't3_scale', 't4_enterprise'].map((tid) => {
             const specTier = def.tiers[tid];
+            const tokenCap = Number(specTier.tokenCapacityPerSec);
+            const tokenPart = Number.isFinite(tokenCap) && tokenCap > 0
+                ? ` · ${fmtInt(tokenCap)} ${t('token/s', 'tok/s')}`
+                : '';
             return el('option', {
                 value: tid,
                 selected: tier === tid,
-                text: `${tierLabelOf(tid)} ($${specTier.monthlyCostUsd}/mo · ${specTier.capacityRps.toLocaleString()} RPS)`,
+                text: `${tierLabelOf(tid)} ($${specTier.monthlyCostUsd}/mo · ${fmtInt(specTier.capacityRps)} RPS${tokenPart})`,
             });
         }));
 
@@ -136,15 +155,20 @@ export function createSysDesignInspector({
             const input = el('input', {
                 type: 'checkbox',
                 checked,
-                'aria-label': label,
+                'aria-label': `${label} (${key})`,
+                ...describedBy(key),
                 'data-focus-key': `toggle:${key}`,
                 onchange: () => {
                     cfg[key] = input.checked;
                     mutate();
                 },
             });
+            const labelEl = el('label', { class: 'cn-sd-toggle' }, [input, el('span', { text: label })]);
+            const help = helpNode(key);
             controls.push(
-                el('label', { class: 'cn-sd-toggle' }, [input, el('span', { text: label })]),
+                help
+                    ? el('div', { class: 'cn-sd-config-block' }, [labelEl, help])
+                    : labelEl,
             );
         };
 
@@ -157,7 +181,8 @@ export function createSysDesignInspector({
                 max: String(max),
                 step: String(step),
                 value: String(val),
-                'aria-label': label,
+                'aria-label': `${label} (${key})`,
+                ...describedBy(key),
                 'data-focus-key': `range:${key}`,
             });
             // P3: oninput updates only the readout + budget/draft; the full re-render
@@ -175,6 +200,7 @@ export function createSysDesignInspector({
                 el('label', { class: 'cn-sd-field' }, [
                     el('span', { class: 'cn-sd-range-head' }, [el('span', { text: label }), readout]),
                     input,
+                    helpNode(key),
                 ]),
             );
         };
@@ -186,27 +212,31 @@ export function createSysDesignInspector({
                     el('span', { text: label }),
                     el('select', {
                         class: 'cn-select',
-                        'aria-label': label,
+                        'aria-label': `${label} (${key})`,
+                        ...describedBy(key),
                         'data-focus-key': `select:${key}`,
                         onchange: (e) => {
                             cfg[key] = parse(e.target.value);
                             mutate();
                         },
                     }, options.map(([k, txt]) => el('option', { value: String(k), text: txt, selected: String(k) === val }))),
+                    helpNode(key),
                 ]),
             );
         };
+
+        const retryOptions = [
+            ['none', t(RETRY_OPTION_LABELS.none.vi, RETRY_OPTION_LABELS.none.en)],
+            ['exponential_backoff', t(RETRY_OPTION_LABELS.exponential_backoff.vi, RETRY_OPTION_LABELS.exponential_backoff.en)],
+            ['immediate', t(RETRY_OPTION_LABELS.immediate.vi, RETRY_OPTION_LABELS.immediate.en)],
+        ];
 
         if (node.type === 'app_server' || node.type === 'worker_pool') {
             addRange(cfgLabel('dbPoolSize'), 'dbPoolSize', 2, 160, 2, node.type === 'app_server' ? 20 : 10);
             addSelect(
                 cfgLabel('retryPolicy'),
                 'retryPolicy',
-                [
-                    ['none', t(RETRY_OPTION_LABELS.none.vi, RETRY_OPTION_LABELS.none.en)],
-                    ['exponential_backoff', 'exponential_backoff'],
-                    ['immediate', t(RETRY_OPTION_LABELS.immediate.vi, RETRY_OPTION_LABELS.immediate.en)],
-                ],
+                retryOptions,
                 node.type === 'app_server' ? 'none' : 'exponential_backoff',
             );
             addToggle(cfgLabel('circuitBreaker'), 'circuitBreaker', false);
@@ -215,6 +245,22 @@ export function createSysDesignInspector({
             addToggle(cfgLabel('singleflightLock'), 'singleflightLock', false);
             addToggle(cfgLabel('semanticCache'), 'semanticCache', false);
             addRange(cfgLabel('ttlSeconds'), 'ttlSeconds', 10, 600, 10, 60, (v) => `${v}s`);
+            const semanticOn = cfg.semanticCache === true;
+            controls.push(
+                el('p', {
+                    class: 'cn-sd-insp-summary',
+                    'data-testid': 'semantic-cache-cost',
+                    text: semanticOn
+                        ? t(
+                              `semanticCache đang bật: +$45/tháng mỗi nút · tổng $${cost}/tháng`,
+                              `semanticCache on: +$45/mo per node · total $${cost}/mo`,
+                          )
+                        : t(
+                              `semanticCache thêm +$45/tháng mỗi nút · hiện $${cost}/tháng`,
+                              `semanticCache adds +$45/mo per node · current $${cost}/mo`,
+                          ),
+                }),
+            );
         }
         if (node.type === 'sharded_db') {
             addSelect(
@@ -237,17 +283,47 @@ export function createSysDesignInspector({
         if (node.type === 'llm_router') {
             addToggle(cfgLabel('tieredRouting'), 'tieredRouting', false);
             addRange(cfgLabel('maxTokensPerReq'), 'maxTokensPerReq', 300, 4000, 100, 1500);
-            addSelect(
-                cfgLabel('retryPolicy'),
-                'retryPolicy',
-                [
-                    ['none', t(RETRY_OPTION_LABELS.none.vi, RETRY_OPTION_LABELS.none.en)],
-                    ['exponential_backoff', 'exponential_backoff'],
-                    ['immediate', t(RETRY_OPTION_LABELS.immediate.vi, RETRY_OPTION_LABELS.immediate.en)],
-                ],
-                'exponential_backoff',
+            // Retry/circuit breaker physics is read from app_server only; llm_router keeps
+            // those keys allowed in backend config but exposes no dead controls.
+            const tierSpec = def.tiers[tier] || def.tiers.t1_starter;
+            const tokenPerNode = Number(tierSpec.tokenCapacityPerSec) || 0;
+            const tokenTotal = tokenPerNode * replicas;
+            const required = Math.max(1, Number(getRequiredTokens()) || 1500);
+            const tieredOn = cfg.tieredRouting === true;
+            const requestCap = tokenTotal > 0
+                ? tokenTotal / (required * (tieredOn ? RAG_TIERED_TOKEN_FACTOR : 1))
+                : 0;
+            controls.push(
+                el('p', {
+                    class: 'cn-sd-insp-summary',
+                    'data-testid': 'llm-token-summary',
+                    text: t(
+                        `Công suất token: ${fmtInt(tokenTotal)} token/s · ~${fmtInt(requestCap)} req/s @ ${fmtInt(required)} token/req${tieredOn ? ' · tieredRouting ×0.70' : ''}`,
+                        `Token capacity: ${fmtInt(tokenTotal)} tok/s · ~${fmtInt(requestCap)} req/s @ ${fmtInt(required)} tok/req${tieredOn ? ' · tieredRouting ×0.70' : ''}`,
+                    ),
+                }),
             );
-            addToggle(cfgLabel('circuitBreaker'), 'circuitBreaker', true);
+            controls.push(
+                el('p', {
+                    class: 'cn-sd-insp-note',
+                    text: t(
+                        'Retry và circuit breaker được cấu hình ở app_server.',
+                        'Retry and circuit breaker are configured on app_server.',
+                    ),
+                }),
+            );
+        }
+        if (node.type === 'vector_db') {
+            controls.push(
+                el('p', {
+                    class: 'cn-sd-insp-summary',
+                    'data-testid': 'vector-tier-summary',
+                    text: t(
+                        `Vector DB ${tierLabelOf(tier)}: ${fmtInt(capRps)} truy vấn/s · $${cost}/tháng`,
+                        `Vector DB ${tierLabelOf(tier)}: ${fmtInt(capRps)} queries/s · $${cost}/mo`,
+                    ),
+                }),
+            );
         }
         if (node.type === 'dns_cdn') {
             addRange(cfgLabel('staticOffloadRatio'), 'staticOffloadRatio', 0.5, 0.98, 0.02, 0.92, (v) => `${Math.round(v * 100)}%`);

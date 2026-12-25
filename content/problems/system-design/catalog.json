@@ -119,8 +119,8 @@
       "world": "world-4-ai",
       "difficulty": "hard",
       "mode": "system_design",
-      "goldBudgetUsd": 620,
-      "hardBudgetUsd": 820,
+      "goldBudgetUsd": 680,
+      "hardBudgetUsd": 880,
       "mutants": 3
     },
     {

@@ -8,6 +8,7 @@ import {
     validateLocalTopology,
 } from '../../domain/sysdesign/topology.mjs';
 import { SYSDESIGN_CATALOG, CATALOG_BY_TYPE } from '../../domain/sysdesign/catalog.mjs';
+import { estimateRagReadiness, requiredTokensPerReq } from '../../domain/sysdesign/rag.mjs';
 import { createSysDesignResults } from './verdict.mjs';
 import { createSysDesignCanvas } from './canvas.mjs';
 import { createSysDesignInspector } from './inspector.mjs';
@@ -48,6 +49,7 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
             ? spec.allowedComponents.map((c) => (typeof c === 'string' ? c : (c?.type || c?.kind || c?.id))).filter(Boolean)
             : SYSDESIGN_CATALOG.map((c) => c.type),
     );
+    const publicWaves = Array.isArray(spec.publicWaves) ? spec.publicWaves : [];
 
     const t = (vi, en) => (getLocale() === 'en' ? en : vi);
     const { cfgLabel, tierLabelOf } = createSysDesignViewHelpers(t);
@@ -145,6 +147,13 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
         slaCapPill,
     ]);
 
+    const ragPanel = el('section', {
+        class: 'cn-sd-rag-panel',
+        role: 'region',
+        'aria-label': t('Sẵn sàng AI / RAG', 'AI / RAG Readiness'),
+        hidden: true,
+    });
+
     const worldBest = el('span', {
         class: 'cn-sd-best-stars',
         text: `${t('Kỷ lục:', 'Best:')} ${starGlyphs(problem.bestStars || 0)}`,
@@ -156,6 +165,7 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
         ]),
         slaStrip,
         budgetBar,
+        ragPanel,
     ]);
 
     let paletteSection = createSysDesignPalette({ t, allowedSet, addNode });
@@ -247,6 +257,7 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
         tierLabelOf,
         getTopology: () => topology,
         getSelectedNodeId: () => selectedNodeId,
+        getRequiredTokens: () => requiredTokensPerReq(publicWaves),
         emitChange,
         renderCanvas: () => renderCanvas(),
         deleteNode,
@@ -275,8 +286,101 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
         canvasAndInspector,
     ]);
 
+    function renderRagPanel() {
+        const readiness = estimateRagReadiness({
+            topology,
+            waves: publicWaves,
+            allowedComponents: [...allowedSet],
+            catalog: CATALOG_BY_TYPE,
+        });
+        ragPanel.hidden = !readiness.isAiWorkload;
+        ragPanel.setAttribute('aria-label', t('Sẵn sàng AI / RAG', 'AI / RAG Readiness'));
+        if (!readiness.isAiWorkload) {
+            ragPanel.replaceChildren();
+            return;
+        }
+        const m = readiness.metrics;
+        const fmtInt = (value) => Math.round(Number.isFinite(value) ? value : 0).toLocaleString('en-US');
+        const fmtRps = (value) => (Math.round((Number.isFinite(value) ? value : 0) * 10) / 10).toLocaleString('en-US');
+        const title = el('h3', { class: 'cn-sd-rag-title', text: t('Sẵn sàng AI / RAG', 'AI / RAG Readiness') });
+        const metrics = el('div', { class: 'cn-sd-rag-metrics' }, [
+            el('span', {
+                class: 'cn-sd-rag-metric',
+                text: t('Ước tính theo đợt công khai', 'Public-wave estimate'),
+            }),
+            el('span', {
+                class: 'cn-sd-rag-metric',
+                text: `${t('AI hiệu dụng', 'Effective AI')}: ${fmtRps(m.effectiveLlmRps)} RPS`,
+            }),
+            el('span', {
+                class: 'cn-sd-rag-metric',
+                text: `${t('Token', 'Tokens')}: ${fmtInt(m.tokenDemandPerSec)} / ${fmtInt(m.tokenCapacityPerSec)} ${t('token/s', 'tok/s')}`,
+            }),
+            el('span', {
+                class: 'cn-sd-rag-metric',
+                text: `${t('Cache ngữ nghĩa', 'Semantic cache')}: ${m.semanticHit > 0 ? t('BẬT (-52%)', 'ON (-52%)') : t('TẮT', 'OFF')}`,
+            }),
+            el('span', {
+                class: 'cn-sd-rag-metric',
+                text: `${t('Định tuyến tầng', 'Tiered routing')}: ${m.tieredFactor < 1 ? t('BẬT (×0.70)', 'ON (×0.70)') : t('TẮT', 'OFF')}`,
+            }),
+        ]);
+
+        const checks = el('ul', { class: 'cn-sd-rag-checks' }, readiness.checks.map((check) => {
+            let quickAdd = null;
+            if (!check.ok) {
+                const addType = check.id === 'vector_db'
+                    ? 'vector_db'
+                    : check.id === 'llm_router'
+                      ? 'llm_router'
+                      : check.id === 'guardrail_waf'
+                        ? 'guardrail_waf'
+                        : null;
+                if (addType && allowedSet.has(addType) && !topology.nodes.some((n) => n.type === addType)) {
+                    const labelText = addType === 'vector_db'
+                        ? t('+ Thêm Vector DB', '+ Add Vector DB')
+                        : addType === 'llm_router'
+                          ? t('+ Thêm LLM Router', '+ Add LLM Router')
+                          : t('+ Thêm WAF', '+ Add WAF');
+                    quickAdd = el('button', {
+                        type: 'button',
+                        class: 'cn-button small',
+                        'data-rag-add': addType,
+                        text: labelText,
+                        onclick: () => addNode(addType),
+                    });
+                } else if (
+                    check.id === 'semantic_cache' &&
+                    allowedSet.has('redis_cache') &&
+                    !topology.nodes.some((n) => n.type === 'redis_cache')
+                ) {
+                    quickAdd = el('button', {
+                        type: 'button',
+                        class: 'cn-button small',
+                        'data-rag-add': 'redis_cache',
+                        text: t('+ Thêm Redis', '+ Add Redis'),
+                        onclick: () => addNode('redis_cache'),
+                    });
+                }
+            }
+            return el('li', { class: `cn-sd-rag-check ${check.ok ? 'ok' : 'warn'}`, 'data-check': check.id }, [
+                el('span', { class: 'cn-sd-rag-icon', 'aria-hidden': 'true', text: check.ok ? '✓' : check.required ? '!' : 'i' }),
+                el('div', { class: 'cn-sd-rag-check-body' }, [
+                    el('div', { class: 'cn-sd-rag-check-row' }, [
+                        el('span', { class: 'cn-sd-rag-check-label', text: t(check.label.vi, check.label.en) }),
+                        quickAdd,
+                    ].filter(Boolean)),
+                    el('span', { class: 'cn-sd-rag-check-detail', text: t(check.detail.vi, check.detail.en) }),
+                ]),
+            ]);
+        }));
+
+        ragPanel.replaceChildren(title, metrics, checks);
+    }
+
     function emitChange() {
         updateBudget();
+        renderRagPanel();
         if (jsonOpen) jsonEditor.value = stringifyJson(topology, 2);
         onChange?.(stringifyJson(topology, 2));
     }
@@ -406,6 +510,7 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
 
     function renderAll() {
         updateBudget(lastPreview?.monthlyCostUsd);
+        renderRagPanel();
         renderCanvas();
         renderInspector();
     }
@@ -443,6 +548,7 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
 
         refreshCanvasLabels();
         updateBudget(lastPreview?.monthlyCostUsd);
+        renderRagPanel();
         renderCanvas();
         renderInspector();
     }
@@ -466,6 +572,8 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
             renderInspector();
         },
         sla: { maxP95Ms: sla.maxP95Ms, minAvail },
+        getPublicWaves: () => publicWaves,
+        getAllowedComponents: () => [...allowedSet],
     });
 
     root.addEventListener('keydown', (e) => {
