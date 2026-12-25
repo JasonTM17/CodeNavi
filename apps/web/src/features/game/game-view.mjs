@@ -52,6 +52,117 @@ function levelCell(level, position) {
     ].filter(Boolean));
 }
 
+function worldDisplayTitle(worldId, meta) {
+    const key = `world.${worldId}`;
+    return Object.hasOwn(GAME_STRINGS, key)
+        ? tg(key)
+        : (meta?.title && meta.title !== worldId ? meta.title : tg('game.worldFallback', { id: worldId }));
+}
+
+function levelStars(level) {
+    return Number(level?.stars) || 0;
+}
+
+/**
+ * Deterministic next-level recommendation derived only from the public map
+ * projection and profile progress. Returns null when nothing qualifies.
+ */
+function deriveNextRecommendation({ worldIds, byWorld, worldMeta, map }) {
+    const unlockedWorldIds = worldIds.filter((worldId) => (worldMeta.get(worldId) || {}).unlocked !== false);
+    if (!unlockedWorldIds.length) return null;
+
+    const positionLevelId = map?.position?.levelId;
+    let currentWorldId = null;
+    let currentIndex = -1;
+    if (positionLevelId !== undefined && positionLevelId !== null) {
+        for (const worldId of worldIds) {
+            const list = byWorld.get(worldId) || [];
+            const index = list.findIndex((level) => String(level.levelId) === String(positionLevelId));
+            if (index >= 0) {
+                currentWorldId = worldId;
+                currentIndex = index;
+                break;
+            }
+        }
+    }
+    const currentUnlocked = currentWorldId !== null && unlockedWorldIds.includes(currentWorldId);
+    const unlockedStart = currentUnlocked ? unlockedWorldIds.indexOf(currentWorldId) : -1;
+    const orderedUnlocked = unlockedStart >= 0
+        ? [...unlockedWorldIds.slice(unlockedStart), ...unlockedWorldIds.slice(0, unlockedStart)]
+        : unlockedWorldIds;
+
+    let picked = null;
+    if (currentUnlocked) {
+        const list = byWorld.get(currentWorldId) || [];
+        const currentLevel = currentIndex >= 0 ? list[currentIndex] : null;
+        if (currentLevel && levelStars(currentLevel) < 1) {
+            // The learner's current map position is still uncleared: continue it first
+            // instead of jumping ahead to a later level in the same world.
+            picked = { level: currentLevel, worldId: currentWorldId };
+        } else {
+            const after = list.slice(currentIndex + 1).find((level) => levelStars(level) < 1);
+            if (after) picked = { level: after, worldId: currentWorldId };
+            else {
+                const first = list.find((level) => levelStars(level) < 1);
+                if (first) picked = { level: first, worldId: currentWorldId };
+            }
+        }
+    }
+    if (!picked) {
+        const nextWorlds = currentUnlocked ? orderedUnlocked.slice(1) : orderedUnlocked;
+        for (const worldId of nextWorlds) {
+            const level = (byWorld.get(worldId) || []).find((entry) => levelStars(entry) < 1);
+            if (level) {
+                picked = { level, worldId };
+                break;
+            }
+        }
+    }
+    let mode = 'next';
+    if (!picked) {
+        for (const worldId of orderedUnlocked) {
+            const level = (byWorld.get(worldId) || []).find((entry) => levelStars(entry) < 3);
+            if (level) {
+                picked = { level, worldId };
+                mode = 'polish';
+                break;
+            }
+        }
+    }
+    if (!picked) return null;
+    const status = mode === 'polish' ? 'polish' : (positionLevelId !== undefined && positionLevelId !== null ? 'continue' : 'new');
+    return { ...picked, mode, status };
+}
+
+function nextRecommendationBanner(rec, meta) {
+    const level = rec.level;
+    const title = level.title || tg('game.levelFallback', { id: level.levelId });
+    const worldTitle = rec.worldId ? worldDisplayTitle(rec.worldId, meta) : '';
+    const reason = rec.mode === 'polish'
+        ? tg('game.nextRec.starPolish')
+        : worldTitle
+          ? tg('game.nextRec.continueWorld', { world: worldTitle })
+          : tg('game.nextRec.continue');
+    return el('div', {
+        class: 'cn-game-next-rec',
+        role: 'region',
+        'aria-label': tg('game.nextRec.aria'),
+        'data-status': rec.status,
+        'data-level-id': level.levelId,
+    }, [
+        el('div', { class: 'cn-game-next-rec-copy' }, [
+            el('p', { class: 'cn-game-next-rec-eyebrow', text: tg('game.nextRec.label') }),
+            el('p', { class: 'cn-game-next-rec-title', text: `${level.levelId} · ${title}` }),
+            el('p', { class: 'cn-game-next-rec-reason', text: reason }),
+        ]),
+        el('a', {
+            class: 'cn-button primary cn-game-next-rec-link',
+            href: `${base}/game/level/${encodeURIComponent(level.levelId)}`,
+            text: tg('game.nextRec.open'),
+        }),
+    ]);
+}
+
 function statCard(label, value, accent = false) {
     return el('div', { class: 'cn-game-stat' }, [
         el('span', { class: 'cn-game-stat-label', text: label }),
@@ -154,6 +265,11 @@ export async function renderGameMapView(main, ctx) {
     // below. The hero keeps only a status badge when no signed-in quota exists.
     const heroBadges = [quotaBadge].filter(Boolean);
 
+    const nextRec = deriveNextRecommendation({ worldIds, byWorld, worldMeta, map });
+    const nextRecNode = nextRec
+        ? nextRecommendationBanner(nextRec, worldMeta.get(nextRec.worldId) || {})
+        : null;
+
     const node = el('section', { class: 'cn-game cn-game-map', role: 'region', 'aria-label': tg('game.mapAria') }, [
         el('header', { class: 'cn-game-hero' }, [
             el('div', { class: 'cn-game-hero-copy' }, [
@@ -182,6 +298,7 @@ export async function renderGameMapView(main, ctx) {
                 statCard(tg('game.runs'), profile?.signedIn ? `${runsUsed}/${runLimit}` : '—'),
             ]),
         ]),
+        nextRecNode,
         el('div', { class: 'cn-game-worlds' }, worldIds.map((worldId) => {
             const worldLevels = byWorld.get(worldId) || [];
             const meta = worldMeta.get(worldId) || {};
@@ -242,7 +359,7 @@ export async function renderGameMapView(main, ctx) {
                 el('div', { class: 'cn-game-levels' }, worldLevels.map((level) => levelCell(level, map.position))),
             ]);
         })),
-    ]);
+    ].filter(Boolean));
 
     if (!disposed && routeActive()) main.replaceChildren(node);
     return {

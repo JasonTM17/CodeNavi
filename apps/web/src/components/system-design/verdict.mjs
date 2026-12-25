@@ -8,7 +8,7 @@ import { starGlyphs } from '../../core/state/state.mjs';
 import { computeTopologyCost } from '../../domain/sysdesign/topology.mjs';
 import { CATALOG_BY_TYPE } from '../../domain/sysdesign/catalog.mjs';
 import { diagnoseSysDesignReason, reasonLabel } from '../../domain/sysdesign/diagnoses.mjs';
-import { estimateRagReadiness } from '../../domain/sysdesign/rag.mjs';
+import { estimateRagReadiness, recommendRagActions } from '../../domain/sysdesign/rag.mjs';
 
 const NEXT_STEPS = Object.freeze({
     TOKEN_BUDGET_BLOWOUT: {
@@ -97,6 +97,23 @@ const NEXT_STEPS = Object.freeze({
     },
 });
 
+const ACTION_KIND_LABELS = Object.freeze({
+    component: { vi: 'Linh kiện', en: 'Component' },
+    wiring: { vi: 'Kết nối', en: 'Wiring' },
+    config: { vi: 'Cấu hình', en: 'Config' },
+    scale: { vi: 'Quy mô', en: 'Scale' },
+    guardrail: { vi: 'Bảo vệ', en: 'Guardrail' },
+    resilience: { vi: 'Dự phòng', en: 'Resilience' },
+    cost: { vi: 'Chi phí', en: 'Cost' },
+});
+
+const ACTION_TARGET_LABELS = Object.freeze({
+    component: { vi: 'linh kiện', en: 'component' },
+    config: { vi: 'cấu hình', en: 'config' },
+    node: { vi: 'nút', en: 'node' },
+    link: { vi: 'kết nối', en: 'link' },
+});
+
 const formatInt = (value) => Math.round(Number.isFinite(value) ? value : 0).toLocaleString('en-US');
 const round3 = (value) => Math.round((Number.isFinite(value) ? value : 0) * 1000) / 1000;
 
@@ -131,6 +148,47 @@ export function createSysDesignResults(ctx) {
         return diagnoseSysDesignReason(code, locale());
     }
 
+    function renderRagAction(action) {
+        const loc = locale();
+        const title = action.title?.[loc] || action.title?.vi || action.title?.en || '';
+        const detail = action.detail?.[loc] || action.detail?.vi || action.detail?.en || '';
+        const kindLabel = ACTION_KIND_LABELS[action.kind]
+            ? t(ACTION_KIND_LABELS[action.kind].vi, ACTION_KIND_LABELS[action.kind].en)
+            : t('Gợi ý', 'Suggestion');
+        const chips = [
+            el('span', { class: `cn-sd-next-chip kind ${action.kind}`, text: kindLabel }),
+            el('span', {
+                class: `cn-sd-next-chip priority p${action.priority}`,
+                text: t(`Ưu tiên ${action.priority}`, `Priority ${action.priority}`),
+            }),
+        ];
+        if (action.target && action.target.value !== undefined && action.target.value !== null) {
+            const targetLabel = ACTION_TARGET_LABELS[action.target.type];
+            const typeText = targetLabel ? t(targetLabel.vi, targetLabel.en) : t('mục tiêu', 'target');
+            chips.push(
+                el('span', {
+                    class: 'cn-sd-next-chip target',
+                    text: `${typeText}: ${action.target.value}`,
+                    title: `${action.target.type}: ${action.target.value}`,
+                }),
+            );
+        }
+        return el(
+            'li',
+            {
+                class: 'cn-sd-next-item',
+                'data-action-key': action.key,
+                'data-kind': action.kind,
+                'data-priority': String(action.priority),
+            },
+            [
+                el('div', { class: 'cn-sd-next-chips' }, chips),
+                el('strong', { class: 'cn-sd-next-title', text: title }),
+                el('p', { class: 'cn-sd-next-detail', text: detail }),
+            ],
+        );
+    }
+
     function kpiItem(label, value) {
         return el('div', { class: 'cn-sd-kpi' }, [
             el('span', { text: label }),
@@ -139,10 +197,12 @@ export function createSysDesignResults(ctx) {
     }
 
     function buildRagInsights(preview, topology, record, isSurvived) {
+        const ragWaves = getPublicWaves();
+        const ragAllowedComponents = getAllowedComponents();
         const readiness = estimateRagReadiness({
             topology,
-            waves: getPublicWaves(),
-            allowedComponents: getAllowedComponents(),
+            waves: ragWaves,
+            allowedComponents: ragAllowedComponents,
             catalog: CATALOG_BY_TYPE,
         });
         if (!readiness.isAiWorkload) return null;
@@ -264,6 +324,22 @@ export function createSysDesignResults(ctx) {
             ]),
         ]);
 
+        const actions = recommendRagActions({
+            record,
+            preview,
+            topology,
+            waves: ragWaves,
+            allowedComponents: ragAllowedComponents,
+            sla,
+            catalog: CATALOG_BY_TYPE,
+        });
+        const actionSteps = actions.length
+            ? el('div', { class: 'cn-sd-next-steps' }, [
+                  el('h4', { text: t('Đề xuất tối ưu', 'Optimization suggestions') }),
+                  el('ul', { class: 'cn-sd-next-list' }, actions.map((action) => renderRagAction(action))),
+              ])
+            : null;
+
         const codes = [];
         const addCode = (code) => {
             if (!code || code === 'SLO_MET' || code === 'SLO_AND_BUDGET_MET' || codes.includes(code)) return;
@@ -275,14 +351,15 @@ export function createSysDesignResults(ctx) {
                 if (wave && !wave.passed) addCode(wave.reasonCode);
             }
         }
-        const nextSteps = codes.length
+        const fallbackSteps = !actionSteps && codes.length
             ? el('div', { class: 'cn-sd-next-steps' }, [
                   el('h4', { text: t('Bước tiếp theo', 'Next steps') }),
-                  el('ul', {}, codes.map((code) =>
+                  el('ul', { class: 'cn-sd-next-fallback' }, codes.map((code) =>
                       el('li', { text: `${reasonLabel(code, locale())}: ${nextStepText(code)}` }),
                   )),
               ])
             : null;
+        const nextSteps = actionSteps || fallbackSteps;
 
         return el('section', {
             class: 'cn-sd-rag-insights',

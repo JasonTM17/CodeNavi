@@ -55,6 +55,8 @@ import { createPatternBlueprint, renderPatternVerdict } from '../../components/p
 
 import { invalidateProfileStrip } from '../../components/profile-strip.mjs';
 
+import { recommendNextProblem } from '../../domain/recommendations.mjs';
+
 const CONSOLE_SPLIT_KEY = 'codenavi.consoleSplit';
 
 function formatElapsed(seconds) {
@@ -534,6 +536,108 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
         });
         // Dynamic results subtree; heading/hint/status above are never replaced.
         const resultBody = el('div', { class: 'cn-result-body' });
+        const nextRecCache = new Map();
+
+        function nextRecReasonText(rec) {
+            const reason = rec?.reason;
+            if (reason && typeof reason === 'object') {
+                const locale = getLocale();
+                return reason[locale] || reason.vi || reason.en || String(rec?.reasonKey || '');
+            }
+            return String(reason || rec?.reasonKey || '');
+        }
+
+        function buildNextRecBlock(rec) {
+            const link = el(
+                'a',
+                {
+                    class: 'cn-next-rec-link',
+                    href: `${base}/problems/${rec.problemId}`,
+                    'data-next-rec-problem': String(rec.problemId),
+                },
+                [
+                    el('span', {
+                        class: 'cn-next-rec-link-text',
+                        text: `#${rec.problemId} ${rec.title ?? ''}`,
+                    }),
+                    el('span', { class: 'cn-next-rec-arrow', 'aria-hidden': 'true' }, [
+                        icon('chevronRight', { size: 14 }),
+                    ]),
+                ],
+            );
+            const reasonText = nextRecReasonText(rec);
+            return el('div', { class: 'cn-next-rec' }, [
+                el('span', {
+                    class: 'cn-next-rec-label',
+                    text: t('Bài tiếp theo được đề xuất:', 'Recommended next:'),
+                }),
+                link,
+                reasonText ? el('p', { class: 'cn-next-rec-reason', text: reasonText }) : null,
+            ]);
+        }
+
+        function appendNextRecommendation() {
+            if (!live() || clientState.sessionInvalid || !current) return;
+            if (
+                !(
+                    current.purpose === 'submit' &&
+                    current.lifecycle === 'finished' &&
+                    current.verdict === 'AC'
+                )
+            ) {
+                return;
+            }
+            const recordId = current.recordId;
+            const problemId = problem.problemId;
+            let entry = nextRecCache.get(problemId);
+            if (!entry) {
+                entry = { items: null, loading: null };
+                nextRecCache.set(problemId, entry);
+            }
+            const isDisplayed = () =>
+                live() &&
+                !clientState.sessionInvalid &&
+                Boolean(current) &&
+                current.recordId === recordId &&
+                current.purpose === 'submit' &&
+                current.lifecycle === 'finished' &&
+                current.verdict === 'AC';
+            const renderNow = () => {
+                if (!isDisplayed() || !entry.items) return;
+                let rec = null;
+                try {
+                    rec = recommendNextProblem(entry.items, problemId);
+                } catch {
+                    rec = null;
+                }
+                if (!rec || rec.problemId == null) return;
+                if (resultBody.querySelector('.cn-next-rec')) return;
+                resultBody.append(buildNextRecBlock(rec));
+            };
+            if (entry.items) {
+                renderNow();
+                return;
+            }
+            if (!entry.loading) {
+                try {
+                    entry.loading = fetchAllProblems()
+                        .then((items) => {
+                            entry.items = Array.isArray(items) ? items : [];
+                            return entry.items;
+                        })
+                        .catch(() => {
+                            entry.loading = null;
+                            return null;
+                        });
+                } catch {
+                    entry.loading = null;
+                }
+            }
+            entry.loading?.then((loaded) => {
+                if (!loaded) return;
+                renderNow();
+            });
+        }
         const resultBox = el(
             'div',
             {
@@ -1861,6 +1965,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                 if (purpose === 'submit') {
                     invalidateCatalog();
                     invalidateProfileStrip();
+                    nextRecCache.delete(problem.problemId);
                 }
                 historyLoaded = false;
                 activeConsoleTab = 'result';
@@ -1916,6 +2021,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
 
         function renderResult() {
             if (!current) return;
+            resultBody.querySelector('.cn-next-rec')?.remove();
             const customCompleted =
                 current.purpose === 'run' &&
                 current.runKind === 'custom' &&
@@ -1947,6 +2053,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                         text: t('Xem lịch sử bài nộp →', 'View submission history →'),
                     }),
                 );
+                appendNextRecommendation();
                 return;
             }
 
@@ -2011,6 +2118,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                     text: t('Xem lịch sử bài nộp →', 'View submission history →'),
                 });
                 renderPatternVerdict(resultBody, current, problem, getLocale, [historyAnchor]);
+                appendNextRecommendation();
                 return;
             }
 
@@ -2118,6 +2226,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                     text: t('Xem lịch sử bài nộp →', 'View submission history →'),
                 }),
             );
+            appendNextRecommendation();
         }
 
         const reconnectNoticeText = () =>

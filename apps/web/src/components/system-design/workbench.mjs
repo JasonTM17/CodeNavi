@@ -333,21 +333,17 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
                     ? 'vector_db'
                     : check.id === 'llm_router'
                       ? 'llm_router'
-                      : check.id === 'guardrail_waf'
-                        ? 'guardrail_waf'
-                        : null;
+                      : null;
                 if (addType && allowedSet.has(addType) && !topology.nodes.some((n) => n.type === addType)) {
                     const labelText = addType === 'vector_db'
                         ? t('+ Thêm Vector DB', '+ Add Vector DB')
-                        : addType === 'llm_router'
-                          ? t('+ Thêm LLM Router', '+ Add LLM Router')
-                          : t('+ Thêm WAF', '+ Add WAF');
+                        : t('+ Thêm LLM Router', '+ Add LLM Router');
                     quickAdd = el('button', {
                         type: 'button',
                         class: 'cn-button small',
                         'data-rag-add': addType,
                         text: labelText,
-                        onclick: () => addNode(addType),
+                        onclick: () => addNode(addType, { wireFromApp: true }),
                     });
                 } else if (
                     check.id === 'semantic_cache' &&
@@ -358,8 +354,8 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
                         type: 'button',
                         class: 'cn-button small',
                         'data-rag-add': 'redis_cache',
-                        text: t('+ Thêm Redis', '+ Add Redis'),
-                        onclick: () => addNode('redis_cache'),
+                        text: t('+ Thêm Redis (semanticCache)', '+ Add Redis (semanticCache)'),
+                        onclick: () => addNode('redis_cache', { config: { semanticCache: true }, wireFromApp: true }),
                     });
                 }
             }
@@ -411,7 +407,47 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
         budgetStarBadge.textContent = starLabel;
     }
 
-    function addNode(type) {
+    function reachableNodeIds() {
+        const ids = new Set(topology.nodes.map((n) => String(n.id)));
+        const starts = topology.nodes
+            .filter((n) => n.type === 'client_ingress')
+            .map((n) => String(n.id));
+        if (starts.length === 0) return ids;
+        const adj = new Map(topology.nodes.map((n) => [String(n.id), []]));
+        for (const edge of topology.edges) {
+            const from = String(edge.from);
+            const to = String(edge.to);
+            if (adj.has(from) && adj.has(to)) adj.get(from).push(to);
+        }
+        const seen = new Set(starts);
+        const queue = [...starts];
+        while (queue.length > 0) {
+            const cur = queue.shift();
+            for (const next of adj.get(cur) || []) {
+                if (!seen.has(next)) {
+                    seen.add(next);
+                    queue.push(next);
+                }
+            }
+        }
+        return seen;
+    }
+
+    function findReachableAppServerId() {
+        const reachable = reachableNodeIds();
+        const apps = topology.nodes.filter((n) => n.type === 'app_server' && reachable.has(String(n.id)));
+        const preferred = apps.find((n) => String(n.id) === 'app');
+        if (preferred) return String(preferred.id);
+        return apps.length > 0 ? String(apps[0].id) : null;
+    }
+
+    function addWireEdge(fromId, toId) {
+        if (!fromId || !toId || fromId === toId) return;
+        if (topology.edges.some((e) => String(e.from) === String(fromId) && String(e.to) === String(toId))) return;
+        topology.edges.push({ from: fromId, to: toId });
+    }
+
+    function addNode(type, options = {}) {
         if (!allowedSet.has(type)) return;
         const baseId = type.replace(/_(server|pooler|cache|queue|db|index|storage|router|balancer|gateway|waf|cdn|ingress)$/, '') || type;
         const existingIds = new Set(topology.nodes.map((n) => n.id));
@@ -421,15 +457,24 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
             idx++;
             id = `${baseId}_${idx}`;
         }
-        const def = CATALOG_BY_TYPE[type];
+        const def = CATALOG_BY_TYPE[type] || { defaultConfig: {}, category: '' };
+        const configOverride =
+            options && typeof options === 'object' && options.config && typeof options.config === 'object'
+                ? options.config
+                : null;
+        const config = { ...(def.defaultConfig || {}), ...(configOverride || {}) };
         const newNode = {
             id,
             type,
             tier: 't1_starter',
             replicas: 1,
-            ...(Object.keys(def.defaultConfig || {}).length ? { config: { ...def.defaultConfig } } : {}),
+            ...(Object.keys(config).length ? { config } : {}),
         };
         topology.nodes.push(newNode);
+        if (options && typeof options === 'object' && options.wireFromApp) {
+            const appId = findReachableAppServerId();
+            if (appId) addWireEdge(appId, id);
+        }
         const preferredX = def.category === 'edge' ? 160 : def.category === 'compute' ? 360 : 580;
         positions[id] = nextNonOverlappingPos(positions, preferredX, 90, CANVAS_W, CANVAS_H);
         selectedNodeId = id;
@@ -571,7 +616,13 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
             renderCanvas();
             renderInspector();
         },
-        sla: { maxP95Ms: sla.maxP95Ms, minAvail },
+        sla: {
+            maxP95Ms: sla.maxP95Ms,
+            minAvail,
+            hardBudgetUsd: hardBudget,
+            silverBudgetUsd: silverBudget,
+            goldBudgetUsd: goldBudget,
+        },
         getPublicWaves: () => publicWaves,
         getAllowedComponents: () => [...allowedSet],
     });
