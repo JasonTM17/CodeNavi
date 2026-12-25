@@ -10,11 +10,11 @@ import secrets
 import threading
 import time
 
-from .contracts import SqlSpec, dataset_digest
-from .errors import JudgeError
-from .executor import execute_job
-from .protocol import CONTRACT_VERSION
-from .slots import Slot, SlotConfig, preflight
+from ..contracts.payload import SqlSpec, dataset_digest
+from ..contracts.errors import JudgeError
+from ..execution.executor import execute_job
+from ..contracts.protocol import CONTRACT_VERSION
+from ..execution.slots import Slot, SlotConfig, preflight
 
 
 def identity() -> dict:
@@ -65,7 +65,7 @@ def run_native(config: SlotConfig, dialect: str) -> dict:
     check("decimal rounding is wrong", "SELECT CAST(value AS DECIMAL(20,2)) AS value FROM numbers", "WA", decimal_spec, decimal_data)
     # Direct adapter tests intentionally bypass parser to check the second layer.
     from importlib import import_module
-    driver=import_module("codenavi_sql.drivers."+dialect)
+    driver=import_module("codenavi_sql.execution.drivers."+dialect)
     parsed=SqlSpec.parse(spec)
     with Slot(config,dialect,secrets.token_hex(16)) as slot:
         runtime=driver.provision(slot,parsed,dataset,threading.Event())
@@ -130,7 +130,7 @@ def run_native(config: SlotConfig, dialect: str) -> dict:
         if a.rows!=((('integer',1),),) or b.rows!=((('integer',2),),):
             raise AssertionError("concurrent slots shared state")
     checks.append({"gate":"two concurrent slots preserve separate state","status":"pass"})
-    from .slots import reap_expired
+    from ..execution.slots import reap_expired
     orphan=Slot(config,dialect,secrets.token_hex(16))
     orphan.__enter__()
     try:

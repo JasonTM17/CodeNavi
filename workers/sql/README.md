@@ -8,17 +8,20 @@ The implementation contains native PostgreSQL and MySQL adapters, an isolated AS
 
 | Path | Responsibility |
 | --- | --- |
-| `src/codenavi_sql/contracts.py` | Strict SQL payload and hard resource ceilings |
-| `src/codenavi_sql/protocol.py` | Read shared protocol source, identities, versions and enums |
-| `src/codenavi_sql/policy.py` | Pinned dialect AST allowlist in a resource-bounded process |
-| `src/codenavi_sql/codec.py` | Positional columns and lossless tagged cells |
-| `src/codenavi_sql/comparator.py` | Full bag, ordered, tie-group and bounded tolerant matching |
-| `src/codenavi_sql/slots.py` | Docker lifecycle, no-network slots, expiry manifests and janitor |
-| `src/codenavi_sql/drivers/` | Native drivers, restricted fixture provisioning and streaming |
-| `src/codenavi_sql/executor.py` | Orchestration and public-safe semantic envelopes |
-| `src/codenavi_sql/server.py` | Private RPC, authentication, active-attempt cancellation and backpressure |
-| `src/codenavi_sql/integration.py` | Explicit native engine gates and 20-problem validation |
+| `src/codenavi_sql/cli.py` | Process CLI entrypoint (`health`, `serve`, `integration`, `janitor`) |
+| `src/codenavi_sql/contracts/` | Strict payload (`payload.py`), shared protocol (`protocol.py`), errors (`errors.py`) and lossless tagged cells (`codec.py`) |
+| `src/codenavi_sql/grading/` | Full bag, ordered, tie-group and bounded tolerant matching (`comparator.py`) |
+| `src/codenavi_sql/execution/` | Policy (`policy.py`), orchestration (`executor.py`), Docker slots (`slots.py`) |
+| `src/codenavi_sql/execution/drivers/` | Native PostgreSQL/MySQL drivers, restricted fixture provisioning and streaming |
+| `src/codenavi_sql/transport/` | Private RPC, authentication, active-attempt cancellation and backpressure (`server.py`) |
+| `src/codenavi_sql/certification/` | Explicit native engine gates and 20-problem validation (`integration.py`) |
 | `schema/sql-job-v1.schema.json` | SQL schema proposal referencing canonical shared identity |
+
+The package is layered: `contracts/` is the shared leaf (imports only `contracts/`); `grading/`
+depends on `contracts/`; `execution/` (including `drivers/`) depends on `contracts/` and `grading/`;
+`transport/` and `certification/` depend on `contracts/` and `execution/`; `cli.py` is the only
+composition entrypoint. `tests/infra/folder-layout.test.mjs` pins the exact files, forbids new flat
+modules and verifies every relative/dynamic `codenavi_sql.*` import resolves inside the package.
 
 ## Install and run unit tests
 

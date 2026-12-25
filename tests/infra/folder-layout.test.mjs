@@ -53,6 +53,13 @@ const INFRASTRUCTURE_ZONES = [
     'packages/judge-patterns',
     'packages/judge-sysdesign',
     'workers/sql/src/codenavi_sql',
+    'workers/sql/src/codenavi_sql/cli.py',
+    'workers/sql/src/codenavi_sql/contracts/protocol.py',
+    'workers/sql/src/codenavi_sql/grading/comparator.py',
+    'workers/sql/src/codenavi_sql/execution/executor.py',
+    'workers/sql/src/codenavi_sql/execution/drivers/postgresql.py',
+    'workers/sql/src/codenavi_sql/transport/server.py',
+    'workers/sql/src/codenavi_sql/certification/integration.py',
     'content/problems/algorithms',
     'content/problems/sql',
     'content/problems/system-design',
@@ -61,8 +68,17 @@ const INFRASTRUCTURE_ZONES = [
     'content/game/topics.json',
     'infra/README.md',
     'infra/docker/compose.yaml',
-    'infra/docker/Dockerfile.web',
-    'infra/docker/Dockerfile.sandbox',
+    'infra/docker/images.lock.json',
+    'infra/docker/app/Dockerfile.web',
+    'infra/docker/app/web-entrypoint.mjs',
+    'infra/docker/app/dispatcher-health.mjs',
+    'infra/docker/app/mongo-url.mjs',
+    'infra/docker/gateway/Caddyfile',
+    'infra/docker/mongo/mongo-entrypoint.sh',
+    'infra/docker/mongo/mongo-init.js',
+    'infra/docker/sandbox/Dockerfile.sandbox',
+    'infra/docker/sandbox/sandbox-mount.yaml',
+    'infra/docker/sql/sql-entrypoint.py',
     'infra/scripts/gates/check.mjs',
     'infra/scripts/gates/boundaries.mjs',
     'infra/scripts/certify/certify-local-judges.mjs',
@@ -102,6 +118,33 @@ const CONTEXT_ROOT_FILES = {
     judging: ['http.ts', 'judging-context.ts'],
     leaderboard: ['http.ts', 'leaderboard-service.ts'],
     submission: ['http.ts', 'submission-context.ts'],
+};
+
+const SQL_WORKER_LAYOUT = {
+    '': ['__init__.py', 'cli.py'],
+    contracts: ['__init__.py', 'codec.py', 'errors.py', 'payload.py', 'protocol.py'],
+    grading: ['__init__.py', 'comparator.py'],
+    execution: ['__init__.py', 'executor.py', 'policy.py', 'slots.py'],
+    'execution/drivers': ['__init__.py', 'common.py', 'mysql.py', 'postgresql.py'],
+    transport: ['__init__.py', 'server.py'],
+    certification: ['__init__.py', 'integration.py'],
+};
+
+const SQL_WORKER_LAYER_DEPENDENCIES = {
+    contracts: ['contracts'],
+    grading: ['contracts', 'grading'],
+    execution: ['contracts', 'grading', 'execution'],
+    transport: ['contracts', 'execution', 'transport'],
+    certification: ['contracts', 'execution', 'certification'],
+    cli: ['certification', 'contracts', 'execution', 'grading', 'transport', 'cli'],
+};
+
+const DOCKER_LAYOUT = {
+    app: ['Dockerfile.web', 'dispatcher-health.mjs', 'mongo-url.mjs', 'web-entrypoint.mjs'],
+    gateway: ['Caddyfile'],
+    mongo: ['mongo-entrypoint.sh', 'mongo-init.js'],
+    sandbox: ['Dockerfile.sandbox', 'sandbox-mount.yaml'],
+    sql: ['sql-entrypoint.py'],
 };
 
 const INFRA_SCRIPT_GROUPS = {
@@ -279,6 +322,86 @@ test('content/ stays a data bank; authoring tools live under infra/scripts/conte
     for (const tool of ['algorithms/build_catalog.py', 'sql/generate_catalog.py', 'design-patterns/build_catalog.mjs']) {
         const source = read(`infra/scripts/content/${tool}`);
         assert.ok(source.includes("content") && /problems/.test(source), `${tool} must resolve its data root under content/problems/`);
+    }
+});
+
+test('SQL worker Python package is layered by contracts, grading, execution, transport and certification', () => {
+    const packageRoot = 'workers/sql/src/codenavi_sql';
+    const expectedFiles = Object.entries(SQL_WORKER_LAYOUT)
+        .flatMap(([group, files]) => files.map((file) => (group ? `${group}/${file}` : file)))
+        .sort();
+    const actualFiles = walkFiles(packageRoot)
+        .filter((file) => file.endsWith('.py'))
+        .sort();
+    assert.deepEqual(actualFiles, expectedFiles, 'SQL worker source layout drifted from the published layer contract');
+
+    const layerOf = (relative) => {
+        const parts = relative.split('/');
+        return parts.length === 1 ? parts[0].replace(/\.py$/, '') : parts[0];
+    };
+    const resolveTarget = (relative, dots, moduleName) => {
+        const directory = relative.split('/').slice(0, -1);
+        const start = directory.slice(0, Math.max(0, directory.length - (dots.length - 1)));
+        return [...start, ...(moduleName ? moduleName.split('.') : [])].filter(Boolean);
+    };
+    for (const relative of actualFiles) {
+        if (relative.endsWith('__init__.py')) continue;
+        const source = read(`${packageRoot}/${relative}`);
+        const fileLayer = layerOf(relative);
+        const allowed = SQL_WORKER_LAYER_DEPENDENCIES[fileLayer];
+        assert.ok(allowed, `${relative} belongs to an undeclared SQL worker layer`);
+        for (const match of source.matchAll(/^\s*from\s+(\.+)([A-Za-z_][\w.]*)?\s+import\b/gm)) {
+            const targetParts = resolveTarget(relative, match[1], match[2]);
+            const targetLayer = targetParts[0];
+            assert.ok(
+                allowed.includes(targetLayer),
+                `${relative} imports ${targetParts.join('.')} from layer ${targetLayer}; allowed: ${allowed.join(', ')}`,
+            );
+            const targetPath = `${packageRoot}/${targetParts.join('/')}`;
+            assert.ok(
+                exists(`${targetPath}.py`) || (exists(targetPath) && statSync(path(targetPath)).isDirectory()),
+                `${relative} imports missing Python module ${targetParts.join('.')}`,
+            );
+        }
+        for (const match of source.matchAll(/codenavi_sql\.([A-Za-z_][\w.]*)/g)) {
+            const moduleName = match[1].replace(/\.+$/, '');
+            const targetPath = `${packageRoot}/${moduleName.split('.').join('/')}`;
+            assert.ok(
+                exists(`${targetPath}.py`) || (exists(targetPath) && statSync(path(targetPath)).isDirectory()),
+                `${relative} names missing module codenavi_sql.${moduleName}`,
+            );
+        }
+    }
+});
+
+test('docker service assets are grouped per service and compose/Dockerfile references resolve', () => {
+    const dockerRoot = 'infra/docker';
+    const entries = directoryEntries(dockerRoot);
+    assert.deepEqual(
+        entries.map((entry) => entry.name).sort(),
+        ['app', 'compose.yaml', 'gateway', 'images.lock.json', 'mongo', 'sandbox', 'sql'],
+        'infra/docker/ root may hold only compose.yaml, images.lock.json and service folders',
+    );
+    for (const [group, files] of Object.entries(DOCKER_LAYOUT)) {
+        assert.deepEqual(walkFiles(`${dockerRoot}/${group}`), [...files].sort(), `infra/docker/${group}/ layout drifted`);
+    }
+
+    const compose = read(`${dockerRoot}/compose.yaml`);
+    for (const match of compose.matchAll(/^\s*dockerfile:\s*(\S+)\s*$/gm)) {
+        assert.ok(exists(match[1]), `compose.yaml dockerfile path does not exist: ${match[1]}`);
+    }
+    for (const match of compose.matchAll(/(?:-\s+|\[")\.\/([A-Za-z0-9_./-]+):/g)) {
+        assert.ok(exists(`${dockerRoot}/${match[1]}`), `compose.yaml bind mount does not exist: ${match[1]}`);
+    }
+    const dockerTexts = [
+        ['compose.yaml', compose],
+        ['app/Dockerfile.web', read(`${dockerRoot}/app/Dockerfile.web`)],
+        ['sandbox/Dockerfile.sandbox', read(`${dockerRoot}/sandbox/Dockerfile.sandbox`)],
+    ];
+    for (const [name, text] of dockerTexts) {
+        for (const match of text.matchAll(/(?:\/app\/|COPY\s+)(infra\/docker\/[A-Za-z0-9_./-]+)/g)) {
+            assert.ok(exists(match[1]), `${name} references missing container asset: ${match[1]}`);
+        }
     }
 });
 

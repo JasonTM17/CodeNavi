@@ -10,7 +10,7 @@ RUN curl --fail --location --retry 3 --output /usr/local/sbin/go-judge \
     && echo "${GO_JUDGE_SHA256}  /usr/local/sbin/go-judge" | sha256sum --check --strict \
     && chmod 0755 /usr/local/sbin/go-judge
 WORKDIR /sandbox
-COPY infra/docker/sandbox-mount.yaml /sandbox/mount.yaml
+COPY infra/docker/sandbox/sandbox-mount.yaml /sandbox/mount.yaml
 RUN dpkg-query -W > /sandbox/toolchain-packages.txt
 ENV ES_HTTP_ADDR=:5050 ES_MONITOR_ADDR=:5052 ES_ENABLE_METRICS=true \
     ES_NO_FALLBACK=true ES_PRE_FORK=2 ES_PARALLELISM=2 ES_CONTAINER_CRED_START=20000

@@ -8,11 +8,11 @@ import sys
 import re
 import subprocess
 
-from .errors import JudgeError
-from .executor import execute_job
-from .integration import run_catalog, run_native
-from .server import serve
-from .slots import SlotConfig, preflight, reap_expired
+from .certification.integration import run_catalog, run_native
+from .contracts.errors import JudgeError
+from .execution.executor import execute_job
+from .execution.slots import SlotConfig, preflight, reap_expired
+from .transport.server import serve
 
 
 def _source_tree_state() -> tuple[str, str]:

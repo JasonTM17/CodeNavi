@@ -8,9 +8,9 @@ LeetCode tách nền tảng thành các lớp rõ ràng: client giải bài, API
 
 - **Client:** `apps/web/` (ESM SPA, route features + shared components/design-system).
 - **API/product domains:** `apps/api/src/contexts/` (9 bounded contexts, controller/dto/service/repository) + `application/` composition root + `platform/` shared kernel.
-- **Judge plane:** `apps/api/src/executors/{algorithm,pattern,sql,sysdesign}/` (mỗi track một thư mục, root chỉ còn facade tương thích), `workers/sql/` và `packages/judge-*`.
+- **Judge plane:** `apps/api/src/executors/{algorithm,pattern,sql,sysdesign}/` (mỗi track một thư mục, root chỉ còn facade tương thích), `workers/sql/` (Python worker chia lớp `contracts/grading/execution/transport/certification` + `cli.py`) và `packages/judge-*`.
 - **Content & data:** `content/problems/` (problem bank), `content/game/` (campaign metadata), `platform/store/` + MongoDB ownership inventory.
-- **Delivery/ops:** `infra/docker/` (gateway/web/dispatcher/mongo/sandbox/sql-worker), `infra/scripts/{gates,certify,content,ops,local}/` (gate, certification, content authoring/certification, backup/restore, local runtime) và `.github/workflows/ci.yml` (checks · browser · mongo, read-only, pinned actions).
+- **Delivery/ops:** `infra/docker/` (compose cho gateway/web/dispatcher/mongo/sandbox/sql-worker; asset theo service trong `app/`, `gateway/`, `mongo/`, `sandbox/`, `sql/`), `infra/scripts/{gates,certify,content,ops,local}/` (gate, certification, content authoring/certification, backup/restore, local runtime) và `.github/workflows/ci.yml` (checks · browser · mongo, read-only, pinned actions).
 
 Bản đồ đầy đủ và quy tắc bàn giao thư mục nằm ở [infrastructure-map.md](infrastructure-map.md) và [ADR 0012](adr/0012-leetcode-inspired-infrastructure-and-folder-topology.md). Những phần cố ý **không** sao chép: tách microservice/database vật lý trước khi có benchmark (ADR 0009), và UI/bề mặt sản phẩm đặc thù của LeetCode.
 

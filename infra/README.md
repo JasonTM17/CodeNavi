@@ -8,7 +8,12 @@ Runtime composition and repository operations for CodeNavi. The full layer map l
 
 | Path | Owns |
 | --- | --- |
-| `infra/docker/` | Compose topology (`gateway`, `web`, `dispatcher`, `mongo`, `sandbox`, `sql-worker`), Caddyfile, Dockerfiles, entrypoints and pinned image lock |
+| `infra/docker/` | Compose topology (`gateway`, `web`, `dispatcher`, `mongo`, `sandbox`, `sql-worker`) in `compose.yaml` and pinned image lock `images.lock.json` |
+| `infra/docker/app/` | Node app image and runtime entrypoints: `Dockerfile.web`, `web-entrypoint.mjs`, `dispatcher-health.mjs`, `mongo-url.mjs` |
+| `infra/docker/gateway/` | Reverse-proxy configuration `Caddyfile` |
+| `infra/docker/mongo/` | `mongo-entrypoint.sh` and `mongo-init.js` |
+| `infra/docker/sandbox/` | `Dockerfile.sandbox` and `sandbox-mount.yaml` |
+| `infra/docker/sql/` | `sql-entrypoint.py` for the SQL worker container |
 | `infra/scripts/gates/` | Repository gates: syntax/manifest check, ADR 0009 boundaries, doc-link verification, unit test runner |
 | `infra/scripts/certify/` | Judge certification drivers, SQL evidence merge, System Design golden vectors and independent oracle |
 | `infra/scripts/content/` | Content authoring and certification pipeline, including per-track catalog builders and pattern packs |
@@ -16,8 +21,12 @@ Runtime composition and repository operations for CodeNavi. The full layer map l
 | `infra/scripts/local/` | Local environment preparation and Compose wrapper |
 | `infra/scripts/lib/` | Shared helpers for local certificate fragments and restore fixtures |
 
-No script may sit directly under `infra/scripts/`. The layout and every `package.json` script target
-are checked by `tests/infra/folder-layout.test.mjs` (`npm test`) and the doc-link gate (`npm run check`).
+No script may sit directly under `infra/scripts/`, and `infra/docker/` holds only `compose.yaml`,
+`images.lock.json` and the service folders above. Both layouts, every `package.json` script target
+and all compose/Dockerfile path references are checked by `tests/infra/folder-layout.test.mjs`
+(`npm test`) and the doc-link gate (`npm run check`). The SQL worker Python package uses the same
+layer discipline (`contracts/`, `grading/`, `execution/`, `transport/`, `certification/`, `cli.py`);
+see [`workers/sql/README.md`](../workers/sql/README.md).
 
 ## Common commands
 

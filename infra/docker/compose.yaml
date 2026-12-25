@@ -3,7 +3,7 @@ name: ${COMPOSE_PROJECT_NAME:-codenavi}
 # than a second Dockerfile that can drift away from the first.
 x-app-build: &app-build
   context: ../..
-  dockerfile: infra/docker/Dockerfile.web
+  dockerfile: infra/docker/app/Dockerfile.web
   args:
     NODE_IMAGE: ${NODE_IMAGE:?Run prepare-local.mjs}
     SOURCE_COMMIT: ${CODENAVI_SOURCE_COMMIT:?Run prepare-local.mjs}
@@ -22,7 +22,7 @@ services:
   gateway:
     image: ${CADDY_IMAGE:?Run prepare-local.mjs}
     ports: ["127.0.0.1:${CODENAVI_HTTP_PORT:-8080}:8080"]
-    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro"]
+    volumes: ["./gateway/Caddyfile:/etc/caddy/Caddyfile:ro"]
     depends_on:
       web: {condition: service_healthy}
     networks: [frontend]
@@ -94,7 +94,7 @@ services:
     mem_limit: 2g
     stop_grace_period: 45s
     healthcheck:
-      test: [CMD, node, /app/infra/docker/dispatcher-health.mjs]
+      test: [CMD, node, /app/infra/docker/app/dispatcher-health.mjs]
       interval: 20s
       timeout: 10s
       start_period: 60s
@@ -112,8 +112,8 @@ services:
     secrets: [mongo_root_password, mongo_app_password]
     volumes:
       - mongo-data:/data/db
-      - ./mongo-init.js:/docker-entrypoint-initdb.d/10-codenavi.js:ro
-      - ./mongo-entrypoint.sh:/etc/codenavi/mongo-entrypoint.sh:ro
+      - ./mongo/mongo-init.js:/docker-entrypoint-initdb.d/10-codenavi.js:ro
+      - ./mongo/mongo-entrypoint.sh:/etc/codenavi/mongo-entrypoint.sh:ro
     networks: [database]
     healthcheck:
       test: [CMD, mongosh, --quiet, --eval, "quit(db.adminCommand('ping').ok ? 0 : 1)"]
@@ -125,7 +125,7 @@ services:
     profiles: [judge]
     build:
       context: ../..
-      dockerfile: infra/docker/Dockerfile.sandbox
+      dockerfile: infra/docker/sandbox/Dockerfile.sandbox
       args: {NODE_IMAGE: "${NODE_IMAGE}"}
     privileged: true
     cgroup: host
@@ -155,7 +155,7 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ${CODENAVI_SQL_SLOT_ROOT}:${CODENAVI_SQL_SLOT_ROOT}
-      - ./sql-entrypoint.py:/app/sql-entrypoint.py:ro
+      - ./sql/sql-entrypoint.py:/app/sql-entrypoint.py:ro
     entrypoint: [python, /app/sql-entrypoint.py]
     command: [serve, --host, 0.0.0.0, --port, '8110', --slots, '2']
     networks: [control]

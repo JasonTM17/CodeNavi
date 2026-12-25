@@ -1,0 +1,1 @@
+"""Deterministic SQL result comparison."""

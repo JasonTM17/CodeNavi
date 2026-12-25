@@ -46,13 +46,13 @@ test('the dispatcher is health-checked through its own registry heartbeats', () 
     const dispatcher = serviceBlock('dispatcher');
     assert.match(dispatcher, /CODENAVI_INSTANCE_ID: dispatcher/);
     assert.match(dispatcher, /dispatcher-health\.mjs/);
-    const health = readFileSync('infra/docker/dispatcher-health.mjs', 'utf8');
+    const health = readFileSync('infra/docker/app/dispatcher-health.mjs', 'utf8');
     assert.match(health, /codenavi\.executor\.capabilities/);
     assert.match(health, /CODENAVI_INSTANCE_ID/);
 });
 
 test('the container entrypoint gates the session secret on the role that signs sessions', () => {
-    const entry = readFileSync('infra/docker/web-entrypoint.mjs', 'utf8');
+    const entry = readFileSync('infra/docker/app/web-entrypoint.mjs', 'utf8');
     assert.match(entry, /const servesHttp = role !== 'worker'/);
     assert.match(entry, /servesHttp \? await secret\('session_key'\)/);
     assert.match(entry, /worker\.ts/);
@@ -111,6 +111,6 @@ test('SQL worker keeps bind mounts and installs the Git and slot-root prerequisi
     const cli = readFileSync('workers/sql/src/codenavi_sql/cli.py', 'utf8');
     assert.match(cli, /\["git", "rev-parse", "HEAD"\]/);
     assert.match(cli, /\["git", "status", "--porcelain=v1", "--untracked-files=all"\]/);
-    const entrypoint = readFileSync('infra/docker/web-entrypoint.mjs', 'utf8');
+    const entrypoint = readFileSync('infra/docker/app/web-entrypoint.mjs', 'utf8');
     assert.match(entrypoint, /CODENAVI_SQL_ENDPOINT: process\.env\.CODENAVI_SQL_ENDPOINT \|\| 'http:\/\/sql-worker:8110'/);
 });

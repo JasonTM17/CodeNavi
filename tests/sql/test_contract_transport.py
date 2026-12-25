@@ -9,13 +9,13 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'workers/sql/src'))
-from codenavi_sql.contracts import Limits, SqlSpec, dataset_digest
-from codenavi_sql.errors import JudgeError
-from codenavi_sql.executor import execute_job, parse_job
-from codenavi_sql.integration import job
-from codenavi_sql.protocol import SCHEMA_PATH, VERDICTS
-from codenavi_sql.server import WorkerServer, serve
-from codenavi_sql.slots import SlotConfig
+from codenavi_sql.contracts.payload import Limits, SqlSpec, dataset_digest
+from codenavi_sql.contracts.errors import JudgeError
+from codenavi_sql.execution.executor import execute_job, parse_job
+from codenavi_sql.certification.integration import job
+from codenavi_sql.contracts.protocol import SCHEMA_PATH, VERDICTS
+from codenavi_sql.transport.server import WorkerServer, serve
+from codenavi_sql.execution.slots import SlotConfig
 
 COLUMNS = [{'name': 'value', 'type': 'integer', 'nullable': True}]
 SPEC = {'dialect': 'postgresql', 'tables': ['numbers'], 'columns': COLUMNS}
@@ -104,9 +104,9 @@ class ContractTests(unittest.TestCase):
                 events.append('serve')
 
         config = SlotConfig(Path('/tmp/unused-codenavi-test'), {'postgresql': '', 'mysql': ''})
-        with patch('codenavi_sql.server.reap_expired', side_effect=lambda _config: events.append('reap')), \
-             patch('codenavi_sql.server.warm_parser', side_effect=lambda: events.append('warm')), \
-             patch('codenavi_sql.server.WorkerServer', FakeServer):
+        with patch('codenavi_sql.transport.server.reap_expired', side_effect=lambda _config: events.append('reap')), \
+             patch('codenavi_sql.transport.server.warm_parser', side_effect=lambda: events.append('warm')), \
+             patch('codenavi_sql.transport.server.WorkerServer', FakeServer):
             serve('127.0.0.1', 0, config, 'x' * 32)
         self.assertEqual(events, ['reap', 'warm', 'listen', 'serve'])
 
@@ -154,7 +154,7 @@ class TransportTests(unittest.TestCase):
         payload = request()
         status, _ = self.send('POST', '/v1/cancel', {'identity': payload['identity']})
         self.assertEqual(status, 202)
-        with patch('codenavi_sql.server.execute_job') as execute:
+        with patch('codenavi_sql.transport.server.execute_job') as execute:
             status, value = self.send('POST', '/v1/execute', payload)
             self.assertEqual(status, 200)
             self.assertEqual(value['reasonCode'], 'CANCELED')
@@ -165,7 +165,7 @@ class TransportTests(unittest.TestCase):
         payload = request()
         self.send('POST', '/v1/cancel', {'identity': payload['identity']})
         payload['identity'] = {**payload['identity'], 'generation': 2}
-        with patch('codenavi_sql.server.execute_job', return_value={'verdict': 'SE', 'reasonCode': 'TEST_ONLY'}) as execute:
+        with patch('codenavi_sql.transport.server.execute_job', return_value={'verdict': 'SE', 'reasonCode': 'TEST_ONLY'}) as execute:
             status, value = self.send('POST', '/v1/execute', payload)
             self.assertEqual(status, 200)
             execute.assert_called_once()

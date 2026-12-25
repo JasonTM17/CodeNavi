@@ -7,10 +7,10 @@ from types import SimpleNamespace
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'workers/sql/src'))
-import codenavi_sql.policy as policy
-from codenavi_sql.policy import _inspect, validate_sql
-from codenavi_sql.contracts import Limits
-from codenavi_sql.errors import JudgeError
+import codenavi_sql.execution.policy as policy
+from codenavi_sql.execution.policy import _inspect, validate_sql
+from codenavi_sql.contracts.payload import Limits
+from codenavi_sql.contracts.errors import JudgeError
 
 
 @contextmanager

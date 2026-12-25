@@ -16,8 +16,8 @@ import time
 from collections import OrderedDict
 from dataclasses import asdict
 
-from .contracts import Limits
-from .errors import JudgeError, PolicyError
+from ..contracts.payload import Limits
+from ..contracts.errors import JudgeError, PolicyError
 
 QUERY_NODES = frozenset("""
 Select Union Except Intersect Subquery With CTE From Join Table TableAlias
@@ -174,7 +174,7 @@ def validate_sql(source: str, dialect: str, tables: tuple[str, ...], limits: Lim
     if dialect not in {"postgresql", "mysql"}:
         raise PolicyError("UNSUPPORTED_DIALECT")
     payload = json.dumps({"source": source, "dialect": dialect, "tables": tables, "limits": asdict(limits), "purpose": purpose})
-    env = {"PATH": os.defpath, "PYTHONPATH": str(Path(__file__).resolve().parents[1]), "PYTHONHASHSEED": "0"}
+    env = {"PATH": os.defpath, "PYTHONPATH": str(Path(__file__).resolve().parents[2]), "PYTHONHASHSEED": "0"}
     startup_ms = (2000 if os.name == "nt" else 750) if limits.parse_ms >= 500 else 0
     parse_timeout = (limits.parse_ms + startup_ms) / 1000
     data = _validation_cache_get(payload)
@@ -185,7 +185,7 @@ def validate_sql(source: str, dialect: str, tables: tuple[str, ...], limits: Lim
         if remaining <= 0:
             raise PolicyError("SQL_PARSER_TIMEOUT")
         try:
-            result = subprocess.run([sys.executable, "-m", "codenavi_sql.policy", "--child"], input=payload, text=True, capture_output=True, timeout=remaining, env=env, check=False)
+            result = subprocess.run([sys.executable, "-m", "codenavi_sql.execution.policy", "--child"], input=payload, text=True, capture_output=True, timeout=remaining, env=env, check=False)
         except subprocess.TimeoutExpired:
             raise PolicyError("SQL_PARSER_TIMEOUT") from None
         if result.returncode != 0:

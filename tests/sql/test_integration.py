@@ -7,8 +7,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import codenavi_sql.integration as integration
-from codenavi_sql.slots import SlotConfig
+import codenavi_sql.certification.integration as integration
+from codenavi_sql.execution.slots import SlotConfig
 
 
 class CatalogParallelTests(unittest.TestCase):

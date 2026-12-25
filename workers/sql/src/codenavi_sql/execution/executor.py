@@ -8,12 +8,12 @@ import threading
 import time
 from typing import Any
 
-from .codec import parse_table, Table
-from .comparator import compare
-from .contracts import SqlSpec, dataset_digest, strict_keys, text
-from .errors import ConfigurationError, JudgeError
+from ..contracts.codec import parse_table, Table
+from ..grading.comparator import compare
+from ..contracts.payload import SqlSpec, dataset_digest, strict_keys, text
+from ..contracts.errors import ConfigurationError, JudgeError
 from .policy import validate_sql
-from .protocol import CONTRACT_VERSION, VERDICTS, validate_envelope
+from ..contracts.protocol import CONTRACT_VERSION, VERDICTS, validate_envelope
 from .slots import Slot, SlotConfig
 
 MAX_DATASETS = 64
@@ -89,7 +89,7 @@ def execute_job(raw: dict, config: SlotConfig, cancel: threading.Event | None = 
                     except JudgeError:
                         raise ConfigurationError("AUTHOR_FIXTURE_POLICY_VIOLATION") from None
         result["timingMs"]["parse"] = round((time.monotonic()-step)*1000, 3)
-        driver = importlib.import_module("codenavi_sql.drivers."+spec.dialect)
+        driver = importlib.import_module("codenavi_sql.execution.drivers."+spec.dialect)
         for dataset in datasets:
             current_visibility = dataset["visibility"]
             if time.monotonic() > deadline:

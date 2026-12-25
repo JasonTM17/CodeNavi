@@ -8,11 +8,11 @@ import secrets
 import threading
 import time
 
-from .errors import JudgeError
-from .executor import execute_job, parse_job
-from .policy import warm_parser
-from .protocol import CONTRACT_VERSION, validate_identity
-from .slots import SlotConfig, preflight, reap_expired
+from ..contracts.errors import JudgeError
+from ..execution.executor import execute_job, parse_job
+from ..execution.policy import warm_parser
+from ..contracts.protocol import CONTRACT_VERSION, validate_identity
+from ..execution.slots import SlotConfig, preflight, reap_expired
 
 MAX_REQUEST_BYTES = 16*1024*1024
 MAX_CANCEL_TOMBSTONES = 1024

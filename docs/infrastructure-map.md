@@ -16,7 +16,7 @@ flowchart TB
     JUDGE["Judge plane<br/>apps/api/src/executors/{algorithm,pattern,sql,sysdesign}/<br/>workers/sql/ · packages/judge-*"]
     CONTENT["Content bank<br/>content/problems/ · content/game/"]
     DATA["Data plane<br/>apps/api/src/platform/store/ · MongoDB"]
-    OPS["Delivery + operations<br/>infra/docker/ · infra/scripts/{gates,certify,content,ops,local}/ · .github/workflows/"]
+    OPS["Delivery + operations<br/>infra/docker/{app,gateway,mongo,sandbox,sql}/ · infra/scripts/{gates,certify,content,ops,local}/ · .github/workflows/"]
     TESTS["Verification<br/>tests/"]
 
     CLIENT -->|"HTTP + cookie session"| EDGE
@@ -41,11 +41,11 @@ flowchart TB
 | Product domain services | `apps/api/src/contexts/{identity,audit,leaderboard,catalog,authoring,contest,submission,judging,game}/` | Nine bounded contexts, each with `controller/`, `dto/`, `service/`, `repository/` and a root `http.ts` facade; legacy service roots are thin facades | `context-no-siblings`, `context-no-composition`, layer tests in `tests/api/architecture-layers.test.ts`, context-shape test in `tests/infra/folder-layout.test.mjs` |
 | Composition / wiring | `apps/api/src/application/codenavi-service.ts`, `apps/api/src/platform/ports.ts` | Composition root and cross-context ports; no context imports another | reachability gate + narrow port tests |
 | Shared kernel | `apps/api/src/platform/`, `apps/api/src/domain/` | Store facade over `platform/store/`, HTTP/error/rate-limit/SMTP helpers, pure rules (`domain/*.cjs`/`constants.ts`) | `platform-leaf`, `domain-pure` |
-| Judge plane | `apps/api/src/executors/algorithm/`, `apps/api/src/executors/pattern/`, `apps/api/src/executors/sql/`, `apps/api/src/executors/sysdesign/`, `packages/judge-algorithm/`, `packages/judge-patterns/`, `packages/judge-sysdesign/`, `workers/sql/` | Track executors, GoJudge/sandbox adapters, pure grading engines, out-of-process Python SQL worker | `executor-no-facade`, `worker-headless`, `workers-leaf`; root executor files are thin facades |
+| Judge plane | `apps/api/src/executors/algorithm/`, `apps/api/src/executors/pattern/`, `apps/api/src/executors/sql/`, `apps/api/src/executors/sysdesign/`, `packages/judge-algorithm/`, `packages/judge-patterns/`, `packages/judge-sysdesign/`, `workers/sql/` | Track executors, GoJudge/sandbox adapters, pure grading engines, layered out-of-process Python SQL worker (`contracts/`, `grading/`, `execution/`, `transport/`, `certification/`, `cli.py`) | `executor-no-facade`, `worker-headless`, `workers-leaf`, `folder-layout` Python layer gate; root executor files are thin facades |
 | Contracts / JSON protocol | `packages/contracts/` | Versioned protocol schema, request parsing, result sanitizers | `packages-no-apps` |
 | Data plane | `apps/api/src/platform/store.ts` + `apps/api/src/platform/store/`, `apps/api/src/contexts/*/repository/` | `MemoryStore`/`MongoStore` implementation split, one owning context per collection | data-ownership gate + `docs/audit/database-inventory.md` parity |
 | Problem bank / content | `content/problems/{algorithms,sql,system-design,design-patterns}/`, `content/game/`, `content/README.md` | 67 problem manifests, references/mutants, campaign manifest and topic verdicts; JSON/Markdown data only, never imported by runtime source | content certify, `content-no-runtime-import`, content data-only test in `tests/infra/folder-layout.test.mjs` |
-| Delivery / operations | `infra/docker/`, `infra/scripts/gates/`, `infra/scripts/certify/`, `infra/scripts/content/`, `infra/scripts/ops/`, `infra/scripts/local/`, `infra/scripts/lib/`, `.github/workflows/ci.yml` | Docker Compose (gateway/web/dispatcher/mongo/sandbox/sql-worker), Caddy, entrypoints; purpose-grouped gates/certification/content/ops/local scripts; CI jobs | `tests/infra/*`, compose static checks, folder-layout script-group test |
+| Delivery / operations | `infra/docker/` (`compose.yaml`, `images.lock.json`, `app/`, `gateway/`, `mongo/`, `sandbox/`, `sql/`), `infra/scripts/{gates,certify,content,ops,local,lib}/`, `.github/workflows/ci.yml` | Docker Compose (gateway/web/dispatcher/mongo/sandbox/sql-worker), service-grouped scripts/Dockerfiles/Caddyfile/entrypoints; purpose-grouped gates/certification/content/ops/local scripts; CI jobs | `tests/infra/*`, compose static checks, folder-layout Docker-reference test |
 | Verification | `tests/algorithm/`, `tests/api/`, `tests/contracts/`, `tests/e2e/`, `tests/infra/`, `tests/patterns/`, `tests/sql/`, `tests/sysdesign/` | Unit, contract, HTTP/Mongo, SQL, browser and structural gates | `npm test`, `npm run test:e2e`, `npm run test:mongo`, `npm run test:sql` |
 
 ## Judge-plane folder contract
@@ -95,6 +95,43 @@ existing imports keep working; `identity/controller/cookie.ts` owns the session-
 identity context. `tests/infra/folder-layout.test.mjs` pins the nine-context set, the root file list,
 and the required layer directories, while `tests/api/architecture-layers.test.ts` pins the facade and
 repository boundaries.
+
+## SQL worker folder contract
+
+`workers/sql/src/codenavi_sql/` (out-of-process Python judge worker) mirrors the judge-plane layering:
+
+```text
+workers/sql/src/codenavi_sql/
+├── cli.py                      # process entrypoint: health, serve, integration, janitor
+├── contracts/                  # shared leaf: payload.py, protocol.py, codec.py, errors.py
+├── grading/comparator.py       # deterministic result comparison
+├── execution/                  # policy.py, executor.py, slots.py
+│   └── drivers/                # common.py, postgresql.py, mysql.py
+├── transport/server.py         # private authenticated HTTP RPC
+└── certification/integration.py # native engine gates and 20-problem validation
+```
+
+Allowed import direction: `contracts` ← `grading` ← `execution` ← `transport`/`certification` ←
+`cli.py`. No modules sit flat at the package root except `cli.py` and `__init__.py`; every
+relative and dynamic `codenavi_sql.*` reference resolves inside the package, pinned by
+`tests/infra/folder-layout.test.mjs`.
+
+## Docker service asset contract
+
+```text
+infra/docker/
+├── compose.yaml                # gateway, web, dispatcher, mongo, sandbox, sql-worker
+├── images.lock.json            # digest-pinned base images
+├── app/                        # Dockerfile.web, web-entrypoint.mjs, dispatcher-health.mjs, mongo-url.mjs
+├── gateway/Caddyfile
+├── mongo/                      # mongo-entrypoint.sh, mongo-init.js
+├── sandbox/                    # Dockerfile.sandbox, sandbox-mount.yaml
+└── sql/sql-entrypoint.py
+```
+
+Every `dockerfile:`, `COPY infra/docker/...`, container `/app/infra/docker/...` path and host bind
+mount in `compose.yaml` is checked against the repository tree by the folder-layout gate, so a moved
+container asset cannot silently break a deployment.
 
 ## Operations script groups (`infra/scripts/`)
 

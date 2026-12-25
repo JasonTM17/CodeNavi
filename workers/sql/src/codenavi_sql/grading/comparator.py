@@ -6,9 +6,9 @@ from dataclasses import dataclass
 from decimal import Decimal, localcontext
 from time import monotonic
 
-from .codec import Cell, Table
-from .contracts import Comparison, Limits
-from .errors import ConfigurationError
+from ..contracts.codec import Cell, Table
+from ..contracts.payload import Comparison, Limits
+from ..contracts.errors import ConfigurationError
 
 
 @dataclass(frozen=True)

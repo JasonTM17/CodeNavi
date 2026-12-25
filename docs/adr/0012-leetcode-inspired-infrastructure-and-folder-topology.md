@@ -121,6 +121,23 @@ with `apps/api/src/domain/validation.cjs`), so content is read as data and never
 source. ADR 0009 enforces that split with the `content-no-runtime-import` boundary rule, and
 `tests/infra/folder-layout.test.mjs` rejects executable files under `content/`.
 
+### 8. Worker layers and container assets follow the same folder discipline
+
+The out-of-process SQL judge worker (`workers/sql/src/codenavi_sql/`) is partitioned into
+`contracts/` (payload, shared protocol, codec, errors), `grading/comparator.py`,
+`execution/` (`policy.py`, `executor.py`, `slots.py`, `drivers/`), `transport/server.py`,
+`certification/integration.py` and the root `cli.py` entrypoint. All relative and dynamic
+`codenavi_sql.*` imports resolve inside the package, and `tests/infra/folder-layout.test.mjs`
+enforces the layer direction (`contracts` ← `grading` ← `execution` ← `transport`/`certification` ←
+`cli.py`) and rejects new flat modules.
+
+Docker assets are grouped per service under `infra/docker/`: `compose.yaml` and
+`images.lock.json` stay at the root, while `app/` (web image, entrypoints, dispatcher healthcheck,
+Mongo URL helper), `gateway/Caddyfile`, `mongo/` (entrypoint/init), `sandbox/` (Dockerfile and
+mount config) and `sql/` (worker entrypoint) hold the rest. The same gate resolves every
+`dockerfile:`, `COPY infra/docker/...`, container `/app/infra/docker/...` path and compose bind
+mount, so a moved asset fails the build instead of a deployment.
+
 ## Consequences
 
 - A new judge track adds one folder under `apps/api/src/executors/<track>/` plus a thin root facade
@@ -138,4 +155,5 @@ source. ADR 0009 enforces that split with the `content-no-runtime-import` bounda
 - `npm run test:sql`, `npm run content:certify`, `npm run test:sysdesign:golden`
 - `npm run test:e2e`, `npm run test:mongo`
 - `node --test tests/infra/folder-layout.test.mjs` (also part of `npm test`): platform zones,
-  judge-plane facades, nine-context shape, script groups, data-only content and pinned CI
+  judge-plane facades, nine-context shape, SQL worker Python layers, Docker service assets,
+  script groups, data-only content, compose path resolution and pinned CI

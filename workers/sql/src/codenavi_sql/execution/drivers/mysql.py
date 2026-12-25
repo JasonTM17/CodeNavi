@@ -8,9 +8,9 @@ from importlib.metadata import version
 import pymysql
 from pymysql.constants import CLIENT, FIELD_TYPE
 
-from ..codec import collect, driver_cell, Table
-from ..contracts import Column, SqlSpec
-from ..errors import JudgeError
+from ...contracts.codec import collect, driver_cell, Table
+from ...contracts.payload import Column, SqlSpec
+from ...contracts.errors import JudgeError
 from ..slots import Slot
 from .common import final_socket_ready, guarded, wait_ready
 

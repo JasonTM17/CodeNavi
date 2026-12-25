@@ -40,9 +40,9 @@ Bốn trụ cột còn được gói trong một **lớp game campaign** (`/code
 | `packages/judge-algorithm/` | Typed codecs, harness generators 4 ngôn ngữ, trusted checker (`@codenavi/algorithm`) |
 | `packages/judge-sysdesign/` | Simulator Crash Lab xác định, 17-component catalog, validator & star grader (`@codenavi/sysdesign`) |
 | `packages/judge-patterns/` | Bộ phân tích cấu trúc 4 ngôn ngữ, harness 3 pha + OCP probe, executor (`@codenavi/patterns`) |
-| `workers/sql/` | **Worker ngoài tiến trình** — SQL parser (`sqlglot`), PostgreSQL/MySQL drivers, comparator, Docker slot lifecycle |
+| `workers/sql/` | **Worker ngoài tiến trình** chia lớp `contracts/` · `grading/` · `execution/` (gồm `drivers/`) · `transport/` · `certification/` + `cli.py`; SQL parser (`sqlglot`), PostgreSQL/MySQL drivers, comparator, Docker slot lifecycle |
 | `content/problems/` | Bộ **67 bài** dữ liệu thuần (JSON/Markdown): 20 `algorithms/` + 20 `sql/` + 12 `system-design/` + 15 `design-patterns/`; công cụ tác giả ở `infra/scripts/content/`, xem `content/README.md` |
-| `infra/` | Docker Compose, Dockerfiles, Caddyfile, digest locks (`infra/docker/`); scripts chia nhóm trong `infra/scripts/{gates,certify,content,ops,local,lib}/`; CI read-only trong `.github/workflows/ci.yml` (checks · browser · mongo); xem `infra/README.md` |
+| `infra/` | Docker Compose + digest locks và asset theo service (`infra/docker/{app,gateway,mongo,sandbox,sql}/`); scripts chia nhóm trong `infra/scripts/{gates,certify,content,ops,local,lib}/`; CI read-only trong `.github/workflows/ci.yml` (checks · browser · mongo); xem `infra/README.md` |
 | `tests/` | Unit, contract, API HTTP/Mongo integration (`tests/api/`), SQL tests và Chromium E2E (`tests/e2e/browser-check.mjs`) |
 | `docs/` | Kiến trúc hệ thống, ADRs, API/engine/contest contracts và hướng dẫn triển khai |
 

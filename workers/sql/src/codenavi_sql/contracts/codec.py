@@ -9,7 +9,7 @@ import math
 import re
 from typing import Any, Iterable
 
-from .contracts import Column, Limits, SEMANTIC_TYPES, strict_keys
+from .payload import Column, Limits, SEMANTIC_TYPES, strict_keys
 from .errors import ConfigurationError, JudgeError, OutputLimit
 
 Cell = tuple[str, Any]

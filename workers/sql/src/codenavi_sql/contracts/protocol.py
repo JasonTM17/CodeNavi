@@ -8,7 +8,7 @@ import re
 
 from .errors import ConfigurationError
 
-DEFAULT_SCHEMA = Path(__file__).resolve().parents[4] / "packages/contracts/schema/protocol-v1.schema.json"
+DEFAULT_SCHEMA = Path(__file__).resolve().parents[5] / "packages/contracts/schema/protocol-v1.schema.json"
 SCHEMA_PATH = Path(os.environ.get("CODENAVI_CONTRACT_SCHEMA", str(DEFAULT_SCHEMA)))
 SCHEMA = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
 CONTRACT_VERSION = SCHEMA["properties"]["contractVersion"]["const"]

@@ -5,10 +5,10 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from codenavi_sql.slots import Slot, SlotConfig
-import codenavi_sql.drivers.common as common
-import codenavi_sql.drivers.mysql as mysql
-import codenavi_sql.drivers.postgresql as postgresql
+from codenavi_sql.execution.slots import Slot, SlotConfig
+import codenavi_sql.execution.drivers.common as common
+import codenavi_sql.execution.drivers.mysql as mysql
+import codenavi_sql.execution.drivers.postgresql as postgresql
 
 
 class SlotMountTests(unittest.TestCase):

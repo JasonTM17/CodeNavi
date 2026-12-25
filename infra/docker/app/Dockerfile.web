@@ -18,4 +18,4 @@ RUN mkdir -p /data/codenavi && chown -R node:node /data/codenavi
 USER node
 ENV NODE_ENV=production CODENAVI_DATA_DIR=/data/codenavi PORT=8888 HOST=0.0.0.0
 EXPOSE 8888
-ENTRYPOINT ["node", "/app/infra/docker/web-entrypoint.mjs"]
+ENTRYPOINT ["node", "/app/infra/docker/app/web-entrypoint.mjs"]

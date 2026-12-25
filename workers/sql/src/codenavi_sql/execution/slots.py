@@ -17,7 +17,7 @@ import tempfile
 import time
 import uuid
 
-from .errors import ConfigurationError, JudgeError
+from ..contracts.errors import ConfigurationError, JudgeError
 
 PINNED_IMAGE = re.compile(r"[a-zA-Z0-9./:_-]+@sha256:[a-f0-9]{64}\Z")
 SLOT_NAME = re.compile(r"[a-f0-9]{32}\Z")

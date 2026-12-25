@@ -4,7 +4,7 @@ import threading
 import time
 from typing import Callable, TypeVar
 
-from ..errors import JudgeError
+from ...contracts.errors import JudgeError
 from ..slots import Slot
 
 T = TypeVar("T")

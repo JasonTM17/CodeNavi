@@ -81,7 +81,7 @@ const dirs = readdirSync(TRACK, { withFileTypes: true })
 
 const vectors = dirs.filter((dir) => existsSync(join(dir, 'problem.json'))).map(vectorFor);
 const next = `${JSON.stringify({ contractVersion: 1, generator: 'infra/scripts/certify/golden-vectors.mjs', vectors }, null, 2)}\n`;
-const previous = existsSync(OUT) ? readFileSync(OUT, 'utf8') : '';
+const previous = existsSync(OUT) ? readFileSync(OUT, 'utf8').replace(/\r\n/g, '\n') : '';
 
 if (previous && previous !== next) {
     if (!UPDATE) {
