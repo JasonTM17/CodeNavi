@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { readRuntimeConfig } from '../../apps/api/src/bootstrap/runtime-config.ts';
+import { readRuntimeConfig } from '../../apps/api/src/bootstrap/config/runtime-config.ts';
 
 function bootEnv(overrides: Record<string, string>) {
     const env: Record<string, string> = { ...process.env } as Record<string, string>;

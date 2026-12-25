@@ -1,8 +1,8 @@
 import { createApp } from './app.ts';
 import { MemoryStore, MongoStore } from './platform/store.ts';
-import { judgeServiceOptions, readRuntimeConfig } from './bootstrap/runtime-config.ts';
-import { MetricsRegistry, StructuredLogger } from './platform/observability.ts';
-import { parseSmtpUrl, sendMail } from './platform/smtp-mailer.ts';
+import { judgeServiceOptions, readRuntimeConfig } from './bootstrap/config/runtime-config.ts';
+import { MetricsRegistry, StructuredLogger } from './platform/observability/index.ts';
+import { parseSmtpUrl, sendMail } from './platform/messaging/smtp-mailer.ts';
 
 const config = readRuntimeConfig();
 const logger = new StructuredLogger({ service: 'codenavi-api', role: config.role });

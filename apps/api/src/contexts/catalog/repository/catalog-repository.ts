@@ -1,4 +1,4 @@
-import type { ProblemReadPort } from '../../../platform/ports.ts';
+import type { ProblemReadPort } from '../../../platform/contracts/ports.ts';
 import type { CollectionLike, Store } from '../../../platform/store.ts';
 
 /** Persistence gateway for the collections owned by the catalog context. */

@@ -9,7 +9,7 @@ import {
     PatternSandboxCleanupError,
     PatternSandboxExecutionError,
 } from '@codenavi/patterns';
-import type { ExecutorRegistryPort } from '../../platform/ports.ts';
+import type { ExecutorRegistryPort } from '../../platform/contracts/ports.ts';
 
 export {
     createPatternExecutor,

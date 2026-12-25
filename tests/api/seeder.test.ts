@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { MemoryStore } from '../../apps/api/src/platform/store.ts';
 import { CodeNaviService } from '../../apps/api/src/application/codenavi-service.ts';
 import { registerSysDesignExecutor } from '../../apps/api/src/executors/sysdesign-executor.ts';
-import { loadCatalogManifests, seedDevCatalog } from '../../apps/api/src/bootstrap/problem-seeder.ts';
+import { loadCatalogManifests, seedDevCatalog } from '../../apps/api/src/bootstrap/content/problem-seeder.ts';
 
 const problemsDir = resolve(import.meta.dirname, '../../content/problems');
 const require = createRequire(import.meta.url);

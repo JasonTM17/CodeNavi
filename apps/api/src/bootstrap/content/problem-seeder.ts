@@ -3,10 +3,10 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { CONTRACT_VERSION } from '@codenavi/contracts';
-import type { CodeNaviService } from '../application/codenavi-service.ts';
+import type { CodeNaviService } from '../../application/codenavi-service.ts';
 
 const require = createRequire(import.meta.url);
-const domain = require('../domain/validation.cjs');
+const domain = require('../../domain/validation.cjs');
 
 export interface CatalogEntry {
     problemId: number;

@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 import { COMPONENT_CATALOG, simulateArchitecture } from '@codenavi/sysdesign';
 import type { Purpose, SystemDesignSpec } from '@codenavi/sysdesign';
-import type { ExecutorRegistryPort } from '../../platform/ports.ts';
+import type { ExecutorRegistryPort } from '../../platform/contracts/ports.ts';
 
 const require = createRequire(import.meta.url);
 const contracts = require('../../../../../packages/contracts/index.cjs');

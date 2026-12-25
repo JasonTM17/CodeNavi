@@ -10,7 +10,7 @@ flowchart TD
     App --> Transport["transport/api-context.ts: session, CSRF, rate, first-match routing"]
     Transport --> Core["CodeNaviService (composition root)"]
     Core --> Ctx["contexts/: identity, audit, leaderboard, catalog, authoring, contest, submission, judging, game"]
-    Ctx --> Ports["platform/ports.ts (seams cross-context)"]
+    Ctx --> Ports["platform/contracts/ports.ts (seams cross-context)"]
     Core --> Store["Store: MemoryStore dev | MongoStore prod (platform/store/)"]
     Core --> Executors["executors/: algorithm, sql, sysdesign, pattern"]
     Store --> Mongo["MongoDB collections"]
@@ -18,7 +18,7 @@ flowchart TD
 
 - HTTP server là `node:http`, không framework; frontend là ESM tĩnh.
 - Session cookie `codenavi_sid` là server-side session, HttpOnly, SameSite=Lax, Secure theo cấu hình production.
-- `CodeNaviService` (`application/codenavi-service.ts`) là composition root: nối dây **chín** bounded contexts trong `contexts/`, không còn giữ logic đơn trách nhiệm. Cross-context đi qua `platform/ports.ts`.
+- `CodeNaviService` (`application/codenavi-service.ts`) là composition root: nối dây **chín** bounded contexts trong `contexts/`, không còn giữ logic đơn trách nhiệm. Cross-context đi qua `platform/contracts/ports.ts`.
 - Capability registry dùng chung qua Mongo (`codenavi.executor.capabilities`, lease 10 s + heartbeat 2 s), nên API và worker khác tiến trình thấy cùng capability set. Topology mặc định vẫn gộp API + trusted dispatcher một process (`worker: true`); phần còn thiếu để split không còn là primitive mà là bằng chứng vận hành (xem [architecture-current.md](architecture-current.md)).
 - Admission quota không còn counters process-local: quota check và durable operation insert được serialize qua singleton lease lock `codenavi.admission.locks/admission:global`. Lock này có renewal/fencing nhưng vẫn là coarse lease lock, không phải high-throughput distributed ledger.
 - Queue claim dùng atomic `findOneAndUpdate`, priority trước rồi FIFO. Execution dùng generation/attempt/lease/sequence fencing và finalization idempotent.
@@ -33,16 +33,24 @@ apps/
     src/
       app.ts / main.ts / worker.ts   # entrypoint của role all|http|worker
       application/                   # composition root duy nhất nối contexts + ports
-      bootstrap/                     # runtime-config, judge-runtime, seeder
+      bootstrap/
+        config/runtime-config.ts     # một env parser cho mọi role
+        content/{campaign-catalog,problem-seeder}.ts
+        judge/judge-runtime.ts       # một executor roster + runtime drainable
       contexts/<context>/            # 9 bounded contexts: controller/ dto/ service/ repository/
       executors/
         algorithm/ pattern/ sql/ sysdesign/   # adapter theo track + facade *-executor.ts ở root
       platform/
-        ports.ts                     # interface cross-context
-        stores: store.ts (facade) -> store/{types,query,memory-store,mongo-store}.ts
-        http.ts, rate-limit.ts, execution-spec.ts, ...
+        contracts/{errors,ports}.ts  # error contract + cross-context ports
+        execution/{execution-spec,grading-ids}.ts
+        http/{request,response,rate-limit}.ts
+        messaging/smtp-mailer.ts
+        observability/{index,routing,logger,metrics}.ts
+        store.ts (facade) -> store/{types,query,memory-store,mongo-store}.ts
       domain/                        # pure rules (no I/O)
-      transport/                     # ApiContext contract
+      transport/
+        api-context.ts               # ApiContext contract + router
+        openapi.ts                   # facade -> openapi/{helpers,components,<domain>}.ts
   web/
     src/
       core/                          # hạ tầng trình duyệt: state/ i18n/ ui/ http/ interactions/

@@ -2,9 +2,10 @@ import { createRequire } from 'node:module';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { AuthUser } from '../domain/constants.ts';
 import type { CodeNaviService } from '../application/codenavi-service.ts';
-import type { IdentityPort, OidcPort } from '../platform/ports.ts';
-import type { RateLimiter } from '../platform/rate-limit.ts';
-import { positiveInt, readJsonBody as readBody, sendError, sendJson as writeJson } from '../platform/http.ts';
+import type { IdentityPort, OidcPort } from '../platform/contracts/ports.ts';
+import type { RateLimiter } from '../platform/http/rate-limit.ts';
+import { positiveInt, readJsonBody as readBody } from '../platform/http/request.ts';
+import { sendError, sendJson as writeJson } from '../platform/http/response.ts';
 import { buildOpenApiDocument } from './openapi.ts';
 
 const require = createRequire(import.meta.url);

@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-import { positiveInt } from '../../../platform/http.ts';
+import { positiveInt } from '../../../platform/http/request.ts';
 
 const require = createRequire(import.meta.url);
 const domain = require('../../../domain/validation.cjs');

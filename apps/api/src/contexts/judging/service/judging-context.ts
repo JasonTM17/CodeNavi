@@ -2,9 +2,9 @@ import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { CONTRACT_VERSION, ContractError, sanitizeDesignPatternPreview, sanitizeSystemDesignPreview } from '@codenavi/contracts';
 import type { Store } from '../../../platform/store.ts';
-import type { AuthoringPort, Executor } from '../../../platform/ports.ts';
-import { buildExecutionSpec } from '../../../platform/execution-spec.ts';
-import { controllerKey } from '../../../platform/grading-ids.ts';
+import type { AuthoringPort, Executor } from '../../../platform/contracts/ports.ts';
+import { buildExecutionSpec } from '../../../platform/execution/execution-spec.ts';
+import { controllerKey } from '../../../platform/execution/grading-ids.ts';
 import { JudgingRepository } from '../repository/judging-repository.ts';
 import type { FinalizeOutcome, JudgingRecordStore } from '../repository/judging-record-store.ts';
 

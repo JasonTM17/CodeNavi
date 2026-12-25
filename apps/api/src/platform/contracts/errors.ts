@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const domain = require('../domain/validation.cjs');
+const domain = require('../../domain/validation.cjs');
 
 /**
  * The shared typed error contract. It wraps the domain module's

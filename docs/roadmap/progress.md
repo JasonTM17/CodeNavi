@@ -22,7 +22,7 @@ no CI on a pushed exact SHA, no staging deploy, no Linux/production backup-resto
 | Inventory-doc gate | VERIFIED | fourth assertion of the same script: `Inventory-doc gate passed: 22 rows in docs/audit/database-inventory.md agree with DATA_OWNERSHIP owner for owner.` The published table now carries an `Owning context` column and is compared row by row against the enforced inventory — a missing row, a renamed section, a duplicated row, a doc-only collection and a doc that names a different owner each fail `npm run check` and are each covered by a synthetic red case |
 | Rule-doc gate | VERIFIED | fifth assertion: `Rule-doc gate passed: 15 rule rows in docs/adr/0009-modular-monolith-service-boundaries.md match the enforced rules one for one.` It found real drift the moment it was written — the ADR table still listed 13 rules after `bootstrap-no-transport` and `worker-headless` were added, so two enforced contracts were unpublished. Both rows are in the table now |
 | Reachability gate | VERIFIED | second half of `infra/scripts/gates/boundaries.mjs`, run by `npm run check`: `Reachability gate passed: 41 API modules, every one reachable from a production entrypoint except 0 tracked orphan(s).` It fails three ways — an unlisted unreachable module, a tracked orphan that no longer matches the tree, and an inventory entry that skips its reason or removal condition. The four pre-standalone contest modules it used to list (`contest-service`, `project`, `routes`, `types`) are gone: their 32 proven properties were ported onto the wired path as 36 cases in `tests/api/contest-projection.test.ts`, and the owner decision recorded in ADR 0009 was taken on 2026-12-08 |
-| Process roles | VERIFIED | `CODENAVI_ROLE=http\|worker\|all` parsed once in `apps/api/src/bootstrap/runtime-config.ts`; `main.ts` refuses to boot as `worker`, `worker.ts` boots headless (TCP probe on its port: `refused`) and advertises 9 executors; the judging tier needs no `CODENAVI_SESSION_SECRET` |
+| Process roles | VERIFIED | `CODENAVI_ROLE=http\|worker\|all` parsed once in `apps/api/src/bootstrap/config/runtime-config.ts`; `main.ts` refuses to boot as `worker`, `worker.ts` boots headless (TCP probe on its port: `refused`) and advertises 9 executors; the judging tier needs no `CODENAVI_SESSION_SECRET` |
 | Cross-process judging | VERIFIED | `tests/api/role-split.integration.ts` (also `npm run test:split`): a web-only process that registers zero executors accepts `POST /runs` and the separate `worker.ts` process finalizes it over shared MongoDB — `CROSS_PROCESS_JUDGE_PASS record=6b17af43d2fe12752a6211b8 latencyMs=3025`, inside the 5 s reconcile bound, verdict `WA` matching the monolith. Killing the judging tier then yields `CROSS_PROCESS_FAILCLOSED_PASS`: the capability row stops being usable once its lease expires, the catalog still answers `200` with 67 problems, and a new run is refused `503 CAPABILITY_UNAVAILABLE` instead of queueing invisibly |
 | Deployment split | PARTIAL | `infra/docker/compose.yaml` now carries a `dispatcher` service (`profiles: [split]`, same anchored image, `database` + `control` networks only, no `session_key`, heartbeat healthcheck); `docker compose --profile split config` renders clean. Both shipped deployment scripts are inside the `node --check` sweep over `infra/` that `npm run check` runs, and the fields the healthcheck probes (`instanceId`, `lastHeartbeatAt`) are the ones written at `apps/api/src/contexts/judging/service/judging-context.ts:223`. No live `up -d` of the split topology has been run, so the healthcheck has never executed inside a container |
 | SQL worker tests | VERIFIED | `npm run test:sql` exit 0 |
@@ -34,8 +34,8 @@ Structural outcome: `apps/api` is a modular monolith with eight bounded contexts
 context-to-context import; the last layering violations were closed by naming ports
 (`IdentityPort`, `ExecutorRegistryPort`, `ContestCorePort`) instead of allowlisting them.
 Extraction is now a directory move per `docs/adr/0009-modular-monolith-service-boundaries.md`, and
-the move has been rehearsed rather than asserted: `bootstrap/runtime-config.ts` parses every role
-from one place, `bootstrap/judge-runtime.ts` owns one executor roster, `apps/api/src/worker.ts` runs
+the move has been rehearsed rather than asserted: `bootstrap/config/runtime-config.ts` parses every role
+from one place, `bootstrap/judge/judge-runtime.ts` owns one executor roster, `apps/api/src/worker.ts` runs
 the judging tier with no listener and no signing secret, and `compose.yaml` ships it as the
 `dispatcher` service.
 
@@ -46,7 +46,7 @@ Two defects found while proving that split, both invisible in a single process:
   empty. A worker-only container would have crash-looped in production while every in-process test
   stayed green. Fixed with an explicit keep-alive anchor cleared on shutdown, plus an assertion that
   the tier is still alive three seconds after it reports ready.
-- `bootstrap/problem-seeder.ts` derived runtime certificates from `service.capabilities`, which is
+- `bootstrap/content/problem-seeder.ts` derived runtime certificates from `service.capabilities`, which is
   this process's local roster. A web-only tier therefore published 67 revisions whose certificate
   named no runtime, and `certificateValidForRuntime` rejected every submission with
   `CAPABILITY_UNAVAILABLE` — the admission path already honoured the shared registry, so the failure

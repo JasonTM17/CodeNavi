@@ -74,7 +74,7 @@ flowchart LR
 | `http` | yes | required | no | no | yes, certified from the registry |
 | `worker` | none | never read | yes | yes | no |
 
-The single composition seam is `bootstrap/runtime-config.ts` (env → role), `bootstrap/judge-runtime.ts`
+The single composition seam is `bootstrap/config/runtime-config.ts` (env → role), `bootstrap/judge/judge-runtime.ts`
 (one executor roster, drainable) and the shared registry the admission path already trusts. The judging
 tier carries no port and no signing key, which is the privilege difference that makes the future
 extraction worth doing.
@@ -134,7 +134,7 @@ read ports (`SubmissionRecordReadPort`, `ProblemReadPort`) whose named query met
 live in the owning submission/catalog repositories; the contexts never receive raw `records` or
 `problems` collections. Staff rejudge authorization is enforced inside the submission use case through
 an explicit `RejudgeActor` capability (a bare uid is rejected), and shared typed errors in
-`platform/errors.ts` wrap the domain `CodeNaviError` so every context keeps one error contract.
+`platform/contracts/errors.ts` wrap the domain `CodeNaviError` so every context keeps one error contract.
 `platform/store.ts` is a façade over the partitioned `platform/store/` kernel
 (`types`/`query`/`memory-store`/`mongo-store`), and the judge adapters are partitioned by track under
 `apps/api/src/executors/{algorithm,pattern,sql,sysdesign}/executor.ts`; the root `*-executor.ts`
@@ -159,13 +159,17 @@ The browser app uses route-level `apps/web/src/features/` views plus shared sibl
 rules). Web feature names are UI slices, not a claimed one-to-one name mapping with API bounded
 contexts. System Design separates pure catalog/diagnosis/label/topology rules under
 \n
-The shared kernel is partitioned the same way: `apps/api/src/platform/store.ts` is a thin public
-facade over `platform/store/` — `types.ts` (Cursor/Collection/Store contracts), `query.ts` (pure
-MemoryStore filter/projection helpers, including catalog tag matching), `memory-store.ts` (dev/test
-in-process implementation) and `mongo-store.ts` (production driver + catalog aggregation). Consumers
-and tests keep importing `platform/store.ts`, while each implementation has a single, reviewable
-home. See ADR 0009's 2026-12-24 folder-partition amendment and ADR 0011 for the System Design engine
-capability envelope (version `codenavi-sysdesign/2`).
+The shared kernel is partitioned by concern: `platform/contracts/` (errors and cross-context ports),
+`platform/execution/` (execution-spec, grading-ids), `platform/http/` (request, response, rate-limit),
+`platform/messaging/` (SMTP), `platform/observability/` (routing, logger, metrics, index) and the
+`platform/store.ts` facade over `platform/store/` (`types.ts` Cursor/Collection/Store contracts,
+`query.ts` pure MemoryStore filter/projection helpers including catalog tag matching, `memory-store.ts`
+dev/test implementation and `mongo-store.ts` production driver + catalog aggregation). Consumers and
+tests keep importing `platform/store.ts`, while each implementation has a single, reviewable home.
+Startup concerns live under `bootstrap/{config,content,judge}/`; the HTTP contract router lives in
+`transport/api-context.ts` and `transport/openapi.ts` is a thin facade over per-domain modules in
+`transport/openapi/`. See ADR 0009's folder-partition amendments, ADR 0011 for the System Design
+engine capability envelope (version `codenavi-sysdesign/2`) and ADR 0012 for the full folder map.
 
 Styles follow the same ownership rule: `apps/web/src/styles/design-system/` separates primitive
 tokens, themes, base/accessibility, shared components, feature rules and responsive rules. The four
@@ -185,7 +189,7 @@ link.
   not a live multi-container production certification.
 - **Extractable boundaries, gated**: no context imports another context, the composition
   root, or a sibling feature's internals; cross-context calls go through interfaces in
-  `platform/ports.ts` wired by `application/`. Enforced by `npm run check`, in three halves —
+  `platform/contracts/ports.ts` wired by `application/`. Enforced by `npm run check`, in three halves —
   import direction (16 rules), reachability (every module under `apps/api/src` must be
   importable from `app.ts`/`main.ts`/`worker.ts`) and datastore ownership. The reachability half
   now reports zero tracked orphans: the four pre-standalone contest modules it used to name

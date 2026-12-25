@@ -6,7 +6,7 @@ import {
     recordDetailDto,
     rejudgeRequestDto,
 } from '../dto/submission-dto.ts';
-import { positiveInt } from '../../../platform/http.ts';
+import { positiveInt } from '../../../platform/http/request.ts';
 import type { RejudgeActor } from '../service/submission-context.ts';
 
 const RECORD = /^\/submissions\/([^/]+)$/;

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { createApp } from '../../apps/api/src/app.ts';
-import { readRuntimeConfig } from '../../apps/api/src/bootstrap/runtime-config.ts';
+import { readRuntimeConfig } from '../../apps/api/src/bootstrap/config/runtime-config.ts';
 import { CodeNaviService } from '../../apps/api/src/application/codenavi-service.ts';
 import { MemoryStore } from '../../apps/api/src/platform/store.ts';
 import {
@@ -10,7 +10,7 @@ import {
     StructuredLogger,
     normalizeRouteTemplate,
     resolveRequestId,
-} from '../../apps/api/src/platform/observability.ts';
+} from '../../apps/api/src/platform/observability/index.ts';
 
 const require = createRequire(import.meta.url);
 const domain = require('../../apps/api/src/domain/validation.cjs');

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import type { AuthUser } from '../../../domain/constants.ts';
-import type { SubmissionRecordReadPort } from '../../../platform/ports.ts';
+import type { SubmissionRecordReadPort } from '../../../platform/contracts/ports.ts';
 import type { Store } from '../../../platform/store.ts';
 import { ContestRepository } from '../repository/contest-repository.ts';
 

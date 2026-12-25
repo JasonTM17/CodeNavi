@@ -1,19 +1,14 @@
 import { createRequire } from 'node:module';
 import { readFile } from 'node:fs/promises';
-import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { ServerResponse } from 'node:http';
 import { extname } from 'node:path';
 import { ContractError } from '@codenavi/contracts';
-import { fail, isDomainError } from './errors.ts';
+import { isDomainError } from '../contracts/errors.ts';
 
 const require = createRequire(import.meta.url);
-const domain = require('../domain/validation.cjs');
+const domain = require('../../domain/validation.cjs');
 
-/**
- * Transport primitives shared by every context's HTTP surface. Nothing here
- * knows about a business context: a lifted service reuses these helpers and
- * swaps in its own route module.
- */
-
+/** Outbound HTTP response, error envelope and static-file primitives. */
 export const MIME_TYPES: Record<string, string> = {
     '.html': 'text/html; charset=utf-8',
     '.css': 'text/css; charset=utf-8',
@@ -22,47 +17,6 @@ export const MIME_TYPES: Record<string, string> = {
     '.json': 'application/json; charset=utf-8',
     '.svg': 'image/svg+xml',
 };
-
-export function parseCookies(header?: string): Record<string, string> {
-    const cookies: Record<string, string> = {};
-    if (!header) return cookies;
-    for (const part of header.split(';')) {
-        const idx = part.indexOf('=');
-        if (idx <= 0) continue;
-        const key = part.slice(0, idx).trim();
-        const val = part.slice(idx + 1).trim();
-        try {
-            cookies[key] = decodeURIComponent(val);
-        } catch {
-            cookies[key] = val;
-        }
-    }
-    return cookies;
-}
-
-export async function readJsonBody(req: IncomingMessage, maxBytes: number): Promise<any> {
-    const chunks: Buffer[] = [];
-    let total = 0;
-    for await (const chunk of req) {
-        const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-        total += buf.byteLength;
-        if (total > maxBytes) fail('PAYLOAD_TOO_LARGE', 413);
-        chunks.push(buf);
-    }
-    const text = Buffer.concat(chunks).toString('utf8');
-    if (!text.trim()) return {};
-    try {
-        return JSON.parse(text);
-    } catch {
-        fail('INVALID_JSON', 400);
-    }
-}
-
-export function positiveInt(value: unknown, name: string): number {
-    const n = Number(value);
-    if (!Number.isSafeInteger(n) || n < 1) fail(`INVALID_${name}`, 400);
-    return n;
-}
 
 export function sendJson(res: ServerResponse, status: number, body: unknown, extraHeaders: Record<string, string> = {}) {
     const encoded = domain.apiJson(body);

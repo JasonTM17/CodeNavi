@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { CampaignLevel, CampaignManifest } from '../platform/ports.ts';
+import type { CampaignLevel, CampaignManifest } from '../../platform/contracts/ports.ts';
 
 const CAMPAIGN_TRACKS = [
     { dir: 'system-design', key: 'world', pillar: 'system_design' },

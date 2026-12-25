@@ -8,7 +8,7 @@ import type {
     PipelinePort,
     ProblemReadPort,
     SubmissionRecordReadPort,
-} from '../platform/ports.ts';
+} from '../platform/contracts/ports.ts';
 import { AuditService } from '../contexts/audit/service/audit-service.ts';
 import { CatalogService } from '../contexts/catalog/service/catalog-service.ts';
 import { AuthoringContext } from '../contexts/authoring/service/authoring-context.ts';
@@ -17,7 +17,7 @@ import { JudgingContext } from '../contexts/judging/service/judging-context.ts';
 import { LeaderboardService } from '../contexts/leaderboard/service/leaderboard-service.ts';
 import { ContestContext } from '../contexts/contest/service/contest-context.ts';
 import { GameContext } from '../contexts/game/service/game-context.ts';
-import { campaignFromCatalogs } from '../bootstrap/campaign-catalog.ts';
+import { campaignFromCatalogs } from '../bootstrap/content/campaign-catalog.ts';
 
 export interface CoreTelemetry {
     onAdmission?: (event: { outcome: AdmissionOutcome; purpose: 'run' | 'submit' }) => void;

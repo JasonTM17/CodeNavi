@@ -7,7 +7,7 @@ import { SessionRepository } from '../repository/session-repository.ts';
 import { EmailVerificationTokenRepository, PasswordResetTokenRepository } from '../repository/token-repository.ts';
 import { UserRepository } from '../repository/user-repository.ts';
 import { adminUserListDto } from '../dto/identity-dto.ts';
-import { fail } from '../../../platform/errors.ts';
+import { fail } from '../../../platform/contracts/errors.ts';
 
 const scrypt = promisify(scryptCallback);
 const USERNAME_PATTERN = /^[a-z0-9][a-z0-9._-]{2,31}$/;

@@ -31,7 +31,7 @@ test('standalone backend server writes pre-serialized Buffer from domain.apiJson
     // The single JSON writer now lives in the transport layer so every context
     // route shares it. Assert both halves: the writer emits the pre-serialized
     // buffer, and nothing on the HTTP surface re-encodes a body itself.
-    const httpSource = readFileSync('apps/api/src/platform/http.ts', 'utf8');
+    const httpSource = readFileSync('apps/api/src/platform/http/response.ts', 'utf8');
     assert.match(httpSource, /const encoded = domain\.apiJson\(body\);[\s\S]*res\.end\(encoded\);/);
 
     const surface = [

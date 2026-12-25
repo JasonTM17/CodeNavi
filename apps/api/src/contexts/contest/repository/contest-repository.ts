@@ -1,4 +1,4 @@
-import type { SubmissionRecordReadPort } from '../../../platform/ports.ts';
+import type { SubmissionRecordReadPort } from '../../../platform/contracts/ports.ts';
 import type { CollectionLike, Store } from '../../../platform/store.ts';
 
 /**

@@ -1,5 +1,5 @@
-import type { AuthUser } from '../domain/constants.ts';
-import type { CollectionLike, Store } from './store.ts';
+import type { AuthUser } from '../../domain/constants.ts';
+import type { CollectionLike, Store } from '../store.ts';
 
 /**
  * Shared kernel ports: the contracts every bounded context may depend on

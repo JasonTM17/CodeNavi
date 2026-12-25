@@ -1,5 +1,5 @@
 import type { CollectionLike, Store } from '../../../platform/store.ts';
-import type { CampaignManifest, SubmissionRecordReadPort } from '../../../platform/ports.ts';
+import type { CampaignManifest, SubmissionRecordReadPort } from '../../../platform/contracts/ports.ts';
 
 const CAMPAIGN_PILLARS = ['system_design', 'design_pattern'];
 const MAX_RECORDS_SCANNED = 5000;

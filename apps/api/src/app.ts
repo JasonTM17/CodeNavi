@@ -4,12 +4,13 @@ import { buildUser, type AuthUser } from './domain/constants.ts';
 import { MemoryStore, type Store } from './platform/store.ts';
 import { CodeNaviService } from './application/codenavi-service.ts';
 import { AuthService } from './contexts/identity/service/auth-service.ts';
-import { registerJudgeRoster } from './bootstrap/judge-runtime.ts';
+import { registerJudgeRoster } from './bootstrap/judge/judge-runtime.ts';
 import type { AlgorithmPluginConfig } from './executors/algorithm-executor.ts';
 import type { PatternPluginConfig } from './executors/pattern-executor.ts';
 import type { SqlConfig } from './executors/sql-executor.ts';
-import { ROSTER_GRACE_MS, seedDevCatalog } from './bootstrap/problem-seeder.ts';
-import { parseCookies, sendJson, serveStaticFile, staticSecurityHeaders } from './platform/http.ts';
+import { ROSTER_GRACE_MS, seedDevCatalog } from './bootstrap/content/problem-seeder.ts';
+import { parseCookies } from './platform/http/request.ts';
+import { sendJson, serveStaticFile, staticSecurityHeaders } from './platform/http/response.ts';
 import {
     MetricsRegistry,
     StructuredLogger,
@@ -18,8 +19,8 @@ import {
     resolveRequestId,
     sanitizeMetricCode,
     verifyMetricsAuth,
-} from './platform/observability.ts';
-import { MongoSlidingRateLimiter, RATE_LIMIT_COLLECTION, SlidingRateLimiter } from './platform/rate-limit.ts';
+} from './platform/observability/index.ts';
+import { MongoSlidingRateLimiter, RATE_LIMIT_COLLECTION, SlidingRateLimiter } from './platform/http/rate-limit.ts';
 import { OidcService, type OidcProviderConfig } from './contexts/identity/service/oidc-service.ts';
 import { API_BASE_PATH, createApiRouter, type ApiSession } from './transport/api-context.ts';
 import { createSessionCookie } from './contexts/identity/controller/cookie.ts';
@@ -72,7 +73,7 @@ export interface AppOptions {
 
 // Re-exported so the transport extraction stays backwards compatible with the
 // established `app.ts` import path used by the hardening tests.
-export { SlidingRateLimiter } from './platform/rate-limit.ts';
+export { SlidingRateLimiter } from './platform/http/rate-limit.ts';
 export type { ApiRouteHandler, ApiContext } from './transport/api-context.ts';
 
 /**

@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import type { ExecutorRegistryPort } from '../../platform/ports.ts';
+import type { ExecutorRegistryPort } from '../../platform/contracts/ports.ts';
 import { isReleaseCommit, isSha256Identity, sha256EvidenceDigest } from '../algorithm/executor-attestation.ts';
 
 const require = createRequire(import.meta.url);

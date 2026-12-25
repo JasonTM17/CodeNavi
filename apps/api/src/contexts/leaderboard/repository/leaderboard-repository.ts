@@ -1,4 +1,4 @@
-import type { ProblemReadPort, SubmissionRecordReadPort } from '../../../platform/ports.ts';
+import type { ProblemReadPort, SubmissionRecordReadPort } from '../../../platform/contracts/ports.ts';
 import type { CollectionLike, Store } from '../../../platform/store.ts';
 
 /** Read-only sources owned by other contexts and wired by the composition root. */

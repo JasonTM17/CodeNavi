@@ -126,7 +126,7 @@ test('judging receives submission persistence only through the narrow record-sto
 });
 
 test('contest, game and leaderboard read sources come only from purpose-specific read ports', () => {
-    const ports = readFileSync(resolve(CONTEXTS_ROOT, '../platform/ports.ts'), 'utf8');
+    const ports = readFileSync(resolve(CONTEXTS_ROOT, '../platform/contracts/ports.ts'), 'utf8');
     assert.match(ports, /export interface SubmissionRecordReadPort\b/);
     assert.match(ports, /export interface ProblemReadPort\b/);
     const recordPortBody = (ports.match(/export interface SubmissionRecordReadPort\b[^{]*\{([\s\S]*?)\n\}/) || [])[1] || '';

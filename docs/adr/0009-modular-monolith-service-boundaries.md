@@ -106,7 +106,7 @@ graph TD
     PF --> DM
 ```
 
-Cross-context traffic goes through an interface in `platform/ports.ts` that the
+Cross-context traffic goes through an interface in `platform/contracts/ports.ts` that the
 composition root implements — never through an import of the other context's class.
 
 ### 3. The seams are named, not implied
@@ -246,10 +246,10 @@ claim was false have been closed.
 
 Added, all inside the monolith's own tree:
 
-- `apps/api/src/bootstrap/runtime-config.ts` — one parser for `CODENAVI_ROLE=http|worker|all`, with
+- `apps/api/src/bootstrap/config/runtime-config.ts` — one parser for `CODENAVI_ROLE=http|worker|all`, with
   `servesHttp` and `dispatches` derived independently of the legacy `CODENAVI_WORKER=0` switch. Every
   deployable entrypoint reads it, so a second role cannot invent defaults that only work on a laptop.
-- `apps/api/src/bootstrap/judge-runtime.ts` — one executor roster plus a drainable runtime
+- `apps/api/src/bootstrap/judge/judge-runtime.ts` — one executor roster plus a drainable runtime
   (`advertise()`, `drain(signal)`). Two rosters is how a split deployment silently drops one track.
 - `apps/api/src/worker.ts` — the judging tier with no HTTP listener, no session secret and no
   catalog seeding, and an explicit keep-alive anchor because every judging timer is `unref()`-ed.
@@ -374,7 +374,7 @@ database split.
   Pattern renderer is shared at `components/pattern-studio.mjs`, so workspace has no sibling-feature
   import. CSS lives under `styles/design-system/` behind four ordered import façades, with ownership
   documented in `docs/design-system.md`.
-- Current gate snapshot: 94 API modules with 0 tracked orphans, 24 collections matching 24 inventory
+- Current gate snapshot: 111 API modules with 0 tracked orphans, 24 collections matching 24 inventory
   rows, 16 published rules and zero documented exemptions. Architecture tests cover real layers, thin
   façades, the narrow port and synthetic regex firing; boundary tests additionally cover synthetic
   non-http transport paths; `tests/e2e/design-system.test.mjs` pins stylesheet URL/import order.
@@ -386,6 +386,12 @@ database split.
   `infra/scripts/` folders, data-only `content/`, absent legacy flat directories, non-empty web
   feature slices and the read-only pinned CI workflow, so a folder move cannot silently drift from
   the published infrastructure map.
+- Backend shared-kernel partition (2026-12-25, ADR 0012): `apps/api/src/platform/` holds
+  `contracts/` (ports, errors), `execution/` (execution-spec, grading-ids), `http/` (request,
+  response, rate-limit), `messaging/` (SMTP), `observability/` (routing, logger, metrics, index) and
+  the `store.ts` facade over `store/`. `apps/api/src/bootstrap/` holds `config/`, `content/` and
+  `judge/`; `apps/api/src/transport/openapi.ts` is a thin facade over per-domain path modules under
+  `transport/openapi/`. The folder-layout gate pins each layout; boundary rules are unchanged.
 - Folder partition (2026-12-24): `platform/store.ts` is a thin facade over `platform/store/`
   (`types.ts`, `query.ts`, `memory-store.ts`, `mongo-store.ts`); `components/pattern-studio.mjs` is a
   facade over `components/pattern-studio/` (`index.mjs`, `blueprint.mjs`, `verdict.mjs`, `labels.mjs`);

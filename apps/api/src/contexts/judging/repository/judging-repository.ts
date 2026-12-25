@@ -1,5 +1,5 @@
 import type { CollectionLike, Store } from '../../../platform/store.ts';
-import { ignoringDuplicateKey, queueId } from '../../../platform/grading-ids.ts';
+import { ignoringDuplicateKey, queueId } from '../../../platform/execution/grading-ids.ts';
 
 const date = () => new Date();
 

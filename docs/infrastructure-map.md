@@ -37,10 +37,10 @@ flowchart TB
 | Platform layer (LeetCode reference) | Repository paths | Responsibility | Boundary/gate |
 | --- | --- | --- | --- |
 | Client / problem workspace | `apps/web/src/main.mjs`, `apps/web/src/features/`, `apps/web/src/components/`, `apps/web/src/domain/`, `apps/web/src/core/{state,i18n,ui,http,interactions}/`, `apps/web/src/styles/` | Router, catalog, workspace, contest, game and studio UI; shared canvas/UML components; pure browser rules; layered browser core; design-system tokens/CSS | `web-http-only`, `web-feature-no-siblings`, `web-shared-leaf`, `web-domain-leaf`, folder-layout web-core layer gate |
-| API edge / gateway | `apps/api/src/app.ts`, `apps/api/src/main.ts`, `apps/api/src/transport/`, `apps/api/src/bootstrap/` | Node HTTP server, security headers, session/CSRF/rate-limit, role configuration (`all|http|worker`), seeding | `transport-no-context`, `bootstrap-no-transport` |
-| Product domain services | `apps/api/src/contexts/{identity,audit,leaderboard,catalog,authoring,contest,submission,judging,game}/` | Nine bounded contexts, each with `controller/`, `dto/`, `service/`, `repository/` and a root `http.ts` facade; legacy service roots are thin facades | `context-no-siblings`, `context-no-composition`, layer tests in `tests/api/architecture-layers.test.ts`, context-shape test in `tests/infra/folder-layout.test.mjs` |
-| Composition / wiring | `apps/api/src/application/codenavi-service.ts`, `apps/api/src/platform/ports.ts` | Composition root and cross-context ports; no context imports another | reachability gate + narrow port tests |
-| Shared kernel | `apps/api/src/platform/`, `apps/api/src/domain/` | Store facade over `platform/store/`, HTTP/error/rate-limit/SMTP helpers, pure rules (`domain/*.cjs`/`constants.ts`) | `platform-leaf`, `domain-pure` |
+| API edge / gateway | `apps/api/src/app.ts`, `apps/api/src/main.ts`, `apps/api/src/worker.ts`, `apps/api/src/transport/api-context.ts`, `apps/api/src/bootstrap/{config,content,judge}/` | Node HTTP server, security headers, session/CSRF/rate-limit, role configuration (`all|http|worker`), judge roster, startup seeding | `transport-no-context`, `bootstrap-no-transport`, folder-layout bootstrap/transport contract |
+| Product domain services | `apps/api/src/contexts/{identity,audit,leaderboard,catalog,authoring,contest,submission,judging,game}/` | Nine bounded contexts, each with `controller/`, `dto/`, `service/`, `repository/` and exactly one root `http.ts` facade | `context-no-siblings`, `context-no-composition`, layer tests in `tests/api/architecture-layers.test.ts`, context-shape test in `tests/infra/folder-layout.test.mjs` |
+| Composition / wiring | `apps/api/src/application/codenavi-service.ts`, `apps/api/src/platform/contracts/ports.ts` | Composition root and cross-context ports; no context imports another | reachability gate + narrow port tests |
+| Shared kernel | `apps/api/src/platform/contracts/`, `platform/execution/`, `platform/http/`, `platform/messaging/`, `platform/observability/`, `platform/store.ts` + `platform/store/`, `apps/api/src/domain/` | Ports/errors/execution helpers, request/response/rate-limit, SMTP mailer, observability, store facade, pure domain rules | `platform-leaf`, `domain-pure`, folder-layout platform contract |
 | Judge plane | `apps/api/src/executors/algorithm/`, `apps/api/src/executors/pattern/`, `apps/api/src/executors/sql/`, `apps/api/src/executors/sysdesign/`, `packages/judge-algorithm/`, `packages/judge-patterns/`, `packages/judge-sysdesign/`, `workers/sql/` | Track executors, GoJudge/sandbox adapters, pure grading engines, layered out-of-process Python SQL worker (`contracts/`, `grading/`, `execution/`, `transport/`, `certification/`, `cli.py`) | `executor-no-facade`, `worker-headless`, `workers-leaf`, `folder-layout` Python layer gate; root executor files are thin facades |
 | Contracts / JSON protocol | `packages/contracts/` | Versioned protocol schema, request parsing, result sanitizers | `packages-no-apps` |
 | Data plane | `apps/api/src/platform/store.ts` + `apps/api/src/platform/store/`, `apps/api/src/contexts/*/repository/` | `MemoryStore`/`MongoStore` implementation split, one owning context per collection | data-ownership gate + `docs/audit/database-inventory.md` parity |
@@ -74,7 +74,7 @@ Rules:
    imports stay stable.
 3. Shared attestation helpers live under `algorithm/` and are imported explicitly by `pattern/` and
    `sql/`; a new track must not add root-level helper files.
-4. `bootstrap/judge-runtime.ts` is the single roster that registers all tracks for both the monolith
+4. `bootstrap/judge/judge-runtime.ts` is the single roster that registers all tracks for both the monolith
    and the headless `worker.ts` role.
 
 ## Web client core folder contract
@@ -93,6 +93,42 @@ No files sit flat at `apps/web/src/core/`. Allowed dependency direction:
 `state` ← `i18n` ← `ui` ← `http` ← `interactions`; only `state/` may import client domain
 (`apps/web/src/domain/sysdesign/`). `tests/infra/folder-layout.test.mjs` pins the exact file groups,
 the root emptiness, every relative import target and the layer direction.
+
+## Backend shared kernel, bootstrap and transport contracts
+
+```text
+apps/api/src/platform/                  # shared kernel; root holds only the store.ts facade
+├── contracts/errors.ts, ports.ts       # typed error bridge and cross-context ports
+├── execution/execution-spec.ts, grading-ids.ts
+├── http/request.ts, response.ts, rate-limit.ts
+├── messaging/smtp-mailer.ts
+├── observability/index.ts, routing.ts, logger.ts, metrics.ts
+├── store.ts                            # thin facade -> store/
+└── store/types.ts, query.ts, memory-store.ts, mongo-store.ts
+
+apps/api/src/bootstrap/                 # startup concerns; no files at the root
+├── config/runtime-config.ts            # one env parser for every role
+├── content/campaign-catalog.ts, problem-seeder.ts
+└── judge/judge-runtime.ts              # one executor roster + drainable runtime
+
+apps/api/src/transport/                 # HTTP edge protocol; no files at the root except below
+├── api-context.ts                      # router, auth/CSRF/rate-limit, error correlation
+├── openapi.ts                          # thin facade -> openapi/index.ts
+└── openapi/                            # contract builders and per-domain path modules
+    ├── index.ts, helpers.ts, components.ts, system.ts
+    └── identity.ts, audit.ts, judging.ts, leaderboard.ts, catalog.ts,
+        submission.ts, contest.ts, authoring.ts, game.ts
+```
+
+Rules enforced by `tests/infra/folder-layout.test.mjs`:
+
+1. `platform/` root contains only `store.ts` and its concern folders; each folder's files are pinned.
+2. `bootstrap/` has only `config/`, `content/` and `judge/` purpose folders; no flat bootstrap files.
+3. `transport/openapi.ts` stays a thin facade; per-domain path modules are composed by
+   `openapi/index.ts` in a stable order and the generated document is byte-identical to the
+   previously monolithic builder (pinned by the OpenAPI route-parity test).
+4. `platform/contracts/` remains pure (no context/transport/bootstrap imports) under the existing
+   `platform-leaf` boundary rule.
 
 ## Context folder contract
 

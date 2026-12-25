@@ -1,12 +1,12 @@
 // The executor roster lives in one place so the monolith and the judging tier certify the same
 // capabilities. Two rosters is how a split deployment starts silently dropping one problem type.
-import type { ExecutorRegistryPort } from '../platform/ports.ts';
-import type { Store } from '../platform/store.ts';
-import { CodeNaviService } from '../application/codenavi-service.ts';
-import { registerAlgorithmExecutors, type AlgorithmPluginConfig } from '../executors/algorithm-executor.ts';
-import { registerPatternExecutors, type PatternPluginConfig } from '../executors/pattern-executor.ts';
-import { registerSqlExecutors, type SqlConfig } from '../executors/sql-executor.ts';
-import { registerSysDesignExecutor } from '../executors/sysdesign-executor.ts';
+import type { ExecutorRegistryPort } from '../../platform/contracts/ports.ts';
+import type { Store } from '../../platform/store.ts';
+import { CodeNaviService } from '../../application/codenavi-service.ts';
+import { registerAlgorithmExecutors, type AlgorithmPluginConfig } from '../../executors/algorithm-executor.ts';
+import { registerPatternExecutors, type PatternPluginConfig } from '../../executors/pattern-executor.ts';
+import { registerSqlExecutors, type SqlConfig } from '../../executors/sql-executor.ts';
+import { registerSysDesignExecutor } from '../../executors/sysdesign-executor.ts';
 
 export interface JudgeRosterConfig {
     devLocal?: boolean;

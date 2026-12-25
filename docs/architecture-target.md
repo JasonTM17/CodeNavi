@@ -68,7 +68,7 @@ contests, registrations, clarifications, user profiles, auth sessions
 The topology above is reachable one context at a time rather than as a big-bang rewrite,
 because `apps/api` is already a modular monolith (ADR 0009): nine bounded contexts under
 `apps/api/src/contexts/`, no context importing another, all cross-context traffic through
-interfaces in `platform/ports.ts`, an import-direction gate inside `npm run check`, and a
+interfaces in `platform/contracts/ports.ts`, an import-direction gate inside `npm run check`, and a
 doc-reference gate that keeps the published boundary map honest about the tree it describes.
 The first eight rows are the original sequence; on 2026-12-23 the owner explicitly approved
 `game` at position 9 after `judging`. This records extraction order only, not a deployed split.

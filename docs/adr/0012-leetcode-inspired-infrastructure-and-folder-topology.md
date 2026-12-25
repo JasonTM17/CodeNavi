@@ -148,10 +148,26 @@ upward (`state` ← `i18n` ← `ui` ← `http` ← `interactions`); only `state/
 rules under `apps/web/src/domain/sysdesign/`. `tests/infra/folder-layout.test.mjs` pins the exact file
 groups and rejects missing or backwards imports.
 
+### 10. Backend shared kernel, bootstrap and transport are partitioned too
+
+The shared kernel (`apps/api/src/platform/`) is split by concern: `contracts/` (errors and
+cross-context ports), `execution/` (`execution-spec.ts`, `grading-ids.ts`), `http/` (`request.ts`,
+`response.ts`, `rate-limit.ts`), `messaging/smtp-mailer.ts`, `observability/` (`routing.ts`, `logger.ts`,
+`metrics.ts`, `index.ts`) and the existing `store.ts` facade over `store/`. Its root contains only
+`store.ts` and directories.
+
+`apps/api/src/bootstrap/` is split by startup concern: `config/runtime-config.ts`,
+`content/{campaign-catalog,problem-seeder}.ts` and `judge/judge-runtime.ts`.
+`apps/api/src/transport/openapi.ts` becomes a thin facade over `transport/openapi/`, where helpers,
+components and each bounded context's path map live in separate modules composed by
+`openapi/index.ts` (the emitted OpenAPI document is byte-identical to the previous monolithic builder).
+`tests/infra/folder-layout.test.mjs` pins all three folder contracts; ADR 0009's `platform-leaf` and
+`bootstrap-no-transport` rules continue to guard the dependency direction.
+
 ## Consequences
 
 - A new judge track adds one folder under `apps/api/src/executors/<track>/` plus a thin root facade
-  and a roster registration in `bootstrap/judge-runtime.ts`; no new root-level helper files are
+  and a roster registration in `bootstrap/judge/judge-runtime.ts`; no new root-level helper files are
   required.
 - Moving from folder to service extraction remains an ADR 0009 operation: copy the track/context
   directory, replace ports with clients, migrate its owned collections. The folder layout now
@@ -165,5 +181,6 @@ groups and rejects missing or backwards imports.
 - `npm run test:sql`, `npm run content:certify`, `npm run test:sysdesign:golden`
 - `npm run test:e2e`, `npm run test:mongo`
 - `node --test tests/infra/folder-layout.test.mjs` (also part of `npm test`): platform zones,
-  judge-plane facades, nine-context shape, web-core layers, SQL worker Python layers, Docker
-  service assets, script groups, data-only content, compose path resolution and pinned CI
+  judge-plane facades, nine-context shape, backend shared-kernel/bootstrap/transport folders,
+  web-core layers, SQL worker Python layers, Docker service assets, script groups, data-only
+  content, compose path resolution and pinned CI

@@ -2,10 +2,10 @@ import { readFileSync } from 'node:fs';
 
 // One environment parser for every deployable entrypoint. A second process role must not
 // invent its own defaults, or the split works in the README and fails on the host.
-import type { AlgorithmPluginConfig } from '../executors/algorithm-executor.ts';
-import type { PatternPluginConfig } from '../executors/pattern-executor.ts';
-import type { SqlConfig } from '../executors/sql-executor.ts';
-import type { OidcProviderConfig } from '../contexts/identity/service/oidc-service.ts';
+import type { AlgorithmPluginConfig } from '../../executors/algorithm-executor.ts';
+import type { PatternPluginConfig } from '../../executors/pattern-executor.ts';
+import type { SqlConfig } from '../../executors/sql-executor.ts';
+import type { OidcProviderConfig } from '../../contexts/identity/service/oidc-service.ts';
 
 export const PROCESS_ROLES = ['http', 'worker', 'all'] as const;
 export type ProcessRole = (typeof PROCESS_ROLES)[number];

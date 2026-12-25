@@ -53,7 +53,7 @@ const CASES = [
     {
         rule: 'context-no-composition',
         illegal: ['apps/api/src/contexts/identity/service/auth-service.ts', 'apps/api/src/application/codenavi-service'],
-        legal: ['apps/api/src/contexts/identity/service/auth-service.ts', 'apps/api/src/platform/ports'],
+        legal: ['apps/api/src/contexts/identity/service/auth-service.ts', 'apps/api/src/platform/contracts/ports'],
     },
     {
         rule: 'transport-via-http',
@@ -63,7 +63,7 @@ const CASES = [
     {
         rule: 'executor-no-facade',
         illegal: ['apps/api/src/executors/sql-executor.ts', 'apps/api/src/application/codenavi-service'],
-        legal: ['apps/api/src/executors/sql-executor.ts', 'apps/api/src/platform/ports'],
+        legal: ['apps/api/src/executors/sql-executor.ts', 'apps/api/src/platform/contracts/ports'],
     },
     {
         rule: 'transport-no-context',
@@ -72,13 +72,13 @@ const CASES = [
     },
     {
         rule: 'bootstrap-no-transport',
-        illegal: ['apps/api/src/bootstrap/judge-runtime.ts', 'apps/api/src/transport/api-context'],
-        legal: ['apps/api/src/bootstrap/problem-seeder.ts', 'apps/api/src/application/codenavi-service'],
+        illegal: ['apps/api/src/bootstrap/judge/judge-runtime.ts', 'apps/api/src/transport/api-context'],
+        legal: ['apps/api/src/bootstrap/content/problem-seeder.ts', 'apps/api/src/application/codenavi-service'],
     },
     {
         rule: 'worker-headless',
         illegal: ['apps/api/src/worker.ts', 'apps/api/src/transport/api-context'],
-        legal: ['apps/api/src/worker.ts', 'apps/api/src/bootstrap/judge-runtime'],
+        legal: ['apps/api/src/worker.ts', 'apps/api/src/bootstrap/judge/judge-runtime'],
     },
     {
         rule: 'packages-no-apps',
@@ -112,8 +112,8 @@ const CASES = [
     },
     {
         rule: 'content-no-runtime-import',
-        illegal: ['apps/api/src/bootstrap/problem-seeder.ts', 'content/problems/design-patterns/catalog.json'],
-        legal: ['apps/api/src/bootstrap/problem-seeder.ts', 'apps/api/src/platform/store'],
+        illegal: ['apps/api/src/bootstrap/content/problem-seeder.ts', 'content/problems/design-patterns/catalog.json'],
+        legal: ['apps/api/src/bootstrap/content/problem-seeder.ts', 'apps/api/src/platform/store'],
     },
 ];
 

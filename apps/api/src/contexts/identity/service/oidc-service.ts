@@ -1,7 +1,7 @@
 import { createHash, createHmac, createPublicKey, createVerify, randomBytes } from 'node:crypto';
 import type { Store } from '../../../platform/store.ts';
 import { OidcStateRepository } from '../repository/oidc-state-repository.ts';
-import { fail } from '../../../platform/errors.ts';
+import { fail } from '../../../platform/contracts/errors.ts';
 
 export interface OidcProviderConfig {
     issuer: string;

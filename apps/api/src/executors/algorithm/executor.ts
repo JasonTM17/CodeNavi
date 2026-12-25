@@ -12,7 +12,7 @@ import {
     validateInput,
 } from '@codenavi/algorithm';
 import type { AlgorithmRunOutput, AlgorithmSpec, Runtime, Verdict } from '@codenavi/algorithm';
-import type { ExecutorRegistryPort } from '../../platform/ports.ts';
+import type { ExecutorRegistryPort } from '../../platform/contracts/ports.ts';
 import { createDevLocalAlgorithmPort, DEV_ALGORITHM_DIGEST } from './dev-local-sandbox.ts';
 import { validateRuntimeAttestation } from './executor-attestation.ts';
 import { GoJudgeClient } from './gojudge-client.ts';

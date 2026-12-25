@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { loadCatalogManifests } from '../../apps/api/src/bootstrap/problem-seeder.ts';
+import { loadCatalogManifests } from '../../apps/api/src/bootstrap/content/problem-seeder.ts';
 
 /**
  * Content identity gate. `problemId` used to be assigned by directory position, which

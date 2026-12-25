@@ -10,7 +10,7 @@ The pinned Hydro baseline is `b615eaaa70fdaadf075d11973d20bc61c0d0e3b4`. This ma
 > `tests/codenavi/platform/` → `tests/contracts/` and `tests/api/`,
 > `scripts/codenavi/platform-integration.mjs` → `infra/scripts/ops/mongo-integration.mjs`, and
 > `codenavi-core.worker=true` → the `worker` option of `createApp()` (`apps/api/src/app.ts`), now
-> derived from `CODENAVI_ROLE` in `apps/api/src/bootstrap/runtime-config.ts`.
+> derived from `CODENAVI_ROLE` in `apps/api/src/bootstrap/config/runtime-config.ts`.
 > CodeNavi no longer runs as a Hydro plugin: it is its own `node:http` application — one process by
 > default, and two (`main.ts` serving, `worker.ts` judging) when the split profile is exercised — that
 > keeps the native collection *shapes* (`record`, `task`) as a compatibility lineage, not as a runtime

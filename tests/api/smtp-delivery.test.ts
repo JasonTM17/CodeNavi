@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import net from 'node:net';
 import { createApp } from '../../apps/api/src/app.ts';
-import { parseSmtpUrl, sendMail } from '../../apps/api/src/platform/smtp-mailer.ts';
+import { parseSmtpUrl, sendMail } from '../../apps/api/src/platform/messaging/smtp-mailer.ts';
 
 const CRLF = '\r\n';
 

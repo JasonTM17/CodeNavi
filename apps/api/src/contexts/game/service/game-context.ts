@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import type { AuthUser } from '../../../domain/constants.ts';
 import type { Store } from '../../../platform/store.ts';
 import { GameRepository, type GameSources } from '../repository/game-repository.ts';
-import { fail } from '../../../platform/errors.ts';
+import { fail } from '../../../platform/contracts/errors.ts';
 
 const require = createRequire(import.meta.url);
 const progression = require('../../../domain/progression.cjs');

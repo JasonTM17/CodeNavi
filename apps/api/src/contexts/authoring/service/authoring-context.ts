@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { CONTRACT_VERSION } from '@codenavi/contracts';
 import { ObjectId, type Store } from '../../../platform/store.ts';
-import type { AuditPort, CatalogPort, JudgePort } from '../../../platform/ports.ts';
+import type { AuditPort, CatalogPort, JudgePort } from '../../../platform/contracts/ports.ts';
 import { AuthoringRepository } from '../repository/authoring-repository.ts';
 
 const require = createRequire(import.meta.url);

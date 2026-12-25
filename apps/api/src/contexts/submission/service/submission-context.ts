@@ -4,9 +4,9 @@ import { createRequire } from 'node:module';
 import { CONTRACT_VERSION, parseSubmissionRequest } from '@codenavi/contracts';
 import { STATUS } from '../../../domain/constants.ts';
 import { ObjectId, type Store } from '../../../platform/store.ts';
-import type { AuditPort, AuthoringPort, PipelinePort } from '../../../platform/ports.ts';
-import { buildExecutionSpec } from '../../../platform/execution-spec.ts';
-import { fail } from '../../../platform/errors.ts';
+import type { AuditPort, AuthoringPort, PipelinePort } from '../../../platform/contracts/ports.ts';
+import { buildExecutionSpec } from '../../../platform/execution/execution-spec.ts';
+import { fail } from '../../../platform/contracts/errors.ts';
 import { SubmissionRepository } from '../repository/submission-repository.ts';
 import { SubmissionRecordStore } from '../repository/submission-record-store.ts';
 

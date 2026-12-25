@@ -10,8 +10,8 @@ import net from 'node:net';
 import { spawn, spawnSync, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
-import { JUDGE_DEFAULTS, judgeServiceOptions, readRuntimeConfig } from '../../apps/api/src/bootstrap/runtime-config.ts';
-import { createJudgeRuntime } from '../../apps/api/src/bootstrap/judge-runtime.ts';
+import { JUDGE_DEFAULTS, judgeServiceOptions, readRuntimeConfig } from '../../apps/api/src/bootstrap/config/runtime-config.ts';
+import { createJudgeRuntime } from '../../apps/api/src/bootstrap/judge/judge-runtime.ts';
 import { MemoryStore } from '../../apps/api/src/platform/store.ts';
 
 type WorkerChild = ChildProcessWithoutNullStreams & { log: string; errLog: string };

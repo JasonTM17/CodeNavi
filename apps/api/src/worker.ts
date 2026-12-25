@@ -2,9 +2,9 @@
 // secret and no catalog seeding. It is the ADR 0009 extraction proven as a running process
 // rather than as a paragraph — the same contexts, adapters and ports, wired here.
 import { MemoryStore, MongoStore } from './platform/store.ts';
-import { StructuredLogger } from './platform/observability.ts';
-import { judgeServiceOptions, readRuntimeConfig } from './bootstrap/runtime-config.ts';
-import { createJudgeRuntime } from './bootstrap/judge-runtime.ts';
+import { StructuredLogger } from './platform/observability/index.ts';
+import { judgeServiceOptions, readRuntimeConfig } from './bootstrap/config/runtime-config.ts';
+import { createJudgeRuntime } from './bootstrap/judge/judge-runtime.ts';
 
 const config = readRuntimeConfig({ ...process.env, CODENAVI_ROLE: 'worker' });
 if (!config.dispatches) throw new Error('Worker role must dispatch');
