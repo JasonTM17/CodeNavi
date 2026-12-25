@@ -194,6 +194,7 @@ try {
                     probe('.cn-auth-sub'),
                     probe('.cn-auth-status'),
                     probe('.cn-auth-pillar-copy span'),
+                    probe('.cn-auth-hint'),
                     probeNonText('.cn-button.primary'),
                     probeNonText('.cn-track-tab.active'),
                     probeNonText('.cn-input'),

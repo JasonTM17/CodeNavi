@@ -29,20 +29,30 @@ function passwordToggle(input) {
     return toggle;
 }
 
-function field(labelText, input) {
+function field(labelText, input, { hint = '' } = {}) {
     const fieldId = input.id || `cn-auth-field-${++fieldSequence}`;
     input.id = fieldId;
     const labelTextNode = el('span', { text: labelText });
     const error = el('p', { id: `${fieldId}-error`, class: 'cn-field-error', role: 'alert', hidden: true });
+    const hintNode = hint
+        ? el('p', { id: `${fieldId}-hint`, class: 'cn-auth-hint', text: hint })
+        : null;
+    if (hintNode) input.setAttribute('aria-describedby', hintNode.id);
     const label = el('label', { class: 'cn-field', htmlFor: fieldId }, [labelTextNode]);
     const control = input.type === 'password'
         ? el('div', { class: 'cn-auth-control' }, [input, passwordToggle(input)])
         : input;
-    const node = el('div', { class: 'cn-auth-field' }, [label, control, error]);
+    const node = el('div', { class: 'cn-auth-field' }, [label, control, error, hintNode]);
     node.input = input;
     node.labelText = labelTextNode;
     node.setLabel = (text) => {
         labelTextNode.textContent = text;
+    };
+    node.setHint = (text, state = 'neutral') => {
+        if (!hintNode) return;
+        hintNode.textContent = text;
+        hintNode.classList.toggle('is-valid', state === 'valid');
+        hintNode.classList.toggle('is-invalid', state === 'invalid');
     };
     node.setError = (message) => {
         if (!message) {
@@ -58,10 +68,28 @@ function field(labelText, input) {
         error.textContent = '';
         error.hidden = true;
         input.removeAttribute('aria-invalid');
-        input.removeAttribute('aria-describedby');
+        if (hintNode) input.setAttribute('aria-describedby', hintNode.id);
+        else input.removeAttribute('aria-describedby');
     };
     input.addEventListener('input', () => node.clearError());
     return node;
+}
+
+function passwordRequirement(fieldNode) {
+    const input = fieldNode.input;
+    const paint = () => {
+        const length = input.value.length;
+        if (length === 0) {
+            fieldNode.setHint(t('Tối thiểu 12 ký tự', 'At least 12 characters'), 'neutral');
+        } else if (length < 12) {
+            fieldNode.setHint(t(`Cần thêm ${12 - length} ký tự`, `${12 - length} more characters needed`), 'invalid');
+        } else {
+            fieldNode.setHint(t('Đã đủ 12 ký tự', '12+ characters ready'), 'valid');
+        }
+    };
+    input.addEventListener('input', paint);
+    paint();
+    return fieldNode;
 }
 
 function input(type, autocomplete, value = '') {
@@ -203,10 +231,14 @@ export function renderAuthView(main) {
         const newPassword = input('password', 'new-password');
         newPassword.minLength = 12;
         const mode = { value: 'login' };
-        const usernameField = field(t('Tên đăng nhập', 'Username'), username);
+        const usernameField = field(t('Tên đăng nhập', 'Username'), username, {
+            hint: t('3–32 ký tự: chữ, số, dấu . _ -', '3–32 chars: letters, digits, . _ -'),
+        });
         const displayNameField = field(t('Tên hiển thị', 'Display name'), displayName);
         const passwordField = field(t('Mật khẩu', 'Password'), password);
-        const newPasswordField = field(t('Mật khẩu mới (tối thiểu 12 ký tự)', 'New password (minimum 12 characters)'), newPassword);
+        const newPasswordField = passwordRequirement(field(t('Mật khẩu mới', 'New password'), newPassword, {
+            hint: t('Tối thiểu 12 ký tự', 'At least 12 characters'),
+        }));
         const signedOutFields = [usernameField, displayNameField, passwordField, newPasswordField];
         const clearSignedOutErrors = () => {
             for (const item of signedOutFields) item.clearError();
@@ -280,7 +312,7 @@ export function renderAuthView(main) {
             usernameField.setLabel(t('Tên đăng nhập', 'Username'));
             displayNameField.setLabel(t('Tên hiển thị', 'Display name'));
             passwordField.setLabel(t('Mật khẩu', 'Password'));
-            newPasswordField.setLabel(t('Mật khẩu mới (tối thiểu 12 ký tự)', 'New password (minimum 12 characters)'));
+            newPasswordField.setLabel(t('Mật khẩu mới', 'New password'));
             form.replaceChildren(
                 ...[
                     usernameField,
@@ -346,7 +378,9 @@ export function renderAuthView(main) {
         logout.classList.add('cn-auth-signout');
         newPassword.minLength = 12;
         const currentPasswordField = field(t('Mật khẩu hiện tại', 'Current password'), currentPassword);
-        const newPasswordField = field(t('Mật khẩu mới (tối thiểu 12 ký tự)', 'New password (minimum 12 characters)'), newPassword);
+        const newPasswordField = passwordRequirement(field(t('Mật khẩu mới', 'New password'), newPassword, {
+            hint: t('Tối thiểu 12 ký tự', 'At least 12 characters'),
+        }));
         const change = el('button', { type: 'submit', class: 'cn-button primary', text: t('Đổi mật khẩu', 'Change password') });
         const passwordForm = el('form', {
             class: 'cn-form cn-auth-form cn-auth-password-form',
@@ -482,7 +516,9 @@ export function renderAuthView(main) {
     function renderReset(token) {
         const newPassword = input('password', 'new-password');
         newPassword.minLength = 12;
-        const newPasswordField = field(t('Mật khẩu mới (tối thiểu 12 ký tự)', 'New password (minimum 12 characters)'), newPassword);
+        const newPasswordField = passwordRequirement(field(t('Mật khẩu mới', 'New password'), newPassword, {
+            hint: t('Tối thiểu 12 ký tự', 'At least 12 characters'),
+        }));
         const submit = el('button', { type: 'submit', class: 'cn-button primary', text: t('Đặt lại mật khẩu', 'Reset password') });
         const resetStatus = el('p', { class: 'cn-auth-status is-neutral', role: 'status', 'aria-live': 'polite', hidden: true });
         const form = el('form', {
