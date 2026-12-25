@@ -93,9 +93,14 @@ async function shutdown(signal: string) {
     if (closing) return;
     closing = true;
     logger.info('codenavi.signal', { signal });
-    await app.close();
-    if (config.mongoUrl) await store.close();
-    process.exit(0);
+    try {
+        await app.close();
+        if (config.mongoUrl) await store.close();
+        process.exit(0);
+    } catch (error) {
+        logger.error('codenavi.shutdown.failed', { errorName: error instanceof Error ? error.name : 'UnknownError' });
+        process.exit(1);
+    }
 }
 
 process.on('SIGINT', () => void shutdown('SIGINT'));

@@ -9,9 +9,27 @@ import type { ExecutionLimits, NativeSandboxPort, SandboxOutcome } from './sandb
 
 export const DEV_ALGORITHM_DIGEST = `sha256:${createHash('sha256').update('codenavi-dev-local-algorithm-v1').digest('hex')}` as const;
 
-function terminateChildTree(child: ChildProcess): Promise<boolean> {
+function processGroupAlive(pid: number): boolean {
+    try {
+        process.kill(-pid, 0);
+        return true;
+    } catch (error: any) {
+        return error?.code !== 'ESRCH';
+    }
+}
+
+async function waitForProcessGroupDeath(pid: number, timeoutMs = 5000): Promise<boolean> {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+        if (!processGroupAlive(pid)) return true;
+        await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    return !processGroupAlive(pid);
+}
+
+async function terminateChildTree(child: ChildProcess): Promise<boolean> {
     const pid = child.pid;
-    if (!pid || child.exitCode !== null || child.signalCode !== null) return Promise.resolve(true);
+    if (!pid || child.exitCode !== null || child.signalCode !== null) return true;
     if (process.platform === 'win32') {
         return new Promise((resolve) => {
             execFile('taskkill', ['/PID', String(pid), '/T', '/F'], { windowsHide: true }, (error) => {
@@ -30,13 +48,15 @@ function terminateChildTree(child: ChildProcess): Promise<boolean> {
     }
     try {
         process.kill(-pid, 'SIGKILL');
-        return Promise.resolve(true);
     } catch (error: any) {
+        if (error?.code === 'ESRCH') return true;
         try {
             child.kill('SIGKILL');
         } catch {}
-        return Promise.resolve(error?.code === 'ESRCH');
     }
+    // Signal delivery is not death confirmation: wait until every member of the detached
+    // process group (including grandchildren) has exited and been reaped before releasing the attempt.
+    return waitForProcessGroupDeath(pid);
 }
 
 function execLocalChild(

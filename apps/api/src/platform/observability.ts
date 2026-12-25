@@ -170,6 +170,16 @@ export interface StructuredLoggerOptions {
     now?: () => Date;
 }
 
+let logStreamsGuarded = false;
+
+/** Logging is fail-open: a closed stdout/stderr pipe must never crash the API process. */
+function guardLogStreams() {
+    if (logStreamsGuarded) return;
+    logStreamsGuarded = true;
+    process.stdout.on('error', () => {});
+    process.stderr.on('error', () => {});
+}
+
 /** Single-line NDJSON logger with recursive secret redaction and circular-ref guards. */
 export class StructuredLogger {
     private readonly service: string;
@@ -184,10 +194,12 @@ export class StructuredLogger {
         this.sink =
             options.sink ||
             ((line, level) => {
-                if (level === 'warn' || level === 'error') {
-                    process.stderr.write(`${line}\n`);
-                } else {
-                    process.stdout.write(`${line}\n`);
+                guardLogStreams();
+                const stream = level === 'warn' || level === 'error' ? process.stderr : process.stdout;
+                try {
+                    stream.write(`${line}\n`);
+                } catch {
+                    /* stdout/stderr closed: logging is best-effort and must not affect serving */
                 }
             });
     }
