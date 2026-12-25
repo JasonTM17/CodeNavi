@@ -61,10 +61,11 @@ function detectBrowserExecutable() {
     ].find((path) => existsSync(path));
 }
 
-/** datetime-local input value in LOCAL wall time (the view parses it as local). */
+/** datetime-local input value in Vietnam wall time (the view parses it as UTC+7). */
 function wallInput(date) {
     const pad = (n) => String(n).padStart(2, '0');
-    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    const vn = new Date(date.getTime() + 7 * 60 * 60 * 1000);
+    return `${vn.getUTCFullYear()}-${pad(vn.getUTCMonth() + 1)}-${pad(vn.getUTCDate())}T${pad(vn.getUTCHours())}:${pad(vn.getUTCMinutes())}`;
 }
 
 const now = new Date();

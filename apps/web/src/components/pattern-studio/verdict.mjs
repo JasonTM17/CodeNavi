@@ -16,7 +16,7 @@ export function renderPatternVerdict(container, record, _problem, _getLocale, ex
     if (checks.length > 0) {
         nodes.push(
             el('div', { class: 'cn-ps-verdict-section' }, [
-                el('h4', { text: t('Kiểm tra cấu trúc AST (Structural Checks)', 'Structural AST Checks') }),
+                el('h3', { text: t('Kiểm tra cấu trúc AST (Structural Checks)', 'Structural AST Checks') }),
                 el('ul', { class: 'cn-ps-rule-list' }, checks.map((c) => {
                     const kindLabel = RULE_KIND_LABELS[c.kind]
                         ? t(RULE_KIND_LABELS[c.kind].vi, RULE_KIND_LABELS[c.kind].en)

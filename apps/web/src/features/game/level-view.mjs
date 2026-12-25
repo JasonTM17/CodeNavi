@@ -1,8 +1,8 @@
-import { el, uid } from '../../core/ui/dom.mjs';
+import { el, uid, skeleton } from '../../core/ui/dom.mjs';
 import { api, base } from '../../core/http/api.mjs';
 import { errorMessage, getLocale } from '../../core/i18n/i18n.mjs';
 import { tg } from '../../core/i18n/strings/game.mjs';
-import { starGlyphs } from '../../core/state/state.mjs';
+import { starGlyphs, boundedDelay } from '../../core/state/state.mjs';
 import { createSysDesignWorkbench } from '../../components/sd-board.mjs';
 import { createHintPanel } from './hint-panel.mjs';
 
@@ -10,7 +10,32 @@ import { createHintPanel } from './hint-panel.mjs';
 export async function renderGameLevelView(main, levelId, ctx) {
     const routeActive = () => !ctx || typeof ctx.isCurrent !== 'function' || ctx.isCurrent();
     if (!routeActive()) return { dispose() {} };
-    const [problem, map] = await Promise.all([api(`/problems/${levelId}`), api('/game/map')]);
+
+    main.replaceChildren(
+        el('section', {
+            class: 'cn-game cn-game-state cn-game-loading',
+            role: 'region',
+            'aria-label': tg('game.levelFallback', { id: levelId }),
+        }, [skeleton('block')]),
+    );
+
+    const signal = ctx?.signal;
+    let problem;
+    let map;
+    let initialProfile = null;
+    try {
+        const results = await Promise.all([
+            api(`/problems/${levelId}`, undefined, { signal }),
+            api('/game/map', undefined, { signal }),
+            api('/game/profile', undefined, { signal }).catch(() => null),
+        ]);
+        problem = results[0];
+        map = results[1];
+        initialProfile = results[2];
+    } catch (error) {
+        if (!routeActive()) return { dispose() {} };
+        throw error;
+    }
     if (!routeActive()) return { dispose() {} };
     const level = map.levels.find((entry) => entry.levelId === String(levelId)) || {
         levelId: String(levelId),
@@ -23,7 +48,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
     let runSeq = 0;
     let activeController = null;
     let pendingOperation = null;
-    let profile = null;
+    let profile = initialProfile;
     let hintPanel = null;
     let runButton = null;
     let submitButton = null;
@@ -32,19 +57,13 @@ export async function renderGameLevelView(main, levelId, ctx) {
     let statusRaw = '';
     const pollWaiters = new Set();
 
-    try {
-        profile = await api('/game/profile');
-    } catch {
-        profile = null;
-    }
-    if (!routeActive()) return { dispose() {} };
     const live = () => !disposed && routeActive();
 
     const status = el('p', { class: 'cn-game-status', role: 'status', 'aria-live': 'polite' });
     const quota = el('p', { class: 'cn-game-quota-line' });
     const boardHost = el('div', { class: 'cn-game-board' });
     const resultHost = el('div', { class: 'cn-game-result' });
-    const stars = el('span', { class: 'cn-game-stars', 'aria-label': tg('game.stars') });
+    const stars = el('span', { class: 'cn-game-stars', role: 'img', 'aria-label': tg('game.stars') });
     const kicker = el('p', { class: 'cn-game-level-kicker', text: tg('game.eyebrow') });
     const title = el('h1', { class: 'cn-game-level-title', text: problem.title || tg('game.levelFallback', { id: levelId }) });
     const back = el('a', { class: 'cn-game-back', href: `${base}/game`, text: tg('game.backToMap') });
@@ -92,19 +111,23 @@ export async function renderGameLevelView(main, levelId, ctx) {
         if (submitButton) submitButton.disabled = disabled;
     }
 
-    function waitForNextPoll(ms) {
+    function waitForNextPoll(ms, signal) {
+        if (signal?.aborted) return Promise.resolve();
         return new Promise((resolve) => {
             const waiter = { timer: null, resolve: null };
-            waiter.timer = setTimeout(() => {
-                pollWaiters.delete(waiter);
-                resolve();
-            }, ms);
-            waiter.resolve = () => {
+            let settled = false;
+            const finish = () => {
+                if (settled) return;
+                settled = true;
                 clearTimeout(waiter.timer);
                 pollWaiters.delete(waiter);
+                signal?.removeEventListener('abort', finish);
                 resolve();
             };
+            waiter.resolve = finish;
             pollWaiters.add(waiter);
+            waiter.timer = setTimeout(finish, ms);
+            signal?.addEventListener('abort', finish, { once: true });
         });
     }
 
@@ -117,18 +140,29 @@ export async function renderGameLevelView(main, levelId, ctx) {
     function operationKey(purpose, body) {
         const fingerprint = `${purpose}:${JSON.stringify(body)}`;
         if (!pendingOperation || pendingOperation.fingerprint !== fingerprint) {
-            pendingOperation = { fingerprint, key: uid('') };
+            pendingOperation = { fingerprint, key: uid(''), recordId: null };
         }
         return pendingOperation.key;
     }
 
     async function poll(recordId, controller, seq) {
+        let failures = 0;
         for (let attempt = 0; attempt < 60; attempt += 1) {
             if (!live() || seq !== runSeq || controller.signal.aborted) return null;
-            const record = await api(`/submissions/${encodeURIComponent(recordId)}`, undefined, { signal: controller.signal });
+            let record;
+            try {
+                record = await api(`/submissions/${encodeURIComponent(recordId)}`, undefined, { signal: controller.signal });
+                failures = 0;
+            } catch (error) {
+                if (!live() || seq !== runSeq || controller.signal.aborted || error?.name === 'AbortError') return null;
+                failures += 1;
+                if (failures >= 8) throw error;
+                await waitForNextPoll(boundedDelay(failures - 1), controller.signal);
+                continue;
+            }
             if (!live() || seq !== runSeq || controller.signal.aborted) return null;
-            if (record?.lifecycle === 'finished') return record;
-            await waitForNextPoll(500);
+            if (record?.lifecycle === 'finished' || record?.lifecycle === 'canceled') return record;
+            await waitForNextPoll(500, controller.signal);
         }
         throw Object.assign(new Error('RUN_TIMEOUT'), { code: 'RUN_TIMEOUT' });
     }
@@ -143,6 +177,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
         activeController = controller;
         setControlsDisabled(true);
         setStatus('game.running');
+        let operation = null;
         try {
             const request = {
                 problemId: Number(levelId),
@@ -150,20 +185,32 @@ export async function renderGameLevelView(main, levelId, ctx) {
                 runtimeId: runtime,
                 source: topology,
             };
-            const started = purpose === 'submit'
-                ? await api('/game/runs', {
-                    levelId: Number(levelId),
-                    topology,
-                    runtimeId: runtime,
-                    revisionId: problem.revisionId,
-                    idempotencyKey: operationKey('submit', request),
-                }, { signal: controller.signal })
-                : await api('/runs', { ...request, idempotencyKey: operationKey('run', request) }, { signal: controller.signal });
-            pendingOperation = null;
-            const recordId = started.recordId || started._id || started.id;
-            if (!recordId) throw Object.assign(new Error('RUN_TIMEOUT'), { code: 'RUN_TIMEOUT' });
+            const key = operationKey(purpose, request);
+            operation = pendingOperation;
+            let recordId = operation?.recordId || null;
+            if (!recordId) {
+                const started = purpose === 'submit'
+                    ? await api('/game/runs', {
+                        levelId: Number(levelId),
+                        topology,
+                        runtimeId: runtime,
+                        revisionId: problem.revisionId,
+                        idempotencyKey: key,
+                    }, { signal: controller.signal })
+                    : await api('/runs', { ...request, idempotencyKey: key }, { signal: controller.signal });
+                if (!live() || seq !== runSeq || controller.signal.aborted) return;
+                recordId = started.recordId || started._id || started.id;
+                if (!recordId) throw Object.assign(new Error('RUN_TIMEOUT'), { code: 'RUN_TIMEOUT' });
+                if (pendingOperation === operation) operation.recordId = recordId;
+            }
             const record = await poll(recordId, controller, seq);
             if (!record || !live() || seq !== runSeq) return;
+            if (pendingOperation === operation) pendingOperation = null;
+            if (record?.lifecycle === 'canceled') {
+                resultHost.replaceChildren();
+                setStatus('game.statusFailed');
+                return;
+            }
             workbench.renderSimulationResult(resultHost, record);
             if (Number.isSafeInteger(record?.stars)) level.stars = record.stars;
             paintStars();
@@ -233,7 +280,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
     });
     boardHost.append(workbench.root);
 
-    const node = el('section', { class: 'cn-game cn-game-level', 'aria-label': problem.title || tg('game.levelFallback', { id: levelId }) }, [
+    const node = el('section', { class: 'cn-game cn-game-level', role: 'region', 'aria-label': problem.title || tg('game.levelFallback', { id: levelId }) }, [
         el('header', { class: 'cn-game-level-head' }, [
             el('div', { class: 'cn-game-level-heading' }, [
                 kicker,

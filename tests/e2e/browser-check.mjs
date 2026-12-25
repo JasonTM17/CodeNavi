@@ -552,6 +552,66 @@ try {
         await catalog.close();
     });
 
+    await check('catalog uses one shared bounded snapshot; filter/sort/pagination/track tabs issue no extra /problems requests', async () => {
+        const page = await desktop.newPage();
+        observePage(page);
+        const problemRequests = [];
+        page.on('request', (request) => {
+            const url = new URL(request.url());
+            if (url.pathname === `${base}/api/v1/problems`) problemRequests.push(url.search);
+        });
+        await page.goto(`${origin}${base}`);
+        await page.locator('#cn-account').filter({ hasText: 'Dev Engineer' }).waitFor();
+        await page.locator('.cn-table tbody tr').first().waitFor();
+        await page.locator('.cn-kpi-card strong').filter({ hasText: /^67$/ }).waitFor();
+        const initialRequests = problemRequests.length;
+        assert.ok(initialRequests >= 1 && initialRequests <= 4, `snapshot fetch must stay bounded (4 pages max), got ${initialRequests}`);
+        const initialRow = await page.locator('.cn-table tbody tr').first().getAttribute('data-problem-id');
+
+        // Search is computed from the shared snapshot (multi-field, no refetch).
+        await page.getByRole('textbox', { name: 'Tìm bài', exact: true }).fill('Tìm ngưỡng đầu tiên');
+        await page.getByRole('button', { name: 'Lọc', exact: true }).click();
+        await page.waitForFunction(() => {
+            const rows = [...document.querySelectorAll('.cn-table tbody tr')];
+            return rows.length === 1 && rows[0].getAttribute('data-problem-id') === '8';
+        });
+        await page.getByRole('textbox', { name: 'Tìm bài', exact: true }).fill('');
+        await page.getByRole('button', { name: 'Lọc', exact: true }).click();
+        await page.waitForFunction(() => document.querySelectorAll('.cn-table tbody tr').length === 20);
+
+        // Sort toggles aria-sort and row order without a network round-trip.
+        const sortBtn = page.locator('.cn-sort-btn').first();
+        await sortBtn.click();
+        assert.equal(await page.locator('.cn-table thead th').nth(1).getAttribute('aria-sort'), 'ascending');
+        await sortBtn.click();
+        assert.equal(await page.locator('.cn-table thead th').nth(1).getAttribute('aria-sort'), 'descending');
+        const sortedFirst = await page.locator('.cn-table tbody tr').first().getAttribute('data-problem-id');
+        assert.notEqual(sortedFirst, initialRow, 'sorting changes the first row');
+
+        // Pagination + track tabs reuse the same snapshot.
+        await page.locator('.cn-page-btn', { hasText: /^2$/ }).click();
+        await page.waitForFunction((prev) => document.querySelector('.cn-table tbody tr')?.getAttribute('data-problem-id') !== prev, sortedFirst);
+        assert.equal(new URL(page.url()).searchParams.get('page'), '2');
+        await page.locator('.cn-track-tab[data-track="system_design"]').click();
+        await page.locator('.cn-kpi-card strong').filter({ hasText: /^12$/ }).waitFor();
+        const activeTab = page.locator('.cn-track-tab[aria-selected="true"]');
+        assert.equal(await activeTab.getAttribute('tabindex'), '0', 'active track is the roving tab stop');
+        await activeTab.focus();
+        await page.keyboard.press('ArrowRight');
+        assert.equal(await page.locator('.cn-track-tab[aria-selected="true"]').getAttribute('data-track'), 'design_pattern');
+        assert.equal(
+            await page.locator('#cn-catalog-results').getAttribute('aria-labelledby'),
+            'cn-catalog-tab-design_pattern',
+            'results tabpanel follows the selected track tab',
+        );
+        assert.equal(
+            problemRequests.length,
+            initialRequests,
+            `filters/sort/pagination/tabs must not refetch /problems, saw ${problemRequests.slice(initialRequests).join(', ')}`,
+        );
+        await page.close();
+    });
+
     await check('4-pillar track tabs (20 Algo, 20 SQL, 12 SysDesign, 15 Patterns), KPI cards & dark theme', async () => {
         const page = await openPage(desktop, '');
         await page.locator('.cn-track-tab[data-track="algorithm"]').click();
@@ -1031,7 +1091,9 @@ try {
             await page.getByRole('heading', { name: 'Không mở được không gian học tập', exact: true }).waitFor();
             await page.getByRole('button', { name: 'Thử lại', exact: true }).waitFor();
             assert.equal(await page.locator('#cn-main .cn-empty').count(), 1);
-            assert.match(await page.locator('#cn-main .cn-empty p').textContent(), /FIXTURE_SESSION_UNAVAILABLE/);
+            const bootErrorText = await page.locator('#cn-main .cn-empty p').textContent();
+            assert.match(bootErrorText, /Không thể hoàn tất thao tác/);
+            assert.doesNotMatch(bootErrorText, /FIXTURE_SESSION_UNAVAILABLE/, 'raw internal error codes must not leak to the UI');
             assert.equal(errors.length, errorsBefore, 'Boot failure must not produce uncaught page errors');
             await page.close();
         } finally {
@@ -1437,7 +1499,8 @@ try {
             await statement.fill('Nội dung chưa lưu giữ nguyên.');
             state.revisionFailure = true;
             await next.click();
-            await section.getByText(/FIXTURE_REVISION_UNAVAILABLE/).waitFor();
+            await section.getByText(/Không thể hoàn tất thao tác/).waitFor();
+            assert.doesNotMatch(await section.textContent(), /FIXTURE_REVISION_UNAVAILABLE/, 'raw internal error codes must not leak to the UI');
             state.revisionFailure = false;
             await next.click();
             await section.getByText('Trang 2 · 1 phiên bản', { exact: true }).waitFor();
@@ -1578,9 +1641,10 @@ try {
     await check('REAL ACM contest creation, registration, algorithm scoring and scoreboard UI', async () => {
         const page = await openPage(desktop, '/contests');
         const inputValue = (offsetMs) => {
-            const d = new Date(Date.now() + offsetMs);
+            // Contest datetime-local inputs are explicitly Vietnam time (UTC+7).
+            const d = new Date(Date.now() + offsetMs + 7 * 60 * 60 * 1000);
             const pad = (n) => String(n).padStart(2, '0');
-            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+            return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}T${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
         };
         const title = `E2E ACM Cup ${Date.now()}`;
         await page.locator('.cn-contest-create summary').click();
@@ -1854,12 +1918,20 @@ try {
             const search = page.locator('.cn-drawer-panel input[type=search]');
             assert.equal(await search.evaluate((node) => document.activeElement === node), true, 'drawer focuses search input');
             assert.equal(await page.locator('#cn-main').getAttribute('inert'), '', 'workspace background is inert while drawer open');
+            assert.equal(await page.evaluate(() => document.body.classList.contains('cn-modal-open')), true, 'drawer locks background scroll');
+            assert.equal(await page.locator('.cn-drawer-panel').getAttribute('aria-labelledby'), 'cn-drawer-title', 'drawer dialog is labelled by its visible heading');
+            assert.equal(await page.locator('#cn-drawer-list').getAttribute('role'), 'tabpanel');
             const activeTrack = page.locator('.cn-drawer-track[aria-selected="true"]');
             const beforeTrack = await activeTrack.textContent();
             await activeTrack.focus();
             await page.keyboard.press('ArrowRight');
             assert.notEqual(await page.locator('.cn-drawer-track[aria-selected="true"]').textContent(), beforeTrack);
             assert.equal(await page.locator('.cn-drawer-track[tabindex="0"]').count(), 1, 'single roving tab stop in drawer tracks');
+            assert.equal(
+                await page.locator('#cn-drawer-list').getAttribute('aria-labelledby'),
+                await page.locator('.cn-drawer-track[aria-selected="true"]').getAttribute('id'),
+                'drawer tabpanel is labelled by the active tab',
+            );
             await page.locator('.cn-drawer-track').first().click();
             await search.fill('Tìm ngưỡng đầu tiên');
             const firstItem = page.locator('.cn-drawer-item').first();
@@ -1869,6 +1941,7 @@ try {
             await page.keyboard.press('Escape');
             await overlay.waitFor({ state: 'hidden' });
             assert.equal(await page.locator('#cn-main').getAttribute('inert'), null, 'background inert restored after drawer close');
+            assert.equal(await page.evaluate(() => document.body.classList.contains('cn-modal-open')), false, 'drawer releases background scroll lock');
             assert.equal(await drawerBtn.evaluate((node) => document.activeElement === node), true, 'focus returns to drawer trigger');
         } finally {
             await page.close();
@@ -2219,6 +2292,9 @@ try {
             await palette.waitFor({ state: 'visible' });
             assert.equal(await palette.getAttribute('data-open'), 'true');
             assert.equal(await page.evaluate(() => document.activeElement.classList.contains('cn-palette-input')), true, 'palette input focused');
+            assert.equal(await page.locator('#cn-main').getAttribute('inert'), '', 'palette makes the app shell inert');
+            assert.equal(await page.evaluate(() => document.body.classList.contains('cn-modal-open')), true, 'palette locks background scroll');
+            assert.equal(await palette.locator('.cn-modal').getAttribute('aria-labelledby'), 'cn-palette-title', 'palette dialog is labelled');
             await page.keyboard.type('#8');
             await page.waitForFunction(() => (document.querySelector('.cn-palette-item .cn-palette-label')?.textContent || '').trim().startsWith('#8'));
             const firstLabel = await page.locator('.cn-palette-item.active .cn-palette-label').textContent();
@@ -2226,12 +2302,18 @@ try {
             await page.keyboard.press('Enter');
             await page.waitForURL(/\/codenavi\/problems\/8$/);
             await page.locator('.cn-workspace').waitFor();
+            assert.equal(await palette.getAttribute('data-open'), 'false');
+            assert.equal(await page.locator('#cn-main').getAttribute('inert'), null, 'palette clears inert after navigation');
+            assert.equal(await page.evaluate(() => document.body.classList.contains('cn-modal-open')), false, 'palette releases scroll lock');
             const recents = await page.evaluate(() => JSON.parse(localStorage.getItem('codenavi.recents') || '[]'));
             assert(recents.some((r) => r.kind === 'problem' && r.id === 8), 'codenavi.recents must record the visited problem');
             await page.keyboard.press('Control+k');
             await palette.waitFor({ state: 'visible' });
+            assert.equal(await page.locator('#cn-main').getAttribute('inert'), '', 'palette re-locks the workspace');
             await page.keyboard.press('Escape');
             await palette.waitFor({ state: 'hidden' });
+            assert.equal(await page.locator('#cn-main').getAttribute('inert'), null, 'palette Escape restores workspace');
+            assert.equal(await page.evaluate(() => document.body.classList.contains('cn-modal-open')), false, 'palette Escape releases scroll lock');
             await page.getByRole('textbox', { name: 'Mã nguồn lời giải' }).focus();
             await page.keyboard.press('Control+k');
             assert.equal(await palette.getAttribute('data-open'), 'false', 'palette must not open from the editor');
@@ -2261,9 +2343,15 @@ try {
             assert.equal(await overlay.getAttribute('data-open'), 'true');
             await page.getByRole('heading', { name: 'Phím tắt', exact: true }).waitFor();
             assert((await page.locator('.cn-shortcut-row').count()) >= 5, 'shortcut rows listed');
+            assert.equal(await page.locator('#cn-main').getAttribute('inert'), '', 'shortcut map makes app shell inert');
+            assert.equal(await page.evaluate(() => document.body.classList.contains('cn-modal-open')), true, 'shortcut map locks background scroll');
+            assert.equal(await overlay.locator('.cn-modal').getAttribute('aria-labelledby'), 'cn-shortcuts-title');
+            assert.equal(await page.locator('.cn-shortcut-keys').first().getAttribute('aria-hidden'), null, 'shortcut keys are exposed to assistive tech');
             await page.keyboard.press('Escape');
             await overlay.waitFor({ state: 'hidden' });
             assert.equal(await overlay.getAttribute('data-open'), 'false');
+            assert.equal(await page.locator('#cn-main').getAttribute('inert'), null, 'shortcut map restores app shell');
+            assert.equal(await page.evaluate(() => document.body.classList.contains('cn-modal-open')), false, 'shortcut map releases scroll lock');
             await page.close();
         } finally {
             await page.close().catch(() => {});
@@ -2296,6 +2384,7 @@ try {
             await card.waitFor({ state: 'visible' });
             assert.equal(await page.locator('.cn-tour-progress').textContent(), '1/4');
             assert.equal(await page.locator('#cn-tour-title').textContent(), 'Bắt đầu nhanh với CodeNavi');
+            assert.equal(await card.evaluate((node) => node.contains(document.activeElement)), true, 'tour moves keyboard focus into its dialog card');
             assert.equal(await page.evaluate(() => localStorage.getItem('codenavi.toured')), null, 'not set until dismissed');
             await page.getByRole('button', { name: 'Bỏ qua', exact: true }).click();
             await card.waitFor({ state: 'hidden' });
@@ -2325,10 +2414,26 @@ try {
             assert.equal(await strip.locator('.cn-badge[data-badge="first-ac"]').getAttribute('data-earned'), 'true');
             assert.match((await strip.locator('.cn-strip-stat strong').first().textContent()) || '', /🔥 \d+/);
             await noOverflow(page);
-            await page.goto(`${origin}${base}/leaderboard`);
-            await page.locator('.cn-leaderboard-section').waitFor();
-            await strip.waitFor();
+            const stripRequests = [];
+            page.on('request', (request) => {
+                const url = new URL(request.url());
+                if (
+                    url.pathname === `${base}/api/v1/submissions` ||
+                    url.pathname === `${base}/api/v1/problems` ||
+                    (url.pathname === `${base}/api/v1/leaderboard` && url.searchParams.get('limit') === '100')
+                ) {
+                    stripRequests.push(`${url.pathname}${url.search}`);
+                }
+            });
+            // In-place navigation keeps the page module/cache alive (a full reload would reset it).
+            await page.locator('.cn-nav a[data-nav="leaderboard"]').click();
+            await page.locator('.cn-leaderboard-section .cn-strip-stat').first().waitFor();
             assert.equal(await strip.locator('.cn-badge').count(), 4);
+            assert.deepEqual(
+                stripRequests,
+                [],
+                `profile strip must reuse its session cache across History/Leaderboard, got ${stripRequests.join(', ')}`,
+            );
             await noOverflow(page);
             await page.close();
         } finally {

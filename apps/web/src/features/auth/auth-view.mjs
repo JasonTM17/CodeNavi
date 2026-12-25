@@ -1,4 +1,4 @@
-import { el, button, notice } from '../../core/ui/dom.mjs';
+import { el, button, notice, skeleton } from '../../core/ui/dom.mjs';
 import { t, errorMessage } from '../../core/i18n/i18n.mjs';
 import { api, base } from '../../core/http/api.mjs';
 
@@ -8,7 +8,7 @@ function field(labelText, input) {
     const fieldId = input.id || `cn-auth-field-${++fieldSequence}`;
     input.id = fieldId;
     const labelTextNode = el('span', { text: labelText });
-    const error = el('p', { id: `${fieldId}-error`, class: 'cn-field-error', hidden: true });
+    const error = el('p', { id: `${fieldId}-error`, class: 'cn-field-error', role: 'alert', hidden: true });
     const control = el('label', { class: 'cn-field', htmlFor: fieldId }, [labelTextNode, input]);
     const node = el('div', { class: 'cn-auth-field' }, [control, error]);
     node.input = input;
@@ -306,7 +306,7 @@ export function renderAuthView(main) {
         emailInput.required = true;
         emailInput.maxLength = 254;
         const emailField = field(t('Email khôi phục', 'Recovery email'), emailInput);
-        const emailStatus = el('p', { class: 'cn-muted' });
+        const emailStatus = el('p', { class: 'cn-muted', role: 'status', 'aria-live': 'polite' });
         const emailSave = el('button', { type: 'submit', class: 'cn-button', text: t('Lưu email', 'Save email') });
         const verifySend = button(t('Gửi email xác nhận', 'Send verification email'), async () => {
             verifySend.disabled = true;
@@ -377,6 +377,7 @@ export function renderAuthView(main) {
         newPassword.minLength = 12;
         const newPasswordField = field(t('Mật khẩu mới (tối thiểu 12 ký tự)', 'New password (minimum 12 characters)'), newPassword);
         const submit = el('button', { type: 'submit', class: 'cn-button primary', text: t('Đặt lại mật khẩu', 'Reset password') });
+        const resetStatus = el('p', { class: 'cn-muted', role: 'status', 'aria-live': 'polite' });
         const form = el('form', {
             class: 'cn-form cn-auth-form',
             onsubmit: async (event) => {
@@ -384,13 +385,18 @@ export function renderAuthView(main) {
                 newPasswordField.clearError();
                 submit.disabled = true;
                 notice('');
+                resetStatus.textContent = t('Đang đặt lại mật khẩu…', 'Resetting password…');
                 try {
                     await api('/auth/password/reset', { token, password: newPassword.value });
-                    notice(t('Mật khẩu đã được đặt lại. Hãy đăng nhập bằng mật khẩu mới.', 'Password has been reset. Sign in with your new password.'));
+                    resetStatus.textContent = '';
+                    const success = t('Mật khẩu đã được đặt lại. Hãy đăng nhập bằng mật khẩu mới.', 'Password has been reset. Sign in with your new password.');
+                    notice(success);
                     clearTimeout(resetTimer);
                     resetTimer = setTimeout(() => { location.replace(`${base}/account`); }, 1200);
                 } catch (error) {
-                    notice(errorMessage(error), true);
+                    const message = errorMessage(error);
+                    resetStatus.textContent = '';
+                    notice(message, true);
                     showFieldError(
                         fieldByError(error, { INVALID_PASSWORD_POLICY: newPasswordField }),
                         error,
@@ -400,6 +406,7 @@ export function renderAuthView(main) {
             },
         }, [
             newPasswordField,
+            resetStatus,
             el('div', { class: 'cn-form-actions' }, [submit]),
         ]);
         card.replaceChildren(
@@ -410,7 +417,12 @@ export function renderAuthView(main) {
     }
 
     function renderVerify(token) {
-        const statusLine = el('p', { class: 'cn-muted', text: t('Đang xác nhận email…', 'Verifying email…') });
+        const statusLine = el('p', {
+            class: 'cn-muted',
+            role: 'status',
+            'aria-live': 'polite',
+            text: t('Đang xác nhận email…', 'Verifying email…'),
+        });
         const back = el('button', {
             type: 'button',
             class: 'cn-button',
@@ -439,13 +451,18 @@ export function renderAuthView(main) {
     } else if (resetToken && /^[a-f0-9]{64}$/.test(resetToken)) {
         history.replaceState(null, '', `${base}/account`);
         renderReset(resetToken);
-    } else api('/session').then((session) => {
-        if (disposed.value) return;
-        if (session.user) renderSignedIn(session.user);
-        else renderSignedOut();
-    }).catch((error) => {
-        if (!disposed.value) card.replaceChildren(el('p', { text: errorMessage(error) }));
-    });
+    } else {
+        card.replaceChildren(skeleton('block'));
+        api('/session').then((session) => {
+            if (disposed.value) return;
+            if (session.user) renderSignedIn(session.user);
+            else renderSignedOut();
+        }).catch((error) => {
+            if (!disposed.value) {
+                card.replaceChildren(el('p', { role: 'alert', text: errorMessage(error) }));
+            }
+        });
+    }
 
     return {
         dispose() {

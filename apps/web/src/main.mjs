@@ -198,6 +198,7 @@ function guardRoot(root, isCurrent) {
 }
 
 function renderRouteError(e) {
+    main.removeAttribute('aria-busy');
     main.replaceChildren(
         empty(
             t('Không mở được không gian học tập', 'Unable to open the workspace'),
@@ -220,6 +221,7 @@ async function renderCurrentRoute() {
     disposeCurrentView();
     notice('');
     setActiveNav(null);
+    main.removeAttribute('aria-busy');
     if (!route) {
         // R2: explicit 404 instead of silently rendering the catalog.
         document.title = t('Không tìm thấy trang — CodeNavi', 'Page not found — CodeNavi');

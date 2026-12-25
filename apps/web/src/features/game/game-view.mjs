@@ -73,7 +73,7 @@ export async function renderGameMapView(main, ctx) {
     // game-owned loading state, fetch both in parallel, and keep a guest's
     // campaign usable even if the profile read fails.
     main.replaceChildren(
-        el('section', { class: 'cn-game cn-game-state cn-game-loading', 'aria-label': tg('game.mapAria') }, [
+        el('section', { class: 'cn-game cn-game-state cn-game-loading', role: 'region', 'aria-label': tg('game.mapAria') }, [
             el('div', { class: 'cn-game-empty', role: 'status' }, [
                 el('p', { text: tg('game.loading') }),
             ]),
@@ -92,7 +92,7 @@ export async function renderGameMapView(main, ctx) {
             renderGameMapView(main, ctx).catch(() => {});
         }, true);
         main.replaceChildren(
-            el('section', { class: 'cn-game cn-game-state cn-game-error', 'aria-label': tg('game.mapAria') }, [
+            el('section', { class: 'cn-game cn-game-state cn-game-error', role: 'region', 'aria-label': tg('game.mapAria') }, [
                 el('div', { class: 'cn-game-empty', role: 'alert' }, [
                     el('h2', { text: tg('game.loadError') }),
                     el('p', {}, [retry]),
@@ -151,7 +151,7 @@ export async function renderGameMapView(main, ctx) {
             })
           : el('span', { class: 'cn-game-badge muted cn-game-quota', text: tg('game.signIn') });
 
-    const node = el('section', { class: 'cn-game cn-game-map', 'aria-label': tg('game.mapAria') }, [
+    const node = el('section', { class: 'cn-game cn-game-map', role: 'region', 'aria-label': tg('game.mapAria') }, [
         el('header', { class: 'cn-game-hero' }, [
             el('div', { class: 'cn-game-hero-copy' }, [
                 el('p', { class: 'cn-game-eyebrow', text: tg('game.eyebrow') }),
@@ -177,7 +177,7 @@ export async function renderGameMapView(main, ctx) {
                     }),
                 ]),
             ]),
-            el('div', { class: 'cn-game-stat-grid', 'aria-label': tg('game.mapAria') }, [
+            el('div', { class: 'cn-game-stat-grid', role: 'group', 'aria-label': tg('game.mapAria') }, [
                 statCard(tg('game.rank'), gameRankLabel(rank), true),
                 statCard(tg('game.stars'), String(totalStars), true),
                 statCard(tg('game.runs'), profile?.signedIn ? `${runsUsed}/${runLimit}` : '—'),

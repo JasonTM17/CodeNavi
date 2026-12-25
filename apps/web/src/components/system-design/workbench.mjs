@@ -21,6 +21,20 @@ import {
     createSysDesignViewHelpers,
 } from './view-helpers.mjs';
 
+const TOPOLOGY_CHECK_LABELS = Object.freeze({
+    INVALID_TOPOLOGY_SCHEMA: ['Cấu trúc topology không hợp lệ.', 'The topology schema is invalid.'],
+    NODE_LIMIT_EXCEEDED: ['Quá nhiều nút trong sơ đồ.', 'Too many nodes in the topology.'],
+    EDGE_LIMIT_EXCEEDED: ['Quá nhiều kết nối trong sơ đồ.', 'Too many edges in the topology.'],
+    INVALID_NODE_ID: ['Mã nút không hợp lệ.', 'A node ID is invalid.'],
+    DUPLICATE_NODE_ID: ['Có nút trùng mã.', 'Two nodes share the same ID.'],
+    UNKNOWN_COMPONENT: ['Có linh kiện không tồn tại.', 'The topology contains an unknown component.'],
+    DISALLOWED_COMPONENT: [
+        'Có linh kiện không được phép trong bài này.',
+        'The topology uses a component that is not allowed in this problem.',
+    ],
+    INVALID_EDGE: ['Có kết nối không hợp lệ.', 'The topology contains an invalid edge.'],
+});
+
 export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, onSubmit, storageKey }) {
     const spec = problem.systemDesign || {};
     const sla = spec.sla || {};
@@ -364,7 +378,12 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
             const normalized = normalizeTopology(parsed);
             const check = validateLocalTopology(normalized, spec.allowedComponents);
             if (!check.valid) {
-                showJsonError(`${t('Lỗi cấu trúc:', 'Schema error:')} ${check.code}`);
+                const label = TOPOLOGY_CHECK_LABELS[check.code];
+                showJsonError(
+                    `${t('Lỗi cấu trúc:', 'Schema error:')} ${
+                        label ? t(label[0], label[1]) : t('Sơ đồ chưa hợp lệ.', 'The topology is invalid.')
+                    }`,
+                );
                 return false;
             }
             clearJsonError();

@@ -20,19 +20,18 @@ import {
 import { t, MODE_LABELS, RUNTIME_LABELS, errorMessage } from '../../core/i18n/i18n.mjs';
 import { icon } from '../../core/ui/icons.mjs';
 
-import { api, base, clientState, guardedApi } from '../../core/http/api.mjs';
+import { base, clientState, guardedApi } from '../../core/http/api.mjs';
+import {
+    fetchAllProblems,
+    getCatalogVersion,
+    updateCatalogItem,
+} from '../../core/http/catalog-cache.mjs';
 
-import { fetchAllProblems, pickRandomProblem } from '../../components/problem-drawer.mjs';
+import { pickRandomProblem } from '../../components/problem-drawer.mjs';
 
 // Idea 15: search input is debounced before it triggers a reload.
 const SEARCH_DEBOUNCE_MS = 250;
 const PAGE_SIZE = 20;
-// P7/L3: the backend /problems endpoint has a fixed pageSize of 20 and ignores a
-// ?pageSize override, so the capped fallback is a small bounded page batch
-// (4 pages cover all 67 seeded problems) issued as ONE parallel batch instead of
-// the old 10-page fan-out. The first request still asks for pageSize=200 so a
-// backend that learns the param gets a single capped request.
-const CLIENT_PAGE_CAP = 4;
 
 // A16: the progress cell keeps its visible glyph as the only DOM text and carries
 // a localized accessible name via role="img" + aria-label on the glyph span.
@@ -62,12 +61,12 @@ export async function renderCatalogView(main, ctx) {
     // S2: monotonically increasing request id + AbortController — the last-issued
     // load wins and every stale response is dropped before it touches the DOM.
     let requestSeq = 0;
-    let activeController = null;
     let searchTimer = null;
     let sortKey = 'id';
     let sortDir = 'asc';
     let catalogSnapshot = [];
     let catalogSnapshotLoaded = false;
+    let snapshotVersion = -1;
     let snapshotPromise = null;
     let lastData = null;
     const bookmarkOverrides = new Map();
@@ -153,29 +152,49 @@ export async function renderCatalogView(main, ctx) {
         'aria-label': t('Chọn chủ đề luyện tập', 'Practice tracks'),
     });
     const trackButtons = new Map();
+    function selectTrack(tr, { focus = false } = {}) {
+        activeTrack = tr.id;
+        if (tr.id === 'sql') mode.value = 'sql_query';
+        else if (tr.id === 'system_design') mode.value = 'system_design';
+        else if (tr.id === 'design_pattern') mode.value = 'design_pattern';
+        else if (tr.id === '') mode.value = '';
+        else if (!['stdin_stdout', 'function', 'class_sequence'].includes(mode.value)) {
+            mode.value = '';
+        }
+        appliedMode = mode.value;
+        query.set('page', '1');
+        syncTabs();
+        if (focus) trackButtons.get(tr.id)?.focus();
+        load({ push: true });
+    }
+    function onTrackKeydown(event, id) {
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+        const idx = TRACKS.findIndex((tr) => tr.id === id);
+        if (idx < 0) return;
+        let next = idx;
+        if (event.key === 'ArrowLeft') next = (idx - 1 + TRACKS.length) % TRACKS.length;
+        else if (event.key === 'ArrowRight') next = (idx + 1) % TRACKS.length;
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = TRACKS.length - 1;
+        event.preventDefault();
+        selectTrack(TRACKS[next], { focus: true });
+    }
     for (const tr of TRACKS) {
+        const on = activeTrack === tr.id;
         const btn = el(
             'button',
             {
                 type: 'button',
                 role: 'tab',
-                class: `cn-track-tab${activeTrack === tr.id ? ' active' : ''}`,
-                'aria-selected': String(activeTrack === tr.id),
+                id: `cn-catalog-tab-${tr.id || 'all'}`,
+                class: `cn-track-tab${on ? ' active' : ''}`,
+                'aria-selected': String(on),
+                'aria-controls': 'cn-catalog-results',
+                tabindex: on ? '0' : '-1',
                 'data-track': tr.id || 'all',
-                onclick: () => {
-                    activeTrack = tr.id;
-                    if (tr.id === 'sql') mode.value = 'sql_query';
-                    else if (tr.id === 'system_design') mode.value = 'system_design';
-                    else if (tr.id === 'design_pattern') mode.value = 'design_pattern';
-                    else if (tr.id === '') mode.value = '';
-                    else if (!['stdin_stdout', 'function', 'class_sequence'].includes(mode.value)) {
-                        mode.value = '';
-                    }
-                    appliedMode = mode.value;
-                    query.set('page', '1');
-                    syncTabs();
-                    load({ push: true });
-                },
+                onclick: () => selectTrack(tr),
+                onkeydown: (event) => onTrackKeydown(event, tr.id),
             },
             [
                 el('span', { text: t(tr.vi, tr.en) }),
@@ -191,15 +210,19 @@ export async function renderCatalogView(main, ctx) {
             const on = id === activeTrack;
             btn.classList.toggle('active', on);
             btn.setAttribute('aria-selected', String(on));
+            btn.setAttribute('tabindex', on ? '0' : '-1');
         }
+        results?.setAttribute('aria-labelledby', `cn-catalog-tab-${activeTrack || 'all'}`);
     }
 
     const kpiStrip = el('div', {
         class: 'cn-kpi-grid',
+        role: 'group',
         'aria-label': t('Tổng quan tiến độ', 'Progress summary'),
     });
     const progressStrip = el('div', {
         class: 'cn-catalog-progress',
+        role: 'group',
         'aria-label': t('Tiến độ theo độ khó', 'Progress by difficulty'),
     });
     const randomPickBtn = el('button', {
@@ -208,7 +231,7 @@ export async function renderCatalogView(main, ctx) {
         'data-action': 'catalog-random',
         onclick: async () => {
             try {
-                const items = catalogSnapshot.length ? catalogSnapshot : await fetchAllProblems();
+                const items = await requestSnapshot();
                 const filtered = filterCatalogItems(items, {
                     track: activeTrack,
                     mode: mode.value,
@@ -276,7 +299,11 @@ export async function renderCatalogView(main, ctx) {
             el('button', { class: 'cn-button primary', type: 'submit', text: t('Lọc', 'Filter') }),
         ],
     );
-    const results = el('div');
+    const results = el('div', {
+        id: 'cn-catalog-results',
+        role: 'tabpanel',
+        'aria-labelledby': `cn-catalog-tab-${activeTrack || 'all'}`,
+    });
     content.append(kpiStrip, trackTabs, form, activeFiltersBar, results);
 
     function renderDifficultyProgress(sourceItems) {
@@ -540,18 +567,38 @@ export async function renderCatalogView(main, ctx) {
         if (snapshotItem) snapshotItem.bookmarked = Boolean(value);
     }
 
-    function ensureSnapshot() {
-        if (catalogSnapshotLoaded || snapshotPromise) return snapshotPromise;
+    function resetStaleSnapshot() {
+        if (catalogSnapshotLoaded && snapshotVersion !== getCatalogVersion()) {
+            catalogSnapshotLoaded = false;
+            snapshotVersion = -1;
+            catalogSnapshot = [];
+        }
+    }
+
+    // Single shared catalog fetch for KPIs, filtering, pagination, sort and
+    // random pick. Rejects on failure (never caches partial pages) so the view
+    // can show its Retry state instead of silently wrong data.
+    function requestSnapshot() {
+        resetStaleSnapshot();
+        if (catalogSnapshotLoaded) return Promise.resolve(catalogSnapshot);
+        if (snapshotPromise) return snapshotPromise;
+        const startVersion = getCatalogVersion();
         snapshotPromise = fetchAllProblems()
             .then((all) => {
                 snapshotPromise = null;
                 if (!routeActive()) return all;
+                if (getCatalogVersion() !== startVersion) {
+                    catalogSnapshotLoaded = false;
+                    snapshotVersion = -1;
+                    return requestSnapshot();
+                }
                 for (const item of all) {
                     const override = bookmarkOverrides.get(String(item.problemId));
                     if (override !== undefined) item.bookmarked = override;
                 }
                 catalogSnapshot = all;
                 catalogSnapshotLoaded = true;
+                snapshotVersion = startVersion;
                 if (lastData) {
                     const scope = filterSnapshotItems(all);
                     renderKpis(scope, scope.length, { complete: true });
@@ -559,12 +606,17 @@ export async function renderCatalogView(main, ctx) {
                 }
                 return all;
             })
-            .catch(() => {
-                // Non-fatal: page results stay usable and the next load retries.
+            .catch((error) => {
                 snapshotPromise = null;
-                return null;
+                throw error;
             });
         return snapshotPromise;
+    }
+
+    function ensureSnapshot() {
+        requestSnapshot().catch(() => {
+            // Non-blocking warm-up for the KPI strip; load() owns the error UI.
+        });
     }
 
     async function load({ push = false } = {}) {
@@ -588,103 +640,45 @@ export async function renderCatalogView(main, ctx) {
         ensureSnapshot();
 
         const requestId = ++requestSeq;
-        activeController?.abort();
-        const controller = new AbortController();
-        activeController = controller;
-
         results.setAttribute('aria-busy', 'true');
         results.replaceChildren(skeleton('table'));
         try {
-            const apiParams = new URLSearchParams();
-            for (const key of ['q', 'mode', 'difficulty', 'progress', 'tag', 'page']) {
-                if (query.get(key)) apiParams.set(key, query.get(key));
-            }
-            if (activeTrack === 'sql' && !apiParams.get('mode')) apiParams.set('mode', 'sql_query');
-            if (activeTrack === 'system_design' && !apiParams.get('mode')) apiParams.set('mode', 'system_design');
-            if (activeTrack === 'design_pattern' && !apiParams.get('mode')) apiParams.set('mode', 'design_pattern');
-
-            const qText = (q.value || '').trim();
-            // Client-side filtering is needed for the runtime filter (no server
-            // param), for multi-field search (server q is title-only), for the
-            // algorithm track without an explicit mode, and for non-default sorting.
             renderActiveFilters();
-            const needsClientFilter =
-                Boolean(runtimeFilter.value) ||
-                Boolean(qText) ||
-                (activeTrack === 'algorithm' && !mode.value) ||
-                !(sortKey === 'id' && sortDir === 'asc');
-            let data;
-            if (!needsClientFilter) {
-                const requestedPage = Math.max(1, Number(query.get('page')) || 1);
-                data = await api(`/problems?${apiParams}`, undefined, { signal: controller.signal });
-                if (requestId !== requestSeq || controller.signal.aborted || !routeActive()) return;
-                const responseTotal = Number.isFinite(data.total) ? data.total : (data.items?.length || 0);
-                const responsePageSize = data.pageSize || PAGE_SIZE;
-                const lastPage = Math.max(1, Math.ceil(responseTotal / responsePageSize));
-                const responsePage = Math.max(1, Number(data.page) || requestedPage);
-                if (requestedPage > lastPage || responsePage > lastPage) {
-                    const target = lastPage;
-                    query.set('page', String(target));
-                    writeCatalogUrl(false);
-                    apiParams.set('page', String(target));
-                    // One bounded clamp retry; never loop on a misbehaving server.
-                    data = await api(`/problems?${apiParams}`, undefined, { signal: controller.signal });
-                }
-            } else {
-                // q/tag/runtime are matched locally, so they must not narrow the fetch.
-                for (const key of ['q', 'tag', 'runtime']) apiParams.delete(key);
-                const firstParams = new URLSearchParams(apiParams);
-                firstParams.set('page', '1');
-                // Single capped request attempt (P7); backends with a fixed pageSize ignore it.
-                firstParams.set('pageSize', '200');
-                const first = await api(`/problems?${firstParams}`, undefined, { signal: controller.signal });
-                if (requestId !== requestSeq || controller.signal.aborted || !routeActive()) return;
-                const allItems = [...(first.items || [])];
-                const fetchedPageSize = first.pageSize || PAGE_SIZE;
-                const total = Number.isFinite(first.total) ? first.total : allItems.length;
-                const totalPages = Math.min(CLIENT_PAGE_CAP, Math.max(1, Math.ceil(total / fetchedPageSize)));
-                if (totalPages > 1 && allItems.length < total) {
-                    const rest = await Promise.all(
-                        Array.from({ length: totalPages - 1 }, (_, i) => {
-                            const p = new URLSearchParams(apiParams);
-                            p.set('page', String(i + 2));
-                            return api(`/problems?${p}`, undefined, { signal: controller.signal }).catch(() => ({ items: [] }));
-                        }),
-                    );
-                    for (const pageData of rest) allItems.push(...(pageData.items || []));
-                }
-                if (requestId !== requestSeq || controller.signal.aborted || !routeActive()) return;
-                const filtered = sortItems(
-                    filterCatalogItems(allItems, {
-                        track: activeTrack,
-                        mode: mode.value,
-                        difficulty: level.value,
-                        progress: progress.value,
-                        runtime: runtimeFilter.value,
-                        tag: tag.value,
-                    }).filter((p) => matchesQuery(p, qText)),
-                );
-                const rawPage = query.get('page');
-                const curPage = Math.max(1, Number(rawPage) || 1);
-                const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-                const safePage = Math.min(curPage, pages);
-                if (rawPage !== null && rawPage !== String(safePage)) {
-                    query.set('page', String(safePage));
-                    writeCatalogUrl(false);
-                }
-                data = {
-                    items: filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
-                    total: filtered.length,
-                    page: safePage,
-                    pageSize: PAGE_SIZE,
-                };
+            const qText = (q.value || '').trim();
+            // One shared snapshot serves every filter/search/sort/pagination path
+            // (including runtime + multi-field search that the server cannot do).
+            const allItems = await requestSnapshot();
+            if (requestId !== requestSeq || !routeActive()) return;
+            const filtered = sortItems(
+                filterCatalogItems(allItems, {
+                    track: activeTrack,
+                    mode: mode.value,
+                    difficulty: level.value,
+                    progress: progress.value,
+                    runtime: runtimeFilter.value,
+                    tag: tag.value,
+                }).filter((p) => matchesQuery(p, qText)),
+            );
+            const rawPage = query.get('page');
+            const curPage = Math.max(1, Number(rawPage) || 1);
+            const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+            const safePage = Math.min(curPage, totalPages);
+            if (rawPage !== null && rawPage !== String(safePage)) {
+                query.set('page', String(safePage));
+                writeCatalogUrl(false);
             }
-            if (requestId !== requestSeq || controller.signal.aborted || !routeActive()) return; // stale response
+            const data = {
+                items: filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
+                total: filtered.length,
+                page: safePage,
+                pageSize: PAGE_SIZE,
+            };
+            if (requestId !== requestSeq || !routeActive()) return; // stale response
             results.removeAttribute('aria-busy');
             lastData = data;
-            const completeScope = catalogSnapshotLoaded;
-            const scopedItems = completeScope ? filterSnapshotItems(catalogSnapshot) : data.items;
-            const scopedTotal = completeScope ? scopedItems.length : data.total;
+            const completeScope = true;
+            const scopedItems = filterSnapshotItems(catalogSnapshot);
+            const scopedTotal = scopedItems.length;
 
             if (!data.items.length) {
                 renderKpis(scopedItems, scopedTotal, { complete: completeScope });
@@ -712,6 +706,11 @@ export async function renderCatalogView(main, ctx) {
                     subBadges.push(
                         el('span', {
                             class: `cn-star-pill${p.bestStars > 0 ? ' earned' : ''}`,
+                            role: 'img',
+                            'aria-label': t(
+                                `${Math.max(0, Math.min(3, Number(p.bestStars) || 0))}/3 sao đạt được`,
+                                `${Math.max(0, Math.min(3, Number(p.bestStars) || 0))}/3 stars earned`,
+                            ),
                             title: t('Số sao đạt được', 'Earned stars'),
                             text: starGlyphs(p.bestStars || 0),
                         }),
@@ -774,12 +773,14 @@ export async function renderCatalogView(main, ctx) {
                         if (clientState.sessionInvalid || !routeActive()) {
                             p.bookmarked = prev;
                             setSnapshotBookmark(p.problemId, prev);
+                            updateCatalogItem(p.problemId, { bookmarked: prev });
                             bookmarkBusy = false;
                             return;
                         }
                         const confirmed = typeof d?.bookmarked === 'boolean' ? d.bookmarked : next;
                         p.bookmarked = confirmed;
                         setSnapshotBookmark(p.problemId, confirmed);
+                        updateCatalogItem(p.problemId, { bookmarked: confirmed });
                         bookmarkBusy = false;
                         paintBookmark(confirmed);
                         toast(
@@ -791,6 +792,7 @@ export async function renderCatalogView(main, ctx) {
                     } catch (err) {
                         p.bookmarked = prev;
                         setSnapshotBookmark(p.problemId, prev);
+                        updateCatalogItem(p.problemId, { bookmarked: prev });
                         bookmarkBusy = false;
                         paintBookmark(prev);
                         if (routeActive()) toast(errorMessage(err), { kind: 'error' });
@@ -886,24 +888,25 @@ export async function renderCatalogView(main, ctx) {
                 }),
             );
         } catch (e) {
-            if (requestId !== requestSeq || controller.signal.aborted || !routeActive()) return; // superseded by a newer load
+            if (requestId !== requestSeq || !routeActive()) return; // superseded by a newer load
             results.removeAttribute('aria-busy');
             results.replaceChildren(
                 empty(t('Không tải được danh sách', 'Could not load problems'), errorMessage(e)),
-                el('p', {}, [button(t('Thử lại', 'Retry'), () => load())]),
+                el('p', {}, [
+                    button(t('Thử lại', 'Retry'), () => {
+                        load();
+                    }),
+                ]),
             );
         }
     }
 
-    // The initial load also starts the non-blocking full-catalog fetch so the
-    // complete filtered scope drives KPIs/progress without delaying first paint.
     await load();
 
     // L1 dispose contract: the in-place router calls this before swapping views.
     return {
         dispose() {
             requestSeq++; // invalidate any in-flight load
-            activeController?.abort();
             clearTimeout(searchTimer);
         },
     };

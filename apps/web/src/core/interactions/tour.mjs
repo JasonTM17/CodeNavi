@@ -90,6 +90,7 @@ function ensureHost() {
             'aria-modal': 'false',
             'aria-labelledby': 'cn-tour-title',
             'aria-describedby': 'cn-tour-desc',
+            tabindex: '-1',
             hidden: true,
         },
         [
@@ -181,8 +182,9 @@ function position(anchor) {
 function show(step, anchor) {
     ensureHost();
     const wasHidden = card.hidden;
+    const stepChanged = renderedStep !== stepIndex;
     const currentLocale = getLocale();
-    if (renderedStep !== stepIndex || renderedLocale !== currentLocale) {
+    if (stepChanged || renderedLocale !== currentLocale) {
         applyLabels(step);
         renderedStep = stepIndex;
         renderedLocale = currentLocale;
@@ -195,12 +197,23 @@ function show(step, anchor) {
         position(anchor);
         renderedAnchor = anchor;
     }
+    if (wasHidden || stepChanged) {
+        card.focus({ preventScroll: true });
+    }
 }
 
 function hide() {
+    const focusWasInside = Boolean(card && card.contains(document.activeElement));
     if (card && !card.hidden) card.hidden = true;
     clearHighlight();
     renderedAnchor = null;
+    if (active && focusWasInside) {
+        const target =
+            returnFocus && returnFocus.isConnected && returnFocus !== document.body
+                ? returnFocus
+                : document.querySelector('#cn-main');
+        target?.focus?.({ preventScroll: true });
+    }
 }
 
 function poll() {

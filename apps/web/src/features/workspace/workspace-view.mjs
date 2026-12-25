@@ -53,6 +53,8 @@ import { createSysDesignWorkbench } from '../../components/sd-board.mjs';
 
 import { createPatternBlueprint, renderPatternVerdict } from '../../components/pattern-studio.mjs';
 
+import { invalidateProfileStrip } from '../../components/profile-strip.mjs';
+
 const CONSOLE_SPLIT_KEY = 'codenavi.consoleSplit';
 
 function formatElapsed(seconds) {
@@ -141,6 +143,8 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
     const disposers = [];
     const onDispose = (fn) => disposers.push(fn);
     let disposed = false;
+    const viewController = new AbortController();
+    const viewSignal = viewController.signal;
     const live = () => !disposed && routeActive();
     const relabels = [];
     const tx = (node, vi, en) => {
@@ -179,8 +183,12 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
     let lastSavedSource = null;
     let current = null;
     let pendingOperation = null;
+    let pollCheckCount = 0;
     let lost = 0;
     let sending = false;
+    let cancelBusy = false;
+    let reconnectNoticeShown = null;
+    let lastResultStatusKey = '';
     let monacoRef = null;
     let editorFacade = null;
     let editorGutter = null;
@@ -209,7 +217,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
         main.replaceChildren(skeleton('workspace'));
         let problem;
         try {
-            problem = await api(`/problems/${pid}`);
+            problem = await api(`/problems/${pid}`, undefined, { signal: viewSignal });
         } catch (e) {
             if (!live()) return;
             main.removeAttribute('aria-busy');
@@ -333,11 +341,18 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
         onRelabel(() => {
             customPanelHint.textContent = customHintText();
         });
-        const customPanel = el('div', { id: 'cn-console-testcase', class: 'cn-custom-panel', hidden: true }, [
-            customPanelLabel,
-            customPanelHint,
-            customInput,
-        ]);
+        const customPanel = el(
+            'div',
+            {
+                id: 'cn-console-testcase',
+                class: 'cn-custom-panel',
+                hidden: true,
+                ...(supportsCustom
+                    ? { role: 'tabpanel', 'aria-labelledby': 'cn-console-tab-testcase' }
+                    : {}),
+            },
+            [customPanelLabel, customPanelHint, customInput],
+        );
         customInput.id = 'cn-custom-input';
 
         const starter = () => problem.starterCode?.[runtime] || '';
@@ -457,7 +472,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                         'Run kiểm tra mẫu. Submit chấm toàn bộ bộ test.',
                         'Run checks samples. Submit grades the full test suite.',
                     );
-        const resultHeading = el('h3');
+        const resultHeading = el('h3', { id: 'cn-result-heading' });
         onRelabel(() => {
             resultHeading.textContent = t('Kết quả', 'Results');
         });
@@ -465,10 +480,26 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
         onRelabel(() => {
             resultHint.textContent = resultHintText();
         });
-        const resultBox = el('div', { id: 'cn-console-result', class: 'cn-results', 'aria-live': 'polite' }, [
-            resultHeading,
-            resultHint,
-        ]);
+        // Concise, change-only live region for verdict/lifecycle announcements.
+        const resultStatus = el('p', {
+            id: 'cn-result-status',
+            class: 'cn-sr-only',
+            role: 'status',
+            'aria-live': 'polite',
+            'aria-atomic': 'true',
+        });
+        // Dynamic results subtree; heading/hint/status above are never replaced.
+        const resultBody = el('div', { class: 'cn-result-body' });
+        const resultBox = el(
+            'div',
+            {
+                id: 'cn-console-result',
+                class: 'cn-results',
+                role: 'tabpanel',
+                'aria-labelledby': supportsCustom ? 'cn-console-tab-result' : 'cn-result-heading',
+            },
+            [resultHeading, resultHint, resultBody],
+        );
 
         const defaultRunLabel = () =>
             isSysDesign
@@ -488,10 +519,15 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
         run.dataset.action = 'run';
         submitButton.dataset.action = 'submit';
         const cancel = button('', async () => {
-            if (!current) return;
+            if (!live() || cancelBusy || !current) return;
+            cancelBusy = true;
+            cancel.disabled = true;
             const expectedId = current.recordId;
             try {
                 await freshSession(main);
+                // The cancel intent was captured for `expectedId`: still deliver it
+                // even if a newer run starts meanwhile; only the response apply is fenced.
+                if (!live() || clientState.sessionInvalid) return;
                 const incoming = await api(`/submissions/${expectedId}/cancel`, {});
                 if (!live() || clientState.sessionInvalid || current?.recordId !== expectedId) return;
                 current = applyPolledRecord(current, expectedId, incoming);
@@ -499,6 +535,9 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             } catch (e) {
                 if (!live()) return;
                 notice(errorMessage(e), true);
+            } finally {
+                cancelBusy = false;
+                if (live()) cancel.disabled = false;
             }
         });
         onRelabel(() => {
@@ -719,11 +758,20 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
         onRelabel(() => {
             statementMarkdown.replaceChildren(markdown(localized(problem.statement)));
         });
-        const tabProblemContent = el('div', { class: 'cn-left-tab-pane' }, [
-            tags([MODE_LABELS[problem.mode] || problem.mode, ...(problem.tags || [])]),
-            problemDescriptionHeading,
-            statementMarkdown,
-        ]);
+        const tabProblemContent = el(
+            'div',
+            {
+                class: 'cn-left-tab-pane',
+                id: 'cn-left-panel-problem',
+                role: 'tabpanel',
+                'aria-labelledby': 'cn-left-tab-problem',
+            },
+            [
+                tags([MODE_LABELS[problem.mode] || problem.mode, ...(problem.tags || [])]),
+                problemDescriptionHeading,
+                statementMarkdown,
+            ],
+        );
         if (problem.constraints) {
             const constraintsHeading = tx(el('h3'), 'Giới hạn', 'Constraints');
             tabProblemContent.append(
@@ -821,7 +869,13 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             );
         });
 
-        const tabArchContent = el('div', { class: 'cn-left-tab-pane', hidden: true });
+        const tabArchContent = el('div', {
+            class: 'cn-left-tab-pane',
+            id: 'cn-left-panel-arch',
+            role: 'tabpanel',
+            'aria-labelledby': 'cn-left-tab-arch',
+            hidden: true,
+        });
         if (isPattern && problem.designPattern) {
             blueprint = createPatternBlueprint(problem, getLocale);
             tabArchContent.append(blueprint);
@@ -866,7 +920,13 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             );
         }
 
-        const tabEditorialContent = el('div', { class: 'cn-left-tab-pane', hidden: true });
+        const tabEditorialContent = el('div', {
+            class: 'cn-left-tab-pane',
+            id: 'cn-left-panel-editorial',
+            role: 'tabpanel',
+            'aria-labelledby': 'cn-left-tab-editorial',
+            hidden: true,
+        });
         if (problem.editorial && (problem.editorial.vi || problem.editorial.en)) {
             const editorialMarkdown = el('div', { class: 'cn-editorial-markdown' });
             onRelabel(() => {
@@ -898,7 +958,13 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             tabEditorialContent.append(editorialEmpty);
         }
 
-        const tabHistoryContent = el('div', { class: 'cn-left-tab-pane', hidden: true });
+        const tabHistoryContent = el('div', {
+            class: 'cn-left-tab-pane',
+            id: 'cn-left-panel-history',
+            role: 'tabpanel',
+            'aria-labelledby': 'cn-left-tab-history',
+            hidden: true,
+        });
         let historyLoaded = false;
         let inlineHistoryData = null;
 
@@ -956,7 +1022,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                 el('p', { class: 'cn-result-meta', text: t('Đang tải…', 'Loading…') }),
             );
             try {
-                const data = await api(`/submissions?problemId=${pid}`);
+                const data = await api(`/submissions?problemId=${pid}`, undefined, { signal: viewSignal });
                 if (!live()) return;
                 if (clientState.sessionInvalid) {
                     historyLoaded = false;
@@ -1011,27 +1077,51 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
         ];
         let activeLeftTab = 'problem';
         const leftTabButtons = new Map();
-        const leftTabBar = el('div', { class: 'cn-left-tabs', role: 'tablist' });
-        for (const item of leftTabsMeta) {
+        const leftTabBar = attrTx(
+            el('div', { class: 'cn-left-tabs', role: 'tablist' }),
+            'aria-label',
+            'Nội dung bài tập',
+            'Problem content',
+        );
+        function activateLeftTab(id, { focus = false } = {}) {
+            activeLeftTab = id;
+            for (const m of leftTabsMeta) {
+                const on = m.id === activeLeftTab;
+                m.pane.hidden = !on;
+                const b = leftTabButtons.get(m.id);
+                if (!b) continue;
+                b.classList.toggle('active', on);
+                b.setAttribute('aria-selected', String(on));
+                b.setAttribute('tabindex', on ? '0' : '-1');
+            }
+            if (activeLeftTab === 'history' && !historyLoaded) loadInlineHistory();
+            if (focus) leftTabButtons.get(activeLeftTab)?.focus();
+        }
+        function onLeftTabKeydown(event, index) {
+            if (event.altKey || event.ctrlKey || event.metaKey) return;
+            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+            event.preventDefault();
+            let next = index;
+            if (event.key === 'ArrowLeft') next = (index - 1 + leftTabsMeta.length) % leftTabsMeta.length;
+            else if (event.key === 'ArrowRight') next = (index + 1) % leftTabsMeta.length;
+            else if (event.key === 'Home') next = 0;
+            else if (event.key === 'End') next = leftTabsMeta.length - 1;
+            activateLeftTab(leftTabsMeta[next].id, { focus: true });
+        }
+        for (const [index, item] of leftTabsMeta.entries()) {
             const btn = el('button', {
                 type: 'button',
                 role: 'tab',
+                id: `cn-left-tab-${item.id}`,
                 class: `cn-left-tab${item.id === activeLeftTab ? ' active' : ''}`,
                 'aria-selected': String(item.id === activeLeftTab),
+                'aria-controls': item.pane.id,
+                tabindex: item.id === activeLeftTab ? '0' : '-1',
                 'data-left-tab': item.id,
                 'data-action': 'switch-left-tab',
                 text: item.label(),
-                onclick: () => {
-                    activeLeftTab = item.id;
-                    for (const m of leftTabsMeta) {
-                        const on = m.id === activeLeftTab;
-                        m.pane.hidden = !on;
-                        const b = leftTabButtons.get(m.id);
-                        b.classList.toggle('active', on);
-                        b.setAttribute('aria-selected', String(on));
-                    }
-                    if (activeLeftTab === 'history' && !historyLoaded) loadInlineHistory();
-                },
+                onclick: () => activateLeftTab(item.id),
+                onkeydown: (event) => onLeftTabKeydown(event, index),
             });
             onRelabel(() => {
                 btn.textContent = item.label();
@@ -1208,6 +1298,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                 supportsCustom ? customPanel : null,
                 el('div', { class: 'cn-runbar' }, [availability, run, submitButton, cancel]),
                 resultBox,
+                resultStatus,
             ].filter(Boolean),
         );
 
@@ -1308,6 +1399,10 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
         tabEditor.setAttribute('aria-selected', 'false');
         tabEditor.setAttribute('aria-controls', 'cn-panel-editor');
         tabEditor.setAttribute('tabindex', '-1');
+        if (!statement.hasAttribute('role')) statement.setAttribute('role', 'tabpanel');
+        if (!statement.hasAttribute('aria-labelledby')) statement.setAttribute('aria-labelledby', tabStatement.id);
+        if (!editorColumn.hasAttribute('role')) editorColumn.setAttribute('role', 'tabpanel');
+        if (!editorColumn.hasAttribute('aria-labelledby')) editorColumn.setAttribute('aria-labelledby', tabEditor.id);
         onRelabel(() => {
             tabEditor.textContent = isSysDesign
                 ? t('Sơ đồ kiến trúc', 'Architecture Canvas')
@@ -1687,6 +1782,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             run.disabled = true;
             submitButton.disabled = true;
             notice('');
+            reconnectNoticeShown = null;
 
             try {
                 await freshSession(main);
@@ -1718,7 +1814,10 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                 current = await api(purpose === 'run' ? '/runs' : '/submissions', body);
                 if (!live() || clientState.sessionInvalid) return;
                 pendingOperation = null;
-                if (purpose === 'submit') invalidateCatalog();
+                if (purpose === 'submit') {
+                    invalidateCatalog();
+                    invalidateProfileStrip();
+                }
                 historyLoaded = false;
                 activeConsoleTab = 'result';
                 syncConsoleTabs();
@@ -1779,11 +1878,25 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                 current.lifecycle === 'finished' &&
                 current.executionStatus === 'completed' &&
                 current.verdict === null;
-            cancel.hidden = ['finished', 'canceled'].includes(current.lifecycle);
+            const pendingResult = !['finished', 'canceled'].includes(current.lifecycle);
+            cancel.hidden = !pendingResult;
+            if (pendingResult) resultBox.setAttribute('aria-busy', 'true');
+            else resultBox.removeAttribute('aria-busy');
+
+            const statusText = customCompleted
+                ? t('Đã chạy — chưa kiểm tra đúng/sai', 'Completed — correctness not checked')
+                : current.verdict
+                  ? String(current.verdict)
+                  : lifecycleLabel(current.lifecycle);
+            const statusKey = `${current.recordId}|${getLocale()}|${statusText}`;
+            if (statusKey !== lastResultStatusKey) {
+                lastResultStatusKey = statusKey;
+                resultStatus.textContent = statusText;
+            }
 
             if (isSysDesign && sdWorkbench && current.systemDesignPreview) {
-                sdWorkbench.renderSimulationResult(resultBox, current);
-                resultBox.append(
+                sdWorkbench.renderSimulationResult(resultBody, current);
+                resultBody.append(
                     el('a', {
                         href: `${base}/history?problemId=${pid}`,
                         class: 'cn-back',
@@ -1806,7 +1919,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                     easing: 'ease-out',
                 });
             }
-            resultBox.replaceChildren(
+            resultBody.replaceChildren(
                 el('div', { class: 'cn-result-title' }, [
                     badge,
                     el('span', {
@@ -1834,10 +1947,10 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                 );
             }
             if (metrics.length) {
-                resultBox.append(el('div', { class: 'cn-metric-pills' }, metrics));
+                resultBody.append(el('div', { class: 'cn-metric-pills' }, metrics));
             }
             if (current.reasonCode && !customCompleted) {
-                resultBox.append(el('p', { class: 'cn-result-meta', text: current.reasonCode }));
+                resultBody.append(el('p', { class: 'cn-result-meta', text: current.reasonCode }));
             }
 
             if (isPattern && current.designPatternPreview) {
@@ -1846,12 +1959,12 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                     class: 'cn-back',
                     text: t('Xem lịch sử bài nộp →', 'View submission history →'),
                 });
-                renderPatternVerdict(resultBox, current, problem, getLocale, [historyAnchor]);
+                renderPatternVerdict(resultBody, current, problem, getLocale, [historyAnchor]);
                 return;
             }
 
             if (current.purpose === 'run' && current.runKind === 'custom' && current.runOutput) {
-                resultBox.append(runOutputBlock(current.runOutput));
+                resultBody.append(runOutputBlock(current.runOutput));
             }
 
             // Idea 3: diff viewer + per-sample chips for purpose=run ONLY.
@@ -1861,7 +1974,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             if (current.purpose === 'run') {
                 const samples = Array.isArray(problem.samples) ? problem.samples : [];
                 if (current.runKind === 'samples' && current.lifecycle === 'finished' && current.verdict && samples.length) {
-                    resultBox.append(
+                    resultBody.append(
                         sampleChips(
                             samples.map((s, i) => ({
                                 label: t(`Ví dụ ${i + 1}`, `Sample ${i + 1}`),
@@ -1893,7 +2006,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                             problem.mode === 'stdin_stdout'
                                 ? String(sample.expected ?? '')
                                 : stringifyJson({ value: sample.expected ?? null });
-                        resultBox.append(
+                        resultBody.append(
                             sampleChips([
                                 {
                                     label: t(`Ví dụ ${idx + 1}`, `Sample ${idx + 1}`),
@@ -1907,7 +2020,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             }
 
             if (current.cleanupPending) {
-                resultBox.append(
+                resultBody.append(
                     el('p', {
                         text: t(
                             'Đã yêu cầu hủy, đang xác nhận thu hồi tài nguyên.',
@@ -1917,7 +2030,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                 );
             }
             if (current.purpose === 'submit') {
-                resultBox.append(
+                resultBody.append(
                     el('p', {
                         class: 'cn-result-meta',
                         text: t(
@@ -1935,25 +2048,69 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                         row.map((cell) => el('td', { text: cellText(cell) })),
                     ),
                 );
-                resultBox.append(
+                resultBody.append(
                     showTable(
                         current.preview.columns.map((c) => c.name),
                         rows,
                     ),
                 );
                 if (current.preview.truncated) {
-                    resultBox.append(
+                    resultBody.append(
                         el('small', { text: t('Bảng đã được rút gọn.', 'Preview truncated.') }),
                     );
                 }
             }
-            resultBox.append(
+            resultBody.append(
                 el('a', {
                     href: `${base}/history?problemId=${pid}`,
                     class: 'cn-back',
                     text: t('Xem lịch sử bài nộp →', 'View submission history →'),
                 }),
             );
+        }
+
+        const reconnectNoticeText = () =>
+            t(
+                'Mất kết nối tạm thời. Bài nộp vẫn được chấm; đang kết nối lại.',
+                'Connection interrupted. Judging continues; reconnecting.',
+            );
+        function showReconnectNotice() {
+            const message = reconnectNoticeText();
+            const n = document.querySelector('#cn-notice');
+            const visibleText = n && !n.hidden ? n.querySelector('.cn-notice-text')?.textContent ?? '' : '';
+            if (visibleText === message) {
+                reconnectNoticeShown = message;
+                return;
+            }
+            reconnectNoticeShown = message;
+            notice(message);
+        }
+        function clearReconnectNotice() {
+            if (!reconnectNoticeShown) return;
+            const n = document.querySelector('#cn-notice');
+            const visibleText = n && !n.hidden ? n.querySelector('.cn-notice-text')?.textContent ?? '' : '';
+            if (visibleText === reconnectNoticeShown) notice('');
+            reconnectNoticeShown = null;
+        }
+        async function pollSubmission(expectedId) {
+            // Check session identity periodically (not on every 800ms tick) so an
+            // account switch is still detected while cutting polling requests ~75%.
+            pollCheckCount += 1;
+            if (pollCheckCount === 1 || pollCheckCount % 4 === 0) {
+                await freshSession(main);
+                if (!live() || clientState.sessionInvalid) {
+                    throw Object.assign(new Error('Account changed'), { code: 'SESSION_CHANGED' });
+                }
+            }
+            try {
+                return await api(`/submissions/${expectedId}`, undefined, { signal: viewSignal });
+            } catch (e) {
+                if (e?.code !== 'SESSION_REQUIRED' && e?.code !== 'CSRF') throw e;
+                if (!live() || clientState.sessionInvalid) throw e;
+                await freshSession(main);
+                if (!live() || clientState.sessionInvalid) throw e;
+                return await api(`/submissions/${expectedId}`, undefined, { signal: viewSignal });
+            }
         }
 
         function schedulePoll(delay) {
@@ -1965,27 +2122,23 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             timer = setTimeout(async () => {
                 if (!live()) return;
                 try {
-                    await freshSession(main);
-                    const incoming = await api(`/submissions/${expectedId}`);
+                    const incoming = await pollSubmission(expectedId);
                     if (!live() || clientState.sessionInvalid || current?.recordId !== expectedId) return;
                     current = applyPolledRecord(current, expectedId, incoming);
                     lost = 0;
+                    clearReconnectNotice();
                     renderResult();
                     schedulePoll(800);
                 } catch (e) {
                     if (!live()) return;
-                    if (e.code === 'SESSION_CHANGED') {
+                    if (e?.code === 'SESSION_CHANGED') {
                         pendingOperation = null;
+                        reconnectNoticeShown = null;
                         notice(errorMessage(e), true);
                         return;
                     }
                     if (clientState.sessionInvalid || current?.recordId !== expectedId) return;
-                    notice(
-                        t(
-                            'Mất kết nối tạm thời. Bài nộp vẫn được chấm; đang kết nối lại.',
-                            'Connection interrupted. Judging continues; reconnecting.',
-                        ),
-                    );
+                    showReconnectNotice();
                     schedulePoll(boundedDelay(++lost));
                 }
             }, delay);
@@ -1996,7 +2149,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
         async function resumePendingSubmission() {
             if (!live() || !clientState.session?.user || clientState.sessionInvalid) return;
             try {
-                const data = await api(`/submissions?problemId=${pid}`);
+                const data = await api(`/submissions?problemId=${pid}`, undefined, { signal: viewSignal });
                 if (!live() || clientState.sessionInvalid) return;
                 const pending = (data.items || []).find(
                     (r) => r && !['finished', 'canceled'].includes(r.lifecycle),
@@ -2023,11 +2176,17 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
         dispose() {
             if (disposed) return;
             disposed = true;
+            try {
+                viewController.abort();
+            } catch {}
             clearTimeout(timer);
             clearTimeout(draftTimer);
             clearTimeout(customInputTimer);
             clearInterval(timerInterval);
             timerInterval = null;
+            try {
+                main.removeAttribute('aria-busy');
+            } catch {}
             for (const fn of disposers.splice(0)) {
                 try {
                     fn();

@@ -10,7 +10,7 @@
 // - mountShortcuts({ navigate }) is idempotent and returns { dispose }.
 import { el } from '../ui/dom.mjs';
 import { t, LOCALE_EVENT } from '../i18n/i18n.mjs';
-import { createFocusTrap } from '../ui/overlay.mjs';
+import { createFocusTrap, setBackgroundInert, lockBackgroundScroll } from '../ui/overlay.mjs';
 
 const bindings = [];
 const modalKinds = new Set();
@@ -22,6 +22,8 @@ let titleEl = null;
 let focusTrap = null;
 let helpOpen = false;
 let lastFocus = null;
+let inertHandle = null;
+let scrollLockHandle = null;
 let pendingGAt = 0;
 let mounted = null;
 
@@ -152,7 +154,7 @@ function renderHelp() {
                     el('div', { class: 'cn-shortcut-row' }, [
                         el(
                             'span',
-                            { class: 'cn-shortcut-keys', 'aria-hidden': 'true' },
+                            { class: 'cn-shortcut-keys' },
                             row.chips.flatMap((alt, i) => [
                                 i > 0 ? el('span', { class: 'cn-shortcut-or', text: '/' }) : null,
                                 ...alt.map(kbdChip),
@@ -184,6 +186,8 @@ function openHelp() {
     }
     applyLabels();
     setModal('shortcuts', true);
+    inertHandle = setBackgroundInert(host);
+    scrollLockHandle = lockBackgroundScroll();
     focusTrap?.activate();
     renderHelp();
     modal?.focus({ preventScroll: true });
@@ -198,6 +202,10 @@ function closeHelp() {
         host.dataset.open = 'false';
     }
     setModal('shortcuts', false);
+    inertHandle?.restore();
+    inertHandle = null;
+    scrollLockHandle?.restore();
+    scrollLockHandle = null;
     if (lastFocus && lastFocus.isConnected) lastFocus.focus({ preventScroll: true });
     lastFocus = null;
 }
@@ -239,13 +247,18 @@ export function mountShortcuts({ navigate }) {
         'aria-label': t('Đóng', 'Close'),
         onclick: () => closeHelp(),
     });
-    titleEl = el('h2', { class: 'cn-modal-title', text: t('Phím tắt', 'Keyboard shortcuts') });
+    titleEl = el('h2', {
+        id: 'cn-shortcuts-title',
+        class: 'cn-modal-title',
+        text: t('Phím tắt', 'Keyboard shortcuts'),
+    });
     modal = el(
         'div',
         {
             class: 'cn-modal cn-shortcuts-modal',
             role: 'dialog',
             'aria-modal': 'true',
+            'aria-labelledby': 'cn-shortcuts-title',
             'aria-label': t('Bản đồ phím tắt', 'Keyboard shortcuts'),
             tabindex: '-1',
         },
@@ -329,6 +342,11 @@ export function mountShortcuts({ navigate }) {
         closeHelp,
         isHelpOpen: () => helpOpen,
         dispose() {
+            closeHelp();
+            inertHandle?.restore();
+            inertHandle = null;
+            scrollLockHandle?.restore();
+            scrollLockHandle = null;
             document.removeEventListener('keydown', onKeydown);
             window.removeEventListener(LOCALE_EVENT, onLocaleChange);
             focusTrap?.deactivate();

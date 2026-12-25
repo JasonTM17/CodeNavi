@@ -27,12 +27,12 @@ export function createPatternBlueprint(problem, _getLocale) {
     const anti = dp.antiPattern || {};
     const tradeoffs = dp.tradeoffs || {};
     const smellBadge = el('span', { class: 'cn-ps-card-badge smell', text: t('Mùi Anti-Pattern', 'Anti-Pattern Smell') });
-    const smellTitle = el('h4', { text: anti.name || t('Rẽ nhánh nguyên khối', 'Monolithic Branching') });
+    const smellTitle = el('h3', { text: anti.name || t('Rẽ nhánh nguyên khối', 'Monolithic Branching') });
     const cleanBadge = el('span', {
         class: 'cn-ps-card-badge clean',
         text: `${dp.patternName || t('Mẫu thiết kế', 'Pattern')} · ${dp.patternFamily || ''}`,
     });
-    const tradeoffTitle = el('h4', { text: t('Khi nào áp dụng & Đánh đổi', 'When to Use & Trade-offs') });
+    const tradeoffTitle = el('h3', { text: t('Khi nào áp dụng & Đánh đổi', 'When to Use & Trade-offs') });
     const cardsRow = el('div', { class: 'cn-ps-cards' }, [
         el('div', { class: 'cn-ps-card smell' }, [
             smellBadge,
@@ -143,6 +143,13 @@ export function createPatternBlueprint(problem, _getLocale) {
             try { edgePulse.cancel(); } catch {}
             edgePulse = null;
         }
+        const focusedNodeId =
+            typeof document !== 'undefined' &&
+            document.activeElement &&
+            typeof umlBox.contains === 'function' &&
+            umlBox.contains(document.activeElement)
+                ? document.activeElement.closest?.('.cn-ps-uml-node')?.getAttribute('data-uml-node') || null
+                : null;
         const boxW = 144;
         const boxH = 52;
         const gapX = 16;
@@ -171,12 +178,12 @@ export function createPatternBlueprint(problem, _getLocale) {
         const activeFrom = currentStepObj?.from;
         const activeTo = currentStepObj?.to;
 
-        const svg = svgEl('svg', { viewBox: `0 0 ${w} ${h}`, class: 'cn-ps-uml-svg', role: 'img', 'aria-label': t('Sơ đồ lớp UML', 'UML Collaborator Diagram') });
+        const svg = svgEl('svg', { viewBox: `0 0 ${w} ${h}`, class: 'cn-ps-uml-svg', role: 'group', 'aria-label': t('Sơ đồ lớp UML', 'UML Collaborator Diagram') });
         const defs = svgEl('defs');
         const solidArrow = svgEl('marker', { id: 'cn-uml-arrow', viewBox: '0 0 10 10', refX: '9', refY: '5', markerWidth: '6', markerHeight: '6', orient: 'auto-start-reverse' });
         solidArrow.append(svgEl('path', { d: 'M 0 1 L 10 5 L 0 9 z', fill: 'currentColor' }));
         const hollowArrow = svgEl('marker', { id: 'cn-uml-impl', viewBox: '0 0 12 12', refX: '11', refY: '6', markerWidth: '8', markerHeight: '8', orient: 'auto-start-reverse' });
-        hollowArrow.append(svgEl('path', { d: 'M 1 1 L 11 6 L 1 11 z', fill: 'var(--panel, #fff)', stroke: 'currentColor', 'stroke-width': '1.5' }));
+        hollowArrow.append(svgEl('path', { d: 'M 1 1 L 11 6 L 1 11 z', fill: 'var(--panel)', stroke: 'currentColor', 'stroke-width': '1.5' }));
         defs.append(solidArrow, hollowArrow);
         svg.append(defs);
 
@@ -272,8 +279,20 @@ export function createPatternBlueprint(problem, _getLocale) {
             worldG.append(g);
         }
 
-        applyUmlView();
         umlBox.replaceChildren(svg);
+        applyUmlView();
+        if (focusedNodeId && umlBox.isConnected !== false) {
+            const nextFocus = Array.from(umlBox.querySelectorAll('.cn-ps-uml-node')).find(
+                (node) => node.getAttribute('data-uml-node') === focusedNodeId,
+            );
+            if (nextFocus && typeof nextFocus.focus === 'function') {
+                try {
+                    nextFocus.focus({ preventScroll: true });
+                } catch {
+                    nextFocus.focus();
+                }
+            }
+        }
         const selNode = umlNodes.find((n) => n.id === selectedUmlId);
         if (selNode) {
             const rels = umlEdges
@@ -284,8 +303,8 @@ export function createPatternBlueprint(problem, _getLocale) {
     }
 
     const seqContainer = el('div', { class: 'cn-ps-seq' });
-    const seqHeading = el('h4', { text: t('Chuỗi gọi tương tác (Call-Flow Sequence)', 'Call-Flow Sequence Stepper') });
-    const umlHeading = el('h4', { text: t('Sơ đồ cộng tác UML', 'UML Collaborator Diagram') });
+    const seqHeading = el('h3', { text: t('Chuỗi gọi tương tác (Call-Flow Sequence)', 'Call-Flow Sequence Stepper') });
+    const umlHeading = el('h3', { text: t('Sơ đồ cộng tác UML', 'UML Collaborator Diagram') });
     const stepReadout = el('div', { class: 'cn-ps-seq-readout', 'aria-live': 'polite' });
     const stepPills = el('div', { class: 'cn-ps-seq-pills' });
     const prevBtn = el('button', {

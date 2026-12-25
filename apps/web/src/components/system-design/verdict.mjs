@@ -258,7 +258,7 @@ export function createSysDesignResults(ctx) {
             // D8: wave table via the shared showTable helper.
             nodes.push(
                 el('div', { class: 'cn-sd-waves' }, [
-                    el('h4', { text: t('Chi tiết từng đợt tải (Waves)', 'Traffic Wave Breakdown') }),
+                    el('h3', { text: t('Chi tiết từng đợt tải (Waves)', 'Traffic Wave Breakdown') }),
                     showTable(
                         [t('Đợt tải', 'Wave'), t('Trạng thái', 'Status'), 'p95', t('Khả dụng', 'Avail'), t('Nguyên nhân', 'Reason')],
                         waves.map((w) =>

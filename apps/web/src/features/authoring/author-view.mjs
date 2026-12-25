@@ -215,13 +215,24 @@ export async function renderAuthorView(main, ctx) {
     // VI/EN tabs switch both the edited textarea and the rendered preview.
     const statementViField = field('', statement);
     tx(statementViField[0], 'Mô tả tiếng Việt', 'Vietnamese statement');
-    const statementViWrap = el('div', { class: 'cn-field-wrap', role: 'tabpanel' }, [
+    const statementViWrap = el('div', {
+        class: 'cn-field-wrap',
+        role: 'tabpanel',
+        id: 'cn-author-panel-vi',
+        'aria-labelledby': 'cn-author-tab-vi',
+    }, [
         ...statementViField,
         statementError,
     ]);
     const statementEnField = field('', statementEn);
     tx(statementEnField[0], 'Mô tả tiếng Anh', 'English statement');
-    const statementEnWrap = el('div', { class: 'cn-field-wrap', role: 'tabpanel', hidden: true }, statementEnField);
+    const statementEnWrap = el('div', {
+        class: 'cn-field-wrap',
+        role: 'tabpanel',
+        id: 'cn-author-panel-en',
+        'aria-labelledby': 'cn-author-tab-en',
+        hidden: true,
+    }, statementEnField);
     let statementLang = 'vi';
     const previewHost = el('div', {
         class: 'cn-author-preview',
@@ -252,22 +263,26 @@ export async function renderAuthorView(main, ctx) {
     const tabVi = el('button', {
         type: 'button',
         role: 'tab',
-        id: 'cn-author-statement-tab-vi',
+        id: 'cn-author-tab-vi',
         class: 'cn-button primary',
+        tabindex: '0',
         'aria-selected': 'true',
+        'aria-controls': 'cn-author-panel-vi',
         text: '',
     });
     tx(tabVi, 'Tiếng Việt', 'Vietnamese');
     const tabEn = el('button', {
         type: 'button',
         role: 'tab',
-        id: 'cn-author-statement-tab-en',
+        id: 'cn-author-tab-en',
         class: 'cn-button',
+        tabindex: '-1',
         'aria-selected': 'false',
+        'aria-controls': 'cn-author-panel-en',
         text: '',
     });
     tx(tabEn, 'Tiếng Anh', 'English');
-    function setStatementLang(lang) {
+    function setStatementLang(lang, { focus = false } = {}) {
         statementLang = lang === 'en' ? 'en' : 'vi';
         const vi = statementLang === 'vi';
         statementViWrap.hidden = !vi;
@@ -276,10 +291,27 @@ export async function renderAuthorView(main, ctx) {
         tabEn.classList.toggle('primary', !vi);
         tabVi.setAttribute('aria-selected', String(vi));
         tabEn.setAttribute('aria-selected', String(!vi));
+        tabVi.tabIndex = vi ? 0 : -1;
+        tabEn.tabIndex = vi ? -1 : 0;
+        if (focus) (vi ? tabVi : tabEn).focus();
         updatePreview();
     }
+    const onStatementTabKeydown = (event) => {
+        if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+            event.preventDefault();
+            setStatementLang(statementLang === 'vi' ? 'en' : 'vi', { focus: true });
+        } else if (event.key === 'Home') {
+            event.preventDefault();
+            setStatementLang('vi', { focus: true });
+        } else if (event.key === 'End') {
+            event.preventDefault();
+            setStatementLang('en', { focus: true });
+        }
+    };
     tabVi.addEventListener('click', () => setStatementLang('vi'));
     tabEn.addEventListener('click', () => setStatementLang('en'));
+    tabVi.addEventListener('keydown', onStatementTabKeydown);
+    tabEn.addEventListener('keydown', onStatementTabKeydown);
     const statementTabs = el('div', {
         class: 'cn-author-tabs',
         role: 'tablist',
@@ -287,8 +319,6 @@ export async function renderAuthorView(main, ctx) {
     });
     attrTx(statementTabs, 'aria-label', 'Ngôn ngữ đề bài', 'Statement language');
     statementTabs.append(tabVi, tabEn);
-    statementViWrap.setAttribute('aria-labelledby', 'cn-author-statement-tab-vi');
-    statementEnWrap.setAttribute('aria-labelledby', 'cn-author-statement-tab-en');
 
     const editorPane = el('div', { class: 'cn-author-editor-pane' });
     editorPane.append(statementViWrap, statementEnWrap);

@@ -285,14 +285,148 @@ export function errorMessage(e) {
         ),
         PERMISSION_DENIED: t('Bạn không có quyền thực hiện thao tác này.', 'You do not have permission.'),
         AUTHENTICATION_REQUIRED: t('Hãy đăng nhập để tiếp tục.', 'Sign in to continue.'),
+        SESSION_REQUIRED: t(
+            'Phiên làm việc đã hết. Hãy đăng nhập lại để tiếp tục.',
+            'Your session has expired. Sign in again to continue.',
+        ),
+        EMAIL_VERIFICATION_REQUIRED: t(
+            'Bạn cần xác minh email để thực hiện thao tác này.',
+            'Verify your email address to continue.',
+        ),
+        JSON_LIMIT: t(
+            'Dữ liệu quá lớn hoặc lồng quá sâu để xử lý.',
+            'The data is too large or nested too deeply to process.',
+        ),
+        CUSTOM_INPUT_UNSUPPORTED: t(
+            'Bài này không hỗ trợ dữ liệu tùy chọn.',
+            'Custom input is not supported for this problem.',
+        ),
+        SQL_CUSTOM_INPUT_UNSUPPORTED: t(
+            'Bài SQL không hỗ trợ dữ liệu tùy chọn.',
+            'Custom input is not supported for SQL problems.',
+        ),
+        INVALID_MANIFEST_JSON: t(
+            'Manifest của bài không đúng định dạng JSON.',
+            'The problem manifest is not valid JSON.',
+        ),
+        RUN_TIMEOUT: t(
+            'Mô phỏng quá lâu. Vui lòng thử lại.',
+            'The simulation took too long. Please try again.',
+        ),
+        GAME_DAILY_RUN_QUOTA: t(
+            'Hết lượt chạy hôm nay. Thử lại thiết kế đã chạy trước đó thì miễn phí.',
+            'Out of runs today. Re-running a design you already ran today stays free.',
+        ),
         TIMEOUT: t('Yêu cầu quá chậm, hãy thử lại.', 'The request timed out. Please try again.'),
+        INVALID_PROBLEM_ID: t('Mã bài tập không hợp lệ.', 'The problem ID is invalid.'),
+        PROBLEM_NOT_FOUND: t('Không tìm thấy bài tập.', 'Problem not found.'),
+        INVALID_TOPOLOGY: t('Sơ đồ kiến trúc chưa hợp lệ.', 'The architecture topology is invalid.'),
+        INVALID_HINT_TIER: t('Bậc gợi ý không hợp lệ.', 'The hint tier is invalid.'),
+        RECORD_NOT_FOUND: t('Không tìm thấy bản ghi.', 'Record not found.'),
+        RUNTIME_NOT_ALLOWED: t(
+            'Bài này không hỗ trợ môi trường chạy đã chọn.',
+            'This problem does not allow the selected runtime.',
+        ),
+        SOURCE_TOO_LARGE: t('Mã nguồn quá lớn.', 'The source code is too large.'),
+        USER_QUEUE_QUOTA_EXCEEDED: t(
+            'Bạn đã có quá nhiều lượt chờ chấm.',
+            'You have too many submissions waiting to be judged.',
+        ),
+        QUEUE_OVERLOADED: t(
+            'Hệ thống chấm đang quá tải. Hãy thử lại sau.',
+            'The judging queue is overloaded. Please try again later.',
+        ),
+        INPUT_ONLY_FOR_RUN: t(
+            'Dữ liệu tùy chọn chỉ dùng khi chạy thử, không dùng khi nộp bài.',
+            'Custom input is only available for runs, not submissions.',
+        ),
+        RATE_LIMITED: t(
+            'Bạn thao tác quá nhanh. Hãy thử lại sau.',
+            'Too many requests. Please try again later.',
+        ),
+        CUSTOM_INPUT_DIGEST_MISMATCH: t(
+            'Dữ liệu tùy chọn đã thay đổi trong lúc chấm. Hãy chạy lại.',
+            'Custom input changed while judging. Run it again.',
+        ),
+        REVISION_NOT_FOUND: t('Không tìm thấy phiên bản đề.', 'Problem revision not found.'),
+        REVISION_UNAVAILABLE: t('Phiên bản đề không khả dụng.', 'The problem revision is unavailable.'),
+        REVISION_CONFLICT: t(
+            'Bản nháp đã thay đổi ở nơi khác. Hãy tải lại và thử lại.',
+            'The draft changed elsewhere. Reload and try again.',
+        ),
+        DRAFT_NOT_FOUND: t('Không tìm thấy bản nháp.', 'Draft not found.'),
+        VALIDATED_REVISION_REQUIRED: t(
+            'Cần xác thực phiên bản trước khi xuất bản.',
+            'Validate the revision before publishing.',
+        ),
+        VALIDATION_STILL_ACTIVE: t('Quá trình xác thực vẫn đang chạy.', 'Validation is still running.'),
+        PUBLICATION_BUSY: t(
+            'Đang có thao tác xuất bản khác. Hãy thử lại.',
+            'Another publication is in progress. Try again.',
+        ),
+        PUBLICATION_LEASE_EXPIRED: t(
+            'Lượt xuất bản đã hết hạn. Hãy thử lại.',
+            'The publication lease expired. Try again.',
+        ),
+        CERTIFICATE_INVALID: t('Chứng chỉ máy chấm không hợp lệ.', 'The executor certificate is invalid.'),
+        INVALID_ARCHIVE_SIZE: t('Kích thước gói bài không hợp lệ.', 'The archive size is invalid.'),
+        INVALID_IMPORT: t('Gói nhập bài không hợp lệ.', 'The imported archive is invalid.'),
+        INVALID_ARCHIVE: t('Gói bài không hợp lệ.', 'The archive is invalid.'),
+        UNSUPPORTED_ARCHIVE: t('Định dạng gói bài không được hỗ trợ.', 'Unsupported archive format.'),
+        INVALID_LOCAL_HEADER: t('Cấu trúc gói bài không hợp lệ.', 'The archive header is invalid.'),
+        UNSAFE_ARCHIVE_PATH: t('Gói bài chứa đường dẫn không an toàn.', 'The archive contains an unsafe path.'),
+        ARCHIVE_SYMLINK: t('Gói bài không được chứa liên kết tượng trưng.', 'The archive must not contain symlinks.'),
+        ARCHIVE_BUDGET_EXCEEDED: t('Gói bài vượt quá giới hạn cho phép.', 'The archive exceeds the allowed limit.'),
+        ARCHIVE_CHECKSUM_MISMATCH: t('Gói bài bị hỏng hoặc sai checksum.', 'The archive checksum does not match.'),
+        ARCHIVE_DECOMPRESSION_FAILED: t('Không giải nén được gói bài.', 'The archive could not be decompressed.'),
+        MANIFEST_ONLY_ARCHIVE_REQUIRED: t(
+            'Gói bài cần có manifest hợp lệ.',
+            'An archive with a valid manifest is required.',
+        ),
+        UNSUPPORTED_CONTRACT: t('Hợp đồng bài tập không được hỗ trợ.', 'Unsupported contract.'),
+        INVALID_BOOKMARK: t('Trạng thái lưu bài không hợp lệ.', 'Invalid bookmark state.'),
+        INVALID_USER_ID: t('Mã người dùng không hợp lệ.', 'Invalid user ID.'),
+        INVALID_USER_STATUS: t('Trạng thái tài khoản không hợp lệ.', 'Invalid account status.'),
+        INVALID_ROLE: t('Vai trò không hợp lệ.', 'Invalid role.'),
+        ALREADY_AUTHENTICATED: t('Bạn đã đăng nhập.', 'You are already signed in.'),
+        OIDC_CODE_INVALID: t('Mã xác thực SSO không hợp lệ.', 'The single sign-on code is invalid.'),
+        OIDC_PROVIDER_UNKNOWN: t('Nhà cung cấp SSO không tồn tại.', 'The single sign-on provider is unknown.'),
+        ADMISSION_LOCK_TIMEOUT: t(
+            'Không giành được lượt chấm. Hãy thử lại.',
+            'Could not reserve a judging slot. Please try again.',
+        ),
+        ADMISSION_LOCK_LOST: t('Mất lượt chấm. Hãy thử lại.', 'The judging slot was lost. Please try again.'),
+        ATTEMPT_CONFLICT: t('Lần chấm bị trùng. Hãy thử lại.', 'Conflicting judging attempt. Please try again.'),
+        ATTEMPT_STILL_ACTIVE: t('Lần chấm trước vẫn đang chạy.', 'The previous judging attempt is still active.'),
+        SUBMISSION_RECOVERY_PENDING: t(
+            'Bài nộp đang được khôi phục. Hãy thử lại sau.',
+            'The submission is still being recovered. Please try again later.',
+        ),
+        CAPABILITY_NOT_LOCAL: t(
+            'Máy chấm cho lựa chọn này không chạy cục bộ.',
+            'This judge capability is not available locally.',
+        ),
+        CAPABILITIES_EMPTY: t('Chưa có máy chấm nào sẵn sàng.', 'No judge capabilities are available.'),
+        DISALLOWED_COMPONENT: t(
+            'Có linh kiện không được phép trong bài này.',
+            'The topology uses a component that is not allowed in this problem.',
+        ),
+        UNKNOWN_COMPONENT: t('Có linh kiện không tồn tại.', 'The topology contains an unknown component.'),
+        INVALID_NODE_ID: t('Mã nút không hợp lệ.', 'A node ID is invalid.'),
+        DUPLICATE_NODE_ID: t('Có nút trùng mã.', 'Two nodes share the same ID.'),
+        NODE_LIMIT_EXCEEDED: t('Quá nhiều nút trong sơ đồ.', 'Too many nodes in the topology.'),
+        EDGE_LIMIT_EXCEEDED: t('Quá nhiều kết nối trong sơ đồ.', 'Too many edges in the topology.'),
+        INVALID_EDGE: t('Có kết nối không hợp lệ.', 'The topology contains an invalid edge.'),
+        INVALID_TOPOLOGY_SCHEMA: t('Cấu trúc topology không hợp lệ.', 'The topology schema is invalid.'),
+        ROUTE_NOT_FOUND: t('Không tìm thấy đường dẫn.', 'Page not found.'),
+        UNAUTHORIZED: t('Bạn chưa đăng nhập.', 'You are not signed in.'),
+        INTERNAL_ERROR: t('Máy chủ gặp lỗi. Hãy thử lại sau.', 'The server had a problem. Please try again.'),
+        SHUTTING_DOWN: t('Máy chủ đang khởi động lại. Hãy thử lại sau.', 'The server is restarting. Please try again.'),
+        STORE_NOT_READY: t('Kho dữ liệu chưa sẵn sàng. Hãy thử lại sau.', 'The data store is not ready. Please try again.'),
     };
     if (/^HTTP_\d+$/.test(e?.code || '')) {
         const status = String(e.code).slice(5);
         return t(`Máy chủ đang gặp sự cố (HTTP ${status}).`, `The server had a problem (HTTP ${status}).`);
     }
-    return (
-        map[e?.code] ||
-        `${t('Không thể hoàn tất thao tác', 'The operation could not be completed')}${/^[A-Z0-9_]+$/.test(e?.code || '') ? ` (${e.code})` : ''}.`
-    );
+    return map[e?.code] || t('Không thể hoàn tất thao tác.', 'The operation could not be completed.');
 }

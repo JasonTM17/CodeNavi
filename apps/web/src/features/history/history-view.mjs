@@ -1,6 +1,6 @@
 import { el, button, pre, empty, showTable, notice, toast, formatDateTime, verdictBadge, pagination, runOutputBlock, skeleton, uid } from '../../core/ui/dom.mjs';
 import { t, RUNTIME_LABELS, errorMessage } from '../../core/i18n/i18n.mjs';
-import { api, base, guardedApi, clientState } from '../../core/http/api.mjs';
+import { api, base, guardedApi, freshSession, clientState } from '../../core/http/api.mjs';
 import { renderProfileStrip } from '../../components/profile-strip.mjs';
 
 // Read-only Monaco in the detail drawer uses the same host-injected lazy loader
@@ -68,10 +68,22 @@ export async function renderHistoryView(main, ctx) {
     // S2-style guard: last-issued load wins; dispose() aborts in-flight work.
     let requestSeq = 0;
     let activeController = null;
+    let detailSeq = 0;
+    let detailController = null;
+    let compareSeq = 0;
+    let compareController = null;
     let monacoEditor = null;
     let stripHandle = null;
     let disposed = false;
     const live = () => !disposed && routeActive();
+
+    async function fetchSubmission(recordId, signal) {
+        await freshSession(main);
+        if (signal?.aborted || !live()) {
+            throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
+        }
+        return api(`/submissions/${recordId}`, undefined, { signal });
+    }
 
     const root = el('section', { class: 'cn-history-section' });
     const toolbar = el('div', { class: 'cn-filters' });
@@ -104,6 +116,9 @@ export async function renderHistoryView(main, ctx) {
         // Selection refers to rows of the list being replaced; never leave an
         // invisible selection enabling Compare across a reload/pagination/filter.
         selected.clear();
+        compareSeq++;
+        compareController?.abort();
+        compareController = null;
         const page = Math.max(1, Number(params.get('page')) || 1);
         const problemId = params.get('problemId') || '';
         // R5: pagination/filter changes push a history entry (?page/?problemId names
@@ -204,13 +219,17 @@ export async function renderHistoryView(main, ctx) {
             );
             return;
         }
-        const rows = items.map((r) =>
-            el('tr', { 'data-record-id': String(r.recordId) }, [
+        const rows = items.map((r) => {
+            const detailBtn = button(t('Chi tiết', 'Details'), () => openDetail(r, detailBtn));
+            return el('tr', { 'data-record-id': String(r.recordId) }, [
                 el('td', {}, [
                     el('input', {
                         type: 'checkbox',
                         checked: selected.has(r.recordId),
-                        'aria-label': t('Chọn để so sánh', 'Select to compare'),
+                        'aria-label': t(
+                            `Chọn bài nộp ${r.recordId} (bài #${r.problemId}) để so sánh`,
+                            `Select submission ${r.recordId} (problem #${r.problemId}) to compare`,
+                        ),
                         onchange: (ev) => {
                             if (ev.target.checked) {
                                 if (selected.size >= 2) {
@@ -251,11 +270,9 @@ export async function renderHistoryView(main, ctx) {
                     text: Number.isFinite(r.memoryKiB) ? `${r.memoryKiB} KiB` : '—',
                 }),
                 el('td', { text: formatDateTime(r.createdAt) }),
-                el('td', {}, [
-                    button(t('Chi tiết', 'Details'), () => openDetail(r)),
-                ]),
-            ]),
-        );
+                el('td', {}, [detailBtn]),
+            ]);
+        });
         // L4 + D3/A15: total/hasMore from the API when present, heuristic otherwise.
         const pageSize = data.pageSize || 20;
         const hasTotal = Number.isFinite(data.total);
@@ -290,14 +307,38 @@ export async function renderHistoryView(main, ctx) {
         );
     }
 
-    async function openDetail(r) {
+    async function openDetail(r, trigger) {
+        if (!live()) return;
+        const requestId = ++detailSeq;
+        detailController?.abort();
+        const controller = new AbortController();
+        detailController = controller;
+        if (trigger) {
+            trigger.disabled = true;
+            trigger.setAttribute('aria-busy', 'true');
+        }
         try {
-            const full = await guardedApi(main, `/submissions/${r.recordId}`);
-            if (clientState.sessionInvalid || !live()) return;
+            const full = await fetchSubmission(r.recordId, controller.signal);
+            if (requestId !== detailSeq || controller.signal.aborted || !live()) return;
+            if (clientState.sessionInvalid) return;
             renderDetail(full);
         } catch (e) {
-            if (!live()) return;
+            if (
+                requestId !== detailSeq ||
+                controller.signal.aborted ||
+                e?.name === 'AbortError' ||
+                !live() ||
+                clientState.sessionInvalid
+            ) {
+                return;
+            }
             notice(errorMessage(e), true);
+        } finally {
+            if (detailController === controller) detailController = null;
+            if (trigger?.isConnected) {
+                trigger.disabled = false;
+                trigger.removeAttribute('aria-busy');
+            }
         }
     }
 
@@ -359,11 +400,15 @@ export async function renderHistoryView(main, ctx) {
         rerunBtn.classList.add('small');
         rerunBtn.disabled = !hasSource;
         if (!hasSource) rerunBtn.setAttribute('aria-describedby', sourceUnavailableId);
+        const detailHeading = el('h2', {
+            tabindex: '-1',
+            text: t('Mã nguồn đã nộp', 'Submitted source'),
+        });
         detail.replaceChildren(
             el('section', { class: 'cn-sample' }, [
                 el('div', { class: 'cn-history-detail-head' }, [
                     el('div', {}, [
-                        el('h2', { text: t('Mã nguồn đã nộp', 'Submitted source') }),
+                        detailHeading,
                         el('p', {
                             class: 'cn-result-meta',
                             text: `${full.recordId} · ${full.revisionId}`,
@@ -377,6 +422,7 @@ export async function renderHistoryView(main, ctx) {
         );
         if (hasSource) loadMonacoReadOnly(monacoHost, sourceText, full.runtimeId, sourcePre);
         scrollToDetail();
+        detailHeading.focus({ preventScroll: true });
     }
 
     async function loadMonacoReadOnly(host, value, runtimeId, fallbackPre) {
@@ -453,13 +499,29 @@ export async function renderHistoryView(main, ctx) {
     async function compareSelected() {
         const picks = [...selected.values()];
         if (picks.length !== 2) return;
+        if (!live()) return;
         const [a, b] = picks;
+        const requestId = ++compareSeq;
+        compareController?.abort();
+        const controller = new AbortController();
+        compareController = controller;
+        const compareBtn = toolbar.querySelector('#cn-history-compare');
+        if (compareBtn) {
+            compareBtn.disabled = true;
+            compareBtn.setAttribute('aria-busy', 'true');
+        }
+        const restoreCompareBtn = () => {
+            if (!compareBtn?.isConnected) return;
+            compareBtn.disabled = selected.size !== 2;
+            compareBtn.removeAttribute('aria-busy');
+        };
         try {
             const [fullA, fullB] = await Promise.all([
-                guardedApi(main, `/submissions/${a.recordId}`),
-                guardedApi(main, `/submissions/${b.recordId}`),
+                fetchSubmission(a.recordId, controller.signal),
+                fetchSubmission(b.recordId, controller.signal),
             ]);
-            if (clientState.sessionInvalid || !live()) return;
+            if (requestId !== compareSeq || controller.signal.aborted || !live()) return;
+            if (clientState.sessionInvalid) return;
             if (fullA.problemId !== fullB.problemId) {
                 notice(
                     t(
@@ -472,8 +534,19 @@ export async function renderHistoryView(main, ctx) {
             }
             renderDiff(fullA, fullB);
         } catch (e) {
-            if (!live()) return;
+            if (
+                requestId !== compareSeq ||
+                controller.signal.aborted ||
+                e?.name === 'AbortError' ||
+                !live() ||
+                clientState.sessionInvalid
+            ) {
+                return;
+            }
             notice(errorMessage(e), true);
+        } finally {
+            if (compareController === controller) compareController = null;
+            if (requestId === compareSeq) restoreCompareBtn();
         }
     }
 
@@ -557,6 +630,12 @@ export async function renderHistoryView(main, ctx) {
             disposed = true;
             requestSeq++; // invalidate any in-flight load
             activeController?.abort();
+            detailSeq++;
+            detailController?.abort();
+            detailController = null;
+            compareSeq++;
+            compareController?.abort();
+            compareController = null;
             disposeMonaco();
             stripHandle?.dispose();
             stripHandle = null;

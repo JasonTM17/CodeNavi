@@ -1,48 +1,14 @@
 import { el, difficulty, skeleton } from '../core/ui/dom.mjs';
 import { t, MODE_LABELS } from '../core/i18n/i18n.mjs';
-import { api, base } from '../core/http/api.mjs';
+import { base } from '../core/http/api.mjs';
+import { fetchAllProblems, invalidateCatalog, getCatalogVersion } from '../core/http/catalog-cache.mjs';
 import { TRACKS, problemTrack } from '../core/state/state.mjs';
 import { createFocusTrap } from '../core/ui/overlay.mjs';
 import { setModal } from '../core/interactions/shortcuts.mjs';
 
-const PAGE_CAP = 4;
-
-/**
- * Cached problem-catalog fetch shared by the workspace Problem List drawer and
- * Prev/Next/Random navigation. Bounded to the same 4-page ceiling as catalog-view.
- */
-let cachedCatalogPromise = null;
-let catalogVersion = 0;
-
-/** Drop the shared catalog cache after a mutation (submit/bookmark, etc.). */
-export function invalidateCatalog() {
-    cachedCatalogPromise = null;
-    catalogVersion += 1;
-}
-
-export function fetchAllProblems({ force = false } = {}) {
-    if (!force && cachedCatalogPromise) return cachedCatalogPromise;
-    cachedCatalogPromise = (async () => {
-        const first = await api('/problems?pageSize=200&page=1');
-        const all = [...(Array.isArray(first.items) ? first.items : [])];
-        const total = Number.isFinite(first.total) ? first.total : all.length;
-        const pageSize = Number.isFinite(first.pageSize) && first.pageSize > 0 ? first.pageSize : 20;
-        const pages = Math.min(PAGE_CAP, Math.max(1, Math.ceil(total / pageSize)));
-        if (pages > 1 && all.length < total) {
-            const rest = await Promise.all(
-                Array.from({ length: pages - 1 }, (_, i) =>
-                    api(`/problems?pageSize=200&page=${i + 2}`).catch(() => ({ items: [] })),
-                ),
-            );
-            for (const pageData of rest) all.push(...(Array.isArray(pageData.items) ? pageData.items : []));
-        }
-        return all.sort((a, b) => Number(a.problemId) - Number(b.problemId));
-    })().catch((err) => {
-        cachedCatalogPromise = null;
-        throw err;
-    });
-    return cachedCatalogPromise;
-}
+// Kept as re-exports for existing callers (workspace/catalog); the canonical
+// implementation is session-scoped, TTL-bounded and shared in core/http.
+export { fetchAllProblems, invalidateCatalog, getCatalogVersion };
 
 const PROGRESS_GLYPH = {
     solved: '✓',
@@ -101,6 +67,7 @@ export function createProblemDrawer({ currentProblemId, currentMode, onNavigate 
     let trackBtns = new Map();
     let tracksRowEl = null;
     let inertedSiblings = new Map();
+    let bodyWasLocked = false;
 
     function selectTrack(id, { focus = false } = {}) {
         activeTrack = id;
@@ -109,6 +76,9 @@ export function createProblemDrawer({ currentProblemId, currentMode, onNavigate 
             btn.classList.toggle('active', on);
             btn.setAttribute('aria-selected', String(on));
             btn.setAttribute('tabindex', on ? '0' : '-1');
+        }
+        if (listEl) {
+            listEl.setAttribute('aria-labelledby', `cn-drawer-track-${activeTrack || 'all'}`);
         }
         if (focus) trackBtns.get(id)?.focus();
         renderList();
@@ -152,7 +122,11 @@ export function createProblemDrawer({ currentProblemId, currentMode, onNavigate 
     function ensureDom() {
         if (host) return;
         const overlayRoot = document.querySelector('#cn-overlay-root') || document.body;
-        titleEl = el('h2', { class: 'cn-drawer-title', text: t('Danh sách bài tập', 'Problem list') });
+        titleEl = el('h2', {
+            class: 'cn-drawer-title',
+            id: 'cn-drawer-title',
+            text: t('Danh sách bài tập', 'Problem list'),
+        });
         closeBtn = el('button', {
             type: 'button',
             class: 'cn-modal-close',
@@ -178,6 +152,7 @@ export function createProblemDrawer({ currentProblemId, currentMode, onNavigate 
             const btn = el('button', {
                 type: 'button',
                 role: 'tab',
+                id: `cn-drawer-track-${tr.id || 'all'}`,
                 class: `cn-drawer-track${on ? ' active' : ''}`,
                 'aria-selected': String(on),
                 'aria-controls': 'cn-drawer-list',
@@ -189,15 +164,20 @@ export function createProblemDrawer({ currentProblemId, currentMode, onNavigate 
             trackBtns.set(tr.id, btn);
             tracksRow.append(btn);
         }
-        listEl = el('div', { class: 'cn-drawer-list', id: 'cn-drawer-list' });
-        footCount = el('span', { text: '' });
+        listEl = el('div', {
+            class: 'cn-drawer-list',
+            id: 'cn-drawer-list',
+            role: 'tabpanel',
+            'aria-labelledby': `cn-drawer-track-${activeTrack || 'all'}`,
+        });
+        footCount = el('span', { role: 'status', 'aria-live': 'polite', text: '' });
         panel = el(
             'div',
             {
                 class: 'cn-drawer-panel',
                 role: 'dialog',
                 'aria-modal': 'true',
-                'aria-label': t('Danh sách bài tập', 'Problem list'),
+                'aria-labelledby': 'cn-drawer-title',
             },
             [
                 el('div', { class: 'cn-drawer-head' }, [titleEl, closeBtn]),
@@ -292,16 +272,20 @@ export function createProblemDrawer({ currentProblemId, currentMode, onNavigate 
     async function loadProblems() {
         if (!listEl) return;
         const seq = ++loadSeq;
+        listEl.setAttribute('aria-busy', 'true');
         listEl.replaceChildren(skeleton('list'));
-        const versionAtStart = catalogVersion;
+        const pending = fetchAllProblems();
+        const versionAtStart = getCatalogVersion();
         try {
-            const items = await fetchAllProblems();
+            const items = await pending;
             if (!isOpen || seq !== loadSeq) return;
+            listEl.removeAttribute('aria-busy');
             allProblems = items;
-            allProblemsVersion = versionAtStart === catalogVersion ? catalogVersion : -1;
+            allProblemsVersion = versionAtStart === getCatalogVersion() ? getCatalogVersion() : -1;
             renderList();
         } catch {
             if (!isOpen || seq !== loadSeq) return;
+            listEl.removeAttribute('aria-busy');
             allProblemsVersion = -1;
             const retry = el('button', {
                 type: 'button',
@@ -328,11 +312,13 @@ export function createProblemDrawer({ currentProblemId, currentMode, onNavigate 
         host.hidden = false;
         host.dataset.open = 'true';
         setBackgroundInert(true);
+        bodyWasLocked = document.body.classList.contains('cn-modal-open');
+        document.body.classList.add('cn-modal-open');
         setModal('drawer', true);
         trap?.activate();
         document.addEventListener('keydown', onKeydown, true);
         searchInput?.focus();
-        if (!allProblems.length || allProblemsVersion !== catalogVersion) {
+        if (!allProblems.length || allProblemsVersion !== getCatalogVersion()) {
             await loadProblems();
         } else {
             renderList();
@@ -350,6 +336,8 @@ export function createProblemDrawer({ currentProblemId, currentMode, onNavigate 
             host.dataset.open = 'false';
         }
         setBackgroundInert(false);
+        if (!bodyWasLocked) document.body.classList.remove('cn-modal-open');
+        bodyWasLocked = false;
         setModal('drawer', false);
         if (lastFocus && lastFocus.isConnected) lastFocus.focus({ preventScroll: true });
         lastFocus = null;
@@ -358,7 +346,6 @@ export function createProblemDrawer({ currentProblemId, currentMode, onNavigate 
     function refresh() {
         if (!host) return;
         titleEl.textContent = t('Danh sách bài tập', 'Problem list');
-        panel.setAttribute('aria-label', t('Danh sách bài tập', 'Problem list'));
         closeBtn.setAttribute('aria-label', t('Đóng danh sách bài', 'Close problem list'));
         searchInput.placeholder = t('Tìm theo mã, tên hoặc tag…', 'Search by ID, title or tag…');
         searchInput.setAttribute('aria-label', t('Tìm trong danh sách bài', 'Search in problem list'));

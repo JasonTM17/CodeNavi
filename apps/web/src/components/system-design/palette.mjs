@@ -3,7 +3,7 @@ import { SYSDESIGN_CATALOG, CATEGORY_META } from '../../domain/sysdesign/catalog
 
 /** Component palette rendering; topology changes remain owned by the workbench. */
 export function createSysDesignPalette({ t, allowedSet, addNode }) {
-    const paletteSection = el('div', { class: 'cn-sd-palette', 'aria-label': t('Bảng linh kiện', 'Component palette') });
+    const paletteSection = el('div', { class: 'cn-sd-palette', role: 'region', 'aria-label': t('Bảng linh kiện', 'Component palette') });
     for (const cat of CATEGORY_META) {
         const items = SYSDESIGN_CATALOG.filter((c) => c.category === cat.id);
         const group = el('div', { class: 'cn-sd-palette-group' }, [

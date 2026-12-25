@@ -120,7 +120,7 @@ const WEB_CORE_LAYOUT = {
     state: ['state.mjs'],
     i18n: ['i18n.mjs', 'strings/game.mjs'],
     ui: ['dom.mjs', 'icons.mjs', 'overlay.mjs', 'skin.mjs', 'theme.mjs'],
-    http: ['api.mjs', 'poll.mjs'],
+    http: ['api.mjs', 'catalog-cache.mjs', 'poll.mjs'],
     interactions: ['palette.mjs', 'shortcuts.mjs', 'tour.mjs'],
 };
 

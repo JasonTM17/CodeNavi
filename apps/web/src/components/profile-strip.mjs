@@ -1,4 +1,4 @@
-import { el, skeleton } from '../core/ui/dom.mjs';
+import { el, button, skeleton } from '../core/ui/dom.mjs';
 import { t } from '../core/i18n/i18n.mjs';
 import { computeEngagement } from '../domain/engagement.mjs';
 
@@ -70,8 +70,20 @@ function renderStripCard(stats, user) {
 }
 
 const MAX_PAGES = 10; // safety cap: 10 * 20 = 200 records max per endpoint
+export const ENGAGEMENT_TTL_MS = 30_000;
 
-/** Fetch every page (capped) of a paginated list endpoint; flatten to items. */
+// Session-scoped engagement cache: History and Leaderboard share the same
+// expensive fan-out (all pages of /submissions + leaderboard + easy catalog).
+// In-flight requests are deduped, successes reused for a short TTL, and
+// failures are never cached. Mutations (submit) call invalidateProfileStrip().
+const engagementCache = new Map();
+
+export function invalidateProfileStrip() {
+    engagementCache.clear();
+}
+
+/** Fetch every page (capped) of a paginated list endpoint; flatten to items. A
+ *  failed page rejects the whole read so stats are never silently undercounted. */
 async function fetchAllPages(api, path, signal) {
     const sep = path.includes('?') ? '&' : '?';
     const first = await api(`${path}${sep}page=1`, undefined, { signal });
@@ -82,21 +94,45 @@ async function fetchAllPages(api, path, signal) {
     if (pages > 1) {
         const rest = await Promise.all(
             Array.from({ length: pages - 1 }, (_, i) =>
-                api(`${path}${sep}page=${i + 2}`, undefined, { signal }).catch(() => null),
+                api(`${path}${sep}page=${i + 2}`, undefined, { signal }),
             ),
         );
         for (const page of rest) {
-            if (page && Array.isArray(page.items)) items.push(...page.items);
+            if (Array.isArray(page?.items)) items.push(...page.items);
         }
     }
     return items;
 }
 
+function loadEngagement(uid, api) {
+    const key = String(uid);
+    const now = Date.now();
+    const hit = engagementCache.get(key);
+    if (hit && now - hit.at < ENGAGEMENT_TTL_MS) return hit.promise;
+    const entry = { at: now, promise: null };
+    entry.promise = Promise.all([
+        fetchAllPages(api, '/submissions').then((submissions) => submissions),
+        api('/leaderboard?limit=100').catch(() => null),
+        fetchAllPages(api, '/problems?difficulty=easy').catch(() => null),
+    ])
+        .then(([submissions, board, easyProblems]) => ({
+            submissions,
+            leaderboardItems: board?.items,
+            easyProblems: easyProblems || [],
+        }))
+        .catch((error) => {
+            if (engagementCache.get(key) === entry) engagementCache.delete(key);
+            throw error;
+        });
+    engagementCache.set(key, entry);
+    return entry.promise;
+}
+
 /**
  * Render the engagement strip into `container`. Shows a skeleton while
- * loading; on any failure the strip quietly removes itself (it is
- * non-critical decoration — the host view owns the real error UI).
- * Returns { dispose() } per the L1 in-place-routing contract.
+ * loading; on failure shows a compact retry chip instead of hiding silently or
+ * rendering partial numbers. Returns { dispose() } per the L1 in-place-routing
+ * contract.
  */
 export function renderProfileStrip(container, { signal } = {}) {
     const controller = new AbortController();
@@ -113,7 +149,7 @@ export function renderProfileStrip(container, { signal } = {}) {
         controller.abort();
     };
 
-    void (async () => {
+    async function load() {
         if (!container) return;
         // Lazy import: core/http/api.mjs reads `location` at module scope.
         const { api, clientState } = await import('../core/http/api.mjs');
@@ -126,19 +162,15 @@ export function renderProfileStrip(container, { signal } = {}) {
         container.setAttribute('aria-busy', 'true');
         container.replaceChildren(skeleton('list'));
         try {
-            const [submissions, board, easyProblems] = await Promise.all([
-                fetchAllPages(api, '/submissions', controller.signal),
-                api('/leaderboard?limit=100', undefined, { signal: controller.signal }).catch(() => null),
-                fetchAllPages(api, '/problems?difficulty=easy', controller.signal).catch(() => null),
-            ]);
+            const data = await loadEngagement(user.id, api);
             if (disposed || controller.signal.aborted) return;
             container.removeAttribute('aria-busy');
             const stats = computeEngagement(
                 {
-                    submissions,
-                    leaderboardItems: board?.items,
+                    submissions: data.submissions,
+                    leaderboardItems: data.leaderboardItems,
                     uid: user.id,
-                    easyProblems: easyProblems || [],
+                    easyProblems: data.easyProblems,
                 },
                 new Date(),
             );
@@ -146,9 +178,21 @@ export function renderProfileStrip(container, { signal } = {}) {
         } catch {
             if (disposed || controller.signal.aborted) return;
             container.removeAttribute('aria-busy');
-            container.replaceChildren();
+            container.replaceChildren(
+                el('div', { class: 'cn-profile-strip cn-card-flat cn-profile-fallback', role: 'status' }, [
+                    el('span', {
+                        text: t('Không tải được tiến độ luyện tập.', 'Could not load your progress.'),
+                    }),
+                    button(t('Thử lại', 'Retry'), () => {
+                        invalidateProfileStrip();
+                        void load();
+                    }),
+                ]),
+            );
         }
-    })();
+    }
+
+    void load();
 
     return { dispose };
 }

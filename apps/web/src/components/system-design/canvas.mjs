@@ -55,6 +55,7 @@ export function createSysDesignCanvas({
     // --- view transform controls: zoom% + Fit overlay, minimap corner ---
     const zoomLabel = el('span', {
         class: 'cn-sd-zoom-label',
+        role: 'group',
         'aria-label': t('Mức thu phóng', 'Zoom level'),
         text: '100%',
     });

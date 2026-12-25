@@ -264,3 +264,13 @@
     font-size: var(--text-md);
     margin-bottom: var(--space-1);
 }
+
+/* Semantic heading levels (h3) keep the original compact card/studio scale. */
+.cn-ps-card h3,
+.cn-ps-seq h3,
+.cn-ps-uml-section h3,
+.cn-ps-verdict-section h3 {
+    font-size: var(--text-lg);
+    font-weight: var(--w-700);
+    margin: 0 0 var(--space-2);
+}

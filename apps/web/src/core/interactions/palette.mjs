@@ -7,15 +7,13 @@
 // as a modal so every other global binding stays inert while it is open.
 import { el, storage, toast } from '../ui/dom.mjs';
 import { t, getLocale, setLocale, MODE_LABELS, LOCALE_EVENT, errorMessage } from '../i18n/i18n.mjs';
-import { api, base } from '../http/api.mjs';
+import { fetchAllProblems } from '../http/catalog-cache.mjs';
 import { registerShortcut, setModal, anyModalOpen, isEditableTarget } from './shortcuts.mjs';
-import { createFocusTrap } from '../ui/overlay.mjs';
+import { createFocusTrap, setBackgroundInert, lockBackgroundScroll } from '../ui/overlay.mjs';
 
 const RECENTS_KEY = 'codenavi.recents';
 const RECENTS_MAX = 8;
 const VISIBLE_MAX = 12;
-// Mirrors the catalog's bounded page fan-out (backend pageSize is fixed at 20).
-const PROBLEM_PAGE_CAP = 4;
 
 let host = null;
 let input = null;
@@ -27,13 +25,15 @@ let problemCmds = [];
 let recentCmds = [];
 let activeIndex = 0;
 let visible = [];
-let problemsPromise = null;
 let problemsError = false;
 let unregisters = [];
 let mounted = null;
 let panelEl = null;
+let titleEl = null;
 let footEl = null;
 let focusTrap = null;
+let inertHandle = null;
+let scrollLockHandle = null;
 
 // --- recents (localStorage codenavi.recents, additive key) -------------------
 
@@ -58,33 +58,6 @@ export function recordRecent(problemId, title) {
     if (title) entry.title = String(title);
     list.unshift(entry);
     storage.set(RECENTS_KEY, JSON.stringify(list.slice(0, RECENTS_MAX)));
-}
-
-// --- problems cache: fetch /problems once per page load ----------------------
-
-function loadProblems() {
-    if (!problemsPromise) {
-        problemsPromise = (async () => {
-            const first = await api('/problems?pageSize=200&page=1');
-            const all = [...(Array.isArray(first.items) ? first.items : [])];
-            const total = Number.isFinite(first.total) ? first.total : all.length;
-            const pageSize = Number.isFinite(first.pageSize) && first.pageSize > 0 ? first.pageSize : 200;
-            const pages = Math.min(PROBLEM_PAGE_CAP, Math.max(1, Math.ceil(total / pageSize)));
-            if (pages > 1 && all.length < total) {
-                const rest = await Promise.all(
-                    Array.from({ length: pages - 1 }, (_, i) =>
-                        api(`/problems?pageSize=200&page=${i + 2}`).catch(() => ({ items: [] })),
-                    ),
-                );
-                for (const pageData of rest) all.push(...(Array.isArray(pageData.items) ? pageData.items : []));
-            }
-            return all;
-        })().catch((e) => {
-            problemsPromise = null; // allow retry on next open
-            throw e;
-        });
-    }
-    return problemsPromise;
 }
 
 // --- fuzzy subsequence scoring ------------------------------------------------
@@ -142,7 +115,9 @@ function buildStaticCommands({ navigate, toggleTheme }) {
         keywords: 'random pick one ngẫu nhiên',
         run: async () => {
             try {
-                const list = problemCmds.length ? problemCmds : (await loadProblems()).map((p) => problemToCommand(p, navigate));
+                const list = problemCmds.length
+                    ? problemCmds
+                    : (await fetchAllProblems()).map((p) => problemToCommand(p, navigate));
                 if (!list.length) return;
                 const pick = list[Math.floor(Math.random() * list.length)];
                 pick.run();
@@ -342,6 +317,7 @@ function applyLabels() {
         input.setAttribute('aria-label', t('Tìm lệnh hoặc bài tập…', 'Search commands or problems…'));
         input.setAttribute('placeholder', t('Tìm lệnh hoặc bài tập… (gõ để lọc)', 'Type to filter commands or problems…'));
     }
+    if (titleEl) titleEl.textContent = t('Bảng lệnh', 'Command palette');
     panelEl?.setAttribute('aria-label', t('Bảng lệnh', 'Command palette'));
     footEl?.replaceChildren(
         el('span', {}, [el('kbd', { class: 'cn-kbd', text: '↑↓' }), ' ', t('chọn', 'choose')]),
@@ -371,6 +347,8 @@ function open(prefill = '') {
     }
     applyLabels();
     setModal('palette', true);
+    inertHandle = setBackgroundInert(host);
+    scrollLockHandle = lockBackgroundScroll();
     focusTrap?.activate();
     if (input) {
         input.value = prefill || '';
@@ -379,8 +357,9 @@ function open(prefill = '') {
     }
     problemsError = false;
     renderList();
-    // Problems load once and are cached for the page lifetime.
-    loadProblems()
+    // Problems come from the shared session/TTL catalog cache; a failed fetch
+    // clears the cache so reopening the palette retries naturally.
+    fetchAllProblems()
         .then((all) => {
             if (!isOpen) return;
             problemsError = false;
@@ -412,6 +391,10 @@ function close() {
         host.dataset.open = 'false';
     }
     setModal('palette', false);
+    inertHandle?.restore();
+    inertHandle = null;
+    scrollLockHandle?.restore();
+    scrollLockHandle = null;
     if (lastFocus && lastFocus.isConnected) lastFocus.focus({ preventScroll: true });
     lastFocus = null;
 }
@@ -463,6 +446,11 @@ export function mountPalette(opts) {
         onkeydown: onInputKeydown,
     });
     listEl = el('div', { class: 'cn-palette-list', role: 'listbox', id: 'cn-palette-list' });
+    titleEl = el('h2', {
+        id: 'cn-palette-title',
+        class: 'cn-sr-only',
+        text: t('Bảng lệnh', 'Command palette'),
+    });
     footEl = el('div', { class: 'cn-palette-foot' }, [
         el('span', {}, [el('kbd', { class: 'cn-kbd', text: '↑↓' }), ' ', t('chọn', 'choose')]),
         el('span', {}, [el('kbd', { class: 'cn-kbd', text: '↵' }), ' ', t('thực thi', 'run')]),
@@ -480,9 +468,10 @@ export function mountPalette(opts) {
             class: 'cn-modal cn-palette-modal',
             role: 'dialog',
             'aria-modal': 'true',
+            'aria-labelledby': 'cn-palette-title',
             'aria-label': t('Bảng lệnh', 'Command palette'),
         },
-        [el('div', { class: 'cn-palette-inputrow' }, [input]), listEl, footEl],
+        [titleEl, el('div', { class: 'cn-palette-inputrow' }, [input]), listEl, footEl],
     );
     focusTrap = createFocusTrap(panelEl, { scope: 'document' });
     host.append(el('div', { class: 'cn-backdrop', onclick: () => close() }), panelEl);
@@ -523,6 +512,10 @@ export function mountPalette(opts) {
         isOpen: () => isOpen,
         dispose() {
             close();
+            inertHandle?.restore();
+            inertHandle = null;
+            scrollLockHandle?.restore();
+            scrollLockHandle = null;
             focusTrap?.deactivate();
             focusTrap = null;
             window.removeEventListener(LOCALE_EVENT, onLocaleChange);
@@ -532,6 +525,7 @@ export function mountPalette(opts) {
             input = null;
             listEl = null;
             panelEl = null;
+            titleEl = null;
             footEl = null;
             staticCmds = [];
             problemCmds = [];

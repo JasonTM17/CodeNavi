@@ -85,7 +85,7 @@ apps/web/src/core/
 ├── i18n/i18n.mjs                   # locale state, shell strings and error messages
 ├── i18n/strings/game.mjs           # game-owned localized strings
 ├── ui/dom.mjs, icons.mjs, overlay.mjs, skin.mjs, theme.mjs
-├── http/api.mjs, poll.mjs          # same-origin API client and polling loop
+├── http/api.mjs, poll.mjs, catalog-cache.mjs  # same-origin API client, polling loop and shared catalog cache
 └── interactions/shortcuts.mjs, palette.mjs, tour.mjs
 ```
 
