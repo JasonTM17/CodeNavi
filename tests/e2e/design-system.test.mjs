@@ -37,6 +37,7 @@ const FACADES = {
         './design-system/features/contests.css',
         './design-system/features/leaderboard.css',
         './design-system/features/game.css',
+        './design-system/features/game-hints.css',
         './design-system/responsive/contests.css',
         './design-system/responsive/game.css',
     ],

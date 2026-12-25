@@ -1,5 +1,5 @@
 import { el, markdown, uid } from '../../core/ui/dom.mjs';
-import { getLocale } from '../../core/i18n/i18n.mjs';
+import { getLocale, t } from '../../core/i18n/i18n.mjs';
 import { tg, tgFor } from '../../core/i18n/strings/game.mjs';
 import { CATALOG_BY_TYPE } from '../../domain/sysdesign/catalog.mjs';
 
@@ -235,19 +235,51 @@ export function buildHintContent(problem, locale = getLocale()) {
  * Hint presentation adapter. It owns no progression authority: `onOpen` is the
  * only write path and the parent supplies the server-returned tiers.
  */
-export function createHintPanel({ initialTiers = [], engineStars = 0, onOpen, onError, hints = {} } = {}) {
+export function createHintPanel({ initialTiers = [], engineStars = 0, onOpen, onError, hints = {}, storageKey } = {}) {
     const initialOpened = Array.isArray(initialTiers)
         ? initialTiers.filter((tier) => HINT_TIERS.includes(tier))
         : [];
     let opened = new Set(initialOpened);
-    let expanded = new Set(initialOpened);
+    const resolvedStorageKey = storageKey
+        ?? (() => {
+            try {
+                return typeof location !== 'undefined' && location.pathname
+                    ? `codenavi:game:hints:${location.pathname}`
+                    : null;
+            } catch {
+                return null;
+            }
+        })();
+    const readExpanded = () => {
+        try {
+            if (!resolvedStorageKey) return null;
+            const raw = localStorage.getItem(resolvedStorageKey);
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            if (!Array.isArray(parsed)) return null;
+            return new Set(parsed.filter((tier) => opened.has(tier) && HINT_TIERS.includes(tier)));
+        } catch {
+            return null;
+        }
+    };
+    let expanded = readExpanded() ?? new Set(initialOpened);
+    const persistExpanded = () => {
+        try {
+            if (resolvedStorageKey) localStorage.setItem(resolvedStorageKey, JSON.stringify([...expanded]));
+        } catch {
+            // Storage is a convenience only; opening hints never depends on it.
+        }
+    };
     let stars = Number.isSafeInteger(engineStars) ? engineStars : 0;
     let pending = false;
     let loadingTier = null;
     let errorTier = null;
     let disposed = false;
-    let warningText = '';
+    let warningTier = opened.has('solution') ? 'solution' : null;
+    let warningError = '';
     let content = hints && typeof hints === 'object' ? { ...hints } : {};
+    const copyFeedback = new Map();
+    const copyTimers = new Map();
 
     const panelId = uid('cn-hint');
     const titleId = `${panelId}-title`;
@@ -264,14 +296,55 @@ export function createHintPanel({ initialTiers = [], engineStars = 0, onOpen, on
 
     const titleNode = el('h2', { class: 'cn-game-hints-title', id: titleId, text: tg('game.hintsTitle') });
     const subtitleNode = el('p', { class: 'cn-game-hints-subtitle', text: tg('game.hintsSubtitle') });
+    const progressCount = el('span', { class: 'cn-game-hints-count', text: '0/3' });
+    const progressFill = el('span', { class: 'cn-game-hints-bar-fill' });
+    const progressBar = el('span', {
+        class: 'cn-game-hints-bar',
+        role: 'progressbar',
+        'aria-valuemin': '0',
+        'aria-valuemax': String(HINT_TIERS.length),
+        'aria-valuenow': '0',
+    }, [progressFill]);
+    const progress = el('div', { class: 'cn-game-hints-progress' }, [progressCount, progressBar]);
     const root = el('section', { class: 'cn-game-hints', 'aria-labelledby': titleId }, [
         el('div', { class: 'cn-game-hints-head' }, [
-            el('div', {}, [titleNode, subtitleNode]),
+            el('div', { class: 'cn-game-hints-heading' }, [titleNode, subtitleNode]),
+            progress,
         ]),
         list,
         warning,
         panels,
     ]);
+
+    function copyHintText(tier) {
+        const text = typeof content[tier] === 'string' ? content[tier].trim() : '';
+        if (!text) return;
+        const flash = (message) => {
+            copyFeedback.set(tier, message);
+            paint();
+            clearTimeout(copyTimers.get(tier));
+            copyTimers.set(tier, setTimeout(() => {
+                copyFeedback.delete(tier);
+                copyTimers.delete(tier);
+                if (!disposed) paint();
+            }, 1800));
+        };
+        const clipboard = typeof navigator !== 'undefined' ? navigator.clipboard : null;
+        if (!clipboard || typeof clipboard.writeText !== 'function') {
+            flash(t('Không thể sao chép', 'Copy failed'));
+            return;
+        }
+        clipboard.writeText(text).then(
+            () => flash(t('Đã sao chép', 'Copied')),
+            () => flash(t('Không thể sao chép', 'Copy failed')),
+        );
+    }
+
+    function nextTierLabel(tier) {
+        if (tier === 'diagram') return t('Mở sơ đồ →', 'Open diagram →');
+        if (tier === 'solution') return t('Mở lời giải (tối đa 1★) →', 'Open solution (max 1★) →');
+        return t('Mở gợi ý tiếp theo →', 'Open next hint →');
+    }
 
     function paintRegion(tier, region) {
         const isExpanded = expanded.has(tier);
@@ -307,14 +380,39 @@ export function createHintPanel({ initialTiers = [], engineStars = 0, onOpen, on
         }
         const body = markdown(text);
         body.classList.add('cn-game-hint-markdown');
-        region.replaceChildren(body);
+        const actions = el('div', { class: 'cn-game-hint-actions' });
+        const copyButton = el('button', {
+            type: 'button',
+            class: 'cn-button small cn-game-hint-copy-btn',
+            text: copyFeedback.get(tier) || t('Sao chép gợi ý', 'Copy hint'),
+            onclick: () => copyHintText(tier),
+        });
+        actions.append(copyButton);
+        const nextIndex = HINT_TIERS.indexOf(tier) + 1;
+        const nextTier = HINT_TIERS[nextIndex];
+        if (nextTier) {
+            actions.append(el('button', {
+                type: 'button',
+                class: `cn-button small cn-game-hint-next${nextTier === 'solution' ? '' : ' primary'}`,
+                text: nextTierLabel(nextTier),
+                onclick: () => activate(nextTier, { fromNext: true }),
+            }));
+        }
+        region.replaceChildren(body, actions);
     }
 
     function paint() {
         if (disposed) return;
         titleNode.textContent = tg('game.hintsTitle');
         subtitleNode.textContent = tg('game.hintsSubtitle');
-        warning.textContent = warningText;
+        warning.textContent = warningError || (warningTier ? hintWarning(warningTier, stars) : '');
+        warning.classList.toggle('is-info', !warningError && warningTier !== null && warningTier !== 'solution');
+        const openedCount = [...opened].filter((tier) => HINT_TIERS.includes(tier)).length;
+        const percent = Math.round((openedCount / HINT_TIERS.length) * 100);
+        progressCount.textContent = `${openedCount}/${HINT_TIERS.length}`;
+        progressBar.setAttribute('aria-valuenow', String(openedCount));
+        progressBar.setAttribute('aria-label', t('Tiến độ mở gợi ý', 'Hint progress'));
+        progressFill.style.width = `${percent}%`;
         for (const tier of HINT_TIERS) {
             const button = buttons.get(tier);
             const region = regions.get(tier);
@@ -333,19 +431,35 @@ export function createHintPanel({ initialTiers = [], engineStars = 0, onOpen, on
                 : isOpen
                   ? tg('game.hint.opened')
                   : tg('game.hint.available');
+            const cost = button.querySelector('.cn-game-hint-cost');
+            if (cost) {
+                cost.textContent = tier === 'solution'
+                    ? t('Tối đa 1★', 'Max 1★')
+                    : t('Miễn phí', 'Free');
+                cost.classList.toggle('is-cost', tier === 'solution');
+                cost.classList.toggle('is-free', tier !== 'solution');
+            }
             if (region) paintRegion(tier, region);
         }
     }
 
-    async function activate(tier) {
+    async function activate(tier, { fromNext = false } = {}) {
         if (disposed || pending || !HINT_TIERS.includes(tier)) return;
         if (opened.has(tier)) {
-            if (expanded.has(tier)) expanded.delete(tier);
+            if (fromNext) expanded.add(tier);
+            else if (expanded.has(tier)) expanded.delete(tier);
             else expanded.add(tier);
+            persistExpanded();
             paint();
+            if (fromNext) {
+                const region = regions.get(tier);
+                region?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+                region?.focus?.({ preventScroll: true });
+            }
             return;
         }
-        warningText = hintWarning(tier, stars);
+        warningTier = tier;
+        warningError = '';
         paint();
         // The older solution confirmation is retained for compatibility. The
         // warning is also visible in the DOM before this native confirmation.
@@ -363,16 +477,26 @@ export function createHintPanel({ initialTiers = [], engineStars = 0, onOpen, on
             const nextTiers = Array.isArray(result?.tiers) ? result.tiers : [...opened, tier];
             opened = new Set(nextTiers.filter((entry) => HINT_TIERS.includes(entry)));
             expanded.add(tier);
-            warningText = hintWarning(tier, stars);
+            persistExpanded();
+            warningTier = tier;
+            warningError = '';
         } catch (error) {
             if (disposed) return;
-            warningText = tg('game.hint.openError');
+            warningError = tg('game.hint.openError');
+            warningTier = null;
             errorTier = tier;
             onError?.(error);
         } finally {
             loadingTier = null;
             pending = false;
-            if (!disposed) paint();
+            if (!disposed) {
+                paint();
+                if (fromNext && !errorTier) {
+                    const region = regions.get(tier);
+                    region?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+                    region?.focus?.({ preventScroll: true });
+                }
+            }
         }
     }
 
@@ -390,17 +514,36 @@ export function createHintPanel({ initialTiers = [], engineStars = 0, onOpen, on
             'aria-controls': contentId,
             onclick: () => activate(tier),
         }, [
+            el('span', { class: 'cn-game-hint-step', 'aria-hidden': 'true', text: String(HINT_TIERS.indexOf(tier) + 1) }),
             el('span', { class: 'cn-game-hint-copy' }, [
-                el('span', { class: 'cn-game-hint-title', text: tg(`game.hint.${tier}`) }),
+                el('span', { class: 'cn-game-hint-top' }, [
+                    el('span', { class: 'cn-game-hint-title', text: tg(`game.hint.${tier}`) }),
+                    el('span', {
+                        class: `cn-game-hint-cost ${tier === 'solution' ? 'is-cost' : 'is-free'}`,
+                        text: tier === 'solution' ? t('Tối đa 1★', 'Max 1★') : t('Miễn phí', 'Free'),
+                    }),
+                ]),
                 el('span', { class: 'cn-game-hint-meta', text: tg('game.hint.available') }),
             ]),
             el('span', { class: 'cn-game-hint-chevron', 'aria-hidden': 'true', text: '▸' }),
         ]);
+        button.addEventListener('keydown', (event) => {
+            if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+            event.preventDefault();
+            const current = HINT_TIERS.indexOf(tier);
+            let target = current;
+            if (event.key === 'ArrowDown') target = (current + 1) % HINT_TIERS.length;
+            else if (event.key === 'ArrowUp') target = (current - 1 + HINT_TIERS.length) % HINT_TIERS.length;
+            else if (event.key === 'Home') target = 0;
+            else target = HINT_TIERS.length - 1;
+            buttons.get(HINT_TIERS[target])?.focus();
+        });
         const region = el('div', {
             id: contentId,
             class: 'cn-game-hint-content',
             role: 'region',
             'aria-labelledby': buttonId,
+            tabindex: '-1',
             hidden: true,
         });
         buttons.set(tier, button);
@@ -424,6 +567,9 @@ export function createHintPanel({ initialTiers = [], engineStars = 0, onOpen, on
         getOpenedTiers: () => [...opened],
         dispose() {
             disposed = true;
+            for (const timer of copyTimers.values()) clearTimeout(timer);
+            copyTimers.clear();
+            copyFeedback.clear();
             opened = new Set();
             expanded = new Set();
         },

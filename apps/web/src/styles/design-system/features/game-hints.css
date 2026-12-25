@@ -1,0 +1,142 @@
+/* Game hint coaching layer: progress meter, cost badges and guided next-tier actions */
+.cn-game-hints-heading {
+    min-width: 0;
+}
+.cn-game-hints-progress {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 0 0 auto;
+    padding: 6px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--bg);
+}
+.cn-game-hints-count {
+    color: var(--text);
+    font-size: var(--text-sm);
+    font-weight: var(--w-750);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
+.cn-game-hints-bar {
+    position: relative;
+    display: block;
+    width: 72px;
+    height: 6px;
+    border-radius: var(--radius-pill);
+    background: var(--line);
+    overflow: hidden;
+}
+.cn-game-hints-bar-fill {
+    display: block;
+    width: 0%;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--accent);
+    transition: width var(--dur-2) var(--ease-out);
+}
+.cn-game-hint-warning.is-info {
+    border-left-color: var(--accent);
+    background: var(--soft);
+    color: var(--accent-ink);
+}
+.cn-game-hint {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.cn-game-hint-step {
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line-strong);
+    border-radius: 50%;
+    background: var(--panel);
+    color: var(--muted);
+    font-size: var(--text-sm);
+    font-weight: var(--w-750);
+    line-height: 1;
+}
+.cn-game-hint[aria-pressed='true'] {
+    background: color-mix(in srgb, var(--ok) 6%, var(--panel));
+}
+.cn-game-hint[aria-pressed='true'] .cn-game-hint-step {
+    border-color: var(--ok);
+    background: var(--ok-soft);
+    color: var(--ok);
+}
+.cn-game-hint[aria-expanded='true'] .cn-game-hint-step {
+    border-color: var(--accent);
+    background: var(--soft);
+    color: var(--accent-ink);
+}
+.cn-game-hint-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.cn-game-hint-cost {
+    flex: 0 0 auto;
+    padding: 2px 7px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xs);
+    font-size: 10.5px;
+    font-weight: var(--w-700);
+    line-height: 1.4;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+}
+.cn-game-hint-cost.is-free {
+    border-color: color-mix(in srgb, var(--ok) 35%, var(--line));
+    background: var(--ok-soft);
+    color: var(--ok);
+}
+.cn-game-hint-cost.is-cost {
+    border-color: color-mix(in srgb, var(--warn) 35%, var(--line));
+    background: var(--warn-soft);
+    color: var(--warn);
+}
+.cn-game-hint-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: var(--space-4);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--line);
+}
+.cn-game-hint-actions .cn-button {
+    height: auto;
+    min-height: 32px;
+    padding: 6px 10px;
+    font-size: var(--text-sm);
+}
+.cn-game-hint-next {
+    margin-left: auto;
+}
+.cn-game-hint-copy-btn {
+    border-color: transparent;
+    background: transparent;
+    color: var(--muted);
+}
+.cn-game-hint-copy-btn:hover {
+    border-color: var(--line);
+    background: var(--code);
+    color: var(--text);
+}
+@media (max-width: 740px) {
+    .cn-game-hints-progress {
+        padding: 4px 8px;
+    }
+    .cn-game-hints-bar {
+        width: 48px;
+    }
+    .cn-game-hint {
+        padding: var(--space-3);
+    }
+    .cn-game-hint-actions .cn-button {
+        flex: 1 1 auto;
+    }
+}
