@@ -38,6 +38,7 @@ export interface JudgingDeps {
     /** Narrow submission-owned port wired by the composition root. */
     recordStore: JudgingRecordStore;
     config: JudgingConfig;
+    onVerdict?: (event: { mode: string; purpose: string; verdict: string }) => void;
 }
 
 export type { FinalizeOutcome, JudgingRecordStore } from '../repository/judging-record-store.ts';
@@ -71,6 +72,7 @@ export class JudgingContext {
     private readonly authoring: AuthoringPort;
     private readonly recordStore: JudgingRecordStore;
     private readonly config: JudgingConfig;
+    private readonly onVerdict?: JudgingDeps['onVerdict'];
 
     private readonly leaseMs: number;
     private reconcileRunning = false;
@@ -83,6 +85,7 @@ export class JudgingContext {
         this.authoring = deps.authoring;
         this.recordStore = deps.recordStore;
         this.config = deps.config;
+        this.onVerdict = deps.onVerdict;
         this.repository = new JudgingRepository(store);
         this.leaseMs = Math.max(10000, Math.min(120000, deps.config.leaseMs || 30000));
     }
@@ -538,6 +541,13 @@ export class JudgingContext {
             engine,
         };
         const accepted = await this.recordStore.finalizeFencedRecord(identity, sequence, outcome);
+        if (accepted) {
+            this.onVerdict?.({
+                mode,
+                purpose,
+                verdict: custom ? String(result.executionStatus || 'unknown') : String(result.verdict || 'unknown'),
+            });
+        }
         return !!accepted;
     }
 

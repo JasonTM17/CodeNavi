@@ -35,6 +35,8 @@ export interface RuntimeConfig {
     oidcProviders?: Record<string, OidcProviderConfig>;
     smtpUrl?: string;
     mailFrom?: string;
+    metricsToken?: string;
+    shutdownTimeoutMs: number;
     seedProblems: boolean;
     judge: JudgeQueueConfig;
     goJudge?: AlgorithmPluginConfig;
@@ -155,10 +157,15 @@ export function readRuntimeConfig(env: NodeJS.ProcessEnv = process.env): Runtime
     const publicBaseUrl = env.CODENAVI_PUBLIC_BASE_URL || undefined;
     const oidcProviders = parseOidcProviders(env.CODENAVI_OIDC_PROVIDERS || '', production);
     const smtpUrl = env.CODENAVI_SMTP_URL || undefined;
+    const metricsToken = env.CODENAVI_METRICS_TOKEN || undefined;
+    const shutdownTimeoutMs = optionalPositiveInt('CODENAVI_SHUTDOWN_TIMEOUT_MS', 60000, 1000, env) ?? 10000;
 
     if (production) {
         if (!mongoUrl) throw new Error('Production requires CODENAVI_MONGO_URL');
         if (devLocal) throw new Error('CODENAVI_DEV_LOCAL is forbidden in production');
+        if (metricsToken && metricsToken.length < 16) {
+            throw new Error('Production CODENAVI_METRICS_TOKEN must be at least 16 characters');
+        }
         // Only the cookie-issuing tier needs the signing secret; the judging tier never sees it.
         if (servesHttp && (env.CODENAVI_SESSION_SECRET || '').length < 32) {
             throw new Error('Production requires CODENAVI_SESSION_SECRET of at least 32 characters');
@@ -194,6 +201,8 @@ export function readRuntimeConfig(env: NodeJS.ProcessEnv = process.env): Runtime
         oidcProviders,
         smtpUrl,
         mailFrom: env.CODENAVI_MAIL_FROM || undefined,
+        metricsToken,
+        shutdownTimeoutMs,
         seedProblems: devLocal || env.CODENAVI_SEED_PROBLEMS === '1',
         judge: {
             concurrency: optionalPositiveInt('CODENAVI_JUDGE_CONCURRENCY', 8, 1, env),

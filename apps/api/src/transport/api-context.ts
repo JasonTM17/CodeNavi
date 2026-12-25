@@ -5,6 +5,7 @@ import type { CodeNaviService } from '../application/codenavi-service.ts';
 import type { IdentityPort, OidcPort } from '../platform/ports.ts';
 import type { RateLimiter } from '../platform/rate-limit.ts';
 import { positiveInt, readJsonBody as readBody, sendError, sendJson as writeJson } from '../platform/http.ts';
+import { buildOpenApiDocument } from './openapi.ts';
 
 const require = createRequire(import.meta.url);
 const domain = require('../domain/validation.cjs');
@@ -31,6 +32,7 @@ export interface ApiContext {
     url: URL;
     domainId: string;
     devLocal: boolean;
+    readonly requestId?: string;
     session: ApiSession;
     /** Live view of `session.user`; auth routes may replace it mid-request. */
     readonly user: AuthUser;
@@ -65,6 +67,15 @@ export interface ApiRouterDeps {
     sessionCookie(sid: string, maxAge?: number): string;
     oidcRedirectUri(providerKey: string, host?: string): string;
     devOutbox(): { passwordResets: unknown[]; emailVerifications: unknown[] };
+    onError?(info: {
+        status: number;
+        code: string;
+        error: unknown;
+        path: string;
+        method: string;
+        uid: number;
+        requestId?: string;
+    }): void;
 }
 
 /**
@@ -90,15 +101,19 @@ export function createApiRouter(deps: ApiRouterDeps, routes: ApiRouteHandler[]) 
         })();
     };
 
+    const openApiDocument = buildOpenApiDocument();
+
     return async function handleApi(
         req: IncomingMessage,
         res: ServerResponse,
         url: URL,
         session: ApiSession,
         baseHeaders: Record<string, string> = {},
+        meta: { requestId?: string } = {},
     ) {
         const path = url.pathname.slice(API_BASE_PATH.length) || '/';
         const method = (req.method || 'GET').toUpperCase();
+        const requestId = meta.requestId;
         const ctx: ApiContext = {
             req,
             method,
@@ -106,6 +121,7 @@ export function createApiRouter(deps: ApiRouterDeps, routes: ApiRouteHandler[]) 
             url,
             domainId: deps.domainId,
             devLocal: deps.devLocal,
+            requestId,
             session,
             get user() {
                 return session.user;
@@ -145,6 +161,10 @@ export function createApiRouter(deps: ApiRouterDeps, routes: ApiRouteHandler[]) 
 
         try {
             requirePerm(session.user.permissions.view);
+            if (method === 'GET' && path === '/openapi.json') {
+                writeJson(res, 200, openApiDocument, baseHeaders);
+                return;
+            }
             if (method === 'POST') {
                 if (!['/dev/role', '/auth/register', '/auth/login', '/auth/password/forgot', '/auth/password/reset', '/auth/email/verify'].includes(path)) {
                     requireSignedIn(session.user);
@@ -160,7 +180,16 @@ export function createApiRouter(deps: ApiRouterDeps, routes: ApiRouteHandler[]) 
             }
             domain.fail('ROUTE_NOT_FOUND', 404);
         } catch (error) {
-            sendError(res, error, baseHeaders);
+            const sent = sendError(res, error, baseHeaders, { requestId });
+            deps.onError?.({
+                status: sent.status,
+                code: sent.code,
+                error,
+                path,
+                method,
+                uid: session.user.id,
+                requestId,
+            });
         }
     };
 }

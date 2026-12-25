@@ -185,19 +185,36 @@ export class SubmissionRepository implements SubmissionRecordReadPort {
         }
     }
 
-    /**
-     * The four admission-quota counters, taken as one snapshot inside the lock:
-     * active records and unmaterialized operations, global and per user.
-     */
-    async admissionQuotaSnapshot(domainId: string, uid: number) {
+    /** Per-user active records and unmaterialized operations (checked under Tier-1 user lock). */
+    async userAdmissionQuotaSnapshot(domainId: string, uid: number) {
+        const activeFilter = { domainId, uid, 'codenavi.lifecycle': { $in: domain.ACTIVE } };
+        const pendingOperationFilter = { domainId, uid, pendingRecord: { $exists: true } };
+        return Promise.all([
+            this.records.countDocuments(activeFilter),
+            this.operations.countDocuments(pendingOperationFilter),
+        ]);
+    }
+
+    /** Global active records and unmaterialized operations (checked under Tier-2 global lock). */
+    async globalAdmissionQuotaSnapshot() {
         const activeFilter = { 'codenavi.lifecycle': { $in: domain.ACTIVE } };
         const pendingOperationFilter = { pendingRecord: { $exists: true } };
         return Promise.all([
             this.records.countDocuments(activeFilter),
-            this.records.countDocuments({ domainId, uid, ...activeFilter }),
             this.operations.countDocuments(pendingOperationFilter),
-            this.operations.countDocuments({ domainId, uid, ...pendingOperationFilter }),
         ]);
+    }
+
+    /**
+     * Combined four-counter admission snapshot retained for compatibility with
+     * callers inspecting the full quota view at once.
+     */
+    async admissionQuotaSnapshot(domainId: string, uid: number) {
+        const [[pending, pendingOperations], [userPending, userPendingOperations]] = await Promise.all([
+            this.globalAdmissionQuotaSnapshot(),
+            this.userAdmissionQuotaSnapshot(domainId, uid),
+        ]);
+        return [pending, userPending, pendingOperations, userPendingOperations] as const;
     }
 
     /** Marks a reservation materialized: stamps readyAt and drops the pending snapshot. */

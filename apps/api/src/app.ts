@@ -1,4 +1,3 @@
-import { randomBytes } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { resolve, sep } from 'node:path';
 import { buildUser, type AuthUser } from './domain/constants.ts';
@@ -11,6 +10,15 @@ import type { PatternPluginConfig } from './executors/pattern-executor.ts';
 import type { SqlConfig } from './executors/sql-executor.ts';
 import { ROSTER_GRACE_MS, seedDevCatalog } from './bootstrap/problem-seeder.ts';
 import { parseCookies, sendJson, serveStaticFile, staticSecurityHeaders } from './platform/http.ts';
+import {
+    MetricsRegistry,
+    StructuredLogger,
+    createNoopLogger,
+    normalizeRouteTemplate,
+    resolveRequestId,
+    sanitizeMetricCode,
+    verifyMetricsAuth,
+} from './platform/observability.ts';
 import { MongoSlidingRateLimiter, RATE_LIMIT_COLLECTION, SlidingRateLimiter } from './platform/rate-limit.ts';
 import { OidcService, type OidcProviderConfig } from './contexts/identity/oidc-service.ts';
 import { API_BASE_PATH, createApiRouter, type ApiSession } from './transport/api-context.ts';
@@ -56,6 +64,10 @@ export interface AppOptions {
     patternJudge?: PatternPluginConfig;
     sql?: SqlConfig;
     authenticate?: (req: IncomingMessage) => Promise<AuthUser | null> | AuthUser | null;
+    logger?: StructuredLogger;
+    metrics?: MetricsRegistry;
+    metricsToken?: string;
+    shutdownTimeoutMs?: number;
 }
 
 // Re-exported so the transport extraction stays backwards compatible with the
@@ -105,6 +117,22 @@ export function createApp(options: AppOptions = {}) {
 
     const store = options.store || new MemoryStore();
     const ownsStore = !options.store;
+    const startedAtMs = Date.now();
+    const logger = options.logger || createNoopLogger();
+    const metrics = options.metrics || new MetricsRegistry(startedAtMs);
+    const metricsToken = options.metricsToken ?? (process.env.CODENAVI_METRICS_TOKEN || undefined);
+    const shutdownTimeoutMs = Math.max(1000, Math.min(60000, options.shutdownTimeoutMs ?? 10000));
+    let draining = false;
+    let inflightRequests = 0;
+    let closingPromise: Promise<void> | null = null;
+    const drainWaiters = new Set<() => void>();
+    const notifyIfDrained = () => {
+        if (inflightRequests === 0) {
+            for (const wake of drainWaiters) wake();
+            drainWaiters.clear();
+        }
+    };
+
     const service = new CodeNaviService(store, {
         worker: options.worker ?? true,
         concurrency: options.concurrency ?? 2,
@@ -113,6 +141,26 @@ export function createApp(options: AppOptions = {}) {
         maxPendingPerUser: options.maxPendingPerUser ?? 10,
         problemsDir,
         campaignFile: options.campaignFile || resolve(rootDir, 'content/game/campaign.json'),
+        telemetry: {
+            onAdmission: (event) => {
+                metrics.incCounter('codenavi_submission_admissions_total', {
+                    outcome: event.outcome,
+                    purpose: event.purpose,
+                });
+            },
+            onLockWait: (event) => {
+                metrics.observeHistogram('codenavi_submission_admission_lock_wait_seconds', event.waitSeconds, {
+                    tier: event.tier,
+                });
+            },
+            onVerdict: (event) => {
+                metrics.incCounter('codenavi_submission_verdicts_total', {
+                    mode: event.mode,
+                    purpose: event.purpose,
+                    verdict: event.verdict,
+                });
+            },
+        },
     });
 
     const devResetOutbox: Array<{ username: string; token: string }> = [];
@@ -204,21 +252,78 @@ export function createApp(options: AppOptions = {}) {
             sessionCookie,
             oidcRedirectUri,
             devOutbox: () => ({ passwordResets: [...devResetOutbox], emailVerifications: [...devEmailOutbox] }),
+            onError: ({ status, code, error, path, method, uid, requestId }) => {
+                const route = normalizeRouteTemplate(`${API_BASE_PATH}${path}`);
+                const safeCode = sanitizeMetricCode(code);
+                metrics.incCounter('codenavi_http_errors_total', { route, status: String(status), code: safeCode });
+                logger.log(status >= 500 ? 'error' : 'warn', 'http.error', {
+                    requestId,
+                    method,
+                    route,
+                    status,
+                    code: safeCode,
+                    uid,
+                    ...(status >= 500 ? { errorName: error instanceof Error ? error.name : 'UnknownError' } : {}),
+                });
+            },
         },
         API_ROUTES,
     );
 
-    async function handleApiRequest(req: IncomingMessage, res: ServerResponse, url: URL) {
+    async function handleApiRequest(req: IncomingMessage, res: ServerResponse, url: URL, requestId: string) {
         const { session, baseHeaders } = await resolveSession(req);
-        await handleApi(req, res, url, session, baseHeaders);
+        await handleApi(req, res, url, session, baseHeaders, { requestId });
     }
 
     const server: Server = createServer(async (req, res) => {
+        const requestId = resolveRequestId(req.headers['x-request-id']);
+        const method = (req.method || 'GET').toUpperCase();
+        const startedNs = process.hrtime.bigint();
+        let routeTemplate = '/__unmatched__';
+        let finalized = false;
+        inflightRequests += 1;
+        metrics.setGauge('codenavi_http_inflight_requests', inflightRequests);
+
+        const finishTelemetry = () => {
+            if (finalized) return;
+            finalized = true;
+            inflightRequests = Math.max(0, inflightRequests - 1);
+            metrics.setGauge('codenavi_http_inflight_requests', inflightRequests);
+            const durationSec = Number(process.hrtime.bigint() - startedNs) / 1e9;
+            const status = res.statusCode || 500;
+            metrics.incCounter('codenavi_http_requests_total', {
+                method,
+                route: routeTemplate,
+                status: String(status),
+            });
+            metrics.observeHistogram('codenavi_http_request_duration_seconds', Math.max(0, durationSec), {
+                method,
+                route: routeTemplate,
+            });
+            const isStaticAsset = routeTemplate === '/codenavi/src/*' || routeTemplate === '/codenavi/assets/*';
+            if (!isStaticAsset || status >= 400) {
+                logger.log(status >= 500 ? 'error' : status >= 400 ? 'warn' : 'info', 'http.request', {
+                    requestId,
+                    method,
+                    route: routeTemplate,
+                    status,
+                    durationMs: Math.round(durationSec * 1000 * 100) / 100,
+                });
+            }
+            if (draining && inflightRequests === 0) {
+                server.closeIdleConnections?.();
+            }
+            notifyIfDrained();
+        };
+        res.once('finish', finishTelemetry);
+        res.once('close', finishTelemetry);
+
         try {
             for (const [name, value] of Object.entries(staticSecurityHeaders({ hsts: !!options.secureCookies }))) res.setHeader(name, value);
-            res.setHeader('X-Request-Id', randomBytes(8).toString('hex'));
+            res.setHeader('X-Request-Id', requestId);
             const url = new URL(req.url || '/', `http://${req.headers.host || '127.0.0.1'}`);
             const pathname = url.pathname;
+            routeTemplate = normalizeRouteTemplate(pathname);
 
             if (pathname === '/') {
                 res.writeHead(302, { Location: '/codenavi', 'Cache-Control': 'no-store' });
@@ -236,16 +341,72 @@ export function createApp(options: AppOptions = {}) {
             }
 
             if (pathname === '/readyz') {
+                const uptimeSec = Math.floor((Date.now() - startedAtMs) / 1000);
+                if (draining) {
+                    metrics.setGauge('codenavi_ready_state', 0);
+                    return sendJson(res, 503, {
+                        ok: false,
+                        store: store.kind,
+                        draining: true,
+                        uptimeSec,
+                        error: { code: 'SHUTTING_DOWN', requestId },
+                    });
+                }
                 try {
                     await store.ping();
-                    return sendJson(res, 200, { ok: true, store: store.kind });
+                    const capabilities = (await service.listSharedCapabilities()).length;
+                    metrics.setGauge('codenavi_capabilities_live', capabilities);
+                    if (url.searchParams.get('strict') === '1' && capabilities === 0) {
+                        metrics.setGauge('codenavi_ready_state', 0);
+                        return sendJson(res, 503, {
+                            ok: false,
+                            store: store.kind,
+                            draining: false,
+                            uptimeSec,
+                            capabilities,
+                            error: { code: 'CAPABILITIES_EMPTY', requestId },
+                        });
+                    }
+                    metrics.setGauge('codenavi_ready_state', 1);
+                    return sendJson(res, 200, { ok: true, store: store.kind, draining: false, uptimeSec, capabilities });
                 } catch {
-                    return sendJson(res, 503, { ok: false, error: { code: 'STORE_NOT_READY' } });
+                    metrics.setGauge('codenavi_ready_state', 0);
+                    return sendJson(res, 503, {
+                        ok: false,
+                        store: store.kind,
+                        draining: false,
+                        uptimeSec,
+                        error: { code: 'STORE_NOT_READY', requestId },
+                    });
                 }
             }
 
+            if (pathname === '/metrics') {
+                const authResult = verifyMetricsAuth(req, { devLocal, metricsToken });
+                if (!authResult.allowed) {
+                    metrics.incCounter('codenavi_http_errors_total', {
+                        route: '/metrics',
+                        status: String(authResult.status),
+                        code: sanitizeMetricCode(authResult.code),
+                    });
+                    return sendJson(res, authResult.status, {
+                        error: { code: authResult.code, requestId },
+                    });
+                }
+                const capabilities = (await service.listSharedCapabilities()).length;
+                metrics.setGauge('codenavi_capabilities_live', capabilities);
+                metrics.setGauge('codenavi_ready_state', draining ? 0 : 1);
+                const payload = metrics.renderPrometheus();
+                res.writeHead(200, {
+                    'Content-Type': 'text/plain; version=0.0.4; charset=utf-8',
+                    'Cache-Control': 'no-store',
+                });
+                res.end(payload);
+                return;
+            }
+
             if (pathname.startsWith('/codenavi/api/v1')) {
-                await handleApiRequest(req, res, url);
+                await handleApiRequest(req, res, url, requestId);
                 return;
             }
 
@@ -278,9 +439,22 @@ export function createApp(options: AppOptions = {}) {
 
             res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
             res.end('Not found');
-        } catch {
+        } catch (error) {
+            metrics.incCounter('codenavi_http_errors_total', {
+                route: routeTemplate,
+                status: '500',
+                code: 'INTERNAL_ERROR',
+            });
+            logger.error('http.error', {
+                requestId,
+                method,
+                route: routeTemplate,
+                status: 500,
+                code: 'INTERNAL_ERROR',
+                errorName: error instanceof Error ? error.name : 'UnknownError',
+            });
             if (!res.headersSent) {
-                sendJson(res, 500, { error: { code: 'INTERNAL_ERROR' } });
+                sendJson(res, 500, { error: { code: 'INTERNAL_ERROR', requestId } });
             }
         }
     });
@@ -324,25 +498,67 @@ export function createApp(options: AppOptions = {}) {
         });
         const addr = server.address();
         const port = typeof addr === 'object' && addr ? addr.port : listenPort;
+        metrics.setGauge('codenavi_ready_state', 1);
         return { port, origin: `http://${listenHost}:${port}`, seeded };
     }
 
     async function close() {
-        await service.destroy();
-        for (const fn of cleanups.splice(0)) {
-            await fn();
-        }
-        await new Promise<void>((done) => {
-            server.closeAllConnections?.();
-            server.close(() => done());
-        });
-        if (ownsStore) await store.close();
+        if (closingPromise) return closingPromise;
+        closingPromise = (async () => {
+            const closeStart = Date.now();
+            draining = true;
+            metrics.setGauge('codenavi_ready_state', 0);
+            logger.info('codenavi.shutdown.start', { inflightRequests, shutdownTimeoutMs });
+
+            const serverClosed = server.listening
+                ? new Promise<void>((done) => {
+                      server.close(() => done());
+                      server.closeIdleConnections?.();
+                  })
+                : Promise.resolve();
+
+            let timedOut = false;
+            let timeoutTimer: ReturnType<typeof setTimeout> | undefined;
+            if (inflightRequests > 0 || server.listening) {
+                const drained = new Promise<void>((done) => {
+                    if (inflightRequests === 0) {
+                        done();
+                        return;
+                    }
+                    drainWaiters.add(done);
+                });
+                const timeout = new Promise<void>((done) => {
+                    timeoutTimer = setTimeout(() => {
+                        timedOut = true;
+                        done();
+                    }, shutdownTimeoutMs);
+                    timeoutTimer.unref?.();
+                });
+                await Promise.race([Promise.all([drained, serverClosed]), timeout]);
+                if (timeoutTimer) clearTimeout(timeoutTimer);
+                if (timedOut) {
+                    logger.warn('codenavi.shutdown.timeout', { inflightRequests, shutdownTimeoutMs });
+                    server.closeAllConnections?.();
+                    await Promise.race([serverClosed, new Promise<void>((done) => setTimeout(done, 500).unref?.())]);
+                }
+            }
+
+            await service.destroy();
+            for (const fn of cleanups.splice(0)) {
+                await fn();
+            }
+            if (ownsStore) await store.close();
+            logger.info('codenavi.shutdown.done', { durationMs: Date.now() - closeStart, timedOut });
+        })();
+        return closingPromise;
     }
 
     return {
         server,
         service,
         store,
+        metrics,
+        logger,
         start,
         close,
     };

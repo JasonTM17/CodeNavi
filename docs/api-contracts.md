@@ -1,6 +1,6 @@
 # CodeNavi API contract v1 — current standalone server
 
-Nguồn chuẩn HTTP là `apps/api/src/app.ts`, `apps/api/src/transport/api-context.ts` và các `contexts/<name>/controller/`; use case nằm ở `service/`, persistence nằm ở `repository/`, còn `apps/api/src/application/codenavi-service.ts` là composition root nối repository/port. Base path: `/codenavi/api/v1`. JSON mutations yêu cầu session hợp lệ, same-origin/CSRF policy và pass route rate limits; lỗi domain trả `{error:{code,message}}` với HTTP status tương ứng.
+Nguồn chuẩn HTTP là `apps/api/src/app.ts`, `apps/api/src/transport/api-context.ts` và các `contexts/<name>/controller/`; use case nằm ở `service/`, persistence nằm ở `repository/`, còn `apps/api/src/application/codenavi-service.ts` là composition root nối repository/port. Base path: `/codenavi/api/v1`. JSON mutations yêu cầu session hợp lệ, same-origin/CSRF policy và pass route rate limits; lỗi domain trả `{error:{code,requestId?}}` với HTTP status tương ứng và header `X-Request-Id` để correlation.
 
 ## Layered code map
 
@@ -50,7 +50,7 @@ Nguồn chuẩn HTTP là `apps/api/src/app.ts`, `apps/api/src/transport/api-cont
 
 Catalog tag semantics được giữ giống nhau ở browser helper, `MemoryStore` và `MongoStore` (chỉ trim input, case-insensitive exact match trên stored label, regex characters literal). Regression phủ cả browser helper, service boundary, MemoryStore, MongoStore và Chromium tại `tests/api/catalog-filter.test.ts`, `tests/api/app-mongo.integration.ts`, `tests/e2e/catalog-browser.mjs`.
 
-Submission admission dùng Mongo-backed global lease lock. Các lỗi liên quan gồm `USER_QUEUE_QUOTA_EXCEEDED`/`QUEUE_OVERLOADED` 429, `ADMISSION_LOCK_TIMEOUT`/`ADMISSION_LOCK_LOST` 503. Cùng idempotency key và payload replay cùng record; đổi payload trả `IDEMPOTENCY_CONFLICT` 409. Record execution lifecycle dùng generation/attempt/lease/sequence fencing.
+Submission admission dùng two-tier Mongo-backed lease locks trong `codenavi.admission.locks` (`admission:user:<domain>:<uid>` trước `admission:global`, jittered exponential backoff). Same-user idempotent replay và `USER_QUEUE_QUOTA_EXCEEDED` không contend lên global lock. Các lỗi liên quan gồm `USER_QUEUE_QUOTA_EXCEEDED`/`QUEUE_OVERLOADED` 429, `ADMISSION_LOCK_TIMEOUT`/`ADMISSION_LOCK_LOST` 503. Cùng idempotency key và payload replay cùng record; đổi payload trả `IDEMPOTENCY_CONFLICT` 409. Record execution lifecycle dùng generation/attempt/lease/sequence fencing.
 
 ## Game campaign
 
@@ -93,8 +93,10 @@ Manifest theo mode phải qua `@codenavi/contracts` validation. Hidden testcases
 
 ## System endpoints ngoài API namespace
 
+- `GET /codenavi/api/v1/openapi.json`: OpenAPI 3.1.0 contract document covering all HTTP routes, security schemes, and core schemas.
 - `GET /healthz`: process liveness.
-- `GET /readyz`: 200 khi store ping được; 503 `STORE_NOT_READY` khi dependency mất.
+- `GET /readyz`: 200 `{ok,store,draining,uptimeSec,capabilities}` khi store ping được; 503 `SHUTTING_DOWN` khi đang graceful shutdown, `STORE_NOT_READY` khi dependency mất, hoặc `CAPABILITIES_EMPTY` khi truyền `?strict=1` mà không có capability live.
+- `GET /metrics`: Prometheus exposition v0.0.4 (fail-closed: yêu cầu `Authorization: Bearer <CODENAVI_METRICS_TOKEN>` khi cấu hình token; cho phép không token chỉ trong `devLocal`, ngoài `devLocal` trả 404 khi chưa cấu hình token).
 - Static frontend và SPA routes nằm ngoài contract JSON này.
 
 ## Non-goals và gates còn lại

@@ -1,6 +1,6 @@
 import type { AuthUser } from '../domain/constants.ts';
 import type { CollectionLike, Store } from '../platform/store.ts';
-import type { RejudgeActor } from '../contexts/submission/service/submission-context.ts';
+import type { AdmissionLockTier, AdmissionOutcome, RejudgeActor } from '../contexts/submission/service/submission-context.ts';
 import type {
     AuthoringPort,
     Executor,
@@ -19,6 +19,12 @@ import { ContestContext } from '../contexts/contest/contest-context.ts';
 import { GameContext } from '../contexts/game/game-context.ts';
 import { campaignFromCatalogs } from '../bootstrap/campaign-catalog.ts';
 
+export interface CoreTelemetry {
+    onAdmission?: (event: { outcome: AdmissionOutcome; purpose: 'run' | 'submit' }) => void;
+    onLockWait?: (event: { tier: AdmissionLockTier; waitSeconds: number }) => void;
+    onVerdict?: (event: { mode: string; purpose: string; verdict: string }) => void;
+}
+
 export interface CoreConfig {
     worker?: boolean;
     concurrency?: number;
@@ -29,6 +35,7 @@ export interface CoreConfig {
     problemsDir?: string;
     /** Generated campaign manifest; preferred over the derived view when it exists. */
     campaignFile?: string;
+    telemetry?: CoreTelemetry;
 }
 
 const date = () => new Date();
@@ -115,12 +122,15 @@ export class CodeNaviService {
             pipeline: pipelinePort,
             audit: this.auditContext,
             config,
+            onAdmission: config.telemetry?.onAdmission,
+            onLockWait: config.telemetry?.onLockWait,
             replayReservation: (operation) => this.materializeOperation(operation),
         });
         this.judgingContext = new JudgingContext(store, {
             authoring: authoringPort,
             recordStore: this.submissionContext.recordStore,
             config,
+            onVerdict: config.telemetry?.onVerdict,
         });
         this.materializeOperation = (operation) => this.submissionContext.materializeOperation(operation);
         const submissionRecordRead: SubmissionRecordReadPort = this.submissionContext.repository;

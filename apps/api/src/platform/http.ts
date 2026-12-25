@@ -75,7 +75,12 @@ export function sendJson(res: ServerResponse, status: number, body: unknown, ext
     res.end(encoded);
 }
 
-export function sendError(res: ServerResponse, error: any, extraHeaders: Record<string, string> = {}) {
+export function sendError(
+    res: ServerResponse,
+    error: any,
+    extraHeaders: Record<string, string> = {},
+    options: { requestId?: string } = {},
+): { status: number; code: string } {
     const known = isDomainError(error) || error instanceof ContractError;
     const status = known
         ? (error as any).status || 400
@@ -91,7 +96,9 @@ export function sendError(res: ServerResponse, error: any, extraHeaders: Record<
           : typeof error?.code === 'string' && /^[A-Z0-9_]+$/.test(error.code)
             ? error.code
             : 'ACCESS_DENIED';
-    sendJson(res, status, { error: { code } }, extraHeaders);
+    const payload = options.requestId ? { error: { code, requestId: options.requestId } } : { error: { code } };
+    sendJson(res, status, payload, extraHeaders);
+    return { status, code };
 }
 
 export function staticSecurityHeaders(options: { hsts?: boolean } = {}) {

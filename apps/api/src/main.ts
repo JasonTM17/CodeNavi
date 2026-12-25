@@ -1,9 +1,12 @@
 import { createApp } from './app.ts';
 import { MemoryStore, MongoStore } from './platform/store.ts';
 import { judgeServiceOptions, readRuntimeConfig } from './bootstrap/runtime-config.ts';
+import { MetricsRegistry, StructuredLogger } from './platform/observability.ts';
 import { parseSmtpUrl, sendMail } from './platform/smtp-mailer.ts';
 
 const config = readRuntimeConfig();
+const logger = new StructuredLogger({ service: 'codenavi-api', role: config.role });
+const metrics = new MetricsRegistry();
 // This entry owns the HTTP edge. A judging process is started by worker.ts so its container can
 // hold neither the session secret nor an inbound port.
 if (config.role === 'worker') throw new Error('CODENAVI_ROLE=worker is started by apps/api/src/worker.ts');
@@ -70,28 +73,30 @@ const app = createApp({
     goJudge: config.goJudge,
     patternJudge: config.patternJudge,
     sql: config.sql,
+    logger,
+    metrics,
+    metricsToken: config.metricsToken,
+    shutdownTimeoutMs: config.shutdownTimeoutMs,
 });
 
 const info = await app.start();
-console.log(
-    JSON.stringify({
-        event: 'codenavi.ready',
-        url: `${info.origin}/codenavi`,
-        store: store.kind,
-        devLocal: config.devLocal,
-        capabilities: (await app.service.listSharedCapabilities()).length,
-        seeded: info.seeded || null,
-    }),
-);
+logger.info('codenavi.ready', {
+    url: `${info.origin}/codenavi`,
+    store: store.kind,
+    devLocal: config.devLocal,
+    capabilities: (await app.service.listSharedCapabilities()).length,
+    seeded: info.seeded || null,
+});
 
 let closing = false;
-async function shutdown() {
+async function shutdown(signal: string) {
     if (closing) return;
     closing = true;
+    logger.info('codenavi.signal', { signal });
     await app.close();
     if (config.mongoUrl) await store.close();
     process.exit(0);
 }
 
-process.on('SIGINT', shutdown);
-process.on('SIGTERM', shutdown);
+process.on('SIGINT', () => void shutdown('SIGINT'));
+process.on('SIGTERM', () => void shutdown('SIGTERM'));

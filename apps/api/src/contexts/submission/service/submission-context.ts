@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createRequire } from 'node:module';
 import { CONTRACT_VERSION, parseSubmissionRequest } from '@codenavi/contracts';
@@ -18,8 +18,21 @@ const ADMISSION_LOCK_ID = 'admission:global';
 const ADMISSION_LOCK_LEASE_MS = 10000;
 const ADMISSION_LOCK_WAIT_MS = 15000;
 const ADMISSION_LOCK_RENEW_MS = 2000;
+const ADMISSION_BACKOFF_BASE_MS = 5;
+const ADMISSION_BACKOFF_MAX_MS = 40;
+const ADMISSION_BACKOFF_JITTER_MS = 4;
 const DEFAULT_MAX_PENDING = 1000;
 const HISTORY_PAGE_SIZE = 20;
+
+export type AdmissionLockTier = 'user' | 'global';
+export type AdmissionOutcome =
+    | 'admitted'
+    | 'replayed'
+    | 'user_quota_exceeded'
+    | 'queue_overloaded'
+    | 'lock_timeout'
+    | 'lock_lost'
+    | 'conflict';
 
 export interface SubmissionConfig {
     maxPending?: number;
@@ -31,12 +44,24 @@ export interface SubmissionDeps {
     pipeline: PipelinePort;
     audit: AuditPort;
     config: SubmissionConfig;
+    onAdmission?: (event: { outcome: AdmissionOutcome; purpose: 'run' | 'submit' }) => void;
+    onLockWait?: (event: { tier: AdmissionLockTier; waitSeconds: number }) => void;
     /**
      * Replay seam. Materializing a reservation is the step that becomes a
      * remote call once submission and judging are separate processes, so the
      * composition root owns it; the default keeps the context self-contained.
      */
     replayReservation?: (operation: any) => Promise<any>;
+}
+
+function userAdmissionLockId(domainId: string, uid: number): string {
+    return `admission:user:${domainId}:${uid}`;
+}
+
+function admissionBackoffMs(attempt: number, remainingMs: number): number {
+    const exp = Math.min(ADMISSION_BACKOFF_MAX_MS, ADMISSION_BACKOFF_BASE_MS * 2 ** Math.min(attempt, 3));
+    const jitter = randomInt(0, ADMISSION_BACKOFF_JITTER_MS + 1);
+    return Math.max(1, Math.min(exp + jitter, remainingMs));
 }
 
 /**
@@ -78,6 +103,8 @@ export class SubmissionContext {
     private readonly pipeline: PipelinePort;
     private readonly audit: AuditPort;
     private readonly config: SubmissionConfig;
+    private readonly onAdmission?: SubmissionDeps['onAdmission'];
+    private readonly onLockWait?: SubmissionDeps['onLockWait'];
     public replayReservation: (operation: any) => Promise<any>;
 
     constructor(store: Store, deps: SubmissionDeps) {
@@ -85,6 +112,8 @@ export class SubmissionContext {
         this.pipeline = deps.pipeline;
         this.audit = deps.audit;
         this.config = deps.config;
+        this.onAdmission = deps.onAdmission;
+        this.onLockWait = deps.onLockWait;
         this.replayReservation = deps.replayReservation ?? ((operation) => this.materializeOperation(operation));
         this.repository = new SubmissionRepository(store);
         this.recordStore = new SubmissionRecordStore(this.repository, (operation) => this.replayReservation(operation));
@@ -94,41 +123,67 @@ export class SubmissionContext {
         return this.repository.createIndexes();
     }
 
-    private async acquireAdmissionLock(owner: string): Promise<void> {
-        const lockId = ADMISSION_LOCK_ID;
+    private async acquireAdmissionLock(
+        lockId: string,
+        owner: string,
+        tier: AdmissionLockTier,
+        purpose: 'run' | 'submit',
+    ): Promise<void> {
+        const startedNs = process.hrtime.bigint();
         const deadline = Date.now() + ADMISSION_LOCK_WAIT_MS;
+        let attempt = 0;
         for (;;) {
             const expiresAt = new Date(Date.now() + ADMISSION_LOCK_LEASE_MS);
-            if (await this.repository.tryInsertAdmissionLock(lockId, owner, expiresAt)) return;
+            if (await this.repository.tryInsertAdmissionLock(lockId, owner, expiresAt)) {
+                this.onLockWait?.({ tier, waitSeconds: Math.max(0, Number(process.hrtime.bigint() - startedNs) / 1e9) });
+                return;
+            }
             const claimed = await this.repository.takeOverExpiredAdmissionLock(lockId, owner, expiresAt);
-            if (claimed?.owner === owner) return;
-            if (Date.now() >= deadline) domain.fail('ADMISSION_LOCK_TIMEOUT', 503);
-            await delay(5);
+            if (claimed?.owner === owner) {
+                this.onLockWait?.({ tier, waitSeconds: Math.max(0, Number(process.hrtime.bigint() - startedNs) / 1e9) });
+                return;
+            }
+            const remaining = deadline - Date.now();
+            if (remaining <= 0) {
+                this.onLockWait?.({ tier, waitSeconds: Math.max(0, Number(process.hrtime.bigint() - startedNs) / 1e9) });
+                this.onAdmission?.({ outcome: 'lock_timeout', purpose });
+                domain.fail('ADMISSION_LOCK_TIMEOUT', 503);
+            }
+            await delay(admissionBackoffMs(attempt, remaining));
+            attempt += 1;
         }
     }
 
-    private async assertAdmissionLockOwner(owner: string) {
-        const owned = await this.repository.findLiveAdmissionLock(ADMISSION_LOCK_ID, owner);
-        if (!owned) domain.fail('ADMISSION_LOCK_LOST', 503);
+    private async assertAdmissionLockOwner(lockId: string, owner: string, purpose: 'run' | 'submit') {
+        const owned = await this.repository.findLiveAdmissionLock(lockId, owner);
+        if (!owned) {
+            this.onAdmission?.({ outcome: 'lock_lost', purpose });
+            domain.fail('ADMISSION_LOCK_LOST', 503);
+        }
     }
 
-    private async renewAdmissionLock(owner: string) {
+    private async renewAdmissionLock(lockId: string, owner: string) {
         await this.repository.renewAdmissionLock(
-            ADMISSION_LOCK_ID,
+            lockId,
             owner,
             new Date(Date.now() + ADMISSION_LOCK_LEASE_MS),
         );
     }
 
-    private async withAdmissionLock<T>(action: (owner: string) => Promise<T>): Promise<T> {
+    private async withNamedAdmissionLock<T>(
+        lockId: string,
+        tier: AdmissionLockTier,
+        purpose: 'run' | 'submit',
+        action: (owner: string) => Promise<T>,
+    ): Promise<T> {
         const owner = randomUUID();
-        await this.acquireAdmissionLock(owner);
+        await this.acquireAdmissionLock(lockId, owner, tier, purpose);
         let active = true;
         let renewing = false;
         const renewalTimer = setInterval(() => {
             if (!active || renewing) return;
             renewing = true;
-            this.renewAdmissionLock(owner)
+            this.renewAdmissionLock(lockId, owner)
                 .catch(() => undefined)
                 .finally(() => {
                     renewing = false;
@@ -140,7 +195,7 @@ export class SubmissionContext {
         } finally {
             active = false;
             clearInterval(renewalTimer);
-            await this.repository.releaseAdmissionLock(ADMISSION_LOCK_ID, owner).catch(() => undefined);
+            await this.repository.releaseAdmissionLock(lockId, owner).catch(() => undefined);
         }
     }
 
@@ -150,7 +205,7 @@ export class SubmissionContext {
         const fingerprint = domain.digest({ purpose, ...request });
         const keyHash = domain.digest([domainId, uid, purpose, request.idempotencyKey]);
         let operation = await this.repository.findOperationByKey(domainId, uid, purpose, keyHash);
-        if (operation) return this.replaySubmitOperation(operation, domainId, uid, fingerprint);
+        if (operation) return this.replaySubmitOperation(operation, domainId, uid, purpose, fingerprint, true);
         const revision = await this.authoring.revision(domainId, request.problemId, request.revisionId);
         const active = await this.authoring.activeRevision(domainId, request.problemId);
         if (!revision || revision.status !== 'published' || active?._id !== revision._id) {
@@ -173,89 +228,115 @@ export class SubmissionContext {
         ) {
             domain.fail('CUSTOM_INPUT_NOT_CERTIFIED', 503);
         }
+        let replayedInsideLock = false;
         if (!operation) {
-            await this.withAdmissionLock(async (admissionOwner) => {
+            // Strict lock hierarchy: Tier-1 per-user lock -> Tier-2 global lock.
+            // Same-user replays and USER_QUEUE_QUOTA_EXCEEDED never contend on admission:global.
+            const userLockId = userAdmissionLockId(domainId, uid);
+            await this.withNamedAdmissionLock(userLockId, 'user', purpose, async (userOwner) => {
                 operation = await this.repository.findOperationByKey(domainId, uid, purpose, keyHash);
-                if (operation) return;
-                const [pending, userPending, pendingOperations, userPendingOperations] =
-                    await this.repository.admissionQuotaSnapshot(domainId, uid);
-                if (pending + pendingOperations >= (this.config.maxPending || DEFAULT_MAX_PENDING)) {
-                    domain.fail('QUEUE_OVERLOADED', 429);
-                }
-                if (userPending + userPendingOperations >= Math.max(1, this.config.maxPendingPerUser || 10)) {
-                    domain.fail('USER_QUEUE_QUOTA_EXCEEDED', 429);
-                }
-                const now = date();
-                const recordId = new ObjectId();
-                const record = {
-                    _id: recordId,
-                    domainId,
-                    pid: request.problemId,
-                    uid,
-                    lang: request.runtimeId,
-                    code: request.source,
-                    status: STATUS.STATUS_WAITING,
-                    score: 0,
-                    time: 0,
-                    memory: 0,
-                    judgeTexts: [],
-                    compilerTexts: [],
-                    testCases: [],
-                    judger: null,
-                    judgeAt: null,
-                    rejudged: false,
-                    codenavi: {
-                        contractVersion: CONTRACT_VERSION,
-                        purpose,
-                        mode: revision.manifest.mode,
-                        runtimeId: request.runtimeId,
-                        revisionId: revision._id,
-                        revisionDigest: revision.digest,
-                        ...(purpose === 'run' ? { runKind: custom ? 'custom' : 'samples' } : {}),
-                        ...(custom
-                            ? {
-                                  customInput: execution.customInput,
-                                  customInputDigest: domain.digest(execution.customInput),
-                              }
-                            : {}),
-                        lifecycle: 'queued',
-                        generation: 1,
-                        attemptId: randomUUID(),
-                        sequence: 0,
-                        retryCount: 0,
-                        createdAt: now,
-                        updatedAt: now,
-                        requestFingerprint: fingerprint,
-                    },
-                };
-                await this.assertAdmissionLockOwner(admissionOwner);
-                const inserted = await this.repository.insertPendingOperation({
-                    domainId,
-                    uid,
-                    purpose,
-                    keyHash,
-                    fingerprint,
-                    recordId,
-                    pendingRecord: record,
-                    createdAt: now,
-                });
-                if (!inserted) {
-                    // Another process raced the unique key between our lock read
-                    // and insert. Adopt its reservation instead of replaying ours.
-                    operation = await this.repository.findOperationByKey(domainId, uid, purpose, keyHash);
-                    if (!operation) fail('SUBMISSION_RECOVERY_PENDING', 503);
+                if (operation) {
+                    replayedInsideLock = true;
                     return;
                 }
-                operation = await this.repository.findOperationByKey(domainId, uid, purpose, keyHash);
-                if (!operation) fail('SUBMISSION_RECOVERY_PENDING', 503);
+                const [userPending, userPendingOperations] =
+                    await this.repository.userAdmissionQuotaSnapshot(domainId, uid);
+                if (userPending + userPendingOperations >= Math.max(1, this.config.maxPendingPerUser || 10)) {
+                    this.onAdmission?.({ outcome: 'user_quota_exceeded', purpose });
+                    domain.fail('USER_QUEUE_QUOTA_EXCEEDED', 429);
+                }
+                await this.withNamedAdmissionLock(ADMISSION_LOCK_ID, 'global', purpose, async (globalOwner) => {
+                    const [pending, pendingOperations] = await this.repository.globalAdmissionQuotaSnapshot();
+                    if (pending + pendingOperations >= (this.config.maxPending || DEFAULT_MAX_PENDING)) {
+                        this.onAdmission?.({ outcome: 'queue_overloaded', purpose });
+                        domain.fail('QUEUE_OVERLOADED', 429);
+                    }
+                    const now = date();
+                    const recordId = new ObjectId();
+                    const record = {
+                        _id: recordId,
+                        domainId,
+                        pid: request.problemId,
+                        uid,
+                        lang: request.runtimeId,
+                        code: request.source,
+                        status: STATUS.STATUS_WAITING,
+                        score: 0,
+                        time: 0,
+                        memory: 0,
+                        judgeTexts: [],
+                        compilerTexts: [],
+                        testCases: [],
+                        judger: null,
+                        judgeAt: null,
+                        rejudged: false,
+                        codenavi: {
+                            contractVersion: CONTRACT_VERSION,
+                            purpose,
+                            mode: revision.manifest.mode,
+                            runtimeId: request.runtimeId,
+                            revisionId: revision._id,
+                            revisionDigest: revision.digest,
+                            ...(purpose === 'run' ? { runKind: custom ? 'custom' : 'samples' } : {}),
+                            ...(custom
+                                ? {
+                                      customInput: execution.customInput,
+                                      customInputDigest: domain.digest(execution.customInput),
+                                  }
+                                : {}),
+                            lifecycle: 'queued',
+                            generation: 1,
+                            attemptId: randomUUID(),
+                            sequence: 0,
+                            retryCount: 0,
+                            createdAt: now,
+                            updatedAt: now,
+                            requestFingerprint: fingerprint,
+                        },
+                    };
+                    await this.assertAdmissionLockOwner(ADMISSION_LOCK_ID, globalOwner, purpose);
+                    await this.assertAdmissionLockOwner(userLockId, userOwner, purpose);
+                    const inserted = await this.repository.insertPendingOperation({
+                        domainId,
+                        uid,
+                        purpose,
+                        keyHash,
+                        fingerprint,
+                        recordId,
+                        pendingRecord: record,
+                        createdAt: now,
+                    });
+                    if (!inserted) {
+                        // Another process raced the unique key between our lock read
+                        // and insert. Adopt its reservation instead of replaying ours.
+                        operation = await this.repository.findOperationByKey(domainId, uid, purpose, keyHash);
+                        if (!operation) fail('SUBMISSION_RECOVERY_PENDING', 503);
+                        replayedInsideLock = true;
+                        return;
+                    }
+                    operation = await this.repository.findOperationByKey(domainId, uid, purpose, keyHash);
+                    if (!operation) fail('SUBMISSION_RECOVERY_PENDING', 503);
+                    this.onAdmission?.({ outcome: 'admitted', purpose });
+                });
             });
         }
         if (!operation) fail('SUBMISSION_RECOVERY_PENDING', 503);
-        return this.replaySubmitOperation(operation, domainId, uid, fingerprint);
+        return this.replaySubmitOperation(operation, domainId, uid, purpose, fingerprint, replayedInsideLock);
     }
 
-    private async replaySubmitOperation(operation: any, domainId: string, uid: number, fingerprint: string) {
-        if (operation.fingerprint !== fingerprint) fail('IDEMPOTENCY_CONFLICT', 409);
+    private async replaySubmitOperation(
+        operation: any,
+        domainId: string,
+        uid: number,
+        purpose: 'run' | 'submit',
+        fingerprint: string,
+        isReplay: boolean,
+    ) {
+        if (operation.fingerprint !== fingerprint) {
+            this.onAdmission?.({ outcome: 'conflict', purpose });
+            fail('IDEMPOTENCY_CONFLICT', 409);
+        }
+        if (isReplay) this.onAdmission?.({ outcome: 'replayed', purpose });
         await this.replayReservation(operation);
         const record = await this.repository.findRecordForOperation(operation.recordId, domainId, uid);
         if (!record) fail('SUBMISSION_RECOVERY_PENDING', 503);

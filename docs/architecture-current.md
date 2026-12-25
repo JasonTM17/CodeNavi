@@ -12,10 +12,14 @@ Browser (apps/web/ ESM: main.mjs, components/system-design/ incl. verdict.mjs, c
   │  HTTP + cookie session (codenavi_sid, HttpOnly, SameSite=Lax, Secure in prod)
   ▼
 apps/api/src/app.ts  createApp(): node:http server
-  ├─ /readyz            → store.ping() (503 STORE_NOT_READY on failure)
-  ├─ central security headers + request id before routing
+  ├─ /healthz           → liveness + live capability count
+  ├─ /readyz            → store.ping(), draining flag, uptimeSec, capabilities (+ ?strict=1)
+  ├─ /metrics           → Prometheus v0.0.4 (Bearer token / devLocal fail-closed guard)
+  ├─ /codenavi/api/v1/openapi.json → OpenAPI 3.1.0 contract (transport/openapi.ts)
+  ├─ central security headers, validated/generated X-Request-Id, NDJSON logger & metrics
+  ├─ graceful shutdown  → draining=true (503 SHUTTING_DOWN), closeIdleConnections(), bounded in-flight wait
   ├─ /codenavi/api/v1/* → createApiRouter (transport/api-context.ts): session, CSRF, same-origin,
-  │                        expiring rate buckets, then first-match-wins over the context handlers
+  │                        expiring rate buckets, error requestId correlation, context handlers
   ├─ /auth/register|login|logout|password/change → AuthService (R1 local)
   └─ static frontend    → staticSecurityHeaders() + X-Request-Id on every response
   ▼
@@ -25,7 +29,7 @@ CodeNaviService (application/codenavi-service.ts — composition root, thin dele
   ├─ in-process worker: drainQueue() atomically claims tasks by priority then FIFO (concurrency 1–8) + 5 s reconcile()
   ├─ lease/heartbeat fencing: generation, attemptId, leaseHash/leaseUntil, sequence
   ├─ finalizer: fences wrong attempt / expired lease / stale sequence; cleanupPending blocks rejudge
-  ├─ admission: Mongo-backed global lease lock serializes quota checks + durable operation insert
+  ├─ admission: two-tier Mongo-backed lease locks (admission:user -> admission:global) isolate user quota/replay from global cap; jittered backoff + ownership fencing
   └─ idempotency operations: unique (domain,uid,purpose,keyHash), fingerprint, recovery
   ▼
 Store (platform/store.ts facade over platform/store/{types,query,memory-store,mongo-store}.ts): MemoryStore (dev) | MongoStore (prod)
