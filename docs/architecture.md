@@ -47,7 +47,7 @@ apps/
         messaging/smtp-mailer.ts
         observability/{index,routing,logger,metrics}.ts
         store.ts (facade) -> store/{types,query,memory-store,mongo-store}.ts
-      domain/                        # pure rules (no I/O)
+      domain/                        # pure rules (no I/O): validation.cjs facade -> validation/{primitives,manifest,projection,lifecycle}.cjs
       transport/
         api-context.ts               # ApiContext contract + router
         openapi.ts                   # facade -> openapi/{helpers,components,<domain>}.ts

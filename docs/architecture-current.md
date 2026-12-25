@@ -166,9 +166,10 @@ The shared kernel is partitioned by concern: `platform/contracts/` (errors and c
 `query.ts` pure MemoryStore filter/projection helpers including catalog tag matching, `memory-store.ts`
 dev/test implementation and `mongo-store.ts` production driver + catalog aggregation). Consumers and
 tests keep importing `platform/store.ts`, while each implementation has a single, reviewable home.
-Startup concerns live under `bootstrap/{config,content,judge}/`; the HTTP contract router lives in
-`transport/api-context.ts` and `transport/openapi.ts` is a thin facade over per-domain modules in
-`transport/openapi/`. See ADR 0009's folder-partition amendments, ADR 0011 for the System Design
+Pure domain rules keep a stable `domain/validation.cjs` facade over
+`domain/validation/{primitives,manifest,projection,lifecycle}.cjs`. Startup concerns live under
+`bootstrap/{config,content,judge}/`; the HTTP contract router lives in `transport/api-context.ts` and
+`transport/openapi.ts` is a thin facade over per-domain modules in `transport/openapi/`. See ADR 0009's folder-partition amendments, ADR 0011 for the System Design
 engine capability envelope (version `codenavi-sysdesign/3`) and ADR 0012 for the full folder map.
 
 Styles follow the same ownership rule: `apps/web/src/styles/design-system/` separates primitive

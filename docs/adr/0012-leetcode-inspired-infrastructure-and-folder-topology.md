@@ -156,6 +156,10 @@ cross-context ports), `execution/` (`execution-spec.ts`, `grading-ids.ts`), `htt
 `metrics.ts`, `index.ts`) and the existing `store.ts` facade over `store/`. Its root contains only
 `store.ts` and directories.
 
+`apps/api/src/domain/validation.cjs` is a thin public facade over `domain/validation/` concern modules
+(`primitives.cjs`, `manifest.cjs`, `projection.cjs`, `lifecycle.cjs`), preserving the exact exported
+API while keeping each rule family reviewable on its own.
+
 `apps/api/src/bootstrap/` is split by startup concern: `config/runtime-config.ts`,
 `content/{campaign-catalog,problem-seeder}.ts` and `judge/judge-runtime.ts`.
 `apps/api/src/transport/openapi.ts` becomes a thin facade over `transport/openapi/`, where helpers,

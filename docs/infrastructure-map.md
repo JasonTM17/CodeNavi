@@ -40,7 +40,7 @@ flowchart TB
 | API edge / gateway | `apps/api/src/app.ts`, `apps/api/src/main.ts`, `apps/api/src/worker.ts`, `apps/api/src/transport/api-context.ts`, `apps/api/src/bootstrap/{config,content,judge}/` | Node HTTP server, security headers, session/CSRF/rate-limit, role configuration (`all|http|worker`), judge roster, startup seeding | `transport-no-context`, `bootstrap-no-transport`, folder-layout bootstrap/transport contract |
 | Product domain services | `apps/api/src/contexts/{identity,audit,leaderboard,catalog,authoring,contest,submission,judging,game}/` | Nine bounded contexts, each with `controller/`, `dto/`, `service/`, `repository/` and exactly one root `http.ts` facade | `context-no-siblings`, `context-no-composition`, layer tests in `tests/api/architecture-layers.test.ts`, context-shape test in `tests/infra/folder-layout.test.mjs` |
 | Composition / wiring | `apps/api/src/application/codenavi-service.ts`, `apps/api/src/platform/contracts/ports.ts` | Composition root and cross-context ports; no context imports another | reachability gate + narrow port tests |
-| Shared kernel | `apps/api/src/platform/contracts/`, `platform/execution/`, `platform/http/`, `platform/messaging/`, `platform/observability/`, `platform/store.ts` + `platform/store/`, `apps/api/src/domain/` | Ports/errors/execution helpers, request/response/rate-limit, SMTP mailer, observability, store facade, pure domain rules | `platform-leaf`, `domain-pure`, folder-layout platform contract |
+| Shared kernel | `apps/api/src/platform/contracts/`, `platform/execution/`, `platform/http/`, `platform/messaging/`, `platform/observability/`, `platform/store.ts` + `platform/store/`, `apps/api/src/domain/` (`validation.cjs` facade -> `domain/validation/`) | Ports/errors/execution helpers, request/response/rate-limit, SMTP mailer, observability, store facade, pure domain rules | `platform-leaf`, `domain-pure`, folder-layout platform/domain validation contract |
 | Judge plane | `apps/api/src/executors/algorithm/`, `apps/api/src/executors/pattern/`, `apps/api/src/executors/sql/`, `apps/api/src/executors/sysdesign/`, `packages/judge-algorithm/`, `packages/judge-patterns/`, `packages/judge-sysdesign/`, `workers/sql/` | Track executors, GoJudge/sandbox adapters, pure grading engines, layered out-of-process Python SQL worker (`contracts/`, `grading/`, `execution/`, `transport/`, `certification/`, `cli.py`) | `executor-no-facade`, `worker-headless`, `workers-leaf`, `folder-layout` Python layer gate; root executor files are thin facades |
 | Contracts / JSON protocol | `packages/contracts/` | Versioned protocol schema, request parsing, result sanitizers | `packages-no-apps` |
 | Data plane | `apps/api/src/platform/store.ts` + `apps/api/src/platform/store/`, `apps/api/src/contexts/*/repository/` | `MemoryStore`/`MongoStore` implementation split, one owning context per collection | data-ownership gate + `docs/audit/database-inventory.md` parity |
@@ -120,6 +120,13 @@ apps/api/src/transport/                 # HTTP edge protocol; no files at the ro
         submission.ts, contest.ts, authoring.ts, game.ts
 ```
 
+`apps/api/src/domain/validation.cjs` is a thin public facade over `domain/validation/`:
+`primitives.cjs` (errors, bounded JSON/digest, limits, revision cursors, API serialization, same-origin
+guard), `manifest.cjs` (manifest/system-design/design-pattern validators), `projection.cjs` (public
+problem/record/SQL/result projections and sanitization) and `lifecycle.cjs` (queue claim/fence/finalize
+filters, certificates, import paths). The facade preserves the exact 38 exports and order consumed by
+contexts, scripts and tests.
+
 Rules enforced by `tests/infra/folder-layout.test.mjs`:
 
 1. `platform/` root contains only `store.ts` and its concern folders; each folder's files are pinned.
@@ -129,6 +136,8 @@ Rules enforced by `tests/infra/folder-layout.test.mjs`:
    previously monolithic builder (pinned by the OpenAPI route-parity test).
 4. `platform/contracts/` remains pure (no context/transport/bootstrap imports) under the existing
    `platform-leaf` boundary rule.
+5. `domain/validation/` contains only the four concern modules; `domain/validation.cjs` stays a thin
+   facade that re-exports them without defining new rule functions.
 
 ## Context folder contract
 

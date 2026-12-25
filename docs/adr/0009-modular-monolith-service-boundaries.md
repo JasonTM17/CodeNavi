@@ -383,7 +383,7 @@ database split.
   Pattern renderer is shared at `components/pattern-studio.mjs`, so workspace has no sibling-feature
   import. CSS lives under `styles/design-system/` behind four ordered import façades, with ownership
   documented in `docs/design-system.md`.
-- Current gate snapshot: 111 API modules with 0 tracked orphans, 24 collections matching 24 inventory
+- Current gate snapshot: 115 API modules with 0 tracked orphans, 24 collections matching 24 inventory
   rows, 20 published rules, 0 import cycles and zero documented exemptions. Architecture tests cover real layers, thin
   façades, the narrow port and synthetic regex firing; boundary tests additionally cover synthetic
   non-http transport paths; `tests/e2e/design-system.test.mjs` pins stylesheet URL/import order.

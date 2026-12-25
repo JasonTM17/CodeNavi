@@ -55,6 +55,11 @@ const INFRASTRUCTURE_ZONES = [
     'apps/api/src/bootstrap/judge/judge-runtime.ts',
     'apps/api/src/contexts',
     'apps/api/src/domain',
+    'apps/api/src/domain/validation.cjs',
+    'apps/api/src/domain/validation/primitives.cjs',
+    'apps/api/src/domain/validation/manifest.cjs',
+    'apps/api/src/domain/validation/projection.cjs',
+    'apps/api/src/domain/validation/lifecycle.cjs',
     'apps/api/src/executors',
     'apps/api/src/platform',
     'apps/api/src/platform/contracts/errors.ts',
@@ -166,6 +171,11 @@ const WEB_CORE_LAYER_DEPENDENCIES = {
 
 const WEB_CORE_ALLOWED_EXTERNAL = {
     state: ['apps/web/src/domain/'],
+    interactions: ['apps/web/src/domain/'],
+};
+
+const DOMAIN_LAYOUT = {
+    validation: ['lifecycle.cjs', 'manifest.cjs', 'primitives.cjs', 'projection.cjs'],
 };
 
 const PLATFORM_LAYOUT = {
@@ -436,6 +446,34 @@ test('web client core is layered into state, i18n, ui, http and interactions', (
             }
         }
     }
+});
+
+test('domain rules keep the validation facade thin over concern modules', () => {
+    const domainRoot = 'apps/api/src/domain';
+    assert.deepEqual(
+        directoryEntries(domainRoot).map((entry) => entry.name).sort(),
+        [
+            'archive.cjs',
+            'constants.ts',
+            'contest.cjs',
+            'leaderboard.cjs',
+            'progression.cjs',
+            'validation',
+            'validation.cjs',
+        ],
+        'domain/ root layout drifted',
+    );
+    assert.deepEqual(walkFiles(`${domainRoot}/validation`), [...DOMAIN_LAYOUT.validation].sort(), 'domain/validation/ layout drifted');
+    const facade = read(`${domainRoot}/validation.cjs`);
+    for (const moduleName of ['primitives', 'manifest', 'projection', 'lifecycle']) {
+        assert.ok(
+            facade.includes(`./validation/${moduleName}.cjs`),
+            `domain/validation.cjs must re-export ${moduleName}.cjs`,
+        );
+    }
+    const codeLines = facade.split(/\r?\n/).filter((line) => line.trim() && !line.trim().startsWith('//'));
+    assert.ok(codeLines.length <= 80, 'domain/validation.cjs must stay a thin public facade over validation/');
+    assert.ok(!/^function\s/m.test(facade), 'domain/validation.cjs must not define new rule functions');
 });
 
 test('api shared kernel, bootstrap and transport follow their folder contracts', () => {
