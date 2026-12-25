@@ -163,6 +163,7 @@ try {
         await page.screenshot({ path: resolve(artifacts, `390-${name}-stitch.png`), fullPage: true });
         await page.setViewportSize({ width: 1440, height: 1000 });
         await page.locator('#cn-theme').click();
+        await page.waitForTimeout(250); // settle the 150ms theme transition before probing contrast
         const dark = await measure(`${name}-dark`);
         await page.screenshot({ path: resolve(artifacts, `1440-${name}-dark-stitch.png`), fullPage: true });
         await page.locator('#cn-theme').click();

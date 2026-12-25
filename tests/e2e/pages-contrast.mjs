@@ -193,6 +193,8 @@ try {
                     probe('.cn-contest-freeze'),
                     probeNonText('.cn-button.primary'),
                     probeNonText('.cn-track-tab.active'),
+                    probeNonText('.cn-input'),
+                    probeNonText('.cn-select'),
                 ],
             };
         }, label);

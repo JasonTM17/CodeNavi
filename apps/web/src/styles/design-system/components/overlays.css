@@ -83,12 +83,17 @@
     font-weight: var(--w-700);
 }
 .cn-modal-close {
+    display: inline-grid;
+    place-items: center;
     border: 1px solid var(--line);
     background: var(--panel);
     color: var(--muted);
     border-radius: var(--radius-pill);
-    min-width: 32px;
-    min-height: 32px;
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0;
     font-size: var(--text-md);
 }
 .cn-modal-close:hover {
