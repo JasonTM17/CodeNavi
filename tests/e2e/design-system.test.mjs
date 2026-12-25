@@ -23,6 +23,7 @@ const FACADES = {
         './design-system/components/overlays.css',
         './design-system/components/command-palette.css',
         './design-system/components/shortcuts.css',
+        './design-system/components/command-deck.css',
         './design-system/components/onboarding.css',
         './design-system/components/feedback.css',
         './design-system/responsive/overlays.css',

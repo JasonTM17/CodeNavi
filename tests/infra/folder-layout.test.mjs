@@ -158,7 +158,7 @@ const WEB_CORE_LAYOUT = {
     i18n: ['i18n.mjs', 'strings/game.mjs'],
     ui: ['dom.mjs', 'icons.mjs', 'overlay.mjs', 'skin.mjs', 'theme.mjs'],
     http: ['api.mjs', 'catalog-cache.mjs', 'poll.mjs'],
-    interactions: ['palette.mjs', 'shortcuts.mjs', 'tour.mjs'],
+    interactions: ['command-search.mjs', 'palette.mjs', 'shortcuts.mjs', 'tour.mjs'],
 };
 
 const WEB_CORE_LAYER_DEPENDENCIES = {

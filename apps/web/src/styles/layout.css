@@ -6,6 +6,7 @@
 @import './design-system/components/overlays.css';
 @import './design-system/components/command-palette.css';
 @import './design-system/components/shortcuts.css';
+@import './design-system/components/command-deck.css';
 @import './design-system/components/onboarding.css';
 @import './design-system/components/feedback.css';
 @import './design-system/responsive/overlays.css';

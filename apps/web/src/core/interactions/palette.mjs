@@ -6,11 +6,13 @@
 // the global registry skips editable targets, and the palette registers itself
 // as a modal so every other global binding stays inert while it is open.
 import { el, storage, toast } from '../ui/dom.mjs';
+import { icon } from '../ui/icons.mjs';
 import { t, getLocale, setLocale, MODE_LABELS, LOCALE_EVENT, errorMessage } from '../i18n/i18n.mjs';
 import { fetchAllProblems } from '../http/catalog-cache.mjs';
 import { recommendNextProblem } from '../../domain/recommendations.mjs';
-import { registerShortcut, setModal, anyModalOpen, isEditableTarget } from './shortcuts.mjs';
+import { registerShortcut, setModal, anyModalOpen, isEditableTarget, openShortcutHelp } from './shortcuts.mjs';
 import { createFocusTrap, setBackgroundInert, lockBackgroundScroll } from '../ui/overlay.mjs';
+import { highlightSegments, parsePaletteQuery, scoreCommandQuery } from './command-search.mjs';
 
 const RECENTS_KEY = 'codenavi.recents';
 const RECENTS_MAX = 8;
@@ -32,9 +34,12 @@ let mounted = null;
 let panelEl = null;
 let titleEl = null;
 let footEl = null;
+let metaEl = null;
 let focusTrap = null;
 let inertHandle = null;
 let scrollLockHandle = null;
+let problemRequestSeq = 0;
+let problemsLoading = false;
 
 // --- recents (localStorage codenavi.recents, additive key) -------------------
 
@@ -61,40 +66,15 @@ export function recordRecent(problemId, title) {
     storage.set(RECENTS_KEY, JSON.stringify(list.slice(0, RECENTS_MAX)));
 }
 
-// --- fuzzy subsequence scoring ------------------------------------------------
-
-function fuzzyScore(query, text) {
-    const q = String(query || '').toLowerCase().trim();
-    const s = String(text || '').toLowerCase();
-    if (!q) return 0;
-    if (!s) return -1;
-    let qi = 0;
-    let score = 0;
-    let streak = 0;
-    for (let si = 0; si < s.length && qi < q.length; si++) {
-        if (s[si] === q[qi]) {
-            qi++;
-            streak++;
-            const wordStart = si === 0 || /[\s\-_#./]/.test(s[si - 1]);
-            score += 1 + streak * 2 + (wordStart ? 4 : 0);
-        } else {
-            streak = 0;
-        }
-    }
-    if (qi < q.length) return -1;
-    return score - s.length * 0.01;
-}
-
-function scoreCommand(cmd, q) {
-    return Math.max(
-        fuzzyScore(q, cmd.label),
-        fuzzyScore(q, cmd.keywords || ''),
-        cmd.problemId !== undefined ? fuzzyScore(q, `#${cmd.problemId}`) : -1,
-        fuzzyScore(q, String(cmd.problemId ?? '')),
-    );
-}
-
 // --- command sources ----------------------------------------------------------
+
+const NAV_KEYS = {
+    '': ['G', 'P'],
+    contests: ['G', 'C'],
+    leaderboard: ['G', 'L'],
+    history: ['G', 'H'],
+    author: ['G', 'A'],
+};
 
 function buildStaticCommands({ navigate, toggleTheme }) {
     const cmds = [];
@@ -105,9 +85,17 @@ function buildStaticCommands({ navigate, toggleTheme }) {
         ['leaderboard', t('Xếp hạng', 'Leaderboard'), 'leaderboard rank bảng xếp hạng'],
         ['history', t('Bài nộp', 'Submissions'), 'history submissions lịch sử bài nộp'],
         ['author', t('Biên soạn đề', 'Authoring'), 'author biên soạn đề soạn đề'],
+        ['account', t('Tài khoản', 'Account'), 'account tài khoản đăng nhập login email mật khẩu'],
     ];
     for (const [path, label, keywords] of navs) {
-        cmds.push({ kind: 'nav', id: `nav-${path || 'practice'}`, label, keywords, run: () => navigate(path) });
+        cmds.push({
+            kind: 'nav',
+            id: `nav-${path || 'practice'}`,
+            label,
+            keywords,
+            keys: NAV_KEYS[path] || null,
+            run: () => navigate(path),
+        });
     }
     cmds.push({
         kind: 'action',
@@ -154,6 +142,14 @@ function buildStaticCommands({ navigate, toggleTheme }) {
     });
     cmds.push({
         kind: 'action',
+        id: 'shortcut-help',
+        label: t('Mở bảng phím tắt', 'Open the keyboard shortcut map'),
+        keywords: 'shortcut keyboard help phím tắt trợ giúp ?',
+        keys: ['?'],
+        run: () => openShortcutHelp(),
+    });
+    cmds.push({
+        kind: 'action',
         id: 'toggle-theme',
         label: t('Đổi giao diện sáng / tối', 'Toggle light / dark theme'),
         keywords: 'theme dark light giao diện sáng tối',
@@ -197,12 +193,14 @@ function buildStaticCommands({ navigate, toggleTheme }) {
             ['editorial', t('Chuyển sang tab Lời giải', 'Switch to Editorial tab')],
             ['history', t('Chuyển sang tab Lịch sử', 'Switch to History tab')],
         ];
+        const tabKeys = { problem: ['1'], arch: ['2'], editorial: ['3'], history: ['4'] };
         for (const [tabId, label] of tabs) {
             cmds.push({
                 kind: 'ws',
                 id: `ws-tab-${tabId}`,
                 label,
                 keywords: `tab ${tabId} workspace left`,
+                keys: tabKeys[tabId] || null,
                 run: () => ws.switchLeftTab?.(tabId),
             });
         }
@@ -242,70 +240,286 @@ const KIND_LABELS = () => ({
     ws: t('Workspace', 'Workspace'),
 });
 
-function currentItems(q) {
-    if (!q) {
-        return [...recentCmds.slice(0, 5), ...staticCmds].slice(0, VISIBLE_MAX);
+function rankedEntries(pool, term) {
+    return pool
+        .map((cmd) => {
+            const match = scoreCommandQuery(cmd, term);
+            return match ? { cmd, ...match } : null;
+        })
+        .filter(Boolean)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, VISIBLE_MAX);
+}
+
+function entriesOf(cmds, term) {
+    return cmds.map((cmd) => {
+        const match = term ? scoreCommandQuery(cmd, term) : null;
+        return { cmd, labelIndices: match?.labelIndices || [] };
+    });
+}
+
+function resolvePaletteState(raw) {
+    const { scope, term } = parsePaletteQuery(raw);
+    const sectionTitles = {
+        recent: t('Gần đây', 'Recent'),
+        actions: t('Thao tác', 'Actions'),
+        nav: t('Điều hướng', 'Navigation'),
+        problems: t('Kho bài tập', 'Problem bank'),
+    };
+    if (term) {
+        const pools = {
+            commands: staticCmds,
+            problems: problemCmds,
+            recent: recentCmds,
+            all: [...recentCmds, ...staticCmds, ...problemCmds],
+        };
+        const items = rankedEntries(pools[scope] || pools.all, term);
+        return { scope, term, groups: [{ key: 'results', title: null, items }] };
     }
-    return [...recentCmds, ...staticCmds, ...problemCmds]
-        .map((c) => ({ c, s: scoreCommand(c, q) }))
-        .filter((x) => x.s >= 0)
-        .sort((a, b) => b.s - a.s)
-        .slice(0, VISIBLE_MAX)
-        .map((x) => x.c);
+    if (scope === 'commands') {
+        const actions = staticCmds.filter((cmd) => cmd.kind !== 'nav');
+        const nav = staticCmds.filter((cmd) => cmd.kind === 'nav');
+        return {
+            scope,
+            term,
+            groups: [
+                { key: 'actions', title: sectionTitles.actions, items: entriesOf(actions, term) },
+                { key: 'nav', title: sectionTitles.nav, items: entriesOf(nav, term) },
+            ],
+        };
+    }
+    if (scope === 'problems') {
+        return {
+            scope,
+            term,
+            groups: [{ key: 'problems', title: sectionTitles.problems, items: entriesOf(problemCmds.slice(0, VISIBLE_MAX), term) }],
+        };
+    }
+    if (scope === 'recent') {
+        return {
+            scope,
+            term,
+            groups: [{ key: 'recent', title: sectionTitles.recent, items: entriesOf(recentCmds.slice(0, VISIBLE_MAX), term) }],
+        };
+    }
+    const recents = recentCmds.slice(0, 4);
+    const actions = staticCmds.filter((cmd) => cmd.kind !== 'nav');
+    const nav = staticCmds.filter((cmd) => cmd.kind === 'nav');
+    const groups = [];
+    if (recents.length) groups.push({ key: 'recent', title: sectionTitles.recent, items: entriesOf(recents, term) });
+    groups.push(
+        { key: 'actions', title: sectionTitles.actions, items: entriesOf(actions, term) },
+        { key: 'nav', title: sectionTitles.nav, items: entriesOf(nav, term) },
+    );
+    return { scope, term, groups };
+}
+
+function labelNode(cmd, labelIndices) {
+    const segments = highlightSegments(cmd.label, labelIndices);
+    if (!segments.some((segment) => segment.match)) {
+        return el('span', { class: 'cn-palette-label', text: cmd.label });
+    }
+    const node = el('span', { class: 'cn-palette-label' });
+    for (const segment of segments) {
+        if (segment.match) node.append(el('span', { class: 'cn-command-match', text: segment.text }));
+        else node.append(document.createTextNode(segment.text));
+    }
+    return node;
+}
+
+function itemNode(cmd, index, labelIndices) {
+    const kindLabels = KIND_LABELS();
+    const hintText = cmd.recent
+        ? [cmd.hint, t('Gần đây', 'Recent')].filter(Boolean).join(' · ')
+        : cmd.hint;
+    return el(
+        'div',
+        {
+            class: `cn-palette-item${index === activeIndex ? ' active' : ''}`,
+            role: 'option',
+            id: `cn-palette-opt-${index}`,
+            'aria-selected': String(index === activeIndex),
+            onmouseenter: () => {
+                activeIndex = index;
+                paintActive();
+            },
+            onclick: () => {
+                void runCommand(cmd);
+            },
+        },
+        [
+            el('span', { class: `cn-palette-kind cn-palette-kind-${cmd.kind}`, text: kindLabels[cmd.kind] || cmd.kind }),
+            labelNode(cmd, labelIndices),
+            hintText ? el('span', { class: 'cn-palette-hint', text: hintText }) : null,
+            cmd.keys?.length
+                ? el(
+                    'span',
+                    { class: 'cn-palette-keys' },
+                    cmd.keys.map((key) => el('kbd', { class: 'cn-kbd', text: key })),
+                )
+                : null,
+        ],
+    );
+}
+
+function updateMeta(scope, term, count) {
+    if (!metaEl) return;
+    if (problemsLoading && !problemCmds.length && (scope === 'all' || scope === 'problems')) {
+        metaEl.textContent = t('Đang tải…', 'Loading…');
+        return;
+    }
+    if (!term && scope === 'all') {
+        metaEl.textContent = t(`${count} mục`, `${count} items`);
+    } else {
+        metaEl.textContent = t(`${count} kết quả`, `${count} results`);
+    }
+}
+
+function clearQuery() {
+    if (!input) return;
+    input.value = '';
+    input.focus();
+    activeIndex = 0;
+    refresh();
+}
+
+function setScope(scope) {
+    if (!input) return;
+    input.value = scope;
+    input.focus();
+    input.setSelectionRange?.(scope.length, scope.length);
+    activeIndex = 0;
+    refresh();
 }
 
 function renderList() {
     if (!listEl) return;
-    const q = input?.value.trim() || '';
-    visible = currentItems(q);
+    const raw = input?.value || '';
+    const { scope, term, groups } = resolvePaletteState(raw);
+    visible = groups.flatMap((group) => group.items.map((entry) => entry.cmd));
     if (activeIndex >= visible.length) activeIndex = Math.max(0, visible.length - 1);
-    const kinds = KIND_LABELS();
-    const nodes = visible.map((cmd, i) => {
-        const item = el(
-            'div',
-            {
-                class: `cn-palette-item${i === activeIndex ? ' active' : ''}`,
-                role: 'option',
-                id: `cn-palette-opt-${i}`,
-                'aria-selected': String(i === activeIndex),
-                onmouseenter: () => {
-                    activeIndex = i;
-                    paintActive();
-                },
-                onclick: () => {
-                    void runCommand(cmd);
-                },
-            },
-            [
-                el('span', { class: `cn-palette-kind cn-palette-kind-${cmd.kind}`, text: kinds[cmd.kind] || cmd.kind }),
-                el('span', { class: 'cn-palette-label', text: cmd.label }),
-                cmd.hint ? el('span', { class: 'cn-palette-hint', text: cmd.hint }) : null,
-            ],
+    if (activeIndex < 0) activeIndex = 0;
+    const nodes = [];
+    let optionIndex = 0;
+    for (const group of groups) {
+        if (!group.items.length) continue;
+        if (group.title) {
+            nodes.push(
+                el('div', { class: 'cn-palette-section', role: 'presentation' }, [
+                    el('span', { class: 'cn-palette-section-title', text: group.title }),
+                ]),
+            );
+        }
+        for (const entry of group.items) {
+            nodes.push(itemNode(entry.cmd, optionIndex, term ? entry.labelIndices : []));
+            optionIndex++;
+        }
+    }
+    if (problemsLoading && !problemCmds.length && (scope === 'all' || scope === 'problems')) {
+        nodes.push(
+            el('div', { class: 'cn-palette-loading', role: 'status' }, [
+                el('span', { class: 'cn-command-spinner', 'aria-hidden': 'true' }),
+                el('span', { text: t('Đang tải kho bài tập…', 'Loading the problem bank…') }),
+            ]),
         );
-        return item;
-    });
+    }
     if (problemsError) {
         nodes.push(
-            el('div', {
-                class: 'cn-palette-error',
-                role: 'alert',
+            el('div', { class: 'cn-palette-error', role: 'alert' }, [
+                el('span', { text: t('Không tải được danh sách bài.', 'Could not load the problem bank.') }),
+                el('button', {
+                    type: 'button',
+                    class: 'cn-command-action',
+                    text: t('Thử lại', 'Retry'),
+                    onclick: (event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        loadProblems();
+                    },
+                }),
+            ]),
+        );
+    }
+    const loadingProblems = problemsLoading && !problemCmds.length && (scope === 'all' || scope === 'problems');
+    if (!visible.length && !loadingProblems && !(problemsError && (scope === 'all' || scope === 'problems'))) {
+        const empty = el('div', { class: 'cn-palette-empty', role: 'status' }, [
+            icon('search', { size: 22 }),
+            el('strong', { text: t('Không có kết quả phù hợp', 'No matching results') }),
+            el('p', {
                 text: t(
-                    'Không tải được danh sách bài. Mở lại bảng lệnh để thử lại.',
-                    'Could not load problems. Reopen the palette to retry.',
+                    'Thử từ khóa khác, hoặc dùng > cho lệnh, # cho bài tập, @ cho gần đây.',
+                    'Try another term, or use > for commands, # for problems, @ for recent.',
                 ),
             }),
-        );
-    }
-    if (!nodes.length) {
-        listEl.replaceChildren(
-            el('div', { class: 'cn-palette-empty', text: t('Không có kết quả phù hợp', 'No matching results') }),
-        );
-        input?.removeAttribute('aria-activedescendant');
-        return;
+        ]);
+        if (raw.trim()) {
+            empty.append(
+                el('div', { class: 'cn-palette-empty-actions' }, [
+                    el('button', {
+                        type: 'button',
+                        class: 'cn-command-action',
+                        text: t('Xoá tìm kiếm', 'Clear search'),
+                        onclick: (event) => {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            clearQuery();
+                        },
+                    }),
+                    el('button', {
+                        type: 'button',
+                        class: 'cn-command-action',
+                        text: t('Xem mọi lệnh (>)', 'Browse all commands (>)'),
+                        onclick: (event) => {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            setScope('>');
+                        },
+                    }),
+                ]),
+            );
+        }
+        nodes.push(empty);
     }
     listEl.replaceChildren(...nodes);
+    listEl.toggleAttribute('aria-busy', problemsLoading);
     if (visible.length) input?.setAttribute('aria-activedescendant', `cn-palette-opt-${activeIndex}`);
     else input?.removeAttribute('aria-activedescendant');
+    updateMeta(scope, term, visible.length);
+}
+
+function loadProblems() {
+    const requestId = ++problemRequestSeq;
+    problemsLoading = true;
+    problemsError = false;
+    if (isOpen) refresh();
+    const opts = mounted?.opts || {};
+    // Problems come from the shared session/TTL catalog cache; a failed fetch
+    // clears the cache so reopening the palette (or Retry) retries naturally.
+    fetchAllProblems()
+        .then((all) => {
+            if (!isOpen || requestId !== problemRequestSeq) return;
+            problemsLoading = false;
+            problemsError = false;
+            problemCmds = all.map((p) => problemToCommand(p, opts.navigate || (() => {})));
+            // Enrich recents with cached titles/modes when available.
+            const byId = new Map(problemCmds.map((c) => [String(c.problemId), c]));
+            for (const rc of recentCmds) {
+                const hit = byId.get(String(rc.problemId));
+                if (hit) {
+                    rc.title = hit.title;
+                    rc.label = hit.label;
+                    rc.keywords = hit.keywords;
+                    rc.hint = hit.hint;
+                }
+            }
+            refresh();
+        })
+        .catch(() => {
+            if (!isOpen || requestId !== problemRequestSeq) return;
+            problemsLoading = false;
+            problemsError = true;
+            refresh();
+        });
 }
 
 function paintActive() {
@@ -349,6 +563,11 @@ function applyLabels() {
         el('span', {}, [el('kbd', { class: 'cn-kbd', text: '↑↓' }), ' ', t('chọn', 'choose')]),
         el('span', {}, [el('kbd', { class: 'cn-kbd', text: '↵' }), ' ', t('thực thi', 'run')]),
         el('span', {}, [el('kbd', { class: 'cn-kbd', text: 'esc' }), ' ', t('đóng', 'close')]),
+        el('span', { class: 'cn-palette-scopes' }, [
+            el('span', {}, [el('kbd', { class: 'cn-kbd', text: '>' }), ' ', t('lệnh', 'commands')]),
+            el('span', {}, [el('kbd', { class: 'cn-kbd', text: '#' }), ' ', t('bài', 'problems')]),
+            el('span', {}, [el('kbd', { class: 'cn-kbd', text: '@' }), ' ', t('gần đây', 'recent')]),
+        ]),
     );
     if (isOpen) renderList();
 }
@@ -381,31 +600,9 @@ function open(prefill = '') {
         input.focus();
         input.select();
     }
-    problemsError = false;
+    activeIndex = 0;
+    loadProblems();
     renderList();
-    // Problems come from the shared session/TTL catalog cache; a failed fetch
-    // clears the cache so reopening the palette retries naturally.
-    fetchAllProblems()
-        .then((all) => {
-            if (!isOpen) return;
-            problemsError = false;
-            problemCmds = all.map((p) => problemToCommand(p, opts.navigate || (() => {})));
-            // Enrich recents with cached titles when available.
-            const byId = new Map(problemCmds.map((c) => [String(c.problemId), c]));
-            for (const rc of recentCmds) {
-                const hit = byId.get(String(rc.problemId));
-                if (hit && !rc.title) {
-                    rc.title = hit.title;
-                    rc.label = hit.label;
-                }
-            }
-            refresh();
-        })
-        .catch(() => {
-            /* palette still works with actions + recents */
-            problemsError = true;
-            if (isOpen) refresh();
-        });
 }
 
 function close() {
@@ -426,14 +623,16 @@ function close() {
 }
 
 function onInputKeydown(e) {
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End' || e.key === 'PageDown' || e.key === 'PageUp') {
         e.preventDefault();
         e.stopPropagation();
         if (!visible.length) return;
-        activeIndex =
-            e.key === 'ArrowDown'
-                ? (activeIndex + 1) % visible.length
-                : (activeIndex - 1 + visible.length) % visible.length;
+        if (e.key === 'Home') activeIndex = 0;
+        else if (e.key === 'End') activeIndex = visible.length - 1;
+        else {
+            const step = e.key === 'PageDown' ? 6 : e.key === 'PageUp' ? -6 : e.key === 'ArrowDown' ? 1 : -1;
+            activeIndex = (activeIndex + step + visible.length) % visible.length;
+        }
         paintActive();
     } else if (e.key === 'Enter') {
         e.preventDefault();
@@ -471,7 +670,8 @@ export function mountPalette(opts) {
         },
         onkeydown: onInputKeydown,
     });
-    listEl = el('div', { class: 'cn-palette-list', role: 'listbox', id: 'cn-palette-list' });
+    listEl = el('div', { class: 'cn-palette-list', role: 'listbox', id: 'cn-palette-list', 'aria-label': t('Kết quả', 'Results') });
+    metaEl = el('span', { class: 'cn-palette-meta', role: 'status', 'aria-live': 'polite' });
     titleEl = el('h2', {
         id: 'cn-palette-title',
         class: 'cn-sr-only',
@@ -497,7 +697,16 @@ export function mountPalette(opts) {
             'aria-labelledby': 'cn-palette-title',
             'aria-label': t('Bảng lệnh', 'Command palette'),
         },
-        [titleEl, el('div', { class: 'cn-palette-inputrow' }, [input]), listEl, footEl],
+        [
+            titleEl,
+            el('div', { class: 'cn-palette-inputrow' }, [
+                el('span', { class: 'cn-palette-search-icon', 'aria-hidden': 'true' }, [icon('search', { size: 16 })]),
+                input,
+                metaEl,
+            ]),
+            listEl,
+            footEl,
+        ],
     );
     focusTrap = createFocusTrap(panelEl, { scope: 'document' });
     host.append(el('div', { class: 'cn-backdrop', onclick: () => close() }), panelEl);
@@ -553,6 +762,10 @@ export function mountPalette(opts) {
             panelEl = null;
             titleEl = null;
             footEl = null;
+            metaEl = null;
+            problemsLoading = false;
+            problemsError = false;
+            problemRequestSeq++;
             staticCmds = [];
             problemCmds = [];
             recentCmds = [];
