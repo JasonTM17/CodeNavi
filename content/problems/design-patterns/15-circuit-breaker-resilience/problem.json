@@ -2,15 +2,24 @@
   "contractVersion": 1,
   "designPattern": {
     "antiPattern": {
-      "name": "Monolithic Breaker Conditional",
-      "smell": "Single execute() switches on string state with subtle cooldown bugs"
+      "name": {
+        "en": "Monolithic Breaker Conditional",
+        "vi": "Điều kiện breaker nguyên khối"
+      },
+      "smell": {
+        "en": "Single execute() switches on string state with subtle cooldown bugs",
+        "vi": "Một execute() duy nhất rẽ nhánh theo chuỗi trạng thái với lỗi cooldown tinh vi"
+      }
     },
     "patternFamily": "resilience",
     "patternId": "circuit-breaker-resilience",
     "patternName": "Circuit Breaker (State)",
     "phases": {
       "phaseA": {
-        "description": "Trips after threshold failures and recovers after cooldown.",
+        "description": {
+          "en": "Trips after threshold failures and recovers after cooldown.",
+          "vi": "Mở mạch sau ngưỡng lỗi và phục hồi sau cooldown."
+        },
         "driver": {
           "cpp": {
             "body": "\nauto up = std::make_shared<MockUpstreamA>();\nCircuitBreaker cb(up, 2, 1000);\nassertEq(cb.execute(\"a\", 100), std::string(\"OK:a\"));\nup->fail = true;\nassertEq(cb.execute(\"b\", 200), std::string(\"UPSTREAM_ERROR\"));\nassertEq(cb.execute(\"c\", 300), std::string(\"UPSTREAM_ERROR\"));\nassertEq(cb.stateName(), std::string(\"OPEN\"));\nup->fail = false;\nassertEq(cb.execute(\"d\", 1300), std::string(\"OK:d\"));\ncheck(cb.stateName() == \"CLOSED\");\n",
@@ -23,11 +32,17 @@
           "javascript": "\nclass MockUpstreamA extends sub.UpstreamService {\n    constructor() { super(); this.fail = false; this.calls = 0; }\n    call(p) { this.calls++; return this.fail ? 'ERR_TIMEOUT' : `OK:${p}`; }\n}\nconst up = new MockUpstreamA();\nconst cb = new sub.CircuitBreaker(up, 2, 1000);\nassertEq(cb.execute('a', 100), 'OK:a');\nup.fail = true;\nassertEq(cb.execute('b', 200), 'UPSTREAM_ERROR');\nassertEq(cb.execute('c', 300), 'UPSTREAM_ERROR');\nassertEq(cb.stateName(), 'OPEN');\nup.fail = false;\nassertEq(cb.execute('d', 1300), 'OK:d');\ncheck(cb.stateName() === 'CLOSED');\n",
           "python": "\nclass MockUpstreamA(sub.UpstreamService):\n    def __init__(self):\n        self.fail = False\n        self.calls = 0\n    def call(self, p):\n        self.calls += 1\n        return \"ERR_TIMEOUT\" if self.fail else f\"OK:{p}\"\n\nup = MockUpstreamA()\ncb = sub.CircuitBreaker(up, 2, 1000)\nassertEq(cb.execute(\"a\", 100), \"OK:a\")\nup.fail = True\nassertEq(cb.execute(\"b\", 200), \"UPSTREAM_ERROR\")\nassertEq(cb.execute(\"c\", 300), \"UPSTREAM_ERROR\")\nassertEq(cb.stateName(), \"OPEN\")\nup.fail = False\nassertEq(cb.execute(\"d\", 1300), \"OK:d\")\ncheck(cb.stateName() == \"CLOSED\")\n"
         },
-        "title": "Phase A: Closed -> Open -> HalfOpen -> Closed Parity",
+        "title": {
+          "en": "Phase A: Closed -> Open -> HalfOpen -> Closed Parity",
+          "vi": "Phase A: Closed -> Open -> HalfOpen -> Closed"
+        },
         "totalCount": 4
       },
       "phaseB": {
-        "description": "OPEN makes 0 upstream calls before cooldown; failed HALF_OPEN probe resets full cooldown.",
+        "description": {
+          "en": "OPEN makes 0 upstream calls before cooldown; failed HALF_OPEN probe resets full cooldown.",
+          "vi": "OPEN không gọi upstream trước cooldown; probe HALF_OPEN thất bại reset toàn bộ cooldown."
+        },
         "driver": {
           "cpp": {
             "body": "\nauto up = std::make_shared<MockUpstreamB>();\nCircuitBreaker cb(up, 2, 1000);\ncb.execute(\"1\", 100);\ncb.execute(\"2\", 200);\nint callsAtOpen = up->calls;\nassertEq(cb.execute(\"3\", 500), std::string(\"CIRCUIT_OPEN\"));\nassertEq(up->calls, callsAtOpen);\n// Probe at 1200 fails -> re-opens with openedAt=1200\nassertEq(cb.execute(\"4\", 1200), std::string(\"UPSTREAM_ERROR\"));\nassertEq(cb.stateName(), std::string(\"OPEN\"));\nassertEq(cb.execute(\"5\", 1700), std::string(\"CIRCUIT_OPEN\"));\n",
@@ -40,11 +55,17 @@
           "javascript": "\nclass MockUpstreamB extends sub.UpstreamService {\n    constructor() { super(); this.fail = true; this.calls = 0; }\n    call(p) { this.calls++; return this.fail ? 'ERR_503' : `OK:${p}`; }\n}\nconst up = new MockUpstreamB();\nconst cb = new sub.CircuitBreaker(up, 2, 1000);\ncb.execute('1', 100);\ncb.execute('2', 200);\nconst callsAtOpen = up.calls;\nassertEq(cb.execute('3', 500), 'CIRCUIT_OPEN');\nassertEq(up.calls, callsAtOpen);\nassertEq(cb.execute('4', 1200), 'UPSTREAM_ERROR');\nassertEq(cb.stateName(), 'OPEN');\nassertEq(cb.execute('5', 1700), 'CIRCUIT_OPEN');\n",
           "python": "\nclass MockUpstreamB(sub.UpstreamService):\n    def __init__(self):\n        self.fail = True\n        self.calls = 0\n    def call(self, p):\n        self.calls += 1\n        return \"ERR_503\" if self.fail else f\"OK:{p}\"\n\nup = MockUpstreamB()\ncb = sub.CircuitBreaker(up, 2, 1000)\ncb.execute(\"1\", 100)\ncb.execute(\"2\", 200)\ncalls_at_open = up.calls\nassertEq(cb.execute(\"3\", 500), \"CIRCUIT_OPEN\")\nassertEq(up.calls, calls_at_open)\nassertEq(cb.execute(\"4\", 1200), \"UPSTREAM_ERROR\")\nassertEq(cb.stateName(), \"OPEN\")\nassertEq(cb.execute(\"5\", 1700), \"CIRCUIT_OPEN\")\n"
         },
-        "title": "Phase B: Short-Circuit & Half-Open Re-Trip Invariant",
+        "title": {
+          "en": "Phase B: Short-Circuit & Half-Open Re-Trip Invariant",
+          "vi": "Phase B: Bất biến dừng sớm & mở lại Half-Open"
+        },
         "totalCount": 4
       },
       "phaseC": {
-        "description": "Plugs a brand-new FlakyUpstream into CircuitBreaker and verifies full lifecycle recovery.",
+        "description": {
+          "en": "Plugs a brand-new FlakyUpstream into CircuitBreaker and verifies full lifecycle recovery.",
+          "vi": "Cắm FlakyUpstream mới vào CircuitBreaker và kiểm tra phục hồi toàn bộ vòng đời."
+        },
         "harness": {
           "cpp": {
             "body": "\nCircuitBreaker cb(std::make_shared<FlakyUpstream>(), 1, 500);\nassertEq(cb.execute(\"x\", 0), std::string(\"UPSTREAM_ERROR\"));\nassertEq(cb.execute(\"y\", 200), std::string(\"CIRCUIT_OPEN\"));\nassertEq(cb.execute(\"z\", 500), std::string(\"UPSTREAM_ERROR\"));\nassertEq(cb.execute(\"ok\", 1000), std::string(\"OK:ok\"));\ncheck(cb.stateName() == \"CLOSED\");\n",
@@ -57,7 +78,10 @@
           "javascript": "\nclass FlakyUpstream extends sub.UpstreamService {\n    constructor() { super(); this._step = 0; }\n    call(p) {\n        this._step++;\n        if (this._step <= 2) throw new Error('boom');\n        return `OK:${p}`;\n    }\n}\nconst cb = new sub.CircuitBreaker(new FlakyUpstream(), 1, 500);\nassertEq(cb.execute('x', 0), 'UPSTREAM_ERROR');\nassertEq(cb.execute('y', 200), 'CIRCUIT_OPEN');\nassertEq(cb.execute('z', 500), 'UPSTREAM_ERROR');\nassertEq(cb.execute('ok', 1000), 'OK:ok');\ncheck(cb.stateName() === 'CLOSED');\n",
           "python": "\nclass FlakyUpstream(sub.UpstreamService):\n    def __init__(self): self._step = 0\n    def call(self, p):\n        self._step += 1\n        if self._step <= 2:\n            raise RuntimeError(\"boom\")\n        return f\"OK:{p}\"\n\ncb = sub.CircuitBreaker(FlakyUpstream(), 1, 500)\nassertEq(cb.execute(\"x\", 0), \"UPSTREAM_ERROR\")\nassertEq(cb.execute(\"y\", 200), \"CIRCUIT_OPEN\")\nassertEq(cb.execute(\"z\", 500), \"UPSTREAM_ERROR\")\nassertEq(cb.execute(\"ok\", 1000), \"OK:ok\")\ncheck(cb.stateName() == \"CLOSED\")\n"
         },
-        "title": "Phase C: OCP FlakyUpstream Resilience Probe",
+        "title": {
+          "en": "Phase C: OCP FlakyUpstream Resilience Probe",
+          "vi": "Phase C: Kiểm tra FlakyUpstream (OCP)"
+        },
         "totalCount": 3
       }
     },
@@ -158,13 +182,25 @@
     ],
     "tradeoffs": {
       "cons": [
-        "Requires careful clock/timestamp injection for deterministic testing"
+        {
+          "en": "Requires careful clock/timestamp injection for deterministic testing",
+          "vi": "Cần tiêm đồng hồ/timestamp cẩn thận để kiểm thử tất định"
+        }
       ],
       "pros": [
-        "Separates Closed, Open, and Half-Open recovery transitions cleanly",
-        "Prevents cascading retries against degraded upstreams"
+        {
+          "en": "Separates Closed, Open, and Half-Open recovery transitions cleanly",
+          "vi": "Tách rõ các chuyển trạng thái Closed, Open và Half-Open"
+        },
+        {
+          "en": "Prevents cascading retries against degraded upstreams",
+          "vi": "Ngăn retry dây chuyền vào upstream đang suy giảm"
+        }
       ],
-      "whenToUse": "At unstable remote service boundaries to fail fast and recover gracefully."
+      "whenToUse": {
+        "en": "At unstable remote service boundaries to fail fast and recover gracefully.",
+        "vi": "Tại ranh giới dịch vụ từ xa không ổn định để fail fast và phục hồi êm."
+      }
     },
     "umlGraph": {
       "edges": [

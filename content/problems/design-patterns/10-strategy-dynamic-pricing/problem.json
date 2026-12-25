@@ -2,15 +2,24 @@
   "contractVersion": 1,
   "designPattern": {
     "antiPattern": {
-      "name": "Hardcoded Pricing Branch",
-      "smell": "CartPricer switches on tier string"
+      "name": {
+        "en": "Hardcoded Pricing Branch",
+        "vi": "Rẽ nhánh bảng giá hardcode"
+      },
+      "smell": {
+        "en": "CartPricer switches on tier string",
+        "vi": "CartPricer rẽ nhánh theo chuỗi hạng thành viên"
+      }
     },
     "patternFamily": "behavioral",
     "patternId": "strategy-dynamic-pricing",
     "patternName": "Strategy",
     "phases": {
       "phaseA": {
-        "description": "Regular, Bulk, and VIP pricing strategies compute exact integer totals.",
+        "description": {
+          "en": "Regular, Bulk, and VIP pricing strategies compute exact integer totals.",
+          "vi": "Các strategy Regular, Bulk và VIP tính đúng tổng số nguyên."
+        },
         "driver": {
           "cpp": {
             "body": "\nCartPricer p(std::make_shared<RegularPricing>());\nassertEq(p.checkoutTotal(1000, 2), 2000);\np.setStrategy(std::make_shared<BulkDiscountPricing>());\nassertEq(p.checkoutTotal(100, 5), 500);\nassertEq(p.checkoutTotal(100, 10), 850);\np.setStrategy(std::make_shared<VipTierPricing>());\nassertEq(p.checkoutTotal(1000, 2), 1600);\n"
@@ -21,11 +30,17 @@
           "javascript": "\nconst p = new sub.CartPricer(new sub.RegularPricing());\nassertEq(p.checkoutTotal(1000, 2), 2000);\np.setStrategy(new sub.BulkDiscountPricing());\nassertEq(p.checkoutTotal(100, 5), 500);\nassertEq(p.checkoutTotal(100, 10), 850);\np.setStrategy(new sub.VipTierPricing());\nassertEq(p.checkoutTotal(1000, 2), 1600);\n",
           "python": "\np = sub.CartPricer(sub.RegularPricing())\nassertEq(p.checkoutTotal(1000, 2), 2000)\np.setStrategy(sub.BulkDiscountPricing())\nassertEq(p.checkoutTotal(100, 5), 500)\nassertEq(p.checkoutTotal(100, 10), 850)\np.setStrategy(sub.VipTierPricing())\nassertEq(p.checkoutTotal(1000, 2), 1600)\n"
         },
-        "title": "Phase A: Functional Parity",
+        "title": {
+          "en": "Phase A: Functional Parity",
+          "vi": "Phase A: Tương đương chức năng"
+        },
         "totalCount": 4
       },
       "phaseB": {
-        "description": "Swapping strategy on the same CartPricer instance updates quotes immediately.",
+        "description": {
+          "en": "Swapping strategy on the same CartPricer instance updates quotes immediately.",
+          "vi": "Đổi strategy trên cùng instance CartPricer cập nhật báo giá ngay lập tức."
+        },
         "driver": {
           "cpp": {
             "body": "\nCartPricer p(std::make_shared<VipTierPricing>());\nint vip = p.checkoutTotal(500, 4);\np.setStrategy(std::make_shared<RegularPricing>());\nint reg = p.checkoutTotal(500, 4);\nassertEq(vip, 1600);\nassertEq(reg, 2000);\n"
@@ -36,11 +51,17 @@
           "javascript": "\nconst p = new sub.CartPricer(new sub.VipTierPricing());\nconst vip = p.checkoutTotal(500, 4);\np.setStrategy(new sub.RegularPricing());\nconst reg = p.checkoutTotal(500, 4);\nassertEq(vip, 1600);\nassertEq(reg, 2000);\n",
           "python": "\np = sub.CartPricer(sub.VipTierPricing())\nvip = p.checkoutTotal(500, 4)\np.setStrategy(sub.RegularPricing())\nreg = p.checkoutTotal(500, 4)\nassertEq(vip, 1600)\nassertEq(reg, 2000)\n"
         },
-        "title": "Phase B: Dynamic Runtime Swap Invariant",
+        "title": {
+          "en": "Phase B: Dynamic Runtime Swap Invariant",
+          "vi": "Phase B: Bất biến hoán đổi động"
+        },
         "totalCount": 2
       },
       "phaseC": {
-        "description": "Plugs a brand-new FlashSaleStrategy into CartPricer.",
+        "description": {
+          "en": "Plugs a brand-new FlashSaleStrategy into CartPricer.",
+          "vi": "Cắm FlashSaleStrategy mới vào CartPricer."
+        },
         "harness": {
           "cpp": {
             "body": "\nCartPricer p(std::make_shared<FlashSaleStrategy>());\nassertEq(p.checkoutTotal(400, 3), 600);\nassertEq(p.checkoutTotal(100, 1), 50);\n",
@@ -53,7 +74,10 @@
           "javascript": "\nclass FlashSaleStrategy extends sub.PricingStrategy {\n    calculate(unitCents, qty) { return Math.floor((unitCents * qty) / 2); }\n}\nconst p = new sub.CartPricer(new FlashSaleStrategy());\nassertEq(p.checkoutTotal(400, 3), 600);\nassertEq(p.checkoutTotal(100, 1), 50);\n",
           "python": "\nclass FlashSaleStrategy(sub.PricingStrategy):\n    def calculate(self, unitCents, qty): return (unitCents * qty) // 2\n\np = sub.CartPricer(FlashSaleStrategy())\nassertEq(p.checkoutTotal(400, 3), 600)\nassertEq(p.checkoutTotal(100, 1), 50)\n"
         },
-        "title": "Phase C: OCP FlashSaleStrategy Probe",
+        "title": {
+          "en": "Phase C: OCP FlashSaleStrategy Probe",
+          "vi": "Phase C: Kiểm tra FlashSaleStrategy (OCP)"
+        },
         "totalCount": 2
       }
     },
@@ -156,13 +180,25 @@
     ],
     "tradeoffs": {
       "cons": [
-        "Clients must select or inject the desired strategy"
+        {
+          "en": "Clients must select or inject the desired strategy",
+          "vi": "Client phải chọn hoặc tiêm strategy mong muốn"
+        }
       ],
       "pros": [
-        "Swaps pricing algorithms at runtime without modifying CartPricer",
-        "Each pricing policy is independently testable"
+        {
+          "en": "Swaps pricing algorithms at runtime without modifying CartPricer",
+          "vi": "Hoán đổi thuật toán giá lúc chạy mà không sửa CartPricer"
+        },
+        {
+          "en": "Each pricing policy is independently testable",
+          "vi": "Mỗi chính sách giá có thể kiểm thử độc lập"
+        }
       ],
-      "whenToUse": "When a class needs interchangeable algorithms selected or swapped at runtime."
+      "whenToUse": {
+        "en": "When a class needs interchangeable algorithms selected or swapped at runtime.",
+        "vi": "Khi lớp cần hoán đổi thuật toán lúc chạy."
+      }
     },
     "umlGraph": {
       "edges": [

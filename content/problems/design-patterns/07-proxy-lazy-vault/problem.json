@@ -2,15 +2,24 @@
   "contractVersion": 1,
   "designPattern": {
     "antiPattern": {
-      "name": "Eager Unprotected Client",
-      "smell": "VaultClient eagerly constructs RealSecretVault without RBAC"
+      "name": {
+        "en": "Eager Unprotected Client",
+        "vi": "Client hăng hái nhưng thiếu bảo vệ"
+      },
+      "smell": {
+        "en": "VaultClient eagerly constructs RealSecretVault without RBAC",
+        "vi": "VaultClient khởi tạo RealSecretVault ngay lập tức mà không kiểm tra RBAC"
+      }
     },
     "patternFamily": "structural",
     "patternId": "proxy-lazy-vault",
     "patternName": "Proxy",
     "phases": {
       "phaseA": {
-        "description": "Authorized roles read secrets; unauthorized roles receive ACCESS_DENIED.",
+        "description": {
+          "en": "Authorized roles read secrets; unauthorized roles receive ACCESS_DENIED.",
+          "vi": "Vai trò được phép đọc secret; vai trò không được phép nhận ACCESS_DENIED."
+        },
         "driver": {
           "cpp": {
             "body": "\nint loads = 0;\nauto proxy = std::make_shared<VaultProxy>([&]() { loads++; return std::make_shared<RealSecretVault>(); });\nVaultClient client(proxy);\nassertEq(client.fetch(\"db_pass\", \"guest\"), std::string(\"ACCESS_DENIED\"));\nassertEq(client.fetch(\"db_pass\", \"admin\"), std::string(\"VAL:db_pass\"));\nassertEq(client.fetch(\"api_key\", \"ops\"), std::string(\"VAL:api_key\"));\n"
@@ -21,11 +30,17 @@
           "javascript": "\nlet loads = 0;\nconst proxy = new sub.VaultProxy(() => { loads++; return new sub.RealSecretVault(); });\nconst client = new sub.VaultClient(proxy);\nassertEq(client.fetch('db_pass', 'guest'), 'ACCESS_DENIED');\nassertEq(client.fetch('db_pass', 'admin'), 'VAL:db_pass');\nassertEq(client.fetch('api_key', 'ops'), 'VAL:api_key');\n",
           "python": "\nloads = [0]\ndef make_vault():\n    loads[0] += 1\n    return sub.RealSecretVault()\nclient = sub.VaultClient(sub.VaultProxy(make_vault))\nassertEq(client.fetch(\"db_pass\", \"guest\"), \"ACCESS_DENIED\")\nassertEq(client.fetch(\"db_pass\", \"admin\"), \"VAL:db_pass\")\nassertEq(client.fetch(\"api_key\", \"ops\"), \"VAL:api_key\")\n"
         },
-        "title": "Phase A: Functional Parity",
+        "title": {
+          "en": "Phase A: Functional Parity",
+          "vi": "Phase A: Tương đương chức năng"
+        },
         "totalCount": 3
       },
       "phaseB": {
-        "description": "Zero loads on proxy construction or denied read; exactly 1 load across multiple valid reads.",
+        "description": {
+          "en": "Zero loads on proxy construction or denied read; exactly 1 load across multiple valid reads.",
+          "vi": "Không nạp khi dựng proxy hoặc bị từ chối; đúng 1 lần nạp qua nhiều lần đọc hợp lệ."
+        },
         "driver": {
           "cpp": {
             "body": "\nint loads = 0;\nauto proxy = std::make_shared<VaultProxy>([&]() { loads++; return std::make_shared<RealSecretVault>(); });\nassertEq(loads, 0);\nassertEq(proxy->readSecret(\"k1\", \"guest\"), std::string(\"ACCESS_DENIED\"));\nassertEq(loads, 0);\nproxy->readSecret(\"k1\", \"admin\");\nproxy->readSecret(\"k2\", \"ops\");\nassertEq(loads, 1);\n"
@@ -36,11 +51,17 @@
           "javascript": "\nlet loads = 0;\nconst proxy = new sub.VaultProxy(() => { loads++; return new sub.RealSecretVault(); });\nassertEq(loads, 0);\nassertEq(proxy.readSecret('k1', 'guest'), 'ACCESS_DENIED');\nassertEq(loads, 0);\nproxy.readSecret('k1', 'admin');\nproxy.readSecret('k2', 'ops');\nassertEq(loads, 1);\n",
           "python": "\nloads = [0]\ndef make_vault():\n    loads[0] += 1\n    return sub.RealSecretVault()\nproxy = sub.VaultProxy(make_vault)\nassertEq(loads[0], 0)\nassertEq(proxy.readSecret(\"k1\", \"guest\"), \"ACCESS_DENIED\")\nassertEq(loads[0], 0)\nproxy.readSecret(\"k1\", \"admin\")\nproxy.readSecret(\"k2\", \"ops\")\nassertEq(loads[0], 1)\n"
         },
-        "title": "Phase B: Lazy Initialization & Single-Load Spy Invariant",
+        "title": {
+          "en": "Phase B: Lazy Initialization & Single-Load Spy Invariant",
+          "vi": "Phase B: Bất biến khởi tạo lười & nạp một lần"
+        },
         "totalCount": 3
       },
       "phaseC": {
-        "description": "Injects a custom SpySecretVault into VaultProxy and VaultClient.",
+        "description": {
+          "en": "Injects a custom SpySecretVault into VaultProxy and VaultClient.",
+          "vi": "Tiêm SpySecretVault tùy chỉnh vào VaultProxy và VaultClient."
+        },
         "harness": {
           "cpp": {
             "body": "\nauto spy = std::make_shared<SpySecretVault>();\nauto proxy = std::make_shared<VaultProxy>([&]() { return spy; });\nVaultClient client(proxy);\nassertEq(client.fetch(\"tok\", \"admin\"), std::string(\"SPY:tok\"));\nassertEq(spy->calls, 1);\n",
@@ -53,7 +74,10 @@
           "javascript": "\nclass SpySecretVault extends sub.SecretVault {\n    constructor() { super(); this.calls = 0; }\n    readSecret(key) { this.calls++; return `SPY:${key}`; }\n}\nconst spy = new SpySecretVault();\nconst client = new sub.VaultClient(new sub.VaultProxy(() => spy));\nassertEq(client.fetch('tok', 'admin'), 'SPY:tok');\nassertEq(spy.calls, 1);\n",
           "python": "\nclass SpySecretVault(sub.SecretVault):\n    def __init__(self): self.calls = 0\n    def readSecret(self, key, role):\n        self.calls += 1\n        return f\"SPY:{key}\"\n\nspy = SpySecretVault()\nclient = sub.VaultClient(sub.VaultProxy(lambda: spy))\nassertEq(client.fetch(\"tok\", \"admin\"), \"SPY:tok\")\nassertEq(spy.calls, 1)\n"
         },
-        "title": "Phase C: OCP SpySecretVault Probe",
+        "title": {
+          "en": "Phase C: OCP SpySecretVault Probe",
+          "vi": "Phase C: Kiểm tra SpySecretVault (OCP)"
+        },
         "totalCount": 2
       }
     },
@@ -141,13 +165,25 @@
     ],
     "tradeoffs": {
       "cons": [
-        "Adds proxy wrapper lifecycle to wire"
+        {
+          "en": "Adds proxy wrapper lifecycle to wire",
+          "vi": "Thêm vòng đời lớp bọc proxy cần nối dây"
+        }
       ],
       "pros": [
-        "Defers expensive vault initialization until first authorized access",
-        "Enforces RBAC transparently behind SecretVault"
+        {
+          "en": "Defers expensive vault initialization until first authorized access",
+          "vi": "Trì hoãn khởi tạo vault đắt đỏ đến lần truy cập được phép đầu tiên"
+        },
+        {
+          "en": "Enforces RBAC transparently behind SecretVault",
+          "vi": "Thực thi RBAC trong suốt phía sau SecretVault"
+        }
       ],
-      "whenToUse": "When controlling access or deferring heavy resource creation transparently behind the same interface."
+      "whenToUse": {
+        "en": "When controlling access or deferring heavy resource creation transparently behind the same interface.",
+        "vi": "Khi cần kiểm soát truy cập hoặc trì hoãn việc tạo tài nguyên nặng một cách trong suốt sau cùng interface."
+      }
     },
     "umlGraph": {
       "edges": [

@@ -2,15 +2,24 @@
   "contractVersion": 1,
   "designPattern": {
     "antiPattern": {
-      "name": "Command Dispatch Switch & Stale Redo Stack",
-      "smell": "History switches on op strings instead of polymorphic Command objects"
+      "name": {
+        "en": "Command Dispatch Switch & Stale Redo Stack",
+        "vi": "Switch điều phối lệnh & redo stack cũ"
+      },
+      "smell": {
+        "en": "History switches on op strings instead of polymorphic Command objects",
+        "vi": "History rẽ nhánh theo chuỗi thao tác thay vì đối tượng Command đa hình"
+      }
     },
     "patternFamily": "behavioral",
     "patternId": "command-transactional-editor",
     "patternName": "Command",
     "phases": {
       "phaseA": {
-        "description": "Append, Replace, Undo, and Redo produce exact document states.",
+        "description": {
+          "en": "Append, Replace, Undo, and Redo produce exact document states.",
+          "vi": "Append, Replace, Undo và Redo tạo đúng trạng thái tài liệu."
+        },
         "driver": {
           "cpp": {
             "body": "\nauto doc = std::make_shared<TextDocument>();\nCommandHistory hist;\nhist.run(std::make_shared<AppendCommand>(doc, \"hi\"));\nhist.run(std::make_shared<AppendCommand>(doc, \"!\"));\nassertEq(doc->content(), std::string(\"hi!\"));\ncheck(hist.undo());\nassertEq(doc->content(), std::string(\"hi\"));\ncheck(hist.redo());\nassertEq(doc->content(), std::string(\"hi!\"));\n"
@@ -21,11 +30,17 @@
           "javascript": "\nconst doc = new sub.TextDocument();\nconst hist = new sub.CommandHistory();\nhist.run(new sub.AppendCommand(doc, 'hi'));\nhist.run(new sub.AppendCommand(doc, '!'));\nassertEq(doc.content(), 'hi!');\ncheck(hist.undo());\nassertEq(doc.content(), 'hi');\ncheck(hist.redo());\nassertEq(doc.content(), 'hi!');\n",
           "python": "\ndoc = sub.TextDocument()\nhist = sub.CommandHistory()\nhist.run(sub.AppendCommand(doc, \"hi\"))\nhist.run(sub.AppendCommand(doc, \"!\"))\nassertEq(doc.content(), \"hi!\")\ncheck(hist.undo())\nassertEq(doc.content(), \"hi\")\ncheck(hist.redo())\nassertEq(doc.content(), \"hi!\")\n"
         },
-        "title": "Phase A: Functional Parity",
+        "title": {
+          "en": "Phase A: Functional Parity",
+          "vi": "Phase A: Tương đương chức năng"
+        },
         "totalCount": 4
       },
       "phaseB": {
-        "description": "Running a new command after undo clears redo stack; empty undo/redo return false.",
+        "description": {
+          "en": "Running a new command after undo clears redo stack; empty undo/redo return false.",
+          "vi": "Chạy lệnh mới sau undo xóa redo stack; undo/redo khi rỗng trả false."
+        },
         "driver": {
           "cpp": {
             "body": "\nauto doc = std::make_shared<TextDocument>();\nCommandHistory hist;\ncheck(!hist.undo());\nhist.run(std::make_shared<AppendCommand>(doc, \"A\"));\nhist.run(std::make_shared<ReplaceCommand>(doc, \"B\"));\ncheck(hist.undo());\nassertEq(doc->content(), std::string(\"A\"));\nhist.run(std::make_shared<AppendCommand>(doc, \"C\"));\ncheck(!hist.redo());\nassertEq(doc->content(), std::string(\"AC\"));\n"
@@ -36,11 +51,17 @@
           "javascript": "\nconst doc = new sub.TextDocument();\nconst hist = new sub.CommandHistory();\ncheck(!hist.undo());\nhist.run(new sub.AppendCommand(doc, 'A'));\nhist.run(new sub.ReplaceCommand(doc, 'B'));\ncheck(hist.undo());\nassertEq(doc.content(), 'A');\nhist.run(new sub.AppendCommand(doc, 'C'));\ncheck(!hist.redo());\nassertEq(doc.content(), 'AC');\n",
           "python": "\ndoc = sub.TextDocument()\nhist = sub.CommandHistory()\ncheck(not hist.undo())\nhist.run(sub.AppendCommand(doc, \"A\"))\nhist.run(sub.ReplaceCommand(doc, \"B\"))\ncheck(hist.undo())\nassertEq(doc.content(), \"A\")\nhist.run(sub.AppendCommand(doc, \"C\"))\ncheck(not hist.redo())\nassertEq(doc.content(), \"AC\")\n"
         },
-        "title": "Phase B: Redo Invalidation & Underflow Invariant",
+        "title": {
+          "en": "Phase B: Redo Invalidation & Underflow Invariant",
+          "vi": "Phase B: Bất biến vô hiệu redo & underflow"
+        },
         "totalCount": 4
       },
       "phaseC": {
-        "description": "Runs a brand-new UppercaseCommand through CommandHistory with undo and redo.",
+        "description": {
+          "en": "Runs a brand-new UppercaseCommand through CommandHistory with undo and redo.",
+          "vi": "Chạy UppercaseCommand mới qua CommandHistory với undo và redo."
+        },
         "harness": {
           "cpp": {
             "body": "\nauto doc = std::make_shared<TextDocument>();\nCommandHistory hist;\nhist.run(std::make_shared<AppendCommand>(doc, \"hello\"));\nhist.run(std::make_shared<UppercaseCommand>(doc));\nassertEq(doc->content(), std::string(\"HELLO\"));\ncheck(hist.undo());\nassertEq(doc->content(), std::string(\"hello\"));\ncheck(hist.redo() && doc->content() == \"HELLO\");\n",
@@ -53,7 +74,10 @@
           "javascript": "\nclass UppercaseCommand extends sub.EditorCommand {\n    constructor(doc) { super(); this._doc = doc; this._prev = ''; }\n    execute() { this._prev = this._doc.content(); this._doc.setContent(this._prev.toUpperCase()); }\n    undo() { this._doc.setContent(this._prev); }\n}\nconst doc = new sub.TextDocument();\nconst hist = new sub.CommandHistory();\nhist.run(new sub.AppendCommand(doc, 'hello'));\nhist.run(new UppercaseCommand(doc));\nassertEq(doc.content(), 'HELLO');\ncheck(hist.undo());\nassertEq(doc.content(), 'hello');\ncheck(hist.redo() && doc.content() === 'HELLO');\n",
           "python": "\nclass UppercaseCommand(sub.EditorCommand):\n    def __init__(self, doc):\n        self._doc = doc\n        self._prev = \"\"\n    def execute(self):\n        self._prev = self._doc.content()\n        self._doc.setContent(self._prev.upper())\n    def undo(self):\n        self._doc.setContent(self._prev)\n\ndoc = sub.TextDocument()\nhist = sub.CommandHistory()\nhist.run(sub.AppendCommand(doc, \"hello\"))\nhist.run(UppercaseCommand(doc))\nassertEq(doc.content(), \"HELLO\")\ncheck(hist.undo())\nassertEq(doc.content(), \"hello\")\ncheck(hist.redo() and doc.content() == \"HELLO\")\n"
         },
-        "title": "Phase C: OCP UppercaseCommand Probe",
+        "title": {
+          "en": "Phase C: OCP UppercaseCommand Probe",
+          "vi": "Phase C: Kiểm tra UppercaseCommand (OCP)"
+        },
         "totalCount": 3
       }
     },
@@ -165,13 +189,25 @@
     ],
     "tradeoffs": {
       "cons": [
-        "Each action requires a command class"
+        {
+          "en": "Each action requires a command class",
+          "vi": "Mỗi hành động cần một lớp command"
+        }
       ],
       "pros": [
-        "Supports transactional undo/redo and macro queuing",
-        "Invoker is completely decoupled from concrete edits"
+        {
+          "en": "Supports transactional undo/redo and macro queuing",
+          "vi": "Hỗ trợ undo/redo giao dịch và xếp hàng macro"
+        },
+        {
+          "en": "Invoker is completely decoupled from concrete edits",
+          "vi": "Invoker tách hoàn toàn khỏi thao tác sửa cụ thể"
+        }
       ],
-      "whenToUse": "When operations must be queued, logged, or undone/redone cleanly."
+      "whenToUse": {
+        "en": "When operations must be queued, logged, or undone/redone cleanly.",
+        "vi": "Khi thao tác cần được xếp hàng, ghi log hoặc hoàn tác/làm lại sạch sẽ."
+      }
     },
     "umlGraph": {
       "edges": [

@@ -8,6 +8,7 @@ import {
     stringifyJson,
     customInputDraftKey,
     customRunInput,
+    writeDraft,
 } from '../../core/state/state.mjs';
 
 import {
@@ -415,11 +416,10 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             if (!key) return;
             const value = clientState.editor.getValue();
             if (value === lastSavedSource) return;
-            try {
-                localStorage.setItem(key, value);
+            if (writeDraft(key, value)) {
                 lastSavedSource = value;
                 draftStatusState = 'saved';
-            } catch {
+            } else {
                 draftStatusState = 'unavailable';
             }
             applyDraftStatus();
@@ -442,7 +442,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             customInputTimer = null;
             if (clientState.sessionInvalid || clientState.suppressDraftWrite) return;
             const key = customInputDraftKey(clientState.session, problem, runtime);
-            if (key) storage.set(key, customInput.value);
+            if (key) writeDraft(key, customInput.value);
         }
 
         let sdWorkbench = null;

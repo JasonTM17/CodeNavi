@@ -2,15 +2,24 @@
   "contractVersion": 1,
   "designPattern": {
     "antiPattern": {
-      "name": "Discriminated Union Tree Walk",
-      "smell": "Calculator switches on leaf vs composite tag"
+      "name": {
+        "en": "Discriminated Union Tree Walk",
+        "vi": "Duyệt cây bằng tag phân biệt"
+      },
+      "smell": {
+        "en": "Calculator switches on leaf vs composite tag",
+        "vi": "Calculator rẽ nhánh theo tag lá hay composite"
+      }
     },
     "patternFamily": "structural",
     "patternId": "composite-org-permissions",
     "patternName": "Composite",
     "phases": {
       "phaseA": {
-        "description": "Computes 3-level nested budgets and recursive permissions.",
+        "description": {
+          "en": "Computes 3-level nested budgets and recursive permissions.",
+          "vi": "Tính ngân sách lồng 3 cấp và quyền đệ quy."
+        },
         "driver": {
           "cpp": {
             "body": "\nauto eng = std::make_shared<DepartmentComposite>(\"Eng\");\nauto platform = std::make_shared<DepartmentComposite>(\"Platform\");\nauto alice = std::make_shared<EmployeeLeaf>(\"Alice\", 2000, std::vector<std::string>{\"deploy\"});\nauto bob = std::make_shared<EmployeeLeaf>(\"Bob\", 1500, std::vector<std::string>{\"read\"});\nplatform->add(alice);\neng->add(platform);\neng->add(bob);\nassertEq(eng->totalBudget(), 3500);\ncheck(eng->hasPermission(\"deploy\"));\ncheck(!eng->hasPermission(\"admin\"));\n"
@@ -21,11 +30,17 @@
           "javascript": "\nconst eng = new sub.DepartmentComposite('Eng');\nconst platform = new sub.DepartmentComposite('Platform');\nconst alice = new sub.EmployeeLeaf('Alice', 2000, ['deploy']);\nconst bob = new sub.EmployeeLeaf('Bob', 1500, ['read']);\nplatform.add(alice);\neng.add(platform);\neng.add(bob);\nassertEq(eng.totalBudget(), 3500);\ncheck(eng.hasPermission('deploy'));\ncheck(!eng.hasPermission('admin'));\n",
           "python": "\neng = sub.DepartmentComposite(\"Eng\")\nplatform = sub.DepartmentComposite(\"Platform\")\nalice = sub.EmployeeLeaf(\"Alice\", 2000, [\"deploy\"])\nbob = sub.EmployeeLeaf(\"Bob\", 1500, [\"read\"])\nplatform.add(alice)\neng.add(platform)\neng.add(bob)\nassertEq(eng.totalBudget(), 3500)\ncheck(eng.hasPermission(\"deploy\"))\ncheck(not eng.hasPermission(\"admin\"))\n"
         },
-        "title": "Phase A: Functional Parity",
+        "title": {
+          "en": "Phase A: Functional Parity",
+          "vi": "Phase A: Tương đương chức năng"
+        },
         "totalCount": 3
       },
       "phaseB": {
-        "description": "Empty composite returns 0/false and remove() updates aggregates immediately.",
+        "description": {
+          "en": "Empty composite returns 0/false and remove() updates aggregates immediately.",
+          "vi": "Composite rỗng trả 0/false và remove() cập nhật tổng hợp ngay lập tức."
+        },
         "driver": {
           "cpp": {
             "body": "\nauto dept = std::make_shared<DepartmentComposite>(\"Temp\");\nassertEq(dept->totalBudget(), 0);\nauto e = std::make_shared<EmployeeLeaf>(\"Eve\", 900, std::vector<std::string>{\"audit\"});\ndept->add(e);\nassertEq(dept->totalBudget(), 900);\ndept->remove(e);\nassertEq(dept->totalBudget(), 0);\n"
@@ -36,11 +51,17 @@
           "javascript": "\nconst dept = new sub.DepartmentComposite('Temp');\nassertEq(dept.totalBudget(), 0);\nconst e = new sub.EmployeeLeaf('Eve', 900, ['audit']);\ndept.add(e);\nassertEq(dept.totalBudget(), 900);\ndept.remove(e);\nassertEq(dept.totalBudget(), 0);\n",
           "python": "\ndept = sub.DepartmentComposite(\"Temp\")\nassertEq(dept.totalBudget(), 0)\ne = sub.EmployeeLeaf(\"Eve\", 900, [\"audit\"])\ndept.add(e)\nassertEq(dept.totalBudget(), 900)\ndept.remove(e)\nassertEq(dept.totalBudget(), 0)\n"
         },
-        "title": "Phase B: Empty Composite & Dynamic Removal Invariant",
+        "title": {
+          "en": "Phase B: Empty Composite & Dynamic Removal Invariant",
+          "vi": "Phase B: Bất biến composite rỗng & xóa động"
+        },
         "totalCount": 3
       },
       "phaseC": {
-        "description": "Adds a brand-new ContractorNode implementing OrgNode into DepartmentComposite.",
+        "description": {
+          "en": "Adds a brand-new ContractorNode implementing OrgNode into DepartmentComposite.",
+          "vi": "Thêm ContractorNode mới cài OrgNode vào DepartmentComposite."
+        },
         "harness": {
           "cpp": {
             "body": "\nauto root = std::make_shared<DepartmentComposite>(\"Root\");\nroot->add(std::make_shared<EmployeeLeaf>(\"A\", 1000, std::vector<std::string>{\"read\"}));\nroot->add(std::make_shared<ContractorNode>(750));\nassertEq(root->totalBudget(), 1750);\ncheck(root->hasPermission(\"contractor\"));\n",
@@ -53,7 +74,10 @@
           "javascript": "\nclass ContractorNode extends sub.OrgNode {\n    constructor(fee) { super(); this._fee = fee; }\n    totalBudget() { return this._fee; }\n    hasPermission(perm) { return perm === 'contractor'; }\n}\nconst root = new sub.DepartmentComposite('Root');\nroot.add(new sub.EmployeeLeaf('A', 1000, ['read']));\nroot.add(new ContractorNode(750));\nassertEq(root.totalBudget(), 1750);\ncheck(root.hasPermission('contractor'));\n",
           "python": "\nclass ContractorNode(sub.OrgNode):\n    def __init__(self, fee): self._fee = fee\n    def totalBudget(self): return self._fee\n    def hasPermission(self, perm): return perm == \"contractor\"\n\nroot = sub.DepartmentComposite(\"Root\")\nroot.add(sub.EmployeeLeaf(\"A\", 1000, [\"read\"]))\nroot.add(ContractorNode(750))\nassertEq(root.totalBudget(), 1750)\ncheck(root.hasPermission(\"contractor\"))\n"
         },
-        "title": "Phase C: OCP ContractorNode Probe",
+        "title": {
+          "en": "Phase C: OCP ContractorNode Probe",
+          "vi": "Phase C: Kiểm tra ContractorNode (OCP)"
+        },
         "totalCount": 2
       }
     },
@@ -136,13 +160,25 @@
     ],
     "tradeoffs": {
       "cons": [
-        "Harder to restrict specific child types at compile time"
+        {
+          "en": "Harder to restrict specific child types at compile time",
+          "vi": "Khó hạn chế loại nút con cụ thể tại thời điểm biên dịch"
+        }
       ],
       "pros": [
-        "Uniform treatment of leaves and nested departments",
-        "Zero type-switching when adding new node types"
+        {
+          "en": "Uniform treatment of leaves and nested departments",
+          "vi": "Đối xử đồng nhất lá và phòng ban lồng nhau"
+        },
+        {
+          "en": "Zero type-switching when adding new node types",
+          "vi": "Không cần rẽ nhánh theo loại khi thêm kiểu nút mới"
+        }
       ],
-      "whenToUse": "When modeling recursive part-whole hierarchies with uniform operations."
+      "whenToUse": {
+        "en": "When modeling recursive part-whole hierarchies with uniform operations.",
+        "vi": "Khi mô hình hóa phân cấp bộ phận lồng nhau với thao tác đồng nhất."
+      }
     },
     "umlGraph": {
       "edges": [

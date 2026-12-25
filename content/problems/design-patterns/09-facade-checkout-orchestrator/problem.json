@@ -2,15 +2,24 @@
   "contractVersion": 1,
   "designPattern": {
     "antiPattern": {
-      "name": "Subsystem Sprawl in Controller",
-      "smell": "StorefrontController directly constructs and orchestrates 3 subsystems"
+      "name": {
+        "en": "Subsystem Sprawl in Controller",
+        "vi": "Hệ thống con phân tán trong controller"
+      },
+      "smell": {
+        "en": "StorefrontController directly constructs and orchestrates 3 subsystems",
+        "vi": "StorefrontController trực tiếp dựng và điều phối 3 hệ thống con"
+      }
     },
     "patternFamily": "structural",
     "patternId": "facade-checkout-orchestrator",
     "patternName": "Facade",
     "phases": {
       "phaseA": {
-        "description": "Happy path and out-of-stock handling work end to end.",
+        "description": {
+          "en": "Happy path and out-of-stock handling work end to end.",
+          "vi": "Luồng thành công và xử lý hết hàng hoạt động end-to-end."
+        },
         "driver": {
           "cpp": {
             "body": "\nauto inv = std::make_shared<DefaultInventoryService>(5);\nauto pay = std::make_shared<DefaultPaymentGateway>();\nauto ship = std::make_shared<DefaultShippingLabeler>();\nauto facade = std::make_shared<CheckoutFacade>(inv, pay, ship);\nStorefrontController ctrl(facade);\nassertEq(ctrl.submit(\"book\", 2, 1000, \"ok\"), std::string(\"CONFIRMED:LBL-book-2\"));\nassertEq(ctrl.submit(\"book\", 10, 1000, \"ok\"), std::string(\"OUT_OF_STOCK\"));\n"
@@ -21,11 +30,17 @@
           "javascript": "\nconst inv = new sub.DefaultInventoryService(5);\nconst pay = new sub.DefaultPaymentGateway();\nconst ship = new sub.DefaultShippingLabeler();\nconst ctrl = new sub.StorefrontController(new sub.CheckoutFacade(inv, pay, ship));\nassertEq(ctrl.submit('book', 2, 1000, 'ok'), 'CONFIRMED:LBL-book-2');\nassertEq(ctrl.submit('book', 10, 1000, 'ok'), 'OUT_OF_STOCK');\n",
           "python": "\ninv = sub.DefaultInventoryService(5)\npay = sub.DefaultPaymentGateway()\nship = sub.DefaultShippingLabeler()\nctrl = sub.StorefrontController(sub.CheckoutFacade(inv, pay, ship))\nassertEq(ctrl.submit(\"book\", 2, 1000, \"ok\"), \"CONFIRMED:LBL-book-2\")\nassertEq(ctrl.submit(\"book\", 10, 1000, \"ok\"), \"OUT_OF_STOCK\")\n"
         },
-        "title": "Phase A: Functional Parity",
+        "title": {
+          "en": "Phase A: Functional Parity",
+          "vi": "Phase A: Tương đương chức năng"
+        },
         "totalCount": 2
       },
       "phaseB": {
-        "description": "Payment failure releases reserved stock and never creates a shipping label.",
+        "description": {
+          "en": "Payment failure releases reserved stock and never creates a shipping label.",
+          "vi": "Thanh toán thất bại giải phóng hàng đã giữ và không tạo nhãn vận chuyển."
+        },
         "driver": {
           "cpp": {
             "body": "\nauto inv = std::make_shared<DefaultInventoryService>(4);\nauto pay = std::make_shared<DefaultPaymentGateway>();\nauto ship = std::make_shared<DefaultShippingLabeler>();\nCheckoutFacade facade(inv, pay, ship);\nassertEq(facade.placeOrder(\"book\", 3, 500, \"DECLINE\"), std::string(\"PAYMENT_FAILED\"));\nassertEq(inv->available(), 4);\nassertEq(ship->labelCount(), 0);\n"
@@ -36,11 +51,17 @@
           "javascript": "\nconst inv = new sub.DefaultInventoryService(4);\nconst pay = new sub.DefaultPaymentGateway();\nconst ship = new sub.DefaultShippingLabeler();\nconst facade = new sub.CheckoutFacade(inv, pay, ship);\nassertEq(facade.placeOrder('book', 3, 500, 'DECLINE'), 'PAYMENT_FAILED');\nassertEq(inv.available(), 4);\nassertEq(ship.labelCount(), 0);\n",
           "python": "\ninv = sub.DefaultInventoryService(4)\npay = sub.DefaultPaymentGateway()\nship = sub.DefaultShippingLabeler()\nfacade = sub.CheckoutFacade(inv, pay, ship)\nassertEq(facade.placeOrder(\"book\", 3, 500, \"DECLINE\"), \"PAYMENT_FAILED\")\nassertEq(inv.available(), 4)\nassertEq(ship.labelCount(), 0)\n"
         },
-        "title": "Phase B: Compensating Rollback Invariant",
+        "title": {
+          "en": "Phase B: Compensating Rollback Invariant",
+          "vi": "Phase B: Bất biến rollback bù trừ"
+        },
         "totalCount": 3
       },
       "phaseC": {
-        "description": "Injects custom ShippingLabeler/PaymentGateway mocks into CheckoutFacade.",
+        "description": {
+          "en": "Injects custom ShippingLabeler/PaymentGateway mocks into CheckoutFacade.",
+          "vi": "Tiêm ShippingLabeler/PaymentGateway giả lập vào CheckoutFacade."
+        },
         "harness": {
           "cpp": {
             "body": "\nauto inv = std::make_shared<DefaultInventoryService>(5);\nauto pay = std::make_shared<DefaultPaymentGateway>();\nauto ship = std::make_shared<ExpressShippingLabeler>();\nStorefrontController ctrl(std::make_shared<CheckoutFacade>(inv, pay, ship));\nassertEq(ctrl.submit(\"pen\", 2, 100, \"ok\"), std::string(\"CONFIRMED:EXP-pen-2\"));\nassertEq(inv->available(), 3);\n",
@@ -53,7 +74,10 @@
           "javascript": "\nclass ExpressShippingLabeler extends sub.ShippingLabeler {\n    createLabel(sku, qty) { return `EXP-${sku}-${qty}`; }\n}\nconst inv = new sub.DefaultInventoryService(5);\nconst pay = new sub.DefaultPaymentGateway();\nconst ctrl = new sub.StorefrontController(new sub.CheckoutFacade(inv, pay, new ExpressShippingLabeler()));\nassertEq(ctrl.submit('pen', 2, 100, 'ok'), 'CONFIRMED:EXP-pen-2');\nassertEq(inv.available(), 3);\n",
           "python": "\nclass ExpressShippingLabeler(sub.ShippingLabeler):\n    def createLabel(self, sku, qty): return f\"EXP-{sku}-{qty}\"\n\ninv = sub.DefaultInventoryService(5)\npay = sub.DefaultPaymentGateway()\nctrl = sub.StorefrontController(sub.CheckoutFacade(inv, pay, ExpressShippingLabeler()))\nassertEq(ctrl.submit(\"pen\", 2, 100, \"ok\"), \"CONFIRMED:EXP-pen-2\")\nassertEq(inv.available(), 3)\n"
         },
-        "title": "Phase C: OCP Custom Subsystem Injection Probe",
+        "title": {
+          "en": "Phase C: OCP Custom Subsystem Injection Probe",
+          "vi": "Phase C: Kiểm tra tiêm hệ thống con tùy chỉnh (OCP)"
+        },
         "totalCount": 2
       }
     },
@@ -145,13 +169,25 @@
     ],
     "tradeoffs": {
       "cons": [
-        "Can grow into a god-object if not kept focused on one workflow"
+        {
+          "en": "Can grow into a god-object if not kept focused on one workflow",
+          "vi": "Có thể phình thành god-object nếu không bám sát một quy trình"
+        }
       ],
       "pros": [
-        "Simplifies controller API and centralizes rollback policy",
-        "Hides subsystem sequencing"
+        {
+          "en": "Simplifies controller API and centralizes rollback policy",
+          "vi": "Đơn giản hóa API controller và tập trung chính sách rollback"
+        },
+        {
+          "en": "Hides subsystem sequencing",
+          "vi": "Ẩn thứ tự gọi các hệ thống con"
+        }
       ],
-      "whenToUse": "When clients need a simple, transactionally coordinated entry point over multiple subsystems."
+      "whenToUse": {
+        "en": "When clients need a simple, transactionally coordinated entry point over multiple subsystems.",
+        "vi": "Khi client cần một điểm vào đơn giản, phối hợp giao dịch trên nhiều hệ thống con."
+      }
     },
     "umlGraph": {
       "edges": [

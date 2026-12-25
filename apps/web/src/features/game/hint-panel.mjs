@@ -71,8 +71,8 @@ function patternLines(dp, locale, detailed, lines) {
         lines.push(`### ${tgFor(locale, 'game.hint.phases')}`, '');
         for (const [key, phase] of phases) {
             if (!phase || typeof phase !== 'object' || phase.hidden === true) continue;
-            const title = String(phase.title || key);
-            const description = typeof phase.description === 'string' ? phase.description.trim() : '';
+            const title = localizedText(phase.title, locale) || key;
+            const description = localizedText(phase.description, locale);
             lines.push(`- **${title}**${description ? ` — ${description}` : ''}`);
         }
         lines.push('');
@@ -80,7 +80,7 @@ function patternLines(dp, locale, detailed, lines) {
         lines.push(`### ${tgFor(locale, 'game.hint.phases')}`, '');
         for (const [key, phase] of phases) {
             if (!phase || typeof phase !== 'object' || phase.hidden === true) continue;
-            lines.push(`- **${String(phase.title || key)}**`);
+            lines.push(`- **${localizedText(phase.title, locale) || key}**`);
         }
         lines.push('');
     } else if (detailed) {

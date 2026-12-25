@@ -2,15 +2,24 @@
   "contractVersion": 1,
   "designPattern": {
     "antiPattern": {
-      "name": "Nested Guard Pyramid",
-      "smell": "Fixed procedural if/else block prevents dynamic reordering or short-circuiting"
+      "name": {
+        "en": "Nested Guard Pyramid",
+        "vi": "Kim tự tháp kiểm tra lồng nhau"
+      },
+      "smell": {
+        "en": "Fixed procedural if/else block prevents dynamic reordering or short-circuiting",
+        "vi": "Khối if/else thủ tục cố định không cho phép đổi thứ tự động hoặc dừng sớm"
+      }
     },
     "patternFamily": "behavioral",
     "patternId": "chain-middleware-guard",
     "patternName": "Chain of Responsibility",
     "phases": {
       "phaseA": {
-        "description": "Chain validates auth, rate limit, and role in sequence.",
+        "description": {
+          "en": "Chain validates auth, rate limit, and role in sequence.",
+          "vi": "Chuỗi kiểm tra auth, rate limit và vai trò theo đúng thứ tự."
+        },
         "driver": {
           "cpp": {
             "body": "\nauto auth = std::make_shared<AuthMiddleware>();\nauto rate = std::make_shared<RateLimitMiddleware>(5);\nauto role = std::make_shared<RoleGuardMiddleware>(\"admin\");\nauth->setNext(rate)->setNext(role);\nassertEq(auth->handle(RequestContext{\"tok\", \"admin\", 2}), std::string(\"OK\"));\nassertEq(auth->handle(RequestContext{\"\", \"admin\", 2}), std::string(\"ERR_AUTH\"));\nassertEq(auth->handle(RequestContext{\"tok\", \"admin\", 9}), std::string(\"ERR_RATE\"));\nassertEq(auth->handle(RequestContext{\"tok\", \"user\", 2}), std::string(\"ERR_FORBIDDEN\"));\n"
@@ -21,11 +30,17 @@
           "javascript": "\nconst auth = new sub.AuthMiddleware();\nauth.setNext(new sub.RateLimitMiddleware(5)).setNext(new sub.RoleGuardMiddleware('admin'));\nassertEq(auth.handle(new sub.RequestContext('tok', 'admin', 2)), 'OK');\nassertEq(auth.handle(new sub.RequestContext('', 'admin', 2)), 'ERR_AUTH');\nassertEq(auth.handle(new sub.RequestContext('tok', 'admin', 9)), 'ERR_RATE');\nassertEq(auth.handle(new sub.RequestContext('tok', 'user', 2)), 'ERR_FORBIDDEN');\n",
           "python": "\nauth = sub.AuthMiddleware()\nauth.setNext(sub.RateLimitMiddleware(5)).setNext(sub.RoleGuardMiddleware(\"admin\"))\nassertEq(auth.handle(sub.RequestContext(\"tok\", \"admin\", 2)), \"OK\")\nassertEq(auth.handle(sub.RequestContext(\"\", \"admin\", 2)), \"ERR_AUTH\")\nassertEq(auth.handle(sub.RequestContext(\"tok\", \"admin\", 9)), \"ERR_RATE\")\nassertEq(auth.handle(sub.RequestContext(\"tok\", \"user\", 2)), \"ERR_FORBIDDEN\")\n"
         },
-        "title": "Phase A: Functional Parity",
+        "title": {
+          "en": "Phase A: Functional Parity",
+          "vi": "Phase A: Tương đương chức năng"
+        },
         "totalCount": 4
       },
       "phaseB": {
-        "description": "Rejected requests short-circuit downstream handlers; reordered chain changes precedence.",
+        "description": {
+          "en": "Rejected requests short-circuit downstream handlers; reordered chain changes precedence.",
+          "vi": "Request bị từ chối dừng các handler phía sau; đổi thứ tự làm đổi độ ưu tiên."
+        },
         "driver": {
           "cpp": {
             "body": "\nauto role = std::make_shared<RoleGuardMiddleware>(\"admin\");\nauto auth = std::make_shared<AuthMiddleware>();\nrole->setNext(auth);\nassertEq(role->handle(RequestContext{\"\", \"user\", 1}), std::string(\"ERR_FORBIDDEN\"));\nauto auth2 = std::make_shared<AuthMiddleware>();\nauth2->setNext(std::make_shared<RoleGuardMiddleware>(\"admin\"));\nassertEq(auth2->handle(RequestContext{\"\", \"user\", 1}), std::string(\"ERR_AUTH\"));\n"
@@ -36,11 +51,17 @@
           "javascript": "\nconst role = new sub.RoleGuardMiddleware('admin');\nrole.setNext(new sub.AuthMiddleware());\nassertEq(role.handle(new sub.RequestContext('', 'user', 1)), 'ERR_FORBIDDEN');\nconst auth2 = new sub.AuthMiddleware();\nauth2.setNext(new sub.RoleGuardMiddleware('admin'));\nassertEq(auth2.handle(new sub.RequestContext('', 'user', 1)), 'ERR_AUTH');\n",
           "python": "\nrole = sub.RoleGuardMiddleware(\"admin\")\nrole.setNext(sub.AuthMiddleware())\nassertEq(role.handle(sub.RequestContext(\"\", \"user\", 1)), \"ERR_FORBIDDEN\")\nauth2 = sub.AuthMiddleware()\nauth2.setNext(sub.RoleGuardMiddleware(\"admin\"))\nassertEq(auth2.handle(sub.RequestContext(\"\", \"user\", 1)), \"ERR_AUTH\")\n"
         },
-        "title": "Phase B: Short-Circuit & Reordering Invariant",
+        "title": {
+          "en": "Phase B: Short-Circuit & Reordering Invariant",
+          "vi": "Phase B: Bất biến dừng sớm & đổi thứ tự"
+        },
         "totalCount": 2
       },
       "phaseC": {
-        "description": "Inserts a new AuditHeaderMiddleware into the chain and verifies short-circuiting.",
+        "description": {
+          "en": "Inserts a new AuditHeaderMiddleware into the chain and verifies short-circuiting.",
+          "vi": "Chèn AuditHeaderMiddleware mới vào chuỗi và kiểm tra dừng sớm."
+        },
         "harness": {
           "cpp": {
             "body": "\nauto auth = std::make_shared<AuthMiddleware>();\nauto audit = std::make_shared<AuditHeaderMiddleware>();\nauto role = std::make_shared<RoleGuardMiddleware>(\"admin\");\nauth->setNext(audit)->setNext(role);\nassertEq(auth->handle(RequestContext{\"\", \"admin\", 1}), std::string(\"ERR_AUTH\"));\nassertEq(audit->calls, 0);\nassertEq(auth->handle(RequestContext{\"tok\", \"admin\", 1}), std::string(\"OK\"));\nassertEq(audit->calls, 1);\n",
@@ -53,7 +74,10 @@
           "javascript": "\nclass AuditHeaderMiddleware extends sub.Middleware {\n    constructor() { super(); this.calls = 0; }\n    handle(ctx) { this.calls++; return super.handle(ctx); }\n}\nconst auth = new sub.AuthMiddleware();\nconst audit = new AuditHeaderMiddleware();\nauth.setNext(audit).setNext(new sub.RoleGuardMiddleware('admin'));\nassertEq(auth.handle(new sub.RequestContext('', 'admin', 1)), 'ERR_AUTH');\nassertEq(audit.calls, 0);\nassertEq(auth.handle(new sub.RequestContext('tok', 'admin', 1)), 'OK');\nassertEq(audit.calls, 1);\n",
           "python": "\nclass AuditHeaderMiddleware(sub.Middleware):\n    def __init__(self):\n        super().__init__()\n        self.calls = 0\n    def handle(self, ctx):\n        self.calls += 1\n        return super().handle(ctx)\n\nauth = sub.AuthMiddleware()\naudit = AuditHeaderMiddleware()\nauth.setNext(audit).setNext(sub.RoleGuardMiddleware(\"admin\"))\nassertEq(auth.handle(sub.RequestContext(\"\", \"admin\", 1)), \"ERR_AUTH\")\nassertEq(audit.calls, 0)\nassertEq(auth.handle(sub.RequestContext(\"tok\", \"admin\", 1)), \"OK\")\nassertEq(audit.calls, 1)\n"
         },
-        "title": "Phase C: OCP AuditHeaderMiddleware Probe",
+        "title": {
+          "en": "Phase C: OCP AuditHeaderMiddleware Probe",
+          "vi": "Phase C: Kiểm tra AuditHeaderMiddleware (OCP)"
+        },
         "totalCount": 3
       }
     },
@@ -140,13 +164,25 @@
     ],
     "tradeoffs": {
       "cons": [
-        "Request flow spans multiple handler objects"
+        {
+          "en": "Request flow spans multiple handler objects",
+          "vi": "Luồng request trải qua nhiều đối tượng handler"
+        }
       ],
       "pros": [
-        "Handlers can be dynamically reordered or inserted",
-        "Short-circuits immediately on rejection"
+        {
+          "en": "Handlers can be dynamically reordered or inserted",
+          "vi": "Có thể chèn hoặc đổi thứ tự handler động"
+        },
+        {
+          "en": "Short-circuits immediately on rejection",
+          "vi": "Dừng ngay lập tức khi bị từ chối"
+        }
       ],
-      "whenToUse": "When a request passes through an extensible, reorderable sequence of guards or processors."
+      "whenToUse": {
+        "en": "When a request passes through an extensible, reorderable sequence of guards or processors.",
+        "vi": "Khi request đi qua một chuỗi guard/bộ xử lý có thể mở rộng và sắp xếp lại."
+      }
     },
     "umlGraph": {
       "edges": [

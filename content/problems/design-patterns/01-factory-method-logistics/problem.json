@@ -2,11 +2,23 @@
   "contractVersion": 1,
   "designPattern": {
     "antiPattern": {
-      "name": "Monolithic Creator Switch",
-      "smell": "LogisticsCreator branches on string mode and instantiates concrete transports directly",
+      "name": {
+        "en": "Monolithic Creator Switch",
+        "vi": "Switch khởi tạo nguyên khối"
+      },
+      "smell": {
+        "en": "LogisticsCreator branches on string mode and instantiates concrete transports directly",
+        "vi": "LogisticsCreator rẽ nhánh theo chuỗi mode và khởi tạo trực tiếp các lớp vận tải cụ thể"
+      },
       "symptoms": [
-        "Violates Open/Closed Principle on new transport modes",
-        "Tight coupling to every concrete Transport"
+        {
+          "en": "Violates Open/Closed Principle on new transport modes",
+          "vi": "Vi phạm Nguyên lý Open/Closed khi thêm phương thức vận tải mới"
+        },
+        {
+          "en": "Tight coupling to every concrete Transport",
+          "vi": "Phụ thuộc chặt vào mọi lớp Transport cụ thể"
+        }
       ]
     },
     "patternFamily": "creational",
@@ -14,7 +26,10 @@
     "patternName": "Factory Method",
     "phases": {
       "phaseA": {
-        "description": "Road, Sea, and Air creators compute exact delivery quotes.",
+        "description": {
+          "en": "Road, Sea, and Air creators compute exact delivery quotes.",
+          "vi": "Các creator Road, Sea và Air tính đúng báo giá giao hàng."
+        },
         "driver": {
           "cpp": {
             "body": "\nRoadLogistics road;\nSeaLogistics sea;\nAirLogistics air;\nassertEq(road.planDelivery(10), std::string(\"ROAD:50\"));\nassertEq(sea.planDelivery(15), std::string(\"SEA:50\"));\nassertEq(air.planDelivery(5), std::string(\"AIR:110\"));\n"
@@ -25,11 +40,17 @@
           "javascript": "\nassertEq(new sub.RoadLogistics().planDelivery(10), 'ROAD:50');\nassertEq(new sub.SeaLogistics().planDelivery(15), 'SEA:50');\nassertEq(new sub.AirLogistics().planDelivery(5), 'AIR:110');\n",
           "python": "\nassertEq(sub.RoadLogistics().planDelivery(10), \"ROAD:50\")\nassertEq(sub.SeaLogistics().planDelivery(15), \"SEA:50\")\nassertEq(sub.AirLogistics().planDelivery(5), \"AIR:110\")\n"
         },
-        "title": "Phase A: Functional Parity",
+        "title": {
+          "en": "Phase A: Functional Parity",
+          "vi": "Phase A: Tương đương chức năng"
+        },
         "totalCount": 3
       },
       "phaseB": {
-        "description": "Repeated createTransport() calls produce independent Transport instances.",
+        "description": {
+          "en": "Repeated createTransport() calls produce independent Transport instances.",
+          "vi": "Gọi createTransport() lặp lại tạo ra các instance Transport độc lập."
+        },
         "driver": {
           "cpp": {
             "body": "\nRoadLogistics road;\nauto t1 = road.createTransport();\nauto t2 = road.createTransport();\ncheck(t1 != nullptr && t2 != nullptr && t1.get() != t2.get());\nassertEq(t1->deliver(4), std::string(\"ROAD:20\"));\n"
@@ -40,11 +61,17 @@
           "javascript": "\nconst road = new sub.RoadLogistics();\nconst t1 = road.createTransport();\nconst t2 = road.createTransport();\ncheck(t1 !== null && t2 !== null && t1 !== t2);\nassertEq(t1.deliver(4), 'ROAD:20');\n",
           "python": "\nroad = sub.RoadLogistics()\nt1 = road.createTransport()\nt2 = road.createTransport()\ncheck(t1 is not None and t2 is not None and t1 is not t2)\nassertEq(t1.deliver(4), \"ROAD:20\")\n"
         },
-        "title": "Phase B: Factory Lifecycle Invariant",
+        "title": {
+          "en": "Phase B: Factory Lifecycle Invariant",
+          "vi": "Phase B: Bất biến vòng đời Factory"
+        },
         "totalCount": 2
       },
       "phaseC": {
-        "description": "Plugs in a brand-new DroneLogistics creator without modifying candidate code.",
+        "description": {
+          "en": "Plugs in a brand-new DroneLogistics creator without modifying candidate code.",
+          "vi": "Cắm creator DroneLogistics mới mà không sửa mã lời giải."
+        },
         "harness": {
           "cpp": {
             "body": "\nDroneLogistics drone;\nLogisticsCreator& baseRef = drone;\nassertEq(baseRef.planDelivery(3), std::string(\"DRONE:60\"));\nassertEq(baseRef.planDelivery(0), std::string(\"DRONE:0\"));\n",
@@ -57,7 +84,10 @@
           "javascript": "\nclass DroneTransport extends sub.Transport {\n    deliver(weightKg) { return `DRONE:${weightKg * 20}`; }\n}\nclass DroneLogistics extends sub.LogisticsCreator {\n    createTransport() { return new DroneTransport(); }\n}\nconst drone = new DroneLogistics();\nassertEq(drone.planDelivery(3), 'DRONE:60');\nassertEq(drone.planDelivery(0), 'DRONE:0');\n",
           "python": "\nclass DroneTransport(sub.Transport):\n    def deliver(self, weightKg):\n        return f\"DRONE:{weightKg * 20}\"\n\nclass DroneLogistics(sub.LogisticsCreator):\n    def createTransport(self):\n        return DroneTransport()\n\ncreator = DroneLogistics()\nassertEq(creator.planDelivery(3), \"DRONE:60\")\nassertEq(creator.planDelivery(0), \"DRONE:0\")\n"
         },
-        "title": "Phase C: OCP Extensibility Probe",
+        "title": {
+          "en": "Phase C: OCP Extensibility Probe",
+          "vi": "Phase C: Kiểm tra mở rộng OCP"
+        },
         "totalCount": 2
       }
     },
@@ -154,13 +184,25 @@
     ],
     "tradeoffs": {
       "cons": [
-        "Introduces one creator subclass per product variant"
+        {
+          "en": "Introduces one creator subclass per product variant",
+          "vi": "Mỗi biến thể sản phẩm cần thêm một lớp creator con"
+        }
       ],
       "pros": [
-        "Adding a new transport mode requires zero edits to LogisticsCreator",
-        "Isolates product creation in subclasses"
+        {
+          "en": "Adding a new transport mode requires zero edits to LogisticsCreator",
+          "vi": "Thêm phương thức vận tải mới không cần sửa LogisticsCreator"
+        },
+        {
+          "en": "Isolates product creation in subclasses",
+          "vi": "Cô lập việc tạo sản phẩm trong các lớp con"
+        }
       ],
-      "whenToUse": "When a framework or coordinator cannot anticipate the exact concrete product class it must create."
+      "whenToUse": {
+        "en": "When a framework or coordinator cannot anticipate the exact concrete product class it must create.",
+        "vi": "Khi framework hoặc lớp điều phối không thể biết trước lớp sản phẩm cụ thể cần khởi tạo."
+      }
     },
     "umlGraph": {
       "edges": [
