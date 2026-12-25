@@ -2,8 +2,36 @@
 import json
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[4] / 'content' / 'problems' / 'algorithms'
 RUNTIMES = ['cpp', 'python', 'java', 'javascript']
+
+
+def existing_problem_ids():
+    catalog_path = ROOT / 'catalog.json'
+    if not catalog_path.exists():
+        return {}
+    catalog = json.loads(catalog_path.read_text(encoding='utf-8'))
+    return {item['slug']: item['problemId'] for item in catalog.get('problems', []) if 'slug' in item and 'problemId' in item}
+
+
+PROBLEM_IDS = existing_problem_ids()
+
+
+def next_problem_id():
+    used = []
+    for catalog_path in (ROOT.parent).glob('*/catalog.json'):
+        try:
+            entries = json.loads(catalog_path.read_text(encoding='utf-8')).get('problems', [])
+        except (OSError, ValueError):
+            continue
+        used.extend(item['problemId'] for item in entries if 'problemId' in item)
+    return max(used, default=0) + 1
+
+
+def problem_id(slug):
+    if slug not in PROBLEM_IDS:
+        PROBLEM_IDS[slug] = next_problem_id()
+    return PROBLEM_IDS[slug]
 LIMITS = dict(cpuMs=2000, wallMs=6000, memoryMb=512, pids=64, outputBytes=1048576, compileMs=20000, maxSourceBytes=262144)
 A = lambda item: {'kind':'array','items':item}
 L = lambda item: {'kind':'linked_list','items':item}
@@ -50,9 +78,9 @@ def save(slug,title,spec,statement,editorial,tags,cases,refs,starters,mutants,di
     directory=ROOT/slug; directory.mkdir(exist_ok=True)
     tests=[{'id':f'case-{i+1:02}','input':case[0],'expected':case[1],'hidden':i>0} for i,case in enumerate(cases)]
     manifest={'contractVersion':1,'title':title,'statement':{'vi':statement+'\n\n## Giao thức\n'+('Đọc stdin và ghi stdout. Không in lời giải thích vào stdout.' if spec['mode']=='stdin_stdout' else 'Dùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {"$int64":"số thập phân"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format.')},'mode':spec['mode'],'runtimes':RUNTIMES,'difficulty':difficulty,'tags':tags,'limits':LIMITS,'algorithm':spec,'samples':[{'input':cases[0][0],'expected':cases[0][1]}],'testcases':tests,'starterCode':starters,'referenceSolutions':refs,'mutantSolutions':{r:[mutants[r]] for r in RUNTIMES},'editorial':{'vi':editorial},'provenance':{'author':'CodeNavi project','license':'CC0-1.0','origin':'Original exercise, synthetic fixtures and reference code authored for CodeNavi; not copied from a contest bank.'}}
-    (directory/'problem.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
-    (directory/'README.md').write_text(f'# {title}\n\n{statement}\n\n## Hướng giải\n\n{editorial}\n\n## Nguồn gốc và trạng thái\n\nNội dung và dữ liệu tổng hợp mới của CodeNavi, CC0-1.0. Các testcase đánh dấu hidden là dữ liệu demo công khai trong Git. Gói này là draft; phải chạy reference và mutant trên từng runtime rồi chứng nhận trước khi publish.\n')
-    CATALOG.append({'slug':slug,'title':title,'mode':spec['mode'],'testcases':len(cases),'status':'draft-unverified'})
+    (directory/'problem.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    (directory/'README.md').write_text(f'# {title}\n\n{statement}\n\n## Hướng giải\n\n{editorial}\n\n## Nguồn gốc và trạng thái\n\nNội dung và dữ liệu tổng hợp mới của CodeNavi, CC0-1.0. Các testcase đánh dấu hidden là dữ liệu demo công khai trong Git. Gói này là draft; phải chạy reference và mutant trên từng runtime rồi chứng nhận trước khi publish.\n',encoding='utf-8')
+    CATALOG.append({'problemId':problem_id(slug),'slug':slug,'title':title,'mode':spec['mode'],'testcases':len(cases),'status':'draft-unverified'})
 
 def function(slug,title,name,params,result,statement,editorial,tags,cases,body,comparison=None,mutation=None,difficulty='medium'):
     spec={'version':1,'mode':'function','invocation':{'kind':'method','className':'Solution','methodName':name},'parameters':params,'returns':result,'comparison':comparison or {'kind':'exact'}}
@@ -227,5 +255,5 @@ trie_mutants={
 'java':trie_refs['java'].replace('for(String w:words)if(w.startsWith(prefix))return true;return false;','return words.contains(prefix);')}
 class_problem('20-prefix-directory','Danh bạ tiền tố','PrefixDirectory',[],[('insert',[P('word','string')],'void'),('search',[P('word','string')],'boolean'),('startsWith',[P('prefix','string')],'boolean')],'insert(word) thêm từ, thêm trùng không tạo bản sao. search(word) kiểm tra từ chính xác. startsWith(prefix) kiểm tra có ít nhất một từ bắt đầu bằng prefix. Chuỗi rỗng được phép: prefix rỗng trả true khi danh bạ có ít nhất một từ. Chỉ dùng a–z.\n\n**Giới hạn:** ≤ 2000 thao tác; mỗi chuỗi dài ≤ 100.','Có thể dùng trie cho thời gian theo độ dài chuỗi. Reference dùng tập hợp để minh họa rõ semantics trong giới hạn nhỏ; C++ dùng lower_bound. Mutant nhầm tìm tiền tố với tìm từ đầy đủ bị loại.', ['class','string','prefix','hash-map'], [(seq(['PrefixDirectory','insert','search','startsWith','insert','search'],[[],['route'],['rou'],['rou'],['rou'],['rou']]),[None,None,False,True,None,True]),(seq(['PrefixDirectory','startsWith','insert','search','startsWith'],[[],[''],[''],[''],['']]),[None,False,None,True,True]),(seq(['PrefixDirectory','insert','insert','search','startsWith'],[[],['ab'],['ab'],['ab'],['z']]),[None,None,None,True,False])],trie_refs,trie_mutants)
 
-(ROOT/'catalog.json').write_text(json.dumps({'contractVersion':1,'count':len(CATALOG),'problems':CATALOG},ensure_ascii=False,indent=2)+'\n')
+(ROOT/'catalog.json').write_text(json.dumps({'contractVersion':1,'count':len(CATALOG),'problems':CATALOG},ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 print(f'Generated {len(CATALOG)} original draft algorithm packages')

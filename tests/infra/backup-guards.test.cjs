@@ -67,13 +67,14 @@ function runGuard(scenario) {
         const bin = join(directory, 'bin');
         const state = join(directory, 'state');
         const log = join(directory, 'calls.jsonl');
-        mkdirSync(scripts, { recursive: true });
+        mkdirSync(join(scripts, 'ops'), { recursive: true });
+        mkdirSync(join(scripts, 'local'), { recursive: true });
         mkdirSync(bin);
         for (const name of ['data', 'secrets', 'certificates']) {
             mkdirSync(join(state, name), { recursive: true, mode: 0o700 });
         }
-        for (const name of ['backup.sh', 'compose.sh']) {
-            writeFileSync(join(scripts, name), readFileSync(resolve(__dirname, '../../infra/scripts', name)), { mode: 0o700 });
+        for (const relative of ['ops/backup.sh', 'local/compose.sh']) {
+            writeFileSync(join(scripts, relative), readFileSync(resolve(__dirname, '../../infra/scripts', relative)), { mode: 0o700 });
         }
         writeFileSync(join(directory, '.env'), 'COMPOSE_PROJECT_NAME=backup-guard-fixture\n', { mode: 0o600 });
         const config = join(directory, 'compose.json');
@@ -88,7 +89,7 @@ function runGuard(scenario) {
         writeFileSync(join(bin, 'docker'), dockerDouble, { mode: 0o700 });
         writeFileSync(join(bin, 'tar'), tarDouble, { mode: 0o700 });
         const backup = join(directory, 'backup');
-        const result = spawnSync(bashBin, [toBashPath(join(scripts, 'backup.sh')), toBashPath(backup)], {
+        const result = spawnSync(bashBin, [toBashPath(join(scripts, 'ops/backup.sh')), toBashPath(backup)], {
             cwd: directory,
             encoding: 'utf8',
             timeout: 15000,

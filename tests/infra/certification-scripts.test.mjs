@@ -19,10 +19,10 @@ import {
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
-const algorithm = read('infra/scripts/certify-local-algorithm.mjs');
-const pattern = read('infra/scripts/certify-local-pattern.mjs');
-const sql = read('infra/scripts/certify-local-sql.mjs');
-const judges = read('infra/scripts/certify-local-judges.mjs');
+const algorithm = read('infra/scripts/certify/certify-local-algorithm.mjs');
+const pattern = read('infra/scripts/certify/certify-local-pattern.mjs');
+const sql = read('infra/scripts/certify/certify-local-sql.mjs');
+const judges = read('infra/scripts/certify/certify-local-judges.mjs');
 const matrix = read('tests/patterns/gojudge-matrix.ts');
 
 test('algorithm and pattern certification use current workspace links and project-scoped Docker resources', () => {
@@ -219,9 +219,9 @@ test('the aggregate local judge gate preserves current capability contracts and 
         assert.ok(judges.includes(`['${mode}', '${runtime}']`), `missing ${mode}/${runtime}`);
     }
     assert.match(judges, /entry\.mode === mode && entry\.runtimeId === runtimeId && entry\.available/);
-    const sqlStep = judges.indexOf("'infra/scripts/certify-local-sql.mjs'");
-    const patternStep = judges.indexOf("'infra/scripts/certify-local-pattern.mjs'");
-    const algorithmStep = judges.indexOf("'infra/scripts/certify-local-algorithm.mjs'");
+    const sqlStep = judges.indexOf("'infra/scripts/certify/certify-local-sql.mjs'");
+    const patternStep = judges.indexOf("'infra/scripts/certify/certify-local-pattern.mjs'");
+    const algorithmStep = judges.indexOf("'infra/scripts/certify/certify-local-algorithm.mjs'");
     assert.ok(sqlStep >= 0 && sqlStep < patternStep && patternStep < algorithmStep);
     assert.match(judges, /\/codenavi\/api\/v1\/capabilities/);
 
@@ -232,9 +232,9 @@ test('the aggregate local judge gate preserves current capability contracts and 
         pattern: pkg.scripts['certify:pattern:local'],
         judges: pkg.scripts['certify:judges:local'],
     }, {
-        algorithm: 'node infra/scripts/certify-local-algorithm.mjs',
-        sql: 'node infra/scripts/certify-local-sql.mjs',
-        pattern: 'node infra/scripts/certify-local-pattern.mjs',
-        judges: 'node infra/scripts/certify-local-judges.mjs',
+        algorithm: 'node infra/scripts/certify/certify-local-algorithm.mjs',
+        sql: 'node infra/scripts/certify/certify-local-sql.mjs',
+        pattern: 'node infra/scripts/certify/certify-local-pattern.mjs',
+        judges: 'node infra/scripts/certify/certify-local-judges.mjs',
     });
 });

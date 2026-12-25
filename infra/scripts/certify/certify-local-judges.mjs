@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const envPath = resolve(root, '.env');
 
 function runStep(label, args) {
@@ -15,17 +15,17 @@ function runStep(label, args) {
 
 runStep('certifying SQL execution evidence', [
     process.execPath,
-    'infra/scripts/certify-local-sql.mjs',
+    'infra/scripts/certify/certify-local-sql.mjs',
     '--defer-web',
 ]);
 runStep('certifying Design Pattern execution evidence', [
     process.execPath,
-    'infra/scripts/certify-local-pattern.mjs',
+    'infra/scripts/certify/certify-local-pattern.mjs',
     '--defer-web',
 ]);
 runStep('certifying Algorithm execution evidence and activating Compose', [
     process.execPath,
-    'infra/scripts/certify-local-algorithm.mjs',
+    'infra/scripts/certify/certify-local-algorithm.mjs',
     '--skip-build',
 ]);
 

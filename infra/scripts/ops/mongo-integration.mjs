@@ -4,10 +4,10 @@ import { spawn } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const selected = process.argv[2] || '--all';
 if (!['--all', '--mongo', '--http'].includes(selected)) {
-    console.error('Usage: node infra/scripts/mongo-integration.mjs [--all|--mongo|--http]');
+    console.error('Usage: node infra/scripts/ops/mongo-integration.mjs [--all|--mongo|--http]');
     process.exit(2);
 }
 

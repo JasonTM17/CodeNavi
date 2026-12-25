@@ -2,8 +2,10 @@
  * LeetCode-inspired infrastructure + folder topology contract (ADR 0012).
  *
  * The gate proves that the repository exposes the expected platform zones, that
- * the judge plane is partitioned per track behind thin facades, that legacy flat
- * layouts cannot reappear, and that the CI workflow stays read-only and pinned.
+ * the judge plane is partitioned per track behind thin facades, that contexts
+ * keep one layered shape, that infrastructure scripts are grouped by purpose,
+ * that content/ stays data-only, that legacy flat layouts cannot reappear, and
+ * that the CI workflow stays read-only and pinned.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,6 +17,19 @@ const path = (relative) => resolve(root, relative);
 const exists = (relative) => existsSync(path(relative));
 const read = (relative) => readFileSync(path(relative), 'utf8');
 const directoryEntries = (relative) => readdirSync(path(relative), { withFileTypes: true });
+
+function walkFiles(relative) {
+    const out = [];
+    const walk = (dir) => {
+        for (const entry of directoryEntries(dir)) {
+            const child = `${dir}/${entry.name}`;
+            if (entry.isDirectory()) walk(child);
+            else if (entry.isFile()) out.push(child.slice(relative.length + 1));
+        }
+    };
+    walk(relative);
+    return out.sort();
+}
 
 const INFRASTRUCTURE_ZONES = [
     'apps/web/src/main.mjs',
@@ -44,11 +59,19 @@ const INFRASTRUCTURE_ZONES = [
     'content/problems/design-patterns',
     'content/game/campaign.json',
     'content/game/topics.json',
+    'infra/README.md',
     'infra/docker/compose.yaml',
     'infra/docker/Dockerfile.web',
     'infra/docker/Dockerfile.sandbox',
-    'infra/scripts/check.mjs',
-    'infra/scripts/boundaries.mjs',
+    'infra/scripts/gates/check.mjs',
+    'infra/scripts/gates/boundaries.mjs',
+    'infra/scripts/certify/certify-local-judges.mjs',
+    'infra/scripts/content/content-campaign.mjs',
+    'infra/scripts/ops/backup.sh',
+    'infra/scripts/ops/restore.sh',
+    'infra/scripts/local/prepare-local.mjs',
+    'infra/scripts/local/compose.sh',
+    'infra/scripts/lib/local-env.mjs',
     '.github/workflows/ci.yml',
     'docs/architecture-current.md',
     'docs/infrastructure-map.md',
@@ -69,6 +92,53 @@ const LEGACY_FLAT_PATHS = [
 const EXECUTOR_TRACKS = ['algorithm', 'pattern', 'sql', 'sysdesign'];
 const ROOT_FACADES = EXECUTOR_TRACKS.map((track) => `${track}-executor.ts`).sort();
 
+const CONTEXT_ROOT_FILES = {
+    audit: ['audit-service.ts', 'http.ts'],
+    authoring: ['authoring-context.ts', 'http.ts'],
+    catalog: ['catalog-service.ts', 'http.ts'],
+    contest: ['contest-context.ts', 'http.ts'],
+    game: ['game-context.ts', 'http.ts'],
+    identity: ['auth-service.ts', 'http.ts', 'oidc-service.ts'],
+    judging: ['http.ts', 'judging-context.ts'],
+    leaderboard: ['http.ts', 'leaderboard-service.ts'],
+    submission: ['http.ts', 'submission-context.ts'],
+};
+
+const INFRA_SCRIPT_GROUPS = {
+    gates: ['boundaries.mjs', 'check-doc-links.mjs', 'check.mjs', 'test.mjs'],
+    certify: [
+        'certify-local-algorithm.mjs',
+        'certify-local-judges.mjs',
+        'certify-local-pattern.mjs',
+        'certify-local-sql.mjs',
+        'golden-vectors.mjs',
+        'merge-sql-evidence.mjs',
+        'sysdesign-oracle.mjs',
+    ],
+    content: [
+        'algorithms/build_catalog.py',
+        'content-campaign.mjs',
+        'content-certify.mjs',
+        'design-patterns/build_catalog.mjs',
+        'design-patterns/packs/behavioral.mjs',
+        'design-patterns/packs/creational.mjs',
+        'design-patterns/packs/structural.mjs',
+        'sql/generate_catalog.py',
+    ],
+    ops: [
+        'backup.sh',
+        'benchmark-queue.mjs',
+        'capabilities.mjs',
+        'mongo-integration.mjs',
+        'ops-data.cjs',
+        'restore-acceptance.mjs',
+        'restore.sh',
+        'seed-restore-fixture.mjs',
+    ],
+    local: ['compose.sh', 'prepare-local.mjs'],
+    lib: ['local-env.mjs', 'restore-fixture.mjs'],
+};
+
 test('LeetCode-inspired infrastructure zones exist at their documented paths', () => {
     for (const zone of INFRASTRUCTURE_ZONES) {
         assert.ok(exists(zone), `missing infrastructure zone: ${zone}`);
@@ -80,6 +150,11 @@ test('LeetCode-inspired infrastructure zones exist at their documented paths', (
         'apps/api/src/executors/algorithm/',
         'workers/sql/',
         'content/problems/',
+        'infra/scripts/gates/',
+        'infra/scripts/certify/',
+        'infra/scripts/content/',
+        'infra/scripts/ops/',
+        'infra/scripts/local/',
         '.github/workflows/ci.yml',
     ]) {
         assert.ok(map.includes(needle), `docs/infrastructure-map.md must reference ${needle}`);
@@ -127,6 +202,37 @@ test('judge plane is partitioned by track with thin root executor facades', () =
     ]);
 });
 
+test('bounded contexts share one layered shape with facade-only roots', () => {
+    const contextsRoot = 'apps/api/src/contexts';
+    const contexts = directoryEntries(contextsRoot)
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name)
+        .sort();
+    assert.deepEqual(contexts, Object.keys(CONTEXT_ROOT_FILES).sort(), 'the nine bounded contexts must stay pinned');
+
+    for (const context of contexts) {
+        const rootFiles = directoryEntries(`${contextsRoot}/${context}`)
+            .filter((entry) => entry.isFile())
+            .map((entry) => entry.name)
+            .sort();
+        assert.deepEqual(rootFiles, [...CONTEXT_ROOT_FILES[context]].sort(), `${context}/ root may contain only http.ts and legacy facades`);
+        assert.ok(exists(`${contextsRoot}/${context}/http.ts`), `${context}/http.ts must be the context HTTP entry facade`);
+        for (const layer of ['controller', 'dto', 'repository', 'service']) {
+            const folder = `${contextsRoot}/${context}/${layer}`;
+            assert.ok(exists(folder) && statSync(path(folder)).isDirectory(), `${context}/${layer}/ must exist`);
+            const modules = directoryEntries(folder).filter((entry) => entry.isFile() && /\.(?:ts|cjs|mjs)$/.test(entry.name));
+            assert.ok(modules.length > 0, `${context}/${layer}/ must contain at least one module`);
+        }
+        for (const file of rootFiles) {
+            if (file === 'http.ts') continue;
+            const source = read(`${contextsRoot}/${context}/${file}`);
+            const codeLines = source.split(/\r?\n/).filter((line) => line.trim() && !line.trim().startsWith('/**') && !line.trim().startsWith('*') && !line.trim().startsWith('//'));
+            assert.ok(codeLines.length <= 3, `${context}/${file} must stay a thin compatibility facade`);
+            assert.match(source, /export\s/, `${context}/${file} must re-export its layered module`);
+        }
+    }
+});
+
 test('web feature folders are non-empty route slices without stale duplicate directories', () => {
     const featuresRoot = 'apps/web/src/features';
     const features = directoryEntries(featuresRoot).filter((entry) => entry.isDirectory());
@@ -134,6 +240,45 @@ test('web feature folders are non-empty route slices without stale duplicate dir
     for (const feature of features) {
         const files = directoryEntries(`${featuresRoot}/${feature.name}`).filter((entry) => entry.isFile());
         assert.ok(files.length > 0, `apps/web/src/features/${feature.name} must not be an empty stale directory`);
+    }
+});
+
+test('infra scripts are grouped by purpose and every package command target resolves', () => {
+    const scriptsRoot = 'infra/scripts';
+    const rootEntries = directoryEntries(scriptsRoot);
+    assert.deepEqual(
+        rootEntries.map((entry) => entry.name).sort(),
+        Object.keys(INFRA_SCRIPT_GROUPS).sort(),
+        'infra/scripts/ root must contain only the purpose folders, never flat scripts',
+    );
+    for (const entry of rootEntries) {
+        assert.ok(entry.isDirectory(), `infra/scripts/${entry.name} must be a directory`);
+        assert.deepEqual(
+            walkFiles(`${scriptsRoot}/${entry.name}`),
+            [...INFRA_SCRIPT_GROUPS[entry.name]].sort(),
+            `infra/scripts/${entry.name}/ contains an undeclared or missing script`,
+        );
+    }
+    const pkg = JSON.parse(read('package.json'));
+    for (const [name, command] of Object.entries(pkg.scripts)) {
+        for (const match of String(command).matchAll(/infra\/scripts\/[A-Za-z0-9_./-]+/g)) {
+            assert.ok(exists(match[0]), `package.json script "${name}" points at missing ${match[0]}`);
+        }
+    }
+});
+
+test('content/ stays a data bank; authoring tools live under infra/scripts/content', () => {
+    const contentFiles = walkFiles('content');
+    assert.ok(contentFiles.length >= 100, `expected the published content bank, saw ${contentFiles.length} files`);
+    for (const file of contentFiles) {
+        assert.match(file, /\.(?:json|md)$/, `content/${file} must be data or prose; authoring code belongs in infra/scripts/content/`);
+    }
+    for (const tool of INFRA_SCRIPT_GROUPS.content) {
+        assert.ok(exists(`infra/scripts/content/${tool}`), `missing content authoring tool: ${tool}`);
+    }
+    for (const tool of ['algorithms/build_catalog.py', 'sql/generate_catalog.py', 'design-patterns/build_catalog.mjs']) {
+        const source = read(`infra/scripts/content/${tool}`);
+        assert.ok(source.includes("content") && /problems/.test(source), `${tool} must resolve its data root under content/problems/`);
     }
 });
 

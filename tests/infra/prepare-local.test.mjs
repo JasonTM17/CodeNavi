@@ -16,16 +16,16 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const sourceScript = resolve(projectRoot, 'infra/scripts/prepare-local.mjs');
+const sourceScript = resolve(projectRoot, 'infra/scripts/local/prepare-local.mjs');
 const secretNames = ['mongo-root', 'mongo-app', 'bootstrap-admin-password', 'session-key', 'sql-token'];
 const skipRoot = process.getuid?.() === 0 ? 'prepare-local intentionally refuses root; run this behavioral test as an application owner' : false;
 
 function fixture(t) {
     const root = mkdtempSync(join(tmpdir(), 'codenavi-prepare-local-'));
     t.after(() => rmSync(root, { recursive: true, force: true }));
-    mkdirSync(join(root, 'infra/scripts'), { recursive: true });
+    mkdirSync(join(root, 'infra/scripts/local'), { recursive: true });
     mkdirSync(join(root, 'infra/docker'), { recursive: true });
-    const script = join(root, 'infra/scripts/prepare-local.mjs');
+    const script = join(root, 'infra/scripts/local/prepare-local.mjs');
     copyFileSync(sourceScript, script);
     writeFileSync(join(root, 'infra/docker/images.lock.json'), `${JSON.stringify({
         images: {

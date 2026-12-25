@@ -16,7 +16,7 @@ flowchart TB
     JUDGE["Judge plane<br/>apps/api/src/executors/{algorithm,pattern,sql,sysdesign}/<br/>workers/sql/ · packages/judge-*"]
     CONTENT["Content bank<br/>content/problems/ · content/game/"]
     DATA["Data plane<br/>apps/api/src/platform/store/ · MongoDB"]
-    OPS["Delivery + operations<br/>infra/docker/ · infra/scripts/ · .github/workflows/"]
+    OPS["Delivery + operations<br/>infra/docker/ · infra/scripts/{gates,certify,content,ops,local}/ · .github/workflows/"]
     TESTS["Verification<br/>tests/"]
 
     CLIENT -->|"HTTP + cookie session"| EDGE
@@ -38,14 +38,14 @@ flowchart TB
 | --- | --- | --- | --- |
 | Client / problem workspace | `apps/web/src/main.mjs`, `apps/web/src/features/`, `apps/web/src/components/`, `apps/web/src/domain/`, `apps/web/src/core/`, `apps/web/src/styles/` | Router, catalog, workspace, contest, game and studio UI; shared canvas/UML components; pure browser rules; design-system tokens/CSS | `web-http-only`, `web-feature-no-siblings`, `web-shared-leaf`, `web-domain-leaf` |
 | API edge / gateway | `apps/api/src/app.ts`, `apps/api/src/main.ts`, `apps/api/src/transport/`, `apps/api/src/bootstrap/` | Node HTTP server, security headers, session/CSRF/rate-limit, role configuration (`all|http|worker`), seeding | `transport-no-context`, `bootstrap-no-transport` |
-| Product domain services | `apps/api/src/contexts/{identity,audit,leaderboard,catalog,authoring,contest,submission,judging,game}/` | Nine bounded contexts, each with `controller/`, `dto/`, `service/`, `repository/` | `context-no-siblings`, `context-no-composition`, layer tests in `tests/api/architecture-layers.test.ts` |
+| Product domain services | `apps/api/src/contexts/{identity,audit,leaderboard,catalog,authoring,contest,submission,judging,game}/` | Nine bounded contexts, each with `controller/`, `dto/`, `service/`, `repository/` and a root `http.ts` facade; legacy service roots are thin facades | `context-no-siblings`, `context-no-composition`, layer tests in `tests/api/architecture-layers.test.ts`, context-shape test in `tests/infra/folder-layout.test.mjs` |
 | Composition / wiring | `apps/api/src/application/codenavi-service.ts`, `apps/api/src/platform/ports.ts` | Composition root and cross-context ports; no context imports another | reachability gate + narrow port tests |
 | Shared kernel | `apps/api/src/platform/`, `apps/api/src/domain/` | Store facade over `platform/store/`, HTTP/error/rate-limit/SMTP helpers, pure rules (`domain/*.cjs`/`constants.ts`) | `platform-leaf`, `domain-pure` |
 | Judge plane | `apps/api/src/executors/algorithm/`, `apps/api/src/executors/pattern/`, `apps/api/src/executors/sql/`, `apps/api/src/executors/sysdesign/`, `packages/judge-algorithm/`, `packages/judge-patterns/`, `packages/judge-sysdesign/`, `workers/sql/` | Track executors, GoJudge/sandbox adapters, pure grading engines, out-of-process Python SQL worker | `executor-no-facade`, `worker-headless`, `workers-leaf`; root executor files are thin facades |
 | Contracts / JSON protocol | `packages/contracts/` | Versioned protocol schema, request parsing, result sanitizers | `packages-no-apps` |
 | Data plane | `apps/api/src/platform/store.ts` + `apps/api/src/platform/store/`, `apps/api/src/contexts/*/repository/` | `MemoryStore`/`MongoStore` implementation split, one owning context per collection | data-ownership gate + `docs/audit/database-inventory.md` parity |
-| Problem bank / content | `content/problems/{algorithms,sql,system-design,design-patterns}/`, `content/game/` | 67 problem manifests, references/mutants, campaign manifest and topic verdicts | content certify + `npm run content:certify` |
-| Delivery / operations | `infra/docker/`, `infra/scripts/`, `.github/workflows/ci.yml` | Docker Compose (gateway/web/dispatcher/mongo/sandbox/sql-worker), Caddy, entrypoints; check/boundaries/certify/restore/backup scripts; CI jobs | `tests/infra/*`, compose static checks |
+| Problem bank / content | `content/problems/{algorithms,sql,system-design,design-patterns}/`, `content/game/`, `content/README.md` | 67 problem manifests, references/mutants, campaign manifest and topic verdicts; JSON/Markdown data only, never imported by runtime source | content certify, `content-no-runtime-import`, content data-only test in `tests/infra/folder-layout.test.mjs` |
+| Delivery / operations | `infra/docker/`, `infra/scripts/gates/`, `infra/scripts/certify/`, `infra/scripts/content/`, `infra/scripts/ops/`, `infra/scripts/local/`, `infra/scripts/lib/`, `.github/workflows/ci.yml` | Docker Compose (gateway/web/dispatcher/mongo/sandbox/sql-worker), Caddy, entrypoints; purpose-grouped gates/certification/content/ops/local scripts; CI jobs | `tests/infra/*`, compose static checks, folder-layout script-group test |
 | Verification | `tests/algorithm/`, `tests/api/`, `tests/contracts/`, `tests/e2e/`, `tests/infra/`, `tests/patterns/`, `tests/sql/`, `tests/sysdesign/` | Unit, contract, HTTP/Mongo, SQL, browser and structural gates | `npm test`, `npm run test:e2e`, `npm run test:mongo`, `npm run test:sql` |
 
 ## Judge-plane folder contract
@@ -77,6 +77,43 @@ Rules:
 4. `bootstrap/judge-runtime.ts` is the single roster that registers all tracks for both the monolith
    and the headless `worker.ts` role.
 
+## Context folder contract
+
+Every bounded context under `apps/api/src/contexts/` has the same shape:
+
+```text
+apps/api/src/contexts/<context>/
+├── http.ts                    # HTTP route facade -> controller/
+├── controller/                # transport adapter (the only layer that may import transport/)
+├── dto/                       # request/response mapping and validation
+├── service/                   # use cases and context orchestration
+└── repository/                # the only layer that opens a datastore collection
+```
+
+Legacy root entrypoints (`<context>-context.ts`, `*-service.ts`) stay as thin re-export facades only so
+existing imports keep working; `identity/controller/cookie.ts` owns the session-cookie helper of the
+identity context. `tests/infra/folder-layout.test.mjs` pins the nine-context set, the root file list,
+and the required layer directories, while `tests/api/architecture-layers.test.ts` pins the facade and
+repository boundaries.
+
+## Operations script groups (`infra/scripts/`)
+
+`infra/scripts/` has no flat files: every script lives in a purpose folder, and every `package.json`
+script path is checked to resolve.
+
+| Group | Path | Contains |
+| --- | --- | --- |
+| Gates | `infra/scripts/gates/` | `check.mjs`, `boundaries.mjs`, `check-doc-links.mjs`, `test.mjs` |
+| Certification | `infra/scripts/certify/` | `certify-local-{algorithm,pattern,sql,judges}.mjs`, `merge-sql-evidence.mjs`, `golden-vectors.mjs`, `sysdesign-oracle.mjs` |
+| Content pipeline | `infra/scripts/content/` | `content-campaign.mjs`, `content-certify.mjs`, per-track catalog builders under `algorithms/`, `sql/`, `design-patterns/` and the design-pattern `packs/` |
+| Operations | `infra/scripts/ops/` | `backup.sh`, `restore.sh`, `restore-acceptance.mjs`, `seed-restore-fixture.mjs`, `ops-data.cjs`, `mongo-integration.mjs`, `benchmark-queue.mjs`, `capabilities.mjs` |
+| Local runtime | `infra/scripts/local/` | `prepare-local.mjs`, `compose.sh` |
+| Shared helpers | `infra/scripts/lib/` | `local-env.mjs`, `restore-fixture.mjs` |
+
+`content/` itself contains only JSON and Markdown data; authoring generators and pattern packs live in
+`infra/scripts/content/` and are wired through `npm run content:build:*` / `npm run content:campaign`.
+See [`infra/README.md`](../infra/README.md) for the day-to-day commands.
+
 ## CI pipeline (`.github/workflows/ci.yml`)
 
 | Job | Runs | Why it is in the infrastructure |
@@ -95,14 +132,14 @@ evidence).
 | Need | Command / path |
 | --- | --- |
 | Install + run dev server | `npm install`, `npm run dev` |
-| Fast static/contract gates | `npm run check` (`infra/scripts/check.mjs` + `check-doc-links.mjs`) |
-| Unit / API verification | `npm test` (`infra/scripts/test.mjs`) |
+| Fast static/contract gates | `npm run check` (`infra/scripts/gates/check.mjs` + `check-doc-links.mjs`) |
+| Unit / API verification | `npm test` (`infra/scripts/gates/test.mjs`) |
 | SQL worker tests | `npm run test:sql` |
 | Mongo lifecycle + process split | `npm run test:mongo`, `npm run test:split` |
 | Chromium E2E | `npm run test:e2e` |
-| Content + golden evidence | `npm run content:certify`, `npm run test:sysdesign:golden` |
-| Local compose preparation | `infra/scripts/prepare-local.mjs`; runtime layout `infra/docker/compose.yaml` |
-| Backup / restore | `infra/scripts/backup.sh`, `infra/scripts/restore.sh`, `infra/scripts/restore-acceptance.mjs` |
+| Content + golden evidence | `npm run content:certify`, `npm run test:sysdesign:golden`; authoring builders `npm run content:build:algorithms`, `content:build:sql`, `content:build:patterns` |
+| Local compose preparation | `infra/scripts/local/prepare-local.mjs`; runtime layout `infra/docker/compose.yaml` |
+| Backup / restore | `infra/scripts/ops/backup.sh`, `infra/scripts/ops/restore.sh`, `infra/scripts/ops/restore-acceptance.mjs` |
 
 ## LeetCode architecture reference and scope
 

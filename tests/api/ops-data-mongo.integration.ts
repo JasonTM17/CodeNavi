@@ -10,7 +10,7 @@ let mongod: { getUri: () => string; stop: () => Promise<void> } | undefined;
 let uri = '';
 
 function inspect(mode: 'inspect' | 'drain') {
-    return spawnSync(process.execPath, ['infra/scripts/ops-data.cjs', mode], {
+    return spawnSync(process.execPath, ['infra/scripts/ops/ops-data.cjs', mode], {
         encoding: 'utf8',
         env: { ...process.env, CODENAVI_MONGO_URL: uri, CODENAVI_MONGO_DB: databaseName },
     });

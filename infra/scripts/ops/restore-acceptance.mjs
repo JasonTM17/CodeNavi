@@ -2,7 +2,7 @@
 import { lstat, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
-import { fixtureAccessError, fixturePathKind } from './lib/restore-fixture.mjs';
+import { fixtureAccessError, fixturePathKind } from '../lib/restore-fixture.mjs';
 
 const DEFAULT_PROBLEM_ID = 41;
 
@@ -140,7 +140,7 @@ async function waitFinished(client, recordId, timeoutMs = 30000) {
 }
 
 async function referenceSource() {
-    const manifest = JSON.parse(await readFile(resolve(import.meta.dirname, '../../content/problems/system-design/01-viral-blog-launch/problem.json'), 'utf8'));
+    const manifest = JSON.parse(await readFile(resolve(import.meta.dirname, '../../../content/problems/system-design/01-viral-blog-launch/problem.json'), 'utf8'));
     const source = manifest?.referenceSolutions?.sysdesign_sim;
     assert(typeof source === 'string' && source.length > 100, 'system design reference source unavailable');
     return source;

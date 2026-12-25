@@ -6,7 +6,7 @@
 > `pattern-executor.ts`, `plugins/codenavi-sysdesign` → `sysdesign-executor.ts`,
 > `plugins/codenavi-sql` → `sql-executor.ts` + `workers/sql/`, `modules/codenavi-*` →
 > `packages/judge-*`, `deploy/codenavi/` → `infra/docker/`,
-> `scripts/codenavi/platform-integration.mjs` → `infra/scripts/mongo-integration.mjs`.
+> `scripts/codenavi/platform-integration.mjs` → `infra/scripts/ops/mongo-integration.mjs`.
 
 ## Certification tooling theo cây nguồn hiện tại
 
@@ -32,7 +32,7 @@ Tình trạng chứng nhận cục bộ (28/11/2026):
 - **SQL (`postgresql` 17.12 & `mysql` 8.4.13):** Đã vượt qua **15/15 behavioral checks** và **20/20 catalog problems** trên Docker Desktop (`postgres:17-bookworm`, `mysql:8.4`) tại Windows + WSL2; trên Linux CI/production vẫn giữ nguyên cô lập `--network none` + AF_UNIX socket và yêu cầu certificate khớp commit/image.
 - **Design Pattern (`design_pattern` × 4 ngôn ngữ):** Đã vượt qua kiểm định corpus cục bộ **60/60 reference AC + 60/60 run-mode AC + 120/120 mutants WA** qua `CODENAVI_LOCAL_PATTERN_CERT=1`; ở production `apps/api/src/executors/pattern-executor.ts` mặc định **fail-closed**, đòi hỏi `GO_JUDGE_URL` và `P04_PATTERN_MATRIX` attestation trên Linux.
 - **Algorithm (`stdin_stdout`, `function`, `class_sequence` × 4 ngôn ngữ):** `91/91` unit/catalog/custom tests đạt; **GoJudge Linux sandbox matrix** (`12` checked + `12` custom cells) vẫn `blocked` trên Windows vì `writableCgroup: false` và chưa có `GO_JUDGE_URL`, chờ runner Linux CI.
-- **MongoDB (`mongo:8.0` `8.0.38`) & Chromium (`Browser QA`):** `infra/scripts/mongo-integration.mjs --all` đạt `7/7` lifecycle + `8/8` HTTP trên Docker `mongo:8.0`; `tests/e2e/browser-check.mjs` đạt `25/25` kịch bản desktop/mobile với API fixture.
+- **MongoDB (`mongo:8.0` `8.0.38`) & Chromium (`Browser QA`):** `infra/scripts/ops/mongo-integration.mjs --all` đạt `7/7` lifecycle + `8/8` HTTP trên Docker `mongo:8.0`; `tests/e2e/browser-check.mjs` đạt `25/25` kịch bản desktop/mobile với API fixture.
 
 ## 1. Bảng tổng hợp 7 Runtime IDs
 

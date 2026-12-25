@@ -14,11 +14,11 @@ import { createRequire } from 'node:module';
 import { readdirSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { COMPONENT_CATALOG, simulateArchitecture } from '../../packages/judge-sysdesign/src/index.ts';
+import { COMPONENT_CATALOG, simulateArchitecture } from '../../../packages/judge-sysdesign/src/index.ts';
 
 const require = createRequire(import.meta.url);
 
-const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
+const ROOT = resolve(fileURLToPath(new URL('../../..', import.meta.url)));
 const TRACK = join(ROOT, 'content', 'problems', 'system-design');
 const MAX_TOPOLOGIES = Number(process.env.CODENAVI_ORACLE_CANDIDATES || 240);
 

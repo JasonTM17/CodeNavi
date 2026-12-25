@@ -18,7 +18,7 @@ import { test } from 'node:test';
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 
 test('the scoring oracle finds a witness for every published threshold', () => {
-    const output = execFileSync(process.execPath, [resolve(ROOT, 'infra/scripts/sysdesign-oracle.mjs')], {
+    const output = execFileSync(process.execPath, [resolve(ROOT, 'infra/scripts/certify/sysdesign-oracle.mjs')], {
         cwd: ROOT,
         encoding: 'utf8',
         env: { ...process.env, CODENAVI_ORACLE_CANDIDATES: '80' },

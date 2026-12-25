@@ -15,7 +15,7 @@ CodeNavi is a **standalone full-stack monorepo** (npm workspaces: `apps/*`, `pac
 - `apps/web/` — modular ESM web UI, 4 pillars
 - `workers/sql/` — Python SQL worker (`sqlglot` allowlist, PostgreSQL/MySQL drivers)
 - `problems/` — 67 problems: 20 algorithms + 20 SQL + 12 system-design + 15 design-patterns
-- `infra/` — Docker Compose, Caddyfile, digest locks; `infra/scripts/` holds `check.mjs`, `test.mjs`, `mongo-integration.mjs`, `ops-data.cjs`
+- `infra/` — Docker Compose, Caddyfile, digest locks; `infra/scripts/` is grouped into `gates/`, `certify/`, `content/`, `ops/`, `local/` and `lib/` (for example `infra/scripts/gates/check.mjs`, `infra/scripts/gates/test.mjs`, `infra/scripts/ops/mongo-integration.mjs`, `infra/scripts/ops/ops-data.cjs`)
 - `tests/` — unit, contract, backend HTTP/Mongo integration, SQL, Chromium E2E (`tests/e2e/browser-check.mjs`)
 
 License: root `AGPL-3.0-only`; `problems/` content `CC0-1.0`.

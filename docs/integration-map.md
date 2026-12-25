@@ -8,7 +8,7 @@ The pinned Hydro baseline is `b615eaaa70fdaadf075d11973d20bc61c0d0e3b4`. This ma
 > standalone taxonomy of ADR 0009 — `plugins/codenavi-core` → `apps/api/src/transport/` plus
 > `apps/api/src/contexts/*/http.ts`, `plugins/codenavi-authoring` → `apps/api/src/contexts/authoring/`,
 > `tests/codenavi/platform/` → `tests/contracts/` and `tests/api/`,
-> `scripts/codenavi/platform-integration.mjs` → `infra/scripts/mongo-integration.mjs`, and
+> `scripts/codenavi/platform-integration.mjs` → `infra/scripts/ops/mongo-integration.mjs`, and
 > `codenavi-core.worker=true` → the `worker` option of `createApp()` (`apps/api/src/app.ts`), now
 > derived from `CODENAVI_ROLE` in `apps/api/src/bootstrap/runtime-config.ts`.
 > CodeNavi no longer runs as a Hydro plugin: it is its own `node:http` application — one process by
@@ -89,9 +89,9 @@ node --test tests/codenavi/platform/*.test.cjs
 The platform unit suite covers immutable snapshots, signed-zero preservation through snapshot and API wire encoding, literal catalog search, revision cursor pagination, CSRF, DTO redaction, bounded ZIP import, actual upstream route/hook names, safe SQL Run preview, and the service's reservation/fencing/cancel/recovery logic. Custom Run tests cover typed/byte admission bounds, context-only null verdicts, immutable input and idempotency, capability withdrawal, zero scores, private output, cancellation, changed-revision validation and cleanup uncertainty. Author validation tests cover atomic duplicate rejection, acknowledged failure/retry, durable cleanup uncertainty and orphan fencing, and stale-owner cleanup updates. Service unit tests use atomic collection doubles and are labeled accordingly; they are not MongoDB concurrency evidence. The API wire tests exercise the bounded UTF-8 Buffer encoder and verify Hydro's explicit JSON response path in the pinned framework source; they do not claim a live HTTP round trip. The current run count is recorded in the verification report rather than treated as a permanent API property.
 
 ```sh
-node infra/scripts/mongo-integration.mjs --mongo
-node infra/scripts/mongo-integration.mjs --http
-node infra/scripts/mongo-integration.mjs --all   # npm run test:mongo
+node infra/scripts/ops/mongo-integration.mjs --mongo
+node infra/scripts/ops/mongo-integration.mjs --http
+node infra/scripts/ops/mongo-integration.mjs --all   # npm run test:mongo
 ```
 
 The Mongo suite uses actual Hydro `RecordModel`, `TaskModel.getFirst`/`consume`, actual Mongo collections/indexes and a trusted callback that never evaluates source. It exercises concurrent reservations, one-writer CAS, source snapshots, cancel/rejudge, reservation/queue-loss recovery and native-record progress. The HTTP suite starts Hydro with an isolated Mongo database and temporary profile, explicitly overriding any inherited `HYDRO_DATA_DIR`, then exercises native login, session CSRF, author permissions, immutable publish, idempotent submission, source ownership, custom Run admission/private detail/cancel/rejudge, signed-zero author GET/export and custom-input Mongo/HTTP fidelity, actual legacy HTTP/WebSocket guards and CodeNavi asset routes. It does not load algorithm or SQL execution plugins and cannot certify contestant isolation. Its custom capability is a trusted-fixture flag for exercising routing and permissions only.

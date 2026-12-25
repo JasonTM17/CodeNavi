@@ -8,7 +8,7 @@ import { createApp } from '../../apps/api/src/app.ts';
 import { fixtureAccessError, fixturePathKind } from '../../infra/scripts/lib/restore-fixture.mjs';
 
 const adminPassword = 'restore-drill-admin-password';
-const script = resolve(import.meta.dirname, '../../infra/scripts/restore-acceptance.mjs');
+const script = resolve(import.meta.dirname, '../../infra/scripts/ops/restore-acceptance.mjs');
 
 function runScript(args, env = {}) {
     return new Promise((resolveRun, rejectRun) => {

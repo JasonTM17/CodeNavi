@@ -19,11 +19,11 @@ Image/digest nền được pin trong `infra/docker/images.lock.json` và đư�
 Từ repository root ở đúng release commit:
 
 ```bash
-node infra/scripts/prepare-local.mjs
-infra/scripts/compose.sh config
-infra/scripts/compose.sh build web
-infra/scripts/compose.sh up -d --wait mongo web gateway
-infra/scripts/compose.sh logs --tail 100 web
+node infra/scripts/local/prepare-local.mjs
+infra/scripts/local/compose.sh config
+infra/scripts/local/compose.sh build web
+infra/scripts/local/compose.sh up -d --wait mongo web gateway
+infra/scripts/local/compose.sh logs --tail 100 web
 ```
 
 Mở `http://127.0.0.1:8080/codenavi` trên host hoặc qua SSH tunnel.
@@ -36,7 +36,7 @@ Mở `http://127.0.0.1:8080/codenavi` trên host hoặc qua SSH tunnel.
 
 Production không tạo admin mặc định với password cố định. Có thể cung cấp `CODENAVI_BOOTSTRAP_ADMIN_PASSWORD` hoặc `CODENAVI_BOOTSTRAP_ADMIN_PASSWORD_FILE` qua cơ chế secret của môi trường khi boot lần đầu; hai hình thức này loại trừ lẫn nhau và file được chọn phải đọc được, khác rỗng. Backend chỉ tạo `admin` nếu user này chưa tồn tại. Compose local dùng `_FILE=/run/secrets/bootstrap_admin_password`; secret này cùng `session_key` chỉ gắn vào `web`, không gắn vào `dispatcher`. `prepare-local` chỉ log username `admin`, không log password. Không ghi password vào repository, shell history hoặc backup công khai.
 
-`CODENAVI_SEED_PROBLEMS=1` là default cục bộ được `prepare-local` ghi khi tạo `.env` mới (hoặc khi khóa còn thiếu), và là opt-in rõ ràng để seed catalog phát triển/drill. Script không thay đổi giá trị seed đã có trong `.env`. Không bật trong production trừ khi đó là môi trường drill được kiểm soát. Một số drill restore dùng `infra/scripts/seed-restore-fixture.mjs`; script này yêu cầu `CODENAVI_RESTORE_DRILL_FIXTURE=1` và chỉ là fixture tooling, không phải đường vận hành production.
+`CODENAVI_SEED_PROBLEMS=1` là default cục bộ được `prepare-local` ghi khi tạo `.env` mới (hoặc khi khóa còn thiếu), và là opt-in rõ ràng để seed catalog phát triển/drill. Script không thay đổi giá trị seed đã có trong `.env`. Không bật trong production trừ khi đó là môi trường drill được kiểm soát. Một số drill restore dùng `infra/scripts/ops/seed-restore-fixture.mjs`; script này yêu cầu `CODENAVI_RESTORE_DRILL_FIXTURE=1` và chỉ là fixture tooling, không phải đường vận hành production.
 
 Khi digest đề không đổi, seeder chỉ refresh certificate của revision mà chính nó đã tạo, publish và validate; `validatedAt`/`validatedBy` gốc được giữ nguyên và lượt refresh ghi `refreshedAt`/`refreshedBy` riêng. Certificate của author không bị ghi đè bằng runtime evidence dùng chung: khi executor version/runtime digest đổi, revision đó phải được author validate lại trước khi admission mở cho runtime mới.
 
@@ -55,8 +55,8 @@ Delivery SMTP đã được drill local end-to-end với mock server in-process 
 Compose có profile `judge` cho `sandbox` và `sql-worker`:
 
 ```bash
-infra/scripts/compose.sh --profile judge build sandbox sql-worker
-infra/scripts/compose.sh --profile judge up -d sandbox sql-worker
+infra/scripts/local/compose.sh --profile judge build sandbox sql-worker
+infra/scripts/local/compose.sh --profile judge up -d sandbox sql-worker
 ```
 
 Không bật profile này như một certification. Algorithm/pattern capabilities chỉ được đăng ký khi cấu hình GoJudge/attestation/evidence digest/source commit/runtime digest khớp; SQL chỉ đăng ký khi certificate file và evidence Linux isolation khớp. Nếu thiếu evidence, backend phải fail-closed và không quảng cáo capability sẵn sàng.
@@ -89,8 +89,8 @@ Cùng một image gánh ba role, chọn bằng `CODENAVI_ROLE`: `all` (mặc đ�
 
 ```bash
 # bật drilling split trên máy local, không phải production
-CODENAVI_ROLE=http infra/scripts/compose.sh --profile split up -d web dispatcher
-infra/scripts/compose.sh --profile split ps dispatcher
+CODENAVI_ROLE=http infra/scripts/local/compose.sh --profile split up -d web dispatcher
+infra/scripts/local/compose.sh --profile split ps dispatcher
 ```
 
 Healthcheck của dispatcher đếm heartbeat của chính nó trong `codenavi.executor.capabilities` theo `CODENAVI_INSTANCE_ID` (`dispatcher-health.mjs`, stale sau 30s). Đó là lý do instance id mang thêm pid: nếu không, một replica khác có thể "giữ khỏe" cho container đã chết.
@@ -102,11 +102,11 @@ Dừng dispatcher thì web vẫn phục vụ catalog, còn submission mới fail
 Dùng:
 
 ```bash
-infra/scripts/backup.sh /absolute/private-backups/codenavi-YYYYMMDD-HHMMSS
-infra/scripts/restore.sh /absolute/private-backups/codenavi-YYYYMMDD-HHMMSS codenavi-restore-drill 18080
+infra/scripts/ops/backup.sh /absolute/private-backups/codenavi-YYYYMMDD-HHMMSS
+infra/scripts/ops/restore.sh /absolute/private-backups/codenavi-YYYYMMDD-HHMMSS codenavi-restore-drill 18080
 ```
 
-Backup đóng ingress, drain active/cleanup/pending validation, dừng web, dump Mongo và snapshot file/config/secrets/certificates. Restore chỉ vào project `codenavi-restore-*` mới, kiểm tra checksum/path traversal và so counts trước khi cho traffic. Sau đó chạy `infra/scripts/restore-acceptance.mjs verify ... --execute-smoke` như evidence local hiện tại. Chi tiết và giới hạn ở `docs/backup-restore.md`.
+Backup đóng ingress, drain active/cleanup/pending validation, dừng web, dump Mongo và snapshot file/config/secrets/certificates. Restore chỉ vào project `codenavi-restore-*` mới, kiểm tra checksum/path traversal và so counts trước khi cho traffic. Sau đó chạy `infra/scripts/ops/restore-acceptance.mjs verify ... --execute-smoke` như evidence local hiện tại. Chi tiết và giới hạn ở `docs/backup-restore.md`.
 
 Trước đổi release: đóng ingress, drain, backup, pin source/image digest mới, migration/smoke test, rồi mới mở lại. Rollback chỉ về runtime/contract tương thích với snapshot đã ghi; không xóa revision hoặc ép worker cũ chạy trên contract mới.
 

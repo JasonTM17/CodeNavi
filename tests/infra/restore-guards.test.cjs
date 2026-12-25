@@ -59,7 +59,7 @@ for (const scenario of ['failed-container-inventory', 'existing-target', 'failed
                 { mode: 0o700 },
             );
             const result = runRestoreScript(
-                resolve(__dirname, '../../infra/scripts/restore.sh'),
+                resolve(__dirname, '../../infra/scripts/ops/restore.sh'),
                 [dir, 'codenavi-restore-fixture'],
                 {
                     pathPrefix: dir,
@@ -83,7 +83,7 @@ test('restore builds the web image before capturing operational counts', () => {
         const bin = join(dir, 'bin');
         const backup = join(dir, 'backup-input');
         const payload = join(dir, 'payload');
-        mkdirSync(scripts, { recursive: true });
+        mkdirSync(join(scripts, 'ops'), { recursive: true });
         mkdirSync(dockerDir, { recursive: true });
         mkdirSync(bin);
         mkdirSync(backup);
@@ -91,7 +91,7 @@ test('restore builds the web image before capturing operational counts', () => {
             mkdirSync(join(payload, name), { recursive: true });
             writeFileSync(join(payload, name, 'fixture'), name);
         }
-        writeFileSync(join(scripts, 'restore.sh'), readFileSync(resolve(__dirname, '../../infra/scripts/restore.sh')), { mode: 0o700 });
+        writeFileSync(join(scripts, 'ops/restore.sh'), readFileSync(resolve(__dirname, '../../infra/scripts/ops/restore.sh')), { mode: 0o700 });
         writeFileSync(join(dockerDir, 'compose.yaml'), 'services: {}\n');
         writeFileSync(join(dir, '.env'), 'COMPOSE_PROJECT_NAME=fixture\nCODENAVI_STATE_ROOT=/unused\nCODENAVI_SQL_SLOT_ROOT=/unused\nCODENAVI_HTTP_PORT=18080\n');
         const tar = spawnSync('tar', ['-czf', join(backup, 'files-config.tar.gz'), '-C', payload, 'data', 'secrets', 'certificates']);
@@ -119,7 +119,7 @@ exit 0
         writeFileSync(join(bin, 'docker'), dockerDouble, { mode: 0o700 });
         writeFileSync(join(bin, 'git'), `#!/bin/sh\nif [ "$1" = rev-parse ]; then echo ${'a'.repeat(40)}; exit 0; fi\nexit 0\n`, { mode: 0o700 });
         const result = runRestoreScript(
-            join(scripts, 'restore.sh'),
+            join(scripts, 'ops/restore.sh'),
             [backup, 'codenavi-restore-fixture', '18081'],
             {
                 cwd: dir,

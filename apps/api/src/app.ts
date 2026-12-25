@@ -14,9 +14,9 @@ import { parseCookies, sendJson, serveStaticFile, staticSecurityHeaders } from '
 import { MongoSlidingRateLimiter, RATE_LIMIT_COLLECTION, SlidingRateLimiter } from './platform/rate-limit.ts';
 import { OidcService, type OidcProviderConfig } from './contexts/identity/oidc-service.ts';
 import { API_BASE_PATH, createApiRouter, type ApiSession } from './transport/api-context.ts';
-import { createSessionCookie } from './contexts/identity/cookie.ts';
+import { createSessionCookie } from './contexts/identity/controller/cookie.ts';
 import { handleIdentityApi } from './contexts/identity/http.ts';
-import { handleAuditApi } from './contexts/audit/controller/audit-controller.ts';
+import { handleAuditApi } from './contexts/audit/http.ts';
 import { handleJudgingApi } from './contexts/judging/http.ts';
 import { handleLeaderboardApi } from './contexts/leaderboard/http.ts';
 import { handleContestHttpApi } from './contexts/contest/http.ts';

@@ -11,10 +11,10 @@ import { createRequire } from 'node:module';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { simulateArchitecture } from '../../packages/judge-sysdesign/src/index.ts';
+import { simulateArchitecture } from '../../../packages/judge-sysdesign/src/index.ts';
 
 const require = createRequire(import.meta.url);
-const contracts = require('../../packages/contracts/index.cjs');
+const contracts = require('../../../packages/contracts/index.cjs');
 
 export const SYSTEM_DESIGN_GATES = [
     'ref-ac-3star',
@@ -76,7 +76,7 @@ export function certifyDesignPattern(level, problem) {
 
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
-    const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
+    const ROOT = resolve(fileURLToPath(new URL('../../..', import.meta.url)));
     const PROBLEMS = join(ROOT, 'content', 'problems');
     const campaign = JSON.parse(readFileSync(join(ROOT, 'content/game/campaign.json'), 'utf8'));
     const topicVerdicts = JSON.parse(readFileSync(join(ROOT, 'content/game/topics.json'), 'utf8'));

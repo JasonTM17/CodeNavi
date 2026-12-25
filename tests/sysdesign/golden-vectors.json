@@ -1,6 +1,6 @@
 {
   "contractVersion": 1,
-  "generator": "infra/scripts/golden-vectors.mjs",
+  "generator": "infra/scripts/certify/golden-vectors.mjs",
   "vectors": [
     {
       "slug": "01-viral-blog-launch",

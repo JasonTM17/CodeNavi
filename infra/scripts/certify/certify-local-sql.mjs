@@ -10,9 +10,9 @@ import {
     CERTIFICATE_FRAGMENT_NAME,
     readCertificateFragment,
     writeCertificateFragment,
-} from './lib/local-env.mjs';
+} from '../lib/local-env.mjs';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const composeFile = resolve(root, 'infra/docker/compose.yaml');
 const envPath = resolve(root, '.env');
 const certDir = resolve(root, '.codenavi/certificates');
@@ -22,7 +22,7 @@ const evidenceHostPath = resolve(certDir, 'sql-evidence.json');
 const contentEvidenceHostPath = resolve(certDir, 'sql-content-evidence.json');
 
 if (!existsSync(envPath)) {
-    console.error('Run node infra/scripts/prepare-local.mjs first.');
+    console.error('Run node infra/scripts/local/prepare-local.mjs first.');
     process.exit(2);
 }
 if (process.platform === 'win32') {
@@ -165,7 +165,7 @@ await Promise.all([
 ]);
 
 run([
-    'node', resolve(root, 'infra/scripts/merge-sql-evidence.mjs'),
+    'node', resolve(root, 'infra/scripts/certify/merge-sql-evidence.mjs'),
     files.postgresql.nativeHost,
     files.mysql.nativeHost,
     evidenceHostPath,

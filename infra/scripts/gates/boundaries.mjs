@@ -3,11 +3,11 @@
 // docs/adr/0009-modular-monolith-service-boundaries.md. Every rule below is a
 // precondition for lifting one directory into its own deployable service, so a
 // violation is not style: it is a future extraction that silently becomes a
-// rewrite. Run standalone with `node infra/scripts/boundaries.mjs`.
+// rewrite. Run standalone with `node infra/scripts/gates/boundaries.mjs`.
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, relative, resolve, sep } from 'node:path';
 
-const root = resolve(import.meta.dirname, '../..');
+const root = resolve(import.meta.dirname, '../../..');
 const IGNORED_DIRS = new Set(['node_modules', '.venv', '__pycache__', '.cache', 'dist', 'build', '.git', 'coverage']);
 const SOURCE_EXT = /\.(ts|tsx|mts|cts|js|mjs|cjs)$/;
 const SPECIFIER = /(?:^|[\s;])(?:import|export)\b[\s\S]{0,400}?from\s*['"]([^'"]+)['"]|(?:^|[\s;])import\s*['"]([^'"]+)['"]|\brequire\(\s*['"]([^'"]+)['"]\s*\)|import\(\s*['"]([^'"]+)['"]\s*\)/g;
@@ -183,6 +183,12 @@ const RULES = [
         describe: 'apps/web domain/ holds pure client rules: no DOM, no feature, no fetch',
         check: (from, to) =>
             /^apps\/web\/src\/domain\//.test(from) && (webFeatureOf(to) !== null || /^apps\/web\/src\/components\//.test(to)),
+    },
+    {
+        id: 'content-no-runtime-import',
+        describe: 'content/ is data: applications, packages and workers read it as files, never by importing authoring modules',
+        check: (from, to) =>
+            (from.startsWith('apps/') || from.startsWith('packages/') || from.startsWith('workers/')) && to.startsWith('content/'),
     },
 ];
 

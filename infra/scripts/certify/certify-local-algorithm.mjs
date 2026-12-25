@@ -10,16 +10,16 @@ import {
     CERTIFICATE_FRAGMENT_NAME,
     readCertificateFragment,
     writeCertificateFragment,
-} from './lib/local-env.mjs';
+} from '../lib/local-env.mjs';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const composeFile = resolve(root, 'infra/docker/compose.yaml');
 const envPath = resolve(root, '.env');
 const certDir = resolve(root, '.codenavi/certificates');
 const fragmentPath = resolve(certDir, CERTIFICATE_FRAGMENT_NAME);
-const evidenceHostPath = resolve(certDir, 'pattern-evidence.json');
+const evidenceHostPath = resolve(certDir, 'algorithm-evidence.json');
 const containerRoot = '/work';
-const evidenceContainerPath = `${containerRoot}/.codenavi/certificates/pattern-evidence.json`;
+const evidenceContainerPath = `${containerRoot}/.codenavi/certificates/algorithm-evidence.json`;
 
 const bootstrap = `
 const fs = require('node:fs');
@@ -35,14 +35,15 @@ for (const [name, target] of Object.entries({
 })) {
     fs.symlinkSync(target, base + '/' + name, 'dir');
 }
-import('./tests/patterns/gojudge-matrix.ts').catch((error) => {
+import('./tests/algorithm/live-matrix.ts').catch((error) => {
     console.error(error);
     process.exit(1);
 });
 `;
 
+
 if (!existsSync(envPath)) {
-    console.error('Run node infra/scripts/prepare-local.mjs first.');
+    console.error('Run node infra/scripts/local/prepare-local.mjs first.');
     process.exit(2);
 }
 const envText = await readFile(envPath, 'utf8');
@@ -103,10 +104,11 @@ const runArgs = [
     '--tmpfs', `${containerRoot}/node_modules`,
     '-w', containerRoot,
     '-e', 'GO_JUDGE_URL=http://sandbox:5050',
+    '-e', 'GO_JUDGE_METRICS_URL=http://sandbox:5052/metrics',
     '-e', `CODENAVI_SOURCE_COMMIT=${commit}`,
     '-e', 'CODENAVI_WORKTREE_DIRTY=0',
     '-e', `CODENAVI_RUNTIME_IMAGE_DIGEST=${imageDigest}`,
-    '-e', `CODENAVI_PATTERN_EVIDENCE=${evidenceContainerPath}`,
+    '-e', `CODENAVI_ALGORITHM_EVIDENCE=${evidenceContainerPath}`,
     sandboxImage,
     '-e',
     bootstrap,
@@ -117,9 +119,9 @@ const evidence = await readFile(evidenceHostPath);
 const evidenceDigest = `sha256:${createHash('sha256').update(evidence).digest('hex')}`;
 const updates = {
     CODENAVI_SOURCE_COMMIT: commit,
-    CODENAVI_PATTERN_GOJUDGE_URL: 'http://sandbox:5050',
-    CODENAVI_PATTERN_ATTESTATION: '/run/codenavi-certificates/pattern-evidence.json',
-    CODENAVI_PATTERN_EVIDENCE_SHA256: evidenceDigest,
+    CODENAVI_GOJUDGE_URL: 'http://sandbox:5050',
+    CODENAVI_GOJUDGE_ATTESTATION: '/run/codenavi-certificates/algorithm-evidence.json',
+    CODENAVI_GOJUDGE_EVIDENCE_SHA256: evidenceDigest,
     CODENAVI_RUNTIME_IMAGE_DIGEST: imageDigest,
 };
 const fragment = await writeCertificateFragment(fragmentPath, updates);
@@ -128,7 +130,7 @@ if (!process.argv.includes('--defer-web')) {
     run([...compose, 'up', '-d', '--wait', 'web', 'gateway'], { inherit: true, env: composeEnv });
 }
 const fragmentDisplayPath = relative(root, fragmentPath).replace(/\\/g, '/');
-console.log(`Design Pattern runtime certified locally for ${commit.slice(0, 12)}; evidence digest ${evidenceDigest}`);
+console.log(`Algorithm runtime certified locally for ${commit.slice(0, 12)}; evidence digest ${evidenceDigest}`);
 console.log(`Certificate env fragment written: ${fragmentDisplayPath} (existing .env left untouched)`);
 console.log(`Supply it to a shell with: set -a; . ./${fragmentDisplayPath}; set +a`);
 console.log(`Or pass it to Compose after --env-file .env: --env-file ${fragmentDisplayPath}`);

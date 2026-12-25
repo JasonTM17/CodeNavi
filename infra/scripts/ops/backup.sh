@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 umask 077
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/../../.."
 root="$PWD"
 backup_dir="${1:?Usage: backup.sh /absolute/new/backup-directory}"
 [[ "$backup_dir" = /* && ! -e "$backup_dir" ]] || { echo 'Use a new absolute backup directory.' >&2; exit 2; }
 mkdir -m 700 -p "$(dirname "$backup_dir")"
 mkdir -m 700 "$backup_dir"
-compose() { "$root/infra/scripts/compose.sh" "$@"; }
+compose() { "$root/infra/scripts/local/compose.sh" "$@"; }
 host_local_path() {
   case "$1" in
     /*) printf '%s\n' "$1" ;;
@@ -37,12 +37,12 @@ trap resume EXIT
 restart_needed=1
 compose stop gateway
 for attempt in $(seq 1 60); do
-  if compose exec -T web node infra/scripts/ops-data.cjs drain > "$backup_dir/counts.json"; then break; fi
+  if compose exec -T web node infra/scripts/ops/ops-data.cjs drain > "$backup_dir/counts.json"; then break; fi
   if [[ "$attempt" = 60 ]]; then echo 'Drain did not complete. Backup aborted; investigate cleanupPending.' >&2; exit 2; fi
   sleep 1
 done
 compose stop web
-compose run --rm --no-deps --entrypoint node web infra/scripts/ops-data.cjs drain > "$backup_dir/counts.json"
+compose run --rm --no-deps --entrypoint node web infra/scripts/ops/ops-data.cjs drain > "$backup_dir/counts.json"
 compose exec -T mongo sh -ec 'exec mongodump --quiet --username codenavi_admin --password "$(cat /run/secrets/mongo_root_password)" --authenticationDatabase admin --db codenavi --archive --gzip' > "$backup_dir/mongo.archive.gz"
 tar --exclude=slots -C "$state_root" -czf "$backup_dir/files-config.tar.gz" data secrets certificates
 git rev-parse HEAD > "$backup_dir/source-commit.txt"

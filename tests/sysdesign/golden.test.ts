@@ -15,7 +15,7 @@ const contracts = require('../../packages/contracts/index.cjs');
  * The campaign publishes a cost threshold per star, so an engine edit that moves a verdict,
  * a cost or a crash point would silently re-grade levels players already cleared. These
  * vectors freeze the engine's decisions for every published level; changing them must be a
- * deliberate act through `node infra/scripts/golden-vectors.mjs --update`, landed with the
+ * deliberate act through `node infra/scripts/certify/golden-vectors.mjs --update`, landed with the
  * executor version bump it implies.
  */
 

@@ -1,0 +1,56 @@
+# Infrastructure (`infra/`)
+
+Runtime composition and repository operations for CodeNavi. The full layer map lives in
+[`docs/infrastructure-map.md`](../docs/infrastructure-map.md) and the decision record in
+[`docs/adr/0012-leetcode-inspired-infrastructure-and-folder-topology.md`](../docs/adr/0012-leetcode-inspired-infrastructure-and-folder-topology.md).
+
+## Zones
+
+| Path | Owns |
+| --- | --- |
+| `infra/docker/` | Compose topology (`gateway`, `web`, `dispatcher`, `mongo`, `sandbox`, `sql-worker`), Caddyfile, Dockerfiles, entrypoints and pinned image lock |
+| `infra/scripts/gates/` | Repository gates: syntax/manifest check, ADR 0009 boundaries, doc-link verification, unit test runner |
+| `infra/scripts/certify/` | Judge certification drivers, SQL evidence merge, System Design golden vectors and independent oracle |
+| `infra/scripts/content/` | Content authoring and certification pipeline, including per-track catalog builders and pattern packs |
+| `infra/scripts/ops/` | Backup, restore, restore acceptance, operational data inspection, Mongo integration harness, queue benchmark, capability probe |
+| `infra/scripts/local/` | Local environment preparation and Compose wrapper |
+| `infra/scripts/lib/` | Shared helpers for local certificate fragments and restore fixtures |
+
+No script may sit directly under `infra/scripts/`. The layout and every `package.json` script target
+are checked by `tests/infra/folder-layout.test.mjs` (`npm test`) and the doc-link gate (`npm run check`).
+
+## Common commands
+
+Run from the repository root:
+
+```sh
+npm run check                 # syntax, JSON, ADR 0009 boundaries, doc links
+npm test                      # unit/API/contract tests, including topology gates
+npm run test:sql              # Python SQL worker tests
+npm run test:mongo            # Mongo lifecycle and cross-process integration
+npm run test:e2e              # Chromium E2E
+npm run content:certify       # content campaign + per-level gates
+npm run test:sysdesign:golden # golden vectors + deterministic engine regression
+```
+
+Local runtime preparation and operations:
+
+```sh
+node infra/scripts/local/prepare-local.mjs
+infra/scripts/local/compose.sh config
+infra/scripts/ops/backup.sh /absolute/private-backups/codenavi-YYYYMMDD-HHMMSS
+infra/scripts/ops/restore.sh /absolute/private-backups/codenavi-YYYYMMDD-HHMMSS codenavi-restore-drill 18080
+```
+
+Authoring the content bank:
+
+```sh
+npm run content:build:algorithms   # infra/scripts/content/algorithms/build_catalog.py
+npm run content:build:sql          # infra/scripts/content/sql/generate_catalog.py
+npm run content:build:patterns     # infra/scripts/content/design-patterns/build_catalog.mjs
+npm run content:campaign           # regenerates content/game/campaign.json
+```
+
+CI (`.github/workflows/ci.yml`) runs three read-only, SHA-pinned jobs on `ubuntu-24.04`: `checks`,
+`browser` and `mongo`. Live Linux/GoJudge certification and production deployment stay outside CI
+and remain fail-closed.

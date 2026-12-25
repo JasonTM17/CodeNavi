@@ -11,7 +11,7 @@ Backup phải giữ MongoDB (users, domains, problems, immutable revisions, nati
 ## Backup có drain
 
 ```bash
-infra/scripts/backup.sh /absolute/private-backups/codenavi-YYYYMMDD-HHMMSS
+infra/scripts/ops/backup.sh /absolute/private-backups/codenavi-YYYYMMDD-HHMMSS
 ```
 
 Script từ chối thư mục đích đã tồn tại, tạo thư mục 0700/file0600, yêu cầu web và gateway vốn đang chạy, đóng gateway trước, đợi tối đa 60 lần kiểm tra active records/cleanup/reservations/author validation, rồi dừng web dispatcher. Sau đó script kiểm tra drain một lần nữa và từ chối dump nếu còn marker, kể cả marker phát sinh giữa lần kiểm tra trước và lúc dừng web. Nếu drain chưa xong, backup bị hủy và app/gateway được khởi động lại. Mongo dump được stream vào archive; file/config snapshot chỉ được lấy sau khi app dừng ghi. Trap được kích hoạt trước lệnh dừng gateway để phục hồi cả trường hợp dừng một phần hoặc dump thất bại.
@@ -27,7 +27,7 @@ Script lấy đúng bind source `/data/file` từ Compose đã resolve, hỗ tr�
 Checkout đúng source SHA trong `source-commit.txt`, kiểm tra phiên bản image và chuẩn bị Docker trên máy Linux riêng:
 
 ```bash
-infra/scripts/restore.sh /absolute/private-backups/codenavi-YYYYMMDD-HHMMSS \
+infra/scripts/ops/restore.sh /absolute/private-backups/codenavi-YYYYMMDD-HHMMSS \
   codenavi-restore-drill 18080
 ```
 

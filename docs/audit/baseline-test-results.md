@@ -8,8 +8,8 @@ Environment: Node.js 24.12.0, npm 11.6.2; Python system 3.14.2 with SQL venv 3.1
 |---|---|---|---|
 | Dependency install | `npm ci` | PASS | 0 vulnerabilities |
 | Build | `npm run build` (`tsc -b --verbose`) | PASS | TypeScript composite project references |
-| Source check | `npm run check` (`infra/scripts/check.mjs`) | PASS | 57 JS, 52 TS, 85 JSON |
-| Unit + backend HTTP/seeder | `npm test` (`infra/scripts/test.mjs`) | PASS | 293/293 |
+| Source check | `npm run check` (`infra/scripts/gates/check.mjs`) | PASS | 57 JS, 52 TS, 85 JSON |
+| Unit + backend HTTP/seeder | `npm test` (`infra/scripts/gates/test.mjs`) | PASS | 293/293 |
 | SQL worker (Python) | `npm run test:sql` | PASS | 63/63 unittest |
 | Mongo lifecycle integration | `npm run test:mongo` | PASS | lifecycle 8/8 |
 | Mongo HTTP integration | `npm run test:mongo` | PASS | HTTP 16/16 |

@@ -82,7 +82,7 @@ with old physics.
 ### 6. Deliberate golden-vector re-scoring note
 
 An intentional engine change requires regenerating `tests/sysdesign/golden-vectors.json` with
-`node infra/scripts/golden-vectors.mjs --update` and reviewing the diff. In this change:
+`node infra/scripts/certify/golden-vectors.mjs --update` and reviewing the diff. In this change:
 
 - All twelve reference solutions, all reference star/cost decisions and every mutant verdict,
   reason code, star count and monthly cost are unchanged.

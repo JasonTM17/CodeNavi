@@ -137,14 +137,14 @@ files are thin compatibility facades, and `algorithm/` delegates GoJudge transpo
 sandboxing and attestation validation to focused modules while preserving public exports. The
 LeetCode-inspired layer map is published in `docs/infrastructure-map.md` (ADR 0012).
 
-`npm run check` runs two enforcement scripts. `infra/scripts/boundaries.mjs` fails the build on any
+`npm run check` runs two enforcement scripts. `infra/scripts/gates/boundaries.mjs` fails the build on any
 arrow in that graph that ADR 0009 forbids — cross-context imports, contexts reaching the composition
 root, libraries depending on a deployable unit, or the SPA importing server source — and on three more
 things the graph cannot see: a module under `apps/api/src` that no production entrypoint reaches, a
 collection opened by a second context, and a published table (the ADR rule list or the datastore inventory)
 that no longer matches the inventory it documents. The exemption inventory is currently empty;
 any future exception must declare its rationale and removal condition.
-`infra/scripts/check-doc-links.mjs` then fails the build when any shipped document links to a file
+`infra/scripts/gates/check-doc-links.mjs` then fails the build when any shipped document links to a file
 that is not there or names a path under the current taxonomy that does not exist; dated records are
 exempt only when they declare `<!-- layout: historical -->`, so documentation cannot drift into
 describing a layout the code no longer has.
@@ -181,7 +181,7 @@ link.
 - **Extractable boundaries, gated**: no context imports another context, the composition
   root, or a sibling feature's internals; cross-context calls go through interfaces in
   `platform/ports.ts` wired by `application/`. Enforced by `npm run check`, in three halves —
-  import direction (15 rules), reachability (every module under `apps/api/src` must be
+  import direction (16 rules), reachability (every module under `apps/api/src` must be
   importable from `app.ts`/`main.ts`/`worker.ts`) and datastore ownership. The reachability half
   now reports zero tracked orphans: the four pre-standalone contest modules it used to name
   (`contest-service.ts`, `project.ts`, `routes.ts`, `types.ts`) are gone, their projection and

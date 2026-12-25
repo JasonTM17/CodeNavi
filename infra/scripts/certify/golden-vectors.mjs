@@ -10,12 +10,12 @@ import { createRequire } from 'node:module';
 import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { simulateArchitecture } from '../../packages/judge-sysdesign/src/index.ts';
+import { simulateArchitecture } from '../../../packages/judge-sysdesign/src/index.ts';
 
 const require = createRequire(import.meta.url);
-const contracts = require('../../packages/contracts/index.cjs');
+const contracts = require('../../../packages/contracts/index.cjs');
 
-const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
+const ROOT = resolve(fileURLToPath(new URL('../../..', import.meta.url)));
 const TRACK = join(ROOT, 'content', 'problems', 'system-design');
 const OUT = join(ROOT, 'tests', 'sysdesign', 'golden-vectors.json');
 const UPDATE = process.argv.includes('--update');
@@ -80,7 +80,7 @@ const dirs = readdirSync(TRACK, { withFileTypes: true })
     .sort();
 
 const vectors = dirs.filter((dir) => existsSync(join(dir, 'problem.json'))).map(vectorFor);
-const next = `${JSON.stringify({ contractVersion: 1, generator: 'infra/scripts/golden-vectors.mjs', vectors }, null, 2)}\n`;
+const next = `${JSON.stringify({ contractVersion: 1, generator: 'infra/scripts/certify/golden-vectors.mjs', vectors }, null, 2)}\n`;
 const previous = existsSync(OUT) ? readFileSync(OUT, 'utf8') : '';
 
 if (previous && previous !== next) {

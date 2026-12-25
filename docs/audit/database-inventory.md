@@ -15,7 +15,7 @@ Evidence source: `apps/api/src/application/codenavi-service.ts`,
 
 ## Authoritative collections
 
-One owning context per collection, enforced by the data-ownership half of `infra/scripts/boundaries.mjs`
+One owning context per collection, enforced by the data-ownership half of `infra/scripts/gates/boundaries.mjs`
 against `DATA_OWNERSHIP`; the gate also fails if this table disagrees with that inventory row for row, so
 the list an extractor copies from cannot drift from the list the build protects. Extracting a context means
 migrating exactly its rows into its own database.
@@ -54,7 +54,7 @@ way for a future extraction to grow a phantom table.
 
 ## Inventory observations
 
-1. `tasks` is the actual queue collection. `infra/scripts/ops-data.cjs` previously inspected
+1. `tasks` is the actual queue collection. `infra/scripts/ops/ops-data.cjs` previously inspected
    `codenavi.tasks` and legacy `users`; that defect is fixed in the current working tree to inspect
    `tasks` and the real auth collections.
 2. Session documents store only `HMAC-SHA256(sessionSecret, sid)` as `_id`; the raw session token is

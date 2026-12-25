@@ -34,8 +34,8 @@ The repository keeps the ADR 0009 top-level taxonomy:
 | API edge and product domains | `apps/api/src/{app,main,worker}.ts`, `transport/`, `application/`, `contexts/`, `bootstrap/` | HTTP adapter and composition root; nine bounded contexts own use cases |
 | Shared platform kernel | `apps/api/src/{platform,domain}/` | Store/ports/errors/rate-limit and pure domain rules; no context imports |
 | Judge plane | `apps/api/src/executors/`, `workers/sql/`, `packages/judge-*` | Track adapters, out-of-process SQL worker, pure deterministic judge engines |
-| Content and problem bank | `content/problems/`, `content/game/` | Manifests and campaign metadata only; no executable runtime code |
-| Delivery and operations | `infra/docker/`, `infra/scripts/`, `.github/workflows/` | Runtime composition, certification/restore/check tooling, CI gates |
+| Content and problem bank | `content/problems/`, `content/game/` | Manifests and campaign metadata only; no executable runtime code; authoring generators live in `infra/scripts/content/` |
+| Delivery and operations | `infra/docker/`, `infra/scripts/{gates,certify,content,ops,local,lib}/`, `.github/workflows/` | Runtime composition, purpose-grouped verification/certification/content/ops tooling, CI gates |
 | Verification | `tests/` | Layer-aligned unit, integration, contract, browser and infrastructure tests |
 
 ### 2. Partition the judge plane by track under `apps/api/src/executors/`
@@ -101,6 +101,26 @@ Rejected for this iteration:
 - **Copying LeetCode's UI or proprietary services.** Design and feature choices stay CodeNavi's own;
   only the infrastructure layering and folder discipline are referenced.
 
+### 6. One context shape under `apps/api/src/contexts/`
+
+Each of the nine bounded contexts carries `controller/`, `dto/`, `service/`, `repository/` and a
+root `http.ts` route facade. Historical root modules (`<context>-context.ts`, `*-service.ts`) remain
+only as thin re-export facades; `identity/controller/cookie.ts` owns the session cookie contract.
+The `audit` context has the same `http.ts` facade as the other eight contexts, and every context's
+root file list is pinned by `tests/infra/folder-layout.test.mjs`. A future extraction copies one
+context folder with a known internal layering instead of rediscovering which files are adapters,
+use cases or persistence.
+
+### 7. Operations scripts grouped by purpose and content kept data-only
+
+`infra/scripts/` is partitioned into `gates/`, `certify/`, `content/`, `ops/`, `local/` and `lib/`;
+no script sits at the scripts root, and `package.json` commands plus docs point at the grouped
+paths. The content bank itself (`content/`) holds JSON and Markdown only: catalog builders and
+pattern packs moved to `infra/scripts/content/` (and their stale pre-standalone import was replaced
+with `apps/api/src/domain/validation.cjs`), so content is read as data and never imported by runtime
+source. ADR 0009 enforces that split with the `content-no-runtime-import` boundary rule, and
+`tests/infra/folder-layout.test.mjs` rejects executable files under `content/`.
+
 ## Consequences
 
 - A new judge track adds one folder under `apps/api/src/executors/<track>/` plus a thin root facade
@@ -117,4 +137,5 @@ Rejected for this iteration:
 - `npm run build`, `npm run check`, `npm test`
 - `npm run test:sql`, `npm run content:certify`, `npm run test:sysdesign:golden`
 - `npm run test:e2e`, `npm run test:mongo`
-- `node --test tests/infra/folder-layout.test.mjs` (also part of `npm test`)
+- `node --test tests/infra/folder-layout.test.mjs` (also part of `npm test`): platform zones,
+  judge-plane facades, nine-context shape, script groups, data-only content and pinned CI

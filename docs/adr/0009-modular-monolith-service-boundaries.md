@@ -151,7 +151,7 @@ the directory layout.
 
 ### 5. Boundaries are enforced by a gate, not by review discipline
 
-`infra/scripts/boundaries.mjs` resolves every relative and workspace-aliased import in
+`infra/scripts/gates/boundaries.mjs` resolves every relative and workspace-aliased import in
 `apps/`, `packages/` and `workers/` and fails on a forbidden direction. It runs inside
 `npm run check`, so a violation breaks the build rather than surviving review.
 
@@ -178,6 +178,7 @@ enforcement cannot be quietly disabled.
 | `web-feature-no-siblings` | a web feature never imports another | each feature is a future micro-frontend |
 | `web-shared-leaf` | `core/` and `components/` never reach into a feature | shared UI stays shareable |
 | `web-domain-leaf` | `apps/web/src/domain/` holds pure client rules only | mirrors `apps/api/src/domain/` |
+| `content-no-runtime-import` | runtime source under `apps/`, `packages/` or `workers/` never imports from `content/` | the content bank stays data, read through file paths |
 
 `apps/web/src/features/` contains route-level UI slices; shared rendering lives in
 `components/` and pure client rules in `domain/`. Web feature names are not claimed to mirror
@@ -290,7 +291,7 @@ Direction rules say an edge is legal. They cannot say a module is *used*, and an
 whatever the directory contains moves too — including a second implementation of a contract the live
 process never calls, and a collection name no running code reads.
 
-`infra/scripts/boundaries.mjs` therefore walks the import graph from the three production entrypoints
+`infra/scripts/gates/boundaries.mjs` therefore walks the import graph from the three production entrypoints
 (`app.ts`, `main.ts`, `worker.ts`) and fails when any other module under `apps/api/src` is unreachable.
 Existing debt is not hidden by the rule; it is named. The `ORPHANS` inventory carries each unreachable
 module with a reason and a removal condition, and the gate fails in three directions — a module that
@@ -372,17 +373,18 @@ database split.
   Pattern renderer is shared at `components/pattern-studio.mjs`, so workspace has no sibling-feature
   import. CSS lives under `styles/design-system/` behind four ordered import façades, with ownership
   documented in `docs/design-system.md`.
-- Current gate snapshot: 101 API modules with 0 tracked orphans, 24 collections matching 24 inventory
-  rows, 15 published rules and zero documented exemptions. Architecture tests cover real layers, thin
+- Current gate snapshot: 102 API modules with 0 tracked orphans, 24 collections matching 24 inventory
+  rows, 16 published rules and zero documented exemptions. Architecture tests cover real layers, thin
   façades, the narrow port and synthetic regex firing; boundary tests additionally cover synthetic
   non-http transport paths; `tests/e2e/design-system.test.mjs` pins stylesheet URL/import order.
 - Judge-plane folder partition (2026-12-25, ADR 0012): the four judge adapters live under
   `apps/api/src/executors/{algorithm,pattern,sql,sysdesign}/executor.ts`; the root
   `*-executor.ts` files are thin compatibility facades, and `algorithm/` owns the GoJudge transport,
   dev-local sandbox, attestation and sandbox contract modules. `tests/infra/folder-layout.test.mjs`
-  pins the track folders, facade shape, absent legacy flat directories, non-empty web feature slices
-  and the read-only pinned CI workflow, so a folder move cannot silently drift from the published
-  infrastructure map.
+  pins the track folders, facade shape, the nine-context layered shape, purpose-grouped
+  `infra/scripts/` folders, data-only `content/`, absent legacy flat directories, non-empty web
+  feature slices and the read-only pinned CI workflow, so a folder move cannot silently drift from
+  the published infrastructure map.
 - Folder partition (2026-12-24): `platform/store.ts` is a thin facade over `platform/store/`
   (`types.ts`, `query.ts`, `memory-store.ts`, `mongo-store.ts`); `components/pattern-studio.mjs` is a
   facade over `components/pattern-studio/` (`index.mjs`, `blueprint.mjs`, `verdict.mjs`, `labels.mjs`);

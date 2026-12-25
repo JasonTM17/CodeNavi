@@ -10,9 +10,37 @@ from decimal import Decimal, ROUND_HALF_UP
 import json
 from pathlib import Path
 
-ROOT=Path(__file__).resolve().parent
+ROOT=Path(__file__).resolve().parents[4] / 'content' / 'problems' / 'sql'
 D=Decimal
 PROBLEMS=[]
+
+
+def existing_problem_ids():
+    catalog_path=ROOT/'catalog.json'
+    if not catalog_path.exists():
+        return {}
+    catalog=json.loads(catalog_path.read_text(encoding='utf-8'))
+    return {item['id']:item['problemId'] for item in catalog.get('problems',[]) if 'id' in item and 'problemId' in item}
+
+
+PROBLEM_IDS=existing_problem_ids()
+
+
+def next_problem_id():
+    used=[]
+    for catalog_path in (ROOT.parent).glob('*/catalog.json'):
+        try:
+            entries=json.loads(catalog_path.read_text(encoding='utf-8')).get('problems',[])
+        except (OSError,ValueError):
+            continue
+        used.extend(item['problemId'] for item in entries if 'problemId' in item)
+    return max(used,default=0)+1
+
+
+def problem_id(identifier):
+    if identifier not in PROBLEM_IDS:
+        PROBLEM_IDS[identifier]=next_problem_id()
+    return PROBLEM_IDS[identifier]
 
 
 def literal(value):
@@ -60,9 +88,9 @@ def problem(number,slug,title,description,schemas,datasets,columns,reference,mut
         'sql':{'publicSchema':'\n'.join(tests[0]['input']['postgresql']['schema']),'dialects':specs},
     }
     folder=ROOT/f'{number:02d}-{slug}';folder.mkdir(exist_ok=True)
-    (folder/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
-    (folder/'README.md').write_text(f'# {title}\n\n{description}\n\n## Kiểm định\n\nBốn bộ dữ liệu tự viết gồm một mẫu công khai và ba bộ biên. Tệp manifest chứa cả PostgreSQL và MySQL, lời giải tham chiếu và lời giải sai để phân biệt. Các bộ gắn `hidden` chỉ mô phỏng chính sách phản hồi; toàn bộ dữ liệu demo này đã công khai trong Git.\n\nTrạng thái: **draft — native engine validation required**. Kết quả mong đợi được tính độc lập bằng Python; chưa phải bằng chứng chạy oracle PostgreSQL/MySQL. Chỉ xuất bản sau khi tất cả reference được AC và mutant bị từ chối trên engine thật.\n\nNguồn gốc: nội dung và dữ liệu tổng hợp viết riêng cho CodeNavi. License: AGPL-3.0-only theo repository.\n')
-    PROBLEMS.append({'id':folder.name,'title':title,'manifest':folder.name+'/manifest.json','status':'draft','nativeValidation':'not-run'})
+    (folder/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    (folder/'README.md').write_text(f'# {title}\n\n{description}\n\n## Kiểm định\n\nBốn bộ dữ liệu tự viết gồm một mẫu công khai và ba bộ biên. Tệp manifest chứa cả PostgreSQL và MySQL, lời giải tham chiếu và lời giải sai để phân biệt. Các bộ gắn `hidden` chỉ mô phỏng chính sách phản hồi; toàn bộ dữ liệu demo này đã công khai trong Git.\n\nTrạng thái: **draft — native engine validation required**. Kết quả mong đợi được tính độc lập bằng Python; chưa phải bằng chứng chạy oracle PostgreSQL/MySQL. Chỉ xuất bản sau khi tất cả reference được AC và mutant bị từ chối trên engine thật.\n\nNguồn gốc: nội dung và dữ liệu tổng hợp viết riêng cho CodeNavi. License: AGPL-3.0-only theo repository.\n',encoding='utf-8')
+    PROBLEMS.append({'problemId':problem_id(folder.name),'id':folder.name,'title':title,'manifest':folder.name+'/manifest.json','status':'draft','nativeValidation':'not-run'})
 
 orders={'orders':[('id','BIGINT'),('customer_id','BIGINT'),('store_id','BIGINT'),('status','VARCHAR(24)'),('amount','DECIMAL(20,2)'),('ordered_on','DATE')]}
 O1=[(1,1,1,'paid',D('10.25'),'2026-01-01'),(2,2,1,'pending',D('20.00'),'2026-01-02'),(3,1,2,'paid',D('0.00'),'2026-02-01')]
@@ -193,7 +221,7 @@ sources={'source_a':[('label','VARCHAR(64)'),('amount','DECIMAL(20,2)')],'source
 SRC=[{'source_a':[('a',D('1')),('b',D('2'))],'source_b':[('a',D('1')),('c',D('3'))]},{'source_a':[(None,None),('x',D('0.01')),('x',D('0.01'))],'source_b':[(None,None),('x',D('0.01'))]},{'source_a':[],'source_b':[]},{'source_a':[('same',D('1.00'))],'source_b':[('same',D('1.00')),('same',D('1.00'))]}]
 problem(20,'combine-sources','Gộp báo cáo từ hai nguồn','Trả label, amount của toàn bộ bản ghi source_a và source_b. Mỗi bản ghi đầu vào tạo một dòng kết quả; bản ghi trùng nhau giữa hoặc trong nguồn vẫn giữ đủ số lần xuất hiện.',sources,SRC,[('label','text'),('amount','decimal')],'SELECT label,amount FROM source_a UNION ALL SELECT label,amount FROM source_b','SELECT label,amount FROM source_a UNION SELECT label,amount FROM source_b',lambda d:d['source_a']+d['source_b'],tags=['union-all','duplicates','null'])
 
-(ROOT/'catalog.json').write_text(json.dumps({'contractVersion':1,'count':len(PROBLEMS),'problems':PROBLEMS},ensure_ascii=False,indent=2)+'\n')
+(ROOT/'catalog.json').write_text(json.dumps({'contractVersion':1,'count':len(PROBLEMS),'problems':PROBLEMS},ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 print(f'Generated {len(PROBLEMS)} original SQL exercises; native validation remains required.')
 
 EDITORIALS={
@@ -220,9 +248,9 @@ EDITORIALS={
 }
 for entry in PROBLEMS:
     number=int(entry['id'].split('-',1)[0]);folder=ROOT/entry['id']
-    manifest=json.loads((folder/'manifest.json').read_text())
+    manifest=json.loads((folder/'manifest.json').read_text(encoding='utf-8'))
     sections=[f"# Hướng dẫn {entry['title']}",'',EDITORIALS[number],'','## Truy vấn tham chiếu','']
     for dialect,query in manifest['referenceSolutions'].items():
         sections += [f'### {dialect}','', '```sql',query,'```','']
     sections += ['## Kiểm chứng','', 'Các bộ biên trong manifest kiểm tra các lỗi nêu trên. Bảng expected được tính bằng hàm Python độc lập trong generate_catalog.py. Lời giải tham chiếu và mutant cần chạy trên cả PostgreSQL và MySQL thật trước khi xuất bản; văn bản hướng dẫn này không phải bằng chứng engine đã chạy.','']
-    (folder/'editorial.md').write_text('\n'.join(sections))
+    (folder/'editorial.md').write_text('\n'.join(sections),encoding='utf-8')

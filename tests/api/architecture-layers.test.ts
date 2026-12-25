@@ -102,6 +102,7 @@ test('legacy context entrypoints remain thin compatibility facades', () => {
         'catalog/catalog-service.ts',
         'catalog/http.ts',
         'audit/audit-service.ts',
+        'audit/http.ts',
         'leaderboard/leaderboard-service.ts',
         'leaderboard/http.ts',
         'game/game-context.ts',

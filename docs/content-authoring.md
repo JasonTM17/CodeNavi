@@ -14,8 +14,11 @@ author (human or agent) runs so a level can never ship in a state the game canno
 | `content/game/topics.json` | topic verdicts (`SIMULABLE` / `PARTIAL` / `NOT-SIMULABLE`) |
 | `docs/system-design-capability-ledger.md` | why each verdict is what it is, with engine line citations |
 
-`content/` is data only: no code, no runtime, per ADR 0009. Every tool lives in
-`infra/scripts/`.
+`content/` is data only: JSON and Markdown, no code and no runtime import, per ADR 0009
+(`content-no-runtime-import`). Authoring tools live under `infra/scripts/content/`:
+`algorithms/build_catalog.py`, `sql/generate_catalog.py`, `design-patterns/build_catalog.mjs` with
+its `packs/`, `content-campaign.mjs` and `content-certify.mjs`. The `content/` folder contract is
+pinned by `tests/infra/folder-layout.test.mjs`.
 
 ## The loop
 
@@ -24,9 +27,12 @@ author (human or agent) runs so a level can never ship in a state the game canno
    timeout, least privilege, human-in-the-loop), write it as reading material in the level README
    and do not attach it as a graded `topics` entry — the `capability` gate refuses otherwise.
 2. **Scaffold the level:**
-   `node infra/scripts/content-campaign.mjs` regenerates the manifest from the catalogs; new
+   `node infra/scripts/content/content-campaign.mjs` (or `npm run content:campaign`) regenerates the manifest from the catalogs; new
    directories that are not in a catalog appear only after you add them there with a fresh
-   `problemId` above the stamped maximum.
+   `problemId` above the stamped maximum. The per-track builders (`npm run content:build:algorithms`,
+   `content:build:sql`, `content:build:patterns`) regenerate problem files and catalogs while preserving
+   every existing `problemId` stamp and allocating new slugs above the global maximum; their files are
+   written as UTF-8 on every platform.
 3. **Author the four parts the gate inspects:** a `referenceSolutions.sysdesign_sim` topology that
    earns three stars, a `starterCode.sysdesign_sim` that visibly fails, at least three
    `mutantSolutions.sysdesign_sim` that each fail, and `sla` thresholds with

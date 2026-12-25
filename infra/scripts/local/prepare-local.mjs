@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 if (process.getuid?.() === 0) throw new Error('Run preparation as a non-root application owner.');
 const state = resolve(root, '.codenavi');
 for (const dir of ['secrets', 'data', 'certificates', 'slots']) {

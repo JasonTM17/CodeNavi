@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 umask 077
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/../../.."
 root="$PWD"
 backup_dir="${1:?Usage: restore.sh /absolute/backup-directory codenavi-restore-NAME [port]}"
 restore_project="${2:?A new codenavi-restore-NAME project is required}"
@@ -53,7 +53,7 @@ compose() {
 compose build web
 compose up -d --wait mongo
 compose exec -T mongo sh -ec 'exec mongorestore --quiet --username codenavi_admin --password "$(cat /run/secrets/mongo_root_password)" --authenticationDatabase admin --archive --gzip --nsInclude "codenavi.*" --drop' < "$backup_dir/mongo.archive.gz"
-compose run --rm --no-deps --entrypoint node web infra/scripts/ops-data.cjs inspect > "$restore_state/restored-counts.json"
+compose run --rm --no-deps --entrypoint node web infra/scripts/ops/ops-data.cjs inspect > "$restore_state/restored-counts.json"
 python3 - "$backup_dir/counts.json" "$restore_state/restored-counts.json" <<'PY'
 import json, sys
 before, after = (json.load(open(path)) for path in sys.argv[1:])

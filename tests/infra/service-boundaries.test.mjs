@@ -1,5 +1,5 @@
 /**
- * Self-test for the ADR 0009 boundary gate (infra/scripts/boundaries.mjs).
+ * Self-test for the ADR 0009 boundary gate (infra/scripts/gates/boundaries.mjs).
  *
  * The gate is the only thing that keeps "modular monolith" from decaying back into
  * a flat API, so it needs the same treatment as production code: each rule is
@@ -30,7 +30,7 @@ import {
     dataOwnershipFindings,
     ownershipDocFindings,
     ruleDocFindings,
-} from '../../infra/scripts/boundaries.mjs';
+} from '../../infra/scripts/gates/boundaries.mjs';
 
 // `from` carries its extension (a real file path), `to` is extension-stripped the
 // way resolveSpecifier produces it.
@@ -109,6 +109,11 @@ const CASES = [
         rule: 'web-domain-leaf',
         illegal: ['apps/web/src/domain/engagement.mjs', 'apps/web/src/components/profile-strip'],
         legal: ['apps/web/src/domain/engagement.mjs', 'apps/web/src/core/i18n'],
+    },
+    {
+        rule: 'content-no-runtime-import',
+        illegal: ['apps/api/src/bootstrap/problem-seeder.ts', 'content/problems/design-patterns/catalog.json'],
+        legal: ['apps/api/src/bootstrap/problem-seeder.ts', 'apps/api/src/platform/store'],
     },
 ];
 

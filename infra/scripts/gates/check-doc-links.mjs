@@ -9,12 +9,12 @@
 //               historical evidence rather than a runnable command
 // Everything else that fails to resolve is DEADLINK/DEADPATH and exits 1.
 //
-// Usage: node infra/scripts/check-doc-links.mjs <file>…   |   --self-test
+// Usage: node infra/scripts/gates/check-doc-links.mjs <file>…   |   --self-test
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = resolve(import.meta.dirname, '..', '..');
+const root = resolve(import.meta.dirname, '..', '..', '..');
 const UPSTREAM = /^(?:packages\/(?:hydrooj|hydrojudge|ui-default)\b|build\/|docs\/upstream\b|examples\/codenavi-problems\b)/;
 const KNOWN_GAPS = new Map([['THIRD_PARTY_NOTICES.md', 'AGPL notices obligation, owner decision pending']]);
 // Roots that belong to the ADR 0009 taxonomy: a backticked path here claims to exist now.

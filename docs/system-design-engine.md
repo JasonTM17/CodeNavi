@@ -49,7 +49,7 @@ Each component ships four tiers (`t1_starter`, `t2_standard`, `t3_scale`, `t4_en
 - **Privacy (`run` vs `submit` / `validate`)**:
   - `purpose === 'run'` evaluates **only** `publicWaves` and emits only public waves/ticks (`visibility: 'public'`).
   - `purpose === 'submit' | 'validate'` evaluates `publicWaves + hiddenWaves`, keeps `systemDesignPreview.waves` restricted to public waves, downsamples `timeline` to `<= 120` public ticks, and validates output through `sanitizeSystemDesignPreview` in `@codenavi/contracts`.
-- **Golden freeze**: `tests/sysdesign/golden-vectors.json` freezes decisions for all 12 published levels. Regenerate only through `node infra/scripts/golden-vectors.mjs --update` with a re-scoring note; the current deliberate update is recorded in ADR 0011 §6.
+- **Golden freeze**: `tests/sysdesign/golden-vectors.json` freezes decisions for all 12 published levels. Regenerate only through `node infra/scripts/certify/golden-vectors.mjs --update` with a re-scoring note; the current deliberate update is recorded in ADR 0011 §6.
 
 ## Capability Envelope
 

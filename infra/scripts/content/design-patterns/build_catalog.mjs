@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import { creationalPacks } from './packs/creational.mjs';
@@ -7,9 +7,31 @@ import { structuralPacks } from './packs/structural.mjs';
 import { behavioralPacks } from './packs/behavioral.mjs';
 
 const require = createRequire(import.meta.url);
-const domain = require('../../../plugins/codenavi-core/src/domain.cjs');
+const domain = require('../../../../apps/api/src/domain/validation.cjs');
 
-const root = resolve(import.meta.dirname);
+const root = resolve(import.meta.dirname, '../../../..', 'content', 'problems', 'design-patterns');
+const problemsRoot = resolve(root, '..');
+const catalogPath = join(root, 'catalog.json');
+const existing = existsSync(catalogPath) ? JSON.parse(readFileSync(catalogPath, 'utf8')) : { problems: [] };
+const problemIds = new Map(
+    (existing.problems || []).filter((item) => item.slug && Number.isInteger(item.problemId)).map((item) => [item.slug, item.problemId]),
+);
+const usedIds = readdirSync(problemsRoot, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && existsSync(join(problemsRoot, entry.name, 'catalog.json')))
+    .flatMap((entry) => {
+        try {
+            return JSON.parse(readFileSync(join(problemsRoot, entry.name, 'catalog.json'), 'utf8')).problems || [];
+        } catch {
+            return [];
+        }
+    })
+    .map((item) => item.problemId)
+    .filter(Number.isInteger);
+let nextProblemId = Math.max(0, ...usedIds) + 1;
+function problemIdFor(slug) {
+    if (!problemIds.has(slug)) problemIds.set(slug, nextProblemId++);
+    return problemIds.get(slug);
+}
 const allPacks = [...creationalPacks, ...structuralPacks, ...behavioralPacks];
 
 const defaultLimits = {
@@ -54,6 +76,7 @@ for (const pack of allPacks) {
     writeFileSync(join(dir, 'problem.json'), JSON.stringify(validated, null, 2) + '\n', 'utf8');
 
     catalogItems.push({
+        problemId: problemIdFor(pack.slug),
         slug: pack.slug,
         title: pack.title,
         mode: 'design_pattern',

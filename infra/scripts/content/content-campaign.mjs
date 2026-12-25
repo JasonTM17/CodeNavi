@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
+const ROOT = resolve(fileURLToPath(new URL('../../..', import.meta.url)));
 const PROBLEMS = join(ROOT, 'content', 'problems');
 const GAME = join(ROOT, 'content', 'game');
 const OUT = join(GAME, 'campaign.json');
@@ -104,7 +104,7 @@ function build() {
     worlds.sort((a, b) => (a.pillar === b.pillar ? a.id.localeCompare(b.id) : a.pillar.localeCompare(b.pillar)));
     return {
         contractVersion: 1,
-        generator: 'infra/scripts/content-campaign.mjs',
+        generator: 'infra/scripts/content/content-campaign.mjs',
         totals: { worlds: worlds.length, chapters: chapters.length, levels: levels.length },
         rules: { worldUnlockStarRatio: 0.7, dailyRunQuota: 100, timezone: 'Asia/Ho_Chi_Minh', solutionHintStarCap: 1 },
         worlds,
@@ -118,7 +118,7 @@ const serialized = `${JSON.stringify(manifest, null, 2)}\n`;
 if (CHECK) {
     const current = existsSync(OUT) ? readFileSync(OUT, 'utf8') : '';
     if (current !== serialized) {
-        console.error('CAMPAIGN_STALE content/game/campaign.json does not match the catalogs on disk; run node infra/scripts/content-campaign.mjs');
+        console.error('CAMPAIGN_STALE content/game/campaign.json does not match the catalogs on disk; run node infra/scripts/content/content-campaign.mjs');
         process.exit(1);
     }
 } else {

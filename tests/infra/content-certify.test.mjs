@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 
-import { certifySystemDesign, SYSTEM_DESIGN_GATES } from '../../infra/scripts/content-certify.mjs';
+import { certifySystemDesign, SYSTEM_DESIGN_GATES } from '../../infra/scripts/content/content-certify.mjs';
 
 const require = createRequire(import.meta.url);
 const progression = require('../../apps/api/src/domain/progression.cjs');
@@ -109,7 +109,7 @@ test('every system-design gate can be driven red, and a clean level passes all o
 
 test('the campaign manifest is derived from the catalogs and regenerates byte-identical', () => {
     const before = readFileSync(resolve(ROOT, 'content/game/campaign.json'), 'utf8');
-    execFileSync(process.execPath, [resolve(ROOT, 'infra/scripts/content-campaign.mjs'), '--check'], { cwd: ROOT });
+    execFileSync(process.execPath, [resolve(ROOT, 'infra/scripts/content/content-campaign.mjs'), '--check'], { cwd: ROOT });
     const after = readFileSync(resolve(ROOT, 'content/game/campaign.json'), 'utf8');
     assert.equal(after, before, 'the committed manifest must equal what the generator derives');
     const manifest = JSON.parse(after);

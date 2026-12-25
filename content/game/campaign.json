@@ -1,6 +1,6 @@
 {
   "contractVersion": 1,
-  "generator": "infra/scripts/content-campaign.mjs",
+  "generator": "infra/scripts/content/content-campaign.mjs",
   "totals": {
     "worlds": 8,
     "chapters": 8,
