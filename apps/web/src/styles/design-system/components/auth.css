@@ -225,6 +225,36 @@
     align-items: center;
     min-width: 0;
 }
+.cn-auth-hint {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.4;
+}
+.cn-auth-hint::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    flex: 0 0 6px;
+    border-radius: 50%;
+    background: var(--line-strong);
+}
+.cn-auth-hint.is-valid {
+    color: var(--ok);
+}
+.cn-auth-hint.is-valid::before {
+    background: var(--ok);
+}
+.cn-auth-hint.is-invalid {
+    color: var(--warn);
+}
+.cn-auth-hint.is-invalid::before {
+    background: var(--warn);
+}
 .cn-auth-card .cn-input {
     width: 100%;
     min-height: 44px;
@@ -480,7 +510,7 @@
 }
 .cn-auth-section .cn-auth-password-form {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: end;
+    align-items: start;
 }
 .cn-auth-section .cn-auth-password-form > .cn-form-actions {
     grid-column: 1 / -1;
