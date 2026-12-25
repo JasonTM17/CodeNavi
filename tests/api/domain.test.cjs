@@ -104,6 +104,24 @@ test('public problem uses explicit allowlist and cannot expose private judges', 
     assert.equal(result.statement.vi, m.statement.vi);
 });
 
+test('publicProblem exposes sanitized editorial while stripping hidden canaries, reference solutions and testcases', () => {
+    const m = valid();
+    m.editorial = { vi: 'Phân tích lời giải.', en: 'Solution analysis.', hidden: 'DO_NOT_LEAK_EDITORIAL' };
+    m.hiddenCanary = 'DO_NOT_LEAK';
+    m.referenceSolutions.python = 'print("DO_NOT_LEAK")';
+    m.testcases[0].input = 'DO_NOT_LEAK';
+    const result = domain.publicProblem({ _id: 'revision-editorial', manifest: m }, { docId: 2 }, {});
+    assert.deepEqual(result.editorial, { vi: 'Phân tích lời giải.', en: 'Solution analysis.' });
+    assert.equal(Object.hasOwn(result.editorial, 'hidden'), false);
+    assert.equal(JSON.stringify(result).includes('DO_NOT_LEAK'), false);
+
+    const oversized = valid();
+    oversized.editorial = { vi: 'x'.repeat(17 * 1024), en: 'Bounded editorial.' };
+    const bounded = domain.publicProblem({ _id: 'revision-editorial-big', manifest: oversized }, { docId: 3 }, {});
+    assert.deepEqual(bounded.editorial, { en: 'Bounded editorial.' });
+    assert.equal(domain.publicProblem({ _id: 'revision-no-editorial', manifest: valid() }, { docId: 4 }, {}).editorial, null);
+});
+
 test('public record redacts lease, private metadata, diagnostic text and source by default', () => {
     const r = {
         _id: 'id',

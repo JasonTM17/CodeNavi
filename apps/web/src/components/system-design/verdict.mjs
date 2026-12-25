@@ -1,24 +1,294 @@
 /**
  * Phase 06 split: SysDesign simulation results (verdict banners, KPIs,
- * timeline player + sparklines, wave table). Rendering only — all topology
- * state lives in ./workbench.mjs and is passed in through the ctx object.
+ * timeline player + sparklines, wave table, AI/RAG insights). Rendering only —
+ * all topology state lives in ./workbench.mjs and is passed in through the ctx object.
  */
 import { el, svgEl, showTable, selfCleaningInterval } from '../../core/ui/dom.mjs';
 import { starGlyphs } from '../../core/state/state.mjs';
 import { computeTopologyCost } from '../../domain/sysdesign/topology.mjs';
-import { diagnoseSysDesignReason } from '../../domain/sysdesign/diagnoses.mjs';
+import { CATALOG_BY_TYPE } from '../../domain/sysdesign/catalog.mjs';
+import { diagnoseSysDesignReason, reasonLabel } from '../../domain/sysdesign/diagnoses.mjs';
+import { estimateRagReadiness } from '../../domain/sysdesign/rag.mjs';
+
+const NEXT_STEPS = Object.freeze({
+    TOKEN_BUDGET_BLOWOUT: {
+        vi: 'Bật semanticCache trên Redis (bớt 52% lời gọi AI) và tieredRouting trên llm_router ($0.95/1M token).',
+        en: 'Enable semanticCache on Redis (cuts 52% of AI calls) and tieredRouting on llm_router ($0.95/1M tokens).',
+    },
+    TOKEN_CAPACITY_SATURATED: {
+        vi: 'Nâng tier hoặc thêm replica llm_router; bật tieredRouting để giảm 30% nhu cầu token và semanticCache để bớt 52% lời gọi.',
+        en: 'Raise llm_router tier or replicas; enable tieredRouting to cut token demand by 30% and semanticCache to cut 52% of calls.',
+    },
+    CONTEXT_BUDGET_TRUNCATED: {
+        vi: 'Tăng maxTokensPerReq (hoặc bỏ trống để không giới hạn) đủ ngữ cảnh RAG, hoặc rút gọn ngữ cảnh.',
+        en: 'Raise maxTokensPerReq (or leave unset for no cap) to fit RAG context, or shorten the context.',
+    },
+    VECTOR_INDEX_MISSING: {
+        vi: 'Thêm vector_db và nối từ app_server để tránh quét toàn bảng.',
+        en: 'Add vector_db and wire it from app_server to avoid full-table scans.',
+    },
+    LLM_ROUTER_MISSING: {
+        vi: 'Thêm llm_router và nối từ app_server cho lưu lượng AI.',
+        en: 'Add llm_router and wire it from app_server for AI traffic.',
+    },
+    BOT_FLOOD_UNMITIGATED: {
+        vi: 'Thêm guardrail_waf (và rate limit ở api_gateway) để chặn bot/prompt flood.',
+        en: 'Add guardrail_waf (and rate limiting at api_gateway) to block bot/prompt floods.',
+    },
+    SLA_LATENCY_EXCEEDED: {
+        vi: 'Giảm tải nút nghẽn bằng cache, replica hoặc nâng tier.',
+        en: 'Offload the bottleneck with caching, replicas, or a higher tier.',
+    },
+    SLA_ERROR_RATE_EXCEEDED: {
+        vi: 'Kiểm tra nút quá tải hoặc kết nối bị đứt; thêm replica/cache.',
+        en: 'Inspect overloaded nodes or missing edges; add replicas or caching.',
+    },
+    SLA_THROUGHPUT_BELOW_TARGET: {
+        vi: 'Tăng công suất nút nghẽn để đạt thông lượng SLO.',
+        en: 'Increase capacity on the bottleneck to meet the throughput SLO.',
+    },
+    BUDGET_EXCEEDED: {
+        vi: 'Giảm tier/replica hoặc tối ưu cache/tieredRouting để về trong ngân sách.',
+        en: 'Reduce tiers/replicas or optimize cache/tieredRouting to fit the budget.',
+    },
+    SPOF_DURING_FAILOVER: {
+        vi: 'Bật standbyMultiAz hoặc chạy ít nhất 2 replica cho thành phần thiết yếu.',
+        en: 'Enable standbyMultiAz or run at least 2 replicas for critical components.',
+    },
+    CACHE_STAMPEDE_OVERLOAD: {
+        vi: 'Bật singleflightLock trên redis_cache để chống dồn cache.',
+        en: 'Enable singleflightLock on redis_cache to absorb cache stampedes.',
+    },
+    CONN_POOL_EXHAUSTED: {
+        vi: 'Thêm pgbouncer_pooler hoặc giảm dbPoolSize trên app_server.',
+        en: 'Add pgbouncer_pooler or lower dbPoolSize on app_server.',
+    },
+    QUEUE_BACKLOG_OVERFLOW: {
+        vi: 'Tăng worker_pool hoặc queueMaxDepth để thoát backlog.',
+        en: 'Scale worker_pool or raise queueMaxDepth to drain the backlog.',
+    },
+    HOT_SHARD_SKEW: {
+        vi: 'Chuyển shardKeyQuality sang balanced.',
+        en: 'Switch shardKeyQuality to balanced.',
+    },
+    DB_WRITE_IOPS_SATURATED: {
+        vi: 'Đệm ghi qua message_queue + worker_pool hoặc dùng sharded_db.',
+        en: 'Buffer writes with message_queue + worker_pool or use sharded_db.',
+    },
+    RETRY_STORM_CASCADE: {
+        vi: 'Chuyển retryPolicy sang exponential_backoff và bật circuitBreaker.',
+        en: 'Switch retryPolicy to exponential_backoff and enable circuitBreaker.',
+    },
+    REPLICA_LAG_STALE_READS: {
+        vi: 'Giảm replicaLagMs hoặc hạ readReplicaRatio.',
+        en: 'Lower replicaLagMs or readReplicaRatio.',
+    },
+    NODE_UNHEALTHY_OUTAGE: {
+        vi: 'Chạy ít nhất 2 replica để health-check loại bỏ nút lỗi an toàn.',
+        en: 'Run at least 2 replicas so health checks can drain a failed node safely.',
+    },
+    DEPLOY_ROLLOUT_DOWNTIME: {
+        vi: 'Chạy ít nhất 2 replica để triển khai không downtime.',
+        en: 'Run at least 2 replicas for zero-downtime rollouts.',
+    },
+    ORIGIN_BANDWIDTH_EXHAUSTED: {
+        vi: 'Thêm dns_cdn + object_storage để offload nội dung tĩnh khỏi origin.',
+        en: 'Add dns_cdn + object_storage to offload static media from origin.',
+    },
+});
+
+const formatInt = (value) => Math.round(Number.isFinite(value) ? value : 0).toLocaleString('en-US');
+const round3 = (value) => Math.round((Number.isFinite(value) ? value : 0) * 1000) / 1000;
 
 export function createSysDesignResults(ctx) {
     // ctx: { t, getLocale, getTopology, setPreview, refresh, updateBudget, selectNode, sla }
     const { t, getLocale, getTopology, setPreview, refresh, updateBudget, selectNode, sla } = ctx;
+    const getPublicWaves = typeof ctx.getPublicWaves === 'function' ? ctx.getPublicWaves : () => [];
+    const getAllowedComponents = typeof ctx.getAllowedComponents === 'function' ? ctx.getAllowedComponents : () => undefined;
 
     let stopPlayer = null;
+
+    const locale = () => (getLocale() === 'en' ? 'en' : 'vi');
+
+    function friendlyVerdict(record) {
+        if (record.verdict === 'AC') return t('Đạt yêu cầu', 'Passed');
+        if (record.verdict === 'WA') return t('Chưa đạt', 'Not passed');
+        if (record.verdict === 'CE') return t('Lỗi cấu hình', 'Configuration error');
+        const lifecycleLabels = {
+            finished: t('Đã kết thúc', 'Finished'),
+            running: t('Đang chạy', 'Running'),
+            queued: t('Đang chờ', 'Queued'),
+            pending: t('Đang chờ', 'Pending'),
+            failed: t('Thất bại', 'Failed'),
+            error: t('Lỗi', 'Error'),
+        };
+        return lifecycleLabels[record.lifecycle] || t('Chưa có kết quả mô phỏng', 'No simulation result');
+    }
+
+    function nextStepText(code) {
+        const entry = NEXT_STEPS[code];
+        if (entry) return locale() === 'en' ? entry.en : entry.vi;
+        return diagnoseSysDesignReason(code, locale());
+    }
 
     function kpiItem(label, value) {
         return el('div', { class: 'cn-sd-kpi' }, [
             el('span', { text: label }),
             el('strong', { text: value }),
         ]);
+    }
+
+    function buildRagInsights(preview, topology, record, isSurvived) {
+        const readiness = estimateRagReadiness({
+            topology,
+            waves: getPublicWaves(),
+            allowedComponents: getAllowedComponents(),
+            catalog: CATALOG_BY_TYPE,
+        });
+        if (!readiness.isAiWorkload) return null;
+        const m = readiness.metrics;
+
+        const infraCost = round3(computeTopologyCost(topology));
+        const totalCost = round3(Number.isFinite(preview.monthlyCostUsd) ? preview.monthlyCostUsd : infraCost);
+        const aiCost = Math.max(0, round3(totalCost - infraCost));
+        const costSection = el('div', { class: 'cn-sd-rag-section' }, [
+            el('span', { class: 'cn-sd-rag-section-title', text: t('Chi phí tháng (gồm AI)', 'Monthly cost (includes AI)') }),
+            el('div', { class: 'cn-sd-rag-costs' }, [
+                el('div', { class: 'cn-sd-rag-cost' }, [
+                    el('span', { text: t('Tổng (gồm AI)', 'Total (includes AI)') }),
+                    el('strong', { text: `$${totalCost}/mo` }),
+                ]),
+                el('div', { class: 'cn-sd-rag-cost' }, [
+                    el('span', { text: t('Hạ tầng', 'Infrastructure') }),
+                    el('strong', { text: `$${infraCost}/mo` }),
+                ]),
+                el('div', { class: 'cn-sd-rag-cost' }, [
+                    el('span', { text: t('Suy luận AI', 'AI inference') }),
+                    el('strong', { text: `$${aiCost}/mo` }),
+                ]),
+            ]),
+        ]);
+
+        const load = Array.isArray(preview.nodeLoad) ? preview.nodeLoad : [];
+        const aiLoad = load.filter((node) => node.type === 'llm_router' || node.type === 'vector_db');
+        const loadRows = aiLoad.map((node) => {
+            const cap = Number(node.capacityRps) || 0;
+            const peak = Number(node.peakRps) || 0;
+            const rawUtil = Number(node.peakUtilization);
+            const util = Number.isFinite(rawUtil) ? rawUtil : cap > 0 ? peak / cap : 0;
+            const pct = Math.max(0, util * 100);
+            const over = util >= 1 || node.overloaded === true;
+            const pctText = `${Math.round(pct)}%`;
+            return el('div', { class: 'cn-sd-rag-load-row' }, [
+                el('div', { class: 'cn-sd-rag-load-head' }, [
+                    el('strong', { text: `${node.nodeId} · ${node.type}` }),
+                    el('span', {
+                        class: 'cn-sd-rag-load-meta',
+                        text: `${formatInt(peak)} / ${formatInt(cap)} RPS · ${pctText} · ${t('rơi', 'dropped')} ${formatInt(node.droppedRpsTotal)}`,
+                    }),
+                ]),
+                el('div', {
+                    class: 'cn-sd-rag-bar',
+                    role: 'progressbar',
+                    'aria-label': `${node.nodeId} ${t('tải', 'load')}`,
+                    'aria-valuemin': '0',
+                    'aria-valuemax': String(Math.max(100, Math.round(pct))),
+                    'aria-valuenow': String(Math.round(pct)),
+                    'aria-valuetext': pctText,
+                }, [
+                    el('div', {
+                        class: `cn-sd-rag-bar-fill${over ? ' over' : pct >= 75 ? ' warn' : ''}`,
+                        style: `width:${Math.min(100, pct).toFixed(1)}%`,
+                    }),
+                ]),
+            ]);
+        });
+        const loadSection = el('div', { class: 'cn-sd-rag-section' }, [
+            el('span', { class: 'cn-sd-rag-section-title', text: t('Tải đỉnh nút AI', 'Peak AI node load') }),
+            el('div', { class: 'cn-sd-rag-load-list' }, loadRows.length
+                ? loadRows
+                : [el('p', { class: 'cn-sd-rag-load-meta', text: t('Chưa có dữ liệu tải AI từ mô phỏng.', 'No AI load data from simulation yet.') })]),
+        ]);
+
+        const routerNodes = (Array.isArray(topology?.nodes) ? topology.nodes : []).filter((node) => node.type === 'llm_router');
+        const caps = routerNodes
+            .map((node) => node.config?.maxTokensPerReq)
+            .filter((value) => value !== undefined && value !== null && Number.isFinite(Number(value)))
+            .map(Number);
+        const capTooSmall = caps.some((cap) => cap < m.requiredTokensPerReq);
+        const capText = caps.length === 0
+            ? t('Không đặt (không giới hạn)', 'Unset (no cap)')
+            : `${[...new Set(caps)].map((cap) => formatInt(cap)).join(' / ')} token`;
+        const configSection = el('div', { class: 'cn-sd-rag-section' }, [
+            el('span', { class: 'cn-sd-rag-section-title', text: t('Cấu hình AI', 'AI configuration') }),
+            el('div', { class: 'cn-sd-rag-config' }, [
+                el('span', {
+                    class: `cn-sd-rag-config-chip ${m.semanticHit > 0 ? 'on' : 'off'}`,
+                    text: `semanticCache: ${m.semanticHit > 0 ? t('BẬT', 'ON') : t('TẮT', 'OFF')}`,
+                }),
+                el('span', {
+                    class: `cn-sd-rag-config-chip ${m.tieredFactor < 1 ? 'on' : 'off'}`,
+                    text: `tieredRouting: ${m.tieredFactor < 1 ? t('BẬT', 'ON') : t('TẮT', 'OFF')}`,
+                }),
+                el('span', {
+                    class: `cn-sd-rag-config-chip ${capTooSmall ? 'warn' : 'off'}`,
+                    text: `maxTokensPerReq: ${capText} · ${t('cần', 'needs')} ${formatInt(m.requiredTokensPerReq)} token`,
+                }),
+            ]),
+        ]);
+
+        const noCapacity = m.tokenCapacityPerSec <= 0 && m.tokenDemandPerSec > 0;
+        const utilPct = noCapacity ? 100 : Math.max(0, m.utilization * 100);
+        const tokenSection = el('div', { class: 'cn-sd-rag-section' }, [
+            el('span', {
+                class: 'cn-sd-rag-section-title',
+                text: t('Token: ước tính theo đợt công khai', 'Tokens: public-wave estimate'),
+            }),
+            el('p', {
+                class: 'cn-sd-rag-load-meta',
+                text: `${formatInt(m.tokenDemandPerSec)} / ${formatInt(m.tokenCapacityPerSec)} ${t('token/s', 'tok/s')} · ${formatInt(m.effectiveLlmRps)} ${t('AI RPS hiệu dụng', 'effective AI RPS')} · ${Math.round(utilPct)}%`,
+            }),
+            el('div', {
+                class: 'cn-sd-rag-bar',
+                role: 'progressbar',
+                'aria-label': t('Công suất token so với nhu cầu ước tính', 'Token capacity vs estimated demand'),
+                'aria-valuemin': '0',
+                'aria-valuemax': String(Math.max(100, Math.round(utilPct))),
+                'aria-valuenow': String(Math.round(utilPct)),
+                'aria-valuetext': `${Math.round(utilPct)}%`,
+            }, [
+                el('div', {
+                    class: `cn-sd-rag-bar-fill${utilPct >= 100 ? ' over' : utilPct >= 75 ? ' warn' : ''}`,
+                    style: `width:${Math.min(100, utilPct).toFixed(1)}%`,
+                }),
+            ]),
+        ]);
+
+        const codes = [];
+        const addCode = (code) => {
+            if (!code || code === 'SLO_MET' || code === 'SLO_AND_BUDGET_MET' || codes.includes(code)) return;
+            codes.push(code);
+        };
+        if (!isSurvived) addCode(record.reasonCode || (Array.isArray(preview.waves) ? preview.waves.find((w) => !w.passed)?.reasonCode : null));
+        if (Array.isArray(preview.waves)) {
+            for (const wave of preview.waves) {
+                if (wave && !wave.passed) addCode(wave.reasonCode);
+            }
+        }
+        const nextSteps = codes.length
+            ? el('div', { class: 'cn-sd-next-steps' }, [
+                  el('h4', { text: t('Bước tiếp theo', 'Next steps') }),
+                  el('ul', {}, codes.map((code) =>
+                      el('li', { text: `${reasonLabel(code, locale())}: ${nextStepText(code)}` }),
+                  )),
+              ])
+            : null;
+
+        return el('section', {
+            class: 'cn-sd-rag-insights',
+            role: 'region',
+            'aria-label': t('Thông tin AI / RAG', 'AI / RAG insights'),
+        }, [el('h3', { text: t('AI / RAG & Token', 'AI / RAG & Token') }), costSection, configSection, tokenSection, loadSection, nextSteps]);
     }
 
     function renderSimulationResult(container, record) {
@@ -31,10 +301,14 @@ export function createSysDesignResults(ctx) {
         updateBudget(preview?.monthlyCostUsd);
 
         if (!preview) {
+            const verdictText = friendlyVerdict(record);
+            const reasonText = record.reasonCode ? reasonLabel(record.reasonCode, locale()) : '';
             container.replaceChildren(
-                el('div', { class: 'cn-result-title' }, [
-                    el('span', { class: `cn-verdict ${record.verdict || ''}`, text: record.verdict || record.lifecycle }),
-                    el('span', { class: 'cn-result-meta', text: record.reasonCode || '' }),
+                el('div', { class: 'cn-result-title', role: 'alert' }, [
+                    el('span', { class: `cn-verdict ${record.verdict || ''}`, text: verdictText }),
+                    reasonText
+                        ? el('span', { class: 'cn-result-meta', text: reasonText, title: record.reasonCode || '' })
+                        : null,
                 ]),
             );
             return;
@@ -47,7 +321,7 @@ export function createSysDesignResults(ctx) {
             if (isSurvived) {
                 const stars = preview.stars ?? record.stars ?? 1;
                 nodes.push(
-                    el('div', { class: 'cn-sd-verdict-banner survived' }, [
+                    el('div', { class: 'cn-sd-verdict-banner survived', role: 'status' }, [
                         el('div', { class: 'cn-sd-stamp survived', text: `SURVIVED · ${starGlyphs(stars)}` }),
                         el('div', {}, [
                             el('strong', {
@@ -81,10 +355,17 @@ export function createSysDesignResults(ctx) {
                       )
                     : '';
                 nodes.push(
-                    el('div', { class: 'cn-sd-verdict-banner crashed' }, [
+                    el('div', { class: 'cn-sd-verdict-banner crashed', role: 'alert' }, [
                         el('div', { class: 'cn-sd-stamp crashed', text: 'CRASHED' }),
                         el('div', {}, [
-                            el('strong', { text: reason }),
+                            el('strong', { class: 'cn-sd-crash-title', text: reasonLabel(reason, locale()) }),
+                            el('div', {}, [
+                                el('span', {
+                                    class: 'cn-sd-reason-code',
+                                    text: reason,
+                                    title: diagnoseSysDesignReason(reason, getLocale()),
+                                }),
+                            ]),
                             numeric ? el('p', { class: 'cn-sd-crash-numbers', 'data-testid': 'crash-reason', text: numeric }) : null,
                             el('p', { text: diagnoseSysDesignReason(reason, getLocale()) }),
                             preview.bottleneckNodeId
@@ -103,7 +384,11 @@ export function createSysDesignResults(ctx) {
 
         const summary = preview.summary || {};
         nodes.push(
-            el('div', { class: 'cn-sd-kpis' }, [
+            el('div', {
+                class: 'cn-sd-kpis',
+                role: 'group',
+                'aria-label': t('Chỉ số mô phỏng', 'Simulation metrics'),
+            }, [
                 kpiItem('p95', `${summary.p95LatencyMs ?? 0} ms`),
                 kpiItem('p99', `${summary.p99LatencyMs ?? 0} ms`),
                 kpiItem(t('Khả dụng', 'Avail'), `${((summary.availability ?? 1) * 100).toFixed(2)}%`),
@@ -113,12 +398,19 @@ export function createSysDesignResults(ctx) {
             ]),
         );
 
+        const ragInsights = buildRagInsights(preview, topology, record, isSurvived);
+        if (ragInsights) nodes.push(ragInsights);
+
         const ticks = Array.isArray(preview.timeline) ? preview.timeline : [];
         if (ticks.length > 0) {
             let curIdx = ticks.length - 1;
             let playing = false;
 
-            const tickReadout = el('div', { class: 'cn-sd-tick-readout' });
+            const tickReadout = el('div', {
+                class: 'cn-sd-tick-readout',
+                'aria-live': 'polite',
+                'aria-atomic': 'true',
+            });
             const slider = el('input', {
                 type: 'range',
                 min: '0',
@@ -166,7 +458,13 @@ export function createSysDesignResults(ctx) {
             for (const cfg of chartConfigs) {
                 const w = 220;
                 const h = 62;
-                const svg = svgEl('svg', { viewBox: `0 0 ${w} ${h}`, class: 'cn-sd-spark' });
+                const initialVal = cfg.val(ticks[curIdx]);
+                const svg = svgEl('svg', {
+                    viewBox: `0 0 ${w} ${h}`,
+                    class: 'cn-sd-spark',
+                    role: 'img',
+                    'aria-label': `${cfg.title}: ${initialVal.toFixed(1)} ${cfg.unit}`,
+                });
                 const pts = ticks.map((tk, i) => {
                     const x = ticks.length === 1 ? w / 2 : (i / (ticks.length - 1)) * (w - 8) + 4;
                     const norm = Math.max(0, Math.min(1, cfg.val(tk) / Math.max(1, cfg.max)));
@@ -193,8 +491,7 @@ export function createSysDesignResults(ctx) {
                 const cursor = svgEl('line', { x1: 0, y1: 0, x2: 0, y2: h, class: 'cn-sd-spark-cursor' });
                 svg.append(cursor);
                 cursors.push(cursor);
-                const latest = ticks[curIdx];
-                const valText = el('small', { text: `${cfg.val(latest).toFixed(1)} ${cfg.unit}` });
+                const valText = el('small', { text: `${initialVal.toFixed(1)} ${cfg.unit}` });
                 sparkWrap.append(
                     el('div', { class: 'cn-sd-spark-card' }, [
                         el('div', { class: 'cn-sd-spark-head' }, [el('span', { text: cfg.title }), valText]),
@@ -202,6 +499,7 @@ export function createSysDesignResults(ctx) {
                     ]),
                 );
                 cfg.valText = valText;
+                cfg.svg = svg;
             }
 
             const syncTick = (idx) => {
@@ -214,9 +512,13 @@ export function createSysDesignResults(ctx) {
                     c.setAttribute('x2', x.toFixed(1));
                 });
                 chartConfigs.forEach((cfg) => {
-                    cfg.valText.textContent = `${cfg.val(tk).toFixed(1)} ${cfg.unit}`;
+                    const valString = `${cfg.val(tk).toFixed(1)} ${cfg.unit}`;
+                    cfg.valText.textContent = valString;
+                    cfg.svg.setAttribute('aria-label', `${cfg.title}: ${valString}`);
                 });
-                tickReadout.textContent = `${t('Tick', 'Tick')} ${tk.tick} (${tk.waveId || t('đợt', 'wave')}) · RPS ${Math.round(tk.deliveredRps ?? 0)}/${Math.round(tk.rps ?? 0)} · p95 ${tk.p95LatencyMs ?? 0}ms · ${t('Lỗi', 'Err')} ${((tk.errorRate ?? 0) * 100).toFixed(1)}%${tk.circuitOpen ? ` · ${t('MẠCH NGẮT', 'CIRCUIT OPEN')}` : ''}`;
+                const readoutText = `${t('Tick', 'Tick')} ${tk.tick} (${tk.waveId || t('đợt', 'wave')}) · RPS ${Math.round(tk.deliveredRps ?? 0)}/${Math.round(tk.rps ?? 0)} · p95 ${tk.p95LatencyMs ?? 0}ms · ${t('Lỗi', 'Err')} ${((tk.errorRate ?? 0) * 100).toFixed(1)}%${tk.circuitOpen ? ` · ${t('MẠCH NGẮT', 'CIRCUIT OPEN')}` : ''}`;
+                tickReadout.textContent = readoutText;
+                slider.setAttribute('aria-valuetext', readoutText);
             };
 
             slider.addEventListener('input', () => syncTick(Number(slider.value)));
@@ -272,7 +574,9 @@ export function createSysDesignResults(ctx) {
                                 ]),
                                 el('td', { text: w.p95LatencyMs !== undefined ? `${w.p95LatencyMs} ms` : '—' }),
                                 el('td', { text: w.availability !== undefined ? `${(w.availability * 100).toFixed(2)}%` : '—' }),
-                                el('td', { text: w.reasonCode || '—' }),
+                                w.reasonCode
+                                    ? el('td', { text: reasonLabel(w.reasonCode, locale()), title: w.reasonCode })
+                                    : el('td', { text: '—' }),
                             ]),
                         ),
                     ),

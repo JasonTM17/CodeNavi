@@ -12,14 +12,16 @@ export function createSysDesignPalette({ t, allowedSet, addNode }) {
                 const allowed = allowedSet.has(comp.type);
                 const cost = comp.tiers.t1_starter.monthlyCostUsd;
                 const name = t(comp.viTitle, comp.title);
+                const desc = comp.description ? t(comp.description.vi, comp.description.en) : '';
                 return el('button', {
                     type: 'button',
                     class: `cn-sd-comp-btn${allowed ? '' : ' disabled'}`,
                     disabled: !allowed,
                     title: allowed
-                        ? `${name} ($${cost}/mo)`
+                        ? `${name}${desc ? ` — ${desc}` : ''} ($${cost}/mo)`
                         : t('Không dùng trong kịch bản này', 'Not enabled in this scenario'),
                     'data-component': comp.type,
+                    'data-category': comp.category,
                     onclick: () => addNode(comp.type),
                 }, [
                     el('span', { text: comp.icon, 'aria-hidden': 'true' }),

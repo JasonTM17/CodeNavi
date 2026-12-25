@@ -196,7 +196,7 @@ export function renderAuthView(main) {
             notice('');
             renderForm();
             username.focus();
-        }, true);
+        }, false);
         function renderForm() {
             const register = mode.value === 'register';
             const forgot = mode.value === 'forgot';

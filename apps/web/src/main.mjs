@@ -107,14 +107,14 @@ const routes = [
     },
     {
         pattern: /^\/game$/,
-        nav: 'contests',
+        nav: null,
         title: () => t('Chiến dịch System Design — CodeNavi', 'System Design campaign — CodeNavi'),
         load: (_m, ctx) =>
             import('./features/game/game-view.mjs').then((mod) => mod.renderGameMapView(ctx.root, ctx)),
     },
     {
         pattern: /^\/game\/level\/(\d+)$/,
-        nav: 'contests',
+        nav: null,
         title: () => t('Giữ hệ thống không sập — CodeNavi', 'Keep it standing — CodeNavi'),
         load: (m, ctx) =>
             import('./features/game/level-view.mjs').then((mod) =>

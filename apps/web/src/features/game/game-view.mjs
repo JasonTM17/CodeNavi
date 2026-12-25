@@ -1,6 +1,6 @@
 import { el, button } from '../../core/ui/dom.mjs';
 import { api, base, clientState } from '../../core/http/api.mjs';
-import { tg, gameRankLabel, GAME_STRINGS } from '../../core/i18n/strings/game.mjs';
+import { tg, gameRankLabel, gameTopicLabel, GAME_STRINGS } from '../../core/i18n/strings/game.mjs';
 import { starGlyphs } from '../../core/state/state.mjs';
 
 /** Return a safe, localized difficulty label without inventing a progression rule. */
@@ -34,7 +34,7 @@ function levelCell(level, position) {
         ].filter(Boolean)),
         el('span', { class: 'cn-game-level-title', text: title }),
         topics.length ? el('span', { class: 'cn-game-level-topics' }, topics.map((topic) =>
-            el('span', { class: 'cn-game-topic', text: topic }),
+            el('span', { class: 'cn-game-topic', text: gameTopicLabel(topic) }),
         )) : null,
         el('span', { class: 'cn-game-level-footer' }, [
             el('span', {
@@ -141,15 +141,18 @@ export async function renderGameMapView(main, ctx) {
     const campaignPercent = campaignMax > 0 ? Math.min(100, Math.round((totalStars / campaignMax) * 100)) : 0;
     const campaignFill = el('span', { class: 'cn-game-progress-fill' });
     campaignFill.style.width = `${campaignPercent}%`;
-    const quotaBadge = profile?.signedIn
-        ? el('span', { class: 'cn-game-badge muted cn-game-quota', text: tg('game.quotaShort', { used: runsUsed, limit: runLimit }) })
-        : profileUnavailable
-          ? el('span', {
-                class: 'cn-game-badge muted cn-game-quota cn-game-profile-unavailable',
-                role: 'status',
-                text: tg('game.profileUnavailable'),
-            })
-          : el('span', { class: 'cn-game-badge muted cn-game-quota', text: tg('game.signIn') });
+    const quotaBadge = profileUnavailable
+        ? el('span', {
+            class: 'cn-game-badge muted cn-game-quota cn-game-profile-unavailable',
+            role: 'status',
+            text: tg('game.profileUnavailable'),
+        })
+        : !profile?.signedIn
+          ? el('span', { class: 'cn-game-badge muted cn-game-quota', text: tg('game.signIn') })
+          : null;
+    // Rank, stars and signed-in quota are presented once, in the stat cards
+    // below. The hero keeps only a status badge when no signed-in quota exists.
+    const heroBadges = [quotaBadge].filter(Boolean);
 
     const node = el('section', { class: 'cn-game cn-game-map', role: 'region', 'aria-label': tg('game.mapAria') }, [
         el('header', { class: 'cn-game-hero' }, [
@@ -157,11 +160,7 @@ export async function renderGameMapView(main, ctx) {
                 el('p', { class: 'cn-game-eyebrow', text: tg('game.eyebrow') }),
                 el('h1', { class: 'cn-game-title', text: tg('game.title') }),
                 el('p', { class: 'cn-game-sub', text: tg('game.subtitle') }),
-                el('div', { class: 'cn-game-hero-badges' }, [
-                    el('span', { class: 'cn-game-badge', text: `${tg('game.rank')}: ${gameRankLabel(rank)}` }),
-                    el('span', { class: 'cn-game-badge muted', text: `${totalStars} ★` }),
-                    quotaBadge,
-                ]),
+                heroBadges.length ? el('div', { class: 'cn-game-hero-badges' }, heroBadges) : null,
                 el('div', {
                     class: 'cn-game-progress cn-game-campaign-progress',
                     role: 'progressbar',
@@ -203,6 +202,8 @@ export async function renderGameMapView(main, ctx) {
             const title = Object.hasOwn(GAME_STRINGS, localizedKey)
                 ? tg(localizedKey)
                 : (meta.title && meta.title !== worldId ? meta.title : tg('game.worldFallback', { id: worldId }));
+            const descKey = `worldDesc.${worldId}`;
+            const description = Object.hasOwn(GAME_STRINGS, descKey) ? tg(descKey) : '';
             return el('article', {
                 class: `cn-game-world${unlocked ? '' : ' is-locked'}`,
                 'data-world-id': worldId,
@@ -211,6 +212,7 @@ export async function renderGameMapView(main, ctx) {
                 el('div', { class: 'cn-game-world-head' }, [
                     el('div', { class: 'cn-game-world-heading' }, [
                         el('h2', { class: 'cn-game-world-title', text: title }),
+                        description ? el('p', { class: 'cn-game-world-desc', text: description }) : null,
                         el('p', {
                             class: 'cn-game-world-meta',
                             text: tg('game.worldProgress', {

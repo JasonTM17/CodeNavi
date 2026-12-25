@@ -11,7 +11,7 @@ Verdicts:
   stated lesson is only partly graded.
 - **NOT-SIMULABLE** — nothing in the engine reads it; grading a level on it would be theatre.
 
-Every claim below was checked against the current tree (executor version `codenavi-sysdesign/2`,
+Every claim below was checked against the current tree (executor version `codenavi-sysdesign/3`,
 after the four extensions recorded in ADR 0011) and the symbols named in the evidence column.
 
 ## What the engine reads
@@ -26,7 +26,9 @@ after the four extensions recorded in ADR 0011) and the symbols named in the evi
 | Retries and retry storms | `retryPolicy`, `circuitBreaker`, `retryCarryFactor` |
 | Sharding and search/vector stores | `sharded_db` / `shardKeyQuality` / `hotKeySkew`, `search_index`, `vector_db` |
 | Guardrails and rate limiting | `guardrail_waf`, `api_gateway.rateLimitRps` |
-| Model routing and token cost | `tieredRouting`, `maxTokensPerReq`, `avgTokensPerReq` |
+| Model routing and token cost | `tieredRouting` (latency ×0.68, $0.95/1M blended cost, 0.70× token-throughput demand), `avgTokensPerReq` (priced/throughput tokens), `maxTokensPerReq` (context cap; below wave requirement triggers fatal `CONTEXT_BUDGET_TRUNCATED`) |
+| Semantic cache | `redis_cache.config.semanticCache` removes 52% of AI requests (fixed approximation; +$45/mo per node) and is reflected in the combined cache-hit metric |
+| Hidden-wave preview privacy | Submit/validate preview summary, `nodeLoad`, and `bottleneckNodeId` aggregate public waves only; hidden waves/fault schedules remain stripped |
 | Token throughput saturation | `tokenCapacityPerSec` × `replicas` capped against `tokensPerRequest`; `TOKEN_CAPACITY_SATURATED` diagnostic and drop accounting |
 | Replication lag | `read_replica.config.replicaLagMs` routes stale reads back to `primary_db`; `REPLICA_LAG_STALE_READS` diagnostic at `>= 0.2` stale share |
 | Faults | `FaultKind`: `az_outage`, `primary_failover`, `cache_flush`, `bot_flood`, `hot_tenant_spike`, `token_flood`, `downstream_slowdown`, `node_unhealthy`, `deploy_rollout` (last two accept `targetType`, default `app_server`) |
@@ -68,19 +70,20 @@ after the four extensions recorded in ADR 0011) and the symbols named in the evi
 | High load | backoff / retry budget | PARTIAL | retry paths exist, no explicit backoff schedule |
 | High load | bulkhead | NOT-SIMULABLE | no per-isolation-group capacity split |
 | High load | circuit breaker | NOT-SIMULABLE | no breaker state machine |
-| AI apps | token cost | SIMULABLE | `maxTokensPerReq` priced against budget |
-| AI apps | token saturation | SIMULABLE | `tokenCapacityPerSec` caps request throughput; `TOKEN_CAPACITY_SATURATED` diagnostic |
-| AI apps | model routing | SIMULABLE | `tieredRouting` |
+| AI apps | token cost | SIMULABLE | `avgTokensPerReq` priced against monthly budget; `maxTokensPerReq` is a context cap, not a discount |
+| AI apps | token saturation | SIMULABLE | `tokenCapacityPerSec` caps request throughput; `TOKEN_CAPACITY_SATURATED` diagnostic; tiered routing reduces token demand |
+| AI apps | model routing | SIMULABLE | `tieredRouting` lowers latency, blended token cost, and token-throughput pressure |
 | AI apps | prompt caching | PARTIAL | cache paths exist but are not prompt-scoped |
-| AI apps | semantic cache | PARTIAL | `vector_db` retrieval is modelled; dedupe-by-similarity is not |
-| AI apps | RAG | SIMULABLE | `vector_db` + `search_index` retrieval path |
+| AI apps | semantic cache | PARTIAL | fixed 52% AI-request saving when `redis_cache.semanticCache` is enabled (+$45/mo); real similarity/embedding lookup is not modeled |
+| AI apps | RAG | SIMULABLE | `vector_db` is required for AI waves (missing => `VECTOR_INDEX_MISSING` + latency penalty); retrieval quality/reranking is not modeled |
+| AI apps | context budget cap | SIMULABLE | `maxTokensPerReq` below the wave's `avgTokensPerReq` triggers fatal `CONTEXT_BUDGET_TRUNCATED` |
 | AI apps | reranking | NOT-SIMULABLE | no rerank stage |
 | AI apps | streaming / TTFT | NOT-SIMULABLE | latency is per-request, not per-token |
 | AI apps | structured output | NOT-SIMULABLE | no schema-validity grading |
 | Agent harness | agent loop cost | PARTIAL | priced LLM calls exist; no loop-iteration multiplier |
 | Agent harness | durable execution | PARTIAL | queue/`worker_pool` exist; no step-log or replay semantics |
 | Agent harness | guardrails | SIMULABLE | `guardrail_waf` + `bot_flood` |
-| Agent harness | context compaction | NOT-SIMULABLE | no context-window model |
+| Agent harness | context compaction | NOT-SIMULABLE | no compaction/summarization; `maxTokensPerReq` only enforces a hard context cap (`CONTEXT_BUDGET_TRUNCATED`) |
 | Agent harness | tool timeout | NOT-SIMULABLE | no tool-call stage |
 | Agent harness | least privilege | NOT-SIMULABLE | no permission model |
 | Agent harness | human in the loop | NOT-SIMULABLE | no approval state |

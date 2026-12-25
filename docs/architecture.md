@@ -80,7 +80,7 @@ Quy tắc phụ thuộc được **thực thi bằng gate** trong `npm run check
 
 1. **Algorithm Arena**: các mode `stdin_stdout`, `function`, `class_sequence`; production GoJudge Linux certification vẫn blocked/fail-closed.
 2. **SQL Lab**: Python policy/worker, PostgreSQL/MySQL thật trong one-shot containers; production certificate yêu cầu Linux network-none/Unix-socket evidence.
-3. **System Design Crash Lab**: simulator deterministic in-process (`packages/judge-sysdesign/`) với bản đồ khả năng ở [system-design-capability-ledger.md](system-design-capability-ledger.md). Executor `codenavi-sysdesign/2` chấm thêm **replication lag** (`replicaLagMs`), **fallback edge** cho failover, fault **node_unhealthy**/**deploy_rollout**, và **token throughput** (`tokenCapacityPerSec`) bên cạnh 7 failure mode cũ; xem [system-design-engine.md](system-design-engine.md) và [ADR 0011](adr/0011-sysdesign-engine-capability-envelope.md).
+3. **System Design Crash Lab**: simulator deterministic in-process (`packages/judge-sysdesign/`) với bản đồ khả năng ở [system-design-capability-ledger.md](system-design-capability-ledger.md). Executor `codenavi-sysdesign/3` chấm thêm **replication lag** (`replicaLagMs`), **fallback edge** cho failover, fault **node_unhealthy**/**deploy_rollout**, và **token throughput** (`tokenCapacityPerSec`) bên cạnh 7 failure mode cũ; xem [system-design-engine.md](system-design-engine.md) và [ADR 0011](adr/0011-sysdesign-engine-capability-envelope.md).
 4. **Design Pattern Studio**: structural/static analysis và hidden Phase C probes; live GoJudge certification vẫn blocked.
 
 ## System Design: ownership giữa các tầng

@@ -41,6 +41,20 @@ const PROGRESS_META = {
     unattempted: { glyph: '—', vi: 'Chưa làm', en: 'Not started' },
 };
 
+// System Design worlds are stored as slugs (e.g. world-4-ai); surface the
+// localized human title while keeping the slug available in the title attr.
+const WORLD_LABELS = Object.freeze({
+    'world-1-surge': ['Nền tảng', 'Foundations'],
+    'world-2-bottleneck': ['Hệ thống tải cao', 'High-Traffic Systems'],
+    'world-3-chaos': ['Chaos & đa vùng AZ', 'Chaos & Multi-AZ'],
+    'world-4-ai': ['AI / RAG & Quản trị token', 'AI / RAG & Token Governance'],
+});
+
+function worldLabel(world) {
+    const pair = WORLD_LABELS[world];
+    return pair ? t(pair[0], pair[1]) : String(world || '');
+}
+
 // Idea 15: multi-field fuzzy match — every whitespace token of the query must hit
 // the problem id, title or tags haystack (title-only matching lives in state.mjs).
 function matchesQuery(p, qText) {
@@ -715,7 +729,16 @@ export async function renderCatalogView(main, ctx) {
                             text: starGlyphs(p.bestStars || 0),
                         }),
                     );
-                    if (p.world) subBadges.push(el('span', { class: 'cn-tag', text: p.world }));
+                    if (p.world) {
+                        subBadges.push(
+                            el('span', {
+                                class: 'cn-tag',
+                                text: worldLabel(p.world),
+                                title: p.world,
+                                'data-world': p.world,
+                            }),
+                        );
+                    }
                 }
                 if (p.mode === 'design_pattern' && p.patternFamily) {
                     subBadges.push(el('span', { class: 'cn-tag accent', text: p.patternFamily }));

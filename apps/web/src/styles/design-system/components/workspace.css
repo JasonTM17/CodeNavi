@@ -1280,6 +1280,48 @@
         grid-template-columns: minmax(0, 1fr);
     }
 }
+@media (max-width: 740px) {
+    .cn-work-nav-btn {
+        min-width: 44px;
+        height: 44px;
+        padding: 0 var(--space-2);
+    }
+    .cn-timer-btn {
+        height: 44px;
+    }
+    .cn-timer-reset {
+        width: 44px;
+        height: 44px;
+    }
+    .cn-left-tabs {
+        height: auto;
+        min-height: 46px;
+    }
+    .cn-left-tab {
+        min-height: 44px;
+    }
+    .cn-mobile-tabs button {
+        min-height: 44px;
+        height: auto;
+    }
+    .cn-runbar .cn-button {
+        min-height: 44px;
+        height: auto;
+        padding: 0 var(--space-3);
+    }
+    .cn-console-tab {
+        min-height: 44px;
+        padding: var(--space-2) var(--space-3);
+    }
+    .cn-run-input-select .cn-select {
+        height: 44px;
+        min-height: 44px;
+    }
+    .cn-sample-quick-btn {
+        min-height: 44px;
+        padding: var(--space-2) var(--space-3);
+    }
+}
 @media (max-width: 480px) {
     .cn-form.cn-author-page {
         padding: var(--space-4);

@@ -46,7 +46,7 @@ Executors (registered at start(), all must be verified + cancellationSafe + sha2
   │    executors/algorithm/{executor,gojudge-client,dev-local-sandbox,executor-attestation,sandbox-contract}.ts
   ├─ sql_query → Python worker, one-shot postgres:17 / mysql:8.4 container per dataset
   │    executors/sql/executor.ts
-  └─ system_design → in-process deterministic simulator, version codenavi-sysdesign/2 (11-check self-attestation at startup)
+  └─ system_design → in-process deterministic simulator, version codenavi-sysdesign/3 (11-check self-attestation at startup)
        executors/sysdesign/executor.ts
 ```
 
@@ -169,7 +169,7 @@ tests keep importing `platform/store.ts`, while each implementation has a single
 Startup concerns live under `bootstrap/{config,content,judge}/`; the HTTP contract router lives in
 `transport/api-context.ts` and `transport/openapi.ts` is a thin facade over per-domain modules in
 `transport/openapi/`. See ADR 0009's folder-partition amendments, ADR 0011 for the System Design
-engine capability envelope (version `codenavi-sysdesign/2`) and ADR 0012 for the full folder map.
+engine capability envelope (version `codenavi-sysdesign/3`) and ADR 0012 for the full folder map.
 
 Styles follow the same ownership rule: `apps/web/src/styles/design-system/` separates primitive
 tokens, themes, base/accessibility, shared components, feature rules and responsive rules. The four
