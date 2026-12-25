@@ -12,6 +12,13 @@ const PAGE_CAP = 4;
  * Prev/Next/Random navigation. Bounded to the same 4-page ceiling as catalog-view.
  */
 let cachedCatalogPromise = null;
+let catalogVersion = 0;
+
+/** Drop the shared catalog cache after a mutation (submit/bookmark, etc.). */
+export function invalidateCatalog() {
+    cachedCatalogPromise = null;
+    catalogVersion += 1;
+}
 
 export function fetchAllProblems({ force = false } = {}) {
     if (!force && cachedCatalogPromise) return cachedCatalogPromise;
@@ -41,6 +48,12 @@ const PROGRESS_GLYPH = {
     solved: '✓',
     attempted: '◔',
     unattempted: '—',
+};
+
+const PROGRESS_LABEL = {
+    solved: ['Đã giải', 'Solved'],
+    attempted: ['Đã thử', 'Attempted'],
+    unattempted: ['Chưa làm', 'Unattempted'],
 };
 
 /**
@@ -84,7 +97,57 @@ export function createProblemDrawer({ currentProblemId, currentMode, onNavigate 
     let isOpen = false;
     let activeTrack = currentMode ? problemTrack(currentMode) : '';
     let allProblems = [];
+    let allProblemsVersion = -1;
     let trackBtns = new Map();
+    let tracksRowEl = null;
+    let inertedSiblings = new Map();
+
+    function selectTrack(id, { focus = false } = {}) {
+        activeTrack = id;
+        for (const [tid, btn] of trackBtns.entries()) {
+            const on = tid === activeTrack;
+            btn.classList.toggle('active', on);
+            btn.setAttribute('aria-selected', String(on));
+            btn.setAttribute('tabindex', on ? '0' : '-1');
+        }
+        if (focus) trackBtns.get(id)?.focus();
+        renderList();
+    }
+
+    function onTrackKeydown(event, id) {
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+        const idx = TRACKS.findIndex((tr) => tr.id === id);
+        if (idx < 0) return;
+        let next = idx;
+        if (event.key === 'ArrowLeft') next = (idx - 1 + TRACKS.length) % TRACKS.length;
+        else if (event.key === 'ArrowRight') next = (idx + 1) % TRACKS.length;
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = TRACKS.length - 1;
+        event.preventDefault();
+        selectTrack(TRACKS[next].id, { focus: true });
+    }
+
+    function setBackgroundInert(on) {
+        if (on) {
+            const overlayRoot = host?.parentElement;
+            if (!overlayRoot) return;
+            const shell = overlayRoot.id === 'cn-overlay-root' ? overlayRoot.parentElement : overlayRoot;
+            if (!shell) return;
+            for (const node of Array.from(shell.children)) {
+                if (node === overlayRoot || node === host) continue;
+                if (node.id === 'cn-toasts' || node.tagName === 'SCRIPT') continue;
+                if (inertedSiblings.has(node)) continue;
+                inertedSiblings.set(node, node.hasAttribute('inert'));
+                node.setAttribute('inert', '');
+            }
+        } else {
+            for (const [node, hadInert] of inertedSiblings) {
+                if (!hadInert) node.removeAttribute('inert');
+            }
+            inertedSiblings.clear();
+        }
+    }
 
     function ensureDom() {
         if (host) return;
@@ -104,28 +167,29 @@ export function createProblemDrawer({ currentProblemId, currentMode, onNavigate 
             'aria-label': t('Tìm trong danh sách bài', 'Search in problem list'),
             oninput: () => renderList(),
         });
-        const tracksRow = el('div', { class: 'cn-drawer-tracks', role: 'tablist' });
+        const tracksRow = el('div', {
+            class: 'cn-drawer-tracks',
+            role: 'tablist',
+            'aria-label': t('Chủ đề', 'Tracks'),
+        });
+        tracksRowEl = tracksRow;
         for (const tr of TRACKS) {
+            const on = activeTrack === tr.id;
             const btn = el('button', {
                 type: 'button',
                 role: 'tab',
-                class: `cn-drawer-track${activeTrack === tr.id ? ' active' : ''}`,
-                'aria-selected': String(activeTrack === tr.id),
+                class: `cn-drawer-track${on ? ' active' : ''}`,
+                'aria-selected': String(on),
+                'aria-controls': 'cn-drawer-list',
+                tabindex: on ? '0' : '-1',
                 text: t(tr.vi, tr.en),
-                onclick: () => {
-                    activeTrack = tr.id;
-                    for (const [id, b] of trackBtns.entries()) {
-                        const on = id === activeTrack;
-                        b.classList.toggle('active', on);
-                        b.setAttribute('aria-selected', String(on));
-                    }
-                    renderList();
-                },
+                onclick: () => selectTrack(tr.id),
+                onkeydown: (event) => onTrackKeydown(event, tr.id),
             });
             trackBtns.set(tr.id, btn);
             tracksRow.append(btn);
         }
-        listEl = el('div', { class: 'cn-drawer-list' });
+        listEl = el('div', { class: 'cn-drawer-list', id: 'cn-drawer-list' });
         footCount = el('span', { text: '' });
         panel = el(
             'div',
@@ -186,6 +250,7 @@ export function createProblemDrawer({ currentProblemId, currentMode, onNavigate 
             ...filtered.map((p) => {
                 const isCurrent = Number(p.problemId) === Number(currentProblemId);
                 const prog = p.progress || 'unattempted';
+                const progPair = PROGRESS_LABEL[prog] || PROGRESS_LABEL.unattempted;
                 const row = el(
                     'a',
                     {
@@ -210,6 +275,7 @@ export function createProblemDrawer({ currentProblemId, currentMode, onNavigate 
                             text: PROGRESS_GLYPH[prog] || '—',
                             'aria-hidden': 'true',
                         }),
+                        el('span', { class: 'cn-sr-only', text: t(progPair[0], progPair[1]) }),
                         el('span', { class: 'cn-drawer-item-title', text: `${p.problemId}. ${p.title}` }),
                         difficulty(p.difficulty),
                     ],
@@ -221,6 +287,39 @@ export function createProblemDrawer({ currentProblemId, currentMode, onNavigate 
         currentEl?.scrollIntoView({ block: 'nearest' });
     }
 
+    let loadSeq = 0;
+
+    async function loadProblems() {
+        if (!listEl) return;
+        const seq = ++loadSeq;
+        listEl.replaceChildren(skeleton('list'));
+        const versionAtStart = catalogVersion;
+        try {
+            const items = await fetchAllProblems();
+            if (!isOpen || seq !== loadSeq) return;
+            allProblems = items;
+            allProblemsVersion = versionAtStart === catalogVersion ? catalogVersion : -1;
+            renderList();
+        } catch {
+            if (!isOpen || seq !== loadSeq) return;
+            allProblemsVersion = -1;
+            const retry = el('button', {
+                type: 'button',
+                class: 'cn-button small',
+                text: t('Thử lại', 'Retry'),
+                onclick: () => {
+                    loadProblems().catch(() => {});
+                },
+            });
+            listEl.replaceChildren(
+                el('div', { class: 'cn-palette-empty' }, [
+                    el('p', { text: t('Không tải được danh sách bài.', 'Could not load problem list.') }),
+                    retry,
+                ]),
+            );
+        }
+    }
+
     async function open() {
         ensureDom();
         if (isOpen) return;
@@ -228,38 +327,29 @@ export function createProblemDrawer({ currentProblemId, currentMode, onNavigate 
         lastFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         host.hidden = false;
         host.dataset.open = 'true';
+        setBackgroundInert(true);
         setModal('drawer', true);
         trap?.activate();
         document.addEventListener('keydown', onKeydown, true);
         searchInput?.focus();
-        if (!allProblems.length) {
-            listEl.replaceChildren(skeleton('list'));
-            try {
-                allProblems = await fetchAllProblems();
-            } catch {
-                if (isOpen) {
-                    listEl.replaceChildren(
-                        el('div', {
-                            class: 'cn-palette-empty',
-                            text: t('Không tải được danh sách bài.', 'Could not load problem list.'),
-                        }),
-                    );
-                }
-                return;
-            }
+        if (!allProblems.length || allProblemsVersion !== catalogVersion) {
+            await loadProblems();
+        } else {
+            renderList();
         }
-        if (isOpen) renderList();
     }
 
     function close() {
         if (!isOpen) return;
         isOpen = false;
+        loadSeq += 1;
         document.removeEventListener('keydown', onKeydown, true);
         trap?.deactivate();
         if (host) {
             host.hidden = true;
             host.dataset.open = 'false';
         }
+        setBackgroundInert(false);
         setModal('drawer', false);
         if (lastFocus && lastFocus.isConnected) lastFocus.focus({ preventScroll: true });
         lastFocus = null;
@@ -272,6 +362,7 @@ export function createProblemDrawer({ currentProblemId, currentMode, onNavigate 
         closeBtn.setAttribute('aria-label', t('Đóng danh sách bài', 'Close problem list'));
         searchInput.placeholder = t('Tìm theo mã, tên hoặc tag…', 'Search by ID, title or tag…');
         searchInput.setAttribute('aria-label', t('Tìm trong danh sách bài', 'Search in problem list'));
+        tracksRowEl?.setAttribute('aria-label', t('Chủ đề', 'Tracks'));
         for (const tr of TRACKS) {
             const btn = trackBtns.get(tr.id);
             if (btn) btn.textContent = t(tr.vi, tr.en);
@@ -281,6 +372,7 @@ export function createProblemDrawer({ currentProblemId, currentMode, onNavigate 
 
     function dispose() {
         close();
+        loadSeq += 1;
         trap?.deactivate();
         trap = null;
         host?.remove();
@@ -288,7 +380,9 @@ export function createProblemDrawer({ currentProblemId, currentMode, onNavigate 
         panel = null;
         searchInput = null;
         listEl = null;
+        tracksRowEl = null;
         trackBtns = new Map();
+        inertedSiblings = new Map();
     }
 
     return {

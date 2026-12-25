@@ -1,4 +1,4 @@
-import { el, button, pre, empty, showTable, notice, toast, formatDateTime, verdictBadge, pagination, runOutputBlock, skeleton } from '../../core/dom.mjs';
+import { el, button, pre, empty, showTable, notice, toast, formatDateTime, verdictBadge, pagination, runOutputBlock, skeleton, uid } from '../../core/dom.mjs';
 import { t, RUNTIME_LABELS, errorMessage } from '../../core/i18n.mjs';
 import { api, base, guardedApi, clientState } from '../../core/api.mjs';
 import { renderProfileStrip } from '../../components/profile-strip.mjs';
@@ -30,13 +30,9 @@ function diffLines(aText, bText) {
     const b = String(bText ?? '').split('\n');
     const LIMIT = 800;
     if (a.length * b.length > LIMIT * LIMIT) {
-        return {
-            truncated: true,
-            rows: [
-                ...a.map((text, i) => ({ mark: '-', text, aLine: i + 1, bLine: null })),
-                ...b.map((text, i) => ({ mark: '+', text, aLine: null, bLine: i + 1 })),
-            ],
-        };
+        // Too large to diff meaningfully: do not fabricate an all-deleted /
+        // all-added pairing. Callers surface an explicit "too large" notice.
+        return { truncated: true, rows: [] };
     }
     const dp = Array.from({ length: a.length + 1 }, () => new Uint32Array(b.length + 1));
     for (let i = a.length - 1; i >= 0; i--) {
@@ -105,6 +101,9 @@ export async function renderHistoryView(main, ctx) {
         const controller = new AbortController();
         activeController = controller;
 
+        // Selection refers to rows of the list being replaced; never leave an
+        // invisible selection enabling Compare across a reload/pagination/filter.
+        selected.clear();
         const page = Math.max(1, Number(params.get('page')) || 1);
         const problemId = params.get('problemId') || '';
         // R5: pagination/filter changes push a history entry (?page/?problemId names
@@ -119,10 +118,31 @@ export async function renderHistoryView(main, ctx) {
             const apiParams = new URLSearchParams();
             if (problemId) apiParams.set('problemId', problemId);
             apiParams.set('page', String(page));
-            const data = await api(`/submissions?${apiParams}`, undefined, { signal: controller.signal });
+            let data = await api(`/submissions?${apiParams}`, undefined, { signal: controller.signal });
             if (requestId !== requestSeq || controller.signal.aborted || !live()) return;
+            let displayPage = page;
+            if (Number.isFinite(data.total)) {
+                const pageSize = data.pageSize || 20;
+                const lastPage = Math.max(1, Math.ceil(data.total / pageSize));
+                const responsePage = Math.max(1, Number(data.page) || page);
+                if (page > lastPage || responsePage > lastPage) {
+                    const target = lastPage;
+                    displayPage = target;
+                    if (params.get('page') !== String(target)) {
+                        params.set('page', String(target));
+                        const clampQs = params.toString();
+                        history.replaceState(null, '', clampQs ? `${base}/history?${clampQs}` : `${base}/history`);
+                    }
+                    if (page !== target) {
+                        const retryParams = new URLSearchParams(apiParams);
+                        retryParams.set('page', String(target));
+                        data = await api(`/submissions?${retryParams}`, undefined, { signal: controller.signal });
+                        if (requestId !== requestSeq || controller.signal.aborted || !live()) return;
+                    }
+                }
+            }
             listHost.removeAttribute('aria-busy');
-            renderList(data, page);
+            renderList(data, displayPage);
         } catch (e) {
             if (requestId !== requestSeq || controller.signal.aborted || !live()) return;
             listHost.removeAttribute('aria-busy');
@@ -189,6 +209,7 @@ export async function renderHistoryView(main, ctx) {
                 el('td', {}, [
                     el('input', {
                         type: 'checkbox',
+                        checked: selected.has(r.recordId),
                         'aria-label': t('Chọn để so sánh', 'Select to compare'),
                         onchange: (ev) => {
                             if (ev.target.checked) {
@@ -240,6 +261,7 @@ export async function renderHistoryView(main, ctx) {
         const hasTotal = Number.isFinite(data.total);
         const hasMore = data.hasMore ?? items.length >= pageSize;
         const pages = hasTotal ? Math.max(1, Math.ceil(data.total / pageSize)) : hasMore ? page + 1 : page;
+        const safePage = Math.min(Math.max(1, page), pages);
         listHost.replaceChildren(
             showTable(
                 [
@@ -257,7 +279,7 @@ export async function renderHistoryView(main, ctx) {
                 [5, 6],
             ),
             pagination({
-                page,
+                page: safePage,
                 pages,
                 total: hasTotal ? data.total : items.length,
                 onGo: (nextPage) => {
@@ -281,9 +303,23 @@ export async function renderHistoryView(main, ctx) {
 
     function renderDetail(full) {
         disposeMonaco();
-        const sourceText = full.source || t('Không có quyền xem mã nguồn.', 'Source is not available.');
-        // The <pre> fallback always stays in the DOM (no-Monaco path + e2e target).
-        const sourcePre = pre(sourceText);
+        const hasSource = typeof full.source === 'string';
+        const sourceText = hasSource ? full.source : '';
+        const sourceUnavailableId = uid('cn-source-unavailable');
+        // The <pre> fallback stays in the DOM for available source (no-Monaco path
+        // + e2e target). Missing source is never replaced with placeholder copy.
+        const sourcePre = hasSource ? pre(sourceText) : null;
+        const sourceUnavailable = hasSource
+            ? null
+            : el('div', { id: sourceUnavailableId, class: 'cn-notice', role: 'status' }, [
+                  el('span', {
+                      class: 'cn-notice-text',
+                      text: t(
+                          'Bạn không có quyền xem mã nguồn bài nộp này. Không thể sao chép hoặc chạy lại.',
+                          'You do not have permission to view this submission’s source. Copy and re-run are disabled.',
+                      ),
+                  }),
+              ]);
         const monacoHost = el('div', { class: 'cn-monaco', hidden: true });
         const customDetail = [];
         if (full.purpose === 'run' && full.runKind === 'custom') {
@@ -306,6 +342,7 @@ export async function renderHistoryView(main, ctx) {
             customDetail.push(runOutputBlock(full.runOutput));
         }
         const copyBtn = button(t('Sao chép mã', 'Copy code'), async () => {
+            if (!hasSource) return;
             try {
                 if (navigator.clipboard?.writeText) {
                     await navigator.clipboard.writeText(sourceText);
@@ -316,8 +353,12 @@ export async function renderHistoryView(main, ctx) {
             toast(t('Không thể sao chép tự động.', 'Unable to copy automatically.'), { kind: 'error' });
         });
         copyBtn.classList.add('small');
+        copyBtn.disabled = !hasSource;
+        if (!hasSource) copyBtn.setAttribute('aria-describedby', sourceUnavailableId);
         const rerunBtn = button(t('Chạy lại', 'Re-run'), () => rerun(full, rerunBtn));
         rerunBtn.classList.add('small');
+        rerunBtn.disabled = !hasSource;
+        if (!hasSource) rerunBtn.setAttribute('aria-describedby', sourceUnavailableId);
         detail.replaceChildren(
             el('section', { class: 'cn-sample' }, [
                 el('div', { class: 'cn-history-detail-head' }, [
@@ -330,12 +371,11 @@ export async function renderHistoryView(main, ctx) {
                     ]),
                     el('div', { class: 'cn-history-detail-actions' }, [verdictBadge(full), copyBtn, rerunBtn]),
                 ]),
-                monacoHost,
-                sourcePre,
+                ...(hasSource ? [monacoHost, sourcePre] : [sourceUnavailable]),
                 ...customDetail,
             ]),
         );
-        loadMonacoReadOnly(monacoHost, sourceText, full.runtimeId, sourcePre);
+        if (hasSource) loadMonacoReadOnly(monacoHost, sourceText, full.runtimeId, sourcePre);
         scrollToDetail();
     }
 
@@ -363,17 +403,31 @@ export async function renderHistoryView(main, ctx) {
     }
 
     async function rerun(full, btn) {
+        const hasSource = typeof full.source === 'string';
+        if (!hasSource) {
+            if (live()) {
+                notice(
+                    t(
+                        'Không thể chạy lại vì mã nguồn không khả dụng.',
+                        'Cannot re-run because the source is unavailable.',
+                    ),
+                    true,
+                );
+            }
+            if (btn) btn.disabled = true;
+            return;
+        }
         if (btn) btn.disabled = true;
         try {
             const body = {
                 problemId: full.problemId,
                 revisionId: full.revisionId,
                 runtimeId: full.runtimeId,
-                source: full.source || '',
+                source: full.source,
                 // Fresh idempotency key: a re-run must create a NEW record, never
                 // replay the original operation (operationFingerprint dedupe in the
                 // workspace deliberately does not apply here).
-                idempotencyKey: crypto.randomUUID(),
+                idempotencyKey: uid(''),
             };
             if (full.purpose === 'run' && full.runKind === 'custom' && Object.hasOwn(full, 'customInput')) {
                 body.input = full.customInput;
@@ -392,7 +446,7 @@ export async function renderHistoryView(main, ctx) {
             if (!live()) return;
             notice(errorMessage(e), true);
         } finally {
-            if (btn) btn.disabled = false;
+            if (btn) btn.disabled = !hasSource;
         }
     }
 
@@ -426,7 +480,13 @@ export async function renderHistoryView(main, ctx) {
     function renderDiff(a, b) {
         disposeMonaco();
         const { rows, truncated } = diffLines(a.source || '', b.source || '');
-        const shown = rows.slice(0, DIFF_ROW_CAP);
+        const shown = truncated ? [] : rows.slice(0, DIFF_ROW_CAP);
+        const markLabel = (mark) =>
+            mark === '+'
+                ? t('Thêm', 'Added')
+                : mark === '-'
+                  ? t('Xóa', 'Removed')
+                  : t('Không đổi', 'Unchanged');
         detail.replaceChildren(
             el('section', { class: 'cn-sample' }, [
                 el('h2', { text: t('So sánh mã nguồn', 'Source diff') }),
@@ -441,29 +501,43 @@ export async function renderHistoryView(main, ctx) {
                     verdictBadge(b),
                     el('span', { text: `${RUNTIME_LABELS[b.runtimeId] || b.runtimeId} · ${b.recordId.slice(0, 8)}` }),
                 ]),
-                el('div', { class: 'cn-pre' }, [
-                    ...shown.map((row) => {
-                        const markClass = row.mark === '+' ? 'is-add' : row.mark === '-' ? 'is-del' : 'is-same';
-                        return el('div', { class: `cn-diff-line ${markClass}` }, [
-                            el('span', {
-                                class: 'cn-diff-ln',
-                                text: row.aLine != null ? String(row.aLine) : '',
-                                'aria-hidden': 'true',
-                            }),
-                            el('span', {
-                                class: 'cn-diff-ln',
-                                text: row.bLine != null ? String(row.bLine) : '',
-                                'aria-hidden': 'true',
-                            }),
-                            el('span', {
-                                text: row.mark === ' ' ? '  ' : `${row.mark} `,
-                                'aria-hidden': 'true',
-                            }),
-                            el('span', { text: row.text || ' ' }),
-                        ]);
-                    }),
-                ]),
-                truncated || rows.length > shown.length
+                truncated
+                    ? el('div', { class: 'cn-notice', role: 'status' }, [
+                          el('span', {
+                              class: 'cn-notice-text',
+                              text: t(
+                                  'Mã nguồn quá lớn để tính khác biệt. Hãy so sánh thủ công hoặc giảm kích thước tệp.',
+                                  'This source is too large to diff. Compare manually or reduce the file size.',
+                              ),
+                          }),
+                      ])
+                    : el('div', { class: 'cn-pre' }, [
+                          ...shown.map((row) => {
+                              const markClass = row.mark === '+' ? 'is-add' : row.mark === '-' ? 'is-del' : 'is-same';
+                              return el('div', { class: `cn-diff-line ${markClass}` }, [
+                                  el('span', {
+                                      class: 'cn-sr-only',
+                                      text: `${markLabel(row.mark)}: `,
+                                  }),
+                                  el('span', {
+                                      class: 'cn-diff-ln',
+                                      text: row.aLine != null ? String(row.aLine) : '',
+                                      'aria-hidden': 'true',
+                                  }),
+                                  el('span', {
+                                      class: 'cn-diff-ln',
+                                      text: row.bLine != null ? String(row.bLine) : '',
+                                      'aria-hidden': 'true',
+                                  }),
+                                  el('span', {
+                                      text: row.mark === ' ' ? '  ' : `${row.mark} `,
+                                      'aria-hidden': 'true',
+                                  }),
+                                  el('span', { text: row.text || ' ' }),
+                              ]);
+                          }),
+                      ]),
+                !truncated && rows.length > shown.length
                     ? el('p', {
                           class: 'cn-result-meta',
                           text: t(

@@ -9,7 +9,7 @@
 // pointer-transparent except for its own buttons, and it never covers its
 // anchor. The anchor gets aria-describedby -> the bubble description.
 import { el, storage } from './dom.mjs';
-import { t, LOCALE_EVENT } from './i18n.mjs';
+import { t, getLocale, LOCALE_EVENT } from './i18n.mjs';
 import { api, clientState } from './api.mjs';
 import { registerShortcut, anyModalOpen } from './shortcuts.mjs';
 import { createFocusTrap } from './overlay.mjs';
@@ -56,6 +56,10 @@ let escUnregister = null;
 let highlighted = null; // { anchor, prevDescribedby }
 let mounted = null;
 let focusTrap = null;
+let renderedStep = -1;
+let renderedLocale = null;
+let renderedAnchor = null;
+let returnFocus = null;
 
 function overlayRoot() {
     return document.querySelector('#cn-overlay-root') || document.body;
@@ -85,6 +89,7 @@ function ensureHost() {
             role: 'dialog',
             'aria-modal': 'false',
             'aria-labelledby': 'cn-tour-title',
+            'aria-describedby': 'cn-tour-desc',
             hidden: true,
         },
         [
@@ -175,16 +180,27 @@ function position(anchor) {
 
 function show(step, anchor) {
     ensureHost();
-    applyLabels(step);
-    progressEl.textContent = `${stepIndex + 1}/${STEPS.length}`;
-    setHighlight(anchor);
-    card.hidden = false;
-    position(anchor);
+    const wasHidden = card.hidden;
+    const currentLocale = getLocale();
+    if (renderedStep !== stepIndex || renderedLocale !== currentLocale) {
+        applyLabels(step);
+        renderedStep = stepIndex;
+        renderedLocale = currentLocale;
+    }
+    const progress = `${stepIndex + 1}/${STEPS.length}`;
+    if (progressEl.textContent !== progress) progressEl.textContent = progress;
+    if (highlighted?.anchor !== anchor) setHighlight(anchor);
+    if (wasHidden) card.hidden = false;
+    if (wasHidden || renderedAnchor !== anchor) {
+        position(anchor);
+        renderedAnchor = anchor;
+    }
 }
 
 function hide() {
-    if (card) card.hidden = true;
+    if (card && !card.hidden) card.hidden = true;
     clearHighlight();
+    renderedAnchor = null;
 }
 
 function poll() {
@@ -227,7 +243,18 @@ function finish() {
         escUnregister();
         escUnregister = null;
     }
+    const focusWasInside = Boolean(card && card.contains(document.activeElement));
     hide();
+    renderedStep = -1;
+    renderedLocale = null;
+    if (focusWasInside) {
+        const target =
+            returnFocus && returnFocus.isConnected && returnFocus !== document.body
+                ? returnFocus
+                : document.querySelector('#cn-main');
+        target?.focus?.({ preventScroll: true });
+    }
+    returnFocus = null;
 }
 
 function reposition() {
@@ -239,6 +266,10 @@ function reposition() {
 function begin() {
     active = true;
     stepIndex = 0;
+    renderedStep = -1;
+    renderedLocale = null;
+    renderedAnchor = null;
+    returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     ensureHost();
     focusTrap?.activate();
     pollTimer = setInterval(poll, POLL_MS);
@@ -290,6 +321,10 @@ export function mountTour(_opts) {
         isActive: () => active,
         dispose() {
             finish();
+            renderedStep = -1;
+            renderedLocale = null;
+            renderedAnchor = null;
+            returnFocus = null;
             window.removeEventListener(LOCALE_EVENT, onLocaleChange);
             focusTrap?.deactivate();
             focusTrap = null;

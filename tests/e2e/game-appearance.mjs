@@ -218,8 +218,20 @@ try {
     await page.goto(`${info.origin}/codenavi/game`);
     await page.locator('.cn-game-map').waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth) <= 1);
+    const mobileMapSkin = await page.evaluate(() => {
+        const style = getComputedStyle(document.querySelector('.cn-game-world'));
+        return { radius: style.borderTopLeftRadius, borderStyle: style.borderTopStyle };
+    });
+    assert.equal(mobileMapSkin.radius, '3px');
+    assert.equal(mobileMapSkin.borderStyle, 'dashed');
     await page.goto(`${info.origin}/codenavi/game/level/41`);
     await page.locator('.cn-sd-workbench').waitFor();
+    const mobileLevelSkin = await page.evaluate(() => {
+        const style = getComputedStyle(document.querySelector('.cn-game-level-head'));
+        return { radius: style.borderTopLeftRadius, borderStyle: style.borderTopStyle };
+    });
+    assert.equal(mobileLevelSkin.radius, '3px');
+    assert.equal(mobileLevelSkin.borderStyle, 'dashed');
     for (const selector of ['[data-action="game-run"]', '[data-action="game-submit"]', '.cn-game-back', '.cn-game-hint']) {
         const box = await page.locator(selector).first().boundingBox();
         assert.ok(box && box.width >= 44 && box.height >= 44, `${selector} must be at least 44x44: ${JSON.stringify(box)}`);

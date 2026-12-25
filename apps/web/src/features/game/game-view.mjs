@@ -1,5 +1,5 @@
-import { el } from '../../core/dom.mjs';
-import { api, base } from '../../core/api.mjs';
+import { el, button } from '../../core/dom.mjs';
+import { api, base, clientState } from '../../core/api.mjs';
 import { tg, gameRankLabel, GAME_STRINGS } from '../../core/strings/game.mjs';
 import { starGlyphs } from '../../core/state.mjs';
 
@@ -66,17 +66,53 @@ function statCard(label, value, accent = false) {
 export async function renderGameMapView(main, ctx) {
     const routeActive = () => !ctx || typeof ctx.isCurrent !== 'function' || ctx.isCurrent();
     if (!routeActive()) return { dispose() {} };
-    // Map is public. Profile is an optional personalization read, not a reason
-    // to blank the whole campaign for a signed-out visitor.
-    const map = await api('/game/map');
-    if (!routeActive()) return { dispose() {} };
-    let profile = null;
-    try {
-        profile = await api('/game/profile');
-    } catch {
-        profile = null;
+    let disposed = false;
+    const live = () => !disposed && routeActive();
+
+    // Map is public and profile is an optional personalization read. Show a
+    // game-owned loading state, fetch both in parallel, and keep a guest's
+    // campaign usable even if the profile read fails.
+    main.replaceChildren(
+        el('section', { class: 'cn-game cn-game-state cn-game-loading', 'aria-label': tg('game.mapAria') }, [
+            el('div', { class: 'cn-game-empty', role: 'status' }, [
+                el('p', { text: tg('game.loading') }),
+            ]),
+        ]),
+    );
+
+    const signedIn = Boolean(clientState.session?.user);
+    const [mapResult, profileResult] = await Promise.allSettled([
+        api('/game/map', undefined, { signal: ctx?.signal }),
+        api('/game/profile', undefined, { signal: ctx?.signal }),
+    ]);
+    if (!live()) return { dispose() {} };
+    if (mapResult.status === 'rejected') {
+        const retry = button(tg('game.retry'), () => {
+            if (!live()) return;
+            renderGameMapView(main, ctx).catch(() => {});
+        }, true);
+        main.replaceChildren(
+            el('section', { class: 'cn-game cn-game-state cn-game-error', 'aria-label': tg('game.mapAria') }, [
+                el('div', { class: 'cn-game-empty', role: 'alert' }, [
+                    el('h2', { text: tg('game.loadError') }),
+                    el('p', {}, [retry]),
+                ]),
+            ]),
+        );
+        return {
+            dispose() {
+                disposed = true;
+            },
+        };
     }
-    if (!routeActive()) return { dispose() {} };
+    const map = mapResult.value;
+    let profile = null;
+    let profileUnavailable = false;
+    if (profileResult.status === 'fulfilled') {
+        profile = profileResult.value;
+    } else if (signedIn) {
+        profileUnavailable = true;
+    }
 
     const levels = Array.isArray(map.levels) ? map.levels : [];
     const byWorld = new Map();
@@ -105,7 +141,15 @@ export async function renderGameMapView(main, ctx) {
     const campaignPercent = campaignMax > 0 ? Math.min(100, Math.round((totalStars / campaignMax) * 100)) : 0;
     const campaignFill = el('span', { class: 'cn-game-progress-fill' });
     campaignFill.style.width = `${campaignPercent}%`;
-    let disposed = false;
+    const quotaBadge = profile?.signedIn
+        ? el('span', { class: 'cn-game-badge muted cn-game-quota', text: tg('game.quotaShort', { used: runsUsed, limit: runLimit }) })
+        : profileUnavailable
+          ? el('span', {
+                class: 'cn-game-badge muted cn-game-quota cn-game-profile-unavailable',
+                role: 'status',
+                text: tg('game.profileUnavailable'),
+            })
+          : el('span', { class: 'cn-game-badge muted cn-game-quota', text: tg('game.signIn') });
 
     const node = el('section', { class: 'cn-game cn-game-map', 'aria-label': tg('game.mapAria') }, [
         el('header', { class: 'cn-game-hero' }, [
@@ -116,9 +160,7 @@ export async function renderGameMapView(main, ctx) {
                 el('div', { class: 'cn-game-hero-badges' }, [
                     el('span', { class: 'cn-game-badge', text: `${tg('game.rank')}: ${gameRankLabel(rank)}` }),
                     el('span', { class: 'cn-game-badge muted', text: `${totalStars} ★` }),
-                    profile?.signedIn
-                        ? el('span', { class: 'cn-game-badge muted cn-game-quota', text: tg('game.quotaShort', { used: runsUsed, limit: runLimit }) })
-                        : el('span', { class: 'cn-game-badge muted cn-game-quota', text: tg('game.signIn') }),
+                    quotaBadge,
                 ]),
                 el('div', {
                     class: 'cn-game-progress cn-game-campaign-progress',

@@ -83,6 +83,76 @@ test('focusableWithin filters disabled, hidden and aria-hidden nodes', () => {
     assert.deepEqual(focusableWithin(null), []);
 });
 
+test('focusableWithin filters CSS-hidden, inert and ancestor aria-hidden nodes', () => {
+    const makeNode = ({
+        disabled = false,
+        hidden = false,
+        checkVisibility = true,
+        style = {},
+        ancestors = [],
+        attrs = {},
+        tabindex = null,
+    } = {}) => ({
+        disabled,
+        hidden,
+        getAttribute(name) {
+            if (name === 'tabindex') return tabindex;
+            if (Object.hasOwn(attrs, name)) return attrs[name];
+            return null;
+        },
+        checkVisibility() {
+            return checkVisibility;
+        },
+        closest(selector) {
+            return ancestors.includes(selector) ? {} : null;
+        },
+        ownerDocument: {
+            defaultView: {
+                getComputedStyle() {
+                    return { display: 'block', visibility: 'visible', ...style };
+                },
+            },
+        },
+    });
+    const visible = makeNode();
+    const checkHidden = makeNode({ checkVisibility: false });
+    const displayNone = makeNode({ style: { display: 'none' } });
+    const visibilityHidden = makeNode({ style: { visibility: 'hidden' } });
+    const ancestorHidden = makeNode({ ancestors: ['[hidden]'] });
+    const ancestorInert = makeNode({ ancestors: ['[inert]'] });
+    const ancestorAriaHidden = makeNode({ ancestors: ['[aria-hidden="true"]'] });
+    const ownAriaHidden = makeNode({ attrs: { 'aria-hidden': 'true' } });
+    const ownInert = makeNode({ attrs: { inert: '' } });
+    const disabled = makeNode({ disabled: true });
+    const hidden = makeNode({ hidden: true });
+    const negativeTab = makeNode({ tabindex: '-1' });
+    const contentEditableFalse = makeNode({ attrs: { contenteditable: 'false' } });
+    const root = {
+        querySelectorAll(selector) {
+            assert.equal(selector, FOCUSABLE_SELECTOR);
+            return [
+                visible,
+                checkHidden,
+                displayNone,
+                visibilityHidden,
+                ancestorHidden,
+                ancestorInert,
+                ancestorAriaHidden,
+                ownAriaHidden,
+                ownInert,
+                disabled,
+                hidden,
+                negativeTab,
+                contentEditableFalse,
+            ];
+        },
+    };
+    assert.deepEqual(focusableWithin(root), [visible]);
+    for (const token of ['summary', 'audio[controls]', 'video[controls]', '[contenteditable]']) {
+        assert.ok(FOCUSABLE_SELECTOR.includes(token), `FOCUSABLE_SELECTOR must include ${token}`);
+    }
+});
+
 test('createFocusTrap exposes lifecycle without throwing outside a document', () => {
     const fakeRoot = {
         ownerDocument: {

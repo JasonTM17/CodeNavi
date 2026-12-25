@@ -257,6 +257,8 @@ export function notice(message, error = false) {
         return;
     }
     n.classList.toggle('error', !!error);
+    n.setAttribute('role', error ? 'alert' : 'status');
+    n.setAttribute('aria-live', error ? 'assertive' : 'polite');
     n.hidden = false;
     n.append(
         el('span', { class: 'cn-notice-text', text: message }),
@@ -290,21 +292,78 @@ export function toast(message, { kind = 'info', timeout = TOAST_TIMEOUT } = {}) 
         (document.querySelector('#codenavi') || document.body).append(stack);
     }
     while (stack.children.length >= TOAST_LIMIT) stack.firstElementChild?.remove();
-    const item = el('div', { class: `cn-toast ${kind}`, text: message });
+    const isError = kind === 'error';
+    const item = el('div', {
+        class: `cn-toast ${kind}`,
+        ...(isError ? { role: 'alert', 'aria-live': 'assertive' } : {}),
+        text: message,
+    });
     item.append(
         el('button', {
             type: 'button',
             class: 'cn-toast-close',
             text: '✕',
-            'aria-label': t('Đóng', 'Dismiss'),
+            'aria-label': t('Đóng thông báo', 'Dismiss notification'),
             onclick: () => item.remove(),
         }),
     );
     stack.append(item);
     if (timeout > 0) {
-        setTimeout(() => {
-            if (item.isConnected) item.remove();
-        }, timeout);
+        let remaining = timeout;
+        let startedAt = 0;
+        let timer = null;
+        let hovered = false;
+        let focused = false;
+        const clearTimer = () => {
+            if (timer !== null) {
+                clearTimeout(timer);
+                timer = null;
+            }
+        };
+        const dismiss = () => {
+            if (item.isConnected !== false) item.remove();
+        };
+        const startTimer = () => {
+            if (timer !== null) return;
+            if (remaining <= 0) {
+                dismiss();
+                return;
+            }
+            startedAt = Date.now();
+            timer = setTimeout(() => {
+                timer = null;
+                dismiss();
+            }, remaining);
+        };
+        const pauseTimer = () => {
+            if (timer === null) return;
+            clearTimer();
+            remaining = Math.max(0, remaining - (Date.now() - startedAt));
+        };
+        const resumeTimer = () => {
+            if (hovered || focused || item.isConnected === false) return;
+            startTimer();
+        };
+        startTimer();
+        item.addEventListener('pointerenter', () => {
+            hovered = true;
+            pauseTimer();
+        });
+        item.addEventListener('pointerleave', () => {
+            hovered = false;
+            resumeTimer();
+        });
+        item.addEventListener('focusin', () => {
+            focused = true;
+            pauseTimer();
+        });
+        item.addEventListener('focusout', (event) => {
+            if (event?.relatedTarget && typeof item.contains === 'function' && item.contains(event.relatedTarget)) {
+                return;
+            }
+            focused = false;
+            resumeTimer();
+        });
     }
     return item;
 }
@@ -413,8 +472,16 @@ export function skeleton(kind = 'block') {
     const rows = kind === 'table' ? 5 : kind === 'list' ? 4 : 3;
     return el(
         'div',
-        { class: `cn-skeleton cn-skeleton-${kind}`, 'aria-hidden': 'true' },
-        Array.from({ length: rows }, () => el('div', { class: 'cn-skeleton-row' })),
+        { class: `cn-skeleton cn-skeleton-${kind}` },
+        [
+            el('span', {
+                class: 'cn-sr-only',
+                role: 'status',
+                'aria-live': 'polite',
+                text: t('Đang tải…', 'Loading…'),
+            }),
+            ...Array.from({ length: rows }, () => el('div', { class: 'cn-skeleton-row', 'aria-hidden': 'true' })),
+        ],
     );
 }
 

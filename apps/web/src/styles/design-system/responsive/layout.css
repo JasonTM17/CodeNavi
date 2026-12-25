@@ -13,13 +13,42 @@
 }
 @media (max-width: 1000px) {
     .cn-topbar {
-        gap: var(--space-5);
+        flex-wrap: wrap;
+        gap: var(--space-3);
         height: auto;
         min-height: 56px;
-        padding: 0 var(--space-4);
+        padding: var(--space-2) var(--space-4);
+    }
+    .cn-brand {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+    .cn-actions {
+        flex: 0 1 auto;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        min-width: 0;
+        max-width: 100%;
     }
     .cn-nav {
-        gap: var(--space-4);
+        order: 3;
+        flex: 1 1 100%;
+        flex-basis: 100%;
+        min-width: 0;
+        max-width: 100%;
+        gap: var(--space-3);
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
+        padding-bottom: 2px;
+    }
+    .cn-nav::-webkit-scrollbar {
+        display: none;
+    }
+    .cn-nav a {
+        flex: 0 0 auto;
+        white-space: nowrap;
+        padding: var(--space-2) var(--space-2);
     }
     .cn-catalog {
         display: block;

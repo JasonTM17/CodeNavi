@@ -55,7 +55,7 @@
     min-width: 0;
     gap: var(--space-2);
 }
-.cn-app .cn-back {
+.cn-work-header .cn-work-back {
     display: none;
 }
 .cn-work-header h1 {
@@ -369,6 +369,8 @@
         Consolas,
         monospace;
     tab-size: 4;
+    white-space: pre;
+    overflow: auto;
 }
 .cn-app .cn-editor:focus-visible {
     outline-offset: -3px;
@@ -638,6 +640,11 @@
 .cn-mobile-tabs {
     display: none;
 }
+.cn-mobile-tabs button.active {
+    border-color: var(--accent);
+    background: var(--soft);
+    color: var(--accent-ink);
+}
 .cn-capabilities {
     font-size: var(--text-sm);
     color: var(--muted);
@@ -708,6 +715,12 @@
 }
 .cn-inline-history-link {
     margin-top: var(--space-3);
+}
+.cn-inline-history-error {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
 }
 .cn-author-preview {
     min-width: 0;

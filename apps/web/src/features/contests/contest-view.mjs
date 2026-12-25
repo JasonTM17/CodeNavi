@@ -12,6 +12,8 @@ import {
 } from '../../core/dom.mjs';
 import { t, errorMessage } from '../../core/i18n.mjs';
 import { api, base, clientState, freshSession } from '../../core/api.mjs';
+import { createFocusTrap } from '../../core/overlay.mjs';
+import { setModal } from '../../core/shortcuts.mjs';
 
 const STATE_LABELS = {
     upcoming: () => t('Sắp diễn ra', 'Upcoming'),
@@ -68,14 +70,22 @@ function isoFromLocalInput(value) {
 // itself lives in a role=dialog modal with Esc/backdrop close and focus return.
 
 let creationModal = null;
+const CREATION_MODAL_KIND = 'contest-create';
 
 function closeCreationModal() {
     if (!creationModal) return;
-    const { backdrop, onKeydown, opener } = creationModal;
+    const { backdrop, onKeydown, opener, trap, inertTargets, bodyWasLocked } = creationModal;
     creationModal = null;
     document.removeEventListener('keydown', onKeydown, true);
+    trap?.deactivate();
+    setModal(CREATION_MODAL_KIND, false);
+    for (const entry of inertTargets || []) entry.node.inert = entry.wasInert;
+    if (!bodyWasLocked) document.body.classList.remove('cn-modal-open');
     backdrop.remove();
-    if (opener && opener.isConnected) opener.focus();
+    if (opener && opener.isConnected) {
+        opener.setAttribute('aria-expanded', 'false');
+        opener.focus();
+    }
 }
 
 function openCreationModal({ form, opener, firstField }) {
@@ -112,34 +122,33 @@ function openCreationModal({ form, opener, firstField }) {
         ],
     );
     backdrop.append(dialog);
+    const trap = createFocusTrap(dialog, { scope: 'document' });
+    const overlayRoot = document.querySelector('#cn-overlay-root');
+    const inertTargets = [];
+    const app = document.querySelector('#codenavi');
+    if (app) {
+        const targets = overlayRoot && app.contains(overlayRoot)
+            ? [...app.children].filter((child) => child !== overlayRoot)
+            : [app];
+        for (const node of targets) {
+            inertTargets.push({ node, wasInert: Boolean(node.inert) });
+            node.inert = true;
+        }
+    }
+    const bodyWasLocked = document.body.classList.contains('cn-modal-open');
+    document.body.classList.add('cn-modal-open');
     const onKeydown = (event) => {
         if (event.key === 'Escape') {
             event.preventDefault();
             closeCreationModal();
-            return;
-        }
-        if (event.key !== 'Tab') return;
-        // focus trap-lite: keep Tab cycling inside the dialog
-        const focusables = [...dialog.querySelectorAll('button, input, textarea, select, a[href]')].filter(
-            (node) => !node.disabled && node.offsetParent !== null,
-        );
-        if (!focusables.length) return;
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        if (event.shiftKey && document.activeElement === first) {
-            event.preventDefault();
-            last.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
-            event.preventDefault();
-            first.focus();
-        } else if (!dialog.contains(document.activeElement)) {
-            event.preventDefault();
-            (event.shiftKey ? last : first).focus();
         }
     };
-    document.body.append(backdrop);
+    (overlayRoot || document.body).append(backdrop);
     document.addEventListener('keydown', onKeydown, true);
-    creationModal = { backdrop, onKeydown, opener };
+    trap.activate();
+    setModal(CREATION_MODAL_KIND, true);
+    if (opener) opener.setAttribute('aria-expanded', 'true');
+    creationModal = { backdrop, onKeydown, opener, trap, inertTargets, bodyWasLocked };
     firstField.focus();
 }
 
@@ -258,6 +267,12 @@ function creationPanel(onCreated) {
                     'Penalty per wrong try must be an integer from 0 to 120.',
                 ));
             }
+            if (new TextEncoder().encode(description.value).length > 8192) {
+                fail('description', t(
+                    'Mô tả không được vượt quá 8192 byte.',
+                    'Description must not exceed 8192 bytes.',
+                ));
+            }
             if (firstInvalid) {
                 // invalid client-side: never POST
                 firstInvalid.focus();
@@ -279,6 +294,27 @@ function creationPanel(onCreated) {
                 notice(t('Contest đã được tạo.', 'Contest created.'));
                 onCreated(created);
             } catch (error) {
+                const fieldByCode = {
+                    INVALID_CONTEST_TITLE: 'title',
+                    INVALID_CONTEST_DESCRIPTION: 'description',
+                    INVALID_CONTEST_PROBLEMS: 'problemIds',
+                    DUPLICATE_CONTEST_PROBLEM: 'problemIds',
+                    CONTEST_PROBLEM_UNAVAILABLE: 'problemIds',
+                    INVALID_CONTEST_START_AT: 'startAt',
+                    INVALID_CONTEST_END_AT: 'endAt',
+                    INVALID_CONTEST_WINDOW: 'endAt',
+                    INVALID_CONTEST_FREEZE_AT: 'freezeAt',
+                    INVALID_CONTEST_FREEZE: 'freezeAt',
+                    INVALID_CONTEST_PENALTY: 'penalty',
+                    INVALID_CONTEST: 'title',
+                    INVALID_JSON: 'title',
+                    INVALID_BODY: 'title',
+                };
+                const key = fieldByCode[error?.code];
+                if (key && fields[key]) {
+                    fail(key, errorMessage(error));
+                    fields[key].input.focus();
+                }
                 notice(errorMessage(error), true);
             } finally {
                 submit.disabled = false;
@@ -297,7 +333,11 @@ function creationPanel(onCreated) {
         el('div', { class: 'cn-form-actions' }, [submit]),
     ]);
 
-    const summary = el('summary', { text: t('Tạo contest ACM mới', 'Create a new ACM contest') });
+    const summary = el('summary', {
+        text: t('Tạo contest ACM mới', 'Create a new ACM contest'),
+        'aria-haspopup': 'dialog',
+        'aria-expanded': 'false',
+    });
     summary.addEventListener('click', (event) => {
         event.preventDefault(); // the details never opens; the modal hosts the form
         openCreationModal({ form, opener: summary, firstField: title });
@@ -451,15 +491,23 @@ function scoreboardTable(detail, board) {
         el('td', { text: String(row.attempts) }),
         ...detail.problems.map((problem) => {
             const cell = row.problems[String(problem.problemId)] || { attempts: 0, solved: false };
+            const text = cell.solved ? `AC/${cell.attempts}` : cell.attempts ? `-${cell.attempts}` : '—';
+            const title = cell.solved
+                ? t(`Phạt ${cell.penaltyMinutes} phút`, `${cell.penaltyMinutes} penalty minutes`)
+                : cell.nonScoring
+                  ? t(`${cell.nonScoring} lượt không tính phạt`, `${cell.nonScoring} non-scoring submissions`)
+                  : '';
+            const ariaLabel = title || (cell.solved
+                ? t('Đã giải', 'Solved')
+                : cell.attempts
+                  ? t('Chưa giải', 'Not solved')
+                  : t('Chưa nộp', 'Not submitted'));
             return el('td', {}, [
                 el('span', {
                     class: `cn-score-cell${cell.solved ? ' solved' : cell.attempts ? ' attempted' : ''}`,
-                    text: cell.solved ? `AC/${cell.attempts}` : cell.attempts ? `-${cell.attempts}` : '—',
-                    title: cell.solved
-                        ? t(`Phạt ${cell.penaltyMinutes} phút`, `${cell.penaltyMinutes} penalty minutes`)
-                        : cell.nonScoring
-                          ? t(`${cell.nonScoring} lượt không tính phạt`, `${cell.nonScoring} non-scoring submissions`)
-                          : '',
+                    text,
+                    title,
+                    'aria-label': ariaLabel,
                 }),
             ]);
         }),
@@ -478,7 +526,10 @@ function projectionMeta(board) {
 }
 
 function durationText(ms) {
-    const totalMinutes = Math.max(0, Math.floor(ms / 60000));
+    const clamped = Math.max(0, ms);
+    const totalSeconds = Math.ceil(clamped / 1000);
+    if (totalSeconds < 60) return `${totalSeconds}s`;
+    const totalMinutes = Math.ceil(totalSeconds / 60);
     const days = Math.floor(totalMinutes / 1440);
     const hours = Math.floor((totalMinutes % 1440) / 60);
     const minutes = totalMinutes % 60;
@@ -790,6 +841,13 @@ export async function renderContestDetailView(
         text: t('← Danh sách contest', '← Contest list'),
     }));
     const actions = el('div', { class: 'cn-contest-actions' });
+    if (!clientState.session?.user && detail.state !== 'ended' && detail.state !== 'archived') {
+        actions.append(el('a', {
+            class: 'cn-button primary',
+            href: `${base}/account?next=${encodeURIComponent(`/contests/${contestId}`)}`,
+            text: t('Đăng nhập để đăng ký', 'Sign in to register'),
+        }));
+    }
     if (clientState.session?.user && !detail.registered && detail.state !== 'ended') {
         const register = button(t('Đăng ký thi', 'Register'), async () => {
             register.disabled = true;

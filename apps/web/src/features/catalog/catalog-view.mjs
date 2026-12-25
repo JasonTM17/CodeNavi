@@ -20,7 +20,7 @@ import {
 import { t, MODE_LABELS, RUNTIME_LABELS, errorMessage } from '../../core/i18n.mjs';
 import { icon } from '../../core/icons.mjs';
 
-import { api, base, clientState, freshSession } from '../../core/api.mjs';
+import { api, base, clientState, guardedApi } from '../../core/api.mjs';
 
 import { fetchAllProblems, pickRandomProblem } from '../../components/problem-drawer.mjs';
 
@@ -67,6 +67,10 @@ export async function renderCatalogView(main, ctx) {
     let sortKey = 'id';
     let sortDir = 'asc';
     let catalogSnapshot = [];
+    let catalogSnapshotLoaded = false;
+    let snapshotPromise = null;
+    let lastData = null;
+    const bookmarkOverrides = new Map();
 
     const searchClearBtn = el('button', {
         type: 'button',
@@ -106,6 +110,7 @@ export async function renderCatalogView(main, ctx) {
         query.get('mode') || '',
         t('Dạng bài', 'Mode'),
     );
+    let appliedMode = mode.value;
     const level = select(
         [
             ['', t('Độ khó', 'Difficulty')],
@@ -166,6 +171,7 @@ export async function renderCatalogView(main, ctx) {
                     else if (!['stdin_stdout', 'function', 'class_sequence'].includes(mode.value)) {
                         mode.value = '';
                     }
+                    appliedMode = mode.value;
                     query.set('page', '1');
                     syncTabs();
                     load({ push: true });
@@ -223,11 +229,16 @@ export async function renderCatalogView(main, ctx) {
     }, [icon('shuffle', { size: 14 }), el('span', { text: t('Chọn ngẫu nhiên', 'Pick one') })]);
     const activeFiltersBar = el('div', { class: 'cn-active-filters', hidden: true });
     const content = el('section');
+    const writeCatalogUrl = (push) => {
+        const qs = query.toString();
+        history[push ? 'pushState' : 'replaceState'](null, '', qs ? `${base}?${qs}` : base);
+    };
     const clearAllFilters = () => {
         activeTrack = '';
         q.value = '';
         searchClearBtn.hidden = true;
         mode.value = '';
+        appliedMode = '';
         level.value = '';
         progress.value = '';
         runtimeFilter.value = '';
@@ -243,7 +254,13 @@ export async function renderCatalogView(main, ctx) {
             onsubmit: (event) => {
                 event.preventDefault();
                 clearTimeout(searchTimer);
-                if (mode.value) activeTrack = problemTrack(mode.value);
+                if (mode.value) {
+                    activeTrack = problemTrack(mode.value);
+                } else if (appliedMode && activeTrack === problemTrack(appliedMode)) {
+                    // Clearing Mode must not leave its associated track filter behind.
+                    activeTrack = '';
+                }
+                appliedMode = mode.value;
                 syncTabs();
                 query.set('page', '1');
                 load({ push: true });
@@ -320,6 +337,22 @@ export async function renderCatalogView(main, ctx) {
                 ]),
             );
         };
+        if (activeTrack) {
+            const trackMeta = TRACKS.find((tr) => tr.id === activeTrack);
+            if (trackMeta) {
+                addChip(`${t('Chủ đề', 'Track')}: ${t(trackMeta.vi, trackMeta.en)}`, () => {
+                    const removedTrack = activeTrack;
+                    activeTrack = '';
+                    if (mode.value && problemTrack(mode.value) === removedTrack) {
+                        mode.value = '';
+                        appliedMode = '';
+                    }
+                    query.set('page', '1');
+                    syncTabs();
+                    load({ push: true });
+                });
+            }
+        }
         if (q.value.trim()) {
             addChip(`${t('Từ khóa', 'Query')}: ${q.value.trim()}`, () => {
                 q.value = '';
@@ -330,8 +363,14 @@ export async function renderCatalogView(main, ctx) {
         }
         if (mode.value) {
             addChip(`${t('Dạng', 'Mode')}: ${MODE_LABELS[mode.value] || mode.value}`, () => {
+                const removedMode = mode.value;
                 mode.value = '';
+                appliedMode = '';
+                if (activeTrack && problemTrack(removedMode) === activeTrack) {
+                    activeTrack = '';
+                }
                 query.set('page', '1');
+                syncTabs();
                 load({ push: true });
             });
         }
@@ -411,6 +450,13 @@ export async function renderCatalogView(main, ctx) {
         load({ push: false });
     }
 
+    const signedOutHint = clientState.session?.user
+        ? null
+        : el('span', {
+              id: 'cn-bookmark-signin-hint',
+              class: 'cn-sr-only',
+              text: t('Đăng nhập để lưu bài tập.', 'Sign in to bookmark problems.'),
+          });
     main.replaceChildren(
         el('div', { class: 'cn-catalog' }, [
             el('div', { class: 'cn-catalog-bar' }, [
@@ -428,6 +474,7 @@ export async function renderCatalogView(main, ctx) {
                 el('div', { class: 'cn-catalog-header-actions' }, [progressStrip, randomPickBtn]),
             ]),
             content,
+            signedOutHint,
         ]),
     );
 
@@ -444,7 +491,7 @@ export async function renderCatalogView(main, ctx) {
         ]);
     }
 
-    function renderKpis(items, totalCount) {
+    function renderKpis(items, totalCount, { complete = false } = {}) {
         const solvedCount = items.filter((p) => p.progress === 'solved').length;
         const starsEarned = items.reduce(
             (sum, p) => sum + (Number.isSafeInteger(p.bestStars) ? p.bestStars : 0),
@@ -454,11 +501,15 @@ export async function renderCatalogView(main, ctx) {
         const trackMeta = TRACKS.find((tr) => tr.id === activeTrack) || TRACKS[0];
         kpiStrip.replaceChildren(
             kpiCard(t('Số bài hiển thị', 'Visible problems'), String(totalCount), { iconName: 'grid' }),
-            kpiCard(t('Đã hoàn thành (trang)', 'Solved (page)'), String(solvedCount), {
-                suffix: `/ ${items.length}`,
-                iconName: 'checkCircle',
-                tone: 'ok',
-            }),
+            kpiCard(
+                complete ? t('Đã giải', 'Solved') : t('Đã hoàn thành (trang)', 'Solved (page)'),
+                String(solvedCount),
+                {
+                    suffix: `/ ${items.length}`,
+                    iconName: 'checkCircle',
+                    tone: 'ok',
+                },
+            ),
             kpiCard(t('Sao System Design', 'SysDesign stars'), String(starsEarned), {
                 suffix: sysCount ? `/ ${sysCount * 3}` : '★',
                 iconName: 'star',
@@ -469,6 +520,51 @@ export async function renderCatalogView(main, ctx) {
                 tone: 'accent',
             }),
         );
+    }
+
+    function filterSnapshotItems(items) {
+        return filterCatalogItems(items, {
+            track: activeTrack,
+            mode: mode.value,
+            difficulty: level.value,
+            progress: progress.value,
+            runtime: runtimeFilter.value,
+            tag: tag.value,
+        }).filter((p) => matchesQuery(p, q.value));
+    }
+
+    function setSnapshotBookmark(problemId, value) {
+        const key = String(problemId);
+        bookmarkOverrides.set(key, Boolean(value));
+        const snapshotItem = catalogSnapshot.find((item) => String(item.problemId) === key);
+        if (snapshotItem) snapshotItem.bookmarked = Boolean(value);
+    }
+
+    function ensureSnapshot() {
+        if (catalogSnapshotLoaded || snapshotPromise) return snapshotPromise;
+        snapshotPromise = fetchAllProblems()
+            .then((all) => {
+                snapshotPromise = null;
+                if (!routeActive()) return all;
+                for (const item of all) {
+                    const override = bookmarkOverrides.get(String(item.problemId));
+                    if (override !== undefined) item.bookmarked = override;
+                }
+                catalogSnapshot = all;
+                catalogSnapshotLoaded = true;
+                if (lastData) {
+                    const scope = filterSnapshotItems(all);
+                    renderKpis(scope, scope.length, { complete: true });
+                    renderDifficultyProgress(scope);
+                }
+                return all;
+            })
+            .catch(() => {
+                // Non-fatal: page results stay usable and the next load retries.
+                snapshotPromise = null;
+                return null;
+            });
+        return snapshotPromise;
     }
 
     async function load({ push = false } = {}) {
@@ -487,8 +583,9 @@ export async function renderCatalogView(main, ctx) {
         }
         // R5: user-initiated filter changes push a history entry; the initial load
         // only replaces. popstate re-renders via the phase-02 router.
-        const qs = query.toString();
-        history[push ? 'pushState' : 'replaceState'](null, '', qs ? `${base}?${qs}` : base);
+        writeCatalogUrl(push);
+        lastData = null;
+        ensureSnapshot();
 
         const requestId = ++requestSeq;
         activeController?.abort();
@@ -518,7 +615,21 @@ export async function renderCatalogView(main, ctx) {
                 !(sortKey === 'id' && sortDir === 'asc');
             let data;
             if (!needsClientFilter) {
+                const requestedPage = Math.max(1, Number(query.get('page')) || 1);
                 data = await api(`/problems?${apiParams}`, undefined, { signal: controller.signal });
+                if (requestId !== requestSeq || controller.signal.aborted || !routeActive()) return;
+                const responseTotal = Number.isFinite(data.total) ? data.total : (data.items?.length || 0);
+                const responsePageSize = data.pageSize || PAGE_SIZE;
+                const lastPage = Math.max(1, Math.ceil(responseTotal / responsePageSize));
+                const responsePage = Math.max(1, Number(data.page) || requestedPage);
+                if (requestedPage > lastPage || responsePage > lastPage) {
+                    const target = lastPage;
+                    query.set('page', String(target));
+                    writeCatalogUrl(false);
+                    apiParams.set('page', String(target));
+                    // One bounded clamp retry; never loop on a misbehaving server.
+                    data = await api(`/problems?${apiParams}`, undefined, { signal: controller.signal });
+                }
             } else {
                 // q/tag/runtime are matched locally, so they must not narrow the fetch.
                 for (const key of ['q', 'tag', 'runtime']) apiParams.delete(key);
@@ -553,20 +664,31 @@ export async function renderCatalogView(main, ctx) {
                         tag: tag.value,
                     }).filter((p) => matchesQuery(p, qText)),
                 );
-                const curPage = Math.max(1, Number(query.get('page')) || 1);
+                const rawPage = query.get('page');
+                const curPage = Math.max(1, Number(rawPage) || 1);
+                const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+                const safePage = Math.min(curPage, pages);
+                if (rawPage !== null && rawPage !== String(safePage)) {
+                    query.set('page', String(safePage));
+                    writeCatalogUrl(false);
+                }
                 data = {
-                    items: filtered.slice((curPage - 1) * PAGE_SIZE, curPage * PAGE_SIZE),
+                    items: filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
                     total: filtered.length,
-                    page: curPage,
+                    page: safePage,
                     pageSize: PAGE_SIZE,
                 };
             }
             if (requestId !== requestSeq || controller.signal.aborted || !routeActive()) return; // stale response
             results.removeAttribute('aria-busy');
+            lastData = data;
+            const completeScope = catalogSnapshotLoaded;
+            const scopedItems = completeScope ? filterSnapshotItems(catalogSnapshot) : data.items;
+            const scopedTotal = completeScope ? scopedItems.length : data.total;
 
             if (!data.items.length) {
-                renderKpis([], 0);
-                if (catalogSnapshot.length) renderDifficultyProgress(catalogSnapshot);
+                renderKpis(scopedItems, scopedTotal, { complete: completeScope });
+                renderDifficultyProgress(scopedItems);
                 results.replaceChildren(
                     empty(
                         t('Chưa có bài phù hợp', 'No matching problems'),
@@ -581,8 +703,8 @@ export async function renderCatalogView(main, ctx) {
                 );
                 return;
             }
-            renderKpis(data.items, data.total);
-            renderDifficultyProgress(catalogSnapshot.length ? catalogSnapshot : data.items);
+            renderKpis(scopedItems, scopedTotal, { complete: completeScope });
+            renderDifficultyProgress(scopedItems);
             const currentTagLower = tag.value.trim().toLowerCase();
             const rows = data.items.map((p) => {
                 const subBadges = [];
@@ -604,58 +726,95 @@ export async function renderCatalogView(main, ctx) {
                 const rowTags = el(
                     'div',
                     { class: 'cn-tags cn-inline-tags' },
-                    (p.tags || []).map((tagText) =>
-                        el('button', {
+                    (p.tags || []).map((tagText) => {
+                        const isActiveTag = String(tagText).toLowerCase() === currentTagLower;
+                        return el('button', {
                             type: 'button',
-                            class: `cn-tag${String(tagText).toLowerCase() === currentTagLower ? ' is-active' : ''}`,
+                            class: `cn-tag${isActiveTag ? ' is-active' : ''}`,
+                            'aria-pressed': String(isActiveTag),
                             title: t(`Lọc theo nhãn ${tagText}`, `Filter by tag ${tagText}`),
                             text: tagText,
                             onclick: () => {
-                                tag.value = String(tagText).toLowerCase() === currentTagLower ? '' : String(tagText);
+                                tag.value = isActiveTag ? '' : String(tagText);
                                 query.set('page', '1');
                                 load({ push: true });
                             },
-                        }),
-                    ),
+                        });
+                    }),
                 );
-                const bookmarkBtn = el('button', {
-                    type: 'button',
-                    class: `cn-row-bookmark${p.bookmarked ? ' is-bookmarked' : ''}`,
-                    text: p.bookmarked ? '★' : '☆',
-                    disabled: !clientState.session?.user,
-                    'aria-pressed': String(Boolean(p.bookmarked)),
-                    'aria-label': p.bookmarked
-                        ? t(`Bỏ lưu bài ${p.problemId}`, `Remove bookmark for problem ${p.problemId}`)
-                        : t(`Lưu bài ${p.problemId}`, `Bookmark problem ${p.problemId}`),
-                    title: clientState.session?.user
-                        ? (p.bookmarked ? t('Bỏ lưu', 'Remove bookmark') : t('Lưu bài tập', 'Bookmark problem'))
-                        : t('Đăng nhập để lưu bài', 'Sign in to bookmark'),
-                    onclick: async () => {
-                        const prev = Boolean(p.bookmarked);
-                        const next = !prev;
-                        bookmarkBtn.disabled = true;
-                        try {
-                            await freshSession(main);
-                            if (!routeActive()) return;
-                            const d = await api(`/problems/${p.problemId}/bookmark`, { bookmarked: next });
-                            if (!routeActive()) return;
-                            p.bookmarked = d.bookmarked;
-                            bookmarkBtn.textContent = d.bookmarked ? '★' : '☆';
-                            bookmarkBtn.classList.toggle('is-bookmarked', Boolean(d.bookmarked));
-                            bookmarkBtn.setAttribute('aria-pressed', String(Boolean(d.bookmarked)));
-                            toast(
-                                d.bookmarked
-                                    ? t(`Đã lưu bài #${p.problemId}`, `Bookmarked #${p.problemId}`)
-                                    : t(`Đã bỏ lưu bài #${p.problemId}`, `Removed bookmark #${p.problemId}`),
-                                { kind: 'success', timeout: 2000 },
-                            );
-                        } catch (err) {
-                            if (routeActive()) toast(errorMessage(err), { kind: 'error' });
-                        } finally {
-                            if (routeActive()) bookmarkBtn.disabled = !clientState.session?.user;
+                const bookmarkLabel = t(`Lưu bài ${p.problemId}`, `Bookmark problem ${p.problemId}`);
+                const bookmarkControls = [];
+                let bookmarkBusy = false;
+                const signedIn = () => Boolean(clientState.session?.user);
+                const paintBookmark = (value) => {
+                    const userSignedIn = signedIn();
+                    for (const btn of bookmarkControls) {
+                        btn.textContent = value ? '★' : '☆';
+                        btn.classList.toggle('is-bookmarked', Boolean(value));
+                        btn.setAttribute('aria-pressed', String(Boolean(value)));
+                        btn.setAttribute('aria-label', bookmarkLabel);
+                        btn.title = userSignedIn
+                            ? (value ? t('Bỏ lưu', 'Remove bookmark') : t('Lưu bài tập', 'Bookmark problem'))
+                            : t('Đăng nhập để lưu bài', 'Sign in to bookmark');
+                        btn.disabled = !userSignedIn || bookmarkBusy;
+                        if (userSignedIn) btn.removeAttribute('aria-describedby');
+                        else btn.setAttribute('aria-describedby', 'cn-bookmark-signin-hint');
+                    }
+                };
+                const toggleBookmark = async () => {
+                    if (bookmarkBusy || !signedIn()) return;
+                    const prev = Boolean(p.bookmarked);
+                    const next = !prev;
+                    bookmarkBusy = true;
+                    p.bookmarked = next;
+                    setSnapshotBookmark(p.problemId, next);
+                    paintBookmark(next);
+                    try {
+                        const d = await guardedApi(main, `/problems/${p.problemId}/bookmark`, { bookmarked: next });
+                        if (clientState.sessionInvalid || !routeActive()) {
+                            p.bookmarked = prev;
+                            setSnapshotBookmark(p.problemId, prev);
+                            bookmarkBusy = false;
+                            return;
                         }
-                    },
-                });
+                        const confirmed = typeof d?.bookmarked === 'boolean' ? d.bookmarked : next;
+                        p.bookmarked = confirmed;
+                        setSnapshotBookmark(p.problemId, confirmed);
+                        bookmarkBusy = false;
+                        paintBookmark(confirmed);
+                        toast(
+                            confirmed
+                                ? t(`Đã lưu bài #${p.problemId}`, `Bookmarked #${p.problemId}`)
+                                : t(`Đã bỏ lưu bài #${p.problemId}`, `Removed bookmark #${p.problemId}`),
+                            { kind: 'success', timeout: 2000 },
+                        );
+                    } catch (err) {
+                        p.bookmarked = prev;
+                        setSnapshotBookmark(p.problemId, prev);
+                        bookmarkBusy = false;
+                        paintBookmark(prev);
+                        if (routeActive()) toast(errorMessage(err), { kind: 'error' });
+                    }
+                };
+                const makeBookmarkButton = (extraClass = '') => {
+                    const btn = el('button', {
+                        type: 'button',
+                        class: `cn-row-bookmark${extraClass ? ` ${extraClass}` : ''}${p.bookmarked ? ' is-bookmarked' : ''}`,
+                        text: p.bookmarked ? '★' : '☆',
+                        disabled: !signedIn(),
+                        'aria-pressed': String(Boolean(p.bookmarked)),
+                        'aria-label': bookmarkLabel,
+                        title: signedIn()
+                            ? (p.bookmarked ? t('Bỏ lưu', 'Remove bookmark') : t('Lưu bài tập', 'Bookmark problem'))
+                            : t('Đăng nhập để lưu bài', 'Sign in to bookmark'),
+                        onclick: toggleBookmark,
+                    });
+                    bookmarkControls.push(btn);
+                    return btn;
+                };
+                const bookmarkBtn = makeBookmarkButton();
+                const mobileBookmarkBtn = makeBookmarkButton('cn-row-bookmark-mobile');
+                paintBookmark(Boolean(p.bookmarked));
                 return el('tr', { 'data-problem-id': String(p.problemId), 'data-mode': p.mode }, [
                     el('td', {}, [
                         el('span', {
@@ -672,6 +831,7 @@ export async function renderCatalogView(main, ctx) {
                                 href: `${base}/problems/${p.problemId}`,
                                 text: `${p.problemId}. ${p.title}`,
                             }),
+                            mobileBookmarkBtn,
                             ...subBadges,
                             rowTags,
                         ]),
@@ -681,8 +841,8 @@ export async function renderCatalogView(main, ctx) {
                     el('td', { class: 'cn-desktop-only' }, [bookmarkBtn]),
                 ]);
             });
-            const page = data.page || 1;
             const pages = Math.max(1, Math.ceil(data.total / (data.pageSize || PAGE_SIZE)));
+            const page = Math.min(Math.max(1, Number(data.page) || 1), pages);
             const sortArrow = (key) => (sortKey === key ? (sortDir === 'asc' ? ' ↑' : ' ↓') : '');
             const tableWrap = showTable(
                 ['', t('Bài tập', 'Problem'), t('Độ khó', 'Difficulty'), t('Dạng', 'Mode'), ''],
@@ -735,16 +895,9 @@ export async function renderCatalogView(main, ctx) {
         }
     }
 
+    // The initial load also starts the non-blocking full-catalog fetch so the
+    // complete filtered scope drives KPIs/progress without delaying first paint.
     await load();
-    // Non-blocking full-catalog fetch so the Easy/Medium/Hard progress breakdown
-    // reflects the entire active track (not just page 1) without delaying paint.
-    fetchAllProblems()
-        .then((all) => {
-            if (!routeActive()) return;
-            catalogSnapshot = all;
-            renderDifficultyProgress(all);
-        })
-        .catch(() => {});
 
     // L1 dispose contract: the in-place router calls this before swapping views.
     return {

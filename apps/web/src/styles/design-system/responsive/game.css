@@ -39,12 +39,12 @@
     .cn-game-hero {
         display: block;
         padding: var(--space-5) var(--space-4);
-        border-radius: var(--radius-xl);
+        border-radius: var(--game-card-radius, var(--radius-xl));
     }
 
     .cn-game-hero::after {
         inset: 45% 0 0;
-        mask-image: linear-gradient(180deg, transparent, #000);
+        mask-image: linear-gradient(180deg, transparent, var(--text));
     }
 
     .cn-game-title {
@@ -86,7 +86,7 @@
 
     .cn-game-world {
         padding: var(--space-4) var(--space-3);
-        border-radius: var(--radius-lg);
+        border-radius: var(--game-card-radius, var(--radius-xl));
     }
 
     .cn-game-world-head,
@@ -130,7 +130,7 @@
 
     .cn-game-level-head {
         padding: var(--space-4);
-        border-radius: var(--radius-lg);
+        border-radius: var(--game-card-radius, var(--radius-xl));
     }
 
     .cn-game-level-title {
@@ -153,7 +153,7 @@
 
     .cn-game-board {
         overflow: visible;
-        border-radius: var(--radius-lg);
+        border-radius: var(--game-card-radius, var(--radius-lg));
     }
 
     .cn-game-board .cn-sd-workbench {
@@ -164,7 +164,7 @@
     .cn-game-board .cn-sd-header,
     .cn-game-board .cn-sd-palette,
     .cn-game-board .cn-sd-inspector {
-        border-radius: var(--radius-lg);
+        border-radius: var(--game-card-radius, var(--radius-lg));
     }
 
     .cn-game-board .cn-sd-palette-group {
@@ -217,7 +217,7 @@
         max-height: min(62vh, 560px);
         overflow: auto;
         overscroll-behavior: contain;
-        border: 1px solid var(--line);
+        border: 1px var(--game-border-style, solid) var(--line);
         box-shadow: 0 -8px 24px color-mix(in srgb, var(--text) 8%, transparent);
     }
 
@@ -249,7 +249,7 @@
 
     .cn-game-hints {
         padding: var(--space-4) var(--space-3);
-        border-radius: var(--radius-lg);
+        border-radius: var(--game-card-radius, var(--radius-lg));
     }
 
     .cn-game-hint-list {

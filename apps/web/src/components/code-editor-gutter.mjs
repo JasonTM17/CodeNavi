@@ -50,8 +50,11 @@ export function applyTabIndent(text, selectionStart, selectionEnd, dedent = fals
         };
     }
 
+    // A selection that ends exactly at column 0 of the next line (right after
+    // its trailing newline) does not own that next line; leave it untouched.
+    const effectiveEnd = end > start && src.charCodeAt(end - 1) === 10 ? end - 1 : end;
     const lineStart = src.lastIndexOf('\n', Math.max(0, start - 1)) + 1;
-    const rawLineEnd = src.indexOf('\n', end);
+    const rawLineEnd = src.indexOf('\n', effectiveEnd);
     const lineEnd = rawLineEnd === -1 ? src.length : rawLineEnd;
     const block = src.slice(lineStart, lineEnd);
     const lines = block.split('\n');
@@ -155,6 +158,7 @@ export function attachCodeEditorGutter({ textarea, onInput, runtimeLabel = () =>
         syncGutter();
     }
 
+    if (!textarea.hasAttribute('wrap')) textarea.setAttribute('wrap', 'off');
     textarea.addEventListener('input', syncGutter);
     textarea.addEventListener('click', syncGutter);
     textarea.addEventListener('keyup', syncGutter);

@@ -40,7 +40,7 @@
     inset: 0 0 0 55%;
     opacity: 0.42;
     background: radial-gradient(circle, var(--canvas-grid) 1px, transparent 1px) 0 0 / var(--space-5) var(--space-5);
-    mask-image: linear-gradient(90deg, transparent, #000);
+    mask-image: linear-gradient(90deg, transparent, var(--text));
     pointer-events: none;
 }
 
@@ -648,6 +648,32 @@
     border-radius: var(--radius-xl);
     background: var(--panel);
     text-align: center;
+}
+
+.cn-game-state {
+    display: grid;
+    place-items: center;
+    min-height: 50vh;
+    padding: var(--space-7) var(--space-5);
+}
+
+.cn-game-state .cn-game-empty {
+    width: min(100%, 520px);
+}
+
+.cn-game-state .cn-game-empty p {
+    margin: 0 0 var(--space-4);
+    color: var(--muted);
+}
+
+.cn-game-state .cn-game-empty .cn-button {
+    margin-top: var(--space-2);
+}
+
+.cn-game-profile-unavailable {
+    border-color: color-mix(in srgb, var(--warn) 42%, var(--line));
+    background: var(--warn-soft);
+    color: var(--warn);
 }
 
 @media (prefers-reduced-motion: reduce) {
