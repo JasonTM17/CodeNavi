@@ -6,6 +6,20 @@ import { RAG_TIERED_TOKEN_FACTOR } from '../../domain/sysdesign/rag.mjs';
 
 const fmtInt = (value) => Math.round(Number.isFinite(value) ? value : 0).toLocaleString('en-US');
 
+// Only these component types read `config.standbyMultiAz` in the simulator's
+// azFactorFor() failover path; exposing the paid toggle elsewhere would mislead.
+const MULTI_AZ_TYPES = new Set([
+    'load_balancer',
+    'app_server',
+    'worker_pool',
+    'redis_cache',
+    'message_queue',
+    'primary_db',
+    'sharded_db',
+    'vector_db',
+    'llm_router',
+]);
+
 /** Node inspector rendering and control events; topology mutations stay in the workbench. */
 export function createSysDesignInspector({
     t,
@@ -233,13 +247,21 @@ export function createSysDesignInspector({
 
         if (node.type === 'app_server' || node.type === 'worker_pool') {
             addRange(cfgLabel('dbPoolSize'), 'dbPoolSize', 2, 160, 2, node.type === 'app_server' ? 20 : 10);
-            addSelect(
-                cfgLabel('retryPolicy'),
-                'retryPolicy',
-                retryOptions,
-                node.type === 'app_server' ? 'none' : 'exponential_backoff',
-            );
-            addToggle(cfgLabel('circuitBreaker'), 'circuitBreaker', false);
+            if (node.type === 'app_server') {
+                // Retry policy and circuit breaker are only read from app_server by the simulator.
+                addSelect(cfgLabel('retryPolicy'), 'retryPolicy', retryOptions, 'none');
+                addToggle(cfgLabel('circuitBreaker'), 'circuitBreaker', false);
+            } else {
+                controls.push(
+                    el('p', {
+                        class: 'cn-sd-insp-note',
+                        text: t(
+                            'Retry và circuit breaker được cấu hình ở app_server.',
+                            'Retry and circuit breaker are configured on app_server.',
+                        ),
+                    }),
+                );
+            }
         }
         if (node.type === 'redis_cache') {
             addToggle(cfgLabel('singleflightLock'), 'singleflightLock', false);
@@ -341,7 +363,7 @@ export function createSysDesignInspector({
             addRange(cfgLabel('readReplicaRatio'), 'readReplicaRatio', 0.2, 0.95, 0.05, 0.85, (v) => `${Math.round(v * 100)}%`);
             addRange(cfgLabel('replicaLagMs'), 'replicaLagMs', 0, 2000, 100, 0, (v) => `${v} ms`);
         }
-        if (def.supportsMultiAz) {
+        if (MULTI_AZ_TYPES.has(node.type)) {
             addToggle(cfgLabel('standbyMultiAz'), 'standbyMultiAz', false);
         }
 

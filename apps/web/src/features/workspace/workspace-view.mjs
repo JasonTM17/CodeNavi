@@ -312,7 +312,9 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                     ? t('Đã lưu bản nháp trên thiết bị', 'Draft saved on this device')
                     : draftStatusState === 'unavailable'
                       ? t('Không thể lưu trên thiết bị này', 'Device storage is unavailable')
-                      : t('Bản nháp theo tài khoản', 'Draft scoped to your account');
+                      : clientState.session?.user
+                        ? t('Bản nháp theo tài khoản', 'Draft scoped to your account')
+                        : t('Đăng nhập để lưu bản nháp', 'Sign in to save drafts');
         };
         onRelabel(applyDraftStatus);
         const textarea = el('textarea', {
@@ -1087,7 +1089,10 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
         } else if (isPattern && problem.designPattern?.tradeoffs) {
             tabEditorialContent.append(
                 tx(el('h2'), 'Hướng dẫn kiến trúc mẫu', 'Pattern Guidance'),
-                el('p', { class: 'cn-copy', text: problem.designPattern.tradeoffs.whenToUse || '' }),
+                el('p', {
+                    class: 'cn-copy',
+                    text: localized(problem.designPattern.tradeoffs.whenToUse),
+                }),
             );
         } else if (isSysDesign && problem.systemDesign) {
             tabEditorialContent.append(

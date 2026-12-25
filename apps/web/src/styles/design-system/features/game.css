@@ -913,8 +913,7 @@
     text-transform: uppercase;
 }
 
-.cn-game-pattern-statement,
-.cn-game-pattern-editorial {
+.cn-game-pattern-statement {
     min-width: 0;
     padding: var(--space-4) var(--space-5);
     border: 1px solid var(--line);
@@ -924,29 +923,37 @@
     overflow-wrap: anywhere;
 }
 
-.cn-game-pattern-statement .cn-markdown,
-.cn-game-pattern-editorial .cn-markdown {
+.cn-game-pattern-statement .cn-markdown {
     font-size: var(--text-md);
     line-height: 1.7;
 }
 
-.cn-game-pattern-statement .cn-markdown p:last-child,
-.cn-game-pattern-editorial .cn-markdown p:last-child {
+.cn-game-pattern-statement .cn-markdown p:last-child {
     margin-bottom: 0;
 }
 
-.cn-game-pattern-statement .cn-markdown ul,
-.cn-game-pattern-editorial .cn-markdown ul {
+.cn-game-pattern-statement .cn-markdown ul {
     padding-left: var(--space-5);
 }
 
-.cn-game-pattern-statement .cn-markdown code,
-.cn-game-pattern-editorial .cn-markdown code {
+.cn-game-pattern-statement .cn-markdown code {
     padding: 1px 5px;
     border-radius: var(--radius-xs);
     background: var(--code);
     color: var(--accent-ink);
     font: var(--text-sm) ui-monospace, Consolas, monospace;
+    overflow-wrap: anywhere;
+}
+
+.cn-game-pattern-editorial-note {
+    margin: var(--space-4) 0 0;
+    padding: var(--space-3) var(--space-4);
+    border: 1px dashed var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--panel);
+    color: var(--muted);
+    font-size: var(--text-sm);
+    line-height: 1.6;
     overflow-wrap: anywhere;
 }
 
@@ -957,18 +964,144 @@
     line-height: 1.6;
 }
 
+.cn-game-pattern-studio {
+    margin-top: var(--space-5);
+}
+
+.cn-game-pattern-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-3);
+    margin-bottom: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--panel);
+}
+
+.cn-game-pattern-runtime-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 150px;
+    color: var(--muted);
+    font-size: var(--text-xs);
+    font-weight: var(--w-700);
+    letter-spacing: 0.4px;
+    line-height: 1.4;
+    text-transform: uppercase;
+}
+
+.cn-game-pattern-runtime-field .cn-select {
+    height: 44px;
+    min-height: 44px;
+    font-size: var(--text-md);
+    letter-spacing: 0;
+    text-transform: none;
+}
+
 .cn-game-pattern-actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-3);
-    margin-top: var(--space-5);
+    gap: var(--space-2);
 }
 
-.cn-app .cn-game-pattern-cta {
+.cn-game-pattern-actions .cn-button {
     min-height: 44px;
-    padding: var(--space-2) var(--space-5);
-    text-decoration: none;
+}
+
+.cn-game-pattern-toolbar .cn-game-control-hint {
+    flex: 1 1 220px;
+    text-align: left;
+}
+
+.cn-game-pattern-editor-wrap {
+    overflow: hidden;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-lg);
+    background: var(--code);
+}
+
+.cn-game-pattern-editor-wrap .cn-editor-surface {
+    min-height: 320px;
+    max-height: 62vh;
+    border: 0;
+    border-radius: 0;
+    background: var(--code);
+}
+
+.cn-game-pattern-editor-wrap .cn-editor-gutter {
+    background: var(--panel);
+}
+
+.cn-app .cn-game-pattern-editor {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    min-height: 320px;
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border: 0;
+    border-radius: 0;
+    background: var(--code);
+    color: var(--text);
+    font: var(--text-md)/1.8 ui-monospace, Consolas, monospace;
+    tab-size: 4;
+    white-space: pre;
+    overflow: auto;
+    resize: vertical;
+}
+
+.cn-app .cn-game-pattern-editor:focus-visible {
+    outline-offset: -3px;
+}
+
+.cn-game-pattern-result {
+    padding: var(--space-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--panel);
+}
+
+.cn-game-pattern-blueprint {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--bg);
+}
+
+.cn-game-pattern-blueprint-summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: var(--space-3) var(--space-4);
+    color: var(--accent-ink);
+    font-size: var(--text-sm);
+    font-weight: var(--w-800);
+    letter-spacing: 0.4px;
+    line-height: 1.4;
+    cursor: pointer;
+}
+
+.cn-game-pattern-blueprint-body {
+    min-width: 0;
+    padding: 0 var(--space-4) var(--space-4);
+}
+
+.cn-game-pattern-unavailable {
+    margin: var(--space-4) 0 0;
+    padding: var(--space-3) var(--space-4);
+    border-left: 3px solid var(--warn);
+    border-radius: var(--radius-xs);
+    background: var(--warn-soft);
+    color: var(--text);
+    font-size: var(--text-md);
+    line-height: 1.6;
+}
+
+.cn-game-pattern-unavailable[hidden] {
+    display: none;
 }
 
 .cn-game-note {
@@ -1029,17 +1162,56 @@
         padding: var(--space-4);
     }
 
-    .cn-game-pattern-statement,
-    .cn-game-pattern-editorial {
+    .cn-game-pattern-statement {
         padding: var(--space-3) var(--space-4);
+    }
+
+    .cn-game-pattern-editorial-note {
+        padding: var(--space-3);
     }
 
     .cn-game-hint-content .cn-markdown table {
         min-width: 420px;
     }
 
-    .cn-game-pattern-cta {
-        width: 100%;
+    .cn-game-pattern-toolbar {
+        align-items: stretch;
+        padding: var(--space-3);
+    }
+
+    .cn-game-pattern-runtime-field {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+
+    .cn-game-pattern-toolbar .cn-game-pattern-actions {
+        flex: 1 1 100%;
+    }
+
+    .cn-game-pattern-actions .cn-button {
+        flex: 1 1 120px;
+        min-height: 48px;
+    }
+
+    .cn-game-pattern-toolbar .cn-game-control-hint {
+        flex-basis: 100%;
+    }
+
+    .cn-game-pattern-editor-wrap .cn-editor-surface,
+    .cn-app .cn-game-pattern-editor {
+        min-height: 260px;
+    }
+
+    .cn-game-pattern-editor-wrap .cn-editor-surface {
+        max-height: 55vh;
+    }
+
+    .cn-game-pattern-blueprint-body {
+        padding: 0 var(--space-3) var(--space-3);
+    }
+
+    .cn-game-pattern-result {
+        padding: var(--space-3);
     }
 }
 
@@ -1062,6 +1234,19 @@
 
     .cn-game-pattern-title {
         font-size: var(--text-2xl);
+    }
+
+    .cn-game-pattern-toolbar {
+        padding: var(--space-2);
+    }
+
+    .cn-game-pattern-blueprint-summary {
+        padding: var(--space-3);
+    }
+
+    .cn-game-pattern-editor-wrap .cn-editor-gutter {
+        width: 36px;
+        padding: var(--space-3) var(--space-1);
     }
 }
 

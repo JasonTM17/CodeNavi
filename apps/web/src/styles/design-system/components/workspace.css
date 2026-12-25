@@ -1191,6 +1191,53 @@
     font-size: var(--text-sm);
     overflow-wrap: anywhere;
 }
+.cn-author-draft-status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid color-mix(in srgb, var(--accent) 38%, var(--line));
+    border-radius: var(--radius-lg);
+    background: var(--soft);
+    color: var(--text);
+    font-size: var(--text-sm);
+    line-height: 1.45;
+    min-width: 0;
+}
+.cn-author-draft-status.is-conflict {
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+    background: var(--code);
+}
+.cn-author-draft-status.is-error {
+    border-color: color-mix(in srgb, var(--danger) 45%, var(--line));
+    background: var(--danger-soft);
+    color: var(--danger-ink);
+}
+.cn-author-draft-message {
+    flex: 1 1 220px;
+    min-width: 0;
+    font-weight: var(--w-650);
+    overflow-wrap: anywhere;
+}
+.cn-author-draft-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+    min-width: 0;
+}
+.cn-author-draft-status .cn-button {
+    height: 32px;
+    padding: 0 var(--space-3);
+    font-size: var(--text-sm);
+}
+.cn-author-draft-reload {
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+    color: var(--accent-ink);
+}
 .cn-revision-history.cn-author-revisions {
     max-width: 1040px;
     margin: var(--space-5) auto var(--space-8);
@@ -1360,6 +1407,18 @@
     }
     .cn-author-preview-label {
         white-space: normal;
+    }
+    .cn-author-draft-status {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .cn-author-draft-actions {
+        width: 100%;
+    }
+    .cn-author-draft-status .cn-button {
+        flex: 1 1 auto;
+        min-height: 44px;
+        height: auto;
     }
 }
 

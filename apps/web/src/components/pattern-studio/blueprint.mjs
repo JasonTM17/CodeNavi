@@ -1,6 +1,7 @@
 import { el, svgEl, selfCleaningInterval } from '../../core/ui/dom.mjs';
 // Shared translator from core/i18n/i18n.mjs (same contract as the former single-file module).
-import { t } from '../../core/i18n/i18n.mjs';
+import { t, getLocale } from '../../core/i18n/i18n.mjs';
+import { gameTopicLabel } from '../../core/i18n/strings/game.mjs';
 
 const reducedMotion = () =>
     typeof window !== 'undefined' && typeof window.matchMedia === 'function'
@@ -8,9 +9,19 @@ const reducedMotion = () =>
         : false;
 
 const clamp = (min, max, v) => Math.max(min, Math.min(max, v));
+const pickText = (value, locale) => {
+    if (typeof value === 'string') return value;
+    if (!value || typeof value !== 'object') return '';
+    return String(value[locale === 'en' ? 'en' : 'vi'] ?? value.vi ?? value.en ?? '');
+};
 
-export function createPatternBlueprint(problem, _getLocale) {
+export function createPatternBlueprint(problem, getLocaleFn) {
     const dp = problem.designPattern || {};
+    const localeOf = () => (typeof getLocaleFn === 'function' ? getLocaleFn() : getLocale());
+    const familyText = () => {
+        const family = dp.patternFamily || '';
+        return family ? gameTopicLabel(family, localeOf()) : '';
+    };
 
     const umlNodes = Array.isArray(dp.umlGraph?.nodes) ? dp.umlGraph.nodes : [];
     const umlEdges = Array.isArray(dp.umlGraph?.edges) ? dp.umlGraph.edges : [];
@@ -27,28 +38,33 @@ export function createPatternBlueprint(problem, _getLocale) {
     const anti = dp.antiPattern || {};
     const tradeoffs = dp.tradeoffs || {};
     const smellBadge = el('span', { class: 'cn-ps-card-badge smell', text: t('Mùi Anti-Pattern', 'Anti-Pattern Smell') });
-    const smellTitle = el('h3', { text: anti.name || t('Rẽ nhánh nguyên khối', 'Monolithic Branching') });
+    const smellTitle = el('h3', { text: pickText(anti.name, localeOf()) || t('Rẽ nhánh nguyên khối', 'Monolithic Branching') });
     const cleanBadge = el('span', {
         class: 'cn-ps-card-badge clean',
-        text: `${dp.patternName || t('Mẫu thiết kế', 'Pattern')} · ${dp.patternFamily || ''}`,
+        text: `${pickText(dp.patternName, localeOf()) || t('Mẫu thiết kế', 'Pattern')} · ${familyText()}`,
     });
+    const smellSmell = el('p', { text: pickText(anti.smell, localeOf()) });
     const tradeoffTitle = el('h3', { text: t('Khi nào áp dụng & Đánh đổi', 'When to Use & Trade-offs') });
+    const whenToUse = el('p', { text: pickText(tradeoffs.whenToUse, localeOf()) });
+    if (!pickText(tradeoffs.whenToUse, localeOf())) whenToUse.hidden = true;
+    const prosList = Array.isArray(tradeoffs.pros) && tradeoffs.pros.length
+        ? el('ul', { class: 'cn-ps-list pros' }, tradeoffs.pros.map((p) => el('li', { text: `+ ${pickText(p, localeOf())}` })))
+        : null;
+    const consList = Array.isArray(tradeoffs.cons) && tradeoffs.cons.length
+        ? el('ul', { class: 'cn-ps-list cons' }, tradeoffs.cons.map((c) => el('li', { text: `− ${pickText(c, localeOf())}` })))
+        : null;
     const cardsRow = el('div', { class: 'cn-ps-cards' }, [
         el('div', { class: 'cn-ps-card smell' }, [
             smellBadge,
             smellTitle,
-            el('p', { text: anti.smell || '' }),
+            smellSmell,
         ]),
         el('div', { class: 'cn-ps-card clean' }, [
             cleanBadge,
             tradeoffTitle,
-            tradeoffs.whenToUse ? el('p', { text: tradeoffs.whenToUse }) : null,
-            Array.isArray(tradeoffs.pros) && tradeoffs.pros.length
-                ? el('ul', { class: 'cn-ps-list pros' }, tradeoffs.pros.map((p) => el('li', { text: `+ ${p}` })))
-                : null,
-            Array.isArray(tradeoffs.cons) && tradeoffs.cons.length
-                ? el('ul', { class: 'cn-ps-list cons' }, tradeoffs.cons.map((c) => el('li', { text: `− ${c}` })))
-                : null,
+            whenToUse,
+            prosList,
+            consList,
         ]),
     ]);
 
@@ -409,9 +425,29 @@ export function createPatternBlueprint(problem, _getLocale) {
 
     function syncStaticLabels() {
         smellBadge.textContent = t('Mùi Anti-Pattern', 'Anti-Pattern Smell');
-        smellTitle.textContent = anti.name || t('Rẽ nhánh nguyên khối', 'Monolithic Branching');
-        cleanBadge.textContent = `${dp.patternName || t('Mẫu thiết kế', 'Pattern')} · ${dp.patternFamily || ''}`;
+        smellTitle.textContent = pickText(anti.name, localeOf()) || t('Rẽ nhánh nguyên khối', 'Monolithic Branching');
+        smellSmell.textContent = pickText(anti.smell, localeOf());
+        cleanBadge.textContent = `${pickText(dp.patternName, localeOf()) || t('Mẫu thiết kế', 'Pattern')} · ${familyText()}`;
         tradeoffTitle.textContent = t('Khi nào áp dụng & Đánh đổi', 'When to Use & Trade-offs');
+        const whenText = pickText(tradeoffs.whenToUse, localeOf());
+        whenToUse.textContent = whenText;
+        whenToUse.hidden = !whenText;
+        if (prosList) {
+            const nextPros = Array.isArray(tradeoffs.pros) ? tradeoffs.pros : [];
+            if (prosList.children.length === nextPros.length) {
+                [...prosList.children].forEach((node, index) => {
+                    node.textContent = `+ ${pickText(nextPros[index], localeOf())}`;
+                });
+            }
+        }
+        if (consList) {
+            const nextCons = Array.isArray(tradeoffs.cons) ? tradeoffs.cons : [];
+            if (consList.children.length === nextCons.length) {
+                [...consList.children].forEach((node, index) => {
+                    node.textContent = `− ${pickText(nextCons[index], localeOf())}`;
+                });
+            }
+        }
         umlHeading.textContent = t('Sơ đồ cộng tác UML', 'UML Collaborator Diagram');
         seqHeading.textContent = t('Chuỗi gọi tương tác (Call-Flow Sequence)', 'Call-Flow Sequence Stepper');
         prevBtn.textContent = t('← Bước trước', '← Prev');

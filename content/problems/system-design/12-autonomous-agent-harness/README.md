@@ -8,12 +8,12 @@
 
 ## Scenario
 
-A production agent platform serves a steady 1,400 RPS baseline and a hidden 2,400 RPS chaos wave (65% reads, 35% async writes, ~18% RAG/LLM calls, ~20% bots, ~850 tokens per AI call). The hidden wave injects three overlapping faults: `az_outage`, `cache_flush` + `token_flood`. The goal is to keep every SLA while landing at Gold budget.
+A production agent platform serves a steady 1,400 RPS baseline and a hidden 2,400 RPS chaos wave (65% reads, 35% async writes, ~18% RAG/LLM calls, ~20% bots, ~850 tokens per AI call). The hidden wave injects three partially overlapping faults: `az_outage` (ticks 2–6), `cache_flush` (tick 4) and `token_flood` (ticks 5–8) which raises AI ratio by +25 points (to ~43%). The goal is to keep every SLA while landing at Gold budget.
 
 ## Capstone design pillars
 
 1. **Edge defense**: `guardrail_waf` blocks 95% of bot/prompt-flood traffic before it reaches the gateway; `api_gateway` adds a request control point. Bot floods raise bot ratio and token floods raise AI ratio, so skipping the WAF/cache/routing stack pushes both latency and inference spend past the budget.
-2. **Multi-AZ redundancy (N+1)**: `load_balancer`, `app_server`, `redis_cache`, `message_queue`, and `worker_pool` need ≥2 replicas (plus `primary_db` `standbyMultiAz: true` or a fallback edge) so `az_outage` drains one replica without a single point of failure.
+2. **Multi-AZ redundancy (N+1)**: `load_balancer`, `app_server`, `redis_cache`, `message_queue`, and `worker_pool` need ≥2 replicas (plus `primary_db` `standbyMultiAz: true` or a fallback edge) so `az_outage` drains one replica without a single point of failure (exactly 2 replicas keep only 50% capacity, so critical tiers should run 3+ replicas or standby).
 3. **Connection management**: `pgbouncer_pooler` multiplexes app/worker connections so `dbPoolSize × replicas` does not exhaust `primary_db.maxConnections`.
 4. **Async write smoothing**: `message_queue` + `worker_pool` buffer the 35% write mix so primary DB write IOPS stay inside capacity.
 5. **RAG & token governance**: `vector_db` serves retrieval, `redis_cache.semanticCache: true` removes ~52% of repeated AI work (and survives cache-flush pressure via `singleflightLock`), `llm_router` with `tieredRouting: true` cuts latency to 0.68× and prices tokens at a $0.95/1M blend, and enough LLM replicas provide both request and `tokenCapacityPerSec` headroom. Keep `maxTokensPerReq` at least the 850-token workload or the context cap fails.

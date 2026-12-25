@@ -329,34 +329,83 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
         const checks = el('ul', { class: 'cn-sd-rag-checks' }, readiness.checks.map((check) => {
             let quickAdd = null;
             if (!check.ok) {
-                const addType = check.id === 'vector_db'
-                    ? 'vector_db'
-                    : check.id === 'llm_router'
-                      ? 'llm_router'
-                      : null;
-                if (addType && allowedSet.has(addType) && !topology.nodes.some((n) => n.type === addType)) {
-                    const labelText = addType === 'vector_db'
-                        ? t('+ Thêm Vector DB', '+ Add Vector DB')
-                        : t('+ Thêm LLM Router', '+ Add LLM Router');
-                    quickAdd = el('button', {
-                        type: 'button',
-                        class: 'cn-button small',
-                        'data-rag-add': addType,
-                        text: labelText,
-                        onclick: () => addNode(addType, { wireFromApp: true }),
-                    });
-                } else if (
-                    check.id === 'semantic_cache' &&
-                    allowedSet.has('redis_cache') &&
-                    !topology.nodes.some((n) => n.type === 'redis_cache')
-                ) {
-                    quickAdd = el('button', {
-                        type: 'button',
-                        class: 'cn-button small',
-                        'data-rag-add': 'redis_cache',
-                        text: t('+ Thêm Redis (semanticCache)', '+ Add Redis (semanticCache)'),
-                        onclick: () => addNode('redis_cache', { config: { semanticCache: true }, wireFromApp: true }),
-                    });
+                if (check.id === 'vector_db' || check.id === 'llm_router') {
+                    const type = check.id;
+                    const hasNode = topology.nodes.some((n) => n.type === type);
+                    if (!hasNode) {
+                        if (allowedSet.has(type)) {
+                            const labelText = type === 'vector_db'
+                                ? t('+ Thêm Vector DB', '+ Add Vector DB')
+                                : t('+ Thêm LLM Router', '+ Add LLM Router');
+                            quickAdd = el('button', {
+                                type: 'button',
+                                class: 'cn-button small',
+                                'data-rag-add': type,
+                                text: labelText,
+                                onclick: () => addNode(type, { wireFromApp: true }),
+                            });
+                        }
+                    } else if (findReachableAppServerId()) {
+                        const labelText = type === 'vector_db'
+                            ? t('+ Nối Vector DB', '+ Wire Vector DB')
+                            : t('+ Nối LLM Router', '+ Wire LLM Router');
+                        quickAdd = el('button', {
+                            type: 'button',
+                            class: 'cn-button small',
+                            'data-rag-add': type,
+                            text: labelText,
+                            onclick: () => {
+                                if (wireExistingTypeFromApp(type)) {
+                                    emitChange();
+                                    renderAll();
+                                }
+                            },
+                        });
+                    }
+                } else if (check.id === 'semantic_cache' && allowedSet.has('redis_cache')) {
+                    const hasRedis = topology.nodes.some((n) => n.type === 'redis_cache');
+                    if (!hasRedis) {
+                        quickAdd = el('button', {
+                            type: 'button',
+                            class: 'cn-button small',
+                            'data-rag-add': 'redis_cache',
+                            text: t('+ Thêm Redis (semanticCache)', '+ Add Redis (semanticCache)'),
+                            onclick: () =>
+                                addNode('redis_cache', {
+                                    config: { semanticCache: true, singleflightLock: true },
+                                    wireFromApp: true,
+                                }),
+                        });
+                    } else {
+                        quickAdd = el('button', {
+                            type: 'button',
+                            class: 'cn-button small',
+                            'data-rag-add': 'redis_cache',
+                            text: t('+ Bật semanticCache & nối Redis', '+ Enable semanticCache & wire Redis'),
+                            onclick: () => {
+                                if (repairRedisConfigAndWire({ semanticCache: true, singleflightLock: true })) {
+                                    emitChange();
+                                    renderAll();
+                                }
+                            },
+                        });
+                    }
+                } else if (check.id === 'singleflight_lock' && allowedSet.has('redis_cache')) {
+                    const semanticCheck = readiness.checks.find((entry) => entry.id === 'semantic_cache');
+                    if (semanticCheck?.ok && topology.nodes.some((n) => n.type === 'redis_cache')) {
+                        quickAdd = el('button', {
+                            type: 'button',
+                            class: 'cn-button small',
+                            'data-rag-add': 'singleflight_lock',
+                            text: t('+ Bật singleflightLock', '+ Enable singleflightLock'),
+                            onclick: () => {
+                                if (repairRedisConfigAndWire({ singleflightLock: true })) {
+                                    emitChange();
+                                    renderAll();
+                                }
+                            },
+                        });
+                    }
                 }
             }
             return el('li', { class: `cn-sd-rag-check ${check.ok ? 'ok' : 'warn'}`, 'data-check': check.id }, [
@@ -445,6 +494,58 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
         if (!fromId || !toId || fromId === toId) return;
         if (topology.edges.some((e) => String(e.from) === String(fromId) && String(e.to) === String(toId))) return;
         topology.edges.push({ from: fromId, to: toId });
+    }
+
+    function wireExistingTypeFromApp(type) {
+        const appId = findReachableAppServerId();
+        if (!appId) return false;
+        const reachable = reachableNodeIds();
+        let changed = false;
+        for (const node of topology.nodes) {
+            if (node.type !== type) continue;
+            const nodeId = String(node.id);
+            if (reachable.has(nodeId)) continue;
+            if (!topology.edges.some((e) => String(e.from) === appId && String(e.to) === nodeId)) {
+                topology.edges.push({ from: appId, to: nodeId });
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    function repairRedisConfigAndWire({ semanticCache = false, singleflightLock = false } = {}) {
+        const appId = findReachableAppServerId();
+        let changed = false;
+        for (const node of topology.nodes) {
+            if (node.type !== 'redis_cache') continue;
+            const prevConfig = node.config && typeof node.config === 'object' ? node.config : {};
+            const nextConfig = { ...prevConfig };
+            let configChanged = false;
+            if (semanticCache && nextConfig.semanticCache !== true) {
+                nextConfig.semanticCache = true;
+                configChanged = true;
+            }
+            if (singleflightLock && nextConfig.singleflightLock !== true) {
+                nextConfig.singleflightLock = true;
+                configChanged = true;
+            }
+            if (configChanged) {
+                node.config = nextConfig;
+                changed = true;
+            }
+            if (appId) {
+                const nodeId = String(node.id);
+                const reachable = reachableNodeIds();
+                if (
+                    !reachable.has(nodeId) &&
+                    !topology.edges.some((e) => String(e.from) === appId && String(e.to) === nodeId)
+                ) {
+                    topology.edges.push({ from: appId, to: nodeId });
+                    changed = true;
+                }
+            }
+        }
+        return changed;
     }
 
     function addNode(type, options = {}) {

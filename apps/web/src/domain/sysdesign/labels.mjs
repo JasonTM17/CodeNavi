@@ -11,7 +11,7 @@ export const TIER_LABELS = Object.freeze({
 export const CONFIG_LABELS = Object.freeze({
     dbPoolSize: { vi: 'Kích thước pool kết nối', en: 'Connection pool size' },
     retryPolicy: { vi: 'Chính sách thử lại', en: 'Retry policy' },
-    circuitBreaker: { vi: 'Ngắt mạch khi lỗi', en: 'Circuit breaker' },
+    circuitBreaker: { vi: 'Circuit breaker — giảm khuếch đại retry', en: 'Circuit breaker — cap retry amplification' },
     singleflightLock: { vi: 'Chống dồn cache (singleflight)', en: 'Singleflight lock' },
     semanticCache: { vi: 'Bộ đệm ngữ nghĩa', en: 'Semantic cache' },
     ttlSeconds: { vi: 'Thời gian sống bộ đệm (giây)', en: 'Cache TTL (seconds)' },
@@ -42,8 +42,8 @@ export const CONFIG_HELP = Object.freeze({
         en: 'none disables retries; exponential_backoff recovers safely; immediate amplifies errors 2.4x.',
     },
     circuitBreaker: {
-        vi: 'Ngắt lời gọi xuống khi tỉ lệ lỗi vượt 35% để chặn hiệu ứng domino.',
-        en: 'Opens the circuit when downstream errors exceed 35% to stop cascading failures.',
+        vi: 'Khi lỗi downstream vượt 35%, reset hệ số khuếch đại retry về 1.0 để chặn bão retry (engine không mô phỏng trạng thái open/half-open đầy đủ).',
+        en: 'When downstream errors exceed 35%, resets retry amplification to 1.0 to stop a retry storm (the engine does not model a full open/half-open state machine).',
     },
     singleflightLock: {
         vi: 'Gộp các yêu cầu trùng vào một lần tải để chống cache stampede khi hết TTL hoặc flush.',

@@ -23,12 +23,19 @@ const approx = (actual, expected, epsilon = 1e-6, label = '') => {
 
 const ALLOWED_AI = ['client_ingress', 'app_server', 'redis_cache', 'vector_db', 'llm_router', 'primary_db'];
 
-function readyTopology({ semanticCache = true, tieredRouting = true, maxTokensPerReq = 1200, routerTier = 't1_starter', routerReplicas = 1 } = {}) {
+function readyTopology({
+    semanticCache = true,
+    singleflightLock = true,
+    tieredRouting = true,
+    maxTokensPerReq = 1200,
+    routerTier = 't1_starter',
+    routerReplicas = 1,
+} = {}) {
     return {
         nodes: [
             { id: 'ingress', type: 'client_ingress' },
             { id: 'app', type: 'app_server', tier: 't1_starter', replicas: 1 },
-            { id: 'cache', type: 'redis_cache', tier: 't1_starter', replicas: 1, config: { semanticCache } },
+            { id: 'cache', type: 'redis_cache', tier: 't1_starter', replicas: 1, config: { semanticCache, singleflightLock } },
             { id: 'vec', type: 'vector_db', tier: 't1_starter', replicas: 1 },
             {
                 id: 'llm',
@@ -95,15 +102,20 @@ test('ready AI/RAG topology passes every required check and mirrors engine metri
 
     assert.deepEqual(
         readiness.checks.map((check) => check.id),
-        ['vector_db', 'llm_router', 'semantic_cache', 'tiered_routing', 'context_cap', 'token_throughput'],
+        ['vector_db', 'llm_router', 'semantic_cache', 'singleflight_lock', 'tiered_routing', 'context_cap', 'token_throughput'],
         'WAF check is omitted when guardrail_waf is not allowed',
     );
     for (const check of readiness.checks) {
         assert.equal(check.ok, true, `${check.id} should pass`);
         assert.ok(check.label.vi && check.label.en, `${check.id} localized label`);
         assert.ok(check.detail.vi && check.detail.en, `${check.id} localized detail`);
-        assert.equal(check.required, true);
-        assert.equal(check.recommended, false);
+        if (check.id === 'singleflight_lock') {
+            assert.equal(check.required, false);
+            assert.equal(check.recommended, true);
+        } else {
+            assert.equal(check.required, true);
+            assert.equal(check.recommended, false);
+        }
     }
 });
 
@@ -163,6 +175,7 @@ test('context cap truncation fails only when maxTokensPerReq is set below requir
     assert.equal(truncated.metrics.requiredTokensPerReq, 1200);
     assert.match(contextCheck.detail.en, /CONTEXT_BUDGET_TRUNCATED/);
     assert.match(contextCheck.detail.en, /800/);
+    assert.match(contextCheck.detail.en, /hidden submit suite may need more/i);
 
     const unset = estimateRagReadiness({
         topology: readyTopology({ maxTokensPerReq: null }),
@@ -171,6 +184,7 @@ test('context cap truncation fails only when maxTokensPerReq is set below requir
     });
     assert.equal(checkOf(unset, 'context_cap').ok, true);
     assert.match(checkOf(unset, 'context_cap').detail.en, /unset|no cap/i);
+    assert.match(checkOf(unset, 'context_cap').detail.en, /hidden submit suite may need more/i);
 
     const ample = estimateRagReadiness({
         topology: readyTopology({ maxTokensPerReq: 2000 }),
@@ -178,6 +192,42 @@ test('context cap truncation fails only when maxTokensPerReq is set below requir
         allowedComponents: ALLOWED_AI,
     });
     assert.equal(checkOf(ample, 'context_cap').ok, true);
+    assert.match(checkOf(ample, 'context_cap').detail.en, /hidden submit suite may need more/i);
+    assert.match(checkOf(ample, 'context_cap').detail.vi, /đợt nộp đầy đủ có thể cần cao hơn/i);
+});
+
+test('singleflight_lock check warns when reachable Redis lacks the lock and passes when enabled', () => {
+    const withoutLock = estimateRagReadiness({
+        topology: readyTopology({ singleflightLock: false }),
+        waves: RAG_WAVES,
+        allowedComponents: ALLOWED_AI,
+    });
+    const warnCheck = checkOf(withoutLock, 'singleflight_lock');
+    assert.equal(warnCheck.ok, false);
+    assert.equal(warnCheck.required, false);
+    assert.equal(warnCheck.recommended, true);
+    assert.match(warnCheck.detail.en, /singleflightLock/);
+    assert.match(warnCheck.detail.en, /CACHE_STAMPEDE_OVERLOAD/);
+
+    const withLock = estimateRagReadiness({
+        topology: readyTopology({ singleflightLock: true }),
+        waves: RAG_WAVES,
+        allowedComponents: ALLOWED_AI,
+    });
+    const okCheck = checkOf(withLock, 'singleflight_lock');
+    assert.equal(okCheck.ok, true);
+    assert.equal(okCheck.recommended, true);
+    assert.match(okCheck.detail.en, /singleflightLock/);
+
+    const noRedis = readyTopology({ singleflightLock: false });
+    noRedis.nodes = noRedis.nodes.filter((node) => node.type !== 'redis_cache');
+    noRedis.edges = noRedis.edges.filter((edge) => edge.to !== 'cache');
+    const absent = estimateRagReadiness({
+        topology: noRedis,
+        waves: RAG_WAVES,
+        allowedComponents: ALLOWED_AI,
+    });
+    assert.equal(absent.checks.some((check) => check.id === 'singleflight_lock'), false);
 });
 
 test('tieredRouting gives 0.70 token relief and token overload is flagged', () => {
@@ -412,22 +462,45 @@ test('recommendRagActions recommends adding or wiring vector_db and llm_router',
     assert.match(wireRouterAction.detail.en, /not reachable/i);
 });
 
-test('recommendRagActions context truncation shows configured cap and required tokens', () => {
-    const actions = recommend({
+test('recommendRagActions context truncation is honest for submit vs public-only run', () => {
+    const runActions = recommend({
         topology: readyTopology({ maxTokensPerReq: 800 }),
-        record: { verdict: 'WA', reasonCode: 'CONTEXT_BUDGET_TRUNCATED' },
+        record: { verdict: 'WA', reasonCode: 'CONTEXT_BUDGET_TRUNCATED', purpose: 'run' },
         preview: { sloMet: false, waves: [{ passed: false, reasonCode: 'CONTEXT_BUDGET_TRUNCATED' }] },
     });
-    const action = actionOf(actions, 'raise_context_cap');
-    assert.equal(action.kind, 'config');
-    assert.deepEqual(action.target, { type: 'config', value: 'maxTokensPerReq' });
-    assert.match(action.title.en, /1,200/);
-    assert.match(action.detail.en, /800/);
-    assert.match(action.detail.en, /1,200/);
-    assert.match(action.detail.vi, /800/);
-    assert.match(action.detail.vi, /1,200/);
-    assert.match(action.detail.en, /maxTokensPerReq/);
-    assert.doesNotMatch(action.title.en, /CONTEXT_BUDGET_TRUNCATED/);
+    const runAction = actionOf(runActions, 'raise_context_cap');
+    assert.equal(runAction.kind, 'config');
+    assert.deepEqual(runAction.target, { type: 'config', value: 'maxTokensPerReq' });
+    assert.match(runAction.title.en, /Raise maxTokensPerReq to at least 1,200/);
+    assert.match(runAction.detail.en, /800/);
+    assert.match(runAction.detail.en, /1,200/);
+    assert.match(runAction.detail.vi, /800/);
+    assert.match(runAction.detail.vi, /1,200/);
+    assert.match(runAction.detail.en, /maxTokensPerReq/);
+    assert.doesNotMatch(runAction.detail.en, /hidden submit suite may need more/i);
+    assert.doesNotMatch(runAction.title.en, /CONTEXT_BUDGET_TRUNCATED/);
+
+    for (const purpose of ['submit', undefined]) {
+        const submitActions = recommend({
+            topology: readyTopology({ maxTokensPerReq: 800 }),
+            record: {
+                verdict: 'WA',
+                reasonCode: 'CONTEXT_BUDGET_TRUNCATED',
+                ...(purpose === undefined ? {} : { purpose }),
+            },
+            preview: { sloMet: false, waves: [{ passed: false, reasonCode: 'CONTEXT_BUDGET_TRUNCATED' }] },
+        });
+        const submitAction = actionOf(submitActions, 'raise_context_cap');
+        assert.match(submitAction.title.en, /remove|unset|above/i);
+        assert.match(submitAction.title.en, /1,200/);
+        assert.doesNotMatch(submitAction.title.en, /at least/i);
+        assert.match(submitAction.detail.en, /800/);
+        assert.match(submitAction.detail.en, /1,200/);
+        assert.match(submitAction.detail.en, /hidden submit suite may need more/i);
+        assert.match(submitAction.detail.vi, /đợt nộp đầy đủ.*có thể cần cao hơn/i);
+        assert.match(submitAction.detail.en, /unset|leave the cap unset/i);
+        assert.doesNotMatch(submitAction.title.en, /CONTEXT_BUDGET_TRUNCATED/);
+    }
 });
 
 test('recommendRagActions token budget orders cache, tiered routing, and reports the Gold gap', () => {
@@ -481,10 +554,10 @@ test('recommendRagActions token budget orders cache, tiered routing, and reports
     assert.match(waf.detail.en, /10%/);
 });
 
-test('recommendRagActions reduces oversized llm_router replicas and tiers from readiness headroom', () => {
+test('recommendRagActions only downsizes LLM replicas/tiers for public-only run results', () => {
     const oversized = recommend({
         topology: readyTopology({ routerReplicas: 4 }),
-        record: { verdict: 'WA', reasonCode: 'BUDGET_EXCEEDED' },
+        record: { verdict: 'WA', reasonCode: 'BUDGET_EXCEEDED', purpose: 'run' },
         preview: { sloMet: false, monthlyCostUsd: 720, waves: [{ passed: false, reasonCode: 'BUDGET_EXCEEDED' }] },
     });
     const reduce = actionOf(oversized, 'reduce_llm_replicas');
@@ -496,12 +569,39 @@ test('recommendRagActions reduces oversized llm_router replicas and tiers from r
 
     const highTier = recommend({
         topology: readyTopology({ routerTier: 't2_standard' }),
-        record: { verdict: 'WA', reasonCode: 'BUDGET_EXCEEDED' },
+        record: { verdict: 'WA', reasonCode: 'BUDGET_EXCEEDED', purpose: 'run' },
         preview: { sloMet: false, monthlyCostUsd: 720, waves: [{ passed: false, reasonCode: 'BUDGET_EXCEEDED' }] },
     });
     const lowerTier = actionOf(highTier, 'reduce_llm_tier_llm');
     assert.match(lowerTier.title.en, /t2_standard.*t1_starter/);
     assert.match(lowerTier.detail.en, /\$55\/mo/);
+
+    for (const purpose of ['submit', undefined]) {
+        const submit = recommend({
+            topology: readyTopology({ routerTier: 't2_standard', routerReplicas: 4 }),
+            record: {
+                verdict: 'WA',
+                reasonCode: 'TOKEN_BUDGET_BLOWOUT',
+                ...(purpose === undefined ? {} : { purpose }),
+            },
+            preview: {
+                sloMet: false,
+                monthlyCostUsd: 900,
+                waves: [{ passed: false, reasonCode: 'TOKEN_BUDGET_BLOWOUT' }],
+            },
+        });
+        assert.equal(
+            submit.some((action) => action.key === 'reduce_llm_replicas' || action.key.startsWith('reduce_llm_tier_')),
+            false,
+            'submit results must not advise downsizing LLM redundancy',
+        );
+        assert.equal(
+            submit.some((action) => /reduce (?:llm_router )?replica|lower llm_router .* tier|\$55\/mo/i.test(action.detail.en)),
+            false,
+            'no hidden submit suggestion may recommend lowering LLM capacity',
+        );
+        assert.equal(submit.some((action) => /replica/i.test(action.detail.en)), false);
+    }
 });
 
 test('recommendRagActions token saturation shows demand vs capacity and replica estimate', () => {
@@ -564,6 +664,7 @@ test('recommendRagActions lists single-replica and non-standby failover targets'
 
 test('recommendRagActions covers stampede, connection pool, bot flood, and SLA overload', () => {
     const stampede = recommend({
+        topology: readyTopology({ singleflightLock: false }),
         record: { verdict: 'WA', reasonCode: 'CACHE_STAMPEDE_OVERLOAD' },
         preview: { sloMet: false, waves: [{ passed: false, reasonCode: 'CACHE_STAMPEDE_OVERLOAD' }] },
     });
@@ -663,10 +764,10 @@ test('recommendRagActions covers stampede, connection pool, bot flood, and SLA o
     assert.doesNotMatch(overload.title.en, /SLA_LATENCY_EXCEEDED/);
 });
 
-test('recommendRagActions gives 2-star success cost reductions with the actual gap', () => {
-    const actions = recommend({
+test('recommendRagActions gives 2-star success safe cost reductions with the actual gap', () => {
+    const runActions = recommend({
         topology: readyTopology({ semanticCache: false, tieredRouting: false, routerTier: 't2_standard' }),
-        record: { verdict: 'AC', reasonCode: 'SLO_AND_BUDGET_MET', stars: 2 },
+        record: { verdict: 'AC', reasonCode: 'SLO_AND_BUDGET_MET', stars: 2, purpose: 'run' },
         preview: {
             stars: 2,
             sloMet: true,
@@ -676,15 +777,44 @@ test('recommendRagActions gives 2-star success cost reductions with the actual g
         sla: { goldBudgetUsd: 550, silverBudgetUsd: 620, hardBudgetUsd: 700 },
     });
     assert.deepEqual(
-        actions.map((action) => action.key),
+        runActions.map((action) => action.key),
         ['enable_semantic_cache', 'enable_tiered_routing', 'reduce_llm_tier_llm'],
     );
-    assert.ok(actions.every((action) => action.priority === 3));
-    assert.ok(actions.every((action) => /\$50 over Gold/.test(action.detail.en)));
+    assert.ok(runActions.every((action) => action.priority === 3));
+    assert.ok(runActions.every((action) => /\$50 over Gold/.test(action.detail.en)));
+
+    for (const purpose of ['submit', undefined]) {
+        const submitActions = recommend({
+            topology: readyTopology({ semanticCache: false, tieredRouting: false, routerTier: 't2_standard' }),
+            record: {
+                verdict: 'AC',
+                reasonCode: 'SLO_AND_BUDGET_MET',
+                stars: 2,
+                ...(purpose === undefined ? {} : { purpose }),
+            },
+            preview: {
+                stars: 2,
+                sloMet: true,
+                monthlyCostUsd: 600,
+                waves: [{ passed: true, reasonCode: 'SLO_MET' }],
+            },
+            sla: { goldBudgetUsd: 550, silverBudgetUsd: 620, hardBudgetUsd: 700 },
+        });
+        assert.deepEqual(
+            submitActions.map((action) => action.key),
+            ['enable_semantic_cache', 'enable_tiered_routing'],
+            'submit 2-star keeps safe levers and never lower LLM tier/replicas',
+        );
+        assert.ok(submitActions.every((action) => /\$50 over Gold/.test(action.detail.en)));
+        assert.equal(
+            submitActions.some((action) => action.key === 'reduce_llm_replicas' || action.key.startsWith('reduce_llm_tier_')),
+            false,
+        );
+    }
 
     const tinySpend = recommend({
         topology: readyTopology(),
-        record: { verdict: 'AC', reasonCode: 'SLO_AND_BUDGET_MET', stars: 2 },
+        record: { verdict: 'AC', reasonCode: 'SLO_AND_BUDGET_MET', stars: 2, purpose: 'submit' },
         preview: {
             stars: 2,
             sloMet: true,
@@ -698,6 +828,10 @@ test('recommendRagActions gives 2-star success cost reductions with the actual g
     assert.match(removeCache.detail.en, /semanticCache/);
     assert.match(removeCache.detail.en, /\$45 over Gold/);
     assert.match(removeCache.detail.en, /net saving/);
+    assert.equal(
+        tinySpend.some((action) => action.key === 'reduce_llm_replicas' || action.key.startsWith('reduce_llm_tier_')),
+        false,
+    );
 });
 
 test('recommendRagActions deduplicates, orders by priority, caps output, and never mutates inputs', () => {

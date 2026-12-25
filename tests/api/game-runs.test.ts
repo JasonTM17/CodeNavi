@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import { createApp } from '../../apps/api/src/app.ts';
 import { GameContext } from '../../apps/api/src/contexts/game/service/game-context.ts';
 import { SubmissionRepository } from '../../apps/api/src/contexts/submission/repository/submission-repository.ts';
@@ -206,6 +207,88 @@ test('runs and hints require a verified email on a real account, while the map s
         assert.equal(profile.status, 200);
     } finally {
         await app.close();
+    }
+});
+
+async function pollFinished(jar: ClientJar, recordId: string, label: string) {
+    const deadline = Date.now() + 15000;
+    while (Date.now() < deadline) {
+        const res = await jar.req('GET', `/codenavi/api/v1/submissions/${recordId}`);
+        assert.equal(res.status, 200, JSON.stringify(res.json));
+        if (res.json.lifecycle === 'finished' || res.json.lifecycle === 'canceled') return res.json;
+        await delay(25);
+    }
+    assert.fail(`Timed out waiting for ${label}`);
+}
+
+test('design pattern game submit awards stars for AC only; run and WA stay starless and hints cap the level', async () => {
+    const prevDevLocal = process.env.CODENAVI_DEV_LOCAL;
+    process.env.CODENAVI_DEV_LOCAL = '1';
+    const app = createApp({ devLocal: true, port: 0, worker: true });
+    const info = await app.start();
+    const jar = new ClientJar(info.origin);
+    try {
+        await jar.session();
+        const revision: any = await app.service.activeRevision('default', 53);
+        assert.ok(revision, 'pattern problem 53 must be seeded');
+        const reference = revision.manifest.referenceSolutions.javascript;
+        const starter = revision.manifest.starterCode.javascript;
+
+        const submit = await jar.req('POST', '/codenavi/api/v1/game/runs', {
+            levelId: 53,
+            topology: reference,
+            runtimeId: 'javascript',
+            revisionId: revision._id,
+            idempotencyKey: 'pattern-submit-ac-1',
+        });
+        assert.equal(submit.status, 202, JSON.stringify(submit.json));
+        const finished = await pollFinished(jar, submit.json.recordId, 'pattern AC submit');
+        assert.equal(finished.verdict, 'AC');
+        assert.equal(finished.stars, 3, 'pattern submit AC records three stars');
+        assert.equal(finished.designPatternPreview?.phases?.phaseC?.passed, true);
+
+        const map = await jar.req('GET', '/codenavi/api/v1/game/map');
+        assert.equal(map.status, 200);
+        assert.equal(map.json.levels.find((level: any) => level.levelId === '53').stars, 3);
+        const profile = await jar.req('GET', '/codenavi/api/v1/game/profile');
+        assert.equal(profile.status, 200);
+        assert.equal(profile.json.totalStars, 3);
+
+        const wa = await jar.req('POST', '/codenavi/api/v1/game/runs', {
+            levelId: 53,
+            topology: starter,
+            runtimeId: 'javascript',
+            revisionId: revision._id,
+            idempotencyKey: 'pattern-submit-wa-1',
+        });
+        assert.equal(wa.status, 202, JSON.stringify(wa.json));
+        const waFinished = await pollFinished(jar, wa.json.recordId, 'pattern starter WA');
+        assert.equal(waFinished.verdict, 'WA');
+        assert.equal(Object.hasOwn(waFinished, 'stars'), false, 'WA submit never projects stars');
+
+        const run = await jar.req('POST', '/codenavi/api/v1/runs', {
+            problemId: 53,
+            revisionId: revision._id,
+            runtimeId: 'javascript',
+            source: reference,
+            idempotencyKey: 'pattern-run-1',
+        });
+        assert.equal(run.status, 202, JSON.stringify(run.json));
+        const runFinished = await pollFinished(jar, run.json.recordId, 'pattern run');
+        assert.equal(runFinished.verdict, 'AC');
+        assert.equal(Object.hasOwn(runFinished, 'stars'), false, 'run purpose never projects stars');
+
+        const hint = await jar.req('POST', '/codenavi/api/v1/game/hints', { levelId: 53, tier: 'solution' });
+        assert.equal(hint.status, 200);
+        assert.equal(hint.json.capped, true);
+        const cappedMap = await jar.req('GET', '/codenavi/api/v1/game/map');
+        assert.equal(cappedMap.json.levels.find((level: any) => level.levelId === '53').stars, 1);
+        const cappedProfile = await jar.req('GET', '/codenavi/api/v1/game/profile');
+        assert.equal(cappedProfile.json.totalStars, 1, 'solution hint caps effective pattern stars to one');
+    } finally {
+        await app.close();
+        if (prevDevLocal === undefined) delete process.env.CODENAVI_DEV_LOCAL;
+        else process.env.CODENAVI_DEV_LOCAL = prevDevLocal;
     }
 });
 

@@ -529,6 +529,14 @@ export class JudgingContext {
                 monthlyCostUsd = rawCost;
             }
         }
+        if (!custom && purpose === 'submit' && mode === 'design_pattern' && result.verdict === 'AC') {
+            const rawStars =
+                Object.hasOwn(raw, 'stars') && raw.stars !== undefined ? raw.stars : 3;
+            if (!Number.isSafeInteger(rawStars) || rawStars < 1 || rawStars > 3) {
+                domain.fail('INVALID_WORKER_RESULT', 500);
+            }
+            stars = rawStars;
+        }
         const outcome: FinalizeOutcome = {
             custom,
             result,

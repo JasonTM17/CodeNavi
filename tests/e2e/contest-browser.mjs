@@ -231,6 +231,8 @@ try {
     const expectedMinutes = Math.floor((acceptedAt.getTime() - startAt.getTime()) / 60000);
 
     await page.reload();
+    assert.equal(await page.locator('#cn-contest-panel-scoreboard').isHidden(), true, 'scoreboard tabpanel starts hidden');
+    await page.locator('#cn-contest-tab-scoreboard').click();
     await page.locator('.cn-contest-section .cn-table tbody tr').waitFor();
 
     const table = await page.locator('.cn-contest-section .cn-table').evaluate((node) => ({
@@ -253,6 +255,7 @@ try {
     const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'vi-VN' });
     const narrow = await mobile.newPage();
     await narrow.goto(page.url());
+    await narrow.locator('#cn-contest-tab-scoreboard').click();
     await narrow.locator('.cn-contest-section .cn-table tbody tr').waitFor();
     const overflow = await narrow.evaluate(() => ({
         viewport: innerWidth,
