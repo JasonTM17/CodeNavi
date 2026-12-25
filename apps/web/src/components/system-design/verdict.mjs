@@ -3,8 +3,8 @@
  * timeline player + sparklines, wave table). Rendering only — all topology
  * state lives in ./workbench.mjs and is passed in through the ctx object.
  */
-import { el, svgEl, showTable, selfCleaningInterval } from '../../core/dom.mjs';
-import { starGlyphs } from '../../core/state.mjs';
+import { el, svgEl, showTable, selfCleaningInterval } from '../../core/ui/dom.mjs';
+import { starGlyphs } from '../../core/state/state.mjs';
 import { computeTopologyCost } from '../../domain/sysdesign/topology.mjs';
 import { diagnoseSysDesignReason } from '../../domain/sysdesign/diagnoses.mjs';
 

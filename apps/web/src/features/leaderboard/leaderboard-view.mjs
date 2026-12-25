@@ -1,8 +1,8 @@
-import { el, empty, showTable, button, formatDateTime, skeleton } from '../../core/dom.mjs';
+import { el, empty, showTable, button, formatDateTime, skeleton } from '../../core/ui/dom.mjs';
 
-import { t, errorMessage } from '../../core/i18n.mjs';
+import { t, errorMessage } from '../../core/i18n/i18n.mjs';
 
-import { api, clientState } from '../../core/api.mjs';
+import { api, clientState } from '../../core/http/api.mjs';
 import { renderProfileStrip } from '../../components/profile-strip.mjs';
 
 export async function renderLeaderboardView(main, ctx) {

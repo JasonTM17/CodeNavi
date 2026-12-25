@@ -155,7 +155,7 @@ exempt only when they declare `<!-- layout: historical -->`, so documentation ca
 describing a layout the code no longer has.
 
 The browser app uses route-level `apps/web/src/features/` views plus shared sibling layers:
-`core/` (infrastructure: DOM, i18n, api, state), `components/` (shared UI) and `domain/` (pure client
+`core/` (layered infrastructure: `state/`, `i18n/`, `ui/`, `http/`, `interactions/`), `components/` (shared UI) and `domain/` (pure client
 rules). Web feature names are UI slices, not a claimed one-to-one name mapping with API bounded
 contexts. System Design separates pure catalog/diagnosis/label/topology rules under
 \n

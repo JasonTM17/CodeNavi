@@ -1,6 +1,6 @@
-import { el, svgEl, selfCleaningInterval } from '../../core/dom.mjs';
-// Shared translator from core/i18n.mjs (same contract as the former single-file module).
-import { t } from '../../core/i18n.mjs';
+import { el, svgEl, selfCleaningInterval } from '../../core/ui/dom.mjs';
+// Shared translator from core/i18n/i18n.mjs (same contract as the former single-file module).
+import { t } from '../../core/i18n/i18n.mjs';
 
 const reducedMotion = () =>
     typeof window !== 'undefined' && typeof window.matchMedia === 'function'

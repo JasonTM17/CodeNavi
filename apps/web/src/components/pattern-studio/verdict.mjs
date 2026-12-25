@@ -1,5 +1,5 @@
-import { el } from '../../core/dom.mjs';
-import { t } from '../../core/i18n.mjs';
+import { el } from '../../core/ui/dom.mjs';
+import { t } from '../../core/i18n/i18n.mjs';
 import { REASON_HINTS, RULE_KIND_LABELS } from './labels.mjs';
 
 export function renderPatternVerdict(container, record, _problem, _getLocale, extraNodes = []) {

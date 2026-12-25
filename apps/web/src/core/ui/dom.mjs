@@ -1,5 +1,5 @@
-import { stringifyJson, starGlyphs } from './state.mjs';
-import { t, getLocale } from './i18n.mjs';
+import { stringifyJson, starGlyphs } from '../state/state.mjs';
+import { t, getLocale } from '../i18n/i18n.mjs';
 
 export const SVG_NS = 'http://www.w3.org/2000/svg';
 

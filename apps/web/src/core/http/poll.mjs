@@ -1,5 +1,5 @@
 import { api } from './api.mjs';
-import { applyPolledRecord, boundedDelay } from './state.mjs';
+import { applyPolledRecord, boundedDelay } from '../state/state.mjs';
 
 function sleep(ms, signal) {
     return new Promise((resolve) => {

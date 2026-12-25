@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MemoryStore } from '../../apps/api/src/platform/store.ts';
 import { CatalogService } from '../../apps/api/src/contexts/catalog/service/catalog-service.ts';
-import { filterCatalogItems } from '../../apps/web/src/core/state.mjs';
+import { filterCatalogItems } from '../../apps/web/src/core/state/state.mjs';
 
 const domainId = 'catalog-filter-contract';
 const fixtures = [

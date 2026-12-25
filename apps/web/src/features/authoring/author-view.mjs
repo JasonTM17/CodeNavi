@@ -1,4 +1,4 @@
-import { stringifyJson } from '../../core/state.mjs';
+import { stringifyJson } from '../../core/state/state.mjs';
 import {
     el,
     button,
@@ -9,9 +9,9 @@ import {
     formatDateTime,
     skeleton,
     markdown,
-} from '../../core/dom.mjs';
-import { t, errorMessage } from '../../core/i18n.mjs';
-import { api, base, freshSession, clientState } from '../../core/api.mjs';
+} from '../../core/ui/dom.mjs';
+import { t, errorMessage } from '../../core/i18n/i18n.mjs';
+import { api, base, freshSession, clientState } from '../../core/http/api.mjs';
 import { createSplitPane } from '../../components/split-pane.mjs';
 
 // L2: raw revision/lifecycle codes surfaced by the backend, localized in place.

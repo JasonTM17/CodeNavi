@@ -4,7 +4,7 @@
  *  - domain/engagement.mjs: dayKeyOf / computeStreak / computeEngagement (phase 08)
  *
  * Both modules are Node-safe (DOM/api access is lazy or guarded), so they are
- * imported dynamically exactly like the app lazy-imports core/api.mjs.
+ * imported dynamically exactly like the app lazy-imports core/http/api.mjs.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

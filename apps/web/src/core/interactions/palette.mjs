@@ -5,11 +5,11 @@
 // over problems + static actions + recents (localStorage codenavi.recents, max 8). Never fires while typing:
 // the global registry skips editable targets, and the palette registers itself
 // as a modal so every other global binding stays inert while it is open.
-import { el, storage, toast } from './dom.mjs';
-import { t, getLocale, setLocale, MODE_LABELS, LOCALE_EVENT, errorMessage } from './i18n.mjs';
-import { api, base } from './api.mjs';
+import { el, storage, toast } from '../ui/dom.mjs';
+import { t, getLocale, setLocale, MODE_LABELS, LOCALE_EVENT, errorMessage } from '../i18n/i18n.mjs';
+import { api, base } from '../http/api.mjs';
 import { registerShortcut, setModal, anyModalOpen, isEditableTarget } from './shortcuts.mjs';
-import { createFocusTrap } from './overlay.mjs';
+import { createFocusTrap } from '../ui/overlay.mjs';
 
 const RECENTS_KEY = 'codenavi.recents';
 const RECENTS_MAX = 8;

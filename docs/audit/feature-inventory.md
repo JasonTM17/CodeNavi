@@ -69,7 +69,7 @@ Mongo lifecycle/auth integration, and 51/51 Chromium E2E scenarios. This is not
 complete production identity or R2/R3 release evidence; see
 `docs/audit/auth-slice-verification.md` and `docs/audit/security-findings.md`.
 
-## Frontend (apps/web/src/core/state.mjs)
+## Frontend (apps/web/src/core/state/state.mjs)
 
 | Feature | Status | Evidence |
 | --- | --- | --- |

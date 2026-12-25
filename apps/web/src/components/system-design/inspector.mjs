@@ -1,4 +1,4 @@
-import { el } from '../../core/dom.mjs';
+import { el } from '../../core/ui/dom.mjs';
 import { CATALOG_BY_TYPE } from '../../domain/sysdesign/catalog.mjs';
 import { nodeMonthlyCost } from '../../domain/sysdesign/topology.mjs';
 import { RETRY_OPTION_LABELS, SHARD_QUALITY_LABELS } from '../../domain/sysdesign/labels.mjs';

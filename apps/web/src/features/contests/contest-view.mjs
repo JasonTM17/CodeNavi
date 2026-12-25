@@ -9,11 +9,11 @@ import {
     formatDateTime,
     skeleton,
     selfCleaningInterval,
-} from '../../core/dom.mjs';
-import { t, errorMessage } from '../../core/i18n.mjs';
-import { api, base, clientState, freshSession } from '../../core/api.mjs';
-import { createFocusTrap } from '../../core/overlay.mjs';
-import { setModal } from '../../core/shortcuts.mjs';
+} from '../../core/ui/dom.mjs';
+import { t, errorMessage } from '../../core/i18n/i18n.mjs';
+import { api, base, clientState, freshSession } from '../../core/http/api.mjs';
+import { createFocusTrap } from '../../core/ui/overlay.mjs';
+import { setModal } from '../../core/interactions/shortcuts.mjs';
 
 const STATE_LABELS = {
     upcoming: () => t('Sắp diễn ra', 'Upcoming'),

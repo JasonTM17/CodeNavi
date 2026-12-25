@@ -1,7 +1,7 @@
-import { el, button } from '../../core/dom.mjs';
-import { api, base, clientState } from '../../core/api.mjs';
-import { tg, gameRankLabel, GAME_STRINGS } from '../../core/strings/game.mjs';
-import { starGlyphs } from '../../core/state.mjs';
+import { el, button } from '../../core/ui/dom.mjs';
+import { api, base, clientState } from '../../core/http/api.mjs';
+import { tg, gameRankLabel, GAME_STRINGS } from '../../core/i18n/strings/game.mjs';
+import { starGlyphs } from '../../core/state/state.mjs';
 
 /** Return a safe, localized difficulty label without inventing a progression rule. */
 function difficultyLabel(value) {

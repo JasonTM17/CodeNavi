@@ -21,7 +21,7 @@ import {
     stringifyJson,
     customInputDraftKey,
     customRunInput,
-} from '../../apps/web/src/core/state.mjs';
+} from '../../apps/web/src/core/state/state.mjs';
 
 test('draft namespaces separate user, domain, revision and runtime', () => {
     const s = { domainId: 'school', user: { id: 4 } };

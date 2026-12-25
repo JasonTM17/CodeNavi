@@ -73,7 +73,7 @@ export function filterCatalogItems(items, filters = {}) {
     });
 }
 
-export { SYSDESIGN_COMPONENT_COSTS } from '../domain/sysdesign/catalog.mjs';
+export { SYSDESIGN_COMPONENT_COSTS } from '../../domain/sysdesign/catalog.mjs';
 export {
     nodeMonthlyCost,
     computeTopologyCost,
@@ -81,7 +81,7 @@ export {
     autoLayoutTopology,
     nextNonOverlappingPos,
     validateLocalTopology,
-} from '../domain/sysdesign/topology.mjs';
+} from '../../domain/sysdesign/topology.mjs';
 
 export function draftKey(session, problem, runtime) {
     if (!session?.user?.id) return null;

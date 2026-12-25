@@ -8,7 +8,7 @@ import {
     stringifyJson,
     customInputDraftKey,
     customRunInput,
-} from '../../core/state.mjs';
+} from '../../core/state/state.mjs';
 
 import {
     el,
@@ -27,13 +27,13 @@ import {
     verdictBadge,
     runOutputBlock,
     uid,
-} from '../../core/dom.mjs';
+} from '../../core/ui/dom.mjs';
 
-import { t, getLocale, MODE_LABELS, RUNTIME_LABELS, errorMessage } from '../../core/i18n.mjs';
-import { icon } from '../../core/icons.mjs';
+import { t, getLocale, MODE_LABELS, RUNTIME_LABELS, errorMessage } from '../../core/i18n/i18n.mjs';
+import { icon } from '../../core/ui/icons.mjs';
 
-import { api, base, freshSession, guardedApi, clientState } from '../../core/api.mjs';
-import { anyModalOpen, isEditableTarget } from '../../core/shortcuts.mjs';
+import { api, base, freshSession, guardedApi, clientState } from '../../core/http/api.mjs';
+import { anyModalOpen, isEditableTarget } from '../../core/interactions/shortcuts.mjs';
 
 import { createSplitPane } from '../../components/split-pane.mjs';
 

@@ -363,10 +363,10 @@ function listFrontendJs(dir = resolve(root, 'apps/web/src'), out = []) {
     return out;
 }
 
-test('frontend JS only calls icon() with literal names defined in core/icons.mjs', () => {
-    const iconsSource = read(resolve(root, 'apps/web/src/core/icons.mjs'));
+test('frontend JS only calls icon() with literal names defined in core/ui/icons.mjs', () => {
+    const iconsSource = read(resolve(root, 'apps/web/src/core/ui/icons.mjs'));
     const iconBlock = /const ICON_PATHS = Object\.freeze\(\{([\s\S]*?)\n\}\);/.exec(iconsSource);
-    assert.ok(iconBlock, 'core/icons.mjs must define ICON_PATHS');
+    assert.ok(iconBlock, 'core/ui/icons.mjs must define ICON_PATHS');
     const known = new Set(
         [...iconBlock[1].matchAll(/^\s{4}([A-Za-z][A-Za-z0-9]*)\s*:/gm)].map((match) => match[1]),
     );

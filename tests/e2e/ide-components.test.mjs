@@ -54,7 +54,7 @@ test('applyTabIndent does not indent a line when the selection ends at its colum
 });
 
 test('icon helper exposes a unique, uniform icon set', async () => {
-    const { iconNames } = await import('../../apps/web/src/core/icons.mjs');
+    const { iconNames } = await import('../../apps/web/src/core/ui/icons.mjs');
     const names = iconNames();
     assert.ok(names.length >= 15);
     assert.equal(new Set(names).size, names.length, 'icon names stay unique');

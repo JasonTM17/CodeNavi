@@ -1,5 +1,5 @@
-import { starGlyphs, stringifyJson } from '../../core/state.mjs';
-import { el } from '../../core/dom.mjs';
+import { starGlyphs, stringifyJson } from '../../core/state/state.mjs';
+import { el } from '../../core/ui/dom.mjs';
 import {
     autoLayoutTopology,
     computeTopologyCost,

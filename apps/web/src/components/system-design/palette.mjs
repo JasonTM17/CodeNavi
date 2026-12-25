@@ -1,4 +1,4 @@
-import { el } from '../../core/dom.mjs';
+import { el } from '../../core/ui/dom.mjs';
 import { SYSDESIGN_CATALOG, CATEGORY_META } from '../../domain/sysdesign/catalog.mjs';
 
 /** Component palette rendering; topology changes remain owned by the workbench. */

@@ -36,7 +36,7 @@ flowchart TB
 
 | Platform layer (LeetCode reference) | Repository paths | Responsibility | Boundary/gate |
 | --- | --- | --- | --- |
-| Client / problem workspace | `apps/web/src/main.mjs`, `apps/web/src/features/`, `apps/web/src/components/`, `apps/web/src/domain/`, `apps/web/src/core/`, `apps/web/src/styles/` | Router, catalog, workspace, contest, game and studio UI; shared canvas/UML components; pure browser rules; design-system tokens/CSS | `web-http-only`, `web-feature-no-siblings`, `web-shared-leaf`, `web-domain-leaf` |
+| Client / problem workspace | `apps/web/src/main.mjs`, `apps/web/src/features/`, `apps/web/src/components/`, `apps/web/src/domain/`, `apps/web/src/core/{state,i18n,ui,http,interactions}/`, `apps/web/src/styles/` | Router, catalog, workspace, contest, game and studio UI; shared canvas/UML components; pure browser rules; layered browser core; design-system tokens/CSS | `web-http-only`, `web-feature-no-siblings`, `web-shared-leaf`, `web-domain-leaf`, folder-layout web-core layer gate |
 | API edge / gateway | `apps/api/src/app.ts`, `apps/api/src/main.ts`, `apps/api/src/transport/`, `apps/api/src/bootstrap/` | Node HTTP server, security headers, session/CSRF/rate-limit, role configuration (`all|http|worker`), seeding | `transport-no-context`, `bootstrap-no-transport` |
 | Product domain services | `apps/api/src/contexts/{identity,audit,leaderboard,catalog,authoring,contest,submission,judging,game}/` | Nine bounded contexts, each with `controller/`, `dto/`, `service/`, `repository/` and a root `http.ts` facade; legacy service roots are thin facades | `context-no-siblings`, `context-no-composition`, layer tests in `tests/api/architecture-layers.test.ts`, context-shape test in `tests/infra/folder-layout.test.mjs` |
 | Composition / wiring | `apps/api/src/application/codenavi-service.ts`, `apps/api/src/platform/ports.ts` | Composition root and cross-context ports; no context imports another | reachability gate + narrow port tests |
@@ -76,6 +76,23 @@ Rules:
    `sql/`; a new track must not add root-level helper files.
 4. `bootstrap/judge-runtime.ts` is the single roster that registers all tracks for both the monolith
    and the headless `worker.ts` role.
+
+## Web client core folder contract
+
+```text
+apps/web/src/core/
+├── state/state.mjs                 # client store and pollable state helpers
+├── i18n/i18n.mjs                   # locale state, shell strings and error messages
+├── i18n/strings/game.mjs           # game-owned localized strings
+├── ui/dom.mjs, icons.mjs, overlay.mjs, skin.mjs, theme.mjs
+├── http/api.mjs, poll.mjs          # same-origin API client and polling loop
+└── interactions/shortcuts.mjs, palette.mjs, tour.mjs
+```
+
+No files sit flat at `apps/web/src/core/`. Allowed dependency direction:
+`state` ← `i18n` ← `ui` ← `http` ← `interactions`; only `state/` may import client domain
+(`apps/web/src/domain/sysdesign/`). `tests/infra/folder-layout.test.mjs` pins the exact file groups,
+the root emptiness, every relative import target and the layer direction.
 
 ## Context folder contract
 

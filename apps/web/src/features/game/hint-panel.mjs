@@ -1,5 +1,5 @@
-import { el } from '../../core/dom.mjs';
-import { tg } from '../../core/strings/game.mjs';
+import { el } from '../../core/ui/dom.mjs';
+import { tg } from '../../core/i18n/strings/game.mjs';
 
 export const HINT_TIERS = Object.freeze(['nudge', 'diagram', 'solution']);
 

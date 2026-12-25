@@ -1,4 +1,4 @@
-import { el, empty, button, storage, notice, setActiveNav } from './core/dom.mjs';
+import { el, empty, button, storage, notice, setActiveNav } from './core/ui/dom.mjs';
 import {
     t,
     getLocale,
@@ -7,15 +7,15 @@ import {
     applyShellStrings,
     SHELL_STRINGS,
     LOCALE_EVENT,
-} from './core/i18n.mjs';
-import { api, base, freshSession, clientState } from './core/api.mjs';
-import { setSession } from './core/state.mjs';
-import { mountShortcuts } from './core/shortcuts.mjs';
-import { mountPalette, recordRecent } from './core/palette.mjs';
-import { mountTour } from './core/tour.mjs';
-import { applySkin, getSkin, setSkin } from './core/skin.mjs';
-import { THEME_STORAGE_KEY, resolveTheme, applyTheme } from './core/theme.mjs';
-import { icon } from './core/icons.mjs';
+} from './core/i18n/i18n.mjs';
+import { api, base, freshSession, clientState } from './core/http/api.mjs';
+import { setSession } from './core/state/state.mjs';
+import { mountShortcuts } from './core/interactions/shortcuts.mjs';
+import { mountPalette, recordRecent } from './core/interactions/palette.mjs';
+import { mountTour } from './core/interactions/tour.mjs';
+import { applySkin, getSkin, setSkin } from './core/ui/skin.mjs';
+import { THEME_STORAGE_KEY, resolveTheme, applyTheme } from './core/ui/theme.mjs';
+import { icon } from './core/ui/icons.mjs';
 
 const app = document.querySelector('#codenavi');
 const main = document.querySelector('#cn-main');

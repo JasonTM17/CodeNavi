@@ -1,6 +1,6 @@
-import { el, button, pre, empty, showTable, notice, toast, formatDateTime, verdictBadge, pagination, runOutputBlock, skeleton, uid } from '../../core/dom.mjs';
-import { t, RUNTIME_LABELS, errorMessage } from '../../core/i18n.mjs';
-import { api, base, guardedApi, clientState } from '../../core/api.mjs';
+import { el, button, pre, empty, showTable, notice, toast, formatDateTime, verdictBadge, pagination, runOutputBlock, skeleton, uid } from '../../core/ui/dom.mjs';
+import { t, RUNTIME_LABELS, errorMessage } from '../../core/i18n/i18n.mjs';
+import { api, base, guardedApi, clientState } from '../../core/http/api.mjs';
 import { renderProfileStrip } from '../../components/profile-strip.mjs';
 
 // Read-only Monaco in the detail drawer uses the same host-injected lazy loader

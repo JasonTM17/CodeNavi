@@ -1,6 +1,6 @@
-import { el, button, notice } from '../../core/dom.mjs';
-import { t, errorMessage } from '../../core/i18n.mjs';
-import { api, base } from '../../core/api.mjs';
+import { el, button, notice } from '../../core/ui/dom.mjs';
+import { t, errorMessage } from '../../core/i18n/i18n.mjs';
+import { api, base } from '../../core/http/api.mjs';
 
 let fieldSequence = 0;
 
@@ -53,7 +53,7 @@ function showFieldError(target, error) {
 
 async function refreshAndGo(path = '/history') {
     const fresh = await api('/session');
-    const { setSession } = await import('../../core/state.mjs');
+    const { setSession } = await import('../../core/state/state.mjs');
     setSession(fresh);
     location.href = `${base}${path}`;
 }

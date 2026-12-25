@@ -1,9 +1,9 @@
-import { el, difficulty, skeleton } from '../core/dom.mjs';
-import { t, MODE_LABELS } from '../core/i18n.mjs';
-import { api, base } from '../core/api.mjs';
-import { TRACKS, problemTrack } from '../core/state.mjs';
-import { createFocusTrap } from '../core/overlay.mjs';
-import { setModal } from '../core/shortcuts.mjs';
+import { el, difficulty, skeleton } from '../core/ui/dom.mjs';
+import { t, MODE_LABELS } from '../core/i18n/i18n.mjs';
+import { api, base } from '../core/http/api.mjs';
+import { TRACKS, problemTrack } from '../core/state/state.mjs';
+import { createFocusTrap } from '../core/ui/overlay.mjs';
+import { setModal } from '../core/interactions/shortcuts.mjs';
 
 const PAGE_CAP = 4;
 

@@ -1,5 +1,5 @@
-import { t } from '../core/i18n.mjs';
-import { problemTrack } from '../core/state.mjs';
+import { t } from '../core/i18n/i18n.mjs';
+import { problemTrack } from '../core/state/state.mjs';
 
 /**
  * Client-side engagement domain rules: streaks, badges and XP, all DERIVED from

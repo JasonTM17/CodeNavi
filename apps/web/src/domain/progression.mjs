@@ -1,4 +1,4 @@
-import { t } from '../core/i18n.mjs';
+import { t } from '../core/i18n/i18n.mjs';
 
 /**
  * Browser mirror of apps/api/src/domain/progression.cjs, limited to what the UI renders.

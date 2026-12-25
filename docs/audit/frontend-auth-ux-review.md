@@ -94,7 +94,7 @@ and add `/account` scenarios (desktop + 390px) to `browser-check.mjs`.
 
 ## Resolution addendum — current working tree
 
-- Toggle risk resolved: `apps/web/src/core/dom.mjs` `button()` explicitly emits `type="button"`.
+- Toggle risk resolved: `apps/web/src/core/ui/dom.mjs` `button()` explicitly emits `type="button"`.
 - `minLength` is now set for new-password fields; change-password fields are wrapped in a real form.
 - Dead `sessionPayload()` is absent from the current implementation.
 - `/account` desktop and 390px coverage has been added to `tests/e2e/browser-check.mjs` against a real

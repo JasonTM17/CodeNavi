@@ -1,14 +1,14 @@
 /**
  * Node-safe tests for core frontend helpers:
- *  - core/dom.mjs: uid() fallback when crypto.randomUUID is unavailable
- *  - core/overlay.mjs: focus-trap helpers (pure index math + visibility filter)
+ *  - core/ui/dom.mjs: uid() fallback when crypto.randomUUID is unavailable
+ *  - core/ui/overlay.mjs: focus-trap helpers (pure index math + visibility filter)
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-const { uid } = await import('../../apps/web/src/core/dom.mjs');
+const { uid } = await import('../../apps/web/src/core/ui/dom.mjs');
 const { FOCUSABLE_SELECTOR, createFocusTrap, focusableWithin, nextFocusIndex } = await import(
-    '../../apps/web/src/core/overlay.mjs'
+    '../../apps/web/src/core/ui/overlay.mjs'
 );
 
 test('uid uses crypto.randomUUID when present and stays unique', () => {

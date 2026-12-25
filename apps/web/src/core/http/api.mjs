@@ -4,9 +4,9 @@ import {
     getClientState,
     setSession,
     invalidateSession,
-} from './state.mjs';
-import { empty, button } from './dom.mjs';
-import { t } from './i18n.mjs';
+} from '../state/state.mjs';
+import { empty, button } from '../ui/dom.mjs';
+import { t } from '../i18n/i18n.mjs';
 
 // S5: single base constant for every API call and app link. Derive any host
 // prefix once so the app still works when mounted under a subpath.

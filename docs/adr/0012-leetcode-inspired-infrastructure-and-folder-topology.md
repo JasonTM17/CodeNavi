@@ -138,6 +138,16 @@ mount config) and `sql/` (worker entrypoint) hold the rest. The same gate resolv
 `dockerfile:`, `COPY infra/docker/...`, container `/app/infra/docker/...` path and compose bind
 mount, so a moved asset fails the build instead of a deployment.
 
+### 9. Client shared core partitioned by browser responsibility
+
+`apps/web/src/core/` is a layered shared kernel with no flat files: `state/state.mjs` (client store),
+`i18n/{i18n.mjs,strings/game.mjs}` (locale and message catalogs), `ui/{dom,icons,overlay,skin,theme}.mjs`
+(browser rendering primitives), `http/{api,poll}.mjs` (same-origin API client and polling) and
+`interactions/{shortcuts,palette,tour}.mjs` (keyboard/command/onboarding overlays). Imports only flow
+upward (`state` ← `i18n` ← `ui` ← `http` ← `interactions`); only `state/` may reach client domain
+rules under `apps/web/src/domain/sysdesign/`. `tests/infra/folder-layout.test.mjs` pins the exact file
+groups and rejects missing or backwards imports.
+
 ## Consequences
 
 - A new judge track adds one folder under `apps/api/src/executors/<track>/` plus a thin root facade
@@ -155,5 +165,5 @@ mount, so a moved asset fails the build instead of a deployment.
 - `npm run test:sql`, `npm run content:certify`, `npm run test:sysdesign:golden`
 - `npm run test:e2e`, `npm run test:mongo`
 - `node --test tests/infra/folder-layout.test.mjs` (also part of `npm test`): platform zones,
-  judge-plane facades, nine-context shape, SQL worker Python layers, Docker service assets,
-  script groups, data-only content, compose path resolution and pinned CI
+  judge-plane facades, nine-context shape, web-core layers, SQL worker Python layers, Docker
+  service assets, script groups, data-only content, compose path resolution and pinned CI

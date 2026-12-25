@@ -1,5 +1,5 @@
-import { el, skeleton } from '../core/dom.mjs';
-import { t } from '../core/i18n.mjs';
+import { el, skeleton } from '../core/ui/dom.mjs';
+import { t } from '../core/i18n/i18n.mjs';
 import { computeEngagement } from '../domain/engagement.mjs';
 
 /**
@@ -7,7 +7,7 @@ import { computeEngagement } from '../domain/engagement.mjs';
  * one feature renders it, it is a component rather than part of a feature; the
  * numbers it displays come from `domain/engagement.mjs`.
  *
- * `core/api.mjs` touches `location` at module scope, so it is imported lazily
+ * `core/http/api.mjs` touches `location` at module scope, so it is imported lazily
  * inside `renderProfileStrip` — this module stays importable in plain Node.
  */
 
@@ -115,8 +115,8 @@ export function renderProfileStrip(container, { signal } = {}) {
 
     void (async () => {
         if (!container) return;
-        // Lazy import: core/api.mjs reads `location` at module scope.
-        const { api, clientState } = await import('../core/api.mjs');
+        // Lazy import: core/http/api.mjs reads `location` at module scope.
+        const { api, clientState } = await import('../core/http/api.mjs');
         if (disposed || controller.signal.aborted) return;
         const user = clientState.session?.user;
         if (!user) {

@@ -3,7 +3,7 @@ import {
     problemTrack,
     starGlyphs,
     filterCatalogItems,
-} from '../../core/state.mjs';
+} from '../../core/state/state.mjs';
 
 import {
     el,
@@ -15,12 +15,12 @@ import {
     pagination,
     toast,
     skeleton,
-} from '../../core/dom.mjs';
+} from '../../core/ui/dom.mjs';
 
-import { t, MODE_LABELS, RUNTIME_LABELS, errorMessage } from '../../core/i18n.mjs';
-import { icon } from '../../core/icons.mjs';
+import { t, MODE_LABELS, RUNTIME_LABELS, errorMessage } from '../../core/i18n/i18n.mjs';
+import { icon } from '../../core/ui/icons.mjs';
 
-import { api, base, clientState, guardedApi } from '../../core/api.mjs';
+import { api, base, clientState, guardedApi } from '../../core/http/api.mjs';
 
 import { fetchAllProblems, pickRandomProblem } from '../../components/problem-drawer.mjs';
 

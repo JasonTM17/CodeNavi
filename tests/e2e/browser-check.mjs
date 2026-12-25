@@ -12,7 +12,7 @@ import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createApp } from '../../apps/api/src/app.ts';
-import { customInputDraftKey, draftKey, stringifyJson } from '../../apps/web/src/core/state.mjs';
+import { customInputDraftKey, draftKey, stringifyJson } from '../../apps/web/src/core/state/state.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const artifacts = resolve(process.env.CODENAVI_UI_ARTIFACTS || resolve(root, 'artifacts/ui'));

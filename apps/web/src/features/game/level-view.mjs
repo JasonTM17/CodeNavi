@@ -1,8 +1,8 @@
-import { el, uid } from '../../core/dom.mjs';
-import { api, base } from '../../core/api.mjs';
-import { errorMessage, getLocale } from '../../core/i18n.mjs';
-import { tg } from '../../core/strings/game.mjs';
-import { starGlyphs } from '../../core/state.mjs';
+import { el, uid } from '../../core/ui/dom.mjs';
+import { api, base } from '../../core/http/api.mjs';
+import { errorMessage, getLocale } from '../../core/i18n/i18n.mjs';
+import { tg } from '../../core/i18n/strings/game.mjs';
+import { starGlyphs } from '../../core/state/state.mjs';
 import { createSysDesignWorkbench } from '../../components/sd-board.mjs';
 import { createHintPanel } from './hint-panel.mjs';
 

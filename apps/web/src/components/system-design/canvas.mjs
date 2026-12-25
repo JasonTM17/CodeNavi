@@ -1,4 +1,4 @@
-import { el, svgEl } from '../../core/dom.mjs';
+import { el, svgEl } from '../../core/ui/dom.mjs';
 import { CATALOG_BY_TYPE } from '../../domain/sysdesign/catalog.mjs';
 import { nodeMonthlyCost } from '../../domain/sysdesign/topology.mjs';
 import {

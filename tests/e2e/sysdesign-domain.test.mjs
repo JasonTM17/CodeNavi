@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
 
-import * as legacyState from '../../apps/web/src/core/state.mjs';
+import * as legacyState from '../../apps/web/src/core/state/state.mjs';
 import * as legacyDomain from '../../apps/web/src/domain/sysdesign.mjs';
 import {
     CATALOG_BY_TYPE,

@@ -8,9 +8,9 @@
 // - Modal overlays (palette, shortcut map) register themselves via setModal()
 //   so global bindings stay inert while an overlay owns the keyboard.
 // - mountShortcuts({ navigate }) is idempotent and returns { dispose }.
-import { el } from './dom.mjs';
-import { t, LOCALE_EVENT } from './i18n.mjs';
-import { createFocusTrap } from './overlay.mjs';
+import { el } from '../ui/dom.mjs';
+import { t, LOCALE_EVENT } from '../i18n/i18n.mjs';
+import { createFocusTrap } from '../ui/overlay.mjs';
 
 const bindings = [];
 const modalKinds = new Set();

@@ -45,7 +45,7 @@ apps/
       transport/                     # ApiContext contract
   web/
     src/
-      core/                          # hạ tầng trình duyệt: dom, i18n, api, state, skin
+      core/                          # hạ tầng trình duyệt: state/ i18n/ ui/ http/ interactions/
       components/
         system-design/               # workbench, canvas, inspector, palette, verdict
         pattern-studio/              # blueprint, verdict, labels (facade pattern-studio.mjs)

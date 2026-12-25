@@ -8,11 +8,11 @@
 // fixed-position overlay (anti-pattern 5): it never pushes layout, its card is
 // pointer-transparent except for its own buttons, and it never covers its
 // anchor. The anchor gets aria-describedby -> the bubble description.
-import { el, storage } from './dom.mjs';
-import { t, getLocale, LOCALE_EVENT } from './i18n.mjs';
-import { api, clientState } from './api.mjs';
+import { el, storage } from '../ui/dom.mjs';
+import { t, getLocale, LOCALE_EVENT } from '../i18n/i18n.mjs';
+import { api, clientState } from '../http/api.mjs';
 import { registerShortcut, anyModalOpen } from './shortcuts.mjs';
-import { createFocusTrap } from './overlay.mjs';
+import { createFocusTrap } from '../ui/overlay.mjs';
 
 const TOURED_KEY = 'codenavi.toured';
 const POLL_MS = 400;

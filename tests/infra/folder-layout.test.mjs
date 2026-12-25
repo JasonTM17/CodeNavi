@@ -10,7 +10,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, relative, resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '../..');
 const path = (relative) => resolve(root, relative);
@@ -37,6 +37,12 @@ const INFRASTRUCTURE_ZONES = [
     'apps/web/src/components',
     'apps/web/src/domain',
     'apps/web/src/core',
+    'apps/web/src/core/http/api.mjs',
+    'apps/web/src/core/state/state.mjs',
+    'apps/web/src/core/i18n/i18n.mjs',
+    'apps/web/src/core/i18n/strings/game.mjs',
+    'apps/web/src/core/ui/dom.mjs',
+    'apps/web/src/core/interactions/palette.mjs',
     'apps/web/src/styles',
     'apps/api/src/app.ts',
     'apps/api/src/main.ts',
@@ -109,6 +115,26 @@ const EXECUTOR_TRACKS = ['algorithm', 'pattern', 'sql', 'sysdesign'];
 const ROOT_FACADES = EXECUTOR_TRACKS.map((track) => `${track}-executor.ts`).sort();
 
 const CONTEXT_NAMES = ['audit', 'authoring', 'catalog', 'contest', 'game', 'identity', 'judging', 'leaderboard', 'submission'];
+
+const WEB_CORE_LAYOUT = {
+    state: ['state.mjs'],
+    i18n: ['i18n.mjs', 'strings/game.mjs'],
+    ui: ['dom.mjs', 'icons.mjs', 'overlay.mjs', 'skin.mjs', 'theme.mjs'],
+    http: ['api.mjs', 'poll.mjs'],
+    interactions: ['palette.mjs', 'shortcuts.mjs', 'tour.mjs'],
+};
+
+const WEB_CORE_LAYER_DEPENDENCIES = {
+    state: ['state'],
+    i18n: ['i18n'],
+    ui: ['state', 'i18n', 'ui'],
+    http: ['state', 'i18n', 'ui', 'http'],
+    interactions: ['state', 'i18n', 'ui', 'http', 'interactions'],
+};
+
+const WEB_CORE_ALLOWED_EXTERNAL = {
+    state: ['apps/web/src/domain/'],
+};
 
 const SQL_WORKER_LAYOUT = {
     '': ['__init__.py', 'cli.py'],
@@ -308,6 +334,44 @@ test('content/ stays a data bank; authoring tools live under infra/scripts/conte
     for (const tool of ['algorithms/build_catalog.py', 'sql/generate_catalog.py', 'design-patterns/build_catalog.mjs']) {
         const source = read(`infra/scripts/content/${tool}`);
         assert.ok(source.includes("content") && /problems/.test(source), `${tool} must resolve its data root under content/problems/`);
+    }
+});
+
+test('web client core is layered into state, i18n, ui, http and interactions', () => {
+    const coreRoot = 'apps/web/src/core';
+    const entries = directoryEntries(coreRoot);
+    assert.deepEqual(
+        entries.map((entry) => entry.name).sort(),
+        Object.keys(WEB_CORE_LAYOUT).sort(),
+        'apps/web/src/core root may contain only its purpose folders',
+    );
+    for (const [group, files] of Object.entries(WEB_CORE_LAYOUT)) {
+        assert.deepEqual(walkFiles(`${coreRoot}/${group}`), [...files].sort(), `apps/web/src/core/${group}/ layout drifted`);
+    }
+    for (const [group, files] of Object.entries(WEB_CORE_LAYOUT)) {
+        const allowed = WEB_CORE_LAYER_DEPENDENCIES[group];
+        for (const file of files) {
+            const relativeFile = `${group}/${file}`;
+            const source = read(`${coreRoot}/${relativeFile}`);
+            for (const match of source.matchAll(/from\s+['"](\.[^'"]+)['"]/g)) {
+                const targetAbs = resolve(root, coreRoot, dirname(relativeFile), match[1]);
+                assert.ok(existsSync(targetAbs) && statSync(targetAbs).isFile(), `${relativeFile} imports missing module ${match[1]}`);
+                const repoRelative = relative(root, targetAbs).replaceAll('\\', '/');
+                if (repoRelative.startsWith(`${coreRoot}/`)) {
+                    const targetLayer = repoRelative.slice(coreRoot.length + 1).split('/')[0];
+                    assert.ok(
+                        allowed.includes(targetLayer),
+                        `${relativeFile} imports ${targetLayer}; allowed core layers: ${allowed.join(', ')}`,
+                    );
+                } else {
+                    const externalAllowed = WEB_CORE_ALLOWED_EXTERNAL[group] ?? [];
+                    assert.ok(
+                        externalAllowed.some((prefix) => repoRelative.startsWith(prefix)),
+                        `${relativeFile} imports outside core: ${repoRelative}`,
+                    );
+                }
+            }
+        }
     }
 });
 

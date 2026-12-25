@@ -11,16 +11,16 @@ const {
     readStoredSkin,
     applySkin,
     setSkin,
-} = await import('../../apps/web/src/core/skin.mjs');
+} = await import('../../apps/web/src/core/ui/skin.mjs');
 const {
     THEME_STORAGE_KEY,
     THEMES,
     normalizeTheme,
     resolveTheme,
     applyTheme,
-} = await import('../../apps/web/src/core/theme.mjs');
-const { GAME_STRINGS, tg, gameRankLabel } = await import('../../apps/web/src/core/strings/game.mjs');
-const { setLocale } = await import('../../apps/web/src/core/i18n.mjs');
+} = await import('../../apps/web/src/core/ui/theme.mjs');
+const { GAME_STRINGS, tg, gameRankLabel } = await import('../../apps/web/src/core/i18n/strings/game.mjs');
+const { setLocale } = await import('../../apps/web/src/core/i18n/i18n.mjs');
 const { HINT_TIERS, hintWarning } = await import('../../apps/web/src/features/game/hint-panel.mjs');
 
 function fakeTarget() {

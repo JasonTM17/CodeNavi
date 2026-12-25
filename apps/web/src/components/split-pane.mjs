@@ -1,5 +1,5 @@
-import { el, storage } from '../core/dom.mjs';
-import { t } from '../core/i18n.mjs';
+import { el, storage } from '../core/ui/dom.mjs';
+import { t } from '../core/i18n/i18n.mjs';
 
 /**
  * Persisted draggable split pane (research/06 idea 2, phase 03).
