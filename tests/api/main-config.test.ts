@@ -110,10 +110,18 @@ ${result.stderr}`;
 ${output}`);
     assert.ok(!output.includes('require CODENAVI_PUBLIC_BASE_URL'), `public base url is not required outside production
 ${output}`);
-    assert.equal(result.status, null, 'process must not have exited — boot must survive config validation');
+    assert.match(output, /"event":"codenavi\.ready"/, `boot must reach the ready state before the probe deadline
+${output}`);
+    // On Windows spawnSync terminates the child (status null); on POSIX the timeout delivers
+    // SIGTERM, which main.ts handles by closing cleanly (exit 0). Both prove boot stayed alive.
     assert.ok(
-        result.error?.code === 'ETIMEDOUT' || result.signal === 'SIGTERM',
-        `process must still be running at the probe deadline (killed by the timeout), proving boot completed
+        result.status === null || result.status === 0,
+        `process must either still be running at the probe deadline or exit cleanly on SIGTERM, got status ${result.status}
+${output}`,
+    );
+    assert.ok(
+        result.error?.code === 'ETIMEDOUT' || result.signal === 'SIGTERM' || result.status === 0,
+        `process must still be running at the probe deadline (killed by the timeout) or shut down gracefully on SIGTERM
 ${output}`,
     );
 });
