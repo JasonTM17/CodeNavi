@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { CATALOG_BY_TYPE } from '../../apps/web/src/domain/sysdesign/catalog.mjs';
 import {
     estimateRagReadiness,
+    recommendRagActions,
     requiredTokensPerReq,
     RAG_DEFAULT_TOKENS_PER_REQ,
     RAG_FRONTIER_USD_PER_1M_TOKENS,
@@ -314,4 +315,438 @@ test('non-AI specs and empty inputs return gracefully with empty checks', () => 
     assert.equal(aiTopologyOnly.metrics.requiredTokensPerReq, 1500);
     assert.ok(aiTopologyOnly.checks.length > 0);
     assert.equal(checkOf(aiTopologyOnly, 'context_cap').ok, true);
+});
+
+const recommend = (overrides = {}) =>
+    recommendRagActions({
+        record: { verdict: 'WA', reasonCode: 'SLA_LATENCY_EXCEEDED' },
+        preview: { sloMet: false, waves: [{ passed: false, reasonCode: 'SLA_LATENCY_EXCEEDED' }] },
+        topology: readyTopology(),
+        waves: RAG_WAVES,
+        allowedComponents: ALLOWED_AI,
+        sla: { goldBudgetUsd: 550, silverBudgetUsd: 620, hardBudgetUsd: 700 },
+        catalog: CATALOG_BY_TYPE,
+        ...overrides,
+    });
+
+const actionOf = (actions, key) => {
+    const found = actions.find((action) => action.key === key);
+    assert.ok(found, `missing action ${key} in ${actions.map((action) => action.key).join(', ')}`);
+    return found;
+};
+
+test('recommendRagActions is graceful with missing inputs and returns [] for 3-star success', () => {
+    assert.deepEqual(recommendRagActions(), []);
+    assert.deepEqual(recommendRagActions({}), []);
+    assert.deepEqual(
+        recommendRagActions({
+            record: { verdict: 'WA', reasonCode: 'VECTOR_INDEX_MISSING' },
+            preview: { sloMet: false, waves: [{ passed: false, reasonCode: 'VECTOR_INDEX_MISSING' }] },
+            topology: null,
+        }),
+        [],
+    );
+    assert.deepEqual(recommendRagActions({ topology: readyTopology() }), []);
+
+    const stars3 = recommend({
+        record: { verdict: 'AC', reasonCode: 'SLO_AND_BUDGET_MET', stars: 3 },
+        preview: {
+            stars: 3,
+            sloMet: true,
+            monthlyCostUsd: 529,
+            waves: [{ passed: true, reasonCode: 'SLO_MET' }],
+        },
+    });
+    assert.deepEqual(stars3, [], '3-star success needs no optimization suggestions');
+});
+
+test('recommendRagActions recommends adding or wiring vector_db and llm_router', () => {
+    const missingVector = readyTopology();
+    missingVector.nodes = missingVector.nodes.filter((node) => node.type !== 'vector_db');
+    missingVector.edges = missingVector.edges.filter((edge) => edge.to !== 'vec');
+    const addVector = recommend({
+        topology: missingVector,
+        record: { verdict: 'WA', reasonCode: 'VECTOR_INDEX_MISSING' },
+        preview: { sloMet: false, waves: [{ passed: false, reasonCode: 'VECTOR_INDEX_MISSING' }] },
+    });
+    const addVectorAction = actionOf(addVector, 'add_vector_db');
+    assert.equal(addVectorAction.kind, 'component');
+    assert.deepEqual(addVectorAction.target, { type: 'component', value: 'vector_db' });
+    assert.match(addVectorAction.detail.en, /vector_db/);
+    assert.match(addVectorAction.detail.en, /wire.*app_server/i);
+    assert.doesNotMatch(addVectorAction.title.en, /VECTOR_INDEX_MISSING/);
+
+    const unreachableVector = readyTopology();
+    unreachableVector.edges = unreachableVector.edges.filter((edge) => edge.to !== 'vec');
+    const wireVector = recommend({
+        topology: unreachableVector,
+        record: { verdict: 'WA', reasonCode: 'VECTOR_INDEX_MISSING' },
+        preview: { sloMet: false, waves: [{ passed: false, reasonCode: 'VECTOR_INDEX_MISSING' }] },
+    });
+    const wireVectorAction = actionOf(wireVector, 'wire_vector_db');
+    assert.equal(wireVectorAction.kind, 'wiring');
+    assert.equal(wireVectorAction.target.type, 'link');
+    assert.equal(wireVectorAction.target.value, 'app->vec');
+    assert.match(wireVectorAction.detail.en, /exists but is not reachable/i);
+    assert.match(wireVectorAction.detail.en, /vec/);
+
+    const missingRouter = readyTopology();
+    missingRouter.nodes = missingRouter.nodes.filter((node) => node.type !== 'llm_router');
+    missingRouter.edges = missingRouter.edges.filter((edge) => edge.to !== 'llm');
+    const addRouter = recommend({
+        topology: missingRouter,
+        record: { verdict: 'WA', reasonCode: 'LLM_ROUTER_MISSING' },
+        preview: { sloMet: false, waves: [{ passed: false, reasonCode: 'LLM_ROUTER_MISSING' }] },
+    });
+    assert.equal(actionOf(addRouter, 'add_llm_router').kind, 'component');
+
+    const unreachableRouter = readyTopology();
+    unreachableRouter.edges = unreachableRouter.edges.filter((edge) => edge.to !== 'llm');
+    const wireRouter = recommend({
+        topology: unreachableRouter,
+        record: { verdict: 'WA', reasonCode: 'LLM_ROUTER_MISSING' },
+        preview: { sloMet: false, waves: [{ passed: false, reasonCode: 'LLM_ROUTER_MISSING' }] },
+    });
+    const wireRouterAction = actionOf(wireRouter, 'wire_llm_router');
+    assert.equal(wireRouterAction.target.value, 'app->llm');
+    assert.match(wireRouterAction.detail.en, /not reachable/i);
+});
+
+test('recommendRagActions context truncation shows configured cap and required tokens', () => {
+    const actions = recommend({
+        topology: readyTopology({ maxTokensPerReq: 800 }),
+        record: { verdict: 'WA', reasonCode: 'CONTEXT_BUDGET_TRUNCATED' },
+        preview: { sloMet: false, waves: [{ passed: false, reasonCode: 'CONTEXT_BUDGET_TRUNCATED' }] },
+    });
+    const action = actionOf(actions, 'raise_context_cap');
+    assert.equal(action.kind, 'config');
+    assert.deepEqual(action.target, { type: 'config', value: 'maxTokensPerReq' });
+    assert.match(action.title.en, /1,200/);
+    assert.match(action.detail.en, /800/);
+    assert.match(action.detail.en, /1,200/);
+    assert.match(action.detail.vi, /800/);
+    assert.match(action.detail.vi, /1,200/);
+    assert.match(action.detail.en, /maxTokensPerReq/);
+    assert.doesNotMatch(action.title.en, /CONTEXT_BUDGET_TRUNCATED/);
+});
+
+test('recommendRagActions token budget orders cache, tiered routing, and reports the Gold gap', () => {
+    const actions = recommend({
+        topology: readyTopology({ semanticCache: false, tieredRouting: false }),
+        waves: [{ ...RAG_WAVES[0], botRatio: 0.1 }],
+        record: { verdict: 'WA', reasonCode: 'TOKEN_BUDGET_BLOWOUT' },
+        preview: {
+            sloMet: false,
+            monthlyCostUsd: 720,
+            waves: [{ passed: false, reasonCode: 'TOKEN_BUDGET_BLOWOUT' }],
+        },
+    });
+    assert.deepEqual(
+        actions.map((action) => action.key),
+        ['enable_semantic_cache', 'enable_tiered_routing'],
+    );
+    const semantic = actions[0];
+    assert.equal(semantic.kind, 'config');
+    assert.deepEqual(semantic.target, { type: 'config', value: 'semanticCache' });
+    assert.match(semantic.detail.en, /52%/);
+    assert.match(semantic.detail.en, /\$45/);
+    assert.match(semantic.detail.en, /\$170 over Gold/);
+    const tiered = actions[1];
+    assert.deepEqual(tiered.target, { type: 'config', value: 'tieredRouting' });
+    assert.match(tiered.detail.en, /\$0\.95\/1M/);
+    assert.match(tiered.detail.en, /×0\.68/);
+    assert.match(tiered.detail.en, /×0\.70/);
+    assert.match(tiered.detail.en, /\$170 over Gold/);
+    assert.ok(actions.every((action) => action.priority === 2));
+
+    const noRedis = readyTopology({ semanticCache: false, tieredRouting: false });
+    noRedis.nodes = noRedis.nodes.filter((node) => node.type !== 'redis_cache');
+    noRedis.edges = noRedis.edges.filter((edge) => edge.to !== 'cache');
+    const addCache = recommend({
+        topology: noRedis,
+        record: { verdict: 'WA', reasonCode: 'BUDGET_EXCEEDED' },
+        preview: { sloMet: false, monthlyCostUsd: 720, waves: [{ passed: false, reasonCode: 'BUDGET_EXCEEDED' }] },
+    });
+    assert.equal(actionOf(addCache, 'add_semantic_cache').target.value, 'redis_cache');
+
+    const withWafAllowed = recommend({
+        topology: readyTopology({ semanticCache: false, tieredRouting: false }),
+        waves: [{ ...RAG_WAVES[0], botRatio: 0.1 }],
+        allowedComponents: [...ALLOWED_AI, 'guardrail_waf'],
+        record: { verdict: 'WA', reasonCode: 'TOKEN_BUDGET_BLOWOUT' },
+        preview: { sloMet: false, monthlyCostUsd: 720, waves: [{ passed: false, reasonCode: 'TOKEN_BUDGET_BLOWOUT' }] },
+    });
+    const waf = actionOf(withWafAllowed, 'add_guardrail_waf');
+    assert.match(waf.detail.en, /botBlockRatio/);
+    assert.match(waf.detail.en, /10%/);
+});
+
+test('recommendRagActions reduces oversized llm_router replicas and tiers from readiness headroom', () => {
+    const oversized = recommend({
+        topology: readyTopology({ routerReplicas: 4 }),
+        record: { verdict: 'WA', reasonCode: 'BUDGET_EXCEEDED' },
+        preview: { sloMet: false, monthlyCostUsd: 720, waves: [{ passed: false, reasonCode: 'BUDGET_EXCEEDED' }] },
+    });
+    const reduce = actionOf(oversized, 'reduce_llm_replicas');
+    assert.equal(reduce.kind, 'scale');
+    assert.equal(reduce.target.type, 'node');
+    assert.equal(reduce.target.value, 'llm');
+    assert.match(reduce.detail.en, /4 replicas/);
+    assert.match(reduce.detail.en, /Reduce to 1 replicas/);
+
+    const highTier = recommend({
+        topology: readyTopology({ routerTier: 't2_standard' }),
+        record: { verdict: 'WA', reasonCode: 'BUDGET_EXCEEDED' },
+        preview: { sloMet: false, monthlyCostUsd: 720, waves: [{ passed: false, reasonCode: 'BUDGET_EXCEEDED' }] },
+    });
+    const lowerTier = actionOf(highTier, 'reduce_llm_tier_llm');
+    assert.match(lowerTier.title.en, /t2_standard.*t1_starter/);
+    assert.match(lowerTier.detail.en, /\$55\/mo/);
+});
+
+test('recommendRagActions token saturation shows demand vs capacity and replica estimate', () => {
+    const overloadWaves = [{ id: 'flood', visibility: 'public', rps: 1000, aiRatio: 0.85, avgTokensPerReq: 1200 }];
+    const actions = recommend({
+        topology: readyTopology(),
+        waves: overloadWaves,
+        record: { verdict: 'WA', reasonCode: 'TOKEN_CAPACITY_SATURATED' },
+        preview: { sloMet: false, waves: [{ passed: false, reasonCode: 'TOKEN_CAPACITY_SATURATED' }] },
+    });
+    const scale = actionOf(actions, 'scale_llm_router');
+    assert.equal(scale.kind, 'scale');
+    assert.equal(scale.target.type, 'node');
+    assert.equal(scale.target.value, 'llm');
+    assert.match(scale.title.en, /\+1 replica/);
+    assert.match(scale.detail.en, /342,720/);
+    assert.match(scale.detail.en, /250,000/);
+    assert.match(scale.detail.en, /137%/);
+    assert.match(scale.detail.en, /currently 1 replica/);
+    assert.match(scale.detail.en, /total 2/);
+
+    const withMissingLevers = recommend({
+        topology: readyTopology({ semanticCache: false, tieredRouting: false }),
+        waves: overloadWaves,
+        record: { verdict: 'WA', reasonCode: 'TOKEN_CAPACITY_SATURATED' },
+        preview: { sloMet: false, waves: [{ passed: false, reasonCode: 'TOKEN_CAPACITY_SATURATED' }] },
+    });
+    assert.ok(withMissingLevers.some((action) => action.key === 'enable_semantic_cache'));
+    assert.ok(withMissingLevers.some((action) => action.key === 'enable_tiered_routing'));
+    assert.ok(withMissingLevers.some((action) => action.key === 'scale_llm_router'));
+});
+
+test('recommendRagActions lists single-replica and non-standby failover targets', () => {
+    const actions = recommend({
+        record: { verdict: 'WA', reasonCode: 'SPOF_DURING_FAILOVER' },
+        preview: { sloMet: false, waves: [{ passed: false, reasonCode: 'SPOF_DURING_FAILOVER' }] },
+    });
+    const spof = actionOf(actions, 'spof_resilience');
+    assert.equal(spof.kind, 'resilience');
+    assert.equal(spof.target.type, 'node');
+    assert.match(spof.detail.en, /app \(app_server, 1 replica\)/);
+    assert.match(spof.detail.en, /cache \(redis_cache, 1 replica\)/);
+    assert.match(spof.detail.en, /vec \(vector_db, 1 replica\)/);
+    assert.match(spof.detail.en, /llm \(llm_router, 1 replica\)/);
+    assert.match(spof.detail.en, /standbyMultiAz/);
+
+    const protectedTopology = readyTopology();
+    protectedTopology.nodes.find((node) => node.id === 'app').replicas = 2;
+    protectedTopology.nodes.find((node) => node.id === 'cache').config.standbyMultiAz = true;
+    const filtered = recommend({
+        topology: protectedTopology,
+        record: { verdict: 'WA', reasonCode: 'SPOF_DURING_FAILOVER' },
+        preview: { sloMet: false, waves: [{ passed: false, reasonCode: 'SPOF_DURING_FAILOVER' }] },
+    });
+    const filteredDetail = actionOf(filtered, 'spof_resilience').detail.en;
+    assert.doesNotMatch(filteredDetail, /\bapp \(/);
+    assert.doesNotMatch(filteredDetail, /\bcache \(/);
+    assert.match(filteredDetail, /\bvec \(/);
+});
+
+test('recommendRagActions covers stampede, connection pool, bot flood, and SLA overload', () => {
+    const stampede = recommend({
+        record: { verdict: 'WA', reasonCode: 'CACHE_STAMPEDE_OVERLOAD' },
+        preview: { sloMet: false, waves: [{ passed: false, reasonCode: 'CACHE_STAMPEDE_OVERLOAD' }] },
+    });
+    const lock = actionOf(stampede, 'enable_singleflight_lock');
+    assert.equal(lock.kind, 'config');
+    assert.deepEqual(lock.target, { type: 'config', value: 'singleflightLock' });
+    assert.match(lock.detail.en, /singleflightLock/);
+    assert.match(lock.detail.en, /cache/);
+
+    const poolTopology = readyTopology();
+    poolTopology.nodes.find((node) => node.id === 'app').config = { dbPoolSize: 40 };
+    const conn = recommend({
+        topology: poolTopology,
+        record: { verdict: 'WA', reasonCode: 'CONN_POOL_EXHAUSTED' },
+        preview: { sloMet: false, waves: [{ passed: false, reasonCode: 'CONN_POOL_EXHAUSTED' }] },
+    });
+    const pooler = actionOf(conn, 'add_pgbouncer_pooler');
+    assert.equal(pooler.kind, 'component');
+    assert.equal(pooler.target.value, 'pgbouncer_pooler');
+    assert.match(pooler.detail.en, /pgbouncer_pooler/);
+    assert.match(pooler.detail.en, /dbPoolSize/);
+    assert.match(pooler.detail.en, /40/);
+
+    const poolerTopology = readyTopology();
+    poolerTopology.nodes.find((node) => node.id === 'app').config = { dbPoolSize: 40 };
+    poolerTopology.nodes.push({ id: 'pgb', type: 'pgbouncer_pooler', tier: 't1_starter', replicas: 1 });
+    poolerTopology.edges.push({ from: 'app', to: 'pgb' });
+    const pooled = recommend({
+        topology: poolerTopology,
+        record: { verdict: 'WA', reasonCode: 'CONN_POOL_EXHAUSTED' },
+        preview: { sloMet: false, waves: [{ passed: false, reasonCode: 'CONN_POOL_EXHAUSTED' }] },
+    });
+    assert.match(actionOf(pooled, 'lower_db_pool_size').detail.en, /40/);
+
+    const botWaves = [{ ...RAG_WAVES[0], botRatio: 0.1 }];
+    const botAllowed = [...ALLOWED_AI, 'guardrail_waf'];
+    const botFlood = recommend({
+        waves: botWaves,
+        allowedComponents: botAllowed,
+        record: { verdict: 'WA', reasonCode: 'BOT_FLOOD_UNMITIGATED' },
+        preview: { sloMet: false, waves: [{ passed: false, reasonCode: 'BOT_FLOOD_UNMITIGATED' }] },
+    });
+    const addWaf = actionOf(botFlood, 'add_guardrail_waf');
+    assert.equal(addWaf.kind, 'guardrail');
+    assert.match(addWaf.detail.en, /guardrail_waf/);
+    assert.match(addWaf.detail.en, /botBlockRatio 0\.95/);
+    assert.match(addWaf.detail.en, /10%/);
+
+    const lowWafTopology = readyTopology();
+    lowWafTopology.nodes.push({
+        id: 'waf',
+        type: 'guardrail_waf',
+        tier: 't1_starter',
+        replicas: 1,
+        config: { botBlockRatio: 0.8 },
+    });
+    lowWafTopology.edges.push({ from: 'ingress', to: 'waf' });
+    const tuneBot = recommend({
+        topology: lowWafTopology,
+        waves: botWaves,
+        allowedComponents: botAllowed,
+        record: { verdict: 'WA', reasonCode: 'BOT_FLOOD_UNMITIGATED' },
+        preview: { sloMet: false, waves: [{ passed: false, reasonCode: 'BOT_FLOOD_UNMITIGATED' }] },
+    });
+    const tune = actionOf(tuneBot, 'tune_bot_block_ratio');
+    assert.equal(tune.kind, 'config');
+    assert.equal(tune.target.value, 'botBlockRatio');
+    assert.match(tune.detail.en, /0\.80/);
+    assert.match(tune.detail.en, /0\.95/);
+
+    const sla = recommend({
+        record: { verdict: 'WA', reasonCode: 'SLA_LATENCY_EXCEEDED' },
+        preview: {
+            sloMet: false,
+            bottleneckNodeId: 'llm',
+            nodeLoad: [
+                {
+                    nodeId: 'llm',
+                    type: 'llm_router',
+                    tier: 't1_starter',
+                    peakRps: 300,
+                    capacityRps: 220,
+                    peakUtilization: 1.36,
+                    droppedRpsTotal: 80,
+                    overloaded: true,
+                },
+            ],
+            waves: [{ passed: false, reasonCode: 'SLA_LATENCY_EXCEEDED' }],
+        },
+    });
+    const overload = actionOf(sla, 'overload_llm');
+    assert.equal(overload.kind, 'scale');
+    assert.deepEqual(overload.target, { type: 'node', value: 'llm' });
+    assert.match(overload.detail.en, /300\/220 RPS/);
+    assert.match(overload.detail.en, /136%/);
+    assert.match(overload.detail.en, /dropped 80 RPS/);
+    assert.doesNotMatch(overload.title.en, /SLA_LATENCY_EXCEEDED/);
+});
+
+test('recommendRagActions gives 2-star success cost reductions with the actual gap', () => {
+    const actions = recommend({
+        topology: readyTopology({ semanticCache: false, tieredRouting: false, routerTier: 't2_standard' }),
+        record: { verdict: 'AC', reasonCode: 'SLO_AND_BUDGET_MET', stars: 2 },
+        preview: {
+            stars: 2,
+            sloMet: true,
+            monthlyCostUsd: 600,
+            waves: [{ passed: true, reasonCode: 'SLO_MET' }],
+        },
+        sla: { goldBudgetUsd: 550, silverBudgetUsd: 620, hardBudgetUsd: 700 },
+    });
+    assert.deepEqual(
+        actions.map((action) => action.key),
+        ['enable_semantic_cache', 'enable_tiered_routing', 'reduce_llm_tier_llm'],
+    );
+    assert.ok(actions.every((action) => action.priority === 3));
+    assert.ok(actions.every((action) => /\$50 over Gold/.test(action.detail.en)));
+
+    const tinySpend = recommend({
+        topology: readyTopology(),
+        record: { verdict: 'AC', reasonCode: 'SLO_AND_BUDGET_MET', stars: 2 },
+        preview: {
+            stars: 2,
+            sloMet: true,
+            monthlyCostUsd: 195,
+            waves: [{ passed: true, reasonCode: 'SLO_MET' }],
+        },
+        sla: { goldBudgetUsd: 150, silverBudgetUsd: 250, hardBudgetUsd: 300 },
+    });
+    const removeCache = actionOf(tinySpend, 'remove_semantic_cache');
+    assert.equal(removeCache.kind, 'cost');
+    assert.match(removeCache.detail.en, /semanticCache/);
+    assert.match(removeCache.detail.en, /\$45 over Gold/);
+    assert.match(removeCache.detail.en, /net saving/);
+});
+
+test('recommendRagActions deduplicates, orders by priority, caps output, and never mutates inputs', () => {
+    const topology = readyTopology({ semanticCache: false, tieredRouting: false, maxTokensPerReq: 800, routerReplicas: 4 });
+    topology.nodes.find((node) => node.id === 'cache').config = { semanticCache: false };
+    const waves = [{ ...RAG_WAVES[0], botRatio: 0.2 }];
+    const beforeTopology = JSON.stringify(topology);
+    const beforeWaves = JSON.stringify(waves);
+    const actions = recommend({
+        topology,
+        waves,
+        allowedComponents: [...ALLOWED_AI, 'guardrail_waf'],
+        record: { verdict: 'WA', reasonCode: 'TOKEN_BUDGET_BLOWOUT' },
+        preview: {
+            sloMet: false,
+            monthlyCostUsd: 900,
+            bottleneckNodeId: 'llm',
+            nodeLoad: [
+                {
+                    nodeId: 'llm',
+                    type: 'llm_router',
+                    peakRps: 420,
+                    capacityRps: 220,
+                    peakUtilization: 1.9,
+                    droppedRpsTotal: 120,
+                    overloaded: true,
+                },
+            ],
+            waves: [
+                { passed: false, reasonCode: 'CONTEXT_BUDGET_TRUNCATED' },
+                { passed: false, reasonCode: 'TOKEN_BUDGET_BLOWOUT' },
+                { passed: false, reasonCode: 'SLA_LATENCY_EXCEEDED' },
+            ],
+        },
+    });
+    assert.ok(actions.length > 0 && actions.length <= 6);
+    assert.equal(new Set(actions.map((action) => action.key)).size, actions.length);
+    const priorities = actions.map((action) => action.priority);
+    assert.deepEqual(priorities, [...priorities].sort((a, b) => a - b));
+    assert.equal(priorities[0], 1);
+    for (const action of actions) {
+        assert.ok(action.title.vi && action.title.en, `${action.key} has localized title`);
+        assert.ok(action.detail.vi && action.detail.en, `${action.key} has localized detail`);
+        assert.doesNotMatch(action.title.en, /^[A-Z0-9_]+$/);
+    }
+    assert.equal(actionOf(actions, 'raise_context_cap').priority, 1);
+    const semantic = actionOf(actions, 'enable_semantic_cache');
+    assert.equal(semantic.priority, 2);
+    assert.match(semantic.detail.en, /\$350 over Gold/);
+    assert.equal(JSON.stringify(topology), beforeTopology, 'topology must not be mutated');
+    assert.equal(JSON.stringify(waves), beforeWaves, 'waves must not be mutated');
 });

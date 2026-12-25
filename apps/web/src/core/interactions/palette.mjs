@@ -8,6 +8,7 @@
 import { el, storage, toast } from '../ui/dom.mjs';
 import { t, getLocale, setLocale, MODE_LABELS, LOCALE_EVENT, errorMessage } from '../i18n/i18n.mjs';
 import { fetchAllProblems } from '../http/catalog-cache.mjs';
+import { recommendNextProblem } from '../../domain/recommendations.mjs';
 import { registerShortcut, setModal, anyModalOpen, isEditableTarget } from './shortcuts.mjs';
 import { createFocusTrap, setBackgroundInert, lockBackgroundScroll } from '../ui/overlay.mjs';
 
@@ -108,6 +109,31 @@ function buildStaticCommands({ navigate, toggleTheme }) {
     for (const [path, label, keywords] of navs) {
         cmds.push({ kind: 'nav', id: `nav-${path || 'practice'}`, label, keywords, run: () => navigate(path) });
     }
+    cmds.push({
+        kind: 'action',
+        id: 'recommended-problem',
+        label: t('Mở bài tập được đề xuất', 'Open recommended problem'),
+        keywords: 'recommend suggestion đề xuất gợi ý next tiếp theo',
+        run: async () => {
+            try {
+                let currentProblemId = null;
+                if (typeof location !== 'undefined') {
+                    const match = /\/problems\/(\d+)/.exec(location.pathname || '');
+                    if (match) currentProblemId = Number(match[1]);
+                }
+                const items = await fetchAllProblems();
+                const rec = recommendNextProblem(items, currentProblemId);
+                if (rec && rec.problemId !== undefined && rec.problemId !== null) {
+                    recordRecent(rec.problemId, rec.title);
+                    navigate(`problems/${rec.problemId}`);
+                } else {
+                    toast(t('Chưa có đề xuất mới.', 'No new recommendation yet.'));
+                }
+            } catch (e) {
+                toast(errorMessage(e), { kind: 'error' });
+            }
+        },
+    });
     cmds.push({
         kind: 'action',
         id: 'random-problem',

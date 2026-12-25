@@ -17,7 +17,7 @@ import {
     skeleton,
 } from '../../core/ui/dom.mjs';
 
-import { t, MODE_LABELS, RUNTIME_LABELS, errorMessage } from '../../core/i18n/i18n.mjs';
+import { t, getLocale, MODE_LABELS, RUNTIME_LABELS, errorMessage } from '../../core/i18n/i18n.mjs';
 import { icon } from '../../core/ui/icons.mjs';
 
 import { base, clientState, guardedApi } from '../../core/http/api.mjs';
@@ -28,6 +28,7 @@ import {
 } from '../../core/http/catalog-cache.mjs';
 
 import { pickRandomProblem } from '../../components/problem-drawer.mjs';
+import { recommendProblems } from '../../domain/recommendations.mjs';
 
 // Idea 15: search input is debounced before it triggers a reload.
 const SEARCH_DEBOUNCE_MS = 250;
@@ -265,6 +266,20 @@ export async function renderCatalogView(main, ctx) {
         },
     }, [icon('shuffle', { size: 14 }), el('span', { text: t('Chọn ngẫu nhiên', 'Pick one') })]);
     const activeFiltersBar = el('div', { class: 'cn-active-filters', hidden: true });
+    const recTitle = el('h2', { id: 'cn-rec-title', class: 'cn-rec-heading' });
+    const recSub = el('p', { class: 'cn-rec-sub' });
+    const recList = el('div', { class: 'cn-rec-list' });
+    const recSection = el(
+        'section',
+        { class: 'cn-rec-section', 'aria-labelledby': 'cn-rec-title', hidden: true },
+        [
+            el('div', { class: 'cn-rec-head' }, [
+                el('span', { class: 'cn-rec-icon', 'aria-hidden': 'true' }, [icon('flame', { size: 16 })]),
+                el('div', { class: 'cn-rec-heading-wrap' }, [recTitle, recSub]),
+            ]),
+            recList,
+        ],
+    );
     const content = el('section');
     const writeCatalogUrl = (push) => {
         const qs = query.toString();
@@ -318,7 +333,72 @@ export async function renderCatalogView(main, ctx) {
         role: 'tabpanel',
         'aria-labelledby': `cn-catalog-tab-${activeTrack || 'all'}`,
     });
-    content.append(kpiStrip, trackTabs, form, activeFiltersBar, results);
+    content.append(kpiStrip, trackTabs, recSection, form, activeFiltersBar, results);
+
+    function recReasonText(rec) {
+        const reason = rec?.reason;
+        if (reason && typeof reason === 'object') {
+            const locale = getLocale();
+            return reason[locale] || reason.vi || reason.en || String(rec?.reasonKey || '');
+        }
+        return String(reason || rec?.reasonKey || '');
+    }
+
+    function renderRecommendations() {
+        if (!catalogSnapshotLoaded || !catalogSnapshot.length) {
+            recList.replaceChildren();
+            recSection.hidden = true;
+            return;
+        }
+        let recs = [];
+        try {
+            recs = recommendProblems(catalogSnapshot, { limit: 3, currentProblemId: null }) || [];
+        } catch {
+            recs = [];
+        }
+        if (!Array.isArray(recs) || !recs.length) {
+            recList.replaceChildren();
+            recSection.hidden = true;
+            return;
+        }
+        recTitle.textContent = t('Đề xuất cho bạn', 'Recommended for you');
+        recSub.textContent = t(
+            'Dựa trên tiến độ, bookmark và các bài bạn đang làm dở.',
+            'Based on your progress, bookmarks and in-progress problems.',
+        );
+        const cards = recs.map((rec) => {
+            const problemId = rec?.problemId;
+            if (problemId == null) return null;
+            const modeLabel = MODE_LABELS[rec.mode] || rec.mode || '';
+            return el(
+                'a',
+                {
+                    class: 'cn-rec-card',
+                    'data-rec-problem': String(problemId),
+                    href: `${base}/problems/${problemId}`,
+                },
+                [
+                    el('div', { class: 'cn-rec-card-top' }, [
+                        difficulty(rec.difficulty),
+                        modeLabel ? el('span', { class: 'cn-rec-mode', text: modeLabel }) : null,
+                        el('span', { class: 'cn-rec-arrow', 'aria-hidden': 'true' }, [
+                            icon('chevronRight', { size: 16 }),
+                        ]),
+                    ]),
+                    el('span', { class: 'cn-rec-title', text: `${problemId}. ${rec.title ?? ''}` }),
+                    el('span', { class: 'cn-rec-reason', text: recReasonText(rec) }),
+                ],
+            );
+        });
+        const valid = cards.filter(Boolean);
+        if (!valid.length) {
+            recList.replaceChildren();
+            recSection.hidden = true;
+            return;
+        }
+        recList.replaceChildren(...valid);
+        recSection.hidden = false;
+    }
 
     function renderDifficultyProgress(sourceItems) {
         const scoped = activeTrack
@@ -586,6 +666,7 @@ export async function renderCatalogView(main, ctx) {
             catalogSnapshotLoaded = false;
             snapshotVersion = -1;
             catalogSnapshot = [];
+            renderRecommendations();
         }
     }
 
@@ -604,6 +685,7 @@ export async function renderCatalogView(main, ctx) {
                 if (getCatalogVersion() !== startVersion) {
                     catalogSnapshotLoaded = false;
                     snapshotVersion = -1;
+                    renderRecommendations();
                     return requestSnapshot();
                 }
                 for (const item of all) {
@@ -613,6 +695,7 @@ export async function renderCatalogView(main, ctx) {
                 catalogSnapshot = all;
                 catalogSnapshotLoaded = true;
                 snapshotVersion = startVersion;
+                if (routeActive()) renderRecommendations();
                 if (lastData) {
                     const scope = filterSnapshotItems(all);
                     renderKpis(scope, scope.length, { complete: true });
@@ -797,6 +880,7 @@ export async function renderCatalogView(main, ctx) {
                             p.bookmarked = prev;
                             setSnapshotBookmark(p.problemId, prev);
                             updateCatalogItem(p.problemId, { bookmarked: prev });
+                            if (routeActive()) renderRecommendations();
                             bookmarkBusy = false;
                             return;
                         }
@@ -804,6 +888,7 @@ export async function renderCatalogView(main, ctx) {
                         p.bookmarked = confirmed;
                         setSnapshotBookmark(p.problemId, confirmed);
                         updateCatalogItem(p.problemId, { bookmarked: confirmed });
+                        renderRecommendations();
                         bookmarkBusy = false;
                         paintBookmark(confirmed);
                         toast(
@@ -816,6 +901,7 @@ export async function renderCatalogView(main, ctx) {
                         p.bookmarked = prev;
                         setSnapshotBookmark(p.problemId, prev);
                         updateCatalogItem(p.problemId, { bookmarked: prev });
+                        renderRecommendations();
                         bookmarkBusy = false;
                         paintBookmark(prev);
                         if (routeActive()) toast(errorMessage(err), { kind: 'error' });

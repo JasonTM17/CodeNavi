@@ -553,6 +553,37 @@ try {
         await catalog.close();
     });
 
+    await check('catalog "Recommended for you" shows explainable distinct cards and navigates to the chosen problem', async () => {
+        const page = await openPage(desktop, '');
+        try {
+            await page.locator('.cn-table tbody tr').first().waitFor();
+            const section = page.locator('.cn-rec-section:not([hidden])');
+            await section.waitFor();
+            assert.equal(await section.getAttribute('aria-labelledby'), 'cn-rec-title');
+            assert.equal(await page.locator('#cn-rec-title').textContent(), 'Đề xuất cho bạn');
+            assert.ok(((await page.locator('.cn-rec-sub').textContent()) || '').length > 10);
+            const cards = section.locator('.cn-rec-card');
+            const count = await cards.count();
+            assert.ok(count >= 1 && count <= 3, `expected 1..3 recommendation cards, got ${count}`);
+            const ids = await cards.evaluateAll((nodes) => nodes.map((n) => n.getAttribute('data-rec-problem')));
+            assert.equal(new Set(ids).size, ids.length, 'recommendation cards must be distinct problems');
+            for (let i = 0; i < count; i += 1) {
+                const card = cards.nth(i);
+                const id = await card.getAttribute('data-rec-problem');
+                assert.equal(await card.getAttribute('href'), `${base}/problems/${id}`);
+                assert.equal(await card.locator('.cn-rec-arrow').getAttribute('aria-hidden'), 'true');
+                assert.match(await card.locator('.cn-rec-title').textContent(), new RegExp(`^${id}\\. `));
+                assert.ok(((await card.locator('.cn-rec-reason').textContent()) || '').trim().length > 5);
+            }
+            await noOverflow(page);
+            await cards.first().click();
+            await page.waitForURL(new RegExp(`/codenavi/problems/${ids[0]}$`));
+            await page.locator('.cn-workspace').waitFor();
+        } finally {
+            await page.close().catch(() => {});
+        }
+    });
+
     await check('catalog uses one shared bounded snapshot; filter/sort/pagination/track tabs issue no extra /problems requests', async () => {
         const page = await desktop.newPage();
         observePage(page);
@@ -1650,13 +1681,20 @@ try {
             assert.equal(await ragPanel.locator('.cn-sd-rag-check[data-check="tiered_routing"]').evaluate((n) => n.classList.contains('warn')), true);
             assert.match(await ragPanel.locator('.cn-sd-rag-metrics').textContent(), /153 RPS/);
 
-            // Quick-add inserts the missing AI component; it stays a warning until wired.
+            // Quick-add inserts and auto-wires the missing AI component from app_server.
             await ragPanel.locator('[data-rag-add="vector_db"]').click();
             await page.locator('.cn-sd-node[data-node-type="vector_db"]').waitFor();
-            assert.match(
-                await ragPanel.locator('.cn-sd-rag-check[data-check="vector_db"]').textContent(),
-                /chưa nối|not reachable/,
-                'quick-added node tells the learner to wire it from app_server',
+            assert.equal(
+                await ragPanel.locator('.cn-sd-rag-check[data-check="vector_db"]').evaluate((n) => n.classList.contains('ok')),
+                true,
+                'quick-added vector_db is auto-wired and satisfies readiness',
+            );
+            await ragPanel.locator('[data-rag-add="redis_cache"]').click();
+            await page.locator('.cn-sd-node[data-node-type="redis_cache"]').waitFor();
+            assert.equal(
+                await ragPanel.locator('.cn-sd-rag-check[data-check="semantic_cache"]').evaluate((n) => n.classList.contains('ok')),
+                true,
+                'quick-added Redis starts with semanticCache enabled and wired',
             );
 
             // Context cap lower than the 1,200-token RAG wave is rejected, not priced as a discount.
@@ -1716,6 +1754,15 @@ try {
             const world3 = page.locator('.cn-game-world[data-world-id="world-3-chaos"]');
             assert.match(await world3.locator('.cn-game-world-title').textContent(), /Chaos/);
             assert.doesNotMatch(await world4.textContent(), /agent-loop-cost/, 'raw topic slugs are localized on cards');
+            const upNext = page.locator('.cn-game-next-rec');
+            await upNext.waitFor();
+            assert.equal(await upNext.getAttribute('role'), 'region');
+            const upNextId = await upNext.getAttribute('data-level-id');
+            assert.match(upNextId || '', /^\d+$/);
+            assert.equal(await upNext.locator('.cn-game-next-rec-link').getAttribute('href'), `${base}/game/level/${upNextId}`);
+            assert.ok(((await upNext.locator('.cn-game-next-rec-reason').textContent()) || '').trim().length > 5);
+            assert.match(await upNext.locator('.cn-game-next-rec-title').textContent(), new RegExp(`^${upNextId} · `));
+            await noOverflow(page);
 
             await page.goto(`${origin}${base}/game/level/50`);
             await page.locator('.cn-game-level').waitFor();
@@ -1884,6 +1931,14 @@ try {
         await page.getByRole('button', { name: 'Nộp bài →', exact: true }).click();
         await page.locator('.cn-verdict').filter({ hasText: /^AC$/ }).waitFor();
         await page.getByText('Dữ liệu của bộ test ẩn được bảo vệ.', { exact: true }).waitFor();
+        const nextRec = page.locator('.cn-results .cn-next-rec');
+        await nextRec.waitFor();
+        const nextRecLink = nextRec.locator('.cn-next-rec-link');
+        const nextHref = await nextRecLink.getAttribute('href');
+        assert.match(nextHref || '', /\/codenavi\/problems\/\d+$/);
+        assert.notEqual(nextHref, `${base}/problems/8`, 'next-problem recommendation must not point back to the solved problem');
+        assert.ok(((await nextRec.locator('.cn-next-rec-reason').textContent()) || '').trim().length > 5);
+        await noOverflow(page);
 
         await page.goto(`${origin}${base}/history?problemId=8`);
         await page.locator('.cn-table tbody tr').first().waitFor();
@@ -2525,6 +2580,16 @@ try {
             await noOverflow(page);
             await page.keyboard.press('Escape');
             await palette.waitFor({ state: 'hidden' });
+            // Recommended-problem command navigates away from the current problem.
+            await page.keyboard.press('Control+k');
+            await palette.waitFor({ state: 'visible' });
+            await page.keyboard.type('đề xuất');
+            await page.waitForFunction(() =>
+                (document.querySelector('.cn-palette-item.active .cn-palette-label')?.textContent || '').includes('Mở bài tập được đề xuất'),
+            );
+            await page.keyboard.press('Enter');
+            await page.waitForFunction(() => /\/codenavi\/problems\/\d+$/.test(location.pathname) && !/\/codenavi\/problems\/8$/.test(location.pathname));
+            await page.locator('.cn-workspace').waitFor();
             await page.close();
         } finally {
             await context.close();
