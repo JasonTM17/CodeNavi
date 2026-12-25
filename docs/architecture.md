@@ -74,7 +74,7 @@ tests/                               # unit, contract, API/Mongo, SQL, E2E
 docs/                                # kiến trúc, ADRs, contracts, audit, evidence
 ```
 
-Quy tắc phụ thuộc được **thực thi bằng gate** trong `npm run check` (`infra/scripts/gates/boundaries.mjs` + `infra/scripts/gates/check-doc-links.mjs`): 16 quy tắc chiều import, reachability cho mọi module API, data-ownership một chủ sở hữu cho mỗi collection (`24` collection), và so khớp bảng tài liệu (inventory/rule table) với code. Xem [ADR 0009](adr/0009-modular-monolith-service-boundaries.md) cho luật đầy đủ và lộ trình tách service; xem [infrastructure-map.md](infrastructure-map.md) cho bản đồ hạ tầng theo mô hình LeetCode (client → API domains → judge plane → data/content → CI/ops) và [ADR 0012](adr/0012-leetcode-inspired-infrastructure-and-folder-topology.md).
+Quy tắc phụ thuộc được **thực thi bằng gate** trong `npm run check` (`infra/scripts/gates/boundaries.mjs` + `infra/scripts/gates/check-doc-links.mjs`): 20 quy tắc chiều import, reachability cho mọi module API, data-ownership một chủ sở hữu cho mỗi collection (`24` collection), và so khớp bảng tài liệu (inventory/rule table) với code. Xem [ADR 0009](adr/0009-modular-monolith-service-boundaries.md) cho luật đầy đủ và lộ trình tách service; xem [infrastructure-map.md](infrastructure-map.md) cho bản đồ hạ tầng theo mô hình LeetCode (client → API domains → judge plane → data/content → CI/ops) và [ADR 0012](adr/0012-leetcode-inspired-infrastructure-and-folder-topology.md).
 
 ## Bốn trụ cột
 

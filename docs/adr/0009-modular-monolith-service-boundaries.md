@@ -167,6 +167,10 @@ enforcement cannot be quietly disabled.
 | `platform-leaf` | `platform/` never depends on a context or on composition | the shared kernel stays shareable |
 | `context-no-siblings` | `contexts/a` never imports `contexts/b` | a context moves as one unit |
 | `context-no-composition` | contexts never import `application/` or `bootstrap/` | no context knows the monolith exists |
+| `context-dto-pure` | context `dto/` maps request/response and never imports its `service/`, `repository/`, `controller/` or HTTP facade | DTOs stay a leaf inside the context |
+| `context-controller-no-persistence` | context `controller/` never imports `repository/` or the platform store | controllers only orchestrate via services |
+| `context-service-no-edge` | context `service/` never imports `controller/` or the context HTTP facade | use cases stay transport-free |
+| `context-repository-no-use-case` | context `repository/` never imports `service/`, `controller/` or the HTTP facade | persistence stays below orchestration |
 | `transport-via-http` | only `contexts/*/http.ts` and `contexts/*/controller/` may import the transport contract | service logic stays transport-free |
 | `executor-no-facade` | executors depend on `ExecutorRegistryPort` only | an executor can run in another container |
 | `transport-no-context` | `transport/` names no concrete context | the edge is reusable per service |
@@ -179,6 +183,11 @@ enforcement cannot be quietly disabled.
 | `web-shared-leaf` | `core/` and `components/` never reach into a feature | shared UI stays shareable |
 | `web-domain-leaf` | `apps/web/src/domain/` holds pure client rules only | mirrors `apps/api/src/domain/` |
 | `content-no-runtime-import` | runtime source under `apps/`, `packages/` or `workers/` never imports from `content/` | the content bank stays data, read through file paths |
+
+In addition to the edge rules, the gate rejects **import cycles** anywhere in the
+`apps/`, `packages/` and `workers/` graph (`cycleFindings`): a cycle means neither module can be lifted without
+the other, so each cycle is reported once with its path and must be broken by extracting the shared
+seam or inverting the dependency. The live graph currently has zero cycles.
 
 `apps/web/src/features/` contains route-level UI slices; shared rendering lives in
 `components/` and pure client rules in `domain/`. Web feature names are not claimed to mirror
@@ -375,7 +384,7 @@ database split.
   import. CSS lives under `styles/design-system/` behind four ordered import façades, with ownership
   documented in `docs/design-system.md`.
 - Current gate snapshot: 111 API modules with 0 tracked orphans, 24 collections matching 24 inventory
-  rows, 16 published rules and zero documented exemptions. Architecture tests cover real layers, thin
+  rows, 20 published rules, 0 import cycles and zero documented exemptions. Architecture tests cover real layers, thin
   façades, the narrow port and synthetic regex firing; boundary tests additionally cover synthetic
   non-http transport paths; `tests/e2e/design-system.test.mjs` pins stylesheet URL/import order.
 - Judge-plane folder partition (2026-12-25, ADR 0012): the four judge adapters live under

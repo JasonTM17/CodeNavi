@@ -66,6 +66,7 @@ const waiver = boundaries.exempted ? `, ${boundaries.exempted} documented exempt
 console.log(
     `Boundary gate passed: ${boundaries.edges} internal import edges across ${boundaries.files} source files honour ADR 0009${waiver}.`,
 );
+console.log(`Import-cycle gate passed: ${boundaries.cycles} dependency cycles across ${boundaries.files} source modules.`);
 console.log(
     `Reachability gate passed: ${boundaries.modules} API modules, every one reachable from a production entrypoint ` +
         `except ${boundaries.tracked} tracked orphan(s).`,

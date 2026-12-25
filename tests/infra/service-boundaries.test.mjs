@@ -25,6 +25,7 @@ import {
     INVENTORY_DOC,
     RULE_DOC,
     violationsFor,
+    cycleFindings,
     checkBoundaries,
     reachabilityFindings,
     dataOwnershipFindings,
@@ -54,6 +55,26 @@ const CASES = [
         rule: 'context-no-composition',
         illegal: ['apps/api/src/contexts/identity/service/auth-service.ts', 'apps/api/src/application/codenavi-service'],
         legal: ['apps/api/src/contexts/identity/service/auth-service.ts', 'apps/api/src/platform/contracts/ports'],
+    },
+    {
+        rule: 'context-dto-pure',
+        illegal: ['apps/api/src/contexts/catalog/dto/catalog-dto.ts', 'apps/api/src/contexts/catalog/service/catalog-service'],
+        legal: ['apps/api/src/contexts/catalog/dto/catalog-dto.ts', 'apps/api/src/contexts/catalog/dto/catalog-other-dto'],
+    },
+    {
+        rule: 'context-controller-no-persistence',
+        illegal: ['apps/api/src/contexts/catalog/controller/catalog-controller.ts', 'apps/api/src/contexts/catalog/repository/catalog-repository'],
+        legal: ['apps/api/src/contexts/catalog/controller/catalog-controller.ts', 'apps/api/src/contexts/catalog/service/catalog-service'],
+    },
+    {
+        rule: 'context-service-no-edge',
+        illegal: ['apps/api/src/contexts/catalog/service/catalog-service.ts', 'apps/api/src/contexts/catalog/controller/catalog-controller'],
+        legal: ['apps/api/src/contexts/catalog/service/catalog-service.ts', 'apps/api/src/contexts/catalog/repository/catalog-repository'],
+    },
+    {
+        rule: 'context-repository-no-use-case',
+        illegal: ['apps/api/src/contexts/catalog/repository/catalog-repository.ts', 'apps/api/src/contexts/catalog/service/catalog-service'],
+        legal: ['apps/api/src/contexts/catalog/repository/catalog-repository.ts', 'apps/api/src/contexts/catalog/dto/catalog-dto'],
     },
     {
         rule: 'transport-via-http',
@@ -150,9 +171,30 @@ test('transport-via-http fires on synthetic non-http paths and allows only http.
 });
 
 test('the live tree honours every boundary rule', () => {
-    const { failures, edges, files } = checkBoundaries();
+    const { failures, edges, files, cycles } = checkBoundaries();
     assert.ok(files > 80 && edges > 200, `expected a substantial import graph, saw ${files} files / ${edges} edges`);
+    assert.equal(cycles, 0, 'the live import graph must stay acyclic');
     assert.deepEqual(failures, [], `illegal import edges:\n${failures.join('\n')}`);
+});
+
+test('import-cycle gate fires on a synthetic cycle and stays silent on a DAG', () => {
+    const cyclic = new Map([
+        ['apps/api/src/a', ['apps/api/src/b']],
+        ['apps/api/src/b', ['apps/api/src/c']],
+        ['apps/api/src/c', ['apps/api/src/a']],
+    ]);
+    const cycle = cycleFindings(cyclic);
+    assert.equal(cycle.cycles, 1);
+    assert.match(cycle.failures[0], /\[import-cycle\]/);
+    assert.match(cycle.failures[0], /apps\/api\/src\/a -> apps\/api\/src\/b -> apps\/api\/src\/c -> apps\/api\/src\/a/);
+
+    const acyclic = new Map([
+        ['apps/api/src/a', ['apps/api/src/b']],
+        ['apps/api/src/b', ['apps/api/src/c']],
+        ['apps/api/src/c', []],
+    ]);
+    assert.deepEqual(cycleFindings(acyclic).failures, []);
+    assert.equal(cycleFindings(acyclic).cycles, 0);
 });
 
 test('practice Pattern rendering is owned by shared components, not a sibling feature', () => {

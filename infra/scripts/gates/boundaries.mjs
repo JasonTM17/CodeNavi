@@ -84,6 +84,11 @@ function contextOf(p) {
     return match ? match[1] : null;
 }
 
+function contextLayerOf(p) {
+    const match = /^apps\/api\/src\/contexts\/([^/]+)\/([^/]+)(?:\/|$)/.exec(p);
+    return match ? { context: match[1], layer: match[2] } : null;
+}
+
 function webFeatureOf(p) {
     const match = /^apps\/web\/src\/features\/([^/]+)\//.exec(p);
     return match ? match[1] : null;
@@ -118,6 +123,44 @@ const RULES = [
         id: 'context-no-composition',
         describe: 'contexts may not import the composition root (application/, bootstrap/)',
         check: (from, to) => contextOf(from) !== null && ['application', 'bootstrap'].includes(layerOf(to)),
+    },
+    {
+        id: 'context-dto-pure',
+        describe: 'context dto/ maps requests/responses and may not import service/, repository/, controller/ or the context HTTP facade',
+        check: (from, to) => {
+            const own = contextLayerOf(from);
+            const target = contextLayerOf(to);
+            return own?.layer === 'dto' && target?.context === own.context && ['service', 'repository', 'controller', 'http'].includes(target.layer);
+        },
+    },
+    {
+        id: 'context-controller-no-persistence',
+        describe: 'context controllers call services: they may not import repository/ layers or the platform store',
+        check: (from, to) => {
+            const own = contextLayerOf(from);
+            if (own?.layer !== 'controller') return false;
+            const target = contextLayerOf(to);
+            const sameRepository = target?.context === own.context && target?.layer === 'repository';
+            return sameRepository || to === `${SRC}/platform/store` || to.startsWith(`${SRC}/platform/store/`);
+        },
+    },
+    {
+        id: 'context-service-no-edge',
+        describe: 'context services hold use cases and may not import controller/ or the context HTTP facade',
+        check: (from, to) => {
+            const own = contextLayerOf(from);
+            const target = contextLayerOf(to);
+            return own?.layer === 'service' && target?.context === own.context && ['controller', 'http'].includes(target.layer);
+        },
+    },
+    {
+        id: 'context-repository-no-use-case',
+        describe: 'context repositories persist state and may not import service/, controller/ or the context HTTP facade',
+        check: (from, to) => {
+            const own = contextLayerOf(from);
+            const target = contextLayerOf(to);
+            return own?.layer === 'repository' && target?.context === own.context && ['service', 'controller', 'http'].includes(target.layer);
+        },
     },
     {
         id: 'transport-via-http',
@@ -218,6 +261,39 @@ const ORPHANS = [];
 /** Rules an edge (both repo-relative, extension-stripped) breaks, in declaration order. */
 export function violationsFor(from, to) {
     return RULES.filter((rule) => rule.check(from, to)).map((rule) => rule.id);
+}
+
+/**
+ * Import-graph invariant: a cycle makes extraction/ownership reasoning unreliable because neither
+ * module can be lifted without the other. Reports each distinct cycle once, deterministically.
+ */
+export function cycleFindings(importsFrom) {
+    const visited = new Set();
+    const active = new Set();
+    const stack = [];
+    const reported = new Set();
+    const failures = [];
+    const visit = (node) => {
+        if (active.has(node)) {
+            const start = stack.indexOf(node);
+            const cycle = [...stack.slice(start), node];
+            const key = [...cycle].sort().join('|');
+            if (!reported.has(key)) {
+                reported.add(key);
+                failures.push(`${cycle.join(' -> ')} [import-cycle] import cycles are forbidden; extract the shared seam or invert the dependency`);
+            }
+            return;
+        }
+        if (visited.has(node)) return;
+        visited.add(node);
+        active.add(node);
+        stack.push(node);
+        for (const next of [...(importsFrom.get(node) ?? [])].sort()) visit(next);
+        stack.pop();
+        active.delete(node);
+    };
+    for (const node of [...importsFrom.keys()].sort()) visit(node);
+    return { failures, cycles: reported.size };
 }
 
 export { RULES, EXCEPTIONS, ORPHANS, ENTRYPOINTS, DATA_OWNERSHIP, INVENTORY_DOC, RULE_DOC };
@@ -518,6 +594,8 @@ export function checkBoundaries() {
         }
     }
 
+    const cycles = cycleFindings(importsFrom);
+    failures.push(...cycles.failures);
     const reach = reachabilityFindings({ importsFrom, moduleIds });
     failures.push(...reach.failures);
     const ownership = dataOwnershipFindings({ opens });
@@ -534,6 +612,7 @@ export function checkBoundaries() {
         edges,
         files,
         exempted: used.size,
+        cycles: cycles.cycles,
         modules: reach.modules,
         tracked: reach.tracked,
         collections: opens.size,
@@ -544,13 +623,14 @@ export function checkBoundaries() {
 }
 
 if (resolve(process.argv[1] ?? '') === resolve(import.meta.filename)) {
-    const { failures, edges, files, exempted, modules, tracked, collections, owned, docRows, ruleRows } = checkBoundaries();
+    const { failures, edges, files, exempted, cycles, modules, tracked, collections, owned, docRows, ruleRows } = checkBoundaries();
     if (failures.length) {
         console.error(`Boundary gate FAILED: ${failures.length} violation(s).\n${failures.join('\n')}`);
         process.exit(1);
     }
     const waiver = exempted ? `, ${exempted} documented exemption(s)` : '';
     console.log(`Boundary gate passed: ${edges} internal import edges across ${files} source files honour ADR 0009${waiver}.`);
+    console.log(`Import-cycle gate passed: ${cycles} dependency cycles across ${files} source modules.`);
     console.log(reachabilitySentence({ modules, tracked }));
     console.log(
         `Data-ownership gate passed: ${collections} collections opened by a context, each by exactly one owner ` +

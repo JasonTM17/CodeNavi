@@ -190,7 +190,7 @@ link.
 - **Extractable boundaries, gated**: no context imports another context, the composition
   root, or a sibling feature's internals; cross-context calls go through interfaces in
   `platform/contracts/ports.ts` wired by `application/`. Enforced by `npm run check`, in three halves —
-  import direction (16 rules), reachability (every module under `apps/api/src` must be
+  import direction (20 rules), reachability (every module under `apps/api/src` must be
   importable from `app.ts`/`main.ts`/`worker.ts`) and datastore ownership. The reachability half
   now reports zero tracked orphans: the four pre-standalone contest modules it used to name
   (`contest-service.ts`, `project.ts`, `routes.ts`, `types.ts`) are gone, their projection and
