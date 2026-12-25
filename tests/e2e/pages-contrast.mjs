@@ -191,6 +191,9 @@ try {
                     probe('.cn-left-tab.active'),
                     probe('.cn-score-cell'),
                     probe('.cn-contest-freeze'),
+                    probe('.cn-auth-sub'),
+                    probe('.cn-auth-status'),
+                    probe('.cn-auth-pillar-copy span'),
                     probeNonText('.cn-button.primary'),
                     probeNonText('.cn-track-tab.active'),
                     probeNonText('.cn-input'),
@@ -208,6 +211,7 @@ try {
         ['leaderboard', '/codenavi/leaderboard'],
         ['history', '/codenavi/history'],
         ['author', '/codenavi/author'],
+        ['account', '/codenavi/account'],
     ];
     for (const [name, path] of routes) {
         await page.setViewportSize({ width: 1440, height: 1000 });

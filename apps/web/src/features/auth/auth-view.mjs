@@ -1,16 +1,44 @@
 import { el, button, notice, skeleton } from '../../core/ui/dom.mjs';
+import { icon } from '../../core/ui/icons.mjs';
 import { t, errorMessage } from '../../core/i18n/i18n.mjs';
 import { api, base } from '../../core/http/api.mjs';
 
 let fieldSequence = 0;
+
+function passwordToggle(input) {
+    const toggle = el('button', {
+        type: 'button',
+        class: 'cn-auth-password-toggle',
+        'aria-label': t('Hiện mật khẩu', 'Show password'),
+        'aria-pressed': 'false',
+    });
+    const paint = (revealed) => {
+        toggle.replaceChildren(revealed ? icon('eyeOff', { size: 16 }) : icon('eye', { size: 16 }));
+        toggle.setAttribute('aria-pressed', String(revealed));
+        toggle.setAttribute('aria-label', revealed ? t('Ẩn mật khẩu', 'Hide password') : t('Hiện mật khẩu', 'Show password'));
+    };
+    paint(false);
+    toggle.addEventListener('click', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        const revealed = input.type === 'password';
+        input.type = revealed ? 'text' : 'password';
+        paint(revealed);
+        input.focus({ preventScroll: true });
+    });
+    return toggle;
+}
 
 function field(labelText, input) {
     const fieldId = input.id || `cn-auth-field-${++fieldSequence}`;
     input.id = fieldId;
     const labelTextNode = el('span', { text: labelText });
     const error = el('p', { id: `${fieldId}-error`, class: 'cn-field-error', role: 'alert', hidden: true });
-    const control = el('label', { class: 'cn-field', htmlFor: fieldId }, [labelTextNode, input]);
-    const node = el('div', { class: 'cn-auth-field' }, [control, error]);
+    const label = el('label', { class: 'cn-field', htmlFor: fieldId }, [labelTextNode]);
+    const control = input.type === 'password'
+        ? el('div', { class: 'cn-auth-control' }, [input, passwordToggle(input)])
+        : input;
+    const node = el('div', { class: 'cn-auth-field' }, [label, control, error]);
     node.input = input;
     node.labelText = labelTextNode;
     node.setLabel = (text) => {
@@ -81,8 +109,41 @@ export function renderAuthView(main) {
     const shell = el('section', { class: 'cn-auth-shell' });
     const title = el('h1', { class: 'cn-auth-title', text: t('Tài khoản CodeNavi', 'CodeNavi account') });
     const card = el('div', { class: 'cn-card cn-auth-card' });
+    const pillars = el('ul', { class: 'cn-auth-points cn-auth-pillars' }, [
+        el('li', { class: 'cn-auth-pillar' }, [
+            el('span', { class: 'cn-auth-pillar-icon', 'aria-hidden': 'true' }, [icon('code', { size: 16 })]),
+            el('span', { class: 'cn-auth-pillar-copy' }, [
+                el('strong', { text: t('Algorithm OJ', 'Algorithm OJ') }),
+                el('span', { text: t('C++ · Python · Java · JavaScript', 'C++ · Python · Java · JavaScript') }),
+            ]),
+        ]),
+        el('li', { class: 'cn-auth-pillar' }, [
+            el('span', { class: 'cn-auth-pillar-icon', 'aria-hidden': 'true' }, [icon('layers', { size: 16 })]),
+            el('span', { class: 'cn-auth-pillar-copy' }, [
+                el('strong', { text: t('SQL Sandbox', 'SQL Sandbox') }),
+                el('span', { text: t('PostgreSQL · MySQL', 'PostgreSQL · MySQL') }),
+            ]),
+        ]),
+        el('li', { class: 'cn-auth-pillar' }, [
+            el('span', { class: 'cn-auth-pillar-icon', 'aria-hidden': 'true' }, [icon('grid', { size: 16 })]),
+            el('span', { class: 'cn-auth-pillar-copy' }, [
+                el('strong', { text: t('System Design', 'System Design') }),
+                el('span', { text: t('Mô phỏng tải xác định', 'Deterministic load simulation') }),
+            ]),
+        ]),
+        el('li', { class: 'cn-auth-pillar' }, [
+            el('span', { class: 'cn-auth-pillar-icon', 'aria-hidden': 'true' }, [icon('shield', { size: 16 })]),
+            el('span', { class: 'cn-auth-pillar-copy' }, [
+                el('strong', { text: t('Design Patterns', 'Design Patterns') }),
+                el('span', { text: t('AST · OCP probe', 'AST · OCP probe') }),
+            ]),
+        ]),
+    ]);
     const intro = el('aside', { class: 'cn-auth-intro' }, [
-        el('p', { class: 'cn-eyebrow', text: t('Luyện thi kỹ thuật', 'Engineering practice') }),
+        el('div', { class: 'cn-auth-intro-top' }, [
+            el('span', { class: 'cn-auth-mark', 'aria-hidden': 'true' }, [icon('code', { size: 18 })]),
+            el('p', { class: 'cn-eyebrow', text: t('Luyện thi kỹ thuật', 'Engineering practice') }),
+        ]),
         title,
         el('p', {
             class: 'cn-auth-lead',
@@ -91,11 +152,12 @@ export function renderAuthView(main) {
                 'One account for four pillars: algorithms, SQL, system design and design patterns.',
             ),
         }),
-        el('ul', { class: 'cn-auth-points' }, [
-            el('li', { text: t('Algorithm OJ · C++, Python, Java, JavaScript', 'Algorithm OJ · C++, Python, Java, JavaScript') }),
-            el('li', { text: t('SQL Sandbox · PostgreSQL & MySQL', 'SQL Sandbox · PostgreSQL & MySQL') }),
-            el('li', { text: t('System Design · mô phỏng tải xác định', 'System Design · deterministic load simulation') }),
-            el('li', { text: t('Design Patterns · AST & OCP probe', 'Design Patterns · AST & OCP probe') }),
+        pillars,
+        el('p', { class: 'cn-auth-proof' }, [
+            icon('checkCircle', { size: 14 }),
+            el('span', {
+                text: t('Cookie HttpOnly · phiên đăng nhập lưu phía máy chủ', 'HttpOnly cookie · server-side sessions'),
+            }),
         ]),
     ]);
     shell.append(el('div', { class: 'cn-auth-layout' }, [intro, card]));
@@ -105,6 +167,14 @@ export function renderAuthView(main) {
     if (authError && /^[A-Z0-9_]+$/.test(authError)) {
         history.replaceState(null, '', `${base}/account`);
         notice(errorMessage({ code: authError }), true);
+    }
+
+    function cardHeader(eyebrow, heading, subtitle) {
+        return el('header', { class: 'cn-auth-card-head' }, [
+            eyebrow ? el('p', { class: 'cn-auth-eyebrow', text: eyebrow }) : null,
+            el('h2', { class: 'cn-auth-heading', text: heading }),
+            subtitle ? el('p', { class: 'cn-auth-sub', text: subtitle }) : null,
+        ].filter(Boolean));
     }
 
     async function run(action, body, successMessage) {
@@ -216,10 +286,12 @@ export function renderAuthView(main) {
                     usernameField,
                     register ? displayNameField : null,
                     forgot ? null : register ? newPasswordField : passwordField,
-                    el('div', { class: 'cn-form-actions' }, [
+                    el('div', { class: 'cn-form-actions cn-auth-actions' }, [
                         submit,
-                        toggle,
-                        !register && !forgot ? forgotToggle : null,
+                        el('div', { class: 'cn-auth-secondary' }, [
+                            toggle,
+                            !register && !forgot ? forgotToggle : null,
+                        ].filter(Boolean)),
                     ]),
                 ].filter(Boolean),
             );
@@ -227,14 +299,14 @@ export function renderAuthView(main) {
         renderForm();
         const oidcSection = el('div', { class: 'cn-oidc-providers' });
         card.replaceChildren(
-            el('h2', { text: t('Đăng nhập hoặc tạo tài khoản', 'Sign in or create an account') }),
-            el('p', {
-                class: 'cn-muted',
-                text: t(
+            cardHeader(
+                t('Chào mừng trở lại', 'Welcome back'),
+                t('Đăng nhập hoặc tạo tài khoản', 'Sign in or create an account'),
+                t(
                     'Phiên đăng nhập được lưu phía máy chủ; cookie HttpOnly chỉ giữ định danh phiên.',
                     'Sessions are stored server-side; the HttpOnly cookie only carries the session identifier.',
                 ),
-            }),
+            ),
             form,
             oidcSection,
         );
@@ -270,13 +342,14 @@ export function renderAuthView(main) {
                 notice(errorMessage(error), true);
                 logout.disabled = false;
             }
-        }, true);
+        }, false);
+        logout.classList.add('cn-auth-signout');
         newPassword.minLength = 12;
         const currentPasswordField = field(t('Mật khẩu hiện tại', 'Current password'), currentPassword);
         const newPasswordField = field(t('Mật khẩu mới (tối thiểu 12 ký tự)', 'New password (minimum 12 characters)'), newPassword);
-        const change = el('button', { type: 'submit', class: 'cn-button', text: t('Đổi mật khẩu', 'Change password') });
+        const change = el('button', { type: 'submit', class: 'cn-button primary', text: t('Đổi mật khẩu', 'Change password') });
         const passwordForm = el('form', {
-            class: 'cn-form cn-auth-form',
+            class: 'cn-form cn-auth-form cn-auth-password-form',
             onsubmit: async (event) => {
                 event.preventDefault();
                 currentPasswordField.clearError();
@@ -307,8 +380,8 @@ export function renderAuthView(main) {
         emailInput.required = true;
         emailInput.maxLength = 254;
         const emailField = field(t('Email khôi phục', 'Recovery email'), emailInput);
-        const emailStatus = el('p', { class: 'cn-muted', role: 'status', 'aria-live': 'polite' });
-        const emailSave = el('button', { type: 'submit', class: 'cn-button', text: t('Lưu email', 'Save email') });
+        const emailStatus = el('p', { class: 'cn-auth-status is-empty', role: 'status', 'aria-live': 'polite' });
+        const emailSave = el('button', { type: 'submit', class: 'cn-button primary', text: t('Lưu email', 'Save email') });
         const verifySend = button(t('Gửi email xác nhận', 'Send verification email'), async () => {
             verifySend.disabled = true;
             notice('');
@@ -322,17 +395,22 @@ export function renderAuthView(main) {
             } finally {
                 verifySend.disabled = false;
             }
-        }, true);
+        }, false);
+        verifySend.classList.add('cn-auth-secondary-action');
         function renderEmailStatus(status) {
             emailInput.value = status.email || '';
-            emailStatus.textContent = status.email
+            const hasEmail = Boolean(status.email);
+            emailStatus.textContent = hasEmail
                 ? status.verified
                     ? t('Email đã được xác nhận.', 'Email is verified.')
                     : t('Email chưa được xác nhận.', 'Email is not verified yet.')
                 : t('Chưa có email nào cho tài khoản này.', 'No email is set for this account.');
+            emailStatus.classList.toggle('is-ok', hasEmail && Boolean(status.verified));
+            emailStatus.classList.toggle('is-warn', hasEmail && !status.verified);
+            emailStatus.classList.toggle('is-empty', !hasEmail);
         }
         const emailForm = el('form', {
-            class: 'cn-form cn-auth-form',
+            class: 'cn-form cn-auth-form cn-auth-email-form',
             onsubmit: async (event) => {
                 event.preventDefault();
                 emailField.clearError();
@@ -360,16 +438,44 @@ export function renderAuthView(main) {
         api('/auth/email/status').then((status) => {
             if (!disposed.value) renderEmailStatus(status);
         }).catch(() => {});
-        card.replaceChildren(
-            el('h2', { text: user.name }),
-            el('p', { class: 'cn-muted', text: t('Tài khoản đang đăng nhập.', 'This account is signed in.') }),
-            el('div', { class: 'cn-form-actions' }, [logout]),
-            el('h3', { text: t('Email khôi phục', 'Recovery email') }),
+        const initials = String(user.name || '?')
+            .trim()
+            .split(/\s+/)
+            .slice(0, 2)
+            .map((part) => part[0] || '')
+            .join('')
+            .toUpperCase() || '?';
+        const accountHead = el('header', { class: 'cn-auth-account-head' }, [
+            el('span', { class: 'cn-auth-avatar', 'aria-hidden': 'true', text: initials }),
+            el('div', { class: 'cn-auth-account-identity' }, [
+                el('p', { class: 'cn-auth-eyebrow', text: t('Tài khoản CodeNavi', 'CodeNavi account') }),
+                el('h2', { class: 'cn-auth-heading', text: user.name }),
+                el('p', { class: 'cn-auth-sub', text: t('Tài khoản đang đăng nhập.', 'This account is signed in.') }),
+            ]),
+            el('div', { class: 'cn-auth-account-actions' }, [logout]),
+        ]);
+        const emailSection = el('section', {
+            class: 'cn-auth-section',
+            'aria-labelledby': 'cn-auth-email-heading',
+        }, [
+            el('div', { class: 'cn-auth-section-head' }, [
+                el('span', { class: 'cn-auth-section-icon', 'aria-hidden': 'true' }, [icon('mail', { size: 16 })]),
+                el('h3', { id: 'cn-auth-email-heading', text: t('Xác minh email', 'Email verification') }),
+            ]),
             emailStatus,
             emailForm,
-            el('h3', { text: t('Bảo mật mật khẩu', 'Password security') }),
+        ]);
+        const passwordSection = el('section', {
+            class: 'cn-auth-section',
+            'aria-labelledby': 'cn-auth-password-heading',
+        }, [
+            el('div', { class: 'cn-auth-section-head' }, [
+                el('span', { class: 'cn-auth-section-icon', 'aria-hidden': 'true' }, [icon('lock', { size: 16 })]),
+                el('h3', { id: 'cn-auth-password-heading', text: t('Bảo mật mật khẩu', 'Password security') }),
+            ]),
             passwordForm,
-        );
+        ]);
+        card.replaceChildren(accountHead, el('div', { class: 'cn-auth-sections' }, [emailSection, passwordSection]));
     }
 
 
@@ -378,7 +484,7 @@ export function renderAuthView(main) {
         newPassword.minLength = 12;
         const newPasswordField = field(t('Mật khẩu mới (tối thiểu 12 ký tự)', 'New password (minimum 12 characters)'), newPassword);
         const submit = el('button', { type: 'submit', class: 'cn-button primary', text: t('Đặt lại mật khẩu', 'Reset password') });
-        const resetStatus = el('p', { class: 'cn-muted', role: 'status', 'aria-live': 'polite' });
+        const resetStatus = el('p', { class: 'cn-auth-status is-neutral', role: 'status', 'aria-live': 'polite', hidden: true });
         const form = el('form', {
             class: 'cn-form cn-auth-form',
             onsubmit: async (event) => {
@@ -386,9 +492,12 @@ export function renderAuthView(main) {
                 newPasswordField.clearError();
                 submit.disabled = true;
                 notice('');
+                resetStatus.hidden = false;
+                resetStatus.className = 'cn-auth-status is-neutral';
                 resetStatus.textContent = t('Đang đặt lại mật khẩu…', 'Resetting password…');
                 try {
                     await api('/auth/password/reset', { token, password: newPassword.value });
+                    resetStatus.hidden = true;
                     resetStatus.textContent = '';
                     const success = t('Mật khẩu đã được đặt lại. Hãy đăng nhập bằng mật khẩu mới.', 'Password has been reset. Sign in with your new password.');
                     notice(success);
@@ -396,6 +505,7 @@ export function renderAuthView(main) {
                     resetTimer = setTimeout(() => { location.replace(`${base}/account`); }, 1200);
                 } catch (error) {
                     const message = errorMessage(error);
+                    resetStatus.hidden = true;
                     resetStatus.textContent = '';
                     notice(message, true);
                     showFieldError(
@@ -411,15 +521,21 @@ export function renderAuthView(main) {
             el('div', { class: 'cn-form-actions' }, [submit]),
         ]);
         card.replaceChildren(
-            el('h2', { text: t('Đặt lại mật khẩu', 'Reset password') }),
-            el('p', { class: 'cn-muted', text: t('Liên kết đặt lại chỉ dùng được một lần và hết hạn sau 30 phút.', 'The reset link is single-use and expires after 30 minutes.') }),
+            cardHeader(
+                t('Khôi phục tài khoản', 'Account recovery'),
+                t('Đặt lại mật khẩu', 'Reset password'),
+                t(
+                    'Liên kết đặt lại chỉ dùng được một lần và hết hạn sau 30 phút.',
+                    'The reset link is single-use and expires after 30 minutes.',
+                ),
+            ),
             form,
         );
     }
 
     function renderVerify(token) {
         const statusLine = el('p', {
-            class: 'cn-muted',
+            class: 'cn-auth-status is-neutral',
             role: 'status',
             'aria-live': 'polite',
             text: t('Đang xác nhận email…', 'Verifying email…'),
@@ -431,15 +547,22 @@ export function renderAuthView(main) {
             onclick: () => location.reload(),
         });
         card.replaceChildren(
-            el('h2', { text: t('Xác nhận email', 'Email verification') }),
+            cardHeader(
+                t('Xác minh danh tính', 'Identity check'),
+                t('Xác nhận email', 'Email verification'),
+                t('Liên kết xác nhận chỉ dùng được một lần.', 'The verification link is single-use.'),
+            ),
             statusLine,
-            el('div', { class: 'cn-form-actions' }, [back]),
+            el('div', { class: 'cn-form-actions cn-auth-actions' }, [back]),
         );
         api('/auth/email/verify', { token }).then(() => {
             if (disposed.value) return;
+            statusLine.className = 'cn-auth-status is-ok';
             statusLine.textContent = t('Email đã được xác nhận thành công.', 'Email verified successfully.');
         }).catch((error) => {
-            if (!disposed.value) statusLine.textContent = errorMessage(error);
+            if (disposed.value) return;
+            statusLine.className = 'cn-auth-status is-error';
+            statusLine.textContent = errorMessage(error);
         });
     }
 

@@ -97,6 +97,29 @@ const ICON_PATHS = Object.freeze({
         ['path', { d: 'm3 12 9 5 9-5' }],
         ['path', { d: 'm3 16.5 9 5 9-5' }],
     ],
+    mail: [
+        ['rect', { x: 3, y: 5, width: 18, height: 14, rx: 2 }],
+        ['path', { d: 'm3.5 7 8.5 6 8.5-6' }],
+    ],
+    lock: [
+        ['rect', { x: 4.5, y: 10.5, width: 15, height: 10, rx: 2 }],
+        ['path', { d: 'M8 10.5V7a4 4 0 0 1 8 0v3.5' }],
+        ['path', { d: 'M12 14.5v2.5' }],
+    ],
+    shield: [
+        ['path', { d: 'M12 3 4.5 6v5.2c0 4.5 3 8.2 7.5 9.8 4.5-1.6 7.5-5.3 7.5-9.8V6L12 3Z' }],
+        ['path', { d: 'm9 12 2.1 2.1L15.2 10' }],
+    ],
+    eye: [
+        ['path', { d: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z' }],
+        ['circle', { cx: 12, cy: 12, r: 3 }],
+    ],
+    eyeOff: [
+        ['path', { d: 'M3 3l18 18' }],
+        ['path', { d: 'M10.6 6.1A10.6 10.6 0 0 1 12 6c6 0 9.5 6 9.5 6a16.5 16.5 0 0 1-3.3 3.9' }],
+        ['path', { d: 'M6.5 7.7A16.6 16.6 0 0 0 2.5 12s3.5 6 9.5 6c1.5 0 2.9-.4 4.1-.9' }],
+        ['path', { d: 'M9.9 9.9a3 3 0 0 0 4.2 4.2' }],
+    ],
 });
 
 /** Render a crisp geometric icon SVG element. Never throws for unknown names. */
