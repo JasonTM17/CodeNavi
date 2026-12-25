@@ -302,3 +302,168 @@
         margin: 0;
     }
 }
+/* ==========================================================================
+   Aurora visual refresh: responsive refinements for the new surfaces
+   ========================================================================== */
+@media (max-width: 1000px) {
+    .cn-auth-shell {
+        padding: 0 var(--space-5);
+    }
+}
+@media (max-width: 740px) {
+    .cn-topbar {
+        padding: var(--space-3) var(--space-4);
+    }
+    .cn-catalog-bar {
+        padding: var(--space-5) var(--space-4);
+        border-radius: var(--radius-xl);
+    }
+    .cn-catalog-mark {
+        width: 42px;
+        height: 42px;
+        border-radius: var(--radius-md);
+    }
+    .cn-catalog-bar .cn-side-title {
+        font-size: 26px;
+    }
+    .cn-catalog-sub {
+        font-size: var(--text-md);
+    }
+    .cn-page-hero {
+        padding: var(--space-4);
+        gap: var(--space-3);
+        border-radius: var(--radius-xl);
+    }
+    .cn-page-hero-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: var(--radius-md);
+    }
+    .cn-page-hero h1 {
+        font-size: var(--text-4xl);
+        letter-spacing: -0.5px;
+    }
+    .cn-page-hero-sub {
+        font-size: var(--text-sm);
+    }
+    .cn-kpi-card strong {
+        font-size: 24px;
+    }
+    .cn-track-tab {
+        height: 32px;
+        padding: 0 var(--space-3);
+        font-size: var(--text-sm);
+    }
+    .cn-catalog .cn-filters {
+        padding: var(--space-2);
+    }
+    .cn-empty {
+        padding: var(--space-6) var(--space-4);
+        border-radius: var(--radius-xl);
+    }
+    .cn-empty::before {
+        width: 44px;
+        height: 44px;
+    }
+    .cn-empty h2 {
+        font-size: var(--text-3xl);
+    }
+    .cn-author-page .cn-author-header {
+        padding: var(--space-5) var(--space-4);
+        border-radius: var(--radius-xl);
+    }
+    .cn-statement {
+        border-radius: var(--radius-lg);
+    }
+    .cn-editor-column {
+        border-radius: var(--radius-lg);
+    }
+}
+/* Compact mobile topbar: brand + actions on one line, nav on its own scroll row */
+@media (max-width: 740px) {
+    .cn-topbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 8px;
+        height: auto;
+        min-height: 0;
+        padding: 8px 12px;
+    }
+    .cn-brand {
+        order: 1;
+        flex: 0 1 auto;
+        min-width: 0;
+        gap: 6px;
+        font-size: 15px;
+        letter-spacing: -0.4px;
+    }
+    .cn-brand .cn-mark {
+        width: 28px;
+        height: 28px;
+        border-radius: var(--radius-sm);
+        font-size: 11px;
+    }
+    .cn-actions {
+        order: 2;
+        margin-left: auto;
+        flex: 0 1 auto;
+        flex-wrap: nowrap;
+        gap: 2px;
+    }
+    .cn-actions .cn-palette-btn {
+        order: 0;
+        width: 32px;
+        min-width: 32px;
+        height: 34px;
+        padding: 0;
+        justify-content: center;
+    }
+    .cn-actions .cn-palette-btn kbd {
+        display: none;
+    }
+    .cn-actions select {
+        min-width: 0;
+        width: auto;
+        height: 34px;
+        padding: 0 1px;
+        font-size: 10px;
+    }
+    #cn-locale {
+        max-width: 38px;
+    }
+    #cn-skin {
+        max-width: 48px;
+    }
+    .cn-actions button,
+    .cn-actions #cn-theme {
+        min-width: 32px;
+        min-height: 34px;
+        padding: 0;
+    }
+    .cn-actions #cn-account {
+        height: 34px;
+        min-height: 34px;
+        max-width: 74px;
+        padding: 0 6px;
+        font-size: 10.5px;
+    }
+    .cn-nav {
+        order: 3;
+        flex: 1 1 100%;
+        flex-basis: 100%;
+        height: auto;
+        gap: 2px;
+        padding: 0 0 2px;
+        overflow-x: auto;
+        font-size: var(--text-sm);
+    }
+    .cn-nav a {
+        height: 32px;
+        padding: 0 10px;
+    }
+    .cn-app:has(.cn-workspace) .cn-topbar {
+        padding: 8px 12px;
+        min-height: 0;
+    }
+}

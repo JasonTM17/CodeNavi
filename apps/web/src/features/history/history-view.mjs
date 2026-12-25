@@ -1,4 +1,5 @@
 import { el, button, pre, empty, showTable, notice, toast, formatDateTime, verdictBadge, pagination, runOutputBlock, skeleton, uid } from '../../core/ui/dom.mjs';
+import { icon } from '../../core/ui/icons.mjs';
 import { t, RUNTIME_LABELS, errorMessage } from '../../core/i18n/i18n.mjs';
 import { api, base, guardedApi, freshSession, clientState } from '../../core/http/api.mjs';
 import { renderProfileStrip } from '../../components/profile-strip.mjs';
@@ -89,7 +90,21 @@ export async function renderHistoryView(main, ctx) {
     const toolbar = el('div', { class: 'cn-filters' });
     const listHost = el('div');
     const detail = el('div', { class: 'cn-history-detail' });
-    root.append(el('h1', { text: t('Lịch sử bài nộp', 'Submission history') }), toolbar, listHost, detail);
+    const pageHero = () =>
+        el('header', { class: 'cn-page-hero' }, [
+            el('span', { class: 'cn-page-hero-icon', 'aria-hidden': 'true' }, [icon('history', { size: 24 })]),
+            el('div', { class: 'cn-page-hero-copy' }, [
+                el('h1', { text: t('Lịch sử bài nộp', 'Submission history') }),
+                el('p', {
+                    class: 'cn-page-hero-sub',
+                    text: t(
+                        'Lịch sử chạy thử, nộp bài và so sánh mã nguồn.',
+                        'Your runs, submissions and source comparisons.',
+                    ),
+                }),
+            ]),
+        ]);
+    root.append(pageHero(), toolbar, listHost, detail);
     main.replaceChildren(root);
 
     const params = new URLSearchParams(location.search);
@@ -644,7 +659,7 @@ export async function renderHistoryView(main, ctx) {
 
     if (!clientState.session?.user) {
         root.replaceChildren(
-            el('h1', { text: t('Lịch sử bài nộp', 'Submission history') }),
+            pageHero(),
             empty(
                 t('Đăng nhập để xem bài nộp', 'Sign in to view submissions'),
                 t(

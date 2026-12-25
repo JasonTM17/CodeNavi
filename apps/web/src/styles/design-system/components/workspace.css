@@ -1483,3 +1483,352 @@
         min-height: 44px;
     }
 }
+/* ==========================================================================
+   Aurora visual refresh: workspace IDE, authoring, history + shell footer
+   ========================================================================== */
+
+.cn-work-header {
+    min-height: 50px;
+    padding: 0 var(--space-5);
+    background: color-mix(in srgb, var(--panel) 92%, var(--code));
+    border-bottom: 1px solid var(--line);
+    gap: var(--space-4);
+}
+.cn-work-nav-group {
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--panel) 82%, var(--code));
+    box-shadow: var(--shadow-1);
+}
+.cn-work-nav-btn {
+    height: 32px;
+    padding: 0 var(--space-3);
+    transition:
+        background var(--dur-1) var(--ease-out),
+        color var(--dur-1) var(--ease-out);
+}
+.cn-work-nav-btn:hover:not(:disabled) {
+    background: var(--soft);
+    color: var(--accent-ink);
+}
+.cn-work-header h1 {
+    font-size: var(--text-xl);
+    letter-spacing: -0.3px;
+}
+.cn-work-header .cn-actions .cn-button.small,
+.cn-work-header .cn-actions button {
+    border-radius: var(--radius-pill);
+}
+
+.cn-workspace {
+    gap: 10px;
+    padding: 10px;
+    background: color-mix(in srgb, var(--code) 84%, var(--bg));
+}
+.cn-statement,
+.cn-editor-column {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-soft);
+    background: var(--panel);
+}
+.cn-statement {
+    padding: 0 var(--space-6) var(--space-6);
+}
+.cn-left-tabs {
+    top: 0;
+    height: 46px;
+    margin: 0 calc(-1 * var(--space-6)) var(--space-5);
+    padding: 0 var(--space-4);
+    gap: var(--space-1);
+    background: color-mix(in srgb, var(--panel) 88%, transparent);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+}
+.cn-left-tab {
+    padding: 0 var(--space-3);
+    font-weight: var(--w-650);
+    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    transition:
+        color var(--dur-1) var(--ease-out),
+        background var(--dur-1) var(--ease-out);
+}
+.cn-left-tab:hover {
+    color: var(--text);
+    background: color-mix(in srgb, var(--soft) 55%, transparent);
+}
+.cn-left-tab.active {
+    color: var(--accent-ink);
+    background: color-mix(in srgb, var(--soft) 72%, transparent);
+    border-bottom-color: var(--accent);
+    font-weight: var(--w-750);
+}
+.cn-problem-markdown {
+    max-width: 72ch;
+    font-size: var(--text-lg);
+    line-height: 1.72;
+}
+.cn-problem-markdown h2 {
+    margin: var(--space-5) 0 var(--space-2);
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--line);
+    font-size: var(--text-3xl);
+    font-weight: var(--w-750);
+    letter-spacing: -0.3px;
+}
+.cn-problem-markdown h3 {
+    margin: var(--space-4) 0 var(--space-1);
+    font-size: var(--text-2xl);
+}
+.cn-problem-markdown p {
+    margin: 0 0 var(--space-3);
+    color: color-mix(in srgb, var(--text) 92%, var(--muted));
+}
+.cn-problem-markdown code,
+.cn-markdown code {
+    padding: 1px 6px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xs);
+    background: var(--code);
+    color: var(--text);
+    font: var(--text-sm) ui-monospace, Consolas, monospace;
+}
+.cn-problem-markdown table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: var(--space-3) 0;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+}
+.cn-problem-markdown th,
+.cn-problem-markdown td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+}
+.cn-problem-markdown th {
+    background: var(--code);
+    font-size: var(--text-sm);
+    font-weight: var(--w-700);
+}
+.cn-sample {
+    padding: var(--space-4);
+    margin-top: var(--space-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: linear-gradient(160deg, color-mix(in srgb, var(--panel) 92%, var(--soft)), var(--panel));
+    box-shadow: var(--shadow-1);
+}
+.cn-sample-head h3 {
+    font-size: var(--text-lg);
+    font-weight: var(--w-750);
+}
+.cn-sample .cn-pre {
+    padding: var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--code);
+    font-size: var(--text-sm);
+    line-height: 1.65;
+}
+.cn-sample-btn {
+    border-radius: var(--radius-pill);
+    padding: 3px var(--space-3);
+    background: var(--panel);
+}
+.cn-editor-toolbar {
+    min-height: 46px;
+    padding: var(--space-1) var(--space-3);
+    background: color-mix(in srgb, var(--panel) 90%, var(--code));
+}
+.cn-editor-toolbar .cn-select {
+    height: 32px;
+    border-radius: var(--radius-pill);
+    padding: 0 var(--space-3);
+    background: var(--panel);
+}
+.cn-editor-toolgroup {
+    border-radius: var(--radius-pill);
+    background: var(--panel);
+}
+.cn-editor-toolgroup .cn-button.small {
+    height: 30px;
+    padding: 0 var(--space-3);
+}
+.cn-editor-gutter {
+    width: 52px;
+    background: color-mix(in srgb, var(--panel) 74%, var(--code));
+    border-right: 1px solid var(--line);
+    padding: var(--space-4) var(--space-2);
+}
+.cn-editor-gutter-line.is-active {
+    color: var(--accent-ink);
+    border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+}
+.cn-app .cn-editor {
+    padding: var(--space-4) var(--space-5);
+    background: var(--code);
+    color: var(--text);
+}
+.cn-monaco {
+    background: var(--code);
+}
+.cn-editor-statusbar {
+    padding: 5px var(--space-4);
+    background: color-mix(in srgb, var(--panel) 88%, var(--code));
+}
+.cn-console-separator {
+    background: color-mix(in srgb, var(--code) 88%, var(--panel));
+}
+.cn-console {
+    background: var(--panel);
+}
+.cn-console-head {
+    padding: var(--space-1) var(--space-4);
+    background: color-mix(in srgb, var(--panel) 90%, var(--code));
+}
+.cn-console-tab {
+    padding: 6px var(--space-3);
+    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    font-weight: var(--w-650);
+    transition:
+        color var(--dur-1) var(--ease-out),
+        background var(--dur-1) var(--ease-out);
+}
+.cn-console-tab:hover {
+    color: var(--text);
+    background: color-mix(in srgb, var(--soft) 50%, transparent);
+}
+.cn-console-tab.active {
+    color: var(--accent-ink);
+    background: color-mix(in srgb, var(--soft) 65%, transparent);
+    border-bottom-color: var(--accent);
+    font-weight: var(--w-750);
+}
+.cn-sample-quick {
+    padding: var(--space-3) var(--space-4) 0;
+}
+.cn-sample-quick-btn {
+    border-radius: var(--radius-pill);
+    padding: 4px var(--space-3);
+    background: var(--panel);
+}
+.cn-runbar {
+    padding: var(--space-3) var(--space-4);
+    background: color-mix(in srgb, var(--panel) 90%, var(--code));
+}
+.cn-runbar small {
+    color: var(--muted);
+    font-size: var(--text-xs);
+}
+.cn-results {
+    padding: var(--space-4) var(--space-5);
+}
+.cn-metric-pill {
+    border-radius: var(--radius-pill);
+    padding: 3px var(--space-3);
+    background: var(--code);
+}
+
+.cn-footer {
+    margin-top: auto;
+    padding: var(--space-4) var(--space-7);
+    border-top: 1px solid color-mix(in srgb, var(--line) 82%, var(--accent));
+    background: color-mix(in srgb, var(--panel) 84%, var(--bg));
+    color: var(--muted);
+    font-size: var(--text-sm);
+    letter-spacing: 0.01em;
+}
+.cn-footer a {
+    color: var(--accent-ink);
+    font-weight: var(--w-650);
+}
+.cn-footer a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* Authoring surfaces */
+.cn-form.cn-author-page {
+    max-width: 1080px;
+    padding: var(--space-6) var(--space-6) var(--space-8);
+    gap: var(--space-4);
+}
+.cn-form.cn-author-page .cn-author-header {
+    position: relative;
+    overflow: hidden;
+    padding: var(--space-6);
+    margin-bottom: var(--space-1);
+    border: 1px solid color-mix(in srgb, var(--line) 78%, var(--accent));
+    border-radius: var(--radius-2xl);
+    background:
+        radial-gradient(560px 180px at 96% -20%, color-mix(in srgb, var(--accent) 18%, var(--panel)), var(--panel) 70),
+        radial-gradient(420px 160px at 4% 130%, color-mix(in srgb, var(--accent-2) 12%, var(--panel)), var(--panel) 70),
+        linear-gradient(140deg, color-mix(in srgb, var(--panel) 93%, var(--soft)), var(--panel));
+    box-shadow: var(--shadow-2);
+}
+.cn-author-page h1.cn-author-title {
+    font-size: clamp(30px, 3vw, 38px);
+    letter-spacing: -0.9px;
+}
+.cn-author-page .cn-author-section,
+.cn-author-page .cn-author-toolbar,
+.cn-author-editor-card,
+.cn-author-page .cn-author-advanced,
+.cn-author-actions {
+    border-radius: var(--radius-xl);
+    border-color: var(--line);
+    box-shadow: var(--shadow-soft);
+}
+.cn-author-page .cn-author-section {
+    padding: var(--space-5);
+    background: var(--panel);
+}
+.cn-author-page .cn-file-zone {
+    border-width: 1.5px;
+    border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+    border-radius: var(--radius-lg);
+    background: linear-gradient(160deg, color-mix(in srgb, var(--panel) 88%, var(--soft)), var(--panel));
+}
+.cn-author-page .cn-author-toolbar {
+    background: color-mix(in srgb, var(--panel) 92%, var(--code));
+}
+.cn-author-editor-card {
+    overflow: hidden;
+    background: var(--panel);
+}
+.cn-author-editor-bar {
+    background: color-mix(in srgb, var(--panel) 88%, var(--code));
+}
+.cn-author-page .cn-author-advanced-summary {
+    font-weight: var(--w-700);
+}
+.cn-author-actions {
+    padding: var(--space-4) var(--space-5);
+    background: color-mix(in srgb, var(--panel) 90%, var(--code));
+    border: 1px solid var(--line);
+}
+.cn-revision-history {
+    border-top: 1px solid var(--line);
+    background: color-mix(in srgb, var(--panel) 55%, transparent);
+}
+.cn-history-section {
+    padding: var(--space-6) var(--space-7) var(--space-8);
+}
+.cn-history-detail {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xl);
+    background: var(--panel);
+    box-shadow: var(--shadow-soft);
+    padding: var(--space-5);
+    margin-top: var(--space-4);
+}
+.cn-history-detail:empty {
+    display: none;
+}
+.cn-history-section .cn-empty + p {
+    display: flex;
+    justify-content: center;
+    margin: 0 0 var(--space-5);
+}

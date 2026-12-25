@@ -274,3 +274,80 @@
     font-weight: var(--w-700);
     margin: 0 0 var(--space-2);
 }
+/* ==========================================================================
+   Aurora visual refresh: Design Pattern Studio
+   ========================================================================== */
+
+.cn-ps-explorer {
+    gap: var(--space-4);
+}
+.cn-ps-card {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xl);
+    background: linear-gradient(160deg, var(--panel), color-mix(in srgb, var(--panel) 88%, var(--bg)));
+    box-shadow: var(--shadow-soft);
+    transition:
+        border-color var(--dur-2) var(--ease-out),
+        box-shadow var(--dur-2) var(--ease-out),
+        transform var(--dur-2) var(--ease-out);
+}
+.cn-ps-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lift);
+    border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
+}
+.cn-ps-card.smell {
+    border-left: 3px solid var(--danger);
+}
+.cn-ps-card.clean {
+    border-left: 3px solid var(--ok);
+}
+.cn-ps-card-badge {
+    border-radius: var(--radius-pill);
+    font-weight: var(--w-750);
+}
+.cn-ps-uml-section {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xl);
+    background: var(--panel);
+    box-shadow: var(--shadow-soft);
+}
+.cn-ps-seq {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--panel);
+    box-shadow: var(--shadow-1);
+}
+.cn-ps-seq-step.active {
+    border-color: color-mix(in srgb, var(--accent) 50%, var(--line));
+    background: var(--soft);
+    color: var(--accent-ink);
+    box-shadow: 0 8px 16px -10px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+.cn-ps-phase-card {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--panel);
+    box-shadow: var(--shadow-soft);
+}
+.cn-ps-phase-card.pass {
+    border-color: color-mix(in srgb, var(--ok) 35%, var(--line));
+    background: linear-gradient(160deg, var(--ok-soft), var(--panel) 70%);
+}
+.cn-ps-phase-card.fail {
+    border-color: color-mix(in srgb, var(--danger) 32%, var(--line));
+    background: linear-gradient(160deg, var(--danger-soft), var(--panel) 70%);
+}
+.cn-ps-rule {
+    border-radius: var(--radius-md);
+    border: 1px solid var(--line);
+    background: var(--code);
+}
+.cn-ps-rule.pass {
+    border-color: color-mix(in srgb, var(--ok) 32%, var(--line));
+    background: color-mix(in srgb, var(--ok-soft) 70%, var(--panel));
+}
+.cn-ps-rule.fail {
+    border-color: color-mix(in srgb, var(--danger) 30%, var(--line));
+    background: color-mix(in srgb, var(--danger-soft) 70%, var(--panel));
+}

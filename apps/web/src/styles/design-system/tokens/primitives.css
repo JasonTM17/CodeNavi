@@ -1,6 +1,6 @@
-/* CodeNavi design tokens — the single source of truth for color, radius, spacing,
-   type, weight, motion, elevation and z. Palette follows research/07 ("dev-tool
-   premium"): slate neutrals, cyan/teal accent family, crisp 1px borders.
+/* CodeNavi design tokens - the single source of truth for color, radius, spacing,
+   type, weight, motion, elevation and z. Palette follows an "aurora dev-tool"
+   register: deep neutral surfaces, teal/azure accents, crisp hairline borders.
    Shared primitive scales, data-viz and UML defaults live on :root here.
    The light/dark semantic palette and page backdrop are owned by themes.css;
    skin aliases are owned by skins.css. */
@@ -8,15 +8,15 @@
 :root {
     color-scheme: light;
 
-    /* radius scale */
-    --radius-xs: 4px;
-    --radius-sm: 6px;
-    --radius-md: 8px;
-    --radius-lg: 12px;
-    --radius-xl: 16px;
-    --radius-2xl: 20px;
+    /* radius scale - soft modern geometry */
+    --radius-xs: 6px;
+    --radius-sm: 8px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --radius-xl: 18px;
+    --radius-2xl: 24px;
     --radius-pill: 999px;
-    --radius-app: 20px;
+    --radius-app: 24px;
 
     /* spacing scale (4px base) */
     --space-1: 4px;
@@ -29,7 +29,7 @@
     --space-8: 40px;
     --space-9: 48px;
 
-    /* type scale (research/07: 12/13/15/16/20/24/32 + display clamp) */
+    /* type scale */
     --text-2xs: 10px;
     --text-xs: 11px;
     --text-sm: 12px;
@@ -38,11 +38,11 @@
     --text-xl: 15px;
     --text-2xl: 16px;
     --text-3xl: 20px;
-    --text-4xl: 24px;
-    --text-5xl: 32px;
-    --text-hero: clamp(30px, 4vw, 42px);
+    --text-4xl: 26px;
+    --text-5xl: 34px;
+    --text-hero: clamp(32px, 4.2vw, 48px);
 
-    /* font weights (variable font 400..800 is loaded by phase 02) */
+    /* font weights (variable font 400..800) */
     --w-400: 400;
     --w-600: 600;
     --w-650: 650;
@@ -52,30 +52,30 @@
     --w-850: 850;
 
     /* motion */
-    --dur-1: 150ms;
-    --dur-2: 200ms;
-    --ease: ease;
-    --ease-out: ease-out;
+    --dur-1: 160ms;
+    --dur-2: 240ms;
+    --ease: cubic-bezier(0.4, 0, 0.2, 1);
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
     /* layout */
     --app-max: 1480px;
     --z-sticky: 10;
 
     /* focus ring shared by inputs and the fallback editor (A12) */
-    --focus-ring: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+    --focus-ring: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
 
     /* data-viz (canvas edges, sparklines, budget bars; consumed via CSS vars) */
-    --sky: #38bdf8;
-    --info: #3b82f6;
-    --ok-viz: #10b981;
-    --warn-viz: #f59e0b;
-    --danger-viz: #ef4444;
-    --gold: #b45309;
+    --sky: #0ea5e9;
+    --info: #2563eb;
+    --ok-viz: #059669;
+    --warn-viz: #d97706;
+    --danger-viz: #dc2626;
+    --gold: #a16207;
     --canvas-grid: color-mix(in srgb, var(--line) 70%, transparent);
 
     /* UML class heads (stereo text sits on these, so they stay dark enough for AA) */
-    --uml-interface: #005a71;
-    --uml-abstract: #7c3aed;
+    --uml-interface: #0e7490;
+    --uml-abstract: #6d28d9;
     --uml-concrete: #475569;
     --uml-stereo: #ffffff;
 }

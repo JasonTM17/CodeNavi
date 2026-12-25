@@ -27,8 +27,8 @@
     border: 1px var(--game-border-style, solid) var(--line);
     border-radius: var(--game-card-radius, var(--radius-xl));
     background:
-        radial-gradient(circle at 88% 12%, color-mix(in srgb, var(--accent-2) 10%, transparent), transparent 34%),
-        radial-gradient(circle at 12% 100%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 38%),
+        radial-gradient(circle at 88% 12%, color-mix(in srgb, var(--accent-2) 10%, var(--panel)), var(--panel) 34),
+        radial-gradient(circle at 12% 100%, color-mix(in srgb, var(--accent) 8%, var(--panel)), var(--panel) 38),
         var(--panel);
     box-shadow: none;
 }
@@ -497,7 +497,7 @@
     border: 1px var(--game-border-style, solid) var(--line);
     border-radius: var(--game-card-radius, var(--radius-xl));
     background:
-        radial-gradient(circle at 90% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 32%),
+        radial-gradient(circle at 90% 0%, color-mix(in srgb, var(--accent) 12%, var(--panel)), var(--panel) 32),
         var(--panel);
 }
 
@@ -1255,4 +1255,149 @@
     .cn-game-hint-chevron {
         transition: none;
     }
+}
+/* ==========================================================================
+   Aurora visual refresh: campaign map + level surfaces
+   ========================================================================== */
+
+.cn-game-map {
+    padding: var(--space-7) var(--space-6) var(--space-9);
+}
+.cn-game-hero {
+    overflow: hidden;
+    padding: var(--space-7);
+    border: 1px solid color-mix(in srgb, var(--line) 76%, var(--accent));
+    border-radius: var(--radius-2xl);
+    background:
+        radial-gradient(620px 220px at 96% -18%, color-mix(in srgb, var(--accent) 20%, var(--panel)), var(--panel) 70),
+        radial-gradient(460px 180px at 4% 122%, color-mix(in srgb, var(--accent-2) 14%, var(--panel)), var(--panel) 70),
+        linear-gradient(140deg, color-mix(in srgb, var(--panel) 92%, var(--soft)), var(--panel));
+    box-shadow: var(--shadow-2);
+}
+.cn-game-hero::after {
+    opacity: 0.5;
+}
+.cn-game-title {
+    letter-spacing: -1.2px;
+}
+.cn-game-sub {
+    color: var(--muted);
+    line-height: 1.7;
+}
+.cn-game-badge {
+    min-height: 28px;
+    padding: 3px 10px;
+    border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
+    background: var(--soft);
+    color: var(--accent-ink);
+    font-weight: var(--w-700);
+}
+.cn-game-badge.muted {
+    background: var(--code);
+    border-color: var(--line);
+    color: var(--muted);
+}
+.cn-game-stat {
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+    border-color: var(--line);
+    background: color-mix(in srgb, var(--panel) 86%, var(--code));
+    box-shadow: var(--shadow-1);
+    transition:
+        transform var(--dur-2) var(--ease-out),
+        border-color var(--dur-2) var(--ease-out),
+        box-shadow var(--dur-2) var(--ease-out);
+}
+.cn-game-stat:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--accent) 32%, var(--line));
+    box-shadow: var(--shadow-lift);
+}
+.cn-game-next-rec {
+    gap: var(--space-4);
+    padding: var(--space-4) var(--space-5);
+    border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
+    border-radius: var(--radius-xl);
+    background:
+        radial-gradient(360px 120px at 100% 0%, color-mix(in srgb, var(--accent) 16%, var(--panel)), var(--panel) 70),
+        linear-gradient(140deg, color-mix(in srgb, var(--panel) 88%, var(--soft)), var(--panel));
+    box-shadow: var(--shadow-soft);
+}
+.cn-game-world {
+    padding: var(--space-5);
+    border-radius: var(--game-card-radius, var(--radius-xl));
+    border-color: var(--line);
+    background: linear-gradient(160deg, var(--panel), color-mix(in srgb, var(--panel) 90%, var(--bg)));
+    box-shadow: var(--shadow-soft);
+    transition:
+        border-color var(--dur-2) var(--ease-out),
+        box-shadow var(--dur-2) var(--ease-out);
+}
+.cn-game-world:hover {
+    border-color: color-mix(in srgb, var(--accent) 26%, var(--line));
+    box-shadow: var(--shadow-2);
+}
+.cn-game-world.is-locked {
+    border-style: dashed;
+    background: color-mix(in srgb, var(--panel) 82%, var(--code));
+    box-shadow: none;
+}
+.cn-game-world-status {
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    font-weight: var(--w-700);
+}
+.cn-game-world-status.unlocked {
+    border-color: color-mix(in srgb, var(--ok) 40%, var(--line));
+    background: var(--ok-soft);
+    color: var(--ok);
+}
+.cn-game-progress-track {
+    height: 10px;
+    border-color: var(--line);
+    background: color-mix(in srgb, var(--code) 86%, var(--panel));
+}
+.cn-game-progress-fill {
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.cn-game-map .cn-game-level-card {
+    min-height: 170px;
+    padding: var(--space-4);
+    border-radius: var(--game-card-radius, var(--radius-lg));
+    border-color: var(--line);
+    background: var(--panel);
+    box-shadow: var(--shadow-1);
+    transition:
+        transform var(--dur-2) var(--ease-out),
+        border-color var(--dur-2) var(--ease-out),
+        box-shadow var(--dur-2) var(--ease-out);
+}
+.cn-game-map .cn-game-level-card:hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in srgb, var(--accent) 52%, var(--line));
+    box-shadow: var(--shadow-lift);
+}
+.cn-game-map .cn-game-level-card.is-here {
+    border-color: var(--accent);
+    box-shadow:
+        0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent),
+        var(--shadow-soft);
+}
+.cn-game-map .cn-game-level-card.is-boss {
+    border-color: color-mix(in srgb, var(--gold) 55%, var(--line));
+    background:
+        radial-gradient(260px 120px at 100% 0%, color-mix(in srgb, var(--gold) 14%, var(--panel)), var(--panel) 70),
+        linear-gradient(150deg, color-mix(in srgb, var(--panel) 86%, var(--warn-soft)), var(--panel));
+}
+.cn-game-level-no {
+    border-radius: var(--radius-md);
+    background: var(--soft);
+    color: var(--accent-ink);
+    font-weight: var(--w-800);
+}
+.cn-game-level-kicker,
+.cn-game-eyebrow {
+    color: var(--accent-ink);
 }

@@ -13,6 +13,7 @@ import {
 } from '../../core/ui/dom.mjs';
 import { t, errorMessage } from '../../core/i18n/i18n.mjs';
 import { api, base, clientState, guardedApi } from '../../core/http/api.mjs';
+import { icon } from '../../core/ui/icons.mjs';
 import { createFocusTrap } from '../../core/ui/overlay.mjs';
 import { setModal } from '../../core/interactions/shortcuts.mjs';
 
@@ -452,7 +453,19 @@ export async function renderContestListView(main, ctx) {
     }
     if (!routeActive()) return { dispose() {} };
     const section = el('section', { class: 'cn-contest-section' }, [
-        el('h1', { text: t('Contest lập trình', 'Programming contests') }),
+        el('header', { class: 'cn-page-hero' }, [
+            el('span', { class: 'cn-page-hero-icon', 'aria-hidden': 'true' }, [icon('flame', { size: 24 })]),
+            el('div', { class: 'cn-page-hero-copy' }, [
+                el('h1', { text: t('Contest lập trình', 'Programming contests') }),
+                el('p', {
+                    class: 'cn-page-hero-sub',
+                    text: t(
+                        'Thi đấu theo thời gian thực từ kho bài public.',
+                        'Timed contests built from the public problem bank.',
+                    ),
+                }),
+            ]),
+        ]),
     ]);
     if (data.items?.length) {
         const stateCounts = { running: 0, upcoming: 0, ended: 0 };
@@ -496,6 +509,13 @@ export async function renderContestListView(main, ctx) {
                     'A publisher can create a contest from public problems.',
                 ),
             ),
+            el('p', { class: 'cn-empty-actions' }, [
+                el('a', {
+                    class: 'cn-button primary',
+                    href: base,
+                    text: t('Khám phá kho bài tập', 'Explore the problem catalog'),
+                }),
+            ]),
         );
         main.replaceChildren(section);
         return { dispose: () => closeCreationModal() };

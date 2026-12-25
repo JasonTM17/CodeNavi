@@ -992,3 +992,147 @@
     background: transparent;
     border-style: dashed;
 }
+/* ==========================================================================
+   Aurora visual refresh: System Design workbench
+   ========================================================================== */
+
+.cn-sd-workbench {
+    padding: var(--space-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xl);
+    background: color-mix(in srgb, var(--panel) 90%, var(--code));
+    box-shadow: var(--shadow-soft);
+}
+.cn-sd-header {
+    padding: var(--space-4) var(--space-5);
+    border: 1px solid color-mix(in srgb, var(--line) 82%, var(--accent));
+    border-radius: var(--radius-xl);
+    background:
+        radial-gradient(420px 130px at 96% -30%, color-mix(in srgb, var(--accent) 16%, var(--panel)), var(--panel) 70),
+        linear-gradient(140deg, color-mix(in srgb, var(--panel) 92%, var(--soft)), var(--panel));
+    box-shadow: var(--shadow-soft);
+}
+.cn-sd-world-pill {
+    padding: 4px 10px;
+    border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
+    background: var(--soft);
+    color: var(--accent-ink);
+    font-weight: var(--w-700);
+}
+.cn-sd-sla-pill {
+    border-radius: var(--radius-pill);
+    background: var(--panel);
+    border-color: var(--line);
+}
+.cn-sd-budget-bar {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--panel) 88%, var(--code));
+    padding: var(--space-3) var(--space-4);
+}
+.cn-sd-budget-track {
+    height: 9px;
+    border-radius: var(--radius-pill);
+    background: var(--line);
+}
+.cn-sd-budget-fill {
+    background: linear-gradient(90deg, var(--ok), var(--accent-2));
+    border-radius: inherit;
+}
+.cn-sd-palette {
+    padding: var(--space-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xl);
+    background: var(--panel);
+    box-shadow: var(--shadow-soft);
+}
+.cn-sd-palette-label {
+    color: var(--muted);
+    font-weight: var(--w-750);
+    letter-spacing: 0.04em;
+}
+.cn-sd-comp-btn {
+    padding: 6px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--panel) 90%, var(--code));
+    color: var(--text);
+    font-weight: var(--w-600);
+    transition:
+        border-color var(--dur-1) var(--ease-out),
+        background var(--dur-1) var(--ease-out),
+        color var(--dur-1) var(--ease-out),
+        transform var(--dur-1) var(--ease-out);
+}
+.cn-sd-comp-btn:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+    background: var(--soft);
+    color: var(--accent-ink);
+    transform: translateY(-1px);
+}
+.cn-sd-stage {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xl);
+    background:
+        radial-gradient(circle, var(--canvas-grid) 1px, transparent 1px) 0 0 / 20px 20px,
+        var(--code);
+    box-shadow: inset 0 1px 3px rgb(15 23 42 / 0.05);
+}
+.cn-sd-toolbar {
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--panel) 88%, transparent);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--line);
+}
+.cn-sd-inspector {
+    padding: var(--space-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xl);
+    background: var(--panel);
+    box-shadow: var(--shadow-soft);
+}
+.cn-sd-node {
+    border-radius: var(--node-radius, var(--radius-md));
+    filter: drop-shadow(0 6px 12px rgb(15 23 42 / 0.08));
+}
+.cn-sd-node.selected {
+    filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 42%, transparent));
+}
+.cn-sd-field {
+    border-radius: var(--radius-md);
+}
+.cn-sd-stepper {
+    border-radius: var(--radius-pill);
+    background: var(--code);
+    border: 1px solid var(--line);
+}
+.cn-sd-verdict-banner {
+    border-radius: var(--radius-xl);
+    padding: var(--space-4) var(--space-5);
+    box-shadow: var(--shadow-soft);
+}
+.cn-sd-verdict-banner.survived {
+    border: 1px solid color-mix(in srgb, var(--ok) 38%, var(--line));
+    background: linear-gradient(150deg, var(--ok-soft), color-mix(in srgb, var(--panel) 80%, var(--ok-soft)));
+}
+.cn-sd-verdict-banner.crashed {
+    border: 1px solid color-mix(in srgb, var(--danger) 36%, var(--line));
+    background: linear-gradient(150deg, var(--danger-soft), color-mix(in srgb, var(--panel) 80%, var(--danger-soft)));
+}
+.cn-sd-kpi {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--panel);
+    box-shadow: var(--shadow-1);
+}
+.cn-sd-spark-card,
+.cn-sd-rag-panel {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--panel);
+    box-shadow: var(--shadow-1);
+}
+.cn-sd-player-bar {
+    border-radius: var(--radius-pill);
+    background: var(--line);
+}

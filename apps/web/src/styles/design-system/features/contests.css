@@ -434,3 +434,166 @@ body.cn-modal-open {
         padding: 0 var(--space-3);
     }
 }
+/* ==========================================================================
+   Aurora visual refresh: contest surfaces
+   ========================================================================== */
+
+.cn-contest-section {
+    padding: var(--space-6) var(--space-7) var(--space-8);
+}
+.cn-contest-hero {
+    position: relative;
+    overflow: hidden;
+    gap: var(--space-5);
+    margin: 0 0 var(--space-5);
+    padding: var(--space-6);
+    border: 1px solid color-mix(in srgb, var(--line) 78%, var(--accent));
+    border-radius: var(--radius-2xl);
+    background:
+        radial-gradient(520px 170px at 96% -20%, color-mix(in srgb, var(--accent) 18%, var(--panel)), var(--panel) 70),
+        linear-gradient(145deg, color-mix(in srgb, var(--panel) 92%, var(--soft)), var(--panel));
+    box-shadow: var(--shadow-2);
+}
+.cn-contest-hero h1 {
+    font-size: var(--text-5xl);
+    letter-spacing: -0.9px;
+}
+.cn-contest-meta {
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+}
+.cn-contest-state,
+.cn-contest-phase,
+.cn-clarification-kind {
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    font-weight: var(--w-700);
+}
+.cn-contest-state.upcoming {
+    border-color: color-mix(in srgb, var(--warn) 40%, var(--line));
+    background: var(--warn-soft);
+    color: var(--warn);
+}
+.cn-contest-state.running {
+    border-color: transparent;
+    background-color: var(--accent);
+    background-image: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: var(--on-accent);
+    box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--accent) 75%, transparent);
+}
+.cn-contest-state.ended,
+.cn-contest-state.archived {
+    background: var(--code);
+    border-color: var(--line);
+    color: var(--muted);
+}
+.cn-contest-create {
+    margin: var(--space-4) 0;
+    padding: var(--space-2) var(--space-5);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xl);
+    background: var(--panel);
+    box-shadow: var(--shadow-soft);
+    transition:
+        border-color var(--dur-1) var(--ease-out),
+        box-shadow var(--dur-1) var(--ease-out);
+}
+.cn-contest-create:hover {
+    border-color: color-mix(in srgb, var(--accent) 32%, var(--line));
+    box-shadow: var(--shadow-2);
+}
+.cn-contest-create summary {
+    padding: var(--space-3) 0;
+    font-weight: var(--w-700);
+    color: var(--text);
+}
+.cn-contest-create summary:hover {
+    color: var(--accent-ink);
+}
+.cn-contest-form {
+    gap: var(--space-4);
+    padding: var(--space-2) 0 var(--space-4);
+}
+.cn-contest-problems {
+    gap: var(--space-3);
+}
+.cn-contest-problem-item {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--panel) 92%, var(--code));
+    padding: var(--space-3) var(--space-4);
+    transition:
+        border-color var(--dur-1) var(--ease-out),
+        background var(--dur-1) var(--ease-out),
+        transform var(--dur-1) var(--ease-out);
+}
+.cn-contest-problem-item:hover {
+    border-color: color-mix(in srgb, var(--accent) 36%, var(--line));
+    background: var(--panel);
+    transform: translateY(-1px);
+}
+.cn-contest-problem {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--panel);
+    transition:
+        border-color var(--dur-1) var(--ease-out),
+        background var(--dur-1) var(--ease-out),
+        transform var(--dur-1) var(--ease-out),
+        box-shadow var(--dur-1) var(--ease-out);
+}
+.cn-contest-problem:hover {
+    border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+    background: color-mix(in srgb, var(--panel) 88%, var(--soft));
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-1);
+}
+.cn-contest-problem-status.solved {
+    color: var(--ok);
+    background: var(--ok-soft);
+    border-color: color-mix(in srgb, var(--ok) 35%, transparent);
+}
+.cn-contest-problem-status.attempted {
+    color: var(--warn);
+    background: var(--warn-soft);
+}
+.cn-contest-freeze,
+.cn-countdown {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--panel) 86%, var(--soft));
+    color: var(--accent-ink);
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: var(--text-sm);
+    font-weight: var(--w-700);
+    font-variant-numeric: tabular-nums;
+}
+.cn-clarification-card {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--panel);
+    box-shadow: var(--shadow-soft);
+    padding: var(--space-4);
+}
+.cn-clarification-meta {
+    color: var(--muted);
+    font-size: var(--text-xs);
+}
+.cn-clarification-answer {
+    border-left: 3px solid var(--accent);
+    background: var(--soft);
+    border-radius: var(--radius-sm);
+    padding: var(--space-2) var(--space-3);
+}
+.cn-contest-section > .cn-kpi-grid {
+    margin: var(--space-4) 0;
+}

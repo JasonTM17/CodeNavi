@@ -5,12 +5,12 @@
    - skin aliases live in skins.css */
 :root {
     /* page backdrop (outside the app card) */
-    --bg-page: #f6f7fb;
+    --bg-page: #edf1f7;
 }
 
-/* CSS-only page backdrop: darkens as soon as the theme is known — either from the
+/* CSS-only page backdrop: darkens as soon as the theme is known - either from the
    pre-paint theme-boot script on <html data-theme> or from the app shell's own
-   data-theme — no JS and no index.html edit required (fixes the static light body bg). */
+   data-theme - no JS and no index.html edit required. */
 body {
     background: var(--bg-page);
 }
@@ -19,7 +19,7 @@ html[data-theme='dark'] {
 }
 html[data-theme='dark'] body,
 body:has(.cn-app[data-theme='dark']) {
-    --bg-page: #05070d;
+    --bg-page: #050a14;
     color-scheme: dark;
     background: var(--bg-page);
 }
@@ -27,85 +27,92 @@ body:has(.cn-app[data-theme='dark']) {
 .cn-app {
     color-scheme: light;
 
-    /* light theme palette (research/07, AA-verified on --bg/--panel) */
-    --bg: #ffffff;
+    /* light theme palette (AA-verified on bg/panel/code/soft) */
+    --bg: #f6f8fb;
     --panel: #ffffff;
     --text: #0f172a;
-    --muted: #64748b;
-    --line: #e2e8f0;
-    --line-strong: #7c8aa0;
-    --accent: #0e7490;
-    --accent-ink: #005a71;
-    --accent-2: #0f766e;
-    --soft: #ecfeff;
-    --code: #f8fafc;
+    --muted: #5b6577;
+    --line: #e3e8f0;
+    --line-strong: #7a879c;
+    --accent: #0f766e;
+    --accent-ink: #115e59;
+    --accent-2: #0369a1;
+    --soft: #e7f7f4;
+    --code: #f2f5f9;
     --ok: #047857;
-    --ok-soft: #d8f8ea;
+    --ok-soft: #d8f8ec;
     --warn: #b45309;
-    --warn-soft: #fef6e6;
+    --warn-soft: #fff4e5;
     --danger: #dc2626;
-    --danger-soft: #fdeef2;
+    --danger-soft: #fdecee;
     --danger-ink: #b91c1c;
     --on-accent: #ffffff;
     --on-danger: #ffffff;
-    --backdrop: rgb(2 6 23 / 0.5);
+    --backdrop: rgb(15 23 42 / 0.52);
 
-    /* elevation (Stitch border-first: crisp 1px hairlines carry structure; subtle lift only) */
-    --shadow-1: 0 1px 2px rgba(15, 23, 42, 0.04);
-    --shadow-2: 0 4px 12px rgba(15, 23, 42, 0.06);
-    --shadow-3: 0 12px 32px rgba(15, 23, 42, 0.1);
-    --shadow-lift: 0 4px 12px rgba(15, 23, 42, 0.07);
+    /* elevation - layered, soft, grounded */
+    --shadow-1: 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.04);
+    --shadow-2: 0 10px 30px -18px rgba(15, 23, 42, 0.28), 0 2px 6px rgba(15, 23, 42, 0.05);
+    --shadow-3: 0 28px 70px -24px rgba(15, 23, 42, 0.36);
+    --shadow-lift: 0 14px 30px -18px rgba(15, 23, 42, 0.3);
     --shadow: var(--shadow-2);
     --shadow-soft: var(--shadow-1);
 
     color: var(--text);
-    background: var(--bg);
+    background:
+        radial-gradient(1200px 420px at 100% -8%, color-mix(in srgb, var(--accent) 5%, var(--panel)), var(--panel) 62),
+        var(--bg);
     font:
         var(--text-lg)/1.55 "Be Vietnam Pro",
         system-ui,
         sans-serif;
-    border: 1px solid var(--line);
+    border: 1px solid color-mix(in srgb, var(--line) 88%, var(--accent));
     border-radius: var(--radius-app);
     margin: var(--space-4) auto;
     max-width: var(--app-max);
     min-height: calc(100dvh - var(--space-6));
-    overflow: hidden;
-    box-shadow: var(--shadow-1);
+    overflow: clip;
+    box-shadow: var(--shadow-2);
 }
 
 .cn-app[data-theme='dark'],
 html[data-theme='dark'] .cn-app {
     color-scheme: dark;
 
-    /* dark theme palette (research/07: near-black page, slate app, desaturated accents) */
-    --bg: #0f172a;
-    --panel: #1a2436;
-    --text: #e6edf8;
-    --muted: #94a3b8;
-    --line: #263349;
-    --line-strong: #64748b;
-    --accent: #81d1f0;
-    --accent-ink: #b9eaff;
-    --accent-2: #5eead4;
-    --soft: #12323c;
-    --code: #0b1322;
+    /* dark theme palette (deep aurora navy + luminous teal) */
+    --bg: #0b1220;
+    --panel: #121c2e;
+    --text: #e8eef9;
+    --muted: #9fb0c7;
+    --line: #223149;
+    --line-strong: #6f829d;
+    --accent: #5eead4;
+    --accent-ink: #99f6e4;
+    --accent-2: #7dd3fc;
+    --soft: #0e2a30;
+    --code: #08101d;
     --ok: #34d399;
-    --ok-soft: #103229;
+    --ok-soft: #0d2b24;
     --warn: #fbbf24;
-    --warn-soft: #33250c;
+    --warn-soft: #33260d;
     --danger: #fb7185;
-    --danger-soft: #3b1420;
-    --danger-ink: #fb7185;
-    --on-accent: #062833;
-    --on-danger: #3b1420;
-    --backdrop: rgb(2 6 23 / 0.5);
+    --danger-soft: #3a1420;
+    --danger-ink: #fda4af;
+    --on-accent: #042f2e;
+    --on-danger: #3b0a16;
+    --backdrop: rgb(2 6 16 / 0.62);
 
-    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.25);
-    --shadow-2: 0 6px 18px rgba(0, 0, 0, 0.35);
-    --shadow-3: 0 16px 40px rgba(0, 0, 0, 0.5);
-    --shadow-lift: 0 4px 14px rgba(0, 0, 0, 0.38);
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.25);
+    --shadow-2: 0 16px 40px -22px rgba(0, 0, 0, 0.75), 0 2px 8px rgba(0, 0, 0, 0.35);
+    --shadow-3: 0 30px 80px -24px rgba(0, 0, 0, 0.85);
+    --shadow-lift: 0 18px 36px -20px rgba(0, 0, 0, 0.75);
     --shadow: var(--shadow-2);
     --shadow-soft: var(--shadow-1);
+
+    background:
+        radial-gradient(1100px 420px at 100% -8%, color-mix(in srgb, var(--accent) 9%, var(--panel)), var(--panel) 62),
+        radial-gradient(900px 380px at -10% 0%, color-mix(in srgb, var(--accent-2) 7%, var(--panel)), var(--panel) 60),
+        var(--bg);
 
     /* data-viz dark variants */
     --sky: #7dd3fc;

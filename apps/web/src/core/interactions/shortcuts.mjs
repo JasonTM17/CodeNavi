@@ -206,6 +206,12 @@ function describeRows() {
         en: 'Move through the command palette results',
     });
     rows.push({
+        group: 'nav',
+        chips: [['/']],
+        vi: 'Tập trung ô tìm kiếm trong kho bài tập',
+        en: 'Focus the catalog search field',
+    });
+    rows.push({
         group: 'studio',
         chips: [['←'], ['→']],
         vi: 'Chuyển bước trước/sau trong stepper của Studio',

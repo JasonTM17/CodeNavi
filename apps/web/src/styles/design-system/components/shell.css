@@ -1,25 +1,51 @@
-/* CodeNavi app shell & top navigation — Stitch border-first, Linear/LeetCode craft.
-   Crisp 1px hairlines carry structure; zero loud gradients or heavy shadows. */
+/* CodeNavi app shell & top navigation - aurora surfaces, glass topbar, crisp craft. */
+
+.cn-app {
+    display: flex;
+    flex-direction: column;
+}
+#cn-main {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.cn-app ::selection {
+    background: color-mix(in srgb, var(--accent) 26%, transparent);
+    color: var(--text);
+}
+.cn-app input::placeholder,
+.cn-app textarea::placeholder {
+    color: var(--muted);
+    opacity: 0.82;
+}
 
 .cn-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
     display: flex;
     align-items: center;
-    gap: var(--space-5);
-    background: var(--panel);
-    height: 54px;
+    gap: var(--space-4);
+    background: color-mix(in srgb, var(--panel) 84%, transparent);
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    height: 62px;
     padding: 0 var(--space-6);
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 80%, var(--accent));
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--panel) 70%, transparent);
 }
 .cn-brand {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: 10px;
     font-family: var(--font-display, inherit);
     font-size: var(--text-3xl);
     font-weight: var(--w-800);
-    letter-spacing: -0.5px;
+    letter-spacing: -0.6px;
     white-space: nowrap;
     color: var(--text);
+}
+.cn-brand:hover .cn-mark {
+    transform: rotate(-4deg) scale(1.04);
 }
 .cn-accent {
     color: var(--accent-ink);
@@ -27,19 +53,23 @@
 .cn-mark {
     display: grid;
     place-items: center;
-    background: var(--accent);
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
     color: var(--on-accent);
-    width: 30px;
-    height: 30px;
+    width: 34px;
+    height: 34px;
     border-radius: var(--radius-md);
-    font: var(--w-750) var(--text-sm) ui-monospace, Consolas, monospace;
+    font: var(--w-800) var(--text-sm) ui-monospace, Consolas, monospace;
     letter-spacing: -1px;
+    box-shadow:
+        0 8px 18px -8px color-mix(in srgb, var(--accent) 75%, transparent),
+        inset 0 1px 0 color-mix(in srgb, var(--on-accent) 28%, transparent);
+    transition: transform var(--dur-2) var(--ease-out);
 }
 .cn-nav {
     display: flex;
-    align-items: stretch;
-    align-self: stretch;
-    gap: var(--space-1);
+    align-items: center;
+    align-self: center;
+    gap: 2px;
     flex: 1;
     flex-wrap: nowrap;
     font-size: var(--text-md);
@@ -50,27 +80,23 @@
     position: relative;
     display: inline-flex;
     align-items: center;
+    height: 36px;
     padding: 0 var(--space-3);
     white-space: nowrap;
-    border-radius: 0;
-    transition: color var(--dur-1) var(--ease-out);
+    border-radius: var(--radius-pill);
 }
 .cn-nav a:hover {
     color: var(--text);
+    background: color-mix(in srgb, var(--code) 78%, transparent);
 }
 .cn-nav a[aria-current='page'] {
     color: var(--accent-ink);
-    font-weight: var(--w-700);
+    font-weight: var(--w-750);
+    background: var(--soft);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 24%, transparent);
 }
 .cn-nav a[aria-current='page']::after {
-    content: '';
-    position: absolute;
-    left: var(--space-2);
-    right: var(--space-2);
-    bottom: -1px;
-    height: 2px;
-    background: var(--accent);
-    border-radius: 2px 2px 0 0;
+    display: none;
 }
 .cn-actions {
     display: flex;
@@ -80,7 +106,6 @@
     align-items: center;
     font-size: var(--text-sm);
 }
-
 #cn-skin {
     max-width: 88px;
 }
@@ -89,16 +114,17 @@
     border: 1px solid transparent;
     color: var(--muted);
     background: transparent;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-pill);
     min-width: 32px;
-    min-height: 32px;
+    min-height: 34px;
     padding: 0 var(--space-2);
     font-size: var(--text-sm);
     font-weight: var(--w-600);
     transition:
         border-color var(--dur-1) var(--ease-out),
         background var(--dur-1) var(--ease-out),
-        color var(--dur-1) var(--ease-out);
+        color var(--dur-1) var(--ease-out),
+        transform var(--dur-1) var(--ease-out);
 }
 .cn-actions select:hover,
 .cn-actions button:hover {
@@ -106,25 +132,61 @@
     background: var(--code);
     color: var(--text);
 }
+.cn-actions .cn-palette-btn {
+    order: -1;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    padding: 0 8px 0 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--code) 70%, var(--panel));
+    color: var(--muted);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--panel) 70%, transparent);
+}
+.cn-actions .cn-palette-btn:hover {
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+    background: var(--panel);
+    color: var(--accent-ink);
+}
+.cn-actions .cn-palette-btn kbd {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 6px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xs);
+    background: var(--panel);
+    color: var(--muted);
+    font: var(--w-650) var(--text-2xs) ui-monospace, Consolas, monospace;
+    line-height: 1;
+}
 .cn-actions #cn-account {
     display: inline-flex;
     align-items: center;
-    height: 32px;
+    height: 34px;
     padding: 0 var(--space-3);
-    border: 1px solid var(--line);
+    border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
     border-radius: var(--radius-pill);
-    background: var(--code);
-    color: var(--text);
-    max-width: 156px;
+    background: linear-gradient(135deg, var(--soft), color-mix(in srgb, var(--panel) 80%, var(--soft)));
+    color: var(--accent-ink);
+    max-width: 168px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
     font-size: var(--text-sm);
-    font-weight: var(--w-650);
+    font-weight: var(--w-700);
+    transition:
+        border-color var(--dur-1) var(--ease-out),
+        transform var(--dur-1) var(--ease-out),
+        box-shadow var(--dur-1) var(--ease-out);
 }
 .cn-actions #cn-account:hover {
     border-color: var(--accent);
     color: var(--accent-ink);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--accent) 60%, transparent);
 }
 .cn-hero {
     padding: var(--space-8) var(--space-7) var(--space-7);
@@ -140,17 +202,20 @@
     margin: 0 0 var(--space-2);
 }
 .cn-app h1 {
+    font-family: var(--font-display, inherit);
     font-size: var(--text-4xl);
     line-height: 1.2;
-    letter-spacing: -0.6px;
+    letter-spacing: -0.7px;
     margin: 0 0 var(--space-2);
     font-weight: var(--w-800);
 }
 .cn-app h2 {
+    font-family: var(--font-display, inherit);
     font-size: var(--text-3xl);
     line-height: 1.35;
     margin: 0 0 var(--space-2);
-    font-weight: var(--w-700);
+    font-weight: var(--w-750);
+    letter-spacing: -0.3px;
 }
 .cn-app h3 {
     font-size: var(--text-2xl);
@@ -167,6 +232,63 @@
     max-width: 68ch;
     margin: 0;
     line-height: 1.65;
+}
+
+/* Shared page hero for list/community surfaces */
+.cn-page-hero {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    margin: 0 0 var(--space-4);
+    padding: var(--space-6) var(--space-6);
+    border: 1px solid color-mix(in srgb, var(--line) 80%, var(--accent));
+    border-radius: var(--radius-xl);
+    background:
+        radial-gradient(700px 200px at 100% 0%, color-mix(in srgb, var(--accent) 12%, var(--panel)), var(--panel) 70),
+        linear-gradient(150deg, color-mix(in srgb, var(--panel) 94%, var(--soft)), var(--panel));
+    box-shadow: var(--shadow-soft);
+    overflow: hidden;
+}
+.cn-page-hero::after {
+    content: '';
+    position: absolute;
+    right: -40px;
+    top: -70px;
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    border: 36px solid color-mix(in srgb, var(--accent) 7%, transparent);
+    pointer-events: none;
+}
+.cn-page-hero-icon {
+    position: relative;
+    z-index: 1;
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 48px;
+    height: 48px;
+    border-radius: var(--radius-lg);
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: var(--on-accent);
+    box-shadow: 0 10px 22px -12px color-mix(in srgb, var(--accent) 80%, transparent);
+}
+.cn-page-hero-copy {
+    position: relative;
+    z-index: 1;
+    min-width: 0;
+}
+.cn-page-hero h1 {
+    margin: 0;
+    font-size: var(--text-5xl);
+    letter-spacing: -0.9px;
+}
+.cn-page-hero-sub {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: var(--text-md);
+    line-height: 1.5;
 }
 
 /* Full-viewport IDE shell when viewing a problem workspace */
@@ -191,10 +313,14 @@
         gap: var(--space-2);
     }
     .cn-app:has(.cn-workspace) .cn-mark {
-        width: 26px;
-        height: 26px;
+        width: 28px;
+        height: 28px;
         border-radius: var(--radius-sm);
         font-size: var(--text-xs);
+    }
+    .cn-app:has(.cn-workspace) .cn-nav a {
+        height: 32px;
+        padding: 0 var(--space-2);
     }
 }
 .cn-app:has(.cn-workspace) .cn-footer {

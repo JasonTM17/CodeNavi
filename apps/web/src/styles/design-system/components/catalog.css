@@ -938,3 +938,585 @@ button.cn-tag.is-active {
         padding: var(--space-3);
     }
 }
+/* ==========================================================================
+   Aurora visual refresh: catalog landing + shared controls
+   Layered surfaces, teal/azure accent gradients and tactile hover states.
+   Loaded from the same owner module (catalog.css) after the base contract.
+   ========================================================================== */
+
+.cn-catalog {
+    padding: var(--space-6) var(--space-7) var(--space-8);
+}
+.cn-catalog-bar {
+    position: relative;
+    align-items: center;
+    margin-bottom: var(--space-5);
+    padding: var(--space-6);
+    border: 1px solid color-mix(in srgb, var(--line) 78%, var(--accent));
+    border-radius: var(--radius-2xl);
+    background:
+        radial-gradient(560px 180px at 94% -24%, color-mix(in srgb, var(--accent) 20%, var(--panel)), var(--panel) 70),
+        radial-gradient(420px 160px at 6% 130%, color-mix(in srgb, var(--accent-2) 13%, var(--panel)), var(--panel) 70),
+        linear-gradient(140deg, color-mix(in srgb, var(--panel) 92%, var(--soft)), var(--panel));
+    box-shadow: var(--shadow-2);
+    overflow: hidden;
+}
+.cn-catalog-bar::after {
+    content: '';
+    position: absolute;
+    right: 18%;
+    top: -96px;
+    width: 240px;
+    height: 240px;
+    border-radius: 50%;
+    border: 38px solid color-mix(in srgb, var(--accent) 8%, transparent);
+    pointer-events: none;
+}
+.cn-catalog-heading {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+}
+.cn-catalog-mark {
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 54px;
+    height: 54px;
+    border-radius: var(--radius-lg);
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: var(--on-accent);
+    box-shadow:
+        0 14px 28px -14px color-mix(in srgb, var(--accent) 80%, transparent),
+        inset 0 1px 0 color-mix(in srgb, var(--on-accent) 26%, transparent);
+}
+.cn-catalog-heading-copy {
+    min-width: 0;
+}
+.cn-catalog-bar .cn-side-title {
+    margin: 0;
+    font-size: clamp(28px, 3vw, 38px);
+    font-weight: var(--w-800);
+    letter-spacing: -1px;
+    line-height: 1.12;
+}
+.cn-catalog-sub {
+    margin: 5px 0 0;
+    font-size: var(--text-lg);
+    color: var(--muted);
+    line-height: 1.5;
+}
+.cn-catalog-header-actions {
+    position: relative;
+    z-index: 1;
+    gap: var(--space-4);
+}
+.cn-catalog-progress {
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--panel) 82%, transparent);
+    box-shadow: var(--shadow-1);
+}
+.cn-progress-bar {
+    width: 220px;
+    height: 8px;
+    background: color-mix(in srgb, var(--line) 70%, var(--panel));
+    box-shadow: inset 0 1px 2px rgb(15 23 42 / 0.08);
+}
+.cn-progress-seg.easy {
+    background: linear-gradient(90deg, var(--ok), color-mix(in srgb, var(--ok) 70%, var(--accent-2)));
+}
+.cn-progress-seg.medium {
+    background: var(--warn);
+}
+.cn-progress-seg.hard {
+    background: var(--danger);
+}
+
+/* KPI cards */
+.cn-catalog .cn-kpi-grid,
+.cn-kpi-grid {
+    gap: var(--space-4);
+    margin-bottom: var(--space-5);
+}
+.cn-kpi-card {
+    position: relative;
+    overflow: hidden;
+    padding: var(--space-4) var(--space-5);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xl);
+    background: linear-gradient(160deg, var(--panel), color-mix(in srgb, var(--panel) 86%, var(--bg)));
+    box-shadow: var(--shadow-soft);
+    transition:
+        transform var(--dur-2) var(--ease-out),
+        box-shadow var(--dur-2) var(--ease-out),
+        border-color var(--dur-2) var(--ease-out);
+}
+.cn-kpi-card::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: linear-gradient(var(--accent), var(--accent-2));
+    opacity: 0;
+    transition: opacity var(--dur-1) var(--ease-out);
+}
+.cn-kpi-card:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--accent) 34%, var(--line));
+    box-shadow: var(--shadow-lift);
+}
+.cn-kpi-card:hover::before {
+    opacity: 1;
+}
+.cn-kpi-card span {
+    font-weight: var(--w-650);
+    letter-spacing: 0.01em;
+}
+.cn-kpi-card strong {
+    font-size: 30px;
+    font-weight: var(--w-800);
+    letter-spacing: -0.8px;
+}
+.cn-kpi-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--code) 80%, var(--panel));
+}
+.cn-kpi-icon.is-accent {
+    background: linear-gradient(135deg, var(--soft), color-mix(in srgb, var(--accent) 16%, var(--panel)));
+    color: var(--accent-ink);
+    border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
+}
+.cn-kpi-icon.is-ok {
+    background: linear-gradient(135deg, var(--ok-soft), color-mix(in srgb, var(--ok) 12%, var(--panel)));
+    color: var(--ok);
+    border-color: color-mix(in srgb, var(--ok) 28%, var(--line));
+}
+.cn-kpi-icon.is-gold {
+    background: linear-gradient(135deg, var(--warn-soft), color-mix(in srgb, var(--gold) 12%, var(--panel)));
+    color: var(--gold);
+    border-color: color-mix(in srgb, var(--gold) 30%, var(--line));
+}
+
+/* Segmented track switcher */
+.cn-track-tabs {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    gap: 4px;
+    max-width: 100%;
+    margin-bottom: var(--space-4);
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--code) 82%, var(--panel));
+    box-shadow: inset 0 1px 2px rgb(15 23 42 / 0.05);
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.cn-track-tabs::-webkit-scrollbar {
+    display: none;
+}
+.cn-track-tab {
+    height: 34px;
+    border: 1px solid transparent;
+    background: transparent;
+    border-radius: var(--radius-pill);
+    padding: 0 var(--space-4);
+    font-weight: var(--w-650);
+    transition:
+        background var(--dur-1) var(--ease-out),
+        color var(--dur-1) var(--ease-out),
+        box-shadow var(--dur-1) var(--ease-out);
+}
+.cn-track-tab:hover {
+    background: color-mix(in srgb, var(--panel) 82%, transparent);
+    border-color: transparent;
+    color: var(--text);
+}
+.cn-track-tab.active {
+    background-color: var(--accent);
+    background-image: linear-gradient(135deg, var(--accent), var(--accent-2));
+    border-color: transparent;
+    color: var(--on-accent);
+    box-shadow:
+        0 8px 18px -10px color-mix(in srgb, var(--accent) 75%, transparent),
+        inset 0 1px 0 color-mix(in srgb, var(--on-accent) 24%, transparent);
+}
+.cn-track-count {
+    background: color-mix(in srgb, var(--panel) 86%, transparent);
+    color: var(--muted);
+    font-weight: var(--w-700);
+}
+.cn-track-tab.active .cn-track-count {
+    background: color-mix(in srgb, var(--on-accent) 24%, transparent);
+    color: var(--on-accent);
+}
+
+/* Recommendation cards */
+.cn-rec-section {
+    padding: var(--space-4) var(--space-5);
+    border: 1px solid color-mix(in srgb, var(--line) 80%, var(--accent));
+    border-radius: var(--radius-xl);
+    background: linear-gradient(150deg, color-mix(in srgb, var(--panel) 93%, var(--soft)), var(--panel));
+    box-shadow: var(--shadow-soft);
+}
+.cn-rec-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: var(--radius-md);
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: var(--on-accent);
+    border-color: transparent;
+    box-shadow: 0 8px 16px -10px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+.cn-rec-list {
+    gap: var(--space-3);
+}
+.cn-rec-card {
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--panel);
+    box-shadow: var(--shadow-1);
+}
+.cn-rec-card:hover {
+    background: var(--panel);
+    border-color: color-mix(in srgb, var(--accent) 48%, var(--line));
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lift);
+}
+
+/* Filter toolbar */
+.cn-catalog .cn-filters {
+    padding: var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xl);
+    background: var(--panel);
+    box-shadow: var(--shadow-soft);
+}
+.cn-catalog .cn-search-wrap {
+    flex: 1 1 280px;
+}
+.cn-search-wrap .cn-search {
+    height: 42px;
+    padding-left: 40px;
+    padding-right: 44px;
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--panel) 92%, var(--code));
+}
+.cn-search-icon {
+    left: var(--space-4);
+    color: var(--muted);
+}
+.cn-search-wrap:focus-within .cn-search-icon {
+    color: var(--accent-ink);
+}
+.cn-search-clear {
+    right: var(--space-1);
+    width: 34px;
+    height: 34px;
+}
+.cn-search-kbd {
+    position: absolute;
+    right: var(--space-3);
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-grid;
+    place-items: center;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 6px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xs);
+    background: var(--code);
+    color: var(--muted);
+    font: var(--w-650) var(--text-xs) ui-monospace, Consolas, monospace;
+    pointer-events: none;
+}
+.cn-search-wrap:focus-within .cn-search-kbd,
+.cn-search-wrap:has(.cn-search-clear:not([hidden])) .cn-search-kbd {
+    display: none;
+}
+
+/* Inputs & buttons */
+.cn-input,
+.cn-select {
+    height: 40px;
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--panel) 94%, var(--code));
+    font-size: var(--text-md);
+}
+textarea.cn-input {
+    height: auto;
+}
+.cn-input:hover,
+.cn-select:hover {
+    border-color: color-mix(in srgb, var(--accent) 48%, var(--line-strong));
+}
+.cn-input:focus,
+.cn-select:focus {
+    border-color: var(--accent);
+}
+.cn-button {
+    height: 38px;
+    padding: 0 var(--space-4);
+    border-color: var(--line);
+    border-radius: var(--control-radius, var(--radius-md));
+    font-weight: var(--w-650);
+    transition:
+        border-color var(--dur-1) var(--ease-out),
+        background var(--dur-1) var(--ease-out),
+        color var(--dur-1) var(--ease-out),
+        transform var(--dur-1) var(--ease-out),
+        box-shadow var(--dur-1) var(--ease-out);
+}
+.cn-button:hover {
+    transform: translateY(-1px);
+    background: var(--panel);
+    border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+    box-shadow: var(--shadow-1);
+}
+.cn-button:active {
+    transform: translateY(0);
+}
+.cn-button.primary {
+    background-color: var(--accent);
+    background-image: linear-gradient(135deg, var(--accent), var(--accent-2));
+    border-color: transparent;
+    color: var(--on-accent);
+    box-shadow:
+        0 10px 20px -12px color-mix(in srgb, var(--accent) 78%, transparent),
+        inset 0 1px 0 color-mix(in srgb, var(--on-accent) 24%, transparent);
+}
+.cn-button.primary:hover {
+    background-color: color-mix(in srgb, var(--accent) 86%, var(--text));
+    background-image: linear-gradient(140deg, color-mix(in srgb, var(--accent) 86%, var(--text)), color-mix(in srgb, var(--accent-2) 86%, var(--text)));
+    border-color: transparent;
+    box-shadow: 0 14px 26px -14px color-mix(in srgb, var(--accent) 82%, transparent);
+}
+.cn-button.small {
+    height: 32px;
+    font-size: var(--text-sm);
+    padding: 0 var(--space-3);
+}
+.cn-button.ghost:hover {
+    background: var(--code);
+    border-color: var(--line);
+    color: var(--text);
+    box-shadow: none;
+}
+.cn-button.danger {
+    background: var(--danger-soft);
+    border-color: color-mix(in srgb, var(--danger) 45%, var(--line));
+    color: var(--danger-ink);
+}
+
+/* Tables */
+.cn-table-wrap {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xl);
+    background: var(--panel);
+    box-shadow: var(--shadow-1);
+}
+.cn-catalog .cn-table-wrap {
+    box-shadow: var(--shadow-1);
+}
+.cn-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 12px var(--space-4);
+    border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--code) 86%, var(--panel));
+    font-size: var(--text-2xs);
+    font-weight: var(--w-750);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+.cn-table td {
+    padding: 12px var(--space-4);
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+}
+.cn-table tbody tr {
+    transition: background var(--dur-1) var(--ease-out);
+}
+.cn-table tbody tr:hover td {
+    background: color-mix(in srgb, var(--soft) 58%, var(--panel));
+}
+.cn-table tbody tr:hover td:first-child {
+    box-shadow: inset 3px 0 0 var(--accent);
+}
+.cn-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+.cn-problem-title {
+    font-weight: var(--w-650);
+    letter-spacing: -0.1px;
+    transition: color var(--dur-1) var(--ease-out);
+}
+.cn-problem-title:hover {
+    color: var(--accent-ink);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+}
+.cn-progress-glyph {
+    width: 26px;
+    height: 26px;
+    border-radius: var(--radius-sm);
+}
+.cn-sort-btn:hover {
+    color: var(--accent-ink);
+}
+
+/* Pills, tags, difficulty */
+.cn-pill,
+.cn-tag,
+.cn-star-pill {
+    background: color-mix(in srgb, var(--code) 86%, var(--panel));
+    border-color: color-mix(in srgb, var(--line) 92%, transparent);
+    font-weight: var(--w-650);
+}
+button.cn-tag {
+    transition:
+        border-color var(--dur-1) var(--ease-out),
+        color var(--dur-1) var(--ease-out),
+        background var(--dur-1) var(--ease-out),
+        transform var(--dur-1) var(--ease-out);
+}
+button.cn-tag:hover {
+    transform: translateY(-1px);
+    background: var(--soft);
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+    color: var(--accent-ink);
+}
+.cn-tag.accent {
+    background: var(--soft);
+    border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
+}
+.cn-difficulty {
+    gap: 6px;
+    padding: 3px 10px;
+    font-weight: var(--w-700);
+}
+.cn-difficulty::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: currentColor;
+}
+.cn-filter-chip {
+    padding: 4px var(--space-2) 4px var(--space-3);
+    background: var(--soft);
+    border-color: color-mix(in srgb, var(--accent) 32%, var(--line));
+}
+
+/* Pagination */
+.cn-pagination {
+    margin-top: var(--space-4);
+    padding: 0 var(--space-1);
+}
+.cn-page-btn {
+    min-width: 38px;
+    height: 38px;
+    border-radius: var(--radius-md);
+    font-weight: var(--w-650);
+    transition:
+        border-color var(--dur-1) var(--ease-out),
+        color var(--dur-1) var(--ease-out),
+        background var(--dur-1) var(--ease-out),
+        transform var(--dur-1) var(--ease-out),
+        box-shadow var(--dur-1) var(--ease-out);
+}
+.cn-page-btn:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+    background: var(--soft);
+    color: var(--accent-ink);
+    transform: translateY(-1px);
+}
+.cn-page-btn.is-current {
+    background-color: var(--accent);
+    background-image: linear-gradient(135deg, var(--accent), var(--accent-2));
+    border-color: transparent;
+    color: var(--on-accent);
+    box-shadow: 0 8px 16px -10px color-mix(in srgb, var(--accent) 75%, transparent);
+}
+
+/* Empty states */
+.cn-empty {
+    position: relative;
+    max-width: 640px;
+    margin: var(--space-5) auto;
+    padding: var(--space-8) var(--space-6);
+    border: 1px dashed color-mix(in srgb, var(--accent) 32%, var(--line));
+    border-radius: var(--radius-2xl);
+    background:
+        radial-gradient(420px 160px at 50% -10%, color-mix(in srgb, var(--accent) 10%, var(--panel)), var(--panel) 70),
+        color-mix(in srgb, var(--panel) 88%, var(--bg));
+    color: var(--muted);
+    overflow: hidden;
+}
+.cn-empty::before {
+    content: '';
+    display: block;
+    width: 56px;
+    height: 56px;
+    margin: 0 auto var(--space-4);
+    border-radius: 50%;
+    border: 1px dashed color-mix(in srgb, var(--accent) 45%, var(--line));
+    background:
+        radial-gradient(circle at 50% 50%, transparent 34%, color-mix(in srgb, var(--accent) 16%, transparent) 36% 54%, transparent 56%),
+        color-mix(in srgb, var(--soft) 70%, var(--panel));
+    box-shadow: inset 0 0 0 8px color-mix(in srgb, var(--panel) 56%, transparent);
+}
+.cn-empty-actions {
+    display: flex;
+    justify-content: center;
+    margin: 0 0 var(--space-5);
+}
+.cn-empty-actions .cn-button {
+    text-decoration: none;
+}
+.cn-empty h2 {
+    margin-bottom: var(--space-2);
+    font-size: var(--text-3xl);
+    letter-spacing: -0.3px;
+}
+.cn-empty p {
+    max-width: 52ch;
+    margin: 0 auto;
+    font-size: var(--text-md);
+    line-height: 1.6;
+}
+
+/* Notice + toasts */
+.cn-notice {
+    margin: var(--space-4) var(--space-6) 0;
+    padding: var(--space-3) var(--space-4);
+    border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
+    border-left: 3px solid var(--accent);
+    background: color-mix(in srgb, var(--panel) 92%, var(--soft));
+    box-shadow: var(--shadow-soft);
+}
+.cn-notice.error {
+    border-color: color-mix(in srgb, var(--danger) 40%, var(--line));
+    border-left-color: var(--danger);
+}
+
+/* Recommendation cards inside empty pages stay balanced */
+.cn-catalog .cn-table-wrap,
+.cn-catalog .cn-rec-section,
+.cn-catalog .cn-filters {
+    transition:
+        border-color var(--dur-2) var(--ease-out),
+        box-shadow var(--dur-2) var(--ease-out);
+}

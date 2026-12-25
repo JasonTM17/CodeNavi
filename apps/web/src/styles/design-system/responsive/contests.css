@@ -37,3 +37,20 @@
         overflow-x: auto;
     }
 }
+/* Aurora responsive: contest/leaderboard hero + podium */
+@media (max-width: 740px) {
+    .cn-contest-hero,
+    .cn-page-hero {
+        border-radius: var(--radius-xl);
+    }
+    .cn-contest-hero h1 {
+        font-size: var(--text-4xl);
+        letter-spacing: -0.5px;
+    }
+    .cn-leader-podium {
+        gap: var(--space-2);
+    }
+    .cn-podium-card {
+        padding: var(--space-4);
+    }
+}

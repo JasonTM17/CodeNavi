@@ -118,6 +118,7 @@ export async function renderCatalogView(main, ctx) {
     const searchWrap = el('div', { class: 'cn-search-wrap' }, [
         el('span', { class: 'cn-search-icon' }, [icon('search', { size: 15 })]),
         q,
+        el('kbd', { class: 'cn-search-kbd', 'aria-hidden': 'true', text: '/' }),
         searchClearBtn,
     ]);
     const mode = select(
@@ -583,15 +584,18 @@ export async function renderCatalogView(main, ctx) {
         el('div', { class: 'cn-catalog' }, [
             el('div', { class: 'cn-catalog-bar' }, [
                 el('div', { class: 'cn-catalog-heading' }, [
-                    // A10: the catalog landing title is a real h1 (class kept for styling/e2e).
-                    el('h1', { class: 'cn-side-title', text: t('Kho bài tập', 'Problem catalog') }),
-                    el('p', {
-                        class: 'cn-catalog-sub',
-                        text: t(
-                            'Luyện tập 4 trụ cột: Thuật toán, SQL, System Design & Design Patterns',
-                            'Practice 4 pillars: Algorithms, SQL, System Design & Design Patterns',
-                        ),
-                    }),
+                    el('span', { class: 'cn-catalog-mark', 'aria-hidden': 'true' }, [icon('layers', { size: 24 })]),
+                    el('div', { class: 'cn-catalog-heading-copy' }, [
+                        // A10: the catalog landing title is a real h1 (class kept for styling/e2e).
+                        el('h1', { class: 'cn-side-title', text: t('Kho bài tập', 'Problem catalog') }),
+                        el('p', {
+                            class: 'cn-catalog-sub',
+                            text: t(
+                                'Luyện tập 4 trụ cột: Thuật toán, SQL, System Design & Design Patterns',
+                                'Practice 4 pillars: Algorithms, SQL, System Design & Design Patterns',
+                            ),
+                        }),
+                    ]),
                 ]),
                 el('div', { class: 'cn-catalog-header-actions' }, [progressStrip, randomPickBtn]),
             ]),
@@ -1011,6 +1015,24 @@ export async function renderCatalogView(main, ctx) {
         }
     }
 
+    // Pressing "/" focuses the catalog search from anywhere outside a text field
+    // (and never while another overlay owns the keyboard).
+    const onQuickSearch = (event) => {
+        if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+        if (event.key !== '/' || !routeActive()) return;
+        const target = event.target;
+        if (
+            target instanceof Element &&
+            (target.closest('input, textarea, select, [contenteditable="true"]') || target.closest('.monaco-editor'))
+        ) {
+            return;
+        }
+        if (document.querySelector('.cn-overlay:not([hidden])')) return;
+        event.preventDefault();
+        q.focus();
+    };
+    document.addEventListener('keydown', onQuickSearch);
+
     await load();
 
     // L1 dispose contract: the in-place router calls this before swapping views.
@@ -1018,6 +1040,7 @@ export async function renderCatalogView(main, ctx) {
         dispose() {
             requestSeq++; // invalidate any in-flight load
             clearTimeout(searchTimer);
+            document.removeEventListener('keydown', onQuickSearch);
         },
     };
 }

@@ -1,8 +1,9 @@
 import { el, empty, showTable, button, formatDateTime, skeleton } from '../../core/ui/dom.mjs';
+import { icon } from '../../core/ui/icons.mjs';
 
 import { t, errorMessage } from '../../core/i18n/i18n.mjs';
 
-import { api, clientState } from '../../core/http/api.mjs';
+import { api, base, clientState } from '../../core/http/api.mjs';
 import { renderProfileStrip } from '../../components/profile-strip.mjs';
 
 export async function renderLeaderboardView(main, ctx) {
@@ -17,7 +18,19 @@ export async function renderLeaderboardView(main, ctx) {
     const live = () => !disposed && routeActive();
 
     const section = el('section', { class: 'cn-leaderboard-section' }, [
-        el('h1', { text: t('Bảng xếp hạng luyện tập', 'Practice leaderboard') }),
+        el('header', { class: 'cn-page-hero' }, [
+            el('span', { class: 'cn-page-hero-icon', 'aria-hidden': 'true' }, [icon('star', { size: 24 })]),
+            el('div', { class: 'cn-page-hero-copy' }, [
+                el('h1', { text: t('Bảng xếp hạng luyện tập', 'Practice leaderboard') }),
+                el('p', {
+                    class: 'cn-page-hero-sub',
+                    text: t(
+                        'Xếp hạng từ các bài nộp công khai đã hoàn tất.',
+                        'Ranked from finished public submissions.',
+                    ),
+                }),
+            ]),
+        ]),
     ]);
     const stripHost = el('div', { class: 'cn-profile-strip-host' });
     const content = el('div');
@@ -60,6 +73,13 @@ export async function renderLeaderboardView(main, ctx) {
                     t('Chưa có dữ liệu xếp hạng', 'No ranking data yet'),
                     t('Hãy nộp một lời giải AC cho bài public để xuất hiện tại đây.', 'Submit an accepted solution to a public problem to appear here.'),
                 ),
+                el('p', { class: 'cn-empty-actions' }, [
+                    el('a', {
+                        class: 'cn-button primary',
+                        href: base,
+                        text: t('Luyện tập ngay', 'Start practicing'),
+                    }),
+                ]),
             );
             return;
         }

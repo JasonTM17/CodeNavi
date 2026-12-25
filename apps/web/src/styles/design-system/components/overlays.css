@@ -233,3 +233,58 @@
     font-size: var(--text-xs);
     color: var(--muted);
 }
+/* ==========================================================================
+   Aurora visual refresh: modal surfaces, kbd chips & drawer
+   ========================================================================== */
+
+.cn-overlay {
+    padding: 10vh var(--space-4) var(--space-4);
+}
+.cn-backdrop {
+    background: var(--backdrop);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+}
+.cn-modal {
+    border: 1px solid color-mix(in srgb, var(--line) 80%, var(--accent));
+    border-radius: var(--radius-2xl);
+    background: var(--panel);
+    box-shadow: var(--shadow-3);
+}
+.cn-modal-head {
+    padding: var(--space-4) var(--space-5);
+    border-bottom: 1px solid var(--line);
+}
+.cn-modal-title {
+    font-weight: var(--w-750);
+    letter-spacing: -0.3px;
+}
+.cn-modal-close {
+    border-radius: var(--radius-md);
+    border-color: var(--line);
+    background: color-mix(in srgb, var(--panel) 86%, var(--code));
+    transition:
+        border-color var(--dur-1) var(--ease-out),
+        color var(--dur-1) var(--ease-out),
+        background var(--dur-1) var(--ease-out),
+        transform var(--dur-1) var(--ease-out);
+}
+.cn-modal-close:hover {
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+    background: var(--soft);
+    color: var(--accent-ink);
+    transform: rotate(90deg);
+}
+.cn-kbd {
+    border-radius: var(--radius-xs);
+    border-color: var(--line);
+    border-bottom-width: 2px;
+    background: color-mix(in srgb, var(--code) 86%, var(--panel));
+    color: var(--text);
+    font-weight: var(--w-700);
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--line) 70%, transparent);
+}
+.cn-drawer-panel {
+    border-right: 1px solid color-mix(in srgb, var(--line) 82%, var(--accent));
+    box-shadow: var(--shadow-3);
+}

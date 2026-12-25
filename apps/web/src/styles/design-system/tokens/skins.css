@@ -5,10 +5,10 @@
 
 .cn-app {
     --font-display: "Be Vietnam Pro", system-ui, sans-serif;
-    --control-radius: var(--radius-lg);
-    --game-card-radius: var(--radius-lg);
+    --control-radius: var(--radius-md);
+    --game-card-radius: 12px;
     --game-border-style: solid;
-    --node-radius: 9px;
+    --node-radius: 10px;
     --node-border-width: 1.5px;
     --node-border-style: solid;
 }
