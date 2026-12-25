@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createApp } from '../../apps/api/src/app.ts';
-import { GameContext } from '../../apps/api/src/contexts/game/game-context.ts';
+import { GameContext } from '../../apps/api/src/contexts/game/service/game-context.ts';
 import { SubmissionRepository } from '../../apps/api/src/contexts/submission/repository/submission-repository.ts';
 import { MemoryStore } from '../../apps/api/src/platform/store.ts';
 

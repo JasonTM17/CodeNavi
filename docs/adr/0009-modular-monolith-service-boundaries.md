@@ -63,8 +63,8 @@ apps/api/src/
 └── domain/              pure rules, no I/O
 ```
 
-Each context separates `controller/`, `dto/`, `service/` and `repository/`; legacy root
-entrypoints are thin compatibility façades. `app.ts` composes the nine route handlers into
+Each context separates `controller/`, `dto/`, `service/` and `repository/`; the context root holds
+only `http.ts`, a thin façade over `controller/`. `app.ts` composes the nine route handlers into
 `API_ROUTES`; adding a capability is adding a directory plus one entry in that list.
 
 The dependency direction that makes extraction cheap:
@@ -358,7 +358,8 @@ database split.
   contest, game and audit. Nine HTTP route handlers are mounted; audit exposes read-only
   `GET /admin/audit` while its write path remains append-only.
 - Every context separates `controller/`, `dto/`, `service/` and `repository/`, including audit.
-  Legacy root entrypoints are thin compatibility façades. `application/codenavi-service.ts` wires
+  Context roots expose only `http.ts` (thin re-export of `controller/`); there are no legacy service or
+  context root façades. `application/codenavi-service.ts` wires
   repositories and ports as the composition root.
 - The current extraction sequence is **identity → audit → leaderboard → catalog → authoring →
   contest → submission → judging → game**. The owner explicitly approved `game = 9` after reviewing
@@ -373,7 +374,7 @@ database split.
   Pattern renderer is shared at `components/pattern-studio.mjs`, so workspace has no sibling-feature
   import. CSS lives under `styles/design-system/` behind four ordered import façades, with ownership
   documented in `docs/design-system.md`.
-- Current gate snapshot: 104 API modules with 0 tracked orphans, 24 collections matching 24 inventory
+- Current gate snapshot: 94 API modules with 0 tracked orphans, 24 collections matching 24 inventory
   rows, 16 published rules and zero documented exemptions. Architecture tests cover real layers, thin
   façades, the narrow port and synthetic regex firing; boundary tests additionally cover synthetic
   non-http transport paths; `tests/e2e/design-system.test.mjs` pins stylesheet URL/import order.

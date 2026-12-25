@@ -90,10 +90,11 @@ apps/api/src/contexts/<context>/
 └── repository/                # the only layer that opens a datastore collection
 ```
 
-Legacy root entrypoints (`<context>-context.ts`, `*-service.ts`) stay as thin re-export facades only so
-existing imports keep working; `identity/controller/cookie.ts` owns the session-cookie helper of the
-identity context. `tests/infra/folder-layout.test.mjs` pins the nine-context set, the root file list,
-and the required layer directories, while `tests/api/architecture-layers.test.ts` pins the facade and
+The context root contains only `http.ts`; there are no legacy service/context root facades. Imports
+target the layered modules directly (`service/auth-service.ts`, `service/game-context.ts`, …).
+`identity/controller/cookie.ts` owns the session-cookie helper of the identity context.
+`tests/infra/folder-layout.test.mjs` pins the nine-context set, the single root file `http.ts`, and the
+required layer directories, while `tests/api/architecture-layers.test.ts` pins the facade and
 repository boundaries.
 
 ## SQL worker folder contract

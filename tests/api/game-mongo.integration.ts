@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { MongoClient } from 'mongodb';
 import { MongoStore } from '../../apps/api/src/platform/store.ts';
-import { GameContext } from '../../apps/api/src/contexts/game/game-context.ts';
+import { GameContext } from '../../apps/api/src/contexts/game/service/game-context.ts';
 import { SubmissionRepository } from '../../apps/api/src/contexts/submission/repository/submission-repository.ts';
 
 const databaseName = `codenavi_game_${randomUUID().replaceAll('-', '')}`;

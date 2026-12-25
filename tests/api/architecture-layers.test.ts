@@ -97,31 +97,16 @@ test('owned collections are opened only inside repository layers', () => {
     }
 });
 
-test('legacy context entrypoints remain thin compatibility facades', () => {
-    const facades = [
-        'catalog/catalog-service.ts',
-        'catalog/http.ts',
-        'audit/audit-service.ts',
-        'audit/http.ts',
-        'leaderboard/leaderboard-service.ts',
-        'leaderboard/http.ts',
-        'game/game-context.ts',
-        'game/http.ts',
-        'identity/auth-service.ts',
-        'identity/oidc-service.ts',
-        'identity/http.ts',
-        'authoring/authoring-context.ts',
-        'authoring/http.ts',
-        'contest/contest-context.ts',
-        'contest/http.ts',
-        'submission/submission-context.ts',
-        'submission/http.ts',
-        'judging/judging-context.ts',
-        'judging/http.ts',
-    ];
-    for (const relative of facades) {
-        const source = readFileSync(resolve(CONTEXTS_ROOT, relative), 'utf8');
-        assert.ok(source.split(/\r?\n/).length <= 5, `${relative} must stay a thin re-export facade`);
+test('context roots expose only a thin http.ts entry facade', () => {
+    for (const context of Object.keys(LAYERED_CONTEXTS)) {
+        const root = resolve(CONTEXTS_ROOT, context);
+        const rootFiles = readdirSync(root, { withFileTypes: true })
+            .filter((entry) => entry.isFile())
+            .map((entry) => entry.name)
+            .sort();
+        assert.deepEqual(rootFiles, ['http.ts'], `${context}/ root must contain only http.ts`);
+        const source = readFileSync(resolve(root, 'http.ts'), 'utf8');
+        assert.ok(source.split(/\r?\n/).length <= 5, `${context}/http.ts must stay a thin re-export facade`);
         assert.match(source, FACADE_EXPORT_PATTERN);
     }
 });

@@ -124,8 +124,9 @@ graph LR
 
 Each of the nine contexts separates `controller/` (HTTP adapter), `dto/` (request/response mapping),
 `service/` (use cases and rules) and `repository/` (collection construction and persistence). Audit has
-a read-only `GET /admin/audit` controller; its write path remains append-only. Legacy root `http.ts` and
-service/context entrypoints are thin re-export façades. `application/codenavi-service.ts` is the
+a read-only `GET /admin/audit` controller; its write path remains append-only. Each context root exposes
+only `http.ts`, a thin re-export façade of `controller/`; services, DTOs and repositories are imported
+from their layered modules directly. `application/codenavi-service.ts` is the
 composition root: it wires repositories and ports, including the submission-owned
 `SubmissionRecordStore` adapter behind judging's narrow `JudgingRecordStore` interface; judging never
 receives raw record or operation collections. Contest, game and leaderboard consume purpose-specific

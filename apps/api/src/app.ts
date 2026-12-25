@@ -3,7 +3,7 @@ import { resolve, sep } from 'node:path';
 import { buildUser, type AuthUser } from './domain/constants.ts';
 import { MemoryStore, type Store } from './platform/store.ts';
 import { CodeNaviService } from './application/codenavi-service.ts';
-import { AuthService } from './contexts/identity/auth-service.ts';
+import { AuthService } from './contexts/identity/service/auth-service.ts';
 import { registerJudgeRoster } from './bootstrap/judge-runtime.ts';
 import type { AlgorithmPluginConfig } from './executors/algorithm-executor.ts';
 import type { PatternPluginConfig } from './executors/pattern-executor.ts';
@@ -20,7 +20,7 @@ import {
     verifyMetricsAuth,
 } from './platform/observability.ts';
 import { MongoSlidingRateLimiter, RATE_LIMIT_COLLECTION, SlidingRateLimiter } from './platform/rate-limit.ts';
-import { OidcService, type OidcProviderConfig } from './contexts/identity/oidc-service.ts';
+import { OidcService, type OidcProviderConfig } from './contexts/identity/service/oidc-service.ts';
 import { API_BASE_PATH, createApiRouter, type ApiSession } from './transport/api-context.ts';
 import { createSessionCookie } from './contexts/identity/controller/cookie.ts';
 import { handleIdentityApi } from './contexts/identity/http.ts';

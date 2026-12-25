@@ -9,14 +9,14 @@ import type {
     ProblemReadPort,
     SubmissionRecordReadPort,
 } from '../platform/ports.ts';
-import { AuditService } from '../contexts/audit/audit-service.ts';
-import { CatalogService } from '../contexts/catalog/catalog-service.ts';
-import { AuthoringContext } from '../contexts/authoring/authoring-context.ts';
-import { SubmissionContext } from '../contexts/submission/submission-context.ts';
-import { JudgingContext } from '../contexts/judging/judging-context.ts';
-import { LeaderboardService } from '../contexts/leaderboard/leaderboard-service.ts';
-import { ContestContext } from '../contexts/contest/contest-context.ts';
-import { GameContext } from '../contexts/game/game-context.ts';
+import { AuditService } from '../contexts/audit/service/audit-service.ts';
+import { CatalogService } from '../contexts/catalog/service/catalog-service.ts';
+import { AuthoringContext } from '../contexts/authoring/service/authoring-context.ts';
+import { SubmissionContext } from '../contexts/submission/service/submission-context.ts';
+import { JudgingContext } from '../contexts/judging/service/judging-context.ts';
+import { LeaderboardService } from '../contexts/leaderboard/service/leaderboard-service.ts';
+import { ContestContext } from '../contexts/contest/service/contest-context.ts';
+import { GameContext } from '../contexts/game/service/game-context.ts';
 import { campaignFromCatalogs } from '../bootstrap/campaign-catalog.ts';
 
 export interface CoreTelemetry {

@@ -103,13 +103,13 @@ Rejected for this iteration:
 
 ### 6. One context shape under `apps/api/src/contexts/`
 
-Each of the nine bounded contexts carries `controller/`, `dto/`, `service/`, `repository/` and a
-root `http.ts` route facade. Historical root modules (`<context>-context.ts`, `*-service.ts`) remain
-only as thin re-export facades; `identity/controller/cookie.ts` owns the session cookie contract.
-The `audit` context has the same `http.ts` facade as the other eight contexts, and every context's
-root file list is pinned by `tests/infra/folder-layout.test.mjs`. A future extraction copies one
-context folder with a known internal layering instead of rediscovering which files are adapters,
-use cases or persistence.
+Each of the nine bounded contexts carries `controller/`, `dto/`, `service/`, `repository/` and exactly
+one root file, the thin `http.ts` route facade over `controller/`. The historical root modules
+(`<context>-context.ts`, `*-service.ts`) were removed once every importer moved to the layered
+modules; `identity/controller/cookie.ts` owns the session cookie contract. The `audit` context has the
+same `http.ts` facade as the other eight contexts, and every context's root file list is pinned by
+`tests/infra/folder-layout.test.mjs`. A future extraction copies one context folder with a known
+internal layering instead of rediscovering which files are adapters, use cases or persistence.
 
 ### 7. Operations scripts grouped by purpose and content kept data-only
 

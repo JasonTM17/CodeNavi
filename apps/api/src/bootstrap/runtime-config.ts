@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import type { AlgorithmPluginConfig } from '../executors/algorithm-executor.ts';
 import type { PatternPluginConfig } from '../executors/pattern-executor.ts';
 import type { SqlConfig } from '../executors/sql-executor.ts';
-import type { OidcProviderConfig } from '../contexts/identity/oidc-service.ts';
+import type { OidcProviderConfig } from '../contexts/identity/service/oidc-service.ts';
 
 export const PROCESS_ROLES = ['http', 'worker', 'all'] as const;
 export type ProcessRole = (typeof PROCESS_ROLES)[number];

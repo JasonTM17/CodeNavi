@@ -108,17 +108,7 @@ const LEGACY_FLAT_PATHS = [
 const EXECUTOR_TRACKS = ['algorithm', 'pattern', 'sql', 'sysdesign'];
 const ROOT_FACADES = EXECUTOR_TRACKS.map((track) => `${track}-executor.ts`).sort();
 
-const CONTEXT_ROOT_FILES = {
-    audit: ['audit-service.ts', 'http.ts'],
-    authoring: ['authoring-context.ts', 'http.ts'],
-    catalog: ['catalog-service.ts', 'http.ts'],
-    contest: ['contest-context.ts', 'http.ts'],
-    game: ['game-context.ts', 'http.ts'],
-    identity: ['auth-service.ts', 'http.ts', 'oidc-service.ts'],
-    judging: ['http.ts', 'judging-context.ts'],
-    leaderboard: ['http.ts', 'leaderboard-service.ts'],
-    submission: ['http.ts', 'submission-context.ts'],
-};
+const CONTEXT_NAMES = ['audit', 'authoring', 'catalog', 'contest', 'game', 'identity', 'judging', 'leaderboard', 'submission'];
 
 const SQL_WORKER_LAYOUT = {
     '': ['__init__.py', 'cli.py'],
@@ -245,33 +235,29 @@ test('judge plane is partitioned by track with thin root executor facades', () =
     ]);
 });
 
-test('bounded contexts share one layered shape with facade-only roots', () => {
+test('bounded contexts share one layered shape with only http.ts at each root', () => {
     const contextsRoot = 'apps/api/src/contexts';
     const contexts = directoryEntries(contextsRoot)
         .filter((entry) => entry.isDirectory())
         .map((entry) => entry.name)
         .sort();
-    assert.deepEqual(contexts, Object.keys(CONTEXT_ROOT_FILES).sort(), 'the nine bounded contexts must stay pinned');
+    assert.deepEqual(contexts, [...CONTEXT_NAMES].sort(), 'the nine bounded contexts must stay pinned');
 
     for (const context of contexts) {
         const rootFiles = directoryEntries(`${contextsRoot}/${context}`)
             .filter((entry) => entry.isFile())
             .map((entry) => entry.name)
             .sort();
-        assert.deepEqual(rootFiles, [...CONTEXT_ROOT_FILES[context]].sort(), `${context}/ root may contain only http.ts and legacy facades`);
-        assert.ok(exists(`${contextsRoot}/${context}/http.ts`), `${context}/http.ts must be the context HTTP entry facade`);
+        assert.deepEqual(rootFiles, ['http.ts'], `${context}/ root may contain only the http.ts entry facade`);
+        const facade = read(`${contextsRoot}/${context}/http.ts`);
+        const codeLines = facade.split(/\r?\n/).filter((line) => line.trim() && !line.trim().startsWith('/**') && !line.trim().startsWith('*') && !line.trim().startsWith('//'));
+        assert.ok(codeLines.length <= 2, `${context}/http.ts must stay a thin HTTP facade`);
+        assert.match(facade, /export\s+\{[^}]+\}\s+from\s+['"]\.\/controller\/[a-z-]+\.ts['"]/, `${context}/http.ts must re-export its controller`);
         for (const layer of ['controller', 'dto', 'repository', 'service']) {
             const folder = `${contextsRoot}/${context}/${layer}`;
             assert.ok(exists(folder) && statSync(path(folder)).isDirectory(), `${context}/${layer}/ must exist`);
             const modules = directoryEntries(folder).filter((entry) => entry.isFile() && /\.(?:ts|cjs|mjs)$/.test(entry.name));
             assert.ok(modules.length > 0, `${context}/${layer}/ must contain at least one module`);
-        }
-        for (const file of rootFiles) {
-            if (file === 'http.ts') continue;
-            const source = read(`${contextsRoot}/${context}/${file}`);
-            const codeLines = source.split(/\r?\n/).filter((line) => line.trim() && !line.trim().startsWith('/**') && !line.trim().startsWith('*') && !line.trim().startsWith('//'));
-            assert.ok(codeLines.length <= 3, `${context}/${file} must stay a thin compatibility facade`);
-            assert.match(source, /export\s/, `${context}/${file} must re-export its layered module`);
         }
     }
 });

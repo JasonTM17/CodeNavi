@@ -47,13 +47,13 @@ const CASES = [
     },
     {
         rule: 'context-no-siblings',
-        illegal: ['apps/api/src/contexts/judging/judging-context.ts', 'apps/api/src/contexts/submission/submission-context'],
-        legal: ['apps/api/src/contexts/judging/judging-context.ts', 'apps/api/src/contexts/judging/queue'],
+        illegal: ['apps/api/src/contexts/judging/service/judging-context.ts', 'apps/api/src/contexts/submission/service/submission-context'],
+        legal: ['apps/api/src/contexts/judging/service/judging-context.ts', 'apps/api/src/contexts/judging/queue'],
     },
     {
         rule: 'context-no-composition',
-        illegal: ['apps/api/src/contexts/identity/auth-service.ts', 'apps/api/src/application/codenavi-service'],
-        legal: ['apps/api/src/contexts/identity/auth-service.ts', 'apps/api/src/platform/ports'],
+        illegal: ['apps/api/src/contexts/identity/service/auth-service.ts', 'apps/api/src/application/codenavi-service'],
+        legal: ['apps/api/src/contexts/identity/service/auth-service.ts', 'apps/api/src/platform/ports'],
     },
     {
         rule: 'transport-via-http',
@@ -133,7 +133,7 @@ test('each boundary rule fires on its illegal edge and stays silent on its legal
 });
 
 const TRANSPORT_EDGE_CASES = [
-    ['apps/api/src/contexts/catalog/catalog-service.ts', true],
+    ['apps/api/src/contexts/catalog/service/catalog-service.ts', true],
     ['apps/api/src/contexts/catalog/service/catalog-service.ts', true],
     ['apps/api/src/contexts/catalog/dto/catalog-dto.ts', true],
     ['apps/api/src/contexts/catalog/repository/catalog-repository.ts', true],

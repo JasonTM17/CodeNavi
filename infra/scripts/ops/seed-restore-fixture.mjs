@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { resolve } from 'node:path';
 import { MongoStore } from '../../../apps/api/src/platform/store.ts';
 import { CodeNaviService } from '../../../apps/api/src/application/codenavi-service.ts';
-import { AuthService } from '../../../apps/api/src/contexts/identity/auth-service.ts';
+import { AuthService } from '../../../apps/api/src/contexts/identity/service/auth-service.ts';
 import { registerSysDesignExecutor } from '../../../apps/api/src/executors/sysdesign-executor.ts';
 import { seedDevCatalog } from '../../../apps/api/src/bootstrap/problem-seeder.ts';
 
