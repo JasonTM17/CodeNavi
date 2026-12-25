@@ -217,7 +217,7 @@
 .cn-search-wrap .cn-search {
     width: 100%;
     padding-left: var(--space-7);
-    padding-right: var(--space-7);
+    padding-right: var(--space-8);
 }
 .cn-search-icon {
     position: absolute;
@@ -229,17 +229,24 @@
 }
 .cn-search-clear {
     position: absolute;
-    right: var(--space-2);
+    top: 50%;
+    right: var(--space-1);
+    transform: translateY(-50%);
     display: inline-grid;
     place-items: center;
-    width: 24px;
-    height: 24px;
+    width: 36px;
+    height: 36px;
     border: 0;
     border-radius: var(--radius-pill);
     background: transparent;
     color: var(--muted);
     font-size: var(--text-xs);
     padding: 0;
+}
+.cn-search-clear::before {
+    content: '';
+    position: absolute;
+    inset: -4px;
 }
 .cn-search-clear:hover {
     background: var(--soft);
@@ -265,10 +272,14 @@
     font-weight: var(--w-650);
 }
 .cn-filter-chip button {
+    display: inline-grid;
+    place-items: center;
+    min-width: 24px;
+    min-height: 24px;
     border: 0;
     background: transparent;
     color: inherit;
-    padding: 0 2px;
+    padding: 0;
     font-size: var(--text-xs);
     line-height: 1;
     border-radius: var(--radius-pill);
@@ -373,10 +384,11 @@
     color: var(--muted);
 }
 .cn-row-bookmark {
+    position: relative;
     display: inline-grid;
     place-items: center;
-    width: 30px;
-    height: 30px;
+    width: 34px;
+    height: 34px;
     border: 1px solid transparent;
     border-radius: var(--radius-pill);
     background: transparent;
@@ -384,6 +396,11 @@
     font-size: var(--text-2xl);
     line-height: 1;
     padding: 0;
+}
+.cn-row-bookmark::before {
+    content: '';
+    position: absolute;
+    inset: -5px;
 }
 .cn-row-bookmark:hover:not(:disabled) {
     border-color: var(--line);
@@ -406,11 +423,14 @@
         min-height: 44px;
         flex: 0 0 auto;
     }
+    .cn-row-bookmark-mobile::before {
+        inset: 0;
+    }
 }
 .cn-input,
 .cn-select {
     height: 36px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--line-strong);
     background: var(--panel);
     color: var(--text);
     border-radius: var(--radius-md);
@@ -610,6 +630,9 @@ button.cn-tag {
     cursor: pointer;
     font-family: inherit;
     line-height: 1.4;
+    justify-content: center;
+    min-width: 24px;
+    min-height: 24px;
     transition: border-color var(--dur-1) var(--ease-out);
 }
 button.cn-tag:hover {
@@ -709,6 +732,7 @@ button.cn-tag.is-active {
 }
 .cn-pagination {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
     margin-top: var(--space-4);
@@ -719,12 +743,13 @@ button.cn-tag.is-active {
 }
 .cn-pagination-controls {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-1);
 }
 .cn-page-btn {
-    min-width: 32px;
-    height: 32px;
+    min-width: 36px;
+    height: 36px;
     padding: 0 var(--space-2);
     border: 1px solid var(--line);
     border-radius: var(--radius-md);

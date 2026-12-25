@@ -48,6 +48,16 @@ function clearFieldError(input, error) {
     error.hidden = true;
 }
 
+const MAX_IMPORT_BYTES = 4 * 1024 * 1024;
+
+function isJsonFile(file) {
+    if (!file) return false;
+    const name = String(file.name || '').toLowerCase();
+    const type = String(file.type || '').toLowerCase();
+    if (name.endsWith('.json')) return true;
+    return type === 'application/json' || type === 'text/json';
+}
+
 export async function renderAuthorView(main, ctx) {
     const routeActive = () => !ctx || typeof ctx.isCurrent !== 'function' || ctx.isCurrent();
     if (!routeActive()) return { dispose() {} };
@@ -55,6 +65,7 @@ export async function renderAuthorView(main, ctx) {
     let busy = false;
     let previewTimer = 0;
     let statementSplit = null;
+    let stackCleanup = () => {};
     const relabels = [];
     const tx = (node, vi, en) => {
         const apply = () => {
@@ -76,6 +87,7 @@ export async function renderAuthorView(main, ctx) {
         if (disposed) return;
         disposed = true;
         clearTimeout(previewTimer);
+        stackCleanup();
         statementSplit?.dispose();
         statementSplit = null;
     };
@@ -102,6 +114,7 @@ export async function renderAuthorView(main, ctx) {
 
     const existingProblem = el('input', {
         class: 'cn-input',
+        id: 'cn-author-existing-problem',
         type: 'text',
         inputMode: 'numeric',
         placeholder: t('Mã bài đã có, ví dụ: 8', 'Existing problem ID, for example: 8'),
@@ -148,7 +161,26 @@ export async function renderAuthorView(main, ctx) {
     });
     updateExistingLink();
 
-    const form = el('form', { class: 'cn-form', novalidate: true });
+    const existingTitle = el('h2', { class: 'cn-author-toolbar-title', id: 'cn-author-toolbar-title' });
+    tx(existingTitle, 'Mở đề đã có', 'Open an existing problem');
+    const existingLabel = el('label', {
+        class: 'cn-author-toolbar-label',
+        htmlFor: 'cn-author-existing-problem',
+    });
+    tx(existingLabel, 'Mã bài đã có', 'Existing problem ID');
+    const existingToolbar = el(
+        'section',
+        { class: 'cn-author-toolbar', 'aria-labelledby': 'cn-author-toolbar-title' },
+        [
+            existingTitle,
+            el('div', { class: 'cn-author-toolbar-controls' }, [
+                el('div', { class: 'cn-field cn-author-toolbar-field' }, [existingLabel, existingProblem]),
+                el('div', { class: 'cn-author-toolbar-buttons' }, [loadExisting, existingLink]),
+            ]),
+        ],
+    );
+
+    const form = el('form', { class: 'cn-form cn-author-page', novalidate: true });
     const title = el('input', { class: 'cn-input', required: true, maxLength: 300 });
     const statement = el('textarea', { class: 'cn-input', required: true });
     const statementEn = el('textarea', { class: 'cn-input', spellcheck: false });
@@ -164,8 +196,18 @@ export async function renderAuthorView(main, ctx) {
         role: 'alert',
         hidden: true,
     });
-    title.addEventListener('input', () => clearFieldError(title, titleError));
+    const titleCounter = el('span', { class: 'cn-author-counter', id: 'cn-author-title-counter' });
+    function updateTitleCounter() {
+        const bytes = new TextEncoder().encode(title.value).length;
+        titleCounter.textContent = t(`${bytes}/300 byte`, `${bytes}/300 bytes`);
+        titleCounter.classList.toggle('is-over', bytes > 300);
+    }
+    title.addEventListener('input', () => {
+        clearFieldError(title, titleError);
+        updateTitleCounter();
+    });
     statement.addEventListener('input', () => clearFieldError(statement, statementError));
+    updateTitleCounter();
 
     // --- Phase 08 (research/06 idea 19): split-view statement editor with a
     // live Markdown preview. The preview goes through core markdown(), whose
@@ -249,13 +291,14 @@ export async function renderAuthorView(main, ctx) {
     statementEnWrap.setAttribute('aria-labelledby', 'cn-author-statement-tab-en');
 
     const editorPane = el('div', { class: 'cn-author-editor-pane' });
-    editorPane.append(statementTabs, statementViWrap, statementEnWrap);
+    editorPane.append(statementViWrap, statementEnWrap);
     const previewLabel = el('p', {
         class: 'cn-result-meta cn-author-preview-label',
     });
     tx(previewLabel, 'Xem trước trực tiếp (Markdown an toàn)', 'Live preview (safe Markdown)');
+    const editorBar = el('div', { class: 'cn-author-editor-bar' }, [statementTabs, previewLabel]);
     const previewPane = el('div', { class: 'cn-author-preview-pane' });
-    previewPane.append(previewLabel, previewHost);
+    previewPane.append(previewHost);
     const statementSplitHost = el('div', { class: 'cn-author-split' });
     statementSplitHost.append(editorPane, previewPane);
     // Reuses the phase-03 persisted split pane; <=740px it collapses to a
@@ -269,6 +312,40 @@ export async function renderAuthorView(main, ctx) {
         minSecond: 240,
         storageKey: 'codenavi.authorStatementSplit',
     });
+    // Authoring stacks the editor above the preview up to tablet portrait
+    // (<=800px) so both panes stay readable; >=801px keeps the draggable split.
+    let stackRaf = 0;
+    const stackQuery = window.matchMedia('(max-width: 800px)');
+    const narrowQuery = window.matchMedia('(max-width: 740px)');
+    const applyAuthorStack = () => {
+        if (disposed) return;
+        const stacked = stackQuery.matches;
+        statementSplitHost.classList.toggle('is-stacked', stacked);
+        if (stacked) statementSplitHost.style.gridTemplateColumns = '';
+        if (statementSplit?.separator) {
+            statementSplit.separator.hidden = stacked || narrowQuery.matches;
+        }
+    };
+    const scheduleAuthorStack = () => {
+        if (disposed || stackRaf) return;
+        stackRaf = requestAnimationFrame(() => {
+            stackRaf = 0;
+            applyAuthorStack();
+        });
+    };
+    window.addEventListener('resize', scheduleAuthorStack);
+    stackQuery.addEventListener('change', scheduleAuthorStack);
+    narrowQuery.addEventListener('change', scheduleAuthorStack);
+    stackCleanup = () => {
+        window.removeEventListener('resize', scheduleAuthorStack);
+        stackQuery.removeEventListener('change', scheduleAuthorStack);
+        narrowQuery.removeEventListener('change', scheduleAuthorStack);
+        if (stackRaf) cancelAnimationFrame(stackRaf);
+        stackRaf = 0;
+    };
+    applyAuthorStack();
+    scheduleAuthorStack();
+    const editorCard = el('div', { class: 'cn-author-editor-card' }, [editorBar, statementSplitHost]);
     updatePreview();
     const raw = el('textarea', {
         class: 'cn-input cn-pre',
@@ -284,7 +361,11 @@ export async function renderAuthorView(main, ctx) {
         hidden: true,
     });
     raw.addEventListener('input', () => clearFieldError(raw, rawError));
-    const status = el('p', { class: 'cn-result-meta' });
+    const status = el('p', {
+        class: 'cn-result-meta cn-author-status',
+        role: 'status',
+        'aria-live': 'polite',
+    });
     const bootRetry = button('', () => {
         loadExistingRevision();
     });
@@ -292,11 +373,11 @@ export async function renderAuthorView(main, ctx) {
     bootRetry.hidden = true;
 
     const revisionSection = el('section', {
-        class: 'cn-revision-history',
+        class: 'cn-revision-history cn-author-revisions',
         'aria-label': t('Lịch sử phiên bản đề', 'Problem revision history'),
     });
     attrTx(revisionSection, 'aria-label', 'Lịch sử phiên bản đề', 'Problem revision history');
-    const revisionRows = el('div');
+    const revisionRows = el('div', { class: 'cn-author-revision-rows' });
     const revisionStatus = el('p', { class: 'cn-result-meta', 'aria-live': 'polite' });
     let revisionCursors = [null];
     let revisionPage = 0;
@@ -413,9 +494,12 @@ export async function renderAuthorView(main, ctx) {
         'Mở phiên bản trong tab mới để giữ nguyên nội dung đang biên soạn.',
         'Open a revision in a new tab to preserve your current edits.',
     );
-    revisionSection.append(
+    const revisionHeader = el('div', { class: 'cn-author-revisions-head' }, [
         revisionHeading,
         revisionHint,
+    ]);
+    revisionSection.append(
+        revisionHeader,
         revisionRows,
         el('div', { class: 'cn-pagination' }, [
             revisionStatus,
@@ -432,30 +516,79 @@ export async function renderAuthorView(main, ctx) {
 
     const file = el('input', {
         type: 'file',
+        class: 'cn-file-input cn-sr-only',
         accept: '.json,application/json',
         'aria-label': t('Nhập gói đề JSON', 'Import problem JSON'),
     });
     attrTx(file, 'aria-label', 'Nhập gói đề JSON', 'Import problem JSON');
+    const importField = field('', file);
+    tx(importField[0], 'Nhập gói đề', 'Import a problem package');
+    importField[0].classList.add('cn-file-label');
     const fileError = el('p', {
         class: 'cn-field-error',
         id: 'cn-author-import-error',
         role: 'alert',
         hidden: true,
     });
-    file.addEventListener('change', async () => {
-        if (busy) return;
-        const f = file.files[0];
-        if (!f) return;
+    const fileName = el('span', { class: 'cn-file-name' });
+    const fileHint = el('span', { class: 'cn-file-hint' });
+    tx(
+        fileHint,
+        'Kéo thả hoặc bấm để chọn · tệp .json, tối đa 4 MiB',
+        'Drag and drop or click to choose · .json file, up to 4 MiB',
+    );
+    const fileButton = el('span', { class: 'cn-file-button', 'aria-hidden': 'true' });
+    tx(fileButton, 'Chọn tệp JSON', 'Choose JSON file');
+    const fileZone = el('label', { class: 'cn-file-zone', htmlFor: file.id }, [
+        el('span', { class: 'cn-file-icon', 'aria-hidden': 'true', text: '{ }' }),
+        el('span', { class: 'cn-file-info' }, [fileName, fileHint]),
+        fileButton,
+    ]);
+    const filePicker = el('div', { class: 'cn-file-picker' }, [
+        importField[0],
+        fileZone,
+        file,
+        fileError,
+    ]);
+    let importFileName = '';
+    function applyFileName() {
+        const hasFile = Boolean(importFileName);
+        fileName.textContent = hasFile ? importFileName : t('Chưa chọn tệp', 'No file chosen');
+        fileName.classList.toggle('has-file', hasFile);
+        filePicker.classList.toggle('has-file', hasFile);
+    }
+    applyFileName();
+    relabels.push(applyFileName);
+
+    async function importFile(f) {
+        if (busy || !f) return;
+        if (!isJsonFile(f)) {
+            const message = t('Chỉ chấp nhận tệp JSON (.json).', 'Only JSON (.json) files are accepted.');
+            file.value = '';
+            importFileName = '';
+            applyFileName();
+            setFieldError(file, fileError, message);
+            status.textContent = message;
+            return;
+        }
         clearFieldError(file, fileError);
         clearFieldError(raw, rawError);
         clearFieldError(title, titleError);
         clearFieldError(statement, statementError);
+        if (f.size > MAX_IMPORT_BYTES) {
+            const message = t('Tệp vượt quá giới hạn 4 MiB.', 'File exceeds the 4 MiB limit.');
+            file.value = '';
+            importFileName = '';
+            applyFileName();
+            setFieldError(file, fileError, message);
+            status.textContent = message;
+            return;
+        }
+        importFileName = f.name || '';
+        applyFileName();
         busy = true;
         updateActions();
         try {
-            if (f.size > 4 * 1024 * 1024) {
-                throw Object.assign(new Error(), { code: 'PAYLOAD_TOO_LARGE' });
-            }
             let m;
             try {
                 m = JSON.parse(await f.text());
@@ -467,6 +600,7 @@ export async function renderAuthorView(main, ctx) {
             title.value = m.title || '';
             statement.value = m.statement?.vi || '';
             statementEn.value = m.statement?.en || '';
+            updateTitleCounter();
             updatePreview();
             // A freshly imported package is a new problem, not an edit of the
             // problem/revision currently open in the URL.
@@ -483,46 +617,126 @@ export async function renderAuthorView(main, ctx) {
         } catch (e) {
             // S5: inline error next to the import field (replaces notice-only)
             if (!live()) return;
-            setFieldError(file, fileError, errorMessage(e));
-            status.textContent = errorMessage(e);
+            const message = errorMessage(e);
+            setFieldError(file, fileError, message);
+            status.textContent = message;
         } finally {
             file.value = '';
+            importFileName = '';
+            applyFileName();
             busy = false;
             if (live()) updateActions();
         }
+    }
+
+    file.addEventListener('change', () => {
+        if (busy) return;
+        const f = file.files[0];
+        if (!f) {
+            importFileName = '';
+            applyFileName();
+            return;
+        }
+        importFile(f);
     });
 
-    const advancedSummary = el('summary');
+    const setDragging = (active) => {
+        filePicker.classList.toggle('is-dragover', Boolean(active) && !busy);
+    };
+    filePicker.addEventListener('dragenter', (event) => {
+        event.preventDefault();
+        if (busy) return;
+        setDragging(true);
+    });
+    filePicker.addEventListener('dragover', (event) => {
+        event.preventDefault();
+        if (busy) return;
+        if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+        setDragging(true);
+    });
+    filePicker.addEventListener('dragleave', (event) => {
+        if (event.relatedTarget && filePicker.contains(event.relatedTarget)) return;
+        setDragging(false);
+    });
+    filePicker.addEventListener('drop', (event) => {
+        event.preventDefault();
+        setDragging(false);
+        if (busy) return;
+        const dropped = event.dataTransfer?.files?.[0];
+        if (dropped) importFile(dropped);
+    });
+
+    const advancedSummary = el('summary', { class: 'cn-author-advanced-summary' });
     tx(
         advancedSummary,
         'Cấu hình chấm, mã khởi đầu và bộ test',
         'Judge configuration, starter code and tests',
     );
-    const advancedHint = el('p', { class: 'cn-result-meta' });
+    const advancedHint = el('p', { class: 'cn-result-meta cn-author-hint' });
     tx(
         advancedHint,
         'Nhập manifest đầy đủ từ gói đề hoặc chỉnh sửa JSON. Dữ liệu ẩn chỉ dành cho tài khoản có quyền đọc bộ chấm.',
         'Import a complete problem manifest or edit its JSON. Private fixtures require judge-data permissions.',
     );
-    const advanced = el('details', {}, [
-        advancedSummary,
+    const advancedBody = el('div', { class: 'cn-author-advanced-body' }, [
         advancedHint,
         raw,
         rawError,
     ]);
+    const advanced = el('details', { class: 'cn-author-advanced' }, [
+        advancedSummary,
+        advancedBody,
+    ]);
 
     const save = el('button', {
         type: 'submit',
-        class: 'cn-button primary',
+        class: 'cn-button cn-author-save',
         text: '',
     });
     tx(save, 'Lưu bản nháp mới', 'Save new draft');
     const validate = button('', () => action('validate'));
+    validate.classList.add('cn-author-validate');
     tx(validate, 'Kiểm định', 'Validate');
     const publish = button('', () => action('publish'), true);
+    publish.classList.add('cn-author-publish');
     tx(publish, 'Xuất bản', 'Publish');
     const archive = button('', () => action('archive'));
+    archive.classList.add('cn-author-archive');
     tx(archive, 'Lưu trữ', 'Archive');
+
+    const actionsHint = el('p', {
+        class: 'cn-result-meta cn-author-actions-hint',
+        id: 'cn-author-actions-hint',
+    });
+    for (const btn of [save, validate, publish, archive]) {
+        btn.setAttribute('aria-describedby', 'cn-author-actions-hint');
+    }
+    function updateActionsHint() {
+        const canPublish = Boolean(clientState.session?.permissions?.publish);
+        if (busy) {
+            actionsHint.textContent = t('Đang xử lý, vui lòng chờ…', 'Working, please wait…');
+        } else if (clientState.sessionInvalid) {
+            actionsHint.textContent = t(
+                'Phiên làm việc đã thay đổi. Hãy tải lại trang để tiếp tục.',
+                'Your session changed. Reload the page to continue.',
+            );
+        } else if (!revisionId) {
+            actionsHint.textContent = t(
+                'Lưu bản nháp trước để kiểm định, xuất bản hoặc lưu trữ.',
+                'Save a draft first to validate, publish or archive.',
+            );
+        } else if (!canPublish) {
+            actionsHint.textContent = t(
+                'Bạn có thể kiểm định; xuất bản và lưu trữ cần quyền xuất bản.',
+                'You can validate; publishing and archiving require publish permission.',
+            );
+        } else {
+            actionsHint.textContent = t(
+                'Sẵn sàng kiểm định, xuất bản hoặc lưu trữ phiên bản này.',
+                'Ready to validate, publish or archive this revision.',
+            );
+        }
+    }
 
     function updateActions() {
         const canPublish = Boolean(clientState.session?.permissions?.publish);
@@ -531,31 +745,50 @@ export async function renderAuthorView(main, ctx) {
         publish.disabled = busy || !revisionId || !canPublish;
         archive.disabled = busy || !revisionId || !canPublish;
         file.disabled = busy;
+        filePicker.classList.toggle('is-disabled', busy);
+        filePicker.setAttribute('aria-busy', String(busy));
+        updateActionsHint();
         updateExistingLink();
     }
     updateActions();
 
-    const formHeading = el('h1');
+    const formHeading = el('h1', { class: 'cn-author-title' });
     tx(formHeading, 'Biên soạn đề bài', 'Author a problem');
-    const importField = field('', file);
-    tx(importField[0], 'Nhập gói đề', 'Import a problem package');
+    const headerLead = el('p', { class: 'cn-author-lead' });
+    tx(
+        headerLead,
+        'Nhập gói JSON hoặc soạn mới, xem trước Markdown rồi lưu bản nháp trước khi kiểm định và xuất bản.',
+        'Import a JSON package or start fresh, preview Markdown, then save a draft before validating and publishing.',
+    );
+    const headerMeta = el('p', { class: 'cn-author-meta' });
+    tx(headerMeta, 'JSON · Markdown · VI/EN', 'JSON · Markdown · VI/EN');
+    const formHeader = el('header', { class: 'cn-author-header' }, [
+        formHeading,
+        headerLead,
+        headerMeta,
+    ]);
+    const importSection = el('div', { class: 'cn-author-section cn-author-import-section' }, [
+        filePicker,
+    ]);
     const titleField = field('', title);
     tx(titleField[0], 'Tên bài', 'Title');
-    form.append(
-        formHeading,
-        el('div', { class: 'cn-form-actions' }, [existingProblem, loadExisting, existingLink]),
-        el('div', { class: 'cn-field-wrap' }, [
-            ...importField,
-            fileError,
-        ]),
-        ...titleField,
+    const titleFieldHead = el('div', { class: 'cn-author-field-head' }, [titleField[0], titleCounter]);
+    const titleSection = el('div', { class: 'cn-author-section cn-author-title-section' }, [
+        titleFieldHead,
+        titleField[1],
         titleError,
-        statementSplitHost,
-        advanced,
-        el('div', { class: 'cn-form-actions' }, [save, validate, publish, archive]),
-        status,
-        bootRetry,
-    );
+    ]);
+    const actionBar = el('div', { class: 'cn-author-actions' }, [
+        el('div', { class: 'cn-author-actions-main' }, [
+            el('div', { class: 'cn-author-actions-group' }, [save, validate]),
+            el('div', { class: 'cn-author-actions-group cn-author-actions-group-end' }, [
+                publish,
+                archive,
+            ]),
+        ]),
+        el('div', { class: 'cn-author-actions-info' }, [actionsHint, status, bootRetry]),
+    ]);
+    form.append(formHeader, existingToolbar, importSection, titleSection, editorCard, advanced, actionBar);
 
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -691,6 +924,7 @@ export async function renderAuthorView(main, ctx) {
             title.value = result.manifest.title;
             statement.value = result.manifest.statement.vi;
             statementEn.value = result.manifest.statement.en || '';
+            updateTitleCounter();
             updatePreview();
             status.textContent = `${codeLabel(result.status)} · ${result.digest}`;
         } catch (error) {
@@ -705,6 +939,8 @@ export async function renderAuthorView(main, ctx) {
         if (!live()) return;
         for (const apply of relabels) apply();
         updateExistingLink();
+        updateActionsHint();
+        updateTitleCounter();
         updatePreview();
         statementSplit?.refresh?.();
         if (revisionLoading) {

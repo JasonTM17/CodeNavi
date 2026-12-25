@@ -968,6 +968,19 @@ try {
                 await page.locator(selector).first().waitFor();
                 await settleFrontend(page);
                 await noOverflow(page);
+                const topbar = await page.evaluate(() => {
+                    const bar = document.querySelector('.cn-topbar').getBoundingClientRect();
+                    const offenders = [];
+                    for (const node of document.querySelectorAll('.cn-topbar .cn-brand, .cn-topbar .cn-actions > *')) {
+                        const rect = node.getBoundingClientRect();
+                        if (rect.width > 0 && (rect.left < -1 || rect.right > innerWidth + 1)) {
+                            offenders.push((node.textContent || '').trim().slice(0, 20));
+                        }
+                    }
+                    return { left: bar.left, right: bar.right, offenders };
+                });
+                assert.ok(topbar.left >= -1 && topbar.right <= 769, `topbar overflows viewport at 768px: ${JSON.stringify(topbar)}`);
+                assert.deepEqual(topbar.offenders, [], `topbar controls clipped at 768px: ${topbar.offenders.join(', ')}`);
                 await page.close();
             }
         } finally {
@@ -1571,6 +1584,12 @@ try {
         };
         const title = `E2E ACM Cup ${Date.now()}`;
         await page.locator('.cn-contest-create summary').click();
+        await page.locator('#cn-overlay-root .cn-modal-backdrop').waitFor();
+        assert.equal(await page.locator('#cn-overlay-root .cn-modal-backdrop').count(), 1, 'contest modal mounts in token-scoped overlay root');
+        assert.equal(await page.locator('#cn-main').getAttribute('inert'), '', 'contest modal makes the background main inert');
+        assert.equal(await page.evaluate(() => document.body.classList.contains('cn-modal-open')), true, 'contest modal locks background scroll');
+        const modalBg = await page.locator('#cn-overlay-root .cn-contest-modal').evaluate((node) => getComputedStyle(node).backgroundColor);
+        assert.notEqual(modalBg, 'rgba(0, 0, 0, 0)', 'contest modal inherits design-system panel background');
         await page.getByLabel('Tên contest', { exact: true }).fill(title);
         await page.getByLabel('Mã bài (phân tách bằng dấu phẩy)', { exact: true }).fill('8');
         await page.getByLabel('Bắt đầu', { exact: true }).fill(inputValue(-60 * 60000));
@@ -1802,6 +1821,57 @@ try {
             await page.close();
         } finally {
             await mobile.close();
+        }
+    });
+
+    await check('workspace IDE: run result history link, console tabs and problem drawer keyboard/inert/focus', async () => {
+        const page = await openPage(desktop, '/problems/8');
+        try {
+            await page.locator('.cn-runbar button[data-action="run"]').click();
+            await page.locator('.cn-results .cn-verdict').waitFor({ timeout: 20000 });
+            const historyAnchor = page.locator('.cn-results .cn-back');
+            await historyAnchor.waitFor();
+            assert.equal(await historyAnchor.isVisible(), true, 'result-panel history link must be visible');
+
+            const resultTab = page.locator('#cn-console-tab-result');
+            const testcaseTab = page.locator('#cn-console-tab-testcase');
+            await resultTab.waitFor();
+            assert.equal(await resultTab.getAttribute('aria-selected'), 'true');
+            assert.equal(await page.locator('.cn-results').isVisible(), true);
+            await testcaseTab.click();
+            assert.equal(await testcaseTab.getAttribute('aria-selected'), 'true');
+            assert.equal(await page.locator('.cn-results').isVisible(), false, 'result panel hides on Testcase tab');
+            assert.equal(await page.locator('.cn-custom-panel').isVisible(), true, 'custom panel shows on Testcase tab');
+            await testcaseTab.focus();
+            await page.keyboard.press('ArrowRight');
+            assert.equal(await resultTab.getAttribute('aria-selected'), 'true', 'arrow keys move console tab selection');
+            assert.equal(await page.locator('.cn-results').isVisible(), true);
+
+            const drawerBtn = page.locator('[data-action="open-problem-drawer"]');
+            await drawerBtn.click();
+            const overlay = page.locator('.cn-drawer-overlay');
+            await overlay.waitFor({ state: 'visible' });
+            const search = page.locator('.cn-drawer-panel input[type=search]');
+            assert.equal(await search.evaluate((node) => document.activeElement === node), true, 'drawer focuses search input');
+            assert.equal(await page.locator('#cn-main').getAttribute('inert'), '', 'workspace background is inert while drawer open');
+            const activeTrack = page.locator('.cn-drawer-track[aria-selected="true"]');
+            const beforeTrack = await activeTrack.textContent();
+            await activeTrack.focus();
+            await page.keyboard.press('ArrowRight');
+            assert.notEqual(await page.locator('.cn-drawer-track[aria-selected="true"]').textContent(), beforeTrack);
+            assert.equal(await page.locator('.cn-drawer-track[tabindex="0"]').count(), 1, 'single roving tab stop in drawer tracks');
+            await page.locator('.cn-drawer-track').first().click();
+            await search.fill('Tìm ngưỡng đầu tiên');
+            const firstItem = page.locator('.cn-drawer-item').first();
+            await firstItem.waitFor();
+            assert.equal(await firstItem.getAttribute('data-drawer-problem'), '8');
+            assert.match(await firstItem.textContent(), /Đã giải|Đã thử|Chưa làm/);
+            await page.keyboard.press('Escape');
+            await overlay.waitFor({ state: 'hidden' });
+            assert.equal(await page.locator('#cn-main').getAttribute('inert'), null, 'background inert restored after drawer close');
+            assert.equal(await drawerBtn.evaluate((node) => document.activeElement === node), true, 'focus returns to drawer trigger');
+        } finally {
+            await page.close();
         }
     });
 
@@ -2269,6 +2339,9 @@ try {
 
     await check('author split preview renders markdown safely (one table, https-only link, zero script/img/svg/on*)', async () => {
         const page = await openPage(desktop, '/author');
+        await page.locator('.cn-file-picker').waitFor();
+        assert.equal(await page.locator('.cn-file-picker input[type=file]').count(), 1, 'accessible file input stays in the DOM');
+        assert.equal(await page.locator('.cn-author-page .cn-author-toolbar').count(), 1, 'authoring toolbar card is present');
         try {
             await page.locator('form.cn-form').waitFor();
             const stmt = page.getByRole('textbox', { name: 'Mô tả tiếng Việt', exact: true });

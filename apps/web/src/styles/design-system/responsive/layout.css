@@ -84,6 +84,16 @@
         order: 2;
         flex-wrap: wrap;
     }
+    .cn-actions select,
+    .cn-actions button {
+        min-width: 40px;
+        min-height: 40px;
+    }
+    .cn-actions #cn-account {
+        height: 40px;
+        min-width: 40px;
+        min-height: 40px;
+    }
     .cn-nav {
         order: 3;
         flex-basis: 100%;

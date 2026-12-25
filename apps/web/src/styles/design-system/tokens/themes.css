@@ -33,6 +33,7 @@ body:has(.cn-app[data-theme='dark']) {
     --text: #0f172a;
     --muted: #64748b;
     --line: #e2e8f0;
+    --line-strong: #7c8aa0;
     --accent: #0e7490;
     --accent-ink: #005a71;
     --accent-2: #0f766e;
@@ -82,6 +83,7 @@ html[data-theme='dark'] .cn-app {
     --text: #e6edf8;
     --muted: #94a3b8;
     --line: #263349;
+    --line-strong: #64748b;
     --accent: #81d1f0;
     --accent-ink: #b9eaff;
     --accent-2: #5eead4;
