@@ -8,13 +8,13 @@ import {
     createAlgorithmExecutor,
     validateRuntimeAttestation,
 } from '../../apps/api/src/executors/algorithm-executor.ts';
-import { createDevLocalAlgorithmPort, DEV_ALGORITHM_DIGEST } from '../../apps/api/src/executors/dev-local-sandbox.ts';
-import { validateRuntimeAttestation as validateAttestationModule } from '../../apps/api/src/executors/executor-attestation.ts';
-import { GoJudgeClient as GoJudgeClientModule } from '../../apps/api/src/executors/gojudge-client.ts';
+import { createDevLocalAlgorithmPort, DEV_ALGORITHM_DIGEST } from '../../apps/api/src/executors/algorithm/dev-local-sandbox.ts';
+import { validateRuntimeAttestation as validateAttestationModule } from '../../apps/api/src/executors/algorithm/executor-attestation.ts';
+import { GoJudgeClient as GoJudgeClientModule } from '../../apps/api/src/executors/algorithm/gojudge-client.ts';
 import {
     SandboxCleanupUnconfirmedError,
     SandboxExecutionError,
-} from '../../apps/api/src/executors/sandbox-contract.ts';
+} from '../../apps/api/src/executors/algorithm/sandbox-contract.ts';
 import { RUNTIMES } from '../../packages/judge-algorithm/src/index.ts';
 import type { HarnessPlan } from '../../packages/judge-algorithm/src/index.ts';
 
@@ -28,8 +28,13 @@ test('executor orchestration delegates to bounded transport, sandbox and attesta
     assert.equal(typeof algorithmExecutor.createAlgorithmExecutor, 'function');
     assert.equal(typeof algorithmExecutor.registerAlgorithmExecutors, 'function');
 
-    const source = readFileSync(
+    const facade = readFileSync(
         new URL('../../apps/api/src/executors/algorithm-executor.ts', import.meta.url),
+        'utf8',
+    );
+    assert.match(facade, /\.\/algorithm\/executor\.ts/, 'the root algorithm executor must stay a thin facade');
+    const source = readFileSync(
+        new URL('../../apps/api/src/executors/algorithm/executor.ts', import.meta.url),
         'utf8',
     );
     assert.equal(source.includes('class GoJudgeClient'), false, 'GoJudgeClient must live in its transport module');

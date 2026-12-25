@@ -18,10 +18,10 @@ These are draft packages until reference and mutant runs pass on the intended ru
 | Custom Run boundary | `packages/judge-algorithm/src/custom-run.ts` | Bounded typed input and actual-output projection without a correctness verdict |
 | Source generation | `packages/judge-algorithm/src/generator.ts` | Fixed filenames/argv and reproducible wrappers; no execution |
 | Guest support code | `packages/judge-algorithm/templates/` | `runner.py`, `runner.cjs`, `codenavi.hpp`, `CN.java` — the codecs inside the sandbox |
-| Attempt execution | `apps/api/src/executors/algorithm-executor.ts` (`createAlgorithmExecutor`) | Compile once, fresh run per case, bounded results, cleanup |
-| go-judge transport | `apps/api/src/executors/algorithm-executor.ts` (`GoJudgeClient`) | Isolated command requests, acknowledged cancel, owned cache cleanup |
-| Capability activation | `apps/api/src/executors/algorithm-executor.ts` (`validateRuntimeAttestation`, `registerAlgorithmExecutors`) | Exact source/runtime/evidence identities, readiness, registration through `ExecutorRegistryPort` |
-| Sandbox seam | `apps/api/src/executors/algorithm-executor.ts` (`NativeSandboxPort`) | The only interface the executor runs against: `compileIsolation`, `runIsolation`, `cancellationSafe`, `completeLimits`, `customRunVerified` |
+| Attempt execution | `apps/api/src/executors/algorithm/executor.ts` (`createAlgorithmExecutor`; root `apps/api/src/executors/algorithm-executor.ts` is a compatibility facade) | Compile once, fresh run per case, bounded results, cleanup |
+| go-judge transport | `apps/api/src/executors/algorithm/gojudge-client.ts` (`GoJudgeClient`) | Isolated command requests, acknowledged cancel, owned cache cleanup |
+| Capability activation | `apps/api/src/executors/algorithm/executor-attestation.ts` (`validateRuntimeAttestation`) and `apps/api/src/executors/algorithm/executor.ts` (`registerAlgorithmExecutors`) | Exact source/runtime/evidence identities, readiness, registration through `ExecutorRegistryPort` |
+| Sandbox seam | `apps/api/src/executors/algorithm/sandbox-contract.ts` (`NativeSandboxPort`) | The only interface the executor runs against: `compileIsolation`, `runIsolation`, `cancellationSafe`, `completeLimits`, `customRunVerified` |
 
 `NativeSandboxPort` is what makes this pillar liftable: swapping the in-process call for a remote worker changes the adapter, not the judging logic. The production port is `GoJudgeClient`; `createDevLocalAlgorithmPort` is an unsandboxed development port that asserts the same capability flags and is reachable only under an explicit `CODENAVI_DEV_LOCAL=1` — it is never enabled in production and its flags are self-assertions, not certification evidence. The production path uses the go-judge WebSocket batch protocol and the native CodeNavi task consumer; it does not add a scheduler.
 

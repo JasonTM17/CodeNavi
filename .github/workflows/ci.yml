@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: build, gates, unit, SQL, content
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Install Node dependencies
+        run: npm ci
+      - name: Install locked SQL worker dependencies
+        run: python -m pip install --require-hashes -r workers/sql/requirements.lock
+      - name: TypeScript build
+        run: npm run build -- --force
+      - name: Static gates and boundaries
+        run: npm run check
+      - name: Unit and API tests
+        run: npm test
+      - name: SQL worker tests
+        run: npm run test:sql
+      - name: Content campaign certification
+        run: npm run content:certify
+      - name: System Design golden vectors
+        run: npm run test:sysdesign:golden
+
+  browser:
+    name: Chromium E2E
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Install Node dependencies
+        run: npm ci
+      - name: Ensure Chromium is available
+        run: |
+          if [ ! -x /usr/bin/google-chrome ] && [ ! -x /usr/bin/chromium ]; then
+            sudo apt-get update
+            sudo apt-get install -y google-chrome-stable
+          fi
+      - name: Chromium E2E suite
+        run: npm run test:e2e
+      - name: Upload browser artifacts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: browser-artifacts-${{ github.sha }}
+          path: artifacts/ui
+          if-no-files-found: ignore
+          retention-days: 14
+
+  mongo:
+    name: Mongo integration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Install Node dependencies
+        run: npm ci
+      - name: Mongo lifecycle and cross-process tests
+        run: npm run test:mongo

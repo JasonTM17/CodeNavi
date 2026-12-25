@@ -39,8 +39,11 @@ Store (platform/store.ts facade over platform/store/{types,query,memory-store,mo
   ▼
 Executors (registered at start(), all must be verified + cancellationSafe + sha256 digest + evidenceRef)
   ├─ algorithm / design-pattern → intended GoJudge sandbox (Linux host; currently BLOCKED/fail-closed)
+  │    executors/algorithm/{executor,gojudge-client,dev-local-sandbox,executor-attestation,sandbox-contract}.ts
   ├─ sql_query → Python worker, one-shot postgres:17 / mysql:8.4 container per dataset
+  │    executors/sql/executor.ts
   └─ system_design → in-process deterministic simulator, version codenavi-sysdesign/2 (11-check self-attestation at startup)
+       executors/sysdesign/executor.ts
 ```
 
 ### Process roles (today)
@@ -92,7 +95,7 @@ graph LR
         TR["transport/ — ApiContext"]
         BOOT["bootstrap/ — runtime config, judge roster, dev seeding"]
         CTX["contexts/ — identity, catalog, authoring, submission, judging, leaderboard, contest, game, audit"]
-        EXE["executors/"]
+        EXE["executors/<track>/ (algorithm, pattern, sql, sysdesign)"]
         KER["platform/ + domain/"]
     end
     PKG["packages/ — contracts, judge-algorithm, judge-patterns, judge-sysdesign"]
@@ -128,9 +131,11 @@ live in the owning submission/catalog repositories; the contexts never receive r
 an explicit `RejudgeActor` capability (a bare uid is rejected), and shared typed errors in
 `platform/errors.ts` wrap the domain `CodeNaviError` so every context keeps one error contract.
 `platform/store.ts` is a façade over the partitioned `platform/store/` kernel
-(`types`/`query`/`memory-store`/`mongo-store`), and the algorithm executor delegates GoJudge
-transport, dev-local process sandboxing and attestation validation to focused modules under
-`apps/api/src/executors/` while preserving its public exports.
+(`types`/`query`/`memory-store`/`mongo-store`), and the judge adapters are partitioned by track under
+`apps/api/src/executors/{algorithm,pattern,sql,sysdesign}/executor.ts`; the root `*-executor.ts`
+files are thin compatibility facades, and `algorithm/` delegates GoJudge transport, dev-local process
+sandboxing and attestation validation to focused modules while preserving public exports. The
+LeetCode-inspired layer map is published in `docs/infrastructure-map.md` (ADR 0012).
 
 `npm run check` runs two enforcement scripts. `infra/scripts/boundaries.mjs` fails the build on any
 arrow in that graph that ADR 0009 forbids — cross-context imports, contexts reaching the composition

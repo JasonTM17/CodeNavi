@@ -1,0 +1,115 @@
+# CodeNavi Infrastructure Map (LeetCode-inspired layering)
+
+This document maps the repository folders to the infrastructure layers of a LeetCode-style coding
+platform. It is a navigation and ownership contract: every path below exists in the repository and is
+checked by `npm run check` (doc links) plus `tests/infra/folder-layout.test.mjs`. See
+[ADR 0012](adr/0012-leetcode-inspired-infrastructure-and-folder-topology.md) for the decision record
+and [architecture-current.md](architecture-current.md) for the runtime topology.
+
+## Layer → folder map
+
+```mermaid
+flowchart TB
+    CLIENT["Problem-solving client<br/>apps/web/"]
+    EDGE["API edge + product domains<br/>apps/api/src/{app,main,worker}.ts, transport/, contexts/"]
+    KERNEL["Shared kernel<br/>apps/api/src/{platform,domain}/"]
+    JUDGE["Judge plane<br/>apps/api/src/executors/{algorithm,pattern,sql,sysdesign}/<br/>workers/sql/ · packages/judge-*"]
+    CONTENT["Content bank<br/>content/problems/ · content/game/"]
+    DATA["Data plane<br/>apps/api/src/platform/store/ · MongoDB"]
+    OPS["Delivery + operations<br/>infra/docker/ · infra/scripts/ · .github/workflows/"]
+    TESTS["Verification<br/>tests/"]
+
+    CLIENT -->|"HTTP + cookie session"| EDGE
+    EDGE --> KERNEL
+    EDGE --> JUDGE
+    EDGE --> DATA
+    CONTENT --> EDGE
+    JUDGE --> CONTENT
+    JUDGE --> KERNEL
+    OPS --> CLIENT
+    OPS --> EDGE
+    OPS --> JUDGE
+    TESTS --> CLIENT
+    TESTS --> EDGE
+    TESTS --> JUDGE
+```
+
+| Platform layer (LeetCode reference) | Repository paths | Responsibility | Boundary/gate |
+| --- | --- | --- | --- |
+| Client / problem workspace | `apps/web/src/main.mjs`, `apps/web/src/features/`, `apps/web/src/components/`, `apps/web/src/domain/`, `apps/web/src/core/`, `apps/web/src/styles/` | Router, catalog, workspace, contest, game and studio UI; shared canvas/UML components; pure browser rules; design-system tokens/CSS | `web-http-only`, `web-feature-no-siblings`, `web-shared-leaf`, `web-domain-leaf` |
+| API edge / gateway | `apps/api/src/app.ts`, `apps/api/src/main.ts`, `apps/api/src/transport/`, `apps/api/src/bootstrap/` | Node HTTP server, security headers, session/CSRF/rate-limit, role configuration (`all|http|worker`), seeding | `transport-no-context`, `bootstrap-no-transport` |
+| Product domain services | `apps/api/src/contexts/{identity,audit,leaderboard,catalog,authoring,contest,submission,judging,game}/` | Nine bounded contexts, each with `controller/`, `dto/`, `service/`, `repository/` | `context-no-siblings`, `context-no-composition`, layer tests in `tests/api/architecture-layers.test.ts` |
+| Composition / wiring | `apps/api/src/application/codenavi-service.ts`, `apps/api/src/platform/ports.ts` | Composition root and cross-context ports; no context imports another | reachability gate + narrow port tests |
+| Shared kernel | `apps/api/src/platform/`, `apps/api/src/domain/` | Store facade over `platform/store/`, HTTP/error/rate-limit/SMTP helpers, pure rules (`domain/*.cjs`/`constants.ts`) | `platform-leaf`, `domain-pure` |
+| Judge plane | `apps/api/src/executors/algorithm/`, `apps/api/src/executors/pattern/`, `apps/api/src/executors/sql/`, `apps/api/src/executors/sysdesign/`, `packages/judge-algorithm/`, `packages/judge-patterns/`, `packages/judge-sysdesign/`, `workers/sql/` | Track executors, GoJudge/sandbox adapters, pure grading engines, out-of-process Python SQL worker | `executor-no-facade`, `worker-headless`, `workers-leaf`; root executor files are thin facades |
+| Contracts / JSON protocol | `packages/contracts/` | Versioned protocol schema, request parsing, result sanitizers | `packages-no-apps` |
+| Data plane | `apps/api/src/platform/store.ts` + `apps/api/src/platform/store/`, `apps/api/src/contexts/*/repository/` | `MemoryStore`/`MongoStore` implementation split, one owning context per collection | data-ownership gate + `docs/audit/database-inventory.md` parity |
+| Problem bank / content | `content/problems/{algorithms,sql,system-design,design-patterns}/`, `content/game/` | 67 problem manifests, references/mutants, campaign manifest and topic verdicts | content certify + `npm run content:certify` |
+| Delivery / operations | `infra/docker/`, `infra/scripts/`, `.github/workflows/ci.yml` | Docker Compose (gateway/web/dispatcher/mongo/sandbox/sql-worker), Caddy, entrypoints; check/boundaries/certify/restore/backup scripts; CI jobs | `tests/infra/*`, compose static checks |
+| Verification | `tests/algorithm/`, `tests/api/`, `tests/contracts/`, `tests/e2e/`, `tests/infra/`, `tests/patterns/`, `tests/sql/`, `tests/sysdesign/` | Unit, contract, HTTP/Mongo, SQL, browser and structural gates | `npm test`, `npm run test:e2e`, `npm run test:mongo`, `npm run test:sql` |
+
+## Judge-plane folder contract
+
+```text
+apps/api/src/executors/
+├── algorithm-executor.ts     # compatibility facade -> algorithm/executor.ts
+├── pattern-executor.ts       # compatibility facade -> pattern/executor.ts
+├── sql-executor.ts           # compatibility facade -> sql/executor.ts
+├── sysdesign-executor.ts     # compatibility facade -> sysdesign/executor.ts
+├── algorithm/
+│   ├── executor.ts           # compile/check/custom-run orchestration
+│   ├── gojudge-client.ts     # sandbox transport
+│   ├── dev-local-sandbox.ts  # dev/test process sandbox (never production isolation)
+│   ├── executor-attestation.ts
+│   └── sandbox-contract.ts
+├── pattern/executor.ts       # Design Pattern harness adapter
+├── sql/executor.ts           # SQL worker adapter
+└── sysdesign/executor.ts     # deterministic simulator adapter + self-attestation
+```
+
+Rules:
+
+1. One folder per judging track; implementation files live in the folder, not at the executors root.
+2. Root `*-executor.ts` files are thin re-export facades so existing bootstrap, route, script and test
+   imports stay stable.
+3. Shared attestation helpers live under `algorithm/` and are imported explicitly by `pattern/` and
+   `sql/`; a new track must not add root-level helper files.
+4. `bootstrap/judge-runtime.ts` is the single roster that registers all tracks for both the monolith
+   and the headless `worker.ts` role.
+
+## CI pipeline (`.github/workflows/ci.yml`)
+
+| Job | Runs | Why it is in the infrastructure |
+| --- | --- | --- |
+| `checks` | `npm ci`, locked Python SQL deps (`workers/sql/requirements.lock`), `npm run build -- --force`, `npm run check`, `npm test`, `npm run test:sql`, `npm run content:certify`, `npm run test:sysdesign:golden` | Static gates, boundaries, unit/API/contract tests and content certification on Linux |
+| `browser` | `npm ci`, ensure Chromium, `npm run test:e2e`, upload `artifacts/ui` | Real backend + ESM UI + System Design/Pattern/workspace journeys |
+| `mongo` | `npm ci`, `npm run test:mongo` | MongoDB lifecycle, role split, fencing and cross-process integration |
+
+All jobs run on `ubuntu-24.04`, use read-only permissions, pinned Action commit SHAs, no persisted
+credentials, and cancel superseded runs. Live GoJudge/Linux sandbox certification and production
+deployment remain deliberately outside CI (they require dedicated credentials/hosts and fail-closed
+evidence).
+
+## Local operations entry points
+
+| Need | Command / path |
+| --- | --- |
+| Install + run dev server | `npm install`, `npm run dev` |
+| Fast static/contract gates | `npm run check` (`infra/scripts/check.mjs` + `check-doc-links.mjs`) |
+| Unit / API verification | `npm test` (`infra/scripts/test.mjs`) |
+| SQL worker tests | `npm run test:sql` |
+| Mongo lifecycle + process split | `npm run test:mongo`, `npm run test:split` |
+| Chromium E2E | `npm run test:e2e` |
+| Content + golden evidence | `npm run content:certify`, `npm run test:sysdesign:golden` |
+| Local compose preparation | `infra/scripts/prepare-local.mjs`; runtime layout `infra/docker/compose.yaml` |
+| Backup / restore | `infra/scripts/backup.sh`, `infra/scripts/restore.sh`, `infra/scripts/restore-acceptance.mjs` |
+
+## LeetCode architecture reference and scope
+
+LeetCode's engineering architecture is commonly described with a static web client, API gateway,
+domain services (problem, submission, user, contest), a message/queue and judge dispatcher/worker
+tier with isolated sandboxes, object/database storage, and CI/observability around them. CodeNavi's
+folder taxonomy mirrors that responsibility split while keeping ADR 0009's modular-monolith
+constraints: a single deployable can run as `all`, `http` or `worker`; every context is already a
+separation boundary; the judge plane is partitioned by track; and every future extraction has a
+published migration list in `docs/audit/database-inventory.md`.

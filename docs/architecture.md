@@ -35,7 +35,8 @@ apps/
       application/                   # composition root duy nhất nối contexts + ports
       bootstrap/                     # runtime-config, judge-runtime, seeder
       contexts/<context>/            # 9 bounded contexts: controller/ dto/ service/ repository/
-      executors/                     # algorithm, sql, sysdesign, pattern adapters
+      executors/
+        algorithm/ pattern/ sql/ sysdesign/   # adapter theo track + facade *-executor.ts ở root
       platform/
         ports.ts                     # interface cross-context
         stores: store.ts (facade) -> store/{types,query,memory-store,mongo-store}.ts
@@ -65,7 +66,7 @@ tests/                               # unit, contract, API/Mongo, SQL, E2E
 docs/                                # kiến trúc, ADRs, contracts, audit, evidence
 ```
 
-Quy tắc phụ thuộc được **thực thi bằng gate** trong `npm run check` (`infra/scripts/boundaries.mjs` + `infra/scripts/check-doc-links.mjs`): 15 quy tắc chiều import, reachability cho mọi module API, data-ownership một chủ sở hữu cho mỗi collection (`24` collection), và so khớp bảng tài liệu (inventory/rule table) với code. Xem [ADR 0009](adr/0009-modular-monolith-service-boundaries.md) cho luật đầy đủ và lộ trình tách service.
+Quy tắc phụ thuộc được **thực thi bằng gate** trong `npm run check` (`infra/scripts/boundaries.mjs` + `infra/scripts/check-doc-links.mjs`): 15 quy tắc chiều import, reachability cho mọi module API, data-ownership một chủ sở hữu cho mỗi collection (`24` collection), và so khớp bảng tài liệu (inventory/rule table) với code. Xem [ADR 0009](adr/0009-modular-monolith-service-boundaries.md) cho luật đầy đủ và lộ trình tách service; xem [infrastructure-map.md](infrastructure-map.md) cho bản đồ hạ tầng theo mô hình LeetCode (client → API domains → judge plane → data/content → CI/ops) và [ADR 0012](adr/0012-leetcode-inspired-infrastructure-and-folder-topology.md).
 
 ## Bốn trụ cột
 

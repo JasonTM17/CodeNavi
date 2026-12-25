@@ -372,10 +372,17 @@ database split.
   Pattern renderer is shared at `components/pattern-studio.mjs`, so workspace has no sibling-feature
   import. CSS lives under `styles/design-system/` behind four ordered import façades, with ownership
   documented in `docs/design-system.md`.
-- Current gate snapshot: 97 API modules with 0 tracked orphans, 24 collections matching 24 inventory
+- Current gate snapshot: 101 API modules with 0 tracked orphans, 24 collections matching 24 inventory
   rows, 15 published rules and zero documented exemptions. Architecture tests cover real layers, thin
   façades, the narrow port and synthetic regex firing; boundary tests additionally cover synthetic
   non-http transport paths; `tests/e2e/design-system.test.mjs` pins stylesheet URL/import order.
+- Judge-plane folder partition (2026-12-25, ADR 0012): the four judge adapters live under
+  `apps/api/src/executors/{algorithm,pattern,sql,sysdesign}/executor.ts`; the root
+  `*-executor.ts` files are thin compatibility facades, and `algorithm/` owns the GoJudge transport,
+  dev-local sandbox, attestation and sandbox contract modules. `tests/infra/folder-layout.test.mjs`
+  pins the track folders, facade shape, absent legacy flat directories, non-empty web feature slices
+  and the read-only pinned CI workflow, so a folder move cannot silently drift from the published
+  infrastructure map.
 - Folder partition (2026-12-24): `platform/store.ts` is a thin facade over `platform/store/`
   (`types.ts`, `query.ts`, `memory-store.ts`, `mongo-store.ts`); `components/pattern-studio.mjs` is a
   facade over `components/pattern-studio/` (`index.mjs`, `blueprint.mjs`, `verdict.mjs`, `labels.mjs`);
