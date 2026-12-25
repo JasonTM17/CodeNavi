@@ -44,20 +44,22 @@
     }
     .cn-topbar {
         flex-wrap: wrap;
-        gap: var(--space-4);
-        padding: var(--space-4) var(--space-4);
+        gap: var(--space-3);
+        padding: var(--space-3) var(--space-4);
+        height: auto;
     }
     .cn-brand {
         flex: 1;
     }
     .cn-actions {
         order: 2;
+        flex-wrap: wrap;
     }
     .cn-nav {
         order: 3;
         flex-basis: 100%;
         justify-content: flex-start;
-        gap: var(--space-2);
+        gap: var(--space-1);
         font-size: var(--text-sm);
         overflow-x: auto;
         padding-bottom: 2px;
@@ -68,6 +70,7 @@
     }
     .cn-nav a {
         white-space: nowrap;
+        padding: var(--space-1) 6px;
     }
     .cn-hero {
         padding: var(--space-7) var(--space-4);
@@ -82,9 +85,20 @@
     .cn-catalog-bar {
         flex-direction: column;
         align-items: stretch;
+        gap: var(--space-3);
+    }
+    .cn-catalog-header-actions {
+        justify-content: space-between;
+        width: 100%;
+    }
+    .cn-catalog-progress {
+        align-items: flex-start;
+        flex: 1;
+        min-width: 0;
     }
     .cn-catalog-bar .cn-side-title {
         white-space: nowrap;
+        font-size: 24px;
     }
     .cn-catalog-bar .cn-kpi-grid {
         min-width: 0;
@@ -97,6 +111,9 @@
     .cn-kpi-card {
         padding: var(--space-3);
     }
+    .cn-kpi-icon {
+        display: none;
+    }
     .cn-table th,
     .cn-table td {
         padding: var(--space-3);
@@ -105,26 +122,80 @@
         display: none;
     }
     .cn-filters {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: var(--space-2);
+    }
+    .cn-search-wrap {
+        grid-column: 1 / -1;
+        min-width: 0;
+    }
+    .cn-track-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        padding-bottom: 2px;
+    }
+    .cn-track-tabs::-webkit-scrollbar {
+        display: none;
     }
     .cn-select {
         font-size: var(--text-sm);
     }
+    .cn-catalog-tools {
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--space-2);
+    }
+    .cn-progress-bar {
+        width: 100%;
+    }
     .cn-work-header {
-        padding: var(--space-4);
+        flex-wrap: wrap;
+        padding: var(--space-2) var(--space-3);
+        gap: var(--space-2);
     }
     .cn-work-header h1 {
-        font-size: 21px;
+        font-size: var(--text-2xl);
+        white-space: normal;
+    }
+    .cn-work-left {
+        flex-wrap: wrap;
+        flex-basis: 100%;
     }
     .cn-workspace,
     .cn-workspace.sysdesign {
         display: block;
+        height: auto;
         min-height: 400px;
-        padding: 0 var(--space-3) var(--space-4);
+        padding: var(--space-2) var(--space-2) var(--space-4);
+    }
+    .cn-editor-surface {
+        min-height: 280px;
+    }
+    .cn-app .cn-editor {
+        min-height: 280px;
+    }
+    .cn-console-separator {
+        display: none;
+    }
+    .cn-console {
+        flex: 0 0 auto;
+        min-height: 180px;
+    }
+    .cn-app:has(.cn-workspace) .cn-topbar {
+        height: auto;
+        min-height: 56px;
+        padding: var(--space-3) var(--space-4);
     }
     .cn-statement {
         resize: none;
         max-width: none;
+        padding: 0 var(--space-3) var(--space-5);
+    }
+    .cn-left-tabs {
+        margin: 0 calc(-1 * var(--space-3)) var(--space-3);
+        padding: var(--space-1) var(--space-2) 0;
     }
     .cn-mobile-tabs {
         display: flex;
@@ -170,5 +241,25 @@
     }
     .cn-history-section {
         padding: var(--space-4);
+    }
+}
+@media (max-width: 900px) {
+    .cn-app .cn-auth-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .cn-app .cn-auth-intro {
+        display: none;
+    }
+    .cn-app .cn-leader-podium {
+        grid-template-columns: 1fr;
+    }
+    .cn-app .cn-podium-card {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2);
+    }
+    .cn-app .cn-podium-card .cn-avatar {
+        margin: 0;
     }
 }

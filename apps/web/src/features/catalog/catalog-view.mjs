@@ -10,16 +10,19 @@ import {
     button,
     select,
     empty,
-    tags,
     difficulty,
     showTable,
     pagination,
+    toast,
     skeleton,
 } from '../../core/dom.mjs';
 
 import { t, MODE_LABELS, RUNTIME_LABELS, errorMessage } from '../../core/i18n.mjs';
+import { icon } from '../../core/icons.mjs';
 
-import { api, base } from '../../core/api.mjs';
+import { api, base, clientState, freshSession } from '../../core/api.mjs';
+
+import { fetchAllProblems, pickRandomProblem } from '../../components/problem-drawer.mjs';
 
 // Idea 15: search input is debounced before it triggers a reload.
 const SEARCH_DEBOUNCE_MS = 250;
@@ -61,13 +64,31 @@ export async function renderCatalogView(main, ctx) {
     let requestSeq = 0;
     let activeController = null;
     let searchTimer = null;
+    let sortKey = 'id';
+    let sortDir = 'asc';
+    let catalogSnapshot = [];
 
+    const searchClearBtn = el('button', {
+        type: 'button',
+        class: 'cn-search-clear',
+        text: '✕',
+        hidden: !(query.get('q') || ''),
+        'aria-label': t('Xóa từ khóa tìm kiếm', 'Clear search'),
+        onclick: () => {
+            q.value = '';
+            searchClearBtn.hidden = true;
+            query.set('page', '1');
+            load({ push: true });
+            q.focus();
+        },
+    });
     const q = el('input', {
         class: 'cn-input cn-search',
-        placeholder: t('Tìm tên bài…', 'Search problem titles…'),
+        placeholder: t('Tìm tên bài, mã hoặc tag…', 'Search titles, IDs or tags…'),
         value: query.get('q') || '',
         'aria-label': t('Tìm bài', 'Search problems'),
         oninput: () => {
+            searchClearBtn.hidden = !q.value;
             clearTimeout(searchTimer);
             searchTimer = setTimeout(() => {
                 query.set('page', '1');
@@ -75,6 +96,11 @@ export async function renderCatalogView(main, ctx) {
             }, SEARCH_DEBOUNCE_MS);
         },
     });
+    const searchWrap = el('div', { class: 'cn-search-wrap' }, [
+        el('span', { class: 'cn-search-icon' }, [icon('search', { size: 15 })]),
+        q,
+        searchClearBtn,
+    ]);
     const mode = select(
         [['', t('Tất cả dạng bài', 'All modes')], ...Object.entries(MODE_LABELS)],
         query.get('mode') || '',
@@ -166,7 +192,50 @@ export async function renderCatalogView(main, ctx) {
         class: 'cn-kpi-grid',
         'aria-label': t('Tổng quan tiến độ', 'Progress summary'),
     });
+    const progressStrip = el('div', {
+        class: 'cn-catalog-progress',
+        'aria-label': t('Tiến độ theo độ khó', 'Progress by difficulty'),
+    });
+    const randomPickBtn = el('button', {
+        type: 'button',
+        class: 'cn-button',
+        'data-action': 'catalog-random',
+        onclick: async () => {
+            try {
+                const items = catalogSnapshot.length ? catalogSnapshot : await fetchAllProblems();
+                const filtered = filterCatalogItems(items, {
+                    track: activeTrack,
+                    mode: mode.value,
+                    difficulty: level.value,
+                    progress: progress.value,
+                    runtime: runtimeFilter.value,
+                    tag: tag.value,
+                }).filter((p) => matchesQuery(p, q.value));
+                const pick = pickRandomProblem(filtered.length ? filtered : items);
+                if (!pick) return;
+                const url = `${base}/problems/${pick.problemId}`;
+                history.pushState(null, '', url);
+                window.dispatchEvent(new PopStateEvent('popstate'));
+            } catch {
+                toast(t('Không tải được danh sách bài.', 'Could not load problems.'), { kind: 'error' });
+            }
+        },
+    }, [icon('shuffle', { size: 14 }), el('span', { text: t('Chọn ngẫu nhiên', 'Pick one') })]);
+    const activeFiltersBar = el('div', { class: 'cn-active-filters', hidden: true });
     const content = el('section');
+    const clearAllFilters = () => {
+        activeTrack = '';
+        q.value = '';
+        searchClearBtn.hidden = true;
+        mode.value = '';
+        level.value = '';
+        progress.value = '';
+        runtimeFilter.value = '';
+        tag.value = '';
+        query.set('page', '1');
+        syncTabs();
+        load({ push: true });
+    };
     const form = el(
         'form',
         {
@@ -181,28 +250,199 @@ export async function renderCatalogView(main, ctx) {
             },
         },
         [
-            q,
+            searchWrap,
             mode,
             level,
             progress,
             runtimeFilter,
             tag,
-            el('button', { class: 'cn-button', type: 'submit', text: t('Lọc', 'Filter') }),
+            el('button', { class: 'cn-button primary', type: 'submit', text: t('Lọc', 'Filter') }),
         ],
     );
     const results = el('div');
-    content.append(trackTabs, kpiStrip, form, results);
+    content.append(kpiStrip, trackTabs, form, activeFiltersBar, results);
+
+    function renderDifficultyProgress(sourceItems) {
+        const scoped = activeTrack
+            ? sourceItems.filter((p) => problemTrack(p.mode) === activeTrack)
+            : sourceItems;
+        const counts = {
+            easy: { solved: 0, total: 0 },
+            medium: { solved: 0, total: 0 },
+            hard: { solved: 0, total: 0 },
+        };
+        for (const p of scoped) {
+            const bucket = counts[p.difficulty];
+            if (!bucket) continue;
+            bucket.total += 1;
+            if (p.progress === 'solved') bucket.solved += 1;
+        }
+        const total = Math.max(1, scoped.length);
+        const makeSeg = (cls, count) => {
+            const seg = el('span', { class: `cn-progress-seg ${cls}` });
+            seg.style.width = `${((count / total) * 100).toFixed(2)}%`;
+            return seg;
+        };
+        const bar = el('div', { class: 'cn-progress-bar', 'aria-hidden': 'true' }, [
+            makeSeg('easy', counts.easy.solved),
+            makeSeg('medium', counts.medium.solved),
+            makeSeg('hard', counts.hard.solved),
+        ]);
+        const legend = el('div', { class: 'cn-progress-legend' }, [
+            el('span', { class: 'is-easy' }, [
+                t('Cơ bản ', 'Easy '),
+                el('strong', { text: `${counts.easy.solved}/${counts.easy.total}` }),
+            ]),
+            el('span', { class: 'is-medium' }, [
+                t('TB ', 'Med '),
+                el('strong', { text: `${counts.medium.solved}/${counts.medium.total}` }),
+            ]),
+            el('span', { class: 'is-hard' }, [
+                t('Khó ', 'Hard '),
+                el('strong', { text: `${counts.hard.solved}/${counts.hard.total}` }),
+            ]),
+        ]);
+        progressStrip.replaceChildren(legend, bar);
+    }
+
+    function renderActiveFilters() {
+        const chips = [];
+        const addChip = (label, onRemove) => {
+            chips.push(
+                el('span', { class: 'cn-filter-chip' }, [
+                    el('span', { text: label }),
+                    el('button', {
+                        type: 'button',
+                        text: '✕',
+                        'aria-label': t(`Xóa bộ lọc ${label}`, `Remove filter ${label}`),
+                        onclick: onRemove,
+                    }),
+                ]),
+            );
+        };
+        if (q.value.trim()) {
+            addChip(`${t('Từ khóa', 'Query')}: ${q.value.trim()}`, () => {
+                q.value = '';
+                searchClearBtn.hidden = true;
+                query.set('page', '1');
+                load({ push: true });
+            });
+        }
+        if (mode.value) {
+            addChip(`${t('Dạng', 'Mode')}: ${MODE_LABELS[mode.value] || mode.value}`, () => {
+                mode.value = '';
+                query.set('page', '1');
+                load({ push: true });
+            });
+        }
+        if (level.value) {
+            const diffMap = { easy: t('Cơ bản', 'Easy'), medium: t('Trung bình', 'Medium'), hard: t('Nâng cao', 'Hard') };
+            addChip(`${t('Độ khó', 'Difficulty')}: ${diffMap[level.value] || level.value}`, () => {
+                level.value = '';
+                query.set('page', '1');
+                load({ push: true });
+            });
+        }
+        if (progress.value) {
+            const progMap = {
+                unattempted: t('Chưa làm', 'Not started'),
+                attempted: t('Đã thử', 'Attempted'),
+                solved: t('Đã giải', 'Solved'),
+            };
+            addChip(`${t('Tiến độ', 'Progress')}: ${progMap[progress.value] || progress.value}`, () => {
+                progress.value = '';
+                query.set('page', '1');
+                load({ push: true });
+            });
+        }
+        if (runtimeFilter.value) {
+            addChip(`${t('Môi trường', 'Runtime')}: ${RUNTIME_LABELS[runtimeFilter.value] || runtimeFilter.value}`, () => {
+                runtimeFilter.value = '';
+                query.set('page', '1');
+                load({ push: true });
+            });
+        }
+        if (tag.value.trim()) {
+            addChip(`#${tag.value.trim()}`, () => {
+                tag.value = '';
+                query.set('page', '1');
+                load({ push: true });
+            });
+        }
+        activeFiltersBar.hidden = chips.length === 0;
+        if (!chips.length) {
+            activeFiltersBar.replaceChildren();
+            return;
+        }
+        chips.push(
+            el('button', {
+                type: 'button',
+                class: 'cn-button small ghost',
+                text: t('Xóa tất cả', 'Clear all'),
+                onclick: clearAllFilters,
+            }),
+        );
+        activeFiltersBar.replaceChildren(...chips);
+    }
+
+    const DIFF_ORDER = { easy: 1, medium: 2, hard: 3 };
+    function sortItems(items) {
+        if (sortKey === 'id' && sortDir === 'asc') return items;
+        const dir = sortDir === 'desc' ? -1 : 1;
+        return [...items].sort((a, b) => {
+            if (sortKey === 'difficulty') {
+                return ((DIFF_ORDER[a.difficulty] || 0) - (DIFF_ORDER[b.difficulty] || 0)) * dir
+                    || (Number(a.problemId) - Number(b.problemId));
+            }
+            if (sortKey === 'title') {
+                return String(a.title || '').localeCompare(String(b.title || '')) * dir;
+            }
+            return (Number(a.problemId) - Number(b.problemId)) * dir;
+        });
+    }
+
+    function toggleSort(nextKey) {
+        if (sortKey === nextKey) {
+            sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+            sortKey = nextKey;
+            sortDir = 'asc';
+        }
+        load({ push: false });
+    }
 
     main.replaceChildren(
         el('div', { class: 'cn-catalog' }, [
             el('div', { class: 'cn-catalog-bar' }, [
-                // A10: the catalog landing title is a real h1 (class kept for styling/e2e).
-                el('h1', { class: 'cn-side-title', text: t('Kho bài tập', 'Problem catalog') }),
-                kpiStrip,
+                el('div', { class: 'cn-catalog-heading' }, [
+                    // A10: the catalog landing title is a real h1 (class kept for styling/e2e).
+                    el('h1', { class: 'cn-side-title', text: t('Kho bài tập', 'Problem catalog') }),
+                    el('p', {
+                        class: 'cn-catalog-sub',
+                        text: t(
+                            'Luyện tập 4 trụ cột: Thuật toán, SQL, System Design & Design Patterns',
+                            'Practice 4 pillars: Algorithms, SQL, System Design & Design Patterns',
+                        ),
+                    }),
+                ]),
+                el('div', { class: 'cn-catalog-header-actions' }, [progressStrip, randomPickBtn]),
             ]),
             content,
         ]),
     );
+
+    function kpiCard(label, value, { suffix = '', iconName = 'grid', tone = '' } = {}) {
+        return el('div', { class: 'cn-kpi-card' }, [
+            el('div', { class: 'cn-kpi-copy' }, [
+                el('span', { text: label }),
+                el('div', { class: 'cn-kpi-value-row' }, [
+                    el('strong', { text: value }),
+                    suffix ? el('span', { class: 'cn-kpi-suffix', text: suffix }) : null,
+                ]),
+            ]),
+            el('span', { class: `cn-kpi-icon${tone ? ` is-${tone}` : ''}` }, [icon(iconName, { size: 17 })]),
+        ]);
+    }
 
     function renderKpis(items, totalCount) {
         const solvedCount = items.filter((p) => p.progress === 'solved').length;
@@ -213,22 +453,21 @@ export async function renderCatalogView(main, ctx) {
         const sysCount = items.filter((p) => p.mode === 'system_design').length;
         const trackMeta = TRACKS.find((tr) => tr.id === activeTrack) || TRACKS[0];
         kpiStrip.replaceChildren(
-            el('div', { class: 'cn-kpi-card' }, [
-                el('span', { text: t('Số bài hiển thị', 'Visible problems') }),
-                el('strong', { text: String(totalCount) }),
-            ]),
-            el('div', { class: 'cn-kpi-card' }, [
-                el('span', { text: t('Đã hoàn thành (trang)', 'Solved (page)') }),
-                el('strong', { text: `${solvedCount} / ${items.length}` }),
-            ]),
-            el('div', { class: 'cn-kpi-card' }, [
-                el('span', { text: t('Sao System Design', 'SysDesign stars') }),
-                el('strong', { text: `★ ${starsEarned}${sysCount ? ` / ${sysCount * 3}` : ''}` }),
-            ]),
-            el('div', { class: 'cn-kpi-card' }, [
-                el('span', { text: t('Trụ cột đang chọn', 'Active track') }),
-                el('strong', { text: t(trackMeta.vi, trackMeta.en) }),
-            ]),
+            kpiCard(t('Số bài hiển thị', 'Visible problems'), String(totalCount), { iconName: 'grid' }),
+            kpiCard(t('Đã hoàn thành (trang)', 'Solved (page)'), String(solvedCount), {
+                suffix: `/ ${items.length}`,
+                iconName: 'checkCircle',
+                tone: 'ok',
+            }),
+            kpiCard(t('Sao System Design', 'SysDesign stars'), String(starsEarned), {
+                suffix: sysCount ? `/ ${sysCount * 3}` : '★',
+                iconName: 'star',
+                tone: 'gold',
+            }),
+            kpiCard(t('Trụ cột đang chọn', 'Active track'), t(trackMeta.vi, trackMeta.en), {
+                iconName: 'layers',
+                tone: 'accent',
+            }),
         );
     }
 
@@ -269,10 +508,14 @@ export async function renderCatalogView(main, ctx) {
 
             const qText = (q.value || '').trim();
             // Client-side filtering is needed for the runtime filter (no server
-            // param), for multi-field search (server q is title-only) and for the
-            // algorithm track without an explicit mode.
+            // param), for multi-field search (server q is title-only), for the
+            // algorithm track without an explicit mode, and for non-default sorting.
+            renderActiveFilters();
             const needsClientFilter =
-                Boolean(runtimeFilter.value) || Boolean(qText) || (activeTrack === 'algorithm' && !mode.value);
+                Boolean(runtimeFilter.value) ||
+                Boolean(qText) ||
+                (activeTrack === 'algorithm' && !mode.value) ||
+                !(sortKey === 'id' && sortDir === 'asc');
             let data;
             if (!needsClientFilter) {
                 data = await api(`/problems?${apiParams}`, undefined, { signal: controller.signal });
@@ -300,14 +543,16 @@ export async function renderCatalogView(main, ctx) {
                     for (const pageData of rest) allItems.push(...(pageData.items || []));
                 }
                 if (requestId !== requestSeq || controller.signal.aborted || !routeActive()) return;
-                const filtered = filterCatalogItems(allItems, {
-                    track: activeTrack,
-                    mode: mode.value,
-                    difficulty: level.value,
-                    progress: progress.value,
-                    runtime: runtimeFilter.value,
-                    tag: tag.value,
-                }).filter((p) => matchesQuery(p, qText));
+                const filtered = sortItems(
+                    filterCatalogItems(allItems, {
+                        track: activeTrack,
+                        mode: mode.value,
+                        difficulty: level.value,
+                        progress: progress.value,
+                        runtime: runtimeFilter.value,
+                        tag: tag.value,
+                    }).filter((p) => matchesQuery(p, qText)),
+                );
                 const curPage = Math.max(1, Number(query.get('page')) || 1);
                 data = {
                     items: filtered.slice((curPage - 1) * PAGE_SIZE, curPage * PAGE_SIZE),
@@ -321,6 +566,7 @@ export async function renderCatalogView(main, ctx) {
 
             if (!data.items.length) {
                 renderKpis([], 0);
+                if (catalogSnapshot.length) renderDifficultyProgress(catalogSnapshot);
                 results.replaceChildren(
                     empty(
                         t('Chưa có bài phù hợp', 'No matching problems'),
@@ -329,10 +575,15 @@ export async function renderCatalogView(main, ctx) {
                             'Try different filters. New problems appear after validation and publication.',
                         ),
                     ),
+                    el('p', {}, [
+                        button(t('Xóa bộ lọc', 'Clear filters'), clearAllFilters),
+                    ]),
                 );
                 return;
             }
             renderKpis(data.items, data.total);
+            renderDifficultyProgress(catalogSnapshot.length ? catalogSnapshot : data.items);
+            const currentTagLower = tag.value.trim().toLowerCase();
             const rows = data.items.map((p) => {
                 const subBadges = [];
                 if (p.mode === 'system_design') {
@@ -348,10 +599,67 @@ export async function renderCatalogView(main, ctx) {
                 if (p.mode === 'design_pattern' && p.patternFamily) {
                     subBadges.push(el('span', { class: 'cn-tag accent', text: p.patternFamily }));
                 }
-                const meta = PROGRESS_META[p.progress] || { glyph: '—', vi: String(p.progress || ''), en: String(p.progress || '') };
+                const progKey = p.progress || 'unattempted';
+                const meta = PROGRESS_META[progKey] || { glyph: '—', vi: String(progKey), en: String(progKey) };
+                const rowTags = el(
+                    'div',
+                    { class: 'cn-tags cn-inline-tags' },
+                    (p.tags || []).map((tagText) =>
+                        el('button', {
+                            type: 'button',
+                            class: `cn-tag${String(tagText).toLowerCase() === currentTagLower ? ' is-active' : ''}`,
+                            title: t(`Lọc theo nhãn ${tagText}`, `Filter by tag ${tagText}`),
+                            text: tagText,
+                            onclick: () => {
+                                tag.value = String(tagText).toLowerCase() === currentTagLower ? '' : String(tagText);
+                                query.set('page', '1');
+                                load({ push: true });
+                            },
+                        }),
+                    ),
+                );
+                const bookmarkBtn = el('button', {
+                    type: 'button',
+                    class: `cn-row-bookmark${p.bookmarked ? ' is-bookmarked' : ''}`,
+                    text: p.bookmarked ? '★' : '☆',
+                    disabled: !clientState.session?.user,
+                    'aria-pressed': String(Boolean(p.bookmarked)),
+                    'aria-label': p.bookmarked
+                        ? t(`Bỏ lưu bài ${p.problemId}`, `Remove bookmark for problem ${p.problemId}`)
+                        : t(`Lưu bài ${p.problemId}`, `Bookmark problem ${p.problemId}`),
+                    title: clientState.session?.user
+                        ? (p.bookmarked ? t('Bỏ lưu', 'Remove bookmark') : t('Lưu bài tập', 'Bookmark problem'))
+                        : t('Đăng nhập để lưu bài', 'Sign in to bookmark'),
+                    onclick: async () => {
+                        const prev = Boolean(p.bookmarked);
+                        const next = !prev;
+                        bookmarkBtn.disabled = true;
+                        try {
+                            await freshSession(main);
+                            if (!routeActive()) return;
+                            const d = await api(`/problems/${p.problemId}/bookmark`, { bookmarked: next });
+                            if (!routeActive()) return;
+                            p.bookmarked = d.bookmarked;
+                            bookmarkBtn.textContent = d.bookmarked ? '★' : '☆';
+                            bookmarkBtn.classList.toggle('is-bookmarked', Boolean(d.bookmarked));
+                            bookmarkBtn.setAttribute('aria-pressed', String(Boolean(d.bookmarked)));
+                            toast(
+                                d.bookmarked
+                                    ? t(`Đã lưu bài #${p.problemId}`, `Bookmarked #${p.problemId}`)
+                                    : t(`Đã bỏ lưu bài #${p.problemId}`, `Removed bookmark #${p.problemId}`),
+                                { kind: 'success', timeout: 2000 },
+                            );
+                        } catch (err) {
+                            if (routeActive()) toast(errorMessage(err), { kind: 'error' });
+                        } finally {
+                            if (routeActive()) bookmarkBtn.disabled = !clientState.session?.user;
+                        }
+                    },
+                });
                 return el('tr', { 'data-problem-id': String(p.problemId), 'data-mode': p.mode }, [
                     el('td', {}, [
                         el('span', {
+                            class: `cn-progress-glyph is-${progKey}`,
                             role: 'img',
                             'aria-label': t(meta.vi, meta.en),
                             text: meta.glyph,
@@ -365,22 +673,47 @@ export async function renderCatalogView(main, ctx) {
                                 text: `${p.problemId}. ${p.title}`,
                             }),
                             ...subBadges,
+                            rowTags,
                         ]),
-                        tags(p.tags || []),
                     ]),
                     el('td', {}, [difficulty(p.difficulty)]),
                     el('td', { class: 'cn-desktop-only', text: MODE_LABELS[p.mode] || p.mode }),
-                    el('td', { text: p.bookmarked ? '★' : '', title: t('Đã lưu', 'Bookmarked') }),
+                    el('td', { class: 'cn-desktop-only' }, [bookmarkBtn]),
                 ]);
             });
             const page = data.page || 1;
             const pages = Math.max(1, Math.ceil(data.total / (data.pageSize || PAGE_SIZE)));
+            const sortArrow = (key) => (sortKey === key ? (sortDir === 'asc' ? ' ↑' : ' ↓') : '');
+            const tableWrap = showTable(
+                ['', t('Bài tập', 'Problem'), t('Độ khó', 'Difficulty'), t('Dạng', 'Mode'), ''],
+                rows,
+                [3, 4],
+            );
+            const ths = tableWrap.querySelectorAll('thead th');
+            if (ths[1]) {
+                ths[1].setAttribute('aria-sort', sortKey === 'title' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none');
+                ths[1].replaceChildren(
+                    el('button', {
+                        type: 'button',
+                        class: 'cn-sort-btn',
+                        text: `${t('Bài tập', 'Problem')}${sortArrow('title')}`,
+                        onclick: () => toggleSort('title'),
+                    }),
+                );
+            }
+            if (ths[2]) {
+                ths[2].setAttribute('aria-sort', sortKey === 'difficulty' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none');
+                ths[2].replaceChildren(
+                    el('button', {
+                        type: 'button',
+                        class: 'cn-sort-btn',
+                        text: `${t('Độ khó', 'Difficulty')}${sortArrow('difficulty')}`,
+                        onclick: () => toggleSort('difficulty'),
+                    }),
+                );
+            }
             results.replaceChildren(
-                showTable(
-                    ['', t('Bài tập', 'Problem'), t('Độ khó', 'Difficulty'), t('Dạng', 'Mode'), ''],
-                    rows,
-                    [3],
-                ),
+                tableWrap,
                 // D3 + A15: shared pagination bar with labelled prev/next buttons.
                 pagination({
                     page,
@@ -403,6 +736,15 @@ export async function renderCatalogView(main, ctx) {
     }
 
     await load();
+    // Non-blocking full-catalog fetch so the Easy/Medium/Hard progress breakdown
+    // reflects the entire active track (not just page 1) without delaying paint.
+    fetchAllProblems()
+        .then((all) => {
+            if (!routeActive()) return;
+            catalogSnapshot = all;
+            renderDifficultyProgress(all);
+        })
+        .catch(() => {});
 
     // L1 dispose contract: the in-place router calls this before swapping views.
     return {

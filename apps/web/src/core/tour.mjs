@@ -21,7 +21,7 @@ const GAP = 10;
 
 const STEPS = [
     {
-        selector: '.cn-track-tabs',
+        selector: '.cn-catalog .cn-track-tabs',
         vi: 'Chọn một chủ đề luyện tập ở đây — mỗi track là một mảng kỹ năng riêng (Thuật toán, SQL, System Design, Design Pattern).',
         en: 'Pick a practice track here — each track is its own skill area (Algorithms, SQL, System Design, Design Patterns).',
     },

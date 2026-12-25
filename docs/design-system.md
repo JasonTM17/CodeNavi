@@ -59,6 +59,14 @@ Primitive token không được import component/feature rule. Component dùng t
 - Static tests trong `tests/e2e/design-system.test.mjs` kiểm tra cascade/import khớp tài liệu, token reference ownership, parity light/dark và Soft/Sketch, contrast các cặp semantic chính ở cả hai theme, cùng các invariant trên. `tests/e2e/appearance.test.mjs` kiểm tra `theme-boot.js` với storage bị chặn hoặc giá trị không hợp lệ, và kiểm tra parity giữa pre-paint boot với `core/theme.mjs` (module dùng chung cho `main.mjs`).
 - Rule JS/CSS: static presentation style phải nằm trong module Design System, JS chỉ được set geometry/state động (`left`/`top`/`width`/`height`/`transform`/`gridTemplateColumns`/`fontSize`/zen flex/theme `colorScheme`). Các class dùng chung như `.cn-skeleton-row`, `.cn-field-error`, `.cn-diff-line`, `.cn-sample-chip`, `.cn-split-separator`, `.cn-profile-*` sống trong `components/feedback.css`; riêng `.cn-auth-field` (cặp control + `.cn-field-error` có `aria-describedby`) thuộc `apps/web/src/styles/design-system/components/auth.css`; JS không dùng `style.cssText`, static `style:` literal, `var(--danger)` cho text hoặc tự tạo skeleton/diff inline. Test hygiene trong `design-system.test.mjs` chặn hồi quy.
 
+## LeetCode-inspired IDE và điều hướng học tập
+
+- Workspace dùng shell full-viewport (`.cn-app:has(.cn-workspace)`) với header compact, drawer danh sách bài (`components/problem-drawer.mjs`, focus-trapped, cache catalog bounded 4 trang), điều hướng bài trước/sau/ngẫu nhiên, stopwatch, copy sample, custom testcase và console splitter có persist (`codenavi.consoleSplit`).
+- Fallback editor dùng `components/code-editor-gutter.mjs`: gutter số dòng đồng bộ scroll, `Tab`/`Shift+Tab` indent 4 space, trạng thái `Ln/Col` và runtime; khi Monaco mount thì wrapper được giữ đồng bộ và dispose đúng vòng đời view.
+- Catalog có progress bar Easy/Medium/Hard theo track, filter chips có thể xoá, sort cột có `aria-sort`, bookmark toggle optimistic có rollback, topic tag clickable và Pick-one; History có cột Runtime/Memory, Copy code, line-numbered diff; Contest list có KPI tổng quan; Leaderboard có podium top 3, highlight người dùng hiện tại và progress AC; Auth dùng layout split intro/form.
+- Bộ icon SVG đồng nhất (`core/icons.mjs`, nét 1.8px, `currentColor`, `aria-hidden`) dùng cho search/clock/copy/play/list/theme/layers… thay cho glyph rời rạc; pagination có numbered page pills (`aria-current="page"`) bên cạnh prev/next.
+- Tất cả component mới chỉ dùng token hiện có, hỗ trợ VI/EN, reduced-motion, keyboard/focus-visible và các invariant static test ở trên; không thêm inline static style hoặc palette riêng.
+
 ## Thêm hoặc sửa component
 
 1. Chọn owner nhỏ nhất: token dùng chung → `tokens/`; rule tái sử dụng → `components/`; rule riêng của một feature → `features/`; media query → `responsive/` tại vị trí cascade phù hợp.

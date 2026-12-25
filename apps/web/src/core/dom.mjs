@@ -326,15 +326,16 @@ export function verdictBadge(record) {
     const r = record || {};
     const ungraded =
         r.purpose === 'run' && r.runKind === 'custom' && r.verdict == null && r.executionStatus === 'completed';
+    const isPending = !ungraded && !r.verdict && r.lifecycle && !['finished', 'canceled'].includes(r.lifecycle);
     return el('span', {
-        class: `cn-verdict ${r.verdict || ''}`,
+        class: `cn-verdict ${r.verdict || ''}${isPending ? ' is-pending' : ''}`,
         text: ungraded
             ? t('Đã chạy, chưa chấm', 'Completed, ungraded')
             : `${r.verdict || r.lifecycle || ''}${r.stars ? ` ${starGlyphs(r.stars)}` : ''}`,
     });
 }
 
-/** D3 + A15: pagination bar with labelled prev/next buttons. */
+/** D3 + A15: pagination bar with labelled prev/next + numbered page pills (Stitch v2). */
 export function pagination({ page, pages, total, onGo }) {
     const prev = button('←', () => onGo?.(page - 1));
     prev.disabled = page <= 1;
@@ -342,11 +343,31 @@ export function pagination({ page, pages, total, onGo }) {
     const next = button('→', () => onGo?.(page + 1));
     next.disabled = page >= pages;
     next.setAttribute('aria-label', t('Trang sau', 'Next page'));
+    const pageButtons = [];
+    if (pages > 1) {
+        const start = Math.max(1, page - 2);
+        const end = Math.min(pages, start + 4);
+        const realStart = Math.max(1, end - 4);
+        for (let p = realStart; p <= end; p++) {
+            const isCurrent = p === page;
+            const b = el('button', {
+                type: 'button',
+                class: `cn-page-btn${isCurrent ? ' is-current' : ''}`,
+                text: String(p),
+                'aria-label': t(`Trang ${p}`, `Page ${p}`),
+                ...(isCurrent ? { 'aria-current': 'page' } : {}),
+                onclick: () => {
+                    if (!isCurrent) onGo?.(p);
+                },
+            });
+            pageButtons.push(b);
+        }
+    }
     return el('div', { class: 'cn-pagination' }, [
         el('span', {
             text: t(`${total} mục · Trang ${page}/${pages}`, `${total} items · Page ${page}/${pages}`),
         }),
-        el('div', { class: 'cn-pagination-controls' }, [prev, next]),
+        el('div', { class: 'cn-pagination-controls' }, [prev, ...pageButtons, next]),
     ]);
 }
 

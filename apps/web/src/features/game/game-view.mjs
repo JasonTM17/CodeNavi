@@ -1,6 +1,6 @@
 import { el } from '../../core/dom.mjs';
 import { api, base } from '../../core/api.mjs';
-import { tg, gameRankLabel } from '../../core/strings/game.mjs';
+import { tg, gameRankLabel, GAME_STRINGS } from '../../core/strings/game.mjs';
 import { starGlyphs } from '../../core/state.mjs';
 
 /** Return a safe, localized difficulty label without inventing a progression rule. */
@@ -157,7 +157,10 @@ export async function renderGameMapView(main, ctx) {
             const percent = maxStars > 0 ? Math.min(100, Math.round((earned / maxStars) * 100)) : 0;
             const fill = el('span', { class: 'cn-game-progress-fill' });
             fill.style.width = `${percent}%`;
-            const title = meta.title || tg('game.worldFallback', { id: worldId });
+            const localizedKey = `world.${worldId}`;
+            const title = Object.hasOwn(GAME_STRINGS, localizedKey)
+                ? tg(localizedKey)
+                : (meta.title && meta.title !== worldId ? meta.title : tg('game.worldFallback', { id: worldId }));
             return el('article', {
                 class: `cn-game-world${unlocked ? '' : ' is-locked'}`,
                 'data-world-id': worldId,

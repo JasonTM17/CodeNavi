@@ -22,6 +22,10 @@
     overflow-wrap: anywhere;
 }
 
+.cn-contest-section > .cn-kpi-grid {
+    margin: var(--space-4) 0;
+}
+
 .cn-contest-hero {
     display: flex;
     justify-content: space-between;

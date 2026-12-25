@@ -11,29 +11,35 @@
 .cn-ps-card {
     border: 1px solid var(--line);
     border-radius: var(--radius-lg);
-    padding: var(--space-3) var(--space-4);
-    background: var(--code);
+    padding: var(--space-4);
+    background: var(--panel);
 }
 .cn-ps-card.smell {
-    border-color: var(--danger);
-    background: var(--danger-soft);
+    border-color: var(--line);
+    background: var(--panel);
 }
 .cn-ps-card.clean {
-    border-color: var(--ok);
+    border-color: var(--line);
+    background: var(--panel);
 }
 .cn-ps-card-badge {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    padding: 2px var(--space-2);
+    border-radius: var(--radius-pill);
     font-size: var(--text-2xs);
     font-weight: var(--w-750);
     text-transform: uppercase;
-    letter-spacing: 0.6px;
+    letter-spacing: 0.5px;
     margin-bottom: var(--space-2);
 }
 .cn-ps-card-badge.smell {
     color: var(--danger-ink);
+    background: var(--danger-soft);
 }
 .cn-ps-card-badge.clean {
     color: var(--ok);
+    background: var(--ok-soft);
 }
 .cn-ps-list {
     margin: var(--space-2) 0 0;
@@ -44,7 +50,14 @@
     border: 1px solid var(--line);
     border-radius: var(--radius-lg);
     padding: var(--space-3);
-    background: var(--code);
+    background: var(--panel);
+}
+.cn-ps-uml-box {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    padding: var(--space-2);
+    background: radial-gradient(circle, var(--canvas-grid) 1px, transparent 1px) 0 0 / 18px 18px, var(--code);
+    overflow: hidden;
 }
 .cn-ps-uml-svg {
     width: 100%;
@@ -63,6 +76,11 @@
 .cn-ps-uml-edge-label {
     font-size: var(--text-2xs);
     fill: var(--muted);
+}
+.cn-ps-uml-edge-label-bg {
+    fill: var(--code);
+    stroke: var(--line);
+    stroke-width: 0.75;
 }
 .cn-ps-uml-node {
     cursor: pointer;
@@ -111,7 +129,7 @@
     border: 1px solid var(--line);
     border-radius: var(--radius-lg);
     padding: var(--space-3);
-    background: var(--code);
+    background: var(--panel);
 }
 .cn-ps-seq-head {
     display: flex;
@@ -126,26 +144,38 @@
     gap: var(--space-2);
 }
 .cn-ps-seq-pills {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
     gap: var(--space-2);
 }
 .cn-ps-seq-step {
     display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    flex-wrap: wrap;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
     text-align: left;
     border: 1px solid var(--line);
     background: var(--panel);
     color: var(--text);
-    padding: 7px var(--space-3);
+    padding: var(--space-2) var(--space-3);
     border-radius: var(--radius-md);
-    font-size: var(--text-sm);
+    font-size: var(--text-xs);
+    min-width: 0;
+}
+.cn-ps-seq-step code {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--muted);
+    font-family: ui-monospace, Consolas, monospace;
 }
 .cn-ps-seq-step.active {
     border-color: var(--accent);
     background: var(--soft);
+}
+.cn-ps-seq-step.active code {
+    color: var(--accent-ink);
 }
 .cn-ps-seq-num {
     width: 20px;
@@ -186,7 +216,7 @@
     padding: var(--space-2) var(--space-3);
     border-radius: var(--radius-md);
     border: 1px solid var(--line);
-    background: var(--code);
+    background: var(--panel);
     font-size: var(--text-md);
 }
 .cn-ps-rule.pass .cn-ps-rule-icon {
@@ -194,7 +224,7 @@
     font-weight: var(--w-800);
 }
 .cn-ps-rule.fail {
-    border-color: var(--danger);
+    border-color: color-mix(in srgb, var(--danger) 45%, var(--line));
     background: var(--danger-soft);
 }
 .cn-ps-rule.fail .cn-ps-rule-icon {
@@ -216,14 +246,14 @@
 .cn-ps-phase-card {
     border: 1px solid var(--line);
     border-radius: var(--radius-md);
-    padding: var(--space-3) var(--space-3);
-    background: var(--code);
+    padding: var(--space-3);
+    background: var(--panel);
 }
 .cn-ps-phase-card.pass {
-    border-color: var(--ok);
+    border-color: color-mix(in srgb, var(--ok) 40%, var(--line));
 }
 .cn-ps-phase-card.fail {
-    border-color: var(--danger);
+    border-color: color-mix(in srgb, var(--danger) 40%, var(--line));
     background: var(--danger-soft);
 }
 .cn-ps-phase-head {

@@ -16,7 +16,7 @@
     --radius-xl: 16px;
     --radius-2xl: 20px;
     --radius-pill: 999px;
-    --radius-app: 26px;
+    --radius-app: 20px;
 
     /* spacing scale (4px base) */
     --space-1: 4px;
@@ -62,7 +62,7 @@
     --z-sticky: 10;
 
     /* focus ring shared by inputs and the fallback editor (A12) */
-    --focus-ring: 0 0 0 4px color-mix(in srgb, var(--accent) 13%, transparent);
+    --focus-ring: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
 
     /* data-viz (canvas edges, sparklines, budget bars; consumed via CSS vars) */
     --sky: #38bdf8;

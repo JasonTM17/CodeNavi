@@ -49,27 +49,27 @@ body:has(.cn-app[data-theme='dark']) {
     --on-danger: #ffffff;
     --backdrop: rgb(2 6 23 / 0.5);
 
-    /* elevation (borders carry structure; shadows only lift) */
-    --shadow-1: 0 4px 12px rgba(15, 23, 42, 0.08);
-    --shadow-2: 0 12px 32px rgba(15, 23, 42, 0.08);
-    --shadow-3: 0 24px 70px rgba(15, 23, 42, 0.12);
-    --shadow-lift: 0 8px 22px rgba(15, 23, 42, 0.1);
-    --shadow: var(--shadow-3);
-    --shadow-soft: var(--shadow-2);
+    /* elevation (Stitch border-first: crisp 1px hairlines carry structure; subtle lift only) */
+    --shadow-1: 0 1px 2px rgba(15, 23, 42, 0.04);
+    --shadow-2: 0 4px 12px rgba(15, 23, 42, 0.06);
+    --shadow-3: 0 12px 32px rgba(15, 23, 42, 0.1);
+    --shadow-lift: 0 4px 12px rgba(15, 23, 42, 0.07);
+    --shadow: var(--shadow-2);
+    --shadow-soft: var(--shadow-1);
 
     color: var(--text);
     background: var(--bg);
     font:
-        var(--text-xl)/1.6 "Be Vietnam Pro",
+        var(--text-lg)/1.55 "Be Vietnam Pro",
         system-ui,
         sans-serif;
     border: 1px solid var(--line);
     border-radius: var(--radius-app);
-    margin: var(--space-6) auto;
+    margin: var(--space-4) auto;
     max-width: var(--app-max);
-    min-height: 75vh;
+    min-height: calc(100dvh - var(--space-6));
     overflow: hidden;
-    box-shadow: var(--shadow-3);
+    box-shadow: var(--shadow-1);
 }
 
 .cn-app[data-theme='dark'],
@@ -98,12 +98,12 @@ html[data-theme='dark'] .cn-app {
     --on-danger: #3b1420;
     --backdrop: rgb(2 6 23 / 0.5);
 
-    --shadow-1: 0 4px 12px rgba(0, 0, 0, 0.3);
-    --shadow-2: 0 12px 32px rgba(0, 0, 0, 0.35);
-    --shadow-3: 0 24px 70px rgba(0, 0, 0, 0.5);
-    --shadow-lift: 0 8px 22px rgba(0, 0, 0, 0.4);
-    --shadow: var(--shadow-3);
-    --shadow-soft: var(--shadow-2);
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.25);
+    --shadow-2: 0 6px 18px rgba(0, 0, 0, 0.35);
+    --shadow-3: 0 16px 40px rgba(0, 0, 0, 0.5);
+    --shadow-lift: 0 4px 14px rgba(0, 0, 0, 0.38);
+    --shadow: var(--shadow-2);
+    --shadow-soft: var(--shadow-1);
 
     /* data-viz dark variants */
     --sky: #7dd3fc;

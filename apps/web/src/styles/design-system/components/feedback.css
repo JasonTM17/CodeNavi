@@ -173,3 +173,98 @@
 .cn-profile-badges {
     margin-top: 0;
 }
+
+/* --- transient toast stack (mounted inside #codenavi by dom.mjs) ---------------- */
+.cn-toasts {
+    position: fixed;
+    right: var(--space-4);
+    bottom: var(--space-4);
+    z-index: 70;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    max-width: min(380px, calc(100vw - var(--space-6)));
+    pointer-events: none;
+}
+.cn-toast {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--line));
+    border-radius: var(--radius-lg);
+    background: var(--panel);
+    color: var(--text);
+    box-shadow: var(--shadow-3);
+    font-size: var(--text-md);
+    font-weight: var(--w-600);
+    line-height: 1.45;
+    animation: cn-overlay-in var(--dur-2) var(--ease-out);
+}
+.cn-toast.success {
+    border-color: color-mix(in srgb, var(--ok) 45%, var(--line));
+    background: var(--ok-soft);
+    color: var(--ok);
+}
+.cn-toast.error {
+    border-color: color-mix(in srgb, var(--danger) 45%, var(--line));
+    background: var(--danger-soft);
+    color: var(--danger-ink);
+}
+.cn-toast-close {
+    flex: 0 0 auto;
+    display: inline-grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--muted);
+    font-size: var(--text-xs);
+    line-height: 1;
+    padding: 0;
+}
+.cn-toast-close:hover {
+    border-color: var(--line);
+    color: var(--text);
+    background: var(--code);
+}
+
+/* --- history detail & line-numbered diff ---------------------------------------- */
+.cn-history-detail-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+    margin-bottom: var(--space-3);
+}
+.cn-history-detail-head h2 {
+    margin: 0 0 var(--space-1);
+}
+.cn-history-detail-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+}
+.cn-diff-ln {
+    display: inline-block;
+    min-width: 34px;
+    padding-right: var(--space-2);
+    color: var(--muted);
+    text-align: right;
+    user-select: none;
+}
+.cn-history-diff-legend {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+    margin-bottom: var(--space-2);
+    font-size: var(--text-xs);
+    color: var(--muted);
+}

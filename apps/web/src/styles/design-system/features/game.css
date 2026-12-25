@@ -23,14 +23,14 @@
     gap: var(--space-7);
     align-items: end;
     overflow: hidden;
-    padding: var(--space-8);
-    border: 1px var(--game-border-style, solid) color-mix(in srgb, var(--accent) 24%, var(--line));
-    border-radius: var(--game-card-radius, var(--radius-2xl));
+    padding: var(--space-7);
+    border: 1px var(--game-border-style, solid) var(--line);
+    border-radius: var(--game-card-radius, var(--radius-xl));
     background:
-        radial-gradient(circle at 88% 12%, color-mix(in srgb, var(--accent-2) 18%, transparent), transparent 34%),
-        radial-gradient(circle at 12% 100%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 38%),
+        radial-gradient(circle at 88% 12%, color-mix(in srgb, var(--accent-2) 10%, transparent), transparent 34%),
+        radial-gradient(circle at 12% 100%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 38%),
         var(--panel);
-    box-shadow: var(--shadow-2);
+    box-shadow: none;
 }
 
 .cn-game-hero::after {

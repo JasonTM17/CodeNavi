@@ -300,8 +300,8 @@
     pointer-events: auto;
     background: var(--panel);
     border: var(--node-border-width, 1.5px) var(--node-border-style, solid) var(--line);
-    border-radius: var(--node-radius, 9px);
-    padding: var(--space-2) 9px;
+    border-radius: var(--node-radius, 10px);
+    padding: var(--space-2) 10px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -311,7 +311,7 @@
 }
 .cn-sd-node.selected {
     border-color: var(--accent);
-    box-shadow: 0 0 0 2px var(--soft);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
 }
 .cn-sd-node.healthy {
     border-color: var(--ok);
@@ -345,8 +345,19 @@
 .cn-sd-node-meta {
     display: flex;
     justify-content: space-between;
-    font-size: var(--text-xs);
+    gap: var(--space-1);
+    font-size: var(--text-2xs);
     color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+}
+.cn-sd-node-meta span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+.cn-sd-node-meta span:last-child {
+    flex: 0 0 auto;
 }
 .cn-sd-port {
     position: absolute;
@@ -413,9 +424,14 @@
 }
 .cn-sd-toggle {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: var(--space-2);
     cursor: pointer;
+    line-height: 1.4;
+}
+.cn-sd-toggle span {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 .cn-sd-edge-list ul {
     list-style: none;
