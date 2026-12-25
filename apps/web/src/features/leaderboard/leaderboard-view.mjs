@@ -2,7 +2,7 @@ import { el, empty, showTable, button, formatDateTime, skeleton } from '../../co
 
 import { t, errorMessage } from '../../core/i18n.mjs';
 
-import { api } from '../../core/api.mjs';
+import { api, clientState } from '../../core/api.mjs';
 import { renderProfileStrip } from '../../components/profile-strip.mjs';
 
 export async function renderLeaderboardView(main, ctx) {
@@ -63,7 +63,77 @@ export async function renderLeaderboardView(main, ctx) {
             );
             return;
         }
+        const myUid = Number(clientState.session?.user?.id);
+        const items = data.items || [];
+        const displayName = (row) => row.displayName || `User #${row.uid}`;
+        const topThree = items.slice(0, 3);
+        const podium = el(
+            'ol',
+            { class: 'cn-leader-podium', 'aria-label': t('Ba thí sinh dẫn đầu', 'Top three contestants') },
+            topThree.map((row, index) =>
+                el('li', {
+                    class: `cn-podium-card is-rank-${index + 1}${Number(row.uid) === myUid ? ' is-me' : ''}`,
+                }, [
+                    el('span', { class: 'cn-podium-rank', text: `#${row.rank}` }),
+                    el('span', {
+                        class: 'cn-avatar',
+                        text: displayName(row).trim().slice(0, 1).toUpperCase(),
+                        'aria-hidden': 'true',
+                    }),
+                    el('strong', { class: 'cn-podium-name', text: displayName(row) }),
+                    el('span', {
+                        class: 'cn-podium-meta',
+                        text: t(
+                            `${row.solved} bài · ${row.acceptanceRate}% AC`,
+                            `${row.solved} solved · ${row.acceptanceRate}% AC`,
+                        ),
+                    }),
+                ]),
+            ),
+        );
+        const rows = items.map((row) => {
+            const isMe = Number(row.uid) === myUid;
+            const rate = Math.max(0, Math.min(100, Number(row.acceptanceRate) || 0));
+            return el('tr', {
+                class: `${row.rank <= 3 ? 'is-top ' : ''}${isMe ? 'is-me' : ''}`.trim() || undefined,
+            }, [
+                el('td', {}, [
+                    el('span', {
+                        class: `cn-rank-badge${row.rank <= 3 ? ' is-top' : ''}`,
+                        text: String(row.rank),
+                        'aria-label': t(`Hạng ${row.rank}`, `Rank ${row.rank}`),
+                    }),
+                ]),
+                el('td', {}, [
+                    el('div', { class: 'cn-leader-user' }, [
+                        el('span', {
+                            class: 'cn-avatar',
+                            text: displayName(row).trim().slice(0, 1).toUpperCase(),
+                            'aria-hidden': 'true',
+                        }),
+                        el('span', { text: displayName(row) }),
+                        isMe ? el('span', { class: 'cn-you-badge', text: t('Bạn', 'You') }) : null,
+                    ]),
+                ]),
+                el('td', {}, [el('strong', { class: 'cn-leader-solved', text: String(row.solved) })]),
+                el('td', { text: String(row.submissions) }),
+                el('td', {}, [
+                    el('div', { class: 'cn-ac-cell' }, [
+                        el('span', { text: `${row.acceptanceRate}%` }),
+                        el('progress', {
+                            class: 'cn-ac-progress',
+                            max: 100,
+                            value: rate,
+                            'aria-label': t(`Tỉ lệ AC ${row.acceptanceRate}%`, `AC rate ${row.acceptanceRate}%`),
+                        }),
+                    ]),
+                ]),
+                // D1: shared locale-aware formatter instead of a local Intl copy.
+                el('td', { text: formatDateTime(row.lastActivityAt) }),
+            ]);
+        });
         content.replaceChildren(
+            podium,
             showTable(
                 [
                     '#',
@@ -73,20 +143,7 @@ export async function renderLeaderboardView(main, ctx) {
                     t('Tỉ lệ AC', 'AC rate'),
                     t('Hoạt động gần nhất', 'Last activity'),
                 ],
-                data.items.map((row) => el('tr', {}, [
-                    el('td', {}, [el('strong', { text: String(row.rank) })]),
-                    el('td', {}, [
-                        el('div', { class: 'cn-leader-user' }, [
-                            el('span', { class: 'cn-avatar', text: (row.displayName || `U${row.uid}`).trim().slice(0, 1).toUpperCase() }),
-                            el('span', { text: row.displayName || `User #${row.uid}` }),
-                        ]),
-                    ]),
-                    el('td', {}, [el('strong', { class: 'cn-leader-solved', text: String(row.solved) })]),
-                    el('td', { text: String(row.submissions) }),
-                    el('td', { text: `${row.acceptanceRate}%` }),
-                    // D1: shared locale-aware formatter instead of a local Intl copy.
-                    el('td', { text: formatDateTime(row.lastActivityAt) }),
-                ])),
+                rows,
             ),
             el('p', {
                 class: 'cn-result-meta',

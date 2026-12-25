@@ -328,6 +328,34 @@ export async function renderContestListView(main, ctx) {
     const section = el('section', { class: 'cn-contest-section' }, [
         el('h1', { text: t('Contest lập trình', 'Programming contests') }),
     ]);
+    if (data.items?.length) {
+        const stateCounts = { running: 0, upcoming: 0, ended: 0 };
+        for (const contest of data.items) {
+            if (contest.state === 'running') stateCounts.running += 1;
+            else if (contest.state === 'upcoming') stateCounts.upcoming += 1;
+            else stateCounts.ended += 1;
+        }
+        section.append(
+            el('div', { class: 'cn-kpi-grid', 'aria-label': t('Tổng quan contest', 'Contest overview') }, [
+                el('div', { class: 'cn-kpi-card' }, [
+                    el('span', { text: t('Tổng contest', 'Total contests') }),
+                    el('strong', { text: String(data.items.length) }),
+                ]),
+                el('div', { class: 'cn-kpi-card' }, [
+                    el('span', { text: t('Đang diễn ra', 'Live now') }),
+                    el('strong', { text: String(stateCounts.running) }),
+                ]),
+                el('div', { class: 'cn-kpi-card' }, [
+                    el('span', { text: t('Sắp diễn ra', 'Upcoming') }),
+                    el('strong', { text: String(stateCounts.upcoming) }),
+                ]),
+                el('div', { class: 'cn-kpi-card' }, [
+                    el('span', { text: t('Đã kết thúc', 'Ended') }),
+                    el('strong', { text: String(stateCounts.ended) }),
+                ]),
+            ]),
+        );
+    }
     if (clientState.session?.permissions?.publish) {
         section.append(creationPanel((created) => {
             location.href = `${base}/contests/${created.contestId}`;

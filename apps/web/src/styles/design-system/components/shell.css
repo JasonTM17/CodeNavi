@@ -1,147 +1,155 @@
-/* CodeNavi app shell & shared components — single-pass, token-driven.
-   All colors/radii/spacing/type/motion come from tokens.css (research/02 + research/07).
-   Contest/leaderboard-only classes live in contests.css; studio classes in studios.css. */
+/* CodeNavi app shell & top navigation — Stitch border-first, Linear/LeetCode craft.
+   Crisp 1px hairlines carry structure; zero loud gradients or heavy shadows. */
 
 .cn-topbar {
     display: flex;
     align-items: center;
-    gap: var(--space-6);
-    background:
-        linear-gradient(90deg, color-mix(in srgb, var(--panel) 94%, transparent), var(--panel)),
-        linear-gradient(90deg, var(--accent), var(--accent-2));
-    height: 56px;
-    padding: 0 var(--space-8);
-    border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
-    box-shadow: 0 1px 0 var(--line), var(--shadow-1);
+    gap: var(--space-5);
+    background: var(--panel);
+    height: 54px;
+    padding: 0 var(--space-6);
+    border-bottom: 1px solid var(--line);
 }
 .cn-brand {
     display: flex;
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--space-2);
     font-family: var(--font-display, inherit);
-    font-size: var(--text-4xl);
-    font-weight: var(--w-750);
-    letter-spacing: -0.9px;
+    font-size: var(--text-3xl);
+    font-weight: var(--w-800);
+    letter-spacing: -0.5px;
     white-space: nowrap;
+    color: var(--text);
 }
 .cn-accent {
-    color: var(--accent);
+    color: var(--accent-ink);
 }
 .cn-mark {
     display: grid;
     place-items: center;
-    background: linear-gradient(135deg, var(--accent), var(--accent-2)), var(--accent);
+    background: var(--accent);
     color: var(--on-accent);
-    width: 42px;
-    height: 42px;
-    border-radius: var(--radius-lg);
-    font: var(--w-700) 17px monospace;
-    letter-spacing: -2px;
-    box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 32%, transparent);
+    width: 30px;
+    height: 30px;
+    border-radius: var(--radius-md);
+    font: var(--w-750) var(--text-sm) ui-monospace, Consolas, monospace;
+    letter-spacing: -1px;
 }
 .cn-nav {
     display: flex;
-    gap: var(--space-2);
+    align-items: stretch;
+    align-self: stretch;
+    gap: var(--space-1);
     flex: 1;
-    flex-wrap: wrap;
-    font-size: var(--text-lg);
+    flex-wrap: nowrap;
+    font-size: var(--text-md);
     font-weight: var(--w-600);
     color: var(--muted);
 }
 .cn-nav a {
     position: relative;
-    padding: 7px var(--space-3);
-    border-radius: var(--radius-pill);
-    /* color/background are intentionally not transitioned: aria-current swaps on
-       navigation and probes must read final values, not mid-transition ones */
-    transition: transform var(--dur-1) var(--ease-out);
-}
-.cn-nav a:hover,
-.cn-nav a[aria-current='page'] {
-    color: var(--accent);
+    display: inline-flex;
+    align-items: center;
+    padding: 0 var(--space-3);
+    white-space: nowrap;
+    border-radius: 0;
+    transition: color var(--dur-1) var(--ease-out);
 }
 .cn-nav a:hover {
-    background: var(--soft);
-    transform: translateY(-1px);
+    color: var(--text);
 }
 .cn-nav a[aria-current='page'] {
-    background: var(--soft);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent);
+    color: var(--accent-ink);
+    font-weight: var(--w-700);
 }
 .cn-nav a[aria-current='page']::after {
     content: '';
     position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    left: var(--space-2);
+    right: var(--space-2);
+    bottom: -1px;
     height: 2px;
     background: var(--accent);
+    border-radius: 2px 2px 0 0;
 }
 .cn-actions {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     justify-content: flex-end;
-    gap: var(--space-3);
+    gap: var(--space-2);
     align-items: center;
-    font-size: var(--text-md);
+    font-size: var(--text-sm);
 }
 
 #cn-skin {
-    max-width: 96px;
+    max-width: 88px;
 }
 .cn-actions select,
 .cn-actions button {
-    border: 1px solid var(--line);
+    border: 1px solid transparent;
     color: var(--muted);
-    background: var(--panel);
-    border-radius: var(--radius-pill);
-    min-width: 36px;
+    background: transparent;
+    border-radius: var(--radius-md);
+    min-width: 32px;
     min-height: 32px;
-    padding: var(--space-1) 9px;
+    padding: 0 var(--space-2);
+    font-size: var(--text-sm);
+    font-weight: var(--w-600);
     transition:
         border-color var(--dur-1) var(--ease-out),
-        box-shadow var(--dur-1) var(--ease-out),
-        transform var(--dur-1) var(--ease-out);
+        background var(--dur-1) var(--ease-out),
+        color var(--dur-1) var(--ease-out);
 }
 .cn-actions select:hover,
 .cn-actions button:hover {
-    border-color: var(--accent);
-    box-shadow: var(--shadow-soft);
-    transform: translateY(-1px);
+    border-color: var(--line);
+    background: var(--code);
+    color: var(--text);
 }
-.cn-actions a {
-    max-width: 140px;
+.cn-actions #cn-account {
+    display: inline-flex;
+    align-items: center;
+    height: 32px;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    background: var(--code);
+    color: var(--text);
+    max-width: 156px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    font-size: var(--text-sm);
     font-weight: var(--w-650);
 }
+.cn-actions #cn-account:hover {
+    border-color: var(--accent);
+    color: var(--accent-ink);
+}
 .cn-hero {
-    padding: var(--space-9) var(--space-8) var(--space-8);
-    background:
-        radial-gradient(circle at 82% 18%, color-mix(in srgb, var(--accent-2) 16%, transparent), transparent 28%),
-        radial-gradient(circle at 70% 82%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 30%),
-        linear-gradient(115deg, var(--panel) 58%, var(--soft));
+    padding: var(--space-8) var(--space-7) var(--space-7);
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
 }
 .cn-eyebrow {
     font-size: var(--text-xs);
     font-weight: var(--w-750);
-    color: var(--accent);
+    color: var(--accent-ink);
     text-transform: uppercase;
-    letter-spacing: 1.8px;
-    margin: 0 0 var(--space-3);
+    letter-spacing: 1.4px;
+    margin: 0 0 var(--space-2);
 }
 .cn-app h1 {
-    font-size: var(--text-hero);
+    font-size: var(--text-4xl);
     line-height: 1.2;
-    letter-spacing: -1.5px;
-    margin: 0 0 var(--space-3);
-    font-weight: var(--w-750);
+    letter-spacing: -0.6px;
+    margin: 0 0 var(--space-2);
+    font-weight: var(--w-800);
 }
 .cn-app h2 {
     font-size: var(--text-3xl);
-    line-height: 1.4;
-    margin: 0 0 var(--space-3);
+    line-height: 1.35;
+    margin: 0 0 var(--space-2);
     font-weight: var(--w-700);
 }
 .cn-app h3 {
@@ -156,7 +164,40 @@
 }
 .cn-lead {
     color: var(--muted);
-    max-width: 720px;
+    max-width: 68ch;
     margin: 0;
-    line-height: 1.75;
+    line-height: 1.65;
+}
+
+/* Full-viewport IDE shell when viewing a problem workspace */
+.cn-app:has(.cn-workspace) {
+    max-width: none;
+    margin: 0;
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+    border-top: 0;
+    min-height: 100dvh;
+    box-shadow: none;
+}
+@media (min-width: 1001px) {
+    .cn-app:has(.cn-workspace) .cn-topbar {
+        height: 48px;
+        padding: 0 var(--space-4);
+        gap: var(--space-4);
+    }
+    .cn-app:has(.cn-workspace) .cn-brand {
+        font-size: var(--text-2xl);
+        gap: var(--space-2);
+    }
+    .cn-app:has(.cn-workspace) .cn-mark {
+        width: 26px;
+        height: 26px;
+        border-radius: var(--radius-sm);
+        font-size: var(--text-xs);
+    }
+}
+.cn-app:has(.cn-workspace) .cn-footer {
+    padding: var(--space-2) var(--space-4);
+    font-size: var(--text-2xs);
 }

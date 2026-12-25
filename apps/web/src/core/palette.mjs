@@ -125,6 +125,7 @@ function buildStaticCommands({ navigate, toggleTheme }) {
     const cmds = [];
     const navs = [
         ['', t('Luyện tập — kho bài tập', 'Practice — problem catalog'), 'practice catalog problems kho bài'],
+        ['game', t('Chiến dịch System Design (Game)', 'System Design campaign (Game)'), 'game campaign map bản đồ chiến dịch'],
         ['contests', t('Contest', 'Contests'), 'contest cuộc thi'],
         ['leaderboard', t('Xếp hạng', 'Leaderboard'), 'leaderboard rank bảng xếp hạng'],
         ['history', t('Bài nộp', 'Submissions'), 'history submissions lịch sử bài nộp'],
@@ -133,6 +134,20 @@ function buildStaticCommands({ navigate, toggleTheme }) {
     for (const [path, label, keywords] of navs) {
         cmds.push({ kind: 'nav', id: `nav-${path || 'practice'}`, label, keywords, run: () => navigate(path) });
     }
+    cmds.push({
+        kind: 'action',
+        id: 'random-problem',
+        label: t('Chọn bài ngẫu nhiên', 'Pick a random problem'),
+        keywords: 'random pick one ngẫu nhiên',
+        run: async () => {
+            try {
+                const list = problemCmds.length ? problemCmds : (await loadProblems()).map((p) => problemToCommand(p, navigate));
+                if (!list.length) return;
+                const pick = list[Math.floor(Math.random() * list.length)];
+                pick.run();
+            } catch {}
+        },
+    });
     cmds.push({
         kind: 'action',
         id: 'toggle-theme',

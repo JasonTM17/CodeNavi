@@ -76,9 +76,26 @@ function reauthenticationPath() {
 export function renderAuthView(main) {
     const disposed = { value: false };
     const shell = el('section', { class: 'cn-auth-shell' });
-    const title = el('h1', { text: t('Tài khoản CodeNavi', 'CodeNavi account') });
+    const title = el('h1', { class: 'cn-auth-title', text: t('Tài khoản CodeNavi', 'CodeNavi account') });
     const card = el('div', { class: 'cn-card cn-auth-card' });
-    shell.append(title, card);
+    const intro = el('aside', { class: 'cn-auth-intro' }, [
+        el('p', { class: 'cn-eyebrow', text: t('Luyện thi kỹ thuật', 'Engineering practice') }),
+        title,
+        el('p', {
+            class: 'cn-auth-lead',
+            text: t(
+                'Một tài khoản cho bốn trụ cột: thuật toán, SQL, thiết kế hệ thống và mẫu thiết kế.',
+                'One account for four pillars: algorithms, SQL, system design and design patterns.',
+            ),
+        }),
+        el('ul', { class: 'cn-auth-points' }, [
+            el('li', { text: t('Algorithm OJ · C++, Python, Java, JavaScript', 'Algorithm OJ · C++, Python, Java, JavaScript') }),
+            el('li', { text: t('SQL Sandbox · PostgreSQL & MySQL', 'SQL Sandbox · PostgreSQL & MySQL') }),
+            el('li', { text: t('System Design · mô phỏng tải xác định', 'System Design · deterministic load simulation') }),
+            el('li', { text: t('Design Patterns · AST & OCP probe', 'Design Patterns · AST & OCP probe') }),
+        ]),
+    ]);
+    shell.append(el('div', { class: 'cn-auth-layout' }, [intro, card]));
     main.replaceChildren(shell);
 
     const authError = new URLSearchParams(location.search).get('authError');
@@ -190,10 +207,16 @@ export function renderAuthView(main) {
             passwordField.setLabel(t('Mật khẩu', 'Password'));
             newPasswordField.setLabel(t('Mật khẩu mới (tối thiểu 12 ký tự)', 'New password (minimum 12 characters)'));
             form.replaceChildren(
-                usernameField,
-                register ? displayNameField : null,
-                forgot ? null : register ? newPasswordField : passwordField,
-                el('div', { class: 'cn-form-actions' }, [submit, toggle, !register && !forgot ? forgotToggle : null]),
+                ...[
+                    usernameField,
+                    register ? displayNameField : null,
+                    forgot ? null : register ? newPasswordField : passwordField,
+                    el('div', { class: 'cn-form-actions' }, [
+                        submit,
+                        toggle,
+                        !register && !forgot ? forgotToggle : null,
+                    ]),
+                ].filter(Boolean),
             );
         }
         renderForm();

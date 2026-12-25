@@ -211,12 +211,27 @@ export function createPatternBlueprint(problem, _getLocale) {
                     );
                 } catch {}
             }
+            const labelText = edge.kind || 'uses';
+            const lx = (x1 + x2) / 2;
+            const ly = (y1 + y2) / 2;
+            const lw = Math.max(28, labelText.length * 5.8 + 10);
+            worldG.append(
+                svgEl('rect', {
+                    x: (lx - lw / 2).toFixed(1),
+                    y: (ly - 8).toFixed(1),
+                    width: lw.toFixed(1),
+                    height: '14',
+                    rx: '4',
+                    class: 'cn-ps-uml-edge-label-bg',
+                }),
+            );
             const lbl = svgEl('text', {
-                x: ((x1 + x2) / 2 + 4).toFixed(1),
-                y: ((y1 + y2) / 2 - 2).toFixed(1),
+                x: lx.toFixed(1),
+                y: (ly + 2).toFixed(1),
+                'text-anchor': 'middle',
                 class: 'cn-ps-uml-edge-label',
             });
-            lbl.textContent = edge.kind || 'uses';
+            lbl.textContent = labelText;
             worldG.append(lbl);
         }
 

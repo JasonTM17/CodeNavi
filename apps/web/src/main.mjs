@@ -15,14 +15,22 @@ import { mountPalette, recordRecent } from './core/palette.mjs';
 import { mountTour } from './core/tour.mjs';
 import { applySkin, getSkin, setSkin } from './core/skin.mjs';
 import { THEME_STORAGE_KEY, resolveTheme, applyTheme } from './core/theme.mjs';
+import { icon } from './core/icons.mjs';
 
 const app = document.querySelector('#codenavi');
 const main = document.querySelector('#cn-main');
 
 // --- Theme (no FOUC: index.html's inline script sets documentElement pre-paint) ---
 
+function syncThemeButtonIcon(theme) {
+    const themeBtn = document.querySelector('#cn-theme');
+    if (!themeBtn) return;
+    themeBtn.replaceChildren(icon(theme === 'dark' ? 'sun' : 'moon', { size: 15 }));
+}
+
 function applyAppTheme(theme) {
     applyTheme(theme, { app, monaco: clientState.monacoInstance });
+    syncThemeButtonIcon(theme);
 }
 
 function syncAccount() {
@@ -326,6 +334,9 @@ async function boot() {
     // Phase 07 global chrome: shortcut registry + "?" map, Ctrl+K palette, onboarding tour.
     // All mounts are idempotent and return { dispose }; they live for the page lifetime.
     const cmdkButton = document.querySelector('#cn-cmdk');
+    if (cmdkButton) {
+        cmdkButton.replaceChildren(icon('search', { size: 13 }), el('kbd', { 'aria-hidden': 'true', text: '⌘K' }));
+    }
     const syncCmdkLabel = () =>
         cmdkButton?.setAttribute('aria-label', t('Mở bảng lệnh (Ctrl+K)', 'Open command palette (Ctrl+K)'));
     mountShortcuts({ navigate });

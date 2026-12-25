@@ -139,24 +139,26 @@ export async function renderHistoryView(main, ctx) {
         compareBtn.disabled = selected.size !== 2;
         compareBtn.id = 'cn-history-compare';
         toolbar.replaceChildren(
-            problemId
-                ? el('span', { class: 'cn-tag accent' }, [
-                      el('span', { text: `${t('Bài', 'Problem')} #${problemId}` }),
-                      el('button', {
-                          type: 'button',
-                          class: 'cn-button',
-                          text: '✕',
-                          'aria-label': t('Bỏ lọc theo bài này', 'Clear problem filter'),
-                          onclick: () => {
-                              params.delete('problemId');
-                              params.set('page', '1');
-                              selected.clear();
-                              load({ push: true });
-                          },
-                      }),
-                  ])
-                : null,
-            compareBtn,
+            ...[
+                problemId
+                    ? el('span', { class: 'cn-tag accent' }, [
+                          el('span', { text: `${t('Bài', 'Problem')} #${problemId}` }),
+                          el('button', {
+                              type: 'button',
+                              class: 'cn-button small',
+                              text: '✕',
+                              'aria-label': t('Bỏ lọc theo bài này', 'Clear problem filter'),
+                              onclick: () => {
+                                  params.delete('problemId');
+                                  params.set('page', '1');
+                                  selected.clear();
+                                  load({ push: true });
+                              },
+                          }),
+                      ])
+                    : null,
+                compareBtn,
+            ].filter(Boolean),
         );
     }
 
@@ -219,6 +221,14 @@ export async function renderHistoryView(main, ctx) {
                               : r.purpose,
                 }),
                 el('td', {}, [verdictBadge(r)]),
+                el('td', {
+                    class: 'cn-desktop-only',
+                    text: Number.isFinite(r.timeMs) ? `${r.timeMs.toFixed(1)} ms` : '—',
+                }),
+                el('td', {
+                    class: 'cn-desktop-only',
+                    text: Number.isFinite(r.memoryKiB) ? `${r.memoryKiB} KiB` : '—',
+                }),
                 el('td', { text: formatDateTime(r.createdAt) }),
                 el('td', {}, [
                     button(t('Chi tiết', 'Details'), () => openDetail(r)),
@@ -238,10 +248,13 @@ export async function renderHistoryView(main, ctx) {
                     t('Ngôn ngữ', 'Language'),
                     t('Chạy / Nộp', 'Run / Submit'),
                     t('Kết quả', 'Result'),
+                    t('Thời gian chạy', 'Runtime'),
+                    t('Bộ nhớ', 'Memory'),
                     t('Thời gian UTC+7', 'Time UTC+7'),
                     '',
                 ],
                 rows,
+                [5, 6],
             ),
             pagination({
                 page,
@@ -292,15 +305,31 @@ export async function renderHistoryView(main, ctx) {
             }
             customDetail.push(runOutputBlock(full.runOutput));
         }
+        const copyBtn = button(t('Sao chép mã', 'Copy code'), async () => {
+            try {
+                if (navigator.clipboard?.writeText) {
+                    await navigator.clipboard.writeText(sourceText);
+                    toast(t('Đã sao chép mã nguồn', 'Source copied'), { kind: 'success', timeout: 2200 });
+                    return;
+                }
+            } catch {}
+            toast(t('Không thể sao chép tự động.', 'Unable to copy automatically.'), { kind: 'error' });
+        });
+        copyBtn.classList.add('small');
         const rerunBtn = button(t('Chạy lại', 'Re-run'), () => rerun(full, rerunBtn));
+        rerunBtn.classList.add('small');
         detail.replaceChildren(
             el('section', { class: 'cn-sample' }, [
-                el('h2', { text: t('Mã nguồn đã nộp', 'Submitted source') }),
-                el('p', {
-                    class: 'cn-result-meta',
-                    text: `${full.recordId} · ${full.revisionId}`,
-                }),
-                el('div', { class: 'cn-actions' }, [rerunBtn]),
+                el('div', { class: 'cn-history-detail-head' }, [
+                    el('div', {}, [
+                        el('h2', { text: t('Mã nguồn đã nộp', 'Submitted source') }),
+                        el('p', {
+                            class: 'cn-result-meta',
+                            text: `${full.recordId} · ${full.revisionId}`,
+                        }),
+                    ]),
+                    el('div', { class: 'cn-history-detail-actions' }, [verdictBadge(full), copyBtn, rerunBtn]),
+                ]),
                 monacoHost,
                 sourcePre,
                 ...customDetail,
@@ -405,10 +434,27 @@ export async function renderHistoryView(main, ctx) {
                     class: 'cn-result-meta',
                     text: `${t('Bài', 'Problem')} #${a.problemId} · ${a.recordId} → ${b.recordId}`,
                 }),
+                el('div', { class: 'cn-history-diff-legend' }, [
+                    verdictBadge(a),
+                    el('span', { text: `${RUNTIME_LABELS[a.runtimeId] || a.runtimeId} · ${a.recordId.slice(0, 8)}` }),
+                    el('span', { text: '→' }),
+                    verdictBadge(b),
+                    el('span', { text: `${RUNTIME_LABELS[b.runtimeId] || b.runtimeId} · ${b.recordId.slice(0, 8)}` }),
+                ]),
                 el('div', { class: 'cn-pre' }, [
                     ...shown.map((row) => {
                         const markClass = row.mark === '+' ? 'is-add' : row.mark === '-' ? 'is-del' : 'is-same';
                         return el('div', { class: `cn-diff-line ${markClass}` }, [
+                            el('span', {
+                                class: 'cn-diff-ln',
+                                text: row.aLine != null ? String(row.aLine) : '',
+                                'aria-hidden': 'true',
+                            }),
+                            el('span', {
+                                class: 'cn-diff-ln',
+                                text: row.bLine != null ? String(row.bLine) : '',
+                                'aria-hidden': 'true',
+                            }),
                             el('span', {
                                 text: row.mark === ' ' ? '  ' : `${row.mark} `,
                                 'aria-hidden': 'true',

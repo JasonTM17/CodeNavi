@@ -67,6 +67,18 @@ body {
 .cn-app [hidden] {
     display: none !important;
 }
+.cn-hidden-copy {
+    position: fixed;
+    top: -9999px;
+    left: -9999px;
+    opacity: 0;
+    pointer-events: none;
+}
+.cn-icon {
+    display: inline-block;
+    flex: 0 0 auto;
+    vertical-align: middle;
+}
 
 /* Tabular numerals for tables, scoreboard, countdown and KPIs (research/07). */
 .cn-app .cn-table,

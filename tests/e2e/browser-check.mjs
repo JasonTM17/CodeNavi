@@ -737,6 +737,8 @@ try {
             observePage(page);
             await page.goto(`${authInfo.origin}${base}/account?next=${encodeURIComponent('/leaderboard')}`);
             await page.getByRole('heading', { name: 'Đăng nhập hoặc tạo tài khoản', exact: true }).waitFor();
+            await page.locator('.cn-auth-intro').waitFor();
+            assert.equal(await page.locator('.cn-auth-points li').count(), 4, 'auth intro presents the four pillars');
             await noOverflow(page);
             await page.setViewportSize({ width: 390, height: 844 });
             await settleFrontend(page);
@@ -980,15 +982,16 @@ try {
             assert.match(await page.evaluate(() => location.search), /[?&]page=2\b/);
             assert.equal(await page.locator('.cn-table tbody tr').count(), 20);
             const pageTwoFirst = await page.locator('.cn-table tbody tr').first().getAttribute('data-problem-id');
-            const controls = page.locator('.cn-pagination-controls button');
-            assert.equal(await controls.count(), 2);
-            await controls.first().click();
+            const pageButtons = page.locator('.cn-pagination-controls .cn-page-btn');
+            assert.equal(await pageButtons.count(), 4, 'numbered page buttons cover all four pages');
+            assert.equal(await page.locator('.cn-pagination-controls .cn-page-btn.is-current').textContent(), '2');
+            await page.getByRole('button', { name: 'Trang trước', exact: true }).click();
             await page.locator('.cn-pagination').getByText(/Trang 1\/4/).waitFor();
             assert.match(await page.evaluate(() => location.search), /[?&]page=1\b/);
             assert.equal(await page.locator('.cn-table tbody tr').count(), 20);
             const pageOneFirst = await page.locator('.cn-table tbody tr').first().getAttribute('data-problem-id');
             assert.notEqual(pageOneFirst, pageTwoFirst);
-            await controls.last().click();
+            await pageButtons.nth(1).click();
             await page.locator('.cn-pagination').getByText(/Trang 2\/4/).waitFor();
             assert.match(await page.evaluate(() => location.search), /[?&]page=2\b/);
             assert.equal(await page.locator('.cn-table tbody tr').first().getAttribute('data-problem-id'), pageTwoFirst);
@@ -1576,6 +1579,12 @@ try {
         await page.getByRole('heading', { name: title, exact: true }).waitFor();
         const contestUrl = page.url();
 
+        await page.goto(`${origin}${base}/contests`);
+        await page.locator('.cn-contest-section > .cn-kpi-grid .cn-kpi-card').first().waitFor();
+        assert.equal(await page.locator('.cn-contest-section > .cn-kpi-grid .cn-kpi-card').count(), 4, 'contest list shows overview KPI cards');
+        await page.goto(contestUrl);
+        await page.getByRole('heading', { name: title, exact: true }).waitFor();
+
         await page.getByRole('button', { name: 'Đăng ký thi', exact: true }).click();
         await page.getByText('Đã đăng ký', { exact: true }).waitFor();
 
@@ -1605,6 +1614,9 @@ try {
         await page.getByRole('heading', { name: 'Bảng xếp hạng luyện tập', exact: true }).waitFor();
         await page.getByText('Dev Engineer', { exact: true }).first().waitFor();
         await page.getByText('Projection replay-safe', { exact: false }).waitFor();
+        await page.locator('.cn-leader-podium .cn-podium-card').first().waitFor();
+        assert.ok(await page.locator('.cn-leader-podium .cn-podium-card').count() >= 1, 'leaderboard shows a top-contestant podium');
+        assert.ok(await page.locator('.cn-rank-badge.is-top').count() >= 1, 'leaderboard ranks use badge styling');
         await noOverflow(page);
         await snapshot(page, '1440-leaderboard-light');
         await page.close();

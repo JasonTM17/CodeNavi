@@ -1,7 +1,54 @@
-/* Authentication surface */
+/* Authentication surface: split intro + focused form card */
 .cn-auth-shell {
-  max-width: 680px;
-  margin: 0 auto;
+  max-width: 1060px;
+  margin: var(--space-6) auto;
+}
+.cn-auth-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 430px);
+  gap: var(--space-6);
+  align-items: start;
+}
+.cn-auth-intro {
+  padding: var(--space-7);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  box-shadow: none;
+}
+.cn-auth-title {
+  margin: 0 0 var(--space-3);
+  font-size: clamp(28px, 3vw, 36px);
+  line-height: 1.2;
+  letter-spacing: -0.6px;
+}
+.cn-auth-lead {
+  max-width: 46ch;
+  margin: 0 0 var(--space-5);
+  color: var(--muted);
+  line-height: 1.7;
+}
+.cn-auth-points {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cn-auth-points li {
+  position: relative;
+  padding-left: var(--space-6);
+  color: var(--text);
+  font-size: var(--text-md);
+  line-height: 1.5;
+}
+.cn-auth-points li::before {
+  content: '✓';
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: var(--accent);
+  font-weight: var(--w-800);
 }
 .cn-auth-card {
   padding: var(--space-6);
