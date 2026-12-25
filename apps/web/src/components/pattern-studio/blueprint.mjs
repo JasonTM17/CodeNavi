@@ -44,6 +44,10 @@ export function createPatternBlueprint(problem, getLocaleFn) {
         text: `${pickText(dp.patternName, localeOf()) || t('Mẫu thiết kế', 'Pattern')} · ${familyText()}`,
     });
     const smellSmell = el('p', { text: pickText(anti.smell, localeOf()) });
+    const symptomSource = Array.isArray(anti.symptoms) ? anti.symptoms : [];
+    const symptomList = symptomSource.length
+        ? el('ul', { class: 'cn-ps-list symptoms' }, symptomSource.map((s) => el('li', { text: `• ${pickText(s, localeOf())}` })))
+        : null;
     const tradeoffTitle = el('h3', { text: t('Khi nào áp dụng & Đánh đổi', 'When to Use & Trade-offs') });
     const whenToUse = el('p', { text: pickText(tradeoffs.whenToUse, localeOf()) });
     if (!pickText(tradeoffs.whenToUse, localeOf())) whenToUse.hidden = true;
@@ -58,6 +62,7 @@ export function createPatternBlueprint(problem, getLocaleFn) {
             smellBadge,
             smellTitle,
             smellSmell,
+            symptomList,
         ]),
         el('div', { class: 'cn-ps-card clean' }, [
             cleanBadge,
@@ -427,6 +432,11 @@ export function createPatternBlueprint(problem, getLocaleFn) {
         smellBadge.textContent = t('Mùi Anti-Pattern', 'Anti-Pattern Smell');
         smellTitle.textContent = pickText(anti.name, localeOf()) || t('Rẽ nhánh nguyên khối', 'Monolithic Branching');
         smellSmell.textContent = pickText(anti.smell, localeOf());
+        if (symptomList) {
+            [...symptomList.children].forEach((node, index) => {
+                node.textContent = `• ${pickText(symptomSource[index], localeOf())}`;
+            });
+        }
         cleanBadge.textContent = `${pickText(dp.patternName, localeOf()) || t('Mẫu thiết kế', 'Pattern')} · ${familyText()}`;
         tradeoffTitle.textContent = t('Khi nào áp dụng & Đánh đổi', 'When to Use & Trade-offs');
         const whenText = pickText(tradeoffs.whenToUse, localeOf());

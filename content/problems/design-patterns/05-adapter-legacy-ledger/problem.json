@@ -2,15 +2,24 @@
   "contractVersion": 1,
   "designPattern": {
     "antiPattern": {
-      "name": "Inline Protocol Coupling",
-      "smell": "BillingService builds legacy XML inline with type branches"
+      "name": {
+        "en": "Inline Protocol Coupling",
+        "vi": "Phụ thuộc giao thức tuyến tính"
+      },
+      "smell": {
+        "en": "BillingService builds legacy XML inline with type branches",
+        "vi": "BillingService dựng XML legacy trực tiếp kèm rẽ nhánh theo loại"
+      }
     },
     "patternFamily": "structural",
     "patternId": "adapter-legacy-ledger",
     "patternName": "Adapter",
     "phases": {
       "phaseA": {
-        "description": "Adapter translates charge() to LegacyXmlLedger.postEntry() and propagates status.",
+        "description": {
+          "en": "Adapter translates charge() to LegacyXmlLedger.postEntry() and propagates status.",
+          "vi": "Adapter chuyển charge() sang LegacyXmlLedger.postEntry() và lan truyền trạng thái."
+        },
         "driver": {
           "cpp": {
             "body": "\nauto ledger = std::make_shared<LegacyXmlLedger>();\nauto adapter = std::make_shared<LegacyLedgerAdapter>(ledger);\nBillingService svc(adapter);\nassertEq(svc.bill(\"acc-1\", 2500), std::string(\"OK:<entry account='acc-1' cents='2500'/>\"));\nassertEq(svc.bill(\"acc-2\", 0), std::string(\"REJECTED\"));\n"
@@ -21,11 +30,17 @@
           "javascript": "\nconst ledger = new sub.LegacyXmlLedger();\nconst svc = new sub.BillingService(new sub.LegacyLedgerAdapter(ledger));\nassertEq(svc.bill('acc-1', 2500), \"OK:<entry account='acc-1' cents='2500'/>\");\nassertEq(svc.bill('acc-2', 0), 'REJECTED');\n",
           "python": "\nledger = sub.LegacyXmlLedger()\nsvc = sub.BillingService(sub.LegacyLedgerAdapter(ledger))\nassertEq(svc.bill(\"acc-1\", 2500), \"OK:<entry account='acc-1' cents='2500'/>\")\nassertEq(svc.bill(\"acc-2\", 0), \"REJECTED\")\n"
         },
-        "title": "Phase A: Functional Parity",
+        "title": {
+          "en": "Phase A: Functional Parity",
+          "vi": "Phase A: Tương đương chức năng"
+        },
         "totalCount": 2
       },
       "phaseB": {
-        "description": "Invalid charges never hit LegacyXmlLedger.postEntry().",
+        "description": {
+          "en": "Invalid charges never hit LegacyXmlLedger.postEntry().",
+          "vi": "Khoản trừ không hợp lệ không bao giờ gọi LegacyXmlLedger.postEntry()."
+        },
         "driver": {
           "cpp": {
             "body": "\nauto ledger = std::make_shared<LegacyXmlLedger>();\nBillingService svc(std::make_shared<LegacyLedgerAdapter>(ledger));\nassertEq(svc.bill(\"acc-neg\", -50), std::string(\"REJECTED\"));\nassertEq(ledger->postedCount(), 0);\n"
@@ -36,11 +51,17 @@
           "javascript": "\nconst ledger = new sub.LegacyXmlLedger();\nconst svc = new sub.BillingService(new sub.LegacyLedgerAdapter(ledger));\nassertEq(svc.bill('acc-neg', -50), 'REJECTED');\nassertEq(ledger.postedCount(), 0);\n",
           "python": "\nledger = sub.LegacyXmlLedger()\nsvc = sub.BillingService(sub.LegacyLedgerAdapter(ledger))\nassertEq(svc.bill(\"acc-neg\", -50), \"REJECTED\")\nassertEq(ledger.postedCount(), 0)\n"
         },
-        "title": "Phase B: Adapter Spy & Guard Invariant",
+        "title": {
+          "en": "Phase B: Adapter Spy & Guard Invariant",
+          "vi": "Phase B: Bất biến giám sát Adapter & chặn lỗi"
+        },
         "totalCount": 2
       },
       "phaseC": {
-        "description": "Plugs a brand-new ModernRestProcessor into BillingService.",
+        "description": {
+          "en": "Plugs a brand-new ModernRestProcessor into BillingService.",
+          "vi": "Cắm ModernRestProcessor mới vào BillingService."
+        },
         "harness": {
           "cpp": {
             "body": "\nBillingService svc(std::make_shared<ModernRestProcessor>());\nassertEq(svc.bill(\"vip-9\", 9900), std::string(\"REST:vip-9:9900\"));\nassertEq(svc.bill(\"vip-1\", 100), std::string(\"REST:vip-1:100\"));\n",
@@ -53,7 +74,10 @@
           "javascript": "\nclass ModernRestProcessor extends sub.PaymentProcessor {\n    charge(accountId, cents) { return `REST:${accountId}:${cents}`; }\n}\nconst svc = new sub.BillingService(new ModernRestProcessor());\nassertEq(svc.bill('vip-9', 9900), 'REST:vip-9:9900');\nassertEq(svc.bill('vip-1', 100), 'REST:vip-1:100');\n",
           "python": "\nclass ModernRestProcessor(sub.PaymentProcessor):\n    def charge(self, accountId, cents):\n        return f\"REST:{accountId}:{cents}\"\n\nsvc = sub.BillingService(ModernRestProcessor())\nassertEq(svc.bill(\"vip-9\", 9900), \"REST:vip-9:9900\")\nassertEq(svc.bill(\"vip-1\", 100), \"REST:vip-1:100\")\n"
         },
-        "title": "Phase C: OCP Modern PaymentProcessor Probe",
+        "title": {
+          "en": "Phase C: OCP Modern PaymentProcessor Probe",
+          "vi": "Phase C: Kiểm tra PaymentProcessor hiện đại (OCP)"
+        },
         "totalCount": 2
       }
     },
@@ -134,13 +158,25 @@
     ],
     "tradeoffs": {
       "cons": [
-        "Adds an adapter indirection layer"
+        {
+          "en": "Adds an adapter indirection layer",
+          "vi": "Tăng thêm một lớp adapter trung gian"
+        }
       ],
       "pros": [
-        "Keeps legacy ledger untouched",
-        "Allows BillingService to accept any modern PaymentProcessor"
+        {
+          "en": "Keeps legacy ledger untouched",
+          "vi": "Giữ nguyên sổ cái legacy không cần sửa"
+        },
+        {
+          "en": "Allows BillingService to accept any modern PaymentProcessor",
+          "vi": "Cho phép BillingService nhận mọi PaymentProcessor hiện đại"
+        }
       ],
-      "whenToUse": "When integrating an incompatible legacy or third-party interface behind a clean domain port."
+      "whenToUse": {
+        "en": "When integrating an incompatible legacy or third-party interface behind a clean domain port.",
+        "vi": "Khi cần tích hợp giao diện legacy hoặc bên thứ ba không tương thích sau một cổng domain gọn gàng."
+      }
     },
     "umlGraph": {
       "edges": [

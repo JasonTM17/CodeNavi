@@ -2,15 +2,24 @@
   "contractVersion": 1,
   "designPattern": {
     "antiPattern": {
-      "name": "Vendor Switch & Cross-Family Mix",
-      "smell": "InfraProvisioner branches on provider string and instantiates concrete cloud resources directly"
+      "name": {
+        "en": "Vendor Switch & Cross-Family Mix",
+        "vi": "Switch theo nhà cung cấp & trộn họ sản phẩm"
+      },
+      "smell": {
+        "en": "InfraProvisioner branches on provider string and instantiates concrete cloud resources directly",
+        "vi": "InfraProvisioner rẽ nhánh theo chuỗi provider và khởi tạo trực tiếp tài nguyên cloud cụ thể"
+      }
     },
     "patternFamily": "creational",
     "patternId": "abstract-factory-cloud-kit",
     "patternName": "Abstract Factory",
     "phases": {
       "phaseA": {
-        "description": "AWS and GCP factories provision matching VM and bucket descriptors.",
+        "description": {
+          "en": "AWS and GCP factories provision matching VM and bucket descriptors.",
+          "vi": "Factory AWS và GCP cấp đúng mô tả VM và bucket tương ứng."
+        },
         "driver": {
           "cpp": {
             "body": "\nInfraProvisioner aws(std::make_shared<AwsCloudFactory>());\nInfraProvisioner gcp(std::make_shared<GcpCloudFactory>());\nassertEq(aws.provision(\"large\", \"logs\"), std::string(\"aws-vm-large|aws-bucket-logs\"));\nassertEq(gcp.provision(\"small\", \"media\"), std::string(\"gcp-vm-small|gcp-bucket-media\"));\n"
@@ -21,11 +30,17 @@
           "javascript": "\nconst aws = new sub.InfraProvisioner(new sub.AwsCloudFactory());\nconst gcp = new sub.InfraProvisioner(new sub.GcpCloudFactory());\nassertEq(aws.provision('large', 'logs'), 'aws-vm-large|aws-bucket-logs');\nassertEq(gcp.provision('small', 'media'), 'gcp-vm-small|gcp-bucket-media');\n",
           "python": "\naws = sub.InfraProvisioner(sub.AwsCloudFactory())\ngcp = sub.InfraProvisioner(sub.GcpCloudFactory())\nassertEq(aws.provision(\"large\", \"logs\"), \"aws-vm-large|aws-bucket-logs\")\nassertEq(gcp.provision(\"small\", \"media\"), \"gcp-vm-small|gcp-bucket-media\")\n"
         },
-        "title": "Phase A: Functional Parity",
+        "title": {
+          "en": "Phase A: Functional Parity",
+          "vi": "Phase A: Tương đương chức năng"
+        },
         "totalCount": 2
       },
       "phaseB": {
-        "description": "Products returned by each factory belong to the same vendor family.",
+        "description": {
+          "en": "Products returned by each factory belong to the same vendor family.",
+          "vi": "Sản phẩm từ mỗi factory thuộc cùng một họ nhà cung cấp."
+        },
         "driver": {
           "cpp": {
             "body": "\nAwsCloudFactory af;\nGcpCloudFactory gf;\ncheck(af.createCompute()->vendor() == \"aws\" && af.createBucket()->vendor() == \"aws\");\ncheck(gf.createCompute()->vendor() == \"gcp\" && gf.createBucket()->vendor() == \"gcp\");\n"
@@ -36,11 +51,17 @@
           "javascript": "\nconst af = new sub.AwsCloudFactory(), gf = new sub.GcpCloudFactory();\ncheck(af.createCompute().vendor() === 'aws' && af.createBucket().vendor() === 'aws');\ncheck(gf.createCompute().vendor() === 'gcp' && gf.createBucket().vendor() === 'gcp');\n",
           "python": "\naf, gf = sub.AwsCloudFactory(), sub.GcpCloudFactory()\ncheck(af.createCompute().vendor() == \"aws\" and af.createBucket().vendor() == \"aws\")\ncheck(gf.createCompute().vendor() == \"gcp\" and gf.createBucket().vendor() == \"gcp\")\n"
         },
-        "title": "Phase B: Family Consistency Invariant",
+        "title": {
+          "en": "Phase B: Family Consistency Invariant",
+          "vi": "Phase B: Bất biến nhất quán họ sản phẩm"
+        },
         "totalCount": 2
       },
       "phaseC": {
-        "description": "Injects AzureCloudFactory into InfraProvisioner without modifying candidate code.",
+        "description": {
+          "en": "Injects AzureCloudFactory into InfraProvisioner without modifying candidate code.",
+          "vi": "Tiêm AzureCloudFactory vào InfraProvisioner mà không sửa mã lời giải."
+        },
         "harness": {
           "cpp": {
             "body": "\nInfraProvisioner azure(std::make_shared<AzureCloudFactory>());\nassertEq(azure.provision(\"xl\", \"backup\"), std::string(\"azure-vm-xl|azure-bucket-backup\"));\ncheck(AzureCloudFactory().createCompute()->vendor() == \"azure\");\n",
@@ -53,7 +74,10 @@
           "javascript": "\nclass AzureCompute extends sub.ComputeInstance {\n    vendor() { return 'azure'; }\n    launch(size) { return `azure-vm-${size}`; }\n}\nclass AzureBucket extends sub.ObjectBucket {\n    vendor() { return 'azure'; }\n    attach(name) { return `azure-bucket-${name}`; }\n}\nclass AzureCloudFactory extends sub.CloudFactory {\n    createCompute() { return new AzureCompute(); }\n    createBucket() { return new AzureBucket(); }\n}\nconst azure = new sub.InfraProvisioner(new AzureCloudFactory());\nassertEq(azure.provision('xl', 'backup'), 'azure-vm-xl|azure-bucket-backup');\ncheck(new AzureCloudFactory().createCompute().vendor() === 'azure');\n",
           "python": "\nclass AzureCompute(sub.ComputeInstance):\n    def vendor(self): return \"azure\"\n    def launch(self, size): return f\"azure-vm-{size}\"\n\nclass AzureBucket(sub.ObjectBucket):\n    def vendor(self): return \"azure\"\n    def attach(self, name): return f\"azure-bucket-{name}\"\n\nclass AzureCloudFactory(sub.CloudFactory):\n    def createCompute(self): return AzureCompute()\n    def createBucket(self): return AzureBucket()\n\nazure = sub.InfraProvisioner(AzureCloudFactory())\nassertEq(azure.provision(\"xl\", \"backup\"), \"azure-vm-xl|azure-bucket-backup\")\ncheck(AzureCloudFactory().createCompute().vendor() == \"azure\")\n"
         },
-        "title": "Phase C: OCP Extensibility Probe",
+        "title": {
+          "en": "Phase C: OCP Extensibility Probe",
+          "vi": "Phase C: Kiểm tra mở rộng OCP"
+        },
         "totalCount": 2
       }
     },
@@ -149,13 +173,25 @@
     ],
     "tradeoffs": {
       "cons": [
-        "Adding a new product type requires updating CloudFactory interface"
+        {
+          "en": "Adding a new product type requires updating CloudFactory interface",
+          "vi": "Thêm loại sản phẩm mới phải cập nhật interface CloudFactory"
+        }
       ],
       "pros": [
-        "Guarantees product-family compatibility across vendors",
-        "Isolates concrete cloud SDKs from orchestrator"
+        {
+          "en": "Guarantees product-family compatibility across vendors",
+          "vi": "Đảm bảo tương thích giữa các sản phẩm cùng họ nhà cung cấp"
+        },
+        {
+          "en": "Isolates concrete cloud SDKs from orchestrator",
+          "vi": "Cô lập SDK cloud cụ thể khỏi lớp điều phối"
+        }
       ],
-      "whenToUse": "When a client needs families of related products without depending on their concrete classes."
+      "whenToUse": {
+        "en": "When a client needs families of related products without depending on their concrete classes.",
+        "vi": "Khi client cần các họ sản phẩm liên quan mà không phụ thuộc vào lớp cụ thể của chúng."
+      }
     },
     "umlGraph": {
       "edges": [

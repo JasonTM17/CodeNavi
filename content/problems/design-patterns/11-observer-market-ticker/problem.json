@@ -2,15 +2,24 @@
   "contractVersion": 1,
   "designPattern": {
     "antiPattern": {
-      "name": "Tightly Coupled Concrete Listeners & Unsafe Iteration",
-      "smell": "Ticker checks listener type or mutates live collection mid-iteration"
+      "name": {
+        "en": "Tightly Coupled Concrete Listeners & Unsafe Iteration",
+        "vi": "Listener cụ thể gắn chặt & duyệt không an toàn"
+      },
+      "smell": {
+        "en": "Ticker checks listener type or mutates live collection mid-iteration",
+        "vi": "Ticker kiểm tra loại listener hoặc thay đổi collection đang duyệt"
+      }
     },
     "patternFamily": "behavioral",
     "patternId": "observer-market-ticker",
     "patternName": "Observer",
     "phases": {
       "phaseA": {
-        "description": "Observers receive updates in order and duplicate subscriptions notify only once.",
+        "description": {
+          "en": "Observers receive updates in order and duplicate subscriptions notify only once.",
+          "vi": "Observer nhận cập nhật đúng thứ tự và đăng ký trùng chỉ nhận một lần."
+        },
         "driver": {
           "cpp": {
             "body": "\nMarketTicker ticker;\nauto alert = std::make_shared<AlertDisplay>();\nauto audit = std::make_shared<AuditLogObserver>();\nticker.subscribe(alert);\nticker.subscribe(alert);\nticker.subscribe(audit);\nticker.publish(\"BTC\", 90000);\nassertEq(alert->logs().size(), size_t(1));\nassertEq(audit->logs()[0], std::string(\"AUDIT:BTC=90000\"));\n"
@@ -21,11 +30,17 @@
           "javascript": "\nconst ticker = new sub.MarketTicker();\nconst alert = new sub.AlertDisplay();\nconst audit = new sub.AuditLogObserver();\nticker.subscribe(alert);\nticker.subscribe(alert);\nticker.subscribe(audit);\nticker.publish('BTC', 90000);\nassertEq(alert.logs().length, 1);\nassertEq(audit.logs()[0], 'AUDIT:BTC=90000');\n",
           "python": "\nticker = sub.MarketTicker()\nalert = sub.AlertDisplay()\naudit = sub.AuditLogObserver()\nticker.subscribe(alert)\nticker.subscribe(alert)\nticker.subscribe(audit)\nticker.publish(\"BTC\", 90000)\nassertEq(len(alert.logs()), 1)\nassertEq(audit.logs()[0], \"AUDIT:BTC=90000\")\n"
         },
-        "title": "Phase A: Functional Parity & Deduplication",
+        "title": {
+          "en": "Phase A: Functional Parity & Deduplication",
+          "vi": "Phase A: Tương đương chức năng & chống trùng"
+        },
         "totalCount": 2
       },
       "phaseB": {
-        "description": "Unsubscribing during publish does not skip the next observer and blocks future events.",
+        "description": {
+          "en": "Unsubscribing during publish does not skip the next observer and blocks future events.",
+          "vi": "Hủy đăng ký khi đang phát không bỏ qua observer kế tiếp và chặn sự kiện tương lai."
+        },
         "driver": {
           "cpp": {
             "body": "\nMarketTicker ticker;\nauto one = std::make_shared<OneShotObserver>(ticker);\nauto audit = std::make_shared<AuditLogObserver>();\nticker.subscribe(one);\nticker.subscribe(audit);\nticker.publish(\"ETH\", 3000);\nticker.publish(\"ETH\", 3100);\nassertEq(one->hits, 1);\nassertEq(audit->logs().size(), size_t(2));\nassertEq(audit->logs()[0], std::string(\"AUDIT:ETH=3000\"));\n",
@@ -38,11 +53,17 @@
           "javascript": "\nclass OneShotObserver extends sub.PriceObserver {\n    constructor(ticker) { super(); this._ticker = ticker; this.hits = 0; }\n    onPriceUpdate() { this.hits++; this._ticker.unsubscribe(this); }\n}\nconst ticker = new sub.MarketTicker();\nconst one = new OneShotObserver(ticker);\nconst audit = new sub.AuditLogObserver();\nticker.subscribe(one);\nticker.subscribe(audit);\nticker.publish('ETH', 3000);\nticker.publish('ETH', 3100);\nassertEq(one.hits, 1);\nassertEq(audit.logs().length, 2);\nassertEq(audit.logs()[0], 'AUDIT:ETH=3000');\n",
           "python": "\nclass OneShotObserver(sub.PriceObserver):\n    def __init__(self, ticker):\n        self._ticker = ticker\n        self.hits = 0\n    def onPriceUpdate(self, symbol, price):\n        self.hits += 1\n        self._ticker.unsubscribe(self)\n\nticker = sub.MarketTicker()\none = OneShotObserver(ticker)\naudit = sub.AuditLogObserver()\nticker.subscribe(one)\nticker.subscribe(audit)\nticker.publish(\"ETH\", 3000)\nticker.publish(\"ETH\", 3100)\nassertEq(one.hits, 1)\nassertEq(len(audit.logs()), 2)\nassertEq(audit.logs()[0], \"AUDIT:ETH=3000\")\n"
         },
-        "title": "Phase B: Mid-Emit Unsubscribe Invariant",
+        "title": {
+          "en": "Phase B: Mid-Emit Unsubscribe Invariant",
+          "vi": "Phase B: Bất biến hủy giữa lúc phát"
+        },
         "totalCount": 3
       },
       "phaseC": {
-        "description": "Subscribes a brand-new SpyObserver into MarketTicker.",
+        "description": {
+          "en": "Subscribes a brand-new SpyObserver into MarketTicker.",
+          "vi": "Đăng ký SpyObserver mới vào MarketTicker."
+        },
         "harness": {
           "cpp": {
             "body": "\nMarketTicker ticker;\nauto spy = std::make_shared<SpyObserver>();\nticker.subscribe(spy);\nticker.publish(\"SOL\", 200);\nticker.unsubscribe(spy);\nticker.publish(\"SOL\", 210);\nassertEq(spy->seen.size(), size_t(1));\nassertEq(spy->seen[0], std::string(\"SOL@200\"));\n",
@@ -55,7 +76,10 @@
           "javascript": "\nclass SpyObserver extends sub.PriceObserver {\n    constructor() { super(); this.seen = []; }\n    onPriceUpdate(symbol, price) { this.seen.push(`${symbol}@${price}`); }\n}\nconst ticker = new sub.MarketTicker();\nconst spy = new SpyObserver();\nticker.subscribe(spy);\nticker.publish('SOL', 200);\nticker.unsubscribe(spy);\nticker.publish('SOL', 210);\nassertEq(spy.seen.length, 1);\nassertEq(spy.seen[0], 'SOL@200');\n",
           "python": "\nclass SpyObserver(sub.PriceObserver):\n    def __init__(self): self.seen = []\n    def onPriceUpdate(self, symbol, price): self.seen.append(f\"{symbol}@{price}\")\n\nticker = sub.MarketTicker()\nspy = SpyObserver()\nticker.subscribe(spy)\nticker.publish(\"SOL\", 200)\nticker.unsubscribe(spy)\nticker.publish(\"SOL\", 210)\nassertEq(len(spy.seen), 1)\nassertEq(spy.seen[0], \"SOL@200\")\n"
         },
-        "title": "Phase C: OCP SpyObserver Probe",
+        "title": {
+          "en": "Phase C: OCP SpyObserver Probe",
+          "vi": "Phase C: Kiểm tra SpyObserver (OCP)"
+        },
         "totalCount": 2
       }
     },
@@ -154,13 +178,25 @@
     ],
     "tradeoffs": {
       "cons": [
-        "Snapshot copy adds O(N) overhead per publish"
+        {
+          "en": "Snapshot copy adds O(N) overhead per publish",
+          "vi": "Sao chép ảnh chụp tốn thêm O(N) mỗi lần phát"
+        }
       ],
       "pros": [
-        "Decouples publisher from subscriber types",
-        "Snapshot iteration prevents missed notifications during mid-emit unsubscribe"
+        {
+          "en": "Decouples publisher from subscriber types",
+          "vi": "Tách publisher khỏi các kiểu subscriber"
+        },
+        {
+          "en": "Snapshot iteration prevents missed notifications during mid-emit unsubscribe",
+          "vi": "Duyệt trên ảnh chụp tránh bỏ lỡ thông báo khi hủy giữa lúc phát"
+        }
       ],
-      "whenToUse": "When multiple independent listeners react to state changes and may subscribe/unsubscribe dynamically."
+      "whenToUse": {
+        "en": "When multiple independent listeners react to state changes and may subscribe/unsubscribe dynamically.",
+        "vi": "Khi nhiều listener độc lập phản ứng với thay đổi trạng thái và có thể đăng ký/hủy động."
+      }
     },
     "umlGraph": {
       "edges": [

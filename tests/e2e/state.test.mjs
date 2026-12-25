@@ -21,6 +21,8 @@ import {
     stringifyJson,
     customInputDraftKey,
     customRunInput,
+    writeDraft,
+    pruneDrafts,
 } from '../../apps/web/src/core/state/state.mjs';
 
 test('draft namespaces separate user, domain, revision and runtime', () => {
@@ -178,6 +180,72 @@ test('catalog client-side filters compose case-insensitively and unknown modes m
     assert.equal(filterCatalogItems(items, { track: 'sql', mode: 'sql_query' }).length, 1);
     assert.equal(filterCatalogItems(null, {}).length, 0);
     assert.equal(filterCatalogItems(items, { runtime: 'python', progress: 'unattempted' }).length, 0);
+});
+
+function memoryStorage() {
+    const map = new Map();
+    return {
+        get length() {
+            return map.size;
+        },
+        key(index) {
+            return [...map.keys()][index] ?? null;
+        },
+        getItem(key) {
+            return map.has(key) ? map.get(key) : null;
+        },
+        setItem(key, value) {
+            map.set(key, String(value));
+        },
+        removeItem(key) {
+            map.delete(key);
+        },
+        raw: map,
+    };
+}
+
+test('draft writes track recency so pruning keeps active runtime drafts and drops old revisions', () => {
+    const store = memoryStorage();
+    const session = { domainId: 'default', user: { id: 1 } };
+    const rev1 = { problemId: 8, revisionId: 'r1', mode: 'function' };
+    const rev2 = { problemId: 8, revisionId: 'r2', mode: 'function' };
+    const key = (problem, runtime, custom = false) => {
+        const base = draftKey(session, problem, runtime);
+        return custom ? `${base}:custom-input` : base;
+    };
+    const runtimes = ['python', 'javascript', 'java', 'cpp'];
+    // 4 runtimes x (source + custom input) = 8 keys on the same revision.
+    for (const runtime of runtimes) {
+        assert.equal(writeDraft(key(rev1, runtime), `src-${runtime}`, store), true);
+        assert.equal(writeDraft(key(rev1, runtime, true), `in-${runtime}`, store), true);
+    }
+    assert.equal(pruneDrafts(8, store), 0);
+    // Rewriting an earlier key refreshes recency; a new revision key pushes out the oldest.
+    assert.equal(writeDraft(key(rev1, 'python'), 'edited-python', store), true);
+    assert.equal(writeDraft(key(rev2, 'javascript'), 'src-js-r2', store), true);
+    assert.equal(store.getItem(key(rev1, 'python')), 'edited-python', 'active draft survives pruning');
+    assert.equal(store.getItem(key(rev2, 'javascript')), 'src-js-r2');
+    assert.equal(store.getItem(key(rev1, 'python', true)), null, 'least-recently-used draft is evicted');
+    assert.equal(store.getItem(key(rev1, 'javascript')), 'src-javascript', 'more recent runtimes remain');
+    assert.equal(store.getItem(key(rev1, 'java')), 'src-java');
+    const index = JSON.parse(store.getItem('codenavi:draft:index'));
+    assert.equal(Object.hasOwn(index.used, key(rev1, 'python', true)), false, 'index entry is cleaned up');
+    assert.equal(Object.hasOwn(index.used, key(rev2, 'javascript')), true);
+});
+
+test('failed draft write keeps previous value and never throws', () => {
+    const store = memoryStorage();
+    const session = { domainId: 'default', user: { id: 1 } };
+    const k = draftKey(session, { problemId: 1, revisionId: 'r1', mode: 'function' }, 'python');
+    assert.equal(writeDraft(k, 'v1', store), true);
+    const originalSet = store.setItem.bind(store);
+    store.setItem = () => {
+        throw new Error('quota');
+    };
+    assert.equal(writeDraft(k, 'v2', store), false);
+    assert.equal(store.getItem(k), 'v1');
+    store.setItem = originalSet;
+    assert.equal(writeDraft('bad-prefix', 'x', store), false);
 });
 
 test('polling backoff is capped and grows exponentially per attempt', () => {

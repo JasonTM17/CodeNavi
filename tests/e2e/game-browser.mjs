@@ -69,6 +69,10 @@ try {
         const levelLinks = await page.locator('.cn-game-level').count();
         assert.ok(levelLinks >= 27, `${label}: campaign map must list every published level, saw ${levelLinks}`);
         assert.ok(await page.locator('.cn-game-world').count(), `${label}: worlds must be grouped`);
+        const previewCards = page.locator('.cn-game-level[data-preview="true"]');
+        assert.ok(await previewCards.count() > 0, `${label}: guest sees locked-world levels marked as preview`);
+        assert.match(await previewCards.first().getAttribute('aria-label'), /Xem trước|Preview/);
+        assert.match(await previewCards.first().locator('.cn-game-level-cta').textContent(), /Xem trước|Preview/);
         const campaignBar = page.locator('.cn-game-hero [role="progressbar"]');
         assert.equal(await campaignBar.count(), 1, `${label}: hero must show exactly one campaign progressbar`);
         const barNow = Number(await campaignBar.getAttribute('aria-valuenow'));

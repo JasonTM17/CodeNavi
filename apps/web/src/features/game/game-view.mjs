@@ -8,16 +8,17 @@ function difficultyLabel(value) {
     return ['easy', 'medium', 'hard'].includes(value) ? tg(`game.difficulty.${value}`) : (value || '—');
 }
 
-function levelCell(level, position) {
+function levelCell(level, position, unlocked = true) {
     const isHere = position?.levelId === level.levelId;
     const title = level.title || tg('game.levelFallback', { id: level.levelId });
-    const suffix = isHere ? ` · ${tg('game.youAreHere')}` : '';
+    const suffix = `${isHere ? ` · ${tg('game.youAreHere')}` : ''}${unlocked ? '' : ` · ${tg('game.worldLocked')}`}`;
     const classes = [
         'cn-game-level',
         'cn-game-level-card',
         level.isBoss ? 'is-boss' : '',
         isHere ? 'is-here' : '',
         level.stars > 0 ? 'is-cleared' : '',
+        unlocked ? '' : 'is-preview',
     ].filter(Boolean).join(' ');
     const topics = Array.isArray(level.topics) ? level.topics.slice(0, 3) : [];
     return el('a', {
@@ -26,6 +27,7 @@ function levelCell(level, position) {
         'data-level-id': level.levelId,
         'aria-label': tg('game.levelAria', { id: level.levelId, title, stars: level.stars || 0, suffix }),
         ...(isHere ? { 'aria-current': 'step' } : {}),
+        ...(unlocked ? {} : { 'data-preview': 'true' }),
     }, [
         el('span', { class: 'cn-game-level-top' }, [
             el('span', { class: 'cn-game-level-no', text: String(level.levelId) }),
@@ -47,7 +49,11 @@ function levelCell(level, position) {
                         ? tg('game.cleared')
                         : difficultyLabel(level.difficulty),
             }),
-            el('span', { class: 'cn-game-level-cta', text: tg('game.openLevel'), 'aria-hidden': 'true' }),
+            el('span', {
+                class: 'cn-game-level-cta',
+                text: unlocked ? tg('game.openLevel') : tg('game.worldLocked'),
+                'aria-hidden': 'true',
+            }),
         ]),
     ].filter(Boolean));
 }
@@ -356,7 +362,7 @@ export async function renderGameMapView(main, ctx) {
                     el('span', { class: 'cn-game-progress-track', 'aria-hidden': 'true' }, [fill]),
                     el('span', { class: 'cn-game-progress-value', text: `${earned}/${maxStars} ★` }),
                 ]),
-                el('div', { class: 'cn-game-levels' }, worldLevels.map((level) => levelCell(level, map.position))),
+                el('div', { class: 'cn-game-levels' }, worldLevels.map((level) => levelCell(level, map.position, unlocked))),
             ]);
         })),
     ].filter(Boolean));

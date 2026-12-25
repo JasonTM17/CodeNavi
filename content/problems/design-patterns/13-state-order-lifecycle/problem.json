@@ -2,15 +2,24 @@
   "contractVersion": 1,
   "designPattern": {
     "antiPattern": {
-      "name": "Status String Switch",
-      "smell": "OrderContext switches on string status in every transition method"
+      "name": {
+        "en": "Status String Switch",
+        "vi": "Switch theo chuỗi trạng thái"
+      },
+      "smell": {
+        "en": "OrderContext switches on string status in every transition method",
+        "vi": "OrderContext rẽ nhánh theo chuỗi status trong mọi phương thức chuyển trạng thái"
+      }
     },
     "patternFamily": "behavioral",
     "patternId": "state-order-lifecycle",
     "patternName": "State",
     "phases": {
       "phaseA": {
-        "description": "Valid order lifecycle transitions succeed cleanly.",
+        "description": {
+          "en": "Valid order lifecycle transitions succeed cleanly.",
+          "vi": "Các bước chuyển trạng thái đơn hàng hợp lệ thành công."
+        },
         "driver": {
           "cpp": {
             "body": "\nOrderContext o;\nassertEq(o.stateName(), std::string(\"PENDING\"));\ncheck(o.pay());\nassertEq(o.stateName(), std::string(\"PAID\"));\ncheck(o.ship());\nassertEq(o.stateName(), std::string(\"SHIPPED\"));\n"
@@ -21,11 +30,17 @@
           "javascript": "\nconst o = new sub.OrderContext();\nassertEq(o.stateName(), 'PENDING');\ncheck(o.pay());\nassertEq(o.stateName(), 'PAID');\ncheck(o.ship());\nassertEq(o.stateName(), 'SHIPPED');\n",
           "python": "\no = sub.OrderContext()\nassertEq(o.stateName(), \"PENDING\")\ncheck(o.pay())\nassertEq(o.stateName(), \"PAID\")\ncheck(o.ship())\nassertEq(o.stateName(), \"SHIPPED\")\n"
         },
-        "title": "Phase A: Functional Parity",
+        "title": {
+          "en": "Phase A: Functional Parity",
+          "vi": "Phase A: Tương đương chức năng"
+        },
         "totalCount": 4
       },
       "phaseB": {
-        "description": "Illegal transitions return false and preserve current state.",
+        "description": {
+          "en": "Illegal transitions return false and preserve current state.",
+          "vi": "Chuyển trạng thái không hợp lệ trả false và giữ nguyên trạng thái hiện tại."
+        },
         "driver": {
           "cpp": {
             "body": "\nOrderContext o;\ncheck(!o.ship());\nassertEq(o.stateName(), std::string(\"PENDING\"));\ncheck(o.cancel());\nassertEq(o.stateName(), std::string(\"CANCELLED\"));\ncheck(!o.pay() && o.stateName() == \"CANCELLED\");\n"
@@ -36,11 +51,17 @@
           "javascript": "\nconst o = new sub.OrderContext();\ncheck(!o.ship());\nassertEq(o.stateName(), 'PENDING');\ncheck(o.cancel());\nassertEq(o.stateName(), 'CANCELLED');\ncheck(!o.pay() && o.stateName() === 'CANCELLED');\n",
           "python": "\no = sub.OrderContext()\ncheck(not o.ship())\nassertEq(o.stateName(), \"PENDING\")\ncheck(o.cancel())\nassertEq(o.stateName(), \"CANCELLED\")\ncheck(not o.pay() and o.stateName() == \"CANCELLED\")\n"
         },
-        "title": "Phase B: Illegal Transition Rejection Invariant",
+        "title": {
+          "en": "Phase B: Illegal Transition Rejection Invariant",
+          "vi": "Phase B: Bất biến từ chối chuyển trạng thái sai"
+        },
         "totalCount": 4
       },
       "phaseC": {
-        "description": "Injects a custom OnHoldState into OrderContext.",
+        "description": {
+          "en": "Injects a custom OnHoldState into OrderContext.",
+          "vi": "Tiêm OnHoldState tùy chỉnh vào OrderContext."
+        },
         "harness": {
           "cpp": {
             "body": "\nOrderContext o;\no.setState(std::make_shared<OnHoldState>());\nassertEq(o.stateName(), std::string(\"ON_HOLD\"));\ncheck(!o.ship());\ncheck(o.pay() && o.stateName() == \"PAID\");\n",
@@ -53,7 +74,10 @@
           "javascript": "\nclass OnHoldState extends sub.OrderState {\n    name() { return 'ON_HOLD'; }\n    pay(ctx) { ctx.setState(new sub.PaidState()); return true; }\n    ship() { return false; }\n    cancel(ctx) { ctx.setState(new sub.CancelledState()); return true; }\n}\nconst o = new sub.OrderContext();\no.setState(new OnHoldState());\nassertEq(o.stateName(), 'ON_HOLD');\ncheck(!o.ship());\ncheck(o.pay() && o.stateName() === 'PAID');\n",
           "python": "\nclass OnHoldState(sub.OrderState):\n    def name(self): return \"ON_HOLD\"\n    def pay(self, ctx): ctx.setState(sub.PaidState()); return True\n    def ship(self, ctx): return False\n    def cancel(self, ctx): ctx.setState(sub.CancelledState()); return True\n\no = sub.OrderContext()\no.setState(OnHoldState())\nassertEq(o.stateName(), \"ON_HOLD\")\ncheck(not o.ship())\ncheck(o.pay() and o.stateName() == \"PAID\")\n"
         },
-        "title": "Phase C: OCP OnHoldState Probe",
+        "title": {
+          "en": "Phase C: OCP OnHoldState Probe",
+          "vi": "Phase C: Kiểm tra OnHoldState (OCP)"
+        },
         "totalCount": 3
       }
     },
@@ -150,13 +174,25 @@
     ],
     "tradeoffs": {
       "cons": [
-        "Increases number of state classes"
+        {
+          "en": "Increases number of state classes",
+          "vi": "Tăng số lớp trạng thái"
+        }
       ],
       "pros": [
-        "Eliminates status switch statements across transitions",
-        "Makes illegal transitions explicit per state class"
+        {
+          "en": "Eliminates status switch statements across transitions",
+          "vi": "Loại bỏ câu lệnh switch trạng thái trong các bước chuyển"
+        },
+        {
+          "en": "Makes illegal transitions explicit per state class",
+          "vi": "Khai báo rõ chuyển trạng thái không hợp lệ cho từng lớp trạng thái"
+        }
       ],
-      "whenToUse": "When an object changes behavior drastically depending on its lifecycle state."
+      "whenToUse": {
+        "en": "When an object changes behavior drastically depending on its lifecycle state.",
+        "vi": "Khi hành vi đối tượng thay đổi mạnh theo trạng thái vòng đời."
+      }
     },
     "umlGraph": {
       "edges": [

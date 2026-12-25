@@ -66,9 +66,11 @@ export type RuntimeDriverMap = {
     javascript: string;
 };
 
+export type LocalizedText = string | { vi: string; en: string };
+
 export interface DesignPatternPhaseSpec {
-    title: string;
-    description?: string;
+    title: LocalizedText;
+    description?: LocalizedText;
     totalCount: number;
     hidden?: boolean;
     driver?: RuntimeDriverMap;
@@ -80,7 +82,7 @@ export interface DesignPatternSpec {
     patternId: string;
     patternName: string;
     patternFamily: 'creational' | 'structural' | 'behavioral' | 'resilience';
-    antiPattern: string | { name: string; smell: string; symptoms?: string[] };
+    antiPattern: string | { name: LocalizedText; smell: LocalizedText; symptoms?: LocalizedText[] };
     umlGraph: Record<string, unknown>;
     sequenceSteps: unknown[];
     tradeoffs: Record<string, unknown> | unknown[];

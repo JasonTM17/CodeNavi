@@ -2,15 +2,24 @@
   "contractVersion": 1,
   "designPattern": {
     "antiPattern": {
-      "name": "Template Switch & Shallow Copy",
-      "smell": "Registry switches on template key and shares mutable collections across clones"
+      "name": {
+        "en": "Template Switch & Shallow Copy",
+        "vi": "Switch theo template & sao chép nông"
+      },
+      "smell": {
+        "en": "Registry switches on template key and shares mutable collections across clones",
+        "vi": "Registry rẽ nhánh theo khóa template và chia sẻ collection có thể biến đổi giữa các bản sao"
+      }
     },
     "patternFamily": "creational",
     "patternId": "prototype-sandbox-snapshot",
     "patternName": "Prototype",
     "phases": {
       "phaseA": {
-        "description": "Registry spawns prototypes and formats sorted environment/volume descriptions.",
+        "description": {
+          "en": "Registry spawns prototypes and formats sorted environment/volume descriptions.",
+          "vi": "Registry tạo bản sao prototype và định dạng mô tả môi trường/ổ đĩa đã sắp xếp."
+        },
         "driver": {
           "cpp": {
             "body": "\nSnapshotRegistry reg;\nauto node = std::make_shared<ContainerProfile>(\"node24\");\nnode->withEnv(\"NODE_ENV\", \"prod\").mount(\"/app\");\nreg.registerPrototype(\"node\", node);\nauto c1 = reg.spawn(\"node\");\nc1->withEnv(\"PORT\", \"8080\");\nassertEq(c1->describe(), std::string(\"node24|env:NODE_ENV=prod,PORT=8080|vols:/app\"));\nassertEq(node->describe(), std::string(\"node24|env:NODE_ENV=prod|vols:/app\"));\n"
@@ -21,11 +30,17 @@
           "javascript": "\nconst reg = new sub.SnapshotRegistry();\nconst node = new sub.ContainerProfile('node24').withEnv('NODE_ENV', 'prod').mount('/app');\nreg.registerPrototype('node', node);\nconst c1 = reg.spawn('node');\nc1.withEnv('PORT', '8080');\nassertEq(c1.describe(), 'node24|env:NODE_ENV=prod,PORT=8080|vols:/app');\nassertEq(node.describe(), 'node24|env:NODE_ENV=prod|vols:/app');\n",
           "python": "\nreg = sub.SnapshotRegistry()\nnode = sub.ContainerProfile(\"node24\").withEnv(\"NODE_ENV\", \"prod\").mount(\"/app\")\nreg.registerPrototype(\"node\", node)\nc1 = reg.spawn(\"node\")\nc1.withEnv(\"PORT\", \"8080\")\nassertEq(c1.describe(), \"node24|env:NODE_ENV=prod,PORT=8080|vols:/app\")\nassertEq(node.describe(), \"node24|env:NODE_ENV=prod|vols:/app\")\n"
         },
-        "title": "Phase A: Functional Parity",
+        "title": {
+          "en": "Phase A: Functional Parity",
+          "vi": "Phase A: Tương đương chức năng"
+        },
         "totalCount": 2
       },
       "phaseB": {
-        "description": "Mutating spawned clones never leaks to prototype or sibling clones.",
+        "description": {
+          "en": "Mutating spawned clones never leaks to prototype or sibling clones.",
+          "vi": "Thay đổi bản sao không bao giờ ảnh hưởng prototype hay bản sao anh em."
+        },
         "driver": {
           "cpp": {
             "body": "\nSnapshotRegistry reg;\nauto base = std::make_shared<ContainerProfile>(\"py314\");\nbase->withEnv(\"PY\", \"1\").mount(\"/app\");\nreg.registerPrototype(\"py\", base);\nauto a = reg.spawn(\"py\");\nauto b = reg.spawn(\"py\");\na->mount(\"/data\");\na->withEnv(\"SECRET\", \"x\");\nassertEq(b->describe(), std::string(\"py314|env:PY=1|vols:/app\"));\nassertEq(base->describe(), std::string(\"py314|env:PY=1|vols:/app\"));\n"
@@ -36,11 +51,17 @@
           "javascript": "\nconst reg = new sub.SnapshotRegistry();\nconst base = new sub.ContainerProfile('py314').withEnv('PY', '1').mount('/app');\nreg.registerPrototype('py', base);\nconst a = reg.spawn('py');\nconst b = reg.spawn('py');\na.mount('/data').withEnv('SECRET', 'x');\nassertEq(b.describe(), 'py314|env:PY=1|vols:/app');\nassertEq(base.describe(), 'py314|env:PY=1|vols:/app');\n",
           "python": "\nreg = sub.SnapshotRegistry()\nbase = sub.ContainerProfile(\"py314\").withEnv(\"PY\", \"1\").mount(\"/app\")\nreg.registerPrototype(\"py\", base)\na = reg.spawn(\"py\")\nb = reg.spawn(\"py\")\na.mount(\"/data\").withEnv(\"SECRET\", \"x\")\nassertEq(b.describe(), \"py314|env:PY=1|vols:/app\")\nassertEq(base.describe(), \"py314|env:PY=1|vols:/app\")\n"
         },
-        "title": "Phase B: Deep-Clone Isolation Invariant",
+        "title": {
+          "en": "Phase B: Deep-Clone Isolation Invariant",
+          "vi": "Phase B: Bất biến cô lập sao chép sâu"
+        },
         "totalCount": 2
       },
       "phaseC": {
-        "description": "Registers a custom WasmProfile prototype into SnapshotRegistry.",
+        "description": {
+          "en": "Registers a custom WasmProfile prototype into SnapshotRegistry.",
+          "vi": "Đăng ký prototype WasmProfile tùy chỉnh vào SnapshotRegistry."
+        },
         "harness": {
           "cpp": {
             "body": "\nSnapshotRegistry reg;\nreg.registerPrototype(\"wasm\", std::make_shared<WasmProfile>(\"wasm1\"));\nauto w1 = reg.spawn(\"wasm\");\nauto w2 = reg.spawn(\"wasm\");\nw1->withEnv(\"MEM\", \"64M\");\nassertEq(w1->describe(), std::string(\"wasm1|wasi,MEM=64M\"));\nassertEq(w2->describe(), std::string(\"wasm1|wasi\"));\n",
@@ -53,7 +74,10 @@
           "javascript": "\nclass WasmProfile extends sub.EnvironmentPrototype {\n    constructor(tag, cap = 'wasi') { super(); this._tag = tag; this._cap = cap; }\n    clone() { return new WasmProfile(this._tag, this._cap); }\n    withEnv(k, v) { this._cap += `,${k}=${v}`; return this; }\n    mount() { return this; }\n    describe() { return `${this._tag}|${this._cap}`; }\n}\nconst reg = new sub.SnapshotRegistry();\nreg.registerPrototype('wasm', new WasmProfile('wasm1'));\nconst w1 = reg.spawn('wasm');\nconst w2 = reg.spawn('wasm');\nw1.withEnv('MEM', '64M');\nassertEq(w1.describe(), 'wasm1|wasi,MEM=64M');\nassertEq(w2.describe(), 'wasm1|wasi');\n",
           "python": "\nclass WasmProfile(sub.EnvironmentPrototype):\n    def __init__(self, tag, cap=\"wasi\"):\n        self._tag = tag\n        self._cap = cap\n    def clone(self): return WasmProfile(self._tag, self._cap)\n    def withEnv(self, k, v):\n        self._cap += f\",{k}={v}\"\n        return self\n    def mount(self, v): return self\n    def describe(self): return f\"{self._tag}|{self._cap}\"\n\nreg = sub.SnapshotRegistry()\nreg.registerPrototype(\"wasm\", WasmProfile(\"wasm1\"))\nw1, w2 = reg.spawn(\"wasm\"), reg.spawn(\"wasm\")\nw1.withEnv(\"MEM\", \"64M\")\nassertEq(w1.describe(), \"wasm1|wasi,MEM=64M\")\nassertEq(w2.describe(), \"wasm1|wasi\")\n"
         },
-        "title": "Phase C: OCP Extensibility Probe",
+        "title": {
+          "en": "Phase C: OCP Extensibility Probe",
+          "vi": "Phase C: Kiểm tra mở rộng OCP"
+        },
         "totalCount": 2
       }
     },
@@ -140,13 +164,25 @@
     ],
     "tradeoffs": {
       "cons": [
-        "Requires disciplined deep-copy implementation for nested collections"
+        {
+          "en": "Requires disciplined deep-copy implementation for nested collections",
+          "vi": "Cần cài đặt sao chép sâu cẩn thận cho collection lồng nhau"
+        }
       ],
       "pros": [
-        "Avoids subclass explosion when cloning pre-configured graphs",
-        "Eliminates hardcoding template names in registry"
+        {
+          "en": "Avoids subclass explosion when cloning pre-configured graphs",
+          "vi": "Tránh bùng nổ lớp con khi sao chép đồ thị đã cấu hình sẵn"
+        },
+        {
+          "en": "Eliminates hardcoding template names in registry",
+          "vi": "Loại bỏ việc hardcode tên template trong registry"
+        }
       ],
-      "whenToUse": "When creating pre-configured objects via cloning is cheaper or more extensible than factory subclasses."
+      "whenToUse": {
+        "en": "When creating pre-configured objects via cloning is cheaper or more extensible than factory subclasses.",
+        "vi": "Khi tạo đối tượng cấu hình sẵn bằng sao chép rẻ hơn hoặc dễ mở rộng hơn lớp con factory."
+      }
     },
     "umlGraph": {
       "edges": [

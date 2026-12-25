@@ -254,6 +254,7 @@ const INFRA_SCRIPT_GROUPS = {
         'design-patterns/build_catalog.mjs',
         'design-patterns/packs/behavioral.mjs',
         'design-patterns/packs/creational.mjs',
+        'design-patterns/packs/localized-display.mjs',
         'design-patterns/packs/structural.mjs',
         'sql/generate_catalog.py',
     ],

@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import { creationalPacks } from './packs/creational.mjs';
 import { structuralPacks } from './packs/structural.mjs';
 import { behavioralPacks } from './packs/behavioral.mjs';
+import { patternDisplayVi } from './packs/localized-display.mjs';
 
 const require = createRequire(import.meta.url);
 const domain = require('../../../../apps/api/src/domain/validation.cjs');
@@ -33,6 +34,58 @@ function problemIdFor(slug) {
     return problemIds.get(slug);
 }
 const allPacks = [...creationalPacks, ...structuralPacks, ...behavioralPacks];
+
+function localizedPair(vi, en) {
+    if (typeof vi !== 'string' || !vi.trim()) return en;
+    if (en && typeof en === 'object' && !Array.isArray(en)) return en;
+    if (typeof en !== 'string' || !en.trim()) return en;
+    return { vi, en };
+}
+
+function localizedList(viList, enList) {
+    if (!Array.isArray(enList)) return enList;
+    if (!Array.isArray(viList)) return enList;
+    return enList.map((en, index) => localizedPair(viList[index], en));
+}
+
+/** Wrap display-only metadata with Vietnamese/English pairs while keeping
+ *  the canonical English strings from the pack as the `en` fallback. */
+function localizeDesignPattern(spec, vi) {
+    if (!vi) return spec;
+    const next = { ...spec };
+    if (spec.antiPattern && typeof spec.antiPattern === 'object' && vi.antiPattern) {
+        next.antiPattern = {
+            ...spec.antiPattern,
+            ...(vi.antiPattern.name ? { name: localizedPair(vi.antiPattern.name, spec.antiPattern.name) } : {}),
+            ...(vi.antiPattern.smell ? { smell: localizedPair(vi.antiPattern.smell, spec.antiPattern.smell) } : {}),
+            ...(vi.antiPattern.symptoms
+                ? { symptoms: localizedList(vi.antiPattern.symptoms, spec.antiPattern.symptoms) }
+                : {}),
+        };
+    }
+    if (spec.tradeoffs && typeof spec.tradeoffs === 'object' && !Array.isArray(spec.tradeoffs) && vi.tradeoffs) {
+        next.tradeoffs = {
+            ...spec.tradeoffs,
+            ...(vi.tradeoffs.whenToUse
+                ? { whenToUse: localizedPair(vi.tradeoffs.whenToUse, spec.tradeoffs.whenToUse) }
+                : {}),
+            ...(vi.tradeoffs.pros ? { pros: localizedList(vi.tradeoffs.pros, spec.tradeoffs.pros) } : {}),
+            ...(vi.tradeoffs.cons ? { cons: localizedList(vi.tradeoffs.cons, spec.tradeoffs.cons) } : {}),
+        };
+    }
+    if (spec.phases && typeof spec.phases === 'object' && vi.phases) {
+        next.phases = Object.fromEntries(Object.entries(spec.phases).map(([key, phase]) => {
+            const local = vi.phases[key];
+            if (!local || !phase || typeof phase !== 'object') return [key, phase];
+            return [key, {
+                ...phase,
+                ...(local.title ? { title: localizedPair(local.title, phase.title) } : {}),
+                ...(local.description ? { description: localizedPair(local.description, phase.description) } : {}),
+            }];
+        }));
+    }
+    return next;
+}
 
 const defaultLimits = {
     cpuMs: 5000,
@@ -67,7 +120,7 @@ for (const pack of allPacks) {
         referenceSolutions: pack.referenceSolutions,
         mutantSolutions: pack.mutantSolutions,
         editorial: pack.editorial,
-        designPattern: pack.designPattern,
+        designPattern: localizeDesignPattern(pack.designPattern, patternDisplayVi[pack.slug]),
     };
 
     const validated = domain.validateManifest(manifest);

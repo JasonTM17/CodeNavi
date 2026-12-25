@@ -2,15 +2,24 @@
   "contractVersion": 1,
   "designPattern": {
     "antiPattern": {
-      "name": "Telescoping Constructor & Mutable Product",
-      "smell": "Public mutable QuerySpec fields allow inconsistent partial queries"
+      "name": {
+        "en": "Telescoping Constructor & Mutable Product",
+        "vi": "Constructor lồng nhau & sản phẩm có thể biến đổi"
+      },
+      "smell": {
+        "en": "Public mutable QuerySpec fields allow inconsistent partial queries",
+        "vi": "Các trường công khai có thể ghi của QuerySpec cho phép tạo truy vấn dở dang không nhất quán"
+      }
     },
     "patternFamily": "creational",
     "patternId": "builder-query-pipeline",
     "patternName": "Builder",
     "phases": {
       "phaseA": {
-        "description": "Fluent builder produces exact SQL strings.",
+        "description": {
+          "en": "Fluent builder produces exact SQL strings.",
+          "vi": "Builder fluent tạo ra đúng chuỗi SQL."
+        },
         "driver": {
           "cpp": {
             "body": "\nQueryBuilder b;\nauto q1 = b.select({\"id\", \"total\"}).fromTable(\"orders\").where(\"total > 100\").limit(10).build();\nassertEq(q1.toSql(), std::string(\"SELECT id, total FROM orders WHERE total > 100 LIMIT 10\"));\nb.reset();\nauto q2 = b.fromTable(\"users\").build();\nassertEq(q2.toSql(), std::string(\"SELECT * FROM users\"));\n"
@@ -21,11 +30,17 @@
           "javascript": "\nconst b = new sub.QueryBuilder();\nconst q1 = b.select(['id', 'total']).fromTable('orders').where('total > 100').limit(10).build();\nassertEq(q1.toSql(), 'SELECT id, total FROM orders WHERE total > 100 LIMIT 10');\nb.reset();\nconst q2 = b.fromTable('users').build();\nassertEq(q2.toSql(), 'SELECT * FROM users');\n",
           "python": "\nb = sub.QueryBuilder()\nq1 = b.select([\"id\", \"total\"]).fromTable(\"orders\").where(\"total > 100\").limit(10).build()\nassertEq(q1.toSql(), \"SELECT id, total FROM orders WHERE total > 100 LIMIT 10\")\nb.reset()\nq2 = b.fromTable(\"users\").build()\nassertEq(q2.toSql(), \"SELECT * FROM users\")\n"
         },
-        "title": "Phase A: Functional Parity",
+        "title": {
+          "en": "Phase A: Functional Parity",
+          "vi": "Phase A: Tương đương chức năng"
+        },
         "totalCount": 2
       },
       "phaseB": {
-        "description": "Builder reset/mutation does not mutate earlier built QuerySpec and rejects missing table.",
+        "description": {
+          "en": "Builder reset/mutation does not mutate earlier built QuerySpec and rejects missing table.",
+          "vi": "Reset/thay đổi builder không làm đổi QuerySpec đã dựng trước đó và từ chối khi thiếu bảng."
+        },
         "driver": {
           "cpp": {
             "body": "\nQueryBuilder b;\nauto snap = b.select({\"id\"}).fromTable(\"items\").build();\nb.fromTable(\"other\").limit(5);\nassertEq(snap.toSql(), std::string(\"SELECT id FROM items\"));\nb.reset();\nbool threw = false;\ntry { b.build(); } catch (const std::exception&) { threw = true; }\ncheck(threw);\n"
@@ -36,11 +51,17 @@
           "javascript": "\nconst b = new sub.QueryBuilder();\nconst snap = b.select(['id']).fromTable('items').build();\nb.fromTable('other').limit(5);\nassertEq(snap.toSql(), 'SELECT id FROM items');\nb.reset();\nlet threw = false;\ntry { b.build(); } catch { threw = true; }\ncheck(threw);\n",
           "python": "\nb = sub.QueryBuilder()\nsnap = b.select([\"id\"]).fromTable(\"items\").build()\nb.fromTable(\"other\").limit(5)\nassertEq(snap.toSql(), \"SELECT id FROM items\")\nb.reset()\nthrew = False\ntry:\n    b.build()\nexcept Exception:\n    threw = True\ncheck(threw)\n"
         },
-        "title": "Phase B: Snapshot Isolation & Validation",
+        "title": {
+          "en": "Phase B: Snapshot Isolation & Validation",
+          "vi": "Phase B: Cô lập ảnh chụp & kiểm tra hợp lệ"
+        },
         "totalCount": 2
       },
       "phaseC": {
-        "description": "External AuditDirector composes with QueryBuilder subclasses without touching candidate code.",
+        "description": {
+          "en": "External AuditDirector composes with QueryBuilder subclasses without touching candidate code.",
+          "vi": "AuditDirector bên ngoài kết hợp với lớp con QueryBuilder mà không sửa mã lời giải."
+        },
         "harness": {
           "cpp": {
             "body": "\nAuditQueryBuilder ab;\nauto q = AuditDirector::buildRecent(ab, \"events\");\nassertEq(q.toSql(), std::string(\"SELECT id FROM events WHERE deleted_at IS NULL LIMIT 25\"));\nauto q2 = ab.reset().fromTable(\"logs\").build();\nassertEq(q2.toSql(), std::string(\"SELECT * FROM logs\"));\n",
@@ -53,7 +74,10 @@
           "javascript": "\nclass AuditQueryBuilder extends sub.QueryBuilder {\n    auditActive() { return this.where('deleted_at IS NULL'); }\n}\nconst ab = new AuditQueryBuilder();\nconst q = ab.reset().select(['id']).fromTable('events').auditActive().limit(25).build();\nassertEq(q.toSql(), 'SELECT id FROM events WHERE deleted_at IS NULL LIMIT 25');\nconst q2 = ab.reset().fromTable('logs').build();\nassertEq(q2.toSql(), 'SELECT * FROM logs');\n",
           "python": "\nclass AuditQueryBuilder(sub.QueryBuilder):\n    def auditActive(self):\n        return self.where(\"deleted_at IS NULL\")\n\nab = AuditQueryBuilder()\nq = ab.reset().select([\"id\"]).fromTable(\"events\").auditActive().limit(25).build()\nassertEq(q.toSql(), \"SELECT id FROM events WHERE deleted_at IS NULL LIMIT 25\")\nq2 = ab.reset().fromTable(\"logs\").build()\nassertEq(q2.toSql(), \"SELECT * FROM logs\")\n"
         },
-        "title": "Phase C: OCP Director & Custom Builder Extension",
+        "title": {
+          "en": "Phase C: OCP Director & Custom Builder Extension",
+          "vi": "Phase C: Mở rộng Director & Builder tùy chỉnh (OCP)"
+        },
         "totalCount": 2
       }
     },
@@ -118,13 +142,25 @@
     ],
     "tradeoffs": {
       "cons": [
-        "Extra builder boilerplate for simple structs"
+        {
+          "en": "Extra builder boilerplate for simple structs",
+          "vi": "Thêm mã boilerplate builder cho các struct đơn giản"
+        }
       ],
       "pros": [
-        "Separates step-by-step construction from immutable product representation",
-        "Enforces validation before product creation"
+        {
+          "en": "Separates step-by-step construction from immutable product representation",
+          "vi": "Tách quá trình dựng từng bước khỏi biểu diễn sản phẩm bất biến"
+        },
+        {
+          "en": "Enforces validation before product creation",
+          "vi": "Kiểm tra hợp lệ trước khi tạo sản phẩm"
+        }
       ],
-      "whenToUse": "When constructing complex objects with optional clauses and invariants."
+      "whenToUse": {
+        "en": "When constructing complex objects with optional clauses and invariants.",
+        "vi": "Khi cần dựng đối tượng phức tạp với các mệnh đề tùy chọn và ràng buộc bất biến."
+      }
     },
     "umlGraph": {
       "edges": [
