@@ -62,8 +62,9 @@ function postAuthPath() {
     const next = new URLSearchParams(location.search).get('next');
     if (!next || !next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return '/history';
     const pathname = next.split(/[?#]/, 1)[0];
-    const internal = ['/', '/contests', '/leaderboard', '/author', '/history', '/account'].includes(pathname)
+    const internal = ['/', '/contests', '/leaderboard', '/author', '/history', '/account', '/game'].includes(pathname)
         || /^\/problems\/\d+$/.test(pathname)
+        || /^\/game\/level\/\d+$/.test(pathname)
         || /^\/contests\/[a-f0-9-]{36}$/.test(pathname);
     return internal ? next : '/history';
 }

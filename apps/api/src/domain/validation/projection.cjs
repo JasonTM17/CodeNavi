@@ -205,9 +205,11 @@ function publicRecord(record, includeSource = false) {
   if (custom && c.lifecycle === 'finished' && ['completed', 'failed'].includes(c.executionStatus)) {
     dto.executionStatus = c.executionStatus;
   }
-  if (c.mode === 'system_design' && c.purpose === 'submit' && c.lifecycle === 'finished' && c.verdict === 'AC') {
+  if ((c.mode === 'system_design' || c.mode === 'design_pattern')
+      && c.purpose === 'submit' && c.lifecycle === 'finished' && c.verdict === 'AC') {
     if (Number.isSafeInteger(c.stars) && c.stars >= 1 && c.stars <= 3) dto.stars = c.stars;
-    if (typeof c.monthlyCostUsd === 'number' && Number.isFinite(c.monthlyCostUsd) && c.monthlyCostUsd >= 0) {
+    if (c.mode === 'system_design'
+        && typeof c.monthlyCostUsd === 'number' && Number.isFinite(c.monthlyCostUsd) && c.monthlyCostUsd >= 0) {
       dto.monthlyCostUsd = c.monthlyCostUsd;
     }
   }

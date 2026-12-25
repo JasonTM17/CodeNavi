@@ -19,6 +19,14 @@ export const storage = {
             return false;
         }
     },
+    remove(key) {
+        try {
+            localStorage.removeItem(key);
+            return true;
+        } catch {
+            return false;
+        }
+    },
 };
 
 export function el(tag, props = {}, children = []) {

@@ -13,6 +13,17 @@ import {
 import { t, errorMessage } from '../../core/i18n/i18n.mjs';
 import { api, base, freshSession, clientState } from '../../core/http/api.mjs';
 import { createSplitPane } from '../../components/split-pane.mjs';
+import { readDraft, writeDraft, clearDraft } from './author-draft.mjs';
+
+const AUTHOR_DRAFT_SAVE_MS = 400;
+const DRAFT_BANNER_COPY = {
+    restored: ['Đã khôi phục bản nháp chưa lưu', 'Unsaved draft restored'],
+    conflict: [
+        'Đã tải phiên bản máy chủ nhưng bản nháp cục bộ được giữ lại',
+        'Server revision loaded, but the local draft was kept',
+    ],
+    storage: ['Không lưu được bản nháp cục bộ', 'Could not save the local draft'],
+};
 
 // L2: raw revision/lifecycle codes surfaced by the backend, localized in place.
 const CODE_LABELS = {
@@ -66,6 +77,16 @@ export async function renderAuthorView(main, ctx) {
     let previewTimer = 0;
     let statementSplit = null;
     let stackCleanup = () => {};
+    // Unsaved-work protection state. Draft storage is only touched when
+    // authorized session identity is available (see draftEligible()).
+    let editGeneration = 0;
+    let draftProtected = false;
+    let dirty = false;
+    let draftSaveTimer = 0;
+    let draftListenersBound = false;
+    let beforeUnloadBound = false;
+    let draftBannerKind = null;
+    let discarding = false;
     const relabels = [];
     const tx = (node, vi, en) => {
         const apply = () => {
@@ -83,8 +104,117 @@ export async function renderAuthorView(main, ctx) {
         relabels.push(apply);
         return node;
     };
+    function draftEligible() {
+        const session = clientState.session;
+        if (!session || clientState.sessionInvalid) return false;
+        if (!session.permissions?.author) return false;
+        const userId = session.user?.id;
+        return userId !== null && userId !== undefined && userId !== '';
+    }
+    function draftTargetInfo() {
+        if (!draftEligible()) return null;
+        const session = clientState.session;
+        return {
+            domainId: session.domainId,
+            userId: session.user.id,
+            problemId,
+            revisionId,
+        };
+    }
+    function draftFields() {
+        return {
+            title: title.value,
+            statementVi: statement.value,
+            statementEn: statementEn.value,
+            raw: raw.value,
+            existingProblem: existingProblem.value,
+        };
+    }
+    function persistDraftNow() {
+        const target = draftTargetInfo();
+        if (!target) return false;
+        const ok = writeDraft(target, draftFields(), Date.now());
+        if (!ok) {
+            if (!disposed) setDraftBanner('storage');
+            return false;
+        }
+        if (draftBannerKind === 'storage') setDraftBanner(null);
+        return true;
+    }
+    function flushDraft() {
+        if (draftSaveTimer) {
+            clearTimeout(draftSaveTimer);
+            draftSaveTimer = 0;
+        }
+        if (!dirty) return;
+        persistDraftNow();
+    }
+    function scheduleDraftSave() {
+        if (!draftEligible()) return;
+        if (draftSaveTimer) clearTimeout(draftSaveTimer);
+        draftSaveTimer = setTimeout(() => {
+            draftSaveTimer = 0;
+            if (dirty && !disposed) persistDraftNow();
+        }, AUTHOR_DRAFT_SAVE_MS);
+    }
+    function onBeforeUnload(event) {
+        if (!dirty || disposed) return undefined;
+        event.preventDefault();
+        event.returnValue = '';
+        return '';
+    }
+    function attachBeforeUnload() {
+        if (beforeUnloadBound) return;
+        beforeUnloadBound = true;
+        window.addEventListener('beforeunload', onBeforeUnload);
+    }
+    function detachBeforeUnload() {
+        if (!beforeUnloadBound) return;
+        beforeUnloadBound = false;
+        window.removeEventListener('beforeunload', onBeforeUnload);
+    }
+    function markClean() {
+        dirty = false;
+        if (draftSaveTimer) {
+            clearTimeout(draftSaveTimer);
+            draftSaveTimer = 0;
+        }
+        detachBeforeUnload();
+    }
+    function markDirty() {
+        if (disposed) return;
+        dirty = true;
+        editGeneration++;
+        draftProtected = true;
+        attachBeforeUnload();
+        scheduleDraftSave();
+    }
+    function onDraftPagehide() {
+        flushDraft();
+    }
+    function onDraftVisibility() {
+        if (document.hidden) flushDraft();
+    }
+    function bindDraftLifecycle() {
+        if (draftListenersBound) return;
+        draftListenersBound = true;
+        window.addEventListener('pagehide', onDraftPagehide);
+        document.addEventListener('visibilitychange', onDraftVisibility);
+    }
     const dispose = () => {
         if (disposed) return;
+        if (draftListenersBound && dirty) {
+            flushDraft();
+        } else if (draftSaveTimer) {
+            clearTimeout(draftSaveTimer);
+            draftSaveTimer = 0;
+        }
+        detachBeforeUnload();
+        if (draftListenersBound) {
+            draftListenersBound = false;
+            window.removeEventListener('pagehide', onDraftPagehide);
+            document.removeEventListener('visibilitychange', onDraftVisibility);
+        }
         disposed = true;
         clearTimeout(previewTimer);
         stackCleanup();
@@ -152,7 +282,10 @@ export async function renderAuthorView(main, ctx) {
         else existingLink.removeAttribute('href');
         loadExisting.disabled = id === null || busy;
     }
-    existingProblem.addEventListener('input', updateExistingLink);
+    existingProblem.addEventListener('input', () => {
+        updateExistingLink();
+        markDirty();
+    });
     existingProblem.addEventListener('keydown', (event) => {
         if (event.key !== 'Enter') return;
         event.preventDefault();
@@ -205,8 +338,12 @@ export async function renderAuthorView(main, ctx) {
     title.addEventListener('input', () => {
         clearFieldError(title, titleError);
         updateTitleCounter();
+        markDirty();
     });
-    statement.addEventListener('input', () => clearFieldError(statement, statementError));
+    statement.addEventListener('input', () => {
+        clearFieldError(statement, statementError);
+        markDirty();
+    });
     updateTitleCounter();
 
     // --- Phase 08 (research/06 idea 19): split-view statement editor with a
@@ -258,7 +395,10 @@ export async function renderAuthorView(main, ctx) {
         previewTimer = setTimeout(updatePreview, 120);
     }
     statement.addEventListener('input', schedulePreview);
-    statementEn.addEventListener('input', schedulePreview);
+    statementEn.addEventListener('input', () => {
+        schedulePreview();
+        markDirty();
+    });
 
     const tabVi = el('button', {
         type: 'button',
@@ -390,7 +530,10 @@ export async function renderAuthorView(main, ctx) {
         role: 'alert',
         hidden: true,
     });
-    raw.addEventListener('input', () => clearFieldError(raw, rawError));
+    raw.addEventListener('input', () => {
+        clearFieldError(raw, rawError);
+        markDirty();
+    });
     const status = el('p', {
         class: 'cn-result-meta cn-author-status',
         role: 'status',
@@ -401,6 +544,65 @@ export async function renderAuthorView(main, ctx) {
     });
     tx(bootRetry, 'Thử lại', 'Retry');
     bootRetry.hidden = true;
+
+    // Unsaved draft banner (restored/conflict/storage failure). Kept in the
+    // form above the toolbar so it is visible without scrolling.
+    const draftMessage = el('span', { class: 'cn-author-draft-message' });
+    const discardDraftButton = el('button', {
+        type: 'button',
+        class: 'cn-button cn-author-draft-discard',
+        text: '',
+    });
+    tx(discardDraftButton, 'Xóa bản nháp', 'Discard draft');
+    discardDraftButton.addEventListener('click', () => {
+        discardDraft();
+    });
+    const reloadDraftButton = el('button', {
+        type: 'button',
+        class: 'cn-button cn-author-draft-reload',
+        text: '',
+    });
+    tx(reloadDraftButton, 'Tải lại bản máy chủ', 'Reload server revision');
+    reloadDraftButton.hidden = true;
+    reloadDraftButton.addEventListener('click', () => {
+        discardDraft();
+    });
+    const draftStatusBanner = el(
+        'div',
+        {
+            class: 'cn-author-draft-status',
+            role: 'status',
+            'aria-live': 'polite',
+            hidden: true,
+        },
+        [
+            draftMessage,
+            el('div', { class: 'cn-author-draft-actions' }, [reloadDraftButton, discardDraftButton]),
+        ],
+    );
+    function applyDraftBannerCopy() {
+        if (!draftBannerKind) {
+            draftMessage.textContent = '';
+            return;
+        }
+        const copy = DRAFT_BANNER_COPY[draftBannerKind];
+        draftMessage.textContent = copy ? t(copy[0], copy[1]) : '';
+    }
+    function updateDraftControls() {
+        const disabled = busy || discarding;
+        discardDraftButton.disabled = disabled;
+        reloadDraftButton.disabled = disabled;
+    }
+    function setDraftBanner(kind) {
+        draftBannerKind = kind || null;
+        draftStatusBanner.hidden = !draftBannerKind;
+        draftStatusBanner.classList.toggle('is-conflict', draftBannerKind === 'conflict');
+        draftStatusBanner.classList.toggle('is-error', draftBannerKind === 'storage');
+        reloadDraftButton.hidden = draftBannerKind !== 'conflict';
+        applyDraftBannerCopy();
+        updateDraftControls();
+    }
+    relabels.push(applyDraftBannerCopy);
 
     const revisionSection = el('section', {
         class: 'cn-revision-history cn-author-revisions',
@@ -626,6 +828,7 @@ export async function renderAuthorView(main, ctx) {
                 throw Object.assign(new Error(), { code: 'INVALID_JSON' });
             }
             if (!live()) return;
+            const previousTarget = draftTargetInfo();
             raw.value = stringifyJson(m, 2);
             title.value = m.title || '';
             statement.value = m.statement?.vi || '';
@@ -640,6 +843,13 @@ export async function renderAuthorView(main, ctx) {
             updateExistingLink();
             history.replaceState(null, '', `${base}/author`);
             revisionSection.hidden = true;
+            // Explicit replacement discards the previous target's draft and
+            // starts clean; a new draft is only persisted on the next edit.
+            if (previousTarget) clearDraft(previousTarget);
+            editGeneration++;
+            draftProtected = false;
+            markClean();
+            setDraftBanner(null);
             status.textContent = t(
                 'Đã đọc gói đề. Lưu bản nháp trước khi kiểm định.',
                 'Package loaded. Save a draft before validation.',
@@ -779,6 +989,7 @@ export async function renderAuthorView(main, ctx) {
         filePicker.setAttribute('aria-busy', String(busy));
         updateActionsHint();
         updateExistingLink();
+        updateDraftControls();
     }
     updateActions();
 
@@ -818,7 +1029,32 @@ export async function renderAuthorView(main, ctx) {
         ]),
         el('div', { class: 'cn-author-actions-info' }, [actionsHint, status, bootRetry]),
     ]);
-    form.append(formHeader, existingToolbar, importSection, titleSection, editorCard, advanced, actionBar);
+    form.append(
+        formHeader,
+        draftStatusBanner,
+        existingToolbar,
+        importSection,
+        titleSection,
+        editorCard,
+        advanced,
+        actionBar,
+    );
+
+    // Fallback so any future editable control inside the form also marks the
+    // draft dirty; tracked fields above are handled by their own listeners.
+    form.addEventListener('input', (event) => {
+        const target = event.target;
+        if (
+            target === title ||
+            target === statement ||
+            target === statementEn ||
+            target === raw ||
+            target === existingProblem
+        ) {
+            return;
+        }
+        markDirty();
+    });
 
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -868,6 +1104,10 @@ export async function renderAuthorView(main, ctx) {
             raw.focus();
             return;
         }
+        const saveGeneration = editGeneration;
+        const draftTargetBeforeSave = draftTargetInfo();
+        const rawAtSave = raw.value;
+        const existingProblemAtSave = existingProblem.value;
         busy = true;
         updateActions();
         try {
@@ -881,11 +1121,29 @@ export async function renderAuthorView(main, ctx) {
                 { manifest },
             );
             if (clientState.sessionInvalid || !live()) return;
+            const cleanAfterSave = editGeneration === saveGeneration;
             problemId = result.problemId || problemId;
             revisionId = result.revisionId;
-            existingProblem.value = String(problemId);
+            if (cleanAfterSave || existingProblem.value === existingProblemAtSave) {
+                existingProblem.value = String(problemId);
+            }
             updateExistingLink();
-            raw.value = stringifyJson(manifest, 2);
+            if (cleanAfterSave || raw.value === rawAtSave) {
+                raw.value = stringifyJson(manifest, 2);
+            }
+            if (cleanAfterSave) {
+                // No edits happened while the request was in flight: the saved
+                // server state matches the form, so drop the local draft.
+                if (draftTargetBeforeSave) clearDraft(draftTargetBeforeSave);
+                markClean();
+                draftProtected = false;
+                setDraftBanner(null);
+            } else {
+                // Keep edits made during the request dirty and protect them
+                // under the new target; never clear the previous draft here.
+                persistDraftNow();
+                scheduleDraftSave();
+            }
             status.textContent = `${t('Đã lưu bản nháp', 'Draft saved')}: #${problemId} · ${revisionId}`;
             history.replaceState(
                 null,
@@ -945,24 +1203,106 @@ export async function renderAuthorView(main, ctx) {
     }
 
     async function loadExistingRevision() {
-        if (!problemId || !revisionId || !live()) return;
+        if (!problemId || !revisionId || !live()) return false;
         bootRetry.hidden = true;
+        const generationAtStart = editGeneration;
+        const protectedAtStart = draftProtected;
         try {
             const result = await api(`/authoring/problems/${problemId}/revisions/${revisionId}`);
-            if (clientState.sessionInvalid || !live()) return;
+            if (clientState.sessionInvalid || !live()) return false;
+            if (protectedAtStart || draftProtected || editGeneration !== generationAtStart) {
+                // Local user edits or a restored draft take precedence over the
+                // server revision fetched in the background.
+                if (dirty) flushDraft();
+                setDraftBanner('conflict');
+                return false;
+            }
             raw.value = stringifyJson(result.manifest, 2);
             title.value = result.manifest.title;
             statement.value = result.manifest.statement.vi;
             statementEn.value = result.manifest.statement.en || '';
+            markClean();
+            draftProtected = false;
             updateTitleCounter();
             updatePreview();
+            updateExistingLink();
             status.textContent = `${codeLabel(result.status)} · ${result.digest}`;
+            return true;
         } catch (error) {
-            if (!live()) return;
-            // S1: inline error + Retry, form contents preserved
+            if (!live()) return false;
+            // S1: inline error + Retry, form contents and draft preserved
             status.textContent = errorMessage(error);
             bootRetry.hidden = false;
+            return false;
         }
+    }
+
+    function resetFieldsToDefaults() {
+        title.value = '';
+        statement.value = '';
+        statementEn.value = '';
+        raw.value = '{}';
+        existingProblem.value = problemId ? String(problemId) : '';
+        clearFieldError(title, titleError);
+        clearFieldError(statement, statementError);
+        clearFieldError(raw, rawError);
+    }
+
+    async function discardDraft() {
+        if (busy || discarding || !live()) return;
+        discarding = true;
+        updateDraftControls();
+        try {
+            const target = draftTargetInfo();
+            if (target) clearDraft(target);
+            editGeneration++;
+            draftProtected = false;
+            markClean();
+            setDraftBanner(null);
+            resetFieldsToDefaults();
+            updateTitleCounter();
+            updateExistingLink();
+            setStatementLang('vi');
+            updateActions();
+            if (problemId && revisionId) {
+                status.textContent = t('Đang tải lại phiên bản máy chủ…', 'Reloading server revision…');
+                const ok = await loadExistingRevision();
+                if (live() && ok) {
+                    status.textContent = t('Đã xóa bản nháp cục bộ', 'Local draft discarded');
+                }
+            } else {
+                status.textContent = t('Đã xóa bản nháp cục bộ', 'Local draft discarded');
+            }
+        } finally {
+            discarding = false;
+            if (live()) updateDraftControls();
+        }
+    }
+
+    function restoreDraftOnMount() {
+        const target = draftTargetInfo();
+        if (!target) return false;
+        const draft = readDraft(target);
+        if (!draft) return false;
+        title.value = draft.title;
+        statement.value = draft.statementVi;
+        statementEn.value = draft.statementEn;
+        raw.value = draft.raw;
+        existingProblem.value = draft.existingProblem;
+        clearFieldError(title, titleError);
+        clearFieldError(statement, statementError);
+        clearFieldError(raw, rawError);
+        updateTitleCounter();
+        if (!statement.value.trim() && statementEn.value.trim()) setStatementLang('en');
+        else setStatementLang(statementLang);
+        updatePreview();
+        updateExistingLink();
+        editGeneration++;
+        draftProtected = true;
+        markClean();
+        setDraftBanner('restored');
+        updateActions();
+        return true;
     }
 
     refresh = () => {
@@ -970,6 +1310,7 @@ export async function renderAuthorView(main, ctx) {
         for (const apply of relabels) apply();
         updateExistingLink();
         updateActionsHint();
+        updateDraftControls();
         updateTitleCounter();
         updatePreview();
         statementSplit?.refresh?.();
@@ -982,6 +1323,8 @@ export async function renderAuthorView(main, ctx) {
 
     if (!live()) return { dispose, refresh };
     main.replaceChildren(form, revisionSection);
+    restoreDraftOnMount();
+    bindDraftLifecycle();
     if (problemId && revisionId) await loadExistingRevision();
     if (problemId && live()) await loadRevisions();
     return { dispose, refresh };

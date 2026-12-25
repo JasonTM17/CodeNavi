@@ -101,6 +101,7 @@ const algoManifest = JSON.parse(await readFile(resolve(root, 'content/problems/a
 const sampleDiffResult = stringifyJson({ value: algoManifest.samples[0].expected });
 const sdManifest = JSON.parse(await readFile(resolve(root, 'content/problems/system-design/01-viral-blog-launch/problem.json'), 'utf8'));
 const dpManifest = JSON.parse(await readFile(resolve(root, 'content/problems/design-patterns/10-strategy-dynamic-pricing/problem.json'), 'utf8'));
+const dpFactoryManifest = JSON.parse(await readFile(resolve(root, 'content/problems/design-patterns/01-factory-method-logistics/problem.json'), 'utf8'));
 const ragManifest = JSON.parse(await readFile(resolve(root, 'content/problems/system-design/10-rag-support-copilot/problem.json'), 'utf8'));
 
 const customStdout = '<img src=x onerror="window.__customInjected=true">\nfixture stdout\n';
@@ -1742,7 +1743,7 @@ try {
         }
     });
 
-    await check('game World 4 labels, real hint content/disclosures and pattern-level practice fallback', async () => {
+    await check('game World 4 labels, real hint content/disclosures and playable pattern levels with stars', async () => {
         const page = await openPage(desktop, '/game');
         page.on('dialog', (dialog) => dialog.accept());
         try {
@@ -1801,13 +1802,29 @@ try {
             await page.locator('.cn-game-level-pattern').waitFor();
             assert.equal(await page.locator('.cn-sd-workbench').count(), 0, 'pattern level must not render the topology workbench');
             await page.locator('.cn-game-pattern-panel').waitFor();
-            const cta = page.locator('.cn-game-pattern-cta');
-            assert.equal(await cta.getAttribute('href'), `${base}/problems/53`);
             assert.match(await page.locator('.cn-game-pattern-statement').textContent(), /Factory Method/);
+            assert.equal(await page.locator('.cn-game-pattern-cta').count(), 0, 'pattern levels are playable in-game');
+            assert.match(await page.locator('.cn-game-pattern-editorial-note').textContent(), /Lời giải|Solution/i);
+            const runtimeSelect = page.locator('.cn-game-pattern-runtime');
+            await runtimeSelect.waitFor();
+            const runtimeOptions = await runtimeSelect.locator('option').evaluateAll((nodes) => nodes.map((node) => node.value));
+            assert.ok(runtimeOptions.includes('javascript'), 'dev-local pattern capability includes javascript');
+            await runtimeSelect.selectOption('javascript');
+            const editor = page.getByRole('textbox', { name: 'Mã nguồn lời giải' });
+            await editor.waitFor();
+            assert.ok((await editor.inputValue()).length > 20, 'pattern starter code is loaded');
+            assert.equal(await page.locator('.cn-game-pattern-blueprint').count(), 1);
+            await editor.fill(dpFactoryManifest.referenceSolutions.javascript);
+            await page.locator('[data-action="game-run"]').click();
+            await page.locator('.cn-game-pattern-result .cn-ps-verdict-section').waitFor();
+            await page.locator('[data-action="game-submit"]').click();
+            await page.locator('.cn-game-status').filter({ hasText: 'Kiểm tra đạt.' }).waitFor();
+            assert.equal(await page.locator('.cn-game-stars').getAttribute('aria-label'), 'Tổng sao: 3/3');
+            await noOverflow(page);
+            await snapshot(page, '1440-game-pattern-playable');
             await page.locator('[data-testid="hint-tier-nudge"]').click();
             await page.locator('.cn-game-hint-content:visible').waitFor();
             await noOverflow(page);
-            await snapshot(page, '1440-game-pattern-practice');
             await page.close();
         } finally {
             await page.close().catch(() => {});
@@ -1881,10 +1898,13 @@ try {
         await page.locator('.cn-verdict').filter({ hasText: /^AC$/ }).waitFor();
 
         await page.goto(contestUrl);
+        await page.locator('.cn-countdown').first().waitFor();
+        await page.locator('#cn-contest-tab-scoreboard').click();
         await page.locator('.cn-score-cell.solved').filter({ hasText: 'AC/1' }).waitFor();
         await page.getByText(/được tính lại từ \d+ bài nộp/).waitFor();
-        await page.locator('.cn-countdown').first().waitFor();
 
+        await page.locator('#cn-contest-tab-clarifications').click();
+        assert.equal(await page.locator('#cn-contest-panel-overview').isHidden(), true, 'inactive contest panels are hidden');
         await page.getByPlaceholder('Nhập câu hỏi công khai cho ban tổ chức…').fill('Test hidden có thay đổi không?');
         await page.getByRole('button', { name: 'Gửi giải đáp', exact: true }).click();
         await page.getByText('Test hidden có thay đổi không?', { exact: true }).waitFor();
@@ -1919,6 +1939,11 @@ try {
         await page.goto(`${origin}${base}/problems/62`);
         await page.getByRole('tab', { name: 'Architecture / UML', exact: true }).click();
         await page.locator('.cn-ps-uml-svg').waitFor();
+        await noOverflow(page);
+        await page.goto(`${origin}${base}/game/level/53`);
+        await page.locator('.cn-game-pattern-panel').waitFor();
+        await page.locator('.cn-game-pattern-editor').waitFor();
+        assert.equal(await page.locator('.cn-game-pattern-runtime').isVisible(), true);
         await noOverflow(page);
         await mobile.close();
     });
@@ -2452,11 +2477,14 @@ try {
             });
             await page.goto(origin + base + '/contests/' + contestId);
             await page.getByRole('heading', { name: title, exact: true }).waitFor();
+            assert.equal(await page.locator('#cn-contest-panel-scoreboard').isHidden(), true, 'scoreboard starts hidden behind its tab');
+            await page.locator('#cn-contest-tab-scoreboard').click();
             const banner = page.locator('.cn-contest-freeze');
             await banner.waitFor();
             assert((await banner.textContent()).includes('đang đóng'), 'freeze banner visible with fixture freezeAt');
             assert.equal(await page.locator('.cn-back-link').getAttribute('href'), base + '/contests', 'back link to the contest list');
             const tabOverview = page.locator('#cn-contest-tab-overview');
+            await tabOverview.click();
             await tabOverview.focus();
             await page.keyboard.press('ArrowRight');
             assert.equal(await page.locator('#cn-contest-tab-problems').getAttribute('aria-selected'), 'true');
@@ -2464,6 +2492,10 @@ try {
             assert.equal(await page.locator('#cn-contest-tab-clarifications').getAttribute('aria-selected'), 'true');
             await page.keyboard.press('Home');
             assert.equal(await tabOverview.getAttribute('aria-selected'), 'true');
+            assert.equal(await page.locator('#cn-contest-panel-overview').isVisible(), true);
+            assert.equal(await page.locator('#cn-contest-panel-scoreboard').isHidden(), true, 'inactive tabpanel hidden from a11y tree');
+            await page.locator('#cn-contest-tab-scoreboard').click();
+            assert.equal(await page.locator('#cn-contest-panel-scoreboard').isVisible(), true, 'scoreboard tabpanel activates on click');
             await page.locator('.cn-score-cell.solved').filter({ hasText: 'AC/1' }).waitFor();
             const cells = page.locator('.cn-score-cell');
             assert.equal(await cells.count(), 2, 'one score cell per contest problem');
@@ -2747,6 +2779,53 @@ try {
             assert.equal(await page.locator('.cn-author-split .cn-split-separator').count(), 1, 'author split pane separator present');
             await noOverflow(page);
             await page.close();
+        } finally {
+            await page.close().catch(() => {});
+        }
+    });
+
+    await check('author unsaved draft restores after reload and discard clears local storage', async () => {
+        const page = await openPage(desktop, '/author');
+        try {
+            await page.locator('form.cn-form').waitFor();
+            await page.evaluate(() => {
+                for (const key of Object.keys(localStorage)) {
+                    if (key.startsWith('codenavi:author:draft:')) localStorage.removeItem(key);
+                }
+            });
+            await page.reload();
+            await page.locator('form.cn-form').waitFor();
+            const title = page.getByRole('textbox', { name: 'Tên bài', exact: true });
+            const statement = page.getByRole('textbox', { name: 'Mô tả tiếng Việt', exact: true });
+            const draftTitle = `Bản nháp chưa lưu ${Date.now()}`;
+            const draftStatement = 'Nội dung nháp sẽ khôi phục sau khi tải lại trang.';
+            await title.fill(draftTitle);
+            await statement.fill(draftStatement);
+            await page.waitForTimeout(700);
+            const stored = await page.evaluate(() =>
+                Object.keys(localStorage).filter((key) => key.startsWith('codenavi:author:draft:')),
+            );
+            assert.ok(stored.length >= 1, 'draft is persisted under the author draft namespace');
+            await page.reload();
+            await page.locator('form.cn-form').waitFor();
+            const banner = page.locator('.cn-author-draft-status:not([hidden])');
+            await banner.waitFor();
+            assert.match(await banner.locator('.cn-author-draft-message').textContent(), /khôi phục|restored/i);
+            assert.equal(await page.getByRole('textbox', { name: 'Tên bài', exact: true }).inputValue(), draftTitle);
+            assert.equal(await page.getByRole('textbox', { name: 'Mô tả tiếng Việt', exact: true }).inputValue(), draftStatement);
+            await banner.locator('.cn-author-draft-discard').click();
+            await page.waitForFunction(() => {
+                const node = document.querySelector('.cn-author-draft-status');
+                return !node || node.hidden;
+            });
+            assert.equal(await page.getByRole('textbox', { name: 'Tên bài', exact: true }).inputValue(), '');
+            assert.equal(await page.getByRole('textbox', { name: 'Mô tả tiếng Việt', exact: true }).inputValue(), '');
+            assert.equal(
+                await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('codenavi:author:draft:')).length),
+                0,
+                'discard removes the stored draft',
+            );
+            await noOverflow(page);
         } finally {
             await page.close().catch(() => {});
         }

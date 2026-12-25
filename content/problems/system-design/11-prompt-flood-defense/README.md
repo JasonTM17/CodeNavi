@@ -10,7 +10,7 @@
 
 An AI gateway sees a normal 260 RPS public baseline with ~10% bot traffic and ~1,400-token prompts. The hidden wave is an adversarial **prompt flood**: 650 RPS with a combined `bot_flood` (raises bot ratio by +0.45) and `token_flood` (raises AI ratio by +0.25 and keeps long ~1,600-token prompts). Without edge filtering, caching, tiered routing, and enough token capacity, inference spend blows past the hard budget.
 
-The reference architecture lands at **$672.06/mo** (about $305 infra + ~$367 AI inference), which fits the $680 Gold cap with ~$8 headroom. Every RAG wave's required context is 1,600 tokens; `maxTokensPerReq` must be at least 1,600 (setting 1200 truncates prompts and fails with `CONTEXT_BUDGET_TRUNCATED`).
+The reference architecture lands at **$672.06/mo** (about $305 infra + ~$367 AI inference), which fits the $680 Gold cap with ~$8 headroom. The public wave requires 1,400 tokens and the hidden wave requires 1,600; `maxTokensPerReq` must be at least 1,600 for submit (or omitted). Setting 1200/1400 truncates hidden prompts and fails with `CONTEXT_BUDGET_TRUNCATED`.
 
 ## Defense layers that are actually graded
 

@@ -693,14 +693,14 @@ function windowProgress(detail, stops) {
     ]);
 }
 
-function lobbyTabs(panels) {
+function lobbyTabs(panels, initialId = null) {
     const tablist = el('div', {
         class: 'cn-track-tabs cn-contest-tabs',
         role: 'tablist',
         'aria-label': t('Khu vực của contest', 'Contest sections'),
     });
     const buttons = [];
-    let active = 0;
+    let active = Math.max(0, panels.findIndex((panel) => panel.id === initialId));
     const select = (index, { focus = false } = {}) => {
         active = ((index % panels.length) + panels.length) % panels.length;
         panels.forEach((panel, i) => {
@@ -708,8 +708,7 @@ function lobbyTabs(panels) {
             buttons[i].classList.toggle('active', on);
             buttons[i].setAttribute('aria-selected', String(on));
             buttons[i].tabIndex = on ? 0 : -1;
-            // Panels stay in the document flow (e2e drives every section without
-            // switching tabs); activating a tab scrolls its panel into view.
+            panelNodes[i].hidden = !on;
             if (on) {
                 panel.node.scrollIntoView({
                     block: 'nearest',
@@ -724,10 +723,11 @@ function lobbyTabs(panels) {
             type: 'button',
             role: 'tab',
             id: `cn-contest-tab-${panel.id}`,
-            class: `cn-track-tab${i === 0 ? ' active' : ''}`,
-            tabindex: i === 0 ? '0' : '-1',
-            'aria-selected': String(i === 0),
+            class: `cn-track-tab${i === active ? ' active' : ''}`,
+            tabindex: i === active ? '0' : '-1',
+            'aria-selected': String(i === active),
             'aria-controls': `cn-contest-panel-${panel.id}`,
+            'data-panel-id': panel.id,
             text: panel.label,
             onclick: () => select(i),
         });
@@ -749,13 +749,17 @@ function lobbyTabs(panels) {
         buttons.push(btn);
         tablist.append(btn);
     });
-    const panelNodes = panels.map((panel) => el('div', {
-        role: 'tabpanel',
-        id: `cn-contest-panel-${panel.id}`,
-        'aria-labelledby': `cn-contest-tab-${panel.id}`,
-        class: 'cn-contest-panel',
-        tabindex: '0',
-    }, [panel.node]));
+    const panelNodes = panels.map((panel) => {
+        const node = el('div', {
+            role: 'tabpanel',
+            id: `cn-contest-panel-${panel.id}`,
+            'aria-labelledby': `cn-contest-tab-${panel.id}`,
+            class: 'cn-contest-panel',
+            tabindex: '0',
+        }, [panel.node]);
+        node.hidden = panel.id !== panels[active]?.id;
+        return node;
+    });
     return { tablist, panelNodes };
 }
 
@@ -962,6 +966,7 @@ export async function renderContestDetailView(
         stopStops(lifecycle.stops);
         return renderContestDetailView(main, contestId, ctx, lifecycle);
     };
+    const previousTabId = main.querySelector?.('.cn-contest-tabs [role="tab"][aria-selected="true"]')?.getAttribute('data-panel-id') || null;
     main.replaceChildren(skeleton('block'));
     const initialController = new AbortController();
     stops.push(() => initialController.abort());
@@ -1091,7 +1096,7 @@ export async function renderContestDetailView(
         { id: 'problems', label: t('Bài thi', 'Problems'), node: problemsNode },
         { id: 'scoreboard', label: t('Bảng điểm', 'Scoreboard'), node: scoreboardNode },
         { id: 'clarifications', label: t('Giải đáp', 'Clarifications'), node: clarificationsNode },
-    ]);
+    ], previousTabId);
     section.append(tabs.tablist, ...tabs.panelNodes);
 
     if (!live()) return { dispose: stopOwn };

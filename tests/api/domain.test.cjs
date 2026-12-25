@@ -452,6 +452,8 @@ test('publicRecord projects stars, monthlyCostUsd, and sanitized previews only o
             sequence: 3,
             verdict: 'AC',
             reasonCode: 'JUDGE_RESULT',
+            stars: 3,
+            monthlyCostUsd: 12,
             designPatternPreview: {
                 patternId: 'strategy',
                 phases: { phaseA: { passed: true }, phaseB: { passed: true }, phaseC: { passed: true, passedCount: 2, totalCount: 2 } },
@@ -459,10 +461,36 @@ test('publicRecord projects stars, monthlyCostUsd, and sanitized previews only o
             },
         },
     };
-    assert.equal(Object.hasOwn(domain.publicRecord(dpRec, false), 'designPatternPreview'), false);
+    const dpHistory = domain.publicRecord(dpRec, false);
+    assert.equal(Object.hasOwn(dpHistory, 'designPatternPreview'), false);
+    assert.equal(dpHistory.stars, 3, 'finished design-pattern submit AC projects its stars');
+    assert.equal(Object.hasOwn(dpHistory, 'monthlyCostUsd'), false, 'monthly cost stays system-design only');
     const dpDetail = domain.publicRecord(dpRec, true);
+    assert.equal(dpDetail.stars, 3);
+    assert.equal(Object.hasOwn(dpDetail, 'monthlyCostUsd'), false);
     assert.equal(dpDetail.designPatternPreview.phases.phaseC.passed, true);
     assert.ok(Object.is(dpDetail.designPatternPreview.metrics.scoreDelta, -0));
+
+    for (const [label, patch] of [
+        ['WA submit', { verdict: 'WA' }],
+        ['run', { purpose: 'run' }],
+        ['unfinished', { lifecycle: 'running' }],
+    ]) {
+        const variant = {
+            ...dpRec,
+            codenavi: { ...dpRec.codenavi, ...patch },
+        };
+        assert.equal(
+            Object.hasOwn(domain.publicRecord(variant, false), 'stars'),
+            false,
+            `design-pattern ${label} must not project stars`,
+        );
+        assert.equal(
+            Object.hasOwn(domain.publicRecord(variant, true), 'stars'),
+            false,
+            `design-pattern ${label} detail must not project stars`,
+        );
+    }
 });
 
 module.exports = { manifest, systemDesignManifest, designPatternManifest };

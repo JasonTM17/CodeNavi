@@ -272,6 +272,35 @@ export function estimateRagReadiness({
                   },
     });
 
+    // 3b. Singleflight lock recommended whenever Redis/semantic cache is in use.
+    const singleflightActive = caches.some((cache) => cache.config?.singleflightLock === true);
+    if (semanticCacheActive || redisPresent) {
+        pushCheck('singleflight_lock', singleflightActive, {
+            required: false,
+            recommended: true,
+            label: { vi: 'Khóa singleflight (singleflightLock)', en: 'Singleflight lock (singleflightLock)' },
+            detail: singleflightActive
+                ? {
+                      vi: 'Đã bật singleflightLock trên redis_cache: chống dồn cache khi hết TTL/flush.',
+                      en: 'singleflightLock is enabled on reachable Redis: absorbs cache stampedes on TTL expiry/flush.',
+                  }
+                : caches.length === 0 && redisPresent
+                  ? {
+                        vi: 'redis_cache chưa nối từ ingress; nối Redis và bật singleflightLock để tránh CACHE_STAMPEDE_OVERLOAD.',
+                        en: 'redis_cache is not reachable from ingress; wire Redis and enable singleflightLock to avoid CACHE_STAMPEDE_OVERLOAD.',
+                    }
+                  : caches.length === 0
+                    ? {
+                          vi: 'Bật singleflightLock trên redis_cache để tránh cache stampede (CACHE_STAMPEDE_OVERLOAD).',
+                          en: 'Enable singleflightLock on redis_cache to avoid cache stampedes (CACHE_STAMPEDE_OVERLOAD).',
+                      }
+                    : {
+                          vi: 'Bật singleflightLock trên redis_cache để chống dồn cache (CACHE_STAMPEDE_OVERLOAD).',
+                          en: 'Enable singleflightLock on redis_cache to absorb cache stampedes (CACHE_STAMPEDE_OVERLOAD).',
+                      },
+        });
+    }
+
     // 4. Tiered routing enabled on a reachable llm_router.
     pushCheck('tiered_routing', tieredRoutingActive, {
         required: true,
@@ -305,16 +334,16 @@ export function estimateRagReadiness({
         detail: contextOk
             ? caps.length === 0
                 ? {
-                      vi: `Chưa đặt maxTokensPerReq (không giới hạn); ngữ cảnh RAG cần ${fmtInt(tokensPerReq)} token.`,
-                      en: `maxTokensPerReq unset (no cap); RAG context needs ${fmtInt(tokensPerReq)} tokens.`,
+                      vi: `Chưa đặt maxTokensPerReq (không giới hạn); đợt công khai cần ${fmtInt(tokensPerReq)} token, đợt nộp đầy đủ có thể cần cao hơn — bỏ trống là an toàn nhất.`,
+                      en: `maxTokensPerReq unset (no cap); public waves need ${fmtInt(tokensPerReq)} tokens, and the full hidden submit suite may need more — leaving it unset is safest.`,
                   }
                 : {
-                      vi: `maxTokensPerReq ≥ ${fmtInt(tokensPerReq)} token cần cho ngữ cảnh RAG.`,
-                      en: `maxTokensPerReq ≥ ${fmtInt(tokensPerReq)} required RAG context tokens.`,
+                      vi: `maxTokensPerReq ≥ ${fmtInt(tokensPerReq)} token cho đợt công khai; đợt nộp đầy đủ có thể cần cao hơn — nên đặt dư hoặc bỏ trống.`,
+                      en: `maxTokensPerReq ≥ ${fmtInt(tokensPerReq)} tokens for public waves; the full hidden submit suite may need more — leave headroom or unset it.`,
                   }
             : {
-                  vi: `maxTokensPerReq=${fmtInt(Math.min(...tooSmallCaps))} < ${fmtInt(tokensPerReq)} token cần; nâng lên hoặc bỏ trống để tránh CONTEXT_BUDGET_TRUNCATED.`,
-                  en: `maxTokensPerReq=${fmtInt(Math.min(...tooSmallCaps))} < ${fmtInt(tokensPerReq)} required tokens; raise it or leave unset to avoid CONTEXT_BUDGET_TRUNCATED.`,
+                  vi: `maxTokensPerReq=${fmtInt(Math.min(...tooSmallCaps))} < ${fmtInt(tokensPerReq)} token cần cho đợt công khai; đợt nộp đầy đủ có thể cần cao hơn — nâng lên hoặc bỏ trống để tránh CONTEXT_BUDGET_TRUNCATED.`,
+                  en: `maxTokensPerReq=${fmtInt(Math.min(...tooSmallCaps))} < ${fmtInt(tokensPerReq)} tokens required by public waves; the full hidden submit suite may need more — raise it or unset it to avoid CONTEXT_BUDGET_TRUNCATED.`,
               },
     });
 
@@ -464,6 +493,7 @@ export function recommendRagActions({
         || preview?.sloMet === false
         || (Array.isArray(preview?.waves) && preview.waves.some((wave) => wave && wave.passed === false))
         || rawCodes.length > 0;
+    const isPublicOnlyRun = record?.purpose === 'run';
 
     if (!failed) {
         if (!readiness.isAiWorkload) return [];
@@ -648,6 +678,9 @@ export function recommendRagActions({
     }
 
     function addLlmDownsizeActions(priority, withGap = false) {
+        // Hidden submit waves include chaos/outage faults, so downsizing LLM
+        // redundancy is only safe when the learner explicitly ran public waves.
+        if (!isPublicOnlyRun) return;
         if (routers.length === 0) return;
         const totalReplicas = routers.reduce((sum, router) => sum + replicasOf(router), 0);
         if (totalReplicas <= 0) return;
@@ -1083,20 +1116,56 @@ export function recommendRagActions({
         if (allowed.has('guardrail_waf') && wafs.length === 0 && hasPublicBotRisk) {
             addGuardrailWafAction(priority, true);
         }
-        if (rawActions.length === before && gapNote) {
-            addAction({
-                key: 'reduce_monthly_cost',
-                kind: 'cost',
-                priority,
-                title: {
-                    vi: `Giảm chi phí ${fmtUsd(gap)} để về Gold`,
-                    en: `Cut ${fmtUsd(gap)} to reach Gold`,
-                },
-                detail: {
-                    vi: `Chi phí hiện tại ${fmtUsd(monthlyCost)}/tháng, vượt Gold ${fmtUsd(gap)}/tháng; xem lại tier/replica hạ tầng để về trong ngân sách.`,
-                    en: `Current cost is ${fmtUsd(monthlyCost)}/mo, ${fmtUsd(gap)} over Gold; review infrastructure tiers/replicas to get back within budget.`,
-                },
-            });
+        if (rawActions.length === before) {
+            if (isPublicOnlyRun) {
+                addAction({
+                    key: 'reduce_monthly_cost',
+                    kind: 'cost',
+                    priority,
+                    title: gapNote
+                        ? {
+                              vi: `Giảm chi phí ${fmtUsd(gap)} để về Gold`,
+                              en: `Cut ${fmtUsd(gap)} to reach Gold`,
+                          }
+                        : {
+                              vi: 'Tối ưu chi phí để về Gold',
+                              en: 'Optimize cost to reach Gold',
+                          },
+                    detail: gapNote
+                        ? {
+                              vi: `Chi phí hiện tại ${fmtUsd(monthlyCost)}/tháng, vượt Gold ${fmtUsd(gap)}/tháng; xem lại tier/replica hạ tầng để về trong ngân sách.`,
+                              en: `Current cost is ${fmtUsd(monthlyCost)}/mo, ${fmtUsd(gap)} over Gold; review infrastructure tiers/replicas to get back within budget.`,
+                          }
+                        : {
+                              vi: 'Chi phí vượt ngân sách Gold; xem lại tier/replica hạ tầng và cache/định tuyến để về trong ngân sách.',
+                              en: 'Cost exceeds the Gold budget; review infrastructure tiers/replicas and cache/routing to get back within budget.',
+                          },
+                });
+            } else {
+                addAction({
+                    key: 'reduce_monthly_cost',
+                    kind: 'cost',
+                    priority,
+                    title: gapNote
+                        ? {
+                              vi: `Giảm chi phí ${fmtUsd(gap)} để về Gold`,
+                              en: `Cut ${fmtUsd(gap)} to reach Gold`,
+                          }
+                        : {
+                              vi: 'Tối ưu chi phí để về Gold',
+                              en: 'Optimize cost to reach Gold',
+                          },
+                    detail: gapNote
+                        ? {
+                              vi: `Chi phí hiện tại ${fmtUsd(monthlyCost)}/tháng, vượt Gold ${fmtUsd(gap)}/tháng; ưu tiên tối ưu cache/định tuyến và cấu hình không làm giảm dự phòng chịu lỗi (đợt nộp ẩn có thể có sự cố).`,
+                              en: `Current cost is ${fmtUsd(monthlyCost)}/mo, ${fmtUsd(gap)} over Gold; prioritize cache/routing and configuration changes that keep failover redundancy intact (hidden submit waves may inject faults).`,
+                          }
+                        : {
+                              vi: 'Ưu tiên tối ưu cache/định tuyến và cấu hình không làm giảm dự phòng chịu lỗi (đợt nộp ẩn có thể có sự cố).',
+                              en: 'Prioritize cache/routing and configuration changes that keep failover redundancy intact (hidden submit waves may inject faults).',
+                          },
+                });
+            }
         }
     }
 
@@ -1128,7 +1197,7 @@ export function recommendRagActions({
                 });
             }
         }
-        if (rawActions.length === before && gapNote) {
+        if (rawActions.length === before && gapNote && isPublicOnlyRun) {
             addAction({
                 key: 'reduce_monthly_cost',
                 kind: 'cost',
@@ -1174,31 +1243,50 @@ export function recommendRagActions({
             const configuredCap = tooSmall.length > 0 ? Math.min(...tooSmall) : caps.length > 0 ? Math.min(...caps) : null;
             const capText = configuredCap === null ? null : fmtInt(configuredCap);
             const requiredText = fmtInt(required);
+            let title;
             let detail;
-            if (configuredCap !== null && configuredCap < required) {
-                detail = {
-                    vi: `maxTokensPerReq đang đặt ${capText} token, thấp hơn ${requiredText} token/request cần cho ngữ cảnh RAG (đợt công khai); nâng lên ≥ ${requiredText} hoặc bỏ trống để không cắt ngữ cảnh.`,
-                    en: `maxTokensPerReq is ${capText} tokens, below the ${requiredText} tokens/request required for RAG context (public waves); raise it to ≥ ${requiredText} or leave it unset so context is not truncated.`,
+            if (!isPublicOnlyRun) {
+                // Submit (or unknown) runs include hidden waves; public required is only a floor.
+                title = {
+                    vi: `Bỏ trống hoặc nâng dư maxTokensPerReq trên ${requiredText}`,
+                    en: `Remove the maxTokensPerReq cap or raise it above ${requiredText}`,
                 };
-            } else if (configuredCap !== null) {
-                detail = {
-                    vi: `maxTokensPerReq=${capText} đang cắt ngữ cảnh RAG; đợt công khai cần ${requiredText} token/request — nâng lên ≥ ${requiredText} hoặc bỏ trống nếu đợt dài hơn vẫn bị cắt.`,
-                    en: `maxTokensPerReq=${capText} is truncating RAG context; public waves need ${requiredText} tokens/request — raise it to ≥ ${requiredText} or leave it unset if a longer wave is still truncated.`,
-                };
+                detail = configuredCap !== null
+                    ? {
+                          vi: `maxTokensPerReq=${capText} token; đợt công khai cần ${requiredText} token/request nhưng đợt nộp đầy đủ (ẩn) có thể cần cao hơn. Bỏ trống giới hạn hoặc nâng dư trên ${requiredText} để tránh cắt ngữ cảnh.`,
+                          en: `maxTokensPerReq is ${capText} tokens; public waves need ${requiredText} tokens/request, but the full hidden submit suite may need more. Leave the cap unset or raise it above ${requiredText} so context is not truncated.`,
+                      }
+                    : {
+                          vi: `maxTokensPerReq chưa đặt rõ giới hạn; đợt công khai cần ${requiredText} token/request nhưng đợt nộp đầy đủ (ẩn) có thể cần cao hơn. Bỏ trống giới hạn hoặc nâng dư trên ${requiredText} để tránh cắt ngữ cảnh.`,
+                          en: `maxTokensPerReq is not clearly capped; public waves need ${requiredText} tokens/request, but the full hidden submit suite may need more. Leave the cap unset or raise it above ${requiredText} so context is not truncated.`,
+                      };
             } else {
-                detail = {
-                    vi: `maxTokensPerReq chưa đặt; ngữ cảnh RAG cần ${requiredText} token/request — đặt ≥ ${requiredText} hoặc bỏ trống.`,
-                    en: `maxTokensPerReq is unset; RAG context needs ${requiredText} tokens/request — set it to ≥ ${requiredText} or leave it unset.`,
+                title = {
+                    vi: `Nâng maxTokensPerReq lên tối thiểu ${requiredText}`,
+                    en: `Raise maxTokensPerReq to at least ${requiredText}`,
                 };
+                if (configuredCap !== null && configuredCap < required) {
+                    detail = {
+                        vi: `maxTokensPerReq đang đặt ${capText} token, thấp hơn ${requiredText} token/request cần cho ngữ cảnh RAG (đợt công khai); nâng lên ≥ ${requiredText} hoặc bỏ trống để không cắt ngữ cảnh.`,
+                        en: `maxTokensPerReq is ${capText} tokens, below the ${requiredText} tokens/request required for RAG context (public waves); raise it to ≥ ${requiredText} or leave it unset so context is not truncated.`,
+                    };
+                } else if (configuredCap !== null) {
+                    detail = {
+                        vi: `maxTokensPerReq=${capText} đang cắt ngữ cảnh RAG; đợt công khai cần ${requiredText} token/request — nâng lên ≥ ${requiredText} hoặc bỏ trống nếu đợt dài hơn vẫn bị cắt.`,
+                        en: `maxTokensPerReq=${capText} is truncating RAG context; public waves need ${requiredText} tokens/request — raise it to ≥ ${requiredText} or leave it unset if a longer wave is still truncated.`,
+                    };
+                } else {
+                    detail = {
+                        vi: `maxTokensPerReq chưa đặt; ngữ cảnh RAG cần ${requiredText} token/request — đặt ≥ ${requiredText} hoặc bỏ trống.`,
+                        en: `maxTokensPerReq is unset; RAG context needs ${requiredText} tokens/request — set it to ≥ ${requiredText} or leave it unset.`,
+                    };
+                }
             }
             addAction({
                 key: 'raise_context_cap',
                 kind: 'config',
                 priority: 1,
-                title: {
-                    vi: `Nâng maxTokensPerReq lên tối thiểu ${requiredText}`,
-                    en: `Raise maxTokensPerReq to at least ${requiredText}`,
-                },
+                title,
                 detail,
                 target: { type: 'config', value: 'maxTokensPerReq' },
             });

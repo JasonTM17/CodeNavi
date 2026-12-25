@@ -18,6 +18,7 @@ import {
 } from '../../core/ui/dom.mjs';
 
 import { t, getLocale, MODE_LABELS, RUNTIME_LABELS, errorMessage } from '../../core/i18n/i18n.mjs';
+import { gameTopicLabel } from '../../core/i18n/strings/game.mjs';
 import { icon } from '../../core/ui/icons.mjs';
 
 import { base, clientState, guardedApi } from '../../core/http/api.mjs';
@@ -824,7 +825,7 @@ export async function renderCatalogView(main, ctx) {
                     }
                 }
                 if (p.mode === 'design_pattern' && p.patternFamily) {
-                    subBadges.push(el('span', { class: 'cn-tag accent', text: p.patternFamily }));
+                    subBadges.push(el('span', { class: 'cn-tag accent', text: gameTopicLabel(p.patternFamily, getLocale()) }));
                 }
                 const progKey = p.progress || 'unattempted';
                 const meta = PROGRESS_META[progKey] || { glyph: '—', vi: String(progKey), en: String(progKey) };
