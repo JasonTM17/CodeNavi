@@ -46,11 +46,15 @@ test('the game projections replay finished records instead of storing counters',
         // Best award per level, not a sum of attempts: 41 keeps 3 stars, 53 keeps 1.
         assert.equal(profile.totalStars, 4);
         assert.equal(profile.rank, 'bronze');
+        assert.deepEqual(profile.rankProgress, {
+            rank: 'bronze', minStars: 0, nextRank: 'silver', nextMinStars: 20, starsToNext: 16, percent: 20,
+        });
         assert.ok(Array.isArray(profile.worlds) && profile.worlds.length > 0, 'campaign worlds come from the catalogs');
         assert.equal(typeof profile.weekKey, 'string');
 
         const map: any = await (await fetch(`${base}/codenavi/api/v1/game/map`)).json();
         assert.equal(map.totalStars, 4);
+        assert.equal(map.rankProgress.starsToNext, 16);
         assert.ok(map.levels.length >= 27, 'every published system-design and pattern level is addressable');
         const solved = map.levels.find((level: any) => level.levelId === '41');
         assert.equal(solved.stars, 3);
