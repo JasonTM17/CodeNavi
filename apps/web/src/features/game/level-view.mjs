@@ -7,6 +7,15 @@ import { createSysDesignWorkbench } from '../../components/sd-board.mjs';
 import { createPatternBlueprint, renderPatternVerdict } from '../../components/pattern-studio.mjs';
 import { attachCodeEditorGutter } from '../../components/code-editor-gutter.mjs';
 import { createHintPanel, buildHintContent } from './hint-panel.mjs';
+import {
+    clearPatternDraft,
+    patternDraftKey,
+    patternRuntimeKey,
+    readPatternDraft,
+    readPatternRuntime,
+    writePatternDraft,
+    writePatternRuntime,
+} from './pattern-draft.mjs';
 
 export { buildHintContent };
 
@@ -64,8 +73,11 @@ export async function renderGameLevelView(main, levelId, ctx) {
     };
     const isPattern = problem.mode === 'design_pattern';
     const patternRuntimes = isPattern ? availablePatternRuntimes(problem, clientState.capabilities) : [];
+    const savedPatternRuntime = isPattern
+        ? readPatternRuntime(patternRuntimeKey(clientState.session, levelId), patternRuntimes)
+        : null;
     let runtime = isPattern
-        ? (patternRuntimes[0] || '')
+        ? (savedPatternRuntime || patternRuntimes[0] || '')
         : ((problem.runtimes && problem.runtimes[0]) || 'sysdesign_sim');
 
     let disposed = false;
@@ -81,6 +93,10 @@ export async function renderGameLevelView(main, levelId, ctx) {
     let patternEditor = null;
     let patternEditorGutter = null;
     let patternRuntimeSelect = null;
+    let patternDraftStatus = null;
+    let patternResetButton = null;
+    let patternDraftTimer = null;
+    let patternDraftState = '';
     let blueprint = null;
     let paintPattern = () => {};
     let statusKey = '';
@@ -152,6 +168,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
         if (runButton) runButton.disabled = disabled || unavailable;
         if (submitButton) submitButton.disabled = disabled || unavailable;
         if (patternRuntimeSelect) patternRuntimeSelect.disabled = disabled || unavailable;
+        if (patternResetButton) patternResetButton.disabled = disabled || unavailable;
         if (patternEditor) patternEditor.disabled = unavailable;
     }
 
@@ -161,6 +178,90 @@ export async function renderGameLevelView(main, levelId, ctx) {
             return patternEditor.value;
         }
         return workbench ? workbench.getValue() : null;
+    }
+
+    function draftStorageKey(runtimeId = runtime) {
+        return patternDraftKey(clientState.session, levelId, runtimeId);
+    }
+
+    function paintPatternDraftStatus() {
+        if (!patternDraftStatus) return;
+        const key = patternDraftState
+            ? {
+                saved: 'game.pattern.draftSaved',
+                restored: 'game.pattern.draftRestored',
+                unavailable: 'game.pattern.draftUnavailable',
+            }[patternDraftState]
+            : '';
+        patternDraftStatus.textContent = key ? tg(key) : '';
+        patternDraftStatus.classList.toggle('is-error', patternDraftState === 'unavailable');
+        patternDraftStatus.classList.toggle('is-restored', patternDraftState === 'restored');
+    }
+
+    function setPatternDraftState(state) {
+        patternDraftState = state;
+        paintPatternDraftStatus();
+    }
+
+    function persistPatternDraft() {
+        clearTimeout(patternDraftTimer);
+        patternDraftTimer = null;
+        if (!isPattern || !patternEditor || !runtime || patternRuntimes.length === 0) return;
+        patternDrafts.set(runtime, patternEditor.value);
+        if (patternEditor.value === starterFor(runtime)) {
+            clearPatternDraft(draftStorageKey(runtime));
+            setPatternDraftState('');
+            return;
+        }
+        const ok = writePatternDraft(draftStorageKey(runtime), patternEditor.value);
+        setPatternDraftState(ok ? 'saved' : 'unavailable');
+    }
+
+    function schedulePatternDraft() {
+        clearTimeout(patternDraftTimer);
+        patternDraftTimer = setTimeout(persistPatternDraft, 350);
+    }
+
+    function nextLevelTarget() {
+        const levels = Array.isArray(map?.levels) ? map.levels : [];
+        const worlds = new Map((map?.worlds || []).map((world) => [world.id, world]));
+        const current = levels.findIndex((entry) => entry.levelId === String(levelId));
+        if (current < 0) return null;
+        const candidates = [...levels.slice(current + 1), ...levels.slice(0, current)];
+        return candidates.find((entry) => (entry.stars || 0) < 1 && worlds.get(entry.worldId)?.unlocked !== false)
+            || candidates.find((entry) => (entry.stars || 0) < 1)
+            || null;
+    }
+
+    function resultNextPanel(record) {
+        if (!record || record.verdict !== 'AC' || record.lifecycle !== 'finished') return null;
+        const starsEarned = Number.isSafeInteger(level.stars)
+            ? level.stars
+            : (Number.isSafeInteger(record.stars) ? record.stars : 0);
+        const next = nextLevelTarget();
+        const notes = [];
+        if (starsEarned >= 3) notes.push(tg('game.result.mastered'));
+        else if (Array.isArray(level.hintTiers) && level.hintTiers.includes('solution')) notes.push(tg('game.result.hintCapped'));
+        else notes.push(tg('game.result.polish'));
+        const actions = [];
+        if (next) {
+            actions.push(el('a', {
+                class: 'cn-button primary cn-game-result-next-link',
+                href: `${base}/game/level/${encodeURIComponent(next.levelId)}`,
+                text: tg('game.result.nextLevel'),
+            }));
+        }
+        actions.push(el('a', { class: 'cn-button', href: `${base}/game`, text: tg('game.backToMap') }));
+        return el('section', {
+            class: 'cn-game-result-next',
+            role: 'region',
+            'aria-label': tg('game.result.aria'),
+            'data-next-level': next?.levelId || '',
+        }, [
+            el('p', { class: 'cn-game-result-stars', text: tg('game.result.starsEarned', { stars: starsEarned }) }),
+            el('p', { class: 'cn-game-result-note', text: notes[0] }),
+            el('div', { class: 'cn-game-result-actions' }, actions),
+        ]);
     }
 
     function waitForNextPoll(ms, signal) {
@@ -280,6 +381,10 @@ export async function renderGameLevelView(main, levelId, ctx) {
                 const solutionCap = Array.isArray(level.hintTiers) && level.hintTiers.includes('solution');
                 level.stars = solutionCap ? Math.min(record.stars, 1) : record.stars;
             }
+            if (purpose === 'submit') {
+                const nextPanel = resultNextPanel(record);
+                if (nextPanel) resultHost.append(nextPanel);
+            }
             paintStars();
             if (isPattern) {
                 setStatus(record?.verdict === 'AC' ? 'game.pattern.statusPassed' : 'game.pattern.statusFailed');
@@ -371,10 +476,16 @@ export async function renderGameLevelView(main, levelId, ctx) {
             onchange: () => {
                 const next = patternRuntimeSelect.value;
                 if (!patternRuntimes.includes(next) || !patternEditor) return;
+                persistPatternDraft();
                 patternDrafts.set(runtime, patternEditor.value);
                 runtime = next;
-                patternEditor.value = patternDrafts.has(runtime) ? patternDrafts.get(runtime) : starterFor(runtime);
-                patternDrafts.set(runtime, patternEditor.value);
+                writePatternRuntime(patternRuntimeKey(clientState.session, levelId), runtime, patternRuntimes);
+                if (!patternDrafts.has(runtime)) {
+                    const stored = readPatternDraft(draftStorageKey(runtime));
+                    patternDrafts.set(runtime, stored !== null ? stored : starterFor(runtime));
+                    if (stored !== null && stored !== starterFor(runtime)) setPatternDraftState('restored');
+                }
+                patternEditor.value = patternDrafts.get(runtime);
                 patternEditorGutter?.sync();
             },
         }, patternRuntimes.length
@@ -399,14 +510,20 @@ export async function renderGameLevelView(main, levelId, ctx) {
         if (patternRuntimes.length) {
             runtime = patternRuntimes.includes(runtime) ? runtime : patternRuntimes[0];
             patternRuntimeSelect.value = runtime;
-            patternDrafts.set(runtime, starterFor(runtime));
-            patternEditor.value = patternDrafts.get(runtime);
+            const stored = readPatternDraft(draftStorageKey(runtime));
+            const initial = stored !== null ? stored : starterFor(runtime);
+            patternDrafts.set(runtime, initial);
+            patternEditor.value = initial;
+            if (stored !== null && stored !== starterFor(runtime)) {
+                patternDraftState = 'restored';
+            }
         } else {
             patternEditor.value = '';
         }
         patternEditor.addEventListener('input', () => {
             if (!patternRuntimes.length) return;
             patternDrafts.set(runtime, patternEditor.value);
+            schedulePatternDraft();
         });
         patternEditor.addEventListener('keydown', (event) => {
             if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey)) return;
@@ -417,7 +534,9 @@ export async function renderGameLevelView(main, levelId, ctx) {
         patternEditorGutter = attachCodeEditorGutter({
             textarea: patternEditor,
             onInput: () => {
-                if (patternRuntimes.length) patternDrafts.set(runtime, patternEditor.value);
+                if (!patternRuntimes.length) return;
+                patternDrafts.set(runtime, patternEditor.value);
+                schedulePatternDraft();
             },
             runtimeLabel: () => (runtime ? RUNTIME_LABELS[runtime] || runtime : ''),
         });
@@ -453,10 +572,38 @@ export async function renderGameLevelView(main, levelId, ctx) {
             runButton.disabled = true;
             submitButton.disabled = true;
         }
+        patternResetButton = el('button', {
+            type: 'button',
+            class: 'cn-button small cn-game-pattern-reset',
+            'data-action': 'game-pattern-reset',
+            text: tg('game.pattern.reset'),
+            disabled: patternRuntimes.length === 0,
+            onclick: () => {
+                if (!patternEditor || patternRuntimes.length === 0) return;
+                if (typeof window !== 'undefined' && typeof window.confirm === 'function' && !window.confirm(tg('game.pattern.resetConfirm'))) {
+                    return;
+                }
+                clearTimeout(patternDraftTimer);
+                patternDraftTimer = null;
+                patternEditor.value = starterFor(runtime);
+                patternDrafts.set(runtime, patternEditor.value);
+                clearPatternDraft(draftStorageKey(runtime));
+                patternEditorGutter?.sync();
+                setPatternDraftState('');
+                patternEditor.focus();
+            },
+        });
+        patternDraftStatus = el('span', {
+            class: 'cn-game-pattern-draft-status',
+            role: 'status',
+            'aria-live': 'polite',
+        });
+        paintPatternDraftStatus();
         const toolbar = el('div', { class: 'cn-game-pattern-toolbar' }, [
             runtimeField,
-            el('div', { class: 'cn-game-pattern-actions' }, [runButton, submitButton]),
+            el('div', { class: 'cn-game-pattern-actions' }, [patternResetButton, runButton, submitButton]),
             controlHint,
+            patternDraftStatus,
         ]);
 
         patternPanel = el('section', {
@@ -493,8 +640,10 @@ export async function renderGameLevelView(main, levelId, ctx) {
             patternRuntimeSelect.setAttribute('aria-label', tg('game.pattern.language'));
             patternEditor.setAttribute('aria-label', tg('game.pattern.solutionSource'));
             unavailable.textContent = tg('game.pattern.noRuntime');
+            if (patternResetButton) patternResetButton.textContent = tg('game.pattern.reset');
             if (runButton) runButton.textContent = tg('game.pattern.run');
             if (submitButton) submitButton.textContent = tg('game.pattern.submit');
+            paintPatternDraftStatus();
             controlHint.textContent = tg('game.runHint');
             const statementText = localizedProblemText(problem.statement, getLocale());
             statementBody.replaceChildren(markdown(statementText || tg('game.hint.noStatement')));
@@ -582,6 +731,19 @@ export async function renderGameLevelView(main, levelId, ctx) {
             activeController?.abort();
             activeController = null;
             cancelPollWaits();
+            if (isPattern && patternEditor && runtime && patternRuntimes.length > 0) {
+                clearTimeout(patternDraftTimer);
+                patternDraftTimer = null;
+                patternDrafts.set(runtime, patternEditor.value);
+                if (patternEditor.value === starterFor(runtime)) {
+                    clearPatternDraft(draftStorageKey(runtime));
+                } else {
+                    writePatternDraft(draftStorageKey(runtime), patternEditor.value);
+                }
+            } else if (patternDraftTimer) {
+                clearTimeout(patternDraftTimer);
+                patternDraftTimer = null;
+            }
             hintPanel.dispose();
             patternEditorGutter?.dispose();
             patternEditorGutter = null;

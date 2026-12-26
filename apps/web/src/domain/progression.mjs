@@ -47,6 +47,33 @@ export function titleRankOf(totalStars) {
     return rank;
 }
 
+export function rankProgressOf(totalStars) {
+    const stars = Number.isFinite(Number(totalStars)) ? Math.max(0, Math.floor(Number(totalStars))) : 0;
+    const rank = titleRankOf(stars);
+    const index = TITLE_RANKS.findIndex((candidate) => candidate.id === rank.id);
+    const next = TITLE_RANKS[index + 1] || null;
+    if (!next) {
+        return {
+            rank: rank.id,
+            minStars: rank.minStars,
+            nextRank: null,
+            nextMinStars: null,
+            starsToNext: 0,
+            percent: 100,
+        };
+    }
+    const span = next.minStars - rank.minStars;
+    const into = Math.max(0, Math.min(span, stars - rank.minStars));
+    return {
+        rank: rank.id,
+        minStars: rank.minStars,
+        nextRank: next.id,
+        nextMinStars: next.minStars,
+        starsToNext: Math.max(0, next.minStars - stars),
+        percent: Math.round((into / span) * 100),
+    };
+}
+
 /** Cost warning shown before a player confirms a hint, so the star cap is never a surprise. */
 export function hintTierNotice(tier, engineStars) {
     if (tier !== SOLUTION_HINT_TIER) return t('Xem gợi ý không trừ sao.', 'Reading hints costs no stars.');

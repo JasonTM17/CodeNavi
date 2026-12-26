@@ -2,6 +2,7 @@ import { el, button } from '../../core/ui/dom.mjs';
 import { api, base, clientState } from '../../core/http/api.mjs';
 import { tg, gameRankLabel, gameTopicLabel, GAME_STRINGS } from '../../core/i18n/strings/game.mjs';
 import { starGlyphs } from '../../core/state/state.mjs';
+import { rankProgressOf, WORLD_UNLOCK_RATIO } from '../../domain/progression.mjs';
 
 /** Return a safe, localized difficulty label without inventing a progression rule. */
 function difficultyLabel(value) {
@@ -176,6 +177,42 @@ function statCard(label, value, accent = false) {
     ]);
 }
 
+function rankCard(totalStars, serverProgress = null) {
+    const progress = serverProgress && Number.isSafeInteger(serverProgress.percent)
+        ? serverProgress
+        : rankProgressOf(totalStars);
+    const rankLabel = gameRankLabel(progress.rank);
+    const nextLabel = progress.nextRank ? gameRankLabel(progress.nextRank) : '';
+    const fill = el('span', { class: 'cn-game-rank-fill' });
+    fill.style.width = `${progress.percent}%`;
+    return el('div', { class: 'cn-game-stat cn-game-rank-card', 'data-rank': progress.rank }, [
+        el('span', { class: 'cn-game-stat-label', text: tg('game.rank') }),
+        el('strong', { class: 'cn-game-stat-value accent', text: rankLabel }),
+        el('span', {
+            class: 'cn-game-rank-track',
+            role: 'progressbar',
+            'aria-label': tg('game.rankProgress.aria', { rank: rankLabel }),
+            'aria-valuemin': '0',
+            'aria-valuemax': '100',
+            'aria-valuenow': String(progress.percent),
+        }, [fill]),
+        el('span', {
+            class: 'cn-game-rank-sub',
+            text: progress.nextRank
+                ? tg('game.rankProgress.next', { remaining: progress.starsToNext, next: nextLabel })
+                : tg('game.rankProgress.max'),
+        }),
+    ]);
+}
+
+function worldBadgeTiers(profile, worldId) {
+    const badges = Array.isArray(profile?.badges) ? profile.badges : [];
+    return badges
+        .filter((badge) => badge && badge.kind === 'world' && badge.worldId === worldId)
+        .map((badge) => badge.tier)
+        .filter((tier) => Object.hasOwn(GAME_STRINGS, `game.badgeTier.${tier}`));
+}
+
 /**
  * Campaign map composition. The server remains authoritative for stars, world
  * unlock state and hint tiers; this module only turns that projection into UI.
@@ -243,7 +280,6 @@ export async function renderGameMapView(main, ctx) {
         ...[...byWorld.keys()].filter((id) => !worldMeta.has(id)),
     ];
     const totalStars = Number.isSafeInteger(map.totalStars) ? map.totalStars : (profile?.totalStars || 0);
-    const rank = map.rank || profile?.rank || 'bronze';
     const runsUsed = Number.isSafeInteger(profile?.runsUsed) ? profile.runsUsed : 0;
     const runLimit = Number.isSafeInteger(profile?.runLimit) ? profile.runLimit : 100;
     // Campaign-wide progress (ported from the Stitch dark campaign-map reference):
@@ -270,6 +306,47 @@ export async function renderGameMapView(main, ctx) {
     // Rank, stars and signed-in quota are presented once, in the stat cards
     // below. The hero keeps only a status badge when no signed-in quota exists.
     const heroBadges = [quotaBadge].filter(Boolean);
+
+    const worldStats = new Map(worldIds.map((worldId) => {
+        const worldLevels = byWorld.get(worldId) || [];
+        const meta = worldMeta.get(worldId) || {};
+        const earned = Number.isSafeInteger(meta.earned)
+            ? meta.earned
+            : worldLevels.reduce((sum, level) => sum + (level.stars || 0), 0);
+        const maxStars = Number.isSafeInteger(meta.maxStars) && meta.maxStars > 0
+            ? meta.maxStars
+            : worldLevels.length * 3;
+        const cleared = Number.isSafeInteger(meta.cleared)
+            ? meta.cleared
+            : worldLevels.filter((level) => level.stars > 0).length;
+        const unlocked = meta.unlocked !== false;
+        return [worldId, {
+            earned,
+            maxStars,
+            cleared,
+            levels: worldLevels.length,
+            unlocked,
+            percent: maxStars > 0 ? Math.min(100, Math.round((earned / maxStars) * 100)) : 0,
+        }];
+    }));
+    const unlockGuidance = (worldId) => {
+        const meta = worldMeta.get(worldId) || {};
+        if (meta.unlocked !== false) return null;
+        const index = worldIds.indexOf(worldId);
+        if (index <= 0) return null;
+        let earned = 0;
+        let possible = 0;
+        for (const priorId of worldIds.slice(0, index)) {
+            const priorMeta = worldMeta.get(priorId) || {};
+            if (meta.pillar && priorMeta.pillar && priorMeta.pillar !== meta.pillar) continue;
+            const stats = worldStats.get(priorId);
+            earned += stats?.earned || 0;
+            possible += stats?.maxStars || 0;
+        }
+        if (!possible) return null;
+        const required = Math.ceil(possible * WORLD_UNLOCK_RATIO);
+        return { earned, possible, required, remaining: Math.max(0, required - earned) };
+    };
 
     const nextRec = deriveNextRecommendation({ worldIds, byWorld, worldMeta, map });
     const nextRecNode = nextRec
@@ -299,7 +376,7 @@ export async function renderGameMapView(main, ctx) {
                 ]),
             ]),
             el('div', { class: 'cn-game-stat-grid', role: 'group', 'aria-label': tg('game.mapAria') }, [
-                statCard(tg('game.rank'), gameRankLabel(rank), true),
+                rankCard(totalStars, map.rankProgress || profile?.rankProgress || null),
                 statCard(tg('game.stars'), String(totalStars), true),
                 statCard(tg('game.runs'), profile?.signedIn ? `${runsUsed}/${runLimit}` : '—'),
             ]),
@@ -308,17 +385,7 @@ export async function renderGameMapView(main, ctx) {
         el('div', { class: 'cn-game-worlds' }, worldIds.map((worldId) => {
             const worldLevels = byWorld.get(worldId) || [];
             const meta = worldMeta.get(worldId) || {};
-            const earned = Number.isSafeInteger(meta.earned)
-                ? meta.earned
-                : worldLevels.reduce((sum, level) => sum + (level.stars || 0), 0);
-            const maxStars = Number.isSafeInteger(meta.maxStars) && meta.maxStars > 0
-                ? meta.maxStars
-                : worldLevels.length * 3;
-            const cleared = Number.isSafeInteger(meta.cleared)
-                ? meta.cleared
-                : worldLevels.filter((level) => level.stars > 0).length;
-            const unlocked = meta.unlocked !== false;
-            const percent = maxStars > 0 ? Math.min(100, Math.round((earned / maxStars) * 100)) : 0;
+            const { earned, maxStars, cleared, unlocked, percent } = worldStats.get(worldId);
             const fill = el('span', { class: 'cn-game-progress-fill' });
             fill.style.width = `${percent}%`;
             const localizedKey = `world.${worldId}`;
@@ -327,10 +394,13 @@ export async function renderGameMapView(main, ctx) {
                 : (meta.title && meta.title !== worldId ? meta.title : tg('game.worldFallback', { id: worldId }));
             const descKey = `worldDesc.${worldId}`;
             const description = Object.hasOwn(GAME_STRINGS, descKey) ? tg(descKey) : '';
+            const guidance = unlockGuidance(worldId);
+            const badgeTiers = worldBadgeTiers(profile, worldId);
             return el('article', {
                 class: `cn-game-world${unlocked ? '' : ' is-locked'}`,
                 'data-world-id': worldId,
                 'data-unlocked': String(unlocked),
+                'data-badges': badgeTiers.join(','),
             }, [
                 el('div', { class: 'cn-game-world-head' }, [
                     el('div', { class: 'cn-game-world-heading' }, [
@@ -345,6 +415,28 @@ export async function renderGameMapView(main, ctx) {
                                 levels: worldLevels.length,
                             }),
                         }),
+                        badgeTiers.length
+                            ? el('div', {
+                                class: 'cn-game-world-badges',
+                                role: 'list',
+                                'aria-label': tg('game.badges.aria'),
+                            }, badgeTiers.map((tier) => el('span', {
+                                class: `cn-game-world-badge is-${tier}`,
+                                role: 'listitem',
+                                text: `✦ ${tg(`game.badgeTier.${tier}`)}`,
+                            })))
+                            : null,
+                        guidance
+                            ? el('p', {
+                                class: 'cn-game-world-unlock',
+                                'data-remaining': String(guidance.remaining),
+                                text: tg('game.worldUnlockNeed', {
+                                    remaining: guidance.remaining,
+                                    required: guidance.required,
+                                    possible: guidance.possible,
+                                }),
+                            })
+                            : null,
                     ]),
                     el('span', {
                         class: `cn-game-world-status${unlocked ? ' unlocked' : ''}`,

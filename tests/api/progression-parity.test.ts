@@ -38,6 +38,11 @@ test('the mirror agrees with the spine on every fixture case', () => {
     }
     for (const caseItem of vector.titleBoundaries) {
         assert.equal(mirror.titleRankOf(caseItem.stars).id, server.titleRankOf(caseItem.stars).id, `rank ${caseItem.stars}`);
+        assert.deepEqual(
+            mirror.rankProgressOf(caseItem.stars),
+            server.rankProgressOf(caseItem.stars),
+            `rank progress ${caseItem.stars}`,
+        );
     }
     for (const caseItem of vector.timeCases) {
         assert.equal(mirror.dayKeyOf(caseItem.iso), server.dayKeyOf(caseItem.iso), `dayKey ${caseItem.iso}`);
@@ -58,5 +63,6 @@ test('the mirror stays free of browser-only dependencies so Node can assert it',
     const url = new URL('../../apps/web/src/domain/progression.mjs', import.meta.url);
     assert.ok(resolve(url.pathname.replace(/^\//, '')));
     assert.equal(typeof mirror.titleRankOf, 'function');
+    assert.equal(typeof mirror.rankProgressOf, 'function');
     assert.equal(typeof mirror.dayKeyOf, 'function');
 });
