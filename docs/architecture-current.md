@@ -160,7 +160,9 @@ The browser app uses route-level `apps/web/src/features/` views plus shared sibl
 `core/` (layered infrastructure: `state/`, `i18n/`, `ui/`, `http/`, `interactions/`), `components/` (shared UI) and `domain/` (pure client
 rules). Web feature names are UI slices, not a claimed one-to-one name mapping with API bounded
 contexts. System Design separates pure catalog/diagnosis/label/topology rules under
-\n
+`apps/web/src/domain/sysdesign/`, behind the `domain/sysdesign.mjs` import facade, from the server
+engine in `packages/judge-sysdesign/src/`.
+
 The shared kernel is partitioned by concern: `platform/contracts/` (errors and cross-context ports),
 `platform/execution/` (execution-spec, grading-ids), `platform/http/` (request, response, rate-limit),
 `platform/messaging/` (SMTP), `platform/observability/` (routing, logger, metrics, index) and the
