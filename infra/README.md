@@ -17,7 +17,7 @@ Runtime composition and repository operations for CodeNavi. The full layer map l
 | `infra/scripts/gates/` | Repository gates: syntax/manifest check, ADR 0009 boundaries, doc-link verification, unit test runner |
 | `infra/scripts/certify/` | Judge certification drivers, SQL evidence merge, System Design golden vectors and independent oracle |
 | `infra/scripts/content/` | Content authoring and certification pipeline, including per-track catalog builders and pattern packs |
-| `infra/scripts/ops/` | Backup, restore, restore acceptance, operational data inspection, Mongo integration harness, queue benchmark, capability probe |
+| `infra/scripts/ops/` | Backup, restore, restore acceptance, operational data inspection, read-only data reconciliation (`reconcile-data.mjs`), Mongo integration harness, queue benchmark, capability probe |
 | `infra/scripts/local/` | Local environment preparation and Compose wrapper |
 | `infra/scripts/lib/` | Shared helpers for local certificate fragments and restore fixtures |
 
@@ -49,6 +49,7 @@ node infra/scripts/local/prepare-local.mjs
 infra/scripts/local/compose.sh config
 infra/scripts/ops/backup.sh /absolute/private-backups/codenavi-YYYYMMDD-HHMMSS
 infra/scripts/ops/restore.sh /absolute/private-backups/codenavi-YYYYMMDD-HHMMSS codenavi-restore-drill 18080
+node infra/scripts/ops/reconcile-data.mjs --snapshot <export.json>  # read-only D6 reconciliation; --mongo needs MONGODB_URI
 ```
 
 Authoring the content bank:

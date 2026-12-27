@@ -20,6 +20,7 @@ const fragmentPath = resolve(certDir, CERTIFICATE_FRAGMENT_NAME);
 const evidenceHostPath = resolve(certDir, 'algorithm-evidence.json');
 const containerRoot = '/work';
 const evidenceContainerPath = `${containerRoot}/.codenavi/certificates/algorithm-evidence.json`;
+const fullScan = process.argv.includes('--all');
 
 const bootstrap = `
 const fs = require('node:fs');
@@ -109,6 +110,7 @@ const runArgs = [
     '-e', 'CODENAVI_WORKTREE_DIRTY=0',
     '-e', `CODENAVI_RUNTIME_IMAGE_DIGEST=${imageDigest}`,
     '-e', `CODENAVI_ALGORITHM_EVIDENCE=${evidenceContainerPath}`,
+    ...(fullScan ? ['-e', 'CODENAVI_ALGORITHM_ALL=1'] : []),
     sandboxImage,
     '-e',
     bootstrap,

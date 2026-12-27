@@ -186,7 +186,7 @@ for (const dialect of ['postgresql', 'mysql']) {
         raw.parallelism < 1 ||
         raw.parallelism > 4 ||
         !Array.isArray(raw.checks) ||
-        raw.checks.length !== 20 ||
+        raw.checks.length !== 32 ||
         raw.checks.some((check) => check.reference !== 'AC' || !check.mutants?.length || check.mutants.some((v) => v !== 'WA'))
     ) {
         throw new Error(`${dialect} catalog evidence is incomplete`);
@@ -200,8 +200,8 @@ const contentEvidence = `${JSON.stringify({
     sourceCommit: commit,
     sourceTreeVerified: true,
     dialects: {
-        postgresql: { passed: true, problems: 20 },
-        mysql: { passed: true, problems: 20 },
+        postgresql: { passed: true, problems: 32 },
+        mysql: { passed: true, problems: 32 },
     },
     reports: contentReports,
 }, null, 2)}\n`;

@@ -7,7 +7,7 @@ COPY apps/api ./apps/api
 COPY apps/web ./apps/web
 COPY content ./content
 COPY infra ./infra
-RUN npm ci --omit=dev && npm install --no-save typescript @types/node && npm run build
+RUN npm ci --omit=dev && npm install --no-save typescript @types/node esbuild && npm run build
 FROM ${NODE_IMAGE}
 ARG SOURCE_COMMIT=unknown
 LABEL org.opencontainers.image.source="https://github.com/JasonTM17/CodeNavi" \

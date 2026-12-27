@@ -32,7 +32,7 @@ migrating exactly its rows into its own database.
 | `codenavi.operations` | submission | Idempotency/recovery operations | unique `{domainId:1, uid:1, purpose:1, keyHash:1}`; `{readyAt:1, createdAt:1}` |
 | `codenavi.admission.locks` | submission | Singleton distributed admission lease lock | TTL `{expiresAt:1}` with `expireAfterSeconds:0` |
 | `codenavi.executor.capabilities` | judging | Shared executor capability registry heartbeats for cross-process admission and exact routing | unique `{key:1, instanceId:1}`; TTL `{expiresAt:1}` with `expireAfterSeconds:0`; `{key:1, expiresAt:1}` |
-| `codenavi.audit` | audit | Audit event log | `{domainId:1, createdAt:-1}` |
+| `codenavi.audit` | audit | Audit event log | `{domainId:1, createdAt:-1, _id:-1}` (the staff page sorts `{createdAt:-1,_id:-1}`) |
 | `codenavi.contests` | contest | Contest definitions/state | `{domainId:1, status:1, startAt:-1}` |
 | `codenavi.contest.registrations` | contest | Contest participation | unique `{domainId:1, contestId:1, uid:1}`; `{domainId:1, contestId:1, joinedAt:1}` |
 | `codenavi.contest.clarifications` | contest | Contest clarification Q&A | `{domainId:1, contestId:1, createdAt:-1}` |

@@ -16,7 +16,7 @@ flowchart TB
     JUDGE["Judge plane<br/>apps/api/src/executors/{algorithm,pattern,sql,sysdesign}/<br/>workers/sql/ · packages/judge-*"]
     CONTENT["Content bank<br/>content/problems/ · content/game/"]
     DATA["Data plane<br/>apps/api/src/platform/store/ · MongoDB"]
-    OPS["Delivery + operations<br/>infra/docker/{app,gateway,mongo,sandbox,sql}/ · infra/scripts/{gates,certify,content,ops,local}/ · .github/workflows/"]
+    OPS["Delivery + operations<br/>infra/docker/{app,gateway,mongo,sandbox,sql}/ · infra/scripts/{gates,certify,content,ops,local}/ · infra/release/ · .github/workflows/"]
     TESTS["Verification<br/>tests/"]
 
     CLIENT -->|"HTTP + cookie session"| EDGE
@@ -37,7 +37,7 @@ flowchart TB
 | Platform layer (LeetCode reference) | Repository paths | Responsibility | Boundary/gate |
 | --- | --- | --- | --- |
 | Client / problem workspace | `apps/web/src/main.mjs`, `apps/web/src/features/`, `apps/web/src/components/`, `apps/web/src/domain/`, `apps/web/src/core/{state,i18n,ui,http,interactions}/`, `apps/web/src/styles/` | Router, catalog, workspace, contest, game and studio UI; shared canvas/UML components; pure browser rules; layered browser core; design-system tokens/CSS | `web-http-only`, `web-feature-no-siblings`, `web-shared-leaf`, `web-domain-leaf`, folder-layout web-core layer gate |
-| API edge / gateway | `apps/api/src/app.ts`, `apps/api/src/main.ts`, `apps/api/src/worker.ts`, `apps/api/src/transport/api-context.ts`, `apps/api/src/bootstrap/{config,content,judge}/` | Node HTTP server, security headers, session/CSRF/rate-limit, role configuration (`all|http|worker`), judge roster, startup seeding | `transport-no-context`, `bootstrap-no-transport`, folder-layout bootstrap/transport contract |
+| API edge / gateway | `apps/api/src/app.ts`, `apps/api/src/main.ts`, `apps/api/src/worker.ts`, `apps/api/src/transport/{middleware,controllers,router,routes,openapi}/`, `apps/api/src/transport/api-context.ts`, `apps/api/src/bootstrap/{config,content,judge}/` | Node HTTP server, composable middleware pipeline (telemetry, error boundary, security headers, session, auth/CSRF guards), edge system & static controllers, API/HTTP routers, domain-grouped route catalog (`/system/routes`), role configuration (`all|http|worker`), judge roster, startup seeding | `transport-no-context`, `bootstrap-no-transport`, folder-layout bootstrap/transport contract |
 | Product domain services | `apps/api/src/contexts/{identity,audit,leaderboard,catalog,authoring,contest,submission,judging,game}/` | Nine bounded contexts, each with `controller/`, `dto/`, `service/`, `repository/` and exactly one root `http.ts` facade | `context-no-siblings`, `context-no-composition`, layer tests in `tests/api/architecture-layers.test.ts`, context-shape test in `tests/infra/folder-layout.test.mjs` |
 | Composition / wiring | `apps/api/src/application/codenavi-service.ts`, `apps/api/src/platform/contracts/ports.ts` | Composition root and cross-context ports; no context imports another | reachability gate + narrow port tests |
 | Shared kernel | `apps/api/src/platform/contracts/`, `platform/execution/`, `platform/http/`, `platform/messaging/`, `platform/observability/`, `platform/store.ts` + `platform/store/`, `apps/api/src/domain/` (`validation.cjs` facade -> `domain/validation/`) | Ports/errors/execution helpers, request/response/rate-limit, SMTP mailer, observability, store facade, pure domain rules | `platform-leaf`, `domain-pure`, folder-layout platform/domain validation contract |
@@ -45,7 +45,7 @@ flowchart TB
 | Contracts / JSON protocol | `packages/contracts/` | Versioned protocol schema, request parsing, result sanitizers | `packages-no-apps` |
 | Data plane | `apps/api/src/platform/store.ts` + `apps/api/src/platform/store/`, `apps/api/src/contexts/*/repository/` | `MemoryStore`/`MongoStore` implementation split, one owning context per collection | data-ownership gate + `docs/audit/database-inventory.md` parity |
 | Problem bank / content | `content/problems/{algorithms,sql,system-design,design-patterns}/`, `content/game/`, `content/README.md` | 67 problem manifests, references/mutants, campaign manifest and topic verdicts; JSON/Markdown data only, never imported by runtime source | content certify, `content-no-runtime-import`, content data-only test in `tests/infra/folder-layout.test.mjs` |
-| Delivery / operations | `infra/docker/` (`compose.yaml`, `images.lock.json`, `app/`, `gateway/`, `mongo/`, `sandbox/`, `sql/`), `infra/scripts/{gates,certify,content,ops,local,lib}/`, `.github/workflows/ci.yml` | Docker Compose (gateway/web/dispatcher/mongo/sandbox/sql-worker), service-grouped scripts/Dockerfiles/Caddyfile/entrypoints; purpose-grouped gates/certification/content/ops/local scripts; CI jobs | `tests/infra/*`, compose static checks, folder-layout Docker-reference test |
+| Delivery / operations | `infra/docker/` (`compose.yaml`, `images.lock.json`, `app/`, `gateway/`, `mongo/`, `sandbox/`, `sql/`), `infra/scripts/{gates,certify,content,ops,local,lib}/`, `infra/release/` (`candidate-dossier.mjs`), `.github/workflows/ci.yml` | Docker Compose (gateway/web/dispatcher/mongo/sandbox/sql-worker), service-grouped scripts/Dockerfiles/Caddyfile/entrypoints; purpose-grouped gates/certification/content/ops/local scripts; release-candidate dossier generator; CI jobs | `tests/infra/*`, compose static checks, folder-layout Docker-reference test |
 | Verification | `tests/algorithm/`, `tests/api/`, `tests/contracts/`, `tests/e2e/`, `tests/infra/`, `tests/patterns/`, `tests/sql/`, `tests/sysdesign/` | Unit, contract, HTTP/Mongo, SQL, browser and structural gates | `npm test`, `npm run test:e2e`, `npm run test:mongo`, `npm run test:sql` |
 
 ## Judge-plane folder contract
@@ -111,8 +111,26 @@ apps/api/src/bootstrap/                 # startup concerns; no files at the root
 ├── content/campaign-catalog.ts, problem-seeder.ts
 └── judge/judge-runtime.ts              # one executor roster + drainable runtime
 
-apps/api/src/transport/                 # HTTP edge protocol; no files at the root except below
-├── api-context.ts                      # router, auth/CSRF/rate-limit, error correlation
+apps/api/src/transport/                 # HTTP edge protocol; layered into middleware/, controllers/, router/, openapi/
+├── api-context.ts                      # thin compatibility facade -> types.ts, middleware/auth-guard.ts, router/api-router.ts
+├── types.ts                            # ApiSession, ApiContext, ApiRouterDeps, HttpRequestState, HttpMiddleware contracts
+├── middleware/                         # composable single-responsibility middlewares (never import controllers/ or router/)
+│   ├── index.ts, compose.ts            # onion-style async middleware composer + barrel
+│   ├── telemetry.ts                    # inflight gauge, Prometheus counters/histograms, NDJSON access log, drain hook
+│   ├── error-handler.ts                # top-level sanitized 500 JSON boundary + error metrics
+│   ├── security-headers.ts             # OWASP headers + HSTS + X-Request-Id
+│   ├── session.ts                      # cookie session resolution, guest/dev-local fallback, session-create rate limit
+│   ├── auth-guard.ts                   # view permission + signed-in POST guard + public auth allowlist
+│   └── csrf-guard.ts                   # same-origin + X-CodeNavi-CSRF validation
+├── controllers/                        # non-context edge controllers
+│   ├── system-controller.ts            # /, /healthz|/system/health, /readyz|/system/ready (draining & ?strict=1), /metrics|/system/metrics (fail-closed)
+│   └── static-controller.ts            # /codenavi/src/*, /codenavi/assets/* (traversal guard), SPA index.html fallback
+├── router/                             # pipeline assembly
+│   ├── http-pipeline.ts                # composes edge middlewares -> system controller -> API router -> static controller -> 404
+│   └── api-router.ts                   # composes API middlewares (view -> OpenAPI -> /system/routes -> auth -> CSRF) -> context route handlers
+├── routes/                             # hierarchical domain-grouped API URL catalog (pure data/types, served at /codenavi/api/v1/system/routes)
+│   ├── index.ts, types.ts              # API_ROUTE_CATALOG barrel and ApiRouteGroup / ApiRouteEndpoint contracts
+│   └── system, identity, catalog, authoring, submission, judging, contest, leaderboard, game, audit (*.routes.ts)
 ├── openapi.ts                          # thin facade -> openapi/index.ts
 └── openapi/                            # contract builders and per-domain path modules
     ├── index.ts, helpers.ts, components.ts, system.ts
@@ -154,7 +172,8 @@ apps/api/src/contexts/<context>/
 
 The context root contains only `http.ts`; there are no legacy service/context root facades. Imports
 target the layered modules directly (`service/auth-service.ts`, `service/game-context.ts`, …).
-`identity/controller/cookie.ts` owns the session-cookie helper of the identity context.
+`identity/controller/` splits routes into `auth-controller.ts`, `oidc-controller.ts`, and
+`admin-user-controller.ts` behind `identity-controller.ts`, while `cookie.ts` owns the session-cookie helper.
 `tests/infra/folder-layout.test.mjs` pins the nine-context set, the single root file `http.ts`, and the
 required layer directories, while `tests/api/architecture-layers.test.ts` pins the facade and
 repository boundaries.
@@ -206,13 +225,24 @@ script path is checked to resolve.
 | Gates | `infra/scripts/gates/` | `check.mjs`, `boundaries.mjs`, `check-doc-links.mjs`, `test.mjs` |
 | Certification | `infra/scripts/certify/` | `certify-local-{algorithm,pattern,sql,judges}.mjs`, `merge-sql-evidence.mjs`, `golden-vectors.mjs`, `sysdesign-oracle.mjs` |
 | Content pipeline | `infra/scripts/content/` | `content-campaign.mjs`, `content-certify.mjs`, per-track catalog builders under `algorithms/`, `sql/`, `design-patterns/` and the design-pattern `packs/` |
-| Operations | `infra/scripts/ops/` | `backup.sh`, `restore.sh`, `restore-acceptance.mjs`, `seed-restore-fixture.mjs`, `ops-data.cjs`, `mongo-integration.mjs`, `benchmark-queue.mjs`, `capabilities.mjs` |
+| Operations | `infra/scripts/ops/` | `backup.sh`, `restore.sh`, `restore-acceptance.mjs`, `seed-restore-fixture.mjs`, `ops-data.cjs`, `mongo-integration.mjs`, `benchmark-queue.mjs`, `capabilities.mjs`, `reconcile-data.mjs` |
 | Local runtime | `infra/scripts/local/` | `prepare-local.mjs`, `compose.sh` |
 | Shared helpers | `infra/scripts/lib/` | `local-env.mjs`, `restore-fixture.mjs` |
 
 `content/` itself contains only JSON and Markdown data; authoring generators and pattern packs live in
 `infra/scripts/content/` and are wired through `npm run content:build:*` / `npm run content:campaign`.
 See [`infra/README.md`](../infra/README.md) for the day-to-day commands.
+
+### Release tooling (`infra/release/`, outside the script groups)
+
+`infra/release/` is a sibling of `infra/scripts/`, not a sixth script group.
+`tests/infra/folder-layout.test.mjs` pins the **exact** folder and file inventory of
+`infra/scripts/` (root entries and per-group file lists), so release tooling that must be added without
+editing that gate lives one level up. The only file there today is
+`infra/release/candidate-dossier.mjs`, the Phase 08 R1 release-candidate dossier generator: it reads
+git state read-only, hashes the lockfile, derives content counts from the catalogs, and refuses
+`releasable: true` unless every gate carries a verified evidence hash (`--evidence-root`) and every
+required approver signed after the newest gate run. It never reads `.env*` or a secret value.
 
 ## CI pipeline (`.github/workflows/ci.yml`)
 
@@ -240,6 +270,7 @@ evidence).
 | Content + golden evidence | `npm run content:certify`, `npm run test:sysdesign:golden`; authoring builders `npm run content:build:algorithms`, `content:build:sql`, `content:build:patterns` |
 | Local compose preparation | `infra/scripts/local/prepare-local.mjs`; runtime layout `infra/docker/compose.yaml` |
 | Backup / restore | `infra/scripts/ops/backup.sh`, `infra/scripts/ops/restore.sh`, `infra/scripts/ops/restore-acceptance.mjs` |
+| Release candidate dossier | `node infra/release/candidate-dossier.mjs` (`--gates`, `--evidence-root`, `--digests`, `--approvers`, `--feature-flags`, `--require-releasable`) |
 
 ## LeetCode architecture reference and scope
 

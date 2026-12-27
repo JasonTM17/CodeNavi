@@ -129,7 +129,7 @@ test('SQL certification keeps host-matching bind mounts, current content paths a
     assert.match(sql, /raw\.sourceTreeVerified !== true/);
     assert.match(sql, /raw\.sourceCommit !== commit/);
     assert.match(sql, /raw\.parallelism > 4/);
-    assert.match(sql, /raw\.checks\.length !== 20/);
+    assert.match(sql, /raw\.checks\.length !== 32/);
     assert.doesNotMatch(sql, /CODENAVI_SQL_SLOT_VOLUME|sqlVolume|_sql_slots|\/var\/lib\/codenavi-sql\/slots/);
 });
 
@@ -139,7 +139,7 @@ test('SQL certification catalog assumptions match all current manifests and both
         .filter((entry) => entry.isDirectory() && /^\d\d-/.test(entry.name))
         .map((entry) => entry.name)
         .sort();
-    assert.equal(entries.length, 20);
+    assert.equal(entries.length, 32);
     for (const id of entries) {
         const manifest = JSON.parse(readFileSync(join(catalogRoot, id, 'manifest.json'), 'utf8'));
         assert.ok(Array.isArray(manifest.testcases) && manifest.testcases.length > 0, id);
@@ -237,4 +237,19 @@ test('the aggregate local judge gate preserves current capability contracts and 
         pattern: 'node infra/scripts/certify/certify-local-pattern.mjs',
         judges: 'node infra/scripts/certify/certify-local-judges.mjs',
     });
+});
+
+test('algorithm certification forwards the full scan flag into the evidence container', () => {
+    assert.match(algorithm, /process\.argv\.includes\('--all'\)/, 'the wrapper must read --all');
+    const runArgs = algorithm.slice(algorithm.indexOf('const runArgs = ['));
+    assert.match(
+        runArgs,
+        /\.\.\.\(fullScan \? \['-e', 'CODENAVI_ALGORITHM_ALL=1'\] : \[\]\)/,
+        'the env must be conditional so the default run stays fast',
+    );
+    assert.ok(runArgs.includes('CODENAVI_ALGORITHM_ALL=1'), 'the full scan flag must reach the matrix container');
+    assert.ok(
+        runArgs.indexOf('CODENAVI_ALGORITHM_ALL=1') < runArgs.indexOf('sandboxImage,'),
+        'the forwarded env must precede the image argument',
+    );
 });
