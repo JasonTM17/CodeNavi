@@ -1,0 +1,1594 @@
+{
+  "auditId": "sysdesign-labs-tc72-73-v1",
+  "evidenceLabel": "measured-local-engine",
+  "hypothesisRule": {
+    "allowedOutcomes": [
+      "AC",
+      "WA"
+    ],
+    "minLengthUnit": "ký tự Unicode sau khi trim và gộp mọi chuỗi khoảng trắng liên tiếp thành 1 dấu cách",
+    "minStatementChars": 20,
+    "ruleTextVi": "Giả thuyết phải có ít nhất 20 ký tự (đã gộp khoảng trắng) và chọn rõ kết quả dự đoán AC hoặc WA trước khi simulator được gọi."
+  },
+  "officialEngineVersion": "codenavi-sysdesign/3",
+  "payloadSha256": "sha256:580f390e88131e76ba75750720a7239cc20f53b97954ea6c7f8235b3a62f1e9f",
+  "phase72": {
+    "abLocks": {
+      "executorMismatch": {
+        "comparable": false,
+        "locked": true,
+        "reason": "EXECUTOR_VERSION_MISMATCH",
+        "rowCount": 0
+      },
+      "executorVersion": "codenavi-sysdesign/3",
+      "firstViolatingTickA": null,
+      "firstViolatingTickB": 2,
+      "revisionMismatch": {
+        "comparable": false,
+        "locked": true,
+        "reason": "REVISION_MISMATCH",
+        "rowCount": 0
+      },
+      "rowCount": 8,
+      "seedMismatch": {
+        "comparable": false,
+        "locked": true,
+        "reason": "SEED_OR_INPUT_CHANGED",
+        "rowCount": 0
+      },
+      "unlockedComparable": true
+    },
+    "ceGuard": {
+      "chartModel": {
+        "loadPoints": [],
+        "queuePoints": [],
+        "reason": "SIMULATOR_VERDICT_CE",
+        "svg": null,
+        "syntheticDataCreated": false,
+        "visible": false
+      },
+      "engineVerdict": "CE",
+      "tickTableChartVisible": false,
+      "tickTableRowCount": 0
+    },
+    "conservationReference": {
+      "mismatch30": {
+        "absDelta": 5,
+        "conserved": false,
+        "delta": 5,
+        "dropped": 5,
+        "epsilon": 0,
+        "expectedQueueEnd": 25,
+        "formula": "queueEnd === queueStart + inflow - served - dropped",
+        "inflow": 100,
+        "queueEnd": 30,
+        "queueStart": 10,
+        "served": 80,
+        "unit": "same unit (requests when all terms converted to requests)"
+      },
+      "workedExample10_100_80_5": {
+        "absDelta": 0,
+        "conserved": true,
+        "delta": 0,
+        "dropped": 5,
+        "epsilon": 0,
+        "expectedQueueEnd": 25,
+        "formula": "queueEnd === queueStart + inflow - served - dropped",
+        "inflow": 100,
+        "queueEnd": 25,
+        "queueStart": 10,
+        "served": 80,
+        "unit": "same unit (requests when all terms converted to requests)"
+      }
+    },
+    "flowParameters": {
+      "derivationFormula": "queueInflowRps = legitDynamicRps × (1 − readRatio); servedQueueRps = workerPoolTierCapacityRps × replicas",
+      "engineDeclaredTickDuration": null,
+      "maxQueueDepth": 1000,
+      "queueInflowRps": 700,
+      "tickDurationAssumedByCaller": true,
+      "tickDurationSec": 1,
+      "workerCapacityRps": 500
+    },
+    "latencySampleOrigin": "audit_constructed_sample_vector_for_separation_gate_math_not_engine_per_request_trace (gồm 2 mẫu lỗi latencyMs=0 để chứng minh 0 ms của lỗi không lọt vào tập thành công)",
+    "percentChangeZeroBaseline": {
+      "display": "N/A (mốc 0)",
+      "displayText": "N/A (mốc 0)",
+      "percent": null,
+      "reason": "ZERO_BASELINE",
+      "unit": "percent",
+      "value": null
+    },
+    "runPublic": {
+      "monthlyCostUsd": 268,
+      "reasonCode": "QUEUE_BACKLOG_OVERFLOW",
+      "sloMet": false,
+      "stars": 0,
+      "summary": {
+        "availability": 0.8,
+        "cacheHitRate": 0,
+        "droppedRps": 1100,
+        "errorRate": 0.2,
+        "p50LatencyMs": 23.702,
+        "p95LatencyMs": 37.644,
+        "p99LatencyMs": 51.586,
+        "queueDepthPeak": 500,
+        "throughputRps": 1000
+      },
+      "verdict": "WA"
+    },
+    "source": {
+      "publicWaveIds": [
+        "wave-checkout-steady"
+      ],
+      "publicWaveUnmodified": true,
+      "slug": "06-order-outbox-reliability",
+      "topologyDerivationVi": "Xuất phát từ referenceSolutions.sysdesign_sim và đổi đúng 2 trường (message_queue.config.queueMaxDepth: 40000→1000, worker_pool.replicas: 2→1) để tạo tràn hàng đợi thật trên public wave gốc wave-checkout-steady; chạy purpose=run, hiddenWaves=[]."
+    },
+    "tickModel": {
+      "chartVisible": true,
+      "conservationSummary": {
+        "allEvaluatedConserved": true,
+        "conservedTicks": 8,
+        "evaluatedTicks": 8,
+        "formula": "queueEnd = queueStart + in - served - dropped",
+        "tickDurationAssumedByCaller": true,
+        "tickDurationSec": 1,
+        "unit": "requests"
+      },
+      "costNoteVi": "monthlyCostUsd là chi phí mức chạy theo USD/tháng của topology, không phải chi phí riêng từng tick.",
+      "costPanel": {
+        "costUnit": "USD/tháng",
+        "goldBudgetUsd": 310,
+        "hardBudgetUsd": 400,
+        "monthlyCostUsd": 268,
+        "silverBudgetUsd": 350,
+        "withinHardBudget": true
+      },
+      "costUnit": "USD/month (cấu hình chạy)",
+      "latencyDistribution": {
+        "errorCount": 5,
+        "errorP95Ms": 1500,
+        "errorSamplesExcludedFromSuccess": true,
+        "overallP95MsMixingErrorsForContrast": 1200,
+        "overallSampleCount": 25,
+        "percentileMethod": "nearest-rank: sorted[Math.ceil(0.95 * N) - 1]",
+        "successCount": 20,
+        "successMeanMsForContrast": 30.9,
+        "successP50Ms": 30,
+        "successP95Ms": 45,
+        "unit": "ms"
+      },
+      "peakUtilizationInTickRows": false,
+      "percentChangeZeroBaseline": {
+        "display": "N/A (mốc 0)",
+        "displayText": "N/A (mốc 0)",
+        "percent": null,
+        "reason": "ZERO_BASELINE",
+        "unit": "percent",
+        "value": null
+      },
+      "percentilePanel": {
+        "engineSummaryP50Ms": 23.702,
+        "engineSummaryP95Ms": 37.644,
+        "errorCount": 5,
+        "errorP95Ms": 1500,
+        "errorSamplesExcludedFromSuccess": true,
+        "meanOfP95sForbidden": true,
+        "overallSampleCount": 25,
+        "p95Method": "nearest-rank: sorted[Math.ceil(0.95 * N) - 1]",
+        "pooledWaveP95Ms": null,
+        "pooledWaveP95Status": "unavailable_from_percentiles",
+        "successCount": 20,
+        "successMeanMs": 30.9,
+        "successP95Ms": 45,
+        "unit": "ms",
+        "waveP95MsValues": [
+          37.644
+        ]
+      },
+      "queueSteps": [
+        {
+          "conserved": true,
+          "conversionFormula": "requests = RPS × tickDurationSec (tickDurationSec = 1 s/tick)",
+          "delta": 0,
+          "dropped": 0,
+          "epsilon": 0.000001,
+          "expectedQueueEnd": 200,
+          "inflow": 700,
+          "observedQueueEnd": 200,
+          "queueStart": 0,
+          "served": 500,
+          "tick": 0,
+          "unit": "requests",
+          "waveId": "wave-checkout-steady"
+        },
+        {
+          "conserved": true,
+          "conversionFormula": "requests = RPS × tickDurationSec (tickDurationSec = 1 s/tick)",
+          "delta": 0,
+          "dropped": 0,
+          "epsilon": 0.000001,
+          "expectedQueueEnd": 400,
+          "inflow": 700,
+          "observedQueueEnd": 400,
+          "queueStart": 200,
+          "served": 500,
+          "tick": 1,
+          "unit": "requests",
+          "waveId": "wave-checkout-steady"
+        },
+        {
+          "conserved": true,
+          "conversionFormula": "requests = RPS × tickDurationSec (tickDurationSec = 1 s/tick)",
+          "delta": 0,
+          "dropped": 100,
+          "epsilon": 0.000001,
+          "expectedQueueEnd": 500,
+          "inflow": 700,
+          "observedQueueEnd": 500,
+          "queueStart": 400,
+          "served": 500,
+          "tick": 2,
+          "unit": "requests",
+          "waveId": "wave-checkout-steady"
+        },
+        {
+          "conserved": true,
+          "conversionFormula": "requests = RPS × tickDurationSec (tickDurationSec = 1 s/tick)",
+          "delta": 0,
+          "dropped": 200,
+          "epsilon": 0.000001,
+          "expectedQueueEnd": 500,
+          "inflow": 700,
+          "observedQueueEnd": 500,
+          "queueStart": 500,
+          "served": 500,
+          "tick": 3,
+          "unit": "requests",
+          "waveId": "wave-checkout-steady"
+        },
+        {
+          "conserved": true,
+          "conversionFormula": "requests = RPS × tickDurationSec (tickDurationSec = 1 s/tick)",
+          "delta": 0,
+          "dropped": 200,
+          "epsilon": 0.000001,
+          "expectedQueueEnd": 500,
+          "inflow": 700,
+          "observedQueueEnd": 500,
+          "queueStart": 500,
+          "served": 500,
+          "tick": 4,
+          "unit": "requests",
+          "waveId": "wave-checkout-steady"
+        },
+        {
+          "conserved": true,
+          "conversionFormula": "requests = RPS × tickDurationSec (tickDurationSec = 1 s/tick)",
+          "delta": 0,
+          "dropped": 200,
+          "epsilon": 0.000001,
+          "expectedQueueEnd": 500,
+          "inflow": 700,
+          "observedQueueEnd": 500,
+          "queueStart": 500,
+          "served": 500,
+          "tick": 5,
+          "unit": "requests",
+          "waveId": "wave-checkout-steady"
+        },
+        {
+          "conserved": true,
+          "conversionFormula": "requests = RPS × tickDurationSec (tickDurationSec = 1 s/tick)",
+          "delta": 0,
+          "dropped": 200,
+          "epsilon": 0.000001,
+          "expectedQueueEnd": 500,
+          "inflow": 700,
+          "observedQueueEnd": 500,
+          "queueStart": 500,
+          "served": 500,
+          "tick": 6,
+          "unit": "requests",
+          "waveId": "wave-checkout-steady"
+        },
+        {
+          "conserved": true,
+          "conversionFormula": "requests = RPS × tickDurationSec (tickDurationSec = 1 s/tick)",
+          "delta": 0,
+          "dropped": 200,
+          "epsilon": 0.000001,
+          "expectedQueueEnd": 500,
+          "inflow": 700,
+          "observedQueueEnd": 500,
+          "queueStart": 500,
+          "served": 500,
+          "tick": 7,
+          "unit": "requests",
+          "waveId": "wave-checkout-steady"
+        }
+      ],
+      "reason": null,
+      "rows": [
+        {
+          "columnUnits": {
+            "deliveredRps": "RPS",
+            "droppedRps": "RPS",
+            "errorRate": "ratio [0,1]",
+            "inflowRps": "RPS",
+            "meanLatencyMs": "ms",
+            "monthlyCostUsd": "USD/month",
+            "p95LatencyMs": "ms",
+            "queueEnd": "requests (engine queueDepth tích lũy)"
+          },
+          "costUnit": "USD/month (cấu hình chạy)",
+          "deliveredRps": 1000,
+          "droppedRps": 0,
+          "errorRate": 0,
+          "inflowRps": 1000,
+          "meanLatencyMs": null,
+          "meanLatencyNoteVi": "Engine preview không xuất mẫu trung bình từng tick; không lấy p50 hoặc p95 thay mean.",
+          "meanLatencyStatus": "unavailable_without_raw_samples",
+          "monthlyCostUsd": 268,
+          "p95LatencyMs": 37.644,
+          "queueDepth": 200,
+          "queueEnd": 200,
+          "tick": 0
+        },
+        {
+          "columnUnits": {
+            "deliveredRps": "RPS",
+            "droppedRps": "RPS",
+            "errorRate": "ratio [0,1]",
+            "inflowRps": "RPS",
+            "meanLatencyMs": "ms",
+            "monthlyCostUsd": "USD/month",
+            "p95LatencyMs": "ms",
+            "queueEnd": "requests (engine queueDepth tích lũy)"
+          },
+          "costUnit": "USD/month (cấu hình chạy)",
+          "deliveredRps": 1000,
+          "droppedRps": 0,
+          "errorRate": 0,
+          "inflowRps": 1000,
+          "meanLatencyMs": null,
+          "meanLatencyNoteVi": "Engine preview không xuất mẫu trung bình từng tick; không lấy p50 hoặc p95 thay mean.",
+          "meanLatencyStatus": "unavailable_without_raw_samples",
+          "monthlyCostUsd": 268,
+          "p95LatencyMs": 37.644,
+          "queueDepth": 400,
+          "queueEnd": 400,
+          "tick": 1
+        },
+        {
+          "columnUnits": {
+            "deliveredRps": "RPS",
+            "droppedRps": "RPS",
+            "errorRate": "ratio [0,1]",
+            "inflowRps": "RPS",
+            "meanLatencyMs": "ms",
+            "monthlyCostUsd": "USD/month",
+            "p95LatencyMs": "ms",
+            "queueEnd": "requests (engine queueDepth tích lũy)"
+          },
+          "costUnit": "USD/month (cấu hình chạy)",
+          "deliveredRps": 900,
+          "droppedRps": 100,
+          "errorRate": 0.1,
+          "inflowRps": 1000,
+          "meanLatencyMs": null,
+          "meanLatencyNoteVi": "Engine preview không xuất mẫu trung bình từng tick; không lấy p50 hoặc p95 thay mean.",
+          "meanLatencyStatus": "unavailable_without_raw_samples",
+          "monthlyCostUsd": 268,
+          "p95LatencyMs": 37.644,
+          "queueDepth": 500,
+          "queueEnd": 500,
+          "tick": 2
+        },
+        {
+          "columnUnits": {
+            "deliveredRps": "RPS",
+            "droppedRps": "RPS",
+            "errorRate": "ratio [0,1]",
+            "inflowRps": "RPS",
+            "meanLatencyMs": "ms",
+            "monthlyCostUsd": "USD/month",
+            "p95LatencyMs": "ms",
+            "queueEnd": "requests (engine queueDepth tích lũy)"
+          },
+          "costUnit": "USD/month (cấu hình chạy)",
+          "deliveredRps": 800,
+          "droppedRps": 200,
+          "errorRate": 0.2,
+          "inflowRps": 1000,
+          "meanLatencyMs": null,
+          "meanLatencyNoteVi": "Engine preview không xuất mẫu trung bình từng tick; không lấy p50 hoặc p95 thay mean.",
+          "meanLatencyStatus": "unavailable_without_raw_samples",
+          "monthlyCostUsd": 268,
+          "p95LatencyMs": 37.644,
+          "queueDepth": 500,
+          "queueEnd": 500,
+          "tick": 3
+        },
+        {
+          "columnUnits": {
+            "deliveredRps": "RPS",
+            "droppedRps": "RPS",
+            "errorRate": "ratio [0,1]",
+            "inflowRps": "RPS",
+            "meanLatencyMs": "ms",
+            "monthlyCostUsd": "USD/month",
+            "p95LatencyMs": "ms",
+            "queueEnd": "requests (engine queueDepth tích lũy)"
+          },
+          "costUnit": "USD/month (cấu hình chạy)",
+          "deliveredRps": 800,
+          "droppedRps": 200,
+          "errorRate": 0.2,
+          "inflowRps": 1000,
+          "meanLatencyMs": null,
+          "meanLatencyNoteVi": "Engine preview không xuất mẫu trung bình từng tick; không lấy p50 hoặc p95 thay mean.",
+          "meanLatencyStatus": "unavailable_without_raw_samples",
+          "monthlyCostUsd": 268,
+          "p95LatencyMs": 37.644,
+          "queueDepth": 500,
+          "queueEnd": 500,
+          "tick": 4
+        },
+        {
+          "columnUnits": {
+            "deliveredRps": "RPS",
+            "droppedRps": "RPS",
+            "errorRate": "ratio [0,1]",
+            "inflowRps": "RPS",
+            "meanLatencyMs": "ms",
+            "monthlyCostUsd": "USD/month",
+            "p95LatencyMs": "ms",
+            "queueEnd": "requests (engine queueDepth tích lũy)"
+          },
+          "costUnit": "USD/month (cấu hình chạy)",
+          "deliveredRps": 800,
+          "droppedRps": 200,
+          "errorRate": 0.2,
+          "inflowRps": 1000,
+          "meanLatencyMs": null,
+          "meanLatencyNoteVi": "Engine preview không xuất mẫu trung bình từng tick; không lấy p50 hoặc p95 thay mean.",
+          "meanLatencyStatus": "unavailable_without_raw_samples",
+          "monthlyCostUsd": 268,
+          "p95LatencyMs": 37.644,
+          "queueDepth": 500,
+          "queueEnd": 500,
+          "tick": 5
+        },
+        {
+          "columnUnits": {
+            "deliveredRps": "RPS",
+            "droppedRps": "RPS",
+            "errorRate": "ratio [0,1]",
+            "inflowRps": "RPS",
+            "meanLatencyMs": "ms",
+            "monthlyCostUsd": "USD/month",
+            "p95LatencyMs": "ms",
+            "queueEnd": "requests (engine queueDepth tích lũy)"
+          },
+          "costUnit": "USD/month (cấu hình chạy)",
+          "deliveredRps": 800,
+          "droppedRps": 200,
+          "errorRate": 0.2,
+          "inflowRps": 1000,
+          "meanLatencyMs": null,
+          "meanLatencyNoteVi": "Engine preview không xuất mẫu trung bình từng tick; không lấy p50 hoặc p95 thay mean.",
+          "meanLatencyStatus": "unavailable_without_raw_samples",
+          "monthlyCostUsd": 268,
+          "p95LatencyMs": 37.644,
+          "queueDepth": 500,
+          "queueEnd": 500,
+          "tick": 6
+        },
+        {
+          "columnUnits": {
+            "deliveredRps": "RPS",
+            "droppedRps": "RPS",
+            "errorRate": "ratio [0,1]",
+            "inflowRps": "RPS",
+            "meanLatencyMs": "ms",
+            "monthlyCostUsd": "USD/month",
+            "p95LatencyMs": "ms",
+            "queueEnd": "requests (engine queueDepth tích lũy)"
+          },
+          "costUnit": "USD/month (cấu hình chạy)",
+          "deliveredRps": 800,
+          "droppedRps": 200,
+          "errorRate": 0.2,
+          "inflowRps": 1000,
+          "meanLatencyMs": null,
+          "meanLatencyNoteVi": "Engine preview không xuất mẫu trung bình từng tick; không lấy p50 hoặc p95 thay mean.",
+          "meanLatencyStatus": "unavailable_without_raw_samples",
+          "monthlyCostUsd": 268,
+          "p95LatencyMs": 37.644,
+          "queueDepth": 500,
+          "queueEnd": 500,
+          "tick": 7
+        }
+      ],
+      "starTiers": {
+        "budgets": {
+          "goldBudgetUsd": 310,
+          "hardBudgetUsd": 400,
+          "silverBudgetUsd": 350
+        },
+        "costUnit": "USD/tháng (cấu hình chạy)",
+        "engineStars": 0,
+        "monthlyCostUsd": 268,
+        "ruleSource": "judge-sysdesign simulator star assignment + spec.sla budgets",
+        "slaReference": [
+          {
+            "currentValue": 37.644,
+            "id": "maxP95Ms",
+            "labelVi": "p95 tối đa của public tick <= sla.maxP95Ms",
+            "met": true,
+            "thresholdValue": 120,
+            "unit": "ms"
+          },
+          {
+            "currentValue": 0.2,
+            "id": "maxErrorRate",
+            "labelVi": "errorRate tối đa của public tick <= sla.maxErrorRate",
+            "met": false,
+            "thresholdValue": 0.01,
+            "unit": "ratio"
+          }
+        ],
+        "sloMet": false,
+        "tiers": [
+          {
+            "achievedExactly": false,
+            "budgetField": "hardBudgetUsd",
+            "criteria": [
+              {
+                "comparator": "===",
+                "currentValue": "WA",
+                "id": "ac_slo_met",
+                "labelVi": "Đạt verdict AC và sloMet = true (mọi wave công khai đạt SLA, không lỗi fatal)",
+                "met": false,
+                "thresholdValue": "AC",
+                "unit": ""
+              },
+              {
+                "comparator": "<=",
+                "currentValue": 268,
+                "id": "cost_within_budget",
+                "labelVi": "Chi phí cấu hình <= hardBudgetUsd (400 USD/tháng)",
+                "met": true,
+                "thresholdValue": 400,
+                "unit": "USD/tháng"
+              }
+            ],
+            "label": "1★",
+            "star": 1,
+            "thresholdCostUsd": 400,
+            "thresholdMet": false
+          },
+          {
+            "achievedExactly": false,
+            "budgetField": "silverBudgetUsd",
+            "criteria": [
+              {
+                "comparator": "===",
+                "currentValue": "WA",
+                "id": "ac_slo_met",
+                "labelVi": "Đạt verdict AC và sloMet = true (mọi wave công khai đạt SLA, không lỗi fatal)",
+                "met": false,
+                "thresholdValue": "AC",
+                "unit": ""
+              },
+              {
+                "comparator": "<=",
+                "currentValue": 268,
+                "id": "cost_within_budget",
+                "labelVi": "Chi phí cấu hình <= silverBudgetUsd (350 USD/tháng)",
+                "met": true,
+                "thresholdValue": 350,
+                "unit": "USD/tháng"
+              }
+            ],
+            "label": "2★",
+            "star": 2,
+            "thresholdCostUsd": 350,
+            "thresholdMet": false
+          },
+          {
+            "achievedExactly": false,
+            "budgetField": "goldBudgetUsd",
+            "criteria": [
+              {
+                "comparator": "===",
+                "currentValue": "WA",
+                "id": "ac_slo_met",
+                "labelVi": "Đạt verdict AC và sloMet = true (mọi wave công khai đạt SLA, không lỗi fatal)",
+                "met": false,
+                "thresholdValue": "AC",
+                "unit": ""
+              },
+              {
+                "comparator": "<=",
+                "currentValue": 268,
+                "id": "cost_within_budget",
+                "labelVi": "Chi phí cấu hình <= goldBudgetUsd (310 USD/tháng)",
+                "met": true,
+                "thresholdValue": 310,
+                "unit": "USD/tháng"
+              }
+            ],
+            "label": "3★",
+            "star": 3,
+            "thresholdCostUsd": 310,
+            "thresholdMet": false
+          }
+        ],
+        "verdict": "WA"
+      },
+      "syntheticDataCreated": false,
+      "wavePercentiles": {
+        "combinedP95Ms": null,
+        "meanOfP95sForbidden": true,
+        "meanOfWaveP95MsForContrastOnly": 37.644,
+        "messageVi": "Chỉ có p95 của từng wave nên không thể suy ra p95 hợp nhất: trung bình cộng các p95 bị cấm. Cần mẫu độ trễ thô để tính lại.",
+        "p95LatencyMs": null,
+        "reason": "unavailable_from_percentiles",
+        "status": "unavailable_from_percentiles",
+        "unit": "ms",
+        "usedMeanOfP95s": false,
+        "waveP95Ms": [
+          37.644
+        ]
+      }
+    }
+  },
+  "phase73": {
+    "hypothesisScenarios": [
+      {
+        "engineProbe": {
+          "errorRate": 1,
+          "monthlyCostUsd": 290,
+          "p95LatencyMs": 345331.94,
+          "queueDepthPeak": 0,
+          "reasonCode": "CACHE_STAMPEDE_OVERLOAD",
+          "sloMet": false,
+          "stars": 0,
+          "summary": {
+            "availability": 0,
+            "cacheHitRate": 0.714,
+            "droppedRps": 7600,
+            "errorRate": 1,
+            "p50LatencyMs": 217431.221,
+            "p95LatencyMs": 345331.94,
+            "p99LatencyMs": 473232.659,
+            "queueDepthPeak": 0,
+            "throughputRps": 3800
+          },
+          "verdict": "WA"
+        },
+        "faultKind": null,
+        "faultTargetType": null,
+        "id": "cache_expiry",
+        "labelVi": "Cache hết hạn / stampede",
+        "mechanism": "cache_expiry_stampede",
+        "promptVi": "Dự đoán điều gì xảy ra trên public wave Midnight TTL Expiry khi cache hết hạn/flush mà thiếu cơ chế chống dồn (singleflight).",
+        "publicWaveCount": 1,
+        "publicWaveIds": [
+          "wave-midnight-ttl"
+        ],
+        "slug": "03-cache-stampede-midnight"
+      },
+      {
+        "engineProbe": {
+          "errorRate": 0.09,
+          "monthlyCostUsd": 453,
+          "p95LatencyMs": 38.278,
+          "queueDepthPeak": 0,
+          "reasonCode": "CONN_POOL_EXHAUSTED",
+          "sloMet": false,
+          "stars": 0,
+          "summary": {
+            "availability": 0.91,
+            "cacheHitRate": 0.86,
+            "droppedRps": 2024.96,
+            "errorRate": 0.09,
+            "p50LatencyMs": 24.101,
+            "p95LatencyMs": 38.278,
+            "p99LatencyMs": 52.455,
+            "queueDepthPeak": 0,
+            "throughputRps": 2546.88
+          },
+          "verdict": "WA"
+        },
+        "faultKind": null,
+        "faultTargetType": null,
+        "id": "conn_pool",
+        "labelVi": "Connection pool cạn",
+        "mechanism": "connection_pool_exhaustion",
+        "promptVi": "Dự đoán verdict trên public wave Scaled Fleet Steady khi topology khởi đầu mở quá nhiều kết nối DB vượt maxConnections.",
+        "publicWaveCount": 1,
+        "publicWaveIds": [
+          "wave-scaleout-steady"
+        ],
+        "slug": "05-connection-pool-apocalypse"
+      },
+      {
+        "engineProbe": {
+          "errorRate": 1,
+          "monthlyCostUsd": 195,
+          "p95LatencyMs": 65044.177,
+          "queueDepthPeak": 0,
+          "reasonCode": "RETRY_STORM_CASCADE",
+          "sloMet": false,
+          "stars": 0,
+          "summary": {
+            "availability": 0,
+            "cacheHitRate": 0.86,
+            "droppedRps": 25756.25,
+            "errorRate": 1,
+            "p50LatencyMs": 40953.741,
+            "p95LatencyMs": 65044.177,
+            "p99LatencyMs": 89134.613,
+            "queueDepthPeak": 0,
+            "throughputRps": 1243.75
+          },
+          "verdict": "WA"
+        },
+        "faultKind": null,
+        "faultTargetType": null,
+        "id": "retry_storm",
+        "labelVi": "Retry dồn (retry storm)",
+        "mechanism": "retry_storm_cascade",
+        "promptVi": "Dự đoán verdict trên public wave Pre-Sale Queue khi app_server dùng retryPolicy = immediate và lỗi downstream bị khuếch đại.",
+        "publicWaveCount": 1,
+        "publicWaveIds": [
+          "wave-sale-warmup"
+        ],
+        "slug": "04-flash-sale-tsunami"
+      },
+      {
+        "engineProbe": {
+          "errorRate": 0.323,
+          "monthlyCostUsd": 535,
+          "p95LatencyMs": 108034.025,
+          "queueDepthPeak": 0,
+          "reasonCode": "NODE_UNHEALTHY_OUTAGE",
+          "sloMet": false,
+          "stars": 0,
+          "summary": {
+            "availability": 0.677,
+            "cacheHitRate": 0.86,
+            "droppedRps": 3078.72,
+            "errorRate": 0.323,
+            "p50LatencyMs": 68021.423,
+            "p95LatencyMs": 108034.025,
+            "p99LatencyMs": 148046.627,
+            "queueDepthPeak": 0,
+            "throughputRps": 2400
+          },
+          "verdict": "WA"
+        },
+        "faultKind": "node_unhealthy",
+        "faultTargetType": "primary_db",
+        "id": "primary_failure",
+        "labelVi": "Primary lỗi (node_unhealthy)",
+        "mechanism": "node_unhealthy_primary",
+        "promptVi": "Dự đoán verdict trên public wave Friday Afternoon Traffic (bản clone công khai gắn fault node_unhealthy vào primary_db tại tick 1–4) khi primary_db chỉ có 1 bản sao.",
+        "publicWaveCount": 1,
+        "publicWaveIds": [
+          "wave-friday-normal"
+        ],
+        "slug": "07-friday-primary-failover"
+      },
+      {
+        "engineProbe": {
+          "errorRate": 1,
+          "monthlyCostUsd": 385,
+          "p95LatencyMs": 121532.436,
+          "queueDepthPeak": 0,
+          "reasonCode": "DEPLOY_ROLLOUT_DOWNTIME",
+          "sloMet": false,
+          "stars": 0,
+          "summary": {
+            "availability": 0,
+            "cacheHitRate": 0.86,
+            "droppedRps": 5400,
+            "errorRate": 1,
+            "p50LatencyMs": 76520.422,
+            "p95LatencyMs": 121532.436,
+            "p99LatencyMs": 166544.449,
+            "queueDepthPeak": 0,
+            "throughputRps": 1800
+          },
+          "verdict": "WA"
+        },
+        "faultKind": "deploy_rollout",
+        "faultTargetType": "app_server",
+        "id": "deploy_rollout",
+        "labelVi": "Triển khai cuốn chiếu (deploy_rollout)",
+        "mechanism": "deploy_rollout_drain",
+        "promptVi": "Dự đoán verdict trên public wave Normal Day Traffic (bản clone công khai gắn fault deploy_rollout app_server tại tick 2–4) khi cụm app chỉ có 1 replica.",
+        "publicWaveCount": 1,
+        "publicWaveIds": [
+          "wave-rollout-base"
+        ],
+        "slug": "17-rolling-deploy-zero-downtime"
+      }
+    ],
+    "recoveryAndChart": {
+      "baselineTimelineForCheck": [
+        {
+          "deliveredRps": 1000,
+          "queueDepth": 0,
+          "rps": 1000,
+          "tick": 0
+        },
+        {
+          "deliveredRps": 1000,
+          "queueDepth": 0,
+          "rps": 1000,
+          "tick": 1
+        },
+        {
+          "deliveredRps": 1000,
+          "queueDepth": 200,
+          "rps": 1000,
+          "tick": 2
+        },
+        {
+          "deliveredRps": 1000,
+          "queueDepth": 400,
+          "rps": 1000,
+          "tick": 3
+        },
+        {
+          "deliveredRps": 1000,
+          "queueDepth": 600,
+          "rps": 1000,
+          "tick": 4
+        },
+        {
+          "deliveredRps": 1000,
+          "queueDepth": 800,
+          "rps": 1000,
+          "tick": 5
+        },
+        {
+          "deliveredRps": 1000,
+          "queueDepth": 500,
+          "rps": 1000,
+          "tick": 6
+        },
+        {
+          "deliveredRps": 1000,
+          "queueDepth": 200,
+          "rps": 1000,
+          "tick": 7
+        },
+        {
+          "deliveredRps": 1000,
+          "queueDepth": 0,
+          "rps": 1000,
+          "tick": 8
+        },
+        {
+          "deliveredRps": 1000,
+          "queueDepth": 0,
+          "rps": 1000,
+          "tick": 9
+        },
+        {
+          "deliveredRps": 1000,
+          "queueDepth": 0,
+          "rps": 1000,
+          "tick": 10
+        },
+        {
+          "deliveredRps": 1000,
+          "queueDepth": 0,
+          "rps": 1000,
+          "tick": 11
+        }
+      ],
+      "chartModel": {
+        "descText": "Đồ thị tải vào và hàng đợi trên 12 tick công khai: đỉnh tải 1000 RPS tại tick 0, đỉnh hàng đợi 800 đơn vị tại tick 5. Tồn rút về 0 tại tick 8, rút tồn sau khi hết sự cố mất 3 tick (mục tiêu <= 2 tick).",
+        "height": 290,
+        "loadPoints": [
+          {
+            "index": 0,
+            "tick": 0,
+            "value": 1000,
+            "x": 58,
+            "y": 26
+          },
+          {
+            "index": 1,
+            "tick": 1,
+            "value": 1000,
+            "x": 116,
+            "y": 26
+          },
+          {
+            "index": 2,
+            "tick": 2,
+            "value": 1000,
+            "x": 174,
+            "y": 26
+          },
+          {
+            "index": 3,
+            "tick": 3,
+            "value": 1000,
+            "x": 232,
+            "y": 26
+          },
+          {
+            "index": 4,
+            "tick": 4,
+            "value": 1000,
+            "x": 290,
+            "y": 26
+          },
+          {
+            "index": 5,
+            "tick": 5,
+            "value": 1000,
+            "x": 348,
+            "y": 26
+          },
+          {
+            "index": 6,
+            "tick": 6,
+            "value": 1000,
+            "x": 406,
+            "y": 26
+          },
+          {
+            "index": 7,
+            "tick": 7,
+            "value": 1000,
+            "x": 464,
+            "y": 26
+          },
+          {
+            "index": 8,
+            "tick": 8,
+            "value": 1000,
+            "x": 522,
+            "y": 26
+          },
+          {
+            "index": 9,
+            "tick": 9,
+            "value": 1000,
+            "x": 580,
+            "y": 26
+          },
+          {
+            "index": 10,
+            "tick": 10,
+            "value": 1000,
+            "x": 638,
+            "y": 26
+          },
+          {
+            "index": 11,
+            "tick": 11,
+            "value": 1000,
+            "x": 696,
+            "y": 26
+          }
+        ],
+        "peakLoadRps": 1000,
+        "peakLoadTick": 0,
+        "peakQueueDepth": 800,
+        "peakQueueTick": 5,
+        "queuePoints": [
+          {
+            "index": 0,
+            "tick": 0,
+            "value": 0,
+            "x": 58,
+            "y": 242
+          },
+          {
+            "index": 1,
+            "tick": 1,
+            "value": 0,
+            "x": 116,
+            "y": 242
+          },
+          {
+            "index": 2,
+            "tick": 2,
+            "value": 200,
+            "x": 174,
+            "y": 188
+          },
+          {
+            "index": 3,
+            "tick": 3,
+            "value": 400,
+            "x": 232,
+            "y": 134
+          },
+          {
+            "index": 4,
+            "tick": 4,
+            "value": 600,
+            "x": 290,
+            "y": 80
+          },
+          {
+            "index": 5,
+            "tick": 5,
+            "value": 800,
+            "x": 348,
+            "y": 26
+          },
+          {
+            "index": 6,
+            "tick": 6,
+            "value": 500,
+            "x": 406,
+            "y": 107
+          },
+          {
+            "index": 7,
+            "tick": 7,
+            "value": 200,
+            "x": 464,
+            "y": 188
+          },
+          {
+            "index": 8,
+            "tick": 8,
+            "value": 0,
+            "x": 522,
+            "y": 242
+          },
+          {
+            "index": 9,
+            "tick": 9,
+            "value": 0,
+            "x": 580,
+            "y": 242
+          },
+          {
+            "index": 10,
+            "tick": 10,
+            "value": 0,
+            "x": 638,
+            "y": 242
+          },
+          {
+            "index": 11,
+            "tick": 11,
+            "value": 0,
+            "x": 696,
+            "y": 242
+          }
+        ],
+        "reason": null,
+        "recoveryClearedTick": 8,
+        "recoveryDrainTicksAfterFaultEnd": 3,
+        "seriesMeta": {
+          "load": {
+            "axis": "left",
+            "key": "rps",
+            "scaleMax": 1000,
+            "unit": "RPS"
+          },
+          "queue": {
+            "axis": "right",
+            "key": "queueDepth",
+            "scaleMax": 800,
+            "unit": "engine queue units"
+          }
+        },
+        "svg": "<svg id=\"load-queue-chart\" data-testid=\"load-queue-chart\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 760 290\" width=\"760\" height=\"290\" role=\"img\" aria-labelledby=\"load-queue-chart-title load-queue-chart-desc\" tabindex=\"0\"><title id=\"load-queue-chart-title\">Đồ thị tải (RPS) và tồn hàng đợi theo tick — public preview</title><desc id=\"load-queue-chart-desc\">Đồ thị tải vào và hàng đợi trên 12 tick công khai: đỉnh tải 1000 RPS tại tick 0, đỉnh hàng đợi 800 đơn vị tại tick 5. Tồn rút về 0 tại tick 8, rút tồn sau khi hết sự cố mất 3 tick (mục tiêu &lt;= 2 tick).</desc><line class=\"grid-line\" x1=\"58\" y1=\"242\" x2=\"696\" y2=\"242\" stroke=\"#e2e8f0\" stroke-width=\"1\"/><line class=\"grid-line\" x1=\"58\" y1=\"134\" x2=\"696\" y2=\"134\" stroke=\"#e2e8f0\" stroke-width=\"1\"/><line class=\"grid-line\" x1=\"58\" y1=\"26\" x2=\"696\" y2=\"26\" stroke=\"#e2e8f0\" stroke-width=\"1\"/><line class=\"axis axis-x\" x1=\"58\" y1=\"242\" x2=\"696\" y2=\"242\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><line class=\"axis axis-y axis-y-load\" x1=\"58\" y1=\"26\" x2=\"58\" y2=\"242\" stroke=\"#2563eb\" stroke-width=\"1.5\"/><line class=\"axis axis-y axis-y-queue\" x1=\"696\" y1=\"26\" x2=\"696\" y2=\"242\" stroke=\"#d97706\" stroke-width=\"1.5\"/><text class=\"axis-tick-label load-tick-label\" x=\"50\" y=\"246\" text-anchor=\"end\" font-size=\"10\" fill=\"#1d4ed8\">0</text><text class=\"axis-tick-label queue-tick-label\" x=\"704\" y=\"246\" text-anchor=\"start\" font-size=\"10\" fill=\"#b45309\">0</text><text class=\"axis-tick-label load-tick-label\" x=\"50\" y=\"138\" text-anchor=\"end\" font-size=\"10\" fill=\"#1d4ed8\">500</text><text class=\"axis-tick-label queue-tick-label\" x=\"704\" y=\"138\" text-anchor=\"start\" font-size=\"10\" fill=\"#b45309\">400</text><text class=\"axis-tick-label load-tick-label\" x=\"50\" y=\"30\" text-anchor=\"end\" font-size=\"10\" fill=\"#1d4ed8\">1000</text><text class=\"axis-tick-label queue-tick-label\" x=\"704\" y=\"30\" text-anchor=\"start\" font-size=\"10\" fill=\"#b45309\">800</text><text class=\"x-tick-label\" x=\"58\" y=\"258\" text-anchor=\"middle\" font-size=\"10\" fill=\"#334155\">0</text><text class=\"x-tick-label\" x=\"116\" y=\"258\" text-anchor=\"middle\" font-size=\"10\" fill=\"#334155\">1</text><text class=\"x-tick-label\" x=\"174\" y=\"258\" text-anchor=\"middle\" font-size=\"10\" fill=\"#334155\">2</text><text class=\"x-tick-label\" x=\"232\" y=\"258\" text-anchor=\"middle\" font-size=\"10\" fill=\"#334155\">3</text><text class=\"x-tick-label\" x=\"290\" y=\"258\" text-anchor=\"middle\" font-size=\"10\" fill=\"#334155\">4</text><text class=\"x-tick-label\" x=\"348\" y=\"258\" text-anchor=\"middle\" font-size=\"10\" fill=\"#334155\">5</text><text class=\"x-tick-label\" x=\"406\" y=\"258\" text-anchor=\"middle\" font-size=\"10\" fill=\"#334155\">6</text><text class=\"x-tick-label\" x=\"464\" y=\"258\" text-anchor=\"middle\" font-size=\"10\" fill=\"#334155\">7</text><text class=\"x-tick-label\" x=\"522\" y=\"258\" text-anchor=\"middle\" font-size=\"10\" fill=\"#334155\">8</text><text class=\"x-tick-label\" x=\"580\" y=\"258\" text-anchor=\"middle\" font-size=\"10\" fill=\"#334155\">9</text><text class=\"x-tick-label\" x=\"638\" y=\"258\" text-anchor=\"middle\" font-size=\"10\" fill=\"#334155\">10</text><text class=\"x-tick-label\" x=\"696\" y=\"258\" text-anchor=\"middle\" font-size=\"10\" fill=\"#334155\">11</text><text class=\"axis-title\" x=\"377\" y=\"284\" text-anchor=\"middle\" font-size=\"11\" fill=\"#0f172a\">Tick (trục hoành)</text><text class=\"axis-title\" x=\"58\" y=\"16\" text-anchor=\"start\" font-size=\"11\" fill=\"#1d4ed8\">Tải RPS (trái)</text><text class=\"axis-title\" x=\"696\" y=\"16\" text-anchor=\"end\" font-size=\"11\" fill=\"#b45309\">Tồn queue (phải)</text><polyline data-series=\"load\" class=\"series series-load\" fill=\"none\" stroke=\"#2563eb\" stroke-width=\"2.5\" points=\"58,26 116,26 174,26 232,26 290,26 348,26 406,26 464,26 522,26 580,26 638,26 696,26\"/><polyline data-series=\"queue\" class=\"series series-queue\" fill=\"none\" stroke=\"#d97706\" stroke-width=\"2.5\" points=\"58,242 116,242 174,188 232,134 290,80 348,26 406,107 464,188 522,242 580,242 638,242 696,242\"/><circle data-series=\"load\" data-tick=\"0\" data-value=\"1000\" cx=\"58\" cy=\"26\" r=\"3.6\" fill=\"#2563eb\"/><circle data-series=\"load\" data-tick=\"1\" data-value=\"1000\" cx=\"116\" cy=\"26\" r=\"3.6\" fill=\"#2563eb\"/><circle data-series=\"load\" data-tick=\"2\" data-value=\"1000\" cx=\"174\" cy=\"26\" r=\"3.6\" fill=\"#2563eb\"/><circle data-series=\"load\" data-tick=\"3\" data-value=\"1000\" cx=\"232\" cy=\"26\" r=\"3.6\" fill=\"#2563eb\"/><circle data-series=\"load\" data-tick=\"4\" data-value=\"1000\" cx=\"290\" cy=\"26\" r=\"3.6\" fill=\"#2563eb\"/><circle data-series=\"load\" data-tick=\"5\" data-value=\"1000\" cx=\"348\" cy=\"26\" r=\"3.6\" fill=\"#2563eb\"/><circle data-series=\"load\" data-tick=\"6\" data-value=\"1000\" cx=\"406\" cy=\"26\" r=\"3.6\" fill=\"#2563eb\"/><circle data-series=\"load\" data-tick=\"7\" data-value=\"1000\" cx=\"464\" cy=\"26\" r=\"3.6\" fill=\"#2563eb\"/><circle data-series=\"load\" data-tick=\"8\" data-value=\"1000\" cx=\"522\" cy=\"26\" r=\"3.6\" fill=\"#2563eb\"/><circle data-series=\"load\" data-tick=\"9\" data-value=\"1000\" cx=\"580\" cy=\"26\" r=\"3.6\" fill=\"#2563eb\"/><circle data-series=\"load\" data-tick=\"10\" data-value=\"1000\" cx=\"638\" cy=\"26\" r=\"3.6\" fill=\"#2563eb\"/><circle data-series=\"load\" data-tick=\"11\" data-value=\"1000\" cx=\"696\" cy=\"26\" r=\"3.6\" fill=\"#2563eb\"/><circle data-series=\"queue\" data-tick=\"0\" data-value=\"0\" cx=\"58\" cy=\"242\" r=\"3.6\" fill=\"#d97706\"/><circle data-series=\"queue\" data-tick=\"1\" data-value=\"0\" cx=\"116\" cy=\"242\" r=\"3.6\" fill=\"#d97706\"/><circle data-series=\"queue\" data-tick=\"2\" data-value=\"200\" cx=\"174\" cy=\"188\" r=\"3.6\" fill=\"#d97706\"/><circle data-series=\"queue\" data-tick=\"3\" data-value=\"400\" cx=\"232\" cy=\"134\" r=\"3.6\" fill=\"#d97706\"/><circle data-series=\"queue\" data-tick=\"4\" data-value=\"600\" cx=\"290\" cy=\"80\" r=\"3.6\" fill=\"#d97706\"/><circle data-series=\"queue\" data-tick=\"5\" data-value=\"800\" cx=\"348\" cy=\"26\" r=\"3.6\" fill=\"#d97706\"/><circle data-series=\"queue\" data-tick=\"6\" data-value=\"500\" cx=\"406\" cy=\"107\" r=\"3.6\" fill=\"#d97706\"/><circle data-series=\"queue\" data-tick=\"7\" data-value=\"200\" cx=\"464\" cy=\"188\" r=\"3.6\" fill=\"#d97706\"/><circle data-series=\"queue\" data-tick=\"8\" data-value=\"0\" cx=\"522\" cy=\"242\" r=\"3.6\" fill=\"#d97706\"/><circle data-series=\"queue\" data-tick=\"9\" data-value=\"0\" cx=\"580\" cy=\"242\" r=\"3.6\" fill=\"#d97706\"/><circle data-series=\"queue\" data-tick=\"10\" data-value=\"0\" cx=\"638\" cy=\"242\" r=\"3.6\" fill=\"#d97706\"/><circle data-series=\"queue\" data-tick=\"11\" data-value=\"0\" cx=\"696\" cy=\"242\" r=\"3.6\" fill=\"#d97706\"/><g class=\"legend\" transform=\"translate(178, 4)\"><rect x=\"0\" y=\"-9\" width=\"14\" height=\"4\" fill=\"#2563eb\"/><text data-legend-series=\"load\" x=\"20\" y=\"-4\" font-size=\"11\" fill=\"#1e293b\">Tải vào (RPS, trục trái)</text><rect x=\"190\" y=\"-9\" width=\"14\" height=\"4\" fill=\"#d97706\"/><text data-legend-series=\"queue\" x=\"210\" y=\"-4\" font-size=\"11\" fill=\"#1e293b\">Tồn hàng đợi (đơn vị queue, trục phải)</text></g></svg>",
+        "syntheticDataCreated": false,
+        "textSummary": "Đồ thị tải vào và hàng đợi trên 12 tick công khai: đỉnh tải 1000 RPS tại tick 0, đỉnh hàng đợi 800 đơn vị tại tick 5. Tồn rút về 0 tại tick 8, rút tồn sau khi hết sự cố mất 3 tick (mục tiêu <= 2 tick). Số liệu từng tick: T0: tải 1000 RPS, tồn 0; T1: tải 1000 RPS, tồn 0; T2: tải 1000 RPS, tồn 200; T3: tải 1000 RPS, tồn 400; T4: tải 1000 RPS, tồn 600; T5: tải 1000 RPS, tồn 800; T6: tải 1000 RPS, tồn 500; T7: tải 1000 RPS, tồn 200; T8: tải 1000 RPS, tồn 0; T9: tải 1000 RPS, tồn 0; T10: tải 1000 RPS, tồn 0; T11: tải 1000 RPS, tồn 0. Trục tung trái đo tải bằng RPS (thang 0–1000), trục tung phải đo tồn hàng đợi theo đơn vị queue (thang 0–800), hai thang không trộn lẫn.",
+        "visible": true,
+        "width": 760
+      },
+      "endTickSensitivity": {
+        "behaviorChanged": true,
+        "configField": "FaultInjection.endTick",
+        "faultStartTick": 2,
+        "longWindow": {
+          "endTick": 5,
+          "overloadTickCount": 6,
+          "peakQueueDepth": 800
+        },
+        "schemaReadBy": "packages/judge-sysdesign/src/simulation-primitives.ts collectActiveFaults (tick >= start && tick <= end)",
+        "shortWindow": {
+          "endTick": 3,
+          "overloadTickCount": 3,
+          "peakQueueDepth": 400
+        }
+      },
+      "faultScenario": {
+        "fault": {
+          "endTick": 5,
+          "kind": "node_unhealthy",
+          "startTick": 2,
+          "targetType": "worker_pool"
+        },
+        "publicWaveDurationTicks": 12,
+        "publicWaveId": "wave-checkout-steady",
+        "purpose": "run",
+        "queueMaxDepth": 5000,
+        "slug": "06-order-outbox-reliability"
+      },
+      "haTimelineForCheck": [
+        {
+          "queueDepth": 0,
+          "rps": 1000,
+          "tick": 0
+        },
+        {
+          "queueDepth": 0,
+          "rps": 1000,
+          "tick": 1
+        },
+        {
+          "queueDepth": 0,
+          "rps": 1000,
+          "tick": 2
+        },
+        {
+          "queueDepth": 0,
+          "rps": 1000,
+          "tick": 3
+        },
+        {
+          "queueDepth": 0,
+          "rps": 1000,
+          "tick": 4
+        },
+        {
+          "queueDepth": 0,
+          "rps": 1000,
+          "tick": 5
+        },
+        {
+          "queueDepth": 0,
+          "rps": 1000,
+          "tick": 6
+        },
+        {
+          "queueDepth": 0,
+          "rps": 1000,
+          "tick": 7
+        },
+        {
+          "queueDepth": 0,
+          "rps": 1000,
+          "tick": 8
+        },
+        {
+          "queueDepth": 0,
+          "rps": 1000,
+          "tick": 9
+        },
+        {
+          "queueDepth": 0,
+          "rps": 1000,
+          "tick": 10
+        },
+        {
+          "queueDepth": 0,
+          "rps": 1000,
+          "tick": 11
+        }
+      ],
+      "recoveryBaseline": {
+        "capacityRecoveryTick": 6,
+        "degradationWindowTicks": 6,
+        "detectionDelayTicks": 0,
+        "detectionTick": 2,
+        "drainTicksAfterCapacityRecovery": 2,
+        "drainTicksAfterFaultEnd": 3,
+        "faultEndTick": 5,
+        "faultStartTick": 2,
+        "hadDegradation": true,
+        "peakQueueDepth": 800,
+        "peakQueueTick": 5,
+        "queueClearedTick": 8,
+        "replicaCountBaseline": 2,
+        "replicaCountHa": 3,
+        "rtoMeasuredTicks": 3,
+        "rtoMet": false,
+        "rtoObjectiveTicks": 2,
+        "rtoSecondsIfTickDurationSec": 3,
+        "rtoUnit": "tick",
+        "summaryVi": "Mốc sự cố tick 2–5: phát hiện overload tại tick 2 (trễ 0 tick); tồn hàng đợi đỉnh 800 đơn vị tại tick 5; mốc công suất phục hồi sau sự cố tick 6; tồn về 0 hoàn toàn tại tick 8; khoảng rút tồn sau khi hết sự cố = 3 tick (mục tiêu <= 2 tick → CHƯA ĐẠT). Giả định quy đổi giây: 1 tick = 1 s (engine không khai tickDurationSec).",
+        "tickDurationDeclaredByEngine": false,
+        "tickDurationSecAssumed": 1,
+        "topologyDiffForHa": {
+          "changedFieldCount": 1,
+          "changedPaths": [
+            "nodes[4].replicas"
+          ]
+        }
+      },
+      "recoveryHa": {
+        "capacityRecoveryTick": 6,
+        "degradationWindowTicks": 0,
+        "detectionDelayTicks": null,
+        "detectionTick": null,
+        "drainTicksAfterCapacityRecovery": 0,
+        "drainTicksAfterFaultEnd": 0,
+        "faultEndTick": 5,
+        "faultStartTick": 2,
+        "hadDegradation": false,
+        "peakQueueDepth": 0,
+        "peakQueueTick": 0,
+        "queueClearedTick": 6,
+        "rtoMeasuredTicks": 0,
+        "rtoMet": true,
+        "rtoObjectiveTicks": 2,
+        "rtoSecondsIfTickDurationSec": 0,
+        "rtoUnit": "tick",
+        "summaryVi": "Mốc sự cố tick 2–5: không có mốc overload nào được phát hiện trong cửa sổ quan sát; tồn hàng đợi đỉnh 0 đơn vị tại tick 0; mốc công suất phục hồi sau sự cố tick 6; không tích lũy tồn hàng đợi trong suốt kịch bản; khoảng rút tồn sau khi hết sự cố = 0 tick (mục tiêu <= 2 tick → ĐẠT). Giả định quy đổi giây: 1 tick = 1 s (engine không khai tickDurationSec).",
+        "tickDurationDeclaredByEngine": false,
+        "tickDurationSecAssumed": 1
+      },
+      "redundancyCostModel": {
+        "availabilityTarget": 0.99,
+        "costChangePercent": {
+          "display": "+8.532%",
+          "displayText": "+8.532%",
+          "percent": 8.532,
+          "reason": null,
+          "unit": "percent",
+          "value": 8.532
+        },
+        "costUnit": "USD/tháng",
+        "extraMonthlyCostUsd": 25,
+        "recoveryObjectiveDrainTicks": 2,
+        "rows": [
+          {
+            "availability": 1,
+            "availabilityTarget": 0.99,
+            "costChangeDisplay": "mốc đối chứng (0%)",
+            "costChangePercentVsBaseline": 0,
+            "costDeltaUsd": 0,
+            "costUnit": "USD/tháng",
+            "detectionTick": 2,
+            "id": "baseline",
+            "labelVi": "Đối chứng tối thiểu (3★ engine, không thêm replica)",
+            "meetsAvailabilityTarget": true,
+            "monthlyCostUsd": 293,
+            "peakQueueDepth": 800,
+            "queueClearedTick": 8,
+            "reasonCode": "SLO_AND_BUDGET_MET",
+            "rtoMeasuredDrainTicks": 3,
+            "rtoMet": false,
+            "rtoObjectiveDrainTicks": 2,
+            "rtoUnit": "tick (rút hết tồn sau khi hết fault window)",
+            "stars": 3,
+            "status": "gap",
+            "verdict": "AC"
+          },
+          {
+            "availability": 1,
+            "availabilityTarget": 0.99,
+            "costChangeDisplay": "+8.532%",
+            "costChangePercentVsBaseline": 8.532,
+            "costDeltaUsd": 25,
+            "costUnit": "USD/tháng",
+            "detectionTick": null,
+            "id": "ha_redundant",
+            "labelVi": "Thêm dự phòng (HA replica tăng công suất, 2★ engine)",
+            "meetsAvailabilityTarget": true,
+            "monthlyCostUsd": 318,
+            "peakQueueDepth": 0,
+            "queueClearedTick": 6,
+            "reasonCode": "SLO_AND_BUDGET_MET",
+            "rtoMeasuredDrainTicks": 0,
+            "rtoMet": true,
+            "rtoObjectiveDrainTicks": 2,
+            "rtoUnit": "tick (rút hết tồn sau khi hết fault window)",
+            "stars": 2,
+            "status": "pass",
+            "verdict": "AC"
+          }
+        ],
+        "timeUnitNote": "Mục tiêu RTO đo bằng số tick rút hết tồn sau khi kết thúc fault window (1 s/tick chỉ là giả định quy đổi, engine không khai tickDurationSec).",
+        "tradeoffNoteVi": "Thêm dự phòng tốn thêm 25 USD/tháng (từ 293 lên 318 USD/tháng, +8.532%) và đổi hạng sao engine từ 3★ xuống 2★ do ngưỡng goldBudgetUsd, nhưng rút tồn sau sự cố từ 3 tick xuống 0 tick (mục tiêu <= 2 tick). Cả hai đều không có bằng chứng mất dữ liệu đã xác nhận — đây là chênh lệch phục hồi/tồn hàng đợi, không phải mất dữ liệu."
+      }
+    },
+    "resilienceModel": {
+      "experiments": [
+        {
+          "afterValue": 2000,
+          "beforeValue": 1000,
+          "behaviorChanged": true,
+          "changedFieldCount": 1,
+          "changedPaths": [
+            "nodes[3].config.queueMaxDepth"
+          ],
+          "configKey": "queueMaxDepth",
+          "configPath": "message_queue.config.queueMaxDepth",
+          "contextLabel": "06-order-outbox-reliability / public wave wave-checkout-steady",
+          "groupVi": "queue (dung lượng hàng đợi)",
+          "hiddenWaveCountUsed": 0,
+          "id": "queue",
+          "metricAfter": 1500,
+          "metricBefore": 500,
+          "metricKey": "summary.queueDepthPeak",
+          "metricLabel": "queueDepthPeak (đơn vị tồn đỉnh public)",
+          "metricUnit": "requests (queue units)",
+          "monthlyCostUsdAfter": 268,
+          "monthlyCostUsdBefore": 268,
+          "noteVi": "Tăng queueMaxDepth từ 1000 lên 2000 (giữ nguyên worker_pool=1 replica) làm đỉnh tồn hàng đợi public tăng 500 → 1500 và giảm rơi tràn sớm trong khi chi phí tháng không đổi — chứng minh engine đọc queueMaxDepth.",
+          "publicWaveIds": [
+            "wave-checkout-steady"
+          ],
+          "publicWaveOnly": true,
+          "reasonCodeAfter": "QUEUE_BACKLOG_OVERFLOW",
+          "reasonCodeBefore": "QUEUE_BACKLOG_OVERFLOW",
+          "schemaContainer": "NodeConfig",
+          "schemaValidated": true,
+          "singleFieldTopologyDiff": true,
+          "validatorName": "validateTopologySource (contract.ts)",
+          "verdictAfter": "WA",
+          "verdictBefore": "WA"
+        },
+        {
+          "afterValue": "exponential_backoff",
+          "beforeValue": "immediate",
+          "behaviorChanged": true,
+          "changedFieldCount": 1,
+          "changedPaths": [
+            "nodes[1].config.retryPolicy"
+          ],
+          "configKey": "retryPolicy",
+          "configPath": "app_server.config.retryPolicy",
+          "contextLabel": "04-flash-sale-tsunami / public wave wave-sale-warmup",
+          "groupVi": "giới hạn gọi lại — chính sách retry",
+          "hiddenWaveCountUsed": 0,
+          "id": "retry_policy",
+          "metricAfter": 0.03,
+          "metricBefore": 1,
+          "metricKey": "summary.errorRate",
+          "metricLabel": "errorRate (tỉ lệ lỗi public summary)",
+          "metricUnit": "ratio [0,1]",
+          "monthlyCostUsdAfter": 190,
+          "monthlyCostUsdBefore": 190,
+          "noteVi": "Mapping “giới hạn gọi lại”: app_server.config.retryPolicy điều khiển hệ số khuếch đại gọi lại (immediate = 2.4x, exponential_backoff = 1.08x khi lỗi downstream > 0.02 trong simulator.ts).",
+          "publicWaveIds": [
+            "wave-sale-warmup"
+          ],
+          "publicWaveOnly": true,
+          "reasonCodeAfter": "DB_WRITE_IOPS_SATURATED",
+          "reasonCodeBefore": "DB_WRITE_IOPS_SATURATED",
+          "schemaContainer": "NodeConfig",
+          "schemaValidated": true,
+          "singleFieldTopologyDiff": true,
+          "validatorName": "validateTopologySource (contract.ts)",
+          "verdictAfter": "WA",
+          "verdictBefore": "WA"
+        },
+        {
+          "afterValue": 20000,
+          "beforeValue": 600,
+          "behaviorChanged": true,
+          "changedFieldCount": 1,
+          "changedPaths": [
+            "nodes[2].config.rateLimitRps"
+          ],
+          "configKey": "rateLimitRps",
+          "configPath": "api_gateway.config.rateLimitRps",
+          "contextLabel": "04-flash-sale-tsunami / public wave wave-sale-warmup (bản ref topology giữ nguyên)",
+          "groupVi": "giới hạn gọi lại — giới hạn tốc độ ở gateway",
+          "hiddenWaveCountUsed": 0,
+          "id": "rate_limit_rps",
+          "metricAfter": 0,
+          "metricBefore": 0.825,
+          "metricKey": "summary.errorRate",
+          "metricLabel": "errorRate (tỉ lệ lỗi public summary)",
+          "metricUnit": "ratio [0,1]",
+          "monthlyCostUsdAfter": 453,
+          "monthlyCostUsdBefore": 453,
+          "noteVi": "Mapping phụ “giới hạn gọi lại”: api_gateway.config.rateLimitRps là giới hạn tốc độ ở API gateway (simulator.ts effectiveCap = min(gwCap, configuredLimit)); 600 RPS cắt tải làm errorRate cao, 20000 RPS không cắt tải đầu vào 4500 RPS.",
+          "publicWaveIds": [
+            "wave-sale-warmup"
+          ],
+          "publicWaveOnly": true,
+          "reasonCodeAfter": "SLO_AND_BUDGET_MET",
+          "reasonCodeBefore": "SLA_ERROR_RATE_EXCEEDED",
+          "schemaContainer": "NodeConfig",
+          "schemaValidated": true,
+          "singleFieldTopologyDiff": true,
+          "validatorName": "validateTopologySource (contract.ts)",
+          "verdictAfter": "AC",
+          "verdictBefore": "WA"
+        },
+        {
+          "afterValue": "balanced",
+          "beforeValue": "poor_hot_key",
+          "behaviorChanged": true,
+          "changedFieldCount": 1,
+          "changedPaths": [
+            "nodes[5].config.shardKeyQuality"
+          ],
+          "configKey": "shardKeyQuality",
+          "configPath": "sharded_db.config.shardKeyQuality",
+          "contextLabel": "08-hot-tenant-sharding / public wave clone (public rps=5000, hotKeySkew=0.9, hiddenWaves=[])",
+          "groupVi": "phân vùng khách hàng — chất lượng khóa shard",
+          "hiddenWaveCountUsed": 0,
+          "id": "shard_key_quality",
+          "metricAfter": 56.552,
+          "metricBefore": 6824.42,
+          "metricKey": "summary.p95LatencyMs",
+          "metricLabel": "p95LatencyMs (p95 đỉnh public, ms)",
+          "metricUnit": "ms",
+          "monthlyCostUsdAfter": 595.5,
+          "monthlyCostUsdBefore": 595.5,
+          "noteVi": "Mapping “phân vùng khách hàng”: sharded_db.config.shardKeyQuality = poor_hot_key tạo hot-share tối thiểu 0.75 dồn vào 1 shard gây HOT_SHARD_SKEW; balanced phân đều theo shardCount. Public wave chỉ override hotKeySkew/rps công khai.",
+          "publicWaveIds": [
+            "wave-tenant-steady"
+          ],
+          "publicWaveOnly": true,
+          "reasonCodeAfter": "SLO_AND_BUDGET_MET",
+          "reasonCodeBefore": "HOT_SHARD_SKEW",
+          "schemaContainer": "NodeConfig",
+          "schemaValidated": true,
+          "singleFieldTopologyDiff": true,
+          "validatorName": "validateTopologySource (contract.ts)",
+          "verdictAfter": "AC",
+          "verdictBefore": "WA"
+        },
+        {
+          "afterValue": 8,
+          "beforeValue": 2,
+          "behaviorChanged": true,
+          "changedFieldCount": 1,
+          "changedPaths": [
+            "nodes[5].config.shardCount"
+          ],
+          "configKey": "shardCount",
+          "configPath": "sharded_db.config.shardCount",
+          "contextLabel": "08-hot-tenant-sharding / cùng public wave clone (shardKeyQuality=balanced)",
+          "groupVi": "phân vùng khách hàng — số phân mảnh",
+          "hiddenWaveCountUsed": 0,
+          "id": "shard_count",
+          "metricAfter": 52.362,
+          "metricBefore": 2147.491,
+          "metricKey": "summary.p95LatencyMs",
+          "metricLabel": "p95LatencyMs (p95 đỉnh public, ms)",
+          "metricUnit": "ms",
+          "monthlyCostUsdAfter": 815.5,
+          "monthlyCostUsdBefore": 485.5,
+          "noteVi": "Mapping “phân vùng khách hàng”: sharded_db.config.shardCount nhân công suất tổng (capacityRps × shards × replicas) và maxConnections nhưng cũng nhân chi phí node shard theo shardCount (USD/tháng).",
+          "publicWaveIds": [
+            "wave-tenant-steady"
+          ],
+          "publicWaveOnly": true,
+          "reasonCodeAfter": "SLO_AND_BUDGET_MET",
+          "reasonCodeBefore": "SLA_LATENCY_EXCEEDED",
+          "schemaContainer": "NodeConfig",
+          "schemaValidated": true,
+          "singleFieldTopologyDiff": true,
+          "validatorName": "validateTopologySource (contract.ts)",
+          "verdictAfter": "AC",
+          "verdictBefore": "WA"
+        },
+        {
+          "afterValue": "fallback",
+          "beforeValue": "sync",
+          "behaviorChanged": true,
+          "changedFieldCount": 1,
+          "changedPaths": [
+            "edges[1].kind"
+          ],
+          "configKey": "kind",
+          "configPath": "edges[].kind (giá trị \"fallback\" thay cho \"sync\")",
+          "contextLabel": "07-friday-primary-failover / public wave clone gắn primary_failover (startTick 0, endTick 7)",
+          "groupVi": "đường dự phòng — cạnh fallback",
+          "hiddenWaveCountUsed": 0,
+          "id": "fallback_edge",
+          "metricAfter": "AC",
+          "metricBefore": "WA",
+          "metricKey": "verdict",
+          "metricLabel": "verdict (verdict trên public wave)",
+          "metricUnit": "AC | WA | CE",
+          "monthlyCostUsdAfter": 620,
+          "monthlyCostUsdBefore": 620,
+          "noteVi": "Đường dự phòng dùng TopologyEdge.kind = \"fallback\" (ADR 0011 §2, simulator.ts fallbackTargetIds): cùng topology, đổi nhãn cạnh sync → fallback lật WA SPOF_DURING_FAILOVER thành AC.",
+          "publicWaveIds": [
+            "wave-friday-normal"
+          ],
+          "publicWaveOnly": true,
+          "reasonCodeAfter": "SLO_AND_BUDGET_MET",
+          "reasonCodeBefore": "SPOF_DURING_FAILOVER",
+          "schemaContainer": "TopologyEdge.kind (EdgeKind)",
+          "schemaValidated": true,
+          "singleFieldTopologyDiff": true,
+          "validatorName": "validateTopologySource (contract.ts)",
+          "verdictAfter": "AC",
+          "verdictBefore": "WA"
+        }
+      ],
+      "leverGroups": [
+        {
+          "configKeys": [
+            "queueMaxDepth"
+          ],
+          "group": "queue",
+          "mappingVi": "queue → message_queue.config.queueMaxDepth"
+        },
+        {
+          "configKeys": [
+            "retryPolicy",
+            "rateLimitRps"
+          ],
+          "group": "giới hạn gọi lại",
+          "mappingVi": "giới hạn gọi lại → app_server.config.retryPolicy (hệ số retry/backoff) và api_gateway.config.rateLimitRps (rate limiter)"
+        },
+        {
+          "configKeys": [
+            "shardKeyQuality",
+            "shardCount"
+          ],
+          "group": "phân vùng khách hàng",
+          "mappingVi": "phân vùng khách hàng → sharded_db.config.shardKeyQuality và sharded_db.config.shardCount"
+        },
+        {
+          "configKeys": [
+            "kind"
+          ],
+          "group": "đường dự phòng",
+          "mappingVi": "đường dự phòng → TopologyEdge.kind = \"fallback\""
+        },
+        {
+          "configKeys": [
+            "startTick",
+            "endTick"
+          ],
+          "group": "thời gian phục hồi",
+          "mappingVi": "phục hồi/RTO → FaultInjection.startTick/endTick (cửa sổ fault trên public wave) đo từ timeline engine"
+        }
+      ],
+      "unknownKeyRejection": {
+        "attemptedDeadKey": "tenantShardStrategy",
+        "errorCode": "INVALID_CONFIG",
+        "field": "topology.nodes[3].config.tenantShardStrategy",
+        "rejected": true,
+        "simulatorVerdictOnDeadKey": "CE"
+      }
+    },
+    "sampleComparisonShapeKeys": [
+      "hiddenDataIncluded",
+      "hypothesis",
+      "match",
+      "observed",
+      "observedOutcome",
+      "predictedOutcome",
+      "publicWaveOnly",
+      "purpose",
+      "scenarioId",
+      "scenarioLabelVi",
+      "statementLength"
+    ]
+  },
+  "privacyAndDeterminism": {
+    "deterministicCanonicalJson": "UTF-8, LF line endings, sorted keys, trailing newline, no timestamps or wall-clock timings",
+    "meanLatencyNeverSubstitutedWithP50OrP95": true,
+    "meanOfP95sForbidden": true,
+    "onlyPublicPreviewUsed": true,
+    "peakUtilizationInTickRows": false,
+    "rawCrashReportIncluded": false,
+    "zeroBaselinePercentChangeReturnsNull": true
+  },
+  "purposeUsed": "run",
+  "schemaVersion": 1,
+  "scopeNote": "Chạy simulateArchitecture TS thật trên public waves (purpose=run, hiddenWaves=[]), view model pure ESM; kiểm Chrome DOM bằng bàn phím trong test. Người học thật (comprehension), Docker Compose và Spring Phase 52 G6 đều NOT_RUN."
+}
