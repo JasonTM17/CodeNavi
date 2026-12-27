@@ -28,6 +28,8 @@ export interface CoreTelemetry {
      * composition root can record the real wait instead of guessing it.
      */
     onClaim?: (event: { capabilityKey: string; createdAt: unknown }) => void;
+    /** One judge phase finished; `total` brackets the whole attempt. */
+    onPhase?: (event: { mode: string; runtimeId: string; phase: string; seconds: number }) => void;
 }
 
 export interface CoreConfig {
@@ -137,6 +139,7 @@ export class CodeNaviService {
             config,
             onVerdict: config.telemetry?.onVerdict,
             onClaim: config.telemetry?.onClaim,
+            onPhase: config.telemetry?.onPhase,
         });
         this.materializeOperation = (operation) => this.submissionContext.materializeOperation(operation);
         const submissionRecordRead: SubmissionRecordReadPort = this.submissionContext.repository;

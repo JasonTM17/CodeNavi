@@ -161,6 +161,9 @@ export function createApp(options: AppOptions = {}) {
                 const enqueuedAt = event.createdAt instanceof Date ? +event.createdAt : Number(event.createdAt);
                 judgeMetrics.observeQueueAge(mode, runtimeId, enqueuedAt);
             },
+            onPhase: (event) => {
+                judgeMetrics.observePhaseDuration(event.mode, event.runtimeId, event.phase, event.seconds);
+            },
         },
     });
 

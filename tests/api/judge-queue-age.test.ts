@@ -97,8 +97,18 @@ test('a claimed task records its queue age and the family appears only after tha
         const ageSeconds = Number(line.split(' ').at(-1));
         assert.ok(Number.isFinite(ageSeconds) && ageSeconds >= 0, 'the gauge is a real, non-negative wait');
 
+        // The attempt duration is the phase this layer can bracket honestly.
+        const phaseCount = exposition
+            .split('\n')
+            .find((row) => row.startsWith(`${JUDGE_METRIC.PHASE_DURATION}_count{`)
+                && row.includes('phase="total"')
+                && row.includes('mode="system_design"')
+                && row.includes('runtime="sysdesign_sim"'));
+        assert.ok(phaseCount, `the attempt phase is recorded:\n${exposition}`);
+        assert.equal(Number(phaseCount.split(' ').at(-1)), 1, 'exactly one attempt was timed');
+        assert.ok(!/phase="(compile|run|check)"/.test(exposition), 'phases without executor timings stay hidden');
+
         // Families without an emitter stay hidden: no dashboard can read "no data" as healthy.
-        assert.ok(!exposition.includes(JUDGE_METRIC.PHASE_DURATION), 'phase durations are still unwired');
         assert.ok(!exposition.includes(JUDGE_METRIC.CLEANUP_UNCONFIRMED), 'cleanup is still unwired');
     } finally {
         await app.close();

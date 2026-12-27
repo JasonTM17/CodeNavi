@@ -42,6 +42,8 @@ export interface JudgingDeps {
     onVerdict?: (event: { mode: string; purpose: string; verdict: string }) => void;
     /** A claim succeeded: `createdAt` is the enqueue instant, for queue-age metrics. */
     onClaim?: (event: { capabilityKey: string; createdAt: unknown }) => void;
+    /** One judge phase finished: `total` covers the attempt, phases arrive with seconds. */
+    onPhase?: (event: { mode: string; runtimeId: string; phase: string; seconds: number }) => void;
 }
 
 export type { FinalizeOutcome, JudgingRecordStore } from '../repository/judging-record-store.ts';
@@ -77,6 +79,7 @@ export class JudgingContext {
     private readonly config: JudgingConfig;
     private readonly onVerdict?: JudgingDeps['onVerdict'];
     private readonly onClaim?: JudgingDeps['onClaim'];
+    private readonly onPhase?: JudgingDeps['onPhase'];
 
     private readonly leaseMs: number;
     private reconcileRunning = false;
@@ -91,6 +94,7 @@ export class JudgingContext {
         this.config = deps.config;
         this.onVerdict = deps.onVerdict;
         this.onClaim = deps.onClaim;
+        this.onPhase = deps.onPhase;
         this.repository = new JudgingRepository(store);
         this.leaseMs = Math.max(10000, Math.min(120000, deps.config.leaseMs || 30000));
     }
@@ -363,6 +367,7 @@ export class JudgingContext {
     }
 
     async executeTask(task: any) {
+        const attemptStartedAt = Date.now();
         const leaseToken = domain.newLease();
         const now = date();
         const record = await this.recordStore.claimQueuedRecord(task, leaseToken, this.leaseMs, now);
@@ -470,6 +475,18 @@ export class JudgingContext {
             this.controllers.delete(controllerKey(record._id, c.attemptId));
             if (cleanupConfirmed) {
                 await this.recordStore.confirmCleanup(record._id, c.attemptId);
+            }
+            // `total` is the one phase this layer can measure honestly: it brackets the
+            // whole attempt (claim to cleanup). Compile/run/check need executor timings.
+            try {
+                this.onPhase?.({
+                    mode: c.mode,
+                    runtimeId: c.runtimeId,
+                    phase: 'total',
+                    seconds: Math.max(0, (Date.now() - attemptStartedAt) / 1000),
+                });
+            } catch {
+                /* telemetry must never escape a finished attempt */
             }
         }
     }
