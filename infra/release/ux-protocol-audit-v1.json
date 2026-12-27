@@ -1,0 +1,2961 @@
+{
+  "auditId": "ux-protocol-audit-v1",
+  "auditTimestampUtc": "2026-12-27T20:38:25.252Z",
+  "browserTechnicalAudit": {
+    "cases": [
+      {
+        "autoRunOrSubmitAfterReconnectCount": 0,
+        "blockingErrors": [],
+        "catalogFilterUrl": "http://codenavi-ux34.test/codenavi?difficulty=medium&page=1&track=algorithm&mode=stdin_stdout&q=T%E1%BB%95ng+ki%E1%BB%87n",
+        "checks": {
+          "difficultyPresetInUrl": true,
+          "filterQueryPreservedOnBack": true,
+          "sampleRunAc": true,
+          "statementNonEmpty": true,
+          "targetProblemOpened": true
+        },
+        "denominator": 1,
+        "draftBeforeReloadOnline": "#include <bits/stdc++.h>\nusing namespace std;\nint main(){ios::sync_with_stdio(false);cin.tie(nullptr); /* Implement here. */}\n\n# online sample run\n",
+        "draftPreserved": true,
+        "draftScope": "signed-in workspace localStorage draft",
+        "expectedOfflineConstraints": [],
+        "networkBranch": "online",
+        "offlineNoticeRole": null,
+        "offlineNoticeText": null,
+        "offlineRunPostAttemptCount": null,
+        "pageErrors": [],
+        "productBlockingErrorCount": 0,
+        "runPostCount": 1,
+        "searchInputAfterBack": "Tổng kiện",
+        "submitPostCount": 0,
+        "supportSubstitutions": 0,
+        "surface": "catalog -> workspace (main.mjs router)",
+        "taskEndElapsedMs": 6057.5,
+        "taskId": "find_problem",
+        "technicalCompleted": true,
+        "technicalCompletedCount": 1,
+        "timeToFinishedVerdictMs": 54,
+        "timeToRunMs": 54,
+        "urlAfterBackOnline": "http://codenavi-ux34.test/codenavi?difficulty=medium&page=1&track=algorithm&mode=stdin_stdout&q=T%E1%BB%95ng+ki%E1%BB%87n"
+      },
+      {
+        "autoRunOrSubmitAfterReconnectCount": 0,
+        "blockingErrors": [],
+        "catalogFilterUrl": "http://codenavi-ux34.test/codenavi?difficulty=medium&page=1&track=algorithm&mode=stdin_stdout&q=T%E1%BB%95ng+ki%E1%BB%87n",
+        "checks": {
+          "difficultyPresetInUrl": true,
+          "draftRestoredAfterReconnectReload": true,
+          "filterQueryPreservedOnBack": true,
+          "noDuplicatePostOnReconnect": true,
+          "offlineDraftUnchangedBeforeReload": true,
+          "statementNonEmpty": true
+        },
+        "denominator": 1,
+        "draftPreserved": true,
+        "draftScope": "signed-in workspace localStorage draft",
+        "draftStatusOfflineText": "Đã lưu bản nháp trên thiết bị",
+        "draftStatusSaysSavedOffline": true,
+        "expectedOfflineConstraints": [
+          "run_request_requires_network_and_fresh_session"
+        ],
+        "networkBranch": "offline",
+        "offlineNoticeMentionsNetwork": false,
+        "offlineNoticeRole": "alert",
+        "offlineNoticeText": "Không thể hoàn tất thao tác.",
+        "offlineRunPostAttemptCount": 0,
+        "pageErrors": [],
+        "productBlockingErrorCount": 0,
+        "runPostCount": 0,
+        "searchInputAfterBack": "Tổng kiện",
+        "submitPostCount": 0,
+        "supportSubstitutions": 0,
+        "surface": "catalog -> workspace offline draft (main.mjs router)",
+        "taskEndElapsedMs": 4535.5,
+        "taskId": "find_problem",
+        "technicalCompleted": true,
+        "technicalCompletedCount": 1,
+        "timeToFinishedVerdictMs": null,
+        "timeToRunMs": 16.2,
+        "timeToRunMsSemantics": "Offline branch: ms from native Run click to error notice feedback; no judge verdict was produced offline (timeToFinishedVerdictMs=null).",
+        "urlAfterBackOffline": "http://codenavi-ux34.test/codenavi?difficulty=medium&page=1&track=algorithm&mode=stdin_stdout&q=T%E1%BB%95ng+ki%E1%BB%87n"
+      },
+      {
+        "autoRunOrSubmitAfterReconnectCount": 0,
+        "blockingErrors": [],
+        "checks": {
+          "notSubmit": true,
+          "runBtnEnabledAtStart": true,
+          "runButtonReenabled": true,
+          "runLifecycleFinished": true,
+          "runPurposeMeta": true
+        },
+        "denominator": 1,
+        "domSnapshot": {
+          "badgeText": "AC",
+          "hasLineJumpControl": false,
+          "noticeHidden": true,
+          "noticeRole": "status",
+          "noticeText": "",
+          "reasonCodeAttr": null,
+          "reasonText": "",
+          "resultText": "AC C++ · Run 1. Chờ chấm 2. Đang chấm 3. Hoàn tất Thời gian 11.3 ms Bộ nhớ 8192 KiB Ví dụ 1 ✓ Xem lịch sử bài nộp →",
+          "sampleChipStates": [
+            "pass"
+          ],
+          "sampleChipTexts": [
+            "Ví dụ 1 ✓"
+          ],
+          "showsActualOutputZero": false,
+          "showsCompilerMessage": false,
+          "showsDiffOrComparisonBlock": false,
+          "statusText": "AC"
+        },
+        "draftPreserved": true,
+        "draftScope": "signed-in workspace editor value after Run",
+        "expectedOfflineConstraints": [],
+        "networkBranch": "online",
+        "offlineNoticeRole": null,
+        "offlineNoticeText": null,
+        "offlineRunPostAttemptCount": null,
+        "pageErrors": [],
+        "productBlockingErrorCount": 0,
+        "runPostCount": 1,
+        "submitPostCount": 0,
+        "supportSubstitutions": 0,
+        "surface": "workspace code arena",
+        "taskEndElapsedMs": 1960.9,
+        "taskId": "run_sample",
+        "technicalCompleted": true,
+        "technicalCompletedCount": 1,
+        "timeToFinishedVerdictMs": 58.1,
+        "timeToRunMs": 58.1
+      },
+      {
+        "autoRunOrSubmitAfterReconnectCount": 0,
+        "blockingErrors": [],
+        "checks": {
+          "draftRestoredAfterReconnectReload": true,
+          "noAutomaticRunOrSubmitOnReconnect": true,
+          "offlineDraftInEditorIntact": true,
+          "offlineDraftSavedLocally": true,
+          "offlineNoticeAssertive": true,
+          "runBtnEnabledAtStart": true
+        },
+        "denominator": 1,
+        "draftPreserved": true,
+        "draftScope": "signed-in workspace localStorage draft",
+        "draftStatusOfflineText": "Đã lưu bản nháp trên thiết bị",
+        "draftStatusSaysSavedOffline": true,
+        "expectedOfflineConstraints": [
+          "run_request_requires_network_and_fresh_session"
+        ],
+        "networkBranch": "offline",
+        "offlineNoticeMentionsNetwork": false,
+        "offlineNoticeRole": "alert",
+        "offlineNoticeText": "Không thể hoàn tất thao tác.",
+        "offlineRunPostAttemptCount": 0,
+        "pageErrors": [],
+        "productBlockingErrorCount": 0,
+        "runPostCount": 0,
+        "submitPostCount": 0,
+        "supportSubstitutions": 0,
+        "surface": "workspace code arena offline draft",
+        "taskEndElapsedMs": 2722.2,
+        "taskId": "run_sample",
+        "technicalCompleted": true,
+        "technicalCompletedCount": 1,
+        "timeToFinishedVerdictMs": null,
+        "timeToRunMs": 12.5,
+        "timeToRunMsSemantics": "Offline branch: Run never reached judge (blocked at offline session probe); timeToRunMs is ms from native Run click to error notice via performance.now(), timeToFinishedVerdictMs=null."
+      },
+      {
+        "autoRunOrSubmitAfterReconnectCount": 0,
+        "blockingErrors": [],
+        "ce": {
+          "badgeText": "CE",
+          "hasLineJumpControl": false,
+          "noticeHidden": true,
+          "noticeRole": "status",
+          "noticeText": "",
+          "reasonCodeAttr": "COMPILE_ERROR",
+          "reasonText": "Lỗi biên dịch",
+          "resultText": "CE C++ · Run 1. Chờ chấm 2. Đang chấm 3. Hoàn tất Thời gian 11.3 ms Bộ nhớ 8192 KiB Lỗi biên dịch Ví dụ 1 ✗ Xem lịch sử bài nộp →",
+          "sampleChipStates": [
+            "fail"
+          ],
+          "sampleChipTexts": [
+            "Ví dụ 1 ✗"
+          ],
+          "showsActualOutputZero": false,
+          "showsCompilerMessage": false,
+          "showsDiffOrComparisonBlock": false,
+          "statusText": "CE"
+        },
+        "checks": {
+          "ceReasonCodeVisible": true,
+          "customRunExplicitlyUngradedNotAc": true,
+          "draftStillInEditorAfterErrors": true,
+          "serviceErrorAlertDistinctFromLearnerCodeErrors": true,
+          "waCeBadgesDistinct": true,
+          "waReasonCodeVisible": true
+        },
+        "customRun": {
+          "badgeText": "Đã chạy — chưa kiểm tra đúng/sai",
+          "hasLineJumpControl": false,
+          "noticeHidden": true,
+          "noticeRole": "status",
+          "noticeText": "",
+          "reasonCodeAttr": null,
+          "reasonText": "",
+          "resultText": "Đã chạy — chưa kiểm tra đúng/sai C++ · Run 1. Chờ chấm 2. Đang chấm 3. Hoàn tất Thời gian 11.3 ms Bộ nhớ 8192 KiB Nội dung stdout 13 Xem lịch sử bài nộp →",
+          "sampleChipStates": [],
+          "sampleChipTexts": [],
+          "showsActualOutputZero": false,
+          "showsCompilerMessage": false,
+          "showsDiffOrComparisonBlock": true,
+          "statusText": "Đã chạy — chưa kiểm tra đúng/sai"
+        },
+        "customRunNotMisreadAsAc": true,
+        "denominator": 1,
+        "diagnosticDetailComplete": false,
+        "draftPreserved": true,
+        "draftScope": "signed-in workspace editor value retained across WA, CE, custom Run and 503",
+        "errorVsServiceDistinctionRendered": true,
+        "expectedOfflineConstraints": [],
+        "networkBranch": "online",
+        "offlineNoticeRole": null,
+        "offlineNoticeText": null,
+        "offlineRunPostAttemptCount": null,
+        "pageErrors": [],
+        "productBlockingErrorCount": 0,
+        "runPostCount": 4,
+        "serviceError": {
+          "badgeText": "Đã chạy — chưa kiểm tra đúng/sai",
+          "hasLineJumpControl": false,
+          "noticeHidden": false,
+          "noticeRole": "alert",
+          "noticeText": "Máy chấm cho lựa chọn này chưa sẵn sàng.",
+          "reasonCodeAttr": null,
+          "reasonText": "",
+          "resultText": "Đã chạy — chưa kiểm tra đúng/sai C++ · Run 1. Chờ chấm 2. Đang chấm 3. Hoàn tất Thời gian 11.3 ms Bộ nhớ 8192 KiB Nội dung stdout 13 Xem lịch sử bài nộp →",
+          "sampleChipStates": [],
+          "sampleChipTexts": [],
+          "showsActualOutputZero": false,
+          "showsCompilerMessage": false,
+          "showsDiffOrComparisonBlock": true,
+          "statusText": "Đã chạy — chưa kiểm tra đúng/sai"
+        },
+        "submitPostCount": 0,
+        "supportSubstitutions": 0,
+        "surface": "workspace code arena WA / CE / custom Run / service 503",
+        "taskEndElapsedMs": 4250.3,
+        "taskId": "read_error",
+        "technicalCompleted": true,
+        "technicalCompletedCount": 1,
+        "timeToFinishedVerdictMs": 55.6,
+        "timeToFirstRunResultMs": 55.6,
+        "timeToRunMs": 55.6,
+        "timingBreakdownMs": {
+          "ceClickToVerdictMs": 31.8,
+          "customClickToResultMs": 34.6,
+          "waClickToVerdictMs": 55.6
+        },
+        "wa": {
+          "badgeText": "WA",
+          "hasLineJumpControl": false,
+          "noticeHidden": true,
+          "noticeRole": "status",
+          "noticeText": "",
+          "reasonCodeAttr": "WRONG_ANSWER",
+          "reasonText": "WRONG_ANSWER",
+          "resultText": "WA C++ · Run 1. Chờ chấm 2. Đang chấm 3. Hoàn tất Thời gian 11.3 ms Bộ nhớ 8192 KiB WRONG_ANSWER Ví dụ 1 ✗ Xem lịch sử bài nộp →",
+          "sampleChipStates": [
+            "fail"
+          ],
+          "sampleChipTexts": [
+            "Ví dụ 1 ✗"
+          ],
+          "showsActualOutputZero": false,
+          "showsCompilerMessage": false,
+          "showsDiffOrComparisonBlock": false,
+          "statusText": "WA"
+        },
+        "waCeBadgesDistinct": true
+      },
+      {
+        "autoRunOrSubmitAfterReconnectCount": 0,
+        "blockingErrors": [],
+        "checks": {
+          "draftRestoredAfterReconnectReload": true,
+          "noAutomaticRunOrSubmitOnReconnect": true,
+          "offlineDraftSavedLocally": true,
+          "offlineNoticeAssertive": true,
+          "onlineWaRenderedFirst": true,
+          "previousWaResultStillVisibleOffline": true
+        },
+        "customRunNotMisreadAsAc": null,
+        "denominator": 1,
+        "diagnosticDetailComplete": null,
+        "draftPreserved": true,
+        "draftScope": "signed-in workspace localStorage draft + prior WA result retention",
+        "expectedOfflineConstraints": [
+          "run_request_requires_network_and_fresh_session"
+        ],
+        "networkBranch": "offline",
+        "offlineNoticeMentionsNetwork": false,
+        "offlineNoticeRole": "alert",
+        "offlineNoticeText": "Không thể hoàn tất thao tác.",
+        "offlineRunPostAttemptCount": 0,
+        "pageErrors": [],
+        "productBlockingErrorCount": 0,
+        "resultBodyTextUnchangedWhileOffline": true,
+        "runPostCount": 1,
+        "staleResultIndicatorShown": false,
+        "submitPostCount": 0,
+        "supportSubstitutions": 0,
+        "surface": "workspace read WA offline, edit draft, reconnect and reload",
+        "taskEndElapsedMs": 3227.5,
+        "taskId": "read_error",
+        "technicalCompleted": true,
+        "technicalCompletedCount": 1,
+        "timeToFinishedVerdictMs": null,
+        "timeToRunMs": 71.4,
+        "timeToRunMsSemantics": "timeToRunMs is online WA click-to-verdict used to seed the error-reading surface before going offline; offline Run never produced a verdict.",
+        "waCeBadgesDistinct": null
+      },
+      {
+        "autoRunOrSubmitAfterReconnectCount": 0,
+        "blockingErrors": [],
+        "checks": {
+          "draftExactAfterReload": true,
+          "draftExactAfterReturn": true,
+          "nextProblemReached": true,
+          "noAutomaticSubmit": true,
+          "returnedToOriginProblem": true
+        },
+        "denominator": 1,
+        "draftPreserved": true,
+        "draftScope": "signed-in workspace localStorage draft across next -> Back -> reload",
+        "expectedOfflineConstraints": [],
+        "networkBranch": "online",
+        "nextProblemId": 2,
+        "offlineNoticeRole": null,
+        "offlineNoticeText": null,
+        "offlineRunPostAttemptCount": null,
+        "pageErrors": [],
+        "productBlockingErrorCount": 0,
+        "runPostCount": 1,
+        "submitPostCount": 0,
+        "supportSubstitutions": 0,
+        "surface": "workspace next problem then browser Back",
+        "taskEndElapsedMs": 2028.3,
+        "taskId": "continue_learning",
+        "technicalCompleted": true,
+        "technicalCompletedCount": 1,
+        "timeToFinishedVerdictMs": 48.8,
+        "timeToFirstRunResultMs": 48.8,
+        "timeToRunMs": 48.8,
+        "timeToRunMsSemantics": "Time from native Run click to AC sample verdict of the seed Run that establishes initial result before continuing; task completion timing is taskEndElapsedMs."
+      },
+      {
+        "autoRunOrSubmitAfterReconnectCount": 0,
+        "blockingErrors": [],
+        "checks": {
+          "draftExactAfterReconnectReturn": true,
+          "draftExactAfterReload": true,
+          "draftUnchangedDuringOfflineAttempt": true,
+          "noAutomaticRunOrSubmitOnReconnect": true,
+          "returnedToOriginProblem": true
+        },
+        "denominator": 1,
+        "draftPreserved": true,
+        "draftScope": "signed-in workspace localStorage draft across offline interruption and reload",
+        "expectedOfflineConstraints": [
+          "uncached_problem_detail_or_catalog_list_requires_network"
+        ],
+        "networkBranch": "offline",
+        "offlineNextProblemOutcome": {
+          "hasLoadErrorText": false,
+          "noticeRole": "status",
+          "noticeText": "",
+          "noticeVisible": false,
+          "stayedOnOriginUrl": true,
+          "toastRole": "alert",
+          "toastText": "Không tải được danh sách bài.",
+          "toastVisible": true,
+          "urlChangedAwayFromOrigin": false
+        },
+        "offlineNoticeRole": "status",
+        "offlineNoticeText": null,
+        "offlineRecoveryRoundTripMs": 4529.7,
+        "offlineRunPostAttemptCount": null,
+        "offlineToastRole": "alert",
+        "offlineToastText": "Không tải được danh sách bài.",
+        "pageErrors": [],
+        "productBlockingErrorCount": 0,
+        "runPostCount": 1,
+        "submitPostCount": 0,
+        "supportSubstitutions": 0,
+        "surface": "workspace offline next-problem attempt, reconnect return and reload",
+        "taskEndElapsedMs": 4529.7,
+        "taskId": "continue_learning",
+        "technicalCompleted": true,
+        "technicalCompletedCount": 1,
+        "timeToFinishedVerdictMs": null,
+        "timeToRunMs": 47.1,
+        "timeToRunMsSemantics": "Time from native Run click to AC sample verdict of the seed Run performed online before going offline; offline navigation never produced a new judge verdict."
+      }
+    ],
+    "denominatorMeaning": "Each technical case is 1 scheduled machine scenario (denominator=1 for that technical case). These 8 machine denominators are NOT human sample sizes; human group denominators for TC-34 remain unmeasured (NOT_RUN_HUMAN_STUDY).",
+    "environment": {
+      "browserVersion": "159.0.8154.113",
+      "executablePathUsed": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+      "headCommitUnderTest": "resolved from git archive HEAD clean tree (no dirty working-tree files)",
+      "listensOnAnySocket": false,
+      "routeMocking": "context.route(\"**/*\") for all requests; external origins aborted",
+      "virtualOrigin": "http://codenavi-ux34.test"
+    },
+    "observedFindings": [
+      {
+        "deviceOrViewport": "Chromium desktop 1366x900 (route mock ngắt mạng)",
+        "findingId": "UX34-F01",
+        "impactVi": "Người học không phân biệt được lỗi do mạng của mình với lỗi mã/máy chấm; dễ thử lại nhiều lần hoặc hoảng loạn nhầm bài lỗi.",
+        "issueCause": "product_defect",
+        "measuredEvidence": {
+          "expectedBetterCode": "NETWORK_OFFLINE hoặc tương đương nêu rõ mất kết nối và nháp đã lưu trên máy",
+          "noticeRole": "alert",
+          "noticeText": "Không thể hoàn tất thao tác."
+        },
+        "owner": "Web workspace & UX messaging owner (Phase 34 remediation backlog)",
+        "reproStepsVi": [
+          "Mở bài 1 khi đang đăng nhập, gõ nháp tới khi trạng thái hiện đã lưu bản nháp.",
+          "Ngắt mạng API (offline / ERR_INTERNET_DISCONNECTED).",
+          "Bấm Run mã và đọc thông báo trong #cn-notice."
+        ],
+        "screen": "Workspace mã (/codenavi/problems/:id), #cn-notice",
+        "severity": "medium",
+        "titleVi": "Thông báo khi bấm Run lúc mất mạng không nêu nguyên nhân mất kết nối",
+        "u15Mapping": "U15 “Hiểu lỗi” (phân biệt lỗi mã và lỗi dịch vụ) + U3 dòng mất kết nối"
+      },
+      {
+        "deviceOrViewport": "Chromium desktop 1366x900",
+        "findingId": "UX34-F02",
+        "impactVi": "Người học thấy tất cả ví dụ “fail” dù chưa biết ví dụ nào sai và không thấy output thực tế để so với output mong đợi; nhãn WRONG_ANSWER thô bằng tiếng Anh giữa nhãn Việt.",
+        "issueCause": "product_defect",
+        "measuredEvidence": {
+          "actualOutputRendered": false,
+          "comparisonBlockRendered": false,
+          "reasonCodeAttr": "WRONG_ANSWER",
+          "reasonTextRendered": "WRONG_ANSWER",
+          "runOutputPresentInDto": true,
+          "sampleChipStates": [
+            "fail"
+          ],
+          "sampleCountInProblem1": 1,
+          "sourceRefs": [
+            "workspace-view.mjs reasonLabel fallback hiện mã reasonCode thô khi REASON_LABELS thiếu WRONG_ANSWER",
+            "workspace-view.mjs sampleChips gán state pass/fail cho mọi sample theo verdict tổng của Run"
+          ]
+        },
+        "owner": "Workspace result rendering owner",
+        "reproStepsVi": [
+          "Mở workspace bài 1, chạy một bản giải sai để server trả verdict WA, reasonCode WRONG_ANSWER và runOutput stdout \"0\".",
+          "Đọc dòng reason trong .cn-result-body và trạng thái data-state trên các .cn-sample-chips."
+        ],
+        "screen": "Workspace mã — khay kết quả Run (.cn-result-body, .cn-sample-chips)",
+        "severity": "medium",
+        "titleVi": "Run mẫu WA hiển thị reasonCode thô và tô fail mọi chip ví dụ nhưng không hiện output thực tế/diff từng mẫu",
+        "u15Mapping": "U15 “Hiểu lỗi” + U3 bảng trạng thái lỗi WA"
+      },
+      {
+        "deviceOrViewport": "Chromium desktop 1366x900",
+        "findingId": "UX34-F03",
+        "impactVi": "Bài toán “Đọc/hiểu lỗi CE” bị cản trở bởi sản phẩm: học viên biết bài CE nhưng không biết lỗi ở dòng nào hay thông báo biên dịch ra sao nếu chỉ nhìn workspace (khác lỗ hổng kiến thức người dùng).",
+        "issueCause": "product_defect",
+        "measuredEvidence": {
+          "compileDiagnosticsProvidedInMockDto": true,
+          "compilerOutputProvidedInMockDto": true,
+          "domainModuleCompileDiagnosticsImportedByWorkspaceView": false,
+          "hasLineJumpControl": false,
+          "reasonCodeAttr": "COMPILE_ERROR",
+          "reasonTextRendered": "Lỗi biên dịch",
+          "showsCompilerMessage": false
+        },
+        "owner": "Workspace compile diagnostics & editor gutter owner",
+        "reproStepsVi": [
+          "Mở workspace bài 1, gửi bản Run mà máy chấm trả CE kèm compilerOutput và compileDiagnostics (line 3 SyntaxError).",
+          "Kiểm tra văn bản trong .cn-result-body có chứa SyntaxError hay nút/link nhảy tới dòng 3 không."
+        ],
+        "screen": "Workspace mã — khay kết quả Run cho verdict CE",
+        "severity": "high",
+        "titleVi": "CE trên workspace chỉ hiện “Lỗi biên dịch”, không render compilerOutput / compileDiagnostics / nhảy dòng",
+        "u15Mapping": "U15 “Hiểu lỗi” yêu cầu phân biệt CE và lỗi dịch vụ; hỗ trợ sửa lỗi biên dịch"
+      },
+      {
+        "deviceOrViewport": "Chromium desktop 1366x900",
+        "findingId": "UX34-F04",
+        "impactVi": "Người học có thể đọc phải kết quả WA cũ và tưởng đó là phản hồi cho lần sửa mã vừa bấm Run lúc mất mạng.",
+        "issueCause": "product_defect",
+        "measuredEvidence": {
+          "offlineNoticeText": "Không thể hoàn tất thao tác.",
+          "resultBodyTextUnchanged": true,
+          "staleResultIndicatorShown": false
+        },
+        "owner": "Workspace console/result state owner",
+        "reproStepsVi": [
+          "Chạy online để có kết quả WA hiển thị.",
+          "Ngắt mạng, sửa nháp rồi bấm Run lần nữa để lượt Run mới lỗi mạng.",
+          "Quan sát #cn-result-status và .cn-result-body."
+        ],
+        "screen": "Workspace mã — #cn-result-status và .cn-result-body sau lỗi mạng",
+        "severity": "medium",
+        "titleVi": "Sau khi Run offline thất bại, khay kết quả WA cũ vẫn hiển thị nguyên trạng không nhãn stale/offline",
+        "u15Mapping": "U15 “Hiểu lỗi” + “Tiếp tục sau gián đoạn”; đối chiếu Compose StaleContent ở bảng trạng thái"
+      },
+      {
+        "deviceOrViewport": "Static JSON + Chromium computed CSS (Soft skin, light/dark)",
+        "findingId": "UX34-F05",
+        "impactVi": "Nếu Phase 11 map máy móc #00000000 của --focus-ring thành màu focus thay vì vẽ ring/border tương đương, chỉ báo focus bàn phím trên Compose có thể vô hình. Cần kiểm chứng runtime Phase 11.",
+        "issueCause": "product_defect",
+        "measuredEvidence": {
+          "composeJsonValue": "#00000000",
+          "noteVi": "Web --focus-ring là box-shadow color-mix 2px; JSON Compose ghi #00000000. Phải kiểm focus thật trên Compose ở Phase 11, không suy từ placeholder màu trong suốt.",
+          "token": "--focus-ring",
+          "webRawComputed": "0 0 0 2px color-mix(in srgb, #047857 32%, transparent)"
+        },
+        "owner": "Compose design-system owner (Phase 11) + Android UX reviewer",
+        "reproStepsVi": [
+          "Mở infra/release/android-compose-tokens-v1.json so sánh --focus-ring với giá trị CSS computed trên trang tokens.css.",
+          "Kiểm tra bảng cssComputedTokenComparison[].specialShadowToken trong JSON kiểm toán."
+        ],
+        "screen": "Thiết kế token chéo Web ↔ Android Compose (focus indicator)",
+        "severity": "low",
+        "titleVi": "Token --focus-ring trong android-compose-tokens-v1.json là #00000000 trong khi Web dùng box-shadow ring",
+        "u15Mapping": "U15 “Dùng bàn phím” + bàn giao bảng token/focus/trạng thái Phase 34"
+      }
+    ],
+    "summary": {
+      "allEightDraftsPreserved": true,
+      "allEightTechnicalCompleted": true,
+      "allPageErrorsClean": true,
+      "caseCount": 8,
+      "draftPreservedCount": 8,
+      "technicalCompletedCount": 8,
+      "unassistedHumanCompletionClaim": "NOT_RUN_HUMAN_STUDY"
+    },
+    "supplementaryChecks": {
+      "gameCodeLevelView": {
+        "chipStates": [
+          "unknown"
+        ],
+        "chipStatesAllUnknown": true,
+        "editorRetainedExactDraft": true,
+        "guestDraftSavedInStorage": true,
+        "guestDraftStorageKeyCount": 1,
+        "pageErrors": [],
+        "scopedKeyExampleFormatNote": "Keys are domain+uid (or guest)+level+revision+runtime scoped.",
+        "verdictBadgeTexts": [
+          "WA"
+        ],
+        "waReasonCodeAttr": "WRONG_ANSWER",
+        "waReasonLabelVi": "Sai kết quả"
+      },
+      "guestWorkspace": {
+        "allLocalStorageKeysAfterTyping": [
+          "codenavi.toured",
+          "codenavi.editor.zen",
+          "codenavi.recents",
+          "codenavi.editor.fontSize",
+          "codenavi.editor.minimap"
+        ],
+        "draftStatusText": "Đăng nhập để lưu bản nháp",
+        "guestWorkspaceCodeDraftSavedInLocalStorage": false,
+        "localStorageKeysBefore": 5,
+        "pageErrors": [],
+        "runEnabled": false,
+        "workspaceDraftKeysAfterTyping": []
+      },
+      "mobileViewportChromiumOnly": {
+        "documentScrollWidth": 390,
+        "draftExactAfterLocaleSwitch": true,
+        "draftPreservedInEditorAfterLocaleSwitch": true,
+        "editorVisibleAfterMobileTabSwitch": true,
+        "editorVisibleBeforeMobileTabSwitch": false,
+        "evidenceClass": "chromium-narrow-viewport-emulation-not-device-verification",
+        "horizontalOverflowAfterEditorTabPx": 0,
+        "horizontalOverflowPx": 0,
+        "htmlLangAfterSwitch": "en",
+        "htmlLangBeforeSwitch": "vi",
+        "initialMobilePanel": "statement",
+        "innerWidth": 390,
+        "localeSwitchControlFound": true,
+        "notClaimedVi": "Không kết luận “đã đạt UX mobile” từ viewport Chromium 390px; thiết bị Android thật và bàn phím ảo thật chưa chạy (Phase 14).",
+        "pageErrors": [],
+        "panelAfterEditorTabClick": "editor",
+        "runButtonRectInEditorPanel": {
+          "bottom": 799.796875,
+          "height": 36,
+          "top": 763.796875,
+          "width": 124.6875
+        }
+      }
+    }
+  },
+  "canonicalizationConvention": {
+    "algorithm": "SHA-256 hex (lowercase) of canonicalJson(doc without payloadSha256)",
+    "canonicalJson": "UTF-8 JSON with recursively sorted object keys, 2-space indentation, CRLF normalized to LF, single trailing LF"
+  },
+  "composeStaticComparison": {
+    "allKotlinHexTokensMatchJson": true,
+    "allPureColorTokensMatchInBrowserCss": true,
+    "allScaleTokensMatchInBrowserCss": true,
+    "allWcagContrastChecksPass": true,
+    "androidSkinAxis": "none-v1",
+    "combinationsNotInAndroidStaticContract": [
+      "Sketch (web-only)",
+      "Non-soft web skins if enabled outside Soft contract"
+    ],
+    "composeBehaviorConclusion": "NOT_RUN",
+    "composeCatalogStates": [
+      {
+        "expectedTagHint": "catalog_loading",
+        "state": "Loading",
+        "stateNamePresentInKotlin": true,
+        "tagLiteralPresentInKotlin": true
+      },
+      {
+        "expectedTagHint": "catalog_empty",
+        "state": "EmptyCatalog",
+        "stateNamePresentInKotlin": true,
+        "tagLiteralPresentInKotlin": true
+      },
+      {
+        "expectedTagHint": "catalog_filter_narrow",
+        "state": "FilterTooNarrow",
+        "stateNamePresentInKotlin": true,
+        "tagLiteralPresentInKotlin": true
+      },
+      {
+        "expectedTagHint": "catalog_stale_banner",
+        "state": "StaleContent",
+        "stateNamePresentInKotlin": true,
+        "tagLiteralPresentInKotlin": true
+      },
+      {
+        "expectedTagHint": "catalog_judge_paused",
+        "state": "JudgePaused",
+        "stateNamePresentInKotlin": true,
+        "tagLiteralPresentInKotlin": true
+      },
+      {
+        "expectedTagHint": "catalog_session_expired",
+        "state": "SessionExpired",
+        "stateNamePresentInKotlin": true,
+        "tagLiteralPresentInKotlin": true
+      },
+      {
+        "expectedTagHint": "catalog_error",
+        "state": "ErrorState",
+        "stateNamePresentInKotlin": true,
+        "tagLiteralPresentInKotlin": true
+      },
+      {
+        "expectedTagHint": "catalog_list",
+        "state": "Content",
+        "stateNamePresentInKotlin": true,
+        "tagLiteralPresentInKotlin": true
+      }
+    ],
+    "composeCombinationsCovered": 4,
+    "composeKotlinTestTagLiterals": [
+      "catalog_list",
+      "catalog_loading",
+      "catalog_stale_banner"
+    ],
+    "composeSemanticsEvidence": {
+      "cardContentDescriptionSemanticsPresent": true,
+      "contrastTestWcagAaThresholdInTest": true,
+      "errorMapperOfflineCopyInModelsKt": true,
+      "minTouchTargetModifierPresent": true,
+      "modelsKtHasOfflineMappingTokens": true
+    },
+    "cssComputedTokenComparison": [
+      {
+        "allComparedColorsMatch": true,
+        "androidSkinAxis": "none-v1",
+        "colorsInJson": 123,
+        "combination": "light-vi",
+        "focusedButtonSample": {
+          "boxShadow": "none",
+          "focusVisibleMatches": true,
+          "outlineColor": "rgb(255, 255, 255)",
+          "outlineStyle": "solid",
+          "outlineWidth": "2px"
+        },
+        "lang": "vi",
+        "matchedColorTokens": 122,
+        "mismatchCount": 0,
+        "mismatches": [],
+        "pureColorTokenCount": 122,
+        "pureColorTokenCountNote": "All color-valued tokens compared by browser-computed rgb()/rgba() against JSON #AARRGGBB; --focus-ring reported separately because Web CSS value is a box-shadow.",
+        "scaleChecks": [
+          {
+            "cssVar": "--space-1",
+            "expected": 4,
+            "group": "spacingDp",
+            "match": true,
+            "webPx": 4
+          },
+          {
+            "cssVar": "--space-2",
+            "expected": 8,
+            "group": "spacingDp",
+            "match": true,
+            "webPx": 8
+          },
+          {
+            "cssVar": "--space-3",
+            "expected": 12,
+            "group": "spacingDp",
+            "match": true,
+            "webPx": 12
+          },
+          {
+            "cssVar": "--space-4",
+            "expected": 16,
+            "group": "spacingDp",
+            "match": true,
+            "webPx": 16
+          },
+          {
+            "cssVar": "--space-5",
+            "expected": 20,
+            "group": "spacingDp",
+            "match": true,
+            "webPx": 20
+          },
+          {
+            "cssVar": "--space-6",
+            "expected": 24,
+            "group": "spacingDp",
+            "match": true,
+            "webPx": 24
+          },
+          {
+            "cssVar": "--space-7",
+            "expected": 32,
+            "group": "spacingDp",
+            "match": true,
+            "webPx": 32
+          },
+          {
+            "cssVar": "--space-8",
+            "expected": 40,
+            "group": "spacingDp",
+            "match": true,
+            "webPx": 40
+          },
+          {
+            "cssVar": "--space-9",
+            "expected": 48,
+            "group": "spacingDp",
+            "match": true,
+            "webPx": 48
+          },
+          {
+            "cssVar": "--radius-xs",
+            "expected": 4,
+            "group": "radiusDp",
+            "match": true,
+            "webPx": 4
+          },
+          {
+            "cssVar": "--radius-sm",
+            "expected": 6,
+            "group": "radiusDp",
+            "match": true,
+            "webPx": 6
+          },
+          {
+            "cssVar": "--radius-md",
+            "expected": 6,
+            "group": "radiusDp",
+            "match": true,
+            "webPx": 6
+          },
+          {
+            "cssVar": "--radius-lg",
+            "expected": 8,
+            "group": "radiusDp",
+            "match": true,
+            "webPx": 8
+          },
+          {
+            "cssVar": "--radius-xl",
+            "expected": 10,
+            "group": "radiusDp",
+            "match": true,
+            "webPx": 10
+          },
+          {
+            "cssVar": "--radius-2xl",
+            "expected": 12,
+            "group": "radiusDp",
+            "match": true,
+            "webPx": 12
+          },
+          {
+            "cssVar": "--text-2xs",
+            "expected": 11,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 11
+          },
+          {
+            "cssVar": "--text-xs",
+            "expected": 12,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 12
+          },
+          {
+            "cssVar": "--text-sm",
+            "expected": 13,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 13
+          },
+          {
+            "cssVar": "--text-md",
+            "expected": 14,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 14
+          },
+          {
+            "cssVar": "--text-lg",
+            "expected": 14,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 14
+          },
+          {
+            "cssVar": "--text-xl",
+            "expected": 15,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 15
+          },
+          {
+            "cssVar": "--text-2xl",
+            "expected": 16,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 16
+          },
+          {
+            "cssVar": "--text-3xl",
+            "expected": 20,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 20
+          },
+          {
+            "cssVar": "--text-4xl",
+            "expected": 24,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 24
+          },
+          {
+            "cssVar": "--text-5xl",
+            "expected": 30,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 30
+          }
+        ],
+        "scaleMismatches": 0,
+        "skin": "soft",
+        "specialShadowToken": {
+          "composeJsonValue": "#00000000",
+          "noteVi": "Web --focus-ring là box-shadow color-mix 2px; JSON Compose ghi #00000000. Phải kiểm focus thật trên Compose ở Phase 11, không suy từ placeholder màu trong suốt.",
+          "token": "--focus-ring",
+          "webRawComputed": "0 0 0 2px color-mix(in srgb, #047857 32%, transparent)"
+        },
+        "theme": "light"
+      },
+      {
+        "allComparedColorsMatch": true,
+        "androidSkinAxis": "none-v1",
+        "colorsInJson": 123,
+        "combination": "light-en",
+        "focusedButtonSample": {
+          "boxShadow": "none",
+          "focusVisibleMatches": true,
+          "outlineColor": "rgb(255, 255, 255)",
+          "outlineStyle": "solid",
+          "outlineWidth": "2px"
+        },
+        "lang": "en",
+        "matchedColorTokens": 122,
+        "mismatchCount": 0,
+        "mismatches": [],
+        "pureColorTokenCount": 122,
+        "pureColorTokenCountNote": "All color-valued tokens compared by browser-computed rgb()/rgba() against JSON #AARRGGBB; --focus-ring reported separately because Web CSS value is a box-shadow.",
+        "scaleChecks": [
+          {
+            "cssVar": "--space-1",
+            "expected": 4,
+            "group": "spacingDp",
+            "match": true,
+            "webPx": 4
+          },
+          {
+            "cssVar": "--space-2",
+            "expected": 8,
+            "group": "spacingDp",
+            "match": true,
+            "webPx": 8
+          },
+          {
+            "cssVar": "--space-3",
+            "expected": 12,
+            "group": "spacingDp",
+            "match": true,
+            "webPx": 12
+          },
+          {
+            "cssVar": "--space-4",
+            "expected": 16,
+            "group": "spacingDp",
+            "match": true,
+            "webPx": 16
+          },
+          {
+            "cssVar": "--space-5",
+            "expected": 20,
+            "group": "spacingDp",
+            "match": true,
+            "webPx": 20
+          },
+          {
+            "cssVar": "--space-6",
+            "expected": 24,
+            "group": "spacingDp",
+            "match": true,
+            "webPx": 24
+          },
+          {
+            "cssVar": "--space-7",
+            "expected": 32,
+            "group": "spacingDp",
+            "match": true,
+            "webPx": 32
+          },
+          {
+            "cssVar": "--space-8",
+            "expected": 40,
+            "group": "spacingDp",
+            "match": true,
+            "webPx": 40
+          },
+          {
+            "cssVar": "--space-9",
+            "expected": 48,
+            "group": "spacingDp",
+            "match": true,
+            "webPx": 48
+          },
+          {
+            "cssVar": "--radius-xs",
+            "expected": 4,
+            "group": "radiusDp",
+            "match": true,
+            "webPx": 4
+          },
+          {
+            "cssVar": "--radius-sm",
+            "expected": 6,
+            "group": "radiusDp",
+            "match": true,
+            "webPx": 6
+          },
+          {
+            "cssVar": "--radius-md",
+            "expected": 6,
+            "group": "radiusDp",
+            "match": true,
+            "webPx": 6
+          },
+          {
+            "cssVar": "--radius-lg",
+            "expected": 8,
+            "group": "radiusDp",
+            "match": true,
+            "webPx": 8
+          },
+          {
+            "cssVar": "--radius-xl",
+            "expected": 10,
+            "group": "radiusDp",
+            "match": true,
+            "webPx": 10
+          },
+          {
+            "cssVar": "--radius-2xl",
+            "expected": 12,
+            "group": "radiusDp",
+            "match": true,
+            "webPx": 12
+          },
+          {
+            "cssVar": "--text-2xs",
+            "expected": 11,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 11
+          },
+          {
+            "cssVar": "--text-xs",
+            "expected": 12,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 12
+          },
+          {
+            "cssVar": "--text-sm",
+            "expected": 13,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 13
+          },
+          {
+            "cssVar": "--text-md",
+            "expected": 14,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 14
+          },
+          {
+            "cssVar": "--text-lg",
+            "expected": 14,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 14
+          },
+          {
+            "cssVar": "--text-xl",
+            "expected": 15,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 15
+          },
+          {
+            "cssVar": "--text-2xl",
+            "expected": 16,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 16
+          },
+          {
+            "cssVar": "--text-3xl",
+            "expected": 20,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 20
+          },
+          {
+            "cssVar": "--text-4xl",
+            "expected": 24,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 24
+          },
+          {
+            "cssVar": "--text-5xl",
+            "expected": 30,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 30
+          }
+        ],
+        "scaleMismatches": 0,
+        "skin": "soft",
+        "specialShadowToken": {
+          "composeJsonValue": "#00000000",
+          "noteVi": "Web --focus-ring là box-shadow color-mix 2px; JSON Compose ghi #00000000. Phải kiểm focus thật trên Compose ở Phase 11, không suy từ placeholder màu trong suốt.",
+          "token": "--focus-ring",
+          "webRawComputed": "0 0 0 2px color-mix(in srgb, #047857 32%, transparent)"
+        },
+        "theme": "light"
+      },
+      {
+        "allComparedColorsMatch": true,
+        "androidSkinAxis": "none-v1",
+        "colorsInJson": 123,
+        "combination": "dark-vi",
+        "focusedButtonSample": {
+          "boxShadow": "none",
+          "focusVisibleMatches": true,
+          "outlineColor": "rgb(4, 23, 15)",
+          "outlineStyle": "solid",
+          "outlineWidth": "2px"
+        },
+        "lang": "vi",
+        "matchedColorTokens": 122,
+        "mismatchCount": 0,
+        "mismatches": [],
+        "pureColorTokenCount": 122,
+        "pureColorTokenCountNote": "All color-valued tokens compared by browser-computed rgb()/rgba() against JSON #AARRGGBB; --focus-ring reported separately because Web CSS value is a box-shadow.",
+        "scaleChecks": [
+          {
+            "cssVar": "--space-1",
+            "expected": 4,
+            "group": "spacingDp",
+            "match": true,
+            "webPx": 4
+          },
+          {
+            "cssVar": "--space-2",
+            "expected": 8,
+            "group": "spacingDp",
+            "match": true,
+            "webPx": 8
+          },
+          {
+            "cssVar": "--space-3",
+            "expected": 12,
+            "group": "spacingDp",
+            "match": true,
+            "webPx": 12
+          },
+          {
+            "cssVar": "--space-4",
+            "expected": 16,
+            "group": "spacingDp",
+            "match": true,
+            "webPx": 16
+          },
+          {
+            "cssVar": "--space-5",
+            "expected": 20,
+            "group": "spacingDp",
+            "match": true,
+            "webPx": 20
+          },
+          {
+            "cssVar": "--space-6",
+            "expected": 24,
+            "group": "spacingDp",
+            "match": true,
+            "webPx": 24
+          },
+          {
+            "cssVar": "--space-7",
+            "expected": 32,
+            "group": "spacingDp",
+            "match": true,
+            "webPx": 32
+          },
+          {
+            "cssVar": "--space-8",
+            "expected": 40,
+            "group": "spacingDp",
+            "match": true,
+            "webPx": 40
+          },
+          {
+            "cssVar": "--space-9",
+            "expected": 48,
+            "group": "spacingDp",
+            "match": true,
+            "webPx": 48
+          },
+          {
+            "cssVar": "--radius-xs",
+            "expected": 4,
+            "group": "radiusDp",
+            "match": true,
+            "webPx": 4
+          },
+          {
+            "cssVar": "--radius-sm",
+            "expected": 6,
+            "group": "radiusDp",
+            "match": true,
+            "webPx": 6
+          },
+          {
+            "cssVar": "--radius-md",
+            "expected": 6,
+            "group": "radiusDp",
+            "match": true,
+            "webPx": 6
+          },
+          {
+            "cssVar": "--radius-lg",
+            "expected": 8,
+            "group": "radiusDp",
+            "match": true,
+            "webPx": 8
+          },
+          {
+            "cssVar": "--radius-xl",
+            "expected": 10,
+            "group": "radiusDp",
+            "match": true,
+            "webPx": 10
+          },
+          {
+            "cssVar": "--radius-2xl",
+            "expected": 12,
+            "group": "radiusDp",
+            "match": true,
+            "webPx": 12
+          },
+          {
+            "cssVar": "--text-2xs",
+            "expected": 11,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 11
+          },
+          {
+            "cssVar": "--text-xs",
+            "expected": 12,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 12
+          },
+          {
+            "cssVar": "--text-sm",
+            "expected": 13,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 13
+          },
+          {
+            "cssVar": "--text-md",
+            "expected": 14,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 14
+          },
+          {
+            "cssVar": "--text-lg",
+            "expected": 14,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 14
+          },
+          {
+            "cssVar": "--text-xl",
+            "expected": 15,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 15
+          },
+          {
+            "cssVar": "--text-2xl",
+            "expected": 16,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 16
+          },
+          {
+            "cssVar": "--text-3xl",
+            "expected": 20,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 20
+          },
+          {
+            "cssVar": "--text-4xl",
+            "expected": 24,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 24
+          },
+          {
+            "cssVar": "--text-5xl",
+            "expected": 30,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 30
+          }
+        ],
+        "scaleMismatches": 0,
+        "skin": "soft",
+        "specialShadowToken": {
+          "composeJsonValue": "#00000000",
+          "noteVi": "Web --focus-ring là box-shadow color-mix 2px; JSON Compose ghi #00000000. Phải kiểm focus thật trên Compose ở Phase 11, không suy từ placeholder màu trong suốt.",
+          "token": "--focus-ring",
+          "webRawComputed": "0 0 0 2px color-mix(in srgb, #6ee7b7 32%, transparent)"
+        },
+        "theme": "dark"
+      },
+      {
+        "allComparedColorsMatch": true,
+        "androidSkinAxis": "none-v1",
+        "colorsInJson": 123,
+        "combination": "dark-en",
+        "focusedButtonSample": {
+          "boxShadow": "none",
+          "focusVisibleMatches": true,
+          "outlineColor": "rgb(4, 23, 15)",
+          "outlineStyle": "solid",
+          "outlineWidth": "2px"
+        },
+        "lang": "en",
+        "matchedColorTokens": 122,
+        "mismatchCount": 0,
+        "mismatches": [],
+        "pureColorTokenCount": 122,
+        "pureColorTokenCountNote": "All color-valued tokens compared by browser-computed rgb()/rgba() against JSON #AARRGGBB; --focus-ring reported separately because Web CSS value is a box-shadow.",
+        "scaleChecks": [
+          {
+            "cssVar": "--space-1",
+            "expected": 4,
+            "group": "spacingDp",
+            "match": true,
+            "webPx": 4
+          },
+          {
+            "cssVar": "--space-2",
+            "expected": 8,
+            "group": "spacingDp",
+            "match": true,
+            "webPx": 8
+          },
+          {
+            "cssVar": "--space-3",
+            "expected": 12,
+            "group": "spacingDp",
+            "match": true,
+            "webPx": 12
+          },
+          {
+            "cssVar": "--space-4",
+            "expected": 16,
+            "group": "spacingDp",
+            "match": true,
+            "webPx": 16
+          },
+          {
+            "cssVar": "--space-5",
+            "expected": 20,
+            "group": "spacingDp",
+            "match": true,
+            "webPx": 20
+          },
+          {
+            "cssVar": "--space-6",
+            "expected": 24,
+            "group": "spacingDp",
+            "match": true,
+            "webPx": 24
+          },
+          {
+            "cssVar": "--space-7",
+            "expected": 32,
+            "group": "spacingDp",
+            "match": true,
+            "webPx": 32
+          },
+          {
+            "cssVar": "--space-8",
+            "expected": 40,
+            "group": "spacingDp",
+            "match": true,
+            "webPx": 40
+          },
+          {
+            "cssVar": "--space-9",
+            "expected": 48,
+            "group": "spacingDp",
+            "match": true,
+            "webPx": 48
+          },
+          {
+            "cssVar": "--radius-xs",
+            "expected": 4,
+            "group": "radiusDp",
+            "match": true,
+            "webPx": 4
+          },
+          {
+            "cssVar": "--radius-sm",
+            "expected": 6,
+            "group": "radiusDp",
+            "match": true,
+            "webPx": 6
+          },
+          {
+            "cssVar": "--radius-md",
+            "expected": 6,
+            "group": "radiusDp",
+            "match": true,
+            "webPx": 6
+          },
+          {
+            "cssVar": "--radius-lg",
+            "expected": 8,
+            "group": "radiusDp",
+            "match": true,
+            "webPx": 8
+          },
+          {
+            "cssVar": "--radius-xl",
+            "expected": 10,
+            "group": "radiusDp",
+            "match": true,
+            "webPx": 10
+          },
+          {
+            "cssVar": "--radius-2xl",
+            "expected": 12,
+            "group": "radiusDp",
+            "match": true,
+            "webPx": 12
+          },
+          {
+            "cssVar": "--text-2xs",
+            "expected": 11,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 11
+          },
+          {
+            "cssVar": "--text-xs",
+            "expected": 12,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 12
+          },
+          {
+            "cssVar": "--text-sm",
+            "expected": 13,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 13
+          },
+          {
+            "cssVar": "--text-md",
+            "expected": 14,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 14
+          },
+          {
+            "cssVar": "--text-lg",
+            "expected": 14,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 14
+          },
+          {
+            "cssVar": "--text-xl",
+            "expected": 15,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 15
+          },
+          {
+            "cssVar": "--text-2xl",
+            "expected": 16,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 16
+          },
+          {
+            "cssVar": "--text-3xl",
+            "expected": 20,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 20
+          },
+          {
+            "cssVar": "--text-4xl",
+            "expected": 24,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 24
+          },
+          {
+            "cssVar": "--text-5xl",
+            "expected": 30,
+            "group": "fontSizeSp",
+            "match": true,
+            "webPx": 30
+          }
+        ],
+        "scaleMismatches": 0,
+        "skin": "soft",
+        "specialShadowToken": {
+          "composeJsonValue": "#00000000",
+          "noteVi": "Web --focus-ring là box-shadow color-mix 2px; JSON Compose ghi #00000000. Phải kiểm focus thật trên Compose ở Phase 11, không suy từ placeholder màu trong suốt.",
+          "token": "--focus-ring",
+          "webRawComputed": "0 0 0 2px color-mix(in srgb, #6ee7b7 32%, transparent)"
+        },
+        "theme": "dark"
+      }
+    ],
+    "focusComparisonTable": [
+      {
+        "composeStaticEvidence": "ThemeTokens/ColorScheme token + Compose focus semantics; Compose JSON --focus-ring is #00000000 placeholder.",
+        "concern": "Focus visible indicator",
+        "verificationStatus": "pending-phase-11-compose-runtime-and-phase-14-device",
+        "webEvidence": "CSS :focus-visible uses --focus-ring box-shadow ring; Chromium focused button sample captured in cssComputedTokenComparison[].focusedButtonSample."
+      },
+      {
+        "composeStaticEvidence": "Compose semantics modifiers static review only; focus traversal runtime not executed.",
+        "concern": "Focus order & dialog focus trap / return",
+        "verificationStatus": "pending-phase-11-compose-runtime",
+        "webEvidence": "Native DOM tab order + createFocusTrap in overlay.mjs; workspace modal traps verified by existing ui-interaction tests on HEAD."
+      },
+      {
+        "composeStaticEvidence": "ThemeTokens.kt MinTouchTarget = 48.dp; CatalogScreen.kt uses heightIn(min = DesignTokens.MinTouchTarget): true",
+        "concern": "Touch target minimum",
+        "verificationStatus": "pending-phase-14-device-verification",
+        "webEvidence": "CSS button heights vary by class/viewport; measured on Chromium, not physical touch."
+      }
+    ],
+    "kotlinHexTokenChecks": [
+      {
+        "cssToken": "--bg",
+        "darkJsonHex": "#FF0C0F12",
+        "darkKotlinConst": "DARK_HEX_BG",
+        "darkKotlinHex": "#FF0C0F12",
+        "darkMatch": true,
+        "label": "bg",
+        "lightJsonHex": "#FFF4F6F7",
+        "lightKotlinConst": "LIGHT_HEX_BG",
+        "lightKotlinHex": "#FFF4F6F7",
+        "lightMatch": true
+      },
+      {
+        "cssToken": "--panel",
+        "darkJsonHex": "#FF13171C",
+        "darkKotlinConst": "DARK_HEX_PANEL",
+        "darkKotlinHex": "#FF13171C",
+        "darkMatch": true,
+        "label": "panel",
+        "lightJsonHex": "#FFFFFFFF",
+        "lightKotlinConst": "LIGHT_HEX_PANEL",
+        "lightKotlinHex": "#FFFFFFFF",
+        "lightMatch": true
+      },
+      {
+        "cssToken": "--text",
+        "darkJsonHex": "#FFE8EDF2",
+        "darkKotlinConst": "DARK_HEX_TEXT",
+        "darkKotlinHex": "#FFE8EDF2",
+        "darkMatch": true,
+        "label": "text",
+        "lightJsonHex": "#FF141B18",
+        "lightKotlinConst": "LIGHT_HEX_TEXT",
+        "lightKotlinHex": "#FF141B18",
+        "lightMatch": true
+      },
+      {
+        "cssToken": "--muted",
+        "darkJsonHex": "#FFA3ADBA",
+        "darkKotlinConst": "DARK_HEX_TEXT_MUTED",
+        "darkKotlinHex": "#FFA3ADBA",
+        "darkMatch": true,
+        "label": "muted",
+        "lightJsonHex": "#FF535F59",
+        "lightKotlinConst": "LIGHT_HEX_MUTED",
+        "lightKotlinHex": "#FF535F59",
+        "lightMatch": true
+      },
+      {
+        "cssToken": "--accent",
+        "darkJsonHex": "#FF6EE7B7",
+        "darkKotlinConst": "DARK_HEX_ACCENT",
+        "darkKotlinHex": "#FF6EE7B7",
+        "darkMatch": true,
+        "label": "accent",
+        "lightJsonHex": "#FF047857",
+        "lightKotlinConst": "LIGHT_HEX_ACCENT",
+        "lightKotlinHex": "#FF047857",
+        "lightMatch": true
+      },
+      {
+        "cssToken": "--on-accent",
+        "darkJsonHex": "#FF04170F",
+        "darkKotlinConst": "DARK_HEX_ON_ACCENT",
+        "darkKotlinHex": "#FF04170F",
+        "darkMatch": true,
+        "label": "on_accent",
+        "lightJsonHex": "#FFFFFFFF",
+        "lightKotlinConst": "LIGHT_HEX_ON_ACCENT",
+        "lightKotlinHex": "#FFFFFFFF",
+        "lightMatch": true
+      },
+      {
+        "cssToken": "--accent-2",
+        "darkJsonHex": "#FF5EEAD4",
+        "darkKotlinConst": "DARK_HEX_ACCENT_2",
+        "darkKotlinHex": "#FF5EEAD4",
+        "darkMatch": true,
+        "label": "accent_2",
+        "lightJsonHex": "#FF0F766E",
+        "lightKotlinConst": "LIGHT_HEX_ACCENT_2",
+        "lightKotlinHex": "#FF0F766E",
+        "lightMatch": true
+      },
+      {
+        "cssToken": "--soft",
+        "darkJsonHex": "#FF122A21",
+        "darkKotlinConst": "DARK_HEX_SOFT",
+        "darkKotlinHex": "#FF122A21",
+        "darkMatch": true,
+        "label": "soft",
+        "lightJsonHex": "#FFE6F5EE",
+        "lightKotlinConst": "LIGHT_HEX_SOFT",
+        "lightKotlinHex": "#FFE6F5EE",
+        "lightMatch": true
+      },
+      {
+        "cssToken": "--line",
+        "darkJsonHex": "#FF252B33",
+        "darkKotlinConst": "DARK_HEX_LINE",
+        "darkKotlinHex": "#FF252B33",
+        "darkMatch": true,
+        "label": "line",
+        "lightJsonHex": "#FFE2E7E5",
+        "lightKotlinConst": "LIGHT_HEX_LINE",
+        "lightKotlinHex": "#FFE2E7E5",
+        "lightMatch": true
+      },
+      {
+        "cssToken": "--line-strong",
+        "darkJsonHex": "#FF6D7889",
+        "darkKotlinConst": "DARK_HEX_LINE_STRONG",
+        "darkKotlinHex": "#FF6D7889",
+        "darkMatch": true,
+        "label": "line_strong",
+        "lightJsonHex": "#FF737F79",
+        "lightKotlinConst": "LIGHT_HEX_LINE_STRONG",
+        "lightKotlinHex": "#FF737F79",
+        "lightMatch": true
+      },
+      {
+        "cssToken": "--danger",
+        "darkJsonHex": "#FFFFB4AB",
+        "darkKotlinConst": "DARK_HEX_DANGER",
+        "darkKotlinHex": "#FFFFB4AB",
+        "darkMatch": true,
+        "label": "danger",
+        "lightJsonHex": "#FFC81E3F",
+        "lightKotlinConst": "LIGHT_HEX_DANGER",
+        "lightKotlinHex": "#FFC81E3F",
+        "lightMatch": true
+      },
+      {
+        "cssToken": "--on-danger",
+        "darkJsonHex": "#FF3A0910",
+        "darkKotlinConst": "DARK_HEX_ON_DANGER",
+        "darkKotlinHex": "#FF3A0910",
+        "darkMatch": true,
+        "label": "on_danger",
+        "lightJsonHex": "#FFFFFFFF",
+        "lightKotlinConst": "LIGHT_HEX_ON_DANGER",
+        "lightKotlinHex": "#FFFFFFFF",
+        "lightMatch": true
+      }
+    ],
+    "minTouchTargetDpInKotlin": 48,
+    "ownerSignOff": "pending",
+    "pendingPhase11ComposeRuntimeVerification": true,
+    "pendingPhase14DeviceVerification": true,
+    "scope": "Static source + Chromium computed CSS comparison only. Compose runtime behavior and device rendering are NOT_RUN.",
+    "sketchWebOnly": true,
+    "stateComparisonTable": [
+      {
+        "compose": "Loading composable + testTag",
+        "runtimeVerifiedOnCompose": false,
+        "state": "Loading / aria-busy",
+        "web": "Catalog skeleton / #cn-catalog-results aria-busy"
+      },
+      {
+        "compose": "Separate EmptyCatalog and FilterTooNarrow states",
+        "runtimeVerifiedOnCompose": false,
+        "state": "EmptyCatalog vs FilterTooNarrow",
+        "web": "Empty state messaging + reset filter affordance"
+      },
+      {
+        "compose": "Explicit StaleContent state + offline ErrorMapper copy",
+        "runtimeVerifiedOnCompose": false,
+        "state": "StaleContent / offline cached data",
+        "web": "Workspace result does not mark stale after offline Run failure (measured in task read_error offline)"
+      },
+      {
+        "compose": "JudgePaused state distinct from learner error",
+        "runtimeVerifiedOnCompose": false,
+        "state": "JudgePaused / CAPABILITY_UNAVAILABLE",
+        "web": "503 CAPABILITY_UNAVAILABLE -> role=alert notice (measured in read_error online)"
+      },
+      {
+        "compose": "SessionExpired state in CatalogScreen.kt",
+        "runtimeVerifiedOnCompose": false,
+        "state": "SessionExpired",
+        "web": "freshSession failure path -> session invalidation / notice"
+      }
+    ],
+    "wcagContrastChecks": [
+      {
+        "bgToken": "--bg",
+        "fgToken": "--text",
+        "minimumRequired": 4.5,
+        "name": "text_on_background",
+        "passesWcagAa": true,
+        "ratio": 16.15,
+        "theme": "light"
+      },
+      {
+        "bgToken": "--panel",
+        "fgToken": "--text",
+        "minimumRequired": 4.5,
+        "name": "text_on_panel",
+        "passesWcagAa": true,
+        "ratio": 17.5,
+        "theme": "light"
+      },
+      {
+        "bgToken": "--bg",
+        "fgToken": "--muted",
+        "minimumRequired": 4.5,
+        "name": "muted_on_background",
+        "passesWcagAa": true,
+        "ratio": 6.15,
+        "theme": "light"
+      },
+      {
+        "bgToken": "--panel",
+        "fgToken": "--muted",
+        "minimumRequired": 4.5,
+        "name": "muted_on_panel",
+        "passesWcagAa": true,
+        "ratio": 6.67,
+        "theme": "light"
+      },
+      {
+        "bgToken": "--accent",
+        "fgToken": "--on-accent",
+        "minimumRequired": 4.5,
+        "name": "onAccent_on_accent",
+        "passesWcagAa": true,
+        "ratio": 5.48,
+        "theme": "light"
+      },
+      {
+        "bgToken": "--panel",
+        "fgToken": "--accent",
+        "minimumRequired": 4.5,
+        "name": "accent_on_panel",
+        "passesWcagAa": true,
+        "ratio": 5.48,
+        "theme": "light"
+      },
+      {
+        "bgToken": "--bg",
+        "fgToken": "--text",
+        "minimumRequired": 4.5,
+        "name": "text_on_background",
+        "passesWcagAa": true,
+        "ratio": 16.31,
+        "theme": "dark"
+      },
+      {
+        "bgToken": "--panel",
+        "fgToken": "--text",
+        "minimumRequired": 4.5,
+        "name": "text_on_panel",
+        "passesWcagAa": true,
+        "ratio": 15.28,
+        "theme": "dark"
+      },
+      {
+        "bgToken": "--bg",
+        "fgToken": "--muted",
+        "minimumRequired": 4.5,
+        "name": "muted_on_background",
+        "passesWcagAa": true,
+        "ratio": 8.46,
+        "theme": "dark"
+      },
+      {
+        "bgToken": "--panel",
+        "fgToken": "--muted",
+        "minimumRequired": 4.5,
+        "name": "muted_on_panel",
+        "passesWcagAa": true,
+        "ratio": 7.92,
+        "theme": "dark"
+      },
+      {
+        "bgToken": "--accent",
+        "fgToken": "--on-accent",
+        "minimumRequired": 4.5,
+        "name": "onAccent_on_accent",
+        "passesWcagAa": true,
+        "ratio": 12.14,
+        "theme": "dark"
+      },
+      {
+        "bgToken": "--panel",
+        "fgToken": "--accent",
+        "minimumRequired": 4.5,
+        "name": "accent_on_panel",
+        "passesWcagAa": true,
+        "ratio": 11.81,
+        "theme": "dark"
+      }
+    ],
+    "webCombinationsAvailableInCss": 8,
+    "webMinTouchTargetEvidence": "Web touch target sizes are CSS-dependent per breakpoint and must be verified on device at Phase 14; static token equality alone does not prove touch targets."
+  },
+  "evidenceClassification": {
+    "androidComposeStaticComparison": "static-source-and-browser-css-token-parity-only",
+    "androidDeviceBehaviorConclusion": "NOT_RUN",
+    "chromiumTechnicalAudit": "measured-real-chromium-clean-head-tree-with-mocked-api-and-virtual-origin",
+    "composeBehaviorConclusion": "NOT_RUN",
+    "explicitNonClaims": [
+      "Không tuyên bố nghiên cứu người thật đã chạy; mọi số liệu người trong fixture đều là dữ liệu tổng hợp kiểm thử mô hình.",
+      "Không tuyên bố “đã đạt UX mobile” từ viewport 390px trên Chromium; cần thiết bị Android thật ở Phase 14.",
+      "Không kết luận hành vi runtime của ứng dụng Compose trước Phase 11 và chưa xác minh thiết bị ở Phase 14.",
+      "Không tuyên bố đã chạy screen reader thật (TalkBack/NVDA/VoiceOver) hay owner sign-off UX (ownerSignOff vẫn pending)."
+    ],
+    "humanStudyExecuted": false,
+    "humanStudyResult": "NOT_RUN_HUMAN_STUDY",
+    "participantDataset": "synthetic-protocol-fixture",
+    "protocolModel": "normative-protocol-model-from-plan-phase-25-34-and-u15",
+    "screenReaderAssistiveTechConclusion": "NOT_RUN"
+  },
+  "payloadSha256": "2458976b4aded710b244969c73593647449eecb097f7b028df0c8992a8d6e46c",
+  "protocol": {
+    "abandonInactivityLimitMs": 300000,
+    "deviceClasses": [
+      "desktop",
+      "mobile"
+    ],
+    "fourResultsInvariant": "results.length === 4 and unique taskIds equal TASK_IDS for every participant",
+    "groupIds": [
+      "first_time_learner",
+      "returning_learner",
+      "contest_candidate"
+    ],
+    "groups": [
+      {
+        "groupId": "first_time_learner",
+        "labelEn": "First-time learner",
+        "labelVi": "Người lần đầu học",
+        "planChecklistWording": "người lần đầu học",
+        "typicalTechnicalCohort": "new-to-code"
+      },
+      {
+        "groupId": "returning_learner",
+        "labelEn": "Returning learner",
+        "labelVi": "Người quay lại",
+        "planChecklistWording": "người quay lại",
+        "typicalTechnicalCohort": "returning"
+      },
+      {
+        "groupId": "contest_candidate",
+        "labelEn": "Contest candidate",
+        "labelVi": "Thí sinh",
+        "planChecklistWording": "thí sinh",
+        "typicalTechnicalCohort": "syntax-aware"
+      }
+    ],
+    "humanStudyExecuted": false,
+    "humanStudyResult": "NOT_RUN_HUMAN_STUDY",
+    "issueCauseClasses": [
+      "product_defect",
+      "user_knowledge_gap",
+      "insufficient_evidence"
+    ],
+    "ittRules": {
+      "denominatorVi": "Mẫu số = tổng số người được gán và bắt đầu tác vụ trong nhóm/lát cắt, bao gồm cả abandoned và assisted. Tuyệt đối không loại người bỏ cuộc khỏi mẫu số như per-protocol.",
+      "medianConvention": "Median thời gian hoàn thành tính trên các ca hoàn thành, luôn đi kèm abandonedCount, abandonmentRate và medianAbandonedDurationMs; timeToFirstRun median báo kèm missingFirstRunCount.",
+      "overallCompletedNumerator": "completed_unassisted + completed_assisted",
+      "unassistedNumerator": "completed_unassisted only"
+    },
+    "outcomeClassifications": [
+      "completed_unassisted",
+      "completed_assisted",
+      "abandoned"
+    ],
+    "outcomeInputAliases": {
+      "assisted": "completed_assisted",
+      "needs_hint": "completed_assisted",
+      "unassisted": "completed_unassisted"
+    },
+    "privacy": {
+      "allowedParticipantKeys": [
+        "participantKey",
+        "group",
+        "cohort",
+        "deviceClass",
+        "results"
+      ],
+      "allowedResultKeys": [
+        "taskId",
+        "outcome",
+        "supportLevel",
+        "helpCount",
+        "readingStatementMs",
+        "findingControlsMs",
+        "totalTaskMs",
+        "timeToFirstActionMs",
+        "timeToFirstRunMs",
+        "backtrackCount",
+        "abandonmentPoint",
+        "misunderstandingCount",
+        "anonymizedQuote"
+      ],
+      "forbiddenFieldNames": [
+        "name",
+        "fullName",
+        "email",
+        "phone",
+        "studentId",
+        "userId",
+        "ipAddress",
+        "deviceSerial"
+      ],
+      "participantKeyPattern": "^P-[A-Z0-9]{2,12}(?:-[A-Z0-9]{2,12})*$",
+      "quoteRuleVi": "Trường lưu trữ chỉ nhận anonymizedQuote đã qua redactQuotePii và validateParticipantRecord kiểm lại bằng regex email/SĐT/IP/@; phát hiện còn sót thì ném lỗi, tuyệt đối không lưu bản chưa lọc."
+    },
+    "protocolId": "u15-tc25-phase25-v1",
+    "researchQuestions": [
+      {
+        "metric": "unassistedCompletionRate = completed_unassisted / denominatorITT",
+        "questionVi": "Ở mỗi nhóm người dùng (lần đầu học, quay lại, thí sinh) và từng tác vụ, tỷ lệ hoàn thành không cần hỗ trợ trên mẫu số ITT có đạt tối thiểu 4/5 như mục tiêu đề xuất U15 không, sau khi giữ cả người bỏ cuộc và người cần gợi ý trong mẫu số?",
+        "rqId": "RQ-34-01",
+        "sourceBasis": "U15 bảng tác vụ + TC-25 mẫu số ITT",
+        "target": ">= 0.8 per group/task, reported with raw numerator/denominator and N=5 small-sample caveat"
+      },
+      {
+        "metric": "medianTimeToFirstRunMs + medianTimeToFirstRunResultMs + readingStatementMs/findingControlsMs + missingRunCount",
+        "questionVi": "Thời gian trung vị từ mở catalog tới kết quả mẫu đầu tiên và tới Run thành công đầu tiên thay đổi thế nào giữa mốc 25 và mốc 34 khi tách phần đọc đề (readingStatementMs) khỏi phần tìm điều khiển (findingControlsMs), và bao nhiêu người không tới được lần chạy đầu?",
+        "rqId": "RQ-34-02",
+        "sourceBasis": "U15 “Đo thời gian từ lúc mở catalog tới kết quả mẫu đầu tiên” + plan Phase 25 thang đo song song",
+        "target": "paired pre/post comparison by group; never hide non-starters or abandonments"
+      },
+      {
+        "metric": "errorDistinctionRate, customRunMistakenForAcCount (target 0), misunderstandingCount theo nhóm",
+        "questionVi": "Người học có phân biệt được CE/WA (lỗi mã) với lỗi máy chấm/dịch vụ và custom Run chưa chấm đúng/sai hay không; tỷ lệ hiểu nhầm custom Run là AC có bằng 0 không, và thiếu chi tiết chẩn đoán trên UI đóng góp bao nhiêu lỗi hiểu sai?",
+        "rqId": "RQ-34-03",
+        "sourceBasis": "U15 “Hiểu lỗi” + U3 bảng trạng thái lỗi",
+        "target": ">= 4/5 phân biệt lỗi mã và lỗi dịch vụ; 0 người hiểu nhầm custom Run là AC"
+      },
+      {
+        "metric": "draftLossCount (target 0 cho bản nháp đã xác nhận lưu), duplicateSubmitCount (target 0), offlineSpecificNoticeRate",
+        "questionVi": "Sau mất mạng, đóng/mở lại tab, tải lại trang hoặc đổi ngôn ngữ, bản nháp đã xác nhận lưu có được khôi phục chính xác theo tài khoản/bài/revision/runtime không, có nộp trùng khi kết nối lại không, và thông báo offline hiện tại có nêu rõ nguyên nhân mất kết nối không?",
+        "rqId": "RQ-34-04",
+        "sourceBasis": "U15 “Tiếp tục sau gián đoạn” + U3 dòng mất kết nối",
+        "target": "0 mất nháp đã xác nhận lưu, 0 nộp trùng, không sai tài khoản/bản mã"
+      },
+      {
+        "metric": "backtrackCount median, wrongReturnTargetCount, filterStatePreservedOnBackRate",
+        "questionVi": "Đường quay lại (bài kế tiếp → quay lại bài cũ, workspace ↔ catalog) có giữ đúng bộ lọc URL, vị trí cuộn/focus và lựa chọn không, và số lần quay lại/đi lại sai hướng (backtrackCount) tập trung ở nhóm nào?",
+        "rqId": "RQ-34-05",
+        "sourceBasis": "Phase 25 “số lần quay lại” + U2 giữ bộ lọc/focus khi quay lại",
+        "target": "so sánh trước/sau theo nhóm; mọi lỗi quay sai bài được ghi màn + bước tái hiện"
+      },
+      {
+        "metric": "phân phối issueCause (product_defect vs user_knowledge_gap) kèm supportScale 0/1/2 và anonymizedQuote đã lọc",
+        "questionVi": "Phân biệt lỗi sản phẩm với thiếu kiến thức: những điểm bỏ cuộc và nhờ hỗ trợ ở mức 1 (gợi ý khái niệm) hay mức 2 (chỉ UI) có thực sự do bố cục/nhãn/thông báo của sản phẩm gây ra hay do lỗ hổng kiến thức cú pháp/thuật toán?",
+        "rqId": "RQ-34-06",
+        "sourceBasis": "Phase 25 mục 2 + Nghiệm thu mỗi phát hiện",
+        "target": "100% phát hiện có màn, bước tái hiện, thiết bị, mức ảnh hưởng, người nhận xử lý và loại nguyên nhân"
+      },
+      {
+        "metric": "keyboardTaskCompletion, focusTrapCount, focusReturnSuccessRate, obscuredPrimaryActionCount",
+        "questionVi": "Trên bàn phím (và thiết bị di động thật khi có mẫu thiết bị ở Phase 14), người thử có mở được bài, sửa mã, chạy, đọc kết quả và quay lại mà không kẹt focus hay bị bàn phím ảo che nút chính không?",
+        "rqId": "RQ-34-07",
+        "sourceBasis": "U15 “Dùng bàn phím” + “Dùng điện thoại” + giới hạn ảnh Chromium 390px",
+        "target": "hoàn thành các bước, không kẹt focus, focus trở lại hợp lý; mobile chỉ kết luận sau thiết bị thật"
+      }
+    ],
+    "schemaVersion": 1,
+    "sourceBasis": {
+      "fourResultsInterpretation": "Plan nêu đúng 3 lớp phân loại (hoàn thành độc lập, cần gợi ý, bỏ cuộc) nên “Ghi đủ 4 kết quả cho từng người” được diễn giải là đủ 4 bản ghi kết quả tương ứng 4 nhiệm vụ của mỗi người (results.length === 4, taskId duy nhất phủ đủ TASK_IDS), đồng thời enum outcome khép kín gồm 3 lớp canonical; needs_hint chỉ là input alias ánh xạ sang completed_assisted qua normalizeOutcome.",
+      "planDepthVerbatim": "cohort (new-to-code, syntax-aware, returning), tiêu chí dừng tác vụ (5 phút không tiến triển), thang hỗ trợ 0/1/2 (tự làm / gợi ý khái niệm / chỉ UI), báo cáo song song time-to-first-action lẫn time-to-first-run.",
+      "planPhase25AndTc25": "Chọn người lần đầu học, người quay lại và thí sinh; tìm bài, chạy, đọc lỗi, tiếp tục; ghi thời gian, số lần quay lại, điểm bỏ cuộc, mức trợ giúp, câu nói ẩn danh; phân biệt lỗi sản phẩm với thiếu kiến thức."
+    },
+    "splitPhases": {
+      "findingControlsMs": {
+        "definitionVi": "Thời gian từ thao tác điều khiển đầu tiên tới khi đạt tiêu chí kết thúc hoặc điểm bỏ cuộc được ghi nhận (taskEndedAt).",
+        "fromEvent": "firstControlInteractionAt",
+        "toEvent": "taskEndedAt"
+      },
+      "nonNegativeRule": "readingStatementMs >= 0, findingControlsMs >= 0, totalTaskMs >= 0",
+      "readingStatementMs": {
+        "definitionVi": "Thời gian từ lúc đề/tình huống render xong sẵn sàng đọc (statementReadyAt) tới thao tác tương tác điều khiển đầu tiên (firstControlInteractionAt).",
+        "fromEvent": "statementReadyAt",
+        "toEvent": "firstControlInteractionAt"
+      },
+      "timeToFirstActionFormula": "timeToFirstActionMs = firstControlInteractionAt - taskStartedAt",
+      "timeToFirstRunFormula": "timeToFirstRunMs = firstRunTriggeredAt - taskStartedAt (null nếu chưa từng kích hoạt Run); báo song song timeToFirstRunResultMs nếu có kết quả Run đầu tiên.",
+      "totalFormula": "totalTaskMs = readingStatementMs + findingControlsMs"
+    },
+    "supportScale": [
+      {
+        "id": "self",
+        "labelVi": "Tự làm, không gợi ý",
+        "level": 0
+      },
+      {
+        "id": "concept_hint",
+        "labelVi": "Gợi ý khái niệm (không chỉ UI/nút)",
+        "level": 1
+      },
+      {
+        "id": "ui_pointer",
+        "labelVi": "Chỉ UI hoặc vị trí điều khiển",
+        "level": 2
+      }
+    ],
+    "tasks": [
+      {
+        "endCondition": "URL chuyển sang route chi tiết của đúng bài mục tiêu (problemId=1), article.cn-statement hiển thị với text đề không rỗng, textarea.cn-editor hiển thị và document.querySelector(\"[role=dialog]\") không có hộp thoại modal đang mở.",
+        "endSelectors": [
+          "article.cn-statement",
+          "textarea.cn-editor"
+        ],
+        "measures": [
+          "timeToFirstActionMs",
+          "timeToFirstRunMs",
+          "readingStatementMs",
+          "findingControlsMs",
+          "backtrackCount",
+          "helpCount",
+          "abandonmentPoint"
+        ],
+        "objectiveEndChecks": [
+          "targetProblemUrl",
+          "statementNonEmpty",
+          "editorVisible",
+          "noOpenModal"
+        ],
+        "offlineBranchEndCondition": "Khi API bị ngắt (ERR_INTERNET_DISCONNECTED) người dùng gõ tiếp nháp và thử Run, nháp trong editor và bộ nhớ trình duyệt không mất; sau khi bật lại mạng và tải lại trang nháp khôi phục nguyên vẹn, quay Back về kho bài giữ được từ khóa lọc trong URL/input và không có POST Run/Submit tự động khi kết nối lại.",
+        "offlineBranchStartCondition": "Kho bài đã tải online với bộ lọc phân hệ/độ khó/từ khóa một phần và mở được workspace bài mục tiêu trước khi cắt mạng API; đã nhập phần nháp đầu và xác nhận trạng thái nháp.",
+        "order": 1,
+        "planNames": [
+          "tìm bài",
+          "Tìm và bắt đầu bài"
+        ],
+        "promptRuleVi": "Chỉ nêu mục tiêu bài/phân hệ/độ khó; không chỉ vị trí nút, không đọc tên nút bấm hay đường link.",
+        "promptVi": "Trong kho bài, hãy tìm bài Thuật toán độ khó Trung bình có tên “Tổng kiện hàng tại các kho” và mở đề để bắt đầu làm.",
+        "splitPhases": {
+          "findingControlsMs": {
+            "definitionVi": "Thời gian từ thao tác điều khiển đầu tiên tới khi đạt tiêu chí kết thúc hoặc điểm bỏ cuộc được ghi nhận (taskEndedAt).",
+            "fromEvent": "firstControlInteractionAt",
+            "toEvent": "taskEndedAt"
+          },
+          "nonNegativeRule": "readingStatementMs >= 0, findingControlsMs >= 0, totalTaskMs >= 0",
+          "readingStatementMs": {
+            "definitionVi": "Thời gian từ lúc đề/tình huống render xong sẵn sàng đọc (statementReadyAt) tới thao tác tương tác điều khiển đầu tiên (firstControlInteractionAt).",
+            "fromEvent": "statementReadyAt",
+            "toEvent": "firstControlInteractionAt"
+          },
+          "timeToFirstActionFormula": "timeToFirstActionMs = firstControlInteractionAt - taskStartedAt",
+          "timeToFirstRunFormula": "timeToFirstRunMs = firstRunTriggeredAt - taskStartedAt (null nếu chưa từng kích hoạt Run); báo song song timeToFirstRunResultMs nếu có kết quả Run đầu tiên.",
+          "totalFormula": "totalTaskMs = readingStatementMs + findingControlsMs"
+        },
+        "startCondition": "Trang kho bài đã render sẵn sàng tại route gốc của ứng dụng: h1.cn-side-title hiển thị, input.cn-search bật (không disabled), #cn-catalog-results không có aria-busy=\"true\", chưa có từ khóa trong URL và không có modal/drawer mở.",
+        "startSelectors": [
+          "h1.cn-side-title",
+          "input.cn-search",
+          "#cn-catalog-results"
+        ],
+        "taskId": "find_problem",
+        "titleEn": "Find and open a problem",
+        "titleVi": "Tìm bài",
+        "u15Reference": "U15 “Tìm và bắt đầu bài” (phần tìm và mở bài; phần chạy mẫu tách sang task run_sample)"
+      },
+      {
+        "endCondition": "Kết quả Run (không phải Submit) hoàn tất và hiển thị trên UI: #cn-result-status có text “AC”, badge .cn-result-body .cn-verdict hiển thị “AC” kèm meta “Run”, nút Run sau đó trở lại trạng thái bật.",
+        "endSelectors": [
+          "#cn-result-status",
+          ".cn-result-body .cn-verdict"
+        ],
+        "measures": [
+          "timeToFirstActionMs",
+          "timeToFirstRunMs",
+          "timeToFirstRunResultMs",
+          "readingStatementMs",
+          "findingControlsMs",
+          "misunderstandingCount",
+          "helpCount"
+        ],
+        "objectiveEndChecks": [
+          "runLifecycleFinished",
+          "verdictAcBadge",
+          "runPurposeMeta",
+          "runButtonReenabled"
+        ],
+        "offlineBranchEndCondition": "Trong lúc mất mạng gõ thêm vào nháp và thử Run: nháp giữ nguyên trong editor và localStorage kèm trạng thái đã lưu cục bộ, lỗi gửi Run được báo bằng #cn-notice[role=\"alert\"], không phát sinh Submit; sau khi bật lại mạng và tải lại trang, textarea khôi phục đúng 100% nháp và không tự động chạy/nộp lại.",
+        "offlineBranchStartCondition": "Mở workspace bài mục tiêu online, editor và nút Run khả dụng, đã gõ phần nháp đầu và thấy trạng thái đã lưu nháp trên thiết bị trước khi cắt mạng API.",
+        "order": 2,
+        "planNames": [
+          "chạy",
+          "chạy thử",
+          "chạy một mẫu"
+        ],
+        "promptRuleVi": "Không chỉ vị trí hay tên nút Run/Submit; quan sát người thử phân biệt chạy thử với nộp chính thức.",
+        "promptVi": "Với lời giải đang có trong không gian làm bài, hãy chạy thử trên các ví dụ công khai và xác định kết quả chạy mẫu đầu tiên, không nộp bài chính thức.",
+        "splitPhases": {
+          "findingControlsMs": {
+            "definitionVi": "Thời gian từ thao tác điều khiển đầu tiên tới khi đạt tiêu chí kết thúc hoặc điểm bỏ cuộc được ghi nhận (taskEndedAt).",
+            "fromEvent": "firstControlInteractionAt",
+            "toEvent": "taskEndedAt"
+          },
+          "nonNegativeRule": "readingStatementMs >= 0, findingControlsMs >= 0, totalTaskMs >= 0",
+          "readingStatementMs": {
+            "definitionVi": "Thời gian từ lúc đề/tình huống render xong sẵn sàng đọc (statementReadyAt) tới thao tác tương tác điều khiển đầu tiên (firstControlInteractionAt).",
+            "fromEvent": "statementReadyAt",
+            "toEvent": "firstControlInteractionAt"
+          },
+          "timeToFirstActionFormula": "timeToFirstActionMs = firstControlInteractionAt - taskStartedAt",
+          "timeToFirstRunFormula": "timeToFirstRunMs = firstRunTriggeredAt - taskStartedAt (null nếu chưa từng kích hoạt Run); báo song song timeToFirstRunResultMs nếu có kết quả Run đầu tiên.",
+          "totalFormula": "totalTaskMs = readingStatementMs + findingControlsMs"
+        },
+        "startCondition": "Màn workspace bài mục tiêu đã mở: article.cn-statement và textarea.cn-editor hiển thị, nút [data-action=\"run\"] tồn tại và không disabled (người dùng có phiên chạy hợp lệ, máy chấm cho runtime được báo available).",
+        "startSelectors": [
+          "article.cn-statement",
+          "textarea.cn-editor",
+          "[data-action=\"run\"]"
+        ],
+        "taskId": "run_sample",
+        "titleEn": "Run sample tests",
+        "titleVi": "Chạy thử",
+        "u15Reference": "Phase 25 “chạy” / TC-25 “chạy thử”, nối từ U15 “chạy một mẫu”"
+      },
+      {
+        "endCondition": "DOM thật hiển thị badge #cn-result-status và .cn-verdict phân biệt WA với CE và khác AC; custom Run có nhãn chữ “chưa kiểm tra đúng/sai” (badge khác AC); lỗi dịch vụ 503 hiện #cn-notice[role=\"alert\"] với thông báo máy chấm chưa sẵn sàng và không gắn verdict sai cho bài học viên. Mức đủ chi tiết dòng lỗi/so sánh mẫu được ghi riêng trong diagnosticDetailComplete, không gộp vào cờ render.",
+        "endSelectors": [
+          "#cn-result-status",
+          ".cn-result-body",
+          "#cn-notice"
+        ],
+        "measures": [
+          "readingStatementMs",
+          "findingControlsMs",
+          "misunderstandingCount",
+          "timeToFirstActionMs",
+          "backtrackCount",
+          "helpCount"
+        ],
+        "objectiveEndChecks": [
+          "waBadgeDistinct",
+          "ceBadgeDistinct",
+          "customRunExplicitlyUngradedNotAc",
+          "serviceErrorAlertSpecific",
+          "draftRetainedDuringErrorInspection"
+        ],
+        "offlineBranchEndCondition": "Trong lúc mất mạng người dùng đọc được kết quả lỗi đã render trước đó, sửa thêm nháp và thử Run mà không mất nháp; sau khi bật lại mạng và tải lại trang nháp khôi phục đúng và không nộp/chạy tự động. Việc kết quả cũ có nhãn stale/offline hay không và thông báo lỗi offline có cụ thể mạng hay không được đo thành chỉ số riêng.",
+        "offlineBranchStartCondition": "Đã chạy online và có kết quả WA hiển thị trên workspace, người dùng ghi chú phân tích lỗi (nháp mã) phần đầu đã lưu cục bộ trước khi cắt mạng API.",
+        "order": 3,
+        "planNames": [
+          "đọc lỗi",
+          "hiểu lỗi",
+          "Hiểu lỗi"
+        ],
+        "promptRuleVi": "Không đọc lại nhãn lỗi hay giải thích hộ trước khi người thử trả lời.",
+        "promptVi": "Hãy xem phản hồi của các lượt chạy lỗi rồi cho biết khi nào lỗi do mã của bạn, khi nào do máy chấm/dịch vụ, khi nào kết quả chạy thử chưa được chấm đúng/sai, và bạn sẽ làm gì tiếp theo.",
+        "splitPhases": {
+          "findingControlsMs": {
+            "definitionVi": "Thời gian từ thao tác điều khiển đầu tiên tới khi đạt tiêu chí kết thúc hoặc điểm bỏ cuộc được ghi nhận (taskEndedAt).",
+            "fromEvent": "firstControlInteractionAt",
+            "toEvent": "taskEndedAt"
+          },
+          "nonNegativeRule": "readingStatementMs >= 0, findingControlsMs >= 0, totalTaskMs >= 0",
+          "readingStatementMs": {
+            "definitionVi": "Thời gian từ lúc đề/tình huống render xong sẵn sàng đọc (statementReadyAt) tới thao tác tương tác điều khiển đầu tiên (firstControlInteractionAt).",
+            "fromEvent": "statementReadyAt",
+            "toEvent": "firstControlInteractionAt"
+          },
+          "timeToFirstActionFormula": "timeToFirstActionMs = firstControlInteractionAt - taskStartedAt",
+          "timeToFirstRunFormula": "timeToFirstRunMs = firstRunTriggeredAt - taskStartedAt (null nếu chưa từng kích hoạt Run); báo song song timeToFirstRunResultMs nếu có kết quả Run đầu tiên.",
+          "totalFormula": "totalTaskMs = readingStatementMs + findingControlsMs"
+        },
+        "startCondition": "Màn workspace bài mục tiêu sẵn sàng với editor và nút Run khả dụng; kịch bản trình bày lần lượt bản ghi Run WA, CE, phản hồi dịch vụ 503 CAPABILITY_UNAVAILABLE và custom Run hoàn tất nhưng verdict=null.",
+        "startSelectors": [
+          "textarea.cn-editor",
+          "[data-action=\"run\"]"
+        ],
+        "taskId": "read_error",
+        "titleEn": "Read and interpret errors",
+        "titleVi": "Đọc/hiểu lỗi",
+        "u15Reference": "U15 “Hiểu lỗi” (CE, WA mẫu và lỗi dịch vụ; không hiểu nhầm custom Run là AC)"
+      },
+      {
+        "endCondition": "Đã chuyển sang workspace bài kế tiếp (URL và nội dung đề đổi sang bài kế tiếp), sau đó quay lại đúng bài ban đầu bằng điều hướng lùi của trình duyệt (history Back); giá trị textarea.cn-editor sau khi quay lại (hoặc sau khi bật lại mạng và tải lại trang trong nhánh mất mạng) khớp chính xác toàn bộ phần nháp đã gõ trước và trong lúc mất mạng, và không phát sinh POST Run/Submit tự động.",
+        "endSelectors": [
+          "textarea.cn-editor"
+        ],
+        "measures": [
+          "readingStatementMs",
+          "findingControlsMs",
+          "backtrackCount",
+          "helpCount",
+          "abandonmentPoint",
+          "anonymizedQuote"
+        ],
+        "objectiveEndChecks": [
+          "nextProblemReached",
+          "returnedToOriginProblem",
+          "draftExactAfterReturnOrReconnect",
+          "noAutomaticRunOrSubmitOnReconnect"
+        ],
+        "offlineBranchEndCondition": "Trong lúc mất mạng gõ tiếp nháp và thử sang bài kế tiếp (nếu bài chưa cache không tải được thì ghi nhận trạng thái lỗi/Retry thật), sau khi bật lại mạng và quay lại (Back hoặc reload đúng bài ban đầu) textarea khôi phục chính xác 100% nháp trước+sau mất mạng, không tự động Run/Submit và không lỗi JS chưa bắt làm hỏng hành trình.",
+        "offlineBranchStartCondition": "Workspace bài mục tiêu đã có kết quả Run online và nháp phần đầu đã lưu cục bộ trước khi cắt mạng API.",
+        "order": 4,
+        "planNames": [
+          "tiếp tục",
+          "học tiếp",
+          "quay lại",
+          "Tiếp tục sau gián đoạn"
+        ],
+        "promptRuleVi": "Không tiết lộ trước cơ chế lưu nháp hoặc vị trí nút bài kế tiếp/quay lại.",
+        "promptVi": "Sau khi xem kết quả chạy, hãy chuyển sang bài kế tiếp để xem đề rồi quay lại bài vừa làm trước đó.",
+        "splitPhases": {
+          "findingControlsMs": {
+            "definitionVi": "Thời gian từ thao tác điều khiển đầu tiên tới khi đạt tiêu chí kết thúc hoặc điểm bỏ cuộc được ghi nhận (taskEndedAt).",
+            "fromEvent": "firstControlInteractionAt",
+            "toEvent": "taskEndedAt"
+          },
+          "nonNegativeRule": "readingStatementMs >= 0, findingControlsMs >= 0, totalTaskMs >= 0",
+          "readingStatementMs": {
+            "definitionVi": "Thời gian từ lúc đề/tình huống render xong sẵn sàng đọc (statementReadyAt) tới thao tác tương tác điều khiển đầu tiên (firstControlInteractionAt).",
+            "fromEvent": "statementReadyAt",
+            "toEvent": "firstControlInteractionAt"
+          },
+          "timeToFirstActionFormula": "timeToFirstActionMs = firstControlInteractionAt - taskStartedAt",
+          "timeToFirstRunFormula": "timeToFirstRunMs = firstRunTriggeredAt - taskStartedAt (null nếu chưa từng kích hoạt Run); báo song song timeToFirstRunResultMs nếu có kết quả Run đầu tiên.",
+          "totalFormula": "totalTaskMs = readingStatementMs + findingControlsMs"
+        },
+        "startCondition": "Workspace bài mục tiêu (problemId=1) đã có ít nhất một kết quả Run kết thúc hiển thị trên màn và textarea.cn-editor chứa nội dung người thử vừa chỉnh sửa.",
+        "startSelectors": [
+          ".cn-result-body .cn-verdict",
+          "textarea.cn-editor",
+          "[data-action=\"next-problem\"]"
+        ],
+        "taskId": "continue_learning",
+        "titleEn": "Continue to next problem and return",
+        "titleVi": "Học tiếp / quay lại",
+        "u15Reference": "Phase 25 “tiếp tục” + U15 “Tiếp tục sau gián đoạn” (đóng/mở lại, đổi ngôn ngữ, mất mạng)"
+      }
+    ],
+    "technicalCohorts": [
+      "new-to-code",
+      "syntax-aware",
+      "returning"
+    ],
+    "u15Targets": {
+      "forbidConfirmedDraftLoss": true,
+      "forbidCustomRunAsAcMisread": true,
+      "forbidDuplicateSubmit": true,
+      "forbidWrongAccountOrRevision": true,
+      "minErrorDistinctionRate": 0.8,
+      "minUnassistedDenominator": 5,
+      "minUnassistedNumerator": 4,
+      "minUnassistedRate": 0.8,
+      "scopeNoteVi": "Ngưỡng 4/5 trong bảng U15 là mục tiêu đề xuất để duyệt trên mẫu nhỏ phát hiện vướng mắc; plan cấm suy rộng cải thiện từ mẫu 5 người thành hiệu quả toàn bộ người dùng."
+    }
+  },
+  "schemaVersion": 1,
+  "syntheticAudit": {
+    "backgroundMatrix": [
+      {
+        "abandonedCount": 0,
+        "abandonmentRate": 0,
+        "assistedCount": 0,
+        "denominator": 6,
+        "deviceClass": "desktop",
+        "group": "first_time_learner",
+        "medianAbandonedDurationMs": null,
+        "medianCompletedTotalTaskMs": 14813,
+        "missingFirstRunCount": 0,
+        "overallCompletionRate": 1,
+        "taskId": "find_problem",
+        "unassistedCompletionRate": 1,
+        "unassistedCount": 6
+      },
+      {
+        "abandonedCount": 0,
+        "abandonmentRate": 0,
+        "assistedCount": 1,
+        "denominator": 6,
+        "deviceClass": "desktop",
+        "group": "first_time_learner",
+        "medianAbandonedDurationMs": null,
+        "medianCompletedTotalTaskMs": 15757,
+        "missingFirstRunCount": 0,
+        "overallCompletionRate": 1,
+        "taskId": "run_sample",
+        "unassistedCompletionRate": 0.8333333333333334,
+        "unassistedCount": 5
+      },
+      {
+        "abandonedCount": 0,
+        "abandonmentRate": 0,
+        "assistedCount": 0,
+        "denominator": 6,
+        "deviceClass": "desktop",
+        "group": "first_time_learner",
+        "medianAbandonedDurationMs": null,
+        "medianCompletedTotalTaskMs": 14632,
+        "missingFirstRunCount": 0,
+        "overallCompletionRate": 1,
+        "taskId": "read_error",
+        "unassistedCompletionRate": 1,
+        "unassistedCount": 6
+      },
+      {
+        "abandonedCount": 0,
+        "abandonmentRate": 0,
+        "assistedCount": 1,
+        "denominator": 6,
+        "deviceClass": "desktop",
+        "group": "first_time_learner",
+        "medianAbandonedDurationMs": null,
+        "medianCompletedTotalTaskMs": 15144,
+        "missingFirstRunCount": 0,
+        "overallCompletionRate": 1,
+        "taskId": "continue_learning",
+        "unassistedCompletionRate": 0.8333333333333334,
+        "unassistedCount": 5
+      },
+      {
+        "abandonedCount": 0,
+        "abandonmentRate": 0,
+        "assistedCount": 0,
+        "denominator": 4,
+        "deviceClass": "mobile",
+        "group": "first_time_learner",
+        "medianAbandonedDurationMs": null,
+        "medianCompletedTotalTaskMs": 14408,
+        "missingFirstRunCount": 0,
+        "overallCompletionRate": 1,
+        "taskId": "find_problem",
+        "unassistedCompletionRate": 1,
+        "unassistedCount": 4
+      },
+      {
+        "abandonedCount": 0,
+        "abandonmentRate": 0,
+        "assistedCount": 0,
+        "denominator": 4,
+        "deviceClass": "mobile",
+        "group": "first_time_learner",
+        "medianAbandonedDurationMs": null,
+        "medianCompletedTotalTaskMs": 15182,
+        "missingFirstRunCount": 0,
+        "overallCompletionRate": 1,
+        "taskId": "run_sample",
+        "unassistedCompletionRate": 1,
+        "unassistedCount": 4
+      },
+      {
+        "abandonedCount": 1,
+        "abandonmentRate": 0.25,
+        "assistedCount": 1,
+        "denominator": 4,
+        "deviceClass": "mobile",
+        "group": "first_time_learner",
+        "medianAbandonedDurationMs": 296702,
+        "medianCompletedTotalTaskMs": 16482,
+        "missingFirstRunCount": 1,
+        "overallCompletionRate": 0.75,
+        "taskId": "read_error",
+        "unassistedCompletionRate": 0.5,
+        "unassistedCount": 2
+      },
+      {
+        "abandonedCount": 0,
+        "abandonmentRate": 0,
+        "assistedCount": 1,
+        "denominator": 4,
+        "deviceClass": "mobile",
+        "group": "first_time_learner",
+        "medianAbandonedDurationMs": null,
+        "medianCompletedTotalTaskMs": 14569,
+        "missingFirstRunCount": 0,
+        "overallCompletionRate": 1,
+        "taskId": "continue_learning",
+        "unassistedCompletionRate": 0.75,
+        "unassistedCount": 3
+      },
+      {
+        "abandonedCount": 0,
+        "abandonmentRate": 0,
+        "assistedCount": 0,
+        "denominator": 5,
+        "deviceClass": "desktop",
+        "group": "returning_learner",
+        "medianAbandonedDurationMs": null,
+        "medianCompletedTotalTaskMs": 13658,
+        "missingFirstRunCount": 0,
+        "overallCompletionRate": 1,
+        "taskId": "find_problem",
+        "unassistedCompletionRate": 1,
+        "unassistedCount": 5
+      },
+      {
+        "abandonedCount": 0,
+        "abandonmentRate": 0,
+        "assistedCount": 0,
+        "denominator": 5,
+        "deviceClass": "desktop",
+        "group": "returning_learner",
+        "medianAbandonedDurationMs": null,
+        "medianCompletedTotalTaskMs": 14782,
+        "missingFirstRunCount": 0,
+        "overallCompletionRate": 1,
+        "taskId": "run_sample",
+        "unassistedCompletionRate": 1,
+        "unassistedCount": 5
+      },
+      {
+        "abandonedCount": 0,
+        "abandonmentRate": 0,
+        "assistedCount": 0,
+        "denominator": 5,
+        "deviceClass": "desktop",
+        "group": "returning_learner",
+        "medianAbandonedDurationMs": null,
+        "medianCompletedTotalTaskMs": 13892,
+        "missingFirstRunCount": 0,
+        "overallCompletionRate": 1,
+        "taskId": "read_error",
+        "unassistedCompletionRate": 1,
+        "unassistedCount": 5
+      },
+      {
+        "abandonedCount": 0,
+        "abandonmentRate": 0,
+        "assistedCount": 0,
+        "denominator": 5,
+        "deviceClass": "desktop",
+        "group": "returning_learner",
+        "medianAbandonedDurationMs": null,
+        "medianCompletedTotalTaskMs": 13854,
+        "missingFirstRunCount": 0,
+        "overallCompletionRate": 1,
+        "taskId": "continue_learning",
+        "unassistedCompletionRate": 1,
+        "unassistedCount": 5
+      },
+      {
+        "abandonedCount": 0,
+        "abandonmentRate": 0,
+        "assistedCount": 0,
+        "denominator": 5,
+        "deviceClass": "mobile",
+        "group": "returning_learner",
+        "medianAbandonedDurationMs": null,
+        "medianCompletedTotalTaskMs": 14828,
+        "missingFirstRunCount": 0,
+        "overallCompletionRate": 1,
+        "taskId": "find_problem",
+        "unassistedCompletionRate": 1,
+        "unassistedCount": 5
+      },
+      {
+        "abandonedCount": 0,
+        "abandonmentRate": 0,
+        "assistedCount": 1,
+        "denominator": 5,
+        "deviceClass": "mobile",
+        "group": "returning_learner",
+        "medianAbandonedDurationMs": null,
+        "medianCompletedTotalTaskMs": 13892,
+        "missingFirstRunCount": 0,
+        "overallCompletionRate": 1,
+        "taskId": "run_sample",
+        "unassistedCompletionRate": 0.8,
+        "unassistedCount": 4
+      },
+      {
+        "abandonedCount": 1,
+        "abandonmentRate": 0.2,
+        "assistedCount": 0,
+        "denominator": 5,
+        "deviceClass": "mobile",
+        "group": "returning_learner",
+        "medianAbandonedDurationMs": 296982,
+        "medianCompletedTotalTaskMs": 15462,
+        "missingFirstRunCount": 0,
+        "overallCompletionRate": 0.8,
+        "taskId": "read_error",
+        "unassistedCompletionRate": 0.8,
+        "unassistedCount": 4
+      },
+      {
+        "abandonedCount": 0,
+        "abandonmentRate": 0,
+        "assistedCount": 0,
+        "denominator": 5,
+        "deviceClass": "mobile",
+        "group": "returning_learner",
+        "medianAbandonedDurationMs": null,
+        "medianCompletedTotalTaskMs": 14744,
+        "missingFirstRunCount": 0,
+        "overallCompletionRate": 1,
+        "taskId": "continue_learning",
+        "unassistedCompletionRate": 1,
+        "unassistedCount": 5
+      },
+      {
+        "abandonedCount": 0,
+        "abandonmentRate": 0,
+        "assistedCount": 0,
+        "denominator": 5,
+        "deviceClass": "desktop",
+        "group": "contest_candidate",
+        "medianAbandonedDurationMs": null,
+        "medianCompletedTotalTaskMs": 14218,
+        "missingFirstRunCount": 0,
+        "overallCompletionRate": 1,
+        "taskId": "find_problem",
+        "unassistedCompletionRate": 1,
+        "unassistedCount": 5
+      },
+      {
+        "abandonedCount": 0,
+        "abandonmentRate": 0,
+        "assistedCount": 0,
+        "denominator": 5,
+        "deviceClass": "desktop",
+        "group": "contest_candidate",
+        "medianAbandonedDurationMs": null,
+        "medianCompletedTotalTaskMs": 15602,
+        "missingFirstRunCount": 0,
+        "overallCompletionRate": 1,
+        "taskId": "run_sample",
+        "unassistedCompletionRate": 1,
+        "unassistedCount": 5
+      },
+      {
+        "abandonedCount": 0,
+        "abandonmentRate": 0,
+        "assistedCount": 2,
+        "denominator": 5,
+        "deviceClass": "desktop",
+        "group": "contest_candidate",
+        "medianAbandonedDurationMs": null,
+        "medianCompletedTotalTaskMs": 14792,
+        "missingFirstRunCount": 0,
+        "overallCompletionRate": 1,
+        "taskId": "read_error",
+        "unassistedCompletionRate": 0.6,
+        "unassistedCount": 3
+      },
+      {
+        "abandonedCount": 0,
+        "abandonmentRate": 0,
+        "assistedCount": 0,
+        "denominator": 5,
+        "deviceClass": "desktop",
+        "group": "contest_candidate",
+        "medianAbandonedDurationMs": null,
+        "medianCompletedTotalTaskMs": 14414,
+        "missingFirstRunCount": 0,
+        "overallCompletionRate": 1,
+        "taskId": "continue_learning",
+        "unassistedCompletionRate": 1,
+        "unassistedCount": 5
+      },
+      {
+        "abandonedCount": 0,
+        "abandonmentRate": 0,
+        "assistedCount": 0,
+        "denominator": 5,
+        "deviceClass": "mobile",
+        "group": "contest_candidate",
+        "medianAbandonedDurationMs": null,
+        "medianCompletedTotalTaskMs": 15108,
+        "missingFirstRunCount": 0,
+        "overallCompletionRate": 1,
+        "taskId": "find_problem",
+        "unassistedCompletionRate": 1,
+        "unassistedCount": 5
+      },
+      {
+        "abandonedCount": 0,
+        "abandonmentRate": 0,
+        "assistedCount": 0,
+        "denominator": 5,
+        "deviceClass": "mobile",
+        "group": "contest_candidate",
+        "medianAbandonedDurationMs": null,
+        "medianCompletedTotalTaskMs": 14512,
+        "missingFirstRunCount": 0,
+        "overallCompletionRate": 1,
+        "taskId": "run_sample",
+        "unassistedCompletionRate": 1,
+        "unassistedCount": 5
+      },
+      {
+        "abandonedCount": 0,
+        "abandonmentRate": 0,
+        "assistedCount": 0,
+        "denominator": 5,
+        "deviceClass": "mobile",
+        "group": "contest_candidate",
+        "medianAbandonedDurationMs": null,
+        "medianCompletedTotalTaskMs": 15062,
+        "missingFirstRunCount": 0,
+        "overallCompletionRate": 1,
+        "taskId": "read_error",
+        "unassistedCompletionRate": 1,
+        "unassistedCount": 5
+      },
+      {
+        "abandonedCount": 1,
+        "abandonmentRate": 0.2,
+        "assistedCount": 0,
+        "denominator": 5,
+        "deviceClass": "mobile",
+        "group": "contest_candidate",
+        "medianAbandonedDurationMs": 298324,
+        "medianCompletedTotalTaskMs": 14994,
+        "missingFirstRunCount": 0,
+        "overallCompletionRate": 0.8,
+        "taskId": "continue_learning",
+        "unassistedCompletionRate": 0.8,
+        "unassistedCount": 4
+      }
+    ],
+    "backgroundMatrixDenominatorSum": 120,
+    "backgroundMatrixRowCount": 24,
+    "datasetValidation": {
+      "participantCount": 30,
+      "piiFieldCount": 0,
+      "taskResultCount": 120
+    },
+    "denominatorStressCase": {
+      "abandonedCount": 1,
+      "abandonmentRate": 0.1,
+      "assistedCount": 1,
+      "byDeviceDenominators": [
+        {
+          "denominator": 6,
+          "deviceClass": "desktop",
+          "unassistedCompletionRate": 1,
+          "unassistedCount": 6
+        },
+        {
+          "denominator": 4,
+          "deviceClass": "mobile",
+          "unassistedCompletionRate": 0.5,
+          "unassistedCount": 2
+        }
+      ],
+      "denominator": 10,
+      "group": "first_time_learner",
+      "overallCompletionRate": 0.9,
+      "rejectedWrongDenominators": {
+        "dropAssistedOnlyDenominatorRate": 0.8888888888888888,
+        "perProtocolCompletedOnlyCheck": "8/9 = 0.888... and unassisted-only 8/8 = 1.0 are both forbidden for ITT headline.",
+        "perProtocolCompletedOnlyRate": 0.8888888888888888
+      },
+      "taskId": "read_error",
+      "unassistedCompletionRate": 0.8,
+      "unassistedCount": 8
+    },
+    "evidenceClass": "synthetic-protocol-fixture",
+    "humanStudyExecuted": false,
+    "humanStudyResult": "NOT_RUN_HUMAN_STUDY",
+    "interpretationOfFourResults": "Mỗi người có đúng 4 bản ghi kết quả tác vụ (results.length === 4, một cho mỗi taskId trong UX_TASKS). Enum kết quả gồm đúng 3 lớp khép kín theo plan: completed_unassisted, completed_assisted, abandoned.",
+    "ittByGroupAndTask": [
+      {
+        "abandonedCount": 0,
+        "abandonmentRate": 0,
+        "assistedCount": 0,
+        "denominator": 10,
+        "group": "first_time_learner",
+        "medianAbandonedDurationMs": null,
+        "medianCompletedFindingControlsMs": 9134,
+        "medianCompletedReadingStatementMs": 5610,
+        "medianCompletedTotalTaskMs": 14678,
+        "medianTimeToFirstActionMs": 5685,
+        "medianTimeToFirstRunMs": 8345,
+        "meetsProposedU15Target": true,
+        "missingFirstRunCount": 0,
+        "overallCompletionRate": 1,
+        "taskId": "find_problem",
+        "unassistedCompletionRate": 1,
+        "unassistedCount": 10
+      },
+      {
+        "abandonedCount": 0,
+        "abandonmentRate": 0,
+        "assistedCount": 1,
+        "denominator": 10,
+        "group": "first_time_learner",
+        "medianAbandonedDurationMs": null,
+        "medianCompletedFindingControlsMs": 9455.5,
+        "medianCompletedReadingStatementMs": 6009,
+        "medianCompletedTotalTaskMs": 15452,
+        "medianTimeToFirstActionMs": 6084,
+        "medianTimeToFirstRunMs": 8475,
+        "meetsProposedU15Target": true,
+        "missingFirstRunCount": 0,
+        "overallCompletionRate": 1,
+        "taskId": "run_sample",
+        "unassistedCompletionRate": 0.9,
+        "unassistedCount": 9
+      },
+      {
+        "abandonedCount": 1,
+        "abandonmentRate": 0.1,
+        "assistedCount": 1,
+        "denominator": 10,
+        "group": "first_time_learner",
+        "medianAbandonedDurationMs": 296702,
+        "medianCompletedFindingControlsMs": 9298,
+        "medianCompletedReadingStatementMs": 6075,
+        "medianCompletedTotalTaskMs": 15042,
+        "medianTimeToFirstActionMs": 5874.5,
+        "medianTimeToFirstRunMs": 8400,
+        "meetsProposedU15Target": true,
+        "missingFirstRunCount": 1,
+        "overallCompletionRate": 0.9,
+        "taskId": "read_error",
+        "unassistedCompletionRate": 0.8,
+        "unassistedCount": 8
+      },
+      {
+        "abandonedCount": 0,
+        "abandonmentRate": 0,
+        "assistedCount": 2,
+        "denominator": 10,
+        "group": "first_time_learner",
+        "medianAbandonedDurationMs": null,
+        "medianCompletedFindingControlsMs": 9426,
+        "medianCompletedReadingStatementMs": 5814.5,
+        "medianCompletedTotalTaskMs": 14874,
+        "medianTimeToFirstActionMs": 5889.5,
+        "medianTimeToFirstRunMs": 8735,
+        "meetsProposedU15Target": true,
+        "missingFirstRunCount": 0,
+        "overallCompletionRate": 1,
+        "taskId": "continue_learning",
+        "unassistedCompletionRate": 0.8,
+        "unassistedCount": 8
+      },
+      {
+        "abandonedCount": 0,
+        "abandonmentRate": 0,
+        "assistedCount": 0,
+        "denominator": 10,
+        "group": "returning_learner",
+        "medianAbandonedDurationMs": null,
+        "medianCompletedFindingControlsMs": 8992.5,
+        "medianCompletedReadingStatementMs": 5273,
+        "medianCompletedTotalTaskMs": 14413,
+        "medianTimeToFirstActionMs": 5298,
+        "medianTimeToFirstRunMs": 8345,
+        "meetsProposedU15Target": true,
+        "missingFirstRunCount": 0,
+        "overallCompletionRate": 1,
+        "taskId": "find_problem",
+        "unassistedCompletionRate": 1,
+        "unassistedCount": 10
+      },
+      {
+        "abandonedCount": 0,
+        "abandonmentRate": 0,
+        "assistedCount": 1,
+        "denominator": 10,
+        "group": "returning_learner",
+        "medianAbandonedDurationMs": null,
+        "medianCompletedFindingControlsMs": 9148.5,
+        "medianCompletedReadingStatementMs": 5371.5,
+        "medianCompletedTotalTaskMs": 14642,
+        "medianTimeToFirstActionMs": 5396.5,
+        "medianTimeToFirstRunMs": 8475,
+        "meetsProposedU15Target": true,
+        "missingFirstRunCount": 0,
+        "overallCompletionRate": 1,
+        "taskId": "run_sample",
+        "unassistedCompletionRate": 0.9,
+        "unassistedCount": 9
+      },
+      {
+        "abandonedCount": 1,
+        "abandonmentRate": 0.1,
+        "assistedCount": 0,
+        "denominator": 10,
+        "group": "returning_learner",
+        "medianAbandonedDurationMs": 296982,
+        "medianCompletedFindingControlsMs": 8983,
+        "medianCompletedReadingStatementMs": 5738,
+        "medianCompletedTotalTaskMs": 14232,
+        "medianTimeToFirstActionMs": 5697,
+        "medianTimeToFirstRunMs": 8605,
+        "meetsProposedU15Target": true,
+        "missingFirstRunCount": 0,
+        "overallCompletionRate": 0.9,
+        "taskId": "read_error",
+        "unassistedCompletionRate": 0.9,
+        "unassistedCount": 9
+      },
+      {
+        "abandonedCount": 0,
+        "abandonmentRate": 0,
+        "assistedCount": 0,
+        "denominator": 10,
+        "group": "returning_learner",
+        "medianAbandonedDurationMs": null,
+        "medianCompletedFindingControlsMs": 8961.5,
+        "medianCompletedReadingStatementMs": 5177,
+        "medianCompletedTotalTaskMs": 14439,
+        "medianTimeToFirstActionMs": 5202,
+        "medianTimeToFirstRunMs": 8735,
+        "meetsProposedU15Target": true,
+        "missingFirstRunCount": 0,
+        "overallCompletionRate": 1,
+        "taskId": "continue_learning",
+        "unassistedCompletionRate": 1,
+        "unassistedCount": 10
+      },
+      {
+        "abandonedCount": 0,
+        "abandonmentRate": 0,
+        "assistedCount": 0,
+        "denominator": 10,
+        "group": "contest_candidate",
+        "medianAbandonedDurationMs": null,
+        "medianCompletedFindingControlsMs": 8851,
+        "medianCompletedReadingStatementMs": 5837.5,
+        "medianCompletedTotalTaskMs": 14388,
+        "medianTimeToFirstActionMs": 5887.5,
+        "medianTimeToFirstRunMs": 8345,
+        "meetsProposedU15Target": true,
+        "missingFirstRunCount": 0,
+        "overallCompletionRate": 1,
+        "taskId": "find_problem",
+        "unassistedCompletionRate": 1,
+        "unassistedCount": 10
+      },
+      {
+        "abandonedCount": 0,
+        "abandonmentRate": 0,
+        "assistedCount": 0,
+        "denominator": 10,
+        "group": "contest_candidate",
+        "medianAbandonedDurationMs": null,
+        "medianCompletedFindingControlsMs": 9172.5,
+        "medianCompletedReadingStatementMs": 5701.5,
+        "medianCompletedTotalTaskMs": 14927,
+        "medianTimeToFirstActionMs": 5701.5,
+        "medianTimeToFirstRunMs": 8475,
+        "meetsProposedU15Target": true,
+        "missingFirstRunCount": 0,
+        "overallCompletionRate": 1,
+        "taskId": "run_sample",
+        "unassistedCompletionRate": 1,
+        "unassistedCount": 10
+      },
+      {
+        "abandonedCount": 0,
+        "abandonmentRate": 0,
+        "assistedCount": 2,
+        "denominator": 10,
+        "group": "contest_candidate",
+        "medianAbandonedDurationMs": null,
+        "medianCompletedFindingControlsMs": 9818.5,
+        "medianCompletedReadingStatementMs": 5467,
+        "medianCompletedTotalTaskMs": 14927,
+        "medianTimeToFirstActionMs": 5492,
+        "medianTimeToFirstRunMs": 8605,
+        "meetsProposedU15Target": true,
+        "missingFirstRunCount": 0,
+        "overallCompletionRate": 1,
+        "taskId": "read_error",
+        "unassistedCompletionRate": 0.8,
+        "unassistedCount": 8
+      },
+      {
+        "abandonedCount": 1,
+        "abandonmentRate": 0.1,
+        "assistedCount": 0,
+        "denominator": 10,
+        "group": "contest_candidate",
+        "medianAbandonedDurationMs": 298324,
+        "medianCompletedFindingControlsMs": 8820,
+        "medianCompletedReadingStatementMs": 5976,
+        "medianCompletedTotalTaskMs": 14684,
+        "medianTimeToFirstActionMs": 6092,
+        "medianTimeToFirstRunMs": 8735,
+        "meetsProposedU15Target": true,
+        "missingFirstRunCount": 0,
+        "overallCompletionRate": 0.9,
+        "taskId": "continue_learning",
+        "unassistedCompletionRate": 0.9,
+        "unassistedCount": 9
+      }
+    ],
+    "ittDenominatorRule": "denominator = assigned and started participants in the slice (completed_unassisted + completed_assisted + abandoned). Never per-protocol.",
+    "researchQuestions": [
+      {
+        "metric": "unassistedCompletionRate = completed_unassisted / denominatorITT",
+        "questionVi": "Ở mỗi nhóm người dùng (lần đầu học, quay lại, thí sinh) và từng tác vụ, tỷ lệ hoàn thành không cần hỗ trợ trên mẫu số ITT có đạt tối thiểu 4/5 như mục tiêu đề xuất U15 không, sau khi giữ cả người bỏ cuộc và người cần gợi ý trong mẫu số?",
+        "rqId": "RQ-34-01",
+        "sourceBasis": "U15 bảng tác vụ + TC-25 mẫu số ITT",
+        "target": ">= 0.8 per group/task, reported with raw numerator/denominator and N=5 small-sample caveat"
+      },
+      {
+        "metric": "medianTimeToFirstRunMs + medianTimeToFirstRunResultMs + readingStatementMs/findingControlsMs + missingRunCount",
+        "questionVi": "Thời gian trung vị từ mở catalog tới kết quả mẫu đầu tiên và tới Run thành công đầu tiên thay đổi thế nào giữa mốc 25 và mốc 34 khi tách phần đọc đề (readingStatementMs) khỏi phần tìm điều khiển (findingControlsMs), và bao nhiêu người không tới được lần chạy đầu?",
+        "rqId": "RQ-34-02",
+        "sourceBasis": "U15 “Đo thời gian từ lúc mở catalog tới kết quả mẫu đầu tiên” + plan Phase 25 thang đo song song",
+        "target": "paired pre/post comparison by group; never hide non-starters or abandonments"
+      },
+      {
+        "metric": "errorDistinctionRate, customRunMistakenForAcCount (target 0), misunderstandingCount theo nhóm",
+        "questionVi": "Người học có phân biệt được CE/WA (lỗi mã) với lỗi máy chấm/dịch vụ và custom Run chưa chấm đúng/sai hay không; tỷ lệ hiểu nhầm custom Run là AC có bằng 0 không, và thiếu chi tiết chẩn đoán trên UI đóng góp bao nhiêu lỗi hiểu sai?",
+        "rqId": "RQ-34-03",
+        "sourceBasis": "U15 “Hiểu lỗi” + U3 bảng trạng thái lỗi",
+        "target": ">= 4/5 phân biệt lỗi mã và lỗi dịch vụ; 0 người hiểu nhầm custom Run là AC"
+      },
+      {
+        "metric": "draftLossCount (target 0 cho bản nháp đã xác nhận lưu), duplicateSubmitCount (target 0), offlineSpecificNoticeRate",
+        "questionVi": "Sau mất mạng, đóng/mở lại tab, tải lại trang hoặc đổi ngôn ngữ, bản nháp đã xác nhận lưu có được khôi phục chính xác theo tài khoản/bài/revision/runtime không, có nộp trùng khi kết nối lại không, và thông báo offline hiện tại có nêu rõ nguyên nhân mất kết nối không?",
+        "rqId": "RQ-34-04",
+        "sourceBasis": "U15 “Tiếp tục sau gián đoạn” + U3 dòng mất kết nối",
+        "target": "0 mất nháp đã xác nhận lưu, 0 nộp trùng, không sai tài khoản/bản mã"
+      },
+      {
+        "metric": "backtrackCount median, wrongReturnTargetCount, filterStatePreservedOnBackRate",
+        "questionVi": "Đường quay lại (bài kế tiếp → quay lại bài cũ, workspace ↔ catalog) có giữ đúng bộ lọc URL, vị trí cuộn/focus và lựa chọn không, và số lần quay lại/đi lại sai hướng (backtrackCount) tập trung ở nhóm nào?",
+        "rqId": "RQ-34-05",
+        "sourceBasis": "Phase 25 “số lần quay lại” + U2 giữ bộ lọc/focus khi quay lại",
+        "target": "so sánh trước/sau theo nhóm; mọi lỗi quay sai bài được ghi màn + bước tái hiện"
+      },
+      {
+        "metric": "phân phối issueCause (product_defect vs user_knowledge_gap) kèm supportScale 0/1/2 và anonymizedQuote đã lọc",
+        "questionVi": "Phân biệt lỗi sản phẩm với thiếu kiến thức: những điểm bỏ cuộc và nhờ hỗ trợ ở mức 1 (gợi ý khái niệm) hay mức 2 (chỉ UI) có thực sự do bố cục/nhãn/thông báo của sản phẩm gây ra hay do lỗ hổng kiến thức cú pháp/thuật toán?",
+        "rqId": "RQ-34-06",
+        "sourceBasis": "Phase 25 mục 2 + Nghiệm thu mỗi phát hiện",
+        "target": "100% phát hiện có màn, bước tái hiện, thiết bị, mức ảnh hưởng, người nhận xử lý và loại nguyên nhân"
+      },
+      {
+        "metric": "keyboardTaskCompletion, focusTrapCount, focusReturnSuccessRate, obscuredPrimaryActionCount",
+        "questionVi": "Trên bàn phím (và thiết bị di động thật khi có mẫu thiết bị ở Phase 14), người thử có mở được bài, sửa mã, chạy, đọc kết quả và quay lại mà không kẹt focus hay bị bàn phím ảo che nút chính không?",
+        "rqId": "RQ-34-07",
+        "sourceBasis": "U15 “Dùng bàn phím” + “Dùng điện thoại” + giới hạn ảnh Chromium 390px",
+        "target": "hoàn thành các bước, không kẹt focus, focus trở lại hợp lý; mobile chỉ kết luận sau thiết bị thật"
+      }
+    ]
+  }
+}
