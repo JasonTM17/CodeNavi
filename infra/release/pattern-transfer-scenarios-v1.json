@@ -1,0 +1,157 @@
+{
+  "version": 1,
+  "title": "TC-69 cross-domain transfer scenarios (problem-first, pattern-name-hidden)",
+  "promptFields": ["promptVi", "promptEn"],
+  "scenarios": [
+    {
+      "slug": "01-factory-method-logistics",
+      "problemId": 53,
+      "patternId": "factory-method-logistics",
+      "patternName": "Factory Method",
+      "domainTag": "electric-vehicle-charging",
+      "changeAxis": "defer instantiation of a varying collaborator to creator variants",
+      "promptVi": "Một mạng lưới trạm sạc xe điện ở nhiều thành phố có quy trình bắt đầu phiên sạc, đo điện năng và tính cước hoàn toàn chung. Tuy nhiên mỗi nhà vận hành trạm lại phải tạo loại đầu nối sạc tương thích với chuẩn phần cứng riêng của họ (chuẩn châu Âu, châu Á, hoặc trạm sạc nhanh công suất lớn). Khi ký thêm nhà vận hành mới, đội bảo trì không muốn sửa đoạn mã điều phối phiên sạc chung và cũng không muốn nó phải biết chi tiết khởi tạo từng loại đầu nối cụ thể. Hãy đề xuất cách tổ chức trách nhiệm tạo đối tượng kết nối và giải thích lý do chọn cơ chế đó trước khi nêu tên mẫu thiết kế.",
+      "promptEn": "An electric-vehicle charging network operates city hubs with a shared session-start flow, metering, and billing logic. Each hub operator must create charging connectors matching its own hardware standard (Type 2, GB/T, or liquid-cooled high-power couplers). Adding a new operator must not force edits to the shared charging-session coordinator, nor should that coordinator know the concrete connector classes. Propose how creation responsibility should be organized and justify the mechanism before naming any design pattern."
+    },
+    {
+      "slug": "02-abstract-factory-cloud-kit",
+      "problemId": 54,
+      "patternId": "abstract-factory-cloud-kit",
+      "patternName": "Abstract Factory",
+      "domainTag": "theater-lighting-audio-kits",
+      "changeAxis": "create compatible families of related products together",
+      "promptVi": "Công ty tổ chức sân khấu cho thuê trọn gói thiết bị biểu diễn theo hai hệ sinh thái: bộ đèn sân khấu LED và bàn điều khiển ánh sáng chuyên dụng phải cùng giao thức DMX, hoặc bộ đèn chiếu laser và bảng điều khiển chuyên dụng phải dùng chung bộ mã hóa tín hiệu riêng. Nếu ghép nhầm đèn của hệ sinh thái này với bàn điều khiển của hệ sinh thái kia thì buổi diễn sẽ lỗi ngay khi cắm điện. Khách hàng chọn một gói hệ sinh thái ngay từ đầu và bộ điều phối cài đặt sân khấu chỉ làm việc với các hợp đồng chung. Hãy đề xuất cơ chế bảo đảm các thiết bị trong cùng một bộ luôn tương thích và giải thích trước khi nêu tên mẫu.",
+      "promptEn": "A stage-production rental company supplies lighting kits from two incompatible ecosystems: LED pars paired with a DMX console, or laser projectors paired with an encrypted fiber console. Mixing a lamp from one ecosystem with a desk from another fails on power-up. A client picks one ecosystem up front, and the stage setup coordinator should depend only on shared product contracts. Propose how to guarantee family compatibility across related products and justify the mechanism before naming any design pattern."
+    },
+    {
+      "slug": "03-builder-query-pipeline",
+      "problemId": 55,
+      "patternId": "builder-query-pipeline",
+      "patternName": "Builder",
+      "domainTag": "custom-bicycle-assembly",
+      "changeAxis": "step-by-step construction of a complex immutable product with validation",
+      "promptVi": "Một cửa hàng xe đạp nhận cấu hình xe đạp địa hình tùy chỉnh gồm nhiều bước: chọn khung sườn và cỡ khung, nhóm truyền động, vành bánh, rồi tùy chọn phụ kiện gắn thêm. Không phải bước nào cũng bắt buộc, thứ tự gọi các bước tùy ý người dùng trên ứng dụng, nhưng khi chốt đơn thì thông số xe phải bất biến (không cho sửa lén từ bên ngoài) và phải kiểm tra khung đã chọn trước khi kết thúc; người dùng cũng có thể làm lại từ đầu trên cùng quy trình. Hãy đề xuất cách tách tiến trình dựng thông số khỏi đối tượng thông số cuối cùng và giải thích trước khi nêu tên mẫu.",
+      "promptEn": "A bicycle shop takes custom trail-bike orders across many optional steps: frame size, drivetrain group, wheel set, and extra accessories. Customers invoke steps in arbitrary order, can restart from scratch, and only at checkout must receive an immutable specification snapshot that rejects a missing required frame. The assembly workflow should stay separate from the final immutable specification value. Propose how to organize this and justify the mechanism before naming any design pattern."
+    },
+    {
+      "slug": "04-prototype-sandbox-snapshot",
+      "problemId": 56,
+      "patternId": "prototype-sandbox-snapshot",
+      "patternName": "Prototype",
+      "domainTag": "cake-decoration-templates",
+      "changeAxis": "instantiate by copying an existing configured object with independent deep state",
+      "promptVi": "Một tiệm bánh kem lưu sẵn một bộ bảng mẫu trưng bày đã định sẵn danh sách tầng bánh, bảng màu kem và danh sách phụ kiện trang trí chi tiết. Khi có đơn mới, đầu bếp lấy một mẫu gần giống nhu cầu rồi đổi màu kem hoặc thêm bớt phụ kiện trên bản lấy ra, trong khi bảng mẫu gốc phải giữ nguyên tuyệt đối để phục vụ khách sau. Việc tạo từ đầu lại toàn bộ cấu trúc tầng và phụ kiện rất chậm, và các danh sách bên trong không được dùng chung vùng nhớ giữa hai đơn. Hãy đề xuất cơ chế nhân bản phù hợp và giải thích trước khi nêu tên mẫu.",
+      "promptEn": "A bakery keeps master display cakes with preconfigured tier stacks, frosting palettes, and nested decoration lists. For a new order, a decorator starts from a similar display item and tweaks frosting colors or nested toppings, while the master display item must remain untouched for future customers. Rebuilding every tier and list from scratch is slow, and internal lists must never share backing storage between orders. Propose a cloning mechanism and justify it before naming any design pattern."
+    },
+    {
+      "slug": "05-adapter-legacy-ledger",
+      "problemId": 57,
+      "patternId": "adapter-legacy-ledger",
+      "patternName": "Adapter",
+      "domainTag": "produce-market-legacy-scale",
+      "changeAxis": "translate incompatible legacy interface into expected client contract",
+      "promptVi": "Chợ đầu mối nông sản muốn đưa cân điện tử đời cũ vào ứng dụng quản lý kho hiện đại. Ứng dụng kho chỉ biết gọi hàm lấy khối lượng tịnh tính bằng kilogram kiểu số, nhưng cân cũ chỉ có hàm đọc chuỗi giao thức thô dạng cổng nối tiếp chứa mã máy, số gram thô và giá trị trừ bì kèm ký tự kết thúc. Phần mềm cân cũ không thể nâng cấp và cũng không được phép sửa mã nguồn của ứng dụng kho cho từng hãng cân khác nhau. Hãy đề xuất cách chuyển đổi giao diện giữa hai bên và giải thích lý do trước khi nêu tên mẫu.",
+      "promptEn": "A wholesale produce market wants its old digital floor scales to work with a new inventory app. The app expects to call a numeric net-weight-in-kilograms method, while each legacy scale only offers a serial-protocol string frame containing a device tag, raw grams, and tare offset plus a terminator. Scale firmware cannot be upgraded, and inventory code must not sprout per-vendor parsing branches. Propose an interface-translation approach and justify it before naming any design pattern."
+    },
+    {
+      "slug": "06-decorator-telemetry-stream",
+      "problemId": 58,
+      "patternId": "decorator-telemetry-stream",
+      "patternName": "Decorator",
+      "domainTag": "gift-parcel-wrapping-options",
+      "changeAxis": "stack optional behaviors dynamically around an object without subclass explosion",
+      "promptVi": "Một cửa hàng bán sách trực tuyến gói bưu kiện bằng lớp bìa cơ bản. Khách hàng có thể chọn thêm các lớp bổ sung theo tổ hợp tùy ý và thứ tự tùy ý: túi chống nước, giấy gói quà, thiệp chúc mừng in lời nhắn, hoặc tem bảo hiểm đặc biệt. Mỗi lớp bổ sung đều thay đổi mô tả gói hàng và cộng thêm phí vào chi phí gói, và nhân viên giao nhận muốn thêm một lớp mới bất cứ lúc nào mà không phải liệt kê mọi tổ hợp lớp có thể có thành hàng chục lớp con kế thừa. Hãy đề xuất cơ chế cộng dồn hành vi và giải thích trước khi nêu tên mẫu.",
+      "promptEn": "An online bookstore packs parcels in a basic cardboard sleeve and lets customers stack optional add-ons in any order: waterproof pouch, gift wrap, greeting card with a printed note, and insurance tag. Each add-on changes both parcel description and packaging fee, and staff want new add-ons to be combinable without creating dozens of subclass combinations. Propose how behaviors should accumulate dynamically and justify the mechanism before naming any design pattern."
+    },
+    {
+      "slug": "07-proxy-lazy-vault",
+      "problemId": 59,
+      "patternId": "proxy-lazy-vault",
+      "patternName": "Proxy",
+      "domainTag": "satellite-imagery-archive-access",
+      "changeAxis": "control access and defer expensive resource loading behind a surrogate",
+      "promptVi": "Trung tâm viễn thám cung cấp cho nhà phân tích bản đồ các tệp ảnh vệ tinh hàng chục gigabyte nằm trên kho lưu trữ từ xa. Nhà phân tích thường mở danh sách trăm bản nháng ảnh nhưng chỉ xem chi tiết một vài tấm; đồng thời quyền truy cập từng khu vực lại phụ thuộc gói cước và phải được kiểm tra mỗi lần gọi đọc dữ liệu. Ứng dụng phía khách cần dùng cùng một hợp đồng đọc ảnh mà không biết tệp lớn thật nằm ở đâu hay khi nào nó được tải xuống và lưu đệm. Hãy đề xuất thành phần đứng giữa chịu trách nhiệm kiểm soát này và giải thích trước khi nêu tên mẫu.",
+      "promptEn": "A remote-sensing center serves tens-of-gigabytes satellite rasters from remote archival storage. Analysts browse lists of hundreds of thumbnails but inspect pixels of only a few rasters, and access permission depends on subscription tier and must be checked on every read. Client code should use the exact same read contract without knowing where the heavy raster lives or when it gets downloaded and cached. Propose the intermediary component responsible for this control and justify it before naming any design pattern."
+    },
+    {
+      "slug": "08-composite-org-permissions",
+      "problemId": 60,
+      "patternId": "composite-org-permissions",
+      "patternName": "Composite",
+      "domainTag": "coffee-gift-bundle-weight",
+      "changeAxis": "treat individual items and nested containers uniformly in a tree",
+      "promptVi": "Một xưởng rang cà phê bán cả túi hạt cà phê đơn lẻ lẫn hộp quà tết. Một hộp quà có thể chứa hai túi cà phê và thêm một hộp quà nhỏ bên trong, và hộp nhỏ đó lại có thể chứa tiếp các món con với độ sâu không cố định. Bộ tính giá vốn và trọng lượng tổng muốn tính trên một túi lẻ hay một hộp lồng nhiều tầng bằng cùng một phép gọi, đồng thời không muốn hàm tính toán phải kiểm tra kiểu từng nút bằng chuỗi rẽ nhánh. Hãy đề xuất mô hình đối tượng cho cấu trúc này và giải thích trước khi nêu tên mẫu.",
+      "promptEn": "A coffee roaster sells single retail bags and festive gift hampers. A gift hamper can hold two coffee bags plus a smaller hamper inside, and that smaller hamper can itself nest more items to arbitrary depth. A costing and net-weight calculator must compute over one bag or a deeply nested hamper through the same call, without branching on node types in the calculation loop. Propose an object model for this structure and justify it before naming any design pattern."
+    },
+    {
+      "slug": "09-facade-checkout-orchestrator",
+      "problemId": 61,
+      "patternId": "facade-checkout-orchestrator",
+      "patternName": "Facade",
+      "domainTag": "multi-city-train-booking",
+      "changeAxis": "provide one coordinating entry point over several subsystems with compensation",
+      "promptVi": "Ứng dụng du lịch muốn cho khách đặt trọn gói hành trình tàu liên tuyến chỉ bằng một nút bấm. Phía sau nút bấm đó phải phối hợp giữ chỗ ghế ở chặng một, đặt giường nằm chặng hai, mua bảo hiểm hành lý, thuê xe đưa đón tại ga trung chuyển và xuất mã vé điện tử; nếu bước mua bảo hiểm thất bại thì các chỗ giữ trước đó phải được giải phóng đúng thứ tự. Nhiều màn hình trong ứng dụng (đặt ngay, gọi điện tổng đài, đại lý) cần dùng chung một điểm gọi duy nhất thay vì tự gọi lẻ từng dịch vụ con. Hãy đề xuất cách tổ chức lớp điều phối và giải thích trước khi nêu tên mẫu.",
+      "promptEn": "A travel app wants customers to book a multi-city rail journey with one click. Behind that button it must hold a seat on leg one, reserve a sleeper berth on leg two, buy baggage insurance, book a station transfer shuttle, and issue QR tickets; if insurance fails, earlier holds must be released in order. Mobile checkout, phone support, and travel agencies all need one shared entry point instead of each calling five subsystems themselves. Propose an orchestration structure and justify it before naming any design pattern."
+    },
+    {
+      "slug": "10-strategy-dynamic-pricing",
+      "problemId": 62,
+      "patternId": "strategy-dynamic-pricing",
+      "patternName": "Strategy",
+      "domainTag": "warehouse-cleaning-robot-routing",
+      "changeAxis": "swap interchangeable algorithms at runtime without modifying the context",
+      "promptVi": "Robot vệ sinh sàn nhà kho cần thay đổi thuật toán tính đường di chuyển tùy tình huống sàn bụi: quét dọc theo mép tường khi vừa mở ca, quét lưới song song ở khu trống rộng, hoặc đi lặp quanh một điểm đổ đổ cục bộ. Bộ phận điều khiển an toàn tránh chướng ngại vật và giám sát pin phải giữ nguyên mã nguồn và không được phép rẽ nhánh kiểm tra tên chế độ hay kiểm tra kiểu đối tượng thuật toán. Nhân viên vận hành phải đổi thuật toán ngay giữa ca chạy và cắm thêm thuật toán mới sau này mà không mở lại file bộ điều khiển. Hãy đề xuất thiết kế và giải thích trước khi nêu tên mẫu.",
+      "promptEn": "A warehouse floor-cleaning robot needs different path-planning algorithms depending on floor conditions: wall-edge sweeping at shift start, parallel grid coverage on open floor, or tight spiral passes around a spill. The obstacle-avoidance safety module and battery monitor must keep unchanged source code without branching on mode strings or concrete algorithm types. Operators must swap algorithms mid-run and plug in future ones without reopening the controller file. Propose a design and justify it before naming any design pattern."
+    },
+    {
+      "slug": "11-observer-market-ticker",
+      "problemId": 63,
+      "patternId": "observer-market-ticker",
+      "patternName": "Observer",
+      "domainTag": "river-flood-siren-network",
+      "changeAxis": "one-to-many publish-subscribe with safe unsubscribe during broadcast",
+      "promptVi": "Trạm đo mực nước sông cần phát cảnh báo tới nhiều thiết bị độc lập: còi báo động trên đê, bảng đèn LED tại trụ sở xã, hệ thống gửi tin nhắn khẩn, và máy ghi nhật ký lưu trữ. Các thiết bị có thể đăng ký hoặc hủy đăng ký nhận tin bất cứ lúc nào; đặc biệt một thiết bị hỏng pin có thể tự gỡ chính nó khỏi danh sách ngay trong lúc trạm đang gửi một đợt cảnh báo. Khi sự cố này xảy ra, các thiết bị còn lại vẫn phải nhận đủ và không được nhận lặp hai lần cùng một bản tin, còn trạm đo chỉ giao tiếp qua hợp đồng nhận tin chung. Hãy đề xuất cơ chế liên lạc và giải thích trước khi nêu tên mẫu.",
+      "promptEn": "A river gauge must broadcast flood alerts to independent devices: levee sirens, commune LED boards, an emergency SMS gateway, and an archival logger. Devices may subscribe or unsubscribe at any time; a low-battery siren might even remove itself from the subscription list while a broadcast is in progress. The remaining devices must still receive the alert exactly once, and the gauge may talk to them only through a common notification contract. Propose a communication mechanism and justify it before naming any design pattern."
+    },
+    {
+      "slug": "12-command-transactional-editor",
+      "problemId": 64,
+      "patternId": "command-transactional-editor",
+      "patternName": "Command",
+      "domainTag": "stage-lighting-cue-console",
+      "changeAxis": "encapsulate reversible actions as objects with history and redo-branch cutoff",
+      "promptVi": "Bàn điều khiển ánh sáng nhà hát gửi yêu cầu tới các cụm thiết bị độc lập: cụm đèn chiếu sân khấu, động cơ rèm màn, và máy tạo khói. Đạo diễn hình ảnh muốn lưu lại mọi thao tác đã thực hiện để bấm lùi một bước hoặc tiến lại một bước; đặc biệt nếu sau khi lùi một bước mà đạo diễn thực hiện một cú chỉnh đèn mới thì nhánh lịch sử bị bỏ lỡ phải bị cắt bỏ và không thể gọi lại được nữa. Các thao tác phải được đóng gói thành đơn vị riêng biệt để cũng có thể xếp vào hàng đợi chạy tự động theo nhạc. Hãy đề xuất cách đóng gói và quản lý lịch sử này, giải thích trước khi nêu tên mẫu.",
+      "promptEn": "A theater lighting console drives independent rigs: spotlights, motorized curtains, and fog machines. The lighting designer wants to undo the last change or redo it one step at a time; after an undo, issuing a brand-new lighting adjustment must cut off and discard the redo branch. Each operation must be packaged as a self-contained unit so it can also be queued for timed playback with the soundtrack. Propose how to package operations and manage history, justifying the design before naming any design pattern."
+    },
+    {
+      "slug": "13-state-order-lifecycle",
+      "problemId": 65,
+      "patternId": "state-order-lifecycle",
+      "patternName": "State",
+      "domainTag": "vending-coffee-machine-modes",
+      "changeAxis": "delegate event handling to polymorphic objects representing current mode",
+      "promptVi": "Máy pha cà phê tự động vận hành theo các giai đoạn: sẵn sàng nhận ly, đang xay và chiết xuất, đang tự vệ sinh đường ống, và hết hạt cà phê. Cùng một nút bấm 'phục vụ' hoặc nút 'mở cửa bảo trì' sẽ cho kết quả và bước chuyển tiếp khác nhau tùy giai đoạn hiện tại (ví dụ nút phục vụ ở giai đoạn vệ sinh bị từ chối, ở giai đoạn sẵn sàng thì chuyển sang pha). Kỹ sư không muốn lớp điều khiển máy ôm một chuỗi if-else dài kiểm tra mã giai đoạn trên mọi sự kiện, và muốn thêm giai đoạn 'chờ làm nóng' sau này mà không sửa các giai đoạn cũ. Hãy đề xuất thiết kế và giải thích trước khi nêu tên mẫu.",
+      "promptEn": "An automatic coffee machine cycles through operating modes: idle-ready, grinding-and-brewing, self-cleaning, and out-of-beans. Pressing the dispense button or the maintenance-door button produces different outcomes and transitions depending on the active mode: dispense is rejected while cleaning but starts a brew from idle-ready. Engineers reject a giant if-else ladder checking mode codes on every event in the machine controller, and want a warm-up mode added later without touching existing mode classes. Propose a design and justify it before naming any design pattern."
+    },
+    {
+      "slug": "14-chain-middleware-guard",
+      "problemId": 66,
+      "patternId": "chain-middleware-guard",
+      "patternName": "Chain of Responsibility",
+      "domainTag": "bottled-juice-inspection-line",
+      "changeAxis": "pass a request along an ordered pipeline of handlers that can stop propagation",
+      "promptVi": "Dây chuyền nước ép đóng chai đi qua các trạm kiểm tra độc lập: kiểm nắp niêm phong, dò kim loại, đo mức chiết rót, và đọc nhãn mã vạch. Một chai không đạt ở trạm nào thì bị gắp loại ra ngay tại trạm đó và tuyệt đối không được chuyển xuống các trạm phía sau (để tránh hỏng hàng loạt và tiết kiệm chi phí kiểm tra). Ban kỹ thuật muốn chèn thêm một trạm cảm biến đo độ đục mới giữa hai trạm cũ hoặc đổi thứ tự hai trạm mà không viết lại mã bên trong từng trạm kiểm tra. Hãy đề xuất cách liên kết các trạm và giải thích trước khi nêu tên mẫu.",
+      "promptEn": "A juice bottling line passes bottles through independent inspection stations: cap seal check, metal detection, fill-level gauge, and barcode label scan. A bottle failing at one station is ejected right there and must never advance downstream to later stations, avoiding batch spoilage and wasted inspection cost. Engineers want to insert a new turbidity sensor station between existing ones or reorder two stations without rewriting station internals. Propose how stations should be linked and justify it before naming any design pattern."
+    },
+    {
+      "slug": "15-circuit-breaker-resilience",
+      "problemId": 67,
+      "patternId": "circuit-breaker-resilience",
+      "patternName": "Circuit Breaker (State)",
+      "domainTag": "medical-drone-airspace-clearance",
+      "changeAxis": "trip protection after repeated remote failures with cooldown and single trial recovery",
+      "promptVi": "Đội bay không người lái vận chuyển mẫu xét nghiệm y tế phải hỏi dịch vụ cấp phép không phận của một đơn vị bên ngoài trước mỗi chuyến bay. Khi dịch vụ bên ngoài quá tải và lỗi liên tiếp quá ngưỡng cho phép, hệ thống phải ngừng gọi sang bên đó trong một khoảng thời gian nghỉ (các lượt gọi trong lúc này lập tức bị từ chối mà không chạm tới máy chủ đối tác, để tránh làm đối tác sập hoàn toàn). Sau khoảng thời gian nghỉ, hệ thống chỉ cho đúng một lượt thăm dò đi qua: nếu thành công thì mở lại luồng bình thường và đặt lại bộ đếm lỗi, nếu thất bại thì đóng chặn tiếp và bắt đầu lại đồng hồ nghỉ. Hãy đề xuất cơ chế bảo vệ này và giải thích trước khi nêu tên mẫu.",
+      "promptEn": "Medical sample delivery drones must ask an external airspace-clearance service for permission before each flight. When that remote service times out repeatedly past a failure threshold, our dispatcher must pause outbound calls for a cooldown window: requests arriving during that window are rejected immediately without touching the partner server, preventing total partner collapse. After the cooldown, allow exactly one trial probe through: if it succeeds, reopen normal traffic and reset the failure counter; if it fails, re-block immediately and restart the cooldown clock. Propose this protection mechanism and justify it before naming any design pattern."
+    }
+  ]
+}
