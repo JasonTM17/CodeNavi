@@ -23,6 +23,11 @@ export interface CoreTelemetry {
     onAdmission?: (event: { outcome: AdmissionOutcome; purpose: 'run' | 'submit' }) => void;
     onLockWait?: (event: { tier: AdmissionLockTier; waitSeconds: number }) => void;
     onVerdict?: (event: { mode: string; purpose: string; verdict: string }) => void;
+    /**
+     * A worker claimed a queued task. `createdAt` is the enqueue instant, so the
+     * composition root can record the real wait instead of guessing it.
+     */
+    onClaim?: (event: { capabilityKey: string; createdAt: unknown }) => void;
 }
 
 export interface CoreConfig {
@@ -131,6 +136,7 @@ export class CodeNaviService {
             recordStore: this.submissionContext.recordStore,
             config,
             onVerdict: config.telemetry?.onVerdict,
+            onClaim: config.telemetry?.onClaim,
         });
         this.materializeOperation = (operation) => this.submissionContext.materializeOperation(operation);
         const submissionRecordRead: SubmissionRecordReadPort = this.submissionContext.repository;

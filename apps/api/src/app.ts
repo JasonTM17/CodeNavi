@@ -156,6 +156,11 @@ export function createApp(options: AppOptions = {}) {
                     verdict: event.verdict,
                 });
             },
+            onClaim: (event) => {
+                const [mode, runtimeId] = String(event.capabilityKey).split(':');
+                const enqueuedAt = event.createdAt instanceof Date ? +event.createdAt : Number(event.createdAt);
+                judgeMetrics.observeQueueAge(mode, runtimeId, enqueuedAt);
+            },
         },
     });
 

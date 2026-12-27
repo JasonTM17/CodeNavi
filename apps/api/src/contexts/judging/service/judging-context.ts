@@ -40,6 +40,8 @@ export interface JudgingDeps {
     recordStore: JudgingRecordStore;
     config: JudgingConfig;
     onVerdict?: (event: { mode: string; purpose: string; verdict: string }) => void;
+    /** A claim succeeded: `createdAt` is the enqueue instant, for queue-age metrics. */
+    onClaim?: (event: { capabilityKey: string; createdAt: unknown }) => void;
 }
 
 export type { FinalizeOutcome, JudgingRecordStore } from '../repository/judging-record-store.ts';
@@ -74,6 +76,7 @@ export class JudgingContext {
     private readonly recordStore: JudgingRecordStore;
     private readonly config: JudgingConfig;
     private readonly onVerdict?: JudgingDeps['onVerdict'];
+    private readonly onClaim?: JudgingDeps['onClaim'];
 
     private readonly leaseMs: number;
     private reconcileRunning = false;
@@ -87,6 +90,7 @@ export class JudgingContext {
         this.recordStore = deps.recordStore;
         this.config = deps.config;
         this.onVerdict = deps.onVerdict;
+        this.onClaim = deps.onClaim;
         this.repository = new JudgingRepository(store);
         this.leaseMs = Math.max(10000, Math.min(120000, deps.config.leaseMs || 30000));
     }
@@ -149,6 +153,13 @@ export class JudgingContext {
             const task = await this.repository.claimNextTask(routes);
             if (!task) break;
             claimed = true;
+            // The claim instant is the only honest end of the wait: record it before
+            // the route check, because a requeued claim still waited that long.
+            try {
+                this.onClaim?.({ capabilityKey: task.capabilityKey, createdAt: task.createdAt });
+            } catch {
+                /* telemetry must never stop the drain loop */
+            }
             const work = (async () => {
                 const executor = this.capabilities.get(task.capabilityKey);
                 const routeCurrent =
