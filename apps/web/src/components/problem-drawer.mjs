@@ -269,10 +269,87 @@ export function createProblemDrawer({ currentProblemId, currentMode, onNavigate 
     }
 
     let loadSeq = 0;
+    let lastLoadError = null;
 
-    async function loadProblems() {
+    function classifyDrawerLoadError(err) {
+        const rawCode = typeof err?.code === 'string' ? err.code.trim().toUpperCase() : '';
+        const code = /^[A-Z][A-Z0-9_]*$/.test(rawCode)
+            ? rawCode
+            : 'CATALOG_LOAD_FAILED';
+        if (code === 'SESSION_REQUIRED' || code === 'HTTP_401' || code === 'HTTP_419' || code === 'UNAUTHORIZED') {
+            return {
+                state: 'session-error',
+                supportCode: code,
+                message: t('Không tải được danh sách bài — phiên đăng nhập đã hết hạn.', 'Could not load problem list — session expired.'),
+                hint: t('Đăng nhập lại để xem danh sách đầy đủ; bản nháp không bị xóa.', 'Sign in again to view the full list; your draft is unchanged.'),
+            };
+        }
+        if (code === 'FORBIDDEN' || code === 'HTTP_403' || code === 'PERMISSION_DENIED') {
+            return {
+                state: 'forbidden',
+                supportCode: code,
+                message: t('Không tải được danh sách bài — bạn không có quyền xem.', 'Could not load problem list — permission denied.'),
+                hint: t('Dữ liệu đã mất quyền không được giữ lại trên màn hình.', 'Previously loaded data for this list is removed from the screen.'),
+            };
+        }
+        if (code === 'RATE_LIMITED' || code === 'HTTP_429' || code === 'TOO_MANY_REQUESTS') {
+            return {
+                state: 'rate-limited',
+                supportCode: code,
+                message: t('Không tải được danh sách bài — bị giới hạn tần suất.', 'Could not load problem list — rate limited.'),
+                hint: t('Chờ một nhịp rồi thử lại; không tự thử lại liên tục.', 'Wait a moment before retrying; automatic retries stay paused.'),
+            };
+        }
+        if (code === 'TIMEOUT' || err?.name === 'TypeError') {
+            return {
+                state: 'offline',
+                supportCode: code,
+                message: t('Không tải được danh sách bài — mất kết nối hoặc quá thời gian chờ.', 'Could not load problem list — offline or request timed out.'),
+                hint: t('Kiểm tra kết nối mạng rồi thử lại; bản nháp không bị xóa.', 'Check your network and retry; your draft is unchanged.'),
+            };
+        }
+        return {
+            state: 'service-error',
+            supportCode: code,
+            message: t('Không tải được danh sách bài.', 'Could not load problem list.'),
+            hint: t('Dịch vụ đang báo lỗi tạm thời; bạn có thể thử lại bằng nút bên dưới.', 'The service reported a temporary error; you can retry with the button below.'),
+        };
+    }
+
+    function renderLoadError(info, { focusRetry = false } = {}) {
+        if (!listEl) return;
+        const retry = el('button', {
+            type: 'button',
+            class: 'cn-button small',
+            'data-action': 'retry-catalog',
+            text: t('Thử lại', 'Retry'),
+            onclick: () => {
+                loadProblems({ restoreFocus: true }).catch(() => {});
+            },
+        });
+        const box = el('div', {
+            class: 'cn-palette-empty',
+            'data-feedback-state': info.state,
+            'data-support-code': info.supportCode,
+            role: 'alert',
+        }, [
+            el('p', { text: info.message }),
+            el('p', { text: info.hint }),
+            el('p', {
+                class: 'cn-drawer-support-code',
+                'data-support-code-label': info.supportCode,
+                text: t(`Mã hỗ trợ: ${info.supportCode}`, `Support code: ${info.supportCode}`),
+            }),
+            retry,
+        ]);
+        listEl.replaceChildren(box);
+        if (focusRetry && retry.isConnected) retry.focus({ preventScroll: true });
+    }
+
+    async function loadProblems({ restoreFocus = false } = {}) {
         if (!listEl) return;
         const seq = ++loadSeq;
+        lastLoadError = null;
         listEl.setAttribute('aria-busy', 'true');
         listEl.replaceChildren(skeleton('list'));
         const pending = fetchAllProblems();
@@ -284,24 +361,14 @@ export function createProblemDrawer({ currentProblemId, currentMode, onNavigate 
             allProblems = items;
             allProblemsVersion = versionAtStart === getCatalogVersion() ? getCatalogVersion() : -1;
             renderList();
-        } catch {
+            if (restoreFocus) searchInput?.focus({ preventScroll: true });
+        } catch (err) {
             if (!isOpen || seq !== loadSeq) return;
             listEl.removeAttribute('aria-busy');
             allProblemsVersion = -1;
-            const retry = el('button', {
-                type: 'button',
-                class: 'cn-button small',
-                text: t('Thử lại', 'Retry'),
-                onclick: () => {
-                    loadProblems().catch(() => {});
-                },
-            });
-            listEl.replaceChildren(
-                el('div', { class: 'cn-palette-empty' }, [
-                    el('p', { text: t('Không tải được danh sách bài.', 'Could not load problem list.') }),
-                    retry,
-                ]),
-            );
+            const info = classifyDrawerLoadError(err);
+            lastLoadError = info;
+            renderLoadError(info, { focusRetry: restoreFocus });
         }
     }
 
@@ -355,7 +422,11 @@ export function createProblemDrawer({ currentProblemId, currentMode, onNavigate 
             const btn = trackBtns.get(tr.id);
             if (btn) btn.textContent = t(tr.vi, tr.en);
         }
-        if (isOpen) renderList();
+        if (isOpen) {
+            const retryHadFocus = document.activeElement?.getAttribute('data-action') === 'retry-catalog';
+            if (lastLoadError) renderLoadError(lastLoadError, { focusRetry: retryHadFocus });
+            else renderList();
+        }
     }
 
     function dispose() {
