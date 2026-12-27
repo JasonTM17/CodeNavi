@@ -1,5 +1,6 @@
 import { el } from '../core/ui/dom.mjs';
 import { t } from '../core/i18n/i18n.mjs';
+import { computeLcsOps } from '../domain/lcs.mjs';
 
 /**
  * Line diff viewer for PUBLIC run data only (research/06 idea 3, phase 03).
@@ -23,36 +24,17 @@ export function computeLineDiff(expectedText, actualText, cap = DIFF_LINE_CAP) {
     const truncatedActual = actualLines.length > cap;
     const a = truncatedExpected ? expectedLines.slice(0, cap) : expectedLines;
     const b = truncatedActual ? actualLines.slice(0, cap) : actualLines;
-    const n = a.length;
-    const m = b.length;
-    const stride = m + 1;
-    const dp = new Uint32Array((n + 1) * stride);
-    for (let i = n - 1; i >= 0; i--) {
-        for (let j = m - 1; j >= 0; j--) {
-            dp[i * stride + j] =
-                a[i] === b[j]
-                    ? dp[(i + 1) * stride + j + 1] + 1
-                    : Math.max(dp[(i + 1) * stride + j], dp[i * stride + j + 1]);
-        }
-    }
+    // Sides are capped above BEFORE computeLcsOps allocates any LCS table.
     const rows = [];
-    let i = 0;
-    let j = 0;
-    while (i < n && j < m) {
-        if (a[i] === b[j]) {
-            rows.push({ type: 'same', text: a[i] });
-            i++;
-            j++;
-        } else if (dp[(i + 1) * stride + j] >= dp[i * stride + j + 1]) {
-            rows.push({ type: 'del', text: a[i] });
-            i++;
+    for (const op of computeLcsOps(a, b)) {
+        if (op.type === 'equal') {
+            rows.push({ type: 'same', text: a[op.aIndex] });
+        } else if (op.type === 'delete') {
+            rows.push({ type: 'del', text: a[op.aIndex] });
         } else {
-            rows.push({ type: 'add', text: b[j] });
-            j++;
+            rows.push({ type: 'add', text: b[op.bIndex] });
         }
     }
-    while (i < n) rows.push({ type: 'del', text: a[i++] });
-    while (j < m) rows.push({ type: 'add', text: b[j++] });
     return {
         rows,
         truncatedExpected,

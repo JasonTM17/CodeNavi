@@ -31,6 +31,8 @@
  * in Node tests and in the browser.
  */
 
+import { computeLcsOps } from './lcs.mjs';
+
 /** Stable reason codes for UI branches and i18n. */
 export const HISTORY_CODES = Object.freeze({
     INVALID_OWNER: 'INVALID_OWNER',
@@ -588,8 +590,8 @@ function diffText(name, value) {
 }
 
 /**
- * Deterministic line diff (LCS, delete-before-add tie-break, matching
- * `computeLineDiff` in `components/diff-view.mjs:19-63`).
+ * Deterministic line diff (shared LCS from `./lcs.mjs`, delete-before-add
+ * tie-break, matching `computeLineDiff` in `components/diff-view.mjs`).
  *
  * Returns 1-based line numbers: `added`/`removed` are lists of
  * `{ line, text }`, and every hunk carries `fromStart`/`fromCount` on the left
@@ -601,6 +603,7 @@ function diffText(name, value) {
 export function diffVersions(left, right) {
     const a = diffText('left', left);
     const b = diffText('right', right);
+    // Line limit is checked BEFORE computeLcsOps allocates any LCS table.
     if (a.length > MAX_DIFF_LINES || b.length > MAX_DIFF_LINES) {
         fail(HISTORY_CODES.DIFF_TOO_LARGE, {
             limit: MAX_DIFF_LINES,
@@ -610,39 +613,15 @@ export function diffVersions(left, right) {
     }
     const n = a.length;
     const m = b.length;
-    const stride = m + 1;
-    const dp = new Uint32Array((n + 1) * stride);
-    for (let i = n - 1; i >= 0; i -= 1) {
-        for (let j = m - 1; j >= 0; j -= 1) {
-            dp[i * stride + j] =
-                a[i] === b[j]
-                    ? dp[(i + 1) * stride + j + 1] + 1
-                    : Math.max(dp[(i + 1) * stride + j], dp[i * stride + j + 1]);
-        }
-    }
     const rows = [];
-    let i = 0;
-    let j = 0;
-    while (i < n && j < m) {
-        if (a[i] === b[j]) {
-            rows.push({ type: 'same', text: a[i], leftLine: i + 1, rightLine: j + 1 });
-            i += 1;
-            j += 1;
-        } else if (dp[(i + 1) * stride + j] >= dp[i * stride + j + 1]) {
-            rows.push({ type: 'del', text: a[i], leftLine: i + 1, rightLine: null });
-            i += 1;
+    for (const op of computeLcsOps(a, b)) {
+        if (op.type === 'equal') {
+            rows.push({ type: 'same', text: a[op.aIndex], leftLine: op.aIndex + 1, rightLine: op.bIndex + 1 });
+        } else if (op.type === 'delete') {
+            rows.push({ type: 'del', text: a[op.aIndex], leftLine: op.aIndex + 1, rightLine: null });
         } else {
-            rows.push({ type: 'add', text: b[j], leftLine: null, rightLine: j + 1 });
-            j += 1;
+            rows.push({ type: 'add', text: b[op.bIndex], leftLine: null, rightLine: op.bIndex + 1 });
         }
-    }
-    while (i < n) {
-        rows.push({ type: 'del', text: a[i], leftLine: i + 1, rightLine: null });
-        i += 1;
-    }
-    while (j < m) {
-        rows.push({ type: 'add', text: b[j], leftLine: null, rightLine: j + 1 });
-        j += 1;
     }
 
     const added = [];
