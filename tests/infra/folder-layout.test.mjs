@@ -22,6 +22,7 @@ function walkFiles(relative) {
     const out = [];
     const walk = (dir) => {
         for (const entry of directoryEntries(dir)) {
+            if (entry.isDirectory() && entry.name === '__pycache__') continue;
             const child = `${dir}/${entry.name}`;
             if (entry.isDirectory()) walk(child);
             else if (entry.isFile()) out.push(child.slice(relative.length + 1));
@@ -71,12 +72,39 @@ const INFRASTRUCTURE_ZONES = [
     'apps/api/src/platform/http/response.ts',
     'apps/api/src/platform/messaging/smtp-mailer.ts',
     'apps/api/src/platform/observability/index.ts',
+    'apps/api/src/platform/observability/judge-metrics.ts',
     'apps/api/src/platform/observability/logger.ts',
     'apps/api/src/platform/observability/metrics.ts',
     'apps/api/src/platform/observability/routing.ts',
     'apps/api/src/platform/store.ts',
     'apps/api/src/transport',
     'apps/api/src/transport/api-context.ts',
+    'apps/api/src/transport/types.ts',
+    'apps/api/src/transport/middleware/index.ts',
+    'apps/api/src/transport/middleware/compose.ts',
+    'apps/api/src/transport/middleware/security-headers.ts',
+    'apps/api/src/transport/middleware/telemetry.ts',
+    'apps/api/src/transport/middleware/session.ts',
+    'apps/api/src/transport/middleware/auth-guard.ts',
+    'apps/api/src/transport/middleware/csrf-guard.ts',
+    'apps/api/src/transport/middleware/error-handler.ts',
+    'apps/api/src/transport/controllers/system-controller.ts',
+    'apps/api/src/transport/controllers/static-controller.ts',
+    'apps/api/src/transport/router/api-router.ts',
+    'apps/api/src/transport/router/http-pipeline.ts',
+    'apps/api/src/transport/routes',
+    'apps/api/src/transport/routes/index.ts',
+    'apps/api/src/transport/routes/types.ts',
+    'apps/api/src/transport/routes/system.routes.ts',
+    'apps/api/src/transport/routes/identity.routes.ts',
+    'apps/api/src/transport/routes/catalog.routes.ts',
+    'apps/api/src/transport/routes/authoring.routes.ts',
+    'apps/api/src/transport/routes/submission.routes.ts',
+    'apps/api/src/transport/routes/judging.routes.ts',
+    'apps/api/src/transport/routes/contest.routes.ts',
+    'apps/api/src/transport/routes/leaderboard.routes.ts',
+    'apps/api/src/transport/routes/game.routes.ts',
+    'apps/api/src/transport/routes/audit.routes.ts',
     'apps/api/src/transport/openapi.ts',
     'apps/api/src/transport/openapi/index.ts',
     'apps/api/src/transport/openapi/helpers.ts',
@@ -155,7 +183,7 @@ const CONTEXT_NAMES = ['audit', 'authoring', 'catalog', 'contest', 'game', 'iden
 
 const WEB_CORE_LAYOUT = {
     state: ['state.mjs'],
-    i18n: ['i18n.mjs', 'strings/game.mjs'],
+    i18n: ['glossary.mjs', 'i18n.mjs', 'strings/game.mjs', 'strings/problem-titles.mjs'],
     ui: ['dom.mjs', 'icons.mjs', 'overlay.mjs', 'skin.mjs', 'theme.mjs'],
     http: ['api.mjs', 'catalog-cache.mjs', 'poll.mjs'],
     interactions: ['command-search.mjs', 'palette.mjs', 'shortcuts.mjs', 'tour.mjs'],
@@ -179,11 +207,12 @@ const DOMAIN_LAYOUT = {
 };
 
 const PLATFORM_LAYOUT = {
+    analytics: ['consent.ts'],
     contracts: ['errors.ts', 'ports.ts'],
     execution: ['execution-spec.ts', 'grading-ids.ts'],
     http: ['rate-limit.ts', 'request.ts', 'response.ts'],
     messaging: ['smtp-mailer.ts'],
-    observability: ['index.ts', 'logger.ts', 'metrics.ts', 'routing.ts'],
+    observability: ['index.ts', 'judge-metrics.ts', 'logger.ts', 'metrics.ts', 'routing.ts'],
     store: ['memory-store.ts', 'mongo-store.ts', 'query.ts', 'types.ts'],
 };
 
@@ -208,6 +237,36 @@ const OPENAPI_LAYOUT = [
     'submission.ts',
     'system.ts',
 ];
+
+const TRANSPORT_LAYOUT = {
+    middleware: [
+        'auth-guard.ts',
+        'compose.ts',
+        'csrf-guard.ts',
+        'error-handler.ts',
+        'index.ts',
+        'security-headers.ts',
+        'session.ts',
+        'telemetry.ts',
+    ],
+    controllers: ['static-controller.ts', 'system-controller.ts'],
+    router: ['api-router.ts', 'http-pipeline.ts'],
+    routes: [
+        'audit.routes.ts',
+        'authoring.routes.ts',
+        'catalog.routes.ts',
+        'contest.routes.ts',
+        'game.routes.ts',
+        'identity.routes.ts',
+        'index.ts',
+        'judging.routes.ts',
+        'leaderboard.routes.ts',
+        'submission.routes.ts',
+        'system.routes.ts',
+        'types.ts',
+    ],
+    openapi: OPENAPI_LAYOUT,
+};
 
 const SQL_WORKER_LAYOUT = {
     '': ['__init__.py', 'cli.py'],
@@ -248,6 +307,7 @@ const INFRA_SCRIPT_GROUPS = {
         'sysdesign-oracle.mjs',
     ],
     content: [
+        'algorithms/advanced_pack.py',
         'algorithms/build_catalog.py',
         'content-campaign.mjs',
         'content-certify.mjs',
@@ -256,14 +316,18 @@ const INFRA_SCRIPT_GROUPS = {
         'design-patterns/packs/creational.mjs',
         'design-patterns/packs/localized-display.mjs',
         'design-patterns/packs/structural.mjs',
+        'sql/advanced_pack.py',
         'sql/generate_catalog.py',
+        'system-design/generate_expansion.mjs',
     ],
     ops: [
         'backup.sh',
         'benchmark-queue.mjs',
         'capabilities.mjs',
+        'capacity-budget.mjs',
         'mongo-integration.mjs',
         'ops-data.cjs',
+        'reconcile-data.mjs',
         'restore-acceptance.mjs',
         'restore.sh',
         'seed-restore-fixture.mjs',
@@ -481,7 +545,7 @@ test('api shared kernel, bootstrap and transport follow their folder contracts',
     const platformRoot = 'apps/api/src/platform';
     assert.deepEqual(
         directoryEntries(platformRoot).map((entry) => entry.name).sort(),
-        ['contracts', 'execution', 'http', 'messaging', 'observability', 'store', 'store.ts'],
+        ['analytics', 'contracts', 'execution', 'http', 'messaging', 'observability', 'store', 'store.ts'],
         'platform/ root may hold only store.ts and its concern folders',
     );
     for (const [group, files] of Object.entries(PLATFORM_LAYOUT)) {
@@ -503,10 +567,19 @@ test('api shared kernel, bootstrap and transport follow their folder contracts',
     const transportRoot = 'apps/api/src/transport';
     assert.deepEqual(
         directoryEntries(transportRoot).map((entry) => entry.name).sort(),
-        ['api-context.ts', 'openapi', 'openapi.ts'],
-        'transport/ root may hold only api-context.ts, the thin openapi facade and openapi/',
+        ['api-context.ts', 'controllers', 'middleware', 'openapi', 'openapi.ts', 'router', 'routes', 'types.ts'],
+        'transport/ root may hold only api-context.ts, types.ts, openapi.ts and its layered concern folders',
     );
-    assert.deepEqual(walkFiles(`${transportRoot}/openapi`), [...OPENAPI_LAYOUT].sort(), 'transport/openapi/ layout drifted');
+    for (const [group, files] of Object.entries(TRANSPORT_LAYOUT)) {
+        assert.deepEqual(walkFiles(`${transportRoot}/${group}`), [...files].sort(), `transport/${group}/ layout drifted`);
+    }
+    const apiContextFacade = read(`${transportRoot}/api-context.ts`);
+    const apiContextCodeLines = apiContextFacade.split(/\r?\n/).filter((line) => line.trim() && !line.trim().startsWith('/**') && !line.trim().startsWith('*'));
+    assert.ok(apiContextCodeLines.length <= 5, 'transport/api-context.ts must stay a thin compatibility facade');
+    for (const mwFile of TRANSPORT_LAYOUT.middleware) {
+        const mwSrc = read(`${transportRoot}/middleware/${mwFile}`);
+        assert.doesNotMatch(mwSrc, /from\s+['"]\.\.\/(?:controllers|router)\//, `transport/middleware/${mwFile} must not depend on controllers/ or router/`);
+    }
     const openApiFacade = read(`${transportRoot}/openapi.ts`);
     const facadeCodeLines = openApiFacade.split(/\r?\n/).filter((line) => line.trim() && !line.trim().startsWith('/**') && !line.trim().startsWith('*'));
     assert.ok(facadeCodeLines.length <= 2, 'transport/openapi.ts must stay a thin facade');
