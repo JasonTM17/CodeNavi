@@ -1,0 +1,176 @@
+/* U7.2 internal sample page layout only. Colours, type, spacing and states come
+   from the real Design System tokens; this file adds no component styling. */
+
+.cn-app.cn-ds-page {
+    display: block;
+    padding: var(--space-6, 24px);
+    max-width: 1200px;
+    margin-inline: auto;
+}
+
+.cn-ds-hero {
+    display: grid;
+    gap: var(--space-3, 12px);
+    margin-block-end: var(--space-6, 24px);
+    border-block-end: var(--border-width, 1px) solid var(--line);
+    padding-block-end: var(--space-4, 16px);
+}
+
+.cn-ds-hero h1 {
+    margin: 0;
+    font-size: var(--text-h2, 1.5rem);
+    line-height: 1.2;
+}
+
+.cn-ds-hero p {
+    margin: 0;
+    max-width: 70ch;
+    color: var(--muted);
+}
+
+.cn-ds-legend-block {
+    display: grid;
+    gap: var(--space-2, 8px);
+}
+
+.cn-ds-legend-block h2 {
+    margin: 0;
+    font-size: var(--text-label, 0.875rem);
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.cn-ds-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1, 4px);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cn-ds-chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    padding-inline: var(--space-2, 8px);
+    border: var(--border-width, 1px) solid var(--line);
+    border-radius: var(--radius-pill, 999px);
+    color: var(--text);
+    font-size: var(--text-caption, 0.75rem);
+    background: var(--panel);
+}
+
+.cn-ds-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2, 8px);
+}
+
+.cn-ds-section {
+    display: grid;
+    gap: var(--space-3, 12px);
+    margin-block-end: var(--space-7, 32px);
+    scroll-margin-block-start: var(--space-6, 24px);
+}
+
+.cn-ds-section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2, 8px);
+    border-block-end: var(--border-width, 1px) solid var(--line);
+    padding-block-end: var(--space-2, 8px);
+}
+
+.cn-ds-section-title {
+    margin: 0;
+    font-size: var(--text-h3, 1.25rem);
+}
+
+.cn-ds-section-states {
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--text-caption, 0.75rem);
+}
+
+.cn-ds-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4, 16px);
+    align-items: flex-start;
+}
+
+.cn-ds-card {
+    display: grid;
+    gap: var(--space-2, 8px);
+    min-width: 180px;
+    max-width: 420px;
+    padding: var(--space-3, 12px);
+    border: var(--border-width, 1px) solid var(--line);
+    border-radius: var(--radius-md, 10px);
+    background: var(--panel);
+    overflow-wrap: anywhere;
+}
+
+.cn-ds-state-label {
+    color: var(--muted);
+    font-size: var(--text-caption, 0.75rem);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.cn-ds-note {
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--text-caption, 0.75rem);
+}
+
+.cn-ds-field {
+    min-width: 220px;
+}
+
+.cn-ds-dialog {
+    max-width: min(560px, 92vw);
+}
+
+.cn-ds-dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2, 8px);
+}
+
+.cn-ds-verdicts,
+.cn-ds-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1, 4px);
+}
+
+.cn-ds-tooltip {
+    text-decoration: underline dotted var(--line-strong);
+    text-underline-offset: 3px;
+}
+
+.cn-ds-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3, 12px);
+    margin-block-start: var(--space-6, 24px);
+    padding-block-start: var(--space-3, 12px);
+    border-block-start: var(--border-width, 1px) solid var(--line);
+    color: var(--muted);
+}
+
+@media (max-width: 720px) {
+    .cn-app.cn-ds-page {
+        padding: var(--space-4, 16px);
+    }
+    .cn-ds-card {
+        max-width: none;
+        width: 100%;
+    }
+}
