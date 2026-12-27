@@ -7,4 +7,4 @@
 | Frontend & Design System | [Design System ownership & cascade](design-system.md) |
 | Đặc tả Contract & Engine | [API & Revisions](api-contracts.md), [Contest Projection](contest-projection.md), [Algorithm Contracts](algorithm-contracts.md), [SQL Policies](sql-policies.md), [System Design Engine](system-design-engine.md), [Design Patterns Studio](design-patterns-studio.md), [Content Authoring](content-authoring.md), [Chính sách tương thích API v1 và TC-22](api-compatibility-policy.md) |
 | Benchmark & định hướng sản phẩm | [Foreign OJ benchmark](foreign-oj-benchmark.md) |
-| Triển khai & Vận hành | [Deployment](deployment.md), [Backup & Restore](backup-restore.md), [Infrastructure README](../infra/README.md), [Content bank README](../content/README.md) |
+| Triển khai & Vận hành | [Deployment](deployment.md), [Backup & Restore](backup-restore.md), [Chủ dữ liệu, xóa & tombstone (TC-23)](data-ownership-erasure.md), [Infrastructure README](../infra/README.md), [Content bank README](../content/README.md) |
