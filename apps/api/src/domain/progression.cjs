@@ -35,6 +35,8 @@ const WORLD_BADGE_TIERS = Object.freeze([
     { id: 'legend', ratio: 0.9 },
 ]);
 
+const HINT_TIER_ORDER = Object.freeze(['nudge', 'diagram', 'solution']);
+
 const partsFormatter = new Intl.DateTimeFormat('en-CA', {
     timeZone: TIMEZONE,
     year: 'numeric',
@@ -42,7 +44,25 @@ const partsFormatter = new Intl.DateTimeFormat('en-CA', {
     day: '2-digit',
 });
 
+const offsetFormatter = new Intl.DateTimeFormat('en-US', {
+    timeZone: TIMEZONE,
+    timeZoneName: 'longOffset',
+});
+
 const mod = (value, divisor) => ((value % divisor) + divisor) % divisor;
+
+function timezoneOffsetMs(value) {
+    const part = offsetFormatter.formatToParts(value).find((entry) => entry.type === 'timeZoneName');
+    const match = part ? /GMT([+-])(\d{2}):(\d{2})/.exec(part.value) : null;
+    if (!match) return 7 * 3600000;
+    const sign = match[1] === '-' ? -1 : 1;
+    return sign * (Number(match[2]) * 60 + Number(match[3])) * 60000;
+}
+
+// Epoch day 0 is a Thursday, so weekday 0 = Monday. The ISO year belongs to the week's Thursday.
+function thursdayOrdinalOf(ordinal) {
+    return ordinal + 3 - mod(ordinal + 3, 7);
+}
 
 function asDate(value) {    const date = value instanceof Date ? value : new Date(value ?? '');
     if (!Number.isFinite(+date)) return null;
@@ -74,23 +94,54 @@ function utcOrdinals(value) {
 function weekKeyOf(value) {
     const stamp = utcOrdinals(value);
     if (!stamp) return null;
-    // Epoch day 0 is a Thursday, so weekday 0 = Monday. The ISO year belongs to the week's
-    // Thursday: 2025-12-31 already sits in 2026-W01 because its Thursday is New Year's Day.
-    const thursdayOf = (ordinal) => ordinal + 3 - mod(ordinal + 3, 7);
-    const thursday = thursdayOf(stamp.ordinal);
+    // 2025-12-31 already sits in 2026-W01 because its Thursday is New Year's Day.
+    const thursday = thursdayOrdinalOf(stamp.ordinal);
     const isoYear = new Date(thursday * DAY_MS).getUTCFullYear();
-    const week1Thursday = thursdayOf(Math.floor(Date.UTC(isoYear, 0, 4) / DAY_MS));
+    const week1Thursday = thursdayOrdinalOf(Math.floor(Date.UTC(isoYear, 0, 4) / DAY_MS));
     return `${isoYear}-W${String(Math.floor((thursday - week1Thursday) / 7) + 1).padStart(2, '0')}`;
+}
+
+/** Half-open UTC instant window `[start, end)` of the Vietnam ISO week containing `value`. */
+function weekWindowOf(value) {
+    const stamp = utcOrdinals(value);
+    if (!stamp) return null;
+    const mondayOrdinal = thursdayOrdinalOf(stamp.ordinal) - 3;
+    const firstGuess = mondayOrdinal * DAY_MS - timezoneOffsetMs(new Date(value));
+    const startMs = mondayOrdinal * DAY_MS - timezoneOffsetMs(new Date(firstGuess));
+    return {
+        weekKey: weekKeyOf(value),
+        start: new Date(startMs),
+        end: new Date(startMs + 7 * DAY_MS),
+    };
 }
 
 /**
  * Opening a solution-tier hint caps a level at one star. The cap is a projection rule, never
  * a rewrite of the engine verdict, so re-running the same topology still reports three stars.
  */
-function effectiveStars(engineStars, hintTiers = []) {
+function solutionHintStarCapOf(campaign) {
+    const cap = campaign?.rules?.solutionHintStarCap;
+    return Number.isSafeInteger(cap) && cap >= 0 && cap <= 3 ? cap : SOLUTION_TIER_STAR_CAP;
+}
+
+function effectiveStarsFor(campaign, engineStars, hintTiers = []) {
     const stars = Number.isSafeInteger(engineStars) ? Math.max(0, Math.min(3, engineStars)) : 0;
-    if (hintTiers.includes(SOLUTION_HINT_TIER)) return Math.min(stars, SOLUTION_TIER_STAR_CAP);
+    if (hintTiers.includes(SOLUTION_HINT_TIER)) return Math.min(stars, solutionHintStarCapOf(campaign));
     return stars;
+}
+
+function effectiveStars(engineStars, hintTiers = []) {
+    return effectiveStarsFor(null, engineStars, hintTiers);
+}
+
+function worldUnlockRatioOf(campaign) {
+    const ratio = Number(campaign?.rules?.worldUnlockStarRatio);
+    return Number.isFinite(ratio) && ratio > 0 && ratio <= 1 ? ratio : WORLD_UNLOCK_RATIO;
+}
+
+function dailyRunQuotaOf(campaign) {
+    const quota = Number(campaign?.rules?.dailyRunQuota);
+    return Number.isSafeInteger(quota) && quota >= 1 ? quota : 100;
 }
 
 function titleRankOf(totalStars) {
@@ -103,7 +154,7 @@ function perWorldTotals(campaign, bestStarsByLevel) {
     const totals = {};
     for (const level of campaign.levels) {
         const bucket = totals[level.worldId] || (totals[level.worldId] = { earned: 0, possible: 0, cleared: 0, levels: 0 });
-        const awarded = effectiveStars(bestStarsByLevel[level.levelId] || 0, bestStarsByLevel[`${level.levelId}:hints`] || []);
+        const awarded = effectiveStarsFor(campaign, bestStarsByLevel[level.levelId] || 0, bestStarsByLevel[`${level.levelId}:hints`] || []);
         bucket.levels += 1;
         bucket.possible += 3;
         if (awarded > 0) bucket.cleared += 1;
@@ -131,7 +182,75 @@ function worldUnlocked(campaign, totals, worldId, previouslyUnlocked = []) {
         possible += world.maxStars || totals[world.id]?.possible || 0;
     }
     if (!possible) return true;
-    return earned >= Math.ceil(possible * WORLD_UNLOCK_RATIO);
+    return earned >= Math.ceil(possible * worldUnlockRatioOf(campaign));
+}
+
+function recordStarsOf(record) {
+    if (Number.isSafeInteger(record?.stars)) return record.stars;
+    if (Number.isSafeInteger(record?.codenavi?.stars)) return record.codenavi.stars;
+    return 0;
+}
+
+/** Rebuilds the best-stars map as it stood at instant `at` from append-only records and hint timestamps. */
+function bestStarsAsOf(records, hintRows, at) {
+    const atMs = at instanceof Date ? at.getTime() : new Date(at).getTime();
+    const out = {};
+    for (const record of records || []) {
+        const levelId = record?.levelId !== undefined && record?.levelId !== null
+            ? String(record.levelId)
+            : String(record?.pid ?? '');
+        if (!levelId || levelId === 'undefined') continue;
+        const rawCreated = record.createdAt ?? record.codenavi?.createdAt;
+        const createdMs = rawCreated ? new Date(rawCreated).getTime() : null;
+        if (createdMs !== null && Number.isFinite(createdMs) && createdMs > atMs) continue;
+        const stars = recordStarsOf(record);
+        if (stars > (out[levelId] || 0)) out[levelId] = stars;
+    }
+    for (const hint of hintRows || []) {
+        const levelId = String(hint?.levelId ?? '');
+        if (!levelId || !HINT_TIER_ORDER.includes(hint.tier)) continue;
+        const openedMs = hint.openedAt ? new Date(hint.openedAt).getTime() : null;
+        if (openedMs !== null && Number.isFinite(openedMs) && openedMs > atMs) continue;
+        const key = `${levelId}:hints`;
+        const tiers = out[key] || [];
+        if (!tiers.includes(hint.tier)) {
+            tiers.push(hint.tier);
+            tiers.sort((a, b) => HINT_TIER_ORDER.indexOf(a) - HINT_TIER_ORDER.indexOf(b));
+        }
+        out[key] = tiers;
+    }
+    return out;
+}
+
+/**
+ * Every world open at `now` plus every world that was ever open before a solution-hint star
+ * drop. Effective stars only decrease at solution-hint `openedAt` instants, so sampling `now`,
+ * `openedAt` and `openedAt - 1` visits a point in every constant segment of earned stars(t)
+ * and therefore finds the exact never-relock set without any stored progress counter.
+ */
+function unlockedWorldIds(campaign, records, hintRows, now = new Date()) {
+    const nowMs = now instanceof Date ? now.getTime() : new Date(now).getTime();
+    const candidates = new Set([nowMs]);
+    for (const hint of hintRows || []) {
+        if (hint?.tier !== SOLUTION_HINT_TIER) continue;
+        const openedMs = hint.openedAt ? new Date(hint.openedAt).getTime() : NaN;
+        if (!Number.isFinite(openedMs) || openedMs > nowMs) continue;
+        candidates.add(openedMs);
+        candidates.add(openedMs - 1);
+    }
+    const times = [...candidates].filter((t) => Number.isFinite(t)).sort((a, b) => a - b);
+    const unlocked = new Set();
+    for (const t of times) {
+        const best = bestStarsAsOf(records, hintRows, new Date(t));
+        const totals = perWorldTotals(campaign, best);
+        const prior = [...unlocked];
+        for (const world of campaign.worlds) {
+            if (!unlocked.has(world.id) && worldUnlocked(campaign, totals, world.id, prior)) {
+                unlocked.add(world.id);
+            }
+        }
+    }
+    return campaign.worlds.filter((world) => unlocked.has(world.id)).map((world) => world.id);
 }
 
 function badgesOf(campaign, totals, stats = {}) {
@@ -151,20 +270,125 @@ function badgesOf(campaign, totals, stats = {}) {
     return badges;
 }
 
-/** Weekly points: stars awarded on levels cleared during the Vietnam-time week, plus a boss bonus. */
+function bossAndTopicStats(campaign, bestStarsByLevel) {
+    const bossClearedWorlds = [];
+    for (const world of campaign.worlds) {
+        const bosses = campaign.levels.filter((level) => level.worldId === world.id && level.isBoss);
+        if (!bosses.length) continue;
+        const cleared = bosses.every((level) => effectiveStarsFor(
+            campaign,
+            bestStarsByLevel[level.levelId] || 0,
+            bestStarsByLevel[`${level.levelId}:hints`] || [],
+        ) > 0);
+        if (cleared) bossClearedWorlds.push(world.id);
+    }
+    const topicAcCounts = Object.create(null);
+    for (const level of campaign.levels) {
+        const awarded = effectiveStarsFor(
+            campaign,
+            bestStarsByLevel[level.levelId] || 0,
+            bestStarsByLevel[`${level.levelId}:hints`] || [],
+        );
+        if (awarded <= 0 || !Array.isArray(level.topics)) continue;
+        for (const topic of new Set(level.topics.filter((tag) => typeof tag === 'string' && tag.length > 0))) {
+            topicAcCounts[topic] = (topicAcCounts[topic] || 0) + 1;
+        }
+    }
+    return { bossClearedWorlds, topicAcCounts: { ...topicAcCounts } };
+}
+
+function rankProgressOf(totalStars) {
+    const stars = Number.isFinite(totalStars) && totalStars > 0 ? Math.floor(totalStars) : 0;
+    const rank = titleRankOf(stars);
+    const index = TITLE_RANKS.findIndex((candidate) => candidate.id === rank.id);
+    const next = TITLE_RANKS[index + 1] || null;
+    return {
+        rankId: rank.id,
+        currentMinStars: rank.minStars,
+        nextRankId: next ? next.id : null,
+        nextRankMinStars: next ? next.minStars : null,
+        starsToNextRank: next ? Math.max(0, next.minStars - stars) : 0,
+    };
+}
+
+function weeklySummaryForGroup(records, week) {
+    const bestByLevel = new Map();
+    for (const record of records || []) {
+        if (record?.weekKey !== week || !record.levelId) continue;
+        const stars = Number.isSafeInteger(record.stars) ? record.stars : 0;
+        if (stars <= 0) continue;
+        const key = String(record.levelId);
+        const prev = bestByLevel.get(key);
+        if (!prev) bestByLevel.set(key, { stars, isBoss: record.isBoss === true });
+        else {
+            prev.stars = Math.max(prev.stars, stars);
+            prev.isBoss = prev.isBoss || record.isBoss === true;
+        }
+    }
+    let points = 0;
+    let bossClears = 0;
+    for (const entry of bestByLevel.values()) {
+        points += entry.stars * WEEKLY_POINTS_PER_STAR + (entry.isBoss ? WEEKLY_POINTS_BOSS_BONUS : 0);
+        if (entry.isBoss) bossClears += 1;
+    }
+    return { points, clearedLevels: bestByLevel.size, bossClears };
+}
+
+/** Weekly points: each level counted once per account per week at its best in-week stars, plus boss bonus. */
 function weeklyPointsOf(records, now = new Date()) {
     const week = weekKeyOf(now);
-    const counted = new Set();
-    let points = 0;
-    for (const record of records) {
-        if (record.weekKey !== week) continue;
-        if (!record.levelId || !record.stars) continue;
-        const key = `${record.levelId}:${record.uid}`;
-        if (counted.has(key)) continue;
-        counted.add(key);
-        points += record.stars * WEEKLY_POINTS_PER_STAR + (record.isBoss ? WEEKLY_POINTS_BOSS_BONUS : 0);
+    const byUid = new Map();
+    for (const record of records || []) {
+        if (!record || record.weekKey !== week) continue;
+        const key = record.uid === undefined ? '' : String(record.uid);
+        const list = byUid.get(key) || [];
+        list.push(record);
+        byUid.set(key, list);
     }
-    return points;
+    let total = 0;
+    for (const list of byUid.values()) total += weeklySummaryForGroup(list, week).points;
+    return total;
+}
+
+function weeklyBoardOf(records, now = new Date(), options = {}) {
+    const week = weekKeyOf(now);
+    const rawLimit = Number.isSafeInteger(options.limit) && options.limit >= 1 ? options.limit : 50;
+    const limit = Math.min(1000, rawLimit);
+    const byUid = new Map();
+    for (const record of records || []) {
+        if (!record || record.uid === undefined || record.uid === null) continue;
+        const key = String(record.uid);
+        const list = byUid.get(key) || [];
+        list.push(record);
+        byUid.set(key, list);
+    }
+    const ranked = [];
+    for (const list of byUid.values()) {
+        const summary = weeklySummaryForGroup(list, week);
+        if (summary.points <= 0) continue;
+        ranked.push({ uid: list[0].uid, ...summary });
+    }
+    ranked.sort((a, b) => {
+        if (b.points !== a.points) return b.points - a.points;
+        if (typeof a.uid === 'number' && typeof b.uid === 'number') return a.uid - b.uid;
+        return String(a.uid) < String(b.uid) ? -1 : String(a.uid) > String(b.uid) ? 1 : 0;
+    });
+    const entries = ranked.map((entry) => ({ ...entry, rank: 0 }));
+    for (let index = 0; index < entries.length; index += 1) {
+        entries[index].rank = index > 0 && entries[index].points === entries[index - 1].points
+            ? entries[index - 1].rank
+            : index + 1;
+    }
+    const viewerUid = options.viewerUid;
+    const viewer = viewerUid === undefined || viewerUid === null
+        ? null
+        : entries.find((entry) => entry.uid === viewerUid) || null;
+    return {
+        weekKey: week,
+        totalPlayers: entries.length,
+        entries: entries.slice(0, limit).map((entry) => ({ ...entry })),
+        viewer: viewer ? { ...viewer } : null,
+    };
 }
 
 /** Where the player is on the map, and which level the most players are currently stuck on. */
@@ -188,11 +412,21 @@ module.exports = {
     WORLD_BADGE_TIERS,
     dayKeyOf,
     weekKeyOf,
+    weekWindowOf,
     effectiveStars,
+    effectiveStarsFor,
+    solutionHintStarCapOf,
+    worldUnlockRatioOf,
+    dailyRunQuotaOf,
     titleRankOf,
+    rankProgressOf,
     perWorldTotals,
     worldUnlocked,
+    bestStarsAsOf,
+    unlockedWorldIds,
+    bossAndTopicStats,
     badgesOf,
     weeklyPointsOf,
+    weeklyBoardOf,
     mapPosition,
 };

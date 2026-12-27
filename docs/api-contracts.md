@@ -56,10 +56,11 @@ Submission admission dùng two-tier Mongo-backed lease locks trong `codenavi.adm
 
 | Method/path | Contract |
 |---|---|
-| `GET /game/profile` | Signed-in; trả daily run budget, hint tiers và progression projection của user hiện tại. |
-| `GET /game/map` | Trả campaign map/level projection cho user hiện tại từ campaign manifest và catalog. |
-| `POST /game/runs` | Signed-in với submit permission và verified email; body gồm `levelId`, `revisionId`, `runtimeId`, `topology`, `idempotencyKey`. Authorize problem trước, rồi mới reserve run budget, và compensate khi submit thất bại; success trả `202` với run/response projection. |
-| `POST /game/hints` | Signed-in với verified email; body `{levelId,tier}`; mở hint theo tier và daily budget rules, có route rate limit riêng. |
+| `GET /game/profile` | Signed-in; trả daily run budget (`runLimit` theo `rules.dailyRunQuota` manifest, mặc định 100), `runsUsed`, `rankProgress`, `badges` (gồm huy hiệu world/boss/topic) và `worlds[].unlocked` monotonic của user hiện tại. |
+| `GET /game/map` | Trả campaign map/level projection 4 trụ cột cho user hiện tại từ campaign manifest và catalog; mỗi level có `stars` (sau cap hint) và `engineStars` (sao engine thô), mở world không bao giờ tự khoá lại sau khi mở hint. |
+| `GET /game/weekly` | Public như `/game/map`; bảng xếp hạng tuần ISO theo lịch `Asia/Ho_Chi_Minh` tính từ finished `purpose=submit` verdict AC: mỗi màn tính một lần theo max stars trong tuần, cộng bonus màn boss, rank đồng điểm theo thứ hạng chuẩn, kèm `window`, `totalPlayers`, `entries` (top 50 kèm `displayName`, `isMe`) và `viewer` của user hiện tại (`null` nếu guest hoặc chưa có điểm tuần). |
+| `POST /game/runs` | Signed-in với submit permission và verified email; body gồm `levelId`, `revisionId`, `runtimeId`, `topology`, `idempotencyKey`. Format từng trường kiểm ngay ở DTO, sau `requireVerifiedEmail` kiểm đủ trường bắt buộc rồi mới `authorizeProblem` và reserve budget. Budget theo ngày VN nhận diện thiết kế theo `(levelId, canonical JSON topology digest)` — mỗi màn có danh tính riêng, cùng topology ở cùng màn chạy lại miễn phí, commit khi admission thành công và chỉ hoàn đúng ref hold của request đó khi thất bại; success trả `202` với response projection và `quota: {counted, runsUsed, limit}`. |
+| `POST /game/hints` | Signed-in với verified email; body `{levelId,tier}` (`nudge`/`diagram`/`solution`, mã lỗi `INVALID_HINT_TIER` 400, `LEVEL_NOT_FOUND` 404, `HINT_UNSUPPORTED` 400 cho màn code/SQL); mở hint bằng upsert nguyên tử trên unique index nên gọi đồng thờ i cũng chỉ mở một lần (`opened: true` đúng một lượt, audit `game.hint.open` khi mở mới), có route rate limit riêng và trả thêm `stars`/`totalStars` sau khi áp cap. |
 
 ## Contests và leaderboard
 

@@ -44,6 +44,7 @@ const EXACT_ROUTES = new Set([
     '/codenavi/api/v1/admin/judging/operations',
     '/codenavi/api/v1/game/profile',
     '/codenavi/api/v1/game/map',
+    '/codenavi/api/v1/game/weekly',
     '/codenavi/api/v1/game/runs',
     '/codenavi/api/v1/game/hints',
     '/codenavi/api/v1/auth/register',

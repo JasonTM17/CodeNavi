@@ -107,18 +107,72 @@ export class SubmissionRepository implements SubmissionRecordReadPort {
     }
 
     async finishedCampaignRecords(domainId: string, uid: number, pillars: string[]) {
-        return this.records
-            .find({
+        return this.allRecordsByCreatedAt(
+            {
                 domainId,
                 uid,
                 'codenavi.purpose': 'submit',
                 'codenavi.lifecycle': 'finished',
                 'codenavi.mode': { $in: pillars },
-            })
-            .project({ pid: 1, 'codenavi.stars': 1, 'codenavi.mode': 1 })
-            .sort({ 'codenavi.createdAt': 1, _id: 1 })
-            .limit(5000)
-            .toArray();
+            },
+            { pid: 1, 'codenavi.stars': 1, 'codenavi.mode': 1, 'codenavi.createdAt': 1 },
+        );
+    }
+
+    async weeklyCampaignRecords(domainId: string, modes: string[], problemIds: number[], start: Date, end: Date) {
+        if (!problemIds.length) return [];
+        // Served by the existing { domainId, purpose, lifecycle, createdAt, _id } index.
+        return this.allRecordsByCreatedAt(
+            {
+                domainId,
+                'codenavi.purpose': 'submit',
+                'codenavi.lifecycle': 'finished',
+                'codenavi.verdict': 'AC',
+                'codenavi.mode': { $in: modes },
+                pid: { $in: problemIds },
+                'codenavi.createdAt': { $gte: start, $lt: end },
+            },
+            { uid: 1, pid: 1, 'codenavi.stars': 1, 'codenavi.createdAt': 1 },
+        );
+    }
+
+    /**
+     * Keyset pages on (createdAt, _id) instead of a fixed row cap: a fixed limit silently drops
+     * the newest records once a user or a busy week exceeds it, corrupting max-star replay.
+     */
+    private async allRecordsByCreatedAt(filter: Record<string, any>, projection: Record<string, 0 | 1>) {
+        const PAGE_SIZE = 1000;
+        const out: any[] = [];
+        let lastCreatedAt: Date | null = null;
+        let lastId: any = null;
+        for (;;) {
+            const pageFilter = lastId === null
+                ? filter
+                : {
+                      $and: [
+                          filter,
+                          {
+                              $or: [
+                                  { 'codenavi.createdAt': { $gt: lastCreatedAt } },
+                                  { 'codenavi.createdAt': lastCreatedAt, _id: { $gt: lastId } },
+                              ],
+                          },
+                      ],
+                  };
+            const page = await this.records
+                .find(pageFilter)
+                .project(projection)
+                .sort({ 'codenavi.createdAt': 1, _id: 1 })
+                .limit(PAGE_SIZE)
+                .toArray();
+            out.push(...page);
+            if (page.length < PAGE_SIZE) break;
+            const last: any = page[page.length - 1];
+            if (!(last?.codenavi?.createdAt instanceof Date) || last._id === undefined) break;
+            lastCreatedAt = last.codenavi.createdAt;
+            lastId = last._id;
+        }
+        return out;
     }
 
     async createIndexes() {

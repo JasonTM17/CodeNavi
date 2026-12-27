@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import type { CampaignLevel, CampaignManifest } from '../../platform/contracts/ports.ts';
+import { join, resolve } from 'node:path';
+import type { CampaignLevel, CampaignManifest, CampaignRules } from '../../platform/contracts/ports.ts';
 
 const CAMPAIGN_TRACKS = [
     { dir: 'system-design', key: 'world', pillar: 'system_design', file: 'problem.json' },
@@ -44,17 +44,37 @@ function normalizeMaxStars(value: unknown): number {
     return Number.isFinite(stars) && stars > 0 ? stars : 0;
 }
 
+function normalizeCampaignRules(value: unknown): CampaignRules | undefined {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+    const raw = value as Record<string, unknown>;
+    const rules: CampaignRules = {};
+    if (typeof raw.worldUnlockStarRatio === 'number' && Number.isFinite(raw.worldUnlockStarRatio) && raw.worldUnlockStarRatio > 0 && raw.worldUnlockStarRatio <= 1) {
+        rules.worldUnlockStarRatio = raw.worldUnlockStarRatio;
+    }
+    if (Number.isSafeInteger(raw.dailyRunQuota) && (raw.dailyRunQuota as number) >= 1) {
+        rules.dailyRunQuota = raw.dailyRunQuota as number;
+    }
+    if (typeof raw.timezone === 'string' && raw.timezone.trim()) rules.timezone = raw.timezone;
+    if (Number.isSafeInteger(raw.solutionHintStarCap) && (raw.solutionHintStarCap as number) >= 0 && (raw.solutionHintStarCap as number) <= 3) {
+        rules.solutionHintStarCap = raw.solutionHintStarCap as number;
+    }
+    return rules;
+}
+
 /**
  * Loads the campaign manifest. `content/game/campaign.json` is authoritative once Phase 5 has
  * generated it; until then (or if it is unreadable) the manifest is derived from the published
  * catalogs so existing levels stay addressable instead of silently disappearing from the map.
  */
-export function campaignFromCatalogs(problemsDir: string, campaignFile?: string): CampaignManifest {
+export function campaignFromCatalogs(problemsDir?: string, campaignFile?: string): CampaignManifest {
+    const catalogRoot = problemsDir || resolve(import.meta.dirname, '../../../../../content/problems');
     if (campaignFile && existsSync(campaignFile)) {
         try {
             const manifest = JSON.parse(readFileSync(campaignFile, 'utf8'));
             if (Array.isArray(manifest?.worlds) && Array.isArray(manifest?.levels)) {
+                const rules = normalizeCampaignRules(manifest?.rules);
                 return {
+                    ...(rules ? { rules } : {}),
                     // The normalized fields come last: a world that carries a numeric id or a
                     // negative star count must not overwrite them through the spread.
                     worlds: manifest.worlds.flatMap((world: any) => {
@@ -87,7 +107,7 @@ export function campaignFromCatalogs(problemsDir: string, campaignFile?: string)
     }
     const levels: CampaignLevel[] = [];
     for (const track of CAMPAIGN_TRACKS) {
-        const catalogPath = join(problemsDir, track.dir, 'catalog.json');
+        const catalogPath = join(catalogRoot, track.dir, 'catalog.json');
         if (!existsSync(catalogPath)) continue;
         let catalog: any;
         try {
@@ -99,7 +119,7 @@ export function campaignFromCatalogs(problemsDir: string, campaignFile?: string)
             const problemId = Number.isSafeInteger(entry?.problemId) ? entry.problemId : null;
             if (problemId === null) continue;
             const slug = String(entry.slug ?? entry.id ?? '');
-            const manifestPath = join(problemsDir, track.dir, slug, track.file);
+            const manifestPath = join(catalogRoot, track.dir, slug, track.file);
             let manifest: any = null;
             if (slug && existsSync(manifestPath)) {
                 try {

@@ -135,9 +135,12 @@ export const components = {
                 required: ['levelId', 'revisionId', 'runtimeId', 'topology', 'idempotencyKey'],
                 properties: {
                     levelId: { type: 'integer', minimum: 1 },
-                    revisionId: { type: 'string' },
-                    runtimeId: { type: 'string' },
-                    topology: { type: 'string' },
+                    revisionId: { type: 'string', minLength: 1, maxLength: 128, pattern: '^[a-zA-Z0-9_-]+$' },
+                    runtimeId: {
+                        type: 'string',
+                        enum: ['cpp', 'python', 'java', 'javascript', 'postgresql', 'mysql', 'sysdesign_sim'],
+                    },
+                    topology: { type: 'string', minLength: 1, maxLength: 262144 },
                     idempotencyKey: { type: 'string', minLength: 8, maxLength: 128, pattern: '^[a-zA-Z0-9_-]+$' },
                 },
             },
@@ -146,7 +149,7 @@ export const components = {
                 required: ['levelId', 'tier'],
                 properties: {
                     levelId: { type: 'integer', minimum: 1 },
-                    tier: { type: 'string' },
+                    tier: { type: 'string', enum: ['nudge', 'diagram', 'solution'] },
                 },
             },
             ContestCreateRequest: {

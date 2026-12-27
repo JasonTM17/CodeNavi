@@ -1,4 +1,5 @@
 import { createRequire } from 'node:module';
+import { parseSubmissionRequest } from '@codenavi/contracts';
 
 const require = createRequire(import.meta.url);
 const domain = require('../../../domain/validation.cjs');
@@ -27,12 +28,30 @@ function assertLevelId(body: any) {
     if (!Number.isSafeInteger(body.levelId) || body.levelId < 1) domain.fail('INVALID_PROBLEM_ID', 400);
 }
 
+function rethrowValidation(error: any): never {
+    throw domain.fail(error?.code || 'INVALID_SUBMISSION', 400);
+}
+
 export function gameRunRequestDto(body: any): GameRunRequestDto {
     assertFields(body, RUN_FIELDS);
     if (typeof body.topology !== 'string' || !body.topology.length || body.topology.length > 256 * 1024) {
         domain.fail('INVALID_TOPOLOGY', 400);
     }
     assertLevelId(body);
+    // Validate every supplied optional-to-DTO field with the canonical submission validator so
+    // bad formats fail before verified-email lookup, rate limiting and run budget reservation.
+    // Required-field presence is enforced in gameSubmissionBody after email verification (403 contract).
+    try {
+        parseSubmissionRequest({
+            problemId: body.levelId,
+            revisionId: body.revisionId !== undefined ? body.revisionId : 'omitted-revision',
+            runtimeId: body.runtimeId !== undefined ? body.runtimeId : 'sysdesign_sim',
+            source: body.topology,
+            idempotencyKey: body.idempotencyKey !== undefined ? body.idempotencyKey : 'omitted-key',
+        });
+    } catch (error: any) {
+        rethrowValidation(error);
+    }
     return {
         levelId: body.levelId,
         topology: body.topology,
@@ -42,9 +61,25 @@ export function gameRunRequestDto(body: any): GameRunRequestDto {
     };
 }
 
+/** Full required-field check; run after requireVerifiedEmail and before problem/budget side effects. */
+export function gameSubmissionBody(input: GameRunRequestDto) {
+    try {
+        return parseSubmissionRequest({
+            problemId: input.levelId,
+            revisionId: input.revisionId,
+            runtimeId: input.runtimeId,
+            source: input.topology,
+            idempotencyKey: input.idempotencyKey,
+        });
+    } catch (error: any) {
+        return rethrowValidation(error);
+    }
+}
+
 export function gameHintRequestDto(body: any): GameHintRequestDto {
     assertFields(body, HINT_FIELDS);
     assertLevelId(body);
+    if (typeof body.tier !== 'string') domain.fail('INVALID_HINT_TIER', 400);
     return { levelId: body.levelId, tier: body.tier };
 }
 

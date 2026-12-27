@@ -54,6 +54,7 @@ export interface SubmissionRecordReadPort {
     acceptedStarRows(domainId: string, uid: number, problemId: number): Promise<any[]>;
     scoreboardRecords(domainId: string, contest: any): Promise<any[]>;
     finishedCampaignRecords(domainId: string, uid: number, pillars: string[]): Promise<any[]>;
+    weeklyCampaignRecords(domainId: string, modes: string[], problemIds: number[], start: Date, end: Date): Promise<any[]>;
 }
 
 /**
@@ -161,9 +162,17 @@ export interface CampaignWorld {
     pillar?: string;
 }
 
+export interface CampaignRules {
+    worldUnlockStarRatio?: number;
+    dailyRunQuota?: number;
+    timezone?: string;
+    solutionHintStarCap?: number;
+}
+
 export interface CampaignManifest {
     worlds: CampaignWorld[];
     levels: CampaignLevel[];
+    rules?: CampaignRules;
 }
 
 /**

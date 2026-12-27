@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module';
 import type { ApiContext, ApiRouteHandler } from '../../../transport/api-context.ts';
-import { gameHintRequestDto, gameRunRequestDto, gameRunResponseDto } from '../dto/game-dto.ts';
+import { gameHintRequestDto, gameRunRequestDto, gameRunResponseDto, gameSubmissionBody } from '../dto/game-dto.ts';
 
 const require = createRequire(import.meta.url);
 const domain = require('../../../domain/validation.cjs');
@@ -27,12 +27,19 @@ export const handleGameApi: ApiRouteHandler = async (ctx: ApiContext) => {
         return true;
     }
 
+    if (method === 'GET' && path === '/game/weekly') {
+        ctx.sendJson(200, await ctx.service.gameWeekly(ctx.domainId, ctx.user));
+        return true;
+    }
+
     if (method === 'POST' && path === '/game/runs') {
         ctx.requireSignedIn();
         ctx.requirePerm(ctx.user.permissions.submit);
         const input = gameRunRequestDto(await ctx.readJsonBody(512 * 1024));
-        // Malformed requests are rejected before the verified-email lookup and before any budget is touched.
+        // Field formats are rejected in DTO before verified-email lookup; required-field
+        // presence is rejected after verified-email (preserving 403 precedence) and before budget.
         await requireVerifiedEmail(ctx);
+        const submission = gameSubmissionBody(input);
         await ctx.rateLimiter.check(`game-run:${ctx.user.id}`, 60, 20);
         const levelId = String(input.levelId);
         // Authorization runs before the reservation so a 404/403 can never leave a
@@ -41,15 +48,26 @@ export const handleGameApi: ApiRouteHandler = async (ctx: ApiContext) => {
         const reservation = await ctx.service.gameReserveRun(ctx.domainId, ctx.user.id, levelId, input.topology);
         try {
             const result = await ctx.service.submit(ctx.domainId, ctx.user.id, 'submit', {
-                problemId: input.levelId,
-                revisionId: input.revisionId,
-                runtimeId: input.runtimeId,
-                source: input.topology,
-                ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
+                problemId: submission.problemId,
+                revisionId: submission.revisionId,
+                runtimeId: submission.runtimeId,
+                source: submission.source,
+                idempotencyKey: submission.idempotencyKey,
             });
-            ctx.sendJson(202, gameRunResponseDto(result, reservation));
+            let quotaState = reservation;
+            try {
+                const committed = await ctx.service.gameCommitRun(ctx.domainId, ctx.user.id, reservation, result?.recordId);
+                quotaState = { ...reservation, runsUsed: committed.runsUsed };
+            } catch {
+                // Admission already succeeded: never release the counted row or turn an enqueued run into a 500.
+            }
+            ctx.sendJson(202, gameRunResponseDto(result, quotaState));
         } catch (error) {
-            if (reservation.counted) await ctx.service.gameReleaseRun(ctx.domainId, ctx.user.id, levelId, input.topology);
+            try {
+                await ctx.service.gameReleaseReservation(ctx.domainId, ctx.user.id, reservation);
+            } catch {
+                // Compensation failure must never mask the original admission error.
+            }
             throw error;
         }
         return true;

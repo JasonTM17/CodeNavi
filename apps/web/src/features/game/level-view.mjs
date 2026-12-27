@@ -524,9 +524,9 @@ export async function renderGameLevelView(main, levelId, ctx) {
         const result = await api('/game/hints', { levelId: Number(levelId), tier });
         if (!live()) return result;
         if (Array.isArray(result?.tiers)) level.hintTiers = result.tiers;
-        // This is presentation of the server's cap, not a second progression
-        // engine. The next map replay remains authoritative.
-        if (result?.capped) level.stars = Math.min(Number.isSafeInteger(level.stars) ? level.stars : 0, 1);
+        // Server returns the post-cap projection for the level; keep the cap fallback for older responses.
+        if (Number.isSafeInteger(result?.stars)) level.stars = result.stars;
+        else if (result?.capped) level.stars = Math.min(Number.isSafeInteger(level.stars) ? level.stars : 0, 1);
         paintStars();
         return result;
     }

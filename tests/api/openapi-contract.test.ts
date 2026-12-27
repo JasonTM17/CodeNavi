@@ -25,18 +25,18 @@ import {
 } from './route-inventory.ts';
 
 /**
- * Verified surface size on 2026-12-27: 65 API branches (63 context branches +
+ * Verified surface size on 2026-12-27: 66 API branches (64 context branches +
  * the router-served OpenAPI document and live route catalog), 7 edge routes,
- * 67 documented paths / 71 documented operations. These are pinned, not floors:
+ * 68 documented paths / 72 documented operations. These are pinned, not floors:
  * dropping a route together with its documentation would still pass a
  * "minimum" check, so lowering any number here must be a deliberate, reviewed
  * contract change that updates this comment and the report. The parity
  * assertions above and below stay dynamic — the pins are the loud tripwire.
  */
-const EXPECTED_API_ROUTES = 65;
+const EXPECTED_API_ROUTES = 66;
 const EXPECTED_EDGE_ROUTES = 7;
-const EXPECTED_DOCUMENTED_PATHS = 67;
-const EXPECTED_DOCUMENTED_OPERATIONS = 71;
+const EXPECTED_DOCUMENTED_PATHS = 68;
+const EXPECTED_DOCUMENTED_OPERATIONS = 72;
 
 /** Configured only for the probe app: without it `/metrics` fails closed with 404. */
 const METRICS_TOKEN = 'contract-metrics-token-0123456789';

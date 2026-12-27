@@ -161,6 +161,8 @@ export class CodeNaviService {
         this.gameContext = new GameContext(store, {
             records: submissionRecordRead,
             campaign: () => campaignFromCatalogs(config.problemsDir, config.campaignFile),
+            profiles: (domainId, uids) => this.leaderboardContext.repository.profiles(domainId, uids),
+            log: (domainId, uid, action, subject) => this.auditContext.log(domainId, uid, action, subject),
         });
         this.audit = this.auditContext.repository.audit;
         this.problems = this.catalogContext.repository.problems;
@@ -393,8 +395,20 @@ export class CodeNaviService {
         return this.gameContext.map(domainId, user);
     }
 
+    async gameWeekly(domainId: string, user: AuthUser | null) {
+        return this.gameContext.weekly(domainId, user);
+    }
+
     async gameReserveRun(domainId: string, uid: number, levelId: string, topology: string) {
         return this.gameContext.reserveRun(domainId, uid, levelId, topology);
+    }
+
+    async gameCommitRun(domainId: string, uid: number, reservation: any, recordId?: unknown) {
+        return this.gameContext.commitRun(domainId, uid, reservation, recordId);
+    }
+
+    async gameReleaseReservation(domainId: string, uid: number, reservation: any) {
+        return this.gameContext.releaseReservation(domainId, uid, reservation);
     }
 
     async gameReleaseRun(domainId: string, uid: number, levelId: string, topology: string) {
