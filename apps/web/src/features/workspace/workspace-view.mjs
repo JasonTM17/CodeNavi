@@ -31,6 +31,7 @@ import {
 } from '../../core/ui/dom.mjs';
 
 import { t, getLocale, MODE_LABELS, RUNTIME_LABELS, errorMessage } from '../../core/i18n/i18n.mjs';
+import { displayProblemTitle } from '../../core/i18n/strings/problem-titles.mjs';
 import { icon } from '../../core/ui/icons.mjs';
 
 import { api, base, freshSession, guardedApi, clientState } from '../../core/http/api.mjs';
@@ -40,7 +41,8 @@ import { createSplitPane } from '../../components/split-pane.mjs';
 
 import { diffView, sampleChips, outputsMatch } from '../../components/diff-view.mjs';
 
-import { attachCodeEditorGutter } from '../../components/code-editor-gutter.mjs';
+import { attachCodeEditorGutter, commentPrefixForRuntime } from '../../components/code-editor-gutter.mjs';
+import { fetchProblemCached, prefetchProblem } from '../../core/http/catalog-cache.mjs';
 
 import {
     createProblemDrawer,
@@ -264,7 +266,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
         main.replaceChildren(skeleton('workspace'));
         let problem;
         try {
-            problem = await api(`/problems/${pid}`, undefined, { signal: viewSignal });
+            problem = await fetchProblemCached(pid, { signal: viewSignal });
         } catch (e) {
             if (!live()) return;
             main.removeAttribute('aria-busy');
@@ -282,7 +284,11 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             return;
         }
         if (problem.problemId != null && problem.title != null) {
-            document.title = `${problem.problemId}. ${problem.title} — CodeNavi`;
+            const syncTitle = () => {
+                document.title = `${problem.problemId}. ${displayProblemTitle(problem.title)} — CodeNavi`;
+            };
+            syncTitle();
+            onRelabel(syncTitle);
         }
         let runtime =
             problem.runtimes.find((r) =>
@@ -331,6 +337,8 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                   textarea,
                   onInput: () => saveDraft(),
                   runtimeLabel: () => RUNTIME_LABELS[runtime] || runtime,
+                  commentPrefix: () => commentPrefixForRuntime(runtime),
+                  runtimeId: () => runtime,
               })
             : null;
         if (editorGutter) {
@@ -560,7 +568,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                 [
                     el('span', {
                         class: 'cn-next-rec-link-text',
-                        text: `#${rec.problemId} ${rec.title ?? ''}`,
+                        text: `#${rec.problemId} ${displayProblemTitle(rec.title ?? '')}`,
                     }),
                     el('span', { class: 'cn-next-rec-arrow', 'aria-hidden': 'true' }, [
                         icon('chevronRight', { size: 14 }),
@@ -753,6 +761,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             flushCustomInput();
             runtime = runtimeSelect.value;
             restoreDraft();
+            editorGutter?.sync();
             setAvailability();
             clientState.editor?.setLanguage?.(
                 {
@@ -789,11 +798,15 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
         // Editor controls (research/06 idea 13): font-size +/-, zen/full-height,
         // Monaco minimap toggle — all persisted under codenavi.editor.*.
         const editorPrefs = {
-            fontSize: clampInt(storage.get('codenavi.editor.fontSize'), 10, 20, 13),
+            fontSize: clampInt(storage.get('codenavi.editor.fontSize'), 10, 20, 14),
             zen: storage.get('codenavi.editor.zen') === '1',
             minimap: storage.get('codenavi.editor.minimap') === '1',
         };
+        const fontValue = el('span', { class: 'cn-editor-font-value', 'aria-live': 'polite' });
         function applyFontSize() {
+            fontValue.textContent = editorPrefs.fontSize + 'px';
+            fontDec.disabled = editorPrefs.fontSize <= 10;
+            fontInc.disabled = editorPrefs.fontSize >= 20;
             if (monacoRef) monacoRef.instance.updateOptions({ fontSize: editorPrefs.fontSize });
             if (editorGutter) editorGutter.setFontSize(editorPrefs.fontSize);
             else textarea.style.fontSize = `${editorPrefs.fontSize}px`;
@@ -801,13 +814,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
         }
         function applyZen() {
             zenButton.setAttribute('aria-pressed', String(editorPrefs.zen));
-            for (const host of [editorGutter?.surface, textarea, monacoHost]) {
-                if (!host) continue;
-                host.style.flex = editorPrefs.zen ? '1' : '';
-                host.style.height = editorPrefs.zen ? '100%' : '';
-            }
-            if (sdWorkbench) sdWorkbench.root.style.flex = editorPrefs.zen ? '1' : '';
-            if (panels) panels.style.minHeight = editorPrefs.zen ? 'calc(100vh - 140px)' : '';
+            panels.classList.toggle('is-zen', editorPrefs.zen && !isSysDesign);
             storage.set('codenavi.editor.zen', editorPrefs.zen ? '1' : '0');
             clientState.editor?.layout?.();
         }
@@ -863,10 +870,13 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
         copyCodeBtn.dataset.action = 'editor-copy';
         const toolGroup = el('div', { class: 'cn-editor-toolgroup', role: 'group' }, [
             fontDec,
+            fontValue,
             fontInc,
             zenButton,
             minimapButton,
         ]);
+        attrTx(toolGroup, 'aria-label', 'Tùy chỉnh trình soạn thảo', 'Editor preferences');
+        minimapButton.hidden = true;
         applyFontSize();
         applyMinimap();
 
@@ -923,11 +933,21 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             ],
         );
         if (problem.constraints) {
+            const SQL_CONSTRAINTS_VI =
+                'Một truy vấn chỉ đọc; tối đa 65.536 byte mã SQL, 10.000 dòng kết quả và 4 MiB output. Giá trị integer có thể vượt 2^53; giữ độ chính xác decimal. Tuân theo kiểu và tên cột đã mô tả.';
+            const SQL_CONSTRAINTS_EN =
+                'Single read-only query; up to 65,536 bytes of SQL, 10,000 result rows, and 4 MiB output. Integer values may exceed 2^53; preserve decimal precision. Match the described column names and types.';
             const constraintsHeading = tx(el('h3'), 'Giới hạn', 'Constraints');
-            tabProblemContent.append(
-                constraintsHeading,
-                el('div', { class: 'cn-copy', text: problem.constraints }),
-            );
+            const constraintsBody = el('div', { class: 'cn-copy' });
+            const syncConstraints = () => {
+                constraintsBody.textContent =
+                    getLocale() === 'en' && problem.constraints === SQL_CONSTRAINTS_VI
+                        ? SQL_CONSTRAINTS_EN
+                        : problem.constraints;
+            };
+            syncConstraints();
+            onRelabel(syncConstraints);
+            tabProblemContent.append(constraintsHeading, constraintsBody);
         }
         if (problem.sqlSchema) {
             const schemaHeading = tx(el('h3'), 'Lược đồ dữ liệu', 'Database schema');
@@ -963,6 +983,22 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                 timeout: 2200,
             });
         }
+        const formatCompactSampleValue = (value, depth = 0) => {
+            if (typeof value === 'string') return value;
+            if (value === null || typeof value !== 'object') return stringifyJson(value, 0);
+            const singleLine = stringifyJson(value, 0);
+            if (singleLine.length <= 64) return singleLine;
+            const indent = '  '.repeat(depth);
+            const childIndent = '  '.repeat(depth + 1);
+            if (Array.isArray(value)) {
+                const items = value.map((item) => `${childIndent}${formatCompactSampleValue(item, depth + 1)}`);
+                return `[\n${items.join(',\n')}\n${indent}]`;
+            }
+            const entries = Object.entries(value).map(
+                ([key, val]) => `${childIndent}${JSON.stringify(key)}: ${formatCompactSampleValue(val, depth + 1)}`,
+            );
+            return `{\n${entries.join(',\n')}\n${indent}}`;
+        };
         (problem.samples || []).forEach((s, i) => {
             const sampleHeading = tx(el('h3'), `Ví dụ ${i + 1}`, `Example ${i + 1}`);
             const inputLabel = tx(el('strong'), 'Đầu vào', 'Input');
@@ -1011,9 +1047,9 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                 el('section', { class: 'cn-sample' }, [
                     el('div', { class: 'cn-sample-head' }, [sampleHeading, useSampleBtn]),
                     el('div', { class: 'cn-sample-block-head' }, [inputLabel, copyInBtn]),
-                    pre(s.input),
+                    pre(formatCompactSampleValue(s.input)),
                     el('div', { class: 'cn-sample-block-head' }, [expectedLabel, copyOutBtn]),
-                    pre(s.expected),
+                    pre(formatCompactSampleValue(s.expected)),
                     s.explanation ? el('p', { class: 'cn-sample-explanation', text: s.explanation }) : null,
                 ]),
             );
@@ -1302,11 +1338,14 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
 
         const toolbar = el('div', { class: 'cn-editor-toolbar' }, [
             runtimeSelect,
+            !isSysDesign ? toolGroup : null,
             el('span', { class: 'cn-spacer' }),
-            toolGroup,
-            copyCodeBtn,
-            draftStatus,
+            !isSysDesign ? copyCodeBtn : null,
             reset,
+        ]);
+        const editorInfo = el('div', { class: 'cn-editor-info' }, [
+            editorGutter?.statusBar,
+            draftStatus,
         ]);
 
         // Vertical console split (Editor / Console), persisted under codenavi.consoleSplit.
@@ -1337,10 +1376,46 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                 'Drag or use up/down arrow keys to resize the console panel',
             );
         }
+        let consoleCollapsed = false;
+        const consoleToggleBtn = !isSysDesign
+            ? el('button', {
+                  type: 'button',
+                  class: 'cn-button small ghost cn-console-toggle',
+                  'aria-expanded': 'true',
+                  onclick: () => {
+                      consoleCollapsed = !consoleCollapsed;
+                      applyConsoleHeight();
+                      clientState.editor?.layout?.();
+                  },
+              })
+            : null;
+        if (consoleToggleBtn) {
+            onRelabel(() => {
+                consoleToggleBtn.textContent = consoleCollapsed
+                    ? t('▲ Mở kết quả', '▲ Expand console')
+                    : t('▼ Thu gọn', '▼ Collapse');
+                consoleToggleBtn.setAttribute(
+                    'aria-label',
+                    consoleCollapsed
+                        ? t('Mở rộng bảng kết quả', 'Expand console panel')
+                        : t('Thu gọn bảng kết quả để tối đa hóa trình soạn thảo', 'Collapse console to maximize editor'),
+                );
+            });
+        }
         function applyConsoleHeight() {
             if (isSysDesign) return;
-            consoleEl.style.flex = `0 0 ${consoleSplitPct}%`;
-            if (consoleSep) consoleSep.setAttribute('aria-valuenow', String(consoleSplitPct));
+            consoleEl.classList.toggle('is-collapsed', consoleCollapsed);
+            consoleEl.style.flex = consoleCollapsed ? '0 0 auto' : `0 1 ${consoleSplitPct}%`;
+            if (consoleSep) {
+                consoleSep.hidden = consoleCollapsed;
+                consoleSep.setAttribute('aria-valuenow', String(consoleSplitPct));
+            }
+            if (consoleToggleBtn) {
+                consoleToggleBtn.setAttribute('aria-expanded', String(!consoleCollapsed));
+                consoleToggleBtn.textContent = consoleCollapsed
+                    ? t('▲ Mở kết quả', '▲ Expand console')
+                    : t('▼ Thu gọn', '▼ Collapse');
+            }
         }
 
         function activateConsoleTab(tab, { focus = false } = {}) {
@@ -1449,7 +1524,6 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                 consoleHead,
                 quickSampleBar,
                 supportsCustom ? customPanel : null,
-                el('div', { class: 'cn-runbar' }, [availability, run, submitButton, cancel]),
                 resultBox,
                 resultStatus,
             ].filter(Boolean),
@@ -1462,7 +1536,8 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             toolbar,
             isSysDesign ? sdWorkbench.root : editorGutter.surface,
             !isSysDesign ? monacoHost : null,
-            !isSysDesign && editorGutter ? editorGutter.statusBar : null,
+            editorInfo,
+            el('div', { class: 'cn-runbar' }, [availability, consoleToggleBtn, run, submitButton, cancel].filter(Boolean)),
             consoleSep,
             consoleEl,
         ]);
@@ -1652,10 +1727,20 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                 toast(t('Không tải được danh sách bài.', 'Could not load problem list.'), { kind: 'error' });
             }
         };
+        const prefetchRelative = (kind) => {
+            fetchAllProblems()
+                .then((items) => {
+                    const target = pickAdjacentProblem(items, problem.problemId, kind);
+                    if (target?.problemId) prefetchProblem(target.problemId);
+                })
+                .catch(() => {});
+        };
         const prevBtn = el('button', {
             type: 'button',
             class: 'cn-work-nav-btn',
             'data-action': 'prev-problem',
+            onpointerenter: () => prefetchRelative('prev'),
+            onfocus: () => prefetchRelative('prev'),
             onclick: () => navigateRelative('prev'),
         }, [icon('chevronLeft', { size: 14 })]);
         attrTx(prevBtn, 'aria-label', 'Bài trước', 'Previous problem');
@@ -1664,6 +1749,8 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             type: 'button',
             class: 'cn-work-nav-btn',
             'data-action': 'next-problem',
+            onpointerenter: () => prefetchRelative('next'),
+            onfocus: () => prefetchRelative('next'),
             onclick: () => navigateRelative('next'),
         }, [icon('chevronRight', { size: 14 })]);
         attrTx(nextBtn, 'aria-label', 'Bài tiếp theo', 'Next problem');
@@ -1751,6 +1838,10 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             renderSessionInvalid();
             return;
         }
+        const titleEl = el('h1', { text: `${problem.problemId}. ${displayProblemTitle(problem.title)}` });
+        onRelabel(() => {
+            titleEl.textContent = `${problem.problemId}. ${displayProblemTitle(problem.title)}`;
+        });
         main.replaceChildren(
             el('header', { class: 'cn-work-header' }, [
                 el('div', { class: 'cn-work-left' }, [
@@ -1758,7 +1849,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                     el('div', { class: 'cn-work-title-wrap' }, [
                         backLink,
                         el('div', { class: 'cn-title-row' }, [
-                            el('h1', { text: `${problem.problemId}. ${problem.title}` }),
+                            titleEl,
                             el('div', { class: 'cn-work-meta-pills' }, [
                                 difficultyNode,
                                 statusNode,
@@ -1880,6 +1971,10 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                     automaticLayout: true,
                     minimap: { enabled: editorPrefs.minimap },
                     fontSize: editorPrefs.fontSize,
+                    fontFamily: getComputedStyle(app).getPropertyValue('--font-mono').trim(),
+                    fontLigatures: false,
+                    padding: { top: 12, bottom: 12 },
+                    renderLineHighlight: 'all',
                     scrollBeyondLastLine: false,
                     tabSize: 4,
                 });
@@ -1900,6 +1995,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                 );
                 editorFacade = nextFacade;
                 clientState.editor = nextFacade;
+                minimapButton.hidden = false;
                 monacoHost.hidden = false;
                 textarea.hidden = true;
                 if (editorGutter) {
@@ -1917,6 +2013,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                 } else if (clientState.monacoInstance && !clientState.sessionInvalid) {
                     clientState.monacoInstance = null;
                 }
+                minimapButton.hidden = true;
                 monacoHost.hidden = true;
                 textarea.hidden = false;
                 if (editorGutter) {
@@ -1973,6 +2070,10 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                     nextRecCache.delete(problem.problemId);
                 }
                 historyLoaded = false;
+                if (consoleCollapsed) {
+                    consoleCollapsed = false;
+                    applyConsoleHeight();
+                }
                 activeConsoleTab = 'result';
                 syncConsoleTabs();
                 renderResult();

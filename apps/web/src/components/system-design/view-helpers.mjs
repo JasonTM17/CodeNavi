@@ -1,11 +1,11 @@
 import { CONFIG_LABELS, TIER_LABELS } from '../../domain/sysdesign/labels.mjs';
 
-export const CANVAS_W = 820;
-export const CANVAS_H = 420;
-export const NODE_W = 158;
-export const NODE_H = 74;
+export const CANVAS_W = 860;
+export const CANVAS_H = 460;
+export const NODE_W = 152;
+export const NODE_H = 68;
 export const MIN_SCALE = 0.5;
-export const MAX_SCALE = 2.5;
+export const MAX_SCALE = 2.0;
 
 export const clamp = (min, max, v) => Math.max(min, Math.min(max, v));
 

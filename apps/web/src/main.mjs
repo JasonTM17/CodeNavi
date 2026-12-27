@@ -19,6 +19,21 @@ import { icon } from './core/ui/icons.mjs';
 
 const app = document.querySelector('#codenavi');
 const main = document.querySelector('#cn-main');
+const routeProgress = document.querySelector('#cn-route-progress');
+
+let routeProgressTimer = null;
+function setRouteBusy(busy) {
+    if (!routeProgress) return;
+    clearTimeout(routeProgressTimer);
+    if (busy) {
+        routeProgress.dataset.state = 'loading';
+    } else {
+        routeProgress.dataset.state = 'done';
+        routeProgressTimer = setTimeout(() => {
+            if (routeProgress.dataset.state === 'done') delete routeProgress.dataset.state;
+        }, 220);
+    }
+}
 
 // --- Theme (no FOUC: index.html's inline script sets documentElement pre-paint) ---
 
@@ -107,14 +122,14 @@ const routes = [
     },
     {
         pattern: /^\/game$/,
-        nav: null,
-        title: () => t('Chiến dịch System Design — CodeNavi', 'System Design campaign — CodeNavi'),
+        nav: 'game',
+        title: () => t('Game — CodeNavi', 'Game — CodeNavi'),
         load: (_m, ctx) =>
             import('./features/game/game-view.mjs').then((mod) => mod.renderGameMapView(ctx.root, ctx)),
     },
     {
         pattern: /^\/game\/level\/(\d+)$/,
-        nav: null,
+        nav: 'game',
         title: () => t('Giữ hệ thống không sập — CodeNavi', 'Keep it standing — CodeNavi'),
         load: (m, ctx) =>
             import('./features/game/level-view.mjs').then((mod) =>
@@ -222,43 +237,48 @@ async function renderCurrentRoute() {
     notice('');
     setActiveNav(null);
     main.removeAttribute('aria-busy');
-    if (!route) {
-        // R2: explicit 404 instead of silently rendering the catalog.
-        document.title = t('Không tìm thấy trang — CodeNavi', 'Page not found — CodeNavi');
-        main.replaceChildren(
-            empty(
-                t('Không tìm thấy trang', 'Page not found'),
-                t('Đường dẫn này không tồn tại trong CodeNavi.', 'This path does not exist in CodeNavi.'),
-            ),
-            el('p', {}, [
-                el('a', { class: 'cn-button', href: base, text: t('Về kho bài tập', 'Back to the problem catalog') }),
-            ]),
-        );
-    } else {
-        document.title = typeof route.title === 'function' ? route.title() : route.title;
-        const match = route.pattern.exec(routePath);
-        let view;
-        try {
-            view = await route.load(match, ctx);
-        } catch (e) {
-            if (!isCurrent()) return; // stale failures must not replace the live route
-            throw e;
-        }
-        if (!isCurrent()) {
-            // The stale loader may have returned a live handle (timers/listeners);
-            // tear it down without touching the active route or nav.
-            disposeViewInstance(view);
-            return;
-        }
-        currentView = view && typeof view === 'object' ? view : null;
-        setActiveNav(route.nav);
-        if (typeof route.record === 'function') {
+    setRouteBusy(true);
+    try {
+        if (!route) {
+            // R2: explicit 404 instead of silently rendering the catalog.
+            document.title = t('Không tìm thấy trang — CodeNavi', 'Page not found — CodeNavi');
+            main.replaceChildren(
+                empty(
+                    t('Không tìm thấy trang', 'Page not found'),
+                    t('Đường dẫn này không tồn tại trong CodeNavi.', 'This path does not exist in CodeNavi.'),
+                ),
+                el('p', {}, [
+                    el('a', { class: 'cn-button', href: base, text: t('Về kho bài tập', 'Back to the problem catalog') }),
+                ]),
+            );
+        } else {
+            document.title = typeof route.title === 'function' ? route.title() : route.title;
+            const match = route.pattern.exec(routePath);
+            let view;
             try {
-                route.record(match);
+                view = await route.load(match, ctx);
             } catch (e) {
-                console.error(e);
+                if (!isCurrent()) return; // stale failures must not replace the live route
+                throw e;
+            }
+            if (!isCurrent()) {
+                // The stale loader may have returned a live handle (timers/listeners);
+                // tear it down without touching the active route or nav.
+                disposeViewInstance(view);
+                return;
+            }
+            currentView = view && typeof view === 'object' ? view : null;
+            setActiveNav(route.nav);
+            if (typeof route.record === 'function') {
+                try {
+                    route.record(match);
+                } catch (e) {
+                    console.error(e);
+                }
             }
         }
+    } finally {
+        if (isCurrent()) setRouteBusy(false);
     }
     // A18: focus main after in-place re-renders (not on the initial boot, so a
     // fresh page load keeps the browser's natural tab order from the topbar).
@@ -336,11 +356,16 @@ async function boot() {
     // Phase 07 global chrome: shortcut registry + "?" map, Ctrl+K palette, onboarding tour.
     // All mounts are idempotent and return { dispose }; they live for the page lifetime.
     const cmdkButton = document.querySelector('#cn-cmdk');
+    const cmdkLabelEl = el('span', { class: 'cn-cmdk-label', text: t('Tìm kiếm...', 'Search...') });
     if (cmdkButton) {
-        cmdkButton.replaceChildren(icon('search', { size: 13 }), el('kbd', { 'aria-hidden': 'true', text: '⌘K' }));
+        cmdkButton.replaceChildren(
+            el('span', { class: 'cn-cmdk-left' }, [icon('search', { size: 14 }), cmdkLabelEl]),
+        );
     }
-    const syncCmdkLabel = () =>
-        cmdkButton?.setAttribute('aria-label', t('Mở bảng lệnh (Ctrl+K)', 'Open command palette (Ctrl+K)'));
+    const syncCmdkLabel = () => {
+        cmdkLabelEl.textContent = t('Tìm kiếm...', 'Search...');
+        cmdkButton?.setAttribute('aria-label', t('Tìm kiếm nhanh (Ctrl+K)', 'Quick search (Ctrl+K)'));
+    };
     mountShortcuts({ navigate });
     const palette = mountPalette({
         navigate,

@@ -699,3 +699,70 @@
         transition: none;
     }
 }
+
+/* Round 20 — Arena 2-col studio grid and map sticky filter bar breakpoints */
+@media (min-width: 1001px) {
+    .cn-game-catalog > .cn-game-map-toolbar {
+        position: sticky;
+        top: 64px;
+    }
+}
+@media (min-width: 1101px) {
+    .cn-game-level-code > .cn-game-code-panel,
+    .cn-game-level-pattern > .cn-game-pattern-panel {
+        display: grid;
+        grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+        gap: 18px;
+        align-items: start;
+    }
+    .cn-game-level-code .cn-game-arena-brief,
+    .cn-game-level-pattern .cn-game-arena-brief {
+        position: sticky;
+        top: 74px;
+        max-height: calc(100dvh - 96px);
+        overflow-y: auto;
+        scrollbar-width: thin;
+    }
+}
+@media (max-width: 1100px) {
+    .cn-game-level-code .cn-game-arena-brief,
+    .cn-game-level-pattern .cn-game-arena-brief {
+        padding: 14px 16px;
+    }
+}
+@media (max-width: 740px) {
+    .cn-game-arena-studio .cn-game-pattern-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 10px 12px;
+    }
+    .cn-game-arena-studio .cn-game-pattern-runtime-field {
+        justify-content: space-between;
+    }
+    .cn-game-arena-studio .cn-game-pattern-runtime-field .cn-select {
+        flex: 1 1 auto;
+        min-height: 40px;
+    }
+    .cn-game-arena-studio .cn-game-pattern-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+    .cn-game-arena-studio .cn-game-pattern-actions [data-action='game-run'],
+    .cn-game-arena-studio .cn-game-pattern-actions [data-action='game-submit'] {
+        min-width: 44px;
+        min-height: 44px;
+        height: 44px;
+        width: 100%;
+    }
+    .cn-game-arena-studio .cn-game-control-hint {
+        text-align: left;
+        font-size: 11px;
+    }
+    .cn-game-arena-brief {
+        padding: 14px;
+    }
+    .cn-game-brief-extra .cn-sd-sla-pills {
+        grid-template-columns: 1fr 1fr;
+    }
+}

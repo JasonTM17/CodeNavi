@@ -1,8 +1,15 @@
-import { el } from '../../core/ui/dom.mjs';
+import { el, svgEl } from '../../core/ui/dom.mjs';
 import { CATALOG_BY_TYPE } from '../../domain/sysdesign/catalog.mjs';
-import { nodeMonthlyCost } from '../../domain/sysdesign/topology.mjs';
-import { CONFIG_HELP, RETRY_OPTION_LABELS, SHARD_QUALITY_LABELS } from '../../domain/sysdesign/labels.mjs';
+import { edgeKeyOf, nodeMonthlyCost } from '../../domain/sysdesign/topology.mjs';
+import {
+    CONFIG_HELP,
+    EDGE_KINDS,
+    EDGE_KIND_META,
+    RETRY_OPTION_LABELS,
+    SHARD_QUALITY_LABELS,
+} from '../../domain/sysdesign/labels.mjs';
 import { RAG_TIERED_TOKEN_FACTOR } from '../../domain/sysdesign/rag.mjs';
+import { componentIconSvg } from './node-shapes.mjs';
 
 const fmtInt = (value) => Math.round(Number.isFinite(value) ? value : 0).toLocaleString('en-US');
 
@@ -20,17 +27,38 @@ const MULTI_AZ_TYPES = new Set([
     'llm_router',
 ]);
 
-/** Node inspector rendering and control events; topology mutations stay in the workbench. */
+function wireSwatch(kind) {
+    return svgEl('svg', {
+        viewBox: '0 0 32 10',
+        width: '32',
+        height: '10',
+        class: `cn-sd-wire-swatch is-kind-${kind}`,
+        'aria-hidden': 'true',
+    }, [
+        svgEl('line', { x1: '1', y1: '5', x2: '26', y2: '5', class: 'cn-sd-wire-swatch-line' }),
+        svgEl('polygon', { points: '25,2 31,5 25,8', class: 'cn-sd-wire-swatch-head' }),
+    ]);
+}
+
+/** Node & Wire (Edge) inspector rendering and control events; topology mutations stay in the workbench. */
 export function createSysDesignInspector({
     t,
     cfgLabel,
     tierLabelOf,
     getTopology,
     getSelectedNodeId,
+    getSelectedEdgeKey = () => null,
     getRequiredTokens = () => 1500,
     emitChange,
     renderCanvas,
     deleteNode,
+    duplicateNode = () => {},
+    startWireFromNode = () => {},
+    selectNodeById = () => {},
+    selectEdgeByKey = () => {},
+    updateEdge = () => {},
+    reverseEdge = () => {},
+    deleteEdgeByKey = () => {},
     toggleEdge,
 }) {
     const inspector = el('aside', {
@@ -38,9 +66,125 @@ export function createSysDesignInspector({
         'aria-label': t('Cấu hình nút', 'Node inspector'),
     });
 
+    function renderEdgeInspector(topology, edgeKey) {
+        const edge = topology.edges.find((e) => edgeKeyOf(e) === edgeKey);
+        if (!edge) return false;
+        const kind = EDGE_KINDS.includes(edge.kind) ? edge.kind : 'sync';
+        const meta = EDGE_KIND_META[kind] || EDGE_KIND_META.sync;
+        const fromNode = topology.nodes.find((n) => n.id === edge.from);
+        const toNode = topology.nodes.find((n) => n.id === edge.to);
+        const weight = Number.isFinite(Number(edge.weight)) ? Number(edge.weight) : 1;
+
+        inspector.setAttribute('aria-label', t('Cấu hình đường dây', 'Wire inspector'));
+
+        const weightReadout = el('strong', { text: `${weight.toFixed(1)}×` });
+        const weightInput = el('input', {
+            type: 'range',
+            min: '0.1',
+            max: '5.0',
+            step: '0.1',
+            value: String(weight),
+            'aria-label': t('Trọng số lưu lượng (weight)', 'Traffic weight'),
+            'data-focus-key': 'edge-weight',
+        });
+        weightInput.addEventListener('input', () => {
+            weightReadout.textContent = `${Number(weightInput.value).toFixed(1)}×`;
+        });
+        weightInput.addEventListener('change', () => {
+            const val = Number(weightInput.value);
+            updateEdge(edgeKey, { weight: Math.abs(val - 1) < 0.01 ? undefined : val });
+        });
+
+        const kindButtons = EDGE_KINDS.map((k) => {
+            const kMeta = EDGE_KIND_META[k];
+            const active = k === kind;
+            return el('button', {
+                type: 'button',
+                class: `cn-sd-kind-btn is-kind-${k}${active ? ' active' : ''}`,
+                'data-edge-kind-option': k,
+                'aria-pressed': String(active),
+                onclick: () => {
+                    if (k !== kind) updateEdge(edgeKey, { kind: k });
+                },
+            }, [
+                wireSwatch(k),
+                el('span', { class: 'cn-sd-kind-btn-label', text: t(kMeta.vi, kMeta.en) }),
+            ]);
+        });
+
+        inspector.replaceChildren(
+            el('div', { class: 'cn-sd-insp-head' }, [
+                el('div', {}, [
+                    el('h3', { text: t('Đường dây kết nối', 'Wire connection') }),
+                    el('span', { class: 'cn-sd-insp-edge-meta' }, [
+                        componentIconSvg(fromNode?.type || 'app_server', 12),
+                        el('span', { text: `${edge.from} → ` }),
+                        componentIconSvg(toNode?.type || 'app_server', 12),
+                        el('span', { text: edge.to }),
+                    ]),
+                ]),
+                el('button', {
+                    type: 'button',
+                    class: 'cn-button small danger',
+                    'data-action': 'delete-edge',
+                    text: t('Xóa dây', 'Delete'),
+                    onclick: () => deleteEdgeByKey(edgeKey),
+                }),
+            ]),
+            el('div', { class: 'cn-sd-field' }, [
+                el('span', { text: t('Loại đường dây', 'Wire type') }),
+                el('div', { class: 'cn-sd-kind-grid', role: 'group', 'aria-label': t('Chọn loại đường dây', 'Select wire type') }, kindButtons),
+                el('p', {
+                    class: 'cn-sd-kind-desc',
+                    text: t(meta.descVi, meta.descEn),
+                }),
+            ]),
+            el('label', { class: 'cn-sd-field' }, [
+                el('span', { class: 'cn-sd-range-head' }, [
+                    el('span', { text: t('Trọng số lưu lượng', 'Traffic weight') }),
+                    weightReadout,
+                ]),
+                weightInput,
+                el('small', {
+                    class: 'cn-sd-help',
+                    text: t(
+                        'Điều chỉnh tỉ trọng phân phối khi một nút có nhiều đường ra (0.1× – 5.0×).',
+                        'Adjusts relative routing share when a node has multiple outgoing edges (0.1× – 5.0×).',
+                    ),
+                }),
+            ]),
+            el('div', { class: 'cn-sd-wire-actions' }, [
+                el('button', {
+                    type: 'button',
+                    class: 'cn-button small',
+                    'data-action': 'reverse-edge',
+                    text: t('⇄ Đảo chiều', '⇄ Reverse'),
+                    onclick: () => reverseEdge(edgeKey),
+                }),
+                el('button', {
+                    type: 'button',
+                    class: 'cn-button small',
+                    text: `${t('Tới', 'Go to')} ${edge.from}`,
+                    onclick: () => selectNodeById(edge.from),
+                }),
+                el('button', {
+                    type: 'button',
+                    class: 'cn-button small',
+                    text: `${t('Tới', 'Go to')} ${edge.to}`,
+                    onclick: () => selectNodeById(edge.to),
+                }),
+            ]),
+        );
+        return true;
+    }
+
     function render() {
-        inspector.setAttribute('aria-label', t('Cấu hình nút', 'Node inspector'));
         const topology = getTopology();
+        const selectedEdgeKey = getSelectedEdgeKey();
+        if (selectedEdgeKey && renderEdgeInspector(topology, selectedEdgeKey)) {
+            return;
+        }
+        inspector.setAttribute('aria-label', t('Cấu hình nút', 'Node inspector'));
         const selectedNodeId = getSelectedNodeId();
         const node = topology.nodes.find((n) => n.id === selectedNodeId);
         // Mutations re-render the panel; preserve keyboard focus on the equivalent control.
@@ -54,8 +198,13 @@ export function createSysDesignInspector({
         if (!node) {
             inspector.replaceChildren(
                 el('div', { class: 'cn-sd-inspector-empty' }, [
-                    el('h3', { text: t('Thanh cấu hình nút', 'Node Inspector') }),
-                    el('p', { text: t('Nhấp một nút trên sơ đồ để chỉnh tier, replicas và thông số.', 'Click a node on the canvas to configure its tier, replicas, and reliability settings.') }),
+                    el('h3', { text: t('Thanh cấu hình', 'Inspector') }),
+                    el('p', {
+                        text: t(
+                            'Nhấp một khối để chỉnh tier, replicas, thông số — hoặc nhấp một đường dây để đổi loại (Sync, Async, Read, Write, Static, Failover).',
+                            'Click a block to tune tier, replicas & reliability — or click a wire to change its type (Sync, Async, Read, Write, Static, Failover).',
+                        ),
+                    }),
                 ]),
             );
             return;
@@ -70,12 +219,12 @@ export function createSysDesignInspector({
         const helpId = (key) => `cn-sd-help-${node.id}-${key}`.replace(/[^a-zA-Z0-9_-]/g, '-');
         const helpTextFor = (key) => {
             const entry = CONFIG_HELP[key];
-            return entry ? `${t(entry.vi, entry.en)} (${key})` : '';
+            return entry ? t(entry.vi, entry.en) : '';
         };
         const describedBy = (key) => (CONFIG_HELP[key] ? { 'aria-describedby': helpId(key) } : {});
         const helpNode = (key) => {
             const text = helpTextFor(key);
-            return text ? el('small', { class: 'cn-sd-help', id: helpId(key), text }) : null;
+            return text ? el('small', { class: 'cn-sd-help', id: helpId(key), title: key, text }) : null;
         };
 
         const mutate = () => {
@@ -140,17 +289,36 @@ export function createSysDesignInspector({
         const controls = [
             el('div', { class: 'cn-sd-insp-head' }, [
                 el('div', {}, [
-                    el('h3', { text: `${def.icon} ${node.id}` }),
-                    el('span', { class: 'cn-result-meta', text: `${t(def.viTitle, def.title)} · $${cost}/mo · ${capRps.toLocaleString()} RPS` }),
+                    el('h3', { class: 'cn-sd-insp-node-title' }, [
+                        el('span', { class: `cn-sd-comp-icon is-${def.category}`, 'aria-hidden': 'true' }, [
+                            componentIconSvg(node.type, 14),
+                        ]),
+                        el('span', { class: 'cn-sd-insp-node-name', text: t(def.viTitle, def.title) }),
+                        el('span', { class: 'cn-sd-insp-node-id', text: node.id }),
+                    ]),
+                    el('span', { class: 'cn-result-meta', text: `$${cost}/mo · ${capRps.toLocaleString()} RPS` }),
                 ]),
-                el('button', {
-                    type: 'button',
-                    class: 'cn-button small danger',
-                    text: t('Xóa nút', 'Delete'),
-                    'data-focus-key': 'delete-node',
-                    disabled: node.type === 'client_ingress' && topology.nodes.filter((n) => n.type === 'client_ingress').length <= 1,
-                    onclick: () => deleteNode(node.id),
-                }),
+                el('div', { class: 'cn-sd-insp-head-actions' }, [
+                    node.type !== 'client_ingress'
+                        ? el('button', {
+                              type: 'button',
+                              class: 'cn-button small',
+                              'data-action': 'duplicate-node',
+                              title: t('Nhân bản khối này', 'Duplicate this block'),
+                              text: t('Nhân bản', 'Clone'),
+                              'data-focus-key': 'duplicate-node',
+                              onclick: () => duplicateNode(node.id),
+                          })
+                        : null,
+                    el('button', {
+                        type: 'button',
+                        class: 'cn-button small danger',
+                        text: t('Xóa nút', 'Delete'),
+                        'data-focus-key': 'delete-node',
+                        disabled: node.type === 'client_ingress' && topology.nodes.filter((n) => n.type === 'client_ingress').length <= 1,
+                        onclick: () => deleteNode(node.id),
+                    }),
+                ].filter(Boolean)),
             ]),
             el('label', { class: 'cn-sd-field' }, [
                 el('span', { text: t('Cấp tài nguyên (Tier)', 'Instance Tier') }),
@@ -370,22 +538,42 @@ export function createSysDesignInspector({
         const connected = topology.edges.filter((e) => e.from === node.id || e.to === node.id);
         controls.push(
             el('div', { class: 'cn-sd-edge-list' }, [
-                el('span', { class: 'cn-sd-palette-label', text: t('Kết nối (Edges)', 'Connected Edges') }),
+                el('div', { class: 'cn-sd-edge-list-head' }, [
+                    el('span', { class: 'cn-sd-palette-label', text: t('Kết nối (Edges)', 'Connected Edges') }),
+                    el('button', {
+                        type: 'button',
+                        class: 'cn-button small',
+                        'data-action': 'start-wire-from-node',
+                        text: t('+ Nối dây', '+ Wire'),
+                        onclick: () => startWireFromNode(node.id),
+                    }),
+                ]),
                 connected.length
-                    ? el('ul', {}, connected.map((e) =>
-                          el('li', {}, [
-                              el('span', { text: `${e.from} → ${e.to}` }),
+                    ? el('ul', {}, connected.map((e) => {
+                          const eKind = EDGE_KINDS.includes(e.kind) ? e.kind : 'sync';
+                          const eMeta = EDGE_KIND_META[eKind] || EDGE_KIND_META.sync;
+                          const eKey = edgeKeyOf(e);
+                          return el('li', {}, [
+                              el('button', {
+                                  type: 'button',
+                                  class: 'cn-sd-edge-row-btn',
+                                  title: t('Nhấp để chỉnh loại đường dây', 'Click to edit wire type'),
+                                  onclick: () => selectEdgeByKey(eKey),
+                              }, [
+                                  el('span', { class: 'cn-sd-edge-row-label', text: `${e.from} → ${e.to}` }),
+                                  el('span', { class: `cn-sd-edge-chip is-kind-${eKind}`, text: t(eMeta.shortVi, eMeta.shortEn) }),
+                              ]),
                               el('button', {
                                   type: 'button',
                                   class: 'cn-button small',
                                   text: '×',
                                   'aria-label': `${t('Ngắt nối', 'Unwire')} ${e.from} → ${e.to}`,
                                   'data-focus-key': `edge:${e.from}->${e.to}`,
-                                  onclick: () => toggleEdge(e.from, e.to),
+                                  onclick: () => toggleEdge(e.from, e.to, eKind),
                               }),
-                          ]),
-                      ))
-                    : el('p', { class: 'cn-result-meta', text: t('Chưa nối cạnh nào.', 'No edges wired yet.') }),
+                          ]);
+                      }))
+                    : el('p', { class: 'cn-result-meta', text: t('Chưa nối cạnh nào. Kéo từ chấm phải hoặc nhấn + Nối dây.', 'No edges wired yet. Drag from the right port or click + Wire.') }),
             ]),
         );
 

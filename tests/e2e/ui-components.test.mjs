@@ -106,6 +106,9 @@ test('computeEngagement derives solved/XP/stars/badges from real records only', 
     const now = new Date(Date.UTC(2026, 10, 28, 10, 0));
     const ac = (pid, day, extra = {}) => ({
         problemId: pid,
+        // Every history row from `publicRecord` carries its purpose; a graded
+        // Submit is the only row that can earn solved/AC/stars.
+        purpose: 'submit',
         verdict: 'AC',
         createdAt: new Date(Date.UTC(2026, 10, day, 10)).toISOString(),
         ...extra,

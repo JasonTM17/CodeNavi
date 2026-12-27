@@ -8,7 +8,9 @@ import { starGlyphs } from '../../core/state/state.mjs';
 import { computeTopologyCost } from '../../domain/sysdesign/topology.mjs';
 import { CATALOG_BY_TYPE } from '../../domain/sysdesign/catalog.mjs';
 import { diagnoseSysDesignReason, reasonLabel } from '../../domain/sysdesign/diagnoses.mjs';
+import { computeStarGap } from '../../domain/sysdesign/preflight.mjs';
 import { estimateRagReadiness, recommendRagActions } from '../../domain/sysdesign/rag.mjs';
+import { componentIconSvg } from './node-shapes.mjs';
 
 const NEXT_STEPS = Object.freeze({
     TOKEN_BUDGET_BLOWOUT: {
@@ -118,12 +120,21 @@ const formatInt = (value) => Math.round(Number.isFinite(value) ? value : 0).toLo
 const round3 = (value) => Math.round((Number.isFinite(value) ? value : 0) * 1000) / 1000;
 
 export function createSysDesignResults(ctx) {
-    // ctx: { t, getLocale, getTopology, setPreview, refresh, updateBudget, selectNode, sla }
+    // ctx: { t, getLocale, getTopology, setPreview, refresh, updateBudget, selectNode, onTickChange, sla }
     const { t, getLocale, getTopology, setPreview, refresh, updateBudget, selectNode, sla } = ctx;
+    const onTickChange = typeof ctx.onTickChange === 'function' ? ctx.onTickChange : () => {};
     const getPublicWaves = typeof ctx.getPublicWaves === 'function' ? ctx.getPublicWaves : () => [];
     const getAllowedComponents = typeof ctx.getAllowedComponents === 'function' ? ctx.getAllowedComponents : () => undefined;
 
     let stopPlayer = null;
+    let previousRun = null;
+    let lastMetricsSnapshot = null;
+    let lastRecordKey = null;
+    let runCount = 0;
+    const reducedMotion = () =>
+        typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+            ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+            : false;
 
     const locale = () => (getLocale() === 'en' ? 'en' : 'vi');
 
@@ -189,11 +200,29 @@ export function createSysDesignResults(ctx) {
         );
     }
 
-    function kpiItem(label, value) {
+    function formatDelta(curr, prev, { unit = '', prefix = '', lowerIsBetter = false, decimals = 0, neutralUp = false } = {}) {
+        if (!Number.isFinite(curr) || !Number.isFinite(prev)) return null;
+        const diff = curr - prev;
+        const threshold = decimals >= 2 ? 0.005 : decimals === 1 ? 0.05 : 0.5;
+        if (Math.abs(diff) < threshold) return null;
+        const absStr = decimals > 0 ? Math.abs(diff).toFixed(decimals) : String(Math.round(Math.abs(diff)));
+        const sign = diff > 0 ? '+' : '−';
+        const arrow = diff > 0 ? '↑' : '↓';
+        let tone;
+        if (lowerIsBetter) {
+            tone = diff < 0 ? 'is-better' : neutralUp ? 'is-neutral' : 'is-worse';
+        } else {
+            tone = diff > 0 ? 'is-better' : 'is-worse';
+        }
+        return { tone, text: `${sign}${prefix}${absStr}${unit} ${arrow}` };
+    }
+
+    function kpiItem(label, value, delta = null) {
         return el('div', { class: 'cn-sd-kpi' }, [
             el('span', { text: label }),
             el('strong', { text: value }),
-        ]);
+            delta ? el('small', { class: `cn-sd-kpi-delta ${delta.tone}`, text: delta.text }) : null,
+        ].filter(Boolean));
     }
 
     function buildRagInsights(preview, topology, record, isSurvived) {
@@ -368,9 +397,106 @@ export function createSysDesignResults(ctx) {
         }, [el('h3', { text: t('AI / RAG & Token', 'AI / RAG & Token') }), costSection, configSection, tokenSection, loadSection, nextSteps]);
     }
 
-    function renderSimulationResult(container, record) {
+    function buildNodeHealthSection(preview) {
+        const raw = Array.isArray(preview?.nodeLoad) ? preview.nodeLoad : [];
+        if (!raw.length) return null;
+        const rowsData = raw
+            .filter((n) => n && (n.type !== 'client_ingress' || Number(n.peakUtilization) >= 0.05))
+            .slice()
+            .sort((a, b) => {
+                const du = (Number(b.peakUtilization) || 0) - (Number(a.peakUtilization) || 0);
+                if (Math.abs(du) > 0.001) return du;
+                return (Number(b.peakRps) || 0) - (Number(a.peakRps) || 0);
+            });
+        if (!rowsData.length) return null;
+
+        const rows = rowsData.map((node) => {
+            const def = CATALOG_BY_TYPE[node.type] || { icon: '⚙', title: node.type, viTitle: node.type };
+            const cap = Number(node.capacityRps) || 0;
+            const peak = Number(node.peakRps) || 0;
+            const rawUtil = Number(node.peakUtilization);
+            const util = Number.isFinite(rawUtil) ? rawUtil : cap > 0 ? peak / cap : 0;
+            const pct = Math.max(0, Math.round(util * 100));
+            const over = util >= 1 || node.overloaded === true;
+            const state = over ? ' over' : pct >= 75 ? ' warn' : '';
+            const dropped = Number(node.droppedRpsTotal) || 0;
+            const metaText = `${formatInt(peak)} / ${formatInt(cap)} RPS · ${pct}%${dropped > 0 ? ` · ${t('rơi', 'drop')} ${formatInt(dropped)}` : ''}`;
+            return el('button', {
+                type: 'button',
+                class: `cn-sd-health-row${over ? ' is-over' : pct >= 75 ? ' is-warn' : ''}`,
+                'data-health-node': node.nodeId,
+                onclick: () => selectNode(node.nodeId),
+            }, [
+                el('div', { class: 'cn-sd-health-head' }, [
+                    el('span', { class: 'cn-sd-health-name' }, [
+                        componentIconSvg(node.type, 13),
+                        el('span', { text: node.nodeId }),
+                    ]),
+                    el('span', { class: 'cn-sd-health-type', text: t(def.viTitle, def.title) }),
+                    el('span', { class: 'cn-sd-health-meta', text: metaText }),
+                ]),
+                el('div', {
+                    class: 'cn-sd-rag-bar',
+                    role: 'progressbar',
+                    'aria-label': `${node.nodeId} ${t('tải', 'load')}`,
+                    'aria-valuemin': '0',
+                    'aria-valuemax': String(Math.max(100, pct)),
+                    'aria-valuenow': String(pct),
+                    'aria-valuetext': `${pct}%`,
+                }, [
+                    el('div', {
+                        class: `cn-sd-rag-bar-fill${state}`,
+                        style: `width:${Math.min(100, pct).toFixed(1)}%`,
+                    }),
+                ]),
+            ]);
+        });
+
+        return el('section', {
+            class: 'cn-sd-node-health',
+            role: 'region',
+            'aria-label': t('Tải từng thành phần', 'Per-node load breakdown'),
+        }, [
+            el('div', { class: 'cn-sd-node-health-head' }, [
+                el('h3', { text: t('Tải từng thành phần', 'Per-node load breakdown') }),
+                el('span', { class: 'cn-result-meta', text: t('Nhấp một nút để nhảy tới trên sơ đồ', 'Click a node to focus on canvas') }),
+            ]),
+            el('div', { class: 'cn-sd-health-grid' }, rows),
+        ]);
+    }
+
+    function buildCrashCoach(preview, record) {
+        const codes = [];
+        const addCode = (code) => {
+            if (!code || code === 'SLO_MET' || code === 'SLO_AND_BUDGET_MET' || codes.includes(code)) return;
+            codes.push(code);
+        };
+        addCode(record.reasonCode);
+        if (Array.isArray(preview?.waves)) {
+            for (const wave of preview.waves) {
+                if (wave && !wave.passed) addCode(wave.reasonCode);
+            }
+        }
+        if (!codes.length) return null;
+        return el('section', {
+            class: 'cn-sd-next-steps cn-sd-coach',
+            role: 'region',
+            'aria-label': t('Hướng dẫn khắc phục', 'Fix Playbook'),
+        }, [
+            el('h4', { text: t('Hướng dẫn khắc phục', 'Fix Playbook') }),
+            el('ul', { class: 'cn-sd-next-list' }, codes.slice(0, 4).map((code) =>
+                el('li', { class: 'cn-sd-next-item', 'data-reason-code': code }, [
+                    el('strong', { class: 'cn-sd-next-title', text: reasonLabel(code, locale()) }),
+                    el('p', { class: 'cn-sd-next-detail', text: nextStepText(code) }),
+                ]),
+            )),
+        ]);
+    }
+
+    function renderSimulationResult(container, record, options = {}) {
         stopPlayer?.();
         stopPlayer = null;
+        onTickChange(null);
 
         const preview = record.systemDesignPreview;
         setPreview(preview || null, record.verdict || null);
@@ -397,27 +523,85 @@ export function createSysDesignResults(ctx) {
         if (record.lifecycle === 'finished') {
             if (isSurvived) {
                 const stars = preview.stars ?? record.stars ?? 1;
+                const cost = preview.monthlyCostUsd ?? computeTopologyCost(topology);
+                const gap = computeStarGap(cost, sla, stars);
+                const gapText = gap
+                    ? gap.nextTargetStars === 2
+                        ? t(
+                              `Tiết kiệm thêm $${gap.toSilverUsd}/tháng (≤ $${gap.silverBudgetUsd}) để đạt ★★☆ Bạc · -$${gap.toGoldUsd} cho ★★★ Vàng.`,
+                              `Save $${gap.toSilverUsd}/mo (≤ $${gap.silverBudgetUsd}) for ★★☆ Silver · -$${gap.toGoldUsd} for ★★★ Gold.`,
+                          )
+                        : t(
+                              `Tiết kiệm thêm $${gap.toGoldUsd}/tháng (≤ $${gap.goldBudgetUsd}) để đạt ★★★ Vàng!`,
+                              `Save $${gap.toGoldUsd}/mo (≤ $${gap.goldBudgetUsd}) for ★★★ Gold!`,
+                          )
+                    : '';
+                const hardCap = Number(sla.hardBudgetUsd ?? sla.maxMonthlyCostUsd ?? 1000);
+                const silverCap = Number(sla.silverBudgetUsd ?? Math.round(hardCap * 0.85));
+                const goldCap = Number(sla.goldBudgetUsd ?? Math.round(hardCap * 0.65));
+                const barMax = Math.max(hardCap * 1.15, cost * 1.05, 1);
+                const pctOf = (v) => Math.max(0, Math.min(100, (v / barMax) * 100));
+                const pinLeft = pctOf(cost);
+                const gWidth = pctOf(goldCap);
+                const sWidth = Math.max(0, pctOf(silverCap) - gWidth);
+                const hWidth = Math.max(0, pctOf(hardCap) - gWidth - sWidth);
+                const oWidth = Math.max(0, 100 - gWidth - sWidth - hWidth);
+                const starBar = el('div', { class: 'cn-sd-star-bar-wrap' }, [
+                    el('div', { class: 'cn-sd-star-bar-head' }, [
+                        el('span', { text: t('Chi phí / tháng so với mốc sao', 'Cost / month vs star cutoffs') }),
+                        el('strong', { text: `$${cost}/${t('tháng', 'mo')}` }),
+                    ]),
+                    el('div', { class: 'cn-sd-star-bar-track' }, [
+                        el('span', { class: 'cn-sd-star-zone is-gold', style: `width:${gWidth.toFixed(1)}%` }),
+                        el('span', { class: 'cn-sd-star-zone is-silver', style: `width:${sWidth.toFixed(1)}%` }),
+                        el('span', { class: 'cn-sd-star-zone is-hard', style: `width:${hWidth.toFixed(1)}%` }),
+                        el('span', { class: 'cn-sd-star-zone is-over', style: `width:${oWidth.toFixed(1)}%` }),
+                        el('span', {
+                            class: 'cn-sd-star-pin',
+                            style: `left:${pinLeft.toFixed(1)}%`,
+                            text: `${t('Bạn', 'You')} · $${cost}`,
+                        }),
+                    ]),
+                    el('div', { class: 'cn-sd-star-bar-ticks' }, [
+                        el('span', { class: 'is-gold', text: `$${goldCap} ★★★` }),
+                        el('span', { class: 'is-silver', text: `$${silverCap} ★★` }),
+                        el('span', { class: 'is-hard', text: `$${hardCap} ★` }),
+                    ]),
+                ]);
+                const nextLevel = options?.nextLevel && options.nextLevel.href ? options.nextLevel : null;
                 nodes.push(
                     el('div', { class: 'cn-sd-verdict-banner survived', role: 'status' }, [
                         el('div', { class: 'cn-sd-stamp survived', text: `SURVIVED · ${starGlyphs(stars)}` }),
-                        el('div', {}, [
+                        el('div', { class: 'cn-sd-verdict-copy' }, [
                             el('strong', {
                                 text: stars === 3
-                                    ? t('Đạt chuẩn Gold Budget!', 'Gold Budget Achieved!')
+                                    ? t('Hệ thống trụ vững — Đạt Gold Budget ★★★!', 'System Held — Gold Budget ★★★!')
                                     : stars === 2
-                                      ? t('Đạt chuẩn Silver Budget!', 'Silver Budget Achieved!')
-                                      : t('Vượt qua mọi đợt tải!', 'All Traffic Waves Survived!'),
+                                      ? t('Hệ thống trụ vững — Đạt Silver Budget ★★!', 'System Held — Silver Budget ★★!')
+                                      : t('Hệ thống trụ vững qua mọi đợt tải!', 'All Traffic Waves Survived!'),
                             }),
                             el('p', {
                                 class: 'cn-result-meta',
-                                text: `$${preview.monthlyCostUsd ?? computeTopologyCost(topology)}/mo · ${
+                                text: `$${cost}/mo · ${
                                     record.purpose === 'run'
                                         ? t('Chạy (đợt công khai)', 'Run (public wave)')
                                         : t('Nộp (toàn bộ)', 'Submit (full suite)')
                                 }`,
                             }),
-                        ]),
-                    ]),
+                            gapText ? el('p', { class: 'cn-sd-star-gap', text: gapText }) : null,
+                            starBar,
+                        ].filter(Boolean)),
+                        nextLevel
+                            ? el('a', {
+                                  class: 'cn-button primary cn-sd-next-level-btn',
+                                  href: nextLevel.href,
+                                  text: t(
+                                      `Màn tiếp theo → #${nextLevel.levelId}`,
+                                      `Next level → #${nextLevel.levelId}`,
+                                  ),
+                              })
+                            : null,
+                    ].filter(Boolean)),
                 );
             } else {
                 const reason = record.reasonCode || preview.waves?.find((w) => !w.passed)?.reasonCode || 'SLA_LATENCY_EXCEEDED';
@@ -446,12 +630,21 @@ export function createSysDesignResults(ctx) {
                             numeric ? el('p', { class: 'cn-sd-crash-numbers', 'data-testid': 'crash-reason', text: numeric }) : null,
                             el('p', { text: diagnoseSysDesignReason(reason, getLocale()) }),
                             preview.bottleneckNodeId
-                                ? el('button', {
-                                      type: 'button',
-                                      class: 'cn-button small danger',
-                                      text: `${t('Nút sập đầu tiên:', 'First-Failing Node:')} ${preview.bottleneckNodeId}`,
-                                      onclick: () => selectNode(preview.bottleneckNodeId),
-                                  })
+                                ? el('div', { class: 'cn-sd-crash-actions' }, [
+                                      el('button', {
+                                          type: 'button',
+                                          class: 'cn-button small danger',
+                                          text: `${t('Nút sập đầu tiên:', 'First-Failing Node:')} ${preview.bottleneckNodeId}`,
+                                          onclick: () => selectNode(preview.bottleneckNodeId),
+                                      }),
+                                      el('button', {
+                                          type: 'button',
+                                          class: 'cn-button small',
+                                          'data-action': 'fix-design',
+                                          text: t('Sửa thiết kế ↑', 'Fix design ↑'),
+                                          onclick: () => selectNode(preview.bottleneckNodeId),
+                                      }),
+                                  ])
                                 : null,
                         ]),
                     ]),
@@ -460,28 +653,73 @@ export function createSysDesignResults(ctx) {
         }
 
         const summary = preview.summary || {};
+        const currMetrics = {
+            p95: Number(summary.p95LatencyMs ?? 0),
+            p99: Number(summary.p99LatencyMs ?? 0),
+            avail: Number((summary.availability ?? 1) * 100),
+            throughput: Number(summary.throughputRps ?? 0),
+            cacheHit: Number((summary.cacheHitRate ?? 0) * 100),
+            cost: Number(preview.monthlyCostUsd ?? computeTopologyCost(topology)),
+        };
+        const recordKey = String(record._id || record.id || record.recordId || '') || `${record.lifecycle}:${currMetrics.p95}:${currMetrics.cost}:${runCount + 1}`;
+        let comparedPrev = previousRun;
+        if (record.lifecycle === 'finished' && recordKey !== lastRecordKey) {
+            if (lastRecordKey !== null && lastMetricsSnapshot) {
+                previousRun = lastMetricsSnapshot;
+                comparedPrev = previousRun;
+            }
+            lastRecordKey = recordKey;
+            lastMetricsSnapshot = currMetrics;
+            runCount += 1;
+        }
+        if (comparedPrev && runCount >= 2) {
+            nodes.push(
+                el('div', { class: 'cn-sd-compare-bar', role: 'note' }, [
+                    el('span', {
+                        text: t(
+                            `So sánh với lần chạy trước (#${runCount - 1} → #${runCount})`,
+                            `Compared to previous run (#${runCount - 1} → #${runCount})`,
+                        ),
+                    }),
+                ]),
+            );
+        }
         nodes.push(
             el('div', {
                 class: 'cn-sd-kpis',
                 role: 'group',
                 'aria-label': t('Chỉ số mô phỏng', 'Simulation metrics'),
             }, [
-                kpiItem('p95', `${summary.p95LatencyMs ?? 0} ms`),
-                kpiItem('p99', `${summary.p99LatencyMs ?? 0} ms`),
-                kpiItem(t('Khả dụng', 'Avail'), `${((summary.availability ?? 1) * 100).toFixed(2)}%`),
-                kpiItem(t('Thông lượng', 'Throughput'), `${Math.round(summary.throughputRps ?? 0)} RPS`),
-                kpiItem(t('Trúng cache', 'Cache Hit'), `${Math.round((summary.cacheHitRate ?? 0) * 100)}%`),
-                kpiItem(t('Chi phí', 'Cost'), `$${preview.monthlyCostUsd ?? computeTopologyCost(topology)}/mo`),
+                kpiItem('p95', `${summary.p95LatencyMs ?? 0} ms`, comparedPrev ? formatDelta(currMetrics.p95, comparedPrev.p95, { unit: ' ms', lowerIsBetter: true, decimals: 0 }) : null),
+                kpiItem('p99', `${summary.p99LatencyMs ?? 0} ms`, comparedPrev ? formatDelta(currMetrics.p99, comparedPrev.p99, { unit: ' ms', lowerIsBetter: true, decimals: 0 }) : null),
+                kpiItem(t('Khả dụng', 'Avail'), `${currMetrics.avail.toFixed(2)}%`, comparedPrev ? formatDelta(currMetrics.avail, comparedPrev.avail, { unit: '%', lowerIsBetter: false, decimals: 2 }) : null),
+                kpiItem(t('Thông lượng', 'Throughput'), `${Math.round(currMetrics.throughput)} RPS`, comparedPrev ? formatDelta(currMetrics.throughput, comparedPrev.throughput, { unit: ' RPS', lowerIsBetter: false, decimals: 0 }) : null),
+                kpiItem(t('Trúng cache', 'Cache Hit'), `${Math.round(currMetrics.cacheHit)}%`, comparedPrev ? formatDelta(currMetrics.cacheHit, comparedPrev.cacheHit, { unit: '%', lowerIsBetter: false, decimals: 0 }) : null),
+                kpiItem(t('Chi phí', 'Cost'), `$${currMetrics.cost}/mo`, comparedPrev ? formatDelta(currMetrics.cost, comparedPrev.cost, { prefix: '$', lowerIsBetter: true, decimals: 0, neutralUp: true }) : null),
             ]),
         );
 
         const ragInsights = buildRagInsights(preview, topology, record, isSurvived);
-        if (ragInsights) nodes.push(ragInsights);
+        if (ragInsights) {
+            nodes.push(ragInsights);
+        } else if (!isSurvived) {
+            const coach = buildCrashCoach(preview, record);
+            if (coach) nodes.push(coach);
+        }
+
+        const nodeHealth = buildNodeHealthSection(preview);
+        if (nodeHealth) nodes.push(nodeHealth);
 
         const ticks = Array.isArray(preview.timeline) ? preview.timeline : [];
         if (ticks.length > 0) {
+            const waveTitles = new Map(
+                (Array.isArray(preview.waves) ? preview.waves : [])
+                    .filter((w) => w && w.waveId)
+                    .map((w) => [String(w.waveId), w.title || w.waveId]),
+            );
             let curIdx = ticks.length - 1;
             let playing = false;
+            let speed = 1;
 
             const tickReadout = el('div', {
                 class: 'cn-sd-tick-readout',
@@ -496,11 +734,33 @@ export function createSysDesignResults(ctx) {
                 class: 'cn-sd-scrubber',
                 'aria-label': t('Thanh tua thời gian mô phỏng', 'Simulation timeline scrubber'),
             });
+            const prevBtn = el('button', {
+                type: 'button',
+                class: 'cn-button small',
+                text: '⏮',
+                'aria-label': t('Tick trước', 'Previous tick'),
+                title: t('Tick trước', 'Previous tick'),
+            });
             const playBtn = el('button', {
                 type: 'button',
                 class: 'cn-button small',
                 text: t('▶ Phát', '▶ Play'),
                 'aria-pressed': 'false',
+            });
+            const nextBtn = el('button', {
+                type: 'button',
+                class: 'cn-button small',
+                text: '⏭',
+                'aria-label': t('Tick kế tiếp', 'Next tick'),
+                title: t('Tick kế tiếp', 'Next tick'),
+            });
+            const speedBtn = el('button', {
+                type: 'button',
+                class: 'cn-button small',
+                'data-action': 'playback-speed',
+                text: '1×',
+                'aria-label': t('Đổi tốc độ phát', 'Toggle playback speed'),
+                title: t('Tốc độ phát 1× / 2×', 'Playback speed 1× / 2×'),
             });
 
             const sparkWrap = el('div', { class: 'cn-sd-sparklines' });
@@ -579,6 +839,14 @@ export function createSysDesignResults(ctx) {
                 cfg.svg = svg;
             }
 
+            const stopPlayback = () => {
+                playing = false;
+                playBtn.textContent = t('▶ Phát', '▶ Play');
+                playBtn.setAttribute('aria-pressed', 'false');
+                stopPlayer?.();
+                stopPlayer = null;
+            };
+
             const syncTick = (idx) => {
                 curIdx = Math.max(0, Math.min(ticks.length - 1, idx));
                 slider.value = String(curIdx);
@@ -593,39 +861,81 @@ export function createSysDesignResults(ctx) {
                     cfg.valText.textContent = valString;
                     cfg.svg.setAttribute('aria-label', `${cfg.title}: ${valString}`);
                 });
-                const readoutText = `${t('Tick', 'Tick')} ${tk.tick} (${tk.waveId || t('đợt', 'wave')}) · RPS ${Math.round(tk.deliveredRps ?? 0)}/${Math.round(tk.rps ?? 0)} · p95 ${tk.p95LatencyMs ?? 0}ms · ${t('Lỗi', 'Err')} ${((tk.errorRate ?? 0) * 100).toFixed(1)}%${tk.circuitOpen ? ` · ${t('MẠCH NGẮT', 'CIRCUIT OPEN')}` : ''}`;
+                const wTitle = waveTitles.get(String(tk.waveId || '')) || tk.waveId || t('đợt', 'wave');
+                const readoutText = `${t('Tick', 'Tick')} ${tk.tick} (${wTitle}) · RPS ${Math.round(tk.deliveredRps ?? 0)}/${Math.round(tk.rps ?? 0)} · p95 ${tk.p95LatencyMs ?? 0}ms · ${t('Lỗi', 'Err')} ${((tk.errorRate ?? 0) * 100).toFixed(1)}%${tk.circuitOpen ? ` · ${t('MẠCH NGẮT', 'CIRCUIT OPEN')}` : ''}`;
                 tickReadout.textContent = readoutText;
                 slider.setAttribute('aria-valuetext', readoutText);
+                onTickChange(tk, {
+                    index: curIdx,
+                    total: ticks.length,
+                    playing,
+                    waveTitle: wTitle,
+                    onTogglePlay: togglePlay,
+                });
             };
 
-            slider.addEventListener('input', () => syncTick(Number(slider.value)));
-            playBtn.addEventListener('click', () => {
-                playing = !playing;
-                playBtn.textContent = playing ? t('⏸ Tạm dừng', '⏸ Pause') : t('▶ Phát', '▶ Play');
-                playBtn.setAttribute('aria-pressed', playing ? 'true' : 'false');
+            const startPlayback = () => {
+                playing = true;
+                playBtn.textContent = t('⏸ Tạm dừng', '⏸ Pause');
+                playBtn.setAttribute('aria-pressed', 'true');
                 stopPlayer?.();
                 stopPlayer = null;
+                if (curIdx >= ticks.length - 1) curIdx = -1;
+                const intervalMs = speed === 2 ? 110 : 210;
+                // L1: self-cleaning interval — stops itself once the result box leaves the DOM.
+                stopPlayer = selfCleaningInterval(() => {
+                    if (curIdx >= ticks.length - 1) {
+                        stopPlayback();
+                        syncTick(curIdx);
+                        return;
+                    }
+                    syncTick(curIdx + 1);
+                }, intervalMs, container);
+            };
+
+            const togglePlay = () => {
                 if (playing) {
-                    if (curIdx >= ticks.length - 1) curIdx = -1;
-                    // L1: self-cleaning interval — stops itself once the result box leaves the DOM.
-                    stopPlayer = selfCleaningInterval(() => {
-                        if (curIdx >= ticks.length - 1) {
-                            playing = false;
-                            playBtn.textContent = t('▶ Phát', '▶ Play');
-                            playBtn.setAttribute('aria-pressed', 'false');
-                            stopPlayer?.();
-                            stopPlayer = null;
-                            return;
-                        }
-                        syncTick(curIdx + 1);
-                    }, 220, container);
+                    stopPlayback();
+                    syncTick(curIdx);
+                } else {
+                    startPlayback();
+                    if (curIdx < 0) syncTick(0);
+                    else syncTick(curIdx);
                 }
+            };
+
+            slider.addEventListener('input', () => {
+                if (playing) stopPlayback();
+                syncTick(Number(slider.value));
             });
-            syncTick(curIdx);
+            prevBtn.addEventListener('click', () => {
+                if (playing) stopPlayback();
+                syncTick(curIdx - 1);
+            });
+            nextBtn.addEventListener('click', () => {
+                if (playing) stopPlayback();
+                syncTick(curIdx + 1);
+            });
+            speedBtn.addEventListener('click', () => {
+                speed = speed === 1 ? 2 : 1;
+                speedBtn.textContent = `${speed}×`;
+                if (playing) startPlayback();
+            });
+            playBtn.addEventListener('click', togglePlay);
+            if (ticks.length > 1 && !reducedMotion()) {
+                curIdx = 0;
+                startPlayback();
+                syncTick(0);
+            } else {
+                syncTick(curIdx);
+            }
 
             nodes.push(
                 el('div', { class: 'cn-sd-player' }, [
-                    el('div', { class: 'cn-sd-player-bar' }, [playBtn, slider]),
+                    el('div', { class: 'cn-sd-player-bar' }, [
+                        el('div', { class: 'cn-sd-player-controls' }, [prevBtn, playBtn, nextBtn, speedBtn]),
+                        slider,
+                    ]),
                     tickReadout,
                     sparkWrap,
                 ]),
@@ -669,6 +979,7 @@ export function createSysDesignResults(ctx) {
         dispose() {
             stopPlayer?.();
             stopPlayer = null;
+            onTickChange(null);
         },
     };
 }

@@ -8,10 +8,8 @@
     try { stored = localStorage.getItem('codenavi.theme'); } catch (e) { /* storage blocked */ }
     var theme = normalizeTheme(stored);
     if (theme) return theme;
-    try {
-      if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) return 'dark';
-    } catch (e) { /* matchMedia unavailable */ }
-    return 'light';
+    // Dark-first Obsidian Arena default when no explicit theme preference is stored.
+    return 'dark';
   }
   var theme = resolveTheme();
   var skin = null;

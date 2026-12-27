@@ -39,3 +39,22 @@
     font-size: var(--text-lg);
     text-align: right;
 }
+
+/* Round 20 — Shortcut map legibility and Sketch */
+.cn-shortcut-group-title {
+    text-transform: none;
+    letter-spacing: 0.01em;
+    color: var(--accent-ink);
+}
+.cn-shortcut-row {
+    min-height: 30px;
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-xs);
+}
+.cn-shortcut-row:hover {
+    background: var(--code);
+}
+html[data-skin='sketch'] .cn-app .cn-shortcuts-modal,
+html[data-skin='sketch'] .cn-app .cn-kbd {
+    border-style: dashed;
+}

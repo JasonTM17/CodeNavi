@@ -1,5 +1,6 @@
 import { el, difficulty, skeleton } from '../core/ui/dom.mjs';
 import { t, MODE_LABELS } from '../core/i18n/i18n.mjs';
+import { displayProblemTitle } from '../core/i18n/strings/problem-titles.mjs';
 import { base } from '../core/http/api.mjs';
 import { fetchAllProblems, invalidateCatalog, getCatalogVersion } from '../core/http/catalog-cache.mjs';
 import { TRACKS, problemTrack } from '../core/state/state.mjs';
@@ -213,7 +214,7 @@ export function createProblemDrawer({ currentProblemId, currentMode, onNavigate 
         const filtered = allProblems.filter((p) => {
             if (activeTrack && problemTrack(p.mode) !== activeTrack) return false;
             if (!tokens.length) return true;
-            const hay = `${p.problemId ?? ''} ${p.title ?? ''} ${(p.tags || []).join(' ')}`.toLowerCase();
+            const hay = `${p.problemId ?? ''} ${p.title ?? ''} ${displayProblemTitle(p.title, 'en')} ${(p.tags || []).join(' ')}`.toLowerCase();
             return tokens.every((tok) => hay.includes(tok));
         });
         footCount.textContent = t(`${filtered.length} bài`, `${filtered.length} problems`);
@@ -237,7 +238,7 @@ export function createProblemDrawer({ currentProblemId, currentMode, onNavigate 
                         class: `cn-drawer-item${isCurrent ? ' is-current' : ''}`,
                         href: `${base}/problems/${p.problemId}`,
                         'data-drawer-problem': String(p.problemId),
-                        title: `${p.problemId}. ${p.title} (${MODE_LABELS[p.mode] || p.mode})`,
+                        title: `${p.problemId}. ${displayProblemTitle(p.title)} (${MODE_LABELS[p.mode] || p.mode})`,
                         ...(isCurrent ? { 'aria-current': 'page' } : {}),
                         onclick: (ev) => {
                             if (onNavigate) {
@@ -256,7 +257,7 @@ export function createProblemDrawer({ currentProblemId, currentMode, onNavigate 
                             'aria-hidden': 'true',
                         }),
                         el('span', { class: 'cn-sr-only', text: t(progPair[0], progPair[1]) }),
-                        el('span', { class: 'cn-drawer-item-title', text: `${p.problemId}. ${p.title}` }),
+                        el('span', { class: 'cn-drawer-item-title', text: `${p.problemId}. ${displayProblemTitle(p.title)}` }),
                         difficulty(p.difficulty),
                     ],
                 );

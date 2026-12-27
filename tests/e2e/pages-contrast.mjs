@@ -218,7 +218,10 @@ try {
         await page.setViewportSize({ width: 1440, height: 1000 });
         await page.goto(`${info.origin}${path}`);
         await page.locator('h1').waitFor();
-        await page.waitForTimeout(250);
+        if ((await page.locator('#codenavi').getAttribute('data-theme')) !== 'light') {
+            await page.locator('#cn-theme').click();
+        }
+        await page.waitForTimeout(550);
         shots.push(await measure(`${name}-light`));
         await page.screenshot({ path: resolve(artifacts, `1440-${name}-pages.png`), fullPage: true });
         await page.setViewportSize({ width: 390, height: 844 });
@@ -227,10 +230,9 @@ try {
         if ((await page.locator('#codenavi').getAttribute('data-theme')) !== 'dark') {
             await page.locator('#cn-theme').click();
         }
-        await page.waitForTimeout(250);
+        await page.waitForTimeout(550);
         shots.push(await measure(`${name}-dark`));
         await page.screenshot({ path: resolve(artifacts, `1440-${name}-dark-pages.png`), fullPage: true });
-        await page.locator('#cn-theme').click();
     }
 
     const failures = [];

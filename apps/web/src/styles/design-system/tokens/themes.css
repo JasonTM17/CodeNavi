@@ -9,7 +9,7 @@
    colour for controls that need a 3:1 boundary. */
 :root {
     /* page backdrop (cool paper) */
-    --bg-page: #f5f6f8;
+    --bg-page: #f4f6f7;
 }
 
 /* CSS-only page backdrop: darkens as soon as the theme is known — either from the
@@ -23,7 +23,7 @@ html[data-theme='dark'] {
 }
 html[data-theme='dark'] body,
 body:has(.cn-app[data-theme='dark']) {
-    --bg-page: #111317;
+    --bg-page: #0c0f12;
     color-scheme: dark;
     background: var(--bg-page);
 }
@@ -31,18 +31,18 @@ body:has(.cn-app[data-theme='dark']) {
 .cn-app {
     color-scheme: light;
 
-    /* light theme palette (Alpine Paper: one cool gray family, one iris) */
-    --bg: #f5f6f8;
+    /* light theme palette (Alpine Paper: cool neutral family, signal emerald) */
+    --bg: #f4f6f7;
     --panel: #ffffff;
-    --text: #14171c;
-    --muted: #5b6472;
-    --line: #e4e7ec;
-    --line-strong: #7c8698;
-    --accent: #4f46e5;
-    --accent-ink: #3f37c9;
-    --accent-2: #0369a1;
-    --soft: #eef0ff;
-    --code: #eff1f4;
+    --text: #141b18;
+    --muted: #535f59;
+    --line: #e2e7e5;
+    --line-strong: #737f79;
+    --accent: #047857;
+    --accent-ink: #047857;
+    --accent-2: #0f766e;
+    --soft: #e6f5ee;
+    --code: #edf1ef;
     --ok: #067357;
     --ok-soft: #e4f5ec;
     --warn: #9a5400;
@@ -52,26 +52,26 @@ body:has(.cn-app[data-theme='dark']) {
     --danger-ink: #b01735;
     --on-accent: #ffffff;
     --on-danger: #ffffff;
-    --backdrop: rgb(20 23 28 / 0.48);
+    --backdrop: rgb(20 27 24 / 0.46);
 
     /* architectural surfaces (light mode) */
-    --surface-hero: #f5f6f8;
-    --surface-hero-elev: #ffffff;
-    --surface-hero-ink: #14171c;
-    --surface-hero-muted: #5b6472;
-    --surface-hero-line: #e4e7ec;
-    --track-active-bg: #e4e7ff;
-    --track-active-ink: #312e81;
-    --track-active-muted: #45469c;
+    --surface-hero: #ffffff;
+    --surface-hero-elev: #f4f8f6;
+    --surface-hero-ink: #141b18;
+    --surface-hero-muted: #535f59;
+    --surface-hero-line: #e2e7e5;
+    --track-active-bg: #dff3e9;
+    --track-active-ink: #065f46;
+    --track-active-muted: #3f5b4f;
     --editor-bg: #ffffff;
-    --surface-edge: #d5dae1;
+    --surface-edge: #d3dcd7;
 
-    /* activity heatmap scale (calm iris, light) */
-    --hm-0: #e8ebef;
-    --hm-1: #d8ddff;
-    --hm-2: #b3bdff;
-    --hm-3: #818ef2;
-    --hm-4: #4f46e5;
+    /* activity heatmap scale (signal emerald, light) */
+    --hm-0: #e6ece9;
+    --hm-1: #c7ecda;
+    --hm-2: #8fdcb8;
+    --hm-3: #45b584;
+    --hm-4: #047857;
 
     /* per-pillar identity tokens (WCAG AA on --panel and --pillar-*-soft) */
     --pillar-algo: #057543;
@@ -169,18 +169,18 @@ body:has(.cn-app[data-theme='dark']) {
 html[data-theme='dark'] .cn-app {
     color-scheme: dark;
 
-    /* dark theme palette (Stitch "Calm Iris": lifted graphite surfaces, low-glare iris) */
-    --bg: #111317;
-    --panel: #1a1c20;
-    --text: #e4e6ee;
-    --muted: #a6aab9;
-    --line: #2b2e36;
-    --line-strong: #6b6f86;
-    --accent: #7c8cf8;
-    --accent-ink: #bcc4ff;
-    --accent-2: #74c0ff;
-    --soft: #1d2240;
-    --code: #0c0e12;
+    /* dark theme palette (Obsidian Mint: deep graphite surfaces, 200Lab mint signal) */
+    --bg: #0c0f12;
+    --panel: #13171c;
+    --text: #e8edf2;
+    --muted: #a3adba;
+    --line: #252b33;
+    --line-strong: #6d7889;
+    --accent: #6ee7b7;
+    --accent-ink: #6ee7b7;
+    --accent-2: #5eead4;
+    --soft: #122a21;
+    --code: #0a0d11;
     --ok: #7ad9a9;
     --ok-soft: #14281f;
     --warn: #f6bc6d;
@@ -188,28 +188,28 @@ html[data-theme='dark'] .cn-app {
     --danger: #ffb4ab;
     --danger-soft: #351b1d;
     --danger-ink: #ffb4ab;
-    --on-accent: #091335;
+    --on-accent: #04170f;
     --on-danger: #3a0910;
-    --backdrop: rgb(8 9 12 / 0.7);
+    --backdrop: rgb(4 6 8 / 0.72);
 
     /* architectural surfaces: the page is the darkest step, panels step up */
-    --surface-hero: #1a1c20;
-    --surface-hero-elev: #22242a;
-    --surface-hero-ink: #e4e6ee;
-    --surface-hero-muted: #a6aab9;
-    --surface-hero-line: #2b2e36;
-    --track-active-bg: #242a57;
-    --track-active-ink: #d3d8ff;
-    --track-active-muted: #b3bbf2;
-    --editor-bg: #0c0e12;
-    --surface-edge: #333539;
+    --surface-hero: #13171c;
+    --surface-hero-elev: #1a2028;
+    --surface-hero-ink: #e8edf2;
+    --surface-hero-muted: #a3adba;
+    --surface-hero-line: #252b33;
+    --track-active-bg: #14332a;
+    --track-active-ink: #6ee7b7;
+    --track-active-muted: #b8c4d0;
+    --editor-bg: #0a0d11;
+    --surface-edge: #2c333d;
 
-    /* activity heatmap scale (calm iris, lifted graphite dark) */
-    --hm-0: #1f2228;
-    --hm-1: #1c2442;
-    --hm-2: #2b356b;
-    --hm-3: #4d5ac4;
-    --hm-4: #7c8cf8;
+    /* activity heatmap scale (signal mint, obsidian dark) */
+    --hm-0: #1a2026;
+    --hm-1: #12372b;
+    --hm-2: #165741;
+    --hm-3: #238c66;
+    --hm-4: #5ed6a2;
 
     /* per-pillar identity tokens (WCAG AA on --panel and --pillar-*-soft) */
     --pillar-algo: #7ad9a9;

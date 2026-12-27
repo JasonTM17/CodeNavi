@@ -21,15 +21,19 @@ import { t, getLocale, MODE_LABELS, RUNTIME_LABELS, errorMessage } from '../../c
 import { gameTopicLabel } from '../../core/i18n/strings/game.mjs';
 import { icon } from '../../core/ui/icons.mjs';
 
-import { base, clientState, guardedApi } from '../../core/http/api.mjs';
+import { api, base, clientState, guardedApi } from '../../core/http/api.mjs';
 import {
     fetchAllProblems,
     getCatalogVersion,
+    prefetchProblem,
     updateCatalogItem,
 } from '../../core/http/catalog-cache.mjs';
+import { anyModalOpen, isEditableTarget } from '../../core/interactions/shortcuts.mjs';
 
 import { pickRandomProblem } from '../../components/problem-drawer.mjs';
+import { mountAntdWidget } from '../../components/antd-bridge.mjs';
 import { recommendProblems } from '../../domain/recommendations.mjs';
+import { buildActivityHeatmap, pickDailyChallenge } from '../../domain/engagement.mjs';
 
 // Idea 15: search input is debounced before it triggers a reload.
 const SEARCH_DEBOUNCE_MS = 250;
@@ -52,6 +56,16 @@ const WORLD_LABELS = Object.freeze({
     'world-4-ai': ['AI / RAG & Quản trị token', 'AI / RAG & Token Governance'],
 });
 
+const TRACK_SUBTITLES = Object.freeze({
+    '': ['4 trụ cột', 'All 4 tracks'],
+    algorithm: ['DP · Graph · Tree', 'DP · Graph · Tree'],
+    sql: ['Window · CTE · Cohort', 'Window · CTE · Cohort'],
+    system_design: ['SLO · Chaos · RAG', 'SLO · Chaos · RAG'],
+    design_pattern: ['GoF · SOLID · AST', 'GoF · SOLID · AST'],
+});
+
+import { displayProblemTitle } from '../../core/i18n/strings/problem-titles.mjs';
+
 function worldLabel(world) {
     const pair = WORLD_LABELS[world];
     return pair ? t(pair[0], pair[1]) : String(world || '');
@@ -62,7 +76,8 @@ function worldLabel(world) {
 function matchesQuery(p, qText) {
     const tokens = String(qText || '').toLowerCase().split(/\s+/).filter(Boolean);
     if (!tokens.length) return true;
-    const haystack = `${p.problemId ?? ''} ${p.title ?? ''} ${(p.tags || []).join(' ')}`.toLowerCase();
+    const enTitle = displayProblemTitle(p.title, 'en');
+    const haystack = `${p.problemId ?? ''} ${p.title ?? ''} ${enTitle} ${(p.tags || []).join(' ')}`.toLowerCase();
     return tokens.every((token) => haystack.includes(token));
 }
 
@@ -80,12 +95,333 @@ export async function renderCatalogView(main, ctx) {
     let searchTimer = null;
     let sortKey = 'id';
     let sortDir = 'asc';
+    let savedOnly = query.get('saved') === '1';
+    let selectedDifficulty = query.get('difficulty') || '';
     let catalogSnapshot = [];
     let catalogSnapshotLoaded = false;
     let snapshotVersion = -1;
     let snapshotPromise = null;
     let lastData = null;
     const bookmarkOverrides = new Map();
+    const quickBar = el('div', { class: 'cn-quick-bar' });
+    const studyPlansHost = el('div', { class: 'cn-study-plans-host' });
+    const trackTabsHost = el('div', { class: 'cn-track-tabs-host' });
+    let studyPlansWidget = null;
+    let trackWidget = null;
+    let quickWidget = null;
+    let sidebarWidget = null;
+    let heatmapModel = buildActivityHeatmap([], 84);
+    let heatmapFetched = false;
+    let lastTopTags = [];
+    let lastRecs = [];
+    let lastSidebarKpis = [];
+    let lastSidebarBuckets = [];
+    let lastSidebarSolved = 0;
+    let lastSidebarTotal = 0;
+    const headerSubtitle = el('p', {
+        class: 'cn-catalog-sub',
+        text: t(
+            '99 bài · Thuật toán, SQL, System Design & Design Patterns',
+            '99 problems · Algorithms, SQL, System Design & Design Patterns',
+        ),
+    });
+    const dailyStrip = el('div', {
+        class: 'cn-daily-strip-host',
+        role: 'region',
+        'aria-label': t('Thử thách hôm nay', 'Daily challenge'),
+    });
+
+    function formatShortDate(dateKey) {
+        const parts = String(dateKey || '').split('-');
+        return parts.length === 3 ? `${parts[2]}/${parts[1]}` : '';
+    }
+
+    function renderDailyChallenge(allItems = null) {
+        const pick = Array.isArray(allItems) && allItems.length ? pickDailyChallenge(allItems) : null;
+        if (!pick) {
+            dailyStrip.replaceChildren();
+            return;
+        }
+        const p = pick.problem;
+        const solved = p.progress === 'solved';
+        const shortDate = formatShortDate(pick.dateKey);
+        const stripLink = el('a', {
+            class: 'cn-daily-strip',
+            href: `${base}/problems/${p.problemId}`,
+            onpointerenter: () => prefetchProblem(p.problemId),
+            onfocus: () => prefetchProblem(p.problemId),
+        }, [
+            el('span', {
+                class: 'cn-daily-strip-kicker',
+                text: shortDate
+                    ? `${t('Hôm nay', 'Daily')} ${shortDate}`
+                    : t('Hôm nay', 'Daily'),
+            }),
+            el('span', { class: 'cn-daily-strip-title', text: `${p.problemId}. ${displayProblemTitle(p.title)}` }),
+            solved
+                ? el('span', { class: 'cn-daily-strip-status is-solved', text: '✓' })
+                : el('span', { class: 'cn-daily-strip-cta', text: t('Giải →', 'Solve →') }),
+        ]);
+        dailyStrip.replaceChildren(stripLink);
+    }
+
+    function syncArenaMeta(allItems = null) {
+        const hasItems = Array.isArray(allItems) && allItems.length > 0;
+        const total = hasItems ? allItems.length : 99;
+        headerSubtitle.textContent = t(
+            `${total} bài · Thuật toán, SQL, System Design & Design Patterns`,
+            `${total} problems · Algorithms, SQL, System Design & Design Patterns`,
+        );
+        renderDailyChallenge(hasItems ? allItems : null);
+    }
+    syncArenaMeta();
+
+    function getStudyPlansProps() {
+        const hasSnapshot = catalogSnapshotLoaded && catalogSnapshot.length > 0;
+        const { counts, solved } = hasSnapshot ? computeTrackCounts(catalogSnapshot) : { counts: null, solved: null };
+        const fallback = { algorithm: 32, sql: 32, system_design: 20, design_pattern: 15 };
+        return {
+            locale: getLocale(),
+            heading: t('Lộ trình luyện tập', 'Study Plans'),
+            subheading: '',
+            activeTrack,
+            plans: [
+                {
+                    id: 'algorithm',
+                    title: t('Algorithms', 'Algorithms'),
+                    tagline: t('DP · Graph · Tree', 'DP · Graph · Tree'),
+                    badge: `${counts ? counts.algorithm : fallback.algorithm}`,
+                    count: counts ? counts.algorithm : fallback.algorithm,
+                    solved: solved ? solved.algorithm : 0,
+                },
+                {
+                    id: 'sql',
+                    title: t('SQL Lab', 'SQL Lab'),
+                    tagline: t('Window · CTE · Cohort', 'Window · CTE · Cohort'),
+                    badge: `${counts ? counts.sql : fallback.sql}`,
+                    count: counts ? counts.sql : fallback.sql,
+                    solved: solved ? solved.sql : 0,
+                },
+                {
+                    id: 'system_design',
+                    title: t('SysDesign Game', 'SysDesign Game'),
+                    tagline: t('SLO · Chaos · RAG', 'SLO · Chaos · RAG'),
+                    badge: `${counts ? counts.system_design : fallback.system_design}`,
+                    count: counts ? counts.system_design : fallback.system_design,
+                    solved: solved ? solved.system_design : 0,
+                    launchHref: `${base}/game`,
+                    launchLabel: t('Chơi →', 'Play →'),
+                },
+                {
+                    id: 'design_pattern',
+                    title: t('Design Patterns', 'Design Patterns'),
+                    tagline: t('GoF · SOLID · AST', 'GoF · SOLID · AST'),
+                    badge: `${counts ? counts.design_pattern : fallback.design_pattern}`,
+                    count: counts ? counts.design_pattern : fallback.design_pattern,
+                    solved: solved ? solved.design_pattern : 0,
+                },
+            ],
+            onSelect: (trackId) => {
+                const tr = TRACKS.find((item) => item.id === trackId) || TRACKS[0];
+                if (tr) selectTrack(tr);
+            },
+        };
+    }
+
+    async function loadHeatmapData() {
+        if (heatmapFetched) return;
+        heatmapFetched = true;
+        if (!clientState.session?.user) {
+            heatmapModel = buildActivityHeatmap([], 84);
+            sidebarWidget?.update(getSidebarProps());
+            return;
+        }
+        try {
+            const first = await api('/submissions?page=1', undefined, { signal: ctx?.signal });
+            if (!routeActive()) return;
+            const records = Array.isArray(first?.items) ? [...first.items] : [];
+            const pageSize = Number(first?.pageSize) || 20;
+            const total = Number(first?.total) || records.length;
+            if (total > pageSize) {
+                const extraPages = total > pageSize * 2 ? [2, 3] : [2];
+                const extra = await Promise.allSettled(
+                    extraPages.map((pNum) => api(`/submissions?page=${pNum}`, undefined, { signal: ctx?.signal })),
+                );
+                for (const res of extra) {
+                    if (res.status === 'fulfilled' && Array.isArray(res.value?.items)) {
+                        records.push(...res.value.items);
+                    }
+                }
+            }
+            if (!routeActive()) return;
+            heatmapModel = buildActivityHeatmap(records, 84);
+            sidebarWidget?.update(getSidebarProps());
+        } catch {
+            // Fail soft: guest/network error keeps empty 84-day grid cleanly.
+            heatmapModel = buildActivityHeatmap([], 84);
+        }
+    }
+
+    function computeTrackCounts(allItems) {
+        const counts = { '': allItems.length, algorithm: 0, sql: 0, system_design: 0, design_pattern: 0 };
+        const solved = { '': 0, algorithm: 0, sql: 0, system_design: 0, design_pattern: 0 };
+        for (const item of allItems) {
+            const tr = problemTrack(item.mode);
+            counts[tr] = (counts[tr] || 0) + 1;
+            if (item.progress === 'solved') {
+                solved[''] += 1;
+                solved[tr] = (solved[tr] || 0) + 1;
+            }
+        }
+        return { counts, solved };
+    }
+
+    function getTrackProps() {
+        const hasSnapshot = catalogSnapshotLoaded && catalogSnapshot.length > 0;
+        const { counts, solved } = hasSnapshot ? computeTrackCounts(catalogSnapshot) : { counts: null, solved: null };
+        return {
+            locale: getLocale(),
+            ariaLabel: t('Chọn chủ đề luyện tập', 'Practice tracks'),
+            activeTrack,
+            tracks: TRACKS.map((tr) => {
+                const subPair = TRACK_SUBTITLES[tr.id] || ['', ''];
+                return {
+                    id: tr.id,
+                    label: t(tr.vi, tr.en),
+                    subtitle: t(subPair[0], subPair[1]),
+                    count: counts ? (counts[tr.id] ?? 0) : tr.count,
+                    solved: solved ? (solved[tr.id] ?? 0) : 0,
+                };
+            }),
+            onSelect: (trackId) => {
+                const tr = TRACKS.find((item) => item.id === trackId);
+                if (tr) selectTrack(tr);
+            },
+        };
+    }
+
+    function getQuickProps() {
+        return {
+            locale: getLocale(),
+            difficulty: selectedDifficulty || '',
+            savedOnly,
+            savedLabel: t('Đã lưu', 'Saved'),
+            difficultyAriaLabel: t('Lọc nhanh theo độ khó', 'Quick difficulty filter'),
+            tagsAriaLabel: t('Chủ đề phổ biến', 'Popular tags'),
+            difficultyOptions: [
+                { value: '', label: t('Tất cả', 'All') },
+                { value: 'easy', label: t('Cơ bản', 'Easy') },
+                { value: 'medium', label: t('Trung bình', 'Medium') },
+                { value: 'hard', label: t('Nâng cao', 'Hard') },
+            ],
+            topTags: lastTopTags,
+            showTags: advancedOpen,
+            onDifficultyChange: (val) => {
+                selectedDifficulty = val;
+                syncQuickDiffPills();
+                query.set('page', '1');
+                load({ push: true });
+            },
+            onSavedToggle: () => {
+                savedOnly = !savedOnly;
+                syncQuickDiffPills();
+                query.set('page', '1');
+                load({ push: true });
+            },
+            onTagClick: (label, currentlyActive) => {
+                tag.value = currentlyActive ? '' : label;
+                syncMoreFiltersBtn();
+                query.set('page', '1');
+                load({ push: true });
+            },
+        };
+    }
+
+    function getSidebarProps() {
+        return {
+            locale: getLocale(),
+            progressTitle: t('Tiến độ luyện tập', 'Practice progress'),
+            progressAriaLabel: t('Tiến độ theo độ khó', 'Progress by difficulty'),
+            kpiAriaLabel: t('Tổng quan tiến độ', 'Progress summary'),
+            solvedTotal: lastSidebarSolved,
+            totalCount: lastSidebarTotal,
+            buckets: lastSidebarBuckets,
+            kpis: lastSidebarKpis,
+            heatmap: {
+                title: t('Lịch hoạt động (12 tuần)', 'Activity (12 weeks)'),
+                streakLabel:
+                    heatmapModel.streak.current > 0
+                        ? t(`Chuỗi ${heatmapModel.streak.current} ngày`, `${heatmapModel.streak.current}d streak`)
+                        : t('0 ngày liên tiếp', '0d streak'),
+                summaryLabel: t(
+                    `${heatmapModel.activeDays} ngày · ${heatmapModel.totalSubmissions} bài nộp`,
+                    `${heatmapModel.activeDays} active days · ${heatmapModel.totalSubmissions} subs`,
+                ),
+                emptyHint: t('Đăng nhập & nộp bài để lên chuỗi ngày', 'Sign in & submit to build your streak'),
+                lessLabel: t('Ít', 'Less'),
+                moreLabel: t('Nhiều', 'More'),
+                signedIn: Boolean(clientState.session?.user),
+                totalSubmissions: heatmapModel.totalSubmissions,
+                activeDays: heatmapModel.activeDays,
+                currentStreak: heatmapModel.streak.current,
+                cells: heatmapModel.cells,
+            },
+            recTitle: t('Đề xuất cho bạn', 'Recommended for you'),
+            recSub: t(
+                'Dựa trên tiến độ, bookmark và các bài bạn đang làm dở.',
+                'Based on your progress, bookmarks and in-progress problems.',
+            ),
+            recommendations: lastRecs,
+            campaign: {
+                badge: t('Interactive Lab', 'Interactive Lab'),
+                title: t('Chiến dịch GonnaCrash', 'GonnaCrash Campaign'),
+                subtitle: t(
+                    'Xử lý sự cố tải cao, Chaos đa vùng AZ, AI/RAG & refactor Design Patterns theo thời gian thực.',
+                    'Survive traffic surges, multi-AZ chaos, AI/RAG governance & live Design Pattern refactors.',
+                ),
+                ctaLabel: t('Mở bản đồ chiến dịch', 'Launch Campaign Map'),
+                href: `${base}/game`,
+            },
+            onPrefetch: (problemId) => prefetchProblem(problemId),
+        };
+    }
+
+    function syncTrackCounts(allItems) {
+        if (!Array.isArray(allItems) || !allItems.length) return;
+        trackWidget?.update(getTrackProps());
+        studyPlansWidget?.update(getStudyPlansProps());
+    }
+
+    function renderTopTags(allItems) {
+        const scoped = activeTrack
+            ? allItems.filter((p) => problemTrack(p.mode) === activeTrack)
+            : allItems;
+        const freq = new Map();
+        for (const p of scoped) {
+            for (const raw of p.tags || []) {
+                const label = String(raw || '').trim();
+                if (!label) continue;
+                const key = label.toLowerCase();
+                const entry = freq.get(key) || { label, count: 0 };
+                entry.count += 1;
+                freq.set(key, entry);
+            }
+        }
+        const currentLower = tag.value.trim().toLowerCase();
+        lastTopTags = [...freq.values()]
+            .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
+            .slice(0, 8)
+            .map(({ label, count }) => ({
+                label,
+                count,
+                active: label.toLowerCase() === currentLower,
+            }));
+        quickWidget?.update(getQuickProps());
+    }
+
+    function syncQuickDiffPills() {
+        quickWidget?.update(getQuickProps());
+    }
 
     const searchClearBtn = el('button', {
         type: 'button',
@@ -118,7 +454,6 @@ export async function renderCatalogView(main, ctx) {
     const searchWrap = el('div', { class: 'cn-search-wrap' }, [
         el('span', { class: 'cn-search-icon' }, [icon('search', { size: 15 })]),
         q,
-        el('kbd', { class: 'cn-search-kbd', 'aria-hidden': 'true', text: '/' }),
         searchClearBtn,
     ]);
     const mode = select(
@@ -127,16 +462,6 @@ export async function renderCatalogView(main, ctx) {
         t('Dạng bài', 'Mode'),
     );
     let appliedMode = mode.value;
-    const level = select(
-        [
-            ['', t('Độ khó', 'Difficulty')],
-            ['easy', t('Cơ bản', 'Easy')],
-            ['medium', t('Trung bình', 'Medium')],
-            ['hard', t('Nâng cao', 'Hard')],
-        ],
-        query.get('difficulty') || '',
-        t('Độ khó', 'Difficulty'),
-    );
     const progress = select(
         [
             ['', t('Tiến độ', 'Progress')],
@@ -157,19 +482,51 @@ export async function renderCatalogView(main, ctx) {
     );
     const tag = el('input', {
         class: 'cn-input',
-        placeholder: t('Nhãn chủ đề', 'Topic tag'),
+        placeholder: t('Nhãn chủ đề (vd: array, dp, cte…)', 'Topic tag (e.g. array, dp, cte…)'),
         value: query.get('tag') || '',
         'aria-label': t('Nhãn chủ đề', 'Tag'),
-        size: 12,
+        size: 16,
     });
+    let advancedOpen = Boolean(query.get('runtime') || query.get('tag'));
+    const moreCountBadge = el('span', { class: 'cn-more-count', hidden: true });
+    const moreFiltersBtn = el('button', {
+        type: 'button',
+        class: `cn-button cn-more-filters-btn${advancedOpen ? ' is-open' : ''}`,
+        'aria-expanded': String(advancedOpen),
+        'aria-controls': 'cn-catalog-advanced-filters',
+        onclick: () => {
+            advancedOpen = !advancedOpen;
+            advancedFiltersRow.hidden = !advancedOpen;
+            moreFiltersBtn.classList.toggle('is-open', advancedOpen);
+            moreFiltersBtn.setAttribute('aria-expanded', String(advancedOpen));
+            quickWidget?.update(getQuickProps());
+        },
+    }, [icon('sliders', { size: 13 }), el('span', { text: t('Lọc thêm', 'More') }), moreCountBadge]);
+    const advancedFiltersRow = el('div', {
+        id: 'cn-catalog-advanced-filters',
+        class: 'cn-filters-advanced',
+        hidden: !advancedOpen,
+    }, [
+        el('div', { class: 'cn-filter-field' }, [
+            el('span', { class: 'cn-filter-label', text: t('Môi trường chạy', 'Runtime') }),
+            runtimeFilter,
+        ]),
+        el('div', { class: 'cn-filter-field' }, [
+            el('span', { class: 'cn-filter-label', text: t('Nhãn chủ đề', 'Topic tag') }),
+            tag,
+        ]),
+    ]);
+    function syncMoreFiltersBtn() {
+        const count = (runtimeFilter.value ? 1 : 0) + (tag.value.trim() ? 1 : 0);
+        moreCountBadge.hidden = count === 0;
+        moreCountBadge.textContent = String(count);
+        moreFiltersBtn.classList.toggle('has-active', count > 0);
+    }
+    runtimeFilter.addEventListener('change', syncMoreFiltersBtn);
+    tag.addEventListener('input', syncMoreFiltersBtn);
+    syncMoreFiltersBtn();
 
-    const trackTabs = el('div', {
-        class: 'cn-track-tabs',
-        role: 'tablist',
-        'aria-label': t('Chọn chủ đề luyện tập', 'Practice tracks'),
-    });
-    const trackButtons = new Map();
-    function selectTrack(tr, { focus = false } = {}) {
+    function selectTrack(tr) {
         activeTrack = tr.id;
         if (tr.id === 'sql') mode.value = 'sql_query';
         else if (tr.id === 'system_design') mode.value = 'system_design';
@@ -181,67 +538,15 @@ export async function renderCatalogView(main, ctx) {
         appliedMode = mode.value;
         query.set('page', '1');
         syncTabs();
-        if (focus) trackButtons.get(tr.id)?.focus();
         load({ push: true });
-    }
-    function onTrackKeydown(event, id) {
-        if (event.altKey || event.ctrlKey || event.metaKey) return;
-        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-        const idx = TRACKS.findIndex((tr) => tr.id === id);
-        if (idx < 0) return;
-        let next = idx;
-        if (event.key === 'ArrowLeft') next = (idx - 1 + TRACKS.length) % TRACKS.length;
-        else if (event.key === 'ArrowRight') next = (idx + 1) % TRACKS.length;
-        else if (event.key === 'Home') next = 0;
-        else if (event.key === 'End') next = TRACKS.length - 1;
-        event.preventDefault();
-        selectTrack(TRACKS[next], { focus: true });
-    }
-    for (const tr of TRACKS) {
-        const on = activeTrack === tr.id;
-        const btn = el(
-            'button',
-            {
-                type: 'button',
-                role: 'tab',
-                id: `cn-catalog-tab-${tr.id || 'all'}`,
-                class: `cn-track-tab${on ? ' active' : ''}`,
-                'aria-selected': String(on),
-                'aria-controls': 'cn-catalog-results',
-                tabindex: on ? '0' : '-1',
-                'data-track': tr.id || 'all',
-                onclick: () => selectTrack(tr),
-                onkeydown: (event) => onTrackKeydown(event, tr.id),
-            },
-            [
-                el('span', { text: t(tr.vi, tr.en) }),
-                el('span', { class: 'cn-track-count', text: String(tr.count) }),
-            ],
-        );
-        trackButtons.set(tr.id, btn);
-        trackTabs.append(btn);
     }
 
     function syncTabs() {
-        for (const [id, btn] of trackButtons.entries()) {
-            const on = id === activeTrack;
-            btn.classList.toggle('active', on);
-            btn.setAttribute('aria-selected', String(on));
-            btn.setAttribute('tabindex', on ? '0' : '-1');
-        }
         results?.setAttribute('aria-labelledby', `cn-catalog-tab-${activeTrack || 'all'}`);
+        trackWidget?.update(getTrackProps());
+        studyPlansWidget?.update(getStudyPlansProps());
     }
 
-    const kpiStrip = el('div', {
-        class: 'cn-kpi-grid',
-        role: 'group',
-        'aria-label': t('Tổng quan tiến độ', 'Progress summary'),
-    });
-    const progressStrip = el('div', {
-        class: 'cn-catalog-progress',
-        role: 'group',
-        'aria-label': t('Tiến độ theo độ khó', 'Progress by difficulty'),
-    });
     const randomPickBtn = el('button', {
         type: 'button',
         class: 'cn-button',
@@ -252,7 +557,7 @@ export async function renderCatalogView(main, ctx) {
                 const filtered = filterCatalogItems(items, {
                     track: activeTrack,
                     mode: mode.value,
-                    difficulty: level.value,
+                    difficulty: selectedDifficulty,
                     progress: progress.value,
                     runtime: runtimeFilter.value,
                     tag: tag.value,
@@ -267,22 +572,17 @@ export async function renderCatalogView(main, ctx) {
             }
         },
     }, [icon('shuffle', { size: 14 }), el('span', { text: t('Chọn ngẫu nhiên', 'Pick one') })]);
+    const campaignHeroCta = el('a', {
+        class: 'cn-button primary cn-arena-cta',
+        href: `${base}/game`,
+    }, [icon('layers', { size: 14 }), el('span', { text: t('Game System Design →', 'System Design Game →') })]);
     const activeFiltersBar = el('div', { class: 'cn-active-filters', hidden: true });
-    const recTitle = el('h2', { id: 'cn-rec-title', class: 'cn-rec-heading' });
-    const recSub = el('p', { class: 'cn-rec-sub' });
-    const recList = el('div', { class: 'cn-rec-list' });
-    const recSection = el(
-        'section',
-        { class: 'cn-rec-section', 'aria-labelledby': 'cn-rec-title', hidden: true },
-        [
-            el('div', { class: 'cn-rec-head' }, [
-                el('span', { class: 'cn-rec-icon', 'aria-hidden': 'true' }, [icon('flame', { size: 16 })]),
-                el('div', { class: 'cn-rec-heading-wrap' }, [recTitle, recSub]),
-            ]),
-            recList,
-        ],
-    );
-    const content = el('section');
+    const content = el('section', { class: 'cn-catalog-layout' });
+    const mainColumn = el('div', { class: 'cn-catalog-main' });
+    const sideColumn = el('aside', {
+        class: 'cn-catalog-side',
+        'aria-label': t('Tiến độ và gợi ý', 'Progress and recommendations'),
+    });
     const writeCatalogUrl = (push) => {
         const qs = query.toString();
         history[push ? 'pushState' : 'replaceState'](null, '', qs ? `${base}?${qs}` : base);
@@ -293,14 +593,24 @@ export async function renderCatalogView(main, ctx) {
         searchClearBtn.hidden = true;
         mode.value = '';
         appliedMode = '';
-        level.value = '';
+        selectedDifficulty = '';
         progress.value = '';
         runtimeFilter.value = '';
         tag.value = '';
+        savedOnly = false;
+        syncMoreFiltersBtn();
+        syncQuickDiffPills();
         query.set('page', '1');
         syncTabs();
         load({ push: true });
     };
+    const filtersPrimaryRow = el('div', { class: 'cn-filters-primary' }, [
+        searchWrap,
+        mode,
+        progress,
+        moreFiltersBtn,
+        el('button', { class: 'cn-button', type: 'submit', text: t('Lọc', 'Filter') }),
+    ]);
     const form = el(
         'form',
         {
@@ -315,27 +625,28 @@ export async function renderCatalogView(main, ctx) {
                     activeTrack = '';
                 }
                 appliedMode = mode.value;
+                syncMoreFiltersBtn();
                 syncTabs();
                 query.set('page', '1');
                 load({ push: true });
             },
         },
-        [
-            searchWrap,
-            mode,
-            level,
-            progress,
-            runtimeFilter,
-            tag,
-            el('button', { class: 'cn-button primary', type: 'submit', text: t('Lọc', 'Filter') }),
-        ],
+        [filtersPrimaryRow, advancedFiltersRow],
     );
     const results = el('div', {
         id: 'cn-catalog-results',
         role: 'tabpanel',
         'aria-labelledby': `cn-catalog-tab-${activeTrack || 'all'}`,
     });
-    content.append(kpiStrip, trackTabs, recSection, form, activeFiltersBar, results);
+    const toolbarCard = el('div', { class: 'cn-catalog-toolbar' }, [form, quickBar, activeFiltersBar]);
+    mainColumn.append(studyPlansHost, trackTabsHost, toolbarCard, results);
+    content.append(mainColumn, sideColumn);
+
+    studyPlansWidget = mountAntdWidget(studyPlansHost, 'StudyPlansWidget', getStudyPlansProps());
+    trackWidget = mountAntdWidget(trackTabsHost, 'TrackPrepKit', getTrackProps());
+    quickWidget = mountAntdWidget(quickBar, 'CatalogQuickControls', getQuickProps());
+    sidebarWidget = mountAntdWidget(sideColumn, 'CatalogSidebar', getSidebarProps());
+    loadHeatmapData();
 
     function recReasonText(rec) {
         const reason = rec?.reason;
@@ -348,8 +659,8 @@ export async function renderCatalogView(main, ctx) {
 
     function renderRecommendations() {
         if (!catalogSnapshotLoaded || !catalogSnapshot.length) {
-            recList.replaceChildren();
-            recSection.hidden = true;
+            lastRecs = [];
+            sidebarWidget?.update(getSidebarProps());
             return;
         }
         let recs = [];
@@ -359,47 +670,28 @@ export async function renderCatalogView(main, ctx) {
             recs = [];
         }
         if (!Array.isArray(recs) || !recs.length) {
-            recList.replaceChildren();
-            recSection.hidden = true;
+            lastRecs = [];
+            sidebarWidget?.update(getSidebarProps());
             return;
         }
-        recTitle.textContent = t('Đề xuất cho bạn', 'Recommended for you');
-        recSub.textContent = t(
-            'Dựa trên tiến độ, bookmark và các bài bạn đang làm dở.',
-            'Based on your progress, bookmarks and in-progress problems.',
-        );
-        const cards = recs.map((rec) => {
-            const problemId = rec?.problemId;
-            if (problemId == null) return null;
-            const modeLabel = MODE_LABELS[rec.mode] || rec.mode || '';
-            return el(
-                'a',
-                {
-                    class: 'cn-rec-card',
-                    'data-rec-problem': String(problemId),
-                    href: `${base}/problems/${problemId}`,
-                },
-                [
-                    el('div', { class: 'cn-rec-card-top' }, [
-                        difficulty(rec.difficulty),
-                        modeLabel ? el('span', { class: 'cn-rec-mode', text: modeLabel }) : null,
-                        el('span', { class: 'cn-rec-arrow', 'aria-hidden': 'true' }, [
-                            icon('chevronRight', { size: 16 }),
-                        ]),
-                    ]),
-                    el('span', { class: 'cn-rec-title', text: `${problemId}. ${rec.title ?? ''}` }),
-                    el('span', { class: 'cn-rec-reason', text: recReasonText(rec) }),
-                ],
-            );
-        });
-        const valid = cards.filter(Boolean);
-        if (!valid.length) {
-            recList.replaceChildren();
-            recSection.hidden = true;
-            return;
-        }
-        recList.replaceChildren(...valid);
-        recSection.hidden = false;
+        const diffMap = {
+            easy: t('Cơ bản', 'Easy'),
+            medium: t('Trung bình', 'Medium'),
+            hard: t('Nâng cao', 'Hard'),
+        };
+        lastRecs = recs
+            .filter((rec) => rec?.problemId != null)
+            .map((rec) => ({
+                problemId: rec.problemId,
+                title: displayProblemTitle(rec.title ?? ''),
+                difficulty: rec.difficulty || 'medium',
+                difficultyLabel: diffMap[rec.difficulty] || String(rec.difficulty || ''),
+                modeLabel: MODE_LABELS[rec.mode] || rec.mode || '',
+                pillar: problemTrack(rec.mode),
+                reason: recReasonText(rec),
+                href: `${base}/problems/${rec.problemId}`,
+            }));
+        sidebarWidget?.update(getSidebarProps());
     }
 
     function renderDifficultyProgress(sourceItems) {
@@ -417,32 +709,14 @@ export async function renderCatalogView(main, ctx) {
             bucket.total += 1;
             if (p.progress === 'solved') bucket.solved += 1;
         }
-        const total = Math.max(1, scoped.length);
-        const makeSeg = (cls, count) => {
-            const seg = el('span', { class: `cn-progress-seg ${cls}` });
-            seg.style.width = `${((count / total) * 100).toFixed(2)}%`;
-            return seg;
-        };
-        const bar = el('div', { class: 'cn-progress-bar', 'aria-hidden': 'true' }, [
-            makeSeg('easy', counts.easy.solved),
-            makeSeg('medium', counts.medium.solved),
-            makeSeg('hard', counts.hard.solved),
-        ]);
-        const legend = el('div', { class: 'cn-progress-legend' }, [
-            el('span', { class: 'is-easy' }, [
-                t('Cơ bản ', 'Easy '),
-                el('strong', { text: `${counts.easy.solved}/${counts.easy.total}` }),
-            ]),
-            el('span', { class: 'is-medium' }, [
-                t('TB ', 'Med '),
-                el('strong', { text: `${counts.medium.solved}/${counts.medium.total}` }),
-            ]),
-            el('span', { class: 'is-hard' }, [
-                t('Khó ', 'Hard '),
-                el('strong', { text: `${counts.hard.solved}/${counts.hard.total}` }),
-            ]),
-        ]);
-        progressStrip.replaceChildren(legend, bar);
+        lastSidebarSolved = counts.easy.solved + counts.medium.solved + counts.hard.solved;
+        lastSidebarTotal = scoped.length;
+        lastSidebarBuckets = [
+            { label: t('Cơ bản', 'Easy'), key: 'easy', solved: counts.easy.solved, total: counts.easy.total },
+            { label: t('Trung bình', 'Medium'), key: 'medium', solved: counts.medium.solved, total: counts.medium.total },
+            { label: t('Nâng cao', 'Hard'), key: 'hard', solved: counts.hard.solved, total: counts.hard.total },
+        ];
+        sidebarWidget?.update(getSidebarProps());
     }
 
     function renderActiveFilters() {
@@ -497,10 +771,10 @@ export async function renderCatalogView(main, ctx) {
                 load({ push: true });
             });
         }
-        if (level.value) {
+        if (selectedDifficulty) {
             const diffMap = { easy: t('Cơ bản', 'Easy'), medium: t('Trung bình', 'Medium'), hard: t('Nâng cao', 'Hard') };
-            addChip(`${t('Độ khó', 'Difficulty')}: ${diffMap[level.value] || level.value}`, () => {
-                level.value = '';
+            addChip(`${t('Độ khó', 'Difficulty')}: ${diffMap[selectedDifficulty] || selectedDifficulty}`, () => {
+                selectedDifficulty = '';
                 query.set('page', '1');
                 load({ push: true });
             });
@@ -520,6 +794,7 @@ export async function renderCatalogView(main, ctx) {
         if (runtimeFilter.value) {
             addChip(`${t('Môi trường', 'Runtime')}: ${RUNTIME_LABELS[runtimeFilter.value] || runtimeFilter.value}`, () => {
                 runtimeFilter.value = '';
+                syncMoreFiltersBtn();
                 query.set('page', '1');
                 load({ push: true });
             });
@@ -527,6 +802,15 @@ export async function renderCatalogView(main, ctx) {
         if (tag.value.trim()) {
             addChip(`#${tag.value.trim()}`, () => {
                 tag.value = '';
+                syncMoreFiltersBtn();
+                query.set('page', '1');
+                load({ push: true });
+            });
+        }
+        if (savedOnly) {
+            addChip(t('Đã lưu', 'Saved'), () => {
+                savedOnly = false;
+                syncQuickDiffPills();
                 query.set('page', '1');
                 load({ push: true });
             });
@@ -582,40 +866,21 @@ export async function renderCatalogView(main, ctx) {
           });
     main.replaceChildren(
         el('div', { class: 'cn-catalog' }, [
-            el('div', { class: 'cn-catalog-bar' }, [
+            el('div', { class: 'cn-catalog-header' }, [
                 el('div', { class: 'cn-catalog-heading' }, [
-                    el('span', { class: 'cn-catalog-mark', 'aria-hidden': 'true' }, [icon('layers', { size: 24 })]),
-                    el('div', { class: 'cn-catalog-heading-copy' }, [
-                        // A10: the catalog landing title is a real h1 (class kept for styling/e2e).
-                        el('h1', { class: 'cn-side-title', text: t('Kho bài tập', 'Problem catalog') }),
-                        el('p', {
-                            class: 'cn-catalog-sub',
-                            text: t(
-                                'Luyện tập 4 trụ cột: Thuật toán, SQL, System Design & Design Patterns',
-                                'Practice 4 pillars: Algorithms, SQL, System Design & Design Patterns',
-                            ),
-                        }),
-                    ]),
+                    // A10: the catalog landing title is a real h1 (class kept for styling/e2e).
+                    el('h1', { class: 'cn-side-title', text: t('Kho bài tập', 'Problem catalog') }),
+                    headerSubtitle,
                 ]),
-                el('div', { class: 'cn-catalog-header-actions' }, [progressStrip, randomPickBtn]),
+                el('div', { class: 'cn-catalog-header-right' }, [
+                    dailyStrip,
+                    randomPickBtn,
+                ]),
             ]),
             content,
             signedOutHint,
         ]),
     );
-
-    function kpiCard(label, value, { suffix = '', iconName = 'grid', tone = '' } = {}) {
-        return el('div', { class: 'cn-kpi-card' }, [
-            el('div', { class: 'cn-kpi-copy' }, [
-                el('span', { text: label }),
-                el('div', { class: 'cn-kpi-value-row' }, [
-                    el('strong', { text: value }),
-                    suffix ? el('span', { class: 'cn-kpi-suffix', text: suffix }) : null,
-                ]),
-            ]),
-            el('span', { class: `cn-kpi-icon${tone ? ` is-${tone}` : ''}` }, [icon(iconName, { size: 17 })]),
-        ]);
-    }
 
     function renderKpis(items, totalCount, { complete = false } = {}) {
         const solvedCount = items.filter((p) => p.progress === 'solved').length;
@@ -625,38 +890,32 @@ export async function renderCatalogView(main, ctx) {
         );
         const sysCount = items.filter((p) => p.mode === 'system_design').length;
         const trackMeta = TRACKS.find((tr) => tr.id === activeTrack) || TRACKS[0];
-        kpiStrip.replaceChildren(
-            kpiCard(t('Số bài hiển thị', 'Visible problems'), String(totalCount), { iconName: 'grid' }),
-            kpiCard(
-                complete ? t('Đã giải', 'Solved') : t('Đã hoàn thành (trang)', 'Solved (page)'),
-                String(solvedCount),
-                {
-                    suffix: `/ ${items.length}`,
-                    iconName: 'checkCircle',
-                    tone: 'ok',
-                },
-            ),
-            kpiCard(t('Sao System Design', 'SysDesign stars'), String(starsEarned), {
+        lastSidebarKpis = [
+            { label: t('Số bài hiển thị', 'Visible problems'), value: String(totalCount) },
+            {
+                label: complete ? t('Đã giải', 'Solved') : t('Đã hoàn thành (trang)', 'Solved (page)'),
+                value: String(solvedCount),
+                suffix: `/ ${items.length}`,
+            },
+            {
+                label: t('Sao System Design', 'SysDesign stars'),
+                value: String(starsEarned),
                 suffix: sysCount ? `/ ${sysCount * 3}` : '★',
-                iconName: 'star',
-                tone: 'gold',
-            }),
-            kpiCard(t('Trụ cột đang chọn', 'Active track'), t(trackMeta.vi, trackMeta.en), {
-                iconName: 'layers',
-                tone: 'accent',
-            }),
-        );
+            },
+            { label: t('Trụ cột đang chọn', 'Active track'), value: t(trackMeta.vi, trackMeta.en) },
+        ];
+        sidebarWidget?.update(getSidebarProps());
     }
 
     function filterSnapshotItems(items) {
         return filterCatalogItems(items, {
             track: activeTrack,
             mode: mode.value,
-            difficulty: level.value,
+            difficulty: selectedDifficulty,
             progress: progress.value,
             runtime: runtimeFilter.value,
             tag: tag.value,
-        }).filter((p) => matchesQuery(p, q.value));
+        }).filter((p) => (!savedOnly || p.bookmarked) && matchesQuery(p, q.value));
     }
 
     function setSnapshotBookmark(problemId, value) {
@@ -700,6 +959,9 @@ export async function renderCatalogView(main, ctx) {
                 catalogSnapshot = all;
                 catalogSnapshotLoaded = true;
                 snapshotVersion = startVersion;
+                syncTrackCounts(all);
+                syncArenaMeta(all);
+                renderTopTags(all);
                 if (routeActive()) renderRecommendations();
                 if (lastData) {
                     const scope = filterSnapshotItems(all);
@@ -728,13 +990,15 @@ export async function renderCatalogView(main, ctx) {
             track: activeTrack,
             q: q.value,
             mode: mode.value,
-            difficulty: level.value,
+            difficulty: selectedDifficulty,
             progress: progress.value,
             runtime: runtimeFilter.value,
             tag: tag.value,
+            saved: savedOnly ? '1' : '',
         })) {
             value ? query.set(key, value) : query.delete(key);
         }
+        syncQuickDiffPills();
         // R5: user-initiated filter changes push a history entry; the initial load
         // only replaces. popstate re-renders via the phase-02 router.
         writeCatalogUrl(push);
@@ -755,12 +1019,13 @@ export async function renderCatalogView(main, ctx) {
                 filterCatalogItems(allItems, {
                     track: activeTrack,
                     mode: mode.value,
-                    difficulty: level.value,
+                    difficulty: selectedDifficulty,
                     progress: progress.value,
                     runtime: runtimeFilter.value,
                     tag: tag.value,
-                }).filter((p) => matchesQuery(p, qText)),
+                }).filter((p) => (!savedOnly || p.bookmarked) && matchesQuery(p, qText)),
             );
+            renderTopTags(allItems);
             const rawPage = query.get('page');
             const curPage = Math.max(1, Number(rawPage) || 1);
             const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
@@ -931,7 +1196,9 @@ export async function renderCatalogView(main, ctx) {
                 const bookmarkBtn = makeBookmarkButton();
                 const mobileBookmarkBtn = makeBookmarkButton('cn-row-bookmark-mobile');
                 paintBookmark(Boolean(p.bookmarked));
-                return el('tr', { 'data-problem-id': String(p.problemId), 'data-mode': p.mode }, [
+                const rowPillar = problemTrack(p.mode);
+                const hasSubMeta = subBadges.length > 0 || (Array.isArray(p.tags) && p.tags.length > 0);
+                return el('tr', { 'data-problem-id': String(p.problemId), 'data-mode': p.mode, 'data-pillar': rowPillar }, [
                     el('td', {}, [
                         el('span', {
                             class: `cn-progress-glyph is-${progKey}`,
@@ -941,19 +1208,35 @@ export async function renderCatalogView(main, ctx) {
                         }),
                     ]),
                     el('td', {}, [
-                        el('div', { class: 'cn-title-row' }, [
-                            el('a', {
-                                class: 'cn-problem-title',
-                                href: `${base}/problems/${p.problemId}`,
-                                text: `${p.problemId}. ${p.title}`,
-                            }),
-                            mobileBookmarkBtn,
-                            ...subBadges,
-                            rowTags,
+                        el('div', { class: 'cn-title-stack' }, [
+                            el('div', { class: 'cn-title-row' }, [
+                                el(
+                                    'a',
+                                    {
+                                        class: 'cn-problem-title',
+                                        href: `${base}/problems/${p.problemId}`,
+                                        onpointerenter: () => prefetchProblem(p.problemId),
+                                        onfocus: () => prefetchProblem(p.problemId),
+                                    },
+                                    [
+                                        el('span', { class: 'cn-problem-num', text: `${p.problemId}. ` }),
+                                        el('span', { class: 'cn-problem-name', text: displayProblemTitle(p.title) }),
+                                    ],
+                                ),
+                                mobileBookmarkBtn,
+                            ]),
+                            hasSubMeta
+                                ? el('div', { class: 'cn-title-sub' }, [...subBadges, rowTags])
+                                : null,
                         ]),
                     ]),
                     el('td', {}, [difficulty(p.difficulty)]),
-                    el('td', { class: 'cn-desktop-only', text: MODE_LABELS[p.mode] || p.mode }),
+                    el('td', { class: 'cn-desktop-only' }, [
+                        el('span', { class: 'cn-mode-cell', 'data-pillar': rowPillar }, [
+                            el('span', { class: 'cn-pillar-dot', 'aria-hidden': 'true' }),
+                            el('span', { text: MODE_LABELS[p.mode] || p.mode }),
+                        ]),
+                    ]),
                     el('td', { class: 'cn-desktop-only' }, [bookmarkBtn]),
                 ]);
             });
@@ -1015,32 +1298,31 @@ export async function renderCatalogView(main, ctx) {
         }
     }
 
-    // Pressing "/" focuses the catalog search from anywhere outside a text field
-    // (and never while another overlay owns the keyboard).
-    const onQuickSearch = (event) => {
-        if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
-        if (event.key !== '/' || !routeActive()) return;
-        const target = event.target;
-        if (
-            target instanceof Element &&
-            (target.closest('input, textarea, select, [contenteditable="true"]') || target.closest('.monaco-editor'))
-        ) {
-            return;
-        }
-        if (document.querySelector('.cn-overlay:not([hidden])')) return;
+    await load();
+
+    const onSearchSlash = (event) => {
+        if (event.defaultPrevented || event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
+        if (anyModalOpen() || isEditableTarget(event.target)) return;
         event.preventDefault();
         q.focus();
+        q.select();
     };
-    document.addEventListener('keydown', onQuickSearch);
-
-    await load();
+    document.addEventListener('keydown', onSearchSlash);
 
     // L1 dispose contract: the in-place router calls this before swapping views.
     return {
         dispose() {
             requestSeq++; // invalidate any in-flight load
             clearTimeout(searchTimer);
-            document.removeEventListener('keydown', onQuickSearch);
+            document.removeEventListener('keydown', onSearchSlash);
+            trackWidget?.dispose();
+            studyPlansWidget?.dispose();
+            quickWidget?.dispose();
+            sidebarWidget?.dispose();
+            trackWidget = null;
+            studyPlansWidget = null;
+            quickWidget = null;
+            sidebarWidget = null;
         },
     };
 }

@@ -150,23 +150,28 @@ try {
     }
 
     const shots = [];
+    async function ensureTheme(target) {
+        if ((await page.locator('#codenavi').getAttribute('data-theme')) !== target) {
+            await page.locator('#cn-theme').click();
+            await page.waitForTimeout(250); // settle the 150ms theme transition before probing contrast
+        }
+    }
     async function visit(id, name) {
         await page.setViewportSize({ width: 1440, height: 1000 });
         await page.goto(`${info.origin}/codenavi/problems/${id}`);
         await page.locator('h1').waitFor();
         await page.getByRole('tab', { name: /Kiến trúc|Architecture/ }).click();
         await page.locator('.cn-sd-workbench, .cn-ps-explorer').first().waitFor();
+        await ensureTheme('light');
         const light = await measure(`${name}-light`);
         await page.screenshot({ path: resolve(artifacts, `1440-${name}-stitch.png`), fullPage: true });
         await page.setViewportSize({ width: 390, height: 844 });
         const narrow = await measure(`${name}-390`);
         await page.screenshot({ path: resolve(artifacts, `390-${name}-stitch.png`), fullPage: true });
         await page.setViewportSize({ width: 1440, height: 1000 });
-        await page.locator('#cn-theme').click();
-        await page.waitForTimeout(250); // settle the 150ms theme transition before probing contrast
+        await ensureTheme('dark');
         const dark = await measure(`${name}-dark`);
         await page.screenshot({ path: resolve(artifacts, `1440-${name}-dark-stitch.png`), fullPage: true });
-        await page.locator('#cn-theme').click();
         shots.push(light, narrow, dark);
     }
 
@@ -176,8 +181,11 @@ try {
     await page.goto(`${info.origin}/codenavi/problems/1`);
     await page.locator('h1').waitFor();
     await page.locator('.cn-editor').waitFor();
+    await ensureTheme('light');
     const workspace = await measure('workspace-light');
     await page.screenshot({ path: resolve(artifacts, '1440-workspace-stitch.png'), fullPage: true });
+    await ensureTheme('dark');
+    await page.screenshot({ path: resolve(artifacts, '1440-workspace-dark-stitch.png'), fullPage: true });
     await page.setViewportSize({ width: 390, height: 844 });
     const workspaceNarrow = await measure('workspace-390');
     shots.push(workspace, workspaceNarrow);

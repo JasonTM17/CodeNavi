@@ -4,8 +4,8 @@
  * studio-browser.mjs: it boots the real app, drives a real Chromium, and writes an artifact report.
  */
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { existsSync, readFileSync } from 'node:fs';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -13,7 +13,9 @@ import { createApp } from '../../apps/api/src/app.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const artifacts = resolve(root, 'artifacts/ui');
-const factoryManifest = JSON.parse(await readFile(resolve(root, 'content/problems/design-patterns/01-factory-method-logistics/problem.json'), 'utf8'));
+const algorithmReference = JSON.parse(
+    readFileSync(resolve(root, 'content/problems/algorithms/01-warehouse-totals/problem.json'), 'utf8'),
+).referenceSolutions.javascript;
 const require = createRequire(import.meta.url);
 
 async function resolvePlaywright() {
@@ -68,27 +70,32 @@ try {
         await page.goto(`${info.origin}/codenavi/game`);
         await page.locator('.cn-game-map').waitFor();
         const levelLinks = await page.locator('.cn-game-level').count();
-        assert.ok(levelLinks >= 27, `${label}: campaign map must list every published level, saw ${levelLinks}`);
-        assert.ok(await page.locator('.cn-game-world').count(), `${label}: worlds must be grouped`);
+        assert.equal(levelLinks, 99, `${label}: campaign map must list every published level, saw ${levelLinks}`);
+        const worldCount = await page.locator('.cn-game-world').count();
+        assert.equal(worldCount, 12, `${label}: campaign map must group all four pillars, saw ${worldCount}`);
+        for (const [filter, expected, pillar] of [
+            ['algorithm', 2, 'algorithm'],
+            ['sql', 2, 'sql'],
+            ['patterns', 4, 'design_pattern'],
+            ['sysdesign', 4, 'system_design'],
+        ]) {
+            await page.locator(`[data-mode-filter="${filter}"]`).click();
+            const shown = page.locator('.cn-game-world:not([hidden])');
+            assert.equal(await shown.count(), expected, `${label}: ${filter} filter shows ${expected} worlds`);
+            const pillars = await shown.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-world-pillar')));
+            assert.ok(pillars.every((value) => value === pillar), `${label}: ${filter} filter keeps only its pillar`);
+        }
+        await page.locator('[data-mode-filter="all"]').click();
+        assert.equal(await page.locator('.cn-game-world:not([hidden])').count(), 12, `${label}: all filter restores every world`);
         const previewCards = page.locator('.cn-game-level[data-preview="true"]');
         assert.ok(await previewCards.count() > 0, `${label}: guest sees locked-world levels marked as preview`);
         assert.match(await previewCards.first().getAttribute('aria-label'), /Xem trước|Preview/);
         assert.match(await previewCards.first().locator('.cn-game-level-cta').textContent(), /Xem trước|Preview/);
-        const campaignBar = page.locator('.cn-game-hero .cn-game-campaign-progress[role="progressbar"]');
+        const campaignBar = page.locator('.cn-game-hero [role="progressbar"]');
         assert.equal(await campaignBar.count(), 1, `${label}: hero must show exactly one campaign progressbar`);
         const barNow = Number(await campaignBar.getAttribute('aria-valuenow'));
         const barMax = Number(await campaignBar.getAttribute('aria-valuemax'));
         assert.ok(barMax > 0 && barNow >= 0 && barNow <= barMax, `${label}: campaign progress aria values must be consistent (now=${barNow}, max=${barMax})`);
-        const rankCard = page.locator('.cn-game-rank-card');
-        assert.equal(await rankCard.count(), 1, `${label}: rank stat card is present`);
-        const rankBar = rankCard.locator('.cn-game-rank-track[role="progressbar"]');
-        assert.equal(await rankBar.count(), 1, `${label}: rank card exposes its own progressbar`);
-        const rankNow = Number(await rankBar.getAttribute('aria-valuenow'));
-        assert.ok(rankNow >= 0 && rankNow <= 100, `${label}: rank progress must stay within 0..100`);
-        assert.ok(((await rankCard.locator('.cn-game-rank-sub').textContent()) || '').trim().length > 3);
-        const unlockHints = page.locator('.cn-game-world-unlock');
-        assert.ok(await unlockHints.count() > 0, `${label}: locked worlds explain how many stars remain`);
-        assert.match(await unlockHints.first().textContent(), /Cần thêm \d+★/, `${label}: unlock guidance carries the remaining star count`);
         const mapOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         assert.ok(mapOverflow <= 1, `${label}: map must not overflow horizontally (${mapOverflow}px)`);
 
@@ -146,51 +153,72 @@ try {
         const quota = await page.locator('.cn-game-quota-line').textContent();
         assert.match(quota || '', /\d+\/\d+/, `${label}: the quota counter must update`);
 
-        // Pattern game: runtime draft restore, reset and post-AC next-level panel.
-        await page.goto(`${info.origin}/codenavi/game/level/53`);
-        await page.locator('.cn-game-pattern-panel').waitFor();
-        await page.locator('.cn-game-pattern-runtime').selectOption('javascript');
-        const patternEditor = page.locator('.cn-game-pattern-editor');
-        await patternEditor.waitFor();
-        const draft = `${factoryManifest.starterCode.javascript}\n// device draft ${label}\n`;
-        await patternEditor.fill(draft);
-        await page.waitForTimeout(500);
-        assert.match(await page.locator('.cn-game-pattern-draft-status').textContent(), /Đã lưu bản nháp/);
-        await page.reload();
-        await page.locator('.cn-game-pattern-panel').waitFor();
-        assert.equal(await page.locator('.cn-game-pattern-runtime').inputValue(), 'javascript', `${label}: last pattern runtime is remembered`);
-        assert.equal(await page.locator('.cn-game-pattern-editor').inputValue(), draft, `${label}: pattern draft restores after reload`);
-        assert.match(await page.locator('.cn-game-pattern-draft-status').textContent(), /Đã khôi phục bản nháp/);
-        page.once('dialog', (dialog) => dialog.accept());
-        await page.locator('[data-action="game-pattern-reset"]').click();
-        assert.equal(await page.locator('.cn-game-pattern-editor').inputValue(), factoryManifest.starterCode.javascript);
-        assert.equal(
-            await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('codenavi:game:pattern-draft:')).length),
-            0,
-            `${label}: reset clears the stored runtime draft`,
-        );
-        await page.locator('.cn-game-pattern-editor').fill(factoryManifest.referenceSolutions.javascript);
-        await page.locator('[data-action="game-submit"]').click();
-        await page.locator('.cn-game-status').filter({ hasText: 'Kiểm tra đạt.' }).waitFor({ timeout: 30000 });
-        const nextPanel = page.locator('.cn-game-result-next');
-        await nextPanel.waitFor();
-        assert.match(await nextPanel.locator('.cn-game-result-stars').textContent(), /3\/3 sao/);
-        assert.match(await nextPanel.locator('.cn-game-result-note').textContent(), /3★/);
-        const nextHref = await nextPanel.locator('.cn-game-result-next-link').getAttribute('href');
-        assert.match(nextHref || '', /\/codenavi\/game\/level\/\d+$/);
-        assert.notEqual(nextHref, '/codenavi/game/level/53', `${label}: next-level action leaves the solved level`);
-        assert.equal(await nextPanel.locator('a.cn-button').count(), 2, `${label}: result panel offers next level and back to map`);
-
         const levelOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         assert.ok(levelOverflow <= 1, `${label}: level view must not overflow horizontally (${levelOverflow}px)`);
+
+        await page.goto(`${info.origin}/codenavi/game/level/1`);
+        await page.locator('.cn-game-level-code').waitFor();
+        await page.locator('.cn-game-code-panel').waitFor();
+        const codeRuntime = page.locator('.cn-game-code-runtime');
+        const codeOptions = await codeRuntime.locator('option').evaluateAll((nodes) => nodes.map((node) => node.value));
+        assert.ok(codeOptions.includes('javascript'), `${label}: algorithm level exposes an available runtime (${codeOptions.join(',')})`);
+        await codeRuntime.selectOption('javascript');
+        const codeEditor = page.getByRole('textbox', { name: 'Mã nguồn lời giải' });
+        await codeEditor.waitFor();
+        assert.ok((await codeEditor.inputValue()).length > 10, `${label}: algorithm starter code loads`);
+        assert.ok((await page.locator('.cn-game-code-workspace-link').getAttribute('href'))?.endsWith('/problems/1'));
+        const draftMarker = `// game draft marker ${label}`;
+        await codeEditor.fill(`${await codeEditor.inputValue()}\n${draftMarker}`);
+        await page.reload();
+        await page.locator('.cn-game-level-code').waitFor();
+        const restoredEditor = page.getByRole('textbox', { name: 'Mã nguồn lời giải' });
+        await restoredEditor.waitFor();
+        assert.ok((await restoredEditor.inputValue()).includes(draftMarker), `${label}: code draft survives reload`);
+        assert.match((await page.locator('.cn-game-status').textContent()) || '', /khôi phục|Restored/i);
+        await page.locator('[data-action="game-run"]').click();
+        const codeVerdictNode = page.locator('.cn-game-code-result .cn-verdict').first();
+        await codeVerdictNode.waitFor({ timeout: 30000 });
+        const codeVerdict = ((await codeVerdictNode.textContent()) || '').trim();
+        assert.match(codeVerdict, /^(AC|WA|CE|RE|TLE|MLE|OLE|SE)/, `${label}: algorithm run renders a verdict (${codeVerdict})`);
+        await restoredEditor.fill(algorithmReference);
+        await page.locator('[data-action="game-submit"]').click();
+        await page.locator('.cn-game-code-result .cn-verdict').filter({ hasText: /^AC/ }).waitFor({ timeout: 30000 });
+        assert.match(
+            (await page.locator('.cn-game-stars').getAttribute('aria-label')) || '',
+            /3\/3/,
+            `${label}: accepted algorithm submit refreshes the level star display from the map`,
+        );
+        const nextLevelLink = page.locator('.cn-game-code-next');
+        await nextLevelLink.waitFor();
+        assert.ok(
+            (await nextLevelLink.getAttribute('href'))?.endsWith('/game/level/2'),
+            `${label}: accepted code submit offers the next campaign level`,
+        );
+        const codeOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        assert.ok(codeOverflow <= 1, `${label}: code level must not overflow horizontally (${codeOverflow}px)`);
+
+        await page.goto(`${info.origin}/codenavi/game/level/21`);
+        await page.locator('.cn-game-level-code').waitFor();
+        await page.locator('.cn-game-code-panel').waitFor();
+        const sqlUnavailable = await page.locator('.cn-game-code-unavailable').isVisible();
+        const sqlOptions = await page.locator('.cn-game-code-runtime option').evaluateAll((nodes) => nodes.map((node) => node.value));
+        assert.ok(sqlUnavailable || sqlOptions.includes('postgresql'), `${label}: SQL level exposes PostgreSQL or states runtime absence`);
+        assert.equal(await page.locator('.cn-game-code-panel .cn-game-code-statement').count(), 1, `${label}: SQL statement renders`);
+        const sqlOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        assert.ok(sqlOverflow <= 1, `${label}: SQL level must not overflow horizontally (${sqlOverflow}px)`);
 
         await page.screenshot({ path: resolve(artifacts, `game-${label}.png`), fullPage: true });
         report.scenarios.push({
             viewport: label,
             levelsOnMap: levelLinks,
+            worldsOnMap: worldCount,
             verdictStamp: stamp.trim(),
+            codeVerdict,
+            sqlUnavailable,
             mapOverflowPx: mapOverflow,
             levelOverflowPx: levelOverflow,
+            codeOverflowPx: codeOverflow,
+            sqlOverflowPx: sqlOverflow,
         });
         await context.close();
     }

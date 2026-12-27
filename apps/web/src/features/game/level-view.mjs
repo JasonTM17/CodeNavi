@@ -776,14 +776,16 @@ export async function renderGameLevelView(main, levelId, ctx) {
             class: 'cn-game-pattern-panel',
             'aria-labelledby': patternTitle.id,
         }, [
-            patternMeta,
-            patternTitle,
-            patternExplainer,
-            el('div', { class: 'cn-game-pattern-section' }, [statementHeading, statementBody]),
-            editorialNote,
-            el('div', { class: 'cn-game-pattern-section' }, [blueprintDetails]),
-            unavailable,
-            el('div', { class: 'cn-game-pattern-studio' }, [
+            el('div', { class: 'cn-game-arena-brief' }, [
+                patternMeta,
+                patternTitle,
+                patternExplainer,
+                el('div', { class: 'cn-game-pattern-section' }, [statementHeading, statementBody]),
+                editorialNote,
+                el('div', { class: 'cn-game-pattern-section' }, [blueprintDetails]),
+            ]),
+            el('div', { class: 'cn-game-arena-studio cn-game-pattern-studio' }, [
+                unavailable,
                 toolbar,
                 editorWrap,
                 resultHost,
@@ -966,11 +968,13 @@ export async function renderGameLevelView(main, levelId, ctx) {
             class: 'cn-game-pattern-panel cn-game-code-panel',
             'aria-labelledby': codeHeadingId,
         }, [
-            codeMeta,
-            el('div', { class: 'cn-game-code-head-row' }, [codeHeading, workspaceLink]),
-            el('div', { class: 'cn-game-pattern-section' }, [statementHeading, statementBody]),
-            codeUnavailable,
-            el('div', { class: 'cn-game-pattern-studio cn-game-code-studio' }, [
+            el('div', { class: 'cn-game-arena-brief' }, [
+                codeMeta,
+                el('div', { class: 'cn-game-code-head-row' }, [codeHeading, workspaceLink]),
+                el('div', { class: 'cn-game-pattern-section' }, [statementHeading, statementBody]),
+            ]),
+            el('div', { class: 'cn-game-arena-studio cn-game-pattern-studio cn-game-code-studio' }, [
+                codeUnavailable,
                 toolbar,
                 editorWrap,
                 resultHost,

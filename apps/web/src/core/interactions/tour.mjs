@@ -21,7 +21,7 @@ const GAP = 10;
 
 const STEPS = [
     {
-        selector: '.cn-catalog .cn-track-tabs',
+        selector: '.cn-catalog .cn-track-tabs-host',
         vi: 'Chọn một chủ đề luyện tập ở đây — mỗi track là một mảng kỹ năng riêng (Thuật toán, SQL, System Design, Design Pattern).',
         en: 'Pick a practice track here — each track is its own skill area (Algorithms, SQL, System Design, Design Patterns).',
     },
@@ -148,12 +148,19 @@ function position(anchor) {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const pad = rect.left + rect.width / 2;
-    const candidates = [
-        ['right', rect.right + GAP, rect.top + rect.height / 2 - bh / 2],
-        ['left', rect.left - GAP - bw, rect.top + rect.height / 2 - bh / 2],
-        ['bottom', pad - bw / 2, rect.bottom + GAP],
-        ['top', pad - bw / 2, rect.top - GAP - bh],
-    ];
+    const candidates = rect.width > vw * 0.45
+        ? [
+              ['bottom', pad - bw / 2, rect.bottom + GAP],
+              ['top', pad - bw / 2, rect.top - GAP - bh],
+              ['left', rect.left - GAP - bw, rect.top + rect.height / 2 - bh / 2],
+              ['right', rect.right + GAP, rect.top + rect.height / 2 - bh / 2],
+          ]
+        : [
+              ['right', rect.right + GAP, rect.top + rect.height / 2 - bh / 2],
+              ['left', rect.left - GAP - bw, rect.top + rect.height / 2 - bh / 2],
+              ['bottom', pad - bw / 2, rect.bottom + GAP],
+              ['top', pad - bw / 2, rect.top - GAP - bh],
+          ];
     const overlapsAnchor = (x, y) =>
         x < rect.right + 4 && x + bw > rect.left - 4 && y < rect.bottom + 4 && y + bh > rect.top - 4;
     let picked = null;

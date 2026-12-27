@@ -104,3 +104,13 @@ body {
         scroll-behavior: auto !important;
     }
 }
+.cn-app input::placeholder,
+.cn-app textarea::placeholder {
+    color: var(--muted);
+    opacity: 1;
+}
+.cn-app :is(.cn-button, .cn-select, .cn-input, .cn-track-tab, .cn-left-tab, .cn-console-tab):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+.cn-app .cn-button.primary:focus-visible { outline-color: var(--on-accent); }

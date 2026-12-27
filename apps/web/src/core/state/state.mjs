@@ -33,10 +33,10 @@ export function invalidateSession(session) {
 }
 
 export const TRACKS = Object.freeze([
-    { id: '', vi: 'Tất cả', en: 'All', count: 67 },
-    { id: 'algorithm', vi: 'Thuật toán', en: 'Algorithms', count: 20 },
-    { id: 'sql', vi: 'SQL Lab', en: 'SQL Lab', count: 20 },
-    { id: 'system_design', vi: 'System Design Crash Lab', en: 'System Design Crash Lab', count: 12 },
+    { id: '', vi: 'Tất cả', en: 'All', count: 99 },
+    { id: 'algorithm', vi: 'Thuật toán', en: 'Algorithms', count: 32 },
+    { id: 'sql', vi: 'SQL Lab', en: 'SQL Lab', count: 32 },
+    { id: 'system_design', vi: 'System Design Crash Lab', en: 'System Design Crash Lab', count: 20 },
     { id: 'design_pattern', vi: 'Design Pattern Studio', en: 'Design Pattern Studio', count: 15 },
 ]);
 

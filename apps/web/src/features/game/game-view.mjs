@@ -668,13 +668,13 @@ export async function renderGameMapView(main, ctx) {
                     ]),
                     el('p', { class: 'cn-game-worlds-lead', text: tg('game.worldsLead') }),
                 ]),
-                el('div', { class: 'cn-game-map-toolbar' }, [
-                    modeFilterBar,
-                    el('div', { class: 'cn-game-search' }, [
-                        icon('search', { size: 16 }),
-                        searchInput,
-                        searchClearBtn,
-                    ]),
+            ]),
+            el('div', { class: 'cn-game-map-toolbar' }, [
+                modeFilterBar,
+                el('div', { class: 'cn-game-search' }, [
+                    icon('search', { size: 16 }),
+                    searchInput,
+                    searchClearBtn,
                 ]),
             ]),
             el('div', { class: 'cn-game-worlds' }, worldEntries.map((entry) => entry.wNode)),

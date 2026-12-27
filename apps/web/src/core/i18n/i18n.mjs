@@ -34,6 +34,7 @@ export const t = (vi, en) => (currentLocale === 'en' ? en : vi);
 export const SHELL_STRINGS = Object.freeze({
     'shell.skip': ['Bỏ qua nội dung chính', 'Skip to main content'],
     'nav.practice': ['Luyện tập', 'Practice'],
+    'nav.game': ['Game', 'Game'],
     'nav.contests': ['Contest', 'Contests'],
     'nav.leaderboard': ['Xếp hạng', 'Leaderboard'],
     'nav.history': ['Bài nộp', 'Submissions'],
@@ -41,6 +42,7 @@ export const SHELL_STRINGS = Object.freeze({
     'shell.locale': ['Ngôn ngữ', 'Language'],
     'shell.skin': ['Kiểu giao diện', 'Interface skin'],
     'shell.theme': ['Đổi giao diện sáng tối', 'Toggle light/dark theme'],
+    'shell.searchHint': ['Tìm kiếm...', 'Search...'],
     'shell.account': ['Đăng nhập', 'Sign in'],
     'shell.loading': ['Đang tải CodeNavi…', 'Loading CodeNavi…'],
     'shell.footerTagline': [

@@ -1,11 +1,11 @@
-/* --- onboarding tour ------------------------------------------------------------ */
+/* --- onboarding tour (matte obsidian command popover) --------------------------- */
 .cn-tour-card {
     position: fixed;
     z-index: 55; /* below modal overlays (z 60) so the palette can cover it */
-    width: min(320px, 92vw);
-    background: var(--panel);
-    color: var(--text);
-    border: 1px solid var(--line);
+    width: min(332px, 92vw);
+    background: var(--surface-hero);
+    color: var(--surface-hero-ink);
+    border: 1px solid var(--surface-hero-line);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-3);
     padding: var(--space-4);
@@ -15,33 +15,33 @@
 .cn-tour-card::after {
     content: '';
     position: absolute;
-    width: 12px;
-    height: 12px;
-    background: var(--panel);
-    border: 1px solid var(--line);
+    width: 10px;
+    height: 10px;
+    background: var(--surface-hero);
+    border: 1px solid var(--surface-hero-line);
     transform: rotate(45deg);
 }
 .cn-tour-card[data-pos='right']::after {
-    left: -7px;
-    top: calc(50% - 6px);
+    left: -6px;
+    top: calc(50% - 5px);
     border-right: 0;
     border-bottom: 0;
 }
 .cn-tour-card[data-pos='left']::after {
-    right: -7px;
-    top: calc(50% - 6px);
+    right: -6px;
+    top: calc(50% - 5px);
     border-left: 0;
     border-top: 0;
 }
 .cn-tour-card[data-pos='bottom']::after {
-    top: -7px;
-    left: calc(50% - 6px);
+    top: -6px;
+    left: calc(50% - 5px);
     border-right: 0;
     border-top: 0;
 }
 .cn-tour-card[data-pos='top']::after {
-    bottom: -7px;
-    left: calc(50% - 6px);
+    bottom: -6px;
+    left: calc(50% - 5px);
     border-left: 0;
     border-bottom: 0;
 }
@@ -56,18 +56,22 @@
     margin-bottom: var(--space-2);
 }
 .cn-tour-head strong {
-    font-size: var(--text-2xl);
+    font-family: var(--font-display, inherit);
+    font-size: var(--text-lg);
     font-weight: var(--w-700);
+    color: var(--surface-hero-ink);
 }
 .cn-tour-progress {
-    font-size: var(--text-sm);
-    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--surface-hero-muted);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
 .cn-tour-desc {
     margin: 0 0 var(--space-3);
-    font-size: var(--text-lg);
+    font-size: var(--text-md);
+    color: var(--surface-hero-muted);
     line-height: 1.55;
 }
 .cn-tour-actions {
@@ -76,94 +80,72 @@
     gap: var(--space-2);
 }
 .cn-tour-btn {
-    border: 1px solid var(--line);
-    background: var(--panel);
-    color: var(--text);
-    border-radius: var(--radius-pill);
-    padding: var(--space-1) var(--space-3);
-    font-size: var(--text-md);
+    border: 1px solid var(--surface-hero-line);
+    background: transparent;
+    color: var(--surface-hero-muted);
+    border-radius: var(--radius-sm);
+    padding: 6px var(--space-3);
+    font-size: var(--text-sm);
     font-weight: var(--w-600);
     cursor: pointer;
-}
-.cn-tour-btn.primary {
-    background: linear-gradient(135deg, var(--accent), var(--accent-2));
-    border-color: transparent;
-    color: var(--on-accent);
+    transition:
+        color var(--dur-1) var(--ease-out),
+        background var(--dur-1) var(--ease-out),
+        border-color var(--dur-1) var(--ease-out);
 }
 .cn-tour-btn:hover {
-    box-shadow: var(--shadow-lift);
+    color: var(--surface-hero-ink);
+    background: var(--surface-hero-elev);
+}
+.cn-tour-btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+}
+.cn-tour-btn.primary:hover {
+    background: color-mix(in srgb, var(--accent) 88%, var(--surface-hero-ink));
+    border-color: color-mix(in srgb, var(--accent) 88%, var(--surface-hero-ink));
+    color: var(--on-accent);
 }
 .cn-tour-highlight {
-    outline: 3px solid var(--accent);
-    outline-offset: 3px;
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
     border-radius: var(--radius-sm);
 }
-/* ==========================================================================
-   Aurora visual refresh: onboarding tour card
-   ========================================================================== */
 
+/* Round 20 — Tour card polish with AA primary action in both themes */
 .cn-tour-card {
-    width: min(340px, 92vw);
-    padding: var(--space-5);
-    border: 1px solid color-mix(in srgb, var(--accent) 36%, var(--line));
+    background: var(--panel);
+    border-color: color-mix(in srgb, var(--line-strong) 45%, var(--line));
     border-radius: var(--radius-xl);
-    background:
-        radial-gradient(280px 110px at 100% -20%, color-mix(in srgb, var(--accent) 16%, var(--panel)), var(--panel) 70),
-        var(--panel);
     box-shadow: var(--shadow-3);
 }
 .cn-tour-card::after {
     background: var(--panel);
-    border-color: color-mix(in srgb, var(--accent) 36%, var(--line));
-}
-.cn-tour-head strong {
-    font-size: var(--text-xl);
-    font-weight: var(--w-750);
-    letter-spacing: -0.2px;
+    border-color: color-mix(in srgb, var(--line-strong) 45%, var(--line));
 }
 .cn-tour-progress {
-    display: inline-flex;
-    align-items: center;
-    padding: 2px 9px;
-    border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
-    border-radius: var(--radius-pill);
-    background: var(--soft);
+    padding: 2px var(--space-2);
+    border-radius: var(--radius-xs);
+    background: var(--code);
+    border: 1px solid var(--line);
     color: var(--accent-ink);
-    font-size: var(--text-xs);
-    font-weight: var(--w-750);
-}
-.cn-tour-desc {
-    color: color-mix(in srgb, var(--text) 88%, var(--muted));
-    font-size: var(--text-md);
-    line-height: 1.6;
-}
-.cn-tour-actions {
-    gap: var(--space-2);
-    margin-top: var(--space-4);
+    font-weight: var(--w-600);
 }
 .cn-tour-btn {
-    height: 36px;
-    padding: 0 var(--space-4);
-    border-radius: var(--radius-pill);
-    border-color: var(--line);
-    font-weight: var(--w-650);
-    transition:
-        border-color var(--dur-1) var(--ease-out),
-        background var(--dur-1) var(--ease-out),
-        box-shadow var(--dur-1) var(--ease-out),
-        transform var(--dur-1) var(--ease-out);
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }
-.cn-tour-btn:hover {
-    transform: translateY(-1px);
-    border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+.cn-tour-btn.primary,
+.cn-tour-btn.primary:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
 }
-.cn-tour-btn.primary {
-    background: linear-gradient(135deg, var(--accent), var(--accent-2));
-    box-shadow: 0 10px 20px -12px color-mix(in srgb, var(--accent) 78%, transparent);
-}
-.cn-tour-highlight {
-    outline: 3px solid color-mix(in srgb, var(--accent) 80%, transparent);
-    outline-offset: 4px;
-    border-radius: var(--radius-md);
-    box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 12%, transparent);
+html[data-skin='sketch'] .cn-tour-card,
+html[data-skin='sketch'] .cn-tour-btn {
+    border-style: dashed;
+    border-radius: 3px;
 }

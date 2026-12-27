@@ -1,10 +1,10 @@
 import { el, empty, showTable, button, formatDateTime, skeleton } from '../../core/ui/dom.mjs';
-import { icon } from '../../core/ui/icons.mjs';
 
-import { t, errorMessage } from '../../core/i18n/i18n.mjs';
+import { t, getLocale, errorMessage } from '../../core/i18n/i18n.mjs';
 
 import { api, base, clientState } from '../../core/http/api.mjs';
 import { renderProfileStrip } from '../../components/profile-strip.mjs';
+import { mountAntdWidget } from '../../components/antd-bridge.mjs';
 
 export async function renderLeaderboardView(main, ctx) {
     const routeActive = () => !ctx || typeof ctx.isCurrent !== 'function' || ctx.isCurrent();
@@ -15,21 +15,19 @@ export async function renderLeaderboardView(main, ctx) {
     let activeController = null;
     let disposed = false;
     let stripHandle = null;
+    let podiumHandle = null;
     const live = () => !disposed && routeActive();
 
     const section = el('section', { class: 'cn-leaderboard-section' }, [
-        el('header', { class: 'cn-page-hero' }, [
-            el('span', { class: 'cn-page-hero-icon', 'aria-hidden': 'true' }, [icon('star', { size: 24 })]),
-            el('div', { class: 'cn-page-hero-copy' }, [
-                el('h1', { text: t('Bảng xếp hạng luyện tập', 'Practice leaderboard') }),
-                el('p', {
-                    class: 'cn-page-hero-sub',
-                    text: t(
-                        'Xếp hạng từ các bài nộp công khai đã hoàn tất.',
-                        'Ranked from finished public submissions.',
-                    ),
-                }),
-            ]),
+        el('div', { class: 'cn-page-head' }, [
+            el('h1', { text: t('Bảng xếp hạng luyện tập', 'Practice leaderboard') }),
+            el('p', {
+                class: 'cn-page-sub',
+                text: t(
+                    'Xếp hạng theo số bài AC, tỉ lệ chấp nhận và hoạt động gần nhất trên toàn hệ thống.',
+                    'Ranked by accepted problems, AC rate, and latest verified activity.',
+                ),
+            }),
         ]),
     ]);
     const stripHost = el('div', { class: 'cn-profile-strip-host' });
@@ -72,14 +70,12 @@ export async function renderLeaderboardView(main, ctx) {
                 empty(
                     t('Chưa có dữ liệu xếp hạng', 'No ranking data yet'),
                     t('Hãy nộp một lời giải AC cho bài public để xuất hiện tại đây.', 'Submit an accepted solution to a public problem to appear here.'),
-                ),
-                el('p', { class: 'cn-empty-actions' }, [
                     el('a', {
                         class: 'cn-button primary',
                         href: base,
                         text: t('Luyện tập ngay', 'Start practicing'),
                     }),
-                ]),
+                ),
             );
             return;
         }
@@ -88,34 +84,24 @@ export async function renderLeaderboardView(main, ctx) {
         const displayName = (row) => row.displayName || `User #${row.uid}`;
         const acceptanceRate = (row) => Math.max(0, Math.min(100, Number(row.acceptanceRate) || 0));
         const topThree = items.slice(0, 3);
-        const podiumClass = topThree.length === 1 ? ' is-single' : topThree.length === 2 ? ' is-pair' : '';
-        const podium = el(
-            'ol',
-            {
-                class: `cn-leader-podium${podiumClass}`,
-                'aria-hidden': 'true',
-            },
-            topThree.map((row, index) =>
-                el('li', {
-                    class: `cn-podium-card is-rank-${index + 1}${Number(row.uid) === myUid ? ' is-me' : ''}`,
-                }, [
-                    el('span', { class: 'cn-podium-rank', text: `#${row.rank}` }),
-                    el('span', {
-                        class: 'cn-avatar',
-                        text: displayName(row).trim().slice(0, 1).toUpperCase(),
-                        'aria-hidden': 'true',
-                    }),
-                    el('strong', { class: 'cn-podium-name', text: displayName(row) }),
-                    el('span', {
-                        class: 'cn-podium-meta',
-                        text: t(
-                            `${row.solved} bài · ${acceptanceRate(row)}% AC`,
-                            `${row.solved} solved · ${acceptanceRate(row)}% AC`,
-                        ),
-                    }),
-                ]),
-            ),
-        );
+        const podiumHost = el('div', { class: 'cn-leader-podium-host' });
+        podiumHandle?.dispose();
+        podiumHandle = mountAntdWidget(podiumHost, 'LeaderboardPodiumWidget', {
+            locale: getLocale(),
+            entries: topThree.map((row) => ({
+                uid: Number(row.uid),
+                rank: Number(row.rank),
+                displayName: displayName(row),
+                initial: displayName(row).trim().slice(0, 1).toUpperCase(),
+                solved: Number(row.solved) || 0,
+                acceptanceRate: acceptanceRate(row),
+                meta: t(
+                    `${row.solved} bài · ${acceptanceRate(row)}% AC`,
+                    `${row.solved} solved · ${acceptanceRate(row)}% AC`,
+                ),
+                isMe: Number(row.uid) === myUid,
+            })),
+        });
         const rows = items.map((row) => {
             const isMe = Number(row.uid) === myUid;
             const rate = acceptanceRate(row);
@@ -168,7 +154,7 @@ export async function renderLeaderboardView(main, ctx) {
             })
             : null;
         content.replaceChildren(
-            podium,
+            podiumHost,
             showTable(
                 [
                     '#',
@@ -202,6 +188,8 @@ export async function renderLeaderboardView(main, ctx) {
             activeController?.abort();
             stripHandle?.dispose();
             stripHandle = null;
+            podiumHandle?.dispose();
+            podiumHandle = null;
         },
     };
 }

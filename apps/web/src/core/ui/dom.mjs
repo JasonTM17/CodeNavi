@@ -43,11 +43,14 @@ export function el(tag, props = {}, children = []) {
     return n;
 }
 
-export function svgEl(tag, attrs = {}) {
+export function svgEl(tag, attrs = {}, children = []) {
     const n = document.createElementNS(SVG_NS, tag);
     for (const [k, v] of Object.entries(attrs)) {
-        n.setAttribute(k, String(v));
+        if (k === 'text') n.textContent = String(v);
+        else n.setAttribute(k, String(v));
     }
+    const list = Array.isArray(children) ? children : [children];
+    if (list.length) n.append(...list.filter(Boolean));
     return n;
 }
 
@@ -73,10 +76,14 @@ export function select(options, value, label) {
     );
 }
 
-export function empty(title, description) {
+export function empty(title, description, action = null) {
+    const actions = action
+        ? el('div', { class: 'cn-empty-actions' }, Array.isArray(action) ? action : [action])
+        : null;
     return el('div', { class: 'cn-empty' }, [
         el('h2', { text: title }),
         el('p', { text: description }),
+        actions,
     ]);
 }
 

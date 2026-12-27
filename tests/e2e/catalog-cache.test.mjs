@@ -13,8 +13,15 @@ globalThis.location = {
 };
 
 const { setSession } = await import('../../apps/web/src/core/state/state.mjs');
-const { fetchAllProblems, invalidateCatalog, getCatalogVersion, updateCatalogItem, CATALOG_TTL_MS } =
-    await import('../../apps/web/src/core/http/catalog-cache.mjs');
+const {
+    fetchAllProblems,
+    fetchProblemCached,
+    invalidateCatalog,
+    invalidateProblem,
+    getCatalogVersion,
+    updateCatalogItem,
+    CATALOG_TTL_MS,
+} = await import('../../apps/web/src/core/http/catalog-cache.mjs');
 
 function jsonResponse(data, status = 200) {
     return new Response(JSON.stringify(data), {
@@ -110,4 +117,29 @@ test('a failed page rejects and is never cached as a truncated catalog', async (
     const all = await fetchAllProblems();
     assert.equal(all.length, 45, 'cache was cleared after failure so retry refetches completely');
     assert.equal(calls.length, 3);
+});
+
+test('fetchProblemCached dedupes reads, honors invalidation, and bounds LRU size', async () => {
+    setSession({ domainId: 'd1', user: { id: 9 } });
+    invalidateCatalog();
+    const seen = [];
+    globalThis.fetch = async (url) => {
+        seen.push(String(url));
+        const match = /\/problems\/(\d+)/.exec(String(url));
+        const pid = match ? Number(match[1]) : 0;
+        return jsonResponse({ problemId: pid, title: `P${pid}`, bookmarked: false });
+    };
+    const [p1a, p1b] = await Promise.all([fetchProblemCached(1), fetchProblemCached(1)]);
+    assert.equal(p1a.problemId, 1);
+    assert.equal(p1a, p1b);
+    assert.equal(seen.length, 1);
+
+    invalidateProblem(1);
+    await fetchProblemCached(1);
+    assert.equal(seen.length, 2, 'invalidateProblem clears only the targeted entry');
+
+    for (let pid = 2; pid <= 30; pid += 1) await fetchProblemCached(pid);
+    const beforeEvictCheck = seen.length;
+    await fetchProblemCached(1);
+    assert.equal(seen.length, beforeEvictCheck + 1, 'LRU evicted oldest entry after exceeding cap');
 });

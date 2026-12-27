@@ -127,7 +127,10 @@ export function computeEngagement(
     now = new Date(),
 ) {
     const subs = Array.isArray(submissions) ? submissions : [];
-    const ac = subs.filter((r) => r && r.verdict === 'AC');
+    // Only a graded Submit is a solve candidate. A graded Run may carry "AC"
+    // on the server, and a future non-submit purpose must not be counted either
+    // (plan F2 excludes Run, cancel, system error and duplicate attempts).
+    const ac = subs.filter((r) => r && r.purpose === 'submit' && r.verdict === 'AC');
     const acPids = new Set(ac.map((r) => r.problemId).filter(Number.isSafeInteger));
 
     const row = Number.isSafeInteger(uid)
@@ -204,5 +207,83 @@ export function computeEngagement(
             hint: def.hint(),
             earned: !!def.earned(stats),
         })),
+    };
+}
+
+/**
+ * Deterministic daily challenge selection in Asia/Ho_Chi_Minh timezone.
+ * Uses FNV-1a 32-bit hash of YYYY-MM-DD modulo the sorted valid catalog size,
+ * so every visitor sees the same real problem on a given local day.
+ */
+export function pickDailyChallenge(items, now = new Date()) {
+    const valid = (Array.isArray(items) ? items : [])
+        .filter((item) => item && Number.isFinite(Number(item.problemId)))
+        .slice()
+        .sort((a, b) => Number(a.problemId) - Number(b.problemId));
+    if (!valid.length) return null;
+    const dateKey = dayKeyOf(now) || '1970-01-01';
+    let hash = 2166136261;
+    for (let i = 0; i < dateKey.length; i += 1) {
+        hash ^= dateKey.charCodeAt(i);
+        hash = Math.imul(hash, 16777619) >>> 0;
+    }
+    const problem = valid[hash % valid.length];
+    return { dateKey, problem };
+}
+
+function heatmapLevelForCount(count) {
+    if (!count || count <= 0) return 0;
+    if (count === 1) return 1;
+    if (count <= 3) return 2;
+    if (count <= 6) return 3;
+    return 4;
+}
+
+/**
+ * Pure GitHub/LeetCode-style activity heatmap grid over real submission records.
+ * Returns `days` entries (default 84 = 12 weeks x 7 days) ending today in
+ * Asia/Ho_Chi_Minh, plus real totals and streak metadata.
+ */
+export function buildActivityHeatmap(submissions, days = 84, now = new Date()) {
+    const safeDays = Math.max(7, Math.min(366, Math.floor(Number(days) || 84)));
+    const subs = Array.isArray(submissions) ? submissions : [];
+    const buckets = new Map();
+    let totalSubmissions = 0;
+    for (const record of subs) {
+        const key = dayKeyOf(record?.createdAt);
+        if (!key) continue;
+        const entry = buckets.get(key) || { count: 0, accepted: 0 };
+        entry.count += 1;
+        if (record?.verdict === 'AC') entry.accepted += 1;
+        buckets.set(key, entry);
+        totalSubmissions += 1;
+    }
+
+    const todayKey = dayKeyOf(now) || '1970-01-01';
+    const todayOrd = dayOrdinal(todayKey);
+    const cells = [];
+    for (let offset = safeDays - 1; offset >= 0; offset -= 1) {
+        const ord = todayOrd - offset;
+        const utcDate = new Date(ord * DAY_MS);
+        const y = utcDate.getUTCFullYear();
+        const m = String(utcDate.getUTCMonth() + 1).padStart(2, '0');
+        const d = String(utcDate.getUTCDate()).padStart(2, '0');
+        const dateKey = `${y}-${m}-${d}`;
+        const bucket = buckets.get(dateKey) || { count: 0, accepted: 0 };
+        cells.push({
+            dateKey,
+            count: bucket.count,
+            accepted: bucket.accepted,
+            level: heatmapLevelForCount(bucket.count),
+            isToday: offset === 0,
+            weekday: utcDate.getUTCDay(),
+        });
+    }
+
+    return {
+        cells,
+        totalSubmissions,
+        activeDays: buckets.size,
+        streak: computeStreak(subs, now),
     };
 }

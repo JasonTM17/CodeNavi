@@ -126,22 +126,22 @@ try {
 
     const desktop = await open(1440, 1000);
     await desktop.goto(`${info.origin}/codenavi`);
-    await desktop.locator('.cn-kpi-card strong').filter({ hasText: /^67$/ }).waitFor();
+    await desktop.locator('.cn-kpi-card strong').filter({ hasText: /^99$/ }).waitFor();
     await desktop.locator('.cn-track-tab.active').waitFor();
     await desktop.locator('.cn-table tbody tr').first().waitFor();
-    const catalog = await sample(desktop);
-    await desktop.screenshot({ path: resolve(artifacts, '1440-catalog-stitch.png'), fullPage: true });
-
-    // Wave-4 (phase 09-B): the same probes in the dark theme (AA both themes).
-    await desktop.locator('#cn-theme').click();
+    // Dark-first Obsidian Arena default on clean visit.
     assert.equal(await desktop.locator('#codenavi').getAttribute('data-theme'), 'dark');
-    // .cn-track-tab animates color/background for 150ms after a theme toggle; sampling
-    // immediately races the transition and measures interpolated colors (flaky 2.98:1
-    // on clean HEAD too). Settle first — same 250ms convention as pages-contrast.mjs.
     await desktop.waitForTimeout(250);
     const catalogDark = await sample(desktop);
     await desktop.screenshot({ path: resolve(artifacts, '1440-catalog-dark-stitch.png'), fullPage: true });
+
+    // Wave-4 (phase 09-B): the same probes in the light theme (AA both themes).
     await desktop.locator('#cn-theme').click();
+    assert.equal(await desktop.locator('#codenavi').getAttribute('data-theme'), 'light');
+    // .cn-track-tab animates color/background for 150ms after a theme toggle; settle first.
+    await desktop.waitForTimeout(250);
+    const catalog = await sample(desktop);
+    await desktop.screenshot({ path: resolve(artifacts, '1440-catalog-stitch.png'), fullPage: true });
 
     const narrow = await open(390, 844);
     await narrow.goto(`${info.origin}/codenavi`);
@@ -168,13 +168,16 @@ try {
 
     await desktop.locator('.cn-problem-title').first().click();
     await desktop.locator('.cn-editor, .cn-monaco, .cn-sd-canvas, .cn-ps-studio').first().waitFor();
+    if ((await desktop.locator('#codenavi').getAttribute('data-theme')) !== 'light') {
+        await desktop.locator('#cn-theme').click();
+        await desktop.waitForTimeout(250);
+    }
     const workspace = await sample(desktop);
     await desktop.screenshot({ path: resolve(artifacts, '1440-workspace-stitch.png'), fullPage: true });
     await desktop.locator('#cn-theme').click();
     await desktop.waitForTimeout(250); // settle the 150ms theme transition before probing contrast
     const workspaceDark = await sample(desktop);
     await desktop.screenshot({ path: resolve(artifacts, '1440-workspace-dark-stitch.png'), fullPage: true });
-    await desktop.locator('#cn-theme').click();
 
     const failures = [];
     for (const shot of [

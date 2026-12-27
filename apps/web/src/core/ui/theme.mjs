@@ -7,11 +7,11 @@ export function normalizeTheme(value) {
 }
 
 /**
- * Valid stored dark/light wins; otherwise prefers-color-scheme is consulted.
- * Storage and matchMedia are injected ports so blocked privacy modes and Node
- * tests fail soft.
+ * Valid stored dark/light wins; otherwise defaults to the Dark-first Obsidian
+ * Arena theme. Storage is injected so blocked privacy modes and Node tests fail
+ * soft.
  */
-export function resolveTheme({ storageLike, matchMediaLike } = {}) {
+export function resolveTheme({ storageLike } = {}) {
     let stored = null;
     try {
         const store = storageLike ?? globalThis.localStorage;
@@ -22,19 +22,11 @@ export function resolveTheme({ storageLike, matchMediaLike } = {}) {
     const normalized = normalizeTheme(stored);
     if (normalized) return normalized;
 
-    try {
-        const media =
-            matchMediaLike ??
-            (typeof globalThis.matchMedia === 'function' ? globalThis.matchMedia : null);
-        if (media && media('(prefers-color-scheme: dark)')?.matches) return 'dark';
-    } catch {
-        // matchMedia unavailable or blocked: fall through to light.
-    }
-    return 'light';
+    return 'dark';
 }
 
 export function applyTheme(value, { app, root, monaco, document: doc } = {}) {
-    const theme = normalizeTheme(value) ?? 'light';
+    const theme = normalizeTheme(value) ?? 'dark';
     const docRef = doc ?? root?.ownerDocument ?? (typeof document !== 'undefined' ? document : null);
     const html = root ?? docRef?.documentElement ?? null;
     const shell = app ?? docRef?.querySelector?.('#codenavi') ?? null;

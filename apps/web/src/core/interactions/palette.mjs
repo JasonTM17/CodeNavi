@@ -80,7 +80,7 @@ function buildStaticCommands({ navigate, toggleTheme }) {
     const cmds = [];
     const navs = [
         ['', t('Luyện tập — kho bài tập', 'Practice — problem catalog'), 'practice catalog problems kho bài'],
-        ['game', t('Chiến dịch System Design (Game)', 'System Design campaign (Game)'), 'game campaign map bản đồ chiến dịch'],
+        ['game', t('Chiến dịch Game', 'Game campaign'), 'game campaign map bản đồ chiến dịch'],
         ['contests', t('Contest', 'Contests'), 'contest cuộc thi'],
         ['leaderboard', t('Xếp hạng', 'Leaderboard'), 'leaderboard rank bảng xếp hạng'],
         ['history', t('Bài nộp', 'Submissions'), 'history submissions lịch sử bài nộp'],
@@ -233,13 +233,6 @@ function buildRecentCommands(navigate) {
 
 // --- rendering ----------------------------------------------------------------
 
-const KIND_LABELS = () => ({
-    problem: t('Bài tập', 'Problem'),
-    nav: t('Điều hướng', 'Go to'),
-    action: t('Hành động', 'Action'),
-    ws: t('Workspace', 'Workspace'),
-});
-
 function rankedEntries(pool, term) {
     return pool
         .map((cmd) => {
@@ -327,8 +320,15 @@ function labelNode(cmd, labelIndices) {
     return node;
 }
 
+function kindIconNode(kind) {
+    if (kind === 'action') return icon('sliders', { size: 15 });
+    if (kind === 'problem') return icon('list', { size: 15 });
+    if (kind === 'nav') return icon('layers', { size: 15 });
+    if (kind === 'ws') return icon('grid', { size: 15 });
+    return icon('search', { size: 15 });
+}
+
 function itemNode(cmd, index, labelIndices) {
-    const kindLabels = KIND_LABELS();
     const hintText = cmd.recent
         ? [cmd.hint, t('Gần đây', 'Recent')].filter(Boolean).join(' · ')
         : cmd.hint;
@@ -348,7 +348,7 @@ function itemNode(cmd, index, labelIndices) {
             },
         },
         [
-            el('span', { class: `cn-palette-kind cn-palette-kind-${cmd.kind}`, text: kindLabels[cmd.kind] || cmd.kind }),
+            el('span', { class: `cn-palette-kind cn-palette-kind-${cmd.kind}`, 'aria-hidden': 'true' }, [kindIconNode(cmd.kind)]),
             labelNode(cmd, labelIndices),
             hintText ? el('span', { class: 'cn-palette-hint', text: hintText }) : null,
             cmd.keys?.length

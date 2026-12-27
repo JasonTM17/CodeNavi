@@ -140,3 +140,21 @@
         flex: 1 1 auto;
     }
 }
+
+/* Round 20 — Guided hint coaching polish on game surfaces */
+.cn-game .cn-game-hint {
+    border-color: var(--game-line);
+    border-radius: var(--game-card-radius);
+    background: var(--game-surface);
+}
+.cn-game .cn-game-hint-tier {
+    border-radius: var(--control-radius);
+}
+.cn-game .cn-game-hint-tier:hover:not(:disabled) {
+    border-color: var(--game-mint-edge);
+    background: var(--game-hover);
+}
+html[data-skin='sketch'] .cn-game .cn-game-hint {
+    border-style: dashed;
+    border-radius: var(--game-card-radius);
+}

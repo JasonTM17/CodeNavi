@@ -1,6 +1,78 @@
-@media (max-width: 1060px) {
-    .cn-sd-main-grid {
+@media (max-width: 1220px) {
+    .cn-sd-studio-grid,
+    .cn-sd-workbench.is-game-layout .cn-sd-studio-grid {
+        grid-template-columns: 214px minmax(0, 1fr) 232px;
+        gap: var(--space-2);
+    }
+    .cn-sd-comp-btn {
+        padding: 6px 7px;
+    }
+    .cn-sd-stage-topbar.is-compact .cn-sd-toolbar {
+        gap: 3px;
+        padding: 3px 5px;
+    }
+    .cn-sd-stage-topbar.is-compact .cn-sd-tool-btn {
+        padding: 3px 6px;
+        font-size: 11px;
+    }
+    .cn-sd-stage-topbar.is-compact .cn-sd-wire-select {
+        min-height: 26px;
+        max-width: 110px;
+        font-size: 11px;
+        padding: 2px 18px 2px 6px;
+    }
+    .cn-sd-stage-topbar.is-compact .cn-button.small {
+        padding: 3px 6px;
+        font-size: 11px;
+    }
+    .cn-sd-node {
+        padding: 5px 7px;
+    }
+    .cn-sd-node[data-node-shape='cylinder'] {
+        padding: 16px 7px 5px;
+    }
+    .cn-sd-node-row {
+        gap: 4px;
+    }
+    .cn-sd-node-badge {
+        display: none;
+    }
+    .cn-sd-node-title {
+        font-size: 11px;
+    }
+    .cn-sd-node-meta {
+        font-size: 9px;
+    }
+    .cn-sd-node-tier {
+        display: none;
+    }
+}
+@media (max-width: 920px) {
+    .cn-sd-main-grid,
+    .cn-sd-studio-grid,
+    .cn-sd-workbench.is-game-layout .cn-sd-studio-grid,
+    .cn-workspace .cn-sd-studio-grid {
         grid-template-columns: 1fr;
+    }
+    .cn-sd-left-rail .cn-sd-palette,
+    .cn-sd-workbench.is-game-layout .cn-sd-inspector {
+        max-height: none;
+    }
+    .cn-sd-palette-group {
+        flex-direction: row;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+    .cn-sd-palette-label {
+        min-width: 96px;
+    }
+    .cn-sd-palette-items,
+    .cn-sd-palette-locked-list {
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+    .cn-sd-comp-btn {
+        width: auto;
     }
 }
 @media (max-width: 740px) {

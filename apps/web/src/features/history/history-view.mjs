@@ -1,8 +1,8 @@
 import { el, button, pre, empty, showTable, notice, toast, formatDateTime, verdictBadge, pagination, runOutputBlock, skeleton, uid } from '../../core/ui/dom.mjs';
-import { icon } from '../../core/ui/icons.mjs';
-import { t, RUNTIME_LABELS, errorMessage } from '../../core/i18n/i18n.mjs';
+import { t, getLocale, RUNTIME_LABELS, errorMessage } from '../../core/i18n/i18n.mjs';
 import { api, base, guardedApi, freshSession, clientState } from '../../core/http/api.mjs';
 import { renderProfileStrip } from '../../components/profile-strip.mjs';
+import { mountAntdWidget } from '../../components/antd-bridge.mjs';
 
 // Read-only Monaco in the detail drawer uses the same host-injected lazy loader
 // pattern as the workspace (replicated locally to avoid cross-worker coupling).
@@ -88,27 +88,34 @@ export async function renderHistoryView(main, ctx) {
 
     const root = el('section', { class: 'cn-history-section' });
     const toolbar = el('div', { class: 'cn-filters' });
+    const verdictFilterBar = el('div', { class: 'cn-history-filters' });
     const listHost = el('div');
     const detail = el('div', { class: 'cn-history-detail' });
-    const pageHero = () =>
-        el('header', { class: 'cn-page-hero' }, [
-            el('span', { class: 'cn-page-hero-icon', 'aria-hidden': 'true' }, [icon('history', { size: 24 })]),
-            el('div', { class: 'cn-page-hero-copy' }, [
-                el('h1', { text: t('Lịch sử bài nộp', 'Submission history') }),
-                el('p', {
-                    class: 'cn-page-hero-sub',
-                    text: t(
-                        'Lịch sử chạy thử, nộp bài và so sánh mã nguồn.',
-                        'Your runs, submissions and source comparisons.',
-                    ),
-                }),
-            ]),
-        ]);
-    root.append(pageHero(), toolbar, listHost, detail);
+    root.append(
+        el('div', { class: 'cn-page-head' }, [
+            el('h1', { text: t('Lịch sử bài nộp', 'Submission history') }),
+            el('p', {
+                class: 'cn-page-sub',
+                text: t(
+                    'Theo dõi kết quả chạy, so sánh diff giữa các lần nộp và chạy lại mã nguồn nhanh chóng.',
+                    'Inspect verdicts, diff code across submissions, and re-run solutions instantly.',
+                ),
+            }),
+        ]),
+        toolbar,
+        verdictFilterBar,
+        listHost,
+        detail,
+    );
     main.replaceChildren(root);
 
     const params = new URLSearchParams(location.search);
     const selected = new Map(); // recordId -> row item, for "So sánh" (max 2)
+    let verdictFilter = '';
+    let purposeFilter = '';
+    let lastLoadedData = null;
+    let lastLoadedPage = 1;
+    let filterWidget = null;
 
     function disposeMonaco() {
         try {
@@ -172,6 +179,9 @@ export async function renderHistoryView(main, ctx) {
                 }
             }
             listHost.removeAttribute('aria-busy');
+            lastLoadedData = data;
+            lastLoadedPage = displayPage;
+            renderFilterBar(data);
             renderList(data, displayPage);
         } catch (e) {
             if (requestId !== requestSeq || controller.signal.aborted || !live()) return;
@@ -212,9 +222,62 @@ export async function renderHistoryView(main, ctx) {
         );
     }
 
-    function renderList(data, page) {
-        const items = Array.isArray(data.items) ? data.items : [];
+    function renderFilterBar(data) {
+        const items = Array.isArray(data?.items) ? data.items : [];
         if (!items.length) {
+            filterWidget?.dispose();
+            filterWidget = null;
+            verdictFilterBar.replaceChildren();
+            return;
+        }
+        const verdictCounts = new Map();
+        for (const r of items) {
+            const key = r.verdict || r.lifecycle || 'other';
+            verdictCounts.set(key, (verdictCounts.get(key) || 0) + 1);
+        }
+        const props = {
+            locale: getLocale(),
+            verdictAriaLabel: t('Lọc kết quả trên trang', 'Filter verdicts on page'),
+            purposeAriaLabel: t('Lọc loại chạy', 'Filter run type'),
+            verdictValue: verdictFilter,
+            purposeValue: purposeFilter,
+            verdictOptions: [
+                { value: '', label: `${t('Tất cả', 'All')} (${items.length})` },
+                ...['AC', 'WA', 'TLE', 'MLE', 'RE', 'CE', 'SE']
+                    .filter((code) => verdictCounts.has(code))
+                    .map((code) => ({ value: code, label: `${code} (${verdictCounts.get(code)})` })),
+            ],
+            purposeOptions: [
+                { value: '', label: t('Mọi loại', 'All runs') },
+                { value: 'submit', label: 'Submit' },
+                { value: 'run', label: 'Run' },
+            ],
+            onVerdictChange: (code) => {
+                verdictFilter = code;
+                renderFilterBar(lastLoadedData);
+                renderList(lastLoadedData, lastLoadedPage);
+            },
+            onPurposeChange: (val) => {
+                purposeFilter = val;
+                renderFilterBar(lastLoadedData);
+                renderList(lastLoadedData, lastLoadedPage);
+            },
+        };
+        if (!filterWidget) {
+            filterWidget = mountAntdWidget(verdictFilterBar, 'HistoryQuickFilters', props);
+        } else {
+            filterWidget.update(props);
+        }
+    }
+
+    function renderList(data, page) {
+        const allItems = Array.isArray(data.items) ? data.items : [];
+        const items = allItems.filter((r) => {
+            if (verdictFilter && (r.verdict || r.lifecycle || '') !== verdictFilter) return false;
+            if (purposeFilter && r.purpose !== purposeFilter) return false;
+            return true;
+        });
+        if (!allItems.length) {
             listHost.replaceChildren(
                 empty(
                     t('Bạn chưa có bài nộp', 'No submissions yet'),
@@ -222,15 +285,27 @@ export async function renderHistoryView(main, ctx) {
                         'Bắt đầu từ một bài tập trong ngân hàng đề.',
                         'Start with a problem from the catalog.',
                     ),
-                ),
-                // Idea 12: empty state carries one primary CTA to the catalog.
-                el('p', {}, [
                     el('a', {
-                        class: 'cn-button',
+                        class: 'cn-button primary',
                         href: base,
                         text: t('Đi tới kho bài tập', 'Go to the problem catalog'),
                     }),
-                ]),
+                ),
+            );
+            return;
+        }
+        if (!items.length) {
+            listHost.replaceChildren(
+                empty(
+                    t('Không có bài nộp khớp bộ lọc trên trang này', 'No submissions match the filter on this page'),
+                    t('Thử xóa bộ lọc kết quả hoặc loại chạy.', 'Clear the verdict or run-type filter.'),
+                    button(t('Xóa bộ lọc', 'Clear filters'), () => {
+                        verdictFilter = '';
+                        purposeFilter = '';
+                        renderFilterBar(lastLoadedData);
+                        renderList(lastLoadedData, lastLoadedPage);
+                    }, true),
+                ),
             );
             return;
         }
@@ -429,7 +504,16 @@ export async function renderHistoryView(main, ctx) {
                             text: `${full.recordId} · ${full.revisionId}`,
                         }),
                     ]),
-                    el('div', { class: 'cn-history-detail-actions' }, [verdictBadge(full), copyBtn, rerunBtn]),
+                    el('div', { class: 'cn-history-detail-actions' }, [
+                        verdictBadge(full),
+                        el('a', {
+                            class: 'cn-button small',
+                            href: `${base}/problems/${full.problemId}`,
+                            text: t('Mở đề bài', 'Open problem'),
+                        }),
+                        copyBtn,
+                        rerunBtn,
+                    ]),
                 ]),
                 ...(hasSource ? [monacoHost, sourcePre] : [sourceUnavailable]),
                 ...customDetail,
@@ -652,6 +736,8 @@ export async function renderHistoryView(main, ctx) {
             compareController?.abort();
             compareController = null;
             disposeMonaco();
+            filterWidget?.dispose();
+            filterWidget = null;
             stripHandle?.dispose();
             stripHandle = null;
         },
@@ -659,7 +745,7 @@ export async function renderHistoryView(main, ctx) {
 
     if (!clientState.session?.user) {
         root.replaceChildren(
-            pageHero(),
+            el('h1', { text: t('Lịch sử bài nộp', 'Submission history') }),
             empty(
                 t('Đăng nhập để xem bài nộp', 'Sign in to view submissions'),
                 t(

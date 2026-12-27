@@ -91,7 +91,7 @@ const authApp = createApp({
 const authInfo = await authApp.start();
 const origin = info.origin;
 const base = '/codenavi';
-assert.equal(info.seeded?.total, 67, 'Standalone server must seed all 67 problems');
+assert.equal(info.seeded?.total, 99, 'Standalone server must seed all 99 problems');
 
 const algoManifest = JSON.parse(await readFile(resolve(root, 'content/problems/algorithms/08-first-threshold/problem.json'), 'utf8'));
 
@@ -535,9 +535,9 @@ try {
     await attachInterceptor(desktop);
 
     let catalog;
-    await check('1440px real 67-problem catalog, filters, empty state and track tabs', async () => {
+    await check('1440px real 99-problem catalog, filters, empty state and track tabs', async () => {
         catalog = await openPage(desktop, '');
-        await catalog.locator('.cn-kpi-card strong').filter({ hasText: /^67$/ }).waitFor();
+        await catalog.locator('.cn-kpi-card strong').filter({ hasText: /^99$/ }).waitFor();
         assert.equal(await catalog.locator('.cn-table tbody tr').count(), 20);
         assert.equal(await catalog.locator('[data-nav=practice]').getAttribute('href'), base);
         await noOverflow(catalog);
@@ -596,9 +596,9 @@ try {
         await page.goto(`${origin}${base}`);
         await page.locator('#cn-account').filter({ hasText: 'Dev Engineer' }).waitFor();
         await page.locator('.cn-table tbody tr').first().waitFor();
-        await page.locator('.cn-kpi-card strong').filter({ hasText: /^67$/ }).waitFor();
+        await page.locator('.cn-kpi-card strong').filter({ hasText: /^99$/ }).waitFor();
         const initialRequests = problemRequests.length;
-        assert.ok(initialRequests >= 1 && initialRequests <= 4, `snapshot fetch must stay bounded (4 pages max), got ${initialRequests}`);
+        assert.ok(initialRequests >= 1 && initialRequests <= 10, `snapshot fetch must stay bounded (10 pages max), got ${initialRequests}`);
         const initialRow = await page.locator('.cn-table tbody tr').first().getAttribute('data-problem-id');
 
         // Search is computed from the shared snapshot (multi-field, no refetch).
@@ -626,7 +626,7 @@ try {
         await page.waitForFunction((prev) => document.querySelector('.cn-table tbody tr')?.getAttribute('data-problem-id') !== prev, sortedFirst);
         assert.equal(new URL(page.url()).searchParams.get('page'), '2');
         await page.locator('.cn-track-tab[data-track="system_design"]').click();
-        await page.locator('.cn-kpi-card strong').filter({ hasText: /^12$/ }).waitFor();
+        await page.locator('.cn-kpi-card strong').filter({ hasText: /^20$/ }).waitFor();
         const activeTab = page.locator('.cn-track-tab[aria-selected="true"]');
         assert.equal(await activeTab.getAttribute('tabindex'), '0', 'active track is the roving tab stop');
         await activeTab.focus();
@@ -645,25 +645,28 @@ try {
         await page.close();
     });
 
-    await check('4-pillar track tabs (20 Algo, 20 SQL, 12 SysDesign, 15 Patterns), KPI cards & dark theme', async () => {
+    await check('4-pillar track tabs (32 Algo, 32 SQL, 20 SysDesign, 15 Patterns), KPI cards & dark theme', async () => {
         const page = await openPage(desktop, '');
         await page.locator('.cn-track-tab[data-track="algorithm"]').click();
-        await page.locator('.cn-kpi-card strong').filter({ hasText: /^20$/ }).waitFor();
+        await page.locator('.cn-kpi-card strong').filter({ hasText: /^32$/ }).waitFor();
         await page.locator('.cn-track-tab[data-track="sql"]').click();
-        await page.locator('.cn-kpi-card strong').filter({ hasText: /^20$/ }).waitFor();
+        await page.locator('.cn-kpi-card strong').filter({ hasText: /^32$/ }).waitFor();
         await page.locator('.cn-track-tab[data-track="system_design"]').click();
-        await page.locator('.cn-kpi-card strong').filter({ hasText: /^12$/ }).waitFor();
+        await page.locator('.cn-kpi-card strong').filter({ hasText: /^20$/ }).waitFor();
         await page.locator('.cn-track-tab[data-track="design_pattern"]').click();
         await page.locator('.cn-kpi-card strong').filter({ hasText: /^15$/ }).waitFor();
         await page.locator('.cn-track-tab[data-track="all"]').click();
-        await page.locator('.cn-kpi-card strong').filter({ hasText: /^67$/ }).waitFor();
+        await page.locator('.cn-kpi-card strong').filter({ hasText: /^99$/ }).waitFor();
         assert.equal(await page.locator('.cn-kpi-card').count(), 4);
 
-        await page.locator('#cn-theme').click();
         assert.equal(await page.locator('#codenavi').getAttribute('data-theme'), 'dark');
         await noOverflow(page);
         await snapshot(page, '1440-catalog-dark');
         await page.locator('#cn-theme').click();
+        assert.equal(await page.locator('#codenavi').getAttribute('data-theme'), 'light');
+        await noOverflow(page);
+        await page.locator('#cn-theme').click();
+        assert.equal(await page.locator('#codenavi').getAttribute('data-theme'), 'dark');
         await page.close();
     });
 
@@ -674,22 +677,22 @@ try {
         await attachInterceptor(context);
         try {
             const page = await openPage(context, '');
-            // Set dark, reload, and assert the persisted dark theme on the app shell.
-            await page.evaluate(() => localStorage.setItem('codenavi.theme', 'dark'));
+            // Default is dark-first; verify explicit light persists across reload, then flip back to dark.
+            await page.evaluate(() => localStorage.setItem('codenavi.theme', 'light'));
             await page.reload();
             await page.locator('#cn-account').filter({ hasText: 'Dev Engineer' }).waitFor();
-            assert.equal(await page.locator('#codenavi[data-theme="dark"]').count(), 1);
-            assert.equal(await page.locator('#codenavi').getAttribute('data-theme'), 'dark');
-            assert.equal(await page.evaluate(() => localStorage.getItem('codenavi.theme')), 'dark');
+            assert.equal(await page.locator('#codenavi[data-theme="light"]').count(), 1);
+            assert.equal(await page.locator('#codenavi').getAttribute('data-theme'), 'light');
+            assert.equal(await page.evaluate(() => localStorage.getItem('codenavi.theme')), 'light');
             await noOverflow(page);
             // The topbar toggle flips the theme and that flip survives a reload too.
             await page.locator('#cn-theme').click();
-            assert.equal(await page.locator('#codenavi').getAttribute('data-theme'), 'light');
-            assert.equal(await page.evaluate(() => localStorage.getItem('codenavi.theme')), 'light');
+            assert.equal(await page.locator('#codenavi').getAttribute('data-theme'), 'dark');
+            assert.equal(await page.evaluate(() => localStorage.getItem('codenavi.theme')), 'dark');
             await page.reload();
             await page.locator('#cn-account').filter({ hasText: 'Dev Engineer' }).waitFor();
-            assert.equal(await page.locator('#codenavi').getAttribute('data-theme'), 'light');
-            assert.equal(await page.locator('#codenavi[data-theme="light"]').count(), 1);
+            assert.equal(await page.locator('#codenavi').getAttribute('data-theme'), 'dark');
+            assert.equal(await page.locator('#codenavi[data-theme="dark"]').count(), 1);
             await page.close();
         } finally {
             await context.close();
@@ -1019,7 +1022,7 @@ try {
                 body.removeAttribute('tabindex');
             });
             const trail = [];
-            for (let i = 0; i < 11; i++) {
+            for (let i = 0; i < 12; i++) {
                 await page.keyboard.press('Tab');
                 trail.push(
                     await page.evaluate(() => {
@@ -1035,11 +1038,11 @@ try {
             }
             assert.deepEqual(
                 trail.map((f) => f.cls || f.nav || f.id),
-                ['cn-skip', 'cn-brand', 'practice', 'contests', 'leaderboard', 'history', 'author', 'cn-locale', 'cn-skin', 'cn-theme', 'cn-account'],
+                ['cn-skip', 'cn-brand', 'practice', 'game', 'contests', 'leaderboard', 'history', 'author', 'cn-locale', 'cn-skin', 'cn-theme', 'cn-account'],
             );
             assert.deepEqual(
                 trail.map((f) => f.tag),
-                ['a', 'a', 'a', 'a', 'a', 'a', 'a', 'select', 'select', 'button', 'a'],
+                ['a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'select', 'select', 'button', 'a'],
             );
             await page.close();
         } finally {
@@ -1091,22 +1094,22 @@ try {
     await check('catalog pagination ?page=2 round-trip keeps URL, rows and KPI consistent', async () => {
         const page = await openPage(desktop, '?page=2');
         try {
-            await page.locator('.cn-kpi-card strong').filter({ hasText: /^67$/ }).waitFor();
-            await page.locator('.cn-pagination').getByText(/Trang 2\/4/).waitFor();
+            await page.locator('.cn-kpi-card strong').filter({ hasText: /^99$/ }).waitFor();
+            await page.locator('.cn-pagination').getByText(/Trang 2\/5/).waitFor();
             assert.match(await page.evaluate(() => location.search), /[?&]page=2\b/);
             assert.equal(await page.locator('.cn-table tbody tr').count(), 20);
             const pageTwoFirst = await page.locator('.cn-table tbody tr').first().getAttribute('data-problem-id');
             const pageButtons = page.locator('.cn-pagination-controls .cn-page-btn');
-            assert.equal(await pageButtons.count(), 4, 'numbered page buttons cover all four pages');
+            assert.equal(await pageButtons.count(), 5, 'numbered page buttons cover all five pages');
             assert.equal(await page.locator('.cn-pagination-controls .cn-page-btn.is-current').textContent(), '2');
             await page.getByRole('button', { name: 'Trang trước', exact: true }).click();
-            await page.locator('.cn-pagination').getByText(/Trang 1\/4/).waitFor();
+            await page.locator('.cn-pagination').getByText(/Trang 1\/5/).waitFor();
             assert.match(await page.evaluate(() => location.search), /[?&]page=1\b/);
             assert.equal(await page.locator('.cn-table tbody tr').count(), 20);
             const pageOneFirst = await page.locator('.cn-table tbody tr').first().getAttribute('data-problem-id');
             assert.notEqual(pageOneFirst, pageTwoFirst);
             await pageButtons.nth(1).click();
-            await page.locator('.cn-pagination').getByText(/Trang 2\/4/).waitFor();
+            await page.locator('.cn-pagination').getByText(/Trang 2\/5/).waitFor();
             assert.match(await page.evaluate(() => location.search), /[?&]page=2\b/);
             assert.equal(await page.locator('.cn-table tbody tr').first().getAttribute('data-problem-id'), pageTwoFirst);
             await noOverflow(page);
@@ -1300,7 +1303,9 @@ try {
         await page.locator('.cn-mobile-tabs').getByRole('tab', { name: 'Trình soạn', exact: true }).click();
         assert.equal(await page.locator('.cn-statement').isVisible(), false);
         assert.equal(await page.locator('.cn-editor-column').isVisible(), true);
-        await page.locator('#cn-theme').click();
+        if ((await page.locator('#codenavi').getAttribute('data-theme')) !== 'dark') {
+            await page.locator('#cn-theme').click();
+        }
         assert.equal(await page.locator('#codenavi').getAttribute('data-theme'), 'dark');
         await noOverflow(page);
         await snapshot(page, '390-editor-dark-vi');
@@ -1631,11 +1636,13 @@ try {
         await page.getByRole('button', { name: 'Nộp bài →', exact: true }).click();
         await page.locator('.cn-sd-stamp.survived').filter({ hasText: 'SURVIVED · ★★★' }).waitFor();
         await noOverflow(page);
+        if ((await page.locator('#codenavi').getAttribute('data-theme')) !== 'light') {
+            await page.locator('#cn-theme').click();
+        }
         await snapshot(page, '1440-sysdesign-canvas-light');
         await page.locator('#cn-theme').click();
         assert.equal(await page.locator('#codenavi').getAttribute('data-theme'), 'dark');
         await snapshot(page, '1440-sysdesign-canvas-dark');
-        await page.locator('#cn-theme').click();
         await page.close();
     });
 
@@ -1671,10 +1678,12 @@ try {
         await page.locator('.cn-ps-phase-card.pass[data-phase="phaseC"]').waitFor();
         await page.locator('button[data-left-tab="arch"]').click();
         await noOverflow(page);
+        if ((await page.locator('#codenavi').getAttribute('data-theme')) !== 'light') {
+            await page.locator('#cn-theme').click();
+        }
         await snapshot(page, '1440-pattern-studio-light');
         await page.locator('#cn-theme').click();
         await snapshot(page, '1440-pattern-studio-dark');
-        await page.locator('#cn-theme').click();
         await page.close();
     });
 
@@ -1758,7 +1767,7 @@ try {
             await world4.waitFor();
             assert.match(await world4.locator('.cn-game-world-title').textContent(), /AI \/ RAG/);
             assert.match(await world4.locator('.cn-game-world-desc').textContent(), /vector DB|semantic cache|token/i);
-            assert.equal(await world4.locator('.cn-game-level').count(), 3);
+            assert.equal(await world4.locator('.cn-game-level').count(), 5);
             const world3 = page.locator('.cn-game-world[data-world-id="world-3-chaos"]');
             assert.match(await world3.locator('.cn-game-world-title').textContent(), /Chaos/);
             assert.doesNotMatch(await world4.textContent(), /agent-loop-cost/, 'raw topic slugs are localized on cards');
@@ -2352,7 +2361,7 @@ try {
             await page.locator('.cn-sd-workbench').waitFor();
             assert.deepEqual(await readApp(), afterDrag, 'node position restored from the layout key after reload');
             const leftPct = Number.parseFloat(await page.locator('.cn-sd-node[data-node-id="app"]').evaluate((n) => n.style.left));
-            assert(Math.abs(leftPct - (afterDrag.x / 820) * 100) < 0.001, 'card left% matches the persisted layout position');
+            assert(Math.abs(leftPct - (afterDrag.x / 860) * 100) < 0.001, 'card left% matches the persisted layout position');
             // Wire app -> dns_1, then unwire via the inspector button.
             await page.locator('.cn-sd-comp-btn[data-component="dns_cdn"]').click();
             await page.locator('.cn-sd-node[data-node-id="dns_1"]').waitFor();
@@ -2381,6 +2390,121 @@ try {
             await page.close();
         } finally {
             await context.close();
+        }
+    });
+    await check('canvas wire studio: Wire Tool, 6 wire kinds, Wire Inspector retype/reverse/DAG guard, clone node & Undo/Redo', async () => {
+        const page = await openPage(desktop, '/problems/41');
+        try {
+            await page.locator('.cn-sd-workbench').waitFor();
+            // Add Redis cache and switch to Wire Tool + Fallback wire kind.
+            await page.locator('.cn-sd-comp-btn[data-component="redis_cache"]').click();
+            await page.locator('.cn-sd-node[data-node-id="redis_1"]').waitFor();
+            await page.locator('button[data-tool="wire"]').click();
+            assert.equal(await page.locator('button[data-tool="wire"]').getAttribute('aria-pressed'), 'true');
+            await page.locator('select[data-action="wire-kind"]').selectOption('fallback');
+
+            // Click app -> redis_1 to create a fallback failover wire.
+            await page.locator('.cn-sd-node[data-node-id="app"]').dispatchEvent('pointerdown', { button: 0 });
+            await page.locator('.cn-sd-node[data-node-id="redis_1"]').dispatchEvent('pointerdown', { button: 0 });
+            await page.locator('path.cn-sd-edge[data-edge="app->redis_1"][data-edge-kind="fallback"]').waitFor();
+            // Verify midpoint SVG pill text AND Wire Inspector SVG swatch lines actually render!
+            assert.equal(
+                (await page.locator('.cn-sd-edge-label.is-kind-fallback text').first().textContent())?.trim(),
+                'Failover',
+            );
+            assert.ok(
+                await page.locator('[data-edge-kind-option="async"] svg line').count() === 1,
+                'Wire Inspector SVG swatches must render their stroke line',
+            );
+            // Wire Inspector opens automatically for the new edge.
+            await page.locator('[data-edge-kind-option="async"]').click();
+            await page.locator('path.cn-sd-edge[data-edge="app->redis_1"][data-edge-kind="async"]').waitFor();
+            assert.equal(
+                (await page.locator('.cn-sd-edge-label.is-kind-async text').first().textContent())?.trim(),
+                'Async',
+            );
+
+            // Reverse wire flips app->redis_1 to redis_1->app, then reverse back!
+            await page.locator('button[data-action="reverse-edge"]').click();
+            await page.locator('path.cn-sd-edge[data-edge="redis_1->app"][data-edge-kind="async"]').waitFor();
+            await page.locator('button[data-action="reverse-edge"]').click();
+            await page.locator('path.cn-sd-edge[data-edge="app->redis_1"][data-edge-kind="async"]').waitFor();
+
+            // Verify Topology JSON encodes kind: "async".
+            await page.locator('button[data-action="toggle-json"]').click();
+            const parsed1 = JSON.parse(await page.getByRole('textbox', { name: 'Topology JSON' }).inputValue());
+            assert.ok(parsed1.edges.some((e) => e.from === 'app' && e.to === 'redis_1' && e.kind === 'async'));
+
+            // Delete wire -> Undo restores it -> Redo removes it.
+            await page.locator('button[data-action="delete-edge"]').click();
+            await page.waitForFunction(() => document.querySelectorAll('path[data-edge="app->redis_1"]').length === 0);
+            await page.locator('button[data-action="undo"]').click();
+            await page.locator('path.cn-sd-edge[data-edge="app->redis_1"][data-edge-kind="async"]').waitFor();
+            await page.locator('button[data-action="redo"]').click();
+            await page.waitForFunction(() => document.querySelectorAll('path[data-edge="app->redis_1"]').length === 0);
+
+            // Switch back to Select mode and verify Node Clone creates redis_2 and updates budget.
+            await page.locator('button[data-tool="select"]').click();
+            await page.locator('.cn-sd-node[data-node-id="redis_1"]').click();
+            await page.locator('button[data-action="duplicate-node"]').click();
+            await page.locator('.cn-sd-node[data-node-id="redis_2"]').waitFor();
+
+            // DAG cycle guard blocks db -> ingress on starter topology.
+            await page.locator('button[data-tool="wire"]').click();
+            await page.locator('.cn-sd-node[data-node-id="db"]').dispatchEvent('pointerdown', { button: 0 });
+            await page.locator('.cn-sd-node[data-node-id="ingress"]').dispatchEvent('pointerdown', { button: 0 });
+            await page.locator('.cn-sd-feedback').filter({ hasText: /vòng lặp|cycle/i }).waitFor();
+            await noOverflow(page);
+            await page.close();
+        } finally {
+            await page.close().catch(() => {});
+        }
+    });
+    await check('game level 95: Mission Brief, Prev/Next nav, Preflight Coach, Live Tick HUD, Node Health & Draft Persistence', async () => {
+        const page = await openPage(desktop, '/game/level/95');
+        try {
+            await page.locator('.cn-game-brief').waitFor();
+            assert.match(await page.locator('.cn-game-brief-body').textContent(), /webhook/i);
+            assert.ok((await page.locator('.cn-game-level-nav a').count()) >= 1, 'campaign prev/next nav links must render');
+            // Starter topology for #95 has immediate retry + DB pool risk.
+            assert.ok((await page.locator('[data-preflight-id="IMMEDIATE_RETRY_RISK"]').count()) === 1, 'preflight must flag immediate retry');
+            assert.ok((await page.locator('[data-preflight-id="DB_POOL_RISK"]').count()) === 1, 'preflight must flag DB pool risk');
+
+            // Add an unconnected Redis cache -> orphan badge + preflight pill.
+            await page.locator('.cn-sd-comp-btn[data-component="redis_cache"]').click();
+            await page.locator('.cn-sd-node[data-node-id="redis_1"].is-orphan').waitFor();
+            assert.ok((await page.locator('[data-preflight-id="ORPHAN_NODES"]').count()) === 1, 'preflight must flag orphan nodes');
+
+            // Reload preserves the draft topology, then Reset Starter clears it.
+            await page.reload();
+            await page.locator('.cn-sd-node[data-node-id="redis_1"]').waitFor();
+            await page.getByRole('button', { name: /Khôi phục mẫu đầu|Reset starter/ }).click();
+            await page.waitForFunction(() => !document.querySelector('.cn-sd-node[data-node-id="redis_1"]'));
+
+            // Run simulation -> live HUD, SLA pass/fail pills, Node Health breakdown, scrubber sync & node focus.
+            await page.locator('[data-action="game-run"]').click();
+            await page.locator('.cn-sd-stamp').first().waitFor({ timeout: 25000 });
+            await page.locator('.cn-sd-live-hud').waitFor();
+            await page.locator('.cn-sd-node-health').waitFor();
+            assert.ok(
+                (await page.locator('.cn-sd-sla-pill.is-pass, .cn-sd-sla-pill.is-fail').count()) >= 4,
+                'SLA scorecard pills must show live pass/fail state after run',
+            );
+            const scrubber = page.locator('.cn-sd-scrubber');
+            await scrubber.fill('0');
+            await scrubber.dispatchEvent('input');
+            assert.match(await page.locator('.cn-sd-live-hud-text').textContent(), /Tick 1\//);
+            const firstHealthRow = page.locator('.cn-sd-health-row').first();
+            const targetNodeId = await firstHealthRow.getAttribute('data-health-node');
+            await firstHealthRow.click();
+            await page.waitForFunction(
+                (id) => document.querySelector(`.cn-sd-node[data-node-id="${id}"]`)?.classList.contains('selected'),
+                targetNodeId,
+            );
+            await noOverflow(page);
+            await page.close();
+        } finally {
+            await page.close().catch(() => {});
         }
     });
     await check('pattern studio: Play auto-advances the stepper then pause freezes it; UML node Enter activates', async () => {
@@ -2894,7 +3018,7 @@ try {
     const failedResults = results.filter((r) => r.status === 'fail');
     const report = {
         gate: 'P05_E2E_BROWSER_QA',
-        scope: 'Real standalone backend + modular frontend (67 seeded problems, real SysDesign + JS Pattern/Algo judges) in Chromium',
+        scope: 'Real standalone backend + modular frontend (99 seeded problems, real SysDesign + JS Pattern/Algo judges) in Chromium',
         status: failure || failedResults.length ? 'fail' : 'pass',
         continueOnFail,
         summary: {

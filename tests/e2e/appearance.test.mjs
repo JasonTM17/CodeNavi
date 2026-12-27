@@ -155,10 +155,10 @@ test('theme-boot applies only validated theme and skin values before paint', () 
     assert.ok(systemDark.classes.has('cn-skin-soft'));
 
     const invalid = runThemeBoot({ stored: { 'codenavi.theme': 'sepia', 'codenavi.skin': 'dark' } });
-    assert.equal(invalid.root.dataset.theme, 'light');
+    assert.equal(invalid.root.dataset.theme, 'dark');
     assert.equal(invalid.root.dataset.skin, 'soft');
-    assert.equal(invalid.root.style.colorScheme, 'light');
-    assert.ok(invalid.classes.has('cn-theme-light'));
+    assert.equal(invalid.root.style.colorScheme, 'dark');
+    assert.ok(invalid.classes.has('cn-theme-dark'));
     assert.ok(invalid.classes.has('cn-skin-soft'));
 });
 
@@ -173,10 +173,10 @@ test('theme-boot fails soft when localStorage or matchMedia is blocked', () => {
     assert.equal(blockedStorage.root.dataset.skin, 'soft');
 
     const blockedMatchMedia = runThemeBoot({ matchMediaThrows: true });
-    assert.equal(blockedMatchMedia.root.dataset.theme, 'light');
+    assert.equal(blockedMatchMedia.root.dataset.theme, 'dark');
     assert.equal(blockedMatchMedia.root.dataset.skin, 'soft');
-    assert.equal(blockedMatchMedia.root.style.colorScheme, 'light');
-    assert.ok(blockedMatchMedia.classes.has('cn-theme-light'));
+    assert.equal(blockedMatchMedia.root.style.colorScheme, 'dark');
+    assert.ok(blockedMatchMedia.classes.has('cn-theme-dark'));
     assert.ok(blockedMatchMedia.classes.has('cn-skin-soft'));
 });
 
@@ -190,22 +190,15 @@ test('theme core exports validated constants and normalizes values', () => {
     assert.equal(normalizeTheme(undefined), null);
 });
 
-test('resolveTheme prefers valid stored theme, then prefers-color-scheme, and fails soft', () => {
+test('resolveTheme prefers valid stored theme, otherwise defaults to dark, and fails soft', () => {
     const storeOf = (value) => ({ getItem: (key) => (key === THEME_STORAGE_KEY ? value : null) });
-    const media = (matches) => () => ({ matches });
     const blockedStorage = { getItem: () => { throw new Error('storage blocked'); } };
-    const blockedMedia = () => { throw new Error('matchMedia blocked'); };
 
-    assert.equal(resolveTheme({ storageLike: storeOf('dark'), matchMediaLike: media(false) }), 'dark');
-    assert.equal(resolveTheme({ storageLike: storeOf('light'), matchMediaLike: media(true) }), 'light');
-    assert.equal(resolveTheme({ storageLike: storeOf(null), matchMediaLike: media(true) }), 'dark');
-    assert.equal(resolveTheme({ storageLike: storeOf(null), matchMediaLike: media(false) }), 'light');
-    assert.equal(resolveTheme({ storageLike: storeOf('sepia'), matchMediaLike: media(true) }), 'dark');
-    assert.equal(resolveTheme({ storageLike: storeOf('sepia'), matchMediaLike: media(false) }), 'light');
-    assert.equal(resolveTheme({ storageLike: blockedStorage, matchMediaLike: media(true) }), 'dark');
-    assert.equal(resolveTheme({ storageLike: blockedStorage, matchMediaLike: media(false) }), 'light');
-    assert.equal(resolveTheme({ storageLike: storeOf(null), matchMediaLike: blockedMedia }), 'light');
-    assert.equal(resolveTheme({ storageLike: storeOf('dark'), matchMediaLike: blockedMedia }), 'dark');
+    assert.equal(resolveTheme({ storageLike: storeOf('dark') }), 'dark');
+    assert.equal(resolveTheme({ storageLike: storeOf('light') }), 'light');
+    assert.equal(resolveTheme({ storageLike: storeOf(null) }), 'dark');
+    assert.equal(resolveTheme({ storageLike: storeOf('sepia') }), 'dark');
+    assert.equal(resolveTheme({ storageLike: blockedStorage }), 'dark');
 });
 
 test('applyTheme updates app/root attributes, classes, color scheme, aria and monaco', () => {
@@ -255,11 +248,11 @@ test('applyTheme updates app/root attributes, classes, color scheme, aria and mo
     assert.equal(toggle.attrs['aria-pressed'], 'false');
     assert.deepEqual(monacoCalls, ['vs-dark', 'vs']);
 
-    // Invalid input and missing document/monaco fail soft to light.
+    // Invalid input and missing document/monaco fail soft to dark.
     const bareRoot = makeTarget();
-    assert.equal(applyTheme('sepia', { app: makeTarget(), root: bareRoot }), 'light');
-    assert.equal(bareRoot.dataset.theme, 'light');
-    assert.ok(bareRoot.classes.has('cn-theme-light'));
+    assert.equal(applyTheme('sepia', { app: makeTarget(), root: bareRoot }), 'dark');
+    assert.equal(bareRoot.dataset.theme, 'dark');
+    assert.ok(bareRoot.classes.has('cn-theme-dark'));
 });
 
 test('theme-boot and core theme resolution agree across cases', () => {

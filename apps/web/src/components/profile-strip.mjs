@@ -1,6 +1,7 @@
 import { el, button, skeleton } from '../core/ui/dom.mjs';
-import { t } from '../core/i18n/i18n.mjs';
+import { t, getLocale } from '../core/i18n/i18n.mjs';
 import { computeEngagement } from '../domain/engagement.mjs';
+import { mountAntdWidget } from './antd-bridge.mjs';
 
 /**
  * Shared engagement strip shown on History and Leaderboard. Because more than
@@ -142,11 +143,14 @@ export function renderProfileStrip(container, { signal } = {}) {
         else signal.addEventListener('abort', abortFromSignal, { once: true });
     }
     let disposed = false;
+    let antdHandle = null;
     const dispose = () => {
         if (disposed) return;
         disposed = true;
         if (signal) signal.removeEventListener('abort', abortFromSignal);
         controller.abort();
+        antdHandle?.dispose();
+        antdHandle = null;
     };
 
     async function load() {
@@ -174,7 +178,36 @@ export function renderProfileStrip(container, { signal } = {}) {
                 },
                 new Date(),
             );
-            container.replaceChildren(renderStripCard(stats, user));
+            if (typeof document !== 'undefined') {
+                const props = {
+                    locale: getLocale(),
+                    ariaLabel: t('Tiến độ và huy hiệu của bạn', 'Your progress and badges'),
+                    title: t('Tiến độ của bạn', 'Your progress'),
+                    userName: user?.name ? String(user.name) : '',
+                    stats: [
+                        {
+                            value: `🔥 ${stats.streak.current}`,
+                            label: t(
+                                `ngày liên tiếp (kỷ lục ${stats.streak.longest})`,
+                                `day streak (best ${stats.streak.longest})`,
+                            ),
+                        },
+                        { value: String(stats.weeklySolves), label: t('AC trong 7 ngày', 'AC last 7 days') },
+                        { value: String(stats.solved), label: t('bài đã giải', 'solved') },
+                        { value: `★ ${stats.totalStars}`, label: t('sao System Design', 'System Design stars') },
+                        { value: String(stats.xp), label: 'XP' },
+                    ],
+                    badges: stats.badges,
+                };
+                if (!antdHandle) {
+                    container.replaceChildren();
+                    antdHandle = mountAntdWidget(container, 'ProfileStripWidget', props);
+                } else {
+                    antdHandle.update(props);
+                }
+            } else {
+                container.replaceChildren(renderStripCard(stats, user));
+            }
         } catch {
             if (disposed || controller.signal.aborted) return;
             container.removeAttribute('aria-busy');
