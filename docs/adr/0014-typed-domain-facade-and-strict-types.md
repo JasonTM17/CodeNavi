@@ -66,9 +66,10 @@ caught even where a contract existed.
 - Cost: declarations are hand-maintained and must be touched whenever a module grows. The
   contract test makes that honest; it already caught `own` being declared although
   `validation.cjs` never exported it.
-- `progression.cjs` is the one module still reached with `createRequire` (from `game-context.ts`).
-  It is the largest rule module (campaign unlocking, weekly boards, badges); its declaration is
-  the next increment, tracked in the work ledger rather than silently assumed done.
+- All five rule modules (`validation`, `contest`, `leaderboard`, `archive`, `progression`) now have
+  declarations and one typed bridge; `progression.cjs` was the last increment, and its date
+  overloads keep `dayKeyOf`, `weekKeyOf` and `weekWindowOf` non-null for a real instant while
+  dynamic record fields stay nullable.
 - `apps/web` is a plain `.mjs` client with no tsconfig, so it stays outside `tsc` until it grows
   one. Strict mode here narrows the server surface only; the client is checked by its browser
   suites and layout tests, not by the type checker.

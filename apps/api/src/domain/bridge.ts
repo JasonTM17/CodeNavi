@@ -20,8 +20,9 @@ const domain: typeof import('./validation.cjs') = requireHere('./validation.cjs'
 const contest: typeof import('./contest.cjs') = requireHere('./contest.cjs');
 const leaderboard: typeof import('./leaderboard.cjs') = requireHere('./leaderboard.cjs');
 const archive: typeof import('./archive.cjs') = requireHere('./archive.cjs');
+const progression: typeof import('./progression.cjs') = requireHere('./progression.cjs');
 
 export type DomainRules = typeof domain;
 
-export { contest, leaderboard, archive };
+export { contest, leaderboard, archive, progression };
 export default domain;

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import domain, { contest, leaderboard, archive } from '../../apps/api/src/domain/bridge.ts';
+import domain, { contest, leaderboard, archive, progression } from '../../apps/api/src/domain/bridge.ts';
 import type { DomainRules } from '../../apps/api/src/domain/bridge.ts';
 
 const require = createRequire(import.meta.url);
@@ -19,6 +19,7 @@ const FACADES = [
     { module: 'contest.cjs', declaration: 'contest.d.cts', typed: contest },
     { module: 'leaderboard.cjs', declaration: 'leaderboard.d.cts', typed: leaderboard },
     { module: 'archive.cjs', declaration: 'archive.d.cts', typed: archive },
+    { module: 'progression.cjs', declaration: 'progression.d.cts', typed: progression },
 ];
 
 function declaredMembers(declarationName: string): string[] {

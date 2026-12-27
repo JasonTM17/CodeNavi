@@ -528,6 +528,7 @@ test('domain rules keep the validation facade thin over concern modules', () => 
             'leaderboard.cjs',
             'leaderboard.d.cts',
             'progression.cjs',
+            'progression.d.cts',
             'validation',
             'validation.cjs',
             'validation.d.cts',
@@ -535,7 +536,7 @@ test('domain rules keep the validation facade thin over concern modules', () => 
         'domain/ root layout drifted',
     );
     const bridge = read(`${domainRoot}/bridge.ts`);
-    for (const moduleName of ['validation', 'contest', 'leaderboard', 'archive']) {
+    for (const moduleName of ['validation', 'contest', 'leaderboard', 'archive', 'progression']) {
         assert.ok(bridge.includes(`requireHere('./${moduleName}.cjs')`), `bridge.ts must load ${moduleName}.cjs`);
         assert.ok(
             bridge.includes(`typeof import('./${moduleName}.cjs')`),
