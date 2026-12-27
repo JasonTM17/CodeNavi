@@ -1,0 +1,145 @@
+{
+  "schemaVersion": 1,
+  "evidenceClass": "synthetic-teaching-source",
+  "modulePath": "workers/tutor-index/src/codenavi_tutor_index/chunking.py",
+  "input": {
+    "sourceId": "tc84-teaching-pricing-index-01",
+    "revision": 4,
+    "domainId": "codenavi-public",
+    "aclScope": "public",
+    "maxChars": 260,
+    "pillar": "algorithm",
+    "approvedBy": "reviewer-synthetic-01",
+    "originalTextSha256Utf8": "b60dd9eee35cad5ecaa9f7c09691f27851cf9edaa98f91e8a5d0e58c74e777e7",
+    "originalText": "# Độ phức tạp truy vấn và chỉ mục\n\r\nGiá trị O(1) là chi phí truy cập trực tiếp, không phụ thuộc kích thước bảng. 🚀 Khi bảng lớn, bộ nhớ đệm quyết định độ trễ thực tế.\r\nCâu hỏi kiểm tra: vì sao quét tuần tự O(n) chậm dần khi số dòng tăng gấp đôi?\n\n| Loại chỉ mục | Độ phức tạp tra cứu | Đơn vị chi phí |\n| --- | --- | --- |\n| B+Tree | O(log n) | trang đọc |\n| Hash | O(1) | bucket |\n\n```python\ndef lookup(rows, key):\n    return [r for r in rows if r[\"k\"] == key]  # O(n)\n```\n\nKết luận: chỉ mục phù hợp giảm số trang đọc nhưng làm tăng chi phí ghi và dung lượng lưu trữ."
+  },
+  "normVer": "nfc-v1",
+  "splitterVersion": "atomic-md-sentence-v1",
+  "manifestChecksum": "12874289cb0d6bf6c900d812af4dfcb644fa31f1a0f56b0089ae57315f2d9a79",
+  "chunkCount": 4,
+  "chunks": [
+    {
+      "acl_scope": "public",
+      "approved_by": "reviewer-synthetic-01",
+      "chunk_id": "dc9e07b1c9448a31775203bc51277d2e0916fb4fcb1168e706a6a14a343111e5",
+      "content_norm": "# Độ phức tạp truy vấn và chỉ mục\n\r\nGiá trị O(1) là chi phí truy cập trực tiếp, không phụ thuộc kích thước bảng. 🚀 Khi bảng lớn, bộ nhớ đệm quyết định độ trễ thực tế.\r\nCâu hỏi kiểm tra: vì sao quét tuần tự O(n) chậm dần khi số dòng tăng gấp đôi?",
+      "domain_id": "codenavi-public",
+      "end": 245,
+      "norm_ver": "nfc-v1",
+      "not_hidden": true,
+      "pillar": "algorithm",
+      "revision": 4,
+      "revocation_epoch": 0,
+      "source_id": "tc84-teaching-pricing-index-01",
+      "splitter_version": "atomic-md-sentence-v1",
+      "start": 0,
+      "text_hash": "a8f8941c46d12a77246e109d533a474829c2850c5db0f0f9bd07c242adb8e29f"
+    },
+    {
+      "acl_scope": "public",
+      "approved_by": "reviewer-synthetic-01",
+      "chunk_id": "3751813eb15a31d7398a9b0b8058c7ab0d35656d5b2f489e77c799f70b35ce28",
+      "content_norm": "| Loại chỉ mục | Độ phức tạp tra cứu | Đơn vị chi phí |\n| --- | --- | --- |\n| B+Tree | O(log n) | trang đọc |\n| Hash | O(1) | bucket |",
+      "domain_id": "codenavi-public",
+      "end": 381,
+      "norm_ver": "nfc-v1",
+      "not_hidden": true,
+      "pillar": "algorithm",
+      "revision": 4,
+      "revocation_epoch": 0,
+      "source_id": "tc84-teaching-pricing-index-01",
+      "splitter_version": "atomic-md-sentence-v1",
+      "start": 247,
+      "text_hash": "e027ddc5db19fa8ffaa741785072070c3d5bc6b14882f585b0569d9ae4b9b463"
+    },
+    {
+      "acl_scope": "public",
+      "approved_by": "reviewer-synthetic-01",
+      "chunk_id": "f6c49d1c74a60d25dacc1484d5425258e5a230585436f561639eedbea079e41d",
+      "content_norm": "```python\ndef lookup(rows, key):\n    return [r for r in rows if r[\"k\"] == key]  # O(n)\n```",
+      "domain_id": "codenavi-public",
+      "end": 473,
+      "norm_ver": "nfc-v1",
+      "not_hidden": true,
+      "pillar": "algorithm",
+      "revision": 4,
+      "revocation_epoch": 0,
+      "source_id": "tc84-teaching-pricing-index-01",
+      "splitter_version": "atomic-md-sentence-v1",
+      "start": 383,
+      "text_hash": "da13d3b03c79c7417200f6cddfa5c44bdda77406e4c7af7799002d69d1d48dc4"
+    },
+    {
+      "acl_scope": "public",
+      "approved_by": "reviewer-synthetic-01",
+      "chunk_id": "0d3f18b12f9b0a400f1d44b522b45944be16ccf8baa7d31c8bd12ab6d949231c",
+      "content_norm": "Kết luận: chỉ mục phù hợp giảm số trang đọc nhưng làm tăng chi phí ghi và dung lượng lưu trữ.",
+      "domain_id": "codenavi-public",
+      "end": 568,
+      "norm_ver": "nfc-v1",
+      "not_hidden": true,
+      "pillar": "algorithm",
+      "revision": 4,
+      "revocation_epoch": 0,
+      "source_id": "tc84-teaching-pricing-index-01",
+      "splitter_version": "atomic-md-sentence-v1",
+      "start": 475,
+      "text_hash": "7ee2eea76a1562a033be1563dcc57f763cad35be9a9658fe473fa678246596ac"
+    }
+  ],
+  "twoRunComparison": {
+    "run1ChunkIds": [
+      "dc9e07b1c9448a31775203bc51277d2e0916fb4fcb1168e706a6a14a343111e5",
+      "3751813eb15a31d7398a9b0b8058c7ab0d35656d5b2f489e77c799f70b35ce28",
+      "f6c49d1c74a60d25dacc1484d5425258e5a230585436f561639eedbea079e41d",
+      "0d3f18b12f9b0a400f1d44b522b45944be16ccf8baa7d31c8bd12ab6d949231c"
+    ],
+    "run2ChunkIds": [
+      "dc9e07b1c9448a31775203bc51277d2e0916fb4fcb1168e706a6a14a343111e5",
+      "3751813eb15a31d7398a9b0b8058c7ab0d35656d5b2f489e77c799f70b35ce28",
+      "f6c49d1c74a60d25dacc1484d5425258e5a230585436f561639eedbea079e41d",
+      "0d3f18b12f9b0a400f1d44b522b45944be16ccf8baa7d31c8bd12ab6d949231c"
+    ],
+    "identicalTwoRuns": true,
+    "checksumTwoRunsEqual": true,
+    "activeDuplicateCount": 0
+  },
+  "sliceChecks": [
+    {
+      "chunkId": "dc9e07b1c9448a31775203bc51277d2e0916fb4fcb1168e706a6a14a343111e5",
+      "chunkIdFormulaVerified": true,
+      "end": 245,
+      "nfcSliceEqualsContentNorm": true,
+      "rawOriginalSliceEqualsNorm": true,
+      "start": 0,
+      "textHashVerified": true
+    },
+    {
+      "chunkId": "3751813eb15a31d7398a9b0b8058c7ab0d35656d5b2f489e77c799f70b35ce28",
+      "chunkIdFormulaVerified": true,
+      "end": 381,
+      "nfcSliceEqualsContentNorm": true,
+      "rawOriginalSliceEqualsNorm": true,
+      "start": 247,
+      "textHashVerified": true
+    },
+    {
+      "chunkId": "f6c49d1c74a60d25dacc1484d5425258e5a230585436f561639eedbea079e41d",
+      "chunkIdFormulaVerified": true,
+      "end": 473,
+      "nfcSliceEqualsContentNorm": true,
+      "rawOriginalSliceEqualsNorm": true,
+      "start": 383,
+      "textHashVerified": true
+    },
+    {
+      "chunkId": "0d3f18b12f9b0a400f1d44b522b45944be16ccf8baa7d31c8bd12ab6d949231c",
+      "chunkIdFormulaVerified": true,
+      "end": 568,
+      "nfcSliceEqualsContentNorm": true,
+      "rawOriginalSliceEqualsNorm": true,
+      "start": 475,
+      "textHashVerified": true
+    }
+  ]
+}
