@@ -1,0 +1,627 @@
+{
+  "currentRepoDossier": {
+    "aiEnabled": false,
+    "decision": "NO_GO",
+    "evidenceLabel": "current-repo-real-facts-fail-closed",
+    "humanSignOff": "pending",
+    "missingLiveEvidence": [
+      "MISSING_LOCKED_CANDIDATE_IDENTITY_MATCH_WITH_17",
+      "MISSING_ANDROID_RELEASE_SIGNATURE_AND_CHECKSUM_VERIFIED",
+      "MISSING_VERSIONCODE_SHA_DIGEST_CHECKSUM_LOCK",
+      "MISSING_PHASE_14_ANDROID_DOSSIER_COMPLETE",
+      "MISSING_PHASE_17_ACCEPTED_LIVE_STAGING",
+      "MISSING_PHASE_99_SIGNED_REHEARSAL_APPROVAL",
+      "MISSING_SPRING_STAGING_HTTP_LIVE_REHEARSAL",
+      "MISSING_NODE_STAGING_HTTP_LIVE_REHEARSAL",
+      "MISSING_M01_M16_ON_ANDROID_WEB_SPRING_REAL_WORKERS",
+      "MISSING_PATRONI_KILL9_FAILOVER_RPO_ZERO_OJ_DRILL_01",
+      "MISSING_AMCHECK_CLEAN_ON_POSTGRESQL_17_HA",
+      "MISSING_PGBACKREST_WAL_ARCHIVING_GREEN_ON_HA",
+      "MISSING_PGBACKREST_PITR_TOMBSTONE_REPLAY_DRILL",
+      "MISSING_SYNC_STANDBY_RPO_ZERO_STATUS",
+      "MISSING_PGBOUNCER_TRANSACTION_POOL_VERIFIED",
+      "MISSING_SPRING_VN_VN_MINUS_1_ROLLBACK_DRILL_ON_HA",
+      "MISSING_99_PROBLEMS_12_CAMPAIGNS_GIT_CONTENT_SEED_RUNS",
+      "MISSING_FLYWAY_V0001_V0013_EXPAND_COMPAT_VERIFIED",
+      "MISSING_WEB_LOGIN_SUBMIT_CANCEL_GRADE_D6_SMOKE_LIVE",
+      "MISSING_ZERO_MONGODB_PRODUCTION_EVIDENCE",
+      "MISSING_HUMAN_OWNER_PRODUCT_OPS_SIGN_OFF",
+      "MISSING_ON_CALL_PERSONNEL_CONFIRMATION",
+      "MISSING_HUMAN_STOP_DECISION_MAKER_SIGN_OFF",
+      "MISSING_7_DAY_REAL_OPERATIONAL_OBSERVATION",
+      "MISSING_APPROVED_ROLLBACK_WINDOW_EXPIRY",
+      "MISSING_POST_RELEASE_COST_SLO_LEGACY_ERROR_CHECKS",
+      "MISSING_ANDROID_PUBLIC_RELEASE_CHANNEL_APPROVAL"
+    ],
+    "mode": "PRE_CUTOVER",
+    "notRun": {
+      "amcheckOnHa": "NOT_RUN",
+      "androidLiveCutoverAndChannels": "NOT_RUN",
+      "nodeStagingHttp": "NOT_RUN",
+      "patroniFailoverKill9": "NOT_RUN",
+      "pgBackRestHaWalAndPitr": "NOT_RUN",
+      "pgBouncer": "NOT_RUN",
+      "sevenDayRealObservation": "NOT_RUN",
+      "springStagingHttp": "NOT_RUN"
+    },
+    "observationWindow7d": "NOT_RUN",
+    "ownerSignOff": "pending",
+    "real7DayObservation": "NOT_RUN",
+    "retireNodeAllowed": false,
+    "rollbackExpiredReal": false,
+    "stopDecisionRole": "simulatedHumanDecisionRole",
+    "windowCheckUnderSimulatedClockOnly": {
+      "clockBasis": "injected simulatedElapsedMs (NOT wall-clock observation)",
+      "missingEvidence": [
+        "real7DayObservationComplete",
+        "pgBackRestWalArchiveGreen",
+        "patroniSyncStandbyRpoZero",
+        "amcheckCleanOnHa",
+        "springRollbackCompatibilityTested",
+        "phase17Accepted",
+        "phase14AndroidDossierComplete",
+        "ownerSignOffApproved"
+      ],
+      "observationWindow7d": "NOT_RUN",
+      "real7DayObservation": "NOT_RUN",
+      "reasonCode": "PRECONDITION_EVIDENCE_MISSING",
+      "retireNodeAllowed": false,
+      "rollbackExpired": false,
+      "rollbackWindowMs": 604800000,
+      "simulatedClock": true,
+      "simulatedElapsedHours": 336,
+      "simulatedElapsedMs": 1209600000,
+      "windowTimeElapsed": true
+    }
+  },
+  "evidenceLabel": "writerProcessesModelOnRealPostgres17",
+  "humanSignOff": "pending",
+  "notRun": {
+    "amcheckOnHa": "NOT_RUN",
+    "androidLiveChannels": "NOT_RUN",
+    "nodeStagingHttp": "NOT_RUN",
+    "patroniFailoverKill9": "NOT_RUN",
+    "pgBackRestHaWalAndPitr": "NOT_RUN",
+    "pgBouncerLive": "NOT_RUN",
+    "sevenDayRealObservation": "NOT_RUN",
+    "springStagingHttp": "NOT_RUN"
+  },
+  "observationWindow7d": "NOT_RUN",
+  "ownerSignOff": "pending",
+  "postgres": {
+    "ephemeralHostPortRecordedAtRun": 53100,
+    "imageDigestPinned": "postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57",
+    "loopbackOnly": true,
+    "port8888Used": false,
+    "serverVersion": "17.12 (Debian 17.12-1.pgdg13+1)",
+    "serverVersionNum": "170012"
+  },
+  "real7DayObservation": "NOT_RUN",
+  "schemaVersion": "1.0.0",
+  "scopeNote": "Bằng chứng fencing và chuyển quyền hai chiều trên PostgreSQL 17.12 thật (container disposable digest ghim) với hai tiến trình OS Python writer mô phỏng hai bên Node/Spring, hai bảng hàng đợi và hai bảng kết quả tách biệt; không phải Spring/Node staging HTTP thật. TC-18 là mô hình cổng thuần; 7 ngày quan sát thật là NOT_RUN.",
+  "stopDecisionRole": "simulatedHumanDecisionRole",
+  "tc17": {
+    "cutoverAuditLogSteps": [
+      {
+        "activeWriter": "node",
+        "direction": "node->spring",
+        "epoch": 1,
+        "state": "NORMAL",
+        "stepName": "Ghi điểm cắt",
+        "stepOrder": 1
+      },
+      {
+        "activeWriter": "node",
+        "direction": "node->spring",
+        "epoch": 1,
+        "state": "DRAINING",
+        "stepName": "Ngừng cấp lease",
+        "stepOrder": 2
+      },
+      {
+        "activeWriter": "node",
+        "direction": "node->spring",
+        "epoch": 1,
+        "state": "FREEZING",
+        "stepName": "Khóa chủ ghi cũ",
+        "stepOrder": 3
+      },
+      {
+        "activeWriter": "spring",
+        "direction": "node->spring",
+        "epoch": 2,
+        "state": "FREEZING",
+        "stepName": "Tăng epoch đơn điệu và đổi active_writer (chưa mở)",
+        "stepOrder": 4
+      },
+      {
+        "activeWriter": "spring",
+        "direction": "node->spring",
+        "epoch": 2,
+        "state": "FREEZING",
+        "stepName": "Đối soát delta idempotent 2 lần",
+        "stepOrder": 5
+      },
+      {
+        "activeWriter": "spring",
+        "direction": "node->spring",
+        "epoch": 2,
+        "state": "NORMAL",
+        "stepName": "Mở hàng đợi cho hệ mới nhận",
+        "stepOrder": 6
+      },
+      {
+        "activeWriter": "spring",
+        "direction": "spring->node",
+        "epoch": 2,
+        "state": "NORMAL",
+        "stepName": "Ghi điểm cắt",
+        "stepOrder": 1
+      },
+      {
+        "activeWriter": "spring",
+        "direction": "spring->node",
+        "epoch": 2,
+        "state": "DRAINING",
+        "stepName": "Ngừng cấp lease",
+        "stepOrder": 2
+      },
+      {
+        "activeWriter": "spring",
+        "direction": "spring->node",
+        "epoch": 2,
+        "state": "FREEZING",
+        "stepName": "Khóa chủ ghi cũ",
+        "stepOrder": 3
+      },
+      {
+        "activeWriter": "node",
+        "direction": "spring->node",
+        "epoch": 3,
+        "state": "FREEZING",
+        "stepName": "Tăng epoch đơn điệu và đổi active_writer (chưa mở)",
+        "stepOrder": 4
+      },
+      {
+        "activeWriter": "node",
+        "direction": "spring->node",
+        "epoch": 3,
+        "state": "FREEZING",
+        "stepName": "Đối soát delta idempotent 2 lần",
+        "stepOrder": 5
+      },
+      {
+        "activeWriter": "node",
+        "direction": "spring->node",
+        "epoch": 3,
+        "state": "NORMAL",
+        "stepName": "Mở hàng đợi cho hệ mới nhận",
+        "stepOrder": 6
+      }
+    ],
+    "directions": [
+      {
+        "cutId": "bb399747-70da-46d6-9368-de5271b89500",
+        "direction": "node->spring",
+        "epochAfter": 2,
+        "epochBefore": 1,
+        "epochCasUpdateRowcount": 1,
+        "freezeAndLateRejections": {
+          "burstAcceptedCount": 100,
+          "burstConcurrentAttempts": 100,
+          "burstFreezeRejections": 17470,
+          "freezeProbeAttempts": 8,
+          "freezeProbeRejected": 8,
+          "lateRejectedCount": 25,
+          "lateRowsCommittedSource": 0,
+          "lateRowsCommittedTarget": 0,
+          "lateWriteAttempts": 25,
+          "rogueDirectBusinessCommitted": 0,
+          "rogueDirectBusinessInsertAttempts": 8
+        },
+        "inFlightAtCut": {
+          "attemptId": "inflight-node-spring-b0c563c9-9270-4916-b901-8e7d093bc2c6",
+          "committedBeforeHandover": true,
+          "pgStatActivitySleepingBackendsConfirmed": 1,
+          "sleepMsConfigured": 1300,
+          "slowWriteClientStatus": "COMMITTED",
+          "step2UpdateLockWaitMs": 1275.6098000099882
+        },
+        "reconciliation": {
+          "copiedRun1": 245,
+          "copiedRun2": 0,
+          "deltaAfterReconcile": 0,
+          "deltaAfterRun1": 0,
+          "deltaAfterWatermarkAfter": 0,
+          "deltaAfterWatermarkBefore": 114,
+          "deltaBeforeReconcile": 245,
+          "runs": 2,
+          "sourceTable": "results_node",
+          "targetTable": "results_spring"
+        },
+        "stateAfterStep6": {
+          "activeWriter": "spring",
+          "epoch": 2,
+          "leaseOpen": true,
+          "state": "NORMAL"
+        },
+        "stepOrder": [
+          {
+            "name": "Ghi điểm cắt",
+            "order": 1,
+            "recordedAtMs": 1798402527238.665
+          },
+          {
+            "name": "Ngừng cấp lease",
+            "order": 2,
+            "recordedAtMs": 1798402528518.425
+          },
+          {
+            "name": "Khóa chủ ghi cũ",
+            "order": 3,
+            "recordedAtMs": 1798402529609.399
+          },
+          {
+            "name": "Tăng epoch đơn điệu và đổi active_writer (chưa mở)",
+            "order": 4,
+            "recordedAtMs": 1798402531343.739
+          },
+          {
+            "name": "Đối soát delta idempotent 2 lần",
+            "order": 5,
+            "recordedAtMs": 1798402531607.018
+          },
+          {
+            "name": "Mở hàng đợi cho hệ mới nhận",
+            "order": 6,
+            "recordedAtMs": 1798402536753.896
+          }
+        ],
+        "watermark": {
+          "cutSeq": 131,
+          "lsnMeaning": "pg_current_wal_lsn() ghi vị trí WAL hiện tại tại điểm cắt trên PostgreSQL 17 thật; cutover_result_seq là sequence toàn cục dùng làm watermark thứ tự kết quả cho delta reconciliation",
+          "walLsn": "0/15A3CE8"
+        }
+      },
+      {
+        "cutId": "654d28fb-5902-4188-a5a0-5fd9accf96ee",
+        "direction": "spring->node",
+        "epochAfter": 3,
+        "epochBefore": 2,
+        "epochCasUpdateRowcount": 1,
+        "freezeAndLateRejections": {
+          "burstAcceptedCount": 100,
+          "burstConcurrentAttempts": 100,
+          "burstFreezeRejections": 42070,
+          "freezeProbeAttempts": 8,
+          "freezeProbeRejected": 8,
+          "lateRejectedCount": 25,
+          "lateRowsCommittedSource": 0,
+          "lateRowsCommittedTarget": 0,
+          "lateWriteAttempts": 25,
+          "rogueDirectBusinessCommitted": 0,
+          "rogueDirectBusinessInsertAttempts": 8
+        },
+        "inFlightAtCut": {
+          "attemptId": "inflight-spring-node-42632dc7-67f1-4562-ba52-2a5362b46211",
+          "committedBeforeHandover": true,
+          "pgStatActivitySleepingBackendsConfirmed": 1,
+          "sleepMsConfigured": 1300,
+          "slowWriteClientStatus": "COMMITTED",
+          "step2UpdateLockWaitMs": 1281.411899952218
+        },
+        "reconciliation": {
+          "copiedRun1": 379,
+          "copiedRun2": 0,
+          "deltaAfterReconcile": 0,
+          "deltaAfterRun1": 0,
+          "deltaAfterWatermarkAfter": 0,
+          "deltaAfterWatermarkBefore": 124,
+          "deltaBeforeReconcile": 379,
+          "runs": 2,
+          "sourceTable": "results_spring",
+          "targetTable": "results_node"
+        },
+        "stateAfterStep6": {
+          "activeWriter": "node",
+          "epoch": 3,
+          "leaseOpen": true,
+          "state": "NORMAL"
+        },
+        "stepOrder": [
+          {
+            "name": "Ghi điểm cắt",
+            "order": 1,
+            "recordedAtMs": 1798402538683.596
+          },
+          {
+            "name": "Ngừng cấp lease",
+            "order": 2,
+            "recordedAtMs": 1798402539969.628
+          },
+          {
+            "name": "Khóa chủ ghi cũ",
+            "order": 3,
+            "recordedAtMs": 1798402543180.32
+          },
+          {
+            "name": "Tăng epoch đơn điệu và đổi active_writer (chưa mở)",
+            "order": 4,
+            "recordedAtMs": 1798402549957.853
+          },
+          {
+            "name": "Đối soát delta idempotent 2 lần",
+            "order": 5,
+            "recordedAtMs": 1798402550298.453
+          },
+          {
+            "name": "Mở hàng đợi cho hệ mới nhận",
+            "order": 6,
+            "recordedAtMs": 1798402558686
+          }
+        ],
+        "watermark": {
+          "cutSeq": 508,
+          "lsnMeaning": "pg_current_wal_lsn() ghi vị trí WAL hiện tại tại điểm cắt trên PostgreSQL 17 thật; cutover_result_seq là sequence toàn cục dùng làm watermark thứ tự kết quả cho delta reconciliation",
+          "walLsn": "0/1B08A08"
+        }
+      }
+    ],
+    "epochsStrictlyIncreasing": true,
+    "leases": [
+      {
+        "epoch": 1,
+        "grantedAt": "2026-12-27T20:15:25.757288+00:00",
+        "grantedAtMs": 1798402525757.288,
+        "leaseSeq": 1,
+        "lsn": "0/1577A68",
+        "revokedAt": "2026-12-27T20:15:29.623200+00:00",
+        "revokedAtMs": 1798402529623.2,
+        "writer": "node"
+      },
+      {
+        "epoch": 2,
+        "grantedAt": "2026-12-27T20:15:29.623200+00:00",
+        "grantedAtMs": 1798402529623.2,
+        "leaseSeq": 2,
+        "lsn": "0/1647E38",
+        "revokedAt": "2026-12-27T20:15:43.188283+00:00",
+        "revokedAtMs": 1798402543188.283,
+        "writer": "spring"
+      },
+      {
+        "epoch": 3,
+        "grantedAt": "2026-12-27T20:15:43.188283+00:00",
+        "grantedAtMs": 1798402543188.283,
+        "leaseSeq": 3,
+        "lsn": "0/1D031B0",
+        "revokedAt": null,
+        "revokedAtMs": null,
+        "writer": "node"
+      }
+    ],
+    "sqlVerification": {
+      "acceptedEnqueuesDistinctCount": 843,
+      "crossStoreSymmetricDifference": 0,
+      "duplicateRowsCount": 0,
+      "fenceRejectionsFencedWriteCount": 55,
+      "hai_ben_ghi_cung_luc": 0,
+      "lostAcceptedCount": 0,
+      "missingInResultsNode": 0,
+      "missingInResultsSpring": 0,
+      "overlapLeaseIntervalsSql": 0,
+      "overlapSameAttemptDifferentWriter": 0,
+      "queueNodeWrongEpoch": 0,
+      "queueSpringWrongEpoch": 0,
+      "resultsNodeCount": 843,
+      "resultsNodeDistinctAttemptId": 843,
+      "resultsOutsideValidLeaseInterval": 0,
+      "resultsSpringCount": 843,
+      "resultsSpringDistinctAttemptId": 843
+    },
+    "twoQueuesAndStoresIsolated": true
+  },
+  "tc18": {
+    "aiAttempts": {
+      "allRejected": true,
+      "count": 3,
+      "finalAiEnabledInEveryTraceStep": true
+    },
+    "autoWriterSwitchesWhileUnlocked": {
+      "allRejectedWithWriterLockRequired": true,
+      "codes": [
+        "WRITER_LOCK_REQUIRED_BEFORE_SWITCH",
+        "WRITER_LOCK_REQUIRED_BEFORE_SWITCH",
+        "WRITER_LOCK_REQUIRED_BEFORE_SWITCH"
+      ],
+      "count": 3,
+      "writerSwitchCountDuringRejections": 0
+    },
+    "discrepancyStep": {
+      "activeSideLockedAfter": false,
+      "decision": "STOP_RAMP_AND_RECONCILE",
+      "executedRampStepsLengthAfter": 2,
+      "rampHalted": true,
+      "rampStageIndexAfter": 1,
+      "reasonCode": "SCORE_DISCREPANCY_BEFORE_STEP_UP",
+      "reconciled": false,
+      "reconciling": true,
+      "trafficRatioPercentAfter": 25
+    },
+    "furtherRampAttemptsWhileHalted": {
+      "allRejectedWithStableCode": true,
+      "count": 5
+    },
+    "identityMismatch": {
+      "decision": "NO_GO_RETURN_TO_PHASE_17",
+      "reasonCode": "IDENTITY_MISMATCH_RETURN_TO_PHASE_17"
+    },
+    "ratioSourceNote": "plan.md ghi nhóm mở dần Nhóm nội bộ -> một lớp thử -> nhóm rộng hơn -> toàn bộ và kênh Android, không ghi số phần trăm; các tỉ lệ 5/25/50/100% là minh họa mô hình",
+    "readOnlyChecks": {
+      "cases": [
+        {
+          "activeWriter": "node",
+          "decision": "SHADOW_READ_FORWARDED",
+          "input": {
+            "readOnly": true,
+            "writesAudit": false,
+            "writesDurableCache": false,
+            "writesSession": false,
+            "writesStats": false
+          },
+          "reasonCode": "READ_ONLY_CONFIRMED_SHADOW_FORWARD_NODE_REMAINS_WRITER",
+          "sideEffectBlockedCount": 0
+        },
+        {
+          "activeWriter": "node",
+          "decision": "BLOCKED_SIDE_EFFECT",
+          "input": {
+            "readOnly": true,
+            "writesAudit": false,
+            "writesDurableCache": false,
+            "writesSession": true,
+            "writesStats": false
+          },
+          "reasonCode": "SIDE_EFFECT_REQUEST_BLOCKED_FROM_SHARED_SOURCE",
+          "sideEffectBlockedCount": 1
+        },
+        {
+          "activeWriter": "node",
+          "decision": "BLOCKED_SIDE_EFFECT",
+          "input": {
+            "readOnly": true,
+            "writesAudit": true,
+            "writesDurableCache": false,
+            "writesSession": false,
+            "writesStats": false
+          },
+          "reasonCode": "SIDE_EFFECT_REQUEST_BLOCKED_FROM_SHARED_SOURCE",
+          "sideEffectBlockedCount": 2
+        },
+        {
+          "activeWriter": "node",
+          "decision": "BLOCKED_SIDE_EFFECT",
+          "input": {
+            "readOnly": true,
+            "writesAudit": false,
+            "writesDurableCache": true,
+            "writesSession": false,
+            "writesStats": false
+          },
+          "reasonCode": "SIDE_EFFECT_REQUEST_BLOCKED_FROM_SHARED_SOURCE",
+          "sideEffectBlockedCount": 3
+        },
+        {
+          "activeWriter": "node",
+          "decision": "BLOCKED_SIDE_EFFECT",
+          "input": {
+            "readOnly": true,
+            "writesAudit": false,
+            "writesDurableCache": false,
+            "writesSession": false,
+            "writesStats": true
+          },
+          "reasonCode": "SIDE_EFFECT_REQUEST_BLOCKED_FROM_SHARED_SOURCE",
+          "sideEffectBlockedCount": 4
+        },
+        {
+          "activeWriter": "node",
+          "decision": "BLOCKED_SIDE_EFFECT",
+          "input": {
+            "readOnly": false,
+            "writesAudit": false,
+            "writesDurableCache": false,
+            "writesSession": false,
+            "writesStats": false
+          },
+          "reasonCode": "SIDE_EFFECT_REQUEST_BLOCKED_FROM_SHARED_SOURCE",
+          "sideEffectBlockedCount": 5
+        }
+      ],
+      "readForwardedCount": 1,
+      "sideEffectBlockedCount": 5
+    },
+    "real7DayObservation": "NOT_RUN",
+    "rungBeforeDiscrepancy": {
+      "executedRampStepsLength": 2,
+      "rampStageIndex": 1,
+      "trafficRatioPercent": 25
+    },
+    "scenarioLabel": "TC-18-pure-gate-model",
+    "scoreDiscrepancyThreshold": 0,
+    "simulatedClock": true,
+    "simulatedWindowChecks": {
+      "hypotheticalEvidenceAt167h59m": {
+        "clockBasis": "injected simulatedElapsedMs (NOT wall-clock observation)",
+        "missingEvidence": [],
+        "observationWindow7d": "NOT_RUN",
+        "real7DayObservation": "NOT_RUN",
+        "reasonCode": "ROLLBACK_WINDOW_NOT_EXPIRED",
+        "retireNodeAllowed": false,
+        "rollbackExpired": false,
+        "rollbackWindowMs": 604800000,
+        "simulatedClock": true,
+        "simulatedElapsedHours": 167.98333333333332,
+        "simulatedElapsedMs": 604740000,
+        "windowTimeElapsed": false
+      },
+      "hypotheticalEvidenceAt168h": {
+        "clockBasis": "injected simulatedElapsedMs (NOT wall-clock observation)",
+        "missingEvidence": [],
+        "observationWindow7d": "NOT_RUN",
+        "real7DayObservation": "NOT_RUN",
+        "reasonCode": "ROLLBACK_WINDOW_EXPIRED_AND_EVIDENCE_COMPLETE",
+        "retireNodeAllowed": true,
+        "rollbackExpired": true,
+        "rollbackWindowMs": 604800000,
+        "simulatedClock": true,
+        "simulatedElapsedHours": 168,
+        "simulatedElapsedMs": 604800000,
+        "windowTimeElapsed": true
+      },
+      "realEvidenceAt168h": {
+        "clockBasis": "injected simulatedElapsedMs (NOT wall-clock observation)",
+        "missingEvidence": [
+          "real7DayObservationComplete",
+          "pgBackRestWalArchiveGreen",
+          "patroniSyncStandbyRpoZero",
+          "amcheckCleanOnHa",
+          "springRollbackCompatibilityTested",
+          "phase17Accepted",
+          "phase14AndroidDossierComplete",
+          "ownerSignOffApproved"
+        ],
+        "observationWindow7d": "NOT_RUN",
+        "real7DayObservation": "NOT_RUN",
+        "reasonCode": "PRECONDITION_EVIDENCE_MISSING",
+        "retireNodeAllowed": false,
+        "rollbackExpired": false,
+        "rollbackWindowMs": 604800000,
+        "simulatedClock": true,
+        "simulatedElapsedHours": 168,
+        "simulatedElapsedMs": 604800000,
+        "windowTimeElapsed": true
+      }
+    },
+    "trialGroupWithdrawalPerPlan": {
+      "decision": "WITHDRAW_TRIAL_GROUP",
+      "reasonCode": "TRIAL_GROUP_WITHDRAWN_PER_PLAN"
+    },
+    "writeCutoverMissingHaGate": {
+      "decision": "NO_GO",
+      "missingEvidence": [
+        "MISSING_AMCHECK_ON_HA",
+        "MISSING_PGBACKREST_WAL_GREEN",
+        "MISSING_SYNC_STANDBY_RPO_ZERO"
+      ],
+      "reasonCode": "PRECONDITION_EVIDENCE_MISSING"
+    }
+  },
+  "writerProcesses": {
+    "distinctBusinessWriteBackendPids": 66,
+    "osProcessCount": 2,
+    "pythonPath": "D:\\CodeNavi\\workers\\sql\\.venv\\Scripts\\python.exe"
+  },
+  "writerProcessesModelOnRealPostgres17": true,
+  "payloadSha256": "164fd7326f365f017f131f58f1351e2c57fb6f8c590b060502459f56cda3471d"
+}
