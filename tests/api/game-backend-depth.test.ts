@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
@@ -528,6 +529,154 @@ test('bare CodeNaviService without problemsDir resolves default content root ins
     assert.equal(profile.signedIn, true);
     assert.equal(profile.worlds.length, map.worlds.length);
     assert.equal(profile.totalStars, map.totalStars);
+});
+
+test('http: sql campaign run fails closed without capability, then judges AC for 3 map stars once an executor is attached', async () => {
+    const prevDevLocal = process.env.CODENAVI_DEV_LOCAL;
+    process.env.CODENAVI_DEV_LOCAL = '1';
+    const app = createApp({ devLocal: true, port: 0, worker: true, seedProblems: true });
+    const info = await app.start();
+    const unregisterAll: Array<() => Promise<void>> = [];
+    const pollFinished = async (recordId: string) => {
+        const deadline = Date.now() + 20000;
+        while (Date.now() < deadline) {
+            const res = await fetch(`${info.origin}/codenavi/api/v1/submissions/${recordId}`);
+            assert.equal(res.status, 200);
+            const body: any = await res.json();
+            if (body.lifecycle === 'finished' || body.lifecycle === 'canceled') return body;
+            await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+        throw new Error(`Timed out polling SQL submission ${recordId}`);
+    };
+    const profileRunsUsed = async (headers: Record<string, string>) => {
+        const res = await fetch(`${info.origin}/codenavi/api/v1/game/profile`, { headers });
+        assert.equal(res.status, 200);
+        return ((await res.json()) as any).runsUsed as number;
+    };
+    try {
+        const sessionRes = await fetch(`${info.origin}/codenavi/api/v1/session`);
+        const session: any = await sessionRes.json();
+        const uid = session.user.id as number;
+        const headers = gameSessionHeaders(info.origin, sessionRes, session.csrfToken);
+        const rev21 = await app.service.activeRevision('default', 21);
+        assert.ok(rev21, 'SQL revision 21 seeded');
+        const refSql = rev21.manifest.referenceSolutions.postgresql as string;
+        assert.equal(typeof refSql, 'string');
+        const sqlLevel = REAL_CAMPAIGN.levels.find((l: any) => Number(l.levelId) === 21);
+        assert.ok(sqlLevel && sqlLevel.pillar === 'sql', 'instrument control: level 21 is a SQL campaign level');
+
+        // 1) Native dev-local has no SQL executor: admission fails closed 503 with zero budget spent.
+        const runsBefore = await profileRunsUsed(headers);
+        const closedRes = await fetch(`${info.origin}/codenavi/api/v1/game/runs`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+                levelId: 21,
+                topology: refSql,
+                runtimeId: 'postgresql',
+                revisionId: rev21._id,
+                idempotencyKey: randomUUID(),
+            }),
+        });
+        const closedBody: any = await closedRes.json();
+        assert.equal(closedRes.status, 503, JSON.stringify(closedBody));
+        assert.equal(closedBody.error.code, 'CAPABILITY_UNAVAILABLE');
+        assert.equal(await profileRunsUsed(headers), runsBefore, 'fail-closed SQL admission spends zero budget');
+
+        // 2) Attach SQL executors through the public port and run the real validate + publish pipeline.
+        const seenJobs: any[] = [];
+        for (const [dialect, hexChar] of [['postgresql', 'd'], ['mysql', 'e']] as const) {
+            unregisterAll.push(await app.service.registerExecutor('sql_query', dialect, {
+                version: `sql-${dialect}-campaign-test-v1`,
+                verified: true,
+                cancellationSafe: true,
+                runtimeDigest: `sha256:${hexChar.repeat(64)}`,
+                evidenceRef: `test:sql-campaign-${dialect}`,
+                execute: async (job: any) => {
+                    seenJobs.push({ purpose: job.purpose, runtimeId: job.runtimeId });
+                    const ac = job.source === rev21.manifest.referenceSolutions[dialect];
+                    return {
+                        verdict: ac ? 'AC' : 'WA',
+                        reasonCode: ac ? 'AC' : 'WA',
+                        timeMs: 4,
+                        memoryKiB: 64,
+                        passed: ac ? 3 : 1,
+                        total: 3,
+                    };
+                },
+            }));
+        }
+        const draft = await app.service.createDraft('default', 21, uid, structuredClone(rev21.manifest));
+        const validated = await app.service.validateDraft('default', 21, draft.revisionId, uid);
+        assert.deepEqual([...validated.runtimes].sort(), ['mysql', 'postgresql'], 'both SQL dialects validated by reference/mutant loop');
+        await app.service.publish('default', 21, draft.revisionId, uid);
+        const publishedRev = await app.service.activeRevision('default', 21);
+        assert.equal(publishedRev._id, draft.revisionId, 'newly validated SQL revision is active');
+        assert.equal(publishedRev.certificate.runtimes.postgresql.referencePassed, true);
+
+        const acRes = await fetch(`${info.origin}/codenavi/api/v1/game/runs`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+                levelId: 21,
+                topology: refSql,
+                runtimeId: 'postgresql',
+                revisionId: publishedRev._id,
+                idempotencyKey: randomUUID(),
+            }),
+        });
+        const acSubmit: any = await acRes.json();
+        assert.equal(acRes.status, 202, JSON.stringify(acSubmit));
+        assert.equal(acSubmit.mode, 'sql_query');
+        assert.equal(acSubmit.quota.counted, true);
+        const acFin = await pollFinished(acSubmit.recordId);
+        assert.equal(acFin.lifecycle, 'finished');
+        assert.equal(acFin.verdict, 'AC');
+        assert.equal(Object.hasOwn(acFin, 'stars'), false, 'SQL verdict DTO stays starless like algorithm per ADR 0013');
+        assert.ok(seenJobs.some((j) => j.purpose === 'submit' && j.runtimeId === 'postgresql'), 'SQL executor actually judged submit job');
+
+        let map = await (await fetch(`${info.origin}/codenavi/api/v1/game/map`, { headers })).json() as any;
+        const level21 = map.levels.find((l: any) => l.levelId === '21');
+        assert.deepEqual([level21.stars, level21.engineStars], [3, 3], 'SQL AC submit awards 3 stars on map');
+        assert.equal(await profileRunsUsed(headers), runsBefore + 1, 'admitted SQL run budget settled once');
+
+        const sqlHint = await fetch(`${info.origin}/codenavi/api/v1/game/hints`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ levelId: 21, tier: 'nudge' }),
+        });
+        assert.equal(sqlHint.status, 400);
+        assert.equal(((await sqlHint.json()) as any).error.code, 'HINT_UNSUPPORTED');
+
+        // 3) WA SQL submit consumes a budget unit and never lowers the best 3 stars on the map.
+        const waRes = await fetch(`${info.origin}/codenavi/api/v1/game/runs`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+                levelId: 21,
+                topology: refSql === 'SELECT 1' ? 'SELECT 2' : 'SELECT 1',
+                runtimeId: 'postgresql',
+                revisionId: publishedRev._id,
+                idempotencyKey: randomUUID(),
+            }),
+        });
+        assert.equal(waRes.status, 202);
+        const waSubmit: any = await waRes.json();
+        const waFin = await pollFinished(waSubmit.recordId);
+        assert.notEqual(waFin.verdict, 'AC');
+        assert.equal(Object.hasOwn(waFin, 'stars'), false);
+        map = await (await fetch(`${info.origin}/codenavi/api/v1/game/map`, { headers })).json() as any;
+        assert.equal(map.levels.find((l: any) => l.levelId === '21').stars, 3, 'WA SQL submit never lowers best stars');
+        assert.equal(await profileRunsUsed(headers), runsBefore + 2, 'WA SQL run also accounts for its reserved unit');
+
+        const weekly = await (await fetch(`${info.origin}/codenavi/api/v1/game/weekly`, { headers })).json() as any;
+        assert.ok(weekly.viewer && weekly.viewer.points >= 3 + (sqlLevel.isBoss ? 2 : 0), 'SQL AC contributes to weekly board');
+    } finally {
+        for (const unregister of unregisterAll.reverse()) await unregister();
+        await app.close();
+        if (prevDevLocal === undefined) delete process.env.CODENAVI_DEV_LOCAL;
+        else process.env.CODENAVI_DEV_LOCAL = prevDevLocal;
+    }
 });
 
 function headersCookie(sessionRes: Response) {

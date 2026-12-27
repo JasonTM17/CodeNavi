@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } = require('node:fs');
 const { tmpdir } = require('node:os');
-const { join, resolve, delimiter, dirname } = require('node:path');
+const { join, resolve, delimiter, dirname, relative } = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 function resolveBash() {
@@ -94,7 +94,13 @@ test('restore builds the web image before capturing operational counts', () => {
         writeFileSync(join(scripts, 'ops/restore.sh'), readFileSync(resolve(__dirname, '../../infra/scripts/ops/restore.sh')), { mode: 0o700 });
         writeFileSync(join(dockerDir, 'compose.yaml'), 'services: {}\n');
         writeFileSync(join(dir, '.env'), 'COMPOSE_PROJECT_NAME=fixture\nCODENAVI_STATE_ROOT=/unused\nCODENAVI_SQL_SLOT_ROOT=/unused\nCODENAVI_HTTP_PORT=18080\n');
-        const tar = spawnSync('tar', ['-czf', join(backup, 'files-config.tar.gz'), '-C', payload, 'data', 'secrets', 'certificates']);
+        // Relative paths avoid GNU tar parsing a Windows drive prefix (C:) as a remote host
+        // while staying valid for bsdtar and POSIX tar alike.
+        const tar = spawnSync(
+            'tar',
+            ['-czf', 'files-config.tar.gz', '-C', relative(backup, payload).replaceAll('\\', '/'), 'data', 'secrets', 'certificates'],
+            { cwd: backup },
+        );
         assert.equal(tar.status, 0, tar.stderr?.toString());
         writeFileSync(join(backup, 'mongo.archive.gz'), 'docker-double-does-not-read-this-archive');
         const counts = { activeOrCleanupPending: 0, pendingReservations: 0, activeValidations: 0, counts: { records: 0 } };
