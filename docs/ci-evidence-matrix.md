@@ -9,9 +9,11 @@ Thành phần cơ chế cổng (bàn giao độc lập, không sửa file hiện
 
 ## 1. Kiểm kê trực tiếp `.github/workflows/ci.yml` (tại thời điểm kiểm tra)
 
-Đã đọc trực tiếp `.github/workflows/ci.yml` trên working tree: file hiện có **đúng 3 job** `checks`, `browser`, `mongo` — khớp với mô tả dòng 4719 của kế hoạch. Tất cả tham chiếu `uses:` **đã pin bằng commit SHA 40 ký tự hex** (không có `@v4` hay tag trần); mọi dòng `uses:` kết thúc ngay sau SHA theo đúng regex của `tests/infra/folder-layout.test.mjs` (chú thích tag ghi riêng phần văn bản, không nối sau SHA trên cùng dòng). Từ lượt ghép này workflow có **6 job** (giữ nguyên `checks`, `browser`, `mongo` và thêm `contracts-evidence`, `role-split-g5`, `browser-g3-evidence` ở dưới).
+Đã đọc trực tiếp `.github/workflows/ci.yml`: file khởi đầu có 3 job gốc `checks`, `browser`, `mongo` (khớp mô tả lịch sử dòng 4719 của kế hoạch), sau đó bổ sung 3 job bằng chứng `contracts-evidence`, `role-split-g5`, `browser-g3-evidence` và 2 job `go-worker`, `android-jvm` nối runner TC-95 (tổng 8 job, đối chiếu chính xác trong khối JSON chuẩn mục 7). Tất cả tham chiếu `uses:` **đã pin bằng commit SHA 40 ký tự hex** (không có `@v4` hay tag trần); mọi dòng `uses:` kết thúc ngay sau SHA theo đúng regex của `tests/infra/folder-layout.test.mjs` (chú thích tag ghi riêng phần văn bản, không nối sau SHA trên cùng dòng). Từ lượt ghép này workflow có **6 job** (giữ nguyên `checks`, `browser`, `mongo` và thêm `contracts-evidence`, `role-split-g5`, `browser-g3-evidence` ở dưới).
 
-### 1.1 Ba job hiện có
+### 1.1 Ba job gốc và các job bổ sung
+
+Ngoài ba job gốc trong bảng dưới, workflow hiện có thêm `contracts-evidence`, `role-split-g5`, `browser-g3-evidence`, `go-worker` (chạy `go-vet-test` + `go-race` qua `ci-suite-runner.mjs`, bắt buộc `-v` để parser đếm đủ `--- PASS` thay vì `ZERO_TESTS`) và `android-jvm` (cài `platforms;android-37.0` + `build-tools;36.0.0`, JDK Temurin 24, chạy `android-debug-checks` và đọc điểm từ `app/build/test-results/testDebugUnitTest/TEST-*.xml` sau khi xóa XML cũ). Hai job mới này có cổng `ci-evidence-gate.mjs` và upload bằng chứng; bằng chứng GitHub Actions Linux thực tế vẫn ghi nhận `NOT_RUN_CI` cho tới khi workflow chạy trên GitHub. Suite `android-connected` (cần emulator/thiết bị), `go-integration` (`-tags=integration`, chưa tách sandbox CI) và Spring chưa đưa vào job chặn của workflow vì apps/server chưa được track trên nhánh chính tại thởi điểm kiểm tra.
 
 | Job id | Tên hiển thị | Runner / timeout | Các lệnh chạy thực tế |
 |---|---|---|---|
@@ -190,7 +192,9 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "mongo",
       "contracts-evidence",
       "role-split-g5",
-      "browser-g3-evidence"
+      "browser-g3-evidence",
+      "go-worker",
+      "android-jvm"
     ],
     "allActionsShaPinned": true,
     "usesRefs": [
@@ -209,6 +213,14 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
       "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
       "actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+      "actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+      "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+      "actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+      "actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+      "actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff",
+      "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+      "actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+      "actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961",
       "actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
       "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"
     ]
@@ -714,7 +726,8 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "commandDir": "apps/android",
       "commands": [
         "./gradlew :app:assembleDebug testDebugUnitTest lintDebug"
-      ]
+      ],
+      "junitXmlDir": "app/build/test-results/testDebugUnitTest"
     },
     {
       "id": "android-connected",
@@ -745,7 +758,7 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "commandDir": "workers/go-runner",
       "commands": [
         "go vet ./...",
-        "go test ./..."
+        "go test -count=1 -v ./..."
       ]
     },
     {
@@ -760,7 +773,7 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "npmScript": null,
       "commandDir": "workers/go-runner",
       "commands": [
-        "go test -race ./..."
+        "go test -race -count=1 -v ./..."
       ]
     },
     {
@@ -775,7 +788,7 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "npmScript": null,
       "commandDir": "workers/go-runner",
       "commands": [
-        "go test -tags=integration ./..."
+        "go test -tags=integration -count=1 -v ./..."
       ]
     },
     {

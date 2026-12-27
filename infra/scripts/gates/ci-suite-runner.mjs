@@ -8,7 +8,7 @@
 // suites, never fewer.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -205,13 +205,22 @@ export function runSuiteCommand(suite, { cwd = ROOT, sha, extraEnv = {}, spawnIm
     if (!commands.length) throw new Error(`Suite ${suite.id} has no commands`);
     const commandDir = suite.commandDir ? resolve(cwd, suite.commandDir) : cwd;
     const dirExists = existsSync(commandDir);
+    // JUnit XML mode (e.g. Gradle): wipe stale TEST-*.xml before running so a failed
+    // build or filtered-out test class can never inherit counts from an earlier run.
+    const junitXmlDir = typeof suite.junitXmlDir === 'string' && suite.junitXmlDir.trim() ? resolve(commandDir, suite.junitXmlDir) : null;
+    if (junitXmlDir && existsSync(junitXmlDir)) {
+        for (const entry of readdirSync(junitXmlDir)) {
+            if (/^TEST-.*\.xml$/i.test(entry)) rmSync(join(junitXmlDir, entry), { force: true });
+        }
+    }
     const chunks = [];
     let exitCode = 0;
     if (!dirExists) {
         exitCode = 1;
         chunks.push(`commandDir does not exist: ${suite.commandDir}\n`);
     } else {
-        for (const cmd of commands) {
+        for (const rawCmd of commands) {
+            const cmd = process.platform === 'win32' ? rawCmd.replace(/^\.\/gradlew(?=\s|$)/, 'gradlew.bat') : rawCmd;
             const r = spawnImpl(cmd, {
                 cwd: commandDir,
                 shell: true,
@@ -229,8 +238,25 @@ export function runSuiteCommand(suite, { cwd = ROOT, sha, extraEnv = {}, spawnIm
         }
     }
     const finishedAt = new Date();
-    const body = chunks.join('\n');
-    const counts = parseRunnerCounts(body);
+    let body = chunks.join('\n');
+    let counts = parseRunnerCounts(body);
+    if (junitXmlDir) {
+        const xmlFiles = existsSync(junitXmlDir)
+            ? readdirSync(junitXmlDir).filter((name) => /^TEST-.*\.xml$/i.test(name)).sort()
+            : [];
+        const xmlTotals = { tests: 0, pass: 0, fail: 0, skipped: 0, todo: 0 };
+        for (const name of xmlFiles) {
+            const parsed = parseJUnitCounts(readFileSync(join(junitXmlDir, name), 'utf8'));
+            if (parsed) {
+                xmlTotals.tests += parsed.tests;
+                xmlTotals.pass += parsed.pass;
+                xmlTotals.fail += parsed.fail;
+                xmlTotals.skipped += parsed.skipped;
+            }
+        }
+        body += `\n# junitXmlFiles=${xmlFiles.length} tests=${xmlTotals.tests} fail=${xmlTotals.fail} skipped=${xmlTotals.skipped}\n`;
+        counts = xmlTotals;
+    }
     const header = [
         `# suite: ${suite.id}`,
         `# sha: ${sha}`,

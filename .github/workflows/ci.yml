@@ -202,3 +202,72 @@ jobs:
           path: artifacts/ci-evidence/browser-g3
           if-no-files-found: warn
           retention-days: 14
+
+  go-worker:
+    name: Go worker vet, unit and race evidence (TC-95)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+        with:
+          go-version: '1.26.12'
+          check-latest: true
+          cache: false
+      - name: Run go-vet-test with evidence
+        run: node infra/scripts/gates/ci-suite-runner.mjs --run-suite go-vet-test --manifest-out artifacts/ci-evidence/go-worker/manifest.json --evidence-dir artifacts/ci-evidence/go-worker/evidence --sha "${{ github.sha }}" --no-diff-guard
+      - name: Run go-race with evidence
+        run: node infra/scripts/gates/ci-suite-runner.mjs --run-suite go-race --manifest-out artifacts/ci-evidence/go-worker/manifest.json --evidence-dir artifacts/ci-evidence/go-worker/evidence --sha "${{ github.sha }}" --no-diff-guard
+      - name: Verify CI evidence gate (blocks missing/stale/zero-test evidence)
+        if: always()
+        run: node infra/scripts/gates/ci-evidence-gate.mjs --manifest artifacts/ci-evidence/go-worker/manifest.json --evidence-dir artifacts/ci-evidence/go-worker/evidence --expected-sha "${{ github.sha }}"
+      - name: Upload CI evidence bundle
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ci-evidence-go-worker-${{ github.sha }}
+          path: artifacts/ci-evidence/go-worker
+          if-no-files-found: warn
+          retention-days: 14
+
+  android-jvm:
+    name: Android JVM build, unit tests and lint evidence (TC-95)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '24'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Ensure Android SDK platform 37 and build-tools 36.0.0
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then SDKMANAGER="sdkmanager"; fi
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platforms;android-37.0" "build-tools;36.0.0"
+      - name: Run android-debug-checks with evidence
+        run: node infra/scripts/gates/ci-suite-runner.mjs --run-suite android-debug-checks --manifest-out artifacts/ci-evidence/android-jvm/manifest.json --evidence-dir artifacts/ci-evidence/android-jvm/evidence --sha "${{ github.sha }}" --no-diff-guard
+      - name: Verify CI evidence gate (blocks missing/stale/zero-test evidence)
+        if: always()
+        run: node infra/scripts/gates/ci-evidence-gate.mjs --manifest artifacts/ci-evidence/android-jvm/manifest.json --evidence-dir artifacts/ci-evidence/android-jvm/evidence --expected-sha "${{ github.sha }}"
+      - name: Upload CI evidence and Android test results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ci-evidence-android-jvm-${{ github.sha }}
+          path: |
+            artifacts/ci-evidence/android-jvm
+            apps/android/app/build/test-results/testDebugUnitTest
+          if-no-files-found: warn
+          retention-days: 14

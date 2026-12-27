@@ -12,6 +12,7 @@ import {
     isSuiteTriggered,
     parseRunnerCounts,
     resolveChangedFiles,
+    runSuiteCommand,
 } from '../../infra/scripts/gates/ci-suite-runner.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -196,4 +197,58 @@ test('canonical doc catalog parses via runner extractCatalog and matches require
     assert.equal(catalog.policyVersion, 1);
     assert.ok(catalog.suites.length >= 20);
     assert.ok(catalog.suites.every((s) => s.required === true && s.commands.length > 0));
+});
+
+test('runSuiteCommand junitXmlDir wipes stale XML, sums fresh Gradle XML and blocks zero-XML runs', (t) => {
+    const dir = tempDir(t);
+    const xmlDir = join(dir, 'app/build/test-results/testDebugUnitTest');
+    mkdirSync(xmlDir, { recursive: true });
+    writeFileSync(join(xmlDir, 'TEST-stale.xml'), '<testsuite name="stale"><testcase name="s1"/><testcase name="s2"/></testsuite>', 'utf8');
+
+    const writeXmlScript = [
+        "const fs=require('node:fs');",
+        `const d=${JSON.stringify(xmlDir)};`,
+        "fs.writeFileSync(d+'/TEST-a.xml','<testsuite name=\"a\" tests=\"2\"><testcase name=\"1\"/><testcase name=\"2\"><failure message=\"boom\"/></testcase></testsuite>');",
+        "fs.writeFileSync(d+'/TEST-b.xml','<testsuite name=\"b\" tests=\"2\"><testcase name=\"3\"/><testcase name=\"4\"><skipped/></testcase></testsuite>');",
+    ].join('');
+    const suite = {
+        id: 'android-junit-fixture',
+        junitXmlDir: 'app/build/test-results/testDebugUnitTest',
+        commands: [`node -e "${writeXmlScript.replace(/"/g, '\\"')}"`],
+    };
+    // Use spawnImpl-free real run via a script file to avoid shell quoting issues.
+    const scriptPath = join(dir, 'emit-xml.cjs');
+    writeFileSync(scriptPath, writeXmlScript, 'utf8');
+    suite.commands = [`node "${scriptPath}"`];
+    const failed = runSuiteCommand(suite, { cwd: dir, sha: SHA });
+    assert.equal(failed.record.exitCode, 0);
+    assert.equal(failed.record.tests, 4, 'stale 2-case XML must have been deleted before run');
+    assert.equal(failed.record.pass, 2);
+    assert.equal(failed.record.fail, 1);
+    assert.equal(failed.record.skipped, 1);
+    assert.equal(existsSync(join(xmlDir, 'TEST-stale.xml')), false);
+    assert.match(failed.log, /# junitXmlFiles=2 tests=4 fail=1 skipped=1/);
+
+    // A run that exits 0 but produces no XML must yield tests=0 so gate blocks ZERO_TESTS.
+    rmSync(join(xmlDir, 'TEST-a.xml'), { force: true });
+    rmSync(join(xmlDir, 'TEST-b.xml'), { force: true });
+    const empty = runSuiteCommand({ ...suite, commands: ['node -e "process.exit(0)"'] }, { cwd: dir, sha: SHA });
+    assert.equal(empty.record.exitCode, 0);
+    assert.equal(empty.record.tests, 0);
+});
+
+test('runSuiteCommand rewrites ./gradlew for Windows shells and catalog Go commands use -v', () => {
+    const calls = [];
+    const fakeSpawn = (cmd) => { calls.push(cmd); return { status: 0, stdout: '', stderr: '' }; };
+    runSuiteCommand({ id: 'gradlew-fixture', commands: ['./gradlew :app:assembleDebug'] }, { cwd: root, sha: SHA, spawnImpl: fakeSpawn });
+    if (process.platform === 'win32') {
+        assert.equal(calls[0], 'gradlew.bat :app:assembleDebug');
+    } else {
+        assert.equal(calls[0], './gradlew :app:assembleDebug');
+    }
+    const catalog = extractCatalog(readFileSync(join(root, 'docs/ci-evidence-matrix.md'), 'utf8'));
+    for (const id of ['go-vet-test', 'go-race', 'go-integration']) {
+        const s = catalog.suites.find((item) => item.id === id);
+        assert.ok(s.commands.some((c) => c.includes('go test') && c.includes('-v')), `${id} must pass -v so parseGoTestCounts sees --- PASS lines`);
+    }
 });
