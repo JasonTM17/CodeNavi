@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 1,
+  "generator": "tests/contracts/kotlin-mobile-client/generate-models.mjs",
+  "rule": "Every OpenAPI required field is a Kotlin constructor parameter WITHOUT a default value. Fields absent from required have default = null. Pre-pass checks key presence on JsonNode BEFORE treeToValue.",
+  "topLevelModels": [
+    "BoundaryCodec",
+    "ErrorEnvelope",
+    "ProblemSummary",
+    "SessionPayload"
+  ],
+  "schemas": {
+    "SessionUser": {
+      "openApiSchema": "nested",
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": "Int",
+        "name": "String"
+      }
+    },
+    "SessionPermissions": {
+      "openApiSchema": "nested",
+      "required": [
+        "author",
+        "publish",
+        "rejudge"
+      ],
+      "properties": {
+        "author": "Boolean",
+        "publish": "Boolean",
+        "rejudge": "Boolean"
+      }
+    },
+    "ErrorBody": {
+      "openApiSchema": "nested",
+      "required": [
+        "code",
+        "requestId"
+      ],
+      "properties": {
+        "code": "String",
+        "requestId": "String"
+      }
+    },
+    "ErrorRecovery": {
+      "openApiSchema": "nested",
+      "required": [
+        "action"
+      ],
+      "properties": {
+        "action": "String"
+      }
+    },
+    "BoundaryCodec": {
+      "openApiSchema": "BoundaryCodec",
+      "required": [
+        "value",
+        "sampleValue",
+        "label",
+        "locale",
+        "createdAt",
+        "verdict"
+      ],
+      "properties": {
+        "createdAt": "String",
+        "label": "String",
+        "locale": "String",
+        "sampleValue": "Double",
+        "value": "String",
+        "verdict": "String?"
+      }
+    },
+    "ErrorEnvelope": {
+      "openApiSchema": "ErrorEnvelope",
+      "required": [
+        "error"
+      ],
+      "properties": {
+        "error": "ErrorBody",
+        "recovery": "ErrorRecovery?",
+        "retryable": "Boolean?"
+      }
+    },
+    "ProblemSummary": {
+      "openApiSchema": "ProblemSummary",
+      "required": [
+        "problemId",
+        "title",
+        "mode",
+        "difficulty",
+        "revisionId",
+        "bestStars",
+        "bookmarked"
+      ],
+      "properties": {
+        "bestStars": "Int?",
+        "bookmarked": "Boolean",
+        "difficulty": "String",
+        "mode": "String",
+        "problemId": "Int",
+        "reviewNote": "String?",
+        "revisionId": "String",
+        "runtimeId": "String?",
+        "title": "String"
+      }
+    },
+    "SessionPayload": {
+      "openApiSchema": "SessionPayload",
+      "required": [
+        "domainId",
+        "csrfToken",
+        "user",
+        "permissions"
+      ],
+      "properties": {
+        "csrfToken": "String",
+        "devLocal": "Boolean?",
+        "domainId": "String",
+        "permissions": "SessionPermissions",
+        "role": "String?",
+        "user": "SessionUser?"
+      }
+    }
+  }
+}

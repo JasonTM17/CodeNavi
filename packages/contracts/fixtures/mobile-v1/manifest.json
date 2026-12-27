@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "corpus": "mobile-v1",
+  "corpusVersion": "1.0.0",
+  "sourceCommitSha": "38503312131b9ee4ba583fd0113be9a55545c72a",
+  "lineEndings": "LF",
+  "note": "SHA-256 digests below are computed on UTF-8 bytes with CRLF normalized to LF. mobile-v1.test.mjs verifies every fixture file digest and count; fixtures hold pre-recorded literal expected outcomes.",
+  "files": [
+    {
+      "file": "boundary-codecs.json",
+      "bytes": 32867,
+      "sha256": "dd3ea906576e385242a229c8bf819a4da6188b82e689b7bf3df69f444c811d87"
+    },
+    {
+      "file": "p3-idempotency-cases.json",
+      "bytes": 9644,
+      "sha256": "de7406406323547b43934a7db78b80d23af58029ad24dff77d06d1710010b473"
+    },
+    {
+      "file": "pagination-cases.json",
+      "bytes": 11011,
+      "sha256": "59143e81c675481d01833f21e8ae2d07ba97b688cf718b5b59ae9acbedd59b5b"
+    },
+    {
+      "file": "problem-summary-cases.json",
+      "bytes": 21044,
+      "sha256": "095cbfa4177b8418c05f70fd4072063fb7c81e6869a9fde10b937284a6a0db98"
+    },
+    {
+      "file": "request-validation-cases.json",
+      "bytes": 1646503,
+      "sha256": "aa73ff6b1487aa5f18c59849dc7213e28c02bb6a4937d86e73ebf94e213ef2d0"
+    },
+    {
+      "file": "route-samples.json",
+      "bytes": 990928,
+      "sha256": "e4682912d1fc308757b2bb1195d22a1b1adcd27092b3653d2dbb98b9498dc21a"
+    },
+    {
+      "file": "session-error-cases.json",
+      "bytes": 10057,
+      "sha256": "3e2e7d973941d937e61eeb4558836cce3bcb6d268a3611a5424050178790e60c"
+    }
+  ],
+  "totals": {
+    "boundaryCodecCases": 43,
+    "int64Vectors": 22,
+    "problemSummaryCases": 24,
+    "sessionErrorCases": 15,
+    "revisionPageParseCases": 17,
+    "submissionRequestCases": 15,
+    "p3Cases": 8,
+    "routeSamples": 61
+  }
+}

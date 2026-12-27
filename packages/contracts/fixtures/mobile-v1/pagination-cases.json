@@ -1,0 +1,373 @@
+{
+  "schemaVersion": 1,
+  "corpus": "mobile-v1-pagination-and-cursors",
+  "sources": {
+    "parser": "apps/api/src/domain/validation/primitives.cjs parseRevisionPage / revisionPageCursor / apiJson (executed at freeze time to pre-record literal expected outputs)",
+    "cursorPayloadFields": [
+      "v (const 1)",
+      "domainId",
+      "problemId",
+      "createdAt (ISO ...Z with .SSS)",
+      "revisionId (lowercase UUID)"
+    ],
+    "cursorMaxBytes": 1024,
+    "sortOrder": [
+      "createdAt DESC",
+      "revisionId DESC"
+    ],
+    "collation": "simple",
+    "queryPredicate": "(created_at, id) < (?, ?) on tuple (before.createdAt, before.revisionId)",
+    "nextCursorInvariant": "nextCursor key MUST be present; null iff hasMore===false; non-empty string iff hasMore===true.",
+    "serverNowContract": {
+      "cursorPageHasServerNowToday": false,
+      "cursorPageNote": "Live listRevisions returns {items,pageSize,hasMore,nextCursor} (authoring-context.ts) — no serverNow field on CursorPage. Client MUST tolerate absent serverNow on cursor pages and must NOT infer server clock from local device time for contest windows.",
+      "contestDetailHasServerNow": true,
+      "contestDetailServerNowSample": "2026-12-27T17:16:59.818Z",
+      "scoreboardHasServerNow": false,
+      "scoreboardTimestampField": "generatedAt (response build time; differs per request — policy §2.2 compares scoreboard ignoring generatedAt). Client clock anchor for contest windows = contest detail serverNow; scoreboard uses frozen/cutoffAt.",
+      "scoreboardServerNowAbsenceVerified": true
+    },
+    "queryCursorVsBodyNote": "cursor and pageSize are QUERY parameters on GET /authoring/problems/{pid}/revisions (omitted in static Node OpenAPI query list; Phase 09 YAML includes both with x-consumed-by-parser=true)."
+  },
+  "parseRevisionPageCases": [
+    {
+      "id": "pg-default-pageSize-20-cursor-omitted",
+      "domainId": "default",
+      "problemId": 41,
+      "options": {},
+      "expected": {
+        "ok": true,
+        "status": 200,
+        "pageSize": 20,
+        "before": null
+      }
+    },
+    {
+      "id": "pg-pageSize-string-20-accepted",
+      "domainId": "default",
+      "problemId": 41,
+      "options": {
+        "pageSize": "20"
+      },
+      "expected": {
+        "ok": true,
+        "status": 200,
+        "pageSize": 20,
+        "before": null
+      }
+    },
+    {
+      "id": "pg-pageSize-min-1",
+      "domainId": "default",
+      "problemId": 41,
+      "options": {
+        "pageSize": 1
+      },
+      "expected": {
+        "ok": true,
+        "status": 200,
+        "pageSize": 1,
+        "before": null
+      }
+    },
+    {
+      "id": "pg-pageSize-max-100",
+      "domainId": "default",
+      "problemId": 41,
+      "options": {
+        "pageSize": 100
+      },
+      "expected": {
+        "ok": true,
+        "status": 200,
+        "pageSize": 100,
+        "before": null
+      }
+    },
+    {
+      "id": "pg-pageSize-0-invalid",
+      "domainId": "default",
+      "problemId": 41,
+      "options": {
+        "pageSize": 0
+      },
+      "expected": {
+        "ok": false,
+        "code": "INVALID_PAGE_SIZE",
+        "status": 400
+      }
+    },
+    {
+      "id": "pg-pageSize-101-invalid",
+      "domainId": "default",
+      "problemId": 41,
+      "options": {
+        "pageSize": 101
+      },
+      "expected": {
+        "ok": false,
+        "code": "INVALID_PAGE_SIZE",
+        "status": 400
+      }
+    },
+    {
+      "id": "pg-pageSize-abc-string-invalid",
+      "domainId": "default",
+      "problemId": 41,
+      "options": {
+        "pageSize": "abc"
+      },
+      "expected": {
+        "ok": false,
+        "code": "INVALID_PAGE_SIZE",
+        "status": 400
+      }
+    },
+    {
+      "id": "pg-pageSize-string-01-leading-zero-invalid",
+      "domainId": "default",
+      "problemId": 41,
+      "options": {
+        "pageSize": "01"
+      },
+      "expected": {
+        "ok": false,
+        "code": "INVALID_PAGE_SIZE",
+        "status": 400
+      }
+    },
+    {
+      "id": "pg-pageSize-negative-invalid",
+      "domainId": "default",
+      "problemId": 41,
+      "options": {
+        "pageSize": -1
+      },
+      "expected": {
+        "ok": false,
+        "code": "INVALID_PAGE_SIZE",
+        "status": 400
+      }
+    },
+    {
+      "id": "pg-cursor-empty-string-invalid",
+      "domainId": "default",
+      "problemId": 41,
+      "options": {
+        "cursor": ""
+      },
+      "expected": {
+        "ok": false,
+        "code": "INVALID_REVISION_CURSOR",
+        "status": 400
+      }
+    },
+    {
+      "id": "pg-cursor-null-invalid",
+      "domainId": "default",
+      "problemId": 41,
+      "options": {
+        "cursor": null
+      },
+      "expected": {
+        "ok": false,
+        "code": "INVALID_REVISION_CURSOR",
+        "status": 400
+      }
+    },
+    {
+      "id": "pg-cursor-non-base64url-invalid",
+      "domainId": "default",
+      "problemId": 41,
+      "options": {
+        "cursor": "@@bad@@"
+      },
+      "expected": {
+        "ok": false,
+        "code": "INVALID_REVISION_CURSOR",
+        "status": 400
+      }
+    },
+    {
+      "id": "pg-cursor-valid-after-rev03",
+      "domainId": "default",
+      "problemId": 41,
+      "options": {
+        "pageSize": 2,
+        "cursor": "eyJjcmVhdGVkQXQiOiIyMDI2LTEyLTI2VDEwOjAwOjAwLjAwMFoiLCJkb21haW5JZCI6ImRlZmF1bHQiLCJwcm9ibGVtSWQiOjQxLCJyZXZpc2lvbklkIjoiMDE5YjEwMDAtMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwMDAzIiwidiI6MX0"
+      },
+      "expected": {
+        "ok": true,
+        "status": 200,
+        "pageSize": 2,
+        "before": {
+          "createdAtIso": "2026-12-26T10:00:00.000Z",
+          "revisionId": "019b1000-0000-7000-8000-000000000003"
+        }
+      }
+    },
+    {
+      "id": "pg-cursor-valid-after-rev01",
+      "domainId": "default",
+      "problemId": 41,
+      "options": {
+        "pageSize": 2,
+        "cursor": "eyJjcmVhdGVkQXQiOiIyMDI2LTEyLTI2VDEwOjAwOjAwLjAwMFoiLCJkb21haW5JZCI6ImRlZmF1bHQiLCJwcm9ibGVtSWQiOjQxLCJyZXZpc2lvbklkIjoiMDE5YjEwMDAtMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwMDAxIiwidiI6MX0"
+      },
+      "expected": {
+        "ok": true,
+        "status": 200,
+        "pageSize": 2,
+        "before": {
+          "createdAtIso": "2026-12-26T10:00:00.000Z",
+          "revisionId": "019b1000-0000-7000-8000-000000000001"
+        }
+      }
+    },
+    {
+      "id": "pg-cursor-wrong-domainId-rejected",
+      "domainId": "other-domain",
+      "problemId": 41,
+      "options": {
+        "cursor": "eyJjcmVhdGVkQXQiOiIyMDI2LTEyLTI2VDEwOjAwOjAwLjAwMFoiLCJkb21haW5JZCI6ImRlZmF1bHQiLCJwcm9ibGVtSWQiOjQxLCJyZXZpc2lvbklkIjoiMDE5YjEwMDAtMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwMDAzIiwidiI6MX0"
+      },
+      "expected": {
+        "ok": false,
+        "code": "INVALID_REVISION_CURSOR",
+        "status": 400
+      }
+    },
+    {
+      "id": "pg-cursor-wrong-problemId-rejected",
+      "domainId": "default",
+      "problemId": 999,
+      "options": {
+        "cursor": "eyJjcmVhdGVkQXQiOiIyMDI2LTEyLTI2VDEwOjAwOjAwLjAwMFoiLCJkb21haW5JZCI6ImRlZmF1bHQiLCJwcm9ibGVtSWQiOjQxLCJyZXZpc2lvbklkIjoiMDE5YjEwMDAtMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwMDAzIiwidiI6MX0"
+      },
+      "expected": {
+        "ok": false,
+        "code": "INVALID_REVISION_CURSOR",
+        "status": 400
+      }
+    },
+    {
+      "id": "pg-cursor-noncanonical-base64-padding-rejected",
+      "domainId": "default",
+      "problemId": 41,
+      "options": {
+        "cursor": "eyJjcmVhdGVkQXQiOiIyMDI2LTEyLTI2VDEwOjAwOjAwLjAwMFoiLCJkb21haW5JZCI6ImRlZmF1bHQiLCJwcm9ibGVtSWQiOjQxLCJyZXZpc2lvbklkIjoiMDE5YjEwMDAtMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwMDAzIiwidiI6MX0="
+      },
+      "expected": {
+        "ok": false,
+        "code": "INVALID_REVISION_CURSOR",
+        "status": 400
+      }
+    }
+  ],
+  "countParseCases": 17,
+  "cursorTieBreakScenario": {
+    "domainId": "default",
+    "problemId": 41,
+    "inputRevisionsSorted": [
+      {
+        "revisionId": "019b1000-0000-7000-8000-000000000003",
+        "createdAt": "2026-12-26T10:00:00.000Z"
+      },
+      {
+        "revisionId": "019b1000-0000-7000-8000-000000000002",
+        "createdAt": "2026-12-26T10:00:00.000Z"
+      },
+      {
+        "revisionId": "019b1000-0000-7000-8000-000000000001",
+        "createdAt": "2026-12-26T10:00:00.000Z"
+      },
+      {
+        "revisionId": "019b1000-0000-7000-8000-000000000000",
+        "createdAt": "2026-12-25T10:00:00.000Z"
+      },
+      {
+        "revisionId": "019b1000-0000-7000-8000-0000000000ff",
+        "createdAt": "2026-12-24T10:00:00.000Z"
+      }
+    ],
+    "inputTieTimestampIso": "2026-12-26T10:00:00.000Z",
+    "pageSize": 2,
+    "expectedPages": [
+      {
+        "items": [
+          "019b1000-0000-7000-8000-000000000003",
+          "019b1000-0000-7000-8000-000000000002"
+        ],
+        "pageSize": 2,
+        "hasMore": true,
+        "nextCursor": "eyJjcmVhdGVkQXQiOiIyMDI2LTEyLTI2VDEwOjAwOjAwLjAwMFoiLCJkb21haW5JZCI6ImRlZmF1bHQiLCJwcm9ibGVtSWQiOjQxLCJyZXZpc2lvbklkIjoiMDE5YjEwMDAtMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwMDAyIiwidiI6MX0"
+      },
+      {
+        "items": [
+          "019b1000-0000-7000-8000-000000000001",
+          "019b1000-0000-7000-8000-000000000000"
+        ],
+        "pageSize": 2,
+        "hasMore": true,
+        "nextCursor": "eyJjcmVhdGVkQXQiOiIyMDI2LTEyLTI1VDEwOjAwOjAwLjAwMFoiLCJkb21haW5JZCI6ImRlZmF1bHQiLCJwcm9ibGVtSWQiOjQxLCJyZXZpc2lvbklkIjoiMDE5YjEwMDAtMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwMDAwIiwidiI6MX0"
+      },
+      {
+        "items": [
+          "019b1000-0000-7000-8000-0000000000ff"
+        ],
+        "pageSize": 2,
+        "hasMore": false,
+        "nextCursor": null
+      }
+    ],
+    "expectedConcatenatedOrder": [
+      "019b1000-0000-7000-8000-000000000003",
+      "019b1000-0000-7000-8000-000000000002",
+      "019b1000-0000-7000-8000-000000000001",
+      "019b1000-0000-7000-8000-000000000000",
+      "019b1000-0000-7000-8000-0000000000ff"
+    ],
+    "expectedTieOrderIds": [
+      "019b1000-0000-7000-8000-000000000003",
+      "019b1000-0000-7000-8000-000000000002",
+      "019b1000-0000-7000-8000-000000000001"
+    ]
+  },
+  "catalogPageNumberClampFacts": [
+    {
+      "query": "?page=0&pageSize=101",
+      "expectedHttpStatus": 200,
+      "expectedBodyFields": {
+        "page": 1,
+        "pageSize": 100
+      },
+      "source": "route-samples.json catalog.problems.clampedPage200"
+    },
+    {
+      "query": "?page=abc&pageSize=abc",
+      "expectedPage": 1,
+      "expectedPageSize": 20,
+      "note": "catalog-service.ts Number(...) NaN fallback page=1 pageSize=20 (clamped, not 400)."
+    },
+    {
+      "query": "omitted",
+      "expectedPage": 1,
+      "expectedPageSize": 20
+    }
+  ],
+  "limitOnlyLeaderboardFact": {
+    "route": "GET /codenavi/api/v1/leaderboard/practice?limit=5",
+    "responseKeys": [
+      "generatedAt",
+      "items",
+      "projection",
+      "total"
+    ],
+    "generatedAtVariesPerRequest": true
+  },
+  "apiJsonNegativeZero": {
+    "inputWireConcept": "object {value:-0, positive:0}",
+    "utf8Json": "{\"positive\":0,\"value\":-0.0}",
+    "nativeJsonStringifyWouldProduce": "{\"value\":0,\"positive\":0}"
+  }
+}

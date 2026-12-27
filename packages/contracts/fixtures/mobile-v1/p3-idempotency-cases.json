@@ -1,0 +1,250 @@
+{
+  "schemaVersion": 1,
+  "corpus": "mobile-v1-p3-idempotency-contract",
+  "decisionStatus": "locked-default-pending-owner-signoff",
+  "ownerSignOff": "pending",
+  "activeDefaultUntilSigned": {
+    "retentionDays": 0,
+    "envVar": "CODENAVI_OPERATIONS_RETENTION_DAYS",
+    "mongoTtlEnabled": false
+  },
+  "p3PolicyParameters": {
+    "receiptRetentionDays": 30,
+    "pendingSweepCadenceSeconds": 300,
+    "pendingSweepMaxBatch": 500,
+    "pendingUnmaterializedHoursBeforeAbandon": 24,
+    "stagingCodeStoredInOperations": false,
+    "mongoWholeDocumentTtlForSubfieldPurgeForbidden": true
+  },
+  "sourceBoundaryNote": "Source code is never stored in submission.operations on PG (only key_hash, request_fingerprint/hash, record_id, timestamps, expires_at; pending staging payload columns if used are cleared on abandon). Receipt HMAC secret is independent of session secret and K_erasure.",
+  "reversibleTrigger": "canary 409 IDEMPOTENCY_KEY_EXPIRED > 0.1% of retries -> extend surviving expires_at before raising T_key, pause partition drop, or reset retention to 0 / drop TTL index without losing surviving receipts.",
+  "count": 8,
+  "cases": [
+    {
+      "id": "p3-in-window-first-admission-202",
+      "contractStage": "current-live-and-P3",
+      "currentlyLiveOnNode": true,
+      "request": {
+        "method": "POST",
+        "path": "/codenavi/api/v1/submissions/runs",
+        "headers": {
+          "X-CodeNavi-CSRF": "synthetic-csrf-token-p09-redacted"
+        },
+        "body": {
+          "problemId": 1,
+          "revisionId": "00000000-0000-4000-8000-000000000001",
+          "runtimeId": "python",
+          "source": "print(1)",
+          "idempotencyKey": "idem-key-0001"
+        }
+      },
+      "serverState": "key K never seen before; operations retention CODENAVI_OPERATIONS_RETENTION_DAYS=0",
+      "expected": {
+        "httpStatus": 202,
+        "bodyLifecycle": "queued",
+        "bodyVerdict": null,
+        "newRecordsCreated": 1,
+        "newTasksCreated": 1,
+        "quotaCharged": 0,
+        "notes": "verdict is null, NEVER AC on 202."
+      }
+    },
+    {
+      "id": "p3-in-window-replay-same-key-same-fingerprint",
+      "contractStage": "current-live-and-P3",
+      "currentlyLiveOnNode": true,
+      "request": {
+        "method": "POST",
+        "path": "/codenavi/api/v1/submissions/runs",
+        "body": {
+          "problemId": 1,
+          "revisionId": "00000000-0000-4000-8000-000000000001",
+          "runtimeId": "python",
+          "source": "print(1)",
+          "idempotencyKey": "idem-key-0001"
+        }
+      },
+      "serverState": "operations row alive with same fingerprint; records row present",
+      "expected": {
+        "httpStatus": 202,
+        "sameRecordIdAsOriginal": true,
+        "bodyVerdict": null,
+        "newRecordsCreated": 0,
+        "newTasksCreated": 0,
+        "quotaCharged": 0
+      }
+    },
+    {
+      "id": "p3-in-window-same-key-different-fingerprint-conflict",
+      "contractStage": "current-live-and-P3",
+      "currentlyLiveOnNode": true,
+      "request": {
+        "method": "POST",
+        "path": "/codenavi/api/v1/submissions/runs",
+        "body": {
+          "problemId": 1,
+          "revisionId": "00000000-0000-4000-8000-000000000001",
+          "runtimeId": "python",
+          "source": "print(999)",
+          "idempotencyKey": "idem-key-0001"
+        }
+      },
+      "serverState": "operations row alive with DIFFERENT request fingerprint (hash of canonical payload)",
+      "expected": {
+        "httpStatus": 409,
+        "code": "IDEMPOTENCY_CONFLICT",
+        "retryableByClient": false,
+        "newRecordsCreated": 0,
+        "quotaCharged": 0
+      },
+      "realSampleRef": "submissions.runs.conflict409"
+    },
+    {
+      "id": "p3-key-expired-replay-with-valid-receiptToken-record-present",
+      "contractStage": "conditional-P3-pending-owner-signoff",
+      "currentlyLiveOnNode": false,
+      "clientPrecondition": "Client durably stored receiptToken from initial 202 (<recordId>.<HMAC-SHA256(receiptSecret, domainId|uid|keyHash|recordId)>) and re-dispatches with Idempotency-Retry: 1",
+      "request": {
+        "method": "POST",
+        "path": "/codenavi/api/v1/submissions/runs",
+        "headers": {
+          "Idempotency-Retry": "1"
+        },
+        "body": {
+          "problemId": 1,
+          "revisionId": "00000000-0000-4000-8000-000000000001",
+          "runtimeId": "python",
+          "source": "print(1)",
+          "idempotencyKey": "idem-key-0001",
+          "receiptToken": "REDACTED-PLACEHOLDER-TOKEN-P3"
+        }
+      },
+      "serverState": "operations receipt row EXPIRED (age > 30d receipt retention); receiptToken HMAC valid for uid/domainId/keyHash; records row STILL EXISTS (source may be null after S5 erasure)",
+      "expected": {
+        "httpStatus": 200,
+        "errorCode": null,
+        "bodyIdempotencyReplay": "receipt-after-key-expiry",
+        "newRecordsCreated": 0,
+        "newOperationsCreated": 0,
+        "newTasksCreated": 0,
+        "quotaCharged": 0,
+        "verdictFromStoredRecordOrNull": "stored publicRecord projection (never fabricated AC)"
+      },
+      "recordProjectionBasis": "{\"cleanupPending\":false,\"createdAt\":\"2026-12-27T17:16:59.697Z\",\"generation\":1,\"lifecycle\":\"queued\",\"memoryKiB\":0,\"mode\":\"stdin_stdout\",\"problemId\":1,\"purpose\":\"run\",\"reasonCode\":null,\"recordId\":\"6b31480bf48314b97a40f28e\",\"revisionId\":\"00000000-0000-4000-8000-000000000001\",\"runKind\":\"samples\",\"runtimeId\":\"python\",\"sequence\":0,\"source\":null,\"timeMs\":0,\"updatedAt\":\"2026-12-27T17:16:59.697Z\",\"verdict\":null,\"idempotencyReplay\":\"receipt-after-key-expiry\"}"
+    },
+    {
+      "id": "p3-key-expired-replay-with-valid-receiptToken-record-hard-deleted",
+      "contractStage": "conditional-P3-pending-owner-signoff",
+      "currentlyLiveOnNode": false,
+      "request": {
+        "method": "POST",
+        "path": "/codenavi/api/v1/submissions/runs",
+        "headers": {
+          "Idempotency-Retry": "1"
+        }
+      },
+      "serverState": "receipt row expired AND target records row hard-deleted (retention/erasure); receiptToken signature valid",
+      "expected": {
+        "httpStatus": 410,
+        "code": "IDEMPOTENCY_RECEIPT_EXPIRED",
+        "retryable": false,
+        "newRecordsCreated": 0,
+        "quotaCharged": 0,
+        "body": {
+          "error": {
+            "code": "IDEMPOTENCY_RECEIPT_EXPIRED",
+            "requestId": "p09-p3-sample-001"
+          },
+          "retryable": false
+        }
+      }
+    },
+    {
+      "id": "p3-key-expired-bare-retry-header-without-valid-token",
+      "contractStage": "conditional-P3-pending-owner-signoff",
+      "currentlyLiveOnNode": false,
+      "request": {
+        "method": "POST",
+        "path": "/codenavi/api/v1/submissions/runs",
+        "headers": {
+          "Idempotency-Retry": "1"
+        },
+        "body": {
+          "problemId": 1,
+          "revisionId": "00000000-0000-4000-8000-000000000001",
+          "runtimeId": "python",
+          "source": "print(1)",
+          "idempotencyKey": "idem-key-0001"
+        }
+      },
+      "serverState": "receipt row expired/missing; NO valid receiptToken supplied; client asserts this is a retry via Idempotency-Retry: 1",
+      "expected": {
+        "httpStatus": 409,
+        "code": "IDEMPOTENCY_KEY_EXPIRED",
+        "retryable": false,
+        "recoveryAction": "RESUBMIT_WITH_NEW_IDEMPOTENCY_KEY_AND_EXPLICIT_CONFIRM",
+        "newRecordsCreated": 0,
+        "quotaCharged": 0,
+        "body": {
+          "error": {
+            "code": "IDEMPOTENCY_KEY_EXPIRED",
+            "requestId": "p09-p3-sample-003"
+          },
+          "retryable": false,
+          "recovery": {
+            "action": "RESUBMIT_WITH_NEW_IDEMPOTENCY_KEY_AND_EXPLICIT_CONFIRM"
+          }
+        },
+        "rule": "NEVER blind-admit a new paid/quota-charged submission on an expired bare idempotency key."
+      }
+    },
+    {
+      "id": "p3-abandoned-operation-replay-410",
+      "contractStage": "conditional-P3-pending-owner-signoff",
+      "currentlyLiveOnNode": false,
+      "request": {
+        "method": "POST",
+        "path": "/codenavi/api/v1/submissions/runs",
+        "headers": {
+          "Idempotency-Retry": "1"
+        }
+      },
+      "serverState": "unmaterialized reservation swept after >24h (5min sweeper, batch <=500) -> state=abandoned, staging code/payload cleared before row metadata expiry (30d); receipt row still alive",
+      "expected": {
+        "httpStatus": 410,
+        "code": "IDEMPOTENCY_OPERATION_ABANDONED",
+        "retryable": false,
+        "newRecordsCreated": 0,
+        "body": {
+          "error": {
+            "code": "IDEMPOTENCY_OPERATION_ABANDONED",
+            "requestId": "p09-p3-sample-002"
+          },
+          "retryable": false
+        }
+      }
+    },
+    {
+      "id": "p3-first-dispatch-miss-without-retry-header-normal-admission",
+      "contractStage": "conditional-P3-pending-owner-signoff",
+      "currentlyLiveOnNode": false,
+      "request": {
+        "method": "POST",
+        "path": "/codenavi/api/v1/submissions/runs",
+        "body": {
+          "problemId": 1,
+          "revisionId": "00000000-0000-4000-8000-000000000001",
+          "runtimeId": "python",
+          "source": "print(1)",
+          "idempotencyKey": "idem-key-0001"
+        }
+      },
+      "serverState": "no receipt row (e.g. after retention drop) AND request has NO Idempotency-Retry: 1 header (genuine new client intent)",
+      "expected": {
+        "httpStatus": 202,
+        "newRecordsCreated": 1,
+        "normalFirstTimeAdmission": true
+      }
+    }
+  ]
+}

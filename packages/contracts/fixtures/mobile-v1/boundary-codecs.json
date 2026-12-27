@@ -1,0 +1,1016 @@
+{
+  "schemaVersion": 1,
+  "corpus": "mobile-v1-boundary-codecs",
+  "schemaUnderTest": "BoundaryCodec (components.schemas.BoundaryCodec in codenavi-v1.yaml)",
+  "preRecordedExpectations": "Every expected field is a frozen literal recorded at fixture generation time. Tests assert decoder outputs equal these literals; expectations are never computed by the decoder under test.",
+  "count": 43,
+  "cases": [
+    {
+      "id": "bc-base-negzero",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [],
+      "note": "Raw -0.0 JSON token must decode as negative zero IEEE-754 (bits 8000000000000000), NOT +0.0.",
+      "wireJson": "{\"value\":\"9007199254740993\",\"label\":\"Chuẩn\",\"locale\":\"vi\",\"createdAt\":\"2026-12-27T17:00:00.000Z\",\"verdict\":null,\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": true,
+        "code": null,
+        "field": null,
+        "data": {
+          "createdAt": 1798390800000,
+          "label": "Chuẩn",
+          "locale": "vi",
+          "localeFallback": false,
+          "sampleValue": "8000000000000000",
+          "isNegativeZero": true,
+          "value": "9007199254740993",
+          "verdict": null
+        }
+      }
+    },
+    {
+      "id": "bc-poszero",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [
+        "poszero-contrast"
+      ],
+      "wireJson": "{\"value\":\"9007199254740993\",\"label\":\"Chuẩn\",\"locale\":\"vi\",\"createdAt\":\"2026-12-27T17:00:00.000Z\",\"verdict\":null,\"sampleValue\":0.0}",
+      "expected": {
+        "accepted": true,
+        "code": null,
+        "field": null,
+        "data": {
+          "createdAt": 1798390800000,
+          "label": "Chuẩn",
+          "locale": "vi",
+          "localeFallback": false,
+          "sampleValue": "0000000000000000",
+          "isNegativeZero": false,
+          "value": "9007199254740993",
+          "verdict": null
+        }
+      }
+    },
+    {
+      "id": "bc-neg-float-bits",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [],
+      "wireJson": "{\"value\":\"9007199254740993\",\"label\":\"Chuẩn\",\"locale\":\"vi\",\"createdAt\":\"2026-12-27T17:00:00.000Z\",\"verdict\":null,\"sampleValue\":-1.5}",
+      "expected": {
+        "accepted": true,
+        "code": null,
+        "field": null,
+        "data": {
+          "createdAt": 1798390800000,
+          "label": "Chuẩn",
+          "locale": "vi",
+          "localeFallback": false,
+          "sampleValue": "bff8000000000000",
+          "isNegativeZero": false,
+          "value": "9007199254740993",
+          "verdict": null
+        }
+      }
+    },
+    {
+      "id": "bc-int64-gt-2pow53",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [],
+      "wireJson": "{\"value\":\"9007199254740993\",\"label\":\"Chuẩn\",\"locale\":\"vi\",\"createdAt\":\"2026-12-27T17:00:00.000Z\",\"verdict\":null,\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": true,
+        "code": null,
+        "field": null,
+        "data": {
+          "createdAt": 1798390800000,
+          "label": "Chuẩn",
+          "locale": "vi",
+          "localeFallback": false,
+          "sampleValue": "8000000000000000",
+          "isNegativeZero": true,
+          "value": "9007199254740993",
+          "verdict": null
+        }
+      }
+    },
+    {
+      "id": "bc-int64-min",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [],
+      "wireJson": "{\"value\":\"-9223372036854775808\",\"label\":\"Chuẩn\",\"locale\":\"vi\",\"createdAt\":\"2026-12-27T17:00:00.000Z\",\"verdict\":null,\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": true,
+        "code": null,
+        "field": null,
+        "data": {
+          "createdAt": 1798390800000,
+          "label": "Chuẩn",
+          "locale": "vi",
+          "localeFallback": false,
+          "sampleValue": "8000000000000000",
+          "isNegativeZero": true,
+          "value": "-9223372036854775808",
+          "verdict": null
+        }
+      }
+    },
+    {
+      "id": "bc-int64-max",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [],
+      "wireJson": "{\"value\":\"9223372036854775807\",\"label\":\"Chuẩn\",\"locale\":\"vi\",\"createdAt\":\"2026-12-27T17:00:00.000Z\",\"verdict\":null,\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": true,
+        "code": null,
+        "field": null,
+        "data": {
+          "createdAt": 1798390800000,
+          "label": "Chuẩn",
+          "locale": "vi",
+          "localeFallback": false,
+          "sampleValue": "8000000000000000",
+          "isNegativeZero": true,
+          "value": "9223372036854775807",
+          "verdict": null
+        }
+      }
+    },
+    {
+      "id": "bc-int64-min-minus-1",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [],
+      "wireJson": "{\"value\":\"-9223372036854775809\",\"label\":\"Chuẩn\",\"locale\":\"vi\",\"createdAt\":\"2026-12-27T17:00:00.000Z\",\"verdict\":null,\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": false,
+        "code": "INT64_OUT_OF_RANGE",
+        "field": "value",
+        "data": null
+      }
+    },
+    {
+      "id": "bc-int64-max-plus-1",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [],
+      "wireJson": "{\"value\":\"9223372036854775808\",\"label\":\"Chuẩn\",\"locale\":\"vi\",\"createdAt\":\"2026-12-27T17:00:00.000Z\",\"verdict\":null,\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": false,
+        "code": "INT64_OUT_OF_RANGE",
+        "field": "value",
+        "data": null
+      }
+    },
+    {
+      "id": "bc-int64-bare-json-number",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [
+        "int64-bare-number"
+      ],
+      "wireJson": "{\"value\":9007199254740993,\"label\":\"Chuẩn\",\"locale\":\"vi\",\"createdAt\":\"2026-12-27T17:00:00.000Z\",\"verdict\":null,\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": false,
+        "code": "INT64_STRING_REQUIRED",
+        "field": "value",
+        "data": null
+      }
+    },
+    {
+      "id": "bc-int64-neg-zero-string",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [],
+      "wireJson": "{\"value\":\"-0\",\"label\":\"Chuẩn\",\"locale\":\"vi\",\"createdAt\":\"2026-12-27T17:00:00.000Z\",\"verdict\":null,\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": false,
+        "code": "INVALID_INT64_ENCODING",
+        "field": "value",
+        "data": null
+      }
+    },
+    {
+      "id": "bc-int64-leading-zero",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [],
+      "wireJson": "{\"value\":\"01\",\"label\":\"Chuẩn\",\"locale\":\"vi\",\"createdAt\":\"2026-12-27T17:00:00.000Z\",\"verdict\":null,\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": false,
+        "code": "INVALID_INT64_ENCODING",
+        "field": "value",
+        "data": null
+      }
+    },
+    {
+      "id": "bc-int64-plus-sign",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [],
+      "wireJson": "{\"value\":\"+5\",\"label\":\"Chuẩn\",\"locale\":\"vi\",\"createdAt\":\"2026-12-27T17:00:00.000Z\",\"verdict\":null,\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": false,
+        "code": "INVALID_INT64_ENCODING",
+        "field": "value",
+        "data": null
+      }
+    },
+    {
+      "id": "bc-int64-whitespace",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [],
+      "wireJson": "{\"value\":\" 5\",\"label\":\"Chuẩn\",\"locale\":\"vi\",\"createdAt\":\"2026-12-27T17:00:00.000Z\",\"verdict\":null,\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": false,
+        "code": "INVALID_INT64_ENCODING",
+        "field": "value",
+        "data": null
+      }
+    },
+    {
+      "id": "bc-int64-decimal-point",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [],
+      "wireJson": "{\"value\":\"5.0\",\"label\":\"Chuẩn\",\"locale\":\"vi\",\"createdAt\":\"2026-12-27T17:00:00.000Z\",\"verdict\":null,\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": false,
+        "code": "INVALID_INT64_ENCODING",
+        "field": "value",
+        "data": null
+      }
+    },
+    {
+      "id": "bc-int64-null",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [],
+      "wireJson": "{\"value\":null,\"label\":\"Chuẩn\",\"locale\":\"vi\",\"createdAt\":\"2026-12-27T17:00:00.000Z\",\"verdict\":null,\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": false,
+        "code": "INVALID_FIELD_TYPE",
+        "field": "value",
+        "data": null
+      }
+    },
+    {
+      "id": "bc-utf8-max-exact-64b-vietnamese",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [],
+      "note": "32 U+00E9 chars x 2 UTF-8 bytes = 64 bytes (UTF-16 length 32). Proves UTF-8 byte unit acceptance boundary.",
+      "wireJson": "{\"value\":\"9007199254740993\",\"label\":\"éééééééééééééééééééééééééééééééé\",\"locale\":\"vi\",\"createdAt\":\"2026-12-27T17:00:00.000Z\",\"verdict\":null,\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": true,
+        "code": null,
+        "field": null,
+        "data": {
+          "createdAt": 1798390800000,
+          "label": "éééééééééééééééééééééééééééééééé",
+          "locale": "vi",
+          "localeFallback": false,
+          "sampleValue": "8000000000000000",
+          "isNegativeZero": true,
+          "value": "9007199254740993",
+          "verdict": null
+        }
+      }
+    },
+    {
+      "id": "bc-utf8-over-by-1-multibyte",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [
+        "utf8-max-plus-1"
+      ],
+      "note": "33 U+00E9 chars (<64 UTF-16 code units!) x 2 UTF-8 bytes = 66 bytes (>64 maxLength). Must reject INVALID_STRING_LENGTH if measured in UTF-8 bytes, would wrongly pass if measured in .length.",
+      "wireJson": "{\"value\":\"9007199254740993\",\"label\":\"ééééééééééééééééééééééééééééééééé\",\"locale\":\"vi\",\"createdAt\":\"2026-12-27T17:00:00.000Z\",\"verdict\":null,\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": false,
+        "code": "INVALID_STRING_LENGTH",
+        "field": "label",
+        "data": null
+      }
+    },
+    {
+      "id": "bc-utf8-emoji-max-16",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [],
+      "note": "16 surrogate-pair emoji = 64 UTF-8 bytes, 32 UTF-16 code units -> accept.",
+      "wireJson": "{\"value\":\"9007199254740993\",\"label\":\"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\",\"locale\":\"vi\",\"createdAt\":\"2026-12-27T17:00:00.000Z\",\"verdict\":null,\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": true,
+        "code": null,
+        "field": null,
+        "data": {
+          "createdAt": 1798390800000,
+          "label": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+          "locale": "vi",
+          "localeFallback": false,
+          "sampleValue": "8000000000000000",
+          "isNegativeZero": true,
+          "value": "9007199254740993",
+          "verdict": null
+        }
+      }
+    },
+    {
+      "id": "bc-utf8-emoji-over-17",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [],
+      "note": "17 emoji = 68 UTF-8 bytes (>64) -> reject.",
+      "wireJson": "{\"value\":\"9007199254740993\",\"label\":\"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\",\"locale\":\"vi\",\"createdAt\":\"2026-12-27T17:00:00.000Z\",\"verdict\":null,\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": false,
+        "code": "INVALID_STRING_LENGTH",
+        "field": "label",
+        "data": null
+      }
+    },
+    {
+      "id": "bc-ascii-64-exact",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [],
+      "wireJson": "{\"value\":\"9007199254740993\",\"label\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"locale\":\"vi\",\"createdAt\":\"2026-12-27T17:00:00.000Z\",\"verdict\":null,\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": true,
+        "code": null,
+        "field": null,
+        "data": {
+          "createdAt": 1798390800000,
+          "label": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "locale": "vi",
+          "localeFallback": false,
+          "sampleValue": "8000000000000000",
+          "isNegativeZero": true,
+          "value": "9007199254740993",
+          "verdict": null
+        }
+      }
+    },
+    {
+      "id": "bc-ascii-65-over",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [],
+      "wireJson": "{\"value\":\"9007199254740993\",\"label\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"locale\":\"vi\",\"createdAt\":\"2026-12-27T17:00:00.000Z\",\"verdict\":null,\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": false,
+        "code": "INVALID_STRING_LENGTH",
+        "field": "label",
+        "data": null
+      }
+    },
+    {
+      "id": "bc-label-empty-minlength-1",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [],
+      "wireJson": "{\"value\":\"9007199254740993\",\"label\":\"\",\"locale\":\"vi\",\"createdAt\":\"2026-12-27T17:00:00.000Z\",\"verdict\":null,\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": false,
+        "code": "INVALID_STRING_LENGTH",
+        "field": "label",
+        "data": null
+      }
+    },
+    {
+      "id": "bc-locale-en",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [],
+      "wireJson": "{\"value\":\"9007199254740993\",\"label\":\"Chuẩn\",\"locale\":\"en\",\"createdAt\":\"2026-12-27T17:00:00.000Z\",\"verdict\":null,\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": true,
+        "code": null,
+        "field": null,
+        "data": {
+          "createdAt": 1798390800000,
+          "label": "Chuẩn",
+          "locale": "en",
+          "localeFallback": false,
+          "sampleValue": "8000000000000000",
+          "isNegativeZero": true,
+          "value": "9007199254740993",
+          "verdict": null
+        }
+      }
+    },
+    {
+      "id": "bc-locale-vi",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [],
+      "wireJson": "{\"value\":\"9007199254740993\",\"label\":\"Chuẩn\",\"locale\":\"vi\",\"createdAt\":\"2026-12-27T17:00:00.000Z\",\"verdict\":null,\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": true,
+        "code": null,
+        "field": null,
+        "data": {
+          "createdAt": 1798390800000,
+          "label": "Chuẩn",
+          "locale": "vi",
+          "localeFallback": false,
+          "sampleValue": "8000000000000000",
+          "isNegativeZero": true,
+          "value": "9007199254740993",
+          "verdict": null
+        }
+      }
+    },
+    {
+      "id": "bc-locale-unknown-fr",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [],
+      "wireJson": "{\"value\":\"9007199254740993\",\"label\":\"Chuẩn\",\"locale\":\"fr\",\"createdAt\":\"2026-12-27T17:00:00.000Z\",\"verdict\":null,\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": true,
+        "code": null,
+        "field": null,
+        "data": {
+          "createdAt": 1798390800000,
+          "label": "Chuẩn",
+          "locale": "vi",
+          "localeFallback": true,
+          "sampleValue": "8000000000000000",
+          "isNegativeZero": true,
+          "value": "9007199254740993",
+          "verdict": null
+        }
+      }
+    },
+    {
+      "id": "bc-locale-region-en-US",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [],
+      "wireJson": "{\"value\":\"9007199254740993\",\"label\":\"Chuẩn\",\"locale\":\"en-US\",\"createdAt\":\"2026-12-27T17:00:00.000Z\",\"verdict\":null,\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": true,
+        "code": null,
+        "field": null,
+        "data": {
+          "createdAt": 1798390800000,
+          "label": "Chuẩn",
+          "locale": "vi",
+          "localeFallback": true,
+          "sampleValue": "8000000000000000",
+          "isNegativeZero": true,
+          "value": "9007199254740993",
+          "verdict": null
+        }
+      }
+    },
+    {
+      "id": "bc-locale-case-VI",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [],
+      "wireJson": "{\"value\":\"9007199254740993\",\"label\":\"Chuẩn\",\"locale\":\"VI\",\"createdAt\":\"2026-12-27T17:00:00.000Z\",\"verdict\":null,\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": true,
+        "code": null,
+        "field": null,
+        "data": {
+          "createdAt": 1798390800000,
+          "label": "Chuẩn",
+          "locale": "vi",
+          "localeFallback": true,
+          "sampleValue": "8000000000000000",
+          "isNegativeZero": true,
+          "value": "9007199254740993",
+          "verdict": null
+        }
+      }
+    },
+    {
+      "id": "bc-locale-empty-string",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [],
+      "wireJson": "{\"value\":\"9007199254740993\",\"label\":\"Chuẩn\",\"locale\":\"\",\"createdAt\":\"2026-12-27T17:00:00.000Z\",\"verdict\":null,\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": true,
+        "code": null,
+        "field": null,
+        "data": {
+          "createdAt": 1798390800000,
+          "label": "Chuẩn",
+          "locale": "vi",
+          "localeFallback": true,
+          "sampleValue": "8000000000000000",
+          "isNegativeZero": true,
+          "value": "9007199254740993",
+          "verdict": null
+        }
+      }
+    },
+    {
+      "id": "bc-locale-null",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [],
+      "wireJson": "{\"value\":\"9007199254740993\",\"label\":\"Chuẩn\",\"locale\":null,\"createdAt\":\"2026-12-27T17:00:00.000Z\",\"verdict\":null,\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": false,
+        "code": "INVALID_FIELD_TYPE",
+        "field": "locale",
+        "data": null
+      }
+    },
+    {
+      "id": "bc-instant-utc-Z",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [
+        "timezone-pair"
+      ],
+      "linkedCaseId": "bc-instant-vn-plus07",
+      "wireJson": "{\"value\":\"9007199254740993\",\"label\":\"Chuẩn\",\"locale\":\"vi\",\"createdAt\":\"2026-12-27T17:00:00.000Z\",\"verdict\":null,\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": true,
+        "code": null,
+        "field": null,
+        "data": {
+          "createdAt": 1798390800000,
+          "label": "Chuẩn",
+          "locale": "vi",
+          "localeFallback": false,
+          "sampleValue": "8000000000000000",
+          "isNegativeZero": true,
+          "value": "9007199254740993",
+          "verdict": null
+        }
+      }
+    },
+    {
+      "id": "bc-instant-vn-plus07",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [
+        "timezone-pair"
+      ],
+      "note": "Same instant as 2026-12-27T17:00:00.000Z (UTC+7 midnight); decoded epoch ms MUST be identical.",
+      "linkedCaseId": "bc-instant-utc-Z",
+      "wireJson": "{\"value\":\"9007199254740993\",\"label\":\"Chuẩn\",\"locale\":\"vi\",\"createdAt\":\"2026-12-28T00:00:00.000+07:00\",\"verdict\":null,\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": true,
+        "code": null,
+        "field": null,
+        "data": {
+          "createdAt": 1798390800000,
+          "label": "Chuẩn",
+          "locale": "vi",
+          "localeFallback": false,
+          "sampleValue": "8000000000000000",
+          "isNegativeZero": true,
+          "value": "9007199254740993",
+          "verdict": null
+        }
+      }
+    },
+    {
+      "id": "bc-instant-offset-minus07",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [],
+      "wireJson": "{\"value\":\"9007199254740993\",\"label\":\"Chuẩn\",\"locale\":\"vi\",\"createdAt\":\"2026-12-27T23:30:00.000-07:00\",\"verdict\":null,\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": true,
+        "code": null,
+        "field": null,
+        "data": {
+          "createdAt": 1798439400000,
+          "label": "Chuẩn",
+          "locale": "vi",
+          "localeFallback": false,
+          "sampleValue": "8000000000000000",
+          "isNegativeZero": true,
+          "value": "9007199254740993",
+          "verdict": null
+        }
+      }
+    },
+    {
+      "id": "bc-instant-no-timezone-rejected",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [],
+      "note": "Naive local datetime without Z/offset rejected: HTTP wire instants must carry explicit zone.",
+      "wireJson": "{\"value\":\"9007199254740993\",\"label\":\"Chuẩn\",\"locale\":\"vi\",\"createdAt\":\"2026-12-27T17:00:00.000\",\"verdict\":null,\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": false,
+        "code": "INVALID_INSTANT",
+        "field": "createdAt",
+        "data": null
+      }
+    },
+    {
+      "id": "bc-instant-garbage-rejected",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [],
+      "wireJson": "{\"value\":\"9007199254740993\",\"label\":\"Chuẩn\",\"locale\":\"vi\",\"createdAt\":\"not-an-instant\",\"verdict\":null,\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": false,
+        "code": "INVALID_INSTANT",
+        "field": "createdAt",
+        "data": null
+      }
+    },
+    {
+      "id": "bc-verdict-AC",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [],
+      "wireJson": "{\"value\":\"9007199254740993\",\"label\":\"Chuẩn\",\"locale\":\"vi\",\"createdAt\":\"2026-12-27T17:00:00.000Z\",\"verdict\":\"AC\",\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": true,
+        "code": null,
+        "field": null,
+        "data": {
+          "createdAt": 1798390800000,
+          "label": "Chuẩn",
+          "locale": "vi",
+          "localeFallback": false,
+          "sampleValue": "8000000000000000",
+          "isNegativeZero": true,
+          "value": "9007199254740993",
+          "verdict": "AC"
+        }
+      }
+    },
+    {
+      "id": "bc-verdict-SE",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [],
+      "wireJson": "{\"value\":\"9007199254740993\",\"label\":\"Chuẩn\",\"locale\":\"vi\",\"createdAt\":\"2026-12-27T17:00:00.000Z\",\"verdict\":\"SE\",\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": true,
+        "code": null,
+        "field": null,
+        "data": {
+          "createdAt": 1798390800000,
+          "label": "Chuẩn",
+          "locale": "vi",
+          "localeFallback": false,
+          "sampleValue": "8000000000000000",
+          "isNegativeZero": true,
+          "value": "9007199254740993",
+          "verdict": "SE"
+        }
+      }
+    },
+    {
+      "id": "bc-verdict-explicit-null",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [],
+      "wireJson": "{\"value\":\"9007199254740993\",\"label\":\"Chuẩn\",\"locale\":\"vi\",\"createdAt\":\"2026-12-27T17:00:00.000Z\",\"verdict\":null,\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": true,
+        "code": null,
+        "field": null,
+        "data": {
+          "createdAt": 1798390800000,
+          "label": "Chuẩn",
+          "locale": "vi",
+          "localeFallback": false,
+          "sampleValue": "8000000000000000",
+          "isNegativeZero": true,
+          "value": "9007199254740993",
+          "verdict": null
+        }
+      }
+    },
+    {
+      "id": "bc-verdict-unknown-string-failclosed",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [],
+      "wireJson": "{\"value\":\"9007199254740993\",\"label\":\"Chuẩn\",\"locale\":\"vi\",\"createdAt\":\"2026-12-27T17:00:00.000Z\",\"verdict\":\"XP\",\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": false,
+        "code": "UNKNOWN_ENUM_VALUE",
+        "field": "verdict",
+        "data": null
+      }
+    },
+    {
+      "id": "bc-verdict-number-type-error",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [],
+      "wireJson": "{\"value\":\"9007199254740993\",\"label\":\"Chuẩn\",\"locale\":\"vi\",\"createdAt\":\"2026-12-27T17:00:00.000Z\",\"verdict\":1,\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": false,
+        "code": "INVALID_FIELD_TYPE",
+        "field": "verdict",
+        "data": null
+      }
+    },
+    {
+      "id": "bc-pass1-before-pass2",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [
+        "pass1-precedence"
+      ],
+      "wireJson": "{\"value\":\"9007199254740993\",\"label\":\"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\",\"locale\":\"vi\",\"createdAt\":\"2026-12-27T17:00:00.000Z\",\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": false,
+        "code": "MISSING_REQUIRED_FIELD",
+        "field": "verdict",
+        "data": null
+      }
+    },
+    {
+      "id": "bc-multiple-missing-required-order",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [
+        "pass1-order"
+      ],
+      "wireJson": "{\"value\":\"9007199254740993\",\"locale\":\"vi\",\"createdAt\":\"2026-12-27T17:00:00.000Z\",\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": false,
+        "code": "MISSING_REQUIRED_FIELD",
+        "field": "label",
+        "data": null
+      }
+    },
+    {
+      "id": "bc-unknown-optional-field-accepted",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [],
+      "note": "Additive response tolerance: unknown optional field accepted and ignored in typed output.",
+      "wireJson": "{\"value\":\"9007199254740993\",\"label\":\"Chuẩn\",\"locale\":\"vi\",\"createdAt\":\"2026-12-27T17:00:00.000Z\",\"verdict\":null,\"futureOptionalField\":{\"nested\":[1,2,3]},\"sampleValue\":-0.0}",
+      "expected": {
+        "accepted": true,
+        "code": null,
+        "field": null,
+        "data": {
+          "createdAt": 1798390800000,
+          "label": "Chuẩn",
+          "locale": "vi",
+          "localeFallback": false,
+          "sampleValue": "8000000000000000",
+          "isNegativeZero": true,
+          "value": "9007199254740993",
+          "verdict": null
+        }
+      }
+    },
+    {
+      "id": "bc-non-object-body",
+      "schema": "BoundaryCodec",
+      "category": "boundary-codec",
+      "tags": [],
+      "wireJson": "[1,2,3]",
+      "expected": {
+        "accepted": false,
+        "code": "INVALID_BODY_SHAPE",
+        "field": null,
+        "data": null
+      }
+    }
+  ],
+  "int64Vectors": {
+    "schemaVersion": 1,
+    "count": 22,
+    "vectors": [
+      {
+        "id": "int64-vec-01",
+        "rawToken": "\"9007199254740993\"",
+        "parsedValue": "9007199254740993",
+        "expected": {
+          "accepted": true,
+          "code": null,
+          "bigintDecimal": "9007199254740993"
+        }
+      },
+      {
+        "id": "int64-vec-02",
+        "rawToken": "\"-9007199254740993\"",
+        "parsedValue": "-9007199254740993",
+        "expected": {
+          "accepted": true,
+          "code": null,
+          "bigintDecimal": "-9007199254740993"
+        }
+      },
+      {
+        "id": "int64-vec-03",
+        "rawToken": "\"9223372036854775807\"",
+        "parsedValue": "9223372036854775807",
+        "expected": {
+          "accepted": true,
+          "code": null,
+          "bigintDecimal": "9223372036854775807"
+        }
+      },
+      {
+        "id": "int64-vec-04",
+        "rawToken": "\"-9223372036854775808\"",
+        "parsedValue": "-9223372036854775808",
+        "expected": {
+          "accepted": true,
+          "code": null,
+          "bigintDecimal": "-9223372036854775808"
+        }
+      },
+      {
+        "id": "int64-vec-05",
+        "rawToken": "\"9223372036854775808\"",
+        "parsedValue": "9223372036854775808",
+        "expected": {
+          "accepted": false,
+          "code": "INT64_OUT_OF_RANGE",
+          "bigintDecimal": null
+        }
+      },
+      {
+        "id": "int64-vec-06",
+        "rawToken": "\"-9223372036854775809\"",
+        "parsedValue": "-9223372036854775809",
+        "expected": {
+          "accepted": false,
+          "code": "INT64_OUT_OF_RANGE",
+          "bigintDecimal": null
+        }
+      },
+      {
+        "id": "int64-vec-07",
+        "rawToken": "\"-0\"",
+        "parsedValue": "-0",
+        "expected": {
+          "accepted": false,
+          "code": "INVALID_INT64_ENCODING",
+          "bigintDecimal": null
+        }
+      },
+      {
+        "id": "int64-vec-08",
+        "rawToken": "\"00\"",
+        "parsedValue": "00",
+        "expected": {
+          "accepted": false,
+          "code": "INVALID_INT64_ENCODING",
+          "bigintDecimal": null
+        }
+      },
+      {
+        "id": "int64-vec-09",
+        "rawToken": "\"01\"",
+        "parsedValue": "01",
+        "expected": {
+          "accepted": false,
+          "code": "INVALID_INT64_ENCODING",
+          "bigintDecimal": null
+        }
+      },
+      {
+        "id": "int64-vec-10",
+        "rawToken": "\"+1\"",
+        "parsedValue": "+1",
+        "expected": {
+          "accepted": false,
+          "code": "INVALID_INT64_ENCODING",
+          "bigintDecimal": null
+        }
+      },
+      {
+        "id": "int64-vec-11",
+        "rawToken": "\" 1\"",
+        "parsedValue": " 1",
+        "expected": {
+          "accepted": false,
+          "code": "INVALID_INT64_ENCODING",
+          "bigintDecimal": null
+        }
+      },
+      {
+        "id": "int64-vec-12",
+        "rawToken": "\"1.0\"",
+        "parsedValue": "1.0",
+        "expected": {
+          "accepted": false,
+          "code": "INVALID_INT64_ENCODING",
+          "bigintDecimal": null
+        }
+      },
+      {
+        "id": "int64-vec-13",
+        "rawToken": "\"1e3\"",
+        "parsedValue": "1e3",
+        "expected": {
+          "accepted": false,
+          "code": "INVALID_INT64_ENCODING",
+          "bigintDecimal": null
+        }
+      },
+      {
+        "id": "int64-vec-14",
+        "rawToken": "\"\"",
+        "parsedValue": "",
+        "expected": {
+          "accepted": false,
+          "code": "INVALID_INT64_ENCODING",
+          "bigintDecimal": null
+        }
+      },
+      {
+        "id": "int64-vec-15",
+        "rawToken": "9007199254740993",
+        "parsedValue": 9007199254740992,
+        "expected": {
+          "accepted": false,
+          "code": "INT64_STRING_REQUIRED",
+          "bigintDecimal": null
+        }
+      },
+      {
+        "id": "int64-vec-16",
+        "rawToken": "-9007199254740993",
+        "parsedValue": -9007199254740992,
+        "expected": {
+          "accepted": false,
+          "code": "INT64_STRING_REQUIRED",
+          "bigintDecimal": null
+        }
+      },
+      {
+        "id": "int64-vec-17",
+        "rawToken": "0",
+        "parsedValue": 0,
+        "expected": {
+          "accepted": false,
+          "code": "INT64_STRING_REQUIRED",
+          "bigintDecimal": null
+        }
+      },
+      {
+        "id": "int64-vec-18",
+        "rawToken": "-0",
+        "parsedValue": 0,
+        "expected": {
+          "accepted": false,
+          "code": "INT64_STRING_REQUIRED",
+          "bigintDecimal": null
+        }
+      },
+      {
+        "id": "int64-vec-19",
+        "rawToken": "null",
+        "parsedValue": null,
+        "expected": {
+          "accepted": false,
+          "code": "INT64_STRING_REQUIRED",
+          "bigintDecimal": null
+        }
+      },
+      {
+        "id": "int64-vec-20",
+        "rawToken": "true",
+        "parsedValue": true,
+        "expected": {
+          "accepted": false,
+          "code": "INT64_STRING_REQUIRED",
+          "bigintDecimal": null
+        }
+      },
+      {
+        "id": "int64-vec-21",
+        "rawToken": "\"9223372036854775807\"",
+        "parsedValue": "9223372036854775807",
+        "expected": {
+          "accepted": true,
+          "code": null,
+          "bigintDecimal": "9223372036854775807"
+        }
+      },
+      {
+        "id": "int64-vec-22",
+        "rawToken": "\"-9223372036854775808\"",
+        "parsedValue": "-9223372036854775808",
+        "expected": {
+          "accepted": true,
+          "code": null,
+          "bigintDecimal": "-9223372036854775808"
+        }
+      }
+    ]
+  }
+}

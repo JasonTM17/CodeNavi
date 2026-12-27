@@ -1,0 +1,322 @@
+{
+  "schemaVersion": 1,
+  "corpus": "mobile-v1-session-and-error-envelopes",
+  "count": 15,
+  "cases": [
+    {
+      "id": "session-guest-user-null-present",
+      "schema": "SessionPayload",
+      "category": "session-error",
+      "tags": [],
+      "note": "Guest session has explicit user:null; must be ACCEPTED with data.user === null (never NON_NULL-stripped, never confused with absent).",
+      "wireJson": "{\"csrfToken\":\"synthetic-csrf-token-p09-redacted\",\"domainId\":\"default\",\"permissions\":{\"author\":false,\"publish\":false,\"rejudge\":false},\"user\":null}",
+      "expected": {
+        "accepted": true,
+        "code": null,
+        "field": null,
+        "data": {
+          "csrfToken": "synthetic-csrf-token-p09-redacted",
+          "domainId": "default",
+          "permissions": {
+            "author": false,
+            "publish": false,
+            "rejudge": false
+          },
+          "user": null
+        }
+      }
+    },
+    {
+      "id": "session-signedin-user-object",
+      "schema": "SessionPayload",
+      "category": "session-error",
+      "tags": [],
+      "wireJson": "{\"csrfToken\":\"synthetic-csrf-token-p09-redacted\",\"domainId\":\"default\",\"permissions\":{\"author\":false,\"publish\":false,\"rejudge\":false},\"user\":{\"id\":1001,\"name\":\"Học viên mẫu\"}}",
+      "expected": {
+        "accepted": true,
+        "code": null,
+        "field": null,
+        "data": {
+          "csrfToken": "synthetic-csrf-token-p09-redacted",
+          "domainId": "default",
+          "permissions": {
+            "author": false,
+            "publish": false,
+            "rejudge": false
+          },
+          "user": {
+            "id": 1001,
+            "name": "Học viên mẫu"
+          }
+        }
+      }
+    },
+    {
+      "id": "session-dev-role-extra-role-devLocal",
+      "schema": "SessionPayload",
+      "category": "session-error",
+      "tags": [],
+      "wireJson": "{\"csrfToken\":\"synthetic-csrf-token-p09-redacted\",\"devLocal\":true,\"domainId\":\"default\",\"permissions\":{\"author\":false,\"publish\":false,\"rejudge\":false},\"role\":\"learner\",\"user\":{\"id\":2,\"name\":\"Học viên CodeNavi\"}}",
+      "expected": {
+        "accepted": true,
+        "code": null,
+        "field": null,
+        "data": {
+          "csrfToken": "synthetic-csrf-token-p09-redacted",
+          "devLocal": true,
+          "domainId": "default",
+          "permissions": {
+            "author": false,
+            "publish": false,
+            "rejudge": false
+          },
+          "role": "learner",
+          "user": {
+            "id": 2,
+            "name": "Học viên CodeNavi"
+          }
+        }
+      }
+    },
+    {
+      "id": "session-user-absent-missing-required",
+      "schema": "SessionPayload",
+      "category": "session-error",
+      "tags": [
+        "null-vs-absent"
+      ],
+      "note": "user key deleted: MUST reject MISSING_REQUIRED_FIELD field user (null != absent).",
+      "wireJson": "{\"csrfToken\":\"synthetic-csrf-token-p09-redacted\",\"domainId\":\"default\",\"permissions\":{\"author\":false,\"publish\":false,\"rejudge\":false}}",
+      "expected": {
+        "accepted": false,
+        "code": "MISSING_REQUIRED_FIELD",
+        "field": "user",
+        "data": null
+      }
+    },
+    {
+      "id": "session-user-string-type-error",
+      "schema": "SessionPayload",
+      "category": "session-error",
+      "tags": [],
+      "wireJson": "{\"csrfToken\":\"synthetic-csrf-token-p09-redacted\",\"domainId\":\"default\",\"permissions\":{\"author\":false,\"publish\":false,\"rejudge\":false},\"user\":\"guest\"}",
+      "expected": {
+        "accepted": false,
+        "code": "INVALID_FIELD_TYPE",
+        "field": "user",
+        "data": null
+      }
+    },
+    {
+      "id": "session-nested-permission-missing",
+      "schema": "SessionPayload",
+      "category": "session-error",
+      "tags": [],
+      "wireJson": "{\"csrfToken\":\"synthetic-csrf-token-p09-redacted\",\"domainId\":\"default\",\"permissions\":{\"author\":false,\"publish\":false},\"user\":null}",
+      "expected": {
+        "accepted": false,
+        "code": "MISSING_REQUIRED_FIELD",
+        "field": "rejudge",
+        "data": null
+      }
+    },
+    {
+      "id": "envelope-p3-IDEMPOTENCY_RECEIPT_EXPIRED",
+      "schema": "ErrorEnvelope",
+      "category": "p3-error-envelope",
+      "tags": [
+        "P3",
+        "IDEMPOTENCY_RECEIPT_EXPIRED"
+      ],
+      "http": {
+        "status": 410,
+        "method": "POST",
+        "hasIdempotencyKey": true
+      },
+      "note": "P3 proposal body pre-recorded; envelope decodes with retryable:false preserved in data.",
+      "wireJson": "{\"error\":{\"code\":\"IDEMPOTENCY_RECEIPT_EXPIRED\",\"requestId\":\"p09-p3-sample-001\"},\"retryable\":false}",
+      "expected": {
+        "accepted": true,
+        "code": null,
+        "field": null,
+        "data": {
+          "error": {
+            "code": "IDEMPOTENCY_RECEIPT_EXPIRED",
+            "requestId": "p09-p3-sample-001"
+          },
+          "retryable": false
+        }
+      }
+    },
+    {
+      "id": "envelope-p3-IDEMPOTENCY_OPERATION_ABANDONED",
+      "schema": "ErrorEnvelope",
+      "category": "p3-error-envelope",
+      "tags": [
+        "P3",
+        "IDEMPOTENCY_OPERATION_ABANDONED"
+      ],
+      "http": {
+        "status": 410,
+        "method": "POST",
+        "hasIdempotencyKey": true
+      },
+      "note": "P3 proposal body pre-recorded; envelope decodes with retryable:false preserved in data.",
+      "wireJson": "{\"error\":{\"code\":\"IDEMPOTENCY_OPERATION_ABANDONED\",\"requestId\":\"p09-p3-sample-002\"},\"retryable\":false}",
+      "expected": {
+        "accepted": true,
+        "code": null,
+        "field": null,
+        "data": {
+          "error": {
+            "code": "IDEMPOTENCY_OPERATION_ABANDONED",
+            "requestId": "p09-p3-sample-002"
+          },
+          "retryable": false
+        }
+      }
+    },
+    {
+      "id": "envelope-p3-IDEMPOTENCY_KEY_EXPIRED",
+      "schema": "ErrorEnvelope",
+      "category": "p3-error-envelope",
+      "tags": [
+        "P3",
+        "IDEMPOTENCY_KEY_EXPIRED"
+      ],
+      "http": {
+        "status": 409,
+        "method": "POST",
+        "hasIdempotencyKey": true
+      },
+      "note": "P3 proposal body pre-recorded; envelope decodes with retryable:false preserved in data.",
+      "wireJson": "{\"error\":{\"code\":\"IDEMPOTENCY_KEY_EXPIRED\",\"requestId\":\"p09-p3-sample-003\"},\"retryable\":false,\"recovery\":{\"action\":\"RESUBMIT_WITH_NEW_IDEMPOTENCY_KEY_AND_EXPLICIT_CONFIRM\"}}",
+      "expected": {
+        "accepted": true,
+        "code": null,
+        "field": null,
+        "data": {
+          "error": {
+            "code": "IDEMPOTENCY_KEY_EXPIRED",
+            "requestId": "p09-p3-sample-003"
+          },
+          "recovery": {
+            "action": "RESUBMIT_WITH_NEW_IDEMPOTENCY_KEY_AND_EXPLICIT_CONFIRM"
+          },
+          "retryable": false
+        }
+      }
+    },
+    {
+      "id": "envelope-real-429-rate-limited",
+      "schema": "ErrorEnvelope",
+      "category": "session-error",
+      "tags": [],
+      "http": {
+        "status": 429,
+        "method": "GET",
+        "hasIdempotencyKey": false
+      },
+      "wireJson": "{\"error\":{\"code\":\"RATE_LIMITED\",\"requestId\":\"p09sample-ratelimit-429\"}}",
+      "expected": {
+        "accepted": true,
+        "code": null,
+        "field": null,
+        "data": {
+          "error": {
+            "code": "RATE_LIMITED",
+            "requestId": "p09sample-ratelimit-429"
+          }
+        }
+      }
+    },
+    {
+      "id": "envelope-real-401-auth-required",
+      "schema": "ErrorEnvelope",
+      "category": "session-error",
+      "tags": [],
+      "http": {
+        "status": 401,
+        "method": "POST",
+        "hasIdempotencyKey": false
+      },
+      "wireJson": "{\"error\":{\"code\":\"AUTHENTICATION_REQUIRED\",\"requestId\":\"p09sample-000019\"}}",
+      "expected": {
+        "accepted": true,
+        "code": null,
+        "field": null,
+        "data": {
+          "error": {
+            "code": "AUTHENTICATION_REQUIRED",
+            "requestId": "p09sample-000019"
+          }
+        }
+      }
+    },
+    {
+      "id": "envelope-real-409-idempotency-conflict",
+      "schema": "ErrorEnvelope",
+      "category": "session-error",
+      "tags": [],
+      "http": {
+        "status": 409,
+        "method": "POST",
+        "hasIdempotencyKey": true
+      },
+      "wireJson": "{\"error\":{\"code\":\"IDEMPOTENCY_CONFLICT\",\"requestId\":\"p09sample-000029\"}}",
+      "expected": {
+        "accepted": true,
+        "code": null,
+        "field": null,
+        "data": {
+          "error": {
+            "code": "IDEMPOTENCY_CONFLICT",
+            "requestId": "p09sample-000029"
+          }
+        }
+      }
+    },
+    {
+      "id": "envelope-missing-requestId-rejected",
+      "schema": "ErrorEnvelope",
+      "category": "session-error",
+      "tags": [
+        "error-envelope-required-requestId"
+      ],
+      "note": "Static Node OpenAPI omitted requestId from ErrorEnvelope.required; Phase 09 lock requires requestId (verified on live sendError).",
+      "wireJson": "{\"error\":{\"code\":\"RATE_LIMITED\"}}",
+      "expected": {
+        "accepted": false,
+        "code": "MISSING_REQUIRED_FIELD",
+        "field": "requestId",
+        "data": null
+      }
+    },
+    {
+      "id": "envelope-missing-error-object",
+      "schema": "ErrorEnvelope",
+      "category": "session-error",
+      "tags": [],
+      "wireJson": "{\"ok\":false}",
+      "expected": {
+        "accepted": false,
+        "code": "MISSING_REQUIRED_FIELD",
+        "field": "error",
+        "data": null
+      }
+    },
+    {
+      "id": "envelope-code-bad-pattern",
+      "schema": "ErrorEnvelope",
+      "category": "session-error",
+      "tags": [],
+      "wireJson": "{\"error\":{\"code\":\"lower_bad\",\"requestId\":\"p09sample-12345678\"}}",
+      "expected": {
+        "accepted": false,
+        "code": "INVALID_FIELD_TYPE",
+        "field": "code",
+        "data": null
+      }
+    }
+  ]
+}

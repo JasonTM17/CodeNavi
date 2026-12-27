@@ -3801,7 +3801,8 @@
       "excludedFromProdClientSchema": false,
       "existingTests": [
         "tests/api/openapi-contract.test.ts",
-        "tests/api/game-backend-depth.test.ts"
+        "tests/api/game-backend-depth.test.ts",
+        "tests/infra/observability-tc96.test.mjs"
       ],
       "handler": "handleGameApi (apps/api/src/contexts/game/controller/game-controller.ts)",
       "handlerModule": "apps/api/src/contexts/game/controller/game-controller.ts",

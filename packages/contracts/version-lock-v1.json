@@ -1,0 +1,510 @@
+{
+  "schemaVersion": 1,
+  "lockedOnDate": "2026-12-27",
+  "cleanCiVerificationStatus": "NOT_RUN_CI",
+  "statusLegend": {
+    "VERIFIED_LOCAL_BUILD": "Resolved, compiled, and/or tested/executed for real on this Windows 11 host in an isolated temporary directory outside the repo.",
+    "VERIFIED_METADATA": "Official release metadata, BOM POM, registry digest, or vendor policy page fetched (HTTP 200) and cross-checked on 2026-12-27, without running its full runtime workload locally.",
+    "NOT_RUN_CI": "Plan step 4 requires verification on a clean CI runner (sau khi dựng thử trên CI sạch); clean CI execution has not been run and remains pending for the Phase 09 implementation agent.",
+    "NOT_RUN": "Explicitly unrun check on this machine (e.g., Linux HA Patroni failover, C build of PgBouncer, classroom device inventory)."
+  },
+  "server": {
+    "springBoot": {
+      "version": "4.2.1",
+      "status": "VERIFIED_LOCAL_BUILD",
+      "cleanCiStatus": "NOT_RUN_CI",
+      "ossEolDate": "2027-12-31",
+      "rejectedCandidates": {
+        "3.5.16": "OSS support EOL 2026-06-30 (already EOL at lock date) and defaults to Kotlin 1.9.25 / Jackson 2",
+        "4.0.11": "OSS support EOL 2026-12-31 (4 days after lock date)"
+      },
+      "officialInitializrEvidence": "https://start.spring.io/starter.zip?type=gradle-project-kotlin&bootVersion=4.2.1&kotlinVersion=2.4.21&javaVersion=24 (HTTP 200 on 2026-12-27)"
+    },
+    "jdk": {
+      "version": "25.0.2",
+      "distribution": "Azul Zulu 25 LTS (zulu-25)",
+      "localHome": "C:\\Program Files\\Zulu\\zulu-25",
+      "status": "VERIFIED_LOCAL_BUILD",
+      "cleanCiStatus": "NOT_RUN_CI",
+      "supportedJavaRangeForSpringBoot": "17 - 27",
+      "alsoVerifiedVersions": [
+        {
+          "version": "24.0.2",
+          "localHome": "C:\\Program Files\\Java\\jdk-24",
+          "note": "Built and passed 5/5 tests + bootJar, but Java 24 is non-LTS; JDK 25 LTS preferred for server/CI lock."
+        }
+      ]
+    },
+    "gradle": {
+      "version": "9.9.4",
+      "distributionType": "bin",
+      "binZipSha256": "b2e9488498a2495d12f499d55c9a16fc48b1961ef051d384e13276e333de9f9b",
+      "wrapperJarSha256": "621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8",
+      "status": "VERIFIED_LOCAL_BUILD",
+      "cleanCiStatus": "NOT_RUN_CI"
+    },
+    "kotlin": {
+      "version": "2.4.21",
+      "kotlinStdlibResolved": "2.4.21",
+      "kotlinPluginSpringVersion": "2.4.21",
+      "status": "VERIFIED_LOCAL_BUILD"
+    },
+    "dependencyManagementGradlePlugin": {
+      "id": "io.spring.dependency-management",
+      "version": "1.1.7",
+      "status": "VERIFIED_LOCAL_BUILD"
+    },
+    "springFramework": {
+      "version": "7.1.1",
+      "status": "VERIFIED_LOCAL_BUILD"
+    },
+    "springSecurity": {
+      "version": "7.2.1",
+      "status": "VERIFIED_LOCAL_BUILD"
+    },
+    "springDataJdbc": {
+      "version": "4.2.1",
+      "springDataCommonsVersion": "4.2.1",
+      "status": "VERIFIED_LOCAL_BUILD"
+    },
+    "hikariCp": {
+      "version": "7.1.0",
+      "status": "VERIFIED_LOCAL_BUILD"
+    },
+    "embeddedTomcat": {
+      "version": "11.0.30",
+      "status": "VERIFIED_LOCAL_BUILD"
+    },
+    "jackson3": {
+      "version": "3.1.9",
+      "databindCoordinate": "tools.jackson.core:jackson-databind",
+      "kotlinModuleVersion": "3.1.9",
+      "kotlinModuleCoordinate": "tools.jackson.module:jackson-module-kotlin",
+      "annotationsGroupId": "com.fasterxml.jackson.core:jackson-annotations",
+      "annotationsVersion": "2.21",
+      "jsonMapperClass": "tools.jackson.databind.json.JsonMapper",
+      "status": "VERIFIED_LOCAL_BUILD",
+      "phase22NullRule": "Never set global spring.jackson.default-property-inclusion=non_null or NON_NULL mapper default inclusion. Default Boot 4.2.1 serializes user:null and nextCursor:null explicitly (verified over HTTP). Use field/property-level NON_NULL only on optional-nonnullable fields such as reviewNote, publishedAt, archivedAt."
+    },
+    "flyway": {
+      "version": "12.11.0",
+      "coreCoordinate": "org.flywaydb:flyway-core",
+      "postgresCoordinate": "org.flywaydb:flyway-database-postgresql",
+      "bootStarterCoordinate": "org.springframework.boot:spring-boot-starter-flyway",
+      "status": "VERIFIED_LOCAL_BUILD",
+      "cleanCiStatus": "NOT_RUN_CI"
+    },
+    "jooq": {
+      "version": "3.20.21",
+      "springBootBomManagedVersion": "3.21.10",
+      "selectionRule": "Recommended lock 3.20.21 because official jOOQ OSS support matrix sets minimum OSS PostgreSQL version to 17 (jOOQ OSS 3.21 min PostgreSQL is 18 and emits Version mismatch warning on PG 17.12). Both 3.20.21 (override) and 3.21.10 (BOM-managed) were compiled, codegen'd, and passed all tests on PG 17.12 with Boot 4.2.1.",
+      "pluginId": "nu.studer.jooq",
+      "pluginVersion": "10.2.1",
+      "pluginDefaultCodegenVersionTrap": "3.20.11",
+      "codegenTaskName": "generateJooq",
+      "generatorClasspathConfiguration": "jooqGenerator",
+      "kotlinGeneratorClass": "org.jooq.codegen.KotlinGenerator",
+      "runtimeCoordinate": "org.jooq:jooq",
+      "bootStarterCoordinate": "org.springframework.boot:spring-boot-starter-jooq",
+      "status": "VERIFIED_LOCAL_BUILD",
+      "cleanCiStatus": "NOT_RUN_CI",
+      "sha256Jar": "9a2480ba778661e613cae6ab2ecf69821d177f608771ea4e9df62a3cd5415d90",
+      "springBootBomManagedVersionNote": "BOM 4.2.1 manages 3.21.10 (SHA not locked as target); lock overrides jooq.version / dependency to 3.20.21"
+    },
+    "testcontainers": {
+      "version": "2.0.5",
+      "postgresqlCoordinate": "org.testcontainers:testcontainers-postgresql",
+      "junitJupiterCoordinate": "org.testcontainers:testcontainers-junit-jupiter",
+      "postgresqlContainerClass": "org.testcontainers.postgresql.PostgreSQLContainer",
+      "legacyCoordinateMaxVersion": "1.21.4",
+      "status": "VERIFIED_LOCAL_BUILD"
+    },
+    "postgresqlJdbc": {
+      "version": "42.7.15",
+      "coordinate": "org.postgresql:postgresql",
+      "pgbouncerJdbcParam": "prepareThreshold=0",
+      "status": "VERIFIED_LOCAL_BUILD",
+      "cleanCiStatus": "NOT_RUN_CI"
+    },
+    "uuidV7": {
+      "version": "6.1.1",
+      "coordinate": "com.github.f4b6a3:uuid-creator",
+      "status": "VERIFIED_LOCAL_BUILD",
+      "note": "JDK 24/25 java.util.UUID has no UUIDv7 generator (javap + runtime test confirmed); PostgreSQL 17 has uuid_extract_* functions but no built-in uuidv7() generator and no pg_uuidv7 extension bundled in postgres:17 image."
+    },
+    "nimbusJoseJwt": {
+      "version": "10.11.1",
+      "coordinate": "com.nimbusds:nimbus-jose-jwt",
+      "springSecurityOauth2JoseDefaultVersion": "10.9.1",
+      "status": "VERIFIED_LOCAL_BUILD"
+    },
+    "oauth2ResourceServerStarter": {
+      "canonicalBoot4Coordinate": "org.springframework.boot:spring-boot-starter-security-oauth2-resource-server",
+      "legacyAliasCoordinate": "org.springframework.boot:spring-boot-starter-oauth2-resource-server",
+      "version": "4.2.1",
+      "status": "VERIFIED_LOCAL_BUILD"
+    },
+    "webMvcStarter": {
+      "canonicalBoot4Coordinate": "org.springframework.boot:spring-boot-starter-webmvc",
+      "legacyAliasCoordinate": "org.springframework.boot:spring-boot-starter-web",
+      "version": "4.2.1",
+      "status": "VERIFIED_LOCAL_BUILD"
+    },
+    "junitJupiter": {
+      "version": "6.1.3",
+      "status": "VERIFIED_LOCAL_BUILD"
+    },
+    "sha256Artifacts": {
+      "org.springframework.boot:spring-boot:4.2.1": "c1871a30b4b2ee99281e4beb1edddc429182e59991523774b3fad30f39850e7f",
+      "org.jetbrains.kotlin:kotlin-stdlib:2.4.21": "bd8250210584cb659847dce9cda660f8e9906e5def7fbebcea93dc6dcb6a88a3",
+      "tools.jackson.core:jackson-databind:3.1.9": "925583a256e5be730f9b58b86c76f63ab25f26e1a43ff52544de60418653a229",
+      "tools.jackson.module:jackson-module-kotlin:3.1.9": "0e8ce98affdff145063ab18cb5e8aa5da96bcb77305494390a8397319ad2f554",
+      "org.flywaydb:flyway-core:12.11.0": "34c9696e6fd4ebae87ba36e021fa491dfcb853c72e8dbe3e4177da22a1e9eacc",
+      "org.flywaydb:flyway-database-postgresql:12.11.0": "38836ae3d6851869e7235d5e2093c0eb4c45b97507b625de5cc38701f56a0439",
+      "org.postgresql:postgresql:42.7.15": "9776fca62dfc84f312d5c1aff9791f6f3cf56d518a8eca4a3a8dca7a95ef8881",
+      "org.springframework:spring-webmvc:7.1.1": "d9f40e13f6481472ba3af66f723c6b8d7aadbae36a60ceb6976668394b527cb6",
+      "org.springframework.security:spring-security-config:7.2.1": "dafaaf6ebcebb0fe0b56afbf8e14e264cd47ae6fac7e495ae22dfa3a97c37da0",
+      "com.nimbusds:nimbus-jose-jwt:10.11.1": "ffd6a3d4652ef4bc0bc3b688d63124e97a5e67f9ddd24a64f236e3c98f64d7c4",
+      "com.github.f4b6a3:uuid-creator:6.1.1": "0e14ed193ddf560883946319a154e7d87f2ef309353574b7389034bb2ae2b7ae",
+      "org.jooq:jooq:3.20.21": "9a2480ba778661e613cae6ab2ecf69821d177f608771ea4e9df62a3cd5415d90"
+    }
+  },
+  "postgresAndHa": {
+    "postgresql": {
+      "version": "17.12",
+      "serverVersionNum": "170012",
+      "dockerImage": "postgres:17.12",
+      "imageIndexSha256": "sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57",
+      "linuxAmd64ManifestSha256": "sha256:6114b760ee2297b648beb51c25a7beb32c5096e4a7c20d9f74191a58f6206934",
+      "dataChecksumsRequired": "on",
+      "dataChecksumsDefaultInOfficialImage": "off",
+      "enableChecksumsEnv": "POSTGRES_INITDB_ARGS=--data-checksums",
+      "failingChecksumsAttempt": "Passing '-c data-checksums=on' to postgres:17 fails startup: FATAL: parameter \"data_checksums\" cannot be changed (container Exited(1)).",
+      "eolDate": "2029-11-08",
+      "status": "VERIFIED_LOCAL_BUILD"
+    },
+    "patroni": {
+      "version": "4.1.6",
+      "pypiPackage": "patroni",
+      "pipExtras": "patroni[psycopg3]==4.1.6",
+      "sdistSha256": "9389c123e17aff46c5a137a01e1f22c342ae7d4e2282d6ca549a27360ab7e573",
+      "latestUpstreamVersion": "5.0.0",
+      "latestUpstreamSdistSha256": "1d3fdb75db3ee5cb86e685933bfde3eaa1582c5bd3a2b5680774f74e2a731aba",
+      "latestUpstreamReleaseDate": "2026-12-16",
+      "whyNotLatestMajor": "Patroni 5.0.0 (released 2026-12-16, 11 days before lock) removes '*' fallback in strict synchronous mode and changes /sync voter semantics; requires staged HA lab re-certification.",
+      "containerImagePolicy": "No official production prebuilt Patroni image verified (upstream Dockerfile states it is for local dev/debug). Build internal image FROM digest-pinned postgres:17.12 with hash-pinned pip install of Patroni 4.1.6.",
+      "companionEtcdVersion": "3.5.37",
+      "companionEtcdStatus": "VERIFIED_METADATA",
+      "status": "VERIFIED_METADATA",
+      "haFailoverRuntimeStatus": "NOT_RUN"
+    },
+    "pgbouncer": {
+      "version": "1.26.2",
+      "releaseTag": "pgbouncer_1_26_2",
+      "releaseDate": "2026-12-15",
+      "sourceTarballSha256": "bc3c7241160cda1648d34a89bea317b2a0be5db0a276b4232b4a880d603956d7",
+      "windowsX64ZipSha256": "f0f15f372a748788efb50651639223d537ddfa74b52d30e80405e11e68275b5c",
+      "poolMode": "transaction",
+      "securityWarning": "PgBouncer 1.26.2 fixes 10 security CVEs (CVE-2026-145678 through CVE-2026-145687) affecting versions <=1.26.1 including 1.25.x. Official Docker Hub pgbouncer/pgbouncer:latest and :1.25 point to 1.25.2-20260920 (digest sha256:89f145c1f003340e9b38a37a8734013ec43d931abb9bd7ea739640f2348d4a67) and are vulnerable. Build internal image from verified 1.26.2 source tarball or install pinned package >=1.26.2.",
+      "status": "VERIFIED_METADATA",
+      "binaryBuildAndPoolRuntimeStatus": "NOT_RUN"
+    },
+    "etcd": {
+      "version": "3.5.37",
+      "role": "Patroni distributed configuration store (DCS)",
+      "status": "VERIFIED_METADATA",
+      "cleanCiStatus": "NOT_RUN_CI"
+    }
+  },
+  "android": {
+    "agp": {
+      "version": "9.5.3",
+      "status": "VERIFIED_LOCAL_BUILD"
+    },
+    "gradle": {
+      "version": "9.6.0",
+      "distributionType": "bin",
+      "binZipSha256": "bbaeb2fef8710818cf0e261201dab964c572f92b942812df0c3620d62a529a01",
+      "wrapperJarSha256": "497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7",
+      "status": "VERIFIED_LOCAL_BUILD"
+    },
+    "buildJdk": {
+      "version": "24.0.2",
+      "javaCompatibility": "17",
+      "minJdkRequiredByAgp": "17",
+      "status": "VERIFIED_LOCAL_BUILD"
+    },
+    "builtInKotlinEnabled": true,
+    "kgp": {
+      "version": "2.2.10",
+      "mode": "AGP built-in Kotlin (default in AGP 9.0-9.5); DO NOT apply org.jetbrains.kotlin.android",
+      "kotlinStdlibResolved": "2.2.10",
+      "minKgpSupportedByBuiltInKotlin": "2.2.10",
+      "status": "VERIFIED_LOCAL_BUILD"
+    },
+    "composeCompilerPlugin": {
+      "id": "org.jetbrains.kotlin.plugin.compose",
+      "version": "2.2.10",
+      "rule": "Version MUST match KGP version (built-in Kotlin). If KGP is raised (e.g., 2.2.21), raise this plugin version to the exact same value and declare it in top-level plugins block so Gradle aligns built-in Kotlin KGP.",
+      "status": "VERIFIED_LOCAL_BUILD"
+    },
+    "compileSdk": {
+      "version": "37",
+      "platformDirectory": "android-37.0",
+      "status": "VERIFIED_LOCAL_BUILD"
+    },
+    "targetSdk": {
+      "version": "36",
+      "playPolicyRequiredMinTargetSdk": "36",
+      "playPolicyEffectiveDate": "2026-08-31",
+      "playExtensionDeadlinePassed": "2026-11-01",
+      "playPolicySource": "https://support.google.com/googleplay/android-developer/answer/11926878?hl=en",
+      "status": "VERIFIED_LOCAL_BUILD",
+      "note": "aapt2 dump badging confirms targetSdkVersion:'36'. Lint emits non-fatal OldTargetApi warning because compileSdk is 37."
+    },
+    "minSdk": {
+      "version": "26",
+      "decisionStatus": "provisional-proposal",
+      "alternativesToEvaluate": [
+        "28",
+        "29"
+      ],
+      "rationale": "API 26 (Android 8.0) has native java.time support (no coreLibraryDesugaring needed for java.time), matches existing host system image android-26 x86_64, and was verified in the built APK (minSdkVersion:'26'). Raise to 28 or 29 only after classroom device inventory confirms fleet floor.",
+      "classroomInventoryStatus": "NOT_RUN",
+      "status": "provisional-proposal",
+      "verificationStatus": "VERIFIED_LOCAL_BUILD",
+      "surveyStatus": "NOT_RUN"
+    },
+    "buildToolsVersion": {
+      "version": "36.0.0",
+      "status": "VERIFIED_LOCAL_BUILD"
+    },
+    "composeBom": {
+      "version": "2026.09.00",
+      "status": "VERIFIED_LOCAL_BUILD",
+      "resolvedVersions": {
+        "ui": "1.12.1",
+        "foundation": "1.12.1",
+        "runtime": "1.12.1",
+        "material3": "1.4.0"
+      },
+      "latestUpstreamGaBom": {
+        "version": "2026.12.00",
+        "minCompileSdkRequired": "37.1",
+        "status": "VERIFIED_METADATA",
+        "whyNotLockedOnHost": "Compose 1.13.1 AAR metadata in BOM 2026.12.00 (and 1.13.0 in 2026.11.01) requires compileSdk >= 37.1; host has android-37.0 (not android-37.1) installed and shared SDK was left untouched. Use 2026.12.00 only after CI installs platform android-37.1 and re-verifies."
+      }
+    },
+    "activityCompose": {
+      "version": "1.12.4",
+      "coordinate": "androidx.activity:activity-compose",
+      "status": "VERIFIED_LOCAL_BUILD",
+      "note": "Not version-managed by Compose BOM; must declare explicit version. Latest GA on Google Maven is 1.13.1 (VERIFIED_METADATA)."
+    },
+    "coreKtx": {
+      "version": "1.17.0",
+      "coordinate": "androidx.core:core-ktx",
+      "status": "VERIFIED_LOCAL_BUILD"
+    }
+  },
+  "workers": {
+    "go": {
+      "version": "1.26.12",
+      "goModDirective": "1.26",
+      "hostObservedVersion": "1.26.5",
+      "supportedLinesAtLockDate": [
+        "1.26",
+        "1.27"
+      ],
+      "latestOverallVersion": "1.27.5",
+      "linuxAmd64TarGzSha256": "625e6b3f7170876645a980a9c5813c1bba8b3182ba2d06f002b8dcbb599b9f1f",
+      "windowsAmd64ZipSha256": "9c7ccefaccc9865cc5493fb02f6eddc053d45acbc6e86f30ab6c400613d7fcf4",
+      "status": "VERIFIED_METADATA",
+      "hostGoVersionCheckStatus": "VERIFIED_LOCAL_BUILD",
+      "linuxRaceAndGoJudgeIntegrationStatus": "NOT_RUN"
+    },
+    "python": {
+      "minorLock": "3.12",
+      "requiresPython": ">=3.12,<3.13",
+      "version": "3.12.16",
+      "hostVenvVerifiedVersion": "3.12.13",
+      "dockerBaseImage": "python:3.12.16-slim-bookworm",
+      "imageIndexSha256": "sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2",
+      "linuxAmd64ManifestSha256": "sha256:139b4d7d7a59d354cc889099e972f4b3e1652b71ee03209024e74c76660d8ac7",
+      "requirementsLockUsed": "workers/sql/requirements.lock (--require-hashes, CPython 3.12 lock)",
+      "packagePins": {
+        "sqlglot": "30.35.0",
+        "psycopg": "3.3.9",
+        "PyMySQL": "1.2.4"
+      },
+      "eolDate": "2028-10-31",
+      "bugfixSupportEndDate": "2025-04-02",
+      "testResults": {
+        "npmRunTestSqlHostVenv31213": {
+          "testsRun": 85,
+          "failures": 0,
+          "exitCode": 0
+        },
+        "linuxContainer31216HashPinnedInstall": {
+          "testsRun": 85,
+          "failures": 0,
+          "exitCode": 0
+        }
+      },
+      "status": "VERIFIED_LOCAL_BUILD",
+      "cleanCiStatus": "NOT_RUN_CI",
+      "warning": "Do not lock Python 3.13 (host 3.13.7) or 3.14 (host 3.14.2) for workers/sql: pyproject.toml requires >=3.12,<3.13 and requirements.lock is a CPython 3.12 hash-locked file."
+    }
+  },
+  "libsVersionsTomlReady": {
+    "versions": {
+      "spring-boot": "4.2.1",
+      "kotlin-spring": "2.4.21",
+      "spring-dependency-management": "1.1.7",
+      "flyway": "12.11.0",
+      "jooq": "3.20.21",
+      "jooq-gradle-plugin": "10.2.1",
+      "postgresql-jdbc": "42.7.15",
+      "testcontainers": "2.0.5",
+      "jackson3": "3.1.9",
+      "uuid-creator": "6.1.1",
+      "nimbus-jose-jwt": "10.11.1",
+      "agp": "9.5.3",
+      "kotlin-android-kgp": "2.2.10",
+      "compose-bom": "2026.09.00",
+      "activity-compose": "1.12.4",
+      "core-ktx": "1.17.0",
+      "compile-sdk": "37",
+      "target-sdk": "36",
+      "min-sdk": "26",
+      "build-tools": "36.0.0"
+    },
+    "separateCatalogsNote": "Spring server and Android have separate Gradle wrappers (plan step 4). Keep server KGP 2.4.21 out of Android modules (AGP 9.5.3 built-in Kotlin uses KGP 2.2.10 unless explicitly raised). If one shared version catalog file is ever used, keep keys kotlin-spring and kotlin-android-kgp distinct."
+  },
+  "lockId": "codenavi-version-lock-v1",
+  "lockDoc": "docs/api-contract-lock-v1.md",
+  "versionCatalogDoc": "docs/version-catalog.md",
+  "ownerSignOff": "pending",
+  "contractLockDecisions": {
+    "operationsRetention": {
+      "decision": "default-zero-until-owner-signoff",
+      "status": "locked-default-pending-owner-signoff",
+      "ownerSignOff": "pending",
+      "defaultRetentionDays": 0,
+      "retentionDays": 0,
+      "envVar": "CODENAVI_OPERATIONS_RETENTION_DAYS",
+      "mongoTtlEnabled": false,
+      "mongoWholeDocumentTtlForSubfieldDeletionForbidden": true,
+      "conditionalP3Target": {
+        "receiptRetentionDays": 30,
+        "sweepCadenceSeconds": 300,
+        "sweepMaxBatchRows": 500,
+        "unmaterializedAbandonAfterHours": 24,
+        "storeSourceCodeInOperations": false,
+        "postgresCleanupMechanism": "WHERE expires_at IS NULL OR expires_at > now() + monthly RANGE partition DETACH/DROP (or bounded expires_at sweeper)",
+        "codes": {
+          "receiptExpired": {
+            "httpStatus": 410,
+            "code": "IDEMPOTENCY_RECEIPT_EXPIRED",
+            "retryable": false
+          },
+          "keyExpired": {
+            "httpStatus": 409,
+            "code": "IDEMPOTENCY_KEY_EXPIRED",
+            "retryable": false,
+            "recoveryAction": "RESUBMIT_WITH_NEW_IDEMPOTENCY_KEY_AND_EXPLICIT_CONFIRM"
+          },
+          "operationAbandoned": {
+            "httpStatus": 410,
+            "code": "IDEMPOTENCY_OPERATION_ABANDONED",
+            "retryable": false
+          },
+          "receiptTokenReplayRecordAlive": {
+            "httpStatus": 200,
+            "idempotencyReplay": "receipt-after-key-expiry",
+            "newRecords": 0,
+            "quotaCharged": 0
+          }
+        }
+      },
+      "reversibleTrigger": "canary 409 IDEMPOTENCY_KEY_EXPIRED rate > 0.1% of retries -> extend surviving expires_at / pause partition drop / reset retentionDays to 0 without deleting surviving receipts"
+    },
+    "softSketchSkin": {
+      "androidSkinAxis": "none-v1",
+      "status": "locked-default-pending-owner-signoff",
+      "ownerSignOff": "pending",
+      "webCombinationsCount": 8,
+      "androidCombinationsCount": 4,
+      "coreDtoAddsSkinField": false,
+      "optionalPort": {
+        "program": "ANDROID-SKIN-SOFT-SKETCH",
+        "milestone": "11",
+        "optional": true,
+        "activeByDefault": false,
+        "minDays": "4",
+        "maxDays": "7",
+        "estimatedDaysMin": 4,
+        "estimatedDaysMax": 7,
+        "countedInPhase05": false,
+        "duplicatedInPhase13": false
+      }
+    },
+    "pkRuling": {
+      "rulingId": "pk-identity-uuidv7-vs-bigint-identity",
+      "status": "locked-default-pending-owner-signoff",
+      "ownerSignOff": "pending",
+      "aggregatePkSqlType": "UUID",
+      "uuidVersion": 7,
+      "uuidVersionGeneratedInApp": true,
+      "uuidGeneratorLibrary": "com.github.f4b6a3:uuid-creator",
+      "uuidGeneratorVersion": "6.1.1",
+      "hashedSessionOidcPkSqlType": "CHAR(64)",
+      "internalSequenceSqlType": "BIGINT GENERATED ALWAYS AS IDENTITY",
+      "int64HttpSerialization": "decimal string",
+      "objectId24HexAsTargetDbPk": false,
+      "legacyRecordIdHttpMappingRequired": true,
+      "crossSchemaForeignKeysAllowed": false
+    },
+    "c17Defer": {
+      "decision": "defer-c17",
+      "c17Enabled": false,
+      "addedToRuntimeEnum": false,
+      "status": "locked-default-pending-owner-signoff",
+      "ownerSignOff": "pending",
+      "runtimes": [
+        "cpp",
+        "python",
+        "java",
+        "javascript",
+        "postgresql",
+        "mysql",
+        "sysdesign_sim"
+      ],
+      "budgetDaysMin": 4,
+      "budgetDaysMax": 6,
+      "budgetMilestone": "04",
+      "budgetCountedAtMostOnce": true,
+      "budgetNeverInPhase16": true,
+      "latestDecisionPoint": "before J3 (milestone 04)",
+      "planTotalsWithC17": {
+        "min": 420,
+        "max": 673,
+        "label": "420-673"
+      },
+      "planTotalsWithoutC17": {
+        "min": 416,
+        "max": 667,
+        "label": "416-667"
+      }
+    },
+    "sdkLevels": {
+      "minSdk": "26",
+      "minSdkStatus": "provisional-proposal",
+      "minSdkSurveyStatus": "NOT_RUN",
+      "targetSdk": "36",
+      "targetSdkStatus": "locked-play-policy",
+      "targetSdkPlayPolicySince": "2026-08-31",
+      "targetSdkPolicyUrl": "https://support.google.com/googleplay/android-developer/answer/11926878?hl=en"
+    }
+  }
+}
