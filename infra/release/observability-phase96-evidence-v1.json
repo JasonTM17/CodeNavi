@@ -1,0 +1,1051 @@
+{
+  "auditId": "obs-96-trace-phase96-items-15-16-plus-runbook",
+  "evidenceLabels": [
+    "local-test-pipeline",
+    "deterministic-virtual-clock",
+    "scaled-real-timer-probe"
+  ],
+  "fiveStageTraceAndClocks": {
+    "allSameTraceId": true,
+    "clockDomainRule": "không trừ trực tiếp hai đồng hồ chưa đồng bộ: duration mỗi chặng lấy hiệu đồng hồ monotonic cục bộ trong cùng tiến trình; queue wait lấy trên một đồng hồ monotonic của coordinator.",
+    "distinctSpanIds": true,
+    "durationMethod": "sum-of-local-monotonic-durations",
+    "monotonicDurationsMs": [
+      30,
+      120,
+      1820,
+      45,
+      25
+    ],
+    "monotonicPositiveDurationCount": 5,
+    "naiveAbsurdPositiveWallJumpCount": 2,
+    "naiveCrossHostWallStartMinusPrevWallEndMs": [
+      -74995,
+      75005,
+      -74995,
+      75005
+    ],
+    "naiveNegativeWallIntervalCount": 2,
+    "parentChildChainValid": true,
+    "parentSpanIds": [
+      "65277b7cdb1a0317",
+      "8a6bde21ecafd829",
+      "75db0bcf17072008",
+      "5425e66b5c0c7d48",
+      "0ad2a35a8ba585d0"
+    ],
+    "queueWaitClockDomain": "coordinator:single-monotonic-clock (enqueue->dequeue on same coordinator clock)",
+    "rootSpanId": "65277b7cdb1a0317",
+    "spanIds": [
+      "8a6bde21ecafd829",
+      "75db0bcf17072008",
+      "5425e66b5c0c7d48",
+      "0ad2a35a8ba585d0",
+      "4e3e79c2fea116d6"
+    ],
+    "stageLabelVi": [
+      "tiếp nhận",
+      "chờ / hàng đợi",
+      "thực thi / chạy",
+      "chốt kết quả",
+      "hiển thị"
+    ],
+    "stages": [
+      "admission",
+      "queue",
+      "execute",
+      "finalize",
+      "display"
+    ],
+    "totalDurationMs": 2040,
+    "traceId": "fa95f38485f0004e27b1bc3d498c478d",
+    "traceIdsMatchAcrossCleanAndSkewed": true,
+    "wallSkewChangedMonotonicDurations": false
+  },
+  "localTestPipelineLive": {
+    "allFiveStagesInCanonicalOrder": true,
+    "allHttpHopsMatchedTraceIdAndParent": true,
+    "allLocalMonotonicDurationsStrictlyPositive": true,
+    "allTracesFiveDistinctSpanIdsWithValidParentChain": true,
+    "allTracesSingleSharedTraceId": true,
+    "crossProcessWallSubtractionProducesNegativeIntervalsUnderSkew": true,
+    "durationMethod": "sum-of-local-monotonic-durations",
+    "evidenceLabel": "local-test-pipeline",
+    "httpHopsCheckedTotal": 40,
+    "httpTraceparentHeaderHopsPerTrace": 4,
+    "liveMetricMaxSeriesObserved": 205,
+    "liveMetricSeriesCount": 205,
+    "livePipelineCanaryLeakCounts": {
+      "codeLeakCount": 0,
+      "piiLeakCount": 0,
+      "tokenLeakCount": 0
+    },
+    "liveSeFaultCheck": {
+      "codeFieldsRead": [],
+      "errorKind": "sandbox_error",
+      "resolvedStage": "execute",
+      "verdictClass": "SE"
+    },
+    "liveSingleFaultSlowestStageChecks": [
+      {
+        "briefStageLabel": "admission",
+        "injectedStage": "admission",
+        "slowestStageMatchedInjected": true
+      },
+      {
+        "briefStageLabel": "queue",
+        "injectedStage": "queue",
+        "slowestStageMatchedInjected": true
+      },
+      {
+        "briefStageLabel": "execution",
+        "injectedStage": "execute",
+        "slowestStageMatchedInjected": true
+      },
+      {
+        "briefStageLabel": "finalization",
+        "injectedStage": "finalize",
+        "slowestStageMatchedInjected": true
+      }
+    ],
+    "metricLabelKeysInLiveExposition": [
+      "errorKind",
+      "le",
+      "phase",
+      "pillar",
+      "route",
+      "stage",
+      "verdictClass"
+    ],
+    "naiveCrossHostNegativeWallIntervalCount": 1,
+    "pillarLabelsUsedAndMapped": {
+      "patternAliasResolvedTo": "design_pattern",
+      "realPillars": [
+        "algorithm",
+        "sql",
+        "system_design",
+        "design_pattern",
+        "other"
+      ],
+      "sqlPillar": "sql",
+      "sysdesignAliasResolvedTo": "system_design"
+    },
+    "processWallOffsetsMsFixedConfig": {
+      "processA": 30000,
+      "processB": -45000
+    },
+    "queueEnvelopeCarrierField": "envelope.metadata.traceparent",
+    "queueEnvelopesCarryTraceparentMetadata": true,
+    "queueEnvelopesContainSourceCode": false,
+    "queueEnvelopesContainUserId": false,
+    "queueWaitMeasuredOnCoordinatorSingleMonotonicClockDomain": true,
+    "receiptDtoHasSourceCodeField": false,
+    "totalSubmissionsCompleted": 10,
+    "traceIdInMetricExpositionCount": 0,
+    "transport": "two loopback HTTP servers on 127.0.0.1:0 + in-process async FIFO queue with concurrency 4"
+  },
+  "logPrivacy": {
+    "codeLeakCount": 0,
+    "combinedCodeLeakCount": 0,
+    "combinedPiiLeakCount": 0,
+    "combinedTokenLeakCount": 0,
+    "correlationFieldsPreserved": true,
+    "freeTextRules": [
+      "JWT 3-part base64url (eyJ...) -> [REDACTED]",
+      "Bearer token, password=/token= pairs (quoted or bare)",
+      "tok_live_* tokens and CANARY_* markers",
+      "session/session_id/connect.sid cookie values",
+      "email patterns -> [REDACTED_EMAIL]",
+      "Python def bodies, JS function/arrow blocks, Java public class, C++ include/main, SQL SELECT...FROM (>40 chars)"
+    ],
+    "hostileScenarioCount": 5,
+    "learnerHmacPrefixExampleShape": "hmac256:<16 lowercase hex>",
+    "learnerIdentityHashedWithKeyedHmac": true,
+    "livePipelineCodeLeakCount": 0,
+    "livePipelinePiiLeakCount": 0,
+    "livePipelineTokenLeakCount": 0,
+    "logLinesScanned": 6,
+    "piiLeakCount": 0,
+    "sensitiveKeyRules": [
+      "password/token/secret/authorization/cookie/sessionToken/CSRF",
+      "sourceCode/source/code/codeSnippet/sqlQuery (code-like values)",
+      "userId/uid/accountId/learnerId -> irreversible HMAC-SHA256 keyed hash (key never logged)",
+      "email/emailAddress -> [REDACTED_EMAIL]"
+    ],
+    "tokenLeakCount": 0
+  },
+  "metricLabelHygieneAndCardinality": {
+    "adversarialFloodVerification": {
+      "distinctSyntheticUserIds": 50000,
+      "forbiddenLabelKeyHits": [],
+      "globalBudgetCap": 400,
+      "labelAllowlistDroppedKeyCount": 595040,
+      "labelCombinationGroupsAfterWave1": 113,
+      "labelCombinationGroupsAfterWave2": 113,
+      "labelKeysExported": [
+        "errorKind",
+        "le",
+        "phase",
+        "pillar",
+        "route",
+        "stage",
+        "verdictClass"
+      ],
+      "maxPrometheusTimeSeriesObserved": 242,
+      "metricCanaryLeakCount": 0,
+      "plateauHoldsUnderNovelIdsAndKeys": true,
+      "prometheusTimeSeriesAfterWave1": 242,
+      "prometheusTimeSeriesAfterWave2": 242,
+      "samplesSubmitted": 50000,
+      "theoreticalMaxSeriesForCatalog": 352,
+      "traceIdPresentAsMetricLabel": false
+    },
+    "briefPillarAliasesMapped": {
+      "algorithm": "algorithm",
+      "pattern": "design_pattern",
+      "sql": "sql",
+      "sysdesign": "system_design"
+    },
+    "budgetFormula": "Counter/Gauge = product(|label enums|); Histogram = product(|label enums|) * (buckets.length + 3) gồm _bucket (cả le=\"+Inf\") + _sum + _count.",
+    "cardinalityCeiling": 400,
+    "errorKinds": [
+      "none",
+      "validation_rejected",
+      "timeout",
+      "resource_exhausted",
+      "upstream_unavailable",
+      "sandbox_error",
+      "cancelled"
+    ],
+    "forbiddenLabelKeysNeverAllowed": [
+      "userId",
+      "uid",
+      "accountId",
+      "learnerId",
+      "submissionId",
+      "traceId",
+      "code",
+      "sourceCode",
+      "source",
+      "sql",
+      "token",
+      "password",
+      "email"
+    ],
+    "infrastructureVerdictOrStates": [
+      "SE",
+      "CANCELLED"
+    ],
+    "learnerVerdictClassesSeparatedFromInfra": [
+      "WA",
+      "CE",
+      "RE",
+      "TLE",
+      "MLE",
+      "OLE"
+    ],
+    "normalMultiPillarLiveSeriesCount": 205,
+    "pillarAliasesFull": {
+      "algorithm": "algorithm",
+      "algorithms": "algorithm",
+      "design-patterns": "design_pattern",
+      "design_pattern": "design_pattern",
+      "pattern": "design_pattern",
+      "patterns": "design_pattern",
+      "sql": "sql",
+      "sysdesign": "system_design",
+      "system-design": "system_design",
+      "system_design": "system_design"
+    },
+    "realCodebasePillars": [
+      "algorithm",
+      "sql",
+      "system_design",
+      "design_pattern",
+      "other"
+    ],
+    "saturatedExpositionVerification": {
+      "allEnumCombinationsLabelGroupsRecorded": 126,
+      "exactFormulaAndExporterMatch": true,
+      "parsedPrometheusSeriesCountInclBucketSumCount": 352,
+      "theoreticalStrictSeriesCount": 352,
+      "within400SeriesCeiling": true
+    },
+    "theoreticalBudget": {
+      "breakdown": [
+        {
+          "labelCombinations": 5,
+          "labelKeys": [
+            "stage"
+          ],
+          "name": "codenavi_pipeline_stage_duration_seconds",
+          "seriesPerCombination": 11,
+          "totalSeries": 55,
+          "type": "histogram"
+        },
+        {
+          "labelCombinations": 20,
+          "labelKeys": [
+            "pillar",
+            "phase"
+          ],
+          "name": "codenavi_judge_phase_duration_seconds",
+          "seriesPerCombination": 8,
+          "totalSeries": 160,
+          "type": "histogram"
+        },
+        {
+          "labelCombinations": 35,
+          "labelKeys": [
+            "stage",
+            "errorKind"
+          ],
+          "name": "codenavi_pipeline_stage_errors_total",
+          "seriesPerCombination": 1,
+          "totalSeries": 35,
+          "type": "counter"
+        },
+        {
+          "labelCombinations": 45,
+          "labelKeys": [
+            "pillar",
+            "verdictClass"
+          ],
+          "name": "codenavi_judge_verdicts_total",
+          "seriesPerCombination": 1,
+          "totalSeries": 45,
+          "type": "counter"
+        },
+        {
+          "labelCombinations": 4,
+          "labelKeys": [
+            "route"
+          ],
+          "name": "codenavi_http_o1_request_duration_seconds",
+          "seriesPerCombination": 10,
+          "totalSeries": 40,
+          "type": "histogram"
+        },
+        {
+          "labelCombinations": 5,
+          "labelKeys": [
+            "pillar"
+          ],
+          "name": "codenavi_judge_queue_age_seconds",
+          "seriesPerCombination": 1,
+          "totalSeries": 5,
+          "type": "gauge"
+        },
+        {
+          "labelCombinations": 1,
+          "labelKeys": [],
+          "name": "codenavi_projection_lag_seconds",
+          "seriesPerCombination": 1,
+          "totalSeries": 1,
+          "type": "gauge"
+        },
+        {
+          "labelCombinations": 1,
+          "labelKeys": [],
+          "name": "codenavi_outbox_lag_seconds",
+          "seriesPerCombination": 1,
+          "totalSeries": 1,
+          "type": "gauge"
+        },
+        {
+          "labelCombinations": 5,
+          "labelKeys": [
+            "pillar"
+          ],
+          "name": "codenavi_judge_lease_lost_total",
+          "seriesPerCombination": 1,
+          "totalSeries": 5,
+          "type": "counter"
+        },
+        {
+          "labelCombinations": 5,
+          "labelKeys": [
+            "pillar"
+          ],
+          "name": "codenavi_judge_cleanup_unconfirmed",
+          "seriesPerCombination": 1,
+          "totalSeries": 5,
+          "type": "gauge"
+        }
+      ],
+      "budgetCap": 400,
+      "headroom": 48,
+      "totalMaxSeries": 352,
+      "withinBudget": true
+    },
+    "traceIdPolicy": "traceId chỉ nằm trong span/log/alert context; KHÔNG là label metric và KHÔNG xuất hiện trong metric exposition.",
+    "verdictClasses": [
+      "AC",
+      "WA",
+      "CE",
+      "RE",
+      "TLE",
+      "MLE",
+      "OLE",
+      "SE",
+      "CANCELLED"
+    ]
+  },
+  "notRunBoundaries": [
+    "Scrape /metrics bằng Prometheus thật, dashboard Grafana thật, paging qua Alertmanager thật và độ trễ Alertmanager thật (NOT_RUN).",
+    "Metric và tải trên cụm PostgreSQL 17 Patroni HA / PgBouncer / HikariCP trên Spring thật và staging thật (NOT_RUN).",
+    "Nối scrubber vào apps/api/src/platform/observability/logger.ts hoặc Logback runtime thật — chỉ kiểm trên lớp module mới (NOT_RUN).",
+    "Nối traceparent vào hàng đợi broker ngoài (Kafka/Redis/RabbitMQ) hoặc worker Go/Python/Spring thật — chỉ loopback HTTP + async queue trong tiến trình (NOT_RUN).",
+    "Diễn tập bơm trễ trên staging thật với tải ngoài và nghiệm thu người trực vận hành thật diễn tập từ biên nhận (NOT_RUN)."
+  ],
+  "o1AndJ5MetricMapping": {
+    "apiP95LatencyToO1": {
+      "alertRuleLink": "TC96_ADMISSION_SLOW (p95 admission 750 ms, proposed-o1); rule vượt O1 2 cửa sổ 5 phút >= 100 mẫu theo plan dòng 229.",
+      "measureVerbatimQuote": "p95 đọc catalog/history và xác nhận Submit tại tải mục tiêu",
+      "metricFamilies": [
+        "codenavi_http_o1_request_duration_seconds",
+        "codenavi_pipeline_stage_duration_seconds (stage=\"admission\" — confirm path trước khi vào queue)"
+      ],
+      "objective": "O1 · Ngân sách hiệu năng đề xuất (hàng API)",
+      "planAnchor": "<a id=\"ops\"> (dòng 2151), tiêu đề ### O1 (dòng 2154), hàng API (dòng 2160)",
+      "queryPattern": "histogram_quantile(0.95, sum by (le, route) (rate(codenavi_http_o1_request_duration_seconds_bucket[5m])))",
+      "thresholdStatus": "proposed-o1 (chính plan ghi \"Đề xuất\", chưa phải SLO đã phê duyệt)",
+      "thresholdVerbatimQuote": "Đề xuất ≤ 400 ms cho đọc và ≤ 750 ms cho xác nhận. Nếu vượt thì kiểm tra truy vấn, lock và kích thước phản hồi",
+      "thresholds": {
+        "apiReadP95Ms": 400,
+        "submitConfirmP95Ms": 750
+      }
+    },
+    "displayProjectionToO1AndO2": {
+      "metricFamilies": [
+        "codenavi_projection_lag_seconds",
+        "codenavi_outbox_lag_seconds"
+      ],
+      "o2Citation": "plan.md O2 bước 3 dòng 2176 (phân biệt GET nhanh nhưng projection cập nhật muộn)",
+      "participatesInAlertRuleCount": false
+    },
+    "qualityPhaseAndErrorMetricsToO1": {
+      "honestRuntimeNote": "Trên Node HEAD hiện hữu, judging-context.ts chỉ phát phase=\"total\"; pha con compile/run/check và projection_lag_seconds trong module mới là metric của mô hình/local-test-pipeline, chưa nối vào apps/api/** (ngoài phạm vi được phép sửa). metrics.ts trên Node đặt trần 2000/family, không phải 400 toàn cụm.",
+      "metricFamilies": [
+        "codenavi_judge_phase_duration_seconds (phase: compile/run/check/total, pillar)",
+        "codenavi_pipeline_stage_errors_total (stage, errorKind)",
+        "codenavi_judge_verdicts_total (pillar, verdictClass — gồm AC/WA/CE/RE/TLE/MLE/OLE và SE/CANCELLED)",
+        "codenavi_judge_lease_lost_total",
+        "codenavi_judge_cleanup_unconfirmed"
+      ],
+      "objective": "O1 hàng Chất lượng (dòng 2162) — tách lỗi hệ thống khỏi verdict học viên",
+      "seRatioThresholdProposedFromTc96Catalog": 0.05,
+      "verdictThresholdVerbatimQuote": "Mất kết quả hoặc trùng thưởng phải bằng 0 trong bộ thử. Tạm dừng mở rộng khi lỗi hệ thống tăng"
+    },
+    "queueWaitToO1AndJ4AndJ5Clarification": {
+      "approvedQueueThresholdMs": null,
+      "correctQueueMetricFamilies": [
+        "codenavi_judge_queue_age_seconds",
+        "codenavi_pipeline_stage_duration_seconds (stage=\"queue\", đo chờ enqueue->dequeue)"
+      ],
+      "j4StepLine": 943,
+      "j4VerbatimQuote": "p95 toàn trình từng cặp cũ tăng tối đa 10% so với mốc cùng tải",
+      "j5Source": {
+        "heading": "### J5 · Hiệu chỉnh công bằng giữa các ngôn ngữ",
+        "headingLine": 920,
+        "rowLine": 924,
+        "verbatimQuote": "Báo cáo p50/p95 và số lượt, phân biệt chờ hàng đợi, compile, khởi động và chạy"
+      },
+      "labelMismatchFinding": "J5 là hiệu chỉnh công bằng giữa các ngôn ngữ, KHÔNG phải ngân sách độ trễ hàng đợi. Điểm giao thực tế của J5 với hàng chờ là yêu cầu tách thời gian chờ hàng đợi khỏi compile/chạy; nhãn \"hàng chờ tới J5\" ở dòng 4784 của plan là lệch nhãn. Hàng chờ được liên kết đúng sang O1 hàng Hàng đợi (dòng 2161) và J4.",
+      "o1QueueRowLine": 2161,
+      "o1QueueVerbatimQuote": "Đo riêng p95 chờ và p95 toàn trình theo J4, không mất task, hàng đợi trở lại mốc bình thường sau đợt tăng tải. Giới hạn nhận thêm khi quá tải",
+      "oldestJobSignalSource": {
+        "insufficientQuote": "Nếu thiếu mẫu báo thiếu dữ liệu, không mặc định đạt",
+        "line": 229,
+        "oldestJobLine": 230,
+        "oldestJobQuote": "Tuổi job lâu nhất tăng qua ba lần lấy mẫu liên tiếp khi số hoàn thành thấp hơn số nhận",
+        "recoveryQuote": "Hai cửa sổ đủ mẫu trở lại trong ngưỡng",
+        "windowQuote": "p95 vượt mục tiêu O1 trong hai cửa sổ 5 phút liên tiếp, mỗi cửa sổ từ 100 mẫu hợp lệ"
+      },
+      "planLabelClaim": "plan.md dòng 4784: \"liên kết p95 API tới O1 và hàng chờ tới J5\"",
+      "proposedQueueThresholdMsForModel": 5000,
+      "referenceOnlyQueueMetricsOutsideThisBudget": [
+        "codenavi_judge_queue_oldest_age_seconds",
+        "codenavi_judge_queue_age_seconds (bản Node có nhãn mode×runtime)"
+      ],
+      "thresholdStatus": "proposed (O1 Hàng đợi chưa phê duyệt ngưỡng ms cụ thể)"
+    }
+  },
+  "onCallReceiptRunbook": {
+    "faultCases": [
+      {
+        "briefLabel": "admission (+900 ms)",
+        "codeFieldsRead": [],
+        "dtoKeysAllowlisted": true,
+        "durationMs": 930,
+        "errorKind": "none",
+        "faultType": "SLOW_ADMISSION",
+        "groundTruthOwnerRole": "api-owner",
+        "groundTruthStage": "admission",
+        "ownerMatched": true,
+        "resolvedOwnerRole": "api-owner",
+        "resolvedSlowStage": "admission",
+        "sourceCodeInReceiptDto": false,
+        "stageMatched": true,
+        "thresholdExceeded": true,
+        "thresholdMs": 750,
+        "verdictClass": "AC"
+      },
+      {
+        "briefLabel": "queue (+8000 ms)",
+        "codeFieldsRead": [],
+        "dtoKeysAllowlisted": true,
+        "durationMs": 8120,
+        "errorKind": "none",
+        "faultType": "SLOW_QUEUE",
+        "groundTruthOwnerRole": "judge-scheduler-owner",
+        "groundTruthStage": "queue",
+        "ownerMatched": true,
+        "resolvedOwnerRole": "judge-scheduler-owner",
+        "resolvedSlowStage": "queue",
+        "sourceCodeInReceiptDto": false,
+        "stageMatched": true,
+        "thresholdExceeded": true,
+        "thresholdMs": 5000,
+        "verdictClass": "AC"
+      },
+      {
+        "briefLabel": "execution / execute (+4000 ms)",
+        "codeFieldsRead": [],
+        "dtoKeysAllowlisted": true,
+        "durationMs": 4320,
+        "errorKind": "none",
+        "faultType": "SLOW_EXECUTE",
+        "groundTruthOwnerRole": "sandbox-executor-owner",
+        "groundTruthStage": "execute",
+        "ownerMatched": true,
+        "resolvedOwnerRole": "sandbox-executor-owner",
+        "resolvedSlowStage": "execute",
+        "sourceCodeInReceiptDto": false,
+        "stageMatched": true,
+        "thresholdExceeded": true,
+        "thresholdMs": 2000,
+        "verdictClass": "AC"
+      },
+      {
+        "briefLabel": "finalization / finalize (+900 ms)",
+        "codeFieldsRead": [],
+        "dtoKeysAllowlisted": true,
+        "durationMs": 945,
+        "errorKind": "none",
+        "faultType": "SLOW_FINALIZE",
+        "groundTruthOwnerRole": "settlement-owner",
+        "groundTruthStage": "finalize",
+        "ownerMatched": true,
+        "resolvedOwnerRole": "settlement-owner",
+        "resolvedSlowStage": "finalize",
+        "sourceCodeInReceiptDto": false,
+        "stageMatched": true,
+        "thresholdExceeded": true,
+        "thresholdMs": 600,
+        "verdictClass": "AC"
+      },
+      {
+        "briefLabel": "infra error SE (sandbox_error at execute)",
+        "codeFieldsRead": [],
+        "dtoKeysAllowlisted": true,
+        "durationMs": 2720,
+        "errorKind": "sandbox_error",
+        "faultType": "SE_SANDBOX_ERROR",
+        "groundTruthOwnerRole": "sandbox-executor-owner",
+        "groundTruthStage": "execute",
+        "ownerMatched": true,
+        "resolvedOwnerRole": "sandbox-executor-owner",
+        "resolvedSlowStage": "execute",
+        "sourceCodeInReceiptDto": false,
+        "stageMatched": true,
+        "thresholdExceeded": true,
+        "thresholdMs": 2000,
+        "verdictClass": "SE"
+      },
+      {
+        "briefLabel": "CANCELLED at queue",
+        "codeFieldsRead": [],
+        "dtoKeysAllowlisted": true,
+        "durationMs": 120,
+        "errorKind": "cancelled",
+        "faultType": "CANCELLED_QUEUE",
+        "groundTruthOwnerRole": "judge-scheduler-owner",
+        "groundTruthStage": "queue",
+        "ownerMatched": true,
+        "resolvedOwnerRole": "judge-scheduler-owner",
+        "resolvedSlowStage": "queue",
+        "sourceCodeInReceiptDto": false,
+        "stageMatched": true,
+        "thresholdExceeded": false,
+        "thresholdMs": 5000,
+        "verdictClass": "CANCELLED"
+      },
+      {
+        "briefLabel": "CANCELLED at admission",
+        "codeFieldsRead": [],
+        "dtoKeysAllowlisted": true,
+        "durationMs": 30,
+        "errorKind": "cancelled",
+        "faultType": "CANCELLED_ADMISSION",
+        "groundTruthOwnerRole": "api-owner",
+        "groundTruthStage": "admission",
+        "ownerMatched": true,
+        "resolvedOwnerRole": "api-owner",
+        "resolvedSlowStage": "admission",
+        "sourceCodeInReceiptDto": false,
+        "stageMatched": true,
+        "thresholdExceeded": false,
+        "thresholdMs": 750,
+        "verdictClass": "CANCELLED"
+      }
+    ],
+    "humanDrillScopeExplanation": "Công cụ tra cứu runbook từ receipt DTO không chứa code và DTO projection đã được kiểm chứng máy 100% lớp lỗi với codeFieldsRead = []. Tuy nhiên mục nghiệm thu \"Trực vận hành chỉ ra đúng chặng chậm và chủ xử lý từ một biên nhận\" yêu cầu người trực thật diễn tập; diễn tập con người trực thật chưa chạy nên giữ mục này open.",
+    "humanOnCallDrill": "NOT_RUN",
+    "receiptDtoAllowedKeys": [
+      "receiptId",
+      "traceId",
+      "submissionRef",
+      "pillar",
+      "status",
+      "verdictClass",
+      "errorKind",
+      "totalDurationMs",
+      "stageDurationsMs",
+      "stageErrorKinds",
+      "spanSummaries",
+      "durationMethod"
+    ],
+    "runbookErrorKindTable": {
+      "cancelled": {
+        "category": "cancelled",
+        "defaultStage": "queue",
+        "ownerRoleByStage": {
+          "admission": "api-owner",
+          "display": "api-owner",
+          "execute": "sandbox-executor-owner",
+          "finalize": "settlement-owner",
+          "queue": "judge-scheduler-owner"
+        },
+        "verdictClass": "CANCELLED"
+      },
+      "resource_exhausted": {
+        "category": "infrastructure",
+        "defaultStage": "execute",
+        "ownerRole": "sandbox-executor-owner",
+        "verdictClass": "SE"
+      },
+      "sandbox_error": {
+        "category": "infrastructure",
+        "defaultStage": "execute",
+        "ownerRole": "sandbox-executor-owner",
+        "verdictClass": "SE"
+      },
+      "timeout": {
+        "category": "infrastructure",
+        "defaultStage": "execute",
+        "ownerRole": "sandbox-executor-owner",
+        "verdictClass": "SE"
+      },
+      "upstream_unavailable": {
+        "category": "infrastructure",
+        "defaultStage": "execute",
+        "ownerRole": "sandbox-executor-owner",
+        "verdictClass": "SE"
+      },
+      "validation_rejected": {
+        "category": "learner_rejected",
+        "defaultStage": "admission",
+        "ownerRole": "api-owner",
+        "verdictClass": "CE"
+      }
+    },
+    "runbookStageTable": {
+      "admission": {
+        "alertRuleId": "TC96_ADMISSION_SLOW",
+        "diagnosticSteps": [
+          "Mở receipt DTO theo receiptId lấy traceId và spanSummaries durationMs (monotonic cục bộ), không mở mã nguồn học viên.",
+          "Đối chiếu p95 admission với ngưỡng 750 ms (đề xuất neo vào O1 xác nhận Submit) và kiểm tách thời gian chờ hàng đợi ra khỏi API.",
+          "Kiểm truy vấn chậm pg_stat_statements, lock wait, HikariCP pending/timeout và kích thước phản hồi theo plan.md dòng 2160 và O2.",
+          "Nếu là lỗi xác thực/quyền (validation_rejected) xử lý quyền truy cập theo bảng O2; nếu quá tải thì giới hạn nhận thêm theo O1 Hàng đợi."
+        ],
+        "labelVi": "tiếp nhận",
+        "objectiveLinks": [
+          "O1 API (xác nhận Submit <= 750 ms, đề xuất, dòng 2160)",
+          "O1 tách thời gian chờ chấm"
+        ],
+        "ownerRole": "api-owner",
+        "ownerTeamVi": "Nhóm API / Web edge",
+        "planCitation": "plan.md O1 dòng 2160, O2 dòng 2178-2183, #ownership-transition (dòng 2394)",
+        "stage": "admission",
+        "thresholdMs": 750,
+        "thresholdStatus": "proposed-o1"
+      },
+      "display": {
+        "alertRuleId": null,
+        "diagnosticSteps": [
+          "Kiểm display duration và projection_lag_seconds trong receipt DTO (không có alert thứ 5 theo TC-96).",
+          "Nếu GET vẫn nhanh nhưng điểm hiển thị chậm: điều tra consumer và việc phát lại sự kiện trước khi tăng API replica (O2 dòng 2176).",
+          "Kiểm projection read trên leaderboard/weekly và lag từ lúc chốt tới lúc projection đọc được."
+        ],
+        "labelVi": "hiển thị",
+        "objectiveLinks": [
+          "O1 API đọc <= 400 ms (đề xuất, dòng 2160)",
+          "O2 bước 3 phân biệt GET nhanh nhưng projection cập nhật muộn (dòng 2176)"
+        ],
+        "ownerRole": "api-owner",
+        "ownerTeamVi": "Nhóm API / Projection read",
+        "planCitation": "plan.md O2 bước 3 dòng 2176, O1 API dòng 2160, observability-slo-v1.json display stage",
+        "stage": "display",
+        "thresholdMs": 400,
+        "thresholdStatus": "proposed-o1 (observational — không tạo alert thứ 5)"
+      },
+      "execute": {
+        "alertRuleId": "TC96_EXECUTE_SLOW",
+        "diagnosticSteps": [
+          "Đọc span execute trong receipt DTO và errorKind (timeout, resource_exhausted, sandbox_error, upstream_unavailable) — không đọc code học viên.",
+          "Đối chiếu phase duration compile/run/check trên codenavi_judge_phase_duration_seconds và tỉ lệ SE tách khỏi WA/CE/TLE (O1 Chất lượng).",
+          "Kiểm sức khỏe go-judge/sandbox, CPU/RAM host chấm, image runtime và giới hạn tài nguyên; lỗi SE/CANCELLED hạ tầng chuyển owner sandbox ngay.",
+          "Nếu lỗi SE tăng thì tạm dừng mở rộng runtime/môn bị ảnh hưởng và chuyển về cấu hình đã chứng nhận (J5 quyết định dòng 930)."
+        ],
+        "labelVi": "thực thi / chạy",
+        "objectiveLinks": [
+          "O1 Chất lượng (tách lỗi hệ thống SE khỏi WA/CE/TLE, dòng 2162)",
+          "O2 bổ sung phase compile/run/check (dòng 2175)",
+          "J5 tách compile/khởi động/chạy khỏi chờ (dòng 924)"
+        ],
+        "ownerRole": "sandbox-executor-owner",
+        "ownerTeamVi": "Hạ tầng sandbox / Judge executor",
+        "planCitation": "plan.md O1 Chất lượng dòng 2162, O2 bước 2 dòng 2175, J5 dòng 924-930",
+        "stage": "execute",
+        "thresholdMs": 2000,
+        "thresholdStatus": "proposed"
+      },
+      "finalize": {
+        "alertRuleId": "TC96_FINALIZE_SLOW",
+        "diagnosticSteps": [
+          "Xác nhận trên receipt DTO chậm nằm ở finalize.durationMs chứ không phải execute hay queue.",
+          "Kiểm mất lease (lease_lost), cleanup_unconfirmed tăng và outbox_lag_seconds trên metric đã giới hạn nhãn.",
+          "Kiểm giao dịch chốt ngắn, lease hash/generation và số lượt mất kết quả / trùng thưởng (phải bằng 0).",
+          "Nếu điểm lệch hoặc kết quả lặp: tạm ngừng ghi phần thưởng, đối chiếu lịch sử và phát lại dữ liệu thử theo O2 dòng 2182."
+        ],
+        "labelVi": "chốt kết quả",
+        "objectiveLinks": [
+          "O1 Chất lượng: mất kết quả hoặc trùng thưởng = 0 (dòng 2162)",
+          "O2 điểm lệch/kết quả lặp: API tạm ngừng ghi phần thưởng (dòng 2182)"
+        ],
+        "ownerRole": "settlement-owner",
+        "ownerTeamVi": "Chốt kết quả / Settlement & DB on-call",
+        "planCitation": "plan.md O1 Chất lượng dòng 2162, O2 bảng ứng phó dòng 2182, TC-96 finalize owner",
+        "stage": "finalize",
+        "thresholdMs": 600,
+        "thresholdStatus": "proposed"
+      },
+      "queue": {
+        "alertRuleId": "TC96_QUEUE_SLOW",
+        "diagnosticSteps": [
+          "Từ receipt DTO xác nhận queue.durationMs (đo trên đồng hồ monotonic của coordinator giữa enqueue và dequeue) chiếm ưu thế.",
+          "Kiểm heartbeat worker, số slot rỗng/bận, lease hết hạn và image runtime theo O2 dòng 2180 (\"Vận hành kiểm tra heartbeat, slot và image\").",
+          "Theo dõi tuổi task lâu nhất (plan dòng 230) và tốc độ tiêu thụ so với tốc độ nhận; giới hạn nhận thêm/rejudge khi quá tải, không mất task đã nhận.",
+          "Đối chiếu p95 chờ tách khỏi compile/run theo O1 Hàng đợi và J4 (mốc tăng tối đa 10% trên cùng tải)."
+        ],
+        "labelVi": "chờ / hàng đợi",
+        "objectiveLinks": [
+          "O1 Hàng đợi (dòng 2161, chưa duyệt số ms)",
+          "J4 bước 4 p95 toàn trình tăng <= 10% (dòng 943)",
+          "Liên hệ tách chờ hàng đợi của J5 (dòng 924 — J5 là fairness ngôn ngữ)"
+        ],
+        "ownerRole": "judge-scheduler-owner",
+        "ownerTeamVi": "Điều phối hàng đợi / Judge scheduler",
+        "planCitation": "plan.md O1 Hàng đợi dòng 2161, J4 bước 4 dòng 943, tín hiệu tuổi job dòng 230, O2 dòng 2180",
+        "stage": "queue",
+        "thresholdMs": 5000,
+        "thresholdStatus": "proposed"
+      }
+    },
+    "summary": {
+      "faultClassCount": 7,
+      "missingReceiptHandledWithoutCodeRead": true,
+      "ownerCorrectCount": 7,
+      "stageCorrectCount": 7,
+      "totalCodeFieldsRead": 0
+    }
+  },
+  "realTimerAlertProbes": {
+    "configNote": "Probe thời gian thật dùng cửa sổ rút gọn 200 ms, ngưỡng 25 ms, tối thiểu 2 mẫu (chỉ kiểm định timer thật bắn và tự khỏi đúng chặng, không thay thế cửa sổ 2x5 phút của rule chính). Chỉ ghi boolean vào evidence canonical.",
+    "rawMeasuredNumbersRecordedInEvidence": false,
+    "results": [
+      {
+        "fired": true,
+        "firedAfterMinWindowBudget": true,
+        "firedStageMatchesTarget": true,
+        "firedWithinGenerousBound": true,
+        "resolvedAfterFaultRemoved": true,
+        "targetStage": "admission"
+      },
+      {
+        "fired": true,
+        "firedAfterMinWindowBudget": true,
+        "firedStageMatchesTarget": true,
+        "firedWithinGenerousBound": true,
+        "resolvedAfterFaultRemoved": true,
+        "targetStage": "execute"
+      }
+    ]
+  },
+  "schemaVersion": 1,
+  "scopeSummary": "Kiểm chứng trên pipeline thử cục bộ (2 HTTP server loopback 127.0.0.1:0 + hàng đợi async) và mô hình virtual-clock deterministic. Không tuyên bố staging thật hay hạ tầng Spring/PG17 HA.",
+  "sourceAlignmentChecks": {
+    "judgeMetricsHas5FamiliesAndSanitizeLabel": true,
+    "judgeMetricsHasCompileRunCheckTotalPhases": true,
+    "judgeMetricsRuntimeListHas7WithoutC": true,
+    "loggerTsHasSensitiveKeyPatternButNoSourceCodeMask": true,
+    "metricsTsPerFamilyCapIs2000": true,
+    "pillarValuesMatchConsentAnalyticsPillars": true,
+    "routeLabelValuesInRoutingAllowlist": true,
+    "sloCatalog5StagesMatch": true,
+    "verdictClassFirst8MatchProtocolVerdictsEnum": true
+  },
+  "sourceAnchors": {
+    "j4Anchor": {
+      "heading": "### J4 · Chứng nhận và phát hành có kiểm soát",
+      "headingLine": 932,
+      "stepLine": 943,
+      "stepQuote": "p95 toàn trình từng cặp cũ tăng tối đa 10% so với mốc cùng tải"
+    },
+    "j5Anchor": {
+      "explanation": "J5 là hiệu chỉnh công bằng giữa các ngôn ngữ, KHÔNG phải ngân sách độ trễ hàng đợi. Điểm giao thực tế của J5 với hàng chờ là yêu cầu tách thời gian chờ hàng đợi khỏi compile/chạy; nhãn \"hàng chờ tới J5\" ở dòng 4784 của plan là lệch nhãn. Hàng chờ được liên kết đúng sang O1 hàng Hàng đợi (dòng 2161) và J4.",
+      "heading": "### J5 · Hiệu chỉnh công bằng giữa các ngôn ngữ",
+      "headingLine": 920,
+      "rowLine": 924,
+      "rowQuote": "Báo cáo p50/p95 và số lượt, phân biệt chờ hàng đợi, compile, khởi động và chạy"
+    },
+    "o1Anchor": {
+      "apiMeasureQuote": "p95 đọc catalog/history và xác nhận Submit tại tải mục tiêu",
+      "apiRowLine": 2160,
+      "apiThresholdQuote": "Đề xuất ≤ 400 ms cho đọc và ≤ 750 ms cho xác nhận. Nếu vượt thì kiểm tra truy vấn, lock và kích thước phản hồi",
+      "file": "plan.md (phase roadmap document, section anchor <a id=\"ops\"> at line 2151)",
+      "heading": "### O1 · Ngân sách hiệu năng đề xuất",
+      "headingLine": 2154,
+      "p95RuleLine": 2166,
+      "p95RuleQuote": "không cộng p95 của các chặng",
+      "qualityRowLine": 2162,
+      "qualityThresholdQuote": "Mất kết quả hoặc trùng thưởng phải bằng 0 trong bộ thử. Tạm dừng mở rộng khi lỗi hệ thống tăng",
+      "queueRowLine": 2161,
+      "queueThresholdQuote": "Đo riêng p95 chờ và p95 toàn trình theo J4, không mất task, hàng đợi trở lại mốc bình thường sau đợt tăng tải. Giới hạn nhận thêm khi quá tải"
+    },
+    "o2Ownership": {
+      "heading": "### O2 · Giám sát và ứng phó (line 2168)",
+      "jGroupOwnershipLine": 2403,
+      "ownershipTransitionAnchor": "<a id=\"ownership-transition\"> (line 2394)",
+      "releaseActionQuote": "Người phát hành dừng tăng lưu lượng, đối chiếu phiên bản trước",
+      "releaseSignalLine": 2183,
+      "securitySignalLine": 2181,
+      "workerActionQuote": "Vận hành kiểm tra heartbeat, slot và image. Tạm dừng nhận đúng loại bài",
+      "workerSignalLine": 2180
+    },
+    "phase96Spec": {
+      "bDeltaLabelLine": 4784,
+      "cardinalityQuote": "<= 400 series",
+      "deepDiveLine": 4793,
+      "deltaQuoteNote": "Dòng Bằng chứng 4784 ghi \"liên kết p95 API tới O1 và hàng chờ tới J5\" — lệch với nội dung J5 thật; xem j5Anchor.",
+      "phaseAnchor": "<a id=\"phase-96\"> (line 4776)",
+      "tcAnchor": "<a id=\"tc-96\"> (line 4779)"
+    },
+    "phase96WindowRule": {
+      "insufficientQuote": "Nếu thiếu mẫu báo thiếu dữ liệu, không mặc định đạt",
+      "line": 229,
+      "oldestJobLine": 230,
+      "oldestJobQuote": "Tuổi job lâu nhất tăng qua ba lần lấy mẫu liên tiếp khi số hoàn thành thấp hơn số nhận",
+      "recoveryQuote": "Hai cửa sổ đủ mẫu trở lại trong ngưỡng",
+      "windowQuote": "p95 vượt mục tiêu O1 trong hai cửa sổ 5 phút liên tiếp, mỗi cửa sổ từ 100 mẫu hợp lệ"
+    }
+  },
+  "stageDelayInjectionAndAlerts": {
+    "attributionRule": {
+      "description": "Mỗi rule chỉ đọc mẫu duration monotonic cục bộ của chính chặng đó (không đọc duration toàn trình hay khoảng chờ do chặng khác gây ra). Queue chỉ đo chờ enqueue->dequeue trên đồng hồ monotonic của coordinator; execute chỉ đo xử lý trong worker. Chỉ kết luận chặng gốc khi p95 của chính chặng vượt ngưỡng trong 2 cửa sổ 5 phút liên tiếp đủ mẫu; nếu nhiều chặng cùng vượt trong trace đơn lẻ, runbook ưu tiên chặng có tỉ số duration/ngưỡng cao nhất hoặc chặng mang errorKind hạ tầng.",
+      "method": "per-stage-local-monotonic-duration-p95",
+      "noCrossStageBlame": true
+    },
+    "baselineFiringAlertCount": 0,
+    "injectionRuns4Stages": [
+      {
+        "alertLatencyFromFaultOnsetMs": 600000,
+        "alertLatencyFromFirstBreachWindowStartMs": 600000,
+        "briefStageLabel": "admission",
+        "clearLatencyFromFaultClearMs": 600000,
+        "consecutiveWindows": 2,
+        "firedWindowP95Ms": [
+          934,
+          934
+        ],
+        "firingEventCount": 1,
+        "firingStages": [
+          "admission"
+        ],
+        "injectedDelayMs": 900,
+        "injectedStage": "admission",
+        "minSamplesPerWindow": 100,
+        "otherStageFalsePositiveCount": 0,
+        "ownerRole": "api-owner",
+        "representativeReceiptId": "rcpt_9feebdb51a5cfd694033",
+        "representativeTraceId": "2b54cb819bc624f2ac3a8de9050c62fa",
+        "resolvedAfterFaultCleared": true,
+        "samplesPerWindow": 150,
+        "stageAttributionCorrect": true,
+        "stageLabelVi": "tiếp nhận",
+        "thresholdMs": 750,
+        "thresholdStatus": "proposed-o1",
+        "windowMs": 300000
+      },
+      {
+        "alertLatencyFromFaultOnsetMs": 600000,
+        "alertLatencyFromFirstBreachWindowStartMs": 600000,
+        "briefStageLabel": "queue",
+        "clearLatencyFromFaultClearMs": 600000,
+        "consecutiveWindows": 2,
+        "firedWindowP95Ms": [
+          8124,
+          8124
+        ],
+        "firingEventCount": 1,
+        "firingStages": [
+          "queue"
+        ],
+        "injectedDelayMs": 8000,
+        "injectedStage": "queue",
+        "minSamplesPerWindow": 100,
+        "otherStageFalsePositiveCount": 0,
+        "ownerRole": "judge-scheduler-owner",
+        "representativeReceiptId": "rcpt_ffa290a396a5e40933e8",
+        "representativeTraceId": "eb7e43970646c0daff0a906917ef4b8e",
+        "resolvedAfterFaultCleared": true,
+        "samplesPerWindow": 150,
+        "stageAttributionCorrect": true,
+        "stageLabelVi": "chờ / hàng đợi",
+        "thresholdMs": 5000,
+        "thresholdStatus": "proposed",
+        "windowMs": 300000
+      },
+      {
+        "alertLatencyFromFaultOnsetMs": 600000,
+        "alertLatencyFromFirstBreachWindowStartMs": 600000,
+        "briefStageLabel": "execution",
+        "clearLatencyFromFaultClearMs": 600000,
+        "consecutiveWindows": 2,
+        "firedWindowP95Ms": [
+          4324,
+          4324
+        ],
+        "firingEventCount": 1,
+        "firingStages": [
+          "execute"
+        ],
+        "injectedDelayMs": 4000,
+        "injectedStage": "execute",
+        "minSamplesPerWindow": 100,
+        "otherStageFalsePositiveCount": 0,
+        "ownerRole": "sandbox-executor-owner",
+        "representativeReceiptId": "rcpt_d7242a03b2493330b67f",
+        "representativeTraceId": "555d4e77ae918a237fa26ebb982e354b",
+        "resolvedAfterFaultCleared": true,
+        "samplesPerWindow": 150,
+        "stageAttributionCorrect": true,
+        "stageLabelVi": "thực thi / chạy",
+        "thresholdMs": 2000,
+        "thresholdStatus": "proposed",
+        "windowMs": 300000
+      },
+      {
+        "alertLatencyFromFaultOnsetMs": 600000,
+        "alertLatencyFromFirstBreachWindowStartMs": 600000,
+        "briefStageLabel": "finalization",
+        "clearLatencyFromFaultClearMs": 600000,
+        "consecutiveWindows": 2,
+        "firedWindowP95Ms": [
+          949,
+          949
+        ],
+        "firingEventCount": 1,
+        "firingStages": [
+          "finalize"
+        ],
+        "injectedDelayMs": 900,
+        "injectedStage": "finalize",
+        "minSamplesPerWindow": 100,
+        "otherStageFalsePositiveCount": 0,
+        "ownerRole": "settlement-owner",
+        "representativeReceiptId": "rcpt_28bcbf10ddb6b4b87990",
+        "representativeTraceId": "c4b8696896846453097ce1e097f78a83",
+        "resolvedAfterFaultCleared": true,
+        "samplesPerWindow": 150,
+        "stageAttributionCorrect": true,
+        "stageLabelVi": "chốt kết quả",
+        "thresholdMs": 600,
+        "thresholdStatus": "proposed",
+        "windowMs": 300000
+      }
+    ],
+    "summary": {
+      "attributionAccuracyRatio": 1,
+      "boundaryAlignedOnsetAlertLatencyMs": 600000,
+      "boundaryAlignedOnsetWindowBudgetMs": 600000,
+      "correctStageAttributionCount": 4,
+      "displayPumpObservationalFiringAlertCount": 0,
+      "injectedCoreStageCount": 4,
+      "insufficientSamplesCheck": {
+        "faultConfinedToTwo99SampleWindowsFiringCount": 0,
+        "firing": false,
+        "mixedBreachAnd99SamplesStatus": "INSUFFICIENT_DATA"
+      },
+      "totalFalsePositiveOtherStageAlerts": 0,
+      "unalignedLateWindowOnsetQueue": {
+        "alertLatencyFromFaultOnsetMs": 610000,
+        "alertLatencyFromFirstBreachWindowStartMs": 600000,
+        "clearLatencyFromFaultClearMs": 610000,
+        "faultOnsetMs": 890000
+      }
+    },
+    "windowConfig": {
+      "arrivalIntervalMs": 2000,
+      "arrivalPhaseMs": 1000,
+      "consecutiveWindows": 2,
+      "minSamplesPerWindow": 100,
+      "percentile": 0.95,
+      "recoveryWindows": 2,
+      "windowMs": 300000
+    },
+    "windowRuleSource": {
+      "insufficientQuote": "Nếu thiếu mẫu báo thiếu dữ liệu, không mặc định đạt",
+      "line": 229,
+      "oldestJobLine": 230,
+      "oldestJobQuote": "Tuổi job lâu nhất tăng qua ba lần lấy mẫu liên tiếp khi số hoàn thành thấp hơn số nhận",
+      "recoveryQuote": "Hai cửa sổ đủ mẫu trở lại trong ngưỡng",
+      "windowQuote": "p95 vượt mục tiêu O1 trong hai cửa sổ 5 phút liên tiếp, mỗi cửa sổ từ 100 mẫu hợp lệ"
+    }
+  },
+  "stageNameAndPillarConventions": {
+    "briefStageAliases": {
+      "execution": "execute",
+      "finalization": "finalize"
+    },
+    "canonicalStageNames": [
+      "admission",
+      "queue",
+      "execute",
+      "finalize",
+      "display"
+    ],
+    "displayHasFifthAlertRule": false,
+    "stageAliasMap": {
+      "admission": "admission",
+      "display": "display",
+      "execute": "execute",
+      "execution": "execute",
+      "finalization": "finalize",
+      "finalize": "finalize",
+      "queue": "queue",
+      "run": "execute"
+    }
+  }
+}
