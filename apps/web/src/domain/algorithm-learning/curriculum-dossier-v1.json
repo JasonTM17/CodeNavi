@@ -1,0 +1,3593 @@
+{
+  "dossierVersion": 1,
+  "evidenceScope": "offline-curriculum-audit (F20 offline) + local-preview harness; NOT G6 / Phase 52 certification",
+  "summary": {
+    "worldCount": 2,
+    "totalLevels": 32,
+    "uniqueLevelIds": 32,
+    "bosses": [
+      "10",
+      "20",
+      "79"
+    ],
+    "maxStarsByWorld": {
+      "algo-1-foundations": 60,
+      "algo-2-advanced": 36
+    },
+    "worldIssues": [],
+    "solverCasesChecked": 187,
+    "solverFailures": 0,
+    "referenceHarnessChecked": 32,
+    "referenceHarnessFailures": 0,
+    "allBilingualOk": true,
+    "typicalErrorUniqueCount": 32,
+    "explanationQuestionUniqueCount": 32,
+    "offlineF20AuditOk": true,
+    "failedIds": []
+  },
+  "recommendedOrder": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "18",
+    "19",
+    "20",
+    "68",
+    "69",
+    "70",
+    "71",
+    "72",
+    "73",
+    "74",
+    "75",
+    "76",
+    "77",
+    "78",
+    "79"
+  ],
+  "topologicalSort": {
+    "hasCycle": false,
+    "cycleNodes": [],
+    "schedulable": true,
+    "processedSteps": 32,
+    "unknownPrerequisites": []
+  },
+  "groupFirstLevels": {
+    "array": "1",
+    "data-structure": "9",
+    "graph": "3",
+    "dynamic-programming": "4"
+  },
+  "chapterFirstLevels": [
+    "1",
+    "11",
+    "68"
+  ],
+  "chapterFirstDetail": [
+    {
+      "chapterId": "algo-1-foundations-c01",
+      "levelId": "1"
+    },
+    {
+      "chapterId": "algo-1-foundations-c02",
+      "levelId": "11"
+    },
+    {
+      "chapterId": "algo-2-advanced-c01",
+      "levelId": "68"
+    }
+  ],
+  "shortestPathChecks": {
+    "array": {
+      "fromId": "1",
+      "toId": "5",
+      "path": [
+        "1",
+        "5"
+      ],
+      "exists": true
+    },
+    "data-structure": {
+      "fromId": "1",
+      "toId": "18",
+      "path": [
+        "1",
+        "12",
+        "18"
+      ],
+      "exists": true
+    },
+    "graph": {
+      "fromId": "1",
+      "toId": "3",
+      "path": [
+        "1",
+        "3"
+      ],
+      "exists": true
+    },
+    "dynamic-programming": {
+      "fromId": "1",
+      "toId": "4",
+      "path": [
+        "1",
+        "4"
+      ],
+      "exists": true
+    },
+    "boss10": {
+      "fromId": "1",
+      "toId": "10",
+      "path": [
+        "1",
+        "3",
+        "10"
+      ],
+      "exists": true
+    },
+    "boss20": {
+      "fromId": "1",
+      "toId": "20",
+      "path": [
+        "1",
+        "5",
+        "9",
+        "20"
+      ],
+      "exists": true
+    },
+    "boss79": {
+      "fromId": "1",
+      "toId": "79",
+      "path": [
+        "1",
+        "3",
+        "15",
+        "79"
+      ],
+      "exists": true
+    }
+  },
+  "groupRepresentatives": {
+    "array": "5",
+    "data-structure": "18",
+    "graph": "3",
+    "dynamic-programming": "4"
+  },
+  "dropoutSamples": [
+    {
+      "label": "chưa làm bài nào",
+      "completedIds": [],
+      "targetId": "74",
+      "path": [
+        "1",
+        "3",
+        "74"
+      ]
+    },
+    {
+      "label": "đã làm nửa chặng nền",
+      "completedIds": [
+        "1",
+        "2",
+        "3",
+        "5",
+        "6",
+        "7"
+      ],
+      "targetId": "74",
+      "path": [
+        "74"
+      ]
+    },
+    {
+      "label": "bỏ sót tiền đề quan trọng (làm 15 nhưng thiếu 3)",
+      "completedIds": [
+        "1",
+        "15"
+      ],
+      "targetId": "16",
+      "path": [
+        "3",
+        "16"
+      ]
+    }
+  ],
+  "selectionPolicyExample": {
+    "learnerWithoutCompletedPrerequisites": {
+      "completedIds": [],
+      "recommendedRankIgnored": true
+    },
+    "canSelectLevel5WithoutLevel1": true,
+    "canSelectLevel74InOpenPolicy": true,
+    "note": "recommendedOrder là thứ tự khuyến nghị sư phạm; canSelectLevel tuân thủ quyền chọn môn theo policy campaign, không khóa chết bằng prerequisiteIds."
+  },
+  "j3Gate": {
+    "c17Status": "deferred (predicate kiểm điều kiện, không bật C17)",
+    "introAllowlist": [
+      "1",
+      "2",
+      "3",
+      "4"
+    ],
+    "stdinStdoutLevels": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "74"
+    ],
+    "level74Slug": "27-dijkstra-latency",
+    "allowedByPredicate": [
+      "1",
+      "2",
+      "3",
+      "4"
+    ],
+    "level74Allowed": false
+  },
+  "rows": [
+    {
+      "levelId": "1",
+      "problemId": 1,
+      "slug": "01-warehouse-totals",
+      "title": "Tổng kiện hàng tại các kho",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c01",
+      "isBoss": false,
+      "knowledgeGroup": "array",
+      "knowledgeGroupLabel": "Mảng và xử lý dãy/chuỗi/khoảng",
+      "topics": [
+        "array",
+        "int64",
+        "stdin"
+      ],
+      "prerequisiteIds": [],
+      "prerequisiteTitles": [],
+      "recommendedRank": 0,
+      "mode": "stdin_stdout",
+      "bilingual": true,
+      "bilingualLengths": {
+        "vi": 317,
+        "en": 418
+      },
+      "example": {
+        "sampleIndex": 0,
+        "input": "4\n7 -3 0 9\n",
+        "expected": "13\n",
+        "summary": "4⏎7 -3 0 9⏎",
+        "fromHiddenTestcase": false
+      },
+      "typicalError": "Cộng cả n (số phần tử) vào tổng hoặc dùng Number của JavaScript cho tổng int64 vượt 2^53-1 (|a_i| ≤ 10^12), hoặc đảo dấu cộng số âm.",
+      "explanationQuestion": "Khi n = 0 tổng khởi tạo bằng bao nhiêu, và vì sao thẻ n = 3 (số phần tử) không được cộng vào tổng các giá trị a[i]?",
+      "newVariant": {
+        "input": "5\n12 -9 7 0 -2\n",
+        "expected": "8\n",
+        "verifiedDistinctFromTests": true,
+        "differsFromAllSamplesAndTestcases": true,
+        "verificationMethod": "pure-reference-solver (verified on all samples+testcases offline) + real referenceSolutions.javascript executed via generateHarness on node",
+        "solverCheckedAgainstSamplesAndTestcases": true,
+        "referenceHarnessNodeVerdict": "AC"
+      },
+      "runtimeCheck": {
+        "mode": "stdin_stdout",
+        "runtimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "packageRuntimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "runtimesMatchPackage": true,
+        "algorithmSpecValid": true,
+        "algorithmSpecError": null,
+        "manifestHarnessGenerated": true
+      },
+      "f20OfflineOk": true,
+      "catalogStatus": "draft-unverified",
+      "problemStatus": "draft-unverified",
+      "phase52Certification": "draft-unverified (chưa chứng nhận G6)",
+      "phase52G6Certified": false
+    },
+    {
+      "levelId": "2",
+      "problemId": 2,
+      "slug": "02-delivery-windows",
+      "title": "Ghép lịch giao hàng",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c01",
+      "isBoss": false,
+      "knowledgeGroup": "array",
+      "knowledgeGroupLabel": "Mảng và xử lý dãy/chuỗi/khoảng",
+      "topics": [
+        "sorting",
+        "intervals",
+        "stdin"
+      ],
+      "prerequisiteIds": [
+        "1"
+      ],
+      "prerequisiteTitles": [
+        "Tổng kiện hàng tại các kho"
+      ],
+      "recommendedRank": 1,
+      "mode": "stdin_stdout",
+      "bilingual": true,
+      "bilingualLengths": {
+        "vi": 313,
+        "en": 380
+      },
+      "example": {
+        "sampleIndex": 0,
+        "input": "4\n1 3\n3 7\n10 12\n11 11\n",
+        "expected": "2\n1 7\n10 12\n",
+        "summary": "4⏎1 3⏎3 7⏎10 12⏎11 11⏎",
+        "fromHiddenTestcase": false
+      },
+      "typicalError": "Chỉ gộp đoạn giao nhau mà không gộp đoạn chạm nhau tại một điểm (đoạn đóng [l,r]), hoặc quên lấy max(r) khi đoạn sau nằm trọn trong đoạn trước như [10,12] và [11,11].",
+      "explanationQuestion": "Với hai đoạn đóng [1,3] và [3,7], điểm x = 3 có thuộc cả hai không và vì sao chúng gộp thành [1,7] còn [10,12] không gộp vào?",
+      "newVariant": {
+        "input": "4\n20 23\n23 28\n50 54\n51 51\n",
+        "expected": "2\n20 28\n50 54\n",
+        "verifiedDistinctFromTests": true,
+        "differsFromAllSamplesAndTestcases": true,
+        "verificationMethod": "pure-reference-solver (verified on all samples+testcases offline) + real referenceSolutions.javascript executed via generateHarness on node",
+        "solverCheckedAgainstSamplesAndTestcases": true,
+        "referenceHarnessNodeVerdict": "AC"
+      },
+      "runtimeCheck": {
+        "mode": "stdin_stdout",
+        "runtimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "packageRuntimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "runtimesMatchPackage": true,
+        "algorithmSpecValid": true,
+        "algorithmSpecError": null,
+        "manifestHarnessGenerated": true
+      },
+      "f20OfflineOk": true,
+      "catalogStatus": "draft-unverified",
+      "problemStatus": "draft-unverified",
+      "phase52Certification": "draft-unverified (chưa chứng nhận G6)",
+      "phase52G6Certified": false
+    },
+    {
+      "levelId": "3",
+      "problemId": 3,
+      "slug": "03-station-route",
+      "title": "Đường đi trong mạng trạm",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c01",
+      "isBoss": false,
+      "knowledgeGroup": "graph",
+      "knowledgeGroupLabel": "Đồ thị, lưới liên thông và đường đi",
+      "topics": [
+        "graph",
+        "bfs",
+        "queue"
+      ],
+      "prerequisiteIds": [
+        "1"
+      ],
+      "prerequisiteTitles": [
+        "Tổng kiện hàng tại các kho"
+      ],
+      "recommendedRank": 2,
+      "mode": "stdin_stdout",
+      "bilingual": true,
+      "bilingualLengths": {
+        "vi": 346,
+        "en": 456
+      },
+      "example": {
+        "sampleIndex": 0,
+        "input": "5 4 0 4\n0 1\n1 4\n0 2\n2 3\n",
+        "expected": "2\n",
+        "summary": "5 4 0 4⏎0 1⏎1 4⏎0 2⏎2 3⏎",
+        "fromHiddenTestcase": false
+      },
+      "typicalError": "Dùng DFS đi sâu một nhánh tới đích rồi dừng (không đảm bảo số bước ít nhất), hoặc đánh dấu đã thăm khi lấy ra khỏi queue gây lặp đỉnh do cạnh trùng/khuyên.",
+      "explanationQuestion": "Vì sao tầng thứ k trong BFS là tập tất cả các trạm có số bước đúng k từ s, và khi nào khoảng cách từ s tới t phải là -1?",
+      "newVariant": {
+        "input": "7 6 0 6\n0 1\n1 2\n2 6\n0 3\n3 4\n4 5\n",
+        "expected": "3\n",
+        "verifiedDistinctFromTests": true,
+        "differsFromAllSamplesAndTestcases": true,
+        "verificationMethod": "pure-reference-solver (verified on all samples+testcases offline) + real referenceSolutions.javascript executed via generateHarness on node",
+        "solverCheckedAgainstSamplesAndTestcases": true,
+        "referenceHarnessNodeVerdict": "AC"
+      },
+      "runtimeCheck": {
+        "mode": "stdin_stdout",
+        "runtimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "packageRuntimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "runtimesMatchPackage": true,
+        "algorithmSpecValid": true,
+        "algorithmSpecError": null,
+        "manifestHarnessGenerated": true
+      },
+      "f20OfflineOk": true,
+      "catalogStatus": "draft-unverified",
+      "problemStatus": "draft-unverified",
+      "phase52Certification": "draft-unverified (chưa chứng nhận G6)",
+      "phase52G6Certified": false
+    },
+    {
+      "levelId": "4",
+      "problemId": 4,
+      "slug": "04-budget-selection",
+      "title": "Chọn lô hàng theo ngân sách",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c01",
+      "isBoss": false,
+      "knowledgeGroup": "dynamic-programming",
+      "knowledgeGroupLabel": "Quy hoạch động và tối ưu hóa",
+      "topics": [
+        "dynamic-programming",
+        "knapsack"
+      ],
+      "prerequisiteIds": [
+        "1"
+      ],
+      "prerequisiteTitles": [
+        "Tổng kiện hàng tại các kho"
+      ],
+      "recommendedRank": 3,
+      "mode": "stdin_stdout",
+      "bilingual": true,
+      "bilingualLengths": {
+        "vi": 331,
+        "en": 406
+      },
+      "example": {
+        "sampleIndex": 0,
+        "input": "3 5\n2 3\n3 4\n4 10\n",
+        "expected": "10\n",
+        "summary": "3 5⏎2 3⏎3 4⏎4 10⏎",
+        "fromHiddenTestcase": false
+      },
+      "typicalError": "Duyệt ngân sách tăng dần trong vòng lặp trong làm lặp lại một lô nhiều lần (nhầm 0/1 với unbounded), hoặc tham chọn v_i lớn nhất bỏ qua chi phí c_i và ngân sách B.",
+      "explanationQuestion": "Trong bảng DP ngân sách B, vì sao vòng lặp chi phí b phải chạy từ B xuống c_i để mỗi lô chỉ được chọn tối đa một lần?",
+      "newVariant": {
+        "input": "4 10\n2 5\n3 8\n4 11\n5 14\n",
+        "expected": "27\n",
+        "verifiedDistinctFromTests": true,
+        "differsFromAllSamplesAndTestcases": true,
+        "verificationMethod": "pure-reference-solver (verified on all samples+testcases offline) + real referenceSolutions.javascript executed via generateHarness on node",
+        "solverCheckedAgainstSamplesAndTestcases": true,
+        "referenceHarnessNodeVerdict": "AC"
+      },
+      "runtimeCheck": {
+        "mode": "stdin_stdout",
+        "runtimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "packageRuntimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "runtimesMatchPackage": true,
+        "algorithmSpecValid": true,
+        "algorithmSpecError": null,
+        "manifestHarnessGenerated": true
+      },
+      "f20OfflineOk": true,
+      "catalogStatus": "draft-unverified",
+      "problemStatus": "draft-unverified",
+      "phase52Certification": "draft-unverified (chưa chứng nhận G6)",
+      "phase52G6Certified": false
+    },
+    {
+      "levelId": "5",
+      "problemId": 5,
+      "slug": "05-pair-indices",
+      "title": "Cặp giá trị đạt mục tiêu",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c01",
+      "isBoss": false,
+      "knowledgeGroup": "array",
+      "knowledgeGroupLabel": "Mảng và xử lý dãy/chuỗi/khoảng",
+      "topics": [
+        "hash-map",
+        "array"
+      ],
+      "prerequisiteIds": [
+        "1"
+      ],
+      "prerequisiteTitles": [
+        "Tổng kiện hàng tại các kho"
+      ],
+      "recommendedRank": 4,
+      "mode": "function",
+      "bilingual": true,
+      "bilingualLengths": {
+        "vi": 454,
+        "en": 468
+      },
+      "example": {
+        "sampleIndex": 0,
+        "input": [
+          [
+            2,
+            7,
+            11,
+            15
+          ],
+          9
+        ],
+        "expected": [
+          0,
+          1
+        ],
+        "summary": "[[2,7,11,15],9]",
+        "fromHiddenTestcase": false
+      },
+      "typicalError": "Dùng lại một vị trí hai lần (trả [i,i] khi 2*a[i] = target, ví dụ [0,0] trên [3] target 6) hoặc trả giá trị thay vì chỉ số i, j.",
+      "explanationQuestion": "Vì sao với values = [3, 3] và target = 6 thì hai chỉ số [0, 1] hợp lệ còn [0, 0] không hợp lệ dù tổng giá trị đều bằng 6?",
+      "newVariant": {
+        "input": [
+          [
+            6,
+            14,
+            31,
+            44,
+            4
+          ],
+          58
+        ],
+        "expected": [
+          1,
+          3
+        ],
+        "verifiedDistinctFromTests": true,
+        "differsFromAllSamplesAndTestcases": true,
+        "verificationMethod": "pure-reference-solver (verified on all samples+testcases offline) + real referenceSolutions.javascript executed via generateHarness on node",
+        "solverCheckedAgainstSamplesAndTestcases": true,
+        "referenceHarnessNodeVerdict": "AC"
+      },
+      "runtimeCheck": {
+        "mode": "function",
+        "runtimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "packageRuntimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "runtimesMatchPackage": true,
+        "algorithmSpecValid": true,
+        "algorithmSpecError": null,
+        "manifestHarnessGenerated": true
+      },
+      "f20OfflineOk": true,
+      "catalogStatus": "draft-unverified",
+      "problemStatus": "draft-unverified",
+      "phase52Certification": "draft-unverified (chưa chứng nhận G6)",
+      "phase52G6Certified": false
+    },
+    {
+      "levelId": "6",
+      "problemId": 6,
+      "slug": "06-unique-segment",
+      "title": "Đoạn mã không lặp dài nhất",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c01",
+      "isBoss": false,
+      "knowledgeGroup": "array",
+      "knowledgeGroupLabel": "Mảng và xử lý dãy/chuỗi/khoảng",
+      "topics": [
+        "string",
+        "sliding-window"
+      ],
+      "prerequisiteIds": [
+        "1"
+      ],
+      "prerequisiteTitles": [
+        "Tổng kiện hàng tại các kho"
+      ],
+      "recommendedRank": 5,
+      "mode": "function",
+      "bilingual": true,
+      "bilingualLengths": {
+        "vi": 427,
+        "en": 461
+      },
+      "example": {
+        "sampleIndex": 0,
+        "input": [
+          "abcaef"
+        ],
+        "expected": 5,
+        "summary": "[\"abcaef\"]",
+        "fromHiddenTestcase": false
+      },
+      "typicalError": "Khi gặp ký tự trùng gán start = lastSeen + 1 mà không lấy max với start hiện tại nên biên trái nhảy lùi khi ký tự trùng nằm ngoài cửa sổ, hoặc bỏ qua phân biệt hoa thường/dấu cách.",
+      "explanationQuestion": "Với cửa sổ [start, i], bất biến nào bảo đảm không có ký tự lặp và vì sao start chỉ được nhảy tiến chứ không nhảy lùi?",
+      "newVariant": {
+        "input": [
+          "zqqqmnzk"
+        ],
+        "expected": 5,
+        "verifiedDistinctFromTests": true,
+        "differsFromAllSamplesAndTestcases": true,
+        "verificationMethod": "pure-reference-solver (verified on all samples+testcases offline) + real referenceSolutions.javascript executed via generateHarness on node",
+        "solverCheckedAgainstSamplesAndTestcases": true,
+        "referenceHarnessNodeVerdict": "AC"
+      },
+      "runtimeCheck": {
+        "mode": "function",
+        "runtimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "packageRuntimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "runtimesMatchPackage": true,
+        "algorithmSpecValid": true,
+        "algorithmSpecError": null,
+        "manifestHarnessGenerated": true
+      },
+      "f20OfflineOk": true,
+      "catalogStatus": "draft-unverified",
+      "problemStatus": "draft-unverified",
+      "phase52Certification": "draft-unverified (chưa chứng nhận G6)",
+      "phase52G6Certified": false
+    },
+    {
+      "levelId": "7",
+      "problemId": 7,
+      "slug": "07-merge-sorted",
+      "title": "Gộp hai dãy đã sắp",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c01",
+      "isBoss": false,
+      "knowledgeGroup": "array",
+      "knowledgeGroupLabel": "Mảng và xử lý dãy/chuỗi/khoảng",
+      "topics": [
+        "two-pointers",
+        "array"
+      ],
+      "prerequisiteIds": [
+        "1"
+      ],
+      "prerequisiteTitles": [
+        "Tổng kiện hàng tại các kho"
+      ],
+      "recommendedRank": 6,
+      "mode": "function",
+      "bilingual": true,
+      "bilingualLengths": {
+        "vi": 446,
+        "en": 456
+      },
+      "example": {
+        "sampleIndex": 0,
+        "input": [
+          [
+            1,
+            3,
+            3
+          ],
+          [
+            2,
+            3,
+            4
+          ]
+        ],
+        "expected": [
+          1,
+          2,
+          3,
+          3,
+          3,
+          4
+        ],
+        "summary": "[[1,3,3],[2,3,4]]",
+        "fromHiddenTestcase": false
+      },
+      "typicalError": "Dừng khi một dãy hết mà quên nối phần còn lại của dãy kia, hoặc lọc bỏ phần tử bằng nhau trong khi đề yêu cầu giữ đầy đủ số lần xuất hiện.",
+      "explanationQuestion": "Khi left = [1,3,3] và right = [2,3,4], vì sao kết quả phải giữ đủ ba số 3 và điều kiện chọn left[i] <= right[j] có tác dụng gì?",
+      "newVariant": {
+        "input": [
+          [
+            2,
+            4,
+            4,
+            12
+          ],
+          [
+            2,
+            4,
+            10,
+            15
+          ]
+        ],
+        "expected": [
+          2,
+          2,
+          4,
+          4,
+          4,
+          10,
+          12,
+          15
+        ],
+        "verifiedDistinctFromTests": true,
+        "differsFromAllSamplesAndTestcases": true,
+        "verificationMethod": "pure-reference-solver (verified on all samples+testcases offline) + real referenceSolutions.javascript executed via generateHarness on node",
+        "solverCheckedAgainstSamplesAndTestcases": true,
+        "referenceHarnessNodeVerdict": "AC"
+      },
+      "runtimeCheck": {
+        "mode": "function",
+        "runtimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "packageRuntimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "runtimesMatchPackage": true,
+        "algorithmSpecValid": true,
+        "algorithmSpecError": null,
+        "manifestHarnessGenerated": true
+      },
+      "f20OfflineOk": true,
+      "catalogStatus": "draft-unverified",
+      "problemStatus": "draft-unverified",
+      "phase52Certification": "draft-unverified (chưa chứng nhận G6)",
+      "phase52G6Certified": false
+    },
+    {
+      "levelId": "8",
+      "problemId": 8,
+      "slug": "08-first-threshold",
+      "title": "Tìm ngưỡng đầu tiên",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c01",
+      "isBoss": false,
+      "knowledgeGroup": "array",
+      "knowledgeGroupLabel": "Mảng và xử lý dãy/chuỗi/khoảng",
+      "topics": [
+        "binary-search",
+        "int64"
+      ],
+      "prerequisiteIds": [
+        "5"
+      ],
+      "prerequisiteTitles": [
+        "Cặp giá trị đạt mục tiêu"
+      ],
+      "recommendedRank": 7,
+      "mode": "function",
+      "bilingual": true,
+      "bilingualLengths": {
+        "vi": 459,
+        "en": 468
+      },
+      "example": {
+        "sampleIndex": 0,
+        "input": [
+          [
+            {
+              "$int64": "1"
+            },
+            {
+              "$int64": "3"
+            },
+            {
+              "$int64": "3"
+            },
+            {
+              "$int64": "7"
+            }
+          ],
+          {
+            "$int64": "3"
+          }
+        ],
+        "expected": 1,
+        "summary": "[[{\"$int64\":\"1\"},{\"$int64\":\"3\"},{\"$int64\":\"3\"},{\"$int64\":\"7\"}],{\"$int64\":\"3\"}]",
+        "fromHiddenTestcase": false
+      },
+      "typicalError": "Dừng ở bất kỳ vị trí nào có giá trị ≥ target thay vì chỉ số nhỏ nhất, hoặc chuyển int64 sang Number khiến vị trí ≥ 2^53 so sánh sai lệch.",
+      "explanationQuestion": "Khi dãy có nhiều giá trị bằng target (như [1,3,3,7] với target 3), vì sao vùng [lo, hi) thu hẹp hi về mid để tìm đúng chỉ số đầu tiên?",
+      "newVariant": {
+        "input": [
+          [
+            {
+              "$int64": "11"
+            },
+            {
+              "$int64": "25"
+            },
+            {
+              "$int64": "25"
+            },
+            {
+              "$int64": "41"
+            },
+            {
+              "$int64": "60"
+            }
+          ],
+          {
+            "$int64": "25"
+          }
+        ],
+        "expected": 1,
+        "verifiedDistinctFromTests": true,
+        "differsFromAllSamplesAndTestcases": true,
+        "verificationMethod": "pure-reference-solver (verified on all samples+testcases offline) + real referenceSolutions.javascript executed via generateHarness on node",
+        "solverCheckedAgainstSamplesAndTestcases": true,
+        "referenceHarnessNodeVerdict": "AC"
+      },
+      "runtimeCheck": {
+        "mode": "function",
+        "runtimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "packageRuntimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "runtimesMatchPackage": true,
+        "algorithmSpecValid": true,
+        "algorithmSpecError": null,
+        "manifestHarnessGenerated": true
+      },
+      "f20OfflineOk": true,
+      "catalogStatus": "draft-unverified",
+      "problemStatus": "draft-unverified",
+      "phase52Certification": "draft-unverified (chưa chứng nhận G6)",
+      "phase52G6Certified": false
+    },
+    {
+      "levelId": "9",
+      "problemId": 9,
+      "slug": "09-code-groups",
+      "title": "Nhóm mã cùng thành phần",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c01",
+      "isBoss": false,
+      "knowledgeGroup": "data-structure",
+      "knowledgeGroupLabel": "Cấu trúc dữ liệu, danh sách, cây và lớp trạng thái",
+      "topics": [
+        "hash-map",
+        "sorting",
+        "string"
+      ],
+      "prerequisiteIds": [
+        "5"
+      ],
+      "prerequisiteTitles": [
+        "Cặp giá trị đạt mục tiêu"
+      ],
+      "recommendedRank": 8,
+      "mode": "function",
+      "bilingual": true,
+      "bilingualLengths": {
+        "vi": 467,
+        "en": 532
+      },
+      "example": {
+        "sampleIndex": 0,
+        "input": [
+          [
+            "ab",
+            "ba",
+            "c",
+            "abc",
+            "cab"
+          ]
+        ],
+        "expected": [
+          [
+            "ab",
+            "ba"
+          ],
+          [
+            "abc",
+            "cab"
+          ],
+          [
+            "c"
+          ]
+        ],
+        "summary": "[[\"ab\",\"ba\",\"c\",\"abc\",\"cab\"]]",
+        "fromHiddenTestcase": false
+      },
+      "typicalError": "Dùng Map gom mất các mã trùng nhau (đề yêu cầu giữ mã trùng), hoặc chỉ sắp các nhóm mà quên sắp từ điển từng nhóm trước khi sắp nhóm theo mã đầu tiên.",
+      "explanationQuestion": "Vì sao chữ ký tần suất 26 chữ a-z biểu diễn đúng quan hệ cùng nhóm, và hai cấp sắp xếp (trong nhóm rồi giữa nhóm) khác nhau ra sao?",
+      "newVariant": {
+        "input": [
+          [
+            "abc",
+            "bac",
+            "zz",
+            "xy",
+            "yx",
+            "zz"
+          ]
+        ],
+        "expected": [
+          [
+            "abc",
+            "bac"
+          ],
+          [
+            "xy",
+            "yx"
+          ],
+          [
+            "zz",
+            "zz"
+          ]
+        ],
+        "verifiedDistinctFromTests": true,
+        "differsFromAllSamplesAndTestcases": true,
+        "verificationMethod": "pure-reference-solver (verified on all samples+testcases offline) + real referenceSolutions.javascript executed via generateHarness on node",
+        "solverCheckedAgainstSamplesAndTestcases": true,
+        "referenceHarnessNodeVerdict": "AC"
+      },
+      "runtimeCheck": {
+        "mode": "function",
+        "runtimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "packageRuntimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "runtimesMatchPackage": true,
+        "algorithmSpecValid": true,
+        "algorithmSpecError": null,
+        "manifestHarnessGenerated": true
+      },
+      "f20OfflineOk": true,
+      "catalogStatus": "draft-unverified",
+      "problemStatus": "draft-unverified",
+      "phase52Certification": "draft-unverified (chưa chứng nhận G6)",
+      "phase52G6Certified": false
+    },
+    {
+      "levelId": "10",
+      "problemId": 10,
+      "slug": "10-map-regions",
+      "title": "Đếm và đánh dấu vùng bản đồ",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c01",
+      "isBoss": true,
+      "knowledgeGroup": "graph",
+      "knowledgeGroupLabel": "Đồ thị, lưới liên thông và đường đi",
+      "topics": [
+        "graph",
+        "grid",
+        "mutation"
+      ],
+      "prerequisiteIds": [
+        "3"
+      ],
+      "prerequisiteTitles": [
+        "Đường đi trong mạng trạm"
+      ],
+      "recommendedRank": 9,
+      "mode": "function",
+      "bilingual": true,
+      "bilingualLengths": {
+        "vi": 509,
+        "en": 536
+      },
+      "example": {
+        "sampleIndex": 0,
+        "input": [
+          [
+            [
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ],
+            [
+              1,
+              0,
+              1
+            ]
+          ]
+        ],
+        "expected": {
+          "value": 3,
+          "arguments": [
+            [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ]
+            ]
+          ]
+        },
+        "summary": "[[[1,1,0],[0,0,1],[1,0,1]]]",
+        "fromHiddenTestcase": false
+      },
+      "typicalError": "Chỉ đếm và trả số vùng mà quên đổi ô đất đã thăm thành 0 ngay trong grid (đề chấm cả mutation arguments), hoặc duyệt 8 hướng (nối chéo) thay vì 4 hướng.",
+      "explanationQuestion": "Vì sao hai ô 1 nằm chéo nhau không tạo cùng vùng đất theo quy ước 4 hướng, và vì sao đề chấm cả grid sau lờI gọi chứ không chỉ số vùng?",
+      "newVariant": {
+        "input": [
+          [
+            [
+              1,
+              1,
+              0,
+              1
+            ],
+            [
+              0,
+              1,
+              0,
+              1
+            ],
+            [
+              1,
+              0,
+              0,
+              1
+            ],
+            [
+              1,
+              0,
+              0,
+              0
+            ]
+          ]
+        ],
+        "expected": {
+          "value": 3,
+          "arguments": [
+            [
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ]
+          ]
+        },
+        "verifiedDistinctFromTests": true,
+        "differsFromAllSamplesAndTestcases": true,
+        "verificationMethod": "pure-reference-solver (verified on all samples+testcases offline) + real referenceSolutions.javascript executed via generateHarness on node",
+        "solverCheckedAgainstSamplesAndTestcases": true,
+        "referenceHarnessNodeVerdict": "AC"
+      },
+      "runtimeCheck": {
+        "mode": "function",
+        "runtimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "packageRuntimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "runtimesMatchPackage": true,
+        "algorithmSpecValid": true,
+        "algorithmSpecError": null,
+        "manifestHarnessGenerated": true
+      },
+      "f20OfflineOk": true,
+      "catalogStatus": "draft-unverified",
+      "problemStatus": "draft-unverified",
+      "phase52Certification": "draft-unverified (chưa chứng nhận G6)",
+      "phase52G6Certified": false
+    },
+    {
+      "levelId": "11",
+      "problemId": 11,
+      "slug": "11-grid-cost",
+      "title": "Chi phí đường trên lưới",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c02",
+      "isBoss": false,
+      "knowledgeGroup": "dynamic-programming",
+      "knowledgeGroupLabel": "Quy hoạch động và tối ưu hóa",
+      "topics": [
+        "dynamic-programming",
+        "grid",
+        "int64"
+      ],
+      "prerequisiteIds": [
+        "4"
+      ],
+      "prerequisiteTitles": [
+        "Chọn lô hàng theo ngân sách"
+      ],
+      "recommendedRank": 10,
+      "mode": "function",
+      "bilingual": true,
+      "bilingualLengths": {
+        "vi": 484,
+        "en": 473
+      },
+      "example": {
+        "sampleIndex": 0,
+        "input": [
+          [
+            [
+              1,
+              3,
+              1
+            ],
+            [
+              1,
+              5,
+              1
+            ],
+            [
+              4,
+              2,
+              1
+            ]
+          ]
+        ],
+        "expected": {
+          "$int64": "7"
+        },
+        "summary": "[[[1,3,1],[1,5,1],[4,2,1]]]",
+        "fromHiddenTestcase": false
+      },
+      "typicalError": "Quên cộng chi phí ô đầu hoặc ô cuối (đề tính cả hai đầu), hoặc chọn ô nhỏ hơn cục bộ tại mỗi bước thay vì lấy min từ ô trên và ô trái qua bảng DP.",
+      "explanationQuestion": "Tại ô (r, c) không nằm trên biên trên/trái, vì sao chi phí tối thiểu chỉ cần xét min của ô trên và ô trái mà không cần đi chéo?",
+      "newVariant": {
+        "input": [
+          [
+            [
+              3,
+              5,
+              1
+            ],
+            [
+              4,
+              4,
+              8
+            ],
+            [
+              1,
+              7,
+              2
+            ]
+          ]
+        ],
+        "expected": {
+          "$int64": "17"
+        },
+        "verifiedDistinctFromTests": true,
+        "differsFromAllSamplesAndTestcases": true,
+        "verificationMethod": "pure-reference-solver (verified on all samples+testcases offline) + real referenceSolutions.javascript executed via generateHarness on node",
+        "solverCheckedAgainstSamplesAndTestcases": true,
+        "referenceHarnessNodeVerdict": "AC"
+      },
+      "runtimeCheck": {
+        "mode": "function",
+        "runtimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "packageRuntimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "runtimesMatchPackage": true,
+        "algorithmSpecValid": true,
+        "algorithmSpecError": null,
+        "manifestHarnessGenerated": true
+      },
+      "f20OfflineOk": true,
+      "catalogStatus": "draft-unverified",
+      "problemStatus": "draft-unverified",
+      "phase52Certification": "draft-unverified (chưa chứng nhận G6)",
+      "phase52G6Certified": false
+    },
+    {
+      "levelId": "12",
+      "problemId": 12,
+      "slug": "12-bracket-tasks",
+      "title": "Kiểm tra ngoặc nhiệm vụ",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c02",
+      "isBoss": false,
+      "knowledgeGroup": "data-structure",
+      "knowledgeGroupLabel": "Cấu trúc dữ liệu, danh sách, cây và lớp trạng thái",
+      "topics": [
+        "stack",
+        "string"
+      ],
+      "prerequisiteIds": [
+        "1"
+      ],
+      "prerequisiteTitles": [
+        "Tổng kiện hàng tại các kho"
+      ],
+      "recommendedRank": 11,
+      "mode": "function",
+      "bilingual": true,
+      "bilingualLengths": {
+        "vi": 400,
+        "en": 448
+      },
+      "example": {
+        "sampleIndex": 0,
+        "input": [
+          "([]{})"
+        ],
+        "expected": true,
+        "summary": "[\"([]{})\"]",
+        "fromHiddenTestcase": false
+      },
+      "typicalError": "Chỉ so số lượng ngoặc mở và đóng nên chấp nhận sai thứ tự như ([)], hoặc pop khi ngăn xếp rỗng khi chuỗi bắt đầu bằng ngoặc đóng thay vì trả false.",
+      "explanationQuestion": "Vì sao chuỗi rỗng trả true còn ([)] phải bị từ chối ngay tại dấu đóng thứ hai khi đối chiếu với đỉnh ngăn xếp?",
+      "newVariant": {
+        "input": [
+          "({[]})()"
+        ],
+        "expected": true,
+        "verifiedDistinctFromTests": true,
+        "differsFromAllSamplesAndTestcases": true,
+        "verificationMethod": "pure-reference-solver (verified on all samples+testcases offline) + real referenceSolutions.javascript executed via generateHarness on node",
+        "solverCheckedAgainstSamplesAndTestcases": true,
+        "referenceHarnessNodeVerdict": "AC"
+      },
+      "runtimeCheck": {
+        "mode": "function",
+        "runtimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "packageRuntimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "runtimesMatchPackage": true,
+        "algorithmSpecValid": true,
+        "algorithmSpecError": null,
+        "manifestHarnessGenerated": true
+      },
+      "f20OfflineOk": true,
+      "catalogStatus": "draft-unverified",
+      "problemStatus": "draft-unverified",
+      "phase52Certification": "draft-unverified (chưa chứng nhận G6)",
+      "phase52G6Certified": false
+    },
+    {
+      "levelId": "13",
+      "problemId": 13,
+      "slug": "13-reverse-list",
+      "title": "Đảo danh sách liên kết",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c02",
+      "isBoss": false,
+      "knowledgeGroup": "data-structure",
+      "knowledgeGroupLabel": "Cấu trúc dữ liệu, danh sách, cây và lớp trạng thái",
+      "topics": [
+        "linked-list",
+        "pointers"
+      ],
+      "prerequisiteIds": [
+        "5"
+      ],
+      "prerequisiteTitles": [
+        "Cặp giá trị đạt mục tiêu"
+      ],
+      "recommendedRank": 12,
+      "mode": "function",
+      "bilingual": true,
+      "bilingualLengths": {
+        "vi": 459,
+        "en": 447
+      },
+      "example": {
+        "sampleIndex": 0,
+        "input": [
+          [
+            1,
+            2,
+            3
+          ]
+        ],
+        "expected": [
+          3,
+          2,
+          1
+        ],
+        "summary": "[[1,2,3]]",
+        "fromHiddenTestcase": false
+      },
+      "typicalError": "Ghi đè cur.next = prev trước khi lưu con trỏ next kế tiếp làm mất toàn bộ phần đuôi danh sách hoặc tạo chu trình, và trả nhầm con trỏ đầu cũ.",
+      "explanationQuestion": "Trong bước đảo liên kết cur.next = prev, vì sao phải lưu nextNode = cur.next trước khi gán và head mới sau vòng lặp trỏ tới đâu?",
+      "newVariant": {
+        "input": [
+          [
+            4,
+            8,
+            13,
+            21
+          ]
+        ],
+        "expected": [
+          21,
+          13,
+          8,
+          4
+        ],
+        "verifiedDistinctFromTests": true,
+        "differsFromAllSamplesAndTestcases": true,
+        "verificationMethod": "pure-reference-solver (verified on all samples+testcases offline) + real referenceSolutions.javascript executed via generateHarness on node",
+        "solverCheckedAgainstSamplesAndTestcases": true,
+        "referenceHarnessNodeVerdict": "AC"
+      },
+      "runtimeCheck": {
+        "mode": "function",
+        "runtimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "packageRuntimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "runtimesMatchPackage": true,
+        "algorithmSpecValid": true,
+        "algorithmSpecError": null,
+        "manifestHarnessGenerated": true
+      },
+      "f20OfflineOk": true,
+      "catalogStatus": "draft-unverified",
+      "problemStatus": "draft-unverified",
+      "phase52Certification": "draft-unverified (chưa chứng nhận G6)",
+      "phase52G6Certified": false
+    },
+    {
+      "levelId": "14",
+      "problemId": 14,
+      "slug": "14-merge-task-lists",
+      "title": "Ghép danh sách công việc",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c02",
+      "isBoss": false,
+      "knowledgeGroup": "data-structure",
+      "knowledgeGroupLabel": "Cấu trúc dữ liệu, danh sách, cây và lớp trạng thái",
+      "topics": [
+        "linked-list",
+        "two-pointers"
+      ],
+      "prerequisiteIds": [
+        "7",
+        "13"
+      ],
+      "prerequisiteTitles": [
+        "Gộp hai dãy đã sắp",
+        "Đảo danh sách liên kết"
+      ],
+      "recommendedRank": 13,
+      "mode": "function",
+      "bilingual": true,
+      "bilingualLengths": {
+        "vi": 466,
+        "en": 483
+      },
+      "example": {
+        "sampleIndex": 0,
+        "input": [
+          [
+            1,
+            3
+          ],
+          [
+            2,
+            3
+          ]
+        ],
+        "expected": [
+          1,
+          2,
+          3,
+          3
+        ],
+        "summary": "[[1,3],[2,3]]",
+        "fromHiddenTestcase": false
+      },
+      "typicalError": "Gộp hai node cùng giá trị làm một nên mất số lần xuất hiện, hoặc quên nối phần đuôi còn lại khi một danh sách kết thúc sớm hơn.",
+      "explanationQuestion": "Khi hai danh sách đều có giá trị 3 (như [1,3] và [2,3]), vì sao kết quả phải giữ cả hai lần xuất hiện và làm sao tránh tạo vòng lặp next?",
+      "newVariant": {
+        "input": [
+          [
+            2,
+            7,
+            7
+          ],
+          [
+            1,
+            6,
+            10
+          ]
+        ],
+        "expected": [
+          1,
+          2,
+          6,
+          7,
+          7,
+          10
+        ],
+        "verifiedDistinctFromTests": true,
+        "differsFromAllSamplesAndTestcases": true,
+        "verificationMethod": "pure-reference-solver (verified on all samples+testcases offline) + real referenceSolutions.javascript executed via generateHarness on node",
+        "solverCheckedAgainstSamplesAndTestcases": true,
+        "referenceHarnessNodeVerdict": "AC"
+      },
+      "runtimeCheck": {
+        "mode": "function",
+        "runtimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "packageRuntimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "runtimesMatchPackage": true,
+        "algorithmSpecValid": true,
+        "algorithmSpecError": null,
+        "manifestHarnessGenerated": true
+      },
+      "f20OfflineOk": true,
+      "catalogStatus": "draft-unverified",
+      "problemStatus": "draft-unverified",
+      "phase52Certification": "draft-unverified (chưa chứng nhận G6)",
+      "phase52G6Certified": false
+    },
+    {
+      "levelId": "15",
+      "problemId": 15,
+      "slug": "15-route-tree-depth",
+      "title": "Chiều sâu cây tuyến",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c02",
+      "isBoss": false,
+      "knowledgeGroup": "data-structure",
+      "knowledgeGroupLabel": "Cấu trúc dữ liệu, danh sách, cây và lớp trạng thái",
+      "topics": [
+        "tree",
+        "bfs"
+      ],
+      "prerequisiteIds": [
+        "3"
+      ],
+      "prerequisiteTitles": [
+        "Đường đi trong mạng trạm"
+      ],
+      "recommendedRank": 14,
+      "mode": "function",
+      "bilingual": true,
+      "bilingualLengths": {
+        "vi": 470,
+        "en": 487
+      },
+      "example": {
+        "sampleIndex": 0,
+        "input": [
+          [
+            1,
+            2,
+            3,
+            null,
+            4
+          ]
+        ],
+        "expected": 3,
+        "summary": "[[1,2,3,null,4]]",
+        "fromHiddenTestcase": false
+      },
+      "typicalError": "Đếm số cạnh thay vì số node trên đường gốc-lá dài nhất (cây 1 node bị trả 0 thay vì 1), hoặc trả 1 cho cây rỗng [] thay vì 0.",
+      "explanationQuestion": "Vì sao cây rỗng có chiều sâu 0 còn mảng level-order [1,2,3,null,4] có chiều sâu 3, và bỏ các null cuối có làm đổi cây không?",
+      "newVariant": {
+        "input": [
+          [
+            7,
+            4,
+            19,
+            1,
+            5,
+            null,
+            21
+          ]
+        ],
+        "expected": 3,
+        "verifiedDistinctFromTests": true,
+        "differsFromAllSamplesAndTestcases": true,
+        "verificationMethod": "pure-reference-solver (verified on all samples+testcases offline) + real referenceSolutions.javascript executed via generateHarness on node",
+        "solverCheckedAgainstSamplesAndTestcases": true,
+        "referenceHarnessNodeVerdict": "AC"
+      },
+      "runtimeCheck": {
+        "mode": "function",
+        "runtimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "packageRuntimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "runtimesMatchPackage": true,
+        "algorithmSpecValid": true,
+        "algorithmSpecError": null,
+        "manifestHarnessGenerated": true
+      },
+      "f20OfflineOk": true,
+      "catalogStatus": "draft-unverified",
+      "problemStatus": "draft-unverified",
+      "phase52Certification": "draft-unverified (chưa chứng nhận G6)",
+      "phase52G6Certified": false
+    },
+    {
+      "levelId": "16",
+      "problemId": 16,
+      "slug": "16-level-order",
+      "title": "Duyệt cây theo tầng",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c02",
+      "isBoss": false,
+      "knowledgeGroup": "data-structure",
+      "knowledgeGroupLabel": "Cấu trúc dữ liệu, danh sách, cây và lớp trạng thái",
+      "topics": [
+        "tree",
+        "queue",
+        "nested-array"
+      ],
+      "prerequisiteIds": [
+        "15"
+      ],
+      "prerequisiteTitles": [
+        "Chiều sâu cây tuyến"
+      ],
+      "recommendedRank": 15,
+      "mode": "function",
+      "bilingual": true,
+      "bilingualLengths": {
+        "vi": 414,
+        "en": 428
+      },
+      "example": {
+        "sampleIndex": 0,
+        "input": [
+          [
+            1,
+            2,
+            3,
+            null,
+            4
+          ]
+        ],
+        "expected": [
+          [
+            1
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            4
+          ]
+        ],
+        "summary": "[[1,2,3,null,4]]",
+        "fromHiddenTestcase": false
+      },
+      "typicalError": "Không chốt kích thước queue đầu mỗi tầng nên đẩy con vừa thêm vào ngay mảng tầng hiện tại, trộn hai tầng liên tiếp vào cùng một danh sách.",
+      "explanationQuestion": "Vì sao phải ghi lại kích thước hàng đợi đầu mỗi vòng tầng, và cây rỗng phải trả [] thay vì [[]] vì lý do gì?",
+      "newVariant": {
+        "input": [
+          [
+            12,
+            7,
+            20,
+            2,
+            9,
+            15,
+            25
+          ]
+        ],
+        "expected": [
+          [
+            12
+          ],
+          [
+            7,
+            20
+          ],
+          [
+            2,
+            9,
+            15,
+            25
+          ]
+        ],
+        "verifiedDistinctFromTests": true,
+        "differsFromAllSamplesAndTestcases": true,
+        "verificationMethod": "pure-reference-solver (verified on all samples+testcases offline) + real referenceSolutions.javascript executed via generateHarness on node",
+        "solverCheckedAgainstSamplesAndTestcases": true,
+        "referenceHarnessNodeVerdict": "AC"
+      },
+      "runtimeCheck": {
+        "mode": "function",
+        "runtimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "packageRuntimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "runtimesMatchPackage": true,
+        "algorithmSpecValid": true,
+        "algorithmSpecError": null,
+        "manifestHarnessGenerated": true
+      },
+      "f20OfflineOk": true,
+      "catalogStatus": "draft-unverified",
+      "problemStatus": "draft-unverified",
+      "phase52Certification": "draft-unverified (chưa chứng nhận G6)",
+      "phase52G6Certified": false
+    },
+    {
+      "levelId": "17",
+      "problemId": 17,
+      "slug": "17-bounded-cache",
+      "title": "Bộ nhớ đệm dung lượng giới hạn",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c02",
+      "isBoss": false,
+      "knowledgeGroup": "data-structure",
+      "knowledgeGroupLabel": "Cấu trúc dữ liệu, danh sách, cây và lớp trạng thái",
+      "topics": [
+        "class",
+        "cache",
+        "hash-map"
+      ],
+      "prerequisiteIds": [
+        "5"
+      ],
+      "prerequisiteTitles": [
+        "Cặp giá trị đạt mục tiêu"
+      ],
+      "recommendedRank": 16,
+      "mode": "class_sequence",
+      "bilingual": true,
+      "bilingualLengths": {
+        "vi": 552,
+        "en": 590
+      },
+      "example": {
+        "sampleIndex": 0,
+        "input": {
+          "operations": [
+            "BoundedCache",
+            "put",
+            "put",
+            "get",
+            "put",
+            "get",
+            "get"
+          ],
+          "arguments": [
+            [
+              2
+            ],
+            [
+              1,
+              10
+            ],
+            [
+              2,
+              20
+            ],
+            [
+              1
+            ],
+            [
+              3,
+              30
+            ],
+            [
+              2
+            ],
+            [
+              3
+            ]
+          ]
+        },
+        "expected": [
+          null,
+          null,
+          null,
+          10,
+          null,
+          null,
+          30
+        ],
+        "summary": "{\"operations\":[\"BoundedCache\",\"put\",\"put\",\"get\",\"put\",\"get\",\"get\"],\"arguments\":[[2],[1,10],[2,20],[1],[3,30...",
+        "fromHiddenTestcase": false
+      },
+      "typicalError": "Cài LRU như FIFO (không đẩy khóa vừa get lên đầu gần dùng nhất nên loại sai khóa), giữ dữ liệu khi capacity = 0, hoặc trả 0 thay vì null khi thiếu khóa.",
+      "explanationQuestion": "Sau chuỗi put(1,10), put(2,20), get(1), vì sao thứ tự khóa theo độ mới đổi thành [2,1] và lệnh put(3,30) kế tiếp loại khóa nào?",
+      "newVariant": {
+        "input": {
+          "operations": [
+            "BoundedCache",
+            "put",
+            "put",
+            "get",
+            "put",
+            "get",
+            "get"
+          ],
+          "arguments": [
+            [
+              2
+            ],
+            [
+              11,
+              100
+            ],
+            [
+              20,
+              200
+            ],
+            [
+              11
+            ],
+            [
+              30,
+              300
+            ],
+            [
+              20
+            ],
+            [
+              11
+            ]
+          ]
+        },
+        "expected": [
+          null,
+          null,
+          null,
+          100,
+          null,
+          null,
+          100
+        ],
+        "verifiedDistinctFromTests": true,
+        "differsFromAllSamplesAndTestcases": true,
+        "verificationMethod": "pure-reference-solver (verified on all samples+testcases offline) + real referenceSolutions.javascript executed via generateHarness on node",
+        "solverCheckedAgainstSamplesAndTestcases": true,
+        "referenceHarnessNodeVerdict": "AC"
+      },
+      "runtimeCheck": {
+        "mode": "class_sequence",
+        "runtimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "packageRuntimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "runtimesMatchPackage": true,
+        "algorithmSpecValid": true,
+        "algorithmSpecError": null,
+        "manifestHarnessGenerated": true
+      },
+      "f20OfflineOk": true,
+      "catalogStatus": "draft-unverified",
+      "problemStatus": "draft-unverified",
+      "phase52Certification": "draft-unverified (chưa chứng nhận G6)",
+      "phase52G6Certified": false
+    },
+    {
+      "levelId": "18",
+      "problemId": 18,
+      "slug": "18-minimum-queue",
+      "title": "Hàng đợi có truy vấn nhỏ nhất",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c02",
+      "isBoss": false,
+      "knowledgeGroup": "data-structure",
+      "knowledgeGroupLabel": "Cấu trúc dữ liệu, danh sách, cây và lớp trạng thái",
+      "topics": [
+        "class",
+        "queue",
+        "monotonic-queue"
+      ],
+      "prerequisiteIds": [
+        "12"
+      ],
+      "prerequisiteTitles": [
+        "Kiểm tra ngoặc nhiệm vụ"
+      ],
+      "recommendedRank": 17,
+      "mode": "class_sequence",
+      "bilingual": true,
+      "bilingualLengths": {
+        "vi": 457,
+        "en": 509
+      },
+      "example": {
+        "sampleIndex": 0,
+        "input": {
+          "operations": [
+            "MinQueue",
+            "push",
+            "push",
+            "minimum",
+            "pop",
+            "minimum"
+          ],
+          "arguments": [
+            [],
+            [
+              5
+            ],
+            [
+              2
+            ],
+            [],
+            [],
+            []
+          ]
+        },
+        "expected": [
+          null,
+          null,
+          null,
+          2,
+          5,
+          2
+        ],
+        "summary": "{\"operations\":[\"MinQueue\",\"push\",\"push\",\"minimum\",\"pop\",\"minimum\"],\"arguments\":[[],[5],[2],[],[],[]]}",
+        "fromHiddenTestcase": false
+      },
+      "typicalError": "Khi pop một giá trị min chỉ giảm bộ min không đếm số lượng bản trùng nên minimum() nhảy sang giá trị lớn hơn ngay, hoặc trả 0 thay vì null khi pop trên hàng rỗng.",
+      "explanationQuestion": "Khi hàng đợi chứa hai phần tử có cùng giá trị nhỏ nhất và pop() được gọi một lần, vì sao minimum() ngay sau đó vẫn trả giá trị cũ?",
+      "newVariant": {
+        "input": {
+          "operations": [
+            "MinQueue",
+            "push",
+            "push",
+            "minimum",
+            "pop",
+            "minimum",
+            "pop",
+            "minimum"
+          ],
+          "arguments": [
+            [],
+            [
+              15
+            ],
+            [
+              7
+            ],
+            [],
+            [],
+            [],
+            [],
+            []
+          ]
+        },
+        "expected": [
+          null,
+          null,
+          null,
+          7,
+          15,
+          7,
+          7,
+          null
+        ],
+        "verifiedDistinctFromTests": true,
+        "differsFromAllSamplesAndTestcases": true,
+        "verificationMethod": "pure-reference-solver (verified on all samples+testcases offline) + real referenceSolutions.javascript executed via generateHarness on node",
+        "solverCheckedAgainstSamplesAndTestcases": true,
+        "referenceHarnessNodeVerdict": "AC"
+      },
+      "runtimeCheck": {
+        "mode": "class_sequence",
+        "runtimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "packageRuntimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "runtimesMatchPackage": true,
+        "algorithmSpecValid": true,
+        "algorithmSpecError": null,
+        "manifestHarnessGenerated": true
+      },
+      "f20OfflineOk": true,
+      "catalogStatus": "draft-unverified",
+      "problemStatus": "draft-unverified",
+      "phase52Certification": "draft-unverified (chưa chứng nhận G6)",
+      "phase52G6Certified": false
+    },
+    {
+      "levelId": "19",
+      "problemId": 19,
+      "slug": "19-window-counter",
+      "title": "Bộ đếm theo cửa sổ thời gian",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c02",
+      "isBoss": false,
+      "knowledgeGroup": "data-structure",
+      "knowledgeGroupLabel": "Cấu trúc dữ liệu, danh sách, cây và lớp trạng thái",
+      "topics": [
+        "class",
+        "queue",
+        "time-window"
+      ],
+      "prerequisiteIds": [
+        "18"
+      ],
+      "prerequisiteTitles": [
+        "Hàng đợi có truy vấn nhỏ nhất"
+      ],
+      "recommendedRank": 18,
+      "mode": "class_sequence",
+      "bilingual": true,
+      "bilingualLengths": {
+        "vi": 516,
+        "en": 528
+      },
+      "example": {
+        "sampleIndex": 0,
+        "input": {
+          "operations": [
+            "WindowCounter",
+            "hit",
+            "hit",
+            "count",
+            "count"
+          ],
+          "arguments": [
+            [
+              3
+            ],
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              3
+            ],
+            [
+              4
+            ]
+          ]
+        },
+        "expected": [
+          null,
+          null,
+          null,
+          2,
+          1
+        ],
+        "summary": "{\"operations\":[\"WindowCounter\",\"hit\",\"hit\",\"count\",\"count\"],\"arguments\":[[3],[1],[2],[3],[4]]}",
+        "fromHiddenTestcase": false
+      },
+      "typicalError": "Đếm khoảng [time-width, time] hai đầu đóng thay vì (time-width, time] nên tính cả sự kiện đúng mốc time-width, hoặc dùng Set làm mất các hit cùng timestamp.",
+      "explanationQuestion": "Với width = 3 và các sự kiện tại thờI điểm 1 và 2, vì sao count(3) trả 2 còn count(4) trả 1 theo khoảng (time - width, time]?",
+      "newVariant": {
+        "input": {
+          "operations": [
+            "WindowCounter",
+            "hit",
+            "hit",
+            "count",
+            "hit",
+            "count"
+          ],
+          "arguments": [
+            [
+              6
+            ],
+            [
+              10
+            ],
+            [
+              12
+            ],
+            [
+              15
+            ],
+            [
+              16
+            ],
+            [
+              18
+            ]
+          ]
+        },
+        "expected": [
+          null,
+          null,
+          null,
+          2,
+          null,
+          1
+        ],
+        "verifiedDistinctFromTests": true,
+        "differsFromAllSamplesAndTestcases": true,
+        "verificationMethod": "pure-reference-solver (verified on all samples+testcases offline) + real referenceSolutions.javascript executed via generateHarness on node",
+        "solverCheckedAgainstSamplesAndTestcases": true,
+        "referenceHarnessNodeVerdict": "AC"
+      },
+      "runtimeCheck": {
+        "mode": "class_sequence",
+        "runtimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "packageRuntimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "runtimesMatchPackage": true,
+        "algorithmSpecValid": true,
+        "algorithmSpecError": null,
+        "manifestHarnessGenerated": true
+      },
+      "f20OfflineOk": true,
+      "catalogStatus": "draft-unverified",
+      "problemStatus": "draft-unverified",
+      "phase52Certification": "draft-unverified (chưa chứng nhận G6)",
+      "phase52G6Certified": false
+    },
+    {
+      "levelId": "20",
+      "problemId": 20,
+      "slug": "20-prefix-directory",
+      "title": "Danh bạ tiền tố",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c02",
+      "isBoss": true,
+      "knowledgeGroup": "data-structure",
+      "knowledgeGroupLabel": "Cấu trúc dữ liệu, danh sách, cây và lớp trạng thái",
+      "topics": [
+        "class",
+        "string",
+        "prefix",
+        "hash-map"
+      ],
+      "prerequisiteIds": [
+        "9"
+      ],
+      "prerequisiteTitles": [
+        "Nhóm mã cùng thành phần"
+      ],
+      "recommendedRank": 19,
+      "mode": "class_sequence",
+      "bilingual": true,
+      "bilingualLengths": {
+        "vi": 560,
+        "en": 579
+      },
+      "example": {
+        "sampleIndex": 0,
+        "input": {
+          "operations": [
+            "PrefixDirectory",
+            "insert",
+            "search",
+            "startsWith",
+            "insert",
+            "search"
+          ],
+          "arguments": [
+            [],
+            [
+              "route"
+            ],
+            [
+              "rou"
+            ],
+            [
+              "rou"
+            ],
+            [
+              "rou"
+            ],
+            [
+              "rou"
+            ]
+          ]
+        },
+        "expected": [
+          null,
+          null,
+          false,
+          true,
+          null,
+          true
+        ],
+        "summary": "{\"operations\":[\"PrefixDirectory\",\"insert\",\"search\",\"startsWith\",\"insert\",\"search\"],\"arguments\":[[],[\"route\"...",
+        "fromHiddenTestcase": false
+      },
+      "typicalError": "Dùng chung cờ kết thúc từ cho search và startsWith (coi tiền tố đi qua được là từ đầy đủ), hoặc trả false cho prefix rỗng khi danh bạ đã có ít nhất một từ.",
+      "explanationQuestion": "Sau khi chỉ insert(\"route\"), vì sao search(\"rou\") là false còn startsWith(\"rou\") là true, và startsWith(\"\") phụ thuộc điều kiện nào?",
+      "newVariant": {
+        "input": {
+          "operations": [
+            "PrefixDirectory",
+            "insert",
+            "search",
+            "startsWith",
+            "startsWith",
+            "insert",
+            "search"
+          ],
+          "arguments": [
+            [],
+            [
+              "alp"
+            ],
+            [
+              "al"
+            ],
+            [
+              "al"
+            ],
+            [
+              ""
+            ],
+            [
+              "al"
+            ],
+            [
+              "al"
+            ]
+          ]
+        },
+        "expected": [
+          null,
+          null,
+          false,
+          true,
+          true,
+          null,
+          true
+        ],
+        "verifiedDistinctFromTests": true,
+        "differsFromAllSamplesAndTestcases": true,
+        "verificationMethod": "pure-reference-solver (verified on all samples+testcases offline) + real referenceSolutions.javascript executed via generateHarness on node",
+        "solverCheckedAgainstSamplesAndTestcases": true,
+        "referenceHarnessNodeVerdict": "AC"
+      },
+      "runtimeCheck": {
+        "mode": "class_sequence",
+        "runtimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "packageRuntimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "runtimesMatchPackage": true,
+        "algorithmSpecValid": true,
+        "algorithmSpecError": null,
+        "manifestHarnessGenerated": true
+      },
+      "f20OfflineOk": true,
+      "catalogStatus": "draft-unverified",
+      "problemStatus": "draft-unverified",
+      "phase52Certification": "draft-unverified (chưa chứng nhận G6)",
+      "phase52G6Certified": false
+    },
+    {
+      "levelId": "68",
+      "problemId": 68,
+      "slug": "21-trapping-rainwater",
+      "title": "Lượng nước mưa giữ lại",
+      "worldId": "algo-2-advanced",
+      "chapterId": "algo-2-advanced-c01",
+      "isBoss": false,
+      "knowledgeGroup": "array",
+      "knowledgeGroupLabel": "Mảng và xử lý dãy/chuỗi/khoảng",
+      "topics": [
+        "two-pointers",
+        "monotonic-stack",
+        "int64"
+      ],
+      "prerequisiteIds": [
+        "7"
+      ],
+      "prerequisiteTitles": [
+        "Gộp hai dãy đã sắp"
+      ],
+      "recommendedRank": 20,
+      "mode": "function",
+      "bilingual": true,
+      "bilingualLengths": {
+        "vi": 467,
+        "en": 448
+      },
+      "example": {
+        "sampleIndex": 0,
+        "input": [
+          [
+            0,
+            1,
+            0,
+            2,
+            1,
+            0,
+            1,
+            3,
+            2,
+            1,
+            2,
+            1
+          ]
+        ],
+        "expected": {
+          "$int64": "6"
+        },
+        "summary": "[[0,1,0,2,1,0,1,3,2,1,2,1]]",
+        "fromHiddenTestcase": false
+      },
+      "typicalError": "Chỉ nhìn hai cột kề thay vì lấy min(maxLeft, maxRight), hoặc cộng dồn lượng nước bằng kiểu 32-bit trong khi đề cảnh báo tổng có thể vượt int32.",
+      "explanationQuestion": "Tại cột i lượng nước giữ được là max(0, min(maxLeft, maxRight) - heights[i]); vì sao maxLeft và maxRight phải là cực trị trên cả nửa dãy chứ không chỉ cột kề?",
+      "newVariant": {
+        "input": [
+          [
+            4,
+            0,
+            4,
+            5,
+            1,
+            6
+          ]
+        ],
+        "expected": {
+          "$int64": "8"
+        },
+        "verifiedDistinctFromTests": true,
+        "differsFromAllSamplesAndTestcases": true,
+        "verificationMethod": "pure-reference-solver (verified on all samples+testcases offline) + real referenceSolutions.javascript executed via generateHarness on node",
+        "solverCheckedAgainstSamplesAndTestcases": true,
+        "referenceHarnessNodeVerdict": "AC"
+      },
+      "runtimeCheck": {
+        "mode": "function",
+        "runtimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "packageRuntimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "runtimesMatchPackage": true,
+        "algorithmSpecValid": true,
+        "algorithmSpecError": null,
+        "manifestHarnessGenerated": true
+      },
+      "f20OfflineOk": true,
+      "catalogStatus": "draft-unverified",
+      "problemStatus": "draft-unverified",
+      "phase52Certification": "draft-unverified (chưa chứng nhận G6)",
+      "phase52G6Certified": false
+    },
+    {
+      "levelId": "69",
+      "problemId": 69,
+      "slug": "22-largest-histogram",
+      "title": "Hình chữ nhật lớn nhất trong biểu đồ cột",
+      "worldId": "algo-2-advanced",
+      "chapterId": "algo-2-advanced-c01",
+      "isBoss": false,
+      "knowledgeGroup": "data-structure",
+      "knowledgeGroupLabel": "Cấu trúc dữ liệu, danh sách, cây và lớp trạng thái",
+      "topics": [
+        "monotonic-stack",
+        "stack",
+        "int64"
+      ],
+      "prerequisiteIds": [
+        "12"
+      ],
+      "prerequisiteTitles": [
+        "Kiểm tra ngoặc nhiệm vụ"
+      ],
+      "recommendedRank": 21,
+      "mode": "function",
+      "bilingual": true,
+      "bilingualLengths": {
+        "vi": 470,
+        "en": 456
+      },
+      "example": {
+        "sampleIndex": 0,
+        "input": [
+          [
+            2,
+            1,
+            5,
+            6,
+            2,
+            3
+          ]
+        ],
+        "expected": {
+          "$int64": "10"
+        },
+        "summary": "[[2,1,5,6,2,3]]",
+        "fromHiddenTestcase": false
+      },
+      "typicalError": "Chỉ xét hình chữ nhật chiều rộng 1 tại mỗi cột, hoặc khi gặp cột thấp hơn chỉ pop một thanh thay vì pop hết các thanh cao hơn còn lại trong ngăn xếp.",
+      "explanationQuestion": "Khi pop một chiều cao h khỏi monotonic stack tại vị trí i, vì sao chiều rộng hình chữ nhật ứng với thanh đó được tính từ đỉnh mới của ngăn xếp tới i?",
+      "newVariant": {
+        "input": [
+          [
+            3,
+            3,
+            5,
+            6,
+            1,
+            4
+          ]
+        ],
+        "expected": {
+          "$int64": "12"
+        },
+        "verifiedDistinctFromTests": true,
+        "differsFromAllSamplesAndTestcases": true,
+        "verificationMethod": "pure-reference-solver (verified on all samples+testcases offline) + real referenceSolutions.javascript executed via generateHarness on node",
+        "solverCheckedAgainstSamplesAndTestcases": true,
+        "referenceHarnessNodeVerdict": "AC"
+      },
+      "runtimeCheck": {
+        "mode": "function",
+        "runtimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "packageRuntimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "runtimesMatchPackage": true,
+        "algorithmSpecValid": true,
+        "algorithmSpecError": null,
+        "manifestHarnessGenerated": true
+      },
+      "f20OfflineOk": true,
+      "catalogStatus": "draft-unverified",
+      "problemStatus": "draft-unverified",
+      "phase52Certification": "draft-unverified (chưa chứng nhận G6)",
+      "phase52G6Certified": false
+    },
+    {
+      "levelId": "70",
+      "problemId": 70,
+      "slug": "23-edit-distance",
+      "title": "Khoảng cách chỉnh sửa Levenshtein",
+      "worldId": "algo-2-advanced",
+      "chapterId": "algo-2-advanced-c01",
+      "isBoss": false,
+      "knowledgeGroup": "dynamic-programming",
+      "knowledgeGroupLabel": "Quy hoạch động và tối ưu hóa",
+      "topics": [
+        "dynamic-programming",
+        "string"
+      ],
+      "prerequisiteIds": [
+        "4",
+        "6"
+      ],
+      "prerequisiteTitles": [
+        "Chọn lô hàng theo ngân sách",
+        "Đoạn mã không lặp dài nhất"
+      ],
+      "recommendedRank": 22,
+      "mode": "function",
+      "bilingual": true,
+      "bilingualLengths": {
+        "vi": 473,
+        "en": 474
+      },
+      "example": {
+        "sampleIndex": 0,
+        "input": [
+          "horse",
+          "ros"
+        ],
+        "expected": 3,
+        "summary": "[\"horse\",\"ros\"]",
+        "fromHiddenTestcase": false
+      },
+      "typicalError": "Cộng phí thay thế 1 ngay cả khi hai ký tự đang xét đã bằng nhau, hoặc khởi tạo hàng/cột biên bằng 0 thay vì số lệnh chèn/xóa cho chuỗi rỗng.",
+      "explanationQuestion": "Khi source[i-1] === target[j-1], vì sao dp[i][j] nhận giá trị dp[i-1][j-1] mà không cộng chi phí, và hàng/cột cơ sở khi một chuỗi rỗng bằng bao nhiêu?",
+      "newVariant": {
+        "input": [
+          "karm",
+          "karmine"
+        ],
+        "expected": 3,
+        "verifiedDistinctFromTests": true,
+        "differsFromAllSamplesAndTestcases": true,
+        "verificationMethod": "pure-reference-solver (verified on all samples+testcases offline) + real referenceSolutions.javascript executed via generateHarness on node",
+        "solverCheckedAgainstSamplesAndTestcases": true,
+        "referenceHarnessNodeVerdict": "AC"
+      },
+      "runtimeCheck": {
+        "mode": "function",
+        "runtimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "packageRuntimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "runtimesMatchPackage": true,
+        "algorithmSpecValid": true,
+        "algorithmSpecError": null,
+        "manifestHarnessGenerated": true
+      },
+      "f20OfflineOk": true,
+      "catalogStatus": "draft-unverified",
+      "problemStatus": "draft-unverified",
+      "phase52Certification": "draft-unverified (chưa chứng nhận G6)",
+      "phase52G6Certified": false
+    },
+    {
+      "levelId": "71",
+      "problemId": 71,
+      "slug": "24-lis-length",
+      "title": "Dãy con tăng nghiêm ngặt dài nhất",
+      "worldId": "algo-2-advanced",
+      "chapterId": "algo-2-advanced-c01",
+      "isBoss": false,
+      "knowledgeGroup": "dynamic-programming",
+      "knowledgeGroupLabel": "Quy hoạch động và tối ưu hóa",
+      "topics": [
+        "binary-search",
+        "dynamic-programming",
+        "patience-sorting"
+      ],
+      "prerequisiteIds": [
+        "4",
+        "8"
+      ],
+      "prerequisiteTitles": [
+        "Chọn lô hàng theo ngân sách",
+        "Tìm ngưỡng đầu tiên"
+      ],
+      "recommendedRank": 23,
+      "mode": "function",
+      "bilingual": true,
+      "bilingualLengths": {
+        "vi": 465,
+        "en": 436
+      },
+      "example": {
+        "sampleIndex": 0,
+        "input": [
+          [
+            10,
+            9,
+            2,
+            5,
+            3,
+            7,
+            101,
+            18
+          ]
+        ],
+        "expected": 4,
+        "summary": "[[10,9,2,5,3,7,101,18]]",
+        "fromHiddenTestcase": false
+      },
+      "typicalError": "Nhầm dãy con với dãy con liên tiếp, hoặc dùng so sánh <= khi tìm vị trí chèn trên mảng tails khiến các giá trị bằng nhau bị xem là tăng nghiêm ngặt.",
+      "explanationQuestion": "Vì sao dãy có phần tử trùng không thể tạo bước nhảy bằng nhau trong dãy tăng nghiêm ngặt, và việc dùng lower_bound trong patience sorting bảo đảm điều đó thế nào?",
+      "newVariant": {
+        "input": [
+          [
+            13,
+            3,
+            9,
+            5,
+            15,
+            11,
+            7
+          ]
+        ],
+        "expected": 3,
+        "verifiedDistinctFromTests": true,
+        "differsFromAllSamplesAndTestcases": true,
+        "verificationMethod": "pure-reference-solver (verified on all samples+testcases offline) + real referenceSolutions.javascript executed via generateHarness on node",
+        "solverCheckedAgainstSamplesAndTestcases": true,
+        "referenceHarnessNodeVerdict": "AC"
+      },
+      "runtimeCheck": {
+        "mode": "function",
+        "runtimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "packageRuntimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "runtimesMatchPackage": true,
+        "algorithmSpecValid": true,
+        "algorithmSpecError": null,
+        "manifestHarnessGenerated": true
+      },
+      "f20OfflineOk": true,
+      "catalogStatus": "draft-unverified",
+      "problemStatus": "draft-unverified",
+      "phase52Certification": "draft-unverified (chưa chứng nhận G6)",
+      "phase52G6Certified": false
+    },
+    {
+      "levelId": "72",
+      "problemId": 72,
+      "slug": "25-coin-change-min",
+      "title": "Số đồng xu ít nhất để đạt mục tiêu",
+      "worldId": "algo-2-advanced",
+      "chapterId": "algo-2-advanced-c01",
+      "isBoss": false,
+      "knowledgeGroup": "dynamic-programming",
+      "knowledgeGroupLabel": "Quy hoạch động và tối ưu hóa",
+      "topics": [
+        "dynamic-programming",
+        "unbounded-knapsack"
+      ],
+      "prerequisiteIds": [
+        "4"
+      ],
+      "prerequisiteTitles": [
+        "Chọn lô hàng theo ngân sách"
+      ],
+      "recommendedRank": 24,
+      "mode": "function",
+      "bilingual": true,
+      "bilingualLengths": {
+        "vi": 506,
+        "en": 493
+      },
+      "example": {
+        "sampleIndex": 0,
+        "input": [
+          [
+            1,
+            2,
+            5
+          ],
+          11
+        ],
+        "expected": 3,
+        "summary": "[[1,2,5],11]",
+        "fromHiddenTestcase": false
+      },
+      "typicalError": "Áp dụng tham lấy mệnh giá lớn nhất (coins [1,3,4] amount 6 cho 4+1+1 = 3 xu thay vì 2 xu), hoặc quên trả -1 khi không đổi được và trả -1 nhầm cho amount = 0.",
+      "explanationQuestion": "Với coins = [1,3,4] và amount = 6, vì sao chọn hai đồng xu 3 tối ưu hơn tham chọn xu 4, và vì sao bài này cho phép dùng lại mệnh giá còn màn 4 thì không?",
+      "newVariant": {
+        "input": [
+          [
+            1,
+            3,
+            4
+          ],
+          7
+        ],
+        "expected": 2,
+        "verifiedDistinctFromTests": true,
+        "differsFromAllSamplesAndTestcases": true,
+        "verificationMethod": "pure-reference-solver (verified on all samples+testcases offline) + real referenceSolutions.javascript executed via generateHarness on node",
+        "solverCheckedAgainstSamplesAndTestcases": true,
+        "referenceHarnessNodeVerdict": "AC"
+      },
+      "runtimeCheck": {
+        "mode": "function",
+        "runtimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "packageRuntimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "runtimesMatchPackage": true,
+        "algorithmSpecValid": true,
+        "algorithmSpecError": null,
+        "manifestHarnessGenerated": true
+      },
+      "f20OfflineOk": true,
+      "catalogStatus": "draft-unverified",
+      "problemStatus": "draft-unverified",
+      "phase52Certification": "draft-unverified (chưa chứng nhận G6)",
+      "phase52G6Certified": false
+    },
+    {
+      "levelId": "73",
+      "problemId": 73,
+      "slug": "26-course-schedule-order",
+      "title": "Thứ tự học môn có thứ tự từ điển nhỏ nhất",
+      "worldId": "algo-2-advanced",
+      "chapterId": "algo-2-advanced-c01",
+      "isBoss": false,
+      "knowledgeGroup": "graph",
+      "knowledgeGroupLabel": "Đồ thị, lưới liên thông và đường đi",
+      "topics": [
+        "graph",
+        "topological-sort",
+        "heap"
+      ],
+      "prerequisiteIds": [
+        "3"
+      ],
+      "prerequisiteTitles": [
+        "Đường đi trong mạng trạm"
+      ],
+      "recommendedRank": 25,
+      "mode": "function",
+      "bilingual": true,
+      "bilingualLengths": {
+        "vi": 568,
+        "en": 560
+      },
+      "example": {
+        "sampleIndex": 0,
+        "input": [
+          4,
+          [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              3
+            ]
+          ]
+        ],
+        "expected": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "summary": "[4,[[0,1],[0,2],[1,3],[2,3]]]",
+        "fromHiddenTestcase": false
+      },
+      "typicalError": "Trả thứ tự topological hợp lệ bất kỳ chứ không nhỏ nhất từ điển (không ưu tiên môn nhỏ nhất đang sẵn sàng), hoặc cộng indegree hai lần cho cạnh trùng.",
+      "explanationQuestion": "Khi môn 1 và môn 2 cùng đủ điều kiện học tại một bước, vì sao chọn môn có chỉ số nhỏ nhất bảo đảm thứ tự từ điển nhỏ nhất toàn cục?",
+      "newVariant": {
+        "input": [
+          5,
+          [
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              3,
+              4
+            ]
+          ]
+        ],
+        "expected": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "verifiedDistinctFromTests": true,
+        "differsFromAllSamplesAndTestcases": true,
+        "verificationMethod": "pure-reference-solver (verified on all samples+testcases offline) + real referenceSolutions.javascript executed via generateHarness on node",
+        "solverCheckedAgainstSamplesAndTestcases": true,
+        "referenceHarnessNodeVerdict": "AC"
+      },
+      "runtimeCheck": {
+        "mode": "function",
+        "runtimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "packageRuntimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "runtimesMatchPackage": true,
+        "algorithmSpecValid": true,
+        "algorithmSpecError": null,
+        "manifestHarnessGenerated": true
+      },
+      "f20OfflineOk": true,
+      "catalogStatus": "draft-unverified",
+      "problemStatus": "draft-unverified",
+      "phase52Certification": "draft-unverified (chưa chứng nhận G6)",
+      "phase52G6Certified": false
+    },
+    {
+      "levelId": "74",
+      "problemId": 74,
+      "slug": "27-dijkstra-latency",
+      "title": "Độ trễ đường truyền ngắn nhất (Dijkstra 64-bit)",
+      "worldId": "algo-2-advanced",
+      "chapterId": "algo-2-advanced-c01",
+      "isBoss": false,
+      "knowledgeGroup": "graph",
+      "knowledgeGroupLabel": "Đồ thị, lưới liên thông và đường đi",
+      "topics": [
+        "graph",
+        "dijkstra",
+        "heap",
+        "int64"
+      ],
+      "prerequisiteIds": [
+        "3"
+      ],
+      "prerequisiteTitles": [
+        "Đường đi trong mạng trạm"
+      ],
+      "recommendedRank": 26,
+      "mode": "stdin_stdout",
+      "bilingual": true,
+      "bilingualLengths": {
+        "vi": 412,
+        "en": 499
+      },
+      "example": {
+        "sampleIndex": 0,
+        "input": "4 5 0 3\n0 1 4\n0 2 1\n2 1 2\n1 3 1\n2 3 8\n",
+        "expected": "4\n",
+        "summary": "4 5 0 3⏎0 1 4⏎0 2 1⏎2 1 2⏎1 3 1⏎2 3 8⏎",
+        "fromHiddenTestcase": false
+      },
+      "typicalError": "Dùng BFS đếm số cạnh thay vì tổng trọng số Dijkstra, đi ngược hướng cạnh có hướng, hoặc làm tràn/làm tròn khoảng cách khi w tới 10^12 trên đường dài.",
+      "explanationQuestion": "Trên đồ thị có cạnh trực tiếp giá 12 (1 cạnh) và đường hai cạnh giá 5+5 = 10, vì sao BFS theo số cạnh và Dijkstra theo trọng số đưa ra lựa chọn khác nhau?",
+      "newVariant": {
+        "input": "4 4 0 3\n0 1 1000010000\n1 3 1000010000\n0 2 25\n2 3 40\n",
+        "expected": "65\n",
+        "verifiedDistinctFromTests": true,
+        "differsFromAllSamplesAndTestcases": true,
+        "verificationMethod": "pure-reference-solver (verified on all samples+testcases offline) + real referenceSolutions.javascript executed via generateHarness on node",
+        "solverCheckedAgainstSamplesAndTestcases": true,
+        "referenceHarnessNodeVerdict": "AC"
+      },
+      "runtimeCheck": {
+        "mode": "stdin_stdout",
+        "runtimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "packageRuntimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "runtimesMatchPackage": true,
+        "algorithmSpecValid": true,
+        "algorithmSpecError": null,
+        "manifestHarnessGenerated": true
+      },
+      "f20OfflineOk": true,
+      "catalogStatus": "draft-unverified",
+      "problemStatus": "draft-unverified",
+      "phase52Certification": "draft-unverified (chưa chứng nhận G6)",
+      "phase52G6Certified": false
+    },
+    {
+      "levelId": "75",
+      "problemId": 75,
+      "slug": "28-meeting-rooms-peak",
+      "title": "Số phòng họp tối thiểu (Sweep Line)",
+      "worldId": "algo-2-advanced",
+      "chapterId": "algo-2-advanced-c01",
+      "isBoss": false,
+      "knowledgeGroup": "array",
+      "knowledgeGroupLabel": "Mảng và xử lý dãy/chuỗi/khoảng",
+      "topics": [
+        "sorting",
+        "sweep-line",
+        "intervals"
+      ],
+      "prerequisiteIds": [
+        "2"
+      ],
+      "prerequisiteTitles": [
+        "Ghép lịch giao hàng"
+      ],
+      "recommendedRank": 27,
+      "mode": "function",
+      "bilingual": true,
+      "bilingualLengths": {
+        "vi": 525,
+        "en": 496
+      },
+      "example": {
+        "sampleIndex": 0,
+        "input": [
+          [
+            [
+              0,
+              30
+            ],
+            [
+              5,
+              10
+            ],
+            [
+              15,
+              20
+            ]
+          ]
+        ],
+        "expected": 2,
+        "summary": "[[[0,30],[5,10],[15,20]]]",
+        "fromHiddenTestcase": false
+      },
+      "typicalError": "Tại cùng thờI điểm t xử lý sự kiện vào (+1) trước sự kiện ra (-1) nên cuộc họp kết thúc tại t và bắt đầu tại t bị tính trùng phòng (sai khoảng nửa mở [start, end)).",
+      "explanationQuestion": "Với hai khoảng nửa mở [0, 10) và [10, 20), vì sao chúng dùng chung được phòng và thứ tự xử lý sự kiện cùng mốc thờI gian t = 10 phải như thế nào?",
+      "newVariant": {
+        "input": [
+          [
+            [
+              3,
+              7
+            ],
+            [
+              7,
+              11
+            ],
+            [
+              4,
+              6
+            ],
+            [
+              9,
+              12
+            ]
+          ]
+        ],
+        "expected": 2,
+        "verifiedDistinctFromTests": true,
+        "differsFromAllSamplesAndTestcases": true,
+        "verificationMethod": "pure-reference-solver (verified on all samples+testcases offline) + real referenceSolutions.javascript executed via generateHarness on node",
+        "solverCheckedAgainstSamplesAndTestcases": true,
+        "referenceHarnessNodeVerdict": "AC"
+      },
+      "runtimeCheck": {
+        "mode": "function",
+        "runtimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "packageRuntimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "runtimesMatchPackage": true,
+        "algorithmSpecValid": true,
+        "algorithmSpecError": null,
+        "manifestHarnessGenerated": true
+      },
+      "f20OfflineOk": true,
+      "catalogStatus": "draft-unverified",
+      "problemStatus": "draft-unverified",
+      "phase52Certification": "draft-unverified (chưa chứng nhận G6)",
+      "phase52G6Certified": false
+    },
+    {
+      "levelId": "76",
+      "problemId": 76,
+      "slug": "29-word-break-check",
+      "title": "Tách chuỗi theo từ điển",
+      "worldId": "algo-2-advanced",
+      "chapterId": "algo-2-advanced-c01",
+      "isBoss": false,
+      "knowledgeGroup": "dynamic-programming",
+      "knowledgeGroupLabel": "Quy hoạch động và tối ưu hóa",
+      "topics": [
+        "dynamic-programming",
+        "hash-map",
+        "string"
+      ],
+      "prerequisiteIds": [
+        "4"
+      ],
+      "prerequisiteTitles": [
+        "Chọn lô hàng theo ngân sách"
+      ],
+      "recommendedRank": 28,
+      "mode": "function",
+      "bilingual": true,
+      "bilingualLengths": {
+        "vi": 475,
+        "en": 480
+      },
+      "example": {
+        "sampleIndex": 0,
+        "input": [
+          "codenavi",
+          [
+            "code",
+            "navi"
+          ]
+        ],
+        "expected": true,
+        "summary": "[\"codenavi\",[\"code\",\"navi\"]]",
+        "fromHiddenTestcase": false
+      },
+      "typicalError": "Tham chọn từ dài nhất trong dictionary ở mỗi lần cắt rồi mắc kẹt giữa chừng, hoặc trả false cho chuỗi text rỗng trong khi đề quy định luôn trả true.",
+      "explanationQuestion": "Vì sao dp[i] phải là OR trên mọi vị trí cắt j < i thay vì chỉ thử từ dài nhất, và vì sao dp[0] được đặt bằng true?",
+      "newVariant": {
+        "input": [
+          "planetx",
+          [
+            "plane",
+            "planet",
+            "x",
+            "net"
+          ]
+        ],
+        "expected": true,
+        "verifiedDistinctFromTests": true,
+        "differsFromAllSamplesAndTestcases": true,
+        "verificationMethod": "pure-reference-solver (verified on all samples+testcases offline) + real referenceSolutions.javascript executed via generateHarness on node",
+        "solverCheckedAgainstSamplesAndTestcases": true,
+        "referenceHarnessNodeVerdict": "AC"
+      },
+      "runtimeCheck": {
+        "mode": "function",
+        "runtimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "packageRuntimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "runtimesMatchPackage": true,
+        "algorithmSpecValid": true,
+        "algorithmSpecError": null,
+        "manifestHarnessGenerated": true
+      },
+      "f20OfflineOk": true,
+      "catalogStatus": "draft-unverified",
+      "problemStatus": "draft-unverified",
+      "phase52Certification": "draft-unverified (chưa chứng nhận G6)",
+      "phase52G6Certified": false
+    },
+    {
+      "levelId": "77",
+      "problemId": 77,
+      "slug": "30-network-dsu",
+      "title": "Cụm mạng phân tán (Union-Find / DSU)",
+      "worldId": "algo-2-advanced",
+      "chapterId": "algo-2-advanced-c01",
+      "isBoss": false,
+      "knowledgeGroup": "data-structure",
+      "knowledgeGroupLabel": "Cấu trúc dữ liệu, danh sách, cây và lớp trạng thái",
+      "topics": [
+        "class",
+        "union-find",
+        "graph",
+        "dsu"
+      ],
+      "prerequisiteIds": [
+        "3"
+      ],
+      "prerequisiteTitles": [
+        "Đường đi trong mạng trạm"
+      ],
+      "recommendedRank": 29,
+      "mode": "class_sequence",
+      "bilingual": true,
+      "bilingualLengths": {
+        "vi": 534,
+        "en": 566
+      },
+      "example": {
+        "sampleIndex": 0,
+        "input": {
+          "operations": [
+            "NetworkClusters",
+            "components",
+            "connect",
+            "connected",
+            "connect",
+            "components"
+          ],
+          "arguments": [
+            [
+              4
+            ],
+            [],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ],
+            []
+          ]
+        },
+        "expected": [
+          null,
+          4,
+          true,
+          true,
+          false,
+          3
+        ],
+        "summary": "{\"operations\":[\"NetworkClusters\",\"components\",\"connect\",\"connected\",\"connect\",\"components\"],\"arguments\":[[4...",
+        "fromHiddenTestcase": false
+      },
+      "typicalError": "Giảm số thành phần ngay cả khi connect nối hai máy đã liên thông (hoặc nối một máy với chính nó), không kiểm tra find(a) !== find(b) trước khi hợp nhất.",
+      "explanationQuestion": "Vì sao lệnh connect(1, 0) sau khi đã connect(0, 1) phải trả false và không làm giảm số thành phần liên thông hiện tại?",
+      "newVariant": {
+        "input": {
+          "operations": [
+            "NetworkClusters",
+            "connect",
+            "connect",
+            "connect",
+            "connect",
+            "connected",
+            "components"
+          ],
+          "arguments": [
+            [
+              6
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              0,
+              3
+            ],
+            []
+          ]
+        },
+        "expected": [
+          null,
+          true,
+          true,
+          true,
+          false,
+          false,
+          3
+        ],
+        "verifiedDistinctFromTests": true,
+        "differsFromAllSamplesAndTestcases": true,
+        "verificationMethod": "pure-reference-solver (verified on all samples+testcases offline) + real referenceSolutions.javascript executed via generateHarness on node",
+        "solverCheckedAgainstSamplesAndTestcases": true,
+        "referenceHarnessNodeVerdict": "AC"
+      },
+      "runtimeCheck": {
+        "mode": "class_sequence",
+        "runtimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "packageRuntimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "runtimesMatchPackage": true,
+        "algorithmSpecValid": true,
+        "algorithmSpecError": null,
+        "manifestHarnessGenerated": true
+      },
+      "f20OfflineOk": true,
+      "catalogStatus": "draft-unverified",
+      "problemStatus": "draft-unverified",
+      "phase52Certification": "draft-unverified (chưa chứng nhận G6)",
+      "phase52G6Certified": false
+    },
+    {
+      "levelId": "78",
+      "problemId": 78,
+      "slug": "31-token-bucket-limiter",
+      "title": "Bộ giới hạn tốc độ Token Bucket",
+      "worldId": "algo-2-advanced",
+      "chapterId": "algo-2-advanced-c01",
+      "isBoss": false,
+      "knowledgeGroup": "data-structure",
+      "knowledgeGroupLabel": "Cấu trúc dữ liệu, danh sách, cây và lớp trạng thái",
+      "topics": [
+        "class",
+        "rate-limiter",
+        "systems",
+        "int64"
+      ],
+      "prerequisiteIds": [
+        "19"
+      ],
+      "prerequisiteTitles": [
+        "Bộ đếm theo cửa sổ thời gian"
+      ],
+      "recommendedRank": 30,
+      "mode": "class_sequence",
+      "bilingual": true,
+      "bilingualLengths": {
+        "vi": 676,
+        "en": 710
+      },
+      "example": {
+        "sampleIndex": 0,
+        "input": {
+          "operations": [
+            "TokenBucket",
+            "allow",
+            "allow",
+            "available",
+            "allow",
+            "available"
+          ],
+          "arguments": [
+            [
+              {
+                "$int64": "10"
+              },
+              {
+                "$int64": "2"
+              }
+            ],
+            [
+              {
+                "$int64": "100"
+              },
+              {
+                "$int64": "6"
+              }
+            ],
+            [
+              {
+                "$int64": "100"
+              },
+              {
+                "$int64": "6"
+              }
+            ],
+            [],
+            [
+              {
+                "$int64": "101"
+              },
+              {
+                "$int64": "6"
+              }
+            ],
+            []
+          ]
+        },
+        "expected": [
+          null,
+          true,
+          false,
+          {
+            "$int64": "4"
+          },
+          true,
+          {
+            "$int64": "0"
+          }
+        ],
+        "summary": "{\"operations\":[\"TokenBucket\",\"allow\",\"allow\",\"available\",\"allow\",\"available\"],\"arguments\":[[{\"$int64\":\"10\"}...",
+        "fromHiddenTestcase": false
+      },
+      "typicalError": "Nạp token vượt capacity trần, trừ token ngay cả khi allow trả false, hoặc không cập nhật mốc last sau mỗi lệnh allow khiến khoảng nạp bị tính chồng lấn.",
+      "explanationQuestion": "Với capacity 10 và tốc độ nạp 2 token/giây, sau allow(100,6) còn 4 token thì vì sao allow(101,6) lại đủ token và available() sau đó là 0?",
+      "newVariant": {
+        "input": {
+          "operations": [
+            "TokenBucket",
+            "allow",
+            "available",
+            "allow",
+            "available"
+          ],
+          "arguments": [
+            [
+              {
+                "$int64": "21"
+              },
+              {
+                "$int64": "3"
+              }
+            ],
+            [
+              {
+                "$int64": "50"
+              },
+              {
+                "$int64": "12"
+              }
+            ],
+            [],
+            [
+              {
+                "$int64": "54"
+              },
+              {
+                "$int64": "15"
+              }
+            ],
+            []
+          ]
+        },
+        "expected": [
+          null,
+          true,
+          {
+            "$int64": "9"
+          },
+          true,
+          {
+            "$int64": "6"
+          }
+        ],
+        "verifiedDistinctFromTests": true,
+        "differsFromAllSamplesAndTestcases": true,
+        "verificationMethod": "pure-reference-solver (verified on all samples+testcases offline) + real referenceSolutions.javascript executed via generateHarness on node",
+        "solverCheckedAgainstSamplesAndTestcases": true,
+        "referenceHarnessNodeVerdict": "AC"
+      },
+      "runtimeCheck": {
+        "mode": "class_sequence",
+        "runtimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "packageRuntimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "runtimesMatchPackage": true,
+        "algorithmSpecValid": true,
+        "algorithmSpecError": null,
+        "manifestHarnessGenerated": true
+      },
+      "f20OfflineOk": true,
+      "catalogStatus": "draft-unverified",
+      "problemStatus": "draft-unverified",
+      "phase52Certification": "draft-unverified (chưa chứng nhận G6)",
+      "phase52G6Certified": false
+    },
+    {
+      "levelId": "79",
+      "problemId": 79,
+      "slug": "32-tree-max-path",
+      "title": "Tổng đường đi lớn nhất trong cây nhị phân",
+      "worldId": "algo-2-advanced",
+      "chapterId": "algo-2-advanced-c01",
+      "isBoss": true,
+      "knowledgeGroup": "data-structure",
+      "knowledgeGroupLabel": "Cấu trúc dữ liệu, danh sách, cây và lớp trạng thái",
+      "topics": [
+        "tree",
+        "dfs",
+        "dynamic-programming",
+        "int64"
+      ],
+      "prerequisiteIds": [
+        "15"
+      ],
+      "prerequisiteTitles": [
+        "Chiều sâu cây tuyến"
+      ],
+      "recommendedRank": 31,
+      "mode": "function",
+      "bilingual": true,
+      "bilingualLengths": {
+        "vi": 534,
+        "en": 529
+      },
+      "example": {
+        "sampleIndex": 0,
+        "input": [
+          [
+            1,
+            2,
+            3
+          ]
+        ],
+        "expected": {
+          "$int64": "6"
+        },
+        "summary": "[[1,2,3]]",
+        "fromHiddenTestcase": false
+      },
+      "typicalError": "Bắt buộc đường đi tốt nhất phải đi qua gốc cây, hoặc ép kết quả tối thiểu bằng 0 trong khi cây toàn số âm (đề yêu cầu đường đi ≥ 1 node và trả max giá trị âm lớn nhất).",
+      "explanationQuestion": "Vì sao khi tính giá trị nhánh đóng góp lên cha ta kẹp về 0 nếu âm, nhưng khi cập nhật đáp án tốt nhất lại phải xét cả node.val + leftGain + rightGain và từng node đơn lẻ?",
+      "newVariant": {
+        "input": [
+          [
+            -7,
+            9,
+            20,
+            null,
+            null,
+            15,
+            7
+          ]
+        ],
+        "expected": {
+          "$int64": "42"
+        },
+        "verifiedDistinctFromTests": true,
+        "differsFromAllSamplesAndTestcases": true,
+        "verificationMethod": "pure-reference-solver (verified on all samples+testcases offline) + real referenceSolutions.javascript executed via generateHarness on node",
+        "solverCheckedAgainstSamplesAndTestcases": true,
+        "referenceHarnessNodeVerdict": "AC"
+      },
+      "runtimeCheck": {
+        "mode": "function",
+        "runtimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "packageRuntimes": [
+          "cpp",
+          "python",
+          "java",
+          "javascript"
+        ],
+        "runtimesMatchPackage": true,
+        "algorithmSpecValid": true,
+        "algorithmSpecError": null,
+        "manifestHarnessGenerated": true
+      },
+      "f20OfflineOk": true,
+      "catalogStatus": "draft-unverified",
+      "problemStatus": "draft-unverified",
+      "phase52Certification": "draft-unverified (chưa chứng nhận G6)",
+      "phase52G6Certified": false
+    }
+  ]
+}

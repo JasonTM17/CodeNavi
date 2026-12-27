@@ -2,3 +2,4 @@ content/game/campaign.json text eol=lf
 packages/contracts/**/*.json text eol=lf
 packages/contracts/openapi/*.yaml text eol=lf
 *.mjs text eol=lf
+*.json text eol=lf
