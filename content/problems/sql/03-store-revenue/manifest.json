@@ -2,7 +2,8 @@
   "contractVersion": 1,
   "title": "Doanh thu đã thu theo cửa hàng",
   "statement": {
-    "vi": "Nhóm các đơn paid theo store_id. Trả store_id và revenue là tổng amount, coi amount NULL là 0. Chỉ xuất cửa hàng có ít nhất một đơn paid. Giữ chính xác hai chữ số thập phân.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng."
+    "vi": "Nhóm các đơn paid theo store_id. Trả store_id và revenue là tổng amount, coi amount NULL là 0. Chỉ xuất cửa hàng có ít nhất một đơn paid. Giữ chính xác hai chữ số thập phân.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng.",
+    "en": "Group paid orders by store_id. Return store_id and revenue as the sum of amount, treating NULL amounts as 0. Emit only stores with at least one paid order. Preserve two decimal places.\n\nSample data is synthetic. Preserve NULLs, decimal precision, and duplicate rows exactly. Row order does not matter."
   },
   "constraints": "Một truy vấn chỉ đọc; tối đa 65.536 byte mã SQL, 10.000 dòng kết quả và 4 MiB output. Giá trị integer có thể vượt 2^53; giữ độ chính xác decimal. Tuân theo kiểu và tên cột đã mô tả.",
   "mode": "sql_query",

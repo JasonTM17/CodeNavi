@@ -1,0 +1,174 @@
+{
+  "contractVersion": 1,
+  "difficulty": "hard",
+  "editorial": {
+    "en": "Smooth heavy writes using `message_queue` ×2 + `worker_pool` t2 ×2, multiplex via `pgbouncer_pooler`, and shard writes across 4 balanced partitions with `standbyMultiAz: true`.",
+    "vi": "Làm mượt luồng ghi lớn bằng `message_queue` ×2 + `worker_pool` t2 ×2, gom kết nối qua `pgbouncer_pooler`, và phân mảnh `sharded_db` (4 shard cân bằng, `standbyMultiAz: true`)."
+  },
+  "limits": {
+    "compileMs": 1000,
+    "cpuMs": 2000,
+    "maxSourceBytes": 65536,
+    "memoryMb": 256,
+    "outputBytes": 262144,
+    "pids": 16,
+    "wallMs": 5000
+  },
+  "mode": "system_design",
+  "mutantSolutions": {
+    "sysdesign_sim": [
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"lb\",\n      \"type\": \"load_balancer\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 4\n    },\n    {\n      \"id\": \"mq\",\n      \"type\": \"message_queue\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"worker\",\n      \"type\": \"worker_pool\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"sdb\",\n      \"type\": \"sharded_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"shardCount\": 4,\n        \"shardKeyQuality\": \"poor_hot_key\",\n        \"standbyMultiAz\": true\n      }\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"lb\"\n    },\n    {\n      \"from\": \"lb\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"mq\",\n      \"kind\": \"async\"\n    },\n    {\n      \"from\": \"mq\",\n      \"to\": \"worker\",\n      \"kind\": \"async\"\n    },\n    {\n      \"from\": \"worker\",\n      \"to\": \"sdb\"\n    }\n  ]\n}",
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"lb\",\n      \"type\": \"load_balancer\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 4\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1,\n      \"config\": {\n        \"standbyMultiAz\": true\n      }\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"lb\"\n    },\n    {\n      \"from\": \"lb\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}",
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"lb\",\n      \"type\": \"load_balancer\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 4\n    },\n    {\n      \"id\": \"mq\",\n      \"type\": \"message_queue\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"worker\",\n      \"type\": \"worker_pool\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"sdb\",\n      \"type\": \"sharded_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"shardCount\": 4,\n        \"shardKeyQuality\": \"balanced\",\n        \"standbyMultiAz\": false\n      }\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"lb\"\n    },\n    {\n      \"from\": \"lb\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"mq\",\n      \"kind\": \"async\"\n    },\n    {\n      \"from\": \"mq\",\n      \"to\": \"worker\",\n      \"kind\": \"async\"\n    },\n    {\n      \"from\": \"worker\",\n      \"to\": \"sdb\"\n    }\n  ]\n}",
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"lb\",\n      \"type\": \"load_balancer\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 4\n    },\n    {\n      \"id\": \"sdb\",\n      \"type\": \"sharded_db\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1,\n      \"config\": {\n        \"shardCount\": 8,\n        \"shardKeyQuality\": \"balanced\",\n        \"standbyMultiAz\": true\n      }\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"lb\"\n    },\n    {\n      \"from\": \"lb\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"sdb\"\n    }\n  ]\n}"
+    ]
+  },
+  "provenance": {
+    "author": "CodeNavi",
+    "license": "CC0-1.0",
+    "origin": "original"
+  },
+  "referenceSolutions": {
+    "sysdesign_sim": "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"lb\",\n      \"type\": \"load_balancer\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 4,\n      \"config\": {\n        \"dbPoolSize\": 20,\n        \"retryPolicy\": \"exponential_backoff\"\n      }\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2,\n      \"config\": {\n        \"ttlSeconds\": 60,\n        \"singleflightLock\": true\n      }\n    },\n    {\n      \"id\": \"mq\",\n      \"type\": \"message_queue\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2,\n      \"config\": {\n        \"queueMaxDepth\": 50000\n      }\n    },\n    {\n      \"id\": \"worker\",\n      \"type\": \"worker_pool\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 2,\n      \"config\": {\n        \"dbPoolSize\": 10\n      }\n    },\n    {\n      \"id\": \"pgb\",\n      \"type\": \"pgbouncer_pooler\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"sdb\",\n      \"type\": \"sharded_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"shardCount\": 4,\n        \"shardKeyQuality\": \"balanced\",\n        \"standbyMultiAz\": true\n      }\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"lb\"\n    },\n    {\n      \"from\": \"lb\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"mq\",\n      \"kind\": \"async\"\n    },\n    {\n      \"from\": \"mq\",\n      \"to\": \"worker\",\n      \"kind\": \"async\"\n    },\n    {\n      \"from\": \"worker\",\n      \"to\": \"pgb\",\n      \"kind\": \"write\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"pgb\",\n      \"kind\": \"read\"\n    },\n    {\n      \"from\": \"pgb\",\n      \"to\": \"sdb\"\n    }\n  ]\n}"
+  },
+  "runtimes": [
+    "sysdesign_sim"
+  ],
+  "samples": [
+    {
+      "expected": {
+        "sloMet": true
+      },
+      "input": {
+        "waveId": "wave-tel-base"
+      }
+    }
+  ],
+  "starterCode": {
+    "sysdesign_sim": "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}"
+  },
+  "statement": {
+    "en": "A multi-tenant telemetry platform receives **5,200 RPS** (50% writes) under simultaneous `hot_tenant_spike` and `az_outage`. Pair balanced `sharded_db` (`standbyMultiAz: true`), async `message_queue` + `worker_pool`, and N+1 compute within a $960/month Gold budget.",
+    "vi": "Nền tảng telemetry đa khách hàng nhận **5.200 RPS** (50% ghi) gặp đồng thời `hot_tenant_spike` và `az_outage`. Dùng khóa phân mảnh cân bằng (`shardKeyQuality: \"balanced\"`), `standbyMultiAz: true`, `message_queue` + `worker_pool` và dự phòng N+1 với Gold ≤ $960/tháng."
+  },
+  "systemDesign": {
+    "allowedComponents": [
+      "client_ingress",
+      "load_balancer",
+      "app_server",
+      "redis_cache",
+      "message_queue",
+      "worker_pool",
+      "pgbouncer_pooler",
+      "sharded_db",
+      "primary_db"
+    ],
+    "hiddenWaves": [
+      {
+        "durationTicks": 10,
+        "faultSchedule": [
+          {
+            "endTick": 7,
+            "kind": "hot_tenant_spike",
+            "startTick": 2
+          },
+          {
+            "endTick": 8,
+            "kind": "az_outage",
+            "startTick": 4
+          }
+        ],
+        "hotKeySkew": 0.45,
+        "id": "wave-tel-chaos",
+        "readRatio": 0.5,
+        "rps": 5200,
+        "title": "Hot Tenant + AZ Failover",
+        "visibility": "hidden"
+      }
+    ],
+    "publicWaves": [
+      {
+        "durationTicks": 8,
+        "hotKeySkew": 0.3,
+        "id": "wave-tel-base",
+        "readRatio": 0.5,
+        "rps": 2600,
+        "title": "Multi-Tenant Telemetry",
+        "visibility": "public"
+      }
+    ],
+    "scenarioBrief": "Scale skewed multi-tenant telemetry writes at 5,200 RPS across sharded_db + queue/worker surviving hot_tenant_spike and az_outage.",
+    "sla": {
+      "goldBudgetUsd": 960,
+      "hardBudgetUsd": 1280,
+      "maxErrorRate": 0.015,
+      "maxP95Ms": 165,
+      "maxP99Ms": 320,
+      "minAvailability": 0.985,
+      "silverBudgetUsd": 1120
+    },
+    "starterTopology": {
+      "edges": [
+        {
+          "from": "ingress",
+          "to": "app"
+        },
+        {
+          "from": "app",
+          "to": "db"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ingress",
+          "type": "client_ingress"
+        },
+        {
+          "id": "app",
+          "replicas": 2,
+          "tier": "t2_standard",
+          "type": "app_server"
+        },
+        {
+          "id": "db",
+          "replicas": 1,
+          "tier": "t1_starter",
+          "type": "primary_db"
+        }
+      ]
+    },
+    "version": 1,
+    "world": "world-3-chaos",
+    "worldTitle": "World 3: Chaos & Multi-AZ Resilience"
+  },
+  "tags": [
+    "sharding",
+    "hot-shard",
+    "queue",
+    "failover",
+    "world-3"
+  ],
+  "testcases": [
+    {
+      "expected": {
+        "sloMet": true
+      },
+      "hidden": false,
+      "id": "wave-tel-base",
+      "input": {
+        "waveId": "wave-tel-base"
+      }
+    },
+    {
+      "expected": {
+        "sloMet": true
+      },
+      "hidden": true,
+      "id": "wave-tel-chaos",
+      "input": {
+        "waveId": "wave-tel-chaos"
+      }
+    }
+  ],
+  "title": "Multi-Tenant Sharded Telemetry & AZ Outage"
+}

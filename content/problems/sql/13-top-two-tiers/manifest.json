@@ -2,7 +2,8 @@
   "contractVersion": 1,
   "title": "Hai nhóm doanh số cao nhất",
   "statement": {
-    "vi": "Trả employee, total và sales_rank cho nhân viên thuộc hai mức tổng doanh số cao nhất. Giữ tất cả nhân viên đồng mức ở biên, dùng hạng liên tục bắt đầu bằng 1.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng."
+    "vi": "Trả employee, total và sales_rank cho nhân viên thuộc hai mức tổng doanh số cao nhất. Giữ tất cả nhân viên đồng mức ở biên, dùng hạng liên tục bắt đầu bằng 1.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng.",
+    "en": "Return employee, total, and sales_rank for employees in the top two distinct total sales tiers. Keep all tied employees at the boundary using dense ranking starting at 1.\n\nSample data is synthetic. Preserve NULLs, decimal precision, and duplicate rows exactly. Row order does not matter."
   },
   "constraints": "Một truy vấn chỉ đọc; tối đa 65.536 byte mã SQL, 10.000 dòng kết quả và 4 MiB output. Giá trị integer có thể vượt 2^53; giữ độ chính xác decimal. Tuân theo kiểu và tên cột đã mô tả.",
   "mode": "sql_query",

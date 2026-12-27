@@ -2,7 +2,8 @@
   "contractVersion": 1,
   "title": "Cặp mặt hàng cùng đơn",
   "statement": {
-    "vi": "Trả first_product, second_product, order_count cho mỗi cặp sản phẩm xuất hiện cùng đơn. first_product luôn nhỏ hơn second_product. Mỗi đơn chỉ đóng góp một lần cho một cặp dù items có dòng lặp.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng."
+    "vi": "Trả first_product, second_product, order_count cho mỗi cặp sản phẩm xuất hiện cùng đơn. first_product luôn nhỏ hơn second_product. Mỗi đơn chỉ đóng góp một lần cho một cặp dù items có dòng lặp.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng.",
+    "en": "Return first_product, second_product, and order_count for every product pair appearing together in an order, with first_product < second_product. Each order contributes at most once per pair even with duplicate line items.\n\nSample data is synthetic. Preserve NULLs, decimal precision, and duplicate rows exactly. Row order does not matter."
   },
   "constraints": "Một truy vấn chỉ đọc; tối đa 65.536 byte mã SQL, 10.000 dòng kết quả và 4 MiB output. Giá trị integer có thể vượt 2^53; giữ độ chính xác decimal. Tuân theo kiểu và tên cột đã mô tả.",
   "mode": "sql_query",

@@ -1,0 +1,558 @@
+{
+  "contractVersion": 1,
+  "title": "Tổng chi phí định mức nguyên vật liệu (Recursive BOM)",
+  "statement": {
+    "vi": "Bắt đầu từ sản phẩm gốc part_id = 1 (hệ số 1), bung cây bom_edges (tối đa độ sâu 5) để nhân dồn số lượng qty. Tính tổng chi phí = Σ(hệ số × unit_cost) theo UNION ALL (giữ mọi đường dẫn dùng chung linh kiện). Nếu không có part_id = 1, trả rỗng.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng.",
+    "en": "Starting from root part_id = 1 (multiplier 1), expand bom_edges up to depth 5 multiplying qty along each path. Compute total cost = Σ(multiplier × unit_cost) using UNION ALL (keeping all shared paths). If part_id = 1 is absent, return empty.\n\nSample data is synthetic. Preserve NULLs, decimal precision, and duplicate rows exactly. Row order does not matter."
+  },
+  "constraints": "Một truy vấn chỉ đọc; tối đa 65.536 byte mã SQL, 10.000 dòng kết quả và 4 MiB output. Giá trị integer có thể vượt 2^53; giữ độ chính xác decimal. Tuân theo kiểu và tên cột đã mô tả.",
+  "mode": "sql_query",
+  "runtimes": [
+    "postgresql",
+    "mysql"
+  ],
+  "tags": [
+    "recursive-cte",
+    "bom",
+    "cost-rollup"
+  ],
+  "difficulty": "hard",
+  "provenance": {
+    "author": "CodeNavi project",
+    "license": "AGPL-3.0-only",
+    "origin": "Original CodeNavi synthetic exercise written for this repository; no third-party problem text or dataset."
+  },
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 5000,
+    "memoryMb": 512,
+    "pids": 128,
+    "outputBytes": 4194304,
+    "compileMs": 10000,
+    "maxSourceBytes": 65536
+  },
+  "samples": [
+    {
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE parts (part_id BIGINT, unit_cost DECIMAL(20,2))",
+            "CREATE TABLE bom_edges (parent_id BIGINT, child_id BIGINT, qty BIGINT)"
+          ],
+          "seed": [
+            "INSERT INTO parts (part_id, unit_cost) VALUES (1, 0.00), (2, 5.00), (3, 2.00)",
+            "INSERT INTO bom_edges (parent_id, child_id, qty) VALUES (1, 2, 2), (2, 3, 3)"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE parts (part_id BIGINT, unit_cost DECIMAL(20,2))",
+            "CREATE TABLE bom_edges (parent_id BIGINT, child_id BIGINT, qty BIGINT)"
+          ],
+          "seed": [
+            "INSERT INTO parts (part_id, unit_cost) VALUES (1, 0.00), (2, 5.00), (3, 2.00)",
+            "INSERT INTO bom_edges (parent_id, child_id, qty) VALUES (1, 2, 2), (2, 3, 3)"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "root_id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "total_cost",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "decimal",
+                "value": "22.00"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "root_id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "total_cost",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "decimal",
+                "value": "22.00"
+              }
+            ]
+          ]
+        }
+      },
+      "explanation": "Bảng kết quả được giữ theo đúng kiểu từng cột. Tập mẫu này công khai."
+    }
+  ],
+  "testcases": [
+    {
+      "id": "sample",
+      "hidden": false,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE parts (part_id BIGINT, unit_cost DECIMAL(20,2))",
+            "CREATE TABLE bom_edges (parent_id BIGINT, child_id BIGINT, qty BIGINT)"
+          ],
+          "seed": [
+            "INSERT INTO parts (part_id, unit_cost) VALUES (1, 0.00), (2, 5.00), (3, 2.00)",
+            "INSERT INTO bom_edges (parent_id, child_id, qty) VALUES (1, 2, 2), (2, 3, 3)"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE parts (part_id BIGINT, unit_cost DECIMAL(20,2))",
+            "CREATE TABLE bom_edges (parent_id BIGINT, child_id BIGINT, qty BIGINT)"
+          ],
+          "seed": [
+            "INSERT INTO parts (part_id, unit_cost) VALUES (1, 0.00), (2, 5.00), (3, 2.00)",
+            "INSERT INTO bom_edges (parent_id, child_id, qty) VALUES (1, 2, 2), (2, 3, 3)"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "root_id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "total_cost",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "decimal",
+                "value": "22.00"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "root_id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "total_cost",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "decimal",
+                "value": "22.00"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "edge-1",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE parts (part_id BIGINT, unit_cost DECIMAL(20,2))",
+            "CREATE TABLE bom_edges (parent_id BIGINT, child_id BIGINT, qty BIGINT)"
+          ],
+          "seed": [
+            "INSERT INTO parts (part_id, unit_cost) VALUES (1, 10.00), (2, 3.50), (3, 1.00), (4, 2.00)",
+            "INSERT INTO bom_edges (parent_id, child_id, qty) VALUES (1, 2, 1), (1, 3, 4), (2, 3, 2)"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE parts (part_id BIGINT, unit_cost DECIMAL(20,2))",
+            "CREATE TABLE bom_edges (parent_id BIGINT, child_id BIGINT, qty BIGINT)"
+          ],
+          "seed": [
+            "INSERT INTO parts (part_id, unit_cost) VALUES (1, 10.00), (2, 3.50), (3, 1.00), (4, 2.00)",
+            "INSERT INTO bom_edges (parent_id, child_id, qty) VALUES (1, 2, 1), (1, 3, 4), (2, 3, 2)"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "root_id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "total_cost",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "decimal",
+                "value": "19.50"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "root_id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "total_cost",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "decimal",
+                "value": "19.50"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "edge-2",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE parts (part_id BIGINT, unit_cost DECIMAL(20,2))",
+            "CREATE TABLE bom_edges (parent_id BIGINT, child_id BIGINT, qty BIGINT)"
+          ],
+          "seed": [
+            "INSERT INTO parts (part_id, unit_cost) VALUES (1, 7.50)"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE parts (part_id BIGINT, unit_cost DECIMAL(20,2))",
+            "CREATE TABLE bom_edges (parent_id BIGINT, child_id BIGINT, qty BIGINT)"
+          ],
+          "seed": [
+            "INSERT INTO parts (part_id, unit_cost) VALUES (1, 7.50)"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "root_id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "total_cost",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "decimal",
+                "value": "7.50"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "root_id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "total_cost",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "decimal",
+                "value": "7.50"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "edge-3",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE parts (part_id BIGINT, unit_cost DECIMAL(20,2))",
+            "CREATE TABLE bom_edges (parent_id BIGINT, child_id BIGINT, qty BIGINT)"
+          ],
+          "seed": [
+            "INSERT INTO parts (part_id, unit_cost) VALUES (1, 0.00), (2, 1.00), (3, 2.00), (4, 5.00)",
+            "INSERT INTO bom_edges (parent_id, child_id, qty) VALUES (1, 2, 2), (2, 3, 2), (3, 4, 2)"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE parts (part_id BIGINT, unit_cost DECIMAL(20,2))",
+            "CREATE TABLE bom_edges (parent_id BIGINT, child_id BIGINT, qty BIGINT)"
+          ],
+          "seed": [
+            "INSERT INTO parts (part_id, unit_cost) VALUES (1, 0.00), (2, 1.00), (3, 2.00), (4, 5.00)",
+            "INSERT INTO bom_edges (parent_id, child_id, qty) VALUES (1, 2, 2), (2, 3, 2), (3, 4, 2)"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "root_id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "total_cost",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "decimal",
+                "value": "50.00"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "root_id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "total_cost",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "decimal",
+                "value": "50.00"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "edge-4",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE parts (part_id BIGINT, unit_cost DECIMAL(20,2))",
+            "CREATE TABLE bom_edges (parent_id BIGINT, child_id BIGINT, qty BIGINT)"
+          ],
+          "seed": []
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE parts (part_id BIGINT, unit_cost DECIMAL(20,2))",
+            "CREATE TABLE bom_edges (parent_id BIGINT, child_id BIGINT, qty BIGINT)"
+          ],
+          "seed": []
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "root_id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "total_cost",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": []
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "root_id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "total_cost",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": []
+        }
+      }
+    }
+  ],
+  "starterCode": {
+    "postgresql": "-- Viết một truy vấn SELECT chỉ đọc.\nSELECT 1;",
+    "mysql": "-- Viết một truy vấn SELECT chỉ đọc.\nSELECT 1;"
+  },
+  "referenceSolutions": {
+    "postgresql": "WITH RECURSIVE tree AS (SELECT part_id, CAST(1 AS DECIMAL(20,0)) AS mult, 0 AS depth FROM parts WHERE part_id = 1 UNION ALL SELECT e.child_id, CAST(t.mult * e.qty AS DECIMAL(20,0)), t.depth + 1 FROM tree t JOIN bom_edges e ON e.parent_id = t.part_id WHERE t.depth < 5) SELECT p_root.part_id AS root_id, CAST(SUM(t.mult * p.unit_cost) AS DECIMAL(20,2)) AS total_cost FROM parts p_root JOIN tree t ON 1 = 1 JOIN parts p ON p.part_id = t.part_id WHERE p_root.part_id = 1 GROUP BY p_root.part_id",
+    "mysql": "WITH RECURSIVE tree AS (SELECT part_id, CAST(1 AS DECIMAL(20,0)) AS mult, 0 AS depth FROM parts WHERE part_id = 1 UNION ALL SELECT e.child_id, CAST(t.mult * e.qty AS DECIMAL(20,0)), t.depth + 1 FROM tree t JOIN bom_edges e ON e.parent_id = t.part_id WHERE t.depth < 5) SELECT p_root.part_id AS root_id, CAST(SUM(t.mult * p.unit_cost) AS DECIMAL(20,2)) AS total_cost FROM parts p_root JOIN tree t ON 1 = 1 JOIN parts p ON p.part_id = t.part_id WHERE p_root.part_id = 1 GROUP BY p_root.part_id"
+  },
+  "mutantSolutions": {
+    "postgresql": [
+      "WITH RECURSIVE tree AS (SELECT part_id, CAST(1 AS DECIMAL(20,0)) AS mult, 0 AS depth FROM parts WHERE part_id = 1 UNION SELECT e.child_id, CAST(t.mult * e.qty AS DECIMAL(20,0)), t.depth + 1 FROM tree t JOIN bom_edges e ON e.parent_id = t.part_id WHERE t.depth < 5) SELECT p_root.part_id AS root_id, CAST(SUM(t.mult * p.unit_cost) AS DECIMAL(20,2)) AS total_cost FROM parts p_root JOIN tree t ON 1 = 1 JOIN parts p ON p.part_id = t.part_id WHERE p_root.part_id = 1 GROUP BY p_root.part_id"
+    ],
+    "mysql": [
+      "WITH RECURSIVE tree AS (SELECT part_id, CAST(1 AS DECIMAL(20,0)) AS mult, 0 AS depth FROM parts WHERE part_id = 1 UNION SELECT e.child_id, CAST(t.mult * e.qty AS DECIMAL(20,0)), t.depth + 1 FROM tree t JOIN bom_edges e ON e.parent_id = t.part_id WHERE t.depth < 5) SELECT p_root.part_id AS root_id, CAST(SUM(t.mult * p.unit_cost) AS DECIMAL(20,2)) AS total_cost FROM parts p_root JOIN tree t ON 1 = 1 JOIN parts p ON p.part_id = t.part_id WHERE p_root.part_id = 1 GROUP BY p_root.part_id"
+    ]
+  },
+  "sql": {
+    "publicSchema": "CREATE TABLE parts (part_id BIGINT, unit_cost DECIMAL(20,2))\nCREATE TABLE bom_edges (parent_id BIGINT, child_id BIGINT, qty BIGINT)",
+    "dialects": {
+      "postgresql": {
+        "dialect": "postgresql",
+        "tables": [
+          "parts",
+          "bom_edges"
+        ],
+        "columns": [
+          {
+            "name": "root_id",
+            "type": "integer",
+            "nullable": true
+          },
+          {
+            "name": "total_cost",
+            "type": "decimal",
+            "nullable": true
+          }
+        ],
+        "comparison": {
+          "mode": "bag"
+        },
+        "limits": {
+          "max_bytes": 4194304
+        }
+      },
+      "mysql": {
+        "dialect": "mysql",
+        "tables": [
+          "parts",
+          "bom_edges"
+        ],
+        "columns": [
+          {
+            "name": "root_id",
+            "type": "integer",
+            "nullable": true
+          },
+          {
+            "name": "total_cost",
+            "type": "decimal",
+            "nullable": true
+          }
+        ],
+        "comparison": {
+          "mode": "bag"
+        },
+        "limits": {
+          "max_bytes": 4194304
+        }
+      }
+    }
+  }
+}

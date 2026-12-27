@@ -1,0 +1,556 @@
+{
+  "contractVersion": 1,
+  "title": "Đếm số phiên truy cập (30 phút không hoạt động)",
+  "statement": {
+    "vi": "Mỗi phiên mới bắt đầu tại lượt click đầu tiên của user hoặc khi khoảng nghỉ so với lượt trước lớn hơn nghiêm ngặt 30 phút (1800 giây). Đúng 30 phút vẫn thuộc cùng một phiên. Trả user_id và session_count.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng.",
+    "en": "A new session starts at a user’s first click or whenever the gap from the prior click is strictly greater than 30 minutes (1800 seconds). Exactly 30 minutes remains in the same session. Return user_id and session_count.\n\nSample data is synthetic. Preserve NULLs, decimal precision, and duplicate rows exactly. Row order does not matter."
+  },
+  "constraints": "Một truy vấn chỉ đọc; tối đa 65.536 byte mã SQL, 10.000 dòng kết quả và 4 MiB output. Giá trị integer có thể vượt 2^53; giữ độ chính xác decimal. Tuân theo kiểu và tên cột đã mô tả.",
+  "mode": "sql_query",
+  "runtimes": [
+    "postgresql",
+    "mysql"
+  ],
+  "tags": [
+    "sessionization",
+    "lag",
+    "timestamps"
+  ],
+  "difficulty": "hard",
+  "provenance": {
+    "author": "CodeNavi project",
+    "license": "AGPL-3.0-only",
+    "origin": "Original CodeNavi synthetic exercise written for this repository; no third-party problem text or dataset."
+  },
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 5000,
+    "memoryMb": 512,
+    "pids": 128,
+    "outputBytes": 4194304,
+    "compileMs": 10000,
+    "maxSourceBytes": 65536
+  },
+  "samples": [
+    {
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE clicks (user_id BIGINT, event_at TIMESTAMP)"
+          ],
+          "seed": [
+            "INSERT INTO clicks (user_id, event_at) VALUES (1, '2026-06-01 10:00:00'), (1, '2026-06-01 10:20:00'), (1, '2026-06-01 10:55:00')"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE clicks (user_id BIGINT, event_at TIMESTAMP)"
+          ],
+          "seed": [
+            "INSERT INTO clicks (user_id, event_at) VALUES (1, '2026-06-01 10:00:00'), (1, '2026-06-01 10:20:00'), (1, '2026-06-01 10:55:00')"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "user_id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "session_count",
+              "type": "integer",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "integer",
+                "value": "2"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "user_id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "session_count",
+              "type": "integer",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "integer",
+                "value": "2"
+              }
+            ]
+          ]
+        }
+      },
+      "explanation": "Bảng kết quả được giữ theo đúng kiểu từng cột. Tập mẫu này công khai."
+    }
+  ],
+  "testcases": [
+    {
+      "id": "sample",
+      "hidden": false,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE clicks (user_id BIGINT, event_at TIMESTAMP)"
+          ],
+          "seed": [
+            "INSERT INTO clicks (user_id, event_at) VALUES (1, '2026-06-01 10:00:00'), (1, '2026-06-01 10:20:00'), (1, '2026-06-01 10:55:00')"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE clicks (user_id BIGINT, event_at TIMESTAMP)"
+          ],
+          "seed": [
+            "INSERT INTO clicks (user_id, event_at) VALUES (1, '2026-06-01 10:00:00'), (1, '2026-06-01 10:20:00'), (1, '2026-06-01 10:55:00')"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "user_id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "session_count",
+              "type": "integer",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "integer",
+                "value": "2"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "user_id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "session_count",
+              "type": "integer",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "integer",
+                "value": "2"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "edge-1",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE clicks (user_id BIGINT, event_at TIMESTAMP)"
+          ],
+          "seed": [
+            "INSERT INTO clicks (user_id, event_at) VALUES (1, '2026-06-01 09:00:00'), (1, '2026-06-01 09:30:00'), (1, '2026-06-01 10:00:01')"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE clicks (user_id BIGINT, event_at TIMESTAMP)"
+          ],
+          "seed": [
+            "INSERT INTO clicks (user_id, event_at) VALUES (1, '2026-06-01 09:00:00'), (1, '2026-06-01 09:30:00'), (1, '2026-06-01 10:00:01')"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "user_id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "session_count",
+              "type": "integer",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "integer",
+                "value": "2"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "user_id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "session_count",
+              "type": "integer",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "integer",
+                "value": "2"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "edge-2",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE clicks (user_id BIGINT, event_at TIMESTAMP)"
+          ],
+          "seed": []
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE clicks (user_id BIGINT, event_at TIMESTAMP)"
+          ],
+          "seed": []
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "user_id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "session_count",
+              "type": "integer",
+              "nullable": true
+            }
+          ],
+          "rows": []
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "user_id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "session_count",
+              "type": "integer",
+              "nullable": true
+            }
+          ],
+          "rows": []
+        }
+      }
+    },
+    {
+      "id": "edge-3",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE clicks (user_id BIGINT, event_at TIMESTAMP)"
+          ],
+          "seed": [
+            "INSERT INTO clicks (user_id, event_at) VALUES (2, '2026-06-01 12:00:00'), (3, '2026-06-01 12:00:00'), (2, '2026-06-01 14:00:00')"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE clicks (user_id BIGINT, event_at TIMESTAMP)"
+          ],
+          "seed": [
+            "INSERT INTO clicks (user_id, event_at) VALUES (2, '2026-06-01 12:00:00'), (3, '2026-06-01 12:00:00'), (2, '2026-06-01 14:00:00')"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "user_id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "session_count",
+              "type": "integer",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "2"
+              },
+              {
+                "type": "integer",
+                "value": "2"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "3"
+              },
+              {
+                "type": "integer",
+                "value": "1"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "user_id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "session_count",
+              "type": "integer",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "2"
+              },
+              {
+                "type": "integer",
+                "value": "2"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "3"
+              },
+              {
+                "type": "integer",
+                "value": "1"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "edge-4",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE clicks (user_id BIGINT, event_at TIMESTAMP)"
+          ],
+          "seed": [
+            "INSERT INTO clicks (user_id, event_at) VALUES (7, '2026-06-01 00:00:00'), (7, '2026-06-01 00:10:00'), (7, '2026-06-01 00:40:00'), (7, '2026-06-01 01:10:01')"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE clicks (user_id BIGINT, event_at TIMESTAMP)"
+          ],
+          "seed": [
+            "INSERT INTO clicks (user_id, event_at) VALUES (7, '2026-06-01 00:00:00'), (7, '2026-06-01 00:10:00'), (7, '2026-06-01 00:40:00'), (7, '2026-06-01 01:10:01')"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "user_id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "session_count",
+              "type": "integer",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "7"
+              },
+              {
+                "type": "integer",
+                "value": "2"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "user_id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "session_count",
+              "type": "integer",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "7"
+              },
+              {
+                "type": "integer",
+                "value": "2"
+              }
+            ]
+          ]
+        }
+      }
+    }
+  ],
+  "starterCode": {
+    "postgresql": "-- Viết một truy vấn SELECT chỉ đọc.\nSELECT 1;",
+    "mysql": "-- Viết một truy vấn SELECT chỉ đọc.\nSELECT 1;"
+  },
+  "referenceSolutions": {
+    "postgresql": "WITH lagged AS (SELECT user_id, event_at, LAG(event_at) OVER (PARTITION BY user_id ORDER BY event_at) AS prev_at FROM clicks) SELECT user_id, SUM(CASE WHEN prev_at IS NULL OR EXTRACT(EPOCH FROM (event_at - prev_at)) > 1800 THEN 1 ELSE 0 END) AS session_count FROM lagged GROUP BY user_id",
+    "mysql": "WITH lagged AS (SELECT user_id, event_at, LAG(event_at) OVER (PARTITION BY user_id ORDER BY event_at) AS prev_at FROM clicks) SELECT user_id, SUM(CASE WHEN prev_at IS NULL OR event_at > DATE_ADD(prev_at, INTERVAL 30 MINUTE) THEN 1 ELSE 0 END) AS session_count FROM lagged GROUP BY user_id"
+  },
+  "mutantSolutions": {
+    "postgresql": [
+      "WITH lagged AS (SELECT user_id, event_at, LAG(event_at) OVER (PARTITION BY user_id ORDER BY event_at) AS prev_at FROM clicks) SELECT user_id, SUM(CASE WHEN prev_at IS NULL OR EXTRACT(EPOCH FROM (event_at - prev_at)) >= 1800 THEN 1 ELSE 0 END) AS session_count FROM lagged GROUP BY user_id"
+    ],
+    "mysql": [
+      "WITH lagged AS (SELECT user_id, event_at, LAG(event_at) OVER (PARTITION BY user_id ORDER BY event_at) AS prev_at FROM clicks) SELECT user_id, SUM(CASE WHEN prev_at IS NULL OR event_at >= DATE_ADD(prev_at, INTERVAL 30 MINUTE) THEN 1 ELSE 0 END) AS session_count FROM lagged GROUP BY user_id"
+    ]
+  },
+  "sql": {
+    "publicSchema": "CREATE TABLE clicks (user_id BIGINT, event_at TIMESTAMP)",
+    "dialects": {
+      "postgresql": {
+        "dialect": "postgresql",
+        "tables": [
+          "clicks"
+        ],
+        "columns": [
+          {
+            "name": "user_id",
+            "type": "integer",
+            "nullable": true
+          },
+          {
+            "name": "session_count",
+            "type": "integer",
+            "nullable": true
+          }
+        ],
+        "comparison": {
+          "mode": "bag"
+        },
+        "limits": {
+          "max_bytes": 4194304
+        }
+      },
+      "mysql": {
+        "dialect": "mysql",
+        "tables": [
+          "clicks"
+        ],
+        "columns": [
+          {
+            "name": "user_id",
+            "type": "integer",
+            "nullable": true
+          },
+          {
+            "name": "session_count",
+            "type": "integer",
+            "nullable": true
+          }
+        ],
+        "comparison": {
+          "mode": "bag"
+        },
+        "limits": {
+          "max_bytes": 4194304
+        }
+      }
+    }
+  }
+}

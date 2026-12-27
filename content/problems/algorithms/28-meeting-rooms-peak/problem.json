@@ -1,0 +1,218 @@
+{
+  "contractVersion": 1,
+  "title": "Số phòng họp tối thiểu (Sweep Line)",
+  "statement": {
+    "vi": "Cho danh sách cuộc họp nửa mở [start, end) với start < end. Nếu một cuộc họp kết thúc tại thời điểm t và cuộc họp khác bắt đầu tại đúng t thì có thể dùng chung phòng. Tìm số phòng họp tối thiểu cần thiết.\n\n**Giới hạn:** 0 ≤ n ≤ 50000; −10⁹ ≤ start < end ≤ 10⁹.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format.",
+    "en": "Given half-open meetings [start, end) with start < end, a meeting ending at time t can share a room with one starting at exactly t. Find the minimum number of rooms required.\n\n**Constraints:** 0 ≤ n ≤ 50000; −10⁹ ≤ start < end ≤ 10⁹.\n\n## Protocol\nUse the language-specific signature and starter code. int64 values are encoded in JSON as {\"$int64\":\"decimal\"}; use BigInt in JavaScript. Linked lists use ListNode.val/next; binary trees use TreeNode.val/left/right. Samples are shown in wire format."
+  },
+  "mode": "function",
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "difficulty": "medium",
+  "tags": [
+    "sorting",
+    "sweep-line",
+    "intervals"
+  ],
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 6000,
+    "memoryMb": 512,
+    "pids": 64,
+    "outputBytes": 1048576,
+    "compileMs": 20000,
+    "maxSourceBytes": 262144
+  },
+  "algorithm": {
+    "version": 1,
+    "mode": "function",
+    "invocation": {
+      "kind": "method",
+      "className": "Solution",
+      "methodName": "minRooms"
+    },
+    "parameters": [
+      {
+        "name": "intervals",
+        "type": {
+          "kind": "array",
+          "items": {
+            "kind": "array",
+            "items": "int32"
+          }
+        }
+      }
+    ],
+    "returns": "int32",
+    "comparison": {
+      "kind": "exact"
+    }
+  },
+  "samples": [
+    {
+      "input": [
+        [
+          [
+            0,
+            30
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            15,
+            20
+          ]
+        ]
+      ],
+      "expected": 2
+    }
+  ],
+  "testcases": [
+    {
+      "id": "case-01",
+      "input": [
+        [
+          [
+            0,
+            30
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            15,
+            20
+          ]
+        ]
+      ],
+      "expected": 2,
+      "hidden": false
+    },
+    {
+      "id": "case-02",
+      "input": [
+        [
+          [
+            0,
+            10
+          ],
+          [
+            10,
+            20
+          ],
+          [
+            20,
+            30
+          ]
+        ]
+      ],
+      "expected": 1,
+      "hidden": true
+    },
+    {
+      "id": "case-03",
+      "input": [
+        []
+      ],
+      "expected": 0,
+      "hidden": true
+    },
+    {
+      "id": "case-04",
+      "input": [
+        [
+          [
+            5,
+            10
+          ]
+        ]
+      ],
+      "expected": 1,
+      "hidden": true
+    },
+    {
+      "id": "case-05",
+      "input": [
+        [
+          [
+            1,
+            5
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            1,
+            5
+          ]
+        ]
+      ],
+      "expected": 3,
+      "hidden": true
+    },
+    {
+      "id": "case-06",
+      "input": [
+        [
+          [
+            -10,
+            -2
+          ],
+          [
+            -5,
+            0
+          ],
+          [
+            -2,
+            4
+          ]
+        ]
+      ],
+      "expected": 2,
+      "hidden": true
+    }
+  ],
+  "starterCode": {
+    "python": "class Solution:\n    def minRooms(self, intervals):\n        raise NotImplementedError(\"Implement the required method\")\n",
+    "javascript": "class Solution {\n  minRooms(intervals) {\nthrow new Error(\"Implement the required method\");\n  }\n}\nmodule.exports = { Solution };\n",
+    "cpp": "using namespace std;\nclass Solution { public:\nint minRooms(vector<vector<int>>& intervals) {\nthrow logic_error(\"Implement the required method\");\n}\n};\n",
+    "java": "import java.util.*;\nclass Solution {\npublic int minRooms(List<List<Integer>> intervals) {\nthrow new UnsupportedOperationException(\"Implement the required method\");\n}\n}\n"
+  },
+  "referenceSolutions": {
+    "python": "class Solution:\n    def minRooms(self, intervals):\n        events = []\n        for s, e in intervals:\n            events.append((s, 1))\n            events.append((e, -1))\n        events.sort()\n        cur = best = 0\n        for _, d in events:\n            cur += d\n            if cur > best:\n                best = cur\n        return best\n",
+    "javascript": "class Solution {\n  minRooms(intervals) {\nconst events = [];\nfor (const [s, e] of intervals) { events.push([s, 1], [e, -1]); }\nevents.sort((a, b) => a[0] - b[0] || a[1] - b[1]);\nlet cur = 0, best = 0;\nfor (const [, d] of events) { cur += d; if (cur > best) best = cur; }\nreturn best;\n  }\n}\nmodule.exports = { Solution };\n",
+    "cpp": "using namespace std;\nclass Solution { public:\nint minRooms(vector<vector<int>>& intervals) {\nvector<pair<int,int>> ev;\nev.reserve(intervals.size() * 2);\nfor (auto& iv : intervals) { ev.push_back({iv[0], 1}); ev.push_back({iv[1], -1}); }\nsort(ev.begin(), ev.end());\nint cur = 0, best = 0;\nfor (auto& [t, d] : ev) { cur += d; best = max(best, cur); }\nreturn best;\n}\n};\n",
+    "java": "import java.util.*;\nclass Solution {\npublic int minRooms(List<List<Integer>> intervals) {\nList<int[]> ev = new ArrayList<>(intervals.size() * 2);\nfor (List<Integer> iv : intervals) { ev.add(new int[]{iv.get(0), 1}); ev.add(new int[]{iv.get(1), -1}); }\nev.sort((a, b) -> a[0] != b[0] ? Integer.compare(a[0], b[0]) : Integer.compare(a[1], b[1]));\nint cur = 0, best = 0;\nfor (int[] e : ev) { cur += e[1]; if (cur > best) best = cur; }\nreturn best;\n}\n}\n"
+  },
+  "mutantSolutions": {
+    "cpp": [
+      "using namespace std;\nclass Solution { public:\nint minRooms(vector<vector<int>>& intervals) {\nreturn 0;\n}\n};\n"
+    ],
+    "python": [
+      "class Solution:\n    def minRooms(self, intervals):\n        return 0\n"
+    ],
+    "java": [
+      "import java.util.*;\nclass Solution {\npublic int minRooms(List<List<Integer>> intervals) {\nreturn 0;\n}\n}\n"
+    ],
+    "javascript": [
+      "class Solution {\n  minRooms(intervals) {\nreturn 0;\n  }\n}\nmodule.exports = { Solution };\n"
+    ]
+  },
+  "editorial": {
+    "vi": "Sweep-line với sự kiện (start, +1) và (end, -1). Khi trùng thời điểm, xử lý -1 trước +1 để tái sử dụng phòng ngay lập tức. Độ phức tạp O(n log n), bộ nhớ O(n).",
+    "en": "Sweep-line events (start, +1) and (end, −1). On ties, process −1 before +1 so rooms are reused immediately. Time O(n log n), space O(n)."
+  },
+  "provenance": {
+    "author": "CodeNavi project",
+    "license": "CC0-1.0",
+    "origin": "Original exercise, synthetic fixtures and reference code authored for CodeNavi; not copied from a contest bank."
+  }
+}

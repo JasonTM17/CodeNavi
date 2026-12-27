@@ -2,7 +2,8 @@
   "contractVersion": 1,
   "title": "Tỷ lệ hoàn tất theo nhóm",
   "statement": {
-    "vi": "Trả id và completion_percent của mọi teams. Phần trăm bằng số task done chia toàn bộ task của nhóm nhân 100, làm tròn hai số thập phân. Task có status NULL vẫn ở mẫu số; nhóm không có task có tỷ lệ 0.00.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng."
+    "vi": "Trả id và completion_percent của mọi teams. Phần trăm bằng số task done chia toàn bộ task của nhóm nhân 100, làm tròn hai số thập phân. Task có status NULL vẫn ở mẫu số; nhóm không có task có tỷ lệ 0.00.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng.",
+    "en": "Return id and completion_percent for every team in teams. Percentage equals done tasks divided by total tasks × 100, rounded to 2 decimal places. Tasks with NULL status stay in the denominator; teams with no tasks get 0.00.\n\nSample data is synthetic. Preserve NULLs, decimal precision, and duplicate rows exactly. Row order does not matter."
   },
   "constraints": "Một truy vấn chỉ đọc; tối đa 65.536 byte mã SQL, 10.000 dòng kết quả và 4 MiB output. Giá trị integer có thể vượt 2^53; giữ độ chính xác decimal. Tuân theo kiểu và tên cột đã mô tả.",
   "mode": "sql_query",

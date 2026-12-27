@@ -18,7 +18,7 @@ PROBLEM_IDS = existing_problem_ids()
 
 
 def next_problem_id():
-    used = []
+    used = list(PROBLEM_IDS.values())
     for catalog_path in (ROOT.parent).glob('*/catalog.json'):
         try:
             entries = json.loads(catalog_path.read_text(encoding='utf-8')).get('problems', [])
@@ -96,8 +96,8 @@ stdio_starters={
 'java':'import java.util.*;\npublic class Main { public static void main(String[] args){ Scanner in=new Scanner(System.in); /* Implement here. */ } }\n'}
 stdio_mutants={'python':'print(0)\n','javascript':'console.log(0);\n','cpp':'#include <iostream>\nint main(){std::cout<<0<<"\\n";}\n','java':'public class Main {public static void main(String[] x){System.out.println(0);}}\n'}
 
-def stdio(slug,title,statement,editorial,tags,cases,refs):
-    save(slug,title,{'version':1,'mode':'stdin_stdout','comparison':{'kind':'tokens'}},statement,editorial,tags,cases,refs,stdio_starters,stdio_mutants)
+def stdio(slug,title,statement,editorial,tags,cases,refs,difficulty='medium'):
+    save(slug,title,{'version':1,'mode':'stdin_stdout','comparison':{'kind':'tokens'}},statement,editorial,tags,cases,refs,stdio_starters,stdio_mutants,difficulty)
 
 stdio('01-warehouse-totals','Tổng kiện hàng tại các kho','Cho n số nguyên mô tả chênh lệch kiện hàng của n kho. Tính tổng có dấu.\n\n**Input:** dòng đầu n; tiếp theo n số nguyên. **Output:** một số nguyên là tổng.\n\n**Giới hạn:** 0 ≤ n ≤ 100000; |aᵢ| ≤ 10¹²; tổng nằm trong int64. JavaScript cần BigInt.', 'Cộng dồn bằng số nguyên 64 bit. Độ phức tạp O(n), bộ nhớ phụ O(1). Mutant luôn trả 0 bị loại bởi tổng dương, âm và tổng vượt 2^53.', ['array','int64','stdin'], [('4\n7 -3 0 9\n','13\n'),('0\n','0\n'),('3\n-7 -4 -1\n','-12\n'),('10\n'+' '.join(['1000000000000']*10)+'\n','10000000000000\n'),('9009\n'+' '.join(['1000000000000']*9008+['1'])+'\n','9008000000000001\n')], {
 'python':'import sys\na=list(map(int,sys.stdin.buffer.read().split()));print(sum(a[1:1+a[0]]))\n',
@@ -196,7 +196,7 @@ function('16-level-order','Duyệt cây theo tầng','levelOrder',[P('root',T('i
 'java':'List<List<Integer>>out=new ArrayList<>();if(root==null)return out;ArrayDeque<TreeNode<Integer>>q=new ArrayDeque<>();q.add(root);while(!q.isEmpty()){int n=q.size();List<Integer>row=new ArrayList<>();while(n-->0){TreeNode<Integer>x=q.remove();row.add(x.val);if(x.left!=null)q.add(x.left);if(x.right!=null)q.add(x.right);}out.add(row);}return out;'})
 
 def seq(names,args):return {'operations':names,'arguments':args}
-def class_problem(slug,title,name,ctor,methods,statement,editorial,tags,cases,refs,mutants):
+def class_problem(slug,title,name,ctor,methods,statement,editorial,tags,cases,refs,mutants,difficulty='medium'):
     spec={'version':1,'mode':'class_sequence','className':name,'constructorParameters':ctor,'methods':[{'name':n,'parameters':p,'returns':r} for n,p,r in methods],'comparison':{'kind':'exact'}}
     py='class '+name+':\n    def __init__(self'+''.join(', '+p['name'] for p in ctor)+'):\n        pass\n'
     js='class '+name+' {\n constructor('+','.join(p['name'] for p in ctor)+') {}\n'
@@ -208,7 +208,7 @@ def class_problem(slug,title,name,ctor,methods,statement,editorial,tags,cases,re
         cpp+=cpp_type(result)+' '+method+'('+','.join(cpp_type(p['type'])+' '+p['name'] for p in params)+'){throw logic_error("Implement method");}\n'
         java+='public '+java_type(result)+' '+method+'('+','.join(java_type(p['type'])+' '+p['name'] for p in params)+'){throw new UnsupportedOperationException("Implement method");}\n'
     starters={'python':py,'javascript':js+'}\nmodule.exports={'+name+'};\n','cpp':cpp+'};\n','java':java+'}\n'}
-    save(slug,title,spec,statement,editorial,tags,cases,refs,starters,mutants)
+    save(slug,title,spec,statement,editorial,tags,cases,refs,starters,mutants,difficulty)
 
 nullable={'kind':'nullable','value':'int32'}
 lru_refs={
@@ -254,6 +254,10 @@ trie_mutants={
 'cpp':trie_refs['cpp'].replace('auto it=words.lower_bound(prefix);return it!=words.end()&&it->compare(0,prefix.size(),prefix)==0;','return words.count(prefix)>0;'),
 'java':trie_refs['java'].replace('for(String w:words)if(w.startsWith(prefix))return true;return false;','return words.contains(prefix);')}
 class_problem('20-prefix-directory','Danh bạ tiền tố','PrefixDirectory',[],[('insert',[P('word','string')],'void'),('search',[P('word','string')],'boolean'),('startsWith',[P('prefix','string')],'boolean')],'insert(word) thêm từ, thêm trùng không tạo bản sao. search(word) kiểm tra từ chính xác. startsWith(prefix) kiểm tra có ít nhất một từ bắt đầu bằng prefix. Chuỗi rỗng được phép: prefix rỗng trả true khi danh bạ có ít nhất một từ. Chỉ dùng a–z.\n\n**Giới hạn:** ≤ 2000 thao tác; mỗi chuỗi dài ≤ 100.','Có thể dùng trie cho thời gian theo độ dài chuỗi. Reference dùng tập hợp để minh họa rõ semantics trong giới hạn nhỏ; C++ dùng lower_bound. Mutant nhầm tìm tiền tố với tìm từ đầy đủ bị loại.', ['class','string','prefix','hash-map'], [(seq(['PrefixDirectory','insert','search','startsWith','insert','search'],[[],['route'],['rou'],['rou'],['rou'],['rou']]),[None,None,False,True,None,True]),(seq(['PrefixDirectory','startsWith','insert','search','startsWith'],[[],[''],[''],[''],['']]),[None,False,None,True,True]),(seq(['PrefixDirectory','insert','insert','search','startsWith'],[[],['ab'],['ab'],['ab'],['z']]),[None,None,None,True,False])],trie_refs,trie_mutants)
+
+from advanced_pack import register_advanced_problems
+
+register_advanced_problems(A=A, T=T, I64=I64, P=P, function=function, stdio=stdio, class_problem=class_problem)
 
 (ROOT/'catalog.json').write_text(json.dumps({'contractVersion':1,'count':len(CATALOG),'problems':CATALOG},ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 print(f'Generated {len(CATALOG)} original draft algorithm packages')

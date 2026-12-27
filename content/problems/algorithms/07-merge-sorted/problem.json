@@ -2,7 +2,8 @@
   "contractVersion": 1,
   "title": "Gộp hai dãy đã sắp",
   "statement": {
-    "vi": "Gộp hai dãy không giảm thành một dãy không giảm, giữ đầy đủ số lần xuất hiện của mỗi giá trị. Không cần sửa hai dãy đầu vào.\n\n**Giới hạn:** tổng độ dài ≤ 20000; giá trị thuộc int32.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format."
+    "vi": "Gộp hai dãy không giảm thành một dãy không giảm, giữ đầy đủ số lần xuất hiện của mỗi giá trị. Không cần sửa hai dãy đầu vào.\n\n**Giới hạn:** tổng độ dài ≤ 20000; giá trị thuộc int32.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format.",
+    "en": "Merge two non-decreasing arrays into one non-decreasing array, preserving all duplicate occurrences. Do not mutate the input arrays.\n\n**Constraints:** total length ≤ 20000; values fit in int32.\n\n## Protocol\nUse the language-specific signature and starter code. int64 values are encoded in JSON as {\"$int64\":\"decimal\"}; use BigInt in JavaScript. Linked lists use ListNode.val/next; binary trees use TreeNode.val/left/right. Samples are shown in wire format."
   },
   "mode": "function",
   "runtimes": [
@@ -176,7 +177,8 @@
     ]
   },
   "editorial": {
-    "vi": "Hai con trỏ chọn phần tử nhỏ hơn ở đầu mỗi dãy; thêm phần còn lại. O(n+m). Ca một dãy rỗng và số trùng phát hiện mất phần tử."
+    "vi": "Hai con trỏ chọn phần tử nhỏ hơn ở đầu mỗi dãy; thêm phần còn lại. O(n+m). Ca một dãy rỗng và số trùng phát hiện mất phần tử.",
+    "en": "Use two pointers picking the smaller front element, then append remaining elements. Time O(n+m). Empty arrays and duplicates catch dropped values."
   },
   "provenance": {
     "author": "CodeNavi project",

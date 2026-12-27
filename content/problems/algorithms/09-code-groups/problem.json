@@ -2,7 +2,8 @@
   "contractVersion": 1,
   "title": "Nhóm mã cùng thành phần",
   "statement": {
-    "vi": "Hai mã cùng nhóm nếu có cùng số lượng từng ký tự. Mã chỉ gồm a–z, có thể rỗng. Sắp xếp từng nhóm từ điển; sau đó sắp các nhóm theo mã đầu tiên. Giữ mã trùng.\n\n**Giới hạn:** ≤ 2000 mã; mỗi mã ≤ 50 ký tự.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format."
+    "vi": "Hai mã cùng nhóm nếu có cùng số lượng từng ký tự. Mã chỉ gồm a–z, có thể rỗng. Sắp xếp từng nhóm từ điển; sau đó sắp các nhóm theo mã đầu tiên. Giữ mã trùng.\n\n**Giới hạn:** ≤ 2000 mã; mỗi mã ≤ 50 ký tự.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format.",
+    "en": "Two codes belong to the same group if they have identical character counts. Codes contain lowercase a–z and may be empty. Sort each group lexicographically, then sort groups by their first code. Preserve duplicates.\n\n**Constraints:** ≤ 2000 codes; each ≤ 50 characters.\n\n## Protocol\nUse the language-specific signature and starter code. int64 values are encoded in JSON as {\"$int64\":\"decimal\"}; use BigInt in JavaScript. Linked lists use ListNode.val/next; binary trees use TreeNode.val/left/right. Samples are shown in wire format."
   },
   "mode": "function",
   "runtimes": [
@@ -183,7 +184,8 @@
     ]
   },
   "editorial": {
-    "vi": "Dùng chuỗi ký tự đã sắp làm khóa hash. Sắp từng nhóm rồi sắp kết quả. Tổng thời gian O(Σ |s| log |s| + n log n)."
+    "vi": "Dùng chuỗi ký tự đã sắp làm khóa hash. Sắp từng nhóm rồi sắp kết quả. Tổng thời gian O(Σ |s| log |s| + n log n).",
+    "en": "Use the sorted character string as the hash key. Sort each group, then sort groups. Time O(Σ |s| log |s| + n log n)."
   },
   "provenance": {
     "author": "CodeNavi project",

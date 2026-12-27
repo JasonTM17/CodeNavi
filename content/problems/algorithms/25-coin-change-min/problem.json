@@ -1,0 +1,185 @@
+{
+  "contractVersion": 1,
+  "title": "Số đồng xu ít nhất để đạt mục tiêu",
+  "statement": {
+    "vi": "Cho các mệnh giá đồng xu dương coins (số lượng mỗi mệnh giá vô hạn) và số tiền mục tiêu amount ≥ 0. Trả số đồng xu ít nhất để tạo đúng amount, hoặc −1 nếu không thể.\n\n**Giới hạn:** 0 ≤ |coins| ≤ 100; 1 ≤ coins[i] ≤ 10000; 0 ≤ amount ≤ 20000.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format.",
+    "en": "Given positive coin denominations (unlimited supply of each) and target amount ≥ 0, return the fewest coins needed to make amount, or −1 if impossible.\n\n**Constraints:** 0 ≤ |coins| ≤ 100; 1 ≤ coins[i] ≤ 10000; 0 ≤ amount ≤ 20000.\n\n## Protocol\nUse the language-specific signature and starter code. int64 values are encoded in JSON as {\"$int64\":\"decimal\"}; use BigInt in JavaScript. Linked lists use ListNode.val/next; binary trees use TreeNode.val/left/right. Samples are shown in wire format."
+  },
+  "mode": "function",
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "difficulty": "medium",
+  "tags": [
+    "dynamic-programming",
+    "unbounded-knapsack"
+  ],
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 6000,
+    "memoryMb": 512,
+    "pids": 64,
+    "outputBytes": 1048576,
+    "compileMs": 20000,
+    "maxSourceBytes": 262144
+  },
+  "algorithm": {
+    "version": 1,
+    "mode": "function",
+    "invocation": {
+      "kind": "method",
+      "className": "Solution",
+      "methodName": "minCoins"
+    },
+    "parameters": [
+      {
+        "name": "coins",
+        "type": {
+          "kind": "array",
+          "items": "int32"
+        }
+      },
+      {
+        "name": "amount",
+        "type": "int32"
+      }
+    ],
+    "returns": "int32",
+    "comparison": {
+      "kind": "exact"
+    }
+  },
+  "samples": [
+    {
+      "input": [
+        [
+          1,
+          2,
+          5
+        ],
+        11
+      ],
+      "expected": 3
+    }
+  ],
+  "testcases": [
+    {
+      "id": "case-01",
+      "input": [
+        [
+          1,
+          2,
+          5
+        ],
+        11
+      ],
+      "expected": 3,
+      "hidden": false
+    },
+    {
+      "id": "case-02",
+      "input": [
+        [
+          1,
+          3,
+          4
+        ],
+        6
+      ],
+      "expected": 2,
+      "hidden": true
+    },
+    {
+      "id": "case-03",
+      "input": [
+        [
+          2
+        ],
+        3
+      ],
+      "expected": -1,
+      "hidden": true
+    },
+    {
+      "id": "case-04",
+      "input": [
+        [
+          5,
+          10
+        ],
+        0
+      ],
+      "expected": 0,
+      "hidden": true
+    },
+    {
+      "id": "case-05",
+      "input": [
+        [],
+        0
+      ],
+      "expected": 0,
+      "hidden": true
+    },
+    {
+      "id": "case-06",
+      "input": [
+        [],
+        5
+      ],
+      "expected": -1,
+      "hidden": true
+    },
+    {
+      "id": "case-07",
+      "input": [
+        [
+          3,
+          7,
+          11
+        ],
+        29
+      ],
+      "expected": 3,
+      "hidden": true
+    }
+  ],
+  "starterCode": {
+    "python": "class Solution:\n    def minCoins(self, coins, amount):\n        raise NotImplementedError(\"Implement the required method\")\n",
+    "javascript": "class Solution {\n  minCoins(coins, amount) {\nthrow new Error(\"Implement the required method\");\n  }\n}\nmodule.exports = { Solution };\n",
+    "cpp": "using namespace std;\nclass Solution { public:\nint minCoins(vector<int>& coins, int amount) {\nthrow logic_error(\"Implement the required method\");\n}\n};\n",
+    "java": "import java.util.*;\nclass Solution {\npublic int minCoins(List<Integer> coins, int amount) {\nthrow new UnsupportedOperationException(\"Implement the required method\");\n}\n}\n"
+  },
+  "referenceSolutions": {
+    "python": "class Solution:\n    def minCoins(self, coins, amount):\n        inf = amount + 1\n        dp = [inf] * (amount + 1)\n        dp[0] = 0\n        for c in coins:\n            for a in range(c, amount + 1):\n                if dp[a - c] + 1 < dp[a]:\n                    dp[a] = dp[a - c] + 1\n        return dp[amount] if dp[amount] <= amount else -1\n",
+    "javascript": "class Solution {\n  minCoins(coins, amount) {\nconst inf = amount + 1;\nconst dp = Array(amount + 1).fill(inf);\ndp[0] = 0;\nfor (const c of coins) {\n  for (let a = c; a <= amount; a++) {\n    if (dp[a - c] + 1 < dp[a]) dp[a] = dp[a - c] + 1;\n  }\n}\nreturn dp[amount] <= amount ? dp[amount] : -1;\n  }\n}\nmodule.exports = { Solution };\n",
+    "cpp": "using namespace std;\nclass Solution { public:\nint minCoins(vector<int>& coins, int amount) {\nint inf = amount + 1;\nvector<int> dp(amount + 1, inf);\ndp[0] = 0;\nfor (int c : coins) {\n  for (int a = c; a <= amount; a++) {\n    dp[a] = min(dp[a], dp[a - c] + 1);\n  }\n}\nreturn dp[amount] <= amount ? dp[amount] : -1;\n}\n};\n",
+    "java": "import java.util.*;\nclass Solution {\npublic int minCoins(List<Integer> coins, int amount) {\nint inf = amount + 1;\nint[] dp = new int[amount + 1];\nArrays.fill(dp, inf);\ndp[0] = 0;\nfor (int c : coins) {\n  for (int a = c; a <= amount; a++) {\n    dp[a] = Math.min(dp[a], dp[a - c] + 1);\n  }\n}\nreturn dp[amount] <= amount ? dp[amount] : -1;\n}\n}\n"
+  },
+  "mutantSolutions": {
+    "cpp": [
+      "using namespace std;\nclass Solution { public:\nint minCoins(vector<int>& coins, int amount) {\nreturn 0;\n}\n};\n"
+    ],
+    "python": [
+      "class Solution:\n    def minCoins(self, coins, amount):\n        return 0\n"
+    ],
+    "java": [
+      "import java.util.*;\nclass Solution {\npublic int minCoins(List<Integer> coins, int amount) {\nreturn 0;\n}\n}\n"
+    ],
+    "javascript": [
+      "class Solution {\n  minCoins(coins, amount) {\nreturn 0;\n  }\n}\nmodule.exports = { Solution };\n"
+    ]
+  },
+  "editorial": {
+    "vi": "Quy hoạch động bottom-up: dp[a] = min(dp[a], dp[a - c] + 1). Greedy thất bại ở các bộ như [1,3,4], target=6 (greedy chọn 4+1+1=3 trong khi tối ưu là 3+3=2). O(|coins| × amount).",
+    "en": "Bottom-up DP: dp[a] = min(dp[a], dp[a − c] + 1). Greedy fails on sets like [1, 3, 4], target=6 (greedy uses 3 coins vs optimal 3+3=2). Time O(|coins| × amount)."
+  },
+  "provenance": {
+    "author": "CodeNavi project",
+    "license": "CC0-1.0",
+    "origin": "Original exercise, synthetic fixtures and reference code authored for CodeNavi; not copied from a contest bank."
+  }
+}

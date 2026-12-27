@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
@@ -22,6 +22,20 @@ const contracts = require('../../packages/contracts/index.cjs');
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const vectors = JSON.parse(readFileSync(resolve(ROOT, 'tests/sysdesign/golden-vectors.json'), 'utf8')).vectors;
 const problemDir = (slug: string) => JSON.parse(readFileSync(resolve(ROOT, 'content/problems/system-design', slug, 'problem.json'), 'utf8'));
+
+/**
+ * The published set is read from disk, never hardcoded: a level folder added without a frozen
+ * vector (or a vector left behind for a retired level) has to turn this test red, not silently
+ * shrink the regression net.
+ */
+const publishedLevels = readdirSync(resolve(ROOT, 'content/problems/system-design'), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && /^\d\d-/.test(entry.name))
+    .map((entry) => entry.name)
+    .filter((slug) => existsSync(resolve(ROOT, 'content/problems/system-design', slug, 'problem.json')))
+    .sort();
+
+/** `>= 3` is the campaign contract that content-certify and the catalog test already enforce. */
+const MIN_MUTANTS = 3;
 
 function freeze(result: any, purpose: string) {
     const preview = result.systemDesignPreview || {};
@@ -49,11 +63,20 @@ function freeze(result: any, purpose: string) {
 }
 
 test('golden vectors cover every published system-design level', () => {
-    assert.equal(vectors.length, 12, 'expected one vector per published system-design level');
+    assert.deepEqual(
+        vectors.map((vector: any) => vector.slug),
+        publishedLevels,
+        'expected exactly one vector per published system-design level, in folder order',
+    );
     for (const vector of vectors) {
         assert.equal(vector.reference.verdict, 'AC', `${vector.slug} reference must pass`);
         assert.equal(vector.starter.verdict, 'WA', `${vector.slug} starter must fail`);
-        assert.equal(vector.mutants.length, 3, `${vector.slug} must carry three mutants`);
+        assert.ok(vector.mutants.length >= MIN_MUTANTS, `${vector.slug} must carry at least ${MIN_MUTANTS} mutants`);
+        assert.equal(
+            vector.mutants.length,
+            problemDir(vector.slug).mutantSolutions.sysdesign_sim.length,
+            `${vector.slug} must freeze every published mutant, not a subset`,
+        );
         for (const mutant of vector.mutants) assert.equal(mutant.verdict, 'WA', `${vector.slug} mutant must fail`);
     }
 });

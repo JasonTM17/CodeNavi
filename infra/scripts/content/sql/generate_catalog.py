@@ -27,7 +27,7 @@ PROBLEM_IDS=existing_problem_ids()
 
 
 def next_problem_id():
-    used=[]
+    used=list(PROBLEM_IDS.values())
     for catalog_path in (ROOT.parent).glob('*/catalog.json'):
         try:
             entries=json.loads(catalog_path.read_text(encoding='utf-8')).get('problems',[])
@@ -55,8 +55,8 @@ def cell(value,kind):
     return {"type":kind,"value":value}
 
 
-def problem(number,slug,title,description,schemas,datasets,columns,reference,mutant,evaluate,*,tags=(),mode='bag',tie_keys=()):
-    assert len(datasets)==4
+def problem(number,slug,title,description,schemas,datasets,columns,reference,mutant,evaluate,*,tags=(),mode='bag',tie_keys=(),difficulty=None):
+    assert len(datasets)>=4
     cols=[{'name':name,'type':kind,'nullable':True} for name,kind in columns]
     if isinstance(reference,str):reference={d:reference for d in ('postgresql','mysql')}
     if isinstance(mutant,str):mutant={d:mutant for d in ('postgresql','mysql')}
@@ -79,7 +79,7 @@ def problem(number,slug,title,description,schemas,datasets,columns,reference,mut
     specs={d:{'dialect':d,'tables':list(schemas),'columns':cols,'comparison':comparison,'limits':{'max_bytes':4194304}} for d in ('postgresql','mysql')}
     manifest={
         'contractVersion':1,'title':title,'statement':{'vi':description+'\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. '+('Thứ tự kết quả không quan trọng.' if mode=='bag' else 'Tuân theo thứ tự được nêu trong đề.')},
-        'constraints':'Một truy vấn chỉ đọc; tối đa 65.536 byte mã SQL, 10.000 dòng kết quả và 4 MiB output. Giá trị integer có thể vượt 2^53; giữ độ chính xác decimal. Tuân theo kiểu và tên cột đã mô tả.','mode':'sql_query','runtimes':['postgresql','mysql'],'tags':list(tags),'difficulty':'easy' if number<=5 else 'medium',
+        'constraints':'Một truy vấn chỉ đọc; tối đa 65.536 byte mã SQL, 10.000 dòng kết quả và 4 MiB output. Giá trị integer có thể vượt 2^53; giữ độ chính xác decimal. Tuân theo kiểu và tên cột đã mô tả.','mode':'sql_query','runtimes':['postgresql','mysql'],'tags':list(tags),'difficulty':difficulty or ('easy' if number<=5 else 'medium'),
         'provenance':{'author':'CodeNavi project','license':'AGPL-3.0-only','origin':'Original CodeNavi synthetic exercise written for this repository; no third-party problem text or dataset.'},
         'limits':{'cpuMs':2000,'wallMs':5000,'memoryMb':512,'pids':128,'outputBytes':4194304,'compileMs':10000,'maxSourceBytes':65536},
         'samples':[{'input':tests[0]['input'],'expected':tests[0]['expected'],'explanation':'Bảng kết quả được giữ theo đúng kiểu từng cột. Tập mẫu này công khai.'}],
@@ -221,6 +221,10 @@ sources={'source_a':[('label','VARCHAR(64)'),('amount','DECIMAL(20,2)')],'source
 SRC=[{'source_a':[('a',D('1')),('b',D('2'))],'source_b':[('a',D('1')),('c',D('3'))]},{'source_a':[(None,None),('x',D('0.01')),('x',D('0.01'))],'source_b':[(None,None),('x',D('0.01'))]},{'source_a':[],'source_b':[]},{'source_a':[('same',D('1.00'))],'source_b':[('same',D('1.00')),('same',D('1.00'))]}]
 problem(20,'combine-sources','Gộp báo cáo từ hai nguồn','Trả label, amount của toàn bộ bản ghi source_a và source_b. Mỗi bản ghi đầu vào tạo một dòng kết quả; bản ghi trùng nhau giữa hoặc trong nguồn vẫn giữ đủ số lần xuất hiện.',sources,SRC,[('label','text'),('amount','decimal')],'SELECT label,amount FROM source_a UNION ALL SELECT label,amount FROM source_b','SELECT label,amount FROM source_a UNION SELECT label,amount FROM source_b',lambda d:d['source_a']+d['source_b'],tags=['union-all','duplicates','null'])
 
+from advanced_pack import register_advanced_sql
+
+ADVANCED_EDITORIALS = register_advanced_sql(problem=problem, D=D)
+
 (ROOT/'catalog.json').write_text(json.dumps({'contractVersion':1,'count':len(PROBLEMS),'problems':PROBLEMS},ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 print(f'Generated {len(PROBLEMS)} original SQL exercises; native validation remains required.')
 
@@ -246,6 +250,7 @@ EDITORIALS={
 19:'CTE đệ quy có anchor id 1 và bước nối manager_id. Depth tăng đúng một ở mỗi bước; điều kiện depth < 3 trước khi sinh con giới hạn kết quả đến depth 3. UNION ALL giữ các đường đi; vòng trong dữ liệu vẫn kết thúc nhờ giới hạn.',
 20:'UNION ALL nối hai luồng dòng mà không khử trùng. Các cột cùng vị trí có cùng kiểu theo schema. UNION thông thường xóa các dòng bằng nhau, vi phạm yêu cầu giữ mọi lần xuất hiện kể cả NULL.'
 }
+EDITORIALS.update(ADVANCED_EDITORIALS)
 for entry in PROBLEMS:
     number=int(entry['id'].split('-',1)[0]);folder=ROOT/entry['id']
     manifest=json.loads((folder/'manifest.json').read_text(encoding='utf-8'))

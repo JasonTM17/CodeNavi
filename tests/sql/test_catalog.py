@@ -12,9 +12,9 @@ from codenavi_sql.execution.executor import parse_job
 from codenavi_sql.execution.policy import _inspect
 
 class CatalogTests(unittest.TestCase):
-    def test_all_20_packages_have_typed_dialect_variants_and_valid_ast(self):
+    def test_all_32_packages_have_typed_dialect_variants_and_valid_ast(self):
         files = sorted((ROOT / 'content/problems/sql').glob('*/manifest.json'))
-        self.assertEqual(len(files), 20)
+        self.assertEqual(len(files), 32)
         for path in files:
             with self.subTest(problem=path.parent.name):
                 manifest = json.loads(path.read_text(encoding='utf-8'))

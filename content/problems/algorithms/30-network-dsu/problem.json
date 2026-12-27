@@ -1,0 +1,289 @@
+{
+  "contractVersion": 1,
+  "title": "Cụm mạng phân tán (Union-Find / DSU)",
+  "statement": {
+    "vi": "Quản lý n máy chủ (0..n−1). connect(a, b) nối hai máy nếu chưa chung cụm và trả true (false nếu đã liên thông, không giảm số cụm). connected(a, b) kiểm tra liên thông. components() trả số thành phần liên thông hiện tại.\n\n**Giới hạn:** 0 ≤ n ≤ 100000; ≤ 100000 thao tác.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format.",
+    "en": "Manage n servers (0..n−1). connect(a, b) joins two servers if not yet connected and returns true (false if already connected, keeping component count unchanged). connected(a, b) checks connectivity. components() returns the current component count.\n\n**Constraints:** 0 ≤ n ≤ 100000; ≤ 100000 operations.\n\n## Protocol\nUse the language-specific signature and starter code. int64 values are encoded in JSON as {\"$int64\":\"decimal\"}; use BigInt in JavaScript. Linked lists use ListNode.val/next; binary trees use TreeNode.val/left/right. Samples are shown in wire format."
+  },
+  "mode": "class_sequence",
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "difficulty": "medium",
+  "tags": [
+    "class",
+    "union-find",
+    "graph",
+    "dsu"
+  ],
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 6000,
+    "memoryMb": 512,
+    "pids": 64,
+    "outputBytes": 1048576,
+    "compileMs": 20000,
+    "maxSourceBytes": 262144
+  },
+  "algorithm": {
+    "version": 1,
+    "mode": "class_sequence",
+    "className": "NetworkClusters",
+    "constructorParameters": [
+      {
+        "name": "n",
+        "type": "int32"
+      }
+    ],
+    "methods": [
+      {
+        "name": "connect",
+        "parameters": [
+          {
+            "name": "a",
+            "type": "int32"
+          },
+          {
+            "name": "b",
+            "type": "int32"
+          }
+        ],
+        "returns": "boolean"
+      },
+      {
+        "name": "connected",
+        "parameters": [
+          {
+            "name": "a",
+            "type": "int32"
+          },
+          {
+            "name": "b",
+            "type": "int32"
+          }
+        ],
+        "returns": "boolean"
+      },
+      {
+        "name": "components",
+        "parameters": [],
+        "returns": "int32"
+      }
+    ],
+    "comparison": {
+      "kind": "exact"
+    }
+  },
+  "samples": [
+    {
+      "input": {
+        "operations": [
+          "NetworkClusters",
+          "components",
+          "connect",
+          "connected",
+          "connect",
+          "components"
+        ],
+        "arguments": [
+          [
+            4
+          ],
+          [],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            0
+          ],
+          []
+        ]
+      },
+      "expected": [
+        null,
+        4,
+        true,
+        true,
+        false,
+        3
+      ]
+    }
+  ],
+  "testcases": [
+    {
+      "id": "case-01",
+      "input": {
+        "operations": [
+          "NetworkClusters",
+          "components",
+          "connect",
+          "connected",
+          "connect",
+          "components"
+        ],
+        "arguments": [
+          [
+            4
+          ],
+          [],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            0
+          ],
+          []
+        ]
+      },
+      "expected": [
+        null,
+        4,
+        true,
+        true,
+        false,
+        3
+      ],
+      "hidden": false
+    },
+    {
+      "id": "case-02",
+      "input": {
+        "operations": [
+          "NetworkClusters",
+          "connect",
+          "connect",
+          "connect",
+          "connected",
+          "components"
+        ],
+        "arguments": [
+          [
+            5
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            0,
+            4
+          ],
+          []
+        ]
+      },
+      "expected": [
+        null,
+        true,
+        true,
+        true,
+        true,
+        2
+      ],
+      "hidden": true
+    },
+    {
+      "id": "case-03",
+      "input": {
+        "operations": [
+          "NetworkClusters",
+          "connect",
+          "components"
+        ],
+        "arguments": [
+          [
+            3
+          ],
+          [
+            1,
+            1
+          ],
+          []
+        ]
+      },
+      "expected": [
+        null,
+        false,
+        3
+      ],
+      "hidden": true
+    },
+    {
+      "id": "case-04",
+      "input": {
+        "operations": [
+          "NetworkClusters",
+          "components"
+        ],
+        "arguments": [
+          [
+            0
+          ],
+          []
+        ]
+      },
+      "expected": [
+        null,
+        0
+      ],
+      "hidden": true
+    }
+  ],
+  "starterCode": {
+    "python": "class NetworkClusters:\n    def __init__(self, n):\n        pass\n    def connect(self, a, b):\n        raise NotImplementedError(\"Implement method\")\n    def connected(self, a, b):\n        raise NotImplementedError(\"Implement method\")\n    def components(self):\n        raise NotImplementedError(\"Implement method\")\n",
+    "javascript": "class NetworkClusters {\n constructor(n) {}\n connect(a,b){throw new Error(\"Implement method\");}\n connected(a,b){throw new Error(\"Implement method\");}\n components(){throw new Error(\"Implement method\");}\n}\nmodule.exports={NetworkClusters};\n",
+    "cpp": "using namespace std;\nclass NetworkClusters {public:\nNetworkClusters(int n) {}\nbool connect(int a,int b){throw logic_error(\"Implement method\");}\nbool connected(int a,int b){throw logic_error(\"Implement method\");}\nint components(){throw logic_error(\"Implement method\");}\n};\n",
+    "java": "import java.util.*;\nclass NetworkClusters {\npublic NetworkClusters(int n) {}\npublic boolean connect(int a,int b){throw new UnsupportedOperationException(\"Implement method\");}\npublic boolean connected(int a,int b){throw new UnsupportedOperationException(\"Implement method\");}\npublic int components(){throw new UnsupportedOperationException(\"Implement method\");}\n}\n"
+  },
+  "referenceSolutions": {
+    "python": "class NetworkClusters:\n    def __init__(self, n):\n        self.p = list(range(n))\n        self.sz = [1] * n\n        self.count = n\n    def _find(self, x):\n        while self.p[x] != x:\n            self.p[x] = self.p[self.p[x]]\n            x = self.p[x]\n        return x\n    def connect(self, a, b):\n        ra, rb = self._find(a), self._find(b)\n        if ra == rb: return False\n        if self.sz[ra] < self.sz[rb]: ra, rb = rb, ra\n        self.p[rb] = ra; self.sz[ra] += self.sz[rb]; self.count -= 1\n        return True\n    def connected(self, a, b):\n        return self._find(a) == self._find(b)\n    def components(self):\n        return self.count\n",
+    "javascript": "class NetworkClusters {\n  constructor(n) { this.p = Array.from({ length: n }, (_, i) => i); this.sz = Array(n).fill(1); this.count = n; }\n  _find(x) { while (this.p[x] !== x) { this.p[x] = this.p[this.p[x]]; x = this.p[x]; } return x; }\n  connect(a, b) {\n    let ra = this._find(a), rb = this._find(b);\n    if (ra === rb) return false;\n    if (this.sz[ra] < this.sz[rb]) [ra, rb] = [rb, ra];\n    this.p[rb] = ra; this.sz[ra] += this.sz[rb]; this.count--;\n    return true;\n  }\n  connected(a, b) { return this._find(a) === this._find(b); }\n  components() { return this.count; }\n}\nmodule.exports = { NetworkClusters };\n",
+    "cpp": "using namespace std;\nclass NetworkClusters {\n  vector<int> p, sz; int cnt;\n  int find(int x){ while(p[x]!=x){ p[x]=p[p[x]]; x=p[x]; } return x; }\npublic:\n  NetworkClusters(int n): p(n), sz(n,1), cnt(n){ iota(p.begin(), p.end(), 0); }\n  bool connect(int a,int b){ int ra=find(a),rb=find(b); if(ra==rb)return false; if(sz[ra]<sz[rb])swap(ra,rb); p[rb]=ra; sz[ra]+=sz[rb]; cnt--; return true; }\n  bool connected(int a,int b){ return find(a)==find(b); }\n  int components(){ return cnt; }\n};\n",
+    "java": "import java.util.*;\nclass NetworkClusters {\n  private final int[] p, sz; private int cnt;\n  public NetworkClusters(int n){ p=new int[n]; sz=new int[n]; cnt=n; for(int i=0;i<n;i++){p[i]=i;sz[i]=1;} }\n  private int find(int x){ while(p[x]!=x){ p[x]=p[p[x]]; x=p[x]; } return x; }\n  public boolean connect(int a,int b){ int ra=find(a),rb=find(b); if(ra==rb)return false; if(sz[ra]<sz[rb]){int t=ra;ra=rb;rb=t;} p[rb]=ra; sz[ra]+=sz[rb]; cnt--; return true; }\n  public boolean connected(int a,int b){ return find(a)==find(b); }\n  public int components(){ return cnt; }\n}\n"
+  },
+  "mutantSolutions": {
+    "cpp": [
+      "using namespace std;\nclass NetworkClusters {\n  vector<int> p, sz; int cnt;\n  int find(int x){ while(p[x]!=x){ p[x]=p[p[x]]; x=p[x]; } return x; }\npublic:\n  NetworkClusters(int n): p(n), sz(n,1), cnt(n){ iota(p.begin(), p.end(), 0); }\n  bool connect(int a,int b){ int ra=find(a),rb=find(b); if(ra==rb){cnt--;return false;} if(sz[ra]<sz[rb])swap(ra,rb); p[rb]=ra; sz[ra]+=sz[rb]; cnt--; return true; }\n  bool connected(int a,int b){ return find(a)==find(b); }\n  int components(){ return cnt; }\n};\n"
+    ],
+    "python": [
+      "class NetworkClusters:\n    def __init__(self, n):\n        self.p = list(range(n))\n        self.sz = [1] * n\n        self.count = n\n    def _find(self, x):\n        while self.p[x] != x:\n            self.p[x] = self.p[self.p[x]]\n            x = self.p[x]\n        return x\n    def connect(self, a, b):\n        ra, rb = self._find(a), self._find(b)\n        if ra == rb: self.count -= 1; return False\n        if self.sz[ra] < self.sz[rb]: ra, rb = rb, ra\n        self.p[rb] = ra; self.sz[ra] += self.sz[rb]; self.count -= 1\n        return True\n    def connected(self, a, b):\n        return self._find(a) == self._find(b)\n    def components(self):\n        return self.count\n"
+    ],
+    "java": [
+      "import java.util.*;\nclass NetworkClusters {\n  private final int[] p, sz; private int cnt;\n  public NetworkClusters(int n){ p=new int[n]; sz=new int[n]; cnt=n; for(int i=0;i<n;i++){p[i]=i;sz[i]=1;} }\n  private int find(int x){ while(p[x]!=x){ p[x]=p[p[x]]; x=p[x]; } return x; }\n  public boolean connect(int a,int b){ int ra=find(a),rb=find(b); if(ra==rb){cnt--;return false;} if(sz[ra]<sz[rb]){int t=ra;ra=rb;rb=t;} p[rb]=ra; sz[ra]+=sz[rb]; cnt--; return true; }\n  public boolean connected(int a,int b){ return find(a)==find(b); }\n  public int components(){ return cnt; }\n}\n"
+    ],
+    "javascript": [
+      "class NetworkClusters {\n  constructor(n) { this.p = Array.from({ length: n }, (_, i) => i); this.sz = Array(n).fill(1); this.count = n; }\n  _find(x) { while (this.p[x] !== x) { this.p[x] = this.p[this.p[x]]; x = this.p[x]; } return x; }\n  connect(a, b) {\n    let ra = this._find(a), rb = this._find(b);\n    if (ra === rb) { this.count--; return false; }\n    if (this.sz[ra] < this.sz[rb]) [ra, rb] = [rb, ra];\n    this.p[rb] = ra; this.sz[ra] += this.sz[rb]; this.count--;\n    return true;\n  }\n  connected(a, b) { return this._find(a) === this._find(b); }\n  components() { return this.count; }\n}\nmodule.exports = { NetworkClusters };\n"
+    ]
+  },
+  "editorial": {
+    "vi": "Dùng Disjoint Set Union (Union-Find) với path halving/compression và union by size. Mỗi thao tác O(α(n)) khấu hao. Mutant giảm số cụm khi cạnh dư thừa bị loại ngay.",
+    "en": "Disjoint Set Union (Union-Find) with path halving/compression and union by size. Amortized O(α(n)) per operation."
+  },
+  "provenance": {
+    "author": "CodeNavi project",
+    "license": "CC0-1.0",
+    "origin": "Original exercise, synthetic fixtures and reference code authored for CodeNavi; not copied from a contest bank."
+  }
+}

@@ -16,6 +16,7 @@ const OUT = join(GAME, 'campaign.json');
 const CHECK = process.argv.includes('--check');
 
 const WORLD_ORDER = ['world-1-surge', 'world-2-bottleneck', 'world-3-chaos', 'world-4-ai'];
+const PILLAR_ORDER = ['system_design', 'design_pattern', 'algorithm', 'sql'];
 const WORLD_TITLES = {
     'world-1-surge': 'Nền tảng',
     'world-2-bottleneck': 'Hệ thống tải cao',
@@ -25,7 +26,13 @@ const WORLD_TITLES = {
     'patterns-structural': 'Design Patterns · Structural',
     'patterns-behavioral': 'Design Patterns · Behavioral',
     'patterns-resilience': 'Design Patterns · Resilience',
+    'algo-1-foundations': 'Nền tảng thuật toán',
+    'algo-2-advanced': 'Thuật toán nâng cao',
+    'sql-1-analytics': 'SQL Analytics',
+    'sql-2-advanced': 'SQL nâng cao',
 };
+const ALGORITHM_WORLDS = { foundations: 'algo-1-foundations', advanced: 'algo-2-advanced' };
+const SQL_WORLDS = { analytics: 'sql-1-analytics', advanced: 'sql-2-advanced' };
 
 // Chapter split for the levels that exist today. Phase 8 adds the remaining chapters of the 13.
 const CHAPTERS = {
@@ -48,6 +55,14 @@ const TOPIC_BY_SLUG = {
     '10-rag-support-copilot': ['rag', 'vector-search', 'token-cost'],
     '11-prompt-flood-defense': ['guardrails', 'token-cost', 'model-routing'],
     '12-autonomous-agent-harness': ['agent-loop-cost', 'guardrails'],
+    '13-global-static-download-hub': ['cdn', 'cache', 'origin-shield'],
+    '14-search-autocomplete-burst': ['cache', 'read-replica', 'guardrails'],
+    '15-notification-fanout-burst': ['queue', 'background-job', 'connection-pool'],
+    '16-payment-webhook-storm': ['rate-limiting', 'backoff', 'queue', 'connection-pool'],
+    '17-rolling-deploy-zero-downtime': ['rolling-deploy', 'health-check', 'multi-zone'],
+    '18-multitenant-sharded-analytics': ['sharding', 'hot-shard', 'queue', 'failover'],
+    '19-enterprise-vector-rag-scale': ['rag', 'vector-search', 'semantic-cache', 'model-routing'],
+    '20-codereview-agent-fleet': ['agent-loop-cost', 'guardrails', 'multi-zone', 'token-cost'],
 };
 
 function catalogOf(track) {
@@ -56,8 +71,8 @@ function catalogOf(track) {
     return JSON.parse(readFileSync(path, 'utf8')).problems ?? [];
 }
 
-function problemOf(track, slug) {
-    const path = join(PROBLEMS, track, slug, 'problem.json');
+function problemOf(track, slug, file = 'problem.json') {
+    const path = join(PROBLEMS, track, ...(file.includes('/') ? [file] : [slug, file]));
     if (!existsSync(path)) return null;
     try {
         return JSON.parse(readFileSync(path, 'utf8'));
@@ -104,23 +119,81 @@ function build() {
             status: 'published',
         });
     }
-    levels.sort((a, b) => Number(a.levelId) - Number(b.levelId));
-    const chapters = [...new Set(levels.map((level) => level.chapterId))].sort();
+    for (const entry of catalogOf('algorithms')) {
+        const manifest = problemOf('algorithms', entry.slug);
+        const advanced = Number(entry.problemId) >= 68;
+        const chapterId = advanced
+            ? `${ALGORITHM_WORLDS.advanced}-c01`
+            : `${ALGORITHM_WORLDS.foundations}-c0${Number(entry.problemId) <= 10 ? 1 : 2}`;
+        levels.push({
+            levelId: String(entry.problemId),
+            pillar: 'algorithm',
+            track: 'algorithms',
+            slug: entry.slug,
+            worldId: advanced ? ALGORITHM_WORLDS.advanced : ALGORITHM_WORLDS.foundations,
+            chapterId,
+            title: manifest?.title ?? entry.title,
+            difficulty: manifest?.difficulty ?? 'medium',
+            topics: (manifest?.tags ?? [])
+                .filter((tag) => !['easy', 'medium', 'hard'].includes(String(tag).toLowerCase()))
+                .slice(0, 4),
+            budget: { hard: null, silver: null, gold: null },
+            status: 'published',
+        });
+    }
+    for (const entry of catalogOf('sql')) {
+        const slug = entry.id ?? entry.slug;
+        const manifest = problemOf('sql', slug, entry.manifest ?? `${slug}/manifest.json`);
+        const advanced = Number(entry.problemId) >= 80;
+        const chapterId = advanced
+            ? `${SQL_WORLDS.advanced}-c01`
+            : `${SQL_WORLDS.analytics}-c0${Number(entry.problemId) <= 30 ? 1 : 2}`;
+        levels.push({
+            levelId: String(entry.problemId),
+            pillar: 'sql',
+            track: 'sql',
+            slug,
+            worldId: advanced ? SQL_WORLDS.advanced : SQL_WORLDS.analytics,
+            chapterId,
+            title: manifest?.title ?? entry.title,
+            difficulty: manifest?.difficulty ?? 'medium',
+            topics: (manifest?.tags ?? []).slice(0, 4),
+            budget: { hard: null, silver: null, gold: null },
+            status: 'published',
+        });
+    }
+    // World order follows the declared pillar order, then id (which encodes chapter order for
+    // puzzle worlds). Levels inside a world stay numeric so chapters remain contiguous.
+    const worldIds = [...new Set(levels.map((level) => level.worldId))].sort((a, b) => {
+        const pillarA = levels.find((level) => level.worldId === a).pillar;
+        const pillarB = levels.find((level) => level.worldId === b).pillar;
+        return (
+            PILLAR_ORDER.indexOf(pillarA) - PILLAR_ORDER.indexOf(pillarB) ||
+            String(a).localeCompare(String(b))
+        );
+    });
+    const worldOrder = new Map(worldIds.map((id, index) => [id, index]));
+    levels.sort(
+        (a, b) =>
+            worldOrder.get(a.worldId) - worldOrder.get(b.worldId) ||
+            Number(a.levelId) - Number(b.levelId),
+    );
+    const chapters = [...new Set(levels.map((level) => level.chapterId))];
     for (const chapter of chapters) {
         const inChapter = levels.filter((level) => level.chapterId === chapter);
         inChapter.forEach((level, index) => {
             level.isBoss = index === inChapter.length - 1;
         });
     }
-    const worlds = [...new Set(levels.map((level) => level.worldId))].map((id) => ({
+    // Group by pillar so world unlocking stays inside a campaign: stars earned on one
+    // pillar must never gate another pillar's map, or the four pillars become one
+    // invisible dependency.
+    const worlds = worldIds.map((id) => ({
         id,
         pillar: levels.find((level) => level.worldId === id).pillar,
         title: WORLD_TITLES[id] ?? id,
         maxStars: levels.filter((level) => level.worldId === id).length * 3,
     }));
-    // Group by pillar so world unlocking stays inside a campaign: stars earned on patterns
-    // must never gate the system-design map, or the two pillars become one invisible dependency.
-    worlds.sort((a, b) => (a.pillar === b.pillar ? a.id.localeCompare(b.id) : a.pillar.localeCompare(b.pillar)));
     return {
         contractVersion: 1,
         generator: 'infra/scripts/content/content-campaign.mjs',

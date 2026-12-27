@@ -1,0 +1,856 @@
+{
+  "contractVersion": 1,
+  "title": "Tăng trưởng doanh thu theo năm (YoY)",
+  "statement": {
+    "vi": "Trả year_num, revenue và yoy_pct = (revenue - prev_year_revenue) * 100 / prev_year_revenue (làm tròn 2 chữ số). Nếu năm liền trước (year_num - 1) không tồn tại hoặc có doanh thu 0 thì yoy_pct là NULL.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng.",
+    "en": "Return year_num, revenue, and yoy_pct = (revenue − prev_year_revenue) × 100 / prev_year_revenue rounded to 2 decimals. If year_num − 1 does not exist or has revenue 0, yoy_pct is NULL.\n\nSample data is synthetic. Preserve NULLs, decimal precision, and duplicate rows exactly. Row order does not matter."
+  },
+  "constraints": "Một truy vấn chỉ đọc; tối đa 65.536 byte mã SQL, 10.000 dòng kết quả và 4 MiB output. Giá trị integer có thể vượt 2^53; giữ độ chính xác decimal. Tuân theo kiểu và tên cột đã mô tả.",
+  "mode": "sql_query",
+  "runtimes": [
+    "postgresql",
+    "mysql"
+  ],
+  "tags": [
+    "lag",
+    "yoy",
+    "zero-denominator"
+  ],
+  "difficulty": "medium",
+  "provenance": {
+    "author": "CodeNavi project",
+    "license": "AGPL-3.0-only",
+    "origin": "Original CodeNavi synthetic exercise written for this repository; no third-party problem text or dataset."
+  },
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 5000,
+    "memoryMb": 512,
+    "pids": 128,
+    "outputBytes": 4194304,
+    "compileMs": 10000,
+    "maxSourceBytes": 65536
+  },
+  "samples": [
+    {
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE annual_revenue (year_num BIGINT, revenue DECIMAL(20,2))"
+          ],
+          "seed": [
+            "INSERT INTO annual_revenue (year_num, revenue) VALUES (2024, 100.00), (2025, 125.00), (2026, 100.00)"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE annual_revenue (year_num BIGINT, revenue DECIMAL(20,2))"
+          ],
+          "seed": [
+            "INSERT INTO annual_revenue (year_num, revenue) VALUES (2024, 100.00), (2025, 125.00), (2026, 100.00)"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "year_num",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "revenue",
+              "type": "decimal",
+              "nullable": true
+            },
+            {
+              "name": "yoy_pct",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "2024"
+              },
+              {
+                "type": "decimal",
+                "value": "100.00"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "2025"
+              },
+              {
+                "type": "decimal",
+                "value": "125.00"
+              },
+              {
+                "type": "decimal",
+                "value": "25.00"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "2026"
+              },
+              {
+                "type": "decimal",
+                "value": "100.00"
+              },
+              {
+                "type": "decimal",
+                "value": "-20.00"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "year_num",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "revenue",
+              "type": "decimal",
+              "nullable": true
+            },
+            {
+              "name": "yoy_pct",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "2024"
+              },
+              {
+                "type": "decimal",
+                "value": "100.00"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "2025"
+              },
+              {
+                "type": "decimal",
+                "value": "125.00"
+              },
+              {
+                "type": "decimal",
+                "value": "25.00"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "2026"
+              },
+              {
+                "type": "decimal",
+                "value": "100.00"
+              },
+              {
+                "type": "decimal",
+                "value": "-20.00"
+              }
+            ]
+          ]
+        }
+      },
+      "explanation": "Bảng kết quả được giữ theo đúng kiểu từng cột. Tập mẫu này công khai."
+    }
+  ],
+  "testcases": [
+    {
+      "id": "sample",
+      "hidden": false,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE annual_revenue (year_num BIGINT, revenue DECIMAL(20,2))"
+          ],
+          "seed": [
+            "INSERT INTO annual_revenue (year_num, revenue) VALUES (2024, 100.00), (2025, 125.00), (2026, 100.00)"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE annual_revenue (year_num BIGINT, revenue DECIMAL(20,2))"
+          ],
+          "seed": [
+            "INSERT INTO annual_revenue (year_num, revenue) VALUES (2024, 100.00), (2025, 125.00), (2026, 100.00)"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "year_num",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "revenue",
+              "type": "decimal",
+              "nullable": true
+            },
+            {
+              "name": "yoy_pct",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "2024"
+              },
+              {
+                "type": "decimal",
+                "value": "100.00"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "2025"
+              },
+              {
+                "type": "decimal",
+                "value": "125.00"
+              },
+              {
+                "type": "decimal",
+                "value": "25.00"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "2026"
+              },
+              {
+                "type": "decimal",
+                "value": "100.00"
+              },
+              {
+                "type": "decimal",
+                "value": "-20.00"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "year_num",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "revenue",
+              "type": "decimal",
+              "nullable": true
+            },
+            {
+              "name": "yoy_pct",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "2024"
+              },
+              {
+                "type": "decimal",
+                "value": "100.00"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "2025"
+              },
+              {
+                "type": "decimal",
+                "value": "125.00"
+              },
+              {
+                "type": "decimal",
+                "value": "25.00"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "2026"
+              },
+              {
+                "type": "decimal",
+                "value": "100.00"
+              },
+              {
+                "type": "decimal",
+                "value": "-20.00"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "edge-1",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE annual_revenue (year_num BIGINT, revenue DECIMAL(20,2))"
+          ],
+          "seed": [
+            "INSERT INTO annual_revenue (year_num, revenue) VALUES (2024, 0.00), (2025, 50.00), (2027, 80.00)"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE annual_revenue (year_num BIGINT, revenue DECIMAL(20,2))"
+          ],
+          "seed": [
+            "INSERT INTO annual_revenue (year_num, revenue) VALUES (2024, 0.00), (2025, 50.00), (2027, 80.00)"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "year_num",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "revenue",
+              "type": "decimal",
+              "nullable": true
+            },
+            {
+              "name": "yoy_pct",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "2024"
+              },
+              {
+                "type": "decimal",
+                "value": "0.00"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "2025"
+              },
+              {
+                "type": "decimal",
+                "value": "50.00"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "2027"
+              },
+              {
+                "type": "decimal",
+                "value": "80.00"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "year_num",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "revenue",
+              "type": "decimal",
+              "nullable": true
+            },
+            {
+              "name": "yoy_pct",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "2024"
+              },
+              {
+                "type": "decimal",
+                "value": "0.00"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "2025"
+              },
+              {
+                "type": "decimal",
+                "value": "50.00"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "2027"
+              },
+              {
+                "type": "decimal",
+                "value": "80.00"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "edge-2",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE annual_revenue (year_num BIGINT, revenue DECIMAL(20,2))"
+          ],
+          "seed": []
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE annual_revenue (year_num BIGINT, revenue DECIMAL(20,2))"
+          ],
+          "seed": []
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "year_num",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "revenue",
+              "type": "decimal",
+              "nullable": true
+            },
+            {
+              "name": "yoy_pct",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": []
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "year_num",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "revenue",
+              "type": "decimal",
+              "nullable": true
+            },
+            {
+              "name": "yoy_pct",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": []
+        }
+      }
+    },
+    {
+      "id": "edge-3",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE annual_revenue (year_num BIGINT, revenue DECIMAL(20,2))"
+          ],
+          "seed": [
+            "INSERT INTO annual_revenue (year_num, revenue) VALUES (2025, 200.00)"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE annual_revenue (year_num BIGINT, revenue DECIMAL(20,2))"
+          ],
+          "seed": [
+            "INSERT INTO annual_revenue (year_num, revenue) VALUES (2025, 200.00)"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "year_num",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "revenue",
+              "type": "decimal",
+              "nullable": true
+            },
+            {
+              "name": "yoy_pct",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "2025"
+              },
+              {
+                "type": "decimal",
+                "value": "200.00"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "year_num",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "revenue",
+              "type": "decimal",
+              "nullable": true
+            },
+            {
+              "name": "yoy_pct",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "2025"
+              },
+              {
+                "type": "decimal",
+                "value": "200.00"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "edge-4",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE annual_revenue (year_num BIGINT, revenue DECIMAL(20,2))"
+          ],
+          "seed": [
+            "INSERT INTO annual_revenue (year_num, revenue) VALUES (2022, 30.00), (2023, 40.00), (2024, 40.00)"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE annual_revenue (year_num BIGINT, revenue DECIMAL(20,2))"
+          ],
+          "seed": [
+            "INSERT INTO annual_revenue (year_num, revenue) VALUES (2022, 30.00), (2023, 40.00), (2024, 40.00)"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "year_num",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "revenue",
+              "type": "decimal",
+              "nullable": true
+            },
+            {
+              "name": "yoy_pct",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "2022"
+              },
+              {
+                "type": "decimal",
+                "value": "30.00"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "2023"
+              },
+              {
+                "type": "decimal",
+                "value": "40.00"
+              },
+              {
+                "type": "decimal",
+                "value": "33.33"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "2024"
+              },
+              {
+                "type": "decimal",
+                "value": "40.00"
+              },
+              {
+                "type": "decimal",
+                "value": "0.00"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "year_num",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "revenue",
+              "type": "decimal",
+              "nullable": true
+            },
+            {
+              "name": "yoy_pct",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "2022"
+              },
+              {
+                "type": "decimal",
+                "value": "30.00"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "2023"
+              },
+              {
+                "type": "decimal",
+                "value": "40.00"
+              },
+              {
+                "type": "decimal",
+                "value": "33.33"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "2024"
+              },
+              {
+                "type": "decimal",
+                "value": "40.00"
+              },
+              {
+                "type": "decimal",
+                "value": "0.00"
+              }
+            ]
+          ]
+        }
+      }
+    }
+  ],
+  "starterCode": {
+    "postgresql": "-- Viết một truy vấn SELECT chỉ đọc.\nSELECT 1;",
+    "mysql": "-- Viết một truy vấn SELECT chỉ đọc.\nSELECT 1;"
+  },
+  "referenceSolutions": {
+    "postgresql": "WITH w AS (SELECT year_num, revenue, CASE WHEN year_num - LAG(year_num) OVER (ORDER BY year_num) = 1 THEN LAG(revenue) OVER (ORDER BY year_num) ELSE NULL END AS prev_rev FROM annual_revenue) SELECT year_num, revenue, CASE WHEN prev_rev IS NULL OR prev_rev = 0 THEN NULL ELSE CAST((revenue - prev_rev) * 100.0 / prev_rev AS DECIMAL(10,2)) END AS yoy_pct FROM w",
+    "mysql": "WITH w AS (SELECT year_num, revenue, CASE WHEN year_num - LAG(year_num) OVER (ORDER BY year_num) = 1 THEN LAG(revenue) OVER (ORDER BY year_num) ELSE NULL END AS prev_rev FROM annual_revenue) SELECT year_num, revenue, CASE WHEN prev_rev IS NULL OR prev_rev = 0 THEN NULL ELSE CAST((revenue - prev_rev) * 100.0 / prev_rev AS DECIMAL(10,2)) END AS yoy_pct FROM w"
+  },
+  "mutantSolutions": {
+    "postgresql": [
+      "WITH w AS (SELECT year_num, revenue, CASE WHEN year_num - LAG(year_num) OVER (ORDER BY year_num) = 1 THEN LAG(revenue) OVER (ORDER BY year_num) ELSE NULL END AS prev_rev FROM annual_revenue) SELECT year_num, revenue, CASE WHEN prev_rev IS NULL  THEN NULL ELSE CAST((revenue - prev_rev) * 100.0 / prev_rev AS DECIMAL(10,2)) END AS yoy_pct FROM w"
+    ],
+    "mysql": [
+      "WITH w AS (SELECT year_num, revenue, CASE WHEN year_num - LAG(year_num) OVER (ORDER BY year_num) = 1 THEN LAG(revenue) OVER (ORDER BY year_num) ELSE NULL END AS prev_rev FROM annual_revenue) SELECT year_num, revenue, CASE WHEN prev_rev IS NULL  THEN NULL ELSE CAST((revenue - prev_rev) * 100.0 / prev_rev AS DECIMAL(10,2)) END AS yoy_pct FROM w"
+    ]
+  },
+  "sql": {
+    "publicSchema": "CREATE TABLE annual_revenue (year_num BIGINT, revenue DECIMAL(20,2))",
+    "dialects": {
+      "postgresql": {
+        "dialect": "postgresql",
+        "tables": [
+          "annual_revenue"
+        ],
+        "columns": [
+          {
+            "name": "year_num",
+            "type": "integer",
+            "nullable": true
+          },
+          {
+            "name": "revenue",
+            "type": "decimal",
+            "nullable": true
+          },
+          {
+            "name": "yoy_pct",
+            "type": "decimal",
+            "nullable": true
+          }
+        ],
+        "comparison": {
+          "mode": "bag"
+        },
+        "limits": {
+          "max_bytes": 4194304
+        }
+      },
+      "mysql": {
+        "dialect": "mysql",
+        "tables": [
+          "annual_revenue"
+        ],
+        "columns": [
+          {
+            "name": "year_num",
+            "type": "integer",
+            "nullable": true
+          },
+          {
+            "name": "revenue",
+            "type": "decimal",
+            "nullable": true
+          },
+          {
+            "name": "yoy_pct",
+            "type": "decimal",
+            "nullable": true
+          }
+        ],
+        "comparison": {
+          "mode": "bag"
+        },
+        "limits": {
+          "max_bytes": 4194304
+        }
+      }
+    }
+  }
+}

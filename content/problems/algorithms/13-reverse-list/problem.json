@@ -2,7 +2,8 @@
   "contractVersion": 1,
   "title": "Đảo danh sách liên kết",
   "statement": {
-    "vi": "Đảo chiều danh sách liên kết đơn và trả về đầu mới. Node có val và next. Danh sách đầu vào không có chu trình. Trên wire, [] biểu diễn danh sách rỗng.\n\n**Giới hạn:** ≤ 10000 node; giá trị int32.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format."
+    "vi": "Đảo chiều danh sách liên kết đơn và trả về đầu mới. Node có val và next. Danh sách đầu vào không có chu trình. Trên wire, [] biểu diễn danh sách rỗng.\n\n**Giới hạn:** ≤ 10000 node; giá trị int32.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format.",
+    "en": "Reverse a singly linked list and return the new head. Nodes have val and next. Inputs are acyclic. On the wire, [] denotes an empty list.\n\n**Constraints:** ≤ 10000 nodes; int32 values.\n\n## Protocol\nUse the language-specific signature and starter code. int64 values are encoded in JSON as {\"$int64\":\"decimal\"}; use BigInt in JavaScript. Linked lists use ListNode.val/next; binary trees use TreeNode.val/left/right. Samples are shown in wire format."
   },
   "mode": "function",
   "runtimes": [
@@ -147,7 +148,8 @@
     ]
   },
   "editorial": {
-    "vi": "Lưu next trước khi đổi liên kết, rồi dịch prev và current. O(n), bộ nhớ phụ O(1). Checker giới hạn số node và phát hiện chu trình đầu ra."
+    "vi": "Lưu next trước khi đổi liên kết, rồi dịch prev và current. O(n), bộ nhớ phụ O(1). Checker giới hạn số node và phát hiện chu trình đầu ra.",
+    "en": "Save next before reversing the pointer, then advance prev and current. Time O(n), extra space O(1). The checker bounds node count and detects output cycles."
   },
   "provenance": {
     "author": "CodeNavi project",

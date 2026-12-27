@@ -1,0 +1,190 @@
+{
+  "contractVersion": 1,
+  "title": "Tổng đường đi lớn nhất trong cây nhị phân",
+  "statement": {
+    "vi": "Một đường đi hợp lệ nối hai node bất kỳ trên cây nhị phân (có thể chỉ gồm 1 node), đi theo cạnh cha-con, mỗi node đi qua tối đa 1 lần. Tìm tổng giá trị lớn nhất trên một đường đi. Đảm bảo cây có ít nhất 1 node.\n\n**Giới hạn:** 1 ≤ số node ≤ 50000; −10⁹ ≤ node.val ≤ 10⁹.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format.",
+    "en": "A valid path connects any two nodes in a binary tree (possibly a single node) along parent-child edges, visiting each node at most once. Find the maximum sum along any path. At least one node is guaranteed.\n\n**Constraints:** 1 ≤ nodes ≤ 50000; −10⁹ ≤ node.val ≤ 10⁹.\n\n## Protocol\nUse the language-specific signature and starter code. int64 values are encoded in JSON as {\"$int64\":\"decimal\"}; use BigInt in JavaScript. Linked lists use ListNode.val/next; binary trees use TreeNode.val/left/right. Samples are shown in wire format."
+  },
+  "mode": "function",
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "difficulty": "hard",
+  "tags": [
+    "tree",
+    "dfs",
+    "dynamic-programming",
+    "int64",
+    "hard"
+  ],
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 6000,
+    "memoryMb": 512,
+    "pids": 64,
+    "outputBytes": 1048576,
+    "compileMs": 20000,
+    "maxSourceBytes": 262144
+  },
+  "algorithm": {
+    "version": 1,
+    "mode": "function",
+    "invocation": {
+      "kind": "method",
+      "className": "Solution",
+      "methodName": "maxPathSum"
+    },
+    "parameters": [
+      {
+        "name": "root",
+        "type": {
+          "kind": "binary_tree",
+          "items": "int32"
+        }
+      }
+    ],
+    "returns": "int64",
+    "comparison": {
+      "kind": "exact"
+    }
+  },
+  "samples": [
+    {
+      "input": [
+        [
+          1,
+          2,
+          3
+        ]
+      ],
+      "expected": {
+        "$int64": "6"
+      }
+    }
+  ],
+  "testcases": [
+    {
+      "id": "case-01",
+      "input": [
+        [
+          1,
+          2,
+          3
+        ]
+      ],
+      "expected": {
+        "$int64": "6"
+      },
+      "hidden": false
+    },
+    {
+      "id": "case-02",
+      "input": [
+        [
+          -10,
+          9,
+          20,
+          null,
+          null,
+          15,
+          7
+        ]
+      ],
+      "expected": {
+        "$int64": "42"
+      },
+      "hidden": true
+    },
+    {
+      "id": "case-03",
+      "input": [
+        [
+          -3
+        ]
+      ],
+      "expected": {
+        "$int64": "-3"
+      },
+      "hidden": true
+    },
+    {
+      "id": "case-04",
+      "input": [
+        [
+          -5,
+          -2,
+          -1
+        ]
+      ],
+      "expected": {
+        "$int64": "-1"
+      },
+      "hidden": true
+    },
+    {
+      "id": "case-05",
+      "input": [
+        [
+          2,
+          -1
+        ]
+      ],
+      "expected": {
+        "$int64": "2"
+      },
+      "hidden": true
+    },
+    {
+      "id": "case-06",
+      "input": [
+        [
+          1000000000,
+          1000000000,
+          1000000000
+        ]
+      ],
+      "expected": {
+        "$int64": "3000000000"
+      },
+      "hidden": true
+    }
+  ],
+  "starterCode": {
+    "python": "class Solution:\n    def maxPathSum(self, root):\n        raise NotImplementedError(\"Implement the required method\")\n",
+    "javascript": "class Solution {\n  maxPathSum(root) {\nthrow new Error(\"Implement the required method\");\n  }\n}\nmodule.exports = { Solution };\n",
+    "cpp": "using namespace std;\nclass Solution { public:\nlong long maxPathSum(TreeNode<int>* root) {\nthrow logic_error(\"Implement the required method\");\n}\n};\n",
+    "java": "import java.util.*;\nclass Solution {\npublic long maxPathSum(TreeNode<Integer> root) {\nthrow new UnsupportedOperationException(\"Implement the required method\");\n}\n}\n"
+  },
+  "referenceSolutions": {
+    "python": "class Solution:\n    def maxPathSum(self, root):\n        best = None\n        gain = {}\n        stack = [(root, False)]\n        while stack:\n            node, done = stack.pop()\n            if node is None:\n                continue\n            if done:\n                lg = max(0, gain.get(id(node.left), 0)) if node.left is not None else 0\n                rg = max(0, gain.get(id(node.right), 0)) if node.right is not None else 0\n                cand = node.val + lg + rg\n                if best is None or cand > best:\n                    best = cand\n                gain[id(node)] = node.val + max(lg, rg)\n            else:\n                stack.append((node, True))\n                if node.left is not None: stack.append((node.left, False))\n                if node.right is not None: stack.append((node.right, False))\n        return best if best is not None else 0\n",
+    "javascript": "class Solution {\n  maxPathSum(root) {\nlet best = null;\nconst gain = new Map();\nconst stack = [[root, false]];\nwhile (stack.length) {\n  const [node, done] = stack.pop();\n  if (!node) continue;\n  if (done) {\n    const lRaw = node.left ? (gain.get(node.left) ?? 0n) : 0n;\n    const rRaw = node.right ? (gain.get(node.right) ?? 0n) : 0n;\n    const lg = lRaw > 0n ? lRaw : 0n;\n    const rg = rRaw > 0n ? rRaw : 0n;\n    const v = BigInt(node.val);\n    const cand = v + lg + rg;\n    if (best === null || cand > best) best = cand;\n    gain.set(node, v + (lg > rg ? lg : rg));\n  } else {\n    stack.push([node, true]);\n    if (node.left) stack.push([node.left, false]);\n    if (node.right) stack.push([node.right, false]);\n  }\n}\nreturn best === null ? 0n : best;\n  }\n}\nmodule.exports = { Solution };\n",
+    "cpp": "using namespace std;\nclass Solution { public:\nlong long maxPathSum(TreeNode<int>* root) {\nlong long best = LLONG_MIN;\nunordered_map<TreeNode<int>*, long long> gain;\nvector<pair<TreeNode<int>*, bool>> st;\nif (root) st.push_back({root, false});\nwhile (!st.empty()) {\n  auto [node, done] = st.back(); st.pop_back();\n  if (done) {\n    long long lg = node->left ? max(0LL, gain[node->left]) : 0LL;\n    long long rg = node->right ? max(0LL, gain[node->right]) : 0LL;\n    best = max(best, (long long)node->val + lg + rg);\n    gain[node] = (long long)node->val + max(lg, rg);\n  } else {\n    st.push_back({node, true});\n    if (node->left) st.push_back({node->left, false});\n    if (node->right) st.push_back({node->right, false});\n  }\n}\nreturn best == LLONG_MIN ? 0LL : best;\n}\n};\n",
+    "java": "import java.util.*;\nclass Solution {\npublic long maxPathSum(TreeNode<Integer> root) {\nlong best = Long.MIN_VALUE;\nIdentityHashMap<TreeNode<Integer>, Long> gain = new IdentityHashMap<>();\nArrayDeque<TreeNode<Integer>> s1 = new ArrayDeque<>();\nArrayDeque<TreeNode<Integer>> order = new ArrayDeque<>();\nif (root != null) s1.push(root);\nwhile (!s1.isEmpty()) {\n  TreeNode<Integer> u = s1.pop(); order.push(u);\n  if (u.left != null) s1.push(u.left);\n  if (u.right != null) s1.push(u.right);\n}\nwhile (!order.isEmpty()) {\n  TreeNode<Integer> u = order.pop();\n  long lg = u.left != null ? Math.max(0L, gain.getOrDefault(u.left, 0L)) : 0L;\n  long rg = u.right != null ? Math.max(0L, gain.getOrDefault(u.right, 0L)) : 0L;\n  long v = u.val;\n  best = Math.max(best, v + lg + rg);\n  gain.put(u, v + Math.max(lg, rg));\n}\nreturn best == Long.MIN_VALUE ? 0L : best;\n}\n}\n"
+  },
+  "mutantSolutions": {
+    "cpp": [
+      "using namespace std;\nclass Solution { public:\nlong long maxPathSum(TreeNode<int>* root) {\nreturn 0LL;\n}\n};\n"
+    ],
+    "python": [
+      "class Solution:\n    def maxPathSum(self, root):\n        return 0\n"
+    ],
+    "java": [
+      "import java.util.*;\nclass Solution {\npublic long maxPathSum(TreeNode<Integer> root) {\nreturn 0L;\n}\n}\n"
+    ],
+    "javascript": [
+      "class Solution {\n  maxPathSum(root) {\nreturn 0n;\n  }\n}\nmodule.exports = { Solution };\n"
+    ]
+  },
+  "editorial": {
+    "vi": "Duyệt post-order lặp (hoặc đệ quy) trả về đóng góp đơn nhánh lớn nhất max(0, gain) từ mỗi con. Cập nhật đáp án toàn cục bằng node.val + left + right. Dùng int64 để tránh tràn khi cộng nhiều node lớn và khởi tạo best bằng -∞ (không dùng 0 để xử lý đúng cây toàn số âm!).",
+    "en": "Iterative or recursive post-order returns best single-branch gain max(0, gain) from each child and updates global best with node.val + left + right. Use int64 and initialize best to −∞ to handle all-negative trees."
+  },
+  "provenance": {
+    "author": "CodeNavi project",
+    "license": "CC0-1.0",
+    "origin": "Original exercise, synthetic fixtures and reference code authored for CodeNavi; not copied from a contest bank."
+  }
+}

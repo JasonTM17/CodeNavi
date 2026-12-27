@@ -2,7 +2,8 @@
   "contractVersion": 1,
   "title": "Mua đủ nhóm hàng yêu cầu",
   "statement": {
-    "vi": "Trả id của khách hàng đã mua ít nhất một lần ở mọi category trong required_categories. Mua lặp không bù cho nhóm còn thiếu. Nếu danh sách yêu cầu rỗng, mọi khách hàng đều đạt.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng."
+    "vi": "Trả id của khách hàng đã mua ít nhất một lần ở mọi category trong required_categories. Mua lặp không bù cho nhóm còn thiếu. Nếu danh sách yêu cầu rỗng, mọi khách hàng đều đạt.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng.",
+    "en": "Return id of customers who purchased at least once from every category in required_categories. Repeated purchases in one category cannot substitute for a missing category. If required_categories is empty, return all customers.\n\nSample data is synthetic. Preserve NULLs, decimal precision, and duplicate rows exactly. Row order does not matter."
   },
   "constraints": "Một truy vấn chỉ đọc; tối đa 65.536 byte mã SQL, 10.000 dòng kết quả và 4 MiB output. Giá trị integer có thể vượt 2^53; giữ độ chính xác decimal. Tuân theo kiểu và tên cột đã mô tả.",
   "mode": "sql_query",

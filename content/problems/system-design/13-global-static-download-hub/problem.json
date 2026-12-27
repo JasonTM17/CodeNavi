@@ -1,0 +1,166 @@
+{
+  "contractVersion": 1,
+  "difficulty": "medium",
+  "editorial": {
+    "en": "Pair `dns_cdn` (`staticOffloadRatio: 0.94`) with `object_storage` to offload 65% static binaries away from `app_server`. Guard `primary_db` with `redis_cache` (`singleflightLock: true`) to survive `cache_flush`.",
+    "vi": "Kết hợp `dns_cdn` (`staticOffloadRatio: 0.94`) + `object_storage` để giải phóng toàn bộ 65% lưu lượng file lớn khỏi `app_server`. Đặt `redis_cache` có `singleflightLock: true` chắn trước `primary_db` để đứng vững qua đợt `cache_flush`."
+  },
+  "limits": {
+    "compileMs": 1000,
+    "cpuMs": 2000,
+    "maxSourceBytes": 65536,
+    "memoryMb": 256,
+    "outputBytes": 262144,
+    "pids": 16,
+    "wallMs": 5000
+  },
+  "mode": "system_design",
+  "mutantSolutions": {
+    "sysdesign_sim": [
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"ttlSeconds\": 180,\n        \"singleflightLock\": true\n      }\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}",
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"cdn\",\n      \"type\": \"dns_cdn\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"staticOffloadRatio\": 0.94\n      }\n    },\n    {\n      \"id\": \"obj\",\n      \"type\": \"object_storage\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"ttlSeconds\": 180,\n        \"singleflightLock\": false\n      }\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"cdn\"\n    },\n    {\n      \"from\": \"cdn\",\n      \"to\": \"obj\"\n    },\n    {\n      \"from\": \"cdn\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}",
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"cdn\",\n      \"type\": \"dns_cdn\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"staticOffloadRatio\": 0.94\n      }\n    },\n    {\n      \"id\": \"obj\",\n      \"type\": \"object_storage\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"cdn\"\n    },\n    {\n      \"from\": \"cdn\",\n      \"to\": \"obj\"\n    },\n    {\n      \"from\": \"cdn\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}",
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"cdn\",\n      \"type\": \"dns_cdn\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"obj\",\n      \"type\": \"object_storage\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t3_scale\",\n      \"replicas\": 3\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t3_scale\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"cdn\"\n    },\n    {\n      \"from\": \"cdn\",\n      \"to\": \"obj\"\n    },\n    {\n      \"from\": \"cdn\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}"
+    ]
+  },
+  "provenance": {
+    "author": "CodeNavi",
+    "license": "CC0-1.0",
+    "origin": "original"
+  },
+  "referenceSolutions": {
+    "sysdesign_sim": "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"cdn\",\n      \"type\": \"dns_cdn\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"staticOffloadRatio\": 0.94\n      }\n    },\n    {\n      \"id\": \"obj\",\n      \"type\": \"object_storage\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"lb\",\n      \"type\": \"load_balancer\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 2,\n      \"config\": {\n        \"dbPoolSize\": 20\n      }\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"ttlSeconds\": 180,\n        \"singleflightLock\": true\n      }\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"cdn\"\n    },\n    {\n      \"from\": \"cdn\",\n      \"to\": \"obj\"\n    },\n    {\n      \"from\": \"cdn\",\n      \"to\": \"lb\"\n    },\n    {\n      \"from\": \"lb\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}"
+  },
+  "runtimes": [
+    "sysdesign_sim"
+  ],
+  "samples": [
+    {
+      "expected": {
+        "sloMet": true
+      },
+      "input": {
+        "waveId": "wave-release-day"
+      }
+    }
+  ],
+  "starterCode": {
+    "sysdesign_sim": "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}"
+  },
+  "statement": {
+    "en": "A global SDK artifact hub serves **9,000 RPS** (65% static binaries, 88% reads). The hidden peak fires `cache_flush`, overloading origin without `dns_cdn`, `object_storage`, and `singleflightLock: true`. Meet p95 ≤ 115ms and errorRate ≤ 1% under a $380/month Gold budget.",
+    "vi": "Kho phân phối gói SDK toàn cầu đạt **9.000 RPS** (65% file nhị phân tĩnh, 88% đọc). Đỉnh ẩn kích hoạt `cache_flush` làm tràn origin nếu thiếu `dns_cdn`, `object_storage` và `singleflightLock: true`. Hãy giữ p95 ≤ 115ms, lỗi ≤ 1% với ngân sách Gold ≤ $380/tháng."
+  },
+  "systemDesign": {
+    "allowedComponents": [
+      "client_ingress",
+      "dns_cdn",
+      "object_storage",
+      "load_balancer",
+      "app_server",
+      "redis_cache",
+      "primary_db"
+    ],
+    "hiddenWaves": [
+      {
+        "durationTicks": 10,
+        "faultSchedule": [
+          {
+            "endTick": 4,
+            "kind": "cache_flush",
+            "startTick": 4
+          }
+        ],
+        "id": "wave-artifact-flush",
+        "readRatio": 0.88,
+        "rps": 9000,
+        "staticRatio": 0.65,
+        "title": "Mirror Surge & Cache Flush",
+        "visibility": "hidden"
+      }
+    ],
+    "publicWaves": [
+      {
+        "durationTicks": 8,
+        "id": "wave-release-day",
+        "readRatio": 0.88,
+        "rps": 3800,
+        "staticRatio": 0.65,
+        "title": "SDK Release Baseline",
+        "visibility": "public"
+      }
+    ],
+    "scenarioBrief": "Serve 9,000 RPS of SDK artifact downloads (65% static) plus dynamic metadata APIs surviving a hidden cache_flush.",
+    "sla": {
+      "goldBudgetUsd": 380,
+      "hardBudgetUsd": 520,
+      "maxErrorRate": 0.01,
+      "maxP95Ms": 115,
+      "maxP99Ms": 240,
+      "minAvailability": 0.99,
+      "silverBudgetUsd": 450
+    },
+    "starterTopology": {
+      "edges": [
+        {
+          "from": "ingress",
+          "to": "app"
+        },
+        {
+          "from": "app",
+          "to": "db"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ingress",
+          "type": "client_ingress"
+        },
+        {
+          "id": "app",
+          "replicas": 2,
+          "tier": "t1_starter",
+          "type": "app_server"
+        },
+        {
+          "id": "db",
+          "replicas": 1,
+          "tier": "t1_starter",
+          "type": "primary_db"
+        }
+      ]
+    },
+    "version": 1,
+    "world": "world-1-surge",
+    "worldTitle": "World 1: Traffic Surge & Caching"
+  },
+  "tags": [
+    "cdn",
+    "object-storage",
+    "cache-stampede",
+    "world-1"
+  ],
+  "testcases": [
+    {
+      "expected": {
+        "sloMet": true
+      },
+      "hidden": false,
+      "id": "wave-release-day",
+      "input": {
+        "waveId": "wave-release-day"
+      }
+    },
+    {
+      "expected": {
+        "sloMet": true
+      },
+      "hidden": true,
+      "id": "wave-artifact-flush",
+      "input": {
+        "waveId": "wave-artifact-flush"
+      }
+    }
+  ],
+  "title": "Global Artifact Download Hub & Cache Stampede"
+}

@@ -2,7 +2,8 @@
   "contractVersion": 1,
   "title": "Đếm và đánh dấu vùng bản đồ",
   "statement": {
-    "vi": "Lưới chữ nhật gồm 0 và 1. Hai ô đất 1 nối nhau theo bốn hướng. Trả số vùng đất, đồng thời đổi mọi ô đất đã thăm thành 0 ngay trong grid. Hệ thống chấm cả giá trị trả về và grid sau lời gọi.\n\n**Giới hạn:** số hàng và cột ≤ 100; lưới rỗng hợp lệ.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format."
+    "vi": "Lưới chữ nhật gồm 0 và 1. Hai ô đất 1 nối nhau theo bốn hướng. Trả số vùng đất, đồng thời đổi mọi ô đất đã thăm thành 0 ngay trong grid. Hệ thống chấm cả giá trị trả về và grid sau lời gọi.\n\n**Giới hạn:** số hàng và cột ≤ 100; lưới rỗng hợp lệ.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format.",
+    "en": "Given a rectangular grid of 0 and 1 where land cells (1) connect 4-directionally, return the number of land regions and mutate every visited land cell to 0 in place. Both return value and mutated grid are checked.\n\n**Constraints:** rows and cols ≤ 100; empty grid is valid.\n\n## Protocol\nUse the language-specific signature and starter code. int64 values are encoded in JSON as {\"$int64\":\"decimal\"}; use BigInt in JavaScript. Linked lists use ListNode.val/next; binary trees use TreeNode.val/left/right. Samples are shown in wire format."
   },
   "mode": "function",
   "runtimes": [
@@ -251,7 +252,8 @@
     ]
   },
   "editorial": {
-    "vi": "Duyệt lưới; mỗi ô 1 chưa thăm mở một DFS/BFS và tăng bộ đếm. Dùng stack để tránh tràn ngăn xếp. O(h×w), bộ nhớ O(h×w)."
+    "vi": "Duyệt lưới; mỗi ô 1 chưa thăm mở một DFS/BFS và tăng bộ đếm. Dùng stack để tránh tràn ngăn xếp. O(h×w), bộ nhớ O(h×w).",
+    "en": "Scan the grid; each unvisited 1 launches an iterative DFS/BFS and increments the counter. Use an explicit stack to prevent recursion overflow. Time and space O(h×w)."
   },
   "provenance": {
     "author": "CodeNavi project",

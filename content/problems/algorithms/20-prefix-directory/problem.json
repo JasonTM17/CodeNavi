@@ -2,7 +2,8 @@
   "contractVersion": 1,
   "title": "Danh bạ tiền tố",
   "statement": {
-    "vi": "insert(word) thêm từ, thêm trùng không tạo bản sao. search(word) kiểm tra từ chính xác. startsWith(prefix) kiểm tra có ít nhất một từ bắt đầu bằng prefix. Chuỗi rỗng được phép: prefix rỗng trả true khi danh bạ có ít nhất một từ. Chỉ dùng a–z.\n\n**Giới hạn:** ≤ 2000 thao tác; mỗi chuỗi dài ≤ 100.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format."
+    "vi": "insert(word) thêm từ, thêm trùng không tạo bản sao. search(word) kiểm tra từ chính xác. startsWith(prefix) kiểm tra có ít nhất một từ bắt đầu bằng prefix. Chuỗi rỗng được phép: prefix rỗng trả true khi danh bạ có ít nhất một từ. Chỉ dùng a–z.\n\n**Giới hạn:** ≤ 2000 thao tác; mỗi chuỗi dài ≤ 100.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format.",
+    "en": "insert(word) adds a word (duplicates ignored). search(word) checks exact word match. startsWith(prefix) checks whether any word starts with prefix. Empty strings are allowed: an empty prefix returns true when at least one word exists. Lowercase a–z only.\n\n**Constraints:** ≤ 2000 operations; each string ≤ 100 chars.\n\n## Protocol\nUse the language-specific signature and starter code. int64 values are encoded in JSON as {\"$int64\":\"decimal\"}; use BigInt in JavaScript. Linked lists use ListNode.val/next; binary trees use TreeNode.val/left/right. Samples are shown in wire format."
   },
   "mode": "class_sequence",
   "runtimes": [
@@ -247,7 +248,8 @@
     ]
   },
   "editorial": {
-    "vi": "Có thể dùng trie cho thời gian theo độ dài chuỗi. Reference dùng tập hợp để minh họa rõ semantics trong giới hạn nhỏ; C++ dùng lower_bound. Mutant nhầm tìm tiền tố với tìm từ đầy đủ bị loại."
+    "vi": "Có thể dùng trie cho thời gian theo độ dài chuỗi. Reference dùng tập hợp để minh họa rõ semantics trong giới hạn nhỏ; C++ dùng lower_bound. Mutant nhầm tìm tiền tố với tìm từ đầy đủ bị loại.",
+    "en": "Use a trie for length-proportional lookup (or sorted set / lower_bound for small limits). Mutants confusing prefix checks with exact matches are rejected."
   },
   "provenance": {
     "author": "CodeNavi project",

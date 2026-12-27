@@ -12,11 +12,11 @@ const contracts = require(join(root, 'packages/contracts/index.cjs'));
 
 const sysdesignRoot = join(root, 'content/problems/system-design');
 
-test('sysdesign catalog.json lists all 12 multi-world campaign packs', () => {
+test('sysdesign catalog.json lists all 20 multi-world campaign packs', () => {
     const catalog = JSON.parse(readFileSync(join(sysdesignRoot, 'catalog.json'), 'utf8'));
     assert.equal(catalog.contractVersion, 1);
-    assert.equal(catalog.count, 12);
-    assert.equal(catalog.problems.length, 12);
+    assert.equal(catalog.count, 20);
+    assert.equal(catalog.problems.length, 20);
 
     const expectedSlugs = [
         '01-viral-blog-launch',
@@ -31,6 +31,14 @@ test('sysdesign catalog.json lists all 12 multi-world campaign packs', () => {
         '10-rag-support-copilot',
         '11-prompt-flood-defense',
         '12-autonomous-agent-harness',
+        '13-global-static-download-hub',
+        '14-search-autocomplete-burst',
+        '15-notification-fanout-burst',
+        '16-payment-webhook-storm',
+        '17-rolling-deploy-zero-downtime',
+        '18-multitenant-sharded-analytics',
+        '19-enterprise-vector-rag-scale',
+        '20-codereview-agent-fleet',
     ];
     assert.deepEqual(catalog.problems.map((p: any) => p.slug), expectedSlugs);
     const dirs = readdirSync(sysdesignRoot, { withFileTypes: true })
@@ -40,14 +48,14 @@ test('sysdesign catalog.json lists all 12 multi-world campaign packs', () => {
     assert.deepEqual(dirs, expectedSlugs);
 });
 
-test('all 12 sysdesign problem packs pass validateManifest, publicProblem privacy, 3-star AC reference, and >=3 WA mutants', async () => {
+test('all 20 sysdesign problem packs pass validateManifest, publicProblem privacy, 3-star AC reference, and >=3 WA mutants', async () => {
     const exec = createSysDesignExecutor();
     const dirs = readdirSync(sysdesignRoot, { withFileTypes: true })
         .filter((d) => d.isDirectory())
         .map((d) => d.name)
         .sort();
 
-    assert.equal(dirs.length, 12);
+    assert.equal(dirs.length, 20);
     let totalMutants = 0;
 
     for (const slug of dirs) {
@@ -125,5 +133,5 @@ test('all 12 sysdesign problem packs pass validateManifest, publicProblem privac
         }
     }
 
-    assert.ok(totalMutants >= 36, `Expected >= 36 mutants, got ${totalMutants}`);
+    assert.ok(totalMutants >= 68, `Expected >= 68 mutants, got ${totalMutants}`);
 });

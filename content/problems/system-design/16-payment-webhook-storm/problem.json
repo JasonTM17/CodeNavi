@@ -1,0 +1,179 @@
+{
+  "contractVersion": 1,
+  "difficulty": "hard",
+  "editorial": {
+    "en": "Shed abusive bursts at the edge with `guardrail_waf` + `api_gateway`, enable `retryPolicy: \"exponential_backoff\"` and `circuitBreaker: true` on `app_server`, and smooth writes through `message_queue`, `worker_pool`, and `pgbouncer_pooler`.",
+    "vi": "Chặn burst lặp ở biên bằng `guardrail_waf` + `api_gateway` (`rateLimitRps`), bật `retryPolicy: \"exponential_backoff\"` và `circuitBreaker: true` trên `app_server`, đẩy ghi qua `message_queue` + `worker_pool` + `pgbouncer_pooler`."
+  },
+  "limits": {
+    "compileMs": 1000,
+    "cpuMs": 2000,
+    "maxSourceBytes": 65536,
+    "memoryMb": 256,
+    "outputBytes": 262144,
+    "pids": 16,
+    "wallMs": 5000
+  },
+  "mode": "system_design",
+  "mutantSolutions": {
+    "sysdesign_sim": [
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"waf\",\n      \"type\": \"guardrail_waf\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 2,\n      \"config\": {\n        \"retryPolicy\": \"immediate\"\n      }\n    },\n    {\n      \"id\": \"mq\",\n      \"type\": \"message_queue\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"worker\",\n      \"type\": \"worker_pool\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"waf\"\n    },\n    {\n      \"from\": \"waf\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"mq\",\n      \"kind\": \"async\"\n    },\n    {\n      \"from\": \"mq\",\n      \"to\": \"worker\",\n      \"kind\": \"async\"\n    },\n    {\n      \"from\": \"worker\",\n      \"to\": \"db\"\n    }\n  ]\n}",
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 2,\n      \"config\": {\n        \"retryPolicy\": \"exponential_backoff\"\n      }\n    },\n    {\n      \"id\": \"mq\",\n      \"type\": \"message_queue\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"worker\",\n      \"type\": \"worker_pool\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"mq\",\n      \"kind\": \"async\"\n    },\n    {\n      \"from\": \"mq\",\n      \"to\": \"worker\",\n      \"kind\": \"async\"\n    },\n    {\n      \"from\": \"worker\",\n      \"to\": \"db\"\n    }\n  ]\n}",
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"waf\",\n      \"type\": \"guardrail_waf\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 2,\n      \"config\": {\n        \"retryPolicy\": \"exponential_backoff\",\n        \"dbPoolSize\": 20\n      }\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"waf\"\n    },\n    {\n      \"from\": \"waf\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}",
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"waf\",\n      \"type\": \"guardrail_waf\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t3_scale\",\n      \"replicas\": 3\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t4_enterprise\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"waf\"\n    },\n    {\n      \"from\": \"waf\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}"
+    ]
+  },
+  "provenance": {
+    "author": "CodeNavi",
+    "license": "CC0-1.0",
+    "origin": "original"
+  },
+  "referenceSolutions": {
+    "sysdesign_sim": "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"waf\",\n      \"type\": \"guardrail_waf\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"botBlockRatio\": 0.95\n      }\n    },\n    {\n      \"id\": \"gw\",\n      \"type\": \"api_gateway\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1,\n      \"config\": {\n        \"rateLimitRps\": 3600\n      }\n    },\n    {\n      \"id\": \"lb\",\n      \"type\": \"load_balancer\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 2,\n      \"config\": {\n        \"retryPolicy\": \"exponential_backoff\",\n        \"circuitBreaker\": true,\n        \"dbPoolSize\": 20\n      }\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"ttlSeconds\": 60,\n        \"singleflightLock\": true\n      }\n    },\n    {\n      \"id\": \"mq\",\n      \"type\": \"message_queue\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"queueMaxDepth\": 50000\n      }\n    },\n    {\n      \"id\": \"worker\",\n      \"type\": \"worker_pool\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1,\n      \"config\": {\n        \"dbPoolSize\": 10\n      }\n    },\n    {\n      \"id\": \"pgb\",\n      \"type\": \"pgbouncer_pooler\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t3_scale\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"waf\"\n    },\n    {\n      \"from\": \"waf\",\n      \"to\": \"gw\"\n    },\n    {\n      \"from\": \"gw\",\n      \"to\": \"lb\"\n    },\n    {\n      \"from\": \"lb\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"mq\",\n      \"kind\": \"async\"\n    },\n    {\n      \"from\": \"mq\",\n      \"to\": \"worker\",\n      \"kind\": \"async\"\n    },\n    {\n      \"from\": \"worker\",\n      \"to\": \"pgb\",\n      \"kind\": \"write\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"pgb\",\n      \"kind\": \"read\"\n    },\n    {\n      \"from\": \"pgb\",\n      \"to\": \"db\"\n    }\n  ]\n}"
+  },
+  "runtimes": [
+    "sysdesign_sim"
+  ],
+  "samples": [
+    {
+      "expected": {
+        "sloMet": true
+      },
+      "input": {
+        "waveId": "wave-pay-steady"
+      }
+    }
+  ],
+  "starterCode": {
+    "sysdesign_sim": "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2,\n      \"config\": {\n        \"retryPolicy\": \"immediate\",\n        \"dbPoolSize\": 60\n      }\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}"
+  },
+  "statement": {
+    "en": "A payment webhook endpoint absorbs **3,200 RPS** (55% writes, 25% duplicate/bot traffic). The hidden wave triggers `bot_flood` and `downstream_slowdown`. Never use `retryPolicy: \"immediate\"`; combine `guardrail_waf`, `api_gateway`, `exponential_backoff`, `message_queue`, `worker_pool`, and `pgbouncer_pooler`. Gold ≤ $470/month.",
+    "vi": "Cổng thanh toán nhận **3.200 RPS** webhook (55% ghi, 25% lưu lượng lặp lại/bot). Đỉnh ẩn kết hợp `bot_flood` và `downstream_slowdown`. Tuyệt đối không dùng `retryPolicy: \"immediate\"`. Hãy phối hợp `guardrail_waf`, `api_gateway`, `exponential_backoff`, `message_queue`, `worker_pool` và `pgbouncer_pooler`. Gold ≤ $470/tháng."
+  },
+  "systemDesign": {
+    "allowedComponents": [
+      "client_ingress",
+      "guardrail_waf",
+      "api_gateway",
+      "load_balancer",
+      "app_server",
+      "redis_cache",
+      "message_queue",
+      "worker_pool",
+      "pgbouncer_pooler",
+      "primary_db"
+    ],
+    "hiddenWaves": [
+      {
+        "botRatio": 0.25,
+        "durationTicks": 10,
+        "faultSchedule": [
+          {
+            "endTick": 6,
+            "kind": "bot_flood",
+            "startTick": 2
+          },
+          {
+            "endTick": 8,
+            "kind": "downstream_slowdown",
+            "startTick": 4
+          }
+        ],
+        "id": "wave-pay-storm",
+        "readRatio": 0.45,
+        "rps": 3200,
+        "title": "Webhook Flood & Slowdown",
+        "visibility": "hidden"
+      }
+    ],
+    "publicWaves": [
+      {
+        "botRatio": 0.15,
+        "durationTicks": 8,
+        "id": "wave-pay-steady",
+        "readRatio": 0.45,
+        "rps": 1500,
+        "title": "Checkout Steady",
+        "visibility": "public"
+      }
+    ],
+    "scenarioBrief": "Survive a 3,200 RPS payment webhook flood with bot retries and downstream slowdown under tight SLOs.",
+    "sla": {
+      "goldBudgetUsd": 660,
+      "hardBudgetUsd": 880,
+      "maxErrorRate": 0.015,
+      "maxP95Ms": 145,
+      "maxP99Ms": 280,
+      "minAvailability": 0.985,
+      "silverBudgetUsd": 760
+    },
+    "starterTopology": {
+      "edges": [
+        {
+          "from": "ingress",
+          "to": "app"
+        },
+        {
+          "from": "app",
+          "to": "db"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ingress",
+          "type": "client_ingress"
+        },
+        {
+          "config": {
+            "dbPoolSize": 60,
+            "retryPolicy": "immediate"
+          },
+          "id": "app",
+          "replicas": 2,
+          "tier": "t1_starter",
+          "type": "app_server"
+        },
+        {
+          "id": "db",
+          "replicas": 1,
+          "tier": "t1_starter",
+          "type": "primary_db"
+        }
+      ]
+    },
+    "version": 1,
+    "world": "world-2-bottleneck",
+    "worldTitle": "World 2: High-Traffic Write Bottlenecks"
+  },
+  "tags": [
+    "rate-limiting",
+    "backoff",
+    "queue",
+    "connection-pool",
+    "world-2"
+  ],
+  "testcases": [
+    {
+      "expected": {
+        "sloMet": true
+      },
+      "hidden": false,
+      "id": "wave-pay-steady",
+      "input": {
+        "waveId": "wave-pay-steady"
+      }
+    },
+    {
+      "expected": {
+        "sloMet": true
+      },
+      "hidden": true,
+      "id": "wave-pay-storm",
+      "input": {
+        "waveId": "wave-pay-storm"
+      }
+    }
+  ],
+  "title": "Payment Webhook Retry Storm & Connection Guard"
+}

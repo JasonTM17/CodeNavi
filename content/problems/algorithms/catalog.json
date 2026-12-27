@@ -1,6 +1,6 @@
 {
   "contractVersion": 1,
-  "count": 20,
+  "count": 32,
   "problems": [
     {
       "problemId": 1,
@@ -160,6 +160,102 @@
       "title": "Danh bạ tiền tố",
       "mode": "class_sequence",
       "testcases": 3,
+      "status": "draft-unverified"
+    },
+    {
+      "problemId": 68,
+      "slug": "21-trapping-rainwater",
+      "title": "Lượng nước mưa giữ lại",
+      "mode": "function",
+      "testcases": 8,
+      "status": "draft-unverified"
+    },
+    {
+      "problemId": 69,
+      "slug": "22-largest-histogram",
+      "title": "Hình chữ nhật lớn nhất trong biểu đồ cột",
+      "mode": "function",
+      "testcases": 8,
+      "status": "draft-unverified"
+    },
+    {
+      "problemId": 70,
+      "slug": "23-edit-distance",
+      "title": "Khoảng cách chỉnh sửa Levenshtein",
+      "mode": "function",
+      "testcases": 7,
+      "status": "draft-unverified"
+    },
+    {
+      "problemId": 71,
+      "slug": "24-lis-length",
+      "title": "Dãy con tăng nghiêm ngặt dài nhất",
+      "mode": "function",
+      "testcases": 7,
+      "status": "draft-unverified"
+    },
+    {
+      "problemId": 72,
+      "slug": "25-coin-change-min",
+      "title": "Số đồng xu ít nhất để đạt mục tiêu",
+      "mode": "function",
+      "testcases": 7,
+      "status": "draft-unverified"
+    },
+    {
+      "problemId": 73,
+      "slug": "26-course-schedule-order",
+      "title": "Thứ tự học môn có thứ tự từ điển nhỏ nhất",
+      "mode": "function",
+      "testcases": 7,
+      "status": "draft-unverified"
+    },
+    {
+      "problemId": 74,
+      "slug": "27-dijkstra-latency",
+      "title": "Độ trễ đường truyền ngắn nhất (Dijkstra 64-bit)",
+      "mode": "stdin_stdout",
+      "testcases": 6,
+      "status": "draft-unverified"
+    },
+    {
+      "problemId": 75,
+      "slug": "28-meeting-rooms-peak",
+      "title": "Số phòng họp tối thiểu (Sweep Line)",
+      "mode": "function",
+      "testcases": 6,
+      "status": "draft-unverified"
+    },
+    {
+      "problemId": 76,
+      "slug": "29-word-break-check",
+      "title": "Tách chuỗi theo từ điển",
+      "mode": "function",
+      "testcases": 6,
+      "status": "draft-unverified"
+    },
+    {
+      "problemId": 77,
+      "slug": "30-network-dsu",
+      "title": "Cụm mạng phân tán (Union-Find / DSU)",
+      "mode": "class_sequence",
+      "testcases": 4,
+      "status": "draft-unverified"
+    },
+    {
+      "problemId": 78,
+      "slug": "31-token-bucket-limiter",
+      "title": "Bộ giới hạn tốc độ Token Bucket",
+      "mode": "class_sequence",
+      "testcases": 4,
+      "status": "draft-unverified"
+    },
+    {
+      "problemId": 79,
+      "slug": "32-tree-max-path",
+      "title": "Tổng đường đi lớn nhất trong cây nhị phân",
+      "mode": "function",
+      "testcases": 6,
       "status": "draft-unverified"
     }
   ]

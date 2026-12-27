@@ -2,7 +2,8 @@
   "contractVersion": 1,
   "title": "Ghép danh sách công việc",
   "statement": {
-    "vi": "Hai danh sách đơn đã sắp không giảm. Ghép thành danh sách không giảm và giữ số trùng; có thể tái sử dụng node đầu vào. Hai danh sách không chia sẻ node.\n\n**Giới hạn:** tổng node ≤ 10000; giá trị int32.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format."
+    "vi": "Hai danh sách đơn đã sắp không giảm. Ghép thành danh sách không giảm và giữ số trùng; có thể tái sử dụng node đầu vào. Hai danh sách không chia sẻ node.\n\n**Giới hạn:** tổng node ≤ 10000; giá trị int32.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format.",
+    "en": "Given two non-decreasing singly linked lists, merge them into one non-decreasing list preserving duplicates; input nodes may be reused. Input lists do not share nodes.\n\n**Constraints:** total nodes ≤ 10000; int32 values.\n\n## Protocol\nUse the language-specific signature and starter code. int64 values are encoded in JSON as {\"$int64\":\"decimal\"}; use BigInt in JavaScript. Linked lists use ListNode.val/next; binary trees use TreeNode.val/left/right. Samples are shown in wire format."
   },
   "mode": "function",
   "runtimes": [
@@ -168,7 +169,8 @@
     ]
   },
   "editorial": {
-    "vi": "Dùng node giả và con trỏ tail, luôn chọn node có giá trị nhỏ hơn. O(n+m), bộ nhớ phụ O(1)."
+    "vi": "Dùng node giả và con trỏ tail, luôn chọn node có giá trị nhỏ hơn. O(n+m), bộ nhớ phụ O(1).",
+    "en": "Use a dummy head and tail pointer, always attaching the smaller node. Time O(n+m), extra space O(1)."
   },
   "provenance": {
     "author": "CodeNavi project",

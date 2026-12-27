@@ -12,6 +12,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { simulateArchitecture } from '../../../packages/judge-sysdesign/src/index.ts';
+import { validateAlgorithmSpec } from '../../../packages/judge-algorithm/src/index.ts';
 
 const require = createRequire(import.meta.url);
 const contracts = require('../../../packages/contracts/index.cjs');
@@ -74,6 +75,98 @@ export function certifyDesignPattern(level, problem) {
     return { findings, partial: [], detail: { difficulty: problem.difficulty } };
 }
 
+export const ALGORITHM_GATES = [
+    'spec-valid',
+    'reference-present',
+    'mutants-present',
+    'starter-present',
+    'testcases-present',
+];
+
+/**
+ * Algorithm campaign levels: the spec schema and payload shapes are checked here; every
+ * JavaScript/Python reference and mutant is executed by tests/algorithm/reference-exec.test.ts.
+ */
+export function certifyAlgorithm(level, problem) {
+    const findings = [];
+    try {
+        const spec = validateAlgorithmSpec(problem?.algorithm);
+        if (typeof problem?.mode !== 'string' || spec.mode !== problem.mode) findings.push('spec-valid');
+    } catch {
+        findings.push('spec-valid');
+    }
+    const runtimes = Array.isArray(problem?.runtimes) ? problem.runtimes : [];
+    const hasEveryRuntime = (test) => runtimes.length >= 4 && runtimes.every(test);
+    if (!hasEveryRuntime((runtime) => typeof problem?.referenceSolutions?.[runtime] === 'string' && problem.referenceSolutions[runtime].trim().length > 0)) {
+        findings.push('reference-present');
+    }
+    if (!hasEveryRuntime((runtime) => Array.isArray(problem?.mutantSolutions?.[runtime]) && problem.mutantSolutions[runtime].length > 0)) {
+        findings.push('mutants-present');
+    }
+    if (!hasEveryRuntime((runtime) => typeof problem?.starterCode?.[runtime] === 'string' && problem.starterCode[runtime].trim().length > 0)) {
+        findings.push('starter-present');
+    }
+    const cases = Array.isArray(problem?.testcases) ? problem.testcases : [];
+    const samples = Array.isArray(problem?.samples) ? problem.samples : [];
+    const casesValid =
+        cases.length >= 3 &&
+        samples.length >= 1 &&
+        cases.every((entry) => entry && typeof entry.id === 'string' && entry.input !== undefined && entry.expected !== undefined);
+    if (!casesValid) findings.push('testcases-present');
+    return { findings, partial: [], detail: { cases: cases.length, samples: samples.length, runtimes: runtimes.length } };
+}
+
+export const SQL_GATES = [
+    'manifest-valid',
+    'dialects-present',
+    'reference-present',
+    'mutants-present',
+    'starter-present',
+];
+
+/**
+ * SQL campaign levels: static manifest/dialect shape only. Native PostgreSQL/MySQL
+ * execution is certified separately by infra/scripts/certify/certify-local-sql.mjs.
+ */
+export function certifySql(level, problem) {
+    const findings = [];
+    const dialects = ['postgresql', 'mysql'];
+    if (problem?.mode !== 'sql_query' || typeof problem?.title !== 'string' || !problem.title.trim()) {
+        findings.push('manifest-valid');
+    }
+    const cases = Array.isArray(problem?.testcases) ? problem.testcases : [];
+    const casesValid =
+        cases.length >= 3 &&
+        cases.every((entry) =>
+            dialects.every(
+                (dialect) =>
+                    entry?.input?.[dialect] &&
+                    Array.isArray(entry.input[dialect].schema) &&
+                    Array.isArray(entry.input[dialect].seed) &&
+                    entry.expected?.[dialect] !== undefined,
+            ),
+        );
+    if (!casesValid) findings.push('dialects-present');
+    if (!dialects.every((dialect) => typeof problem?.referenceSolutions?.[dialect] === 'string' && problem.referenceSolutions[dialect].trim().length > 0)) {
+        findings.push('reference-present');
+    }
+    if (!dialects.every((dialect) => Array.isArray(problem?.mutantSolutions?.[dialect]) && problem.mutantSolutions[dialect].length > 0)) {
+        findings.push('mutants-present');
+    }
+    if (!dialects.every((dialect) => typeof problem?.starterCode?.[dialect] === 'string' && problem.starterCode[dialect].trim().length > 0)) {
+        findings.push('starter-present');
+    }
+    return { findings, partial: [], detail: { cases: cases.length, dialects: dialects.length } };
+}
+
+function certifyLevel(level, problem, topicVerdicts) {
+    if (level.pillar === 'system_design') return certifySystemDesign(level, problem, topicVerdicts);
+    if (level.pillar === 'design_pattern') return certifyDesignPattern(level, problem);
+    if (level.pillar === 'algorithm') return certifyAlgorithm(level, problem);
+    if (level.pillar === 'sql') return certifySql(level, problem);
+    return { findings: ['unknown-pillar'], partial: [], detail: {} };
+}
+
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
     const ROOT = resolve(fileURLToPath(new URL('../../..', import.meta.url)));
@@ -96,13 +189,14 @@ if (isMain) {
             drafts += 1;
             continue;
         }
-        const path = join(PROBLEMS, level.track, level.slug, 'problem.json');
+        const manifestFile = level.track === 'sql' ? 'manifest.json' : 'problem.json';
+        const path = join(PROBLEMS, level.track, level.slug, manifestFile);
         if (!existsSync(path)) {
-            failures.push(`${level.slug}: manifest points at a missing problem.json`);
+            failures.push(`${level.slug}: manifest points at a missing ${manifestFile}`);
             continue;
         }
         const problem = JSON.parse(readFileSync(path, 'utf8'));
-        const outcome = level.pillar === 'system_design' ? certifySystemDesign(level, problem, topicVerdicts) : certifyDesignPattern(level, problem);
+        const outcome = certifyLevel(level, problem, topicVerdicts);
         if (outcome.findings.length) failures.push(`${level.slug}: ${outcome.findings.join(', ')}`);
         else certified += 1;
         partialWarnings += outcome.partial.length;

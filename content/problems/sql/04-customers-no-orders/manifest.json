@@ -2,7 +2,8 @@
   "contractVersion": 1,
   "title": "Khách hàng chưa có đơn",
   "statement": {
-    "vi": "Trả id và name của khách hàng trong customers không có bất kỳ bản ghi orders nào có customer_id tương ứng. Đơn pending, refunded hay NULL vẫn tính là một đơn.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng."
+    "vi": "Trả id và name của khách hàng trong customers không có bất kỳ bản ghi orders nào có customer_id tương ứng. Đơn pending, refunded hay NULL vẫn tính là một đơn.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng.",
+    "en": "Return id and name of customers in customers that have no matching row in orders by customer_id. Pending, refunded, or NULL-amount orders still count as orders.\n\nSample data is synthetic. Preserve NULLs, decimal precision, and duplicate rows exactly. Row order does not matter."
   },
   "constraints": "Một truy vấn chỉ đọc; tối đa 65.536 byte mã SQL, 10.000 dòng kết quả và 4 MiB output. Giá trị integer có thể vượt 2^53; giữ độ chính xác decimal. Tuân theo kiểu và tên cột đã mô tả.",
   "mode": "sql_query",

@@ -1,0 +1,618 @@
+{
+  "contractVersion": 1,
+  "title": "Đối soát sổ cái nội bộ và ngân hàng",
+  "statement": {
+    "vi": "Tìm mọi tx_id bị lệch giữa internal_ledger và bank_settlement (mỗi bảng duy nhất theo tx_id): MISSING_BANK (thiếu ở ngân hàng), MISSING_INTERNAL (thiếu ở nội bộ), hoặc AMOUNT_MISMATCH (khác amount, kể cả một bên NULL).\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng.",
+    "en": "Find every mismatched tx_id between internal_ledger and bank_settlement (each table unique by tx_id): MISSING_BANK, MISSING_INTERNAL, or AMOUNT_MISMATCH (including one-sided NULL).\n\nSample data is synthetic. Preserve NULLs, decimal precision, and duplicate rows exactly. Row order does not matter."
+  },
+  "constraints": "Một truy vấn chỉ đọc; tối đa 65.536 byte mã SQL, 10.000 dòng kết quả và 4 MiB output. Giá trị integer có thể vượt 2^53; giữ độ chính xác decimal. Tuân theo kiểu và tên cột đã mô tả.",
+  "mode": "sql_query",
+  "runtimes": [
+    "postgresql",
+    "mysql"
+  ],
+  "tags": [
+    "reconciliation",
+    "outer-join",
+    "null"
+  ],
+  "difficulty": "medium",
+  "provenance": {
+    "author": "CodeNavi project",
+    "license": "AGPL-3.0-only",
+    "origin": "Original CodeNavi synthetic exercise written for this repository; no third-party problem text or dataset."
+  },
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 5000,
+    "memoryMb": 512,
+    "pids": 128,
+    "outputBytes": 4194304,
+    "compileMs": 10000,
+    "maxSourceBytes": 65536
+  },
+  "samples": [
+    {
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE internal_ledger (tx_id BIGINT, amount DECIMAL(20,2))",
+            "CREATE TABLE bank_settlement (tx_id BIGINT, amount DECIMAL(20,2))"
+          ],
+          "seed": [
+            "INSERT INTO internal_ledger (tx_id, amount) VALUES (1, 10.00), (2, 20.00)",
+            "INSERT INTO bank_settlement (tx_id, amount) VALUES (1, 10.00), (2, 19.99), (3, 5.00)"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE internal_ledger (tx_id BIGINT, amount DECIMAL(20,2))",
+            "CREATE TABLE bank_settlement (tx_id BIGINT, amount DECIMAL(20,2))"
+          ],
+          "seed": [
+            "INSERT INTO internal_ledger (tx_id, amount) VALUES (1, 10.00), (2, 20.00)",
+            "INSERT INTO bank_settlement (tx_id, amount) VALUES (1, 10.00), (2, 19.99), (3, 5.00)"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "tx_id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "issue",
+              "type": "text",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "2"
+              },
+              {
+                "type": "text",
+                "value": "AMOUNT_MISMATCH"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "3"
+              },
+              {
+                "type": "text",
+                "value": "MISSING_INTERNAL"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "tx_id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "issue",
+              "type": "text",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "2"
+              },
+              {
+                "type": "text",
+                "value": "AMOUNT_MISMATCH"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "3"
+              },
+              {
+                "type": "text",
+                "value": "MISSING_INTERNAL"
+              }
+            ]
+          ]
+        }
+      },
+      "explanation": "Bảng kết quả được giữ theo đúng kiểu từng cột. Tập mẫu này công khai."
+    }
+  ],
+  "testcases": [
+    {
+      "id": "sample",
+      "hidden": false,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE internal_ledger (tx_id BIGINT, amount DECIMAL(20,2))",
+            "CREATE TABLE bank_settlement (tx_id BIGINT, amount DECIMAL(20,2))"
+          ],
+          "seed": [
+            "INSERT INTO internal_ledger (tx_id, amount) VALUES (1, 10.00), (2, 20.00)",
+            "INSERT INTO bank_settlement (tx_id, amount) VALUES (1, 10.00), (2, 19.99), (3, 5.00)"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE internal_ledger (tx_id BIGINT, amount DECIMAL(20,2))",
+            "CREATE TABLE bank_settlement (tx_id BIGINT, amount DECIMAL(20,2))"
+          ],
+          "seed": [
+            "INSERT INTO internal_ledger (tx_id, amount) VALUES (1, 10.00), (2, 20.00)",
+            "INSERT INTO bank_settlement (tx_id, amount) VALUES (1, 10.00), (2, 19.99), (3, 5.00)"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "tx_id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "issue",
+              "type": "text",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "2"
+              },
+              {
+                "type": "text",
+                "value": "AMOUNT_MISMATCH"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "3"
+              },
+              {
+                "type": "text",
+                "value": "MISSING_INTERNAL"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "tx_id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "issue",
+              "type": "text",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "2"
+              },
+              {
+                "type": "text",
+                "value": "AMOUNT_MISMATCH"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "3"
+              },
+              {
+                "type": "text",
+                "value": "MISSING_INTERNAL"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "edge-1",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE internal_ledger (tx_id BIGINT, amount DECIMAL(20,2))",
+            "CREATE TABLE bank_settlement (tx_id BIGINT, amount DECIMAL(20,2))"
+          ],
+          "seed": [
+            "INSERT INTO internal_ledger (tx_id, amount) VALUES (1, 5.00)",
+            "INSERT INTO bank_settlement (tx_id, amount) VALUES (1, 5.00)"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE internal_ledger (tx_id BIGINT, amount DECIMAL(20,2))",
+            "CREATE TABLE bank_settlement (tx_id BIGINT, amount DECIMAL(20,2))"
+          ],
+          "seed": [
+            "INSERT INTO internal_ledger (tx_id, amount) VALUES (1, 5.00)",
+            "INSERT INTO bank_settlement (tx_id, amount) VALUES (1, 5.00)"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "tx_id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "issue",
+              "type": "text",
+              "nullable": true
+            }
+          ],
+          "rows": []
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "tx_id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "issue",
+              "type": "text",
+              "nullable": true
+            }
+          ],
+          "rows": []
+        }
+      }
+    },
+    {
+      "id": "edge-2",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE internal_ledger (tx_id BIGINT, amount DECIMAL(20,2))",
+            "CREATE TABLE bank_settlement (tx_id BIGINT, amount DECIMAL(20,2))"
+          ],
+          "seed": []
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE internal_ledger (tx_id BIGINT, amount DECIMAL(20,2))",
+            "CREATE TABLE bank_settlement (tx_id BIGINT, amount DECIMAL(20,2))"
+          ],
+          "seed": []
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "tx_id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "issue",
+              "type": "text",
+              "nullable": true
+            }
+          ],
+          "rows": []
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "tx_id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "issue",
+              "type": "text",
+              "nullable": true
+            }
+          ],
+          "rows": []
+        }
+      }
+    },
+    {
+      "id": "edge-3",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE internal_ledger (tx_id BIGINT, amount DECIMAL(20,2))",
+            "CREATE TABLE bank_settlement (tx_id BIGINT, amount DECIMAL(20,2))"
+          ],
+          "seed": [
+            "INSERT INTO internal_ledger (tx_id, amount) VALUES (9, 100.00), (10, 0.00)",
+            "INSERT INTO bank_settlement (tx_id, amount) VALUES (10, NULL)"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE internal_ledger (tx_id BIGINT, amount DECIMAL(20,2))",
+            "CREATE TABLE bank_settlement (tx_id BIGINT, amount DECIMAL(20,2))"
+          ],
+          "seed": [
+            "INSERT INTO internal_ledger (tx_id, amount) VALUES (9, 100.00), (10, 0.00)",
+            "INSERT INTO bank_settlement (tx_id, amount) VALUES (10, NULL)"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "tx_id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "issue",
+              "type": "text",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "9"
+              },
+              {
+                "type": "text",
+                "value": "MISSING_BANK"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "10"
+              },
+              {
+                "type": "text",
+                "value": "AMOUNT_MISMATCH"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "tx_id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "issue",
+              "type": "text",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "9"
+              },
+              {
+                "type": "text",
+                "value": "MISSING_BANK"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "10"
+              },
+              {
+                "type": "text",
+                "value": "AMOUNT_MISMATCH"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "edge-4",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE internal_ledger (tx_id BIGINT, amount DECIMAL(20,2))",
+            "CREATE TABLE bank_settlement (tx_id BIGINT, amount DECIMAL(20,2))"
+          ],
+          "seed": [
+            "INSERT INTO internal_ledger (tx_id, amount) VALUES (1, NULL)",
+            "INSERT INTO bank_settlement (tx_id, amount) VALUES (1, 1.00), (2, 2.00)"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE internal_ledger (tx_id BIGINT, amount DECIMAL(20,2))",
+            "CREATE TABLE bank_settlement (tx_id BIGINT, amount DECIMAL(20,2))"
+          ],
+          "seed": [
+            "INSERT INTO internal_ledger (tx_id, amount) VALUES (1, NULL)",
+            "INSERT INTO bank_settlement (tx_id, amount) VALUES (1, 1.00), (2, 2.00)"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "tx_id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "issue",
+              "type": "text",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "text",
+                "value": "AMOUNT_MISMATCH"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "2"
+              },
+              {
+                "type": "text",
+                "value": "MISSING_INTERNAL"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "tx_id",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "issue",
+              "type": "text",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "text",
+                "value": "AMOUNT_MISMATCH"
+              }
+            ],
+            [
+              {
+                "type": "integer",
+                "value": "2"
+              },
+              {
+                "type": "text",
+                "value": "MISSING_INTERNAL"
+              }
+            ]
+          ]
+        }
+      }
+    }
+  ],
+  "starterCode": {
+    "postgresql": "-- Viết một truy vấn SELECT chỉ đọc.\nSELECT 1;",
+    "mysql": "-- Viết một truy vấn SELECT chỉ đọc.\nSELECT 1;"
+  },
+  "referenceSolutions": {
+    "postgresql": "SELECT i.tx_id, 'MISSING_BANK' AS issue FROM internal_ledger i LEFT JOIN bank_settlement b ON b.tx_id = i.tx_id WHERE b.tx_id IS NULL UNION ALL SELECT b.tx_id, 'MISSING_INTERNAL' AS issue FROM bank_settlement b LEFT JOIN internal_ledger i ON i.tx_id = b.tx_id WHERE i.tx_id IS NULL UNION ALL SELECT i.tx_id, 'AMOUNT_MISMATCH' AS issue FROM internal_ledger i JOIN bank_settlement b ON b.tx_id = i.tx_id WHERE COALESCE(i.amount, -999999999) <> COALESCE(b.amount, -999999999) OR (i.amount IS NULL AND b.amount IS NOT NULL) OR (i.amount IS NOT NULL AND b.amount IS NULL)",
+    "mysql": "SELECT i.tx_id, 'MISSING_BANK' AS issue FROM internal_ledger i LEFT JOIN bank_settlement b ON b.tx_id = i.tx_id WHERE b.tx_id IS NULL UNION ALL SELECT b.tx_id, 'MISSING_INTERNAL' AS issue FROM bank_settlement b LEFT JOIN internal_ledger i ON i.tx_id = b.tx_id WHERE i.tx_id IS NULL UNION ALL SELECT i.tx_id, 'AMOUNT_MISMATCH' AS issue FROM internal_ledger i JOIN bank_settlement b ON b.tx_id = i.tx_id WHERE COALESCE(i.amount, -999999999) <> COALESCE(b.amount, -999999999) OR (i.amount IS NULL AND b.amount IS NOT NULL) OR (i.amount IS NOT NULL AND b.amount IS NULL)"
+  },
+  "mutantSolutions": {
+    "postgresql": [
+      "SELECT i.tx_id, 'MISSING_BANK' AS issue FROM internal_ledger i LEFT JOIN bank_settlement b ON b.tx_id = i.tx_id WHERE b.tx_id IS NULL UNION ALL SELECT b.tx_id, 'MISSING_INTERNAL' AS issue FROM bank_settlement b LEFT JOIN internal_ledger i ON i.tx_id = b.tx_id WHERE i.tx_id IS NULL UNION ALL SELECT i.tx_id, 'AMOUNT_MISMATCH' AS issue FROM internal_ledger i JOIN bank_settlement b ON b.tx_id = i.tx_id WHERE i.amount <> b.amount "
+    ],
+    "mysql": [
+      "SELECT i.tx_id, 'MISSING_BANK' AS issue FROM internal_ledger i LEFT JOIN bank_settlement b ON b.tx_id = i.tx_id WHERE b.tx_id IS NULL UNION ALL SELECT b.tx_id, 'MISSING_INTERNAL' AS issue FROM bank_settlement b LEFT JOIN internal_ledger i ON i.tx_id = b.tx_id WHERE i.tx_id IS NULL UNION ALL SELECT i.tx_id, 'AMOUNT_MISMATCH' AS issue FROM internal_ledger i JOIN bank_settlement b ON b.tx_id = i.tx_id WHERE i.amount <> b.amount "
+    ]
+  },
+  "sql": {
+    "publicSchema": "CREATE TABLE internal_ledger (tx_id BIGINT, amount DECIMAL(20,2))\nCREATE TABLE bank_settlement (tx_id BIGINT, amount DECIMAL(20,2))",
+    "dialects": {
+      "postgresql": {
+        "dialect": "postgresql",
+        "tables": [
+          "internal_ledger",
+          "bank_settlement"
+        ],
+        "columns": [
+          {
+            "name": "tx_id",
+            "type": "integer",
+            "nullable": true
+          },
+          {
+            "name": "issue",
+            "type": "text",
+            "nullable": true
+          }
+        ],
+        "comparison": {
+          "mode": "bag"
+        },
+        "limits": {
+          "max_bytes": 4194304
+        }
+      },
+      "mysql": {
+        "dialect": "mysql",
+        "tables": [
+          "internal_ledger",
+          "bank_settlement"
+        ],
+        "columns": [
+          {
+            "name": "tx_id",
+            "type": "integer",
+            "nullable": true
+          },
+          {
+            "name": "issue",
+            "type": "text",
+            "nullable": true
+          }
+        ],
+        "comparison": {
+          "mode": "bag"
+        },
+        "limits": {
+          "max_bytes": 4194304
+        }
+      }
+    }
+  }
+}

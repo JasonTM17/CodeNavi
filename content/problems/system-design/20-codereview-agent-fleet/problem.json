@@ -1,0 +1,201 @@
+{
+  "contractVersion": 1,
+  "difficulty": "hard",
+  "editorial": {
+    "en": "Cover all four failure axes: `guardrail_waf` + `api_gateway` drop bots, `redis_cache` ×2 (`singleflightLock` + `semanticCache`), `message_queue` ×2 + `worker_pool` ×2 + `pgbouncer_pooler` + `primary_db` t2 (`standbyMultiAz`), plus `vector_db` ×2 and `llm_router` t1 ×5 (`tieredRouting`, `maxTokensPerReq: 900`).",
+    "vi": "Xử lý trọn vẹn 4 mặt trận: `guardrail_waf` + `api_gateway` chặn bot, `redis_cache` ×2 (`singleflightLock` + `semanticCache`), `message_queue` ×2 + `worker_pool` ×2 + `pgbouncer_pooler` + `primary_db` t2 (`standbyMultiAz`), cùng `vector_db` ×2 + `llm_router` t1 ×5 (`tieredRouting`, `maxTokensPerReq: 900`)."
+  },
+  "limits": {
+    "compileMs": 1000,
+    "cpuMs": 2000,
+    "maxSourceBytes": 65536,
+    "memoryMb": 256,
+    "outputBytes": 262144,
+    "pids": 16,
+    "wallMs": 5000
+  },
+  "mode": "system_design",
+  "mutantSolutions": {
+    "sysdesign_sim": [
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"waf\",\n      \"type\": \"guardrail_waf\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"lb\",\n      \"type\": \"load_balancer\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 3\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2,\n      \"config\": {\n        \"singleflightLock\": true,\n        \"semanticCache\": true\n      }\n    },\n    {\n      \"id\": \"mq\",\n      \"type\": \"message_queue\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"worker\",\n      \"type\": \"worker_pool\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1,\n      \"config\": {\n        \"standbyMultiAz\": false\n      }\n    },\n    {\n      \"id\": \"llm\",\n      \"type\": \"llm_router\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 5,\n      \"config\": {\n        \"tieredRouting\": true,\n        \"maxTokensPerReq\": 900\n      }\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"waf\"\n    },\n    {\n      \"from\": \"waf\",\n      \"to\": \"lb\"\n    },\n    {\n      \"from\": \"lb\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"mq\",\n      \"kind\": \"async\"\n    },\n    {\n      \"from\": \"mq\",\n      \"to\": \"worker\",\n      \"kind\": \"async\"\n    },\n    {\n      \"from\": \"worker\",\n      \"to\": \"db\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"llm\"\n    }\n  ]\n}",
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"waf\",\n      \"type\": \"guardrail_waf\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"lb\",\n      \"type\": \"load_balancer\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 3\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2,\n      \"config\": {\n        \"singleflightLock\": false,\n        \"semanticCache\": true\n      }\n    },\n    {\n      \"id\": \"mq\",\n      \"type\": \"message_queue\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"worker\",\n      \"type\": \"worker_pool\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1,\n      \"config\": {\n        \"standbyMultiAz\": true\n      }\n    },\n    {\n      \"id\": \"llm\",\n      \"type\": \"llm_router\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 5,\n      \"config\": {\n        \"tieredRouting\": true,\n        \"maxTokensPerReq\": 900\n      }\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"waf\"\n    },\n    {\n      \"from\": \"waf\",\n      \"to\": \"lb\"\n    },\n    {\n      \"from\": \"lb\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"mq\",\n      \"kind\": \"async\"\n    },\n    {\n      \"from\": \"mq\",\n      \"to\": \"worker\",\n      \"kind\": \"async\"\n    },\n    {\n      \"from\": \"worker\",\n      \"to\": \"db\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"llm\"\n    }\n  ]\n}",
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"waf\",\n      \"type\": \"guardrail_waf\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"lb\",\n      \"type\": \"load_balancer\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 3\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2,\n      \"config\": {\n        \"singleflightLock\": true,\n        \"semanticCache\": false\n      }\n    },\n    {\n      \"id\": \"mq\",\n      \"type\": \"message_queue\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"worker\",\n      \"type\": \"worker_pool\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1,\n      \"config\": {\n        \"standbyMultiAz\": true\n      }\n    },\n    {\n      \"id\": \"llm\",\n      \"type\": \"llm_router\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 4,\n      \"config\": {\n        \"tieredRouting\": false,\n        \"maxTokensPerReq\": 1200\n      }\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"waf\"\n    },\n    {\n      \"from\": \"waf\",\n      \"to\": \"lb\"\n    },\n    {\n      \"from\": \"lb\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"mq\",\n      \"kind\": \"async\"\n    },\n    {\n      \"from\": \"mq\",\n      \"to\": \"worker\",\n      \"kind\": \"async\"\n    },\n    {\n      \"from\": \"worker\",\n      \"to\": \"db\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"llm\"\n    }\n  ]\n}",
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"lb\",\n      \"type\": \"load_balancer\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 3\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2,\n      \"config\": {\n        \"singleflightLock\": true,\n        \"semanticCache\": true\n      }\n    },\n    {\n      \"id\": \"mq\",\n      \"type\": \"message_queue\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"worker\",\n      \"type\": \"worker_pool\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1,\n      \"config\": {\n        \"standbyMultiAz\": true\n      }\n    },\n    {\n      \"id\": \"llm\",\n      \"type\": \"llm_router\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 5,\n      \"config\": {\n        \"tieredRouting\": true,\n        \"maxTokensPerReq\": 900\n      }\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"lb\"\n    },\n    {\n      \"from\": \"lb\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"mq\",\n      \"kind\": \"async\"\n    },\n    {\n      \"from\": \"mq\",\n      \"to\": \"worker\",\n      \"kind\": \"async\"\n    },\n    {\n      \"from\": \"worker\",\n      \"to\": \"db\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"llm\"\n    }\n  ]\n}"
+    ]
+  },
+  "provenance": {
+    "author": "CodeNavi",
+    "license": "CC0-1.0",
+    "origin": "original"
+  },
+  "referenceSolutions": {
+    "sysdesign_sim": "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"waf\",\n      \"type\": \"guardrail_waf\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"botBlockRatio\": 0.95\n      }\n    },\n    {\n      \"id\": \"gw\",\n      \"type\": \"api_gateway\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"rateLimitRps\": 3000\n      }\n    },\n    {\n      \"id\": \"lb\",\n      \"type\": \"load_balancer\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 3,\n      \"config\": {\n        \"dbPoolSize\": 20,\n        \"retryPolicy\": \"exponential_backoff\",\n        \"circuitBreaker\": true\n      }\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2,\n      \"config\": {\n        \"ttlSeconds\": 180,\n        \"singleflightLock\": true,\n        \"semanticCache\": true\n      }\n    },\n    {\n      \"id\": \"mq\",\n      \"type\": \"message_queue\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2,\n      \"config\": {\n        \"queueMaxDepth\": 50000\n      }\n    },\n    {\n      \"id\": \"worker\",\n      \"type\": \"worker_pool\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2,\n      \"config\": {\n        \"dbPoolSize\": 10\n      }\n    },\n    {\n      \"id\": \"pgb\",\n      \"type\": \"pgbouncer_pooler\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1,\n      \"config\": {\n        \"standbyMultiAz\": true\n      }\n    },\n    {\n      \"id\": \"vec\",\n      \"type\": \"vector_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"llm\",\n      \"type\": \"llm_router\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 5,\n      \"config\": {\n        \"tieredRouting\": true,\n        \"maxTokensPerReq\": 900,\n        \"circuitBreaker\": true\n      }\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"waf\"\n    },\n    {\n      \"from\": \"waf\",\n      \"to\": \"gw\"\n    },\n    {\n      \"from\": \"gw\",\n      \"to\": \"lb\"\n    },\n    {\n      \"from\": \"lb\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"mq\",\n      \"kind\": \"async\"\n    },\n    {\n      \"from\": \"mq\",\n      \"to\": \"worker\",\n      \"kind\": \"async\"\n    },\n    {\n      \"from\": \"worker\",\n      \"to\": \"pgb\",\n      \"kind\": \"write\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"pgb\",\n      \"kind\": \"read\"\n    },\n    {\n      \"from\": \"pgb\",\n      \"to\": \"db\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"vec\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"llm\"\n    }\n  ]\n}"
+  },
+  "runtimes": [
+    "sysdesign_sim"
+  ],
+  "samples": [
+    {
+      "expected": {
+        "sloMet": true
+      },
+      "input": {
+        "waveId": "wave-review-base"
+      }
+    }
+  ],
+  "starterCode": {
+    "sysdesign_sim": "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"llm\",\n      \"type\": \"llm_router\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"llm\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}"
+  },
+  "statement": {
+    "en": "An autonomous code-review agent fleet handles **2,800 RPS** (60% reads, 40% async review writes, 20% LLM at ~900 tokens/req, 20% bots). The hidden peak fires `az_outage`, `bot_flood`, `cache_flush`, and `token_flood` simultaneously. Meet SLOs inside a $2,050/month Gold budget.",
+    "vi": "Đội AI Agent review code ở **2.800 RPS** (60% đọc, 40% ghi kết quả review, 20% LLM ~900 token/req, 20% bot). Đỉnh ẩn kích hoạt đồng thời `az_outage`, `bot_flood`, `cache_flush` và `token_flood`. Thiết kế kiến trúc đa vùng tối ưu token đạt 3 sao trong ngân sách Gold ≤ $2.050/tháng."
+  },
+  "systemDesign": {
+    "allowedComponents": [
+      "client_ingress",
+      "guardrail_waf",
+      "api_gateway",
+      "load_balancer",
+      "app_server",
+      "redis_cache",
+      "message_queue",
+      "worker_pool",
+      "pgbouncer_pooler",
+      "primary_db",
+      "vector_db",
+      "llm_router"
+    ],
+    "hiddenWaves": [
+      {
+        "aiRatio": 0.2,
+        "avgTokensPerReq": 900,
+        "botRatio": 0.2,
+        "durationTicks": 12,
+        "faultSchedule": [
+          {
+            "endTick": 6,
+            "kind": "az_outage",
+            "startTick": 2
+          },
+          {
+            "endTick": 7,
+            "kind": "bot_flood",
+            "startTick": 2
+          },
+          {
+            "endTick": 4,
+            "kind": "cache_flush",
+            "startTick": 4
+          },
+          {
+            "endTick": 9,
+            "kind": "token_flood",
+            "startTick": 5
+          }
+        ],
+        "id": "wave-review-chaos",
+        "readRatio": 0.6,
+        "rps": 2800,
+        "title": "Quad-Fault Release Freeze",
+        "visibility": "hidden"
+      }
+    ],
+    "publicWaves": [
+      {
+        "aiRatio": 0.16,
+        "avgTokensPerReq": 900,
+        "botRatio": 0.12,
+        "durationTicks": 8,
+        "id": "wave-review-base",
+        "readRatio": 0.6,
+        "rps": 1500,
+        "title": "PR Review Steady",
+        "visibility": "public"
+      }
+    ],
+    "scenarioBrief": "Staff-level capstone: survive 2,800 RPS agent reviews with simultaneous az_outage, bot_flood, cache_flush, and token_flood.",
+    "sla": {
+      "goldBudgetUsd": 2050,
+      "hardBudgetUsd": 2650,
+      "maxErrorRate": 0.02,
+      "maxP95Ms": 215,
+      "maxP99Ms": 390,
+      "minAvailability": 0.98,
+      "silverBudgetUsd": 2350
+    },
+    "starterTopology": {
+      "edges": [
+        {
+          "from": "ingress",
+          "to": "app"
+        },
+        {
+          "from": "app",
+          "to": "llm"
+        },
+        {
+          "from": "app",
+          "to": "db"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ingress",
+          "type": "client_ingress"
+        },
+        {
+          "id": "app",
+          "replicas": 1,
+          "tier": "t2_standard",
+          "type": "app_server"
+        },
+        {
+          "id": "llm",
+          "replicas": 1,
+          "tier": "t1_starter",
+          "type": "llm_router"
+        },
+        {
+          "id": "db",
+          "replicas": 1,
+          "tier": "t1_starter",
+          "type": "primary_db"
+        }
+      ]
+    },
+    "version": 1,
+    "world": "world-4-ai",
+    "worldTitle": "World 4: AI / RAG & Token Governance"
+  },
+  "tags": [
+    "agent-loop-cost",
+    "guardrails",
+    "multi-zone",
+    "token-cost",
+    "world-4"
+  ],
+  "testcases": [
+    {
+      "expected": {
+        "sloMet": true
+      },
+      "hidden": false,
+      "id": "wave-review-base",
+      "input": {
+        "waveId": "wave-review-base"
+      }
+    },
+    {
+      "expected": {
+        "sloMet": true
+      },
+      "hidden": true,
+      "id": "wave-review-chaos",
+      "input": {
+        "waveId": "wave-review-chaos"
+      }
+    }
+  ],
+  "title": "AI Code-Review Agent Fleet (Chaos Boss)"
+}

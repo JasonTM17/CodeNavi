@@ -1,0 +1,204 @@
+{
+  "contractVersion": 1,
+  "title": "Dãy con tăng nghiêm ngặt dài nhất",
+  "statement": {
+    "vi": "Tìm độ dài dãy con (không nhất thiết liên tiếp) tăng nghiêm ngặt dài nhất trong values. Hai phần tử bằng nhau KHÔNG được tính là tăng nghiêm ngặt.\n\n**Giới hạn:** 0 ≤ n ≤ 100000; values[i] thuộc int32.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format.",
+    "en": "Find the length of the longest strictly increasing subsequence in values. Equal elements do NOT count as strictly increasing.\n\n**Constraints:** 0 ≤ n ≤ 100000; int32 values.\n\n## Protocol\nUse the language-specific signature and starter code. int64 values are encoded in JSON as {\"$int64\":\"decimal\"}; use BigInt in JavaScript. Linked lists use ListNode.val/next; binary trees use TreeNode.val/left/right. Samples are shown in wire format."
+  },
+  "mode": "function",
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "difficulty": "medium",
+  "tags": [
+    "binary-search",
+    "dynamic-programming",
+    "patience-sorting"
+  ],
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 6000,
+    "memoryMb": 512,
+    "pids": 64,
+    "outputBytes": 1048576,
+    "compileMs": 20000,
+    "maxSourceBytes": 262144
+  },
+  "algorithm": {
+    "version": 1,
+    "mode": "function",
+    "invocation": {
+      "kind": "method",
+      "className": "Solution",
+      "methodName": "longestIncreasing"
+    },
+    "parameters": [
+      {
+        "name": "values",
+        "type": {
+          "kind": "array",
+          "items": "int32"
+        }
+      }
+    ],
+    "returns": "int32",
+    "comparison": {
+      "kind": "exact"
+    }
+  },
+  "samples": [
+    {
+      "input": [
+        [
+          10,
+          9,
+          2,
+          5,
+          3,
+          7,
+          101,
+          18
+        ]
+      ],
+      "expected": 4
+    }
+  ],
+  "testcases": [
+    {
+      "id": "case-01",
+      "input": [
+        [
+          10,
+          9,
+          2,
+          5,
+          3,
+          7,
+          101,
+          18
+        ]
+      ],
+      "expected": 4,
+      "hidden": false
+    },
+    {
+      "id": "case-02",
+      "input": [
+        []
+      ],
+      "expected": 0,
+      "hidden": true
+    },
+    {
+      "id": "case-03",
+      "input": [
+        [
+          7,
+          7,
+          7,
+          7
+        ]
+      ],
+      "expected": 1,
+      "hidden": true
+    },
+    {
+      "id": "case-04",
+      "input": [
+        [
+          5,
+          4,
+          3,
+          2,
+          1
+        ]
+      ],
+      "expected": 1,
+      "hidden": true
+    },
+    {
+      "id": "case-05",
+      "input": [
+        [
+          -10,
+          -5,
+          -8,
+          -3,
+          0,
+          -1,
+          4
+        ]
+      ],
+      "expected": 5,
+      "hidden": true
+    },
+    {
+      "id": "case-06",
+      "input": [
+        [
+          0,
+          1,
+          0,
+          3,
+          2,
+          3
+        ]
+      ],
+      "expected": 4,
+      "hidden": true
+    },
+    {
+      "id": "case-07",
+      "input": [
+        [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      ],
+      "expected": 6,
+      "hidden": true
+    }
+  ],
+  "starterCode": {
+    "python": "class Solution:\n    def longestIncreasing(self, values):\n        raise NotImplementedError(\"Implement the required method\")\n",
+    "javascript": "class Solution {\n  longestIncreasing(values) {\nthrow new Error(\"Implement the required method\");\n  }\n}\nmodule.exports = { Solution };\n",
+    "cpp": "using namespace std;\nclass Solution { public:\nint longestIncreasing(vector<int>& values) {\nthrow logic_error(\"Implement the required method\");\n}\n};\n",
+    "java": "import java.util.*;\nclass Solution {\npublic int longestIncreasing(List<Integer> values) {\nthrow new UnsupportedOperationException(\"Implement the required method\");\n}\n}\n"
+  },
+  "referenceSolutions": {
+    "python": "class Solution:\n    def longestIncreasing(self, values):\n        from bisect import bisect_left\n        tails = []\n        for v in values:\n            idx = bisect_left(tails, v)\n            if idx == len(tails):\n                tails.append(v)\n            else:\n                tails[idx] = v\n        return len(tails)\n",
+    "javascript": "class Solution {\n  longestIncreasing(values) {\nconst tails = [];\nfor (const v of values) {\n  let lo = 0, hi = tails.length;\n  while (lo < hi) {\n    const mid = (lo + hi) >> 1;\n    if (tails[mid] < v) lo = mid + 1; else hi = mid;\n  }\n  tails[lo] = v;\n}\nreturn tails.length;\n  }\n}\nmodule.exports = { Solution };\n",
+    "cpp": "using namespace std;\nclass Solution { public:\nint longestIncreasing(vector<int>& values) {\nvector<int> tails;\nfor (int v : values) {\n  auto it = lower_bound(tails.begin(), tails.end(), v);\n  if (it == tails.end()) tails.push_back(v);\n  else *it = v;\n}\nreturn (int)tails.size();\n}\n};\n",
+    "java": "import java.util.*;\nclass Solution {\npublic int longestIncreasing(List<Integer> values) {\nList<Integer> tails = new ArrayList<>();\nfor (int v : values) {\n  int lo = 0, hi = tails.size();\n  while (lo < hi) {\n    int mid = (lo + hi) >>> 1;\n    if (tails.get(mid) < v) lo = mid + 1; else hi = mid;\n  }\n  if (lo == tails.size()) tails.add(v);\n  else tails.set(lo, v);\n}\nreturn tails.size();\n}\n}\n"
+  },
+  "mutantSolutions": {
+    "cpp": [
+      "using namespace std;\nclass Solution { public:\nint longestIncreasing(vector<int>& values) {\nreturn 0;\n}\n};\n"
+    ],
+    "python": [
+      "class Solution:\n    def longestIncreasing(self, values):\n        return 0\n"
+    ],
+    "java": [
+      "import java.util.*;\nclass Solution {\npublic int longestIncreasing(List<Integer> values) {\nreturn 0;\n}\n}\n"
+    ],
+    "javascript": [
+      "class Solution {\n  longestIncreasing(values) {\nreturn 0;\n  }\n}\nmodule.exports = { Solution };\n"
+    ]
+  },
+  "editorial": {
+    "vi": "Duy trì mảng tails[k] là giá trị kết thúc nhỏ nhất của dãy tăng độ dài k+1. Dùng lower_bound (>= x) để giữ tính tăng nghiêm ngặt. Độ phức tạp O(n log n), bộ nhớ O(n).",
+    "en": "Maintain tails[k] as the smallest ending value of an increasing subsequence of length k+1 using lower_bound (≥ x). Time O(n log n), space O(n)."
+  },
+  "provenance": {
+    "author": "CodeNavi project",
+    "license": "CC0-1.0",
+    "origin": "Original exercise, synthetic fixtures and reference code authored for CodeNavi; not copied from a contest bank."
+  }
+}

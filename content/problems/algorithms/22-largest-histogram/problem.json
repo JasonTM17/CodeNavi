@@ -1,0 +1,219 @@
+{
+  "contractVersion": 1,
+  "title": "Hình chữ nhật lớn nhất trong biểu đồ cột",
+  "statement": {
+    "vi": "Cho biểu đồ gồm n cột liên tiếp độ rộng 1 và chiều cao heights[i] ≥ 0. Tìm diện tích hình chữ nhật lớn nhất nằm gọn trong biểu đồ. Kết quả trả về int64.\n\n**Giới hạn:** 0 ≤ n ≤ 100000; 0 ≤ heights[i] ≤ 10⁹.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format.",
+    "en": "Given n adjacent histogram bars of width 1 and height heights[i] ≥ 0, find the largest rectangle area inside the histogram. Return int64.\n\n**Constraints:** 0 ≤ n ≤ 100000; 0 ≤ heights[i] ≤ 10⁹.\n\n## Protocol\nUse the language-specific signature and starter code. int64 values are encoded in JSON as {\"$int64\":\"decimal\"}; use BigInt in JavaScript. Linked lists use ListNode.val/next; binary trees use TreeNode.val/left/right. Samples are shown in wire format."
+  },
+  "mode": "function",
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "difficulty": "hard",
+  "tags": [
+    "monotonic-stack",
+    "stack",
+    "int64",
+    "hard"
+  ],
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 6000,
+    "memoryMb": 512,
+    "pids": 64,
+    "outputBytes": 1048576,
+    "compileMs": 20000,
+    "maxSourceBytes": 262144
+  },
+  "algorithm": {
+    "version": 1,
+    "mode": "function",
+    "invocation": {
+      "kind": "method",
+      "className": "Solution",
+      "methodName": "largestRectangle"
+    },
+    "parameters": [
+      {
+        "name": "heights",
+        "type": {
+          "kind": "array",
+          "items": "int32"
+        }
+      }
+    ],
+    "returns": "int64",
+    "comparison": {
+      "kind": "exact"
+    }
+  },
+  "samples": [
+    {
+      "input": [
+        [
+          2,
+          1,
+          5,
+          6,
+          2,
+          3
+        ]
+      ],
+      "expected": {
+        "$int64": "10"
+      }
+    }
+  ],
+  "testcases": [
+    {
+      "id": "case-01",
+      "input": [
+        [
+          2,
+          1,
+          5,
+          6,
+          2,
+          3
+        ]
+      ],
+      "expected": {
+        "$int64": "10"
+      },
+      "hidden": false
+    },
+    {
+      "id": "case-02",
+      "input": [
+        []
+      ],
+      "expected": {
+        "$int64": "0"
+      },
+      "hidden": true
+    },
+    {
+      "id": "case-03",
+      "input": [
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "expected": {
+        "$int64": "0"
+      },
+      "hidden": true
+    },
+    {
+      "id": "case-04",
+      "input": [
+        [
+          7
+        ]
+      ],
+      "expected": {
+        "$int64": "7"
+      },
+      "hidden": true
+    },
+    {
+      "id": "case-05",
+      "input": [
+        [
+          2,
+          4
+        ]
+      ],
+      "expected": {
+        "$int64": "4"
+      },
+      "hidden": true
+    },
+    {
+      "id": "case-06",
+      "input": [
+        [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      ],
+      "expected": {
+        "$int64": "9"
+      },
+      "hidden": true
+    },
+    {
+      "id": "case-07",
+      "input": [
+        [
+          5,
+          4,
+          3,
+          2,
+          1
+        ]
+      ],
+      "expected": {
+        "$int64": "9"
+      },
+      "hidden": true
+    },
+    {
+      "id": "case-08",
+      "input": [
+        [
+          1000000000,
+          1000000000,
+          1000000000
+        ]
+      ],
+      "expected": {
+        "$int64": "3000000000"
+      },
+      "hidden": true
+    }
+  ],
+  "starterCode": {
+    "python": "class Solution:\n    def largestRectangle(self, heights):\n        raise NotImplementedError(\"Implement the required method\")\n",
+    "javascript": "class Solution {\n  largestRectangle(heights) {\nthrow new Error(\"Implement the required method\");\n  }\n}\nmodule.exports = { Solution };\n",
+    "cpp": "using namespace std;\nclass Solution { public:\nlong long largestRectangle(vector<int>& heights) {\nthrow logic_error(\"Implement the required method\");\n}\n};\n",
+    "java": "import java.util.*;\nclass Solution {\npublic long largestRectangle(List<Integer> heights) {\nthrow new UnsupportedOperationException(\"Implement the required method\");\n}\n}\n"
+  },
+  "referenceSolutions": {
+    "python": "class Solution:\n    def largestRectangle(self, heights):\n        stack = []\n        best = 0\n        for i in range(len(heights) + 1):\n            cur = heights[i] if i < len(heights) else 0\n            while stack and heights[stack[-1]] > cur:\n                h = heights[stack.pop()]\n                w = i if not stack else i - stack[-1] - 1\n                area = h * w\n                if area > best:\n                    best = area\n            stack.append(i)\n        return best\n",
+    "javascript": "class Solution {\n  largestRectangle(heights) {\nconst st = [];\nlet best = 0n;\nfor (let i = 0; i <= heights.length; i++) {\n  const cur = i < heights.length ? heights[i] : 0;\n  while (st.length && heights[st[st.length - 1]] > cur) {\n    const h = BigInt(heights[st.pop()]);\n    const w = BigInt(st.length ? i - st[st.length - 1] - 1 : i);\n    const area = h * w;\n    if (area > best) best = area;\n  }\n  st.push(i);\n}\nreturn best;\n  }\n}\nmodule.exports = { Solution };\n",
+    "cpp": "using namespace std;\nclass Solution { public:\nlong long largestRectangle(vector<int>& heights) {\nvector<int> st;\nlong long best = 0;\nint n = (int)heights.size();\nfor (int i = 0; i <= n; i++) {\n  int cur = i < n ? heights[i] : 0;\n  while (!st.empty() && heights[st.back()] > cur) {\n    long long h = heights[st.back()]; st.pop_back();\n    long long w = st.empty() ? i : i - st.back() - 1;\n    best = max(best, h * w);\n  }\n  st.push_back(i);\n}\nreturn best;\n}\n};\n",
+    "java": "import java.util.*;\nclass Solution {\npublic long largestRectangle(List<Integer> heights) {\nArrayDeque<Integer> st = new ArrayDeque<>();\nlong best = 0;\nint n = heights.size();\nfor (int i = 0; i <= n; i++) {\n  int cur = i < n ? heights.get(i) : 0;\n  while (!st.isEmpty() && heights.get(st.peek()) > cur) {\n    long h = heights.get(st.pop());\n    long w = st.isEmpty() ? i : i - st.peek() - 1;\n    best = Math.max(best, h * w);\n  }\n  st.push(i);\n}\nreturn best;\n}\n}\n"
+  },
+  "mutantSolutions": {
+    "cpp": [
+      "using namespace std;\nclass Solution { public:\nlong long largestRectangle(vector<int>& heights) {\nreturn 0LL;\n}\n};\n"
+    ],
+    "python": [
+      "class Solution:\n    def largestRectangle(self, heights):\n        return 0\n"
+    ],
+    "java": [
+      "import java.util.*;\nclass Solution {\npublic long largestRectangle(List<Integer> heights) {\nreturn 0L;\n}\n}\n"
+    ],
+    "javascript": [
+      "class Solution {\n  largestRectangle(heights) {\nreturn 0n;\n  }\n}\nmodule.exports = { Solution };\n"
+    ]
+  },
+  "editorial": {
+    "vi": "Duy trì stack đơn điệu tăng của chỉ số cột. Khi gặp cột thấp hơn (hoặc sentinel 0 ở cuối), pop cột đỉnh và tính diện tích với chiều rộng kéo dài đến phần tử trước đó trong stack. O(n) thời gian, O(n) bộ nhớ.",
+    "en": "Maintain a monotonically increasing stack of bar indices. On a shorter bar (or trailing 0 sentinel), pop and compute width back to the previous stack entry. Time and space O(n)."
+  },
+  "provenance": {
+    "author": "CodeNavi project",
+    "license": "CC0-1.0",
+    "origin": "Original exercise, synthetic fixtures and reference code authored for CodeNavi; not copied from a contest bank."
+  }
+}

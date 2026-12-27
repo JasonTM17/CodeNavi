@@ -2,7 +2,8 @@
   "contractVersion": 1,
   "title": "Tổng kiện hàng tại các kho",
   "statement": {
-    "vi": "Cho n số nguyên mô tả chênh lệch kiện hàng của n kho. Tính tổng có dấu.\n\n**Input:** dòng đầu n; tiếp theo n số nguyên. **Output:** một số nguyên là tổng.\n\n**Giới hạn:** 0 ≤ n ≤ 100000; |aᵢ| ≤ 10¹²; tổng nằm trong int64. JavaScript cần BigInt.\n\n## Giao thức\nĐọc stdin và ghi stdout. Không in lời giải thích vào stdout."
+    "vi": "Cho n số nguyên mô tả chênh lệch kiện hàng của n kho. Tính tổng có dấu.\n\n**Input:** dòng đầu n; tiếp theo n số nguyên. **Output:** một số nguyên là tổng.\n\n**Giới hạn:** 0 ≤ n ≤ 100000; |aᵢ| ≤ 10¹²; tổng nằm trong int64. JavaScript cần BigInt.\n\n## Giao thức\nĐọc stdin và ghi stdout. Không in lời giải thích vào stdout.",
+    "en": "Given n signed integers describing package deltas across n warehouses, compute their signed sum.\n\n**Input:** first line n; followed by n integers. **Output:** a single integer equal to the total.\n\n**Constraints:** 0 ≤ n ≤ 100000; |aᵢ| ≤ 10¹²; total fits in int64. Use BigInt in JavaScript.\n\n## Protocol\nRead from standard input and write to standard output using exact whitespace/line formatting matching the examples."
   },
   "mode": "stdin_stdout",
   "runtimes": [
@@ -98,7 +99,8 @@
     ]
   },
   "editorial": {
-    "vi": "Cộng dồn bằng số nguyên 64 bit. Độ phức tạp O(n), bộ nhớ phụ O(1). Mutant luôn trả 0 bị loại bởi tổng dương, âm và tổng vượt 2^53."
+    "vi": "Cộng dồn bằng số nguyên 64 bit. Độ phức tạp O(n), bộ nhớ phụ O(1). Mutant luôn trả 0 bị loại bởi tổng dương, âm và tổng vượt 2^53.",
+    "en": "Accumulate using 64-bit integers. Time O(n), extra space O(1). A mutant always returning 0 is caught by positive, negative, and > 2^53 totals."
   },
   "provenance": {
     "author": "CodeNavi project",

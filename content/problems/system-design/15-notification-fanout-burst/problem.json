@@ -1,0 +1,161 @@
+{
+  "contractVersion": 1,
+  "difficulty": "medium",
+  "editorial": {
+    "en": "Route 75% write traffic through `message_queue` → `worker_pool` (`dbPoolSize: 10`) and multiplex sockets with `pgbouncer_pooler` in front of a t2 `primary_db`.",
+    "vi": "Đẩy 75% tác vụ ghi qua `message_queue` → `worker_pool` (`dbPoolSize: 10`), gom socket qua `pgbouncer_pooler` trước `primary_db` t2 để giữ latency thấp và IOPS ổn định."
+  },
+  "limits": {
+    "compileMs": 1000,
+    "cpuMs": 2000,
+    "maxSourceBytes": 65536,
+    "memoryMb": 256,
+    "outputBytes": 262144,
+    "pids": 16,
+    "wallMs": 5000
+  },
+  "mode": "system_design",
+  "mutantSolutions": {
+    "sysdesign_sim": [
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"mq\",\n      \"type\": \"message_queue\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"mq\",\n      \"kind\": \"async\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}",
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 3,\n      \"config\": {\n        \"dbPoolSize\": 80\n      }\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}",
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"mq\",\n      \"type\": \"message_queue\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"worker\",\n      \"type\": \"worker_pool\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"mq\",\n      \"kind\": \"async\"\n    },\n    {\n      \"from\": \"mq\",\n      \"to\": \"worker\",\n      \"kind\": \"async\"\n    },\n    {\n      \"from\": \"worker\",\n      \"to\": \"db\"\n    }\n  ]\n}",
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"mq\",\n      \"type\": \"message_queue\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"worker\",\n      \"type\": \"worker_pool\",\n      \"tier\": \"t3_scale\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t3_scale\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"mq\",\n      \"kind\": \"async\"\n    },\n    {\n      \"from\": \"mq\",\n      \"to\": \"worker\",\n      \"kind\": \"async\"\n    },\n    {\n      \"from\": \"worker\",\n      \"to\": \"db\"\n    }\n  ]\n}"
+    ]
+  },
+  "provenance": {
+    "author": "CodeNavi",
+    "license": "CC0-1.0",
+    "origin": "original"
+  },
+  "referenceSolutions": {
+    "sysdesign_sim": "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"lb\",\n      \"type\": \"load_balancer\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 2,\n      \"config\": {\n        \"dbPoolSize\": 20\n      }\n    },\n    {\n      \"id\": \"mq\",\n      \"type\": \"message_queue\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"queueMaxDepth\": 50000\n      }\n    },\n    {\n      \"id\": \"worker\",\n      \"type\": \"worker_pool\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1,\n      \"config\": {\n        \"dbPoolSize\": 10\n      }\n    },\n    {\n      \"id\": \"pgb\",\n      \"type\": \"pgbouncer_pooler\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"lb\"\n    },\n    {\n      \"from\": \"lb\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"mq\",\n      \"kind\": \"async\"\n    },\n    {\n      \"from\": \"mq\",\n      \"to\": \"worker\",\n      \"kind\": \"async\"\n    },\n    {\n      \"from\": \"worker\",\n      \"to\": \"pgb\",\n      \"kind\": \"write\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"pgb\",\n      \"kind\": \"read\"\n    },\n    {\n      \"from\": \"pgb\",\n      \"to\": \"db\"\n    }\n  ]\n}"
+  },
+  "runtimes": [
+    "sysdesign_sim"
+  ],
+  "samples": [
+    {
+      "expected": {
+        "sloMet": true
+      },
+      "input": {
+        "waveId": "wave-notify-steady"
+      }
+    }
+  ],
+  "starterCode": {
+    "sysdesign_sim": "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 2,\n      \"config\": {\n        \"dbPoolSize\": 60\n      }\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}"
+  },
+  "statement": {
+    "en": "A push notification fanout drives **2,600 RPS** (75% async writes). Writing directly to `primary_db` saturates IOPS and exhausts connection slots. Buffer writes with `message_queue`, `worker_pool`, and `pgbouncer_pooler` under a $340/month Gold budget.",
+    "vi": "Chiến dịch gửi thông báo đẩy tạo **2.600 RPS** (75% ghi bất đồng bộ). Ghi trực tiếp vào `primary_db` sẽ vỡ write IOPS và cạn connection pool. Hãy đặt `message_queue`, `worker_pool` và `pgbouncer_pooler` để đạt 3 sao với Gold ≤ $340/tháng."
+  },
+  "systemDesign": {
+    "allowedComponents": [
+      "client_ingress",
+      "load_balancer",
+      "app_server",
+      "message_queue",
+      "worker_pool",
+      "pgbouncer_pooler",
+      "redis_cache",
+      "primary_db"
+    ],
+    "hiddenWaves": [
+      {
+        "durationTicks": 10,
+        "id": "wave-notify-burst",
+        "readRatio": 0.25,
+        "rps": 1200,
+        "title": "Breaking News Fanout",
+        "visibility": "hidden"
+      }
+    ],
+    "publicWaves": [
+      {
+        "durationTicks": 8,
+        "id": "wave-notify-steady",
+        "readRatio": 0.25,
+        "rps": 800,
+        "title": "Scheduled Campaign",
+        "visibility": "public"
+      }
+    ],
+    "scenarioBrief": "Buffer a 2,600 RPS write-heavy push notification campaign (75% async writes) without saturating primary_db IOPS or connection slots.",
+    "sla": {
+      "goldBudgetUsd": 400,
+      "hardBudgetUsd": 540,
+      "maxErrorRate": 0.01,
+      "maxP95Ms": 120,
+      "maxP99Ms": 250,
+      "minAvailability": 0.99,
+      "silverBudgetUsd": 470
+    },
+    "starterTopology": {
+      "edges": [
+        {
+          "from": "ingress",
+          "to": "app"
+        },
+        {
+          "from": "app",
+          "to": "db"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ingress",
+          "type": "client_ingress"
+        },
+        {
+          "config": {
+            "dbPoolSize": 60
+          },
+          "id": "app",
+          "replicas": 2,
+          "tier": "t2_standard",
+          "type": "app_server"
+        },
+        {
+          "id": "db",
+          "replicas": 1,
+          "tier": "t1_starter",
+          "type": "primary_db"
+        }
+      ]
+    },
+    "version": 1,
+    "world": "world-2-bottleneck",
+    "worldTitle": "World 2: High-Traffic Write Bottlenecks"
+  },
+  "tags": [
+    "queue",
+    "background-job",
+    "connection-pool",
+    "world-2"
+  ],
+  "testcases": [
+    {
+      "expected": {
+        "sloMet": true
+      },
+      "hidden": false,
+      "id": "wave-notify-steady",
+      "input": {
+        "waveId": "wave-notify-steady"
+      }
+    },
+    {
+      "expected": {
+        "sloMet": true
+      },
+      "hidden": true,
+      "id": "wave-notify-burst",
+      "input": {
+        "waveId": "wave-notify-burst"
+      }
+    }
+  ],
+  "title": "Push Notification Fanout & Queue Smoothing"
+}

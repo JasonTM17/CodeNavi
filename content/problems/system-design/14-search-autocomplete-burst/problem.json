@@ -1,0 +1,175 @@
+{
+  "contractVersion": 1,
+  "difficulty": "hard",
+  "editorial": {
+    "en": "Drop abusive bots at `guardrail_waf`, absorb hot prefixes via `redis_cache` (`singleflightLock: true`), and offload text lookups to `search_index` so a small `primary_db` stays healthy.",
+    "vi": "Lọc bot ngay tại `guardrail_waf`, cắt lưu lượng đọc lặp qua `redis_cache` (`singleflightLock: true`) và phân tải truy vấn văn bản sang `search_index` + `read_replica` giúp `primary_db` t1 đứng vững."
+  },
+  "limits": {
+    "compileMs": 1000,
+    "cpuMs": 2000,
+    "maxSourceBytes": 65536,
+    "memoryMb": 256,
+    "outputBytes": 262144,
+    "pids": 16,
+    "wallMs": 5000
+  },
+  "mode": "system_design",
+  "mutantSolutions": {
+    "sysdesign_sim": [
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"ttlSeconds\": 120,\n        \"singleflightLock\": true\n      }\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}",
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"waf\",\n      \"type\": \"guardrail_waf\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 2\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"ttlSeconds\": 120,\n        \"singleflightLock\": false\n      }\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"waf\"\n    },\n    {\n      \"from\": \"waf\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}",
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"waf\",\n      \"type\": \"guardrail_waf\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"ttlSeconds\": 120,\n        \"singleflightLock\": true\n      }\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"waf\"\n    },\n    {\n      \"from\": \"waf\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}",
+      "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"waf\",\n      \"type\": \"guardrail_waf\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t3_scale\",\n      \"replicas\": 3\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t4_enterprise\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"waf\"\n    },\n    {\n      \"from\": \"waf\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}"
+    ]
+  },
+  "provenance": {
+    "author": "CodeNavi",
+    "license": "CC0-1.0",
+    "origin": "original"
+  },
+  "referenceSolutions": {
+    "sysdesign_sim": "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"cdn\",\n      \"type\": \"dns_cdn\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"waf\",\n      \"type\": \"guardrail_waf\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"botBlockRatio\": 0.95\n      }\n    },\n    {\n      \"id\": \"lb\",\n      \"type\": \"load_balancer\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 3,\n      \"config\": {\n        \"dbPoolSize\": 20\n      }\n    },\n    {\n      \"id\": \"cache\",\n      \"type\": \"redis_cache\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"ttlSeconds\": 120,\n        \"singleflightLock\": true\n      }\n    },\n    {\n      \"id\": \"idx\",\n      \"type\": \"search_index\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"rr\",\n      \"type\": \"read_replica\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1,\n      \"config\": {\n        \"readReplicaRatio\": 0.85\n      }\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"cdn\"\n    },\n    {\n      \"from\": \"cdn\",\n      \"to\": \"waf\"\n    },\n    {\n      \"from\": \"waf\",\n      \"to\": \"lb\"\n    },\n    {\n      \"from\": \"lb\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"cache\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"idx\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"rr\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}"
+  },
+  "runtimes": [
+    "sysdesign_sim"
+  ],
+  "samples": [
+    {
+      "expected": {
+        "sloMet": true
+      },
+      "input": {
+        "waveId": "wave-search-steady"
+      }
+    }
+  ],
+  "starterCode": {
+    "sysdesign_sim": "{\n  \"nodes\": [\n    {\n      \"id\": \"ingress\",\n      \"type\": \"client_ingress\"\n    },\n    {\n      \"id\": \"app\",\n      \"type\": \"app_server\",\n      \"tier\": \"t2_standard\",\n      \"replicas\": 1\n    },\n    {\n      \"id\": \"db\",\n      \"type\": \"primary_db\",\n      \"tier\": \"t1_starter\",\n      \"replicas\": 1\n    }\n  ],\n  \"edges\": [\n    {\n      \"from\": \"ingress\",\n      \"to\": \"app\"\n    },\n    {\n      \"from\": \"app\",\n      \"to\": \"db\"\n    }\n  ]\n}"
+  },
+  "statement": {
+    "en": "An autocomplete search engine faces **6,500 RPS** (94% reads, 20% static) with hidden `cache_flush` and `bot_flood`. Combine `guardrail_waf`, `redis_cache` (`singleflightLock: true`), and `search_index` or `read_replica` under a $480/month Gold budget.",
+    "vi": "Hệ thống gợi ý tìm kiếm đạt **6.500 RPS** (94% đọc, 20% tĩnh) kèm đợt `cache_flush` và `bot_flood` ẩn. Dùng `guardrail_waf`, `redis_cache` (`singleflightLock: true`), `search_index` hoặc `read_replica` để bảo vệ `primary_db` trong ngân sách Gold ≤ $480/tháng."
+  },
+  "systemDesign": {
+    "allowedComponents": [
+      "client_ingress",
+      "dns_cdn",
+      "guardrail_waf",
+      "load_balancer",
+      "app_server",
+      "redis_cache",
+      "search_index",
+      "read_replica",
+      "primary_db"
+    ],
+    "hiddenWaves": [
+      {
+        "botRatio": 0.15,
+        "durationTicks": 10,
+        "faultSchedule": [
+          {
+            "endTick": 7,
+            "kind": "bot_flood",
+            "startTick": 2
+          },
+          {
+            "endTick": 5,
+            "kind": "cache_flush",
+            "startTick": 5
+          }
+        ],
+        "id": "wave-search-storm",
+        "readRatio": 0.94,
+        "rps": 6500,
+        "staticRatio": 0.2,
+        "title": "Scraper Flood & Flush",
+        "visibility": "hidden"
+      }
+    ],
+    "publicWaves": [
+      {
+        "botRatio": 0.1,
+        "durationTicks": 8,
+        "id": "wave-search-steady",
+        "readRatio": 0.94,
+        "rps": 2800,
+        "staticRatio": 0.2,
+        "title": "Peak Typing Load",
+        "visibility": "public"
+      }
+    ],
+    "scenarioBrief": "Absorb a 6,500 RPS read-heavy search/autocomplete surge with CDN, Redis singleflight, and search_index offload.",
+    "sla": {
+      "goldBudgetUsd": 480,
+      "hardBudgetUsd": 640,
+      "maxErrorRate": 0.015,
+      "maxP95Ms": 130,
+      "maxP99Ms": 260,
+      "minAvailability": 0.985,
+      "silverBudgetUsd": 560
+    },
+    "starterTopology": {
+      "edges": [
+        {
+          "from": "ingress",
+          "to": "app"
+        },
+        {
+          "from": "app",
+          "to": "db"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ingress",
+          "type": "client_ingress"
+        },
+        {
+          "id": "app",
+          "replicas": 1,
+          "tier": "t2_standard",
+          "type": "app_server"
+        },
+        {
+          "id": "db",
+          "replicas": 1,
+          "tier": "t1_starter",
+          "type": "primary_db"
+        }
+      ]
+    },
+    "version": 1,
+    "world": "world-1-surge",
+    "worldTitle": "World 1: Traffic Surge & Caching"
+  },
+  "tags": [
+    "cache",
+    "read-replica",
+    "search-index",
+    "world-1"
+  ],
+  "testcases": [
+    {
+      "expected": {
+        "sloMet": true
+      },
+      "hidden": false,
+      "id": "wave-search-steady",
+      "input": {
+        "waveId": "wave-search-steady"
+      }
+    },
+    {
+      "expected": {
+        "sloMet": true
+      },
+      "hidden": true,
+      "id": "wave-search-storm",
+      "input": {
+        "waveId": "wave-search-storm"
+      }
+    }
+  ],
+  "title": "Search Autocomplete Storm & Read Offload"
+}

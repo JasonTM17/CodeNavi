@@ -2,7 +2,8 @@
   "contractVersion": 1,
   "title": "So với tháng liền trước",
   "statement": {
-    "vi": "Mỗi month_number là duy nhất trong một năm. Trả month_number, amount, previous_amount của đúng tháng liền trước. Nếu tháng đó không có bản ghi, previous_amount phải là NULL, không lấy tháng có dữ liệu gần nhất.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng."
+    "vi": "Mỗi month_number là duy nhất trong một năm. Trả month_number, amount, previous_amount của đúng tháng liền trước. Nếu tháng đó không có bản ghi, previous_amount phải là NULL, không lấy tháng có dữ liệu gần nhất.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng.",
+    "en": "Each month_number is unique within a year. Return month_number, amount, and previous_amount for the exact immediately preceding calendar month. If that month is missing, return NULL—do not skip to the nearest prior row.\n\nSample data is synthetic. Preserve NULLs, decimal precision, and duplicate rows exactly. Row order does not matter."
   },
   "constraints": "Một truy vấn chỉ đọc; tối đa 65.536 byte mã SQL, 10.000 dòng kết quả và 4 MiB output. Giá trị integer có thể vượt 2^53; giữ độ chính xác decimal. Tuân theo kiểu và tên cột đã mô tả.",
   "mode": "sql_query",

@@ -2,7 +2,8 @@
   "contractVersion": 1,
   "title": "Tổng giao dịch cộng dồn",
   "statement": {
-    "vi": "Với từng giao dịch, trả account_id, id và running_total. Cộng theo tài khoản từ đầu đến giao dịch hiện tại, thứ tự ngày tăng rồi id tăng. Giao dịch cùng ngày vẫn được tính lần lượt theo id.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng."
+    "vi": "Với từng giao dịch, trả account_id, id và running_total. Cộng theo tài khoản từ đầu đến giao dịch hiện tại, thứ tự ngày tăng rồi id tăng. Giao dịch cùng ngày vẫn được tính lần lượt theo id.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng.",
+    "en": "For each transaction, return account_id, id, and running_total. Cumulatively sum per account ordered by date ascending then id ascending. Same-day rows still accumulate strictly in id order.\n\nSample data is synthetic. Preserve NULLs, decimal precision, and duplicate rows exactly. Row order does not matter."
   },
   "constraints": "Một truy vấn chỉ đọc; tối đa 65.536 byte mã SQL, 10.000 dòng kết quả và 4 MiB output. Giá trị integer có thể vượt 2^53; giữ độ chính xác decimal. Tuân theo kiểu và tên cột đã mô tả.",
   "mode": "sql_query",

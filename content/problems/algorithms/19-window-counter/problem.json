@@ -2,7 +2,8 @@
   "contractVersion": 1,
   "title": "Bộ đếm theo cửa sổ thời gian",
   "statement": {
-    "vi": "hit(time) ghi một sự kiện; count(time) trả số sự kiện có timestamp trong khoảng (time−width,time]. Nhiều sự kiện cùng timestamp đều được đếm. Timestamp của toàn bộ thao tác không giảm.\n\n**Giới hạn:** 1 ≤ width ≤ 10000; 0 ≤ time ≤ 10⁶; ≤ 2000 thao tác.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format."
+    "vi": "hit(time) ghi một sự kiện; count(time) trả số sự kiện có timestamp trong khoảng (time−width,time]. Nhiều sự kiện cùng timestamp đều được đếm. Timestamp của toàn bộ thao tác không giảm.\n\n**Giới hạn:** 1 ≤ width ≤ 10000; 0 ≤ time ≤ 10⁶; ≤ 2000 thao tác.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format.",
+    "en": "hit(time) records one event; count(time) returns how many events occurred in (time−width, time]. Multiple events at the same timestamp all count. Timestamps are non-decreasing across all calls.\n\n**Constraints:** 1 ≤ width ≤ 10000; 0 ≤ time ≤ 10⁶; ≤ 2000 operations.\n\n## Protocol\nUse the language-specific signature and starter code. int64 values are encoded in JSON as {\"$int64\":\"decimal\"}; use BigInt in JavaScript. Linked lists use ListNode.val/next; binary trees use TreeNode.val/left/right. Samples are shown in wire format."
   },
   "mode": "class_sequence",
   "runtimes": [
@@ -224,7 +225,8 @@
     ]
   },
   "editorial": {
-    "vi": "Lưu timestamp trong deque, loại đầu có timestamp ≤ time−width khi đếm. O(q) khấu hao. Mutant dùng dấu < bị bắt tại biên trái mở."
+    "vi": "Lưu timestamp trong deque, loại đầu có timestamp ≤ time−width khi đếm. O(q) khấu hao. Mutant dùng dấu < bị bắt tại biên trái mở.",
+    "en": "Store timestamps in a deque and drop front elements with timestamp ≤ time−width when counting. Amortized O(q). `<` vs `≤` is caught on the open left boundary."
   },
   "provenance": {
     "author": "CodeNavi project",

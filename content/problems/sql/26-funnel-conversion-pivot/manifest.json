@@ -1,0 +1,828 @@
+{
+  "contractVersion": 1,
+  "title": "Phễu chuyển đổi theo kênh (Conditional Pivot)",
+  "statement": {
+    "vi": "Theo từng channel, đếm số user_id duy nhất đạt từng giai đoạn visit, signup, paid (kể cả khi user lặp sự kiện ở cùng giai đoạn).\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng.",
+    "en": "For each channel, count distinct user_id values reaching each stage: visit, signup, and paid (even if a user repeats events in the same stage).\n\nSample data is synthetic. Preserve NULLs, decimal precision, and duplicate rows exactly. Row order does not matter."
+  },
+  "constraints": "Một truy vấn chỉ đọc; tối đa 65.536 byte mã SQL, 10.000 dòng kết quả và 4 MiB output. Giá trị integer có thể vượt 2^53; giữ độ chính xác decimal. Tuân theo kiểu và tên cột đã mô tả.",
+  "mode": "sql_query",
+  "runtimes": [
+    "postgresql",
+    "mysql"
+  ],
+  "tags": [
+    "pivot",
+    "conditional-aggregation",
+    "funnel"
+  ],
+  "difficulty": "medium",
+  "provenance": {
+    "author": "CodeNavi project",
+    "license": "AGPL-3.0-only",
+    "origin": "Original CodeNavi synthetic exercise written for this repository; no third-party problem text or dataset."
+  },
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 5000,
+    "memoryMb": 512,
+    "pids": 128,
+    "outputBytes": 4194304,
+    "compileMs": 10000,
+    "maxSourceBytes": 65536
+  },
+  "samples": [
+    {
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE funnel_events (user_id BIGINT, channel VARCHAR(32), stage VARCHAR(24))"
+          ],
+          "seed": [
+            "INSERT INTO funnel_events (user_id, channel, stage) VALUES (1, 'organic', 'visit'), (1, 'organic', 'signup'), (1, 'organic', 'paid'), (2, 'organic', 'visit'), (3, 'ads', 'visit'), (3, 'ads', 'signup')"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE funnel_events (user_id BIGINT, channel VARCHAR(32), stage VARCHAR(24))"
+          ],
+          "seed": [
+            "INSERT INTO funnel_events (user_id, channel, stage) VALUES (1, 'organic', 'visit'), (1, 'organic', 'signup'), (1, 'organic', 'paid'), (2, 'organic', 'visit'), (3, 'ads', 'visit'), (3, 'ads', 'signup')"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "channel",
+              "type": "text",
+              "nullable": true
+            },
+            {
+              "name": "visited",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "signed_up",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "paid",
+              "type": "integer",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "text",
+                "value": "organic"
+              },
+              {
+                "type": "integer",
+                "value": "2"
+              },
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "integer",
+                "value": "1"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "ads"
+              },
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "integer",
+                "value": "0"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "channel",
+              "type": "text",
+              "nullable": true
+            },
+            {
+              "name": "visited",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "signed_up",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "paid",
+              "type": "integer",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "text",
+                "value": "organic"
+              },
+              {
+                "type": "integer",
+                "value": "2"
+              },
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "integer",
+                "value": "1"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "ads"
+              },
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "integer",
+                "value": "0"
+              }
+            ]
+          ]
+        }
+      },
+      "explanation": "Bảng kết quả được giữ theo đúng kiểu từng cột. Tập mẫu này công khai."
+    }
+  ],
+  "testcases": [
+    {
+      "id": "sample",
+      "hidden": false,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE funnel_events (user_id BIGINT, channel VARCHAR(32), stage VARCHAR(24))"
+          ],
+          "seed": [
+            "INSERT INTO funnel_events (user_id, channel, stage) VALUES (1, 'organic', 'visit'), (1, 'organic', 'signup'), (1, 'organic', 'paid'), (2, 'organic', 'visit'), (3, 'ads', 'visit'), (3, 'ads', 'signup')"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE funnel_events (user_id BIGINT, channel VARCHAR(32), stage VARCHAR(24))"
+          ],
+          "seed": [
+            "INSERT INTO funnel_events (user_id, channel, stage) VALUES (1, 'organic', 'visit'), (1, 'organic', 'signup'), (1, 'organic', 'paid'), (2, 'organic', 'visit'), (3, 'ads', 'visit'), (3, 'ads', 'signup')"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "channel",
+              "type": "text",
+              "nullable": true
+            },
+            {
+              "name": "visited",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "signed_up",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "paid",
+              "type": "integer",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "text",
+                "value": "organic"
+              },
+              {
+                "type": "integer",
+                "value": "2"
+              },
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "integer",
+                "value": "1"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "ads"
+              },
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "integer",
+                "value": "0"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "channel",
+              "type": "text",
+              "nullable": true
+            },
+            {
+              "name": "visited",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "signed_up",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "paid",
+              "type": "integer",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "text",
+                "value": "organic"
+              },
+              {
+                "type": "integer",
+                "value": "2"
+              },
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "integer",
+                "value": "1"
+              }
+            ],
+            [
+              {
+                "type": "text",
+                "value": "ads"
+              },
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "integer",
+                "value": "0"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "edge-1",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE funnel_events (user_id BIGINT, channel VARCHAR(32), stage VARCHAR(24))"
+          ],
+          "seed": [
+            "INSERT INTO funnel_events (user_id, channel, stage) VALUES (1, 'ads', 'visit'), (1, 'ads', 'visit'), (1, 'ads', 'paid'), (2, 'ads', 'signup')"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE funnel_events (user_id BIGINT, channel VARCHAR(32), stage VARCHAR(24))"
+          ],
+          "seed": [
+            "INSERT INTO funnel_events (user_id, channel, stage) VALUES (1, 'ads', 'visit'), (1, 'ads', 'visit'), (1, 'ads', 'paid'), (2, 'ads', 'signup')"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "channel",
+              "type": "text",
+              "nullable": true
+            },
+            {
+              "name": "visited",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "signed_up",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "paid",
+              "type": "integer",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "text",
+                "value": "ads"
+              },
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "integer",
+                "value": "1"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "channel",
+              "type": "text",
+              "nullable": true
+            },
+            {
+              "name": "visited",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "signed_up",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "paid",
+              "type": "integer",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "text",
+                "value": "ads"
+              },
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "integer",
+                "value": "1"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "edge-2",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE funnel_events (user_id BIGINT, channel VARCHAR(32), stage VARCHAR(24))"
+          ],
+          "seed": []
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE funnel_events (user_id BIGINT, channel VARCHAR(32), stage VARCHAR(24))"
+          ],
+          "seed": []
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "channel",
+              "type": "text",
+              "nullable": true
+            },
+            {
+              "name": "visited",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "signed_up",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "paid",
+              "type": "integer",
+              "nullable": true
+            }
+          ],
+          "rows": []
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "channel",
+              "type": "text",
+              "nullable": true
+            },
+            {
+              "name": "visited",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "signed_up",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "paid",
+              "type": "integer",
+              "nullable": true
+            }
+          ],
+          "rows": []
+        }
+      }
+    },
+    {
+      "id": "edge-3",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE funnel_events (user_id BIGINT, channel VARCHAR(32), stage VARCHAR(24))"
+          ],
+          "seed": [
+            "INSERT INTO funnel_events (user_id, channel, stage) VALUES (1, 'ref', 'signup'), (2, 'ref', 'paid')"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE funnel_events (user_id BIGINT, channel VARCHAR(32), stage VARCHAR(24))"
+          ],
+          "seed": [
+            "INSERT INTO funnel_events (user_id, channel, stage) VALUES (1, 'ref', 'signup'), (2, 'ref', 'paid')"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "channel",
+              "type": "text",
+              "nullable": true
+            },
+            {
+              "name": "visited",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "signed_up",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "paid",
+              "type": "integer",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "text",
+                "value": "ref"
+              },
+              {
+                "type": "integer",
+                "value": "0"
+              },
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "integer",
+                "value": "1"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "channel",
+              "type": "text",
+              "nullable": true
+            },
+            {
+              "name": "visited",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "signed_up",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "paid",
+              "type": "integer",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "text",
+                "value": "ref"
+              },
+              {
+                "type": "integer",
+                "value": "0"
+              },
+              {
+                "type": "integer",
+                "value": "1"
+              },
+              {
+                "type": "integer",
+                "value": "1"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "edge-4",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE funnel_events (user_id BIGINT, channel VARCHAR(32), stage VARCHAR(24))"
+          ],
+          "seed": [
+            "INSERT INTO funnel_events (user_id, channel, stage) VALUES (1, 'email', 'visit'), (2, 'email', 'visit'), (1, 'email', 'signup'), (2, 'email', 'signup'), (1, 'email', 'paid')"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE funnel_events (user_id BIGINT, channel VARCHAR(32), stage VARCHAR(24))"
+          ],
+          "seed": [
+            "INSERT INTO funnel_events (user_id, channel, stage) VALUES (1, 'email', 'visit'), (2, 'email', 'visit'), (1, 'email', 'signup'), (2, 'email', 'signup'), (1, 'email', 'paid')"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "channel",
+              "type": "text",
+              "nullable": true
+            },
+            {
+              "name": "visited",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "signed_up",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "paid",
+              "type": "integer",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "text",
+                "value": "email"
+              },
+              {
+                "type": "integer",
+                "value": "2"
+              },
+              {
+                "type": "integer",
+                "value": "2"
+              },
+              {
+                "type": "integer",
+                "value": "1"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "channel",
+              "type": "text",
+              "nullable": true
+            },
+            {
+              "name": "visited",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "signed_up",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "paid",
+              "type": "integer",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "text",
+                "value": "email"
+              },
+              {
+                "type": "integer",
+                "value": "2"
+              },
+              {
+                "type": "integer",
+                "value": "2"
+              },
+              {
+                "type": "integer",
+                "value": "1"
+              }
+            ]
+          ]
+        }
+      }
+    }
+  ],
+  "starterCode": {
+    "postgresql": "-- Viết một truy vấn SELECT chỉ đọc.\nSELECT 1;",
+    "mysql": "-- Viết một truy vấn SELECT chỉ đọc.\nSELECT 1;"
+  },
+  "referenceSolutions": {
+    "postgresql": "SELECT channel, COUNT(DISTINCT CASE WHEN stage = 'visit' THEN user_id END) AS visited, COUNT(DISTINCT CASE WHEN stage = 'signup' THEN user_id END) AS signed_up, COUNT(DISTINCT CASE WHEN stage = 'paid' THEN user_id END) AS paid FROM funnel_events GROUP BY channel",
+    "mysql": "SELECT channel, COUNT(DISTINCT CASE WHEN stage = 'visit' THEN user_id END) AS visited, COUNT(DISTINCT CASE WHEN stage = 'signup' THEN user_id END) AS signed_up, COUNT(DISTINCT CASE WHEN stage = 'paid' THEN user_id END) AS paid FROM funnel_events GROUP BY channel"
+  },
+  "mutantSolutions": {
+    "postgresql": [
+      "SELECT channel, COUNT( CASE WHEN stage = 'visit' THEN user_id END) AS visited, COUNT( CASE WHEN stage = 'signup' THEN user_id END) AS signed_up, COUNT( CASE WHEN stage = 'paid' THEN user_id END) AS paid FROM funnel_events GROUP BY channel"
+    ],
+    "mysql": [
+      "SELECT channel, COUNT( CASE WHEN stage = 'visit' THEN user_id END) AS visited, COUNT( CASE WHEN stage = 'signup' THEN user_id END) AS signed_up, COUNT( CASE WHEN stage = 'paid' THEN user_id END) AS paid FROM funnel_events GROUP BY channel"
+    ]
+  },
+  "sql": {
+    "publicSchema": "CREATE TABLE funnel_events (user_id BIGINT, channel VARCHAR(32), stage VARCHAR(24))",
+    "dialects": {
+      "postgresql": {
+        "dialect": "postgresql",
+        "tables": [
+          "funnel_events"
+        ],
+        "columns": [
+          {
+            "name": "channel",
+            "type": "text",
+            "nullable": true
+          },
+          {
+            "name": "visited",
+            "type": "integer",
+            "nullable": true
+          },
+          {
+            "name": "signed_up",
+            "type": "integer",
+            "nullable": true
+          },
+          {
+            "name": "paid",
+            "type": "integer",
+            "nullable": true
+          }
+        ],
+        "comparison": {
+          "mode": "bag"
+        },
+        "limits": {
+          "max_bytes": 4194304
+        }
+      },
+      "mysql": {
+        "dialect": "mysql",
+        "tables": [
+          "funnel_events"
+        ],
+        "columns": [
+          {
+            "name": "channel",
+            "type": "text",
+            "nullable": true
+          },
+          {
+            "name": "visited",
+            "type": "integer",
+            "nullable": true
+          },
+          {
+            "name": "signed_up",
+            "type": "integer",
+            "nullable": true
+          },
+          {
+            "name": "paid",
+            "type": "integer",
+            "nullable": true
+          }
+        ],
+        "comparison": {
+          "mode": "bag"
+        },
+        "limits": {
+          "max_bytes": 4194304
+        }
+      }
+    }
+  }
+}

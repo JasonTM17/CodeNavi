@@ -2,7 +2,8 @@
   "contractVersion": 1,
   "title": "Kiểm tra ngoặc nhiệm vụ",
   "statement": {
-    "vi": "Chuỗi chỉ gồm (), [] và {}. Trả true nếu mọi dấu mở được đóng đúng loại, đúng thứ tự; chuỗi rỗng hợp lệ.\n\n**Giới hạn:** độ dài ≤ 20000.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format."
+    "vi": "Chuỗi chỉ gồm (), [] và {}. Trả true nếu mọi dấu mở được đóng đúng loại, đúng thứ tự; chuỗi rỗng hợp lệ.\n\n**Giới hạn:** độ dài ≤ 20000.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format.",
+    "en": "A string contains only (), [], and {}. Return true if every opening bracket is closed by the matching type in the correct order; empty string is valid.\n\n**Constraints:** length ≤ 20000.\n\n## Protocol\nUse the language-specific signature and starter code. int64 values are encoded in JSON as {\"$int64\":\"decimal\"}; use BigInt in JavaScript. Linked lists use ListNode.val/next; binary trees use TreeNode.val/left/right. Samples are shown in wire format."
   },
   "mode": "function",
   "runtimes": [
@@ -121,7 +122,8 @@
     ]
   },
   "editorial": {
-    "vi": "Dùng stack lưu dấu đóng đang chờ. Gặp dấu đóng phải khớp đỉnh stack. O(n), bộ nhớ O(n)."
+    "vi": "Dùng stack lưu dấu đóng đang chờ. Gặp dấu đóng phải khớp đỉnh stack. O(n), bộ nhớ O(n).",
+    "en": "Push expected closing brackets onto a stack; each closing character must match the stack top. Time and space O(n)."
   },
   "provenance": {
     "author": "CodeNavi project",

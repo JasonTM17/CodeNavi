@@ -2,7 +2,8 @@
   "contractVersion": 1,
   "title": "Bộ nhớ đệm dung lượng giới hạn",
   "statement": {
-    "vi": "Cài bộ nhớ đệm LRU với capacity mục. put cập nhật giá trị và đánh dấu vừa dùng; get trả giá trị và đánh dấu vừa dùng, hoặc null khi thiếu. Khi vượt capacity, loại khóa lâu nhất chưa dùng. capacity=0 không giữ dữ liệu.\n\n**Giới hạn:** 0 ≤ capacity ≤ 1000; ≤ 2000 thao tác; key/value int32.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format."
+    "vi": "Cài bộ nhớ đệm LRU với capacity mục. put cập nhật giá trị và đánh dấu vừa dùng; get trả giá trị và đánh dấu vừa dùng, hoặc null khi thiếu. Khi vượt capacity, loại khóa lâu nhất chưa dùng. capacity=0 không giữ dữ liệu.\n\n**Giới hạn:** 0 ≤ capacity ≤ 1000; ≤ 2000 thao tác; key/value int32.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format.",
+    "en": "Implement an LRU cache with given capacity. put inserts/updates a key and marks it most recently used; get returns the value and marks it used, or null if absent. When exceeding capacity, evict the least recently used key. capacity=0 retains nothing.\n\n**Constraints:** 0 ≤ capacity ≤ 1000; ≤ 2000 operations; int32 keys/values.\n\n## Protocol\nUse the language-specific signature and starter code. int64 values are encoded in JSON as {\"$int64\":\"decimal\"}; use BigInt in JavaScript. Linked lists use ListNode.val/next; binary trees use TreeNode.val/left/right. Samples are shown in wire format."
   },
   "mode": "class_sequence",
   "runtimes": [
@@ -271,7 +272,8 @@
     ]
   },
   "editorial": {
-    "vi": "Dùng hash map cùng danh sách thứ tự truy cập. Reference C++ dùng vector để mã minh họa ngắn và phù hợp giới hạn; Python/Java/JS dùng cấu trúc giữ thứ tự. Mutant không loại khóa bị bắt bởi eviction và capacity=0."
+    "vi": "Dùng hash map cùng danh sách thứ tự truy cập. Reference C++ dùng vector để mã minh họa ngắn và phù hợp giới hạn; Python/Java/JS dùng cấu trúc giữ thứ tự. Mutant không loại khóa bị bắt bởi eviction và capacity=0.",
+    "en": "Combine a hash map with an access-order list/map. Mutants that skip eviction are caught by eviction cases and capacity=0."
   },
   "provenance": {
     "author": "CodeNavi project",

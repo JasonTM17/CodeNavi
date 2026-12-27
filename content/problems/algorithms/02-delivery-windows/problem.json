@@ -2,7 +2,8 @@
   "contractVersion": 1,
   "title": "Ghép lịch giao hàng",
   "statement": {
-    "vi": "Cho n đoạn thời gian đóng [l,r]. Hợp nhất các đoạn giao nhau hoặc chạm nhau. In các đoạn kết quả theo l tăng dần.\n\n**Input:** n rồi n dòng l r. **Output:** số đoạn k, tiếp theo k dòng l r.\n\n**Giới hạn:** 0 ≤ n ≤ 10000; −10⁶ ≤ l ≤ r ≤ 10⁶.\n\n## Giao thức\nĐọc stdin và ghi stdout. Không in lời giải thích vào stdout."
+    "vi": "Cho n đoạn thời gian đóng [l,r]. Hợp nhất các đoạn giao nhau hoặc chạm nhau. In các đoạn kết quả theo l tăng dần.\n\n**Input:** n rồi n dòng l r. **Output:** số đoạn k, tiếp theo k dòng l r.\n\n**Giới hạn:** 0 ≤ n ≤ 10000; −10⁶ ≤ l ≤ r ≤ 10⁶.\n\n## Giao thức\nĐọc stdin và ghi stdout. Không in lời giải thích vào stdout.",
+    "en": "Given n closed intervals [l, r], merge all overlapping or touching intervals and print them sorted by ascending l.\n\n**Input:** n followed by n lines of l r. **Output:** count k, then k lines of l r.\n\n**Constraints:** 0 ≤ n ≤ 10000; −10⁶ ≤ l ≤ r ≤ 10⁶.\n\n## Protocol\nRead from standard input and write to standard output using exact whitespace/line formatting matching the examples."
   },
   "mode": "stdin_stdout",
   "runtimes": [
@@ -92,7 +93,8 @@
     ]
   },
   "editorial": {
-    "vi": "Sắp xếp theo đầu trái, rồi mở rộng đoạn cuối khi l ≤ r cuối. O(n log n), bộ nhớ O(n). Các ca chạm biên và đoạn lồng nhau bắt lỗi dùng < thay cho ≤."
+    "vi": "Sắp xếp theo đầu trái, rồi mở rộng đoạn cuối khi l ≤ r cuối. O(n log n), bộ nhớ O(n). Các ca chạm biên và đoạn lồng nhau bắt lỗi dùng < thay cho ≤.",
+    "en": "Sort by left endpoint, then extend the last interval whenever l ≤ last.r. Time O(n log n), space O(n). Touching and nested intervals catch `<` vs `≤` bugs."
   },
   "provenance": {
     "author": "CodeNavi project",

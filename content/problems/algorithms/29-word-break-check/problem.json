@@ -1,0 +1,178 @@
+{
+  "contractVersion": 1,
+  "title": "Tách chuỗi theo từ điển",
+  "statement": {
+    "vi": "Kiểm tra xem chuỗi text có thể ghép từ một hoặc nhiều từ trong dictionary (có thể lặp lại từ) hay không. Chuỗi text rỗng luôn trả true.\n\n**Giới hạn:** 0 ≤ |text| ≤ 500; 0 ≤ |dictionary| ≤ 500; mỗi từ dài 1..50.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format.",
+    "en": "Check whether text can be segmented into one or more words from dictionary (words may be reused). Empty text always returns true.\n\n**Constraints:** 0 ≤ |text| ≤ 500; 0 ≤ |dictionary| ≤ 500; each word has length 1..50.\n\n## Protocol\nUse the language-specific signature and starter code. int64 values are encoded in JSON as {\"$int64\":\"decimal\"}; use BigInt in JavaScript. Linked lists use ListNode.val/next; binary trees use TreeNode.val/left/right. Samples are shown in wire format."
+  },
+  "mode": "function",
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "difficulty": "medium",
+  "tags": [
+    "dynamic-programming",
+    "hash-map",
+    "string"
+  ],
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 6000,
+    "memoryMb": 512,
+    "pids": 64,
+    "outputBytes": 1048576,
+    "compileMs": 20000,
+    "maxSourceBytes": 262144
+  },
+  "algorithm": {
+    "version": 1,
+    "mode": "function",
+    "invocation": {
+      "kind": "method",
+      "className": "Solution",
+      "methodName": "canBreakWord"
+    },
+    "parameters": [
+      {
+        "name": "text",
+        "type": "string"
+      },
+      {
+        "name": "dictionary",
+        "type": {
+          "kind": "array",
+          "items": "string"
+        }
+      }
+    ],
+    "returns": "boolean",
+    "comparison": {
+      "kind": "exact"
+    }
+  },
+  "samples": [
+    {
+      "input": [
+        "codenavi",
+        [
+          "code",
+          "navi"
+        ]
+      ],
+      "expected": true
+    }
+  ],
+  "testcases": [
+    {
+      "id": "case-01",
+      "input": [
+        "codenavi",
+        [
+          "code",
+          "navi"
+        ]
+      ],
+      "expected": true,
+      "hidden": false
+    },
+    {
+      "id": "case-02",
+      "input": [
+        "applepenapple",
+        [
+          "apple",
+          "pen"
+        ]
+      ],
+      "expected": true,
+      "hidden": true
+    },
+    {
+      "id": "case-03",
+      "input": [
+        "catsandog",
+        [
+          "cats",
+          "dog",
+          "sand",
+          "and",
+          "cat"
+        ]
+      ],
+      "expected": false,
+      "hidden": true
+    },
+    {
+      "id": "case-04",
+      "input": [
+        "",
+        [
+          "a"
+        ]
+      ],
+      "expected": true,
+      "hidden": true
+    },
+    {
+      "id": "case-05",
+      "input": [
+        "abc",
+        []
+      ],
+      "expected": false,
+      "hidden": true
+    },
+    {
+      "id": "case-06",
+      "input": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaab",
+        [
+          "a",
+          "aa",
+          "aaa",
+          "aaaa"
+        ]
+      ],
+      "expected": false,
+      "hidden": true
+    }
+  ],
+  "starterCode": {
+    "python": "class Solution:\n    def canBreakWord(self, text, dictionary):\n        raise NotImplementedError(\"Implement the required method\")\n",
+    "javascript": "class Solution {\n  canBreakWord(text, dictionary) {\nthrow new Error(\"Implement the required method\");\n  }\n}\nmodule.exports = { Solution };\n",
+    "cpp": "using namespace std;\nclass Solution { public:\nbool canBreakWord(string text, vector<string>& dictionary) {\nthrow logic_error(\"Implement the required method\");\n}\n};\n",
+    "java": "import java.util.*;\nclass Solution {\npublic boolean canBreakWord(String text, List<String> dictionary) {\nthrow new UnsupportedOperationException(\"Implement the required method\");\n}\n}\n"
+  },
+  "referenceSolutions": {
+    "python": "class Solution:\n    def canBreakWord(self, text, dictionary):\n        words = set(dictionary)\n        lens = sorted({len(w) for w in words if w})\n        n = len(text)\n        dp = [False] * (n + 1)\n        dp[0] = True\n        for i in range(1, n + 1):\n            for l in lens:\n                if l > i:\n                    break\n                if dp[i - l] and text[i - l:i] in words:\n                    dp[i] = True\n                    break\n        return dp[n]\n",
+    "javascript": "class Solution {\n  canBreakWord(text, dictionary) {\nconst words = new Set(dictionary.filter(Boolean));\nconst lens = [...new Set([...words].map(w => w.length))].sort((a, b) => a - b);\nconst n = text.length;\nconst dp = Array(n + 1).fill(false);\ndp[0] = true;\nfor (let i = 1; i <= n; i++) {\n  for (const l of lens) {\n    if (l > i) break;\n    if (dp[i - l] && words.has(text.slice(i - l, i))) { dp[i] = true; break; }\n  }\n}\nreturn dp[n];\n  }\n}\nmodule.exports = { Solution };\n",
+    "cpp": "using namespace std;\nclass Solution { public:\nbool canBreakWord(string text, vector<string>& dictionary) {\nunordered_set<string> words;\nvector<int> lens;\nset<int> ls;\nfor (auto& w : dictionary) if (!w.empty()) { words.insert(w); ls.insert((int)w.size()); }\nlens.assign(ls.begin(), ls.end());\nint n = (int)text.size();\nvector<char> dp(n + 1, 0); dp[0] = 1;\nfor (int i = 1; i <= n; i++) {\n  for (int l : lens) {\n    if (l > i) break;\n    if (dp[i - l] && words.count(text.substr(i - l, l))) { dp[i] = 1; break; }\n  }\n}\nreturn dp[n] != 0;\n}\n};\n",
+    "java": "import java.util.*;\nclass Solution {\npublic boolean canBreakWord(String text, List<String> dictionary) {\nSet<String> words = new HashSet<>();\nTreeSet<Integer> ls = new TreeSet<>();\nfor (String w : dictionary) if (!w.isEmpty()) { words.add(w); ls.add(w.length()); }\nint n = text.length();\nboolean[] dp = new boolean[n + 1]; dp[0] = true;\nfor (int i = 1; i <= n; i++) {\n  for (int l : ls) {\n    if (l > i) break;\n    if (dp[i - l] && words.contains(text.substring(i - l, i))) { dp[i] = true; break; }\n  }\n}\nreturn dp[n];\n}\n}\n"
+  },
+  "mutantSolutions": {
+    "cpp": [
+      "using namespace std;\nclass Solution { public:\nbool canBreakWord(string text, vector<string>& dictionary) {\nreturn false;\n}\n};\n"
+    ],
+    "python": [
+      "class Solution:\n    def canBreakWord(self, text, dictionary):\n        return False\n"
+    ],
+    "java": [
+      "import java.util.*;\nclass Solution {\npublic boolean canBreakWord(String text, List<String> dictionary) {\nreturn false;\n}\n}\n"
+    ],
+    "javascript": [
+      "class Solution {\n  canBreakWord(text, dictionary) {\nreturn false;\n  }\n}\nmodule.exports = { Solution };\n"
+    ]
+  },
+  "editorial": {
+    "vi": "Duy trì dp[i] = true nếu tiền tố độ dài i tách được. Lưu từ điển vào hash set và chỉ kiểm tra độ dài từ có thật để tránh TLE do quay lui mũ trên chuỗi kiểu \"aaaa...ab\". O(n × L).",
+    "en": "DP where dp[i] is true if prefix length i is segmentable. Check only distinct dictionary word lengths via a hash set to avoid exponential backtracking. Time O(n × L)."
+  },
+  "provenance": {
+    "author": "CodeNavi project",
+    "license": "CC0-1.0",
+    "origin": "Original exercise, synthetic fixtures and reference code authored for CodeNavi; not copied from a contest bank."
+  }
+}

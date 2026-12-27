@@ -1240,6 +1240,990 @@
           "purpose": "submit"
         }
       ]
+    },
+    {
+      "slug": "13-global-static-download-hub",
+      "sla": {
+        "hardBudgetUsd": 520,
+        "silverBudgetUsd": 450,
+        "goldBudgetUsd": 380
+      },
+      "reference": {
+        "verdict": "AC",
+        "reasonCode": "SLO_AND_BUDGET_MET",
+        "stars": 3,
+        "monthlyCostUsd": 335,
+        "sloMet": true,
+        "previewDigest": "b04830916580c370e353b7b39c2feabb0fde9a5525ca1777b28d61dfeba21c5f",
+        "crashDigest": "e4162dfee99ba43244d01dfee821cc4415f489b1b2f9f0a0cfcfdb133f0af6de",
+        "nodeCount": 7,
+        "overloadedCount": 0,
+        "firstCrash": null,
+        "purpose": "submit"
+      },
+      "referenceRunPurpose": {
+        "verdict": "AC",
+        "reasonCode": "SLO_AND_BUDGET_MET",
+        "stars": 3,
+        "monthlyCostUsd": 335,
+        "sloMet": true,
+        "previewDigest": "b04830916580c370e353b7b39c2feabb0fde9a5525ca1777b28d61dfeba21c5f",
+        "crashDigest": "6ef020108fea7ae2d1c3a50c86dc6742d6cf51e2e24d15e4bba60a86e6a69f72",
+        "nodeCount": 7,
+        "overloadedCount": 0,
+        "firstCrash": null,
+        "purpose": "run"
+      },
+      "starter": {
+        "verdict": "WA",
+        "reasonCode": "ORIGIN_BANDWIDTH_EXHAUSTED",
+        "stars": 0,
+        "monthlyCostUsd": 100,
+        "sloMet": false,
+        "previewDigest": "29af6414f1ccea8bca6745d3da859fe3591b7a7768656e5229c6a3cccb311790",
+        "crashDigest": "14e2a39bbd84e8027568169078c9fc87f796226fc6f12f2f172fddfa799d3635",
+        "nodeCount": 3,
+        "overloadedCount": 2,
+        "firstCrash": {
+          "reasonCode": "ORIGIN_BANDWIDTH_EXHAUSTED",
+          "nodeId": "app",
+          "metric": 2470,
+          "threshold": 0
+        },
+        "purpose": "submit"
+      },
+      "mutants": [
+        {
+          "verdict": "WA",
+          "reasonCode": "DB_WRITE_IOPS_SATURATED",
+          "stars": 0,
+          "monthlyCostUsd": 215,
+          "sloMet": false,
+          "previewDigest": "894927c9a4f7f45c16cc0d5a1cb9f25d90a5908ffd4ff8ad257bc94cef21cd20",
+          "crashDigest": "8c6eb59732edf3373f63674070451d3d1d8adb91e5d75cf87bcae01f3e7308c3",
+          "nodeCount": 4,
+          "overloadedCount": 1,
+          "firstCrash": {
+            "reasonCode": "ORIGIN_BANDWIDTH_EXHAUSTED",
+            "nodeId": "app",
+            "metric": 2470,
+            "threshold": 0
+          },
+          "purpose": "submit"
+        },
+        {
+          "verdict": "WA",
+          "reasonCode": "DB_WRITE_IOPS_SATURATED",
+          "stars": 0,
+          "monthlyCostUsd": 247,
+          "sloMet": false,
+          "previewDigest": "19d19a21dfaaf16e7bd8eb19da8781fcd25aa9b8e1e27b418cb3a1914038328a",
+          "crashDigest": "acf6a72ff4b75a1e428c442547449ddb0f7754ef12b19984eea30066cdbbeea6",
+          "nodeCount": 6,
+          "overloadedCount": 0,
+          "firstCrash": {
+            "reasonCode": "DB_WRITE_IOPS_SATURATED",
+            "nodeId": "db",
+            "metric": 378,
+            "threshold": 350
+          },
+          "purpose": "submit"
+        },
+        {
+          "verdict": "WA",
+          "reasonCode": "DB_WRITE_IOPS_SATURATED",
+          "stars": 0,
+          "monthlyCostUsd": 222,
+          "sloMet": false,
+          "previewDigest": "c1a0552e6e2574ed1b40dbf66da5c3fad33c2b8640a49d2272f6bafec91d3af0",
+          "crashDigest": "9f29f456c7805bccbbc58c6b631493d07f97edf8a3282aa6b0346a91813a77ad",
+          "nodeCount": 5,
+          "overloadedCount": 1,
+          "firstCrash": {
+            "reasonCode": "DB_WRITE_IOPS_SATURATED",
+            "nodeId": "db",
+            "metric": 378,
+            "threshold": 350
+          },
+          "purpose": "submit"
+        },
+        {
+          "verdict": "WA",
+          "reasonCode": "BUDGET_EXCEEDED",
+          "stars": 0,
+          "monthlyCostUsd": 850,
+          "sloMet": false,
+          "previewDigest": "4f64bcfb38a2abf5b47e4068e1ad516a8641b051de5f5dd95895b9151a6cf669",
+          "crashDigest": "1094b38a9185a44463814e78cbf339ad049434af3abf4babe73cd25c01770f48",
+          "nodeCount": 5,
+          "overloadedCount": 0,
+          "firstCrash": {
+            "reasonCode": "BUDGET_EXCEEDED",
+            "nodeId": null,
+            "metric": 850,
+            "threshold": 520
+          },
+          "purpose": "submit"
+        }
+      ]
+    },
+    {
+      "slug": "14-search-autocomplete-burst",
+      "sla": {
+        "hardBudgetUsd": 640,
+        "silverBudgetUsd": 560,
+        "goldBudgetUsd": 480
+      },
+      "reference": {
+        "verdict": "AC",
+        "reasonCode": "SLO_AND_BUDGET_MET",
+        "stars": 3,
+        "monthlyCostUsd": 423,
+        "sloMet": true,
+        "previewDigest": "da5a31967989fbe36aed260f60bc694a71633108f3dc7e4f5b9993450b27cbf9",
+        "crashDigest": "e1ad291facff5132e200c4f1bed839381d15f9a838d07fa3cecb8b6d963dbdd8",
+        "nodeCount": 9,
+        "overloadedCount": 0,
+        "firstCrash": null,
+        "purpose": "submit"
+      },
+      "referenceRunPurpose": {
+        "verdict": "AC",
+        "reasonCode": "SLO_AND_BUDGET_MET",
+        "stars": 3,
+        "monthlyCostUsd": 423,
+        "sloMet": true,
+        "previewDigest": "da5a31967989fbe36aed260f60bc694a71633108f3dc7e4f5b9993450b27cbf9",
+        "crashDigest": "967e50b5c865546d26a485ecec310cb0cc31ec3637cf7239de2fa07c246de430",
+        "nodeCount": 9,
+        "overloadedCount": 0,
+        "firstCrash": null,
+        "purpose": "run"
+      },
+      "starter": {
+        "verdict": "WA",
+        "reasonCode": "BOT_FLOOD_UNMITIGATED",
+        "stars": 0,
+        "monthlyCostUsd": 115,
+        "sloMet": false,
+        "previewDigest": "3aaa0597f7c48a8b0cf61953077c52872ca8380c569e4f5979de83bc40a4221b",
+        "crashDigest": "a8ab50e03623458039f9c64a671eeffb03c9c0d9f7dcd1de8f22137eaab038c8",
+        "nodeCount": 3,
+        "overloadedCount": 2,
+        "firstCrash": {
+          "reasonCode": "BOT_FLOOD_UNMITIGATED",
+          "nodeId": null,
+          "metric": 3120,
+          "threshold": 0
+        },
+        "purpose": "submit"
+      },
+      "mutants": [
+        {
+          "verdict": "WA",
+          "reasonCode": "BOT_FLOOD_UNMITIGATED",
+          "stars": 0,
+          "monthlyCostUsd": 215,
+          "sloMet": false,
+          "previewDigest": "b692ed8e27568eba3aaef30583bb6c9e859c53edb7670e193feff0663edc6667",
+          "crashDigest": "99c43b15de1f9fae751b8328c2a1c534a1f69c92613a6975cedaabc9d159131b",
+          "nodeCount": 4,
+          "overloadedCount": 0,
+          "firstCrash": {
+            "reasonCode": "BOT_FLOOD_UNMITIGATED",
+            "nodeId": null,
+            "metric": 3120,
+            "threshold": 0
+          },
+          "purpose": "submit"
+        },
+        {
+          "verdict": "WA",
+          "reasonCode": "CACHE_STAMPEDE_OVERLOAD",
+          "stars": 0,
+          "monthlyCostUsd": 240,
+          "sloMet": false,
+          "previewDigest": "634b815898ec9a0728ccbac39e1c28b8ace697701d5fdcd16ebd6fa20772dd9f",
+          "crashDigest": "3eb4457fb884fa5a05153074a928e6865987a06a4e815b0f38a3f430f240d912",
+          "nodeCount": 5,
+          "overloadedCount": 0,
+          "firstCrash": {
+            "reasonCode": "CACHE_STAMPEDE_OVERLOAD",
+            "nodeId": "cache",
+            "metric": 10222.132648,
+            "threshold": 469.44352000000003
+          },
+          "purpose": "submit"
+        },
+        {
+          "verdict": "WA",
+          "reasonCode": "SLA_LATENCY_EXCEEDED",
+          "stars": 0,
+          "monthlyCostUsd": 120,
+          "sloMet": false,
+          "previewDigest": "23b1383ee950a49032c4a324bc3120c67ee9596ff7d71e73b340e269fcbea966",
+          "crashDigest": "f83d20759c9c0115ae746c938771f84519c2402fb53d4f01579f2854ce023cd4",
+          "nodeCount": 5,
+          "overloadedCount": 1,
+          "firstCrash": null,
+          "purpose": "submit"
+        },
+        {
+          "verdict": "WA",
+          "reasonCode": "BUDGET_EXCEEDED",
+          "stars": 0,
+          "monthlyCostUsd": 1185,
+          "sloMet": false,
+          "previewDigest": "0b67fe90577a99cd121b23e7feb544d5585934489a9b598b139dffa5bcd20761",
+          "crashDigest": "fdd402c6bc043f6e68c40154d83858ca069ebdf6cedbeb2eac2e8077a9968138",
+          "nodeCount": 4,
+          "overloadedCount": 0,
+          "firstCrash": {
+            "reasonCode": "BUDGET_EXCEEDED",
+            "nodeId": null,
+            "metric": 1185,
+            "threshold": 640
+          },
+          "purpose": "submit"
+        }
+      ]
+    },
+    {
+      "slug": "15-notification-fanout-burst",
+      "sla": {
+        "hardBudgetUsd": 540,
+        "silverBudgetUsd": 470,
+        "goldBudgetUsd": 400
+      },
+      "reference": {
+        "verdict": "AC",
+        "reasonCode": "SLO_AND_BUDGET_MET",
+        "stars": 3,
+        "monthlyCostUsd": 383,
+        "sloMet": true,
+        "previewDigest": "b30bc4d8b3b47f5b98c8d5e8b8d4aa5922651c2229706d9e1ed943f14da641de",
+        "crashDigest": "d3ad04fce045e300ac6219bd943db933d01949d64e11e203d49308aa78dcdaca",
+        "nodeCount": 7,
+        "overloadedCount": 0,
+        "firstCrash": null,
+        "purpose": "submit"
+      },
+      "referenceRunPurpose": {
+        "verdict": "AC",
+        "reasonCode": "SLO_AND_BUDGET_MET",
+        "stars": 3,
+        "monthlyCostUsd": 383,
+        "sloMet": true,
+        "previewDigest": "b30bc4d8b3b47f5b98c8d5e8b8d4aa5922651c2229706d9e1ed943f14da641de",
+        "crashDigest": "17543b6c0954397f13fda89eaa440305e4837abd8cca83ccc4cfc7f485d2206c",
+        "nodeCount": 7,
+        "overloadedCount": 0,
+        "firstCrash": null,
+        "purpose": "run"
+      },
+      "starter": {
+        "verdict": "WA",
+        "reasonCode": "CONN_POOL_EXHAUSTED",
+        "stars": 0,
+        "monthlyCostUsd": 190,
+        "sloMet": false,
+        "previewDigest": "25d8a8963acc42b330ea9378c877c0edfe971826a94407f57d7b7f0f539f869d",
+        "crashDigest": "57bec8439677a25c3419b8bd19ca04d6c4c93b8daa4ab89eb897b18cfe15f6ce",
+        "nodeCount": 3,
+        "overloadedCount": 1,
+        "firstCrash": {
+          "reasonCode": "CONN_POOL_EXHAUSTED",
+          "nodeId": "db",
+          "metric": 120,
+          "threshold": 100
+        },
+        "purpose": "submit"
+      },
+      "mutants": [
+        {
+          "verdict": "WA",
+          "reasonCode": "QUEUE_BACKLOG_OVERFLOW",
+          "stars": 0,
+          "monthlyCostUsd": 215,
+          "sloMet": false,
+          "previewDigest": "ae366150fe6f6d00679c3061d58f5d8844d5d95753126c965f7f204d4860c4bd",
+          "crashDigest": "2ed79e5fc85824c4f30606b9602390df2fb7fa98d7783ecbf4181256dcca38c0",
+          "nodeCount": 4,
+          "overloadedCount": 0,
+          "firstCrash": {
+            "reasonCode": "QUEUE_BACKLOG_OVERFLOW",
+            "nodeId": "mq",
+            "metric": 4800,
+            "threshold": 0
+          },
+          "purpose": "submit"
+        },
+        {
+          "verdict": "WA",
+          "reasonCode": "CONN_POOL_EXHAUSTED",
+          "stars": 0,
+          "monthlyCostUsd": 265,
+          "sloMet": false,
+          "previewDigest": "8073f6a0ff15d28d9c439b5934de5827782b9f2931bbd0cd7cd868a76329280f",
+          "crashDigest": "a5299bf5716b49ac43b1af6b85be65eddd9f7b8082ce58803fe4b5cbf764c01f",
+          "nodeCount": 3,
+          "overloadedCount": 1,
+          "firstCrash": {
+            "reasonCode": "CONN_POOL_EXHAUSTED",
+            "nodeId": "db",
+            "metric": 240,
+            "threshold": 100
+          },
+          "purpose": "submit"
+        },
+        {
+          "verdict": "WA",
+          "reasonCode": "DB_WRITE_IOPS_SATURATED",
+          "stars": 0,
+          "monthlyCostUsd": 280,
+          "sloMet": false,
+          "previewDigest": "21d195a3519e439248c26144950befb38891eecfdab4482b6cda68b5af446481",
+          "crashDigest": "a8bab4ae79fd6d82d3aa4be21479d410ed1ca1507c4871d0e8248c1e05064564",
+          "nodeCount": 5,
+          "overloadedCount": 1,
+          "firstCrash": {
+            "reasonCode": "DB_WRITE_IOPS_SATURATED",
+            "nodeId": "db",
+            "metric": 600,
+            "threshold": 350
+          },
+          "purpose": "submit"
+        },
+        {
+          "verdict": "WA",
+          "reasonCode": "BUDGET_EXCEEDED",
+          "stars": 0,
+          "monthlyCostUsd": 775,
+          "sloMet": false,
+          "previewDigest": "acb9d0fdc57945c0a0f8ec521900e92d8ffa0e4ee775f906f2bc15fd2319bbba",
+          "crashDigest": "81178cc18caca90c3aeb4cd68073a22fa256cb437f08db3e7c0b52803322e750",
+          "nodeCount": 5,
+          "overloadedCount": 0,
+          "firstCrash": {
+            "reasonCode": "BUDGET_EXCEEDED",
+            "nodeId": null,
+            "metric": 775,
+            "threshold": 540
+          },
+          "purpose": "submit"
+        }
+      ]
+    },
+    {
+      "slug": "16-payment-webhook-storm",
+      "sla": {
+        "hardBudgetUsd": 880,
+        "silverBudgetUsd": 760,
+        "goldBudgetUsd": 660
+      },
+      "reference": {
+        "verdict": "AC",
+        "reasonCode": "SLO_AND_BUDGET_MET",
+        "stars": 3,
+        "monthlyCostUsd": 648,
+        "sloMet": true,
+        "previewDigest": "7d871cbae907cbb22028a6d98dd29d891883c005bee7fc4d68e3cef0bbe0eeb8",
+        "crashDigest": "8cee84b18bdbe8e9869ee63e112701d8a872ff23e7478ce6749a80b828c55642",
+        "nodeCount": 10,
+        "overloadedCount": 0,
+        "firstCrash": null,
+        "purpose": "submit"
+      },
+      "referenceRunPurpose": {
+        "verdict": "AC",
+        "reasonCode": "SLO_AND_BUDGET_MET",
+        "stars": 3,
+        "monthlyCostUsd": 648,
+        "sloMet": true,
+        "previewDigest": "7d871cbae907cbb22028a6d98dd29d891883c005bee7fc4d68e3cef0bbe0eeb8",
+        "crashDigest": "aa4c9a8ddda4f55c976b816e1b9c103970dc1f53efc427cb3a1df4f4d0a1cf13",
+        "nodeCount": 10,
+        "overloadedCount": 0,
+        "firstCrash": null,
+        "purpose": "run"
+      },
+      "starter": {
+        "verdict": "WA",
+        "reasonCode": "CONN_POOL_EXHAUSTED",
+        "stars": 0,
+        "monthlyCostUsd": 100,
+        "sloMet": false,
+        "previewDigest": "8e9d155dc8e1b57f4edb49d6f6794115d919cb05dccea317b20ada444d8f8177",
+        "crashDigest": "1fdba1a2e8c64ccba63538793f14ed4657d1c430be6273435d1cd08863e89e81",
+        "nodeCount": 3,
+        "overloadedCount": 2,
+        "firstCrash": {
+          "reasonCode": "CONN_POOL_EXHAUSTED",
+          "nodeId": "db",
+          "metric": 120,
+          "threshold": 100
+        },
+        "purpose": "submit"
+      },
+      "mutants": [
+        {
+          "verdict": "WA",
+          "reasonCode": "DB_WRITE_IOPS_SATURATED",
+          "stars": 0,
+          "monthlyCostUsd": 375,
+          "sloMet": false,
+          "previewDigest": "415facbdb6a15f956a3e3d0227d5bf7491c79cebe58467155bc56d391c9fa8a2",
+          "crashDigest": "93d1dee424370792c4dcc6ca0c942cb4b2de9c36b988956ba5565bf1ec15bfce",
+          "nodeCount": 6,
+          "overloadedCount": 0,
+          "firstCrash": {
+            "reasonCode": "DB_WRITE_IOPS_SATURATED",
+            "nodeId": "db",
+            "metric": 1346.4,
+            "threshold": 1100
+          },
+          "purpose": "submit"
+        },
+        {
+          "verdict": "WA",
+          "reasonCode": "DB_WRITE_IOPS_SATURATED",
+          "stars": 0,
+          "monthlyCostUsd": 350,
+          "sloMet": false,
+          "previewDigest": "78ec2a5a6c1da6818da2bf1f8a2db70378ea893b5a10a75ce098feeedcddbb86",
+          "crashDigest": "76527ef224d54cd75b3427cc5d50bc16ebc26e7cd8ac1888c6c389741548348e",
+          "nodeCount": 5,
+          "overloadedCount": 0,
+          "firstCrash": {
+            "reasonCode": "BOT_FLOOD_UNMITIGATED",
+            "nodeId": null,
+            "metric": 800,
+            "threshold": 0
+          },
+          "purpose": "submit"
+        },
+        {
+          "verdict": "WA",
+          "reasonCode": "DB_WRITE_IOPS_SATURATED",
+          "stars": 0,
+          "monthlyCostUsd": 215,
+          "sloMet": false,
+          "previewDigest": "c9d01835ca5a1be1f1e977b9075cbbf88a797d9d67716591ec8b3da68671a262",
+          "crashDigest": "e47ba266497ca7534245c30c32bb0c38542e70c697d5e26282aa8b71237f0c29",
+          "nodeCount": 4,
+          "overloadedCount": 1,
+          "firstCrash": {
+            "reasonCode": "DB_WRITE_IOPS_SATURATED",
+            "nodeId": "db",
+            "metric": 708.6750000000001,
+            "threshold": 350
+          },
+          "purpose": "submit"
+        },
+        {
+          "verdict": "WA",
+          "reasonCode": "BUDGET_EXCEEDED",
+          "stars": 0,
+          "monthlyCostUsd": 1185,
+          "sloMet": false,
+          "previewDigest": "fc3afad51126317f9a245c17ffa94f935d6e972fc206b300305622a09143dc0f",
+          "crashDigest": "4a51cf4dccd779b26034db315ad81a631ab8af66289d669700e987262d72d525",
+          "nodeCount": 4,
+          "overloadedCount": 0,
+          "firstCrash": {
+            "reasonCode": "BUDGET_EXCEEDED",
+            "nodeId": null,
+            "metric": 1185,
+            "threshold": 880
+          },
+          "purpose": "submit"
+        }
+      ]
+    },
+    {
+      "slug": "17-rolling-deploy-zero-downtime",
+      "sla": {
+        "hardBudgetUsd": 720,
+        "silverBudgetUsd": 620,
+        "goldBudgetUsd": 540
+      },
+      "reference": {
+        "verdict": "AC",
+        "reasonCode": "SLO_AND_BUDGET_MET",
+        "stars": 3,
+        "monthlyCostUsd": 535,
+        "sloMet": true,
+        "previewDigest": "77394d6b1047cf210916c3ab9c0e8cd306747e6c90cb4769e25c4ecd03eaf604",
+        "crashDigest": "fb5fce75d143fdd312380f1c6e0bc66213177285e346249540af37981695a916",
+        "nodeCount": 6,
+        "overloadedCount": 0,
+        "firstCrash": null,
+        "purpose": "submit"
+      },
+      "referenceRunPurpose": {
+        "verdict": "AC",
+        "reasonCode": "SLO_AND_BUDGET_MET",
+        "stars": 3,
+        "monthlyCostUsd": 535,
+        "sloMet": true,
+        "previewDigest": "77394d6b1047cf210916c3ab9c0e8cd306747e6c90cb4769e25c4ecd03eaf604",
+        "crashDigest": "dbcadc4933d41c6d04a81697ee6802e61fd46bf9a6cbd2846c5ebde471d306db",
+        "nodeCount": 6,
+        "overloadedCount": 0,
+        "firstCrash": null,
+        "purpose": "run"
+      },
+      "starter": {
+        "verdict": "WA",
+        "reasonCode": "DB_WRITE_IOPS_SATURATED",
+        "stars": 0,
+        "monthlyCostUsd": 115,
+        "sloMet": false,
+        "previewDigest": "2510e9f5e8d9b934fe2eada43504d26a6128d361ed2ca45e1ca917c1efd50cbf",
+        "crashDigest": "407a4a194f31de227f02f7c8277f81592bb6a333665174a24845dc87bdf7952b",
+        "nodeCount": 3,
+        "overloadedCount": 1,
+        "firstCrash": {
+          "reasonCode": "DB_WRITE_IOPS_SATURATED",
+          "nodeId": "db",
+          "metric": 450,
+          "threshold": 350
+        },
+        "purpose": "submit"
+      },
+      "mutants": [
+        {
+          "verdict": "WA",
+          "reasonCode": "DEPLOY_ROLLOUT_DOWNTIME",
+          "stars": 0,
+          "monthlyCostUsd": 475,
+          "sloMet": false,
+          "previewDigest": "341e08e0bf3f9201200bf8bd83d36495ea027ae6bf7b92bed8ce3e87a83e1212",
+          "crashDigest": "e2329862c9924cb6818e5317d0d7d00f4e3001f7f5a1b6aa19051f5b553b5f48",
+          "nodeCount": 5,
+          "overloadedCount": 0,
+          "firstCrash": {
+            "reasonCode": "DEPLOY_ROLLOUT_DOWNTIME",
+            "nodeId": "app",
+            "metric": 1,
+            "threshold": 2
+          },
+          "purpose": "submit"
+        },
+        {
+          "verdict": "WA",
+          "reasonCode": "NODE_UNHEALTHY_OUTAGE",
+          "stars": 0,
+          "monthlyCostUsd": 495,
+          "sloMet": false,
+          "previewDigest": "67b7aba792fb557b65ab8c5bf7a0abbeefd77e112b812fcb30886749ea8fc628",
+          "crashDigest": "5ebc1632d92e99daba8d60189918197e0effcb2eafdab09787df4fc4a7f748fe",
+          "nodeCount": 5,
+          "overloadedCount": 0,
+          "firstCrash": {
+            "reasonCode": "NODE_UNHEALTHY_OUTAGE",
+            "nodeId": "cache",
+            "metric": 1,
+            "threshold": 2
+          },
+          "purpose": "submit"
+        },
+        {
+          "verdict": "WA",
+          "reasonCode": "SPOF_DURING_FAILOVER",
+          "stars": 0,
+          "monthlyCostUsd": 421,
+          "sloMet": false,
+          "previewDigest": "b252cb54abdd59cd97573bd8e8312cc314b648a66dfabf996577a42caea44b6c",
+          "crashDigest": "002e9be991bc6250855719af2f591cfb3c155e231a74c39f2bbc02e7d8af16fd",
+          "nodeCount": 5,
+          "overloadedCount": 0,
+          "firstCrash": {
+            "reasonCode": "SPOF_DURING_FAILOVER",
+            "nodeId": "db"
+          },
+          "purpose": "submit"
+        },
+        {
+          "verdict": "WA",
+          "reasonCode": "SPOF_DURING_FAILOVER",
+          "stars": 0,
+          "monthlyCostUsd": 502,
+          "sloMet": false,
+          "previewDigest": "b8cd79299af67eef4bd1de53e55c47d3e02552d7a8687a062634b7955e0b9c86",
+          "crashDigest": "efb2cb98f1181a61c20b4d468812f266cda5e5ad26087730873a68ef5bcd5a76",
+          "nodeCount": 5,
+          "overloadedCount": 0,
+          "firstCrash": {
+            "reasonCode": "SPOF_DURING_FAILOVER",
+            "nodeId": "lb"
+          },
+          "purpose": "submit"
+        }
+      ]
+    },
+    {
+      "slug": "18-multitenant-sharded-analytics",
+      "sla": {
+        "hardBudgetUsd": 1280,
+        "silverBudgetUsd": 1120,
+        "goldBudgetUsd": 960
+      },
+      "reference": {
+        "verdict": "AC",
+        "reasonCode": "SLO_AND_BUDGET_MET",
+        "stars": 3,
+        "monthlyCostUsd": 850.5,
+        "sloMet": true,
+        "previewDigest": "978baea44ff89c98c9fd6e7ce848fae85302bda48810e91d3bcee8a405311eff",
+        "crashDigest": "7865fd16e61aea8483416bc78b38f261b185e10a93c0e872a020874b20866972",
+        "nodeCount": 8,
+        "overloadedCount": 0,
+        "firstCrash": null,
+        "purpose": "submit"
+      },
+      "referenceRunPurpose": {
+        "verdict": "AC",
+        "reasonCode": "SLO_AND_BUDGET_MET",
+        "stars": 3,
+        "monthlyCostUsd": 850.5,
+        "sloMet": true,
+        "previewDigest": "978baea44ff89c98c9fd6e7ce848fae85302bda48810e91d3bcee8a405311eff",
+        "crashDigest": "5a2da6cc91224abc252ed64835de8f1a3a2acbfd7b6feb2edf4dabf71c065d07",
+        "nodeCount": 8,
+        "overloadedCount": 0,
+        "firstCrash": null,
+        "purpose": "run"
+      },
+      "starter": {
+        "verdict": "WA",
+        "reasonCode": "DB_WRITE_IOPS_SATURATED",
+        "stars": 0,
+        "monthlyCostUsd": 190,
+        "sloMet": false,
+        "previewDigest": "9213d266230d2745e6f4562f30cce1389d7dfc43b7949c3a5cfccf709c51e3fd",
+        "crashDigest": "fcc4324e4711c61ba69d58cba4dd48da0752074febe9d73d4a05c0f13219cb84",
+        "nodeCount": 3,
+        "overloadedCount": 1,
+        "firstCrash": {
+          "reasonCode": "DB_WRITE_IOPS_SATURATED",
+          "nodeId": "db",
+          "metric": 1300,
+          "threshold": 350
+        },
+        "purpose": "submit"
+      },
+      "mutants": [
+        {
+          "verdict": "WA",
+          "reasonCode": "HOT_SHARD_SKEW",
+          "stars": 0,
+          "monthlyCostUsd": 785.5,
+          "sloMet": false,
+          "previewDigest": "5720e37e8f974bb15be2d9acd1bfa5b5f48151925b461c61bb350ec82d58d240",
+          "crashDigest": "087147e62547d3f4b3866b96e7846afc55778498ab4ff94305a20bef766e83ea",
+          "nodeCount": 6,
+          "overloadedCount": 1,
+          "firstCrash": {
+            "reasonCode": "HOT_SHARD_SKEW",
+            "nodeId": "sdb",
+            "metric": 1950,
+            "threshold": 1200
+          },
+          "purpose": "submit"
+        },
+        {
+          "verdict": "WA",
+          "reasonCode": "DB_WRITE_IOPS_SATURATED",
+          "stars": 0,
+          "monthlyCostUsd": 545,
+          "sloMet": false,
+          "previewDigest": "af41c6fb09ecac897d2a0c969273c1119de013cc5332291377bb70874457f095",
+          "crashDigest": "010adac56ad89dd0a125a4247da016626051c4fd23b8919a070401c7fa787508",
+          "nodeCount": 4,
+          "overloadedCount": 1,
+          "firstCrash": {
+            "reasonCode": "DB_WRITE_IOPS_SATURATED",
+            "nodeId": "db",
+            "metric": 1300,
+            "threshold": 1100
+          },
+          "purpose": "submit"
+        },
+        {
+          "verdict": "WA",
+          "reasonCode": "SPOF_DURING_FAILOVER",
+          "stars": 0,
+          "monthlyCostUsd": 736,
+          "sloMet": false,
+          "previewDigest": "2bc70b657c255c43185d547ec423913d2fb2e2b3d357a730f87d7f37c3bb3416",
+          "crashDigest": "5339c0cc10cc8e5f3dee42b9d96586827aa04e4704fb6472efd553d62c018241",
+          "nodeCount": 6,
+          "overloadedCount": 0,
+          "firstCrash": {
+            "reasonCode": "SPOF_DURING_FAILOVER",
+            "nodeId": "sdb"
+          },
+          "purpose": "submit"
+        },
+        {
+          "verdict": "WA",
+          "reasonCode": "BUDGET_EXCEEDED",
+          "stars": 0,
+          "monthlyCostUsd": 1493,
+          "sloMet": false,
+          "previewDigest": "3c7795ba209138b8484ac6ce3351cca95d9c24333809499d3ace7b44d6dfd782",
+          "crashDigest": "c53de6fa92046ea7fcaa8360af4cd54b38d0608601a3a90bcc2e313425f709ad",
+          "nodeCount": 4,
+          "overloadedCount": 0,
+          "firstCrash": {
+            "reasonCode": "BUDGET_EXCEEDED",
+            "nodeId": null,
+            "metric": 1493,
+            "threshold": 1280
+          },
+          "purpose": "submit"
+        }
+      ]
+    },
+    {
+      "slug": "19-enterprise-vector-rag-scale",
+      "sla": {
+        "hardBudgetUsd": 1480,
+        "silverBudgetUsd": 1320,
+        "goldBudgetUsd": 1180
+      },
+      "reference": {
+        "verdict": "AC",
+        "reasonCode": "SLO_AND_BUDGET_MET",
+        "stars": 3,
+        "monthlyCostUsd": 1133.665,
+        "sloMet": true,
+        "previewDigest": "795e44ab467c377323a3bfb4adb6404e55688778371ba7be2a8af5d1586dd888",
+        "crashDigest": "0dbc85d30eeeed531531730e634754fa6af8e5245e53970eab01620209eb7aa0",
+        "nodeCount": 8,
+        "overloadedCount": 0,
+        "firstCrash": null,
+        "purpose": "submit"
+      },
+      "referenceRunPurpose": {
+        "verdict": "AC",
+        "reasonCode": "SLO_AND_BUDGET_MET",
+        "stars": 3,
+        "monthlyCostUsd": 707.755,
+        "sloMet": true,
+        "previewDigest": "7b65c5ce0e632176e843fd05012ed91bee64eced8e165461528ef2760238f3e5",
+        "crashDigest": "47e2ce37b88a003f9df13cf280417a4f82df98e8aa686f3a36501d6c22df2566",
+        "nodeCount": 8,
+        "overloadedCount": 0,
+        "firstCrash": null,
+        "purpose": "run"
+      },
+      "starter": {
+        "verdict": "WA",
+        "reasonCode": "TOKEN_BUDGET_BLOWOUT",
+        "stars": 0,
+        "monthlyCostUsd": 4655,
+        "sloMet": false,
+        "previewDigest": "83b08e38ded3c8e6e6105f996ab17c65019db2651e056016330b21c3eb69da88",
+        "crashDigest": "865cd55804a2274e353b73922118da08376d2d727f714e40f29f2eaf30881eb1",
+        "nodeCount": 5,
+        "overloadedCount": 2,
+        "firstCrash": {
+          "reasonCode": "TOKEN_BUDGET_BLOWOUT",
+          "nodeId": "llm",
+          "metric": 4655,
+          "threshold": 1480
+        },
+        "purpose": "submit"
+      },
+      "mutants": [
+        {
+          "verdict": "WA",
+          "reasonCode": "TOKEN_BUDGET_BLOWOUT",
+          "stars": 0,
+          "monthlyCostUsd": 4276.845,
+          "sloMet": false,
+          "previewDigest": "840de827d1c8c4c4b39f322d1419e1c50d31bb516db8266d3a54b573ec59f8f2",
+          "crashDigest": "b50a56c856757ce074c8fc0c7330fabad36a326f88a0d7a40caef13aec309d75",
+          "nodeCount": 7,
+          "overloadedCount": 0,
+          "firstCrash": {
+            "reasonCode": "TOKEN_BUDGET_BLOWOUT",
+            "nodeId": "llm",
+            "metric": 4276.845,
+            "threshold": 1480
+          },
+          "purpose": "submit"
+        },
+        {
+          "verdict": "WA",
+          "reasonCode": "CONTEXT_BUDGET_TRUNCATED",
+          "stars": 0,
+          "monthlyCostUsd": 1116.68,
+          "sloMet": false,
+          "previewDigest": "c18f6b8706a380fbd511b3d3577c18921d22d8a8137220dd06ea581efcd7bf3b",
+          "crashDigest": "812cbd9bfe2d064f66269ae1d1eb98975d8a9c82d4faac2d7a6613a1ba299a4b",
+          "nodeCount": 7,
+          "overloadedCount": 0,
+          "firstCrash": {
+            "reasonCode": "CONTEXT_BUDGET_TRUNCATED",
+            "nodeId": "llm",
+            "metric": 300,
+            "threshold": 750
+          },
+          "purpose": "submit"
+        },
+        {
+          "verdict": "WA",
+          "reasonCode": "CACHE_STAMPEDE_OVERLOAD",
+          "stars": 0,
+          "monthlyCostUsd": 1116.68,
+          "sloMet": false,
+          "previewDigest": "3341da1598e16f1743410788a4fb0bb944dc74b7941b3f29f92b765aea87ed2d",
+          "crashDigest": "22caf431d70487a6cb83b32fa4cf1599fe72ae69c2e05cbe55abf7809e9ef544",
+          "nodeCount": 7,
+          "overloadedCount": 0,
+          "firstCrash": {
+            "reasonCode": "CACHE_STAMPEDE_OVERLOAD",
+            "nodeId": "cache",
+            "metric": 2904.7502688749996,
+            "threshold": 133.398405
+          },
+          "purpose": "submit"
+        },
+        {
+          "verdict": "WA",
+          "reasonCode": "SLA_LATENCY_EXCEEDED",
+          "stars": 0,
+          "monthlyCostUsd": 996.68,
+          "sloMet": false,
+          "previewDigest": "6c22b4e2d29dfa775e4c6f492fcfa996c05319d49cb483bac7c39db752dbbb8b",
+          "crashDigest": "f5b16ddeb3b257b22259db2c3ec6833ac64cb8c4efb2c5e6b1d31821c7103dfd",
+          "nodeCount": 7,
+          "overloadedCount": 0,
+          "firstCrash": null,
+          "purpose": "submit"
+        }
+      ]
+    },
+    {
+      "slug": "20-codereview-agent-fleet",
+      "sla": {
+        "hardBudgetUsd": 2650,
+        "silverBudgetUsd": 2350,
+        "goldBudgetUsd": 2050
+      },
+      "reference": {
+        "verdict": "AC",
+        "reasonCode": "SLO_AND_BUDGET_MET",
+        "stars": 3,
+        "monthlyCostUsd": 1857.708,
+        "sloMet": true,
+        "previewDigest": "10f6fa3c71151b4dd8a56e6fcbe755236b535c02b6659c80324d582207150ae9",
+        "crashDigest": "c4848cd2c397e7c8cdb9bba3446946cb402fdf56de8aab07ed7e487973009414",
+        "nodeCount": 12,
+        "overloadedCount": 0,
+        "firstCrash": null,
+        "purpose": "submit"
+      },
+      "referenceRunPurpose": {
+        "verdict": "AC",
+        "reasonCode": "SLO_AND_BUDGET_MET",
+        "stars": 3,
+        "monthlyCostUsd": 1194.535,
+        "sloMet": true,
+        "previewDigest": "bdd063d936148e8760709550c359e8ad411ae97f7a86b8a1e37d11bf3faa4ff7",
+        "crashDigest": "60ff5e55537e5c9621ffdff7cc232669d5d90014315c9cc60d73ab9039f64b97",
+        "nodeCount": 12,
+        "overloadedCount": 0,
+        "firstCrash": null,
+        "purpose": "run"
+      },
+      "starter": {
+        "verdict": "WA",
+        "reasonCode": "DB_WRITE_IOPS_SATURATED",
+        "stars": 0,
+        "monthlyCostUsd": 5501,
+        "sloMet": false,
+        "previewDigest": "d5faa0fb2abe105781a042ac5c77e7c1e7b3d84b5569be348749a4bfb5b54263",
+        "crashDigest": "7f7dd7fc55495379a379bac335e5c8f0aa1bcb6bf369fda7eadfc2233bc1c7e2",
+        "nodeCount": 4,
+        "overloadedCount": 2,
+        "firstCrash": {
+          "reasonCode": "DB_WRITE_IOPS_SATURATED",
+          "nodeId": "db",
+          "metric": 600,
+          "threshold": 350
+        },
+        "purpose": "submit"
+      },
+      "mutants": [
+        {
+          "verdict": "WA",
+          "reasonCode": "SPOF_DURING_FAILOVER",
+          "stars": 0,
+          "monthlyCostUsd": 1630.777,
+          "sloMet": false,
+          "previewDigest": "071995e3ef4c74adf86b951f3ab679ec41402a02af88487abdf14c67b506e940",
+          "crashDigest": "9fbd582c2d57d2b0a5b8c2c7fab95463165c124a3794bf05b15e838794a12811",
+          "nodeCount": 9,
+          "overloadedCount": 0,
+          "firstCrash": {
+            "reasonCode": "VECTOR_INDEX_MISSING",
+            "nodeId": null
+          },
+          "purpose": "submit"
+        },
+        {
+          "verdict": "WA",
+          "reasonCode": "CACHE_STAMPEDE_OVERLOAD",
+          "stars": 0,
+          "monthlyCostUsd": 1729.777,
+          "sloMet": false,
+          "previewDigest": "4479e83fb2c4bda9aefb023b815fae59851d8a81a4e52e5f287a246d960c4d0f",
+          "crashDigest": "3e89f797ee80d3080f9720db1a42ff1a67c8c33b245656d99bfa488b1384857b",
+          "nodeCount": 9,
+          "overloadedCount": 0,
+          "firstCrash": {
+            "reasonCode": "VECTOR_INDEX_MISSING",
+            "nodeId": null
+          },
+          "purpose": "submit"
+        },
+        {
+          "verdict": "WA",
+          "reasonCode": "TOKEN_BUDGET_BLOWOUT",
+          "stars": 0,
+          "monthlyCostUsd": 6549.848,
+          "sloMet": false,
+          "previewDigest": "85997270e6cc86348e4792634b954a4b356171366eeb01a4aa59b4475e17ca46",
+          "crashDigest": "ce99bf260e02da7e9ec9ff89b382e95ad88bad7d123fa33ea1af74171e3d2be6",
+          "nodeCount": 9,
+          "overloadedCount": 0,
+          "firstCrash": {
+            "reasonCode": "VECTOR_INDEX_MISSING",
+            "nodeId": null
+          },
+          "purpose": "submit"
+        },
+        {
+          "verdict": "WA",
+          "reasonCode": "VECTOR_INDEX_MISSING",
+          "stars": 0,
+          "monthlyCostUsd": 1899.208,
+          "sloMet": false,
+          "previewDigest": "52a4cc5610fe755ce6d8b6f83b1fe72df77e00e62f0d98ed89f2a6e4e824565b",
+          "crashDigest": "181a4a9fc01865efeb2fc671f4308a52b41d484c1cf535660c0e9304fde1ab4d",
+          "nodeCount": 8,
+          "overloadedCount": 0,
+          "firstCrash": {
+            "reasonCode": "VECTOR_INDEX_MISSING",
+            "nodeId": null
+          },
+          "purpose": "submit"
+        }
+      ]
     }
   ]
 }

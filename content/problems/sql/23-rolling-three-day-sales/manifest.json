@@ -1,0 +1,756 @@
+{
+  "contractVersion": 1,
+  "title": "Doanh thu trượt đúng 3 ngày lịch",
+  "statement": {
+    "vi": "Với mỗi sale_date xuất hiện trong daily_sales (mỗi ngày duy nhất), tính tổng amount trong đúng cửa sổ 3 ngày lịch [sale_date - 2 ngày, sale_date]. Ngày không có dữ liệu không được bỏ qua để lùi sang ngày cũ hơn.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng.",
+    "en": "For each unique sale_date in daily_sales, compute the sum of amount over the exact 3-calendar-day window [sale_date − 2 days, sale_date]. Missing days must not be skipped to reach older rows.\n\nSample data is synthetic. Preserve NULLs, decimal precision, and duplicate rows exactly. Row order does not matter."
+  },
+  "constraints": "Một truy vấn chỉ đọc; tối đa 65.536 byte mã SQL, 10.000 dòng kết quả và 4 MiB output. Giá trị integer có thể vượt 2^53; giữ độ chính xác decimal. Tuân theo kiểu và tên cột đã mô tả.",
+  "mode": "sql_query",
+  "runtimes": [
+    "postgresql",
+    "mysql"
+  ],
+  "tags": [
+    "rolling-window",
+    "dates",
+    "self-join"
+  ],
+  "difficulty": "medium",
+  "provenance": {
+    "author": "CodeNavi project",
+    "license": "AGPL-3.0-only",
+    "origin": "Original CodeNavi synthetic exercise written for this repository; no third-party problem text or dataset."
+  },
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 5000,
+    "memoryMb": 512,
+    "pids": 128,
+    "outputBytes": 4194304,
+    "compileMs": 10000,
+    "maxSourceBytes": 65536
+  },
+  "samples": [
+    {
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE daily_sales (sale_date DATE, amount DECIMAL(20,2))"
+          ],
+          "seed": [
+            "INSERT INTO daily_sales (sale_date, amount) VALUES ('2026-05-01', 10.00), ('2026-05-02', 20.00), ('2026-05-03', 30.00)"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE daily_sales (sale_date DATE, amount DECIMAL(20,2))"
+          ],
+          "seed": [
+            "INSERT INTO daily_sales (sale_date, amount) VALUES ('2026-05-01', 10.00), ('2026-05-02', 20.00), ('2026-05-03', 30.00)"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "sale_date",
+              "type": "date",
+              "nullable": true
+            },
+            {
+              "name": "rolling_3d",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "date",
+                "value": "2026-05-01"
+              },
+              {
+                "type": "decimal",
+                "value": "10.00"
+              }
+            ],
+            [
+              {
+                "type": "date",
+                "value": "2026-05-02"
+              },
+              {
+                "type": "decimal",
+                "value": "30.00"
+              }
+            ],
+            [
+              {
+                "type": "date",
+                "value": "2026-05-03"
+              },
+              {
+                "type": "decimal",
+                "value": "60.00"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "sale_date",
+              "type": "date",
+              "nullable": true
+            },
+            {
+              "name": "rolling_3d",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "date",
+                "value": "2026-05-01"
+              },
+              {
+                "type": "decimal",
+                "value": "10.00"
+              }
+            ],
+            [
+              {
+                "type": "date",
+                "value": "2026-05-02"
+              },
+              {
+                "type": "decimal",
+                "value": "30.00"
+              }
+            ],
+            [
+              {
+                "type": "date",
+                "value": "2026-05-03"
+              },
+              {
+                "type": "decimal",
+                "value": "60.00"
+              }
+            ]
+          ]
+        }
+      },
+      "explanation": "Bảng kết quả được giữ theo đúng kiểu từng cột. Tập mẫu này công khai."
+    }
+  ],
+  "testcases": [
+    {
+      "id": "sample",
+      "hidden": false,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE daily_sales (sale_date DATE, amount DECIMAL(20,2))"
+          ],
+          "seed": [
+            "INSERT INTO daily_sales (sale_date, amount) VALUES ('2026-05-01', 10.00), ('2026-05-02', 20.00), ('2026-05-03', 30.00)"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE daily_sales (sale_date DATE, amount DECIMAL(20,2))"
+          ],
+          "seed": [
+            "INSERT INTO daily_sales (sale_date, amount) VALUES ('2026-05-01', 10.00), ('2026-05-02', 20.00), ('2026-05-03', 30.00)"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "sale_date",
+              "type": "date",
+              "nullable": true
+            },
+            {
+              "name": "rolling_3d",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "date",
+                "value": "2026-05-01"
+              },
+              {
+                "type": "decimal",
+                "value": "10.00"
+              }
+            ],
+            [
+              {
+                "type": "date",
+                "value": "2026-05-02"
+              },
+              {
+                "type": "decimal",
+                "value": "30.00"
+              }
+            ],
+            [
+              {
+                "type": "date",
+                "value": "2026-05-03"
+              },
+              {
+                "type": "decimal",
+                "value": "60.00"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "sale_date",
+              "type": "date",
+              "nullable": true
+            },
+            {
+              "name": "rolling_3d",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "date",
+                "value": "2026-05-01"
+              },
+              {
+                "type": "decimal",
+                "value": "10.00"
+              }
+            ],
+            [
+              {
+                "type": "date",
+                "value": "2026-05-02"
+              },
+              {
+                "type": "decimal",
+                "value": "30.00"
+              }
+            ],
+            [
+              {
+                "type": "date",
+                "value": "2026-05-03"
+              },
+              {
+                "type": "decimal",
+                "value": "60.00"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "edge-1",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE daily_sales (sale_date DATE, amount DECIMAL(20,2))"
+          ],
+          "seed": [
+            "INSERT INTO daily_sales (sale_date, amount) VALUES ('2026-05-01', 10.00), ('2026-05-04', 5.00), ('2026-05-05', 7.00)"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE daily_sales (sale_date DATE, amount DECIMAL(20,2))"
+          ],
+          "seed": [
+            "INSERT INTO daily_sales (sale_date, amount) VALUES ('2026-05-01', 10.00), ('2026-05-04', 5.00), ('2026-05-05', 7.00)"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "sale_date",
+              "type": "date",
+              "nullable": true
+            },
+            {
+              "name": "rolling_3d",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "date",
+                "value": "2026-05-01"
+              },
+              {
+                "type": "decimal",
+                "value": "10.00"
+              }
+            ],
+            [
+              {
+                "type": "date",
+                "value": "2026-05-04"
+              },
+              {
+                "type": "decimal",
+                "value": "5.00"
+              }
+            ],
+            [
+              {
+                "type": "date",
+                "value": "2026-05-05"
+              },
+              {
+                "type": "decimal",
+                "value": "12.00"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "sale_date",
+              "type": "date",
+              "nullable": true
+            },
+            {
+              "name": "rolling_3d",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "date",
+                "value": "2026-05-01"
+              },
+              {
+                "type": "decimal",
+                "value": "10.00"
+              }
+            ],
+            [
+              {
+                "type": "date",
+                "value": "2026-05-04"
+              },
+              {
+                "type": "decimal",
+                "value": "5.00"
+              }
+            ],
+            [
+              {
+                "type": "date",
+                "value": "2026-05-05"
+              },
+              {
+                "type": "decimal",
+                "value": "12.00"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "edge-2",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE daily_sales (sale_date DATE, amount DECIMAL(20,2))"
+          ],
+          "seed": []
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE daily_sales (sale_date DATE, amount DECIMAL(20,2))"
+          ],
+          "seed": []
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "sale_date",
+              "type": "date",
+              "nullable": true
+            },
+            {
+              "name": "rolling_3d",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": []
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "sale_date",
+              "type": "date",
+              "nullable": true
+            },
+            {
+              "name": "rolling_3d",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": []
+        }
+      }
+    },
+    {
+      "id": "edge-3",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE daily_sales (sale_date DATE, amount DECIMAL(20,2))"
+          ],
+          "seed": [
+            "INSERT INTO daily_sales (sale_date, amount) VALUES ('2026-05-10', 0.00), ('2026-05-12', 100.01), ('2026-05-13', 0.02)"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE daily_sales (sale_date DATE, amount DECIMAL(20,2))"
+          ],
+          "seed": [
+            "INSERT INTO daily_sales (sale_date, amount) VALUES ('2026-05-10', 0.00), ('2026-05-12', 100.01), ('2026-05-13', 0.02)"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "sale_date",
+              "type": "date",
+              "nullable": true
+            },
+            {
+              "name": "rolling_3d",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "date",
+                "value": "2026-05-10"
+              },
+              {
+                "type": "decimal",
+                "value": "0.00"
+              }
+            ],
+            [
+              {
+                "type": "date",
+                "value": "2026-05-12"
+              },
+              {
+                "type": "decimal",
+                "value": "100.01"
+              }
+            ],
+            [
+              {
+                "type": "date",
+                "value": "2026-05-13"
+              },
+              {
+                "type": "decimal",
+                "value": "100.03"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "sale_date",
+              "type": "date",
+              "nullable": true
+            },
+            {
+              "name": "rolling_3d",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "date",
+                "value": "2026-05-10"
+              },
+              {
+                "type": "decimal",
+                "value": "0.00"
+              }
+            ],
+            [
+              {
+                "type": "date",
+                "value": "2026-05-12"
+              },
+              {
+                "type": "decimal",
+                "value": "100.01"
+              }
+            ],
+            [
+              {
+                "type": "date",
+                "value": "2026-05-13"
+              },
+              {
+                "type": "decimal",
+                "value": "100.03"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "edge-4",
+      "hidden": true,
+      "input": {
+        "postgresql": {
+          "schema": [
+            "CREATE TABLE daily_sales (sale_date DATE, amount DECIMAL(20,2))"
+          ],
+          "seed": [
+            "INSERT INTO daily_sales (sale_date, amount) VALUES ('2026-05-01', 1.00), ('2026-05-02', 2.00), ('2026-05-05', 4.00), ('2026-05-06', 8.00)"
+          ]
+        },
+        "mysql": {
+          "schema": [
+            "CREATE TABLE daily_sales (sale_date DATE, amount DECIMAL(20,2))"
+          ],
+          "seed": [
+            "INSERT INTO daily_sales (sale_date, amount) VALUES ('2026-05-01', 1.00), ('2026-05-02', 2.00), ('2026-05-05', 4.00), ('2026-05-06', 8.00)"
+          ]
+        }
+      },
+      "expected": {
+        "postgresql": {
+          "columns": [
+            {
+              "name": "sale_date",
+              "type": "date",
+              "nullable": true
+            },
+            {
+              "name": "rolling_3d",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "date",
+                "value": "2026-05-01"
+              },
+              {
+                "type": "decimal",
+                "value": "1.00"
+              }
+            ],
+            [
+              {
+                "type": "date",
+                "value": "2026-05-02"
+              },
+              {
+                "type": "decimal",
+                "value": "3.00"
+              }
+            ],
+            [
+              {
+                "type": "date",
+                "value": "2026-05-05"
+              },
+              {
+                "type": "decimal",
+                "value": "4.00"
+              }
+            ],
+            [
+              {
+                "type": "date",
+                "value": "2026-05-06"
+              },
+              {
+                "type": "decimal",
+                "value": "12.00"
+              }
+            ]
+          ]
+        },
+        "mysql": {
+          "columns": [
+            {
+              "name": "sale_date",
+              "type": "date",
+              "nullable": true
+            },
+            {
+              "name": "rolling_3d",
+              "type": "decimal",
+              "nullable": true
+            }
+          ],
+          "rows": [
+            [
+              {
+                "type": "date",
+                "value": "2026-05-01"
+              },
+              {
+                "type": "decimal",
+                "value": "1.00"
+              }
+            ],
+            [
+              {
+                "type": "date",
+                "value": "2026-05-02"
+              },
+              {
+                "type": "decimal",
+                "value": "3.00"
+              }
+            ],
+            [
+              {
+                "type": "date",
+                "value": "2026-05-05"
+              },
+              {
+                "type": "decimal",
+                "value": "4.00"
+              }
+            ],
+            [
+              {
+                "type": "date",
+                "value": "2026-05-06"
+              },
+              {
+                "type": "decimal",
+                "value": "12.00"
+              }
+            ]
+          ]
+        }
+      }
+    }
+  ],
+  "starterCode": {
+    "postgresql": "-- Viết một truy vấn SELECT chỉ đọc.\nSELECT 1;",
+    "mysql": "-- Viết một truy vấn SELECT chỉ đọc.\nSELECT 1;"
+  },
+  "referenceSolutions": {
+    "postgresql": "SELECT a.sale_date, CAST(SUM(b.amount) AS DECIMAL(20,2)) AS rolling_3d FROM daily_sales a JOIN daily_sales b ON b.sale_date BETWEEN a.sale_date - 2 AND a.sale_date GROUP BY a.sale_date",
+    "mysql": "SELECT a.sale_date, CAST(SUM(b.amount) AS DECIMAL(20,2)) AS rolling_3d FROM daily_sales a JOIN daily_sales b ON b.sale_date BETWEEN DATE_SUB(a.sale_date, INTERVAL 2 DAY) AND a.sale_date GROUP BY a.sale_date"
+  },
+  "mutantSolutions": {
+    "postgresql": [
+      "SELECT sale_date, CAST(SUM(amount) OVER (ORDER BY sale_date ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) AS DECIMAL(20,2)) AS rolling_3d FROM daily_sales"
+    ],
+    "mysql": [
+      "SELECT sale_date, CAST(SUM(amount) OVER (ORDER BY sale_date ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) AS DECIMAL(20,2)) AS rolling_3d FROM daily_sales"
+    ]
+  },
+  "sql": {
+    "publicSchema": "CREATE TABLE daily_sales (sale_date DATE, amount DECIMAL(20,2))",
+    "dialects": {
+      "postgresql": {
+        "dialect": "postgresql",
+        "tables": [
+          "daily_sales"
+        ],
+        "columns": [
+          {
+            "name": "sale_date",
+            "type": "date",
+            "nullable": true
+          },
+          {
+            "name": "rolling_3d",
+            "type": "decimal",
+            "nullable": true
+          }
+        ],
+        "comparison": {
+          "mode": "bag"
+        },
+        "limits": {
+          "max_bytes": 4194304
+        }
+      },
+      "mysql": {
+        "dialect": "mysql",
+        "tables": [
+          "daily_sales"
+        ],
+        "columns": [
+          {
+            "name": "sale_date",
+            "type": "date",
+            "nullable": true
+          },
+          {
+            "name": "rolling_3d",
+            "type": "decimal",
+            "nullable": true
+          }
+        ],
+        "comparison": {
+          "mode": "bag"
+        },
+        "limits": {
+          "max_bytes": 4194304
+        }
+      }
+    }
+  }
+}

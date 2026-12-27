@@ -9,8 +9,10 @@ author (human or agent) runs so a level can never ship in a state the game canno
 |---|---|
 | `content/problems/system-design/<NN-slug>/problem.json` | the graded level: statement, `systemDesign` spec, starter, reference, mutants (example: `content/problems/system-design/01-viral-blog-launch/problem.json`) |
 | `content/problems/design-patterns/<NN-slug>/problem.json` | same shape for the pattern pillar (example: `content/problems/design-patterns/01-factory-method-logistics/problem.json`) |
+| `content/problems/algorithms/<NN-slug>/problem.json` | algorithm campaign level: `algorithm` spec, 4-runtime starter/reference/mutants, testcases (example: `content/problems/algorithms/01-warehouse-totals/problem.json`) |
+| `content/problems/sql/<NN-slug>/manifest.json` | SQL campaign level: PostgreSQL/MySQL starter/reference/mutants, per-dialect datasets (example: `content/problems/sql/01-paid-orders/manifest.json`) |
 | `content/problems/*/catalog.json` | authoritative `problemId` per slug (stamped so insertion never renumbers) |
-| `content/game/campaign.json` | generated roll-up: worlds, chapters, level order, bosses, topics, budgets |
+| `content/game/campaign.json` | generated roll-up across all four pillars: 12 worlds, 14 chapters, 99 levels, bosses, topics, budgets |
 | `content/game/topics.json` | topic verdicts (`SIMULABLE` / `PARTIAL` / `NOT-SIMULABLE`) |
 | `docs/system-design-capability-ledger.md` | why each verdict is what it is, with engine line citations |
 
@@ -54,8 +56,15 @@ pinned by `tests/infra/folder-layout.test.mjs`.
    | `privacy` | a hidden wave id appears in a `run`-purpose preview |
    | `capability` | a topic is unknown or `NOT-SIMULABLE` |
 
-   Current status on the tree: `CONTENT_CERTIFIED levels=27 certified=27 drafts=0
-   partialTopicWarnings=4 failures=0`.
+   Algorithm levels run five payload gates (`spec-valid`, `reference-present`,
+   `mutants-present`, `starter-present`, `testcases-present`); SQL levels run five static gates
+   (`manifest-valid`, `dialects-present`, `reference-present`, `mutants-present`,
+   `starter-present`). Executing every JavaScript/Python algorithm reference and mutant is
+   covered by `tests/algorithm/reference-exec.test.ts`; native PostgreSQL/MySQL SQL certification
+   remains `npm run certify:sql:local` and is not claimed by this static gate.
+
+   Current status on the tree: `CONTENT_CERTIFIED levels=99 certified=99 drafts=0
+   partialTopicWarnings=9 failures=0`.
 5. **Check the engine still agrees with itself:**
    `npm run test:sysdesign:golden` (frozen decisions) and `npm run oracle:sysdesign` (an
    independent cost model must exhibit a witness at every published threshold).

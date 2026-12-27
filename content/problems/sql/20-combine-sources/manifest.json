@@ -2,7 +2,8 @@
   "contractVersion": 1,
   "title": "Gộp báo cáo từ hai nguồn",
   "statement": {
-    "vi": "Trả label, amount của toàn bộ bản ghi source_a và source_b. Mỗi bản ghi đầu vào tạo một dòng kết quả; bản ghi trùng nhau giữa hoặc trong nguồn vẫn giữ đủ số lần xuất hiện.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng."
+    "vi": "Trả label, amount của toàn bộ bản ghi source_a và source_b. Mỗi bản ghi đầu vào tạo một dòng kết quả; bản ghi trùng nhau giữa hoặc trong nguồn vẫn giữ đủ số lần xuất hiện.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng.",
+    "en": "Return label and amount for every row from source_a and source_b. Every input row produces one output row; duplicates within or across sources must be preserved.\n\nSample data is synthetic. Preserve NULLs, decimal precision, and duplicate rows exactly. Row order does not matter."
   },
   "constraints": "Một truy vấn chỉ đọc; tối đa 65.536 byte mã SQL, 10.000 dòng kết quả và 4 MiB output. Giá trị integer có thể vượt 2^53; giữ độ chính xác decimal. Tuân theo kiểu và tên cột đã mô tả.",
   "mode": "sql_query",

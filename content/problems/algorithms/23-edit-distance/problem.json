@@ -1,0 +1,162 @@
+{
+  "contractVersion": 1,
+  "title": "Khoảng cách chỉnh sửa Levenshtein",
+  "statement": {
+    "vi": "Tính số thao tác ít nhất (chèn 1 ký tự, xóa 1 ký tự, hoặc thay 1 ký tự) để biến chuỗi source thành target. Chuỗi chỉ gồm ký tự ASCII in được, phân biệt hoa thường.\n\n**Giới hạn:** 0 ≤ |source|, |target| ≤ 500.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format.",
+    "en": "Compute the minimum number of single-character insertions, deletions, or replacements needed to transform source into target. Printable ASCII only, case-sensitive.\n\n**Constraints:** 0 ≤ |source|, |target| ≤ 500.\n\n## Protocol\nUse the language-specific signature and starter code. int64 values are encoded in JSON as {\"$int64\":\"decimal\"}; use BigInt in JavaScript. Linked lists use ListNode.val/next; binary trees use TreeNode.val/left/right. Samples are shown in wire format."
+  },
+  "mode": "function",
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "difficulty": "hard",
+  "tags": [
+    "dynamic-programming",
+    "string",
+    "hard"
+  ],
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 6000,
+    "memoryMb": 512,
+    "pids": 64,
+    "outputBytes": 1048576,
+    "compileMs": 20000,
+    "maxSourceBytes": 262144
+  },
+  "algorithm": {
+    "version": 1,
+    "mode": "function",
+    "invocation": {
+      "kind": "method",
+      "className": "Solution",
+      "methodName": "editDistance"
+    },
+    "parameters": [
+      {
+        "name": "source",
+        "type": "string"
+      },
+      {
+        "name": "target",
+        "type": "string"
+      }
+    ],
+    "returns": "int32",
+    "comparison": {
+      "kind": "exact"
+    }
+  },
+  "samples": [
+    {
+      "input": [
+        "horse",
+        "ros"
+      ],
+      "expected": 3
+    }
+  ],
+  "testcases": [
+    {
+      "id": "case-01",
+      "input": [
+        "horse",
+        "ros"
+      ],
+      "expected": 3,
+      "hidden": false
+    },
+    {
+      "id": "case-02",
+      "input": [
+        "intention",
+        "execution"
+      ],
+      "expected": 5,
+      "hidden": true
+    },
+    {
+      "id": "case-03",
+      "input": [
+        "",
+        ""
+      ],
+      "expected": 0,
+      "hidden": true
+    },
+    {
+      "id": "case-04",
+      "input": [
+        "",
+        "abcde"
+      ],
+      "expected": 5,
+      "hidden": true
+    },
+    {
+      "id": "case-05",
+      "input": [
+        "abc",
+        ""
+      ],
+      "expected": 3,
+      "hidden": true
+    },
+    {
+      "id": "case-06",
+      "input": [
+        "same",
+        "same"
+      ],
+      "expected": 0,
+      "hidden": true
+    },
+    {
+      "id": "case-07",
+      "input": [
+        "AbC",
+        "abc"
+      ],
+      "expected": 2,
+      "hidden": true
+    }
+  ],
+  "starterCode": {
+    "python": "class Solution:\n    def editDistance(self, source, target):\n        raise NotImplementedError(\"Implement the required method\")\n",
+    "javascript": "class Solution {\n  editDistance(source, target) {\nthrow new Error(\"Implement the required method\");\n  }\n}\nmodule.exports = { Solution };\n",
+    "cpp": "using namespace std;\nclass Solution { public:\nint editDistance(string source, string target) {\nthrow logic_error(\"Implement the required method\");\n}\n};\n",
+    "java": "import java.util.*;\nclass Solution {\npublic int editDistance(String source, String target) {\nthrow new UnsupportedOperationException(\"Implement the required method\");\n}\n}\n"
+  },
+  "referenceSolutions": {
+    "python": "class Solution:\n    def editDistance(self, source, target):\n        m = len(target)\n        dp = list(range(m + 1))\n        for i, a in enumerate(source, 1):\n            prev = dp[0]\n            dp[0] = i\n            for j, b in enumerate(target, 1):\n                saved = dp[j]\n                if a == b:\n                    dp[j] = prev\n                else:\n                    dp[j] = 1 + min(prev, dp[j], dp[j - 1])\n                prev = saved\n        return dp[m]\n",
+    "javascript": "class Solution {\n  editDistance(source, target) {\nconst m = target.length;\nconst dp = Array.from({ length: m + 1 }, (_, j) => j);\nfor (let i = 1; i <= source.length; i++) {\n  let prev = dp[0];\n  dp[0] = i;\n  for (let j = 1; j <= m; j++) {\n    const saved = dp[j];\n    dp[j] = source[i - 1] === target[j - 1]\n      ? prev\n      : 1 + Math.min(prev, dp[j], dp[j - 1]);\n    prev = saved;\n  }\n}\nreturn dp[m];\n  }\n}\nmodule.exports = { Solution };\n",
+    "cpp": "using namespace std;\nclass Solution { public:\nint editDistance(string source, string target) {\nint m = (int)target.size();\nvector<int> dp(m + 1);\nfor (int j = 0; j <= m; j++) dp[j] = j;\nfor (int i = 1; i <= (int)source.size(); i++) {\n  int prev = dp[0];\n  dp[0] = i;\n  for (int j = 1; j <= m; j++) {\n    int saved = dp[j];\n    if (source[i - 1] == target[j - 1]) dp[j] = prev;\n    else dp[j] = 1 + min({prev, dp[j], dp[j - 1]});\n    prev = saved;\n  }\n}\nreturn dp[m];\n}\n};\n",
+    "java": "import java.util.*;\nclass Solution {\npublic int editDistance(String source, String target) {\nint m = target.length();\nint[] dp = new int[m + 1];\nfor (int j = 0; j <= m; j++) dp[j] = j;\nfor (int i = 1; i <= source.length(); i++) {\n  int prev = dp[0];\n  dp[0] = i;\n  for (int j = 1; j <= m; j++) {\n    int saved = dp[j];\n    if (source.charAt(i - 1) == target.charAt(j - 1)) dp[j] = prev;\n    else dp[j] = 1 + Math.min(prev, Math.min(dp[j], dp[j - 1]));\n    prev = saved;\n  }\n}\nreturn dp[m];\n}\n}\n"
+  },
+  "mutantSolutions": {
+    "cpp": [
+      "using namespace std;\nclass Solution { public:\nint editDistance(string source, string target) {\nreturn 0;\n}\n};\n"
+    ],
+    "python": [
+      "class Solution:\n    def editDistance(self, source, target):\n        return 0\n"
+    ],
+    "java": [
+      "import java.util.*;\nclass Solution {\npublic int editDistance(String source, String target) {\nreturn 0;\n}\n}\n"
+    ],
+    "javascript": [
+      "class Solution {\n  editDistance(source, target) {\nreturn 0;\n  }\n}\nmodule.exports = { Solution };\n"
+    ]
+  },
+  "editorial": {
+    "vi": "Quy hoạch động dp[i][j] là chi phí biến tiền tố độ dài i của source thành j của target. Tối ưu bộ nhớ còn 1 hàng O(m), thời gian O(n×m).",
+    "en": "DP where dp[i][j] is the edit cost between prefixes source[0..i) and target[0..j). Rolling 1D row uses O(m) space and O(n×m) time."
+  },
+  "provenance": {
+    "author": "CodeNavi project",
+    "license": "CC0-1.0",
+    "origin": "Original exercise, synthetic fixtures and reference code authored for CodeNavi; not copied from a contest bank."
+  }
+}

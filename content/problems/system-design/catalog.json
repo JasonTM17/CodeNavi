@@ -1,6 +1,6 @@
 {
   "contractVersion": 1,
-  "count": 12,
+  "count": 20,
   "problems": [
     {
       "problemId": 41,
@@ -133,6 +133,94 @@
       "goldBudgetUsd": 1650,
       "hardBudgetUsd": 2150,
       "mutants": 3
+    },
+    {
+      "problemId": 92,
+      "slug": "13-global-static-download-hub",
+      "title": "Global Artifact Download Hub & Cache Stampede",
+      "world": "world-1-surge",
+      "difficulty": "medium",
+      "mode": "system_design",
+      "goldBudgetUsd": 380,
+      "hardBudgetUsd": 520,
+      "mutants": 4
+    },
+    {
+      "problemId": 93,
+      "slug": "14-search-autocomplete-burst",
+      "title": "Search Autocomplete Storm & Read Offload",
+      "world": "world-1-surge",
+      "difficulty": "hard",
+      "mode": "system_design",
+      "goldBudgetUsd": 480,
+      "hardBudgetUsd": 640,
+      "mutants": 4
+    },
+    {
+      "problemId": 94,
+      "slug": "15-notification-fanout-burst",
+      "title": "Push Notification Fanout & Queue Smoothing",
+      "world": "world-2-bottleneck",
+      "difficulty": "medium",
+      "mode": "system_design",
+      "goldBudgetUsd": 400,
+      "hardBudgetUsd": 540,
+      "mutants": 4
+    },
+    {
+      "problemId": 95,
+      "slug": "16-payment-webhook-storm",
+      "title": "Payment Webhook Retry Storm & Connection Guard",
+      "world": "world-2-bottleneck",
+      "difficulty": "hard",
+      "mode": "system_design",
+      "goldBudgetUsd": 660,
+      "hardBudgetUsd": 880,
+      "mutants": 4
+    },
+    {
+      "problemId": 96,
+      "slug": "17-rolling-deploy-zero-downtime",
+      "title": "Zero-Downtime Rolling Deploy & Health Checks",
+      "world": "world-3-chaos",
+      "difficulty": "hard",
+      "mode": "system_design",
+      "goldBudgetUsd": 540,
+      "hardBudgetUsd": 720,
+      "mutants": 4
+    },
+    {
+      "problemId": 97,
+      "slug": "18-multitenant-sharded-analytics",
+      "title": "Multi-Tenant Sharded Telemetry & AZ Outage",
+      "world": "world-3-chaos",
+      "difficulty": "hard",
+      "mode": "system_design",
+      "goldBudgetUsd": 960,
+      "hardBudgetUsd": 1280,
+      "mutants": 4
+    },
+    {
+      "problemId": 98,
+      "slug": "19-enterprise-vector-rag-scale",
+      "title": "Enterprise Hybrid Vector RAG at Scale",
+      "world": "world-4-ai",
+      "difficulty": "hard",
+      "mode": "system_design",
+      "goldBudgetUsd": 1180,
+      "hardBudgetUsd": 1480,
+      "mutants": 4
+    },
+    {
+      "problemId": 99,
+      "slug": "20-codereview-agent-fleet",
+      "title": "AI Code-Review Agent Fleet (Chaos Boss)",
+      "world": "world-4-ai",
+      "difficulty": "hard",
+      "mode": "system_design",
+      "goldBudgetUsd": 2050,
+      "hardBudgetUsd": 2650,
+      "mutants": 4
     }
   ]
 }

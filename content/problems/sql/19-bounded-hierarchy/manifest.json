@@ -2,7 +2,8 @@
   "contractVersion": 1,
   "title": "Chuỗi cấp quản lý có giới hạn",
   "statement": {
-    "vi": "Bắt đầu nhân viên id 1 ở depth 0, đi xuống các nhân viên có manager_id bằng id ở bước trước. Trả id, name, depth đến depth 3, giữ mỗi đường đi (UNION ALL). Chuỗi có thể có vòng; giới hạn depth phải dừng nó. Nhân viên không nối với id 1 không xuất hiện.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng."
+    "vi": "Bắt đầu nhân viên id 1 ở depth 0, đi xuống các nhân viên có manager_id bằng id ở bước trước. Trả id, name, depth đến depth 3, giữ mỗi đường đi (UNION ALL). Chuỗi có thể có vòng; giới hạn depth phải dừng nó. Nhân viên không nối với id 1 không xuất hiện.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng.",
+    "en": "Starting from employee id 1 at depth 0, traverse employees whose manager_id equals the prior id. Return id, name, and depth up to depth 3, preserving each path (UNION ALL). Cycles may exist; the depth bound must stop recursion. Unconnected employees are excluded.\n\nSample data is synthetic. Preserve NULLs, decimal precision, and duplicate rows exactly. Row order does not matter."
   },
   "constraints": "Một truy vấn chỉ đọc; tối đa 65.536 byte mã SQL, 10.000 dòng kết quả và 4 MiB output. Giá trị integer có thể vượt 2^53; giữ độ chính xác decimal. Tuân theo kiểu và tên cột đã mô tả.",
   "mode": "sql_query",

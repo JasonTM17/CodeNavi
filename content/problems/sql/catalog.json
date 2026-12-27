@@ -1,6 +1,6 @@
 {
   "contractVersion": 1,
-  "count": 20,
+  "count": 32,
   "problems": [
     {
       "problemId": 21,
@@ -159,6 +159,102 @@
       "id": "20-combine-sources",
       "title": "Gộp báo cáo từ hai nguồn",
       "manifest": "20-combine-sources/manifest.json",
+      "status": "draft",
+      "nativeValidation": "not-run"
+    },
+    {
+      "problemId": 80,
+      "id": "21-consecutive-streak-runs",
+      "title": "Chuỗi ngày đăng nhập liên tiếp dài nhất",
+      "manifest": "21-consecutive-streak-runs/manifest.json",
+      "status": "draft",
+      "nativeValidation": "not-run"
+    },
+    {
+      "problemId": 81,
+      "id": "22-session-segmentation",
+      "title": "Đếm số phiên truy cập (30 phút không hoạt động)",
+      "manifest": "22-session-segmentation/manifest.json",
+      "status": "draft",
+      "nativeValidation": "not-run"
+    },
+    {
+      "problemId": 82,
+      "id": "23-rolling-three-day-sales",
+      "title": "Doanh thu trượt đúng 3 ngày lịch",
+      "manifest": "23-rolling-three-day-sales/manifest.json",
+      "status": "draft",
+      "nativeValidation": "not-run"
+    },
+    {
+      "problemId": 83,
+      "id": "24-monthly-retention-cohort",
+      "title": "Tỷ lệ giữ chân cohort tháng kế tiếp (M+1)",
+      "manifest": "24-monthly-retention-cohort/manifest.json",
+      "status": "draft",
+      "nativeValidation": "not-run"
+    },
+    {
+      "problemId": 84,
+      "id": "25-yoy-growth-rate",
+      "title": "Tăng trưởng doanh thu theo năm (YoY)",
+      "manifest": "25-yoy-growth-rate/manifest.json",
+      "status": "draft",
+      "nativeValidation": "not-run"
+    },
+    {
+      "problemId": 85,
+      "id": "26-funnel-conversion-pivot",
+      "title": "Phễu chuyển đổi theo kênh (Conditional Pivot)",
+      "manifest": "26-funnel-conversion-pivot/manifest.json",
+      "status": "draft",
+      "nativeValidation": "not-run"
+    },
+    {
+      "problemId": 86,
+      "id": "27-median-order-value",
+      "title": "Trung vị giá trị đơn hàng theo cửa hàng",
+      "manifest": "27-median-order-value/manifest.json",
+      "status": "draft",
+      "nativeValidation": "not-run"
+    },
+    {
+      "problemId": 87,
+      "id": "28-bom-cost-rollup",
+      "title": "Tổng chi phí định mức nguyên vật liệu (Recursive BOM)",
+      "manifest": "28-bom-cost-rollup/manifest.json",
+      "status": "draft",
+      "nativeValidation": "not-run"
+    },
+    {
+      "problemId": 88,
+      "id": "29-reconciliation-discrepancies",
+      "title": "Đối soát sổ cái nội bộ và ngân hàng",
+      "manifest": "29-reconciliation-discrepancies/manifest.json",
+      "status": "draft",
+      "nativeValidation": "not-run"
+    },
+    {
+      "problemId": 89,
+      "id": "30-top-two-per-department",
+      "title": "Hai mức lương cao nhất mỗi phòng ban",
+      "manifest": "30-top-two-per-department/manifest.json",
+      "status": "draft",
+      "nativeValidation": "not-run"
+    },
+    {
+      "problemId": 90,
+      "id": "31-first-order-share",
+      "title": "Tỷ lệ thanh toán ngay ở đơn hàng đầu tiên",
+      "manifest": "31-first-order-share/manifest.json",
+      "status": "draft",
+      "nativeValidation": "not-run"
+    },
+    {
+      "problemId": 91,
+      "id": "32-sla-breach-minutes",
+      "title": "Tỷ lệ vi phạm SLA theo hàng đợi hỗ trợ",
+      "manifest": "32-sla-breach-minutes/manifest.json",
       "status": "draft",
       "nativeValidation": "not-run"
     }

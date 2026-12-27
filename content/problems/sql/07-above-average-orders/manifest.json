@@ -2,7 +2,8 @@
   "contractVersion": 1,
   "title": "Đơn có giá trị cao hơn trung bình",
   "statement": {
-    "vi": "Trả id, amount của đơn có amount lớn hơn trung bình amount của mọi đơn có số tiền đã biết. So sánh nghiêm ngặt lớn hơn; nếu không có số tiền đã biết thì kết quả rỗng.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng."
+    "vi": "Trả id, amount của đơn có amount lớn hơn trung bình amount của mọi đơn có số tiền đã biết. So sánh nghiêm ngặt lớn hơn; nếu không có số tiền đã biết thì kết quả rỗng.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng.",
+    "en": "Return id and amount for orders whose amount is strictly greater than the average of all non-NULL order amounts. Return empty if no non-NULL amounts exist.\n\nSample data is synthetic. Preserve NULLs, decimal precision, and duplicate rows exactly. Row order does not matter."
   },
   "constraints": "Một truy vấn chỉ đọc; tối đa 65.536 byte mã SQL, 10.000 dòng kết quả và 4 MiB output. Giá trị integer có thể vượt 2^53; giữ độ chính xác decimal. Tuân theo kiểu và tên cột đã mô tả.",
   "mode": "sql_query",

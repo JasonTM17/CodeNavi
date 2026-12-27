@@ -2,7 +2,8 @@
   "contractVersion": 1,
   "title": "Đếm đơn và số tiền đã biết",
   "statement": {
-    "vi": "Với từng store_id xuất hiện trong orders, trả store_id, order_count là số đơn và known_amount_count là số amount khác NULL. Amount bằng 0 là một giá trị đã biết.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng."
+    "vi": "Với từng store_id xuất hiện trong orders, trả store_id, order_count là số đơn và known_amount_count là số amount khác NULL. Amount bằng 0 là một giá trị đã biết.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng.",
+    "en": "For each store_id appearing in orders, return store_id, order_count (total orders), and known_amount_count (non-NULL amounts). An amount of 0 counts as known.\n\nSample data is synthetic. Preserve NULLs, decimal precision, and duplicate rows exactly. Row order does not matter."
   },
   "constraints": "Một truy vấn chỉ đọc; tối đa 65.536 byte mã SQL, 10.000 dòng kết quả và 4 MiB output. Giá trị integer có thể vượt 2^53; giữ độ chính xác decimal. Tuân theo kiểu và tên cột đã mô tả.",
   "mode": "sql_query",

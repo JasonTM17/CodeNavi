@@ -2,7 +2,8 @@
   "contractVersion": 1,
   "title": "Đường đi trong mạng trạm",
   "statement": {
-    "vi": "Có n trạm đánh số 0 đến n−1 và m cạnh hai chiều, mỗi cạnh đi mất một bước. Tìm số bước ít nhất từ s đến t; trả −1 nếu không tới được.\n\n**Input:** n m s t, rồi m dòng u v. **Output:** khoảng cách.\n\n**Giới hạn:** 1 ≤ n ≤ 10000; 0 ≤ m ≤ 30000. Cho phép cạnh trùng và khuyên.\n\n## Giao thức\nĐọc stdin và ghi stdout. Không in lời giải thích vào stdout."
+    "vi": "Có n trạm đánh số 0 đến n−1 và m cạnh hai chiều, mỗi cạnh đi mất một bước. Tìm số bước ít nhất từ s đến t; trả −1 nếu không tới được.\n\n**Input:** n m s t, rồi m dòng u v. **Output:** khoảng cách.\n\n**Giới hạn:** 1 ≤ n ≤ 10000; 0 ≤ m ≤ 30000. Cho phép cạnh trùng và khuyên.\n\n## Giao thức\nĐọc stdin và ghi stdout. Không in lời giải thích vào stdout.",
+    "en": "There are n stations numbered 0 to n−1 and m undirected edges, each taking one step. Find the minimum number of steps from s to t; print −1 if unreachable.\n\n**Input:** n m s t, followed by m lines of u v. **Output:** shortest distance.\n\n**Constraints:** 1 ≤ n ≤ 10000; 0 ≤ m ≤ 30000. Duplicate edges and self-loops are allowed.\n\n## Protocol\nRead from standard input and write to standard output using exact whitespace/line formatting matching the examples."
   },
   "mode": "stdin_stdout",
   "runtimes": [
@@ -92,7 +93,8 @@
     ]
   },
   "editorial": {
-    "vi": "BFS từ s, đánh dấu khoảng cách khi đưa vào hàng đợi. O(n+m). Có ca không liên thông, chu trình và s=t để loại DFS đếm sai hoặc bỏ trường hợp rỗng."
+    "vi": "BFS từ s, đánh dấu khoảng cách khi đưa vào hàng đợi. O(n+m). Có ca không liên thông, chu trình và s=t để loại DFS đếm sai hoặc bỏ trường hợp rỗng.",
+    "en": "Run BFS from s, recording distance on enqueue. Time O(n+m). Disconnected graphs, cycles, and s=t catch wrong DFS counts and empty-graph bugs."
   },
   "provenance": {
     "author": "CodeNavi project",

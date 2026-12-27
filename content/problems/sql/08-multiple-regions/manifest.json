@@ -2,7 +2,8 @@
   "contractVersion": 1,
   "title": "Sản phẩm được bán ở nhiều khu vực",
   "statement": {
-    "vi": "Trả product_id và region_count cho sản phẩm có ít nhất hai region khác NULL khác nhau. Nhiều giao dịch cùng khu vực chỉ tính khu vực đó một lần.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng."
+    "vi": "Trả product_id và region_count cho sản phẩm có ít nhất hai region khác NULL khác nhau. Nhiều giao dịch cùng khu vực chỉ tính khu vực đó một lần.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng.",
+    "en": "Return product_id and region_count for products sold in at least two distinct non-NULL regions. Repeated transactions in the same region count once.\n\nSample data is synthetic. Preserve NULLs, decimal precision, and duplicate rows exactly. Row order does not matter."
   },
   "constraints": "Một truy vấn chỉ đọc; tối đa 65.536 byte mã SQL, 10.000 dòng kết quả và 4 MiB output. Giá trị integer có thể vượt 2^53; giữ độ chính xác decimal. Tuân theo kiểu và tên cột đã mô tả.",
   "mode": "sql_query",

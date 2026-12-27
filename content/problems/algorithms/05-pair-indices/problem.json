@@ -2,7 +2,8 @@
   "contractVersion": 1,
   "title": "Cặp giá trị đạt mục tiêu",
   "statement": {
-    "vi": "Trả về hai chỉ số khác nhau i,j sao cho values[i]+values[j]=target. Chấp nhận mọi cặp hợp lệ và cả hai thứ tự.\n\n**Giới hạn:** 2 ≤ n ≤ 1000; |values[i]|, |target| ≤ 10⁶; đảm bảo có lời giải.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format."
+    "vi": "Trả về hai chỉ số khác nhau i,j sao cho values[i]+values[j]=target. Chấp nhận mọi cặp hợp lệ và cả hai thứ tự.\n\n**Giới hạn:** 2 ≤ n ≤ 1000; |values[i]|, |target| ≤ 10⁶; đảm bảo có lời giải.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format.",
+    "en": "Return two distinct indices i, j such that values[i] + values[j] = target. Any valid pair in either order is accepted.\n\n**Constraints:** 2 ≤ n ≤ 1000; |values[i]|, |target| ≤ 10⁶; a solution is guaranteed.\n\n## Protocol\nUse the language-specific signature and starter code. int64 values are encoded in JSON as {\"$int64\":\"decimal\"}; use BigInt in JavaScript. Linked lists use ListNode.val/next; binary trees use TreeNode.val/left/right. Samples are shown in wire format."
   },
   "mode": "function",
   "runtimes": [
@@ -167,7 +168,8 @@
     ]
   },
   "editorial": {
-    "vi": "Lưu chỉ số của giá trị đã gặp trong hash map, kiểm tra phần bù trước khi thêm phần tử hiện tại. O(n). Checker kiểm tính chất thay vì ép một cặp chuẩn."
+    "vi": "Lưu chỉ số của giá trị đã gặp trong hash map, kiểm tra phần bù trước khi thêm phần tử hiện tại. O(n). Checker kiểm tính chất thay vì ép một cặp chuẩn.",
+    "en": "Store seen value indices in a hash map and check for the complement before inserting the current element. Time O(n). Property checker accepts any valid pair."
   },
   "provenance": {
     "author": "CodeNavi project",

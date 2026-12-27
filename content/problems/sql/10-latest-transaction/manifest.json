@@ -2,7 +2,8 @@
   "contractVersion": 1,
   "title": "Giao dịch mới nhất của tài khoản",
   "statement": {
-    "vi": "Trả account_id, id, amount cho mỗi tài khoản có giao dịch. Chọn occurred_on mới nhất; nếu cùng ngày chọn id lớn nhất. ID có thể lớn hơn 2^53.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng."
+    "vi": "Trả account_id, id, amount cho mỗi tài khoản có giao dịch. Chọn occurred_on mới nhất; nếu cùng ngày chọn id lớn nhất. ID có thể lớn hơn 2^53.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng.",
+    "en": "Return account_id, id, and amount for each account with transactions. Pick the latest occurred_on; break ties by the largest id. IDs may exceed 2^53.\n\nSample data is synthetic. Preserve NULLs, decimal precision, and duplicate rows exactly. Row order does not matter."
   },
   "constraints": "Một truy vấn chỉ đọc; tối đa 65.536 byte mã SQL, 10.000 dòng kết quả và 4 MiB output. Giá trị integer có thể vượt 2^53; giữ độ chính xác decimal. Tuân theo kiểu và tên cột đã mô tả.",
   "mode": "sql_query",

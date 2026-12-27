@@ -1,0 +1,118 @@
+{
+  "contractVersion": 1,
+  "title": "Độ trễ đường truyền ngắn nhất (Dijkstra 64-bit)",
+  "statement": {
+    "vi": "Cho đồ thị có hướng n đỉnh (0..n−1) và m cạnh (u, v, w) với trọng số không âm w (có thể tới 10¹²). Tìm tổng trọng số nhỏ nhất từ s tới t; in −1 nếu không tới được.\n\n**Input:** n m s t; tiếp theo m dòng u v w.\n**Output:** một số nguyên 64 bit.\n\n**Giới hạn:** 1 ≤ n ≤ 50000; 0 ≤ m ≤ 100000; 0 ≤ w ≤ 10¹². Cho phép cạnh song song và khuyên.\n\n## Giao thức\nĐọc stdin và ghi stdout. Không in lời giải thích vào stdout.",
+    "en": "Given a directed graph of n vertices (0..n−1) and m edges (u, v, w) with non-negative weights w (up to 10¹²), find the minimum total weight from s to t, or print −1 if unreachable.\n\n**Input:** n m s t; followed by m lines of u v w.\n**Output:** a single 64-bit integer.\n\n**Constraints:** 1 ≤ n ≤ 50000; 0 ≤ m ≤ 100000; 0 ≤ w ≤ 10¹². Parallel edges and self-loops allowed.\n\n## Protocol\nRead from standard input and write to standard output using exact whitespace/line formatting matching the examples."
+  },
+  "mode": "stdin_stdout",
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "difficulty": "hard",
+  "tags": [
+    "graph",
+    "dijkstra",
+    "heap",
+    "int64",
+    "hard"
+  ],
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 6000,
+    "memoryMb": 512,
+    "pids": 64,
+    "outputBytes": 1048576,
+    "compileMs": 20000,
+    "maxSourceBytes": 262144
+  },
+  "algorithm": {
+    "version": 1,
+    "mode": "stdin_stdout",
+    "comparison": {
+      "kind": "tokens"
+    }
+  },
+  "samples": [
+    {
+      "input": "4 5 0 3\n0 1 4\n0 2 1\n2 1 2\n1 3 1\n2 3 8\n",
+      "expected": "4\n"
+    }
+  ],
+  "testcases": [
+    {
+      "id": "case-01",
+      "input": "4 5 0 3\n0 1 4\n0 2 1\n2 1 2\n1 3 1\n2 3 8\n",
+      "expected": "4\n",
+      "hidden": false
+    },
+    {
+      "id": "case-02",
+      "input": "3 1 0 2\n0 1 10\n",
+      "expected": "-1\n",
+      "hidden": true
+    },
+    {
+      "id": "case-03",
+      "input": "1 0 0 0\n",
+      "expected": "0\n",
+      "hidden": true
+    },
+    {
+      "id": "case-04",
+      "input": "3 3 0 2\n0 1 1000000000000\n1 2 1000000000000\n0 2 9007199254740993\n",
+      "expected": "2000000000000\n",
+      "hidden": true
+    },
+    {
+      "id": "case-05",
+      "input": "4 4 0 3\n0 1 0\n1 2 0\n2 3 0\n0 3 5\n",
+      "expected": "0\n",
+      "hidden": true
+    },
+    {
+      "id": "case-06",
+      "input": "3 4 0 2\n0 1 5\n0 1 2\n1 2 3\n0 2 10\n",
+      "expected": "5\n",
+      "hidden": true
+    }
+  ],
+  "starterCode": {
+    "python": "import sys\n\ndef solve():\n    # Read input and write only the required result.\n    pass\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "javascript": "'use strict';\nconst input = require('node:fs').readFileSync(0, 'utf8');\n// Parse input and write the required result.\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main(){ios::sync_with_stdio(false);cin.tie(nullptr); /* Implement here. */}\n",
+    "java": "import java.util.*;\npublic class Main { public static void main(String[] args){ Scanner in=new Scanner(System.in); /* Implement here. */ } }\n"
+  },
+  "referenceSolutions": {
+    "python": "import sys, heapq\ndata = list(map(int, sys.stdin.buffer.read().split()))\nn, m, s, t = data[:4]\ng = [[] for _ in range(n)]\nfor i in range(m):\n    u, v, w = data[4 + 3*i : 7 + 3*i]\n    g[u].append((v, w))\nINF = 10**30\ndist = [INF] * n\ndist[s] = 0\npq = [(0, s)]\nwhile pq:\n    d, u = heapq.heappop(pq)\n    if d != dist[u]:\n        continue\n    if u == t:\n        break\n    for v, w in g[u]:\n        nd = d + w\n        if nd < dist[v]:\n            dist[v] = nd\n            heapq.heappush(pq, (nd, v))\nprint(-1 if dist[t] == INF else dist[t])\n",
+    "javascript": "const a = require('fs').readFileSync(0, 'utf8').trim().split(/\\s+/);\nconst n = Number(a[0]), m = Number(a[1]), s = Number(a[2]), t = Number(a[3]);\nconst g = Array.from({ length: n }, () => []);\nfor (let i = 0; i < m; i++) {\n  g[Number(a[4 + 3*i])].push([Number(a[5 + 3*i]), BigInt(a[6 + 3*i])]);\n}\nconst dist = Array(n).fill(null);\ndist[s] = 0n;\nconst pq = [[0n, s]];\nconst push = (item) => {\n  pq.push(item);\n  let i = pq.length - 1;\n  while (i > 0) {\n    const p = (i - 1) >> 1;\n    if (pq[p][0] <= pq[i][0]) break;\n    [pq[p], pq[i]] = [pq[i], pq[p]]; i = p;\n  }\n};\nconst pop = () => {\n  const top = pq[0], last = pq.pop();\n  if (pq.length) {\n    pq[0] = last; let i = 0;\n    for (;;) {\n      let sm = i, l = 2*i+1, r = 2*i+2;\n      if (l < pq.length && pq[l][0] < pq[sm][0]) sm = l;\n      if (r < pq.length && pq[r][0] < pq[sm][0]) sm = r;\n      if (sm === i) break;\n      [pq[i], pq[sm]] = [pq[sm], pq[i]]; i = sm;\n    }\n  }\n  return top;\n};\nwhile (pq.length) {\n  const [d, u] = pop();\n  if (dist[u] !== d) continue;\n  if (u === t) break;\n  for (const [v, w] of g[u]) {\n    const nd = d + w;\n    if (dist[v] === null || nd < dist[v]) { dist[v] = nd; push([nd, v]); }\n  }\n}\nconsole.log(dist[t] === null ? \"-1\" : dist[t].toString());\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main(){\n  ios::sync_with_stdio(false);cin.tie(nullptr);\n  int n,m,s,t;if(!(cin>>n>>m>>s>>t))return 0;\n  vector<vector<pair<int,long long>>>g(n);\n  for(int i=0;i<m;i++){int u,v;long long w;cin>>u>>v>>w;g[u].push_back({v,w});}\n  const long long INF=(1LL<<62);\n  vector<long long>d(n,INF);d[s]=0;\n  priority_queue<pair<long long,int>,vector<pair<long long,int>>,greater<>>pq;\n  pq.push({0,s});\n  while(!pq.empty()){\n    auto [du,u]=pq.top();pq.pop();\n    if(du!=d[u])continue;\n    if(u==t)break;\n    for(auto [v,w]:g[u])if(du+w<d[v]){d[v]=du+w;pq.push({d[v],v});}\n  }\n  cout<<(d[t]>=INF?-1:d[t])<<\"\\n\";\n}\n",
+    "java": "import java.util.*;\npublic class Main{\n  public static void main(String[]args){\n    Scanner in=new Scanner(System.in);\n    int n=in.nextInt(),m=in.nextInt(),s=in.nextInt(),t=in.nextInt();\n    List<List<long[]>>g=new ArrayList<>();\n    for(int i=0;i<n;i++)g.add(new ArrayList<>());\n    for(int i=0;i<m;i++){int u=in.nextInt(),v=in.nextInt();long w=in.nextLong();g.get(u).add(new long[]{v,w});}\n    long INF=Long.MAX_VALUE/4;long[]d=new long[n];Arrays.fill(d,INF);d[s]=0;\n    PriorityQueue<long[]>pq=new PriorityQueue<>(Comparator.comparingLong(x->x[0]));\n    pq.add(new long[]{0,s});\n    while(!pq.isEmpty()){\n      long[]cur=pq.remove();long du=cur[0];int u=(int)cur[1];\n      if(du!=d[u])continue;if(u==t)break;\n      for(long[]e:g.get(u)){int v=(int)e[0];long nd=du+e[1];if(nd<d[v]){d[v]=nd;pq.add(new long[]{nd,v});}}\n    }\n    System.out.println(d[t]>=INF?-1:d[t]);\n  }\n}\n"
+  },
+  "mutantSolutions": {
+    "cpp": [
+      "#include <iostream>\nint main(){std::cout<<0<<\"\\n\";}\n"
+    ],
+    "python": [
+      "print(0)\n"
+    ],
+    "java": [
+      "public class Main {public static void main(String[] x){System.out.println(0);}}\n"
+    ],
+    "javascript": [
+      "console.log(0);\n"
+    ]
+  },
+  "editorial": {
+    "vi": "Dijkstra với min-heap và kiểu 64-bit (BigInt trong JavaScript, long long trong C++, long trong Java). Bỏ qua bản ghi heap cũ khi d > dist[u]. Độ phức tạp O((n+m) log n). Mutant dùng BFS hoặc int32 sẽ sai.",
+    "en": "Dijkstra with a min-heap and 64-bit distances (BigInt in JS, long long in C++, long in Java). Skip stale entries where d > dist[u]. Time O((n+m) log n)."
+  },
+  "provenance": {
+    "author": "CodeNavi project",
+    "license": "CC0-1.0",
+    "origin": "Original exercise, synthetic fixtures and reference code authored for CodeNavi; not copied from a contest bank."
+  }
+}

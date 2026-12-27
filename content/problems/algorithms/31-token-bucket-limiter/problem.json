@@ -1,0 +1,367 @@
+{
+  "contractVersion": 1,
+  "title": "Bộ giới hạn tốc độ Token Bucket",
+  "statement": {
+    "vi": "Xây dựng bộ rate limiter Token Bucket khởi đầu đầy capacity token. Mỗi lần gọi allow(timestampSec, cost) (timestampSec không giảm), nạp thêm (timestampSec − last) × refillPerSec token (không vượt capacity). Nếu còn đủ ≥ cost thì trừ token và trả true, ngược lại giữ nguyên số token và trả false. available() trả số token hiện tại.\n\n**Giới hạn:** 0 ≤ capacity, refillPerSec, cost ≤ 10¹²; timestampSec không giảm.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format.",
+    "en": "Implement a Token Bucket rate limiter starting full with capacity tokens. On each allow(timestampSec, cost) call (non-decreasing timestampSec), refill (timestampSec − last) × refillPerSec tokens capped at capacity. If tokens ≥ cost, deduct cost and return true; otherwise keep tokens unchanged and return false. available() returns the current token count.\n\n**Constraints:** 0 ≤ capacity, refillPerSec, cost ≤ 10¹²; timestampSec is non-decreasing.\n\n## Protocol\nUse the language-specific signature and starter code. int64 values are encoded in JSON as {\"$int64\":\"decimal\"}; use BigInt in JavaScript. Linked lists use ListNode.val/next; binary trees use TreeNode.val/left/right. Samples are shown in wire format."
+  },
+  "mode": "class_sequence",
+  "runtimes": [
+    "cpp",
+    "python",
+    "java",
+    "javascript"
+  ],
+  "difficulty": "medium",
+  "tags": [
+    "class",
+    "rate-limiter",
+    "systems",
+    "int64"
+  ],
+  "limits": {
+    "cpuMs": 2000,
+    "wallMs": 6000,
+    "memoryMb": 512,
+    "pids": 64,
+    "outputBytes": 1048576,
+    "compileMs": 20000,
+    "maxSourceBytes": 262144
+  },
+  "algorithm": {
+    "version": 1,
+    "mode": "class_sequence",
+    "className": "TokenBucket",
+    "constructorParameters": [
+      {
+        "name": "capacity",
+        "type": "int64"
+      },
+      {
+        "name": "refillPerSec",
+        "type": "int64"
+      }
+    ],
+    "methods": [
+      {
+        "name": "allow",
+        "parameters": [
+          {
+            "name": "timestampSec",
+            "type": "int64"
+          },
+          {
+            "name": "cost",
+            "type": "int64"
+          }
+        ],
+        "returns": "boolean"
+      },
+      {
+        "name": "available",
+        "parameters": [],
+        "returns": "int64"
+      }
+    ],
+    "comparison": {
+      "kind": "exact"
+    }
+  },
+  "samples": [
+    {
+      "input": {
+        "operations": [
+          "TokenBucket",
+          "allow",
+          "allow",
+          "available",
+          "allow",
+          "available"
+        ],
+        "arguments": [
+          [
+            {
+              "$int64": "10"
+            },
+            {
+              "$int64": "2"
+            }
+          ],
+          [
+            {
+              "$int64": "100"
+            },
+            {
+              "$int64": "6"
+            }
+          ],
+          [
+            {
+              "$int64": "100"
+            },
+            {
+              "$int64": "6"
+            }
+          ],
+          [],
+          [
+            {
+              "$int64": "101"
+            },
+            {
+              "$int64": "6"
+            }
+          ],
+          []
+        ]
+      },
+      "expected": [
+        null,
+        true,
+        false,
+        {
+          "$int64": "4"
+        },
+        true,
+        {
+          "$int64": "0"
+        }
+      ]
+    }
+  ],
+  "testcases": [
+    {
+      "id": "case-01",
+      "input": {
+        "operations": [
+          "TokenBucket",
+          "allow",
+          "allow",
+          "available",
+          "allow",
+          "available"
+        ],
+        "arguments": [
+          [
+            {
+              "$int64": "10"
+            },
+            {
+              "$int64": "2"
+            }
+          ],
+          [
+            {
+              "$int64": "100"
+            },
+            {
+              "$int64": "6"
+            }
+          ],
+          [
+            {
+              "$int64": "100"
+            },
+            {
+              "$int64": "6"
+            }
+          ],
+          [],
+          [
+            {
+              "$int64": "101"
+            },
+            {
+              "$int64": "6"
+            }
+          ],
+          []
+        ]
+      },
+      "expected": [
+        null,
+        true,
+        false,
+        {
+          "$int64": "4"
+        },
+        true,
+        {
+          "$int64": "0"
+        }
+      ],
+      "hidden": false
+    },
+    {
+      "id": "case-02",
+      "input": {
+        "operations": [
+          "TokenBucket",
+          "allow",
+          "available",
+          "allow",
+          "available"
+        ],
+        "arguments": [
+          [
+            {
+              "$int64": "5"
+            },
+            {
+              "$int64": "10"
+            }
+          ],
+          [
+            {
+              "$int64": "0"
+            },
+            {
+              "$int64": "4"
+            }
+          ],
+          [],
+          [
+            {
+              "$int64": "1000000"
+            },
+            {
+              "$int64": "5"
+            }
+          ],
+          []
+        ]
+      },
+      "expected": [
+        null,
+        true,
+        {
+          "$int64": "1"
+        },
+        true,
+        {
+          "$int64": "0"
+        }
+      ],
+      "hidden": true
+    },
+    {
+      "id": "case-03",
+      "input": {
+        "operations": [
+          "TokenBucket",
+          "allow",
+          "available"
+        ],
+        "arguments": [
+          [
+            {
+              "$int64": "0"
+            },
+            {
+              "$int64": "5"
+            }
+          ],
+          [
+            {
+              "$int64": "10"
+            },
+            {
+              "$int64": "1"
+            }
+          ],
+          []
+        ]
+      },
+      "expected": [
+        null,
+        false,
+        {
+          "$int64": "0"
+        }
+      ],
+      "hidden": true
+    },
+    {
+      "id": "case-04",
+      "input": {
+        "operations": [
+          "TokenBucket",
+          "allow",
+          "allow",
+          "available"
+        ],
+        "arguments": [
+          [
+            {
+              "$int64": "1000000000000"
+            },
+            {
+              "$int64": "1"
+            }
+          ],
+          [
+            {
+              "$int64": "1"
+            },
+            {
+              "$int64": "999999999999"
+            }
+          ],
+          [
+            {
+              "$int64": "3"
+            },
+            {
+              "$int64": "3"
+            }
+          ],
+          []
+        ]
+      },
+      "expected": [
+        null,
+        true,
+        true,
+        {
+          "$int64": "0"
+        }
+      ],
+      "hidden": true
+    }
+  ],
+  "starterCode": {
+    "python": "class TokenBucket:\n    def __init__(self, capacity, refillPerSec):\n        pass\n    def allow(self, timestampSec, cost):\n        raise NotImplementedError(\"Implement method\")\n    def available(self):\n        raise NotImplementedError(\"Implement method\")\n",
+    "javascript": "class TokenBucket {\n constructor(capacity,refillPerSec) {}\n allow(timestampSec,cost){throw new Error(\"Implement method\");}\n available(){throw new Error(\"Implement method\");}\n}\nmodule.exports={TokenBucket};\n",
+    "cpp": "using namespace std;\nclass TokenBucket {public:\nTokenBucket(long long capacity,long long refillPerSec) {}\nbool allow(long long timestampSec,long long cost){throw logic_error(\"Implement method\");}\nlong long available(){throw logic_error(\"Implement method\");}\n};\n",
+    "java": "import java.util.*;\nclass TokenBucket {\npublic TokenBucket(long capacity,long refillPerSec) {}\npublic boolean allow(long timestampSec,long cost){throw new UnsupportedOperationException(\"Implement method\");}\npublic long available(){throw new UnsupportedOperationException(\"Implement method\");}\n}\n"
+  },
+  "referenceSolutions": {
+    "python": "class TokenBucket:\n    def __init__(self, capacity, refillPerSec):\n        self.cap = capacity\n        self.rate = refillPerSec\n        self.tokens = capacity\n        self.last = 0\n        self.started = False\n    def allow(self, timestampSec, cost):\n        if not self.started:\n            self.last = timestampSec\n            self.started = True\n        if timestampSec > self.last:\n            self.tokens = min(self.cap, self.tokens + (timestampSec - self.last) * self.rate)\n            self.last = timestampSec\n        if self.tokens >= cost:\n            self.tokens -= cost\n            return True\n        return False\n    def available(self):\n        return self.tokens\n",
+    "javascript": "class TokenBucket {\n  constructor(capacity, refillPerSec) {\n    this.cap = BigInt(capacity); this.rate = BigInt(refillPerSec);\n    this.tokens = this.cap; this.last = 0n; this.started = false;\n  }\n  allow(timestampSec, cost) {\n    const ts = BigInt(timestampSec), c = BigInt(cost);\n    if (!this.started) { this.last = ts; this.started = true; }\n    if (ts > this.last) {\n      const next = this.tokens + (ts - this.last) * this.rate;\n      this.tokens = next < this.cap ? next : this.cap;\n      this.last = ts;\n    }\n    if (this.tokens >= c) { this.tokens -= c; return true; }\n    return false;\n  }\n  available() { return this.tokens; }\n}\nmodule.exports = { TokenBucket };\n",
+    "cpp": "using namespace std;\nclass TokenBucket {\n  long long cap, rate, tokens, last = 0; bool started = false;\npublic:\n  TokenBucket(long long capacity, long long refillPerSec): cap(capacity), rate(refillPerSec), tokens(capacity) {}\n  bool allow(long long timestampSec, long long cost){\n    if(!started){ last=timestampSec; started=true; }\n    if(timestampSec>last){ long long dt=timestampSec-last; __int128 next=(__int128)tokens+(__int128)dt*rate; tokens=next>cap?cap:(long long)next; last=timestampSec; }\n    if(tokens>=cost){ tokens-=cost; return true; }\n    return false;\n  }\n  long long available(){ return tokens; }\n};\n",
+    "java": "import java.util.*;\nclass TokenBucket {\n  private final long cap, rate; private long tokens, last = 0; private boolean started = false;\n  public TokenBucket(long capacity, long refillPerSec){ cap=capacity; rate=refillPerSec; tokens=capacity; }\n  public boolean allow(long timestampSec, long cost){\n    if(!started){ last=timestampSec; started=true; }\n    if(timestampSec>last){\n      long dt=timestampSec-last;\n      long room=cap-tokens;\n      long add=(rate>0 && dt>room/rate)?room:dt*rate;\n      tokens+=add; last=timestampSec;\n    }\n    if(tokens>=cost){ tokens-=cost; return true; }\n    return false;\n  }\n  public long available(){ return tokens; }\n}\n"
+  },
+  "mutantSolutions": {
+    "cpp": [
+      "using namespace std;\nclass TokenBucket {\n  long long cap, rate, tokens, last = 0; bool started = false;\npublic:\n  TokenBucket(long long capacity, long long refillPerSec): cap(capacity), rate(refillPerSec), tokens(capacity) {}\n  bool allow(long long timestampSec, long long cost){\n    if(!started){ last=timestampSec; started=true; }\n    if(timestampSec>last){ long long dt=timestampSec-last; __int128 next=(__int128)tokens+(__int128)dt*rate; tokens=(long long)next; last=timestampSec; }\n    if(tokens>=cost){ tokens-=cost; return true; }\n    return false;\n  }\n  long long available(){ return tokens; }\n};\n"
+    ],
+    "python": [
+      "class TokenBucket:\n    def __init__(self, capacity, refillPerSec):\n        self.cap = capacity\n        self.rate = refillPerSec\n        self.tokens = capacity\n        self.last = 0\n        self.started = False\n    def allow(self, timestampSec, cost):\n        if not self.started:\n            self.last = timestampSec\n            self.started = True\n        if timestampSec > self.last:\n            self.tokens = self.tokens + (timestampSec - self.last) * self.rate\n            self.last = timestampSec\n        if self.tokens >= cost:\n            self.tokens -= cost\n            return True\n        return False\n    def available(self):\n        return self.tokens\n"
+    ],
+    "java": [
+      "import java.util.*;\nclass TokenBucket {\n  private final long cap, rate; private long tokens, last = 0; private boolean started = false;\n  public TokenBucket(long capacity, long refillPerSec){ cap=capacity; rate=refillPerSec; tokens=capacity; }\n  public boolean allow(long timestampSec, long cost){\n    if(!started){ last=timestampSec; started=true; }\n    if(timestampSec>last){\n      long dt=timestampSec-last;\n      long room=cap-tokens;\n      long add=dt*rate;\n      tokens+=add; last=timestampSec;\n    }\n    if(tokens>=cost){ tokens-=cost; return true; }\n    return false;\n  }\n  public long available(){ return tokens; }\n}\n"
+    ],
+    "javascript": [
+      "class TokenBucket {\n  constructor(capacity, refillPerSec) {\n    this.cap = BigInt(capacity); this.rate = BigInt(refillPerSec);\n    this.tokens = this.cap; this.last = 0n; this.started = false;\n  }\n  allow(timestampSec, cost) {\n    const ts = BigInt(timestampSec), c = BigInt(cost);\n    if (!this.started) { this.last = ts; this.started = true; }\n    if (ts > this.last) {\n      const next = this.tokens + (ts - this.last) * this.rate;\n      this.tokens = next;\n      this.last = ts;\n    }\n    if (this.tokens >= c) { this.tokens -= c; return true; }\n    return false;\n  }\n  available() { return this.tokens; }\n}\nmodule.exports = { TokenBucket };\n"
+    ]
+  },
+  "editorial": {
+    "vi": "Lần gọi đầu tiên neo last = timestampSec. Khi thời gian tiến lên, cần kẹp trần capacity và phòng tràn số khi nhân dt × rate (dùng BigInt trong JS, __int128 trong C++, chia kiểm trần trong Java). O(1) mỗi thao tác.",
+    "en": "Anchor last = timestampSec on the first call. Clamp refills at capacity without overflowing dt × rate (BigInt in JS, __int128 in C++, overflow-safe division in Java). O(1) per operation."
+  },
+  "provenance": {
+    "author": "CodeNavi project",
+    "license": "CC0-1.0",
+    "origin": "Original exercise, synthetic fixtures and reference code authored for CodeNavi; not copied from a contest bank."
+  }
+}

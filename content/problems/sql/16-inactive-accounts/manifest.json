@@ -2,7 +2,8 @@
   "contractVersion": 1,
   "title": "Tài khoản chưa hoạt động trong ba mươi ngày",
   "statement": {
-    "vi": "Tại mốc cố định 30 tháng 6 năm 2026, trả id và last_seen của tài khoản chưa từng có event hoặc lần cuối cách mốc ít nhất 30 ngày. Biên đúng 30 ngày được chọn. Không dùng ngày hiện tại của máy chủ.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng."
+    "vi": "Tại mốc cố định 30 tháng 6 năm 2026, trả id và last_seen của tài khoản chưa từng có event hoặc lần cuối cách mốc ít nhất 30 ngày. Biên đúng 30 ngày được chọn. Không dùng ngày hiện tại của máy chủ.\n\nDữ liệu mẫu là dữ liệu tổng hợp. Giữ chính xác NULL, số thập phân và số dòng trùng. Thứ tự kết quả không quan trọng.",
+    "en": "Relative to the fixed reference date 2026-06-30, return id and last_seen for accounts with no events or whose latest event is at least 30 days earlier (exactly 30 days qualifies). Do not use the server current date.\n\nSample data is synthetic. Preserve NULLs, decimal precision, and duplicate rows exactly. Row order does not matter."
   },
   "constraints": "Một truy vấn chỉ đọc; tối đa 65.536 byte mã SQL, 10.000 dòng kết quả và 4 MiB output. Giá trị integer có thể vượt 2^53; giữ độ chính xác decimal. Tuân theo kiểu và tên cột đã mô tả.",
   "mode": "sql_query",

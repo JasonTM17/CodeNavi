@@ -13,10 +13,10 @@ import {
 const base = new URL('../../content/problems/algorithms/', import.meta.url);
 const folders = readdirSync(base).filter((name) => /^\d\d-/.test(name));
 
-test('catalog has twenty original packages covering required algorithm modes', () => {
-    assert.equal(folders.length, 20);
+test('catalog has thirty-two original packages covering required algorithm modes', () => {
+    assert.equal(folders.length, 32);
     const catalog = JSON.parse(readFileSync(new URL('catalog.json', base), 'utf8'));
-    assert.equal(catalog.count, 20);
+    assert.equal(catalog.count, 32);
     assert.deepEqual([...new Set(catalog.problems.map((p: any) => p.mode))].sort(), ['class_sequence', 'function', 'stdin_stdout']);
     assert.ok(catalog.problems.every((p: any) => p.status === 'draft-unverified'));
 });

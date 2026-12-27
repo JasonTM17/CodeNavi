@@ -2,7 +2,8 @@
   "contractVersion": 1,
   "title": "Chiều sâu cây tuyến",
   "statement": {
-    "vi": "Trả số node trên đường dài nhất từ gốc xuống lá. Cây rỗng có chiều sâu 0. Wire format là level-order với null cho con thiếu; bỏ null cuối không đổi cây.\n\n**Giới hạn:** ≤ 10000 node; cây không có chu trình.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format."
+    "vi": "Trả số node trên đường dài nhất từ gốc xuống lá. Cây rỗng có chiều sâu 0. Wire format là level-order với null cho con thiếu; bỏ null cuối không đổi cây.\n\n**Giới hạn:** ≤ 10000 node; cây không có chu trình.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format.",
+    "en": "Return the number of nodes along the longest root-to-leaf path. An empty tree has depth 0. Wire format is level-order with null for missing children; trailing nulls are omitted.\n\n**Constraints:** ≤ 10000 nodes; acyclic tree.\n\n## Protocol\nUse the language-specific signature and starter code. int64 values are encoded in JSON as {\"$int64\":\"decimal\"}; use BigInt in JavaScript. Linked lists use ListNode.val/next; binary trees use TreeNode.val/left/right. Samples are shown in wire format."
   },
   "mode": "function",
   "runtimes": [
@@ -136,7 +137,8 @@
     ]
   },
   "editorial": {
-    "vi": "BFS theo tầng và đếm số tầng. Tránh phụ thuộc độ sâu đệ quy. O(n), bộ nhớ O(bề rộng cây)."
+    "vi": "BFS theo tầng và đếm số tầng. Tránh phụ thuộc độ sâu đệ quy. O(n), bộ nhớ O(bề rộng cây).",
+    "en": "Level-order BFS counting layers avoids recursion-depth issues. Time O(n), space O(tree width)."
   },
   "provenance": {
     "author": "CodeNavi project",

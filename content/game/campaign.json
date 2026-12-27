@@ -2,9 +2,9 @@
   "contractVersion": 1,
   "generator": "infra/scripts/content/content-campaign.mjs",
   "totals": {
-    "worlds": 8,
-    "chapters": 8,
-    "levels": 27
+    "worlds": 12,
+    "chapters": 14,
+    "levels": 99
   },
   "rules": {
     "worldUnlockStarRatio": 0.7,
@@ -13,6 +13,30 @@
     "solutionHintStarCap": 1
   },
   "worlds": [
+    {
+      "id": "world-1-surge",
+      "pillar": "system_design",
+      "title": "Nền tảng",
+      "maxStars": 15
+    },
+    {
+      "id": "world-2-bottleneck",
+      "pillar": "system_design",
+      "title": "Hệ thống tải cao",
+      "maxStars": 15
+    },
+    {
+      "id": "world-3-chaos",
+      "pillar": "system_design",
+      "title": "World 3: Chaos & Multi-AZ Resilience",
+      "maxStars": 15
+    },
+    {
+      "id": "world-4-ai",
+      "pillar": "system_design",
+      "title": "World 4: AI / RAG & Token Governance",
+      "maxStars": 15
+    },
     {
       "id": "patterns-behavioral",
       "pillar": "design_pattern",
@@ -38,28 +62,28 @@
       "maxStars": 15
     },
     {
-      "id": "world-1-surge",
-      "pillar": "system_design",
-      "title": "Nền tảng",
-      "maxStars": 9
+      "id": "algo-1-foundations",
+      "pillar": "algorithm",
+      "title": "Nền tảng thuật toán",
+      "maxStars": 60
     },
     {
-      "id": "world-2-bottleneck",
-      "pillar": "system_design",
-      "title": "Hệ thống tải cao",
-      "maxStars": 9
+      "id": "algo-2-advanced",
+      "pillar": "algorithm",
+      "title": "Thuật toán nâng cao",
+      "maxStars": 36
     },
     {
-      "id": "world-3-chaos",
-      "pillar": "system_design",
-      "title": "World 3: Chaos & Multi-AZ Resilience",
-      "maxStars": 9
+      "id": "sql-1-analytics",
+      "pillar": "sql",
+      "title": "SQL Analytics",
+      "maxStars": 60
     },
     {
-      "id": "world-4-ai",
-      "pillar": "system_design",
-      "title": "World 4: AI / RAG & Token Governance",
-      "maxStars": 9
+      "id": "sql-2-advanced",
+      "pillar": "sql",
+      "title": "SQL nâng cao",
+      "maxStars": 36
     }
   ],
   "levels": [
@@ -127,6 +151,50 @@
         "gold": 510
       },
       "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "92",
+      "pillar": "system_design",
+      "track": "system-design",
+      "slug": "13-global-static-download-hub",
+      "worldId": "world-1-surge",
+      "chapterId": "w1-c01",
+      "title": "Global Artifact Download Hub & Cache Stampede",
+      "difficulty": "medium",
+      "topics": [
+        "cdn",
+        "cache",
+        "origin-shield"
+      ],
+      "budget": {
+        "hard": 520,
+        "silver": 450,
+        "gold": 380
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "93",
+      "pillar": "system_design",
+      "track": "system-design",
+      "slug": "14-search-autocomplete-burst",
+      "worldId": "world-1-surge",
+      "chapterId": "w1-c01",
+      "title": "Search Autocomplete Storm & Read Offload",
+      "difficulty": "hard",
+      "topics": [
+        "cache",
+        "read-replica",
+        "guardrails"
+      ],
+      "budget": {
+        "hard": 640,
+        "silver": 560,
+        "gold": 480
+      },
+      "status": "published",
       "isBoss": true
     },
     {
@@ -189,6 +257,51 @@
         "hard": 400,
         "silver": 350,
         "gold": 310
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "94",
+      "pillar": "system_design",
+      "track": "system-design",
+      "slug": "15-notification-fanout-burst",
+      "worldId": "world-2-bottleneck",
+      "chapterId": "w2-c01",
+      "title": "Push Notification Fanout & Queue Smoothing",
+      "difficulty": "medium",
+      "topics": [
+        "queue",
+        "background-job",
+        "connection-pool"
+      ],
+      "budget": {
+        "hard": 540,
+        "silver": 470,
+        "gold": 400
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "95",
+      "pillar": "system_design",
+      "track": "system-design",
+      "slug": "16-payment-webhook-storm",
+      "worldId": "world-2-bottleneck",
+      "chapterId": "w2-c01",
+      "title": "Payment Webhook Retry Storm & Connection Guard",
+      "difficulty": "hard",
+      "topics": [
+        "rate-limiting",
+        "backoff",
+        "queue",
+        "connection-pool"
+      ],
+      "budget": {
+        "hard": 880,
+        "silver": 760,
+        "gold": 660
       },
       "status": "published",
       "isBoss": true
@@ -255,6 +368,51 @@
         "gold": 1050
       },
       "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "96",
+      "pillar": "system_design",
+      "track": "system-design",
+      "slug": "17-rolling-deploy-zero-downtime",
+      "worldId": "world-3-chaos",
+      "chapterId": "w3-c01",
+      "title": "Zero-Downtime Rolling Deploy & Health Checks",
+      "difficulty": "hard",
+      "topics": [
+        "rolling-deploy",
+        "health-check",
+        "multi-zone"
+      ],
+      "budget": {
+        "hard": 720,
+        "silver": 620,
+        "gold": 540
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "97",
+      "pillar": "system_design",
+      "track": "system-design",
+      "slug": "18-multitenant-sharded-analytics",
+      "worldId": "world-3-chaos",
+      "chapterId": "w3-c01",
+      "title": "Multi-Tenant Sharded Telemetry & AZ Outage",
+      "difficulty": "hard",
+      "topics": [
+        "sharding",
+        "hot-shard",
+        "queue",
+        "failover"
+      ],
+      "budget": {
+        "hard": 1280,
+        "silver": 1120,
+        "gold": 960
+      },
+      "status": "published",
       "isBoss": true
     },
     {
@@ -318,6 +476,152 @@
         "hard": 2150,
         "silver": 1880,
         "gold": 1650
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "98",
+      "pillar": "system_design",
+      "track": "system-design",
+      "slug": "19-enterprise-vector-rag-scale",
+      "worldId": "world-4-ai",
+      "chapterId": "w4-c01",
+      "title": "Enterprise Hybrid Vector RAG at Scale",
+      "difficulty": "hard",
+      "topics": [
+        "rag",
+        "vector-search",
+        "semantic-cache",
+        "model-routing"
+      ],
+      "budget": {
+        "hard": 1480,
+        "silver": 1320,
+        "gold": 1180
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "99",
+      "pillar": "system_design",
+      "track": "system-design",
+      "slug": "20-codereview-agent-fleet",
+      "worldId": "world-4-ai",
+      "chapterId": "w4-c01",
+      "title": "AI Code-Review Agent Fleet (Chaos Boss)",
+      "difficulty": "hard",
+      "topics": [
+        "agent-loop-cost",
+        "guardrails",
+        "multi-zone",
+        "token-cost"
+      ],
+      "budget": {
+        "hard": 2650,
+        "silver": 2350,
+        "gold": 2050
+      },
+      "status": "published",
+      "isBoss": true
+    },
+    {
+      "levelId": "62",
+      "pillar": "design_pattern",
+      "track": "design-patterns",
+      "slug": "10-strategy-dynamic-pricing",
+      "worldId": "patterns-behavioral",
+      "chapterId": "patterns-behavioral-c01",
+      "title": "Strategy: Động cơ tính giá linh hoạt",
+      "difficulty": "easy",
+      "topics": [
+        "behavioral"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "63",
+      "pillar": "design_pattern",
+      "track": "design-patterns",
+      "slug": "11-observer-market-ticker",
+      "worldId": "patterns-behavioral",
+      "chapterId": "patterns-behavioral-c01",
+      "title": "Observer: Bảng giá thị trường an toàn khi hủy đăng ký giữa sự kiện",
+      "difficulty": "medium",
+      "topics": [
+        "behavioral"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "64",
+      "pillar": "design_pattern",
+      "track": "design-patterns",
+      "slug": "12-command-transactional-editor",
+      "worldId": "patterns-behavioral",
+      "chapterId": "patterns-behavioral-c01",
+      "title": "Command: Trình soạn thảo giao dịch với Undo/Redo",
+      "difficulty": "hard",
+      "topics": [
+        "behavioral"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "65",
+      "pillar": "design_pattern",
+      "track": "design-patterns",
+      "slug": "13-state-order-lifecycle",
+      "worldId": "patterns-behavioral",
+      "chapterId": "patterns-behavioral-c01",
+      "title": "State: Vòng đời đơn hàng với máy trạng thái đa hình",
+      "difficulty": "hard",
+      "topics": [
+        "behavioral"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "66",
+      "pillar": "design_pattern",
+      "track": "design-patterns",
+      "slug": "14-chain-middleware-guard",
+      "worldId": "patterns-behavioral",
+      "chapterId": "patterns-behavioral-c01",
+      "title": "Chain of Responsibility: Đường ống Middleware bảo vệ API",
+      "difficulty": "medium",
+      "topics": [
+        "behavioral"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
       },
       "status": "published",
       "isBoss": true
@@ -393,6 +697,26 @@
       "difficulty": "medium",
       "topics": [
         "creational"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": true
+    },
+    {
+      "levelId": "67",
+      "pillar": "design_pattern",
+      "track": "design-patterns",
+      "slug": "15-circuit-breaker-resilience",
+      "worldId": "patterns-resilience",
+      "chapterId": "patterns-resilience-c01",
+      "title": "Circuit Breaker: Bộ ngắt mạch bảo vệ dịch vụ thượng nguồn",
+      "difficulty": "hard",
+      "topics": [
+        "resilience"
       ],
       "budget": {
         "hard": null,
@@ -503,16 +827,146 @@
       "isBoss": true
     },
     {
-      "levelId": "62",
-      "pillar": "design_pattern",
-      "track": "design-patterns",
-      "slug": "10-strategy-dynamic-pricing",
-      "worldId": "patterns-behavioral",
-      "chapterId": "patterns-behavioral-c01",
-      "title": "Strategy: Động cơ tính giá linh hoạt",
+      "levelId": "1",
+      "pillar": "algorithm",
+      "track": "algorithms",
+      "slug": "01-warehouse-totals",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c01",
+      "title": "Tổng kiện hàng tại các kho",
+      "difficulty": "medium",
+      "topics": [
+        "array",
+        "int64",
+        "stdin"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "2",
+      "pillar": "algorithm",
+      "track": "algorithms",
+      "slug": "02-delivery-windows",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c01",
+      "title": "Ghép lịch giao hàng",
+      "difficulty": "medium",
+      "topics": [
+        "sorting",
+        "intervals",
+        "stdin"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "3",
+      "pillar": "algorithm",
+      "track": "algorithms",
+      "slug": "03-station-route",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c01",
+      "title": "Đường đi trong mạng trạm",
+      "difficulty": "medium",
+      "topics": [
+        "graph",
+        "bfs",
+        "queue"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "4",
+      "pillar": "algorithm",
+      "track": "algorithms",
+      "slug": "04-budget-selection",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c01",
+      "title": "Chọn lô hàng theo ngân sách",
+      "difficulty": "medium",
+      "topics": [
+        "dynamic-programming",
+        "knapsack"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "5",
+      "pillar": "algorithm",
+      "track": "algorithms",
+      "slug": "05-pair-indices",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c01",
+      "title": "Cặp giá trị đạt mục tiêu",
+      "difficulty": "medium",
+      "topics": [
+        "hash-map",
+        "array"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "6",
+      "pillar": "algorithm",
+      "track": "algorithms",
+      "slug": "06-unique-segment",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c01",
+      "title": "Đoạn mã không lặp dài nhất",
+      "difficulty": "medium",
+      "topics": [
+        "string",
+        "sliding-window"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "7",
+      "pillar": "algorithm",
+      "track": "algorithms",
+      "slug": "07-merge-sorted",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c01",
+      "title": "Gộp hai dãy đã sắp",
       "difficulty": "easy",
       "topics": [
-        "behavioral"
+        "two-pointers",
+        "array"
       ],
       "budget": {
         "hard": null,
@@ -523,16 +977,17 @@
       "isBoss": false
     },
     {
-      "levelId": "63",
-      "pillar": "design_pattern",
-      "track": "design-patterns",
-      "slug": "11-observer-market-ticker",
-      "worldId": "patterns-behavioral",
-      "chapterId": "patterns-behavioral-c01",
-      "title": "Observer: Bảng giá thị trường an toàn khi hủy đăng ký giữa sự kiện",
+      "levelId": "8",
+      "pillar": "algorithm",
+      "track": "algorithms",
+      "slug": "08-first-threshold",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c01",
+      "title": "Tìm ngưỡng đầu tiên",
       "difficulty": "medium",
       "topics": [
-        "behavioral"
+        "binary-search",
+        "int64"
       ],
       "budget": {
         "hard": null,
@@ -543,56 +998,40 @@
       "isBoss": false
     },
     {
-      "levelId": "64",
-      "pillar": "design_pattern",
-      "track": "design-patterns",
-      "slug": "12-command-transactional-editor",
-      "worldId": "patterns-behavioral",
-      "chapterId": "patterns-behavioral-c01",
-      "title": "Command: Trình soạn thảo giao dịch với Undo/Redo",
-      "difficulty": "hard",
-      "topics": [
-        "behavioral"
-      ],
-      "budget": {
-        "hard": null,
-        "silver": null,
-        "gold": null
-      },
-      "status": "published",
-      "isBoss": false
-    },
-    {
-      "levelId": "65",
-      "pillar": "design_pattern",
-      "track": "design-patterns",
-      "slug": "13-state-order-lifecycle",
-      "worldId": "patterns-behavioral",
-      "chapterId": "patterns-behavioral-c01",
-      "title": "State: Vòng đời đơn hàng với máy trạng thái đa hình",
-      "difficulty": "hard",
-      "topics": [
-        "behavioral"
-      ],
-      "budget": {
-        "hard": null,
-        "silver": null,
-        "gold": null
-      },
-      "status": "published",
-      "isBoss": false
-    },
-    {
-      "levelId": "66",
-      "pillar": "design_pattern",
-      "track": "design-patterns",
-      "slug": "14-chain-middleware-guard",
-      "worldId": "patterns-behavioral",
-      "chapterId": "patterns-behavioral-c01",
-      "title": "Chain of Responsibility: Đường ống Middleware bảo vệ API",
+      "levelId": "9",
+      "pillar": "algorithm",
+      "track": "algorithms",
+      "slug": "09-code-groups",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c01",
+      "title": "Nhóm mã cùng thành phần",
       "difficulty": "medium",
       "topics": [
-        "behavioral"
+        "hash-map",
+        "sorting",
+        "string"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "10",
+      "pillar": "algorithm",
+      "track": "algorithms",
+      "slug": "10-map-regions",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c01",
+      "title": "Đếm và đánh dấu vùng bản đồ",
+      "difficulty": "medium",
+      "topics": [
+        "graph",
+        "grid",
+        "mutation"
       ],
       "budget": {
         "hard": null,
@@ -603,16 +1042,1172 @@
       "isBoss": true
     },
     {
-      "levelId": "67",
-      "pillar": "design_pattern",
-      "track": "design-patterns",
-      "slug": "15-circuit-breaker-resilience",
-      "worldId": "patterns-resilience",
-      "chapterId": "patterns-resilience-c01",
-      "title": "Circuit Breaker: Bộ ngắt mạch bảo vệ dịch vụ thượng nguồn",
+      "levelId": "11",
+      "pillar": "algorithm",
+      "track": "algorithms",
+      "slug": "11-grid-cost",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c02",
+      "title": "Chi phí đường trên lưới",
+      "difficulty": "medium",
+      "topics": [
+        "dynamic-programming",
+        "grid",
+        "int64"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "12",
+      "pillar": "algorithm",
+      "track": "algorithms",
+      "slug": "12-bracket-tasks",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c02",
+      "title": "Kiểm tra ngoặc nhiệm vụ",
+      "difficulty": "easy",
+      "topics": [
+        "stack",
+        "string"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "13",
+      "pillar": "algorithm",
+      "track": "algorithms",
+      "slug": "13-reverse-list",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c02",
+      "title": "Đảo danh sách liên kết",
+      "difficulty": "medium",
+      "topics": [
+        "linked-list",
+        "pointers"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "14",
+      "pillar": "algorithm",
+      "track": "algorithms",
+      "slug": "14-merge-task-lists",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c02",
+      "title": "Ghép danh sách công việc",
+      "difficulty": "medium",
+      "topics": [
+        "linked-list",
+        "two-pointers"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "15",
+      "pillar": "algorithm",
+      "track": "algorithms",
+      "slug": "15-route-tree-depth",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c02",
+      "title": "Chiều sâu cây tuyến",
+      "difficulty": "medium",
+      "topics": [
+        "tree",
+        "bfs"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "16",
+      "pillar": "algorithm",
+      "track": "algorithms",
+      "slug": "16-level-order",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c02",
+      "title": "Duyệt cây theo tầng",
+      "difficulty": "medium",
+      "topics": [
+        "tree",
+        "queue",
+        "nested-array"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "17",
+      "pillar": "algorithm",
+      "track": "algorithms",
+      "slug": "17-bounded-cache",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c02",
+      "title": "Bộ nhớ đệm dung lượng giới hạn",
+      "difficulty": "medium",
+      "topics": [
+        "class",
+        "cache",
+        "hash-map"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "18",
+      "pillar": "algorithm",
+      "track": "algorithms",
+      "slug": "18-minimum-queue",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c02",
+      "title": "Hàng đợi có truy vấn nhỏ nhất",
+      "difficulty": "medium",
+      "topics": [
+        "class",
+        "queue",
+        "monotonic-queue"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "19",
+      "pillar": "algorithm",
+      "track": "algorithms",
+      "slug": "19-window-counter",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c02",
+      "title": "Bộ đếm theo cửa sổ thời gian",
+      "difficulty": "medium",
+      "topics": [
+        "class",
+        "queue",
+        "time-window"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "20",
+      "pillar": "algorithm",
+      "track": "algorithms",
+      "slug": "20-prefix-directory",
+      "worldId": "algo-1-foundations",
+      "chapterId": "algo-1-foundations-c02",
+      "title": "Danh bạ tiền tố",
+      "difficulty": "medium",
+      "topics": [
+        "class",
+        "string",
+        "prefix",
+        "hash-map"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": true
+    },
+    {
+      "levelId": "68",
+      "pillar": "algorithm",
+      "track": "algorithms",
+      "slug": "21-trapping-rainwater",
+      "worldId": "algo-2-advanced",
+      "chapterId": "algo-2-advanced-c01",
+      "title": "Lượng nước mưa giữ lại",
       "difficulty": "hard",
       "topics": [
-        "resilience"
+        "two-pointers",
+        "monotonic-stack",
+        "int64"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "69",
+      "pillar": "algorithm",
+      "track": "algorithms",
+      "slug": "22-largest-histogram",
+      "worldId": "algo-2-advanced",
+      "chapterId": "algo-2-advanced-c01",
+      "title": "Hình chữ nhật lớn nhất trong biểu đồ cột",
+      "difficulty": "hard",
+      "topics": [
+        "monotonic-stack",
+        "stack",
+        "int64"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "70",
+      "pillar": "algorithm",
+      "track": "algorithms",
+      "slug": "23-edit-distance",
+      "worldId": "algo-2-advanced",
+      "chapterId": "algo-2-advanced-c01",
+      "title": "Khoảng cách chỉnh sửa Levenshtein",
+      "difficulty": "hard",
+      "topics": [
+        "dynamic-programming",
+        "string"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "71",
+      "pillar": "algorithm",
+      "track": "algorithms",
+      "slug": "24-lis-length",
+      "worldId": "algo-2-advanced",
+      "chapterId": "algo-2-advanced-c01",
+      "title": "Dãy con tăng nghiêm ngặt dài nhất",
+      "difficulty": "medium",
+      "topics": [
+        "binary-search",
+        "dynamic-programming",
+        "patience-sorting"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "72",
+      "pillar": "algorithm",
+      "track": "algorithms",
+      "slug": "25-coin-change-min",
+      "worldId": "algo-2-advanced",
+      "chapterId": "algo-2-advanced-c01",
+      "title": "Số đồng xu ít nhất để đạt mục tiêu",
+      "difficulty": "medium",
+      "topics": [
+        "dynamic-programming",
+        "unbounded-knapsack"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "73",
+      "pillar": "algorithm",
+      "track": "algorithms",
+      "slug": "26-course-schedule-order",
+      "worldId": "algo-2-advanced",
+      "chapterId": "algo-2-advanced-c01",
+      "title": "Thứ tự học môn có thứ tự từ điển nhỏ nhất",
+      "difficulty": "medium",
+      "topics": [
+        "graph",
+        "topological-sort",
+        "heap"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "74",
+      "pillar": "algorithm",
+      "track": "algorithms",
+      "slug": "27-dijkstra-latency",
+      "worldId": "algo-2-advanced",
+      "chapterId": "algo-2-advanced-c01",
+      "title": "Độ trễ đường truyền ngắn nhất (Dijkstra 64-bit)",
+      "difficulty": "hard",
+      "topics": [
+        "graph",
+        "dijkstra",
+        "heap",
+        "int64"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "75",
+      "pillar": "algorithm",
+      "track": "algorithms",
+      "slug": "28-meeting-rooms-peak",
+      "worldId": "algo-2-advanced",
+      "chapterId": "algo-2-advanced-c01",
+      "title": "Số phòng họp tối thiểu (Sweep Line)",
+      "difficulty": "medium",
+      "topics": [
+        "sorting",
+        "sweep-line",
+        "intervals"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "76",
+      "pillar": "algorithm",
+      "track": "algorithms",
+      "slug": "29-word-break-check",
+      "worldId": "algo-2-advanced",
+      "chapterId": "algo-2-advanced-c01",
+      "title": "Tách chuỗi theo từ điển",
+      "difficulty": "medium",
+      "topics": [
+        "dynamic-programming",
+        "hash-map",
+        "string"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "77",
+      "pillar": "algorithm",
+      "track": "algorithms",
+      "slug": "30-network-dsu",
+      "worldId": "algo-2-advanced",
+      "chapterId": "algo-2-advanced-c01",
+      "title": "Cụm mạng phân tán (Union-Find / DSU)",
+      "difficulty": "medium",
+      "topics": [
+        "class",
+        "union-find",
+        "graph",
+        "dsu"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "78",
+      "pillar": "algorithm",
+      "track": "algorithms",
+      "slug": "31-token-bucket-limiter",
+      "worldId": "algo-2-advanced",
+      "chapterId": "algo-2-advanced-c01",
+      "title": "Bộ giới hạn tốc độ Token Bucket",
+      "difficulty": "medium",
+      "topics": [
+        "class",
+        "rate-limiter",
+        "systems",
+        "int64"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "79",
+      "pillar": "algorithm",
+      "track": "algorithms",
+      "slug": "32-tree-max-path",
+      "worldId": "algo-2-advanced",
+      "chapterId": "algo-2-advanced-c01",
+      "title": "Tổng đường đi lớn nhất trong cây nhị phân",
+      "difficulty": "hard",
+      "topics": [
+        "tree",
+        "dfs",
+        "dynamic-programming",
+        "int64"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": true
+    },
+    {
+      "levelId": "21",
+      "pillar": "sql",
+      "track": "sql",
+      "slug": "01-paid-orders",
+      "worldId": "sql-1-analytics",
+      "chapterId": "sql-1-analytics-c01",
+      "title": "Đơn hàng đã thanh toán",
+      "difficulty": "easy",
+      "topics": [
+        "filter",
+        "null",
+        "boundary"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "22",
+      "pillar": "sql",
+      "track": "sql",
+      "slug": "02-product-projection",
+      "worldId": "sql-1-analytics",
+      "chapterId": "sql-1-analytics-c01",
+      "title": "Danh sách tên sản phẩm",
+      "difficulty": "easy",
+      "topics": [
+        "projection",
+        "duplicates"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "23",
+      "pillar": "sql",
+      "track": "sql",
+      "slug": "03-store-revenue",
+      "worldId": "sql-1-analytics",
+      "chapterId": "sql-1-analytics-c01",
+      "title": "Doanh thu đã thu theo cửa hàng",
+      "difficulty": "easy",
+      "topics": [
+        "aggregate",
+        "decimal",
+        "null"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "24",
+      "pillar": "sql",
+      "track": "sql",
+      "slug": "04-customers-no-orders",
+      "worldId": "sql-1-analytics",
+      "chapterId": "sql-1-analytics-c01",
+      "title": "Khách hàng chưa có đơn",
+      "difficulty": "easy",
+      "topics": [
+        "anti-join",
+        "not-exists"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "25",
+      "pillar": "sql",
+      "track": "sql",
+      "slug": "05-count-present-values",
+      "worldId": "sql-1-analytics",
+      "chapterId": "sql-1-analytics-c01",
+      "title": "Đếm đơn và số tiền đã biết",
+      "difficulty": "easy",
+      "topics": [
+        "count",
+        "null"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "26",
+      "pillar": "sql",
+      "track": "sql",
+      "slug": "06-monthly-revenue",
+      "worldId": "sql-1-analytics",
+      "chapterId": "sql-1-analytics-c01",
+      "title": "Doanh thu theo năm và tháng",
+      "difficulty": "medium",
+      "topics": [
+        "dates",
+        "aggregate"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "27",
+      "pillar": "sql",
+      "track": "sql",
+      "slug": "07-above-average-orders",
+      "worldId": "sql-1-analytics",
+      "chapterId": "sql-1-analytics-c01",
+      "title": "Đơn có giá trị cao hơn trung bình",
+      "difficulty": "medium",
+      "topics": [
+        "subquery",
+        "average"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "28",
+      "pillar": "sql",
+      "track": "sql",
+      "slug": "08-multiple-regions",
+      "worldId": "sql-1-analytics",
+      "chapterId": "sql-1-analytics-c01",
+      "title": "Sản phẩm được bán ở nhiều khu vực",
+      "difficulty": "medium",
+      "topics": [
+        "distinct",
+        "group-by"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "29",
+      "pillar": "sql",
+      "track": "sql",
+      "slug": "09-dense-sales-rank",
+      "worldId": "sql-1-analytics",
+      "chapterId": "sql-1-analytics-c01",
+      "title": "Xếp hạng doanh số liên tục",
+      "difficulty": "medium",
+      "topics": [
+        "window",
+        "dense-rank",
+        "ties"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "30",
+      "pillar": "sql",
+      "track": "sql",
+      "slug": "10-latest-transaction",
+      "worldId": "sql-1-analytics",
+      "chapterId": "sql-1-analytics-c01",
+      "title": "Giao dịch mới nhất của tài khoản",
+      "difficulty": "medium",
+      "topics": [
+        "row-number",
+        "tie-breaker",
+        "bigint"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": true
+    },
+    {
+      "levelId": "31",
+      "pillar": "sql",
+      "track": "sql",
+      "slug": "11-running-balance",
+      "worldId": "sql-1-analytics",
+      "chapterId": "sql-1-analytics-c02",
+      "title": "Tổng giao dịch cộng dồn",
+      "difficulty": "medium",
+      "topics": [
+        "window",
+        "rows-frame"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "32",
+      "pillar": "sql",
+      "track": "sql",
+      "slug": "12-previous-calendar-month",
+      "worldId": "sql-1-analytics",
+      "chapterId": "sql-1-analytics-c02",
+      "title": "So với tháng liền trước",
+      "difficulty": "medium",
+      "topics": [
+        "lag",
+        "missing-month"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "33",
+      "pillar": "sql",
+      "track": "sql",
+      "slug": "13-top-two-tiers",
+      "worldId": "sql-1-analytics",
+      "chapterId": "sql-1-analytics-c02",
+      "title": "Hai nhóm doanh số cao nhất",
+      "difficulty": "medium",
+      "topics": [
+        "top-n",
+        "ties"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "34",
+      "pillar": "sql",
+      "track": "sql",
+      "slug": "14-all-required-categories",
+      "worldId": "sql-1-analytics",
+      "chapterId": "sql-1-analytics-c02",
+      "title": "Mua đủ nhóm hàng yêu cầu",
+      "difficulty": "medium",
+      "topics": [
+        "division",
+        "not-exists",
+        "empty"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "35",
+      "pillar": "sql",
+      "track": "sql",
+      "slug": "15-product-pairs",
+      "worldId": "sql-1-analytics",
+      "chapterId": "sql-1-analytics-c02",
+      "title": "Cặp mặt hàng cùng đơn",
+      "difficulty": "medium",
+      "topics": [
+        "self-join",
+        "duplicates"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "36",
+      "pillar": "sql",
+      "track": "sql",
+      "slug": "16-inactive-accounts",
+      "worldId": "sql-1-analytics",
+      "chapterId": "sql-1-analytics-c02",
+      "title": "Tài khoản chưa hoạt động trong ba mươi ngày",
+      "difficulty": "medium",
+      "topics": [
+        "dates",
+        "outer-join",
+        "boundary"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "37",
+      "pillar": "sql",
+      "track": "sql",
+      "slug": "17-completion-rate",
+      "worldId": "sql-1-analytics",
+      "chapterId": "sql-1-analytics-c02",
+      "title": "Tỷ lệ hoàn tất theo nhóm",
+      "difficulty": "medium",
+      "topics": [
+        "ratio",
+        "decimal",
+        "zero-denominator"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "38",
+      "pillar": "sql",
+      "track": "sql",
+      "slug": "18-reused-codes",
+      "worldId": "sql-1-analytics",
+      "chapterId": "sql-1-analytics-c02",
+      "title": "Mã đã được dùng nhiều lần",
+      "difficulty": "medium",
+      "topics": [
+        "having",
+        "null",
+        "collation"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "39",
+      "pillar": "sql",
+      "track": "sql",
+      "slug": "19-bounded-hierarchy",
+      "worldId": "sql-1-analytics",
+      "chapterId": "sql-1-analytics-c02",
+      "title": "Chuỗi cấp quản lý có giới hạn",
+      "difficulty": "medium",
+      "topics": [
+        "recursive-cte",
+        "bounded-recursion"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "40",
+      "pillar": "sql",
+      "track": "sql",
+      "slug": "20-combine-sources",
+      "worldId": "sql-1-analytics",
+      "chapterId": "sql-1-analytics-c02",
+      "title": "Gộp báo cáo từ hai nguồn",
+      "difficulty": "medium",
+      "topics": [
+        "union-all",
+        "duplicates",
+        "null"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": true
+    },
+    {
+      "levelId": "80",
+      "pillar": "sql",
+      "track": "sql",
+      "slug": "21-consecutive-streak-runs",
+      "worldId": "sql-2-advanced",
+      "chapterId": "sql-2-advanced-c01",
+      "title": "Chuỗi ngày đăng nhập liên tiếp dài nhất",
+      "difficulty": "hard",
+      "topics": [
+        "gaps-and-islands",
+        "window",
+        "dates"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "81",
+      "pillar": "sql",
+      "track": "sql",
+      "slug": "22-session-segmentation",
+      "worldId": "sql-2-advanced",
+      "chapterId": "sql-2-advanced-c01",
+      "title": "Đếm số phiên truy cập (30 phút không hoạt động)",
+      "difficulty": "hard",
+      "topics": [
+        "sessionization",
+        "lag",
+        "timestamps"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "82",
+      "pillar": "sql",
+      "track": "sql",
+      "slug": "23-rolling-three-day-sales",
+      "worldId": "sql-2-advanced",
+      "chapterId": "sql-2-advanced-c01",
+      "title": "Doanh thu trượt đúng 3 ngày lịch",
+      "difficulty": "medium",
+      "topics": [
+        "rolling-window",
+        "dates",
+        "self-join"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "83",
+      "pillar": "sql",
+      "track": "sql",
+      "slug": "24-monthly-retention-cohort",
+      "worldId": "sql-2-advanced",
+      "chapterId": "sql-2-advanced-c01",
+      "title": "Tỷ lệ giữ chân cohort tháng kế tiếp (M+1)",
+      "difficulty": "hard",
+      "topics": [
+        "cohort",
+        "retention",
+        "dates"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "84",
+      "pillar": "sql",
+      "track": "sql",
+      "slug": "25-yoy-growth-rate",
+      "worldId": "sql-2-advanced",
+      "chapterId": "sql-2-advanced-c01",
+      "title": "Tăng trưởng doanh thu theo năm (YoY)",
+      "difficulty": "medium",
+      "topics": [
+        "lag",
+        "yoy",
+        "zero-denominator"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "85",
+      "pillar": "sql",
+      "track": "sql",
+      "slug": "26-funnel-conversion-pivot",
+      "worldId": "sql-2-advanced",
+      "chapterId": "sql-2-advanced-c01",
+      "title": "Phễu chuyển đổi theo kênh (Conditional Pivot)",
+      "difficulty": "medium",
+      "topics": [
+        "pivot",
+        "conditional-aggregation",
+        "funnel"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "86",
+      "pillar": "sql",
+      "track": "sql",
+      "slug": "27-median-order-value",
+      "worldId": "sql-2-advanced",
+      "chapterId": "sql-2-advanced-c01",
+      "title": "Trung vị giá trị đơn hàng theo cửa hàng",
+      "difficulty": "hard",
+      "topics": [
+        "median",
+        "window",
+        "statistics"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "87",
+      "pillar": "sql",
+      "track": "sql",
+      "slug": "28-bom-cost-rollup",
+      "worldId": "sql-2-advanced",
+      "chapterId": "sql-2-advanced-c01",
+      "title": "Tổng chi phí định mức nguyên vật liệu (Recursive BOM)",
+      "difficulty": "hard",
+      "topics": [
+        "recursive-cte",
+        "bom",
+        "cost-rollup"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "88",
+      "pillar": "sql",
+      "track": "sql",
+      "slug": "29-reconciliation-discrepancies",
+      "worldId": "sql-2-advanced",
+      "chapterId": "sql-2-advanced-c01",
+      "title": "Đối soát sổ cái nội bộ và ngân hàng",
+      "difficulty": "medium",
+      "topics": [
+        "reconciliation",
+        "outer-join",
+        "null"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "89",
+      "pillar": "sql",
+      "track": "sql",
+      "slug": "30-top-two-per-department",
+      "worldId": "sql-2-advanced",
+      "chapterId": "sql-2-advanced-c01",
+      "title": "Hai mức lương cao nhất mỗi phòng ban",
+      "difficulty": "medium",
+      "topics": [
+        "window",
+        "dense-rank",
+        "top-n"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "90",
+      "pillar": "sql",
+      "track": "sql",
+      "slug": "31-first-order-share",
+      "worldId": "sql-2-advanced",
+      "chapterId": "sql-2-advanced-c01",
+      "title": "Tỷ lệ thanh toán ngay ở đơn hàng đầu tiên",
+      "difficulty": "medium",
+      "topics": [
+        "row-number",
+        "first-value",
+        "tie-breaker"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "91",
+      "pillar": "sql",
+      "track": "sql",
+      "slug": "32-sla-breach-minutes",
+      "worldId": "sql-2-advanced",
+      "chapterId": "sql-2-advanced-c01",
+      "title": "Tỷ lệ vi phạm SLA theo hàng đợi hỗ trợ",
+      "difficulty": "medium",
+      "topics": [
+        "sla",
+        "case-when",
+        "boundary"
       ],
       "budget": {
         "hard": null,

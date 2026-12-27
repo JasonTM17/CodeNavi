@@ -2,7 +2,8 @@
   "contractVersion": 1,
   "title": "Chi phí đường trên lưới",
   "statement": {
-    "vi": "Từ góc trên trái đến góc dưới phải, mỗi bước chỉ đi sang phải hoặc xuống. Chi phí là tổng giá trị các ô đã đi qua, gồm hai đầu. Trả chi phí nhỏ nhất. Lưới rỗng trả 0.\n\n**Giới hạn:** hình chữ nhật h,w ≤ 100; mỗi ô 0…10⁶.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format."
+    "vi": "Từ góc trên trái đến góc dưới phải, mỗi bước chỉ đi sang phải hoặc xuống. Chi phí là tổng giá trị các ô đã đi qua, gồm hai đầu. Trả chi phí nhỏ nhất. Lưới rỗng trả 0.\n\n**Giới hạn:** hình chữ nhật h,w ≤ 100; mỗi ô 0…10⁶.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format.",
+    "en": "From top-left to bottom-right, moving only right or down, minimize the sum of visited cell values (including both endpoints). Return 0 for an empty grid.\n\n**Constraints:** rectangle h, w ≤ 100; each cell 0…10⁶.\n\n## Protocol\nUse the language-specific signature and starter code. int64 values are encoded in JSON as {\"$int64\":\"decimal\"}; use BigInt in JavaScript. Linked lists use ListNode.val/next; binary trees use TreeNode.val/left/right. Samples are shown in wire format."
   },
   "mode": "function",
   "runtimes": [
@@ -175,7 +176,8 @@
     ]
   },
   "editorial": {
-    "vi": "DP theo một hàng: d[c] là chi phí tốt nhất đến ô hiện tại; lấy min từ trên và trái. O(h×w), bộ nhớ O(w)."
+    "vi": "DP theo một hàng: d[c] là chi phí tốt nhất đến ô hiện tại; lấy min từ trên và trái. O(h×w), bộ nhớ O(w).",
+    "en": "1D row DP: d[c] holds the minimum cost to reach the current cell from top or left. Time O(h×w), space O(w)."
   },
   "provenance": {
     "author": "CodeNavi project",

@@ -31,16 +31,16 @@ function freshCopy() {
     return dir;
 }
 
-test('every catalog entry stamps an explicit problemId and the set is exactly 1..67', () => {
+test('every catalog entry stamps an explicit problemId and the set is exactly 1..99', () => {
     const entries = loadCatalogManifests(PROBLEMS);
-    assert.equal(entries.length, 67);
+    assert.equal(entries.length, 99);
     const ids = entries.map((entry) => entry.problemId).sort((a, b) => a - b);
-    assert.deepEqual(ids, Array.from({ length: 67 }, (_, index) => index + 1));
+    assert.deepEqual(ids, Array.from({ length: 99 }, (_, index) => index + 1));
 
     const ranges = idsByTrack(entries);
-    assert.deepEqual(ranges.algorithms, Array.from({ length: 20 }, (_, i) => i + 1));
-    assert.deepEqual(ranges.sql, Array.from({ length: 20 }, (_, i) => i + 21));
-    assert.deepEqual(ranges['system-design'], Array.from({ length: 12 }, (_, i) => i + 41));
+    assert.deepEqual(ranges.algorithms, [...Array.from({ length: 20 }, (_, i) => i + 1), ...Array.from({ length: 12 }, (_, i) => i + 68)]);
+    assert.deepEqual(ranges.sql, [...Array.from({ length: 20 }, (_, i) => i + 21), ...Array.from({ length: 12 }, (_, i) => i + 80)]);
+    assert.deepEqual(ranges['system-design'], [...Array.from({ length: 12 }, (_, i) => i + 41), ...Array.from({ length: 8 }, (_, i) => i + 92)]);
     assert.deepEqual(ranges['design-patterns'], Array.from({ length: 15 }, (_, i) => i + 53));
 
     for (const track of TRACKS) {
@@ -67,10 +67,10 @@ test('inserting a level between two published ones shifts no existing id', () =>
             assert.equal(match.problemId, beforeIds.get(`${entry.track}/${entry.slug}`), `id moved for ${entry.slug}`);
         }
         const inserted = after.find((entry) => entry.slug === '05-inserted-probe');
-        assert.equal(inserted.problemId, 68, 'an unstamped level must land above the stamped range');
+        assert.equal(inserted.problemId, 100, 'an unstamped level must land above the stamped range');
         assert.deepEqual(
             after.map((entry) => entry.problemId).sort((a, b) => a - b),
-            Array.from({ length: 68 }, (_, index) => index + 1),
+            Array.from({ length: 100 }, (_, index) => index + 1),
         );
     } finally {
         rmSync(dir, { recursive: true, force: true });
@@ -89,7 +89,7 @@ test('removing the stamps falls back to the original positional order', () => {
         const entries = loadCatalogManifests(join(dir, 'problems'));
         assert.deepEqual(
             entries.map((entry) => entry.problemId),
-            Array.from({ length: 67 }, (_, index) => index + 1),
+            Array.from({ length: 99 }, (_, index) => index + 1),
         );
     } finally {
         rmSync(dir, { recursive: true, force: true });

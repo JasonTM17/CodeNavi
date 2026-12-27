@@ -2,7 +2,8 @@
   "contractVersion": 1,
   "title": "Hàng đợi có truy vấn nhỏ nhất",
   "statement": {
-    "vi": "Hỗ trợ push(value), pop() lấy phần tử đầu và minimum() xem giá trị nhỏ nhất mà không xóa. Khi rỗng, pop và minimum trả null. Giữ các giá trị trùng.\n\n**Giới hạn:** ≤ 2000 thao tác; value int32.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format."
+    "vi": "Hỗ trợ push(value), pop() lấy phần tử đầu và minimum() xem giá trị nhỏ nhất mà không xóa. Khi rỗng, pop và minimum trả null. Giữ các giá trị trùng.\n\n**Giới hạn:** ≤ 2000 thao tác; value int32.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format.",
+    "en": "Support push(value), pop() removing and returning the front element, and minimum() returning the current minimum without removing it. When empty, pop and minimum return null. Preserve duplicates.\n\n**Constraints:** ≤ 2000 operations; int32 values.\n\n## Protocol\nUse the language-specific signature and starter code. int64 values are encoded in JSON as {\"$int64\":\"decimal\"}; use BigInt in JavaScript. Linked lists use ListNode.val/next; binary trees use TreeNode.val/left/right. Samples are shown in wire format."
   },
   "mode": "class_sequence",
   "runtimes": [
@@ -223,7 +224,8 @@
     ]
   },
   "editorial": {
-    "vi": "Dùng queue thường và deque đơn điệu. Khi thêm, chỉ loại giá trị lớn hơn, giữ bản sao của giá trị bằng nhau. Mỗi phần tử vào/ra tối đa một lần. Mutant trả phần tử đầu thay vì minimum bị loại."
+    "vi": "Dùng queue thường và deque đơn điệu. Khi thêm, chỉ loại giá trị lớn hơn, giữ bản sao của giá trị bằng nhau. Mỗi phần tử vào/ra tối đa một lần. Mutant trả phần tử đầu thay vì minimum bị loại.",
+    "en": "Pair a standard queue with a monotonic deque. On push, pop only strictly larger values so duplicate minimums stay tracked. Amortized O(1) per operation."
   },
   "provenance": {
     "author": "CodeNavi project",

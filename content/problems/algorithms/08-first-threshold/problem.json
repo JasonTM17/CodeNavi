@@ -2,7 +2,8 @@
   "contractVersion": 1,
   "title": "Tìm ngưỡng đầu tiên",
   "statement": {
-    "vi": "Trong dãy int64 không giảm, tìm chỉ số nhỏ nhất có giá trị ≥ target. Nếu không có, trả −1.\n\n**Giới hạn:** 0 ≤ n ≤ 10000; toàn bộ miền int64. JavaScript phải giữ BigInt, không chuyển sang Number.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format."
+    "vi": "Trong dãy int64 không giảm, tìm chỉ số nhỏ nhất có giá trị ≥ target. Nếu không có, trả −1.\n\n**Giới hạn:** 0 ≤ n ≤ 10000; toàn bộ miền int64. JavaScript phải giữ BigInt, không chuyển sang Number.\n\n## Giao thức\nDùng signature và starter code theo ngôn ngữ. int64 được truyền qua JSON dạng {\"$int64\":\"số thập phân\"}; trong JavaScript dùng BigInt. Danh sách liên kết dùng ListNode.val/next; cây dùng TreeNode.val/left/right. Dữ liệu mẫu hiển thị theo wire format.",
+    "en": "In a non-decreasing int64 array, find the smallest index with value ≥ target. Return −1 if none exists.\n\n**Constraints:** 0 ≤ n ≤ 10000; full int64 range. In JavaScript keep BigInt—do not coerce to Number.\n\n## Protocol\nUse the language-specific signature and starter code. int64 values are encoded in JSON as {\"$int64\":\"decimal\"}; use BigInt in JavaScript. Linked lists use ListNode.val/next; binary trees use TreeNode.val/left/right. Samples are shown in wire format."
   },
   "mode": "function",
   "runtimes": [
@@ -190,7 +191,8 @@
     ]
   },
   "editorial": {
-    "vi": "Tìm kiếm nhị phân trên khoảng nửa mở [l,r). Dùng so sánh trực tiếp, không trừ hai int64 vì có thể tràn. O(log n)."
+    "vi": "Tìm kiếm nhị phân trên khoảng nửa mở [l,r). Dùng so sánh trực tiếp, không trừ hai int64 vì có thể tràn. O(log n).",
+    "en": "Binary search on the half-open interval [l, r). Compare directly instead of subtracting int64 values to avoid overflow. Time O(log n)."
   },
   "provenance": {
     "author": "CodeNavi project",
