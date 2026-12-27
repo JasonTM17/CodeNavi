@@ -146,7 +146,65 @@ try {
         await page.goto(`${info.origin}/codenavi/game/level/${sysId}`);
         await page.locator('.cn-game-level').waitFor();
         await page.locator('.cn-sd-workbench').waitFor();
-        assert.ok(await page.locator('.cn-game-quota-line').count(), `${label}: the daily budget line must be visible`);
+        assert.ok(await page.locator('.cn-game-quota-line').count(), `${label}: the daily budget line must exist in the DOM`);
+
+        if (label === '390x844') {
+            // Phone studio: one-screen locked shell, palette + inspector sheets.
+            const phoneShell = await page.evaluate(() => {
+                const doc = document.documentElement;
+                const overlayOpen = (id) => {
+                    const overlay = document.getElementById(id)?.closest('.cn-phone-sheet-overlay');
+                    return overlay ? !overlay.hidden : false;
+                };
+                return {
+                    scrollHeight: doc.scrollHeight,
+                    innerHeight: window.innerHeight,
+                    overflow: doc.scrollWidth - doc.clientWidth,
+                    stageHeight: document.querySelector('.cn-sd-stage').getBoundingClientRect().height,
+                    paletteOpen: overlayOpen('cn-sd-phone-palette'),
+                    inspectorOpen: overlayOpen('cn-sd-phone-inspector'),
+                };
+            });
+            assert.ok(phoneShell.scrollHeight <= phoneShell.innerHeight + 1, `${label}: phone studio must fit one screen (${phoneShell.scrollHeight} > ${phoneShell.innerHeight})`);
+            assert.ok(phoneShell.overflow <= 1, `${label}: phone studio must not overflow horizontally (${phoneShell.overflow}px)`);
+            assert.ok(phoneShell.stageHeight >= 500, `${label}: phone canvas must fill the board (${phoneShell.stageHeight}px)`);
+            assert.equal(phoneShell.paletteOpen, false, `${label}: palette sheet starts closed`);
+            assert.equal(phoneShell.inspectorOpen, false, `${label}: inspector sheet starts closed`);
+            // The quota line lives in the goals body on phone: expand to reveal it.
+            assert.equal(await page.locator('.cn-game-quota-line').isVisible(), false, `${label}: quota hides with the collapsed goals body`);
+            await page.locator('.cn-game-brief-toggle').click();
+            await page.locator('.cn-game-quota-line').waitFor({ state: 'visible' });
+            assert.match((await page.locator('.cn-game-quota-line').textContent()) || '', /\d+\/\d+/, `${label}: expanded goals show the quota counter`);
+            await page.locator('.cn-game-brief-toggle').click();
+            await page.locator('.cn-game-brief-body-wrap').waitFor({ state: 'hidden' });
+            await page.locator('[data-action="game-open-palette"]').click();
+            const phonePaletteDialog = page.locator('#cn-sd-phone-palette');
+            await phonePaletteDialog.waitFor();
+            assert.equal(await phonePaletteDialog.getAttribute('aria-modal'), 'true');
+            assert.ok(
+                (await phonePaletteDialog.locator('.cn-sd-palette .cn-sd-comp-btn[data-component]').count()) > 0,
+                `${label}: phone palette sheet hosts the existing palette`,
+            );
+            await phonePaletteDialog.locator('.cn-phone-sheet-close').click();
+            await phonePaletteDialog.waitFor({ state: 'hidden' });
+            assert.equal(await page.locator('[data-action="game-open-palette"]').getAttribute('aria-expanded'), 'false');
+            const selectedStrip = page.locator('.cn-sd-phone-selected');
+            await selectedStrip.waitFor();
+            await selectedStrip.click();
+            const phoneInspectorDialog = page.locator('#cn-sd-phone-inspector');
+            await phoneInspectorDialog.waitFor();
+            assert.equal(await phoneInspectorDialog.getAttribute('aria-modal'), 'true');
+            assert.equal(await phoneInspectorDialog.locator('.cn-sd-inspector').count(), 1, `${label}: inspector sheet hosts the existing inspector`);
+            await page.keyboard.press('Escape');
+            await phoneInspectorDialog.waitFor({ state: 'hidden' });
+        }
+
+        if (label !== '390x844') {
+            // Desktop: an expanded hint panel must not hide the fresh result dock.
+            const hintButton = page.locator('.cn-game-hint').first();
+            await hintButton.click();
+            await page.locator('.cn-game-hint-content').first().waitFor({ state: 'visible' });
+        }
 
         // Keyboard-only: focus the board's run control and activate it without any pointer use.
         const runButton = page.locator('[data-action="game-submit"]');
@@ -172,6 +230,18 @@ try {
         }
         const live = await page.locator('.cn-game-status[role="status"]').count();
         assert.equal(live, 1, `${label}: the verdict needs a polite live region`);
+        if (label !== '390x844') {
+            assert.equal(await page.locator('.cn-game-result-dock').isVisible(), true, `${label}: result dock appears after Run`);
+            assert.equal(await page.locator('.cn-game-hint-content:visible').count(), 0, `${label}: open hint panels collapse so the result dock is unobstructed`);
+        }
+
+        if (label === '390x844') {
+            // Phone hints live in a modal bottom sheet opened from the action bar.
+            await page.locator('[data-action="game-open-hints"]').click();
+            await page.locator('#cn-game-phone-hints').waitFor();
+            assert.equal(await page.locator('#cn-game-phone-hints .cn-game-hints').count(), 1, `${label}: hints sheet hosts the existing hint panel`);
+            assert.equal(await page.locator('.cn-game-level-head').evaluate((node) => Boolean(node.inert)), true, `${label}: hint sheet inerts the page header`);
+        }
 
         assert.equal(await page.locator('.cn-game-hint-cost').count(), 3, `${label}: every hint tier shows its star cost`);
         assert.equal(await page.locator('.cn-game-hint-cost.is-cost').count(), 1, `${label}: only the solution tier carries a star cap`);
@@ -192,6 +262,13 @@ try {
         assert.ok(afterNext >= afterClick, `${label}: next-tier action opens the following hint`);
         const quota = await page.locator('.cn-game-quota-line').textContent();
         assert.match(quota || '', /\d+\/\d+/, `${label}: the quota counter must update`);
+        if (label === '390x844') {
+            assert.match(await page.locator('[data-action="game-open-hints"]').getAttribute('aria-label'), /\([12]\/3\)/, `${label}: hint badge count is exposed on the trigger label`);
+            await page.locator('#cn-game-phone-hints .cn-phone-sheet-close').click();
+            await page.locator('#cn-game-phone-hints').waitFor({ state: 'hidden' });
+            assert.equal(await page.locator('.cn-game-hints').count(), 1, `${label}: hint panel returns to its single home node`);
+            assert.equal(await page.locator('[data-action="game-open-hints"]').getAttribute('aria-expanded'), 'false');
+        }
 
         const levelOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         assert.ok(levelOverflow <= 1, `${label}: level view must not overflow horizontally (${levelOverflow}px)`);

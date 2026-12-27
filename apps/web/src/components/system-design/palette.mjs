@@ -28,9 +28,11 @@ function renderPaletteItem(comp, allowed, t, addNode, gameLayout = false) {
     const copyChildren = gameLayout
         ? [
               el('span', { class: 'cn-sd-comp-name', text: name }),
-              el('span', { class: 'cn-sd-comp-price', text: priceText }),
-              cap ? el('small', { class: 'cn-sd-comp-spec', text: cap }) : null,
-          ].filter(Boolean)
+              el('span', { class: 'cn-sd-comp-meta' }, [
+                  el('span', { class: 'cn-sd-comp-price', text: priceText }),
+                  cap ? el('span', { class: 'cn-sd-comp-spec', text: ` · ${cap}` }) : null,
+              ].filter(Boolean)),
+          ]
         : [
               el('span', { class: 'cn-sd-comp-name', text: name }),
               el('small', { class: 'cn-sd-comp-spec', text: specText }),
@@ -77,7 +79,7 @@ export function createSysDesignPalette({ t, allowedSet, addNode, gameLayout = fa
     });
 
     const header = el('div', { class: 'cn-sd-palette-head' }, [
-        el('strong', { text: t(gameLayout ? 'Components' : 'Linh kiện', 'Components') }),
+        el('strong', { text: t('Linh kiện', 'Components') }),
         el('span', { class: 'cn-sd-palette-hint', text: t('Kéo thả / nhấp', 'Drag or click') }),
     ]);
 

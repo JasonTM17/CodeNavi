@@ -5,6 +5,12 @@
    --game-card-edge is the resting edge of level cards and worlds: invisible on
    Soft (surface tint carries the shape), a drawn line on Sketch. */
 
+:root {
+    /* Runtime-measured phone game shell offset; JS stamps the live .cn-topbar
+       height on the level section. 147px matches the phone site topbar. */
+    --cn-game-top-offset: 147px;
+}
+
 .cn-app {
     --track: var(--accent);
     --font-display: var(--font-heading);
@@ -20,7 +26,7 @@
 html[data-skin='sketch'] .cn-app,
 .cn-app[data-skin='sketch'] {
     --track: var(--accent);
-    --font-display: "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
+    --font-display: "Patrick Hand", "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
     --control-radius: 3px;
     --game-card-radius: 3px;
     --game-border-style: dashed;
@@ -28,4 +34,29 @@ html[data-skin='sketch'] .cn-app,
     --node-radius: 2px;
     --node-border-width: 2px;
     --node-border-style: dashed;
+}
+
+/* Sketch island silhouette: wobble radius, pen rim and a softer hand-drawn ring. */
+html[data-skin='sketch'] .cn-app,
+.cn-app[data-skin='sketch'] {
+    --game-island-radius: 16px 22px 14px 20px / 20px 14px 22px 16px;
+    --game-island-outline: var(--game-line-strong);
+    --game-island-shadow: 0 0 0 1.5px var(--game-line-strong), 0 1px 2px rgb(0 0 0 / 0.10);
+}
+
+/* Sketch paper-blue primary action (reference sketch skin): light and dark themes. */
+html[data-skin='sketch'] .cn-app:not([data-theme='dark']),
+.cn-app[data-skin='sketch']:not([data-theme='dark']) {
+    --game-action: #a5d8ff;
+    --game-action-hover: #74c0fc;
+    --game-on-action: #1e1e1e;
+    --game-focus-ring: #1864ab;
+}
+
+html[data-skin='sketch'] .cn-app[data-theme='dark'],
+.cn-app[data-skin='sketch'][data-theme='dark'] {
+    --game-action: #74c0fc;
+    --game-action-hover: #a5d8ff;
+    --game-on-action: #10171f;
+    --game-focus-ring: #8cc8ff;
 }

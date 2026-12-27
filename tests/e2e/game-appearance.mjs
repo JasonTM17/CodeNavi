@@ -213,7 +213,7 @@ try {
     assert.equal(await solution.getAttribute('aria-pressed'), 'true');
     report.checks.push('hint warning precedes confirmation and opened state follows server response');
 
-    // Phone layout: no overflow, 44px targets, horizontal palette and bottom-sheet inspector.
+    // Phone layout: locked one-screen studio shell, bottom sheets, 44px targets.
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`${info.origin}/codenavi/game`);
     await page.locator('.cn-game-map').waitFor();
@@ -232,29 +232,248 @@ try {
     });
     assert.equal(mobileLevelSkin.radius, '3px');
     assert.equal(mobileLevelSkin.borderStyle, 'dashed');
-    for (const selector of ['[data-action="game-run"]', '[data-action="game-submit"]', '.cn-game-back', '.cn-game-hint']) {
+    const shell = await page.evaluate(() => {
+        const doc = document.documentElement;
+        const stage = document.querySelector('.cn-sd-stage').getBoundingClientRect();
+        const section = document.querySelector('.cn-game-level-studio').getBoundingClientRect();
+        const sheetOpen = (id) => {
+            const overlay = document.getElementById(id)?.closest('.cn-phone-sheet-overlay');
+            return Boolean(overlay && !overlay.hidden);
+        };
+        return {
+            overflow: doc.scrollWidth - doc.clientWidth,
+            scrollHeight: doc.scrollHeight,
+            innerHeight: window.innerHeight,
+            stageHeight: stage.height,
+            sectionBottom: section.bottom,
+            paletteSheetOpen: sheetOpen('cn-sd-phone-palette'),
+            inspectorSheetOpen: sheetOpen('cn-sd-phone-inspector'),
+            hintsSheetOpen: sheetOpen('cn-game-phone-hints'),
+            paletteVisible: document.querySelector('.cn-sd-palette')?.checkVisibility?.() !== false,
+            inspectorVisible: document.querySelector('.cn-sd-inspector')?.checkVisibility?.() !== false,
+            hintsVisible: document.querySelector('.cn-game-hints')?.checkVisibility?.() !== false,
+        };
+    });
+    assert.ok(shell.overflow <= 1, `390px shell must not overflow horizontally (${shell.overflow}px)`);
+    assert.ok(shell.scrollHeight <= shell.innerHeight + 1, `phone studio must fit one screen (${shell.scrollHeight} > ${shell.innerHeight})`);
+    assert.ok(shell.sectionBottom <= shell.innerHeight + 1, 'level section must end inside the viewport');
+    assert.ok(shell.stageHeight >= 500, `phone canvas stage must fill the board (${shell.stageHeight}px)`);
+    assert.equal(shell.paletteSheetOpen, false);
+    assert.equal(shell.inspectorSheetOpen, false);
+    assert.equal(shell.hintsSheetOpen, false);
+    assert.equal(shell.paletteVisible, false, 'palette is closed by default on phone');
+    assert.equal(shell.inspectorVisible, false, 'inspector is closed by default on phone');
+    assert.equal(shell.hintsVisible, false, 'hints stay in their sheet on phone');
+    for (const selector of [
+        '[data-action="game-run"]',
+        '[data-action="game-submit"]',
+        '.cn-game-back',
+        '[data-action="game-open-palette"]',
+        '[data-action="game-open-hints"]',
+        '.cn-sd-phone-selected',
+    ]) {
         const box = await page.locator(selector).first().boundingBox();
         assert.ok(box && box.width >= 44 && box.height >= 44, `${selector} must be at least 44x44: ${JSON.stringify(box)}`);
     }
-    const geometry = await page.evaluate(() => {
-        const stage = document.querySelector('.cn-sd-stage').getBoundingClientRect();
-        const inspector = document.querySelector('.cn-sd-inspector').getBoundingClientRect();
-        const palette = document.querySelector('.cn-sd-palette-items');
+
+    // Palette sheet opens from Add, hosts the existing palette DOM, hides locked rows, closes.
+    await page.locator('[data-action="game-open-palette"]').click();
+    const paletteDialog = page.locator('#cn-sd-phone-palette');
+    await paletteDialog.waitFor();
+    assert.equal(await paletteDialog.getAttribute('role'), 'dialog');
+    assert.equal(await paletteDialog.getAttribute('aria-modal'), 'true');
+    const paletteSheet = await page.evaluate(() => {
+        const dialog = document.getElementById('cn-sd-phone-palette');
+        const box = dialog.getBoundingClientRect();
+        const add = document.querySelector('[data-action="game-open-palette"]');
+        const locked = dialog.querySelector('.cn-sd-palette-locked');
+        const close = dialog.querySelector('.cn-phone-sheet-close').getBoundingClientRect();
         return {
+            width: box.width,
+            bottom: box.bottom,
             overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-            inspectorBelowStage: inspector.top >= stage.bottom - 2,
-            inspectorWidth: inspector.width,
-            paletteWrap: getComputedStyle(palette).flexWrap,
-            paletteScrollable: palette.scrollWidth >= palette.clientWidth,
+            paletteInside: Boolean(dialog.querySelector('.cn-sd-palette .cn-sd-comp-btn[data-component]')),
+            lockedHidden: !locked || locked.checkVisibility?.() === false,
+            expanded: add.getAttribute('aria-expanded'),
+            closeWidth: close.width,
+            closeHeight: close.height,
+            searchFont: parseFloat(getComputedStyle(dialog.querySelector('.cn-sd-palette-search')).fontSize),
+            columns: getComputedStyle(dialog.querySelector('.cn-sd-palette-items')).flexDirection,
         };
     });
-    assert.ok(geometry.overflow <= 1);
-    assert.equal(geometry.inspectorBelowStage, true);
-    assert.ok(geometry.inspectorWidth <= 390);
-    assert.equal(geometry.paletteWrap, 'nowrap');
-    assert.equal(geometry.paletteScrollable, true);
-    await page.screenshot({ path: resolve(artifacts, 'game-appearance-390.png'), fullPage: true });
-    report.checks.push('390px layout has no overflow, 44px targets, scrolling palette and bottom-sheet inspector');
+    assert.ok(paletteSheet.width <= 390 && paletteSheet.bottom <= 844);
+    assert.ok(paletteSheet.overflow <= 1);
+    assert.equal(paletteSheet.paletteInside, true);
+    assert.equal(paletteSheet.lockedHidden, true);
+    assert.equal(paletteSheet.expanded, 'true');
+    assert.ok(paletteSheet.closeWidth >= 44 && paletteSheet.closeHeight >= 44);
+    assert.ok(paletteSheet.searchFont >= 16, 'palette search input must be >=16px to avoid iOS zoom');
+    assert.equal(paletteSheet.columns, 'column');
+    // Modal isolation: scroll lock + inert background + trapped focus while open.
+    const modalState = await page.evaluate(() => ({
+        bodyLocked: document.body.classList.contains('cn-modal-open'),
+        headerInert: Boolean(document.querySelector('.cn-game-level-head')?.inert),
+        barInert: Boolean(document.querySelector('.cn-game-phone-bar')?.inert),
+        dialogInert: Boolean(document.getElementById('cn-sd-phone-palette')?.inert),
+    }));
+    assert.equal(modalState.bodyLocked, true, 'open sheet must lock background scroll');
+    assert.equal(modalState.headerInert, true, 'open sheet must inert the page header');
+    assert.equal(modalState.barInert, true, 'open sheet must inert the phone action bar');
+    assert.equal(modalState.dialogInert, false, 'open sheet keeps its own dialog interactive');
+    for (let i = 0; i < 24; i += 1) await page.keyboard.press('Tab');
+    for (let i = 0; i < 24; i += 1) await page.keyboard.press('Shift+Tab');
+    assert.equal(
+        await page.evaluate(() => Boolean(document.activeElement?.closest('#cn-sd-phone-palette'))),
+        true,
+        'focus must stay trapped inside the palette sheet',
+    );
+    // Backdrop click closes and restores focus to the opener, clearing lock + inert.
+    await page.locator('.cn-phone-sheet-overlay:not([hidden]) .cn-phone-sheet-backdrop').click({ position: { x: 4, y: 4 } });
+    await paletteDialog.waitFor({ state: 'hidden' });
+    const afterSheet = await page.evaluate(() => ({
+        bodyLocked: document.body.classList.contains('cn-modal-open'),
+        headerInert: Boolean(document.querySelector('.cn-game-level-head')?.inert),
+        barInert: Boolean(document.querySelector('.cn-game-phone-bar')?.inert),
+        focusAdd: document.activeElement?.matches?.('[data-action="game-open-palette"]') === true,
+    }));
+    assert.equal(afterSheet.bodyLocked, false, 'closing a sheet must release the scroll lock');
+    assert.equal(afterSheet.headerInert, false, 'closing a sheet must restore inert background');
+    assert.equal(afterSheet.barInert, false, 'closing a sheet must restore the action bar');
+    assert.equal(afterSheet.focusAdd, true, 'closing a sheet must restore focus to its opener');
+    assert.equal(await page.locator('[data-action="game-open-palette"]').getAttribute('aria-expanded'), 'false');
+
+    // Selection strip opens the inspector sheet; Escape closes and restores focus.
+    const strip = page.locator('.cn-sd-phone-selected');
+    assert.equal(await strip.getAttribute('aria-haspopup'), 'dialog');
+    await strip.click();
+    const inspectorDialog = page.locator('#cn-sd-phone-inspector');
+    await inspectorDialog.waitFor();
+    assert.equal(await inspectorDialog.getAttribute('role'), 'dialog');
+    const inspectorSheet = await page.evaluate(() => {
+        const dialog = document.getElementById('cn-sd-phone-inspector');
+        const box = dialog.getBoundingClientRect();
+        const stepper = dialog.querySelector('.cn-sd-stepper .cn-button.small');
+        const toggle = dialog.querySelector('.cn-sd-toggle');
+        const action = [...dialog.querySelectorAll('.cn-button.small')].find((node) => node.checkVisibility());
+        return {
+            width: box.width,
+            inside: Boolean(dialog.querySelector('.cn-sd-inspector')),
+            stepper: stepper ? stepper.getBoundingClientRect().height : 0,
+            toggle: toggle ? toggle.getBoundingClientRect().height : 0,
+            action: action ? Math.min(action.getBoundingClientRect().width, action.getBoundingClientRect().height) : 0,
+        };
+    });
+    assert.ok(inspectorSheet.width <= 390);
+    assert.equal(inspectorSheet.inside, true);
+    assert.ok(inspectorSheet.stepper >= 44, `inspector stepper must be >=44px (${inspectorSheet.stepper})`);
+    assert.ok(inspectorSheet.toggle >= 44, `inspector toggle row must be >=44px (${inspectorSheet.toggle})`);
+    assert.ok(inspectorSheet.action >= 44, `inspector delete/duplicate actions must be >=44px (${inspectorSheet.action})`);
+    await page.keyboard.press('Escape');
+    await inspectorDialog.waitFor({ state: 'hidden' });
+    assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('cn-sd-phone-selected')), true);
+
+    // Hints open in their sheet; rows are 44px+ touch targets.
+    await page.locator('[data-action="game-open-hints"]').click();
+    const hintsDialog = page.locator('#cn-game-phone-hints');
+    await hintsDialog.waitFor();
+    assert.equal(await hintsDialog.locator('.cn-game-hints').count(), 1);
+    for (const tier of ['nudge', 'diagram', 'solution']) {
+        const box = await page.locator(`[data-testid="hint-tier-${tier}"]`).boundingBox();
+        assert.ok(box && box.height >= 44, `hint row ${tier} must be >=44px tall: ${JSON.stringify(box)}`);
+    }
+    await hintsDialog.locator('.cn-phone-sheet-close').click();
+    await hintsDialog.waitFor({ state: 'hidden' });
+    assert.equal(await page.locator('.cn-game-hints').count(), 1, 'hint panel returns to its single home node after closing');
+    assert.equal(await page.locator('[data-action="game-open-hints"]').getAttribute('aria-expanded'), 'false');
+
+    // Phone locale refresh relabels the action bar and sheets without duplicating nodes.
+    await page.selectOption('#cn-locale', 'en');
+    await page.waitForTimeout(100);
+    assert.equal((await page.locator('.cn-game-phone-bar [data-action="game-run"]').textContent()).trim(), 'Run');
+    assert.match(await page.locator('[data-action="game-open-hints"]').getAttribute('aria-label'), /Hints/);
+    assert.equal(await page.locator('[data-action="game-open-palette"]').getAttribute('aria-label'), 'Add component');
+    await page.selectOption('#cn-locale', 'vi');
+    await page.waitForTimeout(100);
+    await page.screenshot({ path: resolve(artifacts, 'game-appearance-390.png'), fullPage: false });
+    report.checks.push('390px studio locks to one screen with bottom sheets, 44px targets and closed-by-default panels');
+
+    // Breakpoint round-trip: phone -> desktop -> tablet -> phone keeps one copy
+    // of every control and moves quota/nav/actions to the right home slot.
+    const layoutSnapshot = () => page.evaluate(() => {
+        const visible = (selector) => {
+            const node = document.querySelector(selector);
+            return Boolean(node && node.checkVisibility?.() !== false);
+        };
+        const count = (selector) => document.querySelectorAll(selector).length;
+        return {
+            overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            modalLocked: document.body.classList.contains('cn-modal-open'),
+            phoneBarVisible: visible('.cn-game-phone-bar'),
+            runInPhoneBar: Boolean(document.querySelector('.cn-game-phone-bar [data-action="game-run"]')),
+            runInHeader: Boolean(document.querySelector('.cn-game-level-head [data-action="game-run"]')),
+            quotaInHud: Boolean(document.querySelector('.cn-game-hud-telemetry > .cn-game-quota-line')),
+            quotaInSubbar: Boolean(document.querySelector('.cn-game-subbar > .cn-game-quota-line')),
+            quotaInBrief: Boolean(document.querySelector('.cn-game-brief-body-wrap > .cn-game-quota-line')),
+            navInHeader: Boolean(document.querySelector('.cn-game-level-head .cn-game-level-nav')),
+            navInHeadRight: Boolean(document.querySelector('.cn-game-level-head-right .cn-game-level-nav')),
+            navInBrief: Boolean(document.querySelector('.cn-game-brief-body-wrap .cn-game-level-nav')),
+            paletteCount: count('.cn-sd-palette'),
+            inspectorCount: count('.cn-sd-inspector'),
+            hintsCount: count('.cn-game-hints'),
+            paletteOpen: !document.querySelector('#cn-sd-phone-palette')?.closest('.cn-phone-sheet-overlay')?.hidden,
+            paletteExpanded: document.querySelector('[data-action="game-open-palette"]')?.getAttribute('aria-expanded'),
+            briefExpanded: !document.querySelector('.cn-game-brief')?.classList.contains('is-collapsed'),
+        };
+    });
+    await page.locator('[data-action="game-open-palette"]').click();
+    await paletteDialog.waitFor();
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.waitForFunction(() => !document.body.classList.contains('cn-modal-open'));
+    const desktopAfterResize = await layoutSnapshot();
+    assert.equal(desktopAfterResize.phoneBarVisible, false, 'desktop hides the phone action bar after resize');
+    assert.equal(desktopAfterResize.runInHeader, true, 'desktop returns Run/Submit to the header');
+    assert.equal(desktopAfterResize.runInPhoneBar, false, 'no duplicate Run in the hidden phone bar');
+    assert.equal(desktopAfterResize.quotaInHud, true, 'desktop studio HUD owns the compact quota pill');
+    assert.equal(desktopAfterResize.navInHeadRight, true, 'desktop moves level nav beside the header actions');
+    assert.equal(desktopAfterResize.navInBrief, false, 'level nav leaves the goals card on desktop');
+    assert.equal(desktopAfterResize.briefExpanded, true, 'desktop expands the goals island');
+    assert.equal(desktopAfterResize.paletteOpen, false, 'resizing to desktop closes the phone sheet');
+    assert.equal(desktopAfterResize.paletteExpanded, 'false');
+    assert.equal(desktopAfterResize.paletteCount, 1);
+    assert.equal(desktopAfterResize.inspectorCount, 1);
+    assert.equal(desktopAfterResize.hintsCount, 1);
+    assert.ok(desktopAfterResize.overflow <= 1, `desktop after resize must not overflow (${desktopAfterResize.overflow}px)`);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1), true, 'desktop studio still fits one viewport after resize');
+
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.waitForFunction(() => !document.querySelector('.cn-game-level-head-right .cn-game-level-nav') || document.querySelector('.cn-game-subbar > .cn-game-quota-line'));
+    const tabletAfterResize = await layoutSnapshot();
+    assert.equal(tabletAfterResize.phoneBarVisible, false, 'tablet hides the phone action bar');
+    assert.equal(tabletAfterResize.runInHeader, true, 'tablet keeps Run/Submit in the header');
+    assert.equal(tabletAfterResize.quotaInSubbar, true, 'tablet keeps the quota line in the subbar (unchanged contract)');
+    assert.equal(tabletAfterResize.quotaInHud, false, 'tablet must not move quota into the telemetry slot');
+    assert.equal(tabletAfterResize.navInHeader, true, 'tablet keeps level nav in the title row');
+    assert.equal(tabletAfterResize.navInHeadRight, false);
+    assert.equal(tabletAfterResize.briefExpanded, false, 'tablet keeps the goals card collapsed');
+    assert.equal(tabletAfterResize.paletteCount, 1);
+    assert.equal(tabletAfterResize.inspectorCount, 1);
+    assert.equal(tabletAfterResize.hintsCount, 1);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForFunction(() => Boolean(document.querySelector('.cn-game-phone-bar [data-action="game-run"]')));
+    const phoneAfterResize = await layoutSnapshot();
+    assert.equal(phoneAfterResize.phoneBarVisible, true);
+    assert.equal(phoneAfterResize.runInPhoneBar, true, 'phone returns Run/Submit to the action bar');
+    assert.equal(phoneAfterResize.runInHeader, false);
+    assert.equal(phoneAfterResize.quotaInBrief, true, 'phone nests the quota line inside the goals body');
+    assert.equal(phoneAfterResize.navInBrief, true, 'phone nests level nav inside the goals body');
+    assert.equal(phoneAfterResize.briefExpanded, false, 'phone collapses the goals card by default');
+    assert.equal(phoneAfterResize.paletteCount, 1);
+    assert.equal(phoneAfterResize.inspectorCount, 1);
+    assert.equal(phoneAfterResize.hintsCount, 1);
+    assert.ok(phoneAfterResize.overflow <= 1, `phone after resize must not overflow (${phoneAfterResize.overflow}px)`);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1), true, 'phone studio still fits one screen after resize');
+    report.checks.push('breakpoint round-trip keeps single controls and moves quota/nav/actions correctly');
 
     assert.deepEqual(report.pageErrors, []);
     assert.deepEqual(report.httpErrors, []);

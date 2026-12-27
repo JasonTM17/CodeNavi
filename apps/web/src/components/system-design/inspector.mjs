@@ -27,6 +27,22 @@ const MULTI_AZ_TYPES = new Set([
     'llm_router',
 ]);
 
+/** Shorter, single-language captions for the verbose/mixed config help entries. */
+const CONCISE_HELP = Object.freeze({
+    retryPolicy: {
+        vi: 'Không thử lại; lùi theo mũ an toàn khi lỗi; thử ngay dễ khuếch đại lỗi.',
+        en: 'No retry; exponential backoff recovers safely; immediate retry amplifies errors.',
+    },
+    circuitBreaker: {
+        vi: 'Lỗi downstream trên 35% sẽ giảm khuếch đại retry về 1× để chặn bão retry.',
+        en: 'Downstream errors above 35% cap retry amplification at 1× to stop a retry storm.',
+    },
+    shardKeyQuality: {
+        vi: 'Cân bằng chia đều tải; khóa nóng dồn tải vào một shard.',
+        en: 'Balanced spreads load evenly; a hot key rams traffic into one shard.',
+    },
+});
+
 function wireSwatch(kind) {
     return svgEl('svg', {
         viewBox: '0 0 32 10',
@@ -218,7 +234,7 @@ export function createSysDesignInspector({
 
         const helpId = (key) => `cn-sd-help-${node.id}-${key}`.replace(/[^a-zA-Z0-9_-]/g, '-');
         const helpTextFor = (key) => {
-            const entry = CONFIG_HELP[key];
+            const entry = CONCISE_HELP[key] || CONFIG_HELP[key];
             return entry ? t(entry.vi, entry.en) : '';
         };
         const describedBy = (key) => (CONFIG_HELP[key] ? { 'aria-describedby': helpId(key) } : {});
@@ -321,12 +337,12 @@ export function createSysDesignInspector({
                 ].filter(Boolean)),
             ]),
             el('label', { class: 'cn-sd-field' }, [
-                el('span', { text: t('Cấp tài nguyên (Tier)', 'Instance Tier') }),
+                el('span', { text: t('Cấp tài nguyên', 'Instance tier') }),
                 tierSelect,
             ]),
             node.type !== 'client_ingress'
                 ? el('div', { class: 'cn-sd-field' }, [
-                      el('span', { text: t('Số bản sao (Replicas 1..32)', 'Replicas (1..32)') }),
+                      el('span', { text: t('Số bản sao (1–32)', 'Replicas (1–32)') }),
                       replicaControl,
                   ])
                 : null,
@@ -539,7 +555,7 @@ export function createSysDesignInspector({
         controls.push(
             el('div', { class: 'cn-sd-edge-list' }, [
                 el('div', { class: 'cn-sd-edge-list-head' }, [
-                    el('span', { class: 'cn-sd-palette-label', text: t('Kết nối (Edges)', 'Connected Edges') }),
+                    el('span', { class: 'cn-sd-palette-label', text: t('Kết nối', 'Connections') }),
                     el('button', {
                         type: 'button',
                         class: 'cn-button small',

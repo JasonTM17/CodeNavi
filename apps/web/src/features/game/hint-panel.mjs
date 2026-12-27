@@ -235,7 +235,7 @@ export function buildHintContent(problem, locale = getLocale()) {
  * Hint presentation adapter. It owns no progression authority: `onOpen` is the
  * only write path and the parent supplies the server-returned tiers.
  */
-export function createHintPanel({ initialTiers = [], engineStars = 0, onOpen, onError, hints = {}, storageKey } = {}) {
+export function createHintPanel({ initialTiers = [], engineStars = 0, onOpen, onError, onChange, hints = {}, storageKey } = {}) {
     const initialOpened = Array.isArray(initialTiers)
         ? initialTiers.filter((tier) => HINT_TIERS.includes(tier))
         : [];
@@ -306,7 +306,7 @@ export function createHintPanel({ initialTiers = [], engineStars = 0, onOpen, on
         'aria-valuenow': '0',
     }, [progressFill]);
     const progress = el('div', { class: 'cn-game-hints-progress' }, [progressCount, progressBar]);
-    const root = el('section', { class: 'cn-game-hints', 'aria-labelledby': titleId }, [
+    const root = el('section', { class: 'cn-game-hints', id: 'cn-game-hints', 'aria-labelledby': titleId }, [
         el('div', { class: 'cn-game-hints-head' }, [
             el('div', { class: 'cn-game-hints-heading' }, [titleNode, subtitleNode]),
             progress,
@@ -451,6 +451,7 @@ export function createHintPanel({ initialTiers = [], engineStars = 0, onOpen, on
             else expanded.add(tier);
             persistExpanded();
             paint();
+            onChange?.({ opened: [...opened], expanded: [...expanded] });
             if (fromNext) {
                 const region = regions.get(tier);
                 region?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
@@ -480,6 +481,7 @@ export function createHintPanel({ initialTiers = [], engineStars = 0, onOpen, on
             persistExpanded();
             warningTier = tier;
             warningError = '';
+            onChange?.({ opened: [...opened], expanded: [...expanded] });
         } catch (error) {
             if (disposed) return;
             warningError = tg('game.hint.openError');
@@ -565,6 +567,14 @@ export function createHintPanel({ initialTiers = [], engineStars = 0, onOpen, on
             paint();
         },
         getOpenedTiers: () => [...opened],
+        collapseAll() {
+            if (!expanded.size) return false;
+            expanded = new Set();
+            persistExpanded();
+            paint();
+            onChange?.({ opened: [...opened], expanded: [] });
+            return true;
+        },
         dispose() {
             disposed = true;
             for (const timer of copyTimers.values()) clearTimeout(timer);

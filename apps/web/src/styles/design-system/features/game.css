@@ -912,7 +912,7 @@
 }
 .cn-game-level-cta {
     flex: 0 0 auto;
-    color: var(--game-mint);
+    color: var(--game-mint-ink);
     font-size: 12px;
     font-weight: 700;
     white-space: nowrap;
@@ -996,14 +996,14 @@
     font-family: var(--game-font);
 }
 .cn-game .cn-button.primary {
-    background-color: var(--game-mint);
-    border-color: var(--game-mint);
-    color: var(--game-on-mint);
+    background-color: var(--game-action);
+    border-color: var(--game-action);
+    color: var(--game-on-action);
 }
 .cn-game .cn-button.primary:hover:not(:disabled) {
-    background-color: var(--game-mint-hover);
-    border-color: var(--game-mint-hover);
-    color: var(--game-on-mint);
+    background-color: var(--game-action-hover);
+    border-color: var(--game-action-hover);
+    color: var(--game-on-action);
 }
 .cn-game .cn-button:not(.primary) {
     background-color: var(--game-surface-2);
@@ -1047,6 +1047,9 @@
     align-items: center;
     gap: 10px;
     min-width: 0;
+}
+.cn-game-back-icon {
+    display: none;
 }
 .cn-game-back {
     display: inline-flex;
@@ -1197,9 +1200,9 @@
     position: absolute;
     inset: 0 auto 0 0;
     border-radius: inherit;
-    background: var(--game-mint);
+    background: var(--game-action);
 }
-.cn-sd-hud-budget-fill.gold { background: var(--game-mint); }
+.cn-sd-hud-budget-fill.gold { background: var(--game-action); }
 .cn-sd-hud-budget-fill.silver { background: var(--game-gold-bright); }
 .cn-sd-hud-budget-fill.bronze { background: var(--game-gold); }
 .cn-sd-hud-budget-fill.over { background: var(--game-coral-strong); }
@@ -1241,6 +1244,10 @@
     border-radius: var(--game-card-radius);
     font-size: 14px;
     font-weight: 600;
+}
+/* Phone-only studio chrome; responsive/game.css shows it at <=740px. */
+.cn-game-phone-bar {
+    display: none;
 }
 .cn-game-subbar {
     display: flex;
@@ -1955,16 +1962,33 @@
     font-weight: 600;
     line-height: 1.25;
 }
+.cn-game-board .cn-sd-comp-meta {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0;
+    min-width: 0;
+    line-height: 1.25;
+}
 .cn-game-board .cn-sd-comp-price {
-    color: var(--game-mint);
+    color: var(--game-mint-ink);
     font-size: 12px;
     font-weight: 600;
     line-height: 1.25;
+}
+.cn-game-board .cn-sd-comp-meta .cn-sd-comp-price {
+    font-size: 11px;
+    line-height: 1.3;
 }
 .cn-game-board .cn-sd-comp-spec {
     color: var(--game-muted);
     font-size: 11.5px;
     font-weight: 400;
+    line-height: 1.3;
+}
+.cn-game-board .cn-sd-comp-meta .cn-sd-comp-spec {
+    font-size: 11px;
+    font-weight: 500;
     line-height: 1.3;
 }
 .cn-game-board .cn-sd-palette-locked summary {

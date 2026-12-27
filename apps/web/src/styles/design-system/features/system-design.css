@@ -2099,6 +2099,10 @@
     background: transparent;
     box-shadow: none;
 }
+/* Phone-only selected-node strip; responsive/game.css shows it at <=740px. */
+.cn-sd-phone-selected {
+    display: none;
+}
 .cn-sd-workbench.is-game-layout .cn-sd-studio-grid {
     grid-template-columns: 244px minmax(0, 1fr) 276px;
     gap: var(--space-3);

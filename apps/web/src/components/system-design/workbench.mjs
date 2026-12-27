@@ -5,6 +5,7 @@ import {
     computeTopologyCost,
     edgeKeyOf,
     nextNonOverlappingPos,
+    nodeMonthlyCost,
     normalizeTopology,
     suggestEdgeKind,
     validateEdgeOperation,
@@ -18,6 +19,8 @@ import { createSysDesignResults } from './verdict.mjs';
 import { createSysDesignCanvas } from './canvas.mjs';
 import { createSysDesignInspector } from './inspector.mjs';
 import { createSysDesignPalette } from './palette.mjs';
+import { createPhoneSheet } from './phone-sheet.mjs';
+import { icon } from '../../core/ui/icons.mjs';
 import {
     CANVAS_W,
     CANVAS_H,
@@ -56,9 +59,15 @@ export function createSysDesignWorkbench({
     onResetStarter,
     onRun,
     onSubmit,
+    onPhonePanelChange = null,
     storageKey,
 }) {
     const isGameLayout = layoutMode === 'game';
+    const phoneQuery =
+        typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+            ? window.matchMedia('(max-width: 740px)')
+            : null;
+    const isPhoneLayout = () => Boolean(isGameLayout && phoneQuery && phoneQuery.matches);
     const spec = problem.systemDesign || {};
     const sla = spec.sla || {};
     const hardBudget = Number(sla.hardBudgetUsd ?? sla.maxMonthlyCostUsd ?? 1000);
@@ -94,6 +103,13 @@ export function createSysDesignWorkbench({
     const undoStack = [];
     const redoStack = [];
     let feedbackTimer = null;
+    let phonePanel = null;
+    let paletteSheet = null;
+    let inspectorSheet = null;
+    let phoneSheets = null;
+    let phoneSelectedBtn = null;
+    let phoneSelectedName = null;
+    let phoneSelectedMeta = null;
 
     function snapshotState() {
         return {
@@ -653,7 +669,7 @@ export function createSysDesignWorkbench({
                 }),
             ]),
             el('ol', { class: 'cn-sd-guide-steps' }, [
-                el('li', { text: isGameLayout ? t('Kéo hoặc nhấp linh kiện trong bảng Components để đặt lên sơ đồ.', 'Drag or click a component in the Components panel to add it.') : t('Kéo hoặc nhấp linh kiện bên trái để đặt lên sơ đồ.', 'Drag or click components on the left to add them.') }),
+                el('li', { text: isGameLayout ? t('Kéo hoặc nhấp linh kiện trong bảng để đặt lên sơ đồ.', 'Drag or click a component in the Components panel to add it.') : t('Kéo hoặc nhấp linh kiện bên trái để đặt lên sơ đồ.', 'Drag or click components on the left to add them.') }),
                 el('li', { text: t('Kéo từ chấm phải sang nút đích (hoặc bật Nối dây) để nối luồng.', 'Drag from the right port to a target node (or use Wire tool) to connect.') }),
                 el('li', { text: t('Bấm Chạy để xem lưu lượng chạy và tìm nút sập đầu tiên.', 'Click Run to watch traffic flow and spot the first-failing node.') }),
                 el('li', { text: t('Nâng tier, thêm cache/queue/replica trong ngân sách để đạt ★★★.', 'Scale tiers, add cache/queue/replicas within budget for ★★★.') }),
@@ -728,6 +744,92 @@ export function createSysDesignWorkbench({
 
     function renderInspector() {
         inspectorView.render();
+        syncPhoneSelected();
+    }
+
+    function syncPhoneTriggers() {
+        if (phoneSelectedBtn) {
+            phoneSelectedBtn.setAttribute('aria-expanded', String(phonePanel === 'inspector'));
+        }
+        onPhonePanelChange?.(phonePanel);
+    }
+
+    function syncPhoneSelected() {
+        if (!isGameLayout || !phoneSelectedBtn) return;
+        let name = '';
+        let meta = '';
+        if (selectedEdgeKey) {
+            const edge = topology.edges.find((e) => edgeKeyOf(e) === selectedEdgeKey);
+            if (edge) {
+                name = `${edge.from} → ${edge.to}`;
+                meta = t('Đường dây', 'Wire');
+            }
+        } else if (selectedNodeId) {
+            const node = topology.nodes.find((n) => n.id === selectedNodeId);
+            if (node) {
+                const def = CATALOG_BY_TYPE[node.type];
+                name = def ? t(def.viTitle, def.title) : node.id;
+                const cost = nodeMonthlyCost(node);
+                meta = cost > 0 ? `$${cost}/${t('tháng', 'mo')}` : t('Miễn phí', 'Free');
+            }
+        }
+        if (!name) {
+            phoneSelectedBtn.hidden = true;
+            return;
+        }
+        phoneSelectedName.textContent = name;
+        phoneSelectedMeta.textContent = meta;
+        phoneSelectedBtn.setAttribute('aria-label', `${name} — ${meta}, ${t('mở cấu hình', 'open settings')}`);
+        phoneSelectedBtn.hidden = false;
+    }
+
+    function openPhonePanel(panel, { opener = null } = {}) {
+        if (!isGameLayout || !isPhoneLayout()) return false;
+        if (panel !== 'palette' && panel !== 'inspector') return false;
+        if (phonePanel === panel) return true;
+        if (phonePanel === 'palette') paletteSheet.close({ restoreFocus: false });
+        if (phonePanel === 'inspector') inspectorSheet.close({ restoreFocus: false });
+        if (panel === 'palette') {
+            phonePanel = 'palette';
+            paletteSheet.body.replaceChildren(paletteSection);
+            paletteSheet.body.scrollTop = 0;
+            syncPhoneTriggers();
+            paletteSheet.open({
+                opener: opener || paletteSection.querySelector('.cn-sd-palette-search') || null,
+                focus: paletteSection.querySelector('.cn-sd-palette-search'),
+            });
+        } else {
+            phonePanel = 'inspector';
+            inspectorSheet.body.replaceChildren(inspector);
+            inspectorSheet.body.scrollTop = 0;
+            syncPhoneTriggers();
+            inspectorSheet.open({ opener: opener || phoneSelectedBtn, focus: inspectorSheet.dialog });
+        }
+        return true;
+    }
+
+    function closePhonePanel(options = {}) {
+        if (!isGameLayout || !phonePanel) return false;
+        if (phonePanel === 'palette') paletteSheet.close(options);
+        else if (phonePanel === 'inspector') inspectorSheet.close(options);
+        return true;
+    }
+
+    function onPhoneQueryChange() {
+        if (!isGameLayout) return;
+        if (!isPhoneLayout()) closePhonePanel({ restoreFocus: false });
+        syncPhoneSelected();
+        syncPhoneTriggers();
+    }
+    let unsubscribePhoneQuery = () => {};
+    if (phoneQuery) {
+        if (typeof phoneQuery.addEventListener === 'function') {
+            phoneQuery.addEventListener('change', onPhoneQueryChange);
+            unsubscribePhoneQuery = () => phoneQuery.removeEventListener('change', onPhoneQueryChange);
+        } else if (typeof phoneQuery.addListener === 'function') {
+            phoneQuery.addListener(onPhoneQueryChange);
+            unsubscribePhoneQuery = () => phoneQuery.removeListener(onPhoneQueryChange);
+        }
     }
 
     const waveStrip = el('div', {
@@ -784,6 +886,55 @@ export function createSysDesignWorkbench({
         ? el('div', { class: 'cn-sd-right-rail' }, [paletteSection, inspector])
         : null;
 
+    if (isGameLayout) {
+        paletteSheet = createPhoneSheet({
+            id: 'cn-sd-phone-palette',
+            title: t('Linh kiện', 'Components'),
+            closeLabel: t('Đóng bảng', 'Close panel'),
+            onClose: () => {
+                if (paletteSection.parentElement === paletteSheet.body) paletteSheet.body.replaceChildren();
+                if (rightRail && paletteSection.parentElement !== rightRail) {
+                    rightRail.insertBefore(paletteSection, rightRail.firstChild);
+                }
+                if (phonePanel === 'palette') {
+                    phonePanel = null;
+                    syncPhoneTriggers();
+                }
+            },
+        });
+        inspectorSheet = createPhoneSheet({
+            id: 'cn-sd-phone-inspector',
+            title: t('Cấu hình', 'Inspector'),
+            closeLabel: t('Đóng bảng', 'Close panel'),
+            onClose: () => {
+                if (inspector.parentElement === inspectorSheet.body) inspectorSheet.body.replaceChildren();
+                if (rightRail && inspector.parentElement !== rightRail) rightRail.append(inspector);
+                if (phonePanel === 'inspector') {
+                    phonePanel = null;
+                    syncPhoneTriggers();
+                }
+            },
+        });
+        phoneSheets = el('div', { class: 'cn-sd-phone-sheets' }, [paletteSheet.root, inspectorSheet.root]);
+        phoneSelectedName = el('span', { class: 'cn-sd-phone-selected-name' });
+        phoneSelectedMeta = el('span', { class: 'cn-sd-phone-selected-meta' });
+        phoneSelectedBtn = el('button', {
+            type: 'button',
+            class: 'cn-sd-phone-selected',
+            hidden: true,
+            'aria-haspopup': 'dialog',
+            'aria-controls': 'cn-sd-phone-inspector',
+            'aria-expanded': 'false',
+            onclick: () => openPhonePanel('inspector', { opener: phoneSelectedBtn }),
+        }, [
+            phoneSelectedName,
+            phoneSelectedMeta,
+            el('span', { class: 'cn-sd-phone-selected-chevron', 'aria-hidden': 'true' }, [
+                icon('chevronRight', { size: 18 }),
+            ]),
+        ]);
+    }
+
     const canvasAndInspector = el('div', { class: 'cn-sd-studio-grid' }, [
         leftRail,
         el('div', { class: 'cn-sd-canvas-col' }, [
@@ -797,6 +948,7 @@ export function createSysDesignWorkbench({
             isGameLayout ? resultSlot : null,
             jsonWrap,
             kbdHint,
+            isGameLayout ? phoneSelectedBtn : null,
         ].filter(Boolean)),
         isGameLayout ? rightRail : inspector,
     ]);
@@ -1119,6 +1271,9 @@ export function createSysDesignWorkbench({
         persistLayout();
         emitChange();
         renderAll();
+        if (isPhoneLayout() && phonePanel === 'palette') {
+            closePhonePanel();
+        }
     }
 
     function duplicateNode(nodeId) {
@@ -1368,6 +1523,13 @@ export function createSysDesignWorkbench({
     /** Relabel localized chrome in place without resetting topology/layout/draft. */
     function refresh() {
         if (disposed) return;
+        // Restore palette/inspector to the right rail before the palette node is
+        // rebuilt, so an open phone sheet never holds detached/stale DOM.
+        closePhonePanel({ restoreFocus: false });
+        paletteSheet?.setTitle(t('Linh kiện', 'Components'));
+        paletteSheet?.setCloseLabel(t('Đóng bảng', 'Close panel'));
+        inspectorSheet?.setTitle(t('Cấu hình', 'Inspector'));
+        inspectorSheet?.setCloseLabel(t('Đóng bảng', 'Close panel'));
         budgetTitle.textContent = t('Ngân sách hạ tầng hàng tháng', 'Monthly Budget Meter');
         budgetBar.setAttribute('aria-label', t('Ngân sách hàng tháng', 'Monthly budget'));
         goldMarker.title = t(`Vàng ★★★ ≤ $${goldBudget}`, `Gold ★★★ ≤ $${goldBudget}`);
@@ -1420,6 +1582,7 @@ export function createSysDesignWorkbench({
         renderRagPanel();
         renderCanvas();
         renderInspector();
+        syncPhoneTriggers();
     }
 
     const results = createSysDesignResults({
@@ -1467,6 +1630,9 @@ export function createSysDesignWorkbench({
 
     return {
         root,
+        phoneSheets,
+        openPhonePanel,
+        closePhonePanel,
         getValue: () => stringifyJson(topology, 2),
         setValue: (raw) => {
             try {
@@ -1497,6 +1663,11 @@ export function createSysDesignWorkbench({
         dispose() {
             disposed = true;
             clearTimeout(feedbackTimer);
+            unsubscribePhoneQuery();
+            unsubscribePhoneQuery = () => {};
+            closePhonePanel({ restoreFocus: false });
+            paletteSheet?.dispose();
+            inspectorSheet?.dispose();
             canvasView.dispose();
             results.dispose();
         },

@@ -120,14 +120,31 @@ export function createSysDesignCanvas({
         zoomAt(rect.width / 2, rect.height / 2, view.scale * factor);
     }
 
+    function isPhoneViewport() {
+        return (
+            typeof window !== 'undefined' &&
+            typeof window.matchMedia === 'function' &&
+            window.matchMedia('(max-width: 740px)').matches
+        );
+    }
+
     function fitView() {
         const rect = stage.getBoundingClientRect();
         const stageW = rect.width > 0 ? rect.width : CANVAS_W;
         const stageH = rect.height > 0 ? rect.height : CANVAS_H;
-        const scale = clamp(MIN_SCALE, MAX_SCALE, Math.min(stageW / CANVAS_W, stageH / CANVAS_H));
+        // Phone studio floats the goal island above and the selection strip
+        // below the canvas, so keep the fitted world clear of both overlays.
+        const phone = isPhoneViewport();
+        const insetTop = phone ? 76 : 0;
+        const insetBottom = phone ? 60 : 0;
+        const insetSide = phone ? 6 : 0;
+        const availW = Math.max(1, stageW - insetSide * 2);
+        const availH = Math.max(1, stageH - insetTop - insetBottom);
+        const minScale = phone ? 0.3 : MIN_SCALE;
+        const scale = clamp(minScale, MAX_SCALE, Math.min(availW / CANVAS_W, availH / CANVAS_H));
         view.scale = scale;
-        view.x = (stageW - CANVAS_W * scale) / 2;
-        view.y = (stageH - CANVAS_H * scale) / 2;
+        view.x = insetSide + (availW - CANVAS_W * scale) / 2;
+        view.y = insetTop + (availH - CANVAS_H * scale) / 2;
         applyView();
         persistView();
     }
@@ -609,6 +626,8 @@ export function createSysDesignCanvas({
 
     function onWindowKeyDown(ev) {
         if (isDisposed() || !getRoot().isConnected) return;
+        // A modal sheet/dialog owns the keyboard: never mutate the board behind it.
+        if (typeof document !== 'undefined' && document.body?.classList?.contains('cn-modal-open')) return;
         const inEditable = isEditableEl(ev.target);
         if (ev.key === 'Escape') {
             if (getWiringFromId()) {

@@ -1,4 +1,5 @@
 import { el, uid, skeleton, markdown, verdictBadge, showTable } from '../../core/ui/dom.mjs';
+import { icon } from '../../core/ui/icons.mjs';
 import { api, base, clientState } from '../../core/http/api.mjs';
 import { errorMessage, getLocale, MODE_LABELS, RUNTIME_LABELS } from '../../core/i18n/i18n.mjs';
 import { tg, gameTopicLabel, displayGameLevelTitle } from '../../core/i18n/strings/game.mjs';
@@ -6,6 +7,7 @@ import { gameGlyphSvg } from './world-diagrams.mjs';
 import { displayProblemTitle } from '../../core/i18n/strings/problem-titles.mjs';
 import { starGlyphs, boundedDelay, cellText } from '../../core/state/state.mjs';
 import { createSysDesignWorkbench } from '../../components/sd-board.mjs';
+import { createPhoneSheet } from '../../components/system-design/phone-sheet.mjs';
 import { createPatternBlueprint, renderPatternVerdict } from '../../components/pattern-studio.mjs';
 import { sampleChips } from '../../components/diff-view.mjs';
 import { attachCodeEditorGutter, commentPrefixForRuntime } from '../../components/code-editor-gutter.mjs';
@@ -198,6 +200,20 @@ function renderCodeResult(host, record, problem, nextLevelInfo) {
     host.append(...children);
 }
 
+function subscribeMedia(query, handler) {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => {};
+    const media = window.matchMedia(query);
+    if (typeof media.addEventListener === 'function') {
+        media.addEventListener('change', handler);
+        return () => media.removeEventListener('change', handler);
+    }
+    if (typeof media.addListener === 'function') {
+        media.addListener(handler);
+        return () => media.removeListener(handler);
+    }
+    return () => {};
+}
+
 function localizedProblemText(value, locale = getLocale()) {
     if (typeof value === 'string') return value.trim();
     if (!value || typeof value !== 'object') return '';
@@ -337,6 +353,30 @@ export async function renderGameLevelView(main, levelId, ctx) {
     let statusKey = '';
     let statusParams = {};
     let statusRaw = '';
+    const phoneMedia =
+        typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+            ? window.matchMedia('(max-width: 740px)')
+            : null;
+    const desktopMedia =
+        typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+            ? window.matchMedia('(min-width: 1360px)')
+            : null;
+    const isPhoneViewport = () => Boolean(phoneMedia && phoneMedia.matches);
+    const isDesktopStudio = () =>
+        desktopMedia ? desktopMedia.matches : (typeof window !== 'undefined' && window.innerWidth >= 1360);
+    const hasMediaListeners = Boolean(
+        phoneMedia && (typeof phoneMedia.addEventListener === 'function' || typeof phoneMedia.addListener === 'function'),
+    );
+    let layoutMode = null;
+    let topbarObserver = null;
+    let hintSheet = null;
+    let phoneBar = null;
+    let addButton = null;
+    let hintsButton = null;
+    let hintsBadge = null;
+    let unsubscribePhoneMedia = () => {};
+    let unsubscribeDesktopMedia = () => {};
+    let resizeLayoutFallback = null;
     const pollWaiters = new Set();
     const patternDrafts = new Map();
     const codeDrafts = new Map();
@@ -362,7 +402,15 @@ export async function renderGameLevelView(main, levelId, ctx) {
         class: 'cn-game-level-title',
         text: problem.title ? displayGameLevelTitle({ title: problem.title, levelId }, getLocale()) : tg('game.levelFallback', { id: levelId }),
     });
-    const back = el('a', { class: 'cn-game-back', href: `${base}/game`, text: tg('game.backToMap') });
+    const backLabel = el('span', { class: 'cn-game-back-label', text: tg('game.backToMap') });
+    const back = el('a', {
+        class: 'cn-game-back',
+        href: `${base}/game`,
+        'aria-label': tg('game.backToMap'),
+    }, [
+        el('span', { class: 'cn-game-back-icon', 'aria-hidden': 'true' }, [icon('chevronLeft', { size: 20 })]),
+        backLabel,
+    ]);
     const controlHint = el('p', {
         class: 'cn-game-control-hint',
         id: `cn-game-control-hint-${levelId}`,
@@ -402,9 +450,19 @@ export async function renderGameLevelView(main, levelId, ctx) {
 
     function paintQuota() {
         if (!live()) return;
-        quota.textContent = profile?.signedIn
-            ? tg('game.quota', { used: profile.runsUsed ?? 0, limit: profile.runLimit ?? 100 })
-            : tg('game.signedOutQuota');
+        if (profile?.signedIn) {
+            const used = profile.runsUsed ?? 0;
+            const limit = profile.runLimit ?? 100;
+            const full = tg('game.quota', { used, limit });
+            quota.textContent = isSysDesign && isPhoneViewport()
+                ? tg('game.quotaShort', { used, limit })
+                : tg(isSysDesign ? 'game.quotaPill' : 'game.quota', { used, limit });
+            quota.setAttribute('title', full);
+        } else {
+            const signedOut = tg('game.signedOutQuota');
+            quota.textContent = signedOut;
+            quota.setAttribute('title', signedOut);
+        }
     }
 
     function currentEngineStars() {
@@ -504,6 +562,10 @@ export async function renderGameLevelView(main, levelId, ctx) {
         if (!live()) return;
         const source = getSource();
         if (source == null) return;
+        if (isSysDesign) {
+            if (hintSheet?.isOpen()) hintSheet.close({ restoreFocus: false });
+            workbench?.closePhonePanel?.({ restoreFocus: false });
+        }
         const seq = ++runSeq;
         activeController?.abort();
         cancelPollWaits();
@@ -567,6 +629,9 @@ export async function renderGameLevelView(main, levelId, ctx) {
             if (resultDock && resultHost.childNodes.length) {
                 resultDock.hidden = false;
                 setResultDockCollapsed(false);
+                // Desktop hints float above the result dock; collapse any open
+                // hint panel so the fresh verdict is not hidden behind it.
+                if (isSysDesign && !isPhoneViewport()) hintPanel?.collapseAll?.();
             }
             if (purpose === 'submit' && record?.verdict === 'AC' && Number.isSafeInteger(record?.stars)) {
                 const solutionCap = Array.isArray(level.hintTiers) && level.hintTiers.includes('solution');
@@ -646,6 +711,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
         hints: buildHintContent(problem, getLocale()),
         onOpen: openHint,
         onError: (error) => setRawStatus(gameError(error)),
+        onChange: () => syncHintsBadge(),
     });
 
     let controls = null;
@@ -658,6 +724,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
     let briefExtraSlot = null;
     let hudSlot = null;
     let briefSection = null;
+    let briefBarEl = null;
     let briefBodyWrap = null;
     let briefToggleBtn = null;
     let briefExpanded = true;
@@ -739,6 +806,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
 
     const onGoalsKeydown = (event) => {
         if (isPattern || isCode || !briefSection) return;
+        if (typeof document !== 'undefined' && document.body?.classList?.contains('cn-modal-open')) return;
         if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
         if (event.key !== 'k' && event.key !== 'K') return;
         const target = event.target;
@@ -1120,6 +1188,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
             class: 'cn-button primary',
             'data-action': 'game-run',
             'aria-describedby': controlHint.id,
+            title: tg('game.runTitle'),
             text: tg('game.run'),
             onclick: () => submit('run'),
         });
@@ -1128,12 +1197,13 @@ export async function renderGameLevelView(main, levelId, ctx) {
             class: 'cn-button',
             'data-action': 'game-submit',
             'aria-describedby': controlHint.id,
+            title: tg('game.submitTitle'),
             text: tg('game.submit'),
             onclick: () => submit('submit'),
         });
         controls = el('div', { class: 'cn-game-controls' }, [runButton, submitButton]);
 
-        briefExpanded = typeof window === 'undefined' || window.innerWidth >= 1360;
+        briefExpanded = typeof window === 'undefined' || isDesktopStudio();
         briefTitleEl = el('span', { class: 'cn-game-brief-title', text: tg('game.brief.title') });
         briefDiffEl = el('span', { class: 'cn-game-brief-diff' });
         briefSummaryStatusEl = el('div', { class: 'cn-game-brief-summary-status' });
@@ -1156,22 +1226,23 @@ export async function renderGameLevelView(main, levelId, ctx) {
             briefExtraSlot,
             briefTopicsEl,
         ]);
+        briefBarEl = el('div', {
+            class: 'cn-game-brief-bar',
+            onclick: (ev) => {
+                if (ev.target?.closest?.('.cn-game-brief-toggle, .cn-game-hud-telemetry, .cn-game-brief-summary-status')) return;
+                setBriefExpanded(!briefExpanded);
+            },
+        }, [
+            el('span', { class: 'cn-game-goals-icon', 'aria-hidden': 'true' }, [gameGlyphSvg('target', 18)]),
+            briefTitleEl,
+            briefDiffEl,
+            briefToggleBtn,
+        ]);
         briefSection = el('section', {
             class: `cn-game-brief cn-game-goals${briefExpanded ? '' : ' is-collapsed'}`,
             'aria-label': tg('game.brief.title'),
         }, [
-            el('div', {
-                class: 'cn-game-brief-bar',
-                onclick: (ev) => {
-                    if (ev.target?.closest?.('.cn-game-brief-toggle')) return;
-                    setBriefExpanded(!briefExpanded);
-                },
-            }, [
-                el('span', { class: 'cn-game-goals-icon', 'aria-hidden': 'true' }, [gameGlyphSvg('target', 18)]),
-                briefTitleEl,
-                briefDiffEl,
-                briefToggleBtn,
-            ]),
+            briefBarEl,
             briefSummaryStatusEl,
             briefBodyWrap,
         ]);
@@ -1209,6 +1280,40 @@ export async function renderGameLevelView(main, levelId, ctx) {
             resultHost,
         ]);
 
+        addButton = el('button', {
+            type: 'button',
+            class: 'cn-phone-bar-btn cn-phone-bar-add',
+            'data-action': 'game-open-palette',
+            'aria-label': tg('game.phone.add'),
+            'aria-haspopup': 'dialog',
+            'aria-expanded': 'false',
+            'aria-controls': 'cn-sd-phone-palette',
+            title: tg('game.phone.add'),
+            onclick: () => {
+                if (!isPhoneViewport()) return;
+                if (hintSheet?.isOpen()) hintSheet.close({ restoreFocus: false });
+                workbench?.openPhonePanel?.('palette', { opener: addButton });
+            },
+        }, [
+            el('span', { class: 'cn-phone-bar-icon', 'aria-hidden': 'true', text: '+' }),
+        ]);
+        hintsBadge = el('span', { class: 'cn-phone-hints-badge', 'aria-hidden': 'true' });
+        hintsButton = el('button', {
+            type: 'button',
+            class: 'cn-phone-bar-btn cn-phone-bar-hints',
+            'data-action': 'game-open-hints',
+            'aria-label': tg('game.hintsTitle'),
+            'aria-haspopup': 'dialog',
+            'aria-expanded': 'false',
+            'aria-controls': 'cn-game-phone-hints',
+            title: tg('game.hintsTitle'),
+            onclick: () => openHintsSheet(),
+        }, [
+            el('span', { class: 'cn-phone-bar-icon', 'aria-hidden': 'true' }, [gameGlyphSvg('bulb', 20)]),
+            hintsBadge,
+        ]);
+        phoneBar = el('div', { class: 'cn-game-phone-bar' }, [addButton, hintsButton]);
+
         workbench = createSysDesignWorkbench({
             problem,
             getLocale,
@@ -1228,9 +1333,14 @@ export async function renderGameLevelView(main, levelId, ctx) {
             },
             onRun: () => submit('run'),
             onSubmit: () => submit('submit'),
+            onPhonePanelChange: (panel) => {
+                if (addButton) addButton.setAttribute('aria-expanded', String(panel === 'palette'));
+            },
             storageKey: `game:${levelId}`,
         });
         boardHost.append(workbench.root);
+        // The quota element is placed by applyPhoneLayout(): compact pill in
+        // the desktop HUD, subbar line on tablet/code/pattern, goal body on phone.
         if (restoredDraft) {
             setStatus('game.draftRestored', {}, 'running');
         }
@@ -1239,21 +1349,23 @@ export async function renderGameLevelView(main, levelId, ctx) {
     if (!isPattern) {
         title.setAttribute('title', problem.title || tg('game.levelFallback', { id: levelId }));
     }
+    const titleRow = el('div', { class: 'cn-game-level-title-row' }, [
+        back,
+        el('div', { class: 'cn-game-level-name-wrap' }, [
+            !isSysDesign ? kicker : null,
+            title,
+        ].filter(Boolean)),
+        stars,
+        isSysDesign ? levelNav : null,
+    ].filter(Boolean));
+    const headRight = el('div', { class: 'cn-game-level-head-right' }, [
+        !isSysDesign ? levelNav : null,
+        isSysDesign && controls ? controls : null,
+    ].filter(Boolean));
     const header = el('header', { class: `cn-game-level-head${isSysDesign ? ' is-studio-hud' : ''}` }, [
-        el('div', { class: 'cn-game-level-title-row' }, [
-            back,
-            el('div', { class: 'cn-game-level-name-wrap' }, [
-                !isSysDesign ? kicker : null,
-                title,
-            ].filter(Boolean)),
-            stars,
-            isSysDesign ? levelNav : null,
-        ].filter(Boolean)),
+        titleRow,
         isSysDesign && hudSlot ? hudSlot : null,
-        el('div', { class: 'cn-game-level-head-right' }, [
-            !isSysDesign ? levelNav : null,
-            isSysDesign && controls ? controls : null,
-        ].filter(Boolean)),
+        headRight,
     ].filter(Boolean));
     const subBar = el('div', { class: `cn-game-subbar${isSysDesign ? ' is-below-board' : ''}` }, [
         quota,
@@ -1270,27 +1382,180 @@ export async function renderGameLevelView(main, levelId, ctx) {
         ? [header, subBar, patternPanel, hintPanel.root, note]
         : isCode
           ? [header, subBar, codePanel, note]
-          : [header, boardHost, subBar, hintPanel.root, note]);
+          : [header, boardHost, subBar, phoneBar, hintPanel.root, note].filter(Boolean));
+
+    function syncHintsBadge() {
+        if (!hintsBadge || !hintPanel) return;
+        const count = typeof hintPanel.getOpenedTiers === 'function' ? hintPanel.getOpenedTiers().length : 0;
+        hintsBadge.textContent = count > 0 ? String(count) : '';
+        if (hintsButton) {
+            const label = tg('game.hintsTitle');
+            hintsButton.setAttribute('aria-label', count > 0 ? `${label} (${count}/3)` : label);
+        }
+    }
+
+    function openHintsSheet() {
+        if (!isSysDesign || !isPhoneViewport() || !hintSheet || !hintsButton) return;
+        workbench?.closePhonePanel?.({ restoreFocus: false });
+        if (hintSheet.isOpen()) return;
+        hintSheet.body.replaceChildren(hintPanel.root);
+        hintsButton.setAttribute('aria-expanded', 'true');
+        syncHintsBadge();
+        hintSheet.open({
+            opener: hintsButton,
+            focus: hintPanel.root.querySelector('.cn-game-hint:not([disabled])'),
+        });
+    }
+
+    function applyPhoneLayout(force = false) {
+        if (!isSysDesign) return;
+        const phone = isPhoneViewport();
+        const desktop = !phone && isDesktopStudio();
+        const mode = phone ? 'phone' : desktop ? 'desktop' : 'tablet';
+        if (!force && mode === layoutMode) return;
+        layoutMode = mode;
+        if (phone) {
+            setBriefExpanded(false);
+            if (briefSummaryStatusEl && briefBarEl && briefToggleBtn) {
+                briefBarEl.insertBefore(briefSummaryStatusEl, briefToggleBtn);
+            }
+            if (hudSlot && briefBarEl && briefToggleBtn) {
+                briefBarEl.insertBefore(hudSlot, briefToggleBtn);
+            }
+            if (quota && briefBodyWrap && quota.parentElement !== briefBodyWrap) {
+                briefBodyWrap.insertBefore(quota, briefBodyWrap.firstChild);
+            }
+            if (levelNav && briefBodyWrap && levelNav.parentElement !== briefBodyWrap) {
+                briefBodyWrap.append(levelNav);
+            }
+            if (controls && phoneBar && controls.parentElement !== phoneBar) {
+                phoneBar.append(controls);
+            }
+            syncHintsBadge();
+        } else {
+            if (hintSheet?.isOpen()) hintSheet.close({ restoreFocus: false });
+            workbench?.closePhonePanel?.({ restoreFocus: false });
+            if (hudSlot && header && headRight) {
+                header.insertBefore(hudSlot, headRight);
+            }
+            if (quota && subBar) {
+                if (desktop && hudSlot) {
+                    if (quota.parentElement !== hudSlot) hudSlot.append(quota);
+                } else if (quota.parentElement !== subBar) {
+                    subBar.insertBefore(quota, status);
+                }
+            }
+            if (briefSummaryStatusEl && briefSection && briefBodyWrap) {
+                briefSection.insertBefore(briefSummaryStatusEl, briefBodyWrap);
+            }
+            if (controls && headRight && controls.parentElement !== headRight) {
+                headRight.append(controls);
+            }
+            if (levelNav) {
+                if (desktop && headRight && controls) {
+                    if (levelNav.parentElement !== headRight || levelNav.nextSibling !== controls) {
+                        headRight.insertBefore(levelNav, controls);
+                    }
+                } else if (titleRow && levelNav.parentElement !== titleRow) {
+                    titleRow.append(levelNav);
+                }
+            }
+            setBriefExpanded(desktop);
+        }
+        syncHintsBadge();
+        paintQuota();
+    }
+
+    function onPhoneMediaChange() {
+        applyPhoneLayout();
+    }
+
+    function syncTopOffset() {
+        if (!isSysDesign || !node) return;
+        const topbar = document.querySelector('.cn-topbar');
+        const height = topbar ? Math.ceil(topbar.getBoundingClientRect().height) : 147;
+        node.style.setProperty('--cn-game-top-offset', `${height}px`);
+    }
+
+    if (isSysDesign) {
+        hintSheet = createPhoneSheet({
+            id: 'cn-game-phone-hints',
+            title: tg('game.hintsTitle'),
+            closeLabel: tg('game.phone.closePanel'),
+            onClose: () => {
+                if (hintSheet && hintPanel.root.parentElement === hintSheet.body) {
+                    hintSheet.body.replaceChildren();
+                }
+                if (hintPanel.root.parentElement !== node) node.insertBefore(hintPanel.root, note);
+                if (hintsButton) hintsButton.setAttribute('aria-expanded', 'false');
+                syncHintsBadge();
+            },
+        });
+        node.append(hintSheet.root);
+        if (workbench?.phoneSheets) node.append(workbench.phoneSheets);
+    }
 
     if (isPattern) paintPattern();
     if (isCode) paintCode();
     paintQuota();
     paintStars();
+    if (isSysDesign) {
+        applyPhoneLayout(true);
+        syncTopOffset();
+        const topbar = document.querySelector('.cn-topbar');
+        if (topbar && typeof ResizeObserver === 'function') {
+            topbarObserver = new ResizeObserver(() => syncTopOffset());
+            // Observe the border box so skin border-width changes (1px -> 2px
+            // in Sketch) also refresh the measured site topbar height.
+            topbarObserver.observe(topbar, { box: 'border-box' });
+        }
+        window.addEventListener('resize', syncTopOffset);
+        unsubscribePhoneMedia = subscribeMedia('(max-width: 740px)', onPhoneMediaChange);
+        unsubscribeDesktopMedia = subscribeMedia('(min-width: 1360px)', onPhoneMediaChange);
+        if (!hasMediaListeners) {
+            resizeLayoutFallback = () => applyPhoneLayout();
+            window.addEventListener('resize', resizeLayoutFallback);
+        }
+        syncHintsBadge();
+    }
     if (live()) main.replaceChildren(node);
 
     function refresh() {
         if (!live()) return;
+        if (isSysDesign) {
+            // Close phone sheets before relabeling/rerendering so the hint,
+            // palette and inspector nodes return to their home slots first.
+            if (hintSheet?.isOpen()) hintSheet.close({ restoreFocus: false });
+            workbench?.closePhonePanel?.({ restoreFocus: false });
+        }
         const localizedTitle = problem.title ? displayGameLevelTitle({ title: problem.title, levelId }, getLocale()) : tg('game.levelFallback', { id: levelId });
         title.textContent = localizedTitle;
         if (isSysDesign) title.setAttribute('title', localizedTitle);
         kicker.textContent = tg(kickerKey());
-        back.textContent = tg('game.backToMap');
+        backLabel.textContent = tg('game.backToMap');
+        back.setAttribute('aria-label', tg('game.backToMap'));
         if (isSysDesign) {
-            if (runButton) runButton.textContent = tg('game.run');
-            if (submitButton) submitButton.textContent = tg('game.submit');
+            if (runButton) {
+                runButton.textContent = tg('game.run');
+                runButton.setAttribute('title', tg('game.runTitle'));
+            }
+            if (submitButton) {
+                submitButton.textContent = tg('game.submit');
+                submitButton.setAttribute('title', tg('game.submitTitle'));
+            }
             controlHint.textContent = tg('game.runHint');
             if (resultDockToggleBtn) resultDockToggleBtn.textContent = tg('game.runSummary.details');
             if (resultDockCloseBtn) resultDockCloseBtn.setAttribute('aria-label', tg('game.runSummary.close'));
+            if (addButton) {
+                addButton.setAttribute('aria-label', tg('game.phone.add'));
+                addButton.setAttribute('title', tg('game.phone.add'));
+            }
+            if (hintsButton) {
+                hintsButton.setAttribute('aria-label', tg('game.hintsTitle'));
+                hintsButton.setAttribute('title', tg('game.hintsTitle'));
+            }
+            hintSheet?.setTitle(tg('game.hintsTitle'));
+            hintSheet?.setCloseLabel(tg('game.phone.closePanel'));
         }
         note.textContent = tg(isPattern ? 'game.pattern.note' : isCode ? 'game.code.note' : 'game.note');
         paintQuota();
@@ -1320,6 +1585,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
         else status.textContent = statusRaw;
         // The board instance and its topology/positions are intentionally kept.
         workbench?.refresh?.();
+        syncHintsBadge();
     }
 
     return {
@@ -1328,10 +1594,22 @@ export async function renderGameLevelView(main, levelId, ctx) {
             if (disposed) return;
             disposed = true;
             window.removeEventListener('keydown', onGoalsKeydown);
+            window.removeEventListener('resize', syncTopOffset);
+            unsubscribePhoneMedia();
+            unsubscribeDesktopMedia();
+            unsubscribePhoneMedia = () => {};
+            unsubscribeDesktopMedia = () => {};
+            if (resizeLayoutFallback) {
+                window.removeEventListener('resize', resizeLayoutFallback);
+                resizeLayoutFallback = null;
+            }
+            topbarObserver?.disconnect();
+            topbarObserver = null;
             runSeq += 1;
             activeController?.abort();
             activeController = null;
             cancelPollWaits();
+            hintSheet?.dispose();
             hintPanel.dispose();
             patternEditorGutter?.dispose();
             patternEditorGutter = null;
