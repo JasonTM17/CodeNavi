@@ -337,8 +337,12 @@ export class AnalyticsConsent {
         if (!this.purposes.includes(EVENT_PURPOSE[name])) {
             return { accepted: false, reason: 'purpose-not-approved' };
         }
+        // These keys are forbidden precisely because the event type does not declare
+        // them, so the scan reads a raw view of the object; `hasOwnProperty` keeps
+        // prototype keys out of the answer.
+        const rawPayload = payload as unknown as Record<string, unknown>;
         for (const key of FORBIDDEN_PAYLOAD_KEYS) {
-            if (Object.prototype.hasOwnProperty.call(payload, key) && payload[key] !== undefined) {
+            if (Object.prototype.hasOwnProperty.call(rawPayload, key) && rawPayload[key] !== undefined) {
                 return { accepted: false, reason: 'invalid-payload' };
             }
         }

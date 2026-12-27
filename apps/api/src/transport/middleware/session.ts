@@ -60,7 +60,11 @@ export function createSessionResolver(deps: SessionResolverDeps) {
             if (authenticated) session.user = authenticated;
         }
         if (session.user.id) await deps.touchUser(session.domainId, session.user);
-        const baseHeaders = isNew ? { 'Set-Cookie': deps.sessionCookie(session.sid) } : {};
+        // Annotated, not inferred: the conditional would otherwise become a union whose
+        // empty arm has `Set-Cookie?: undefined`, which is not a header map.
+        const baseHeaders: Record<string, string> = isNew
+            ? { 'Set-Cookie': deps.sessionCookie(session.sid) }
+            : {};
         return { session, baseHeaders };
     };
 }

@@ -105,7 +105,7 @@ export function adminUserStatusRequestDto(body: any): AdminUserStatusDto {
         (typeof body.reason !== 'string' ||
             !body.reason.length ||
             body.reason.length > 200 ||
-            Array.from(body.reason).some((ch: string) => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127))
+            Array.from(String(body.reason)).some((ch: string) => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127))
     ) {
         domain.fail('INVALID_BODY', 400);
     }

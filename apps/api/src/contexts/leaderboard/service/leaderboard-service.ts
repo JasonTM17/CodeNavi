@@ -30,7 +30,10 @@ export class LeaderboardService {
         const lastTouch = this.profileTouchCache.get(cacheKey) || 0;
         if (Date.now() - lastTouch < TOUCH_INTERVAL_MS) return;
         if (!this.profileTouchCache.has(cacheKey) && this.profileTouchCache.size >= TOUCH_CACHE_LIMIT) {
-            this.profileTouchCache.delete(this.profileTouchCache.keys().next().value);
+            // `next().value` is undefined on an empty map; skip instead of deleting a key
+            // that cannot exist, which is the same behaviour without the undefined leak.
+            const oldest = this.profileTouchCache.keys().next();
+            if (!oldest.done) this.profileTouchCache.delete(oldest.value);
         }
         this.profileTouchCache.set(cacheKey, Date.now());
         const now = new Date();
