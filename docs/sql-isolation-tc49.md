@@ -46,7 +46,7 @@ Chạy song song 2 lệnh `execute_job` thật trên 2 slot cùng lúc cũng tr�
 | Ca kiểm tra | PostgreSQL 17 | MySQL 8.4 | Ghi chú policy/comparator |
 |---|---|---|---|
 | `COALESCE` với `NULL` | `AC` | `AC` | Chuẩn chung |
-| `IFNULL` | `RE / SQL_EXECUTION_ERROR` (PG server `42883`) | `AC` | `sqlglot` parse pass trên AST nhưng policy PG chưa transpile `IFNULL` → `COALESCE` (xem mục 6) |
+| `IFNULL` | `RE / SQL_FUNCTION_DIALECT_UNSUPPORTED` (chặn ngay ở policy, không mở Slot; lịch sử trước sửa là `RE / SQL_EXECUTION_ERROR` từ server `42883`) | `AC` | Policy PG từ chối sớm hàm MySQL-specific `IFNULL` ở tầng token; `COALESCE` chuẩn SQL chạy cả hai (xem mục 6) |
 | `val / 2` với oracle integer `3` | `AC` (PG integer division = 3) | `WA` (`RESULT_MISMATCH` từ `COLUMN_TYPE_MISMATCH`, MySQL trả `3.5000`) | Khác biệt ngữ nghĩa chia số nguyên thật giữa 2 DB — **không bịa pass** |
 | `val DIV 2` | `RE / SQL_SYNTAX_ERROR` (policy chặn trước khi cấp slot) | `AC` (3) | `sqlglot` AST policy không nhận `DIV` cho PG |
 | Bag `duplicate` + `NULL` so với oracle `DISTINCT` | `equal=False` (`ROW_COUNT_MISMATCH`) — giữ đúng bag semantics | Giống PG | Đúng comparator bag vs set |
@@ -68,23 +68,38 @@ Chạy song song 2 lệnh `execute_job` thật trên 2 slot cùng lúc cũng tr�
 | Hủy giữa đọc | PG 17 | `SE/CANCELED` | 2705.0 / 3822.0 | 585.9 / 752.3 | 0.0 (`not-run` — comparator không chạy vì query bị hủy trước khi trả bảng) | 395.0 / 376.2 |
 | Hủy giữa đọc | MySQL 8.4 | `SE/CANCELED` | 9032.9 / 19917.5 | 751.4 / 1488.1 | 0.0 (`not-run`) | 251.2 / 313.9 |
 
-Ghi chú đo lường: `prepareMs` ở bảng trên bao gồm `Slot.__enter__` + chờ DB sẵn sàng + `provision` dataset — MySQL khởi tạo `mysqld` lần đầu lâu hơn PG nhiều. Đối chiếu code thật cho thấy `execute_job` `timingMs` nội bộ của `executor.py` chỉ đo các pha bên trong sau khi slot mở (không chứa `cleanup`), và khi `driver.execute` ném lỗi thì `timingMs.query` giữ 0 — JSON kết quả của test lưu **cả hai** loại số đo để không trộn lẫn định nghĩa.
+Ghi chú đo lường: `prepareMs` ở bảng trên (số đo bên ngoài bằng `time.perf_counter()` lúc chạy TC-49 ban đầu) bao gồm `Slot.__enter__` + chờ DB sẵn sàng + `provision` dataset — MySQL khởi tạo `mysqld` lần đầu lâu hơn PG nhiều. Sau lượt sửa các lỗi §6.1–6.4, `timingMs` nội bộ của `executor.py` đã bổ sung khoá `cleanup` (chỉ đo `Slot.__exit__`), đo `prepare` (`driver.provision`) và `query` (`driver.execute`) bằng `try/finally` nên vẫn ghi thờI gian thực tế khi driver throw; thờI gian tạo container trong `Slot.__enter__` vẫn nằm ngoài `prepare` và chỉ nằm trong `total`. Các file JSON lưu lịch sử `run1`/`run2` là evidence thờI điểm trước sửa (chưa có `timingMs.cleanup`, query lỗi giữ 0); JSON chạy lại sau sửa đã có `cleanup` (ví dụ `ifnull_native_idiom` trên MySQL `query=78ms`, `cleanup=579ms`; trên PG bị chặn ở policy nên `prepare=query=cleanup=0`).
 
-## 6. Phát hiện hạn chế / lỗi thật trong `workers/sql` (chưa sửa mã nguồn ở lượt test này)
+## 6. Phát hiện hạn chế / lỗi thật trong `workers/sql` (mục 1–4 đã sửa; mục 5 giữ mở)
 
-Các điểm dưới đây được phát hiện từ chạy thật hoặc đối chiếu dòng mã, ghi lại trung thực để controller và chủ `workers/sql` xử lý trong lượt sửa riêng (không giấu bằng cách chọn query né lỗi):
+Các điểm 1–4 dưới đây được phát hiện từ chạy thật TC-49 và **đã được sửa hẹp kèm regression test fail-trước/pass-sau** trong `tests/sql/test_sql_defect_regressions.py` (log fail-trước lưu tại thư mục evidence gitignored của Phase 49, tên tệp *sql-defect-regressions-fail-before.log* — 5/5 unit test phần A fail trên code cũ). Mục 5 là giới hạn topology host Windows, **không sửa** và giữ mở:
 
-1. **MySQL 8.4 bị lỗi thiếu đĩa `/tmp` tmpfs bị map nhầm thành `RE / SQL_EXECUTION_ERROR` của học viên**: các câu `COUNT(*)` với cross join 3–4 bảng tạo bảng tạm tràn tmpfs `/tmp` chỉ có **64 MiB** (`slots.py:118`) và `nofile=256` (`slots.py:120`), chết sau khoảng 230–270 ms với `errno 28 (No space left on device)` hoặc `errno 24 (Too many open files)`. Bộ map lỗi MySQL (`mysql.py:123`) gom thành `SQL_EXECUTION_ERROR` → verdict `RE` thay vì lỗi tài nguyên/hạ tầng (`SE` hoặc `TLE`). Hệ quả thứ cấp: query chuẩn bị `COUNT(*) CROSS JOIN` trong `certification/integration.py:103` cũng có thể chết vì tmpfs trước khi chạm ngưỡng timeout trên MySQL. (Để không làm chậm hay làm hỏng TC-49 chính thức, các ca chính thức dùng slow query modulo/join vừa trần tmpfs đã xác minh chạy qua `pg_stat_activity`/`processlist` thật trước khi hủy.)
-2. **Nhãn `SQL_QUERY_TIMEOUT` bị hardcode cho cả timeout lúc `provision`** (`common.py:42`): hàm `guarded` bọc cả `provision` ở `postgresql.py:86` và `mysql.py:56`, nên khi chuẩn bị dữ liệu quá hạn cũng bị gắn mã lỗi của truy vấn thay vì lỗi chuẩn bị/hạ tầng (code-verified; các run chính thức không vượt ngưỡng 20s).
-3. **`timingMs` thiếu `cleanup` và query giữ 0 khi driver throw** (`executor.py:102-110`): đã ghi ở mục 5 — cần tách rõ thờI gian teardown và ghi nhận thờI gian query kể cả khi thất bại.
-4. **`IFNULL` lọt `validate_sql` của PG rồi mới lỗi ở server** (`policy.py:4` + `postgresql.py:126`): `sqlglot` map `IFNULL` sang `Coalesce` nên policy AST cho qua, nhưng executor không transpile lại câu SQL thành `COALESCE` khi chạy trên PG → server trả lỗi `42883` bị map chung thành `SQL_EXECUTION_ERROR`. Cần quyết định rõ chính sách: transpile chuẩn xác qua sqlglot hoặc từ chối sớm nhất quán trước khi thực thi trên PG.
-5. **Trên Windows host slot chạy bridge + loopback TCP cổng ngẫu nhiên** (`slots.py:109-119,195`): `isolation_evidence().productionIsolationEvidence` trả `false` — khác topology production Linux (`--network none` + Unix socket). Đây là cơ chế phát hiện môi trường Windows của chính worker, không phải lỗi bịa giấu, và bằng chứng Windows ở đây không được dùng để thay bằng chứng production Linux.
+1. **[ĐÃ SỬA] Tràn tmpfs `/tmp` và giới hạn file descriptor bị đổ lỗi học viên (`RE`)**: nguyên nhân cũ là `/tmp` tmpfs hardcode 64 MiB (`slots.py`) và MySQL `errno 28`/`24` (kể cả server code `3`/`1` với thông điệp `OS errno 28`/`24`) rơi vào fallback `SQL_EXECUTION_ERROR` (`RE`), PG SQLSTATE `53100` (`disk_full`) cũng thành `RE`. Đã sửa:
+   - `slots.py`: thêm `SlotConfig.tmpfs_bytes: int = 64*1024*1024` (field cuối, mặc định bảo toàn 64 MiB, test có thể chỉnh nhỏ như 16 MiB); tách `_base_create_args` dùng `size={self.tmpfs_bytes}` cho `/tmp` và giữ nguyên cờ bảo mật.
+   - `drivers/mysql.py`: map `errno 28` / `OS errno 28` → `SQL_DISK_SPACE_EXHAUSTED` (`SE`), `errno 24` / `OS errno 24` → `SQL_FILE_DESCRIPTOR_LIMIT` (`SE`), không lộ chuỗi lỗi driver. Lưu ý probe thật cho thấy MySQL 8.4 trả PyMySQL error code `3` kèm `OS errno 28` (không phải `args[0] == 28`), nên mapper kiểm cả hai.
+   - `drivers/postgresql.py`: map `sqlstate == "53100"` → `SQL_DISK_SPACE_EXHAUSTED` (`SE`) trước nhánh `OperationalError` (vì `psycopg.errors.DiskFull` cũng là `OperationalError`).
+   - Hệ quả `certification/integration.py` (query busy `COUNT(*) CROSS JOIN`): hàm này tự bắt `JudgeError` quanh `driver.execute` nên không crash chương trình; nếu query chạm tràn tmpfs trước ngưỡng timeout trên MySQL thì mã bắt được giờ là `SQL_DISK_SPACE_EXHAUSTED` (vẫn lệch kỳ vọng timeout của gate đó nếu dùng tmpfs quá nhỏ — `run_native` mặc định 64 MiB không nằm trong bộ test mặc định và chưa chạy lại riêng trong lượt sửa này).
+2. **[ĐÃ SỬA] Nhãn `SQL_QUERY_TIMEOUT` bị hardcode cho cả timeout lúc `provision`** (`drivers/common.py`): `guarded` thêm tham số keyword mặc định `timeout_code: str = "SQL_QUERY_TIMEOUT"`. Cả `mysql.py` và `postgresql.py` `provision` truyền `timeout_code="FIXTURE_PREPARATION_TIMEOUT"` → timeout khi chuẩn bị fixture trả `SE / FIXTURE_PREPARATION_TIMEOUT` thay vì `TLE / SQL_QUERY_TIMEOUT`. `CANCELED` giữ nguyên `SE` + `lifecycle='canceled'`.
+3. **[ĐÃ SỬA] `timingMs` thiếu `cleanup` và `query`/`prepare` giữ 0 khi driver throw** (`executor.py`): `timingMs` khởi tạo thêm `"cleanup": 0`; `_timed_slot` đo `Slot.__exit__` và cộng `timingMs["cleanup"]` cả khi thành công lẫn ném lỗi; `prepare` và `query` đo bằng `try/finally`. `timeMs` vẫn bằng `timingMs["query"]`.
+4. **[ĐÃ SỬA] `IFNULL` lọt `validate_sql` của PG rồi mới lỗi ở server**: `policy.py` chọn chính sách từ chối sớm nhất quán (không transpile). Khi `dialect == "postgresql"`, token `VAR` có giá trị `IFNULL` (không phân biệt hoa thường) theo sau bởi `(` bị raise `PolicyError("SQL_FUNCTION_DIALECT_UNSUPPORTED")` (`RE`) ngay trong parser subprocess — trước khi mở Slot. Literal chuỗi `'IFNULL(...)'` và cột quoted `"IFNULL"` không bị chặn; `COALESCE` pass cả hai; `IFNULL` trên MySQL tiếp tục `AC / ACCEPTED`. Đã cập nhật `tests/sql/test_tc49_single_use_integration.py` (assert IFNULL PG `RE / SQL_FUNCTION_DIALECT_UNSUPPORTED` và policy unit tương ứng).
+5. **MỞ — giữ nguyên [Khác biệt topology Windows host]: Trên Windows host slot chạy bridge + loopback TCP cổng ngẫu nhiên** (`slots.py`): `isolation_evidence().productionIsolationEvidence` trả `false` — khác topology production Linux (`--network none` + Unix socket). Đây là cơ chế phát hiện môi trường Windows của chính worker, không phải lỗi bịa giấu; bằng chứng Windows ở đây không được dùng để thay bằng chứng production Linux.
 
-Nhánh quarantine khi `docker rm` thật thất bại (`slots.py:209-213` — ghi `state='quarantined'`, giữ thư mục và raise `SLOT_CLEANUP_FAILED` → `SE` không gắn `lifecycle='canceled'`) mới kiểm bằng đọc code; chưa giả lỗi daemon Docker thật để ép nhánh này (`NOT_RUN` live fault).
+Nhánh quarantine khi `docker rm` thật thất bại (`slots.py` — ghi `state='quarantined'`, giữ thư mục và raise `SLOT_CLEANUP_FAILED` → `SE` không gắn `lifecycle='canceled'`) vẫn mới kiểm bằng đọc code và unit test mock; chưa giả lỗi daemon Docker thật để ép nhánh này (`NOT_RUN` live fault).
 
 ## 7. Lệnh chạy lại và hành vi mặc định của bộ test
 
-Mặc định chạy `npm run test:sql` (không bật cờ Docker): file test thêm **3 test thuần** (validate fixture/biểu mẫu kết quả) và bỏ qua gọn **4 integration test Docker** bằng decorator `skipUnless` với lý do rõ ràng — tổng `92 tests`, `OK (skipped=4)`, exit `0`.
+Mặc định chạy `npm run test:sql` (không bật cờ Docker): đếm thực tế sau khi thêm `tests/sql/test_sql_defect_regressions.py` là **107 tests**, `OK (skipped=8)`, exit `0` — 8 test bị skip đều là integration Docker opt-in (4 của TC-49, 1 của TC-63, 3 test Docker mới gated bằng `CODENAVI_SQL_FIX_DOCKER`), còn cả 5 unit test mới của file regression đều chạy thật không skip. (Trước lượt sửa và trước TC-63 là 92 tests / 4 skip; sau TC-63 commit `851ae07` là 99 tests / 5 skip.)
+
+Chạy opt-in regression sửa lỗi trên Docker thật (PowerShell):
+
+```powershell
+$env:CODENAVI_SQL_FIX_DOCKER = '1'
+$env:PYTHONDONTWRITEBYTECODE = '1'
+$env:PYTHONPATH = 'workers/sql/src'
+& workers/sql/.venv/Scripts/python.exe -m unittest discover -s tests/sql -p 'test_sql_defect_regressions.py' -v
+```
+
+Lượt chạy thật lệnh trên sau khi sửa: **8/8 pass, 0 skipped, 0 fail** (~22.4s, gồm MySQL 8.4 thật tràn `/tmp` 16 MiB bị map `SE / SQL_DISK_SPACE_EXHAUSTED`, PG `IFNULL` bị chặn với 0 Slot được tạo, và `COALESCE` PG / `IFNULL` MySQL chạy thật `AC / ACCEPTED`).
 
 Khi chạy kiểm chứng thật TC-49 (PowerShell):
 
@@ -96,11 +111,11 @@ $env:PYTHONPATH = 'workers/sql/src'
 & workers/sql/.venv/Scripts/python.exe -m unittest discover -s tests/sql -p 'test_tc49_*.py' -v
 ```
 
-Lượt chạy thật có **7/7 test pass, 0 skipped, 0 fail** (~3–4 phút tùy thờI gian khởi tạo MySQL trên Docker Desktop).
+Lượt chạy thật TC-49 có **7/7 test pass, 0 skipped, 0 fail** (~3–4 phút tùy thờI gian khởi tạo MySQL trên Docker Desktop; lượt chạy lại ngay sau lượt sửa lỗi mục 6 đạt 7/7 pass, 0 skipped trong ~157.5s).
 
 ## 8. Phạm vi chưa chạy (`NOT_RUN`)
 
-- **Topology Linux production thật**: slot chạy `--network none` với kết nối Unix socket và rootless Docker/containerd trên máy chủ Linux bare-metal (hiện mới chạy trên Docker Desktop Windows với loopback TCP `productionIsolationEvidence=false`).
-- **Spring worker poll/claim và HTTP `/v1/cancel`** tới SQL worker qua socket/HTTP thật — test hủy qua chính `threading.Event` mà `transport/server.py:133-135` sử dụng, chưa qua Spring.
-- Chứng nhận G6 / `SQL-001` đầy đủ và thực thi đối chiếu 64 cặp bài SQL trên engine đích.
+- **Topology Linux production thật** (`NOT_RUN_EXTERNAL_SANDBOX`): slot chạy `--network none` với kết nối Unix socket và rootless Docker/containerd trên máy chủ Linux bare-metal (hiện mới chạy trên Docker Desktop Windows với loopback TCP `productionIsolationEvidence=false` — lỗi mục 6.5 giữ mở).
+- **Spring worker poll/claim và HTTP `/v1/cancel`** tới SQL worker qua socket/HTTP thật — test hủy qua chính `threading.Event` mà `transport/server.py` sử dụng, chưa qua Spring.
+- **Chứng nhận G6 / Phase 52**: chưa đạt; các bài SQL trong README curriculum vẫn giữ nhãn `draft` (TC-63 mới đạt 58/64 cặp certified trên hai dialect, chưa phải cổng G6 64/64 đầy đủ).
 - Nhánh quarantine do lỗi `docker rm` thật hoặc bịa nhãn container trên daemon thật (`NOT_RUN` live fault — không mock Docker daemon).

@@ -234,8 +234,14 @@ class Tc49FixturePureTests(unittest.TestCase):
         limits = Limits()
         for dialect in ("postgresql", "mysql"):
             self.assertIn("nodeCount", validate_sql(SLOW_SQL, dialect, ("numbers",), limits))
-            for ok_sql in ("SELECT COALESCE(label, 'N/A') AS label FROM items", "SELECT IFNULL(label, 'N/A') AS label FROM items"):
-                self.assertIn("nodeCount", validate_sql(ok_sql, dialect, ("items",), limits))
+            self.assertIn("nodeCount", validate_sql("SELECT COALESCE(label, 'N/A') AS label FROM items", dialect, ("items",), limits))
+            if dialect == "mysql":
+                self.assertIn("nodeCount", validate_sql("SELECT IFNULL(label, 'N/A') AS label FROM items", dialect, ("items",), limits))
+            else:
+                with self.assertRaises(JudgeError) as ifnull_err:
+                    validate_sql("SELECT IFNULL(label, 'N/A') AS label FROM items", dialect, ("items",), limits)
+                self.assertEqual(ifnull_err.exception.code, "SQL_FUNCTION_DIALECT_UNSUPPORTED")
+                self.assertEqual(ifnull_err.exception.verdict, "RE")
             with self.assertRaises(JudgeError) as sleep_err:
                 validate_sql("SELECT pg_sleep(1) FROM items", dialect, ("items",), limits)
             self.assertEqual(sleep_err.exception.code, "SQL_AST_NODE_NOT_ALLOWED")
@@ -889,7 +895,8 @@ class Tc49DockerIntegrationTests(unittest.TestCase):
                     "serverVersion": (res.get("runtime") or {}).get("serverVersion"),
                     "dialectNotSwitched": True,
                 }
-            self.assertEqual(results["ifnull_native_idiom"]["reasonCode"], "ACCEPTED" if dialect == "mysql" else "SQL_EXECUTION_ERROR")
+            self.assertEqual(results["ifnull_native_idiom"]["reasonCode"], "ACCEPTED" if dialect == "mysql" else "SQL_FUNCTION_DIALECT_UNSUPPORTED")
+            self.assertEqual(results["ifnull_native_idiom"]["verdict"], "AC" if dialect == "mysql" else "RE")
             self.assertEqual(results["integer_div_keyword"]["reasonCode"], "ACCEPTED" if dialect == "mysql" else "SQL_SYNTAX_ERROR")
 
             # Detailed driver + policy + comparator checks sharing one provisioned real slot.

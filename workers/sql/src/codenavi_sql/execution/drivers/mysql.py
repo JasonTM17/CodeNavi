@@ -53,7 +53,7 @@ def provision(slot: Slot, spec: SqlSpec, dataset: dict, cancel: threading.Event)
                 cursor.execute(f"GRANT SELECT ON codenavi.* TO 'codenavi_candidate'@'{user_host}'")
             return {"dialect": "mysql", "serverVersion": server_version, "driverVersion": version("PyMySQL")}
     try:
-        return guarded(prepare, slot, cancel, max(1, int((deadline-time.monotonic())*1000)))
+        return guarded(prepare, slot, cancel, max(1, int((deadline-time.monotonic())*1000)), timeout_code="FIXTURE_PREPARATION_TIMEOUT")
     except pymysql.MySQLError:
         raise JudgeError("FIXTURE_PREPARATION_FAILED") from None
 
@@ -110,6 +110,11 @@ def execute(slot: Slot, spec: SqlSpec, source: str, cancel: threading.Event) -> 
         return guarded(query, slot, cancel, spec.limits.query_ms)
     except pymysql.MySQLError as exc:
         number = exc.args[0] if exc.args else None
+        detail = exc.args[1] if len(exc.args) > 1 and isinstance(exc.args[1], str) else ""
+        if number == 28 or "OS errno 28" in detail:
+            raise JudgeError("SQL_DISK_SPACE_EXHAUSTED", "SE") from None
+        if number == 24 or "OS errno 24" in detail:
+            raise JudgeError("SQL_FILE_DESCRIPTOR_LIMIT", "SE") from None
         if number in {3024, 1317}:
             raise JudgeError("SQL_QUERY_TIMEOUT", "TLE") from None
         if number in {1064, 1149}:

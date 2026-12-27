@@ -1,9 +1,11 @@
 """Bounded synchronous executor called only by the authenticated native adapter."""
 from __future__ import annotations
 
+from contextlib import contextmanager
 import importlib
 import json
 import secrets
+import sys
 import threading
 import time
 from typing import Any
@@ -53,12 +55,34 @@ def parse_job(raw: Any) -> tuple[dict, SqlSpec, list[dict]]:
     return job, spec, datasets
 
 
+@contextmanager
+def _timed_slot(config: SlotConfig, dialect: str, attempt_id: str, timing_ms: dict):
+    slot = Slot(config, dialect, attempt_id)
+    slot.__enter__()
+    try:
+        yield slot
+    except BaseException:
+        exc_info = sys.exc_info()
+        t0 = time.monotonic()
+        try:
+            slot.__exit__(*exc_info)
+        finally:
+            timing_ms["cleanup"] += round((time.monotonic() - t0) * 1000, 3)
+        raise
+    else:
+        t0 = time.monotonic()
+        try:
+            slot.__exit__(None, None, None)
+        finally:
+            timing_ms["cleanup"] += round((time.monotonic() - t0) * 1000, 3)
+
+
 def execute_job(raw: dict, config: SlotConfig, cancel: threading.Event | None = None) -> dict:
     job, spec, datasets = parse_job(raw)
     cancel = cancel or threading.Event()
     identity = dict(job["identity"])
     identity["sequence"] += 1
-    result = {"contractVersion": CONTRACT_VERSION, "identity": identity, "lifecycle": "finished", "verdict": "SE", "reasonCode": "INTERNAL_ERROR", "timingMs": {"parse": 0, "prepare": 0, "query": 0, "compare": 0}, "completedDatasets": 0, "totalDatasets": len(datasets), "passed": 0, "total": len(datasets)}
+    result = {"contractVersion": CONTRACT_VERSION, "identity": identity, "lifecycle": "finished", "verdict": "SE", "reasonCode": "INTERNAL_ERROR", "timingMs": {"parse": 0, "prepare": 0, "query": 0, "compare": 0, "cleanup": 0}, "completedDatasets": 0, "totalDatasets": len(datasets), "passed": 0, "total": len(datasets)}
     # Omit memoryKiB until a trustworthy peak measurement is available.
     started = time.monotonic()
     deadline = started + spec.limits.total_ms / 1000
@@ -99,13 +123,17 @@ def execute_job(raw: dict, config: SlotConfig, cancel: threading.Event | None = 
             expected = parse_table(dataset["expected"], spec.limits, oracle=True)
             if expected.columns != spec.columns:
                 raise ConfigurationError("ORACLE_COLUMN_CONTRACT_MISMATCH")
-            with Slot(config, spec.dialect, identity["attemptId"]) as slot:
+            with _timed_slot(config, spec.dialect, identity["attemptId"], result["timingMs"]) as slot:
                 step = time.monotonic()
-                runtime = driver.provision(slot, spec, dataset, cancel)
-                result["timingMs"]["prepare"] += round((time.monotonic()-step)*1000, 3)
+                try:
+                    runtime = driver.provision(slot, spec, dataset, cancel)
+                finally:
+                    result["timingMs"]["prepare"] += round((time.monotonic()-step)*1000, 3)
                 step = time.monotonic()
-                actual: Table = driver.execute(slot, spec, job["source"], cancel)
-                result["timingMs"]["query"] += round((time.monotonic()-step)*1000, 3)
+                try:
+                    actual: Table = driver.execute(slot, spec, job["source"], cancel)
+                finally:
+                    result["timingMs"]["query"] += round((time.monotonic()-step)*1000, 3)
                 # Cleanup is checked before accepting a dataset result.
             step = time.monotonic()
             comparison = compare(expected, actual, spec.comparison, spec.limits)

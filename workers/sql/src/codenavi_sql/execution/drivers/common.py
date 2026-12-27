@@ -32,14 +32,14 @@ def wait_ready(connect: Callable[[], T], slot: Slot, deadline: float, cancel: th
     raise JudgeError("ENGINE_START_TIMEOUT")
 
 
-def guarded(action: Callable[[], T], slot: Slot, cancel: threading.Event, milliseconds: int) -> T:
+def guarded(action: Callable[[], T], slot: Slot, cancel: threading.Event, milliseconds: int, *, timeout_code: str = "SQL_QUERY_TIMEOUT") -> T:
     """A watchdog kills the actual isolated engine, not only its waiting promise."""
     finished = threading.Event()
     reason: list[str] = []
     deadline = time.monotonic() + milliseconds / 1000
     def monitor() -> None:
         while not finished.wait(0.02):
-            code = "CANCELED" if cancel.is_set() else "SQL_QUERY_TIMEOUT" if time.monotonic() >= deadline else None
+            code = "CANCELED" if cancel.is_set() else timeout_code if time.monotonic() >= deadline else None
             if code:
                 reason.append(code)
                 try:

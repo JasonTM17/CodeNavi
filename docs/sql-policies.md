@@ -42,7 +42,7 @@ Timeout/cancel stops the actual engine container. Success, failure, exception an
 
 Hidden datasets yield only aggregate allowed diagnostics. The worker never returns raw database exception text, notices, hidden expected/actual cells, seed SQL, oracle SQL or internal file paths. Public feedback is limited and typed, and the Hydro adapter still checks its visibility before projecting it. A marker regression checks that a hidden fixture string does not enter the response.
 
-Stage timings separate parse, fixture preparation, query/stream, comparison and total time. Query/stream currently includes decode work; an independent decode-only measurement remains a follow-up. `timeMs` is that measured wall duration, not claimed database CPU time. `memoryKiB` remains absent because a reliable execution peak has not been measured. No placeholder zero is reported as an observation.
+Stage timings separate parse, fixture preparation, query/stream, comparison, cleanup (slot `__exit__` teardown) and total time. Query/stream currently includes decode work; an independent decode-only measurement remains a follow-up. `timeMs` is that measured query/stream wall duration, not claimed database CPU time. Fixture preparation and query/stream durations are also recorded when the driver raises (they stay zero only when the stage did not run, such as an early policy rejection before slot creation); container creation in `Slot.__enter__` is included in total time rather than fixture preparation. `memoryKiB` remains absent because a reliable execution peak has not been measured.
 
 ## Requirement evidence and outstanding gates
 

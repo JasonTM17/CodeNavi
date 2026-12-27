@@ -88,6 +88,10 @@ def _inspect(source: str, dialect: str, tables: list[str], limits: Limits, purpo
     try:
         tokenizer = sqlglot.Dialect.get_or_raise(read).tokenizer()
         tokens = tokenizer.tokenize(source)
+        if dialect == "postgresql":
+            for i, token in enumerate(tokens):
+                if token.token_type.name == "VAR" and token.text.upper() == "IFNULL" and i + 1 < len(tokens) and tokens[i+1].token_type.name == "L_PAREN":
+                    raise PolicyError("SQL_FUNCTION_DIALECT_UNSUPPORTED")
         if any(comment.lstrip().startswith(("!", "+")) for token in tokens for comment in token.comments):
             raise PolicyError("SQL_EXECUTABLE_COMMENT")
         statements = sqlglot.parse(source, read=read, error_level=ErrorLevel.RAISE)

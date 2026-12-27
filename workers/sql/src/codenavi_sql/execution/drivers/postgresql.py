@@ -83,7 +83,7 @@ def provision(slot: Slot, spec: SqlSpec, dataset: dict, cancel: threading.Event)
             admin.execute("REVOKE ALL ON ALL SEQUENCES IN SCHEMA exercise FROM PUBLIC, codenavi_candidate")
             return {"dialect": "postgresql", "serverVersion": version, "driverVersion": psycopg.__version__}
     try:
-        return guarded(prepare, slot, cancel, max(1, int((deadline-time.monotonic())*1000)))
+        return guarded(prepare, slot, cancel, max(1, int((deadline-time.monotonic())*1000)), timeout_code="FIXTURE_PREPARATION_TIMEOUT")
     except psycopg.Error:
         raise JudgeError("FIXTURE_PREPARATION_FAILED") from None
 
@@ -119,6 +119,8 @@ def execute(slot: Slot, spec: SqlSpec, source: str, cancel: threading.Event) -> 
             raise JudgeError("SQL_SYNTAX_ERROR", "RE") from None
         if exc.sqlstate == "42501":
             raise JudgeError("SQL_PERMISSION_DENIED", "RE") from None
+        if exc.sqlstate == "53100":
+            raise JudgeError("SQL_DISK_SPACE_EXHAUSTED", "SE") from None
         if isinstance(exc, psycopg.OperationalError):
             if slot.was_oom_killed():
                 raise JudgeError("SQL_MEMORY_LIMIT", "MLE") from None

@@ -32,6 +32,7 @@ class SlotConfig:
     memory_bytes: int = 512*1024*1024
     disk_bytes: int = 256*1024*1024
     pids: int = 128
+    tmpfs_bytes: int = 64*1024*1024
 
     @classmethod
     def from_env(cls) -> "SlotConfig":
@@ -76,6 +77,21 @@ def preflight(config: SlotConfig, dialect: str) -> dict:
         return {"available": False, "reasonCode": exc.code if isinstance(exc, JudgeError) else "INVALID_DOCKER_RESPONSE"}
 
 
+def _base_create_args(config: SlotConfig, dialect: str, slot_id: str, socket_mount: str, initdb_mount: str) -> list[str]:
+    win_tcp = os.name == "nt"
+    container_port = 5432 if dialect == "postgresql" else 3306
+    return ["create", "--name", "codenavi-sql-"+slot_id,
+            "--label", MANAGED_LABEL+"=sql-slot", "--label", "io.codenavi.slot="+slot_id,
+            *(["--publish", f"127.0.0.1::{container_port}"] if win_tcp else ["--network", "none"]),
+            "--read-only", "--cap-drop", "ALL",
+            "--security-opt", "no-new-privileges", "--pids-limit", str(config.pids),
+            "--memory", str(config.memory_bytes), "--memory-swap", str(config.memory_bytes),
+            "--cpus", "1", "--user", "999:999", "--log-driver", "none",
+            "--tmpfs", f"/tmp:rw,noexec,nosuid,size={config.tmpfs_bytes},mode=1777",
+            *([] if win_tcp else ["--mount", socket_mount, "--mount", initdb_mount]),
+            "--ulimit", "nofile=256:256"]
+
+
 class Slot:
     def __init__(self, config: SlotConfig, dialect: str, attempt_id: str) -> None:
         self.config, self.dialect = config, dialect
@@ -108,16 +124,7 @@ class Slot:
         self._write_manifest()
         win_tcp = os.name == "nt"
         container_port = 5432 if self.dialect == "postgresql" else 3306
-        common = ["create", "--name", "codenavi-sql-"+self.id,
-                  "--label", MANAGED_LABEL+"=sql-slot", "--label", "io.codenavi.slot="+self.id,
-                  *(["--publish", f"127.0.0.1::{container_port}"] if win_tcp else ["--network", "none"]),
-                  "--read-only", "--cap-drop", "ALL",
-                  "--security-opt", "no-new-privileges", "--pids-limit", str(self.config.pids),
-                  "--memory", str(self.config.memory_bytes), "--memory-swap", str(self.config.memory_bytes),
-                  "--cpus", "1", "--user", "999:999", "--log-driver", "none",
-                  "--tmpfs", "/tmp:rw,noexec,nosuid,size=67108864,mode=1777",
-                  *([] if win_tcp else ["--mount", self._socket_mount(), "--mount", self._initdb_mount()]),
-                  "--ulimit", "nofile=256:256"]
+        common = _base_create_args(self.config, self.dialect, self.id, self._socket_mount(), self._initdb_mount())
         env: dict = {}
         if self.dialect == "postgresql":
             env = {"POSTGRES_PASSWORD": self.password, "POSTGRES_USER": "codenavi_bootstrap", "POSTGRES_DB": "codenavi", "POSTGRES_INITDB_ARGS": "--auth-local=scram-sha-256 --auth-host=scram-sha-256", "PGDATA": "/var/lib/postgresql/data"}
