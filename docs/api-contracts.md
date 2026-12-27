@@ -58,7 +58,7 @@ Submission admission dùng two-tier Mongo-backed lease locks trong `codenavi.adm
 |---|---|
 | `GET /game/profile` | Signed-in; trả daily run budget, hint tiers và progression projection của user hiện tại. |
 | `GET /game/map` | Trả campaign map/level projection cho user hiện tại từ campaign manifest và catalog. |
-| `POST /game/runs` | Signed-in với submit permission và verified email; body gồm `levelId`, `revisionId`, `runtimeId`, `topology`, `idempotencyKey`. Reserve run budget trước submit và compensate khi submit thất bại; success trả `202` với run/response projection. |
+| `POST /game/runs` | Signed-in với submit permission và verified email; body gồm `levelId`, `revisionId`, `runtimeId`, `topology`, `idempotencyKey`. Authorize problem trước, rồi mới reserve run budget, và compensate khi submit thất bại; success trả `202` với run/response projection. |
 | `POST /game/hints` | Signed-in với verified email; body `{levelId,tier}`; mở hint theo tier và daily budget rules, có route rate limit riêng. |
 
 ## Contests và leaderboard

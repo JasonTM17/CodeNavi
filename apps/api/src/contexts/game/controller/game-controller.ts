@@ -35,8 +35,10 @@ export const handleGameApi: ApiRouteHandler = async (ctx: ApiContext) => {
         await requireVerifiedEmail(ctx);
         await ctx.rateLimiter.check(`game-run:${ctx.user.id}`, 60, 20);
         const levelId = String(input.levelId);
-        const reservation = await ctx.service.gameReserveRun(ctx.domainId, ctx.user.id, levelId, input.topology);
+        // Authorization runs before the reservation so a 404/403 can never leave a
+        // counted run row behind for the rest of the Vietnam day.
         await ctx.authorizeProblem(input.levelId);
+        const reservation = await ctx.service.gameReserveRun(ctx.domainId, ctx.user.id, levelId, input.topology);
         try {
             const result = await ctx.service.submit(ctx.domainId, ctx.user.id, 'submit', {
                 problemId: input.levelId,

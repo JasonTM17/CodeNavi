@@ -776,3 +776,36 @@ test('server-side session expiry is enforced independently of the cookie Max-Age
         await app.close();
     }
 });
+
+test('logout stays reachable once the sid was revoked, so a stale client is not stuck at 401', async () => {
+    const app = createApp({ devLocal: false, port: 0, worker: false, seedProblems: false });
+    const info = await app.start();
+    try {
+        const jar = new ClientSession(info.origin);
+        await jar.refresh();
+        const registered = await jar.send('POST', `${API}/auth/register`, {
+            body: { username: 'stale-logout', displayName: 'Stale Logout', password: 'stale logout password' },
+        });
+        assert.equal(registered.status, 201);
+        jar.csrfToken = registered.json.csrfToken;
+        const staleCookie = jar.cookie;
+
+        const firstLogout = await jar.send('POST', `${API}/auth/logout`, { body: {} });
+        assert.equal(firstLogout.status, 200, 'the live session logs out');
+
+        // The client still holds the revoked sid. Re-resolving it mints a guest
+        // session; logout must be callable from that guest state.
+        const guest = await request(info.origin, 'GET', `${API}/session`, { cookie: staleCookie });
+        assert.equal(guest.json.user, null, 'a revoked sid resolves as a guest');
+        const guestCookie = guest.setCookie ? guest.setCookie.split(';')[0] : staleCookie;
+        const second = await request(info.origin, 'POST', `${API}/auth/logout`, {
+            cookie: guestCookie,
+            csrf: guest.json.csrfToken,
+            body: {},
+        });
+        assert.equal(second.status, 200, 'a guest can clear its own cookie without AUTHENTICATION_REQUIRED');
+        assert.ok(second.setCookie, 'logout still expires the cookie');
+    } finally {
+        await app.close();
+    }
+});

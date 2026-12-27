@@ -30,11 +30,16 @@ export async function readJsonBody(req: IncomingMessage, maxBytes: number): Prom
     }
     const text = Buffer.concat(chunks).toString('utf8');
     if (!text.trim()) return {};
+    let parsed: unknown;
     try {
-        return JSON.parse(text);
+        parsed = JSON.parse(text);
     } catch {
         fail('INVALID_JSON', 400);
     }
+    // `null` parses successfully but is not an object body; treating it as one
+    // would surface a TypeError as a 500 from every controller that reads a field.
+    if (parsed === null) fail('INVALID_JSON', 400);
+    return parsed;
 }
 
 export function positiveInt(value: unknown, name: string): number {

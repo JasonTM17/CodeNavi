@@ -88,13 +88,22 @@ test('judge metrics emit every O2 signal with HELP, TYPE, and exact label pairs'
     assert.ok(afterInvalid.includes(`${JUDGE_METRIC.LEADERBOARD_UPDATE}_count 1`));
 });
 
-test('registry advertises judge families with HELP/TYPE before the first sample', () => {
-    const body = new MetricsRegistry().renderPrometheus();
+test('an unwired registry advertises no judge family, so empty is not mistaken for healthy', () => {
+    const unwired = new MetricsRegistry();
+    const idle = unwired.renderPrometheus();
+    for (const family of Object.values(JUDGE_METRIC)) {
+        assert.ok(!idle.includes(family), `${family} must not appear before a real emitter exists`);
+    }
+
+    // Constructing JudgeMetrics is the definition point, so the wiring seam still declares them.
+    const wired = new MetricsRegistry();
+    makeJudge(wired);
+    const body = wired.renderPrometheus();
     for (const family of Object.values(JUDGE_METRIC)) {
         assert.match(body, new RegExp(`# HELP ${family} `));
         assert.match(body, new RegExp(`# TYPE ${family} (gauge|counter|histogram)`));
     }
-    assert.equal(seriesOf(body, JUDGE_METRIC.QUEUE_AGE).length, 0);
+    assert.equal(seriesOf(body, JUDGE_METRIC.QUEUE_AGE).length, 0, 'declared without samples');
 });
 
 test('unknown mode/runtime/phase labels normalise to other and the series count stays bounded', () => {

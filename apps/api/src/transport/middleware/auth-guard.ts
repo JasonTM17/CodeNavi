@@ -12,6 +12,9 @@ export const PUBLIC_POST_PATHS = new Set<string>([
     '/dev/role',
     '/auth/register',
     '/auth/login',
+    // Logout must stay reachable with an expired or revoked sid: the handler only
+    // revokes the caller's own session, and CSRF/origin checks still run first.
+    '/auth/logout',
     '/auth/password/forgot',
     '/auth/password/reset',
     '/auth/email/verify',

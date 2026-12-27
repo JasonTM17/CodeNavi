@@ -117,7 +117,10 @@ export class SubmissionRepository implements SubmissionRecordReadPort {
             this.operations.createIndex({ domainId: 1, uid: 1, purpose: 1, keyHash: 1 }, { unique: true }),
             this.operations.createIndex({ readyAt: 1, createdAt: 1 }),
             this.admissionLocks.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
-            this.records.createIndex({ domainId: 1, uid: 1, 'codenavi.createdAt': -1 }),
+            this.records.createIndex(
+                { domainId: 1, uid: 1, 'codenavi.createdAt': -1, _id: -1 },
+                { name: 'codenavi_history_cursor_v1' },
+            ),
             this.records.createIndex({ 'codenavi.lifecycle': 1, 'codenavi.leaseUntil': 1 }),
             this.records.createIndex({ domainId: 1, 'codenavi.purpose': 1, pid: 1, 'codenavi.createdAt': 1 }),
             this.records.createIndex({
@@ -262,7 +265,15 @@ export class SubmissionRepository implements SubmissionRecordReadPort {
             ...(problemId ? { pid: problemId } : {}),
         };
         const [records, total] = await Promise.all([
-            this.records.find(query).sort({ _id: -1 }).skip((page - 1) * pageSize).limit(pageSize).toArray(),
+            // Newest-first is served by codenavi_history_cursor_v1 (createdAt -1, _id -1).
+            // `code` is up to SUBMIT_BODY_BYTES and only the owner/staff detail read needs it.
+            this.records
+                .find(query)
+                .project({ code: 0 })
+                .sort({ 'codenavi.createdAt': -1, _id: -1 })
+                .skip((page - 1) * pageSize)
+                .limit(pageSize)
+                .toArray(),
             this.records.countDocuments(query),
         ]);
         return { records, total };

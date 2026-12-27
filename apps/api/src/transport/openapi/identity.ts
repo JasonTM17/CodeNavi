@@ -20,7 +20,7 @@ export const identityPaths = {
             tags: ['Identity'],
             summary: 'List users (staff only)',
             security: sessionSecurity,
-            parameters: [queryParam('limit', 'Maximum rows to return.', { type: 'integer', minimum: 1, maximum: 200 })],
+            parameters: [queryParam('limit', 'Maximum rows to return.', { type: 'integer', minimum: 1, maximum: 100 })],
             responses: {
                 '200': okJson('User list.', ref('GenericObject')),
                 '403': respRef('Forbidden'),

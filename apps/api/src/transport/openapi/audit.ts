@@ -8,8 +8,8 @@ export const auditPaths = {
             security: sessionSecurity,
             parameters: [
                 queryParam('action', 'Filter by audit action key.', { type: 'string' }),
-                queryParam('uid', 'Filter by actor uid.', { type: 'integer', minimum: 0 }),
-                queryParam('limit', 'Maximum audit rows.', { type: 'integer', minimum: 1, maximum: 200 }),
+                queryParam('uid', 'Filter by actor uid.', { type: 'integer', minimum: 1 }),
+                queryParam('limit', 'Maximum audit rows.', { type: 'integer', minimum: 1, maximum: 100 }),
             ],
             responses: {
                 '200': okJson('Audit entries.', ref('GenericObject')),
@@ -25,8 +25,8 @@ export const auditPaths = {
             security: sessionSecurity,
             parameters: [
                 queryParam('action', 'Filter by audit action key.', { type: 'string' }),
-                queryParam('uid', 'Filter by actor uid.', { type: 'integer', minimum: 0 }),
-                queryParam('limit', 'Maximum audit rows.', { type: 'integer', minimum: 1, maximum: 200 }),
+                queryParam('uid', 'Filter by actor uid.', { type: 'integer', minimum: 1 }),
+                queryParam('limit', 'Maximum audit rows.', { type: 'integer', minimum: 1, maximum: 100 }),
             ],
             responses: {
                 '200': okJson('Audit entries.', ref('GenericObject')),

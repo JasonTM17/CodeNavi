@@ -58,9 +58,13 @@ const DECLARED_INDEXES: DeclaredIndex[] = [
     { collection: 'codenavi.operations', key: { domainId: 1, uid: 1, purpose: 1, keyHash: 1 }, unique: true, owner: 'submission-repository.ts:117' },
     { collection: 'codenavi.operations', key: { readyAt: 1, createdAt: 1 }, owner: 'submission-repository.ts:118' },
     { collection: 'codenavi.admission.locks', key: { expiresAt: 1 }, ttl: true, owner: 'submission-repository.ts:119' },
-    // History filter index only: the shipped list sorts {_id:-1} (submission-repository.ts:265),
-    // so this index is not the order provider for that page — see the limitation table.
-    { collection: 'records', key: { domainId: 1, uid: 1, 'codenavi.createdAt': -1 }, owner: 'submission-repository.ts:120' },
+    // History cursor: the shipped newest-first list is served by the index order.
+    {
+        collection: 'records',
+        key: { domainId: 1, uid: 1, 'codenavi.createdAt': -1, _id: -1 },
+        name: 'codenavi_history_cursor_v1',
+        owner: 'submission-repository.ts:120-123',
+    },
     { collection: 'records', key: { 'codenavi.lifecycle': 1, 'codenavi.leaseUntil': 1 }, owner: 'submission-repository.ts:121' },
     { collection: 'records', key: { domainId: 1, 'codenavi.purpose': 1, pid: 1, 'codenavi.createdAt': 1 }, owner: 'submission-repository.ts:122' },
     {
@@ -469,31 +473,25 @@ describe('Mongo index usage at volume', { concurrency: false, timeout: 180000 },
         const now = new Date();
         const headObjectId = new ObjectId();
 
-        // Shipped history page: submission-repository.ts:257-268 filter {domainId,uid}, sort {_id:-1}.
-        // The declared history index covers the filter, but NOT the shipped order: this is a
-        // measured limitation, recorded separately, not an index win.
+        // Shipped history page: submission-repository.ts findHistoryPage filter {domainId,uid}
+        // sorted by codenavi.createdAt -1, _id -1, which codenavi_history_cursor_v1 covers directly.
         const historyShipped = await measure(
-            'history page (shipped: sort _id:-1)',
+            'history page (cursor index)',
             records,
             { domainId: 'school', uid: 7, codenavi: { $exists: true } },
-            { _id: -1 },
+            { 'codenavi.createdAt': -1, _id: -1 },
             20,
-            ['domainId_1_uid_1_codenavi.createdAt_-1'],
+            ['codenavi_history_cursor_v1'],
         );
-        limitations.push(historyShipped);
         assert.equal(historyShipped.returned, 20, 'a full history page is returned');
         assert.ok(
-            historyShipped.stages.includes('SORT'),
-            `the shipped _id order needs a blocking SORT on top of the filter index: ${detail(historyShipped)}`,
+            !historyShipped.stages.includes('SORT'),
+            `the history order comes from the cursor index, not a blocking SORT: ${detail(historyShipped)}`,
         );
         assert.ok(!historyShipped.stages.includes('COLLSCAN'), `no COLLSCAN in ${detail(historyShipped)}`);
         assert.ok(
-            historyShipped.docsExamined <= historyShipped.keysExamined + 5,
-            `the history SORT examines indexed keys only: ${detail(historyShipped)}`,
-        );
-        assert.ok(
-            historyShipped.docsExamined <= 105,
-            `the history SORT stays inside one user's own rows: ${detail(historyShipped)}`,
+            historyShipped.docsExamined <= 25,
+            `the history page examines only the returned slice: ${detail(historyShipped)}`,
         );
 
         // 2. Worker queue claim: judging-repository.ts:42-48 sort {priority,createdAt}.
@@ -582,21 +580,11 @@ describe('Mongo index usage at volume', { concurrency: false, timeout: 180000 },
         assert.ok(leases.returned > 0, 'seeded expired leases are found');
         assertIndexServed(leases);
 
-        // Candidate order the app does NOT send today: the declared history index would
-        // serve it in index order. Kept to show the index is order-capable, labelled as such.
-        const historyCandidate = await measure(
-            'history page (candidate sort codenavi.createdAt:-1, not sent by the app)',
-            records,
-            { domainId: 'school', uid: 7, codenavi: { $exists: true } },
-            { 'codenavi.createdAt': -1 },
-            20,
-            ['domainId_1_uid_1_codenavi.createdAt_-1'],
-        );
-        assert.ok(!historyCandidate.stages.includes('SORT'), `history candidate must be index-ordered: ${detail(historyCandidate)}`);
-        assertIndexServed(historyCandidate);
+        // The shipped history page is measured above with codenavi_history_cursor_v1;
+        // a second candidate-sort probe would now just repeat the shipped query.
 
         console.log(`INDEX_USAGE_TABLE ${JSON.stringify([
-            { query: 'history page (candidate sort codenavi.createdAt:-1, not sent by the app)', ...historyCandidate },
+            { query: 'history page (cursor index)', ...historyShipped },
             ...measurements,
         ].map(tableRow))}`);
         console.log(`INDEX_LIMITATION_TABLE ${JSON.stringify(limitations.map(tableRow))}`);

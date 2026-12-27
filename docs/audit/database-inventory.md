@@ -24,7 +24,7 @@ migrating exactly its rows into its own database.
 | --- | --- | --- | --- |
 | `problems` | catalog | Problem documents visible through catalog and ownership rules | unique `{domainId:1, docId:1}` |
 | `bookmarks` | catalog | Per-user problem bookmarks | unique `{domainId:1, pid:1, uid:1}` |
-| `records` | submission | Submission/run records and public/private result projections | `{domainId:1, uid:1, codenavi.createdAt:-1}`; `{codenavi.lifecycle:1, codenavi.leaseUntil:1}`; `{domainId:1, codenavi.purpose:1, pid:1, codenavi.createdAt:1}`; `{domainId:1, codenavi.purpose:1, codenavi.lifecycle:1, codenavi.createdAt:1, _id:1}` |
+| `records` | submission | Submission/run records and public/private result projections | `{domainId:1, uid:1, codenavi.createdAt:-1, _id:-1}` (`codenavi_history_cursor_v1`, serves the newest-first history page without a blocking sort); `{codenavi.lifecycle:1, codenavi.leaseUntil:1}`; `{domainId:1, codenavi.purpose:1, pid:1, codenavi.createdAt:1}`; `{domainId:1, codenavi.purpose:1, codenavi.lifecycle:1, codenavi.createdAt:1, _id:1}` |
 | `record.histories` | submission | Record history/audit projection | none declared in `initialize()` |
 | `tasks` | judging | Trusted judge queue tasks with exact capability routing fields (`capabilityKey`, `executorVersion`, `runtimeDigest`) | `{type:1, status:1, priority:1, createdAt:1}`; `{type:1, status:1, capabilityKey:1, priority:1, createdAt:1}` |
 | `codenavi.revisions` | authoring | Immutable problem revisions and validation state | `{domainId:1, problemId:1, createdAt:-1}` plus the revision cursor unique index declared in source |

@@ -132,13 +132,13 @@ export const components = {
             },
             GameRunRequest: {
                 type: 'object',
-                required: ['levelId', 'revisionId', 'runtimeId', 'topology'],
+                required: ['levelId', 'revisionId', 'runtimeId', 'topology', 'idempotencyKey'],
                 properties: {
                     levelId: { type: 'integer', minimum: 1 },
                     revisionId: { type: 'string' },
                     runtimeId: { type: 'string' },
                     topology: { type: 'string' },
-                    idempotencyKey: { type: 'string' },
+                    idempotencyKey: { type: 'string', minLength: 8, maxLength: 128, pattern: '^[a-zA-Z0-9_-]+$' },
                 },
             },
             GameHintRequest: {
@@ -154,10 +154,12 @@ export const components = {
                 required: ['title', 'problemIds', 'startAt', 'endAt'],
                 properties: {
                     title: { type: 'string' },
+                    description: { type: 'string' },
                     problemIds: { type: 'array', items: { type: 'integer', minimum: 1 } },
                     startAt: { type: 'string', format: 'date-time' },
                     endAt: { type: 'string', format: 'date-time' },
-                    freezeMinutes: { type: 'integer', minimum: 0 },
+                    freezeAt: { type: 'string', format: 'date-time' },
+                    penaltyMinutes: { type: 'integer', minimum: 0, maximum: 120 },
                 },
             },
             BookmarkRequest: {

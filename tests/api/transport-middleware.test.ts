@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
+import { Readable } from 'node:stream';
 import { resolve } from 'node:path';
 import { buildUser } from '../../apps/api/src/domain/constants.ts';
 import { MetricsRegistry, createNoopLogger } from '../../apps/api/src/platform/observability/index.ts';
@@ -317,4 +318,14 @@ test('httpErrorHandlerMiddleware catches uncaught errors and returns sanitized 5
     assert.equal(body.error.code, 'INTERNAL_ERROR');
     assert.equal(body.error.requestId, 'req-test-1');
     assert.equal(res.getBody().includes('sensitive'), false);
+});
+
+test('readJsonBody rejects a JSON null body as INVALID_JSON instead of surfacing a controller TypeError', async () => {
+    const { readJsonBody } = await import('../../apps/api/src/platform/http/request.ts');
+    const req = Readable.from([Buffer.from('null')]) as any;
+    await assert.rejects(
+        readJsonBody(req, 4096),
+        (error: any) => /INVALID_JSON/.test(`${error?.code || ''} ${error?.message || error}`),
+        'a null body is a 400, never a 500 from a property read',
+    );
 });

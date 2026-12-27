@@ -395,3 +395,62 @@ test('a game run rejects malformed bodies before spending any budget', async () 
         await app.close();
     }
 });
+
+test('a JSON null body answers 400 INVALID_JSON instead of a 500', async () => {
+    const app = createApp({ devLocal: true, port: 0, worker: false });
+    const info = await app.start();
+    try {
+        const sessionRes = await fetch(`${info.origin}/codenavi/api/v1/session`);
+        const session: any = await sessionRes.json();
+        const headers = {
+            'Content-Type': 'application/json',
+            Origin: info.origin,
+            Cookie: (sessionRes.headers.get('set-cookie') || '').split(';')[0],
+            'X-CodeNavi-CSRF': session.csrfToken,
+        };
+        const res = await fetch(`${info.origin}/codenavi/api/v1/game/runs`, { method: 'POST', headers, body: 'null' });
+        assert.equal(res.status, 400);
+        assert.equal((await res.json()).error.code, 'INVALID_JSON');
+    } finally {
+        await app.close();
+    }
+});
+
+test('a run rejected by problem authorization never consumes the daily budget', async () => {
+    const app = createApp({ devLocal: true, port: 0, worker: false });
+    const info = await app.start();
+    try {
+        const sessionRes = await fetch(`${info.origin}/codenavi/api/v1/session`);
+        const session: any = await sessionRes.json();
+        const cookie = (sessionRes.headers.get('set-cookie') || '').split(';')[0];
+        const profile = async () => {
+            const res = await fetch(`${info.origin}/codenavi/api/v1/game/profile`, { headers: { Cookie: cookie } });
+            assert.equal(res.status, 200);
+            return res.json() as Promise<any>;
+        };
+        assert.equal((await profile()).runsUsed, 0, 'the account starts with a full budget');
+
+        const rejected = await fetch(`${info.origin}/codenavi/api/v1/game/runs`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Origin: info.origin,
+                Cookie: cookie,
+                'X-CodeNavi-CSRF': session.csrfToken,
+            },
+            body: JSON.stringify({
+                levelId: 9999,
+                revisionId: 'rev-9999',
+                runtimeId: 'sysdesign_sim',
+                topology: '{"nodes":[],"edges":[]}',
+                idempotencyKey: 'quota-leak-1',
+            }),
+        });
+        const rejectedBody: any = await rejected.json();
+        assert.equal(rejected.status, 404, JSON.stringify(rejectedBody));
+        assert.match(rejectedBody.error.code, /NOT_FOUND/);
+        assert.equal((await profile()).runsUsed, 0, 'the 404 reserved nothing for the rest of the day');
+    } finally {
+        await app.close();
+    }
+});
