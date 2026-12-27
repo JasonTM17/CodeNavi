@@ -145,6 +145,10 @@ describe('Mongo live contest drill', { concurrency: false, timeout: 60000 }, () 
         const detail = await service.contestDetail('one', contestId, user(11));
         assert.equal(detail.participantCount, 3);
         assert.equal(detail.problems[0].available, true);
+        // Clients anchor their countdown to this instant, so it must be the clock
+        // the API decided `state` with, not a missing/opaque field.
+        assert.ok(Number.isFinite(+new Date(detail.serverNow)), 'detail carries a real serverNow');
+        assert.equal(detail.state, 'running', 'the window is open at the stamped instant');
 
         // Pre-freeze scoring through the real queue: user 11 fails once then solves, user 12 solves clean, user 13 fails.
         const fail11 = await submitAndFinish(11, 'TRUSTED_FAIL_MARKER');

@@ -234,6 +234,10 @@ function publicContest(contest, options = {}) {
         scoring: 'acm',
         status: contest.status,
         state: contestState(contest, now),
+        // The clock the response itself was decided with: clients anchor their
+        // countdown to this instant instead of their own device clock, so a wrong
+        // or drifting device time cannot move a deadline or show extra minutes.
+        serverNow: new Date(now).toISOString(),
         participantCount: Number.isSafeInteger(options.participantCount) ? options.participantCount : 0,
         registered: options.registered === true,
         canManage: options.canManage === true,

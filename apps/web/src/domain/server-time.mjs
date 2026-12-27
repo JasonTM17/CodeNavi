@@ -35,6 +35,26 @@ function toMillis(value) {
     return typeof value === 'string' ? Number(value) : value;
 }
 
+/**
+ * One instant parser for clock math: epoch milliseconds, a numeric string, an
+ * ISO-8601 string (`serverNow` is serialized JSON) or a `Date`. Anything else -
+ * including an empty string, which `Number('')` would turn into zero - is NaN.
+ */
+function instantMs(value) {
+    if (value instanceof Date) {
+        const time = value.getTime();
+        return Number.isFinite(time) ? time : Number.NaN;
+    }
+    if (typeof value === 'number') return Number.isFinite(value) ? value : Number.NaN;
+    if (typeof value !== 'string') return Number.NaN;
+    const trimmed = value.trim();
+    if (trimmed === '') return Number.NaN;
+    const numeric = Number(trimmed);
+    if (Number.isFinite(numeric)) return numeric;
+    const parsed = Date.parse(trimmed);
+    return Number.isFinite(parsed) ? parsed : Number.NaN;
+}
+
 function assertZone(timeZone) {
     if (typeof timeZone !== 'string' || timeZone.trim() === '') return null;
     const zone = timeZone.trim();
@@ -150,8 +170,8 @@ function durationText(remainingMs) {
  * zero and past the deadline. No local clock is consulted.
  */
 export function countdown(serverNowMs, deadlineMs) {
-    const now = toMillis(serverNowMs);
-    const deadline = toMillis(deadlineMs);
+    const now = instantMs(serverNowMs);
+    const deadline = instantMs(deadlineMs);
     if (!Number.isFinite(now) || !Number.isFinite(deadline)) {
         return {
             remainingMs: null,
@@ -169,6 +189,19 @@ export function countdown(serverNowMs, deadlineMs) {
         textVi: expired ? 'Đã kết thúc' : `Còn ${text}`,
         textEn: expired ? 'Ended' : `${text} left`,
     };
+}
+
+/**
+ * Skew between a server-supplied instant and the device clock, in milliseconds.
+ * Add it to `Date.now()` on every tick so a countdown stays anchored to the
+ * server even when the device clock is wrong or drifts. A missing or invalid
+ * instant yields 0 (plain device clock) rather than a NaN deadline.
+ */
+export function serverClockOffset(serverNowMs, deviceNowMs) {
+    const server = instantMs(serverNowMs);
+    const device = instantMs(deviceNowMs);
+    if (!Number.isFinite(server) || !Number.isFinite(device)) return 0;
+    return server - device;
 }
 
 /** `YYYY-MM-DD` calendar key of an instant in the given IANA zone; null if invalid. */

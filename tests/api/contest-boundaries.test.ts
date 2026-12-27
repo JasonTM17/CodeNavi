@@ -590,3 +590,24 @@ test('a pre-registration receipt never scores and a duplicate finish never moves
         await app.close();
     }
 });
+test('the payload stamps the same instant that decided its state', () => {
+    const contest = contestDoc();
+    const upcomingAt = new Date(+START_AT - 1000);
+    const upcoming = contestDomain.publicContest(contest, { now: upcomingAt });
+    assert.equal(upcoming.serverNow, upcomingAt.toISOString());
+    assert.equal(upcoming.state, 'upcoming');
+
+    const running = contestDomain.publicContest(contest, { now: START_AT });
+    assert.equal(running.serverNow, START_AT.toISOString());
+    assert.equal(running.state, 'running');
+
+    const ended = contestDomain.publicContest(contest, { now: END_AT });
+    assert.equal(ended.state, 'ended');
+    // A client can reproduce the state from the stamped clock alone, which is
+    // exactly what the countdown does instead of trusting the device clock.
+    assert.equal(contestDomain.contestState(contest, new Date(ended.serverNow)), 'ended');
+
+    // A missing clock still yields a usable instant, never an empty string.
+    const unclocked = contestDomain.publicContest(contest, {});
+    assert.ok(Number.isFinite(+new Date(unclocked.serverNow)), 'defaults to the current instant');
+});

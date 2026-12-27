@@ -13,6 +13,7 @@ import {
 } from '../../core/ui/dom.mjs';
 import { t, errorMessage } from '../../core/i18n/i18n.mjs';
 import { api, base, clientState, guardedApi } from '../../core/http/api.mjs';
+import { countdown, serverClockOffset } from '../../domain/server-time.mjs';
 import { createFocusTrap } from '../../core/ui/overlay.mjs';
 import { setModal } from '../../core/interactions/shortcuts.mjs';
 
@@ -638,20 +639,30 @@ function durationText(ms) {
     return `${minutes}m`;
 }
 
+/**
+ * Contest countdown and window progress are anchored to the `serverNow`
+ * instant the payload carries (U8): the skew against the device clock is
+ * measured once and re-added on every tick, so a wrong device clock cannot move
+ * a deadline. A payload without a usable instant falls back to the device clock
+ * rather than freezing the display.
+ */
 function contestCountdown(detail, stops) {
     const node = el('span', { class: 'cn-countdown' });
+    const offsetMs = serverClockOffset(detail?.serverNow, Date.now());
+    const starts = +new Date(detail.startAt);
+    const ends = +new Date(detail.endAt);
+    const scheduled = Number.isFinite(starts) && Number.isFinite(ends);
     let lastText = null;
     const update = () => {
-        const now = Date.now();
-        const starts = +new Date(detail.startAt);
-        const ends = +new Date(detail.endAt);
+        const now = Date.now() + offsetMs;
         let text;
-        if (now < starts) {
+        if (!scheduled) {
+            text = t('Chưa có lịch contest', 'No contest schedule');
+        } else if (now < starts) {
             text = t(`Bắt đầu sau ${durationText(starts - now)}`, `Starts in ${durationText(starts - now)}`);
-        } else if (now < ends) {
-            text = t(`Còn ${durationText(ends - now)}`, `${durationText(ends - now)} left`);
         } else {
-            text = t('Đã kết thúc', 'Ended');
+            const remaining = countdown(now, ends);
+            text = t(remaining.textVi, remaining.textEn);
         }
         // P8: only touch the DOM when the rendered value actually changed
         if (text !== lastText) {
@@ -676,8 +687,10 @@ function freezeNotice(board) {
 }
 
 function windowProgress(detail, stops) {
+    const offsetMs = serverClockOffset(detail?.serverNow, Date.now());
     const starts = +new Date(detail.startAt);
     const ends = +new Date(detail.endAt);
+    const scheduled = Number.isFinite(starts) && Number.isFinite(ends) && ends > starts;
     const bar = el('progress', {
         class: 'cn-contest-progress',
         max: 100,
@@ -687,7 +700,15 @@ function windowProgress(detail, stops) {
     const text = el('span', { class: 'cn-contest-progress-text', text: '' });
     let lastPct = -1;
     const update = () => {
-        const now = Date.now();
+        if (!scheduled) {
+            if (lastPct !== 0) {
+                lastPct = 0;
+                bar.value = 0;
+                text.textContent = t('Chưa có lịch contest', 'No contest schedule');
+            }
+            return;
+        }
+        const now = Date.now() + offsetMs;
         const total = Math.max(1, ends - starts);
         const pct = Math.max(0, Math.min(100, Math.round(((now - starts) / total) * 100)));
         if (pct !== lastPct) {

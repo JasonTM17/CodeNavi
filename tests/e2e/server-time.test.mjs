@@ -15,6 +15,7 @@ import {
     formatInstant,
     formatInstantAbsolute,
     countdown,
+    serverClockOffset,
     dayKeyInZone,
     accountDayKey,
     localeSwitchPreservesDraft,
@@ -99,6 +100,31 @@ test('a Berlin DST change does not double-count an activity day', () => {
     assert.equal(wall.remainingMs, 20 * MINUTE, 'elapsed time comes from instants, not the wall clock');
     assert.equal(wall.expired, false);
     assert.equal(wall.textVi, 'Còn 20m');
+});
+
+test('a skewed device clock is corrected by the server offset instead of moving a deadline', () => {
+    const serverNow = Date.UTC(2026, 0, 10, 1, 0, 0);
+    // The device believes it is 7 minutes ahead of the server.
+    const deviceAhead = Date.UTC(2026, 0, 10, 1, 7, 0);
+    const skew = serverClockOffset(serverNow, deviceAhead);
+    assert.equal(skew, -7 * MINUTE, 'offset is server minus device');
+
+    // Anchoring the device clock to the server lands exactly on the same instant.
+    assert.equal(deviceAhead + skew, serverNow);
+    const anchored = countdown(deviceAhead + skew, END);
+    assert.equal(anchored.remainingMs, END - serverNow, 'the deadline does not move because a device is fast');
+
+    // A device behind the server is corrected the same way.
+    const deviceBehind = serverNow - 3 * MINUTE;
+    assert.equal(deviceBehind + serverClockOffset(serverNow, deviceBehind), serverNow);
+
+    // Missing or invalid instants fall back to the device clock, never to NaN.
+    for (const bad of [undefined, null, '', 'not-a-time', Number.NaN]) {
+        assert.equal(serverClockOffset(bad, deviceAhead), 0, `${String(bad)} yields no skew`);
+        assert.equal(serverClockOffset(serverNow, bad), 0, `a device-side ${String(bad)} yields no skew`);
+    }
+    // An ISO string from JSON is accepted, like the DTO actually sends.
+    assert.equal(serverClockOffset(new Date(serverNow).toISOString(), serverNow), 0);
 });
 
 test('the campaign day flips at midnight Ho Chi Minh, not at midnight UTC', () => {
