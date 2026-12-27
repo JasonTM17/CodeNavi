@@ -9,7 +9,7 @@ Thành phần cơ chế cổng (bàn giao độc lập, không sửa file hiện
 
 ## 1. Kiểm kê trực tiếp `.github/workflows/ci.yml` (tại thời điểm kiểm tra)
 
-Đã đọc trực tiếp `.github/workflows/ci.yml`: file khởi đầu có 3 job gốc `checks`, `browser`, `mongo` (khớp mô tả lịch sử dòng 4719 của kế hoạch), sau đó bổ sung 3 job bằng chứng `contracts-evidence`, `role-split-g5`, `browser-g3-evidence` và 2 job `go-worker`, `android-jvm` nối runner TC-95 (tổng 8 job, đối chiếu chính xác trong khối JSON chuẩn mục 7). Tất cả tham chiếu `uses:` **đã pin bằng commit SHA 40 ký tự hex** (không có `@v4` hay tag trần); mọi dòng `uses:` kết thúc ngay sau SHA theo đúng regex của `tests/infra/folder-layout.test.mjs` (chú thích tag ghi riêng phần văn bản, không nối sau SHA trên cùng dòng). (còn 8 job hiện hành đối chiếu trong `catalog.workflow.jobs` mục 7)
+Đã đọc trực tiếp `.github/workflows/ci.yml`: file khởi đầu có 3 job gốc `checks`, `browser`, `mongo` (khớp mô tả lịch sử dòng 4719 của kế hoạch), sau đó bổ sung 3 job bằng chứng `contracts-evidence`, `role-split-g5`, `browser-g3-evidence` và 2 job `go-worker`, `android-jvm` nối runner TC-95 (tổng 8 job, đối chiếu chính xác trong khối JSON chuẩn mục 7). Tất cả tham chiếu `uses:` **đã pin bằng commit SHA 40 ký tự hex** (không có `@v4` hay tag trần); mọi dòng `uses:` kết thúc ngay sau SHA theo đúng regex của `tests/infra/folder-layout.test.mjs` (chú thích tag ghi riêng phần văn bản, không nối sau SHA trên cùng dòng).. Hiện workflow có đủ **8 job** đối chiếu chính xác trong `catalog.workflow.jobs` mục 7
 
 ### 1.1 Ba job gốc và các job bổ sung
 
