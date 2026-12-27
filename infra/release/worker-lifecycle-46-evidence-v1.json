@@ -1,0 +1,58 @@
+{
+  "evidenceClass": "go-worker-lifecycle-v1-http-loopback-race-detector-suite",
+  "schemaVersion": 1,
+  "summary": {
+    "boundaries": {
+      "coordinatorPersistence": "in-memory Go coordinator state (NOT PostgreSQL production persistence)",
+      "mtlsTransport": "NOT_RUN (HMAC service token path verified over plain HTTP on loopback)",
+      "realCrossLanguagePythonKotlinClientsInThisSuite": false,
+      "springServerLiveRun": "NOT_RUN (apps/server is untracked foreign target, untouched)"
+    },
+    "goTestRaceExitCode": 0,
+    "goVetExitCode": 0,
+    "packagePassed": true,
+    "passedTestNamesSorted": [
+      "TestPhase46HTTPAuthWorkerBindingProfileAllowlistAndStrictVersion",
+      "TestPhase46HTTPConcurrentDuplicateResultCountedOnce",
+      "TestPhase46HTTPInfraErrorBecomesSENeverLearnerVerdictAndPublicClean",
+      "TestPhase46HTTPLeaseExpiryRequeueBumpsGenerationAndRejectsOldWorker",
+      "TestPhase46HTTPLifecycleHappyPathAndJobV1RoundTrip",
+      "TestPhase46HTTPTwoPhaseCancelRejectsLateResultAndHeartbeatSignalsCancel",
+      "TestPhase46PublicDTORejectsWorkerOnlyFields",
+      "TestPhase46WorkerStateTransitionTable"
+    ],
+    "protocolSummary": {
+      "authMechanism": "HMAC-SHA256 short-lived service token bound to workerId + profileAllowlist + hostCertifiedProfiles via contract.VerifyServiceToken",
+      "concurrentDuplicateResultsCountedOnce": true,
+      "expiredLeaseReclaimBumpsGeneration": true,
+      "forbiddenPort8888Used": false,
+      "httpEndpointsVerifiedOnLoopback127Port0": 7,
+      "infraErrorNormalizesVerdictToSE": true,
+      "operations": [
+        "register",
+        "heartbeat",
+        "claim",
+        "renew",
+        "cancel",
+        "result"
+      ],
+      "publicDTOCompileTimeAllowlistPlusRuntimeGuard": true,
+      "renewLeaseCappedByJobDeadline": true,
+      "renewSequenceReplayRejected": true,
+      "schemaVersionLiteral": "worker-lifecycle-v1",
+      "twoPhaseCancelBlocksInProgressAndLateResults": true,
+      "workerStateMachineStates": [
+        "registered",
+        "idle",
+        "claimed",
+        "running",
+        "cancelling",
+        "cancelled",
+        "finished"
+      ]
+    },
+    "topLevelTestsFailed": 0,
+    "topLevelTestsPassed": 8,
+    "topLevelTestsSkipped": 0
+  }
+}
