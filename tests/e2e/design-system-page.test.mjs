@@ -50,16 +50,45 @@ test('every required component family and state is present exactly once as a slo
     assert.equal(sections.length, 12, 'twelve rendered sections');
     const seenComponents = [];
     const seenStates = new Set();
-    for (const [, id, , states] of sections) {
+    const sectionRanges = sections.map((match, index) => ({
+        id: match[1],
+        declared: [...match[3].matchAll(/'([a-z-]+)'/g)].map((state) => state[1]),
+        chunk: MODULE.slice(match.index, sections[index + 1]?.index ?? MODULE.length),
+    }));
+    for (const { id, declared, chunk } of sectionRanges) {
         seenComponents.push(id);
-        for (const state of [...states.matchAll(/'([a-z-]+)'/g)].map((match) => match[1])) {
+        for (const state of declared) {
             assert.ok(SAMPLE_STATES.includes(state), `${id}: ${state} is a named state`);
             seenStates.add(state);
         }
+        const slots = new Set(
+            [...chunk.matchAll(/stateCard\('([a-z-]+)'/g), ...chunk.matchAll(/'data-state': '([a-z-]+)'/g)]
+                .map((match) => match[1]),
+        );
+        assert.deepEqual(
+            [...declared].sort(),
+            [...slots].sort(),
+            `${id} declares exactly the states it demonstrates (declared: ${declared.join(', ')}; slots: ${[...slots].join(', ')})`,
+        );
     }
     assert.deepEqual(seenComponents, [...SAMPLE_COMPONENTS]);
     assert.deepEqual([...seenStates].sort(), [...SAMPLE_STATES].sort(), 'the union of section slots covers all 12 states');
     assert.ok(MODULE.includes("data-gap': 'tooltip-component-absent'"), 'the missing tooltip sample is declared as a gap');
+});
+
+test('drawer rows use the real 3-column grid and the panel is bounded', () => {
+    assert.match(MODULE, /function treeItem\(marker, title, meta, current = false\)/);
+    for (const slot of ['cn-ds-node', 'cn-drawer-item-title', 'cn-ds-meta']) {
+        assert.ok(MODULE.includes(slot), `tree rows provide the ${slot} grid slot`);
+    }
+    assert.ok(
+        !/el\('div', \{ class: 'cn-drawer-item[^']*', role: 'treeitem'[^}]*\}, \[el\('span'/.test(MODULE),
+        'tree rows never pass a single child into the 24px marker column',
+    );
+    assert.match(MODULE, /function panelPreview\(children\)/);
+    assert.match(MODULE, /class: 'cn-ds-panel-host'/);
+    assert.match(CSS, /\.cn-ds-panel-host \.cn-drawer-panel \{[\s\S]*?block-size: 100%;/, 'the 100dvh panel is overridden inside the preview frame');
+    assert.match(CSS, /\.cn-ds-card \.cn-table-wrap \{[\s\S]*?overflow-x: auto;/, 'the long table scrolls inside its wrapper');
 });
 
 test('the dialog slot implements Esc, focus restore, inert background and scroll lock', () => {

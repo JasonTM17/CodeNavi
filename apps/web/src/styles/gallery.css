@@ -153,6 +153,52 @@
     text-underline-offset: 3px;
 }
 
+/* Drawer rows: the shipped grid already reserves 24px for the marker; these
+   two spans only give that column and the trailing meta readable colour. */
+.cn-ds-node {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+
+.cn-ds-meta {
+    color: var(--muted);
+    font-size: var(--text-caption, 0.75rem);
+    white-space: nowrap;
+}
+
+/* The real panel is a fixed-height overlay; preview it inside a bounded frame
+   instead of letting 100dvh stretch the sample page. */
+.cn-ds-panel-host {
+    position: relative;
+    inline-size: 100%;
+    min-inline-size: 300px;
+    block-size: 320px;
+    overflow: hidden;
+    border: var(--border-width, 1px) solid var(--line);
+    border-radius: var(--radius-md, 10px);
+    background: var(--panel);
+}
+
+.cn-ds-panel-host .cn-drawer-panel {
+    inline-size: 100%;
+    block-size: 100%;
+    border-right: 0;
+    box-shadow: none;
+    animation: none;
+}
+
+/* Table long-data: force the table wider than its wrapper so the wrapper's
+   own horizontal scroll is the behaviour under review, not cell wrapping. */
+.cn-ds-card .cn-table-wrap {
+    max-inline-size: 100%;
+    overflow-x: auto;
+}
+
+.cn-ds-nowrap {
+    white-space: nowrap;
+}
+
 .cn-ds-foot {
     display: flex;
     flex-wrap: wrap;

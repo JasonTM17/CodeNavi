@@ -100,6 +100,28 @@ function stateCard(id, label, node, note = null) {
     ].filter(Boolean));
 }
 
+/**
+ * Drawer/tree row. The shipped `.cn-drawer-item` is a 3-column grid
+ * (marker, title, meta); passing a single child would land it in the 24px
+ * marker column and truncate it, so every sample provides all three slots.
+ */
+function treeItem(marker, title, meta, current = false) {
+    return el(
+        'div',
+        { class: `cn-drawer-item${current ? ' is-current' : ''}`, role: 'treeitem', 'aria-selected': current ? 'true' : 'false' },
+        [
+            el('span', { class: 'cn-ds-node', 'aria-hidden': 'true', text: marker }),
+            el('span', { class: 'cn-drawer-item-title', text: title }),
+            el('span', { class: 'cn-ds-meta', text: meta }),
+        ],
+    );
+}
+
+/** The real drawer panel is a 100dvh overlay; embed it in a bounded frame. */
+function panelPreview(children) {
+    return el('div', { class: 'cn-ds-panel-host' }, [el('div', { class: 'cn-drawer-panel' }, children)]);
+}
+
 function openDialog(opener, root) {
     const host = root.querySelector('#cn-ds-overlay') || document.querySelector('#cn-overlay-root') || document.body;
     let trap = null;
@@ -191,30 +213,35 @@ export function mountDesignSystemGallery(root = document.querySelector('#ds-gall
             stateCard('focus', 'focus', select([['vi', 'VI'], ['en', 'EN']], 'vi', 'Ngôn ngữ focus bằng Tab')),
             stateCard('disabled', 'disabled', Object.assign(select([['x', 'Khóa']], 'x', 'Bị khóa'), { disabled: true })),
         ]),
-        section('tab', 'Tab', ['default', 'hover', 'focus', 'active', 'selected', 'disabled'], [
+        section('tab', 'Tab', ['default', 'selected', 'disabled'], [
             stateCard('default', 'default', el('div', { class: 'cn-track-tabs', role: 'tablist' }, [
                 el('button', { class: 'cn-track-tab active', role: 'tab', 'aria-selected': 'true', type: 'button', text: 'Đang chọn' }),
                 el('button', { class: 'cn-track-tab', role: 'tab', 'aria-selected': 'false', type: 'button', text: 'Tab khác' }),
+            ])),
+            stateCard('selected', 'selected', el('div', { class: 'cn-track-tabs', role: 'tablist' }, [
+                el('button', { class: 'cn-track-tab active', role: 'tab', 'aria-selected': 'true', type: 'button', text: 'Tab đang chọn' }),
+            ]), 'active = selected; hover/focus lấy từ CSS thật'),
+            stateCard('disabled', 'disabled', el('div', { class: 'cn-track-tabs', role: 'tablist' }, [
                 el('button', { class: 'cn-track-tab', role: 'tab', 'aria-selected': 'false', type: 'button', text: 'Bị khóa', disabled: true }),
-            ]), 'active = selected; hover/focus/disabled lấy từ CSS thật'),
+            ])),
         ]),
-        section('dialog', 'Dialog', ['default', 'focus', 'selected', 'error', 'loading'], [
+        section('dialog', 'Dialog', ['default', 'loading'], [
             stateCard('default', 'default', button(VI.openDialog, (event) => openDialog(event.currentTarget, root), true), 'Esc đóng, focus trả về nút này, nền inert'),
             stateCard('loading', 'loading', el('span', { class: 'cn-skeleton cn-skeleton-row', 'aria-label': 'Đang tải hộp thoại' })),
         ]),
-        section('table', 'Table', ['default', 'selected', 'empty', 'loading', 'long-data'], [
+        section('table', 'Table', ['default', 'empty', 'loading', 'long-data'], [
             stateCard('default', 'default', showTable(['ID', 'Bài', 'Trạng thái', 'Thời gian'], [
                 el('tr', {}, [el('td', { text: '1' }), el('td', { text: 'Tổng kiện hàng' }), el('td', {}, [verdictBadge({ verdict: 'AC' })]), el('td', { text: '12 ms' })]),
                 el('tr', {}, [el('td', { text: '2' }), el('td', { text: 'Đoạn mã không lặp' }), el('td', {}, [verdictBadge({ verdict: 'WA' })]), el('td', { text: '40 ms' })]),
             ])),
-            stateCard('long-data', 'long-data', showTable(['ID', 'Tiêu đề rất dài'], [
-                el('tr', {}, [el('td', { text: '99' }), el('td', { text: 'Một tiêu đề rất dài '.repeat(12) })]),
-            ]), 'bảng cuộn trong .cn-table-wrap, không đẩy cả trang'),
             stateCard('empty', 'empty', empty('Chưa có dữ liệu', 'Không có lượt nộp nào trong khoảng này.', button('Tải lại', () => {}))),
             stateCard('loading', 'loading', el('div', { class: 'cn-skeleton' }, [
                 el('div', { class: 'cn-skeleton-row' }),
                 el('div', { class: 'cn-skeleton-row' }),
             ])),
+            stateCard('long-data', 'long-data', showTable(['ID', 'Tiêu đề rất dài'], [
+                el('tr', {}, [el('td', { text: '99' }), el('td', { class: 'cn-ds-nowrap', text: 'Một tiêu đề rất dài '.repeat(12) })]),
+            ]), 'td.nowrap buộc bảng rộng hơn khung; .cn-table-wrap cuộn ngang, không đẩy trang'),
         ]),
         section('toast', 'Toast / Notice', ['success', 'error', 'offline', 'default'], [
             stateCard('success', 'success', button(VI.showSuccess, () => toast('Đã lưu thành công', { kind: 'success' }))),
@@ -234,27 +261,49 @@ export function mountDesignSystemGallery(root = document.querySelector('#ds-gall
             ])),
             stateCard('empty', 'empty', empty('Đang chờ dữ liệu', 'Skeleton thay cho số 0 giả.')),
         ]),
-        section('tree', 'Tree / drawer list', ['default', 'selected', 'hover', 'focus', 'long-data'], [
-            stateCard('default', 'default', el('div', { class: 'cn-drawer-list', role: 'tree' }, [
-                el('div', { class: 'cn-drawer-item is-current', role: 'treeitem', 'aria-selected': 'true' }, [el('span', { class: 'cn-drawer-item-title', text: 'World 1 · Nền tảng' })]),
-                el('div', { class: 'cn-drawer-item', role: 'treeitem', 'aria-selected': 'false' }, [el('span', { class: 'cn-drawer-item-title', text: 'World 2 · Hệ thống tải cao' })]),
-                el('div', { class: 'cn-drawer-item', role: 'treeitem', 'aria-selected': 'false' }, [el('span', { class: 'cn-drawer-item-title', text: 'Màn ' + 'rất dài '.repeat(10) })]),
-            ])),
+        section('tree', 'Tree / drawer list', ['default', 'selected', 'long-data'], [
+            stateCard('default', 'default', el('div', { class: 'cn-drawer-list', role: 'tree', 'aria-label': 'World' }, [
+                treeItem('1', 'World 1 · Nền tảng', '8 màn'),
+                treeItem('2', 'World 2 · Hệ thống tải cao', '8 màn'),
+                treeItem('3', 'World 3 · Dữ liệu lớn', '8 màn'),
+            ]), 'grid 3 cột thật: marker, tiêu đề, meta'),
+            stateCard('selected', 'selected', el('div', { class: 'cn-drawer-list', role: 'tree', 'aria-label': 'World đang chọn' }, [
+                treeItem('1', 'World 1 · Nền tảng', '8 màn', true),
+                treeItem('2', 'World 2 · Hệ thống tải cao', '8 màn'),
+            ]), 'is-current + aria-selected'),
+            stateCard('long-data', 'long-data', el('div', { class: 'cn-drawer-list', role: 'tree', 'aria-label': 'Tiêu đề dài' }, [
+                treeItem('99', 'Màn ' + 'rất dài '.repeat(12), '3 sao'),
+            ]), 'tiêu đề dài bị ellipsis, không đẩy cột meta'),
         ]),
         section('panel', 'Panel', ['default', 'loading', 'long-data'], [
-            stateCard('default', 'default', el('div', { class: 'cn-drawer-panel' }, [
+            stateCard('default', 'default', panelPreview([
                 el('div', { class: 'cn-drawer-head' }, [el('span', { class: 'cn-drawer-title', text: 'Panel mẫu' })]),
-                el('div', { class: 'cn-drawer-list' }, [el('div', { class: 'cn-drawer-item', text: 'Nội dung panel' })]),
-            ]), 'cấu trúc panel thật của drawer, không phải overlay'),
+                el('div', { class: 'cn-drawer-list' }, [
+                    treeItem('1', 'Mục đầu tiên', '12'),
+                    treeItem('2', 'Mục thứ hai', '34'),
+                ]),
+            ]), 'panel thật là overlay 100dvh; ở đây đặt trong khung 320px có kiểm soát'),
+            stateCard('loading', 'loading', panelPreview([
+                el('div', { class: 'cn-drawer-head' }, [el('span', { class: 'cn-drawer-title', text: 'Đang tải' })]),
+                el('div', { class: 'cn-drawer-list' }, [
+                    el('div', { class: 'cn-skeleton cn-skeleton-row' }),
+                    el('div', { class: 'cn-skeleton cn-skeleton-row' }),
+                ]),
+            ])),
+            stateCard('long-data', 'long-data', panelPreview([
+                el('div', { class: 'cn-drawer-head' }, [el('span', { class: 'cn-drawer-title', text: 'Danh sách dài' })]),
+                el('div', { class: 'cn-drawer-list' }, Array.from({ length: 14 }, (_, index) =>
+                    treeItem(String(index + 1), `Mục ${index + 1}`, `${index + 1}`))),
+            ]), 'danh sách dài cuộn trong thân panel, đầu panel đứng yên'),
         ]),
-        section('verdict', 'Verdict', ['default', 'selected', 'success', 'error', 'loading'], [
+        section('verdict', 'Verdict', ['default', 'loading'], [
             stateCard('default', 'default', el('div', { class: 'cn-ds-verdicts' }, [
                 ['AC', 'WA', 'CE', 'TLE', 'MLE', 'RE', 'SE'].map((verdict) => verdictBadge({ verdict })),
             ].flat())),
             stateCard('loading', 'loading', verdictBadge({ lifecycle: 'running' }), 'kết quả chờ — không suy diễn phần trăm'),
-            stateCard('default', 'default', el('div', { class: 'cn-ds-tags' }, [tags(['array', 'two-pointers']), difficulty('medium')])),
+            stateCard('default', 'tags + độ khó', el('div', { class: 'cn-ds-tags' }, [tags(['array', 'two-pointers']), difficulty('medium')])),
         ]),
-        section('tooltip', 'Tooltip', ['hover', 'focus'], [
+        section('tooltip', 'Tooltip', ['hover'], [
             el('div', { class: 'cn-ds-card', 'data-state': 'hover', 'data-gap': 'tooltip-component-absent' }, [
                 el('span', { class: 'cn-ds-state-label', text: 'hover' }),
                 el('span', { class: 'cn-ds-tooltip', title: 'Tooltip gốc của trình duyệt', text: 'Giữ chuột để xem title' }),
