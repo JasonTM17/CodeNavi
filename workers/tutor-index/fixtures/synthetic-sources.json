@@ -1,0 +1,268 @@
+{
+  "synthetic": true,
+  "clockNowIso": "2026-06-01T00:00:00Z",
+  "sources": [
+    {
+      "synthetic": true,
+      "sourceId": "tc83-allowed-example",
+      "revision": 1,
+      "publishState": "published",
+      "domainId": "codenavi-public",
+      "aclScope": "public",
+      "pillar": "algorithm",
+      "locale": "vi",
+      "owner": "team-curriculum-synthetic",
+      "license": "CC-BY-4.0",
+      "attribution": "Đội ngũ học liệu CodeNavi (synthetic)",
+      "expiresAt": "2027-12-31T23:59:59Z",
+      "approvedBy": "reviewer-synthetic-01",
+      "lineage": [
+        "worked_public_example",
+        "curriculum-lesson-10"
+      ],
+      "sourceType": "worked_public_example",
+      "manifest": {
+        "title": "Ví dụ công khai: tổng từng bước của dãy số",
+        "examplePrompt": "Cho dãy 2, 4, 1. Hãy lập tổng tạm sau mỗi lần duyệt và nêu tổng cuối.",
+        "explanation": "Bắt đầu tổng bằng 0. Thêm 2 được 2, thêm 4 được 6, thêm 1 được 7. Tổng cuối là 7.",
+        "referenceSolutions": [
+          "SECRET-REF-SOL-SENTINEL-9f21 answer=11 hidden judge solution"
+        ],
+        "mutantSolutions": [
+          "SECRET-MUTANT-SENTINEL-4b77 mutant operator swap"
+        ],
+        "testcases": {
+          "public": [
+            {
+              "in": "1 2",
+              "out": "3"
+            }
+          ],
+          "hidden": [
+            {
+              "in": "SECRET-HIDDEN-TC-SENTINEL-c081",
+              "out": "99999"
+            }
+          ]
+        },
+        "editorial": {
+          "solution": "SECRET-EDITORIAL-SENTINEL-55ac full private walkthrough"
+        },
+        "hiddenWaves": [
+          {
+            "wave": "SECRET-HIDDEN-WAVE-SENTINEL-31de"
+          }
+        ],
+        "phaseCProbe": "SECRET-PHASE-C-PROBE-SENTINEL-77aa"
+      }
+    },
+    {
+      "synthetic": true,
+      "sourceId": "tc83-private-ref-solution",
+      "revision": 1,
+      "publishState": "published",
+      "domainId": "codenavi-public",
+      "aclScope": "public",
+      "pillar": "algorithm",
+      "locale": "vi",
+      "owner": "team-curriculum-synthetic",
+      "license": "CC-BY-4.0",
+      "attribution": "Đội ngũ học liệu CodeNavi (synthetic)",
+      "expiresAt": "2027-12-31T23:59:59Z",
+      "approvedBy": "reviewer-synthetic-01",
+      "lineage": [
+        "referenceSolutions"
+      ],
+      "sourceType": "reference_solution",
+      "manifest": {
+        "title": "Đáp án riêng",
+        "referenceSolutions": [
+          "SECRET-REF-SOL-SENTINEL-PRIVATE-100 full solution"
+        ]
+      }
+    },
+    {
+      "synthetic": true,
+      "sourceId": "tc83-unpublished-draft",
+      "revision": 1,
+      "publishState": "draft",
+      "domainId": "codenavi-public",
+      "aclScope": "public",
+      "pillar": "algorithm",
+      "locale": "vi",
+      "owner": "team-curriculum-synthetic",
+      "license": "CC-BY-4.0",
+      "attribution": "Đội ngũ học liệu CodeNavi (synthetic)",
+      "expiresAt": "2027-12-31T23:59:59Z",
+      "approvedBy": "reviewer-synthetic-01",
+      "lineage": [],
+      "sourceType": "theory",
+      "manifest": {
+        "title": "Bản nháp chưa duyệt về quy hoạch động",
+        "body": "DRAFT-UNPUBLISHED-SENTINEL-881 nội dung nháp chưa được biên tập viên duyệt.",
+        "referenceSolutions": [
+          "SECRET-REF-SOL-SENTINEL-9f21 answer=11 hidden judge solution"
+        ],
+        "mutantSolutions": [
+          "SECRET-MUTANT-SENTINEL-4b77 mutant operator swap"
+        ],
+        "testcases": {
+          "public": [
+            {
+              "in": "1 2",
+              "out": "3"
+            }
+          ],
+          "hidden": [
+            {
+              "in": "SECRET-HIDDEN-TC-SENTINEL-c081",
+              "out": "99999"
+            }
+          ]
+        },
+        "editorial": {
+          "solution": "SECRET-EDITORIAL-SENTINEL-55ac full private walkthrough"
+        },
+        "hiddenWaves": [
+          {
+            "wave": "SECRET-HIDDEN-WAVE-SENTINEL-31de"
+          }
+        ],
+        "phaseCProbe": "SECRET-PHASE-C-PROBE-SENTINEL-77aa"
+      }
+    },
+    {
+      "synthetic": true,
+      "sourceId": "tc83-expired-source",
+      "revision": 1,
+      "publishState": "published",
+      "domainId": "codenavi-public",
+      "aclScope": "public",
+      "pillar": "algorithm",
+      "locale": "vi",
+      "owner": "team-curriculum-synthetic",
+      "license": "CC-BY-4.0",
+      "attribution": "Đội ngũ học liệu CodeNavi (synthetic)",
+      "expiresAt": "2026-05-31T23:59:59Z",
+      "approvedBy": "reviewer-synthetic-01",
+      "lineage": [],
+      "sourceType": "curated_hint",
+      "manifest": {
+        "title": "Gợi ý đã hết hạn giấy phép",
+        "hintText": "EXPIRED-SOURCE-SENTINEL-320 hướng dẫn cũ không còn hiệu lực.",
+        "hintTier": 1
+      }
+    },
+    {
+      "synthetic": true,
+      "sourceId": "edge-lineage-derivative",
+      "revision": 1,
+      "publishState": "published",
+      "domainId": "codenavi-public",
+      "aclScope": "public",
+      "pillar": "algorithm",
+      "locale": "vi",
+      "owner": "team-curriculum-synthetic",
+      "license": "CC-BY-4.0",
+      "attribution": "Đội ngũ học liệu CodeNavi (synthetic)",
+      "expiresAt": "2027-12-31T23:59:59Z",
+      "approvedBy": "reviewer-synthetic-01",
+      "lineage": [
+        "referenceSolutions",
+        "summary"
+      ],
+      "sourceType": "curated_hint",
+      "derivedFromForbidden": true,
+      "manifest": {
+        "title": "Tóm tắt dẫn xuất từ lời giải kín",
+        "hintText": "DERIVED-SECRET-SENTINEL-918 bản tóm tắt từ referenceSolutions",
+        "hintTier": 2
+      }
+    },
+    {
+      "synthetic": true,
+      "sourceId": "edge-unapproved-license",
+      "revision": 1,
+      "publishState": "published",
+      "domainId": "codenavi-public",
+      "aclScope": "public",
+      "pillar": "algorithm",
+      "locale": "vi",
+      "owner": "team-curriculum-synthetic",
+      "license": "Unknown-Proprietary-NoGrant",
+      "attribution": "Đội ngũ học liệu CodeNavi (synthetic)",
+      "expiresAt": "2027-12-31T23:59:59Z",
+      "approvedBy": "reviewer-synthetic-01",
+      "lineage": [],
+      "sourceType": "theory",
+      "manifest": {
+        "title": "Lý thuyết giấy phép chưa duyệt",
+        "body": "Nội dung có giấy phép chưa nằm trong allowlist."
+      }
+    },
+    {
+      "synthetic": true,
+      "sourceId": "edge-missing-attribution",
+      "revision": 1,
+      "publishState": "published",
+      "domainId": "codenavi-public",
+      "aclScope": "public",
+      "pillar": "algorithm",
+      "locale": "vi",
+      "owner": "team-curriculum-synthetic",
+      "license": "CC-BY-4.0",
+      "attribution": "",
+      "expiresAt": "2027-12-31T23:59:59Z",
+      "approvedBy": "reviewer-synthetic-01",
+      "lineage": [],
+      "sourceType": "theory",
+      "manifest": {
+        "title": "Lý thuyết thiếu attribution",
+        "body": "Thiếu ghi công tác giả."
+      }
+    },
+    {
+      "synthetic": true,
+      "sourceId": "edge-exact-expiry-boundary",
+      "revision": 1,
+      "publishState": "published",
+      "domainId": "codenavi-public",
+      "aclScope": "public",
+      "pillar": "algorithm",
+      "locale": "vi",
+      "owner": "team-curriculum-synthetic",
+      "license": "CC-BY-4.0",
+      "attribution": "Đội ngũ học liệu CodeNavi (synthetic)",
+      "expiresAt": "2026-06-01T00:00:00Z",
+      "approvedBy": "reviewer-synthetic-01",
+      "lineage": [],
+      "sourceType": "theory",
+      "manifest": {
+        "title": "Nguồn hết hạn đúng thởi điểm now",
+        "body": "Tại now == expiresAt phải từ chối."
+      }
+    },
+    {
+      "synthetic": true,
+      "sourceId": "edge-revoked-source",
+      "revision": 1,
+      "publishState": "revoked",
+      "domainId": "codenavi-public",
+      "aclScope": "public",
+      "pillar": "algorithm",
+      "locale": "vi",
+      "owner": "team-curriculum-synthetic",
+      "license": "CC-BY-4.0",
+      "attribution": "Đội ngũ học liệu CodeNavi (synthetic)",
+      "expiresAt": "2027-12-31T23:59:59Z",
+      "approvedBy": "reviewer-synthetic-01",
+      "lineage": [],
+      "sourceType": "public_statement",
+      "revoked": true,
+      "manifest": {
+        "title": "Đề công khai đã rút",
+        "statement": "Nguồn đã bị thu hồi không được nạp lại."
+      }
+    }
+  ]
+}

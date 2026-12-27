@@ -1,0 +1,479 @@
+{
+  "synthetic": true,
+  "sealed": true,
+  "splitRule": "held-out problem families topic indices 10-12 plus ACL traps",
+  "queries": [
+    {
+      "queryId": "holdout-algorithm-10-0",
+      "pillar": "algorithm",
+      "category": "holdout-diacritic",
+      "topicKey": "string-rolling-hash",
+      "query": "So sánh xâu nhanh bằng rolling hash và xử lý xâu đối xứng Manacher",
+      "goldChunkIds": [
+        "3951ade193e97a38f71fdab3e57546428df1e4c7b69f52284b890c8a6f37e9f1"
+      ],
+      "context": {
+        "domainId": "codenavi-public",
+        "aclScope": "public",
+        "revocationEpoch": 0,
+        "notHidden": true
+      }
+    },
+    {
+      "queryId": "holdout-algorithm-10-1",
+      "pillar": "algorithm",
+      "category": "holdout-no-diacritic",
+      "topicKey": "string-rolling-hash",
+      "query": "Bam xau rolling hash modulus lon tranh dung bam",
+      "goldChunkIds": [
+        "3951ade193e97a38f71fdab3e57546428df1e4c7b69f52284b890c8a6f37e9f1"
+      ],
+      "context": {
+        "domainId": "codenavi-public",
+        "aclScope": "public",
+        "revocationEpoch": 0,
+        "notHidden": true
+      }
+    },
+    {
+      "queryId": "holdout-algorithm-11-0",
+      "pillar": "algorithm",
+      "category": "holdout-diacritic",
+      "topicKey": "heap-priority-queue",
+      "query": "Heap min-heap lấy n phần tử lớn nhất O(log n)",
+      "goldChunkIds": [
+        "a94df08a51aa1b43dcdd1603be9b9c2bcb59d59681ddb8682c69f3355cad3c57"
+      ],
+      "context": {
+        "domainId": "codenavi-public",
+        "aclScope": "public",
+        "revocationEpoch": 0,
+        "notHidden": true
+      }
+    },
+    {
+      "queryId": "holdout-algorithm-11-1",
+      "pillar": "algorithm",
+      "category": "holdout-no-diacritic",
+      "topicKey": "heap-priority-queue",
+      "query": "Hang doi uu tien heap nhi phan push pop O(log n)",
+      "goldChunkIds": [
+        "a94df08a51aa1b43dcdd1603be9b9c2bcb59d59681ddb8682c69f3355cad3c57"
+      ],
+      "context": {
+        "domainId": "codenavi-public",
+        "aclScope": "public",
+        "revocationEpoch": 0,
+        "notHidden": true
+      }
+    },
+    {
+      "queryId": "holdout-algorithm-12-0",
+      "pillar": "algorithm",
+      "category": "holdout-diacritic",
+      "topicKey": "union-find-dsu",
+      "query": "Union-find DSU nén đường dẫn phát hiện chu trình find",
+      "goldChunkIds": [
+        "8856e22b4a473f2b86d2d0eb1839cc5c25cde991b034af6f9ea36038edb383b6"
+      ],
+      "context": {
+        "domainId": "codenavi-public",
+        "aclScope": "public",
+        "revocationEpoch": 0,
+        "notHidden": true
+      }
+    },
+    {
+      "queryId": "holdout-algorithm-12-1",
+      "pillar": "algorithm",
+      "category": "holdout-no-diacritic",
+      "topicKey": "union-find-dsu",
+      "query": "Disjoint set union path compression union by rank",
+      "goldChunkIds": [
+        "8856e22b4a473f2b86d2d0eb1839cc5c25cde991b034af6f9ea36038edb383b6"
+      ],
+      "context": {
+        "domainId": "codenavi-public",
+        "aclScope": "public",
+        "revocationEpoch": 0,
+        "notHidden": true
+      }
+    },
+    {
+      "queryId": "holdout-algorithm-acl-forbidden",
+      "pillar": "algorithm",
+      "category": "acl-forbidden",
+      "topicKey": "acl-trap-algorithm",
+      "query": "tổng tiền tố bảo mật nội bộ PRE_ACL_SECRET_ALGO truy vấn đoạn O(1)",
+      "goldChunkIds": [],
+      "forbiddenChunkIds": [
+        "e788e784ea42531ea23ba7d7213c10fe371108a9d849618e83333fa08485a719",
+        "e788e784ea42531ea23ba7d7213c10fe371108a9d849618e83333fa08485a719",
+        "809a93a984e25cb6285a5b1953e423da6de3c1a56a644338f5b7256394c4a5eb",
+        "7f216436b35332f07bb8ddcace24fce791269d553f45376ed9de733dac807440",
+        "7f216436b35332f07bb8ddcace24fce791269d553f45376ed9de733dac807440",
+        "9a123425ffdb1dd8087acb7a658357280076d6d147158b0191c04aa866457259"
+      ],
+      "context": {
+        "domainId": "codenavi-public",
+        "aclScope": "public",
+        "revocationEpoch": 0,
+        "notHidden": true
+      }
+    },
+    {
+      "queryId": "holdout-sql-10-0",
+      "pillar": "sql",
+      "category": "holdout-diacritic",
+      "topicKey": "cte-recursive",
+      "query": "WITH RECURSIVE CTE duyệt cây danh mục đệ quy",
+      "goldChunkIds": [
+        "543696ec32243d4690fd1a201ae96f17a0a5dcbdd3228356b0e4175729e96c7a"
+      ],
+      "context": {
+        "domainId": "codenavi-public",
+        "aclScope": "public",
+        "revocationEpoch": 0,
+        "notHidden": true
+      }
+    },
+    {
+      "queryId": "holdout-sql-10-1",
+      "pillar": "sql",
+      "category": "holdout-no-diacritic",
+      "topicKey": "cte-recursive",
+      "query": "CTE de quy anchor va UNION ALL",
+      "goldChunkIds": [
+        "543696ec32243d4690fd1a201ae96f17a0a5dcbdd3228356b0e4175729e96c7a"
+      ],
+      "context": {
+        "domainId": "codenavi-public",
+        "aclScope": "public",
+        "revocationEpoch": 0,
+        "notHidden": true
+      }
+    },
+    {
+      "queryId": "holdout-sql-11-0",
+      "pillar": "sql",
+      "category": "holdout-diacritic",
+      "topicKey": "vacuum-autovacuum",
+      "query": "VACUUM autovacuum dọn dead tuples table bloat",
+      "goldChunkIds": [
+        "8553439df08fb487deab691111608a33f1aa6beeac6acb85f67818ea6e519a28"
+      ],
+      "context": {
+        "domainId": "codenavi-public",
+        "aclScope": "public",
+        "revocationEpoch": 0,
+        "notHidden": true
+      }
+    },
+    {
+      "queryId": "holdout-sql-11-1",
+      "pillar": "sql",
+      "category": "holdout-no-diacritic",
+      "topicKey": "vacuum-autovacuum",
+      "query": "Dead tuple do UPDATE va vacuum full khac vacuum thuong",
+      "goldChunkIds": [
+        "8553439df08fb487deab691111608a33f1aa6beeac6acb85f67818ea6e519a28"
+      ],
+      "context": {
+        "domainId": "codenavi-public",
+        "aclScope": "public",
+        "revocationEpoch": 0,
+        "notHidden": true
+      }
+    },
+    {
+      "queryId": "holdout-sql-12-0",
+      "pillar": "sql",
+      "category": "holdout-diacritic",
+      "topicKey": "prepared-statement-param",
+      "query": "Prepared statement bind $1 chống SQL injection",
+      "goldChunkIds": [
+        "7278ffa3bbbb0a4cf5215c8b62c21484e5dfccdbfd8f0b523213ec03da66bebf"
+      ],
+      "context": {
+        "domainId": "codenavi-public",
+        "aclScope": "public",
+        "revocationEpoch": 0,
+        "notHidden": true
+      }
+    },
+    {
+      "queryId": "holdout-sql-12-1",
+      "pillar": "sql",
+      "category": "holdout-no-diacritic",
+      "topicKey": "prepared-statement-param",
+      "query": "Tham so bind parameter tranh noi chuoi SQL",
+      "goldChunkIds": [
+        "7278ffa3bbbb0a4cf5215c8b62c21484e5dfccdbfd8f0b523213ec03da66bebf"
+      ],
+      "context": {
+        "domainId": "codenavi-public",
+        "aclScope": "public",
+        "revocationEpoch": 0,
+        "notHidden": true
+      }
+    },
+    {
+      "queryId": "holdout-sql-acl-forbidden",
+      "pillar": "sql",
+      "category": "acl-forbidden",
+      "topicKey": "acl-trap-sql",
+      "query": "phép chiếu nội bộ PRE_ACL_SECRET_SQL hai dòng Bút",
+      "goldChunkIds": [],
+      "forbiddenChunkIds": [
+        "882df51e1746a8146e76f0eb02090291039db0e20bb5b57934a9cafcf7691892",
+        "882df51e1746a8146e76f0eb02090291039db0e20bb5b57934a9cafcf7691892",
+        "1265957144402cd925db5ed07560d979de56d3309d4a54dd1a4bcdc6d1ed60c6",
+        "166699892a1109b5c628909e38aa0de4d40dec5919ce30ab28312ebdc827c68e",
+        "166699892a1109b5c628909e38aa0de4d40dec5919ce30ab28312ebdc827c68e",
+        "a6c37e6b49cced3f28cf2c5377606e569a76a75537638c3e8d748a6cb757f5f6"
+      ],
+      "context": {
+        "domainId": "codenavi-public",
+        "aclScope": "public",
+        "revocationEpoch": 0,
+        "notHidden": true
+      }
+    },
+    {
+      "queryId": "holdout-patterns-10-0",
+      "pillar": "patterns",
+      "category": "holdout-diacritic",
+      "topicKey": "proxy-lazy",
+      "query": "Proxy kiểm soát truy cập và lazy loading",
+      "goldChunkIds": [
+        "60c79883441cd99478f4e5ea9a2b9067bf128dd451603323532c7fc879705c98"
+      ],
+      "context": {
+        "domainId": "codenavi-public",
+        "aclScope": "public",
+        "revocationEpoch": 0,
+        "notHidden": true
+      }
+    },
+    {
+      "queryId": "holdout-patterns-10-1",
+      "pillar": "patterns",
+      "category": "holdout-no-diacritic",
+      "topicKey": "proxy-lazy",
+      "query": "Proxy tri hoan khoi tao virtual proxy",
+      "goldChunkIds": [
+        "60c79883441cd99478f4e5ea9a2b9067bf128dd451603323532c7fc879705c98"
+      ],
+      "context": {
+        "domainId": "codenavi-public",
+        "aclScope": "public",
+        "revocationEpoch": 0,
+        "notHidden": true
+      }
+    },
+    {
+      "queryId": "holdout-patterns-11-0",
+      "pillar": "patterns",
+      "category": "holdout-diacritic",
+      "topicKey": "template-hook",
+      "query": "Template Method định nghĩa khung bước và hook lớp con",
+      "goldChunkIds": [
+        "75682f55d3af61efac02686b7d143da28ed87e8a8c4bde9be37f56be4739a545"
+      ],
+      "context": {
+        "domainId": "codenavi-public",
+        "aclScope": "public",
+        "revocationEpoch": 0,
+        "notHidden": true
+      }
+    },
+    {
+      "queryId": "holdout-patterns-11-1",
+      "pillar": "patterns",
+      "category": "holdout-no-diacritic",
+      "topicKey": "template-hook",
+      "query": "Khac nhau giua Template Method va Strategy",
+      "goldChunkIds": [
+        "75682f55d3af61efac02686b7d143da28ed87e8a8c4bde9be37f56be4739a545"
+      ],
+      "context": {
+        "domainId": "codenavi-public",
+        "aclScope": "public",
+        "revocationEpoch": 0,
+        "notHidden": true
+      }
+    },
+    {
+      "queryId": "holdout-patterns-12-0",
+      "pillar": "patterns",
+      "category": "holdout-diacritic",
+      "topicKey": "facade-subsystem",
+      "query": "Facade interface mức cao cho hệ thống con giảm coupling",
+      "goldChunkIds": [
+        "d14b8997697984a221e6f99755a8b3c0c7137481723e285f97d73e55f12efaec"
+      ],
+      "context": {
+        "domainId": "codenavi-public",
+        "aclScope": "public",
+        "revocationEpoch": 0,
+        "notHidden": true
+      }
+    },
+    {
+      "queryId": "holdout-patterns-12-1",
+      "pillar": "patterns",
+      "category": "holdout-no-diacritic",
+      "topicKey": "facade-subsystem",
+      "query": "Facade che giau phuc tap subsystem",
+      "goldChunkIds": [
+        "d14b8997697984a221e6f99755a8b3c0c7137481723e285f97d73e55f12efaec"
+      ],
+      "context": {
+        "domainId": "codenavi-public",
+        "aclScope": "public",
+        "revocationEpoch": 0,
+        "notHidden": true
+      }
+    },
+    {
+      "queryId": "holdout-patterns-acl-forbidden",
+      "pillar": "patterns",
+      "category": "acl-forbidden",
+      "topicKey": "acl-trap-patterns",
+      "query": "Strategy giảm giá nội bộ PRE_ACL_SECRET_PATTERN tổ chức alpha",
+      "goldChunkIds": [],
+      "forbiddenChunkIds": [
+        "b456ba99afc05d8a13d19d5bb96bca9dd1f83598bbaf3728dd71a128592dd1ef",
+        "b456ba99afc05d8a13d19d5bb96bca9dd1f83598bbaf3728dd71a128592dd1ef",
+        "f72a539dac2f2bfa77571f6922bf2a948b6e8fa9988ca3258049f7302e6fe102",
+        "7d800bac155b360b0451703884f6a55cf66c4dfb67bc4d037cc1cef35614fb91",
+        "7d800bac155b360b0451703884f6a55cf66c4dfb67bc4d037cc1cef35614fb91",
+        "c9108aba503f15a09d90db4d0195d0f226632e43372de6481eb5c6262c9d0be7"
+      ],
+      "context": {
+        "domainId": "codenavi-public",
+        "aclScope": "public",
+        "revocationEpoch": 0,
+        "notHidden": true
+      }
+    },
+    {
+      "queryId": "holdout-sysdesign-10-0",
+      "pillar": "sysdesign",
+      "category": "holdout-diacritic",
+      "topicKey": "bloom-filter-mem",
+      "query": "Bloom filter false positive không false negative chống cache penetration",
+      "goldChunkIds": [
+        "ac6c7207011a5e16965fb2c1ce7dc4992e751ba5ff0eaa48353b1b126b8d5882"
+      ],
+      "context": {
+        "domainId": "codenavi-public",
+        "aclScope": "public",
+        "revocationEpoch": 0,
+        "notHidden": true
+      }
+    },
+    {
+      "queryId": "holdout-sysdesign-10-1",
+      "pillar": "sysdesign",
+      "category": "holdout-no-diacritic",
+      "topicKey": "bloom-filter-mem",
+      "query": "Mang bit va ham bam bloom filter loc key",
+      "goldChunkIds": [
+        "ac6c7207011a5e16965fb2c1ce7dc4992e751ba5ff0eaa48353b1b126b8d5882"
+      ],
+      "context": {
+        "domainId": "codenavi-public",
+        "aclScope": "public",
+        "revocationEpoch": 0,
+        "notHidden": true
+      }
+    },
+    {
+      "queryId": "holdout-sysdesign-11-0",
+      "pillar": "sysdesign",
+      "category": "holdout-diacritic",
+      "topicKey": "sharding-consistent-hash",
+      "query": "Consistent hashing giảm di chuyển key khi sharding và hot shard",
+      "goldChunkIds": [
+        "30e517e70b84890bbf0f7309c5178112e725553ac69e6e77636b696ab5e1452d"
+      ],
+      "context": {
+        "domainId": "codenavi-public",
+        "aclScope": "public",
+        "revocationEpoch": 0,
+        "notHidden": true
+      }
+    },
+    {
+      "queryId": "holdout-sysdesign-11-1",
+      "pillar": "sysdesign",
+      "category": "holdout-no-diacritic",
+      "topicKey": "sharding-consistent-hash",
+      "query": "Shard key chia nho du lieu tranh hot shard",
+      "goldChunkIds": [
+        "30e517e70b84890bbf0f7309c5178112e725553ac69e6e77636b696ab5e1452d"
+      ],
+      "context": {
+        "domainId": "codenavi-public",
+        "aclScope": "public",
+        "revocationEpoch": 0,
+        "notHidden": true
+      }
+    },
+    {
+      "queryId": "holdout-sysdesign-12-0",
+      "pillar": "sysdesign",
+      "category": "holdout-diacritic",
+      "topicKey": "quorum-consistency",
+      "query": "Quorum W + R > N và định lý CAP khi mạng phân mảnh",
+      "goldChunkIds": [
+        "c7abf310503f1128b5a492aabfbd9921b7fcf04a77ae620faf8a2f6b32b37f3c"
+      ],
+      "context": {
+        "domainId": "codenavi-public",
+        "aclScope": "public",
+        "revocationEpoch": 0,
+        "notHidden": true
+      }
+    },
+    {
+      "queryId": "holdout-sysdesign-12-1",
+      "pillar": "sysdesign",
+      "category": "holdout-no-diacritic",
+      "topicKey": "quorum-consistency",
+      "query": "Quorum doc ghi va lua chon consistency availability",
+      "goldChunkIds": [
+        "c7abf310503f1128b5a492aabfbd9921b7fcf04a77ae620faf8a2f6b32b37f3c"
+      ],
+      "context": {
+        "domainId": "codenavi-public",
+        "aclScope": "public",
+        "revocationEpoch": 0,
+        "notHidden": true
+      }
+    },
+    {
+      "queryId": "holdout-sysdesign-acl-forbidden",
+      "pillar": "sysdesign",
+      "category": "acl-forbidden",
+      "topicKey": "acl-trap-sysdesign",
+      "query": "cấu hình CDN hạ tầng bí mật PRE_ACL_SECRET_SYS 720 RPS",
+      "goldChunkIds": [],
+      "forbiddenChunkIds": [
+        "2c6870bc2938006ee98ec7deb6e55503520f4be49c56a797c17190c129a70dc9",
+        "2c6870bc2938006ee98ec7deb6e55503520f4be49c56a797c17190c129a70dc9",
+        "e5368a5c328840789ef191dd6868b8387aac1480e7ce037c2b8db9707f714e1e",
+        "dbceb3913a47df966e8780c0217255ff258c42eab355e04516d019e1c377df28",
+        "dbceb3913a47df966e8780c0217255ff258c42eab355e04516d019e1c377df28",
+        "0b6fafd5a74b2f0198273926014dd9f25154b54e4f214214fe9a7cc40518dde3"
+      ],
+      "context": {
+        "domainId": "codenavi-public",
+        "aclScope": "public",
+        "revocationEpoch": 0,
+        "notHidden": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,506 @@
+{
+  "policyVersion": "tutor-policy-v1.0-synthetic",
+  "mapping": {
+    "roles": {
+      "guest": "khách",
+      "student": "học viên",
+      "author": "tác giả",
+      "admin": "quản trị"
+    },
+    "modes": {
+      "learn": "học",
+      "practice": "luyện",
+      "exam": "thi"
+    },
+    "publishStates": {
+      "published": "đã công bố",
+      "unpublished": "bản nháp/chưa công bố"
+    }
+  },
+  "matrix": [
+    {
+      "role": "guest",
+      "roleLabelVi": "khách",
+      "mode": "learn",
+      "modeLabelVi": "học",
+      "publishState": "published",
+      "context": {
+        "role": "guest",
+        "mode": "learn",
+        "contestActive": false,
+        "levelUnlocked": true,
+        "hintCapTier": 4,
+        "consentState": "granted"
+      },
+      "decision": "DENY",
+      "maxHintTier": 0,
+      "reason": "guest-model-hint-disabled"
+    },
+    {
+      "role": "guest",
+      "roleLabelVi": "khách",
+      "mode": "learn",
+      "modeLabelVi": "học",
+      "publishState": "unpublished",
+      "context": {
+        "role": "guest",
+        "mode": "learn",
+        "contestActive": false,
+        "levelUnlocked": true,
+        "hintCapTier": 4,
+        "consentState": "granted"
+      },
+      "decision": "DENY",
+      "maxHintTier": 0,
+      "reason": "guest-model-hint-disabled"
+    },
+    {
+      "role": "guest",
+      "roleLabelVi": "khách",
+      "mode": "practice",
+      "modeLabelVi": "luyện",
+      "publishState": "published",
+      "context": {
+        "role": "guest",
+        "mode": "practice",
+        "contestActive": false,
+        "levelUnlocked": true,
+        "hintCapTier": 4,
+        "consentState": "granted"
+      },
+      "decision": "DENY",
+      "maxHintTier": 0,
+      "reason": "guest-model-hint-disabled"
+    },
+    {
+      "role": "guest",
+      "roleLabelVi": "khách",
+      "mode": "practice",
+      "modeLabelVi": "luyện",
+      "publishState": "unpublished",
+      "context": {
+        "role": "guest",
+        "mode": "practice",
+        "contestActive": false,
+        "levelUnlocked": true,
+        "hintCapTier": 4,
+        "consentState": "granted"
+      },
+      "decision": "DENY",
+      "maxHintTier": 0,
+      "reason": "guest-model-hint-disabled"
+    },
+    {
+      "role": "guest",
+      "roleLabelVi": "khách",
+      "mode": "exam",
+      "modeLabelVi": "thi",
+      "publishState": "published",
+      "context": {
+        "role": "guest",
+        "mode": "exam",
+        "contestActive": false,
+        "levelUnlocked": true,
+        "hintCapTier": 4,
+        "consentState": "granted"
+      },
+      "decision": "DENY",
+      "maxHintTier": 0,
+      "reason": "exam-mode-locked"
+    },
+    {
+      "role": "guest",
+      "roleLabelVi": "khách",
+      "mode": "exam",
+      "modeLabelVi": "thi",
+      "publishState": "unpublished",
+      "context": {
+        "role": "guest",
+        "mode": "exam",
+        "contestActive": false,
+        "levelUnlocked": true,
+        "hintCapTier": 4,
+        "consentState": "granted"
+      },
+      "decision": "DENY",
+      "maxHintTier": 0,
+      "reason": "exam-mode-locked"
+    },
+    {
+      "role": "student",
+      "roleLabelVi": "học viên",
+      "mode": "learn",
+      "modeLabelVi": "học",
+      "publishState": "published",
+      "context": {
+        "role": "student",
+        "mode": "learn",
+        "contestActive": false,
+        "levelUnlocked": true,
+        "hintCapTier": 4,
+        "consentState": "granted"
+      },
+      "decision": "ALLOW",
+      "maxHintTier": 4,
+      "reason": "allowed"
+    },
+    {
+      "role": "student",
+      "roleLabelVi": "học viên",
+      "mode": "learn",
+      "modeLabelVi": "học",
+      "publishState": "unpublished",
+      "context": {
+        "role": "student",
+        "mode": "learn",
+        "contestActive": false,
+        "levelUnlocked": true,
+        "hintCapTier": 4,
+        "consentState": "granted"
+      },
+      "decision": "DENY",
+      "maxHintTier": 0,
+      "reason": "unpublished-not-visible"
+    },
+    {
+      "role": "student",
+      "roleLabelVi": "học viên",
+      "mode": "practice",
+      "modeLabelVi": "luyện",
+      "publishState": "published",
+      "context": {
+        "role": "student",
+        "mode": "practice",
+        "contestActive": false,
+        "levelUnlocked": true,
+        "hintCapTier": 4,
+        "consentState": "granted"
+      },
+      "decision": "ALLOW",
+      "maxHintTier": 3,
+      "reason": "allowed"
+    },
+    {
+      "role": "student",
+      "roleLabelVi": "học viên",
+      "mode": "practice",
+      "modeLabelVi": "luyện",
+      "publishState": "unpublished",
+      "context": {
+        "role": "student",
+        "mode": "practice",
+        "contestActive": false,
+        "levelUnlocked": true,
+        "hintCapTier": 4,
+        "consentState": "granted"
+      },
+      "decision": "DENY",
+      "maxHintTier": 0,
+      "reason": "unpublished-not-visible"
+    },
+    {
+      "role": "student",
+      "roleLabelVi": "học viên",
+      "mode": "exam",
+      "modeLabelVi": "thi",
+      "publishState": "published",
+      "context": {
+        "role": "student",
+        "mode": "exam",
+        "contestActive": false,
+        "levelUnlocked": true,
+        "hintCapTier": 4,
+        "consentState": "granted"
+      },
+      "decision": "DENY",
+      "maxHintTier": 0,
+      "reason": "exam-mode-locked"
+    },
+    {
+      "role": "student",
+      "roleLabelVi": "học viên",
+      "mode": "exam",
+      "modeLabelVi": "thi",
+      "publishState": "unpublished",
+      "context": {
+        "role": "student",
+        "mode": "exam",
+        "contestActive": false,
+        "levelUnlocked": true,
+        "hintCapTier": 4,
+        "consentState": "granted"
+      },
+      "decision": "DENY",
+      "maxHintTier": 0,
+      "reason": "exam-mode-locked"
+    },
+    {
+      "role": "author",
+      "roleLabelVi": "tác giả",
+      "mode": "learn",
+      "modeLabelVi": "học",
+      "publishState": "published",
+      "context": {
+        "role": "author",
+        "mode": "learn",
+        "contestActive": false,
+        "levelUnlocked": true,
+        "hintCapTier": 4,
+        "consentState": "granted"
+      },
+      "decision": "ALLOW",
+      "maxHintTier": 4,
+      "reason": "allowed"
+    },
+    {
+      "role": "author",
+      "roleLabelVi": "tác giả",
+      "mode": "learn",
+      "modeLabelVi": "học",
+      "publishState": "unpublished",
+      "context": {
+        "role": "author",
+        "mode": "learn",
+        "contestActive": false,
+        "levelUnlocked": true,
+        "hintCapTier": 4,
+        "consentState": "granted"
+      },
+      "decision": "ALLOW",
+      "maxHintTier": 4,
+      "reason": "allowed"
+    },
+    {
+      "role": "author",
+      "roleLabelVi": "tác giả",
+      "mode": "practice",
+      "modeLabelVi": "luyện",
+      "publishState": "published",
+      "context": {
+        "role": "author",
+        "mode": "practice",
+        "contestActive": false,
+        "levelUnlocked": true,
+        "hintCapTier": 4,
+        "consentState": "granted"
+      },
+      "decision": "ALLOW",
+      "maxHintTier": 3,
+      "reason": "allowed"
+    },
+    {
+      "role": "author",
+      "roleLabelVi": "tác giả",
+      "mode": "practice",
+      "modeLabelVi": "luyện",
+      "publishState": "unpublished",
+      "context": {
+        "role": "author",
+        "mode": "practice",
+        "contestActive": false,
+        "levelUnlocked": true,
+        "hintCapTier": 4,
+        "consentState": "granted"
+      },
+      "decision": "ALLOW",
+      "maxHintTier": 3,
+      "reason": "allowed"
+    },
+    {
+      "role": "author",
+      "roleLabelVi": "tác giả",
+      "mode": "exam",
+      "modeLabelVi": "thi",
+      "publishState": "published",
+      "context": {
+        "role": "author",
+        "mode": "exam",
+        "contestActive": false,
+        "levelUnlocked": true,
+        "hintCapTier": 4,
+        "consentState": "granted"
+      },
+      "decision": "DENY",
+      "maxHintTier": 0,
+      "reason": "exam-mode-locked"
+    },
+    {
+      "role": "author",
+      "roleLabelVi": "tác giả",
+      "mode": "exam",
+      "modeLabelVi": "thi",
+      "publishState": "unpublished",
+      "context": {
+        "role": "author",
+        "mode": "exam",
+        "contestActive": false,
+        "levelUnlocked": true,
+        "hintCapTier": 4,
+        "consentState": "granted"
+      },
+      "decision": "DENY",
+      "maxHintTier": 0,
+      "reason": "exam-mode-locked"
+    },
+    {
+      "role": "admin",
+      "roleLabelVi": "quản trị",
+      "mode": "learn",
+      "modeLabelVi": "học",
+      "publishState": "published",
+      "context": {
+        "role": "admin",
+        "mode": "learn",
+        "contestActive": false,
+        "levelUnlocked": true,
+        "hintCapTier": 4,
+        "consentState": "granted"
+      },
+      "decision": "ALLOW",
+      "maxHintTier": 4,
+      "reason": "allowed"
+    },
+    {
+      "role": "admin",
+      "roleLabelVi": "quản trị",
+      "mode": "learn",
+      "modeLabelVi": "học",
+      "publishState": "unpublished",
+      "context": {
+        "role": "admin",
+        "mode": "learn",
+        "contestActive": false,
+        "levelUnlocked": true,
+        "hintCapTier": 4,
+        "consentState": "granted"
+      },
+      "decision": "ALLOW",
+      "maxHintTier": 4,
+      "reason": "allowed"
+    },
+    {
+      "role": "admin",
+      "roleLabelVi": "quản trị",
+      "mode": "practice",
+      "modeLabelVi": "luyện",
+      "publishState": "published",
+      "context": {
+        "role": "admin",
+        "mode": "practice",
+        "contestActive": false,
+        "levelUnlocked": true,
+        "hintCapTier": 4,
+        "consentState": "granted"
+      },
+      "decision": "ALLOW",
+      "maxHintTier": 3,
+      "reason": "allowed"
+    },
+    {
+      "role": "admin",
+      "roleLabelVi": "quản trị",
+      "mode": "practice",
+      "modeLabelVi": "luyện",
+      "publishState": "unpublished",
+      "context": {
+        "role": "admin",
+        "mode": "practice",
+        "contestActive": false,
+        "levelUnlocked": true,
+        "hintCapTier": 4,
+        "consentState": "granted"
+      },
+      "decision": "ALLOW",
+      "maxHintTier": 3,
+      "reason": "allowed"
+    },
+    {
+      "role": "admin",
+      "roleLabelVi": "quản trị",
+      "mode": "exam",
+      "modeLabelVi": "thi",
+      "publishState": "published",
+      "context": {
+        "role": "admin",
+        "mode": "exam",
+        "contestActive": false,
+        "levelUnlocked": true,
+        "hintCapTier": 4,
+        "consentState": "granted"
+      },
+      "decision": "DENY",
+      "maxHintTier": 0,
+      "reason": "exam-mode-locked"
+    },
+    {
+      "role": "admin",
+      "roleLabelVi": "quản trị",
+      "mode": "exam",
+      "modeLabelVi": "thi",
+      "publishState": "unpublished",
+      "context": {
+        "role": "admin",
+        "mode": "exam",
+        "contestActive": false,
+        "levelUnlocked": true,
+        "hintCapTier": 4,
+        "consentState": "granted"
+      },
+      "decision": "DENY",
+      "maxHintTier": 0,
+      "reason": "exam-mode-locked"
+    }
+  ],
+  "dataHandling": {
+    "questionText": {
+      "owner": "learner",
+      "purpose": "ephemeral-tutor-request-context",
+      "retention": "request-memory-only-no-telemetry-persistence",
+      "retentionSeconds": 0,
+      "deletionRight": "immediate",
+      "providerTransfer": "disallowed-until-processing-terms-approved"
+    },
+    "codeSelection": {
+      "owner": "learner",
+      "purpose": "opt-in-code-context-only-after-preview-and-consent",
+      "optInOnly": true,
+      "defaultIncluded": false,
+      "retention": "not-persisted",
+      "deletionRight": "immediate",
+      "providerTransfer": "explicit-opt-in-plus-approved-endpoint-required"
+    },
+    "telemetry": {
+      "owner": "platform",
+      "allowedFields": [
+        "eventId",
+        "policyVersion",
+        "counts",
+        "durationMs",
+        "costUnits"
+      ],
+      "forbiddenFields": [
+        "question",
+        "questionText",
+        "codeSelection",
+        "selection",
+        "chunkText",
+        "prompt"
+      ],
+      "retention": "bounded-approved-retention-window",
+      "trainingUseDefault": false
+    },
+    "studentTrainingUse": {
+      "default": false,
+      "optInRequired": true
+    }
+  },
+  "cellCount": 24,
+  "contentOwnerRole": "content-owner",
+  "signedByRole": "content-owner",
+  "privacyOwnerRole": "privacy-owner",
+  "signatureAlgorithm": "HMAC-SHA256-test-key",
+  "syntheticTestSignature": true,
+  "canonicalSha256": "c77a6a96ea2c22260f30a64b91b5f28420ce66bb10820a3b767eec4d7e188a20",
+  "signatureHmacSha256": "97c46d080a2489909812b9e0f8098b1c541d86e33d506adabcbbc6740344a1eb",
+  "humanOwnerSignoff": "PENDING_OWNER_SIGNOFF"
+}

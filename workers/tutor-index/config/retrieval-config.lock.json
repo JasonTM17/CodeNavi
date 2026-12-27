@@ -1,0 +1,84 @@
+{
+  "config": {
+    "name": "keyword-dual-fts-exact-trgm-v1",
+    "k1": 1.5,
+    "b": 0.75,
+    "foldedWeight": 1.0,
+    "diacriticWeight": 0.5,
+    "exactTokenBonus": 25.0,
+    "trigramWeight": 1.5,
+    "phraseBonus": 4.0,
+    "synonyms": {},
+    "vectorBranch": {
+      "enabled": false,
+      "rrfK": 60,
+      "embeddingModel": "synthetic-hashed-tfidf-512 NOT neural embedding",
+      "pgvectorHnsw": "NOT_RUN (pgvector extension absent from official postgres:17 image)"
+    },
+    "sqlWeights": {
+      "foldedTsRankWeight": 1.0,
+      "diacriticTsRankWeight": 0.6,
+      "exactTokenWeight": 3.0,
+      "trigramWeight": 1.0
+    }
+  },
+  "configSha256": "f4cf0601b5fac637c29f5960df8fd268d64722837438f7529263ec3f041d8bd6",
+  "sealedHoldoutSha256": "6e238a860ec71769ca3e51b71f18a5ca01fbb6761f42cbc8514b54750aae5f6f",
+  "holdoutSealedBeforeTuning": true,
+  "devVectorDecisionEvidence": {
+    "keywordDevPerPillar": {
+      "algorithm": {
+        "count": 21,
+        "recallAt5": 1.0,
+        "mrr": 0.801587
+      },
+      "patterns": {
+        "count": 21,
+        "recallAt5": 1.0,
+        "mrr": 0.857143
+      },
+      "sql": {
+        "count": 21,
+        "recallAt5": 1.0,
+        "mrr": 0.928571
+      },
+      "sysdesign": {
+        "count": 21,
+        "recallAt5": 1.0,
+        "mrr": 0.928571
+      }
+    },
+    "rrfDevPerPillar": {
+      "algorithm": {
+        "count": 21,
+        "recallAt5": 1.0,
+        "mrr": 0.809524
+      },
+      "patterns": {
+        "count": 21,
+        "recallAt5": 1.0,
+        "mrr": 0.849206
+      },
+      "sql": {
+        "count": 21,
+        "recallAt5": 1.0,
+        "mrr": 0.880952
+      },
+      "sysdesign": {
+        "count": 21,
+        "recallAt5": 1.0,
+        "mrr": 0.880952
+      }
+    },
+    "recallAt5DeltaPerPillar": {
+      "algorithm": 0.0,
+      "patterns": 0.0,
+      "sql": 0.0,
+      "sysdesign": 0.0
+    },
+    "pillarsNeedingImprovement": [],
+    "vectorBranchEnabled": false,
+    "decisionRule": "enable only if Recall@5 improves >=0.05 on a pillar needing improvement, degrades no other pillar, and budget holds",
+    "reason": "keyword baseline already Recall@5=1.0 per pillar; synthetic TF-IDF RRF delta < +0.05"
+  }
+}
