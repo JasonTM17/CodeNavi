@@ -1,0 +1,156 @@
+{
+  "schemaVersion": "isolation-profiles-v1",
+  "version": 1,
+  "contractReference": "packages/contracts/judging/job-v1.schema.json ($defs JobEnvelopeV1 limits field names)",
+  "hardLimitGroups": [
+    "cpuQuotaMs",
+    "wallMs",
+    "memoryLimitBytes",
+    "pidsLimit",
+    "fsizeBytes",
+    "nofile",
+    "network",
+    "readonlyRootfs"
+  ],
+  "hardLimitCompanionFields": [
+    "tmpfsSizeBytes"
+  ],
+  "limitSemantics": {
+    "cpuQuotaMs": "Maximum CPU time in milliseconds charged to the attempt cgroup across cores (or sandbox CPU budget); wallMs must be >= cpuQuotaMs on single-core equivalence.",
+    "wallMs": "Maximum monotonic wall-clock duration of execution before cancellation/kill.",
+    "memoryLimitBytes": "Hard memory cgroup limit (includes tmpfs pages charged to cgroup).",
+    "pidsLimit": "Maximum tasks/processes in sandbox pids cgroup.",
+    "fsizeBytes": "Maximum single output file size in bytes (RLIMIT_FSIZE / sandbox quota); aggregate stdout/stderr additionally bounded by worker output reader.",
+    "nofile": "RLIMIT_NOFILE soft/hard file descriptor ceiling inside sandbox.",
+    "network": "Must equal literal 'none' for code-execution sandbox (SQL slot uses unix-socket socket-proxy, never host TCP bridge for learner query sandbox).",
+    "readonlyRootfs": "Must be true; only explicit tmpfs mounts sized <= tmpfsSizeBytes are writable.",
+    "tmpfsSizeBytes": "Hard byte size cap for writable tmpfs scratch mount(s), strictly smaller than memoryLimitBytes."
+  },
+  "judging003": {
+    "finding": "JUDGING-003",
+    "statement": "Design Patterns in-process driver with nonce is an in-process call harness, NOT a security sandbox boundary.",
+    "policy": "nonce-driver diagnostic-only; production design_pattern execution must be admitted only on an out-of-process attested sandbox profile.",
+    "inProcessAllowedForProduction": false
+  },
+  "composeBaselineAudit": {
+    "file": "infra/docker/compose.yaml",
+    "sandboxServiceLines": "130-132 (privileged: true, cgroup: host, /sys/fs/cgroup:rw mount) — refused by target profile",
+    "sqlWorkerLines": "143 and 156 (docker socket group_add and /var/run/docker.sock mount) — refused despite read_only/cap_drop/no-new-privileges at 162-166"
+  },
+  "profiles": [
+    {
+      "profileId": "code-unprivileged-sandbox",
+      "modes": ["stdin_stdout", "function", "class_sequence"],
+      "runtimes": ["cpp", "python", "java", "javascript"],
+      "isolationClass": "go-judge-seccomp-cgroupv2-vm",
+      "limits": {
+        "cpuQuotaMs": 2000,
+        "wallMs": 5000,
+        "memoryLimitBytes": 268435456,
+        "pidsLimit": 32,
+        "fsizeBytes": 16777216,
+        "nofile": 256,
+        "network": "none",
+        "readonlyRootfs": true,
+        "tmpfsSizeBytes": 67108864
+      },
+      "requiredHostAttestation": {
+        "seccompProfileEnforced": true,
+        "cgroupsVersion": 2,
+        "requiredCgroupControllers": ["cpu", "memory", "pids"],
+        "noNewPrivs": true,
+        "privileged": false,
+        "cgroupHostNamespace": false,
+        "cgroupRwMount": false,
+        "dockerSocketMounted": false,
+        "networkIsolationVerified": true,
+        "readonlyRootfsVerified": true,
+        "imageDigestPinned": true
+      }
+    },
+    {
+      "profileId": "patterns-out-of-process-sandbox",
+      "modes": ["design_pattern"],
+      "runtimes": ["cpp", "python", "java", "javascript"],
+      "isolationClass": "go-judge-seccomp-cgroupv2-vm",
+      "judgeInProcessAllowed": false,
+      "limits": {
+        "cpuQuotaMs": 3000,
+        "wallMs": 8000,
+        "memoryLimitBytes": 268435456,
+        "pidsLimit": 32,
+        "fsizeBytes": 8388608,
+        "nofile": 256,
+        "network": "none",
+        "readonlyRootfs": true,
+        "tmpfsSizeBytes": 67108864
+      },
+      "requiredHostAttestation": {
+        "seccompProfileEnforced": true,
+        "cgroupsVersion": 2,
+        "requiredCgroupControllers": ["cpu", "memory", "pids"],
+        "noNewPrivs": true,
+        "privileged": false,
+        "cgroupHostNamespace": false,
+        "cgroupRwMount": false,
+        "dockerSocketMounted": false,
+        "networkIsolationVerified": true,
+        "readonlyRootfsVerified": true,
+        "imageDigestPinned": true
+      }
+    },
+    {
+      "profileId": "sql-single-use-socketproxy",
+      "modes": ["sql_query"],
+      "runtimes": ["postgresql", "mysql"],
+      "isolationClass": "rootless-slot-socketproxy-no-docker-sock",
+      "limits": {
+        "cpuQuotaMs": 10000,
+        "wallMs": 30000,
+        "memoryLimitBytes": 536870912,
+        "pidsLimit": 128,
+        "fsizeBytes": 4194304,
+        "nofile": 512,
+        "network": "none",
+        "readonlyRootfs": true,
+        "tmpfsSizeBytes": 67108864
+      },
+      "requiredHostAttestation": {
+        "seccompProfileEnforced": true,
+        "cgroupsVersion": 2,
+        "requiredCgroupControllers": ["cpu", "memory", "pids"],
+        "noNewPrivs": true,
+        "privileged": false,
+        "cgroupHostNamespace": false,
+        "cgroupRwMount": false,
+        "dockerSocketMounted": false,
+        "socketProxyPolicyEnforced": true,
+        "networkIsolationVerified": true,
+        "readonlyRootfsVerified": true,
+        "imageDigestPinned": true
+      }
+    },
+    {
+      "profileId": "sysdesign-deterministic-sim",
+      "modes": ["system_design"],
+      "runtimes": ["sysdesign_sim"],
+      "isolationClass": "deterministic-sim-in-worker",
+      "limits": {
+        "cpuQuotaMs": 1000,
+        "wallMs": 3000,
+        "memoryLimitBytes": 134217728,
+        "pidsLimit": 8,
+        "fsizeBytes": 4194304,
+        "nofile": 64,
+        "network": "none",
+        "readonlyRootfs": true,
+        "tmpfsSizeBytes": 16777216
+      },
+      "requiredHostAttestation": {
+        "deterministicSimOnly": true,
+        "networkIsolationVerified": true,
+        "imageDigestPinned": true
+      }
+    }
+  ]
+}
