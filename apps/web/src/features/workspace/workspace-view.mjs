@@ -918,6 +918,40 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
         onRelabel(() => {
             statementMarkdown.replaceChildren(markdown(localized(problem.statement)));
         });
+        const specItems = [];
+        if (Number.isFinite(problem.limits?.cpuMs)) {
+            const secs = problem.limits.cpuMs / 1000;
+            const timeText = secs >= 1 ? `${secs % 1 === 0 ? secs.toFixed(0) : secs.toFixed(1)}s` : `${problem.limits.cpuMs}ms`;
+            specItems.push(
+                el('span', { class: 'cn-work-spec-item' }, [
+                    el('span', { class: 'cn-work-spec-label', text: t('Thời gian:', 'Time:') }),
+                    el('strong', { text: timeText }),
+                ]),
+            );
+        }
+        if (Number.isFinite(problem.limits?.memoryMb)) {
+            specItems.push(
+                el('span', { class: 'cn-work-spec-item' }, [
+                    el('span', { class: 'cn-work-spec-label', text: t('Bộ nhớ:', 'Memory:') }),
+                    el('strong', { text: `${problem.limits.memoryMb} MB` }),
+                ]),
+            );
+        }
+        const specStrip = el('div', { class: 'cn-work-spec-strip' }, [
+            el('div', { class: 'cn-work-spec-meta' }, [
+                ...specItems,
+                el('span', { class: 'cn-work-spec-item' }, [
+                    el('span', { class: 'cn-work-spec-label', text: t('Chế độ:', 'Track:') }),
+                    el('strong', { text: MODE_LABELS[problem.mode] || problem.mode }),
+                ]),
+            ]),
+            el('a', {
+                class: 'cn-work-spec-link',
+                href: `${base}/history?problemId=${problem.problemId}`,
+                text: t('Lịch sử bài này →', 'My submissions →'),
+            }),
+        ]);
+
         const tabProblemContent = el(
             'div',
             {
@@ -928,6 +962,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             },
             [
                 tags([MODE_LABELS[problem.mode] || problem.mode, ...(problem.tags || [])]),
+                specStrip,
                 problemDescriptionHeading,
                 statementMarkdown,
             ],

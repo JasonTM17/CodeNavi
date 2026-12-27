@@ -9,6 +9,7 @@ import {
 } from './CatalogWidgets';
 import {
     HistoryQuickFilters,
+    HistorySidebarPanel,
     LeaderboardPodiumWidget,
     ProfileStripWidget,
 } from './EngagementWidgets';
@@ -19,6 +20,7 @@ const REGISTRY: Record<string, React.ComponentType<any>> = {
     CatalogQuickControls,
     CatalogSidebar,
     HistoryQuickFilters,
+    HistorySidebarPanel,
     ProfileStripWidget,
     LeaderboardPodiumWidget,
 };

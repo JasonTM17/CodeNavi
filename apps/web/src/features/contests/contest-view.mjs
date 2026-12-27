@@ -515,30 +515,144 @@ export async function renderContestListView(main, ctx) {
         main.replaceChildren(section);
         return { dispose: () => closeCreationModal() };
     }
-    section.append(showTable(
-        [
-            t('Contest', 'Contest'),
-            t('Trạng thái', 'State'),
-            t('Bắt đầu UTC+7', 'Starts UTC+7'),
-            t('Kết thúc UTC+7', 'Ends UTC+7'),
-            t('Bài', 'Problems'),
-            t('Thí sinh', 'Participants'),
-        ],
-        data.items.map((contest) => el('tr', {}, [
-            el('td', {}, [
-                el('a', {
-                    class: 'cn-problem-title',
-                    href: `${base}/contests/${contest.contestId}`,
-                    text: contest.title,
+    const allContests = Array.isArray(data.items) ? data.items : [];
+    const formatDuration = (startAt, endAt) => {
+        const diffMs = new Date(endAt).getTime() - new Date(startAt).getTime();
+        if (!Number.isFinite(diffMs) || diffMs <= 0) return '—';
+        const totalMin = Math.round(diffMs / 60000);
+        const h = Math.floor(totalMin / 60);
+        const m = totalMin % 60;
+        if (h >= 24) return `${Math.round(h / 24)}d ${h % 24}h`;
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    };
+    const stateCounts = { running: 0, upcoming: 0, ended: 0 };
+    for (const contest of allContests) {
+        if (contest.state === 'running') stateCounts.running += 1;
+        else if (contest.state === 'upcoming') stateCounts.upcoming += 1;
+        else stateCounts.ended += 1;
+    }
+
+    let stateFilter = 'all';
+    let searchQuery = '';
+    const tableHost = el('div');
+    const searchInput = el('input', {
+        type: 'search',
+        class: 'cn-input cn-contest-search',
+        placeholder: t('Tìm kỳ thi...', 'Search contests...'),
+        'aria-label': t('Tìm kỳ thi', 'Search contests'),
+    });
+    const tabDefs = [
+        { key: 'all', label: `${t('Tất cả', 'All')} (${allContests.length})` },
+        { key: 'running', label: `${t('Đang diễn ra', 'Running')} (${stateCounts.running})` },
+        { key: 'upcoming', label: `${t('Sắp diễn ra', 'Upcoming')} (${stateCounts.upcoming})` },
+        { key: 'ended', label: `${t('Đã kết thúc', 'Ended')} (${stateCounts.ended})` },
+    ];
+    const tabButtons = tabDefs.map(({ key, label }) => {
+        const btn = el('button', {
+            type: 'button',
+            class: `cn-track-tab${stateFilter === key ? ' active' : ''}`,
+            text: label,
+            'aria-pressed': String(stateFilter === key),
+            onclick: () => {
+                stateFilter = key;
+                for (const entry of tabButtons) {
+                    const active = entry.key === stateFilter;
+                    entry.el.classList.toggle('active', active);
+                    entry.el.setAttribute('aria-pressed', String(active));
+                }
+                renderContestTable();
+            },
+        });
+        return { key, el: btn };
+    });
+
+    const listToolbar = el('div', { class: 'cn-contest-list-toolbar' }, [
+        el('div', { class: 'cn-track-tabs cn-contest-tabs', role: 'group', 'aria-label': t('Lọc trạng thái kỳ thi', 'Filter contest state') }, tabButtons.map((tb) => tb.el)),
+        searchInput,
+    ]);
+
+    const renderContestTable = () => {
+        const q = searchQuery.trim().toLowerCase();
+        const filtered = allContests.filter((contest) => {
+            if (stateFilter === 'running' && contest.state !== 'running') return false;
+            if (stateFilter === 'upcoming' && contest.state !== 'upcoming') return false;
+            if (stateFilter === 'ended' && (contest.state === 'running' || contest.state === 'upcoming')) return false;
+            if (q && !String(contest.title || '').toLowerCase().includes(q)) return false;
+            return true;
+        });
+        if (!filtered.length) {
+            tableHost.replaceChildren(
+                empty(
+                    t('Không có contest khớp bộ lọc', 'No contests match the filter'),
+                    t('Thử đổi tab trạng thái hoặc xóa từ khóa tìm kiếm.', 'Switch state tabs or clear the search query.'),
+                    button(t('Xóa bộ lọc', 'Clear filters'), () => {
+                        stateFilter = 'all';
+                        searchQuery = '';
+                        searchInput.value = '';
+                        for (const entry of tabButtons) {
+                            const active = entry.key === 'all';
+                            entry.el.classList.toggle('active', active);
+                            entry.el.setAttribute('aria-pressed', String(active));
+                        }
+                        renderContestTable();
+                    }, true),
+                ),
+            );
+            return;
+        }
+        tableHost.replaceChildren(
+            showTable(
+                [
+                    t('Contest', 'Contest'),
+                    t('Trạng thái', 'State'),
+                    t('Bắt đầu UTC+7', 'Starts UTC+7'),
+                    t('Bài', 'Problems'),
+                    t('Thí sinh', 'Participants'),
+                    '',
+                ],
+                filtered.map((contest) => {
+                    const actionLabel =
+                        contest.state === 'running'
+                            ? t('Vào thi →', 'Enter →')
+                            : contest.state === 'upcoming'
+                              ? t('Chi tiết', 'Details')
+                              : t('Bảng điểm', 'Standings');
+                    return el('tr', {}, [
+                        el('td', {}, [
+                            el('a', {
+                                class: 'cn-problem-title',
+                                href: `${base}/contests/${contest.contestId}`,
+                                text: contest.title,
+                            }),
+                            el('div', { class: 'cn-contest-row-meta' }, [
+                                el('span', { class: 'cn-contest-format-tag', text: 'ACM' }),
+                                el('span', { text: formatDuration(contest.startAt, contest.endAt) }),
+                            ]),
+                        ]),
+                        el('td', {}, [el('span', { class: `cn-contest-state ${contest.state}`, text: contestStateLabel(contest.state) })]),
+                        el('td', { text: formatDateTime(contest.startAt) }),
+                        el('td', { text: String(contest.problemIds.length) }),
+                        el('td', { text: String(contest.participantCount) }),
+                        el('td', { class: 'cn-contest-action-cell' }, [
+                            el('a', {
+                                class: `cn-button small${contest.state === 'running' ? ' primary' : ''}`,
+                                href: `${base}/contests/${contest.contestId}`,
+                                text: actionLabel,
+                            }),
+                        ]),
+                    ]);
                 }),
-            ]),
-            el('td', {}, [el('span', { class: `cn-contest-state ${contest.state}`, text: contestStateLabel(contest.state) })]),
-            el('td', { text: formatDateTime(contest.startAt) }),
-            el('td', { text: formatDateTime(contest.endAt) }),
-            el('td', { text: String(contest.problemIds.length) }),
-            el('td', { text: String(contest.participantCount) }),
-        ])),
-    ));
+            ),
+        );
+    };
+
+    searchInput.addEventListener('input', () => {
+        searchQuery = searchInput.value;
+        renderContestTable();
+    });
+
+    renderContestTable();
+    section.append(listToolbar, tableHost);
     main.replaceChildren(section);
     return { dispose: () => closeCreationModal() };
 }

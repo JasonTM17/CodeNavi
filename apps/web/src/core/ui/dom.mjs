@@ -184,7 +184,7 @@ export function markdown(text) {
         const body = rest.length && isSeparator(rest[0]) ? rest.slice(1) : rest;
         container.append(
             el('div', { class: 'cn-table-wrap' }, [
-                el('table', { class: 'cn-table' }, [
+                el('table', { class: 'cn-table cn-md-table' }, [
                     el('thead', {}, [
                         el(
                             'tr',
@@ -237,7 +237,7 @@ export function markdown(text) {
         const heading = /^#{1,4}\s+(.+)$/.exec(line);
         if (heading) {
             flush();
-            container.append(inline(el('h3'), heading[1]));
+            container.append(inline(el('h3', { class: `cn-md-h${heading[0].length}` }), heading[1]));
             continue;
         }
         const item = /^\s*[-*]\s+(.+)$/.exec(line);
