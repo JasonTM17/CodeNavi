@@ -1,3 +1,4 @@
+import { realpathSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { serveStaticFile } from '../../platform/http/response.ts';
 import type { HttpEdgeController } from '../types.ts';
@@ -43,6 +44,19 @@ export interface StaticControllerDeps {
 export function createStaticController(deps: StaticControllerDeps): HttpEdgeController {
     const spaRoutes = deps.spaRoutes || DEFAULT_SPA_ROUTES;
     const assetCache = deps.devLocal ? 'no-store' : 'public, max-age=300';
+    // One realpath per root per process: the answer cannot change while the server runs,
+    // and a missing root (no `dist` build) is cached as null instead of retried per request.
+    const realBaseCache = new Map<string, string | null>();
+    const realBaseOf = (dir: string): string | null => {
+        if (!realBaseCache.has(dir)) {
+            try {
+                realBaseCache.set(dir, realpathSync(dir));
+            } catch {
+                realBaseCache.set(dir, null);
+            }
+        }
+        return realBaseCache.get(dir) ?? null;
+    };
 
     return async function handleStaticRoutes(state) {
         const { res, pathname } = state;
@@ -68,7 +82,29 @@ export function createStaticController(deps: StaticControllerDeps): HttpEdgeCont
                 res.end('Forbidden');
                 return true;
             }
-            await serveStaticFile(res, resolved, assetCache, { hsts: deps.secureCookies });
+            // A lexical prefix check cannot see a link that points outside the root, so
+            // the real path is verified too. A missing base (no build in this checkout)
+            // and a missing file both answer 404 rather than leaking a filesystem error.
+            const baseReal = realBaseOf(baseDir);
+            if (!baseReal) {
+                res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+                res.end('Not found');
+                return true;
+            }
+            let real: string;
+            try {
+                real = realpathSync(resolved);
+            } catch {
+                res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+                res.end('Not found');
+                return true;
+            }
+            if (!real.startsWith(baseReal + sep)) {
+                res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+                res.end('Forbidden');
+                return true;
+            }
+            await serveStaticFile(res, real, assetCache, { hsts: deps.secureCookies });
             return true;
         }
 

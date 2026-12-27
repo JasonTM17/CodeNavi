@@ -2,7 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { Readable } from 'node:stream';
-import { resolve } from 'node:path';
+import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { buildUser } from '../../apps/api/src/domain/constants.ts';
 import { MetricsRegistry, createNoopLogger } from '../../apps/api/src/platform/observability/index.ts';
 import {
@@ -317,6 +319,50 @@ test('staticController rejects malformed URIs (400) and path traversal (403)', a
 
     const unmatched = makeEdgeState('/unknown-path');
     assert.equal(await controller(unmatched.state), false);
+
+    // A real module still serves through the realpath check.
+    const asset = makeEdgeState('/codenavi/src/domain/server-time.mjs');
+    assert.equal(await controller(asset.state), true);
+    assert.equal(asset.res.statusCode, 200);
+    assert.match(asset.res.getHeaders()['content-type'] || '', /javascript/, 'modules keep their MIME type');
+});
+
+test('staticController refuses a link that resolves outside the served root', async (t) => {
+    const dir = await mkdtemp(join(tmpdir(), 'codenavi-static-'));
+    const srcDir = join(dir, 'src');
+    const outsideDir = join(dir, 'outside');
+    await mkdir(srcDir);
+    await mkdir(outsideDir);
+    await writeFile(join(outsideDir, 'secret.txt'), 'outside the root', 'utf8');
+    await writeFile(join(srcDir, 'ok.mjs'), 'export default 1;\n', 'utf8');
+    try {
+        // A junction works without the symlink privilege on Windows; POSIX uses a dir link.
+        await symlink(outsideDir, join(srcDir, 'linked'), process.platform === 'win32' ? 'junction' : 'dir');
+    } catch (error: any) {
+        await rm(dir, { recursive: true, force: true });
+        t.skip(`links are not permitted in this environment: ${error?.code ?? error?.message}`);
+        return;
+    }
+    try {
+        const controller = createStaticController({
+            frontendDir: dir,
+            frontendSrcDir: srcDir,
+            frontendDistDir: join(dir, 'dist'),
+            devLocal: true,
+            secureCookies: false,
+        });
+
+        const viaLink = makeEdgeState('/codenavi/src/linked/secret.txt');
+        assert.equal(await controller(viaLink.state), true);
+        assert.equal(viaLink.res.statusCode, 403, 'the real path is outside the root, so it is forbidden');
+        assert.equal(viaLink.res.getBody().includes('outside the root'), false, 'no outside byte is served');
+
+        const direct = makeEdgeState('/codenavi/src/ok.mjs');
+        assert.equal(await controller(direct.state), true);
+        assert.equal(direct.res.statusCode, 200, 'a file inside the root still serves');
+    } finally {
+        await rm(dir, { recursive: true, force: true });
+    }
 });
 
 test('staticController serves the internal design-system page at its own URL only', async () => {
