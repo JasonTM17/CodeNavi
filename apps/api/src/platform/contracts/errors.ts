@@ -1,7 +1,5 @@
-import { createRequire } from 'node:module';
 
-const require = createRequire(import.meta.url);
-const domain = require('../../domain/validation.cjs');
+import domain from '../../domain/bridge.ts';
 
 /**
  * The shared typed error contract. It wraps the domain module's

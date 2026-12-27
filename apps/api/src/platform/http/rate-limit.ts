@@ -1,8 +1,6 @@
 import { randomBytes } from 'node:crypto';
-import { createRequire } from 'node:module';
 
-const require = createRequire(import.meta.url);
-const domain = require('../../domain/validation.cjs');
+import domain from '../../domain/bridge.ts';
 
 /**
  * The limiter contract every transport surface codes against. The in-process

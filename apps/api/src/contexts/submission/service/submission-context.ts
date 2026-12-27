@@ -1,6 +1,5 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
-import { createRequire } from 'node:module';
 import { CONTRACT_VERSION, parseSubmissionRequest } from '@codenavi/contracts';
 import { STATUS } from '../../../domain/constants.ts';
 import { ObjectId, type Store } from '../../../platform/store.ts';
@@ -10,8 +9,7 @@ import { fail } from '../../../platform/contracts/errors.ts';
 import { SubmissionRepository } from '../repository/submission-repository.ts';
 import { SubmissionRecordStore } from '../repository/submission-record-store.ts';
 
-const require = createRequire(import.meta.url);
-const domain = require('../../../domain/validation.cjs');
+import domain from '../../../domain/bridge.ts';
 
 const date = () => new Date();
 const ADMISSION_LOCK_ID = 'admission:global';

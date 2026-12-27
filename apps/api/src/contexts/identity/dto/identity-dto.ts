@@ -1,10 +1,8 @@
-import { createRequire } from 'node:module';
 import { buildUser, type AuthUser, type RoleName } from '../../../domain/constants.ts';
 import type { OidcPort } from '../../../platform/contracts/ports.ts';
 import { positiveInt } from '../../../platform/http/request.ts';
 
-const require = createRequire(import.meta.url);
-const domain = require('../../../domain/validation.cjs');
+import domain from '../../../domain/bridge.ts';
 
 const ROLE_NAMES: Record<RoleName, string> = {
     guest: 'Guest',

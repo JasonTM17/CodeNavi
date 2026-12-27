@@ -1,4 +1,3 @@
-import { createRequire } from 'node:module';
 import type { ApiContext, ApiRouteHandler } from '../../../transport/api-context.ts';
 import {
     emailUpdateRequestDto,
@@ -13,8 +12,7 @@ import {
     sessionPayloadDto,
 } from '../dto/identity-dto.ts';
 
-const require = createRequire(import.meta.url);
-const domain = require('../../../domain/validation.cjs');
+import domain from '../../../domain/bridge.ts';
 
 /** Adopt a freshly issued session and answer with its rotated cookie. */
 async function reissueSession(ctx: ApiContext, status: number) {

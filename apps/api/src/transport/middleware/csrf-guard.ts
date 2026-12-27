@@ -1,8 +1,6 @@
-import { createRequire } from 'node:module';
 import type { ApiMiddleware } from '../types.ts';
 
-const require = createRequire(import.meta.url);
-const domain = require('../../domain/validation.cjs');
+import domain from '../../domain/bridge.ts';
 
 /** Methods that cannot mutate state, so they need no origin/token check. */
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);

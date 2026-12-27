@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import { createRequire } from 'node:module';
 import { CONTRACT_VERSION, ContractError, sanitizeDesignPatternPreview, sanitizeSystemDesignPreview } from '@codenavi/contracts';
 import type { Store } from '../../../platform/store.ts';
 import type { AuthoringPort, Executor } from '../../../platform/contracts/ports.ts';
@@ -8,9 +7,8 @@ import { controllerKey } from '../../../platform/execution/grading-ids.ts';
 import { JudgingRepository } from '../repository/judging-repository.ts';
 import type { FinalizeOutcome, JudgingRecordStore } from '../repository/judging-record-store.ts';
 
-const require = createRequire(import.meta.url);
 const ALGORITHM_SQL_MODES = new Set(['stdin_stdout', 'function', 'class_sequence', 'sql_query']);
-const domain = require('../../../domain/validation.cjs');
+import domain from '../../../domain/bridge.ts';
 
 const date = () => new Date();
 const CAPABILITY_LEASE_MS = 10000;

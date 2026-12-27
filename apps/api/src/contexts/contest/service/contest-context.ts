@@ -6,7 +6,7 @@ import type { Store } from '../../../platform/store.ts';
 import { ContestRepository } from '../repository/contest-repository.ts';
 
 const require = createRequire(import.meta.url);
-const domain = require('../../../domain/validation.cjs');
+import domain from '../../../domain/bridge.ts';
 const contestDomain = require('../../../domain/contest.cjs');
 
 const date = () => new Date();

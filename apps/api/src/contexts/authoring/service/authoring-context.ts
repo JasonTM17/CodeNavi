@@ -1,12 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { createRequire } from 'node:module';
 import { CONTRACT_VERSION } from '@codenavi/contracts';
 import { ObjectId, type Store } from '../../../platform/store.ts';
 import type { AuditPort, CatalogPort, JudgePort } from '../../../platform/contracts/ports.ts';
 import { AuthoringRepository } from '../repository/authoring-repository.ts';
 
-const require = createRequire(import.meta.url);
-const domain = require('../../../domain/validation.cjs');
+import domain from '../../../domain/bridge.ts';
 
 const date = () => new Date();
 const VALIDATION_BUDGET_CAP_MS = 120000;

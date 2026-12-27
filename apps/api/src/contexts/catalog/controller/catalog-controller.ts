@@ -1,4 +1,3 @@
-import { createRequire } from 'node:module';
 import type { ApiContext, ApiRouteHandler } from '../../../transport/api-context.ts';
 import {
     bookmarkRequestDto,
@@ -7,8 +6,7 @@ import {
     problemIdDto,
 } from '../dto/catalog-dto.ts';
 
-const require = createRequire(import.meta.url);
-const domain = require('../../../domain/validation.cjs');
+import domain from '../../../domain/bridge.ts';
 
 const PROBLEM = /^\/problems\/([^/]+)$/;
 const CATALOG_PROBLEM = /^\/catalog\/problems\/([^/]+)$/;

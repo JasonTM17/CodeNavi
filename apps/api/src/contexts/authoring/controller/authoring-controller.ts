@@ -1,4 +1,3 @@
-import { createRequire } from 'node:module';
 import type { ApiContext, ApiRouteHandler } from '../../../transport/api-context.ts';
 import {
     createDraftBodyDto,
@@ -11,8 +10,7 @@ import {
     revisionQueryDto,
 } from '../dto/authoring-dto.ts';
 
-const require = createRequire(import.meta.url);
-const domain = require('../../../domain/validation.cjs');
+import domain from '../../../domain/bridge.ts';
 
 const REVISIONS = /^\/authoring\/problems\/([^/]+)\/revisions$/;
 const REVISION = /^\/authoring\/problems\/([^/]+)\/revisions\/([^/]+)$/;

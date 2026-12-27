@@ -1,10 +1,8 @@
-import { createRequire } from 'node:module';
 import type { AuthUser } from '../../../domain/constants.ts';
 import type { Store } from '../../../platform/store.ts';
 import { CatalogRepository } from '../repository/catalog-repository.ts';
 
-const require = createRequire(import.meta.url);
-const domain = require('../../../domain/validation.cjs');
+import domain from '../../../domain/bridge.ts';
 
 /** Catalog use cases; persistence is injected through the context repository. */
 export class CatalogService {

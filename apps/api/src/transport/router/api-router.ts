@@ -1,4 +1,3 @@
-import { createRequire } from 'node:module';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { AuthUser } from '../../domain/constants.ts';
 import { positiveInt, readJsonBody as readBody } from '../../platform/http/request.ts';
@@ -22,8 +21,7 @@ import {
     type ApiSession,
 } from '../types.ts';
 
-const require = createRequire(import.meta.url);
-const domain = require('../../domain/validation.cjs');
+import domain from '../../domain/bridge.ts';
 
 /**
  * Composes the API middleware stack (view permission -> OpenAPI short-circuit ->

@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const domain = require('../../../domain/validation.cjs');
+import domain from '../../../domain/bridge.ts';
 const { readManifestZip, MAX_ARCHIVE } = require('../../../domain/archive.cjs');
 
 /**

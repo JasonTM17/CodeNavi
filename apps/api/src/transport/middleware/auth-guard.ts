@@ -1,9 +1,7 @@
-import { createRequire } from 'node:module';
 import type { AuthUser } from '../../domain/constants.ts';
 import type { ApiMiddleware } from '../types.ts';
 
-const require = createRequire(import.meta.url);
-const domain = require('../../domain/validation.cjs');
+import domain from '../../domain/bridge.ts';
 
 /**
  * Public POST endpoints that a guest session is allowed to call before sign-in.

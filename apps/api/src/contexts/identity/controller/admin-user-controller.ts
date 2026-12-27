@@ -1,4 +1,3 @@
-import { createRequire } from 'node:module';
 import type { ApiRouteHandler } from '../../../transport/api-context.ts';
 import {
     adminUserListQueryDto,
@@ -7,8 +6,7 @@ import {
     sessionPayloadDto,
 } from '../dto/identity-dto.ts';
 
-const require = createRequire(import.meta.url);
-const domain = require('../../../domain/validation.cjs');
+import domain from '../../../domain/bridge.ts';
 
 const ADMIN_USER_STATUS = /^\/admin\/users\/(\d+)\/status$/;
 

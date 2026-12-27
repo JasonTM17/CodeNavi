@@ -1,12 +1,10 @@
-import { createRequire } from 'node:module';
 import { readFile } from 'node:fs/promises';
 import type { ServerResponse } from 'node:http';
 import { extname } from 'node:path';
 import { ContractError } from '@codenavi/contracts';
 import { isDomainError } from '../contracts/errors.ts';
 
-const require = createRequire(import.meta.url);
-const domain = require('../../domain/validation.cjs');
+import domain from '../../domain/bridge.ts';
 
 /** Outbound HTTP response, error envelope and static-file primitives. */
 export const MIME_TYPES: Record<string, string> = {

@@ -1,8 +1,6 @@
-import { createRequire } from 'node:module';
 import { ObjectId } from '../store.ts';
 
-const require = createRequire(import.meta.url);
-const domain = require('../../domain/validation.cjs');
+import domain from '../../domain/bridge.ts';
 
 /**
  * Deterministic identity helpers shared by the submission and judging

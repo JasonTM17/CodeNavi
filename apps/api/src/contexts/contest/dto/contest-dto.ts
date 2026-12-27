@@ -1,7 +1,5 @@
-import { createRequire } from 'node:module';
 
-const require = createRequire(import.meta.url);
-const domain = require('../../../domain/validation.cjs');
+import domain from '../../../domain/bridge.ts';
 
 /** Request body limits, kept next to the request mapping they guard. */
 export const CONTEST_CREATE_BODY_BYTES = 64 * 1024;
