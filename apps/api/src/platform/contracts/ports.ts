@@ -42,6 +42,12 @@ export interface CatalogPort {
  * composes submission record queries itself.
  */
 export interface SubmissionRecordReadPort {
+    /**
+     * Every finished submit record, projected to the replay reducer's fields only
+     * (`uid`, `pid`, `codenavi.createdAt`, `codenavi.verdict`). A consumer that
+     * needs another field must widen the projection in the repository, not read
+     * the raw collection.
+     */
     finishedSubmitRecords(domainId: string): Promise<any[]>;
     hasSolvedSubmission(domainId: string, uid: number, problemId: number): Promise<any | null>;
     hasSubmission(domainId: string, uid: number, problemId: number): Promise<any | null>;
