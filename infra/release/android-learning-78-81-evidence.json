@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "scope": "jvm-pure-kotlin-domain-model",
+  "canaryHiddenScore": "SECRET_HIDDEN_SCORE_9f3c2e",
+  "telexExpectations": {
+    "tiees": "tiế",
+    "tieengs": "tiếng"
+  },
+  "vniExpectations": {
+    "tie61": "tiế",
+    "tie6ng1": "tiếng"
+  },
+  "expectedKeyboardLabels": [
+    "ime-telex-model",
+    "ime-vni-model",
+    "hardware-keyboard"
+  ],
+  "contestMilestones": [
+    "open",
+    "freeze",
+    "closed"
+  ],
+  "webReferenceFiles": [
+    "apps/web/src/features/contests/contest-view.mjs",
+    "apps/web/src/domain/server-time.mjs",
+    "apps/api/src/domain/contest.cjs",
+    "apps/api/src/domain/progression.cjs",
+    "docs/contest-projection.md",
+    "content/game/campaign.json"
+  ]
+}
