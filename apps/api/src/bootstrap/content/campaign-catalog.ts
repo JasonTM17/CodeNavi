@@ -28,6 +28,22 @@ function fallbackWorld(track: (typeof CAMPAIGN_TRACKS)[number], entry: any, prob
     return { worldId, chapterId };
 }
 
+/** A campaign world id is usable only as a non-empty string or a finite number. */
+function normalizeWorldId(value: unknown): string | null {
+    if (typeof value === 'string') {
+        const trimmed = value.trim();
+        return trimmed === '' ? null : trimmed;
+    }
+    if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+    return null;
+}
+
+/** Star budget: a positive integer, otherwise zero (never a negative or fractional gauge). */
+function normalizeMaxStars(value: unknown): number {
+    const stars = Math.trunc(Number(value));
+    return Number.isFinite(stars) && stars > 0 ? stars : 0;
+}
+
 /**
  * Loads the campaign manifest. `content/game/campaign.json` is authoritative once Phase 5 has
  * generated it; until then (or if it is unreadable) the manifest is derived from the published
@@ -39,8 +55,19 @@ export function campaignFromCatalogs(problemsDir: string, campaignFile?: string)
             const manifest = JSON.parse(readFileSync(campaignFile, 'utf8'));
             if (Array.isArray(manifest?.worlds) && Array.isArray(manifest?.levels)) {
                 return {
-                    worlds: manifest.worlds.map((world) => ({ id: String(world.id), maxStars: Number(world.maxStars) || 0, ...world })),
-                    levels: manifest.levels.map((level) => ({
+                    // The normalized fields come last: a world that carries a numeric id or a
+                    // negative star count must not overwrite them through the spread.
+                    worlds: manifest.worlds.flatMap((world: any) => {
+                        const id = normalizeWorldId(world?.id);
+                        if (id === null) return [];
+                        return [{
+                            ...world,
+                            id,
+                            maxStars: normalizeMaxStars(world?.maxStars),
+                            title: typeof world?.title === 'string' && world.title.trim() ? world.title : id,
+                        }];
+                    }),
+                    levels: manifest.levels.map((level: any) => ({
                         levelId: String(level.levelId),
                         worldId: String(level.worldId),
                         chapterId: String(level.chapterId),
@@ -49,7 +76,7 @@ export function campaignFromCatalogs(problemsDir: string, campaignFile?: string)
                         ...(typeof level.title === 'string' ? { title: level.title } : {}),
                         ...(typeof level.difficulty === 'string' ? { difficulty: level.difficulty } : {}),
                         ...(Array.isArray(level.topics)
-                            ? { topics: level.topics.filter((topic) => typeof topic === 'string').slice(0, 12) }
+                            ? { topics: level.topics.filter((topic: unknown) => typeof topic === 'string').slice(0, 12) }
                             : {}),
                     })),
                 };
