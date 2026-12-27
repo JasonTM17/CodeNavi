@@ -1,0 +1,270 @@
+{
+  "aliasTable": [
+    {
+      "aliasTemplate": "/codenavi/api/v1/admin/audit",
+      "canonicalTemplate": "/codenavi/api/v1/admin/audit/logs",
+      "method": "GET"
+    },
+    {
+      "aliasTemplate": "/codenavi/api/v1/admin/operations",
+      "canonicalTemplate": "/codenavi/api/v1/admin/judging/operations",
+      "method": "GET"
+    },
+    {
+      "aliasTemplate": "/codenavi/api/v1/capabilities",
+      "canonicalTemplate": "/codenavi/api/v1/judging/capabilities",
+      "method": "GET"
+    },
+    {
+      "aliasTemplate": "/codenavi/api/v1/leaderboard",
+      "canonicalTemplate": "/codenavi/api/v1/leaderboard/practice",
+      "method": "GET"
+    },
+    {
+      "aliasTemplate": "/codenavi/api/v1/problems",
+      "canonicalTemplate": "/codenavi/api/v1/catalog/problems",
+      "method": "GET"
+    },
+    {
+      "aliasTemplate": "/codenavi/api/v1/problems/{pid}",
+      "canonicalTemplate": "/codenavi/api/v1/catalog/problems/{problemId}",
+      "method": "GET"
+    },
+    {
+      "aliasTemplate": "/codenavi/api/v1/problems/{pid}/bookmark",
+      "canonicalTemplate": "/codenavi/api/v1/catalog/problems/{problemId}/bookmark",
+      "method": "POST"
+    },
+    {
+      "aliasTemplate": "/codenavi/api/v1/runs",
+      "canonicalTemplate": "/codenavi/api/v1/submissions/runs",
+      "method": "POST"
+    },
+    {
+      "aliasTemplate": "/codenavi/api/v1/session",
+      "canonicalTemplate": "/codenavi/api/v1/auth/session",
+      "method": "GET"
+    },
+    {
+      "aliasTemplate": "/healthz",
+      "canonicalTemplate": "/system/health",
+      "method": "GET"
+    },
+    {
+      "aliasTemplate": "/metrics",
+      "canonicalTemplate": "/system/metrics",
+      "method": "GET"
+    },
+    {
+      "aliasTemplate": "/readyz",
+      "canonicalTemplate": "/system/ready",
+      "method": "GET"
+    }
+  ],
+  "cases": [
+    {
+      "caseId": "tc22-1-optional-field-added",
+      "caseType": "optional-field-added",
+      "descriptionVi": "Server thêm trường tùy chọn mới (estimatedMinutes, optional-only-additive trong v1); client giả cả hai thế hệ bỏ qua trường lạ không nhận diện và giải mã bình thường.",
+      "expected": {
+        "client-next": {
+          "data": {
+            "bestStars": null,
+            "bookmarked": false,
+            "difficulty": "medium",
+            "mode": "stdin_stdout",
+            "problemId": 1,
+            "revisionId": "7b4f9c2e-1a3d-4e5f-8b6c-0d1e2f3a4b5c",
+            "title": "Tổng kiện hàng tại các kho"
+          },
+          "errorCode": null,
+          "outcome": "accept",
+          "resolvedCanonicalPath": "/codenavi/api/v1/catalog/problems/1"
+        },
+        "web-legacy": {
+          "data": {
+            "bestStars": null,
+            "bookmarked": false,
+            "difficulty": "medium",
+            "mode": "stdin_stdout",
+            "problemId": 1,
+            "revisionId": "7b4f9c2e-1a3d-4e5f-8b6c-0d1e2f3a4b5c",
+            "title": "Tổng kiện hàng tại các kho"
+          },
+          "errorCode": null,
+          "outcome": "accept",
+          "resolvedCanonicalPath": "/codenavi/api/v1/catalog/problems/1"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/codenavi/api/v1/catalog/problems/1"
+      },
+      "wireBody": {
+        "bestStars": null,
+        "bookmarked": false,
+        "difficulty": "medium",
+        "estimatedMinutes": 15,
+        "mode": "stdin_stdout",
+        "problemId": 1,
+        "revisionId": "7b4f9c2e-1a3d-4e5f-8b6c-0d1e2f3a4b5c",
+        "title": "Tổng kiện hàng tại các kho"
+      }
+    },
+    {
+      "caseId": "tc22-2-required-field-missing",
+      "caseType": "required-field-missing",
+      "descriptionVi": "Server bỏ sót trường bắt buộc title (hoặc đổi tên trường); cả hai client phải từ chối trước khi chấp nhận schema bằng mã lỗi ổn định MISSING_REQUIRED_FIELD kèm tên field.",
+      "expected": {
+        "client-next": {
+          "errorCode": "MISSING_REQUIRED_FIELD",
+          "field": "title",
+          "outcome": "reject"
+        },
+        "web-legacy": {
+          "errorCode": "MISSING_REQUIRED_FIELD",
+          "field": "title",
+          "outcome": "reject"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/codenavi/api/v1/catalog/problems/1"
+      },
+      "wireBody": {
+        "bestStars": null,
+        "bookmarked": false,
+        "difficulty": "medium",
+        "mode": "stdin_stdout",
+        "problemId": 1,
+        "revisionId": "7b4f9c2e-1a3d-4e5f-8b6c-0d1e2f3a4b5c"
+      }
+    },
+    {
+      "caseId": "tc22-3-unknown-enum",
+      "caseType": "unknown-enum",
+      "descriptionVi": "Server gửi enum mode mới chưa có trong EXECUTION_MODES của client; theo chính sách thống nhất cho enum trạng thái/hiển thị, cả hai client fallback an toàn sang mode=\"unknown\", giữ giá trị thô ở modeRaw và đánh dấu enumDegraded=true (không crash parser, không gán bừa sang giá trị cũ).",
+      "expected": {
+        "client-next": {
+          "data": {
+            "bestStars": null,
+            "bookmarked": false,
+            "difficulty": "medium",
+            "enumDegraded": true,
+            "mode": "unknown",
+            "modeRaw": "distributed_batch",
+            "problemId": 1,
+            "revisionId": "7b4f9c2e-1a3d-4e5f-8b6c-0d1e2f3a4b5c",
+            "title": "Tổng kiện hàng tại các kho"
+          },
+          "errorCode": null,
+          "outcome": "accept",
+          "resolvedCanonicalPath": "/codenavi/api/v1/catalog/problems/1"
+        },
+        "web-legacy": {
+          "data": {
+            "bestStars": null,
+            "bookmarked": false,
+            "difficulty": "medium",
+            "enumDegraded": true,
+            "mode": "unknown",
+            "modeRaw": "distributed_batch",
+            "problemId": 1,
+            "revisionId": "7b4f9c2e-1a3d-4e5f-8b6c-0d1e2f3a4b5c",
+            "title": "Tổng kiện hàng tại các kho"
+          },
+          "errorCode": null,
+          "outcome": "accept",
+          "resolvedCanonicalPath": "/codenavi/api/v1/catalog/problems/1"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/codenavi/api/v1/catalog/problems/1"
+      },
+      "wireBody": {
+        "bestStars": null,
+        "bookmarked": false,
+        "difficulty": "medium",
+        "mode": "distributed_batch",
+        "problemId": 1,
+        "revisionId": "7b4f9c2e-1a3d-4e5f-8b6c-0d1e2f3a4b5c",
+        "title": "Tổng kiện hàng tại các kho"
+      }
+    },
+    {
+      "caseId": "tc22-4-legacy-alias",
+      "caseType": "legacy-alias",
+      "descriptionVi": "Client gọi legacy alias cũ GET /codenavi/api/v1/problems/{pid} (param pid) thay vì canonical /catalog/problems/{problemId}; cả hai client giả ánh xạ alias qua route-alias table, bind param theo vị trí, gọi đích canonical và giải mã cùng hình dạng response canonical.",
+      "expected": {
+        "client-next": {
+          "data": {
+            "bestStars": null,
+            "bookmarked": false,
+            "difficulty": "medium",
+            "mode": "stdin_stdout",
+            "problemId": 1,
+            "revisionId": "7b4f9c2e-1a3d-4e5f-8b6c-0d1e2f3a4b5c",
+            "title": "Tổng kiện hàng tại các kho"
+          },
+          "errorCode": null,
+          "outcome": "accept",
+          "resolvedCanonicalPath": "/codenavi/api/v1/catalog/problems/1"
+        },
+        "web-legacy": {
+          "data": {
+            "bestStars": null,
+            "bookmarked": false,
+            "difficulty": "medium",
+            "mode": "stdin_stdout",
+            "problemId": 1,
+            "revisionId": "7b4f9c2e-1a3d-4e5f-8b6c-0d1e2f3a4b5c",
+            "title": "Tổng kiện hàng tại các kho"
+          },
+          "errorCode": null,
+          "outcome": "accept",
+          "resolvedCanonicalPath": "/codenavi/api/v1/catalog/problems/1"
+        }
+      },
+      "request": {
+        "aliasTemplate": "/codenavi/api/v1/problems/{pid}",
+        "canonicalTemplate": "/codenavi/api/v1/catalog/problems/{problemId}",
+        "method": "GET",
+        "path": "/codenavi/api/v1/problems/1"
+      },
+      "wireBody": {
+        "bestStars": null,
+        "bookmarked": false,
+        "difficulty": "medium",
+        "mode": "stdin_stdout",
+        "problemId": 1,
+        "revisionId": "7b4f9c2e-1a3d-4e5f-8b6c-0d1e2f3a4b5c",
+        "title": "Tổng kiện hàng tại các kho"
+      }
+    }
+  ],
+  "clientProfiles": [
+    {
+      "approvedPolicy": "Cùng một chính sách hợp đồng v1 thống nhất với client-next để kết quả 4/4 case không phân nhánh mơ hồ.",
+      "id": "web-legacy",
+      "label": "Web hiện hành (thế hệ cũ trong TC-22)"
+    },
+    {
+      "approvedPolicy": "Cùng một chính sách hợp đồng v1 thống nhất với web-legacy; thêm hardening kiểu Kotlin (kiểm kiểu chặt, không ép kiểu ngầm).",
+      "id": "client-next",
+      "label": "Android / client-next (thế hệ mới forward-compatible)"
+    }
+  ],
+  "contractResource": "ProblemSummary (lát cắt Problem DTO v1 tại /catalog/problems/{problemId}, field names khớp publicProblem payload live)",
+  "enumDomains": {
+    "mode": [
+      "stdin_stdout",
+      "function",
+      "class_sequence",
+      "sql_query",
+      "system_design",
+      "design_pattern"
+    ]
+  },
+  "schemaVersion": 1
+}

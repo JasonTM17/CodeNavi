@@ -1,0 +1,376 @@
+{
+  "errorEnvelope": {
+    "codePattern": "^[A-Z0-9_]{1,64}$",
+    "requestIdPattern": "^[A-Za-z0-9._-]{8,64}$",
+    "retryableStatusesCodes": {
+      "429": [
+        "RATE_LIMITED",
+        "QUEUE_OVERLOADED",
+        "USER_QUEUE_QUOTA_EXCEEDED"
+      ],
+      "503": [
+        "STORE_NOT_READY",
+        "QUEUE_OVERLOADED",
+        "CAPABILITIES_EMPTY"
+      ]
+    },
+    "samples": [
+      {
+        "body": {
+          "error": {
+            "code": "RATE_LIMITED",
+            "requestId": "1f5b370b6e755ccf"
+          }
+        },
+        "expect": {
+          "code": "RATE_LIMITED",
+          "ok": true,
+          "retryable": true
+        },
+        "httpStatus": 429,
+        "method": "GET"
+      },
+      {
+        "body": {
+          "error": {
+            "code": "RATE_LIMITED",
+            "requestId": "1f5b370b6e755ccf"
+          }
+        },
+        "expect": {
+          "code": "RATE_LIMITED",
+          "ok": true,
+          "retryable": true
+        },
+        "httpStatus": 429,
+        "idempotencyKey": "idem-00000001",
+        "method": "POST"
+      },
+      {
+        "body": {
+          "error": {
+            "code": "USER_QUEUE_QUOTA_EXCEEDED",
+            "requestId": "1f5b370b6e755ccf"
+          }
+        },
+        "expect": {
+          "code": "USER_QUEUE_QUOTA_EXCEEDED",
+          "ok": true,
+          "retryable": false
+        },
+        "httpStatus": 429,
+        "method": "POST"
+      },
+      {
+        "body": {
+          "error": {
+            "code": "STORE_NOT_READY",
+            "requestId": "trace-00000001"
+          }
+        },
+        "expect": {
+          "code": "STORE_NOT_READY",
+          "ok": true,
+          "retryable": true
+        },
+        "httpStatus": 503,
+        "method": "GET"
+      },
+      {
+        "body": {
+          "error": {
+            "code": "AUTHENTICATION_REQUIRED",
+            "requestId": "trace-00000002"
+          }
+        },
+        "expect": {
+          "code": "AUTHENTICATION_REQUIRED",
+          "ok": true,
+          "retryable": false
+        },
+        "httpStatus": 401,
+        "method": "GET"
+      },
+      {
+        "body": {
+          "error": {
+            "code": "INTERNAL_ERROR",
+            "requestId": "trace-00000003"
+          }
+        },
+        "expect": {
+          "code": "INTERNAL_ERROR",
+          "ok": true,
+          "retryable": false
+        },
+        "httpStatus": 500,
+        "method": "POST"
+      },
+      {
+        "body": {
+          "error": {
+            "code": "bad-code",
+            "requestId": "trace-00000004"
+          }
+        },
+        "expect": {
+          "errorCode": "INVALID_ERROR_ENVELOPE",
+          "ok": false
+        },
+        "httpStatus": 400,
+        "method": "GET"
+      },
+      {
+        "body": {
+          "error": {
+            "code": "INVALID_JSON",
+            "requestId": "short"
+          }
+        },
+        "expect": {
+          "errorCode": "INVALID_ERROR_ENVELOPE",
+          "ok": false
+        },
+        "httpStatus": 400,
+        "method": "GET"
+      }
+    ],
+    "wireRules": "Envelope lỗi HTTP thật hôm nay: { \"error\": { \"code\": \"<UPPER_SNAKE>\", \"requestId\": \"<token>\" } }, header X-Request-Id khớp error.requestId (tests/api/openapi-contract.test.ts kiểm trực tiếp). Trường retryable CHƯA do server gửi hôm nay (OpenAPI ErrorEnvelope chỉ có code + requestId); chính sách v1 quy định retryable là phân loại xác định phía client theo (httpStatus, error.code) và method/idempotencyKey, hoặc server có thể bổ sung additive error.retryable sau mà client vẫn xử lý được khi vắng."
+  },
+  "int64": {
+    "cases": [
+      {
+        "expect": {
+          "bigintDecimal": "9007199254740993",
+          "outcome": "accept"
+        },
+        "id": "above-safe-integer-positive",
+        "wire": "9007199254740993"
+      },
+      {
+        "expect": {
+          "bigintDecimal": "-9007199254740993",
+          "outcome": "accept"
+        },
+        "id": "above-safe-integer-negative",
+        "wire": "-9007199254740993"
+      },
+      {
+        "expect": {
+          "bigintDecimal": "9223372036854775807",
+          "outcome": "accept"
+        },
+        "id": "int64-max",
+        "wire": "9223372036854775807"
+      },
+      {
+        "expect": {
+          "bigintDecimal": "-9223372036854775808",
+          "outcome": "accept"
+        },
+        "id": "int64-min",
+        "wire": "-9223372036854775808"
+      },
+      {
+        "expect": {
+          "bigintDecimal": "0",
+          "outcome": "accept"
+        },
+        "id": "zero-canonical",
+        "wire": "0"
+      },
+      {
+        "expect": {
+          "errorCode": "INVALID_INT64_ENCODING",
+          "outcome": "reject"
+        },
+        "id": "negative-zero-string-forbidden",
+        "wire": "-0"
+      },
+      {
+        "expect": {
+          "errorCode": "INVALID_INT64_ENCODING",
+          "outcome": "reject"
+        },
+        "id": "leading-zero-forbidden",
+        "wire": "01"
+      },
+      {
+        "expect": {
+          "errorCode": "INVALID_INT64_ENCODING",
+          "outcome": "reject"
+        },
+        "id": "plus-sign-forbidden",
+        "wire": "+42"
+      },
+      {
+        "expect": {
+          "errorCode": "INT64_STRING_REQUIRED",
+          "outcome": "reject"
+        },
+        "id": "bare-json-number-rejected-even-safe",
+        "wire": 42
+      },
+      {
+        "expect": {
+          "errorCode": "INT64_STRING_REQUIRED",
+          "outcome": "reject"
+        },
+        "fieldName": "value",
+        "id": "bare-json-number-unsafe-loses-precision",
+        "rawJsonLiteral": "{\"value\":9007199254740993}"
+      },
+      {
+        "expect": {
+          "errorCode": "INT64_OUT_OF_RANGE",
+          "outcome": "reject"
+        },
+        "id": "int64-overflow-max-plus-one",
+        "wire": "9223372036854775808"
+      },
+      {
+        "expect": {
+          "errorCode": "INT64_OUT_OF_RANGE",
+          "outcome": "reject"
+        },
+        "id": "int64-underflow-min-minus-one",
+        "wire": "-9223372036854775809"
+      }
+    ],
+    "encodingRule": "HTTP v1 JSON truyền int64 dạng decimal string: ^-?(?:0|[1-9][0-9]*)$ , cấm \"-0\" và leading zero, nằm trong [-9223372036854775808, 9223372036854775807]. Từ chối mọi JSON number trần (kể cả nhỏ) bằng INT64_STRING_REQUIRED để tránh float64 mất chính xác. Codec tagged của judge dùng { \"$int64\": \"<decimal>\" } (packages/judge-algorithm/src/codec.ts).",
+    "range": {
+      "max": "9223372036854775807",
+      "min": "-9223372036854775808"
+    }
+  },
+  "nullVsAbsent": {
+    "cases": [
+      {
+        "expectByClient": {
+          "client-next": {
+            "bestStars": null,
+            "hasBestStars": true,
+            "hasReviewNote": false,
+            "outcome": "accept"
+          },
+          "web-legacy": {
+            "bestStars": null,
+            "hasBestStars": true,
+            "hasReviewNote": false,
+            "outcome": "accept"
+          }
+        },
+        "id": "required-nullable-explicit-null",
+        "mutation": {
+          "removeKeys": [],
+          "set": {
+            "bestStars": null
+          }
+        }
+      },
+      {
+        "expectByClient": {
+          "client-next": {
+            "errorCode": "MISSING_REQUIRED_FIELD",
+            "field": "bestStars",
+            "outcome": "reject"
+          },
+          "web-legacy": {
+            "errorCode": "MISSING_REQUIRED_FIELD",
+            "field": "bestStars",
+            "outcome": "reject"
+          }
+        },
+        "id": "required-nullable-absent-key",
+        "mutation": {
+          "removeKeys": [
+            "bestStars"
+          ],
+          "set": {}
+        }
+      },
+      {
+        "expectByClient": {
+          "client-next": {
+            "hasBestStars": true,
+            "hasReviewNote": false,
+            "outcome": "accept"
+          },
+          "web-legacy": {
+            "hasBestStars": true,
+            "hasReviewNote": false,
+            "outcome": "accept"
+          }
+        },
+        "id": "optional-nonnullable-absent-key",
+        "mutation": {
+          "removeKeys": [
+            "reviewNote"
+          ],
+          "set": {}
+        }
+      },
+      {
+        "expectByClient": {
+          "client-next": {
+            "errorCode": "INVALID_FIELD_TYPE",
+            "field": "reviewNote",
+            "outcome": "reject"
+          },
+          "web-legacy": {
+            "errorCode": "INVALID_FIELD_TYPE",
+            "field": "reviewNote",
+            "outcome": "reject"
+          }
+        },
+        "id": "optional-nonnullable-explicit-null",
+        "mutation": {
+          "removeKeys": [],
+          "set": {
+            "reviewNote": null
+          }
+        }
+      },
+      {
+        "expectByClient": {
+          "client-next": {
+            "hasBestStars": true,
+            "hasReviewNote": true,
+            "outcome": "accept",
+            "reviewNote": "Đã xem lại đề"
+          },
+          "web-legacy": {
+            "hasBestStars": true,
+            "hasReviewNote": true,
+            "outcome": "accept",
+            "reviewNote": "Đã xem lại đề"
+          }
+        },
+        "id": "optional-nonnullable-string-present",
+        "mutation": {
+          "removeKeys": [],
+          "set": {
+            "reviewNote": "Đã xem lại đề"
+          }
+        }
+      }
+    ],
+    "policySummary": "Phân biệt bằng Object.hasOwn(obj, key) / hasOwnProperty, không dùng obj.key !== undefined. Trường required-nullable (bestStars): bắt buộc có key, null có nghĩa \"chưa có sao/không áp dụng\", thiếu key là MISSING_REQUIRED_FIELD. Trường optional-non-nullable (reviewNote): vắng key = không cung cấp (output cũng vắng key, không thêm undefined), còn null khi có key là sai kiểu INVALID_FIELD_TYPE."
+  },
+  "schemaVersion": 1,
+  "securityEnumFailClosed": {
+    "errorCode": "UNKNOWN_ENUM_VALUE",
+    "field": "runtimeId",
+    "knownValues": [
+      "cpp",
+      "python",
+      "java",
+      "javascript",
+      "postgresql",
+      "mysql",
+      "sysdesign_sim"
+    ],
+    "note": "Enum ảnh hưởng thực thi/bảo mật (ví dụ runtimeId chọn sandbox/compiler) KHÔNG được fallback sang runtime khác; phải reject với UNKNOWN_ENUM_VALUE (fail-closed).",
+    "unknownValue": "rust-unapproved"
+  }
+}

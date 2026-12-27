@@ -1,0 +1,5264 @@
+{
+  "meta": {
+    "counts": {
+      "apiBranches": 66,
+      "canonicalOperations": 60,
+      "catalogCanonicalEntries": 60,
+      "catalogGroupCount": 10,
+      "catalogGroupsWithLegacyAlias": 12,
+      "distinctAliasPaths": 12,
+      "distinctCanonicalPaths": 56,
+      "edgeRoutes": 7,
+      "legacyAliasOperations": 12,
+      "nonContractEdgeRoutes": [
+        "* /"
+      ],
+      "nonDevOpenApiOperations": 70,
+      "nonDevOpenApiPaths": 66,
+      "openApiOperations": 72,
+      "openApiPaths": 68,
+      "totalDiscoveredRoutes": 73
+    },
+    "description": "Danh mục hợp đồng Phase 22 sinh từ OpenAPI builder, API_ROUTE_CATALOG và route-inventory trực tiếp; không chứa timestamp để tái lập byte-identical.",
+    "devRouteHandlingNote": "Hai dev routes được route-inventory đánh dấu devLocalOnly=true và tại runtime prod trả 404 ROUTE_NOT_FOUND. Tuy nhiên buildOpenApiDocument() hiện là hàm tĩnh không nhận devLocal nên vẫn đưa 2 path này vào /openapi.json (summary ghi \"(404 outside devLocal)\" và có response 404). Trường excludedFromProdClientSchema=true và tệp openapi-v1-prod-snapshot.json thể hiện hình chiếu schema cho client production (đã lọc 2 path dev).",
+    "devRouteKeys": [
+      "GET /codenavi/api/v1/dev/outbox",
+      "POST /codenavi/api/v1/dev/role"
+    ],
+    "devRoutePaths": [
+      "/codenavi/api/v1/dev/outbox",
+      "/codenavi/api/v1/dev/role"
+    ],
+    "sources": [
+      "apps/api/src/transport/openapi.ts (buildOpenApiDocument)",
+      "apps/api/src/transport/routes/index.ts (API_ROUTE_CATALOG)",
+      "apps/api/src/transport/middleware/auth-guard.ts (PUBLIC_POST_PATHS)",
+      "tests/api/route-inventory.ts (discoverRouteInventory)"
+    ],
+    "targetModules": [
+      "identity",
+      "catalog",
+      "authoring",
+      "submission",
+      "judging",
+      "game",
+      "contest",
+      "leaderboard",
+      "audit",
+      "platform",
+      "learning",
+      "support"
+    ]
+  },
+  "nonContractEdgeRoutes": [
+    {
+      "key": "* /",
+      "line": 31,
+      "method": "*",
+      "path": "/",
+      "reason": "root redirect to /codenavi; deliberately absent from the API contract",
+      "source": "apps/api/src/transport/controllers/system-controller.ts"
+    }
+  ],
+  "operations": [
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/admin/audit/logs",
+      "catalogDomain": "audit",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest) + permissions: rejudge",
+      "enforcedUndocumentedErrorStatusCodes": [
+        401
+      ],
+      "errorStatusCodes": [
+        403,
+        429
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/admin-operations.test.ts",
+        "tests/api/audit.test.ts",
+        "tests/api/authorization-matrix.test.ts",
+        "tests/api/observability-openapi.test.ts"
+      ],
+      "handler": "handleAuditApi (apps/api/src/contexts/audit/controller/audit-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/audit/controller/audit-controller.ts",
+      "legacyAlias": true,
+      "legacyAliasPath": null,
+      "method": "GET",
+      "normalizedPath": "/codenavi/api/v1/admin/audit",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Giới hạn số dòng trả về tối đa (limit cap), không có offset/page hay cursor continuation.",
+        "requestParams": [
+          "limit"
+        ],
+        "responseFields": null,
+        "style": "limit-only"
+      },
+      "path": "/codenavi/api/v1/admin/audit",
+      "pathParams": [],
+      "permissionKeys": [
+        "rejudge"
+      ],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "staff",
+      "queryParams": [
+        {
+          "name": "action",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "minimum": 1,
+          "name": "uid",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "maximum": 100,
+          "minimum": 1,
+          "name": "limit",
+          "required": false,
+          "type": "integer"
+        }
+      ],
+      "rateLimit": {
+        "bucketPrefix": "admin-audit-list",
+        "limit": 30,
+        "windowSeconds": 60
+      },
+      "requestBodyRef": null,
+      "routeKey": "GET /codenavi/api/v1/admin/audit",
+      "routeRole": "legacy-alias",
+      "securitySchemes": [
+        "cookieAuth"
+      ],
+      "sourceLine": 6,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "INTERNAL_ERROR",
+        "PERMISSION_DENIED",
+        "RATE_LIMITED"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "audit"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/admin/audit/logs",
+      "catalogDomain": "audit",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest) + permissions: rejudge",
+      "enforcedUndocumentedErrorStatusCodes": [
+        401
+      ],
+      "errorStatusCodes": [
+        403,
+        429
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/admin-operations.test.ts"
+      ],
+      "handler": "handleAuditApi (apps/api/src/contexts/audit/controller/audit-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/audit/controller/audit-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": "/codenavi/api/v1/admin/audit",
+      "method": "GET",
+      "normalizedPath": "/codenavi/api/v1/admin/audit/logs",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Giới hạn số dòng trả về tối đa (limit cap), không có offset/page hay cursor continuation.",
+        "requestParams": [
+          "limit"
+        ],
+        "responseFields": null,
+        "style": "limit-only"
+      },
+      "path": "/codenavi/api/v1/admin/audit/logs",
+      "pathParams": [],
+      "permissionKeys": [
+        "rejudge"
+      ],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "staff",
+      "queryParams": [
+        {
+          "name": "action",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "minimum": 1,
+          "name": "uid",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "maximum": 100,
+          "minimum": 1,
+          "name": "limit",
+          "required": false,
+          "type": "integer"
+        }
+      ],
+      "rateLimit": {
+        "bucketPrefix": "admin-audit-list",
+        "limit": 30,
+        "windowSeconds": 60
+      },
+      "requestBodyRef": null,
+      "routeKey": "GET /codenavi/api/v1/admin/audit/logs",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth"
+      ],
+      "sourceLine": 6,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "INTERNAL_ERROR",
+        "PERMISSION_DENIED",
+        "RATE_LIMITED"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "audit"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/admin/judging/operations",
+      "catalogDomain": "judging",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest) + permissions: rejudge",
+      "enforcedUndocumentedErrorStatusCodes": [
+        401
+      ],
+      "errorStatusCodes": [
+        403
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/admin-operations.test.ts"
+      ],
+      "handler": "handleJudgingApi (apps/api/src/contexts/judging/controller/judging-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/judging/controller/judging-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": "/codenavi/api/v1/admin/operations",
+      "method": "GET",
+      "normalizedPath": "/codenavi/api/v1/admin/judging/operations",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/admin/judging/operations",
+      "pathParams": [],
+      "permissionKeys": [
+        "rejudge"
+      ],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "staff",
+      "queryParams": [],
+      "rateLimit": null,
+      "requestBodyRef": null,
+      "routeKey": "GET /codenavi/api/v1/admin/judging/operations",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth"
+      ],
+      "sourceLine": 16,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "INTERNAL_ERROR",
+        "PERMISSION_DENIED"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "judging"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/admin/judging/operations",
+      "catalogDomain": "judging",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest) + permissions: rejudge",
+      "enforcedUndocumentedErrorStatusCodes": [
+        401
+      ],
+      "errorStatusCodes": [
+        403
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/admin-operations.test.ts",
+        "tests/api/authorization-matrix.test.ts",
+        "tests/api/observability-openapi.test.ts"
+      ],
+      "handler": "handleJudgingApi (apps/api/src/contexts/judging/controller/judging-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/judging/controller/judging-controller.ts",
+      "legacyAlias": true,
+      "legacyAliasPath": null,
+      "method": "GET",
+      "normalizedPath": "/codenavi/api/v1/admin/operations",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/admin/operations",
+      "pathParams": [],
+      "permissionKeys": [
+        "rejudge"
+      ],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "staff",
+      "queryParams": [],
+      "rateLimit": null,
+      "requestBodyRef": null,
+      "routeKey": "GET /codenavi/api/v1/admin/operations",
+      "routeRole": "legacy-alias",
+      "securitySchemes": [
+        "cookieAuth"
+      ],
+      "sourceLine": 16,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "INTERNAL_ERROR",
+        "PERMISSION_DENIED"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "judging"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/admin/submissions/{rid}/rejudge",
+      "catalogDomain": "submission",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest) + permissions: rejudge",
+      "enforcedUndocumentedErrorStatusCodes": [
+        401,
+        413,
+        415,
+        429
+      ],
+      "errorStatusCodes": [
+        403,
+        409
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/admin-operations.test.ts",
+        "tests/api/app.test.ts",
+        "tests/api/authoring-conflict.test.ts",
+        "tests/api/authorization-matrix.test.ts"
+      ],
+      "handler": "handleSubmissionApi (apps/api/src/contexts/submission/controller/submission-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/submission/controller/submission-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "POST",
+      "normalizedPath": "/codenavi/api/v1/admin/submissions/:param/rejudge",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/admin/submissions/{rid}/rejudge",
+      "pathParams": [
+        {
+          "name": "rid",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "permissionKeys": [
+        "rejudge"
+      ],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "staff",
+      "queryParams": [],
+      "rateLimit": {
+        "bucketPrefix": "rejudge",
+        "limit": 10,
+        "windowSeconds": 60
+      },
+      "requestBodyRef": "RejudgeRequest",
+      "routeKey": "POST /codenavi/api/v1/admin/submissions/:param/rejudge",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth",
+        "csrfHeader"
+      ],
+      "sourceLine": 43,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "CSRF",
+        "INTERNAL_ERROR",
+        "INVALID_JSON",
+        "JSON_REQUIRED",
+        "ORIGIN_MISMATCH",
+        "ORIGIN_REQUIRED",
+        "PAYLOAD_TOO_LARGE",
+        "PERMISSION_DENIED",
+        "RATE_LIMITED"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "submission"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/admin/users",
+      "catalogDomain": "identity",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest) + permissions: rejudge",
+      "enforcedUndocumentedErrorStatusCodes": [
+        401
+      ],
+      "errorStatusCodes": [
+        403,
+        429
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/admin-operations.test.ts",
+        "tests/api/auth.test.ts",
+        "tests/api/authorization-matrix.test.ts",
+        "tests/api/observability-openapi.test.ts"
+      ],
+      "handler": "handleAdminUserApi (apps/api/src/contexts/identity/controller/admin-user-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/identity/controller/admin-user-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "GET",
+      "normalizedPath": "/codenavi/api/v1/admin/users",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Giới hạn số dòng trả về tối đa (limit cap), không có offset/page hay cursor continuation.",
+        "requestParams": [
+          "limit"
+        ],
+        "responseFields": null,
+        "style": "limit-only"
+      },
+      "path": "/codenavi/api/v1/admin/users",
+      "pathParams": [],
+      "permissionKeys": [
+        "rejudge"
+      ],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "staff",
+      "queryParams": [
+        {
+          "maximum": 100,
+          "minimum": 1,
+          "name": "limit",
+          "required": false,
+          "type": "integer"
+        }
+      ],
+      "rateLimit": {
+        "bucketPrefix": "admin-user-list",
+        "limit": 30,
+        "windowSeconds": 60
+      },
+      "requestBodyRef": null,
+      "routeKey": "GET /codenavi/api/v1/admin/users",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth"
+      ],
+      "sourceLine": 21,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "INTERNAL_ERROR",
+        "PERMISSION_DENIED",
+        "RATE_LIMITED"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "identity"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/admin/users/{uid}/status",
+      "catalogDomain": "identity",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest) + permissions: rejudge",
+      "enforcedUndocumentedErrorStatusCodes": [
+        401,
+        413,
+        415
+      ],
+      "errorStatusCodes": [
+        403,
+        409,
+        429
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/admin-operations.test.ts",
+        "tests/api/auth.test.ts",
+        "tests/api/authorization-matrix.test.ts",
+        "tests/api/observability-openapi.test.ts"
+      ],
+      "handler": "handleAdminUserApi (apps/api/src/contexts/identity/controller/admin-user-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/identity/controller/admin-user-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "POST",
+      "normalizedPath": "/codenavi/api/v1/admin/users/:param/status",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/admin/users/{uid}/status",
+      "pathParams": [
+        {
+          "minimum": 1,
+          "name": "uid",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "permissionKeys": [
+        "rejudge"
+      ],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "staff",
+      "queryParams": [],
+      "rateLimit": {
+        "bucketPrefix": "admin-user-status",
+        "limit": 30,
+        "windowSeconds": 60
+      },
+      "requestBodyRef": "AdminUserStatusRequest",
+      "routeKey": "POST /codenavi/api/v1/admin/users/:param/status",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth",
+        "csrfHeader"
+      ],
+      "sourceLine": 29,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "CSRF",
+        "INTERNAL_ERROR",
+        "INVALID_JSON",
+        "JSON_REQUIRED",
+        "ORIGIN_MISMATCH",
+        "ORIGIN_REQUIRED",
+        "PAYLOAD_TOO_LARGE",
+        "PERMISSION_DENIED",
+        "RATE_LIMITED"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "identity"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/auth/email/status",
+      "catalogDomain": "identity",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest)",
+      "enforcedUndocumentedErrorStatusCodes": [],
+      "errorStatusCodes": [
+        401
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/auth.test.ts",
+        "tests/api/observability-openapi.test.ts"
+      ],
+      "handler": "handleAuthApi (apps/api/src/contexts/identity/controller/auth-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/identity/controller/auth-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "GET",
+      "normalizedPath": "/codenavi/api/v1/auth/email/status",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/auth/email/status",
+      "pathParams": [],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "authenticated",
+      "queryParams": [],
+      "rateLimit": null,
+      "requestBodyRef": null,
+      "routeKey": "GET /codenavi/api/v1/auth/email/status",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth"
+      ],
+      "sourceLine": 99,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "INTERNAL_ERROR"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "identity"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/auth/email/update",
+      "catalogDomain": "identity",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest)",
+      "enforcedUndocumentedErrorStatusCodes": [
+        403,
+        413,
+        415,
+        429
+      ],
+      "errorStatusCodes": [
+        400,
+        401
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/auth.test.ts",
+        "tests/api/observability-openapi.test.ts",
+        "tests/api/session-csrf.test.ts"
+      ],
+      "handler": "handleAuthApi (apps/api/src/contexts/identity/controller/auth-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/identity/controller/auth-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "POST",
+      "normalizedPath": "/codenavi/api/v1/auth/email/update",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/auth/email/update",
+      "pathParams": [],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "authenticated",
+      "queryParams": [],
+      "rateLimit": {
+        "bucketPrefix": "auth-email-update",
+        "limit": 10,
+        "windowSeconds": 60
+      },
+      "requestBodyRef": "GenericObject",
+      "routeKey": "POST /codenavi/api/v1/auth/email/update",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth",
+        "csrfHeader"
+      ],
+      "sourceLine": 105,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "CSRF",
+        "INTERNAL_ERROR",
+        "INVALID_JSON",
+        "JSON_REQUIRED",
+        "ORIGIN_MISMATCH",
+        "ORIGIN_REQUIRED",
+        "PAYLOAD_TOO_LARGE",
+        "RATE_LIMITED"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "identity"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/auth/email/verify",
+      "catalogDomain": "identity",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "public (guest session được phép; chỉ qua view-permission middleware)",
+      "enforcedUndocumentedErrorStatusCodes": [
+        403,
+        413,
+        415,
+        429
+      ],
+      "errorStatusCodes": [
+        400
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/auth.test.ts",
+        "tests/api/game-hint-authorization.test.ts",
+        "tests/api/game-runs.test.ts",
+        "tests/api/observability-openapi.test.ts"
+      ],
+      "handler": "handleAuthApi (apps/api/src/contexts/identity/controller/auth-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/identity/controller/auth-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "POST",
+      "normalizedPath": "/codenavi/api/v1/auth/email/verify",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/auth/email/verify",
+      "pathParams": [],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "public",
+      "queryParams": [],
+      "rateLimit": {
+        "bucketPrefix": "auth-email-verify",
+        "limit": 10,
+        "windowSeconds": 60
+      },
+      "requestBodyRef": "GenericObject",
+      "routeKey": "POST /codenavi/api/v1/auth/email/verify",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth",
+        "csrfHeader"
+      ],
+      "sourceLine": 125,
+      "stableErrorCodes": [
+        "CSRF",
+        "INTERNAL_ERROR",
+        "INVALID_JSON",
+        "JSON_REQUIRED",
+        "ORIGIN_MISMATCH",
+        "ORIGIN_REQUIRED",
+        "PAYLOAD_TOO_LARGE",
+        "RATE_LIMITED"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "identity"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/auth/email/verify/request",
+      "catalogDomain": "identity",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest)",
+      "enforcedUndocumentedErrorStatusCodes": [
+        403,
+        413,
+        415
+      ],
+      "errorStatusCodes": [
+        401,
+        429
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/auth.test.ts",
+        "tests/api/game-hint-authorization.test.ts",
+        "tests/api/game-runs.test.ts",
+        "tests/api/observability-openapi.test.ts"
+      ],
+      "handler": "handleAuthApi (apps/api/src/contexts/identity/controller/auth-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/identity/controller/auth-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "POST",
+      "normalizedPath": "/codenavi/api/v1/auth/email/verify/request",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/auth/email/verify/request",
+      "pathParams": [],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "authenticated",
+      "queryParams": [],
+      "rateLimit": {
+        "bucketPrefix": "auth-email-req",
+        "limit": 5,
+        "windowSeconds": 60
+      },
+      "requestBodyRef": null,
+      "routeKey": "POST /codenavi/api/v1/auth/email/verify/request",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth",
+        "csrfHeader"
+      ],
+      "sourceLine": 115,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "CSRF",
+        "INTERNAL_ERROR",
+        "INVALID_JSON",
+        "JSON_REQUIRED",
+        "ORIGIN_MISMATCH",
+        "ORIGIN_REQUIRED",
+        "PAYLOAD_TOO_LARGE",
+        "RATE_LIMITED"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "identity"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/auth/login",
+      "catalogDomain": "identity",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "public (guest session được phép; chỉ qua view-permission middleware)",
+      "enforcedUndocumentedErrorStatusCodes": [
+        403,
+        413,
+        415
+      ],
+      "errorStatusCodes": [
+        401,
+        429
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/audit.test.ts",
+        "tests/api/auth.test.ts",
+        "tests/api/observability-openapi.test.ts",
+        "tests/api/session-csrf.test.ts"
+      ],
+      "handler": "handleAuthApi (apps/api/src/contexts/identity/controller/auth-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/identity/controller/auth-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "POST",
+      "normalizedPath": "/codenavi/api/v1/auth/login",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/auth/login",
+      "pathParams": [],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "public",
+      "queryParams": [],
+      "rateLimit": {
+        "bucketPrefix": "auth-login",
+        "limit": 10,
+        "windowSeconds": 60
+      },
+      "requestBodyRef": "AuthLoginRequest",
+      "routeKey": "POST /codenavi/api/v1/auth/login",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth",
+        "csrfHeader"
+      ],
+      "sourceLine": 52,
+      "stableErrorCodes": [
+        "CSRF",
+        "INTERNAL_ERROR",
+        "INVALID_JSON",
+        "JSON_REQUIRED",
+        "ORIGIN_MISMATCH",
+        "ORIGIN_REQUIRED",
+        "PAYLOAD_TOO_LARGE",
+        "RATE_LIMITED"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "identity"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/auth/logout",
+      "catalogDomain": "identity",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "public (guest session được phép; chỉ qua view-permission middleware)",
+      "enforcedUndocumentedErrorStatusCodes": [
+        403
+      ],
+      "errorStatusCodes": [],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/auth.test.ts",
+        "tests/api/authorization-matrix.test.ts",
+        "tests/api/observability-openapi.test.ts",
+        "tests/api/session-csrf.test.ts"
+      ],
+      "handler": "handleAuthApi (apps/api/src/contexts/identity/controller/auth-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/identity/controller/auth-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "POST",
+      "normalizedPath": "/codenavi/api/v1/auth/logout",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/auth/logout",
+      "pathParams": [],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "public",
+      "queryParams": [],
+      "rateLimit": null,
+      "requestBodyRef": null,
+      "routeKey": "POST /codenavi/api/v1/auth/logout",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth",
+        "csrfHeader"
+      ],
+      "sourceLine": 65,
+      "stableErrorCodes": [
+        "CSRF",
+        "INTERNAL_ERROR",
+        "ORIGIN_MISMATCH",
+        "ORIGIN_REQUIRED"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "identity"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/auth/oidc/{provider}/callback",
+      "catalogDomain": "identity",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "public (guest session được phép; chỉ qua view-permission middleware)",
+      "enforcedUndocumentedErrorStatusCodes": [
+        429
+      ],
+      "errorStatusCodes": [],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/observability-openapi.test.ts",
+        "tests/api/oidc.test.ts"
+      ],
+      "handler": "handleOidcApi (apps/api/src/contexts/identity/controller/oidc-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/identity/controller/oidc-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "GET",
+      "normalizedPath": "/codenavi/api/v1/auth/oidc/:param/callback",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Redirect flow, không phân trang.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/auth/oidc/{provider}/callback",
+      "pathParams": [
+        {
+          "name": "provider",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "public",
+      "queryParams": [],
+      "rateLimit": {
+        "bucketPrefix": "oidc-callback",
+        "limit": 20,
+        "windowSeconds": 60
+      },
+      "requestBodyRef": null,
+      "routeKey": "GET /codenavi/api/v1/auth/oidc/:param/callback",
+      "routeRole": "canonical",
+      "securitySchemes": [],
+      "sourceLine": 32,
+      "stableErrorCodes": [
+        "INTERNAL_ERROR",
+        "RATE_LIMITED"
+      ],
+      "successStatusCodes": [
+        302
+      ],
+      "surface": "api",
+      "targetModule": "identity"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/auth/oidc/{provider}/start",
+      "catalogDomain": "identity",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "public (guest session được phép; chỉ qua view-permission middleware)",
+      "enforcedUndocumentedErrorStatusCodes": [],
+      "errorStatusCodes": [
+        404,
+        429
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/observability-openapi.test.ts",
+        "tests/api/oidc.test.ts"
+      ],
+      "handler": "handleOidcApi (apps/api/src/contexts/identity/controller/oidc-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/identity/controller/oidc-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "GET",
+      "normalizedPath": "/codenavi/api/v1/auth/oidc/:param/start",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Redirect flow, không phân trang.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/auth/oidc/{provider}/start",
+      "pathParams": [
+        {
+          "name": "provider",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "public",
+      "queryParams": [],
+      "rateLimit": {
+        "bucketPrefix": "oidc-start",
+        "limit": 20,
+        "windowSeconds": 60
+      },
+      "requestBodyRef": null,
+      "routeKey": "GET /codenavi/api/v1/auth/oidc/:param/start",
+      "routeRole": "canonical",
+      "securitySchemes": [],
+      "sourceLine": 20,
+      "stableErrorCodes": [
+        "INTERNAL_ERROR",
+        "RATE_LIMITED"
+      ],
+      "successStatusCodes": [
+        302
+      ],
+      "surface": "api",
+      "targetModule": "identity"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/auth/oidc/providers",
+      "catalogDomain": "identity",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "public (guest session được phép; chỉ qua view-permission middleware)",
+      "enforcedUndocumentedErrorStatusCodes": [],
+      "errorStatusCodes": [],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/observability-openapi.test.ts",
+        "tests/api/oidc.test.ts"
+      ],
+      "handler": "handleOidcApi (apps/api/src/contexts/identity/controller/oidc-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/identity/controller/oidc-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "GET",
+      "normalizedPath": "/codenavi/api/v1/auth/oidc/providers",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Redirect flow, không phân trang.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/auth/oidc/providers",
+      "pathParams": [],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "public",
+      "queryParams": [],
+      "rateLimit": null,
+      "requestBodyRef": null,
+      "routeKey": "GET /codenavi/api/v1/auth/oidc/providers",
+      "routeRole": "canonical",
+      "securitySchemes": [],
+      "sourceLine": 15,
+      "stableErrorCodes": [
+        "INTERNAL_ERROR"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "identity"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/auth/password/change",
+      "catalogDomain": "identity",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest)",
+      "enforcedUndocumentedErrorStatusCodes": [
+        403,
+        413,
+        415
+      ],
+      "errorStatusCodes": [
+        401,
+        429
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/auth.test.ts",
+        "tests/api/observability-openapi.test.ts"
+      ],
+      "handler": "handleAuthApi (apps/api/src/contexts/identity/controller/auth-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/identity/controller/auth-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "POST",
+      "normalizedPath": "/codenavi/api/v1/auth/password/change",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/auth/password/change",
+      "pathParams": [],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "authenticated",
+      "queryParams": [],
+      "rateLimit": {
+        "bucketPrefix": "auth-password",
+        "limit": 10,
+        "windowSeconds": 60
+      },
+      "requestBodyRef": "GenericObject",
+      "routeKey": "POST /codenavi/api/v1/auth/password/change",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth",
+        "csrfHeader"
+      ],
+      "sourceLine": 71,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "CSRF",
+        "INTERNAL_ERROR",
+        "INVALID_JSON",
+        "JSON_REQUIRED",
+        "ORIGIN_MISMATCH",
+        "ORIGIN_REQUIRED",
+        "PAYLOAD_TOO_LARGE",
+        "RATE_LIMITED"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "identity"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/auth/password/forgot",
+      "catalogDomain": "identity",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "public (guest session được phép; chỉ qua view-permission middleware)",
+      "enforcedUndocumentedErrorStatusCodes": [
+        403,
+        413,
+        415
+      ],
+      "errorStatusCodes": [
+        429
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/auth.test.ts",
+        "tests/api/observability-openapi.test.ts",
+        "tests/api/session-csrf.test.ts",
+        "tests/api/smtp-delivery.test.ts"
+      ],
+      "handler": "handleAuthApi (apps/api/src/contexts/identity/controller/auth-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/identity/controller/auth-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "POST",
+      "normalizedPath": "/codenavi/api/v1/auth/password/forgot",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/auth/password/forgot",
+      "pathParams": [],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "public",
+      "queryParams": [],
+      "rateLimit": {
+        "bucketPrefix": "auth-forgot",
+        "limit": 5,
+        "windowSeconds": 60
+      },
+      "requestBodyRef": "GenericObject",
+      "routeKey": "POST /codenavi/api/v1/auth/password/forgot",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth",
+        "csrfHeader"
+      ],
+      "sourceLine": 81,
+      "stableErrorCodes": [
+        "CSRF",
+        "INTERNAL_ERROR",
+        "INVALID_JSON",
+        "JSON_REQUIRED",
+        "ORIGIN_MISMATCH",
+        "ORIGIN_REQUIRED",
+        "PAYLOAD_TOO_LARGE",
+        "RATE_LIMITED"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "identity"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/auth/password/reset",
+      "catalogDomain": "identity",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "public (guest session được phép; chỉ qua view-permission middleware)",
+      "enforcedUndocumentedErrorStatusCodes": [
+        403,
+        413,
+        415
+      ],
+      "errorStatusCodes": [
+        400,
+        429
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/auth.test.ts",
+        "tests/api/observability-openapi.test.ts",
+        "tests/api/session-csrf.test.ts",
+        "tests/api/smtp-delivery.test.ts"
+      ],
+      "handler": "handleAuthApi (apps/api/src/contexts/identity/controller/auth-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/identity/controller/auth-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "POST",
+      "normalizedPath": "/codenavi/api/v1/auth/password/reset",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/auth/password/reset",
+      "pathParams": [],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "public",
+      "queryParams": [],
+      "rateLimit": {
+        "bucketPrefix": "auth-reset",
+        "limit": 10,
+        "windowSeconds": 60
+      },
+      "requestBodyRef": "GenericObject",
+      "routeKey": "POST /codenavi/api/v1/auth/password/reset",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth",
+        "csrfHeader"
+      ],
+      "sourceLine": 90,
+      "stableErrorCodes": [
+        "CSRF",
+        "INTERNAL_ERROR",
+        "INVALID_JSON",
+        "JSON_REQUIRED",
+        "ORIGIN_MISMATCH",
+        "ORIGIN_REQUIRED",
+        "PAYLOAD_TOO_LARGE",
+        "RATE_LIMITED"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "identity"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/auth/register",
+      "catalogDomain": "identity",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "public (guest session được phép; chỉ qua view-permission middleware)",
+      "enforcedUndocumentedErrorStatusCodes": [
+        403,
+        413,
+        415
+      ],
+      "errorStatusCodes": [
+        400,
+        409,
+        429
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/admin-operations.test.ts",
+        "tests/api/audit.test.ts",
+        "tests/api/auth.test.ts",
+        "tests/api/authorization-matrix.test.ts"
+      ],
+      "handler": "handleAuthApi (apps/api/src/contexts/identity/controller/auth-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/identity/controller/auth-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "POST",
+      "normalizedPath": "/codenavi/api/v1/auth/register",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/auth/register",
+      "pathParams": [],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "public",
+      "queryParams": [],
+      "rateLimit": {
+        "bucketPrefix": "auth-register",
+        "limit": 5,
+        "windowSeconds": 60
+      },
+      "requestBodyRef": "AuthRegisterRequest",
+      "routeKey": "POST /codenavi/api/v1/auth/register",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth",
+        "csrfHeader"
+      ],
+      "sourceLine": 42,
+      "stableErrorCodes": [
+        "ALREADY_AUTHENTICATED",
+        "CSRF",
+        "INTERNAL_ERROR",
+        "INVALID_JSON",
+        "JSON_REQUIRED",
+        "ORIGIN_MISMATCH",
+        "ORIGIN_REQUIRED",
+        "PAYLOAD_TOO_LARGE",
+        "RATE_LIMITED"
+      ],
+      "successStatusCodes": [
+        201
+      ],
+      "surface": "api",
+      "targetModule": "identity"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/auth/session",
+      "catalogDomain": "identity",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "public (guest session được phép; chỉ qua view-permission middleware)",
+      "enforcedUndocumentedErrorStatusCodes": [],
+      "errorStatusCodes": [],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts"
+      ],
+      "handler": "handleAuthApi (apps/api/src/contexts/identity/controller/auth-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/identity/controller/auth-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": "/codenavi/api/v1/session",
+      "method": "GET",
+      "normalizedPath": "/codenavi/api/v1/auth/session",
+      "nullAbsentNotes": "user luôn có mặt (required, nullable): object {id, name} khi đăng nhập, null khi guest; thiếu key user là lỗi hợp đồng. role và devLocal chỉ thêm ở sessionPayloadDto(session, true) (dev-local role switch), vắng ở response session thường.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/auth/session",
+      "pathParams": [],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "public",
+      "queryParams": [],
+      "rateLimit": null,
+      "requestBodyRef": null,
+      "routeKey": "GET /codenavi/api/v1/auth/session",
+      "routeRole": "canonical",
+      "securitySchemes": [],
+      "sourceLine": 37,
+      "stableErrorCodes": [
+        "INTERNAL_ERROR"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "identity"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/authoring/problems",
+      "catalogDomain": "authoring",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest) + permissions: author, readProblemData",
+      "enforcedUndocumentedErrorStatusCodes": [
+        401,
+        413,
+        415,
+        429
+      ],
+      "errorStatusCodes": [
+        403
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/admin-operations.test.ts",
+        "tests/api/app.test.ts",
+        "tests/api/authoring-conflict.test.ts",
+        "tests/api/authorization-matrix.test.ts"
+      ],
+      "handler": "handleAuthoringApi (apps/api/src/contexts/authoring/controller/authoring-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/authoring/controller/authoring-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "POST",
+      "normalizedPath": "/codenavi/api/v1/authoring/problems",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/authoring/problems",
+      "pathParams": [],
+      "permissionKeys": [
+        "author",
+        "readProblemData"
+      ],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "staff",
+      "queryParams": [],
+      "rateLimit": {
+        "bucketPrefix": "author",
+        "limit": 10,
+        "windowSeconds": 60
+      },
+      "requestBodyRef": "GenericObject",
+      "routeKey": "POST /codenavi/api/v1/authoring/problems",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth",
+        "csrfHeader"
+      ],
+      "sourceLine": 35,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "CSRF",
+        "INTERNAL_ERROR",
+        "INVALID_JSON",
+        "JSON_REQUIRED",
+        "ORIGIN_MISMATCH",
+        "ORIGIN_REQUIRED",
+        "PAYLOAD_TOO_LARGE",
+        "PERMISSION_DENIED",
+        "RATE_LIMITED"
+      ],
+      "successStatusCodes": [
+        201
+      ],
+      "surface": "api",
+      "targetModule": "authoring"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/authoring/problems/{pid}/import",
+      "catalogDomain": "authoring",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest) + object-scope authorizeAuthor/PrivateProblem (owner+author hoặc staff rejudge)",
+      "enforcedUndocumentedErrorStatusCodes": [
+        401,
+        413,
+        415,
+        429
+      ],
+      "errorStatusCodes": [
+        403
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/admin-operations.test.ts",
+        "tests/api/app.test.ts",
+        "tests/api/authoring-conflict.test.ts",
+        "tests/api/authorization-matrix.test.ts"
+      ],
+      "handler": "handleAuthoringApi (apps/api/src/contexts/authoring/controller/authoring-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/authoring/controller/authoring-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "POST",
+      "normalizedPath": "/codenavi/api/v1/authoring/problems/:param/import",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/authoring/problems/{pid}/import",
+      "pathParams": [
+        {
+          "minimum": 1,
+          "name": "pid",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "authenticated",
+      "queryParams": [],
+      "rateLimit": {
+        "bucketPrefix": "author",
+        "limit": 10,
+        "windowSeconds": 60
+      },
+      "requestBodyRef": "GenericObject",
+      "routeKey": "POST /codenavi/api/v1/authoring/problems/:param/import",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth",
+        "csrfHeader"
+      ],
+      "sourceLine": 60,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "CSRF",
+        "INTERNAL_ERROR",
+        "INVALID_JSON",
+        "JSON_REQUIRED",
+        "ORIGIN_MISMATCH",
+        "ORIGIN_REQUIRED",
+        "PAYLOAD_TOO_LARGE",
+        "RATE_LIMITED"
+      ],
+      "successStatusCodes": [
+        201
+      ],
+      "surface": "api",
+      "targetModule": "authoring"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/authoring/problems/{pid}/revisions",
+      "catalogDomain": "authoring",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest) + object-scope authorizeAuthor/PrivateProblem (owner+author hoặc staff rejudge)",
+      "enforcedUndocumentedErrorStatusCodes": [
+        401
+      ],
+      "errorStatusCodes": [
+        403
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/admin-operations.test.ts",
+        "tests/api/app.test.ts",
+        "tests/api/authoring-conflict.test.ts",
+        "tests/api/authorization-matrix.test.ts"
+      ],
+      "handler": "handleAuthoringApi (apps/api/src/contexts/authoring/controller/authoring-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/authoring/controller/authoring-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "GET",
+      "normalizedPath": "/codenavi/api/v1/authoring/problems/:param/revisions",
+      "nullAbsentNotes": "nextCursor luôn có mặt, null khi hasMore=false (không bao giờ vắng); query cursor vắng = trang đầu (before=null), còn cursor=null hoặc chuỗi rỗng bị từ chối INVALID_REVISION_CURSOR. publishedAt/archivedAt trong item vắng (absent) khi undefined thay vì gửi null.",
+      "pagination": {
+        "note": "parseRevisionPage (primitives.cjs) nhận cursor base64url + pageSize (1..100, mặc định 20); query parameters trong OpenAPI path hiện chưa khai báo cursor/pageSize (ghi nhận drift tài liệu, controller vẫn nhận qua revisionQueryDto).",
+        "requestParams": [
+          "cursor",
+          "pageSize"
+        ],
+        "responseFields": [
+          "items",
+          "pageSize",
+          "hasMore",
+          "nextCursor"
+        ],
+        "style": "keyset-cursor"
+      },
+      "path": "/codenavi/api/v1/authoring/problems/{pid}/revisions",
+      "pathParams": [
+        {
+          "minimum": 1,
+          "name": "pid",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "authenticated",
+      "queryParams": [],
+      "rateLimit": null,
+      "requestBodyRef": null,
+      "routeKey": "GET /codenavi/api/v1/authoring/problems/:param/revisions",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth"
+      ],
+      "sourceLine": 46,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "INTERNAL_ERROR"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "authoring"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/authoring/problems/{pid}/revisions",
+      "catalogDomain": "authoring",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest) + object-scope authorizeAuthor/PrivateProblem (owner+author hoặc staff rejudge)",
+      "enforcedUndocumentedErrorStatusCodes": [
+        401,
+        413,
+        415,
+        429
+      ],
+      "errorStatusCodes": [
+        403
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/admin-operations.test.ts",
+        "tests/api/app.test.ts",
+        "tests/api/authoring-conflict.test.ts",
+        "tests/api/authorization-matrix.test.ts"
+      ],
+      "handler": "handleAuthoringApi (apps/api/src/contexts/authoring/controller/authoring-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/authoring/controller/authoring-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "POST",
+      "normalizedPath": "/codenavi/api/v1/authoring/problems/:param/revisions",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/authoring/problems/{pid}/revisions",
+      "pathParams": [
+        {
+          "minimum": 1,
+          "name": "pid",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "authenticated",
+      "queryParams": [],
+      "rateLimit": {
+        "bucketPrefix": "author",
+        "limit": 10,
+        "windowSeconds": 60
+      },
+      "requestBodyRef": "GenericObject",
+      "routeKey": "POST /codenavi/api/v1/authoring/problems/:param/revisions",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth",
+        "csrfHeader"
+      ],
+      "sourceLine": 52,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "CSRF",
+        "INTERNAL_ERROR",
+        "INVALID_JSON",
+        "JSON_REQUIRED",
+        "ORIGIN_MISMATCH",
+        "ORIGIN_REQUIRED",
+        "PAYLOAD_TOO_LARGE",
+        "RATE_LIMITED"
+      ],
+      "successStatusCodes": [
+        201
+      ],
+      "surface": "api",
+      "targetModule": "authoring"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/authoring/problems/{pid}/revisions/{rid}",
+      "catalogDomain": "authoring",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest) + object-scope authorizeAuthor/PrivateProblem (owner+author hoặc staff rejudge)",
+      "enforcedUndocumentedErrorStatusCodes": [
+        401
+      ],
+      "errorStatusCodes": [
+        403,
+        404
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/admin-operations.test.ts",
+        "tests/api/app.test.ts",
+        "tests/api/authoring-conflict.test.ts",
+        "tests/api/authorization-matrix.test.ts"
+      ],
+      "handler": "handleAuthoringApi (apps/api/src/contexts/authoring/controller/authoring-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/authoring/controller/authoring-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "GET",
+      "normalizedPath": "/codenavi/api/v1/authoring/problems/:param/revisions/:param",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/authoring/problems/{pid}/revisions/{rid}",
+      "pathParams": [
+        {
+          "minimum": 1,
+          "name": "pid",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "name": "rid",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "authenticated",
+      "queryParams": [],
+      "rateLimit": null,
+      "requestBodyRef": null,
+      "routeKey": "GET /codenavi/api/v1/authoring/problems/:param/revisions/:param",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth"
+      ],
+      "sourceLine": 113,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "INTERNAL_ERROR",
+        "REVISION_NOT_FOUND"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "authoring"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/authoring/problems/{pid}/revisions/{rid}/archive",
+      "catalogDomain": "authoring",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest) + permissions: publish",
+      "enforcedUndocumentedErrorStatusCodes": [
+        401,
+        429
+      ],
+      "errorStatusCodes": [
+        403
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/admin-operations.test.ts",
+        "tests/api/app.test.ts",
+        "tests/api/authoring-conflict.test.ts",
+        "tests/api/authorization-matrix.test.ts"
+      ],
+      "handler": "handleAuthoringApi (apps/api/src/contexts/authoring/controller/authoring-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/authoring/controller/authoring-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "POST",
+      "normalizedPath": "/codenavi/api/v1/authoring/problems/:param/revisions/:param/archive",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/authoring/problems/{pid}/revisions/{rid}/archive",
+      "pathParams": [
+        {
+          "minimum": 1,
+          "name": "pid",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "name": "rid",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "permissionKeys": [
+        "publish"
+      ],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "staff",
+      "queryParams": [],
+      "rateLimit": {
+        "bucketPrefix": "author",
+        "limit": 10,
+        "windowSeconds": 60
+      },
+      "requestBodyRef": null,
+      "routeKey": "POST /codenavi/api/v1/authoring/problems/:param/revisions/:param/archive",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth",
+        "csrfHeader"
+      ],
+      "sourceLine": 83,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "CSRF",
+        "INTERNAL_ERROR",
+        "ORIGIN_MISMATCH",
+        "ORIGIN_REQUIRED",
+        "PERMISSION_DENIED",
+        "RATE_LIMITED"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "authoring"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/authoring/problems/{pid}/revisions/{rid}/export",
+      "catalogDomain": "authoring",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest) + permissions: readProblemData",
+      "enforcedUndocumentedErrorStatusCodes": [
+        401
+      ],
+      "errorStatusCodes": [
+        403,
+        404
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/admin-operations.test.ts",
+        "tests/api/app.test.ts",
+        "tests/api/authoring-conflict.test.ts",
+        "tests/api/authorization-matrix.test.ts"
+      ],
+      "handler": "handleAuthoringApi (apps/api/src/contexts/authoring/controller/authoring-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/authoring/controller/authoring-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "GET",
+      "normalizedPath": "/codenavi/api/v1/authoring/problems/:param/revisions/:param/export",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/authoring/problems/{pid}/revisions/{rid}/export",
+      "pathParams": [
+        {
+          "minimum": 1,
+          "name": "pid",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "name": "rid",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "permissionKeys": [
+        "readProblemData"
+      ],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "authenticated",
+      "queryParams": [
+        {
+          "name": "full",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "rateLimit": null,
+      "requestBodyRef": null,
+      "routeKey": "GET /codenavi/api/v1/authoring/problems/:param/revisions/:param/export",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth"
+      ],
+      "sourceLine": 91,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "INTERNAL_ERROR",
+        "PERMISSION_DENIED",
+        "REVISION_NOT_FOUND"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "authoring"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/authoring/problems/{pid}/revisions/{rid}/preview",
+      "catalogDomain": "authoring",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest) + object-scope authorizeAuthor/PrivateProblem (owner+author hoặc staff rejudge)",
+      "enforcedUndocumentedErrorStatusCodes": [
+        401
+      ],
+      "errorStatusCodes": [
+        404
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/admin-operations.test.ts",
+        "tests/api/app.test.ts",
+        "tests/api/authoring-conflict.test.ts",
+        "tests/api/authorization-matrix.test.ts"
+      ],
+      "handler": "handleAuthoringApi (apps/api/src/contexts/authoring/controller/authoring-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/authoring/controller/authoring-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "GET",
+      "normalizedPath": "/codenavi/api/v1/authoring/problems/:param/revisions/:param/preview",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/authoring/problems/{pid}/revisions/{rid}/preview",
+      "pathParams": [
+        {
+          "minimum": 1,
+          "name": "pid",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "name": "rid",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "authenticated",
+      "queryParams": [],
+      "rateLimit": null,
+      "requestBodyRef": null,
+      "routeKey": "GET /codenavi/api/v1/authoring/problems/:param/revisions/:param/preview",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth"
+      ],
+      "sourceLine": 105,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "INTERNAL_ERROR",
+        "REVISION_NOT_FOUND"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "authoring"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/authoring/problems/{pid}/revisions/{rid}/publish",
+      "catalogDomain": "authoring",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest) + permissions: publish",
+      "enforcedUndocumentedErrorStatusCodes": [
+        401,
+        429
+      ],
+      "errorStatusCodes": [
+        403,
+        409
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/admin-operations.test.ts",
+        "tests/api/app.test.ts",
+        "tests/api/authoring-conflict.test.ts",
+        "tests/api/authorization-matrix.test.ts"
+      ],
+      "handler": "handleAuthoringApi (apps/api/src/contexts/authoring/controller/authoring-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/authoring/controller/authoring-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "POST",
+      "normalizedPath": "/codenavi/api/v1/authoring/problems/:param/revisions/:param/publish",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/authoring/problems/{pid}/revisions/{rid}/publish",
+      "pathParams": [
+        {
+          "minimum": 1,
+          "name": "pid",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "name": "rid",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "permissionKeys": [
+        "publish"
+      ],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "staff",
+      "queryParams": [],
+      "rateLimit": {
+        "bucketPrefix": "author",
+        "limit": 10,
+        "windowSeconds": 60
+      },
+      "requestBodyRef": null,
+      "routeKey": "POST /codenavi/api/v1/authoring/problems/:param/revisions/:param/publish",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth",
+        "csrfHeader"
+      ],
+      "sourceLine": 75,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "CSRF",
+        "INTERNAL_ERROR",
+        "ORIGIN_MISMATCH",
+        "ORIGIN_REQUIRED",
+        "PERMISSION_DENIED",
+        "RATE_LIMITED"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "authoring"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/authoring/problems/{pid}/revisions/{rid}/validate",
+      "catalogDomain": "authoring",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest) + object-scope authorizeAuthor/PrivateProblem (owner+author hoặc staff rejudge)",
+      "enforcedUndocumentedErrorStatusCodes": [
+        401,
+        403,
+        429
+      ],
+      "errorStatusCodes": [
+        409
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/admin-operations.test.ts",
+        "tests/api/app.test.ts",
+        "tests/api/authoring-conflict.test.ts",
+        "tests/api/authorization-matrix.test.ts"
+      ],
+      "handler": "handleAuthoringApi (apps/api/src/contexts/authoring/controller/authoring-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/authoring/controller/authoring-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "POST",
+      "normalizedPath": "/codenavi/api/v1/authoring/problems/:param/revisions/:param/validate",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/authoring/problems/{pid}/revisions/{rid}/validate",
+      "pathParams": [
+        {
+          "minimum": 1,
+          "name": "pid",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "name": "rid",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "authenticated",
+      "queryParams": [],
+      "rateLimit": {
+        "bucketPrefix": "author",
+        "limit": 10,
+        "windowSeconds": 60
+      },
+      "requestBodyRef": null,
+      "routeKey": "POST /codenavi/api/v1/authoring/problems/:param/revisions/:param/validate",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth",
+        "csrfHeader"
+      ],
+      "sourceLine": 68,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "CSRF",
+        "INTERNAL_ERROR",
+        "ORIGIN_MISMATCH",
+        "ORIGIN_REQUIRED",
+        "RATE_LIMITED"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "authoring"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/judging/capabilities",
+      "catalogDomain": "judging",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "public (guest session được phép; chỉ qua view-permission middleware)",
+      "enforcedUndocumentedErrorStatusCodes": [],
+      "errorStatusCodes": [],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/observability-openapi.test.ts",
+        "tests/infra/certification-scripts.test.mjs"
+      ],
+      "handler": "handleJudgingApi (apps/api/src/contexts/judging/controller/judging-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/judging/controller/judging-controller.ts",
+      "legacyAlias": true,
+      "legacyAliasPath": null,
+      "method": "GET",
+      "normalizedPath": "/codenavi/api/v1/capabilities",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/capabilities",
+      "pathParams": [],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "public",
+      "queryParams": [],
+      "rateLimit": null,
+      "requestBodyRef": null,
+      "routeKey": "GET /codenavi/api/v1/capabilities",
+      "routeRole": "legacy-alias",
+      "securitySchemes": [],
+      "sourceLine": 11,
+      "stableErrorCodes": [
+        "INTERNAL_ERROR"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "judging"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/catalog/problems",
+      "catalogDomain": "catalog",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "public (guest session được phép; chỉ qua view-permission middleware)",
+      "enforcedUndocumentedErrorStatusCodes": [],
+      "errorStatusCodes": [],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts"
+      ],
+      "handler": "handleCatalogApi (apps/api/src/contexts/catalog/controller/catalog-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/catalog/controller/catalog-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": "/codenavi/api/v1/problems",
+      "method": "GET",
+      "normalizedPath": "/codenavi/api/v1/catalog/problems",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "1-based page + pageSize; response {items, page, pageSize, total} (đo live /problems).",
+        "requestParams": [
+          "page",
+          "pageSize"
+        ],
+        "responseFields": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "style": "page-number"
+      },
+      "path": "/codenavi/api/v1/catalog/problems",
+      "pathParams": [],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "public",
+      "queryParams": [
+        {
+          "name": "q",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "mode",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "difficulty",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "tag",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "progress",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "sort",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "minimum": 1,
+          "name": "page",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "maximum": 100,
+          "minimum": 1,
+          "name": "pageSize",
+          "required": false,
+          "type": "integer"
+        }
+      ],
+      "rateLimit": null,
+      "requestBodyRef": null,
+      "routeKey": "GET /codenavi/api/v1/catalog/problems",
+      "routeRole": "canonical",
+      "securitySchemes": [],
+      "sourceLine": 21,
+      "stableErrorCodes": [
+        "INTERNAL_ERROR"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "catalog"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/catalog/problems/{problemId}",
+      "catalogDomain": "catalog",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "public (guest session được phép; chỉ qua view-permission middleware)",
+      "enforcedUndocumentedErrorStatusCodes": [],
+      "errorStatusCodes": [
+        404
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts"
+      ],
+      "handler": "handleCatalogApi (apps/api/src/contexts/catalog/controller/catalog-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/catalog/controller/catalog-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": "/codenavi/api/v1/problems/{pid}",
+      "method": "GET",
+      "normalizedPath": "/codenavi/api/v1/catalog/problems/:param",
+      "nullAbsentNotes": "bestStars, designPattern, sqlSchema, patternFamily, systemDesign, world là các trường nullable có giá trị null tường minh khi không áp dụng/chưa có; key bestStars vẫn phải tồn tại (vắng key là lỗi schema, không đồng nghĩa null).",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/catalog/problems/{problemId}",
+      "pathParams": [
+        {
+          "minimum": 1,
+          "name": "problemId",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "public",
+      "queryParams": [],
+      "rateLimit": null,
+      "requestBodyRef": null,
+      "routeKey": "GET /codenavi/api/v1/catalog/problems/:param",
+      "routeRole": "canonical",
+      "securitySchemes": [],
+      "sourceLine": 26,
+      "stableErrorCodes": [
+        "INTERNAL_ERROR",
+        "PROBLEM_NOT_PUBLISHED"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "catalog"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/catalog/problems/{problemId}/bookmark",
+      "catalogDomain": "catalog",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest)",
+      "enforcedUndocumentedErrorStatusCodes": [
+        403,
+        413,
+        415
+      ],
+      "errorStatusCodes": [
+        401,
+        404
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts"
+      ],
+      "handler": "handleCatalogApi (apps/api/src/contexts/catalog/controller/catalog-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/catalog/controller/catalog-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": "/codenavi/api/v1/problems/{pid}/bookmark",
+      "method": "POST",
+      "normalizedPath": "/codenavi/api/v1/catalog/problems/:param/bookmark",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/catalog/problems/{problemId}/bookmark",
+      "pathParams": [
+        {
+          "minimum": 1,
+          "name": "problemId",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "authenticated",
+      "queryParams": [],
+      "rateLimit": null,
+      "requestBodyRef": "BookmarkRequest",
+      "routeKey": "POST /codenavi/api/v1/catalog/problems/:param/bookmark",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth",
+        "csrfHeader"
+      ],
+      "sourceLine": 42,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "CSRF",
+        "INTERNAL_ERROR",
+        "INVALID_JSON",
+        "JSON_REQUIRED",
+        "ORIGIN_MISMATCH",
+        "ORIGIN_REQUIRED",
+        "PAYLOAD_TOO_LARGE"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "catalog"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/contests",
+      "catalogDomain": "contest",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "public (guest session được phép; chỉ qua view-permission middleware)",
+      "enforcedUndocumentedErrorStatusCodes": [],
+      "errorStatusCodes": [],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/authorization-matrix.test.ts",
+        "tests/api/contest-boundaries.test.ts",
+        "tests/api/contest-projection.test.ts",
+        "tests/api/contest.test.ts"
+      ],
+      "handler": "handleContestHttpApi (apps/api/src/contexts/contest/controller/contest-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/contest/controller/contest-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "GET",
+      "normalizedPath": "/codenavi/api/v1/contests",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/contests",
+      "pathParams": [],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "public",
+      "queryParams": [],
+      "rateLimit": null,
+      "requestBodyRef": null,
+      "routeKey": "GET /codenavi/api/v1/contests",
+      "routeRole": "canonical",
+      "securitySchemes": [],
+      "sourceLine": 25,
+      "stableErrorCodes": [
+        "INTERNAL_ERROR"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "contest"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/contests",
+      "catalogDomain": "contest",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest) + permissions: publish, readProblemData",
+      "enforcedUndocumentedErrorStatusCodes": [
+        401,
+        413,
+        415,
+        429
+      ],
+      "errorStatusCodes": [
+        403
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/authorization-matrix.test.ts",
+        "tests/api/contest-boundaries.test.ts",
+        "tests/api/contest-projection.test.ts",
+        "tests/api/contest.test.ts"
+      ],
+      "handler": "handleContestHttpApi (apps/api/src/contexts/contest/controller/contest-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/contest/controller/contest-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "POST",
+      "normalizedPath": "/codenavi/api/v1/contests",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/contests",
+      "pathParams": [],
+      "permissionKeys": [
+        "publish",
+        "readProblemData"
+      ],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "staff",
+      "queryParams": [],
+      "rateLimit": {
+        "bucketPrefix": "contest-create",
+        "limit": 5,
+        "windowSeconds": 60
+      },
+      "requestBodyRef": "ContestCreateRequest",
+      "routeKey": "POST /codenavi/api/v1/contests",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth",
+        "csrfHeader"
+      ],
+      "sourceLine": 30,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "CSRF",
+        "INTERNAL_ERROR",
+        "INVALID_JSON",
+        "JSON_REQUIRED",
+        "ORIGIN_MISMATCH",
+        "ORIGIN_REQUIRED",
+        "PAYLOAD_TOO_LARGE",
+        "PERMISSION_DENIED",
+        "RATE_LIMITED"
+      ],
+      "successStatusCodes": [
+        201
+      ],
+      "surface": "api",
+      "targetModule": "contest"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/contests/{cid}",
+      "catalogDomain": "contest",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "public (guest session được phép; chỉ qua view-permission middleware)",
+      "enforcedUndocumentedErrorStatusCodes": [],
+      "errorStatusCodes": [
+        404
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/authorization-matrix.test.ts",
+        "tests/api/contest-boundaries.test.ts",
+        "tests/api/contest-projection.test.ts",
+        "tests/api/contest.test.ts"
+      ],
+      "handler": "handleContestHttpApi (apps/api/src/contexts/contest/controller/contest-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/contest/controller/contest-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "GET",
+      "normalizedPath": "/codenavi/api/v1/contests/:param",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/contests/{cid}",
+      "pathParams": [
+        {
+          "name": "cid",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "public",
+      "queryParams": [],
+      "rateLimit": null,
+      "requestBodyRef": null,
+      "routeKey": "GET /codenavi/api/v1/contests/:param",
+      "routeRole": "canonical",
+      "securitySchemes": [],
+      "sourceLine": 90,
+      "stableErrorCodes": [
+        "INTERNAL_ERROR"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "contest"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/contests/{cid}/archive",
+      "catalogDomain": "contest",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest) + permissions: publish, rejudge",
+      "enforcedUndocumentedErrorStatusCodes": [
+        401,
+        413,
+        415,
+        429
+      ],
+      "errorStatusCodes": [
+        403
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/authorization-matrix.test.ts",
+        "tests/api/contest-boundaries.test.ts",
+        "tests/api/contest-projection.test.ts",
+        "tests/api/contest.test.ts"
+      ],
+      "handler": "handleContestHttpApi (apps/api/src/contexts/contest/controller/contest-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/contest/controller/contest-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "POST",
+      "normalizedPath": "/codenavi/api/v1/contests/:param/archive",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/contests/{cid}/archive",
+      "pathParams": [
+        {
+          "name": "cid",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "permissionKeys": [
+        "publish",
+        "rejudge"
+      ],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "staff",
+      "queryParams": [],
+      "rateLimit": {
+        "bucketPrefix": "contest-archive",
+        "limit": 20,
+        "windowSeconds": 60
+      },
+      "requestBodyRef": null,
+      "routeKey": "POST /codenavi/api/v1/contests/:param/archive",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth",
+        "csrfHeader"
+      ],
+      "sourceLine": 78,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "CSRF",
+        "INTERNAL_ERROR",
+        "INVALID_JSON",
+        "JSON_REQUIRED",
+        "ORIGIN_MISMATCH",
+        "ORIGIN_REQUIRED",
+        "PAYLOAD_TOO_LARGE",
+        "PERMISSION_DENIED",
+        "RATE_LIMITED"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "contest"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/contests/{cid}/clarifications",
+      "catalogDomain": "contest",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "public (guest session được phép; chỉ qua view-permission middleware)",
+      "enforcedUndocumentedErrorStatusCodes": [],
+      "errorStatusCodes": [],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/authorization-matrix.test.ts",
+        "tests/api/contest-boundaries.test.ts",
+        "tests/api/contest-projection.test.ts",
+        "tests/api/contest.test.ts"
+      ],
+      "handler": "handleContestHttpApi (apps/api/src/contexts/contest/controller/contest-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/contest/controller/contest-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "GET",
+      "normalizedPath": "/codenavi/api/v1/contests/:param/clarifications",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/contests/{cid}/clarifications",
+      "pathParams": [
+        {
+          "name": "cid",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "public",
+      "queryParams": [],
+      "rateLimit": null,
+      "requestBodyRef": null,
+      "routeKey": "GET /codenavi/api/v1/contests/:param/clarifications",
+      "routeRole": "canonical",
+      "securitySchemes": [],
+      "sourceLine": 56,
+      "stableErrorCodes": [
+        "INTERNAL_ERROR"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "contest"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/contests/{cid}/clarifications",
+      "catalogDomain": "contest",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest)",
+      "enforcedUndocumentedErrorStatusCodes": [
+        403,
+        413,
+        415,
+        429
+      ],
+      "errorStatusCodes": [
+        401
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/authorization-matrix.test.ts",
+        "tests/api/contest-boundaries.test.ts",
+        "tests/api/contest-projection.test.ts",
+        "tests/api/contest.test.ts"
+      ],
+      "handler": "handleContestHttpApi (apps/api/src/contexts/contest/controller/contest-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/contest/controller/contest-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "POST",
+      "normalizedPath": "/codenavi/api/v1/contests/:param/clarifications",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/contests/{cid}/clarifications",
+      "pathParams": [
+        {
+          "name": "cid",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "authenticated",
+      "queryParams": [],
+      "rateLimit": {
+        "bucketPrefix": "contest-clarify",
+        "limit": 10,
+        "windowSeconds": 60
+      },
+      "requestBodyRef": "GenericObject",
+      "routeKey": "POST /codenavi/api/v1/contests/:param/clarifications",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth",
+        "csrfHeader"
+      ],
+      "sourceLine": 61,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "CSRF",
+        "INTERNAL_ERROR",
+        "INVALID_JSON",
+        "JSON_REQUIRED",
+        "ORIGIN_MISMATCH",
+        "ORIGIN_REQUIRED",
+        "PAYLOAD_TOO_LARGE",
+        "RATE_LIMITED"
+      ],
+      "successStatusCodes": [
+        201
+      ],
+      "surface": "api",
+      "targetModule": "contest"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/contests/{cid}/clarifications/{clarId}/answer",
+      "catalogDomain": "contest",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest)",
+      "enforcedUndocumentedErrorStatusCodes": [
+        401,
+        413,
+        415,
+        429
+      ],
+      "errorStatusCodes": [
+        403
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/authorization-matrix.test.ts",
+        "tests/api/contest-boundaries.test.ts",
+        "tests/api/contest-projection.test.ts",
+        "tests/api/contest.test.ts"
+      ],
+      "handler": "handleContestHttpApi (apps/api/src/contexts/contest/controller/contest-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/contest/controller/contest-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "POST",
+      "normalizedPath": "/codenavi/api/v1/contests/:param/clarifications/:param/answer",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/contests/{cid}/clarifications/{clarId}/answer",
+      "pathParams": [
+        {
+          "name": "cid",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "clarId",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "authenticated",
+      "queryParams": [],
+      "rateLimit": {
+        "bucketPrefix": "contest-answer",
+        "limit": 20,
+        "windowSeconds": 60
+      },
+      "requestBodyRef": "GenericObject",
+      "routeKey": "POST /codenavi/api/v1/contests/:param/clarifications/:param/answer",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth",
+        "csrfHeader"
+      ],
+      "sourceLine": 68,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "CSRF",
+        "INTERNAL_ERROR",
+        "INVALID_JSON",
+        "JSON_REQUIRED",
+        "ORIGIN_MISMATCH",
+        "ORIGIN_REQUIRED",
+        "PAYLOAD_TOO_LARGE",
+        "RATE_LIMITED"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "contest"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/contests/{cid}/register",
+      "catalogDomain": "contest",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest)",
+      "enforcedUndocumentedErrorStatusCodes": [
+        403,
+        413,
+        415,
+        429
+      ],
+      "errorStatusCodes": [
+        401,
+        404
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/authorization-matrix.test.ts",
+        "tests/api/contest-boundaries.test.ts",
+        "tests/api/contest-projection.test.ts",
+        "tests/api/contest.test.ts"
+      ],
+      "handler": "handleContestHttpApi (apps/api/src/contexts/contest/controller/contest-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/contest/controller/contest-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "POST",
+      "normalizedPath": "/codenavi/api/v1/contests/:param/register",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/contests/{cid}/register",
+      "pathParams": [
+        {
+          "name": "cid",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "authenticated",
+      "queryParams": [],
+      "rateLimit": {
+        "bucketPrefix": "contest-register",
+        "limit": 20,
+        "windowSeconds": 60
+      },
+      "requestBodyRef": null,
+      "routeKey": "POST /codenavi/api/v1/contests/:param/register",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth",
+        "csrfHeader"
+      ],
+      "sourceLine": 48,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "CSRF",
+        "INTERNAL_ERROR",
+        "INVALID_JSON",
+        "JSON_REQUIRED",
+        "ORIGIN_MISMATCH",
+        "ORIGIN_REQUIRED",
+        "PAYLOAD_TOO_LARGE",
+        "RATE_LIMITED"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "contest"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/contests/{cid}/scoreboard",
+      "catalogDomain": "contest",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "permissions: rejudge",
+      "enforcedUndocumentedErrorStatusCodes": [],
+      "errorStatusCodes": [
+        403,
+        404
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/authorization-matrix.test.ts",
+        "tests/api/contest-boundaries.test.ts",
+        "tests/api/contest-projection.test.ts",
+        "tests/api/contest.test.ts"
+      ],
+      "handler": "handleContestHttpApi (apps/api/src/contexts/contest/controller/contest-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/contest/controller/contest-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "GET",
+      "normalizedPath": "/codenavi/api/v1/contests/:param/scoreboard",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/contests/{cid}/scoreboard",
+      "pathParams": [
+        {
+          "name": "cid",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "permissionKeys": [
+        "rejudge"
+      ],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "public",
+      "queryParams": [
+        {
+          "name": "includeFrozenOut",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "rateLimit": null,
+      "requestBodyRef": null,
+      "routeKey": "GET /codenavi/api/v1/contests/:param/scoreboard",
+      "routeRole": "canonical",
+      "securitySchemes": [],
+      "sourceLine": 38,
+      "stableErrorCodes": [
+        "INTERNAL_ERROR",
+        "PERMISSION_DENIED"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "contest"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/dev/outbox",
+      "catalogDomain": "identity",
+      "devLocalOnly": true,
+      "devOnly": true,
+      "domainPermission": "devLocal flag: 404 ROUTE_NOT_FOUND khi ctx.devLocal=false",
+      "enforcedUndocumentedErrorStatusCodes": [],
+      "errorStatusCodes": [
+        404
+      ],
+      "excludedFromProdClientSchema": true,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/auth.test.ts",
+        "tests/api/observability-openapi.test.ts"
+      ],
+      "handler": "handleAdminUserApi (apps/api/src/contexts/identity/controller/admin-user-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/identity/controller/admin-user-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "GET",
+      "normalizedPath": "/codenavi/api/v1/dev/outbox",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/dev/outbox",
+      "pathParams": [],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "dev-only",
+      "queryParams": [],
+      "rateLimit": null,
+      "requestBodyRef": null,
+      "routeKey": "GET /codenavi/api/v1/dev/outbox",
+      "routeRole": "canonical",
+      "securitySchemes": [],
+      "sourceLine": 49,
+      "stableErrorCodes": [
+        "INTERNAL_ERROR",
+        "ROUTE_NOT_FOUND"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "identity"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/dev/role",
+      "catalogDomain": "identity",
+      "devLocalOnly": true,
+      "devOnly": true,
+      "domainPermission": "devLocal flag: 404 ROUTE_NOT_FOUND khi ctx.devLocal=false",
+      "enforcedUndocumentedErrorStatusCodes": [
+        403,
+        413,
+        415
+      ],
+      "errorStatusCodes": [
+        404
+      ],
+      "excludedFromProdClientSchema": true,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/app.test.ts",
+        "tests/api/contest-boundaries.test.ts",
+        "tests/api/contest.test.ts",
+        "tests/api/observability-openapi.test.ts"
+      ],
+      "handler": "handleAdminUserApi (apps/api/src/contexts/identity/controller/admin-user-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/identity/controller/admin-user-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "POST",
+      "normalizedPath": "/codenavi/api/v1/dev/role",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/dev/role",
+      "pathParams": [],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "dev-only",
+      "queryParams": [],
+      "rateLimit": null,
+      "requestBodyRef": "GenericObject",
+      "routeKey": "POST /codenavi/api/v1/dev/role",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth",
+        "csrfHeader"
+      ],
+      "sourceLine": 55,
+      "stableErrorCodes": [
+        "CSRF",
+        "INTERNAL_ERROR",
+        "INVALID_JSON",
+        "JSON_REQUIRED",
+        "ORIGIN_MISMATCH",
+        "ORIGIN_REQUIRED",
+        "PAYLOAD_TOO_LARGE",
+        "ROUTE_NOT_FOUND"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "identity"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/game/hints",
+      "catalogDomain": "game",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest)",
+      "enforcedUndocumentedErrorStatusCodes": [
+        413,
+        415
+      ],
+      "errorStatusCodes": [
+        400,
+        401,
+        403,
+        404,
+        429
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/game-backend-depth.test.ts",
+        "tests/api/game-hint-authorization.test.ts",
+        "tests/api/game-runs.test.ts",
+        "tests/api/observability-openapi.test.ts"
+      ],
+      "handler": "handleGameApi (apps/api/src/contexts/game/controller/game-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/game/controller/game-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "POST",
+      "normalizedPath": "/codenavi/api/v1/game/hints",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/game/hints",
+      "pathParams": [],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "authenticated",
+      "queryParams": [],
+      "rateLimit": {
+        "bucketPrefix": "game-hint",
+        "limit": 60,
+        "windowSeconds": 60
+      },
+      "requestBodyRef": "GameHintRequest",
+      "routeKey": "POST /codenavi/api/v1/game/hints",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth",
+        "csrfHeader"
+      ],
+      "sourceLine": 96,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "CSRF",
+        "INTERNAL_ERROR",
+        "INVALID_JSON",
+        "JSON_REQUIRED",
+        "LEVEL_NOT_FOUND",
+        "ORIGIN_MISMATCH",
+        "ORIGIN_REQUIRED",
+        "PAYLOAD_TOO_LARGE",
+        "PROBLEM_NOT_PUBLISHED",
+        "RATE_LIMITED"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "game"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/game/map",
+      "catalogDomain": "game",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "public (guest session được phép; chỉ qua view-permission middleware)",
+      "enforcedUndocumentedErrorStatusCodes": [],
+      "errorStatusCodes": [],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/game-backend-depth.test.ts",
+        "tests/api/game-projection.test.ts",
+        "tests/api/game-runs.test.ts",
+        "tests/api/observability-openapi.test.ts"
+      ],
+      "handler": "handleGameApi (apps/api/src/contexts/game/controller/game-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/game/controller/game-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "GET",
+      "normalizedPath": "/codenavi/api/v1/game/map",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/game/map",
+      "pathParams": [],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "public",
+      "queryParams": [],
+      "rateLimit": null,
+      "requestBodyRef": null,
+      "routeKey": "GET /codenavi/api/v1/game/map",
+      "routeRole": "canonical",
+      "securitySchemes": [],
+      "sourceLine": 29,
+      "stableErrorCodes": [
+        "INTERNAL_ERROR"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "game"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/game/profile",
+      "catalogDomain": "game",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest)",
+      "enforcedUndocumentedErrorStatusCodes": [],
+      "errorStatusCodes": [
+        401
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/game-backend-depth.test.ts",
+        "tests/api/game-hint-authorization.test.ts",
+        "tests/api/game-projection.test.ts",
+        "tests/api/game-runs.test.ts"
+      ],
+      "handler": "handleGameApi (apps/api/src/contexts/game/controller/game-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/game/controller/game-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "GET",
+      "normalizedPath": "/codenavi/api/v1/game/profile",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/game/profile",
+      "pathParams": [],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "authenticated",
+      "queryParams": [],
+      "rateLimit": null,
+      "requestBodyRef": null,
+      "routeKey": "GET /codenavi/api/v1/game/profile",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth"
+      ],
+      "sourceLine": 23,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "INTERNAL_ERROR"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "game"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/game/runs",
+      "catalogDomain": "game",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest) + permissions: submit",
+      "enforcedUndocumentedErrorStatusCodes": [
+        413,
+        415
+      ],
+      "errorStatusCodes": [
+        400,
+        401,
+        403,
+        404,
+        409,
+        429
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/game-backend-depth.test.ts",
+        "tests/api/game-runs.test.ts",
+        "tests/api/observability-openapi.test.ts"
+      ],
+      "handler": "handleGameApi (apps/api/src/contexts/game/controller/game-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/game/controller/game-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "POST",
+      "normalizedPath": "/codenavi/api/v1/game/runs",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/game/runs",
+      "pathParams": [],
+      "permissionKeys": [
+        "submit"
+      ],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "authenticated",
+      "queryParams": [],
+      "rateLimit": {
+        "bucketPrefix": "game-run",
+        "limit": 20,
+        "windowSeconds": 60
+      },
+      "requestBodyRef": "GameRunRequest",
+      "routeKey": "POST /codenavi/api/v1/game/runs",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth",
+        "csrfHeader"
+      ],
+      "sourceLine": 39,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "CSRF",
+        "INTERNAL_ERROR",
+        "INVALID_JSON",
+        "JSON_REQUIRED",
+        "ORIGIN_MISMATCH",
+        "ORIGIN_REQUIRED",
+        "PAYLOAD_TOO_LARGE",
+        "PERMISSION_DENIED",
+        "RATE_LIMITED"
+      ],
+      "successStatusCodes": [
+        202
+      ],
+      "surface": "api",
+      "targetModule": "game"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/game/weekly",
+      "catalogDomain": "game",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "public (guest session được phép; chỉ qua view-permission middleware)",
+      "enforcedUndocumentedErrorStatusCodes": [],
+      "errorStatusCodes": [],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/game-backend-depth.test.ts"
+      ],
+      "handler": "handleGameApi (apps/api/src/contexts/game/controller/game-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/game/controller/game-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "GET",
+      "normalizedPath": "/codenavi/api/v1/game/weekly",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/game/weekly",
+      "pathParams": [],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "public",
+      "queryParams": [],
+      "rateLimit": null,
+      "requestBodyRef": null,
+      "routeKey": "GET /codenavi/api/v1/game/weekly",
+      "routeRole": "canonical",
+      "securitySchemes": [],
+      "sourceLine": 34,
+      "stableErrorCodes": [
+        "INTERNAL_ERROR"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "game"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/judging/capabilities",
+      "catalogDomain": "judging",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "public (guest session được phép; chỉ qua view-permission middleware)",
+      "enforcedUndocumentedErrorStatusCodes": [],
+      "errorStatusCodes": [],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts"
+      ],
+      "handler": "handleJudgingApi (apps/api/src/contexts/judging/controller/judging-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/judging/controller/judging-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": "/codenavi/api/v1/capabilities",
+      "method": "GET",
+      "normalizedPath": "/codenavi/api/v1/judging/capabilities",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/judging/capabilities",
+      "pathParams": [],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "public",
+      "queryParams": [],
+      "rateLimit": null,
+      "requestBodyRef": null,
+      "routeKey": "GET /codenavi/api/v1/judging/capabilities",
+      "routeRole": "canonical",
+      "securitySchemes": [],
+      "sourceLine": 11,
+      "stableErrorCodes": [
+        "INTERNAL_ERROR"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "judging"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/leaderboard/practice",
+      "catalogDomain": "leaderboard",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "public (guest session được phép; chỉ qua view-permission middleware)",
+      "enforcedUndocumentedErrorStatusCodes": [],
+      "errorStatusCodes": [],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/api-wire.test.cjs",
+        "tests/api/contest.test.ts",
+        "tests/api/leaderboard-practice.test.ts",
+        "tests/api/observability-openapi.test.ts"
+      ],
+      "handler": "handleLeaderboardApi (apps/api/src/contexts/leaderboard/controller/leaderboard-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/leaderboard/controller/leaderboard-controller.ts",
+      "legacyAlias": true,
+      "legacyAliasPath": null,
+      "method": "GET",
+      "normalizedPath": "/codenavi/api/v1/leaderboard",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Giới hạn số dòng trả về tối đa (limit cap), không có offset/page hay cursor continuation.",
+        "requestParams": [
+          "limit"
+        ],
+        "responseFields": null,
+        "style": "limit-only"
+      },
+      "path": "/codenavi/api/v1/leaderboard",
+      "pathParams": [],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "public",
+      "queryParams": [
+        {
+          "maximum": 100,
+          "minimum": 1,
+          "name": "limit",
+          "required": false,
+          "type": "integer"
+        }
+      ],
+      "rateLimit": null,
+      "requestBodyRef": null,
+      "routeKey": "GET /codenavi/api/v1/leaderboard",
+      "routeRole": "legacy-alias",
+      "securitySchemes": [],
+      "sourceLine": 6,
+      "stableErrorCodes": [
+        "INTERNAL_ERROR"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "leaderboard"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/leaderboard/practice",
+      "catalogDomain": "leaderboard",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "public (guest session được phép; chỉ qua view-permission middleware)",
+      "enforcedUndocumentedErrorStatusCodes": [],
+      "errorStatusCodes": [],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/leaderboard-practice.test.ts"
+      ],
+      "handler": "handleLeaderboardApi (apps/api/src/contexts/leaderboard/controller/leaderboard-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/leaderboard/controller/leaderboard-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": "/codenavi/api/v1/leaderboard",
+      "method": "GET",
+      "normalizedPath": "/codenavi/api/v1/leaderboard/practice",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Giới hạn số dòng trả về tối đa (limit cap), không có offset/page hay cursor continuation.",
+        "requestParams": [
+          "limit"
+        ],
+        "responseFields": null,
+        "style": "limit-only"
+      },
+      "path": "/codenavi/api/v1/leaderboard/practice",
+      "pathParams": [],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "public",
+      "queryParams": [
+        {
+          "maximum": 100,
+          "minimum": 1,
+          "name": "limit",
+          "required": false,
+          "type": "integer"
+        }
+      ],
+      "rateLimit": null,
+      "requestBodyRef": null,
+      "routeKey": "GET /codenavi/api/v1/leaderboard/practice",
+      "routeRole": "canonical",
+      "securitySchemes": [],
+      "sourceLine": 6,
+      "stableErrorCodes": [
+        "INTERNAL_ERROR"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "leaderboard"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/openapi.json",
+      "catalogDomain": "system",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "public (guest session được phép; chỉ qua view-permission middleware)",
+      "enforcedUndocumentedErrorStatusCodes": [],
+      "errorStatusCodes": [],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/degradation.test.ts",
+        "tests/api/journey-baseline-19.test.ts",
+        "tests/api/observability-openapi.test.ts"
+      ],
+      "handler": "createApiRouter (openApiMiddleware: /openapi.json)",
+      "handlerModule": "apps/api/src/transport/router/api-router.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "GET",
+      "normalizedPath": "/codenavi/api/v1/openapi.json",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/openapi.json",
+      "pathParams": [],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "public",
+      "queryParams": [],
+      "rateLimit": null,
+      "requestBodyRef": null,
+      "routeKey": "GET /codenavi/api/v1/openapi.json",
+      "routeRole": "canonical",
+      "securitySchemes": [],
+      "sourceLine": 45,
+      "stableErrorCodes": [
+        "INTERNAL_ERROR"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "platform"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/catalog/problems",
+      "catalogDomain": "catalog",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "public (guest session được phép; chỉ qua view-permission middleware)",
+      "enforcedUndocumentedErrorStatusCodes": [],
+      "errorStatusCodes": [],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/algorithm/catalog.test.ts",
+        "tests/algorithm/matrix-scope.test.ts",
+        "tests/algorithm/mode-runtime-registry.test.ts",
+        "tests/algorithm/reference-exec.test.ts"
+      ],
+      "handler": "handleCatalogApi (apps/api/src/contexts/catalog/controller/catalog-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/catalog/controller/catalog-controller.ts",
+      "legacyAlias": true,
+      "legacyAliasPath": null,
+      "method": "GET",
+      "normalizedPath": "/codenavi/api/v1/problems",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "1-based page + pageSize; response {items, page, pageSize, total} (đo live /problems).",
+        "requestParams": [
+          "page",
+          "pageSize"
+        ],
+        "responseFields": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "style": "page-number"
+      },
+      "path": "/codenavi/api/v1/problems",
+      "pathParams": [],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "public",
+      "queryParams": [
+        {
+          "name": "q",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "mode",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "difficulty",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "tag",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "progress",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "sort",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "minimum": 1,
+          "name": "page",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "maximum": 100,
+          "minimum": 1,
+          "name": "pageSize",
+          "required": false,
+          "type": "integer"
+        }
+      ],
+      "rateLimit": null,
+      "requestBodyRef": null,
+      "routeKey": "GET /codenavi/api/v1/problems",
+      "routeRole": "legacy-alias",
+      "securitySchemes": [],
+      "sourceLine": 21,
+      "stableErrorCodes": [
+        "INTERNAL_ERROR"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "catalog"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/catalog/problems/{problemId}",
+      "catalogDomain": "catalog",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "public (guest session được phép; chỉ qua view-permission middleware)",
+      "enforcedUndocumentedErrorStatusCodes": [],
+      "errorStatusCodes": [
+        404
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/algorithm/catalog.test.ts",
+        "tests/algorithm/matrix-scope.test.ts",
+        "tests/algorithm/mode-runtime-registry.test.ts",
+        "tests/algorithm/reference-exec.test.ts"
+      ],
+      "handler": "handleCatalogApi (apps/api/src/contexts/catalog/controller/catalog-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/catalog/controller/catalog-controller.ts",
+      "legacyAlias": true,
+      "legacyAliasPath": null,
+      "method": "GET",
+      "normalizedPath": "/codenavi/api/v1/problems/:param",
+      "nullAbsentNotes": "bestStars, designPattern, sqlSchema, patternFamily, systemDesign, world là các trường nullable có giá trị null tường minh khi không áp dụng/chưa có; key bestStars vẫn phải tồn tại (vắng key là lỗi schema, không đồng nghĩa null).",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/problems/{pid}",
+      "pathParams": [
+        {
+          "minimum": 1,
+          "name": "pid",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "public",
+      "queryParams": [],
+      "rateLimit": null,
+      "requestBodyRef": null,
+      "routeKey": "GET /codenavi/api/v1/problems/:param",
+      "routeRole": "legacy-alias",
+      "securitySchemes": [],
+      "sourceLine": 26,
+      "stableErrorCodes": [
+        "INTERNAL_ERROR",
+        "PROBLEM_NOT_PUBLISHED"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "catalog"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/catalog/problems/{problemId}/bookmark",
+      "catalogDomain": "catalog",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest)",
+      "enforcedUndocumentedErrorStatusCodes": [
+        403,
+        413,
+        415
+      ],
+      "errorStatusCodes": [
+        401,
+        404
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/algorithm/catalog.test.ts",
+        "tests/algorithm/matrix-scope.test.ts",
+        "tests/algorithm/mode-runtime-registry.test.ts",
+        "tests/algorithm/reference-exec.test.ts"
+      ],
+      "handler": "handleCatalogApi (apps/api/src/contexts/catalog/controller/catalog-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/catalog/controller/catalog-controller.ts",
+      "legacyAlias": true,
+      "legacyAliasPath": null,
+      "method": "POST",
+      "normalizedPath": "/codenavi/api/v1/problems/:param/bookmark",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/problems/{pid}/bookmark",
+      "pathParams": [
+        {
+          "minimum": 1,
+          "name": "pid",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "authenticated",
+      "queryParams": [],
+      "rateLimit": null,
+      "requestBodyRef": "BookmarkRequest",
+      "routeKey": "POST /codenavi/api/v1/problems/:param/bookmark",
+      "routeRole": "legacy-alias",
+      "securitySchemes": [
+        "cookieAuth",
+        "csrfHeader"
+      ],
+      "sourceLine": 42,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "CSRF",
+        "INTERNAL_ERROR",
+        "INVALID_JSON",
+        "JSON_REQUIRED",
+        "ORIGIN_MISMATCH",
+        "ORIGIN_REQUIRED",
+        "PAYLOAD_TOO_LARGE"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "catalog"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/submissions/runs",
+      "catalogDomain": "submission",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest) + permissions: submit",
+      "enforcedUndocumentedErrorStatusCodes": [
+        401,
+        403,
+        413,
+        415
+      ],
+      "errorStatusCodes": [
+        400,
+        409,
+        429,
+        503
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/app.test.ts",
+        "tests/api/authorization-matrix.test.ts",
+        "tests/api/game-backend-depth.test.ts",
+        "tests/api/game-runs.test.ts"
+      ],
+      "handler": "handleSubmissionApi (apps/api/src/contexts/submission/controller/submission-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/submission/controller/submission-controller.ts",
+      "legacyAlias": true,
+      "legacyAliasPath": null,
+      "method": "POST",
+      "normalizedPath": "/codenavi/api/v1/runs",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/runs",
+      "pathParams": [],
+      "permissionKeys": [
+        "submit"
+      ],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "authenticated",
+      "queryParams": [],
+      "rateLimit": {
+        "bucketPrefix": "submit",
+        "limit": 20,
+        "windowSeconds": 60
+      },
+      "requestBodyRef": "SubmissionRequest",
+      "routeKey": "POST /codenavi/api/v1/runs",
+      "routeRole": "legacy-alias",
+      "securitySchemes": [
+        "cookieAuth",
+        "csrfHeader"
+      ],
+      "sourceLine": 33,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "CSRF",
+        "INTERNAL_ERROR",
+        "INVALID_JSON",
+        "JSON_REQUIRED",
+        "ORIGIN_MISMATCH",
+        "ORIGIN_REQUIRED",
+        "PAYLOAD_TOO_LARGE",
+        "PERMISSION_DENIED",
+        "RATE_LIMITED"
+      ],
+      "successStatusCodes": [
+        202
+      ],
+      "surface": "api",
+      "targetModule": "submission"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/auth/session",
+      "catalogDomain": "identity",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "public (guest session được phép; chỉ qua view-permission middleware)",
+      "enforcedUndocumentedErrorStatusCodes": [],
+      "errorStatusCodes": [],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/admin-operations.test.ts",
+        "tests/api/app.test.ts",
+        "tests/api/audit.test.ts",
+        "tests/api/auth.test.ts"
+      ],
+      "handler": "handleAuthApi (apps/api/src/contexts/identity/controller/auth-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/identity/controller/auth-controller.ts",
+      "legacyAlias": true,
+      "legacyAliasPath": null,
+      "method": "GET",
+      "normalizedPath": "/codenavi/api/v1/session",
+      "nullAbsentNotes": "user luôn có mặt (required, nullable): object {id, name} khi đăng nhập, null khi guest; thiếu key user là lỗi hợp đồng. role và devLocal chỉ thêm ở sessionPayloadDto(session, true) (dev-local role switch), vắng ở response session thường.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/session",
+      "pathParams": [],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "public",
+      "queryParams": [],
+      "rateLimit": null,
+      "requestBodyRef": null,
+      "routeKey": "GET /codenavi/api/v1/session",
+      "routeRole": "legacy-alias",
+      "securitySchemes": [],
+      "sourceLine": 37,
+      "stableErrorCodes": [
+        "INTERNAL_ERROR"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "identity"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/submissions",
+      "catalogDomain": "submission",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest)",
+      "enforcedUndocumentedErrorStatusCodes": [],
+      "errorStatusCodes": [
+        401
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/admin-operations.test.ts",
+        "tests/api/app.test.ts",
+        "tests/api/authoring-conflict.test.ts",
+        "tests/api/authorization-matrix.test.ts"
+      ],
+      "handler": "handleSubmissionApi (apps/api/src/contexts/submission/controller/submission-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/submission/controller/submission-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "GET",
+      "normalizedPath": "/codenavi/api/v1/submissions",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "1-based page với pageSize cố định phía server (HISTORY_PAGE_SIZE); response {items, page, pageSize, total} (submission-context.ts history).",
+        "requestParams": [
+          "page"
+        ],
+        "responseFields": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "style": "page-number"
+      },
+      "path": "/codenavi/api/v1/submissions",
+      "pathParams": [],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "authenticated",
+      "queryParams": [
+        {
+          "minimum": 1,
+          "name": "problemId",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "minimum": 1,
+          "name": "page",
+          "required": false,
+          "type": "integer"
+        }
+      ],
+      "rateLimit": null,
+      "requestBodyRef": null,
+      "routeKey": "GET /codenavi/api/v1/submissions",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth"
+      ],
+      "sourceLine": 26,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "INTERNAL_ERROR"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "submission"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/submissions",
+      "catalogDomain": "submission",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest) + permissions: submit",
+      "enforcedUndocumentedErrorStatusCodes": [
+        401,
+        403,
+        413,
+        415
+      ],
+      "errorStatusCodes": [
+        400,
+        409,
+        429,
+        503
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/admin-operations.test.ts",
+        "tests/api/app.test.ts",
+        "tests/api/authoring-conflict.test.ts",
+        "tests/api/authorization-matrix.test.ts"
+      ],
+      "handler": "handleSubmissionApi (apps/api/src/contexts/submission/controller/submission-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/submission/controller/submission-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "POST",
+      "normalizedPath": "/codenavi/api/v1/submissions",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/submissions",
+      "pathParams": [],
+      "permissionKeys": [
+        "submit"
+      ],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "authenticated",
+      "queryParams": [],
+      "rateLimit": {
+        "bucketPrefix": "submit",
+        "limit": 20,
+        "windowSeconds": 60
+      },
+      "requestBodyRef": "SubmissionRequest",
+      "routeKey": "POST /codenavi/api/v1/submissions",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth",
+        "csrfHeader"
+      ],
+      "sourceLine": 33,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "CSRF",
+        "INTERNAL_ERROR",
+        "INVALID_JSON",
+        "JSON_REQUIRED",
+        "ORIGIN_MISMATCH",
+        "ORIGIN_REQUIRED",
+        "PAYLOAD_TOO_LARGE",
+        "PERMISSION_DENIED",
+        "RATE_LIMITED"
+      ],
+      "successStatusCodes": [
+        202
+      ],
+      "surface": "api",
+      "targetModule": "submission"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/submissions/{rid}",
+      "catalogDomain": "submission",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest)",
+      "enforcedUndocumentedErrorStatusCodes": [],
+      "errorStatusCodes": [
+        401,
+        404
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/admin-operations.test.ts",
+        "tests/api/app.test.ts",
+        "tests/api/authoring-conflict.test.ts",
+        "tests/api/authorization-matrix.test.ts"
+      ],
+      "handler": "handleSubmissionApi (apps/api/src/contexts/submission/controller/submission-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/submission/controller/submission-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "GET",
+      "normalizedPath": "/codenavi/api/v1/submissions/:param",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/submissions/{rid}",
+      "pathParams": [
+        {
+          "name": "rid",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "authenticated",
+      "queryParams": [],
+      "rateLimit": null,
+      "requestBodyRef": null,
+      "routeKey": "GET /codenavi/api/v1/submissions/:param",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth"
+      ],
+      "sourceLine": 61,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "INTERNAL_ERROR"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "submission"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/submissions/{rid}/cancel",
+      "catalogDomain": "submission",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest)",
+      "enforcedUndocumentedErrorStatusCodes": [
+        401,
+        403
+      ],
+      "errorStatusCodes": [
+        404,
+        429
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/admin-operations.test.ts",
+        "tests/api/app.test.ts",
+        "tests/api/authoring-conflict.test.ts",
+        "tests/api/authorization-matrix.test.ts"
+      ],
+      "handler": "handleSubmissionApi (apps/api/src/contexts/submission/controller/submission-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/submission/controller/submission-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "POST",
+      "normalizedPath": "/codenavi/api/v1/submissions/:param/cancel",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/submissions/{rid}/cancel",
+      "pathParams": [
+        {
+          "name": "rid",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "authenticated",
+      "queryParams": [],
+      "rateLimit": {
+        "bucketPrefix": "cancel",
+        "limit": 30,
+        "windowSeconds": 60
+      },
+      "requestBodyRef": null,
+      "routeKey": "POST /codenavi/api/v1/submissions/:param/cancel",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth",
+        "csrfHeader"
+      ],
+      "sourceLine": 74,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "CSRF",
+        "INTERNAL_ERROR",
+        "ORIGIN_MISMATCH",
+        "ORIGIN_REQUIRED",
+        "RATE_LIMITED"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "submission"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/submissions/runs",
+      "catalogDomain": "submission",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest) + permissions: submit",
+      "enforcedUndocumentedErrorStatusCodes": [
+        401,
+        403,
+        413,
+        415
+      ],
+      "errorStatusCodes": [
+        400,
+        409,
+        429,
+        503
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/journey-baseline-19.test.ts"
+      ],
+      "handler": "handleSubmissionApi (apps/api/src/contexts/submission/controller/submission-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/submission/controller/submission-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": "/codenavi/api/v1/runs",
+      "method": "POST",
+      "normalizedPath": "/codenavi/api/v1/submissions/runs",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/submissions/runs",
+      "pathParams": [],
+      "permissionKeys": [
+        "submit"
+      ],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "authenticated",
+      "queryParams": [],
+      "rateLimit": {
+        "bucketPrefix": "submit",
+        "limit": 20,
+        "windowSeconds": 60
+      },
+      "requestBodyRef": "SubmissionRequest",
+      "routeKey": "POST /codenavi/api/v1/submissions/runs",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth",
+        "csrfHeader"
+      ],
+      "sourceLine": 33,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "CSRF",
+        "INTERNAL_ERROR",
+        "INVALID_JSON",
+        "JSON_REQUIRED",
+        "ORIGIN_MISMATCH",
+        "ORIGIN_REQUIRED",
+        "PAYLOAD_TOO_LARGE",
+        "PERMISSION_DENIED",
+        "RATE_LIMITED"
+      ],
+      "successStatusCodes": [
+        202
+      ],
+      "surface": "api",
+      "targetModule": "submission"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/system/routes",
+      "catalogDomain": "system",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest) + object-scope authorizeAuthor/PrivateProblem (owner+author hoặc staff rejudge)",
+      "enforcedUndocumentedErrorStatusCodes": [
+        401,
+        403
+      ],
+      "errorStatusCodes": [],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/transport-middleware.test.ts"
+      ],
+      "handler": "createApiRouter (openApiMiddleware: /system/routes)",
+      "handlerModule": "apps/api/src/transport/router/api-router.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "GET",
+      "normalizedPath": "/codenavi/api/v1/system/routes",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/system/routes",
+      "pathParams": [],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "authenticated",
+      "queryParams": [],
+      "rateLimit": null,
+      "requestBodyRef": null,
+      "routeKey": "GET /codenavi/api/v1/system/routes",
+      "routeRole": "canonical",
+      "securitySchemes": [],
+      "sourceLine": 49,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "INTERNAL_ERROR",
+        "PERMISSION_DENIED",
+        "ROUTE_NOT_FOUND"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "platform"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/system/health",
+      "catalogDomain": "system",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "public (guest session được phép; chỉ qua view-permission middleware)",
+      "enforcedUndocumentedErrorStatusCodes": [],
+      "errorStatusCodes": [],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/analytics-consent.test.ts",
+        "tests/api/app.test.ts",
+        "tests/api/degradation.test.ts",
+        "tests/api/observability-openapi.test.ts"
+      ],
+      "handler": "createSystemController (apps/api/src/transport/controllers/system-controller.ts)",
+      "handlerModule": "apps/api/src/transport/controllers/system-controller.ts",
+      "legacyAlias": true,
+      "legacyAliasPath": null,
+      "method": "GET",
+      "normalizedPath": "/healthz",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/healthz",
+      "pathParams": [],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "public",
+      "queryParams": [],
+      "rateLimit": null,
+      "requestBodyRef": null,
+      "routeKey": "GET /healthz",
+      "routeRole": "legacy-alias",
+      "securitySchemes": [],
+      "sourceLine": 37,
+      "stableErrorCodes": [
+        "INTERNAL_ERROR"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "edge",
+      "targetModule": "platform"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/system/metrics",
+      "catalogDomain": "system",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "metricsBearer (CODENAVI_METRICS_TOKEN)",
+      "enforcedUndocumentedErrorStatusCodes": [],
+      "errorStatusCodes": [
+        401,
+        404
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/judge-metrics.test.ts",
+        "tests/api/judge-queue-age.test.ts",
+        "tests/api/observability-openapi.test.ts",
+        "tests/api/transport-middleware.test.ts"
+      ],
+      "handler": "createSystemController (apps/api/src/transport/controllers/system-controller.ts)",
+      "handlerModule": "apps/api/src/transport/controllers/system-controller.ts",
+      "legacyAlias": true,
+      "legacyAliasPath": null,
+      "method": "GET",
+      "normalizedPath": "/metrics",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/metrics",
+      "pathParams": [],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "staff",
+      "queryParams": [],
+      "rateLimit": null,
+      "requestBodyRef": null,
+      "routeKey": "GET /metrics",
+      "routeRole": "legacy-alias",
+      "securitySchemes": [
+        "metricsBearer"
+      ],
+      "sourceLine": 100,
+      "stableErrorCodes": [
+        "INTERNAL_ERROR"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "edge",
+      "targetModule": "platform"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/system/ready",
+      "catalogDomain": "system",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "public (guest session được phép; chỉ qua view-permission middleware)",
+      "enforcedUndocumentedErrorStatusCodes": [],
+      "errorStatusCodes": [
+        503
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/auth.test.ts",
+        "tests/api/degradation.test.ts",
+        "tests/api/observability-openapi.test.ts",
+        "tests/api/production-hardening.test.ts"
+      ],
+      "handler": "createSystemController (apps/api/src/transport/controllers/system-controller.ts)",
+      "handlerModule": "apps/api/src/transport/controllers/system-controller.ts",
+      "legacyAlias": true,
+      "legacyAliasPath": null,
+      "method": "GET",
+      "normalizedPath": "/readyz",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/readyz",
+      "pathParams": [],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "public",
+      "queryParams": [
+        {
+          "enum": [
+            "1"
+          ],
+          "name": "strict",
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "rateLimit": null,
+      "requestBodyRef": null,
+      "routeKey": "GET /readyz",
+      "routeRole": "legacy-alias",
+      "securitySchemes": [],
+      "sourceLine": 49,
+      "stableErrorCodes": [
+        "INTERNAL_ERROR"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "edge",
+      "targetModule": "platform"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/system/health",
+      "catalogDomain": "system",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "public (guest session được phép; chỉ qua view-permission middleware)",
+      "enforcedUndocumentedErrorStatusCodes": [],
+      "errorStatusCodes": [],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/transport-middleware.test.ts"
+      ],
+      "handler": "createSystemController (apps/api/src/transport/controllers/system-controller.ts)",
+      "handlerModule": "apps/api/src/transport/controllers/system-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": "/healthz",
+      "method": "GET",
+      "normalizedPath": "/system/health",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/system/health",
+      "pathParams": [],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "public",
+      "queryParams": [],
+      "rateLimit": null,
+      "requestBodyRef": null,
+      "routeKey": "GET /system/health",
+      "routeRole": "canonical",
+      "securitySchemes": [],
+      "sourceLine": 37,
+      "stableErrorCodes": [
+        "INTERNAL_ERROR"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "edge",
+      "targetModule": "platform"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/system/metrics",
+      "catalogDomain": "system",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "metricsBearer (CODENAVI_METRICS_TOKEN)",
+      "enforcedUndocumentedErrorStatusCodes": [],
+      "errorStatusCodes": [
+        401,
+        404
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/transport-middleware.test.ts"
+      ],
+      "handler": "createSystemController (apps/api/src/transport/controllers/system-controller.ts)",
+      "handlerModule": "apps/api/src/transport/controllers/system-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": "/metrics",
+      "method": "GET",
+      "normalizedPath": "/system/metrics",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/system/metrics",
+      "pathParams": [],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "staff",
+      "queryParams": [],
+      "rateLimit": null,
+      "requestBodyRef": null,
+      "routeKey": "GET /system/metrics",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "metricsBearer"
+      ],
+      "sourceLine": 100,
+      "stableErrorCodes": [
+        "INTERNAL_ERROR"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "edge",
+      "targetModule": "platform"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/system/ready",
+      "catalogDomain": "system",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "public (guest session được phép; chỉ qua view-permission middleware)",
+      "enforcedUndocumentedErrorStatusCodes": [],
+      "errorStatusCodes": [
+        503
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/transport-middleware.test.ts"
+      ],
+      "handler": "createSystemController (apps/api/src/transport/controllers/system-controller.ts)",
+      "handlerModule": "apps/api/src/transport/controllers/system-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": "/readyz",
+      "method": "GET",
+      "normalizedPath": "/system/ready",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/system/ready",
+      "pathParams": [],
+      "permissionKeys": [],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "public",
+      "queryParams": [
+        {
+          "enum": [
+            "1"
+          ],
+          "name": "strict",
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "rateLimit": null,
+      "requestBodyRef": null,
+      "routeKey": "GET /system/ready",
+      "routeRole": "canonical",
+      "securitySchemes": [],
+      "sourceLine": 49,
+      "stableErrorCodes": [
+        "INTERNAL_ERROR"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "edge",
+      "targetModule": "platform"
+    }
+  ],
+  "schemaVersion": 1
+}
