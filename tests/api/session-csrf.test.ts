@@ -477,16 +477,34 @@ test('every mutating route rejects a missing token, a foreign origin and a non-J
         assert.equal(safeCatalogRead.status, 404, 'the GET reaches the catalog route, which reports the missing problem');
         assert.equal(CSRF_CODES.has(String(safeCatalogRead.json?.error?.code)), false, 'the GET control is never refused by the CSRF guard');
 
-        // FINDING (LOW): csrf-guard only inspects POST. Today no PUT/PATCH/DELETE route
-        // exists (see the inventory test), so this is defence-in-depth debt rather than
-        // a live bypass: a token-less PUT falls through to the router.
+        // Unsafe methods outside POST are covered by the same guard, so a future
+        // PUT/PATCH/DELETE route cannot bypass it. No such route exists today.
         const tokenlessPut = await request(origin, 'PUT', `${API}/auth/email/update`, {
             cookie: authenticatedCookie,
             originHeader: origin,
             body: {},
         });
-        assert.equal(tokenlessPut.status, 404, 'guard is POST-only: a token-less PUT is not refused by it');
-        assert.equal(tokenlessPut.json.error.code, 'ROUTE_NOT_FOUND');
+        assert.equal(tokenlessPut.status, 403, 'a token-less PUT is refused by the CSRF guard');
+        assert.equal(tokenlessPut.json.error.code, 'CSRF');
+
+        const tokenlessDelete = await request(origin, 'DELETE', `${API}/session`, {
+            cookie: authenticatedCookie,
+            originHeader: origin,
+            body: {},
+        });
+        assert.equal(tokenlessDelete.status, 403, 'a token-less DELETE is refused by the CSRF guard');
+        assert.equal(tokenlessDelete.json.error.code, 'CSRF');
+
+        // With a valid token the guard lets the request through; routing (not the
+        // guard) is what reports the route as absent.
+        const tokenedPut = await request(origin, 'PUT', `${API}/auth/email/update`, {
+            cookie: authenticatedCookie,
+            originHeader: origin,
+            csrf: authenticatedCsrf,
+            body: {},
+        });
+        assert.equal(tokenedPut.status, 404, 'a tokened PUT reaches the router, which has no such route');
+        assert.equal(tokenedPut.json.error.code, 'ROUTE_NOT_FOUND');
 
         let logoutSetCookie: string | null = null;
         // Sweep every discovered route. Session-revoking routes must run last, so

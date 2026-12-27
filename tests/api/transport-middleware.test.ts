@@ -158,6 +158,43 @@ test('auth-guard and csrf-guard enforce permissions, sign-in, and CSRF tokens', 
         }),
         async () => {},
     );
+
+    // Every unsafe method is guarded, not only POST: a tokenless PUT/DELETE is
+    // refused here, while a tokened PUT passes the guard and reaches routing.
+    let guardPassed = false;
+    await assert.rejects(
+        () => csrfMw(makeApiCtx('PUT', '/runs', learner, { 'content-type': 'application/json', origin: 'http://127.0.0.1:8888' }), async () => {}),
+        (err: any) => err?.code === 'CSRF' && err?.status === 403,
+    );
+    await assert.rejects(
+        () => csrfMw(makeApiCtx('DELETE', '/session', learner, { 'content-type': 'application/json', origin: 'http://127.0.0.1:8888' }), async () => {}),
+        (err: any) => err?.code === 'CSRF' && err?.status === 403,
+    );
+    await csrfMw(
+        makeApiCtx('PUT', '/runs', learner, {
+            'content-type': 'application/json',
+            origin: 'http://127.0.0.1:8888',
+            'x-codenavi-csrf': 'tok-123',
+        }),
+        async () => {
+            guardPassed = true;
+        },
+    );
+    assert.equal(guardPassed, true, 'a tokened PUT is not refused by the guard');
+    await csrfMw(makeApiCtx('GET', '/runs', learner), async () => {});
+
+    // The token compare is constant-time, so a near-miss cannot leak a prefix.
+    await assert.rejects(
+        () => csrfMw(
+            makeApiCtx('POST', '/runs', learner, {
+                'content-type': 'application/json',
+                origin: 'http://127.0.0.1:8888',
+                'x-codenavi-csrf': 'tok-12',
+            }),
+            async () => {},
+        ),
+        (err: any) => err?.code === 'CSRF',
+    );
 });
 
 test('systemController serves /, /healthz, /readyz (healthy/draining/strict), and fail-closed /metrics', async () => {

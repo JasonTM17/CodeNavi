@@ -1,5 +1,5 @@
 'use strict';
-const { createHash, randomBytes } = require('node:crypto');
+const { createHash, randomBytes, timingSafeEqual } = require('node:crypto');
 const {
   CONTRACT_VERSION, EXECUTION_MODES, ALGORITHM_MODES: CONTRACT_ALGORITHM_MODES, RUNTIMES, VERDICTS,
   canonicalJson, sha256, sanitizeSystemDesignPreview, sanitizeDesignPatternPreview,
@@ -113,11 +113,24 @@ function apiJson(value) {
   if (Buffer.byteLength(encoded) > 16 * 1024 * 1024) fail('API_RESPONSE_LIMIT', 500);
   return Buffer.from(encoded, 'utf8');
 }
+/**
+ * Constant-time equality for secrets. Both sides are hashed to a fixed length
+ * first, so a length difference cannot leak through a short-circuit and the
+ * comparison costs the same for a wrong prefix as for a wrong final byte.
+ */
+function sameSecret(expected, supplied) {
+  if (typeof expected !== 'string' || typeof supplied !== 'string') return false;
+  if (expected === '' || supplied === '') return false;
+  const left = createHash('sha256').update(expected).digest();
+  const right = createHash('sha256').update(supplied).digest();
+  return timingSafeEqual(left, right);
+}
+
 function assertSameOrigin(request, sessionToken, suppliedToken) {
   const headers = request.headers || {};
   const contentType = String(headers['content-type'] || '').split(';')[0].toLowerCase();
   if (contentType !== 'application/json') fail('JSON_REQUIRED', 415);
-  if (!sessionToken || typeof suppliedToken !== 'string' || sessionToken !== suppliedToken) fail('CSRF', 403);
+  if (!sameSecret(sessionToken, suppliedToken)) fail('CSRF', 403);
   const candidate = headers.origin || headers.referer;
   if (!candidate) fail('ORIGIN_REQUIRED', 403);
   try {
