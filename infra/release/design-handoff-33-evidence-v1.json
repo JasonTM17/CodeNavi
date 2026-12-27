@@ -1,0 +1,1439 @@
+{
+  "boundaries": {
+    "githubActionsCi": "NOT_RUN_CI",
+    "humanStudy": "NOT_RUN_HUMAN_STUDY",
+    "imageComparisonSameDataStateFontViewport": "NOT_RUN_IMAGE_DIFF (0 committed baseline PNGs; real screen slices not migrated)",
+    "linuxExternalSandbox": "NOT_RUN_EXTERNAL_SANDBOX",
+    "productionCssGroupMigration": "NOT_RUN on production stylesheets (only harness CSS groups split and compared)",
+    "productionSliceMigration": "NOT_RUN (workspace-view.mjs, game, studio, catalog, contest production modules and CSS untouched)",
+    "screenReader": "NOT_RUN_SCREEN_READER",
+    "springLive": "NOT_RUN_SPRING_LIVE",
+    "talkbackPhysicalDevice": "NOT_RUN_PHYSICAL_DEVICE",
+    "workspaceViewWorkingTreeNote": "workspace-view.mjs has foreign uncommitted edits in the working tree; map/audits run on clean HEAD blobs."
+  },
+  "browser": {
+    "accountSwitch": {
+      "aAbortSignalAborted": true,
+      "aLateCommitted": false,
+      "aLateReason": "stale-epoch",
+      "accountIdNow": "account-B",
+      "bAsyncCommitted": true,
+      "bCommittedTotal": 1,
+      "bKeyHandlerInvocationOnce": true,
+      "bannerAfterLateA": "B-payload",
+      "bannerBeforeLateA": "B-payload",
+      "cdpDeltaWhileBMountedOverBaseline": {
+        "document": 0,
+        "mountRoot": 0,
+        "window": 1
+      },
+      "disposedCountOnSwitch": 3,
+      "epochAfterSwitch": 2,
+      "epochBefore": 1,
+      "fromAccount": "account-A",
+      "postDisposeCdpDeltaOverBaseline": {
+        "document": 0,
+        "mountRoot": 0,
+        "window": 0
+      },
+      "postDisposeResourcesTotal": 0,
+      "staleResultsIgnoredDelta": 1,
+      "stateLastPayload": "B-payload",
+      "switchErrors": 0,
+      "switchRemainingResourcesImmediatelyAfterSwitch": 0,
+      "toAccount": "account-B"
+    },
+    "cleanupOwnershipRows": 7,
+    "cssComparison": {
+      "allSpecificitiesEqual": true,
+      "computedStyleMismatches": 0,
+      "computedStyleProperties": [
+        "color",
+        "fontSize",
+        "display",
+        "padding"
+      ],
+      "computedStylesAfter": {
+        "probe-badge": {
+          "color": "rgb(180, 83, 9)",
+          "display": "block",
+          "fontSize": "14px",
+          "padding": "0px"
+        },
+        "probe-counter": {
+          "color": "rgb(15, 23, 42)",
+          "display": "block",
+          "fontSize": "13.3333px",
+          "padding": "4px 8px"
+        },
+        "probe-editor": {
+          "color": "rgb(15, 23, 42)",
+          "display": "block",
+          "fontSize": "12px",
+          "padding": "5px 7px"
+        },
+        "probe-panel": {
+          "color": "rgb(20, 83, 45)",
+          "display": "flex",
+          "fontSize": "14px",
+          "padding": "12px 16px"
+        },
+        "probe-secondary": {
+          "color": "rgb(88, 28, 135)",
+          "display": "block",
+          "fontSize": "13.3333px",
+          "padding": "4px 8px"
+        },
+        "probe-status": {
+          "color": "rgb(21, 128, 61)",
+          "display": "block",
+          "fontSize": "14px",
+          "padding": "0px"
+        }
+      },
+      "computedStylesBefore": {
+        "probe-badge": {
+          "color": "rgb(180, 83, 9)",
+          "display": "block",
+          "fontSize": "14px",
+          "padding": "0px"
+        },
+        "probe-counter": {
+          "color": "rgb(15, 23, 42)",
+          "display": "block",
+          "fontSize": "13.3333px",
+          "padding": "4px 8px"
+        },
+        "probe-editor": {
+          "color": "rgb(15, 23, 42)",
+          "display": "block",
+          "fontSize": "12px",
+          "padding": "5px 7px"
+        },
+        "probe-panel": {
+          "color": "rgb(20, 83, 45)",
+          "display": "flex",
+          "fontSize": "14px",
+          "padding": "12px 16px"
+        },
+        "probe-secondary": {
+          "color": "rgb(88, 28, 135)",
+          "display": "block",
+          "fontSize": "13.3333px",
+          "padding": "4px 8px"
+        },
+        "probe-status": {
+          "color": "rgb(21, 128, 61)",
+          "display": "block",
+          "fontSize": "14px",
+          "padding": "0px"
+        }
+      },
+      "computedStylesEqual": true,
+      "groupsOrder": [
+        "layout",
+        "controls",
+        "editor",
+        "feedback"
+      ],
+      "rows": [
+        {
+          "after": [
+            0,
+            1,
+            0
+          ],
+          "before": [
+            0,
+            1,
+            0
+          ],
+          "equal": true,
+          "group": "layout",
+          "selector": ".lc-panel"
+        },
+        {
+          "after": [
+            0,
+            2,
+            0
+          ],
+          "before": [
+            0,
+            2,
+            0
+          ],
+          "equal": true,
+          "group": "layout",
+          "selector": ".lc-panel .lc-status"
+        },
+        {
+          "after": [
+            0,
+            1,
+            0
+          ],
+          "before": [
+            0,
+            1,
+            0
+          ],
+          "equal": true,
+          "group": "layout",
+          "selector": ".lc-stage"
+        },
+        {
+          "after": [
+            0,
+            1,
+            0
+          ],
+          "before": [
+            0,
+            1,
+            0
+          ],
+          "equal": true,
+          "group": "controls",
+          "selector": ".lc-btn"
+        },
+        {
+          "after": [
+            0,
+            2,
+            0
+          ],
+          "before": [
+            0,
+            2,
+            0
+          ],
+          "equal": true,
+          "group": "controls",
+          "selector": ".lc-btn:hover"
+        },
+        {
+          "after": [
+            0,
+            2,
+            0
+          ],
+          "before": [
+            0,
+            2,
+            0
+          ],
+          "equal": true,
+          "group": "controls",
+          "selector": ".lc-btn:focus-visible"
+        },
+        {
+          "after": [
+            1,
+            3,
+            0
+          ],
+          "before": [
+            1,
+            3,
+            0
+          ],
+          "equal": true,
+          "group": "controls",
+          "selector": "#mount-root .lc-panel .lc-btn.lc-btn-secondary"
+        },
+        {
+          "after": [
+            0,
+            2,
+            0
+          ],
+          "before": [
+            0,
+            2,
+            0
+          ],
+          "equal": true,
+          "group": "controls",
+          "selector": ".lc-btn:disabled"
+        },
+        {
+          "after": [
+            0,
+            1,
+            0
+          ],
+          "before": [
+            0,
+            1,
+            0
+          ],
+          "equal": true,
+          "group": "editor",
+          "selector": ".lc-editor-input"
+        },
+        {
+          "after": [
+            0,
+            3,
+            0
+          ],
+          "before": [
+            0,
+            3,
+            0
+          ],
+          "equal": true,
+          "group": "editor",
+          "selector": ".lc-panel[data-variant=\"compact\"] .lc-editor-input"
+        },
+        {
+          "after": [
+            0,
+            1,
+            1
+          ],
+          "before": [
+            0,
+            1,
+            1
+          ],
+          "equal": true,
+          "group": "editor",
+          "selector": ".lc-badge::before"
+        },
+        {
+          "after": [
+            0,
+            2,
+            0
+          ],
+          "before": [
+            0,
+            2,
+            0
+          ],
+          "equal": true,
+          "group": "feedback",
+          "selector": ".lc-panel[data-state=\"ready\"]"
+        },
+        {
+          "after": [
+            0,
+            1,
+            0
+          ],
+          "before": [
+            0,
+            1,
+            0
+          ],
+          "equal": true,
+          "group": "feedback",
+          "selector": ":where(#mount-root) .lc-badge"
+        },
+        {
+          "after": [
+            0,
+            2,
+            0
+          ],
+          "before": [
+            0,
+            2,
+            0
+          ],
+          "equal": true,
+          "group": "feedback",
+          "selector": "[data-tone=\"ok\"].lc-status"
+        }
+      ],
+      "ruleCount": 14,
+      "scopeNote": "Harness CSS groups only; production CSS files in apps/web/src/styles are untouched.",
+      "selectorCount": 14,
+      "specificityMismatches": 0,
+      "specificityTuplesAfter": {
+        "#mount-root .lc-panel .lc-btn.lc-btn-secondary": [
+          1,
+          3,
+          0
+        ],
+        ".lc-badge::before": [
+          0,
+          1,
+          1
+        ],
+        ".lc-btn": [
+          0,
+          1,
+          0
+        ],
+        ".lc-btn:disabled": [
+          0,
+          2,
+          0
+        ],
+        ".lc-btn:focus-visible": [
+          0,
+          2,
+          0
+        ],
+        ".lc-btn:hover": [
+          0,
+          2,
+          0
+        ],
+        ".lc-editor-input": [
+          0,
+          1,
+          0
+        ],
+        ".lc-panel": [
+          0,
+          1,
+          0
+        ],
+        ".lc-panel .lc-status": [
+          0,
+          2,
+          0
+        ],
+        ".lc-panel[data-state=\"ready\"]": [
+          0,
+          2,
+          0
+        ],
+        ".lc-panel[data-variant=\"compact\"] .lc-editor-input": [
+          0,
+          3,
+          0
+        ],
+        ".lc-stage": [
+          0,
+          1,
+          0
+        ],
+        ":where(#mount-root) .lc-badge": [
+          0,
+          1,
+          0
+        ],
+        "[data-tone=\"ok\"].lc-status": [
+          0,
+          2,
+          0
+        ]
+      },
+      "specificityTuplesBefore": {
+        "#mount-root .lc-panel .lc-btn.lc-btn-secondary": [
+          1,
+          3,
+          0
+        ],
+        ".lc-badge::before": [
+          0,
+          1,
+          1
+        ],
+        ".lc-btn": [
+          0,
+          1,
+          0
+        ],
+        ".lc-btn:disabled": [
+          0,
+          2,
+          0
+        ],
+        ".lc-btn:focus-visible": [
+          0,
+          2,
+          0
+        ],
+        ".lc-btn:hover": [
+          0,
+          2,
+          0
+        ],
+        ".lc-editor-input": [
+          0,
+          1,
+          0
+        ],
+        ".lc-panel": [
+          0,
+          1,
+          0
+        ],
+        ".lc-panel .lc-status": [
+          0,
+          2,
+          0
+        ],
+        ".lc-panel[data-state=\"ready\"]": [
+          0,
+          2,
+          0
+        ],
+        ".lc-panel[data-variant=\"compact\"] .lc-editor-input": [
+          0,
+          3,
+          0
+        ],
+        ".lc-stage": [
+          0,
+          1,
+          0
+        ],
+        ":where(#mount-root) .lc-badge": [
+          0,
+          1,
+          0
+        ],
+        "[data-tone=\"ok\"].lc-status": [
+          0,
+          2,
+          0
+        ]
+      },
+      "verbatimRuleOrderAndBodyPreserved": true
+    },
+    "engine": "Chromium (Playwright)",
+    "instrumentation": [
+      "CDP DOMDebugger.getEventListeners on window, document and mount root element",
+      "addInitScript setTimeout/clearTimeout and setInterval/clearInterval active-handle Sets",
+      "addInitScript ResizeObserver/MutationObserver/PerformanceObserver live-instance Sets and disconnect tracking"
+    ],
+    "keyboardAndRun": {
+      "cdpDeltaWhileFinalMountOverBaseline": {
+        "document": 1,
+        "mountRoot": 1,
+        "window": 1
+      },
+      "counterDomTextAfterSixPresses": "6",
+      "editorInputEventsAfterFillPositive": true,
+      "perPressCumulativeKeyCalls": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "perPressKeyHandlerDeltas": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "postDisposeCdpDeltaOverBaseline": {
+        "document": 0,
+        "mountRoot": 0,
+        "window": 0
+      },
+      "postDisposeResourcesTotal": 0,
+      "priorMountDisposeCycles": 10,
+      "realKeyPresses": 6,
+      "runButtonClicks": 1,
+      "runHandlerInvocations": 1,
+      "simulatedRunRequestsDelta": 1
+    },
+    "listeningSocketsCreated": 0,
+    "navigationCycles": {
+      "activeResourceCountsAfterFinalDispose": 0,
+      "allDisposeIdempotentClean": true,
+      "allMountCountsMatchExpected": true,
+      "baselineCdpListeners": {
+        "document": 0,
+        "mountRoot": 0,
+        "window": 0
+      },
+      "cdpAfterDisposeSamples": [
+        {
+          "counts": {
+            "document": 0,
+            "mountRoot": 0,
+            "window": 0
+          },
+          "cycle": 1,
+          "screen": "workspace"
+        },
+        {
+          "counts": {
+            "document": 0,
+            "mountRoot": 0,
+            "window": 0
+          },
+          "cycle": 25,
+          "screen": "contest"
+        },
+        {
+          "counts": {
+            "document": 0,
+            "mountRoot": 0,
+            "window": 0
+          },
+          "cycle": 50,
+          "screen": "contest"
+        }
+      ],
+      "cdpWhileMountedSamples": [
+        {
+          "counts": {
+            "document": 1,
+            "mountRoot": 1,
+            "window": 1
+          },
+          "cycle": 1,
+          "screen": "workspace"
+        },
+        {
+          "counts": {
+            "document": 1,
+            "mountRoot": 1,
+            "window": 1
+          },
+          "cycle": 25,
+          "screen": "contest"
+        },
+        {
+          "counts": {
+            "document": 1,
+            "mountRoot": 1,
+            "window": 1
+          },
+          "cycle": 50,
+          "screen": "contest"
+        }
+      ],
+      "cycles": 50,
+      "cyclesPerScreen": {
+        "catalog": 10,
+        "contest": 10,
+        "game": 10,
+        "studio": 10,
+        "workspace": 10
+      },
+      "expectedActiveCountsPerMount": {
+        "editor": 1,
+        "listener": 4,
+        "observer": 2,
+        "polling": 1,
+        "route": 1,
+        "timer": 1,
+        "widget": 1
+      },
+      "finalCdpAfterExtra2_5sWait": {
+        "document": 0,
+        "mountRoot": 0,
+        "window": 0
+      },
+      "firstActiveCountsPerMount": {
+        "byKind": {
+          "editor": 1,
+          "listener": 4,
+          "observer": 2,
+          "polling": 1,
+          "route": 1,
+          "timer": 1,
+          "widget": 1
+        },
+        "total": 11
+      },
+      "maxPostDisposeDeltaOverBaseline": {
+        "document": 0,
+        "mountRoot": 0,
+        "window": 0
+      },
+      "maxPostDisposeListenerDeltaAbsolute": 0,
+      "maxWhileMountedDeltaOverBaseline": {
+        "document": 1,
+        "mountRoot": 1,
+        "window": 1
+      },
+      "minPostDisposeDeltaOverBaseline": {
+        "document": 0,
+        "mountRoot": 0,
+        "window": 0
+      },
+      "minWhileMountedDeltaOverBaseline": {
+        "document": 1,
+        "mountRoot": 1,
+        "window": 1
+      },
+      "netListenerGrowthAfter50Navigations": {
+        "document": 0,
+        "mountRoot": 0,
+        "window": 0
+      },
+      "screens": [
+        "workspace",
+        "game",
+        "studio",
+        "catalog",
+        "contest"
+      ],
+      "timersAndObserversAfterFinalDispose": {
+        "activeIntervals": 0,
+        "activeTimeouts": 0,
+        "liveMutationObserversDelta": 0,
+        "livePerformanceObserversDelta": 0,
+        "liveResizeObserversDelta": 0,
+        "mutationObserversCreatedIn50Mounts": 50,
+        "resizeObserversCreatedIn50Mounts": 50
+      }
+    },
+    "networkIsolation": {
+      "blockedExternalRequests": 0
+    },
+    "pollingVerification": {
+      "activeIntervalsAfterDispose": 0,
+      "activeIntervalsWhilePolling": 1,
+      "flatObservationWindowMsAfterDrain": 250,
+      "intervalMsWhileMounted": 40,
+      "pollAppliedDeltaInPostDisposeFlatWindow": 0,
+      "pollDeltaAfterWaitingOver2xIntervalAfter50thDispose": 0,
+      "pollDeltaInPostDisposeFlatWindow": 0,
+      "pollRequestsStartedDuringNavigationCyclesPositive": true,
+      "pollRequestsWhileMountedPositive": true,
+      "postDisposeFlatObservationWindowMsOver2xInterval": 2200,
+      "settleDrainMsAfterDispose": 100
+    },
+    "version": "159.0.8154.113",
+    "virtualOrigin": "http://lifecycle33.test"
+  },
+  "checksPassed": true,
+  "cleanupOwnership": [
+    {
+      "accountChangeAction": "switchAccount(next) → _cleanupResources chạy route disposer và render lại khung mới cho tài khoản mới",
+      "cleanupOwner": "ScreenLifecycleController (route resource đăng ký đầu tiên khi mount, hủy cuối cùng theo LIFO)",
+      "examples": "Mount root DOM, route-scoped cleanup, tham số route của màn hiện tại",
+      "kind": "route",
+      "routeLeaveAction": "dispose(\"route-leave\") → route disposer dọn sạch children của mount root"
+    },
+    {
+      "accountChangeAction": "switchAccount() → gỡ toàn bộ listener của account A trước khi attach listener của account B",
+      "cleanupOwner": "ScreenLifecycleController (chỉ nhận đăng ký qua attachListeners/api.on ở pha active)",
+      "examples": "window keydown, document visibilitychange, mountRoot focusin, click trên nút Run",
+      "kind": "listener",
+      "routeLeaveAction": "dispose() → gọi removeEventListener với đúng (type, handler, options) cho từng entry"
+    },
+    {
+      "accountChangeAction": "switchAccount() → clearTimeout mọi timer của account A, timer mới chỉ tạo sau khi render account B",
+      "cleanupOwner": "ScreenLifecycleController (api.timer / setTimer)",
+      "examples": "setTimeout autosave/tick một lần (60s trong harness)",
+      "kind": "timer",
+      "routeLeaveAction": "dispose() → clearTimeout từng handle; timer tự gỡ khỏi registry nếu đã chạy"
+    },
+    {
+      "accountChangeAction": "switchAccount() → clearInterval + abort interval account A và bump epoch chống kết quả poll cũ",
+      "cleanupOwner": "ScreenLifecycleController (api.polling / startPolling)",
+      "examples": "setInterval poll + fetch AbortController (1000ms trong navigation test)",
+      "kind": "polling",
+      "routeLeaveAction": "dispose() → clearInterval + AbortController.abort() + chặn tick theo epoch; poll request delta sau dispose = 0"
+    },
+    {
+      "accountChangeAction": "switchAccount() → gọi editor.dispose() của A trước khi tạo editor mới cho B, không flush nháp A sang B",
+      "cleanupOwner": "ScreenLifecycleController giữ handle editor; handle editor tự dọn listener nội bộ trong dispose()",
+      "examples": "textarea DraftEditor handle (gỡ input listener, release editor state)",
+      "kind": "editor",
+      "routeLeaveAction": "dispose() → gọi editor.dispose() đúng 1 lần (idempotent registry)"
+    },
+    {
+      "accountChangeAction": "switchAccount() → gọi widget.dispose() của A rồi mới dựng widget cho account B",
+      "cleanupOwner": "ScreenLifecycleController giữ widget handle; widget tự hủy phần tử/listener của nó",
+      "examples": "CounterWidget handle (gỡ click listener nội bộ trên nút)",
+      "kind": "widget",
+      "routeLeaveAction": "dispose() → gọi widget.dispose() đúng 1 lần"
+    },
+    {
+      "accountChangeAction": "switchAccount() → observer.disconnect() toàn bộ observer của A trước khi quan sát DOM của B",
+      "cleanupOwner": "ScreenLifecycleController (createObserver / api.observer đăng ký .disconnect())",
+      "examples": "ResizeObserver trên panel, MutationObserver trên status banner",
+      "kind": "observer",
+      "routeLeaveAction": "dispose() → observer.disconnect() trước khi DOM root bị dọn nhờ thứ tự LIFO"
+    }
+  ],
+  "componentManifest": [
+    {
+      "name": "LifecycleScreenController",
+      "states": [
+        "unmounted",
+        "mounted",
+        "rendered",
+        "disposed",
+        "accountSwitched"
+      ],
+      "test": "tests/infra/design-handoff-33.test.mjs",
+      "token": "screen-lifecycle state token `data-screen`, `data-account-id`, phases unmounted/mounted/rendered/disposed",
+      "usage": "Tạo `new ScreenLifecycleController({ screenName, accountId, root })`, gọi tuần tự `mount()`, `render(fn)`, `attachListeners(fn)`; khi rồi màn gọi `dispose()`, khi đổi tài khoản gọi `switchAccount(nextAccountId)`."
+    },
+    {
+      "name": "LifecyclePanel",
+      "states": [
+        "default",
+        "ready (`data-state=\"ready\"`)",
+        "compact (`data-variant=\"compact\"`)"
+      ],
+      "test": "tests/infra/design-handoff-33.test.mjs",
+      "token": "`lc-panel` / `--cn-space-*` / `data-variant` / `data-state`",
+      "usage": "Render section `.lc-panel` trong `render()`, quan sát kích thước qua `api.observer(\"ResizeObserver\", cb)`; observer tự `.disconnect()` khi dispose."
+    },
+    {
+      "name": "CounterWidget",
+      "states": [
+        "idle (count = 0)",
+        "active (count > 0)",
+        "hover/focus CSS states"
+      ],
+      "test": "tests/infra/design-handoff-33.test.mjs",
+      "token": "`lc-btn` / `data-role=\"counter\"`",
+      "usage": "Nút đếm đăng ký handle qua `api.widget({ element, dispose })` và listener click qua disposer của widget; `dispose()` gỡ listener đúng một lần."
+    },
+    {
+      "name": "WindowShortcutKeydown",
+      "states": [
+        "attached (mounted/rendered)",
+        "removed (disposed hoặc sau switchAccount)"
+      ],
+      "test": "tests/infra/design-handoff-33.test.mjs",
+      "token": "`keydown` key `\"k\"` trên `window`",
+      "usage": "Chỉ gắn `api.on(window, \"keydown\", handler)` bên trong `attachListeners(fn)`; controller tự `removeEventListener` khi dọn tài nguyên."
+    },
+    {
+      "name": "DraftEditor",
+      "states": [
+        "editing (input event)",
+        "disposed (listener gỡ bỏ)"
+      ],
+      "test": "tests/infra/design-handoff-33.test.mjs",
+      "token": "`lc-editor-input` / `data-role=\"editor\"`",
+      "usage": "Gắn `<textarea class=\"lc-editor-input\">` trong `render()` và bọc handle có `dispose()` bằng `api.editor(...)` để gỡ `input` listener khi dọn."
+    },
+    {
+      "name": "PollLoop",
+      "states": [
+        "polling (mounted/rendered)",
+        "aborted/cleared (dispose hoặc switchAccount)"
+      ],
+      "test": "tests/infra/design-handoff-33.test.mjs",
+      "token": "`polling` resource + `AbortSignal` + interval handle",
+      "usage": "Gọi `api.polling({ intervalMs, immediate, task })` với `task(signal)` truyền `signal` vào `fetch`; `dispose()` tự `clearInterval` và `abort()`."
+    },
+    {
+      "name": "AutoSaveTimer",
+      "states": [
+        "scheduled",
+        "fired-once",
+        "cleared-on-dispose"
+      ],
+      "test": "tests/infra/design-handoff-33.test.mjs",
+      "token": "`timer` resource (setTimeout id)",
+      "usage": "Đăng ký `api.timer(cb, delayMs)` thay vì `setTimeout` trần; timer tự gỡ khỏi registry sau khi chạy hoặc bị `clearTimeout` khi dispose."
+    },
+    {
+      "name": "RunSubmitButton",
+      "states": [
+        "ready",
+        "requested (đúng 1 request mỗi click)",
+        "disposed"
+      ],
+      "test": "tests/infra/design-handoff-33.test.mjs",
+      "token": "`lc-btn lc-btn-secondary` / `data-role=\"run\"`",
+      "usage": "Gắn click listener qua `api.on(runButton, \"click\", handler)` sau nhiều lần mount/dispose vẫn chỉ 1 handler sống nên 1 click phát đúng 1 request."
+    }
+  ],
+  "componentManifestCheck": {
+    "componentCount": 8,
+    "invalidComponents": [],
+    "valid": true
+  },
+  "cssComparison": {
+    "allSpecificitiesEqual": true,
+    "computedStyleMismatches": 0,
+    "computedStyleProperties": [
+      "color",
+      "fontSize",
+      "display",
+      "padding"
+    ],
+    "computedStylesAfter": {
+      "probe-badge": {
+        "color": "rgb(180, 83, 9)",
+        "display": "block",
+        "fontSize": "14px",
+        "padding": "0px"
+      },
+      "probe-counter": {
+        "color": "rgb(15, 23, 42)",
+        "display": "block",
+        "fontSize": "13.3333px",
+        "padding": "4px 8px"
+      },
+      "probe-editor": {
+        "color": "rgb(15, 23, 42)",
+        "display": "block",
+        "fontSize": "12px",
+        "padding": "5px 7px"
+      },
+      "probe-panel": {
+        "color": "rgb(20, 83, 45)",
+        "display": "flex",
+        "fontSize": "14px",
+        "padding": "12px 16px"
+      },
+      "probe-secondary": {
+        "color": "rgb(88, 28, 135)",
+        "display": "block",
+        "fontSize": "13.3333px",
+        "padding": "4px 8px"
+      },
+      "probe-status": {
+        "color": "rgb(21, 128, 61)",
+        "display": "block",
+        "fontSize": "14px",
+        "padding": "0px"
+      }
+    },
+    "computedStylesBefore": {
+      "probe-badge": {
+        "color": "rgb(180, 83, 9)",
+        "display": "block",
+        "fontSize": "14px",
+        "padding": "0px"
+      },
+      "probe-counter": {
+        "color": "rgb(15, 23, 42)",
+        "display": "block",
+        "fontSize": "13.3333px",
+        "padding": "4px 8px"
+      },
+      "probe-editor": {
+        "color": "rgb(15, 23, 42)",
+        "display": "block",
+        "fontSize": "12px",
+        "padding": "5px 7px"
+      },
+      "probe-panel": {
+        "color": "rgb(20, 83, 45)",
+        "display": "flex",
+        "fontSize": "14px",
+        "padding": "12px 16px"
+      },
+      "probe-secondary": {
+        "color": "rgb(88, 28, 135)",
+        "display": "block",
+        "fontSize": "13.3333px",
+        "padding": "4px 8px"
+      },
+      "probe-status": {
+        "color": "rgb(21, 128, 61)",
+        "display": "block",
+        "fontSize": "14px",
+        "padding": "0px"
+      }
+    },
+    "computedStylesEqual": true,
+    "groupsOrder": [
+      "layout",
+      "controls",
+      "editor",
+      "feedback"
+    ],
+    "rows": [
+      {
+        "after": [
+          0,
+          1,
+          0
+        ],
+        "before": [
+          0,
+          1,
+          0
+        ],
+        "equal": true,
+        "group": "layout",
+        "selector": ".lc-panel"
+      },
+      {
+        "after": [
+          0,
+          2,
+          0
+        ],
+        "before": [
+          0,
+          2,
+          0
+        ],
+        "equal": true,
+        "group": "layout",
+        "selector": ".lc-panel .lc-status"
+      },
+      {
+        "after": [
+          0,
+          1,
+          0
+        ],
+        "before": [
+          0,
+          1,
+          0
+        ],
+        "equal": true,
+        "group": "layout",
+        "selector": ".lc-stage"
+      },
+      {
+        "after": [
+          0,
+          1,
+          0
+        ],
+        "before": [
+          0,
+          1,
+          0
+        ],
+        "equal": true,
+        "group": "controls",
+        "selector": ".lc-btn"
+      },
+      {
+        "after": [
+          0,
+          2,
+          0
+        ],
+        "before": [
+          0,
+          2,
+          0
+        ],
+        "equal": true,
+        "group": "controls",
+        "selector": ".lc-btn:hover"
+      },
+      {
+        "after": [
+          0,
+          2,
+          0
+        ],
+        "before": [
+          0,
+          2,
+          0
+        ],
+        "equal": true,
+        "group": "controls",
+        "selector": ".lc-btn:focus-visible"
+      },
+      {
+        "after": [
+          1,
+          3,
+          0
+        ],
+        "before": [
+          1,
+          3,
+          0
+        ],
+        "equal": true,
+        "group": "controls",
+        "selector": "#mount-root .lc-panel .lc-btn.lc-btn-secondary"
+      },
+      {
+        "after": [
+          0,
+          2,
+          0
+        ],
+        "before": [
+          0,
+          2,
+          0
+        ],
+        "equal": true,
+        "group": "controls",
+        "selector": ".lc-btn:disabled"
+      },
+      {
+        "after": [
+          0,
+          1,
+          0
+        ],
+        "before": [
+          0,
+          1,
+          0
+        ],
+        "equal": true,
+        "group": "editor",
+        "selector": ".lc-editor-input"
+      },
+      {
+        "after": [
+          0,
+          3,
+          0
+        ],
+        "before": [
+          0,
+          3,
+          0
+        ],
+        "equal": true,
+        "group": "editor",
+        "selector": ".lc-panel[data-variant=\"compact\"] .lc-editor-input"
+      },
+      {
+        "after": [
+          0,
+          1,
+          1
+        ],
+        "before": [
+          0,
+          1,
+          1
+        ],
+        "equal": true,
+        "group": "editor",
+        "selector": ".lc-badge::before"
+      },
+      {
+        "after": [
+          0,
+          2,
+          0
+        ],
+        "before": [
+          0,
+          2,
+          0
+        ],
+        "equal": true,
+        "group": "feedback",
+        "selector": ".lc-panel[data-state=\"ready\"]"
+      },
+      {
+        "after": [
+          0,
+          1,
+          0
+        ],
+        "before": [
+          0,
+          1,
+          0
+        ],
+        "equal": true,
+        "group": "feedback",
+        "selector": ":where(#mount-root) .lc-badge"
+      },
+      {
+        "after": [
+          0,
+          2,
+          0
+        ],
+        "before": [
+          0,
+          2,
+          0
+        ],
+        "equal": true,
+        "group": "feedback",
+        "selector": "[data-tone=\"ok\"].lc-status"
+      }
+    ],
+    "ruleCount": 14,
+    "scopeNote": "Harness CSS groups only; production CSS files in apps/web/src/styles are untouched.",
+    "selectorCount": 14,
+    "specificityMismatches": 0,
+    "specificityTuplesAfter": {
+      "#mount-root .lc-panel .lc-btn.lc-btn-secondary": [
+        1,
+        3,
+        0
+      ],
+      ".lc-badge::before": [
+        0,
+        1,
+        1
+      ],
+      ".lc-btn": [
+        0,
+        1,
+        0
+      ],
+      ".lc-btn:disabled": [
+        0,
+        2,
+        0
+      ],
+      ".lc-btn:focus-visible": [
+        0,
+        2,
+        0
+      ],
+      ".lc-btn:hover": [
+        0,
+        2,
+        0
+      ],
+      ".lc-editor-input": [
+        0,
+        1,
+        0
+      ],
+      ".lc-panel": [
+        0,
+        1,
+        0
+      ],
+      ".lc-panel .lc-status": [
+        0,
+        2,
+        0
+      ],
+      ".lc-panel[data-state=\"ready\"]": [
+        0,
+        2,
+        0
+      ],
+      ".lc-panel[data-variant=\"compact\"] .lc-editor-input": [
+        0,
+        3,
+        0
+      ],
+      ".lc-stage": [
+        0,
+        1,
+        0
+      ],
+      ":where(#mount-root) .lc-badge": [
+        0,
+        1,
+        0
+      ],
+      "[data-tone=\"ok\"].lc-status": [
+        0,
+        2,
+        0
+      ]
+    },
+    "specificityTuplesBefore": {
+      "#mount-root .lc-panel .lc-btn.lc-btn-secondary": [
+        1,
+        3,
+        0
+      ],
+      ".lc-badge::before": [
+        0,
+        1,
+        1
+      ],
+      ".lc-btn": [
+        0,
+        1,
+        0
+      ],
+      ".lc-btn:disabled": [
+        0,
+        2,
+        0
+      ],
+      ".lc-btn:focus-visible": [
+        0,
+        2,
+        0
+      ],
+      ".lc-btn:hover": [
+        0,
+        2,
+        0
+      ],
+      ".lc-editor-input": [
+        0,
+        1,
+        0
+      ],
+      ".lc-panel": [
+        0,
+        1,
+        0
+      ],
+      ".lc-panel .lc-status": [
+        0,
+        2,
+        0
+      ],
+      ".lc-panel[data-state=\"ready\"]": [
+        0,
+        2,
+        0
+      ],
+      ".lc-panel[data-variant=\"compact\"] .lc-editor-input": [
+        0,
+        3,
+        0
+      ],
+      ".lc-stage": [
+        0,
+        1,
+        0
+      ],
+      ":where(#mount-root) .lc-badge": [
+        0,
+        1,
+        0
+      ],
+      "[data-tone=\"ok\"].lc-status": [
+        0,
+        2,
+        0
+      ]
+    },
+    "verbatimRuleOrderAndBodyPreserved": true
+  },
+  "cssSpecificityStaticModel": {
+    "allSpecificitiesEqual": true,
+    "groupsOrder": [
+      "layout",
+      "controls",
+      "editor",
+      "feedback"
+    ],
+    "ruleCount": 14,
+    "selectorCount": 14,
+    "specificityMismatches": 0,
+    "verbatimRuleOrderAndBodyPreserved": true
+  },
+  "fileMapReference": {
+    "groups": [
+      {
+        "fileCount": 8,
+        "id": "u16-a-router-lifecycle",
+        "internalDependencyCount": 26,
+        "publicApiCount": 51,
+        "regressionTestCount": 30,
+        "rollbackStepCount": 3,
+        "wave": "U16.A"
+      },
+      {
+        "fileCount": 8,
+        "id": "u16-b-workspace-game",
+        "internalDependencyCount": 24,
+        "publicApiCount": 29,
+        "regressionTestCount": 22,
+        "rollbackStepCount": 4,
+        "wave": "U16.B"
+      },
+      {
+        "fileCount": 8,
+        "id": "u16-c-studio-shared",
+        "internalDependencyCount": 23,
+        "publicApiCount": 18,
+        "regressionTestCount": 13,
+        "rollbackStepCount": 3,
+        "wave": "U16.C"
+      },
+      {
+        "fileCount": 6,
+        "id": "u16-d-catalog-authoring-contest",
+        "internalDependencyCount": 18,
+        "publicApiCount": 7,
+        "regressionTestCount": 12,
+        "rollbackStepCount": 3,
+        "wave": "U16.D"
+      },
+      {
+        "fileCount": 9,
+        "id": "u16-e-css-build",
+        "internalDependencyCount": 24,
+        "publicApiCount": 0,
+        "regressionTestCount": 10,
+        "rollbackStepCount": 3,
+        "wave": "U16.E"
+      },
+      {
+        "fileCount": 9,
+        "id": "u17-a-value-display",
+        "internalDependencyCount": 21,
+        "publicApiCount": 124,
+        "regressionTestCount": 26,
+        "rollbackStepCount": 2,
+        "wave": "U17.A"
+      },
+      {
+        "fileCount": 7,
+        "id": "u17-b-shared-algorithms",
+        "internalDependencyCount": 17,
+        "publicApiCount": 51,
+        "regressionTestCount": 18,
+        "rollbackStepCount": 3,
+        "wave": "U17.B"
+      }
+    ],
+    "path": "infra/release/u16-u17-file-map-v1.json",
+    "schemaVersion": 1,
+    "summary": {
+      "allMappedFilesExist": true,
+      "allRegressionTestsExist": true,
+      "cssFileCount": 9,
+      "filesWithEmptyExportsAndSelectors": [
+        "apps/web/src/main.mjs",
+        "apps/web/src/styles/contests.css",
+        "apps/web/src/styles/layout.css",
+        "apps/web/src/styles/studios.css",
+        "apps/web/src/styles/tokens.css"
+      ],
+      "groupCount": 7,
+      "proposedModuleCount": 6,
+      "totalGroupFileAssignments": 55,
+      "uniqueTrackedFileCount": 49
+    }
+  },
+  "lifecycleModel": {
+    "activePhasesForAttachListeners": [
+      "mounted",
+      "rendered"
+    ],
+    "cleanupOwnerSummary": "Chủ dọn tài nguyên duy nhất là ScreenLifecycleController của màn: dispose() khi rồi route, switchAccount() (cùng _cleanupResources + accountSwitched hook) khi đổi tài khoản.",
+    "phases": [
+      "unmounted",
+      "mounted",
+      "rendered",
+      "disposed"
+    ],
+    "resourceKinds": [
+      "route",
+      "listener",
+      "timer",
+      "polling",
+      "editor",
+      "widget",
+      "observer"
+    ],
+    "separationRules": [
+      "mount: unmounted -> mounted; tạo AbortController phiên mới và đăng ký route cleanup (LIFO hủy cuối).",
+      "render: mounted/rendered -> rendered; gọi viewBuilder dựng DOM, dọn renderCleanup trước nếu render lại.",
+      "attachListeners: chỉ chạy trong pha mounted/rendered; pha unmounted hoặc disposed ném LifecyclePhaseError.",
+      "dispose: mounted/rendered/unmounted -> disposed (idempotent), abort signal, chạy cleanup LIFO 1 lần cho mỗi tài nguyên.",
+      "switchAccount: dọn cùng engine _cleanupResources, chạy accountSwitched hooks, bump epoch và tạo AbortController mới cho tài khoản mới.",
+      "runAsync: so khớp epoch + accountId + AbortSignal trước khi commit kết quả; bỏ phản hồi muộn của tài khoản cũ."
+    ]
+  },
+  "modulePath": "apps/web/src/domain/screen-lifecycle.mjs",
+  "phase": 33,
+  "schemaVersion": 1,
+  "title": "Phase 33 design handoff — lifecycle ownership, listener leak, CSS specificity and U16–U17 map"
+}
