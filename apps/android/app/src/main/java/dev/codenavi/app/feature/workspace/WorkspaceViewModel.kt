@@ -34,6 +34,9 @@ data class WorkspaceUiState(
 
 sealed interface WorkspaceUiEffect {
     data class NavigateToProblem(val problemId: Int) : WorkspaceUiEffect
+
+    /** One-shot navigation to submission history after a successful submit action. */
+    data class NavigateToHistory(val problemId: Int) : WorkspaceUiEffect
     data class ShowMessage(val messageKey: String) : WorkspaceUiEffect
 }
 
@@ -193,11 +196,11 @@ class WorkspaceViewModel(
 
     fun onSubmitSucceededNavigateToHistory() {
         // Emitted ONLY in response to a one-shot user action, never in init or state collection.
-        _effects.trySend(WorkspaceUiEffect.ShowMessage("draft.saved.local"))
-        _effects.trySend(WorkspaceUiEffect.NavigateToProblem(problemId + 1))
+        _effects.trySend(WorkspaceUiEffect.NavigateToHistory(problemId))
     }
 
     companion object {
+        const val HISTORY_ROUTE = "history"
         const val KEY_ACCOUNT_ID = "draft.accountId"
         const val KEY_PROBLEM_ID = "draft.problemId"
         const val KEY_REVISION_ID = "draft.revisionId"

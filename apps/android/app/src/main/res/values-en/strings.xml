@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CodeNavi</string>
+    <string name="catalog_title">CodeNavi Problem Catalog</string>
+    <string name="catalog_clear_filters">Clear filters</string>
+    <string name="catalog_loading">Loading problem catalog…</string>
+    <string name="catalog_empty">No problems in the catalog yet.</string>
+    <string name="catalog_filter_narrow">Filters are too narrow. Clear some filters to see more problems.</string>
+    <string name="catalog_stale_banner">Showing saved data (latest updates unavailable).</string>
+    <string name="catalog_retry">Retry</string>
+    <string name="problem_card_a11y">%1$s, difficulty %2$s, progress %3$s</string>
+</resources>

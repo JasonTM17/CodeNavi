@@ -16,6 +16,8 @@ import dev.codenavi.app.core.testing.FakeApiClient
 import java.util.Collections
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -35,6 +37,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
 class DraftRecoveryAndRotationTest {
@@ -113,7 +116,10 @@ class DraftRecoveryAndRotationTest {
 
         // One-shot navigation action (only fired by user action, never by state collection).
         vm1.onSubmitSucceededNavigateToHistory()
-        assertEquals(1, effects1.count { it is WorkspaceUiEffect.NavigateToProblem })
+        val historyNavs = effects1.filterIsInstance<WorkspaceUiEffect.NavigateToHistory>()
+        assertEquals("Submit success navigates to history, not problemId+1", 1, historyNavs.size)
+        assertEquals(101, historyNavs.single().problemId)
+        assertEquals(0, effects1.count { it is WorkspaceUiEffect.NavigateToProblem })
 
         // --- 2. Rotate 1: recreate ViewModel via ViewModelFactory with SAME SavedStateHandle ---
         val vm2 = createVm(sharedHandle)
@@ -125,6 +131,7 @@ class DraftRecoveryAndRotationTest {
         assertEquals(source1, rotated1.text)
         assertEquals("Cursor preserved across rotation 1", cursorP1, rotated1.cursorPosition)
         assertEquals(0, effects2.count { it is WorkspaceUiEffect.NavigateToProblem })
+        assertEquals("History navigation must not replay on rotation", 0, effects2.count { it is WorkspaceUiEffect.NavigateToHistory })
 
         // Edit again in rotated ViewModel (new cursor position P2).
         val source2 = source1 + "// dong them sau xoay man hinh\n"
@@ -144,6 +151,7 @@ class DraftRecoveryAndRotationTest {
         assertEquals("Cursor preserved across rotation 2", cursorP2, rotated2.cursorPosition)
         assertEquals(0, effects2.count { it is WorkspaceUiEffect.NavigateToProblem })
         assertEquals(0, effects3.count { it is WorkspaceUiEffect.NavigateToProblem })
+        assertEquals(0, effects3.count { it is WorkspaceUiEffect.NavigateToHistory })
 
         // --- 4. Process death: brand-new VM, brand-new store (empty memory mirror), fresh handle with ONLY keys ---
         draftStore.clearAllMemory()
@@ -235,6 +243,35 @@ class DraftRecoveryAndRotationTest {
 
         val vmB = createVm(SavedStateHandle(), WorkspaceDraftStore(db))
         assertEquals("", awaitLoaded(vmB).text)
+    }
+
+    @Test
+    fun onSubmitSucceededNavigatesToHistoryForSameProblemWithoutProblemPlusOne() = runBlocking {
+        sessionManager.login("account-A", tokens = TokenBundle("tok-A", "rt-A"))
+        val vm = createVm(SavedStateHandle())
+        awaitLoaded(vm)
+
+        val collected = Collections.synchronizedList(mutableListOf<WorkspaceUiEffect>())
+        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined + kotlinx.coroutines.SupervisorJob())
+        val job = scope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { vm.effects.collect { collected.add(it) } }
+
+        vm.onSubmitSucceededNavigateToHistory()
+
+        assertEquals(1, collected.size)
+        assertEquals(WorkspaceUiEffect.NavigateToHistory(problemId = 101), collected.single())
+        assertTrue(collected.none { it is WorkspaceUiEffect.NavigateToProblem })
+
+        // A brand-new collector on a recreated VM sees zero replayed navigation effects.
+        val vm2 = createVm(SavedStateHandle())
+        awaitLoaded(vm2)
+        val collected2 = Collections.synchronizedList(mutableListOf<WorkspaceUiEffect>())
+        val job2 = scope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { vm2.effects.collect { collected2.add(it) } }
+        kotlinx.coroutines.delay(10)
+        assertTrue(collected2.isEmpty())
+
+        job.cancel()
+        job2.cancel()
+        scope.cancel()
     }
 
     private object CoroutineScopeHolder {

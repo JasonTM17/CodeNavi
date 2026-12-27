@@ -163,15 +163,35 @@ class CatalogDtoCompatibilityTest {
 
     @Test
     fun sessionUserRequiredNullableNullVersusAbsent() {
-        val guest = WireCodec.decodeSession("""{"user":null}""")
+        // Locked SessionPayload requires domainId, csrfToken, user, permissions; user.id is JSON integer >= 1.
+        val guest = WireCodec.decodeSession(
+            """{"domainId":"default","csrfToken":"csrf-token-123","permissions":{"author":false,"publish":false,"rejudge":false},"user":null}""",
+        )
         assertNull(guest.user)
+        assertEquals("default", guest.domainId)
 
-        val signedIn = WireCodec.decodeSession("""{"user":{"id":"u-1","name":"An"},"role":"student"}""")
-        assertEquals("u-1", signedIn.user?.id)
+        val signedIn = WireCodec.decodeSession(
+            """{"domainId":"school","csrfToken":"csrf-token-456","permissions":{"author":true,"publish":false,"rejudge":false},"user":{"id":7,"name":"An"},"role":"student","extra":"ok"}""",
+        )
+        assertEquals(7, signedIn.user?.id)
         assertEquals("An", signedIn.user?.name)
+        assertEquals("school", signedIn.domainId)
+        assertEquals("student", signedIn.role)
 
         expectReject("user", "MISSING_REQUIRED_FIELD") {
-            WireCodec.decodeSession("""{"csrfToken":"abc"}""")
+            WireCodec.decodeSession(
+                """{"domainId":"default","csrfToken":"csrf-token-123","permissions":{"author":false,"publish":false,"rejudge":false}}""",
+            )
+        }
+        expectReject("csrfToken", "MISSING_REQUIRED_FIELD") {
+            WireCodec.decodeSession(
+                """{"domainId":"default","user":null,"permissions":{"author":false,"publish":false,"rejudge":false}}""",
+            )
+        }
+        expectReject("id", "INVALID_FIELD_TYPE") {
+            WireCodec.decodeSession(
+                """{"domainId":"default","csrfToken":"csrf-token-123","permissions":{"author":false,"publish":false,"rejudge":false},"user":{"id":"u-1","name":"An"}}""",
+            )
         }
     }
 
@@ -199,6 +219,12 @@ class CatalogDtoCompatibilityTest {
         expectReject("runtimeId", "UNKNOWN_ENUM_VALUE") {
             WireCodec.decodeRuntimeIdFailClosed("rust-unapproved")
         }
+        expectReject("runtimeId", "UNKNOWN_ENUM_VALUE") {
+            WireCodec.decodeRuntimeIdFailClosed("c")
+        }
+        expectReject("runtimeId", "UNKNOWN_ENUM_VALUE") {
+            WireCodec.decodeRuntimeIdFailClosed("rust")
+        }
         assertEquals("cpp", WireCodec.decodeRuntimeIdFailClosed("cpp"))
 
         val root = json.parseToJsonElement(fixtureFile("wire-codecs.json").readText()) as JsonObject
@@ -211,10 +237,23 @@ class CatalogDtoCompatibilityTest {
                 val env = WireCodec.decodeErrorEnvelope(body)
                 assertEquals((expected["code"] as JsonPrimitive).content, env.code)
             } else {
-                expectReject("error", (expected["errorCode"] as JsonPrimitive).content) {
+                // Phase 09 ErrorEnvelope OpenAPI schema maps legacy INVALID_ERROR_ENVELOPE pattern
+                // failures to INVALID_FIELD_TYPE at the exact property (code/requestId).
+                val expectedErrorCode = (expected["errorCode"] as JsonPrimitive).content
+                val schemaCode = if (expectedErrorCode == "INVALID_ERROR_ENVELOPE") "INVALID_FIELD_TYPE" else expectedErrorCode
+                expectRejectAny(expectedErrorCode, schemaCode) {
                     WireCodec.decodeErrorEnvelope(body)
                 }
             }
+        }
+    }
+
+    private fun expectRejectAny(legacyCode: String, expectedSchemaCode: String, block: () -> Unit) {
+        try {
+            block()
+            fail("Expected $expectedSchemaCode ($legacyCode) but succeeded")
+        } catch (e: ContractViolationException) {
+            assertEquals(expectedSchemaCode, e.errorCode)
         }
     }
 }

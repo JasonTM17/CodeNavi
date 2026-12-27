@@ -15,6 +15,33 @@ enum class ProblemMode(val wire: String) {
     }
 }
 
+/**
+ * Locked v1 protocol constants from `packages/contracts/version-lock-v1.json`,
+ * `packages/contracts/schema/protocol-v1.schema.json` and `job-v1.schema.json` (Phase 09 lock).
+ */
+object ProtocolLock {
+    /** C17 deferred (`defer-c17`, `c17Enabled = false`): exact 7 runtimes, NO `c` and NO `rust`. */
+    val RUNTIMES: List<String> = listOf("cpp", "python", "java", "javascript", "postgresql", "mysql", "sysdesign_sim")
+    val RUNTIME_SET: Set<String> = RUNTIMES.toSet()
+
+    /** Closed 8 verdicts (`AC, WA, CE, RE, TLE, MLE, OLE, SE`); no `IE`, no `RTE`, no `PENDING` verdict. */
+    val VERDICT_WIRE_VALUES: List<String> = listOf("AC", "WA", "CE", "RE", "TLE", "MLE", "OLE", "SE")
+
+    /** Decision 2 (`softSketchSkin.androidSkinAxis`): Android v1 keeps light/dark x vi/en = 4 combos only. */
+    const val ANDROID_SKIN_AXIS = "none-v1"
+    const val ANDROID_THEME_COMBINATIONS = 4
+
+    /** Mirrors `MODE_RUNTIMES` in `packages/contracts/index.cjs` (mode x runtime admissibility). */
+    val MODE_RUNTIMES: Map<ProblemMode, Set<String>> = mapOf(
+        ProblemMode.StdinStdout to setOf("cpp", "python", "java", "javascript"),
+        ProblemMode.Function to setOf("cpp", "python", "java", "javascript"),
+        ProblemMode.ClassSequence to setOf("cpp", "python", "java", "javascript"),
+        ProblemMode.SqlQuery to setOf("postgresql", "mysql"),
+        ProblemMode.SystemDesign to setOf("sysdesign_sim"),
+        ProblemMode.DesignPattern to setOf("cpp", "python", "java", "javascript"),
+    )
+}
+
 object DifficultyFilter {
     private val known = setOf("easy", "medium", "hard")
 
@@ -43,32 +70,52 @@ data class ProblemDetail(
     val published: Boolean = true,
 )
 
-data class SessionUser(val id: String, val name: String)
+/** Wire `SessionPayload.user` per `codenavi-v1.yaml`: `id` is integer >= 1 (never string). */
+data class SessionUser(val id: Int, val name: String)
 
-data class SessionWire(
-    val user: SessionUser?,
-    val csrfToken: String? = null,
+data class SessionPermissions(
+    val author: Boolean,
+    val publish: Boolean,
+    val rejudge: Boolean,
 )
 
-enum class Verdict(val labelVi: String) {
-    Pending("Đang chờ chấm"),
-    Accepted("Đúng"),
-    WrongAnswer("Sai đáp án"),
-    TimeLimitExceeded("Quá thởi gian"),
-    RuntimeError("Lỗi chạy chương trình"),
-    CompileError("Lỗi biên dịch"),
-    Unknown("Chưa xác định");
+/**
+ * Wire `SessionPayload`: `domainId`, `csrfToken`, `user` (required-nullable), `permissions` all required;
+ * `role` and `devLocal` optional non-nullable (devLocal role-switch response only).
+ */
+data class SessionPayload(
+    val domainId: String,
+    val csrfToken: String,
+    val user: SessionUser?,
+    val permissions: SessionPermissions,
+    val role: String? = null,
+    val hasRole: Boolean = false,
+    val devLocal: Boolean? = null,
+    val hasDevLocal: Boolean = false,
+)
+
+typealias SessionWire = SessionPayload
+
+/**
+ * Closed 8 judge verdicts (`codenavi-v1` / `protocol-v1` / `job-v1`). Pending is a `lifecycle` state
+ * (`verdict: null`), never a verdict string; `IE` and `RTE` do not exist on the locked wire.
+ */
+enum class Verdict(val wire: String, val labelVi: String) {
+    Accepted("AC", "Đúng"),
+    WrongAnswer("WA", "Sai đáp án"),
+    CompileError("CE", "Lỗi biên dịch"),
+    RuntimeError("RE", "Lỗi chạy chương trình"),
+    TimeLimitExceeded("TLE", "Hết giờ"),
+    MemoryLimitExceeded("MLE", "Quá bộ nhớ"),
+    OutputLimitExceeded("OLE", "Vượt giới hạn đầu ra"),
+    SystemError("SE", "Lỗi hệ thống");
 
     companion object {
-        fun fromWireOrUnknown(raw: String): Verdict = when (raw) {
-            "PENDING", "QUEUED", "RUNNING" -> Pending
-            "AC" -> Accepted
-            "WA" -> WrongAnswer
-            "TLE" -> TimeLimitExceeded
-            "RTE" -> RuntimeError
-            "CE" -> CompileError
-            else -> Unknown
-        }
+        val WIRE_VALUES: Set<String> = ProtocolLock.VERDICT_WIRE_VALUES.toSet()
+
+        fun fromWire(raw: String): Verdict? = entries.firstOrNull { it.wire == raw }
+
+        fun fromWireOrNull(raw: String?): Verdict? = raw?.let { fromWire(it) }
     }
 }
 
@@ -105,4 +152,19 @@ object ErrorMapper {
 
     fun jobError(code: String): JobUiState.Error =
         JobUiState.Error(code = code, messageKey = messageKeyFor(code))
+
+    private val clientRetryableCodes = setOf("RATE_LIMITED", "QUEUE_OVERLOADED", "STORE_NOT_READY", "CAPABILITIES_EMPTY")
+
+    /**
+     * Local client retryability per policy §3.5 / Phase 09 lock §3.1 (Retry-After header not emitted by Node):
+     * only 4 retryable codes on safe methods or POST with idempotencyKey >= 8 chars. Quota codes
+     * (`USER_QUEUE_QUOTA_EXCEEDED`), `IDEMPOTENCY_CONFLICT` and all P3 expiry codes are never blind-retryable.
+     */
+    fun isClientRetryable(code: String, method: String, idempotencyKey: String? = null): Boolean {
+        if (code !in clientRetryableCodes) return false
+        val m = method.uppercase()
+        val safe = m == "GET" || m == "HEAD" || m == "OPTIONS"
+        val keyedPost = m == "POST" && idempotencyKey != null && idempotencyKey.length in 8..128
+        return safe || keyedPost
+    }
 }

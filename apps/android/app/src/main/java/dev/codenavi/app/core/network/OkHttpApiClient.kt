@@ -86,8 +86,7 @@ class OkHttpApiClient(
             .build()
         val resp = execute(req)
         throwIfHttpError(resp)
-        val summary = WireCodec.decodeProblemSummary(resp.body)
-        return ProblemDetail(summary = summary, statement = "", domainId = domainId)
+        return WireCodec.decodeProblemDetail(resp.body, domainId = domainId)
     }
 
     override suspend fun getSession(accessToken: String?): SessionCheck {
@@ -97,7 +96,7 @@ class OkHttpApiClient(
         val resp = execute(req)
         throwIfHttpError(resp)
         val session = WireCodec.decodeSession(resp.body)
-        return SessionCheck(accountId = session.user?.id, domainId = "default")
+        return SessionCheck(accountId = session.user?.id?.toString(), domainId = session.domainId)
     }
 
     override suspend fun refreshTokens(refreshToken: String): TokenBundle {
