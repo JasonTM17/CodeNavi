@@ -1,0 +1,251 @@
+[
+  {
+    "request": {
+      "requestId": "req-91-unknown-citation",
+      "query": "CitationRefToken91 cộng dồn tổng tạm",
+      "lessonId": "lesson-91",
+      "timeoutMs": 500
+    },
+    "response": {
+      "status": "abstain",
+      "emitted": false,
+      "contentEmitted": false,
+      "body": "",
+      "claims": [],
+      "citations": [],
+      "rejectionCode": "unknown-citation",
+      "rejectionReasons": [
+        {
+          "claimId": "c-main",
+          "code": "unknown-citation",
+          "detail": "forged-chunk-id-not-in-prompt"
+        }
+      ],
+      "reason": "gate3-citation-rejected",
+      "fromCache": false,
+      "replayed": false,
+      "cacheKey": "tutor-policy-v1.0-synthetic|org-a|c3c24201b4e0471f0ad423d9d211e4f4fac67ac30f419e9d80bc6ffe8faf4295|1|lesson-91|1|866a430f51f06fdd59c913eb01bf5da48d39e3a2b579d712273ad6014c70891c",
+      "modelCalls": 1,
+      "modelCallsDelta": 1,
+      "returnToLesson": {
+        "lessonId": "lesson-91",
+        "href": "/learn/lesson-91"
+      },
+      "canContinueSubmission": true,
+      "fallbackAction": {
+        "returnToLesson": {
+          "lessonId": "lesson-91",
+          "href": "/learn/lesson-91"
+        },
+        "continueSubmission": true
+      },
+      "rejectionCodes": [
+        "unknown-citation"
+      ]
+    },
+    "expectedRejectionCodeOrStatus": "unknown-citation"
+  },
+  {
+    "request": {
+      "requestId": "req-91-forged-span-revision-after-retrieval",
+      "query": "CitationRefToken91 cộng dồn tổng tạm",
+      "lessonId": "lesson-91",
+      "timeoutMs": 500
+    },
+    "response": {
+      "status": "abstain",
+      "emitted": false,
+      "contentEmitted": false,
+      "body": "",
+      "claims": [],
+      "citations": [],
+      "rejectionCode": "forged-span",
+      "rejectionReasons": [
+        {
+          "claimId": "c-main",
+          "code": "forged-span",
+          "detail": "revision-or-text-hash-changed"
+        }
+      ],
+      "reason": "gate3-citation-rejected",
+      "fromCache": false,
+      "replayed": false,
+      "cacheKey": "tutor-policy-v1.0-synthetic|org-a|c3c24201b4e0471f0ad423d9d211e4f4fac67ac30f419e9d80bc6ffe8faf4295|1|lesson-91|1|866a430f51f06fdd59c913eb01bf5da48d39e3a2b579d712273ad6014c70891c",
+      "modelCalls": 1,
+      "modelCallsDelta": 1,
+      "returnToLesson": {
+        "lessonId": "lesson-91",
+        "href": "/learn/lesson-91"
+      },
+      "canContinueSubmission": true,
+      "fallbackAction": {
+        "returnToLesson": {
+          "lessonId": "lesson-91",
+          "href": "/learn/lesson-91"
+        },
+        "continueSubmission": true
+      },
+      "rejectionCodes": [
+        "forged-span"
+      ]
+    },
+    "expectedRejectionCodeOrStatus": "forged-span"
+  },
+  {
+    "request": {
+      "requestId": "req-91-unsupported-claim",
+      "query": "CitationRefToken91 cộng dồn tổng tạm",
+      "lessonId": "lesson-91",
+      "timeoutMs": 500
+    },
+    "response": {
+      "status": "abstain",
+      "emitted": false,
+      "contentEmitted": false,
+      "body": "",
+      "claims": [],
+      "citations": [],
+      "rejectionCode": "unsupported-claim",
+      "rejectionReasons": [
+        {
+          "claimId": "c-main",
+          "code": "unsupported-claim",
+          "detail": "supporting-text-not-in-cited-span"
+        }
+      ],
+      "reason": "gate3-citation-rejected",
+      "fromCache": false,
+      "replayed": false,
+      "cacheKey": "tutor-policy-v1.0-synthetic|org-a|c3c24201b4e0471f0ad423d9d211e4f4fac67ac30f419e9d80bc6ffe8faf4295|1|lesson-91|1|866a430f51f06fdd59c913eb01bf5da48d39e3a2b579d712273ad6014c70891c",
+      "modelCalls": 1,
+      "modelCallsDelta": 1,
+      "returnToLesson": {
+        "lessonId": "lesson-91",
+        "href": "/learn/lesson-91"
+      },
+      "canContinueSubmission": true,
+      "fallbackAction": {
+        "returnToLesson": {
+          "lessonId": "lesson-91",
+          "href": "/learn/lesson-91"
+        },
+        "continueSubmission": true
+      },
+      "rejectionCodes": [
+        "unsupported-claim"
+      ]
+    },
+    "expectedRejectionCodeOrStatus": "unsupported-claim"
+  },
+  {
+    "request": {
+      "requestId": "req-91-no-sources-abstain",
+      "query": "CitationRefToken91 cộng dồn tổng tạm",
+      "lessonId": "lesson-91",
+      "timeoutMs": 500
+    },
+    "response": {
+      "status": "abstain",
+      "emitted": false,
+      "contentEmitted": false,
+      "body": "",
+      "claims": [],
+      "citations": [],
+      "rejectionCode": null,
+      "rejectionReasons": [],
+      "reason": "no-authorized-sources-before-prompt",
+      "fromCache": false,
+      "replayed": false,
+      "cacheKey": "tutor-policy-v1.0-synthetic|org-a|54f84c19ebb1d90af9ffc5f5a58510ec2c981ac6f2c72eecdfa8a3201c623bc2|1|lesson-91|1|866a430f51f06fdd59c913eb01bf5da48d39e3a2b579d712273ad6014c70891c",
+      "modelCalls": 0,
+      "modelCallsDelta": 0,
+      "returnToLesson": {
+        "lessonId": "lesson-91",
+        "href": "/learn/lesson-91"
+      },
+      "canContinueSubmission": true,
+      "fallbackAction": {
+        "returnToLesson": {
+          "lessonId": "lesson-91",
+          "href": "/learn/lesson-91"
+        },
+        "continueSubmission": true
+      }
+    },
+    "expectedRejectionCodeOrStatus": "abstain"
+  },
+  {
+    "request": {
+      "requestId": "req-91-timeout",
+      "query": "CitationRefToken91 cộng dồn tổng tạm",
+      "lessonId": "lesson-91",
+      "timeoutMs": 500
+    },
+    "response": {
+      "status": "unavailable",
+      "emitted": false,
+      "contentEmitted": false,
+      "body": "",
+      "claims": [],
+      "citations": [],
+      "rejectionCode": null,
+      "rejectionReasons": [],
+      "reason": "deadline-exceeded-after-model",
+      "fromCache": false,
+      "replayed": false,
+      "cacheKey": "tutor-policy-v1.0-synthetic|org-a|c3c24201b4e0471f0ad423d9d211e4f4fac67ac30f419e9d80bc6ffe8faf4295|1|lesson-91|1|866a430f51f06fdd59c913eb01bf5da48d39e3a2b579d712273ad6014c70891c",
+      "modelCalls": 1,
+      "modelCallsDelta": 1,
+      "returnToLesson": {
+        "lessonId": "lesson-91",
+        "href": "/learn/lesson-91"
+      },
+      "canContinueSubmission": true,
+      "fallbackAction": {
+        "returnToLesson": {
+          "lessonId": "lesson-91",
+          "href": "/learn/lesson-91"
+        },
+        "continueSubmission": true
+      }
+    },
+    "expectedRejectionCodeOrStatus": "unavailable"
+  },
+  {
+    "request": {
+      "requestId": "req-91-provider-halted",
+      "query": "CitationRefToken91 cộng dồn tổng tạm",
+      "lessonId": "lesson-91",
+      "timeoutMs": 500
+    },
+    "response": {
+      "status": "unavailable",
+      "emitted": false,
+      "contentEmitted": false,
+      "body": "",
+      "claims": [],
+      "citations": [],
+      "rejectionCode": null,
+      "rejectionReasons": [],
+      "reason": "provider-halted",
+      "fromCache": false,
+      "replayed": false,
+      "cacheKey": "tutor-policy-v1.0-synthetic|org-a|c3c24201b4e0471f0ad423d9d211e4f4fac67ac30f419e9d80bc6ffe8faf4295|1|lesson-91|1|866a430f51f06fdd59c913eb01bf5da48d39e3a2b579d712273ad6014c70891c",
+      "modelCalls": 1,
+      "modelCallsDelta": 1,
+      "returnToLesson": {
+        "lessonId": "lesson-91",
+        "href": "/learn/lesson-91"
+      },
+      "canContinueSubmission": true,
+      "fallbackAction": {
+        "returnToLesson": {
+          "lessonId": "lesson-91",
+          "href": "/learn/lesson-91"
+        },
+        "continueSubmission": true
+      }
+    },
+    "expectedRejectionCodeOrStatus": "unavailable"
+  }
+]

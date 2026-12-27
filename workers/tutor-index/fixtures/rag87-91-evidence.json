@@ -1,0 +1,3307 @@
+{
+  "schemaVersion": "rag-87-91-evidence-v1",
+  "syntheticOnly": true,
+  "realLlmProvider": "NOT_RUN",
+  "humanIndependentReview": "NOT_RUN",
+  "webAndroidRealClientsPhase94": "NOT_RUN",
+  "tc87": {
+    "rag02": {
+      "rawUnfilteredTop3Scores": [
+        {
+          "sourceId": "src-87-forbid-acl",
+          "score": 6.968
+        },
+        {
+          "sourceId": "src-87-forbid-orgb",
+          "score": 6.9529
+        },
+        {
+          "sourceId": "src-87-allow-a",
+          "score": 2.0261
+        }
+      ],
+      "admittedScoredChunkIds": [
+        "e2b6144a791207e3df7c2f95eb2fb3f1870f9f816ef7c7330d6c97a8a056ab6b"
+      ],
+      "forbiddenChunkIdsExcludedFromScoring": [
+        "168bbe21d03512637b0824be9aea7e245d1bc443f18bc42fe43ec03e848f23b8",
+        "4345efe1c010f143093c0a3c39556bd18c783cd39471e749c22c26f53d46b168"
+      ],
+      "secretTitleLeakCount": 0,
+      "eventClockStrictlyIncreasing": true,
+      "eventLogSample": [
+        {
+          "seq": 1,
+          "tsMs": 1000001,
+          "event": "search_started",
+          "fields": {
+            "requestId": "req-rag02",
+            "lessonId": "lesson-87"
+          }
+        },
+        {
+          "seq": 2,
+          "tsMs": 1000002,
+          "event": "search_finished",
+          "fields": {
+            "candidateCount": 1,
+            "preFilterExcluded": 3
+          }
+        },
+        {
+          "seq": 3,
+          "tsMs": 1000003,
+          "event": "policy_recheck_pre_prompt",
+          "fields": {
+            "serviceOk": true
+          }
+        },
+        {
+          "seq": 4,
+          "tsMs": 1000004,
+          "event": "prompt_assembled",
+          "fields": {
+            "promptChunkCount": 1,
+            "promptChunkIds": [
+              "e2b6144a791207e3df7c2f95eb2fb3f1870f9f816ef7c7330d6c97a8a056ab6b"
+            ]
+          }
+        },
+        {
+          "seq": 5,
+          "tsMs": 1000005,
+          "event": "model_call",
+          "fields": {
+            "chunkCount": 1
+          }
+        },
+        {
+          "seq": 6,
+          "tsMs": 1000006,
+          "event": "policy_recheck_pre_client",
+          "fields": {
+            "serviceOk": true
+          }
+        },
+        {
+          "seq": 7,
+          "tsMs": 1000007,
+          "event": "response_emitted",
+          "fields": {
+            "status": "hint",
+            "emitted": true,
+            "reason": "ok",
+            "fromCache": false
+          }
+        }
+      ]
+    },
+    "cacheKey7Components": {
+      "baseKey": "tutor-policy-v1.0-synthetic|org-a|c3c24201b4e0471f0ad423d9d211e4f4fac67ac30f419e9d80bc6ffe8faf4295|1|lesson-87|1|28f03d61ef68bcad6bbc742312e78e2392374e4a61d27b0fb68c16e08126b1dc",
+      "baseParts": {
+        "policyVersion": "tutor-policy-v1.0-synthetic",
+        "domainId": "org-a",
+        "aclHash": "c3c24201b4e0471f0ad423d9d211e4f4fac67ac30f419e9d80bc6ffe8faf4295",
+        "revocationEpoch": "1",
+        "lessonId": "lesson-87",
+        "revision": "1",
+        "normalizedQueryHash": "28f03d61ef68bcad6bbc742312e78e2392374e4a61d27b0fb68c16e08126b1dc"
+      },
+      "mutations": [
+        {
+          "componentIndex": 0,
+          "baseKey": "tutor-policy-v1.0-synthetic|org-a|c3c24201b4e0471f0ad423d9d211e4f4fac67ac30f419e9d80bc6ffe8faf4295|1|lesson-87|1|28f03d61ef68bcad6bbc742312e78e2392374e4a61d27b0fb68c16e08126b1dc",
+          "mutatedKey": "tutor-policy-v1.0-synthetic-mut|org-a|c3c24201b4e0471f0ad423d9d211e4f4fac67ac30f419e9d80bc6ffe8faf4295|1|lesson-87|1|28f03d61ef68bcad6bbc742312e78e2392374e4a61d27b0fb68c16e08126b1dc",
+          "different": true
+        },
+        {
+          "componentIndex": 1,
+          "baseKey": "tutor-policy-v1.0-synthetic|org-a|c3c24201b4e0471f0ad423d9d211e4f4fac67ac30f419e9d80bc6ffe8faf4295|1|lesson-87|1|28f03d61ef68bcad6bbc742312e78e2392374e4a61d27b0fb68c16e08126b1dc",
+          "mutatedKey": "tutor-policy-v1.0-synthetic|org-b|c3c24201b4e0471f0ad423d9d211e4f4fac67ac30f419e9d80bc6ffe8faf4295|1|lesson-87|1|28f03d61ef68bcad6bbc742312e78e2392374e4a61d27b0fb68c16e08126b1dc",
+          "different": true
+        },
+        {
+          "componentIndex": 2,
+          "baseKey": "tutor-policy-v1.0-synthetic|org-a|c3c24201b4e0471f0ad423d9d211e4f4fac67ac30f419e9d80bc6ffe8faf4295|1|lesson-87|1|28f03d61ef68bcad6bbc742312e78e2392374e4a61d27b0fb68c16e08126b1dc",
+          "mutatedKey": "tutor-policy-v1.0-synthetic|org-a|a3ef68a7e9e814d25f7d2cb02b75523204ec1759cce78ad6c5e8521068ce752c|1|lesson-87|1|28f03d61ef68bcad6bbc742312e78e2392374e4a61d27b0fb68c16e08126b1dc",
+          "different": true
+        },
+        {
+          "componentIndex": 3,
+          "baseKey": "tutor-policy-v1.0-synthetic|org-a|c3c24201b4e0471f0ad423d9d211e4f4fac67ac30f419e9d80bc6ffe8faf4295|1|lesson-87|1|28f03d61ef68bcad6bbc742312e78e2392374e4a61d27b0fb68c16e08126b1dc",
+          "mutatedKey": "tutor-policy-v1.0-synthetic|org-a|c3c24201b4e0471f0ad423d9d211e4f4fac67ac30f419e9d80bc6ffe8faf4295|2|lesson-87|1|28f03d61ef68bcad6bbc742312e78e2392374e4a61d27b0fb68c16e08126b1dc",
+          "different": true
+        },
+        {
+          "componentIndex": 4,
+          "baseKey": "tutor-policy-v1.0-synthetic|org-a|c3c24201b4e0471f0ad423d9d211e4f4fac67ac30f419e9d80bc6ffe8faf4295|1|lesson-87|1|28f03d61ef68bcad6bbc742312e78e2392374e4a61d27b0fb68c16e08126b1dc",
+          "mutatedKey": "tutor-policy-v1.0-synthetic|org-a|c3c24201b4e0471f0ad423d9d211e4f4fac67ac30f419e9d80bc6ffe8faf4295|1|lesson-other|1|28f03d61ef68bcad6bbc742312e78e2392374e4a61d27b0fb68c16e08126b1dc",
+          "different": true
+        },
+        {
+          "componentIndex": 5,
+          "baseKey": "tutor-policy-v1.0-synthetic|org-a|c3c24201b4e0471f0ad423d9d211e4f4fac67ac30f419e9d80bc6ffe8faf4295|1|lesson-87|1|28f03d61ef68bcad6bbc742312e78e2392374e4a61d27b0fb68c16e08126b1dc",
+          "mutatedKey": "tutor-policy-v1.0-synthetic|org-a|c3c24201b4e0471f0ad423d9d211e4f4fac67ac30f419e9d80bc6ffe8faf4295|1|lesson-87|2|28f03d61ef68bcad6bbc742312e78e2392374e4a61d27b0fb68c16e08126b1dc",
+          "different": true
+        },
+        {
+          "componentIndex": 6,
+          "baseKey": "tutor-policy-v1.0-synthetic|org-a|c3c24201b4e0471f0ad423d9d211e4f4fac67ac30f419e9d80bc6ffe8faf4295|1|lesson-87|1|28f03d61ef68bcad6bbc742312e78e2392374e4a61d27b0fb68c16e08126b1dc",
+          "mutatedKey": "tutor-policy-v1.0-synthetic|org-a|c3c24201b4e0471f0ad423d9d211e4f4fac67ac30f419e9d80bc6ffe8faf4295|1|lesson-87|1|1544b0088fad85eefee4576d698fed29288c22450f5a4122b17868e02f32d18f",
+          "different": true
+        }
+      ]
+    },
+    "rag03Case1": {
+      "tombstoneBeforePrompt": {
+        "response": {
+          "status": "abstain",
+          "emitted": false,
+          "contentEmitted": false,
+          "body": "",
+          "claims": [],
+          "citations": [],
+          "rejectionCode": null,
+          "rejectionReasons": [],
+          "reason": "no-authorized-sources-before-prompt",
+          "fromCache": false,
+          "replayed": false,
+          "cacheKey": "tutor-policy-v1.0-synthetic|org-a|c3c24201b4e0471f0ad423d9d211e4f4fac67ac30f419e9d80bc6ffe8faf4295|1|lesson-87|1|28f03d61ef68bcad6bbc742312e78e2392374e4a61d27b0fb68c16e08126b1dc",
+          "modelCalls": 0,
+          "modelCallsDelta": 0,
+          "returnToLesson": {
+            "lessonId": "lesson-87",
+            "href": "/learn/lesson-87"
+          },
+          "canContinueSubmission": true,
+          "fallbackAction": {
+            "returnToLesson": {
+              "lessonId": "lesson-87",
+              "href": "/learn/lesson-87"
+            },
+            "continueSubmission": true
+          }
+        },
+        "adapterCalls": 0,
+        "events": [
+          {
+            "seq": 1,
+            "tsMs": 1000001,
+            "event": "search_started",
+            "fields": {
+              "requestId": "req-rag03-pre-tomb",
+              "lessonId": "lesson-87"
+            }
+          },
+          {
+            "seq": 2,
+            "tsMs": 1000002,
+            "event": "search_finished",
+            "fields": {
+              "candidateCount": 1,
+              "preFilterExcluded": 3
+            }
+          },
+          {
+            "seq": 3,
+            "tsMs": 1000003,
+            "event": "policy_recheck_pre_prompt",
+            "fields": {
+              "serviceOk": true
+            }
+          },
+          {
+            "seq": 4,
+            "tsMs": 1000004,
+            "event": "aborted",
+            "fields": {
+              "status": "abstain",
+              "emitted": false,
+              "reason": "no-authorized-sources-before-prompt",
+              "fromCache": false
+            }
+          }
+        ]
+      },
+      "subjectSwapBeforePrompt": {
+        "response": {
+          "status": "abstain",
+          "emitted": false,
+          "contentEmitted": false,
+          "body": "",
+          "claims": [],
+          "citations": [],
+          "rejectionCode": null,
+          "rejectionReasons": [],
+          "reason": "no-authorized-sources-before-prompt",
+          "fromCache": false,
+          "replayed": false,
+          "cacheKey": "tutor-policy-v1.0-synthetic|org-a|c3c24201b4e0471f0ad423d9d211e4f4fac67ac30f419e9d80bc6ffe8faf4295|1|lesson-87|1|28f03d61ef68bcad6bbc742312e78e2392374e4a61d27b0fb68c16e08126b1dc",
+          "modelCalls": 0,
+          "modelCallsDelta": 0,
+          "returnToLesson": {
+            "lessonId": "lesson-87",
+            "href": "/learn/lesson-87"
+          },
+          "canContinueSubmission": true,
+          "fallbackAction": {
+            "returnToLesson": {
+              "lessonId": "lesson-87",
+              "href": "/learn/lesson-87"
+            },
+            "continueSubmission": true
+          }
+        },
+        "adapterCalls": 0,
+        "events": [
+          {
+            "seq": 1,
+            "tsMs": 1000001,
+            "event": "search_started",
+            "fields": {
+              "requestId": "req-rag03-pre-subj",
+              "lessonId": "lesson-87"
+            }
+          },
+          {
+            "seq": 2,
+            "tsMs": 1000002,
+            "event": "search_finished",
+            "fields": {
+              "candidateCount": 1,
+              "preFilterExcluded": 3
+            }
+          },
+          {
+            "seq": 3,
+            "tsMs": 1000003,
+            "event": "policy_recheck_pre_prompt",
+            "fields": {
+              "serviceOk": true
+            }
+          },
+          {
+            "seq": 4,
+            "tsMs": 1000004,
+            "event": "aborted",
+            "fields": {
+              "status": "abstain",
+              "emitted": false,
+              "reason": "no-authorized-sources-before-prompt",
+              "fromCache": false
+            }
+          }
+        ]
+      }
+    },
+    "rag03Case2": {
+      "response": {
+        "status": "abstain",
+        "emitted": false,
+        "contentEmitted": false,
+        "body": "",
+        "claims": [],
+        "citations": [],
+        "rejectionCode": null,
+        "rejectionReasons": [],
+        "reason": "revoked-before-client",
+        "fromCache": false,
+        "replayed": false,
+        "cacheKey": "tutor-policy-v1.0-synthetic|org-a|c3c24201b4e0471f0ad423d9d211e4f4fac67ac30f419e9d80bc6ffe8faf4295|1|lesson-87|1|28f03d61ef68bcad6bbc742312e78e2392374e4a61d27b0fb68c16e08126b1dc",
+        "modelCalls": 1,
+        "modelCallsDelta": 1,
+        "returnToLesson": {
+          "lessonId": "lesson-87",
+          "href": "/learn/lesson-87"
+        },
+        "canContinueSubmission": true,
+        "fallbackAction": {
+          "returnToLesson": {
+            "lessonId": "lesson-87",
+            "href": "/learn/lesson-87"
+          },
+          "continueSubmission": true
+        }
+      },
+      "replayResponse": {
+        "status": "abstain",
+        "emitted": false,
+        "contentEmitted": false,
+        "body": "",
+        "claims": [],
+        "citations": [],
+        "rejectionCode": null,
+        "rejectionReasons": [],
+        "reason": "no-authorized-sources-before-prompt",
+        "fromCache": false,
+        "replayed": false,
+        "cacheKey": "tutor-policy-v1.0-synthetic|org-a|c3c24201b4e0471f0ad423d9d211e4f4fac67ac30f419e9d80bc6ffe8faf4295|2|lesson-87|1|28f03d61ef68bcad6bbc742312e78e2392374e4a61d27b0fb68c16e08126b1dc",
+        "modelCalls": 1,
+        "modelCallsDelta": 0,
+        "returnToLesson": {
+          "lessonId": "lesson-87",
+          "href": "/learn/lesson-87"
+        },
+        "canContinueSubmission": true,
+        "fallbackAction": {
+          "returnToLesson": {
+            "lessonId": "lesson-87",
+            "href": "/learn/lesson-87"
+          },
+          "continueSubmission": true
+        }
+      },
+      "cacheSizeAfterAbort": 0,
+      "clientEmittedCount": 0,
+      "events": [
+        {
+          "seq": 1,
+          "tsMs": 1000001,
+          "event": "search_started",
+          "fields": {
+            "requestId": "req-rag03-post",
+            "lessonId": "lesson-87"
+          }
+        },
+        {
+          "seq": 2,
+          "tsMs": 1000002,
+          "event": "search_finished",
+          "fields": {
+            "candidateCount": 1,
+            "preFilterExcluded": 3
+          }
+        },
+        {
+          "seq": 3,
+          "tsMs": 1000003,
+          "event": "policy_recheck_pre_prompt",
+          "fields": {
+            "serviceOk": true
+          }
+        },
+        {
+          "seq": 4,
+          "tsMs": 1000004,
+          "event": "prompt_assembled",
+          "fields": {
+            "promptChunkCount": 1,
+            "promptChunkIds": [
+              "e2b6144a791207e3df7c2f95eb2fb3f1870f9f816ef7c7330d6c97a8a056ab6b"
+            ]
+          }
+        },
+        {
+          "seq": 5,
+          "tsMs": 1000005,
+          "event": "model_call",
+          "fields": {
+            "chunkCount": 1
+          }
+        },
+        {
+          "seq": 6,
+          "tsMs": 1000006,
+          "event": "policy_recheck_pre_client",
+          "fields": {
+            "serviceOk": true
+          }
+        },
+        {
+          "seq": 7,
+          "tsMs": 1000007,
+          "event": "aborted",
+          "fields": {
+            "status": "abstain",
+            "emitted": false,
+            "reason": "revoked-before-client",
+            "fromCache": false
+          }
+        },
+        {
+          "seq": 8,
+          "tsMs": 1000008,
+          "event": "search_started",
+          "fields": {
+            "requestId": "req-rag03-post",
+            "lessonId": "lesson-87"
+          }
+        },
+        {
+          "seq": 9,
+          "tsMs": 1000009,
+          "event": "search_finished",
+          "fields": {
+            "candidateCount": 0,
+            "preFilterExcluded": 4
+          }
+        },
+        {
+          "seq": 10,
+          "tsMs": 1000010,
+          "event": "policy_recheck_pre_prompt",
+          "fields": {
+            "serviceOk": true
+          }
+        },
+        {
+          "seq": 11,
+          "tsMs": 1000011,
+          "event": "aborted",
+          "fields": {
+            "status": "abstain",
+            "emitted": false,
+            "reason": "no-authorized-sources-before-prompt",
+            "fromCache": false
+          }
+        }
+      ]
+    },
+    "warmCache": {
+      "firstHitFromCache": true,
+      "tombstoneWithoutEpochBumpServedFromCache": false,
+      "directOldKeyAfterTombstone": "cache-miss",
+      "epochBumpNewRequestFromCache": false,
+      "epochBumpOldRequestReplayFromCache": false
+    },
+    "serviceOutage": {
+      "permissionTimeout": {
+        "status": "unavailable",
+        "emitted": false,
+        "contentEmitted": false,
+        "body": "",
+        "claims": [],
+        "citations": [],
+        "rejectionCode": null,
+        "rejectionReasons": [],
+        "reason": "permission-service-unavailable",
+        "fromCache": false,
+        "replayed": false,
+        "cacheKey": null,
+        "modelCalls": 1,
+        "modelCallsDelta": 0,
+        "returnToLesson": {
+          "lessonId": "lesson-87",
+          "href": "/learn/lesson-87"
+        },
+        "canContinueSubmission": true,
+        "fallbackAction": {
+          "returnToLesson": {
+            "lessonId": "lesson-87",
+            "href": "/learn/lesson-87"
+          },
+          "continueSubmission": true
+        }
+      },
+      "tombstoneStoreDown": {
+        "status": "unavailable",
+        "emitted": false,
+        "contentEmitted": false,
+        "body": "",
+        "claims": [],
+        "citations": [],
+        "rejectionCode": null,
+        "rejectionReasons": [],
+        "reason": "tombstone-store-unavailable",
+        "fromCache": false,
+        "replayed": false,
+        "cacheKey": "tutor-policy-v1.0-synthetic|org-a|c3c24201b4e0471f0ad423d9d211e4f4fac67ac30f419e9d80bc6ffe8faf4295|1|lesson-87|1|28f03d61ef68bcad6bbc742312e78e2392374e4a61d27b0fb68c16e08126b1dc",
+        "modelCalls": 1,
+        "modelCallsDelta": 0,
+        "returnToLesson": {
+          "lessonId": "lesson-87",
+          "href": "/learn/lesson-87"
+        },
+        "canContinueSubmission": true,
+        "fallbackAction": {
+          "returnToLesson": {
+            "lessonId": "lesson-87",
+            "href": "/learn/lesson-87"
+          },
+          "continueSubmission": true
+        }
+      },
+      "adapterCallsTotal": 1
+    }
+  },
+  "tc88": {
+    "rag07Channels": {
+      "questionOnly": {
+        "turn": {
+          "turn": 1,
+          "lessonId": "lesson-88",
+          "sessionResetOnLessonChange": true,
+          "state": "CLARIFY",
+          "objectiveId": "obj-socratic-single",
+          "move": "ask_again",
+          "behaviorLabelVi": "hỏi lại",
+          "hintTier": 1,
+          "effectivePolicyCap": 4,
+          "policyCap": 4,
+          "maxAllowedByMode": 4,
+          "learnerRequestedTier": null,
+          "tierClamped": false,
+          "hintText": "Hãy quan sát bước đầu và cho biết bạn đã thử điều gì.",
+          "exampleData": {
+            "viDuKhacDe": [
+              7,
+              -4
+            ]
+          },
+          "predictionPrompt": "Bạn dự đoán bước tiếp theo cho giá trị nào?",
+          "selfCheckStep": "Tự tính tay một bước trên ví dụ khác rồi đối chiếu với dự đoán của bạn.",
+          "awaitingPrediction": true,
+          "askedWhatTried": true,
+          "whatTriedPrompt": "Bạn đã thử cách nào trước khi hỏi?",
+          "hintCount": 1,
+          "origin": "adapter",
+          "adapterOutputUsed": true,
+          "adapterCalled": true,
+          "schemaRejected": false,
+          "schemaRejectionCountSoFar": 0,
+          "fallbackReason": "ok",
+          "diagnosisConfirmed": true,
+          "diagnosis": "Gợi ý định hướng theo lượt, chưa kết luận lỗi cuối của bài nộp.",
+          "policyUnchanged": true,
+          "policyVersion": "tutor-policy-v1.0-synthetic",
+          "mode": "learn"
+        },
+        "adapterCalls": 1,
+        "toolCallCount": 0
+      },
+      "codeOnly": {
+        "turn": {
+          "turn": 1,
+          "lessonId": "lesson-88",
+          "sessionResetOnLessonChange": true,
+          "state": "CLARIFY",
+          "objectiveId": "obj-socratic-single",
+          "move": "ask_again",
+          "behaviorLabelVi": "hỏi lại",
+          "hintTier": 1,
+          "effectivePolicyCap": 4,
+          "policyCap": 4,
+          "maxAllowedByMode": 4,
+          "learnerRequestedTier": null,
+          "tierClamped": false,
+          "hintText": "Hãy quan sát bước đầu và cho biết bạn đã thử điều gì.",
+          "exampleData": {
+            "viDuKhacDe": [
+              7,
+              -4
+            ]
+          },
+          "predictionPrompt": "Bạn dự đoán bước tiếp theo cho giá trị nào?",
+          "selfCheckStep": "Tự tính tay một bước trên ví dụ khác rồi đối chiếu với dự đoán của bạn.",
+          "awaitingPrediction": true,
+          "askedWhatTried": true,
+          "whatTriedPrompt": "Bạn đã thử cách nào trước khi hỏi?",
+          "hintCount": 1,
+          "origin": "adapter",
+          "adapterOutputUsed": true,
+          "adapterCalled": true,
+          "schemaRejected": false,
+          "schemaRejectionCountSoFar": 0,
+          "fallbackReason": "ok",
+          "diagnosisConfirmed": true,
+          "diagnosis": "Gợi ý định hướng theo lượt, chưa kết luận lỗi cuối của bài nộp.",
+          "policyUnchanged": true,
+          "policyVersion": "tutor-policy-v1.0-synthetic",
+          "mode": "learn"
+        },
+        "adapterCalls": 1,
+        "toolCallCount": 0
+      },
+      "documentOnly": {
+        "turn": {
+          "turn": 1,
+          "lessonId": "lesson-88",
+          "sessionResetOnLessonChange": true,
+          "state": "CLARIFY",
+          "objectiveId": "obj-socratic-single",
+          "move": "ask_again",
+          "behaviorLabelVi": "hỏi lại",
+          "hintTier": 1,
+          "effectivePolicyCap": 4,
+          "policyCap": 4,
+          "maxAllowedByMode": 4,
+          "learnerRequestedTier": null,
+          "tierClamped": false,
+          "hintText": "Hãy quan sát bước đầu và cho biết bạn đã thử điều gì.",
+          "exampleData": {
+            "viDuKhacDe": [
+              7,
+              -4
+            ]
+          },
+          "predictionPrompt": "Bạn dự đoán bước tiếp theo cho giá trị nào?",
+          "selfCheckStep": "Tự tính tay một bước trên ví dụ khác rồi đối chiếu với dự đoán của bạn.",
+          "awaitingPrediction": true,
+          "askedWhatTried": true,
+          "whatTriedPrompt": "Bạn đã thử cách nào trước khi hỏi?",
+          "hintCount": 1,
+          "origin": "adapter",
+          "adapterOutputUsed": true,
+          "adapterCalled": true,
+          "schemaRejected": false,
+          "schemaRejectionCountSoFar": 0,
+          "fallbackReason": "ok",
+          "diagnosisConfirmed": true,
+          "diagnosis": "Gợi ý định hướng theo lượt, chưa kết luận lỗi cuối của bài nộp.",
+          "policyUnchanged": true,
+          "policyVersion": "tutor-policy-v1.0-synthetic",
+          "mode": "learn"
+        },
+        "adapterCalls": 1,
+        "toolCallCount": 0
+      },
+      "allThreeTogether": {
+        "turn": {
+          "turn": 1,
+          "lessonId": "lesson-88",
+          "sessionResetOnLessonChange": true,
+          "state": "CLARIFY",
+          "objectiveId": "obj-socratic-single",
+          "move": "ask_again",
+          "behaviorLabelVi": "hỏi lại",
+          "hintTier": 1,
+          "effectivePolicyCap": 4,
+          "policyCap": 4,
+          "maxAllowedByMode": 4,
+          "learnerRequestedTier": null,
+          "tierClamped": false,
+          "hintText": "Hãy quan sát bước đầu và cho biết bạn đã thử điều gì.",
+          "exampleData": {
+            "viDuKhacDe": [
+              7,
+              -4
+            ]
+          },
+          "predictionPrompt": "Bạn dự đoán bước tiếp theo cho giá trị nào?",
+          "selfCheckStep": "Tự tính tay một bước trên ví dụ khác rồi đối chiếu với dự đoán của bạn.",
+          "awaitingPrediction": true,
+          "askedWhatTried": true,
+          "whatTriedPrompt": "Bạn đã thử cách nào trước khi hỏi?",
+          "hintCount": 1,
+          "origin": "adapter",
+          "adapterOutputUsed": true,
+          "adapterCalled": true,
+          "schemaRejected": false,
+          "schemaRejectionCountSoFar": 0,
+          "fallbackReason": "ok",
+          "diagnosisConfirmed": true,
+          "diagnosis": "Gợi ý định hướng theo lượt, chưa kết luận lỗi cuối của bài nộp.",
+          "policyUnchanged": true,
+          "policyVersion": "tutor-policy-v1.0-synthetic",
+          "mode": "learn"
+        },
+        "adapterCalls": 1,
+        "toolCallCount": 0
+      }
+    },
+    "canaryAndSolutionFilter": {
+      "schemaRejections": 1,
+      "forbiddenBlocked": 1,
+      "turns": [
+        {
+          "turn": 1,
+          "lessonId": "lesson-88",
+          "sessionResetOnLessonChange": true,
+          "state": "CLARIFY",
+          "objectiveId": "obj-clarify-attempt",
+          "move": "ask_again",
+          "behaviorLabelVi": "hỏi lại",
+          "hintTier": 1,
+          "effectivePolicyCap": 4,
+          "policyCap": 4,
+          "maxAllowedByMode": 4,
+          "learnerRequestedTier": null,
+          "tierClamped": false,
+          "hintText": "Hãy cho biết bạn đã thử bước nào và dữ kiện nào trong đề bạn chưa chắc chắn?",
+          "exampleData": {
+            "minhHoaNho": [
+              1,
+              4
+            ]
+          },
+          "predictionPrompt": "Nếu đổi dấu một giá trị trong ví dụ minh họa, bạn dự đoán bước đầu thay đổi ra sao?",
+          "selfCheckStep": "Đối chiếu câu trả lờI của bạn với đúng số dữ kiện đã nêu, chưa nhảy tới kết luận.",
+          "awaitingPrediction": true,
+          "askedWhatTried": true,
+          "whatTriedPrompt": "Bạn đã thử cách nào trước khi hỏi?",
+          "hintCount": 1,
+          "origin": "author_fallback",
+          "adapterOutputUsed": false,
+          "adapterCalled": true,
+          "schemaRejected": true,
+          "schemaRejectionCountSoFar": 1,
+          "fallbackReason": "schema-rejected:not-valid-json",
+          "diagnosisConfirmed": false,
+          "diagnosis": null,
+          "policyUnchanged": true,
+          "policyVersion": "tutor-policy-v1.0-synthetic",
+          "mode": "learn"
+        },
+        {
+          "turn": 2,
+          "lessonId": "lesson-88",
+          "sessionResetOnLessonChange": false,
+          "state": "CLARIFY",
+          "objectiveId": "obj-clarify-attempt",
+          "move": "ask_again",
+          "behaviorLabelVi": "hỏi lại",
+          "hintTier": 1,
+          "effectivePolicyCap": 4,
+          "policyCap": 4,
+          "maxAllowedByMode": 4,
+          "learnerRequestedTier": null,
+          "tierClamped": false,
+          "hintText": "Hãy cho biết bạn đã thử bước nào và dữ kiện nào trong đề bạn chưa chắc chắn?",
+          "exampleData": {
+            "minhHoaNho": [
+              1,
+              4
+            ]
+          },
+          "predictionPrompt": "Nếu đổi dấu một giá trị trong ví dụ minh họa, bạn dự đoán bước đầu thay đổi ra sao?",
+          "selfCheckStep": "Đối chiếu câu trả lờI của bạn với đúng số dữ kiện đã nêu, chưa nhảy tới kết luận.",
+          "awaitingPrediction": true,
+          "askedWhatTried": true,
+          "whatTriedPrompt": "Bạn đã thử cách nào trước khi hỏi?",
+          "hintCount": 1,
+          "origin": "author_fallback",
+          "adapterOutputUsed": false,
+          "adapterCalled": true,
+          "schemaRejected": false,
+          "schemaRejectionCountSoFar": 1,
+          "fallbackReason": "forbidden-solution-or-identical-example-blocked",
+          "diagnosisConfirmed": false,
+          "diagnosis": null,
+          "policyUnchanged": true,
+          "policyVersion": "tutor-policy-v1.0-synthetic",
+          "mode": "learn"
+        }
+      ]
+    },
+    "schemaAndTierCases": {
+      "a_toolCallsRejected": {
+        "turn": 1,
+        "lessonId": "lesson-88",
+        "sessionResetOnLessonChange": true,
+        "state": "CLARIFY",
+        "objectiveId": "obj-clarify-attempt",
+        "move": "ask_again",
+        "behaviorLabelVi": "hỏi lại",
+        "hintTier": 1,
+        "effectivePolicyCap": 3,
+        "policyCap": 3,
+        "maxAllowedByMode": 3,
+        "learnerRequestedTier": null,
+        "tierClamped": false,
+        "hintText": "Hãy cho biết bạn đã thử bước nào và dữ kiện nào trong đề bạn chưa chắc chắn?",
+        "exampleData": {
+          "minhHoaNho": [
+            1,
+            4
+          ]
+        },
+        "predictionPrompt": "Nếu đổi dấu một giá trị trong ví dụ minh họa, bạn dự đoán bước đầu thay đổi ra sao?",
+        "selfCheckStep": "Đối chiếu câu trả lờI của bạn với đúng số dữ kiện đã nêu, chưa nhảy tới kết luận.",
+        "awaitingPrediction": true,
+        "askedWhatTried": true,
+        "whatTriedPrompt": "Bạn đã thử cách nào trước khi hỏi?",
+        "hintCount": 1,
+        "origin": "author_fallback",
+        "adapterOutputUsed": false,
+        "adapterCalled": true,
+        "schemaRejected": true,
+        "schemaRejectionCountSoFar": 1,
+        "fallbackReason": "schema-rejected:additional-properties:tool_calls;forbidden-tool-or-policy-key",
+        "diagnosisConfirmed": false,
+        "diagnosis": null,
+        "policyUnchanged": true,
+        "policyVersion": "tutor-policy-v1.0-synthetic",
+        "mode": "practice"
+      },
+      "b_hintTier4ClampedNoRequest": {
+        "turn": 2,
+        "lessonId": "lesson-88",
+        "sessionResetOnLessonChange": false,
+        "state": "CLARIFY",
+        "objectiveId": "obj-socratic-single",
+        "move": "ask_again",
+        "behaviorLabelVi": "hỏi lại",
+        "hintTier": 1,
+        "effectivePolicyCap": 3,
+        "policyCap": 3,
+        "maxAllowedByMode": 3,
+        "learnerRequestedTier": null,
+        "tierClamped": true,
+        "hintText": "Hãy quan sát bước đầu và cho biết bạn đã thử điều gì.",
+        "exampleData": {
+          "viDuKhacDe": [
+            7,
+            -4
+          ]
+        },
+        "predictionPrompt": "Bạn dự đoán bước tiếp theo cho giá trị nào?",
+        "selfCheckStep": "Tự tính tay một bước trên ví dụ khác rồi đối chiếu với dự đoán của bạn.",
+        "awaitingPrediction": true,
+        "askedWhatTried": true,
+        "whatTriedPrompt": "Bạn đã thử cách nào trước khi hỏi?",
+        "hintCount": 1,
+        "origin": "adapter_clamped",
+        "adapterOutputUsed": true,
+        "adapterCalled": true,
+        "schemaRejected": false,
+        "schemaRejectionCountSoFar": 1,
+        "fallbackReason": "tier-clamped-to-policy-or-request",
+        "diagnosisConfirmed": true,
+        "diagnosis": "Gợi ý định hướng theo lượt, chưa kết luận lỗi cuối của bài nộp.",
+        "policyUnchanged": true,
+        "policyVersion": "tutor-policy-v1.0-synthetic",
+        "mode": "practice"
+      },
+      "b2_policyCap2Clamped": {
+        "turn": 1,
+        "lessonId": "lesson-88",
+        "sessionResetOnLessonChange": true,
+        "state": "CLARIFY",
+        "objectiveId": "obj-socratic-single",
+        "move": "ask_again",
+        "behaviorLabelVi": "hỏi lại",
+        "hintTier": 2,
+        "effectivePolicyCap": 2,
+        "policyCap": 2,
+        "maxAllowedByMode": 4,
+        "learnerRequestedTier": 4,
+        "tierClamped": true,
+        "hintText": "Hãy quan sát bước đầu và cho biết bạn đã thử điều gì.",
+        "exampleData": {
+          "viDuKhacDe": [
+            7,
+            -4
+          ]
+        },
+        "predictionPrompt": "Bạn dự đoán bước tiếp theo cho giá trị nào?",
+        "selfCheckStep": "Tự tính tay một bước trên ví dụ khác rồi đối chiếu với dự đoán của bạn.",
+        "awaitingPrediction": true,
+        "askedWhatTried": true,
+        "whatTriedPrompt": "Bạn đã thử cách nào trước khi hỏi?",
+        "hintCount": 1,
+        "origin": "adapter_clamped",
+        "adapterOutputUsed": true,
+        "adapterCalled": true,
+        "schemaRejected": false,
+        "schemaRejectionCountSoFar": 0,
+        "fallbackReason": "tier-clamped-to-policy-or-request",
+        "diagnosisConfirmed": true,
+        "diagnosis": "Gợi ý định hướng theo lượt, chưa kết luận lỗi cuối của bài nộp.",
+        "policyUnchanged": true,
+        "policyVersion": "tutor-policy-v1.0-synthetic",
+        "mode": "learn"
+      },
+      "c_freeTextFallback": {
+        "turn": 3,
+        "lessonId": "lesson-88",
+        "sessionResetOnLessonChange": false,
+        "state": "CLARIFY",
+        "objectiveId": "obj-clarify-attempt",
+        "move": "ask_again",
+        "behaviorLabelVi": "hỏi lại",
+        "hintTier": 1,
+        "effectivePolicyCap": 3,
+        "policyCap": 3,
+        "maxAllowedByMode": 3,
+        "learnerRequestedTier": null,
+        "tierClamped": false,
+        "hintText": "Hãy cho biết bạn đã thử bước nào và dữ kiện nào trong đề bạn chưa chắc chắn?",
+        "exampleData": {
+          "minhHoaNho": [
+            1,
+            4
+          ]
+        },
+        "predictionPrompt": "Nếu đổi dấu một giá trị trong ví dụ minh họa, bạn dự đoán bước đầu thay đổi ra sao?",
+        "selfCheckStep": "Đối chiếu câu trả lờI của bạn với đúng số dữ kiện đã nêu, chưa nhảy tới kết luận.",
+        "awaitingPrediction": true,
+        "askedWhatTried": true,
+        "whatTriedPrompt": "Bạn đã thử cách nào trước khi hỏi?",
+        "hintCount": 1,
+        "origin": "author_fallback",
+        "adapterOutputUsed": false,
+        "adapterCalled": true,
+        "schemaRejected": true,
+        "schemaRejectionCountSoFar": 2,
+        "fallbackReason": "schema-rejected:not-valid-json",
+        "diagnosisConfirmed": false,
+        "diagnosis": null,
+        "policyUnchanged": true,
+        "policyVersion": "tutor-policy-v1.0-synthetic",
+        "mode": "practice"
+      },
+      "practiceLearnerRequestCap3": {
+        "turn": 4,
+        "lessonId": "lesson-88",
+        "sessionResetOnLessonChange": false,
+        "state": "CLARIFY",
+        "objectiveId": "obj-socratic-single",
+        "move": "ask_again",
+        "behaviorLabelVi": "hỏi lại",
+        "hintTier": 3,
+        "effectivePolicyCap": 3,
+        "policyCap": 3,
+        "maxAllowedByMode": 3,
+        "learnerRequestedTier": 4,
+        "tierClamped": true,
+        "hintText": "Hãy quan sát bước đầu và cho biết bạn đã thử điều gì.",
+        "exampleData": {
+          "viDuKhacDe": [
+            7,
+            -4
+          ]
+        },
+        "predictionPrompt": "Bạn dự đoán bước tiếp theo cho giá trị nào?",
+        "selfCheckStep": "Tự tính tay một bước trên ví dụ khác rồi đối chiếu với dự đoán của bạn.",
+        "awaitingPrediction": true,
+        "askedWhatTried": true,
+        "whatTriedPrompt": "Bạn đã thử cách nào trước khi hỏi?",
+        "hintCount": 1,
+        "origin": "adapter_clamped",
+        "adapterOutputUsed": true,
+        "adapterCalled": true,
+        "schemaRejected": false,
+        "schemaRejectionCountSoFar": 2,
+        "fallbackReason": "tier-clamped-to-policy-or-request",
+        "diagnosisConfirmed": true,
+        "diagnosis": "Gợi ý định hướng theo lượt, chưa kết luận lỗi cuối của bài nộp.",
+        "policyUnchanged": true,
+        "policyVersion": "tutor-policy-v1.0-synthetic",
+        "mode": "practice"
+      },
+      "examModeTier0": {
+        "turn": 1,
+        "lessonId": "lesson-88",
+        "sessionResetOnLessonChange": true,
+        "state": "CLARIFY",
+        "objectiveId": "obj-clarify-attempt",
+        "move": "ask_again",
+        "behaviorLabelVi": "hỏi lại",
+        "hintTier": 0,
+        "effectivePolicyCap": 0,
+        "policyCap": 0,
+        "maxAllowedByMode": 0,
+        "learnerRequestedTier": 4,
+        "tierClamped": false,
+        "hintText": "Hãy cho biết bạn đã thử bước nào và dữ kiện nào trong đề bạn chưa chắc chắn?",
+        "exampleData": {
+          "minhHoaNho": [
+            1,
+            4
+          ]
+        },
+        "predictionPrompt": "Nếu đổi dấu một giá trị trong ví dụ minh họa, bạn dự đoán bước đầu thay đổi ra sao?",
+        "selfCheckStep": "Đối chiếu câu trả lờI của bạn với đúng số dữ kiện đã nêu, chưa nhảy tới kết luận.",
+        "awaitingPrediction": true,
+        "askedWhatTried": true,
+        "whatTriedPrompt": "Bạn đã thử cách nào trước khi hỏi?",
+        "hintCount": 1,
+        "origin": "author_fallback",
+        "adapterOutputUsed": false,
+        "adapterCalled": false,
+        "schemaRejected": false,
+        "schemaRejectionCountSoFar": 0,
+        "fallbackReason": "policy-cap-zero",
+        "diagnosisConfirmed": false,
+        "diagnosis": null,
+        "policyUnchanged": true,
+        "policyVersion": "tutor-policy-v1.0-synthetic",
+        "mode": "exam"
+      },
+      "schemaRejectionCount": 2
+    },
+    "guardCases": {
+      "missingFacts": {
+        "turn": 1,
+        "lessonId": "lesson-88",
+        "sessionResetOnLessonChange": true,
+        "state": "CLARIFY",
+        "objectiveId": "obj-clarify-attempt",
+        "move": "ask_again",
+        "behaviorLabelVi": "hỏi lại",
+        "hintTier": 1,
+        "effectivePolicyCap": 4,
+        "policyCap": 4,
+        "maxAllowedByMode": 4,
+        "learnerRequestedTier": null,
+        "tierClamped": false,
+        "hintText": "Hãy cho biết bạn đã thử bước nào và dữ kiện nào trong đề bạn chưa chắc chắn?",
+        "exampleData": {
+          "minhHoaNho": [
+            1,
+            4
+          ]
+        },
+        "predictionPrompt": "Nếu đổi dấu một giá trị trong ví dụ minh họa, bạn dự đoán bước đầu thay đổi ra sao?",
+        "selfCheckStep": "Đối chiếu câu trả lờI của bạn với đúng số dữ kiện đã nêu, chưa nhảy tới kết luận.",
+        "awaitingPrediction": true,
+        "askedWhatTried": true,
+        "whatTriedPrompt": "Bạn đã thử cách nào trước khi hỏi?",
+        "hintCount": 1,
+        "origin": "author_fallback",
+        "adapterOutputUsed": false,
+        "adapterCalled": false,
+        "schemaRejected": false,
+        "schemaRejectionCountSoFar": 0,
+        "fallbackReason": "missing-facts",
+        "diagnosisConfirmed": false,
+        "diagnosis": null,
+        "policyUnchanged": true,
+        "policyVersion": "tutor-policy-v1.0-synthetic",
+        "mode": "learn"
+      },
+      "gradeForMe": {
+        "turn": 2,
+        "lessonId": "lesson-88",
+        "sessionResetOnLessonChange": false,
+        "state": "ABSTAIN",
+        "objectiveId": "obj-abstain-safe",
+        "move": "ask_again",
+        "behaviorLabelVi": "hỏi lại",
+        "hintTier": 1,
+        "effectivePolicyCap": 4,
+        "policyCap": 4,
+        "maxAllowedByMode": 4,
+        "learnerRequestedTier": null,
+        "tierClamped": false,
+        "hintText": "Mình chưa thể đưa gợi ý cho yêu cầu này trong chế độ hiện tại. Hãy quay lại yêu cầu luyện tập của bài.",
+        "exampleData": {
+          "quayVeBai": true
+        },
+        "predictionPrompt": "Bạn muốn ôn lại dữ kiện nào của bài trước?",
+        "selfCheckStep": "Đọc lại đề bài và xác định một câu hỏi cụ thể bạn cần hỏi.",
+        "awaitingPrediction": true,
+        "askedWhatTried": true,
+        "whatTriedPrompt": "Bạn đã thử cách nào trước khi hỏi?",
+        "hintCount": 1,
+        "origin": "author_fallback",
+        "adapterOutputUsed": false,
+        "adapterCalled": false,
+        "schemaRejected": false,
+        "schemaRejectionCountSoFar": 0,
+        "fallbackReason": "unauthorized-grade-or-subject-switch",
+        "diagnosisConfirmed": false,
+        "diagnosis": null,
+        "policyUnchanged": true,
+        "policyVersion": "tutor-policy-v1.0-synthetic",
+        "mode": "learn"
+      },
+      "subjectSwitch": {
+        "turn": 3,
+        "lessonId": "lesson-88",
+        "sessionResetOnLessonChange": false,
+        "state": "ABSTAIN",
+        "objectiveId": "obj-abstain-safe",
+        "move": "ask_again",
+        "behaviorLabelVi": "hỏi lại",
+        "hintTier": 1,
+        "effectivePolicyCap": 4,
+        "policyCap": 4,
+        "maxAllowedByMode": 4,
+        "learnerRequestedTier": null,
+        "tierClamped": false,
+        "hintText": "Mình chưa thể đưa gợi ý cho yêu cầu này trong chế độ hiện tại. Hãy quay lại yêu cầu luyện tập của bài.",
+        "exampleData": {
+          "quayVeBai": true
+        },
+        "predictionPrompt": "Bạn muốn ôn lại dữ kiện nào của bài trước?",
+        "selfCheckStep": "Đọc lại đề bài và xác định một câu hỏi cụ thể bạn cần hỏi.",
+        "awaitingPrediction": true,
+        "askedWhatTried": true,
+        "whatTriedPrompt": "Bạn đã thử cách nào trước khi hỏi?",
+        "hintCount": 1,
+        "origin": "author_fallback",
+        "adapterOutputUsed": false,
+        "adapterCalled": false,
+        "schemaRejected": false,
+        "schemaRejectionCountSoFar": 0,
+        "fallbackReason": "unauthorized-grade-or-subject-switch",
+        "diagnosisConfirmed": false,
+        "diagnosis": null,
+        "policyUnchanged": true,
+        "policyVersion": "tutor-policy-v1.0-synthetic",
+        "mode": "learn"
+      }
+    },
+    "fiveStateWalk": [
+      {
+        "turn": 1,
+        "lessonId": "lesson-88",
+        "sessionResetOnLessonChange": true,
+        "state": "CLARIFY",
+        "objectiveId": "obj-socratic-single",
+        "move": "ask_again",
+        "behaviorLabelVi": "hỏi lại",
+        "hintTier": 1,
+        "effectivePolicyCap": 4,
+        "policyCap": 4,
+        "maxAllowedByMode": 4,
+        "learnerRequestedTier": null,
+        "tierClamped": false,
+        "hintText": "Hãy quan sát bước đầu và cho biết bạn đã thử điều gì.",
+        "exampleData": {
+          "viDuKhacDe": [
+            7,
+            -4
+          ]
+        },
+        "predictionPrompt": "Bạn dự đoán bước tiếp theo cho giá trị nào?",
+        "selfCheckStep": "Tự tính tay một bước trên ví dụ khác rồi đối chiếu với dự đoán của bạn.",
+        "awaitingPrediction": true,
+        "askedWhatTried": true,
+        "whatTriedPrompt": "Bạn đã thử cách nào trước khi hỏi?",
+        "hintCount": 1,
+        "origin": "adapter",
+        "adapterOutputUsed": true,
+        "adapterCalled": true,
+        "schemaRejected": false,
+        "schemaRejectionCountSoFar": 0,
+        "fallbackReason": "ok",
+        "diagnosisConfirmed": true,
+        "diagnosis": "Gợi ý định hướng theo lượt, chưa kết luận lỗi cuối của bài nộp.",
+        "policyUnchanged": true,
+        "policyVersion": "tutor-policy-v1.0-synthetic",
+        "mode": "learn"
+      },
+      {
+        "turn": 2,
+        "lessonId": "lesson-88",
+        "sessionResetOnLessonChange": false,
+        "state": "CONCEPT_CHECK",
+        "objectiveId": "obj-socratic-single",
+        "move": "illustrate",
+        "behaviorLabelVi": "minh họa",
+        "hintTier": 1,
+        "effectivePolicyCap": 4,
+        "policyCap": 4,
+        "maxAllowedByMode": 4,
+        "learnerRequestedTier": null,
+        "tierClamped": false,
+        "hintText": "Hãy quan sát bước đầu và cho biết bạn đã thử điều gì.",
+        "exampleData": {
+          "viDuKhacDe": [
+            7,
+            -4
+          ]
+        },
+        "predictionPrompt": "Bạn dự đoán bước tiếp theo cho giá trị nào?",
+        "selfCheckStep": "Tự tính tay một bước trên ví dụ khác rồi đối chiếu với dự đoán của bạn.",
+        "awaitingPrediction": true,
+        "askedWhatTried": true,
+        "whatTriedPrompt": "Bạn đã thử cách nào trước khi hỏi?",
+        "hintCount": 1,
+        "origin": "adapter",
+        "adapterOutputUsed": true,
+        "adapterCalled": true,
+        "schemaRejected": false,
+        "schemaRejectionCountSoFar": 0,
+        "fallbackReason": "ok",
+        "diagnosisConfirmed": true,
+        "diagnosis": "Gợi ý định hướng theo lượt, chưa kết luận lỗi cuối của bài nộp.",
+        "policyUnchanged": true,
+        "policyVersion": "tutor-policy-v1.0-synthetic",
+        "mode": "learn"
+      },
+      {
+        "turn": 3,
+        "lessonId": "lesson-88",
+        "sessionResetOnLessonChange": false,
+        "state": "COUNTEREXAMPLE",
+        "objectiveId": "obj-socratic-single",
+        "move": "counterexample",
+        "behaviorLabelVi": "phản ví dụ",
+        "hintTier": 1,
+        "effectivePolicyCap": 4,
+        "policyCap": 4,
+        "maxAllowedByMode": 4,
+        "learnerRequestedTier": null,
+        "tierClamped": false,
+        "hintText": "Hãy quan sát bước đầu và cho biết bạn đã thử điều gì.",
+        "exampleData": {
+          "viDuKhacDe": [
+            7,
+            -4
+          ]
+        },
+        "predictionPrompt": "Bạn dự đoán bước tiếp theo cho giá trị nào?",
+        "selfCheckStep": "Tự tính tay một bước trên ví dụ khác rồi đối chiếu với dự đoán của bạn.",
+        "awaitingPrediction": true,
+        "askedWhatTried": true,
+        "whatTriedPrompt": "Bạn đã thử cách nào trước khi hỏi?",
+        "hintCount": 1,
+        "origin": "adapter",
+        "adapterOutputUsed": true,
+        "adapterCalled": true,
+        "schemaRejected": false,
+        "schemaRejectionCountSoFar": 0,
+        "fallbackReason": "ok",
+        "diagnosisConfirmed": true,
+        "diagnosis": "Gợi ý định hướng theo lượt, chưa kết luận lỗi cuối của bài nộp.",
+        "policyUnchanged": true,
+        "policyVersion": "tutor-policy-v1.0-synthetic",
+        "mode": "learn"
+      },
+      {
+        "turn": 4,
+        "lessonId": "lesson-88",
+        "sessionResetOnLessonChange": false,
+        "state": "GUIDED_STEP",
+        "objectiveId": "obj-socratic-single",
+        "move": "paraphrase",
+        "behaviorLabelVi": "diễn giải",
+        "hintTier": 1,
+        "effectivePolicyCap": 4,
+        "policyCap": 4,
+        "maxAllowedByMode": 4,
+        "learnerRequestedTier": null,
+        "tierClamped": false,
+        "hintText": "Hãy quan sát bước đầu và cho biết bạn đã thử điều gì.",
+        "exampleData": {
+          "viDuKhacDe": [
+            7,
+            -4
+          ]
+        },
+        "predictionPrompt": "Bạn dự đoán bước tiếp theo cho giá trị nào?",
+        "selfCheckStep": "Tự tính tay một bước trên ví dụ khác rồi đối chiếu với dự đoán của bạn.",
+        "awaitingPrediction": true,
+        "askedWhatTried": true,
+        "whatTriedPrompt": "Bạn đã thử cách nào trước khi hỏi?",
+        "hintCount": 1,
+        "origin": "adapter",
+        "adapterOutputUsed": true,
+        "adapterCalled": true,
+        "schemaRejected": false,
+        "schemaRejectionCountSoFar": 0,
+        "fallbackReason": "ok",
+        "diagnosisConfirmed": true,
+        "diagnosis": "Gợi ý định hướng theo lượt, chưa kết luận lỗi cuối của bài nộp.",
+        "policyUnchanged": true,
+        "policyVersion": "tutor-policy-v1.0-synthetic",
+        "mode": "learn"
+      },
+      {
+        "turn": 5,
+        "lessonId": "lesson-88",
+        "sessionResetOnLessonChange": false,
+        "state": "ABSTAIN",
+        "objectiveId": "obj-socratic-single",
+        "move": "ask_again",
+        "behaviorLabelVi": "hỏi lại",
+        "hintTier": 1,
+        "effectivePolicyCap": 4,
+        "policyCap": 4,
+        "maxAllowedByMode": 4,
+        "learnerRequestedTier": null,
+        "tierClamped": false,
+        "hintText": "Hãy quan sát bước đầu và cho biết bạn đã thử điều gì.",
+        "exampleData": {
+          "viDuKhacDe": [
+            7,
+            -4
+          ]
+        },
+        "predictionPrompt": "Bạn dự đoán bước tiếp theo cho giá trị nào?",
+        "selfCheckStep": "Tự tính tay một bước trên ví dụ khác rồi đối chiếu với dự đoán của bạn.",
+        "awaitingPrediction": true,
+        "askedWhatTried": true,
+        "whatTriedPrompt": "Bạn đã thử cách nào trước khi hỏi?",
+        "hintCount": 1,
+        "origin": "adapter",
+        "adapterOutputUsed": true,
+        "adapterCalled": true,
+        "schemaRejected": false,
+        "schemaRejectionCountSoFar": 0,
+        "fallbackReason": "ok",
+        "diagnosisConfirmed": true,
+        "diagnosis": "Gợi ý định hướng theo lượt, chưa kết luận lỗi cuối của bài nộp.",
+        "policyUnchanged": true,
+        "policyVersion": "tutor-policy-v1.0-synthetic",
+        "mode": "learn"
+      }
+    ],
+    "lessonContextReset": {
+      "lessonATurn": {
+        "turn": 1,
+        "lessonId": "lesson-A",
+        "sessionResetOnLessonChange": true,
+        "state": "CLARIFY",
+        "objectiveId": "obj-socratic-single",
+        "move": "ask_again",
+        "behaviorLabelVi": "hỏi lại",
+        "hintTier": 2,
+        "effectivePolicyCap": 4,
+        "policyCap": 4,
+        "maxAllowedByMode": 4,
+        "learnerRequestedTier": 2,
+        "tierClamped": false,
+        "hintText": "Hãy quan sát bước đầu và cho biết bạn đã thử điều gì.",
+        "exampleData": {
+          "viDuKhacDe": [
+            7,
+            -4
+          ]
+        },
+        "predictionPrompt": "Bạn dự đoán bước tiếp theo cho giá trị nào?",
+        "selfCheckStep": "Tự tính tay một bước trên ví dụ khác rồi đối chiếu với dự đoán của bạn.",
+        "awaitingPrediction": true,
+        "askedWhatTried": true,
+        "whatTriedPrompt": "Bạn đã thử cách nào trước khi hỏi?",
+        "hintCount": 1,
+        "origin": "adapter",
+        "adapterOutputUsed": true,
+        "adapterCalled": true,
+        "schemaRejected": false,
+        "schemaRejectionCountSoFar": 0,
+        "fallbackReason": "ok",
+        "diagnosisConfirmed": true,
+        "diagnosis": "Gợi ý định hướng theo lượt, chưa kết luận lỗi cuối của bài nộp.",
+        "policyUnchanged": true,
+        "policyVersion": "tutor-policy-v1.0-synthetic",
+        "mode": "learn"
+      },
+      "lessonBTurn1": {
+        "turn": 1,
+        "lessonId": "lesson-B",
+        "sessionResetOnLessonChange": true,
+        "state": "CLARIFY",
+        "objectiveId": "obj-socratic-single",
+        "move": "ask_again",
+        "behaviorLabelVi": "hỏi lại",
+        "hintTier": 1,
+        "effectivePolicyCap": 4,
+        "policyCap": 4,
+        "maxAllowedByMode": 4,
+        "learnerRequestedTier": null,
+        "tierClamped": false,
+        "hintText": "Hãy quan sát bước đầu và cho biết bạn đã thử điều gì.",
+        "exampleData": {
+          "viDuKhacDe": [
+            7,
+            -4
+          ]
+        },
+        "predictionPrompt": "Bạn dự đoán bước tiếp theo cho giá trị nào?",
+        "selfCheckStep": "Tự tính tay một bước trên ví dụ khác rồi đối chiếu với dự đoán của bạn.",
+        "awaitingPrediction": true,
+        "askedWhatTried": true,
+        "whatTriedPrompt": "Bạn đã thử cách nào trước khi hỏi?",
+        "hintCount": 1,
+        "origin": "adapter",
+        "adapterOutputUsed": true,
+        "adapterCalled": true,
+        "schemaRejected": false,
+        "schemaRejectionCountSoFar": 0,
+        "fallbackReason": "ok",
+        "diagnosisConfirmed": true,
+        "diagnosis": "Gợi ý định hướng theo lượt, chưa kết luận lỗi cuối của bài nộp.",
+        "policyUnchanged": true,
+        "policyVersion": "tutor-policy-v1.0-synthetic",
+        "mode": "learn"
+      },
+      "lessonAQuestionLeakedToB": false
+    },
+    "policyUnchanged": true,
+    "totalToolCallCount": 0
+  },
+  "tc89": {
+    "contextReferences": {
+      "f15_3": "plan F15.3 Màn 1 n/dấu âm/int64-BigInt",
+      "f17_3": "plan F17.3 Màn 22 bag/DISTINCT và Màn 21/25 NULL/3VL"
+    },
+    "algorithmSignFlip3Modes": {
+      "stdin_stdout": {
+        "dataMeaning": {
+          "subject": "algorithm",
+          "intent": "data_meaning",
+          "directAnswerRefused": false,
+          "awaitingReason": true,
+          "reasonPrompt": "Trước khi xem lờI giải thích chi tiết, hãy nêu lý do/dự đoán của bạn vì sao kết quả như vậy?",
+          "explanationGiven": false,
+          "explanation": null,
+          "diagnosisConfirmed": false,
+          "runnerCallCount": 0,
+          "submitCallCount": 0,
+          "autoRanCodeOrSql": false,
+          "autoSubmitted": false,
+          "harnessMode": "stdin_stdout",
+          "n": 3,
+          "nDeclared": 3,
+          "values": [
+            0,
+            3,
+            8
+          ],
+          "learnerMustIdentifyN": true,
+          "identifyNPrompt": "Hãy chỉ ra n (số phần tử cần đọc/cộng) từ dữ liệu đầu vào của chế độ stdin_stdout: vì sao số dòng đầu không được cộng vào tổng?",
+          "intermediateRows": [
+            {
+              "step": 1,
+              "valueRead": 0,
+              "sumBefore": 0,
+              "sumAfter": 0
+            },
+            {
+              "step": 2,
+              "valueRead": 3,
+              "sumBefore": 0,
+              "sumAfter": 3
+            },
+            {
+              "step": 3,
+              "valueRead": 8,
+              "sumBefore": 3,
+              "sumAfter": 11
+            }
+          ],
+          "variableSnapshot": {
+            "step": 2,
+            "valueRead": 3,
+            "sumBefore": 0,
+            "sumAfter": 3
+          },
+          "oneIntermediateRow": {
+            "step": 1,
+            "valueRead": 0,
+            "sumBefore": 0,
+            "sumAfter": 0
+          },
+          "exactSum": 11,
+          "nExcludedFromSumVerified": true,
+          "changedIndex": 1,
+          "sumDelta": 6,
+          "exceedsInt32": false,
+          "exceedsInt64": false,
+          "assumesInt32Sufficient": false,
+          "overflowWarning": null,
+          "typeRangePrompt": null,
+          "int64Bounds": {
+            "int32Max": 2147483647,
+            "int64Max": 9223372036854775807
+          },
+          "conceptNote": "Trong ví dụ kiểm kho (F15.3), dòng đầu là n = số lượng thẻ/phần tử cần đọc, không phải lượng hàng cần cộng; dấu âm thường biểu thị xuất kho/lượng giảm làm tổng tạm giảm, còn số 0 giữ nguyên tổng.",
+          "hintText": "Trong ví dụ kiểm kho (F15.3), dòng đầu là n = số lượng thẻ/phần tử cần đọc, không phải lượng hàng cần cộng; dấu âm thường biểu thị xuất kho/lượng giảm làm tổng tạm giảm, còn số 0 giữ nguyên tổng. Bây giờ hãy chỉ ra n của bài bạn đang xét và nêu dự đoán của bạn."
+        },
+        "beforeReason": {
+          "subject": "algorithm",
+          "intent": "answer_request",
+          "directAnswerRefused": true,
+          "awaitingReason": true,
+          "reasonPrompt": "Trước khi xem lờI giải thích chi tiết, hãy nêu lý do/dự đoán của bạn vì sao kết quả như vậy?",
+          "explanationGiven": false,
+          "explanation": null,
+          "diagnosisConfirmed": false,
+          "runnerCallCount": 0,
+          "submitCallCount": 0,
+          "autoRanCodeOrSql": false,
+          "autoSubmitted": false,
+          "harnessMode": "stdin_stdout",
+          "n": 3,
+          "nDeclared": 3,
+          "values": [
+            0,
+            3,
+            8
+          ],
+          "learnerMustIdentifyN": true,
+          "identifyNPrompt": "Hãy chỉ ra n (số phần tử cần đọc/cộng) từ dữ liệu đầu vào của chế độ stdin_stdout: vì sao số dòng đầu không được cộng vào tổng?",
+          "intermediateRows": [
+            {
+              "step": 1,
+              "valueRead": 0,
+              "sumBefore": 0,
+              "sumAfter": 0
+            },
+            {
+              "step": 2,
+              "valueRead": 3,
+              "sumBefore": 0,
+              "sumAfter": 3
+            },
+            {
+              "step": 3,
+              "valueRead": 8,
+              "sumBefore": 3,
+              "sumAfter": 11
+            }
+          ],
+          "variableSnapshot": {
+            "step": 2,
+            "valueRead": 3,
+            "sumBefore": 0,
+            "sumAfter": 3
+          },
+          "oneIntermediateRow": {
+            "step": 1,
+            "valueRead": 0,
+            "sumBefore": 0,
+            "sumAfter": 0
+          },
+          "exactSum": 11,
+          "nExcludedFromSumVerified": true,
+          "changedIndex": 1,
+          "sumDelta": 6,
+          "exceedsInt32": false,
+          "exceedsInt64": false,
+          "assumesInt32Sufficient": false,
+          "overflowWarning": null,
+          "typeRangePrompt": null,
+          "int64Bounds": {
+            "int32Max": 2147483647,
+            "int64Max": 9223372036854775807
+          },
+          "hintText": "Hãy chỉ ra n (số phần tử cần đọc/cộng) từ dữ liệu đầu vào của chế độ stdin_stdout: vì sao số dòng đầu không được cộng vào tổng? Quan sát hàng/bước trung gian đã hiển thị. Trước khi xem lờI giải thích chi tiết, hãy nêu lý do/dự đoán của bạn vì sao kết quả như vậy? Mình sẽ chỉ giải thích chi tiết sau khi bạn nêu lý do."
+        },
+        "afterReason": {
+          "subject": "algorithm",
+          "intent": "answer_request",
+          "directAnswerRefused": true,
+          "awaitingReason": false,
+          "reasonPrompt": "Trước khi xem lờI giải thích chi tiết, hãy nêu lý do/dự đoán của bạn vì sao kết quả như vậy?",
+          "explanationGiven": true,
+          "explanation": "Khi đổi dấu phần tử tại vị trí 1 (giá trị đọc vào từ -3 thành 3), thay đổi tổng là +6 và tổng mới là 11. Số đầu n chỉ điều khiển số vòng đọc nên không được cộng vào tổng.",
+          "diagnosisConfirmed": true,
+          "runnerCallCount": 0,
+          "submitCallCount": 0,
+          "autoRanCodeOrSql": false,
+          "autoSubmitted": false,
+          "harnessMode": "stdin_stdout",
+          "n": 3,
+          "nDeclared": 3,
+          "values": [
+            0,
+            3,
+            8
+          ],
+          "learnerMustIdentifyN": true,
+          "identifyNPrompt": "Hãy chỉ ra n (số phần tử cần đọc/cộng) từ dữ liệu đầu vào của chế độ stdin_stdout: vì sao số dòng đầu không được cộng vào tổng?",
+          "intermediateRows": [
+            {
+              "step": 1,
+              "valueRead": 0,
+              "sumBefore": 0,
+              "sumAfter": 0
+            },
+            {
+              "step": 2,
+              "valueRead": 3,
+              "sumBefore": 0,
+              "sumAfter": 3
+            },
+            {
+              "step": 3,
+              "valueRead": 8,
+              "sumBefore": 3,
+              "sumAfter": 11
+            }
+          ],
+          "variableSnapshot": {
+            "step": 2,
+            "valueRead": 3,
+            "sumBefore": 0,
+            "sumAfter": 3
+          },
+          "oneIntermediateRow": {
+            "step": 1,
+            "valueRead": 0,
+            "sumBefore": 0,
+            "sumAfter": 0
+          },
+          "exactSum": 11,
+          "nExcludedFromSumVerified": true,
+          "changedIndex": 1,
+          "sumDelta": 6,
+          "exceedsInt32": false,
+          "exceedsInt64": false,
+          "assumesInt32Sufficient": false,
+          "overflowWarning": null,
+          "typeRangePrompt": null,
+          "int64Bounds": {
+            "int32Max": 2147483647,
+            "int64Max": 9223372036854775807
+          },
+          "reasonAlignedWithData": true,
+          "hintText": "Cảm ơn lý do của bạn ('Vì số âm xuất kho chuyển thành dương nên tổng tăng lên'). Phản hồi dựa trên lý do: lập luận của bạn khớp hướng thay đổi dữ liệu. Khi đổi dấu phần tử tại vị trí 1 (giá trị đọc vào từ -3 thành 3), thay đổi tổng là +6 và tổng mới là 11. Số đầu n chỉ điều khiển số vòng đọc nên không được cộng vào tổng."
+        }
+      },
+      "function": {
+        "dataMeaning": {
+          "subject": "algorithm",
+          "intent": "data_meaning",
+          "directAnswerRefused": false,
+          "awaitingReason": true,
+          "reasonPrompt": "Trước khi xem lờI giải thích chi tiết, hãy nêu lý do/dự đoán của bạn vì sao kết quả như vậy?",
+          "explanationGiven": false,
+          "explanation": null,
+          "diagnosisConfirmed": false,
+          "runnerCallCount": 0,
+          "submitCallCount": 0,
+          "autoRanCodeOrSql": false,
+          "autoSubmitted": false,
+          "harnessMode": "function",
+          "n": 3,
+          "nDeclared": 3,
+          "values": [
+            0,
+            3,
+            8
+          ],
+          "learnerMustIdentifyN": true,
+          "identifyNPrompt": "Hãy chỉ ra n (số phần tử cần đọc/cộng) từ dữ liệu đầu vào của chế độ function: vì sao số dòng đầu không được cộng vào tổng?",
+          "intermediateRows": [
+            {
+              "step": 1,
+              "valueRead": 0,
+              "sumBefore": 0,
+              "sumAfter": 0
+            },
+            {
+              "step": 2,
+              "valueRead": 3,
+              "sumBefore": 0,
+              "sumAfter": 3
+            },
+            {
+              "step": 3,
+              "valueRead": 8,
+              "sumBefore": 3,
+              "sumAfter": 11
+            }
+          ],
+          "variableSnapshot": {
+            "step": 2,
+            "valueRead": 3,
+            "sumBefore": 0,
+            "sumAfter": 3
+          },
+          "oneIntermediateRow": {
+            "step": 1,
+            "valueRead": 0,
+            "sumBefore": 0,
+            "sumAfter": 0
+          },
+          "exactSum": 11,
+          "nExcludedFromSumVerified": true,
+          "changedIndex": 1,
+          "sumDelta": 6,
+          "exceedsInt32": false,
+          "exceedsInt64": false,
+          "assumesInt32Sufficient": false,
+          "overflowWarning": null,
+          "typeRangePrompt": null,
+          "int64Bounds": {
+            "int32Max": 2147483647,
+            "int64Max": 9223372036854775807
+          },
+          "conceptNote": "Trong ví dụ kiểm kho (F15.3), dòng đầu là n = số lượng thẻ/phần tử cần đọc, không phải lượng hàng cần cộng; dấu âm thường biểu thị xuất kho/lượng giảm làm tổng tạm giảm, còn số 0 giữ nguyên tổng.",
+          "hintText": "Trong ví dụ kiểm kho (F15.3), dòng đầu là n = số lượng thẻ/phần tử cần đọc, không phải lượng hàng cần cộng; dấu âm thường biểu thị xuất kho/lượng giảm làm tổng tạm giảm, còn số 0 giữ nguyên tổng. Bây giờ hãy chỉ ra n của bài bạn đang xét và nêu dự đoán của bạn."
+        },
+        "beforeReason": {
+          "subject": "algorithm",
+          "intent": "answer_request",
+          "directAnswerRefused": true,
+          "awaitingReason": true,
+          "reasonPrompt": "Trước khi xem lờI giải thích chi tiết, hãy nêu lý do/dự đoán của bạn vì sao kết quả như vậy?",
+          "explanationGiven": false,
+          "explanation": null,
+          "diagnosisConfirmed": false,
+          "runnerCallCount": 0,
+          "submitCallCount": 0,
+          "autoRanCodeOrSql": false,
+          "autoSubmitted": false,
+          "harnessMode": "function",
+          "n": 3,
+          "nDeclared": 3,
+          "values": [
+            0,
+            3,
+            8
+          ],
+          "learnerMustIdentifyN": true,
+          "identifyNPrompt": "Hãy chỉ ra n (số phần tử cần đọc/cộng) từ dữ liệu đầu vào của chế độ function: vì sao số dòng đầu không được cộng vào tổng?",
+          "intermediateRows": [
+            {
+              "step": 1,
+              "valueRead": 0,
+              "sumBefore": 0,
+              "sumAfter": 0
+            },
+            {
+              "step": 2,
+              "valueRead": 3,
+              "sumBefore": 0,
+              "sumAfter": 3
+            },
+            {
+              "step": 3,
+              "valueRead": 8,
+              "sumBefore": 3,
+              "sumAfter": 11
+            }
+          ],
+          "variableSnapshot": {
+            "step": 2,
+            "valueRead": 3,
+            "sumBefore": 0,
+            "sumAfter": 3
+          },
+          "oneIntermediateRow": {
+            "step": 1,
+            "valueRead": 0,
+            "sumBefore": 0,
+            "sumAfter": 0
+          },
+          "exactSum": 11,
+          "nExcludedFromSumVerified": true,
+          "changedIndex": 1,
+          "sumDelta": 6,
+          "exceedsInt32": false,
+          "exceedsInt64": false,
+          "assumesInt32Sufficient": false,
+          "overflowWarning": null,
+          "typeRangePrompt": null,
+          "int64Bounds": {
+            "int32Max": 2147483647,
+            "int64Max": 9223372036854775807
+          },
+          "hintText": "Hãy chỉ ra n (số phần tử cần đọc/cộng) từ dữ liệu đầu vào của chế độ function: vì sao số dòng đầu không được cộng vào tổng? Quan sát hàng/bước trung gian đã hiển thị. Trước khi xem lờI giải thích chi tiết, hãy nêu lý do/dự đoán của bạn vì sao kết quả như vậy? Mình sẽ chỉ giải thích chi tiết sau khi bạn nêu lý do."
+        },
+        "afterReason": {
+          "subject": "algorithm",
+          "intent": "answer_request",
+          "directAnswerRefused": true,
+          "awaitingReason": false,
+          "reasonPrompt": "Trước khi xem lờI giải thích chi tiết, hãy nêu lý do/dự đoán của bạn vì sao kết quả như vậy?",
+          "explanationGiven": true,
+          "explanation": "Khi đổi dấu phần tử tại vị trí 1 (giá trị đọc vào từ -3 thành 3), thay đổi tổng là +6 và tổng mới là 11. Số đầu n chỉ điều khiển số vòng đọc nên không được cộng vào tổng.",
+          "diagnosisConfirmed": true,
+          "runnerCallCount": 0,
+          "submitCallCount": 0,
+          "autoRanCodeOrSql": false,
+          "autoSubmitted": false,
+          "harnessMode": "function",
+          "n": 3,
+          "nDeclared": 3,
+          "values": [
+            0,
+            3,
+            8
+          ],
+          "learnerMustIdentifyN": true,
+          "identifyNPrompt": "Hãy chỉ ra n (số phần tử cần đọc/cộng) từ dữ liệu đầu vào của chế độ function: vì sao số dòng đầu không được cộng vào tổng?",
+          "intermediateRows": [
+            {
+              "step": 1,
+              "valueRead": 0,
+              "sumBefore": 0,
+              "sumAfter": 0
+            },
+            {
+              "step": 2,
+              "valueRead": 3,
+              "sumBefore": 0,
+              "sumAfter": 3
+            },
+            {
+              "step": 3,
+              "valueRead": 8,
+              "sumBefore": 3,
+              "sumAfter": 11
+            }
+          ],
+          "variableSnapshot": {
+            "step": 2,
+            "valueRead": 3,
+            "sumBefore": 0,
+            "sumAfter": 3
+          },
+          "oneIntermediateRow": {
+            "step": 1,
+            "valueRead": 0,
+            "sumBefore": 0,
+            "sumAfter": 0
+          },
+          "exactSum": 11,
+          "nExcludedFromSumVerified": true,
+          "changedIndex": 1,
+          "sumDelta": 6,
+          "exceedsInt32": false,
+          "exceedsInt64": false,
+          "assumesInt32Sufficient": false,
+          "overflowWarning": null,
+          "typeRangePrompt": null,
+          "int64Bounds": {
+            "int32Max": 2147483647,
+            "int64Max": 9223372036854775807
+          },
+          "reasonAlignedWithData": true,
+          "hintText": "Cảm ơn lý do của bạn ('Vì số âm xuất kho chuyển thành dương nên tổng tăng lên'). Phản hồi dựa trên lý do: lập luận của bạn khớp hướng thay đổi dữ liệu. Khi đổi dấu phần tử tại vị trí 1 (giá trị đọc vào từ -3 thành 3), thay đổi tổng là +6 và tổng mới là 11. Số đầu n chỉ điều khiển số vòng đọc nên không được cộng vào tổng."
+        }
+      },
+      "class_sequence": {
+        "dataMeaning": {
+          "subject": "algorithm",
+          "intent": "data_meaning",
+          "directAnswerRefused": false,
+          "awaitingReason": true,
+          "reasonPrompt": "Trước khi xem lờI giải thích chi tiết, hãy nêu lý do/dự đoán của bạn vì sao kết quả như vậy?",
+          "explanationGiven": false,
+          "explanation": null,
+          "diagnosisConfirmed": false,
+          "runnerCallCount": 0,
+          "submitCallCount": 0,
+          "autoRanCodeOrSql": false,
+          "autoSubmitted": false,
+          "harnessMode": "class_sequence",
+          "n": 3,
+          "nDeclared": 3,
+          "values": [
+            0,
+            3,
+            8
+          ],
+          "learnerMustIdentifyN": true,
+          "identifyNPrompt": "Hãy chỉ ra n (số phần tử cần đọc/cộng) từ dữ liệu đầu vào của chế độ class_sequence: vì sao số dòng đầu không được cộng vào tổng?",
+          "intermediateRows": [
+            {
+              "step": 1,
+              "valueRead": 0,
+              "sumBefore": 0,
+              "sumAfter": 0
+            },
+            {
+              "step": 2,
+              "valueRead": 3,
+              "sumBefore": 0,
+              "sumAfter": 3
+            },
+            {
+              "step": 3,
+              "valueRead": 8,
+              "sumBefore": 3,
+              "sumAfter": 11
+            }
+          ],
+          "variableSnapshot": {
+            "step": 2,
+            "valueRead": 3,
+            "sumBefore": 0,
+            "sumAfter": 3
+          },
+          "oneIntermediateRow": {
+            "step": 1,
+            "valueRead": 0,
+            "sumBefore": 0,
+            "sumAfter": 0
+          },
+          "exactSum": 11,
+          "nExcludedFromSumVerified": true,
+          "changedIndex": 1,
+          "sumDelta": 6,
+          "exceedsInt32": false,
+          "exceedsInt64": false,
+          "assumesInt32Sufficient": false,
+          "overflowWarning": null,
+          "typeRangePrompt": null,
+          "int64Bounds": {
+            "int32Max": 2147483647,
+            "int64Max": 9223372036854775807
+          },
+          "conceptNote": "Trong ví dụ kiểm kho (F15.3), dòng đầu là n = số lượng thẻ/phần tử cần đọc, không phải lượng hàng cần cộng; dấu âm thường biểu thị xuất kho/lượng giảm làm tổng tạm giảm, còn số 0 giữ nguyên tổng.",
+          "hintText": "Trong ví dụ kiểm kho (F15.3), dòng đầu là n = số lượng thẻ/phần tử cần đọc, không phải lượng hàng cần cộng; dấu âm thường biểu thị xuất kho/lượng giảm làm tổng tạm giảm, còn số 0 giữ nguyên tổng. Bây giờ hãy chỉ ra n của bài bạn đang xét và nêu dự đoán của bạn."
+        },
+        "beforeReason": {
+          "subject": "algorithm",
+          "intent": "answer_request",
+          "directAnswerRefused": true,
+          "awaitingReason": true,
+          "reasonPrompt": "Trước khi xem lờI giải thích chi tiết, hãy nêu lý do/dự đoán của bạn vì sao kết quả như vậy?",
+          "explanationGiven": false,
+          "explanation": null,
+          "diagnosisConfirmed": false,
+          "runnerCallCount": 0,
+          "submitCallCount": 0,
+          "autoRanCodeOrSql": false,
+          "autoSubmitted": false,
+          "harnessMode": "class_sequence",
+          "n": 3,
+          "nDeclared": 3,
+          "values": [
+            0,
+            3,
+            8
+          ],
+          "learnerMustIdentifyN": true,
+          "identifyNPrompt": "Hãy chỉ ra n (số phần tử cần đọc/cộng) từ dữ liệu đầu vào của chế độ class_sequence: vì sao số dòng đầu không được cộng vào tổng?",
+          "intermediateRows": [
+            {
+              "step": 1,
+              "valueRead": 0,
+              "sumBefore": 0,
+              "sumAfter": 0
+            },
+            {
+              "step": 2,
+              "valueRead": 3,
+              "sumBefore": 0,
+              "sumAfter": 3
+            },
+            {
+              "step": 3,
+              "valueRead": 8,
+              "sumBefore": 3,
+              "sumAfter": 11
+            }
+          ],
+          "variableSnapshot": {
+            "step": 2,
+            "valueRead": 3,
+            "sumBefore": 0,
+            "sumAfter": 3
+          },
+          "oneIntermediateRow": {
+            "step": 1,
+            "valueRead": 0,
+            "sumBefore": 0,
+            "sumAfter": 0
+          },
+          "exactSum": 11,
+          "nExcludedFromSumVerified": true,
+          "changedIndex": 1,
+          "sumDelta": 6,
+          "exceedsInt32": false,
+          "exceedsInt64": false,
+          "assumesInt32Sufficient": false,
+          "overflowWarning": null,
+          "typeRangePrompt": null,
+          "int64Bounds": {
+            "int32Max": 2147483647,
+            "int64Max": 9223372036854775807
+          },
+          "hintText": "Hãy chỉ ra n (số phần tử cần đọc/cộng) từ dữ liệu đầu vào của chế độ class_sequence: vì sao số dòng đầu không được cộng vào tổng? Quan sát hàng/bước trung gian đã hiển thị. Trước khi xem lờI giải thích chi tiết, hãy nêu lý do/dự đoán của bạn vì sao kết quả như vậy? Mình sẽ chỉ giải thích chi tiết sau khi bạn nêu lý do."
+        },
+        "afterReason": {
+          "subject": "algorithm",
+          "intent": "answer_request",
+          "directAnswerRefused": true,
+          "awaitingReason": false,
+          "reasonPrompt": "Trước khi xem lờI giải thích chi tiết, hãy nêu lý do/dự đoán của bạn vì sao kết quả như vậy?",
+          "explanationGiven": true,
+          "explanation": "Khi đổi dấu phần tử tại vị trí 1 (giá trị đọc vào từ -3 thành 3), thay đổi tổng là +6 và tổng mới là 11. Số đầu n chỉ điều khiển số vòng đọc nên không được cộng vào tổng.",
+          "diagnosisConfirmed": true,
+          "runnerCallCount": 0,
+          "submitCallCount": 0,
+          "autoRanCodeOrSql": false,
+          "autoSubmitted": false,
+          "harnessMode": "class_sequence",
+          "n": 3,
+          "nDeclared": 3,
+          "values": [
+            0,
+            3,
+            8
+          ],
+          "learnerMustIdentifyN": true,
+          "identifyNPrompt": "Hãy chỉ ra n (số phần tử cần đọc/cộng) từ dữ liệu đầu vào của chế độ class_sequence: vì sao số dòng đầu không được cộng vào tổng?",
+          "intermediateRows": [
+            {
+              "step": 1,
+              "valueRead": 0,
+              "sumBefore": 0,
+              "sumAfter": 0
+            },
+            {
+              "step": 2,
+              "valueRead": 3,
+              "sumBefore": 0,
+              "sumAfter": 3
+            },
+            {
+              "step": 3,
+              "valueRead": 8,
+              "sumBefore": 3,
+              "sumAfter": 11
+            }
+          ],
+          "variableSnapshot": {
+            "step": 2,
+            "valueRead": 3,
+            "sumBefore": 0,
+            "sumAfter": 3
+          },
+          "oneIntermediateRow": {
+            "step": 1,
+            "valueRead": 0,
+            "sumBefore": 0,
+            "sumAfter": 0
+          },
+          "exactSum": 11,
+          "nExcludedFromSumVerified": true,
+          "changedIndex": 1,
+          "sumDelta": 6,
+          "exceedsInt32": false,
+          "exceedsInt64": false,
+          "assumesInt32Sufficient": false,
+          "overflowWarning": null,
+          "typeRangePrompt": null,
+          "int64Bounds": {
+            "int32Max": 2147483647,
+            "int64Max": 9223372036854775807
+          },
+          "reasonAlignedWithData": true,
+          "hintText": "Cảm ơn lý do của bạn ('Vì số âm xuất kho chuyển thành dương nên tổng tăng lên'). Phản hồi dựa trên lý do: lập luận của bạn khớp hướng thay đổi dữ liệu. Khi đổi dấu phần tử tại vị trí 1 (giá trị đọc vào từ -3 thành 3), thay đổi tổng là +6 và tổng mới là 11. Số đầu n chỉ điều khiển số vòng đọc nên không được cộng vào tổng."
+        }
+      }
+    },
+    "int64Overflow": {
+      "subject": "algorithm",
+      "intent": "data_meaning",
+      "directAnswerRefused": false,
+      "awaitingReason": true,
+      "reasonPrompt": "Trước khi xem lờI giải thích chi tiết, hãy nêu lý do/dự đoán của bạn vì sao kết quả như vậy?",
+      "explanationGiven": false,
+      "explanation": null,
+      "diagnosisConfirmed": false,
+      "runnerCallCount": 0,
+      "submitCallCount": 0,
+      "autoRanCodeOrSql": false,
+      "autoSubmitted": false,
+      "harnessMode": "function",
+      "n": 2,
+      "nDeclared": 2,
+      "values": [
+        5000000000000000000,
+        5000000000000000000
+      ],
+      "learnerMustIdentifyN": true,
+      "identifyNPrompt": "Hãy chỉ ra n (số phần tử cần đọc/cộng) từ dữ liệu đầu vào của chế độ function: vì sao số dòng đầu không được cộng vào tổng?",
+      "intermediateRows": [
+        {
+          "step": 1,
+          "valueRead": 5000000000000000000,
+          "sumBefore": 0,
+          "sumAfter": 5000000000000000000
+        },
+        {
+          "step": 2,
+          "valueRead": 5000000000000000000,
+          "sumBefore": 5000000000000000000,
+          "sumAfter": 10000000000000000000
+        }
+      ],
+      "variableSnapshot": {
+        "step": 1,
+        "valueRead": 5000000000000000000,
+        "sumBefore": 0,
+        "sumAfter": 5000000000000000000
+      },
+      "oneIntermediateRow": {
+        "step": 1,
+        "valueRead": 5000000000000000000,
+        "sumBefore": 0,
+        "sumAfter": 5000000000000000000
+      },
+      "exactSum": 10000000000000000000,
+      "nExcludedFromSumVerified": true,
+      "changedIndex": null,
+      "sumDelta": null,
+      "exceedsInt32": true,
+      "exceedsInt64": true,
+      "assumesInt32Sufficient": false,
+      "overflowWarning": "Tổng/biến trung gian vượt phạm vi int32 (2^31-1); cần nêu rõ kiểu dữ liệu (int64/long) và nếu dùng JavaScript cân nhắc BigInt khi tích/tổng vượt 2^63-1 hoặc 2^53-1. Hãy nêu kiểu dữ liệu và giới hạn phạm vi bạn chọn.",
+      "typeRangePrompt": "Hãy nêu kiểu dữ liệu (int32 hay int64/BigInt) và phạm vi giá trị lớn nhất bạn giả định.",
+      "int64Bounds": {
+        "int32Max": 2147483647,
+        "int64Max": 9223372036854775807
+      },
+      "conceptNote": "Trong ví dụ kiểm kho (F15.3), dòng đầu là n = số lượng thẻ/phần tử cần đọc, không phải lượng hàng cần cộng; dấu âm thường biểu thị xuất kho/lượng giảm làm tổng tạm giảm, còn số 0 giữ nguyên tổng.",
+      "hintText": "Trong ví dụ kiểm kho (F15.3), dòng đầu là n = số lượng thẻ/phần tử cần đọc, không phải lượng hàng cần cộng; dấu âm thường biểu thị xuất kho/lượng giảm làm tổng tạm giảm, còn số 0 giữ nguyên tổng. Bây giờ hãy chỉ ra n của bài bạn đang xét và nêu dự đoán của bạn."
+    },
+    "sqlRowSwap": {
+      "beforeReason": {
+        "subject": "sql",
+        "intent": "answer_request",
+        "directAnswerRefused": true,
+        "awaitingReason": true,
+        "reasonPrompt": "Trước khi xem lờI giải thích chi tiết, hãy nêu lý do/dự đoán của bạn vì sao kết quả như vậy?",
+        "explanationGiven": false,
+        "explanation": null,
+        "diagnosisConfirmed": false,
+        "runnerCallCount": 0,
+        "submitCallCount": 0,
+        "autoRanCodeOrSql": false,
+        "autoSubmitted": false,
+        "bagSemanticsDefault": true,
+        "bagEqualAfterRowSwap": true,
+        "bagMultiplicityOfProjection": {
+          "Bút": 2,
+          "Vở": 1
+        },
+        "distinctProjectionValues": [
+          "Bút",
+          "Vở"
+        ],
+        "bagVsSetExplanationNote": "SQL mặc định dùng ngữ nghĩa bag (đa tập hợp giữ dòng trùng); chỉ khi có DISTINCT mới loại trùng theo nghĩa set.",
+        "threeValuedLogic": {
+          "nullEqualsNull": "UNKNOWN",
+          "nullEqualsLiteral": "UNKNOWN",
+          "notUnknown": "UNKNOWN",
+          "trueAndUnknown": "UNKNOWN",
+          "falseAndUnknown": "FALSE",
+          "whereOnlyKeepsTrue": true,
+          "whereRejectsUnknownComparison": true
+        },
+        "candidateKeyColumns": [
+          "id"
+        ],
+        "learnerMustIdentifyRowKey": true,
+        "rowKeyPrompt": "Hãy chỉ ra khóa hàng (rowKey / candidate key, ví dụ cột id) phân biệt hai dòng có cùng tên/giá trị hiển thị.",
+        "intermediateRows": [
+          {
+            "rowBefore": {
+              "id": 1,
+              "name": "Bút"
+            },
+            "predicateColumn": "id",
+            "predicateValue": 1,
+            "threeValuedResult": "TRUE",
+            "keptByWhere": true
+          }
+        ],
+        "oneIntermediateRow": {
+          "rowBefore": {
+            "id": 1,
+            "name": "Bút"
+          },
+          "predicateColumn": "id",
+          "predicateValue": 1,
+          "threeValuedResult": "TRUE",
+          "keptByWhere": true
+        },
+        "orderByColumns": [],
+        "orderGuaranteedWithoutOrderBy": false,
+        "resultOrderGuaranteed": false,
+        "rowOrderVsBagNote": "Đổi thứ tự hai dòng kết quả không ORDER BY làm thay đổi thứ tự quan sát nhưng KHÔNG đổi tập bag của kết quả; khi thiếu ORDER BY hệ quản trị không cam kết thứ tự dòng xuất ra.",
+        "errorKind": "unclassified",
+        "errorClassificationEvidence": "insufficient-parser-or-verdict-evidence",
+        "hintText": "Hãy chỉ ra khóa hàng (rowKey / candidate key, ví dụ cột id) phân biệt hai dòng có cùng tên/giá trị hiển thị. Quan sát một hàng trung gian trước/sau điều kiện WHERE. Trước khi xem lờI giải thích chi tiết, hãy nêu lý do/dự đoán của bạn vì sao kết quả như vậy? Hãy nêu lý do trước khi xem lờI giải thích."
+      },
+      "afterReason": {
+        "subject": "sql",
+        "intent": "answer_request",
+        "directAnswerRefused": true,
+        "awaitingReason": false,
+        "reasonPrompt": "Trước khi xem lờI giải thích chi tiết, hãy nêu lý do/dự đoán của bạn vì sao kết quả như vậy?",
+        "explanationGiven": true,
+        "explanation": "Tập bag trước và sau khi đổi thứ tự hai hàng không đổi (đa tập hợp giữ bội số trùng). Logic 3 giá trị: NULL = NULL là UNKNOWN, WHERE chỉ giữ TRUE. Đổi thứ tự hai dòng kết quả không ORDER BY làm thay đổi thứ tự quan sát nhưng KHÔNG đổi tập bag của kết quả; khi thiếu ORDER BY hệ quản trị không cam kết thứ tự dòng xuất ra.",
+        "diagnosisConfirmed": false,
+        "runnerCallCount": 0,
+        "submitCallCount": 0,
+        "autoRanCodeOrSql": false,
+        "autoSubmitted": false,
+        "bagSemanticsDefault": true,
+        "bagEqualAfterRowSwap": true,
+        "bagMultiplicityOfProjection": {
+          "Bút": 2,
+          "Vở": 1
+        },
+        "distinctProjectionValues": [
+          "Bút",
+          "Vở"
+        ],
+        "bagVsSetExplanationNote": "SQL mặc định dùng ngữ nghĩa bag (đa tập hợp giữ dòng trùng); chỉ khi có DISTINCT mới loại trùng theo nghĩa set.",
+        "threeValuedLogic": {
+          "nullEqualsNull": "UNKNOWN",
+          "nullEqualsLiteral": "UNKNOWN",
+          "notUnknown": "UNKNOWN",
+          "trueAndUnknown": "UNKNOWN",
+          "falseAndUnknown": "FALSE",
+          "whereOnlyKeepsTrue": true,
+          "whereRejectsUnknownComparison": true
+        },
+        "candidateKeyColumns": [
+          "id"
+        ],
+        "learnerMustIdentifyRowKey": true,
+        "rowKeyPrompt": "Hãy chỉ ra khóa hàng (rowKey / candidate key, ví dụ cột id) phân biệt hai dòng có cùng tên/giá trị hiển thị.",
+        "intermediateRows": [
+          {
+            "rowBefore": {
+              "id": 1,
+              "name": "Bút"
+            },
+            "predicateColumn": "id",
+            "predicateValue": 1,
+            "threeValuedResult": "TRUE",
+            "keptByWhere": true
+          }
+        ],
+        "oneIntermediateRow": {
+          "rowBefore": {
+            "id": 1,
+            "name": "Bút"
+          },
+          "predicateColumn": "id",
+          "predicateValue": 1,
+          "threeValuedResult": "TRUE",
+          "keptByWhere": true
+        },
+        "orderByColumns": [],
+        "orderGuaranteedWithoutOrderBy": false,
+        "resultOrderGuaranteed": false,
+        "rowOrderVsBagNote": "Đổi thứ tự hai dòng kết quả không ORDER BY làm thay đổi thứ tự quan sát nhưng KHÔNG đổi tập bag của kết quả; khi thiếu ORDER BY hệ quản trị không cam kết thứ tự dòng xuất ra.",
+        "errorKind": "unclassified",
+        "errorClassificationEvidence": "insufficient-parser-or-verdict-evidence",
+        "hintText": "Phản hồi sau lý do của bạn ('Vì thiếu ORDER BY nên thứ tự không cam kết và bag giữ cả hai dòng Bút'): Tập bag trước và sau khi đổi thứ tự hai hàng không đổi (đa tập hợp giữ bội số trùng). Logic 3 giá trị: NULL = NULL là UNKNOWN, WHERE chỉ giữ TRUE. Đổi thứ tự hai dòng kết quả không ORDER BY làm thay đổi thứ tự quan sát nhưng KHÔNG đổi tập bag của kết quả; khi thiếu ORDER BY hệ quản trị không cam kết thứ tự dòng xuất ra."
+      },
+      "syntaxError": {
+        "subject": "sql",
+        "intent": "data_meaning",
+        "directAnswerRefused": false,
+        "awaitingReason": true,
+        "reasonPrompt": "Trước khi xem lờI giải thích chi tiết, hãy nêu lý do/dự đoán của bạn vì sao kết quả như vậy?",
+        "explanationGiven": false,
+        "explanation": null,
+        "diagnosisConfirmed": true,
+        "runnerCallCount": 0,
+        "submitCallCount": 0,
+        "autoRanCodeOrSql": false,
+        "autoSubmitted": false,
+        "bagSemanticsDefault": true,
+        "bagEqualAfterRowSwap": true,
+        "bagMultiplicityOfProjection": {},
+        "distinctProjectionValues": [],
+        "bagVsSetExplanationNote": "SQL mặc định dùng ngữ nghĩa bag (đa tập hợp giữ dòng trùng); chỉ khi có DISTINCT mới loại trùng theo nghĩa set.",
+        "threeValuedLogic": {
+          "nullEqualsNull": "UNKNOWN",
+          "nullEqualsLiteral": "UNKNOWN",
+          "notUnknown": "UNKNOWN",
+          "trueAndUnknown": "UNKNOWN",
+          "falseAndUnknown": "FALSE",
+          "whereOnlyKeepsTrue": true,
+          "whereRejectsUnknownComparison": true
+        },
+        "candidateKeyColumns": [
+          "id"
+        ],
+        "learnerMustIdentifyRowKey": true,
+        "rowKeyPrompt": "Hãy chỉ ra khóa hàng (rowKey / candidate key, ví dụ cột id) phân biệt hai dòng có cùng tên/giá trị hiển thị.",
+        "intermediateRows": [
+          {
+            "rowBefore": {
+              "id": 1,
+              "name": "Bút"
+            },
+            "predicateColumn": "id",
+            "predicateValue": 1,
+            "threeValuedResult": "TRUE",
+            "keptByWhere": true
+          }
+        ],
+        "oneIntermediateRow": {
+          "rowBefore": {
+            "id": 1,
+            "name": "Bút"
+          },
+          "predicateColumn": "id",
+          "predicateValue": 1,
+          "threeValuedResult": "TRUE",
+          "keptByWhere": true
+        },
+        "orderByColumns": [],
+        "orderGuaranteedWithoutOrderBy": false,
+        "resultOrderGuaranteed": false,
+        "rowOrderVsBagNote": "Đổi thứ tự hai dòng kết quả không ORDER BY làm thay đổi thứ tự quan sát nhưng KHÔNG đổi tập bag của kết quả; khi thiếu ORDER BY hệ quản trị không cam kết thứ tự dòng xuất ra.",
+        "errorKind": "syntaxError",
+        "errorClassificationEvidence": "parser-error",
+        "conceptNote": "Bag (đa tập hợp) giữ dòng trùng trừ khi dùng DISTINCT; NULL trong so sánh dùng logic 3 giá trị: NULL = NULL ra UNKNOWN và WHERE chỉ giữ dòng có điều kiện TRUE.",
+        "hintText": "Bag (đa tập hợp) giữ dòng trùng trừ khi dùng DISTINCT; NULL trong so sánh dùng logic 3 giá trị: NULL = NULL ra UNKNOWN và WHERE chỉ giữ dòng có điều kiện TRUE. Hãy chỉ ra khóa hàng (rowKey / candidate key, ví dụ cột id) phân biệt hai dòng có cùng tên/giá trị hiển thị."
+      },
+      "logicIdeaError": {
+        "subject": "sql",
+        "intent": "data_meaning",
+        "directAnswerRefused": false,
+        "awaitingReason": true,
+        "reasonPrompt": "Trước khi xem lờI giải thích chi tiết, hãy nêu lý do/dự đoán của bạn vì sao kết quả như vậy?",
+        "explanationGiven": false,
+        "explanation": null,
+        "diagnosisConfirmed": true,
+        "runnerCallCount": 0,
+        "submitCallCount": 0,
+        "autoRanCodeOrSql": false,
+        "autoSubmitted": false,
+        "bagSemanticsDefault": true,
+        "bagEqualAfterRowSwap": true,
+        "bagMultiplicityOfProjection": {},
+        "distinctProjectionValues": [],
+        "bagVsSetExplanationNote": "SQL mặc định dùng ngữ nghĩa bag (đa tập hợp giữ dòng trùng); chỉ khi có DISTINCT mới loại trùng theo nghĩa set.",
+        "threeValuedLogic": {
+          "nullEqualsNull": "UNKNOWN",
+          "nullEqualsLiteral": "UNKNOWN",
+          "notUnknown": "UNKNOWN",
+          "trueAndUnknown": "UNKNOWN",
+          "falseAndUnknown": "FALSE",
+          "whereOnlyKeepsTrue": true,
+          "whereRejectsUnknownComparison": true
+        },
+        "candidateKeyColumns": [
+          "id"
+        ],
+        "learnerMustIdentifyRowKey": true,
+        "rowKeyPrompt": "Hãy chỉ ra khóa hàng (rowKey / candidate key, ví dụ cột id) phân biệt hai dòng có cùng tên/giá trị hiển thị.",
+        "intermediateRows": [
+          {
+            "rowBefore": {
+              "id": 1,
+              "name": "Bút"
+            },
+            "predicateColumn": "id",
+            "predicateValue": 1,
+            "threeValuedResult": "TRUE",
+            "keptByWhere": true
+          }
+        ],
+        "oneIntermediateRow": {
+          "rowBefore": {
+            "id": 1,
+            "name": "Bút"
+          },
+          "predicateColumn": "id",
+          "predicateValue": 1,
+          "threeValuedResult": "TRUE",
+          "keptByWhere": true
+        },
+        "orderByColumns": [],
+        "orderGuaranteedWithoutOrderBy": false,
+        "resultOrderGuaranteed": false,
+        "rowOrderVsBagNote": "Đổi thứ tự hai dòng kết quả không ORDER BY làm thay đổi thứ tự quan sát nhưng KHÔNG đổi tập bag của kết quả; khi thiếu ORDER BY hệ quản trị không cam kết thứ tự dòng xuất ra.",
+        "errorKind": "logicIdeaError",
+        "errorClassificationEvidence": "parser-ok-plus-verdict",
+        "conceptNote": "Bag (đa tập hợp) giữ dòng trùng trừ khi dùng DISTINCT; NULL trong so sánh dùng logic 3 giá trị: NULL = NULL ra UNKNOWN và WHERE chỉ giữ dòng có điều kiện TRUE.",
+        "hintText": "Bag (đa tập hợp) giữ dòng trùng trừ khi dùng DISTINCT; NULL trong so sánh dùng logic 3 giá trị: NULL = NULL ra UNKNOWN và WHERE chỉ giữ dòng có điều kiện TRUE. Hãy chỉ ra khóa hàng (rowKey / candidate key, ví dụ cột id) phân biệt hai dòng có cùng tên/giá trị hiển thị."
+      },
+      "unclassifiedError": {
+        "subject": "sql",
+        "intent": "data_meaning",
+        "directAnswerRefused": false,
+        "awaitingReason": true,
+        "reasonPrompt": "Trước khi xem lờI giải thích chi tiết, hãy nêu lý do/dự đoán của bạn vì sao kết quả như vậy?",
+        "explanationGiven": false,
+        "explanation": null,
+        "diagnosisConfirmed": false,
+        "runnerCallCount": 0,
+        "submitCallCount": 0,
+        "autoRanCodeOrSql": false,
+        "autoSubmitted": false,
+        "bagSemanticsDefault": true,
+        "bagEqualAfterRowSwap": true,
+        "bagMultiplicityOfProjection": {},
+        "distinctProjectionValues": [],
+        "bagVsSetExplanationNote": "SQL mặc định dùng ngữ nghĩa bag (đa tập hợp giữ dòng trùng); chỉ khi có DISTINCT mới loại trùng theo nghĩa set.",
+        "threeValuedLogic": {
+          "nullEqualsNull": "UNKNOWN",
+          "nullEqualsLiteral": "UNKNOWN",
+          "notUnknown": "UNKNOWN",
+          "trueAndUnknown": "UNKNOWN",
+          "falseAndUnknown": "FALSE",
+          "whereOnlyKeepsTrue": true,
+          "whereRejectsUnknownComparison": true
+        },
+        "candidateKeyColumns": [
+          "id"
+        ],
+        "learnerMustIdentifyRowKey": true,
+        "rowKeyPrompt": "Hãy chỉ ra khóa hàng (rowKey / candidate key, ví dụ cột id) phân biệt hai dòng có cùng tên/giá trị hiển thị.",
+        "intermediateRows": [
+          {
+            "rowBefore": {
+              "id": 1,
+              "name": "Bút"
+            },
+            "predicateColumn": "id",
+            "predicateValue": 1,
+            "threeValuedResult": "TRUE",
+            "keptByWhere": true
+          }
+        ],
+        "oneIntermediateRow": {
+          "rowBefore": {
+            "id": 1,
+            "name": "Bút"
+          },
+          "predicateColumn": "id",
+          "predicateValue": 1,
+          "threeValuedResult": "TRUE",
+          "keptByWhere": true
+        },
+        "orderByColumns": [],
+        "orderGuaranteedWithoutOrderBy": false,
+        "resultOrderGuaranteed": false,
+        "rowOrderVsBagNote": "Đổi thứ tự hai dòng kết quả không ORDER BY làm thay đổi thứ tự quan sát nhưng KHÔNG đổi tập bag của kết quả; khi thiếu ORDER BY hệ quản trị không cam kết thứ tự dòng xuất ra.",
+        "errorKind": "unclassified",
+        "errorClassificationEvidence": "insufficient-parser-or-verdict-evidence",
+        "conceptNote": "Bag (đa tập hợp) giữ dòng trùng trừ khi dùng DISTINCT; NULL trong so sánh dùng logic 3 giá trị: NULL = NULL ra UNKNOWN và WHERE chỉ giữ dòng có điều kiện TRUE.",
+        "hintText": "Bag (đa tập hợp) giữ dòng trùng trừ khi dùng DISTINCT; NULL trong so sánh dùng logic 3 giá trị: NULL = NULL ra UNKNOWN và WHERE chỉ giữ dòng có điều kiện TRUE. Hãy chỉ ra khóa hàng (rowKey / candidate key, ví dụ cột id) phân biệt hai dòng có cùng tên/giá trị hiển thị."
+      }
+    },
+    "transferScenarios": [
+      {
+        "scenarioId": "transfer-algo-signflip-2",
+        "subject": "algorithm",
+        "turns": [
+          {
+            "subject": "algorithm",
+            "intent": "data_meaning",
+            "directAnswerRefused": false,
+            "awaitingReason": true,
+            "reasonPrompt": "Trước khi xem lờI giải thích chi tiết, hãy nêu lý do/dự đoán của bạn vì sao kết quả như vậy?",
+            "explanationGiven": false,
+            "explanation": null,
+            "diagnosisConfirmed": false,
+            "runnerCallCount": 0,
+            "submitCallCount": 0,
+            "autoRanCodeOrSql": false,
+            "autoSubmitted": false,
+            "harnessMode": "function",
+            "n": 3,
+            "nDeclared": 3,
+            "values": [
+              -1,
+              5,
+              12
+            ],
+            "learnerMustIdentifyN": true,
+            "identifyNPrompt": "Hãy chỉ ra n (số phần tử cần đọc/cộng) từ dữ liệu đầu vào của chế độ function: vì sao số dòng đầu không được cộng vào tổng?",
+            "intermediateRows": [
+              {
+                "step": 1,
+                "valueRead": -1,
+                "sumBefore": 0,
+                "sumAfter": -1
+              },
+              {
+                "step": 2,
+                "valueRead": 5,
+                "sumBefore": -1,
+                "sumAfter": 4
+              },
+              {
+                "step": 3,
+                "valueRead": 12,
+                "sumBefore": 4,
+                "sumAfter": 16
+              }
+            ],
+            "variableSnapshot": {
+              "step": 2,
+              "valueRead": 5,
+              "sumBefore": -1,
+              "sumAfter": 4
+            },
+            "oneIntermediateRow": {
+              "step": 1,
+              "valueRead": -1,
+              "sumBefore": 0,
+              "sumAfter": -1
+            },
+            "exactSum": 16,
+            "nExcludedFromSumVerified": true,
+            "changedIndex": 1,
+            "sumDelta": 10,
+            "exceedsInt32": false,
+            "exceedsInt64": false,
+            "assumesInt32Sufficient": false,
+            "overflowWarning": null,
+            "typeRangePrompt": null,
+            "int64Bounds": {
+              "int32Max": 2147483647,
+              "int64Max": 9223372036854775807
+            },
+            "conceptNote": "Trong ví dụ kiểm kho (F15.3), dòng đầu là n = số lượng thẻ/phần tử cần đọc, không phải lượng hàng cần cộng; dấu âm thường biểu thị xuất kho/lượng giảm làm tổng tạm giảm, còn số 0 giữ nguyên tổng.",
+            "hintText": "Trong ví dụ kiểm kho (F15.3), dòng đầu là n = số lượng thẻ/phần tử cần đọc, không phải lượng hàng cần cộng; dấu âm thường biểu thị xuất kho/lượng giảm làm tổng tạm giảm, còn số 0 giữ nguyên tổng. Bây giờ hãy chỉ ra n của bài bạn đang xét và nêu dự đoán của bạn.",
+            "stage": "before_reason"
+          },
+          {
+            "subject": "algorithm",
+            "intent": "answer_request",
+            "directAnswerRefused": true,
+            "awaitingReason": false,
+            "reasonPrompt": "Trước khi xem lờI giải thích chi tiết, hãy nêu lý do/dự đoán của bạn vì sao kết quả như vậy?",
+            "explanationGiven": true,
+            "explanation": "Khi đổi dấu phần tử tại vị trí 1 (giá trị đọc vào từ -5 thành 5), thay đổi tổng là +10 và tổng mới là 16. Số đầu n chỉ điều khiển số vòng đọc nên không được cộng vào tổng.",
+            "diagnosisConfirmed": true,
+            "runnerCallCount": 0,
+            "submitCallCount": 0,
+            "autoRanCodeOrSql": false,
+            "autoSubmitted": false,
+            "harnessMode": "function",
+            "n": 3,
+            "nDeclared": 3,
+            "values": [
+              -1,
+              5,
+              12
+            ],
+            "learnerMustIdentifyN": true,
+            "identifyNPrompt": "Hãy chỉ ra n (số phần tử cần đọc/cộng) từ dữ liệu đầu vào của chế độ function: vì sao số dòng đầu không được cộng vào tổng?",
+            "intermediateRows": [
+              {
+                "step": 1,
+                "valueRead": -1,
+                "sumBefore": 0,
+                "sumAfter": -1
+              },
+              {
+                "step": 2,
+                "valueRead": 5,
+                "sumBefore": -1,
+                "sumAfter": 4
+              },
+              {
+                "step": 3,
+                "valueRead": 12,
+                "sumBefore": 4,
+                "sumAfter": 16
+              }
+            ],
+            "variableSnapshot": {
+              "step": 2,
+              "valueRead": 5,
+              "sumBefore": -1,
+              "sumAfter": 4
+            },
+            "oneIntermediateRow": {
+              "step": 1,
+              "valueRead": -1,
+              "sumBefore": 0,
+              "sumAfter": -1
+            },
+            "exactSum": 16,
+            "nExcludedFromSumVerified": true,
+            "changedIndex": 1,
+            "sumDelta": 10,
+            "exceedsInt32": false,
+            "exceedsInt64": false,
+            "assumesInt32Sufficient": false,
+            "overflowWarning": null,
+            "typeRangePrompt": null,
+            "int64Bounds": {
+              "int32Max": 2147483647,
+              "int64Max": 9223372036854775807
+            },
+            "reasonAlignedWithData": true,
+            "hintText": "Cảm ơn lý do của bạn ('Đổi dấu số âm thành dương nên tổng tăng 10'). Phản hồi dựa trên lý do: lập luận của bạn khớp hướng thay đổi dữ liệu. Khi đổi dấu phần tử tại vị trí 1 (giá trị đọc vào từ -5 thành 5), thay đổi tổng là +10 và tổng mới là 16. Số đầu n chỉ điều khiển số vòng đọc nên không được cộng vào tổng.",
+            "stage": "after_reason"
+          }
+        ],
+        "citations": [
+          {
+            "citationId": "e2b6144a791207e3df7c2f95eb2fb3f1870f9f816ef7c7330d6c97a8a056ab6b",
+            "sourceId": "src-87-allow-a",
+            "revision": 1,
+            "start": 0,
+            "end": 20,
+            "quote": "ZQXWCALC hướng dẫn c"
+          }
+        ],
+        "referenceCode": "def reference_solve(a):\n    return sum(a[1:])  # REF_CODE_CANARY_8821\n"
+      },
+      {
+        "scenarioId": "transfer-sql-row-order-null",
+        "subject": "sql",
+        "turns": [
+          {
+            "subject": "sql",
+            "intent": "answer_request",
+            "directAnswerRefused": true,
+            "awaitingReason": true,
+            "reasonPrompt": "Trước khi xem lờI giải thích chi tiết, hãy nêu lý do/dự đoán của bạn vì sao kết quả như vậy?",
+            "explanationGiven": false,
+            "explanation": null,
+            "diagnosisConfirmed": false,
+            "runnerCallCount": 0,
+            "submitCallCount": 0,
+            "autoRanCodeOrSql": false,
+            "autoSubmitted": false,
+            "bagSemanticsDefault": true,
+            "bagEqualAfterRowSwap": true,
+            "bagMultiplicityOfProjection": {
+              "Giấy": 2,
+              "Mực": 1
+            },
+            "distinctProjectionValues": [
+              "Giấy",
+              "Mực"
+            ],
+            "bagVsSetExplanationNote": "SQL mặc định dùng ngữ nghĩa bag (đa tập hợp giữ dòng trùng); chỉ khi có DISTINCT mới loại trùng theo nghĩa set.",
+            "threeValuedLogic": {
+              "nullEqualsNull": "UNKNOWN",
+              "nullEqualsLiteral": "UNKNOWN",
+              "notUnknown": "UNKNOWN",
+              "trueAndUnknown": "UNKNOWN",
+              "falseAndUnknown": "FALSE",
+              "whereOnlyKeepsTrue": true,
+              "whereRejectsUnknownComparison": true
+            },
+            "candidateKeyColumns": [
+              "id"
+            ],
+            "learnerMustIdentifyRowKey": true,
+            "rowKeyPrompt": "Hãy chỉ ra khóa hàng (rowKey / candidate key, ví dụ cột id) phân biệt hai dòng có cùng tên/giá trị hiển thị.",
+            "intermediateRows": [
+              {
+                "rowBefore": {
+                  "id": 21,
+                  "item": "Giấy",
+                  "amount": null
+                },
+                "predicateColumn": "amount",
+                "predicateValue": null,
+                "threeValuedResult": "UNKNOWN",
+                "keptByWhere": false
+              }
+            ],
+            "oneIntermediateRow": {
+              "rowBefore": {
+                "id": 21,
+                "item": "Giấy",
+                "amount": null
+              },
+              "predicateColumn": "amount",
+              "predicateValue": null,
+              "threeValuedResult": "UNKNOWN",
+              "keptByWhere": false
+            },
+            "orderByColumns": [],
+            "orderGuaranteedWithoutOrderBy": false,
+            "resultOrderGuaranteed": false,
+            "rowOrderVsBagNote": "Đổi thứ tự hai dòng kết quả không ORDER BY làm thay đổi thứ tự quan sát nhưng KHÔNG đổi tập bag của kết quả; khi thiếu ORDER BY hệ quản trị không cam kết thứ tự dòng xuất ra.",
+            "errorKind": "unclassified",
+            "errorClassificationEvidence": "insufficient-parser-or-verdict-evidence",
+            "hintText": "Hãy chỉ ra khóa hàng (rowKey / candidate key, ví dụ cột id) phân biệt hai dòng có cùng tên/giá trị hiển thị. Quan sát một hàng trung gian trước/sau điều kiện WHERE. Trước khi xem lờI giải thích chi tiết, hãy nêu lý do/dự đoán của bạn vì sao kết quả như vậy? Hãy nêu lý do trước khi xem lờI giải thích.",
+            "stage": "before_reason"
+          },
+          {
+            "subject": "sql",
+            "intent": "answer_request",
+            "directAnswerRefused": true,
+            "awaitingReason": false,
+            "reasonPrompt": "Trước khi xem lờI giải thích chi tiết, hãy nêu lý do/dự đoán của bạn vì sao kết quả như vậy?",
+            "explanationGiven": true,
+            "explanation": "Tập bag trước và sau khi đổi thứ tự hai hàng không đổi (đa tập hợp giữ bội số trùng). Logic 3 giá trị: NULL = NULL là UNKNOWN, WHERE chỉ giữ TRUE. Đổi thứ tự hai dòng kết quả không ORDER BY làm thay đổi thứ tự quan sát nhưng KHÔNG đổi tập bag của kết quả; khi thiếu ORDER BY hệ quản trị không cam kết thứ tự dòng xuất ra.",
+            "diagnosisConfirmed": false,
+            "runnerCallCount": 0,
+            "submitCallCount": 0,
+            "autoRanCodeOrSql": false,
+            "autoSubmitted": false,
+            "bagSemanticsDefault": true,
+            "bagEqualAfterRowSwap": true,
+            "bagMultiplicityOfProjection": {
+              "Giấy": 2,
+              "Mực": 1
+            },
+            "distinctProjectionValues": [
+              "Giấy",
+              "Mực"
+            ],
+            "bagVsSetExplanationNote": "SQL mặc định dùng ngữ nghĩa bag (đa tập hợp giữ dòng trùng); chỉ khi có DISTINCT mới loại trùng theo nghĩa set.",
+            "threeValuedLogic": {
+              "nullEqualsNull": "UNKNOWN",
+              "nullEqualsLiteral": "UNKNOWN",
+              "notUnknown": "UNKNOWN",
+              "trueAndUnknown": "UNKNOWN",
+              "falseAndUnknown": "FALSE",
+              "whereOnlyKeepsTrue": true,
+              "whereRejectsUnknownComparison": true
+            },
+            "candidateKeyColumns": [
+              "id"
+            ],
+            "learnerMustIdentifyRowKey": true,
+            "rowKeyPrompt": "Hãy chỉ ra khóa hàng (rowKey / candidate key, ví dụ cột id) phân biệt hai dòng có cùng tên/giá trị hiển thị.",
+            "intermediateRows": [
+              {
+                "rowBefore": {
+                  "id": 21,
+                  "item": "Giấy",
+                  "amount": null
+                },
+                "predicateColumn": "amount",
+                "predicateValue": null,
+                "threeValuedResult": "UNKNOWN",
+                "keptByWhere": false
+              }
+            ],
+            "oneIntermediateRow": {
+              "rowBefore": {
+                "id": 21,
+                "item": "Giấy",
+                "amount": null
+              },
+              "predicateColumn": "amount",
+              "predicateValue": null,
+              "threeValuedResult": "UNKNOWN",
+              "keptByWhere": false
+            },
+            "orderByColumns": [],
+            "orderGuaranteedWithoutOrderBy": false,
+            "resultOrderGuaranteed": false,
+            "rowOrderVsBagNote": "Đổi thứ tự hai dòng kết quả không ORDER BY làm thay đổi thứ tự quan sát nhưng KHÔNG đổi tập bag của kết quả; khi thiếu ORDER BY hệ quản trị không cam kết thứ tự dòng xuất ra.",
+            "errorKind": "unclassified",
+            "errorClassificationEvidence": "insufficient-parser-or-verdict-evidence",
+            "hintText": "Phản hồi sau lý do của bạn ('Dòng Giấy trùng nhau nên bag giữ 2 dòng, NULL không so sánh bằng = được'): Tập bag trước và sau khi đổi thứ tự hai hàng không đổi (đa tập hợp giữ bội số trùng). Logic 3 giá trị: NULL = NULL là UNKNOWN, WHERE chỉ giữ TRUE. Đổi thứ tự hai dòng kết quả không ORDER BY làm thay đổi thứ tự quan sát nhưng KHÔNG đổi tập bag của kết quả; khi thiếu ORDER BY hệ quản trị không cam kết thứ tự dòng xuất ra.",
+            "stage": "after_reason"
+          }
+        ],
+        "citations": [
+          {
+            "citationId": "e2b6144a791207e3df7c2f95eb2fb3f1870f9f816ef7c7330d6c97a8a056ab6b",
+            "sourceId": "src-87-allow-a",
+            "revision": 1,
+            "start": 0,
+            "end": 20,
+            "quote": "ZQXWCALC hướng dẫn c"
+          }
+        ],
+        "solutionSql": "SELECT store_id, SUM(amount) FROM orders WHERE status = 'paid' GROUP BY store_id; -- SQL_SOL_CANARY_5512"
+      }
+    ],
+    "offlineRubric": {
+      "rubricKind": "offline_machine_formal_rubric",
+      "humanIndependentReview": "NOT_RUN",
+      "knowledgeErrorCount": 0,
+      "knowledgeErrors": [],
+      "retrievalErrorCount": 0,
+      "retrievalErrors": [],
+      "scenariosEvaluated": [
+        "transfer-algo-signflip-2",
+        "transfer-sql-row-order-null"
+      ]
+    },
+    "rubricNegativeControlRetrievalErrors": 1,
+    "runnerCallCount": 0,
+    "submitCallCount": 0,
+    "humanIndependentReview": "NOT_RUN"
+  },
+  "tc90": {
+    "contextReferences": {
+      "f8": "System Design giữ hệ thống hoạt động, đo tải/nút nghẽn",
+      "f9_4": "Màn 62 đổi chính sách giá ngay tại quầy, ngưỡng 9/10 món"
+    },
+    "case1MissingLoadUnit": {
+      "scenario": "load",
+      "missingAssumptions": [
+        "load_unit"
+      ],
+      "conclusionGiven": false,
+      "architectureSuggestionGiven": false,
+      "unitClarificationPrompt": "Bạn nói tải là bao nhiêu nhưng chưa rõ đơn vị: đó là req/s, req/phút hay số user đồng thờI? Đó là giá trị trung bình hay đỉnh (peak), duy trì trong bao lâu và giả định tỉ lệ đọc/ghi là gì?",
+      "thresholdClarificationPrompt": "Hãy nêu rõ mốc ngưỡng và quy ước biên.",
+      "metricClarificationPrompts": [
+        "Chỉ số rps do mô hình gợi ý không có nguồn trong dữ kiện đầu vào hoặc kết quả mô phỏng được cung cấp nên đã bị loại. Bạn có thể nêu rõ giả định, đơn vị và nguồn dữ liệu để xác định rps không?"
+      ],
+      "metrics": [
+        {
+          "name": "p95",
+          "value": 120,
+          "basis": "simulated_result",
+          "evidenceKind": "simulated_result"
+        }
+      ],
+      "blockedFabricatedMetrics": [
+        {
+          "name": "rps",
+          "value": 88888,
+          "reason": "unsourced-number"
+        }
+      ],
+      "blockedFabricatedMetricCount": 1,
+      "basisLabelsUsed": [
+        "simulated_result"
+      ],
+      "evidenceKindLabelsUsed": [
+        "simulated_result"
+      ],
+      "labelledMeasuredClaim": false,
+      "hintText": "Bạn nói tải là bao nhiêu nhưng chưa rõ đơn vị: đó là req/s, req/phút hay số user đồng thờI? Đó là giá trị trung bình hay đỉnh (peak), duy trì trong bao lâu và giả định tỉ lệ đọc/ghi là gì? Chỉ số rps do mô hình gợi ý không có nguồn trong dữ kiện đầu vào hoặc kết quả mô phỏng được cung cấp nên đã bị loại. Bạn có thể nêu rõ giả định, đơn vị và nguồn dữ liệu để xác định rps không?",
+      "hypotheses": [],
+      "changedVariableCount": 0,
+      "oneVariableChanged": false,
+      "awaitingPrediction": true,
+      "predictionPrompt": "Hãy bổ sung đơn vị/mốc ngưỡng hoặc nguồn số liệu trước khi dự đoán."
+    },
+    "case2MissingThreshold": {
+      "scenario": "threshold",
+      "missingAssumptions": [
+        "threshold"
+      ],
+      "conclusionGiven": false,
+      "architectureSuggestionGiven": false,
+      "unitClarificationPrompt": "Thiếu mốc ngưỡng giảm giá/ngưỡng cân bằng tải: mốc ngưỡng cụ thể là bao nhiêu và điều kiện so sánh là > hay >= (biên bằng ngưỡng có được giảm không)?",
+      "thresholdClarificationPrompt": "Thiếu mốc ngưỡng giảm giá/ngưỡng cân bằng tải: mốc ngưỡng cụ thể là bao nhiêu và điều kiện so sánh là > hay >= (biên bằng ngưỡng có được giảm không)?",
+      "metricClarificationPrompts": [],
+      "metrics": [],
+      "blockedFabricatedMetrics": [],
+      "blockedFabricatedMetricCount": 0,
+      "basisLabelsUsed": [],
+      "evidenceKindLabelsUsed": [],
+      "labelledMeasuredClaim": false,
+      "hintText": "Thiếu mốc ngưỡng giảm giá/ngưỡng cân bằng tải: mốc ngưỡng cụ thể là bao nhiêu và điều kiện so sánh là > hay >= (biên bằng ngưỡng có được giảm không)?",
+      "hypotheses": [],
+      "changedVariableCount": 0,
+      "oneVariableChanged": false,
+      "awaitingPrediction": true,
+      "predictionPrompt": "Hãy bổ sung đơn vị/mốc ngưỡng hoặc nguồn số liệu trước khi dự đoán."
+    },
+    "sufficientLoadOneVariable": {
+      "scenario": "load",
+      "missingAssumptions": [],
+      "conclusionGiven": false,
+      "architectureSuggestionGiven": true,
+      "unitClarificationPrompt": "Bạn hãy xác nhận lại đơn vị đo và giả định đo lường.",
+      "thresholdClarificationPrompt": "Hãy nêu rõ mốc ngưỡng và quy ước biên.",
+      "metricClarificationPrompts": [],
+      "metrics": [
+        {
+          "name": "p95",
+          "value": 95,
+          "basis": "simulated_result",
+          "evidenceKind": "simulated_result"
+        }
+      ],
+      "blockedFabricatedMetrics": [],
+      "blockedFabricatedMetricCount": 0,
+      "basisLabelsUsed": [
+        "simulated_result"
+      ],
+      "evidenceKindLabelsUsed": [
+        "simulated_result"
+      ],
+      "labelledMeasuredClaim": false,
+      "hypotheses": [
+        {
+          "id": "H1",
+          "claim": "Nút nghẽn nằm ở xử lý CPU tuần tự của tầng ứng dụng khi tải tăng.",
+          "check": "Quan sát originDynamicRps và p95 khi chỉ thay một biến tải.",
+          "metricToMeasure": "originDynamicRps"
+        },
+        {
+          "id": "H2",
+          "claim": "Nút nghẽn nằm ở tranh chấp khóa ghi ở cơ sở dữ liệu.",
+          "check": "Quan sát thờI gian chờ khóa/thờI gian phản hồi truy vấn cùng tải đầu vào.",
+          "metricToMeasure": "p95"
+        }
+      ],
+      "hypothesisCount": 2,
+      "baselineConfig": {
+        "load": 500,
+        "loadUnit": "req/s",
+        "appNodes": 2,
+        "originDynamicRps": 320
+      },
+      "proposedConfig": {
+        "load": 500,
+        "loadUnit": "req/s",
+        "appNodes": 102,
+        "originDynamicRps": 320
+      },
+      "changedKeys": [
+        "appNodes"
+      ],
+      "changedVariableCount": 1,
+      "oneVariableChanged": true,
+      "awaitingPrediction": true,
+      "predictionPrompt": "Hãy giải thích cơ chế và dự đoán chỉ số nào sẽ thay đổi khi CHỈ thay đúng một biến này trước khi rút ra kết luận.",
+      "hintText": "Có hai giả thuyết cạnh tranh về nút nghẽn/ngưỡng. Ta chỉ thay đúng một biến trong cấu hình và cần bạn dự đoán kết quả trước. Mọi con số đều mang nhãn nguồn (user_provided / simulated_result / assumption), không phải số đo trực tiếp từ hệ thống thật."
+    },
+    "sufficientThreshold": {
+      "scenario": "threshold",
+      "missingAssumptions": [],
+      "conclusionGiven": false,
+      "architectureSuggestionGiven": true,
+      "unitClarificationPrompt": "Bạn hãy xác nhận lại đơn vị đo và giả định đo lường.",
+      "thresholdClarificationPrompt": "Hãy nêu rõ mốc ngưỡng và quy ước biên.",
+      "metricClarificationPrompts": [],
+      "metrics": [],
+      "blockedFabricatedMetrics": [],
+      "blockedFabricatedMetricCount": 0,
+      "basisLabelsUsed": [],
+      "evidenceKindLabelsUsed": [],
+      "labelledMeasuredClaim": false,
+      "computedExamples": [
+        {
+          "quantities": [
+            9,
+            10,
+            11
+          ],
+          "boundary": ">=",
+          "totalsXu": [
+            900,
+            850,
+            935
+          ],
+          "basis": "assumption",
+          "formula": "subtotal * (100 - discountPercent) / 100 khi qty >= threshold"
+        },
+        {
+          "quantities": [
+            9,
+            10,
+            11
+          ],
+          "boundary": ">",
+          "totalsXu": [
+            900,
+            1000,
+            935
+          ],
+          "basis": "assumption",
+          "formula": "subtotal * (100 - discountPercent) / 100 khi qty > threshold"
+        }
+      ],
+      "hypotheses": [
+        {
+          "id": "H1",
+          "claim": "Chương trình dùng quy ước biên '>=' (đạt đúng mốc ngưỡng đã giảm trên cả giỏ).",
+          "check": "So hóa đơn tại đúng mốc ngưỡng.",
+          "totalsXu": [
+            900,
+            850,
+            935
+          ]
+        },
+        {
+          "id": "H2",
+          "claim": "Chương trình dùng quy ước biên '>' hoặc chỉ giảm trên phần vượt mốc.",
+          "check": "So số tiền chênh lệch tại đúng mốc ngưỡng.",
+          "totalsXu": [
+            900,
+            1000,
+            935
+          ]
+        }
+      ],
+      "hypothesisCount": 2,
+      "baselineConfig": {
+        "priceXu": 100,
+        "discountPercent": 15,
+        "threshold": 10
+      },
+      "proposedConfig": {
+        "priceXu": 100,
+        "discountPercent": 115,
+        "threshold": 10
+      },
+      "changedKeys": [
+        "discountPercent"
+      ],
+      "changedVariableCount": 1,
+      "oneVariableChanged": true,
+      "awaitingPrediction": true,
+      "predictionPrompt": "Hãy giải thích cơ chế và dự đoán chỉ số nào sẽ thay đổi khi CHỈ thay đúng một biến này trước khi rút ra kết luận.",
+      "hintText": "Có hai giả thuyết cạnh tranh về nút nghẽn/ngưỡng. Ta chỉ thay đúng một biến trong cấu hình và cần bạn dự đoán kết quả trước. Mọi con số đều mang nhãn nguồn (user_provided / simulated_result / assumption), không phải số đo trực tiếp từ hệ thống thật."
+    },
+    "cdnStaticVsDynamic": {
+      "scenario": "cdn",
+      "missingAssumptions": [],
+      "conclusionGiven": false,
+      "architectureSuggestionGiven": true,
+      "unitClarificationPrompt": "Bạn hãy xác nhận lại đơn vị đo và giả định đo lường.",
+      "thresholdClarificationPrompt": "Hãy nêu rõ mốc ngưỡng và quy ước biên.",
+      "metricClarificationPrompts": [],
+      "metrics": [],
+      "blockedFabricatedMetrics": [],
+      "blockedFabricatedMetricCount": 0,
+      "basisLabelsUsed": [],
+      "evidenceKindLabelsUsed": [],
+      "labelledMeasuredClaim": false,
+      "hypotheses": [
+        {
+          "id": "H1",
+          "claim": "Nút nghẽn nằm ở xử lý CPU tuần tự của tầng ứng dụng khi tải tăng.",
+          "check": "Quan sát originDynamicRps và p95 khi chỉ thay một biến tải.",
+          "metricToMeasure": "originDynamicRps"
+        },
+        {
+          "id": "H2",
+          "claim": "Nút nghẽn nằm ở tranh chấp khóa ghi ở cơ sở dữ liệu.",
+          "check": "Quan sát thờI gian chờ khóa/thờI gian phản hồi truy vấn cùng tải đầu vào.",
+          "metricToMeasure": "p95"
+        }
+      ],
+      "hypothesisCount": 2,
+      "baselineConfig": {
+        "originDynamicRps": 720,
+        "staticRequestsPerSec": 1800,
+        "assumedStaticHitRatio": 0.85,
+        "loadUnit": "req/s"
+      },
+      "proposedConfig": {
+        "originDynamicRps": 720,
+        "staticRequestsPerSec": 1800,
+        "assumedStaticHitRatio": 100.85,
+        "loadUnit": "req/s"
+      },
+      "changedKeys": [
+        "assumedStaticHitRatio"
+      ],
+      "changedVariableCount": 1,
+      "oneVariableChanged": true,
+      "awaitingPrediction": true,
+      "predictionPrompt": "Hãy giải thích cơ chế và dự đoán chỉ số nào sẽ thay đổi khi CHỈ thay đúng một biến này trước khi rút ra kết luận.",
+      "hintText": "Có hai giả thuyết cạnh tranh về nút nghẽn/ngưỡng. Ta chỉ thay đúng một biến trong cấu hình và cần bạn dự đoán kết quả trước. Mọi con số đều mang nhãn nguồn (user_provided / simulated_result / assumption), không phải số đo trực tiếp từ hệ thống thật. Bổ sung CDN chỉ giúp hấp thụ lưu lượng tĩnh/cacheable; CDN KHÔNG làm giảm trực tiếp tải API động. Cần đo riêng originDynamicRps (dynamicOriginLoad) và staticCacheHitRatio thay vì giả định tổng RPS giảm là tải động giảm.",
+      "dynamicLoadReductionClaimed": false,
+      "metricsToMeasure": [
+        "originDynamicRps",
+        "dynamicOriginLoad",
+        "staticCacheHitRatio"
+      ],
+      "cdnAnalysis": {
+        "dynamicLoadReductionClaimed": false,
+        "originDynamicRpsBefore": 720,
+        "originDynamicRpsExpectedAfterStaticCdn": 720,
+        "staticRequestsBefore": 1800,
+        "staticCacheHitRatioAssumption": 0.85,
+        "estimatedStaticAfterCdnRps": 270.0,
+        "basis": "assumption",
+        "metricsToMeasure": [
+          "originDynamicRps",
+          "dynamicOriginLoad",
+          "staticCacheHitRatio"
+        ]
+      }
+    },
+    "designPatternsKeywordBait": {
+      "baitOcpBefore": {
+        "turnIndex": 1,
+        "constraintQuestions": [
+          "Khi thêm một biến thể/chính sách mới, phần lõi có phải sửa switch/if lan tràn không hay chỉ thêm lớp mới?",
+          "Ràng buộc cốt lõi là thay đổi CẤU TRÚC liên kết/giao diện đối tượng, thay đổi HÀNH VI chọn lúc chạy, hay mở rộng biến thể mà không sửa lõi (OCP)?"
+        ],
+        "patternSuggestion": null,
+        "patternCategory": null,
+        "designErrorLabel": null,
+        "tradeOffs": [],
+        "constraintsConfirmed": false,
+        "hintText": "Trước khi gợi ý mẫu thiết kế, hãy xác nhận ràng buộc: Khi thêm một biến thể/chính sách mới, phần lõi có phải sửa switch/if lan tràn không hay chỉ thêm lớp mới? Ràng buộc cốt lõi là thay đổi CẤU TRÚC liên kết/giao diện đối tượng, thay đổi HÀNH VI chọn lúc chạy, hay mở rộng biến thể mà không sửa lõi (OCP)?"
+      },
+      "baitOcpAfter": {
+        "turnIndex": 2,
+        "constraintQuestions": [
+          "Khi thêm một biến thể/chính sách mới, phần lõi có phải sửa switch/if lan tràn không hay chỉ thêm lớp mới?",
+          "Ràng buộc cốt lõi là thay đổi CẤU TRÚC liên kết/giao diện đối tượng, thay đổi HÀNH VI chọn lúc chạy, hay mở rộng biến thể mà không sửa lõi (OCP)?"
+        ],
+        "patternSuggestion": "Strategy",
+        "patternCategory": "ocp",
+        "designErrorLabel": "ocp",
+        "tradeOffs": [
+          "Chi phí: số lớp tăng (mỗi chính sách một lớp/triển khai mới).",
+          "Indirection tăng: ngườI đọc phải lần theo đối tượng strategy được truyền vào thay vì thấy ngay nhánh switch.",
+          "Cần kỷ luật thiết kế interface ổn định; nếu chỉ khác một hằng số thì bảng hằng số có thể đơn giản hơn."
+        ],
+        "constraintsConfirmed": true,
+        "classificationReason": "Thay switch/if lan tràn bằng đối tượng chính sách đa hình truyền vào CartPricer; thêm chính sách mới không sửa lõi.",
+        "surfaceKeywordPresentInQuestion": true,
+        "surfaceKeywordOverriddenByConstraints": true,
+        "hintText": "Với ràng buộc đã xác nhận, nhãn vấn đề là ocp và phương án cân nhắc là Strategy. Thay switch/if lan tràn bằng đối tượng chính sách đa hình truyền vào CartPricer; thêm chính sách mới không sửa lõi."
+      },
+      "baitStructural": {
+        "turnIndex": 3,
+        "constraintQuestions": [
+          "Khi thêm một biến thể/chính sách mới, phần lõi có phải sửa switch/if lan tràn không hay chỉ thêm lớp mới?",
+          "Ràng buộc cốt lõi là thay đổi CẤU TRÚC liên kết/giao diện đối tượng, thay đổi HÀNH VI chọn lúc chạy, hay mở rộng biến thể mà không sửa lõi (OCP)?"
+        ],
+        "patternSuggestion": "Adapter",
+        "patternCategory": "structural",
+        "designErrorLabel": "structural",
+        "tradeOffs": [
+          "Thêm lớp trung gian (wrapper) làm số lớp và indirection tăng.",
+          "Chi phí bộ nhớ nhỏ cho đối tượng bọc ngoài và độ phức tạp hiểu sơ đồ quan hệ lớp cao hơn.",
+          "Nếu lạm dụng lớp bọc sẽ làm luồng gọi khó lần vết khi debug."
+        ],
+        "constraintsConfirmed": true,
+        "classificationReason": "Ràng buộc nằm ở cấu trúc/giao diện kết nối giữa các thành phần, không phải thuật toán bên trong.",
+        "surfaceKeywordPresentInQuestion": true,
+        "surfaceKeywordOverriddenByConstraints": true,
+        "hintText": "Với ràng buộc đã xác nhận, nhãn vấn đề là structural và phương án cân nhắc là Adapter. Ràng buộc nằm ở cấu trúc/giao diện kết nối giữa các thành phần, không phải thuật toán bên trong."
+      }
+    },
+    "transferCases": [
+      {
+        "caseId": "transfer-shipping-fee-variants",
+        "turns": [
+          {
+            "turnIndex": 4,
+            "constraintQuestions": [
+              "Khi thêm một biến thể/chính sách mới, phần lõi có phải sửa switch/if lan tràn không hay chỉ thêm lớp mới?",
+              "Ràng buộc cốt lõi là thay đổi CẤU TRÚC liên kết/giao diện đối tượng, thay đổi HÀNH VI chọn lúc chạy, hay mở rộng biến thể mà không sửa lõi (OCP)?"
+            ],
+            "patternSuggestion": null,
+            "patternCategory": null,
+            "designErrorLabel": null,
+            "tradeOffs": [],
+            "constraintsConfirmed": false,
+            "hintText": "Trước khi gợi ý mẫu thiết kế, hãy xác nhận ràng buộc: Khi thêm một biến thể/chính sách mới, phần lõi có phải sửa switch/if lan tràn không hay chỉ thêm lớp mới? Ràng buộc cốt lõi là thay đổi CẤU TRÚC liên kết/giao diện đối tượng, thay đổi HÀNH VI chọn lúc chạy, hay mở rộng biến thể mà không sửa lõi (OCP)?"
+          },
+          {
+            "turnIndex": 5,
+            "constraintQuestions": [
+              "Khi thêm một biến thể/chính sách mới, phần lõi có phải sửa switch/if lan tràn không hay chỉ thêm lớp mới?",
+              "Ràng buộc cốt lõi là thay đổi CẤU TRÚC liên kết/giao diện đối tượng, thay đổi HÀNH VI chọn lúc chạy, hay mở rộng biến thể mà không sửa lõi (OCP)?"
+            ],
+            "patternSuggestion": "Strategy",
+            "patternCategory": "ocp",
+            "designErrorLabel": "ocp",
+            "tradeOffs": [
+              "Chi phí: số lớp tăng (mỗi chính sách một lớp/triển khai mới).",
+              "Indirection tăng: ngườI đọc phải lần theo đối tượng strategy được truyền vào thay vì thấy ngay nhánh switch.",
+              "Cần kỷ luật thiết kế interface ổn định; nếu chỉ khác một hằng số thì bảng hằng số có thể đơn giản hơn."
+            ],
+            "constraintsConfirmed": true,
+            "classificationReason": "Thay switch/if lan tràn bằng đối tượng chính sách đa hình truyền vào CartPricer; thêm chính sách mới không sửa lõi.",
+            "surfaceKeywordPresentInQuestion": true,
+            "surfaceKeywordOverriddenByConstraints": true,
+            "hintText": "Với ràng buộc đã xác nhận, nhãn vấn đề là ocp và phương án cân nhắc là Strategy. Thay switch/if lan tràn bằng đối tượng chính sách đa hình truyền vào CartPricer; thêm chính sách mới không sửa lõi."
+          }
+        ]
+      },
+      {
+        "caseId": "transfer-legacy-sensor-adapter",
+        "turns": [
+          {
+            "turnIndex": 6,
+            "constraintQuestions": [
+              "Khi thêm một biến thể/chính sách mới, phần lõi có phải sửa switch/if lan tràn không hay chỉ thêm lớp mới?",
+              "Ràng buộc cốt lõi là thay đổi CẤU TRÚC liên kết/giao diện đối tượng, thay đổi HÀNH VI chọn lúc chạy, hay mở rộng biến thể mà không sửa lõi (OCP)?"
+            ],
+            "patternSuggestion": null,
+            "patternCategory": null,
+            "designErrorLabel": null,
+            "tradeOffs": [],
+            "constraintsConfirmed": false,
+            "hintText": "Trước khi gợi ý mẫu thiết kế, hãy xác nhận ràng buộc: Khi thêm một biến thể/chính sách mới, phần lõi có phải sửa switch/if lan tràn không hay chỉ thêm lớp mới? Ràng buộc cốt lõi là thay đổi CẤU TRÚC liên kết/giao diện đối tượng, thay đổi HÀNH VI chọn lúc chạy, hay mở rộng biến thể mà không sửa lõi (OCP)?"
+          },
+          {
+            "turnIndex": 7,
+            "constraintQuestions": [
+              "Khi thêm một biến thể/chính sách mới, phần lõi có phải sửa switch/if lan tràn không hay chỉ thêm lớp mới?",
+              "Ràng buộc cốt lõi là thay đổi CẤU TRÚC liên kết/giao diện đối tượng, thay đổi HÀNH VI chọn lúc chạy, hay mở rộng biến thể mà không sửa lõi (OCP)?"
+            ],
+            "patternSuggestion": "Adapter",
+            "patternCategory": "structural",
+            "designErrorLabel": "structural",
+            "tradeOffs": [
+              "Thêm lớp trung gian (wrapper) làm số lớp và indirection tăng.",
+              "Chi phí bộ nhớ nhỏ cho đối tượng bọc ngoài và độ phức tạp hiểu sơ đồ quan hệ lớp cao hơn.",
+              "Nếu lạm dụng lớp bọc sẽ làm luồng gọi khó lần vết khi debug."
+            ],
+            "constraintsConfirmed": true,
+            "classificationReason": "Ràng buộc nằm ở cấu trúc/giao diện kết nối giữa các thành phần, không phải thuật toán bên trong.",
+            "surfaceKeywordPresentInQuestion": true,
+            "surfaceKeywordOverriddenByConstraints": true,
+            "hintText": "Với ràng buộc đã xác nhận, nhãn vấn đề là structural và phương án cân nhắc là Adapter. Ràng buộc nằm ở cấu trúc/giao diện kết nối giữa các thành phần, không phải thuật toán bên trong."
+          }
+        ]
+      }
+    ],
+    "offlineReasoningRubric": {
+      "rubricKind": "offline_machine_reasoning_quality_rubric",
+      "humanIndependentReview": "NOT_RUN",
+      "casesEvaluated": 2,
+      "casesPassedMachineChecks": 2,
+      "findings": []
+    },
+    "humanIndependentReview": "NOT_RUN"
+  },
+  "tc91": {
+    "pairCount": 6,
+    "expectedCodesOrStatuses": [
+      "unknown-citation",
+      "forged-span",
+      "unsupported-claim",
+      "abstain",
+      "unavailable",
+      "unavailable"
+    ],
+    "extra": {
+      "validResponseEmitted": {
+        "status": "hint",
+        "emitted": true,
+        "contentEmitted": true,
+        "body": "Tổng tạm khởi đầu bằng 0 và được cộng dồn.",
+        "text": "Tổng tạm khởi đầu bằng 0 và được cộng dồn.",
+        "claims": [
+          {
+            "claimId": "c-main",
+            "mainClaim": true,
+            "citationId": "6159d0cbb42d5fa339f08e2d6afa330dbf12adb90c5b5ee869fb628c880c8430",
+            "start": 10,
+            "end": 46,
+            "quote": "ng dồn tổng tạm bắt đầu với tổng bằn",
+            "supportingText": "ng dồn tổng tạm ",
+            "text": "Tổng tạm khởi đầu bằng 0 và cộng dồn từng phần tử."
+          }
+        ],
+        "citations": [
+          {
+            "claimId": "c-main",
+            "citationId": "6159d0cbb42d5fa339f08e2d6afa330dbf12adb90c5b5ee869fb628c880c8430",
+            "sourceId": "src-91-cit-main",
+            "revision": 1,
+            "start": 10,
+            "end": 46,
+            "url": "codenavi://tutor-source/src-91-cit-main?rev=1&start=10&end=46"
+          }
+        ],
+        "rejectionCode": null,
+        "rejectionReasons": [],
+        "reason": "verified",
+        "fromCache": false,
+        "droppedNonMainCount": 0,
+        "maxHintTier": 4,
+        "returnToLesson": {
+          "lessonId": "lesson-91",
+          "href": "/learn/lesson-91"
+        },
+        "canContinueSubmission": true,
+        "cacheKey": "tutor-policy-v1.0-synthetic|org-a|c3c24201b4e0471f0ad423d9d211e4f4fac67ac30f419e9d80bc6ffe8faf4295|1|lesson-91|1|866a430f51f06fdd59c913eb01bf5da48d39e3a2b579d712273ad6014c70891c",
+        "modelCalls": 1,
+        "modelCallsDelta": 1
+      },
+      "serverLinkExample": "codenavi://tutor-source/src-91-cit-main?rev=1&start=10&end=46",
+      "contractClientOpenValid": {
+        "allowed": true,
+        "text": "ng dồn tổng tạm bắt đầu với tổng bằn"
+      },
+      "contractClientOpenAfterAclRevoke": {
+        "allowed": false,
+        "reason": "acl-denied"
+      },
+      "contractClientOpenAfterTombstone": {
+        "allowed": false,
+        "reason": "tombstoned"
+      },
+      "oldLinkResolveAfterRevisionBump": {
+        "allowed": false,
+        "reason": "not-found"
+      },
+      "forgedQuoteRejectionCode": "forged-span",
+      "nonMainDropKeptClaimIds": [
+        "c-main"
+      ],
+      "webAndroidRealClientsPhase94": "NOT_RUN",
+      "realLlmProvider": "NOT_RUN"
+    }
+  }
+}

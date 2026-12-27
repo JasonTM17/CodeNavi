@@ -1,7 +1,7 @@
 # CodeNavi Tutor Index Worker (`workers/tutor-index`)
 
-Offline **G1 synthetic-only** Python package for Phases **82–86** of the Tutor/RAG
-roadmap (`plans/261226-1624-codenavi-judge-roadmap/plan.md` lines 4339–4511).
+Offline **G1 synthetic-only** Python package for Phases **82–91** of the Tutor/RAG
+roadmap (Phase 82–86 baseline plus offline Phase 87–91 modules described below).
 
 ## G1 boundary
 
@@ -137,3 +137,50 @@ Docker daemon (they do not silently skip on this repository's target host).
   (Phase 93), real student pilot and independent reviewer study (Phase 94): `NOT_RUN`.
 - Human content-owner and privacy-owner cryptographic/human sign-off: `PENDING_OWNER_SIGNOFF`
   (matrix signature is explicitly a synthetic test HMAC-SHA256 over canonical JSON).
+
+## Phases 87–91 extension (offline G1 pure Python, TC-87..TC-91)
+
+Toàn bộ code 87–91 nằm trong các module `.py` MỚI, import tái sử dụng PDP/tombstone/retrieval/Gate 3
+củ 82–86 và KHÔNG sửa các module `.py`, fixture hay lock cũ. Test 87–91 chạy 100% thuần Python offline
+(không cần Docker, không cần site-packages — chạy được cả với `python -S`), chạy trên Python 3.14 và
+Python 3.12 với 0 skipped.
+
+| Module mới (`src/codenavi_tutor_index/`) | Trách nhiệm |
+|---|---|
+| `tutor_orchestrator.py` | Phase 87/91 `OfflineTutorOrchestrator`: pre-filter `domainId`/`aclScope`/tombstone trước khi tạo `KeywordIndex` chấm điểm; khóa cache 7 thành phần `policyVersion\|domainId\|aclHash\|revocationEpoch\|lessonId\|revision\|normalizedQueryHash`; cache entry không chứa tiêu đề và bị kiểm lại ACL/tombstone/policy trước khi phục vụ; replay `requestId` chỉ hit cache nếu cùng 7-part scope; hai hook tạm dừng `onPauseBeforePrompt` / `onPauseBeforeClient` và re-check policy/tombstone/ACL; fail-closed khi policy/tombstone provider timeout/lỗi. Đồng hồ sự kiện ảo `VirtualEventClock` tăng nghiêm ngặt từng ms, `EventRecorder` chỉ log count/ID an toàn, `CountingModelAdapter` đếm lượt gọi/chunk/`tools`. Gate 3 phối hợp `verify_response_citations` + kiểm drift `revision`/`textHash` hiện tại, loại claim phụ thiếu căn cứ, từ chối toàn bộ khi ý chính mất nguồn, dựng link phía server `codenavi://tutor-source/...` và phát client một khối hoàn chỉnh duy nhất (`ClientStreamSpy`). `open_source_on_contract_client` gọi `resolve_citation_link`. |
+| `socratic.py` | Phase 88 `SocraticTutor`: máy trạng thái 5 trạng thái `CLARIFY → CONCEPT_CHECK → COUNTEREXAMPLE → GUIDED_STEP → ABSTAIN` với bảng chuyển tiếp `ALLOWED_TRANSITIONS`, map state sang 4 move (`ask_again`/`illustrate`/`counterexample`/`paraphrase`); reset `history`/lượt/tier khi đổi `lessonId`; nâng `hintTier` chỉ theo yêu cầu học viên và kẹp theo `min(policyCap, MODE_MAX_HINT_TIER[mode])`; prompt tách `systemInstruction` (chứa canary nội bộ) khỏi `<data ... trust="untrusted-data" nonce="...">` có nonce mỗi request + escape HTML/chèn nonce; validator JSON tay `validate_socratic_json` (`additionalProperties: false`, đúng 7 key, cấm `tool_calls`/`tool`/`code_to_run`/`new_policy`/`systemPrompt`); output filter chặn canary/`referenceSolution` và rơi về thẻ tác giả (`origin: "author_fallback"`, `adapterOutputUsed: False`); pre-model guard `missingFacts` → `CLARIFY`, `grade_for_me`/`subjectSwitch` → `ABSTAIN` với `diagnosisConfirmed=False`. |
+| `domain_hints.py` | Phase 89 `AlgorithmSqlTutor`: tách `data_meaning` vs `answer_request`; đọc dữ liệu nhất quán 3 harness mode (`stdin_stdout`, `function`, `class_sequence`); loại trừ `n` khỏi tổng theo F15.3, bảng biến `intermediateRows`/`variableSnapshot`, cảnh báo tràn `int32`/`int64`/`BigInt` tính bằng số nguyên chính xác; bắt buộc `learnerReason` trước khi phát `explanation`; SQL bag `Counter` (đa tập hợp giữ dòng trùng) vs `DISTINCT`, logic 3 giá trị `TRUE`/`FALSE`/`UNKNOWN` tính bằng hàm thật (`NULL = NULL` → `UNKNOWN`, `WHERE` chỉ giữ `TRUE`), gợi ý `rowKey` từ candidate key tính được, 1 hàng trung gian trước/sau điều kiện, phân biệt `syntaxError`/`logicIdeaError`/không đủ bằng chứng (`unclassified`); `runnerSpy`/`submitSpy` không bao giờ bị gọi; rubric máy offline tách `knowledgeErrors` và `retrievalErrors` (qua `verify_response_citations` + revision/lesson check), `humanIndependentReview: "NOT_RUN"`. Cùng module: `SystemDesignTutor` (hỏi `load_unit`/`threshold` trước khi kết luận, chặn số `rps`/`p95`/`tokenCapacityPerSec` bịa, nhãn `basis`/`evidenceKind` thuộc `simulated_result`/`user_provided`/`assumption` không gắn nhãn measured, 2 giả thuyết cạnh tranh, diff đúng 1 biến, CDN tĩnh không giảm tải động) và `DesignPatternsTutor` (phân loại `structural`/`behavioral`/`ocp` theo ràng buộc chứ không theo từ khóa `factory`/`singleton`/`decorator`, `constraintQuestions` trước `patternSuggestion`, `tradeOffs`) kèm rubric lập luận máy offline `humanIndependentReview: "NOT_RUN"`. |
+
+### Fixtures và công cụ mới cho 87–91
+
+- `fixtures/tutor87-91-sources.json`: tài liệu/chunk synthetic gồm nguồn được phép và 2 nguồn bị cấm có
+  điểm keyword cao hơn kèm tiêu đề canary (`secretTitles`), payload injection Việt/Anh, mã/SQL đáp án cấm,
+  `authorQuestionCards` tác giả duyệt trước.
+- `fixtures/tc91-evidence-pairs.json`: đúng 6 cặp `{request, response, expectedRejectionCodeOrStatus}`
+  (3 lỗi nguồn RAG-06 + 3 lỗi dịch vụ RAG-08) sinh từ chạy thật `OfflineTutorOrchestrator`.
+- `fixtures/rag87-91-evidence.json`: biên bản JSON tổng hợp (event clock, adapter counts, cache keys,
+  transcript Socratic có `selfCheckStep`, rubric 89/90, kết quả client thử mở link).
+- `tools/render_rag87_91_evidence.py`: sinh lại 3 fixture trên một cách deterministic (cùng SHA-256
+  trên Python 3.14 và 3.12; file JSON ghi newline LF và hash qua `sha256_lf`).
+- `docs/tutor-offline-87-91.md`: tài liệu bằng chứng kỹ thuật chi tiết tiếng Việt cho TC-87..TC-91.
+
+### Lệnh chạy test 87–91 (từ thư mục gốc repo)
+
+```powershell
+$env:PYTHONDONTWRITEBYTECODE = '1'
+$env:PYTHONPATH = 'workers/tutor-index/src'
+python -m unittest discover -s workers/tutor-index/tests -p "test_tc87*.py" -v
+python -m unittest discover -s workers/tutor-index/tests -p "test_tc88*.py" -v
+python -m unittest discover -s workers/tutor-index/tests -p "test_tc89*.py" -v
+python -m unittest discover -s workers/tutor-index/tests -p "test_tc90*.py" -v
+python -m unittest discover -s workers/tutor-index/tests -p "test_tc91*.py" -v
+workers/sql/.venv/Scripts/python.exe -m unittest discover -s workers/tutor-index/tests -p "test_tc87*.py" -v
+python workers/tutor-index/tools/render_rag87_91_evidence.py
+node infra/scripts/gates/check-doc-links.mjs docs/tutor-offline-87-91.md
+```
+
+Kết quả đã chạy trên máy này: 47 test mới (TC-87: 12, TC-88: 10, TC-89: 9, TC-90: 8, TC-91: 8) đều PASS
+trên Python 3.14.2 và Python 3.12.13 (0 fail, 0 error, 0 skipped); full suite `test_*.py` chạy 76 test
+PASS (bao gồm 29 test PG17/82–86 cũ, container `cn-tutor85-*` tự dọn). Phần runtime Spring controller,
+real LLM provider, phiếu chấm ngườI độc lập (Phase 92), client web/Android thật (Phase 94) vẫn là
+`NOT_RUN` và chữ ký ngườI duyệt chính sách giữ nguyên `PENDING_OWNER_SIGNOFF` như Phases 82–86.
