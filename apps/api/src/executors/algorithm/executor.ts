@@ -1,31 +1,19 @@
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import {
     checkStructured,
     codecLimits,
     generateHarness,
     plain,
     projectCustomRunOutput,
-    stringifyWire,
     validateAlgorithmSpec,
-    validateCustomInput,
-    validateInput,
 } from '@codenavi/algorithm';
 import type { AlgorithmRunOutput, AlgorithmSpec, Runtime, Verdict } from '@codenavi/algorithm';
 import type { ExecutorRegistryPort } from '../../platform/contracts/ports.ts';
-import { createDevLocalAlgorithmPort, DEV_ALGORITHM_DIGEST } from './dev-local-sandbox.ts';
-import { validateRuntimeAttestation } from './executor-attestation.ts';
-import { GoJudgeClient } from './gojudge-client.ts';
+import { CasePlanRejectedError, prepareCasePlan } from './case-plan.ts';
+import type { PreparedCasePlan } from './case-plan.ts';
+import { registerAlgorithmExecutors as registerAlgorithmRuntime } from './registration.ts';
+import type { AlgorithmPluginConfig } from './registration.ts';
 import { SandboxCleanupUnconfirmedError, SandboxExecutionError } from './sandbox-contract.ts';
 import type { ExecutionLimits, NativeSandboxPort, SandboxOutcome } from './sandbox-contract.ts';
-
-const require = createRequire(import.meta.url);
-// Registration is derived from the versioned contracts table, never from a
-// literal RUNTIMES x modes product: a future stdin/stdout-only runtime gets
-// exactly the modes the table declares.
-const { algorithmModeRuntimePairs } = require('../../../../../packages/contracts/index.cjs') as {
-    algorithmModeRuntimePairs(): ReadonlyArray<{ readonly mode: 'stdin_stdout' | 'function' | 'class_sequence'; readonly runtime: Runtime }>;
-};
 
 export type { ExecutionLimits, NativeSandboxPort, SandboxOutcome } from './sandbox-contract.ts';
 export { SandboxCleanupUnconfirmedError, SandboxExecutionError } from './sandbox-contract.ts';
@@ -33,6 +21,7 @@ export type { AttestationConfig } from './executor-attestation.ts';
 export { validateRuntimeAttestation } from './executor-attestation.ts';
 export { GoJudgeClient } from './gojudge-client.ts';
 export { createDevLocalAlgorithmPort, DEV_ALGORITHM_DIGEST } from './dev-local-sandbox.ts';
+export type { AlgorithmPluginConfig };
 
 export interface AlgorithmJob {
     mode: 'stdin_stdout' | 'function' | 'class_sequence';
@@ -125,51 +114,12 @@ export function createAlgorithmExecutor(port: NativeSandboxPort) {
             if (spec.mode !== job.mode) throw new Error('Mode and contract differ');
             const limits = validateLimits(job.execution.limits);
             if (Buffer.byteLength(job.source) > limits.maxSourceBytes) return fail('CE', 'SOURCE_LIMIT');
-            const encodeInput = (input: unknown): string => {
-                const encoded =
-                    typeof input === 'string' && spec.mode === 'stdin_stdout'
-                        ? input
-                        : stringifyWire(input, spec.limits);
-                if (Buffer.byteLength(encoded) > codecLimits(spec.limits).maxBytes) {
-                    throw new Error('Input exceeds contract budget');
-                }
-                return encoded;
-            };
-            let customInput: unknown;
-            let cases: Array<{ input: unknown; expected: unknown; encoded: string }> = [];
-            if (job.execution.runKind === 'custom') {
-                if (
-                    job.purpose !== 'run' ||
-                    !Object.hasOwn(job.execution, 'customInput') ||
-                    Object.keys(job.execution).some(
-                        (key) => !['algorithm', 'limits', 'runKind', 'customInput'].includes(key),
-                    )
-                ) {
-                    return fail('SE', 'INVALID_CUSTOM_RUN_JOB');
-                }
-                try {
-                    customInput = validateCustomInput(spec, job.execution.customInput);
-                } catch {
-                    return fail('SE', 'INVALID_CUSTOM_INPUT');
-                }
-            } else {
-                if (
-                    Object.hasOwn(job.execution, 'customInput') ||
-                    ![undefined, 'samples'].includes(job.execution.runKind)
-                ) {
-                    throw new Error('Unexpected custom input or run kind');
-                }
-                if (
-                    !Array.isArray(job.execution.testcases) ||
-                    !job.execution.testcases.length ||
-                    job.execution.testcases.length > 10000
-                ) {
-                    throw new Error('Invalid testcase count');
-                }
-                cases = job.execution.testcases.map((c) => ({
-                    ...c,
-                    encoded: encodeInput(validateInput(spec, c.input)),
-                }));
+            let plan: PreparedCasePlan;
+            try {
+                plan = prepareCasePlan(spec, job.execution, job.purpose);
+            } catch (error) {
+                if (error instanceof CasePlanRejectedError) return fail('SE', error.code);
+                throw error;
             }
             signal.throwIfAborted();
             compiled = await port.compile(generateHarness(spec, job.runtimeId, job.source), limits, signal);
@@ -186,8 +136,8 @@ export function createAlgorithmExecutor(port: NativeSandboxPort) {
                 metrics.timeMs += actual.timeMs;
                 metrics.memoryKiB = Math.max(metrics.memoryKiB, actual.memoryKiB);
             };
-            if (custom) {
-                const actual = await port.run(compiled, encodeInput(customInput), limits, signal);
+            if (plan.kind === 'custom') {
+                const actual = await port.run(compiled, plan.encodedInput, limits, signal);
                 signal.throwIfAborted();
                 account(actual);
                 if (actual.verdict !== 'OK') {
@@ -206,7 +156,7 @@ export function createAlgorithmExecutor(port: NativeSandboxPort) {
                     return fail('OLE', 'OUTPUT_LIMIT');
                 }
                 try {
-                    const runOutput = projectCustomRunOutput(spec, customInput, actual);
+                    const runOutput = projectCustomRunOutput(spec, plan.customInput, actual);
                     return {
                         ...metrics,
                         verdict: null,
@@ -218,7 +168,7 @@ export function createAlgorithmExecutor(port: NativeSandboxPort) {
                     return fail('RE', 'INVALID_CUSTOM_RESULT');
                 }
             }
-            for (const testcase of cases) {
+            for (const testcase of plan.cases) {
                 signal.throwIfAborted();
                 const actual = await port.run(compiled, testcase.encoded, limits, signal);
                 signal.throwIfAborted();
@@ -257,89 +207,9 @@ export function createAlgorithmExecutor(port: NativeSandboxPort) {
     };
 }
 
-export interface AlgorithmPluginConfig {
-    enabled?: boolean;
-    endpoint?: string;
-    attestationFile?: string;
-    evidenceSha256?: string;
-    sourceCommit?: string;
-    runtimeImageDigest?: string;
-    devLocal?: boolean;
-}
-
 export async function registerAlgorithmExecutors(
     service: ExecutorRegistryPort,
     config: AlgorithmPluginConfig = {},
 ): Promise<() => Promise<void>> {
-    if (config.enabled) {
-        if (!config.attestationFile || !config.endpoint || !config.evidenceSha256 || !config.sourceCommit || !config.runtimeImageDigest) {
-            throw new Error('Algorithm runtime attestation and endpoint are required');
-        }
-        const evidence = validateRuntimeAttestation(readFileSync(config.attestationFile), {
-            evidenceSha256: config.evidenceSha256,
-            sourceCommit: config.sourceCommit,
-            runtimeImageDigest: config.runtimeImageDigest,
-        });
-        const dispose: Array<() => void | Promise<void>> = [];
-        const unregister = () => {
-            for (const remove of dispose.splice(0)) void remove();
-        };
-        const sandbox = new GoJudgeClient(config.endpoint, unregister);
-        const observed = await sandbox.inspect();
-        if (
-            observed.buildVersion !== evidence.sandbox.buildVersion ||
-            observed.cgroupType !== evidence.sandbox.cgroupType
-        ) {
-            throw new Error('Live sandbox differs from certified sandbox');
-        }
-        const execute = createAlgorithmExecutor(
-            sandbox.port({
-                cancellationVerified: true,
-                resourceLimitsVerified: true,
-                customRunVerified: evidence.customRunVerified,
-            }),
-        );
-        for (const pair of algorithmModeRuntimePairs()) {
-            dispose.push(
-                await service.registerExecutor(pair.mode, pair.runtime, {
-                    execute,
-                    version: 'codenavi-harness/1',
-                    runtimeDigest: config.runtimeImageDigest,
-                    verified: true,
-                    cancellationSafe: true,
-                    customRunVerified: evidence.customRunVerified,
-                    evidenceRef: config.evidenceSha256,
-                }),
-            );
-        }
-        return async () => {
-            unregister();
-            await sandbox.close();
-        };
-    }
-
-    if (config.devLocal && process.env.CODENAVI_DEV_LOCAL === '1') {
-        const execute = createAlgorithmExecutor(createDevLocalAlgorithmPort());
-        const dispose: Array<() => void | Promise<void>> = [];
-        for (const runtimeId of ['javascript', 'python'] as const) {
-            for (const mode of ['stdin_stdout', 'function', 'class_sequence']) {
-                dispose.push(
-                    await service.registerExecutor(mode, runtimeId, {
-                        execute,
-                        version: 'codenavi-dev-local/1',
-                        runtimeDigest: DEV_ALGORITHM_DIGEST,
-                        verified: true,
-                        cancellationSafe: true,
-                        customRunVerified: true,
-                        evidenceRef: 'dev-local:unsandboxed',
-                    }),
-                );
-            }
-        }
-        return async () => {
-            for (const remove of dispose.splice(0)) await remove();
-        };
-    }
-
-    return async () => {};
+    return registerAlgorithmRuntime(service, createAlgorithmExecutor, config);
 }

@@ -1,17 +1,30 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { createRequire } from 'node:module';
 import {
     analyzeDesignPatternStructure,
     buildPatternHarness,
+    createLocalPatternPort,
     createPatternExecutor,
     GoJudgePatternClient,
     parseHarnessOutput,
     PATTERN_RUNTIMES,
+    PatternSandboxCleanupError,
+    PatternSandboxExecutionError,
     stripCommentsAndStrings,
 } from '../../packages/judge-patterns/src/index.ts';
-import type { DesignPatternSpec, HarnessPlan, PatternSandboxPort, StructuralRule } from '../../packages/judge-patterns/src/index.ts';
-import { registerPatternExecutors } from '../../apps/api/src/executors/pattern-executor.ts';
+import type { DesignPatternJob, DesignPatternSpec, HarnessPlan, PatternSandboxPort, StructuralRule } from '../../packages/judge-patterns/src/index.ts';
+import { createLocalPatternPort as createLocalPatternPortModule } from '../../packages/judge-patterns/src/local-port.ts';
+import { GoJudgePatternClient as GoJudgePatternClientModule } from '../../packages/judge-patterns/src/gojudge-client.ts';
+import { buildSanitizedPreview } from '../../packages/judge-patterns/src/preview.ts';
+import {
+    PatternSandboxCleanupError as PatternSandboxCleanupErrorModule,
+    PatternSandboxExecutionError as PatternSandboxExecutionErrorModule,
+} from '../../packages/judge-patterns/src/sandbox-errors.ts';
+import { DEV_PATTERN_DIGEST, registerPatternExecutors } from '../../apps/api/src/executors/pattern-executor.ts';
+import * as patternExecutorFacade from '../../apps/api/src/executors/pattern-executor.ts';
+import * as patternExecutorAdapter from '../../apps/api/src/executors/pattern/executor.ts';
 
 const require = createRequire(import.meta.url);
 const contracts = require('../../packages/contracts/index.cjs');
@@ -390,4 +403,204 @@ test('pattern executor registration remains fail-closed when disabled', async ()
     );
     assert.equal(registered, 0);
     await dispose();
+});
+
+function regressionPatternSpec(): DesignPatternSpec {
+    return {
+        version: 1,
+        patternId: 'strategy-demo',
+        patternName: 'Strategy',
+        patternFamily: 'behavioral',
+        antiPattern: 'type switch',
+        umlGraph: {},
+        sequenceSteps: [],
+        tradeoffs: [],
+        structuralRules: [],
+        phases: {
+            phaseA: {
+                title: 'A',
+                totalCount: 1,
+                driver: { cpp: { body: 'check(true);' }, python: 'check(True)', java: { body: 'check.accept(true);' }, javascript: 'check(true);' },
+            },
+            phaseB: {
+                title: 'B',
+                totalCount: 1,
+                driver: { cpp: { body: 'check(true);' }, python: 'check(True)', java: { body: 'check.accept(true);' }, javascript: 'check(true);' },
+            },
+            phaseC: {
+                title: 'C',
+                totalCount: 1,
+                harness: { cpp: { body: 'check(true);' }, python: 'check(True)', java: { body: 'check.accept(true);' }, javascript: 'check(true);' },
+            },
+        },
+    };
+}
+
+const regressionLimits = { cpuMs: 1000, wallMs: 2000, memoryMb: 256, pids: 32, outputBytes: 65536, compileMs: 5000, maxSourceBytes: 65536 };
+
+function regressionJob(spec: DesignPatternSpec, purpose: 'run' | 'submit'): DesignPatternJob {
+    return {
+        mode: 'design_pattern',
+        runtimeId: 'javascript',
+        source: 'class A {}',
+        purpose,
+        execution: { designPattern: spec, limits: regressionLimits },
+    };
+}
+
+test('pattern executor decomposition preserves exports and keeps executor.ts a bounded coordinator', () => {
+    assert.equal(createPatternExecutor, patternExecutorAdapter.createPatternExecutor);
+    assert.equal(patternExecutorFacade.createPatternExecutor, createPatternExecutor);
+    assert.equal(GoJudgePatternClient, GoJudgePatternClientModule);
+    assert.equal(patternExecutorAdapter.GoJudgePatternClient, GoJudgePatternClient);
+    assert.equal(patternExecutorFacade.GoJudgePatternClient, GoJudgePatternClient);
+    assert.equal(createLocalPatternPort, createLocalPatternPortModule);
+    assert.equal(patternExecutorAdapter.createLocalPatternPort, createLocalPatternPort);
+    assert.equal(patternExecutorFacade.createLocalPatternPort, createLocalPatternPort);
+    assert.equal(PatternSandboxExecutionError, PatternSandboxExecutionErrorModule);
+    assert.equal(PatternSandboxCleanupError, PatternSandboxCleanupErrorModule);
+    assert.equal(patternExecutorAdapter.PatternSandboxExecutionError, PatternSandboxExecutionError);
+    assert.equal(patternExecutorAdapter.PatternSandboxCleanupError, PatternSandboxCleanupError);
+    assert.equal(patternExecutorFacade.PatternSandboxExecutionError, PatternSandboxExecutionError);
+    assert.equal(patternExecutorFacade.PatternSandboxCleanupError, PatternSandboxCleanupError);
+    assert.equal(patternExecutorFacade.DEV_PATTERN_DIGEST, DEV_PATTERN_DIGEST);
+    assert.equal(typeof patternExecutorFacade.registerPatternExecutors, 'function');
+
+    const coordinator = readFileSync(new URL('../../packages/judge-patterns/src/executor.ts', import.meta.url), 'utf8');
+    assert.equal(coordinator.includes('class GoJudgePatternClient'), false, 'GoJudgePatternClient must live in gojudge-client.ts');
+    assert.equal(coordinator.includes('function createLocalPatternPort'), false, 'createLocalPatternPort must live in local-port.ts');
+    assert.equal(coordinator.includes('function execChild'), false, 'local process execution must live in local-port.ts');
+    assert.equal(coordinator.includes('function buildSanitizedPreview'), false, 'buildSanitizedPreview must live in preview.ts');
+    assert.ok(coordinator.split(/\r?\n/).length < 250, 'executor.ts must remain a bounded coordinator');
+});
+
+test('local pattern port requires explicit certification opt-in', () => {
+    const prev = process.env.CODENAVI_LOCAL_PATTERN_CERT;
+    try {
+        delete process.env.CODENAVI_LOCAL_PATTERN_CERT;
+        assert.throws(() => createLocalPatternPort(), /CODENAVI_LOCAL_PATTERN_CERT=1/);
+        process.env.CODENAVI_LOCAL_PATTERN_CERT = '1';
+        const port = createLocalPatternPort();
+        assert.deepEqual(port.capabilities, {
+            compileIsolation: true,
+            runIsolation: true,
+            cancellationSafe: true,
+            completeLimits: true,
+        });
+    } finally {
+        if (prev === undefined) delete process.env.CODENAVI_LOCAL_PATTERN_CERT;
+        else process.env.CODENAVI_LOCAL_PATTERN_CERT = prev;
+    }
+});
+
+test('sanitized preview hides phase C on run, exposes it on submit, and bounds check messages', () => {
+    const spec = regressionPatternSpec();
+    const phaseA = { passed: true, passedCount: 1, totalCount: 1 };
+    const phaseB = { passed: true, passedCount: 1, totalCount: 1 };
+    const phaseC = { passed: false, passedCount: 0, totalCount: 1, reasonCode: 'OCP_EXTENSION_PROBE_FAILED' };
+    const checks = [{ ruleId: 'r1', kind: 'require_declarations', passed: false, message: 'm'.repeat(800) }];
+
+    const runPreview = buildSanitizedPreview(spec, 'run', checks, undefined, { phaseA, phaseB, phaseC });
+    assert.equal(Object.hasOwn(runPreview.phases ?? {}, 'phaseC'), false);
+    assert.equal(Object.hasOwn(runPreview.behavioralSummary ?? {}, 'extensionPointsVerified'), false);
+    assert.equal(runPreview.structuralChecks?.[0]?.message, 'm'.repeat(500));
+    assert.equal(runPreview.behavioralSummary?.publicPassed, 2);
+    assert.equal(runPreview.behavioralSummary?.publicTotal, 2);
+    assert.doesNotThrow(() => contracts.sanitizeDesignPatternPreview(runPreview, 'run'));
+
+    const submitPreview = buildSanitizedPreview(spec, 'submit', checks, undefined, { phaseA, phaseB, phaseC });
+    assert.equal(submitPreview.phases?.phaseC?.passed, false);
+    assert.equal(submitPreview.behavioralSummary?.extensionPointsVerified, false);
+    assert.doesNotThrow(() => contracts.sanitizeDesignPatternPreview(submitPreview, 'submit'));
+});
+
+test('pattern executor preserves cancellation, disposal and cleanup-error priority', async () => {
+    const spec = regressionPatternSpec();
+    const artifact = { id: 'compiled-artifact' };
+    const capabilities = { compileIsolation: true, runIsolation: true, cancellationSafe: true, completeLimits: true };
+
+    const cancelledBeforeCompile = new AbortController();
+    const cancelReason = new Error('cancel before compile');
+    cancelledBeforeCompile.abort(cancelReason);
+    let touched = 0;
+    const beforeCompileExec = createPatternExecutor({
+        port: {
+            capabilities,
+            async compile() { touched++; return artifact; },
+            async run() { touched++; return { verdict: 'OK', stdout: '', stderr: '', timeMs: 1, memoryKiB: 0 }; },
+            async dispose() { touched++; },
+        },
+    });
+    await assert.rejects(beforeCompileExec(regressionJob(spec, 'submit'), cancelledBeforeCompile.signal), (error) => error === cancelReason);
+    assert.equal(touched, 0);
+
+    const duringRun = new AbortController();
+    const runReason = new Error('cancel during run');
+    const disposed: unknown[] = [];
+    const duringRunExec = createPatternExecutor({
+        port: {
+            capabilities,
+            async compile() { return artifact; },
+            async run(_compiled, _stdin, _limits, signal) {
+                duringRun.abort(runReason);
+                signal.throwIfAborted();
+                return { verdict: 'OK', stdout: '', stderr: '', timeMs: 1, memoryKiB: 0 };
+            },
+            async dispose(compiled) { disposed.push(compiled); },
+        },
+    });
+    await assert.rejects(duringRunExec(regressionJob(spec, 'run'), duringRun.signal), (error) => error === runReason);
+    assert.deepEqual(disposed, [artifact]);
+
+    const cleanupPriority = new AbortController();
+    const priorityReason = new Error('cancel raced cleanup');
+    const priorityDisposed: unknown[] = [];
+    const priorityExec = createPatternExecutor({
+        port: {
+            capabilities,
+            async compile() { return artifact; },
+            async run() {
+                cleanupPriority.abort(priorityReason);
+                throw new PatternSandboxCleanupError('Sandbox ended without cleanup ack');
+            },
+            async dispose(compiled) { priorityDisposed.push(compiled); },
+        },
+    });
+    await assert.rejects(priorityExec(regressionJob(spec, 'submit'), cleanupPriority.signal), (error: any) =>
+        error instanceof PatternSandboxCleanupError &&
+        error.code === 'WORKER_CLEANUP_UNCONFIRMED' &&
+        error.cleanupPending === true,
+    );
+    assert.deepEqual(priorityDisposed, [artifact]);
+
+    const disposalFailureExec = createPatternExecutor({
+        port: {
+            capabilities,
+            async compile() { return artifact; },
+            async run() { return { verdict: 'RE', stdout: '', stderr: '', timeMs: 1, memoryKiB: 0 }; },
+            async dispose() { throw new Error('fixture cleanup failure'); },
+        },
+    });
+    await assert.rejects(disposalFailureExec(regressionJob(spec, 'submit')), (error: any) =>
+        error instanceof PatternSandboxCleanupError &&
+        error.code === 'WORKER_CLEANUP_UNCONFIRMED' &&
+        error.cleanupPending === true,
+    );
+
+    let disposeCalls = 0;
+    const compileErrorExec = createPatternExecutor({
+        port: {
+            capabilities,
+            async compile() { throw new PatternSandboxExecutionError('CE', 'syntax error'); },
+            async run() { return { verdict: 'OK', stdout: '', stderr: '', timeMs: 1, memoryKiB: 0 }; },
+            async dispose() { disposeCalls++; },
+        },
+    });
+    const compileFailure = await compileErrorExec(regressionJob(spec, 'run'));
+    assert.equal(compileFailure.verdict, 'CE');
+    assert.equal(compileFailure.reasonCode, 'COMPILE_ERROR');
+    assert.equal(compileFailure.passed, 0);
+    assert.equal(compileFailure.total, 2);
+    assert.equal(Object.hasOwn(compileFailure.designPatternPreview.phases ?? {}, 'phaseC'), false);
+    assert.equal(disposeCalls, 0, 'an uncompiled artifact must not be disposed');
 });

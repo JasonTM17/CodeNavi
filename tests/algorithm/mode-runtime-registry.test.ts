@@ -354,10 +354,12 @@ test('a thirteen-pair contract version is certificable and demands the C cell', 
 
 test('production call sites never pass a pinned table', () => {
     const executor = readFileSync(new URL('../../apps/api/src/executors/algorithm/executor.ts', import.meta.url), 'utf8');
+    const registration = readFileSync(new URL('../../apps/api/src/executors/algorithm/registration.ts', import.meta.url), 'utf8');
     const attestation = readFileSync(new URL('../../apps/api/src/executors/algorithm/executor-attestation.ts', import.meta.url), 'utf8');
-    assert.equal((executor.match(/algorithmModeRuntimePairs\(\)/g) ?? []).length, 2, 'declaration and registration call pass no table');
-    assert.equal((executor.match(/algorithmModeRuntimePairs\([^)]/g) ?? []).length, 0, 'executor.ts must never pass a table');
-    assert.match(executor, /validateRuntimeAttestation\(readFileSync\(config\.attestationFile\), \{/);
-    assert.match(executor, /runtimeImageDigest: config\.runtimeImageDigest,\s*\}\);/, 'certification receives no third argument');
+    assert.equal((registration.match(/algorithmModeRuntimePairs\(\)/g) ?? []).length, 2, 'declaration and registration call pass no table');
+    assert.equal((registration.match(/algorithmModeRuntimePairs\([^)]/g) ?? []).length, 0, 'registration.ts must never pass a table');
+    assert.equal((executor.match(/algorithmModeRuntimePairs/g) ?? []).length, 0, 'executor.ts must not reach the contracts table directly');
+    assert.match(registration, /validateRuntimeAttestation\(readFileSync\(config\.attestationFile\), \{/);
+    assert.match(registration, /runtimeImageDigest: config\.runtimeImageDigest,\s*\}\);/, 'certification receives no third argument');
     assert.match(attestation, /algorithmModeRuntimePairs\(table\)/, 'attestation forwards only the pinned replay version');
 });

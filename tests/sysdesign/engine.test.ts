@@ -17,6 +17,19 @@ import {
     registerSysDesignExecutor,
     runStartupAttestation,
 } from '../../apps/api/src/executors/sysdesign-executor.ts';
+import * as sysDesignExecutorModule from '../../apps/api/src/executors/sysdesign/executor.ts';
+import * as sysDesignFacade from '../../apps/api/src/executors/sysdesign-executor.ts';
+import {
+    clamp,
+    collectActiveFaults,
+    computeNodeMonthlyCost,
+    computeTickInferenceCostUsd,
+    downsampleTimeline,
+    resolveEffectiveTokensPerReq,
+    resolveLlmPriceUsdPer1M,
+    resolveRequiredAvgTokens,
+    resolveWaveId,
+} from '../../packages/judge-sysdesign/src/simulation-primitives.ts';
 
 const require = createRequire(import.meta.url);
 const contracts = require('../../packages/contracts/index.cjs');
@@ -654,7 +667,19 @@ test('sysdesign-executor self-attests, registers executor, and honors AbortSigna
     const att = runStartupAttestation();
     assert.equal(att.passed, true);
     assert.equal(att.version, 'codenavi-sysdesign/3');
-    assert.deepEqual(Object.values(att.checks), Array(11).fill(true));
+    assert.deepEqual(att.checks, {
+        referenceAc: true,
+        overBudgetWa: true,
+        spofWa: true,
+        connPoolWa: true,
+        replayDigestMatch: true,
+        runPrivacyIsolated: true,
+        replicaLagBites: true,
+        fallbackFailoverSurvives: true,
+        tokenCapacityCaps: true,
+        nodeUnhealthyWa: true,
+        deployRolloutWa: true,
+    });
     assert.match(att.runtimeDigest, /^sha256:[0-9a-f]{64}$/);
 
     const registered: any[] = [];
@@ -684,4 +709,178 @@ test('sysdesign-executor self-attests, registers executor, and honors AbortSigna
         exec({ mode: 'system_design', runtimeId: 'sysdesign_sim', purpose: 'submit', source: '{}', execution: { systemDesign: baseSpec() } }, abortCtrl.signal),
         { code: 'ABORTED' },
     );
+});
+
+test('sysdesign executor module and root facade preserve their export surface', () => {
+    assert.equal(sysDesignExecutorModule.EXECUTOR_VERSION, 'codenavi-sysdesign/3');
+    assert.equal(sysDesignFacade.runStartupAttestation, sysDesignExecutorModule.runStartupAttestation);
+    assert.equal(sysDesignFacade.createSysDesignExecutor, sysDesignExecutorModule.createSysDesignExecutor);
+    assert.equal(sysDesignFacade.registerSysDesignExecutor, sysDesignExecutorModule.registerSysDesignExecutor);
+});
+
+test('sysdesign executor refuses registration when startup attestation throws', async () => {
+    const registrations: unknown[] = [];
+    const mockService: any = {
+        registerExecutor(...args: unknown[]) {
+            registrations.push(args);
+            return () => {};
+        },
+    };
+    await assert.rejects(
+        () => registerSysDesignExecutor(mockService, () => {
+            throw new Error('attestation probe failed');
+        }),
+        /attestation probe failed/,
+    );
+    assert.equal(registrations.length, 0, 'registerExecutor must not be called when attestation fails');
+});
+
+test('same public waves keep public preview fields identical across hidden chaos variants', () => {
+    const publicWaves = [{
+        id: 'pub-shared',
+        title: 'Shared Public',
+        visibility: 'public' as const,
+        durationTicks: 4,
+        rps: 300,
+        readRatio: 0.9,
+    }];
+    const sla = { maxP95Ms: 140, maxErrorRate: 0.02, hardBudgetUsd: 1000, goldBudgetUsd: 800 };
+    const topology = JSON.stringify({
+        nodes: [
+            { id: 'ingress', type: 'client_ingress' },
+            { id: 'app', type: 'app_server', tier: 't1_starter', replicas: 1 },
+            { id: 'db', type: 'primary_db', tier: 't1_starter', replicas: 1 },
+        ],
+        edges: [{ from: 'ingress', to: 'app' }, { from: 'app', to: 'db' }],
+    });
+    const calmSpec = baseSpec({
+        sla,
+        publicWaves,
+        hiddenWaves: [{
+            id: 'hid-calm',
+            title: 'Hidden Calm',
+            visibility: 'hidden',
+            durationTicks: 4,
+            rps: 150,
+            readRatio: 0.9,
+        }],
+    });
+    const chaosSpec = baseSpec({
+        sla,
+        publicWaves,
+        hiddenWaves: [{
+            id: 'hid-OVERLOAD-CANARY',
+            title: 'Hidden Overload Canary',
+            visibility: 'hidden',
+            durationTicks: 6,
+            rps: 9000,
+            readRatio: 0.9,
+            fault: { kind: 'az_outage', startTick: 2, endTick: 4 },
+        }],
+        hiddenFaultSchedules: [{
+            kind: 'downstream_slowdown',
+            waveId: 'hid-OVERLOAD-CANARY',
+            startTick: 0,
+            endTick: 5,
+        }],
+    });
+
+    const calmRun = simulateArchitecture(calmSpec, topology, { purpose: 'run' });
+    const chaosRun = simulateArchitecture(chaosSpec, topology, { purpose: 'run' });
+    assert.deepEqual(chaosRun, calmRun, 'run purpose must ignore hidden waves and hidden faults entirely');
+
+    const calmSubmit = simulateArchitecture(calmSpec, topology, { purpose: 'submit' });
+    const chaosSubmit = simulateArchitecture(chaosSpec, topology, { purpose: 'submit' });
+    assert.equal(calmSubmit.verdict, 'AC');
+    assert.equal(chaosSubmit.verdict, 'WA', 'hidden chaos still grades the submission');
+    assert.notEqual(chaosSubmit.crashReport.digest, calmSubmit.crashReport.digest);
+    assert.deepEqual(chaosSubmit.systemDesignPreview.summary, calmSubmit.systemDesignPreview.summary);
+    assert.deepEqual(chaosSubmit.systemDesignPreview.nodeLoad, calmSubmit.systemDesignPreview.nodeLoad);
+    assert.deepEqual(chaosSubmit.systemDesignPreview.timeline, calmSubmit.systemDesignPreview.timeline);
+    assert.equal(chaosSubmit.systemDesignPreview.bottleneckNodeId, calmSubmit.systemDesignPreview.bottleneckNodeId);
+    assert.deepEqual(chaosSubmit.systemDesignPreview.waves, calmSubmit.systemDesignPreview.waves);
+    const previewJson = JSON.stringify(chaosSubmit.systemDesignPreview);
+    assert.equal(previewJson.includes('hid-OVERLOAD-CANARY'), false);
+    assert.equal(previewJson.includes('Hidden Overload Canary'), false);
+});
+
+test('seeded simulation replay is fully deterministic for the same topology and spec', () => {
+    const problem = loadProblem('12-autonomous-agent-harness');
+    const spec = structuredClone(problem.systemDesign);
+    spec.hiddenWaves[0].faultSchedule.push({ kind: 'bot_flood', startTick: 0, endTick: 11 });
+    const topology = problem.referenceSolutions.sysdesign_sim;
+    const first = simulateArchitecture(spec, topology, { purpose: 'submit' });
+    const second = simulateArchitecture(spec, topology, { purpose: 'submit' });
+    assert.deepEqual(second, first);
+    assert.equal(second.crashReport.digest, first.crashReport.digest);
+    assert.equal(
+        contracts.canonicalJson(second.systemDesignPreview),
+        contracts.canonicalJson(first.systemDesignPreview),
+    );
+});
+
+test('extracted simulation primitives preserve cost, fault-window, timeline, and AI pricing semantics', () => {
+    assert.equal(computeNodeMonthlyCost({ id: 'app', type: 'app_server', tier: 't1_starter', replicas: 3 }), 90);
+    assert.equal(
+        computeNodeMonthlyCost({ id: 'db', type: 'primary_db', tier: 't1_starter', replicas: 1, config: { standbyMultiAz: true } }),
+        76,
+    );
+    assert.equal(
+        computeNodeMonthlyCost({ id: 'sdb', type: 'sharded_db', tier: 't1_starter', replicas: 2, config: { shardCount: 3 } }),
+        330,
+    );
+    assert.equal(
+        computeNodeMonthlyCost({ id: 'cache', type: 'redis_cache', tier: 't1_starter', replicas: 1, config: { semanticCache: true } }),
+        COMPONENT_CATALOG.redis_cache.tiers.t1_starter.monthlyCostUsd + 45,
+    );
+
+    const wave = {
+        id: 'wave-a',
+        visibility: 'public' as const,
+        rps: 100,
+        fault: { kind: 'az_outage' as const, startTick: 1, endTick: 2 },
+        faultSchedule: [
+            { kind: 'cache_flush' as const, startTick: 2, endTick: 2 },
+            { kind: 'bot_flood' as const, startTick: 3, endTick: 4 },
+        ],
+    };
+    const globalFaults = [
+        { kind: 'downstream_slowdown' as const, waveId: 'wave-a', startTick: 0, endTick: 1 },
+        { kind: 'token_flood' as const, waveId: 'other-wave', startTick: 0, endTick: 10 },
+        { kind: 'hot_tenant_spike' as const, startTick: 2, endTick: 5 },
+    ];
+    assert.deepEqual(collectActiveFaults(wave, 'wave-a', 0, globalFaults).map((f) => f.kind), ['downstream_slowdown']);
+    assert.deepEqual(
+        collectActiveFaults(wave, 'wave-a', 1, globalFaults).map((f) => f.kind),
+        ['az_outage', 'downstream_slowdown'],
+    );
+    assert.deepEqual(
+        collectActiveFaults(wave, 'wave-a', 2, globalFaults).map((f) => f.kind),
+        ['az_outage', 'cache_flush', 'hot_tenant_spike'],
+    );
+
+    assert.equal(resolveWaveId({ rps: 1, id: 'explicit', waveId: 'legacy' }, 0), 'explicit');
+    assert.equal(resolveWaveId({ rps: 1, waveId: 'legacy' }, 1), 'legacy');
+    assert.equal(resolveWaveId({ rps: 1 }, 2), 'wave-3');
+
+    const ticks = Array.from({ length: 250 }, (_, tick) => ({ tick }));
+    assert.deepEqual(downsampleTimeline(ticks.slice(0, 120), 120), ticks.slice(0, 120));
+    const down = downsampleTimeline(ticks, 120);
+    assert.equal(down.length, 120);
+    assert.equal(down[0].tick, 0);
+    assert.equal(down[119].tick, ticks[Math.floor(119 * (250 / 120))].tick);
+    assert.ok(down.every((entry, index) => index === 0 || entry.tick > down[index - 1].tick));
+
+    assert.equal(resolveRequiredAvgTokens(undefined), 1500);
+    assert.equal(resolveRequiredAvgTokens(0), 1500);
+    assert.equal(resolveRequiredAvgTokens(4000), 4000);
+    assert.equal(resolveEffectiveTokensPerReq(4000, false), 4000);
+    assert.equal(resolveEffectiveTokensPerReq(4000, true), 4000 * 0.7);
+    assert.equal(resolveLlmPriceUsdPer1M(false), 3.0);
+    assert.equal(resolveLlmPriceUsdPer1M(true), 0.95);
+    assert.equal(
+        computeTickInferenceCostUsd(100, 2000, 3.0),
+        (100 * 2000 * 2000 / 1_000_000) * 3.0,
+    );
+    assert.equal(clamp(5, 0, 1), 1);
 });

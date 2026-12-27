@@ -392,10 +392,12 @@ test('judge plane is partitioned by track with thin root executor facades', () =
         .map((entry) => entry.name)
         .sort();
     assert.deepEqual(algorithmFiles, [
+        'case-plan.ts',
         'dev-local-sandbox.ts',
         'executor-attestation.ts',
         'executor.ts',
         'gojudge-client.ts',
+        'registration.ts',
         'sandbox-contract.ts',
     ]);
 });

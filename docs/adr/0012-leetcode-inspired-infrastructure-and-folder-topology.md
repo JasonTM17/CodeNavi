@@ -42,12 +42,18 @@ The repository keeps the ADR 0009 top-level taxonomy:
 
 Each judging track gets its own folder with an `executor.ts` implementation:
 
-- `apps/api/src/executors/algorithm/` — `executor.ts` (orchestration), `gojudge-client.ts`
-  (sandbox transport), `dev-local-sandbox.ts` (development-only process runner),
-  `executor-attestation.ts` (algorithm evidence validation), `sandbox-contract.ts` (ports/errors).
-- `apps/api/src/executors/pattern/` — `executor.ts`.
-- `apps/api/src/executors/sql/` — `executor.ts`.
-- `apps/api/src/executors/sysdesign/` — `executor.ts`.
+- `apps/api/src/executors/algorithm/` — `executor.ts` (orchestration), `case-plan.ts`
+  (validated testcase/custom-input preparation), `registration.ts` (attested and dev-local
+  executor registration), `gojudge-client.ts` (sandbox transport), `dev-local-sandbox.ts`
+  (development-only process runner), `executor-attestation.ts` (algorithm evidence validation),
+  `sandbox-contract.ts` (ports/errors).
+- `apps/api/src/executors/pattern/` — `executor.ts` (adapter over `packages/judge-patterns/src/`
+  modules: `executor.ts`, `local-port.ts`, `gojudge-client.ts`, `preview.ts`, `sandbox-errors.ts`).
+- `apps/api/src/executors/sql/` — `executor.ts` (worker adapter), `certificate.ts` (evidence
+  validation), `protocol-adapter.ts` (job/identity/result mapping).
+- `apps/api/src/executors/sysdesign/` — `executor.ts` (adapter), `startup-attestation.ts`
+  (11-check startup self-attestation); the deterministic simulator and primitives live in
+  `packages/judge-sysdesign/src/simulator.ts` and `packages/judge-sysdesign/src/simulation-primitives.ts`.
 
 The four historical root files (`algorithm-executor.ts`, `pattern-executor.ts`, `sql-executor.ts`,
 `sysdesign-executor.ts`) remain as thin compatibility facades that re-export their track folder.

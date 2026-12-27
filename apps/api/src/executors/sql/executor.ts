@@ -1,178 +1,15 @@
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import type { ExecutorRegistryPort } from '../../platform/contracts/ports.ts';
-import { isReleaseCommit, isSha256Identity, sha256EvidenceDigest } from '../../platform/execution/evidence-identity.ts';
+import { isSha256Identity } from '../../platform/execution/evidence-identity.ts';
+import { validateSqlCertificate } from './certificate.ts';
+import { assertSqlResultIdentity, resultForCore, sqlJob } from './protocol-adapter.ts';
 
 const require = createRequire(import.meta.url);
-const { canonicalJson, sha256, validateIdentity, VERDICTS } = require('../../../../../packages/contracts/index.cjs');
+const { canonicalJson } = require('../../../../../packages/contracts/index.cjs');
 
-export const requiredSqlChecks = [
-    'native reference, null, duplicate, bigint',
-    'native protocol and privilege defense',
-    'native cancel + destruction',
-    'native watchdog + destruction',
-    'two concurrent slots preserve separate state',
-    'expired manifest recovers abandoned slot',
-];
-
-export function validateSqlCertificate(
-    bytes: Uint8Array,
-    { sourceCommit, evidenceSha256 }: { sourceCommit: string; evidenceSha256: string },
-) {
-    if (
-        bytes.byteLength > 2 * 1024 * 1024 ||
-        !isSha256Identity(evidenceSha256) ||
-        !isReleaseCommit(sourceCommit)
-    ) {
-        throw new Error('SQL_CERTIFICATE_IDENTITY_REQUIRED');
-    }
-    if (sha256EvidenceDigest(bytes) !== evidenceSha256) {
-        throw new Error('SQL_EVIDENCE_DIGEST_MISMATCH');
-    }
-    const cert = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
-    if (
-        cert.contractVersion !== 1 ||
-        cert.gate !== 'sql-native' ||
-        cert.passed !== true ||
-        cert.sourceCommit !== sourceCommit
-    ) {
-        throw new Error('SQL_CERTIFICATE_RELEASE_MISMATCH');
-    }
-    if (cert.sourceTreeVerified !== true) throw new Error('SQL_SOURCE_TREE_UNVERIFIED');
-    const verified: Record<string, any> = {};
-    for (const dialect of ['postgresql', 'mysql']) {
-        const proof = cert.dialects?.[dialect];
-        if (!proof) continue;
-        const report = cert.reports?.[dialect] || (cert.dialect === dialect ? cert : null);
-        if (
-            !report ||
-            report.gate !== 'sql-native' ||
-            report.passed !== true ||
-            report.sourceCommit !== sourceCommit ||
-            report.dialect !== dialect ||
-            report.status !== 'pass' ||
-            report.sourceTreeVerified !== true ||
-            !Array.isArray(report.checks)
-        ) {
-            throw new Error('SQL_NATIVE_REPORT_REQUIRED');
-        }
-        if (
-            !requiredSqlChecks.every((name) =>
-                report.checks.some((check: any) => check.gate === name && check.status === 'pass'),
-            ) ||
-            report.checks.some((check: any) => check.status !== 'pass')
-        ) {
-            throw new Error('SQL_NATIVE_GATES_INCOMPLETE');
-        }
-        const environment = report.environment;
-        if (
-            environment?.hostPlatform !== 'linux' ||
-            environment?.hostOs !== 'posix' ||
-            environment?.containerNetwork !== 'none' ||
-            environment?.databaseTransport !== 'unix-socket' ||
-            environment?.socketMountPresent !== true ||
-            environment?.productionIsolationEvidence !== true
-        ) {
-            throw new Error('SQL_ISOLATION_ENVIRONMENT_UNVERIFIED');
-        }
-        if (
-            proof.passed !== true ||
-            proof.cancellationSafe !== true ||
-            !isSha256Identity(proof.runtimeDigest) ||
-            !isSha256Identity(proof.imageId) ||
-            typeof proof.evidenceRef !== 'string' ||
-            !proof.evidenceRef
-        ) {
-            throw new Error('SQL_RUNTIME_IDENTITY_REQUIRED');
-        }
-        verified[dialect] = proof;
-    }
-    if (!Object.keys(verified).length) throw new Error('SQL_NATIVE_REPORT_REQUIRED');
-    return { ...cert, dialects: verified };
-}
-
-export function sqlJob(job: any) {
-    const { runtimeId, execution } = job;
-    if (!['postgresql', 'mysql'].includes(runtimeId) || job.mode !== 'sql_query') {
-        throw new Error('UNSUPPORTED_SQL_CAPABILITY');
-    }
-    const identity = validateIdentity(
-        Object.fromEntries(
-            ['recordId', 'domainId', 'attemptId', 'generation', 'leaseToken', 'sequence'].map((k) => [
-                k,
-                job[k],
-            ]),
-        ),
-    );
-    const variant = execution.sql?.dialects?.[runtimeId];
-    if (!variant || variant.dialect !== runtimeId) throw new Error('SQL_DIALECT_VARIANT_REQUIRED');
-    const limits = execution.limits;
-    const spec = {
-        ...variant,
-        limits: {
-            ...variant.limits,
-            query_ms: Math.min(2000, limits.wallMs, variant.limits?.query_ms || 2000),
-            max_source_bytes: Math.min(
-                65536,
-                limits.maxSourceBytes,
-                variant.limits?.max_source_bytes || 65536,
-            ),
-            max_bytes: Math.min(8388608, limits.outputBytes, variant.limits?.max_bytes || 8388608),
-        },
-    };
-    const datasets = execution.testcases.map((test: any) => ({
-        id: test.id,
-        visibility: test.hidden ? 'hidden' : 'public',
-        schema: test.input[runtimeId].schema,
-        seed: test.input[runtimeId].seed,
-        expected: test.expected[runtimeId],
-    }));
-    const raw = canonicalJson(datasets);
-    return {
-        contractVersion: 1,
-        identity,
-        purpose: job.purpose,
-        source: job.source,
-        spec,
-        datasets,
-        testPackageDigest: `sha256:${sha256(raw)}`,
-        problemRevisionId: job.revisionId,
-    };
-}
-
-export function resultForCore(job: any, result: any) {
-    const identity = validateIdentity(result.identity);
-    for (const key of ['recordId', 'domainId', 'attemptId', 'generation', 'leaseToken']) {
-        if (identity[key] !== job[key]) throw new Error('WORKER_IDENTITY_MISMATCH');
-    }
-    if (
-        identity.sequence <= job.sequence ||
-        !VERDICTS.includes(result.verdict) ||
-        result.contractVersion !== 1
-    ) {
-        throw new Error('WORKER_PROTOCOL_MISMATCH');
-    }
-    const output: Record<string, any> = {
-        verdict: result.verdict,
-        reasonCode: /^[A-Z0-9_]+$/.test(result.reasonCode || '') ? result.reasonCode : 'WORKER_ERROR',
-        timeMs: Math.max(0, Number(result.timingMs?.query) || 0),
-        passed: result.passed,
-        total: result.total,
-    };
-    if (Number.isFinite(result.memoryKiB)) output.memoryKiB = result.memoryKiB;
-    if (
-        job.purpose === 'run' &&
-        job.mode === 'sql_query' &&
-        job.execution.testcases.every((test: any) => test.hidden === false) &&
-        Array.isArray(result.publicFeedback)
-    ) {
-        const publicIds = new Set(job.execution.testcases.map((test: any) => test.id));
-        if (result.publicFeedback.every((item: any) => publicIds.has(item.datasetId))) {
-            output.publicFeedback = result.publicFeedback;
-        }
-    }
-    return output;
-}
+export { requiredSqlChecks, validateSqlCertificate } from './certificate.ts';
+export { sqlJob, resultForCore } from './protocol-adapter.ts';
 
 export function createSqlExecutor({
     endpoint,
@@ -241,20 +78,22 @@ export function createSqlExecutor({
             const request = { ...sqlJob(job), runtimeImageDigest: runtimeDigest };
             let cancelPromise: Promise<any> | undefined;
             const cancel = () => {
-                cancelPromise = call(
+                cancelPromise ??= call(
                     '/v1/cancel',
                     { identity: request.identity },
                     AbortSignal.timeout(5000),
                 ).catch(() => null);
+                return cancelPromise;
             };
             signal.addEventListener('abort', cancel, { once: true });
             try {
                 const result = await call('/v1/execute', request, AbortSignal.timeout(150000));
+                // Reject a mismatched worker response before it can become a result record.
+                assertSqlResultIdentity(job, result);
                 if (cancelPromise) await cancelPromise;
                 return resultForCore(job, result);
             } catch (error) {
-                cancel();
-                await cancelPromise;
+                await cancel();
                 throw Object.assign(new Error('WORKER_CLEANUP_UNCONFIRMED', { cause: error }), {
                     code: 'WORKER_CLEANUP_UNCONFIRMED',
                     cleanupPending: true,

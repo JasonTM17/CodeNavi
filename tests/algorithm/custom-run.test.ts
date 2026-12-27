@@ -290,6 +290,27 @@ test('custom admission rejects an expected answer, testcase list, missing input 
     }
 });
 
+test('invalid custom input never returns a score, AC, counts or output before compile', async () => {
+    const fixtures: Array<[AlgorithmSpec, unknown]> = [
+        [stdio, '\ud800'],
+        [fn(), [tag('01')]],
+        [sequenceSpec, { operations: ['read'], arguments: [[]] }],
+    ];
+    for (const [algorithm, customInput] of fixtures) {
+        const mock = mockPort();
+        const result = await mock.execute(job(algorithm, customInput), new AbortController().signal);
+        assert.equal(result.verdict, 'SE', algorithm.mode);
+        assert.notEqual(result.verdict, 'AC', algorithm.mode);
+        assert.equal((result as any).reasonCode, 'INVALID_CUSTOM_INPUT', algorithm.mode);
+        assert.equal((result as any).executionStatus, 'failed', algorithm.mode);
+        assert.ok(
+            !('passed' in result) && !('total' in result) && !('runOutput' in result) && !('score' in result),
+            algorithm.mode,
+        );
+        assert.deepEqual(mock.calls, [], algorithm.mode);
+    }
+});
+
 test('custom capability is separately gated and does not disable checked sample runs', async () => {
     for (const customRunVerified of [undefined, false]) {
         const mock = mockPort(outcome({ stdout: 'match' }), { capabilities: { ...capabilities, customRunVerified } });

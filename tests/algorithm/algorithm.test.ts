@@ -13,7 +13,17 @@ import {
     stringifyWire,
 } from '../../packages/judge-algorithm/src/index.ts';
 import type { AlgorithmSpec, TypeSpec } from '../../packages/judge-algorithm/src/index.ts';
-import { createAlgorithmExecutor, GoJudgeClient } from '../../apps/api/src/executors/algorithm-executor.ts';
+import {
+    createAlgorithmExecutor,
+    GoJudgeClient,
+    SandboxCleanupUnconfirmedError,
+    SandboxExecutionError,
+} from '../../apps/api/src/executors/algorithm-executor.ts';
+import type { AlgorithmJob } from '../../apps/api/src/executors/algorithm-executor.ts';
+import {
+    CasePlanRejectedError,
+    prepareCasePlan,
+} from '../../apps/api/src/executors/algorithm/case-plan.ts';
 
 const spec: AlgorithmSpec = {
     version: 1,
@@ -287,6 +297,385 @@ test('orchestration compiles once, checks each case externally and always dispos
     assert.equal(result.passed, 2);
     assert.ok(!JSON.stringify(result).includes('source'));
     assert.equal(result.timeMs, 4);
+});
+
+const stdioSpec: AlgorithmSpec = { version: 1, mode: 'stdin_stdout', comparison: { kind: 'exact' } };
+const serverLimits = { cpuMs: 1000, wallMs: 3000, memoryMb: 256, pids: 32, outputBytes: 1048576, compileMs: 10000, maxSourceBytes: 262144 };
+const sandboxCapabilities = { compileIsolation: true, runIsolation: true, cancellationSafe: true, completeLimits: true };
+
+test('case plan returns typed encoded cases for stdin_stdout, function and class_sequence', () => {
+    const stdio = prepareCasePlan(stdioSpec, {
+        testcases: [{ id: 's1', input: '1 2\n', expected: '3\n', hidden: false }],
+    });
+    assert.ok(stdio.kind === 'testcases');
+    assert.deepEqual(stdio.cases, [{ input: '1 2\n', expected: '3\n', encoded: '1 2\n' }]);
+
+    const treeSpec: AlgorithmSpec = {
+        ...spec,
+        parameters: [{ name: 'tree', type: { kind: 'binary_tree', items: 'int32' } }],
+        returns: { kind: 'binary_tree', items: 'int32' },
+    };
+    const fn = prepareCasePlan(treeSpec, {
+        runKind: 'samples',
+        testcases: [{ id: 7, input: [[1, null, 2, null, null]], expected: [1, null, 2], hidden: true }],
+    });
+    assert.ok(fn.kind === 'testcases');
+    assert.equal(fn.cases[0].encoded, '[[1,null,2]]');
+    assert.deepEqual(fn.cases[0].input, [[1, null, 2]]);
+    assert.deepEqual(fn.cases[0].expected, [1, null, 2]);
+
+    const klass = prepareCasePlan(classSpec, {
+        testcases: [{ id: 'c1', input: sequence, expected: [null, null, 3], hidden: true }],
+    });
+    assert.ok(klass.kind === 'testcases');
+    assert.equal(klass.cases[0].encoded, stringifyWire(sequence, classSpec.limits));
+    assert.deepEqual(klass.cases[0].input, sequence);
+    assert.deepEqual(klass.cases[0].expected, [null, null, 3]);
+});
+
+test('case plan returns a tagged custom input or rejects invalid custom admission', () => {
+    const custom = prepareCasePlan(spec, { runKind: 'custom', customInput: [tagged('9007199254740993')] }, 'run');
+    assert.ok(custom.kind === 'custom');
+    assert.deepEqual(custom.customInput, [tagged('9007199254740993')]);
+    assert.equal(custom.encodedInput, '[{"$int64":"9007199254740993"}]');
+    const stdioCustom = prepareCasePlan(stdioSpec, { runKind: 'custom', customInput: 'raw input\n' }, 'run');
+    assert.ok(stdioCustom.kind === 'custom');
+    assert.equal(stdioCustom.customInput, 'raw input\n');
+    assert.equal(stdioCustom.encodedInput, 'raw input\n');
+    assert.throws(
+        () => prepareCasePlan(stdioSpec, { runKind: 'custom', customInput: 'ok' }, 'submit'),
+        (error: any) => error instanceof CasePlanRejectedError && error.code === 'INVALID_CUSTOM_RUN_JOB',
+    );
+    assert.throws(
+        () => prepareCasePlan(stdioSpec, { runKind: 'custom', customInput: '\ud800' }, 'run'),
+        (error: any) => error instanceof CasePlanRejectedError && error.code === 'INVALID_CUSTOM_INPUT',
+    );
+    assert.throws(() => prepareCasePlan(stdioSpec, { runKind: 'custom', testcases: [] }, 'run'));
+    assert.throws(() => prepareCasePlan(stdioSpec, { runKind: 'samples', customInput: '' }));
+    assert.throws(() => prepareCasePlan(stdioSpec, { testcases: [] }));
+    assert.throws(() => prepareCasePlan(stdioSpec, { testcases: [{ id: 1, input: 42, expected: '42', hidden: false }] }));
+});
+
+test('executor runs and grades stdin_stdout, function and class_sequence through one compile and dispose', async () => {
+    const fixtures: Array<{
+        mode: AlgorithmJob['mode'];
+        algorithm: AlgorithmSpec;
+        input: unknown;
+        expected: unknown;
+        encoded: string;
+        outcome: (encoded: string) => any;
+    }> = [
+        {
+            mode: 'stdin_stdout',
+            algorithm: stdioSpec,
+            input: '1 2\n',
+            expected: '3',
+            encoded: '1 2\n',
+            outcome: () => ({ verdict: 'OK', stdout: '3', timeMs: 1, memoryKiB: 10 }),
+        },
+        {
+            mode: 'function',
+            algorithm: spec,
+            input: [tagged('5')],
+            expected: tagged('5'),
+            encoded: '[{"$int64":"5"}]',
+            outcome: (encoded) => ({
+                verdict: 'OK',
+                stdout: 'Accepted',
+                actual: frame(JSON.parse(encoded)[0]),
+                timeMs: 2,
+                memoryKiB: 20,
+            }),
+        },
+        {
+            mode: 'class_sequence',
+            algorithm: classSpec,
+            input: sequence,
+            expected: [null, null, 3],
+            encoded: stringifyWire(sequence, classSpec.limits),
+            outcome: () => ({ verdict: 'OK', stdout: 'Accepted', actual: frame([null, null, 3]), timeMs: 3, memoryKiB: 30 }),
+        },
+    ];
+    for (const fixture of fixtures) {
+        const calls: string[] = [];
+        const inputs: string[] = [];
+        const port: any = {
+            capabilities: { ...sandboxCapabilities },
+            compile: async () => {
+                calls.push('compile');
+                return {};
+            },
+            run: async (_compiled: unknown, encoded: string) => {
+                calls.push('run');
+                inputs.push(encoded);
+                return fixture.outcome(encoded);
+            },
+            dispose: async () => {
+                calls.push('dispose');
+            },
+        };
+        const result = await createAlgorithmExecutor(port)(
+            {
+                mode: fixture.mode,
+                runtimeId: 'python',
+                source: 'source',
+                execution: {
+                    algorithm: fixture.algorithm,
+                    limits: serverLimits,
+                    testcases: [{ id: 'case-1', input: fixture.input, expected: fixture.expected, hidden: false }],
+                },
+            },
+            new AbortController().signal,
+        );
+        assert.deepEqual(calls, ['compile', 'run', 'dispose'], fixture.mode);
+        assert.deepEqual(inputs, [fixture.encoded], fixture.mode);
+        assert.equal(result.verdict, 'AC', fixture.mode);
+        assert.equal((result as any).reason, 'ALL_TESTS_MATCH', fixture.mode);
+        assert.ok('passed' in result && result.passed === 1 && result.total === 1, fixture.mode);
+    }
+});
+
+test('invalid checked input is rejected before compile, run or dispose', async () => {
+    const fixtures: Array<[AlgorithmSpec, unknown]> = [
+        [stdioSpec, 42],
+        [spec, [tagged('01')]],
+        [classSpec, { operations: ['Counter', 'missing'], arguments: [[1], []] }],
+    ];
+    for (const [algorithm, input] of fixtures) {
+        const calls: string[] = [];
+        const port: any = {
+            capabilities: { ...sandboxCapabilities },
+            compile: async () => {
+                calls.push('compile');
+                return {};
+            },
+            run: async () => {
+                calls.push('run');
+                throw new Error('must not run');
+            },
+            dispose: async () => {
+                calls.push('dispose');
+            },
+        };
+        const result = await createAlgorithmExecutor(port)(
+            {
+                mode: algorithm.mode,
+                runtimeId: 'python',
+                source: 'source',
+                execution: {
+                    algorithm,
+                    limits: serverLimits,
+                    testcases: [{ id: 1, input, expected: 'unused', hidden: false }],
+                },
+            },
+            new AbortController().signal,
+        );
+        assert.equal(result.verdict, 'SE', algorithm.mode);
+        assert.equal((result as any).reason, 'EXECUTION_SYSTEM_ERROR', algorithm.mode);
+        assert.ok('passed' in result && result.passed === 0 && result.total === 1, algorithm.mode);
+        assert.deepEqual(calls, [], algorithm.mode);
+    }
+});
+
+test('checked compile error keeps CE without running or disposing an absent artifact', async () => {
+    const calls: string[] = [];
+    const port: any = {
+        capabilities: { ...sandboxCapabilities },
+        compile: async () => {
+            calls.push('compile');
+            throw new SandboxExecutionError('CE', 'private compiler output');
+        },
+        run: async () => {
+            calls.push('run');
+            throw new Error('must not run');
+        },
+        dispose: async () => {
+            calls.push('dispose');
+        },
+    };
+    const result = await createAlgorithmExecutor(port)(
+        {
+            mode: 'stdin_stdout',
+            runtimeId: 'python',
+            source: 'source',
+            execution: {
+                algorithm: stdioSpec,
+                limits: serverLimits,
+                testcases: [{ id: 1, input: '', expected: 'ok', hidden: false }],
+            },
+        },
+        new AbortController().signal,
+    );
+    assert.equal(result.verdict, 'CE');
+    assert.equal((result as any).reason, 'SANDBOX_CE');
+    assert.ok('passed' in result && result.passed === 0 && result.total === 1);
+    assert.deepEqual(calls, ['compile']);
+    assert.ok(!JSON.stringify(result).includes('private compiler output'));
+});
+
+test('cancellation after compile throws the original reason and disposes the artifact once', async () => {
+    const controller = new AbortController();
+    const reason = new Error('cancel after compile fixture');
+    const calls: string[] = [];
+    const port: any = {
+        capabilities: { ...sandboxCapabilities },
+        compile: async () => {
+            calls.push('compile');
+            controller.abort(reason);
+            return { artifact: 'owned' };
+        },
+        run: async () => {
+            calls.push('run');
+            throw new Error('must not run');
+        },
+        dispose: async (artifact: any) => {
+            calls.push(`dispose:${artifact.artifact}`);
+        },
+    };
+    await assert.rejects(
+        createAlgorithmExecutor(port)(
+            {
+                mode: 'stdin_stdout',
+                runtimeId: 'python',
+                source: 'source',
+                execution: {
+                    algorithm: stdioSpec,
+                    limits: serverLimits,
+                    testcases: [{ id: 1, input: '', expected: 'ok', hidden: false }],
+                },
+            },
+            controller.signal,
+        ),
+        (error) => error === reason,
+    );
+    assert.deepEqual(calls, ['compile', 'dispose:owned']);
+});
+
+test('error between testcases preserves verdict, executed count, metrics and disposes once', async () => {
+    const calls: string[] = [];
+    let run = 0;
+    const port: any = {
+        capabilities: { ...sandboxCapabilities },
+        compile: async () => {
+            calls.push('compile');
+            return {};
+        },
+        run: async () => {
+            calls.push('run');
+            run++;
+            if (run === 1) return { verdict: 'OK', stdout: 'ok', timeMs: 3, memoryKiB: 40 };
+            if (run === 2) throw new SandboxExecutionError('RE', 'private runtime failure');
+            return { verdict: 'OK', stdout: 'ok', timeMs: 999, memoryKiB: 999 };
+        },
+        dispose: async () => {
+            calls.push('dispose');
+        },
+    };
+    const result = await createAlgorithmExecutor(port)(
+        {
+            mode: 'stdin_stdout',
+            runtimeId: 'python',
+            source: 'source',
+            execution: {
+                algorithm: stdioSpec,
+                limits: serverLimits,
+                testcases: [1, 2, 3].map((id) => ({ id, input: '', expected: 'ok', hidden: false })),
+            },
+        },
+        new AbortController().signal,
+    );
+    assert.equal(result.verdict, 'RE');
+    assert.equal((result as any).reason, 'SANDBOX_RE');
+    assert.ok('passed' in result && result.passed === 1 && result.total === 3);
+    assert.equal(result.timeMs, 3);
+    assert.equal(result.memoryKiB, 40);
+    assert.deepEqual(calls, ['compile', 'run', 'run', 'dispose']);
+    assert.ok(!JSON.stringify(result).includes('private runtime failure'));
+});
+
+test('non-OK sandbox outcome between testcases preserves accounting and executed count', async () => {
+    const calls: string[] = [];
+    let run = 0;
+    const port: any = {
+        capabilities: { ...sandboxCapabilities },
+        compile: async () => {
+            calls.push('compile');
+            return {};
+        },
+        run: async () => {
+            calls.push('run');
+            run++;
+            if (run === 1) return { verdict: 'OK', stdout: 'ok', timeMs: 3, memoryKiB: 40 };
+            if (run === 2) return { verdict: 'TLE', stdout: '', timeMs: 5, memoryKiB: 80 };
+            return { verdict: 'OK', stdout: 'ok', timeMs: 999, memoryKiB: 999 };
+        },
+        dispose: async () => {
+            calls.push('dispose');
+        },
+    };
+    const result = await createAlgorithmExecutor(port)(
+        {
+            mode: 'stdin_stdout',
+            runtimeId: 'python',
+            source: 'source',
+            execution: {
+                algorithm: stdioSpec,
+                limits: serverLimits,
+                testcases: [1, 2, 3].map((id) => ({ id, input: '', expected: 'ok', hidden: false })),
+            },
+        },
+        new AbortController().signal,
+    );
+    assert.equal(result.verdict, 'TLE');
+    assert.equal((result as any).reason, 'SANDBOX_TLE');
+    assert.ok('passed' in result && result.passed === 1 && result.total === 3);
+    assert.equal(result.timeMs, 8);
+    assert.equal(result.memoryKiB, 80);
+    assert.deepEqual(calls, ['compile', 'run', 'run', 'dispose']);
+});
+
+test('unconfirmed disposal after a between-test error propagates cleanup uncertainty', async () => {
+    const calls: string[] = [];
+    let run = 0;
+    const cleanup = new Error('fixture cleanup failure');
+    const port: any = {
+        capabilities: { ...sandboxCapabilities },
+        compile: async () => {
+            calls.push('compile');
+            return {};
+        },
+        run: async () => {
+            calls.push('run');
+            run++;
+            if (run === 1) return { verdict: 'OK', stdout: 'ok', timeMs: 1, memoryKiB: 10 };
+            throw new SandboxExecutionError('RE', 'fixture runtime failure');
+        },
+        dispose: async () => {
+            calls.push('dispose');
+            throw cleanup;
+        },
+    };
+    await assert.rejects(
+        createAlgorithmExecutor(port)(
+            {
+                mode: 'stdin_stdout',
+                runtimeId: 'python',
+                source: 'source',
+                execution: {
+                    algorithm: stdioSpec,
+                    limits: serverLimits,
+                    testcases: [1, 2, 3].map((id) => ({ id, input: '', expected: 'ok', hidden: false })),
+                },
+            },
+            new AbortController().signal,
+        ),
+        (error: any) =>
+            error instanceof SandboxCleanupUnconfirmedError &&
+            error.code === 'WORKER_CLEANUP_UNCONFIRMED' &&
+            error.cleanupPending === true &&
+            error.cause === cleanup,
+    );
+    assert.deepEqual(calls, ['compile', 'run', 'run', 'dispose']);
 });
 
 test('templates do not contain expected results or execution verdict authority', () => {

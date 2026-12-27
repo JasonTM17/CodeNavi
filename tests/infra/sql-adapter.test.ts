@@ -1,6 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import * as sqlFacade from '../../apps/api/src/executors/sql-executor.ts';
+import * as sqlExecutor from '../../apps/api/src/executors/sql/executor.ts';
+import {
+    requiredSqlChecks as certificateChecks,
+    validateSqlCertificate as validateCertificate,
+} from '../../apps/api/src/executors/sql/certificate.ts';
+import {
+    assertSqlResultIdentity,
+    sqlJob as protocolSqlJob,
+    resultForCore as protocolResultForCore,
+} from '../../apps/api/src/executors/sql/protocol-adapter.ts';
 import {
     sqlJob,
     resultForCore,
@@ -8,6 +19,90 @@ import {
     validateSqlCertificate,
     requiredSqlChecks,
 } from '../../apps/api/src/executors/sql-executor.ts';
+
+test('SQL facade and track executor re-export certificate and protocol modules by identity', () => {
+    assert.equal(sqlFacade.sqlJob, protocolSqlJob);
+    assert.equal(sqlFacade.resultForCore, protocolResultForCore);
+    assert.equal(sqlFacade.validateSqlCertificate, validateCertificate);
+    assert.equal(sqlFacade.requiredSqlChecks, certificateChecks);
+    assert.equal(sqlExecutor.sqlJob, protocolSqlJob);
+    assert.equal(sqlExecutor.resultForCore, protocolResultForCore);
+    assert.equal(sqlExecutor.validateSqlCertificate, validateCertificate);
+    assert.equal(sqlExecutor.requiredSqlChecks, certificateChecks);
+    assert.equal(sqlFacade.createSqlExecutor, sqlExecutor.createSqlExecutor);
+    assert.equal(sqlFacade.registerSqlExecutors, sqlExecutor.registerSqlExecutors);
+    assert.deepEqual(certificateChecks, [
+        'native reference, null, duplicate, bigint',
+        'native protocol and privilege defense',
+        'native cancel + destruction',
+        'native watchdog + destruction',
+        'two concurrent slots preserve separate state',
+        'expired manifest recovers abandoned slot',
+    ]);
+});
+
+test('protocol adapter rejects a response before result conversion when identity does not match', () => {
+    const valid = {
+        contractVersion: 1,
+        identity: { ...identity, sequence: 2 },
+        verdict: 'AC',
+        reasonCode: 'ACCEPTED',
+        passed: 1,
+        total: 1,
+    };
+    assert.equal(protocolResultForCore(job, valid).verdict, 'AC');
+    const alternates: Record<string, unknown> = {
+        recordId: 'd'.repeat(24),
+        domainId: 'other',
+        attemptId: 'd'.repeat(32),
+        generation: 3,
+        leaseToken: 'd'.repeat(48),
+    };
+    for (const [field, value] of Object.entries(alternates)) {
+        const mismatched = { ...valid, identity: { ...valid.identity, [field]: value } };
+        assert.throws(() => assertSqlResultIdentity(job, mismatched), /WORKER_IDENTITY_MISMATCH/);
+        assert.throws(() => protocolResultForCore(job, mismatched), /WORKER_IDENTITY_MISMATCH/);
+    }
+    assert.throws(
+        () => protocolResultForCore(job, { ...valid, identity: { ...valid.identity, sequence: 1 } }),
+        /WORKER_PROTOCOL_MISMATCH/,
+    );
+});
+
+test('executor rejects a mismatched worker identity response before recording a result', async () => {
+    let canceled = false;
+    const executor = createSqlExecutor({
+        endpoint: 'http://worker:8110',
+        token: 't'.repeat(32),
+        dialect: 'postgresql',
+        runtimeDigest: `sha256:${'1'.repeat(64)}`,
+        evidenceRef: 'test',
+        fetchImpl: async (url: any) => {
+            if (String(url).endsWith('/cancel')) {
+                canceled = true;
+                return new Response('{"cancelRequested":true}');
+            }
+            return new Response(
+                JSON.stringify({
+                    contractVersion: 1,
+                    identity: { ...identity, sequence: 2, generation: 3 },
+                    verdict: 'AC',
+                    reasonCode: 'ACCEPTED',
+                    passed: 1,
+                    total: 1,
+                }),
+            );
+        },
+    });
+    await assert.rejects(
+        executor.execute(job, new AbortController().signal),
+        (error: any) =>
+            error.cleanupPending === true &&
+            error.code === 'WORKER_CLEANUP_UNCONFIRMED' &&
+            error.cause?.message === 'WORKER_IDENTITY_MISMATCH',
+    );
+    assert.equal(canceled, true);
+});
 
 const identity = {
     recordId: 'a'.repeat(24),
@@ -98,6 +193,63 @@ test('cancel sends explicit full-identity request and waits for terminal worker 
     controller.abort();
     await promise;
     assert.ok(calls.some((x) => x.endsWith('/v1/cancel')));
+});
+
+test('pre-existing abort cancel is reused once when identity mismatch rejects', async () => {
+    const controller = new AbortController();
+    let cancelCalls = 0;
+    let executeStarted!: () => void;
+    let resolveExecute!: (response: Response) => void;
+    let releaseCancel!: () => void;
+    const started = new Promise<void>((resolve) => {
+        executeStarted = resolve;
+    });
+    const cancelGate = new Promise<void>((resolve) => {
+        releaseCancel = resolve;
+    });
+    const executor = createSqlExecutor({
+        endpoint: 'http://worker:8110',
+        token: 't'.repeat(32),
+        dialect: 'postgresql',
+        runtimeDigest: `sha256:${'1'.repeat(64)}`,
+        evidenceRef: 'test',
+        fetchImpl: async (url: any) => {
+            if (String(url).endsWith('/cancel')) {
+                cancelCalls += 1;
+                await cancelGate;
+                return new Response('{"cancelRequested":true}');
+            }
+            executeStarted();
+            return await new Promise<Response>((resolve) => {
+                resolveExecute = resolve;
+            });
+        },
+    });
+    const promise = executor.execute(job, controller.signal);
+    await started;
+    controller.abort();
+    resolveExecute(
+        new Response(
+            JSON.stringify({
+                contractVersion: 1,
+                identity: { ...identity, sequence: 2, generation: 3 },
+                verdict: 'AC',
+                reasonCode: 'ACCEPTED',
+                passed: 1,
+                total: 1,
+            }),
+        ),
+    );
+    // The abort already created the cancel promise; releasing it lets cleanup confirm.
+    setImmediate(releaseCancel);
+    await assert.rejects(
+        promise,
+        (error: any) =>
+            error.cleanupPending === true &&
+            error.code === 'WORKER_CLEANUP_UNCONFIRMED' &&
+            error.cause?.message === 'WORKER_IDENTITY_MISMATCH',
+    );
+    assert.equal(cancelCalls, 1);
 });
 
 test('WA completed dataset is not a passed dataset', () => {

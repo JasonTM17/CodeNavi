@@ -43,12 +43,17 @@ Store (platform/store.ts facade over platform/store/{types,query,memory-store,mo
   ▼
 Executors (registered at start(), all must be verified + cancellationSafe + sha256 digest + evidenceRef)
   ├─ algorithm / design-pattern → intended GoJudge sandbox (Linux host; currently BLOCKED/fail-closed)
-  │    executors/algorithm/{executor,gojudge-client,dev-local-sandbox,executor-attestation,sandbox-contract}.ts
+  │    executors/algorithm/{executor,case-plan,registration,gojudge-client,dev-local-sandbox,executor-attestation,sandbox-contract}.ts
   ├─ sql_query → Python worker, one-shot postgres:17 / mysql:8.4 container per dataset
-  │    executors/sql/executor.ts
+  │    executors/sql/{executor,certificate,protocol-adapter}.ts
   └─ system_design → in-process deterministic simulator, version codenavi-sysdesign/3 (11-check self-attestation at startup)
-       executors/sysdesign/executor.ts
+       executors/sysdesign/{executor,startup-attestation}.ts
 ```
+
+Design Pattern's sandbox ports (local process and GoJudge), preview sanitizer and sandbox error types live in
+`packages/judge-patterns/src/{local-port,gojudge-client,preview,sandbox-errors}.ts`; System Design's deterministic
+simulation primitives live in `packages/judge-sysdesign/src/simulation-primitives.ts`. Shared judge evidence identity
+helpers live in `apps/api/src/platform/execution/evidence-identity.ts`.
 
 ### Process roles (today)
 
@@ -142,9 +147,10 @@ capability (a bare uid is rejected), and shared typed errors in
 `platform/store.ts` is a façade over the partitioned `platform/store/` kernel
 (`types`/`query`/`memory-store`/`mongo-store`), and the judge adapters are partitioned by track under
 `apps/api/src/executors/{algorithm,pattern,sql,sysdesign}/executor.ts`; the root `*-executor.ts`
-files are thin compatibility facades, and `algorithm/` delegates GoJudge transport, dev-local process
-sandboxing and attestation validation to focused modules while preserving public exports. The
-LeetCode-inspired layer map is published in `docs/infrastructure-map.md` (ADR 0012).
+files are thin compatibility facades, and focused modules sit beside their track executor
+(`algorithm/{case-plan,registration,gojudge-client,dev-local-sandbox,executor-attestation,sandbox-contract}.ts`,
+`sql/{certificate,protocol-adapter}.ts`, `sysdesign/startup-attestation.ts`) while preserving public
+exports. The LeetCode-inspired layer map is published in `docs/infrastructure-map.md` (ADR 0012).
 
 `npm run check` runs two enforcement scripts. `infra/scripts/gates/boundaries.mjs` fails the build on any
 arrow in that graph that ADR 0009 forbids — cross-context imports, contexts reaching the composition
@@ -166,7 +172,7 @@ contexts. System Design separates pure catalog/diagnosis/label/topology rules un
 engine in `packages/judge-sysdesign/src/`.
 
 The shared kernel is partitioned by concern: `platform/contracts/` (errors and cross-context ports),
-`platform/execution/` (execution-spec, grading-ids), `platform/http/` (request, response, rate-limit),
+`platform/execution/` (execution-spec, grading-ids, evidence-identity), `platform/http/` (request, response, rate-limit),
 `platform/messaging/` (SMTP), `platform/observability/` (routing, logger, metrics, index) and the
 `platform/store.ts` facade over `platform/store/` (`types.ts` Cursor/Collection/Store contracts,
 `query.ts` pure MemoryStore filter/projection helpers including catalog tag matching, `memory-store.ts`

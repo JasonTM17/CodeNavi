@@ -58,13 +58,15 @@ apps/api/src/executors/
 ├── sysdesign-executor.ts     # compatibility facade -> sysdesign/executor.ts
 ├── algorithm/
 │   ├── executor.ts           # compile/check/custom-run orchestration
+│   ├── case-plan.ts          # validated case and custom-input preparation
+│   ├── registration.ts       # attested/dev-local executor registration
 │   ├── gojudge-client.ts     # sandbox transport
 │   ├── dev-local-sandbox.ts  # dev/test process sandbox (never production isolation)
 │   ├── executor-attestation.ts
 │   └── sandbox-contract.ts
 ├── pattern/executor.ts       # Design Pattern harness adapter
-├── sql/executor.ts           # SQL worker adapter
-└── sysdesign/executor.ts     # deterministic simulator adapter + self-attestation
+├── sql/executor.ts           # SQL worker adapter (certificate.ts + protocol-adapter.ts)
+└── sysdesign/executor.ts     # deterministic simulator adapter (startup-attestation.ts)
 ```
 
 Rules:
@@ -72,8 +74,9 @@ Rules:
 1. One folder per judging track; implementation files live in the folder, not at the executors root.
 2. Root `*-executor.ts` files are thin re-export facades so existing bootstrap, route, script and test
    imports stay stable.
-3. Shared attestation helpers live under `algorithm/` and are imported explicitly by `pattern/` and
-   `sql/`; a new track must not add root-level helper files.
+3. Shared judge-evidence helpers live in `platform/execution/evidence-identity.ts`; executor tracks
+   never import another track's files or root compatibility facade, and a new track must not add
+   root-level helper files.
 4. `bootstrap/judge/judge-runtime.ts` is the single roster that registers all tracks for both the monolith
    and the headless `worker.ts` role.
 
