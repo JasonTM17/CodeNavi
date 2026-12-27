@@ -1,0 +1,3874 @@
+{
+  "schemaVersion": 1,
+  "evidenceLabel": "measured-local-engine + pure domain functions",
+  "officialEngineVersion": "codenavi-sysdesign/3",
+  "scopeNote": "Offline TC-70..TC-74 + U17.B mục 2. Chỉ simulator cục bộ và hàm domain thuần; không gọi real LLM provider, không đụng hạ tầng ngoài, không mở server/port, không Docker.",
+  "goldenVectors": {
+    "path": "tests/sysdesign/golden-vectors.json",
+    "lfSha256": "8333ed390420f19010b561e6b05367bdc3dbb6ebb521cf15ec0ef3d837b6fbc0"
+  },
+  "tc70": {
+    "level41ManifestSnapshotCheck": {
+      "durationTicks": 8,
+      "rps": 1800,
+      "staticRatio": 0.4,
+      "readRatio": 0.92,
+      "sla": {
+        "maxP95Ms": 120,
+        "maxP99Ms": 240,
+        "maxErrorRate": 0.01,
+        "minAvailability": 0.99,
+        "hardBudgetUsd": 350,
+        "silverBudgetUsd": 310,
+        "goldBudgetUsd": 270
+      }
+    },
+    "extractLoadGoalsLevel41": {
+      "slug": null,
+      "world": "world-1-surge",
+      "worldTitle": "World 1: Traffic Surge & Caching",
+      "scenarioBrief": "Absorb a 4,500 RPS read-heavy viral blog surge with CDN static offload and Redis read caching under tight startup budget.",
+      "readRatioAndStaticRatioDisjoint": false,
+      "warnings": [
+        {
+          "code": "READ_AND_STATIC_NOT_DISJOINT",
+          "vi": "Tỷ lệ đọc (readRatio) và tỷ lệ tĩnh (staticRatio) KHÔNG phải hai tập rờI nhau: tài nguyên tĩnh cũng có thể là truy vấn đọc, nên tuyệt đối không cộng rps*readRatio + rps*staticRatio như hai tập rờI nhau để ra tổng tải đọc.",
+          "en": "readRatio and staticRatio are not disjoint sets; never sum rps*readRatio + rps*staticRatio as disjoint loads."
+        },
+        {
+          "code": "TICK_NOT_SECONDS",
+          "vi": "durationTicks có đơn vị tick, rps có đơn vị RPS (yêu cầu/giây). Muốn đổi sang tổng lượt yêu cầu phải nhân qua tickDurationSec tường minh.",
+          "en": "durationTicks is in ticks and rps is in RPS; converting to total requests requires an explicit tickDurationSec."
+        }
+      ],
+      "sla": {
+        "maxP95Ms": {
+          "value": 120,
+          "unit": "ms"
+        },
+        "maxP99Ms": {
+          "value": 240,
+          "unit": "ms"
+        },
+        "maxErrorRate": {
+          "value": 0.01,
+          "unit": "ratio [0,1]",
+          "displayPercent": "1%"
+        },
+        "minAvailability": {
+          "value": 0.99,
+          "unit": "ratio [0,1]",
+          "displayPercent": "99%"
+        },
+        "hardBudgetUsd": {
+          "value": 350,
+          "unit": "USD/month",
+          "currency": "USD"
+        },
+        "silverBudgetUsd": {
+          "value": 310,
+          "unit": "USD/month",
+          "currency": "USD"
+        },
+        "goldBudgetUsd": {
+          "value": 270,
+          "unit": "USD/month",
+          "currency": "USD"
+        }
+      },
+      "publicWaves": [
+        {
+          "waveId": "wave-launch-baseline",
+          "visibility": "public",
+          "durationTicks": {
+            "value": 8,
+            "unit": "tick"
+          },
+          "rps": {
+            "value": 1800,
+            "unit": "RPS",
+            "meaningVi": "yêu cầu mỗi giây (requests per second)"
+          },
+          "staticRatio": {
+            "value": 0.4,
+            "unit": "ratio [0,1]",
+            "displayPercent": "40%"
+          },
+          "readRatio": {
+            "value": 0.92,
+            "unit": "ratio [0,1]",
+            "displayPercent": "92%"
+          },
+          "staticLoadRps": {
+            "value": 720,
+            "unit": "RPS",
+            "formula": "rps × staticRatio"
+          },
+          "nonStaticLoadRps": {
+            "value": 1080,
+            "unit": "RPS",
+            "formula": "rps × (1 − staticRatio)"
+          },
+          "readLoadRps": {
+            "value": 1656,
+            "unit": "RPS",
+            "formula": "rps × readRatio"
+          },
+          "readRatioAndStaticRatioDisjoint": false,
+          "estimatedRequests": null,
+          "estimatedRequestsStatus": "unavailable_without_tickDurationSec",
+          "unitNoteVi": "8 tick KHÔNG đồng nhất 8 giây khi chưa có tickDurationSec; RPS tính theo giây còn durationTicks tính theo tick."
+        }
+      ],
+      "tickDurationSec": {
+        "value": null,
+        "unit": "s/tick",
+        "source": "undeclared"
+      },
+      "allowedComponents": [
+        "client_ingress",
+        "dns_cdn",
+        "load_balancer",
+        "app_server",
+        "redis_cache",
+        "primary_db",
+        "object_storage"
+      ],
+      "assumptions": [
+        "no_retry",
+        "no_additional_cache_layer_unless_declared",
+        "read_ratio_and_static_ratio_overlap",
+        "rps_is_per_second_durationTicks_is_per_tick"
+      ]
+    },
+    "originMathExample": {
+      "staticRps": 720,
+      "cacheHitRatio": 0.75,
+      "dynamicOriginRps": 100,
+      "originStaticMissRps": 180,
+      "cacheOffloadedStaticRps": 540,
+      "originRps": 280,
+      "totalIngressRps": 820,
+      "originVsTotalIngressRatio": 0.341,
+      "notAllIngressThroughOriginOrApp": true,
+      "allIngressGoesThroughApp": false,
+      "path": "client → CDN/cache → origin",
+      "pathVi": "Lượt tĩnh HIT phục vụ ngay tại CDN/cache và không đi vào origin/app; chỉ phần tĩnh MISS (staticRps × (1 − hit)) cộng tải động đi cùng tuyến mới tới origin/app.",
+      "units": {
+        "rps": "RPS (yêu cầu/giây)",
+        "cacheHitRatio": "tỉ lệ 0–1 (hit % khi nhân 100)",
+        "originRps": "RPS"
+      },
+      "assumptions": [
+        "no_retry",
+        "no_additional_cache_layer"
+      ],
+      "assumptionNotes": {
+        "no_retry": "Giả định không retry: mỗi lượt yêu cầu chỉ tính 1 lần tới origin, không bị nhân hệ số retry.",
+        "no_additional_cache_layer": "Giả định không có lớp cache khác (ngoài lớp CDN/cache đã tính hit ratio) hấp thụ thêm trước origin."
+      },
+      "formulaVi": "originRps = staticRps × (1 − cacheHitRatio) + dynamicOriginRps"
+    },
+    "predictionVsSimulatorLevels41And42": [
+      {
+        "levelId": "41",
+        "slug": "01-viral-blog-launch",
+        "sourcePath": "content/problems/system-design/01-viral-blog-launch/problem.json",
+        "publicWave": {
+          "waveId": "wave-launch-baseline",
+          "rps": 1800,
+          "durationTicks": 8,
+          "staticRatio": 0.4,
+          "readRatio": 0.92,
+          "units": {
+            "rps": "RPS",
+            "durationTicks": "tick",
+            "ratios": "ratio [0,1]"
+          }
+        },
+        "sla": {
+          "maxP95Ms": 120,
+          "maxP99Ms": 240,
+          "maxErrorRate": 0.01,
+          "minAvailability": 0.99,
+          "hardBudgetUsd": 350,
+          "silverBudgetUsd": 310,
+          "goldBudgetUsd": 270
+        },
+        "assumedPredictionHit75": {
+          "staticRps": 720,
+          "cacheHitRatio": 0.75,
+          "dynamicOriginRps": 1080,
+          "originStaticMissRps": 180,
+          "cacheOffloadedStaticRps": 540,
+          "originRps": 1260,
+          "totalIngressRps": 1800,
+          "originVsTotalIngressRatio": 0.7,
+          "notAllIngressThroughOriginOrApp": true,
+          "allIngressGoesThroughApp": false,
+          "path": "client → CDN/cache → origin",
+          "pathVi": "Lượt tĩnh HIT phục vụ ngay tại CDN/cache và không đi vào origin/app; chỉ phần tĩnh MISS (staticRps × (1 − hit)) cộng tải động đi cùng tuyến mới tới origin/app.",
+          "units": {
+            "rps": "RPS (yêu cầu/giây)",
+            "cacheHitRatio": "tỉ lệ 0–1 (hit % khi nhân 100)",
+            "originRps": "RPS"
+          },
+          "assumptions": [
+            "no_retry",
+            "no_additional_cache_layer"
+          ],
+          "assumptionNotes": {
+            "no_retry": "Giả định không retry: mỗi lượt yêu cầu chỉ tính 1 lần tới origin, không bị nhân hệ số retry.",
+            "no_additional_cache_layer": "Giả định không có lớp cache khác (ngoài lớp CDN/cache đã tính hit ratio) hấp thụ thêm trước origin."
+          },
+          "formulaVi": "originRps = staticRps × (1 − cacheHitRatio) + dynamicOriginRps",
+          "waveId": "wave-launch-baseline",
+          "ingressRps": 1800,
+          "durationTicks": 8,
+          "staticRatio": 0.4,
+          "readRatio": 0.92,
+          "botRatio": 0,
+          "dynamicFormulaVi": "dynamic = rps × (1 − staticRatio)"
+        },
+        "configuredCdnOffloadRatio": 0.9,
+        "topologyConfiguredPredictionOriginRps": 1152,
+        "objectStorageReachableFromCdn": false,
+        "simulatorMeasured": {
+          "topologySource": "referenceSolutions.sysdesign_sim (AC reference topology)",
+          "appNodeId": "app",
+          "appServerPeakRpsNodeLoad": 1152,
+          "cdnPeakRpsNodeLoad": 720,
+          "timelineRpsTicks": [
+            1800,
+            1800,
+            1800,
+            1800,
+            1800,
+            1800,
+            1800,
+            1800
+          ],
+          "deliveredRpsTicks": [
+            1800,
+            1800,
+            1800,
+            1800,
+            1800,
+            1800,
+            1800,
+            1800
+          ],
+          "verdict": "AC",
+          "reasonCode": "SLO_AND_BUDGET_MET",
+          "monthlyCostUsd": 253,
+          "unitNote": "nodeLoad.peakRps và timeline[].rps là SỐ ĐO simulator; originRps từ computeOriginLoad là DỰ ĐOÁN công thức tay theo giả định."
+        },
+        "deltaMeasuredMinusAssumed75Rps": -108,
+        "deltaMeasuredMinusEngineFormulaRps": 0,
+        "engineFormulaAppRpsRecomputed": 1152,
+        "differenceReasonVi": "Công thức dự đoán giả định hit 75% (offload 0.75), trong khi topology reference khai báo staticOffloadRatio = 0.9 trên dns_cdn; khi thay đúng offload 0.9 của cấu hình thì công thức tay ra 1152 RPS trùng số đo simulator app_server peakRps (1152).",
+        "hiddenWaveIdsExcludedFromPreview": true
+      },
+      {
+        "levelId": "42",
+        "slug": "02-media-feed-bandwidth",
+        "sourcePath": "content/problems/system-design/02-media-feed-bandwidth/problem.json",
+        "publicWave": {
+          "waveId": "wave-feed-morning",
+          "rps": 7500,
+          "durationTicks": 8,
+          "staticRatio": 0.75,
+          "readRatio": 0.94,
+          "units": {
+            "rps": "RPS",
+            "durationTicks": "tick",
+            "ratios": "ratio [0,1]"
+          }
+        },
+        "sla": {
+          "maxP95Ms": 110,
+          "maxP99Ms": 220,
+          "maxErrorRate": 0.01,
+          "minAvailability": 0.99,
+          "hardBudgetUsd": 560,
+          "silverBudgetUsd": 500,
+          "goldBudgetUsd": 440
+        },
+        "assumedPredictionHit75": {
+          "staticRps": 5625,
+          "cacheHitRatio": 0.75,
+          "dynamicOriginRps": 1875,
+          "originStaticMissRps": 1406.25,
+          "cacheOffloadedStaticRps": 4218.75,
+          "originRps": 3281.25,
+          "totalIngressRps": 7500,
+          "originVsTotalIngressRatio": 0.438,
+          "notAllIngressThroughOriginOrApp": true,
+          "allIngressGoesThroughApp": false,
+          "path": "client → CDN/cache → origin",
+          "pathVi": "Lượt tĩnh HIT phục vụ ngay tại CDN/cache và không đi vào origin/app; chỉ phần tĩnh MISS (staticRps × (1 − hit)) cộng tải động đi cùng tuyến mới tới origin/app.",
+          "units": {
+            "rps": "RPS (yêu cầu/giây)",
+            "cacheHitRatio": "tỉ lệ 0–1 (hit % khi nhân 100)",
+            "originRps": "RPS"
+          },
+          "assumptions": [
+            "no_retry",
+            "no_additional_cache_layer"
+          ],
+          "assumptionNotes": {
+            "no_retry": "Giả định không retry: mỗi lượt yêu cầu chỉ tính 1 lần tới origin, không bị nhân hệ số retry.",
+            "no_additional_cache_layer": "Giả định không có lớp cache khác (ngoài lớp CDN/cache đã tính hit ratio) hấp thụ thêm trước origin."
+          },
+          "formulaVi": "originRps = staticRps × (1 − cacheHitRatio) + dynamicOriginRps",
+          "waveId": "wave-feed-morning",
+          "ingressRps": 7500,
+          "durationTicks": 8,
+          "staticRatio": 0.75,
+          "readRatio": 0.94,
+          "botRatio": 0,
+          "dynamicFormulaVi": "dynamic = rps × (1 − staticRatio)"
+        },
+        "configuredCdnOffloadRatio": 0.94,
+        "topologyConfiguredPredictionOriginRps": 2212.5,
+        "objectStorageReachableFromCdn": true,
+        "simulatorMeasured": {
+          "topologySource": "referenceSolutions.sysdesign_sim (AC reference topology)",
+          "appNodeId": "app",
+          "appServerPeakRpsNodeLoad": 1875,
+          "cdnPeakRpsNodeLoad": 5625,
+          "timelineRpsTicks": [
+            7500,
+            7500,
+            7500,
+            7500,
+            7500,
+            7500,
+            7500,
+            7500
+          ],
+          "deliveredRpsTicks": [
+            7500,
+            7500,
+            7500,
+            7500,
+            7500,
+            7500,
+            7500,
+            7500
+          ],
+          "verdict": "AC",
+          "reasonCode": "SLO_AND_BUDGET_MET",
+          "monthlyCostUsd": 420,
+          "unitNote": "nodeLoad.peakRps và timeline[].rps là SỐ ĐO simulator; originRps từ computeOriginLoad là DỰ ĐOÁN công thức tay theo giả định."
+        },
+        "deltaMeasuredMinusAssumed75Rps": -1406.25,
+        "deltaMeasuredMinusEngineFormulaRps": 0,
+        "engineFormulaAppRpsRecomputed": 1875,
+        "differenceReasonVi": "Sơ đồ reference có object_storage kết nối từ dns_cdn: engine chuyển phần fetch tĩnh còn lại (originFetch = staticRps × (1 − 0.94)) sang object_storage và đặt originStaticLeak = 0, nên app_server chỉ nhận tải động (1875 RPS) thay vì phần miss tĩnh cộng dồn vào origin app như mô hình tay đơn giản.",
+        "hiddenWaveIdsExcludedFromPreview": true
+      }
+    ],
+    "cdnSeedPreservedExperimentLevel41": {
+      "topologyVariantSource": "Reference topology without dns_cdn (ingress→lb direct), then adding one dns_cdn node (staticOffloadRatio 0.75) + edges ingress→cdn_new, cdn_new→lb",
+      "validateTopologySourceBeforePass": true,
+      "validateTopologySourceAfterPass": true,
+      "publicWavesUnchanged": true,
+      "seedNote": "Engine không có PRNG seed riêng; giữ nguyên spec.publicWaves (wave params bất biến) và chạy purpose: \"run\" (chỉ public waves).",
+      "ingressTimelineRpsBefore": [
+        1800,
+        1800,
+        1800,
+        1800,
+        1800,
+        1800,
+        1800,
+        1800
+      ],
+      "ingressTimelineRpsAfter": [
+        1800,
+        1800,
+        1800,
+        1800,
+        1800,
+        1800,
+        1800,
+        1800
+      ],
+      "beforeVerdict": "AC",
+      "afterVerdict": "AC",
+      "appPeakRpsBefore": 1800,
+      "appPeakRpsAfter": 1260,
+      "appRpsDrop": 540,
+      "staticAtEdgeRps": 720,
+      "staticRpsDropAtEdge": 720,
+      "staticRpsDropAtEdgeDefinition": "Lượng tĩnh tới CDN và được CDN tiếp nhận xử lý ở biên (dns_cdn nodeLoad.peakRps); chỉ phần MISS theo offload ratio mới rơi xuống origin/app (trừ khi object_storage nhận phần fetch).",
+      "staticRpsDiffersFromAppDrop": true,
+      "residualStaticMissToOriginAppRps": 180,
+      "monthlyCostBeforeUsd": 233,
+      "monthlyCostAfterUsd": 253,
+      "monthlyCostDeltaUsd": 20,
+      "unit": {
+        "rps": "RPS",
+        "cost": "USD/month"
+      },
+      "explanationVi": "CDN tiếp nhận 720 RPS tĩnh tại biên nhưng app chỉ giảm 540 RPS: phần tĩnh MISS còn lại (180 RPS nếu không có object_storage tách dòng fetch) vẫn chạy theo tuyến client → CDN → origin/app; tải động đi qua app không bị CDN cache tĩnh loại bỏ. Chi phí hàng tháng đổi từ 233 lên 253 USD/tháng.",
+      "cdnNodeLoadAfter": {
+        "nodeId": "cdn_new",
+        "type": "dns_cdn",
+        "tier": "t1_starter",
+        "peakRps": 720,
+        "capacityRps": 25000,
+        "peakUtilization": 0.029,
+        "droppedRpsTotal": 0,
+        "overloaded": false
+      }
+    },
+    "unmeasuredWhenMissingEdgeData": {
+      "status": "unmeasured",
+      "displayLabel": "chưa đo",
+      "interpolated": false,
+      "value": null,
+      "reason": "MISSING_EDGE_PATH_TO_APP"
+    }
+  },
+  "tc71": {
+    "snapshots": {
+      "initial": {
+        "nodes": [],
+        "edges": [],
+        "camera": {
+          "zoom": 1,
+          "panX": 0,
+          "panY": 0,
+          "rotationDeg": 0
+        },
+        "selectedIds": [],
+        "pastLength": 0,
+        "futureLength": 0,
+        "allPastSnapshotsDeepFrozen": true
+      },
+      "afterThreeNodes": {
+        "nodes": [
+          {
+            "id": "A",
+            "type": "client_ingress"
+          },
+          {
+            "id": "B",
+            "type": "load_balancer"
+          },
+          {
+            "id": "C",
+            "type": "app_server"
+          }
+        ],
+        "edges": [],
+        "camera": {
+          "zoom": 1,
+          "panX": 0,
+          "panY": 0,
+          "rotationDeg": 0
+        },
+        "selectedIds": [],
+        "pastLength": 3,
+        "futureLength": 0,
+        "allPastSnapshotsDeepFrozen": true
+      },
+      "chainABtoC": {
+        "nodes": [
+          {
+            "id": "A",
+            "type": "client_ingress"
+          },
+          {
+            "id": "B",
+            "type": "load_balancer"
+          },
+          {
+            "id": "C",
+            "type": "app_server"
+          }
+        ],
+        "edges": [
+          {
+            "from": "A",
+            "to": "B",
+            "kind": "sync"
+          },
+          {
+            "from": "B",
+            "to": "C",
+            "kind": "sync"
+          }
+        ],
+        "camera": {
+          "zoom": 1,
+          "panX": 0,
+          "panY": 0,
+          "rotationDeg": 0
+        },
+        "selectedIds": [],
+        "pastLength": 5,
+        "futureLength": 0,
+        "allPastSnapshotsDeepFrozen": true
+      },
+      "afterDeleteB": {
+        "nodes": [
+          {
+            "id": "A",
+            "type": "client_ingress"
+          },
+          {
+            "id": "C",
+            "type": "app_server"
+          }
+        ],
+        "edges": [],
+        "camera": {
+          "zoom": 1,
+          "panX": 0,
+          "panY": 0,
+          "rotationDeg": 0
+        },
+        "selectedIds": [],
+        "pastLength": 6,
+        "futureLength": 0,
+        "allPastSnapshotsDeepFrozen": true
+      },
+      "afterUndo": {
+        "nodes": [
+          {
+            "id": "A",
+            "type": "client_ingress"
+          },
+          {
+            "id": "B",
+            "type": "load_balancer"
+          },
+          {
+            "id": "C",
+            "type": "app_server"
+          }
+        ],
+        "edges": [
+          {
+            "from": "A",
+            "to": "B",
+            "kind": "sync"
+          },
+          {
+            "from": "B",
+            "to": "C",
+            "kind": "sync"
+          }
+        ],
+        "camera": {
+          "zoom": 1,
+          "panX": 0,
+          "panY": 0,
+          "rotationDeg": 0
+        },
+        "selectedIds": [],
+        "pastLength": 5,
+        "futureLength": 1,
+        "allPastSnapshotsDeepFrozen": true
+      },
+      "afterRedo": {
+        "nodes": [
+          {
+            "id": "A",
+            "type": "client_ingress"
+          },
+          {
+            "id": "C",
+            "type": "app_server"
+          }
+        ],
+        "edges": [],
+        "camera": {
+          "zoom": 1,
+          "panX": 0,
+          "panY": 0,
+          "rotationDeg": 0
+        },
+        "selectedIds": [],
+        "pastLength": 6,
+        "futureLength": 0,
+        "allPastSnapshotsDeepFrozen": true
+      }
+    },
+    "chainAssertions": {
+      "chainNodeCount": 3,
+      "chainEdgeCountBeforeDelete": 2,
+      "connectSelectedProducesSingleEdgePerCall": true,
+      "repeatDuplicateConnectRejectedCode": "DUPLICATE_EDGE",
+      "orphanEdgeCountAfterDeleteB": 0,
+      "edgesContainingBAfterDeleteCount": 0,
+      "edgesRestoredAfterUndo": [
+        {
+          "from": "A",
+          "to": "B",
+          "kind": "sync"
+        },
+        {
+          "from": "B",
+          "to": "C",
+          "kind": "sync"
+        }
+      ],
+      "restoredEdgeCount": 2,
+      "nodeBRestoredByUndo": true,
+      "redoReturnsToDeletedState": true,
+      "pastSnapshotsDeepFrozen": true
+    },
+    "cameraIndependence": {
+      "canonicalBefore": "{\"edges\":[{\"from\":\"A\",\"kind\":\"sync\",\"to\":\"B\"},{\"from\":\"B\",\"kind\":\"sync\",\"to\":\"C\"}],\"nodes\":[{\"id\":\"A\",\"replicas\":1,\"tier\":\"t1_starter\",\"type\":\"client_ingress\"},{\"id\":\"B\",\"replicas\":1,\"tier\":\"t1_starter\",\"type\":\"load_balancer\"},{\"id\":\"C\",\"replicas\":1,\"tier\":\"t1_starter\",\"type\":\"app_server\"},{\"id\":\"extra_db\",\"replicas\":1,\"tier\":\"t1_starter\",\"type\":\"primary_db\"}]}",
+      "canonicalAfter": "{\"edges\":[{\"from\":\"A\",\"kind\":\"sync\",\"to\":\"B\"},{\"from\":\"B\",\"kind\":\"sync\",\"to\":\"C\"}],\"nodes\":[{\"id\":\"A\",\"replicas\":1,\"tier\":\"t1_starter\",\"type\":\"client_ingress\"},{\"id\":\"B\",\"replicas\":1,\"tier\":\"t1_starter\",\"type\":\"load_balancer\"},{\"id\":\"C\",\"replicas\":1,\"tier\":\"t1_starter\",\"type\":\"app_server\"},{\"id\":\"extra_db\",\"replicas\":1,\"tier\":\"t1_starter\",\"type\":\"primary_db\"}]}",
+      "digestBefore": "6a97bd28aa987e8cef631e81829e091d5d5aa92efe0f00de60c7e3b0fed3fa29",
+      "digestAfter": "6a97bd28aa987e8cef631e81829e091d5d5aa92efe0f00de60c7e3b0fed3fa29",
+      "canonicalUnchanged": true,
+      "digestUnchanged": true,
+      "cameraAfter10Ops": {
+        "zoom": 1.2,
+        "panX": 80,
+        "panY": -20,
+        "rotationDeg": 180
+      },
+      "viewOnlyOpsCount": 10,
+      "consumeBudgetSpyBeforeCameraOps": 1,
+      "consumeBudgetSpyAfterCameraOps": 1,
+      "consumeBudgetSpyDeltaDuringCameraOps": 0,
+      "submitPayloadKeys": [
+        "nodes",
+        "edges"
+      ],
+      "submitPayloadContainsCameraOrZoomOrPan": false
+    },
+    "normalizationAndRoutes": {
+      "duplicateIdCase": {
+        "ok": false,
+        "duplicateNodeIds": [
+          "1"
+        ],
+        "code": "DUPLICATE_NODE_ID"
+      },
+      "invalidEdgeCase": {
+        "ok": false,
+        "invalidEdges": [
+          {
+            "index": 0,
+            "from": "missing_from",
+            "to": "b",
+            "kind": "sync",
+            "edgeKey": "missing_from->b:sync",
+            "code": "INVALID_EDGE_ENDPOINT"
+          },
+          {
+            "index": 1,
+            "from": "a",
+            "to": "missing_to",
+            "kind": "sync",
+            "edgeKey": "a->missing_to:sync",
+            "code": "INVALID_EDGE_ENDPOINT"
+          }
+        ],
+        "dedupedEdgeCount": 1,
+        "nodeCountAfterUniqueFilter": 2,
+        "edgeCountAfterDedup": 1
+      },
+      "routeCheckSyncFlowOnSyncGraph": {
+        "ok": true,
+        "flow": "sync",
+        "allowedEdgeKinds": [
+          "sync",
+          "read",
+          "write",
+          "static",
+          "fallback"
+        ],
+        "reason": "ROUTE_OK",
+        "reachableIds": [
+          "ing",
+          "lb",
+          "app"
+        ],
+        "reachedTargetIds": [
+          "app"
+        ]
+      },
+      "routeCheckSyncFlowOnAsyncOnlyGraph": {
+        "ok": false,
+        "flow": "sync",
+        "allowedEdgeKinds": [
+          "sync",
+          "read",
+          "write",
+          "static",
+          "fallback"
+        ],
+        "reason": "WRONG_EDGE_KIND_FOR_FLOW",
+        "reachableIds": [
+          "ing"
+        ],
+        "reachedTargetIds": []
+      },
+      "routeCheckAsyncFlowOnAsyncGraph": {
+        "ok": true,
+        "flow": "async",
+        "allowedEdgeKinds": [
+          "async",
+          "sync",
+          "fallback"
+        ],
+        "reason": "ROUTE_OK",
+        "reachableIds": [
+          "ing",
+          "lb",
+          "app",
+          "wk"
+        ],
+        "reachedTargetIds": [
+          "wk"
+        ]
+      }
+    },
+    "uiIssuesLocate": {
+      "orphanIssueVi": {
+        "id": "ORPHAN_NODES",
+        "code": "ORPHAN_NODES",
+        "severity": "warn",
+        "nodeId": "orphan_cache",
+        "fallbackNodeIdUsed": false,
+        "edgeKey": null,
+        "text": "1 nút chưa được nối — Các nút không nhận lưu lượng từ client_ingress: orphan_cache. Nhấp để nhảy tới nút.",
+        "message": {
+          "vi": "1 nút chưa được nối — Các nút không nhận lưu lượng từ client_ingress: orphan_cache. Nhấp để nhảy tới nút.",
+          "en": "1 unwired node — Unreachable from client_ingress: orphan_cache. Click to focus node."
+        }
+      },
+      "orphanIssueEnText": "1 unwired node — Unreachable from client_ingress: orphan_cache. Click to focus node.",
+      "keyboardEnterLocate": {
+        "activated": true,
+        "method": "keyboard",
+        "key": "Enter",
+        "focusNodeId": "orphan_cache",
+        "message": "1 nút chưa được nối — Các nút không nhận lưu lượng từ client_ingress: orphan_cache. Nhấp để nhảy tới nút."
+      },
+      "keyboardTabLocate": {
+        "activated": false,
+        "method": "keyboard",
+        "focusNodeId": "orphan_cache",
+        "message": "1 nút chưa được nối — Các nút không nhận lưu lượng từ client_ingress: orphan_cache. Nhấp để nhảy tới nút.",
+        "reason": "KEY_NOT_ENTER"
+      },
+      "touchTapLocate": {
+        "activated": true,
+        "method": "touch",
+        "targetNodeId": "orphan_cache",
+        "focusNodeId": "orphan_cache",
+        "message": "1 nút chưa được nối — Các nút không nhận lưu lượng từ client_ingress: orphan_cache. Nhấp để nhảy tới nút."
+      }
+    },
+    "legacyImport": {
+      "invalidCases": [
+        {
+          "label": "malformedJson",
+          "ok": false,
+          "code": "INVALID_JSON",
+          "preservedDraftEqualsOriginal": true,
+          "replacedDraftEqualsOriginal": true,
+          "notOverwrittenWithEmptyGraph": true,
+          "errorMessageVi": "Chuỗi JSON sơ đồ cũ bị lỗi cú pháp; giữ nguyên bản nháp hiện tại."
+        },
+        {
+          "label": "nodesNotArray",
+          "ok": false,
+          "code": "INVALID_TOPOLOGY_SCHEMA",
+          "preservedDraftEqualsOriginal": true,
+          "replacedDraftEqualsOriginal": true,
+          "notOverwrittenWithEmptyGraph": true,
+          "errorMessageVi": "Schema sơ đồ không hợp lệ (cần mảng nodes và edges); giữ nguyên bản nháp."
+        },
+        {
+          "label": "nodeMissingId",
+          "ok": false,
+          "code": "INVALID_NODE_SCHEMA",
+          "preservedDraftEqualsOriginal": true,
+          "replacedDraftEqualsOriginal": true,
+          "notOverwrittenWithEmptyGraph": true,
+          "errorMessageVi": "Nút thứ 0 thiếu id hoặc type bắt buộc; giữ nguyên bản nháp."
+        },
+        {
+          "label": "nodeMissingType",
+          "ok": false,
+          "code": "INVALID_NODE_SCHEMA",
+          "preservedDraftEqualsOriginal": true,
+          "replacedDraftEqualsOriginal": true,
+          "notOverwrittenWithEmptyGraph": true,
+          "errorMessageVi": "Nút thứ 0 thiếu id hoặc type bắt buộc; giữ nguyên bản nháp."
+        },
+        {
+          "label": "duplicateIds",
+          "ok": false,
+          "code": "DUPLICATE_NODE_ID",
+          "preservedDraftEqualsOriginal": true,
+          "replacedDraftEqualsOriginal": true,
+          "notOverwrittenWithEmptyGraph": true,
+          "errorMessageVi": "Sơ đồ có mã nút trùng, cạnh lỗi hoặc loại nút không hợp lệ; giữ nguyên bản nháp."
+        }
+      ],
+      "validImportOk": true,
+      "validRoundTripCanonicalEqual": true,
+      "validImportCanonical": "{\"edges\":[{\"from\":\"ing\",\"kind\":\"sync\",\"to\":\"lb\"},{\"from\":\"lb\",\"kind\":\"sync\",\"to\":\"app\"}],\"nodes\":[{\"id\":\"app\",\"replicas\":1,\"tier\":\"t1_starter\",\"type\":\"app_server\"},{\"id\":\"ing\",\"replicas\":1,\"tier\":\"t1_starter\",\"type\":\"client_ingress\"},{\"id\":\"lb\",\"replicas\":1,\"tier\":\"t1_starter\",\"type\":\"load_balancer\"}]}"
+    }
+  },
+  "u17b": {
+    "helperName": "traverseReachableFromStarts",
+    "modulePath": "apps/web/src/domain/sysdesign/graph-traversal.mjs",
+    "threeCallers": [
+      {
+        "file": "apps/web/src/domain/sysdesign/preflight.mjs",
+        "functionName": "computeReachableIds",
+        "policy": "strict: starts = client_ingress IDs; không có ingress → Set rỗng"
+      },
+      {
+        "file": "apps/web/src/components/system-design/workbench.mjs",
+        "functionName": "reachableNodeIds",
+        "policy": "lenient: starts = ingressIds.length ? ingressIds : allNodeIds"
+      },
+      {
+        "file": "apps/web/src/domain/sysdesign/rag.mjs",
+        "functionName": "reachableIds (internal)",
+        "policy": "lenient: starts = ingressIds.length ? ingressIds : [...ids]; giữ guard nodes.length === 0"
+      }
+    ],
+    "missingIngressTwoPolicies": {
+      "topology": {
+        "nodes": [
+          {
+            "id": "n1",
+            "type": "app_server"
+          },
+          {
+            "id": "n2",
+            "type": "redis_cache"
+          },
+          {
+            "id": "n3",
+            "type": "llm_router"
+          }
+        ],
+        "edges": [
+          {
+            "from": "n1",
+            "to": "n2"
+          }
+        ]
+      },
+      "preflightComputeReachableIds": [],
+      "preflightNoIngressIssue": {
+        "id": "NO_INGRESS",
+        "severity": "error",
+        "suggestedComponent": "client_ingress",
+        "title": {
+          "vi": "Thiếu client_ingress",
+          "en": "Missing client_ingress"
+        },
+        "detail": {
+          "vi": "Thêm một khối Lưu lượng người dùng để lưu lượng đi vào sơ đồ.",
+          "en": "Add a Client Ingress node so traffic can enter the topology."
+        }
+      },
+      "preflightOrphanNodeIds": [
+        "n1",
+        "n2",
+        "n3"
+      ],
+      "helperLenientStartsAllIdsResult": [
+        "n1",
+        "n2",
+        "n3"
+      ]
+    },
+    "ragLenientNoIngressBehavior": {
+      "topologyNodeCount": 4,
+      "checkOkFlags": {
+        "vector_db": true,
+        "llm_router": true,
+        "semantic_cache": true
+      },
+      "semanticHit": 0.52,
+      "noteVi": "Topology thiếu client_ingress nhưng có llm_router + vector_db + redis_cache nối chung: rag.mjs chính sách lenient vẫn coi chúng reachable (check llm_router/vector_db/semantic_cache ok = true), trong khi preflight strict trả tập rỗng."
+    },
+    "specialTraversalCases": {
+      "missingEndpoints": [
+        "a",
+        "b"
+      ],
+      "cyclesAndSelfLoops": [
+        "s",
+        "x",
+        "y"
+      ],
+      "numericAndStringIds": [
+        "1",
+        "2"
+      ],
+      "bfsOrder": [
+        "root",
+        "b",
+        "c",
+        "d",
+        "e"
+      ]
+    },
+    "officialJudgeEngineIndependence": {
+      "byteIdenticalAcrossTwoRuns": true,
+      "previewDigestMatchesGoldenVector": true,
+      "verdict": "AC",
+      "reasonCode": "SLO_AND_BUDGET_MET",
+      "noteVi": "packages/judge-sysdesign (simulateArchitecture/validateTopologySource) không import bất kỳ module UI nào; thay đổi helper BFS phía web không ảnh hưởng quy tắc chấm chính thức ở máy chấm."
+    }
+  },
+  "tc72": {
+    "queueConservationExample25": {
+      "conserved": true,
+      "queueStart": 10,
+      "inflow": 100,
+      "served": 80,
+      "dropped": 5,
+      "queueEnd": 25,
+      "expectedQueueEnd": 25,
+      "delta": 0,
+      "absDelta": 0,
+      "epsilon": 0,
+      "unit": "same unit (requests when all terms converted to requests)",
+      "formula": "queueEnd === queueStart + inflow - served - dropped"
+    },
+    "queueConservationMismatch30": {
+      "conserved": false,
+      "queueStart": 10,
+      "inflow": 100,
+      "served": 80,
+      "dropped": 5,
+      "queueEnd": 30,
+      "expectedQueueEnd": 25,
+      "delta": 5,
+      "absDelta": 5,
+      "epsilon": 0,
+      "unit": "same unit (requests when all terms converted to requests)",
+      "formula": "queueEnd === queueStart + inflow - served - dropped"
+    },
+    "engineQueueReconciliation": {
+      "tickDurationSecAssumed": 1,
+      "tickDurationSecSourceNoteVi": "Đã grep packages/judge-sysdesign/src: không tồn tại hằng số tickDurationSec/tickSeconds; simulator cộng dynamicWriteRps trực tiếp vào queueDepth mỗi tick và làm mới queueDepth=0 ở mỗi wave. Vì vậy quy đổi sang requests khớp tuyệt đối khi tickDurationSec = 1 (ghi rõ giả định 1 s/tick của ngườI gọi).",
+      "level41ReferenceNoAsyncQueue": {
+        "conservedTicks": 8,
+        "evaluatedTicks": 8,
+        "allEvaluatedConserved": true,
+        "maxAbsQueueDelta": 0
+      },
+      "level15Mutant0NoWorkerDefaultCap": {
+        "scenario": "15-notification-fanout-burst mutant[0] chạy purpose: run (public wave wave-notify-steady)",
+        "inflowRpsPerTick": 600,
+        "conservedTicks": 8,
+        "evaluatedTicks": 8,
+        "allEvaluatedConserved": true,
+        "maxAbsQueueDelta": 0,
+        "perTick": [
+          {
+            "tick": 0,
+            "waveId": "wave-notify-steady",
+            "contiguousFromPrevious": true,
+            "queueStart": 0,
+            "inflow": 600,
+            "served": 0,
+            "droppedQueue": 0,
+            "expectedQueueEnd": 600,
+            "observedQueueEnd": 600,
+            "delta": 0,
+            "conserved": true,
+            "httpInflowRps": 800,
+            "httpDeliveredRps": 800,
+            "httpDroppedRps": 0,
+            "httpDeltaRps": 0
+          },
+          {
+            "tick": 1,
+            "waveId": "wave-notify-steady",
+            "contiguousFromPrevious": true,
+            "queueStart": 600,
+            "inflow": 600,
+            "served": 0,
+            "droppedQueue": 0,
+            "expectedQueueEnd": 1200,
+            "observedQueueEnd": 1200,
+            "delta": 0,
+            "conserved": true,
+            "httpInflowRps": 800,
+            "httpDeliveredRps": 800,
+            "httpDroppedRps": 0,
+            "httpDeltaRps": 0
+          },
+          {
+            "tick": 2,
+            "waveId": "wave-notify-steady",
+            "contiguousFromPrevious": true,
+            "queueStart": 1200,
+            "inflow": 600,
+            "served": 0,
+            "droppedQueue": 0,
+            "expectedQueueEnd": 1800,
+            "observedQueueEnd": 1800,
+            "delta": 0,
+            "conserved": true,
+            "httpInflowRps": 800,
+            "httpDeliveredRps": 800,
+            "httpDroppedRps": 0,
+            "httpDeltaRps": 0
+          },
+          {
+            "tick": 3,
+            "waveId": "wave-notify-steady",
+            "contiguousFromPrevious": true,
+            "queueStart": 1800,
+            "inflow": 600,
+            "served": 0,
+            "droppedQueue": 0,
+            "expectedQueueEnd": 2400,
+            "observedQueueEnd": 2400,
+            "delta": 0,
+            "conserved": true,
+            "httpInflowRps": 800,
+            "httpDeliveredRps": 800,
+            "httpDroppedRps": 0,
+            "httpDeltaRps": 0
+          },
+          {
+            "tick": 4,
+            "waveId": "wave-notify-steady",
+            "contiguousFromPrevious": true,
+            "queueStart": 2400,
+            "inflow": 600,
+            "served": 0,
+            "droppedQueue": 0,
+            "expectedQueueEnd": 3000,
+            "observedQueueEnd": 3000,
+            "delta": 0,
+            "conserved": true,
+            "httpInflowRps": 800,
+            "httpDeliveredRps": 800,
+            "httpDroppedRps": 0,
+            "httpDeltaRps": 0
+          },
+          {
+            "tick": 5,
+            "waveId": "wave-notify-steady",
+            "contiguousFromPrevious": true,
+            "queueStart": 3000,
+            "inflow": 600,
+            "served": 0,
+            "droppedQueue": 0,
+            "expectedQueueEnd": 3600,
+            "observedQueueEnd": 3600,
+            "delta": 0,
+            "conserved": true,
+            "httpInflowRps": 800,
+            "httpDeliveredRps": 800,
+            "httpDroppedRps": 0,
+            "httpDeltaRps": 0
+          },
+          {
+            "tick": 6,
+            "waveId": "wave-notify-steady",
+            "contiguousFromPrevious": true,
+            "queueStart": 3600,
+            "inflow": 600,
+            "served": 0,
+            "droppedQueue": 0,
+            "expectedQueueEnd": 4200,
+            "observedQueueEnd": 4200,
+            "delta": 0,
+            "conserved": true,
+            "httpInflowRps": 800,
+            "httpDeliveredRps": 800,
+            "httpDroppedRps": 0,
+            "httpDeltaRps": 0
+          },
+          {
+            "tick": 7,
+            "waveId": "wave-notify-steady",
+            "contiguousFromPrevious": true,
+            "queueStart": 4200,
+            "inflow": 600,
+            "served": 0,
+            "droppedQueue": 0,
+            "expectedQueueEnd": 4800,
+            "observedQueueEnd": 4800,
+            "delta": 0,
+            "conserved": true,
+            "httpInflowRps": 800,
+            "httpDeliveredRps": 800,
+            "httpDroppedRps": 0,
+            "httpDeltaRps": 0
+          }
+        ]
+      },
+      "level15Mutant0QueueMaxDepth1000Overflow": {
+        "scenario": "Cùng topology mutant[0] nhưng đặt config.queueMaxDepth = 1000 để kích hoạt overflow thật",
+        "conservedTicks": 8,
+        "evaluatedTicks": 8,
+        "allEvaluatedConserved": true,
+        "maxAbsQueueDelta": 0,
+        "perTick": [
+          {
+            "tick": 0,
+            "waveId": "wave-notify-steady",
+            "contiguousFromPrevious": true,
+            "queueStart": 0,
+            "inflow": 600,
+            "served": 0,
+            "droppedQueue": 0,
+            "expectedQueueEnd": 600,
+            "observedQueueEnd": 600,
+            "delta": 0,
+            "conserved": true,
+            "httpInflowRps": 800,
+            "httpDeliveredRps": 800,
+            "httpDroppedRps": 0,
+            "httpDeltaRps": 0
+          },
+          {
+            "tick": 1,
+            "waveId": "wave-notify-steady",
+            "contiguousFromPrevious": true,
+            "queueStart": 600,
+            "inflow": 600,
+            "served": 0,
+            "droppedQueue": 200,
+            "expectedQueueEnd": 1000,
+            "observedQueueEnd": 1000,
+            "delta": 0,
+            "conserved": true,
+            "httpInflowRps": 800,
+            "httpDeliveredRps": 600,
+            "httpDroppedRps": 200,
+            "httpDeltaRps": 0
+          },
+          {
+            "tick": 2,
+            "waveId": "wave-notify-steady",
+            "contiguousFromPrevious": true,
+            "queueStart": 1000,
+            "inflow": 600,
+            "served": 0,
+            "droppedQueue": 600,
+            "expectedQueueEnd": 1000,
+            "observedQueueEnd": 1000,
+            "delta": 0,
+            "conserved": true,
+            "httpInflowRps": 800,
+            "httpDeliveredRps": 200,
+            "httpDroppedRps": 600,
+            "httpDeltaRps": 0
+          },
+          {
+            "tick": 3,
+            "waveId": "wave-notify-steady",
+            "contiguousFromPrevious": true,
+            "queueStart": 1000,
+            "inflow": 600,
+            "served": 0,
+            "droppedQueue": 600,
+            "expectedQueueEnd": 1000,
+            "observedQueueEnd": 1000,
+            "delta": 0,
+            "conserved": true,
+            "httpInflowRps": 800,
+            "httpDeliveredRps": 200,
+            "httpDroppedRps": 600,
+            "httpDeltaRps": 0
+          },
+          {
+            "tick": 4,
+            "waveId": "wave-notify-steady",
+            "contiguousFromPrevious": true,
+            "queueStart": 1000,
+            "inflow": 600,
+            "served": 0,
+            "droppedQueue": 600,
+            "expectedQueueEnd": 1000,
+            "observedQueueEnd": 1000,
+            "delta": 0,
+            "conserved": true,
+            "httpInflowRps": 800,
+            "httpDeliveredRps": 200,
+            "httpDroppedRps": 600,
+            "httpDeltaRps": 0
+          },
+          {
+            "tick": 5,
+            "waveId": "wave-notify-steady",
+            "contiguousFromPrevious": true,
+            "queueStart": 1000,
+            "inflow": 600,
+            "served": 0,
+            "droppedQueue": 600,
+            "expectedQueueEnd": 1000,
+            "observedQueueEnd": 1000,
+            "delta": 0,
+            "conserved": true,
+            "httpInflowRps": 800,
+            "httpDeliveredRps": 200,
+            "httpDroppedRps": 600,
+            "httpDeltaRps": 0
+          },
+          {
+            "tick": 6,
+            "waveId": "wave-notify-steady",
+            "contiguousFromPrevious": true,
+            "queueStart": 1000,
+            "inflow": 600,
+            "served": 0,
+            "droppedQueue": 600,
+            "expectedQueueEnd": 1000,
+            "observedQueueEnd": 1000,
+            "delta": 0,
+            "conserved": true,
+            "httpInflowRps": 800,
+            "httpDeliveredRps": 200,
+            "httpDroppedRps": 600,
+            "httpDeltaRps": 0
+          },
+          {
+            "tick": 7,
+            "waveId": "wave-notify-steady",
+            "contiguousFromPrevious": true,
+            "queueStart": 1000,
+            "inflow": 600,
+            "served": 0,
+            "droppedQueue": 600,
+            "expectedQueueEnd": 1000,
+            "observedQueueEnd": 1000,
+            "delta": 0,
+            "conserved": true,
+            "httpInflowRps": 800,
+            "httpDeliveredRps": 200,
+            "httpDroppedRps": 600,
+            "httpDeltaRps": 0
+          }
+        ]
+      },
+      "level44HttpBalanceDeltaPerTickBotRatio025": {
+        "levelSlug": "04-flash-sale-tsunami",
+        "botRatio": 0.25,
+        "explanationVi": "Simulator định nghĩa expectedServiceRps = staticRps + legitDynamicRps (trừ bot RPS); deliveredRps + droppedRps = expectedServiceRps nên rps − deliveredRps − droppedRps = 1125 RPS (= botRps khi chưa WAF) mỗi tick — không phải lỗi làm tròn hay hàng đợi.",
+        "perTick": [
+          {
+            "tick": 0,
+            "rps": 4500,
+            "deliveredRps": 3273,
+            "droppedRps": 102,
+            "httpDeltaRps": 1125
+          },
+          {
+            "tick": 1,
+            "rps": 4500,
+            "deliveredRps": 0,
+            "droppedRps": 3375,
+            "httpDeltaRps": 1125
+          },
+          {
+            "tick": 2,
+            "rps": 4500,
+            "deliveredRps": 0,
+            "droppedRps": 3375,
+            "httpDeltaRps": 1125
+          },
+          {
+            "tick": 3,
+            "rps": 4500,
+            "deliveredRps": 0,
+            "droppedRps": 3375,
+            "httpDeltaRps": 1125
+          },
+          {
+            "tick": 4,
+            "rps": 4500,
+            "deliveredRps": 0,
+            "droppedRps": 3375,
+            "httpDeltaRps": 1125
+          },
+          {
+            "tick": 5,
+            "rps": 4500,
+            "deliveredRps": 0,
+            "droppedRps": 3375,
+            "httpDeltaRps": 1125
+          },
+          {
+            "tick": 6,
+            "rps": 4500,
+            "deliveredRps": 0,
+            "droppedRps": 3375,
+            "httpDeltaRps": 1125
+          },
+          {
+            "tick": 7,
+            "rps": 4500,
+            "deliveredRps": 0,
+            "droppedRps": 3375,
+            "httpDeltaRps": 1125
+          }
+        ]
+      }
+    },
+    "latencySeparationExample": {
+      "inputSummary": "10 mẫu thành công 10 ms + 5 mẫu lỗi 999 ms",
+      "result": {
+        "successCount": 10,
+        "errorCount": 5,
+        "overallSampleCount": 15,
+        "successP95Ms": 10,
+        "successP50Ms": 10,
+        "errorP95Ms": 999,
+        "overallP95MsMixingErrorsForContrast": 999,
+        "successMeanMsForContrast": 10,
+        "errorSamplesExcludedFromSuccess": true,
+        "percentileMethod": "nearest-rank: sorted[Math.ceil(0.95 * N) - 1]",
+        "unit": "ms"
+      }
+    },
+    "combineWavePercentiles": {
+      "withRawSamples": {
+        "status": "computed_from_raw_samples",
+        "combinedP95Ms": 200,
+        "meanOfP95sForbidden": true,
+        "usedMeanOfP95s": false,
+        "sampleCount": 11,
+        "waveP95Ms": [
+          50,
+          200
+        ],
+        "meanOfWaveP95MsForContrastOnly": 125,
+        "unit": "ms"
+      },
+      "percentilesOnly": {
+        "status": "unavailable_from_percentiles",
+        "reason": "unavailable_from_percentiles",
+        "combinedP95Ms": null,
+        "p95LatencyMs": null,
+        "meanOfP95sForbidden": true,
+        "usedMeanOfP95s": false,
+        "waveP95Ms": [
+          50,
+          200
+        ],
+        "meanOfWaveP95MsForContrastOnly": 125,
+        "unit": "ms",
+        "messageVi": "Chỉ có p95 của từng wave nên không thể suy ra p95 hợp nhất: trung bình cộng các p95 bị cấm. Cần mẫu độ trễ thô để tính lại."
+      }
+    },
+    "percentChangeExamples": {
+      "zeroBaseline": {
+        "percent": null,
+        "value": null,
+        "reason": "ZERO_BASELINE",
+        "display": "N/A (mốc 0)",
+        "displayText": "N/A (mốc 0)",
+        "unit": "percent"
+      },
+      "normal": {
+        "percent": 50,
+        "value": 50,
+        "reason": null,
+        "display": "+50%",
+        "displayText": "+50%",
+        "unit": "percent"
+      }
+    },
+    "determinism": {
+      "twoRunsOnSameManifestTimelineDeepEqual": true,
+      "fullResultsByteIdentical": true,
+      "timelineTickCount": 8
+    },
+    "compareABReferenceVsStarter": {
+      "summary": {
+        "comparable": true,
+        "locked": false,
+        "firstViolatingTickA": null,
+        "firstViolatingTickB": 0,
+        "monthlyCostUsdA": 253,
+        "monthlyCostUsdB": 70,
+        "costDeltaUsd": 183,
+        "costDeltaMeaning": "costDeltaUsd = monthlyCostUsdA - monthlyCostUsdB (A so với B, đơn vị USD/tháng cấu hình)",
+        "extraCostBMinusAUsd": -183,
+        "costUnit": "USD/month (cấu hình chạy)",
+        "violationRule": "p95LatencyMs > sla.maxP95Ms || (sla.maxP99Ms != null && p99LatencyMs > sla.maxP99Ms) || errorRate > sla.maxErrorRate",
+        "anyRowHasPeakUtilization": false,
+        "rowCount": 8
+      },
+      "rows": [
+        {
+          "tick": 0,
+          "inflowRps": 1800,
+          "deliveredRps": 1800,
+          "queueDepth": 0,
+          "errorRate": 0,
+          "p95LatencyMs": 37.622,
+          "monthlyCostUsd": 253,
+          "a": {
+            "inflowRps": 1800,
+            "deliveredRps": 1800,
+            "queueDepth": 0,
+            "errorRate": 0,
+            "p95LatencyMs": 37.622,
+            "monthlyCostUsd": 253,
+            "violatedSla": false
+          },
+          "b": {
+            "inflowRps": 1800,
+            "deliveredRps": 650,
+            "queueDepth": 0,
+            "errorRate": 0.639,
+            "p95LatencyMs": 12561.377,
+            "monthlyCostUsd": 70,
+            "violatedSla": true
+          },
+          "costUnit": "USD/month (cấu hình chạy)",
+          "columnUnits": {
+            "tick": "tick (engine step index, không phải giây)",
+            "inflowRps": "RPS",
+            "deliveredRps": "RPS",
+            "throughputRps": "RPS",
+            "queueDepth": "engine queue units (RPS-per-tick tích lũy, xem reconcileTimelineConservation)",
+            "errorRate": "ratio [0,1]",
+            "p95LatencyMs": "ms",
+            "monthlyCostUsd": "USD/month (cấu hình chạy)"
+          }
+        },
+        {
+          "tick": 1,
+          "inflowRps": 1800,
+          "deliveredRps": 1800,
+          "queueDepth": 0,
+          "errorRate": 0,
+          "p95LatencyMs": 37.622,
+          "monthlyCostUsd": 253,
+          "a": {
+            "inflowRps": 1800,
+            "deliveredRps": 1800,
+            "queueDepth": 0,
+            "errorRate": 0,
+            "p95LatencyMs": 37.622,
+            "monthlyCostUsd": 253,
+            "violatedSla": false
+          },
+          "b": {
+            "inflowRps": 1800,
+            "deliveredRps": 650,
+            "queueDepth": 0,
+            "errorRate": 0.639,
+            "p95LatencyMs": 12561.377,
+            "monthlyCostUsd": 70,
+            "violatedSla": true
+          },
+          "costUnit": "USD/month (cấu hình chạy)",
+          "columnUnits": {
+            "tick": "tick (engine step index, không phải giây)",
+            "inflowRps": "RPS",
+            "deliveredRps": "RPS",
+            "throughputRps": "RPS",
+            "queueDepth": "engine queue units (RPS-per-tick tích lũy, xem reconcileTimelineConservation)",
+            "errorRate": "ratio [0,1]",
+            "p95LatencyMs": "ms",
+            "monthlyCostUsd": "USD/month (cấu hình chạy)"
+          }
+        },
+        {
+          "tick": 2,
+          "inflowRps": 1800,
+          "deliveredRps": 1800,
+          "queueDepth": 0,
+          "errorRate": 0,
+          "p95LatencyMs": 37.622,
+          "monthlyCostUsd": 253,
+          "a": {
+            "inflowRps": 1800,
+            "deliveredRps": 1800,
+            "queueDepth": 0,
+            "errorRate": 0,
+            "p95LatencyMs": 37.622,
+            "monthlyCostUsd": 253,
+            "violatedSla": false
+          },
+          "b": {
+            "inflowRps": 1800,
+            "deliveredRps": 650,
+            "queueDepth": 0,
+            "errorRate": 0.639,
+            "p95LatencyMs": 12561.377,
+            "monthlyCostUsd": 70,
+            "violatedSla": true
+          },
+          "costUnit": "USD/month (cấu hình chạy)",
+          "columnUnits": {
+            "tick": "tick (engine step index, không phải giây)",
+            "inflowRps": "RPS",
+            "deliveredRps": "RPS",
+            "throughputRps": "RPS",
+            "queueDepth": "engine queue units (RPS-per-tick tích lũy, xem reconcileTimelineConservation)",
+            "errorRate": "ratio [0,1]",
+            "p95LatencyMs": "ms",
+            "monthlyCostUsd": "USD/month (cấu hình chạy)"
+          }
+        },
+        {
+          "tick": 3,
+          "inflowRps": 1800,
+          "deliveredRps": 1800,
+          "queueDepth": 0,
+          "errorRate": 0,
+          "p95LatencyMs": 37.622,
+          "monthlyCostUsd": 253,
+          "a": {
+            "inflowRps": 1800,
+            "deliveredRps": 1800,
+            "queueDepth": 0,
+            "errorRate": 0,
+            "p95LatencyMs": 37.622,
+            "monthlyCostUsd": 253,
+            "violatedSla": false
+          },
+          "b": {
+            "inflowRps": 1800,
+            "deliveredRps": 650,
+            "queueDepth": 0,
+            "errorRate": 0.639,
+            "p95LatencyMs": 12561.377,
+            "monthlyCostUsd": 70,
+            "violatedSla": true
+          },
+          "costUnit": "USD/month (cấu hình chạy)",
+          "columnUnits": {
+            "tick": "tick (engine step index, không phải giây)",
+            "inflowRps": "RPS",
+            "deliveredRps": "RPS",
+            "throughputRps": "RPS",
+            "queueDepth": "engine queue units (RPS-per-tick tích lũy, xem reconcileTimelineConservation)",
+            "errorRate": "ratio [0,1]",
+            "p95LatencyMs": "ms",
+            "monthlyCostUsd": "USD/month (cấu hình chạy)"
+          }
+        },
+        {
+          "tick": 4,
+          "inflowRps": 1800,
+          "deliveredRps": 1800,
+          "queueDepth": 0,
+          "errorRate": 0,
+          "p95LatencyMs": 37.622,
+          "monthlyCostUsd": 253,
+          "a": {
+            "inflowRps": 1800,
+            "deliveredRps": 1800,
+            "queueDepth": 0,
+            "errorRate": 0,
+            "p95LatencyMs": 37.622,
+            "monthlyCostUsd": 253,
+            "violatedSla": false
+          },
+          "b": {
+            "inflowRps": 1800,
+            "deliveredRps": 650,
+            "queueDepth": 0,
+            "errorRate": 0.639,
+            "p95LatencyMs": 12561.377,
+            "monthlyCostUsd": 70,
+            "violatedSla": true
+          },
+          "costUnit": "USD/month (cấu hình chạy)",
+          "columnUnits": {
+            "tick": "tick (engine step index, không phải giây)",
+            "inflowRps": "RPS",
+            "deliveredRps": "RPS",
+            "throughputRps": "RPS",
+            "queueDepth": "engine queue units (RPS-per-tick tích lũy, xem reconcileTimelineConservation)",
+            "errorRate": "ratio [0,1]",
+            "p95LatencyMs": "ms",
+            "monthlyCostUsd": "USD/month (cấu hình chạy)"
+          }
+        },
+        {
+          "tick": 5,
+          "inflowRps": 1800,
+          "deliveredRps": 1800,
+          "queueDepth": 0,
+          "errorRate": 0,
+          "p95LatencyMs": 37.622,
+          "monthlyCostUsd": 253,
+          "a": {
+            "inflowRps": 1800,
+            "deliveredRps": 1800,
+            "queueDepth": 0,
+            "errorRate": 0,
+            "p95LatencyMs": 37.622,
+            "monthlyCostUsd": 253,
+            "violatedSla": false
+          },
+          "b": {
+            "inflowRps": 1800,
+            "deliveredRps": 650,
+            "queueDepth": 0,
+            "errorRate": 0.639,
+            "p95LatencyMs": 12561.377,
+            "monthlyCostUsd": 70,
+            "violatedSla": true
+          },
+          "costUnit": "USD/month (cấu hình chạy)",
+          "columnUnits": {
+            "tick": "tick (engine step index, không phải giây)",
+            "inflowRps": "RPS",
+            "deliveredRps": "RPS",
+            "throughputRps": "RPS",
+            "queueDepth": "engine queue units (RPS-per-tick tích lũy, xem reconcileTimelineConservation)",
+            "errorRate": "ratio [0,1]",
+            "p95LatencyMs": "ms",
+            "monthlyCostUsd": "USD/month (cấu hình chạy)"
+          }
+        },
+        {
+          "tick": 6,
+          "inflowRps": 1800,
+          "deliveredRps": 1800,
+          "queueDepth": 0,
+          "errorRate": 0,
+          "p95LatencyMs": 37.622,
+          "monthlyCostUsd": 253,
+          "a": {
+            "inflowRps": 1800,
+            "deliveredRps": 1800,
+            "queueDepth": 0,
+            "errorRate": 0,
+            "p95LatencyMs": 37.622,
+            "monthlyCostUsd": 253,
+            "violatedSla": false
+          },
+          "b": {
+            "inflowRps": 1800,
+            "deliveredRps": 650,
+            "queueDepth": 0,
+            "errorRate": 0.639,
+            "p95LatencyMs": 12561.377,
+            "monthlyCostUsd": 70,
+            "violatedSla": true
+          },
+          "costUnit": "USD/month (cấu hình chạy)",
+          "columnUnits": {
+            "tick": "tick (engine step index, không phải giây)",
+            "inflowRps": "RPS",
+            "deliveredRps": "RPS",
+            "throughputRps": "RPS",
+            "queueDepth": "engine queue units (RPS-per-tick tích lũy, xem reconcileTimelineConservation)",
+            "errorRate": "ratio [0,1]",
+            "p95LatencyMs": "ms",
+            "monthlyCostUsd": "USD/month (cấu hình chạy)"
+          }
+        },
+        {
+          "tick": 7,
+          "inflowRps": 1800,
+          "deliveredRps": 1800,
+          "queueDepth": 0,
+          "errorRate": 0,
+          "p95LatencyMs": 37.622,
+          "monthlyCostUsd": 253,
+          "a": {
+            "inflowRps": 1800,
+            "deliveredRps": 1800,
+            "queueDepth": 0,
+            "errorRate": 0,
+            "p95LatencyMs": 37.622,
+            "monthlyCostUsd": 253,
+            "violatedSla": false
+          },
+          "b": {
+            "inflowRps": 1800,
+            "deliveredRps": 650,
+            "queueDepth": 0,
+            "errorRate": 0.639,
+            "p95LatencyMs": 12561.377,
+            "monthlyCostUsd": 70,
+            "violatedSla": true
+          },
+          "costUnit": "USD/month (cấu hình chạy)",
+          "columnUnits": {
+            "tick": "tick (engine step index, không phải giây)",
+            "inflowRps": "RPS",
+            "deliveredRps": "RPS",
+            "throughputRps": "RPS",
+            "queueDepth": "engine queue units (RPS-per-tick tích lũy, xem reconcileTimelineConservation)",
+            "errorRate": "ratio [0,1]",
+            "p95LatencyMs": "ms",
+            "monthlyCostUsd": "USD/month (cấu hình chạy)"
+          }
+        }
+      ],
+      "lockCases": [
+        {
+          "case": "different revisionId",
+          "comparable": false,
+          "locked": true,
+          "reason": "REVISION_MISMATCH",
+          "rowsLength": 0
+        },
+        {
+          "case": "different executorVersion",
+          "comparable": false,
+          "locked": true,
+          "reason": "EXECUTOR_VERSION_MISMATCH",
+          "rowsLength": 0
+        },
+        {
+          "case": "changed wave rps (input/seed changed)",
+          "comparable": false,
+          "locked": true,
+          "reason": "SEED_OR_INPUT_CHANGED",
+          "rowsLength": 0
+        }
+      ]
+    },
+    "singleVariableFixDbPool": {
+      "descriptionVi": "B là bản sao reference màn 41 chỉ đổi 1 trường app.config.dbPoolSize từ 20 lên 500 → WA CONN_POOL_EXHAUSTED; sửa đúng 1 trường về 20 → AC SLO_AND_BUDGET_MET.",
+      "verify": {
+        "changedFieldCount": 1,
+        "changedPaths": [
+          "nodes[3].config.dbPoolSize"
+        ],
+        "singleVariable": true,
+        "verifiedSingleVariable": true,
+        "ranSimulator": true,
+        "before": {
+          "verdict": "WA",
+          "reasonCode": "CONN_POOL_EXHAUSTED",
+          "sloMet": false,
+          "stars": 0,
+          "monthlyCostUsd": 253,
+          "p95LatencyMs": 37.622,
+          "errorRate": 0.12,
+          "availability": 0.88,
+          "firstViolatingTick": 0
+        },
+        "after": {
+          "verdict": "AC",
+          "reasonCode": "SLO_AND_BUDGET_MET",
+          "sloMet": true,
+          "stars": 3,
+          "monthlyCostUsd": 253,
+          "p95LatencyMs": 37.622,
+          "errorRate": 0,
+          "availability": 1,
+          "firstViolatingTick": null
+        },
+        "improved": true
+      },
+      "abFixedVsPool500Summary": {
+        "comparable": true,
+        "firstViolatingTickA": null,
+        "firstViolatingTickB": 0,
+        "monthlyCostUsdA": 253,
+        "monthlyCostUsdB": 253
+      },
+      "pool500Tick0": {
+        "tick": 0,
+        "waveId": "wave-launch-baseline",
+        "visibility": "public",
+        "rps": 1800,
+        "deliveredRps": 1583.516,
+        "droppedRps": 216.484,
+        "p95LatencyMs": 37.622,
+        "p99LatencyMs": 51.556,
+        "errorRate": 0.12,
+        "queueDepth": 0,
+        "cacheHitRate": 0.86,
+        "cpuUtilization": 0.344,
+        "circuitOpen": false,
+        "overloadedNodeIds": []
+      }
+    },
+    "safeBuildTickViewOnRealCE": {
+      "simulatorVerdict": "CE",
+      "simulatorReasonCode": "NODE_LIMIT_EXCEEDED",
+      "view": {
+        "chartVisible": false,
+        "reason": "SIMULATOR_VERDICT_CE",
+        "rows": [],
+        "syntheticDataCreated": false,
+        "costUnit": "USD/month (cấu hình chạy)"
+      }
+    }
+  },
+  "tc73": {
+    "replicaOutageMain": {
+      "totalReplicas": 2,
+      "replicasDuringOutage": 1,
+      "capacityPerReplicaRps": 60,
+      "loadRps": 90,
+      "outageSeconds": 10,
+      "preCapacityRps": 120,
+      "preSurplusRps": 30,
+      "hasSpareCapacityBefore": true,
+      "outageCapacityRps": 60,
+      "deficitRps": 30,
+      "droppedDuringOutage": 0,
+      "backlogAdded": 300,
+      "backlogUnit": "requests",
+      "unit": "requests",
+      "postRecoveryCapacityRps": 120,
+      "drainSurplusRps": 30,
+      "drainSeconds": 10,
+      "drainSecondsInfinity": false,
+      "cannotDrainWithoutScaling": false,
+      "formulaVi": "Tồn thêm = max(0, tải 90 − công suất lúc sự cố 60) RPS × 10 s = 300 lượt (giả định không loại bỏ khi droppedDuringOutage=0); sau phục hồi dư công suất 30 RPS nên rút hết tồn trong 10 s.",
+      "assumptions": [
+        "loadRps_and_capacityRps_measured_in_requests_per_second",
+        "all_unserved_requests_queue_unless_droppedDuringOutage_specified",
+        "constant_load_and_capacity_during_each_phase"
+      ],
+      "scope": "simulator_only",
+      "externalInfraTouched": false
+    },
+    "replicaOutageBoundaries": {
+      "lowLoadNoBacklog": {
+        "totalReplicas": 2,
+        "replicasDuringOutage": 1,
+        "capacityPerReplicaRps": 60,
+        "loadRps": 50,
+        "outageSeconds": 10,
+        "preCapacityRps": 120,
+        "preSurplusRps": 70,
+        "hasSpareCapacityBefore": true,
+        "outageCapacityRps": 60,
+        "deficitRps": 0,
+        "droppedDuringOutage": 0,
+        "backlogAdded": 0,
+        "backlogUnit": "requests",
+        "unit": "requests",
+        "postRecoveryCapacityRps": 120,
+        "drainSurplusRps": 70,
+        "drainSeconds": 0,
+        "drainSecondsInfinity": false,
+        "cannotDrainWithoutScaling": false,
+        "formulaVi": "Tồn thêm = max(0, tải 50 − công suất lúc sự cố 60) RPS × 10 s = 0 lượt (giả định không loại bỏ khi droppedDuringOutage=0); sau phục hồi dư công suất 70 RPS nên rút hết tồn trong 0 s.",
+        "assumptions": [
+          "loadRps_and_capacityRps_measured_in_requests_per_second",
+          "all_unserved_requests_queue_unless_droppedDuringOutage_specified",
+          "constant_load_and_capacity_during_each_phase"
+        ],
+        "scope": "simulator_only",
+        "externalInfraTouched": false
+      },
+      "cannotDrainAfterRecovery": {
+        "totalReplicas": 2,
+        "replicasDuringOutage": 1,
+        "capacityPerReplicaRps": 60,
+        "loadRps": 90,
+        "outageSeconds": 10,
+        "preCapacityRps": 120,
+        "preSurplusRps": 30,
+        "hasSpareCapacityBefore": true,
+        "outageCapacityRps": 60,
+        "deficitRps": 30,
+        "droppedDuringOutage": 0,
+        "backlogAdded": 300,
+        "backlogUnit": "requests",
+        "unit": "requests",
+        "postRecoveryCapacityRps": 80,
+        "drainSurplusRps": -10,
+        "drainSeconds": null,
+        "drainSecondsInfinity": true,
+        "cannotDrainWithoutScaling": true,
+        "formulaVi": "Tồn thêm = max(0, tải 90 − công suất lúc sự cố 60) RPS × 10 s = 300 lượt (giả định không loại bỏ khi droppedDuringOutage=0); sau phục hồi dư công suất -10 RPS nên rút hết tồn trong không thể (vẫn quá tải).",
+        "assumptions": [
+          "loadRps_and_capacityRps_measured_in_requests_per_second",
+          "all_unserved_requests_queue_unless_droppedDuringOutage_specified",
+          "constant_load_and_capacity_during_each_phase"
+        ],
+        "scope": "simulator_only",
+        "externalInfraTouched": false
+      },
+      "withDropPolicyDropped120": {
+        "totalReplicas": 2,
+        "replicasDuringOutage": 1,
+        "capacityPerReplicaRps": 60,
+        "loadRps": 90,
+        "outageSeconds": 10,
+        "preCapacityRps": 120,
+        "preSurplusRps": 30,
+        "hasSpareCapacityBefore": true,
+        "outageCapacityRps": 60,
+        "deficitRps": 30,
+        "droppedDuringOutage": 120,
+        "backlogAdded": 180,
+        "backlogUnit": "requests",
+        "unit": "requests",
+        "postRecoveryCapacityRps": 120,
+        "drainSurplusRps": 30,
+        "drainSeconds": 6,
+        "drainSecondsInfinity": false,
+        "cannotDrainWithoutScaling": false,
+        "formulaVi": "Tồn thêm = max(0, tải 90 − công suất lúc sự cố 60) RPS × 10 s = 180 lượt (giả định không loại bỏ khi droppedDuringOutage=0); sau phục hồi dư công suất 30 RPS nên rút hết tồn trong 6 s.",
+        "assumptions": [
+          "loadRps_and_capacityRps_measured_in_requests_per_second",
+          "all_unserved_requests_queue_unless_droppedDuringOutage_specified",
+          "constant_load_and_capacity_during_each_phase"
+        ],
+        "scope": "simulator_only",
+        "externalInfraTouched": false
+      }
+    },
+    "syntheticIncidentTimeline": {
+      "input": [
+        {
+          "tSec": 0,
+          "capacityRps": 120,
+          "loadRps": 90,
+          "throughputRps": 90,
+          "backlog": 0
+        },
+        {
+          "tSec": 10,
+          "capacityRps": 60,
+          "loadRps": 90,
+          "throughputRps": 60,
+          "backlog": 300,
+          "overload": true
+        },
+        {
+          "tSec": 20,
+          "capacityRps": 60,
+          "loadRps": 90,
+          "throughputRps": 60,
+          "backlog": 600,
+          "overload": true
+        },
+        {
+          "tSec": 30,
+          "capacityRps": 120,
+          "loadRps": 90,
+          "throughputRps": 90,
+          "backlog": 300
+        },
+        {
+          "tSec": 40,
+          "capacityRps": 120,
+          "loadRps": 90,
+          "throughputRps": 90,
+          "backlog": 0
+        }
+      ],
+      "analysis": {
+        "empty": false,
+        "pointCount": 5,
+        "faultStartSec": 10,
+        "detectionTimeSec": 10,
+        "detectionDelaySec": 0,
+        "degradationWindowStartSec": 10,
+        "degradationWindowEndSec": 30,
+        "degradationWindowSec": 20,
+        "stillDegraded": false,
+        "peakBacklog": 600,
+        "peakBacklogTimeSec": 20,
+        "recoveryTimeSec": 30,
+        "backlogClearedTimeSec": 40,
+        "backlogDrainTimeSec": 10,
+        "descriptionVi": "Trước 10 s hệ thống phục vụ bình thường trong ngân sách tải. Từ 10 s: sự cố làm công suất giảm, tồn hàng đợi đạt đỉnh 600 lượt tại 20 s. Hệ thống phát hiện sự cố ở mốc 10 s (độ trễ phát hiện 0 s so với mốc bắt đầu 10 s). Khoảng suy giảm (throughput < tải hoặc SLA vi phạm) kéo dài 20 s (từ 10 s tới 30 s). Sau khi phục hồi công suất tại 30 s, mất 10 s để rút hết tồn về 0 (tại 40 s).",
+        "chartNarrative": {
+          "normalPhaseVi": "Bình thường: tới 10 s công suất đủ phục vụ tải vào.",
+          "incidentBuildUpPhaseVi": "Từ 10 s: sự cố làm công suất giảm, tồn hàng đợi đạt đỉnh 600 lượt tại 20 s.",
+          "recoveryDrainPhaseVi": "Sau khi phục hồi công suất tại 30 s, mất 10 s để rút hết tồn về 0 (tại 40 s).",
+          "fullVi": "Trước 10 s hệ thống phục vụ bình thường trong ngân sách tải. Từ 10 s: sự cố làm công suất giảm, tồn hàng đợi đạt đỉnh 600 lượt tại 20 s. Hệ thống phát hiện sự cố ở mốc 10 s (độ trễ phát hiện 0 s so với mốc bắt đầu 10 s). Khoảng suy giảm (throughput < tải hoặc SLA vi phạm) kéo dài 20 s (từ 10 s tới 30 s). Sau khi phục hồi công suất tại 30 s, mất 10 s để rút hết tồn về 0 (tại 40 s)."
+        },
+        "unit": {
+          "time": "s (giây)",
+          "rate": "RPS",
+          "backlog": "requests"
+        },
+        "scope": "simulator_only",
+        "externalInfraTouched": false
+      }
+    },
+    "realFaultScenarios": [
+      {
+        "faultKind": "node_unhealthy",
+        "sourceWave": "publicWaves[0] của level 96 (bản sao spec với hiddenWaves = [], fault chỉ gắn vào public wave)",
+        "waveId": "wave-rollout-base",
+        "hiddenWavesInTestSpecCount": 0,
+        "controlOnReferenceTopology": {
+          "verdict": "AC",
+          "reasonCode": "SLO_AND_BUDGET_MET",
+          "sloMet": true,
+          "monthlyCostUsd": 535,
+          "p95LatencyMs": 34.601,
+          "errorRate": 0,
+          "availability": 1
+        },
+        "faultOnMultiReplicaReference": {
+          "verdict": "AC",
+          "reasonCode": "SLO_AND_BUDGET_MET",
+          "sloMet": true,
+          "monthlyCostUsd": 535,
+          "p95LatencyMs": 35.701,
+          "errorRate": 0
+        },
+        "faultOnSingleReplicaApp": {
+          "verdict": "WA",
+          "reasonCode": "NODE_UNHEALTHY_OUTAGE",
+          "sloMet": false,
+          "monthlyCostUsd": 385,
+          "p95LatencyMs": 121532.436,
+          "errorRate": 1,
+          "totalWavesSimulated": 1
+        },
+        "chartVisibleForFaultRun": true,
+        "incidentAnalysisOnEngineTicksWithAssumed1SecPerTick": {
+          "detectionTimeSec": 2,
+          "degradationWindowSec": 3,
+          "backlogDrainTimeSec": 0,
+          "descriptionVi": "Trước 2 s hệ thống phục vụ bình thường trong ngân sách tải. Từ 2 s: sự cố làm công suất giảm, tồn hàng đợi đạt đỉnh 0 lượt tại 0 s. Hệ thống phát hiện sự cố ở mốc 2 s (độ trễ phát hiện 0 s so với mốc bắt đầu 2 s). Khoảng suy giảm (throughput < tải hoặc SLA vi phạm) kéo dài 3 s (từ 2 s tới 5 s). Sau khi phục hồi công suất tại 2 s, mất 0 s để rút hết tồn về 0 (tại 2 s)."
+        },
+        "publicTicksSummary": [
+          {
+            "tick": 0,
+            "rps": 1800,
+            "deliveredRps": 1800,
+            "errorRate": 0,
+            "p95LatencyMs": 56.347,
+            "overloadedNodeIds": []
+          },
+          {
+            "tick": 1,
+            "rps": 1800,
+            "deliveredRps": 1800,
+            "errorRate": 0,
+            "p95LatencyMs": 56.347,
+            "overloadedNodeIds": []
+          },
+          {
+            "tick": 2,
+            "rps": 1800,
+            "deliveredRps": 0,
+            "errorRate": 1,
+            "p95LatencyMs": 121532.436,
+            "overloadedNodeIds": [
+              "app"
+            ]
+          },
+          {
+            "tick": 3,
+            "rps": 1800,
+            "deliveredRps": 0,
+            "errorRate": 1,
+            "p95LatencyMs": 121532.436,
+            "overloadedNodeIds": [
+              "app"
+            ]
+          },
+          {
+            "tick": 4,
+            "rps": 1800,
+            "deliveredRps": 0,
+            "errorRate": 1,
+            "p95LatencyMs": 121532.436,
+            "overloadedNodeIds": [
+              "app"
+            ]
+          },
+          {
+            "tick": 5,
+            "rps": 1800,
+            "deliveredRps": 1800,
+            "errorRate": 0,
+            "p95LatencyMs": 56.347,
+            "overloadedNodeIds": []
+          }
+        ]
+      },
+      {
+        "faultKind": "deploy_rollout",
+        "sourceWave": "publicWaves[0] của level 96 (bản sao spec với hiddenWaves = [], fault chỉ gắn vào public wave)",
+        "waveId": "wave-rollout-base",
+        "hiddenWavesInTestSpecCount": 0,
+        "controlOnReferenceTopology": {
+          "verdict": "AC",
+          "reasonCode": "SLO_AND_BUDGET_MET",
+          "sloMet": true,
+          "monthlyCostUsd": 535,
+          "p95LatencyMs": 34.601,
+          "errorRate": 0,
+          "availability": 1
+        },
+        "faultOnMultiReplicaReference": {
+          "verdict": "AC",
+          "reasonCode": "SLO_AND_BUDGET_MET",
+          "sloMet": true,
+          "monthlyCostUsd": 535,
+          "p95LatencyMs": 35.701,
+          "errorRate": 0
+        },
+        "faultOnSingleReplicaApp": {
+          "verdict": "WA",
+          "reasonCode": "DEPLOY_ROLLOUT_DOWNTIME",
+          "sloMet": false,
+          "monthlyCostUsd": 385,
+          "p95LatencyMs": 121532.436,
+          "errorRate": 1,
+          "totalWavesSimulated": 1
+        },
+        "chartVisibleForFaultRun": true,
+        "incidentAnalysisOnEngineTicksWithAssumed1SecPerTick": {
+          "detectionTimeSec": 2,
+          "degradationWindowSec": 3,
+          "backlogDrainTimeSec": 0,
+          "descriptionVi": "Trước 2 s hệ thống phục vụ bình thường trong ngân sách tải. Từ 2 s: sự cố làm công suất giảm, tồn hàng đợi đạt đỉnh 0 lượt tại 0 s. Hệ thống phát hiện sự cố ở mốc 2 s (độ trễ phát hiện 0 s so với mốc bắt đầu 2 s). Khoảng suy giảm (throughput < tải hoặc SLA vi phạm) kéo dài 3 s (từ 2 s tới 5 s). Sau khi phục hồi công suất tại 2 s, mất 0 s để rút hết tồn về 0 (tại 2 s)."
+        },
+        "publicTicksSummary": [
+          {
+            "tick": 0,
+            "rps": 1800,
+            "deliveredRps": 1800,
+            "errorRate": 0,
+            "p95LatencyMs": 56.347,
+            "overloadedNodeIds": []
+          },
+          {
+            "tick": 1,
+            "rps": 1800,
+            "deliveredRps": 1800,
+            "errorRate": 0,
+            "p95LatencyMs": 56.347,
+            "overloadedNodeIds": []
+          },
+          {
+            "tick": 2,
+            "rps": 1800,
+            "deliveredRps": 0,
+            "errorRate": 1,
+            "p95LatencyMs": 121532.436,
+            "overloadedNodeIds": [
+              "app"
+            ]
+          },
+          {
+            "tick": 3,
+            "rps": 1800,
+            "deliveredRps": 0,
+            "errorRate": 1,
+            "p95LatencyMs": 121532.436,
+            "overloadedNodeIds": [
+              "app"
+            ]
+          },
+          {
+            "tick": 4,
+            "rps": 1800,
+            "deliveredRps": 0,
+            "errorRate": 1,
+            "p95LatencyMs": 121532.436,
+            "overloadedNodeIds": [
+              "app"
+            ]
+          },
+          {
+            "tick": 5,
+            "rps": 1800,
+            "deliveredRps": 1800,
+            "errorRate": 0,
+            "p95LatencyMs": 56.347,
+            "overloadedNodeIds": []
+          }
+        ]
+      }
+    ],
+    "capabilityEnvelopeV2": {
+      "replicaLagMs": {
+        "fieldLocation": "topology.nodes[type=read_replica].config.replicaLagMs",
+        "maxReplicaLagMs": 10000,
+        "unit": "ms",
+        "validRuns": [
+          {
+            "replicaLagMs": 0,
+            "validatePassed": true,
+            "verdict": "AC",
+            "reasonCode": "SLO_AND_BUDGET_MET",
+            "p95LatencyMs": 51.306,
+            "readReplicaPeakRps": 134.831,
+            "primaryDbPeakRps": 136.294,
+            "monthlyCostUsd": 420,
+            "staleReadsDiagnosticPresent": false
+          },
+          {
+            "replicaLagMs": 50,
+            "validatePassed": true,
+            "verdict": "AC",
+            "reasonCode": "SLO_AND_BUDGET_MET",
+            "p95LatencyMs": 51.297,
+            "readReplicaPeakRps": 128.09,
+            "primaryDbPeakRps": 143.035,
+            "monthlyCostUsd": 420,
+            "staleReadsDiagnosticPresent": false
+          },
+          {
+            "replicaLagMs": 5000,
+            "validatePassed": true,
+            "verdict": "AC",
+            "reasonCode": "SLO_AND_BUDGET_MET",
+            "p95LatencyMs": 51.461,
+            "readReplicaPeakRps": 26.966,
+            "primaryDbPeakRps": 244.159,
+            "monthlyCostUsd": 420,
+            "staleReadsDiagnosticPresent": true
+          }
+        ],
+        "overLimitRejectedByValidate": {
+          "name": "SysDesignValidationError",
+          "code": "INVALID_CONFIG",
+          "field": "topology.nodes[6].config.replicaLagMs",
+          "isSysDesignValidationError": true
+        },
+        "overLimitDirectSimulatorResult": {
+          "verdict": "CE",
+          "reasonCode": "INVALID_CONFIG",
+          "stars": 0
+        },
+        "effectNoteVi": "replicaLagMs lớn (5000 ms) làm staleShare tăng → lượt đọc replica khả dụng giảm mạnh (read_replica peakRps từ 128.09 xuống 26.966 RPS), lượt đọc cũ bị dội về primary; vượt 10000 ms bị validateTopologySource chặn bằng INVALID_CONFIG."
+      },
+      "fallbackEdge": {
+        "specKindName": "fallback",
+        "engineEdgeKindName": "fallback",
+        "mappingNeeded": false,
+        "descriptionVi": "Cạnh kind: \"fallback\" được validateTopologySource chấp nhận (enum EdgeKind). Trên thí nghiệm primary_failover màn 47 với primary_db 1 replica không standbyMultiAz: cùng một cạnh với kind \"sync\" gây WA SPOF_DURING_FAILOVER, còn kind \"fallback\" giúp DB sống sót (AC SLO_AND_BUDGET_MET) — nhãn cạnh quyết định đúng ADR 0011 §2.",
+        "comparison": [
+          {
+            "edgeKind": "sync",
+            "validatePassed": true,
+            "verdict": "WA",
+            "reasonCode": "SPOF_DURING_FAILOVER",
+            "sloMet": false,
+            "p95LatencyMs": 81020.28,
+            "errorRate": 0.1,
+            "availability": 0.9,
+            "monthlyCostUsd": 620
+          },
+          {
+            "edgeKind": "fallback",
+            "validatePassed": true,
+            "verdict": "AC",
+            "reasonCode": "SLO_AND_BUDGET_MET",
+            "sloMet": true,
+            "p95LatencyMs": 44.62,
+            "errorRate": 0,
+            "availability": 1,
+            "monthlyCostUsd": 620
+          }
+        ]
+      },
+      "faultKindsIncluded": {
+        "node_unhealthy": true,
+        "deploy_rollout": true
+      },
+      "faultWaveFieldLocation": "wave.fault hoặc wave.faultSchedule (object hoặc mảng) với { kind, targetType?, startTick?, endTick? } — validateWave trong contract.ts",
+      "nodeUnhealthyAndDeployRolloutRuns": [
+        {
+          "faultKind": "node_unhealthy",
+          "faultOnSingleReplicaApp": {
+            "verdict": "WA",
+            "reasonCode": "NODE_UNHEALTHY_OUTAGE",
+            "sloMet": false,
+            "monthlyCostUsd": 385,
+            "p95LatencyMs": 121532.436,
+            "errorRate": 1,
+            "totalWavesSimulated": 1
+          },
+          "faultOnMultiReplicaReference": {
+            "verdict": "AC",
+            "reasonCode": "SLO_AND_BUDGET_MET",
+            "sloMet": true,
+            "monthlyCostUsd": 535,
+            "p95LatencyMs": 35.701,
+            "errorRate": 0
+          },
+          "controlOnReferenceTopology": {
+            "verdict": "AC",
+            "reasonCode": "SLO_AND_BUDGET_MET",
+            "sloMet": true,
+            "monthlyCostUsd": 535,
+            "p95LatencyMs": 34.601,
+            "errorRate": 0,
+            "availability": 1
+          },
+          "noHiddenWavesUsed": true
+        },
+        {
+          "faultKind": "deploy_rollout",
+          "faultOnSingleReplicaApp": {
+            "verdict": "WA",
+            "reasonCode": "DEPLOY_ROLLOUT_DOWNTIME",
+            "sloMet": false,
+            "monthlyCostUsd": 385,
+            "p95LatencyMs": 121532.436,
+            "errorRate": 1,
+            "totalWavesSimulated": 1
+          },
+          "faultOnMultiReplicaReference": {
+            "verdict": "AC",
+            "reasonCode": "SLO_AND_BUDGET_MET",
+            "sloMet": true,
+            "monthlyCostUsd": 535,
+            "p95LatencyMs": 35.701,
+            "errorRate": 0
+          },
+          "controlOnReferenceTopology": {
+            "verdict": "AC",
+            "reasonCode": "SLO_AND_BUDGET_MET",
+            "sloMet": true,
+            "monthlyCostUsd": 535,
+            "p95LatencyMs": 34.601,
+            "errorRate": 0,
+            "availability": 1
+          },
+          "noHiddenWavesUsed": true
+        }
+      ],
+      "sevenCoreCollapseScenarios": {
+        "specCodesAllExistAsEngineCodes": true,
+        "table": [
+          {
+            "code": "CONN_POOL_EXHAUSTED",
+            "engineReasonCode": "CONN_POOL_EXHAUSTED",
+            "exactCodeMatch": true,
+            "reproductionCount": 7,
+            "examples": [
+              {
+                "slug": "04-flash-sale-tsunami",
+                "source": "mutant[2]",
+                "verdict": "WA",
+                "reasonCode": "CONN_POOL_EXHAUSTED"
+              },
+              {
+                "slug": "05-connection-pool-apocalypse",
+                "source": "starter",
+                "verdict": "WA",
+                "reasonCode": "CONN_POOL_EXHAUSTED"
+              },
+              {
+                "slug": "05-connection-pool-apocalypse",
+                "source": "mutant[0]",
+                "verdict": "WA",
+                "reasonCode": "CONN_POOL_EXHAUSTED"
+              },
+              {
+                "slug": "05-connection-pool-apocalypse",
+                "source": "mutant[1]",
+                "verdict": "WA",
+                "reasonCode": "CONN_POOL_EXHAUSTED"
+              },
+              {
+                "slug": "15-notification-fanout-burst",
+                "source": "starter",
+                "verdict": "WA",
+                "reasonCode": "CONN_POOL_EXHAUSTED"
+              }
+            ],
+            "status": "REPRODUCED"
+          },
+          {
+            "code": "RETRY_STORM_CASCADE",
+            "engineReasonCode": "RETRY_STORM_CASCADE",
+            "exactCodeMatch": true,
+            "reproductionCount": 1,
+            "examples": [
+              {
+                "slug": "04-flash-sale-tsunami",
+                "source": "mutant[0]",
+                "verdict": "WA",
+                "reasonCode": "RETRY_STORM_CASCADE"
+              }
+            ],
+            "status": "REPRODUCED"
+          },
+          {
+            "code": "CACHE_STAMPEDE_OVERLOAD",
+            "engineReasonCode": "CACHE_STAMPEDE_OVERLOAD",
+            "exactCodeMatch": true,
+            "reproductionCount": 7,
+            "examples": [
+              {
+                "slug": "03-cache-stampede-midnight",
+                "source": "starter",
+                "verdict": "WA",
+                "reasonCode": "CACHE_STAMPEDE_OVERLOAD"
+              },
+              {
+                "slug": "03-cache-stampede-midnight",
+                "source": "mutant[0]",
+                "verdict": "WA",
+                "reasonCode": "CACHE_STAMPEDE_OVERLOAD"
+              },
+              {
+                "slug": "03-cache-stampede-midnight",
+                "source": "mutant[2]",
+                "verdict": "WA",
+                "reasonCode": "CACHE_STAMPEDE_OVERLOAD"
+              },
+              {
+                "slug": "12-autonomous-agent-harness",
+                "source": "mutant[0]",
+                "verdict": "WA",
+                "reasonCode": "CACHE_STAMPEDE_OVERLOAD"
+              },
+              {
+                "slug": "14-search-autocomplete-burst",
+                "source": "mutant[1]",
+                "verdict": "WA",
+                "reasonCode": "CACHE_STAMPEDE_OVERLOAD"
+              }
+            ],
+            "status": "REPRODUCED"
+          },
+          {
+            "code": "QUEUE_BACKLOG_OVERFLOW",
+            "engineReasonCode": "QUEUE_BACKLOG_OVERFLOW",
+            "exactCodeMatch": true,
+            "reproductionCount": 2,
+            "examples": [
+              {
+                "slug": "06-order-outbox-reliability",
+                "source": "mutant[1]",
+                "verdict": "WA",
+                "reasonCode": "QUEUE_BACKLOG_OVERFLOW"
+              },
+              {
+                "slug": "15-notification-fanout-burst",
+                "source": "mutant[0]",
+                "verdict": "WA",
+                "reasonCode": "QUEUE_BACKLOG_OVERFLOW"
+              }
+            ],
+            "status": "REPRODUCED"
+          },
+          {
+            "code": "SPOF_DURING_FAILOVER",
+            "engineReasonCode": "SPOF_DURING_FAILOVER",
+            "exactCodeMatch": true,
+            "reproductionCount": 11,
+            "examples": [
+              {
+                "slug": "07-friday-primary-failover",
+                "source": "starter",
+                "verdict": "WA",
+                "reasonCode": "SPOF_DURING_FAILOVER"
+              },
+              {
+                "slug": "07-friday-primary-failover",
+                "source": "mutant[0]",
+                "verdict": "WA",
+                "reasonCode": "SPOF_DURING_FAILOVER"
+              },
+              {
+                "slug": "07-friday-primary-failover",
+                "source": "mutant[1]",
+                "verdict": "WA",
+                "reasonCode": "SPOF_DURING_FAILOVER"
+              },
+              {
+                "slug": "09-global-realtime-leaderboard",
+                "source": "starter",
+                "verdict": "WA",
+                "reasonCode": "SPOF_DURING_FAILOVER"
+              },
+              {
+                "slug": "09-global-realtime-leaderboard",
+                "source": "mutant[0]",
+                "verdict": "WA",
+                "reasonCode": "SPOF_DURING_FAILOVER"
+              }
+            ],
+            "status": "REPRODUCED"
+          },
+          {
+            "code": "HOT_SHARD_SKEW",
+            "engineReasonCode": "HOT_SHARD_SKEW",
+            "exactCodeMatch": true,
+            "reproductionCount": 3,
+            "examples": [
+              {
+                "slug": "08-hot-tenant-sharding",
+                "source": "starter",
+                "verdict": "WA",
+                "reasonCode": "HOT_SHARD_SKEW"
+              },
+              {
+                "slug": "08-hot-tenant-sharding",
+                "source": "mutant[0]",
+                "verdict": "WA",
+                "reasonCode": "HOT_SHARD_SKEW"
+              },
+              {
+                "slug": "18-multitenant-sharded-analytics",
+                "source": "mutant[0]",
+                "verdict": "WA",
+                "reasonCode": "HOT_SHARD_SKEW"
+              }
+            ],
+            "status": "REPRODUCED"
+          },
+          {
+            "code": "TOKEN_BUDGET_BLOWOUT",
+            "engineReasonCode": "TOKEN_BUDGET_BLOWOUT",
+            "exactCodeMatch": true,
+            "reproductionCount": 7,
+            "examples": [
+              {
+                "slug": "10-rag-support-copilot",
+                "source": "mutant[0]",
+                "verdict": "WA",
+                "reasonCode": "TOKEN_BUDGET_BLOWOUT"
+              },
+              {
+                "slug": "11-prompt-flood-defense",
+                "source": "mutant[0]",
+                "verdict": "WA",
+                "reasonCode": "TOKEN_BUDGET_BLOWOUT"
+              },
+              {
+                "slug": "11-prompt-flood-defense",
+                "source": "mutant[1]",
+                "verdict": "WA",
+                "reasonCode": "TOKEN_BUDGET_BLOWOUT"
+              },
+              {
+                "slug": "12-autonomous-agent-harness",
+                "source": "mutant[2]",
+                "verdict": "WA",
+                "reasonCode": "TOKEN_BUDGET_BLOWOUT"
+              },
+              {
+                "slug": "19-enterprise-vector-rag-scale",
+                "source": "starter",
+                "verdict": "WA",
+                "reasonCode": "TOKEN_BUDGET_BLOWOUT"
+              }
+            ],
+            "status": "REPRODUCED"
+          }
+        ],
+        "reproducedCount": 7,
+        "totalRequired": 7,
+        "privacyMethodNoteVi": "Quét reference/starter/mutantSolutions của 20 bài bằng simulateArchitecture; chỉ ghi verdict và reasonCode tổng hợp cấp kết quả, không ghi waveId hay chi tiết wave kín nào vào bằng chứng."
+      },
+      "maxTopologyNodes": 40,
+      "maxTopologyEdges": 80
+    },
+    "singleVariableExperiments": [
+      {
+        "option": "queue",
+        "levelSlug": "06-order-outbox-reliability",
+        "descriptionVi": "So cấu hình ghi đồng bộ trực tiếp app→db với thêm message_queue + worker_pool (thay đổi 1 biến logic asyncQueueEnabled; topology thêm 2 node + 2 cạnh — ghi cả diff thô minh bạch) trên cùng publicWave.",
+        "changedVariable": {
+          "field": "experiment.asyncQueueEnabled",
+          "before": false,
+          "after": true,
+          "logicalChangedFieldCount": 1
+        },
+        "rawTopologyDiffCountIncludingAddedNodesAndEdges": 4,
+        "control": {
+          "verdict": "WA",
+          "reasonCode": "DB_WRITE_IOPS_SATURATED",
+          "sloMet": false,
+          "monthlyCostUsd": 115,
+          "p95LatencyMs": 5430.651,
+          "errorRate": 0.35,
+          "availability": 0.65,
+          "queueDepthPeak": 0
+        },
+        "variant": {
+          "verdict": "WA",
+          "reasonCode": "DB_WRITE_IOPS_SATURATED",
+          "sloMet": false,
+          "monthlyCostUsd": 270,
+          "p95LatencyMs": 5433.508,
+          "errorRate": 0.35,
+          "availability": 0.65,
+          "queueDepthPeak": 0
+        },
+        "monthlyCostDeltaUsd": 155,
+        "improvesRealMetric": false,
+        "explanationVi": "Thêm queue + worker không cải thiện trên màn 46 này: worker_pool vẫn đẩy dbWriteRps xuống primary_db t1_starter đang bão hòa write IOPS nên errorRate/p95 không đổi và chi phí tăng thêm USD/tháng."
+      },
+      {
+        "option": "queue_queueMaxDepth_field",
+        "levelSlug": "15-notification-fanout-burst",
+        "descriptionVi": "Đổi đúng 1 trường message_queue.config.queueMaxDepth từ 1000 xuống 500 trên topology mutant[0] (cùng public wave).",
+        "changedFieldCount": 1,
+        "changedPaths": [
+          "nodes[2].config.queueMaxDepth"
+        ],
+        "control": {
+          "verdict": "WA",
+          "reasonCode": "QUEUE_BACKLOG_OVERFLOW",
+          "sloMet": false,
+          "monthlyCostUsd": 215,
+          "p95LatencyMs": 32.421,
+          "errorRate": 0.75,
+          "availability": 0.25,
+          "queueDepthPeak": 1000
+        },
+        "variant": {
+          "verdict": "WA",
+          "reasonCode": "QUEUE_BACKLOG_OVERFLOW",
+          "sloMet": false,
+          "monthlyCostUsd": 215,
+          "p95LatencyMs": 32.421,
+          "errorRate": 0.75,
+          "availability": 0.25,
+          "queueDepthPeak": 500
+        },
+        "improvesRealMetric": false,
+        "explanationVi": "Giảm queueMaxDepth giới hạn tồn đỉnh (queueDepthPeak 1000 → 500) nhưng tăng overflow drop sớm; errorRate tổng và verdict WA QUEUE_BACKLOG_OVERFLOW giữ nguyên vì thiếu worker_pool xử lý và DB nút cổ chai vẫn tồn tại."
+      },
+      {
+        "option": "retry_policy_backoff",
+        "levelSlug": "04-flash-sale-tsunami",
+        "descriptionVi": "Chạy control retryPolicy = immediate rồi chỉ đổi 1 trường app.config.retryPolicy sang exponential_backoff trên cùng public wave.",
+        "changedFieldCount": 1,
+        "changedPaths": [
+          "nodes[1].config.retryPolicy"
+        ],
+        "control": {
+          "verdict": "WA",
+          "reasonCode": "DB_WRITE_IOPS_SATURATED",
+          "sloMet": false,
+          "monthlyCostUsd": 190,
+          "p95LatencyMs": 54637.98,
+          "errorRate": 1,
+          "availability": 0,
+          "queueDepthPeak": 0
+        },
+        "variant": {
+          "verdict": "WA",
+          "reasonCode": "DB_WRITE_IOPS_SATURATED",
+          "sloMet": false,
+          "monthlyCostUsd": 190,
+          "p95LatencyMs": 54637.98,
+          "errorRate": 0.03,
+          "availability": 0.97,
+          "queueDepthPeak": 0
+        },
+        "monthlyCostDeltaUsd": 0,
+        "improvesRealMetric": true,
+        "improvesVerdictToAc": false,
+        "explanationVi": "Giới hạn retry (exponential_backoff) cải thiện thật tỉ lệ lỗi (errorRate 1 → 0.03, giảm lượt rơi rớt mạnh) với chi phí không đổi ($190/tháng), nhưng verdict vẫn WA DB_WRITE_IOPS_SATURATED vì bottleneck gốc nằm ở năng lực ghi IOPS của primary_db."
+      },
+      {
+        "option": "increase_app_replicas",
+        "levelSlug": "04-flash-sale-tsunami",
+        "descriptionVi": "Trên topology đã backoff, tăng đúng 1 trường app_server.replicas từ 2 lên 4 trên cùng public wave.",
+        "changedFieldCount": 1,
+        "changedPaths": [
+          "nodes[1].replicas"
+        ],
+        "control": {
+          "verdict": "WA",
+          "reasonCode": "DB_WRITE_IOPS_SATURATED",
+          "sloMet": false,
+          "monthlyCostUsd": 190,
+          "p95LatencyMs": 54637.98,
+          "errorRate": 0.03,
+          "availability": 0.97,
+          "queueDepthPeak": 0
+        },
+        "variant": {
+          "verdict": "WA",
+          "reasonCode": "DB_WRITE_IOPS_SATURATED",
+          "sloMet": false,
+          "monthlyCostUsd": 340,
+          "p95LatencyMs": 55822.417,
+          "errorRate": 0.003,
+          "availability": 0.997,
+          "queueDepthPeak": 0
+        },
+        "monthlyCostDeltaUsd": 150,
+        "improvesRealMetric": true,
+        "improvesVerdictToAc": false,
+        "explanationVi": "Tăng replica app_server giúp giảm thêm tỉ lệ lỗi (errorRate 0.03 → 0.003) nhưng tốn thêm +150 USD/tháng và vẫn không vượt WA DB_WRITE_IOPS_SATURATED — chứng tỏ nghẽn cổ chai ở primary_db chứ không phải app_server."
+      }
+    ],
+    "redundancyCostComparison": {
+      "levelSlug": "07-friday-primary-failover",
+      "faultOnPublicWave": "primary_failover (public wave clone, hiddenWaves = [])",
+      "slaMinAvailabilityTarget": 0.99,
+      "assumedRtoRpoNoteVi": "Mục tiêu phục hồi kiểm bằng minAvailability/p95/errorRate qua cửa sổ fault công khai trong simulator; RTO mục tiêu giả định <= thờI gian cửa sổ fault 5 tick, RPO giả định 0 mất dữ liệu đã xác nhận (mô tả định tính, không phải số đo RPO engine riêng).",
+      "minimalSingleReplicaConfig": {
+        "monthlyCostUsd": 243,
+        "summary": {
+          "verdict": "WA",
+          "reasonCode": "SPOF_DURING_FAILOVER",
+          "sloMet": false,
+          "monthlyCostUsd": 243,
+          "p95LatencyMs": 276782.4,
+          "errorRate": 1,
+          "availability": 0,
+          "queueDepthPeak": 0
+        },
+        "meetsMinAvailabilityTarget": false
+      },
+      "redundantHaConfig": {
+        "monthlyCostUsd": 535,
+        "summary": {
+          "verdict": "AC",
+          "reasonCode": "SLO_AND_BUDGET_MET",
+          "sloMet": true,
+          "monthlyCostUsd": 535,
+          "p95LatencyMs": 61.659,
+          "errorRate": 0,
+          "availability": 1,
+          "queueDepthPeak": 0
+        },
+        "meetsMinAvailabilityTarget": true
+      },
+      "extraMonthlyCostUsdForRedundancy": 292
+    },
+    "replicaTradeoffsExamples": {
+      "highLagNoIdempotency": {
+        "replicas": 3,
+        "replicaLagMs": 500,
+        "hasIdempotencyKey": false,
+        "costIncreases": true,
+        "replicationLagIncreases": true,
+        "staleReadRisk": true,
+        "duplicateRiskWithoutIdempotency": true,
+        "duplicateProcessingRisk": true,
+        "idempotencyKeyPresent": false,
+        "flags": {
+          "higherMonthlyCost": true,
+          "higherReplicationLagRisk": true,
+          "staleReadRisk": true,
+          "duplicateRiskWithoutIdempotency": true,
+          "mitigatedByIdempotencyKey": false
+        },
+        "pointsVi": [
+          "Chi phí tăng: 3 replica làm chi phí hạ tầng USD/tháng tăng gần tuyến tính theo số bản sao (cộng thêm standbyMultiAz nếu bật).",
+          "Độ trễ sao chép và đọc cũ: khi tăng replica (đặc biệt read replica bất đồng bộ với replicaLagMs=500 ms), replication lag làm tăng nguy cơ đọc dữ liệu cũ (stale read) và lượt đọc cũ có thể phải dội về primary.",
+          "Xử lý trùng: khi chưa có idempotency key, retry hoặc failover khi tăng replica có thể khiến cùng một tác vụ/yêu cầu bị xử lý trùng nhiều lần."
+        ],
+        "costTextVi": "Chi phí tăng: 3 replica làm chi phí hạ tầng USD/tháng tăng gần tuyến tính theo số bản sao (cộng thêm standbyMultiAz nếu bật).",
+        "replicationLagTextVi": "Độ trễ sao chép và đọc cũ: khi tăng replica (đặc biệt read replica bất đồng bộ với replicaLagMs=500 ms), replication lag làm tăng nguy cơ đọc dữ liệu cũ (stale read) và lượt đọc cũ có thể phải dội về primary.",
+        "duplicateTextVi": "Xử lý trùng: khi chưa có idempotency key, retry hoặc failover khi tăng replica có thể khiến cùng một tác vụ/yêu cầu bị xử lý trùng nhiều lần.",
+        "textVi": "Chi phí tăng: 3 replica làm chi phí hạ tầng USD/tháng tăng gần tuyến tính theo số bản sao (cộng thêm standbyMultiAz nếu bật). Độ trễ sao chép và đọc cũ: khi tăng replica (đặc biệt read replica bất đồng bộ với replicaLagMs=500 ms), replication lag làm tăng nguy cơ đọc dữ liệu cũ (stale read) và lượt đọc cũ có thể phải dội về primary. Xử lý trùng: khi chưa có idempotency key, retry hoặc failover khi tăng replica có thể khiến cùng một tác vụ/yêu cầu bị xử lý trùng nhiều lần.",
+        "textEn": "Adding replicas increases monthly USD cost, can increase replication lag and stale reads (replicaLagMs=500), and increases duplicate-processing risk during retries/failovers without an idempotency key (hasIdempotencyKey=false).",
+        "scope": "simulator_only",
+        "externalInfraTouched": false
+      },
+      "withIdempotency": {
+        "replicas": 3,
+        "replicaLagMs": 500,
+        "hasIdempotencyKey": true,
+        "costIncreases": true,
+        "replicationLagIncreases": true,
+        "staleReadRisk": true,
+        "duplicateRiskWithoutIdempotency": false,
+        "duplicateProcessingRisk": false,
+        "idempotencyKeyPresent": true,
+        "flags": {
+          "higherMonthlyCost": true,
+          "higherReplicationLagRisk": true,
+          "staleReadRisk": true,
+          "duplicateRiskWithoutIdempotency": false,
+          "mitigatedByIdempotencyKey": true
+        },
+        "pointsVi": [
+          "Chi phí tăng: 3 replica làm chi phí hạ tầng USD/tháng tăng gần tuyến tính theo số bản sao (cộng thêm standbyMultiAz nếu bật).",
+          "Độ trễ sao chép và đọc cũ: khi tăng replica (đặc biệt read replica bất đồng bộ với replicaLagMs=500 ms), replication lag làm tăng nguy cơ đọc dữ liệu cũ (stale read) và lượt đọc cũ có thể phải dội về primary.",
+          "Xử lý trùng: đã có idempotency key nên retry/failover giảm khả năng xử lý trùng tác vụ (vẫn phải kiểm soát idempotency ở consumer/kho lưu trữ)."
+        ],
+        "costTextVi": "Chi phí tăng: 3 replica làm chi phí hạ tầng USD/tháng tăng gần tuyến tính theo số bản sao (cộng thêm standbyMultiAz nếu bật).",
+        "replicationLagTextVi": "Độ trễ sao chép và đọc cũ: khi tăng replica (đặc biệt read replica bất đồng bộ với replicaLagMs=500 ms), replication lag làm tăng nguy cơ đọc dữ liệu cũ (stale read) và lượt đọc cũ có thể phải dội về primary.",
+        "duplicateTextVi": "Xử lý trùng: đã có idempotency key nên retry/failover giảm khả năng xử lý trùng tác vụ (vẫn phải kiểm soát idempotency ở consumer/kho lưu trữ).",
+        "textVi": "Chi phí tăng: 3 replica làm chi phí hạ tầng USD/tháng tăng gần tuyến tính theo số bản sao (cộng thêm standbyMultiAz nếu bật). Độ trễ sao chép và đọc cũ: khi tăng replica (đặc biệt read replica bất đồng bộ với replicaLagMs=500 ms), replication lag làm tăng nguy cơ đọc dữ liệu cũ (stale read) và lượt đọc cũ có thể phải dội về primary. Xử lý trùng: đã có idempotency key nên retry/failover giảm khả năng xử lý trùng tác vụ (vẫn phải kiểm soát idempotency ở consumer/kho lưu trữ).",
+        "textEn": "Adding replicas increases monthly USD cost, can increase replication lag and stale reads (replicaLagMs=500), and increases duplicate-processing risk during retries/failovers without an idempotency key (hasIdempotencyKey=true).",
+        "scope": "simulator_only",
+        "externalInfraTouched": false
+      }
+    },
+    "recoveryImpactExamples": {
+      "slowRecoveryBacklog": {
+        "classification": "slow_recovery_backlog",
+        "category": "slow_recovery_backlog",
+        "isDataLoss": false,
+        "backlogRemaining": 450,
+        "recovered": false,
+        "reasonVi": "Hàng đợi vẫn còn tồn chưa xử lý hết (450 lượt) hoặc chưa phục hồi xong — phục hồi chậm chứ không có bằng chứng mất dữ liệu."
+      },
+      "confirmedDataLoss": {
+        "classification": "data_loss",
+        "category": "data_loss",
+        "isDataLoss": true,
+        "backlogRemaining": 0,
+        "recovered": true,
+        "reasonVi": "Có bằng chứng mất dữ liệu đã được xác nhận (acknowledged data loss) — phân loại là mất dữ liệu."
+      },
+      "recoveredClean": {
+        "classification": "recovered_clean",
+        "category": "recovered_clean",
+        "isDataLoss": false,
+        "backlogRemaining": 0,
+        "recovered": true,
+        "reasonVi": "Đã phục hồi và không còn hàng đợi tồn, không có bằng chứng mất dữ liệu đã xác nhận."
+      }
+    },
+    "preSimulatorLimitGuards": [
+      {
+        "case": "MAX_TOPOLOGY_NODES exceeded",
+        "expectedCode": "NODE_LIMIT_EXCEEDED",
+        "validateBlockedCode": "NODE_LIMIT_EXCEEDED",
+        "simulatorCalledWhenPreGuardBlocks": false,
+        "simulatorCallCountWhenBlocked": 0,
+        "blockedBeforeSimulator": true
+      },
+      {
+        "case": "MAX_TOPOLOGY_EDGES exceeded",
+        "expectedCode": "EDGE_LIMIT_EXCEEDED",
+        "validateBlockedCode": "EDGE_LIMIT_EXCEEDED",
+        "simulatorCalledWhenPreGuardBlocks": false,
+        "simulatorCallCountWhenBlocked": 0,
+        "blockedBeforeSimulator": true
+      },
+      {
+        "case": "replicaLagMs > MAX_REPLICA_LAG_MS",
+        "expectedCode": "INVALID_CONFIG",
+        "validateBlockedCode": "INVALID_CONFIG",
+        "simulatorCalledWhenPreGuardBlocks": false,
+        "simulatorCallCountWhenBlocked": 0,
+        "blockedBeforeSimulator": true
+      }
+    ],
+    "scope": {
+      "scope": "simulator_only",
+      "externalInfraTouched": false
+    }
+  },
+  "tc74": {
+    "scopeNotice": "Simulator chỉ đo tải/chi phí/độ trễ giả lập, KHÔNG đo chất lượng câu trả lờI hay grounding. Không dùng giá mô phỏng làm báo giá thật và không dùng để đánh giá Trợ giảng AI (Phases 82–94).",
+    "isRealQuote": false,
+    "scopeMeta": {
+      "scope": "simulator_only",
+      "isRealQuote": false,
+      "measuresAnswerQuality": false,
+      "measuresGrounding": false,
+      "excludedFromTutorEvaluationPhases": "82-94",
+      "providerRealCallCount": 0
+    },
+    "tokenCapacityFieldInCatalog": "COMPONENT_CATALOG.llm_router.tiers[tierId].tokenCapacityPerSec (ComponentTierSpec.tokenCapacityPerSec); simulator cộng tokenCapacityPerSec × replicas rồi nhân llmLiveFactor và chia effectiveTokensPerReq",
+    "tokenLoadExamples": {
+      "beforeRetrieval": {
+        "requestRps": 20,
+        "cacheDirectHitRatio": 0.25,
+        "cachePosition": "before_retrieval",
+        "cacheHitsPerSecond": 5,
+        "retrievalCallsPerSecond": 15,
+        "modelCallsPerSecond": 15,
+        "tokensPerMissedRequest": 200,
+        "tokensPerSecond": 3000,
+        "providerRealCallCount": 0,
+        "providerCalled": false,
+        "retrievalCostSeparatedFromTokenCost": true,
+        "pathVi": "request → cache (hit: trả ngay, bỏ qua retrieval + model; miss: retrieval → model)",
+        "units": {
+          "requestRps": "requests/s",
+          "modelCallsPerSecond": "model calls/s",
+          "retrievalCallsPerSecond": "retrieval calls/s",
+          "tokensPerSecond": "tokens/s"
+        },
+        "scopeNotice": "Simulator chỉ đo tải/chi phí/độ trễ giả lập, KHÔNG đo chất lượng câu trả lờI hay grounding. Không dùng giá mô phỏng làm báo giá thật và không dùng để đánh giá Trợ giảng AI (Phases 82–94).",
+        "isRealQuote": false,
+        "scopeMeta": {
+          "scope": "simulator_only",
+          "isRealQuote": false,
+          "measuresAnswerQuality": false,
+          "measuresGrounding": false,
+          "excludedFromTutorEvaluationPhases": "82-94",
+          "providerRealCallCount": 0
+        }
+      },
+      "afterRetrieval": {
+        "requestRps": 20,
+        "cacheDirectHitRatio": 0.25,
+        "cachePosition": "after_retrieval",
+        "cacheHitsPerSecond": 5,
+        "retrievalCallsPerSecond": 20,
+        "modelCallsPerSecond": 15,
+        "tokensPerMissedRequest": 200,
+        "tokensPerSecond": 3000,
+        "providerRealCallCount": 0,
+        "providerCalled": false,
+        "retrievalCostSeparatedFromTokenCost": true,
+        "pathVi": "request → retrieval (luôn chạy cho mọi request) → cache (hit: bỏ qua model; miss: model)",
+        "units": {
+          "requestRps": "requests/s",
+          "modelCallsPerSecond": "model calls/s",
+          "retrievalCallsPerSecond": "retrieval calls/s",
+          "tokensPerSecond": "tokens/s"
+        },
+        "scopeNotice": "Simulator chỉ đo tải/chi phí/độ trễ giả lập, KHÔNG đo chất lượng câu trả lờI hay grounding. Không dùng giá mô phỏng làm báo giá thật và không dùng để đánh giá Trợ giảng AI (Phases 82–94).",
+        "isRealQuote": false,
+        "scopeMeta": {
+          "scope": "simulator_only",
+          "isRealQuote": false,
+          "measuresAnswerQuality": false,
+          "measuresGrounding": false,
+          "excludedFromTutorEvaluationPhases": "82-94",
+          "providerRealCallCount": 0
+        }
+      },
+      "comparisonNote": "Cùng hit ratio 0.25 nên tokensPerSecond (3000) và modelCallsPerSecond (15) giống nhau ở cả hai vị trí cache, nhưng retrievalCallsPerSecond khác nhau (15 trước retrieval vs 20 sau retrieval) — chi phí/trễ truy xuất tách khỏi token."
+    },
+    "threeAiLevels50_98_99": [
+      {
+        "levelId": "50",
+        "slug": "10-rag-support-copilot",
+        "problemPath": "content/problems/system-design/10-rag-support-copilot/problem.json",
+        "handCalculation": {
+          "waveId": "wave-rag-normal",
+          "rps": 180,
+          "aiRatio": 0.85,
+          "botRatio": 0,
+          "wafBotBlockRatio": 0,
+          "staticRatio": 0,
+          "avgTokensPerReq": 1200,
+          "semanticCacheHitRatio": 0.52,
+          "tieredFactor": 0.7,
+          "edgeFlowSteps": {
+            "botRps": 0,
+            "blockedBotsRps": 0,
+            "passingBotsRps": 0,
+            "legitDynamicRps": 180,
+            "handAppPassingRps": 180,
+            "simulatorMeasuredAppPeakRps": 180,
+            "appPassingMatchesSimulator": true,
+            "formulaVi": "appPassingRps = legitDynamic (180 × (1 − 0) = 180) + passingBots (botRps 0 × (1 − 0) = 0) = 180 RPS"
+          },
+          "webStyleRawWaveFormula": {
+            "aiRps": 153,
+            "effectiveLlmRps": 73.44,
+            "tokenDemandPerSec": 61689.6,
+            "expression": "180 × 0.85 × (1 − 0.52) × 1200 × 0.7 = 61689.6 token/s (khớp công thức rag.mjs hiện tại)"
+          },
+          "engineFlowAwareFormula": {
+            "aiRps": 153,
+            "effectiveLlmRps": 73.44,
+            "tokenDemandPerSec": 61689.6,
+            "tokenCapacityPerSec": 250000,
+            "utilization": 0.247,
+            "expression": "180 × 0.85 × (1 − 0.52) × 1200 × 0.7 = 61689.6 token/s; công suất token = 250000 token/s"
+          },
+          "crossCheckAlignedModelVsSimulatorLlmRps": {
+            "alignedLlmDemandRps": 73.44,
+            "simulatorMeasuredLlmPeakRps": 73.44,
+            "absDiffRps": 0,
+            "withinRound3Tolerance": true
+          }
+        },
+        "simulationSeedOrWaveId": {
+          "value": "wave-rag-normal",
+          "field": "publicWaves[].id (waveId trong preview)",
+          "seedModelNoteVi": "Engine simulator.ts không có PRNG seed riêng (không gọi Math.random hay Date.now): kết quả tất định hoàn toàn từ tham số wave + topology + config, phát lại cùng wave ID cho cùng chuỗi số byte-identical."
+        },
+        "simulatorMeasured": {
+          "submitVerdict": "AC",
+          "submitReasonCode": "SLO_AND_BUDGET_MET",
+          "submitStars": 3,
+          "monthlyCostUsd": 529.072,
+          "infrastructureCostUsd": 250,
+          "inferenceCostUsd": 279.072,
+          "p95LatencyMsPublic": 128.726,
+          "publicWavePreview": {
+            "waveId": "wave-rag-normal",
+            "visibility": "public",
+            "passed": true,
+            "title": "Business Hours Support",
+            "reasonCode": "SLO_MET",
+            "p95LatencyMs": 128.726,
+            "p99LatencyMs": 176.402,
+            "errorRate": 0,
+            "availability": 1,
+            "throughputRps": 180,
+            "monthlyCostUsd": 417.443
+          },
+          "llmRouterNodeLoad": {
+            "nodeId": "llm",
+            "type": "llm_router",
+            "tier": "t1_starter",
+            "peakRps": 73.44,
+            "capacityRps": 220,
+            "peakUtilization": 0.334,
+            "droppedRpsTotal": 0,
+            "overloaded": false
+          }
+        },
+        "inferenceCostHandCheck": {
+          "handInferenceCostFlowAwareUsd": 167.443,
+          "engineInferenceCostUsd": 279.072,
+          "absDiffUsd": 111.629
+        },
+        "webEstimateRagReadinessMetrics": {
+          "peakPublicRps": 180,
+          "aiRps": 153,
+          "semanticHit": 0.52,
+          "effectiveLlmRps": 73.44,
+          "requiredTokensPerReq": 1200,
+          "tieredFactor": 0.7,
+          "tokenDemandPerSec": 61689.6,
+          "tokenCapacityPerSec": 250000,
+          "rpsCapacity": 220,
+          "tokenBoundCapRps": 297.6190476190476,
+          "utilization": 0.2467584
+        },
+        "webVsSimulatorParity": {
+          "match": true,
+          "webVsEngineTokenDemandPerSec": {
+            "web": 61689.6,
+            "engine": 61689.6,
+            "absDiff": 0
+          },
+          "webVsEngineTokenCapacityPerSec": {
+            "web": 250000,
+            "engine": 250000,
+            "absDiff": 0
+          },
+          "toleranceTokensPerSec": 1,
+          "engineTokenDemandSource": "công thức engine (computeEngineAlignedRagTokenLoad trên appPassingRps từ WAF bot-block + catalog tokenCap) — đã kiểm chéo với llm_router nodeLoad.peakRps đo thật trong tolerance làm tròn 0.001 RPS",
+          "mismatchCodes": [],
+          "knownDivergenceConditions": [
+            {
+              "code": "APP_PASSING_RPS_VS_RAW_WAVE_RPS",
+              "noteVi": "Web rag.mjs lấy aiRps = max(wave.rps × wave.aiRatio) từ tổng RPS wave, trong khi engine simulator.ts lấy appPassingRps (sau CDN static, WAF bot, gateway rate limit, app drop) × aiRatio."
+            },
+            {
+              "code": "LLM_LIVE_FACTOR_ON_FAULTS",
+              "noteVi": "Engine nhân tokenCapacityPerSec với llmLiveFactor (azFactor × disruptionFactor khi az_outage/node_unhealthy/deploy_rollout); web tokenCapacityPerSec chỉ nhân tier tokenCap × replicas."
+            },
+            {
+              "code": "RETRY_CARRY_FACTOR",
+              "noteVi": "Engine nhân llmDemand với retryCarryFactor (immediate 2.4× / backoff 1.08× sau lỗi); web không nhân retryCarryFactor."
+            },
+            {
+              "code": "CROSS_WAVE_MAX_PAIRING",
+              "noteVi": "Web lấy max aiRps ở một wave và max avgTokensPerReq ở có thể wave khác; engine tính từng wave/tick với avgTokensPerReq của chính wave đó."
+            }
+          ],
+          "extraNotes": [],
+          "scopeNotice": "Simulator chỉ đo tải/chi phí/độ trễ giả lập, KHÔNG đo chất lượng câu trả lờI hay grounding. Không dùng giá mô phỏng làm báo giá thật và không dùng để đánh giá Trợ giảng AI (Phases 82–94).",
+          "isRealQuote": false,
+          "scopeMeta": {
+            "scope": "simulator_only",
+            "isRealQuote": false,
+            "measuresAnswerQuality": false,
+            "measuresGrounding": false,
+            "excludedFromTutorEvaluationPhases": "82-94",
+            "providerRealCallCount": 0
+          },
+          "handWebStyleTokenDemandPerSec": 61689.6,
+          "diffWebVsHandWebStyle": 0,
+          "webVsEngineRelativeOverestimatePercent": 0,
+          "rootCauseCode": null,
+          "rootCauseVi": "Trên wave không có botRatio/staticRatio và app không quá tải, appPassingRps = wave.rps nên công thức web và engine trùng nhau (sai lệch 0 trong dung sai)."
+        },
+        "inferenceLimits": {
+          "isRealQuote": false,
+          "measuresAnswerQuality": false,
+          "measuresGrounding": false,
+          "measuresProviderRealBilling": false,
+          "notReusableForTutorAiEvaluationPhases": "82-94",
+          "textVi": "Chỉ suy luận về tải token, thông lượng giả lập, độ trễ mô phỏng và chi phí ước tính theo mô hình game; không suy ra chất lượng câu trả lờI, grounding/trích nguồn hay hóa đơn nhà cung cấp thật; không tái sử dụng làm đánh giá Trợ giảng AI (Phases 82–94).",
+          "scopeNotice": "Simulator chỉ đo tải/chi phí/độ trễ giả lập, KHÔNG đo chất lượng câu trả lờI hay grounding. Không dùng giá mô phỏng làm báo giá thật và không dùng để đánh giá Trợ giảng AI (Phases 82–94)."
+        },
+        "providerRealCallCount": 0
+      },
+      {
+        "levelId": "98",
+        "slug": "19-enterprise-vector-rag-scale",
+        "problemPath": "content/problems/system-design/19-enterprise-vector-rag-scale/problem.json",
+        "handCalculation": {
+          "waveId": "wave-rag-scale-base",
+          "rps": 1000,
+          "aiRatio": 0.25,
+          "botRatio": 0.1,
+          "wafBotBlockRatio": 0.95,
+          "staticRatio": 0,
+          "avgTokensPerReq": 750,
+          "semanticCacheHitRatio": 0.52,
+          "tieredFactor": 0.7,
+          "edgeFlowSteps": {
+            "botRps": 100,
+            "blockedBotsRps": 95,
+            "passingBotsRps": 5,
+            "legitDynamicRps": 900,
+            "handAppPassingRps": 905,
+            "simulatorMeasuredAppPeakRps": 905,
+            "appPassingMatchesSimulator": true,
+            "formulaVi": "appPassingRps = legitDynamic (1000 × (1 − 0.1) = 900) + passingBots (botRps 100 × (1 − 0.95) = 5) = 905 RPS"
+          },
+          "webStyleRawWaveFormula": {
+            "aiRps": 250,
+            "effectiveLlmRps": 120,
+            "tokenDemandPerSec": 63000,
+            "expression": "1000 × 0.25 × (1 − 0.52) × 750 × 0.7 = 63000 token/s (khớp công thức rag.mjs hiện tại)"
+          },
+          "engineFlowAwareFormula": {
+            "aiRps": 226.25,
+            "effectiveLlmRps": 108.6,
+            "tokenDemandPerSec": 57015,
+            "tokenCapacityPerSec": 1000000,
+            "utilization": 0.057,
+            "expression": "905 × 0.25 × (1 − 0.52) × 750 × 0.7 = 57015 token/s; công suất token = 1000000 token/s"
+          },
+          "crossCheckAlignedModelVsSimulatorLlmRps": {
+            "alignedLlmDemandRps": 108.6,
+            "simulatorMeasuredLlmPeakRps": 108.6,
+            "absDiffRps": 0,
+            "withinRound3Tolerance": true
+          }
+        },
+        "simulationSeedOrWaveId": {
+          "value": "wave-rag-scale-base",
+          "field": "publicWaves[].id (waveId trong preview)",
+          "seedModelNoteVi": "Engine simulator.ts không có PRNG seed riêng (không gọi Math.random hay Date.now): kết quả tất định hoàn toàn từ tham số wave + topology + config, phát lại cùng wave ID cho cùng chuỗi số byte-identical."
+        },
+        "simulatorMeasured": {
+          "submitVerdict": "AC",
+          "submitReasonCode": "SLO_AND_BUDGET_MET",
+          "submitStars": 3,
+          "monthlyCostUsd": 1133.665,
+          "infrastructureCostUsd": 553,
+          "inferenceCostUsd": 580.665,
+          "p95LatencyMsPublic": 63.595,
+          "publicWavePreview": {
+            "waveId": "wave-rag-scale-base",
+            "visibility": "public",
+            "passed": true,
+            "title": "Enterprise Knowledge Load",
+            "reasonCode": "SLO_MET",
+            "p95LatencyMs": 63.595,
+            "p99LatencyMs": 87.149,
+            "errorRate": 0,
+            "availability": 1,
+            "throughputRps": 900,
+            "monthlyCostUsd": 707.755
+          },
+          "llmRouterNodeLoad": {
+            "nodeId": "llm",
+            "type": "llm_router",
+            "tier": "t1_starter",
+            "peakRps": 108.6,
+            "capacityRps": 880,
+            "peakUtilization": 0.123,
+            "droppedRpsTotal": 0,
+            "overloaded": false
+          }
+        },
+        "inferenceCostHandCheck": {
+          "handInferenceCostFlowAwareUsd": 154.755,
+          "engineInferenceCostUsd": 580.665,
+          "absDiffUsd": 425.91
+        },
+        "webEstimateRagReadinessMetrics": {
+          "peakPublicRps": 1000,
+          "aiRps": 250,
+          "semanticHit": 0.52,
+          "effectiveLlmRps": 120,
+          "requiredTokensPerReq": 750,
+          "tieredFactor": 0.7,
+          "tokenDemandPerSec": 62999.99999999999,
+          "tokenCapacityPerSec": 1000000,
+          "rpsCapacity": 880,
+          "tokenBoundCapRps": 1904.7619047619048,
+          "utilization": 0.06299999999999999
+        },
+        "webVsSimulatorParity": {
+          "match": false,
+          "webVsEngineTokenDemandPerSec": {
+            "web": 63000,
+            "engine": 57015,
+            "absDiff": 5985
+          },
+          "webVsEngineTokenCapacityPerSec": {
+            "web": 1000000,
+            "engine": 1000000,
+            "absDiff": 0
+          },
+          "toleranceTokensPerSec": 1,
+          "engineTokenDemandSource": "công thức engine (computeEngineAlignedRagTokenLoad trên appPassingRps từ WAF bot-block + catalog tokenCap) — đã kiểm chéo với llm_router nodeLoad.peakRps đo thật trong tolerance làm tròn 0.001 RPS",
+          "mismatchCodes": [
+            "TOKEN_DEMAND_MISMATCH"
+          ],
+          "knownDivergenceConditions": [
+            {
+              "code": "APP_PASSING_RPS_VS_RAW_WAVE_RPS",
+              "noteVi": "Web rag.mjs lấy aiRps = max(wave.rps × wave.aiRatio) từ tổng RPS wave, trong khi engine simulator.ts lấy appPassingRps (sau CDN static, WAF bot, gateway rate limit, app drop) × aiRatio."
+            },
+            {
+              "code": "LLM_LIVE_FACTOR_ON_FAULTS",
+              "noteVi": "Engine nhân tokenCapacityPerSec với llmLiveFactor (azFactor × disruptionFactor khi az_outage/node_unhealthy/deploy_rollout); web tokenCapacityPerSec chỉ nhân tier tokenCap × replicas."
+            },
+            {
+              "code": "RETRY_CARRY_FACTOR",
+              "noteVi": "Engine nhân llmDemand với retryCarryFactor (immediate 2.4× / backoff 1.08× sau lỗi); web không nhân retryCarryFactor."
+            },
+            {
+              "code": "CROSS_WAVE_MAX_PAIRING",
+              "noteVi": "Web lấy max aiRps ở một wave và max avgTokensPerReq ở có thể wave khác; engine tính từng wave/tick với avgTokensPerReq của chính wave đó."
+            }
+          ],
+          "extraNotes": [
+            "Wave công khai có botRatio = 0.1 và topology reference có guardrail_waf botBlockRatio = 0.95: simulator chặn 95 RPS bot nên appPassingRps = 905 RPS (khác wave.rps = 1000 RPS), còn web rag.mjs dùng thẳng wave.rps × aiRatio = 250 AI RPS."
+          ],
+          "scopeNotice": "Simulator chỉ đo tải/chi phí/độ trễ giả lập, KHÔNG đo chất lượng câu trả lờI hay grounding. Không dùng giá mô phỏng làm báo giá thật và không dùng để đánh giá Trợ giảng AI (Phases 82–94).",
+          "isRealQuote": false,
+          "scopeMeta": {
+            "scope": "simulator_only",
+            "isRealQuote": false,
+            "measuresAnswerQuality": false,
+            "measuresGrounding": false,
+            "excludedFromTutorEvaluationPhases": "82-94",
+            "providerRealCallCount": 0
+          },
+          "handWebStyleTokenDemandPerSec": 63000,
+          "diffWebVsHandWebStyle": 0,
+          "webVsEngineRelativeOverestimatePercent": 10.497,
+          "rootCauseCode": "WEB_AI_RPS_IGNORES_WAF_BOT_BLOCK_AND_EDGE_FLOW",
+          "rootCauseVi": "rag.mjs hàm waveRps(wave)*waveAiRatio(wave) bỏ qua botRatio (0.1) và WAF botBlockRatio (0.95) trên guardrail_waf reachable, cũng bỏ qua staticRatio/app drop: web tính aiRps = 250 RPS trong khi engine tính trên appPassingRps = 905 RPS → aiRps engine = 226.25 RPS. Không sửa hằng số rag.mjs để ép khớp; hàm computeEngineAlignedRagTokenLoad trong rag-lab.mjs cung cấp mô hình đồng bộ theo engine."
+        },
+        "inferenceLimits": {
+          "isRealQuote": false,
+          "measuresAnswerQuality": false,
+          "measuresGrounding": false,
+          "measuresProviderRealBilling": false,
+          "notReusableForTutorAiEvaluationPhases": "82-94",
+          "textVi": "Chỉ suy luận về tải token, thông lượng giả lập, độ trễ mô phỏng và chi phí ước tính theo mô hình game; không suy ra chất lượng câu trả lờI, grounding/trích nguồn hay hóa đơn nhà cung cấp thật; không tái sử dụng làm đánh giá Trợ giảng AI (Phases 82–94).",
+          "scopeNotice": "Simulator chỉ đo tải/chi phí/độ trễ giả lập, KHÔNG đo chất lượng câu trả lờI hay grounding. Không dùng giá mô phỏng làm báo giá thật và không dùng để đánh giá Trợ giảng AI (Phases 82–94)."
+        },
+        "providerRealCallCount": 0
+      },
+      {
+        "levelId": "99",
+        "slug": "20-codereview-agent-fleet",
+        "problemPath": "content/problems/system-design/20-codereview-agent-fleet/problem.json",
+        "handCalculation": {
+          "waveId": "wave-review-base",
+          "rps": 1500,
+          "aiRatio": 0.16,
+          "botRatio": 0.12,
+          "wafBotBlockRatio": 0.95,
+          "staticRatio": 0,
+          "avgTokensPerReq": 900,
+          "semanticCacheHitRatio": 0.52,
+          "tieredFactor": 0.7,
+          "edgeFlowSteps": {
+            "botRps": 180,
+            "blockedBotsRps": 171,
+            "passingBotsRps": 9,
+            "legitDynamicRps": 1320,
+            "handAppPassingRps": 1329,
+            "simulatorMeasuredAppPeakRps": 1329,
+            "appPassingMatchesSimulator": true,
+            "formulaVi": "appPassingRps = legitDynamic (1500 × (1 − 0.12) = 1320) + passingBots (botRps 180 × (1 − 0.95) = 9) = 1329 RPS"
+          },
+          "webStyleRawWaveFormula": {
+            "aiRps": 240,
+            "effectiveLlmRps": 115.2,
+            "tokenDemandPerSec": 72576,
+            "expression": "1500 × 0.16 × (1 − 0.52) × 900 × 0.7 = 72576 token/s (khớp công thức rag.mjs hiện tại)"
+          },
+          "engineFlowAwareFormula": {
+            "aiRps": 212.64,
+            "effectiveLlmRps": 102.067,
+            "tokenDemandPerSec": 64302.336,
+            "tokenCapacityPerSec": 1250000,
+            "utilization": 0.051,
+            "expression": "1329 × 0.16 × (1 − 0.52) × 900 × 0.7 = 64302.336 token/s; công suất token = 1250000 token/s"
+          },
+          "crossCheckAlignedModelVsSimulatorLlmRps": {
+            "alignedLlmDemandRps": 102.067,
+            "simulatorMeasuredLlmPeakRps": 102.067,
+            "absDiffRps": 0,
+            "withinRound3Tolerance": true
+          }
+        },
+        "simulationSeedOrWaveId": {
+          "value": "wave-review-base",
+          "field": "publicWaves[].id (waveId trong preview)",
+          "seedModelNoteVi": "Engine simulator.ts không có PRNG seed riêng (không gọi Math.random hay Date.now): kết quả tất định hoàn toàn từ tham số wave + topology + config, phát lại cùng wave ID cho cùng chuỗi số byte-identical."
+        },
+        "simulatorMeasured": {
+          "submitVerdict": "AC",
+          "submitReasonCode": "SLO_AND_BUDGET_MET",
+          "submitStars": 3,
+          "monthlyCostUsd": 1857.708,
+          "infrastructureCostUsd": 1020,
+          "inferenceCostUsd": 837.708,
+          "p95LatencyMsPublic": 62.866,
+          "publicWavePreview": {
+            "waveId": "wave-review-base",
+            "visibility": "public",
+            "passed": true,
+            "title": "PR Review Steady",
+            "reasonCode": "SLO_MET",
+            "p95LatencyMs": 62.866,
+            "p99LatencyMs": 86.15,
+            "errorRate": 0,
+            "availability": 1,
+            "throughputRps": 1320,
+            "monthlyCostUsd": 1194.535
+          },
+          "llmRouterNodeLoad": {
+            "nodeId": "llm",
+            "type": "llm_router",
+            "tier": "t1_starter",
+            "peakRps": 102.067,
+            "capacityRps": 1100,
+            "peakUtilization": 0.093,
+            "droppedRpsTotal": 0,
+            "overloaded": false
+          }
+        },
+        "inferenceCostHandCheck": {
+          "handInferenceCostFlowAwareUsd": 174.535,
+          "engineInferenceCostUsd": 837.708,
+          "absDiffUsd": 663.173
+        },
+        "webEstimateRagReadinessMetrics": {
+          "peakPublicRps": 1500,
+          "aiRps": 240,
+          "semanticHit": 0.52,
+          "effectiveLlmRps": 115.19999999999999,
+          "requiredTokensPerReq": 900,
+          "tieredFactor": 0.7,
+          "tokenDemandPerSec": 72575.99999999999,
+          "tokenCapacityPerSec": 1250000,
+          "rpsCapacity": 1100,
+          "tokenBoundCapRps": 1984.126984126984,
+          "utilization": 0.05806079999999999
+        },
+        "webVsSimulatorParity": {
+          "match": false,
+          "webVsEngineTokenDemandPerSec": {
+            "web": 72576,
+            "engine": 64302.336,
+            "absDiff": 8273.664
+          },
+          "webVsEngineTokenCapacityPerSec": {
+            "web": 1250000,
+            "engine": 1250000,
+            "absDiff": 0
+          },
+          "toleranceTokensPerSec": 1,
+          "engineTokenDemandSource": "công thức engine (computeEngineAlignedRagTokenLoad trên appPassingRps từ WAF bot-block + catalog tokenCap) — đã kiểm chéo với llm_router nodeLoad.peakRps đo thật trong tolerance làm tròn 0.001 RPS",
+          "mismatchCodes": [
+            "TOKEN_DEMAND_MISMATCH"
+          ],
+          "knownDivergenceConditions": [
+            {
+              "code": "APP_PASSING_RPS_VS_RAW_WAVE_RPS",
+              "noteVi": "Web rag.mjs lấy aiRps = max(wave.rps × wave.aiRatio) từ tổng RPS wave, trong khi engine simulator.ts lấy appPassingRps (sau CDN static, WAF bot, gateway rate limit, app drop) × aiRatio."
+            },
+            {
+              "code": "LLM_LIVE_FACTOR_ON_FAULTS",
+              "noteVi": "Engine nhân tokenCapacityPerSec với llmLiveFactor (azFactor × disruptionFactor khi az_outage/node_unhealthy/deploy_rollout); web tokenCapacityPerSec chỉ nhân tier tokenCap × replicas."
+            },
+            {
+              "code": "RETRY_CARRY_FACTOR",
+              "noteVi": "Engine nhân llmDemand với retryCarryFactor (immediate 2.4× / backoff 1.08× sau lỗi); web không nhân retryCarryFactor."
+            },
+            {
+              "code": "CROSS_WAVE_MAX_PAIRING",
+              "noteVi": "Web lấy max aiRps ở một wave và max avgTokensPerReq ở có thể wave khác; engine tính từng wave/tick với avgTokensPerReq của chính wave đó."
+            }
+          ],
+          "extraNotes": [
+            "Wave công khai có botRatio = 0.12 và topology reference có guardrail_waf botBlockRatio = 0.95: simulator chặn 171 RPS bot nên appPassingRps = 1329 RPS (khác wave.rps = 1500 RPS), còn web rag.mjs dùng thẳng wave.rps × aiRatio = 240 AI RPS."
+          ],
+          "scopeNotice": "Simulator chỉ đo tải/chi phí/độ trễ giả lập, KHÔNG đo chất lượng câu trả lờI hay grounding. Không dùng giá mô phỏng làm báo giá thật và không dùng để đánh giá Trợ giảng AI (Phases 82–94).",
+          "isRealQuote": false,
+          "scopeMeta": {
+            "scope": "simulator_only",
+            "isRealQuote": false,
+            "measuresAnswerQuality": false,
+            "measuresGrounding": false,
+            "excludedFromTutorEvaluationPhases": "82-94",
+            "providerRealCallCount": 0
+          },
+          "handWebStyleTokenDemandPerSec": 72576,
+          "diffWebVsHandWebStyle": 0,
+          "webVsEngineRelativeOverestimatePercent": 12.867,
+          "rootCauseCode": "WEB_AI_RPS_IGNORES_WAF_BOT_BLOCK_AND_EDGE_FLOW",
+          "rootCauseVi": "rag.mjs hàm waveRps(wave)*waveAiRatio(wave) bỏ qua botRatio (0.12) và WAF botBlockRatio (0.95) trên guardrail_waf reachable, cũng bỏ qua staticRatio/app drop: web tính aiRps = 240 RPS trong khi engine tính trên appPassingRps = 1329 RPS → aiRps engine = 212.64 RPS. Không sửa hằng số rag.mjs để ép khớp; hàm computeEngineAlignedRagTokenLoad trong rag-lab.mjs cung cấp mô hình đồng bộ theo engine."
+        },
+        "inferenceLimits": {
+          "isRealQuote": false,
+          "measuresAnswerQuality": false,
+          "measuresGrounding": false,
+          "measuresProviderRealBilling": false,
+          "notReusableForTutorAiEvaluationPhases": "82-94",
+          "textVi": "Chỉ suy luận về tải token, thông lượng giả lập, độ trễ mô phỏng và chi phí ước tính theo mô hình game; không suy ra chất lượng câu trả lờI, grounding/trích nguồn hay hóa đơn nhà cung cấp thật; không tái sử dụng làm đánh giá Trợ giảng AI (Phases 82–94).",
+          "scopeNotice": "Simulator chỉ đo tải/chi phí/độ trễ giả lập, KHÔNG đo chất lượng câu trả lờI hay grounding. Không dùng giá mô phỏng làm báo giá thật và không dùng để đánh giá Trợ giảng AI (Phases 82–94)."
+        },
+        "providerRealCallCount": 0
+      }
+    ],
+    "webVsSimulatorParity": {
+      "referenceMatchesSummary": [
+        {
+          "levelId": "50",
+          "slug": "10-rag-support-copilot",
+          "match": true,
+          "rootCauseCode": null,
+          "webTokenDemandPerSec": 61689.6,
+          "engineTokenDemandPerSec": 61689.6,
+          "absDiff": 0,
+          "alignedModelCrossCheckOk": true
+        },
+        {
+          "levelId": "98",
+          "slug": "19-enterprise-vector-rag-scale",
+          "match": false,
+          "rootCauseCode": "WEB_AI_RPS_IGNORES_WAF_BOT_BLOCK_AND_EDGE_FLOW",
+          "webTokenDemandPerSec": 63000,
+          "engineTokenDemandPerSec": 57015,
+          "absDiff": 5985,
+          "alignedModelCrossCheckOk": true
+        },
+        {
+          "levelId": "99",
+          "slug": "20-codereview-agent-fleet",
+          "match": false,
+          "rootCauseCode": "WEB_AI_RPS_IGNORES_WAF_BOT_BLOCK_AND_EDGE_FLOW",
+          "webTokenDemandPerSec": 72576,
+          "engineTokenDemandPerSec": 64302.336,
+          "absDiff": 8273.664,
+          "alignedModelCrossCheckOk": true
+        }
+      ],
+      "divergenceCasesMatchFalse": [
+        {
+          "case": "node_unhealthy llm_router liveFactor capacity divergence",
+          "levelSlug": "10-rag-support-copilot",
+          "simulatorVerdict": "WA",
+          "simulatorReasonCode": "TOKEN_CAPACITY_SATURATED",
+          "simulatorCrashMetric": 342720,
+          "simulatorCrashThreshold": 250000,
+          "webTokenThroughputCheckWouldPass": true,
+          "parity": {
+            "match": false,
+            "webVsEngineTokenDemandPerSec": {
+              "web": 342720,
+              "engine": 342720,
+              "absDiff": 0
+            },
+            "webVsEngineTokenCapacityPerSec": {
+              "web": 500000,
+              "engine": 250000,
+              "absDiff": 250000
+            },
+            "toleranceTokensPerSec": 1,
+            "engineTokenDemandSource": "crash TOKEN_CAPACITY_SATURATED từ public wave tự tạo (hiddenWaves = []): metric = tokenDemand tại tick sự cố đầu (retryCarryFactor=1 ở tick 0), threshold = llmTokenCap sau llmLiveFactor của simulator",
+            "mismatchCodes": [
+              "TOKEN_CAPACITY_MISMATCH"
+            ],
+            "knownDivergenceConditions": [
+              {
+                "code": "APP_PASSING_RPS_VS_RAW_WAVE_RPS",
+                "noteVi": "Web rag.mjs lấy aiRps = max(wave.rps × wave.aiRatio) từ tổng RPS wave, trong khi engine simulator.ts lấy appPassingRps (sau CDN static, WAF bot, gateway rate limit, app drop) × aiRatio."
+              },
+              {
+                "code": "LLM_LIVE_FACTOR_ON_FAULTS",
+                "noteVi": "Engine nhân tokenCapacityPerSec với llmLiveFactor (azFactor × disruptionFactor khi az_outage/node_unhealthy/deploy_rollout); web tokenCapacityPerSec chỉ nhân tier tokenCap × replicas."
+              },
+              {
+                "code": "RETRY_CARRY_FACTOR",
+                "noteVi": "Engine nhân llmDemand với retryCarryFactor (immediate 2.4× / backoff 1.08× sau lỗi); web không nhân retryCarryFactor."
+              },
+              {
+                "code": "CROSS_WAVE_MAX_PAIRING",
+                "noteVi": "Web lấy max aiRps ở một wave và max avgTokensPerReq ở có thể wave khác; engine tính từng wave/tick với avgTokensPerReq của chính wave đó."
+              }
+            ],
+            "extraNotes": [
+              "Ngưỡng cảnh báo lệch: web check tokenOk nghĩ là đủ công suất nhưng engine bão hòa token và phát TOKEN_CAPACITY_SATURATED."
+            ],
+            "scopeNotice": "Simulator chỉ đo tải/chi phí/độ trễ giả lập, KHÔNG đo chất lượng câu trả lờI hay grounding. Không dùng giá mô phỏng làm báo giá thật và không dùng để đánh giá Trợ giảng AI (Phases 82–94).",
+            "isRealQuote": false,
+            "scopeMeta": {
+              "scope": "simulator_only",
+              "isRealQuote": false,
+              "measuresAnswerQuality": false,
+              "measuresGrounding": false,
+              "excludedFromTutorEvaluationPhases": "82-94",
+              "providerRealCallCount": 0
+            }
+          }
+        },
+        {
+          "case": "appPassingRps bottleneck vs raw wave.rps divergence",
+          "levelSlug": "10-rag-support-copilot",
+          "simulatorVerdict": "WA",
+          "simulatorReasonCode": "TOKEN_BUDGET_BLOWOUT",
+          "measuredLlmPeakRps": 265.2,
+          "parity": {
+            "match": false,
+            "webVsEngineTokenDemandPerSec": {
+              "web": 411264,
+              "engine": 222768,
+              "absDiff": 188496
+            },
+            "webVsEngineTokenCapacityPerSec": {
+              "web": 250000,
+              "engine": 250000,
+              "absDiff": 0
+            },
+            "toleranceTokensPerSec": 1,
+            "engineTokenDemandSource": "llm_router nodeLoad.peakRps đo thật × effectiveTokensPerReq (1200×0.7 = 840)",
+            "mismatchCodes": [
+              "TOKEN_DEMAND_MISMATCH"
+            ],
+            "knownDivergenceConditions": [
+              {
+                "code": "APP_PASSING_RPS_VS_RAW_WAVE_RPS",
+                "noteVi": "Web rag.mjs lấy aiRps = max(wave.rps × wave.aiRatio) từ tổng RPS wave, trong khi engine simulator.ts lấy appPassingRps (sau CDN static, WAF bot, gateway rate limit, app drop) × aiRatio."
+              },
+              {
+                "code": "LLM_LIVE_FACTOR_ON_FAULTS",
+                "noteVi": "Engine nhân tokenCapacityPerSec với llmLiveFactor (azFactor × disruptionFactor khi az_outage/node_unhealthy/deploy_rollout); web tokenCapacityPerSec chỉ nhân tier tokenCap × replicas."
+              },
+              {
+                "code": "RETRY_CARRY_FACTOR",
+                "noteVi": "Engine nhân llmDemand với retryCarryFactor (immediate 2.4× / backoff 1.08× sau lỗi); web không nhân retryCarryFactor."
+              },
+              {
+                "code": "CROSS_WAVE_MAX_PAIRING",
+                "noteVi": "Web lấy max aiRps ở một wave và max avgTokensPerReq ở có thể wave khác; engine tính từng wave/tick với avgTokensPerReq của chính wave đó."
+              }
+            ],
+            "extraNotes": [
+              "appPassingRps bị giới hạn bởi công suất app_server (650 RPS), còn web rag.mjs tính aiRps từ wave.rps = 1200 nên dự đoán vượt cao hơn nhu cầu token thực tới LLM router."
+            ],
+            "scopeNotice": "Simulator chỉ đo tải/chi phí/độ trễ giả lập, KHÔNG đo chất lượng câu trả lờI hay grounding. Không dùng giá mô phỏng làm báo giá thật và không dùng để đánh giá Trợ giảng AI (Phases 82–94).",
+            "isRealQuote": false,
+            "scopeMeta": {
+              "scope": "simulator_only",
+              "isRealQuote": false,
+              "measuresAnswerQuality": false,
+              "measuresGrounding": false,
+              "excludedFromTutorEvaluationPhases": "82-94",
+              "providerRealCallCount": 0
+            }
+          }
+        }
+      ]
+    },
+    "tokenSaturationRelievedByTieredRouting": {
+      "levelSlug": "10-rag-support-copilot",
+      "waveParams": {
+        "rps": 350,
+        "avgTokensPerReq": 2000,
+        "aiRatio": 0.85
+      },
+      "hiddenWavesInSpec": 0,
+      "changedFieldCount": 1,
+      "changedPaths": [
+        "nodes[5].config.tieredRouting"
+      ],
+      "nonTiered": {
+        "verdict": "WA",
+        "reasonCode": "TOKEN_CAPACITY_SATURATED",
+        "monthlyCostUsd": 1963.6,
+        "errorRate": 0.083,
+        "p95LatencyMs": 15007.99,
+        "crashMetric": 285600,
+        "crashThreshold": 250000,
+        "alignedModel": {
+          "aiRps": 297.5,
+          "ragRps": 142.8,
+          "llmDemandRps": 142.8,
+          "semanticHit": 0.52,
+          "requiredAvgTokens": 2000,
+          "tieredFactor": 1,
+          "effectiveTokensPerReq": 2000,
+          "tokenDemandPerSec": 285600,
+          "tokenCapacityPerSec": 250000,
+          "tokenRequestCapRps": 125,
+          "llmRpsCapacityPerSec": 220,
+          "tokenBound": true,
+          "tokenSaturated": true,
+          "contextBudgetTruncated": false,
+          "inferenceCostUsd": 1713.6,
+          "retrievalDemandRps": 142.8,
+          "engineReasonCodeForSaturation": "TOKEN_CAPACITY_SATURATED",
+          "units": {
+            "tokenDemandPerSec": "tokens/s",
+            "tokenCapacityPerSec": "tokens/s",
+            "llmDemandRps": "requests/s",
+            "inferenceCostUsd": "USD/month (giả lập)"
+          },
+          "formulaNotes": [
+            "tokenDemand = ragRps × retryCarryFactor × avgTokensPerReq × tieredFactor",
+            "tokenRequestCapRps = tokenCapacityPerSec / effectiveTokensPerReq; chỉ bật tokenBound khi tokenRequestCapRps < llmRpsCap",
+            "inferenceCost dùng requiredAvgTokens gốc (không nhân 0.70) và ragRps (không nhân retryCarryFactor)",
+            "maxTokensPerReq chỉ là trần ngữ cảnh (CONTEXT_BUDGET_TRUNCATED), không giảm đơn giá hay demand"
+          ],
+          "scopeNotice": "Simulator chỉ đo tải/chi phí/độ trễ giả lập, KHÔNG đo chất lượng câu trả lờI hay grounding. Không dùng giá mô phỏng làm báo giá thật và không dùng để đánh giá Trợ giảng AI (Phases 82–94).",
+          "isRealQuote": false,
+          "scopeMeta": {
+            "scope": "simulator_only",
+            "isRealQuote": false,
+            "measuresAnswerQuality": false,
+            "measuresGrounding": false,
+            "excludedFromTutorEvaluationPhases": "82-94",
+            "providerRealCallCount": 0
+          }
+        }
+      },
+      "tiered": {
+        "verdict": "WA",
+        "reasonCode": "TOKEN_BUDGET_BLOWOUT",
+        "waveReasonCode": "SLO_MET",
+        "monthlyCostUsd": 792.64,
+        "errorRate": 0,
+        "p95LatencyMs": 167.549,
+        "alignedModel": {
+          "aiRps": 297.5,
+          "ragRps": 142.8,
+          "llmDemandRps": 142.8,
+          "semanticHit": 0.52,
+          "requiredAvgTokens": 2000,
+          "tieredFactor": 0.7,
+          "effectiveTokensPerReq": 1400,
+          "tokenDemandPerSec": 199920,
+          "tokenCapacityPerSec": 250000,
+          "tokenRequestCapRps": 178.571,
+          "llmRpsCapacityPerSec": 220,
+          "tokenBound": true,
+          "tokenSaturated": false,
+          "contextBudgetTruncated": false,
+          "inferenceCostUsd": 542.64,
+          "retrievalDemandRps": 142.8,
+          "engineReasonCodeForSaturation": "TOKEN_CAPACITY_SATURATED",
+          "units": {
+            "tokenDemandPerSec": "tokens/s",
+            "tokenCapacityPerSec": "tokens/s",
+            "llmDemandRps": "requests/s",
+            "inferenceCostUsd": "USD/month (giả lập)"
+          },
+          "formulaNotes": [
+            "tokenDemand = ragRps × retryCarryFactor × avgTokensPerReq × tieredFactor",
+            "tokenRequestCapRps = tokenCapacityPerSec / effectiveTokensPerReq; chỉ bật tokenBound khi tokenRequestCapRps < llmRpsCap",
+            "inferenceCost dùng requiredAvgTokens gốc (không nhân 0.70) và ragRps (không nhân retryCarryFactor)",
+            "maxTokensPerReq chỉ là trần ngữ cảnh (CONTEXT_BUDGET_TRUNCATED), không giảm đơn giá hay demand"
+          ],
+          "scopeNotice": "Simulator chỉ đo tải/chi phí/độ trễ giả lập, KHÔNG đo chất lượng câu trả lờI hay grounding. Không dùng giá mô phỏng làm báo giá thật và không dùng để đánh giá Trợ giảng AI (Phases 82–94).",
+          "isRealQuote": false,
+          "scopeMeta": {
+            "scope": "simulator_only",
+            "isRealQuote": false,
+            "measuresAnswerQuality": false,
+            "measuresGrounding": false,
+            "excludedFromTutorEvaluationPhases": "82-94",
+            "providerRealCallCount": 0
+          }
+        }
+      },
+      "noteVi": "Đổi đúng 1 trường llm_router.config.tieredRouting false→true: loại bỏ hoàn toàn TOKEN_CAPACITY_SATURATED, errorRate 0.083 → 0, p95 15008 ms → 167.5 ms; lý do kết quả chuyển sang TOKEN_BUDGET_BLOWOUT ở mức tổng là vì chi phí token vẫn vượt hardBudgetUsd của bài (ngưỡng budget kiểm ở tầng tổng sau fatal loop), trong khi waveReasonCode public đã là SLO_MET."
+    },
+    "stepwiseRagChangesLevel50": [
+      {
+        "step": "step0_baseline_cache_and_tiered_on",
+        "config": {
+          "semanticCache": true,
+          "tieredRouting": true,
+          "waveRps": 350,
+          "avgTokensPerReq": 2000
+        },
+        "webReadiness": {
+          "tokenDemandPerSec": 199920,
+          "tokenCapacityPerSec": 250000,
+          "utilization": 0.8,
+          "semanticHit": 0.52,
+          "effectiveLlmRps": 142.8
+        },
+        "ragTokenLoad": {
+          "modelCallsPerSecond": 142.8,
+          "tokensPerSecond": 199920,
+          "retrievalCallsPerSecond": 297.5
+        },
+        "simulator": {
+          "verdict": "WA",
+          "reasonCode": "TOKEN_BUDGET_BLOWOUT",
+          "monthlyCostUsd": 792.64,
+          "inferenceCostUsd": 542.64,
+          "p95LatencyMs": 167.549,
+          "errorRate": 0
+        },
+        "recommendedActionKeys": [
+          "reduce_monthly_cost"
+        ],
+        "scopeNotice": "Simulator chỉ đo tải/chi phí/độ trễ giả lập, KHÔNG đo chất lượng câu trả lờI hay grounding. Không dùng giá mô phỏng làm báo giá thật và không dùng để đánh giá Trợ giảng AI (Phases 82–94)."
+      },
+      {
+        "step": "step1_increase_token_demand_and_turn_cache_off",
+        "config": {
+          "semanticCache": false,
+          "tieredRouting": false,
+          "waveRps": 350,
+          "avgTokensPerReq": 2000
+        },
+        "webReadiness": {
+          "tokenDemandPerSec": 595000,
+          "tokenCapacityPerSec": 250000,
+          "utilization": 2.38,
+          "semanticHit": 0,
+          "effectiveLlmRps": 297.5
+        },
+        "ragTokenLoad": {
+          "modelCallsPerSecond": 297.5,
+          "tokensPerSecond": 595000,
+          "retrievalCallsPerSecond": 297.5
+        },
+        "simulator": {
+          "verdict": "WA",
+          "reasonCode": "TOKEN_CAPACITY_SATURATED",
+          "monthlyCostUsd": 3775,
+          "inferenceCostUsd": 3570,
+          "p95LatencyMs": 64604.471,
+          "errorRate": 0.561
+        },
+        "recommendedActionKeys": [
+          "enable_semantic_cache",
+          "enable_tiered_routing",
+          "scale_llm_router"
+        ],
+        "scopeNotice": "Simulator chỉ đo tải/chi phí/độ trễ giả lập, KHÔNG đo chất lượng câu trả lờI hay grounding. Không dùng giá mô phỏng làm báo giá thật và không dùng để đánh giá Trợ giảng AI (Phases 82–94)."
+      },
+      {
+        "step": "step2_turn_semantic_cache_on",
+        "config": {
+          "semanticCache": true,
+          "tieredRouting": false,
+          "waveRps": 350,
+          "avgTokensPerReq": 2000
+        },
+        "webReadiness": {
+          "tokenDemandPerSec": 285600,
+          "tokenCapacityPerSec": 250000,
+          "utilization": 1.142,
+          "semanticHit": 0.52,
+          "effectiveLlmRps": 142.8
+        },
+        "ragTokenLoad": {
+          "modelCallsPerSecond": 142.8,
+          "tokensPerSecond": 285600,
+          "retrievalCallsPerSecond": 297.5
+        },
+        "simulator": {
+          "verdict": "WA",
+          "reasonCode": "TOKEN_CAPACITY_SATURATED",
+          "monthlyCostUsd": 1963.6,
+          "inferenceCostUsd": 1713.6,
+          "p95LatencyMs": 15007.99,
+          "errorRate": 0.083
+        },
+        "recommendedActionKeys": [
+          "enable_tiered_routing",
+          "scale_llm_router"
+        ],
+        "scopeNotice": "Simulator chỉ đo tải/chi phí/độ trễ giả lập, KHÔNG đo chất lượng câu trả lờI hay grounding. Không dùng giá mô phỏng làm báo giá thật và không dùng để đánh giá Trợ giảng AI (Phases 82–94)."
+      },
+      {
+        "step": "step3_turn_tiered_routing_on",
+        "config": {
+          "semanticCache": true,
+          "tieredRouting": true,
+          "waveRps": 350,
+          "avgTokensPerReq": 2000
+        },
+        "webReadiness": {
+          "tokenDemandPerSec": 199920,
+          "tokenCapacityPerSec": 250000,
+          "utilization": 0.8,
+          "semanticHit": 0.52,
+          "effectiveLlmRps": 142.8
+        },
+        "ragTokenLoad": {
+          "modelCallsPerSecond": 142.8,
+          "tokensPerSecond": 199920,
+          "retrievalCallsPerSecond": 297.5
+        },
+        "simulator": {
+          "verdict": "WA",
+          "reasonCode": "TOKEN_BUDGET_BLOWOUT",
+          "monthlyCostUsd": 792.64,
+          "inferenceCostUsd": 542.64,
+          "p95LatencyMs": 167.549,
+          "errorRate": 0
+        },
+        "recommendedActionKeys": [
+          "reduce_monthly_cost"
+        ],
+        "scopeNotice": "Simulator chỉ đo tải/chi phí/độ trễ giả lập, KHÔNG đo chất lượng câu trả lờI hay grounding. Không dùng giá mô phỏng làm báo giá thật và không dùng để đánh giá Trợ giảng AI (Phases 82–94)."
+      }
+    ],
+    "bottleneckClassificationExamples": {
+      "generationToken": {
+        "bottleneck": "generation_token",
+        "kind": "generation_token",
+        "engineReasonCode": "TOKEN_CAPACITY_SATURATED",
+        "relatedEngineCode": "TOKEN_CAPACITY_SATURATED",
+        "tokenDemandPerSec": 285600,
+        "tokenCapacityPerSec": 250000,
+        "retrievalDemandRps": 142.8,
+        "retrievalCapacityRps": 1000,
+        "p95LatencyMs": 15007.99,
+        "scopeNotice": "Simulator chỉ đo tải/chi phí/độ trễ giả lập, KHÔNG đo chất lượng câu trả lờI hay grounding. Không dùng giá mô phỏng làm báo giá thật và không dùng để đánh giá Trợ giảng AI (Phases 82–94).",
+        "isRealQuote": false
+      },
+      "retrieval": {
+        "bottleneck": "retrieval",
+        "kind": "retrieval",
+        "engineReasonCode": null,
+        "relatedEngineCode": "VECTOR_DB_OVERLOAD_DOWNSTREAM_DROP_OR_LATENCY",
+        "tokenDemandPerSec": 50000,
+        "tokenCapacityPerSec": 250000,
+        "retrievalDemandRps": 450,
+        "retrievalCapacityRps": 300,
+        "p95LatencyMs": 320,
+        "scopeNotice": "Simulator chỉ đo tải/chi phí/độ trễ giả lập, KHÔNG đo chất lượng câu trả lờI hay grounding. Không dùng giá mô phỏng làm báo giá thật và không dùng để đánh giá Trợ giảng AI (Phases 82–94).",
+        "isRealQuote": false
+      },
+      "none": {
+        "bottleneck": "none",
+        "kind": "none",
+        "engineReasonCode": null,
+        "relatedEngineCode": null,
+        "tokenDemandPerSec": 60000,
+        "tokenCapacityPerSec": 250000,
+        "retrievalDemandRps": 120,
+        "retrievalCapacityRps": 1000,
+        "p95LatencyMs": 120,
+        "scopeNotice": "Simulator chỉ đo tải/chi phí/độ trễ giả lập, KHÔNG đo chất lượng câu trả lờI hay grounding. Không dùng giá mô phỏng làm báo giá thật và không dùng để đánh giá Trợ giảng AI (Phases 82–94).",
+        "isRealQuote": false
+      }
+    },
+    "providerSpyCallsAfterAllComputations": 0
+  },
+  "payloadSha256": "ec84b7e71899c1a699f65289cba13bb719ffd95d51f81d867479f02af2e63359"
+}

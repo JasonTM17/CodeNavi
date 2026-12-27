@@ -1,5 +1,6 @@
 import { CATALOG_BY_TYPE } from './catalog.mjs';
 import { computeTopologyCost } from './topology.mjs';
+import { traverseReachableFromStarts } from './graph-traversal.mjs';
 
 /** Pure pre-run architecture coach, real fault label parser, and star-gap calculator. No DOM or I/O. */
 
@@ -50,27 +51,8 @@ export function extractWaveFaults(wave, locale = 'vi') {
 export function computeReachableIds(topology) {
     const nodes = Array.isArray(topology?.nodes) ? topology.nodes : [];
     const edges = Array.isArray(topology?.edges) ? topology.edges : [];
-    const ids = new Set(nodes.map((n) => String(n.id)));
-    const adj = new Map(nodes.map((n) => [String(n.id), []]));
-    for (const edge of edges) {
-        if (!edge) continue;
-        const from = String(edge.from);
-        const to = String(edge.to);
-        if (ids.has(from) && ids.has(to)) adj.get(from).push(to);
-    }
     const starts = nodes.filter((n) => n.type === 'client_ingress').map((n) => String(n.id));
-    const seen = new Set(starts);
-    const queue = [...starts];
-    while (queue.length > 0) {
-        const cur = queue.shift();
-        for (const next of adj.get(cur) || []) {
-            if (!seen.has(next)) {
-                seen.add(next);
-                queue.push(next);
-            }
-        }
-    }
-    return seen;
+    return traverseReachableFromStarts(nodes, edges, starts);
 }
 
 /**

@@ -14,6 +14,7 @@ import {
 import { SYSDESIGN_CATALOG, CATALOG_BY_TYPE } from '../../domain/sysdesign/catalog.mjs';
 import { EDGE_KINDS, EDGE_KIND_META } from '../../domain/sysdesign/labels.mjs';
 import { analyzeTopologyPreflight, extractWaveFaults } from '../../domain/sysdesign/preflight.mjs';
+import { traverseReachableFromStarts } from '../../domain/sysdesign/graph-traversal.mjs';
 import { estimateRagReadiness, requiredTokensPerReq } from '../../domain/sysdesign/rag.mjs';
 import { createSysDesignResults } from './verdict.mjs';
 import { createSysDesignCanvas } from './canvas.mjs';
@@ -1135,29 +1136,13 @@ export function createSysDesignWorkbench({
     }
 
     function reachableNodeIds() {
-        const ids = new Set(topology.nodes.map((n) => String(n.id)));
-        const starts = topology.nodes
-            .filter((n) => n.type === 'client_ingress')
-            .map((n) => String(n.id));
-        if (starts.length === 0) return ids;
-        const adj = new Map(topology.nodes.map((n) => [String(n.id), []]));
-        for (const edge of topology.edges) {
-            const from = String(edge.from);
-            const to = String(edge.to);
-            if (adj.has(from) && adj.has(to)) adj.get(from).push(to);
-        }
-        const seen = new Set(starts);
-        const queue = [...starts];
-        while (queue.length > 0) {
-            const cur = queue.shift();
-            for (const next of adj.get(cur) || []) {
-                if (!seen.has(next)) {
-                    seen.add(next);
-                    queue.push(next);
-                }
-            }
-        }
-        return seen;
+        const nodes = Array.isArray(topology.nodes) ? topology.nodes : [];
+        const edges = Array.isArray(topology.edges) ? topology.edges : [];
+        const allIds = nodes.map((n) => String(n.id));
+        const ingressIds = nodes.filter((n) => n.type === 'client_ingress').map((n) => String(n.id));
+        // Lenient on partial canvas drafts without ingress: every node is treated as reachable.
+        const starts = ingressIds.length > 0 ? ingressIds : allIds;
+        return traverseReachableFromStarts(nodes, edges, starts);
     }
 
     function findReachableAppServerId() {

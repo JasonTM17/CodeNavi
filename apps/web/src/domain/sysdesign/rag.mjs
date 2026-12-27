@@ -8,6 +8,7 @@
  */
 import { CATALOG_BY_TYPE } from './catalog.mjs';
 import { computeTopologyCost } from './topology.mjs';
+import { traverseReachableFromStarts } from './graph-traversal.mjs';
 
 export const RAG_SEMANTIC_CACHE_HIT_RATIO = 0.52;
 export const RAG_TIERED_TOKEN_FACTOR = 0.70;
@@ -85,27 +86,10 @@ function allowedTypeSet(allowedComponents, catalog) {
 function reachableIds(nodes, edges) {
     const ids = new Set(nodes.map((node) => String(node.id)));
     if (nodes.length === 0) return ids;
-    const adj = new Map(nodes.map((node) => [String(node.id), []]));
-    for (const edge of edges) {
-        const from = String(edge.from);
-        const to = String(edge.to);
-        if (adj.has(from) && adj.has(to)) adj.get(from).push(to);
-    }
-    const starts = nodes.filter((node) => node.type === 'client_ingress').map((node) => String(node.id));
+    const ingressIds = nodes.filter((node) => node.type === 'client_ingress').map((node) => String(node.id));
     // Lenient for partial topologies without an ingress node: treat every node as reachable.
-    if (starts.length === 0) return ids;
-    const seen = new Set(starts);
-    const queue = [...starts];
-    while (queue.length > 0) {
-        const cur = queue.shift();
-        for (const next of adj.get(cur) || []) {
-            if (!seen.has(next)) {
-                seen.add(next);
-                queue.push(next);
-            }
-        }
-    }
-    return seen;
+    const starts = ingressIds.length > 0 ? ingressIds : [...ids];
+    return traverseReachableFromStarts(nodes, edges, starts);
 }
 
 function replicasOf(node) {
