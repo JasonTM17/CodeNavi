@@ -44,6 +44,8 @@ export interface JudgingDeps {
     onClaim?: (event: { capabilityKey: string; createdAt: unknown }) => void;
     /** One judge phase finished: `total` covers the attempt, phases arrive with seconds. */
     onPhase?: (event: { mode: string; runtimeId: string; phase: string; seconds: number }) => void;
+    /** A lease renewal could not be confirmed; the attempt is aborted. Reports once. */
+    onLeaseLost?: (event: { mode: string; runtimeId: string }) => void;
 }
 
 export type { FinalizeOutcome, JudgingRecordStore } from '../repository/judging-record-store.ts';
@@ -80,6 +82,7 @@ export class JudgingContext {
     private readonly onVerdict?: JudgingDeps['onVerdict'];
     private readonly onClaim?: JudgingDeps['onClaim'];
     private readonly onPhase?: JudgingDeps['onPhase'];
+    private readonly onLeaseLost?: JudgingDeps['onLeaseLost'];
 
     private readonly leaseMs: number;
     private reconcileRunning = false;
@@ -95,6 +98,7 @@ export class JudgingContext {
         this.onVerdict = deps.onVerdict;
         this.onClaim = deps.onClaim;
         this.onPhase = deps.onPhase;
+        this.onLeaseLost = deps.onLeaseLost;
         this.repository = new JudgingRepository(store);
         this.leaseMs = Math.max(10000, Math.min(120000, deps.config.leaseMs || 30000));
     }
@@ -383,11 +387,27 @@ export class JudgingContext {
         const controller = new AbortController();
         this.controllers.set(controllerKey(record._id, c.attemptId), controller);
         let cleanupConfirmed = true;
+        // One lost renewal is one lost lease: the label set is (mode, runtime), so a
+        // repeated tick must not inflate the counter for the same attempt.
+        let leaseLostReported = false;
+        const reportLeaseLost = () => {
+            if (leaseLostReported) return;
+            leaseLostReported = true;
+            try {
+                this.onLeaseLost?.({ mode: c.mode, runtimeId: c.runtimeId });
+            } catch {
+                /* telemetry must never escape an attempt */
+            }
+        };
         const heartbeat = setInterval(async () => {
             try {
                 const result = await this.recordStore.renewRecordLease(record, leaseToken, this.leaseMs);
-                if (!result.matchedCount) controller.abort();
+                if (!result.matchedCount) {
+                    reportLeaseLost();
+                    controller.abort();
+                }
             } catch {
+                reportLeaseLost();
                 controller.abort();
             }
         }, Math.min(2000, this.leaseMs / 3));

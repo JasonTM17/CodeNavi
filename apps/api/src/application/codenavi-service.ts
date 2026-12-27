@@ -30,6 +30,8 @@ export interface CoreTelemetry {
     onClaim?: (event: { capabilityKey: string; createdAt: unknown }) => void;
     /** One judge phase finished; `total` brackets the whole attempt. */
     onPhase?: (event: { mode: string; runtimeId: string; phase: string; seconds: number }) => void;
+    /** A lease renewal could not be confirmed; the attempt was aborted. */
+    onLeaseLost?: (event: { mode: string; runtimeId: string }) => void;
 }
 
 export interface CoreConfig {
@@ -140,6 +142,7 @@ export class CodeNaviService {
             onVerdict: config.telemetry?.onVerdict,
             onClaim: config.telemetry?.onClaim,
             onPhase: config.telemetry?.onPhase,
+            onLeaseLost: config.telemetry?.onLeaseLost,
         });
         this.materializeOperation = (operation) => this.submissionContext.materializeOperation(operation);
         const submissionRecordRead: SubmissionRecordReadPort = this.submissionContext.repository;

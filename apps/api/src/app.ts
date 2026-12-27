@@ -164,6 +164,9 @@ export function createApp(options: AppOptions = {}) {
             onPhase: (event) => {
                 judgeMetrics.observePhaseDuration(event.mode, event.runtimeId, event.phase, event.seconds);
             },
+            onLeaseLost: (event) => {
+                judgeMetrics.recordLeaseLost(event.mode, event.runtimeId);
+            },
         },
     });
 
