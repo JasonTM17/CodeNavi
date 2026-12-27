@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1852" height="1152" viewBox="0 0 1852 1152" font-family="Segoe UI, Arial, sans-serif">
+  <rect x="0" y="0" width="1852" height="1152" fill="#f8fafc"/>
+  <text x="24" y="34" font-size="20" font-weight="700" fill="#0f172a">Phase 30 · SAU — Bố cục thích ứng theo không gian nội dung + CSS sạch tại HEAD</text>
+  <text x="24" y="56" font-size="12" fill="#334155">5 chiều rộng bắt buộc 320 / 390 / 768 / 1366 / 1920 CSS px (hàng 1) + 3 ca bàn phím giả lập không che nút Nộp bài (hàng 2). Cùng bài #1.</text>
+  <text x="24" y="76" font-size="12" font-weight="700" fill="#b91c1c">DOM-geometry SVG render (không phải raster screenshot) — dựng từ getBoundingClientRect thật</text>
+  <text x="24" y="95" font-size="11" fill="#475569">Khung nét đứt = biên viewport CSS px · dải vàng = vùng bàn phím giả lập che phía dưới · hộp đỏ = phần tử bị cắt / nút nộp bị che</text>
+  <defs><clipPath id="clip-after-0"><rect x="34" y="204" width="328" height="306"/></clipPath></defs>
+  <rect x="24" y="112" width="348" height="470" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="36" y="134" font-size="13" font-weight="700" fill="#0f172a">Sau · 320 CSS px</text>
+  <text x="36" y="152" font-size="11" fill="#334155">Tràn ngang: 0px · Phần tử cắt: 0 (nút: 0)</text>
+  <text x="36" y="168" font-size="11" fill="#334155">Pane hiện: 1 · Hàng 1: 1 cột · Bảng cuộn riêng: Có</text>
+  <text x="36" y="186" font-size="11" font-weight="700" fill="#15803d">Nút Nộp bài hiển thị đủ, không bị che</text>
+  <g clip-path="url(#clip-after-0)">
+    <rect x="34" y="204" width="116.02" height="306" fill="#ffffff" stroke="#0f172a" stroke-width="1.4" stroke-dasharray="4 3"/>
+    <rect x="36.9" y="250.39" width="110.22" height="152.58" fill="rgb(255, 255, 255)" fill-opacity="0.82" stroke="#64748b" stroke-width="0.8"/>
+    <text x="39.9" y="262.39" font-size="10" font-weight="400" fill="#0f172a">Soạn code</text>
+    <rect x="37.26" y="383.02" width="109.49" height="19.58" fill="rgb(237, 241, 239)" fill-opacity="0.82" stroke="#64748b" stroke-width="0.8"/>
+    <text x="40.26" y="395.02" font-size="10" font-weight="400" fill="#0f172a">Runbar</text>
+    <rect x="68.18" y="386.28" width="23.19" height="13.05" fill="#ccfbf1" fill-opacity="0.82" stroke="#0f766e" stroke-width="1.6"/>
+  </g>
+  <defs><clipPath id="clip-after-1"><rect x="398" y="204" width="328" height="306"/></clipPath></defs>
+  <rect x="388" y="112" width="348" height="470" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="400" y="134" font-size="13" font-weight="700" fill="#0f172a">Sau · 390 CSS px</text>
+  <text x="400" y="152" font-size="11" fill="#334155">Tràn ngang: 0px · Phần tử cắt: 0 (nút: 0)</text>
+  <text x="400" y="168" font-size="11" fill="#334155">Pane hiện: 1 · Hàng 1: 1 cột · Bảng cuộn riêng: Có</text>
+  <text x="400" y="186" font-size="11" font-weight="700" fill="#15803d">Nút Nộp bài hiển thị đủ, không bị che</text>
+  <g clip-path="url(#clip-after-1)">
+    <rect x="398" y="204" width="141.4" height="306" fill="#ffffff" stroke="#0f172a" stroke-width="1.4" stroke-dasharray="4 3"/>
+    <rect x="400.9" y="240.18" width="135.6" height="152.58" fill="rgb(255, 255, 255)" fill-opacity="0.82" stroke="#64748b" stroke-width="0.8"/>
+    <text x="403.9" y="252.18" font-size="10" font-weight="400" fill="#0f172a">Soạn code</text>
+    <rect x="401.26" y="372.82" width="134.87" height="19.58" fill="rgb(237, 241, 239)" fill-opacity="0.82" stroke="#64748b" stroke-width="0.8"/>
+    <text x="404.26" y="384.82" font-size="10" font-weight="400" fill="#0f172a">Runbar</text>
+    <rect x="432.18" y="376.08" width="23.19" height="13.05" fill="#ccfbf1" fill-opacity="0.82" stroke="#0f766e" stroke-width="1.6"/>
+  </g>
+  <defs><clipPath id="clip-after-2"><rect x="762" y="204" width="328" height="306"/></clipPath></defs>
+  <rect x="752" y="112" width="348" height="470" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="764" y="134" font-size="13" font-weight="700" fill="#0f172a">Sau · 768 CSS px</text>
+  <text x="764" y="152" font-size="11" fill="#334155">Tràn ngang: 0px · Phần tử cắt: 0 (nút: 0)</text>
+  <text x="764" y="168" font-size="11" fill="#334155">Pane hiện: 3 · Hàng 1: 3 cột · Bảng cuộn riêng: Có</text>
+  <text x="764" y="186" font-size="11" font-weight="700" fill="#15803d">Nút Nộp bài hiển thị đủ, không bị che</text>
+  <g clip-path="url(#clip-after-2)">
+    <rect x="762" y="204" width="229.5" height="306" fill="#ffffff" stroke="#0f172a" stroke-width="1.4" stroke-dasharray="4 3"/>
+    <rect x="764.39" y="218.88" width="70.94" height="167.34" fill="rgb(255, 255, 255)" fill-opacity="0.82" stroke="#64748b" stroke-width="0.8"/>
+    <text x="767.39" y="230.88" font-size="10" font-weight="400" fill="#0f172a">Đề bài</text>
+    <rect x="837.73" y="218.88" width="88.69" height="167.34" fill="rgb(255, 255, 255)" fill-opacity="0.82" stroke="#64748b" stroke-width="0.8"/>
+    <text x="840.73" y="230.88" font-size="10" font-weight="400" fill="#0f172a">Soạn code</text>
+    <rect x="928.8" y="218.88" width="60.31" height="167.34" fill="rgb(255, 255, 255)" fill-opacity="0.82" stroke="#64748b" stroke-width="0.8"/>
+    <text x="931.8" y="230.88" font-size="10" font-weight="400" fill="#0f172a">Kết quả</text>
+    <rect x="768.87" y="434.06" width="61.98" height="61.31" fill="rgb(255, 255, 255)" fill-opacity="0.82" stroke="#64748b" stroke-width="0.8"/>
+    <text x="771.87" y="446.06" font-size="10" font-weight="400" fill="#0f172a">Bảng 20 cột</text>
+    <rect x="838.02" y="329.15" width="88.09" height="16.14" fill="rgb(237, 241, 239)" fill-opacity="0.82" stroke="#64748b" stroke-width="0.8"/>
+    <text x="841.02" y="341.15" font-size="10" font-weight="400" fill="#0f172a">Runbar</text>
+    <rect x="863.51" y="331.84" width="19.11" height="10.76" fill="#ccfbf1" fill-opacity="0.82" stroke="#0f766e" stroke-width="1.6"/>
+  </g>
+  <defs><clipPath id="clip-after-3"><rect x="1126" y="204" width="328" height="306"/></clipPath></defs>
+  <rect x="1116" y="112" width="348" height="470" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="1128" y="134" font-size="13" font-weight="700" fill="#0f172a">Sau · 1366 CSS px</text>
+  <text x="1128" y="152" font-size="11" fill="#334155">Tràn ngang: 0px · Phần tử cắt: 0 (nút: 0)</text>
+  <text x="1128" y="168" font-size="11" fill="#334155">Pane hiện: 3 · Hàng 1: 3 cột · Bảng cuộn riêng: Có</text>
+  <text x="1128" y="186" font-size="11" font-weight="700" fill="#15803d">Nút Nộp bài hiển thị đủ, không bị che</text>
+  <g clip-path="url(#clip-after-3)">
+    <rect x="1126" y="204" width="328" height="216.11" fill="#ffffff" stroke="#0f172a" stroke-width="1.4" stroke-dasharray="4 3"/>
+    <rect x="1127.92" y="215.96" width="103.32" height="134.47" fill="rgb(255, 255, 255)" fill-opacity="0.82" stroke="#64748b" stroke-width="0.8"/>
+    <text x="1130.92" y="227.96" font-size="10" font-weight="400" fill="#0f172a">Đề bài</text>
+    <rect x="1233.17" y="215.96" width="129.16" height="134.47" fill="rgb(255, 255, 255)" fill-opacity="0.82" stroke="#64748b" stroke-width="0.8"/>
+    <text x="1236.17" y="227.96" font-size="10" font-weight="400" fill="#0f172a">Soạn code</text>
+    <rect x="1364.25" y="215.96" width="87.83" height="134.47" fill="rgb(255, 255, 255)" fill-opacity="0.82" stroke="#64748b" stroke-width="0.8"/>
+    <text x="1367.25" y="227.96" font-size="10" font-weight="400" fill="#0f172a">Kết quả</text>
+    <rect x="1131.52" y="334.94" width="96.12" height="49.26" fill="rgb(255, 255, 255)" fill-opacity="0.82" stroke="#64748b" stroke-width="0.8"/>
+    <text x="1134.52" y="346.94" font-size="10" font-weight="400" fill="#0f172a">Bảng 20 cột</text>
+    <rect x="1233.41" y="304.56" width="128.68" height="12.97" fill="rgb(237, 241, 239)" fill-opacity="0.82" stroke="#64748b" stroke-width="0.8"/>
+    <rect x="1253.88" y="306.72" width="15.36" height="8.64" fill="#ccfbf1" fill-opacity="0.82" stroke="#0f766e" stroke-width="1.6"/>
+  </g>
+  <defs><clipPath id="clip-after-4"><rect x="1490" y="204" width="328" height="306"/></clipPath></defs>
+  <rect x="1480" y="112" width="348" height="470" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="1492" y="134" font-size="13" font-weight="700" fill="#0f172a">Sau · 1920 CSS px</text>
+  <text x="1492" y="152" font-size="11" fill="#334155">Tràn ngang: 0px · Phần tử cắt: 0 (nút: 0)</text>
+  <text x="1492" y="168" font-size="11" fill="#334155">Pane hiện: 3 · Hàng 1: 3 cột · Bảng cuộn riêng: Có</text>
+  <text x="1492" y="186" font-size="11" font-weight="700" fill="#15803d">Nút Nộp bài hiển thị đủ, không bị che</text>
+  <g clip-path="url(#clip-after-4)">
+    <rect x="1490" y="204" width="328" height="153.75" fill="#ffffff" stroke="#0f172a" stroke-width="1.4" stroke-dasharray="4 3"/>
+    <rect x="1491.37" y="212.51" width="104.04" height="95.67" fill="rgb(255, 255, 255)" fill-opacity="0.82" stroke="#64748b" stroke-width="0.8"/>
+    <text x="1494.37" y="224.51" font-size="10" font-weight="400" fill="#0f172a">Đề bài</text>
+    <rect x="1596.78" y="212.51" width="130.05" height="95.67" fill="rgb(255, 255, 255)" fill-opacity="0.82" stroke="#64748b" stroke-width="0.8"/>
+    <text x="1599.78" y="224.51" font-size="10" font-weight="400" fill="#0f172a">Soạn code</text>
+    <rect x="1728.19" y="212.51" width="88.44" height="95.67" fill="rgb(255, 255, 255)" fill-opacity="0.82" stroke="#64748b" stroke-width="0.8"/>
+    <text x="1731.19" y="224.51" font-size="10" font-weight="400" fill="#0f172a">Kết quả</text>
+    <rect x="1493.93" y="281.79" width="98.92" height="35.05" fill="rgb(255, 255, 255)" fill-opacity="0.82" stroke="#64748b" stroke-width="0.8"/>
+    <text x="1496.93" y="293.79" font-size="10" font-weight="400" fill="#0f172a">Bảng 20 cột</text>
+    <rect x="1596.95" y="275.55" width="129.71" height="9.23" fill="rgb(237, 241, 239)" fill-opacity="0.82" stroke="#64748b" stroke-width="0.8"/>
+    <rect x="1611.52" y="277.08" width="10.92" height="6.15" fill="#ccfbf1" fill-opacity="0.82" stroke="#0f766e" stroke-width="1.6"/>
+  </g>
+  <defs><clipPath id="clip-after-5"><rect x="34" y="696" width="328" height="306"/></clipPath></defs>
+  <rect x="24" y="604" width="348" height="470" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="36" y="626" font-size="13" font-weight="700" fill="#0f172a">portrait-390x844-to-390x440 · sau</text>
+  <text x="36" y="644" font-size="11" fill="#334155">Tràn ngang: 0px · Phần tử cắt: 0 (nút: 0)</text>
+  <text x="36" y="660" font-size="11" fill="#334155">Pane hiện: 1 · Hàng 1: 1 cột · Bảng cuộn riêng: Không</text>
+  <text x="36" y="678" font-size="11" font-weight="700" fill="#15803d">Nút Nộp bài KHÔNG bị phím che</text>
+  <g clip-path="url(#clip-after-5)">
+    <rect x="34" y="696" width="141.4" height="159.53" fill="#ffffff" stroke="#0f172a" stroke-width="1.4" stroke-dasharray="4 3"/>
+    <rect x="34" y="855.53" width="141.4" height="146.47" fill="#fef08a" fill-opacity="0.65" stroke="#ca8a04" stroke-dasharray="3 3"/>
+    <rect x="36.9" y="732.18" width="135.6" height="99.85" fill="rgb(255, 255, 255)" fill-opacity="0.82" stroke="#64748b" stroke-width="0.8"/>
+    <text x="39.9" y="744.18" font-size="10" font-weight="400" fill="#0f172a">Soạn code</text>
+    <rect x="37.26" y="812.09" width="134.87" height="19.58" fill="rgb(237, 241, 239)" fill-opacity="0.82" stroke="#64748b" stroke-width="0.8"/>
+    <text x="40.26" y="824.09" font-size="10" font-weight="400" fill="#0f172a">Runbar</text>
+    <rect x="68.18" y="815.35" width="23.19" height="13.05" fill="#ccfbf1" fill-opacity="0.82" stroke="#0f766e" stroke-width="1.6"/>
+    <text x="38" y="868.53" font-size="10" font-weight="700" fill="#854d0e" stroke="#ffffff" stroke-width="2.5" paint-order="stroke">Bàn phím giả lập (top=440px)</text>
+  </g>
+  <defs><clipPath id="clip-after-6"><rect x="398" y="696" width="328" height="306"/></clipPath></defs>
+  <rect x="388" y="604" width="348" height="470" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="400" y="626" font-size="13" font-weight="700" fill="#0f172a">compact-390x430 · sau</text>
+  <text x="400" y="644" font-size="11" fill="#334155">Tràn ngang: 0px · Phần tử cắt: 0 (nút: 0)</text>
+  <text x="400" y="660" font-size="11" fill="#334155">Pane hiện: 1 · Hàng 1: 1 cột · Bảng cuộn riêng: Không</text>
+  <text x="400" y="678" font-size="11" font-weight="700" fill="#15803d">Nút Nộp bài KHÔNG bị phím che</text>
+  <g clip-path="url(#clip-after-6)">
+    <rect x="398" y="696" width="141.4" height="155.9" fill="#ffffff" stroke="#0f172a" stroke-width="1.4" stroke-dasharray="4 3"/>
+    <rect x="398" y="851.9" width="141.4" height="150.1" fill="#fef08a" fill-opacity="0.65" stroke="#ca8a04" stroke-dasharray="3 3"/>
+    <rect x="400.9" y="732.18" width="135.6" height="98.54" fill="rgb(255, 255, 255)" fill-opacity="0.82" stroke="#64748b" stroke-width="0.8"/>
+    <text x="403.9" y="744.18" font-size="10" font-weight="400" fill="#0f172a">Soạn code</text>
+    <rect x="401.26" y="810.78" width="134.87" height="19.58" fill="rgb(237, 241, 239)" fill-opacity="0.82" stroke="#64748b" stroke-width="0.8"/>
+    <text x="404.26" y="822.78" font-size="10" font-weight="400" fill="#0f172a">Runbar</text>
+    <rect x="432.18" y="814.05" width="23.19" height="13.05" fill="#ccfbf1" fill-opacity="0.82" stroke="#0f766e" stroke-width="1.6"/>
+    <text x="402" y="864.9" font-size="10" font-weight="700" fill="#854d0e" stroke="#ffffff" stroke-width="2.5" paint-order="stroke">Bàn phím giả lập (top=430px)</text>
+  </g>
+  <defs><clipPath id="clip-after-7"><rect x="762" y="696" width="328" height="306"/></clipPath></defs>
+  <rect x="752" y="604" width="348" height="470" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="764" y="626" font-size="13" font-weight="700" fill="#0f172a">landscape-844x390-overlay-keyboard · sau</text>
+  <text x="764" y="644" font-size="11" fill="#334155">Tràn ngang: 0px · Phần tử cắt: 0 (nút: 0)</text>
+  <text x="764" y="660" font-size="11" fill="#334155">Pane hiện: 3 · Hàng 1: 3 cột · Bảng cuộn riêng: Có</text>
+  <text x="764" y="678" font-size="11" font-weight="700" fill="#15803d">Nút Nộp bài KHÔNG bị phím che</text>
+  <g clip-path="url(#clip-after-7)">
+    <rect x="762" y="696" width="328" height="151.56" fill="#ffffff" stroke="#0f172a" stroke-width="1.4" stroke-dasharray="4 3"/>
+    <rect x="762" y="777.61" width="328" height="69.95" fill="#fef08a" fill-opacity="0.65" stroke="#ca8a04" stroke-dasharray="3 3"/>
+    <rect x="765.11" y="678.05" width="101.79" height="217.63" fill="rgb(255, 255, 255)" fill-opacity="0.82" stroke="#64748b" stroke-width="0.8"/>
+    <text x="768.11" y="690.05" font-size="10" font-weight="400" fill="#0f172a">Đề bài</text>
+    <rect x="870.01" y="678.05" width="127.24" height="217.63" fill="rgb(255, 255, 255)" fill-opacity="0.82" stroke="#64748b" stroke-width="0.8"/>
+    <text x="873.01" y="690.05" font-size="10" font-weight="400" fill="#0f172a">Soạn code</text>
+    <rect x="1000.36" y="678.05" width="86.53" height="217.63" fill="rgb(255, 255, 255)" fill-opacity="0.82" stroke="#64748b" stroke-width="0.8"/>
+    <text x="1003.36" y="690.05" font-size="10" font-weight="400" fill="#0f172a">Kết quả</text>
+    <rect x="770.94" y="1002.27" width="90.13" height="79.73" fill="rgb(255, 255, 255)" fill-opacity="0.82" stroke="#64748b" stroke-width="0.8"/>
+    <text x="773.94" y="1014.27" font-size="10" font-weight="400" fill="#0f172a">Bảng 20 cột</text>
+    <rect x="870.4" y="755.38" width="126.47" height="20.99" fill="rgb(237, 241, 239)" fill-opacity="0.82" stroke="#64748b" stroke-width="0.8"/>
+    <text x="873.4" y="767.38" font-size="10" font-weight="400" fill="#0f172a">Runbar</text>
+    <rect x="903.54" y="758.88" width="24.85" height="13.99" fill="#ccfbf1" fill-opacity="0.82" stroke="#0f766e" stroke-width="1.6"/>
+    <text x="766" y="790.61" font-size="10" font-weight="700" fill="#854d0e" stroke="#ffffff" stroke-width="2.5" paint-order="stroke">Bàn phím giả lập (top=210px)</text>
+  </g>
+  <text x="24" y="1118" font-size="12" font-weight="600" fill="#1e293b">Cùng một bài thật từ content/problems: Bài #1 (01-warehouse-totals): Tổng kiện hàng tại các kho</text>
+  <text x="24" y="1138" font-size="11" fill="#475569">Bằng chứng đo lường đầy đủ nằm trong infra/release/responsive-phase30-evidence-v1.json; ảnh PNG raster chỉ lưu scratch ngoài git.</text>
+</svg>
