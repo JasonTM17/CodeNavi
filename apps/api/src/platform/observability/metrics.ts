@@ -75,11 +75,10 @@ export class MetricsRegistry {
         this.defineGauge('codenavi_capabilities_live', 'Live verified executor capabilities advertised in the shared registry.');
         this.defineGauge('codenavi_process_uptime_seconds', 'Process uptime in seconds.');
         this.defineGauge('codenavi_process_resident_memory_bytes', 'Process resident set size in bytes.');
-        // Judge/queue signal families are not registered here. The JudgeMetrics sink
-        // has no production emitter yet (O2 wiring is still pending), and exposing
-        // HELP/TYPE-only families would let a dashboard read "no data" as healthy.
-        // When the worker supplies phase timings, construct JudgeMetrics at the
-        // composition root; its constructor defines the families at that point.
+        // Judge/queue families are defined by JudgeMetrics on its first write, not here:
+        // an idle registry must not advertise a HELP/TYPE block with no sample, which a
+        // dashboard would read as "healthy but empty". The emitters (queue age, total
+        // phase, leaderboard read) are wired at the composition root in app.ts.
     }
 
     defineCounter(name: string, help: string) {

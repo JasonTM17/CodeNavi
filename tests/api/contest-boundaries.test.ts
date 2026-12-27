@@ -611,3 +611,28 @@ test('the payload stamps the same instant that decided its state', () => {
     const unclocked = contestDomain.publicContest(contest, {});
     assert.ok(Number.isFinite(+new Date(unclocked.serverNow)), 'defaults to the current instant');
 });
+test('publicContest resolves the clock from every accepted shape, and state agrees with the stamp', () => {
+    const contest = contestDoc();
+    const upcomingAt = new Date(+START_AT - 1);
+    for (const [label, now] of [
+        ['Date', upcomingAt],
+        ['epoch milliseconds', +upcomingAt],
+        ['ISO string', upcomingAt.toISOString()],
+    ] as const) {
+        const payload = contestDomain.publicContest(contest, { now });
+        assert.equal(payload.serverNow, upcomingAt.toISOString(), ` stamps the parsed instant`);
+        assert.equal(payload.state, 'upcoming', ` state agrees with the stamp`);
+        // The documented invariant: the client can reproduce state from serverNow.
+        assert.equal(contestDomain.contestState(contest, new Date(payload.serverNow)), payload.state);
+    }
+
+    // Epoch zero is a real instant, not "unset": it must not fall back to the wall clock.
+    const epoch = contestDomain.publicContest(contest, { now: 0 });
+    assert.equal(epoch.serverNow, new Date(0).toISOString());
+    assert.equal(epoch.state, 'upcoming');
+
+    // An unparseable clock falls back to now instead of throwing or serializing NaN.
+    const invalid = contestDomain.publicContest(contest, { now: 'not-a-time' });
+    assert.ok(Number.isFinite(+new Date(invalid.serverNow)));
+    assert.equal(contestDomain.contestState(contest, new Date(invalid.serverNow)), invalid.state);
+});

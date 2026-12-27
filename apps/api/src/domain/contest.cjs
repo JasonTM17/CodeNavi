@@ -75,6 +75,19 @@ function validateClarificationPayload(body, answerOnly = false) {
     return result;
 }
 
+/**
+ * Resolves the clock a contest decision is made with. `undefined`/`null` mean
+ * "now"; a Date, epoch milliseconds, numeric string or ISO string is honored,
+ * and an unparseable value also falls back to now. Without this, a caller that
+ * passed an ISO string made `state` and `serverNow` disagree, because `+string`
+ * is NaN and the payload still serialized a Date.
+ */
+function contestInstant(value) {
+    if (value === undefined || value === null) return new Date();
+    const candidate = value instanceof Date ? value : new Date(value);
+    return Number.isFinite(+candidate) ? candidate : new Date();
+}
+
 function contestState(contest, now = new Date()) {
     if (contest.status === 'archived') return 'archived';
     const current = +now;
@@ -221,7 +234,7 @@ function computeScoreboard(contest, registrations, records, now = new Date(), in
 }
 
 function publicContest(contest, options = {}) {
-    const now = options.now || new Date();
+    const now = contestInstant(options.now);
     return {
         contestId: contest._id,
         title: contest.title,
@@ -237,7 +250,7 @@ function publicContest(contest, options = {}) {
         // The clock the response itself was decided with: clients anchor their
         // countdown to this instant instead of their own device clock, so a wrong
         // or drifting device time cannot move a deadline or show extra minutes.
-        serverNow: new Date(now).toISOString(),
+        serverNow: now.toISOString(),
         participantCount: Number.isSafeInteger(options.participantCount) ? options.participantCount : 0,
         registered: options.registered === true,
         canManage: options.canManage === true,

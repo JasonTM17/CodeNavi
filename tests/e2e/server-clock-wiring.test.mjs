@@ -19,13 +19,18 @@ const serverTime = read('web/src/domain/server-time.mjs');
 test('the contest payload stamps the same clock it decided state with', () => {
     assert.match(
         contestDomain,
-        /const now = options\.now \|\| new Date\(\);/,
-        'one instant is resolved up front',
+        /const now = contestInstant\(options\.now\);/,
+        'one instant is resolved up front through the shared normalizer',
+    );
+    assert.match(
+        contestDomain,
+        /function contestInstant\(value\) \{/,
+        'the normalizer exists',
     );
     assert.match(contestDomain, /state: contestState\(contest, now\),/, 'state comes from that instant');
     assert.match(
         contestDomain,
-        /serverNow: new Date\(now\)\.toISOString\(\),/,
+        /serverNow: now\.toISOString\(\),/,
         'serverNow is stamped from the same instant',
     );
     assert.match(contestDomain, /clients anchor their/, 'the reason stays beside the field');

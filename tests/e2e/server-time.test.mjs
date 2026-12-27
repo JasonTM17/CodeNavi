@@ -127,6 +127,27 @@ test('a skewed device clock is corrected by the server offset instead of moving 
     assert.equal(serverClockOffset(new Date(serverNow).toISOString(), serverNow), 0);
 });
 
+test('ISO instants from the API parse on every clock surface, not only in countdown', () => {
+    const startIso = new Date(START).toISOString();
+    const endIso = new Date(END).toISOString();
+
+    assert.equal(countdown(startIso, endIso).remainingMs, END - START, 'countdown accepts the payload strings');
+
+    const formatted = formatInstant(startIso);
+    assert.equal(formatted.valid, true, 'formatInstant accepts an ISO instant instead of showing an em dash');
+    assert.equal(formatted.iso, startIso);
+    assert.equal(formatted.zoneLabel, 'GMT+07:00');
+
+    assert.equal(dayKeyInZone(startIso), accountDayKey(START), 'day bucketing accepts the payload string too');
+    assert.equal(serverClockOffset(startIso, START), 0);
+
+    // The parsers still reject what they should: empty, free text and a Date gap.
+    assert.equal(formatInstant('').valid, false);
+    assert.equal(formatInstant('not-a-time').valid, false);
+    assert.equal(dayKeyInZone(''), null);
+    assert.equal(dayKeyInZone('not-a-time'), null);
+});
+
 test('the campaign day flips at midnight Ho Chi Minh, not at midnight UTC', () => {
     assert.equal(accountDayKey(Date.UTC(2026, 11, 27, 16, 59, 59)), '2026-12-27');
     assert.equal(accountDayKey(Date.UTC(2026, 11, 27, 17, 0, 0)), '2026-12-28');
@@ -203,7 +224,7 @@ test('invalid instants render an em dash, never Invalid Date', () => {
     assert.equal(badZone.text, '—');
 });
 
-test('a locale switch keeps the same draft object, values and score fields', () => {
+test('draftScoreFields copies only score fields and the locale helper never mutates the draft', () => {
     const draft = Object.freeze({
         problemId: 41,
         code: 'return cache;\n',
@@ -212,22 +233,32 @@ test('a locale switch keeps the same draft object, values and score fields', () 
         score: 850,
         xp: 250,
         monthlyCostUsd: 310,
+        timeMs: 1800,
+        verdict: 'AC',
         locale: 'vi',
     });
     const frozenSnapshot = JSON.stringify(draft);
 
+    const score = draftScoreFields(draft);
+    assert.notEqual(score, draft, 'the score snapshot is its own object');
+    assert.deepEqual(
+        score,
+        { stars: 2, score: 850, xp: 250, monthlyCostUsd: 310, timeMs: 1800 },
+        'only the six score-bearing fields are copied',
+    );
+    assert.equal('verdict' in score, false);
+    assert.equal('code' in score, false);
+
+    // Absent score fields are not invented as undefined keys.
+    const partial = draftScoreFields({ code: 'x' });
+    assert.deepEqual(partial, {});
+
     const toEnglish = localeSwitchPreservesDraft('en', draft);
     assert.equal(toEnglish.locale, 'en');
-    assert.equal(toEnglish.draft, draft, 'the draft is returned by identity, not copied');
-    assert.deepEqual(toEnglish.score, { stars: 2, score: 850, xp: 250, monthlyCostUsd: 310 }, 'every score field is unchanged');
-    assert.deepEqual(draftScoreFields(draft), toEnglish.score);
-
-    const backToVietnamese = localeSwitchPreservesDraft('vi', draft);
-    assert.equal(backToVietnamese.draft, draft);
-    assert.deepEqual(backToVietnamese.score, toEnglish.score, 'switching back changes no score');
-    assert.equal(JSON.stringify(draft), frozenSnapshot, 'a frozen draft proves no write happened');
+    assert.equal(toEnglish.draft, draft, 'the helper returns the draft by identity, not a copy');
+    assert.deepEqual(toEnglish.score, score);
 
     const unknown = localeSwitchPreservesDraft('de', draft);
     assert.equal(unknown.locale, 'vi', 'an unknown locale falls back to vi, matching setLocale');
-    assert.equal(unknown.draft.code, 'return cache;\n');
+    assert.equal(JSON.stringify(draft), frozenSnapshot, 'a frozen draft proves no write happened');
 });

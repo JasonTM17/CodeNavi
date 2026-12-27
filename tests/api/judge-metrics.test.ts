@@ -9,6 +9,7 @@ import {
     JUDGE_RUNTIMES,
     JudgeMetrics,
     OTHER_LABEL,
+    defineJudgeMetrics,
     sanitizeLabel,
 } from '../../apps/api/src/platform/observability/judge-metrics.ts';
 
@@ -219,4 +220,15 @@ test('queue age comes from the injected clock, not wall time', async () => {
     // A non-numeric queue timestamp is ignored, leaving the previous sample intact.
     judge.observeQueueAge('stdin_stdout', 'python', 'not-a-timestamp');
     assert.ok(metrics.renderPrometheus().includes(`${JUDGE_METRIC.QUEUE_AGE}{mode="stdin_stdout",runtime="python"} 0`));
+});
+test('family selection ignores prototype and unknown names instead of throwing', () => {
+    const sink = new MetricsRegistry();
+    for (const name of ['__proto__', 'toString', 'constructor', 'nope']) {
+        defineJudgeMetrics(sink, [name]);
+    }
+    assert.ok(!sink.renderPrometheus().includes('codenavi_judge'), 'unknown names define nothing');
+
+    defineJudgeMetrics(sink, [JUDGE_METRIC.QUEUE_AGE]);
+    assert.match(sink.renderPrometheus(), new RegExp(`# TYPE ${JUDGE_METRIC.QUEUE_AGE} gauge`));
+    assert.ok(!sink.renderPrometheus().includes(JUDGE_METRIC.PHASE_DURATION), 'only the selected family is defined');
 });

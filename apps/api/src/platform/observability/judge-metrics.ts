@@ -90,7 +90,12 @@ const FAMILY_DEFINITIONS: Record<string, (sink: MetricsSink) => void> = Object.f
 });
 
 export function defineJudgeMetrics(sink: MetricsSink, families: readonly string[] = Object.keys(FAMILY_DEFINITIONS)): void {
-    for (const family of families) FAMILY_DEFINITIONS[family]?.(sink);
+    for (const family of families) {
+        // `hasOwn` keeps prototype names (`__proto__`, `toString`) from resolving to
+        // an object member and calling something that is not a definition.
+        if (!Object.hasOwn(FAMILY_DEFINITIONS, family)) continue;
+        FAMILY_DEFINITIONS[family](sink);
+    }
 }
 
 /** Map an arbitrary caller value onto its allowlist or the bounded `other` label. */

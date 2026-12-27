@@ -27,18 +27,12 @@ const formatterCache = new Map();
 const dayFormatterCache = new Map();
 const zoneValidityCache = new Map();
 
-function isFiniteInstant(value) {
-    return Number.isFinite(value) || (typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value)));
-}
-
-function toMillis(value) {
-    return typeof value === 'string' ? Number(value) : value;
-}
-
 /**
- * One instant parser for clock math: epoch milliseconds, a numeric string, an
- * ISO-8601 string (`serverNow` is serialized JSON) or a `Date`. Anything else -
- * including an empty string, which `Number('')` would turn into zero - is NaN.
+ * One instant parser for every clock surface: `Date`, epoch milliseconds, a
+ * numeric string (epoch ms) or an ISO-8601 string (`serverNow`/`startAt` are
+ * serialized JSON). Anything else — including `''`, which `Number('')` would
+ * turn into epoch zero — is NaN. Numeric strings are tried first so a bare
+ * `'1700000000000'` stays milliseconds; a date-shaped string falls to `Date.parse`.
  */
 function instantMs(value) {
     if (value instanceof Date) {
@@ -50,9 +44,13 @@ function instantMs(value) {
     const trimmed = value.trim();
     if (trimmed === '') return Number.NaN;
     const numeric = Number(trimmed);
-    if (Number.isFinite(numeric)) return numeric;
+    if (Number.isFinite(numeric) && !/[-:TZ]/.test(trimmed)) return numeric;
     const parsed = Date.parse(trimmed);
     return Number.isFinite(parsed) ? parsed : Number.NaN;
+}
+
+function isFiniteInstant(value) {
+    return Number.isFinite(instantMs(value));
 }
 
 function assertZone(timeZone) {
@@ -120,7 +118,7 @@ export function formatInstant(epochMs, { locale = 'vi', timeZone = ACCOUNT_TIMEZ
     if (!isFiniteInstant(epochMs)) return invalid;
     const zone = assertZone(timeZone);
     if (zone === null) return invalid;
-    const instant = toMillis(epochMs);
+    const instant = instantMs(epochMs);
     const date = new Date(instant);
     if (!Number.isFinite(date.getTime())) return invalid;
     const loc = locale === 'en' ? 'en' : 'vi';
@@ -209,7 +207,7 @@ export function dayKeyInZone(epochMs, timeZone = ACCOUNT_TIMEZONE) {
     if (!isFiniteInstant(epochMs)) return null;
     const zone = assertZone(timeZone);
     if (zone === null) return null;
-    const date = new Date(toMillis(epochMs));
+    const date = new Date(instantMs(epochMs));
     if (!Number.isFinite(date.getTime())) return null;
     const parts = {};
     for (const part of dayFormatterFor(zone).formatToParts(date)) {

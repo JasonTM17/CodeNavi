@@ -395,6 +395,9 @@ export class JudgingContext {
         // Hoisted out of the try so the failure path can name the engine it was running
         // against; without it a terminal SE record would silently keep older metadata.
         let engine: { executorVersion?: string; runtimeDigest?: string } | undefined;
+        // A fenced-out claim never ran the executor, so it must not produce a phase
+        // sample: the histogram is "time the judge actually worked".
+        let attemptRan = false;
         try {
             const revision = await this.authoring.revision(record.domainId, record.pid, c.revisionId);
             if (!revision || domain.digest(revision.manifest) !== c.revisionDigest) {
@@ -447,6 +450,7 @@ export class JudgingContext {
             };
             const running = await this.recordStore.markRecordRunning(identity, c.sequence + 1);
             if (!running.modifiedCount) return;
+            attemptRan = true;
             const result = await executor.execute(job, controller.signal);
             if (!controller.signal.aborted) await this.finalize(identity, c.sequence + 2, result, engine);
         } catch (error: any) {
@@ -473,20 +477,28 @@ export class JudgingContext {
         } finally {
             clearInterval(heartbeat);
             this.controllers.delete(controllerKey(record._id, c.attemptId));
-            if (cleanupConfirmed) {
-                await this.recordStore.confirmCleanup(record._id, c.attemptId);
-            }
-            // `total` is the one phase this layer can measure honestly: it brackets the
-            // whole attempt (claim to cleanup). Compile/run/check need executor timings.
             try {
-                this.onPhase?.({
-                    mode: c.mode,
-                    runtimeId: c.runtimeId,
-                    phase: 'total',
-                    seconds: Math.max(0, (Date.now() - attemptStartedAt) / 1000),
-                });
-            } catch {
-                /* telemetry must never escape a finished attempt */
+                if (cleanupConfirmed) {
+                    await this.recordStore.confirmCleanup(record._id, c.attemptId);
+                }
+            } finally {
+                // `total` is the one phase this layer can measure honestly: it brackets
+                // the whole attempt (claim to cleanup). Compile/run/check need executor
+                // timings. It is emitted in a nested `finally` so a rejected cleanup
+                // write (which still propagates) cannot swallow the sample of the very
+                // attempt that failed, and only when the executor actually ran.
+                if (attemptRan) {
+                    try {
+                        this.onPhase?.({
+                            mode: c.mode,
+                            runtimeId: c.runtimeId,
+                            phase: 'total',
+                            seconds: Math.max(0, (Date.now() - attemptStartedAt) / 1000),
+                        });
+                    } catch {
+                        /* telemetry must never escape a finished attempt */
+                    }
+                }
             }
         }
     }
