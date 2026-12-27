@@ -15,7 +15,8 @@
     "outDir": "../../.cache/ts-out/packages/judge-algorithm",
     "tsBuildInfoFile": "../../.cache/ts-out/packages/judge-algorithm/build.tsbuildinfo",
     "rootDir": "src",
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "strict": true
   },
   "include": ["src/**/*.ts", "src/**/*.d.cts"]
 }

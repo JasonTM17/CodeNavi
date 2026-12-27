@@ -1,9 +1,7 @@
-import { createRequire } from 'node:module';
 import type { ApiContext, ApiRouteHandler } from '../../../transport/api-context.ts';
 import { gameHintRequestDto, gameRunRequestDto, gameRunResponseDto, gameSubmissionBody } from '../dto/game-dto.ts';
 
-const require = createRequire(import.meta.url);
-const domain = require('../../../domain/validation.cjs');
+import domain from '../../../domain/bridge.ts';
 
 async function requireVerifiedEmail(ctx: ApiContext) {
     // Dev-local identity is synthetic and the production boot guard forbids this exemption there.

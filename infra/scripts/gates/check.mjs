@@ -83,3 +83,17 @@ console.log(
     `Rule-doc gate passed: ${boundaries.ruleRows} rule rows in docs/adr/0009-modular-monolith-service-boundaries.md ` +
         `match the enforced rules one for one.`,
 );
+
+// Type safety is a floor, not a per-project preference: a tsconfig that omits `strict`
+// silently re-opens the `undefined` leaks ADR 0014 closed, so the gate reads every
+// project config instead of trusting review. apps/web is a plain .mjs app with no
+// tsconfig and stays outside tsc until it grows one (see ADR 0014).
+const tsconfigs = [join(root, 'tsconfig.json'), ...roots.flatMap(walk).filter((file) => file.endsWith('tsconfig.json'))];
+const notStrict = tsconfigs.filter((file) => JSON.parse(readFileSync(file, 'utf8')).compilerOptions?.strict !== true);
+if (notStrict.length) {
+    console.error(`Strict-type gate FAILED: ${notStrict.length} tsconfig project(s) do not set strict=true:`);
+    for (const file of notStrict) console.error(`  ${file}`);
+    console.error('See docs/adr/0014-typed-domain-facade-and-strict-types.md for the rule.');
+    process.exit(1);
+}
+console.log(`Strict-type gate passed: ${tsconfigs.length} tsconfig projects set strict=true.`);

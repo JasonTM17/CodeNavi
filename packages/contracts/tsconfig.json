@@ -13,7 +13,8 @@
     "outDir": "../../.cache/ts-out/packages/contracts",
     "tsBuildInfoFile": "../../.cache/ts-out/packages/contracts/build.tsbuildinfo",
     "rootDir": ".",
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "strict": true
   },
   "include": ["index.d.ts"]
 }

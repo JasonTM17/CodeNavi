@@ -171,7 +171,11 @@ The shared kernel is partitioned by concern: `platform/contracts/` (errors and c
 dev/test implementation and `mongo-store.ts` production driver + catalog aggregation). Consumers and
 tests keep importing `platform/store.ts`, while each implementation has a single, reviewable home.
 Pure domain rules keep a stable `domain/validation.cjs` facade over
-`domain/validation/{primitives,manifest,projection,lifecycle}.cjs`. Startup concerns live under
+`domain/validation/{primitives,manifest,projection,lifecycle}.cjs`. TypeScript reaches the rule
+modules through the typed `domain/bridge.ts`, whose `.d.cts` contracts declare `fail` as `never`
+and are parity-checked by `tests/api/domain-contract.test.ts`; every tsconfig sets `strict: true`
+and `npm run check` enforces it ([ADR 0014](adr/0014-typed-domain-facade-and-strict-types.md)).
+Startup concerns live under
 `bootstrap/{config,content,judge}/`; the HTTP contract router lives in `transport/api-context.ts` and
 `transport/openapi.ts` is a thin facade over per-domain modules in `transport/openapi/`. See ADR 0009's folder-partition amendments, ADR 0011 for the System Design
 engine capability envelope (version `codenavi-sysdesign/3`) and ADR 0012 for the full folder map.

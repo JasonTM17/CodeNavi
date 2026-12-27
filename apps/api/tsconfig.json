@@ -15,7 +15,8 @@
     "outDir": "../../.cache/ts-out/apps-api",
     "tsBuildInfoFile": "../../.cache/ts-out/apps-api/build.tsbuildinfo",
     "rootDir": "src",
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "strict": true
   },
   "references": [
     { "path": "../../packages/contracts" },

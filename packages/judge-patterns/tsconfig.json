@@ -14,7 +14,8 @@
     "outDir": "../../.cache/ts-out/packages/judge-patterns",
     "tsBuildInfoFile": "../../.cache/ts-out/packages/judge-patterns/build.tsbuildinfo",
     "rootDir": "src",
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "strict": true
   },
   "references": [
     { "path": "../contracts" }

@@ -1,8 +1,6 @@
-import { createRequire } from 'node:module';
 import { parseSubmissionRequest } from '@codenavi/contracts';
 
-const require = createRequire(import.meta.url);
-const domain = require('../../../domain/validation.cjs');
+import domain from '../../../domain/bridge.ts';
 
 const RUN_FIELDS = ['levelId', 'topology', 'revisionId', 'runtimeId', 'idempotencyKey'];
 const HINT_FIELDS = ['levelId', 'tier'];

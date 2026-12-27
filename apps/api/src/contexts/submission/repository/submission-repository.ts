@@ -1,12 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { createRequire } from 'node:module';
 import { STATUS } from '../../../domain/constants.ts';
 import type { SubmissionRecordReadPort } from '../../../platform/contracts/ports.ts';
 import type { CollectionLike, Store } from '../../../platform/store.ts';
 import { ignoringDuplicateKey, queueId } from '../../../platform/execution/grading-ids.ts';
 
-const require = createRequire(import.meta.url);
-const domain = require('../../../domain/validation.cjs');
+import domain from '../../../domain/bridge.ts';
 
 const date = () => new Date();
 
