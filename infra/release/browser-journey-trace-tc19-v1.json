@@ -1,0 +1,168 @@
+{
+  "schemaVersion": 1,
+  "evidenceClass": "real-chromium-to-clean-in-process-node-api-memorystore-sysdesign-real-executor",
+  "summary": {
+    "evidenceScope": "real-chromium-to-clean-in-process-node-api-memorystore-sysdesign-real-executor",
+    "browserEngine": "chromium-playwright-core",
+    "bindHost": "127.0.0.1",
+    "ephemeralPortUsed": true,
+    "port8888Used": false,
+    "browserPageLoaded": true,
+    "browserHtmlLang": "vi",
+    "sessionCookieInBrowserJar": true,
+    "runAdmissionStatus": 202,
+    "runFinalVerdict": "AC",
+    "runStarsAbsent": true,
+    "submitAdmissionStatus": 202,
+    "submitFinalVerdictAfterReload": "AC",
+    "submitStarsAfterReload": 3,
+    "pageReloadedBeforeSubmitReadBack": true,
+    "reloadReadSameRecordIdAndVerdict": true,
+    "idempotentReplayFromBrowserSameRecordId": true,
+    "recordRowCountUnchangedByReplay": true,
+    "runAndSubmitDistinctRecordIds": true,
+    "allIdsDistinctWithinEachTrace": true,
+    "allRequestIdsEchoed": true,
+    "allKeyStepsObservedByPlaywrightNetwork": true,
+    "taskPayloadContainsNoRawSource": true,
+    "publicDtoAllowlistVerifiedOnAllReads": true,
+    "attemptIdAbsentFromBrowserDto": true,
+    "chromeUncaughtPageErrorCount": 0,
+    "chromeUncaughtPageErrorFirstMessage": null
+  },
+  "steps": [
+    {
+      "step": "run-admit-and-finish-read",
+      "requestIds": [
+        "trace-p19-browser-run-admit-01",
+        "trace-p19-browser-run-read-01"
+      ],
+      "responseStatuses": [
+        202,
+        200
+      ],
+      "recordIdHash": "1285658f254d8bc4",
+      "attemptIdHash": "338cacc3fc69dee3",
+      "jobIdHash": "d934684702e392fc",
+      "idsDistinct": true,
+      "purpose": "run",
+      "finalVerdict": "AC",
+      "starsPresent": false,
+      "playwrightNetworkObserved": true,
+      "hops": [
+        {
+          "edgeRef": "E1-browser-http-to-node-edge",
+          "operatorOwner": "Web frontend transport + Node API HTTP edge (resolveRequestId, session middleware)",
+          "protocol": "HTTP/1.1 on 127.0.0.1 ephemeral port (same origin), cookie session + X-CodeNavi-CSRF on POST, explicit X-Request-Id header in this trace harness",
+          "writePermission": "none (transport only)",
+          "dataClassCrossing": "source payload (Run/Submit request body) or public recordId path param; session cookie stays inside browser jar (never serialized in trace)",
+          "privacyBoundary": "Cookie httpOnly/same-origin session scope; no CSRF or cookie value written to evidence"
+        },
+        {
+          "edgeRef": "E3-E6-router-controller-to-service",
+          "operatorOwner": "Node submission controller + CodeNaviService submission use case",
+          "protocol": "in-process HTTP pipeline context (ctx.requestId)",
+          "writePermission": "none directly at controller; service validates input",
+          "dataClassCrossing": "validated admission input DTO; requestId NOT propagated into service layer (documented contract from E6)",
+          "privacyBoundary": "Hidden testcase specs never sent from browser"
+        },
+        {
+          "edgeRef": "E7-E8-persist-record-and-queue",
+          "operatorOwner": "Submission/judging repository (MemoryStore collections records, codenavi.operations, tasks)",
+          "protocol": "in-process store adapter",
+          "writePermission": "write records + operations ledger + queue tasks (priority -20 Run vs 0 Submit verified in TC-19 HTTP suite)",
+          "dataClassCrossing": "record snapshot incl. server-side source code, deterministic queue task row (queueId(recordId, generation))",
+          "privacyBoundary": "Verified raw source text is NOT duplicated into tasks payload; recordId != attemptId != task._id"
+        },
+        {
+          "edgeRef": "E10-E14-in-process-sysdesign-executor",
+          "operatorOwner": "System Design in-process simulator executor (sysdesign_sim)",
+          "protocol": "in-process executeTask call (0 network I/O, no external sandbox)",
+          "writePermission": "produces verdict + sanitized preview for fenced finalize",
+          "dataClassCrossing": "topology/spec input -> verdict + public-safe systemDesignPreview",
+          "privacyBoundary": "Public projection filters crashReport/hidden waveId and attemptId/lease fields"
+        },
+        {
+          "edgeRef": "E17-browser-read-after-reload-to-public-record",
+          "operatorOwner": "Browser session store + API record read handler (domain.publicRecord)",
+          "protocol": "HTTP GET with session cookie; page.reload() retains browser cookie jar",
+          "writePermission": "none (read-only — verified 0 new record rows and idempotent replay returns same recordId)",
+          "dataClassCrossing": "public-safe DTO subset of PUBLIC_RECORD_FIELDS allowlist only",
+          "privacyBoundary": "attemptId string asserted absent from browser JSON; stars present only on AC Submit, absent on Run"
+        }
+      ]
+    },
+    {
+      "step": "submit-admit-finish-and-read-after-page-reload",
+      "requestIds": [
+        "trace-p19-browser-submit-admit-01",
+        "trace-p19-browser-submit-read-after-reload-01",
+        "trace-p19-browser-submit-replay-after-reload-01",
+        "trace-p19-browser-submit-final-read-01"
+      ],
+      "responseStatuses": [
+        202,
+        200,
+        202,
+        200
+      ],
+      "recordIdHash": "0ad6083a3209ab19",
+      "attemptIdHash": "45f3a57ea6689371",
+      "jobIdHash": "33864889395ea1dd",
+      "idsDistinct": true,
+      "purpose": "submit",
+      "finalVerdict": "AC",
+      "starsAwarded": 3,
+      "pageReloadedBetweenSubmitAndRead": true,
+      "playwrightNetworkObserved": true,
+      "hops": [
+        {
+          "edgeRef": "E1-browser-http-to-node-edge",
+          "operatorOwner": "Web frontend transport + Node API HTTP edge (resolveRequestId, session middleware)",
+          "protocol": "HTTP/1.1 on 127.0.0.1 ephemeral port (same origin), cookie session + X-CodeNavi-CSRF on POST, explicit X-Request-Id header in this trace harness",
+          "writePermission": "none (transport only)",
+          "dataClassCrossing": "source payload (Run/Submit request body) or public recordId path param; session cookie stays inside browser jar (never serialized in trace)",
+          "privacyBoundary": "Cookie httpOnly/same-origin session scope; no CSRF or cookie value written to evidence"
+        },
+        {
+          "edgeRef": "E3-E6-router-controller-to-service",
+          "operatorOwner": "Node submission controller + CodeNaviService submission use case",
+          "protocol": "in-process HTTP pipeline context (ctx.requestId)",
+          "writePermission": "none directly at controller; service validates input",
+          "dataClassCrossing": "validated admission input DTO; requestId NOT propagated into service layer (documented contract from E6)",
+          "privacyBoundary": "Hidden testcase specs never sent from browser"
+        },
+        {
+          "edgeRef": "E7-E8-persist-record-and-queue",
+          "operatorOwner": "Submission/judging repository (MemoryStore collections records, codenavi.operations, tasks)",
+          "protocol": "in-process store adapter",
+          "writePermission": "write records + operations ledger + queue tasks (priority -20 Run vs 0 Submit verified in TC-19 HTTP suite)",
+          "dataClassCrossing": "record snapshot incl. server-side source code, deterministic queue task row (queueId(recordId, generation))",
+          "privacyBoundary": "Verified raw source text is NOT duplicated into tasks payload; recordId != attemptId != task._id"
+        },
+        {
+          "edgeRef": "E10-E14-in-process-sysdesign-executor",
+          "operatorOwner": "System Design in-process simulator executor (sysdesign_sim)",
+          "protocol": "in-process executeTask call (0 network I/O, no external sandbox)",
+          "writePermission": "produces verdict + sanitized preview for fenced finalize",
+          "dataClassCrossing": "topology/spec input -> verdict + public-safe systemDesignPreview",
+          "privacyBoundary": "Public projection filters crashReport/hidden waveId and attemptId/lease fields"
+        },
+        {
+          "edgeRef": "E17-browser-read-after-reload-to-public-record",
+          "operatorOwner": "Browser session store + API record read handler (domain.publicRecord)",
+          "protocol": "HTTP GET with session cookie; page.reload() retains browser cookie jar",
+          "writePermission": "none (read-only — verified 0 new record rows and idempotent replay returns same recordId)",
+          "dataClassCrossing": "public-safe DTO subset of PUBLIC_RECORD_FIELDS allowlist only",
+          "privacyBoundary": "attemptId string asserted absent from browser JSON; stars present only on AC Submit, absent on Run"
+        }
+      ]
+    }
+  ],
+  "notRunBoundaries": [
+    "Spring Boot target server (apps/server) is untracked and NOT_RUN — trace ran against current Node createApp composition root on clean tree HEAD",
+    "Algorithm/SQL/Design Pattern external sandboxes (go-judge Linux, SQL worker) NOT_RUN_EXTERNAL_SANDBOX — this trace executes the real in-process system_design simulator for real verdicts only",
+    "Caddy reverse-proxy gateway container NOT_RUN — Chromium connected directly to Node HTTP server on 127.0.0.1 ephemeral port",
+    "MongoDB production NOT_RUN and NOT used — MemoryStore in-process; pgBackRest/PostgreSQL persistence NOT_RUN for this browser trace"
+  ]
+}
