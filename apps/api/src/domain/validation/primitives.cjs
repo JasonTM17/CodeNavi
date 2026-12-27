@@ -154,6 +154,7 @@ function validateLimits(limits) {
 module.exports = {
   CONTRACT_VERSION, CodeNaviError, fail, plain, own, string, boundedJson, digest, isCustomRun,
   normalizeCustomInput, tokenHash, newLease, literalSearchPattern, revisionPageCursor, parseRevisionPage,
+  REVISION_ID_PATTERN,
   apiJson, assertSameOrigin, validateLimits, validateAlgorithmSpec,
   MODES, RUNTIME_IDS, VERDICT_IDS, ALGORITHM_MODES, EXECUTION_FAILURES,
   MAX_MANIFEST_BYTES, MAX_SOURCE_BYTES, ACTIVE, TERMINAL,

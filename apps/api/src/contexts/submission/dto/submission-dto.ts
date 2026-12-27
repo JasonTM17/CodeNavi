@@ -31,10 +31,19 @@ export interface RejudgeRequestDto {
 /**
  * Request mapping for POST /admin/submissions/:id/rejudge: the only accepted
  * field is `revisionId`; a single unexpected field is rejected up front.
+ *
+ * `revisionId` is optional (omitted means "judge with the record's own revision"),
+ * but when present it must be the canonical revision id the authoring API handed
+ * out. Before this check any JSON value travelled to the authoring lookup, so
+ * `{}`, a number or a name-shaped string reached the use case instead of a 400.
  */
 export function rejudgeRequestDto(body: any): RejudgeRequestDto {
+    if (!domain.plain(body)) domain.fail('INVALID_BODY', 400);
     if (Object.keys(body).some((k) => k !== 'revisionId')) domain.fail('UNEXPECTED_FIELD', 400);
-    return { revisionId: body.revisionId };
+    if (body.revisionId === undefined) return {};
+    const revisionId = domain.string(body.revisionId, 'REVISION_ID', 64);
+    if (!domain.REVISION_ID_PATTERN.test(revisionId)) domain.fail('INVALID_REVISION_ID', 400);
+    return { revisionId };
 }
 
 /** Response mapping for the record detail read: the full public projection. */

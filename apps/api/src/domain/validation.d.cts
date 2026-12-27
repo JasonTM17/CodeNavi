@@ -40,6 +40,8 @@ declare const domainFacade: {
     literalSearchPattern(value: string): string;
     revisionPageCursor(domainId: string, problemId: number, revision: any): string;
     parseRevisionPage(domainId: string, problemId: number, options?: any): { pageSize: number; before: any };
+    /** The one canonical revision-id shape; callers must not re-declare the regex. */
+    REVISION_ID_PATTERN: RegExp;
     apiJson(value: unknown): Buffer;
     assertSameOrigin(request: unknown, sessionToken: unknown, suppliedToken: unknown): void;
     validateLimits(limits: unknown): any;

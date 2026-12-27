@@ -18,6 +18,7 @@ module.exports = {
   literalSearchPattern: primitives.literalSearchPattern,
   revisionPageCursor: primitives.revisionPageCursor,
   parseRevisionPage: primitives.parseRevisionPage,
+  REVISION_ID_PATTERN: primitives.REVISION_ID_PATTERN,
   apiJson: primitives.apiJson,
   assertSameOrigin: primitives.assertSameOrigin,
   validateLimits: primitives.validateLimits,
