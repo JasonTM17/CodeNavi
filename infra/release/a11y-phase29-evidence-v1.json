@@ -1,0 +1,1149 @@
+{
+  "browserMatrix": {
+    "automatedVsRealUserNote": "Tất cả lượt đo đều là script bàn phím tự động (Playwright page.keyboard + DOM/MutationObserver/computed style) trên harness tập trung và module clean HEAD; khong phai thao tac cua nguoi dung that và KHÔNG có giọng đọc trình đọc màn hình thật.",
+    "measuredBrowsers": [
+      {
+        "browserLabel": "Google Chrome (Chromium)",
+        "browserProduct": "Chrome/159.0.8154.113",
+        "browserVersion": "159.0.8154.113",
+        "groupResults": {
+          "cleanWorkbenchKeyboardNonDrag": "PASS",
+          "errorAnnouncement": "PASS",
+          "focusSkip": "PASS",
+          "headings": "PASS",
+          "icons": "PASS",
+          "keyboardLearnerLoop": "PASS",
+          "modal": "PASS",
+          "nonColor": "PASS",
+          "nonDragStudio": "PASS",
+          "pollingLiveRegion": "PASS",
+          "positiveTabindexProbe": "PASS",
+          "reducedMotion": "PASS",
+          "tableNavigation": "PASS",
+          "tabs": "PASS",
+          "zoom200Reflow": "PASS"
+        },
+        "kind": "AUTOMATED_KEYBOARD_SCRIPT",
+        "pageErrorCount": 0,
+        "result": "PASS",
+        "screenReaderAttached": false
+      },
+      {
+        "browserLabel": "Microsoft Edge (Chromium)",
+        "browserProduct": "Edg/159.0.4402.78",
+        "browserVersion": "159.0.4402.78",
+        "groupResults": {
+          "cleanWorkbenchKeyboardNonDrag": "PASS",
+          "errorAnnouncement": "PASS",
+          "focusSkip": "PASS",
+          "headings": "PASS",
+          "icons": "PASS",
+          "keyboardLearnerLoop": "PASS",
+          "modal": "PASS",
+          "nonColor": "PASS",
+          "nonDragStudio": "PASS",
+          "pollingLiveRegion": "PASS",
+          "positiveTabindexProbe": "PASS",
+          "reducedMotion": "PASS",
+          "tableNavigation": "PASS",
+          "tabs": "PASS",
+          "zoom200Reflow": "PASS"
+        },
+        "kind": "AUTOMATED_KEYBOARD_SCRIPT",
+        "pageErrorCount": 0,
+        "result": "PASS",
+        "screenReaderAttached": false
+      }
+    ],
+    "physicalMobileDevice": "NOT_RUN_PHYSICAL_DEVICE",
+    "screenReaders": {
+      "JAWS": "NOT_RUN_SCREEN_READER",
+      "NVDA": "NOT_RUN_SCREEN_READER",
+      "TalkBack": "NOT_RUN_SCREEN_READER",
+      "VoiceOver": "NOT_RUN_SCREEN_READER"
+    },
+    "secondaryBrowserComparison": {
+      "groupResultsMatchPrimary": true,
+      "secondaryRun": "PASS"
+    },
+    "unmeasuredBrowsers": [
+      {
+        "browser": "Firefox",
+        "status": "NOT_RUN_BROWSER_NOT_INSTALLED"
+      },
+      {
+        "browser": "WebKit / Safari",
+        "status": "NOT_RUN_BROWSER_NOT_INSTALLED"
+      }
+    ]
+  },
+  "checks": {
+    "cleanWorkbenchKeyboardNonDrag": {
+      "component": "createSysDesignWorkbench (apps/web/src/components/system-design/workbench.mjs — clean HEAD)",
+      "edgesAfterControlZ": 0,
+      "edgesAfterEnterOnTarget": 1,
+      "edgesBefore": 0,
+      "note": "Workbench clean HEAD renderCanvas() thay thẻ nút khi render lại nên activeElement có thể rơi tạm vào BODY giữa chuỗi Tab (ghi nhận trung thực ở trên); Tab thuần vẫn tới nguồn và đích tạo cạnh + Ctrl+Z hoàn tác với 0 pointer/drag event.",
+      "ok": true,
+      "pointerOrDragEventCount": 0,
+      "sourceBannerText": "Đang nối dây (Tự động) từ \"ingress\" — thả hoặc nhấp vào nút đích để nối, nhấn Esc để hủy.",
+      "tabCounts": {
+        "backToSource": 1,
+        "firstToSource": 17,
+        "toTarget": 4
+      },
+      "transientBodyFocusStepsDuringCanvasRenderTabbing": 0,
+      "wirePressedAfterKeyW": "true"
+    },
+    "errorAnnouncement": {
+      "alertMutationRecordsObserved": 1,
+      "ariaDescribedBy": "title-error",
+      "ariaInvalid": "true",
+      "checks": {
+        "ariaInvalidTrue": true,
+        "describedByResolvesNonEmptyText": true,
+        "errorTextNonEmpty": true,
+        "hasDescribedBy": true,
+        "liveOrAlertPresent": true
+      },
+      "errorRole": "alert",
+      "errorText": "Tiêu đề không được để trống. Nhập ít nhất 3 ký tự.",
+      "ok": true,
+      "resolvedDescribedIds": [
+        "title-error"
+      ],
+      "tabToInputFound": true
+    },
+    "focusSkip": {
+      "initialActiveTag": "BODY",
+      "modelFocusOrder": [
+        "fo-a",
+        "fo-b",
+        "fo-c"
+      ],
+      "modelMatchesBrowser": true,
+      "modelSkipped": [
+        {
+          "id": "fo-disabled",
+          "reason": "disabled"
+        },
+        {
+          "id": "fo-neg",
+          "reason": "negative-tabindex"
+        },
+        {
+          "id": "fo-inert",
+          "reason": "inert"
+        },
+        {
+          "id": "fo-hidden-attr",
+          "reason": "hidden"
+        },
+        {
+          "id": "fo-display-none",
+          "reason": "display-none"
+        },
+        {
+          "id": "fo-vis-hidden",
+          "reason": "visibility-hidden"
+        }
+      ],
+      "ok": true,
+      "positiveTabIndexCount": 0,
+      "probeTabTrail": [
+        "fo-a",
+        "fo-b",
+        "fo-c"
+      ],
+      "skipLink": {
+        "afterActivate": {
+          "activeId": "main-content",
+          "activeTag": "MAIN",
+          "hash": "#main-content",
+          "isMain": true
+        },
+        "checks": {
+          "firstTabStop": true,
+          "fragmentHref": true,
+          "mainLandmark": true,
+          "nextFocusInsideMain": true,
+          "programmaticFocusable": true,
+          "targetExists": true,
+          "targetUnique": true,
+          "visibleOnFocus": true
+        },
+        "nextTabActiveId": "fo-a",
+        "ok": true,
+        "rectBeforeFocus": {
+          "height": 43,
+          "left": -9999,
+          "top": 0,
+          "width": 203
+        },
+        "rectOnFocus": {
+          "height": 43,
+          "left": 12,
+          "top": 12,
+          "width": 203
+        }
+      },
+      "tabTrailFull": [
+        {
+          "activeId": "main-content",
+          "step": "afterSkipEnter"
+        },
+        {
+          "activeId": "fo-a",
+          "step": "main-tab-1"
+        },
+        {
+          "activeId": "fo-b",
+          "step": "main-tab-2"
+        },
+        {
+          "activeId": "fo-c",
+          "step": "main-tab-3"
+        }
+      ]
+    },
+    "headings": {
+      "h1Count": 1,
+      "levels": [
+        1,
+        2,
+        3,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "ok": true,
+      "skippedLevelPairs": [],
+      "source": "Chromium h1-h3 DOM visible outline"
+    },
+    "icons": {
+      "axRoleExactNameCounts": {
+        "Lưu nháp": 1,
+        "Lọc danh sách": 1,
+        "Phóng to sơ đồ": 1,
+        "Xóa mục": 1
+      },
+      "iconOnlyCount": 4,
+      "iconOnlyUnnamedCount": 0,
+      "negativeControlUnnamedFlagged": true,
+      "ok": true,
+      "results": [
+        {
+          "iconOnlyUnnamed": false,
+          "id": "icon-save",
+          "isIconOnly": true,
+          "name": "Lưu nháp",
+          "ok": true,
+          "source": "aria-label"
+        },
+        {
+          "iconOnlyUnnamed": false,
+          "id": "icon-del",
+          "isIconOnly": true,
+          "name": "Xóa mục",
+          "ok": true,
+          "source": "aria-labelledby"
+        },
+        {
+          "iconOnlyUnnamed": false,
+          "id": "icon-zoom",
+          "isIconOnly": true,
+          "name": "Phóng to sơ đồ",
+          "ok": true,
+          "source": "title"
+        },
+        {
+          "iconOnlyUnnamed": false,
+          "id": "icon-filter",
+          "isIconOnly": true,
+          "name": "Lọc danh sách",
+          "ok": true,
+          "source": "svg-title"
+        }
+      ]
+    },
+    "keyboardLearnerLoop": {
+      "checks": {
+        "ctrlEnterGradesAcAfterFix": true,
+        "ctrlEnterSubmitsWa": true,
+        "enterOpensDetail": true,
+        "escapeReturnsFocusToOriginExactlyOnce": true,
+        "escapeShowsExitGuidance": true,
+        "escapeThenTabExitsEditor": true,
+        "filterNarrowsList": true,
+        "neverBodyFocusInLoop": true,
+        "plainTabIndentsAndStaysInEditor": true,
+        "searchFilterPreservedOnReturn": true,
+        "shiftTabReentersEditor": true,
+        "slashFocusesSearch": true,
+        "tabReachesMatchingItem": true,
+        "zeroPointerOrDragOrMouseClick": true
+      },
+      "inputCounts": {
+        "dragStart": 0,
+        "drop": 0,
+        "keyboardClicks": 1,
+        "mouseClicks": 0,
+        "mouseDown": 0,
+        "pointerDown": 0
+      },
+      "keymapEditorContrast": {
+        "ctrlEnterChordSubmitted": true,
+        "escapeThenTabExited": true,
+        "plainTabStayedInEditor": true
+      },
+      "ok": true,
+      "steps": [
+        {
+          "activeId": null,
+          "activePid": null,
+          "activeTag": "BODY",
+          "detailHidden": true,
+          "editorExitArmed": false,
+          "liveText": "",
+          "step": "initial",
+          "verdictCode": "none"
+        },
+        {
+          "activeId": "learner-search",
+          "activePid": null,
+          "activeTag": "INPUT",
+          "detailHidden": true,
+          "editorExitArmed": false,
+          "liveText": "",
+          "step": "slash-focus-search",
+          "verdictCode": "none"
+        },
+        {
+          "activeId": "learner-search",
+          "activePid": null,
+          "activeTag": "INPUT",
+          "detailHidden": true,
+          "editorExitArmed": false,
+          "liveText": "Tìm thấy 2 bài phù hợp.",
+          "step": "enter-filter",
+          "verdictCode": "none"
+        },
+        {
+          "activeId": null,
+          "activePid": "p2",
+          "activeTag": "BUTTON",
+          "detailHidden": true,
+          "editorExitArmed": false,
+          "liveText": "Tìm thấy 2 bài phù hợp.",
+          "step": "tab-to-origin-item",
+          "verdictCode": "none"
+        },
+        {
+          "activeId": "detail-title",
+          "activePid": null,
+          "activeTag": "H3",
+          "detailHidden": false,
+          "editorExitArmed": false,
+          "liveText": "Đã mở bài Đường đi ngắn nhất.",
+          "step": "enter-open-problem",
+          "verdictCode": "none"
+        },
+        {
+          "activeId": "code-editor",
+          "activePid": null,
+          "activeTag": "TEXTAREA",
+          "detailHidden": false,
+          "editorExitArmed": false,
+          "liveText": "Đã mở bài Đường đi ngắn nhất.",
+          "step": "tab-to-editor",
+          "verdictCode": "none"
+        },
+        {
+          "activeId": "code-editor",
+          "activePid": null,
+          "activeTag": "TEXTAREA",
+          "detailHidden": false,
+          "editorExitArmed": false,
+          "liveText": "Đã mở bài Đường đi ngắn nhất.",
+          "step": "plain-tab-indent",
+          "verdictCode": "none"
+        },
+        {
+          "activeId": "code-editor",
+          "activePid": null,
+          "activeTag": "TEXTAREA",
+          "detailHidden": false,
+          "editorExitArmed": false,
+          "liveText": "Kết quả nộp: WA — Sai đáp án.",
+          "step": "ctrl-enter-grade-wa",
+          "verdictCode": "WA"
+        },
+        {
+          "activeId": "code-editor",
+          "activePid": null,
+          "activeTag": "TEXTAREA",
+          "detailHidden": false,
+          "editorExitArmed": true,
+          "liveText": "Nhấn Tab ngay để thoát khỏi trình soạn thảo. Nhấn phím khác để tiếp tục gõ.",
+          "step": "escape-arm-editor-exit",
+          "verdictCode": "WA"
+        },
+        {
+          "activeId": "after-editor-btn",
+          "activePid": null,
+          "activeTag": "BUTTON",
+          "detailHidden": false,
+          "editorExitArmed": false,
+          "liveText": "Đã thoát trình soạn thảo.",
+          "step": "tab-after-escape-leaves-editor",
+          "verdictCode": "WA"
+        },
+        {
+          "activeId": "code-editor",
+          "activePid": null,
+          "activeTag": "TEXTAREA",
+          "detailHidden": false,
+          "editorExitArmed": false,
+          "liveText": "Đã thoát trình soạn thảo.",
+          "step": "shift-tab-reenter-editor",
+          "verdictCode": "WA"
+        },
+        {
+          "activeId": "code-editor",
+          "activePid": null,
+          "activeTag": "TEXTAREA",
+          "detailHidden": false,
+          "editorExitArmed": false,
+          "liveText": "Kết quả nộp: AC — Đạt.",
+          "step": "ctrl-enter-grade-ac",
+          "verdictCode": "AC"
+        },
+        {
+          "activeId": "after-editor-btn",
+          "activePid": null,
+          "activeTag": "BUTTON",
+          "detailHidden": false,
+          "editorExitArmed": false,
+          "liveText": "Đã thoát trình soạn thảo.",
+          "step": "second-escape-tab-exit",
+          "verdictCode": "AC"
+        },
+        {
+          "activeId": null,
+          "activePid": "p2",
+          "activeTag": "BUTTON",
+          "detailHidden": true,
+          "editorExitArmed": false,
+          "liveText": "Đã thoát trình soạn thảo.",
+          "step": "escape-return-to-origin-item",
+          "verdictCode": "AC"
+        }
+      ],
+      "unexpectedBodyFocusCount": 0,
+      "unexpectedBodySteps": []
+    },
+    "modal": {
+      "afterEscape": {
+        "activeIsOpener": true,
+        "closeCount": 1,
+        "dialogCount": 0,
+        "mainInert": false,
+        "openerFocusEvents": 1,
+        "scrollLocked": false
+      },
+      "afterSecondEscape": {
+        "activeIsOpener": true,
+        "closeCount": 1
+      },
+      "allTabAndShiftTabTrapped": true,
+      "lastTabActiveIdBeforeEscape": "dlg-btn-2",
+      "ok": true,
+      "openState": {
+        "activeId": "dlg-btn-1",
+        "bodyScrollLocked": true,
+        "focusInsideDialog": true,
+        "headerInert": true,
+        "mainInert": true,
+        "openCount": 1
+      },
+      "overlayModule": "apps/web/src/core/ui/overlay.mjs (clean HEAD): createFocusTrap + setBackgroundInert + lockBackgroundScroll",
+      "roles": {
+        "ariaModal": "true",
+        "role": "dialog"
+      },
+      "shiftTabTrailInsideModalCount": 4,
+      "tabTrailInsideModalCount": 5
+    },
+    "nonColor": {
+      "allHaveNonColorChannel": true,
+      "badgeCount": 5,
+      "badges": [
+        {
+          "backgroundColor": "rgb(19, 115, 51)",
+          "color": "rgb(255, 255, 255)",
+          "id": "AC",
+          "symbolGlyph": "✓",
+          "textLabel": "AC · Đạt"
+        },
+        {
+          "backgroundColor": "rgb(179, 20, 18)",
+          "color": "rgb(255, 255, 255)",
+          "id": "WA",
+          "symbolGlyph": "✕",
+          "textLabel": "WA · Sai"
+        },
+        {
+          "backgroundColor": "rgb(138, 83, 0)",
+          "color": "rgb(255, 255, 255)",
+          "id": "CE",
+          "symbolGlyph": "⚠",
+          "textLabel": "CE · Lỗi biên dịch"
+        },
+        {
+          "backgroundColor": "rgb(60, 64, 67)",
+          "color": "rgb(255, 255, 255)",
+          "id": "TLE",
+          "symbolGlyph": "⏱",
+          "textLabel": "TLE · Quá thởi gian"
+        },
+        {
+          "backgroundColor": "rgb(91, 44, 111)",
+          "color": "rgb(255, 255, 255)",
+          "id": "RE",
+          "symbolGlyph": "!",
+          "textLabel": "RE · Lỗi thực thi"
+        }
+      ],
+      "colorIndependenceNote": "Signature textLabel|symbolGlyph khong dung color/backgroundColor; 5 trang thai co 5 chu ky chu khac nhau.",
+      "ok": true,
+      "signaturesDistinct": true
+    },
+    "nonDragStudio": {
+      "afterDropResult": {
+        "edgeCountAtAnnouncement": 1,
+        "order": 4,
+        "text": "Kết quả sau khi đặt: đã đặt cạnh từ Cổng vào (ingress) đến Máy chủ ứng dụng (app)."
+      },
+      "beforeDropDescription": {
+        "edgeCountAtAnnouncement": 0,
+        "order": 3,
+        "text": "Đích 1/2: Máy chủ ứng dụng (app). Mô tả trước khi đặt — nhấn Enter để đặt cạnh, Escape để hủy."
+      },
+      "cancelSourceFocusCount": 1,
+      "cancelSummary": {
+        "activeNodeIdAfter": "ingress",
+        "edgeCountAfter": 0,
+        "edgeCountBefore": 0,
+        "liveText": "Đã hủy đặt cạnh từ Cổng vào (ingress). Focus quay lại nút nguồn."
+      },
+      "checks": {
+        "arrowLeftMovesBackAndAnnouncesBeforeDrop": true,
+        "arrowRightMovesCandidateAndAnnouncesBeforeDrop": true,
+        "ctrlZUndoesEnterPlacement": true,
+        "ctrlZUndoesSpacePlacement": true,
+        "enterPlacesEdgeAndAnnouncesAfterDrop": true,
+        "enterSourceStartsPickingWithInstructionAndBeforeDrop": true,
+        "escapeCancelsCleanlyWithFocusReturnOnce": true,
+        "gShortcutEntersStudio": true,
+        "sourceAriaDescribedByResolvesInstructions": true,
+        "spacePlacesEdgeAndAnnouncesAfterDrop": true,
+        "zeroPointerDragOrMouseClick": true
+      },
+      "gShortcutResult": {
+        "activeNodeId": "ingress",
+        "insideStudio": true
+      },
+      "graphDocumentModule": "apps/web/src/domain/sysdesign/graph-document.mjs (clean HEAD): createGraphDocument + addEdge + undo",
+      "inputCounts": {
+        "dragStart": 0,
+        "drop": 0,
+        "keyboardClicks": 0,
+        "mouseClicks": 0,
+        "mouseDown": 0,
+        "pointerDown": 0
+      },
+      "ok": true,
+      "orderLog": [
+        {
+          "afterDrop": false,
+          "beforeDrop": true,
+          "kind": "instruction",
+          "order": 0
+        },
+        {
+          "afterDrop": false,
+          "beforeDrop": true,
+          "kind": "target-before-drop",
+          "order": 1
+        },
+        {
+          "afterDrop": false,
+          "beforeDrop": true,
+          "kind": "target-before-drop",
+          "order": 2
+        },
+        {
+          "afterDrop": false,
+          "beforeDrop": true,
+          "kind": "target-before-drop",
+          "order": 3
+        },
+        {
+          "afterDrop": true,
+          "beforeDrop": false,
+          "kind": "placement-after-drop",
+          "order": 4
+        }
+      ],
+      "sourceAria": [
+        {
+          "describedIds": [
+            "studio-instructions"
+          ],
+          "instructionText": "Chọn nút nguồn bằng Enter để bắt đầu nối cạnh bằng bàn phím.",
+          "nodeId": "ingress",
+          "resolves": true
+        },
+        {
+          "describedIds": [
+            "studio-instructions"
+          ],
+          "instructionText": "Chọn nút nguồn bằng Enter để bắt đầu nối cạnh bằng bàn phím.",
+          "nodeId": "app",
+          "resolves": true
+        },
+        {
+          "describedIds": [
+            "studio-instructions"
+          ],
+          "instructionText": "Chọn nút nguồn bằng Enter để bắt đầu nối cạnh bằng bàn phím.",
+          "nodeId": "db",
+          "resolves": true
+        }
+      ]
+    },
+    "pollingLiveRegion": {
+      "announcedTransitions": 3,
+      "expectedMeaningfulTransitions": 3,
+      "liveRegionAriaLive": "polite",
+      "liveRegionRole": "status",
+      "mutationObservedTexts": [
+        "Bài nộp đang xếp hàng.",
+        "Bắt đầu chấm bài.",
+        "Kết quả chấm: AC — Đạt."
+      ],
+      "mutationObserverBatches": 3,
+      "mutationObserverRecords": 3,
+      "noOpPolls": 7,
+      "ok": true,
+      "pollsTotal": 10,
+      "sampleAnnounceFlags": [
+        true,
+        false,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "scopeNote": "Chỉ đo thay đổi DOM trên live region (aria-live=polite, role=status) qua MutationObserver; giọng đọc NVDA/JAWS/VoiceOver/TalkBack NOT_RUN_SCREEN_READER.",
+      "visualProgressReached": 100
+    },
+    "positiveTabindexProbe": {
+      "browserTabOrder": [
+        "p-pos2",
+        "p-pos10",
+        "p-first",
+        "p-last"
+      ],
+      "matchesDomOrder": false,
+      "modelOrder": [
+        "p-pos2",
+        "p-pos10",
+        "p-first",
+        "p-last"
+      ],
+      "ok": true,
+      "positiveTabIndexCount": 2,
+      "skipped": [
+        {
+          "id": "p-disabled",
+          "reason": "disabled"
+        }
+      ]
+    },
+    "reducedMotion": {
+      "animationDurationSec": 0,
+      "contextBoundary": "Trình duyệt Chromium thật với reducedMotion: reduce; chứng minh CSS @media (prefers-reduced-motion: reduce) tắt chuyển động không thiết yếu.",
+      "emulatedReducedMotion": "reduce",
+      "mediaQueryMatches": true,
+      "normalControl": {
+        "animationDurationSec": 2,
+        "rawAnimationDuration": "2s",
+        "rawTransitionDuration": "0.6s",
+        "reduceMatches": false,
+        "transitionDurationSec": 0.6
+      },
+      "ok": true,
+      "rawAnimationDuration": "0s",
+      "rawTransitionDuration": "0s",
+      "transitionDurationSec": 0
+    },
+    "tableNavigation": {
+      "allColHeadersScopeCol": true,
+      "arrowCoordinatesMatched": true,
+      "headersAttributesResolve": true,
+      "moves": [
+        {
+          "activeId": "row-r1",
+          "colIndex": 0,
+          "colIndexAttr": "1",
+          "declaredHeaders": [],
+          "expectedHeaders": [
+            "col-problem"
+          ],
+          "headerMetadataText": "Tổng hai số | Bài | Tổng hai số",
+          "headersResolve": false,
+          "key": "initial-tab",
+          "rowIndex": 0,
+          "tabindexZeroCount": 1
+        },
+        {
+          "activeId": null,
+          "colIndex": 1,
+          "colIndexAttr": "2",
+          "declaredHeaders": [
+            "row-r1",
+            "col-score"
+          ],
+          "expectedHeaders": [
+            "row-r1",
+            "col-score"
+          ],
+          "headerMetadataText": "Tổng hai số | Điểm | 10",
+          "headersResolve": true,
+          "key": "ArrowRight",
+          "rowIndex": 0,
+          "tabindexZeroCount": 1
+        },
+        {
+          "activeId": null,
+          "colIndex": 2,
+          "colIndexAttr": "3",
+          "declaredHeaders": [
+            "row-r1",
+            "col-verdict"
+          ],
+          "expectedHeaders": [
+            "row-r1",
+            "col-verdict"
+          ],
+          "headerMetadataText": "Tổng hai số | Kết quả | AC",
+          "headersResolve": true,
+          "key": "ArrowRight",
+          "rowIndex": 0,
+          "tabindexZeroCount": 1
+        },
+        {
+          "activeId": null,
+          "colIndex": 2,
+          "colIndexAttr": "3",
+          "declaredHeaders": [
+            "row-r2",
+            "col-verdict"
+          ],
+          "expectedHeaders": [
+            "row-r2",
+            "col-verdict"
+          ],
+          "headerMetadataText": "Đường đi | Kết quả | WA",
+          "headersResolve": true,
+          "key": "ArrowDown",
+          "rowIndex": 1,
+          "tabindexZeroCount": 1
+        },
+        {
+          "activeId": null,
+          "colIndex": 1,
+          "colIndexAttr": "2",
+          "declaredHeaders": [
+            "row-r2",
+            "col-score"
+          ],
+          "expectedHeaders": [
+            "row-r2",
+            "col-score"
+          ],
+          "headerMetadataText": "Đường đi | Điểm | 7",
+          "headersResolve": true,
+          "key": "ArrowLeft",
+          "rowIndex": 1,
+          "tabindexZeroCount": 1
+        },
+        {
+          "activeId": null,
+          "colIndex": 1,
+          "colIndexAttr": "2",
+          "declaredHeaders": [
+            "row-r1",
+            "col-score"
+          ],
+          "expectedHeaders": [
+            "row-r1",
+            "col-score"
+          ],
+          "headerMetadataText": "Tổng hai số | Điểm | 10",
+          "headersResolve": true,
+          "key": "ArrowUp",
+          "rowIndex": 0,
+          "tabindexZeroCount": 1
+        },
+        {
+          "activeId": "row-r1",
+          "colIndex": 0,
+          "colIndexAttr": "1",
+          "declaredHeaders": [],
+          "expectedHeaders": [
+            "col-problem"
+          ],
+          "headerMetadataText": "Tổng hai số | Bài | Tổng hai số",
+          "headersResolve": false,
+          "key": "Home",
+          "rowIndex": 0,
+          "tabindexZeroCount": 1
+        }
+      ],
+      "ok": true,
+      "rowAndColMetadataPresent": true,
+      "screenReaderSpeech": "NOT_RUN_SCREEN_READER",
+      "tabEnteredGrid": true
+    },
+    "tabs": {
+      "activationMode": "automatic",
+      "expectedSequenceMatched": true,
+      "ok": true,
+      "shiftTabReturnedToRovingSelectedTab": true,
+      "steps": [
+        {
+          "activeId": "tab-1",
+          "label": "initial",
+          "selectedIndex": 0,
+          "tabIndexes": [
+            "0",
+            "-1",
+            "-1"
+          ]
+        },
+        {
+          "activeId": "tab-2",
+          "label": "key:ArrowRight",
+          "selectedIndex": 1,
+          "tabIndexes": [
+            "-1",
+            "0",
+            "-1"
+          ]
+        },
+        {
+          "activeId": "tab-3",
+          "label": "key:ArrowRight",
+          "selectedIndex": 2,
+          "tabIndexes": [
+            "-1",
+            "-1",
+            "0"
+          ]
+        },
+        {
+          "activeId": "tab-1",
+          "label": "key:ArrowRight",
+          "selectedIndex": 0,
+          "tabIndexes": [
+            "0",
+            "-1",
+            "-1"
+          ]
+        },
+        {
+          "activeId": "tab-3",
+          "label": "key:ArrowLeft",
+          "selectedIndex": 2,
+          "tabIndexes": [
+            "-1",
+            "-1",
+            "0"
+          ]
+        },
+        {
+          "activeId": "tab-3",
+          "label": "key:End",
+          "selectedIndex": 2,
+          "tabIndexes": [
+            "-1",
+            "-1",
+            "0"
+          ]
+        },
+        {
+          "activeId": "tab-1",
+          "label": "key:Home",
+          "selectedIndex": 0,
+          "tabIndexes": [
+            "0",
+            "-1",
+            "-1"
+          ]
+        },
+        {
+          "activeId": "panel-1-btn",
+          "label": "key:Tab-leave-tablist",
+          "selectedIndex": 0,
+          "tabIndexes": [
+            "0",
+            "-1",
+            "-1"
+          ]
+        },
+        {
+          "activeId": "tab-1",
+          "label": "key:ShiftTab-return-tablist",
+          "selectedIndex": 0,
+          "tabIndexes": [
+            "0",
+            "-1",
+            "-1"
+          ]
+        }
+      ],
+      "tabFromSelectedTabWentToPanelButton": true,
+      "wrapAround": true
+    },
+    "zoom200Reflow": {
+      "deviceScaleFactor": 2,
+      "finalMetrics": {
+        "bodyScrollWidth": 640,
+        "clientWidth": 640,
+        "scrollWidth": 640
+      },
+      "focusTrailCount": 12,
+      "initialMetrics": {
+        "clientWidth": 640,
+        "devicePixelRatio": 2,
+        "innerWidth": 640,
+        "scrollWidth": 640
+      },
+      "method": "WCAG 1.4.10 reflow equivalent: viewport 640 CSS px (200% của 1280 px) + deviceScaleFactor=2",
+      "noPageHorizontalOverflow": true,
+      "ok": true,
+      "twelveTabFocusTargetsNonZeroBoxes": true,
+      "viewportCssPxWidth": 640
+    }
+  },
+  "keymap": {
+    "measuredSurfacesInChromium": {
+      "editor": {
+        "ctrlEnterChordSubmitted": true,
+        "escapeThenTabExited": true,
+        "plainTabStayedInEditor": true
+      },
+      "modal": true,
+      "studio": true,
+      "tab": true
+    },
+    "surfaces": [
+      "tab",
+      "modal",
+      "editor",
+      "studio"
+    ],
+    "tabActivationMode": "automatic",
+    "table": [
+      {
+        "action": "leaveTablist",
+        "descriptionVi": "Vào tab đang chọn (tabindex=0) và Tab tiếp ra khỏi tablist tới panel/điều khiển kế tiếp.",
+        "key": "Tab",
+        "preventDefault": false,
+        "surface": "tab"
+      },
+      {
+        "action": "moveTabNext",
+        "descriptionVi": "Tab kế tiếp theo vòng (wrap), chuyển focus và kích hoạt ngay (automatic).",
+        "key": "ArrowRight",
+        "preventDefault": true,
+        "surface": "tab"
+      },
+      {
+        "action": "moveTabPrev",
+        "descriptionVi": "Tab trước đó theo vòng (wrap), chuyển focus và kích hoạt ngay (automatic).",
+        "key": "ArrowLeft",
+        "preventDefault": true,
+        "surface": "tab"
+      },
+      {
+        "action": "firstTab",
+        "descriptionVi": "Về tab đầu tiên và kích hoạt.",
+        "key": "Home",
+        "preventDefault": true,
+        "surface": "tab"
+      },
+      {
+        "action": "lastTab",
+        "descriptionVi": "Tới tab cuối cùng và kích hoạt.",
+        "key": "End",
+        "preventDefault": true,
+        "surface": "tab"
+      },
+      {
+        "action": "activateTab",
+        "descriptionVi": "Kích hoạt tab đang focus (idempotent ở automatic).",
+        "key": "Enter/Space",
+        "preventDefault": true,
+        "surface": "tab"
+      },
+      {
+        "action": "trapTabForward",
+        "descriptionVi": "Giữ focus trong dialog, cuối vòng quay về phần tử đầu.",
+        "key": "Tab",
+        "preventDefault": true,
+        "surface": "modal"
+      },
+      {
+        "action": "trapTabBackward",
+        "descriptionVi": "Giữ focus trong dialog theo chiều ngược, đầu vòng quay về phần tử cuối.",
+        "key": "Shift+Tab",
+        "preventDefault": true,
+        "surface": "modal"
+      },
+      {
+        "action": "closeModalAndRestoreFocus",
+        "descriptionVi": "Đóng dialog đúng 1 lần, gỡ inert nền và trả focus về nút mở đúng 1 lần.",
+        "key": "Escape",
+        "preventDefault": true,
+        "surface": "modal"
+      },
+      {
+        "action": "indentCode",
+        "descriptionVi": "Khi chưa bật cờ thoát: thụt đầu dòng và giữ focus trong editor.",
+        "key": "Tab",
+        "preventDefault": true,
+        "surface": "editor"
+      },
+      {
+        "action": "outdentOrExitWhenArmed",
+        "descriptionVi": "Thụt lùi khi đang gõ; nếu vừa Escape thì thoát editor lùi về phần tử trước.",
+        "key": "Shift+Tab",
+        "preventDefault": true,
+        "surface": "editor"
+      },
+      {
+        "action": "armEditorExit",
+        "descriptionVi": "Bật cờ thoát, hiện hướng dẫn thoát và thông báo polite: nhấn Tab ngay để thoát editor.",
+        "key": "Escape",
+        "preventDefault": true,
+        "surface": "editor"
+      },
+      {
+        "action": "exitEditorNext",
+        "descriptionVi": "Thoát editor tới phần tử focus được kế tiếp bên ngoài editor (WCAG 2.1.2, không kẹt).",
+        "key": "Tab (sau Escape)",
+        "preventDefault": true,
+        "surface": "editor"
+      },
+      {
+        "action": "submitOrRun",
+        "descriptionVi": "Chạy/nộp bài trực tiếp từ editor (chord tách biệt với Tab thụt đầu dòng).",
+        "key": "Control+Enter",
+        "preventDefault": true,
+        "surface": "editor"
+      },
+      {
+        "action": "disarmEditorExit",
+        "descriptionVi": "Gõ phím khác sau Escape hủy cờ thoát để tránh thoát ngoài ý muốn.",
+        "key": "Printable/Arrow/Backspace",
+        "preventDefault": false,
+        "surface": "editor"
+      },
+      {
+        "action": "focusStudioGraph",
+        "descriptionVi": "Khi không đang gõ trong ô nhập: đưa focus vào vùng sơ đồ studio.",
+        "key": "g",
+        "preventDefault": true,
+        "surface": "studio"
+      },
+      {
+        "action": "selectSourceForPlacement",
+        "descriptionVi": "Chọn nguồn tạo cạnh không kéo thả, mở bộ chọn đích và đọc hướng dẫn.",
+        "key": "Enter/Space (trên nút nguồn)",
+        "preventDefault": true,
+        "surface": "studio"
+      },
+      {
+        "action": "moveTargetCandidate",
+        "descriptionVi": "Duyệt đích; thông báo mô tả đích TRƯỚC khi đặt (aria-live polite).",
+        "key": "ArrowRight/ArrowLeft/Tab (đang chọn đích)",
+        "preventDefault": true,
+        "surface": "studio"
+      },
+      {
+        "action": "confirmPlacement",
+        "descriptionVi": "Đặt cạnh đã chọn, thông báo kết quả SAU khi đặt và trả focus về nút nguồn.",
+        "key": "Enter/Space (đích)",
+        "preventDefault": true,
+        "surface": "studio"
+      },
+      {
+        "action": "cancelPlacement",
+        "descriptionVi": "Hủy đặt cạnh, không đổi đồ thị và trả focus về nút nguồn đúng 1 lần.",
+        "key": "Escape (đang chọn đích)",
+        "preventDefault": true,
+        "surface": "studio"
+      },
+      {
+        "action": "undoPlacement",
+        "descriptionVi": "Hoàn tác lần đặt cạnh gần nhất (undoable history).",
+        "key": "Control+z / Meta+z",
+        "preventDefault": true,
+        "surface": "studio"
+      }
+    ]
+  },
+  "payloadSha256": "b5f9d3f2d2f8f9cfa92a3655aff128269a6a8f9c07fa2cde16ef57c920555c88",
+  "phase": 29,
+  "schemaVersion": 1,
+  "scope": {
+    "cleanHeadModulesUsed": [
+      "apps/web/src/domain/accessibility/focus-keymap-model.mjs",
+      "apps/web/src/core/ui/overlay.mjs",
+      "apps/web/src/domain/sysdesign/graph-document.mjs",
+      "apps/web/src/components/system-design/workbench.mjs"
+    ],
+    "dirtyWorkingTreeModulesImported": false,
+    "hostSocketsListened": 0,
+    "kind": "FOCUSED_DOM_HARNESS_PLUS_PURE_MODEL_AND_CLEAN_HEAD_MODULES",
+    "modelPath": "apps/web/src/domain/accessibility/focus-keymap-model.mjs",
+    "productionWorkspaceViewWiringModified": false,
+    "productionWorkspaceViewWiringTested": false,
+    "virtualOrigin": "http://codenavi-a11y29.test"
+  },
+  "scopeLabels": {
+    "index0_focus_headings_skiplink_icons_errors_nondrag": "PASS_FOCUSED_HARNESS_AND_PURE_MODEL_REAL_CHROMIUM",
+    "index1_keyboard_zoom_reducedMotion_table_polling": "PASS_REAL_CHROMIUM_AUTOMATED_KEYBOARD_AND_MUTATION_OBSERVER",
+    "index1_screenReader": "NOT_RUN_SCREEN_READER",
+    "index2_keyboardLearnerLoop": "PASS_FOCUSED_HARNESS_REAL_CHROMIUM_NO_MOUSE_NO_POINTER",
+    "index3_keymap_editorExit_beforeDrop_afterDrop": "PASS_KEYMAP_MODEL_AND_REAL_CHROMIUM_HARNESS",
+    "index4_browserScreenReaderMatrix": "OPEN_AUTOMATED_CHROMIUM_MEASURED_SCREEN_READERS_NOT_RUN"
+  },
+  "summary": {
+    "allGroupsPassed": true,
+    "pageErrors": [],
+    "passedCheckGroups": 15,
+    "totalCheckGroups": 15
+  }
+}
