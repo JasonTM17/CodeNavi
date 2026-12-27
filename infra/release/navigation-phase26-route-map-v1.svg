@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="936" viewBox="0 0 1240 936" font-family="Segoe UI, Arial, sans-serif">
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/></marker></defs>
+  <rect x="0" y="0" width="1240" height="936" fill="#f8fafc"/>
+  <text x="32" y="38" font-size="20" font-weight="700" fill="#0f172a">CodeNavi Phase 26 Route Map (from main.mjs routes + navigation shell)</text>
+  <text x="32" y="62" font-size="13" fill="#475569">Base prefix /codenavi · SPA router pushState/popstate · focus #cn-main after in-place render · HTTP edge DEFAULT_SPA_ROUTES fallback</text>
+  <g id="root-slash"><rect x="36" y="92" width="214" height="58" rx="8" fill="#fef3c7" stroke="#64748b"/><text x="46" y="114" font-size="12" font-weight="700" fill="#0f172a">GET / (HTTP 302)</text><text x="46" y="134" font-size="11" fill="#334155">→ /codenavi (system controller)</text></g>
+  <g id="topbar"><rect x="276" y="92" width="300" height="58" rx="8" fill="#e0f2fe" stroke="#64748b"/><text x="286" y="114" font-size="12" font-weight="700" fill="#0f172a">Topbar shell (.cn-nav + brand + #cn-account)</text><text x="286" y="134" font-size="11" fill="#334155">6 nav links · brand · account link</text></g>
+  <g id="palette"><rect x="602" y="92" width="280" height="58" rx="8" fill="#dcfce7" stroke="#64748b"/><text x="612" y="114" font-size="12" font-weight="700" fill="#0f172a">Quick find (Ctrl+K / #cn-cmdk)</text><text x="612" y="134" font-size="11" fill="#334155">palette navigate() + shortcuts G+H</text></g>
+  <g id="legacy"><rect x="908" y="92" width="294" height="58" rx="8" fill="#fee2e2" stroke="#64748b"/><text x="918" y="114" font-size="12" font-weight="700" fill="#0f172a">Legacy / trailing-slash web paths</text><text x="918" y="134" font-size="11" fill="#334155">/problems/1 · /game/ → HTTP 404 (edge)</text></g>
+  <g id="route-0">
+    <rect x="40" y="176" width="520" height="50" rx="6" fill="#ffffff" stroke="#94a3b8"/>
+      <text x="52" y="196" font-size="12" font-weight="700" fill="#0f172a">#0 /codenavi/problems/1</text>
+      <text x="52" y="215" font-size="11" fill="#475569">/^\/problems\/(\d+)$/ · nav=practice</text>
+    <rect x="660" y="176" width="530" height="50" rx="6" fill="#eef2ff" stroke="#a5b4fc"/>
+      <text x="672" y="196" font-size="12" font-weight="600" fill="#1e1b4b">CodeNavi · SPA focus MAIN#cn-main</text>
+      <text x="672" y="215" font-size="11" fill="#4338ca">./features/workspace/workspace-view.mjs</text>
+    <line x1="560" y1="201" x2="660" y2="201" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  </g>
+  <line x1="426" y1="150" x2="260" y2="176" stroke="#cbd5e1" stroke-width="1" marker-end="url(#arrow)"/>
+  <g id="route-1">
+    <rect x="40" y="240" width="520" height="50" rx="6" fill="#ffffff" stroke="#94a3b8"/>
+      <text x="52" y="260" font-size="12" font-weight="700" fill="#0f172a">#1 /codenavi/contests/019b1000-0000-7000-8000-000000000001</text>
+      <text x="52" y="279" font-size="11" fill="#475569">/^\/contests\/([a-f0-9-]{36})$/ · nav=contests</text>
+    <rect x="660" y="240" width="530" height="50" rx="6" fill="#eef2ff" stroke="#a5b4fc"/>
+      <text x="672" y="260" font-size="12" font-weight="600" fill="#1e1b4b">Contest — CodeNavi · SPA focus MAIN#cn-main</text>
+      <text x="672" y="279" font-size="11" fill="#4338ca">./features/contests/contest-view.mjs</text>
+    <line x1="560" y1="265" x2="660" y2="265" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  </g>
+  <line x1="742" y1="150" x2="330" y2="240" stroke="#cbd5e1" stroke-width="1" marker-end="url(#arrow)"/>
+  <g id="route-2">
+    <rect x="40" y="304" width="520" height="50" rx="6" fill="#ffffff" stroke="#94a3b8"/>
+      <text x="52" y="324" font-size="12" font-weight="700" fill="#0f172a">#2 /codenavi/contests</text>
+      <text x="52" y="343" font-size="11" fill="#475569">/^\/contests$/ · nav=contests</text>
+    <rect x="660" y="304" width="530" height="50" rx="6" fill="#eef2ff" stroke="#a5b4fc"/>
+      <text x="672" y="324" font-size="12" font-weight="600" fill="#1e1b4b">Contest — CodeNavi · SPA focus MAIN#cn-main</text>
+      <text x="672" y="343" font-size="11" fill="#4338ca">./features/contests/contest-view.mjs</text>
+    <line x1="560" y1="329" x2="660" y2="329" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  </g>
+  <line x1="426" y1="150" x2="400" y2="304" stroke="#cbd5e1" stroke-width="1" marker-end="url(#arrow)"/>
+  <g id="route-3">
+    <rect x="40" y="368" width="520" height="50" rx="6" fill="#ffffff" stroke="#94a3b8"/>
+      <text x="52" y="388" font-size="12" font-weight="700" fill="#0f172a">#3 /codenavi/leaderboard</text>
+      <text x="52" y="407" font-size="11" fill="#475569">/^\/leaderboard$/ · nav=leaderboard</text>
+    <rect x="660" y="368" width="530" height="50" rx="6" fill="#eef2ff" stroke="#a5b4fc"/>
+      <text x="672" y="388" font-size="12" font-weight="600" fill="#1e1b4b">Xếp hạng — CodeNavi · SPA focus MAIN#cn-main</text>
+      <text x="672" y="407" font-size="11" fill="#4338ca">./features/leaderboard/leaderboard-view.mjs</text>
+    <line x1="560" y1="393" x2="660" y2="393" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  </g>
+  <line x1="742" y1="150" x2="470" y2="368" stroke="#cbd5e1" stroke-width="1" marker-end="url(#arrow)"/>
+  <g id="route-4">
+    <rect x="40" y="432" width="520" height="50" rx="6" fill="#ffffff" stroke="#94a3b8"/>
+      <text x="52" y="452" font-size="12" font-weight="700" fill="#0f172a">#4 /codenavi/history</text>
+      <text x="52" y="471" font-size="11" fill="#475569">/^\/history$/ · nav=history</text>
+    <rect x="660" y="432" width="530" height="50" rx="6" fill="#eef2ff" stroke="#a5b4fc"/>
+      <text x="672" y="452" font-size="12" font-weight="600" fill="#1e1b4b">Lịch sử bài nộp — CodeNavi · SPA focus MAIN#cn-main</text>
+      <text x="672" y="471" font-size="11" fill="#4338ca">./features/history/history-view.mjs</text>
+    <line x1="560" y1="457" x2="660" y2="457" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  </g>
+  <line x1="426" y1="150" x2="540" y2="432" stroke="#cbd5e1" stroke-width="1" marker-end="url(#arrow)"/>
+  <g id="route-5">
+    <rect x="40" y="496" width="520" height="50" rx="6" fill="#f1f5f9" stroke="#94a3b8"/>
+      <text x="52" y="516" font-size="12" font-weight="700" fill="#0f172a">#5 /codenavi/account</text>
+      <text x="52" y="535" font-size="11" fill="#475569">/^\/account$/ · nav=null</text>
+    <rect x="660" y="496" width="530" height="50" rx="6" fill="#eef2ff" stroke="#a5b4fc"/>
+      <text x="672" y="516" font-size="12" font-weight="600" fill="#1e1b4b">Tài khoản — CodeNavi · SPA focus MAIN#cn-main</text>
+      <text x="672" y="535" font-size="11" fill="#4338ca">./features/auth/auth-view.mjs</text>
+    <line x1="560" y1="521" x2="660" y2="521" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  </g>
+  <line x1="742" y1="150" x2="610" y2="496" stroke="#cbd5e1" stroke-width="1" marker-end="url(#arrow)"/>
+  <g id="route-6">
+    <rect x="40" y="560" width="520" height="50" rx="6" fill="#ffffff" stroke="#94a3b8"/>
+      <text x="52" y="580" font-size="12" font-weight="700" fill="#0f172a">#6 /codenavi/author</text>
+      <text x="52" y="599" font-size="11" fill="#475569">/^\/author$/ · nav=author</text>
+    <rect x="660" y="560" width="530" height="50" rx="6" fill="#eef2ff" stroke="#a5b4fc"/>
+      <text x="672" y="580" font-size="12" font-weight="600" fill="#1e1b4b">Biên soạn — CodeNavi · SPA focus MAIN#cn-main</text>
+      <text x="672" y="599" font-size="11" fill="#4338ca">./features/authoring/author-view.mjs</text>
+    <line x1="560" y1="585" x2="660" y2="585" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  </g>
+  <line x1="426" y1="150" x2="680" y2="560" stroke="#cbd5e1" stroke-width="1" marker-end="url(#arrow)"/>
+  <g id="route-7">
+    <rect x="40" y="624" width="520" height="50" rx="6" fill="#ffffff" stroke="#94a3b8"/>
+      <text x="52" y="644" font-size="12" font-weight="700" fill="#0f172a">#7 /codenavi/game</text>
+      <text x="52" y="663" font-size="11" fill="#475569">/^\/game$/ · nav=game</text>
+    <rect x="660" y="624" width="530" height="50" rx="6" fill="#eef2ff" stroke="#a5b4fc"/>
+      <text x="672" y="644" font-size="12" font-weight="600" fill="#1e1b4b">Game — CodeNavi · SPA focus MAIN#cn-main</text>
+      <text x="672" y="663" font-size="11" fill="#4338ca">./features/game/game-view.mjs</text>
+    <line x1="560" y1="649" x2="660" y2="649" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  </g>
+  <line x1="742" y1="150" x2="750" y2="624" stroke="#cbd5e1" stroke-width="1" marker-end="url(#arrow)"/>
+  <g id="route-8">
+    <rect x="40" y="688" width="520" height="50" rx="6" fill="#ffffff" stroke="#94a3b8"/>
+      <text x="52" y="708" font-size="12" font-weight="700" fill="#0f172a">#8 /codenavi/game/level/1</text>
+      <text x="52" y="727" font-size="11" fill="#475569">/^\/game\/level\/(\d+)$/ · nav=game</text>
+    <rect x="660" y="688" width="530" height="50" rx="6" fill="#eef2ff" stroke="#a5b4fc"/>
+      <text x="672" y="708" font-size="12" font-weight="600" fill="#1e1b4b">Giữ hệ thống không sập — CodeNavi · SPA focus MAIN#cn-main</text>
+      <text x="672" y="727" font-size="11" fill="#4338ca">./features/game/level-view.mjs</text>
+    <line x1="560" y1="713" x2="660" y2="713" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  </g>
+  <line x1="426" y1="150" x2="820" y2="688" stroke="#cbd5e1" stroke-width="1" marker-end="url(#arrow)"/>
+  <g id="route-9">
+    <rect x="40" y="752" width="520" height="50" rx="6" fill="#ffffff" stroke="#94a3b8"/>
+      <text x="52" y="772" font-size="12" font-weight="700" fill="#0f172a">#9 /codenavi</text>
+      <text x="52" y="791" font-size="11" fill="#475569">/^\/?$/ · nav=practice</text>
+    <rect x="660" y="752" width="530" height="50" rx="6" fill="#eef2ff" stroke="#a5b4fc"/>
+      <text x="672" y="772" font-size="12" font-weight="600" fill="#1e1b4b">CodeNavi · SPA focus MAIN#cn-main</text>
+      <text x="672" y="791" font-size="11" fill="#4338ca">./features/catalog/catalog-view.mjs</text>
+    <line x1="560" y1="777" x2="660" y2="777" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  </g>
+  <line x1="742" y1="150" x2="890" y2="752" stroke="#cbd5e1" stroke-width="1" marker-end="url(#arrow)"/>
+  <text x="40" y="888" font-size="12" fill="#334155">Fallback (SPA unknown path inside base): h2 "Không tìm thấy trang" · link "Về kho bài tập" → /codenavi · focus MAIN#cn-main · title "Không tìm thấy trang — CodeNavi"</text>
+  <text x="40" y="910" font-size="12" fill="#334155">Legacy alias web table in main.mjs: 0 redirect fields (hasRedirectField=false on all 10 routes). Palette/shortcuts and root HTTP 302 shown above.</text>
+</svg>
