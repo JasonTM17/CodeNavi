@@ -2,16 +2,16 @@
 
 **Nền tảng luyện thi 4 trụ cột bằng tiếng Việt/Anh: Thuật toán (Algorithm OJ), SQL Sandbox, System Design Crash Lab và Design Pattern Studio.**
 
-CodeNavi được xây dựng theo kiến trúc **standalone full-stack monorepo** (Node.js 24 native TypeScript backend + Web modular frontend ESM + Python SQL Worker + 67 bài chuẩn hóa), không còn phụ thuộc framework bên ngoài. Mã người học không bao giờ chạy trên giao diện; mọi lượt chấm đều qua adapter tách biệt (`go-judge` sandbox, container SQL dùng một lần, simulator System Design xác định, hoặc harness Design Pattern 3 pha với nonce bảo đảm toàn vẹn khung giao thức — không phải ranh giới sandbox chống giả mạo cho tới khi cách ly tiến trình/VM được chứng nhận).
+CodeNavi được xây dựng theo kiến trúc **standalone full-stack monorepo** (Node.js 24 native TypeScript backend + Web modular frontend ESM + Python SQL Worker + 99 bài chuẩn hóa), không còn phụ thuộc framework bên ngoài. Mã người học không bao giờ chạy trên giao diện; mọi lượt chấm đều qua adapter tách biệt (`go-judge` sandbox, container SQL dùng một lần, simulator System Design xác định, hoặc harness Design Pattern 3 pha với nonce bảo đảm toàn vẹn khung giao thức — không phải ranh giới sandbox chống giả mạo cho tới khi cách ly tiến trình/VM được chứng nhận).
 
-## Bốn trụ cột & bộ 67 bài luyện tập
+## Bốn trụ cột & bộ 99 bài luyện tập
 
-1. **Algorithm OJ (`content/problems/algorithms/` — 20 bài `01..20`):**
+1. **Algorithm OJ (`content/problems/algorithms/` — 32 bài `01..32`, problemId `1..20` và `68..79`):**
    - Hỗ trợ `stdin_stdout`, `function`, `class_sequence` cho **C++17, Python 3, Java, JavaScript** (`packages/judge-algorithm/`).
-   - Hỗ trợ sample Run, **custom algorithm Run** không chấm đúng/sai (`verdict: null`, giữ nguyên `-0.0` và `$int64`), và Submit toàn bộ bộ test ẩn.
-2. **SQL Sandbox (`content/problems/sql/` — 20 bài `01..20`):**
-   - Worker Python (`workers/sql/`) với whole-AST allowlist (`sqlglot`), role chỉ đọc, so sánh kết quả giữ duplicate/`NULL`/`Decimal`, timeout watchdog và container dùng một lần (`postgres:17-bookworm`, `mysql:8.4`).
-3. **System Design Crash Lab (`content/problems/system-design/` — 12 bài `01..12`):**
+   - Hỗ trợ sample Run, **custom algorithm Run** không chấm đúng/sai (`verdict: null`, giữ nguyên `-0.0` và `$int64`), và Submit toàn bộ bộ test ẩn. 12 bài nâng cao (`21..32`) có reference + mutant cho cả 4 ngôn ngữ, được kiểm chứng thực thi JavaScript/Python bởi `tests/algorithm/reference-exec.test.ts`.
+2. **SQL Sandbox (`content/problems/sql/` — 32 bài `01..32`, problemId `21..40` và `80..91`):**
+   - Worker Python (`workers/sql/`) với whole-AST allowlist (`sqlglot`), role chỉ đọc, so sánh kết quả giữ duplicate/`NULL`/`Decimal`, timeout watchdog và container dùng một lần (`postgres:17-bookworm`, `mysql:8.4`). 12 bài nâng cao (`21..32`) phủ gaps-and-islands, sessionization, cohort, funnel, median, BOM và reconciliation với expected tính độc lập bằng Python cho cả PostgreSQL/MySQL.
+3. **System Design Crash Lab (`content/problems/system-design/` — 20 bài `01..20`, problemId `41..52` và `92..99`):**
    - Simulator đồ thị rời rạc xác định (`packages/judge-sysdesign/`) với **17 thành phần Cloud & AI/RAG** × 4 tier, độ trễ hàng đợi lồi, các kịch bản lỗi thực tế (`CONN_POOL_EXHAUSTED`, `RETRY_STORM_CASCADE`, `CACHE_STAMPEDE_OVERLOAD`, `QUEUE_BACKLOG_OVERFLOW`, `SPOF_DURING_FAILOVER`, `HOT_SHARD_SKEW`, `TOKEN_BUDGET_BLOWOUT`) cùng capability envelope v2: replication lag (`replicaLagMs`), failover edge `fallback`, fault `node_unhealthy`/`deploy_rollout` và token throughput (`tokenCapacityPerSec`, `TOKEN_CAPACITY_SATURATED`). Xem [ADR 0011](docs/adr/0011-sysdesign-engine-capability-envelope.md).
    - Chấm **3 sao theo SLA & ngân sách** (`gold`/`silver`/`hard`), startup self-attestation 11 invariant và tách biệt tuyệt đối public waves (`run`) với hidden chaos waves (`submit`).
 4. **Design Pattern Studio (`content/problems/design-patterns/` — 15 bài `01..15` × 4 ngôn ngữ):**
@@ -24,9 +24,9 @@ Ngoài luyện tập tự do, CodeNavi có **ACM Contest** với đăng ký thí
 
 Bốn trụ cột còn được gói trong một **lớp game campaign** (`/codenavi/game`, context `game` trong `apps/api/src/contexts/game/`):
 
-- **Campaign map công khai**: các world chứa level card hiển thị sao (★), độ khó, topic; level hiện tại có viền glow (`is-here`), boss có viền vàng (`is-boss`), level đã qua viền xanh (`is-cleared`). Hero hiển thị **thanh tiến độ toàn chiến dịch** (`role="progressbar"`, ARIA đầy đủ) suy ra từ projection công khai — server vẫn authoritative cho sao và trạng thái unlock.
-- **Level view**: Run/Submit đi qua cùng pipeline chấm điểm; **hint theo bậc** (nudge/diagram/solution) hiển thị chi phí sao trước khi xác nhận, mở lời giải giới hạn level tối đa 1 sao (`apps/web/src/features/game/hint-panel.mjs`). Ngân sách lượt chạy hàng ngày (mặc định 100) và gating email đã xác minh cho run/hint.
-- **Projection additive & replay-safe**: metadata level/world (title/difficulty/topics, opened hint tiers) chỉ thêm field, được chứng minh bằng `tests/api/game-projection.test.ts`.
+- **Campaign map công khai — đủ 4 trụ cột**: 12 world / 14 chương / 99 level thuộc bốn pillar `system_design`, `design_pattern`, `algorithm`, `sql`, lọc theo từng pillar và mở khóa world độc lập trong từng pillar (sao của pillar này không mở khóa world của pillar khác). Level card hiển thị sao (★), độ khó, topic; level hiện tại có viền glow (`is-here`), boss có viền vàng (`is-boss`), level đã qua viền xanh (`is-cleared`). Hero hiển thị **thanh tiến độ toàn chiến dịch** (`role="progressbar"`, ARIA đầy đủ) suy ra từ projection công khai — server vẫn authoritative cho sao và trạng thái unlock.
+- **Level view**: Run/Submit đi qua cùng pipeline chấm điểm. Level System Design dùng workbench canvas; level Design Pattern dùng Pattern Studio; level **Algorithm/SQL** dùng code arena (chọn runtime khả dụng, editor có gutter, Run/Submit, verdict + metrics, lưu nháp theo level/runtime và khôi phục runtime đã chọn). **Hint theo bậc** (nudge/diagram/solution) chỉ áp dụng cho System Design/Design Pattern, hiển thị chi phí sao trước khi xác nhận và mở lời giải giới hạn level tối đa 1 sao (`apps/web/src/features/game/hint-panel.mjs`). Ngân sách lượt chạy hàng ngày (mặc định 100) và gating email đã xác minh cho run/hint.
+- **Sao & replay-safe**: System Design chấm 3 sao theo ngân sách; Design Pattern, Algorithm và SQL nhận 3 sao khi submit AC (run, WA và custom run không có sao). Mọi projection (map, profile, catalog `bestStars`, lịch sử) tính lại từ finished submit records, không có counter; metadata level/world (title/difficulty/topics, opened hint tiers) chỉ thêm field và được chứng minh bằng `tests/api/game-projection.test.ts` + `tests/api/game-runs.test.ts`. Xem [ADR 0013](docs/adr/0013-all-pillar-game-campaign.md).
 - **Appearance**: theme Light/Dark **cộng với** trục skin orthogonal Soft/Sketch qua `data-skin` (`apps/web/src/core/ui/skin.mjs`, `apps/web/src/styles/design-system/tokens/skins.css`), khôi phục pre-paint trong `apps/web/src/theme-boot.js`, persist trong localStorage; skin không đổi palette màu.
 - **Stitch MCP (tuỳ chọn)**: Design System được mirror từ token thật qua `DESIGN.md`; MCP server `stitch` (streamable-http, header `X-Goog-Api-Key` đọc từ env `STITCH_API_KEY`) cung cấp tool tạo design system và generate screen. Xem `docs/design-system.md` cho cascade/ownership CSS.
 
@@ -41,7 +41,7 @@ Bốn trụ cột còn được gói trong một **lớp game campaign** (`/code
 | `packages/judge-sysdesign/` | Simulator Crash Lab xác định, 17-component catalog, validator & star grader (`@codenavi/sysdesign`) |
 | `packages/judge-patterns/` | Bộ phân tích cấu trúc 4 ngôn ngữ, harness 3 pha + OCP probe, executor (`@codenavi/patterns`) |
 | `workers/sql/` | **Worker ngoài tiến trình** chia lớp `contracts/` · `grading/` · `execution/` (gồm `drivers/`) · `transport/` · `certification/` + `cli.py`; SQL parser (`sqlglot`), PostgreSQL/MySQL drivers, comparator, Docker slot lifecycle |
-| `content/problems/` | Bộ **67 bài** dữ liệu thuần (JSON/Markdown): 20 `algorithms/` + 20 `sql/` + 12 `system-design/` + 15 `design-patterns/`; công cụ tác giả ở `infra/scripts/content/`, xem `content/README.md` |
+| `content/problems/` | Bộ **99 bài** dữ liệu thuần (JSON/Markdown): 32 `algorithms/` + 32 `sql/` + 20 `system-design/` + 15 `design-patterns/`; công cụ tác giả ở `infra/scripts/content/`, xem `content/README.md` |
 | `infra/` | Docker Compose + digest locks và asset theo service (`infra/docker/{app,gateway,mongo,sandbox,sql}/`); scripts chia nhóm trong `infra/scripts/{gates,certify,content,ops,local,lib}/`; CI read-only trong `.github/workflows/ci.yml` (checks · browser · mongo); xem `infra/README.md` |
 | `tests/` | Unit, contract, API HTTP/Mongo integration (`tests/api/`), SQL tests và Chromium E2E (`tests/e2e/browser-check.mjs`) |
 | `docs/` | Kiến trúc hệ thống, ADRs, API/engine/contest contracts và hướng dẫn triển khai |
@@ -58,7 +58,7 @@ Cổng reachability từng tìm ra một khoản nợ thật và khoản nợ đ
 
 Lộ trình tách hiện hành (thấp → cao coupling) gồm chín context: **identity → audit → leaderboard → catalog → authoring → contest → submission → judging → game**. Chủ sở hữu đã phê duyệt **`game = 9`, sau `judging`** ngày 2026-12-23 sau khi đối chiếu controller gọi submission service, repository đọc submission records và campaign data được wire từ catalog. Decision này chỉ chốt thứ tự tách, chưa phải bằng chứng đã deploy service `game` riêng. Tiêu chí tách, các seam đã đặt tên (`IdentityPort`, `ExecutorRegistryPort`, `materializeOperation`, `replayReservation`) và rủi ro ghi trong [docs/adr/0009-modular-monolith-service-boundaries.md](docs/adr/0009-modular-monolith-service-boundaries.md); bản đồ hiện tại và bản đích lần lượt ở `docs/architecture-current.md`, `docs/architecture-target.md`.
 
-Việc tách đã được **diễn tập bằng hai tiến trình thật**, không chỉ bằng mô tả. Một parser env duy nhất (`apps/api/src/bootstrap/config/runtime-config.ts`) chọn role qua `CODENAVI_ROLE=http|worker|all`; một roster executor duy nhất (`bootstrap/judge/judge-runtime.ts`) được cả monolith và tier judging dùng; `apps/api/src/worker.ts` chạy tier judging không mở port, không đọc session secret, không seed catalog. `npm run test:split` chứng minh web tier tự đăng ký **0** executor vẫn nhận `POST /runs` (`202`) và tiến trình `worker.ts` hoàn tất bài nộp thật qua MongoDB shared, rồi kill tier đó để chứng minh phần còn lại degrade đúng: catalog vẫn trả 67 bài, submission mới bị từ chối `503 CAPABILITY_UNAVAILABLE` thay vì nằm im trong queue. Ở tầng deploy, `infra/docker/compose.yaml` có service `dispatcher` (profile `split`, cùng image, chỉ mạng `database`/`control`, không có `session_key`, healthcheck đếm heartbeat của chính nó).
+Việc tách đã được **diễn tập bằng hai tiến trình thật**, không chỉ bằng mô tả. Một parser env duy nhất (`apps/api/src/bootstrap/config/runtime-config.ts`) chọn role qua `CODENAVI_ROLE=http|worker|all`; một roster executor duy nhất (`bootstrap/judge/judge-runtime.ts`) được cả monolith và tier judging dùng; `apps/api/src/worker.ts` chạy tier judging không mở port, không đọc session secret, không seed catalog. `npm run test:split` chứng minh web tier tự đăng ký **0** executor vẫn nhận `POST /runs` (`202`) và tiến trình `worker.ts` hoàn tất bài nộp thật qua MongoDB shared, rồi kill tier đó để chứng minh phần còn lại degrade đúng: catalog vẫn trả 99 bài, submission mới bị từ chối `503 CAPABILITY_UNAVAILABLE` thay vì nằm im trong queue. Ở tầng deploy, `infra/docker/compose.yaml` có service `dispatcher` (profile `split`, cùng image, chỉ mạng `database`/`control`, không có `session_key`, healthcheck đếm heartbeat của chính nó).
 
 ## Khởi chạy & kiểm tra nhanh (Development)
 
@@ -69,7 +69,7 @@ git clone https://github.com/JasonTM17/CodeNavi.git
 cd CodeNavi
 npm install
 
-# Khởi chạy full-stack server cục bộ (tự seed đủ 67 bài với MemoryStore, http://127.0.0.1:8888/codenavi)
+# Khởi chạy full-stack server cục bộ (tự seed đủ 99 bài với MemoryStore, http://127.0.0.1:8888/codenavi)
 npm run dev
 ```
 
@@ -99,6 +99,6 @@ Xem mục lục tại [docs/README.md](docs/README.md), gồm kiến trúc tổn
 
 ## Giấy phép
 
-Phát hành theo [LICENSE](LICENSE) (`AGPL-3.0-only`). Bộ 67 bài luyện tập trong `content/problems/` có hai nhóm giấy phép được ghi rõ trong từng `problem.json`: **47 bài CC0-1.0** (20 Algorithm + 12 System Design + 15 Design Pattern) và **20 bài SQL theo `AGPL-3.0-only`** — khác biệt này là hiện trạng của manifest, không phải lỗi hiển thị; nếu muốn thống nhất CC0 cho cả trụ cột SQL thì cần một quyết định cấp phép rõ ràng trước khi sửa manifest.
+Phát hành theo [LICENSE](LICENSE) (`AGPL-3.0-only`). Bộ 99 bài luyện tập trong `content/problems/` có hai nhóm giấy phép được ghi rõ trong từng manifest: **67 bài CC0-1.0** (32 Algorithm + 20 System Design + 15 Design Pattern) và **32 bài SQL theo `AGPL-3.0-only`** — khác biệt này là hiện trạng của manifest, không phải lỗi hiển thị; nếu muốn thống nhất CC0 cho cả trụ cột SQL thì cần một quyết định cấp phép rõ ràng trước khi sửa manifest.
 
 Toàn bộ mã nguồn, tài liệu và cấu hình còn lại của repository theo `AGPL-3.0-only`. Vì repo giữ lineage của nền Hydro (`b615eaaa70fdaadf075d11973d20bc61c0d0e3b4`) và `testlib` (`2d20123984e9479b8a56ebe0d6a51e23ad7c35b3`), bản phát hành công khai phải kèm corresponding source và copyright notices theo [ADR 0001](docs/adr/0001-platform-foundation.md).

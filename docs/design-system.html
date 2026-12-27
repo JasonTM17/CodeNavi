@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CodeNavi · Design System</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="../apps/web/src/styles/tokens.css">
+<link rel="stylesheet" href="../apps/web/src/styles/layout.css">
+<style>
+main { max-width: 1080px; margin: auto; padding: var(--space-6) var(--space-4); }
+header, .row { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+header { justify-content: space-between; }
+main section { margin-block: var(--space-6); padding-top: var(--space-4); border-top: 1px solid var(--line); }
+main h1, main h2, main p { margin: 0 0 var(--space-3); }
+main p, small { color: var(--muted); }
+main code, output { font: var(--text-sm) var(--font-mono); }
+main .cn-table-wrap { margin-block: var(--space-3); }
+main input::placeholder { color: var(--muted); opacity: 1; }
+main .cn-button, main .cn-select, main .cn-input { min-height: var(--target-touch); }
+#colors { display:grid; grid-template-columns: repeat(auto-fit,minmax(144px,1fr)); gap: var(--space-3); }
+#colors div { border-radius: var(--radius-lg); border: 1px solid var(--line); background: var(--panel); overflow:hidden; }
+#colors i { display:block; height:var(--space-9); border-bottom:1px solid var(--line); }
+#colors code, #colors small { display:block; margin: var(--space-2) var(--space-3); }
+#space { align-items: flex-end; }
+#space i { display:block; background:var(--accent); width:var(--space-5); margin:0 auto var(--space-1); }
+#meter { max-width: 400px; min-width: 120px; }
+#status { color:var(--accent-ink); }
+@media(max-width: 480px) { main .cn-input { width:100%; font-size:var(--text-2xl); } }
+</style>
+</head>
+<body>
+<div class="cn-app" id="codenavi" data-theme="dark" data-skin="soft">
+<main>
+<header>
+<div class="cn-brand"><span class="cn-mark" aria-hidden="true">&lt;/&gt;</span><span>Code<span class="cn-accent">Navi</span></span></div>
+<div class="row">
+<select class="cn-select" id="skin" aria-label="Kiểu giao diện"><option value="soft">Soft</option><option value="sketch">Sketch</option></select>
+<button class="cn-button" id="theme">Chuyển sang sáng</button>
+</div>
+</header>
+<section>
+<h1>Design System</h1>
+<p>Đổi giao diện để xem màu và kiểu chữ đang dùng trong CodeNavi. Dùng phím Tab để thử trạng thái tiêu điểm.</p>
+<div id="colors"></div>
+</section>
+<section>
+<h2>Tiến độ luyện tập</h2>
+<p>Mỗi vạch tương ứng một bài. Thử thay đổi số bài đã giải trong lộ trình mẫu.</p>
+<div class="row">
+<span id="meter" class="cn-plan-meter" aria-hidden="true"></span>
+<output id="count" aria-label="Bài đã giải"></output>
+<button id="solve" class="cn-button primary">Giải thêm một bài</button>
+<button id="reset" class="cn-button">Đặt lại</button>
+</div>
+</section>
+<section>
+<h2>Tìm bài theo độ khó</h2>
+<div class="row"><input class="cn-input" type="search" aria-label="Tìm bài mẫu" placeholder="Tên bài hoặc độ khó…">
+<span class="cn-difficulty easy">Cơ bản</span><span class="cn-difficulty medium">Trung bình</span><span class="cn-difficulty hard">Nâng cao</span></div>
+<div class="cn-table-wrap"><table class="cn-table">
+<thead><tr><th>Bài tập mẫu</th><th>Độ khó</th></tr></thead>
+<tbody>
+<tr><td><code>01.</code> Đếm tần suất</td><td><span class="cn-difficulty easy">Cơ bản</span></td></tr>
+<tr><td><code>02.</code> Ghép lịch giao hàng</td><td><span class="cn-difficulty medium">Trung bình</span></td></tr>
+<tr><td><code>03.</code> Truy vấn trên cây</td><td><span class="cn-difficulty hard">Nâng cao</span></td></tr>
+</tbody></table></div>
+<output id="status"></output>
+</section>
+<section>
+<h2>Chữ và khoảng cách</h2>
+<p>Tiêu đề dùng Plus Jakarta Sans ở chế độ Soft. Nội dung dùng IBM Plex Sans. Mã và số liệu dùng JetBrains Mono.</p>
+<div class="row" id="space" aria-label="Khoảng cách tính bằng pixel"></div>
+</section>
+</main>
+</div>
+<script>
+const find = selector => document.querySelector(selector)
+const app = find('#codenavi')
+const styles = getComputedStyle(app)
+const token = key => styles.getPropertyValue('--' + key).trim()
+function palette() {
+    find('#colors').replaceChildren(...['bg','panel','code','line','text','muted','accent','accent-ink','ok','warn','danger-ink','focus-ring'].map(key => {
+        const item = document.createElement('div')
+        const sample = document.createElement('i')
+        const name = document.createElement('code')
+        const value = document.createElement('small')
+        name.textContent = '--' + key
+        if (key === 'focus-ring') {
+            sample.style.boxShadow = 'inset var(--focus-ring)'
+            value.textContent = 'Viền tiêu điểm'
+        } else {
+            sample.style.background = token(key)
+            value.textContent = token(key)
+        }
+        item.append(sample,name,value)
+        return item
+    }))
+}
+find('#theme').onclick = event => {
+    const dark = app.dataset.theme !== 'dark'
+    app.dataset.theme = dark ? 'dark' : 'light'
+    event.currentTarget.textContent = dark ? 'Chuyển sang sáng' : 'Chuyển sang tối'
+    palette()
+}
+find('#skin').onchange = event => app.dataset.skin = event.target.value
+for (let i=1; i<=9; i++) {
+    const unit = document.createElement('code')
+    const bar = document.createElement('i')
+    bar.style.height = token('space-' + i)
+    unit.append(bar,bar.style.height)
+    find('#space').append(unit)
+}
+let solved = 7
+function progress() {
+    find('#count').textContent = solved + '/20'
+    find('#solve').disabled = solved === 20
+    find('#reset').disabled = solved === 0
+    find('#meter').replaceChildren(...Array.from({length:20}, (_,i) => {
+        const cell = document.createElement('span')
+        cell.classList.toggle('is-solved', i < solved)
+        return cell
+    }))
+}
+find('#solve').onclick = () => { solved++; progress() }
+find('#reset').onclick = () => { solved = 0; progress() }
+find('input').oninput = event => {
+    const query = event.target.value.trim().toLocaleLowerCase('vi')
+    for (const row of document.querySelectorAll('tbody tr')) {
+        row.hidden = !row.textContent.toLocaleLowerCase('vi').includes(query)
+    }
+    find('#status').textContent = find('tbody tr:not([hidden])') ? '' : 'Không tìm thấy bài phù hợp.'
+}
+palette()
+progress()
+</script>
+</body>
+</html>

@@ -11,17 +11,17 @@ production isolation for algorithm/SQL/pattern execution is still incomplete.
 Browser (apps/web/ ESM: main.mjs, components/system-design/ incl. verdict.mjs, components/pattern-studio/ via facade, features/auth/auth-view.mjs)
   │  HTTP + cookie session (codenavi_sid, HttpOnly, SameSite=Lax, Secure in prod)
   ▼
-apps/api/src/app.ts  createApp(): node:http server
-  ├─ /healthz           → liveness + live capability count
-  ├─ /readyz            → store.ping(), draining flag, uptimeSec, capabilities (+ ?strict=1)
-  ├─ /metrics           → Prometheus v0.0.4 (Bearer token / devLocal fail-closed guard)
-  ├─ /codenavi/api/v1/openapi.json → OpenAPI 3.1.0 contract (transport/openapi.ts)
-  ├─ central security headers, validated/generated X-Request-Id, NDJSON logger & metrics
-  ├─ graceful shutdown  → draining=true (503 SHUTTING_DOWN), closeIdleConnections(), bounded in-flight wait
-  ├─ /codenavi/api/v1/* → createApiRouter (transport/api-context.ts): session, CSRF, same-origin,
-  │                        expiring rate buckets, error requestId correlation, context handlers
-  ├─ /auth/register|login|logout|password/change → AuthService (R1 local)
-  └─ static frontend    → staticSecurityHeaders() + X-Request-Id on every response
+apps/api/src/app.ts  createApp(): composition root & graceful lifecycle over node:http
+  ├─ transport/middleware/  → telemetry (inflight, Prometheus, NDJSON log), error-handler (500 boundary),
+  │                           security-headers (OWASP + X-Request-Id), session (codenavi_sid + rate limit),
+  │                           auth-guard (view + POST sign-in), csrf-guard (same-origin + X-CodeNavi-CSRF)
+  ├─ transport/controllers/ → system-controller (/, /healthz|/system/health, /readyz|/system/ready, fail-closed /metrics|/system/metrics)
+  │                           static-controller (/codenavi/src/*, /codenavi/assets/* traversal guard, SPA fallback)
+  ├─ transport/router/      → http-pipeline.ts (edge composition) & api-router.ts (API middleware + /openapi.json + /system/routes + 9 context handlers)
+  ├─ transport/routes/      → typed domain-grouped route catalog (*.routes.ts) served live at GET /codenavi/api/v1/system/routes
+  ├─ transport/openapi/     → OpenAPI 3.1.0 contract (via thin transport/openapi.ts facade)
+  ├─ graceful shutdown      → draining=true (503 SHUTTING_DOWN), closeIdleConnections(), bounded in-flight wait
+  └─ /auth/register|login|logout|password/change → AuthService (R1 local)
   ▼
 CodeNaviService (application/codenavi-service.ts — composition root, thin delegation only)
   ├─ contexts/: nine bounded contexts; app.ts + application/ wire HTTP adapters and ports
@@ -123,8 +123,10 @@ graph LR
 ```
 
 Each of the nine contexts separates `controller/` (HTTP adapter), `dto/` (request/response mapping),
-`service/` (use cases and rules) and `repository/` (collection construction and persistence). Audit has
-a read-only `GET /admin/audit` controller; its write path remains append-only. Each context root exposes
+`service/` (use cases and rules) and `repository/` (collection construction and persistence). Within
+`contexts/identity/controller/`, routes are split into `auth-controller.ts`, `oidc-controller.ts`, and
+`admin-user-controller.ts` behind the thin `identity-controller.ts` dispatcher. Audit has
+a read-only `GET /admin/audit` (`GET /admin/audit/logs`) controller; its write path remains append-only. Each context root exposes
 only `http.ts`, a thin re-export façade of `controller/`; services, DTOs and repositories are imported
 from their layered modules directly. `application/codenavi-service.ts` is the
 composition root: it wires repositories and ports, including the submission-owned
