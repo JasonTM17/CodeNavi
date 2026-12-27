@@ -297,7 +297,7 @@ const DOCKER_LAYOUT = {
 };
 
 const INFRA_SCRIPT_GROUPS = {
-    gates: ['boundaries.mjs', 'check-doc-links.mjs', 'check.mjs', 'test.mjs'],
+    gates: ['ci-evidence-gate.mjs','boundaries.mjs', 'check-doc-links.mjs', 'check.mjs', 'test.mjs'],
     certify: [
         'certify-local-algorithm.mjs',
         'certify-local-judges.mjs',
