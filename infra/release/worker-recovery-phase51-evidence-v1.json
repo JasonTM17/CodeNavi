@@ -1,0 +1,212 @@
+{
+  "schemaVersion": "phase51-worker-recovery-real-process-audit-v1",
+  "scopeLabel": "windows-host-real-os-processes-cpp-python-node",
+  "externalSandbox": "NOT_RUN_EXTERNAL_SANDBOX",
+  "goToolchain": "1.26.5",
+  "goVetExitCode": 0,
+  "raceDetectorEnabled": true,
+  "dataRaceDetected": false,
+  "packageRaceTests": {
+    "exitCode": 0,
+    "topLevelPassCount": 8,
+    "topLevelFailCount": 0,
+    "topLevelSkippedCount": 0,
+    "passActions": 18,
+    "failActions": 0,
+    "skipActions": 0,
+    "passedTests": [
+      "TestPhase51RealProcessDeterministicSummary",
+      "TestTC51CleanupHangPastDeadline",
+      "TestTC51ClockSkewPlusMinus30s",
+      "TestTC51FairnessSimulatedCostModelReversedOrder",
+      "TestTC51NetworkDropDuringResultPost",
+      "TestTC51SigkillAfterClaim",
+      "TestTC51StaleResultReplayAfterWorkerBSettled",
+      "TestTC51ThreeStopPointsAndLateReplay"
+    ],
+    "existingTc51TopLevelTestsVerifiedPresentAndPassed": true
+  },
+  "determinismNote": "Canonical JSON contains only structural counts, IDs, orders, ratios and booleans (no wall-clock ms or random ports); Node test re-runs full go test -race on clean tree and asserts deepStrictEqual against this file.",
+  "measuredTimingSampleNote": "Per-phase compile/run/check wall times are measured for every one of the 180 runs and asserted positive inside Go test, and cold mean total exceeds warm mean total per runtime; raw ms aggregates vary by host load so they are not frozen in this canonical JSON.",
+  "summary": {
+    "schemaVersion": "phase51-real-process-evidence-v1",
+    "scopeLabel": "windows-host-real-os-processes-cpp-python-node",
+    "externalSandbox": "NOT_RUN_EXTERNAL_SANDBOX",
+    "seed": 20261228,
+    "buildConfigLabel": "fixed-flags: cpp g++ -O1 -std=c++17; python -B py_compile (doraise=True, explicit cfile outside repo); javascript node --check",
+    "runtimesForwardOrder": [
+      "cpp",
+      "python",
+      "javascript"
+    ],
+    "runtimesReversedOrder": [
+      "javascript",
+      "python",
+      "cpp"
+    ],
+    "runtimeOrderMatchesForwardAndReverse": true,
+    "timingGroups": [
+      {
+        "runtime": "cpp",
+        "condition": "cold",
+        "compileMode": "fresh-source-compile",
+        "sampleCount": 30,
+        "problemCounts": {
+          "max_subarray": 15,
+          "sum_mod": 15
+        },
+        "compileExitZeroCount": 30,
+        "runExitZeroCount": 30,
+        "checkPassCount": 30
+      },
+      {
+        "runtime": "cpp",
+        "condition": "warm",
+        "compileMode": "artifact-cache-verify-reuse",
+        "sampleCount": 30,
+        "problemCounts": {
+          "max_subarray": 15,
+          "sum_mod": 15
+        },
+        "compileExitZeroCount": 30,
+        "runExitZeroCount": 30,
+        "checkPassCount": 30
+      },
+      {
+        "runtime": "python",
+        "condition": "cold",
+        "compileMode": "fresh-source-compile",
+        "sampleCount": 30,
+        "problemCounts": {
+          "max_subarray": 15,
+          "sum_mod": 15
+        },
+        "compileExitZeroCount": 30,
+        "runExitZeroCount": 30,
+        "checkPassCount": 30
+      },
+      {
+        "runtime": "python",
+        "condition": "warm",
+        "compileMode": "artifact-cache-verify-reuse",
+        "sampleCount": 30,
+        "problemCounts": {
+          "max_subarray": 15,
+          "sum_mod": 15
+        },
+        "compileExitZeroCount": 30,
+        "runExitZeroCount": 30,
+        "checkPassCount": 30
+      },
+      {
+        "runtime": "javascript",
+        "condition": "cold",
+        "compileMode": "fresh-source-compile",
+        "sampleCount": 30,
+        "problemCounts": {
+          "max_subarray": 15,
+          "sum_mod": 15
+        },
+        "compileExitZeroCount": 30,
+        "runExitZeroCount": 30,
+        "checkPassCount": 30
+      },
+      {
+        "runtime": "javascript",
+        "condition": "warm",
+        "compileMode": "artifact-cache-verify-reuse",
+        "sampleCount": 30,
+        "problemCounts": {
+          "max_subarray": 15,
+          "sum_mod": 15
+        },
+        "compileExitZeroCount": 30,
+        "runExitZeroCount": 30,
+        "checkPassCount": 30
+      }
+    ],
+    "meanColdTotalMsExceedsWarmMeanPerRuntime": true,
+    "allMeasuredTimingsPositive": true,
+    "perLanguageLoss": [
+      {
+        "language": "cpp",
+        "expectedSamples": 17,
+        "settledSamples": 15,
+        "okACCount": 10,
+        "learnerErrorCount": 4,
+        "waCount": 2,
+        "ceCount": 2,
+        "infraErrorCount": 1,
+        "missingSampleCount": 2,
+        "missingSampleJobIds": [
+          "00000000000000000000002e",
+          "00000000000000000000002f"
+        ],
+        "workerOSProcessesKilled": 6,
+        "slotsReclaimedFromDeadWorkers": 6,
+        "staleOldGenerationRejected": 6,
+        "victimJobsSettledOnceByNewGeneration": 6,
+        "scoreDiffVsNoKillControlCount": 0,
+        "learnerScoreTotalFault": 100,
+        "learnerScoreTotalControl": 100
+      },
+      {
+        "language": "python",
+        "expectedSamples": 17,
+        "settledSamples": 15,
+        "okACCount": 10,
+        "learnerErrorCount": 4,
+        "waCount": 2,
+        "ceCount": 2,
+        "infraErrorCount": 1,
+        "missingSampleCount": 2,
+        "missingSampleJobIds": [
+          "000000000000000000000030",
+          "000000000000000000000031"
+        ],
+        "workerOSProcessesKilled": 6,
+        "slotsReclaimedFromDeadWorkers": 6,
+        "staleOldGenerationRejected": 6,
+        "victimJobsSettledOnceByNewGeneration": 6,
+        "scoreDiffVsNoKillControlCount": 0,
+        "learnerScoreTotalFault": 100,
+        "learnerScoreTotalControl": 100
+      },
+      {
+        "language": "javascript",
+        "expectedSamples": 17,
+        "settledSamples": 15,
+        "okACCount": 10,
+        "learnerErrorCount": 4,
+        "waCount": 2,
+        "ceCount": 2,
+        "infraErrorCount": 1,
+        "missingSampleCount": 2,
+        "missingSampleJobIds": [
+          "000000000000000000000032",
+          "000000000000000000000033"
+        ],
+        "workerOSProcessesKilled": 6,
+        "slotsReclaimedFromDeadWorkers": 6,
+        "staleOldGenerationRejected": 6,
+        "victimJobsSettledOnceByNewGeneration": 6,
+        "scoreDiffVsNoKillControlCount": 0,
+        "learnerScoreTotalFault": 100,
+        "learnerScoreTotalControl": 100
+      }
+    ],
+    "totalWorkerOSProcessesKilled": 18,
+    "orchFinalStats": {
+      "settledCount": 45,
+      "scoreAwards": 45,
+      "staleRejected": 18,
+      "idempotentHits": 3,
+      "requeueCount": 18,
+      "lostJobs": 0,
+      "duplicateSettles": 0
+    },
+    "postExpiryHeartbeatAccepted": 0,
+    "idempotentReplayExtraScoreAwards": 0,
+    "allInvariantsPass": true
+  }
+}
