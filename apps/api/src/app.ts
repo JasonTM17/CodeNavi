@@ -135,6 +135,12 @@ export function createApp(options: AppOptions = {}) {
         leaseMs: options.leaseMs ?? 30000,
         maxPending: options.maxPending ?? 1000,
         maxPendingPerUser: options.maxPendingPerUser ?? 10,
+        // The identity owner re-checks the session immediately before an admission write.
+        // Guest rows carry no uid: tolerated only for an injected `authenticate` overlay.
+        assertSessionActive: async (domainId, sid, uid) => {
+            const resolved = await auth.resolveSession(domainId, sid, devLocal);
+            return !!resolved && (resolved.user.id === uid || (!!options.authenticate && resolved.user.id === 0));
+        },
         problemsDir,
         campaignFile: options.campaignFile || resolve(rootDir, 'content/game/campaign.json'),
         telemetry: {

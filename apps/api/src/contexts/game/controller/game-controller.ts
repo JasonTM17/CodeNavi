@@ -68,7 +68,7 @@ export const handleGameApi: ApiRouteHandler = async (ctx: ApiContext) => {
                     source: submission.source,
                     idempotencyKey: submission.idempotencyKey,
                 },
-                { quotaUnitRef: reservation.usageId },
+                { quotaUnitRef: reservation.usageId, sessionSid: ctx.session.sid },
             );
             let quotaState = reservation;
             try {

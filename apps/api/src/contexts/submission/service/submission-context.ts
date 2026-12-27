@@ -30,7 +30,8 @@ export type AdmissionOutcome =
     | 'queue_overloaded'
     | 'lock_timeout'
     | 'lock_lost'
-    | 'conflict';
+    | 'conflict'
+    | 'session_revoked';
 
 export interface SubmissionConfig {
     maxPending?: number;
@@ -40,6 +41,12 @@ export interface SubmissionConfig {
 /** Server-only admission metadata; never parsed from or validated with the request body. */
 export interface SubmitOptions {
     quotaUnitRef?: string;
+    /**
+     * The caller's HTTP session id, read from the resolved session state (never
+     * from the request body). Present only on HTTP admissions; absent for
+     * internal/service callers and for non-cookie identities.
+     */
+    sessionSid?: string;
 }
 
 export interface SubmissionDeps {
@@ -55,6 +62,13 @@ export interface SubmissionDeps {
      * composition root owns it; the default keeps the context self-contained.
      */
     replayReservation?: (operation: any) => Promise<any>;
+    /**
+     * Operation-time identity re-check supplied by the composition root (the
+     * identity owner). It must confirm the session still resolves to `uid`;
+     * returning false refuses the admission with zero records, jobs and
+     * operations. Omitted by unit fixtures that never go through the HTTP edge.
+     */
+    assertSessionActive?: (domainId: string, sid: string, uid: number) => Promise<boolean>;
 }
 
 function userAdmissionLockId(domainId: string, uid: number): string {
@@ -108,6 +122,7 @@ export class SubmissionContext {
     private readonly config: SubmissionConfig;
     private readonly onAdmission?: SubmissionDeps['onAdmission'];
     private readonly onLockWait?: SubmissionDeps['onLockWait'];
+    private readonly assertSessionActive?: SubmissionDeps['assertSessionActive'];
     public replayReservation: (operation: any) => Promise<any>;
 
     constructor(store: Store, deps: SubmissionDeps) {
@@ -117,6 +132,7 @@ export class SubmissionContext {
         this.config = deps.config;
         this.onAdmission = deps.onAdmission;
         this.onLockWait = deps.onLockWait;
+        this.assertSessionActive = deps.assertSessionActive;
         this.replayReservation = deps.replayReservation ?? ((operation) => this.materializeOperation(operation));
         this.repository = new SubmissionRepository(store);
         this.recordStore = new SubmissionRecordStore(this.repository, (operation) => this.replayReservation(operation));
@@ -173,6 +189,28 @@ export class SubmissionContext {
         );
     }
 
+    /**
+     * Operation-time identity re-check. The HTTP edge resolves the session before
+     * the request reaches this context, so a revocation committed in between must
+     * be observed immediately before the write it would authorize: a revoked
+     * session may never insert an admission row, materialize a record or enqueue a
+     * job. Server-only (`sessionSid` comes from the resolved session state, never
+     * the request body) and inert unless the composition root supplies the
+     * identity check.
+     */
+    private async recheckSession(
+        domainId: string,
+        uid: number,
+        purpose: 'run' | 'submit',
+        options?: SubmitOptions,
+    ): Promise<void> {
+        const sid = options?.sessionSid;
+        if (!sid || !this.assertSessionActive) return;
+        if (await this.assertSessionActive(domainId, sid, uid)) return;
+        this.onAdmission?.({ outcome: 'session_revoked', purpose });
+        domain.fail('AUTHENTICATION_REQUIRED', 401);
+    }
+
     private async withNamedAdmissionLock<T>(
         lockId: string,
         tier: AdmissionLockTier,
@@ -210,7 +248,16 @@ export class SubmissionContext {
         const quotaUnitRef =
             typeof options?.quotaUnitRef === 'string' && options.quotaUnitRef ? options.quotaUnitRef : undefined;
         let operation = await this.repository.findOperationByKey(domainId, uid, purpose, keyHash);
-        if (operation) return this.replaySubmitOperation(operation, domainId, uid, purpose, fingerprint, true);
+        if (operation) {
+            // Replaying a reservation that is not materialized yet still writes a
+            // record and a job, so a revoked session must not reach it either.
+            await this.recheckPendingReplay(operation, domainId, uid, purpose, options);
+            return this.replaySubmitOperation(operation, domainId, uid, purpose, fingerprint, true);
+        }
+        // Cheap early refusal: a revoked session must not spend lock or revision
+        // reads on a write it cannot authorize. The same check runs again, inside
+        // the admission locks, immediately before the admission row is inserted.
+        await this.recheckSession(domainId, uid, purpose, options);
         const revision = await this.authoring.revision(domainId, request.problemId, request.revisionId);
         const active = await this.authoring.activeRevision(domainId, request.problemId);
         if (!revision || revision.status !== 'published' || active?._id !== revision._id) {
@@ -301,6 +348,10 @@ export class SubmissionContext {
                     };
                     await this.assertAdmissionLockOwner(ADMISSION_LOCK_ID, globalOwner, purpose);
                     await this.assertAdmissionLockOwner(userLockId, userOwner, purpose);
+                    // Authorization sits next to the write it authorizes: the session
+                    // resolved at the HTTP edge may have been revoked while this
+                    // request waited for the locks.
+                    await this.recheckSession(domainId, uid, purpose, options);
                     const inserted = await this.repository.insertPendingOperation({
                         domainId,
                         uid,
@@ -327,7 +378,21 @@ export class SubmissionContext {
             });
         }
         if (!operation) fail('SUBMISSION_RECOVERY_PENDING', 503);
+        // Adopted from a racing process outside our lock: if its reservation is
+        // still unmaterialized, materializing it writes records and jobs, so the
+        // revoked-session guard applies there too.
+        if (replayedInsideLock) await this.recheckPendingReplay(operation, domainId, uid, purpose, options);
         return this.replaySubmitOperation(operation, domainId, uid, purpose, fingerprint, replayedInsideLock);
+    }
+
+    private async recheckPendingReplay(
+        operation: any,
+        domainId: string,
+        uid: number,
+        purpose: 'run' | 'submit',
+        options?: SubmitOptions,
+    ): Promise<void> {
+        if (!operation?.readyAt) await this.recheckSession(domainId, uid, purpose, options);
     }
 
     private async replaySubmitOperation(

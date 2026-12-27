@@ -36,7 +36,7 @@ export const handleSubmissionApi: ApiRouteHandler = async (ctx: ApiContext) => {
         const body = await ctx.readJsonBody(SUBMIT_BODY_BYTES);
         await ctx.authorizeProblem(positiveInt(body.problemId, 'PROBLEM_ID'));
         const purpose = path === '/runs' || path === '/submissions/runs' ? 'run' : 'submit';
-        ctx.sendJson(202, await ctx.service.submit(ctx.domainId, ctx.user.id, purpose, body));
+        ctx.sendJson(202, await ctx.service.submit(ctx.domainId, ctx.user.id, purpose, body, { sessionSid: ctx.session.sid }));
         return true;
     }
 

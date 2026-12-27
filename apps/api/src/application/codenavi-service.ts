@@ -45,6 +45,12 @@ export interface CoreConfig {
     problemsDir?: string;
     /** Generated campaign manifest; preferred over the derived view when it exists. */
     campaignFile?: string;
+    /**
+     * Identity re-check owned by the composition root: confirms the HTTP session
+     * still resolves to `uid` immediately before an admission write. Omitted by
+     * processes and fixtures that do not own identity.
+     */
+    assertSessionActive?: (domainId: string, sid: string, uid: number) => Promise<boolean>;
     telemetry?: CoreTelemetry;
 }
 
@@ -134,6 +140,7 @@ export class CodeNaviService {
             config,
             onAdmission: config.telemetry?.onAdmission,
             onLockWait: config.telemetry?.onLockWait,
+            assertSessionActive: config.assertSessionActive,
             replayReservation: (operation) => this.materializeOperation(operation),
         });
         this.judgingContext = new JudgingContext(store, {
