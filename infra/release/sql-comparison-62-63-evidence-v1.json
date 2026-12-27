@@ -1,0 +1,4252 @@
+{
+  "engines": {
+    "chromiumDomExecution": "RUN_PASS (headless Chromium on virtual origin http://sql6263.test via context.route, 0 listening sockets)",
+    "g6Certification": "NOT_RUN",
+    "humanLearnerStudy": "NOT_RUN_HUMAN_STUDY",
+    "mysqlDialectComparatorAndPolicyMetadata": "RUN_PASS (Python comparator + policy config from manifests/workers/sql)",
+    "mysqlServerContainerStarted": false,
+    "mysqlServerExecution": "NOT_RUN",
+    "postgresqlCollation": "en_US.utf8",
+    "postgresqlContainerIsolationNote": "ONE disposable postgres:17 container on 127.0.0.1 ephemeral port (not 8888), removed by exact container ID in finally",
+    "postgresqlDriver": "psycopg",
+    "postgresqlDriverVersion": "3.3.9",
+    "postgresqlServerExecution": "RUN_PASS",
+    "postgresqlServerVersionFull": "PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+    "postgresqlServerVersionShort": "17.12 (Debian 17.12-1.pgdg13+1)",
+    "postgresqlTimeZone": "UTC",
+    "springSubmitAdapter": "NOT_RUN"
+  },
+  "phase62": {
+    "browser": {
+      "domReasonChecks": {
+        "cases": [
+          {
+            "comparisonReasonCode": "ROW_COUNT_MISMATCH",
+            "mismatchCategory": "ROW_COUNT_MISMATCH",
+            "primaryReasonCode": "ROW_COUNT_MISMATCH",
+            "scenarioId": "postgres:row-missing-duplicate"
+          },
+          {
+            "comparisonReasonCode": "RESULT_MISMATCH",
+            "mismatchCategory": "MULTISET_DIFF",
+            "primaryReasonCode": "WRONG_VALUE",
+            "scenarioId": "postgres:wrong-cell-value-bag"
+          },
+          {
+            "comparisonReasonCode": "ACCEPTED",
+            "mismatchCategory": "ACCEPTED",
+            "primaryReasonCode": "ACCEPTED",
+            "scenarioId": "postgres:decimal-scale-equivalent"
+          },
+          {
+            "comparisonReasonCode": "RESULT_MISMATCH",
+            "mismatchCategory": "MULTISET_DIFF",
+            "primaryReasonCode": "DECIMAL_ROUNDING_MISMATCH",
+            "scenarioId": "postgres:decimal-rounding-difference"
+          },
+          {
+            "comparisonReasonCode": "RESULT_MISMATCH",
+            "mismatchCategory": "MULTISET_DIFF",
+            "primaryReasonCode": "NULL_CONFUSION",
+            "scenarioId": "postgres:null-vs-empty-string"
+          },
+          {
+            "comparisonReasonCode": "RESULT_MISMATCH",
+            "mismatchCategory": "MULTISET_DIFF",
+            "primaryReasonCode": "CASE_COLLATION_MISMATCH",
+            "scenarioId": "postgres:case-collation-difference"
+          },
+          {
+            "comparisonReasonCode": "RESULT_MISMATCH",
+            "mismatchCategory": "ORDER_MISMATCH",
+            "primaryReasonCode": "ORDER_MISMATCH",
+            "scenarioId": "postgres:ordered-order-swapped"
+          },
+          {
+            "comparisonReasonCode": "COLUMN_COUNT_MISMATCH",
+            "mismatchCategory": "COLUMN_COUNT_MISMATCH",
+            "primaryReasonCode": "COLUMN_COUNT_MISMATCH",
+            "scenarioId": "postgres:column-count-mismatch"
+          },
+          {
+            "comparisonReasonCode": "COLUMN_TYPE_MISMATCH",
+            "mismatchCategory": "COLUMN_TYPE_MISMATCH",
+            "primaryReasonCode": "COLUMN_TYPE_MISMATCH",
+            "scenarioId": "postgres:column-type-mismatch-table"
+          },
+          {
+            "comparisonReasonCode": "NONE",
+            "mismatchCategory": "EXECUTION_ERROR",
+            "primaryReasonCode": "SQL_EXECUTION_ERROR",
+            "scenarioId": "postgres:execution-error-re"
+          },
+          {
+            "comparisonReasonCode": "ROW_COUNT_MISMATCH",
+            "mismatchCategory": "ROW_COUNT_MISMATCH",
+            "primaryReasonCode": "ROW_COUNT_MISMATCH",
+            "scenarioId": "mysql:row-missing-duplicate"
+          },
+          {
+            "comparisonReasonCode": "RESULT_MISMATCH",
+            "mismatchCategory": "MULTISET_DIFF",
+            "primaryReasonCode": "WRONG_VALUE",
+            "scenarioId": "mysql:wrong-cell-value-bag"
+          },
+          {
+            "comparisonReasonCode": "ACCEPTED",
+            "mismatchCategory": "ACCEPTED",
+            "primaryReasonCode": "ACCEPTED",
+            "scenarioId": "mysql:decimal-scale-equivalent"
+          },
+          {
+            "comparisonReasonCode": "RESULT_MISMATCH",
+            "mismatchCategory": "MULTISET_DIFF",
+            "primaryReasonCode": "DECIMAL_ROUNDING_MISMATCH",
+            "scenarioId": "mysql:decimal-rounding-difference"
+          },
+          {
+            "comparisonReasonCode": "RESULT_MISMATCH",
+            "mismatchCategory": "MULTISET_DIFF",
+            "primaryReasonCode": "NULL_CONFUSION",
+            "scenarioId": "mysql:null-vs-empty-string"
+          },
+          {
+            "comparisonReasonCode": "RESULT_MISMATCH",
+            "mismatchCategory": "MULTISET_DIFF",
+            "primaryReasonCode": "CASE_COLLATION_MISMATCH",
+            "scenarioId": "mysql:case-collation-difference"
+          },
+          {
+            "comparisonReasonCode": "RESULT_MISMATCH",
+            "mismatchCategory": "ORDER_MISMATCH",
+            "primaryReasonCode": "ORDER_MISMATCH",
+            "scenarioId": "mysql:ordered-order-swapped"
+          },
+          {
+            "comparisonReasonCode": "COLUMN_COUNT_MISMATCH",
+            "mismatchCategory": "COLUMN_COUNT_MISMATCH",
+            "primaryReasonCode": "COLUMN_COUNT_MISMATCH",
+            "scenarioId": "mysql:column-count-mismatch"
+          },
+          {
+            "comparisonReasonCode": "COLUMN_TYPE_MISMATCH",
+            "mismatchCategory": "COLUMN_TYPE_MISMATCH",
+            "primaryReasonCode": "COLUMN_TYPE_MISMATCH",
+            "scenarioId": "mysql:column-type-mismatch-table"
+          },
+          {
+            "comparisonReasonCode": "NONE",
+            "mismatchCategory": "EXECUTION_ERROR",
+            "primaryReasonCode": "SQL_EXECUTION_ERROR",
+            "scenarioId": "mysql:execution-error-re"
+          }
+        ],
+        "matched": 20,
+        "profilesTested": [
+          "postgres",
+          "mysql"
+        ],
+        "total": 20
+      },
+      "draftDialectSwitchDom": {
+        "dialectBackPgLabel": "postgresql",
+        "dialectOnMysqlLabel": "mysql",
+        "dialectOnMysqlSelectValue": "mysql",
+        "implicitExecutionsAfterSwitchBack": 0,
+        "implicitExecutionsOnSwitch": 0,
+        "labelUpdatedWithoutExecuting": true,
+        "mysqlBufferPreservedAfterSwitchBack": true,
+        "mysqlDraftBufferTextOnSwitch": "SELECT 1 AS mysql_draft_seed;",
+        "pgDraftLengthBeforeSwitch": 100,
+        "pgDraftSurvivedRoundTrip": true,
+        "pgSelectionAfter": {
+          "end": 100,
+          "start": 100
+        },
+        "pgSelectionBefore": {
+          "end": 100,
+          "start": 100
+        },
+        "pgSelectionPreserved": true
+      },
+      "externalRequests": 0,
+      "hiddenComparatorCheck": {
+        "gradedByPythonOnBothDialectConfigs": true,
+        "hiddenRowsWithheldInVm": true,
+        "mysqlComparisonReasonCode": "ROW_COUNT_MISMATCH",
+        "mysqlVerdict": "WA",
+        "postgresComparisonReasonCode": "ROW_COUNT_MISMATCH",
+        "postgresVerdict": "WA"
+      },
+      "keyboardAccessibility": {
+        "detailToggleTabPresses": 1,
+        "detailToggleTabReachable": true,
+        "dialectSelectTabPresses": 1,
+        "dialectSelectTabReachable": true,
+        "enterExpandedDetail": true,
+        "filterTabPresses": 3,
+        "filterTabReachable": true,
+        "spaceCollapsedDetail": true
+      },
+      "listeningSocketsOpened": 0,
+      "pageErrorMessages": [],
+      "pageErrors": 0,
+      "port8888Used": false,
+      "privacy": {
+        "canaryLeaksFound": 0,
+        "forbiddenCanariesChecked": 8,
+        "leakedFragmentsCount": 0,
+        "maxPublicRowCountAllowed": 3,
+        "maxRenderedPublicRowIndex": 2,
+        "noHiddenDataPassedToPage": true,
+        "privateRowIndexAttributes": 0
+      },
+      "unexpectedRequests": 0,
+      "virtualOrigin": "http://sql6263.test"
+    },
+    "comparatorParity": {
+      "matched": 40,
+      "profilesTested": [
+        "postgres",
+        "mysql"
+      ],
+      "scenarioResults": [
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": "ROW_COUNT_MISMATCH",
+          "dialectProfile": "postgres",
+          "id": "postgres:row-missing-duplicate",
+          "mismatchCategory": "ROW_COUNT_MISMATCH",
+          "mismatchTypeCounts": {
+            "ROW_COUNT_MISMATCH": 1,
+            "ROW_MISSING": 1
+          },
+          "primaryReasonCode": "ROW_COUNT_MISMATCH",
+          "scenarioKey": "row-missing-duplicate",
+          "verdict": "WA"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": "ROW_COUNT_MISMATCH",
+          "dialectProfile": "postgres",
+          "id": "postgres:row-extra-duplicate",
+          "mismatchCategory": "ROW_COUNT_MISMATCH",
+          "mismatchTypeCounts": {
+            "ROW_COUNT_MISMATCH": 1,
+            "ROW_EXTRA": 1
+          },
+          "primaryReasonCode": "ROW_COUNT_MISMATCH",
+          "scenarioKey": "row-extra-duplicate",
+          "verdict": "WA"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": "RESULT_MISMATCH",
+          "dialectProfile": "postgres",
+          "id": "postgres:wrong-cell-value-bag",
+          "mismatchCategory": "MULTISET_DIFF",
+          "mismatchTypeCounts": {
+            "WRONG_VALUE": 1
+          },
+          "primaryReasonCode": "WRONG_VALUE",
+          "scenarioKey": "wrong-cell-value-bag",
+          "verdict": "WA"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": "ACCEPTED",
+          "dialectProfile": "postgres",
+          "id": "postgres:decimal-scale-equivalent",
+          "mismatchCategory": "ACCEPTED",
+          "mismatchTypeCounts": {},
+          "primaryReasonCode": "ACCEPTED",
+          "scenarioKey": "decimal-scale-equivalent",
+          "verdict": "AC"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": "RESULT_MISMATCH",
+          "dialectProfile": "postgres",
+          "id": "postgres:decimal-rounding-difference",
+          "mismatchCategory": "MULTISET_DIFF",
+          "mismatchTypeCounts": {
+            "DECIMAL_ROUNDING_MISMATCH": 1
+          },
+          "primaryReasonCode": "DECIMAL_ROUNDING_MISMATCH",
+          "scenarioKey": "decimal-rounding-difference",
+          "verdict": "WA"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": "ACCEPTED",
+          "dialectProfile": "postgres",
+          "id": "postgres:float-tolerance-within",
+          "mismatchCategory": "ACCEPTED",
+          "mismatchTypeCounts": {},
+          "primaryReasonCode": "ACCEPTED",
+          "scenarioKey": "float-tolerance-within",
+          "verdict": "AC"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": "RESULT_MISMATCH",
+          "dialectProfile": "postgres",
+          "id": "postgres:float-beyond-tolerance",
+          "mismatchCategory": "MULTISET_DIFF",
+          "mismatchTypeCounts": {
+            "DECIMAL_ROUNDING_MISMATCH": 1
+          },
+          "primaryReasonCode": "DECIMAL_ROUNDING_MISMATCH",
+          "scenarioKey": "float-beyond-tolerance",
+          "verdict": "WA"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": "RESULT_MISMATCH",
+          "dialectProfile": "postgres",
+          "id": "postgres:null-vs-empty-string",
+          "mismatchCategory": "MULTISET_DIFF",
+          "mismatchTypeCounts": {
+            "NULL_CONFUSION": 1
+          },
+          "primaryReasonCode": "NULL_CONFUSION",
+          "scenarioKey": "null-vs-empty-string",
+          "verdict": "WA"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": "RESULT_MISMATCH",
+          "dialectProfile": "postgres",
+          "id": "postgres:null-vs-zero",
+          "mismatchCategory": "MULTISET_DIFF",
+          "mismatchTypeCounts": {
+            "NULL_CONFUSION": 1
+          },
+          "primaryReasonCode": "NULL_CONFUSION",
+          "scenarioKey": "null-vs-zero",
+          "verdict": "WA"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": "RESULT_MISMATCH",
+          "dialectProfile": "postgres",
+          "id": "postgres:case-collation-difference",
+          "mismatchCategory": "MULTISET_DIFF",
+          "mismatchTypeCounts": {
+            "CASE_COLLATION_MISMATCH": 1
+          },
+          "primaryReasonCode": "CASE_COLLATION_MISMATCH",
+          "scenarioKey": "case-collation-difference",
+          "verdict": "WA"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": "ACCEPTED",
+          "dialectProfile": "postgres",
+          "id": "postgres:bag-order-swapped",
+          "mismatchCategory": "ACCEPTED",
+          "mismatchTypeCounts": {},
+          "primaryReasonCode": "ACCEPTED",
+          "scenarioKey": "bag-order-swapped",
+          "verdict": "AC"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": "RESULT_MISMATCH",
+          "dialectProfile": "postgres",
+          "id": "postgres:ordered-order-swapped",
+          "mismatchCategory": "ORDER_MISMATCH",
+          "mismatchTypeCounts": {
+            "ORDER_MISMATCH": 2
+          },
+          "primaryReasonCode": "ORDER_MISMATCH",
+          "scenarioKey": "ordered-order-swapped",
+          "verdict": "WA"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": "ACCEPTED",
+          "dialectProfile": "postgres",
+          "id": "postgres:ordered-ties-inner-swap-ok",
+          "mismatchCategory": "ACCEPTED",
+          "mismatchTypeCounts": {},
+          "primaryReasonCode": "ACCEPTED",
+          "scenarioKey": "ordered-ties-inner-swap-ok",
+          "verdict": "AC"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": "COLUMN_COUNT_MISMATCH",
+          "dialectProfile": "postgres",
+          "id": "postgres:column-count-mismatch",
+          "mismatchCategory": "COLUMN_COUNT_MISMATCH",
+          "mismatchTypeCounts": {
+            "COLUMN_COUNT_MISMATCH": 1
+          },
+          "primaryReasonCode": "COLUMN_COUNT_MISMATCH",
+          "scenarioKey": "column-count-mismatch",
+          "verdict": "WA"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": "COLUMN_TYPE_MISMATCH",
+          "dialectProfile": "postgres",
+          "id": "postgres:column-type-mismatch-table",
+          "mismatchCategory": "COLUMN_TYPE_MISMATCH",
+          "mismatchTypeCounts": {
+            "COLUMN_TYPE_MISMATCH": 1
+          },
+          "primaryReasonCode": "COLUMN_TYPE_MISMATCH",
+          "scenarioKey": "column-type-mismatch-table",
+          "verdict": "WA"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": null,
+          "dialectProfile": "postgres",
+          "id": "postgres:cell-kind-mismatch-wa",
+          "mismatchCategory": "COLUMN_TYPE_MISMATCH",
+          "mismatchTypeCounts": {
+            "COLUMN_TYPE_MISMATCH": 1
+          },
+          "primaryReasonCode": "COLUMN_TYPE_MISMATCH",
+          "scenarioKey": "cell-kind-mismatch-wa",
+          "verdict": "WA"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": "COLUMN_NAME_MISMATCH",
+          "dialectProfile": "postgres",
+          "id": "postgres:column-name-mismatch",
+          "mismatchCategory": "COLUMN_NAME_MISMATCH",
+          "mismatchTypeCounts": {
+            "COLUMN_NAME_MISMATCH": 1
+          },
+          "primaryReasonCode": "COLUMN_NAME_MISMATCH",
+          "scenarioKey": "column-name-mismatch",
+          "verdict": "WA"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": "ACCEPTED",
+          "dialectProfile": "postgres",
+          "id": "postgres:match-columns-by-name-ok",
+          "mismatchCategory": "ACCEPTED",
+          "mismatchTypeCounts": {},
+          "primaryReasonCode": "ACCEPTED",
+          "scenarioKey": "match-columns-by-name-ok",
+          "verdict": "AC"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": null,
+          "dialectProfile": "postgres",
+          "id": "postgres:execution-error-re",
+          "mismatchCategory": "EXECUTION_ERROR",
+          "mismatchTypeCounts": {
+            "SQL_EXECUTION_ERROR": 1
+          },
+          "primaryReasonCode": "SQL_EXECUTION_ERROR",
+          "scenarioKey": "execution-error-re",
+          "verdict": "RE"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": "RESULT_MISMATCH",
+          "dialectProfile": "postgres",
+          "id": "postgres:hidden-rows-withheld",
+          "mismatchCategory": "MULTISET_DIFF",
+          "mismatchTypeCounts": {},
+          "primaryReasonCode": "RESULT_MISMATCH",
+          "scenarioKey": "hidden-rows-withheld",
+          "verdict": "WA"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": "ROW_COUNT_MISMATCH",
+          "dialectProfile": "mysql",
+          "id": "mysql:row-missing-duplicate",
+          "mismatchCategory": "ROW_COUNT_MISMATCH",
+          "mismatchTypeCounts": {
+            "ROW_COUNT_MISMATCH": 1,
+            "ROW_MISSING": 1
+          },
+          "primaryReasonCode": "ROW_COUNT_MISMATCH",
+          "scenarioKey": "row-missing-duplicate",
+          "verdict": "WA"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": "ROW_COUNT_MISMATCH",
+          "dialectProfile": "mysql",
+          "id": "mysql:row-extra-duplicate",
+          "mismatchCategory": "ROW_COUNT_MISMATCH",
+          "mismatchTypeCounts": {
+            "ROW_COUNT_MISMATCH": 1,
+            "ROW_EXTRA": 1
+          },
+          "primaryReasonCode": "ROW_COUNT_MISMATCH",
+          "scenarioKey": "row-extra-duplicate",
+          "verdict": "WA"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": "RESULT_MISMATCH",
+          "dialectProfile": "mysql",
+          "id": "mysql:wrong-cell-value-bag",
+          "mismatchCategory": "MULTISET_DIFF",
+          "mismatchTypeCounts": {
+            "WRONG_VALUE": 1
+          },
+          "primaryReasonCode": "WRONG_VALUE",
+          "scenarioKey": "wrong-cell-value-bag",
+          "verdict": "WA"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": "ACCEPTED",
+          "dialectProfile": "mysql",
+          "id": "mysql:decimal-scale-equivalent",
+          "mismatchCategory": "ACCEPTED",
+          "mismatchTypeCounts": {},
+          "primaryReasonCode": "ACCEPTED",
+          "scenarioKey": "decimal-scale-equivalent",
+          "verdict": "AC"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": "RESULT_MISMATCH",
+          "dialectProfile": "mysql",
+          "id": "mysql:decimal-rounding-difference",
+          "mismatchCategory": "MULTISET_DIFF",
+          "mismatchTypeCounts": {
+            "DECIMAL_ROUNDING_MISMATCH": 1
+          },
+          "primaryReasonCode": "DECIMAL_ROUNDING_MISMATCH",
+          "scenarioKey": "decimal-rounding-difference",
+          "verdict": "WA"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": "ACCEPTED",
+          "dialectProfile": "mysql",
+          "id": "mysql:float-tolerance-within",
+          "mismatchCategory": "ACCEPTED",
+          "mismatchTypeCounts": {},
+          "primaryReasonCode": "ACCEPTED",
+          "scenarioKey": "float-tolerance-within",
+          "verdict": "AC"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": "RESULT_MISMATCH",
+          "dialectProfile": "mysql",
+          "id": "mysql:float-beyond-tolerance",
+          "mismatchCategory": "MULTISET_DIFF",
+          "mismatchTypeCounts": {
+            "DECIMAL_ROUNDING_MISMATCH": 1
+          },
+          "primaryReasonCode": "DECIMAL_ROUNDING_MISMATCH",
+          "scenarioKey": "float-beyond-tolerance",
+          "verdict": "WA"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": "RESULT_MISMATCH",
+          "dialectProfile": "mysql",
+          "id": "mysql:null-vs-empty-string",
+          "mismatchCategory": "MULTISET_DIFF",
+          "mismatchTypeCounts": {
+            "NULL_CONFUSION": 1
+          },
+          "primaryReasonCode": "NULL_CONFUSION",
+          "scenarioKey": "null-vs-empty-string",
+          "verdict": "WA"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": "RESULT_MISMATCH",
+          "dialectProfile": "mysql",
+          "id": "mysql:null-vs-zero",
+          "mismatchCategory": "MULTISET_DIFF",
+          "mismatchTypeCounts": {
+            "NULL_CONFUSION": 1
+          },
+          "primaryReasonCode": "NULL_CONFUSION",
+          "scenarioKey": "null-vs-zero",
+          "verdict": "WA"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": "RESULT_MISMATCH",
+          "dialectProfile": "mysql",
+          "id": "mysql:case-collation-difference",
+          "mismatchCategory": "MULTISET_DIFF",
+          "mismatchTypeCounts": {
+            "CASE_COLLATION_MISMATCH": 1
+          },
+          "primaryReasonCode": "CASE_COLLATION_MISMATCH",
+          "scenarioKey": "case-collation-difference",
+          "verdict": "WA"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": "ACCEPTED",
+          "dialectProfile": "mysql",
+          "id": "mysql:bag-order-swapped",
+          "mismatchCategory": "ACCEPTED",
+          "mismatchTypeCounts": {},
+          "primaryReasonCode": "ACCEPTED",
+          "scenarioKey": "bag-order-swapped",
+          "verdict": "AC"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": "RESULT_MISMATCH",
+          "dialectProfile": "mysql",
+          "id": "mysql:ordered-order-swapped",
+          "mismatchCategory": "ORDER_MISMATCH",
+          "mismatchTypeCounts": {
+            "ORDER_MISMATCH": 2
+          },
+          "primaryReasonCode": "ORDER_MISMATCH",
+          "scenarioKey": "ordered-order-swapped",
+          "verdict": "WA"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": "ACCEPTED",
+          "dialectProfile": "mysql",
+          "id": "mysql:ordered-ties-inner-swap-ok",
+          "mismatchCategory": "ACCEPTED",
+          "mismatchTypeCounts": {},
+          "primaryReasonCode": "ACCEPTED",
+          "scenarioKey": "ordered-ties-inner-swap-ok",
+          "verdict": "AC"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": "COLUMN_COUNT_MISMATCH",
+          "dialectProfile": "mysql",
+          "id": "mysql:column-count-mismatch",
+          "mismatchCategory": "COLUMN_COUNT_MISMATCH",
+          "mismatchTypeCounts": {
+            "COLUMN_COUNT_MISMATCH": 1
+          },
+          "primaryReasonCode": "COLUMN_COUNT_MISMATCH",
+          "scenarioKey": "column-count-mismatch",
+          "verdict": "WA"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": "COLUMN_TYPE_MISMATCH",
+          "dialectProfile": "mysql",
+          "id": "mysql:column-type-mismatch-table",
+          "mismatchCategory": "COLUMN_TYPE_MISMATCH",
+          "mismatchTypeCounts": {
+            "COLUMN_TYPE_MISMATCH": 1
+          },
+          "primaryReasonCode": "COLUMN_TYPE_MISMATCH",
+          "scenarioKey": "column-type-mismatch-table",
+          "verdict": "WA"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": null,
+          "dialectProfile": "mysql",
+          "id": "mysql:cell-kind-mismatch-wa",
+          "mismatchCategory": "COLUMN_TYPE_MISMATCH",
+          "mismatchTypeCounts": {
+            "COLUMN_TYPE_MISMATCH": 1
+          },
+          "primaryReasonCode": "COLUMN_TYPE_MISMATCH",
+          "scenarioKey": "cell-kind-mismatch-wa",
+          "verdict": "WA"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": "COLUMN_NAME_MISMATCH",
+          "dialectProfile": "mysql",
+          "id": "mysql:column-name-mismatch",
+          "mismatchCategory": "COLUMN_NAME_MISMATCH",
+          "mismatchTypeCounts": {
+            "COLUMN_NAME_MISMATCH": 1
+          },
+          "primaryReasonCode": "COLUMN_NAME_MISMATCH",
+          "scenarioKey": "column-name-mismatch",
+          "verdict": "WA"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": "ACCEPTED",
+          "dialectProfile": "mysql",
+          "id": "mysql:match-columns-by-name-ok",
+          "mismatchCategory": "ACCEPTED",
+          "mismatchTypeCounts": {},
+          "primaryReasonCode": "ACCEPTED",
+          "scenarioKey": "match-columns-by-name-ok",
+          "verdict": "AC"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": null,
+          "dialectProfile": "mysql",
+          "id": "mysql:execution-error-re",
+          "mismatchCategory": "EXECUTION_ERROR",
+          "mismatchTypeCounts": {
+            "SQL_EXECUTION_ERROR": 1
+          },
+          "primaryReasonCode": "SQL_EXECUTION_ERROR",
+          "scenarioKey": "execution-error-re",
+          "verdict": "RE"
+        },
+        {
+          "agreesWithPythonComparator": true,
+          "comparisonReasonCode": "RESULT_MISMATCH",
+          "dialectProfile": "mysql",
+          "id": "mysql:hidden-rows-withheld",
+          "mismatchCategory": "MULTISET_DIFF",
+          "mismatchTypeCounts": {},
+          "primaryReasonCode": "RESULT_MISMATCH",
+          "scenarioKey": "hidden-rows-withheld",
+          "verdict": "WA"
+        }
+      ],
+      "total": 40
+    },
+    "publicSummaryOnlyInputVerified": true
+  },
+  "phase63": {
+    "curriculumCrossCheck": {
+      "correctDatasetACAcrossCurriculum": 140,
+      "correctPassed": 32,
+      "datasetsTotalAcrossCurriculum": 140,
+      "lessons": [
+        {
+          "correct": {
+            "comparatorRejectedDatasets": 0,
+            "datasetsAC": 4,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ACCEPTED",
+            "jobVerdictFirstNonAC": "AC",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 4
+            }
+          },
+          "correctPassed": true,
+          "correctSqlDialect": "postgresql",
+          "datasetsTotal": 4,
+          "declaredRuntimes": [
+            "mysql",
+            "postgresql"
+          ],
+          "dialectExecuted": "postgresql",
+          "engineDifference": null,
+          "engineDifferenceReason": "Không có khác biệt cú pháp SQL giữa hai dialect cho bài này (referenceSolutions giống hệt), cùng mode comparator bag và không rơi vào bẫy SUM kiểu, /0 hay date arithmetic đã ghi nhận; so chuỗi ở comparator là exact trong khi collation DB của cả hai slot (en_US.utf8 và utf8mb4_0900_bin) đều phân biệt hoa/thường. Lưu ý MySQL server execution trong audit này là NOT_RUN.",
+          "levelId": "21",
+          "manifestMutantOnPg": {
+            "comparatorRejectedDatasets": 2,
+            "datasetsAC": 2,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ROW_COUNT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 1,
+              "comparisonReasonCode": "ROW_COUNT_MISMATCH",
+              "datasetId": "sample",
+              "equal": false,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "WA"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 2,
+              "ROW_COUNT_MISMATCH": 2
+            }
+          },
+          "misconceptionCode": "FILTER_EXTRA_POSITIVE_AMOUNT",
+          "misconceptionExplanationVi": "Thêm điều kiện amount > 0 vào lọc trạng thái paid làm mất các đơn paid hợp lệ có số tiền bằng 0 (nhầm lọc trạng thái nghiệp vụ với lọc giá trị tiền dương).",
+          "mysqlServerExecutionThisAudit": "NOT_RUN",
+          "slug": "01-paid-orders",
+          "supportedDialectsPerManifest": [
+            "postgresql",
+            "mysql"
+          ],
+          "tags": [
+            "filter",
+            "null",
+            "boundary"
+          ],
+          "wrong": {
+            "comparatorRejectedDatasets": 2,
+            "datasetsAC": 2,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ROW_COUNT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 1,
+              "comparisonReasonCode": "ROW_COUNT_MISMATCH",
+              "datasetId": "sample",
+              "equal": false,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "WA"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 2,
+              "ROW_COUNT_MISMATCH": 2
+            },
+            "wrongRejectedByComparator": true
+          },
+          "wrongRejectedByComparator": true,
+          "wrongSqlDialect": "postgresql",
+          "wrongVariantSource": "manifest-mutant"
+        },
+        {
+          "correct": {
+            "comparatorRejectedDatasets": 0,
+            "datasetsAC": 4,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ACCEPTED",
+            "jobVerdictFirstNonAC": "AC",
+            "publicDataset": {
+              "actualRowCount": 3,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 3,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 4
+            }
+          },
+          "correctPassed": true,
+          "correctSqlDialect": "postgresql",
+          "datasetsTotal": 4,
+          "declaredRuntimes": [
+            "mysql",
+            "postgresql"
+          ],
+          "dialectExecuted": "postgresql",
+          "engineDifference": null,
+          "engineDifferenceReason": "Không có khác biệt cú pháp SQL giữa hai dialect cho bài này (referenceSolutions giống hệt), cùng mode comparator bag và không rơi vào bẫy SUM kiểu, /0 hay date arithmetic đã ghi nhận; so chuỗi ở comparator là exact trong khi collation DB của cả hai slot (en_US.utf8 và utf8mb4_0900_bin) đều phân biệt hoa/thường. Lưu ý MySQL server execution trong audit này là NOT_RUN.",
+          "levelId": "22",
+          "manifestMutantOnPg": {
+            "comparatorRejectedDatasets": 3,
+            "datasetsAC": 1,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ROW_COUNT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "ROW_COUNT_MISMATCH",
+              "datasetId": "sample",
+              "equal": false,
+              "errorCode": null,
+              "expectedRowCount": 3,
+              "verdict": "WA"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 1,
+              "ROW_COUNT_MISMATCH": 3
+            }
+          },
+          "misconceptionCode": "PROJECTION_DUPLICATE_ELIMINATED",
+          "misconceptionExplanationVi": "Tự ý thêm DISTINCT vào phép chiếu sản phẩm làm khử mất các dòng trùng mà đề yêu cầu giữ nguyên số lần xuất hiện (bag multiset).",
+          "mysqlServerExecutionThisAudit": "NOT_RUN",
+          "slug": "02-product-projection",
+          "supportedDialectsPerManifest": [
+            "postgresql",
+            "mysql"
+          ],
+          "tags": [
+            "projection",
+            "duplicates"
+          ],
+          "wrong": {
+            "comparatorRejectedDatasets": 3,
+            "datasetsAC": 1,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ROW_COUNT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "ROW_COUNT_MISMATCH",
+              "datasetId": "sample",
+              "equal": false,
+              "errorCode": null,
+              "expectedRowCount": 3,
+              "verdict": "WA"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 1,
+              "ROW_COUNT_MISMATCH": 3
+            },
+            "wrongRejectedByComparator": true
+          },
+          "wrongRejectedByComparator": true,
+          "wrongSqlDialect": "postgresql",
+          "wrongVariantSource": "manifest-mutant"
+        },
+        {
+          "correct": {
+            "comparatorRejectedDatasets": 0,
+            "datasetsAC": 4,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ACCEPTED",
+            "jobVerdictFirstNonAC": "AC",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 4
+            }
+          },
+          "correctPassed": true,
+          "correctSqlDialect": "postgresql",
+          "datasetsTotal": 4,
+          "declaredRuntimes": [
+            "mysql",
+            "postgresql"
+          ],
+          "dialectExecuted": "postgresql",
+          "engineDifference": null,
+          "engineDifferenceReason": "Không có khác biệt cú pháp SQL giữa hai dialect cho bài này (referenceSolutions giống hệt), cùng mode comparator bag và không rơi vào bẫy SUM kiểu, /0 hay date arithmetic đã ghi nhận; so chuỗi ở comparator là exact trong khi collation DB của cả hai slot (en_US.utf8 và utf8mb4_0900_bin) đều phân biệt hoa/thường. Lưu ý MySQL server execution trong audit này là NOT_RUN.",
+          "levelId": "23",
+          "manifestMutantOnPg": {
+            "comparatorRejectedDatasets": 3,
+            "datasetsAC": 1,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "RESULT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "RESULT_MISMATCH",
+              "datasetId": "sample",
+              "equal": false,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "WA"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 1,
+              "RESULT_MISMATCH": 2,
+              "ROW_COUNT_MISMATCH": 1
+            }
+          },
+          "misconceptionCode": "AGGREGATE_MISSING_STATUS_FILTER",
+          "misconceptionExplanationVi": "Bỏ điều kiện WHERE status = 'paid' trước GROUP BY làm cộng cả đơn chưa thanh toán vào doanh thu cửa hàng.",
+          "mysqlServerExecutionThisAudit": "NOT_RUN",
+          "slug": "03-store-revenue",
+          "supportedDialectsPerManifest": [
+            "postgresql",
+            "mysql"
+          ],
+          "tags": [
+            "aggregate",
+            "decimal",
+            "null"
+          ],
+          "wrong": {
+            "comparatorRejectedDatasets": 3,
+            "datasetsAC": 1,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "RESULT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "RESULT_MISMATCH",
+              "datasetId": "sample",
+              "equal": false,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "WA"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 1,
+              "RESULT_MISMATCH": 2,
+              "ROW_COUNT_MISMATCH": 1
+            },
+            "wrongRejectedByComparator": true
+          },
+          "wrongRejectedByComparator": true,
+          "wrongSqlDialect": "postgresql",
+          "wrongVariantSource": "manifest-mutant"
+        },
+        {
+          "correct": {
+            "comparatorRejectedDatasets": 0,
+            "datasetsAC": 4,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ACCEPTED",
+            "jobVerdictFirstNonAC": "AC",
+            "publicDataset": {
+              "actualRowCount": 1,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 1,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 4
+            }
+          },
+          "correctPassed": true,
+          "correctSqlDialect": "postgresql",
+          "datasetsTotal": 4,
+          "declaredRuntimes": [
+            "mysql",
+            "postgresql"
+          ],
+          "dialectExecuted": "postgresql",
+          "engineDifference": null,
+          "engineDifferenceReason": "Không có khác biệt cú pháp SQL giữa hai dialect cho bài này (referenceSolutions giống hệt), cùng mode comparator bag và không rơi vào bẫy SUM kiểu, /0 hay date arithmetic đã ghi nhận; so chuỗi ở comparator là exact trong khi collation DB của cả hai slot (en_US.utf8 và utf8mb4_0900_bin) đều phân biệt hoa/thường. Lưu ý MySQL server execution trong audit này là NOT_RUN.",
+          "levelId": "24",
+          "manifestMutantOnPg": {
+            "comparatorRejectedDatasets": 1,
+            "datasetsAC": 3,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ROW_COUNT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "ROW_COUNT_MISMATCH",
+              "datasetId": "sample",
+              "equal": false,
+              "errorCode": null,
+              "expectedRowCount": 1,
+              "verdict": "WA"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 3,
+              "ROW_COUNT_MISMATCH": 1
+            }
+          },
+          "misconceptionCode": "ANTI_JOIN_PREDICATE_CORRELATION",
+          "misconceptionExplanationVi": "Thêm điều kiện status = 'paid' vào subquery NOT IN của bài khách chưa mua làm lệch tập anti-join: khách chỉ có đơn pending bị loại hoặc giữ sai theo đề.",
+          "mysqlServerExecutionThisAudit": "NOT_RUN",
+          "slug": "04-customers-no-orders",
+          "supportedDialectsPerManifest": [
+            "postgresql",
+            "mysql"
+          ],
+          "tags": [
+            "anti-join",
+            "not-exists"
+          ],
+          "wrong": {
+            "comparatorRejectedDatasets": 1,
+            "datasetsAC": 3,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ROW_COUNT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "ROW_COUNT_MISMATCH",
+              "datasetId": "sample",
+              "equal": false,
+              "errorCode": null,
+              "expectedRowCount": 1,
+              "verdict": "WA"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 3,
+              "ROW_COUNT_MISMATCH": 1
+            },
+            "wrongRejectedByComparator": true
+          },
+          "wrongRejectedByComparator": true,
+          "wrongSqlDialect": "postgresql",
+          "wrongVariantSource": "manifest-mutant"
+        },
+        {
+          "correct": {
+            "comparatorRejectedDatasets": 0,
+            "datasetsAC": 4,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ACCEPTED",
+            "jobVerdictFirstNonAC": "AC",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 4
+            }
+          },
+          "correctPassed": true,
+          "correctSqlDialect": "postgresql",
+          "datasetsTotal": 4,
+          "declaredRuntimes": [
+            "mysql",
+            "postgresql"
+          ],
+          "dialectExecuted": "postgresql",
+          "engineDifference": null,
+          "engineDifferenceReason": "Không có khác biệt cú pháp SQL giữa hai dialect cho bài này (referenceSolutions giống hệt), cùng mode comparator bag và không rơi vào bẫy SUM kiểu, /0 hay date arithmetic đã ghi nhận; so chuỗi ở comparator là exact trong khi collation DB của cả hai slot (en_US.utf8 và utf8mb4_0900_bin) đều phân biệt hoa/thường. Lưu ý MySQL server execution trong audit này là NOT_RUN.",
+          "levelId": "25",
+          "manifestMutantOnPg": {
+            "comparatorRejectedDatasets": 1,
+            "datasetsAC": 3,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "RESULT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 3,
+              "RESULT_MISMATCH": 1
+            }
+          },
+          "misconceptionCode": "COUNT_STAR_COUNTS_NULL",
+          "misconceptionExplanationVi": "Dùng COUNT(*) thay COUNT(amount) trên cột nullable: COUNT(*) đếm mọi dòng kể cả NULL còn COUNT(cột) bỏ qua NULL.",
+          "mysqlServerExecutionThisAudit": "NOT_RUN",
+          "slug": "05-count-present-values",
+          "supportedDialectsPerManifest": [
+            "postgresql",
+            "mysql"
+          ],
+          "tags": [
+            "count",
+            "null"
+          ],
+          "wrong": {
+            "comparatorRejectedDatasets": 1,
+            "datasetsAC": 3,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "RESULT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 3,
+              "RESULT_MISMATCH": 1
+            },
+            "wrongRejectedByComparator": true
+          },
+          "wrongRejectedByComparator": true,
+          "wrongSqlDialect": "postgresql",
+          "wrongVariantSource": "manifest-mutant"
+        },
+        {
+          "correct": {
+            "comparatorRejectedDatasets": 0,
+            "datasetsAC": 4,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ACCEPTED",
+            "jobVerdictFirstNonAC": "AC",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 4
+            }
+          },
+          "correctPassed": true,
+          "correctSqlDialect": "postgresql",
+          "datasetsTotal": 4,
+          "declaredRuntimes": [
+            "mysql",
+            "postgresql"
+          ],
+          "dialectExecuted": "postgresql",
+          "engineDifference": null,
+          "engineDifferenceReason": "Không có khác biệt cú pháp SQL giữa hai dialect cho bài này (referenceSolutions giống hệt), cùng mode comparator bag và không rơi vào bẫy SUM kiểu, /0 hay date arithmetic đã ghi nhận; so chuỗi ở comparator là exact trong khi collation DB của cả hai slot (en_US.utf8 và utf8mb4_0900_bin) đều phân biệt hoa/thường. Lưu ý MySQL server execution trong audit này là NOT_RUN.",
+          "levelId": "26",
+          "manifestMutantOnPg": {
+            "comparatorRejectedDatasets": 3,
+            "datasetsAC": 1,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "RESULT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "RESULT_MISMATCH",
+              "datasetId": "sample",
+              "equal": false,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "WA"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 1,
+              "RESULT_MISMATCH": 2,
+              "ROW_COUNT_MISMATCH": 1
+            }
+          },
+          "misconceptionCode": "MONTHLY_REVENUE_MISSING_STATUS_FILTER",
+          "misconceptionExplanationVi": "Tổng hợp doanh thu theo tháng mà bỏ lọc status = 'paid' làm doanh thu mỗi tháng bị cộng trộn trạng thái đơn.",
+          "mysqlServerExecutionThisAudit": "NOT_RUN",
+          "slug": "06-monthly-revenue",
+          "supportedDialectsPerManifest": [
+            "postgresql",
+            "mysql"
+          ],
+          "tags": [
+            "dates",
+            "aggregate"
+          ],
+          "wrong": {
+            "comparatorRejectedDatasets": 3,
+            "datasetsAC": 1,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "RESULT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "RESULT_MISMATCH",
+              "datasetId": "sample",
+              "equal": false,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "WA"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 1,
+              "RESULT_MISMATCH": 2,
+              "ROW_COUNT_MISMATCH": 1
+            },
+            "wrongRejectedByComparator": true
+          },
+          "wrongRejectedByComparator": true,
+          "wrongSqlDialect": "postgresql",
+          "wrongVariantSource": "manifest-mutant"
+        },
+        {
+          "correct": {
+            "comparatorRejectedDatasets": 0,
+            "datasetsAC": 4,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ACCEPTED",
+            "jobVerdictFirstNonAC": "AC",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 4
+            }
+          },
+          "correctPassed": true,
+          "correctSqlDialect": "postgresql",
+          "datasetsTotal": 4,
+          "declaredRuntimes": [
+            "mysql",
+            "postgresql"
+          ],
+          "dialectExecuted": "postgresql",
+          "engineDifference": null,
+          "engineDifferenceReason": "Không có khác biệt cú pháp SQL giữa hai dialect cho bài này (referenceSolutions giống hệt), cùng mode comparator bag và không rơi vào bẫy SUM kiểu, /0 hay date arithmetic đã ghi nhận; so chuỗi ở comparator là exact trong khi collation DB của cả hai slot (en_US.utf8 và utf8mb4_0900_bin) đều phân biệt hoa/thường. Lưu ý MySQL server execution trong audit này là NOT_RUN.",
+          "levelId": "27",
+          "manifestMutantOnPg": {
+            "comparatorRejectedDatasets": 1,
+            "datasetsAC": 3,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ROW_COUNT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 3,
+              "ROW_COUNT_MISMATCH": 1
+            }
+          },
+          "misconceptionCode": "ABOVE_AVERAGE_INCLUSIVE_BOUNDARY",
+          "misconceptionExplanationVi": "Đổi toán tử > thành >= khi lọc đơn vượt trung bình làm lấy cả đơn bằng đúng giá trị trung bình (ví dụ nhóm toàn giá trị bằng nhau).",
+          "mysqlServerExecutionThisAudit": "NOT_RUN",
+          "slug": "07-above-average-orders",
+          "supportedDialectsPerManifest": [
+            "postgresql",
+            "mysql"
+          ],
+          "tags": [
+            "subquery",
+            "average"
+          ],
+          "wrong": {
+            "comparatorRejectedDatasets": 1,
+            "datasetsAC": 3,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ROW_COUNT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 3,
+              "ROW_COUNT_MISMATCH": 1
+            },
+            "wrongRejectedByComparator": true
+          },
+          "wrongRejectedByComparator": true,
+          "wrongSqlDialect": "postgresql",
+          "wrongVariantSource": "manifest-mutant"
+        },
+        {
+          "correct": {
+            "comparatorRejectedDatasets": 0,
+            "datasetsAC": 4,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ACCEPTED",
+            "jobVerdictFirstNonAC": "AC",
+            "publicDataset": {
+              "actualRowCount": 1,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 1,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 4
+            }
+          },
+          "correctPassed": true,
+          "correctSqlDialect": "postgresql",
+          "datasetsTotal": 4,
+          "declaredRuntimes": [
+            "mysql",
+            "postgresql"
+          ],
+          "dialectExecuted": "postgresql",
+          "engineDifference": null,
+          "engineDifferenceReason": "Không có khác biệt cú pháp SQL giữa hai dialect cho bài này (referenceSolutions giống hệt), cùng mode comparator bag và không rơi vào bẫy SUM kiểu, /0 hay date arithmetic đã ghi nhận; so chuỗi ở comparator là exact trong khi collation DB của cả hai slot (en_US.utf8 và utf8mb4_0900_bin) đều phân biệt hoa/thường. Lưu ý MySQL server execution trong audit này là NOT_RUN.",
+          "levelId": "28",
+          "manifestMutantOnPg": {
+            "comparatorRejectedDatasets": 2,
+            "datasetsAC": 2,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ROW_COUNT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 1,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 1,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 2,
+              "ROW_COUNT_MISMATCH": 2
+            }
+          },
+          "misconceptionCode": "DISTINCT_REGION_DEDUP_MISSING",
+          "misconceptionExplanationVi": "Dùng COUNT(region) thay COUNT(DISTINCT region) làm một khu vực có nhiều đơn bị đếm nhiều lần thay vì đếm số khu vực khác nhau.",
+          "mysqlServerExecutionThisAudit": "NOT_RUN",
+          "slug": "08-multiple-regions",
+          "supportedDialectsPerManifest": [
+            "postgresql",
+            "mysql"
+          ],
+          "tags": [
+            "distinct",
+            "group-by"
+          ],
+          "wrong": {
+            "comparatorRejectedDatasets": 2,
+            "datasetsAC": 2,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ROW_COUNT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 1,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 1,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 2,
+              "ROW_COUNT_MISMATCH": 2
+            },
+            "wrongRejectedByComparator": true
+          },
+          "wrongRejectedByComparator": true,
+          "wrongSqlDialect": "postgresql",
+          "wrongVariantSource": "manifest-mutant"
+        },
+        {
+          "correct": {
+            "comparatorRejectedDatasets": 0,
+            "datasetsAC": 4,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ACCEPTED",
+            "jobVerdictFirstNonAC": "AC",
+            "publicDataset": {
+              "actualRowCount": 4,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 4,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 4
+            }
+          },
+          "correctPassed": true,
+          "correctSqlDialect": "postgresql",
+          "datasetsTotal": 4,
+          "declaredRuntimes": [
+            "mysql",
+            "postgresql"
+          ],
+          "dialectExecuted": "postgresql",
+          "engineDifference": null,
+          "engineDifferenceReason": "Không có khác biệt cú pháp SQL giữa hai dialect cho bài này (referenceSolutions giống hệt), cùng mode comparator bag và không rơi vào bẫy SUM kiểu, /0 hay date arithmetic đã ghi nhận; so chuỗi ở comparator là exact trong khi collation DB của cả hai slot (en_US.utf8 và utf8mb4_0900_bin) đều phân biệt hoa/thường. Lưu ý MySQL server execution trong audit này là NOT_RUN.",
+          "levelId": "29",
+          "manifestMutantOnPg": {
+            "comparatorRejectedDatasets": 3,
+            "datasetsAC": 1,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "RESULT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 4,
+              "comparisonReasonCode": "RESULT_MISMATCH",
+              "datasetId": "sample",
+              "equal": false,
+              "errorCode": null,
+              "expectedRowCount": 4,
+              "verdict": "WA"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 1,
+              "RESULT_MISMATCH": 3
+            }
+          },
+          "misconceptionCode": "RANK_GAP_ON_TIES",
+          "misconceptionExplanationVi": "Dùng RANK() thay DENSE_RANK() khi đồng hạng: RANK() để lỗ hổng hạng sau nhóm đồng hạng (1,1,3) trong khi bài yêu cầu xếp hạng dày (1,1,2).",
+          "mysqlServerExecutionThisAudit": "NOT_RUN",
+          "slug": "09-dense-sales-rank",
+          "supportedDialectsPerManifest": [
+            "postgresql",
+            "mysql"
+          ],
+          "tags": [
+            "window",
+            "dense-rank",
+            "ties"
+          ],
+          "wrong": {
+            "comparatorRejectedDatasets": 3,
+            "datasetsAC": 1,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "RESULT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 4,
+              "comparisonReasonCode": "RESULT_MISMATCH",
+              "datasetId": "sample",
+              "equal": false,
+              "errorCode": null,
+              "expectedRowCount": 4,
+              "verdict": "WA"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 1,
+              "RESULT_MISMATCH": 3
+            },
+            "wrongRejectedByComparator": true
+          },
+          "wrongRejectedByComparator": true,
+          "wrongSqlDialect": "postgresql",
+          "wrongVariantSource": "manifest-mutant"
+        },
+        {
+          "correct": {
+            "comparatorRejectedDatasets": 0,
+            "datasetsAC": 4,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ACCEPTED",
+            "jobVerdictFirstNonAC": "AC",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 4
+            }
+          },
+          "correctPassed": true,
+          "correctSqlDialect": "postgresql",
+          "datasetsTotal": 4,
+          "declaredRuntimes": [
+            "mysql",
+            "postgresql"
+          ],
+          "dialectExecuted": "postgresql",
+          "engineDifference": null,
+          "engineDifferenceReason": "Không có khác biệt cú pháp SQL giữa hai dialect cho bài này (referenceSolutions giống hệt), cùng mode comparator bag và không rơi vào bẫy SUM kiểu, /0 hay date arithmetic đã ghi nhận; so chuỗi ở comparator là exact trong khi collation DB của cả hai slot (en_US.utf8 và utf8mb4_0900_bin) đều phân biệt hoa/thường. Lưu ý MySQL server execution trong audit này là NOT_RUN.",
+          "levelId": "30",
+          "manifestMutantOnPg": {
+            "comparatorRejectedDatasets": 2,
+            "datasetsAC": 2,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "RESULT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 2,
+              "RESULT_MISMATCH": 2
+            }
+          },
+          "misconceptionCode": "LATEST_TRANSACTION_ORDER_DIRECTION",
+          "misconceptionExplanationVi": "Đảo chiều ORDER BY trong ROW_NUMBER từ DESC sang ASC làm chọn giao dịch cũ nhất thay vì mới nhất theo tie-breaker.",
+          "mysqlServerExecutionThisAudit": "NOT_RUN",
+          "slug": "10-latest-transaction",
+          "supportedDialectsPerManifest": [
+            "postgresql",
+            "mysql"
+          ],
+          "tags": [
+            "row-number",
+            "tie-breaker",
+            "bigint"
+          ],
+          "wrong": {
+            "comparatorRejectedDatasets": 2,
+            "datasetsAC": 2,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "RESULT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 2,
+              "RESULT_MISMATCH": 2
+            },
+            "wrongRejectedByComparator": true
+          },
+          "wrongRejectedByComparator": true,
+          "wrongSqlDialect": "postgresql",
+          "wrongVariantSource": "manifest-mutant"
+        },
+        {
+          "correct": {
+            "comparatorRejectedDatasets": 0,
+            "datasetsAC": 4,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ACCEPTED",
+            "jobVerdictFirstNonAC": "AC",
+            "publicDataset": {
+              "actualRowCount": 3,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 3,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 4
+            }
+          },
+          "correctPassed": true,
+          "correctSqlDialect": "postgresql",
+          "datasetsTotal": 4,
+          "declaredRuntimes": [
+            "mysql",
+            "postgresql"
+          ],
+          "dialectExecuted": "postgresql",
+          "engineDifference": null,
+          "engineDifferenceReason": "Không có khác biệt cú pháp SQL giữa hai dialect cho bài này (referenceSolutions giống hệt), cùng mode comparator bag và không rơi vào bẫy SUM kiểu, /0 hay date arithmetic đã ghi nhận; so chuỗi ở comparator là exact trong khi collation DB của cả hai slot (en_US.utf8 và utf8mb4_0900_bin) đều phân biệt hoa/thường. Lưu ý MySQL server execution trong audit này là NOT_RUN.",
+          "levelId": "31",
+          "manifestMutantOnPg": {
+            "comparatorRejectedDatasets": 2,
+            "datasetsAC": 2,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "RESULT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 3,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 3,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 2,
+              "RESULT_MISMATCH": 2
+            }
+          },
+          "misconceptionCode": "RUNNING_BALANCE_FRAME_PEER_MERGE",
+          "misconceptionExplanationVi": "Bỏ khung ROWS BETWEEN UNBOUNDED PRECEDING ... làm khung cửa sổ mặc định RANGE gộp các dòng cùng ngày (peer) vào một mức cộng dồn, sai số dư từng giao dịch.",
+          "mysqlServerExecutionThisAudit": "NOT_RUN",
+          "slug": "11-running-balance",
+          "supportedDialectsPerManifest": [
+            "postgresql",
+            "mysql"
+          ],
+          "tags": [
+            "window",
+            "rows-frame"
+          ],
+          "wrong": {
+            "comparatorRejectedDatasets": 2,
+            "datasetsAC": 2,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "RESULT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 3,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 3,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 2,
+              "RESULT_MISMATCH": 2
+            },
+            "wrongRejectedByComparator": true
+          },
+          "wrongRejectedByComparator": true,
+          "wrongSqlDialect": "postgresql",
+          "wrongVariantSource": "manifest-mutant"
+        },
+        {
+          "correct": {
+            "comparatorRejectedDatasets": 0,
+            "datasetsAC": 4,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ACCEPTED",
+            "jobVerdictFirstNonAC": "AC",
+            "publicDataset": {
+              "actualRowCount": 3,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 3,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 4
+            }
+          },
+          "correctPassed": true,
+          "correctSqlDialect": "postgresql",
+          "datasetsTotal": 4,
+          "declaredRuntimes": [
+            "mysql",
+            "postgresql"
+          ],
+          "dialectExecuted": "postgresql",
+          "engineDifference": null,
+          "engineDifferenceReason": "Không có khác biệt cú pháp SQL giữa hai dialect cho bài này (referenceSolutions giống hệt), cùng mode comparator bag và không rơi vào bẫy SUM kiểu, /0 hay date arithmetic đã ghi nhận; so chuỗi ở comparator là exact trong khi collation DB của cả hai slot (en_US.utf8 và utf8mb4_0900_bin) đều phân biệt hoa/thường. Lưu ý MySQL server execution trong audit này là NOT_RUN.",
+          "levelId": "32",
+          "manifestMutantOnPg": {
+            "comparatorRejectedDatasets": 2,
+            "datasetsAC": 2,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "RESULT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 3,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 3,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 2,
+              "RESULT_MISMATCH": 2
+            }
+          },
+          "misconceptionCode": "LAG_ASSUMES_ADJACENT_MONTH",
+          "misconceptionExplanationVi": "Bỏ kiểm tra month_number - LAG(month_number) = 1 sau LAG làm mất phát hiện tháng lịch bị thiếu: LAG lấy dòng liền trước trong bảng chứ không phải tháng lịch liền kề.",
+          "mysqlServerExecutionThisAudit": "NOT_RUN",
+          "slug": "12-previous-calendar-month",
+          "supportedDialectsPerManifest": [
+            "postgresql",
+            "mysql"
+          ],
+          "tags": [
+            "lag",
+            "missing-month"
+          ],
+          "wrong": {
+            "comparatorRejectedDatasets": 2,
+            "datasetsAC": 2,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "RESULT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 3,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 3,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 2,
+              "RESULT_MISMATCH": 2
+            },
+            "wrongRejectedByComparator": true
+          },
+          "wrongRejectedByComparator": true,
+          "wrongSqlDialect": "postgresql",
+          "wrongVariantSource": "manifest-mutant"
+        },
+        {
+          "correct": {
+            "comparatorRejectedDatasets": 0,
+            "datasetsAC": 4,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ACCEPTED",
+            "jobVerdictFirstNonAC": "AC",
+            "publicDataset": {
+              "actualRowCount": 3,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 3,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 4
+            }
+          },
+          "correctPassed": true,
+          "correctSqlDialect": "postgresql",
+          "datasetsTotal": 4,
+          "declaredRuntimes": [
+            "mysql",
+            "postgresql"
+          ],
+          "dialectExecuted": "postgresql",
+          "engineDifference": null,
+          "engineDifferenceReason": "Không có khác biệt cú pháp SQL giữa hai dialect cho bài này (referenceSolutions giống hệt), cùng mode comparator bag và không rơi vào bẫy SUM kiểu, /0 hay date arithmetic đã ghi nhận; so chuỗi ở comparator là exact trong khi collation DB của cả hai slot (en_US.utf8 và utf8mb4_0900_bin) đều phân biệt hoa/thường. Lưu ý MySQL server execution trong audit này là NOT_RUN.",
+          "levelId": "33",
+          "manifestMutantOnPg": {
+            "comparatorRejectedDatasets": 3,
+            "datasetsAC": 1,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ROW_COUNT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "ROW_COUNT_MISMATCH",
+              "datasetId": "sample",
+              "equal": false,
+              "errorCode": null,
+              "expectedRowCount": 3,
+              "verdict": "WA"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 1,
+              "ROW_COUNT_MISMATCH": 3
+            }
+          },
+          "misconceptionCode": "TOP_TIERS_ROW_NUMBER_BREAKS_TIES",
+          "misconceptionExplanationVi": "Dùng ROW_NUMBER() thay DENSE_RANK() cho top hai mức giá làm cắt đứt nhóm đồng hạng ở ngưỡng top-N, mất các bản ghi cùng hạng.",
+          "mysqlServerExecutionThisAudit": "NOT_RUN",
+          "slug": "13-top-two-tiers",
+          "supportedDialectsPerManifest": [
+            "postgresql",
+            "mysql"
+          ],
+          "tags": [
+            "top-n",
+            "ties"
+          ],
+          "wrong": {
+            "comparatorRejectedDatasets": 3,
+            "datasetsAC": 1,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ROW_COUNT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "ROW_COUNT_MISMATCH",
+              "datasetId": "sample",
+              "equal": false,
+              "errorCode": null,
+              "expectedRowCount": 3,
+              "verdict": "WA"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 1,
+              "ROW_COUNT_MISMATCH": 3
+            },
+            "wrongRejectedByComparator": true
+          },
+          "wrongRejectedByComparator": true,
+          "wrongSqlDialect": "postgresql",
+          "wrongVariantSource": "manifest-mutant"
+        },
+        {
+          "correct": {
+            "comparatorRejectedDatasets": 0,
+            "datasetsAC": 4,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ACCEPTED",
+            "jobVerdictFirstNonAC": "AC",
+            "publicDataset": {
+              "actualRowCount": 1,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 1,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 4
+            }
+          },
+          "correctPassed": true,
+          "correctSqlDialect": "postgresql",
+          "datasetsTotal": 4,
+          "declaredRuntimes": [
+            "mysql",
+            "postgresql"
+          ],
+          "dialectExecuted": "postgresql",
+          "engineDifference": null,
+          "engineDifferenceReason": "Không có khác biệt cú pháp SQL giữa hai dialect cho bài này (referenceSolutions giống hệt), cùng mode comparator bag và không rơi vào bẫy SUM kiểu, /0 hay date arithmetic đã ghi nhận; so chuỗi ở comparator là exact trong khi collation DB của cả hai slot (en_US.utf8 và utf8mb4_0900_bin) đều phân biệt hoa/thường. Lưu ý MySQL server execution trong audit này là NOT_RUN.",
+          "levelId": "34",
+          "manifestMutantOnPg": {
+            "comparatorRejectedDatasets": 1,
+            "datasetsAC": 3,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "RESULT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 1,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 1,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 3,
+              "RESULT_MISMATCH": 1
+            }
+          },
+          "misconceptionCode": "RELATIONAL_DIVISION_COUNT_MATCH",
+          "misconceptionExplanationVi": "Thay phép chia quan hệ (kiểm tra mọi danh mục bắt buộc đều có mặt bằng double NOT EXISTS) bằng đếm số dòng làm sai khi khách có giao dịch lặp cùng danh mục hoặc tập rỗng.",
+          "mysqlServerExecutionThisAudit": "NOT_RUN",
+          "slug": "14-all-required-categories",
+          "supportedDialectsPerManifest": [
+            "postgresql",
+            "mysql"
+          ],
+          "tags": [
+            "division",
+            "not-exists",
+            "empty"
+          ],
+          "wrong": {
+            "comparatorRejectedDatasets": 1,
+            "datasetsAC": 3,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "RESULT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 1,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 1,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 3,
+              "RESULT_MISMATCH": 1
+            },
+            "wrongRejectedByComparator": true
+          },
+          "wrongRejectedByComparator": true,
+          "wrongSqlDialect": "postgresql",
+          "wrongVariantSource": "manifest-mutant"
+        },
+        {
+          "correct": {
+            "comparatorRejectedDatasets": 0,
+            "datasetsAC": 4,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ACCEPTED",
+            "jobVerdictFirstNonAC": "AC",
+            "publicDataset": {
+              "actualRowCount": 3,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 3,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 4
+            }
+          },
+          "correctPassed": true,
+          "correctSqlDialect": "postgresql",
+          "datasetsTotal": 4,
+          "declaredRuntimes": [
+            "mysql",
+            "postgresql"
+          ],
+          "dialectExecuted": "postgresql",
+          "engineDifference": null,
+          "engineDifferenceReason": "Không có khác biệt cú pháp SQL giữa hai dialect cho bài này (referenceSolutions giống hệt), cùng mode comparator bag và không rơi vào bẫy SUM kiểu, /0 hay date arithmetic đã ghi nhận; so chuỗi ở comparator là exact trong khi collation DB của cả hai slot (en_US.utf8 và utf8mb4_0900_bin) đều phân biệt hoa/thường. Lưu ý MySQL server execution trong audit này là NOT_RUN.",
+          "levelId": "35",
+          "manifestMutantOnPg": {
+            "comparatorRejectedDatasets": 1,
+            "datasetsAC": 3,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "RESULT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 3,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 3,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 3,
+              "RESULT_MISMATCH": 1
+            }
+          },
+          "misconceptionCode": "SELF_JOIN_PAIR_DUPLICATES",
+          "misconceptionExplanationVi": "Bỏ DISTINCT trên cặp sản phẩm tự ghép làm cặp không thứ tự bị lặp lại nhiều lần do nhiều dòng chi tiết/đơn hàng.",
+          "mysqlServerExecutionThisAudit": "NOT_RUN",
+          "slug": "15-product-pairs",
+          "supportedDialectsPerManifest": [
+            "postgresql",
+            "mysql"
+          ],
+          "tags": [
+            "self-join",
+            "duplicates"
+          ],
+          "wrong": {
+            "comparatorRejectedDatasets": 1,
+            "datasetsAC": 3,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "RESULT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 3,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 3,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 3,
+              "RESULT_MISMATCH": 1
+            },
+            "wrongRejectedByComparator": true
+          },
+          "wrongRejectedByComparator": true,
+          "wrongSqlDialect": "postgresql",
+          "wrongVariantSource": "manifest-mutant"
+        },
+        {
+          "correct": {
+            "comparatorRejectedDatasets": 0,
+            "datasetsAC": 4,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ACCEPTED",
+            "jobVerdictFirstNonAC": "AC",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 4
+            }
+          },
+          "correctPassed": true,
+          "correctSqlDialect": "postgresql",
+          "datasetsTotal": 4,
+          "declaredRuntimes": [
+            "mysql",
+            "postgresql"
+          ],
+          "dialectExecuted": "postgresql",
+          "engineDifference": {
+            "mysql": "Hàm DATEDIFF(end, start)",
+            "mysqlServerExecutionThisAudit": "NOT_RUN",
+            "postgres": "Phép trừ ngày trực tiếp trả integer số ngày",
+            "sqlStringsIdentical": false,
+            "summaryVi": "Câu reference khác cú pháp ngày: PG dùng DATE '...' - date trả số ngày nguyên, MySQL phải dùng DATEDIFF(...) để lấy chênh lệch ngày. Cả hai cùng được kiểm tra AC trên engine tương ứng (PG chạy trong audit này; MySQL theo bằng chứng TC-63 đã công bố, MySQL server ở audit này NOT_RUN)."
+          },
+          "engineDifferenceReason": "Câu reference khác cú pháp ngày: PG dùng DATE '...' - date trả số ngày nguyên, MySQL phải dùng DATEDIFF(...) để lấy chênh lệch ngày. Cả hai cùng được kiểm tra AC trên engine tương ứng (PG chạy trong audit này; MySQL theo bằng chứng TC-63 đã công bố, MySQL server ở audit này NOT_RUN).",
+          "levelId": "36",
+          "manifestMutantOnPg": {
+            "comparatorRejectedDatasets": 2,
+            "datasetsAC": 2,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ROW_COUNT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 1,
+              "comparisonReasonCode": "ROW_COUNT_MISMATCH",
+              "datasetId": "sample",
+              "equal": false,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "WA"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 2,
+              "ROW_COUNT_MISMATCH": 2
+            }
+          },
+          "misconceptionCode": "INACTIVE_DAYS_BOUNDARY_EXCLUSIVE",
+          "misconceptionExplanationVi": "Đổi >= ngưỡng ngày không hoạt động sang > làm tài khoản đúng bằng số ngày ngưỡng bị loại khỏi danh sách inactive.",
+          "mysqlServerExecutionThisAudit": "NOT_RUN",
+          "slug": "16-inactive-accounts",
+          "supportedDialectsPerManifest": [
+            "postgresql",
+            "mysql"
+          ],
+          "tags": [
+            "dates",
+            "outer-join",
+            "boundary"
+          ],
+          "wrong": {
+            "comparatorRejectedDatasets": 2,
+            "datasetsAC": 2,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ROW_COUNT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 1,
+              "comparisonReasonCode": "ROW_COUNT_MISMATCH",
+              "datasetId": "sample",
+              "equal": false,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "WA"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 2,
+              "ROW_COUNT_MISMATCH": 2
+            },
+            "wrongRejectedByComparator": true
+          },
+          "wrongRejectedByComparator": true,
+          "wrongSqlDialect": "postgresql",
+          "wrongVariantSource": "manifest-mutant"
+        },
+        {
+          "correct": {
+            "comparatorRejectedDatasets": 0,
+            "datasetsAC": 4,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ACCEPTED",
+            "jobVerdictFirstNonAC": "AC",
+            "publicDataset": {
+              "actualRowCount": 3,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 3,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 4
+            }
+          },
+          "correctPassed": true,
+          "correctSqlDialect": "postgresql",
+          "datasetsTotal": 4,
+          "declaredRuntimes": [
+            "mysql",
+            "postgresql"
+          ],
+          "dialectExecuted": "postgresql",
+          "engineDifference": {
+            "mysql": "SUM(CASE...) -> NEWDECIMAL trước khi *100.0",
+            "mysqlServerExecutionThisAudit": "NOT_RUN",
+            "postgres": "SUM(CASE...) -> bigint trước khi *100.0 (numeric)",
+            "sqlStringsIdentical": true,
+            "summaryVi": "Cùng câu SQL nhưng bẫy chia 0 được chặn bằng CASE WHEN COUNT(k.id)=0 THEN 0 nên tránh được khác biệt /0 (PG lỗi RE SQLSTATE 22012 còn MySQL trả NULL+warning). Tuy nhiên tử số SUM(CASE...) trên MySQL trả decimal còn CAST(... AS DECIMAL(10,2)) đầu ra thống nhất kiểu decimal."
+          },
+          "engineDifferenceReason": "Cùng câu SQL nhưng bẫy chia 0 được chặn bằng CASE WHEN COUNT(k.id)=0 THEN 0 nên tránh được khác biệt /0 (PG lỗi RE SQLSTATE 22012 còn MySQL trả NULL+warning). Tuy nhiên tử số SUM(CASE...) trên MySQL trả decimal còn CAST(... AS DECIMAL(10,2)) đầu ra thống nhất kiểu decimal.",
+          "levelId": "37",
+          "manifestMutantOnPg": {
+            "comparatorRejectedDatasets": 1,
+            "datasetsAC": 3,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "RESULT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 3,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 3,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 3,
+              "RESULT_MISMATCH": 1
+            }
+          },
+          "misconceptionCode": "COMPLETION_COUNT_NULLABLE_DENOMINATOR",
+          "misconceptionExplanationVi": "Đổi mẫu số COUNT(k.id) sang COUNT(k.status) đếm trên cột nullable kèm LEFT JOIN làm lệch mẫu số tỉ lệ hoàn thành khi có dòng bổ sung NULL hoặc status NULL.",
+          "mysqlServerExecutionThisAudit": "NOT_RUN",
+          "slug": "17-completion-rate",
+          "supportedDialectsPerManifest": [
+            "postgresql",
+            "mysql"
+          ],
+          "tags": [
+            "ratio",
+            "decimal",
+            "zero-denominator"
+          ],
+          "wrong": {
+            "comparatorRejectedDatasets": 1,
+            "datasetsAC": 3,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "RESULT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 3,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 3,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 3,
+              "RESULT_MISMATCH": 1
+            },
+            "wrongRejectedByComparator": true
+          },
+          "wrongRejectedByComparator": true,
+          "wrongSqlDialect": "postgresql",
+          "wrongVariantSource": "manifest-mutant"
+        },
+        {
+          "correct": {
+            "comparatorRejectedDatasets": 0,
+            "datasetsAC": 4,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ACCEPTED",
+            "jobVerdictFirstNonAC": "AC",
+            "publicDataset": {
+              "actualRowCount": 1,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 1,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 4
+            }
+          },
+          "correctPassed": true,
+          "correctSqlDialect": "postgresql",
+          "datasetsTotal": 4,
+          "declaredRuntimes": [
+            "mysql",
+            "postgresql"
+          ],
+          "dialectExecuted": "postgresql",
+          "engineDifference": null,
+          "engineDifferenceReason": "Không có khác biệt cú pháp SQL giữa hai dialect cho bài này (referenceSolutions giống hệt), cùng mode comparator bag và không rơi vào bẫy SUM kiểu, /0 hay date arithmetic đã ghi nhận; so chuỗi ở comparator là exact trong khi collation DB của cả hai slot (en_US.utf8 và utf8mb4_0900_bin) đều phân biệt hoa/thường. Lưu ý MySQL server execution trong audit này là NOT_RUN.",
+          "levelId": "38",
+          "manifestMutantOnPg": {
+            "comparatorRejectedDatasets": 1,
+            "datasetsAC": 3,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ROW_COUNT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 1,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 1,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 3,
+              "ROW_COUNT_MISMATCH": 1
+            }
+          },
+          "misconceptionCode": "REUSED_CODE_NULL_GROUP_FILTER",
+          "misconceptionExplanationVi": "Bỏ WHERE code IS NOT NULL trước GROUP BY/HAVING làm mã code NULL được gom nhóm và xét trùng như một mã thật; trên slot hai engine collation đều phân biệt hoa/thường.",
+          "mysqlServerExecutionThisAudit": "NOT_RUN",
+          "slug": "18-reused-codes",
+          "supportedDialectsPerManifest": [
+            "postgresql",
+            "mysql"
+          ],
+          "tags": [
+            "having",
+            "null",
+            "collation"
+          ],
+          "wrong": {
+            "comparatorRejectedDatasets": 1,
+            "datasetsAC": 3,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ROW_COUNT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 1,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 1,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 3,
+              "ROW_COUNT_MISMATCH": 1
+            },
+            "wrongRejectedByComparator": true
+          },
+          "wrongRejectedByComparator": true,
+          "wrongSqlDialect": "postgresql",
+          "wrongVariantSource": "manifest-mutant"
+        },
+        {
+          "correct": {
+            "comparatorRejectedDatasets": 0,
+            "datasetsAC": 4,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ACCEPTED",
+            "jobVerdictFirstNonAC": "AC",
+            "publicDataset": {
+              "actualRowCount": 4,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 4,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 4
+            }
+          },
+          "correctPassed": true,
+          "correctSqlDialect": "postgresql",
+          "datasetsTotal": 4,
+          "declaredRuntimes": [
+            "mysql",
+            "postgresql"
+          ],
+          "dialectExecuted": "postgresql",
+          "engineDifference": null,
+          "engineDifferenceReason": "Không có khác biệt cú pháp SQL giữa hai dialect cho bài này (referenceSolutions giống hệt), cùng mode comparator bag và không rơi vào bẫy SUM kiểu, /0 hay date arithmetic đã ghi nhận; so chuỗi ở comparator là exact trong khi collation DB của cả hai slot (en_US.utf8 và utf8mb4_0900_bin) đều phân biệt hoa/thường. Lưu ý MySQL server execution trong audit này là NOT_RUN.",
+          "levelId": "39",
+          "manifestMutantOnPg": {
+            "comparatorRejectedDatasets": 3,
+            "datasetsAC": 1,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ROW_COUNT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 3,
+              "comparisonReasonCode": "ROW_COUNT_MISMATCH",
+              "datasetId": "sample",
+              "equal": false,
+              "errorCode": null,
+              "expectedRowCount": 4,
+              "verdict": "WA"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 1,
+              "ROW_COUNT_MISMATCH": 3
+            }
+          },
+          "misconceptionCode": "RECURSIVE_DEPTH_LIMIT_OFF_BY_ONE",
+          "misconceptionExplanationVi": "Sai ngưỡng độ sâu đệ quy c.depth < 3 thành c.depth < 2 làm cắt cụt cây phân cấp ở tầng cháu thay vì tầng chắt theo yêu cầu đề.",
+          "mysqlServerExecutionThisAudit": "NOT_RUN",
+          "slug": "19-bounded-hierarchy",
+          "supportedDialectsPerManifest": [
+            "postgresql",
+            "mysql"
+          ],
+          "tags": [
+            "recursive-cte",
+            "bounded-recursion"
+          ],
+          "wrong": {
+            "comparatorRejectedDatasets": 3,
+            "datasetsAC": 1,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ROW_COUNT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 3,
+              "comparisonReasonCode": "ROW_COUNT_MISMATCH",
+              "datasetId": "sample",
+              "equal": false,
+              "errorCode": null,
+              "expectedRowCount": 4,
+              "verdict": "WA"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 1,
+              "ROW_COUNT_MISMATCH": 3
+            },
+            "wrongRejectedByComparator": true
+          },
+          "wrongRejectedByComparator": true,
+          "wrongSqlDialect": "postgresql",
+          "wrongVariantSource": "manifest-mutant"
+        },
+        {
+          "correct": {
+            "comparatorRejectedDatasets": 0,
+            "datasetsAC": 4,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ACCEPTED",
+            "jobVerdictFirstNonAC": "AC",
+            "publicDataset": {
+              "actualRowCount": 4,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 4,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 4
+            }
+          },
+          "correctPassed": true,
+          "correctSqlDialect": "postgresql",
+          "datasetsTotal": 4,
+          "declaredRuntimes": [
+            "mysql",
+            "postgresql"
+          ],
+          "dialectExecuted": "postgresql",
+          "engineDifference": null,
+          "engineDifferenceReason": "Không có khác biệt cú pháp SQL giữa hai dialect cho bài này (referenceSolutions giống hệt), cùng mode comparator bag và không rơi vào bẫy SUM kiểu, /0 hay date arithmetic đã ghi nhận; so chuỗi ở comparator là exact trong khi collation DB của cả hai slot (en_US.utf8 và utf8mb4_0900_bin) đều phân biệt hoa/thường. Lưu ý MySQL server execution trong audit này là NOT_RUN.",
+          "levelId": "40",
+          "manifestMutantOnPg": {
+            "comparatorRejectedDatasets": 3,
+            "datasetsAC": 1,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ROW_COUNT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 3,
+              "comparisonReasonCode": "ROW_COUNT_MISMATCH",
+              "datasetId": "sample",
+              "equal": false,
+              "errorCode": null,
+              "expectedRowCount": 4,
+              "verdict": "WA"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 1,
+              "ROW_COUNT_MISMATCH": 3
+            }
+          },
+          "misconceptionCode": "UNION_DISTINCT_LOSES_DUPLICATES",
+          "misconceptionExplanationVi": "Dùng UNION (khử trùng) thay UNION ALL khi hợp hai nguồn làm mất các bản ghi giống hệt nhau mà bài yêu cầu giữ lại từ cả hai nguồn.",
+          "mysqlServerExecutionThisAudit": "NOT_RUN",
+          "slug": "20-combine-sources",
+          "supportedDialectsPerManifest": [
+            "postgresql",
+            "mysql"
+          ],
+          "tags": [
+            "union-all",
+            "duplicates",
+            "null"
+          ],
+          "wrong": {
+            "comparatorRejectedDatasets": 3,
+            "datasetsAC": 1,
+            "datasetsRun": 4,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ROW_COUNT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 3,
+              "comparisonReasonCode": "ROW_COUNT_MISMATCH",
+              "datasetId": "sample",
+              "equal": false,
+              "errorCode": null,
+              "expectedRowCount": 4,
+              "verdict": "WA"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 1,
+              "ROW_COUNT_MISMATCH": 3
+            },
+            "wrongRejectedByComparator": true
+          },
+          "wrongRejectedByComparator": true,
+          "wrongSqlDialect": "postgresql",
+          "wrongVariantSource": "manifest-mutant"
+        },
+        {
+          "correct": {
+            "comparatorRejectedDatasets": 0,
+            "datasetsAC": 5,
+            "datasetsRun": 5,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ACCEPTED",
+            "jobVerdictFirstNonAC": "AC",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 5
+            }
+          },
+          "correctPassed": true,
+          "correctSqlDialect": "postgresql",
+          "datasetsTotal": 5,
+          "declaredRuntimes": [
+            "mysql",
+            "postgresql"
+          ],
+          "dialectExecuted": "postgresql",
+          "engineDifference": {
+            "mysql": "DATE_SUB(login_date, INTERVAL ... DAY)",
+            "mysqlServerExecutionThisAudit": "NOT_RUN",
+            "postgres": "login_date - CAST(... AS INT)",
+            "sqlStringsIdentical": false,
+            "summaryVi": "Công thức gaps-and-islands khác cú pháp trừ ngày với integer: PG trừ DATE trực tiếp và CAST(... AS INT), MySQL dùng DATE_SUB(..., INTERVAL ... DAY)."
+          },
+          "engineDifferenceReason": "Công thức gaps-and-islands khác cú pháp trừ ngày với integer: PG trừ DATE trực tiếp và CAST(... AS INT), MySQL dùng DATE_SUB(..., INTERVAL ... DAY).",
+          "levelId": "80",
+          "manifestMutantOnPg": {
+            "comparatorRejectedDatasets": 1,
+            "datasetsAC": 4,
+            "datasetsRun": 5,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "RESULT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 4,
+              "RESULT_MISMATCH": 1
+            }
+          },
+          "misconceptionCode": "STREAK_RUN_DEDUP_MISSING",
+          "misconceptionExplanationVi": "Bỏ DISTINCT khi rút trích mốc bắt đầu chuỗi ngày liên tiếp làm một streak dài bị tính lặp thành nhiều streak.",
+          "mysqlServerExecutionThisAudit": "NOT_RUN",
+          "slug": "21-consecutive-streak-runs",
+          "supportedDialectsPerManifest": [
+            "postgresql",
+            "mysql"
+          ],
+          "tags": [
+            "gaps-and-islands",
+            "window",
+            "dates"
+          ],
+          "wrong": {
+            "comparatorRejectedDatasets": 1,
+            "datasetsAC": 4,
+            "datasetsRun": 5,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "RESULT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 4,
+              "RESULT_MISMATCH": 1
+            },
+            "wrongRejectedByComparator": true
+          },
+          "wrongRejectedByComparator": true,
+          "wrongSqlDialect": "postgresql",
+          "wrongVariantSource": "manifest-mutant"
+        },
+        {
+          "correct": {
+            "comparatorRejectedDatasets": 0,
+            "datasetsAC": 5,
+            "datasetsRun": 5,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ACCEPTED",
+            "jobVerdictFirstNonAC": "AC",
+            "publicDataset": {
+              "actualRowCount": 1,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 1,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 5
+            }
+          },
+          "correctPassed": true,
+          "correctSqlDialect": "postgresql",
+          "datasetsTotal": 5,
+          "declaredRuntimes": [
+            "mysql",
+            "postgresql"
+          ],
+          "dialectExecuted": "postgresql",
+          "engineDifference": {
+            "mysql": "event_at > DATE_ADD(prev_at, INTERVAL 30 MINUTE); SUM(CASE...) trả decimal",
+            "mysqlServerExecutionThisAudit": "NOT_RUN",
+            "postgres": "EXTRACT(EPOCH FROM event_at - prev_at) > 1800",
+            "sqlStringsIdentical": false,
+            "summaryVi": "Khác cả cú pháp mốc 30 phút lẫn kiểu SUM(int): PG dùng EXTRACT(EPOCH FROM ...) và SUM(int4)->bigint (integer); MySQL dùng DATE_ADD(prev_at, INTERVAL 30 MINUTE) và SUM(CASE...) trả NEWDECIMAL -> decimal, khiến oracle PG AC nhưng MySQL WA COLUMN_TYPE_MISMATCH nếu spec khai integer (đã ghi nhận trong TC-63)."
+          },
+          "engineDifferenceReason": "Khác cả cú pháp mốc 30 phút lẫn kiểu SUM(int): PG dùng EXTRACT(EPOCH FROM ...) và SUM(int4)->bigint (integer); MySQL dùng DATE_ADD(prev_at, INTERVAL 30 MINUTE) và SUM(CASE...) trả NEWDECIMAL -> decimal, khiến oracle PG AC nhưng MySQL WA COLUMN_TYPE_MISMATCH nếu spec khai integer (đã ghi nhận trong TC-63).",
+          "levelId": "81",
+          "manifestMutantOnPg": {
+            "comparatorRejectedDatasets": 2,
+            "datasetsAC": 3,
+            "datasetsRun": 5,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "RESULT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 1,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 1,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 3,
+              "RESULT_MISMATCH": 2
+            }
+          },
+          "misconceptionCode": "SESSION_GAP_COMPARISON_BOUNDARY",
+          "misconceptionExplanationVi": "Đổi > thành >= trong điều kiện khoảng cách phiên (> 30 phút) làm sự kiện cách đúng 30 phút bị tách thành phiên mới sai ranh giới phiên.",
+          "mysqlServerExecutionThisAudit": "NOT_RUN",
+          "slug": "22-session-segmentation",
+          "supportedDialectsPerManifest": [
+            "postgresql",
+            "mysql"
+          ],
+          "tags": [
+            "sessionization",
+            "lag",
+            "timestamps"
+          ],
+          "wrong": {
+            "comparatorRejectedDatasets": 2,
+            "datasetsAC": 3,
+            "datasetsRun": 5,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "RESULT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 1,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 1,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 3,
+              "RESULT_MISMATCH": 2
+            },
+            "wrongRejectedByComparator": true
+          },
+          "wrongRejectedByComparator": true,
+          "wrongSqlDialect": "postgresql",
+          "wrongVariantSource": "manifest-mutant"
+        },
+        {
+          "correct": {
+            "comparatorRejectedDatasets": 0,
+            "datasetsAC": 5,
+            "datasetsRun": 5,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ACCEPTED",
+            "jobVerdictFirstNonAC": "AC",
+            "publicDataset": {
+              "actualRowCount": 3,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 3,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 5
+            }
+          },
+          "correctPassed": true,
+          "correctSqlDialect": "postgresql",
+          "datasetsTotal": 5,
+          "declaredRuntimes": [
+            "mysql",
+            "postgresql"
+          ],
+          "dialectExecuted": "postgresql",
+          "engineDifference": {
+            "mysql": "DATE_SUB(sale_date, INTERVAL 2 DAY)",
+            "mysqlServerExecutionThisAudit": "NOT_RUN",
+            "postgres": "sale_date - 2",
+            "sqlStringsIdentical": false,
+            "summaryVi": "Điều kiện cửa sổ 3 ngày khác cú pháp trừ ngày: PG dùng a.sale_date - 2, MySQL dùng DATE_SUB(a.sale_date, INTERVAL 2 DAY); kiểu kết quả và bag comparator tương thích sau khi dịch cú pháp."
+          },
+          "engineDifferenceReason": "Điều kiện cửa sổ 3 ngày khác cú pháp trừ ngày: PG dùng a.sale_date - 2, MySQL dùng DATE_SUB(a.sale_date, INTERVAL 2 DAY); kiểu kết quả và bag comparator tương thích sau khi dịch cú pháp.",
+          "levelId": "82",
+          "manifestMutantOnPg": {
+            "comparatorRejectedDatasets": 2,
+            "datasetsAC": 3,
+            "datasetsRun": 5,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "RESULT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 3,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 3,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 3,
+              "RESULT_MISMATCH": 2
+            }
+          },
+          "misconceptionCode": "ROLLING_3DAY_ROWS_VS_CALENDAR",
+          "misconceptionExplanationVi": "Đổi truy vấn tự ghép theo khoảng ngày lịch (3 ngày) sang khung cửa sổ theo số dòng ROWS làm cửa sổ trượt sai khi lịch bán hàng có ngày trống.",
+          "mysqlServerExecutionThisAudit": "NOT_RUN",
+          "slug": "23-rolling-three-day-sales",
+          "supportedDialectsPerManifest": [
+            "postgresql",
+            "mysql"
+          ],
+          "tags": [
+            "rolling-window",
+            "dates",
+            "self-join"
+          ],
+          "wrong": {
+            "comparatorRejectedDatasets": 2,
+            "datasetsAC": 3,
+            "datasetsRun": 5,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "RESULT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 3,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 3,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 3,
+              "RESULT_MISMATCH": 2
+            },
+            "wrongRejectedByComparator": true
+          },
+          "wrongRejectedByComparator": true,
+          "wrongSqlDialect": "postgresql",
+          "wrongVariantSource": "manifest-mutant"
+        },
+        {
+          "correct": {
+            "comparatorRejectedDatasets": 0,
+            "datasetsAC": 5,
+            "datasetsRun": 5,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ACCEPTED",
+            "jobVerdictFirstNonAC": "AC",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 5
+            }
+          },
+          "correctPassed": true,
+          "correctSqlDialect": "postgresql",
+          "datasetsTotal": 5,
+          "declaredRuntimes": [
+            "mysql",
+            "postgresql"
+          ],
+          "dialectExecuted": "postgresql",
+          "engineDifference": {
+            "mysql": "CAST(... AS DECIMAL(10,0)) và độ chính xác chia MySQL",
+            "mysqlServerExecutionThisAudit": "NOT_RUN",
+            "postgres": "CAST(... AS INT) và / phân số PG",
+            "sqlStringsIdentical": false,
+            "summaryVi": "Tỉ lệ cohort dùng phép chia/ép kiểu khác: PG CAST(... AS INT) và chia thập phân, MySQL CAST(... AS DECIMAL(10,0)) để tránh integer division khác mặc định giữa hai engine."
+          },
+          "engineDifferenceReason": "Tỉ lệ cohort dùng phép chia/ép kiểu khác: PG CAST(... AS INT) và chia thập phân, MySQL CAST(... AS DECIMAL(10,0)) để tránh integer division khác mặc định giữa hai engine.",
+          "levelId": "83",
+          "manifestMutantOnPg": {
+            "comparatorRejectedDatasets": 1,
+            "datasetsAC": 4,
+            "datasetsRun": 5,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "RESULT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 4,
+              "RESULT_MISMATCH": 1
+            }
+          },
+          "misconceptionCode": "COHORT_DISTINCT_USER_MISSING",
+          "misconceptionExplanationVi": "Bỏ DISTINCT trong đếm user theo cohort retention làm user quay lại nhiều lần trong tháng bị đếm nhiều lần, thổi phồng tỉ lệ giữ chân.",
+          "mysqlServerExecutionThisAudit": "NOT_RUN",
+          "slug": "24-monthly-retention-cohort",
+          "supportedDialectsPerManifest": [
+            "postgresql",
+            "mysql"
+          ],
+          "tags": [
+            "cohort",
+            "retention",
+            "dates"
+          ],
+          "wrong": {
+            "comparatorRejectedDatasets": 1,
+            "datasetsAC": 4,
+            "datasetsRun": 5,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "RESULT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 4,
+              "RESULT_MISMATCH": 1
+            },
+            "wrongRejectedByComparator": true
+          },
+          "wrongRejectedByComparator": true,
+          "wrongSqlDialect": "postgresql",
+          "wrongVariantSource": "manifest-mutant"
+        },
+        {
+          "correct": {
+            "comparatorRejectedDatasets": 0,
+            "datasetsAC": 5,
+            "datasetsRun": 5,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ACCEPTED",
+            "jobVerdictFirstNonAC": "AC",
+            "publicDataset": {
+              "actualRowCount": 3,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 3,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 5
+            }
+          },
+          "correctPassed": true,
+          "correctSqlDialect": "postgresql",
+          "datasetsTotal": 5,
+          "declaredRuntimes": [
+            "mysql",
+            "postgresql"
+          ],
+          "dialectExecuted": "postgresql",
+          "engineDifference": {
+            "mysql": "Có guard prev_rev=0 thì cùng kết quả; thiếu guard thì /0 -> NULL lọt AC",
+            "mysqlServerExecutionThisAudit": "NOT_RUN",
+            "postgres": "Có guard prev_rev=0 thì cùng kết quả; thiếu guard thì RE",
+            "sqlStringsIdentical": true,
+            "summaryVi": "Cùng câu SQL nhưng xử lý chia cho 0 khác engine: PG chia 0 ném lỗi runtime RE (SQLSTATE 22012), MySQL trong SELECT trả NULL kèm warning. Đây chính là lý do mutant bỏ guard prev_rev=0 bị RE trên PG nhưng lọt AC trên MySQL (TC-63). Biến thể sai chính của audit này đảo dấu tử số nên cho WA RESULT_MISMATCH trên PG, tránh bẫy chia 0."
+          },
+          "engineDifferenceReason": "Cùng câu SQL nhưng xử lý chia cho 0 khác engine: PG chia 0 ném lỗi runtime RE (SQLSTATE 22012), MySQL trong SELECT trả NULL kèm warning. Đây chính là lý do mutant bỏ guard prev_rev=0 bị RE trên PG nhưng lọt AC trên MySQL (TC-63). Biến thể sai chính của audit này đảo dấu tử số nên cho WA RESULT_MISMATCH trên PG, tránh bẫy chia 0.",
+          "levelId": "84",
+          "manifestMutantOnPg": {
+            "comparatorRejectedDatasets": 0,
+            "datasetsAC": 4,
+            "datasetsRun": 5,
+            "executionErrorDatasets": 1,
+            "jobReasonFirstNonAC": "SQL_EXECUTION_ERROR",
+            "jobVerdictFirstNonAC": "RE",
+            "publicDataset": {
+              "actualRowCount": 3,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 3,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 4,
+              "SQL_EXECUTION_ERROR": 1
+            }
+          },
+          "misconceptionCode": "INVERTED_GROWTH_NUMERATOR",
+          "misconceptionExplanationVi": "Đảo dấu tử số công thức tăng trưởng YoY thành (năm trước - năm nay) thay vì (năm nay - năm trước), khiến năm doanh thu tăng lại báo tỉ lệ âm.",
+          "mysqlServerExecutionThisAudit": "NOT_RUN",
+          "slug": "25-yoy-growth-rate",
+          "supportedDialectsPerManifest": [
+            "postgresql",
+            "mysql"
+          ],
+          "tags": [
+            "lag",
+            "yoy",
+            "zero-denominator"
+          ],
+          "wrong": {
+            "comparatorRejectedDatasets": 2,
+            "datasetsAC": 3,
+            "datasetsRun": 5,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "RESULT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 3,
+              "comparisonReasonCode": "RESULT_MISMATCH",
+              "datasetId": "sample",
+              "equal": false,
+              "errorCode": null,
+              "expectedRowCount": 3,
+              "verdict": "WA"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 3,
+              "RESULT_MISMATCH": 2
+            },
+            "wrongRejectedByComparator": true
+          },
+          "wrongRejectedByComparator": true,
+          "wrongSqlDialect": "postgresql",
+          "wrongVariantSource": "authored-targeted"
+        },
+        {
+          "correct": {
+            "comparatorRejectedDatasets": 0,
+            "datasetsAC": 5,
+            "datasetsRun": 5,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ACCEPTED",
+            "jobVerdictFirstNonAC": "AC",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 5
+            }
+          },
+          "correctPassed": true,
+          "correctSqlDialect": "postgresql",
+          "datasetsTotal": 5,
+          "declaredRuntimes": [
+            "mysql",
+            "postgresql"
+          ],
+          "dialectExecuted": "postgresql",
+          "engineDifference": null,
+          "engineDifferenceReason": "Không có khác biệt cú pháp SQL giữa hai dialect cho bài này (referenceSolutions giống hệt), cùng mode comparator bag và không rơi vào bẫy SUM kiểu, /0 hay date arithmetic đã ghi nhận; so chuỗi ở comparator là exact trong khi collation DB của cả hai slot (en_US.utf8 và utf8mb4_0900_bin) đều phân biệt hoa/thường. Lưu ý MySQL server execution trong audit này là NOT_RUN.",
+          "levelId": "85",
+          "manifestMutantOnPg": {
+            "comparatorRejectedDatasets": 1,
+            "datasetsAC": 4,
+            "datasetsRun": 5,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "RESULT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 4,
+              "RESULT_MISMATCH": 1
+            }
+          },
+          "misconceptionCode": "FUNNEL_PIVOT_DISTINCT_MISSING",
+          "misconceptionExplanationVi": "Bỏ DISTINCT khi đếm user qua các bước funnel pivot làm user đi qua bước nhiều lần bị đếm dồn, phá vỡ tính đơn điệu của phễu chuyển đổi.",
+          "mysqlServerExecutionThisAudit": "NOT_RUN",
+          "slug": "26-funnel-conversion-pivot",
+          "supportedDialectsPerManifest": [
+            "postgresql",
+            "mysql"
+          ],
+          "tags": [
+            "pivot",
+            "conditional-aggregation",
+            "funnel"
+          ],
+          "wrong": {
+            "comparatorRejectedDatasets": 1,
+            "datasetsAC": 4,
+            "datasetsRun": 5,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "RESULT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 4,
+              "RESULT_MISMATCH": 1
+            },
+            "wrongRejectedByComparator": true
+          },
+          "wrongRejectedByComparator": true,
+          "wrongSqlDialect": "postgresql",
+          "wrongVariantSource": "manifest-mutant"
+        },
+        {
+          "correct": {
+            "comparatorRejectedDatasets": 0,
+            "datasetsAC": 5,
+            "datasetsRun": 5,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ACCEPTED",
+            "jobVerdictFirstNonAC": "AC",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 5
+            }
+          },
+          "correctPassed": true,
+          "correctSqlDialect": "postgresql",
+          "datasetsTotal": 5,
+          "declaredRuntimes": [
+            "mysql",
+            "postgresql"
+          ],
+          "dialectExecuted": "postgresql",
+          "engineDifference": null,
+          "engineDifferenceReason": "Không có khác biệt cú pháp SQL giữa hai dialect cho bài này (referenceSolutions giống hệt), cùng mode comparator bag và không rơi vào bẫy SUM kiểu, /0 hay date arithmetic đã ghi nhận; so chuỗi ở comparator là exact trong khi collation DB của cả hai slot (en_US.utf8 và utf8mb4_0900_bin) đều phân biệt hoa/thường. Lưu ý MySQL server execution trong audit này là NOT_RUN.",
+          "levelId": "86",
+          "manifestMutantOnPg": {
+            "comparatorRejectedDatasets": 1,
+            "datasetsAC": 4,
+            "datasetsRun": 5,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ROW_COUNT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 4,
+              "ROW_COUNT_MISMATCH": 1
+            }
+          },
+          "misconceptionCode": "MEDIAN_NULL_ORDER_SET_FILTER",
+          "misconceptionExplanationVi": "Bỏ điều kiện lọc dòng hợp lệ (WHERE amount IS NOT NULL trong CTE) khi xếp hạng lấy trung vị làm lệch chỉ số hàng giữa và sai giá trị median chẵn/lẻ.",
+          "mysqlServerExecutionThisAudit": "NOT_RUN",
+          "slug": "27-median-order-value",
+          "supportedDialectsPerManifest": [
+            "postgresql",
+            "mysql"
+          ],
+          "tags": [
+            "median",
+            "window",
+            "statistics"
+          ],
+          "wrong": {
+            "comparatorRejectedDatasets": 1,
+            "datasetsAC": 4,
+            "datasetsRun": 5,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ROW_COUNT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 4,
+              "ROW_COUNT_MISMATCH": 1
+            },
+            "wrongRejectedByComparator": true
+          },
+          "wrongRejectedByComparator": true,
+          "wrongSqlDialect": "postgresql",
+          "wrongVariantSource": "manifest-mutant"
+        },
+        {
+          "correct": {
+            "comparatorRejectedDatasets": 0,
+            "datasetsAC": 5,
+            "datasetsRun": 5,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ACCEPTED",
+            "jobVerdictFirstNonAC": "AC",
+            "publicDataset": {
+              "actualRowCount": 1,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 1,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 5
+            }
+          },
+          "correctPassed": true,
+          "correctSqlDialect": "postgresql",
+          "datasetsTotal": 5,
+          "declaredRuntimes": [
+            "mysql",
+            "postgresql"
+          ],
+          "dialectExecuted": "postgresql",
+          "engineDifference": null,
+          "engineDifferenceReason": "Không có khác biệt cú pháp SQL giữa hai dialect cho bài này (referenceSolutions giống hệt), cùng mode comparator bag và không rơi vào bẫy SUM kiểu, /0 hay date arithmetic đã ghi nhận; so chuỗi ở comparator là exact trong khi collation DB của cả hai slot (en_US.utf8 và utf8mb4_0900_bin) đều phân biệt hoa/thường. Lưu ý MySQL server execution trong audit này là NOT_RUN.",
+          "levelId": "87",
+          "manifestMutantOnPg": {
+            "comparatorRejectedDatasets": 0,
+            "datasetsAC": 5,
+            "datasetsRun": 5,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ACCEPTED",
+            "jobVerdictFirstNonAC": "AC",
+            "publicDataset": {
+              "actualRowCount": 1,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 1,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 5
+            }
+          },
+          "misconceptionCode": "BOM_MULTIPLIER_IGNORED",
+          "misconceptionExplanationVi": "Cộng đơn giá p.unit_cost cho mỗi nút trong cây BOM mà bỏ hệ số số lượng tích lũy t.mult: quên nhân số lượng linh kiện con theo từng cấp cha làm tổng chi phí BOM sai.",
+          "mysqlServerExecutionThisAudit": "NOT_RUN",
+          "slug": "28-bom-cost-rollup",
+          "supportedDialectsPerManifest": [
+            "postgresql",
+            "mysql"
+          ],
+          "tags": [
+            "recursive-cte",
+            "bom",
+            "cost-rollup"
+          ],
+          "wrong": {
+            "comparatorRejectedDatasets": 3,
+            "datasetsAC": 2,
+            "datasetsRun": 5,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "RESULT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 1,
+              "comparisonReasonCode": "RESULT_MISMATCH",
+              "datasetId": "sample",
+              "equal": false,
+              "errorCode": null,
+              "expectedRowCount": 1,
+              "verdict": "WA"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 2,
+              "RESULT_MISMATCH": 3
+            },
+            "wrongRejectedByComparator": true
+          },
+          "wrongRejectedByComparator": true,
+          "wrongSqlDialect": "postgresql",
+          "wrongVariantSource": "authored-targeted"
+        },
+        {
+          "correct": {
+            "comparatorRejectedDatasets": 0,
+            "datasetsAC": 5,
+            "datasetsRun": 5,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ACCEPTED",
+            "jobVerdictFirstNonAC": "AC",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 5
+            }
+          },
+          "correctPassed": true,
+          "correctSqlDialect": "postgresql",
+          "datasetsTotal": 5,
+          "declaredRuntimes": [
+            "mysql",
+            "postgresql"
+          ],
+          "dialectExecuted": "postgresql",
+          "engineDifference": null,
+          "engineDifferenceReason": "Không có khác biệt cú pháp SQL giữa hai dialect cho bài này (referenceSolutions giống hệt), cùng mode comparator bag và không rơi vào bẫy SUM kiểu, /0 hay date arithmetic đã ghi nhận; so chuỗi ở comparator là exact trong khi collation DB của cả hai slot (en_US.utf8 và utf8mb4_0900_bin) đều phân biệt hoa/thường. Lưu ý MySQL server execution trong audit này là NOT_RUN.",
+          "levelId": "88",
+          "manifestMutantOnPg": {
+            "comparatorRejectedDatasets": 2,
+            "datasetsAC": 3,
+            "datasetsRun": 5,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ROW_COUNT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 3,
+              "ROW_COUNT_MISMATCH": 2
+            }
+          },
+          "misconceptionCode": "RECONCILIATION_NULL_COMPARISON_TRAP",
+          "misconceptionExplanationVi": "Bỏ COALESCE(i.amount, ...) khi đối soát FULL OUTER JOIN làm phép so sánh với NULL trả UNKNOWN nên bản ghi chỉ có ở một phía bị lọc mất thay vì báo lệch.",
+          "mysqlServerExecutionThisAudit": "NOT_RUN",
+          "slug": "29-reconciliation-discrepancies",
+          "supportedDialectsPerManifest": [
+            "postgresql",
+            "mysql"
+          ],
+          "tags": [
+            "reconciliation",
+            "outer-join",
+            "null"
+          ],
+          "wrong": {
+            "comparatorRejectedDatasets": 2,
+            "datasetsAC": 3,
+            "datasetsRun": 5,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ROW_COUNT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 3,
+              "ROW_COUNT_MISMATCH": 2
+            },
+            "wrongRejectedByComparator": true
+          },
+          "wrongRejectedByComparator": true,
+          "wrongSqlDialect": "postgresql",
+          "wrongVariantSource": "manifest-mutant"
+        },
+        {
+          "correct": {
+            "comparatorRejectedDatasets": 0,
+            "datasetsAC": 5,
+            "datasetsRun": 5,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ACCEPTED",
+            "jobVerdictFirstNonAC": "AC",
+            "publicDataset": {
+              "actualRowCount": 4,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 4,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 5
+            }
+          },
+          "correctPassed": true,
+          "correctSqlDialect": "postgresql",
+          "datasetsTotal": 5,
+          "declaredRuntimes": [
+            "mysql",
+            "postgresql"
+          ],
+          "dialectExecuted": "postgresql",
+          "engineDifference": null,
+          "engineDifferenceReason": "Không có khác biệt cú pháp SQL giữa hai dialect cho bài này (referenceSolutions giống hệt), cùng mode comparator bag và không rơi vào bẫy SUM kiểu, /0 hay date arithmetic đã ghi nhận; so chuỗi ở comparator là exact trong khi collation DB của cả hai slot (en_US.utf8 và utf8mb4_0900_bin) đều phân biệt hoa/thường. Lưu ý MySQL server execution trong audit này là NOT_RUN.",
+          "levelId": "89",
+          "manifestMutantOnPg": {
+            "comparatorRejectedDatasets": 3,
+            "datasetsAC": 2,
+            "datasetsRun": 5,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ROW_COUNT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 3,
+              "comparisonReasonCode": "ROW_COUNT_MISMATCH",
+              "datasetId": "sample",
+              "equal": false,
+              "errorCode": null,
+              "expectedRowCount": 4,
+              "verdict": "WA"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 2,
+              "ROW_COUNT_MISMATCH": 3
+            }
+          },
+          "misconceptionCode": "DEPARTMENT_TOP_TWO_TIES_SPLIT",
+          "misconceptionExplanationVi": "Dùng ROW_NUMBER() thay DENSE_RANK() cho top hai theo phòng ban làm bỏ mất nhân viên đồng hạng ở vị trí thứ hai.",
+          "mysqlServerExecutionThisAudit": "NOT_RUN",
+          "slug": "30-top-two-per-department",
+          "supportedDialectsPerManifest": [
+            "postgresql",
+            "mysql"
+          ],
+          "tags": [
+            "window",
+            "dense-rank",
+            "top-n"
+          ],
+          "wrong": {
+            "comparatorRejectedDatasets": 3,
+            "datasetsAC": 2,
+            "datasetsRun": 5,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ROW_COUNT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 3,
+              "comparisonReasonCode": "ROW_COUNT_MISMATCH",
+              "datasetId": "sample",
+              "equal": false,
+              "errorCode": null,
+              "expectedRowCount": 4,
+              "verdict": "WA"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 2,
+              "ROW_COUNT_MISMATCH": 3
+            },
+            "wrongRejectedByComparator": true
+          },
+          "wrongRejectedByComparator": true,
+          "wrongSqlDialect": "postgresql",
+          "wrongVariantSource": "manifest-mutant"
+        },
+        {
+          "correct": {
+            "comparatorRejectedDatasets": 0,
+            "datasetsAC": 5,
+            "datasetsRun": 5,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ACCEPTED",
+            "jobVerdictFirstNonAC": "AC",
+            "publicDataset": {
+              "actualRowCount": 1,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 1,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 5
+            }
+          },
+          "correctPassed": true,
+          "correctSqlDialect": "postgresql",
+          "datasetsTotal": 5,
+          "declaredRuntimes": [
+            "mysql",
+            "postgresql"
+          ],
+          "dialectExecuted": "postgresql",
+          "engineDifference": null,
+          "engineDifferenceReason": "Không có khác biệt cú pháp SQL giữa hai dialect cho bài này (referenceSolutions giống hệt), cùng mode comparator bag và không rơi vào bẫy SUM kiểu, /0 hay date arithmetic đã ghi nhận; so chuỗi ở comparator là exact trong khi collation DB của cả hai slot (en_US.utf8 và utf8mb4_0900_bin) đều phân biệt hoa/thường. Lưu ý MySQL server execution trong audit này là NOT_RUN.",
+          "levelId": "90",
+          "manifestMutantOnPg": {
+            "comparatorRejectedDatasets": 1,
+            "datasetsAC": 4,
+            "datasetsRun": 5,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "RESULT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 1,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 1,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 4,
+              "RESULT_MISMATCH": 1
+            }
+          },
+          "misconceptionCode": "FIRST_ORDER_TIEBREAK_DIRECTION",
+          "misconceptionExplanationVi": "Đảo tie-breaker thứ tự đơn đầu tiên từ ASC sang DESC làm chọn đơn muộn nhất trong nhóm cùng mốc giờ khi tính first-order share.",
+          "mysqlServerExecutionThisAudit": "NOT_RUN",
+          "slug": "31-first-order-share",
+          "supportedDialectsPerManifest": [
+            "postgresql",
+            "mysql"
+          ],
+          "tags": [
+            "row-number",
+            "first-value",
+            "tie-breaker"
+          ],
+          "wrong": {
+            "comparatorRejectedDatasets": 1,
+            "datasetsAC": 4,
+            "datasetsRun": 5,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "RESULT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 1,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 1,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 4,
+              "RESULT_MISMATCH": 1
+            },
+            "wrongRejectedByComparator": true
+          },
+          "wrongRejectedByComparator": true,
+          "wrongSqlDialect": "postgresql",
+          "wrongVariantSource": "manifest-mutant"
+        },
+        {
+          "correct": {
+            "comparatorRejectedDatasets": 0,
+            "datasetsAC": 5,
+            "datasetsRun": 5,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "ACCEPTED",
+            "jobVerdictFirstNonAC": "AC",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 5
+            }
+          },
+          "correctPassed": true,
+          "correctSqlDialect": "postgresql",
+          "datasetsTotal": 5,
+          "declaredRuntimes": [
+            "mysql",
+            "postgresql"
+          ],
+          "dialectExecuted": "postgresql",
+          "engineDifference": {
+            "mysql": "SUM(CASE...) -> NEWDECIMAL -> decimal (lệch spec integer)",
+            "mysqlServerExecutionThisAudit": "NOT_RUN",
+            "postgres": "SUM(CASE...) -> bigint -> integer",
+            "sqlStringsIdentical": true,
+            "summaryVi": "Cùng câu SQL nhưng SUM(CASE...) trên MySQL trả NEWDECIMAL (decimal) trong khi spec khai breached integer; PG SUM(int4) trả bigint (integer) nên PG AC còn MySQL bị comparator chặn COLUMN_TYPE_MISMATCH (TC-63)."
+          },
+          "engineDifferenceReason": "Cùng câu SQL nhưng SUM(CASE...) trên MySQL trả NEWDECIMAL (decimal) trong khi spec khai breached integer; PG SUM(int4) trả bigint (integer) nên PG AC còn MySQL bị comparator chặn COLUMN_TYPE_MISMATCH (TC-63).",
+          "levelId": "91",
+          "manifestMutantOnPg": {
+            "comparatorRejectedDatasets": 2,
+            "datasetsAC": 3,
+            "datasetsRun": 5,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "RESULT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 3,
+              "RESULT_MISMATCH": 2
+            }
+          },
+          "misconceptionCode": "SLA_BREACH_BOUNDARY_OPERATOR",
+          "misconceptionExplanationVi": "Đổi toán tử > thành >= ở ngưỡng vi phạm SLA làm những đơn đúng bằng ngưỡng phút cho phép bị tính là vi phạm SLA.",
+          "mysqlServerExecutionThisAudit": "NOT_RUN",
+          "slug": "32-sla-breach-minutes",
+          "supportedDialectsPerManifest": [
+            "postgresql",
+            "mysql"
+          ],
+          "tags": [
+            "sla",
+            "case-when",
+            "boundary"
+          ],
+          "wrong": {
+            "comparatorRejectedDatasets": 2,
+            "datasetsAC": 3,
+            "datasetsRun": 5,
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "RESULT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
+            "publicDataset": {
+              "actualRowCount": 2,
+              "comparisonReasonCode": "ACCEPTED",
+              "datasetId": "sample",
+              "equal": true,
+              "errorCode": null,
+              "expectedRowCount": 2,
+              "verdict": "AC"
+            },
+            "summaryCodeCounts": {
+              "ACCEPTED": 3,
+              "RESULT_MISMATCH": 2
+            },
+            "wrongRejectedByComparator": true
+          },
+          "wrongRejectedByComparator": true,
+          "wrongSqlDialect": "postgresql",
+          "wrongVariantSource": "manifest-mutant"
+        }
+      ],
+      "lessonsTotal": 32,
+      "manifestMutantPgJobVerdictCounts": {
+        "AC": 1,
+        "RE": 1,
+        "WA": 30
+      },
+      "priorTc63Reference": "docs/sql-curriculum-tc63.md ghi nhận 58/64 cặp certified trước đó (PG 30/32, MySQL 28/32); audit này không tuyên bố lại G6 và không chạy MySQL server.",
+      "readmesStillDraft": 32,
+      "readmesTotal": 32,
+      "wrongRejectedByComparator": 32
+    },
+    "dialectAvailabilityCrossCheck": {
+      "allDeclarePostgresqlAndMysqlInMetadata": true,
+      "lessonsChecked": 32,
+      "noteVi": "supportedDialects ở đây chỉ phản ánh metadata manifest (runtimes ∩ sql.dialects ∩ referenceSolutions), không phải nhãn certified: chứng nhận G6/Phase 52 NOT_RUN và chứng nhận TC-63 đã công bố chỉ 58/64 cặp."
+    },
+    "draftDialectSwitchDom": {
+      "dialectBackPgLabel": "postgresql",
+      "dialectOnMysqlLabel": "mysql",
+      "dialectOnMysqlSelectValue": "mysql",
+      "implicitExecutionsAfterSwitchBack": 0,
+      "implicitExecutionsOnSwitch": 0,
+      "labelUpdatedWithoutExecuting": true,
+      "mysqlBufferPreservedAfterSwitchBack": true,
+      "mysqlDraftBufferTextOnSwitch": "SELECT 1 AS mysql_draft_seed;",
+      "pass": true,
+      "pgDraftLengthBeforeSwitch": 100,
+      "pgDraftSurvivedRoundTrip": true,
+      "pgSelectionAfter": {
+        "end": 100,
+        "start": 100
+      },
+      "pgSelectionBefore": {
+        "end": 100,
+        "start": 100
+      },
+      "pgSelectionPreserved": true
+    },
+    "draftModelPureChecks": {
+      "allSupportedDialectsFromManifestMetadata": true,
+      "implicitExecutionsSum": 0,
+      "lessonsChecked": 32,
+      "perLesson": [
+        {
+          "implicitExecutions": 0,
+          "mysqlDraftBufferPreserved": true,
+          "roundTripTextPreserved": true,
+          "selectionPreserved": true,
+          "slug": "01-paid-orders",
+          "supportedDialects": [
+            "postgresql",
+            "mysql"
+          ],
+          "unsupportedDialectRejected": true
+        },
+        {
+          "implicitExecutions": 0,
+          "mysqlDraftBufferPreserved": true,
+          "roundTripTextPreserved": true,
+          "selectionPreserved": true,
+          "slug": "02-product-projection",
+          "supportedDialects": [
+            "postgresql",
+            "mysql"
+          ],
+          "unsupportedDialectRejected": true
+        },
+        {
+          "implicitExecutions": 0,
+          "mysqlDraftBufferPreserved": true,
+          "roundTripTextPreserved": true,
+          "selectionPreserved": true,
+          "slug": "03-store-revenue",
+          "supportedDialects": [
+            "postgresql",
+            "mysql"
+          ],
+          "unsupportedDialectRejected": true
+        },
+        {
+          "implicitExecutions": 0,
+          "mysqlDraftBufferPreserved": true,
+          "roundTripTextPreserved": true,
+          "selectionPreserved": true,
+          "slug": "04-customers-no-orders",
+          "supportedDialects": [
+            "postgresql",
+            "mysql"
+          ],
+          "unsupportedDialectRejected": true
+        },
+        {
+          "implicitExecutions": 0,
+          "mysqlDraftBufferPreserved": true,
+          "roundTripTextPreserved": true,
+          "selectionPreserved": true,
+          "slug": "05-count-present-values",
+          "supportedDialects": [
+            "postgresql",
+            "mysql"
+          ],
+          "unsupportedDialectRejected": true
+        },
+        {
+          "implicitExecutions": 0,
+          "mysqlDraftBufferPreserved": true,
+          "roundTripTextPreserved": true,
+          "selectionPreserved": true,
+          "slug": "06-monthly-revenue",
+          "supportedDialects": [
+            "postgresql",
+            "mysql"
+          ],
+          "unsupportedDialectRejected": true
+        },
+        {
+          "implicitExecutions": 0,
+          "mysqlDraftBufferPreserved": true,
+          "roundTripTextPreserved": true,
+          "selectionPreserved": true,
+          "slug": "07-above-average-orders",
+          "supportedDialects": [
+            "postgresql",
+            "mysql"
+          ],
+          "unsupportedDialectRejected": true
+        },
+        {
+          "implicitExecutions": 0,
+          "mysqlDraftBufferPreserved": true,
+          "roundTripTextPreserved": true,
+          "selectionPreserved": true,
+          "slug": "08-multiple-regions",
+          "supportedDialects": [
+            "postgresql",
+            "mysql"
+          ],
+          "unsupportedDialectRejected": true
+        },
+        {
+          "implicitExecutions": 0,
+          "mysqlDraftBufferPreserved": true,
+          "roundTripTextPreserved": true,
+          "selectionPreserved": true,
+          "slug": "09-dense-sales-rank",
+          "supportedDialects": [
+            "postgresql",
+            "mysql"
+          ],
+          "unsupportedDialectRejected": true
+        },
+        {
+          "implicitExecutions": 0,
+          "mysqlDraftBufferPreserved": true,
+          "roundTripTextPreserved": true,
+          "selectionPreserved": true,
+          "slug": "10-latest-transaction",
+          "supportedDialects": [
+            "postgresql",
+            "mysql"
+          ],
+          "unsupportedDialectRejected": true
+        },
+        {
+          "implicitExecutions": 0,
+          "mysqlDraftBufferPreserved": true,
+          "roundTripTextPreserved": true,
+          "selectionPreserved": true,
+          "slug": "11-running-balance",
+          "supportedDialects": [
+            "postgresql",
+            "mysql"
+          ],
+          "unsupportedDialectRejected": true
+        },
+        {
+          "implicitExecutions": 0,
+          "mysqlDraftBufferPreserved": true,
+          "roundTripTextPreserved": true,
+          "selectionPreserved": true,
+          "slug": "12-previous-calendar-month",
+          "supportedDialects": [
+            "postgresql",
+            "mysql"
+          ],
+          "unsupportedDialectRejected": true
+        },
+        {
+          "implicitExecutions": 0,
+          "mysqlDraftBufferPreserved": true,
+          "roundTripTextPreserved": true,
+          "selectionPreserved": true,
+          "slug": "13-top-two-tiers",
+          "supportedDialects": [
+            "postgresql",
+            "mysql"
+          ],
+          "unsupportedDialectRejected": true
+        },
+        {
+          "implicitExecutions": 0,
+          "mysqlDraftBufferPreserved": true,
+          "roundTripTextPreserved": true,
+          "selectionPreserved": true,
+          "slug": "14-all-required-categories",
+          "supportedDialects": [
+            "postgresql",
+            "mysql"
+          ],
+          "unsupportedDialectRejected": true
+        },
+        {
+          "implicitExecutions": 0,
+          "mysqlDraftBufferPreserved": true,
+          "roundTripTextPreserved": true,
+          "selectionPreserved": true,
+          "slug": "15-product-pairs",
+          "supportedDialects": [
+            "postgresql",
+            "mysql"
+          ],
+          "unsupportedDialectRejected": true
+        },
+        {
+          "implicitExecutions": 0,
+          "mysqlDraftBufferPreserved": true,
+          "roundTripTextPreserved": true,
+          "selectionPreserved": true,
+          "slug": "16-inactive-accounts",
+          "supportedDialects": [
+            "postgresql",
+            "mysql"
+          ],
+          "unsupportedDialectRejected": true
+        },
+        {
+          "implicitExecutions": 0,
+          "mysqlDraftBufferPreserved": true,
+          "roundTripTextPreserved": true,
+          "selectionPreserved": true,
+          "slug": "17-completion-rate",
+          "supportedDialects": [
+            "postgresql",
+            "mysql"
+          ],
+          "unsupportedDialectRejected": true
+        },
+        {
+          "implicitExecutions": 0,
+          "mysqlDraftBufferPreserved": true,
+          "roundTripTextPreserved": true,
+          "selectionPreserved": true,
+          "slug": "18-reused-codes",
+          "supportedDialects": [
+            "postgresql",
+            "mysql"
+          ],
+          "unsupportedDialectRejected": true
+        },
+        {
+          "implicitExecutions": 0,
+          "mysqlDraftBufferPreserved": true,
+          "roundTripTextPreserved": true,
+          "selectionPreserved": true,
+          "slug": "19-bounded-hierarchy",
+          "supportedDialects": [
+            "postgresql",
+            "mysql"
+          ],
+          "unsupportedDialectRejected": true
+        },
+        {
+          "implicitExecutions": 0,
+          "mysqlDraftBufferPreserved": true,
+          "roundTripTextPreserved": true,
+          "selectionPreserved": true,
+          "slug": "20-combine-sources",
+          "supportedDialects": [
+            "postgresql",
+            "mysql"
+          ],
+          "unsupportedDialectRejected": true
+        },
+        {
+          "implicitExecutions": 0,
+          "mysqlDraftBufferPreserved": true,
+          "roundTripTextPreserved": true,
+          "selectionPreserved": true,
+          "slug": "21-consecutive-streak-runs",
+          "supportedDialects": [
+            "postgresql",
+            "mysql"
+          ],
+          "unsupportedDialectRejected": true
+        },
+        {
+          "implicitExecutions": 0,
+          "mysqlDraftBufferPreserved": true,
+          "roundTripTextPreserved": true,
+          "selectionPreserved": true,
+          "slug": "22-session-segmentation",
+          "supportedDialects": [
+            "postgresql",
+            "mysql"
+          ],
+          "unsupportedDialectRejected": true
+        },
+        {
+          "implicitExecutions": 0,
+          "mysqlDraftBufferPreserved": true,
+          "roundTripTextPreserved": true,
+          "selectionPreserved": true,
+          "slug": "23-rolling-three-day-sales",
+          "supportedDialects": [
+            "postgresql",
+            "mysql"
+          ],
+          "unsupportedDialectRejected": true
+        },
+        {
+          "implicitExecutions": 0,
+          "mysqlDraftBufferPreserved": true,
+          "roundTripTextPreserved": true,
+          "selectionPreserved": true,
+          "slug": "24-monthly-retention-cohort",
+          "supportedDialects": [
+            "postgresql",
+            "mysql"
+          ],
+          "unsupportedDialectRejected": true
+        },
+        {
+          "implicitExecutions": 0,
+          "mysqlDraftBufferPreserved": true,
+          "roundTripTextPreserved": true,
+          "selectionPreserved": true,
+          "slug": "25-yoy-growth-rate",
+          "supportedDialects": [
+            "postgresql",
+            "mysql"
+          ],
+          "unsupportedDialectRejected": true
+        },
+        {
+          "implicitExecutions": 0,
+          "mysqlDraftBufferPreserved": true,
+          "roundTripTextPreserved": true,
+          "selectionPreserved": true,
+          "slug": "26-funnel-conversion-pivot",
+          "supportedDialects": [
+            "postgresql",
+            "mysql"
+          ],
+          "unsupportedDialectRejected": true
+        },
+        {
+          "implicitExecutions": 0,
+          "mysqlDraftBufferPreserved": true,
+          "roundTripTextPreserved": true,
+          "selectionPreserved": true,
+          "slug": "27-median-order-value",
+          "supportedDialects": [
+            "postgresql",
+            "mysql"
+          ],
+          "unsupportedDialectRejected": true
+        },
+        {
+          "implicitExecutions": 0,
+          "mysqlDraftBufferPreserved": true,
+          "roundTripTextPreserved": true,
+          "selectionPreserved": true,
+          "slug": "28-bom-cost-rollup",
+          "supportedDialects": [
+            "postgresql",
+            "mysql"
+          ],
+          "unsupportedDialectRejected": true
+        },
+        {
+          "implicitExecutions": 0,
+          "mysqlDraftBufferPreserved": true,
+          "roundTripTextPreserved": true,
+          "selectionPreserved": true,
+          "slug": "29-reconciliation-discrepancies",
+          "supportedDialects": [
+            "postgresql",
+            "mysql"
+          ],
+          "unsupportedDialectRejected": true
+        },
+        {
+          "implicitExecutions": 0,
+          "mysqlDraftBufferPreserved": true,
+          "roundTripTextPreserved": true,
+          "selectionPreserved": true,
+          "slug": "30-top-two-per-department",
+          "supportedDialects": [
+            "postgresql",
+            "mysql"
+          ],
+          "unsupportedDialectRejected": true
+        },
+        {
+          "implicitExecutions": 0,
+          "mysqlDraftBufferPreserved": true,
+          "roundTripTextPreserved": true,
+          "selectionPreserved": true,
+          "slug": "31-first-order-share",
+          "supportedDialects": [
+            "postgresql",
+            "mysql"
+          ],
+          "unsupportedDialectRejected": true
+        },
+        {
+          "implicitExecutions": 0,
+          "mysqlDraftBufferPreserved": true,
+          "roundTripTextPreserved": true,
+          "selectionPreserved": true,
+          "slug": "32-sla-breach-minutes",
+          "supportedDialects": [
+            "postgresql",
+            "mysql"
+          ],
+          "unsupportedDialectRejected": true
+        }
+      ],
+      "roundTripTextPreserved": 32,
+      "selectionPreservedCount": 32,
+      "unsupportedRejectedCount": 32
+    },
+    "fiveTopicClasses": {
+      "passed": 5,
+      "topics": {
+        "aggregate": {
+          "comparatorWrongRejected": true,
+          "correctComparisonReasonCode": "ACCEPTED",
+          "correctRevenueStore1": "250.00",
+          "correctRowCount": 2,
+          "fanOutDoubleCountCaught": true,
+          "fanOutRevenueStore1": "650.00",
+          "fanOutTotalRevenue": "730.00",
+          "inflatedByStore1": "400.00",
+          "passedDatasetLabel": "s_orders/s_items fan-out 1:N",
+          "passedInvariant": true,
+          "topicClass": "aggregate",
+          "trueRevenueTotal": "330.00",
+          "wrongComparisonReasonCode": "RESULT_MISMATCH"
+        },
+        "dateSeries": {
+          "allExpectedDatesPresent": true,
+          "comparatorWrongRejected": true,
+          "correctComparisonReasonCode": "ACCEPTED",
+          "dateFunctionUsed": "generate_series(date,date,interval)::date",
+          "distinctSeriesDates": 7,
+          "missingCalendarDatesFilled": [
+            "2026-03-02",
+            "2026-03-04",
+            "2026-03-05",
+            "2026-03-07"
+          ],
+          "mysqlDialectNoteVi": "MySQL 8.4 không có generate_series (dùng recursive CTE sinh chuỗi số/ngày); MySQL server execution NOT_RUN.",
+          "nullRevenueRowsOnMissingDates": 4,
+          "passedInvariant": true,
+          "plainQueryRowCount": 3,
+          "seriesRowCount": 7,
+          "topicClass": "date-series",
+          "wrongComparisonReasonCode": "ROW_COUNT_MISMATCH"
+        },
+        "recursiveCte": {
+          "boundedDepthSum": 8,
+          "boundedNodeCount": 6,
+          "comparatorWrongRejected": true,
+          "correctComparisonReasonCode": "ACCEPTED",
+          "exactPathCountMatch": true,
+          "expectedDepthSum": 8,
+          "expectedNodeCount": 6,
+          "passedInvariant": true,
+          "topicClass": "recursive-cte",
+          "unboundedByOneLevelDepthSum": 14,
+          "unboundedByOneLevelNodeCount": 8,
+          "wrongComparisonReasonCode": "ROW_COUNT_MISMATCH"
+        },
+        "sparseData": {
+          "comparatorWrongRejected": true,
+          "correctComparisonReasonCode": "ACCEPTED",
+          "expectedSparseNullCells": 2,
+          "nullVsZeroDistinguished": true,
+          "passedInvariant": true,
+          "sparseNullCellsAfterZeroFill": 0,
+          "sparseNullCellsPreserved": 2,
+          "topicClass": "sparse-data",
+          "wrongComparisonReasonCode": "RESULT_MISMATCH",
+          "zeroCellsIntroducedByCoalesce": 2
+        },
+        "transactionReconciliation": {
+          "afterFirstIdempotentApplyTotal": "1350.00",
+          "afterRollbackBalanceAccount1": "1000.00",
+          "afterRollbackReconRows": 0,
+          "afterRollbackTotalBalance": "1500.00",
+          "afterSecondIdempotentApplyTotal": "1350.00",
+          "correctComparisonReasonCode": "ACCEPTED",
+          "finalBalanceAccount1": "850.00",
+          "finalReconRows": 1,
+          "idempotentReplayConserved": true,
+          "nonIdempotentStateComparisonReasonCode": "RESULT_MISMATCH",
+          "passedInvariant": true,
+          "rollbackSumConserved": true,
+          "topicClass": "transaction-reconciliation"
+        }
+      },
+      "total": 5
+    }
+  },
+  "schemaVersion": 1,
+  "scope": "phase-62-sql-comparison-ui-and-phase-63-curriculum-checks",
+  "summary": {
+    "correctPassed": 32,
+    "curriculumCorrectDatasetAC": 140,
+    "curriculumDatasetsTotal": 140,
+    "draftModelLessonsChecked": 32,
+    "draftModelRoundTripPreserved": 32,
+    "draftSwitchDomPass": true,
+    "leftoverDisposableContainers": 0,
+    "lessonsTotal": 32,
+    "manifestDialectMetadataCheckedLessons": 32,
+    "p62ComparatorParityMatched": 40,
+    "p62ComparatorParityTotal": 40,
+    "p62DomReasonChecksMatched": 20,
+    "p62DomReasonChecksTotal": 20,
+    "p62HiddenCanaryLeaksFound": 0,
+    "p62HiddenComparatorRejectedBothProfiles": true,
+    "p62KeyboardChecksPassed": 5,
+    "p62KeyboardChecksTotal": 5,
+    "p62PublicSummaryInputVerified": true,
+    "readmesStillDraft": 32,
+    "readmesTotal": 32,
+    "topicsPassed": 5,
+    "topicsTotal": 5,
+    "wrongRejectedByComparator": 32
+  }
+}
