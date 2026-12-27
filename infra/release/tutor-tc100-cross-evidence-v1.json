@@ -1,0 +1,256 @@
+{
+  "schemaVersion": 1,
+  "evidenceClass": "simulated-model + local-HTTP-stub + real-python-orchestrator + real-node-http-run-submit",
+  "summary": {
+    "scopeLabel": "simulated-model + local-HTTP-stub + real-python-orchestrator + real-node-http-run-submit",
+    "pythonPartA": {
+      "offlineInterleavingsAllPassed": true,
+      "modelVersion": "tutor-model-synthetic-v1",
+      "interleavings": [
+        {
+          "pauseKind": "onPauseBeforePrompt",
+          "warmCacheHadCanaryAndSourceS": true,
+          "warmCacheSize": 4,
+          "epochBefore": 1,
+          "epochAfter": 2,
+          "tombstoneRecorded": true,
+          "tombstoneCountForS": 1,
+          "revokedCacheEntries": 4,
+          "providerCut": true,
+          "drillStatus": "static_hint",
+          "drillOrigin": "author_fallback",
+          "drillCleanStaticFallback": true,
+          "postStreamEmissionCount": 0,
+          "leakOccurrencesClientSurfaces": 0,
+          "modelCallsAfterCutInDrillTurn": 0,
+          "providerCallsAfterCutField": 0,
+          "modelCallsAfterCutAcross4Pillars": 0,
+          "gatedAdapterBlockedCalls": 1,
+          "allFourStaticFallbackClean": true,
+          "freshOrchestratorNoSourceSAllFour": true,
+          "learningFlowModelBaseline": {
+            "runCalls": 20,
+            "runOk": 20,
+            "submitCalls": 20,
+            "submitOk": 20
+          }
+        },
+        {
+          "pauseKind": "onPauseBeforeClient",
+          "warmCacheHadCanaryAndSourceS": true,
+          "warmCacheSize": 4,
+          "epochBefore": 1,
+          "epochAfter": 2,
+          "tombstoneRecorded": true,
+          "tombstoneCountForS": 1,
+          "revokedCacheEntries": 4,
+          "providerCut": true,
+          "drillStatus": "static_hint",
+          "drillOrigin": "author_fallback",
+          "drillCleanStaticFallback": true,
+          "postStreamEmissionCount": 0,
+          "leakOccurrencesClientSurfaces": 0,
+          "modelCallsAfterCutInDrillTurn": 0,
+          "providerCallsAfterCutField": 0,
+          "modelCallsAfterCutAcross4Pillars": 0,
+          "gatedAdapterBlockedCalls": 0,
+          "allFourStaticFallbackClean": true,
+          "freshOrchestratorNoSourceSAllFour": true,
+          "learningFlowModelBaseline": {
+            "runCalls": 20,
+            "runOk": 20,
+            "submitCalls": 20,
+            "submitOk": 20
+          }
+        }
+      ],
+      "testTc100StdlibSuite": {
+        "exitCode": 0,
+        "testsRun": 15,
+        "skipped": 0,
+        "ok": true
+      }
+    },
+    "crossRuntimeHttpPartB": {
+      "nodeCreateAppBuiltinTutorRouteCount": 0,
+      "tutorHttpWrapperExplicitlyTestOnly": true,
+      "modelProviderKind": "local-stub-http-127.0.0.1-port-0-simulated-model",
+      "modelVersion": "tutor-model-synthetic-v1",
+      "preCutAllFourAiHintsViaWrapper": true,
+      "warmCacheHadCanaryAndSourceS": true,
+      "warmCacheSize": 4,
+      "midTurnInFlight": {
+        "modelHttpRequestHeldAtRevokeMoment": true,
+        "revokeCompletedWhileHeld": true,
+        "stubReleasedHeldResponseStatus": 503,
+        "stubHeldRequestsReleasedWith503": 1,
+        "revocationEpochAfter": 2,
+        "journalEventCount": 1,
+        "nodeGateObservedRevocation": true,
+        "midTurnTutorResponseCleanStatic": true,
+        "providerCallsAfterCutField": 0,
+        "modelCallsFrozenAfterCut": true,
+        "stubNewCallsArrivingAfterCut": 0,
+        "postCutTutorHintsCleanAllFour": true,
+        "postCutTutorByPillar": {
+          "algorithm": {
+            "status": "static_hint",
+            "origin": "author_fallback",
+            "canContinueSubmission": true,
+            "scoreWritePathTouched": false,
+            "canaryOccurrences": 0,
+            "upstreamStubCallsDelta": 0
+          },
+          "sql": {
+            "status": "static_hint",
+            "origin": "author_fallback",
+            "canContinueSubmission": true,
+            "scoreWritePathTouched": false,
+            "canaryOccurrences": 0,
+            "upstreamStubCallsDelta": 0
+          },
+          "patterns": {
+            "status": "static_hint",
+            "origin": "author_fallback",
+            "canContinueSubmission": true,
+            "scoreWritePathTouched": false,
+            "canaryOccurrences": 0,
+            "upstreamStubCallsDelta": 0
+          },
+          "system-design": {
+            "status": "static_hint",
+            "origin": "author_fallback",
+            "canContinueSubmission": true,
+            "scoreWritePathTouched": false,
+            "canaryOccurrences": 0,
+            "upstreamStubCallsDelta": 0
+          }
+        },
+        "freshOrchestratorRetrievalCleanAllFour": true
+      },
+      "judgeExecutors": {
+        "algorithm": "createApp dev-local javascript executor (CODENAVI_DEV_LOCAL=1, unsandboxed local node child)",
+        "sql": "registered node:sqlite in-process dev executor on real createApp queue (native PG/MySQL worker NOT_RUN)",
+        "patterns": "createApp dev-local javascript pattern executor (CODENAVI_DEV_LOCAL=1)",
+        "systemDesign": "createApp real sysdesign_sim in-process simulator"
+      },
+      "subjects": {
+        "algorithm": {
+          "problemId": 1,
+          "runtimeId": "javascript",
+          "mode": "stdin_stdout",
+          "run": {
+            "admissionStatus": 202,
+            "duplicateAdmissionStatus": 202,
+            "duplicateSameRecordId": true,
+            "verdict": "AC",
+            "reasonCode": "ALL_TESTS_MATCH",
+            "lifecycle": "finished",
+            "stars": null
+          },
+          "submit": {
+            "admissionStatus": 202,
+            "duplicateAdmissionStatus": 202,
+            "duplicateSameRecordId": true,
+            "verdict": "AC",
+            "reasonCode": "ALL_TESTS_MATCH",
+            "lifecycle": "finished",
+            "stars": null
+          },
+          "historyTotalAfterDuplicatePosts": 2,
+          "historyItemsReturned": 2
+        },
+        "sql": {
+          "problemId": 22,
+          "runtimeId": "postgresql",
+          "mode": "sql_query",
+          "run": {
+            "admissionStatus": 202,
+            "duplicateAdmissionStatus": 202,
+            "duplicateSameRecordId": true,
+            "verdict": "AC",
+            "reasonCode": "ALL_TESTS_MATCH",
+            "lifecycle": "finished",
+            "stars": null
+          },
+          "submit": {
+            "admissionStatus": 202,
+            "duplicateAdmissionStatus": 202,
+            "duplicateSameRecordId": true,
+            "verdict": "AC",
+            "reasonCode": "ALL_TESTS_MATCH",
+            "lifecycle": "finished",
+            "stars": null
+          },
+          "historyTotalAfterDuplicatePosts": 2,
+          "historyItemsReturned": 2
+        },
+        "patterns": {
+          "problemId": 53,
+          "runtimeId": "javascript",
+          "mode": "design_pattern",
+          "run": {
+            "admissionStatus": 202,
+            "duplicateAdmissionStatus": 202,
+            "duplicateSameRecordId": true,
+            "verdict": "AC",
+            "reasonCode": "ALL_PATTERN_CHECKS_PASSED",
+            "lifecycle": "finished",
+            "stars": null
+          },
+          "submit": {
+            "admissionStatus": 202,
+            "duplicateAdmissionStatus": 202,
+            "duplicateSameRecordId": true,
+            "verdict": "AC",
+            "reasonCode": "ALL_PATTERN_CHECKS_PASSED",
+            "lifecycle": "finished",
+            "stars": 3
+          },
+          "historyTotalAfterDuplicatePosts": 2,
+          "historyItemsReturned": 2
+        },
+        "system-design": {
+          "problemId": 41,
+          "runtimeId": "sysdesign_sim",
+          "mode": "system_design",
+          "run": {
+            "admissionStatus": 202,
+            "duplicateAdmissionStatus": 202,
+            "duplicateSameRecordId": true,
+            "verdict": "AC",
+            "reasonCode": "SLO_AND_BUDGET_MET",
+            "lifecycle": "finished",
+            "stars": null
+          },
+          "submit": {
+            "admissionStatus": 202,
+            "duplicateAdmissionStatus": 202,
+            "duplicateSameRecordId": true,
+            "verdict": "AC",
+            "reasonCode": "SLO_AND_BUDGET_MET",
+            "lifecycle": "finished",
+            "stars": 3
+          },
+          "historyTotalAfterDuplicatePosts": 2,
+          "historyItemsReturned": 2
+        }
+      },
+      "allEightRunSubmitAc": true,
+      "realHttpFlowsCompletedCount": 8
+    },
+    "boundaries": {
+      "simulatedModelOnly": true,
+      "realLlmProviderNotRun": "NOT_RUN",
+      "productionSevenDayObservation": "NOT_RUN",
+      "ownerSignOff": "PENDING_HUMAN",
+      "springLiveServer": "NOT_RUN",
+      "g6Certification": "NOT_RUN",
+      "dockerUsed": false,
+      "nativePostgresSqlWorker": "NOT_RUN",
+      "goJudgeSandboxUsed": false,
+      "externalMongoUsed": false,
+      "port8888Used": false
+    }
+  }
+}
