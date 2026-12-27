@@ -1,6 +1,6 @@
 # Ma trận CI và bằng chứng bản dựng (Phase 95 / TC-95)
 
-Trạng thái mốc: **in-progress / pending** (chưa hoàn thành Phase 95). Cổng kiểm bằng chứng ngoại tuyến, bộ test TC-95 và tài liệu ánh xạ này được bàn giao trước; phần ghép workflow CI đầy đủ và nghiệm thu mốc 95 vẫn phải chờ **Phase 06** và bản hợp nhất của các chủ trì hạ tầng liên quan. Tài liệu này không tuyên bố mốc 95 đã đạt và không thay thế bằng chứng chạy thật trên môi trường cô lập.
+Trạng thái mốc: **in-progress / pending** (chưa hoàn thành Phase 95; còn phụ thuộc Phase 06, các nhóm G6 chưa tự động hóa trên CI và bằng chứng chạy thật trên GitHub Actions Linux). Cổng `ci-evidence-gate.mjs`, runner `ci-suite-runner.mjs` và 3 job CI mới có nối cổng bằng chứng được ghép tại Phase 95 phần việc offline; chưa tuyên bố CI GitHub thật đã chạy (`NOT_RUN_CI`) hay mốc 95 đã đạt.
 
 Thành phần cơ chế cổng (bàn giao độc lập, không sửa file hiện hữu):
 
@@ -9,7 +9,7 @@ Thành phần cơ chế cổng (bàn giao độc lập, không sửa file hiện
 
 ## 1. Kiểm kê trực tiếp `.github/workflows/ci.yml` (tại thời điểm kiểm tra)
 
-Đã đọc trực tiếp `.github/workflows/ci.yml` trên working tree: file hiện có **đúng 3 job** `checks`, `browser`, `mongo` — khớp với mô tả dòng 4719 của kế hoạch. Tuy nhiên **không khớp giả định tag-pinned**: tất cả tham chiếu `uses:` hiện tại **đã pin bằng commit SHA 40 ký tự hex**, không có `@v4` hay tag trần. Cổng `tests/infra/folder-layout.test.mjs` cũng đang bắt buộc mọi dòng `uses:` khớp `@[0-9a-f]{40}`.
+Đã đọc trực tiếp `.github/workflows/ci.yml` trên working tree: file hiện có **đúng 3 job** `checks`, `browser`, `mongo` — khớp với mô tả dòng 4719 của kế hoạch. Tất cả tham chiếu `uses:` **đã pin bằng commit SHA 40 ký tự hex** (không có `@v4` hay tag trần); mọi dòng `uses:` kết thúc ngay sau SHA theo đúng regex của `tests/infra/folder-layout.test.mjs` (chú thích tag ghi riêng phần văn bản, không nối sau SHA trên cùng dòng). Từ lượt ghép này workflow có **6 job** (giữ nguyên `checks`, `browser`, `mongo` và thêm `contracts-evidence`, `role-split-g5`, `browser-g3-evidence` ở dưới).
 
 ### 1.1 Ba job hiện có
 
@@ -39,7 +39,7 @@ Tất cả 8 lần gọi action trong workflow đều dùng 4 pin SHA sau:
 
 ## 2. Bảng 11 kiểm tra bắt buộc bị thiếu trong `ci.yml`
 
-Cả **11** mục liệt kê ở dòng 4719 của kế hoạch **đều đã tồn tại trong repo hôm nay**: 6 mục tồn tại dưới dạng script trong `package.json` (`EXISTS_SCRIPT`) và 5 mục tồn tại dưới dạng file script chạy trực tiếp bằng Node (`EXISTS_FILE`, chưa có alias npm). Không mục nào là `NOT_FOUND_IN_REPO`. Tuy nhiên cả 11 đều **chưa xuất hiện trong `.github/workflows/ci.yml`** nên CI hiện tại không chạy chúng.
+Cả **11** mục liệt kê ở dòng 4719 của kế hoạch **đều đã tồn tại trong repo hôm nay**: 6 mục tồn tại dưới dạng script trong `package.json` (`EXISTS_SCRIPT`) và 5 mục tồn tại dưới dạng file script chạy trực tiếp bằng Node (`EXISTS_FILE`, chưa có alias npm). Không mục nào là `NOT_FOUND_IN_REPO`. Sau lượt ghép Phase 95 phần offline, **9/11 mục không thuộc G6 đã có trong `ci.yml`** và được chạy qua `ci-suite-runner.mjs` kèm `ci-evidence-gate.mjs` chặn thiếu suite/sai SHA/0 test ngay trong job. Chỉ **2 mục G6** (`test:patterns:live` và `certify:*:local`) vẫn **chưa đưa vào `ci.yml`** vì cần cấu hình sandbox Linux cô lập đã chứng nhận (không dùng `.env` thật, project/network/volume/cổng riêng và 4 toolchain thật); khi chưa đủ điều kiện cổng G6 giữ `BLOCKED_CAPABILITY` chứ không hạ xuống G4 hoặc bỏ qua.
 
 | # | Tên trong kế hoạch (dòng 4719) | Trạng thái kiểm kê | Script `package.json` hoặc đường dẫn file | Stack chính | Cổng | Lệnh chạy | Chủ sở hữu |
 |---|---|---|---|---|---|---|---|
@@ -173,7 +173,7 @@ Không bao giờ tự động rerun vô hạn để lấy pass. Chỉ khi `polic
 
 ## 7. Ghi chú về đăng ký layout test khi ghép
 
-`tests/infra/folder-layout.test.mjs` hiện có allowlist cứng `INFRA_SCRIPT_GROUPS.gates` chỉ gồm 4 file cũ. File cổng mới `infra/scripts/gates/ci-evidence-gate.mjs` nằm đúng nhóm `gates` theo taxonomy ADR 0009 nhưng chưa có trong allowlist đó. Vì đợt việc này cấm sửa file hiện hữu, người ghép (integration owner) cần đăng ký thêm `'ci-evidence-gate.mjs'` vào `INFRA_SCRIPT_GROUPS.gates` trong `tests/infra/folder-layout.test.mjs` cùng lượt sửa `package.json`/`ci.yml` ở Phase 06–07. Cho đến lúc đó test layout sẽ báo đúng một điểm lệch tại allowlist `gates` do file mới chưa đăng ký.
+`tests/infra/folder-layout.test.mjs` mục `INFRA_SCRIPT_GROUPS.gates` đã đăng ký đủ hai script mới: `ci-evidence-gate.mjs` và `ci-suite-runner.mjs` (cùng `boundaries.mjs`, `check-doc-links.mjs`, `check.mjs`, `test.mjs`). Mọi script mới thêm sau này trong `infra/scripts/gates/` phải cập nhật allowlist này đồng bộ. Các lệnh test tự kiểm chạy trực tiếp bằng `node --test tests/infra/ci-evidence-gate.test.mjs tests/infra/ci-suite-runner.test.mjs` và qua suite `ci-evidence-self-test` trong job `contracts-evidence`.
 
 ## 8. Catalog bằng máy đọc được (canonical JSON)
 
@@ -184,7 +184,14 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
   "policyVersion": 1,
   "workflow": {
     "path": ".github/workflows/ci.yml",
-    "jobs": ["checks", "browser", "mongo"],
+    "jobs": [
+      "checks",
+      "browser",
+      "mongo",
+      "contracts-evidence",
+      "role-split-g5",
+      "browser-g3-evidence"
+    ],
     "allActionsShaPinned": true,
     "usesRefs": [
       "actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
@@ -194,7 +201,16 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
       "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
       "actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
-      "actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020"
+      "actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+      "actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+      "actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+      "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+      "actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+      "actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+      "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+      "actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+      "actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+      "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"
     ]
   },
   "missingChecks": [
@@ -206,8 +222,13 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "stack": "Web",
       "gate": "G3",
       "owner": "Web Frontend QA",
-      "commands": ["npm run test:catalog:browser"],
-      "inCurrentCiWorkflow": false
+      "commands": [
+        "npm run test:catalog:browser"
+      ],
+      "inCurrentCiWorkflow": true,
+      "ciSuiteIds": [
+        "web-catalog-browser"
+      ]
     },
     {
       "name": "test:game:browser",
@@ -217,8 +238,13 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "stack": "Web",
       "gate": "G3",
       "owner": "Web Game QA",
-      "commands": ["npm run test:game:browser"],
-      "inCurrentCiWorkflow": false
+      "commands": [
+        "npm run test:game:browser"
+      ],
+      "inCurrentCiWorkflow": true,
+      "ciSuiteIds": [
+        "web-game-browser"
+      ]
     },
     {
       "name": "test:game:appearance",
@@ -228,8 +254,13 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "stack": "Web",
       "gate": "G3",
       "owner": "Web Game QA",
-      "commands": ["npm run test:game:appearance"],
-      "inCurrentCiWorkflow": false
+      "commands": [
+        "npm run test:game:appearance"
+      ],
+      "inCurrentCiWorkflow": true,
+      "ciSuiteIds": [
+        "web-game-appearance"
+      ]
     },
     {
       "name": "test:split",
@@ -239,8 +270,13 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "stack": "Web",
       "gate": "G5",
       "owner": "Backend Platform QA",
-      "commands": ["npm run test:split"],
-      "inCurrentCiWorkflow": false
+      "commands": [
+        "npm run test:split"
+      ],
+      "inCurrentCiWorkflow": true,
+      "ciSuiteIds": [
+        "web-role-split"
+      ]
     },
     {
       "name": "studio-browser.mjs",
@@ -250,8 +286,13 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "stack": "Web",
       "gate": "G3",
       "owner": "Pattern Studio Web QA",
-      "commands": ["node tests/e2e/studio-browser.mjs"],
-      "inCurrentCiWorkflow": false
+      "commands": [
+        "node tests/e2e/studio-browser.mjs"
+      ],
+      "inCurrentCiWorkflow": true,
+      "ciSuiteIds": [
+        "web-studio-browser"
+      ]
     },
     {
       "name": "contest-browser.mjs",
@@ -261,8 +302,13 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "stack": "Web",
       "gate": "G3",
       "owner": "Contest Web QA",
-      "commands": ["node tests/e2e/contest-browser.mjs"],
-      "inCurrentCiWorkflow": false
+      "commands": [
+        "node tests/e2e/contest-browser.mjs"
+      ],
+      "inCurrentCiWorkflow": true,
+      "ciSuiteIds": [
+        "web-contest-browser"
+      ]
     },
     {
       "name": "pages-contrast.mjs",
@@ -272,8 +318,13 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "stack": "Web",
       "gate": "G3",
       "owner": "Design System QA",
-      "commands": ["node tests/e2e/pages-contrast.mjs"],
-      "inCurrentCiWorkflow": false
+      "commands": [
+        "node tests/e2e/pages-contrast.mjs"
+      ],
+      "inCurrentCiWorkflow": true,
+      "ciSuiteIds": [
+        "web-pages-contrast"
+      ]
     },
     {
       "name": "editor-layout.mjs",
@@ -283,8 +334,13 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "stack": "Web",
       "gate": "G3",
       "owner": "IDE Workspace QA",
-      "commands": ["node tests/e2e/editor-layout.mjs"],
-      "inCurrentCiWorkflow": false
+      "commands": [
+        "node tests/e2e/editor-layout.mjs"
+      ],
+      "inCurrentCiWorkflow": true,
+      "ciSuiteIds": [
+        "web-editor-layout"
+      ]
     },
     {
       "name": "design-system-page-browser.mjs",
@@ -294,8 +350,13 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "stack": "Web",
       "gate": "G3",
       "owner": "Design System QA",
-      "commands": ["node tests/e2e/design-system-page-browser.mjs"],
-      "inCurrentCiWorkflow": false
+      "commands": [
+        "node tests/e2e/design-system-page-browser.mjs"
+      ],
+      "inCurrentCiWorkflow": true,
+      "ciSuiteIds": [
+        "web-design-system-browser"
+      ]
     },
     {
       "name": "test:patterns:live",
@@ -305,7 +366,9 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "stack": "Web",
       "gate": "G6",
       "owner": "Judge Sandbox Lead",
-      "commands": ["CODENAVI_LOCAL_PATTERN_CERT=1 npm run test:patterns:live"],
+      "commands": [
+        "CODENAVI_LOCAL_PATTERN_CERT=1 npm run test:patterns:live"
+      ],
       "inCurrentCiWorkflow": false
     },
     {
@@ -344,9 +407,16 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "stack": "Web",
       "gate": "G1",
       "allowSkipped": false,
-      "pathPatterns": ["package.json", "infra/**", "packages/**", "apps/**"],
+      "pathPatterns": [
+        "package.json",
+        "infra/**",
+        "packages/**",
+        "apps/**"
+      ],
       "npmScript": "check",
-      "commands": ["npm run check"]
+      "commands": [
+        "npm run check"
+      ]
     },
     {
       "id": "node-unit",
@@ -354,9 +424,16 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "stack": "Web",
       "gate": "G1",
       "allowSkipped": false,
-      "pathPatterns": ["package.json", "apps/**", "packages/**", "tests/**"],
+      "pathPatterns": [
+        "package.json",
+        "apps/**",
+        "packages/**",
+        "tests/**"
+      ],
       "npmScript": "test",
-      "commands": ["npm test"]
+      "commands": [
+        "npm test"
+      ]
     },
     {
       "id": "contracts-compat",
@@ -364,11 +441,18 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "stack": "Web",
       "gate": "G1",
       "allowSkipped": false,
-      "pathPatterns": ["packages/contracts/**"],
+      "pathPatterns": [
+        "packages/contracts/**"
+      ],
       "npmScript": null,
       "file": "tests/contracts/protocol.test.cjs",
-      "files": ["tests/contracts/api-evolution-tc22.test.mjs", "packages/contracts/fixtures/compat/wire-codecs.json"],
-      "commands": ["node --test tests/contracts/protocol.test.cjs tests/contracts/api-evolution-tc22.test.mjs"]
+      "files": [
+        "tests/contracts/api-evolution-tc22.test.mjs",
+        "packages/contracts/fixtures/compat/wire-codecs.json"
+      ],
+      "commands": [
+        "node --test tests/contracts/protocol.test.cjs tests/contracts/api-evolution-tc22.test.mjs"
+      ]
     },
     {
       "id": "web-catalog-browser",
@@ -376,9 +460,15 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "stack": "Web",
       "gate": "G3",
       "allowSkipped": false,
-      "pathPatterns": ["apps/web/**", "content/game/**", "package.json"],
+      "pathPatterns": [
+        "apps/web/**",
+        "content/game/**",
+        "package.json"
+      ],
       "npmScript": "test:catalog:browser",
-      "commands": ["npm run test:catalog:browser"]
+      "commands": [
+        "npm run test:catalog:browser"
+      ]
     },
     {
       "id": "web-game-browser",
@@ -386,9 +476,14 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "stack": "Web",
       "gate": "G3",
       "allowSkipped": false,
-      "pathPatterns": ["apps/web/**", "content/game/**"],
+      "pathPatterns": [
+        "apps/web/**",
+        "content/game/**"
+      ],
       "npmScript": "test:game:browser",
-      "commands": ["npm run test:game:browser"]
+      "commands": [
+        "npm run test:game:browser"
+      ]
     },
     {
       "id": "web-game-appearance",
@@ -396,9 +491,14 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "stack": "Web",
       "gate": "G3",
       "allowSkipped": false,
-      "pathPatterns": ["apps/web/**", "content/game/**"],
+      "pathPatterns": [
+        "apps/web/**",
+        "content/game/**"
+      ],
       "npmScript": "test:game:appearance",
-      "commands": ["npm run test:game:appearance"]
+      "commands": [
+        "npm run test:game:appearance"
+      ]
     },
     {
       "id": "web-role-split",
@@ -406,9 +506,14 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "stack": "Web",
       "gate": "G5",
       "allowSkipped": false,
-      "pathPatterns": ["apps/api/src/**", "package.json"],
+      "pathPatterns": [
+        "apps/api/src/**",
+        "package.json"
+      ],
       "npmScript": "test:split",
-      "commands": ["npm run test:split"]
+      "commands": [
+        "npm run test:split"
+      ]
     },
     {
       "id": "web-studio-browser",
@@ -416,10 +521,14 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "stack": "Web",
       "gate": "G3",
       "allowSkipped": false,
-      "pathPatterns": ["apps/web/**"],
+      "pathPatterns": [
+        "apps/web/**"
+      ],
       "npmScript": null,
       "file": "tests/e2e/studio-browser.mjs",
-      "commands": ["node tests/e2e/studio-browser.mjs"]
+      "commands": [
+        "node tests/e2e/studio-browser.mjs"
+      ]
     },
     {
       "id": "web-contest-browser",
@@ -427,10 +536,15 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "stack": "Web",
       "gate": "G3",
       "allowSkipped": false,
-      "pathPatterns": ["apps/web/**", "apps/api/src/contexts/contest/**"],
+      "pathPatterns": [
+        "apps/web/**",
+        "apps/api/src/contexts/contest/**"
+      ],
       "npmScript": null,
       "file": "tests/e2e/contest-browser.mjs",
-      "commands": ["node tests/e2e/contest-browser.mjs"]
+      "commands": [
+        "node tests/e2e/contest-browser.mjs"
+      ]
     },
     {
       "id": "web-pages-contrast",
@@ -438,10 +552,14 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "stack": "Web",
       "gate": "G3",
       "allowSkipped": false,
-      "pathPatterns": ["apps/web/src/**"],
+      "pathPatterns": [
+        "apps/web/src/**"
+      ],
       "npmScript": null,
       "file": "tests/e2e/pages-contrast.mjs",
-      "commands": ["node tests/e2e/pages-contrast.mjs"]
+      "commands": [
+        "node tests/e2e/pages-contrast.mjs"
+      ]
     },
     {
       "id": "web-editor-layout",
@@ -449,10 +567,14 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "stack": "Web",
       "gate": "G3",
       "allowSkipped": false,
-      "pathPatterns": ["apps/web/src/**"],
+      "pathPatterns": [
+        "apps/web/src/**"
+      ],
       "npmScript": null,
       "file": "tests/e2e/editor-layout.mjs",
-      "commands": ["node tests/e2e/editor-layout.mjs"]
+      "commands": [
+        "node tests/e2e/editor-layout.mjs"
+      ]
     },
     {
       "id": "web-design-system-browser",
@@ -460,10 +582,14 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "stack": "Web",
       "gate": "G3",
       "allowSkipped": false,
-      "pathPatterns": ["apps/web/**"],
+      "pathPatterns": [
+        "apps/web/**"
+      ],
       "npmScript": null,
       "file": "tests/e2e/design-system-page-browser.mjs",
-      "commands": ["node tests/e2e/design-system-page-browser.mjs"]
+      "commands": [
+        "node tests/e2e/design-system-page-browser.mjs"
+      ]
     },
     {
       "id": "patterns-live-g6",
@@ -471,9 +597,15 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "stack": "Web",
       "gate": "G6",
       "allowSkipped": false,
-      "pathPatterns": ["packages/judge-patterns/**", "content/problems/design-patterns/**", "apps/api/src/executors/**"],
+      "pathPatterns": [
+        "packages/judge-patterns/**",
+        "content/problems/design-patterns/**",
+        "apps/api/src/executors/**"
+      ],
       "npmScript": "test:patterns:live",
-      "commands": ["CODENAVI_LOCAL_PATTERN_CERT=1 npm run test:patterns:live"]
+      "commands": [
+        "CODENAVI_LOCAL_PATTERN_CERT=1 npm run test:patterns:live"
+      ]
     },
     {
       "id": "certify-algorithm-local",
@@ -481,9 +613,14 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "stack": "Go",
       "gate": "G6",
       "allowSkipped": false,
-      "pathPatterns": ["packages/judge-algorithm/**", "content/problems/algorithms/**"],
+      "pathPatterns": [
+        "packages/judge-algorithm/**",
+        "content/problems/algorithms/**"
+      ],
       "npmScript": "certify:algorithm:local",
-      "commands": ["npm run certify:algorithm:local"]
+      "commands": [
+        "npm run certify:algorithm:local"
+      ]
     },
     {
       "id": "certify-sql-local",
@@ -491,9 +628,14 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "stack": "Python",
       "gate": "G6",
       "allowSkipped": false,
-      "pathPatterns": ["workers/sql/**", "content/problems/sql/**"],
+      "pathPatterns": [
+        "workers/sql/**",
+        "content/problems/sql/**"
+      ],
       "npmScript": "certify:sql:local",
-      "commands": ["npm run certify:sql:local"]
+      "commands": [
+        "npm run certify:sql:local"
+      ]
     },
     {
       "id": "certify-pattern-local",
@@ -501,9 +643,14 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "stack": "Go",
       "gate": "G6",
       "allowSkipped": false,
-      "pathPatterns": ["packages/judge-patterns/**", "content/problems/design-patterns/**"],
+      "pathPatterns": [
+        "packages/judge-patterns/**",
+        "content/problems/design-patterns/**"
+      ],
       "npmScript": "certify:pattern:local",
-      "commands": ["npm run certify:pattern:local"]
+      "commands": [
+        "npm run certify:pattern:local"
+      ]
     },
     {
       "id": "certify-judges-local",
@@ -511,9 +658,15 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "stack": "Python",
       "gate": "G6",
       "allowSkipped": false,
-      "pathPatterns": ["packages/judge-*/**", "apps/api/src/executors/**", "workers/**"],
+      "pathPatterns": [
+        "packages/judge-*/**",
+        "apps/api/src/executors/**",
+        "workers/**"
+      ],
       "npmScript": "certify:judges:local",
-      "commands": ["npm run certify:judges:local"]
+      "commands": [
+        "npm run certify:judges:local"
+      ]
     },
     {
       "id": "spring-unit-arch",
@@ -521,10 +674,15 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "stack": "Spring",
       "gate": "G1",
       "allowSkipped": false,
-      "pathPatterns": ["apps/server/**", "packages/contracts/**"],
+      "pathPatterns": [
+        "apps/server/**",
+        "packages/contracts/**"
+      ],
       "npmScript": null,
       "commandDir": "apps/server",
-      "commands": ["./gradlew test :architecture-tests:test :contract-tests:test :app:bootJar"]
+      "commands": [
+        "./gradlew test :architecture-tests:test :contract-tests:test :app:bootJar"
+      ]
     },
     {
       "id": "spring-pg17-integration",
@@ -532,10 +690,15 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "stack": "Spring",
       "gate": "G5",
       "allowSkipped": false,
-      "pathPatterns": ["apps/server/**", "packages/contracts/**"],
+      "pathPatterns": [
+        "apps/server/**",
+        "packages/contracts/**"
+      ],
       "npmScript": null,
       "commandDir": "apps/server",
-      "commands": ["./gradlew :app:integrationTest"]
+      "commands": [
+        "./gradlew :app:integrationTest"
+      ]
     },
     {
       "id": "android-debug-checks",
@@ -543,10 +706,15 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "stack": "Android",
       "gate": "G1",
       "allowSkipped": false,
-      "pathPatterns": ["apps/android/**", "packages/contracts/**"],
+      "pathPatterns": [
+        "apps/android/**",
+        "packages/contracts/**"
+      ],
       "npmScript": null,
       "commandDir": "apps/android",
-      "commands": ["./gradlew :app:assembleDebug testDebugUnitTest lintDebug"]
+      "commands": [
+        "./gradlew :app:assembleDebug testDebugUnitTest lintDebug"
+      ]
     },
     {
       "id": "android-connected",
@@ -554,10 +722,14 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "stack": "Android",
       "gate": "G3",
       "allowSkipped": false,
-      "pathPatterns": ["apps/android/**"],
+      "pathPatterns": [
+        "apps/android/**"
+      ],
       "npmScript": null,
       "commandDir": "apps/android",
-      "commands": ["./gradlew connectedDebugAndroidTest"]
+      "commands": [
+        "./gradlew connectedDebugAndroidTest"
+      ]
     },
     {
       "id": "go-vet-test",
@@ -565,10 +737,16 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "stack": "Go",
       "gate": "G1",
       "allowSkipped": false,
-      "pathPatterns": ["workers/go-runner/**", "packages/contracts/**"],
+      "pathPatterns": [
+        "workers/go-runner/**",
+        "packages/contracts/**"
+      ],
       "npmScript": null,
       "commandDir": "workers/go-runner",
-      "commands": ["go vet ./...", "go test ./..."]
+      "commands": [
+        "go vet ./...",
+        "go test ./..."
+      ]
     },
     {
       "id": "go-race",
@@ -576,10 +754,14 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "stack": "Go",
       "gate": "G5",
       "allowSkipped": false,
-      "pathPatterns": ["workers/go-runner/**"],
+      "pathPatterns": [
+        "workers/go-runner/**"
+      ],
       "npmScript": null,
       "commandDir": "workers/go-runner",
-      "commands": ["go test -race ./..."]
+      "commands": [
+        "go test -race ./..."
+      ]
     },
     {
       "id": "go-integration",
@@ -587,10 +769,14 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "stack": "Go",
       "gate": "G4",
       "allowSkipped": false,
-      "pathPatterns": ["workers/go-runner/**"],
+      "pathPatterns": [
+        "workers/go-runner/**"
+      ],
       "npmScript": null,
       "commandDir": "workers/go-runner",
-      "commands": ["go test -tags=integration ./..."]
+      "commands": [
+        "go test -tags=integration ./..."
+      ]
     },
     {
       "id": "python-sql",
@@ -598,9 +784,15 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "stack": "Python",
       "gate": "G4",
       "allowSkipped": false,
-      "pathPatterns": ["workers/sql/**", "tests/sql/**", "packages/contracts/**"],
+      "pathPatterns": [
+        "workers/sql/**",
+        "tests/sql/**",
+        "packages/contracts/**"
+      ],
       "npmScript": "test:sql",
-      "commands": ["npm run test:sql"]
+      "commands": [
+        "npm run test:sql"
+      ]
     },
     {
       "id": "python-codec",
@@ -608,11 +800,41 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "stack": "Python",
       "gate": "G4",
       "allowSkipped": false,
-      "pathPatterns": ["workers/sql/**/contracts/**", "packages/contracts/**", "tests/sql/test_contract_transport.py"],
+      "pathPatterns": [
+        "workers/sql/**/contracts/**",
+        "packages/contracts/**",
+        "tests/sql/test_contract_transport.py"
+      ],
       "npmScript": null,
       "file": "tests/contracts/protocol.test.cjs",
-      "files": ["tests/sql/test_contract_transport.py", "packages/contracts/fixtures/compat/wire-codecs.json"],
-      "commands": ["node --test tests/contracts/protocol.test.cjs"]
+      "files": [
+        "tests/sql/test_contract_transport.py",
+        "packages/contracts/fixtures/compat/wire-codecs.json"
+      ],
+      "commands": [
+        "node --test tests/contracts/protocol.test.cjs"
+      ]
+    },
+    {
+      "id": "ci-evidence-self-test",
+      "required": true,
+      "stack": "Web",
+      "gate": "G1",
+      "allowSkipped": false,
+      "pathPatterns": [
+        ".github/workflows/**",
+        "infra/scripts/gates/**",
+        "docs/ci-evidence-matrix.md",
+        "tests/infra/**"
+      ],
+      "npmScript": null,
+      "file": "tests/infra/ci-evidence-gate.test.mjs",
+      "files": [
+        "tests/infra/ci-suite-runner.test.mjs"
+      ],
+      "commands": [
+        "node --test tests/infra/ci-evidence-gate.test.mjs tests/infra/ci-suite-runner.test.mjs"
+      ]
     }
   ]
 }

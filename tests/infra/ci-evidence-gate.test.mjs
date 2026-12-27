@@ -578,7 +578,14 @@ test('workflow audit: ci.yml live jobs, SHA pins and package.json references mat
         if (item.status === 'EXISTS_FILE') assert.ok((item.file && existsSync(resolve(root, item.file))) || (item.files ?? []).some((f) => existsSync(resolve(root, f))));
 
         const commands = item.commands ?? (item.command ? [item.command] : []);
-        const livePresent = commands.some((cmd) => workflowText.includes(cmd));
+        const directPresent = commands.some((cmd) => workflowText.includes(cmd));
+        const runnerPresent = Array.isArray(item.ciSuiteIds) && item.ciSuiteIds.length > 0 && item.ciSuiteIds.every((sid) => {
+            const suiteDef = catalog.suites.find((s) => s.id === sid);
+            assert.ok(suiteDef, `ciSuiteIds reference missing suite ${sid}`);
+            assert.deepEqual(suiteDef.commands, commands, `ciSuiteIds suite ${sid} must execute the exact commands of ${item.name}`);
+            return new RegExp(`--run-suite\\s+${sid}(?:\\s|$)`).test(workflowText);
+        });
+        const livePresent = directPresent || runnerPresent;
         assert.equal(item.inCurrentCiWorkflow, livePresent, `ci.yml presence drift for ${item.name}`);
     }
 

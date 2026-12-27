@@ -90,3 +90,115 @@ jobs:
         run: npm ci
       - name: Mongo lifecycle and cross-process tests
         run: npm run test:mongo
+
+  contracts-evidence:
+    name: Contract parity & TC-95 evidence gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      MONGOMS_VERSION: '7.0.24'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Install Node dependencies
+        run: npm ci
+      - name: Run TC-95 evidence gate self-tests
+        run: node infra/scripts/gates/ci-suite-runner.mjs --run-suite ci-evidence-self-test --manifest-out artifacts/ci-evidence/contracts/manifest.json --evidence-dir artifacts/ci-evidence/contracts/evidence --sha "${{ github.sha }}" --no-diff-guard
+      - name: Run shared contract compatibility suite
+        run: node infra/scripts/gates/ci-suite-runner.mjs --run-suite contracts-compat --manifest-out artifacts/ci-evidence/contracts/manifest.json --evidence-dir artifacts/ci-evidence/contracts/evidence --sha "${{ github.sha }}" --no-diff-guard
+      - name: Verify CI evidence gate (blocks missing/stale/zero-test evidence)
+        if: always()
+        run: node infra/scripts/gates/ci-evidence-gate.mjs --manifest artifacts/ci-evidence/contracts/manifest.json --evidence-dir artifacts/ci-evidence/contracts/evidence --expected-sha "${{ github.sha }}"
+      - name: Upload CI evidence bundle
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ci-evidence-contracts-${{ github.sha }}
+          path: artifacts/ci-evidence/contracts
+          if-no-files-found: warn
+          retention-days: 14
+
+  role-split-g5:
+    name: Role split process/storage G5 (path-gated)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      MONGOMS_VERSION: '7.0.24'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Install Node dependencies
+        run: npm ci
+      - name: Run role-split G5 suite with evidence
+        run: node infra/scripts/gates/ci-suite-runner.mjs --run-suite web-role-split --manifest-out artifacts/ci-evidence/role-split/manifest.json --evidence-dir artifacts/ci-evidence/role-split/evidence --sha "${{ github.sha }}" --base-sha "${{ github.event.pull_request.base.sha || github.event.before }}" --head-sha "${{ github.sha }}"
+      - name: Verify CI evidence gate (blocks missing/stale/zero-test evidence)
+        if: always()
+        run: node infra/scripts/gates/ci-evidence-gate.mjs --manifest artifacts/ci-evidence/role-split/manifest.json --evidence-dir artifacts/ci-evidence/role-split/evidence --expected-sha "${{ github.sha }}"
+      - name: Upload CI evidence bundle
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ci-evidence-role-split-${{ github.sha }}
+          path: artifacts/ci-evidence/role-split
+          if-no-files-found: warn
+          retention-days: 14
+
+  browser-g3-evidence:
+    name: Web G3 browser suites with evidence gate (path-gated)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      MONGOMS_VERSION: '7.0.24'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Install Node dependencies
+        run: npm ci
+      - name: Ensure Chromium is available
+        run: |
+          if [ ! -x /usr/bin/google-chrome ] && [ ! -x /usr/bin/chromium ]; then
+            sudo apt-get update
+            sudo apt-get install -y google-chrome-stable
+          fi
+      - name: Run catalog browser check
+        run: node infra/scripts/gates/ci-suite-runner.mjs --run-suite web-catalog-browser --manifest-out artifacts/ci-evidence/browser-g3/manifest.json --evidence-dir artifacts/ci-evidence/browser-g3/evidence --sha "${{ github.sha }}" --base-sha "${{ github.event.pull_request.base.sha || github.event.before }}" --head-sha "${{ github.sha }}"
+      - name: Run game browser check
+        run: node infra/scripts/gates/ci-suite-runner.mjs --run-suite web-game-browser --manifest-out artifacts/ci-evidence/browser-g3/manifest.json --evidence-dir artifacts/ci-evidence/browser-g3/evidence --sha "${{ github.sha }}" --base-sha "${{ github.event.pull_request.base.sha || github.event.before }}" --head-sha "${{ github.sha }}"
+      - name: Run game appearance check
+        run: node infra/scripts/gates/ci-suite-runner.mjs --run-suite web-game-appearance --manifest-out artifacts/ci-evidence/browser-g3/manifest.json --evidence-dir artifacts/ci-evidence/browser-g3/evidence --sha "${{ github.sha }}" --base-sha "${{ github.event.pull_request.base.sha || github.event.before }}" --head-sha "${{ github.sha }}"
+      - name: Run pattern studio browser script
+        run: node infra/scripts/gates/ci-suite-runner.mjs --run-suite web-studio-browser --manifest-out artifacts/ci-evidence/browser-g3/manifest.json --evidence-dir artifacts/ci-evidence/browser-g3/evidence --sha "${{ github.sha }}" --base-sha "${{ github.event.pull_request.base.sha || github.event.before }}" --head-sha "${{ github.sha }}"
+      - name: Run contest browser script
+        run: node infra/scripts/gates/ci-suite-runner.mjs --run-suite web-contest-browser --manifest-out artifacts/ci-evidence/browser-g3/manifest.json --evidence-dir artifacts/ci-evidence/browser-g3/evidence --sha "${{ github.sha }}" --base-sha "${{ github.event.pull_request.base.sha || github.event.before }}" --head-sha "${{ github.sha }}"
+      - name: Run pages contrast browser script
+        run: node infra/scripts/gates/ci-suite-runner.mjs --run-suite web-pages-contrast --manifest-out artifacts/ci-evidence/browser-g3/manifest.json --evidence-dir artifacts/ci-evidence/browser-g3/evidence --sha "${{ github.sha }}" --base-sha "${{ github.event.pull_request.base.sha || github.event.before }}" --head-sha "${{ github.sha }}"
+      - name: Run editor layout browser script
+        run: node infra/scripts/gates/ci-suite-runner.mjs --run-suite web-editor-layout --manifest-out artifacts/ci-evidence/browser-g3/manifest.json --evidence-dir artifacts/ci-evidence/browser-g3/evidence --sha "${{ github.sha }}" --base-sha "${{ github.event.pull_request.base.sha || github.event.before }}" --head-sha "${{ github.sha }}"
+      - name: Run design system page browser script
+        run: node infra/scripts/gates/ci-suite-runner.mjs --run-suite web-design-system-browser --manifest-out artifacts/ci-evidence/browser-g3/manifest.json --evidence-dir artifacts/ci-evidence/browser-g3/evidence --sha "${{ github.sha }}" --base-sha "${{ github.event.pull_request.base.sha || github.event.before }}" --head-sha "${{ github.sha }}"
+      - name: Verify CI evidence gate (blocks missing/stale/zero-test evidence)
+        if: always()
+        run: node infra/scripts/gates/ci-evidence-gate.mjs --manifest artifacts/ci-evidence/browser-g3/manifest.json --evidence-dir artifacts/ci-evidence/browser-g3/evidence --expected-sha "${{ github.sha }}"
+      - name: Upload CI evidence bundle
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ci-evidence-browser-g3-${{ github.sha }}
+          path: artifacts/ci-evidence/browser-g3
+          if-no-files-found: warn
+          retention-days: 14
