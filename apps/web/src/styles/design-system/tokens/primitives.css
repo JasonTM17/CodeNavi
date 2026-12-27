@@ -83,7 +83,6 @@
     --warn-viz: #f59e0b;
     --danger-viz: #ef4444;
     --gold: #9a5400;
-    --canvas-grid: color-mix(in srgb, var(--line) 75%, transparent);
 
     /* UML class heads (stereo text sits on these, so they stay dark enough for AA) */
     --uml-interface: #057543;
@@ -92,7 +91,10 @@
     --uml-stereo: #ffffff;
 }
 
-/* Resolve accent in the scope where both themes define it. */
+/* Resolve accent and canvas grid in the scope where both themes define --accent/--line.
+   --canvas-grid used to live on :root above, where --line is undefined, which made its
+   computed custom-property value guaranteed-invalid (empty) everywhere it was inherited. */
 .cn-app {
     --focus-ring: 0 0 0 2px color-mix(in srgb, var(--accent) 32%, transparent);
+    --canvas-grid: color-mix(in srgb, var(--line) 75%, transparent);
 }
