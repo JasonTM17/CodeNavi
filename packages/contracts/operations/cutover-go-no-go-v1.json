@@ -1,0 +1,89 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "cutover-go-no-go-v1",
+  "title": "Phase 99 / TC-99 cutover rehearsal Go/No-Go gate catalog (pure PostgreSQL 17 HA)",
+  "evidenceLabel": "synthetic-fixture",
+  "notes": "Offline fail-closed gate specification for Phase 99 rehearsal authorization only. Never authorizes live traffic switching (trafficSwitchAuthorized must stay false). Synthetic dossiers are labelled synthetic-fixture and never claimed as measured staging production evidence.",
+  "sources": {
+    "phase99": "plan.md <a id=\"phase-99\"> (line 4853), TC-99 (line 4860), checklist 12 muc (line 4870)",
+    "phase17": "plan.md <a id=\"phase-17\"> (line 2728-2746), M16 (line 2768)",
+    "phase18": "plan.md <a id=\"phase-18\"> (line 2772-2793)",
+    "phase98": "plan.md <a id=\"phase-98\"> (line 4825-4846): Contest RPO=0 RTO<=30m, Practice RPO<=5m (approved ceiling 24h) RTO<=2h",
+    "adr0015": "docs/adr/0015-spring-pure-postgresql-modular-monolith.md (vertical split, immutable_unaccent, REVOKE cung, Patroni sync RPO=0, pgBackRest PITR + Tombstone Replay, Spring vN <-> Spring v(N-1))"
+  },
+  "modes": {
+    "default": "production",
+    "allowed": ["production", "synthetic-rehearsal"],
+    "productionRule": "Moi check co requiresMeasuredEvidence=true bat buoc evidenceType === 'measured'; neu khong dat -> MISSING_LIVE_EVIDENCE va status NOT_RUN (NO_GO).",
+    "syntheticRule": "Chi dung cho dien tap chinh sach ngoai tuyen: chap nhan evidenceType 'synthetic' hoac 'measured' nhung van kiem day du cau truc va gia tri du lieu cua ca 12 muc."
+  },
+  "hotQueryIds": [
+    "submission_history_cursor",
+    "submission_active_quota",
+    "problem_timeline",
+    "contest_scoreboard",
+    "finished_replay",
+    "weekly_game_board",
+    "queue_claim_skip_locked",
+    "leaderboard_practice_top",
+    "outbox_pending_dispatch"
+  ],
+  "hotTableNames": [
+    "submission.records",
+    "submission.record_payloads",
+    "judging.tasks",
+    "submission.operations",
+    "leaderboard.contest_standings",
+    "game.runs"
+  ],
+  "requiredDigestKeys": ["springServer", "goWorker", "pythonSqlWorker", "webClient", "databaseSchema"],
+  "digestPattern": "^sha256:[0-9a-f]{64}$",
+  "compatibilityGroups": ["web", "android", "spring", "node", "workers"],
+  "allowedOwnerRoles": [
+    "release-commander",
+    "independent-verifier",
+    "write-gate-owner",
+    "dba-owner",
+    "qa-lead",
+    "security-owner",
+    "api-owner"
+  ],
+  "profiles": {
+    "contest": { "rpoSecondsMax": 0, "rtoSecondsMax": 1800, "source": "plan.md Phase 98 line 4842: Contest RPO=0, RTO <= 30m" },
+    "practice": { "rpoSecondsMax": 300, "rtoSecondsMax": 7200, "source": "plan.md Phase 98 line 4842: Practice RPO <= 5m (300s), RTO <= 2h (7200s); brief TC-99 specifies <= 300s for practice rehearsal gate" }
+  },
+  "rollbackVersionRule": {
+    "description": "Accept 'vN'/'N' (positive integer ordinal N >= 2, rollback target N-1 in same format) or semver 'X.Y.Z' (optional leading v). For semver, rollback target must be strictly previous release: either same X.Y with patch Z-1 (Z>=1), or previous minor X.(Y-1).z with Y>=1 and any integer z>=0. Equal versions, forward versions, or skipped ordinals are rejected.",
+    "majorOrdinalPattern": "^v?([1-9][0-9]*)$",
+    "semverPattern": "^v?(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+  },
+  "scheduleRequired": [
+    { "milestone": "T-24h", "atOffsetHours": -24 },
+    { "milestone": "T0", "atOffsetHours": 0 },
+    { "milestone": "T+7d", "atOffsetHours": 168 }
+  ],
+  "rollbackLinkRule": {
+    "milestoneField": "rollbackDecisionTree.milestone",
+    "milestoneValues": ["M16", "16"],
+    "phaseField": "rollbackDecisionTree.phase",
+    "phaseValues": ["18", 18]
+  },
+  "compatibilityRule": {
+    "matrixShape": "Array of entries { group, minSupportedVersion, maxTestedVersion, supportsMaintenanceMode } covering exactly the 5 groups once each.",
+    "legacyFloorRule": "Every entry must have supportsMaintenanceMode === true and semver-compare(minSupportedVersion, legacyClientFloorVersion) <= 0."
+  },
+  "checks": [
+    { "id": "patroni_failover_rpo_zero", "order": 1, "title": "Patroni sync failover RPO=0 (OJ-DRILL-01)", "ownerRole": "dba-owner", "requiresMeasuredEvidence": true },
+    { "id": "amcheck_zero_corruption", "order": 2, "title": "amcheck 0 corruption errors", "ownerRole": "dba-owner", "requiresMeasuredEvidence": true },
+    { "id": "explain_no_seq_scan_hot_queries", "order": 3, "title": "EXPLAIN 0 Seq Scan on 9 hot queries (recomputed from plans)", "ownerRole": "dba-owner", "requiresMeasuredEvidence": true },
+    { "id": "pg_dump_restore_immutable_unaccent", "order": 4, "title": "pg_dump/pg_restore and immutable_unaccent safe search_path", "ownerRole": "dba-owner", "requiresMeasuredEvidence": true },
+    { "id": "spring_rollback_compatibility", "order": 5, "title": "Spring vN <-> Spring v(N-1) backward compatible schema rollback", "ownerRole": "release-commander", "requiresMeasuredEvidence": true },
+    { "id": "pgbackrest_pitr_and_tombstone_replay", "order": 6, "title": "pgBackRest PITR + Post-PITR Tombstone Replay RPO/RTO", "ownerRole": "dba-owner", "requiresMeasuredEvidence": true },
+    { "id": "zero_mongodb_in_target_product", "order": 7, "title": "0% MongoDB in target product config and classpath", "ownerRole": "security-owner", "requiresMeasuredEvidence": false },
+    { "id": "write_lock_and_fencing", "order": 8, "title": "Write lock and monotonic fencing epoch", "ownerRole": "write-gate-owner", "requiresMeasuredEvidence": true },
+    { "id": "lsn_consistency_and_client_digests", "order": 9, "title": "LSN consistency, trusted manifest digests and 5-group compatibility freeze", "ownerRole": "independent-verifier", "requiresMeasuredEvidence": true },
+    { "id": "legacy_client_maintenance_notice", "order": 10, "title": "Legacy client maintenance notice handling", "ownerRole": "release-commander", "requiresMeasuredEvidence": false },
+    { "id": "rollback_runbook_and_schedule", "order": 11, "title": "T-24h / T0 / T+7d schedule, M16+Phase 18 rollback tree, rehearsal-only scope", "ownerRole": "release-commander", "requiresMeasuredEvidence": false },
+    { "id": "separation_of_duties_and_stop_owners", "order": 12, "title": "Separation of duties (3 distinct roles) and stop-condition owners", "ownerRole": "independent-verifier", "requiresMeasuredEvidence": false }
+  ]
+}
