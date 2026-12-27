@@ -3697,3 +3697,168 @@ section.cn-app:has(.cn-game-level),
 .cn-app #cn-main:has(.cn-game-level) {
     background: var(--game-canvas);
 }
+
+/* Season community band: rank progress, campaign badges and weekly leaderboard */
+.cn-app .cn-game .cn-game-community {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 clamp(20px, 4vw, 48px) 48px;
+    scroll-margin-top: 72px;
+}
+.cn-app .cn-game .cn-game-community-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+    align-items: start;
+    gap: 20px;
+}
+.cn-app .cn-game .cn-game-community-side {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+.cn-app .cn-game .cn-game-panel {
+    min-width: 0;
+    padding: 20px;
+    border: 1px solid var(--game-line);
+    border-radius: var(--game-card-radius);
+    background: var(--game-surface);
+    color: var(--game-text);
+}
+.cn-app .cn-game .cn-game-panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 12px;
+    margin-bottom: 14px;
+}
+.cn-app .cn-game .cn-game-panel-title {
+    margin: 0;
+    color: var(--game-text);
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    text-transform: none;
+}
+.cn-app .cn-game .cn-game-panel-meta {
+    color: var(--game-muted);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+.cn-app .cn-game .cn-game-panel-empty {
+    margin: 0;
+    color: var(--game-muted);
+    font-size: 14px;
+}
+.cn-app .cn-game .cn-game-rank-next {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px 20px;
+    border: 1px solid var(--game-line);
+    border-radius: var(--game-card-radius);
+    background: var(--game-surface);
+    color: var(--game-text);
+}
+.cn-app .cn-game .cn-game-rank-next-rank {
+    color: var(--game-text);
+    font-size: 14px;
+    font-weight: 700;
+}
+.cn-app .cn-game .cn-game-rank-next-label {
+    color: var(--game-text-2);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+.cn-app .cn-game .cn-game-rank-progress {
+    grid-template-columns: minmax(0, 1fr);
+}
+.cn-app .cn-game .cn-game-badge-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.cn-app .cn-game .cn-game-badge-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 6px 10px;
+    border: 1px solid var(--game-line);
+    border-radius: var(--game-card-radius);
+    background: var(--game-surface-2);
+    color: var(--game-text);
+    font-size: 12px;
+    font-weight: 600;
+}
+.cn-app .cn-game .cn-game-badge-chip-icon {
+    display: inline-flex;
+    flex: none;
+    color: var(--game-mint-ink);
+}
+.cn-app .cn-game .cn-game-badge-chip-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.cn-app .cn-game .cn-game-weekly-card .cn-table-wrap {
+    width: 100%;
+    max-width: 100%;
+}
+.cn-app .cn-game .cn-game-weekly-card .cn-table {
+    table-layout: fixed;
+}
+.cn-app .cn-game .cn-game-weekly-card .cn-table th,
+.cn-app .cn-game .cn-game-weekly-card .cn-table td {
+    padding: 10px 8px;
+}
+.cn-app .cn-game .cn-game-weekly-card .cn-table th:nth-child(1),
+.cn-app .cn-game .cn-game-weekly-card .cn-table td:nth-child(1) {
+    width: 52px;
+}
+.cn-app .cn-game .cn-game-weekly-card .cn-table th:nth-child(3),
+.cn-app .cn-game .cn-game-weekly-card .cn-table td:nth-child(3) {
+    width: 78px;
+}
+.cn-app .cn-game .cn-game-weekly-card .cn-table th:nth-child(4),
+.cn-app .cn-game .cn-game-weekly-card .cn-table td:nth-child(4) {
+    width: 58px;
+    text-align: right;
+}
+.cn-app .cn-game .cn-game-weekly-rank,
+.cn-app .cn-game .cn-game-weekly-num {
+    color: var(--game-text);
+    font-variant-numeric: tabular-nums;
+}
+.cn-app .cn-game .cn-game-weekly-member {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+.cn-app .cn-game .cn-game-weekly-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.cn-app .cn-game .cn-game-weekly-you {
+    display: inline-flex;
+    padding: 2px 6px;
+    border-radius: var(--game-card-radius);
+    background: var(--game-mint-soft);
+    color: var(--game-mint-ink);
+    font-size: 11px;
+    font-weight: 700;
+}
+.cn-app .cn-game .cn-game-weekly-card .cn-table tbody tr.cn-game-weekly-me td {
+    background: var(--game-selected);
+}
+.cn-app .cn-game .cn-game-weekly-viewer {
+    margin: 12px 0 0;
+    color: var(--game-text-2);
+    font-size: 13px;
+    font-weight: 600;
+}

@@ -306,12 +306,18 @@ export async function renderGameLevelView(main, levelId, ctx) {
             : tg('game.signedOutQuota');
     }
 
+    function currentEngineStars() {
+        return Number.isSafeInteger(level.engineStars)
+            ? level.engineStars
+            : (Number.isSafeInteger(level.stars) ? level.stars : 0);
+    }
+
     function paintStars() {
         if (!live()) return;
         const value = Number.isSafeInteger(level.stars) ? level.stars : 0;
         stars.textContent = starGlyphs(value);
         stars.setAttribute('aria-label', `${tg('game.stars')}: ${value}/3`);
-        hintPanel?.setEngineStars(value);
+        hintPanel?.setEngineStars(currentEngineStars());
     }
 
     function setControlsDisabled(disabled) {
@@ -463,6 +469,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
             }
             if (purpose === 'submit' && record?.verdict === 'AC' && Number.isSafeInteger(record?.stars)) {
                 const solutionCap = Array.isArray(level.hintTiers) && level.hintTiers.includes('solution');
+                level.engineStars = record.stars;
                 level.stars = solutionCap ? Math.min(record.stars, 1) : record.stars;
             } else if (purpose === 'submit' && record?.verdict === 'AC' && isCode) {
                 // Code verdict DTOs keep their existing starless contract; the game map
@@ -474,6 +481,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
                         : null;
                     if (live() && seq === runSeq && Number.isSafeInteger(updated?.stars)) {
                         level.stars = updated.stars;
+                        if (Number.isSafeInteger(updated.engineStars)) level.engineStars = updated.engineStars;
                     }
                 } catch {
                     // The stars stay at their previous value until the next map read.
@@ -533,7 +541,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
 
     hintPanel = createHintPanel({
         initialTiers: level.hintTiers,
-        engineStars: level.stars,
+        engineStars: currentEngineStars(),
         hints: buildHintContent(problem, getLocale()),
         onOpen: openHint,
         onError: (error) => setRawStatus(gameError(error)),

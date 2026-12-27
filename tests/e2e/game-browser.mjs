@@ -4,12 +4,14 @@
  * studio-browser.mjs: it boots the real app, drives a real Chromium, and writes an artifact report.
  */
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createApp } from '../../apps/api/src/app.ts';
+import { ObjectId } from '../../apps/api/src/platform/store.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const artifacts = resolve(root, 'artifacts/ui');
@@ -37,6 +39,35 @@ function detectBrowserExecutable() {
         join(pf, 'Google', 'Chrome', 'Application', 'chrome.exe'),
         join(local, 'Google', 'Chrome', 'Application', 'chrome.exe'),
     ].find((path) => existsSync(path));
+}
+
+async function seedFinishedRecord(app, { uid, pid, stars, mode, runtimeId, revisionId, createdAt }) {
+    await app.service.records.insertOne({
+        _id: new ObjectId(),
+        domainId: 'default',
+        uid,
+        pid,
+        lang: runtimeId,
+        code: '',
+        status: 0,
+        score: 0,
+        time: 4,
+        memory: 64,
+        codenavi: {
+            purpose: 'submit',
+            lifecycle: 'finished',
+            verdict: 'AC',
+            reasonCode: 'AC',
+            mode,
+            runtimeId,
+            revisionId,
+            generation: 1,
+            sequence: 1,
+            stars,
+            createdAt,
+            updatedAt: createdAt,
+        },
+    });
 }
 
 process.env.CODENAVI_DEV_LOCAL = '1';
@@ -96,6 +127,15 @@ try {
         const barNow = Number(await campaignBar.getAttribute('aria-valuenow'));
         const barMax = Number(await campaignBar.getAttribute('aria-valuemax'));
         assert.ok(barMax > 0 && barNow >= 0 && barNow <= barMax, `${label}: campaign progress aria values must be consistent (now=${barNow}, max=${barMax})`);
+        const initialWeeklyApi = await (await page.request.get(`${info.origin}/codenavi/api/v1/game/weekly`)).json();
+        const weeklyCardInitial = page.locator('[data-testid="game-weekly-card"]');
+        await weeklyCardInitial.waitFor();
+        assert.match((await weeklyCardInitial.locator('.cn-game-panel-title').textContent()) || '', /Bảng xếp hạng tuần/);
+        if (initialWeeklyApi.entries.length === 0) {
+            assert.match((await weeklyCardInitial.locator('.cn-game-panel-empty').textContent()) || '', /Chưa có điểm tuần nào/);
+        } else {
+            assert.equal(await weeklyCardInitial.locator('tbody tr').count(), initialWeeklyApi.entries.length);
+        }
         const mapOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         assert.ok(mapOverflow <= 1, `${label}: map must not overflow horizontally (${mapOverflow}px)`);
 
@@ -207,6 +247,124 @@ try {
         const sqlOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         assert.ok(sqlOverflow <= 1, `${label}: SQL level must not overflow horizontally (${sqlOverflow}px)`);
 
+        // Community band reflects live /game/weekly and /game/profile projections after real AC work.
+        const weekStart = new Date();
+        const rev42 = await app.service.activeRevision('default', 42);
+        await seedFinishedRecord(app, { uid: 880002, pid: 42, stars: 3, mode: 'system_design', runtimeId: 'sysdesign_sim', revisionId: rev42._id, createdAt: weekStart });
+        await seedFinishedRecord(app, { uid: 880003, pid: 42, stars: 2, mode: 'system_design', runtimeId: 'sysdesign_sim', revisionId: rev42._id, createdAt: weekStart });
+        // Positive control for badges: clear 5 distinct queue-topic levels so a real topic badge is earned.
+        const campaignManifest = JSON.parse(readFileSync(resolve(root, 'content/game/campaign.json'), 'utf8'));
+        const viewerUid = (await (await page.request.get(`${info.origin}/codenavi/api/v1/session`)).json()).user.id;
+        const queueLevels = campaignManifest.levels
+            .filter((entry) => Array.isArray(entry.topics) && entry.topics.includes('queue'))
+            .slice(0, 5);
+        assert.equal(queueLevels.length, 5, `${label}: campaign exposes at least 5 queue-topic levels`);
+        for (const entry of queueLevels) {
+            const mode = entry.pillar === 'system_design'
+                ? 'system_design'
+                : entry.pillar === 'design_pattern'
+                  ? 'design_pattern'
+                  : entry.pillar === 'sql'
+                    ? 'sql_query'
+                    : 'stdin_stdout';
+            const rev = await app.service.activeRevision('default', Number(entry.levelId));
+            await seedFinishedRecord(app, {
+                uid: viewerUid,
+                pid: Number(entry.levelId),
+                stars: 2,
+                mode,
+                runtimeId: rev.manifest.runtimes[0],
+                revisionId: rev._id,
+                createdAt: weekStart,
+            });
+        }
+        const weeklyApi = await (await page.request.get(`${info.origin}/codenavi/api/v1/game/weekly`)).json();
+        const profileApi = await (await page.request.get(`${info.origin}/codenavi/api/v1/game/profile`)).json();
+        assert.ok(weeklyApi.viewer && weeklyApi.viewer.points >= 3, `${label}: API weekly viewer reflects level 1 AC`);
+        assert.ok(weeklyApi.totalPlayers >= 3, `${label}: weekly board includes seeded peers plus viewer`);
+
+        await page.goto(`${info.origin}/codenavi/game`);
+        await page.locator('.cn-game-map').waitFor();
+        const meRow = page.locator('[data-testid="game-weekly-card"] tbody tr.cn-game-weekly-me').first();
+        await meRow.waitFor();
+        assert.equal((await meRow.locator('.cn-game-weekly-you').textContent())?.trim(), 'Bạn');
+        assert.equal((await meRow.locator('td').nth(3).textContent())?.trim(), String(weeklyApi.viewer.points));
+        const badgesCard = page.locator('[data-testid="game-badges-card"]');
+        await badgesCard.waitFor();
+        assert.ok(profileApi.badges.length > 0, `${label}: seeded queue clears earn at least one campaign badge`);
+        assert.equal(await badgesCard.locator('.cn-game-badge-chip').count(), profileApi.badges.length);
+        assert.match((await badgesCard.locator('.cn-game-panel-meta').textContent()) || '', new RegExp(`\\b${profileApi.badges.length}\\b`));
+        const rankProgress = page.locator('[data-testid="game-rank-progress"]');
+        await rankProgress.waitFor();
+        if (profileApi.rankProgress?.nextRankId) {
+            const rankBar = rankProgress.locator('[role="progressbar"]');
+            assert.equal(await rankBar.getAttribute('aria-valuenow'), String(profileApi.totalStars));
+            assert.ok(Number(await rankBar.getAttribute('aria-valuemax')) > Number(await rankBar.getAttribute('aria-valuemin')));
+        }
+        await page.locator('[data-testid="game-community"]').screenshot({ path: resolve(artifacts, `game-community-${label}.png`) });
+
+        await page.evaluate(() => localStorage.setItem('codenavi.locale', 'en'));
+        await page.goto(`${info.origin}/codenavi/game`);
+        await page.locator('.cn-game-map').waitFor();
+        await page.locator('[data-testid="game-weekly-card"]').waitFor();
+        assert.equal((await page.locator('[data-testid="game-weekly-card"] .cn-game-panel-title').textContent())?.trim(), 'Weekly leaderboard');
+        assert.equal((await badgesCard.locator('.cn-game-panel-title').textContent())?.trim(), 'Campaign badges');
+        const communityTextEn = (await page.locator('[data-testid="game-community"]').textContent()) || '';
+        assert.ok(!/game\.(weekly|badges|badgeTier)\./.test(communityTextEn), `${label}: community band renders no raw i18n keys in English`);
+        const communityOverflowEn = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        assert.ok(communityOverflowEn <= 1, `${label}: community band in English must not overflow horizontally (${communityOverflowEn}px)`);
+        await page.evaluate(() => localStorage.setItem('codenavi.locale', 'vi'));
+
+        // Regression: after a solution hint caps a 3-star level to 1 star, reloading the level
+        // must keep showing the engine-star cost notice rather than claiming the level started at <=1 star.
+        const rev53 = await app.service.activeRevision('default', 53);
+        assert.ok(rev53, `${label}: pattern level 53 seeded`);
+        const sessionJson = await (await page.request.get(`${info.origin}/codenavi/api/v1/session`)).json();
+        const postHeaders = {
+            Origin: info.origin,
+            'X-CodeNavi-CSRF': sessionJson.csrfToken,
+            'Content-Type': 'application/json',
+        };
+        const submit53 = await page.request.post(`${info.origin}/codenavi/api/v1/game/runs`, {
+            headers: postHeaders,
+            data: {
+                levelId: 53,
+                topology: rev53.manifest.referenceSolutions.javascript,
+                runtimeId: 'javascript',
+                revisionId: rev53._id,
+                idempotencyKey: randomUUID(),
+            },
+        });
+        assert.equal(submit53.status(), 202, `${label}: pattern 53 submit accepted`);
+        const submit53Json = await submit53.json();
+        let finished53 = null;
+        const pollDeadline = Date.now() + 25000;
+        while (Date.now() < pollDeadline) {
+            const pollRes = await page.request.get(`${info.origin}/codenavi/api/v1/submissions/${submit53Json.recordId}`);
+            const body = await pollRes.json();
+            if (body.lifecycle === 'finished') {
+                finished53 = body;
+                break;
+            }
+            await page.waitForTimeout(100);
+        }
+        assert.equal(finished53?.verdict, 'AC', `${label}: pattern 53 reference solution earns AC`);
+        const hintRes = await page.request.post(`${info.origin}/codenavi/api/v1/game/hints`, {
+            headers: postHeaders,
+            data: { levelId: 53, tier: 'solution' },
+        });
+        assert.equal(hintRes.status(), 200, `${label}: solution hint opens on pattern level 53`);
+        const hintJson = await hintRes.json();
+        assert.equal(hintJson.stars, 1, `${label}: server caps effective stars to 1 after solution hint`);
+
+        await page.goto(`${info.origin}/codenavi/game/level/53`);
+        await page.locator('.cn-game-hints').waitFor();
+        await page.locator('[data-testid="hint-cap-warning"]').filter({ hasText: /\S/ }).waitFor();
+        const warningAfterCap = (await page.locator('[data-testid="hint-cap-warning"]').textContent()) || '';
+        assert.match(warningAfterCap, /chỉ tính tối đa 1 sao/, `${label}: post-cap reload keeps engine-star cap notice, got "${warningAfterCap}"`);
+        assert.doesNotMatch(warningAfterCap, /không làm giảm thêm sao/);
+        assert.match((await page.locator('.cn-game-stars').getAttribute('aria-label')) || '', /1\/3$/, `${label}: displayed level stars remain capped at 1/3`);
+
         await page.screenshot({ path: resolve(artifacts, `game-${label}.png`), fullPage: true });
         report.scenarios.push({
             viewport: label,
@@ -219,6 +377,10 @@ try {
             levelOverflowPx: levelOverflow,
             codeOverflowPx: codeOverflow,
             sqlOverflowPx: sqlOverflow,
+            weeklyViewerPoints: weeklyApi.viewer.points,
+            badgeCount: profileApi.badges.length,
+            communityOverflowEnPx: communityOverflowEn,
+            hintWarningAfterCap: warningAfterCap,
         });
         await context.close();
     }
