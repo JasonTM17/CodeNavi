@@ -35,13 +35,16 @@ export class SubmissionRepository implements SubmissionRecordReadPort {
     // --- read-only port for other contexts' replay projections ----------------
 
     async finishedSubmitRecords(domainId: string) {
+        // Practice leaderboard replay needs identity, verdict and the ordering
+        // timestamp only. `code`, previews, run output/input and every other
+        // `codenavi` field must stay in the store rather than be fetched.
         return this.records
             .find({
                 domainId,
                 'codenavi.purpose': 'submit',
                 'codenavi.lifecycle': 'finished',
             })
-            .project({ uid: 1, pid: 1, codenavi: 1 })
+            .project({ uid: 1, pid: 1, 'codenavi.createdAt': 1, 'codenavi.verdict': 1 })
             .sort({ 'codenavi.createdAt': 1, _id: 1 })
             .toArray();
     }
