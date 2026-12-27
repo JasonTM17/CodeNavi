@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CodeNavi</string>
+    <string name="catalog_title">Kho bài CodeNavi</string>
+    <string name="catalog_clear_filters">Xóa bộ lọc</string>
+    <string name="catalog_loading">Đang tải danh mục bài…</string>
+    <string name="catalog_empty">Chưa có bài tập nào trong danh mục.</string>
+    <string name="catalog_filter_narrow">Bộ lọc đang quá hẹp. Hãy xóa bớt bộ lọc để xem thêm bài.</string>
+    <string name="catalog_stale_banner">Đang hiển thị dữ liệu đã lưu (chưa cập nhật được mới nhất).</string>
+    <string name="catalog_retry">Thử lại</string>
+    <string name="problem_card_a11y">%1$s, độ khó %2$s, tiến độ %3$s</string>
+</resources>
