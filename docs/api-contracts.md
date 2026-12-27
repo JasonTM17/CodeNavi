@@ -65,8 +65,8 @@ Submission admission dùng two-tier Mongo-backed lease locks trong `codenavi.adm
 
 | Method/path | Contract |
 |---|---|
-| `GET /contests` / `POST /contests` | List/create contest metadata; create yêu cầu quyền phù hợp. |
-| `GET /contests/:id` | Contest detail public/authorized. |
+| `GET /contests` / `POST /contests` | List/create contest metadata; create yêu cầu quyền phù hợp. Mọi contest trong list/detail mang `serverNow` — đúng thời điểm API quyết `state`, để client đếm ngược theo đồng hồ máy chủ chứ không theo đồng hồ thiết bị. |
+| `GET /contests/:id` | Contest detail public/authorized, kèm `serverNow` và danh sách problem khả dụng. |
 | `POST /contests/:id/register` | Registration idempotent; concurrent duplicate registration tạo đúng một row. |
 | `GET /contests/:id/scoreboard` | Projection recompute từ finished submit records, có cutoff/freeze rules. |
 | `GET|POST /contests/:id/clarifications` | List/create clarification theo quyền contest. |
