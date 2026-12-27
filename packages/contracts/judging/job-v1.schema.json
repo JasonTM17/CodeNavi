@@ -1,0 +1,315 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/JasonTM17/CodeNavi/contracts/judging/job-v1",
+  "title": "CodeNavi judging worker wire contract job-v1 (Phase 09 / Phase 46 / group 45-52)",
+  "description": "FROZEN INDEPENDENT SAMPLE CONTRACT (Phase 09 -> Phase 46 codecs Kotlin/Go/Python, group 45-52 wire invariants). VERSION CHOICE: envelope discriminator is string `schemaVersion` const `job-v1` (NOT numeric `contractVersion`); unknown values are rejected by `const` (fail-closed, never a default branch). Legacy Node `contractVersion: 1` is mapped explicitly at the bridge. EXTENSION POLICY (Phase 22 docs/api-compatibility-policy.md section 3.1 + Phase 09 additive-only rule): `additionalProperties: false` on envelopes and nested objects; v1 evolution may ONLY add new OPTIONAL declared properties; removing/renaming required keys, changing types, or tightening bounds is breaking and requires `job-v2`. NULL vs ABSENT: `Object.hasOwn` presence semantics; required keys with non-nullable types reject explicit `null`, optional keys are omitted when absent (never serialized as `undefined`), and `infraErrorCode` is explicitly nullable+required (`null` = no infrastructure failure, distinct from omitted). INTEGER vs INT64-STRING RULE (one rule applied consistently): all integer fields in job-v1 (`generation`, `sequence`, `priority`, `limits.*` integer budgets, `passed`, `total`) are JSON integers bounded to JS safe integer [0|1..9007199254740991] (`maximum: 9007199254740991`), matching `packages/contracts/index.cjs:44-47` (`Number.isSafeInteger`) and `protocol-v1.schema.json`. They are NOT decimal strings: `generation`/`sequence` already cross the Node worker boundary as JSON integers (`judging-context.ts:466`, `protocol-v1.schema.json:24-26`). Phase 22 decimal-string rule (`^-?(?:0|[1-9][0-9]*)$`) is reserved for true 64-bit BIGINT values exceeding 2^53-1 (e.g. PostgreSQL BIGINT identity keys on HTTP API); job-v1 never uses bare floats for integers. PHASE TIMINGS: `phaseTimingsMs` values are non-negative millisecond numbers (integer ms from `Date.now()` or sub-ms floats rounded to 3 decimals from Python `time.monotonic()`, matching SQL worker `timingMs`), each <= 9007199254740991. `total` is REQUIRED; `compile`, `run`, `check`, `cleanup` are optional per group 45-52 (`compile?/run?/check?/cleanup?/total`). Cross-field consistency invariant (enforced by consumer reference helper `checkPhaseTimingConsistency`, NOT expressible in pure JSON Schema): `total >= max(present optional phase)` with exact arithmetic. `total >= sum(compile..cleanup)` is intentionally NOT required because run and check interleave per testcase (`apps/api/src/executors/algorithm/executor.ts:171-189`) and phases may be skipped (e.g. CE has no run) or parallelized. VERDICT / INFRA RULE: exact verdict literals from source (`protocol-v1.schema.json:15`) are AC/WA/CE/RE/TLE/MLE/OLE/SE — `IE` does NOT exist in CodeNavi. Non-blaming system verdict on infra failure is `SE` (precedent: `gojudge-client.ts:280-283` compiler InternalError/FileError -> `SE` vs learner compile `CE`; `judging-context.ts:495-501` worker failure -> `SE`). When `infraErrorCode` is non-null, schema forbids `WA`/`CE` via `if`/`then`/`not` AND further constrains `verdict` to `'SE'` (so infra faults cannot blame learner with RE/TLE/MLE either). When `infraErrorCode` is null, all 8 verdicts are allowed (including learner-blameless `SE` with `reasonCode: WORKER_FAILURE` per Node today).",
+  "$comment": "CURRENT NODE vs TARGET job-v1 FIELD MAPPING (see plans/261226-1624-codenavi-judge-roadmap/reports/phase-09-job-report.md for full table with file:line citations). CURRENT NODE producer (`judging-context.ts:382-388,461-472`) emits FLAT `{ contractVersion: 1, recordId, domainId, attemptId, generation, leaseToken, revisionId, sequence, source, mode, runtimeId, purpose, execution }` passed to `executor.execute(job, signal)`. Current Node has NO `jobId` field in this payload (docs/architecture-journey-flows.md:65-73); queue unit identity lives in Mongo `tasks._id` = `queueId(recordId, generation)` = deterministic 24-hex ObjectId (`apps/api/src/platform/execution/grading-ids.ts:11-12`). Mapping `JobEnvelopeV1`: `jobId` <- `String(tasks._id)` injected by dispatcher/bridge from queue record (24-hex ObjectId accepted for Node bridge; UUID/UUIDv7 string accepted for target PostgreSQL `judging.tasks` id); `schemaVersion` <- const `'job-v1'` (bridge verifies legacy `contractVersion === 1`); `recordId`, `domainId`, `attemptId`, `generation`, `leaseToken`, `sequence` copied verbatim with zero drops; `mode`, `purpose`, `runtimeId`, `revisionId` copied verbatim; `pillar` target-optional derived from `mode` (algorithm|sql|system_design|design_pattern per `campaign-catalog.ts:6-9`) and schema-enforced consistent when present; `priority` TARGET-ONLY PostgreSQL 4-tier enum [1,5,10,50] (plan.md:2656: `1`=live contest, `5`=practice/game, `10`=run, `50`=rejudge). DO NOT CONFLATE with current Node Mongo `tasks.priority` `-20` (run) / `0` (submit) at `judging-repository.ts:90` — legacy values `-20`/`0` are rejected by this schema and must be translated by bridge policy (`-20` run -> `10`; `0` submit -> `5` practice/game or `1` live contest). `traceparent` target-only optional W3C trace context. `deadlineAt` target-only optional ISO-8601 UTC deadline; expiry is a clock-dependent behavioral check (`evaluateJobForExecution`), not a static schema check. `limits` target-only optional flat sandbox budget (`cpuQuotaMs`<-`execution.limits.cpuMs`, `wallMs`<-`wallMs`, `memoryLimitBytes`<-`memoryMb*1048576`, `pidsLimit`<-`pids`, `fsizeBytes`<-`outputBytes`, `nofile` from target profile, `network` const 'none'). NOT on envelope (explicitly NOT silently dropped): `source` and `execution` body (testcases/hidden oracle data) are payload/testdata transferred separately from scheduling envelope (Phase 46 separation of worker-private data and public data). RESULT mapping: Node executor result `{verdict, reasonCode|reason, timeMs, memoryKiB, passed, total}` + SQL worker `{verdict, reasonCode, sequence, timingMs}` map to `ResultEnvelopeV1` correlating `jobId`/`recordId`/`attemptId`/`generation`/`leaseToken`/`sequence` (result `sequence` must be strictly greater than job `sequence` — `protocol-adapter.ts:66`, `judging-context.ts:477` `c.sequence + 2`), `reasonCode` matching `^[A-Z][A-Z0-9_]{0,79}$` (`index.cjs:199`), `infraErrorCode` mapped from infra-only failures (`WORKER_CLEANUP_UNCONFIRMED` -> `CLEANUP_FAILED`, SQL transport/timeout catch `executor.ts:94-100` -> `SQL_WORKER_UNAVAILABLE`, go-judge transport/unavailable -> `GOJUDGE_UNAVAILABLE`, `CAPABILITY_UNAVAILABLE` -> `CAPABILITY_UNAVAILABLE`, target image pull failure -> `IMAGE_MISSING`, sandbox harness timeout `SANDBOX_TIMEOUT`). INFRA_ERROR_CODES origin: `SANDBOX_TIMEOUT`, `CLEANUP_FAILED`, `IMAGE_MISSING` are group 45-52 contract codes (`plan.md:3436`); `GOJUDGE_UNAVAILABLE`, `SQL_WORKER_UNAVAILABLE` are target worker transport codes for Node's untyped fetch/SandboxExecutionError failure paths; `CAPABILITY_UNAVAILABLE` is an exact Node domain error code (`judging-context.ts:434,443`). Node `GOJUDGE_UNAVAILABLE`/`SANDBOX_TIMEOUT`/`CLEANUP_FAILED` literals do NOT yet exist verbatim in Node `apps/api/src` — Node today collapses them into `verdict: SE` + `reasonCode` or throws (`executor.ts:197` `SANDBOX_SE`, `judging-context.ts:496-501` `WORKER_CLEANUP_UNCONFIRMED`/`WORKER_FAILURE`). That collapse is precisely what job-v1 separates.",
+  "oneOf": [
+    { "$ref": "#/$defs/JobEnvelopeV1" },
+    { "$ref": "#/$defs/ResultEnvelopeV1" }
+  ],
+  "$defs": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "job-v1"
+    },
+    "jobId": {
+      "type": "string",
+      "minLength": 24,
+      "maxLength": 36,
+      "pattern": "^([a-f0-9]{24}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$",
+      "description": "Queue task identifier. Node bridge: 24-hex `tasks._id` from `queueId(recordId, generation)` (grading-ids.ts:11-12). Target Spring/PostgreSQL: UUID/UUIDv7 `judging.tasks` id."
+    },
+    "recordId": {
+      "type": "string",
+      "minLength": 24,
+      "maxLength": 36,
+      "pattern": "^([a-f0-9]{24}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$",
+      "description": "Submission record id. Accepts current Node 24-hex ObjectId string and target PostgreSQL UUID/UUIDv7 string (plan.md:2393). Node `validateIdentity` today accepts ONLY 24-hex."
+    },
+    "domainId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]*$"
+    },
+    "attemptId": {
+      "type": "string",
+      "minLength": 16,
+      "maxLength": 128,
+      "pattern": "^[a-zA-Z0-9_-]+$",
+      "description": "Grading attempt identity. Source is `randomUUID()` (`submission-context.ts:341`, `submission-repository.ts:453`), 36 chars incl. hyphens — matches pattern. Identical bounds to `protocol-v1.schema.json:23`."
+    },
+    "generation": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991,
+      "description": "Monotonic generation >= 1, JSON safe integer (not string). Matches `index.cjs:132` and `protocol-v1.schema.json:24`."
+    },
+    "leaseToken": {
+      "type": "string",
+      "minLength": 32,
+      "maxLength": 256,
+      "pattern": "^[a-zA-Z0-9_-]+$",
+      "description": "Lease token; source `randomBytes(32).toString('hex')` = 64 hex chars (`primitives.cjs:50`). Bounds match `index.cjs:133` (minLength 32 >= 1)."
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Fence sequence >= 0, JSON safe integer. Job starts at `c.sequence` (0 on first enqueue `submission-context.ts:342`); running bumps +1, finalize uses +2 (`judging-context.ts:466,473,477`)."
+    },
+    "mode": {
+      "type": "string",
+      "enum": ["stdin_stdout", "function", "class_sequence", "sql_query", "system_design", "design_pattern"]
+    },
+    "pillar": {
+      "type": "string",
+      "enum": ["algorithm", "sql", "system_design", "design_pattern"]
+    },
+    "runtime": {
+      "type": "string",
+      "enum": ["cpp", "python", "java", "javascript", "postgresql", "mysql", "sysdesign_sim"]
+    },
+    "purpose": {
+      "type": "string",
+      "enum": ["run", "submit"],
+      "description": "Learner execution purpose. Node internal `validate` purpose (`protocol-v1.schema.json:16` for authoring oracle certification) is intentionally excluded from learner job-v1 envelopes."
+    },
+    "revisionId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-zA-Z0-9_-]+$"
+    },
+    "priority": {
+      "type": "integer",
+      "enum": [1, 5, 10, 50],
+      "description": "TARGET PostgreSQL priority (`1`=live contest, `5`=practice/game, `10`=run, `50`=rejudge; plan.md:2656). Legacy Node `tasks.priority` `-20`/`0` is NOT valid here."
+    },
+    "traceparent": {
+      "type": "string",
+      "pattern": "^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$",
+      "description": "W3C Trace Context `traceparent` header value (version 00, lowercase hex, 55 chars)."
+    },
+    "deadlineAt": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+      "description": "Optional absolute execution deadline in ISO-8601 UTC `YYYY-MM-DDTHH:mm:ss.sssZ` format (Phase 22 section 3.8). Expiry relative to now is checked behaviorally before execution."
+    },
+    "positiveSafeInt": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "nonNegativeInt": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "nonNegativeMs": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "verdict": {
+      "type": "string",
+      "enum": ["AC", "WA", "CE", "RE", "TLE", "MLE", "OLE", "SE"]
+    },
+    "reasonCode": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]{0,79}$",
+      "description": "Stable machine reason code, identical to `REASON_PATTERN` in `packages/contracts/index.cjs:199`."
+    },
+    "infraErrorCode": {
+      "type": ["string", "null"],
+      "enum": [
+        "SANDBOX_TIMEOUT",
+        "CLEANUP_FAILED",
+        "IMAGE_MISSING",
+        "GOJUDGE_UNAVAILABLE",
+        "SQL_WORKER_UNAVAILABLE",
+        "CAPABILITY_UNAVAILABLE",
+        null
+      ],
+      "description": "Infrastructure failure code, explicitly null when no infrastructure failure occurred (key always present). Non-null forbids learner verdicts (verdict must be `SE`)."
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cpuQuotaMs", "wallMs", "memoryLimitBytes", "pidsLimit", "fsizeBytes", "nofile", "network"],
+      "properties": {
+        "cpuQuotaMs": { "$ref": "#/$defs/positiveSafeInt" },
+        "wallMs": { "$ref": "#/$defs/positiveSafeInt" },
+        "memoryLimitBytes": { "$ref": "#/$defs/positiveSafeInt" },
+        "pidsLimit": { "$ref": "#/$defs/positiveSafeInt" },
+        "fsizeBytes": { "$ref": "#/$defs/positiveSafeInt" },
+        "nofile": { "$ref": "#/$defs/positiveSafeInt" },
+        "network": { "const": "none" },
+        "readonlyRootfs": { "type": "boolean" }
+      }
+    },
+    "phaseTimingsMs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["total"],
+      "properties": {
+        "compile": { "$ref": "#/$defs/nonNegativeMs" },
+        "run": { "$ref": "#/$defs/nonNegativeMs" },
+        "check": { "$ref": "#/$defs/nonNegativeMs" },
+        "cleanup": { "$ref": "#/$defs/nonNegativeMs" },
+        "total": { "$ref": "#/$defs/nonNegativeMs" }
+      },
+      "description": "`total` required; other phases optional per group 45-52. Cross-field rule `total >= max(present phase)` is enforced by reference helper `checkPhaseTimingConsistency`."
+    },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["recordId", "domainId", "attemptId", "generation", "leaseToken", "sequence"],
+      "properties": {
+        "recordId": { "$ref": "#/$defs/recordId" },
+        "domainId": { "$ref": "#/$defs/domainId" },
+        "attemptId": { "$ref": "#/$defs/attemptId" },
+        "generation": { "$ref": "#/$defs/generation" },
+        "leaseToken": { "$ref": "#/$defs/leaseToken" },
+        "sequence": { "$ref": "#/$defs/sequence" }
+      }
+    },
+    "JobEnvelopeV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "jobId",
+        "recordId",
+        "domainId",
+        "attemptId",
+        "generation",
+        "leaseToken",
+        "sequence",
+        "mode",
+        "purpose",
+        "runtimeId",
+        "revisionId"
+      ],
+      "properties": {
+        "schemaVersion": { "$ref": "#/$defs/schemaVersion" },
+        "jobId": { "$ref": "#/$defs/jobId" },
+        "recordId": { "$ref": "#/$defs/recordId" },
+        "domainId": { "$ref": "#/$defs/domainId" },
+        "attemptId": { "$ref": "#/$defs/attemptId" },
+        "generation": { "$ref": "#/$defs/generation" },
+        "leaseToken": { "$ref": "#/$defs/leaseToken" },
+        "sequence": { "$ref": "#/$defs/sequence" },
+        "mode": { "$ref": "#/$defs/mode" },
+        "pillar": { "$ref": "#/$defs/pillar" },
+        "purpose": { "$ref": "#/$defs/purpose" },
+        "runtimeId": { "$ref": "#/$defs/runtime" },
+        "revisionId": { "$ref": "#/$defs/revisionId" },
+        "priority": { "$ref": "#/$defs/priority" },
+        "traceparent": { "$ref": "#/$defs/traceparent" },
+        "deadlineAt": { "$ref": "#/$defs/deadlineAt" },
+        "limits": { "$ref": "#/$defs/limits" }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": ["mode"],
+            "properties": { "mode": { "enum": ["stdin_stdout", "function", "class_sequence"] } }
+          },
+          "then": {
+            "properties": { "pillar": { "const": "algorithm" } }
+          }
+        },
+        {
+          "if": {
+            "required": ["mode"],
+            "properties": { "mode": { "const": "sql_query" } }
+          },
+          "then": {
+            "properties": { "pillar": { "const": "sql" } }
+          }
+        },
+        {
+          "if": {
+            "required": ["mode"],
+            "properties": { "mode": { "const": "system_design" } }
+          },
+          "then": {
+            "properties": { "pillar": { "const": "system_design" } }
+          }
+        },
+        {
+          "if": {
+            "required": ["mode"],
+            "properties": { "mode": { "const": "design_pattern" } }
+          },
+          "then": {
+            "properties": { "pillar": { "const": "design_pattern" } }
+          }
+        }
+      ]
+    },
+    "ResultEnvelopeV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "jobId",
+        "recordId",
+        "attemptId",
+        "generation",
+        "leaseToken",
+        "sequence",
+        "verdict",
+        "reasonCode",
+        "infraErrorCode",
+        "phaseTimingsMs"
+      ],
+      "properties": {
+        "schemaVersion": { "$ref": "#/$defs/schemaVersion" },
+        "jobId": { "$ref": "#/$defs/jobId" },
+        "recordId": { "$ref": "#/$defs/recordId" },
+        "domainId": { "$ref": "#/$defs/domainId" },
+        "attemptId": { "$ref": "#/$defs/attemptId" },
+        "generation": { "$ref": "#/$defs/generation" },
+        "leaseToken": { "$ref": "#/$defs/leaseToken" },
+        "sequence": { "$ref": "#/$defs/sequence" },
+        "verdict": { "$ref": "#/$defs/verdict" },
+        "reasonCode": { "$ref": "#/$defs/reasonCode" },
+        "infraErrorCode": { "$ref": "#/$defs/infraErrorCode" },
+        "phaseTimingsMs": { "$ref": "#/$defs/phaseTimingsMs" },
+        "timeMs": { "$ref": "#/$defs/nonNegativeMs" },
+        "memoryKiB": { "$ref": "#/$defs/nonNegativeMs" },
+        "passed": { "$ref": "#/$defs/nonNegativeInt" },
+        "total": { "$ref": "#/$defs/nonNegativeInt" }
+      },
+      "allOf": [
+        {
+          "if": {
+            "type": "object",
+            "required": ["infraErrorCode"],
+            "properties": { "infraErrorCode": { "type": "string" } }
+          },
+          "then": {
+            "properties": {
+              "verdict": { "not": { "enum": ["WA", "CE"] } }
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "required": ["infraErrorCode"],
+            "properties": { "infraErrorCode": { "type": "string" } }
+          },
+          "then": {
+            "properties": {
+              "verdict": { "enum": ["SE"] }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

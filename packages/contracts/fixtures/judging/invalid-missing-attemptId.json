@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "job-v1",
+  "jobId": "9f8e7d6c5b4a39281706f5e4",
+  "recordId": "0123456789abcdef01234567",
+  "domainId": "demo",
+  "generation": 1,
+  "leaseToken": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+  "sequence": 0,
+  "mode": "stdin_stdout",
+  "pillar": "algorithm",
+  "purpose": "submit",
+  "runtimeId": "python",
+  "revisionId": "rev-synth-0001",
+  "priority": 5,
+  "limits": {
+    "cpuQuotaMs": 2000,
+    "wallMs": 5000,
+    "memoryLimitBytes": 268435456,
+    "pidsLimit": 64,
+    "fsizeBytes": 1048576,
+    "nofile": 128,
+    "network": "none"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "job-v1",
+  "jobId": "9f8e7d6c5b4a39281706f5e4",
+  "recordId": "0123456789abcdef01234567",
+  "domainId": "demo",
+  "attemptId": "3f2504e0-4f89-4d3a-9a0c-0305e82c3301",
+  "generation": 1,
+  "leaseToken": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+  "sequence": 2,
+  "verdict": "CE",
+  "reasonCode": "SANDBOX_CE",
+  "infraErrorCode": null,
+  "phaseTimingsMs": {
+    "compile": 140,
+    "cleanup": 11,
+    "total": 165
+  },
+  "passed": 0,
+  "total": 20,
+  "timeMs": 0,
+  "memoryKiB": 8192
+}

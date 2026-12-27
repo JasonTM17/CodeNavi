@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "job-v1",
+  "jobId": "1a2b3c4d5e6f708192a3b4c5",
+  "recordId": "89abcdef0123456789abcdef",
+  "domainId": "demo",
+  "attemptId": "7c9e2b10-8a4f-4c2b-b3d1-5e6f708192a3",
+  "generation": 1,
+  "leaseToken": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+  "sequence": 0,
+  "mode": "stdin_stdout",
+  "pillar": "algorithm",
+  "purpose": "run",
+  "runtimeId": "cpp",
+  "revisionId": "rev-synth-0002",
+  "priority": 10,
+  "traceparent": "00-11111111111111111111111111111111-2222222222222222-00",
+  "limits": {
+    "cpuQuotaMs": 1000,
+    "wallMs": 3000,
+    "memoryLimitBytes": 134217728,
+    "pidsLimit": 32,
+    "fsizeBytes": 65536,
+    "nofile": 64,
+    "network": "none"
+  }
+}

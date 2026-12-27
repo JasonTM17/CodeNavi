@@ -1,0 +1,116 @@
+{
+  "contract": "job-v1",
+  "schemaVersion": "job-v1",
+  "schemaFile": "../../judging/job-v1.schema.json",
+  "schemaDialect": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Frozen synthetic fixtures for job-v1 JobEnvelopeV1 and ResultEnvelopeV1 (Phase 09 / Phase 46 TC-46 / group 45-52). All recordId, jobId, attemptId, leaseToken, traceparent and revisionId values are deterministic synthetic data, not real records or secrets. Invalid cases declare expectedErrorCode and the expected schema failure match.",
+  "cases": [
+    {
+      "file": "valid-submit-job.json",
+      "envelope": "JobEnvelopeV1",
+      "expectValid": true
+    },
+    {
+      "file": "valid-run-job.json",
+      "envelope": "JobEnvelopeV1",
+      "expectValid": true
+    },
+    {
+      "file": "valid-ac-result.json",
+      "envelope": "ResultEnvelopeV1",
+      "expectValid": true
+    },
+    {
+      "file": "valid-wa-result.json",
+      "envelope": "ResultEnvelopeV1",
+      "expectValid": true
+    },
+    {
+      "file": "valid-ce-result.json",
+      "envelope": "ResultEnvelopeV1",
+      "expectValid": true
+    },
+    {
+      "file": "valid-infra-timeout-result.json",
+      "envelope": "ResultEnvelopeV1",
+      "expectValid": true
+    },
+    {
+      "file": "invalid-missing-attemptId.json",
+      "envelope": "JobEnvelopeV1",
+      "expectValid": false,
+      "expectedErrorCode": "MISSING_REQUIRED_FIELD",
+      "expectedMatch": { "keyword": "required", "instancePath": "", "missingProperty": "attemptId" }
+    },
+    {
+      "file": "invalid-missing-generation.json",
+      "envelope": "JobEnvelopeV1",
+      "expectValid": false,
+      "expectedErrorCode": "INVALID_GENERATION",
+      "expectedMatch": { "keyword": "required", "instancePath": "", "missingProperty": "generation" }
+    },
+    {
+      "file": "invalid-wrong-generation-type.json",
+      "envelope": "JobEnvelopeV1",
+      "expectValid": false,
+      "expectedErrorCode": "INVALID_GENERATION",
+      "expectedMatch": { "keyword": "type", "instancePath": "/generation" }
+    },
+    {
+      "file": "invalid-stale-lease-empty.json",
+      "envelope": "JobEnvelopeV1",
+      "expectValid": false,
+      "expectedErrorCode": "INVALID_LEASE_TOKEN",
+      "expectedMatch": { "keyword": "minLength", "instancePath": "/leaseToken" }
+    },
+    {
+      "file": "invalid-infra-as-wa.json",
+      "envelope": "ResultEnvelopeV1",
+      "expectValid": false,
+      "expectedErrorCode": "INFRA_ERROR_BLAMES_LEARNER",
+      "expectedMatch": { "keyword": "not", "instancePath": "/verdict" }
+    },
+    {
+      "file": "invalid-infra-as-ce.json",
+      "envelope": "ResultEnvelopeV1",
+      "expectValid": false,
+      "expectedErrorCode": "INFRA_ERROR_BLAMES_LEARNER",
+      "expectedMatch": { "keyword": "not", "instancePath": "/verdict" }
+    },
+    {
+      "file": "invalid-negative-timing.json",
+      "envelope": "ResultEnvelopeV1",
+      "expectValid": false,
+      "expectedErrorCode": "NEGATIVE_PHASE_TIMING",
+      "expectedMatch": { "keyword": "minimum", "instancePath": "/phaseTimingsMs/run" }
+    },
+    {
+      "file": "invalid-unknown-verdict.json",
+      "envelope": "ResultEnvelopeV1",
+      "expectValid": false,
+      "expectedErrorCode": "UNKNOWN_VERDICT",
+      "expectedMatch": { "keyword": "enum", "instancePath": "/verdict" }
+    },
+    {
+      "file": "invalid-unknown-schema-version.json",
+      "envelope": "JobEnvelopeV1",
+      "expectValid": false,
+      "expectedErrorCode": "UNKNOWN_SCHEMA_VERSION",
+      "expectedMatch": { "keyword": "const", "instancePath": "/schemaVersion" }
+    },
+    {
+      "file": "invalid-unknown-mode.json",
+      "envelope": "JobEnvelopeV1",
+      "expectValid": false,
+      "expectedErrorCode": "UNKNOWN_MODE",
+      "expectedMatch": { "keyword": "enum", "instancePath": "/mode" }
+    },
+    {
+      "file": "invalid-legacy-priority-on-envelope.json",
+      "envelope": "JobEnvelopeV1",
+      "expectValid": false,
+      "expectedErrorCode": "INVALID_PRIORITY",
+      "expectedMatch": { "keyword": "enum", "instancePath": "/priority" }
+    }
+  ]
+}
