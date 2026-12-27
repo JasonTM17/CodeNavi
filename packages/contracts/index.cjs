@@ -58,6 +58,71 @@ function boolean(value, field) {
     return value;
 }
 
+// The single source of truth for which runtime may be scored in which mode.
+// Every consumer (manifest validation, executor registration, attestation) reads
+// this table instead of restating the pairs, so a runtime that a future contract
+// version declares for stdin/stdout only can never register for function or
+// class_sequence by accident.
+const MODE_RUNTIMES = freezeModeRuntimeTable({
+    stdin_stdout: ['cpp', 'python', 'java', 'javascript'],
+    function: ['cpp', 'python', 'java', 'javascript'],
+    class_sequence: ['cpp', 'python', 'java', 'javascript'],
+    sql_query: ['postgresql', 'mysql'],
+    system_design: ['sysdesign_sim'],
+    design_pattern: ['cpp', 'python', 'java', 'javascript'],
+});
+
+function modeRuntimeIds(mode, table, field) {
+    if (typeof mode !== 'string' || !EXECUTION_MODES.includes(mode)) throw new ContractError('UNKNOWN_MODE', 'mode');
+    object(table, 'modeRuntimes');
+    if (!Object.hasOwn(table, mode)) throw new ContractError('UNKNOWN_MODE', `${field}.mode`);
+    const runtimes = table[mode];
+    if (!Array.isArray(runtimes) || !runtimes.length || new Set(runtimes).size !== runtimes.length
+        || runtimes.some((id) => typeof id !== 'string' || !id || id.length > 64)) {
+        throw new ContractError('INVALID_MODE_RUNTIMES', `${field}.${mode}`);
+    }
+    return runtimes;
+}
+
+/**
+ * Freeze a declared mode -> runtimes table. Canonical ids must already exist in
+ * RUNTIMES so the table can never silently widen the published protocol; a
+ * candidate table (contract-version negotiation) may name unreleased ids.
+ */
+function freezeModeRuntimeTable(entries, canonical = true) {
+    const table = {};
+    for (const mode of Object.keys(entries)) {
+        const runtimes = modeRuntimeIds(mode, entries, 'modeRuntimes');
+        if (canonical && runtimes.some((id) => !RUNTIMES.includes(id))) {
+            throw new ContractError('UNKNOWN_RUNTIME', `modeRuntimes.${mode}`);
+        }
+        table[mode] = Object.freeze([...runtimes]);
+    }
+    if (canonical && EXECUTION_MODES.some((mode) => !Object.hasOwn(table, mode))) {
+        throw new ContractError('INVALID_MODE_RUNTIMES', 'modeRuntimes');
+    }
+    return Object.freeze(table);
+}
+
+function runtimesForMode(mode, table = MODE_RUNTIMES) {
+    const runtimes = modeRuntimeIds(mode, table, 'modeRuntimes');
+    return table === MODE_RUNTIMES ? MODE_RUNTIMES[mode] : Object.freeze([...runtimes]);
+}
+
+function assertModeRuntimePair(mode, runtimeId, table = MODE_RUNTIMES) {
+    if (!runtimesForMode(mode, table).includes(runtimeId)) {
+        throw new ContractError('RUNTIME_MODE_MISMATCH', 'runtimeId');
+    }
+}
+
+function algorithmModeRuntimePairs(table = MODE_RUNTIMES) {
+    const pairs = [];
+    for (const mode of ALGORITHM_MODES) {
+        for (const runtime of runtimesForMode(mode, table)) pairs.push(Object.freeze({ mode, runtime }));
+    }
+    return Object.freeze(pairs);
+}
+
 function validateIdentity(value) {
     const fields = ['recordId', 'domainId', 'attemptId', 'generation', 'leaseToken', 'sequence'];
     exactKeys(value, fields, 'identity');
@@ -380,6 +445,7 @@ function sanitizeDesignPatternPreview(raw, purpose = 'submit') {
 
 module.exports = {
     CONTRACT_VERSION, EXECUTION_MODES, ALGORITHM_MODES, RUNTIMES, VERDICTS, PURPOSES,
+    MODE_RUNTIMES, runtimesForMode, assertModeRuntimePair, algorithmModeRuntimePairs,
     ContractError, validateIdentity, parseSubmissionRequest, canonicalJson, sha256, safePublicResult,
     sanitizeSystemDesignPreview, sanitizeDesignPatternPreview,
 };

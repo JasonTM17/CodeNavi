@@ -9,6 +9,18 @@ export const ALGORITHM_MODES: readonly AlgorithmMode[];
 export const RUNTIMES: readonly RuntimeId[];
 export const VERDICTS: readonly Verdict[];
 export const PURPOSES: readonly Purpose[];
+/** A declared table for a specific contract version. Canonical tables only name
+ * published RuntimeIds; a candidate table may name an unreleased id. */
+export type ModeRuntimeTable = Readonly<Record<string, readonly string[]>>;
+export interface ModeRuntimePair {
+    readonly mode: AlgorithmMode;
+    readonly runtime: string;
+}
+/** Frozen canonical mode -> runtime table; every enforcement point reads this. */
+export const MODE_RUNTIMES: Readonly<Record<ExecutionMode, readonly RuntimeId[]>>;
+export function runtimesForMode(mode: string, table?: ModeRuntimeTable): readonly string[];
+export function assertModeRuntimePair(mode: string, runtimeId: string, table?: ModeRuntimeTable): void;
+export function algorithmModeRuntimePairs(table?: ModeRuntimeTable): readonly ModeRuntimePair[];
 export interface AttemptIdentity {
     recordId: string;
     domainId: string;
