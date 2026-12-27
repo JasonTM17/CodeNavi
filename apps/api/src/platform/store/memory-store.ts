@@ -1,6 +1,6 @@
 import { ObjectId } from 'mongodb';
 import type { CreateIndexesOptions, IndexSpecification } from 'mongodb';
-import type { CollectionLike, CursorLike, Store } from './types.ts';
+import type { CatalogQueryParams, CollectionLike, CursorLike, Store } from './types.ts';
 import {
     cloneValue,
     compareBySort,
@@ -242,10 +242,6 @@ export class MemoryCollection<T = any> implements CollectionLike<T> {
         };
         return cursor;
     }
-
-    aggregate(): { toArray(): Promise<any[]> } {
-        throw new Error('MemoryCollection.aggregate is not directly supported; use Store.catalogQuery');
-    }
 }
 
 export class MemoryStore implements Store {
@@ -261,18 +257,7 @@ export class MemoryStore implements Store {
         return coll;
     }
 
-    async catalogQuery(params: {
-        domainId: string;
-        uid: number;
-        includeHidden: boolean;
-        q?: string;
-        tag?: string;
-        difficulty?: string;
-        mode?: string;
-        progress?: string;
-        page: number;
-        pageSize: number;
-    }): Promise<{ items: any[]; total: number }> {
+    async catalogQuery(params: CatalogQueryParams): Promise<{ items: any[]; total: number }> {
         const problems = this.collection('problems').docs;
         const publications = this.collection('codenavi.publications').docs;
         const revisions = this.collection('codenavi.revisions').docs;

@@ -240,9 +240,12 @@ See [`infra/README.md`](../infra/README.md) for the day-to-day commands.
 `infra/scripts/` (root entries and per-group file lists), so release tooling that must be added without
 editing that gate lives one level up. The only file there today is
 `infra/release/candidate-dossier.mjs`, the Phase 08 R1 release-candidate dossier generator: it reads
-git state read-only, hashes the lockfile, derives content counts from the catalogs, and refuses
-`releasable: true` unless every gate carries a verified evidence hash (`--evidence-root`) and every
-required approver signed after the newest gate run. It never reads `.env*` or a secret value.
+git state read-only, hashes the lockfile, and derives content counts from the catalogs plus each
+referenced per-problem manifest — manifest mode/runtimes are validated against `@codenavi/contracts`
+and unique problem/runtime pairs are counted per pillar (shipped `99/128`; C17 candidate `99/132` once
+approved). It refuses `releasable: true` unless every gate carries a verified evidence hash
+(`--evidence-root`) and every required approver signed after the newest gate run. It never reads
+`.env*` or a secret value.
 
 ## CI pipeline (`.github/workflows/ci.yml`)
 

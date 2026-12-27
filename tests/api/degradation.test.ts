@@ -22,6 +22,7 @@ import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { createApp, type AppOptions } from '../../apps/api/src/app.ts';
 import { MemoryStore, type CollectionLike, type Store } from '../../apps/api/src/platform/store.ts';
+import type { CatalogQueryParams } from '../../apps/api/src/platform/store/types.ts';
 import { buildUser, type AuthUser } from '../../apps/api/src/domain/constants.ts';
 import { readRuntimeConfig } from '../../apps/api/src/bootstrap/config/runtime-config.ts';
 
@@ -118,14 +119,10 @@ class FaultStore implements Store {
                 rejectRead('find');
                 return real.find(filter);
             },
-            aggregate: (pipeline) => {
-                rejectRead('aggregate');
-                return real.aggregate(pipeline);
-            },
         } as CollectionLike<T>;
     }
 
-    async catalogQuery(params: any) {
+    async catalogQuery(params: CatalogQueryParams) {
         return this.memory.catalogQuery(params);
     }
 

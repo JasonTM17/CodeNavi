@@ -101,9 +101,9 @@ test('the quota day follows Vietnam time, not UTC or the process clock', async (
 test('a released reservation returns the budget to the player', async () => {
     const { game } = setup();
     const now = new Date('2026-03-05T02:00:00Z');
-    await game.reserveRun('default', 12, '41', 'broken-client', now);
+    const reservation = await game.reserveRun('default', 12, '41', 'broken-client', now);
     assert.equal(await game.runsToday('default', 12, now), 1);
-    const released = await game.releaseRun('default', 12, '41', 'broken-client', now);
+    const released = await game.releaseReservation('default', 12, reservation, now);
     assert.equal(released.released, true);
     assert.equal(await game.runsToday('default', 12, now), 0);
 });

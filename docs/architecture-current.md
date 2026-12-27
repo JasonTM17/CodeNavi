@@ -133,9 +133,11 @@ composition root: it wires repositories and ports, including the submission-owne
 `SubmissionRecordStore` adapter behind judging's narrow `JudgingRecordStore` interface; judging never
 receives raw record or operation collections. Contest, game and leaderboard consume purpose-specific
 read ports (`SubmissionRecordReadPort`, `ProblemReadPort`) whose named query methods and schema filters
-live in the owning submission/catalog repositories; the contexts never receive raw `records` or
-`problems` collections. Staff rejudge authorization is enforced inside the submission use case through
-an explicit `RejudgeActor` capability (a bare uid is rejected), and shared typed errors in
+live in the owning submission/catalog repositories; game also receives the narrow
+`SubmissionAdmissionReadPort` for admission evidence (record id and quota unit ref), and the contexts
+never receive raw `records`, `problems` or `codenavi.operations` collections. Staff rejudge
+authorization is enforced inside the submission use case through an explicit `RejudgeActor`
+capability (a bare uid is rejected), and shared typed errors in
 `platform/contracts/errors.ts` wrap the domain `CodeNaviError` so every context keeps one error contract.
 `platform/store.ts` is a façade over the partitioned `platform/store/` kernel
 (`types`/`query`/`memory-store`/`mongo-store`), and the judge adapters are partitioned by track under

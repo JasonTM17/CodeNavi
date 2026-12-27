@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import type { ExecutorRegistryPort } from '../../platform/contracts/ports.ts';
-import { isReleaseCommit, isSha256Identity, sha256EvidenceDigest } from '../algorithm/executor-attestation.ts';
+import { isReleaseCommit, isSha256Identity, sha256EvidenceDigest } from '../../platform/execution/evidence-identity.ts';
 
 const require = createRequire(import.meta.url);
 const { canonicalJson, sha256, validateIdentity, VERDICTS } = require('../../../../../packages/contracts/index.cjs');

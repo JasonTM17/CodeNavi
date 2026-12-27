@@ -1,5 +1,6 @@
 import type { ProblemReadPort } from '../../../platform/contracts/ports.ts';
 import type { CollectionLike, Store } from '../../../platform/store.ts';
+import type { CatalogQueryParams } from '../../../platform/store/types.ts';
 
 /** Persistence gateway for the collections owned by the catalog context. */
 export class CatalogRepository implements ProblemReadPort {
@@ -88,7 +89,7 @@ export class CatalogRepository implements ProblemReadPort {
         );
     }
 
-    async catalogQuery(options: any) {
+    async catalogQuery(options: CatalogQueryParams) {
         return this.store.catalogQuery(options);
     }
 }

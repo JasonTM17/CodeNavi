@@ -40,37 +40,37 @@ interface DeclaredIndex {
 /** Every non-_id index the product creates, with the file:line that declares it.
  * Collections absent from this list may only carry the default `_id_` index. */
 const DECLARED_INDEXES: DeclaredIndex[] = [
-    // apps/api/src/contexts/catalog/repository/catalog-repository.ts:18-19
-    { collection: 'problems', key: { domainId: 1, docId: 1 }, unique: true, owner: 'catalog-repository.ts:18' },
-    { collection: 'bookmarks', key: { domainId: 1, pid: 1, uid: 1 }, unique: true, owner: 'catalog-repository.ts:19' },
+    // apps/api/src/contexts/catalog/repository/catalog-repository.ts:19-20
+    { collection: 'problems', key: { domainId: 1, docId: 1 }, unique: true, owner: 'catalog-repository.ts:19' },
+    { collection: 'bookmarks', key: { domainId: 1, pid: 1, uid: 1 }, unique: true, owner: 'catalog-repository.ts:20' },
     // apps/api/src/contexts/audit/repository/audit-repository.ts:16
     { collection: 'codenavi.audit', key: { domainId: 1, createdAt: -1, _id: -1 }, owner: 'audit-repository.ts:16' },
-    // apps/api/src/contexts/authoring/repository/authoring-repository.ts:23-28
-    { collection: 'codenavi.revisions', key: { domainId: 1, problemId: 1, createdAt: -1 }, owner: 'authoring-repository.ts:23' },
+    // apps/api/src/contexts/authoring/repository/authoring-repository.ts:23-32
     {
         collection: 'codenavi.revisions',
         key: { domainId: 1, problemId: 1, createdAt: -1, _id: -1 },
         name: 'codenavi_revision_cursor_v1',
-        owner: 'authoring-repository.ts:24-28',
+        owner: 'authoring-repository.ts:26-29',
     },
-    { collection: 'codenavi.publications', key: { domainId: 1, problemId: 1 }, unique: true, owner: 'authoring-repository.ts:28' },
-    // apps/api/src/contexts/submission/repository/submission-repository.ts:117-129
-    { collection: 'codenavi.operations', key: { domainId: 1, uid: 1, purpose: 1, keyHash: 1 }, unique: true, owner: 'submission-repository.ts:117' },
-    { collection: 'codenavi.operations', key: { readyAt: 1, createdAt: 1 }, owner: 'submission-repository.ts:118' },
-    { collection: 'codenavi.admission.locks', key: { expiresAt: 1 }, ttl: true, owner: 'submission-repository.ts:119' },
+    { collection: 'codenavi.publications', key: { domainId: 1, problemId: 1 }, unique: true, owner: 'authoring-repository.ts:30' },
+    // apps/api/src/contexts/submission/repository/submission-repository.ts:176-197
+    { collection: 'record.histories', key: { rid: 1, 'codenavi.generation': 1 }, unique: true, owner: 'submission-repository.ts:179' },
+    { collection: 'codenavi.operations', key: { domainId: 1, uid: 1, purpose: 1, keyHash: 1 }, unique: true, owner: 'submission-repository.ts:180' },
+    { collection: 'codenavi.operations', key: { readyAt: 1, createdAt: 1 }, owner: 'submission-repository.ts:181' },
+    { collection: 'codenavi.admission.locks', key: { expiresAt: 1 }, ttl: true, owner: 'submission-repository.ts:182' },
     // History cursor: the shipped newest-first list is served by the index order.
     {
         collection: 'records',
         key: { domainId: 1, uid: 1, 'codenavi.createdAt': -1, _id: -1 },
         name: 'codenavi_history_cursor_v1',
-        owner: 'submission-repository.ts:120-123',
+        owner: 'submission-repository.ts:183-186',
     },
-    { collection: 'records', key: { 'codenavi.lifecycle': 1, 'codenavi.leaseUntil': 1 }, owner: 'submission-repository.ts:121' },
-    { collection: 'records', key: { domainId: 1, 'codenavi.purpose': 1, pid: 1, 'codenavi.createdAt': 1 }, owner: 'submission-repository.ts:122' },
+    { collection: 'records', key: { 'codenavi.lifecycle': 1, 'codenavi.leaseUntil': 1 }, owner: 'submission-repository.ts:187' },
+    { collection: 'records', key: { domainId: 1, 'codenavi.purpose': 1, pid: 1, 'codenavi.createdAt': 1 }, owner: 'submission-repository.ts:188' },
     {
         collection: 'records',
         key: { domainId: 1, 'codenavi.purpose': 1, 'codenavi.lifecycle': 1, 'codenavi.createdAt': 1, _id: 1 },
-        owner: 'submission-repository.ts:123-129',
+        owner: 'submission-repository.ts:189-195',
     },
     // apps/api/src/contexts/judging/repository/judging-repository.ts:27-31
     { collection: 'tasks', key: { type: 1, status: 1, priority: 1, createdAt: 1 }, owner: 'judging-repository.ts:27' },
@@ -85,9 +85,9 @@ const DECLARED_INDEXES: DeclaredIndex[] = [
     { collection: 'codenavi.contest.registrations', key: { domainId: 1, contestId: 1, uid: 1 }, unique: true, owner: 'contest-repository.ts:36' },
     { collection: 'codenavi.contest.registrations', key: { domainId: 1, contestId: 1, joinedAt: 1 }, owner: 'contest-repository.ts:37' },
     { collection: 'codenavi.contest.clarifications', key: { domainId: 1, contestId: 1, createdAt: -1 }, owner: 'contest-repository.ts:38' },
-    // apps/api/src/contexts/game/repository/game-repository.ts:33-34
-    { collection: 'codenavi.game.runs', key: { domainId: 1, uid: 1, dayKey: 1 }, owner: 'game-repository.ts:33' },
-    { collection: 'codenavi.game.hintunlocks', key: { domainId: 1, uid: 1, levelId: 1, tier: 1 }, unique: true, owner: 'game-repository.ts:34' },
+    // apps/api/src/contexts/game/repository/game-repository.ts:47-52
+    { collection: 'codenavi.game.runs', key: { domainId: 1, uid: 1, dayKey: 1 }, owner: 'game-repository.ts:49' },
+    { collection: 'codenavi.game.hintunlocks', key: { domainId: 1, uid: 1, levelId: 1, tier: 1 }, unique: true, owner: 'game-repository.ts:50' },
     // apps/api/src/contexts/identity: AuthService.initialize() at auth-service.ts:105-112
     { collection: 'codenavi.auth.users', key: { domainId: 1, username: 1 }, unique: true, owner: 'user-repository.ts:22 (auth-service.ts:107)' },
     { collection: 'codenavi.auth.users', key: { domainId: 1, uid: 1 }, unique: true, owner: 'user-repository.ts:23 (auth-service.ts:107)' },
@@ -96,12 +96,14 @@ const DECLARED_INDEXES: DeclaredIndex[] = [
     { collection: 'codenavi.auth.resets', key: { expiresAt: 1 }, ttl: true, owner: 'token-repository.ts:18 (auth-service.ts:109)' },
     { collection: 'codenavi.auth.resets', key: { domainId: 1, uid: 1, createdAt: -1 }, owner: 'token-repository.ts:19 (auth-service.ts:109)' },
     { collection: 'codenavi.auth.emailtokens', key: { expiresAt: 1 }, ttl: true, owner: 'token-repository.ts:68 (auth-service.ts:110)' },
-    // apps/api/src/app.ts:189-194 — HTTPS/mongo bootstrap, not part of service.initialize().
-    { collection: 'codenavi.ratelimits', key: { expiresAt: 1 }, ttl: true, owner: 'app.ts:189-194' },
+    // apps/api/src/contexts/identity/service/oidc-service.ts:62-64 (wired via app.ts:315 start())
+    { collection: 'codenavi.auth.oidcstates', key: { expiresAt: 1 }, ttl: true, owner: 'oidc-state-repository.ts:37 (app.ts:315)' },
+    // apps/api/src/app.ts:202-209 — HTTP composition-root rate limiter bootstrap, not part of service.initialize().
+    { collection: 'codenavi.ratelimits', key: { expiresAt: 1 }, ttl: true, owner: 'app.ts:202-209' },
 ];
 
 /** Collections that carry no declared index: only `_id_` may exist. */
-const DECLARED_EMPTY = ['record.histories', 'codenavi.auth.counters', 'codenavi.auth.externals'];
+const DECLARED_EMPTY = ['codenavi.auth.counters', 'codenavi.auth.externals'];
 
 /** Every collection the product is allowed to open in this database. */
 const DECLARED_COLLECTIONS = new Set([
@@ -209,8 +211,8 @@ async function existingIndexes(collectionName: string) {
 }
 
 /** Every collection in the test database must be declared; an undeclared one is
- * a blind spot the per-collection index equality could never see (e.g. a newly
- * wired OidcService.init() adding codenavi.auth.oidcstates). */
+ * a blind spot the per-collection index equality could never see (for example,
+ * a new collection introduced by a future feature or plugin). */
 async function assertDeclaredCollections() {
     const listed = (await db.listCollections({}, { nameOnly: true }).toArray())
         .map((entry: any) => String(entry.name))
@@ -417,12 +419,14 @@ describe('Mongo index usage at volume', { concurrency: false, timeout: 180000 },
         }
         client = await MongoClient.connect(uri);
         db = client.db(databaseName);
-        // Simulate an upgraded database: the superseded newest-first history index
-        // still exists before boot, so the drop-at-boot path is exercised by the real
-        // bootstrap and the exact-inventory assertion below covers it either way.
+        // Simulate an upgraded database: the superseded newest-first history index and
+        // the superseded authoring revision prefix index still exist before boot, so
+        // both drop-at-boot paths are exercised by the real bootstrap and the
+        // exact-inventory assertion below covers them either way.
         await db.collection('records').createIndex({ domainId: 1, uid: 1, 'codenavi.createdAt': -1 });
-        // The real product bootstrap: service.initialize() + auth.initialize() + the
-        // HTTP rate-limit TTL index. Port 0 keeps the listener ephemeral.
+        await db.collection('codenavi.revisions').createIndex({ domainId: 1, problemId: 1, createdAt: -1 });
+        // The real product bootstrap: service.initialize() + auth.initialize() + oidc.init()
+        // + the HTTP rate-limit TTL index. Port 0 keeps the listener ephemeral.
         app = createApp({
             store: new MongoStore(db, client),
             devLocal: false,
@@ -467,9 +471,22 @@ describe('Mongo index usage at volume', { concurrency: false, timeout: 180000 },
         assert.deepEqual(keys, { domainId: 1, uid: 1, 'codenavi.createdAt': -1, _id: -1 });
     });
 
+    it('drops the superseded revision prefix index at boot on an upgraded database', async () => {
+        const indexes = await db.collection('codenavi.revisions').listIndexes().toArray();
+        const names = indexes.map((index: any) => String(index.name));
+        assert.ok(names.includes('codenavi_revision_cursor_v1'), 'the current cursor index exists');
+        assert.equal(
+            names.includes('domainId_1_problemId_1_createdAt_-1'),
+            false,
+            'the seeded legacy prefix index was dropped by the bootstrap, not left beside the cursor index',
+        );
+        const cursor = indexes.find((index: any) => index.name === 'codenavi_revision_cursor_v1');
+        assert.deepEqual(cursor?.key, { domainId: 1, problemId: 1, createdAt: -1, _id: -1 });
+    });
+
     it('fails the inventory when an undeclared collection appears, and recovers when it is dropped', async () => {
-        // Negative control: a brand-new collection (e.g. wiring OidcService.init() would add
-        // codenavi.auth.oidcstates) must not slip past the collection-set equality.
+        // Negative control: a brand-new undeclared collection (e.g. one introduced by a
+        // future plugin) must not slip past the collection-set equality.
         const probe = db.collection('codenavi.probe_undeclared');
         await probe.insertOne({ domainId: 'school', marker: 'negative-control' });
         await assert.rejects(
@@ -534,7 +551,7 @@ describe('Mongo index usage at volume', { concurrency: false, timeout: 180000 },
             `queue claim must use the capability route index: ${claim.chosenIndexes.join('|')}`,
         );
 
-        // 3. Idempotency replay lookup: submission-repository.ts:173-174 on the unique key.
+        // 3. Idempotency replay lookup: submission-repository.ts:256-258 on the unique key.
         const operation = await seededOperation();
         const idempotency = await measure(
             'idempotency lookup',
@@ -548,7 +565,7 @@ describe('Mongo index usage at volume', { concurrency: false, timeout: 180000 },
         assert.equal(idempotency.returned, 1, 'the seeded operation resolves');
         assertIndexServed(idempotency);
 
-        // 4. Contest/campaign projection replay: submission-repository.ts:100-113, 123-129.
+        // 4. Contest/campaign projection replay: submission-repository.ts:107-118, 120-135.
         const projection = await measure(
             'finished projection',
             records,
@@ -567,7 +584,7 @@ describe('Mongo index usage at volume', { concurrency: false, timeout: 180000 },
         assert.ok(!projection.stages.includes('SORT'), `finished projection must be index-ordered: ${detail(projection)}`);
         assertIndexServed(projection);
 
-        // 5. Staff audit page: audit-repository.ts:20-25 sort {createdAt:-1,_id:-1} limit 50.
+        // 5. Staff audit page: audit-repository.ts:23-28 sort {createdAt:-1,_id:-1} limit 50.
         const audit = await measure(
             'audit page',
             db.collection('codenavi.audit'),
@@ -581,7 +598,7 @@ describe('Mongo index usage at volume', { concurrency: false, timeout: 180000 },
         assert.ok(!audit.stages.includes('SORT'), `audit page must be index-ordered: ${detail(audit)}`);
         assertIndexServed(audit);
 
-        // 6. Expired-lease scan: submission-record-store.ts:184-192.
+        // 6. Expired-lease scan: submission-record-store.ts:189-197.
         const leases = await measure(
             'expired leases',
             records,
@@ -596,6 +613,32 @@ describe('Mongo index usage at volume', { concurrency: false, timeout: 180000 },
         measurements.push(leases);
         assert.ok(leases.returned > 0, 'seeded expired leases are found');
         assertIndexServed(leases);
+
+        // 7. Authoring revision page: authoring-repository.ts findRevisionPage filters
+        // {domainId, problemId} and sorts {createdAt:-1,_id:-1} with simple collation.
+        await db.collection('codenavi.revisions').insertMany(
+            Array.from({ length: 40 }, (_, index) => ({
+                _id: `revision-page-${String(index).padStart(2, '0')}`,
+                domainId: 'school',
+                problemId: 7,
+                status: index === 0 ? 'published' : 'draft',
+                digest: `sha256:${'a'.repeat(64)}`,
+                createdAt: new Date(SEED_START + index * MINUTE),
+            })),
+            { ordered: false },
+        );
+        const revisionPage = await measure(
+            'authoring revision page (cursor index)',
+            db.collection('codenavi.revisions'),
+            { domainId: 'school', problemId: 7 },
+            { createdAt: -1, _id: -1 },
+            11,
+            ['codenavi_revision_cursor_v1'],
+        );
+        measurements.push(revisionPage);
+        assert.equal(revisionPage.returned, 11, 'a full revision page plus the continuation probe is returned');
+        assert.ok(!revisionPage.stages.includes('SORT'), `the revision order comes from the cursor index: ${detail(revisionPage)}`);
+        assertIndexServed(revisionPage);
 
         // The shipped history page is measured above with codenavi_history_cursor_v1;
         // a second candidate-sort probe would now just repeat the shipped query.

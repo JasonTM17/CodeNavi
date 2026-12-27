@@ -25,9 +25,9 @@ migrating exactly its rows into its own database.
 | `problems` | catalog | Problem documents visible through catalog and ownership rules | unique `{domainId:1, docId:1}` |
 | `bookmarks` | catalog | Per-user problem bookmarks | unique `{domainId:1, pid:1, uid:1}` |
 | `records` | submission | Submission/run records and public/private result projections | `{domainId:1, uid:1, codenavi.createdAt:-1, _id:-1}` (`codenavi_history_cursor_v1`, serves the newest-first history page without a blocking sort; the superseded `domainId_1_uid_1_codenavi.createdAt_-1` is dropped at boot on an upgraded database); `{codenavi.lifecycle:1, codenavi.leaseUntil:1}`; `{domainId:1, codenavi.purpose:1, pid:1, codenavi.createdAt:1}`; `{domainId:1, codenavi.purpose:1, codenavi.lifecycle:1, codenavi.createdAt:1, _id:1}` |
-| `record.histories` | submission | Record history/audit projection | none declared in `initialize()` |
+| `record.histories` | submission | Record history/audit projection | unique `{rid:1, codenavi.generation:1}` |
 | `tasks` | judging | Trusted judge queue tasks with exact capability routing fields (`capabilityKey`, `executorVersion`, `runtimeDigest`) | `{type:1, status:1, priority:1, createdAt:1}`; `{type:1, status:1, capabilityKey:1, priority:1, createdAt:1}` |
-| `codenavi.revisions` | authoring | Immutable problem revisions and validation state | `{domainId:1, problemId:1, createdAt:-1}` plus the revision cursor unique index declared in source |
+| `codenavi.revisions` | authoring | Immutable problem revisions and validation state | `codenavi_revision_cursor_v1` `{domainId:1, problemId:1, createdAt:-1, _id:-1}` (simple collation; superseded prefix `domainId_1_problemId_1_createdAt_-1` is dropped at boot) |
 | `codenavi.publications` | authoring | Current published revision pointer per problem | unique `{domainId:1, problemId:1}` |
 | `codenavi.operations` | submission | Idempotency/recovery operations | unique `{domainId:1, uid:1, purpose:1, keyHash:1}`; `{readyAt:1, createdAt:1}` |
 | `codenavi.admission.locks` | submission | Singleton distributed admission lease lock | TTL `{expiresAt:1}` with `expireAfterSeconds:0` |
@@ -44,7 +44,7 @@ migrating exactly its rows into its own database.
 | `codenavi.auth.emailtokens` | identity | Single-use email-verification tokens, HMAC-hashed | TTL `{expiresAt:1}` with `expireAfterSeconds:0` |
 | `codenavi.auth.externals` | identity | Links an external identity (OIDC provider + subject) to a local account | `_id` is the deterministic provider/subject link key, so a link cannot be created twice |
 | `codenavi.auth.oidcstates` | identity | Authorization-code `state`/nonce records, bound to the initiating session | TTL `{expiresAt:1}` with `expireAfterSeconds:0` |
-| `codenavi.game.runs` | game | One row per distinct `(levelId, canonical topology digest)` reservation per Vietnam day while held or once settled; the daily budget and the free re-run both count surviving rows | `_id` is `domain:uid:dayKey:levelId:designDigest`, so a same-level replay collides instead of consuming budget while the same design on another level is distinct; in-flight rows carry `refs` (holder refcount via atomic `$inc`) and `settled` (`commitRunHold` sets `settled: true` once admission succeeds; `releaseRunHold` only removes unsettled rows with `refs <= 0`); abandoned holds older than 15 minutes are swept by logical clock and never touch legacy rows; `{domainId:1, uid:1, dayKey:1}` |
+| `codenavi.game.runs` | game | One row per distinct `(levelId, canonical topology digest)` reservation per Vietnam day while held or once settled; the daily budget and the free re-run both count surviving rows | `_id` is `domain:uid:dayKey:levelId:designDigest`, so a same-level replay collides instead of consuming budget while the same design on another level is distinct; in-flight rows carry `refs` (holder refcount via atomic `$inc`), `settled` (`commitRunHold` sets `settled: true` once admission succeeds; `releaseRunHold` only removes unsettled rows with `refs <= 0`), and per-holder `holdKeys.<token>` = submit key hash; stale reconciliation before sweep (day-scoped to the current VN day, unsettled rows with `refs <= 0` or `refs >= 1` older than 15 minutes by logical clock) reads admission evidence via `SubmissionAdmissionReadPort` and settles an admitted unit with its `recordId` only when `quotaUnitRef === row._id`, while unadmitted or different-unit stale holds and legacy keyless holds are swept; a delayed commit whose hold was already swept restores the row settled with `refs: 0`; legacy rows without `refs` never match; `{domainId:1, uid:1, dayKey:1}` |
 | `codenavi.game.hintunlocks` | game | Which hint tiers a player opened per level - the one progression fact no record replay can reconstruct | unique `{domainId:1, uid:1, levelId:1, tier:1}` |
 
 `codenavi.contest_registrations` (underscore) appears in no row above and has no writer left anywhere in
@@ -65,6 +65,8 @@ way for a future extraction to grow a phantom table.
    every new read path must reuse the projection/sanitization layer rather than querying raw records directly.
    Cross-context replay reads go through purpose-specific ports (`SubmissionRecordReadPort`,
    `ProblemReadPort`) whose schema filters live in the owning submission/catalog repositories, not through raw
-   collections passed to contest/game/leaderboard.
+   collections passed to contest/game/leaderboard. Game uses `SubmissionAdmissionReadPort` as a narrow
+   admission-evidence port (record id and quota unit ref) and never receives the raw `codenavi.operations`
+   collection.
 5. The replay-safe contest/leaderboard design derives standings from finished submit records; there are no
    authoritative score counters to reconcile.

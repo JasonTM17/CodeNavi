@@ -75,8 +75,8 @@
  */
 
 import { createHash } from 'node:crypto';
-import { existsSync, lstatSync, readFileSync } from 'node:fs';
-import { basename, isAbsolute, resolve, sep } from 'node:path';
+import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
+import { basename, dirname, isAbsolute, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
@@ -94,14 +94,35 @@ export const NOT_RUN = 'NOT_RUN';
 
 /**
  * Pillars are fixed here, not discovered from disk, so a missing or renamed
- * catalog is an input error instead of a silent zero.
- * `pairMode` names the contract entry whose runtime list multiplies the count.
+ * catalog is an input error instead of a silent zero. Each catalog entry points
+ * at its problem manifest; the manifest's mode and runtimes are checked against
+ * the contracts table and every unique problem/runtime pair is counted once.
  */
 export const PILLARS = [
-    { key: 'algorithms', catalog: 'content/problems/algorithms/catalog.json', pairMode: 'function' },
-    { key: 'sql', catalog: 'content/problems/sql/catalog.json', pairMode: 'sql_query' },
-    { key: 'systemDesign', catalog: 'content/problems/system-design/catalog.json', pairMode: 'system_design' },
-    { key: 'designPatterns', catalog: 'content/problems/design-patterns/catalog.json', pairMode: 'design_pattern' },
+    {
+        key: 'algorithms',
+        catalog: 'content/problems/algorithms/catalog.json',
+        allowedModes: contracts.ALGORITHM_MODES,
+        manifestPath: (entry) => (typeof entry.slug === 'string' && entry.slug.trim() !== '' ? `${entry.slug}/problem.json` : null),
+    },
+    {
+        key: 'sql',
+        catalog: 'content/problems/sql/catalog.json',
+        allowedModes: ['sql_query'],
+        manifestPath: (entry) => (typeof entry.manifest === 'string' && entry.manifest.trim() !== '' ? entry.manifest : null),
+    },
+    {
+        key: 'systemDesign',
+        catalog: 'content/problems/system-design/catalog.json',
+        allowedModes: ['system_design'],
+        manifestPath: (entry) => (typeof entry.slug === 'string' && entry.slug.trim() !== '' ? `${entry.slug}/problem.json` : null),
+    },
+    {
+        key: 'designPatterns',
+        catalog: 'content/problems/design-patterns/catalog.json',
+        allowedModes: ['design_pattern'],
+        manifestPath: (entry) => (typeof entry.slug === 'string' && entry.slug.trim() !== '' ? `${entry.slug}/problem.json` : null),
+    },
 ];
 
 const DIGEST_PATTERN = /^sha256:[0-9a-f]{64}$/;
@@ -280,7 +301,28 @@ function readLockfile(repo) {
     return { path: relative, status: 'PRESENT', sha256: sha256Hex(bytes) };
 }
 
-function readContent(repo) {
+function readManifest(path, pillarKey, problemId) {
+    let raw;
+    try {
+        raw = readFileSync(path, 'utf8');
+    } catch {
+        fail('manifest-unreadable', `${pillarKey}:${problemId}`);
+    }
+    try {
+        return JSON.parse(raw);
+    } catch {
+        fail('manifest-invalid-json', `${pillarKey}:${problemId}`);
+    }
+}
+
+/**
+ * Count unique problem/runtime pairs from manifests referenced by each catalog.
+ * A runtime is accepted only when the contracts table approves it for that
+ * manifest's mode; unknown modes, duplicate IDs/runtimes, missing manifests and
+ * numbered problem folders absent from the catalog are input errors, never a
+ * silent zero or a uniform multiplication by one mode's runtime list.
+ */
+export function readContent(repo, modeRuntimes = contracts.MODE_RUNTIMES) {
     const pillars = {};
     let problems = 0;
     let algorithmPairs = 0;
@@ -291,12 +333,82 @@ function readContent(repo) {
         if (!Array.isArray(catalog?.problems)) fail('catalog-problems-not-a-list', pillar.key);
         const listed = catalog.problems.length;
         if (catalog.count !== listed) fail('catalog-count-mismatch', pillar.key);
-        const runtimes = contracts.MODE_RUNTIMES?.[pillar.pairMode];
-        if (!Array.isArray(runtimes) || runtimes.length === 0) fail('unknown-pair-mode', pillar.key);
-        const declared = runtimes.length;
-        pillars[pillar.key] = { problems: listed, runtimes: declared, pairs: listed * declared };
+        if (!modeRuntimes || typeof modeRuntimes !== 'object' || Array.isArray(modeRuntimes)) {
+            fail('mode-runtimes-invalid');
+        }
+        const pillarRoot = resolve(repo, dirname(pillar.catalog));
+        const seenProblemIds = new Set();
+        const seenManifests = new Set();
+        const distinctRuntimes = new Set();
+        let pairCount = 0;
+        for (const entry of catalog.problems) {
+            const problemId = entry?.problemId;
+            if (!Number.isSafeInteger(problemId) || problemId < 1) {
+                fail('catalog-problem-id-invalid', pillar.key);
+            }
+            if (seenProblemIds.has(problemId)) {
+                fail('catalog-duplicate-problem-id', `${pillar.key}:${problemId}`);
+            }
+            seenProblemIds.add(problemId);
+
+            const relative = pillar.manifestPath(entry);
+            if (relative === null) fail('catalog-manifest-missing', `${pillar.key}:${problemId}`);
+            const resolved = resolveEvidenceTarget(pillarRoot, relative);
+            if (resolved.error) fail('manifest-path-rejected', `${pillar.key}:${problemId}`);
+            if (seenManifests.has(resolved.relative)) {
+                fail('catalog-duplicate-problem', `${pillar.key}:${problemId}`);
+            }
+            seenManifests.add(resolved.relative);
+            if (!existsSync(resolved.path)) fail('missing-manifest', `${pillar.key}:${problemId}`);
+
+            const manifest = readManifest(resolved.path, pillar.key, problemId);
+            if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
+                fail('manifest-shape-invalid', `${pillar.key}:${problemId}`);
+            }
+            const mode = manifest.mode;
+            if (typeof mode !== 'string' || !contracts.EXECUTION_MODES.includes(mode)
+                || !Object.hasOwn(modeRuntimes, mode)) {
+                fail('manifest-mode-invalid', `${pillar.key}:${problemId}`);
+            }
+            if (!pillar.allowedModes.includes(mode)) {
+                fail('manifest-mode-pillar-mismatch', `${pillar.key}:${problemId}`);
+            }
+            if (entry.mode !== undefined && entry.mode !== mode) {
+                fail('manifest-mode-mismatch', `${pillar.key}:${problemId}`);
+            }
+            const allowed = contracts.runtimesForMode(mode, modeRuntimes);
+            if (!Array.isArray(manifest.runtimes) || manifest.runtimes.length === 0) {
+                fail('manifest-runtimes-invalid', `${pillar.key}:${problemId}`);
+            }
+            const seenRuntimes = new Set();
+            for (const runtime of manifest.runtimes) {
+                if (typeof runtime !== 'string' || runtime === '') {
+                    fail('manifest-runtimes-invalid', `${pillar.key}:${problemId}`);
+                }
+                if (seenRuntimes.has(runtime)) {
+                    fail('manifest-runtime-duplicate', `${pillar.key}:${problemId}`);
+                }
+                seenRuntimes.add(runtime);
+                if (!allowed.includes(runtime)) {
+                    fail('manifest-runtime-not-approved', `${pillar.key}:${problemId}`);
+                }
+            }
+            for (const runtime of seenRuntimes) distinctRuntimes.add(runtime);
+            pairCount += seenRuntimes.size;
+        }
+
+        const listedFolders = new Set([...seenManifests].map((relative) => relative.split('/')[0]));
+        const numberedFolders = readdirSync(pillarRoot, { withFileTypes: true })
+            .filter((entry) => entry.isDirectory() && /^\d\d-/.test(entry.name))
+            .map((entry) => entry.name)
+            .sort();
+        for (const folder of numberedFolders) {
+            if (!listedFolders.has(folder)) fail('catalog-missing-problem', `${pillar.key}:${folder}`);
+        }
+
+        pillars[pillar.key] = { problems: listed, runtimes: distinctRuntimes.size, pairs: pairCount };
         problems += listed;
-        if (pillar.key === 'algorithms') algorithmPairs = listed * declared;
+        if (pillar.key === 'algorithms') algorithmPairs = pairCount;
     }
     return { version: `${problems}/${algorithmPairs}`, problems, algorithmPairs, pillars };
 }
@@ -549,7 +661,7 @@ function readFeatureFlags(path) {
 export function buildDossier(options) {
     const candidate = readCandidate(options.repo);
     const lockfile = readLockfile(options.repo);
-    const content = readContent(options.repo);
+    const content = readContent(options.repo, options.modeRuntimes);
     const gateSource = readGates(options.gates);
     const gateResult = normaliseGates(gateSource, options.evidenceRoot);
     const imageResult = readDigests(options.digests);

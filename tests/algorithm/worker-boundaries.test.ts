@@ -9,7 +9,17 @@ import {
     validateRuntimeAttestation,
 } from '../../apps/api/src/executors/algorithm-executor.ts';
 import { createDevLocalAlgorithmPort, DEV_ALGORITHM_DIGEST } from '../../apps/api/src/executors/algorithm/dev-local-sandbox.ts';
-import { validateRuntimeAttestation as validateAttestationModule } from '../../apps/api/src/executors/algorithm/executor-attestation.ts';
+import {
+    isReleaseCommit as attestationIsReleaseCommit,
+    isSha256Identity as attestationIsSha256Identity,
+    sha256EvidenceDigest as attestationSha256EvidenceDigest,
+    validateRuntimeAttestation as validateAttestationModule,
+} from '../../apps/api/src/executors/algorithm/executor-attestation.ts';
+import {
+    isReleaseCommit,
+    isSha256Identity,
+    sha256EvidenceDigest,
+} from '../../apps/api/src/platform/execution/evidence-identity.ts';
 import { GoJudgeClient as GoJudgeClientModule } from '../../apps/api/src/executors/algorithm/gojudge-client.ts';
 import {
     SandboxCleanupUnconfirmedError,
@@ -45,6 +55,20 @@ test('executor orchestration delegates to bounded transport, sandbox and attesta
         'attestation validation must live in the shared attestation module',
     );
     assert.ok(source.split('\n').length < 450, 'algorithm-executor.ts must remain a bounded orchestrator');
+});
+
+test('shared evidence identity lives in platform and stays re-exported by algorithm attestation', () => {
+    assert.equal(attestationIsReleaseCommit, isReleaseCommit);
+    assert.equal(attestationIsSha256Identity, isSha256Identity);
+    assert.equal(attestationSha256EvidenceDigest, sha256EvidenceDigest);
+    const commit = 'a'.repeat(40);
+    const digest = `sha256:${'b'.repeat(64)}`;
+    assert.equal(isReleaseCommit(commit), true);
+    assert.equal(isReleaseCommit('A'.repeat(40)), false);
+    assert.equal(isSha256Identity(digest), true);
+    assert.equal(isSha256Identity('sha256:short'), false);
+    const bytes = new Uint8Array([1, 2, 3]);
+    assert.equal(sha256EvidenceDigest(bytes), `sha256:${createHash('sha256').update(bytes).digest('hex')}`);
 });
 
 const limits = { cpuMs: 1000, wallMs: 3000, memoryMb: 256, pids: 32, outputBytes: 1024, compileMs: 5000, maxSourceBytes: 262144 };

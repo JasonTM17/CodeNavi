@@ -312,7 +312,7 @@ export function createApp(options: AppOptions = {}) {
     server = createServer(handleHttpRequest);
 
     async function start(): Promise<{ port: number; origin: string; seeded?: any }> {
-        await Promise.all([service.initialize(), auth.initialize()]);
+        await Promise.all([service.initialize(), auth.initialize(), oidc.init()]);
         if (options.bootstrapAdminPassword) {
             await auth.ensureBootstrapAdmin(domainId, options.bootstrapAdminPassword);
         }

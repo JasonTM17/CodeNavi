@@ -87,6 +87,11 @@ const CASES = [
         legal: ['apps/api/src/executors/sql-executor.ts', 'apps/api/src/platform/contracts/ports'],
     },
     {
+        rule: 'executor-track-isolated',
+        illegal: ['apps/api/src/executors/sql/executor.ts', 'apps/api/src/executors/algorithm/executor-attestation'],
+        legal: ['apps/api/src/executors/sql/executor.ts', 'apps/api/src/platform/execution/evidence-identity'],
+    },
+    {
         rule: 'transport-no-context',
         illegal: ['apps/api/src/transport/api-context.ts', 'apps/api/src/contexts/judging/judging-context'],
         legal: ['apps/api/src/transport/api-context.ts', 'apps/api/src/application/codenavi-service'],
@@ -167,6 +172,37 @@ test('transport-via-http fires on synthetic non-http paths and allows only http.
     for (const [from, illegal] of TRANSPORT_EDGE_CASES) {
         const fired = violationsFor(from, 'apps/api/src/transport/api-context').includes('transport-via-http');
         assert.equal(fired, illegal, `${from} produced the wrong transport-via-http verdict`);
+    }
+});
+
+const EXECUTOR_TRACK_EDGE_CASES = [
+    // The original cross-track edge: SQL and Pattern imported algorithm's attestation module, which only
+    // re-exported the shared identity helpers. The edge is still cross-track and must stay forbidden.
+    ['apps/api/src/executors/sql/executor.ts', 'apps/api/src/executors/algorithm/executor-attestation', true],
+    ['apps/api/src/executors/pattern/executor.ts', 'apps/api/src/executors/algorithm/executor-attestation', true],
+    ['apps/api/src/executors/algorithm/executor.ts', 'apps/api/src/executors/pattern/executor', true],
+    // The root compatibility facades are re-exports too, so reaching another track through one is forbidden.
+    ['apps/api/src/executors/sysdesign/executor.ts', 'apps/api/src/executors/algorithm-executor', true],
+    ['apps/api/src/executors/sql-executor.ts', 'apps/api/src/executors/algorithm/executor', true],
+    // Root files under executors/ that are not this track's facade are shared helpers
+    // trying to escape platform/: reaching one is still cross-boundary.
+    ['apps/api/src/executors/sql/executor.ts', 'apps/api/src/executors/shared-helper', true],
+    ['apps/api/src/executors/pattern/executor.ts', 'apps/api/src/executors/shared-helper', true],
+    // Shared dependencies have an explicit home in platform/ and are legal for every track.
+    ['apps/api/src/executors/sql/executor.ts', 'apps/api/src/platform/execution/evidence-identity', false],
+    ['apps/api/src/executors/pattern/executor.ts', 'apps/api/src/platform/execution/evidence-identity', false],
+    ['apps/api/src/executors/algorithm/executor-attestation.ts', 'apps/api/src/platform/execution/evidence-identity', false],
+    // A track still uses its own internal modules and its own compatibility facade.
+    ['apps/api/src/executors/algorithm/executor.ts', 'apps/api/src/executors/algorithm/executor-attestation', false],
+    ['apps/api/src/executors/algorithm-executor.ts', 'apps/api/src/executors/algorithm/executor', false],
+    // Non-executor callers may keep consuming the root facades.
+    ['apps/api/src/bootstrap/judge/judge-runtime.ts', 'apps/api/src/executors/algorithm-executor', false],
+];
+
+test('executor-track-isolated forbids cross-track imports, including via re-export, and allows platform shared code', () => {
+    for (const [from, to, illegal] of EXECUTOR_TRACK_EDGE_CASES) {
+        const fired = violationsFor(from, to).includes('executor-track-isolated');
+        assert.equal(fired, illegal, `${from} -> ${to} produced the wrong executor-track-isolated verdict`);
     }
 });
 

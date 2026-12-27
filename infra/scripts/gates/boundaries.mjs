@@ -94,6 +94,15 @@ function webFeatureOf(p) {
     return match ? match[1] : null;
 }
 
+const EXECUTOR_ROOT = 'apps/api/src/executors/';
+
+function executorTrackOf(p) {
+    const facade = /^apps\/api\/src\/executors\/([^/]+)-executor(?:\.[a-z]+)?$/.exec(p);
+    if (facade) return facade[1];
+    const track = /^apps\/api\/src\/executors\/([^/]+)\//.exec(p);
+    return track ? track[1] : null;
+}
+
 // Each rule names the extraction it protects, so a failure explains itself.
 // Deliberately absent: transport/ may type the composition root. It is the HTTP
 // edge of this one deployable process, same tier as app.ts, and the facade is the
@@ -171,6 +180,20 @@ const RULES = [
         id: 'executor-no-facade',
         describe: 'executors register through a port: no import of application/, contexts/ or bootstrap/',
         check: (from, to) => layerOf(from) === 'executors' && ['application', 'contexts', 'bootstrap'].includes(layerOf(to)),
+    },
+    {
+        id: 'executor-track-isolated',
+        describe:
+            'executor tracks are isolated adapters: a track imports no other track\'s files or compatibility facade, only platform/ shared code',
+        check: (from, to) => {
+            const fromTrack = executorTrackOf(from);
+            if (!fromTrack) return false;
+            // Anything else under executors/ must resolve to the same track or facade;
+            // root files without a track (including shared helpers) are off-limits too.
+            if (!to.startsWith(EXECUTOR_ROOT)) return false;
+            const toTrack = executorTrackOf(to);
+            return toTrack !== fromTrack;
+        },
     },
     {
         id: 'transport-no-context',

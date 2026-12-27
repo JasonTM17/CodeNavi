@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { STATUS } from '../../../domain/constants.ts';
-import type { SubmissionRecordReadPort } from '../../../platform/contracts/ports.ts';
+import type { SubmissionAdmissionReadPort, SubmissionRecordReadPort } from '../../../platform/contracts/ports.ts';
 import type { CollectionLike, Store } from '../../../platform/store.ts';
 import { ignoringDuplicateKey, queueId } from '../../../platform/execution/grading-ids.ts';
 
@@ -23,7 +23,7 @@ const SUPERSEDED_RECORD_INDEXES: readonly string[] = Object.freeze(['domainId_1_
  * own. All fence predicates and update operators are kept byte-equivalent to
  * the pre-layered context.
  */
-export class SubmissionRepository implements SubmissionRecordReadPort {
+export class SubmissionRepository implements SubmissionRecordReadPort, SubmissionAdmissionReadPort {
     public readonly records: CollectionLike<any>;
     public readonly histories: CollectionLike<any>;
     public readonly operations: CollectionLike<any>;
@@ -176,6 +176,7 @@ export class SubmissionRepository implements SubmissionRecordReadPort {
     async createIndexes() {
         await this.dropSupersededIndexes();
         await Promise.all([
+            this.histories.createIndex({ rid: 1, 'codenavi.generation': 1 }, { unique: true }),
             this.operations.createIndex({ domainId: 1, uid: 1, purpose: 1, keyHash: 1 }, { unique: true }),
             this.operations.createIndex({ readyAt: 1, createdAt: 1 }),
             this.admissionLocks.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
@@ -206,8 +207,14 @@ export class SubmissionRepository implements SubmissionRecordReadPort {
         for (const name of SUPERSEDED_RECORD_INDEXES) {
             try {
                 await records.dropIndex(name);
-            } catch {
-                /* absent on a fresh database, which is the normal case */
+            } catch (error: any) {
+                // Only absence is benign: a fresh database has no namespace (26),
+                // an upgraded one may already lack the superseded index (27).
+                const absent = error?.code === 26
+                    || error?.codeName === 'NamespaceNotFound'
+                    || error?.code === 27
+                    || error?.codeName === 'IndexNotFound';
+                if (!absent) throw error;
             }
         }
     }
@@ -254,6 +261,29 @@ export class SubmissionRepository implements SubmissionRecordReadPort {
 
     async findOperationByKey(domainId: string, uid: number, purpose: string, keyHash: string) {
         return this.operations.findOne({ domainId, uid, purpose, keyHash });
+    }
+
+    /**
+     * Admission evidence for a game budget hold: the submit operation admitted
+     * under this key hash, projected to the receipt and its charged budget unit.
+     * Uses the existing unique { domainId, uid, purpose, keyHash } index.
+     */
+    async submitAdmissionByKeyHash(
+        domainId: string,
+        uid: number,
+        keyHash: string,
+    ): Promise<{ recordId: string; quotaUnitRef?: string } | null> {
+        const operation = await this.operations.findOne(
+            { domainId, uid, purpose: 'submit', keyHash },
+            { projection: { recordId: 1, quotaUnitRef: 1 } },
+        );
+        if (operation?.recordId === undefined || operation?.recordId === null) return null;
+        return {
+            recordId: String(operation.recordId),
+            ...(typeof operation.quotaUnitRef === 'string' && operation.quotaUnitRef
+                ? { quotaUnitRef: operation.quotaUnitRef }
+                : {}),
+        };
     }
 
     /** Durable reservation insert; resolves false when a racer won the same key (duplicate key). */

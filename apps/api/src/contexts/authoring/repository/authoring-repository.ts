@@ -1,5 +1,7 @@
 import type { CollectionLike, Store } from '../../../platform/store.ts';
 
+const SUPERSEDED_REVISION_INDEXES: readonly string[] = Object.freeze(['domainId_1_problemId_1_createdAt_-1']);
+
 /**
  * Persistence gateway for the collections owned by the authoring context
  * (`codenavi.revisions` / `codenavi.publications`). Every collection
@@ -19,14 +21,33 @@ export class AuthoringRepository {
     }
 
     async createIndexes() {
+        await this.dropSupersededIndexes();
         await Promise.all([
-            this.revisions.createIndex({ domainId: 1, problemId: 1, createdAt: -1 }),
             this.revisions.createIndex(
                 { domainId: 1, problemId: 1, createdAt: -1, _id: -1 },
                 { name: 'codenavi_revision_cursor_v1', collation: { locale: 'simple' } },
             ),
             this.publications.createIndex({ domainId: 1, problemId: 1 }, { unique: true }),
         ]);
+    }
+
+    /** Drops the superseded prefix index replaced by `codenavi_revision_cursor_v1`. */
+    private async dropSupersededIndexes() {
+        const revisions: any = this.revisions;
+        if (typeof revisions.dropIndex !== 'function') return;
+        for (const name of SUPERSEDED_REVISION_INDEXES) {
+            try {
+                await revisions.dropIndex(name);
+            } catch (error: any) {
+                // Only absence is benign: a fresh database has no namespace (26),
+                // an upgraded one may already lack the superseded index (27).
+                const absent = error?.code === 26
+                    || error?.codeName === 'NamespaceNotFound'
+                    || error?.code === 27
+                    || error?.codeName === 'IndexNotFound';
+                if (!absent) throw error;
+            }
+        }
     }
 
     /** Publication lease row for a problem, whatever revision it names. */

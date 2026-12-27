@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { isReleaseCommit, isSha256Identity, sha256EvidenceDigest } from '../algorithm/executor-attestation.ts';
+import { isReleaseCommit, isSha256Identity, sha256EvidenceDigest } from '../../platform/execution/evidence-identity.ts';
 import {
     createLocalPatternPort,
     createPatternExecutor,

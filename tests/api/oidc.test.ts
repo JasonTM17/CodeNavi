@@ -402,3 +402,22 @@ test('oidc jwks unknown kid triggers one bounded forced refetch, enabling key ro
         await provider.close();
     }
 });
+
+test('app.start initializes codenavi.auth.oidcstates TTL index at boot', async () => {
+    const { MemoryStore } = await import('../../apps/api/src/platform/store.ts');
+    const store = new MemoryStore();
+    const app = createApp({ store, devLocal: false, port: 0, worker: false, seedProblems: false });
+    await app.start();
+    try {
+        // Insert an already-expired OIDC state; TTL index created at boot must purge it on next read.
+        const states = store.collection('codenavi.auth.oidcstates');
+        await states.insertOne({
+            _id: 'expired-state-id',
+            domainId: 'default',
+            expiresAt: new Date(Date.now() - 60_000),
+        });
+        assert.equal(await states.findOne({ _id: 'expired-state-id' }), null, 'expired oidc state purged by TTL index');
+    } finally {
+        await app.close();
+    }
+});

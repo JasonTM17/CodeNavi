@@ -15,6 +15,7 @@ import { createApp } from '../../apps/api/src/app.ts';
 import { MemoryStore, ObjectId } from '../../apps/api/src/platform/store.ts';
 import { buildUser, STATUS, type AuthUser } from '../../apps/api/src/domain/constants.ts';
 import { queueId } from '../../apps/api/src/platform/execution/grading-ids.ts';
+import { AuthoringRepository } from '../../apps/api/src/contexts/authoring/repository/authoring-repository.ts';
 
 const require = createRequire(import.meta.url);
 const domain = require('../../apps/api/src/domain/validation.cjs');
@@ -647,5 +648,43 @@ test('an archived problem keeps its revision for history and rejects new submiss
         assert.equal(audit.filter((row: any) => row.action === 'revision.publish').length, 1);
     } finally {
         await app.close();
+    }
+});
+
+test('authoring index maintenance ignores only absent-index errors and surfaces other drop failures', async () => {
+    const indexStore = (dropError: unknown) => {
+        const calls: string[] = [];
+        const collection = (name: string) => ({
+            collectionName: name,
+            dropIndex: async (indexName: string) => {
+                calls.push(`drop:${indexName}`);
+                throw dropError;
+            },
+            createIndex: async () => {
+                calls.push(`create:${name}`);
+                return name;
+            },
+        });
+        return { calls, store: { kind: 'memory', collection } as any };
+    };
+
+    const unauthorized = indexStore(Object.assign(new Error('not authorized'), { code: 13, codeName: 'Unauthorized' }));
+    await assert.rejects(
+        new AuthoringRepository(unauthorized.store).createIndexes(),
+        (error: any) => error?.code === 13 && error?.codeName === 'Unauthorized',
+        'a permission failure must not be mistaken for a missing index',
+    );
+    assert.equal(
+        unauthorized.calls.some((call) => call.startsWith('create:')),
+        false,
+        'index creation must not be reported as successful after a failed drop',
+    );
+
+    for (const [code, codeName] of [[26, 'NamespaceNotFound'], [27, 'IndexNotFound'], [26, 'IndexNotFound']]) {
+        const absent = indexStore(Object.assign(new Error('absent'), { code, codeName }));
+        await new AuthoringRepository(absent.store).createIndexes();
+        assert.ok(absent.calls.includes('drop:domainId_1_problemId_1_createdAt_-1'), `${codeName} must attempt the drop`);
+        assert.ok(absent.calls.includes('create:codenavi.revisions'), `${codeName} must still create the cursor index`);
+        assert.ok(absent.calls.includes('create:codenavi.publications'), `${codeName} must still create the publication index`);
     }
 });

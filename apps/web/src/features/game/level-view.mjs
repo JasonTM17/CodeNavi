@@ -15,6 +15,9 @@ import { validateLocalTopology } from '../../domain/sysdesign/topology.mjs';
 export { buildHintContent };
 
 const CODE_MODES = new Set(['stdin_stdout', 'function', 'class_sequence', 'sql_query']);
+const GAME_DRAFT_KEY_VERSION = 2;
+const GAME_DRAFT_PREFIX = 'codenavi:game:draft';
+const GAME_CODE_DRAFT_PREFIX = 'codenavi:game:code:draft';
 const CODE_REASON_KEYS = Object.freeze({
     WRONG_ANSWER: 'game.code.reason.wrongAnswer',
     COMPILE_ERROR: 'game.code.reason.compileError',
@@ -24,6 +27,98 @@ const CODE_REASON_KEYS = Object.freeze({
     OUTPUT_LIMIT_EXCEEDED: 'game.code.reason.outputLimit',
     SYSTEM_ERROR: 'game.code.reason.systemError',
 });
+
+function draftPart(value) {
+    if (value === null || value === undefined) return '';
+    return String(value).trim();
+}
+
+function encodedDraftPart(value, fallback) {
+    return encodeURIComponent(draftPart(value) || fallback);
+}
+
+function gameDraftOwnerSegment(session) {
+    const domainId = encodedDraftPart(session?.domainId, 'default');
+    const uid = draftPart(session?.user?.id ?? session?.userId);
+    return `domain:${domainId}:uid:${uid ? encodeURIComponent(uid) : 'guest'}`;
+}
+
+function buildGameDraftKey(prefix, { session, levelId, revisionId } = {}) {
+    const level = draftPart(levelId);
+    if (!level) return null;
+    const revision = encodedDraftPart(revisionId, 'unknown');
+    return `${prefix}:v${GAME_DRAFT_KEY_VERSION}:${gameDraftOwnerSegment(session)}:level:${encodeURIComponent(level)}:revision:${revision}`;
+}
+
+/**
+ * Scoped localStorage key for a generic (System Design) game draft.
+ * Legacy unscoped `codenavi:game:draft:<levelId>` keys have no known owner and
+ * are intentionally neither read nor migrated.
+ */
+export function gameDraftKey(scope = {}) {
+    if (!scope || typeof scope !== 'object') return null;
+    return buildGameDraftKey(GAME_DRAFT_PREFIX, scope);
+}
+
+/**
+ * Scoped localStorage key for an Algorithm/SQL code draft. Includes domain,
+ * account (or guest fallback), level, revision and runtime. Legacy unscoped
+ * keys are intentionally ignored so an unknown owner's draft never leaks.
+ */
+export function gameCodeDraftKey(scope = {}) {
+    if (!scope || typeof scope !== 'object') return null;
+    const runtime = draftPart(scope.runtimeId);
+    if (!runtime) return null;
+    const base = buildGameDraftKey(GAME_CODE_DRAFT_PREFIX, scope);
+    return base ? `${base}:runtime:${encodeURIComponent(runtime)}` : null;
+}
+
+function resolveDraftStorage(storage) {
+    if (storage !== undefined) return storage;
+    try {
+        return typeof localStorage !== 'undefined' ? localStorage : null;
+    } catch {
+        return null;
+    }
+}
+
+/** Read a scoped draft; missing storage/quota/security errors degrade to null. */
+export function readGameDraft(key, storage) {
+    const target = resolveDraftStorage(storage);
+    if (!key || !target) return null;
+    try {
+        const value = typeof target.getItem === 'function' ? target.getItem(key) : null;
+        return typeof value === 'string' ? value : null;
+    } catch {
+        return null;
+    }
+}
+
+/** Persist a scoped draft; storage failures never break editing. */
+export function writeGameDraft(key, value, storage) {
+    const target = resolveDraftStorage(storage);
+    if (!key || !target) return false;
+    try {
+        if (typeof target.setItem !== 'function') return false;
+        target.setItem(key, value);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+/** Remove a scoped draft; storage failures are reported via the boolean. */
+export function removeGameDraft(key, storage) {
+    const target = resolveDraftStorage(storage);
+    if (!key || !target) return false;
+    try {
+        if (typeof target.removeItem !== 'function') return false;
+        target.removeItem(key);
+        return true;
+    } catch {
+        return false;
+    }
+}
 
 function availableCodeRuntimes(problem, capabilities) {
     const runtimes = Array.isArray(problem?.runtimes) ? problem.runtimes : [];
@@ -76,10 +171,12 @@ function renderCodeResult(host, record, problem, nextLevelInfo) {
     }
     const samples = Array.isArray(problem?.samples) ? problem.samples : [];
     if (record.purpose === 'run' && record.lifecycle === 'finished' && record.verdict && samples.length) {
+        // Run DTOs carry one overall verdict, not per-sample results. Keep each
+        // sample neutral until the API returns per-sample status; the verdict
+        // badge above is the single general conclusion.
         children.push(sampleChips(samples.map((_, index) => ({
             label: `${tg('game.code.sample')} ${index + 1}`,
-            state: record.verdict === 'AC' ? 'pass' : 'fail',
-            title: String(record.verdict),
+            state: 'unknown',
         }))));
     }
     if (record.purpose === 'run' && record.preview?.columns) {
@@ -204,7 +301,11 @@ export async function renderGameLevelView(main, levelId, ctx) {
               href: `${base}/game/level/${encodeURIComponent(nextLevel.levelId)}`,
           }
         : null;
-    const draftStorageKey = `codenavi:game:draft:${levelId}`;
+    const draftStorageKey = () => gameDraftKey({
+        session: clientState.session,
+        levelId,
+        revisionId: problem.revisionId ?? level.revisionId,
+    });
     const patternRuntimes = isPattern ? availablePatternRuntimes(problem, clientState.capabilities) : [];
     const codeRuntimes = isCode ? availableCodeRuntimes(problem, clientState.capabilities) : [];
     let runtime = isPattern
@@ -842,21 +943,17 @@ export async function renderGameLevelView(main, levelId, ctx) {
         const statementHeading = el('h3', { class: 'cn-game-pattern-section-title' });
         const statementBody = el('div', { class: 'cn-game-pattern-statement cn-game-code-statement' });
         const runtimeLabelEl = el('span', { class: 'cn-game-pattern-runtime-label' });
-        const draftKeyFor = (runtimeId) => `codenavi:game:code:draft:${levelId}:${runtimeId}`;
-        const readCodeDraft = (runtimeId) => {
-            try {
-                return localStorage.getItem(draftKeyFor(runtimeId));
-            } catch {
-                return null;
-            }
-        };
+        const draftKeyFor = (runtimeId) => gameCodeDraftKey({
+            session: clientState.session,
+            levelId,
+            revisionId: problem.revisionId ?? level.revisionId,
+            runtimeId,
+        });
+        const readCodeDraft = (runtimeId) => readGameDraft(draftKeyFor(runtimeId));
         const persistCodeDraft = () => {
             if (!codeEditor || !codeRuntimes.includes(runtime)) return;
-            try {
-                localStorage.setItem(draftKeyFor(runtime), codeEditor.value);
-            } catch {
-                // Storage is a convenience only; editing never depends on it.
-            }
+            // Storage is a convenience only; editing never depends on it.
+            writeGameDraft(draftKeyFor(runtime), codeEditor.value);
         };
         const starterForRuntime = (runtimeId) => String(problem.starterCode?.[runtimeId] ?? '');
         const restoreCodeDraft = (runtimeId) => {
@@ -1082,7 +1179,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
 
         let initialTopology = null;
         try {
-            const savedDraft = localStorage.getItem(draftStorageKey);
+            const savedDraft = readGameDraft(draftStorageKey());
             if (savedDraft) {
                 const parsed = JSON.parse(savedDraft);
                 const check = validateLocalTopology(parsed, problem.systemDesign?.allowedComponents);
@@ -1124,14 +1221,10 @@ export async function renderGameLevelView(main, levelId, ctx) {
             resultSlot: resultDock,
             initialTopology,
             onChange: (json) => {
-                try {
-                    localStorage.setItem(draftStorageKey, json);
-                } catch {}
+                writeGameDraft(draftStorageKey(), json);
             },
             onResetStarter: () => {
-                try {
-                    localStorage.removeItem(draftStorageKey);
-                } catch {}
+                removeGameDraft(draftStorageKey());
             },
             onRun: () => submit('run'),
             onSubmit: () => submit('submit'),

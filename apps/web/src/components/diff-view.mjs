@@ -121,18 +121,53 @@ export function diffView(expectedText, actualText, { expectedLabel, actualLabel 
     return wrap;
 }
 
+export const SAMPLE_CHIP_STATES = Object.freeze(['pass', 'fail', 'unknown']);
+
 /**
- * Per-sample pass/fail chips. `checks`: [{ label, state: 'pass'|'fail', title? }].
+ * Normalize one sample chip entry to 'pass' | 'fail' | 'unknown'.
+ * Supports legacy booleans (`true` → pass, `false` → fail), state strings,
+ * legacy `{ state }` objects and `{ pass: boolean | null | undefined }`.
+ * Missing or null per-sample status is neutral/unknown, never a false fail.
+ */
+export function sampleChipState(check) {
+    if (typeof check === 'boolean') return check ? 'pass' : 'fail';
+    if (typeof check === 'string') return check === 'pass' || check === 'fail' ? check : 'unknown';
+    if (!check || typeof check !== 'object') return 'unknown';
+    if (check.state === 'pass' || check.state === 'fail' || check.state === 'unknown') return check.state;
+    if (check.pass === true) return 'pass';
+    if (check.pass === false) return 'fail';
+    return 'unknown';
+}
+
+/** Pure chip view-model shared by rendering and unit tests. */
+export function sampleChipSpec(check) {
+    const state = sampleChipState(check);
+    const object = check && typeof check === 'object' ? check : null;
+    const label = object?.label === undefined || object?.label === null ? '' : String(object.label);
+    const glyph = state === 'pass' ? '✓' : state === 'fail' ? '✗' : '?';
+    return {
+        state,
+        className: `cn-sample-chip is-${state}`,
+        text: label ? `${label} ${glyph}` : glyph,
+        title: object?.title ? String(object.title) : '',
+    };
+}
+
+/**
+ * Per-sample result chips. Accepts legacy `{ label, state: 'pass'|'fail'|'unknown', title? }`,
+ * `{ label, pass: boolean | null | undefined }`, state strings ('pass'|'fail'|'unknown')
+ * and booleans (true → pass, false → fail). Unknown renders the neutral `is-unknown` chip.
  */
 export function sampleChips(checks) {
     const wrap = el('div', { class: 'cn-sample-chips' });
     for (const check of checks || []) {
-        const pass = check.state === 'pass';
+        const spec = sampleChipSpec(check);
         const chip = el('span', {
-            class: `cn-sample-chip ${pass ? 'is-pass' : 'is-fail'}`,
-            text: `${check.label} ${pass ? '✓' : '✗'}`,
+            class: spec.className,
+            text: spec.text,
+            'data-state': spec.state,
         });
-        if (check.title) chip.title = String(check.title);
+        if (spec.title) chip.title = spec.title;
         wrap.append(chip);
     }
     return wrap;

@@ -17,7 +17,8 @@ const campaign = {
 };
 
 function contextFor(store: any, manifest: any = campaign) {
-    return new GameContext(store, { records: new SubmissionRepository(store), campaign: () => manifest });
+    const records = new SubmissionRepository(store);
+    return new GameContext(store, { records, admission: records, campaign: () => manifest });
 }
 
 async function twoClients() {
@@ -235,6 +236,148 @@ describe('Mongo shared game run budget', { concurrency: false, timeout: 90000 },
             const remaining = await gameA.runsToday('default', 4302, now);
             assert.ok(remaining <= 4, `daily budget 4 never overshoots under race, saw ${remaining}`);
             assert.equal(remaining, admitted, 'every admitted reservation accounts for exactly one surviving row');
+        } finally {
+            await Promise.all([clientA.close(), clientB.close()]);
+        }
+    });
+
+    it('stale admitted hold with operation evidence settles with recordId across processes instead of being deleted', async () => {
+        const { clientA, clientB, storeA, storeB } = await twoClients();
+        const limitedCampaign = { ...campaign, rules: { dailyRunQuota: 2, worldUnlockStarRatio: 0.7 } };
+        const gameA = contextFor(storeA, limitedCampaign);
+        const gameB = contextFor(storeB, limitedCampaign);
+        const repoA = new SubmissionRepository(storeA);
+        await gameA.createIndexes();
+        const uid = 4401;
+        const t0 = new Date('2026-04-08T05:00:00Z');
+        try {
+            const first = await gameA.reserveRun('default', uid, '41', 'mongo-design-A', t0, 'mongo-q4-key-A');
+            assert.equal(first.counted, true);
+            assert.ok(first.keyHash, 'keyed reservation carries the operation key hash');
+            await repoA.operations.insertOne({
+                _id: new ObjectId(),
+                domainId: 'default',
+                uid,
+                purpose: 'submit',
+                keyHash: first.keyHash,
+                fingerprint: 'mongo-fp-A',
+                recordId: 'mongo-rec-A',
+                quotaUnitRef: first.usageId,
+                createdAt: t0,
+            });
+
+            const later = new Date(t0.getTime() + 16 * 60000);
+            const second = await gameB.reserveRun('default', uid, '41', 'mongo-design-B', later, 'mongo-q4-key-B');
+            assert.equal(second.counted, true);
+            assert.equal(second.runsUsed, 2);
+            const rowA = await storeB.collection('codenavi.game.runs').findOne({ _id: first.usageId });
+            assert.ok(rowA, 'process B must not delete the admitted hold row');
+            assert.equal(rowA.settled, true);
+            assert.equal(rowA.recordId, 'mongo-rec-A');
+            assert.equal(rowA.refs, 1);
+            assert.equal(await gameA.runsToday('default', uid, later), 2);
+        } finally {
+            await Promise.all([clientA.close(), clientB.close()]);
+        }
+    });
+
+    it('same-key evidence replay after Vietnam midnight does not charge the new day across processes', async () => {
+        const { clientA, clientB, storeA, storeB } = await twoClients();
+        const gameA = contextFor(storeA);
+        const gameB = contextFor(storeB);
+        const repoA = new SubmissionRepository(storeA);
+        await gameA.createIndexes();
+        const uid = 4402;
+        const tBefore = new Date('2026-03-03T16:59:00Z');
+        const tAfter = new Date('2026-03-03T17:00:00Z');
+        try {
+            const before = await gameA.reserveRun('default', uid, '41', 'mongo-midnight-design', tBefore, 'mongo-q5-key');
+            assert.equal(before.counted, true);
+            assert.ok(before.keyHash, 'keyed reservation carries the operation key hash');
+            await repoA.operations.insertOne({
+                _id: new ObjectId(),
+                domainId: 'default',
+                uid,
+                purpose: 'submit',
+                keyHash: before.keyHash,
+                fingerprint: 'mongo-fp-midnight',
+                recordId: 'mongo-rec-midnight',
+                quotaUnitRef: before.usageId,
+                createdAt: tBefore,
+            });
+
+            const committed = await gameA.commitRun('default', uid, before, 'mongo-rec-midnight', tAfter);
+            assert.equal(committed.settled, true);
+            const replay = await gameB.reserveRun('default', uid, '41', 'mongo-midnight-design', tAfter, 'mongo-q5-key');
+            assert.equal(replay.counted, false);
+            assert.equal(replay.holdsRef, false);
+            assert.equal(replay.usageId, before.usageId);
+            assert.equal(replay.runsUsed, 0);
+            assert.equal(await gameB.runsToday('default', uid, tAfter), 0);
+            assert.equal(
+                await storeA.collection('codenavi.game.runs').countDocuments({
+                    domainId: 'default',
+                    uid,
+                    dayKey: '2026-03-04',
+                }),
+                0,
+                'no new-day hold row is created for the replay',
+            );
+            assert.equal(await gameA.runsToday('default', uid, tBefore), 1);
+
+            const next = await gameA.reserveRun('default', uid, '41', 'mongo-midnight-design', tAfter, 'mongo-q5-key-2');
+            assert.equal(next.counted, true);
+            assert.equal(next.runsUsed, 1);
+            assert.equal(await gameB.runsToday('default', uid, tBefore), 1, 'old-day unit stays counted');
+        } finally {
+            await Promise.all([clientA.close(), clientB.close()]);
+        }
+    });
+
+    it('delayed commit restores a swept settled row with its recordId on Mongo', async () => {
+        const { clientA, clientB, storeA, storeB } = await twoClients();
+        const limitedCampaign = { ...campaign, rules: { dailyRunQuota: 2, worldUnlockStarRatio: 0.7 } };
+        const gameA = contextFor(storeA, limitedCampaign);
+        const gameB = contextFor(storeB, limitedCampaign);
+        const repoA = new SubmissionRepository(storeA);
+        await gameA.createIndexes();
+        const uid = 4403;
+        const t0 = new Date('2026-04-08T06:00:00Z');
+        try {
+            const reservation = await gameA.reserveRun('default', uid, '41', 'mongo-delayed-design', t0, 'mongo-delayed-key');
+            assert.equal(reservation.counted, true);
+            assert.ok(reservation.keyHash, 'keyed reservation carries the operation key hash');
+            const later = new Date(t0.getTime() + 16 * 60000);
+            const fresh = await gameB.reserveRun('default', uid, '41', 'mongo-fresh-design', later);
+            assert.equal(fresh.counted, true);
+            assert.equal(
+                await storeB.collection('codenavi.game.runs').findOne({ _id: reservation.usageId }),
+                null,
+                'the stale hold is swept before admission evidence exists',
+            );
+
+            await repoA.operations.insertOne({
+                _id: new ObjectId(),
+                domainId: 'default',
+                uid,
+                purpose: 'submit',
+                keyHash: reservation.keyHash,
+                fingerprint: 'mongo-fp-delayed',
+                recordId: 'mongo-rec-delayed',
+                quotaUnitRef: reservation.usageId,
+                createdAt: t0,
+            });
+            const committed = await gameA.commitRun('default', uid, reservation, 'mongo-rec-delayed', later);
+            assert.equal(committed.settled, true);
+            assert.equal(committed.runsUsed, 2);
+            const restored = await storeB.collection('codenavi.game.runs').findOne({ _id: reservation.usageId });
+            assert.ok(restored, 'Mongo upsert recreates the swept settled row');
+            assert.equal(restored.settled, true);
+            assert.equal(restored.recordId, 'mongo-rec-delayed');
+            assert.equal(restored.refs, 0);
+            assert.equal(restored.levelId, '41');
+            assert.equal(restored.dayKey, reservation.dayKey);
+            assert.equal(await gameB.runsToday('default', uid, later), 2);
         } finally {
             await Promise.all([clientA.close(), clientB.close()]);
         }

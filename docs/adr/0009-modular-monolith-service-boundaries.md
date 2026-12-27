@@ -120,7 +120,6 @@ exactly what has to become a network call when a context is lifted out:
 | `JudgingSubmissionPort.materializeOperation` | the judging side of the same replay | a client implementing that port |
 | `IdentityPort` | transport's `ctx.auth` | an HTTP/gRPC auth client |
 | `ExecutorRegistryPort` | what an executor needs from its host (`registerExecutor`) | registration with a remote capability registry |
-| `ContestCorePort` | the facade shape the unmounted contest draft targets | a contest-local implementation |
 
 `materializeOperation` is held as an **instance property** on the composition root, not
 a prototype method, precisely so an operator hook (or a test) can replace the
@@ -173,6 +172,7 @@ enforcement cannot be quietly disabled.
 | `context-repository-no-use-case` | context `repository/` never imports `service/`, `controller/` or the HTTP facade | persistence stays below orchestration |
 | `transport-via-http` | only `contexts/*/http.ts` and `contexts/*/controller/` may import the transport contract | service logic stays transport-free |
 | `executor-no-facade` | executors depend on `ExecutorRegistryPort` only | an executor can run in another container |
+| `executor-track-isolated` | an executor track never imports another track's modules or root compatibility facade | judge tracks stay independent adapters; shared helpers move to `platform/` |
 | `transport-no-context` | `transport/` names no concrete context | the edge is reusable per service |
 | `bootstrap-no-transport` | `bootstrap/` wiring never imports `transport/` | the same wiring boots the headless judging tier |
 | `worker-headless` | `worker.ts` reaches no transport, no context, no other entrypoint | the dispatcher is composed, not coupled to HTTP |
@@ -383,8 +383,8 @@ database split.
   Pattern renderer is shared at `components/pattern-studio.mjs`, so workspace has no sibling-feature
   import. CSS lives under `styles/design-system/` behind four ordered import façades, with ownership
   documented in `docs/design-system.md`.
-- Current gate snapshot: 115 API modules with 0 tracked orphans, 24 collections matching 24 inventory
-  rows, 20 published rules, 0 import cycles and zero documented exemptions. Architecture tests cover real layers, thin
+- Current gate snapshot: 147 API modules with 0 tracked orphans, 24 collections matching 24 inventory
+  rows, 21 published rules, 0 import cycles and zero documented exemptions. Architecture tests cover real layers, thin
   façades, the narrow port and synthetic regex firing; boundary tests additionally cover synthetic
   non-http transport paths; `tests/e2e/design-system.test.mjs` pins stylesheet URL/import order.
 - Judge-plane folder partition (2026-12-25, ADR 0012): the four judge adapters live under
@@ -409,6 +409,13 @@ database split.
   nested relative import resolves. The engine capability extension and its deliberate golden-vector
   re-scoring note live in ADR 0011; this folder partition changes no boundary rule, ownership row or
   extraction order.
+- Judge-track shared identity (2026-12-27, J6.0): `apps/api/src/platform/execution/evidence-identity.ts`
+  now owns `isReleaseCommit`, `isSha256Identity` and `sha256EvidenceDigest`;
+  `apps/api/src/executors/algorithm/executor-attestation.ts` re-exports them for algorithm callers,
+  while SQL and Pattern import the platform module directly. The `executor-track-isolated` rule rejects
+  imports between tracks (including through a root compatibility facade or re-export) and allows shared
+  dependencies only from their explicit `platform/` home; `tests/infra/service-boundaries.test.mjs`
+  carries its illegal/legal controls and `tests/infra/folder-layout.test.mjs` pins the new file.
 
 See `docs/architecture-current.md` for the current runtime/module topology and
 `docs/api-contracts.md` for the unchanged HTTP contract plus the layered code map.

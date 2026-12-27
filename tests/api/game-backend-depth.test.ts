@@ -9,6 +9,7 @@ import { GameContext } from '../../apps/api/src/contexts/game/service/game-conte
 import { SubmissionRepository } from '../../apps/api/src/contexts/submission/repository/submission-repository.ts';
 import { campaignFromCatalogs } from '../../apps/api/src/bootstrap/content/campaign-catalog.ts';
 import { MemoryStore, ObjectId } from '../../apps/api/src/platform/store.ts';
+import domain from '../../apps/api/src/domain/bridge.ts';
 
 const require = createRequire(import.meta.url);
 const progression = require('../../apps/api/src/domain/progression.cjs') as any;
@@ -46,6 +47,34 @@ function makeRecord(uid: number, pid: number, stars: number, mode: string, creat
 
 function contextOn(store: MemoryStore, campaign: any, sources: Record<string, unknown> = {}) {
     return new GameContext(store, { records: new SubmissionRepository(store), campaign: () => campaign, ...sources } as any);
+}
+
+function submissionKeyHash(uid: number, idempotencyKey: string) {
+    return domain.digest(['default', uid, 'submit', idempotencyKey]);
+}
+
+async function seedAdmissionOperation(
+    store: MemoryStore,
+    operation: { uid: number; keyHash: string; recordId: string; quotaUnitRef?: string },
+) {
+    await store.collection('codenavi.operations').insertOne({
+        domainId: 'default',
+        uid: operation.uid,
+        purpose: 'submit',
+        keyHash: operation.keyHash,
+        fingerprint: 'test-fingerprint',
+        recordId: operation.recordId,
+        ...(operation.quotaUnitRef !== undefined ? { quotaUnitRef: operation.quotaUnitRef } : {}),
+        createdAt: new Date('2026-03-01T00:00:00Z'),
+    });
+}
+
+function campaignWithQuota(dailyRunQuota: number) {
+    return {
+        rules: { dailyRunQuota, worldUnlockStarRatio: 0.7 },
+        worlds: [{ id: 'w1', maxStars: 9 }],
+        levels: [{ levelId: '41', worldId: 'w1', chapterId: 'w1-c01', isBoss: false, pillar: 'system_design' }],
+    };
 }
 
 function gameSessionHeaders(origin: string, sessionRes: Response, csrf: string) {
@@ -122,6 +151,618 @@ test('unit: abandoned in-flight holds older than 15 minutes are swept on logical
     const next = await game.reserveRun('default', 22, '41', 'fresh-design-after-crash', later);
     assert.equal(next.counted, true);
     assert.equal(next.runsUsed, 1, 'abandoned hold from crashed process is reclaimed so budget is not leaked for a day');
+});
+
+test('unit: an admitted hold survives the stale sweep and settles with its record id (quota 2)', async () => {
+    const store = new MemoryStore();
+    const repo = new SubmissionRepository(store);
+    const game = contextOn(store, campaignWithQuota(2), { records: repo, admission: repo });
+    const uid = 701;
+    const t0 = new Date('2026-03-04T05:00:00Z');
+    const first = await game.reserveRun('default', uid, '41', 'design-A', t0, 'q4-key-A');
+    assert.equal(first.counted, true);
+    assert.equal(first.keyHash, submissionKeyHash(uid, 'q4-key-A'));
+    await seedAdmissionOperation(store, {
+        uid,
+        keyHash: submissionKeyHash(uid, 'q4-key-A'),
+        recordId: 'rec-A',
+        quotaUnitRef: first.usageId,
+    });
+
+    const later = new Date(t0.getTime() + 16 * 60000);
+    const second = await game.reserveRun('default', uid, '41', 'design-B', later, 'q4-key-B');
+    assert.equal(second.counted, true);
+    assert.equal(second.runsUsed, 2);
+
+    const rowA = await store.collection('codenavi.game.runs').findOne({ _id: first.usageId });
+    assert.ok(rowA, 'admitted hold row must not be deleted as an abandoned hold');
+    assert.equal(rowA.settled, true, 'stale admitted hold is settled from admission evidence');
+    assert.equal(rowA.recordId, 'rec-A');
+    assert.equal(rowA.refs, 1, 'reconciling settlement preserves the existing refs');
+    assert.equal(await game.runsToday('default', uid, later), 2);
+});
+
+test('unit: quota 1 refuses a new design after the admitted stale hold settles', async () => {
+    const store = new MemoryStore();
+    const repo = new SubmissionRepository(store);
+    const game = contextOn(store, campaignWithQuota(1), { records: repo, admission: repo });
+    const uid = 702;
+    const t0 = new Date('2026-03-04T05:10:00Z');
+    const first = await game.reserveRun('default', uid, '41', 'design-A', t0, 'q4-quota1-key-A');
+    assert.equal(first.counted, true);
+    await seedAdmissionOperation(store, {
+        uid,
+        keyHash: submissionKeyHash(uid, 'q4-quota1-key-A'),
+        recordId: 'rec-quota1-A',
+        quotaUnitRef: first.usageId,
+    });
+
+    const later = new Date(t0.getTime() + 16 * 60000);
+    await assert.rejects(
+        () => game.reserveRun('default', uid, '41', 'design-B', later, 'q4-quota1-key-B'),
+        { code: 'GAME_DAILY_RUN_QUOTA' },
+    );
+    const rowA = await store.collection('codenavi.game.runs').findOne({ _id: first.usageId });
+    assert.ok(rowA, 'admitted hold row stays after the refused follow-up');
+    assert.equal(rowA.settled, true);
+    assert.equal(rowA.recordId, 'rec-quota1-A');
+    assert.equal(await game.runsToday('default', uid, later), 1);
+});
+
+test('unit: same-key replay skips the hold and release settles matching admission evidence', async () => {
+    const store = new MemoryStore();
+    const repo = new SubmissionRepository(store);
+    const game = contextOn(store, REAL_CAMPAIGN, { records: repo, admission: repo });
+    const uid = 703;
+    const now = new Date('2026-03-04T06:00:00Z');
+    const key = 'q4-replay-key';
+    const first = await game.reserveRun('default', uid, '41', 'design-replay', now, key);
+    assert.equal(first.counted, true);
+    await seedAdmissionOperation(store, {
+        uid,
+        keyHash: submissionKeyHash(uid, key),
+        recordId: 'rec-replay',
+        quotaUnitRef: first.usageId,
+    });
+    const rowsBefore = await store.collection('codenavi.game.runs').countDocuments({ domainId: 'default', uid });
+
+    const replay = await game.reserveRun('default', uid, '41', 'design-replay', now, key);
+    assert.equal(replay.counted, false);
+    assert.equal(replay.holdsRef, false);
+    assert.equal(replay.usageId, first.usageId);
+    assert.equal(replay.runsUsed, 1);
+    assert.equal(
+        await store.collection('codenavi.game.runs').countDocuments({ domainId: 'default', uid }),
+        rowsBefore,
+        'same-key replay with admission evidence creates no new row',
+    );
+
+    const released = await game.releaseReservation('default', uid, first, now);
+    assert.equal(released.released, false);
+    assert.equal(released.settled, true);
+    const row = await store.collection('codenavi.game.runs').findOne({ _id: first.usageId });
+    assert.ok(row, 'release with matching evidence settles instead of deleting');
+    assert.equal(row.settled, true);
+    assert.equal(row.recordId, 'rec-replay');
+    assert.equal(await game.runsToday('default', uid, now), 1);
+
+    // Evidence pointing at a different budget unit releases this duplicate hold instead of settling it.
+    const duplicate = await game.reserveRun('default', uid, '41', 'design-duplicate', now, 'q4-dup-key');
+    assert.equal(duplicate.counted, true);
+    await seedAdmissionOperation(store, {
+        uid,
+        keyHash: submissionKeyHash(uid, 'q4-dup-key'),
+        recordId: 'rec-other-unit',
+        quotaUnitRef: 'another-day-unit',
+    });
+    const releasedDuplicate = await game.releaseReservation('default', uid, duplicate, now);
+    assert.equal(releasedDuplicate.released, true);
+    assert.equal(
+        await store.collection('codenavi.game.runs').findOne({ _id: duplicate.usageId }),
+        null,
+        'different-unit evidence releases the duplicate hold',
+    );
+});
+
+test('unit: admission read failures fail closed in pre-check, sweep and release', async () => {
+    const store = new MemoryStore();
+    const repo = new SubmissionRepository(store);
+    let failReads = false;
+    const admission = {
+        async submitAdmissionByKeyHash(domainId: string, uid: number, keyHash: string) {
+            if (failReads) throw new Error('admission port unavailable');
+            return repo.submitAdmissionByKeyHash(domainId, uid, keyHash);
+        },
+    };
+    const game = contextOn(store, REAL_CAMPAIGN, { records: repo, admission });
+    const uid = 704;
+    const t0 = new Date('2026-03-04T07:00:00Z');
+    const first = await game.reserveRun('default', uid, '41', 'stale-design', t0, 'q4-fail-key');
+    assert.equal(first.counted, true);
+    const later = new Date(t0.getTime() + 16 * 60000);
+
+    failReads = true;
+    await assert.rejects(
+        () => game.commitRun('default', uid, first, 'rec-never', t0),
+        /admission port unavailable/,
+    );
+    let row = await store.collection('codenavi.game.runs').findOne({ _id: first.usageId });
+    assert.ok(row, 'commit read failure leaves the hold untouched');
+    assert.equal(row.settled, false);
+    assert.equal(row.refs, 1);
+    assert.ok(!first.closed, 'reservation stays open when commit fails closed');
+    await assert.rejects(
+        () => game.releaseReservation('default', uid, first, t0),
+        /admission port unavailable/,
+    );
+    row = await store.collection('codenavi.game.runs').findOne({ _id: first.usageId });
+    assert.ok(row, 'release read failure leaves the hold untouched');
+    assert.equal(row.settled, false);
+    assert.equal(row.refs, 1);
+    assert.ok(!first.closed, 'reservation stays open when release fails closed');
+
+    await assert.rejects(
+        () => game.reserveRun('default', uid, '41', 'other-design', later, 'q4-fail-key-2'),
+        /admission port unavailable/,
+    );
+    assert.ok(
+        await store.collection('codenavi.game.runs').findOne({ _id: first.usageId }),
+        'pre-check read failure deletes nothing and inserts nothing',
+    );
+
+    await assert.rejects(
+        () => game.reserveRun('default', uid, '41', 'other-design', later),
+        /admission port unavailable/,
+    );
+    row = await store.collection('codenavi.game.runs').findOne({ _id: first.usageId });
+    assert.ok(row, 'sweep read failure leaves the stale row in place');
+    assert.equal(row.settled, false);
+    assert.equal(await store.collection('codenavi.game.runs').countDocuments({ domainId: 'default', uid }), 1);
+
+    failReads = false;
+    const recovered = await game.reserveRun('default', uid, '41', 'other-design', later);
+    assert.equal(recovered.counted, true);
+    assert.equal(
+        await store.collection('codenavi.game.runs').findOne({ _id: first.usageId }),
+        null,
+        'without evidence the stale keyed hold is swept once reads succeed',
+    );
+    assert.equal(recovered.runsUsed, 1);
+});
+
+test('unit: multi-holder row settles from the remaining holder admission evidence after a release', async () => {
+    const store = new MemoryStore();
+    const repo = new SubmissionRepository(store);
+    const game = contextOn(store, REAL_CAMPAIGN, { records: repo, admission: repo });
+    const uid = 705;
+    const t0 = new Date('2026-03-04T08:00:00Z');
+    const first = await game.reserveRun('default', uid, '41', 'shared-design', t0, 'q4-holder-key-1');
+    const second = await game.reserveRun('default', uid, '41', 'shared-design', t0, 'q4-holder-key-2');
+    assert.equal(first.counted, true);
+    assert.equal(second.counted, false);
+    assert.equal(second.holdsRef, true);
+    assert.equal(second.usageId, first.usageId);
+
+    const releasedFirst = await game.releaseReservation('default', uid, first, t0);
+    assert.equal(releasedFirst.released, true);
+    let row = await store.collection('codenavi.game.runs').findOne({ _id: first.usageId });
+    assert.equal(row.refs, 1, 'second holder still owns its ref');
+
+    // Second key was admitted (evidence stored) but its commit blipped: no commitRun call.
+    await seedAdmissionOperation(store, {
+        uid,
+        keyHash: submissionKeyHash(uid, 'q4-holder-key-2'),
+        recordId: 'rec-second',
+        quotaUnitRef: second.usageId,
+    });
+
+    const later = new Date(t0.getTime() + 16 * 60000);
+    const fresh = await game.reserveRun('default', uid, '41', 'fresh-design', later, 'q4-holder-key-3');
+    assert.equal(fresh.counted, true);
+    row = await store.collection('codenavi.game.runs').findOne({ _id: first.usageId });
+    assert.ok(row, 'shared admitted row stays after the sweep');
+    assert.equal(row.settled, true);
+    assert.equal(row.recordId, 'rec-second');
+    assert.equal(row.refs, 1);
+    assert.equal(await game.runsToday('default', uid, later), 2, 'shared row counts once plus the fresh design');
+});
+
+test('unit: same-key replay after Vietnam midnight reuses the old-day receipt without charging the new day', async () => {
+    const store = new MemoryStore();
+    const repo = new SubmissionRepository(store);
+    const game = contextOn(store, REAL_CAMPAIGN, { records: repo, admission: repo });
+    const uid = 706;
+    const tBefore = new Date('2026-03-03T16:59:00Z');
+    const tAfter = new Date('2026-03-03T17:00:00Z');
+    const replayIdentity = 'midnight-replay-alpha';
+    const before = await game.reserveRun('default', uid, '41', 'same-design', tBefore, replayIdentity);
+    assert.equal(before.counted, true);
+    await seedAdmissionOperation(store, {
+        uid,
+        keyHash: submissionKeyHash(uid, replayIdentity),
+        recordId: 'rec-midnight',
+        quotaUnitRef: before.usageId,
+    });
+    const committed = await game.commitRun('default', uid, before, 'rec-midnight', tAfter);
+    assert.equal(committed.settled, true);
+    assert.equal(await game.runsToday('default', uid, tBefore), 1);
+    assert.equal(await game.runsToday('default', uid, tAfter), 0);
+
+    const replay = await game.reserveRun('default', uid, '41', 'same-design', tAfter, replayIdentity);
+    assert.equal(replay.counted, false);
+    assert.equal(replay.holdsRef, false);
+    assert.equal(replay.usageId, before.usageId);
+    assert.equal(replay.runsUsed, 0, 'old-day replay does not charge the new day');
+    assert.equal(
+        await store.collection('codenavi.game.runs').countDocuments({
+            domainId: 'default',
+            uid,
+            dayKey: progression.dayKeyOf(tAfter),
+        }),
+        0,
+        'no new-day hold row is created for the replay',
+    );
+    assert.equal(await game.runsToday('default', uid, tBefore), 1);
+
+    const next = await game.reserveRun('default', uid, '41', 'same-design', tAfter, 'midnight-replay-beta');
+    assert.equal(next.counted, true);
+    assert.equal(next.runsUsed, 1);
+    assert.equal(await game.runsToday('default', uid, tBefore), 1, 'old-day unit remains counted');
+    assert.equal(await game.runsToday('default', uid, tAfter), 1);
+});
+
+test('unit: submitAdmissionByKeyHash projects recordId and quotaUnitRef scoped to uid and submit purpose', async () => {
+    const store = new MemoryStore();
+    const repo = new SubmissionRepository(store) as any;
+    const operations = store.collection('codenavi.operations');
+    await operations.insertOne({
+        domainId: 'default',
+        uid: 801,
+        purpose: 'submit',
+        keyHash: 'hash-a',
+        fingerprint: 'fp-a',
+        recordId: 'rec-op',
+        quotaUnitRef: 'unit-op',
+        pendingRecord: { large: true },
+        createdAt: new Date(),
+    });
+    await operations.insertOne({
+        domainId: 'default',
+        uid: 802,
+        purpose: 'submit',
+        keyHash: 'hash-a',
+        recordId: 'rec-other-uid',
+        quotaUnitRef: 'unit-other',
+        createdAt: new Date(),
+    });
+    await operations.insertOne({
+        domainId: 'default',
+        uid: 801,
+        purpose: 'run',
+        keyHash: 'hash-a',
+        recordId: 'rec-other-purpose',
+        quotaUnitRef: 'unit-run',
+        createdAt: new Date(),
+    });
+    await operations.insertOne({
+        domainId: 'default',
+        uid: 803,
+        purpose: 'submit',
+        keyHash: 'hash-b',
+        recordId: 'rec-no-unit',
+        createdAt: new Date(),
+    });
+
+    assert.deepEqual(await repo.submitAdmissionByKeyHash('default', 801, 'hash-a'), {
+        recordId: 'rec-op',
+        quotaUnitRef: 'unit-op',
+    });
+    assert.deepEqual(await repo.submitAdmissionByKeyHash('default', 803, 'hash-b'), {
+        recordId: 'rec-no-unit',
+    });
+    assert.equal(await repo.submitAdmissionByKeyHash('default', 801, 'missing'), null);
+});
+
+test('unit: reserve pre-check fails closed when the key belongs to a non-game submit operation', async () => {
+    const store = new MemoryStore();
+    const repo = new SubmissionRepository(store);
+    const game = contextOn(store, REAL_CAMPAIGN, { records: repo, admission: repo });
+    const uid = 711;
+    const now = new Date('2026-03-04T09:00:00Z');
+    const key = 'non-game-key-1';
+    await seedAdmissionOperation(store, { uid, keyHash: submissionKeyHash(uid, key), recordId: 'rec-nongame' });
+
+    await assert.rejects(
+        () => game.reserveRun('default', uid, '41', 'design-A', now, key),
+        { code: 'IDEMPOTENCY_CONFLICT' },
+    );
+    assert.equal(await store.collection('codenavi.game.runs').countDocuments({ domainId: 'default', uid }), 0);
+    assert.equal(await game.runsToday('default', uid, now), 0);
+    const operation = await store.collection('codenavi.operations').findOne({
+        domainId: 'default',
+        uid,
+        purpose: 'submit',
+    });
+    assert.equal(Object.hasOwn(operation, 'quotaUnitRef'), false);
+});
+
+test('unit: evidence without quotaUnitRef never settles or preserves a game hold', async () => {
+    const store = new MemoryStore();
+    const repo = new SubmissionRepository(store);
+    const game = contextOn(store, REAL_CAMPAIGN, { records: repo, admission: repo });
+    const uid = 712;
+    const t0 = new Date('2026-03-04T09:10:00Z');
+
+    const first = await game.reserveRun('default', uid, '41', 'design-release', t0, 'noref-release-key');
+    await seedAdmissionOperation(store, {
+        uid,
+        keyHash: submissionKeyHash(uid, 'noref-release-key'),
+        recordId: 'rec-nongame-release',
+    });
+    const released = await game.releaseReservation('default', uid, first, t0);
+    assert.equal(released.released, true, 'no-ref evidence must not settle the hold instead of releasing it');
+    assert.equal(await store.collection('codenavi.game.runs').findOne({ _id: first.usageId }), null);
+    assert.equal(await game.runsToday('default', uid, t0), 0);
+
+    const stale = await game.reserveRun('default', uid, '41', 'design-stale', t0, 'noref-stale-key');
+    await seedAdmissionOperation(store, {
+        uid,
+        keyHash: submissionKeyHash(uid, 'noref-stale-key'),
+        recordId: 'rec-nongame-stale',
+    });
+    const later = new Date(t0.getTime() + 16 * 60000);
+    const fresh = await game.reserveRun('default', uid, '41', 'design-fresh', later);
+    assert.equal(fresh.counted, true);
+    assert.equal(
+        await store.collection('codenavi.game.runs').findOne({ _id: stale.usageId }),
+        null,
+        'no-ref evidence never preserves a stale hold row',
+    );
+    assert.equal(await game.runsToday('default', uid, later), 1);
+});
+
+test('unit: commit treats no-ref operation evidence as a duplicate and releases its own hold', async () => {
+    const store = new MemoryStore();
+    const repo = new SubmissionRepository(store);
+    const game = contextOn(store, REAL_CAMPAIGN, { records: repo, admission: repo });
+    const uid = 713;
+    const now = new Date('2026-03-04T09:20:00Z');
+    const reservation = await game.reserveRun('default', uid, '41', 'design-dup', now, 'noref-commit-key');
+    assert.equal(reservation.counted, true);
+    await seedAdmissionOperation(store, {
+        uid,
+        keyHash: submissionKeyHash(uid, 'noref-commit-key'),
+        recordId: 'rec-nongame-commit',
+    });
+
+    const committed = await game.commitRun('default', uid, reservation, 'rec-nongame-commit', now);
+    assert.equal(committed.settled, false);
+    assert.equal(committed.counted, false);
+    assert.equal(committed.duplicate, true);
+    assert.equal(committed.released, true);
+    assert.equal(committed.runsUsed, 0);
+    assert.equal(await store.collection('codenavi.game.runs').findOne({ _id: reservation.usageId }), null);
+});
+
+test('unit: cross-midnight duplicate same-key holds release the non-admitted day instead of double settling', async () => {
+    const store = new MemoryStore();
+    const repo = new SubmissionRepository(store);
+    const game = contextOn(store, REAL_CAMPAIGN, { records: repo, admission: repo });
+    const tDay1 = new Date('2026-03-03T16:59:59.900Z');
+    const tDay2 = new Date('2026-03-03T17:00:00.100Z');
+
+    // Day 1 is the admitted charge; the day 2 hold was created before evidence existed.
+    const uid1 = 714;
+    const key1 = 'q5-interleave-key';
+    const day1 = await game.reserveRun('default', uid1, '41', 'midnight-design', tDay1, key1);
+    const day2 = await game.reserveRun('default', uid1, '41', 'midnight-design', tDay2, key1);
+    assert.equal(day1.counted, true);
+    assert.equal(day2.counted, true);
+    assert.notEqual(day1.usageId, day2.usageId);
+    await seedAdmissionOperation(store, {
+        uid: uid1,
+        keyHash: submissionKeyHash(uid1, key1),
+        recordId: 'rec-day1',
+        quotaUnitRef: day1.usageId,
+    });
+    const committedDay1 = await game.commitRun('default', uid1, day1, 'rec-day1', tDay1);
+    assert.equal(committedDay1.settled, true);
+    const committedDay2 = await game.commitRun('default', uid1, day2, 'rec-day1', tDay2);
+    assert.equal(committedDay2.settled, false);
+    assert.equal(committedDay2.counted, false);
+    assert.equal(committedDay2.duplicate, true);
+    assert.equal(committedDay2.released, true);
+    assert.equal(committedDay2.runsUsed, 0, 'day 2 duplicate hold is released');
+    assert.equal(await store.collection('codenavi.game.runs').findOne({ _id: day2.usageId }), null);
+    const rowDay1 = await store.collection('codenavi.game.runs').findOne({ _id: day1.usageId });
+    assert.ok(rowDay1);
+    assert.equal(rowDay1.settled, true);
+    assert.equal(rowDay1.recordId, 'rec-day1');
+    assert.equal(await game.runsToday('default', uid1, tDay1), 1);
+    assert.equal(await game.runsToday('default', uid1, tDay2), 0);
+
+    // Reverse order: day 2 is admitted; the earlier day 1 hold is the duplicate.
+    const uid2 = 715;
+    const key2 = 'q5-interleave-reverse-key';
+    const rDay1 = await game.reserveRun('default', uid2, '41', 'midnight-reverse', tDay1, key2);
+    const rDay2 = await game.reserveRun('default', uid2, '41', 'midnight-reverse', tDay2, key2);
+    assert.equal(rDay1.counted, true);
+    assert.equal(rDay2.counted, true);
+    await seedAdmissionOperation(store, {
+        uid: uid2,
+        keyHash: submissionKeyHash(uid2, key2),
+        recordId: 'rec-day2b',
+        quotaUnitRef: rDay2.usageId,
+    });
+    const settledDay2 = await game.commitRun('default', uid2, rDay2, 'rec-day2b', tDay2);
+    assert.equal(settledDay2.settled, true);
+    const duplicateDay1 = await game.commitRun('default', uid2, rDay1, 'rec-day2b', tDay1);
+    assert.equal(duplicateDay1.settled, false);
+    assert.equal(duplicateDay1.duplicate, true);
+    assert.equal(duplicateDay1.released, true);
+    assert.equal(await store.collection('codenavi.game.runs').findOne({ _id: rDay1.usageId }), null);
+    const rowDay2 = await store.collection('codenavi.game.runs').findOne({ _id: rDay2.usageId });
+    assert.ok(rowDay2);
+    assert.equal(rowDay2.settled, true);
+    assert.equal(rowDay2.recordId, 'rec-day2b');
+    assert.equal(await game.runsToday('default', uid2, tDay2), 1);
+    assert.equal(await game.runsToday('default', uid2, tDay1), 0);
+});
+
+test('unit: delayed commit restores a swept settled row with its record id', async () => {
+    const store = new MemoryStore();
+    const repo = new SubmissionRepository(store);
+    const game = contextOn(store, REAL_CAMPAIGN, { records: repo, admission: repo });
+    const uid = 716;
+    const t0 = new Date('2026-03-04T10:00:00Z');
+    const reservation = await game.reserveRun('default', uid, '41', 'delayed-design', t0, 'delayed-key');
+    assert.equal(reservation.counted, true);
+    assert.equal(reservation.levelId, '41');
+    assert.ok(reservation.dayKey);
+
+    const later = new Date(t0.getTime() + 16 * 60000);
+    const fresh = await game.reserveRun('default', uid, '41', 'fresh-design', later, 'fresh-key');
+    assert.equal(fresh.counted, true);
+    assert.equal(
+        await store.collection('codenavi.game.runs').findOne({ _id: reservation.usageId }),
+        null,
+        'the stale pre-admission hold was swept before admission evidence existed',
+    );
+
+    await seedAdmissionOperation(store, {
+        uid,
+        keyHash: submissionKeyHash(uid, 'delayed-key'),
+        recordId: 'rec-delayed',
+        quotaUnitRef: reservation.usageId,
+    });
+    const committed = await game.commitRun('default', uid, reservation, 'rec-delayed', later);
+    assert.equal(committed.settled, true);
+    assert.equal(committed.runsUsed, 2, 'restored admitted row is counted alongside the fresh design');
+    const restored = await store.collection('codenavi.game.runs').findOne({ _id: reservation.usageId });
+    assert.ok(restored, 'delayed commit recreates the swept settled row');
+    assert.equal(restored.settled, true);
+    assert.equal(restored.recordId, 'rec-delayed');
+    assert.equal(restored.refs, 0);
+    assert.equal(restored.domainId, 'default');
+    assert.equal(restored.uid, uid);
+    assert.equal(restored.levelId, '41');
+    assert.equal(restored.dayKey, reservation.dayKey);
+    assert.equal(restored.designDigest, reservation.designDigest);
+    assert.equal(await game.runsToday('default', uid, later), 2);
+});
+
+test('unit: release admission-settle restores a swept settled row when the hold vanished', async () => {
+    const store = new MemoryStore();
+    const repo = new SubmissionRepository(store);
+    const game = contextOn(store, REAL_CAMPAIGN, { records: repo, admission: repo });
+    const uid = 717;
+    const t0 = new Date('2026-03-04T10:20:00Z');
+    const reservation = await game.reserveRun('default', uid, '41', 'release-delayed-design', t0, 'release-delayed-key');
+    const later = new Date(t0.getTime() + 16 * 60000);
+    const fresh = await game.reserveRun('default', uid, '41', 'release-fresh-design', later);
+    assert.equal(fresh.counted, true);
+    assert.equal(await store.collection('codenavi.game.runs').findOne({ _id: reservation.usageId }), null);
+
+    await seedAdmissionOperation(store, {
+        uid,
+        keyHash: submissionKeyHash(uid, 'release-delayed-key'),
+        recordId: 'rec-release-delayed',
+        quotaUnitRef: reservation.usageId,
+    });
+    const released = await game.releaseReservation('default', uid, reservation, later);
+    assert.equal(released.released, false);
+    assert.equal(released.settled, true);
+    const restored = await store.collection('codenavi.game.runs').findOne({ _id: reservation.usageId });
+    assert.ok(restored);
+    assert.equal(restored.settled, true);
+    assert.equal(restored.recordId, 'rec-release-delayed');
+    assert.equal(await game.runsToday('default', uid, later), 2);
+});
+
+test('unit: stale sweep re-reads admission evidence and settles late admission instead of deleting', async () => {
+    const store = new MemoryStore();
+    const repo = new SubmissionRepository(store);
+    const uid = 718;
+    const t0 = new Date('2026-03-04T11:00:00Z');
+    const writer = contextOn(store, REAL_CAMPAIGN, { records: repo });
+    const stale = await writer.reserveRun('default', uid, '41', 'late-admitted-design', t0, 'late-key');
+    assert.equal(stale.counted, true);
+    assert.ok(stale.keyHash);
+
+    let reads = 0;
+    const admission = {
+        async submitAdmissionByKeyHash(domainId: string, uidArg: number, keyHash: string) {
+            if (uidArg !== uid || keyHash !== stale.keyHash) return null;
+            reads += 1;
+            return reads === 1 ? null : { recordId: 'rec-late', quotaUnitRef: stale.usageId };
+        },
+    };
+    const sweeper = contextOn(store, REAL_CAMPAIGN, { records: repo, admission });
+    const later = new Date(t0.getTime() + 16 * 60000);
+    const fresh = await sweeper.reserveRun('default', uid, '41', 'late-fresh-design', later);
+    assert.equal(fresh.counted, true);
+    assert.equal(reads, 2, 'a stale candidate with no first-read evidence is re-read before deletion');
+    const row = await store.collection('codenavi.game.runs').findOne({ _id: stale.usageId });
+    assert.ok(row, 'late admission evidence preserves the row');
+    assert.equal(row.settled, true);
+    assert.equal(row.recordId, 'rec-late');
+    assert.equal(await sweeper.runsToday('default', uid, later), 2);
+});
+
+test('unit: stale sweep second evidence read failure fails closed without deleting or inserting', async () => {
+    const store = new MemoryStore();
+    const repo = new SubmissionRepository(store);
+    const uid = 719;
+    const t0 = new Date('2026-03-04T11:20:00Z');
+    const writer = contextOn(store, REAL_CAMPAIGN, { records: repo });
+    const stale = await writer.reserveRun('default', uid, '41', 'late-error-design', t0, 'late-error-key');
+    let reads = 0;
+    const admission = {
+        async submitAdmissionByKeyHash() {
+            reads += 1;
+            if (reads === 1) return null;
+            throw new Error('second admission read failed');
+        },
+    };
+    const sweeper = contextOn(store, REAL_CAMPAIGN, { records: repo, admission });
+    const later = new Date(t0.getTime() + 16 * 60000);
+    await assert.rejects(
+        () => sweeper.reserveRun('default', uid, '41', 'fresh-after-error', later),
+        /second admission read failed/,
+    );
+    assert.equal(reads, 2);
+    assert.ok(await store.collection('codenavi.game.runs').findOne({ _id: stale.usageId }));
+    assert.equal(await sweeper.runsToday('default', uid, later), 1);
+});
+
+test('unit: join path over quota releases the joining ref and refuses with 429', async () => {
+    const store = new MemoryStore();
+    const repo = new SubmissionRepository(store);
+    const uid = 720;
+    const t0 = new Date('2026-03-04T12:00:00Z');
+    const limited = contextOn(store, campaignWithQuota(1), { records: repo });
+    const wide = contextOn(store, REAL_CAMPAIGN, { records: repo });
+
+    const settled = await limited.reserveRun('default', uid, '41', 'settled-design', t0);
+    assert.equal(settled.counted, true);
+    const committed = await limited.commitRun('default', uid, settled, 'rec-settled', t0);
+    assert.equal(committed.settled, true);
+    assert.equal(await limited.runsToday('default', uid, t0), 1);
+
+    const held = await wide.reserveRun('default', uid, '41', 'joining-design', t0);
+    assert.equal(held.counted, true);
+    assert.equal(await limited.runsToday('default', uid, t0), 2);
+
+    await assert.rejects(
+        () => limited.reserveRun('default', uid, '41', 'joining-design', t0, 'join-over-quota-key'),
+        { code: 'GAME_DAILY_RUN_QUOTA' },
+    );
+    const row = await store.collection('codenavi.game.runs').findOne({ _id: held.usageId });
+    assert.ok(row, 'existing holder keeps its ref on the design row');
+    assert.equal(row.refs, 1, 'joining holder ref was released after quota check');
+    assert.equal(row.settled, false);
+    assert.deepEqual(Object.keys(row.holdKeys ?? {}), [], 'joining holder key was removed on release');
+    assert.equal(await limited.runsToday('default', uid, t0), 2);
 });
 
 test('unit: concurrent openHint across two GameContext instances never throws and opens once', async () => {
@@ -673,6 +1314,204 @@ test('http: sql campaign run fails closed without capability, then judges AC for
         assert.ok(weekly.viewer && weekly.viewer.points >= 3 + (sqlLevel.isBoss ? 2 : 0), 'SQL AC contributes to weekly board');
     } finally {
         for (const unregister of unregisterAll.reverse()) await unregister();
+        await app.close();
+        if (prevDevLocal === undefined) delete process.env.CODENAVI_DEV_LOCAL;
+        else process.env.CODENAVI_DEV_LOCAL = prevDevLocal;
+    }
+});
+
+test('http: a non-game /submissions operation blocks the same-key /game/runs call with 409 and leaks no budget', async () => {
+    const prevDevLocal = process.env.CODENAVI_DEV_LOCAL;
+    process.env.CODENAVI_DEV_LOCAL = '1';
+    const app = createApp({ devLocal: true, port: 0, worker: false, seedProblems: true });
+    const info = await app.start();
+    try {
+        const sessionRes = await fetch(`${info.origin}/codenavi/api/v1/session`);
+        const session: any = await sessionRes.json();
+        const uid = session.user.id as number;
+        const headers = gameSessionHeaders(info.origin, sessionRes, session.csrfToken);
+        const revision = await app.service.activeRevision('default', 41);
+        assert.ok(revision, 'instrument control: problem 41 active revision exists');
+        const topology = '{"nodes":[{"id":"n1","type":"client_ingress"}],"edges":[]}';
+        const key = 'shared-submit-game-key-1';
+
+        const submitRes = await fetch(`${info.origin}/codenavi/api/v1/submissions`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+                problemId: 41,
+                revisionId: revision._id,
+                runtimeId: 'sysdesign_sim',
+                source: topology,
+                idempotencyKey: key,
+            }),
+        });
+        const submitBody = await submitRes.clone().json();
+        assert.equal(submitRes.status, 202, JSON.stringify(submitBody));
+        const keyHash = domain.digest(['default', uid, 'submit', key]);
+        const operation = await app.service.operations.findOne({
+            domainId: 'default',
+            uid,
+            purpose: 'submit',
+            keyHash,
+        });
+        assert.ok(operation, 'the /submissions route admitted the operation');
+        assert.equal(Object.hasOwn(operation, 'quotaUnitRef'), false, 'non-game operation carries no budget unit');
+
+        const gameRes = await fetch(`${info.origin}/codenavi/api/v1/game/runs`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+                levelId: 41,
+                topology,
+                revisionId: revision._id,
+                runtimeId: 'sysdesign_sim',
+                idempotencyKey: key,
+            }),
+        });
+        const gameBody: any = await gameRes.json();
+        assert.equal(gameRes.status, 409, JSON.stringify(gameBody));
+        assert.equal(gameBody.error.code, 'IDEMPOTENCY_CONFLICT');
+        assert.equal(
+            await app.service.gameRuns.countDocuments({ domainId: 'default', uid }),
+            0,
+            'the conflict inserts no game run row',
+        );
+        const profile: any = await (
+            await fetch(`${info.origin}/codenavi/api/v1/game/profile`, { headers: { Cookie: headers.Cookie } })
+        ).json();
+        assert.equal(profile.runsUsed, 0, 'no game budget leaked to the rejected call');
+        assert.equal(
+            await app.service.operations.countDocuments({ domainId: 'default', uid, purpose: 'submit' }),
+            1,
+            'no second operation was inserted',
+        );
+    } finally {
+        await app.close();
+        if (prevDevLocal === undefined) delete process.env.CODENAVI_DEV_LOCAL;
+        else process.env.CODENAVI_DEV_LOCAL = prevDevLocal;
+    }
+});
+
+test('http: /game/runs stores quotaUnitRef on the submit operation and same-key replay is free with one row', async () => {
+    const prevDevLocal = process.env.CODENAVI_DEV_LOCAL;
+    process.env.CODENAVI_DEV_LOCAL = '1';
+    const app = createApp({ devLocal: true, port: 0, worker: false, seedProblems: true });
+    const info = await app.start();
+    try {
+        const sessionRes = await fetch(`${info.origin}/codenavi/api/v1/session`);
+        const session: any = await sessionRes.json();
+        const uid = session.user.id as number;
+        const headers = gameSessionHeaders(info.origin, sessionRes, session.csrfToken);
+        const revision = await app.service.activeRevision('default', 41);
+        assert.ok(revision, 'instrument control: problem 41 active revision exists');
+        const topology = '{"nodes":[{"id":"n2","type":"client_ingress"}],"edges":[]}';
+        const key = 'game-op-ref-key-1';
+        const body = {
+            levelId: 41,
+            topology,
+            revisionId: revision._id,
+            runtimeId: 'sysdesign_sim',
+            idempotencyKey: key,
+        };
+
+        const firstRes = await fetch(`${info.origin}/codenavi/api/v1/game/runs`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(body),
+        });
+        const firstJson: any = await firstRes.json();
+        assert.equal(firstRes.status, 202, JSON.stringify(firstJson));
+        assert.equal(firstJson.quota.counted, true);
+        assert.equal(firstJson.quota.runsUsed, 1);
+
+        const keyHash = domain.digest(['default', uid, 'submit', key]);
+        const operations = await app.service.operations
+            .find({ domainId: 'default', uid, purpose: 'submit', keyHash })
+            .toArray();
+        assert.equal(operations.length, 1);
+        assert.equal(typeof operations[0].quotaUnitRef, 'string', 'operation stores the reserved usageId');
+        const gameRows = await app.service.gameRuns.find({ domainId: 'default', uid }).toArray();
+        assert.equal(gameRows.length, 1);
+        assert.equal(gameRows[0]._id, operations[0].quotaUnitRef, 'operation quotaUnitRef equals the reserved usageId');
+        assert.equal(gameRows[0].settled, true);
+        assert.equal(String(gameRows[0].recordId), String(firstJson.recordId));
+
+        const replayRes = await fetch(`${info.origin}/codenavi/api/v1/game/runs`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(body),
+        });
+        const replayJson: any = await replayRes.json();
+        assert.equal(replayRes.status, 202, JSON.stringify(replayJson));
+        assert.equal(replayJson.quota.counted, false);
+        assert.equal(replayJson.quota.runsUsed, 1);
+        assert.equal(
+            await app.service.operations.countDocuments({ domainId: 'default', uid, purpose: 'submit', keyHash }),
+            1,
+        );
+        assert.equal(await app.service.gameRuns.countDocuments({ domainId: 'default', uid }), 1);
+        const replayOperation = await app.service.operations.findOne({
+            domainId: 'default',
+            uid,
+            purpose: 'submit',
+            keyHash,
+        });
+        assert.equal(replayOperation.quotaUnitRef, operations[0].quotaUnitRef);
+    } finally {
+        await app.close();
+        if (prevDevLocal === undefined) delete process.env.CODENAVI_DEV_LOCAL;
+        else process.env.CODENAVI_DEV_LOCAL = prevDevLocal;
+    }
+});
+
+test('http: duplicate commit evidence propagates counted false and releases the hold to the response', async () => {
+    const prevDevLocal = process.env.CODENAVI_DEV_LOCAL;
+    process.env.CODENAVI_DEV_LOCAL = '1';
+    const app = createApp({ devLocal: true, port: 0, worker: false, seedProblems: true });
+    const info = await app.start();
+    try {
+        const sessionRes = await fetch(`${info.origin}/codenavi/api/v1/session`);
+        const session: any = await sessionRes.json();
+        const uid = session.user.id as number;
+        const headers = gameSessionHeaders(info.origin, sessionRes, session.csrfToken);
+        const revision = await app.service.activeRevision('default', 41);
+        assert.ok(revision, 'instrument control: problem 41 active revision exists');
+
+        let commitCalls = 0;
+        const originalCommit = (app.service as any).gameCommitRun.bind(app.service);
+        (app.service as any).gameCommitRun = async (...args: any[]) => {
+            commitCalls += 1;
+            if (commitCalls === 1) {
+                const [domainId, commitUid, reservation] = args;
+                // Simulate the admitted operation belonging to another day's budget unit.
+                const updated = await app.service.operations.updateOne(
+                    { domainId, uid: commitUid, purpose: 'submit', quotaUnitRef: reservation.usageId },
+                    { $set: { quotaUnitRef: 'prior-day-unit' } },
+                );
+                assert.equal(updated.matchedCount, 1, 'instrument control: rewrote the operation unit ref');
+            }
+            return originalCommit(...args);
+        };
+
+        const res = await fetch(`${info.origin}/codenavi/api/v1/game/runs`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+                levelId: 41,
+                topology: '{"nodes":[{"id":"n3","type":"client_ingress"}],"edges":[]}',
+                revisionId: revision._id,
+                runtimeId: 'sysdesign_sim',
+                idempotencyKey: 'dup-commit-http-key-1',
+            }),
+        });
+        const body: any = await res.json();
+        assert.equal(res.status, 202, JSON.stringify(body));
+        assert.equal(commitCalls, 1);
+        assert.equal(body.quota.counted, false, 'duplicate commit clears the counted flag in the response');
+        assert.equal(body.quota.runsUsed, 0, 'released duplicate hold leaves no new-day run counted');
+        assert.equal(await app.service.gameRuns.countDocuments({ domainId: 'default', uid }), 0);
+    } finally {
         await app.close();
         if (prevDevLocal === undefined) delete process.env.CODENAVI_DEV_LOCAL;
         else process.env.CODENAVI_DEV_LOCAL = prevDevLocal;

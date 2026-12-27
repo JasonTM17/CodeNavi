@@ -4,6 +4,7 @@ import domain from '../../../domain/bridge.ts';
 
 const RUN_FIELDS = ['levelId', 'topology', 'revisionId', 'runtimeId', 'idempotencyKey'];
 const HINT_FIELDS = ['levelId', 'tier'];
+export const HINT_TIERS: readonly string[] = ['nudge', 'diagram', 'solution'];
 
 export interface GameRunRequestDto {
     levelId: number;
@@ -79,6 +80,11 @@ export function gameHintRequestDto(body: any): GameHintRequestDto {
     assertLevelId(body);
     if (typeof body.tier !== 'string') domain.fail('INVALID_HINT_TIER', 400);
     return { levelId: body.levelId, tier: body.tier };
+}
+
+/** Membership check kept callable after email/rate-limit so tier precedence predates authorization. */
+export function assertAllowedHintTier(tier: string) {
+    if (!HINT_TIERS.includes(tier)) domain.fail('INVALID_HINT_TIER', 400);
 }
 
 export function gameRunResponseDto(result: any, reservation: any) {

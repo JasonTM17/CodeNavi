@@ -21,6 +21,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createRequire } from 'node:module';
 import { CodeNaviService } from '../../apps/api/src/application/codenavi-service.ts';
+import { SubmissionRepository } from '../../apps/api/src/contexts/submission/repository/submission-repository.ts';
 import { MemoryStore, ObjectId } from '../../apps/api/src/platform/store.ts';
 import { STATUS } from '../../apps/api/src/domain/constants.ts';
 
@@ -405,4 +406,47 @@ test('D2-7b a cancel racing a replay of the same key never resurrects the attemp
     assert.equal((await service.getRecord('one', saved.recordId, 3)).codenavi.lifecycle, 'canceled');
     assert.equal(await service.bestStars('one', 3, PROBLEM_ID), 0, 'a stale task can never double-reward');
     assert.equal(rows(service.records).length, 1);
+});
+
+test('submission index maintenance ignores only absent-index errors and surfaces other drop failures', async () => {
+    const indexStore = (dropError: unknown) => {
+        const calls: string[] = [];
+        const collection = (name: string) => ({
+            collectionName: name,
+            dropIndex: async (indexName: string) => {
+                calls.push(`drop:${indexName}`);
+                throw dropError;
+            },
+            createIndex: async () => {
+                calls.push(`create:${name}`);
+                return name;
+            },
+        });
+        return { calls, store: { kind: 'memory', collection } as any };
+    };
+
+    const unauthorized = indexStore(Object.assign(new Error('not authorized'), { code: 13, codeName: 'Unauthorized' }));
+    await assert.rejects(
+        new SubmissionRepository(unauthorized.store).createIndexes(),
+        (error: any) => error?.code === 13 && error?.codeName === 'Unauthorized',
+        'a permission failure must not be mistaken for a missing index',
+    );
+    assert.ok(
+        unauthorized.calls.includes('drop:domainId_1_uid_1_codenavi.createdAt_-1'),
+        'the superseded index drop is attempted before creating indexes',
+    );
+    assert.equal(
+        unauthorized.calls.some((call) => call.startsWith('create:')),
+        false,
+        'index creation must not be reported as successful after a failed drop',
+    );
+
+    for (const [code, codeName] of [[26, 'NamespaceNotFound'], [27, 'IndexNotFound'], [26, 'IndexNotFound']]) {
+        const absent = indexStore(Object.assign(new Error('absent'), { code, codeName }));
+        await new SubmissionRepository(absent.store).createIndexes();
+        assert.ok(absent.calls.includes('drop:domainId_1_uid_1_codenavi.createdAt_-1'), `${codeName} must attempt the drop`);
+        for (const name of ['records', 'record.histories', 'codenavi.operations', 'codenavi.admission.locks']) {
+            assert.ok(absent.calls.includes(`create:${name}`), `${codeName} must still create the ${name} indexes`);
+        }
+    }
 });

@@ -2095,7 +2095,8 @@ html[data-skin='sketch'] .cn-app .cn-sample .cn-pre {
 }
 .cn-app .cn-sample-chip,
 .cn-app .cn-sample-chip.is-pass,
-.cn-app .cn-sample-chip.is-fail {
+.cn-app .cn-sample-chip.is-fail,
+.cn-app .cn-sample-chip.is-unknown {
     border: 0;
     border-radius: 0;
     background: transparent;
@@ -2108,6 +2109,9 @@ html[data-skin='sketch'] .cn-app .cn-sample .cn-pre {
 }
 .cn-app .cn-sample-chip.is-fail {
     color: var(--danger-ink);
+}
+.cn-app .cn-sample-chip.is-unknown {
+    color: var(--muted);
 }
 .cn-app #cn-left-panel-history .cn-inline-history-link .cn-button,
 .cn-app #cn-left-panel-history .cn-inline-history-link a {

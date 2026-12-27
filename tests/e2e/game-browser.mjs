@@ -209,6 +209,25 @@ try {
         assert.ok((await page.locator('.cn-game-code-workspace-link').getAttribute('href'))?.endsWith('/problems/1'));
         const draftMarker = `// game draft marker ${label}`;
         await codeEditor.fill(`${await codeEditor.inputValue()}\n${draftMarker}`);
+        const draftKeys = await page.evaluate(() =>
+            Object.keys(localStorage).filter((key) => key.includes('codenavi:game:') && key.includes('draft')),
+        );
+        assert.ok(
+            draftKeys.some(
+                (key) =>
+                    key.startsWith('codenavi:game:code:draft:v2:') &&
+                    key.includes(':domain:') &&
+                    key.includes(':uid:') &&
+                    key.includes(':level:1:revision:') &&
+                    key.endsWith(':runtime:javascript'),
+            ),
+            `${label}: code draft key must be scoped by domain/uid/revision/runtime (${draftKeys.join(', ')})`,
+        );
+        assert.equal(
+            draftKeys.includes('codenavi:game:code:draft:1:javascript'),
+            false,
+            `${label}: legacy unscoped code draft key must not be written`,
+        );
         await page.reload();
         await page.locator('.cn-game-level-code').waitFor();
         const restoredEditor = page.getByRole('textbox', { name: 'Mã nguồn lời giải' });
@@ -220,6 +239,19 @@ try {
         await codeVerdictNode.waitFor({ timeout: 30000 });
         const codeVerdict = ((await codeVerdictNode.textContent()) || '').trim();
         assert.match(codeVerdict, /^(AC|WA|CE|RE|TLE|MLE|OLE|SE)/, `${label}: algorithm run renders a verdict (${codeVerdict})`);
+        const runSampleChips = page.locator('.cn-game-code-result .cn-sample-chip');
+        await runSampleChips.first().waitFor();
+        const chipClasses = await runSampleChips.evaluateAll((nodes) => nodes.map((node) => node.className));
+        assert.ok(
+            chipClasses.length >= 1 &&
+                chipClasses.every(
+                    (className) =>
+                        className.includes('is-unknown') &&
+                        !className.includes('is-pass') &&
+                        !className.includes('is-fail'),
+                ),
+            `${label}: per-sample chips stay neutral without per-sample API results (${chipClasses.join(', ')})`,
+        );
         await restoredEditor.fill(algorithmReference);
         await page.locator('[data-action="game-submit"]').click();
         await page.locator('.cn-game-code-result .cn-verdict').filter({ hasText: /^AC/ }).waitFor({ timeout: 30000 });

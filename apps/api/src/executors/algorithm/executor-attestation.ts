@@ -1,5 +1,7 @@
-import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
+import { isReleaseCommit, isSha256Identity, sha256EvidenceDigest } from '../../platform/execution/evidence-identity.ts';
+
+export { isReleaseCommit, isSha256Identity, sha256EvidenceDigest };
 
 const require = createRequire(import.meta.url);
 // The certified cell set comes from the same versioned contracts table that
@@ -13,18 +15,6 @@ type ModeRuntimeTable = Readonly<Record<string, readonly string[]>>;
 
 const EVIDENCE_KINDS = ['reference', 'mutant'] as const;
 const MODE_RUNTIME_SEPARATOR = ':';
-
-export function isSha256Identity(value: unknown): value is `sha256:${string}` {
-    return typeof value === 'string' && /^sha256:[0-9a-f]{64}$/.test(value);
-}
-
-export function isReleaseCommit(value: unknown): value is string {
-    return typeof value === 'string' && /^[0-9a-f]{40}$/.test(value);
-}
-
-export function sha256EvidenceDigest(bytes: Uint8Array): `sha256:${string}` {
-    return `sha256:${createHash('sha256').update(bytes).digest('hex')}`;
-}
 
 export interface AttestationConfig {
     runtimeImageDigest: string;

@@ -32,7 +32,7 @@ no CI on a pushed exact SHA, no staging deploy, no Linux/production backup-resto
 
 Structural outcome: `apps/api` is a modular monolith with eight bounded contexts and no
 context-to-context import; the last layering violations were closed by naming ports
-(`IdentityPort`, `ExecutorRegistryPort`, `ContestCorePort`) instead of allowlisting them.
+(`IdentityPort`, `ExecutorRegistryPort`) instead of allowlisting them.
 Extraction is now a directory move per `docs/adr/0009-modular-monolith-service-boundaries.md`, and
 the move has been rehearsed rather than asserted: `bootstrap/config/runtime-config.ts` parses every role
 from one place, `bootstrap/judge/judge-runtime.ts` owns one executor roster, `apps/api/src/worker.ts` runs

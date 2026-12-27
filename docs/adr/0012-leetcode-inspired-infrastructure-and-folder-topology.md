@@ -44,7 +44,7 @@ Each judging track gets its own folder with an `executor.ts` implementation:
 
 - `apps/api/src/executors/algorithm/` — `executor.ts` (orchestration), `gojudge-client.ts`
   (sandbox transport), `dev-local-sandbox.ts` (development-only process runner),
-  `executor-attestation.ts` (evidence validation), `sandbox-contract.ts` (ports/errors).
+  `executor-attestation.ts` (algorithm evidence validation), `sandbox-contract.ts` (ports/errors).
 - `apps/api/src/executors/pattern/` — `executor.ts`.
 - `apps/api/src/executors/sql/` — `executor.ts`.
 - `apps/api/src/executors/sysdesign/` — `executor.ts`.
@@ -52,9 +52,12 @@ Each judging track gets its own folder with an `executor.ts` implementation:
 The four historical root files (`algorithm-executor.ts`, `pattern-executor.ts`, `sql-executor.ts`,
 `sysdesign-executor.ts`) remain as thin compatibility facades that re-export their track folder.
 Existing bootstrap, HTTP route, certification-script and test imports therefore stay stable while the
-implementation tree mirrors the problem-type ownership of a LeetCode-style judge service. Shared
-attestation lives with the algorithm primitives it validates; pattern and SQL adapters import it
-explicitly, so there is no hidden root-level "misc" module.
+implementation tree mirrors the problem-type ownership of a LeetCode-style judge service. Each track
+keeps its own attestation rules; the pure identity and digest helpers shared across tracks live in
+`apps/api/src/platform/execution/evidence-identity.ts`, which SQL and Pattern import directly (algorithm
+re-exports the helpers while its callers migrate). No track imports another track's internal module or
+root facade, including through re-export; ADR 0009's `executor-track-isolated` rule enforces that and
+gives shared dependencies an explicit `platform/` home.
 
 ### 3. Enforce the folder topology mechanically
 
@@ -63,7 +66,8 @@ explicitly, so there is no hidden root-level "misc" module.
 - required infrastructure zones exist (client, API layers, judge packages, SQL worker, content bank,
   Docker/scripts, CI workflow, docs and tests);
 - every executor track has an `executor.ts`, root executor files are exclusively thin facades, and
-  the algorithm helper modules live under `executors/algorithm/`;
+  the algorithm helper modules live under `executors/algorithm/` while cross-track helpers live under
+  `platform/execution/` (`evidence-identity.ts` is pinned in `PLATFORM_LAYOUT`);
 - the legacy flat Hydro-era directories (top-level backend, frontend, problems, services/sql-worker,
   and the pre-standalone API modules directory) are absent;
 - web feature directories are non-empty route slices (empty stale directories fail);
@@ -151,10 +155,10 @@ groups and rejects missing or backwards imports.
 ### 10. Backend shared kernel, bootstrap and transport are partitioned too
 
 The shared kernel (`apps/api/src/platform/`) is split by concern: `contracts/` (errors and
-cross-context ports), `execution/` (`execution-spec.ts`, `grading-ids.ts`), `http/` (`request.ts`,
-`response.ts`, `rate-limit.ts`), `messaging/smtp-mailer.ts`, `observability/` (`routing.ts`, `logger.ts`,
-`metrics.ts`, `index.ts`) and the existing `store.ts` facade over `store/`. Its root contains only
-`store.ts` and directories.
+cross-context ports), `execution/` (`evidence-identity.ts`, `execution-spec.ts`, `grading-ids.ts`),
+`http/` (`request.ts`, `response.ts`, `rate-limit.ts`), `messaging/smtp-mailer.ts`, `observability/`
+(`routing.ts`, `logger.ts`, `metrics.ts`, `index.ts`) and the existing `store.ts` facade over `store/`.
+Its root contains only `store.ts` and directories.
 
 `apps/api/src/domain/validation.cjs` is a thin public facade over `domain/validation/` concern modules
 (`primitives.cjs`, `manifest.cjs`, `projection.cjs`, `lifecycle.cjs`), preserving the exact exported

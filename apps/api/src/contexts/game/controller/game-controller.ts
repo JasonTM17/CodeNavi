@@ -1,5 +1,11 @@
 import type { ApiContext, ApiRouteHandler } from '../../../transport/api-context.ts';
-import { gameHintRequestDto, gameRunRequestDto, gameRunResponseDto, gameSubmissionBody } from '../dto/game-dto.ts';
+import {
+    assertAllowedHintTier,
+    gameHintRequestDto,
+    gameRunRequestDto,
+    gameRunResponseDto,
+    gameSubmissionBody,
+} from '../dto/game-dto.ts';
 
 import domain from '../../../domain/bridge.ts';
 
@@ -43,19 +49,35 @@ export const handleGameApi: ApiRouteHandler = async (ctx: ApiContext) => {
         // Authorization runs before the reservation so a 404/403 can never leave a
         // counted run row behind for the rest of the Vietnam day.
         await ctx.authorizeProblem(input.levelId);
-        const reservation = await ctx.service.gameReserveRun(ctx.domainId, ctx.user.id, levelId, input.topology);
+        const reservation = await ctx.service.gameReserveRun(
+            ctx.domainId,
+            ctx.user.id,
+            levelId,
+            input.topology,
+            submission.idempotencyKey,
+        );
         try {
-            const result = await ctx.service.submit(ctx.domainId, ctx.user.id, 'submit', {
-                problemId: submission.problemId,
-                revisionId: submission.revisionId,
-                runtimeId: submission.runtimeId,
-                source: submission.source,
-                idempotencyKey: submission.idempotencyKey,
-            });
+            const result = await ctx.service.submit(
+                ctx.domainId,
+                ctx.user.id,
+                'submit',
+                {
+                    problemId: submission.problemId,
+                    revisionId: submission.revisionId,
+                    runtimeId: submission.runtimeId,
+                    source: submission.source,
+                    idempotencyKey: submission.idempotencyKey,
+                },
+                { quotaUnitRef: reservation.usageId },
+            );
             let quotaState = reservation;
             try {
                 const committed = await ctx.service.gameCommitRun(ctx.domainId, ctx.user.id, reservation, result?.recordId);
-                quotaState = { ...reservation, runsUsed: committed.runsUsed };
+                quotaState = {
+                    ...reservation,
+                    runsUsed: committed.runsUsed,
+                    ...(typeof committed.counted === 'boolean' ? { counted: committed.counted } : {}),
+                };
             } catch {
                 // Admission already succeeded: never release the counted row or turn an enqueued run into a 500.
             }
@@ -76,6 +98,18 @@ export const handleGameApi: ApiRouteHandler = async (ctx: ApiContext) => {
         const input = gameHintRequestDto(await ctx.readJsonBody(16 * 1024));
         await requireVerifiedEmail(ctx);
         await ctx.rateLimiter.check(`game-hint:${ctx.user.id}`, 60, 60);
+        assertAllowedHintTier(input.tier);
+        // Authorize before any hint side effect. Hidden problems map to the same 404
+        // LEVEL_NOT_FOUND contract as unknown campaign levels; visible levels without an
+        // active published revision follow the read contract as PROBLEM_NOT_PUBLISHED.
+        try {
+            await ctx.authorizeProblem(input.levelId);
+        } catch (error: any) {
+            if (error?.code === 'PROBLEM_NOT_FOUND') domain.fail('LEVEL_NOT_FOUND', 404);
+            throw error;
+        }
+        const revision = await ctx.service.activeRevision(ctx.domainId, input.levelId);
+        if (!revision) domain.fail('PROBLEM_NOT_PUBLISHED', 404);
         ctx.sendJson(200, await ctx.service.gameOpenHint(ctx.domainId, ctx.user.id, String(input.levelId), input.tier));
         return true;
     }

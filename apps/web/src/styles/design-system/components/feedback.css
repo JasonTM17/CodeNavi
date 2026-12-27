@@ -107,6 +107,11 @@
     color: var(--danger-ink);
     background: var(--danger-soft);
 }
+.cn-sample-chip.is-unknown {
+    border-color: var(--line);
+    color: var(--muted);
+    background: var(--code);
+}
 
 /* --- draggable split pane (workspace + author preview) -------------------------- */
 .cn-split-separator {

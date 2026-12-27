@@ -9,7 +9,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-const { computeLineDiff, outputsMatch, DIFF_LINE_CAP } = await import('../../apps/web/src/components/diff-view.mjs');
+const {
+    computeLineDiff,
+    outputsMatch,
+    DIFF_LINE_CAP,
+    SAMPLE_CHIP_STATES,
+    sampleChipState,
+    sampleChipSpec,
+    sampleChips,
+} = await import('../../apps/web/src/components/diff-view.mjs');
 const {
     BADGE_DEFS,
     STREAK_TIMEZONE,
@@ -70,6 +78,96 @@ test('outputsMatch trims, normalizes JSON and distinguishes real mismatches', ()
     assert.equal(outputsMatch(null, ''), true);
     assert.equal(outputsMatch('[1,2]', '[1,3]'), false);
     assert.equal(outputsMatch('abc', 'abd'), false);
+});
+
+function renderWithFakeDocument(factory) {
+    const previous = globalThis.document;
+    globalThis.document = {
+        createElement(tag) {
+            return {
+                tagName: String(tag).toUpperCase(),
+                className: '',
+                textContent: '',
+                title: '',
+                attributes: {},
+                children: [],
+                setAttribute(name, value) {
+                    this.attributes[name] = String(value);
+                },
+                append(...items) {
+                    this.children.push(...items.filter(Boolean));
+                },
+            };
+        },
+    };
+    try {
+        return factory();
+    } finally {
+        if (previous === undefined) delete globalThis.document;
+        else globalThis.document = previous;
+    }
+}
+
+test('sampleChipState/sampleChipSpec keep boolean + legacy states and add neutral unknown', () => {
+    assert.deepEqual(SAMPLE_CHIP_STATES, ['pass', 'fail', 'unknown']);
+    assert.equal(sampleChipState(true), 'pass');
+    assert.equal(sampleChipState(false), 'fail');
+    assert.equal(sampleChipState('pass'), 'pass');
+    assert.equal(sampleChipState('fail'), 'fail');
+    assert.equal(sampleChipState('unknown'), 'unknown');
+    assert.equal(sampleChipState('bogus'), 'unknown');
+    assert.equal(sampleChipState(null), 'unknown');
+    assert.equal(sampleChipState({ state: 'pass' }), 'pass');
+    assert.equal(sampleChipState({ state: 'fail' }), 'fail');
+    assert.equal(sampleChipState({ pass: true }), 'pass');
+    assert.equal(sampleChipState({ pass: false }), 'fail');
+    assert.equal(sampleChipState({ pass: null }), 'unknown');
+    assert.equal(sampleChipState({ pass: undefined }), 'unknown');
+    assert.equal(sampleChipState({}), 'unknown');
+    assert.deepEqual(sampleChipSpec({ label: 'Sample 1', state: 'pass', title: 'AC' }), {
+        state: 'pass',
+        className: 'cn-sample-chip is-pass',
+        text: 'Sample 1 ✓',
+        title: 'AC',
+    });
+    assert.deepEqual(sampleChipSpec({ label: 'Sample 2', state: 'unknown' }), {
+        state: 'unknown',
+        className: 'cn-sample-chip is-unknown',
+        text: 'Sample 2 ?',
+        title: '',
+    });
+});
+
+test('sampleChips renders neutral unknown chips and preserves boolean pass/fail compatibility', () => {
+    const wrap = renderWithFakeDocument(() =>
+        sampleChips([
+            { label: 'Sample 1', state: 'unknown' },
+            { label: 'Sample 2', state: 'pass', title: 'AC' },
+            { label: 'Sample 3', state: 'fail' },
+            { label: 'Sample 4', pass: null },
+            { label: 'Sample 5', pass: true },
+            { label: 'Sample 6', pass: false },
+            true,
+            false,
+            'unknown',
+        ]),
+    );
+    assert.equal(wrap.className, 'cn-sample-chips');
+    assert.equal(wrap.children.length, 9);
+    assert.deepEqual(
+        wrap.children.map((chip) => [chip.className, chip.textContent, chip.attributes['data-state'], chip.title]),
+        [
+            ['cn-sample-chip is-unknown', 'Sample 1 ?', 'unknown', ''],
+            ['cn-sample-chip is-pass', 'Sample 2 ✓', 'pass', 'AC'],
+            ['cn-sample-chip is-fail', 'Sample 3 ✗', 'fail', ''],
+            ['cn-sample-chip is-unknown', 'Sample 4 ?', 'unknown', ''],
+            ['cn-sample-chip is-pass', 'Sample 5 ✓', 'pass', ''],
+            ['cn-sample-chip is-fail', 'Sample 6 ✗', 'fail', ''],
+            ['cn-sample-chip is-pass', '✓', 'pass', ''],
+            ['cn-sample-chip is-fail', '✗', 'fail', ''],
+            ['cn-sample-chip is-unknown', '?', 'unknown', ''],
+        ],
+    );
 });
 
 test('dayKeyOf buckets timestamps into Asia/Ho_Chi_Minh calendar days (UTC+7, no DST)', () => {

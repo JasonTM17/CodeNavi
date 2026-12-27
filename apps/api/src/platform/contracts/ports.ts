@@ -1,5 +1,4 @@
 import type { AuthUser } from '../../domain/constants.ts';
-import type { CollectionLike, Store } from '../store.ts';
 
 /**
  * Shared kernel ports: the contracts every bounded context may depend on
@@ -55,6 +54,20 @@ export interface SubmissionRecordReadPort {
     scoreboardRecords(domainId: string, contest: any): Promise<any[]>;
     finishedCampaignRecords(domainId: string, uid: number, pillars: string[]): Promise<any[]>;
     weeklyCampaignRecords(domainId: string, modes: string[], problemIds: number[], start: Date, end: Date): Promise<any[]>;
+}
+
+/**
+ * Narrow admission evidence read used by game budget reconciliation. A game
+ * reservation stores only the submit idempotency key hash; this port resolves
+ * that key to the admitted operation's record and charged budget unit without
+ * exposing the operations collection or widening SubmissionRecordReadPort.
+ */
+export interface SubmissionAdmissionReadPort {
+    submitAdmissionByKeyHash(
+        domainId: string,
+        uid: number,
+        keyHash: string,
+    ): Promise<{ recordId: string; quotaUnitRef?: string } | null>;
 }
 
 /**
@@ -183,18 +196,4 @@ export interface CampaignManifest {
  */
 export interface ExecutorRegistryPort {
     registerExecutor(mode: string, runtimeId: string, executor: Executor): Promise<() => Promise<void>>;
-}
-
-/**
- * The facade-shaped contract the unmounted contest draft is written against.
- * It lists the members that draft actually touches rather than naming
- * `CodeNaviService`, so the draft stays compilable as a context-local
- * implementation and can be promoted without depending on a concrete class.
- */
-export interface ContestCorePort {
-    store: Store;
-    records: CollectionLike<any>;
-    getProblemDoc(domainId: string, problemId: number): Promise<any>;
-    canViewProblem(pdoc: any, user: AuthUser | null): boolean;
-    activeRevision(domainId: string, problemId: number): Promise<any>;
 }

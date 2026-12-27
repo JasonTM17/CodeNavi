@@ -37,6 +37,11 @@ export interface SubmissionConfig {
     maxPendingPerUser?: number;
 }
 
+/** Server-only admission metadata; never parsed from or validated with the request body. */
+export interface SubmitOptions {
+    quotaUnitRef?: string;
+}
+
 export interface SubmissionDeps {
     authoring: AuthoringPort;
     pipeline: PipelinePort;
@@ -197,11 +202,13 @@ export class SubmissionContext {
         }
     }
 
-    async submit(domainId: string, uid: number, purpose: 'run' | 'submit', body: any) {
+    async submit(domainId: string, uid: number, purpose: 'run' | 'submit', body: any, options?: SubmitOptions) {
         const request = parseSubmissionRequest(body);
         if (purpose !== 'run' && Object.hasOwn(request, 'input')) domain.fail('INPUT_ONLY_FOR_RUN', 400);
         const fingerprint = domain.digest({ purpose, ...request });
         const keyHash = domain.digest([domainId, uid, purpose, request.idempotencyKey]);
+        const quotaUnitRef =
+            typeof options?.quotaUnitRef === 'string' && options.quotaUnitRef ? options.quotaUnitRef : undefined;
         let operation = await this.repository.findOperationByKey(domainId, uid, purpose, keyHash);
         if (operation) return this.replaySubmitOperation(operation, domainId, uid, purpose, fingerprint, true);
         const revision = await this.authoring.revision(domainId, request.problemId, request.revisionId);
@@ -303,6 +310,7 @@ export class SubmissionContext {
                         recordId,
                         pendingRecord: record,
                         createdAt: now,
+                        ...(quotaUnitRef ? { quotaUnitRef } : {}),
                     });
                     if (!inserted) {
                         // Another process raced the unique key between our lock read

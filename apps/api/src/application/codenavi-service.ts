@@ -1,12 +1,13 @@
 import type { AuthUser } from '../domain/constants.ts';
 import type { CollectionLike, Store } from '../platform/store.ts';
-import type { AdmissionLockTier, AdmissionOutcome, RejudgeActor } from '../contexts/submission/service/submission-context.ts';
+import type { AdmissionLockTier, AdmissionOutcome, RejudgeActor, SubmitOptions } from '../contexts/submission/service/submission-context.ts';
 import type {
     AuthoringPort,
     Executor,
     JudgePort,
     PipelinePort,
     ProblemReadPort,
+    SubmissionAdmissionReadPort,
     SubmissionRecordReadPort,
 } from '../platform/contracts/ports.ts';
 import { AuditService } from '../contexts/audit/service/audit-service.ts';
@@ -158,8 +159,10 @@ export class CodeNaviService {
             records: submissionRecordRead,
             log: (domainId, uid, action, subject) => this.auditContext.log(domainId, uid, action, subject),
         });
+        const submissionAdmissionRead: SubmissionAdmissionReadPort = this.submissionContext.repository;
         this.gameContext = new GameContext(store, {
             records: submissionRecordRead,
+            admission: submissionAdmissionRead,
             campaign: () => campaignFromCatalogs(config.problemsDir, config.campaignFile),
             profiles: (domainId, uids) => this.leaderboardContext.repository.profiles(domainId, uids),
             log: (domainId, uid, action, subject) => this.auditContext.log(domainId, uid, action, subject),
@@ -350,8 +353,14 @@ export class CodeNaviService {
         return this.authoringContext.archive(domainId, problemId, revisionId, uid);
     }
 
-    async submit(domainId: string, uid: number, purpose: 'run' | 'submit', body: any) {
-        return this.submissionContext.submit(domainId, uid, purpose, body);
+    async submit(
+        domainId: string,
+        uid: number,
+        purpose: 'run' | 'submit',
+        body: any,
+        options?: SubmitOptions,
+    ) {
+        return this.submissionContext.submit(domainId, uid, purpose, body, options);
     }
 
     async getRecord(domainId: string, rid: string, uid: number, staff = false) {
@@ -399,8 +408,8 @@ export class CodeNaviService {
         return this.gameContext.weekly(domainId, user);
     }
 
-    async gameReserveRun(domainId: string, uid: number, levelId: string, topology: string) {
-        return this.gameContext.reserveRun(domainId, uid, levelId, topology);
+    async gameReserveRun(domainId: string, uid: number, levelId: string, topology: string, idempotencyKey?: string) {
+        return this.gameContext.reserveRun(domainId, uid, levelId, topology, new Date(), idempotencyKey);
     }
 
     async gameCommitRun(domainId: string, uid: number, reservation: any, recordId?: unknown) {
@@ -409,10 +418,6 @@ export class CodeNaviService {
 
     async gameReleaseReservation(domainId: string, uid: number, reservation: any) {
         return this.gameContext.releaseReservation(domainId, uid, reservation);
-    }
-
-    async gameReleaseRun(domainId: string, uid: number, levelId: string, topology: string) {
-        return this.gameContext.releaseRun(domainId, uid, levelId, topology);
     }
 
     async gameOpenHint(domainId: string, uid: number, levelId: string, tier: string) {

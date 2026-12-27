@@ -30,24 +30,25 @@ export interface CollectionLike<T = any> {
     deleteMany(filter: Record<string, any>): Promise<{ deletedCount?: number }>;
     deleteOne(filter: Record<string, any>): Promise<{ deletedCount?: number }>;
     find(filter?: Record<string, any>): CursorLike<T>;
-    aggregate(pipeline: Record<string, any>[]): { toArray(): Promise<any[]> };
+}
+
+export interface CatalogQueryParams {
+    domainId: string;
+    uid: number;
+    includeHidden: boolean;
+    q?: string;
+    tag?: string;
+    difficulty?: string;
+    mode?: string;
+    progress?: string;
+    page: number;
+    pageSize: number;
 }
 
 export interface Store {
     readonly kind: 'memory' | 'mongo';
     collection<T = any>(name: string): CollectionLike<T>;
-    catalogQuery(params: {
-        domainId: string;
-        uid: number;
-        includeHidden: boolean;
-        q?: string;
-        tag?: string;
-        difficulty?: string;
-        mode?: string;
-        progress?: string;
-        page: number;
-        pageSize: number;
-    }): Promise<{ items: any[]; total: number }>;
+    catalogQuery(params: CatalogQueryParams): Promise<{ items: any[]; total: number }>;
     ping(): Promise<void>;
     close(): Promise<void>;
 }

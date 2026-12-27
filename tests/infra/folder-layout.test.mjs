@@ -65,6 +65,7 @@ const INFRASTRUCTURE_ZONES = [
     'apps/api/src/platform',
     'apps/api/src/platform/contracts/errors.ts',
     'apps/api/src/platform/contracts/ports.ts',
+    'apps/api/src/platform/execution/evidence-identity.ts',
     'apps/api/src/platform/execution/execution-spec.ts',
     'apps/api/src/platform/execution/grading-ids.ts',
     'apps/api/src/platform/http/rate-limit.ts',
@@ -209,7 +210,7 @@ const DOMAIN_LAYOUT = {
 const PLATFORM_LAYOUT = {
     analytics: ['consent.ts'],
     contracts: ['errors.ts', 'ports.ts'],
-    execution: ['execution-spec.ts', 'grading-ids.ts'],
+    execution: ['evidence-identity.ts', 'execution-spec.ts', 'grading-ids.ts'],
     http: ['rate-limit.ts', 'request.ts', 'response.ts'],
     messaging: ['smtp-mailer.ts'],
     observability: ['index.ts', 'judge-metrics.ts', 'logger.ts', 'metrics.ts', 'routing.ts'],
