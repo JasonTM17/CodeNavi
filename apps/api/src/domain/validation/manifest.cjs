@@ -3,6 +3,9 @@ const {
   CONTRACT_VERSION, MODES, ALGORITHM_MODES, MAX_SOURCE_BYTES,
   fail, plain, own, string, boundedJson, validateLimits, validateAlgorithmSpec,
 } = require('./primitives.cjs');
+const {
+  runtimesForMode, assertModeRuntimePair,
+} = require('../../../../../packages/contracts/index.cjs');
 
 function validateManifest(manifest) {
   boundedJson(manifest);
@@ -15,12 +18,13 @@ function validateManifest(manifest) {
     string(text, 'STATEMENT', 256 * 1024);
   }
   if (!Array.isArray(manifest.runtimes) || !manifest.runtimes.length || new Set(manifest.runtimes).size !== manifest.runtimes.length) fail('INVALID_RUNTIMES');
-  const runtimes = manifest.mode === 'sql_query'
-    ? ['postgresql', 'mysql']
-    : manifest.mode === 'system_design'
-      ? ['sysdesign_sim']
-      : ['cpp', 'python', 'java', 'javascript'];
+  // The canonical contracts table decides which runtime may be scored in which
+  // mode; the error code is unchanged so API responses stay byte-compatible.
+  const runtimes = runtimesForMode(manifest.mode);
   if (manifest.runtimes.some((r) => !runtimes.includes(r))) fail('RUNTIME_MODE_MISMATCH');
+  for (const runtimeId of manifest.runtimes) {
+    try { assertModeRuntimePair(manifest.mode, runtimeId); } catch { fail('RUNTIME_MODE_MISMATCH'); }
+  }
   if (manifest.mode === 'system_design' && (manifest.runtimes.length !== 1 || manifest.runtimes[0] !== 'sysdesign_sim')) {
     fail('RUNTIME_MODE_MISMATCH');
   }

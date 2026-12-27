@@ -10,7 +10,10 @@ export class AuditRepository {
     }
 
     async createIndexes() {
-        await this.audit.createIndex({ domainId: 1, createdAt: -1 });
+        // The list page sorts {createdAt:-1,_id:-1} within one domain, so the cursor
+        // field is part of the index; a createdAt-only index forces a blocking SORT
+        // of the domain's whole audit history for a 50-row page (D3 measurement).
+        await this.audit.createIndex({ domainId: 1, createdAt: -1, _id: -1 });
     }
 
     async insert(record: AuditRecordDto) {

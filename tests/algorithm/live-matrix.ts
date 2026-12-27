@@ -1,6 +1,7 @@
 /** Real sandbox gate. No mocks and no host execution of contestant/reference code. */
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -8,7 +9,6 @@ import {
     checkStructured,
     generateHarness,
     parseBoundedJSON,
-    RUNTIMES,
     stringifyWire,
     validateInput,
 } from '../../packages/judge-algorithm/src/index.ts';
@@ -18,10 +18,40 @@ import {
     SandboxExecutionError,
 } from '../../apps/api/src/executors/algorithm-executor.ts';
 import type { ExecutionLimits } from '../../apps/api/src/executors/algorithm-executor.ts';
+import {
+    describeScope,
+    describeScopeLabel,
+    listProblemFolders,
+    selectProblemFolders,
+} from './matrix-scope.ts';
+import type { MatrixScopeRun } from './matrix-scope.ts';
+
+const require = createRequire(import.meta.url);
+// The scored runtime set is derived from the same versioned contracts table
+// that manifest validation, registration and attestation read. There is no
+// second runtime declaration here, so a future stdin/stdout-only id is scored
+// exactly where the table declares it.
+const contracts = require('../../packages/contracts/index.cjs') as {
+    runtimesForMode(mode: string): readonly string[];
+    algorithmModeRuntimePairs(): ReadonlyArray<{ readonly mode: string; readonly runtime: string }>;
+};
+const MODE_RUNTIME_SEPARATOR = ':';
+
+/** Runtimes the problem declares, ordered by the contracts table. */
+function runtimesForManifest(manifest: any): string[] {
+    const declared = new Set<string>(Array.isArray(manifest.runtimes) ? manifest.runtimes : []);
+    const allowed = new Set(contracts.runtimesForMode(manifest.mode));
+    for (const runtime of declared) {
+        if (!allowed.has(runtime)) {
+            throw new Error(`${manifest.title || 'manifest'}: ${runtime} is not a declared ${manifest.mode} runtime`);
+        }
+    }
+    return [...contracts.runtimesForMode(manifest.mode)].filter((runtime) => declared.has(runtime));
+}
 
 const endpoint = process.env.GO_JUDGE_URL;
 if (!endpoint) {
-    console.error('BLOCKED: GO_JUDGE_URL must identify an isolated Linux go-judge v1.14.0 with the four runtimes. No judge verdict has been fabricated.');
+    console.error('BLOCKED: GO_JUDGE_URL must identify an isolated Linux go-judge v1.14.0 with the runtimes the selected problems declare. No judge verdict has been fabricated.');
     process.exit(2);
 }
 const outputPath = resolve(process.env.CODENAVI_ALGORITHM_EVIDENCE || '/tmp/codenavi-algorithm-evidence.json');
@@ -47,8 +77,13 @@ const client = new GoJudgeClient(endpoint);
 const controller = new AbortController();
 const limits: ExecutionLimits = { cpuMs: 2000, wallMs: 6000, memoryMb: 512, pids: 64, outputBytes: 1048576, compileMs: 20000, maxSourceBytes: 262144 };
 const customExecutor = createAlgorithmExecutor(client.port({ cancellationVerified: true, resourceLimitsVerified: true, customRunVerified: true }));
+let selectedProblems: string[] = [];
+const selectedManifests = new Map<string, any>();
+const selectedRuntimes = new Map<string, string[]>();
+const scopeRuntimeIds = new Set<string>();
+const fullScan = process.argv.includes('--all') || process.env.CODENAVI_ALGORITHM_ALL === '1';
 
-async function verifySolution(manifest: any, runtime: any, source: string, kind: string) {
+async function verifySolution(manifest: any, runtime: any, source: string, kind: string, problem: string) {
     const artifact = await client.compile(generateHarness(manifest.algorithm, runtime, source), manifest.limits, controller.signal);
     let rejected = false;
     let executed = 0;
@@ -67,7 +102,7 @@ async function verifySolution(manifest: any, runtime: any, source: string, kind:
             else if (checked.verdict !== 'AC') rejected = true;
         }
         if (kind === 'mutant') assert.ok(rejected, `${manifest.title}/${runtime}: test suite did not reject its mutant`);
-        report.runs.push({ title: manifest.title, runtime, mode: manifest.mode, kind, testcases: executed, status: 'pass' });
+        report.runs.push({ problem, title: manifest.title, runtime, mode: manifest.mode, kind, testcases: executed, status: 'pass' });
         console.log(`PASS ${runtime}/${manifest.mode} ${kind}: ${manifest.title}`);
     } finally {
         await client.dispose(artifact);
@@ -96,7 +131,7 @@ async function verifyCustomMatrix(root: string) {
     for (const folder of ['01-warehouse-totals', '08-first-threshold', '17-bounded-cache']) {
         const manifest = JSON.parse(readFileSync(resolve(root, folder, 'problem.json'), 'utf8'));
         const sample = manifest.samples[0];
-        for (const runtime of RUNTIMES) {
+        for (const runtime of runtimesForManifest(manifest)) {
             for (const kind of ['reference', 'mutant']) {
                 const source = kind === 'reference' ? manifest.referenceSolutions[runtime] : manifest.mutantSolutions[runtime][0];
                 const result = await customExecutor(
@@ -124,6 +159,15 @@ async function verifyCustomMatrix(root: string) {
             console.log(`PASS ${runtime}/${manifest.mode} custom Run: reference and wrong value remain ungraded`);
         }
     }
+    // Attestation requires exactly one custom cell per declared pair, so the
+    // gate must prove it covered every pair of the contracts table instead of
+    // failing later at boot with an opaque certificate error.
+    const covered = new Set(cells.map((cell) => `${cell.mode}${MODE_RUNTIME_SEPARATOR}${cell.runtime}`));
+    const missing = contracts.algorithmModeRuntimePairs().filter((pair) => !covered.has(`${pair.mode}${MODE_RUNTIME_SEPARATOR}${pair.runtime}`));
+    if (missing.length) {
+        throw new Error(`Custom Run matrix must cover every declared pair: ${missing.map((pair) => `${pair.mode}${MODE_RUNTIME_SEPARATOR}${pair.runtime}`).join(', ')}`);
+    }
+    if (cells.length !== covered.size) throw new Error('Custom Run matrix repeats a declared pair');
     report.customRun = { version: 'codenavi-custom-run/1', status: 'pass', cells };
 }
 
@@ -177,17 +221,21 @@ async function verifyCancellation() {
 }
 
 try {
-    report.sandbox = await client.inspect();
     const root = resolve('content/problems/algorithms');
-    const all = process.argv.includes('--all') || process.env.CODENAVI_ALGORITHM_ALL === '1';
-    const folders = readdirSync(root).filter((name) => /^\d\d-/.test(name));
-    const selected = all ? folders : folders.filter((name) => ['01-', '08-', '17-'].some((prefix) => name.startsWith(prefix)));
-    report.scope = all ? 'all-20-problems-four-runtimes' : '12-mode-runtime-cells';
-    for (const folder of selected) {
+    selectedProblems = selectProblemFolders(listProblemFolders(readdirSync(root)), fullScan);
+    for (const folder of selectedProblems) {
         const manifest = JSON.parse(readFileSync(resolve(root, folder, 'problem.json'), 'utf8'));
-        for (const runtime of RUNTIMES) {
-            await verifySolution(manifest, runtime, manifest.referenceSolutions[runtime], 'reference');
-            for (const mutant of manifest.mutantSolutions[runtime]) await verifySolution(manifest, runtime, mutant, 'mutant');
+        const runtimes = runtimesForManifest(manifest);
+        selectedManifests.set(folder, manifest);
+        selectedRuntimes.set(folder, runtimes);
+        for (const runtime of runtimes) scopeRuntimeIds.add(runtime);
+    }
+    report.scope = describeScopeLabel(fullScan, selectedProblems.length, scopeRuntimeIds.size);
+    report.sandbox = await client.inspect();
+    for (const [folder, manifest] of selectedManifests) {
+        for (const runtime of selectedRuntimes.get(folder)!) {
+            await verifySolution(manifest, runtime, manifest.referenceSolutions[runtime], 'reference', folder);
+            for (const mutant of manifest.mutantSolutions[runtime]) await verifySolution(manifest, runtime, mutant, 'mutant', folder);
         }
     }
     await verifyCustomMatrix(root);
@@ -216,6 +264,27 @@ try {
         report.status = 'fail';
         report.cleanup = 'failed';
         process.exitCode = 1;
+    }
+    const expectedPairs = selectedProblems.reduce(
+        (sum, folder) => sum + (selectedRuntimes.get(folder)?.length ?? 0),
+        0,
+    );
+    const scope = describeScope(selectedProblems, report.runs as MatrixScopeRun[], scopeRuntimeIds.size, report.status !== 'pass');
+    // Pair accounting is per selected manifest because the contracts table may
+    // declare a runtime for one mode only (for example stdin_stdout/c). The
+    // helper's single runtime count cannot express that, so the exact expected
+    // pairs are applied here instead of assuming a uniform count.
+    scope.expectedPairs = expectedPairs;
+    scope.missingPairs = Math.max(0, expectedPairs - scope.executedPairs);
+    scope.reason = report.status !== 'pass' ? 'gate-failed' : scope.missingPairs > 0 ? 'pairs-missing' : 'complete';
+    report.scopeDetail = scope;
+    if (scope.missingPairs > 0) {
+        console.error(`FAIL: incomplete matrix scope: ${scope.missingPairs} of ${scope.expectedPairs} problem/runtime pairs missing (${scope.reason})`);
+        process.exitCode = 1;
+        if (report.status === 'pass') {
+            report.status = 'fail';
+            report.failure = { code: 'SCOPE_INCOMPLETE', reason: `${scope.missingPairs}/${scope.expectedPairs} problem/runtime pairs missing` };
+        }
     }
     mkdirSync(dirname(outputPath), { recursive: true });
     writeFileSync(outputPath, `${JSON.stringify(report, null, 2)}\n`);

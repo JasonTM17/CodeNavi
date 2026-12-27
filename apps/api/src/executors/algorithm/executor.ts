@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import {
     checkStructured,
     codecLimits,
     generateHarness,
     plain,
     projectCustomRunOutput,
-    RUNTIMES,
     stringifyWire,
     validateAlgorithmSpec,
     validateCustomInput,
@@ -18,6 +18,14 @@ import { validateRuntimeAttestation } from './executor-attestation.ts';
 import { GoJudgeClient } from './gojudge-client.ts';
 import { SandboxCleanupUnconfirmedError, SandboxExecutionError } from './sandbox-contract.ts';
 import type { ExecutionLimits, NativeSandboxPort, SandboxOutcome } from './sandbox-contract.ts';
+
+const require = createRequire(import.meta.url);
+// Registration is derived from the versioned contracts table, never from a
+// literal RUNTIMES x modes product: a future stdin/stdout-only runtime gets
+// exactly the modes the table declares.
+const { algorithmModeRuntimePairs } = require('../../../../../packages/contracts/index.cjs') as {
+    algorithmModeRuntimePairs(): ReadonlyArray<{ readonly mode: 'stdin_stdout' | 'function' | 'class_sequence'; readonly runtime: Runtime }>;
+};
 
 export type { ExecutionLimits, NativeSandboxPort, SandboxOutcome } from './sandbox-contract.ts';
 export { SandboxCleanupUnconfirmedError, SandboxExecutionError } from './sandbox-contract.ts';
@@ -291,20 +299,18 @@ export async function registerAlgorithmExecutors(
                 customRunVerified: evidence.customRunVerified,
             }),
         );
-        for (const runtimeId of RUNTIMES) {
-            for (const mode of ['stdin_stdout', 'function', 'class_sequence']) {
-                dispose.push(
-                    await service.registerExecutor(mode, runtimeId, {
-                        execute,
-                        version: 'codenavi-harness/1',
-                        runtimeDigest: config.runtimeImageDigest,
-                        verified: true,
-                        cancellationSafe: true,
-                        customRunVerified: evidence.customRunVerified,
-                        evidenceRef: config.evidenceSha256,
-                    }),
-                );
-            }
+        for (const pair of algorithmModeRuntimePairs()) {
+            dispose.push(
+                await service.registerExecutor(pair.mode, pair.runtime, {
+                    execute,
+                    version: 'codenavi-harness/1',
+                    runtimeDigest: config.runtimeImageDigest,
+                    verified: true,
+                    cancellationSafe: true,
+                    customRunVerified: evidence.customRunVerified,
+                    evidenceRef: config.evidenceSha256,
+                }),
+            );
         }
         return async () => {
             unregister();

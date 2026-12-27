@@ -9,6 +9,7 @@ import { JudgingRepository } from '../repository/judging-repository.ts';
 import type { FinalizeOutcome, JudgingRecordStore } from '../repository/judging-record-store.ts';
 
 const require = createRequire(import.meta.url);
+const ALGORITHM_SQL_MODES = new Set(['stdin_stdout', 'function', 'class_sequence', 'sql_query']);
 const domain = require('../../../domain/validation.cjs');
 
 const date = () => new Date();
@@ -536,6 +537,17 @@ export class JudgingContext {
                 domain.fail('INVALID_WORKER_RESULT', 500);
             }
             stars = rawStars;
+        }
+        // Algorithm and SQL campaign levels have a single accepted state: an AC submit
+        // earns three stars, and every other outcome or run stays starless like the other
+        // pillars. Hints are not offered for these levels, so no star cap applies.
+        if (
+            !custom &&
+            purpose === 'submit' &&
+            result.verdict === 'AC' &&
+            ALGORITHM_SQL_MODES.has(mode)
+        ) {
+            stars = 3;
         }
         const outcome: FinalizeOutcome = {
             custom,

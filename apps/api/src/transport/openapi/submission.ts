@@ -44,6 +44,21 @@ export const submissionPaths = {
             },
         },
     },
+    '/codenavi/api/v1/submissions/runs': {
+        post: {
+            tags: ['Submissions'],
+            summary: 'Enqueue an ungraded run against samples or certified custom input (canonical alias of /runs)',
+            security: mutationSecurity,
+            requestBody: { required: true, content: JSON_CONTENT(ref('SubmissionRequest')) },
+            responses: {
+                '202': okJson('Accepted run record.', ref('SubmissionRecord')),
+                '400': respRef('BadRequest'),
+                '409': respRef('Conflict'),
+                '429': respRef('TooManyRequests'),
+                '503': respRef('ServiceUnavailable'),
+            },
+        },
+    },
     '/codenavi/api/v1/submissions/{rid}': {
         get: {
             tags: ['Submissions'],

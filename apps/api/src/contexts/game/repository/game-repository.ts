@@ -1,7 +1,10 @@
 import type { CollectionLike, Store } from '../../../platform/store.ts';
 import type { CampaignManifest, SubmissionRecordReadPort } from '../../../platform/contracts/ports.ts';
 
-const CAMPAIGN_PILLARS = ['system_design', 'design_pattern'];
+// Campaign progression spans all four pillars. The port names the filter `pillars`,
+// while submission records store the problem manifest `mode`; these are the six modes
+// that make a problem addressable as a campaign level.
+const CAMPAIGN_MODES = ['system_design', 'design_pattern', 'stdin_stdout', 'function', 'class_sequence', 'sql_query'];
 const MAX_RECORDS_SCANNED = 5000;
 
 export interface GameSources {
@@ -33,7 +36,7 @@ export class GameRepository {
     }
 
     async finishedCampaignRecords(domainId: string, uid: number) {
-        return this.sources.records.finishedCampaignRecords(domainId, uid, CAMPAIGN_PILLARS);
+        return this.sources.records.finishedCampaignRecords(domainId, uid, CAMPAIGN_MODES);
     }
 
     async hintUnlockProjection(domainId: string, uid: number) {

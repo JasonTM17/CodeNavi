@@ -292,6 +292,87 @@ test('design pattern game submit awards stars for AC only; run and WA stay starl
     }
 });
 
+test('algorithm game submit awards three stars for AC only and code levels reject hints', async () => {
+    const prevDevLocal = process.env.CODENAVI_DEV_LOCAL;
+    process.env.CODENAVI_DEV_LOCAL = '1';
+    const app = createApp({ devLocal: true, port: 0, worker: true });
+    const info = await app.start();
+    const jar = new ClientJar(info.origin);
+    try {
+        await jar.session();
+        const revision: any = await app.service.activeRevision('default', 1);
+        assert.ok(revision, 'algorithm problem 1 must be seeded');
+        const reference = revision.manifest.referenceSolutions.javascript;
+        const starter = revision.manifest.starterCode.javascript;
+
+        const submit = await jar.req('POST', '/codenavi/api/v1/game/runs', {
+            levelId: 1,
+            topology: reference,
+            runtimeId: 'javascript',
+            revisionId: revision._id,
+            idempotencyKey: 'algorithm-submit-ac-1',
+        });
+        assert.equal(submit.status, 202, JSON.stringify(submit.json));
+        const finished = await pollFinished(jar, submit.json.recordId, 'algorithm AC submit');
+        assert.equal(finished.verdict, 'AC');
+        assert.equal(
+            Object.hasOwn(finished, 'stars'),
+            false,
+            'code verdict DTOs keep their existing starless contract; the game map is the star projection',
+        );
+
+        const map = await jar.req('GET', '/codenavi/api/v1/game/map');
+        assert.equal(map.status, 200);
+        assert.equal(map.json.levels.find((level: any) => level.levelId === '1').stars, 3);
+        assert.equal(map.json.levels.find((level: any) => level.levelId === '1').pillar, 'algorithm');
+        const profile = await jar.req('GET', '/codenavi/api/v1/game/profile');
+        assert.equal(profile.status, 200);
+        assert.equal(profile.json.totalStars, 3);
+        const algoWorld = profile.json.worlds.find((world: any) => world.id === 'algo-1-foundations');
+        assert.equal(algoWorld.earned, 3);
+        assert.equal(
+            profile.json.worlds.find((world: any) => world.id === 'algo-2-advanced').unlocked,
+            false,
+            'algorithm worlds unlock only from algorithm stars',
+        );
+
+        const wrong = await jar.req('POST', '/codenavi/api/v1/game/runs', {
+            levelId: 1,
+            topology: starter,
+            runtimeId: 'javascript',
+            revisionId: revision._id,
+            idempotencyKey: 'algorithm-submit-wa-1',
+        });
+        assert.equal(wrong.status, 202, JSON.stringify(wrong.json));
+        const wrongFinished = await pollFinished(jar, wrong.json.recordId, 'algorithm starter WA');
+        assert.notEqual(wrongFinished.verdict, 'AC');
+        assert.equal(Object.hasOwn(wrongFinished, 'stars'), false, 'non-AC algorithm submit stays starless');
+
+        const run = await jar.req('POST', '/codenavi/api/v1/runs', {
+            problemId: 1,
+            revisionId: revision._id,
+            runtimeId: 'javascript',
+            source: reference,
+            idempotencyKey: 'algorithm-run-1',
+        });
+        assert.equal(run.status, 202, JSON.stringify(run.json));
+        const runFinished = await pollFinished(jar, run.json.recordId, 'algorithm run');
+        assert.equal(runFinished.verdict, 'AC');
+        assert.equal(Object.hasOwn(runFinished, 'stars'), false, 'run purpose never projects stars');
+
+        const hint = await jar.req('POST', '/codenavi/api/v1/game/hints', { levelId: 1, tier: 'nudge' });
+        assert.equal(hint.status, 400);
+        assert.equal(hint.json.error.code, 'HINT_UNSUPPORTED');
+        const unknownHint = await jar.req('POST', '/codenavi/api/v1/game/hints', { levelId: 9999, tier: 'nudge' });
+        assert.equal(unknownHint.status, 404);
+        assert.equal(unknownHint.json.error.code, 'LEVEL_NOT_FOUND');
+    } finally {
+        await app.close();
+        if (prevDevLocal === undefined) delete process.env.CODENAVI_DEV_LOCAL;
+        else process.env.CODENAVI_DEV_LOCAL = prevDevLocal;
+    }
+});
+
 test('a game run rejects malformed bodies before spending any budget', async () => {
     const app = createApp({ devLocal: true, port: 0, worker: false });
     const info = await app.start();

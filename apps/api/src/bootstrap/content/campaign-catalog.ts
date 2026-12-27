@@ -3,9 +3,30 @@ import { join } from 'node:path';
 import type { CampaignLevel, CampaignManifest } from '../../platform/contracts/ports.ts';
 
 const CAMPAIGN_TRACKS = [
-    { dir: 'system-design', key: 'world', pillar: 'system_design' },
-    { dir: 'design-patterns', key: 'patternFamily', pillar: 'design_pattern' },
+    { dir: 'system-design', key: 'world', pillar: 'system_design', file: 'problem.json' },
+    { dir: 'design-patterns', key: 'patternFamily', pillar: 'design_pattern', file: 'problem.json' },
+    { dir: 'algorithms', key: null, pillar: 'algorithm', file: 'problem.json' },
+    { dir: 'sql', key: null, pillar: 'sql', file: 'manifest.json' },
 ];
+
+function fallbackWorld(track: (typeof CAMPAIGN_TRACKS)[number], entry: any, problemId: number) {
+    if (track.key) {
+        const key = String(entry?.[track.key] ?? `${track.dir}-default`);
+        return { worldId: key, chapterId: `${key}-c01` };
+    }
+    if (track.pillar === 'algorithm') {
+        const advanced = problemId >= 68;
+        const worldId = advanced ? 'algo-2-advanced' : 'algo-1-foundations';
+        const chapterId = advanced
+            ? `${worldId}-c01`
+            : `${worldId}-c0${problemId <= 10 ? 1 : 2}`;
+        return { worldId, chapterId };
+    }
+    const advanced = problemId >= 80;
+    const worldId = advanced ? 'sql-2-advanced' : 'sql-1-analytics';
+    const chapterId = advanced ? `${worldId}-c01` : `${worldId}-c0${problemId <= 30 ? 1 : 2}`;
+    return { worldId, chapterId };
+}
 
 /**
  * Loads the campaign manifest. `content/game/campaign.json` is authoritative once Phase 5 has
@@ -50,17 +71,35 @@ export function campaignFromCatalogs(problemsDir: string, campaignFile?: string)
         for (const entry of catalog?.problems ?? []) {
             const problemId = Number.isSafeInteger(entry?.problemId) ? entry.problemId : null;
             if (problemId === null) continue;
-            const worldId = String(entry[track.key] ?? `${track.dir}-default`);
+            const slug = String(entry.slug ?? entry.id ?? '');
+            const manifestPath = join(problemsDir, track.dir, slug, track.file);
+            let manifest: any = null;
+            if (slug && existsSync(manifestPath)) {
+                try {
+                    manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+                } catch {
+                    manifest = null;
+                }
+            }
+            const { worldId, chapterId } = fallbackWorld(track, entry, problemId);
+            const tags = Array.isArray(manifest?.tags) ? manifest.tags : entry.tags;
             levels.push({
                 levelId: String(problemId),
                 worldId,
-                chapterId: `${worldId}-c01`,
+                chapterId,
                 isBoss: false,
                 pillar: track.pillar,
-                ...(typeof entry.title === 'string' ? { title: entry.title } : {}),
-                ...(typeof entry.difficulty === 'string' ? { difficulty: entry.difficulty } : {}),
-                ...(Array.isArray(entry.topics || entry.tags)
-                    ? { topics: (entry.topics || entry.tags).filter((topic) => typeof topic === 'string').slice(0, 12) }
+                ...(typeof (manifest?.title ?? entry.title) === 'string' ? { title: manifest?.title ?? entry.title } : {}),
+                ...(typeof (manifest?.difficulty ?? entry.difficulty) === 'string'
+                    ? { difficulty: manifest?.difficulty ?? entry.difficulty }
+                    : {}),
+                ...(Array.isArray(tags)
+                    ? {
+                          topics: tags
+                              .filter((topic: unknown) => typeof topic === 'string')
+                              .filter((topic: string) => topic !== 'easy' && topic !== 'medium' && topic !== 'hard')
+                              .slice(0, 4),
+                      }
                     : {}),
             });
         }

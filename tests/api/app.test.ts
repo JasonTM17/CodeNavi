@@ -84,7 +84,7 @@ class ClientJar {
     }
 }
 
-test('standalone server serves UI, 67 seeded problems, executes real System Design & Pattern submissions, and enforces CSRF/RBAC', async () => {
+test('standalone server serves UI, 99 seeded problems, executes real System Design & Pattern submissions, and enforces CSRF/RBAC', async () => {
     const prevDevLocal = process.env.CODENAVI_DEV_LOCAL;
     process.env.CODENAVI_DEV_LOCAL = '1';
     const mongo = await startMongoBackedStore();
@@ -135,10 +135,12 @@ test('standalone server serves UI, 67 seeded problems, executes real System Desi
         assert.equal(foreignOrigin.status, 403);
         assert.equal(foreignOrigin.json.error.code, 'ORIGIN_MISMATCH');
 
-        // 3. Catalog returns all 67 problems & bookmark works
+        // 3. Catalog returns all 99 problems & bounded pageSize works
         const cat = await client.req('GET', '/codenavi/api/v1/problems?pageSize=100');
         assert.equal(cat.status, 200);
-        assert.equal(cat.json.total, 67);
+        assert.equal(cat.json.total, 99);
+        assert.equal(cat.json.items.length, 99);
+        assert.equal(cat.json.pageSize, 100);
 
         const bm = await client.req('POST', '/codenavi/api/v1/problems/41/bookmark', { bookmarked: true });
         assert.equal(bm.status, 200);

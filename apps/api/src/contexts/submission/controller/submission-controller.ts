@@ -30,12 +30,12 @@ export const handleSubmissionApi: ApiRouteHandler = async (ctx: ApiContext) => {
         return true;
     }
 
-    if (method === 'POST' && (path === '/submissions' || path === '/runs')) {
+    if (method === 'POST' && (path === '/submissions' || path === '/runs' || path === '/submissions/runs')) {
         ctx.requirePerm(ctx.user.permissions.submit);
         await ctx.rateLimiter.check(`submit:${ctx.user.id}`, 60, 20);
         const body = await ctx.readJsonBody(SUBMIT_BODY_BYTES);
         await ctx.authorizeProblem(positiveInt(body.problemId, 'PROBLEM_ID'));
-        const purpose = path === '/runs' ? 'run' : 'submit';
+        const purpose = path === '/runs' || path === '/submissions/runs' ? 'run' : 'submit';
         ctx.sendJson(202, await ctx.service.submit(ctx.domainId, ctx.user.id, purpose, body));
         return true;
     }

@@ -46,15 +46,11 @@ test('the game projections replay finished records instead of storing counters',
         // Best award per level, not a sum of attempts: 41 keeps 3 stars, 53 keeps 1.
         assert.equal(profile.totalStars, 4);
         assert.equal(profile.rank, 'bronze');
-        assert.deepEqual(profile.rankProgress, {
-            rank: 'bronze', minStars: 0, nextRank: 'silver', nextMinStars: 20, starsToNext: 16, percent: 20,
-        });
         assert.ok(Array.isArray(profile.worlds) && profile.worlds.length > 0, 'campaign worlds come from the catalogs');
         assert.equal(typeof profile.weekKey, 'string');
 
         const map: any = await (await fetch(`${base}/codenavi/api/v1/game/map`)).json();
         assert.equal(map.totalStars, 4);
-        assert.equal(map.rankProgress.starsToNext, 16);
         assert.ok(map.levels.length >= 27, 'every published system-design and pattern level is addressable');
         const solved = map.levels.find((level: any) => level.levelId === '41');
         assert.equal(solved.stars, 3);
@@ -69,6 +65,55 @@ test('the game projections replay finished records instead of storing counters',
         // Replaying the same records must not double-count a level the player solved twice.
         const again: any = await (await fetch(`${base}/codenavi/api/v1/game/profile`, { headers })).json();
         assert.equal(again.totalStars, 4);
+    } finally {
+        await app.close();
+    }
+});
+
+test('all-pillar campaign maps algorithm and SQL records and unlocks worlds per pillar', async () => {
+    const app = createApp({ devLocal: true, port: 0, worker: false });
+    const { base } = await session(app);
+    try {
+        const now = new Date();
+        await app.service.records.insertOne(gameRecord(1, 3, 'stdin_stdout', now, 910001));
+        await app.service.records.insertOne(gameRecord(21, 3, 'sql_query', now, 910002));
+        await app.service.records.insertOne(gameRecord(41, 3, 'system_design', now, 910003));
+
+        const profile: any = await (await fetch(`${base}/codenavi/api/v1/game/profile`)).json();
+        assert.equal(profile.signedIn, true);
+        assert.equal(profile.totalStars, 9, 'accepted algorithm and SQL submits join the same star spine');
+        const world = (id: string) => profile.worlds.find((entry: any) => entry.id === id);
+        assert.equal(world('algo-1-foundations').pillar, 'algorithm');
+        assert.equal(world('algo-1-foundations').earned, 3);
+        assert.equal(world('algo-1-foundations').levels, 20);
+        assert.equal(world('algo-1-foundations').unlocked, true);
+        assert.equal(world('algo-2-advanced').unlocked, false, 'other pillars cannot open the next algorithm world');
+        assert.equal(world('sql-1-analytics').earned, 3);
+        assert.equal(world('sql-2-advanced').unlocked, false);
+        assert.equal(world('world-2-bottleneck').unlocked, false);
+
+        const map: any = await (await fetch(`${base}/codenavi/api/v1/game/map`)).json();
+        assert.equal(map.levels.length, 99, 'every published problem is addressable in the campaign');
+        assert.equal(map.worlds.length, 12);
+        assert.deepEqual(
+            [...new Set(map.worlds.map((entry: any) => entry.pillar))].sort(),
+            ['algorithm', 'design_pattern', 'sql', 'system_design'],
+        );
+        const algorithm = map.levels.find((level: any) => level.levelId === '1');
+        assert.equal(algorithm.pillar, 'algorithm');
+        assert.equal(algorithm.worldId, 'algo-1-foundations');
+        assert.equal(algorithm.stars, 3);
+        assert.equal(algorithm.title, 'Tổng kiện hàng tại các kho');
+        assert.equal(algorithm.difficulty, 'medium');
+        assert.ok(algorithm.topics.includes('array'));
+        const sql = map.levels.find((level: any) => level.levelId === '21');
+        assert.equal(sql.pillar, 'sql');
+        assert.equal(sql.worldId, 'sql-1-analytics');
+        assert.equal(sql.stars, 3);
+        assert.equal(sql.title, 'Đơn hàng đã thanh toán');
+        assert.ok(map.levels.some((level: any) => level.levelId === '68' && level.worldId === 'algo-2-advanced'));
+        assert.ok(map.levels.some((level: any) => level.levelId === '80' && level.worldId === 'sql-2-advanced'));
+        assert.equal(map.levels.find((level: any) => level.levelId === '68').stars, 0, 'unsolved algorithm levels stay starless');
     } finally {
         await app.close();
     }

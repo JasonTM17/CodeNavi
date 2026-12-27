@@ -8,12 +8,12 @@ import { capabilitiesResponseDto, operationsOverviewDto } from '../dto/judging-d
  * in the DTO module; use cases stay behind the service facade.
  */
 export const handleJudgingApi: ApiRouteHandler = async (ctx: ApiContext) => {
-    if (ctx.method === 'GET' && ctx.path === '/capabilities') {
+    if (ctx.method === 'GET' && (ctx.path === '/capabilities' || ctx.path === '/judging/capabilities')) {
         ctx.sendJson(200, capabilitiesResponseDto(await ctx.service.listSharedCapabilities()));
         return true;
     }
 
-    if (ctx.method === 'GET' && ctx.path === '/admin/operations') {
+    if (ctx.method === 'GET' && (ctx.path === '/admin/operations' || ctx.path === '/admin/judging/operations')) {
         ctx.requirePerm(ctx.user.permissions.rejudge);
         const [queue, activeValidations] = await Promise.all([
             ctx.service.history(ctx.domainId, ctx.user.id, undefined, 1),

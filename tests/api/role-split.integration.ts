@@ -91,8 +91,8 @@ test(
             const problem = await (await fetch(`${origin}/codenavi/api/v1/problems/41`, { headers: { cookie } })).json();
             assert.equal(problem.mode, 'system_design');
 
-            const health = await (await fetch(`${origin}/healthz`)).json();
-            assert.ok(health.capabilities > 0, 'the API must see the other process through the shared registry');
+            const ready = await (await fetch(`${origin}/readyz`)).json();
+            assert.ok(ready.capabilities > 0, 'the API must see the other process through the shared registry');
 
             const startedAt = Date.now();
             const runRes = await fetch(`${origin}/codenavi/api/v1/runs`, {
@@ -148,7 +148,7 @@ test(
 
             const catalogAfter = await fetch(`${origin}/codenavi/api/v1/problems?pageSize=100`, { headers: { cookie } });
             assert.equal(catalogAfter.status, 200, 'losing the judging tier must not take the catalog down');
-            assert.equal((await catalogAfter.json()).total, 67);
+            assert.equal((await catalogAfter.json()).total, 99);
 
             const refused = await fetch(`${origin}/codenavi/api/v1/runs`, {
                 method: 'POST',

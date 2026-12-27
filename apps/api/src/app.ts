@@ -1,29 +1,34 @@
-import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import { resolve, sep } from 'node:path';
-import { buildUser, type AuthUser } from './domain/constants.ts';
+import { createServer, type IncomingMessage, type Server } from 'node:http';
+import { resolve } from 'node:path';
+import type { AuthUser } from './domain/constants.ts';
 import { MemoryStore, type Store } from './platform/store.ts';
 import { CodeNaviService } from './application/codenavi-service.ts';
 import { AuthService } from './contexts/identity/service/auth-service.ts';
+import { OidcService, type OidcProviderConfig } from './contexts/identity/service/oidc-service.ts';
+import { createSessionCookie } from './contexts/identity/controller/cookie.ts';
 import { registerJudgeRoster } from './bootstrap/judge/judge-runtime.ts';
+import { ROSTER_GRACE_MS, seedDevCatalog } from './bootstrap/content/problem-seeder.ts';
 import type { AlgorithmPluginConfig } from './executors/algorithm-executor.ts';
 import type { PatternPluginConfig } from './executors/pattern-executor.ts';
 import type { SqlConfig } from './executors/sql-executor.ts';
-import { ROSTER_GRACE_MS, seedDevCatalog } from './bootstrap/content/problem-seeder.ts';
-import { parseCookies } from './platform/http/request.ts';
-import { sendJson, serveStaticFile, staticSecurityHeaders } from './platform/http/response.ts';
 import {
     MetricsRegistry,
     StructuredLogger,
     createNoopLogger,
     normalizeRouteTemplate,
-    resolveRequestId,
     sanitizeMetricCode,
-    verifyMetricsAuth,
 } from './platform/observability/index.ts';
 import { MongoSlidingRateLimiter, RATE_LIMIT_COLLECTION, SlidingRateLimiter } from './platform/http/rate-limit.ts';
-import { OidcService, type OidcProviderConfig } from './contexts/identity/service/oidc-service.ts';
-import { API_BASE_PATH, createApiRouter, type ApiSession } from './transport/api-context.ts';
-import { createSessionCookie } from './contexts/identity/controller/cookie.ts';
+import { API_BASE_PATH, createApiRouter } from './transport/api-context.ts';
+import {
+    createHttpErrorHandlerMiddleware,
+    createSecurityHeadersMiddleware,
+    createSessionResolver,
+    createTelemetryMiddleware,
+} from './transport/middleware/index.ts';
+import { createSystemController } from './transport/controllers/system-controller.ts';
+import { createStaticController } from './transport/controllers/static-controller.ts';
+import { createHttpPipeline } from './transport/router/http-pipeline.ts';
 import { handleIdentityApi } from './contexts/identity/http.ts';
 import { handleAuditApi } from './contexts/audit/http.ts';
 import { handleJudgingApi } from './contexts/judging/http.ts';
@@ -93,27 +98,13 @@ const API_ROUTES = [
     handleGameApi,
 ];
 
-const SPA_ROUTES: RegExp[] = [
-    /^\/codenavi$/,
-    /^\/codenavi\/$/,
-    /^\/codenavi\/problems\/\d+$/,
-    /^\/codenavi\/contests$/,
-    /^\/codenavi\/contests\/$/,
-    /^\/codenavi\/contests\/[a-f0-9-]{36}$/,
-    /^\/codenavi\/leaderboard$/,
-    /^\/codenavi\/author$/,
-    /^\/codenavi\/history$/,
-    /^\/codenavi\/account$/,
-    /^\/codenavi\/game$/,
-    /^\/codenavi\/game\/level\/\d+$/,
-];
-
 export function createApp(options: AppOptions = {}) {
     const devLocal = options.devLocal ?? process.env.CODENAVI_DEV_LOCAL === '1';
     const domainId = options.domainId || 'default';
     const rootDir = options.rootDir || resolve(import.meta.dirname, '../../..');
     const frontendDir = options.frontendDir || resolve(rootDir, 'apps/web');
     const frontendSrcDir = resolve(frontendDir, 'src');
+    const frontendDistDir = resolve(frontendDir, 'dist');
     const problemsDir = options.problemsDir || resolve(rootDir, 'content/problems');
 
     const store = options.store || new MemoryStore();
@@ -193,14 +184,9 @@ export function createApp(options: AppOptions = {}) {
                   }
                 : null),
     );
-    // One limiter contract, two backends: the Mongo-backed limiter is what makes
-    // the budget joint across processes, so the http and worker roles cannot
-    // over-admit between them.
     const rateLimiter =
         store.kind === 'mongo' ? new MongoSlidingRateLimiter(store.collection(RATE_LIMIT_COLLECTION)) : new SlidingRateLimiter();
     if (store.kind === 'mongo') {
-        // Best-effort TTL index so idle rate-limit keys are reaped; correctness never
-        // depends on TTL timing because window filtering happens inside the pipeline.
         store
             .collection(RATE_LIMIT_COLLECTION)
             .createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
@@ -209,38 +195,15 @@ export function createApp(options: AppOptions = {}) {
     const sessionCookie = createSessionCookie(!!options.secureCookies);
     const cleanups: Array<() => Promise<void> | void> = [];
 
-    async function getOrCreateSession(req: IncomingMessage): Promise<{ session: ApiSession; isNew: boolean }> {
-        const cookies = parseCookies(req.headers.cookie);
-        const sid = cookies.codenavi_sid;
-        if (sid) {
-            const existing = await auth.resolveSession(domainId, sid, devLocal);
-            if (existing) {
-                const state: ApiSession = {
-                    sid: existing.sid,
-                    domainId,
-                    csrfToken: existing.csrfToken,
-                    user: existing.user,
-                };
-                return { session: state, isNew: false };
-            }
-        }
-        await rateLimiter.check(`session-create:${req.socket.remoteAddress || 'unknown'}`, 60, 30);
-        const user = devLocal ? buildUser(1, 'Dev Engineer', 'admin') : buildUser(0, 'Guest', 'guest');
-        const created = await auth.createSession(domainId, user, { devUser: devLocal && user.id !== 0 });
-        const state: ApiSession = { sid: created.sid, domainId, csrfToken: created.csrfToken, user };
-        return { session: state, isNew: true };
-    }
-
-    async function resolveSession(req: IncomingMessage): Promise<{ session: ApiSession; baseHeaders: Record<string, string> }> {
-        const { session, isNew } = await getOrCreateSession(req);
-        if (options.authenticate) {
-            const authenticated = await options.authenticate(req);
-            if (authenticated) session.user = authenticated;
-        }
-        if (session.user.id) await service.touchUser(session.domainId, session.user);
-        const baseHeaders = isNew ? { 'Set-Cookie': sessionCookie(session.sid) } : {};
-        return { session, baseHeaders };
-    }
+    const resolveSession = createSessionResolver({
+        auth,
+        rateLimiter,
+        domainId,
+        devLocal,
+        sessionCookie,
+        touchUser: (d, user) => service.touchUser(d, user),
+        authenticate: options.authenticate,
+    });
 
     const handleApi = createApiRouter(
         {
@@ -271,194 +234,55 @@ export function createApp(options: AppOptions = {}) {
         API_ROUTES,
     );
 
-    async function handleApiRequest(req: IncomingMessage, res: ServerResponse, url: URL, requestId: string) {
-        const { session, baseHeaders } = await resolveSession(req);
-        await handleApi(req, res, url, session, baseHeaders, { requestId });
-    }
-
-    const server: Server = createServer(async (req, res) => {
-        const requestId = resolveRequestId(req.headers['x-request-id']);
-        const method = (req.method || 'GET').toUpperCase();
-        const startedNs = process.hrtime.bigint();
-        let routeTemplate = '/__unmatched__';
-        let finalized = false;
-        inflightRequests += 1;
-        metrics.setGauge('codenavi_http_inflight_requests', inflightRequests);
-
-        const finishTelemetry = () => {
-            if (finalized) return;
-            finalized = true;
-            inflightRequests = Math.max(0, inflightRequests - 1);
-            metrics.setGauge('codenavi_http_inflight_requests', inflightRequests);
-            const durationSec = Number(process.hrtime.bigint() - startedNs) / 1e9;
-            const status = res.statusCode || 500;
-            metrics.incCounter('codenavi_http_requests_total', {
-                method,
-                route: routeTemplate,
-                status: String(status),
-            });
-            metrics.observeHistogram('codenavi_http_request_duration_seconds', Math.max(0, durationSec), {
-                method,
-                route: routeTemplate,
-            });
-            const isStaticAsset = routeTemplate === '/codenavi/src/*' || routeTemplate === '/codenavi/assets/*';
-            if (!isStaticAsset || status >= 400) {
-                logger.log(status >= 500 ? 'error' : status >= 400 ? 'warn' : 'info', 'http.request', {
-                    requestId,
-                    method,
-                    route: routeTemplate,
-                    status,
-                    durationMs: Math.round(durationSec * 1000 * 100) / 100,
-                });
-            }
-            if (draining && inflightRequests === 0) {
-                server.closeIdleConnections?.();
-            }
-            notifyIfDrained();
-        };
-        res.once('finish', finishTelemetry);
-        res.once('close', finishTelemetry);
-
-        try {
-            for (const [name, value] of Object.entries(staticSecurityHeaders({ hsts: !!options.secureCookies }))) res.setHeader(name, value);
-            res.setHeader('X-Request-Id', requestId);
-            const url = new URL(req.url || '/', `http://${req.headers.host || '127.0.0.1'}`);
-            const pathname = url.pathname;
-            routeTemplate = normalizeRouteTemplate(pathname);
-
-            if (pathname === '/') {
-                res.writeHead(302, { Location: '/codenavi', 'Cache-Control': 'no-store' });
-                res.end();
-                return;
-            }
-
-            if (pathname === '/healthz') {
-                return sendJson(res, 200, {
-                    ok: true,
-                    store: store.kind,
-                    capabilities: (await service.listSharedCapabilities()).length,
-                    devLocal,
-                });
-            }
-
-            if (pathname === '/readyz') {
-                const uptimeSec = Math.floor((Date.now() - startedAtMs) / 1000);
-                if (draining) {
-                    metrics.setGauge('codenavi_ready_state', 0);
-                    return sendJson(res, 503, {
-                        ok: false,
-                        store: store.kind,
-                        draining: true,
-                        uptimeSec,
-                        error: { code: 'SHUTTING_DOWN', requestId },
-                    });
-                }
-                try {
-                    await store.ping();
-                    const capabilities = (await service.listSharedCapabilities()).length;
-                    metrics.setGauge('codenavi_capabilities_live', capabilities);
-                    if (url.searchParams.get('strict') === '1' && capabilities === 0) {
-                        metrics.setGauge('codenavi_ready_state', 0);
-                        return sendJson(res, 503, {
-                            ok: false,
-                            store: store.kind,
-                            draining: false,
-                            uptimeSec,
-                            capabilities,
-                            error: { code: 'CAPABILITIES_EMPTY', requestId },
-                        });
-                    }
-                    metrics.setGauge('codenavi_ready_state', 1);
-                    return sendJson(res, 200, { ok: true, store: store.kind, draining: false, uptimeSec, capabilities });
-                } catch {
-                    metrics.setGauge('codenavi_ready_state', 0);
-                    return sendJson(res, 503, {
-                        ok: false,
-                        store: store.kind,
-                        draining: false,
-                        uptimeSec,
-                        error: { code: 'STORE_NOT_READY', requestId },
-                    });
-                }
-            }
-
-            if (pathname === '/metrics') {
-                const authResult = verifyMetricsAuth(req, { devLocal, metricsToken });
-                if (!authResult.allowed) {
-                    metrics.incCounter('codenavi_http_errors_total', {
-                        route: '/metrics',
-                        status: String(authResult.status),
-                        code: sanitizeMetricCode(authResult.code),
-                    });
-                    return sendJson(res, authResult.status, {
-                        error: { code: authResult.code, requestId },
-                    });
-                }
-                const capabilities = (await service.listSharedCapabilities()).length;
-                metrics.setGauge('codenavi_capabilities_live', capabilities);
-                metrics.setGauge('codenavi_ready_state', draining ? 0 : 1);
-                const payload = metrics.renderPrometheus();
-                res.writeHead(200, {
-                    'Content-Type': 'text/plain; version=0.0.4; charset=utf-8',
-                    'Cache-Control': 'no-store',
-                });
-                res.end(payload);
-                return;
-            }
-
-            if (pathname.startsWith('/codenavi/api/v1')) {
-                await handleApiRequest(req, res, url, requestId);
-                return;
-            }
-
-            if (pathname.startsWith('/codenavi/src/') || pathname.startsWith('/codenavi/assets/')) {
-                const rawRel = pathname.startsWith('/codenavi/src/')
-                    ? pathname.slice('/codenavi/src/'.length)
-                    : pathname.slice('/codenavi/assets/'.length);
-                let rel = rawRel;
-                try {
-                    rel = decodeURIComponent(rawRel);
-                } catch {
-                    res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
-                    res.end('Bad request');
-                    return;
-                }
-                const resolved = resolve(frontendSrcDir, rel);
-                if (!resolved.startsWith(frontendSrcDir + sep)) {
-                    res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
-                    res.end('Forbidden');
-                    return;
-                }
-                await serveStaticFile(res, resolved, devLocal ? 'no-store' : 'public, max-age=300', { hsts: !!options.secureCookies });
-                return;
-            }
-
-            if (SPA_ROUTES.some((pattern) => pattern.test(pathname))) {
-                await serveStaticFile(res, resolve(frontendDir, 'index.html'), 'no-store', { hsts: !!options.secureCookies });
-                return;
-            }
-
-            res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-            res.end('Not found');
-        } catch (error) {
-            metrics.incCounter('codenavi_http_errors_total', {
-                route: routeTemplate,
-                status: '500',
-                code: 'INTERNAL_ERROR',
-            });
-            logger.error('http.error', {
-                requestId,
-                method,
-                route: routeTemplate,
-                status: 500,
-                code: 'INTERNAL_ERROR',
-                errorName: error instanceof Error ? error.name : 'UnknownError',
-            });
-            if (!res.headersSent) {
-                sendJson(res, 500, { error: { code: 'INTERNAL_ERROR', requestId } });
-            }
-        }
+    const systemController = createSystemController({
+        store,
+        service,
+        metrics,
+        devLocal,
+        metricsToken,
+        startedAtMs,
+        isDraining: () => draining,
     });
+
+    const staticController = createStaticController({
+        frontendDir,
+        frontendSrcDir,
+        frontendDistDir,
+        devLocal,
+        secureCookies: !!options.secureCookies,
+    });
+
+    let server!: Server;
+    const handleHttpRequest = createHttpPipeline({
+        middlewares: [
+            createTelemetryMiddleware({
+                metrics,
+                logger,
+                isDraining: () => draining,
+                onRequestStart: () => {
+                    inflightRequests += 1;
+                    return inflightRequests;
+                },
+                onRequestEnd: () => {
+                    inflightRequests = Math.max(0, inflightRequests - 1);
+                    notifyIfDrained();
+                    return inflightRequests;
+                },
+                onDrainedIdle: () => {
+                    server.closeIdleConnections?.();
+                },
+            }),
+            createHttpErrorHandlerMiddleware({ metrics, logger }),
+            createSecurityHeadersMiddleware({ hsts: !!options.secureCookies }),
+        ],
+        systemController,
+        handleApiRequest: async (req, res, url, requestId) => {
+            const { session, baseHeaders } = await resolveSession(req);
+            await handleApi(req, res, url, session, baseHeaders, { requestId });
+        },
+        staticController,
+    });
+    server = createServer(handleHttpRequest);
 
     async function start(): Promise<{ port: number; origin: string; seeded?: any }> {
         await Promise.all([service.initialize(), auth.initialize()]);
@@ -482,8 +306,6 @@ export function createApp(options: AppOptions = {}) {
                 domainId,
                 ownerUid: 1,
                 problemsDir,
-                // A role-http container shares the catalog with a judging tier it does not own, so let
-                // the shared registry fill before certificates are pinned. The monolith stays instant.
                 rosterGraceMs: options.judgeRoster === false ? ROSTER_GRACE_MS : 0,
             });
         }

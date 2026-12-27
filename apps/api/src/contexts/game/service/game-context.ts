@@ -10,6 +10,7 @@ const progression = require('../../../domain/progression.cjs');
 
 const DAILY_RUN_LIMIT = 100;
 const HINT_TIERS = ['nudge', 'diagram', 'solution'];
+const HINT_PILLARS = ['system_design', 'design_pattern'];
 
 function digestOf(topology: string) {
     return createHash('sha256').update(String(topology)).digest('hex');
@@ -50,15 +51,7 @@ export class GameContext {
 
     async profile(domainId: string, user: AuthUser, now = new Date()) {
         const campaign = this.repository.campaign();
-        if (!user?.id) {
-            return {
-                signedIn: false,
-                totalStars: 0,
-                rank: progression.titleRankOf(0).id,
-                rankProgress: progression.rankProgressOf(0),
-                worlds: [],
-            };
-        }
+        if (!user?.id) return { signedIn: false, totalStars: 0, rank: progression.titleRankOf(0).id, worlds: [] };
         const best = await this.bestStarsByLevel(domainId, user.id);
         const totals = progression.perWorldTotals(campaign, best);
         const totalStars = Object.values(totals).reduce((sum: number, bucket: any) => sum + bucket.earned, 0);
@@ -66,7 +59,6 @@ export class GameContext {
             signedIn: true,
             totalStars,
             rank: progression.titleRankOf(totalStars).id,
-            rankProgress: progression.rankProgressOf(totalStars),
             position: progression.mapPosition(campaign, best),
             weekKey: progression.weekKeyOf(now),
             badges: progression.badgesOf(campaign, totals, {}),
@@ -92,7 +84,6 @@ export class GameContext {
         const totalStars = Object.values(totals).reduce((sum: number, bucket: any) => sum + bucket.earned, 0);
         return {
             rank: progression.titleRankOf(totalStars).id,
-            rankProgress: progression.rankProgressOf(totalStars),
             totalStars,
             position: progression.mapPosition(campaign, best),
             worlds: campaign.worlds.map((world) => ({
@@ -161,6 +152,11 @@ export class GameContext {
 
     async openHint(domainId: string, uid: number, levelId: string, tier: string, now = new Date()) {
         if (!HINT_TIERS.includes(tier)) fail('INVALID_HINT_TIER', 400, 'Unknown hint tier');
+        const level = this.repository.campaign().levels?.find((entry: any) => String(entry.levelId) === String(levelId));
+        if (!level) fail('LEVEL_NOT_FOUND', 404, 'Unknown campaign level');
+        if (!HINT_PILLARS.includes(String(level.pillar))) {
+            fail('HINT_UNSUPPORTED', 400, 'Hints are not available for this level');
+        }
         const existing = await this.repository.findHint(domainId, uid, levelId, tier);
         if (existing) return { opened: false, tiers: await this.hintTiers(domainId, uid, levelId), capped: tier === progression.SOLUTION_HINT_TIER };
         await this.repository.insertHint({ domainId, uid, levelId, tier, openedAt: now });

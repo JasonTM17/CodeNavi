@@ -52,16 +52,17 @@ export const components = {
             },
             HealthResponse: {
                 type: 'object',
-                required: ['ok', 'store', 'capabilities', 'devLocal'],
+                description: 'Process liveness only: never inspects the store or capability registry.',
+                required: ['ok', 'store', 'devLocal'],
                 properties: {
                     ok: { type: 'boolean', const: true },
                     store: { type: 'string', enum: ['memory', 'mongo'] },
-                    capabilities: { type: 'integer', minimum: 0 },
                     devLocal: { type: 'boolean' },
                 },
             },
             ReadyResponse: {
                 type: 'object',
+                description: 'Dependency and draining readiness; 503 variants carry an error code.',
                 required: ['ok', 'store', 'draining', 'uptimeSec'],
                 properties: {
                     ok: { type: 'boolean' },
@@ -71,6 +72,7 @@ export const components = {
                     capabilities: { type: 'integer', minimum: 0 },
                     error: {
                         type: 'object',
+                        required: ['code'],
                         properties: {
                             code: { type: 'string', enum: ['SHUTTING_DOWN', 'STORE_NOT_READY', 'CAPABILITIES_EMPTY'] },
                             requestId: { type: 'string' },

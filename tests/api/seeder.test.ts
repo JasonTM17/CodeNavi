@@ -11,47 +11,47 @@ const problemsDir = resolve(import.meta.dirname, '../../content/problems');
 const require = createRequire(import.meta.url);
 const domain = require('../../apps/api/src/domain/validation.cjs');
 
-test('loadCatalogManifests loads and validates all 67 problems across 4 tracks', () => {
+test('loadCatalogManifests loads and validates all 99 problems across 4 tracks', () => {
     const entries = loadCatalogManifests(problemsDir);
-    assert.equal(entries.length, 67);
+    assert.equal(entries.length, 99);
     assert.deepEqual(
-        entries.map((e) => e.problemId),
-        Array.from({ length: 67 }, (_, i) => i + 1),
+        entries.map((e) => e.problemId).sort((a, b) => a - b),
+        Array.from({ length: 99 }, (_, i) => i + 1),
     );
     const counts = entries.reduce<Record<string, number>>((acc, e) => {
         acc[e.track] = (acc[e.track] || 0) + 1;
         return acc;
     }, {});
     assert.deepEqual(counts, {
-        algorithms: 20,
-        sql: 20,
-        'system-design': 12,
+        algorithms: 32,
+        sql: 32,
+        'system-design': 20,
         'design-patterns': 15,
     });
 });
 
-test('seedDevCatalog publishes all 67 problems idempotently and validates System Design via self-attestation', async () => {
+test('seedDevCatalog publishes all 99 problems idempotently and validates System Design via self-attestation', async () => {
     const store = new MemoryStore();
     const service = new CodeNaviService(store, { worker: false });
     await service.initialize();
     const cleanSysDesign = await registerSysDesignExecutor(service);
     try {
         const first = await seedDevCatalog(service, { problemsDir });
-        assert.equal(first.total, 67);
-        assert.equal(first.seeded, 67);
+        assert.equal(first.total, 99);
+        assert.equal(first.seeded, 99);
         assert.deepEqual(first.tracks, {
-            algorithms: 20,
-            sql: 20,
-            'system-design': 12,
+            algorithms: 32,
+            sql: 32,
+            'system-design': 20,
             'design-patterns': 15,
         });
 
         const catalog = await service.catalog('default', { id: 1, permissions: { viewProblem: true, viewHidden: true } } as any, { page: 1 });
-        assert.equal(catalog.total, 67);
+        assert.equal(catalog.total, 99);
         assert.equal(catalog.items.length, 20);
 
-        // System design problems (41..52) have published & validated revisions
-        for (let pid = 41; pid <= 52; pid++) {
+        // System design problems (41..52 and 92..99) have published & validated revisions
+        for (const pid of [...Array.from({ length: 12 }, (_, i) => 41 + i), ...Array.from({ length: 8 }, (_, i) => 92 + i)]) {
             const rev = await service.activeRevision('default', pid);
             assert.ok(rev);
             assert.equal(rev.status, 'published');
@@ -61,7 +61,7 @@ test('seedDevCatalog publishes all 67 problems idempotently and validates System
 
         // Second run is a no-op because digests match
         const second = await seedDevCatalog(service, { problemsDir });
-        assert.equal(second.total, 67);
+        assert.equal(second.total, 99);
         assert.equal(second.seeded, 0);
     } finally {
         await cleanSysDesign();

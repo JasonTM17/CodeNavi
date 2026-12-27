@@ -57,7 +57,10 @@ export class CatalogService {
     async catalog(domainId: string, user: AuthUser, options: any = {}) {
         if (!user.permissions.viewProblem) domain.fail('PERMISSION_DENIED', 403);
         const page = Math.max(1, Math.min(100000, Math.floor(Number(options.page)) || 1));
-        const pageSize = 20;
+        const rawPageSize = Number(options.pageSize);
+        const pageSize = Number.isFinite(rawPageSize)
+            ? Math.max(1, Math.min(100, Math.floor(rawPageSize)))
+            : 20;
         const query = String(options.q || '').trim().slice(0, 100);
         const tag = options.tag ? String(options.tag).trim().slice(0, 50) : undefined;
         const difficulty = ['easy', 'medium', 'hard'].includes(options.difficulty)

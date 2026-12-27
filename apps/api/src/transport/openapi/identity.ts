@@ -8,6 +8,13 @@ export const identityPaths = {
             responses: { '200': okJson('Current session projection.', ref('GenericObject')) },
         },
     },
+    '/codenavi/api/v1/auth/session': {
+        get: {
+            tags: ['Identity'],
+            summary: 'Inspect current session and CSRF token (canonical alias of /session)',
+            responses: { '200': okJson('Current session projection.', ref('GenericObject')) },
+        },
+    },
     '/codenavi/api/v1/admin/users': {
         get: {
             tags: ['Identity'],

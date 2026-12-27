@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
+import { defineJudgeMetrics } from './judge-metrics.ts';
 
 /** Dependency-free Prometheus registry and fail-closed metrics endpoint authentication. */
 
@@ -75,6 +76,9 @@ export class MetricsRegistry {
         this.defineGauge('codenavi_capabilities_live', 'Live verified executor capabilities advertised in the shared registry.');
         this.defineGauge('codenavi_process_uptime_seconds', 'Process uptime in seconds.');
         this.defineGauge('codenavi_process_resident_memory_bytes', 'Process resident set size in bytes.');
+        // Judge/queue signal families are declared here so `/metrics` advertises them
+        // (HELP/TYPE) before the first sample; the helper only writes into them.
+        defineJudgeMetrics(this);
     }
 
     defineCounter(name: string, help: string) {

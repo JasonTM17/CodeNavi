@@ -95,3 +95,23 @@ test('CatalogService trims tag input and omits a whitespace-only filter before p
     assert.equal(seen[0].tag, 'ArRaY');
     assert.equal(seen[1].tag, undefined);
 });
+
+test('CatalogService honors bounded pageSize requests (1..100, default 20)', async () => {
+    const service = new CatalogService(new MemoryStore());
+    const seen: any[] = [];
+    (service.repository as any).catalogQuery = async (options: any) => {
+        seen.push(options);
+        return { items: [], total: 0 };
+    };
+    const user = { id: 9, permissions: { viewProblem: true } } as any;
+
+    await service.catalog(domainId, user, {});
+    await service.catalog(domainId, user, { pageSize: '100' });
+    await service.catalog(domainId, user, { pageSize: '9999' });
+    await service.catalog(domainId, user, { pageSize: '0' });
+
+    assert.equal(seen[0].pageSize, 20);
+    assert.equal(seen[1].pageSize, 100);
+    assert.equal(seen[2].pageSize, 100);
+    assert.equal(seen[3].pageSize, 1);
+});
