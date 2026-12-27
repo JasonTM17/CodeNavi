@@ -1,0 +1,441 @@
+{
+  "evidenceClass": "offline-rag-flow-diagram-simulator-math-only-zero-real-llm",
+  "models": {
+    "after_retrieval": {
+      "budgetAndCostReference": {
+        "goldBudgetUsd": 550,
+        "hardBudgetUsd": 700,
+        "isRealQuote": false,
+        "pricePer1mTokensUsd": 3,
+        "referenceBudgetScope": "system_total_sla_budget_reference_only_not_token_only_verdict",
+        "referenceTokenShareOfGoldBudgetPercent": 150.22,
+        "silverBudgetUsd": 620,
+        "simulatedProxyWindowSeconds": 2000,
+        "simulatedTokenWindowCostUsd": 826.2
+      },
+      "cachePosition": "after_retrieval",
+      "edges": [
+        {
+          "from": "wave_ingress",
+          "id": "e_wave_to_retrieval",
+          "label": "153 lượt AI/s",
+          "labelX": 255,
+          "labelY": 72,
+          "to": "retrieval",
+          "x1": 220,
+          "x2": 290,
+          "y1": 80,
+          "y2": 80
+        },
+        {
+          "from": "retrieval",
+          "id": "e_retrieval_to_cache",
+          "label": "truy xuất: 153/s",
+          "labelX": 555,
+          "labelY": 72,
+          "to": "cache_lookup",
+          "x1": 520,
+          "x2": 590,
+          "y1": 80,
+          "y2": 80
+        },
+        {
+          "from": "cache_lookup",
+          "id": "e_cache_to_hit",
+          "label": "hit: 38.25/s",
+          "labelX": 705,
+          "labelY": 157,
+          "to": "cache_hit_direct",
+          "x1": 705,
+          "x2": 705,
+          "y1": 130,
+          "y2": 200
+        },
+        {
+          "from": "cache_lookup",
+          "id": "e_cache_to_llm",
+          "label": "miss: 1200 token/lượt",
+          "labelX": 855,
+          "labelY": 72,
+          "to": "llm_call",
+          "x1": 820,
+          "x2": 890,
+          "y1": 80,
+          "y2": 80
+        },
+        {
+          "from": "cache_hit_direct",
+          "id": "e_hit_to_join",
+          "label": "38.25 lượt/s (0 token model)",
+          "labelX": 855,
+          "labelY": 247,
+          "to": "answer_join",
+          "x1": 820,
+          "x2": 890,
+          "y1": 250,
+          "y2": 260
+        },
+        {
+          "from": "llm_call",
+          "id": "e_llm_to_join",
+          "label": "137700 token/s",
+          "labelX": 1010,
+          "labelY": 162,
+          "to": "answer_join",
+          "x1": 1010,
+          "x2": 1010,
+          "y1": 130,
+          "y2": 210
+        }
+      ],
+      "metricsLines": [
+        "Vị trí cache: after_retrieval — cache sau truy xuất (mọi lượt AI đều truy xuất trước)",
+        "Số token mỗi yêu cầu gọi model (lượt miss): 1200 token; lượt cache hit trực tiếp: 0 token model",
+        "Thông lượng giả định của wave: 180 lượt/s tổng wave, 114.75 lời gọi model/s, 137700 token/s, 153 lượt truy xuất/s",
+        "Ngân sách tham chiếu SLA bài 50 (tổng hệ thống): gold 550 / silver 620 / hard 700 USD/tháng",
+        "Proxy chi phí token LLM mô phỏng trong cửa sổ 2000s: 826.2 USD (3 USD/1M token) — tỷ trọng 150.22% trần gold tham chiếu (không phải verdict ngân sách tổng)",
+        "Simulator chỉ đo tải/chi phí/độ trễ giả lập, KHÔNG đo chất lượng câu trả lờI hay grounding. Không dùng giá mô phỏng làm báo giá thật và không dùng để đánh giá Trợ giảng AI (Phases 82–94)."
+      ],
+      "nodes": [
+        {
+          "height": 100,
+          "id": "wave_ingress",
+          "line1": "wave: wave-rag-normal — 180 lượt/s",
+          "line2": "tỷ trọng AI: 85% (153 lượt AI/s)",
+          "title": "Wave công khai (tải giả định)",
+          "width": 200,
+          "x": 20,
+          "y": 30
+        },
+        {
+          "height": 100,
+          "id": "cache_lookup",
+          "line1": "hit trực tiếp: 25% (38.25 lượt/s)",
+          "line2": "miss: 75% (114.75 lượt/s)",
+          "title": "Bộ đệm cache (SAU truy xuất)",
+          "width": 230,
+          "x": 590,
+          "y": 30
+        },
+        {
+          "height": 100,
+          "id": "retrieval",
+          "line1": "tần suất truy xuất: 153 lượt/s",
+          "line2": "chạy cho mọi lượt AI (kể cả hit sau đó)",
+          "title": "Truy xuất tài liệu (vector/từ khóa)",
+          "width": 230,
+          "x": 290,
+          "y": 30
+        },
+        {
+          "height": 100,
+          "id": "cache_hit_direct",
+          "line1": "38.25 lượt/s — 0 lượt gọi model",
+          "line2": "0 token sinh từ model trên nhánh này",
+          "title": "Trả ngay từ cache (nhánh hit)",
+          "width": 230,
+          "x": 590,
+          "y": 200
+        },
+        {
+          "height": 100,
+          "id": "llm_call",
+          "line1": "token mỗi yêu cầu miss: 1200 token",
+          "line2": "thông lượng: 137700 token/s (114.75 lời gọi/s)",
+          "title": "Gọi mô hình (model frontier)",
+          "width": 240,
+          "x": 890,
+          "y": 30
+        },
+        {
+          "height": 100,
+          "id": "answer_join",
+          "line1": "nhận lượt trả lời từ cache + model (180 lượt tổng wave/s)",
+          "line2": "provider thật được gọi: 0",
+          "title": "Tổng hợp và trả lời học viên",
+          "width": 240,
+          "x": 890,
+          "y": 210
+        }
+      ],
+      "schemaVersion": 1,
+      "scopeNotice": "Simulator chỉ đo tải/chi phí/độ trễ giả lập, KHÔNG đo chất lượng câu trả lờI hay grounding. Không dùng giá mô phỏng làm báo giá thật và không dùng để đánh giá Trợ giảng AI (Phases 82–94).",
+      "tieredRouting": false,
+      "tokenAndThroughput": {
+        "cacheDirectHitRatio": 0.25,
+        "cacheHitsPerSecond": 38.25,
+        "directCacheHitTokensModel": 0,
+        "modelCallsPerSecond": 114.75,
+        "providerCalled": false,
+        "providerRealCallCount": 0,
+        "retrievalCallsPerSecond": 153,
+        "tokensPerMissedRequest": 1200,
+        "tokensPerSecond": 137700
+      },
+      "waveRef": {
+        "aiRatio": 0.85,
+        "aiRps": 153,
+        "assumedWaveRps": 180,
+        "avgTokensPerReqInWave": 1200,
+        "id": "wave-rag-normal",
+        "title": "Business Hours Support",
+        "visibility": "public"
+      }
+    },
+    "before_retrieval": {
+      "budgetAndCostReference": {
+        "goldBudgetUsd": 550,
+        "hardBudgetUsd": 700,
+        "isRealQuote": false,
+        "pricePer1mTokensUsd": 3,
+        "referenceBudgetScope": "system_total_sla_budget_reference_only_not_token_only_verdict",
+        "referenceTokenShareOfGoldBudgetPercent": 150.22,
+        "silverBudgetUsd": 620,
+        "simulatedProxyWindowSeconds": 2000,
+        "simulatedTokenWindowCostUsd": 826.2
+      },
+      "cachePosition": "before_retrieval",
+      "edges": [
+        {
+          "from": "wave_ingress",
+          "id": "e_wave_to_cache",
+          "label": "153 lượt AI/s",
+          "labelX": 255,
+          "labelY": 72,
+          "to": "cache_lookup",
+          "x1": 220,
+          "x2": 290,
+          "y1": 80,
+          "y2": 80
+        },
+        {
+          "from": "cache_lookup",
+          "id": "e_cache_to_hit",
+          "label": "hit: 38.25/s",
+          "labelX": 405,
+          "labelY": 152,
+          "to": "cache_hit_direct",
+          "x1": 405,
+          "x2": 405,
+          "y1": 130,
+          "y2": 190
+        },
+        {
+          "from": "cache_lookup",
+          "id": "e_cache_to_retrieval",
+          "label": "miss: 114.75/s",
+          "labelX": 555,
+          "labelY": 72,
+          "to": "retrieval",
+          "x1": 520,
+          "x2": 590,
+          "y1": 80,
+          "y2": 80
+        },
+        {
+          "from": "retrieval",
+          "id": "e_retrieval_to_llm",
+          "label": "1200 token/miss",
+          "labelX": 855,
+          "labelY": 72,
+          "to": "llm_call",
+          "x1": 820,
+          "x2": 890,
+          "y1": 80,
+          "y2": 80
+        },
+        {
+          "from": "cache_hit_direct",
+          "id": "e_hit_to_join",
+          "label": "38.25 lượt/s (0 token model)",
+          "labelX": 705,
+          "labelY": 242,
+          "to": "answer_join",
+          "x1": 520,
+          "x2": 890,
+          "y1": 240,
+          "y2": 260
+        },
+        {
+          "from": "llm_call",
+          "id": "e_llm_to_join",
+          "label": "137700 token/s",
+          "labelX": 1010,
+          "labelY": 162,
+          "to": "answer_join",
+          "x1": 1010,
+          "x2": 1010,
+          "y1": 130,
+          "y2": 210
+        }
+      ],
+      "metricsLines": [
+        "Vị trí cache: before_retrieval — cache trước truy xuất (hit bỏ qua cả truy xuất lẫn model)",
+        "Số token mỗi yêu cầu gọi model (lượt miss): 1200 token; lượt cache hit trực tiếp: 0 token model",
+        "Thông lượng giả định của wave: 180 lượt/s tổng wave, 114.75 lời gọi model/s, 137700 token/s, 114.75 lượt truy xuất/s",
+        "Ngân sách tham chiếu SLA bài 50 (tổng hệ thống): gold 550 / silver 620 / hard 700 USD/tháng",
+        "Proxy chi phí token LLM mô phỏng trong cửa sổ 2000s: 826.2 USD (3 USD/1M token) — tỷ trọng 150.22% trần gold tham chiếu (không phải verdict ngân sách tổng)",
+        "Simulator chỉ đo tải/chi phí/độ trễ giả lập, KHÔNG đo chất lượng câu trả lờI hay grounding. Không dùng giá mô phỏng làm báo giá thật và không dùng để đánh giá Trợ giảng AI (Phases 82–94)."
+      ],
+      "nodes": [
+        {
+          "height": 100,
+          "id": "wave_ingress",
+          "line1": "wave: wave-rag-normal — 180 lượt/s",
+          "line2": "tỷ trọng AI: 85% (153 lượt AI/s)",
+          "title": "Wave công khai (tải giả định)",
+          "width": 200,
+          "x": 20,
+          "y": 30
+        },
+        {
+          "height": 100,
+          "id": "cache_lookup",
+          "line1": "hit trực tiếp: 25% (38.25 lượt/s)",
+          "line2": "miss: 75% (114.75 lượt/s)",
+          "title": "Bộ đệm cache (TRƯỚC truy xuất)",
+          "width": 230,
+          "x": 290,
+          "y": 30
+        },
+        {
+          "height": 100,
+          "id": "retrieval",
+          "line1": "tần suất truy xuất: 114.75 lượt/s",
+          "line2": "chỉ chạy cho lượt cache miss",
+          "title": "Truy xuất tài liệu (vector/từ khóa)",
+          "width": 230,
+          "x": 590,
+          "y": 30
+        },
+        {
+          "height": 100,
+          "id": "cache_hit_direct",
+          "line1": "38.25 lượt/s — 0 lượt gọi model",
+          "line2": "0 token sinh từ model trên nhánh này",
+          "title": "Trả ngay từ cache (nhánh hit)",
+          "width": 230,
+          "x": 290,
+          "y": 190
+        },
+        {
+          "height": 100,
+          "id": "llm_call",
+          "line1": "token mỗi yêu cầu miss: 1200 token",
+          "line2": "thông lượng: 137700 token/s (114.75 lời gọi/s)",
+          "title": "Gọi mô hình (model frontier)",
+          "width": 240,
+          "x": 890,
+          "y": 30
+        },
+        {
+          "height": 100,
+          "id": "answer_join",
+          "line1": "nhận lượt trả lời từ cache + model (180 lượt tổng wave/s)",
+          "line2": "provider thật được gọi: 0",
+          "title": "Tổng hợp và trả lời học viên",
+          "width": 240,
+          "x": 890,
+          "y": 210
+        }
+      ],
+      "schemaVersion": 1,
+      "scopeNotice": "Simulator chỉ đo tải/chi phí/độ trễ giả lập, KHÔNG đo chất lượng câu trả lờI hay grounding. Không dùng giá mô phỏng làm báo giá thật và không dùng để đánh giá Trợ giảng AI (Phases 82–94).",
+      "tieredRouting": false,
+      "tokenAndThroughput": {
+        "cacheDirectHitRatio": 0.25,
+        "cacheHitsPerSecond": 38.25,
+        "directCacheHitTokensModel": 0,
+        "modelCallsPerSecond": 114.75,
+        "providerCalled": false,
+        "providerRealCallCount": 0,
+        "retrievalCallsPerSecond": 114.75,
+        "tokensPerMissedRequest": 1200,
+        "tokensPerSecond": 137700
+      },
+      "waveRef": {
+        "aiRatio": 0.85,
+        "aiRps": 153,
+        "assumedWaveRps": 180,
+        "avgTokensPerReqInWave": 1200,
+        "id": "wave-rag-normal",
+        "title": "Business Hours Support",
+        "visibility": "public"
+      }
+    }
+  },
+  "notRunBoundaries": [
+    "Không gọi mô hình thật (real LLM NOT_RUN, providerRealCallCount = 0) và không đánh giá chất lượng câu trả lời/grounding.",
+    "Chi phí token proxy là số mô phỏng theo hằng số simulator (cửa sổ 2000s, isRealQuote = false), không phải báo giá thật; ngân sách SLA gold/silver/hard là ngân sách tổng hệ thống tham chiếu, không phải ngân sách riêng token LLM.",
+    "Người học thật phân biệt nghẽn truy xuất vs nghẽn sinh: NOT_RUN_HUMAN_STUDY (mục checklist tương ứng vẫn mở)."
+  ],
+  "schemaVersion": 1,
+  "summary": {
+    "afterModelCallsPerSecond": 114.75,
+    "afterRetrievalCallsPerSecond": 153,
+    "beforeModelCallsPerSecond": 114.75,
+    "beforeRetrievalCallsPerSecond": 114.75,
+    "budgetAndCostAfter": {
+      "goldBudgetUsd": 550,
+      "hardBudgetUsd": 700,
+      "isRealQuote": false,
+      "pricePer1mTokensUsd": 3,
+      "referenceBudgetScope": "system_total_sla_budget_reference_only_not_token_only_verdict",
+      "referenceTokenShareOfGoldBudgetPercent": 150.22,
+      "silverBudgetUsd": 620,
+      "simulatedProxyWindowSeconds": 2000,
+      "simulatedTokenWindowCostUsd": 826.2
+    },
+    "budgetAndCostBefore": {
+      "goldBudgetUsd": 550,
+      "hardBudgetUsd": 700,
+      "isRealQuote": false,
+      "pricePer1mTokensUsd": 3,
+      "referenceBudgetScope": "system_total_sla_budget_reference_only_not_token_only_verdict",
+      "referenceTokenShareOfGoldBudgetPercent": 150.22,
+      "silverBudgetUsd": 620,
+      "simulatedProxyWindowSeconds": 2000,
+      "simulatedTokenWindowCostUsd": 826.2
+    },
+    "budgetAndCostTieredRoutingAfter": {
+      "goldBudgetUsd": 550,
+      "hardBudgetUsd": 700,
+      "isRealQuote": false,
+      "pricePer1mTokensUsd": 0.95,
+      "referenceBudgetScope": "system_total_sla_budget_reference_only_not_token_only_verdict",
+      "referenceTokenShareOfGoldBudgetPercent": 33.3,
+      "silverBudgetUsd": 620,
+      "simulatedProxyWindowSeconds": 2000,
+      "simulatedTokenWindowCostUsd": 183.14
+    },
+    "cachePositionsCompared": [
+      "before_retrieval",
+      "after_retrieval"
+    ],
+    "edgeCountPerDiagram": 6,
+    "hiddenWaveCountExcluded": 1,
+    "hiddenWaveIdLeaks": 0,
+    "modelCallsIdenticalAcrossCachePositions": true,
+    "nodeCountPerDiagram": 6,
+    "providerRealCallCountTotal": 0,
+    "publicWaveAiRatio": 0.85,
+    "publicWaveAvgTokensPerReq": 1200,
+    "publicWaveId": "wave-rag-normal",
+    "publicWaveRps": 180,
+    "retrievalHigherWhenCacheAfterRetrieval": true,
+    "sourceProblem": "10-rag-support-copilot",
+    "svgCount": 2,
+    "tc74CrossCheckAfter": {
+      "modelCallsPerSecond": 15,
+      "retrievalCallsPerSecond": 20,
+      "tokensPerSecond": 3000
+    },
+    "tc74CrossCheckBefore": {
+      "modelCallsPerSecond": 15,
+      "retrievalCallsPerSecond": 15,
+      "tokensPerSecond": 3000
+    },
+    "tieredTokenReductionAppliedInTieredModel": true,
+    "tokensPerSecondIdentical": true
+  }
+}
