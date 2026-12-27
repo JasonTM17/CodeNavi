@@ -11,6 +11,12 @@ const domain = require('../../../domain/validation.cjs');
 const date = () => new Date();
 
 /**
+ * Index names this repository has replaced. Dropped at boot so an upgraded
+ * database converges on the declared inventory instead of serving two paths.
+ */
+const SUPERSEDED_RECORD_INDEXES: readonly string[] = Object.freeze(['domainId_1_uid_1_codenavi.createdAt_-1']);
+
+/**
  * Persistence gateway for the collections owned by the submission context:
  * `records`, `record.histories`, the idempotency ledger `codenavi.operations`
  * and the global admission lock `codenavi.admission.locks`. Every collection
@@ -116,6 +122,7 @@ export class SubmissionRepository implements SubmissionRecordReadPort {
     }
 
     async createIndexes() {
+        await this.dropSupersededIndexes();
         await Promise.all([
             this.operations.createIndex({ domainId: 1, uid: 1, purpose: 1, keyHash: 1 }, { unique: true }),
             this.operations.createIndex({ readyAt: 1, createdAt: 1 }),
@@ -134,6 +141,23 @@ export class SubmissionRepository implements SubmissionRecordReadPort {
                 _id: 1,
             }),
         ]);
+    }
+
+    /**
+     * An upgraded database may still carry an index this repository renamed. Leaving
+     * it in place would pay for a superseded write path and hide a stale inventory, so
+     * it is dropped at boot. A fresh install simply reports IndexNotFound.
+     */
+    private async dropSupersededIndexes() {
+        const records: any = this.records;
+        if (typeof records.dropIndex !== 'function') return;
+        for (const name of SUPERSEDED_RECORD_INDEXES) {
+            try {
+                await records.dropIndex(name);
+            } catch {
+                /* absent on a fresh database, which is the normal case */
+            }
+        }
     }
 
     // --- admission lock (codenavi.admission.locks) ---------------------------

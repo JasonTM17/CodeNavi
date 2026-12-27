@@ -417,6 +417,10 @@ describe('Mongo index usage at volume', { concurrency: false, timeout: 180000 },
         }
         client = await MongoClient.connect(uri);
         db = client.db(databaseName);
+        // Simulate an upgraded database: the superseded newest-first history index
+        // still exists before boot, so the drop-at-boot path is exercised by the real
+        // bootstrap and the exact-inventory assertion below covers it either way.
+        await db.collection('records').createIndex({ domainId: 1, uid: 1, 'codenavi.createdAt': -1 });
         // The real product bootstrap: service.initialize() + auth.initialize() + the
         // HTTP rate-limit TTL index. Port 0 keeps the listener ephemeral.
         app = createApp({
@@ -448,6 +452,19 @@ describe('Mongo index usage at volume', { concurrency: false, timeout: 180000 },
         await assertDeclaredCollections();
         assert.equal(declaredCount, DECLARED_INDEXES.length, 'the declared inventory is complete');
         assert.ok(declaredCount >= 33, `declared inventory covers the whole product: ${declaredCount}`);
+    });
+
+    it('drops the superseded history index at boot on an upgraded database', async () => {
+        const names = (await db.collection('records').listIndexes().toArray()).map((index: any) => String(index.name));
+        assert.ok(names.includes('codenavi_history_cursor_v1'), 'the current cursor index exists');
+        assert.equal(
+            names.includes('domainId_1_uid_1_codenavi.createdAt_-1'),
+            false,
+            'the seeded legacy index was dropped by the bootstrap, not left beside the new one',
+        );
+        const keys = (await db.collection('records').listIndexes().toArray())
+            .find((index: any) => index.name === 'codenavi_history_cursor_v1')?.key;
+        assert.deepEqual(keys, { domainId: 1, uid: 1, 'codenavi.createdAt': -1, _id: -1 });
     });
 
     it('fails the inventory when an undeclared collection appears, and recovers when it is dropped', async () => {
