@@ -83,6 +83,7 @@ export const handleAuthoringApi: ApiRouteHandler = async (ctx: ApiContext) => {
     if (method === 'POST' && (match = REVISION_ARCHIVE.exec(path))) {
         const pdoc = await ctx.authorizeAuthorProblem(match[1]);
         ctx.requirePerm(ctx.user.permissions.publish);
+        await ctx.rateLimiter.check(`author:${ctx.user.id}`, 60, 10);
         ctx.sendJson(200, await ctx.service.archive(ctx.domainId, pdoc.docId, match[2], ctx.user.id));
         return true;
     }

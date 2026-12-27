@@ -642,7 +642,6 @@
       "excludedFromProdClientSchema": false,
       "existingTests": [
         "tests/api/openapi-contract.test.ts",
-        "tests/api/auth.test.ts",
         "tests/api/observability-openapi.test.ts"
       ],
       "handler": "handleAuthApi (apps/api/src/contexts/identity/controller/auth-controller.ts)",
@@ -4349,8 +4348,8 @@
         "tests/api/openapi-contract.test.ts",
         "tests/api/app.test.ts",
         "tests/api/authorization-matrix.test.ts",
-        "tests/api/game-backend-depth.test.ts",
-        "tests/api/game-runs.test.ts"
+        "tests/api/bounded-contexts-tc20.test.ts",
+        "tests/api/game-backend-depth.test.ts"
       ],
       "handler": "handleSubmissionApi (apps/api/src/contexts/submission/controller/submission-controller.ts)",
       "handlerModule": "apps/api/src/contexts/submission/controller/submission-controller.ts",

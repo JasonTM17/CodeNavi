@@ -46,6 +46,7 @@ const { apiJson } = require('../../apps/api/src/domain/validation.cjs');
 
 const FIXTURE_DIR = join(REPO_ROOT, 'packages/contracts/fixtures/compat');
 const readJson = (name) => JSON.parse(readFileSync(join(FIXTURE_DIR, name), 'utf8'));
+const readRawFixture = (name) => readFileSync(join(FIXTURE_DIR, name), 'utf8').replace(/\r\n/g, '\n');
 
 const savedRouteSnapshot = readJson('route-snapshot.json');
 const savedProdOpenApi = readJson('openapi-v1-prod-snapshot.json');
@@ -193,7 +194,7 @@ test('TC-22.1 live route/op/alias/branch/edge counts match route-snapshot.json a
     const liveBuiltSnapshot = buildRouteSnapshotData();
     assert.deepEqual(diffRouteSnapshots(savedRouteSnapshot, liveBuiltSnapshot), []);
     assert.equal(serializeDeterministic(savedRouteSnapshot), serializeDeterministic(liveBuiltSnapshot));
-    assert.equal(readFileSync(join(FIXTURE_DIR, 'route-snapshot.json'), 'utf8'), serializeDeterministic(liveBuiltSnapshot));
+    assert.equal(readRawFixture('route-snapshot.json'), serializeDeterministic(liveBuiltSnapshot));
 
     // Every OpenAPI operation is mapped to exactly one discovered mounted route branch.
     for (const op of savedRouteSnapshot.operations) {
@@ -401,7 +402,7 @@ test('TC-22.4 bộ mẫu 2x4: bốn trường hợp đạt kết quả đã duy�
         ['wire-codecs.json', wireCodecs],
     ];
     for (const [name, value] of files) {
-        assert.equal(readFileSync(join(FIXTURE_DIR, name), 'utf8'), serializeDeterministic(value), `${name} key ordering is deterministic`);
+        assert.equal(readRawFixture(name), serializeDeterministic(value), `${name} key ordering is deterministic`);
     }
 });
 

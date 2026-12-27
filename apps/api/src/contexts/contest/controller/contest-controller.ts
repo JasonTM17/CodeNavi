@@ -77,6 +77,7 @@ export const handleContestHttpApi: ApiRouteHandler = async (ctx: ApiContext) => 
 
     if (method === 'POST' && (match = CONTEST_ARCHIVE.exec(path))) {
         ctx.requirePerm(ctx.user.permissions.publish || ctx.user.permissions.rejudge);
+        await ctx.rateLimiter.check(`contest-archive:${ctx.user.id}`, 60, 20);
         const body = await ctx.readJsonBody(CONTEST_MUTATION_BODY_BYTES);
         emptyRequestDto(body);
         ctx.sendJson(
