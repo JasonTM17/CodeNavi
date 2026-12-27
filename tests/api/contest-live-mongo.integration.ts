@@ -150,6 +150,13 @@ describe('Mongo live contest drill', { concurrency: false, timeout: 60000 }, () 
         assert.ok(Number.isFinite(+new Date(detail.serverNow)), 'detail carries a real serverNow');
         assert.equal(detail.state, 'running', 'the window is open at the stamped instant');
 
+        // The list shares the same projection, so a client on the list page can
+        // count down without falling back to its device clock.
+        const listed = await service.listContests('one', null);
+        assert.equal(listed.items.length, 1, 'the published contest is listed');
+        assert.ok(Number.isFinite(+new Date(listed.items[0].serverNow)), 'list items carry serverNow too');
+        assert.equal(listed.items[0].state, 'running');
+
         // Pre-freeze scoring through the real queue: user 11 fails once then solves, user 12 solves clean, user 13 fails.
         const fail11 = await submitAndFinish(11, 'TRUSTED_FAIL_MARKER');
         assert.equal(fail11.codenavi.verdict, 'WA');
