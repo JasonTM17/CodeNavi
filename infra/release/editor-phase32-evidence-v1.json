@@ -1,0 +1,1525 @@
+{
+  "browser": {
+    "actionsDom": {
+      "runAriaKeyshortcuts": "Control+Enter",
+      "runExplainedBy": "run-action-explain",
+      "runExplanationText": "",
+      "runExplanationVisible": false,
+      "runLabel": "Chạy thử",
+      "runTitle": "Chạy thử chỉ chạy trên dữ liệu mẫu hoặc stdin bạn tự nhập, không tính điểm và không trừ quota nộp bài.",
+      "submitAriaKeyshortcuts": "Control+Shift+Enter",
+      "submitExplainedBy": "submit-action-explain",
+      "submitExplanationText": "",
+      "submitExplanationVisible": false,
+      "submitLabel": "Nộp bài",
+      "submitTitle": "Nộp bài gửi mã lên máy chấm để chấm bộ test ẩn đầy đủ, tính điểm và tiêu tốn quota nộp bài."
+    },
+    "ceAndLateAfterEdit": {
+      "freshCe": {
+        "badgeMatchesCurrent": "true",
+        "badgeVersion": "3",
+        "charSliceAtCursor": "missingFn",
+        "columnUtf16": 25,
+        "expectedColumnUtf16": 25,
+        "expectedSelectionStartInCurrentDraft": 202,
+        "highlightMarkerLine": "5",
+        "line": 5,
+        "originalPreTypingOffset": 200,
+        "pass": true,
+        "selectionStart": 202
+      },
+      "lateAfterEdit": {
+        "activeElementAfter": "code-editor",
+        "baseSnapshotId": "run-4",
+        "caretAfterLateDelivery": 43,
+        "currentDraftRevisionAfterAllTyping": 7,
+        "dom": {
+          "badgeCodeSha256": "sha256:b8dc1b3cc38e1ed736f3a461d14364fbe26d3444b74aa1fbdfd394f5f3abdd40",
+          "badgeMatchesCurrent": "false",
+          "badgeSnapshotId": "run-4",
+          "badgeStale": "true",
+          "badgeVerdict": "CE",
+          "badgeVersion": "3",
+          "currentDraftHasVerdict": "false",
+          "currentDraftRevision": 7,
+          "currentDraftVerdictText": "Chưa có kết quả nào cho phiên bản mã hiện tại (7); không dùng verdict của mã cũ.",
+          "lateExplainText": "Bạn đã sửa mã sau khi tạo bản chạy này (mã đã sửa: bản chấm ở phiên bản 3, mã hiện tại phiên bản 7). Kết quả CE chỉ gắn với snapshot run-4 (hash sha256:b8dc1b3cc38e…), không phải kết quả của mã hiện tại; không di chuyển con trỏ.",
+          "lateHandlerEffect": {
+            "activeElementId": "code-editor",
+            "blurDelta": 0,
+            "focusDelta": 0,
+            "selectionDelta": 0
+          },
+          "versionExplainText": "Đang xem kết quả của Chạy thử (run-4) ở phiên bản 3 (hash sha256:b8dc1b3cc38e…), KHÔNG phải mã hiện tại phiên bản 7. Kết quả này không áp cho mã đã sửa."
+        },
+        "lateHandlerEffectMeasuredInsideApply": {
+          "activeElementId": "code-editor",
+          "blurDelta": 0,
+          "focusDelta": 0,
+          "selectionDelta": 0
+        },
+        "lateSnapshotCodeSha256": "sha256:b8dc1b3cc38e1ed736f3a461d14364fbe26d3444b74aa1fbdfd394f5f3abdd40",
+        "pass": true,
+        "revisionOfLateSnapshot": 3
+      },
+      "staleReturnToError": {
+        "diagnosticId": "late-after-edit-diag",
+        "highlightMarkerLineAfter": "5",
+        "jumpResult": {
+          "dataMoved": "false",
+          "moved": false,
+          "reason": "STALE_VERSION",
+          "text": "Không nhảy tới dòng lỗi vì bạn đã sửa mã sau bản chẩn đoán: lỗi thuộc phiên bản 3 (snapshot run-4), mã hiện tại là phiên bản 7. Hãy chạy lại để có vị trí lỗi trên bản mới."
+        },
+        "pass": true,
+        "selectionStartAfterTrigger": 0,
+        "selectionStartBeforeTrigger": 0
+      }
+    },
+    "domCoordinateRegression": {
+      "allCanonicalKindsCoveredInDom": true,
+      "allPassed": true,
+      "cases": [
+        {
+          "activeElementId": "code-editor",
+          "activeGutterLine": "5",
+          "caseId": "line-col-1",
+          "charSliceAtCursor": "missingFn",
+          "columnUtf16": 25,
+          "coordinateKind": "line-col-1",
+          "cursorStatusLabel": "Ln 5, Col 25",
+          "diagnosticId": "coord-line-col-1",
+          "expectedColumnUtf16": 25,
+          "expectedLine": 5,
+          "expectedSelectionStart": 200,
+          "highlightMarkerLine": "5",
+          "label": "line-col-1 (alias line-col-1based)",
+          "line": 5,
+          "moved": true,
+          "pass": true,
+          "selectionEnd": 200,
+          "selectionStart": 200,
+          "selectionStartBefore": 0,
+          "trigger": "mouse-click-diagnostic-item"
+        },
+        {
+          "activeElementId": "code-editor",
+          "activeGutterLine": "5",
+          "caseId": "line-col-1based-alias",
+          "charSliceAtCursor": "missingFn",
+          "columnUtf16": 25,
+          "coordinateKind": "line-col-1",
+          "cursorStatusLabel": "Ln 5, Col 25",
+          "diagnosticId": "coord-line-col-1based-alias",
+          "expectedColumnUtf16": 25,
+          "expectedLine": 5,
+          "expectedSelectionStart": 200,
+          "highlightMarkerLine": "5",
+          "label": "line-col-1based alias",
+          "line": 5,
+          "moved": true,
+          "pass": true,
+          "selectionEnd": 200,
+          "selectionStart": 200,
+          "selectionStartBefore": 0,
+          "trigger": "keyboard-Enter-on-diagnostic-item"
+        },
+        {
+          "activeElementId": "code-editor",
+          "activeGutterLine": "5",
+          "caseId": "line-col-0",
+          "charSliceAtCursor": "missingFn",
+          "columnUtf16": 25,
+          "coordinateKind": "line-col-0",
+          "cursorStatusLabel": "Ln 5, Col 25",
+          "diagnosticId": "coord-line-col-0",
+          "expectedColumnUtf16": 25,
+          "expectedLine": 5,
+          "expectedSelectionStart": 200,
+          "highlightMarkerLine": "5",
+          "label": "line-col-0 (alias line-col-0based)",
+          "line": 5,
+          "moved": true,
+          "pass": true,
+          "selectionEnd": 200,
+          "selectionStart": 200,
+          "selectionStartBefore": 0,
+          "trigger": "mouse-click-diagnostic-item"
+        },
+        {
+          "activeElementId": "code-editor",
+          "activeGutterLine": "5",
+          "caseId": "line-col-0based-alias",
+          "charSliceAtCursor": "missingFn",
+          "columnUtf16": 25,
+          "coordinateKind": "line-col-0",
+          "cursorStatusLabel": "Ln 5, Col 25",
+          "diagnosticId": "coord-line-col-0based-alias",
+          "expectedColumnUtf16": 25,
+          "expectedLine": 5,
+          "expectedSelectionStart": 200,
+          "highlightMarkerLine": "5",
+          "label": "line-col-0based alias",
+          "line": 5,
+          "moved": true,
+          "pass": true,
+          "selectionEnd": 200,
+          "selectionStart": 200,
+          "selectionStartBefore": 0,
+          "trigger": "keyboard-Enter-on-diagnostic-item"
+        },
+        {
+          "activeElementId": "code-editor",
+          "activeGutterLine": "5",
+          "caseId": "utf16-offset",
+          "charSliceAtCursor": "missingFn",
+          "columnUtf16": 25,
+          "coordinateKind": "utf16-offset",
+          "cursorStatusLabel": "Ln 5, Col 25",
+          "diagnosticId": "coord-utf16-offset",
+          "expectedColumnUtf16": 25,
+          "expectedLine": 5,
+          "expectedSelectionStart": 200,
+          "highlightMarkerLine": "5",
+          "label": "utf16-offset",
+          "line": 5,
+          "moved": true,
+          "pass": true,
+          "selectionEnd": 200,
+          "selectionStart": 200,
+          "selectionStartBefore": 0,
+          "trigger": "mouse-click-diagnostic-item"
+        },
+        {
+          "activeElementId": "code-editor",
+          "activeGutterLine": "5",
+          "caseId": "utf8-byte-offset",
+          "charSliceAtCursor": "missingFn",
+          "columnUtf16": 25,
+          "coordinateKind": "utf8-byte-offset",
+          "cursorStatusLabel": "Ln 5, Col 25",
+          "diagnosticId": "coord-utf8-byte-offset",
+          "expectedColumnUtf16": 25,
+          "expectedLine": 5,
+          "expectedSelectionStart": 200,
+          "highlightMarkerLine": "5",
+          "label": "utf8-byte-offset",
+          "line": 5,
+          "moved": true,
+          "pass": true,
+          "selectionEnd": 200,
+          "selectionStart": 200,
+          "selectionStartBefore": 0,
+          "trigger": "keyboard-Enter-on-diagnostic-item"
+        },
+        {
+          "activeElementId": "code-editor",
+          "activeGutterLine": "5",
+          "caseId": "lsp-line-char",
+          "charSliceAtCursor": "missingFn",
+          "columnUtf16": 25,
+          "coordinateKind": "lsp-line-char",
+          "cursorStatusLabel": "Ln 5, Col 25",
+          "diagnosticId": "coord-lsp-line-char",
+          "expectedColumnUtf16": 25,
+          "expectedLine": 5,
+          "expectedSelectionStart": 200,
+          "highlightMarkerLine": "5",
+          "label": "lsp-line-char (LSP range.start UTF-16)",
+          "line": 5,
+          "moved": true,
+          "pass": true,
+          "selectionEnd": 200,
+          "selectionStart": 200,
+          "selectionStartBefore": 0,
+          "trigger": "mouse-click-diagnostic-item"
+        },
+        {
+          "activeElementId": "code-editor",
+          "activeGutterLine": "5",
+          "caseId": "gcc-line-col-utf16",
+          "charSliceAtCursor": "missingFn",
+          "columnUtf16": 25,
+          "coordinateKind": "gcc-line-col",
+          "cursorStatusLabel": "Ln 5, Col 25",
+          "diagnosticId": "coord-gcc-line-col-utf16",
+          "expectedColumnUtf16": 25,
+          "expectedLine": 5,
+          "expectedSelectionStart": 200,
+          "highlightMarkerLine": "5",
+          "label": "gcc-line-col columnUnit=utf16",
+          "line": 5,
+          "moved": true,
+          "pass": true,
+          "selectionEnd": 200,
+          "selectionStart": 200,
+          "selectionStartBefore": 0,
+          "trigger": "keyboard-Enter-on-diagnostic-item"
+        },
+        {
+          "activeElementId": "code-editor",
+          "activeGutterLine": "5",
+          "caseId": "gcc-line-col-codepoint",
+          "charSliceAtCursor": "missingFn",
+          "columnUtf16": 25,
+          "coordinateKind": "gcc-line-col",
+          "cursorStatusLabel": "Ln 5, Col 25",
+          "diagnosticId": "coord-gcc-line-col-codepoint",
+          "expectedColumnUtf16": 25,
+          "expectedLine": 5,
+          "expectedSelectionStart": 200,
+          "highlightMarkerLine": "5",
+          "label": "gcc-line-col columnUnit=codepoint",
+          "line": 5,
+          "moved": true,
+          "pass": true,
+          "selectionEnd": 200,
+          "selectionStart": 200,
+          "selectionStartBefore": 0,
+          "trigger": "mouse-click-diagnostic-item"
+        },
+        {
+          "activeElementId": "code-editor",
+          "activeGutterLine": "5",
+          "caseId": "gcc-line-col-visual-tab8",
+          "charSliceAtCursor": "missingFn",
+          "columnUtf16": 25,
+          "coordinateKind": "gcc-line-col",
+          "cursorStatusLabel": "Ln 5, Col 25",
+          "diagnosticId": "coord-gcc-line-col-visual-tab8",
+          "expectedColumnUtf16": 25,
+          "expectedLine": 5,
+          "expectedSelectionStart": 200,
+          "highlightMarkerLine": "5",
+          "label": "gcc-line-col columnUnit=visual-tab tabSize=8",
+          "line": 5,
+          "moved": true,
+          "pass": true,
+          "selectionEnd": 200,
+          "selectionStart": 200,
+          "selectionStartBefore": 0,
+          "trigger": "keyboard-Enter-on-diagnostic-item"
+        },
+        {
+          "activeElementId": "code-editor",
+          "activeGutterLine": "5",
+          "caseId": "gcc-line-col-visual-tab4",
+          "charSliceAtCursor": "missingFn",
+          "columnUtf16": 25,
+          "coordinateKind": "gcc-line-col",
+          "cursorStatusLabel": "Ln 5, Col 25",
+          "diagnosticId": "coord-gcc-line-col-visual-tab4",
+          "expectedColumnUtf16": 25,
+          "expectedLine": 5,
+          "expectedSelectionStart": 200,
+          "highlightMarkerLine": "5",
+          "label": "gcc-line-col columnUnit=visual-tab tabSize=4",
+          "line": 5,
+          "moved": true,
+          "pass": true,
+          "selectionEnd": 200,
+          "selectionStart": 200,
+          "selectionStartBefore": 0,
+          "trigger": "mouse-click-diagnostic-item"
+        },
+        {
+          "activeElementId": "code-editor",
+          "activeGutterLine": "5",
+          "caseId": "python-traceback",
+          "charSliceAtCursor": "const kết",
+          "columnUtf16": 3,
+          "coordinateKind": "python-traceback",
+          "cursorStatusLabel": "Ln 5, Col 3",
+          "diagnosticId": "coord-python-traceback",
+          "expectedColumnUtf16": 3,
+          "expectedLine": 5,
+          "expectedSelectionStart": 178,
+          "highlightMarkerLine": "5",
+          "label": "python-traceback line N -> first-nonws policy",
+          "line": 5,
+          "moved": true,
+          "pass": true,
+          "selectionEnd": 178,
+          "selectionStart": 178,
+          "selectionStartBefore": 0,
+          "trigger": "keyboard-Enter-on-diagnostic-item"
+        }
+      ],
+      "coveredCoordinateKinds": [
+        "gcc-line-col",
+        "line-col-0",
+        "line-col-1",
+        "lsp-line-char",
+        "python-traceback",
+        "utf16-offset",
+        "utf8-byte-offset"
+      ],
+      "returnButtonCase": {
+        "action": "click-#btn-return-error-after-Ctrl+End",
+        "activeElementId": "code-editor",
+        "expectedSelectionStart": 200,
+        "highlightMarkerLine": "5",
+        "line": 5,
+        "pass": true,
+        "selectionStartAfter": 200,
+        "selectionStartBefore": 257
+      }
+    },
+    "fixRerunHistory": {
+      "afterFixEditState": {
+        "draftRevision": 7,
+        "hasMissingFn": false
+      },
+      "afterSecondEditDom": {
+        "badgeMatchesCurrent": "false",
+        "badgeStale": "true",
+        "bannerText": "Bạn đã sửa tiếp mã sau bản Chạy thử gần nhất (run-2, phiên bản 7 → hiện tại phiên bản 25). Thay đổi chưa chạy/nộp; kết quả cũ không phản ánh mã hiện tại.",
+        "bannerVisible": true,
+        "currentDraftHasVerdict": "false"
+      },
+      "pass": true,
+      "revisionDeltaFromTypingPrintf": 6,
+      "run1Id": "run-1",
+      "run1Meta": {
+        "codeSha256": "sha256:9973fb5c193b46790cba62bcc09558d3c44c93bf3377c880667c422fcf431e3d",
+        "consumesQuota": false,
+        "draftRevision": 1,
+        "givesScore": false,
+        "kind": "run",
+        "lineEnding": "CRLF",
+        "lineEndingMapLength": 6,
+        "snapshotId": "run-1",
+        "status": "finished",
+        "usesFullHiddenSuite": false,
+        "usesSampleOrCustomInput": true,
+        "verdict": "CE"
+      },
+      "run2Id": "run-2",
+      "run2Meta": {
+        "codeSha256": "sha256:f25e42c150a5a7a87e48f11dff6758fa699ba4e668b9276dd2f71e915178ab1c",
+        "consumesQuota": false,
+        "draftRevision": 7,
+        "givesScore": false,
+        "kind": "run",
+        "lineEnding": "LF",
+        "lineEndingMapLength": 6,
+        "snapshotId": "run-2",
+        "status": "finished",
+        "usesFullHiddenSuite": false,
+        "usesSampleOrCustomInput": true,
+        "verdict": "AC"
+      },
+      "selectedRun1Dom": {
+        "codeSha256": "sha256:9973fb5c193b46790cba62bcc09558d3c44c93bf3377c880667c422fcf431e3d",
+        "matchesCurrent": "false",
+        "snapshotId": "run-1",
+        "stale": "true",
+        "text": "CE · run-1",
+        "verdict": "CE",
+        "version": "1"
+      },
+      "selectedRun2Dom": {
+        "codeSha256": "sha256:f25e42c150a5a7a87e48f11dff6758fa699ba4e668b9276dd2f71e915178ab1c",
+        "matchesCurrent": "true",
+        "selectValue": "run-2",
+        "snapshotId": "run-2",
+        "verdict": "AC",
+        "version": "7"
+      }
+    },
+    "hostSocketsListened": 0,
+    "pageErrors": [],
+    "pendingState": {
+      "afterPendingSelectionStart": 0,
+      "beforePendingSelectionStart": 0,
+      "dom": {
+        "badgeStatus": "pending",
+        "badgeVerdict": "",
+        "currentDraftHasVerdict": "false",
+        "pendingVisible": true
+      },
+      "pass": true,
+      "pendingSnapId": "run-3"
+    },
+    "result": "PASS",
+    "shortcutKeys": {
+      "afterCtrlAltEnter": {
+        "counts": {
+          "run": 1,
+          "submit": 1
+        },
+        "intent": "submit"
+      },
+      "afterCtrlEnter": {
+        "activeId": "code-editor",
+        "counts": {
+          "run": 1,
+          "submit": 0
+        },
+        "intent": "run",
+        "intentText": "run-intent:run-1",
+        "lastSnapshot": {
+          "codeSha256": "sha256:9973fb5c193b46790cba62bcc09558d3c44c93bf3377c880667c422fcf431e3d",
+          "consumesQuota": false,
+          "draftRevision": 1,
+          "givesScore": false,
+          "kind": "run",
+          "lineEnding": "CRLF",
+          "lineEndingMapLength": 6,
+          "snapshotId": "run-1",
+          "status": "pending",
+          "usesFullHiddenSuite": false,
+          "usesSampleOrCustomInput": true,
+          "verdict": null
+        },
+        "selectedSnap": "run-1"
+      },
+      "afterCtrlShiftEnter": {
+        "activeId": "code-editor",
+        "counts": {
+          "run": 1,
+          "submit": 1
+        },
+        "intent": "submit",
+        "intentText": "submit-intent:submit-2",
+        "lastSnapshot": {
+          "codeSha256": "sha256:9973fb5c193b46790cba62bcc09558d3c44c93bf3377c880667c422fcf431e3d",
+          "consumesQuota": true,
+          "draftRevision": 1,
+          "givesScore": true,
+          "kind": "submit",
+          "lineEnding": "CRLF",
+          "lineEndingMapLength": 6,
+          "snapshotId": "submit-2",
+          "status": "pending",
+          "usesFullHiddenSuite": true,
+          "usesSampleOrCustomInput": false,
+          "verdict": null
+        },
+        "selectedSnap": "submit-2"
+      },
+      "pass": true
+    },
+    "typingFocusRetention": {
+      "activeElementAfter": "code-editor",
+      "activeElementBefore": "code-editor",
+      "blurEventDelta": 0,
+      "caretAfter": 8,
+      "caretBefore": 6,
+      "caretDelta": 2,
+      "errorLineTargetOffset": 200,
+      "expectedCaretDelta": 2,
+      "focusEventDelta": 0,
+      "lastLateApply": {
+        "explanation": "Bạn đã sửa mã sau khi tạo bản chạy này (mã đã sửa: bản chấm ở phiên bản 1, mã hiện tại phiên bản 2). Kết quả CE chỉ gắn với snapshot run-1 (hash sha256:9973fb5c193b…), không phải kết quả của mã hiện tại; không di chuyển con trỏ.",
+        "focusEffect": "none",
+        "jumpRequested": false,
+        "movedCaret": false
+      },
+      "pass": true,
+      "sameVersionTypingDom": {
+        "activeElementId": "code-editor",
+        "explanation": "Kết quả CE của bản run-1 đã về và khớp phiên bản 1, nhưng bạn đang gõ nên giữ nguyên focus và vị trí con trỏ. Bấm \"Đến dòng lỗi\" nếu muốn mở lỗi.",
+        "handlerEffect": {
+          "activeElementId": "code-editor",
+          "blurDelta": 0,
+          "focusDelta": 0,
+          "selectionDelta": 0
+        },
+        "matchesCurrentDraft": true,
+        "selectionStartAfter": 6
+      }
+    },
+    "virtualOrigin": "http://editor32.test",
+    "widthLayoutDomPass": true,
+    "widthLayoutsInDom": {
+      "boundaryLayouts": [
+        {
+          "columns": 1,
+          "mode": "narrow-single-pane-tabs",
+          "w": 767
+        },
+        {
+          "columns": 2,
+          "mode": "compact-code-plus-tabbed-sidepane",
+          "w": 768
+        },
+        {
+          "columns": 2,
+          "mode": "compact-code-plus-tabbed-sidepane",
+          "w": 1023
+        },
+        {
+          "columns": 2,
+          "mode": "medium-2col-all-visible",
+          "w": 1024
+        },
+        {
+          "columns": 2,
+          "mode": "medium-2col-all-visible",
+          "w": 1439
+        },
+        {
+          "columns": 3,
+          "mode": "wide-3col-all-visible",
+          "w": 1440
+        }
+      ],
+      "containerWidths": [
+        {
+          "columns": 1,
+          "measuredContainerWidth": 640,
+          "measuredVisible": [
+            "code"
+          ],
+          "mode": "narrow-single-pane-tabs",
+          "orderedRegions": [
+            "statement",
+            "code",
+            "stdin",
+            "diagnostics",
+            "history"
+          ],
+          "rects": {
+            "code": {
+              "h": 394,
+              "w": 630,
+              "x": 17,
+              "y": 51
+            }
+          },
+          "widthPx": 640
+        },
+        {
+          "columns": 2,
+          "measuredContainerWidth": 768,
+          "measuredVisible": [
+            "statement",
+            "code"
+          ],
+          "mode": "compact-code-plus-tabbed-sidepane",
+          "orderedRegions": [
+            "statement",
+            "code",
+            "stdin",
+            "diagnostics",
+            "history"
+          ],
+          "rects": {
+            "code": {
+              "h": 394,
+              "w": 381,
+              "x": 9,
+              "y": 43
+            },
+            "statement": {
+              "h": 394,
+              "w": 381,
+              "x": 394,
+              "y": 43
+            }
+          },
+          "widthPx": 768
+        },
+        {
+          "columns": 2,
+          "measuredContainerWidth": 900,
+          "measuredVisible": [
+            "statement",
+            "code"
+          ],
+          "mode": "compact-code-plus-tabbed-sidepane",
+          "orderedRegions": [
+            "statement",
+            "code",
+            "stdin",
+            "diagnostics",
+            "history"
+          ],
+          "rects": {
+            "code": {
+              "h": 394,
+              "w": 447,
+              "x": 9,
+              "y": 43
+            },
+            "statement": {
+              "h": 394,
+              "w": 447,
+              "x": 460,
+              "y": 43
+            }
+          },
+          "widthPx": 900
+        },
+        {
+          "columns": 2,
+          "measuredContainerWidth": 1024,
+          "measuredVisible": [
+            "statement",
+            "code",
+            "stdin",
+            "diagnostics",
+            "history"
+          ],
+          "mode": "medium-2col-all-visible",
+          "orderedRegions": [
+            "statement",
+            "code",
+            "stdin",
+            "diagnostics",
+            "history"
+          ],
+          "rects": {
+            "code": {
+              "h": 394,
+              "w": 509,
+              "x": 522,
+              "y": 43
+            },
+            "diagnostics": {
+              "h": 85,
+              "w": 509,
+              "x": 9,
+              "y": 441
+            },
+            "history": {
+              "h": 85,
+              "w": 509,
+              "x": 522,
+              "y": 441
+            },
+            "statement": {
+              "h": 195,
+              "w": 509,
+              "x": 9,
+              "y": 43
+            },
+            "stdin": {
+              "h": 195,
+              "w": 509,
+              "x": 9,
+              "y": 242
+            }
+          },
+          "widthPx": 1024
+        },
+        {
+          "columns": 2,
+          "measuredContainerWidth": 1200,
+          "measuredVisible": [
+            "statement",
+            "code",
+            "stdin",
+            "diagnostics",
+            "history"
+          ],
+          "mode": "medium-2col-all-visible",
+          "orderedRegions": [
+            "statement",
+            "code",
+            "stdin",
+            "diagnostics",
+            "history"
+          ],
+          "rects": {
+            "code": {
+              "h": 394,
+              "w": 597,
+              "x": 610,
+              "y": 43
+            },
+            "diagnostics": {
+              "h": 70,
+              "w": 597,
+              "x": 9,
+              "y": 441
+            },
+            "history": {
+              "h": 70,
+              "w": 597,
+              "x": 610,
+              "y": 441
+            },
+            "statement": {
+              "h": 195,
+              "w": 597,
+              "x": 9,
+              "y": 43
+            },
+            "stdin": {
+              "h": 195,
+              "w": 597,
+              "x": 9,
+              "y": 242
+            }
+          },
+          "widthPx": 1200
+        },
+        {
+          "columns": 3,
+          "measuredContainerWidth": 1440,
+          "measuredVisible": [
+            "statement",
+            "code",
+            "stdin",
+            "diagnostics",
+            "history"
+          ],
+          "mode": "wide-3col-all-visible",
+          "orderedRegions": [
+            "statement",
+            "code",
+            "stdin",
+            "diagnostics",
+            "history"
+          ],
+          "rects": {
+            "code": {
+              "h": 394,
+              "w": 477,
+              "x": 490,
+              "y": 43
+            },
+            "diagnostics": {
+              "h": 127,
+              "w": 477,
+              "x": 970,
+              "y": 43
+            },
+            "history": {
+              "h": 263,
+              "w": 477,
+              "x": 970,
+              "y": 174
+            },
+            "statement": {
+              "h": 127,
+              "w": 477,
+              "x": 9,
+              "y": 43
+            },
+            "stdin": {
+              "h": 263,
+              "w": 477,
+              "x": 9,
+              "y": 174
+            }
+          },
+          "widthPx": 1440
+        }
+      ]
+    }
+  },
+  "coordinateKindsCanonical": [
+    "gcc-line-col",
+    "line-col-0",
+    "line-col-1",
+    "lsp-line-char",
+    "python-traceback",
+    "utf16-offset",
+    "utf8-byte-offset"
+  ],
+  "phase": 32,
+  "pure": {
+    "coordinateConversions": [
+      {
+        "charSliceAtCursor": "missingFn",
+        "codepointColumn1": 24,
+        "column1Utf16": 25,
+        "columnPolicy": "explicit",
+        "confidence": "exact",
+        "editorOffset": 200,
+        "expectedLine": 5,
+        "expectedOffset": 200,
+        "id": "line-col-1",
+        "input": {
+          "column": 25,
+          "kind": "line-col-1",
+          "line": 5
+        },
+        "kind": "line-col-1",
+        "label": "line-col-1 (alias line-col-1based)",
+        "line1": 5,
+        "pass": true,
+        "rawOffset": 204,
+        "visualColumn1": 38
+      },
+      {
+        "charSliceAtCursor": "missingFn",
+        "codepointColumn1": 24,
+        "column1Utf16": 25,
+        "columnPolicy": "explicit",
+        "confidence": "exact",
+        "editorOffset": 200,
+        "expectedLine": 5,
+        "expectedOffset": 200,
+        "id": "line-col-1based-alias",
+        "input": {
+          "column": 25,
+          "kind": "line-col-1based",
+          "line": 5
+        },
+        "kind": "line-col-1",
+        "label": "line-col-1based alias",
+        "line1": 5,
+        "pass": true,
+        "rawOffset": 204,
+        "visualColumn1": 38
+      },
+      {
+        "charSliceAtCursor": "missingFn",
+        "codepointColumn1": 24,
+        "column1Utf16": 25,
+        "columnPolicy": "explicit",
+        "confidence": "exact",
+        "editorOffset": 200,
+        "expectedLine": 5,
+        "expectedOffset": 200,
+        "id": "line-col-0",
+        "input": {
+          "column": 24,
+          "kind": "line-col-0",
+          "line": 4
+        },
+        "kind": "line-col-0",
+        "label": "line-col-0 (alias line-col-0based)",
+        "line1": 5,
+        "pass": true,
+        "rawOffset": 204,
+        "visualColumn1": 38
+      },
+      {
+        "charSliceAtCursor": "missingFn",
+        "codepointColumn1": 24,
+        "column1Utf16": 25,
+        "columnPolicy": "explicit",
+        "confidence": "exact",
+        "editorOffset": 200,
+        "expectedLine": 5,
+        "expectedOffset": 200,
+        "id": "line-col-0based-alias",
+        "input": {
+          "column": 24,
+          "kind": "line-col-0based",
+          "line": 4
+        },
+        "kind": "line-col-0",
+        "label": "line-col-0based alias",
+        "line1": 5,
+        "pass": true,
+        "rawOffset": 204,
+        "visualColumn1": 38
+      },
+      {
+        "charSliceAtCursor": "missingFn",
+        "codepointColumn1": 24,
+        "column1Utf16": 25,
+        "columnPolicy": "explicit",
+        "confidence": "exact",
+        "editorOffset": 200,
+        "expectedLine": 5,
+        "expectedOffset": 200,
+        "id": "utf16-offset",
+        "input": {
+          "kind": "utf16-offset",
+          "offset": 200
+        },
+        "kind": "utf16-offset",
+        "label": "utf16-offset",
+        "line1": 5,
+        "pass": true,
+        "rawOffset": 204,
+        "visualColumn1": 38
+      },
+      {
+        "charSliceAtCursor": "missingFn",
+        "codepointColumn1": 24,
+        "column1Utf16": 25,
+        "columnPolicy": "explicit",
+        "confidence": "exact",
+        "editorOffset": 200,
+        "expectedLine": 5,
+        "expectedOffset": 200,
+        "id": "utf8-byte-offset",
+        "input": {
+          "byteOffset": 251,
+          "kind": "utf8-byte-offset"
+        },
+        "kind": "utf8-byte-offset",
+        "label": "utf8-byte-offset",
+        "line1": 5,
+        "pass": true,
+        "rawOffset": 204,
+        "visualColumn1": 38
+      },
+      {
+        "charSliceAtCursor": "missingFn",
+        "codepointColumn1": 24,
+        "column1Utf16": 25,
+        "columnPolicy": "explicit-utf16",
+        "confidence": "exact",
+        "editorOffset": 200,
+        "expectedLine": 5,
+        "expectedOffset": 200,
+        "id": "lsp-line-char",
+        "input": {
+          "kind": "lsp-line-char",
+          "range": {
+            "start": {
+              "character": 24,
+              "line": 4
+            }
+          }
+        },
+        "kind": "lsp-line-char",
+        "label": "lsp-line-char (LSP range.start UTF-16)",
+        "line1": 5,
+        "pass": true,
+        "rawOffset": 204,
+        "visualColumn1": 38
+      },
+      {
+        "charSliceAtCursor": "missingFn",
+        "codepointColumn1": 24,
+        "column1Utf16": 25,
+        "columnPolicy": "explicit",
+        "confidence": "exact",
+        "editorOffset": 200,
+        "expectedLine": 5,
+        "expectedOffset": 200,
+        "id": "gcc-line-col-utf16",
+        "input": {
+          "column": 25,
+          "columnUnit": "utf16",
+          "file": "submission.cpp",
+          "kind": "gcc-line-col",
+          "line": 5
+        },
+        "kind": "gcc-line-col",
+        "label": "gcc-line-col columnUnit=utf16",
+        "line1": 5,
+        "pass": true,
+        "rawOffset": 204,
+        "visualColumn1": 38
+      },
+      {
+        "charSliceAtCursor": "missingFn",
+        "codepointColumn1": 24,
+        "column1Utf16": 25,
+        "columnPolicy": "explicit",
+        "confidence": "exact",
+        "editorOffset": 200,
+        "expectedLine": 5,
+        "expectedOffset": 200,
+        "id": "gcc-line-col-codepoint",
+        "input": {
+          "column": 24,
+          "columnUnit": "codepoint",
+          "kind": "gcc-line-col",
+          "line": 5
+        },
+        "kind": "gcc-line-col",
+        "label": "gcc-line-col columnUnit=codepoint",
+        "line1": 5,
+        "pass": true,
+        "rawOffset": 204,
+        "visualColumn1": 38
+      },
+      {
+        "charSliceAtCursor": "missingFn",
+        "codepointColumn1": 24,
+        "column1Utf16": 25,
+        "columnPolicy": "explicit",
+        "confidence": "exact",
+        "editorOffset": 200,
+        "expectedLine": 5,
+        "expectedOffset": 200,
+        "id": "gcc-line-col-visual-tab8",
+        "input": {
+          "column": 38,
+          "columnUnit": "visual-tab",
+          "kind": "gcc-line-col",
+          "line": 5,
+          "tabSize": 8
+        },
+        "kind": "gcc-line-col",
+        "label": "gcc-line-col columnUnit=visual-tab tabSize=8",
+        "line1": 5,
+        "pass": true,
+        "rawOffset": 204,
+        "visualColumn1": 38
+      },
+      {
+        "charSliceAtCursor": "missingFn",
+        "codepointColumn1": 24,
+        "column1Utf16": 25,
+        "columnPolicy": "explicit",
+        "confidence": "exact",
+        "editorOffset": 200,
+        "expectedLine": 5,
+        "expectedOffset": 200,
+        "id": "gcc-line-col-visual-tab4",
+        "input": {
+          "column": 30,
+          "columnUnit": "visual-tab",
+          "kind": "gcc-line-col",
+          "line": 5,
+          "tabSize": 4
+        },
+        "kind": "gcc-line-col",
+        "label": "gcc-line-col columnUnit=visual-tab tabSize=4",
+        "line1": 5,
+        "pass": true,
+        "rawOffset": 204,
+        "visualColumn1": 30
+      },
+      {
+        "charSliceAtCursor": "const kết",
+        "codepointColumn1": 3,
+        "column1Utf16": 3,
+        "columnPolicy": "first-nonws",
+        "confidence": "line-only-policy",
+        "editorOffset": 178,
+        "expectedLine": 5,
+        "expectedOffset": 178,
+        "id": "python-traceback",
+        "input": {
+          "file": "submission.py",
+          "kind": "python-traceback",
+          "line": 5
+        },
+        "kind": "python-traceback",
+        "label": "python-traceback line N -> first-nonws policy",
+        "line1": 5,
+        "pass": true,
+        "rawOffset": 182,
+        "visualColumn1": 17
+      }
+    ],
+    "crlfOnlyOnLineEnds": true,
+    "headDiagnosticsIntegration": {
+      "isStaleAfterEdit": true,
+      "isStaleOnSameDigest": false,
+      "userColumn": 25,
+      "userLine": 5,
+      "userProvenanceJumpable": true,
+      "wrapperJumpable": false,
+      "wrapperProvenance": "wrapper"
+    },
+    "negativeControls": [
+      {
+        "actualOk": false,
+        "actualReason": "MID_CODEPOINT_BYTE_OFFSET",
+        "editorOffset": null,
+        "expectedReason": "MID_CODEPOINT_BYTE_OFFSET",
+        "id": "mid-codepoint-byte-offset",
+        "pass": true
+      },
+      {
+        "actualOk": false,
+        "actualReason": "LINE_OUT_OF_RANGE",
+        "expectedReason": "LINE_OUT_OF_RANGE",
+        "id": "line-out-of-range-999",
+        "pass": true
+      },
+      {
+        "actualOk": false,
+        "actualReason": "COLUMN_OUT_OF_RANGE",
+        "expectedReason": "COLUMN_OUT_OF_RANGE",
+        "id": "column-out-of-range",
+        "pass": true
+      },
+      {
+        "actualOk": false,
+        "actualReason": "UNKNOWN_COORDINATE_KIND",
+        "expectedReason": "UNKNOWN_COORDINATE_KIND",
+        "id": "unknown-coordinate-kind",
+        "pass": true
+      },
+      {
+        "actualOffset": 213,
+        "expectedOffset": 200,
+        "expectedReason": "WRONG_OFFSET_NEGATIVE_CONTROL",
+        "id": "visual-tab-col-misread-as-utf16-char-col",
+        "pass": true
+      },
+      {
+        "actualOffset": 199,
+        "expectedOffset": 200,
+        "expectedReason": "WRONG_OFFSET_NEGATIVE_CONTROL",
+        "id": "codepoint-col-misread-as-utf16-char-col",
+        "pass": true
+      },
+      {
+        "actualReason": "NON_USER_PROVENANCE",
+        "expectedReason": "NON_USER_PROVENANCE",
+        "id": "wrapper-provenance-refuses-jump",
+        "messageOnly": true,
+        "moved": false,
+        "pass": true,
+        "snapshotLinked": true
+      },
+      {
+        "actualReason": "LINE_OUT_OF_RANGE",
+        "expectedReason": "UNMAPPABLE_LOCATION",
+        "id": "out-of-range-line-jump-refused",
+        "moved": false,
+        "pass": true,
+        "snapshotLinked": true
+      },
+      {
+        "actualReason": null,
+        "expectedReason": null,
+        "id": "good-line-5-moves-exactly",
+        "moved": true,
+        "pass": true,
+        "selectionStart": 200
+      }
+    ],
+    "offsetsNeverLandOnCr": true,
+    "runSubmitModel": {
+      "distinctAndNonContradictory": true,
+      "run": {
+        "ariaKeyshortcuts": "Control+Enter",
+        "consumesQuota": false,
+        "explanation": "Chạy thử chỉ chạy trên dữ liệu mẫu hoặc stdin bạn tự nhập, không tính điểm và không trừ quota nộp bài.",
+        "explanationId": "run-action-explain",
+        "givesScore": false,
+        "id": "run",
+        "keySpec": {
+          "altKey": false,
+          "ctrlKey": true,
+          "key": "Enter",
+          "shiftKey": false
+        },
+        "label": "Chạy thử",
+        "scope": "editor-textarea-and-stdin-input",
+        "shortcut": "Ctrl+Enter",
+        "shortcutMac": "Cmd+Enter",
+        "usesFullHiddenSuite": false,
+        "usesSampleOrCustomInput": true
+      },
+      "submit": {
+        "ariaKeyshortcuts": "Control+Shift+Enter",
+        "consumesQuota": true,
+        "explanation": "Nộp bài gửi mã lên máy chấm để chấm bộ test ẩn đầy đủ, tính điểm và tiêu tốn quota nộp bài.",
+        "explanationId": "submit-action-explain",
+        "givesScore": true,
+        "id": "submit",
+        "keySpec": {
+          "altKey": false,
+          "ctrlKey": true,
+          "key": "Enter",
+          "shiftKey": true
+        },
+        "label": "Nộp bài",
+        "scope": "editor-textarea-and-stdin-input",
+        "shortcut": "Ctrl+Shift+Enter",
+        "shortcutMac": "Cmd+Shift+Enter",
+        "usesFullHiddenSuite": true,
+        "usesSampleOrCustomInput": false
+      }
+    },
+    "sessionMachine": {
+      "currentDraftVerdictAfterEditAgain": null,
+      "currentDraftVerdictAfterOutOfOrder": "AC",
+      "currentDraftVerdictSnapshot": "submit-2",
+      "freshJumpLine": 5,
+      "freshJumpMoved": true,
+      "freshJumpOffsetMatches": true,
+      "lateOldExplanationHasDaSua": true,
+      "lateResultFocusEffect": "none",
+      "lateResultJumpRequested": false,
+      "logicalTimestampsMonotonic": true,
+      "logicalTimestampsMs": [
+        0,
+        10,
+        20,
+        30,
+        35,
+        40
+      ],
+      "pass": true,
+      "revAfterFirstEdit": 2,
+      "revInitial": 1,
+      "revisionIncrementedOnEdit": true,
+      "sameVersionTypingExplanation": "Kết quả WA của bản run-1 đã về và khớp phiên bản 1, nhưng bạn đang gõ nên giữ nguyên focus và vị trí con trỏ. Bấm \"Đến dòng lỗi\" nếu muốn mở lỗi.",
+      "sameVersionTypingPass": true,
+      "selectedRun1MatchesCurrent": false,
+      "selectedRun1Then2HashesDiffer": true,
+      "selectedRun1Verdict": "CE",
+      "selectedRun2MatchesCurrent": true,
+      "selectedRun2Verdict": "AC",
+      "snapshot1LineEnding": "CRLF",
+      "snapshotKinds": [
+        "run",
+        "submit"
+      ],
+      "snapshotLineEndingMapHasCrlf": true,
+      "snapshotLineEndingMapRows": 6,
+      "staleExplanationHasVersionWords": true,
+      "staleJumpKeepsCaretNull": true,
+      "staleJumpMoved": false,
+      "staleJumpReason": "STALE_VERSION",
+      "unknownSnapshotResultRejected": true,
+      "unrunBannerShownAfterEditAgain": true,
+      "unrunBannerTextHasExplanation": true,
+      "view1BadgeVersion": "1",
+      "view1MatchesCurrentDraft": false,
+      "view1Verdict": "CE",
+      "view2MatchesCurrentDraft": true,
+      "view2Verdict": "AC"
+    },
+    "sha256AllMatchNode": true,
+    "sourceFacts": {
+      "codepointColumn1": 24,
+      "crlfCount": 5,
+      "editorUtf16Length": 257,
+      "expectedColumn1Utf16": 25,
+      "expectedEditorOffset": 200,
+      "lineCount": 6,
+      "lineEnding": "CRLF",
+      "rawUtf16Length": 262,
+      "targetLine": 5,
+      "token": "missingFn",
+      "utf16Column0": 24,
+      "utf8ByteOffset": 251,
+      "visualColumn4Plus1": 30,
+      "visualColumn8Plus1": 38
+    },
+    "widthLayouts": [
+      {
+        "columns": 1,
+        "defaultActiveTab": "code",
+        "gridTemplateAreas": [
+          "active-pane"
+        ],
+        "mode": "narrow-single-pane-tabs",
+        "orderedRegions": [
+          "statement",
+          "code",
+          "stdin",
+          "diagnostics",
+          "history"
+        ],
+        "simultaneousVisible": [
+          "code"
+        ],
+        "tabbedRegions": [
+          "statement",
+          "stdin",
+          "diagnostics",
+          "history"
+        ],
+        "widthPx": 360
+      },
+      {
+        "columns": 1,
+        "defaultActiveTab": "code",
+        "gridTemplateAreas": [
+          "active-pane"
+        ],
+        "mode": "narrow-single-pane-tabs",
+        "orderedRegions": [
+          "statement",
+          "code",
+          "stdin",
+          "diagnostics",
+          "history"
+        ],
+        "simultaneousVisible": [
+          "code"
+        ],
+        "tabbedRegions": [
+          "statement",
+          "stdin",
+          "diagnostics",
+          "history"
+        ],
+        "widthPx": 767
+      },
+      {
+        "columns": 2,
+        "defaultActiveTab": "statement",
+        "gridTemplateAreas": [
+          "code active-tab"
+        ],
+        "mode": "compact-code-plus-tabbed-sidepane",
+        "orderedRegions": [
+          "statement",
+          "code",
+          "stdin",
+          "diagnostics",
+          "history"
+        ],
+        "simultaneousVisible": [
+          "code"
+        ],
+        "tabbedRegions": [
+          "statement",
+          "stdin",
+          "diagnostics",
+          "history"
+        ],
+        "widthPx": 768
+      },
+      {
+        "columns": 2,
+        "defaultActiveTab": "statement",
+        "gridTemplateAreas": [
+          "code active-tab"
+        ],
+        "mode": "compact-code-plus-tabbed-sidepane",
+        "orderedRegions": [
+          "statement",
+          "code",
+          "stdin",
+          "diagnostics",
+          "history"
+        ],
+        "simultaneousVisible": [
+          "code"
+        ],
+        "tabbedRegions": [
+          "statement",
+          "stdin",
+          "diagnostics",
+          "history"
+        ],
+        "widthPx": 1023
+      },
+      {
+        "columns": 2,
+        "defaultActiveTab": null,
+        "gridTemplateAreas": [
+          "statement code",
+          "stdin code",
+          "diagnostics history"
+        ],
+        "mode": "medium-2col-all-visible",
+        "orderedRegions": [
+          "statement",
+          "code",
+          "stdin",
+          "diagnostics",
+          "history"
+        ],
+        "simultaneousVisible": [
+          "statement",
+          "code",
+          "stdin",
+          "diagnostics",
+          "history"
+        ],
+        "tabbedRegions": [],
+        "widthPx": 1024
+      },
+      {
+        "columns": 2,
+        "defaultActiveTab": null,
+        "gridTemplateAreas": [
+          "statement code",
+          "stdin code",
+          "diagnostics history"
+        ],
+        "mode": "medium-2col-all-visible",
+        "orderedRegions": [
+          "statement",
+          "code",
+          "stdin",
+          "diagnostics",
+          "history"
+        ],
+        "simultaneousVisible": [
+          "statement",
+          "code",
+          "stdin",
+          "diagnostics",
+          "history"
+        ],
+        "tabbedRegions": [],
+        "widthPx": 1439
+      },
+      {
+        "columns": 3,
+        "defaultActiveTab": null,
+        "gridTemplateAreas": [
+          "statement code diagnostics",
+          "stdin code history",
+          "stdin code history"
+        ],
+        "mode": "wide-3col-all-visible",
+        "orderedRegions": [
+          "statement",
+          "code",
+          "stdin",
+          "diagnostics",
+          "history"
+        ],
+        "simultaneousVisible": [
+          "statement",
+          "code",
+          "stdin",
+          "diagnostics",
+          "history"
+        ],
+        "tabbedRegions": [],
+        "widthPx": 1440
+      },
+      {
+        "columns": 3,
+        "defaultActiveTab": null,
+        "gridTemplateAreas": [
+          "statement code diagnostics",
+          "stdin code history",
+          "stdin code history"
+        ],
+        "mode": "wide-3col-all-visible",
+        "orderedRegions": [
+          "statement",
+          "code",
+          "stdin",
+          "diagnostics",
+          "history"
+        ],
+        "simultaneousVisible": [
+          "statement",
+          "code",
+          "stdin",
+          "diagnostics",
+          "history"
+        ],
+        "tabbedRegions": [],
+        "widthPx": 1920
+      }
+    ]
+  },
+  "result": "PASS",
+  "scope": {
+    "ciRun": "NOT_RUN_CI",
+    "domainModule": "apps/web/src/domain/editor-versioned-diagnostics.mjs",
+    "harness": "focused DOM harness with real textarea, real attachCodeEditorGutter and real DOM buttons in headless Chromium",
+    "physicalKeyboardHardware": "NOT_RUN_PHYSICAL_KEYBOARD_HARDWARE",
+    "productionWorkspaceViewScope": "NOT_RUN_PRODUCTION_SCREEN_INTEGRATION (workspace-view.mjs unchanged at HEAD)",
+    "productionWorkspaceViewWired": false,
+    "screenReader": "NOT_RUN_SCREEN_READER"
+  },
+  "summary": {
+    "allCanonicalCoordinateKindsCoveredInDom": true,
+    "allPassed": true,
+    "browserPass": true,
+    "coordinateKindCountCanonical": 7,
+    "domCoordinateCaseCount": 12,
+    "domCoordinatePassCount": 12,
+    "negativeControlCount": 9,
+    "negativeControlPassCount": 9,
+    "pureCoordinateCaseCount": 12,
+    "pureCoordinatePassCount": 12,
+    "purePass": true,
+    "returnToErrorButtonPassed": true,
+    "widthDomPass": true
+  },
+  "tc": "TC-32-editor-usability-versioned-diagnostics",
+  "v": 1
+}
