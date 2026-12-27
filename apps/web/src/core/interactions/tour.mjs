@@ -7,12 +7,13 @@
 // and persists codenavi.toured once dismissed or completed. The bubble is a
 // fixed-position overlay (anti-pattern 5): it never pushes layout, its card is
 // pointer-transparent except for its own buttons, and it never covers its
-// anchor. The anchor gets aria-describedby -> the bubble description.
+// anchor. It is deliberately non-modal (aria-modal=false, no focus trap), so a
+// keyboard user can keep using the page underneath while the bubble is open.
+// The anchor gets aria-describedby -> the bubble description.
 import { el, storage } from '../ui/dom.mjs';
 import { t, getLocale, LOCALE_EVENT } from '../i18n/i18n.mjs';
 import { api, clientState } from '../http/api.mjs';
 import { registerShortcut, anyModalOpen } from './shortcuts.mjs';
-import { createFocusTrap } from '../ui/overlay.mjs';
 
 const TOURED_KEY = 'codenavi.toured';
 const POLL_MS = 400;
@@ -55,7 +56,6 @@ let pollTimer = 0;
 let escUnregister = null;
 let highlighted = null; // { anchor, prevDescribedby }
 let mounted = null;
-let focusTrap = null;
 let renderedStep = -1;
 let renderedLocale = null;
 let renderedAnchor = null;
@@ -99,7 +99,6 @@ function ensureHost() {
             el('div', { class: 'cn-tour-actions' }, [skipBtn, nextBtn]),
         ],
     );
-    focusTrap = createFocusTrap(card, { scope: 'root' });
     host.append(card);
     overlayRoot().append(host);
 }
@@ -258,7 +257,6 @@ function finish() {
     pollTimer = 0;
     window.removeEventListener('resize', reposition);
     window.removeEventListener('scroll', reposition, true);
-    focusTrap?.deactivate();
     if (escUnregister) {
         escUnregister();
         escUnregister = null;
@@ -291,7 +289,6 @@ function begin() {
     renderedAnchor = null;
     returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     ensureHost();
-    focusTrap?.activate();
     pollTimer = setInterval(poll, POLL_MS);
     window.addEventListener('resize', reposition);
     window.addEventListener('scroll', reposition, true);
@@ -346,8 +343,6 @@ export function mountTour(_opts) {
             renderedAnchor = null;
             returnFocus = null;
             window.removeEventListener(LOCALE_EVENT, onLocaleChange);
-            focusTrap?.deactivate();
-            focusTrap = null;
             card?.remove();
             host?.remove();
             host = null;

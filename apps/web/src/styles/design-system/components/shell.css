@@ -417,10 +417,7 @@ html[data-skin='sketch'] .cn-app #cn-account {
 @media (max-width: 740px) {
     .cn-nav {
         padding-right: var(--space-4);
-        scrollbar-width: none;
-    }
-    .cn-nav::-webkit-scrollbar {
-        display: none;
+        scrollbar-width: thin;
     }
     .cn-nav a {
         min-height: 36px;

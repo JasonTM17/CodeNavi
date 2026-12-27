@@ -515,6 +515,12 @@
     border-top: 1px solid var(--line);
     border-bottom: 1px solid var(--line);
 }
+/* WCAG 2.5.8: an 8px rule with a 24px pointer target. */
+.cn-console-separator::before {
+    content: '';
+    position: absolute;
+    inset: -8px 0;
+}
 .cn-console-grip {
     position: absolute;
     left: 50%;

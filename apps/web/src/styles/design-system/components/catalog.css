@@ -1698,7 +1698,8 @@ button.cn-tag {
     line-height: 1.4;
     justify-content: center;
     min-width: 24px;
-    min-height: 22px;
+    /* WCAG 2.5.8 target size: filter chips are interactive, so 24px square. */
+    min-height: 24px;
     transition:
         background var(--dur-1) var(--ease-out),
         color var(--dur-1) var(--ease-out);
