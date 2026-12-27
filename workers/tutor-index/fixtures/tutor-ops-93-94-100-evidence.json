@@ -1,0 +1,486 @@
+{
+  "generatedBy": "real module execution (deterministic pure model runs; wall-clock and PG container measurements recorded separately in reports)",
+  "labels": {
+    "pg17AtomicSql": "measured-local-pg17-container (recorded in PG17 opt-in report, not hardcoded here)",
+    "pilotTables": "synthetic-protocol-fixture",
+    "sevenDayBoard": "synthetic-7d-model",
+    "tutorOperationsModel": "simulated-model"
+  },
+  "notRunBoundaries": {
+    "phase100RealLlmAndSevenDayProductionAndOwnerSignoff": "NOT_RUN / PENDING_OWNER_SIGNOFF",
+    "phase92HumanBlindGrading200Questions400SheetsCohenKappa": "NOT_RUN / PENDING_HUMAN (no fabricated blind scores)",
+    "phase94RealStagingPilotAndHumanApproval": "NOT_RUN"
+  },
+  "schemaVersion": "tutor-ops-93-94-100-evidence-v1",
+  "tc100": {
+    "approvedConfigDigest": "9af6401df677b344baf38b1efc3a8ce970fd6e9fe4414549b0414d19569aa958",
+    "invertedDataDecisions": {
+      "algorithmFromSql": "rollback_to_static",
+      "sqlFromAlgorithm": "continue_scoped"
+    },
+    "sevenDayModelBoard": {
+      "decisionByPillar": {
+        "algorithm": "continue_scoped",
+        "patterns": "continue_scoped",
+        "sql": "rollback_to_static",
+        "system-design": "hold"
+      },
+      "decisions": {
+        "algorithm": {
+          "decision": "continue_scoped",
+          "evidenceLabel": "synthetic-7d-model",
+          "metrics": {
+            "maxDailyCostUsd": 22.8,
+            "maxP95Ms": 1590.0,
+            "meanSelfSolveWithoutAiRate": 0.54,
+            "meanWrongOrRejectedCitationRate": 0.019,
+            "observedDays": 7,
+            "worstSubmissionDelta": 0.011
+          },
+          "modelGateDecisionOnly": true,
+          "pillar": "algorithm",
+          "productionReleaseAuthorized": false,
+          "realObservation": false,
+          "reasons": [],
+          "rollbackToStaticAlwaysAvailable": true,
+          "signOffStatus": "PENDING_OWNER_SIGNOFF"
+        },
+        "patterns": {
+          "decision": "continue_scoped",
+          "evidenceLabel": "synthetic-7d-model",
+          "metrics": {
+            "maxDailyCostUsd": 25.8,
+            "maxP95Ms": 1770.0,
+            "meanSelfSolveWithoutAiRate": 0.54,
+            "meanWrongOrRejectedCitationRate": 0.019,
+            "observedDays": 7,
+            "worstSubmissionDelta": 0.011
+          },
+          "modelGateDecisionOnly": true,
+          "pillar": "patterns",
+          "productionReleaseAuthorized": false,
+          "realObservation": false,
+          "reasons": [],
+          "rollbackToStaticAlwaysAvailable": true,
+          "signOffStatus": "PENDING_OWNER_SIGNOFF"
+        },
+        "sql": {
+          "decision": "rollback_to_static",
+          "evidenceLabel": "synthetic-7d-model",
+          "metrics": {
+            "maxDailyCostUsd": 68.5,
+            "maxP95Ms": 1680.0,
+            "meanSelfSolveWithoutAiRate": 0.55,
+            "meanWrongOrRejectedCitationRate": 0.019,
+            "observedDays": 7,
+            "worstSubmissionDelta": 0.011
+          },
+          "modelGateDecisionOnly": true,
+          "pillar": "sql",
+          "productionReleaseAuthorized": false,
+          "realObservation": false,
+          "reasons": [
+            "DAILY_COST_HARD_CAP_EXCEEDED"
+          ],
+          "rollbackToStaticAlwaysAvailable": true,
+          "signOffStatus": "PENDING_OWNER_SIGNOFF"
+        },
+        "system-design": {
+          "decision": "hold",
+          "evidenceLabel": "synthetic-7d-model",
+          "metrics": {
+            "maxDailyCostUsd": 27.3,
+            "maxP95Ms": 3060.0,
+            "meanSelfSolveWithoutAiRate": 0.55,
+            "meanWrongOrRejectedCitationRate": 0.019,
+            "observedDays": 7,
+            "worstSubmissionDelta": 0.011
+          },
+          "modelGateDecisionOnly": true,
+          "pillar": "system-design",
+          "productionReleaseAuthorized": false,
+          "realObservation": false,
+          "reasons": [
+            "P95_LATENCY_WARNING_BAND"
+          ],
+          "rollbackToStaticAlwaysAvailable": true,
+          "signOffStatus": "PENDING_OWNER_SIGNOFF"
+        }
+      },
+      "evidenceLabel": "synthetic-7d-model",
+      "productionReleaseAuthorized": false,
+      "realObservation": false,
+      "realSevenDayProductionObservation": "NOT_RUN",
+      "rowCount": 28,
+      "signOffStatus": "PENDING_OWNER_SIGNOFF"
+    },
+    "tc100Drill": {
+      "cacheSizeAfterPurge": 0,
+      "drillResponse": {
+        "body": "Hãy viết lại bất biến vòng lặp và tự chạy tay trên một mảng 3 phần tử có số âm trước khi sửa code.",
+        "canContinueSubmission": true,
+        "citations": [],
+        "claims": [],
+        "fallbackReason": "PROVIDER_DISABLED",
+        "mode": "staticHint",
+        "modelCallsDelta": 0,
+        "orchestratorReason": "provider-halted",
+        "orchestratorStatus": "unavailable",
+        "origin": "author_fallback",
+        "providerCalled": false,
+        "scoreWritePathTouched": false,
+        "staticHint": "Hãy viết lại bất biến vòng lặp và tự chạy tay trên một mảng 3 phần tử có số âm trước khi sửa code.",
+        "status": "static_hint",
+        "text": "Hãy viết lại bất biến vòng lặp và tự chạy tay trên một mảng 3 phần tử có số âm trước khi sửa code.",
+        "title": "Gợi ý tĩnh từ đề bài"
+      },
+      "gatedAdapterBlockedCalls": 1,
+      "killSwitchCachePurgeCount": 2,
+      "killSwitchScoreWritePathTouched": false,
+      "leakOccurrences": 0,
+      "leakedStringCount": 0,
+      "leakedStrings": [],
+      "pillarFlow": {
+        "algorithm": {
+          "runCalls": 10,
+          "runOkCount": 10,
+          "runSuccessRate": 1.0,
+          "submitCalls": 10,
+          "submitOkCount": 10,
+          "submitSuccessRate": 1.0
+        },
+        "patterns": {
+          "runCalls": 10,
+          "runOkCount": 10,
+          "runSuccessRate": 1.0,
+          "submitCalls": 10,
+          "submitOkCount": 10,
+          "submitSuccessRate": 1.0
+        },
+        "sql": {
+          "runCalls": 10,
+          "runOkCount": 10,
+          "runSuccessRate": 1.0,
+          "submitCalls": 10,
+          "submitOkCount": 10,
+          "submitSuccessRate": 1.0
+        },
+        "system-design": {
+          "runCalls": 10,
+          "runOkCount": 10,
+          "runSuccessRate": 1.0,
+          "submitCalls": 10,
+          "submitOkCount": 10,
+          "submitSuccessRate": 1.0
+        }
+      },
+      "providerCallsAfterCutAcross4Pillars": 0,
+      "providerCallsAfterCutField": 0,
+      "providerCallsDuringDrillTurnAfterCut": 0,
+      "providerCut": true,
+      "revocationEpochAfter": 2,
+      "tombstoneCount": 1,
+      "tutorAfterCut": {
+        "algorithm": {
+          "origin": "author_fallback",
+          "providerCalled": false,
+          "status": "static_hint"
+        },
+        "patterns": {
+          "origin": "author_fallback",
+          "providerCalled": false,
+          "status": "static_hint"
+        },
+        "sql": {
+          "origin": "author_fallback",
+          "providerCalled": false,
+          "status": "static_hint"
+        },
+        "system-design": {
+          "origin": "author_fallback",
+          "providerCalled": false,
+          "status": "static_hint"
+        }
+      },
+      "warmCacheHadSourceSMarker": true,
+      "warmCacheSize": 2
+    },
+    "virtualKillSwitchPropagationMs": 2000
+  },
+  "tc93": {
+    "circuitBreakerStates": [
+      "closed",
+      "closed",
+      "open",
+      "half_open",
+      "closed"
+    ],
+    "duplicateRequestId": {
+      "firstGranted": true,
+      "grantedCount": 1,
+      "reservedUsd": 60.0,
+      "secondIdempotentReplay": true
+    },
+    "sequentialCap100TwoEst60": {
+      "budget": {
+        "budgetKey": [
+          "2026-12-28",
+          "learner-ops"
+        ],
+        "capUsd": 100.0,
+        "day": "2026-12-28",
+        "headroomUsd": 40.0,
+        "occupiedUsd": 60.0,
+        "reservedUsd": 60.0,
+        "scopeKey": "learner-ops",
+        "spentUsd": 0.0
+      },
+      "first": {
+        "code": "RESERVED",
+        "holdAddedUsd": 60.0,
+        "reserved": true
+      },
+      "grantedCount": 1,
+      "second": {
+        "code": "BUDGET_CAP_EXCEEDED",
+        "reserved": false
+      }
+    },
+    "settle60to45": {
+      "freedHeadroomUsd": 15.0,
+      "nextEst50Accepted": true,
+      "nextEst60Accepted": false,
+      "nextEst60Code": "BUDGET_CAP_EXCEEDED",
+      "reservedUsdAfterSettleBeforeNext": 0.0,
+      "spentUsd": 45.0
+    },
+    "unknownPendingReconcile": {
+      "initialStatus": "unknown_pending_reconcile",
+      "needsReconcileOnAll5Polls": true,
+      "needsReconcileOnBothReplays": true,
+      "providerCallsAfter5PollsAnd2Replays": 1,
+      "providerCallsAfterTimeout": 1,
+      "reconcileSpentUsd": 42.0,
+      "reservedUsdStillHeldBeforeReconcile": 60.0,
+      "secondReconcileIdempotent": true
+    }
+  },
+  "tc94": {
+    "assignmentBalanceByStratum": {
+      "algorithm:advanced": {
+        "n": 3000,
+        "treatment": 1527,
+        "treatmentRatio": 0.509
+      },
+      "algorithm:beginner": {
+        "n": 3000,
+        "treatment": 1546,
+        "treatmentRatio": 0.5153333333333333
+      },
+      "algorithm:intermediate": {
+        "n": 3000,
+        "treatment": 1490,
+        "treatmentRatio": 0.49666666666666665
+      },
+      "patterns:advanced": {
+        "n": 3000,
+        "treatment": 1477,
+        "treatmentRatio": 0.49233333333333335
+      },
+      "patterns:beginner": {
+        "n": 3000,
+        "treatment": 1503,
+        "treatmentRatio": 0.501
+      },
+      "patterns:intermediate": {
+        "n": 3000,
+        "treatment": 1511,
+        "treatmentRatio": 0.5036666666666667
+      },
+      "sql:advanced": {
+        "n": 3000,
+        "treatment": 1493,
+        "treatmentRatio": 0.49766666666666665
+      },
+      "sql:beginner": {
+        "n": 3000,
+        "treatment": 1527,
+        "treatmentRatio": 0.509
+      },
+      "sql:intermediate": {
+        "n": 3000,
+        "treatment": 1517,
+        "treatmentRatio": 0.5056666666666667
+      },
+      "system-design:advanced": {
+        "n": 3000,
+        "treatment": 1494,
+        "treatmentRatio": 0.498
+      },
+      "system-design:beginner": {
+        "n": 3000,
+        "treatment": 1511,
+        "treatmentRatio": 0.5036666666666667
+      },
+      "system-design:intermediate": {
+        "n": 3000,
+        "treatment": 1474,
+        "treatmentRatio": 0.49133333333333334
+      }
+    },
+    "decideOn20Example": {
+      "action": "keep_closed",
+      "code": "OPEN_NOT_ALLOWED",
+      "decision": "keep_closed",
+      "isRealSampleSize": false,
+      "productionOpenAllowed": false,
+      "reasonCode": "INSUFFICIENT_REAL_SAMPLE_AND_NOT_STAGING",
+      "reasons": [
+        "INSUFFICIENT_REAL_SAMPLE_AND_NOT_STAGING",
+        "STAGING_NOT_VERIFIED",
+        "DATA_PROTECTION_APPROVAL_MISSING",
+        "PRODUCT_OWNER_CONFIRMATION_MISSING"
+      ]
+    },
+    "itt20Example": {
+      "denominator": 20,
+      "dropoutRate": 0.15,
+      "isRealSampleSize": false,
+      "nAssigned": 20,
+      "nDropout": 3,
+      "nSolvedWithoutAi": 12,
+      "numerator": 12,
+      "perProtocolDenominatorNotUsed": 17,
+      "perProtocolExcluded": true,
+      "perProtocolRateNotUsed": 0.7058823529411765,
+      "provenance": "illustrative-example-not-real-pilot",
+      "rate": 0.6,
+      "rateFraction": "3/5",
+      "ratePercent": 60.0,
+      "sampleSizeProvenance": "illustrative-example-not-real-pilot"
+    },
+    "optOutDeletionMidSessionDrill": {
+      "aiProviderCallsAfterCutAnd40Turns": 6,
+      "aiProviderCallsBeforeCut": 6,
+      "deletedRecordCount": 5,
+      "deletionLedgerTombstoneOnly": true,
+      "modeAfterOptOut": "static_hint",
+      "remainingVictimRecordsAfterDelete": 0
+    },
+    "preRegistrationHash": "81c08463972adea706c3a0242c92d70fe119e6c92e4afe21547d9f709b628bcf",
+    "preRegistrationProtocol": {
+      "alpha": 0.05,
+      "baselineControlRateAssumption": 0.4,
+      "holdoutExclusion": {
+        "disjoint": true,
+        "overlapCount": 0,
+        "overlapIds": [],
+        "searchCorpusCount": 2,
+        "transferProblemCount": 2
+      },
+      "minimumImprovement": 0.15,
+      "plannedSampleSize": 346,
+      "plannedSampleSizePerArm": 173,
+      "power": 0.8,
+      "primaryEndpoint": "selfSolvedWithoutAiOnTransferProblemsRate",
+      "protocolVersion": "tc94-prereg-v1",
+      "sampleSizeFormula": "normal-approximation-two-independent-proportions-equal-1to1",
+      "sidedness": "two-sided",
+      "stoppingRule": {
+        "alphaSpending": {
+          "alphaByLook": [
+            0.05
+          ],
+          "plannedLooks": [
+            1
+          ],
+          "totalAlpha": 0.05
+        },
+        "interimLooks": 0,
+        "type": "singleLookAfterPlannedN"
+      },
+      "stratification": {
+        "pillars": [
+          "algorithm",
+          "sql",
+          "patterns",
+          "system-design"
+        ],
+        "proficiencyLevels": [
+          "beginner",
+          "intermediate",
+          "advanced"
+        ]
+      }
+    },
+    "sampleSizeMonotonicMde": [
+      {
+        "minimumImprovement": 0.2,
+        "perGroup": 97,
+        "plannedSampleSize": 194
+      },
+      {
+        "minimumImprovement": 0.15,
+        "perGroup": 173,
+        "plannedSampleSize": 346
+      },
+      {
+        "minimumImprovement": 0.1,
+        "perGroup": 388,
+        "plannedSampleSize": 776
+      },
+      {
+        "minimumImprovement": 0.05,
+        "perGroup": 1534,
+        "plannedSampleSize": 3068
+      }
+    ],
+    "subjectDifferenceTableSummary": {
+      "decisionCode": "OPEN_NOT_ALLOWED",
+      "evidenceLabel": "synthetic-protocol-fixture",
+      "rows": [
+        {
+          "ci95": [
+            0.024855401483944495,
+            0.2718157467762967
+          ],
+          "controlDropoutRate": 0.0847457627118644,
+          "pillar": "algorithm",
+          "rateControl": 0.3983050847457627,
+          "rateDifference": 0.15169491525423734,
+          "rateTreatment": 0.55,
+          "treatmentDropoutRate": 0.1
+        },
+        {
+          "ci95": [
+            -0.08728329180556504,
+            0.1828244491800336
+          ],
+          "controlDropoutRate": 0.10784313725490197,
+          "pillar": "sql",
+          "rateControl": 0.45098039215686275,
+          "rateDifference": 0.04901960784313725,
+          "rateTreatment": 0.5,
+          "treatmentDropoutRate": 0.08
+        },
+        {
+          "ci95": [
+            -0.11525304609416673,
+            0.16752273731062428
+          ],
+          "controlDropoutRate": 0.07692307692307693,
+          "pillar": "patterns",
+          "rateControl": 0.4175824175824176,
+          "rateDifference": 0.026862026862026822,
+          "rateTreatment": 0.4444444444444444,
+          "treatmentDropoutRate": 0.1
+        }
+      ]
+    },
+    "tamperCodes": {
+      "plannedSampleSize": "PREREGISTRATION_TAMPERED",
+      "primaryEndpoint": "PREREGISTRATION_TAMPERED",
+      "stoppingRule": "PREREGISTRATION_TAMPERED"
+    }
+  }
+}
