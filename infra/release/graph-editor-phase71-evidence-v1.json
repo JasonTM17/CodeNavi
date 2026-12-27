@@ -1,0 +1,82 @@
+{
+  "evidenceClass": "pure-domain-and-keyboard-mapping-model-chromium-dom-tested-in-test-file",
+  "schemaVersion": 1,
+  "summary": {
+    "boundaries": {
+      "chromiumDomVerifiedInTestFile": "tests/infra/topology-editor-phase71.test.mjs",
+      "physicalTabletEvidence": "NOT_RUN_PHYSICAL_DEVICE (tablet rotation tested via domain rotateTablet, camera transform and real viewport orientation resize)",
+      "physicalTabletHardwareUsed": false,
+      "productionWorkbenchWiringModified": false,
+      "screenReaderEvidence": "NOT_RUN_SCREEN_READER",
+      "talkBackOrScreenReaderRun": false
+    },
+    "cameraIndependence": {
+      "cameraOrViewKeysFoundInSubmitJson": [],
+      "nodeCanvasPositionsStoredOnlyInView": true,
+      "submitJsonByteIdenticalAfter30PlusCameraViewOps": true,
+      "submitPayloadTopLevelKeys": [
+        "edges",
+        "nodes"
+      ],
+      "submitSha256After": "89ee125892071590a99783f5f5ca95660c29e58a51ddb3c33ed5e099d456a276",
+      "submitSha256Before": "89ee125892071590a99783f5f5ca95660c29e58a51ddb3c33ed5e099d456a276"
+    },
+    "copyPaste": {
+      "copiedInternalEdgeCount": 1,
+      "copiedNodeCount": 2,
+      "externalDanglingEdgeCopied": false,
+      "malformedClipboardRejectedPreservingDraft": true,
+      "pastedEdgesPreserveKind": true,
+      "pastedFreshIds": [
+        "a-copy",
+        "b-copy"
+      ],
+      "pastedInternalEdgeCount": 1,
+      "pastedNodeCount": 5,
+      "redoReappliesPaste": true,
+      "secondPasteZeroIdCollision": true,
+      "singleUndoRestoresCanonical": true
+    },
+    "deleteUndoRedo": {
+      "edgesAfterMiddleNodeDelete": 0,
+      "orphanEdgesAfterDelete": 0,
+      "redoDeletesAgain": true,
+      "undoPreservesEdgeKinds": true,
+      "undoRestoresNodeAndEdgesCanonical": true
+    },
+    "keyboardMapping": {
+      "mappedActionsVerified": [
+        "copy",
+        "paste",
+        "undo",
+        "redo",
+        "redo",
+        "delete",
+        "delete",
+        "pan-canvas",
+        "zoom-in",
+        "zoom-out",
+        "rotate-tablet",
+        "clear-selection"
+      ],
+      "nodeArrowNudgesNode": true,
+      "nodeEnterActivatesNode": true,
+      "textEntryBypassAllMutatingKeys": true
+    },
+    "legacyImport": {
+      "cameraPreservedOnImport": true,
+      "invalidCasesAllPreserveDraftReferenceAndContent": true,
+      "invalidCasesChecked": 5,
+      "invalidCodes": [
+        "INVALID_JSON",
+        "INVALID_TOPOLOGY_SCHEMA",
+        "DUPLICATE_NODE_ID",
+        "INVALID_EDGE",
+        "INVALID_NODE"
+      ],
+      "serializeParseRoundTripCanonicalEqual": true,
+      "singleUndoRestoresPreImportTopology": true,
+      "validImportNodeCount": 2
+    }
+  }
+}
