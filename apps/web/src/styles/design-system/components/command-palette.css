@@ -224,3 +224,17 @@ html[data-skin='sketch'] .cn-app .cn-palette-modal {
 html[data-skin='sketch'] .cn-app .cn-palette-item {
     border-radius: 3px;
 }
+
+/* A-to-Z: full-row active state without left stripe; plain result count text. */
+.cn-app .cn-palette-item.active {
+    background: var(--soft);
+    box-shadow: none;
+}
+.cn-app .cn-palette-meta {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: var(--text-xs);
+}

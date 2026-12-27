@@ -3390,3 +3390,310 @@ html[data-skin='sketch'] .cn-game .cn-sd-sla-pill {
 .cn-game-board .cn-sd-right-rail .cn-sd-inspector {
     min-height: 280px;
 }
+
+/* Clean editorial game prose and spec rows — no grey code bricks or SLO boxes */
+.cn-app .cn-game .cn-markdown code {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--game-mint-ink);
+    font-family: var(--font-mono);
+    font-size: 0.92em;
+    font-weight: var(--w-500);
+}
+.cn-app .cn-game .cn-markdown pre code {
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    font-size: inherit;
+}
+.cn-game .cn-sd-sla-pills {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    margin: 8px 0;
+}
+.cn-game .cn-sd-sla-pill {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 0;
+    padding: 6px 2px;
+    border: 0;
+    border-bottom: 1px solid var(--game-line);
+    border-radius: 0;
+    background: transparent;
+    color: var(--game-text);
+    font-size: var(--text-xs);
+    font-weight: var(--w-500);
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+}
+.cn-game .cn-sd-sla-pill:last-child {
+    border-bottom: 0;
+}
+.cn-game .cn-sd-sla-pill.is-pass {
+    border-color: var(--game-line);
+    background: transparent;
+    color: var(--game-mint-ink);
+}
+.cn-game .cn-sd-sla-pill.is-fail {
+    border-color: var(--game-line);
+    background: transparent;
+    color: var(--game-coral-text);
+}
+
+/* A-to-Z Game arenas: 200Lab flat chrome, single-row title+stars, clean text meta. */
+.cn-app .cn-game.cn-game-level {
+    background-color: var(--game-canvas);
+}
+.cn-app .cn-game .cn-game-level-kicker {
+    text-transform: none;
+    letter-spacing: 0.01em;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--game-muted);
+    margin: 0 0 4px;
+}
+@media (min-width: 741px) {
+    .cn-app .cn-game.cn-game-level-code .cn-game-level-head,
+    .cn-app .cn-game.cn-game-level-pattern .cn-game-level-head {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: nowrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px 20px;
+        padding: 14px 18px;
+    }
+    .cn-app .cn-game.cn-game-level-code .cn-game-level-title-row,
+    .cn-app .cn-game.cn-game-level-pattern .cn-game-level-title-row {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+        flex: 1 1 auto;
+    }
+    .cn-app .cn-game.cn-game-level-code .cn-game-level-title-row > .cn-game-back,
+    .cn-app .cn-game.cn-game-level-pattern .cn-game-level-title-row > .cn-game-back {
+        flex: 0 0 auto;
+    }
+    .cn-app .cn-game.cn-game-level-code .cn-game-level-name-wrap,
+    .cn-app .cn-game.cn-game-level-pattern .cn-game-level-name-wrap {
+        flex: 0 1 auto;
+        min-width: 0;
+    }
+    .cn-app .cn-game.cn-game-level-code .cn-game-level-title,
+    .cn-app .cn-game.cn-game-level-pattern .cn-game-level-title {
+        font-size: 22px;
+        line-height: 1.25;
+    }
+    .cn-app .cn-game.cn-game-level-code .cn-game-stars,
+    .cn-app .cn-game.cn-game-level-pattern .cn-game-stars {
+        flex: 0 0 auto;
+        align-self: center;
+        margin-top: 2px;
+        font-size: 15px;
+    }
+    .cn-app .cn-game.cn-game-level-code .cn-game-level-head-right,
+    .cn-app .cn-game.cn-game-level-pattern .cn-game-level-head-right {
+        flex: 0 0 auto;
+        margin-left: auto;
+    }
+}
+.cn-app .cn-game .cn-game-arena-brief {
+    background: var(--game-surface);
+}
+.cn-app .cn-game .cn-game-arena-brief .cn-game-pattern-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    margin-bottom: 8px;
+}
+.cn-app .cn-game .cn-game-arena-brief .cn-game-badge,
+.cn-app .cn-game .cn-game-arena-brief .cn-game-badge.muted,
+.cn-app .cn-game .cn-game-arena-brief .cn-game-topic {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    padding: 0;
+    min-height: 0;
+    box-shadow: none;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--game-muted);
+}
+.cn-app .cn-game .cn-game-arena-brief .cn-game-pattern-meta > :first-child {
+    color: var(--game-mint-ink);
+    font-weight: var(--w-700);
+}
+.cn-app .cn-game .cn-game-arena-brief .cn-game-code-workspace-link {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    padding: 0;
+    min-height: 28px;
+    color: var(--game-mint-ink);
+    font-size: 12px;
+    font-weight: 600;
+}
+.cn-app .cn-game .cn-game-arena-brief .cn-game-code-workspace-link:hover {
+    background: transparent;
+    text-decoration: underline;
+    border-color: transparent;
+}
+.cn-app .cn-game .cn-game-arena-brief .cn-game-pattern-section {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--game-line);
+}
+.cn-app .cn-game .cn-game-arena-brief .cn-game-code-panel .cn-game-pattern-section-title,
+.cn-app .cn-game .cn-game-arena-brief .cn-game-pattern-panel .cn-game-arena-brief > .cn-game-pattern-section-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--game-muted);
+    margin-bottom: 6px;
+}
+.cn-app .cn-game .cn-game-arena-brief .cn-game-pattern-editorial-note {
+    margin: 14px 0 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--game-muted);
+    font-size: 12.5px;
+    line-height: 1.55;
+}
+.cn-app .cn-game .cn-game-arena-brief .cn-game-pattern-blueprint {
+    margin-top: 14px;
+    border: 0;
+    border-top: 1px solid var(--game-line);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+.cn-app .cn-game .cn-game-arena-brief .cn-game-pattern-blueprint-summary {
+    min-height: 40px;
+    padding: 8px 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--game-text);
+    font-size: 13px;
+    font-weight: 600;
+}
+.cn-app .cn-game .cn-game-arena-brief .cn-game-pattern-blueprint-summary:hover {
+    background: transparent;
+    color: var(--game-mint-ink);
+}
+.cn-app .cn-game .cn-game-arena-studio {
+    background: var(--game-surface);
+}
+.cn-app .cn-game .cn-game-arena-studio .cn-game-pattern-toolbar {
+    background: var(--game-surface);
+    border-bottom: 1px solid var(--game-line);
+}
+.cn-app .cn-game .cn-game-arena-studio .cn-game-pattern-runtime-field .cn-select {
+    background: var(--game-surface);
+    border-color: var(--game-line-strong);
+    color: var(--game-text);
+}
+.cn-app .cn-game .cn-game-arena-studio .cn-game-pattern-unavailable {
+    margin: 0;
+    padding: 10px 14px;
+    border: 0;
+    border-bottom: 1px solid var(--game-line);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--game-text);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.45;
+}
+.cn-app .cn-game .cn-game-arena-studio .cn-game-pattern-editor-wrap,
+.cn-app .cn-game .cn-game-arena-studio .cn-game-pattern-editor-wrap .cn-editor-surface {
+    border-radius: 0;
+    border: 0;
+    background: var(--game-canvas);
+}
+.cn-app .cn-game .cn-game-arena-studio .cn-game-pattern-editor {
+    min-height: 380px;
+    border: 0;
+    border-radius: 0;
+    background: var(--game-canvas);
+    color: var(--game-text);
+}
+.cn-app .cn-game .cn-game-arena-studio .cn-game-pattern-editor:focus-visible {
+    outline: 2px solid var(--game-mint);
+    outline-offset: -3px;
+}
+.cn-app .cn-game .cn-game-code-result .cn-verdict,
+.cn-app .cn-game .cn-game-pattern-result .cn-verdict {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    font-weight: var(--w-800);
+}
+.cn-app .cn-game .cn-game-stat {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    padding: 4px 0;
+}
+.cn-app .cn-game .cn-game-stat + .cn-game-stat {
+    border: 0;
+}
+html[data-skin='sketch'] .cn-game .cn-game-arena-brief .cn-game-pattern-blueprint,
+html[data-skin='sketch'] .cn-game .cn-game-arena-studio .cn-game-pattern-editor {
+    border-style: solid;
+    border-radius: 0;
+}
+@media (max-width: 740px) {
+    .cn-app .cn-game .cn-game-arena-brief .cn-game-code-workspace-link {
+        min-height: 44px;
+    }
+}
+
+/* A-to-Z Game map: unboxed filter toolbar and plain-text world status. */
+.cn-app .cn-game .cn-game-catalog > .cn-game-map-toolbar {
+    border: 0;
+    border-bottom: 1px solid var(--game-line);
+    border-radius: 0;
+    background: var(--game-bg);
+    box-shadow: none;
+    padding: 10px 0;
+    margin: 4px 0 18px;
+}
+.cn-app .cn-game .cn-game-catalog .cn-game-mode-tabs {
+    border-radius: var(--game-card-radius);
+    border-style: var(--game-border-style);
+    border-color: var(--game-line);
+}
+.cn-app .cn-game .cn-game-world-status,
+.cn-app .cn-game .cn-game-world-status.unlocked {
+    min-height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--game-muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+.cn-app .cn-game .cn-game-world-status.unlocked {
+    color: var(--game-mint-ink);
+}
+section.cn-app:has(.cn-game-level),
+.cn-app #cn-main:has(.cn-game-level) {
+    background: var(--game-canvas);
+}

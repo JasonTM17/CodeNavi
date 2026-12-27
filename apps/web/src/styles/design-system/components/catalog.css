@@ -1387,29 +1387,19 @@ textarea.cn-input {
     font-weight: var(--w-700);
 }
 
-.cn-app .cn-table th:nth-child(1) {
-    width: 48px;
+.cn-app .cn-catalog .cn-table th:nth-child(1),
+.cn-app .cn-catalog .cn-table td:nth-child(1) {
+    width: 40px;
     text-align: center;
     padding-left: var(--space-2);
     padding-right: var(--space-2);
 }
-.cn-app .cn-table td:nth-child(1) {
+.cn-app .cn-catalog .cn-table th:nth-child(5),
+.cn-app .cn-catalog .cn-table td:nth-child(5) {
+    width: 44px;
     text-align: center;
     padding-left: var(--space-2);
     padding-right: var(--space-2);
-}
-.cn-app .cn-table th:nth-child(3) {
-    width: 126px;
-}
-.cn-app .cn-table th:nth-child(4) {
-    width: 176px;
-}
-.cn-app .cn-table th:last-child {
-    width: 56px;
-    text-align: center;
-}
-.cn-app .cn-table td:last-child {
-    text-align: center;
 }
 .cn-app .cn-sort-btn {
     min-height: 28px;
@@ -1521,19 +1511,14 @@ textarea.cn-input {
     }
 }
 .cn-app .cn-progress-glyph.is-unattempted {
-    display: inline-grid;
-    place-items: center;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background: var(--code);
-    border: 1px solid var(--line);
+    display: inline;
+    width: auto;
+    height: auto;
+    border-radius: 0;
+    background: transparent;
+    border: 0;
     color: var(--muted);
-    font-size: 12px;
-}
-.cn-app .cn-table th:last-child,
-.cn-app .cn-table tbody td:last-child {
-    text-align: center;
+    font-size: var(--text-sm);
 }
 .cn-app .ant-progress-bg[style^='width: 0'],
 .cn-app .ant-progress-bg[style*='width: 0%;'] {
@@ -2009,4 +1994,190 @@ button.cn-tag {
 .cn-app .cn-side-title {
     text-transform: none;
     letter-spacing: 0.01em;
+}
+
+/* Clean 28Tech-inspired table discipline: left text columns, hairline rows, no grid noise */
+.cn-app .cn-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-md);
+}
+.cn-app .cn-table th,
+.cn-app .cn-table thead th {
+    width: auto;
+    padding: 10px 14px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: var(--code);
+    color: var(--text);
+    font-size: var(--text-xs);
+    font-weight: var(--w-650);
+    text-align: left;
+    vertical-align: middle;
+    white-space: nowrap;
+    box-shadow: none;
+}
+.cn-app .cn-table td,
+.cn-app .cn-table tbody td {
+    width: auto;
+    padding: 10px 14px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: transparent;
+    text-align: left;
+    vertical-align: middle;
+    box-shadow: none;
+}
+.cn-app .cn-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+.cn-app .cn-table tbody tr:hover td,
+.cn-app .cn-contest-section .cn-table tbody tr:hover td,
+.cn-app .cn-leaderboard-section .cn-table tbody tr:hover td {
+    background: color-mix(in srgb, var(--text) 4%, transparent);
+    box-shadow: none;
+}
+.cn-app .cn-table tbody tr:hover td:first-child {
+    box-shadow: none;
+}
+.cn-app .cn-table-wrap {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--panel);
+    box-shadow: none;
+    overflow-x: auto;
+}
+.cn-app .cn-catalog .cn-table th:nth-child(1),
+.cn-app .cn-catalog .cn-table td:nth-child(1) {
+    width: 40px;
+    padding-left: var(--space-2);
+    padding-right: var(--space-2);
+    text-align: center;
+}
+.cn-app .cn-catalog .cn-table th:nth-child(5),
+.cn-app .cn-catalog .cn-table td:nth-child(5) {
+    width: 44px;
+    padding-left: var(--space-2);
+    padding-right: var(--space-2);
+    text-align: center;
+}
+
+.cn-app .cn-leaderboard-section .cn-table th:nth-child(1),
+.cn-app .cn-leaderboard-section .cn-table td:nth-child(1) {
+    width: 52px;
+    text-align: center;
+}
+.cn-app .cn-leaderboard-section .cn-table th:nth-child(3),
+.cn-app .cn-leaderboard-section .cn-table td:nth-child(3),
+.cn-app .cn-leaderboard-section .cn-table th:nth-child(4),
+.cn-app .cn-leaderboard-section .cn-table td:nth-child(4),
+.cn-app .cn-leaderboard-section .cn-table th:nth-child(5),
+.cn-app .cn-leaderboard-section .cn-table td:nth-child(5) {
+    text-align: center;
+}
+.cn-app .cn-leaderboard-section .cn-table th:nth-child(2),
+.cn-app .cn-leaderboard-section .cn-table td:nth-child(2),
+.cn-app .cn-leaderboard-section .cn-table th:nth-child(6),
+.cn-app .cn-leaderboard-section .cn-table td:nth-child(6) {
+    text-align: left;
+}
+.cn-app .cn-difficulty,
+.cn-app .cn-difficulty.easy,
+.cn-app .cn-difficulty.medium,
+.cn-app .cn-difficulty.hard {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    font-size: var(--text-xs);
+    font-weight: var(--w-650);
+}
+.cn-app .cn-table td .cn-tag {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: var(--text-xs);
+    font-weight: var(--w-500);
+}
+.cn-app .cn-title-sub .cn-tags {
+    gap: 4px 12px;
+    margin-top: 0;
+}
+@media (max-width: 740px) {
+    .cn-app .cn-table th,
+    .cn-app .cn-table thead th,
+    .cn-app .cn-table td,
+    .cn-app .cn-table tbody td {
+        padding: 9px 10px;
+    }
+}
+
+/* Mobile catalog rows: the desktop column template squeezes the title to one
+   third of the card at 390px, so phone viewports stack each row instead. The
+   title owns its own line, progress and difficulty share the metadata line,
+   and the inline bookmark keeps its labelled 44px control in the title row.
+   Desktop keeps the table template untouched. */
+@media (max-width: 740px) {
+    .cn-app .cn-catalog .cn-table,
+    .cn-app .cn-catalog .cn-table tbody {
+        display: block;
+    }
+    .cn-app .cn-catalog .cn-table thead tr {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        padding: var(--space-2) var(--space-3);
+        border-bottom: 1px solid var(--line);
+    }
+    .cn-app .cn-catalog .cn-table thead th,
+    .cn-app .cn-catalog .cn-table thead th:nth-child(3) {
+        width: auto;
+        padding: 0;
+        border-bottom: 0;
+        background: transparent;
+        white-space: nowrap;
+    }
+    .cn-app .cn-catalog .cn-table thead th:nth-child(1) {
+        display: none;
+    }
+    .cn-app .cn-catalog .cn-table thead th:nth-child(3) {
+        margin-left: auto;
+    }
+    .cn-app .cn-catalog .cn-table tbody tr {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+        column-gap: var(--space-2);
+        row-gap: var(--space-1);
+        padding: var(--space-3);
+        border-bottom: 1px solid var(--line);
+    }
+    .cn-app .cn-catalog .cn-table tbody tr:last-child {
+        border-bottom: 0;
+    }
+    .cn-app .cn-catalog .cn-table td {
+        width: auto;
+        padding: 0;
+        border-bottom: 0;
+        background: transparent;
+        text-align: left;
+    }
+    .cn-app .cn-catalog .cn-table td:nth-child(1) {
+        grid-area: 2 / 1;
+    }
+    .cn-app .cn-catalog .cn-table td:nth-child(2) {
+        grid-area: 1 / 1 / 2 / -1;
+    }
+    .cn-app .cn-catalog .cn-table td:nth-child(3) {
+        grid-area: 2 / 2;
+        justify-self: start;
+    }
+    .cn-app .cn-catalog .cn-table tbody tr:hover,
+    .cn-app .cn-catalog .cn-table tbody tr:hover td {
+        background: color-mix(in srgb, var(--text) 4%, transparent);
+        box-shadow: none;
+    }
 }

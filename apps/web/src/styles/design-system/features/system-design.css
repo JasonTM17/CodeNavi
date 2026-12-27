@@ -2284,6 +2284,68 @@
     color: var(--track-active-ink);
     border-color: var(--track-active-bg);
 }
+
+/* A-to-Z System Design palette: text category tabs and flat hairline component rows. */
+.cn-app .cn-sd-palette-cats {
+    gap: 2px 4px;
+}
+.cn-app .cn-sd-cat-pill {
+    border: 0;
+    border-radius: var(--radius-xs);
+    background: transparent;
+    color: var(--muted);
+    min-height: 28px;
+    padding: 4px 8px;
+    font-size: var(--text-xs);
+    font-weight: var(--w-600);
+}
+.cn-app .cn-sd-cat-pill:hover {
+    background: var(--code);
+    color: var(--text);
+    border: 0;
+}
+.cn-app .cn-sd-cat-pill.active {
+    background: var(--soft);
+    color: var(--accent-ink);
+    border: 0;
+}
+html[data-skin='sketch'] .cn-app .cn-sd-cat-pill {
+    border-radius: 3px;
+}
+.cn-app .cn-game .cn-sd-comp-btn {
+    border: 0;
+    border-bottom: 1px solid var(--game-line);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    min-height: 52px;
+    padding: 9px 6px;
+    color: var(--game-text);
+}
+.cn-app .cn-game .cn-sd-comp-btn:hover:not(:disabled) {
+    border-color: var(--game-line);
+    background: color-mix(in srgb, var(--game-mint) 8%, transparent);
+    color: var(--game-text);
+}
+.cn-app .cn-game .cn-sd-comp-icon {
+    background: transparent;
+    border-radius: 0;
+}
+@media (max-width: 1024px) {
+    .cn-app .cn-game .cn-sd-comp-btn {
+        min-height: 60px;
+    }
+}
+
+/* A-to-Z: >=24px hit boxes on live HUD step buttons and replay scrubber. */
+.cn-app .cn-sd-live-hud-btn {
+    min-width: 24px;
+    height: 24px;
+    min-height: 24px;
+}
+.cn-app .cn-sd-scrubber {
+    min-height: 24px;
+}
 .cn-sd-palette-groups {
     display: flex;
     flex-direction: column;

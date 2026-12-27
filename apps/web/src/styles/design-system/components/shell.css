@@ -115,11 +115,14 @@
 .cn-actions select {
     appearance: none;
     -webkit-appearance: none;
-    padding-right: 22px;
+    height: 32px;
+    line-height: 30px;
+    padding: 0 22px 0 var(--space-2);
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7687' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 6px center;
     background-size: 11px 11px;
+    vertical-align: middle;
 }
 .cn-actions select::picker-icon {
     display: none;
@@ -296,7 +299,7 @@
         transform: scale(0.98);
     }
 }
-.cn-app:not(:has(.cn-workspace, .cn-game-level)) {
+.cn-app:not(:has(.cn-workspace)) {
     display: flex;
     flex-direction: column;
 }
@@ -356,10 +359,7 @@
     min-height: 32px;
     border-radius: var(--radius-md);
     background-color: var(--code);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23808a96' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: left 10px center;
-    padding-left: 30px;
+    padding: 0 var(--space-3);
     border-color: var(--line);
 }
 .cn-actions #cn-cmdk:hover {
@@ -417,7 +417,10 @@ html[data-skin='sketch'] .cn-app #cn-account {
 @media (max-width: 740px) {
     .cn-nav {
         padding-right: var(--space-4);
-        scrollbar-width: thin;
+        scrollbar-width: none;
+    }
+    .cn-nav::-webkit-scrollbar {
+        display: none;
     }
     .cn-nav a {
         min-height: 36px;

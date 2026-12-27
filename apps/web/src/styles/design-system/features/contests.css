@@ -551,9 +551,10 @@ body.cn-modal-open {
 .cn-app .cn-contest-section > .cn-table-wrap,
 .cn-app .cn-leaderboard-section > .cn-table-wrap {
     border: 1px solid var(--line);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-md);
     background: var(--panel);
-    overflow: hidden;
+    overflow-x: auto;
+    box-shadow: none;
 }
 .cn-app .cn-contest-hero {
     border-radius: var(--radius-xl);
@@ -568,4 +569,232 @@ html[data-skin='sketch'] .cn-app .cn-contest-section > .cn-table-wrap {
     border-style: dashed;
     border-radius: 3px;
     box-shadow: none;
+}
+
+/* 28Tech OJ × LeetCode contest list toolbar & enriched rows */
+.cn-contest-list-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin: var(--space-4) 0 var(--space-3);
+    border-bottom: 1px solid var(--line);
+}
+.cn-contest-list-toolbar .cn-contest-tabs {
+    margin: 0;
+    border-bottom: 0;
+}
+.cn-contest-search {
+    min-width: 220px;
+    max-width: 100%;
+    height: 32px;
+    margin-bottom: var(--space-1);
+    padding: 0 var(--space-3);
+    font-size: var(--text-sm);
+}
+.cn-contest-row-meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: 3px;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+.cn-contest-format-tag {
+    padding: 1px 6px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xs);
+    background: var(--code);
+    color: var(--accent-ink);
+    font-weight: var(--w-700);
+}
+.cn-contest-action-cell {
+    text-align: right;
+    white-space: nowrap;
+}
+@media (max-width: 560px) {
+    .cn-contest-search {
+        width: 100%;
+        min-width: 0;
+    }
+}
+
+/* A-to-Z Contests: typographic header, plain status/countdown, slim progress, pinned modal head. */
+.cn-app .cn-contest-hero {
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    padding: var(--space-2) 0 var(--space-4);
+    margin-bottom: var(--space-4);
+}
+.cn-app .cn-contest-hero h1 {
+    margin-bottom: var(--space-1);
+}
+.cn-app .cn-contest-meta {
+    gap: var(--space-2) var(--space-4);
+    font-weight: var(--w-500);
+}
+.cn-app .cn-contest-state,
+.cn-app .cn-contest-phase,
+.cn-app .cn-contest-state.running,
+.cn-app .cn-contest-state.upcoming,
+.cn-app .cn-contest-state.ended,
+.cn-app .cn-contest-state.archived {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    padding: 0;
+    min-height: 24px;
+    font-size: var(--text-sm);
+    font-weight: var(--w-650);
+    color: var(--muted);
+    box-shadow: none;
+}
+.cn-app .cn-contest-state.running {
+    color: var(--ok);
+}
+.cn-app .cn-contest-state.upcoming {
+    color: var(--warn);
+}
+.cn-app .cn-contest-state.running::before {
+    background: var(--ok);
+}
+.cn-app .cn-contest-state.upcoming::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: var(--warn);
+}
+.cn-app .cn-countdown {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    padding: 0;
+    min-height: 24px;
+    color: var(--text);
+    font-weight: var(--w-750);
+    font-variant-numeric: tabular-nums;
+}
+.cn-app .cn-contest-progress-wrap {
+    display: grid;
+    grid-template-columns: auto minmax(120px, 1fr) auto;
+    align-items: center;
+    gap: var(--space-3);
+    margin-top: var(--space-3);
+}
+.cn-app .cn-contest-progress-wrap > .cn-result-meta {
+    margin: 0;
+    font-size: var(--text-xs);
+    color: var(--muted);
+    white-space: nowrap;
+}
+.cn-app .cn-contest-progress-text {
+    font-size: var(--text-xs);
+    color: var(--muted);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+.cn-app .cn-contest-progress {
+    appearance: none;
+    -webkit-appearance: none;
+    height: 6px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--line);
+    overflow: hidden;
+}
+.cn-app .cn-contest-progress::-webkit-progress-bar {
+    background: var(--line);
+    border-radius: 999px;
+}
+.cn-app .cn-contest-progress::-webkit-progress-value {
+    background: var(--accent);
+    border-radius: 999px;
+}
+.cn-app .cn-contest-progress::-moz-progress-bar {
+    background: var(--accent);
+    border-radius: 999px;
+}
+.cn-app .cn-contest-create {
+    border-radius: var(--radius-md);
+    box-shadow: none;
+}
+.cn-app .cn-modal.cn-contest-modal {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+    max-height: calc(100dvh - 32px);
+    border-radius: var(--radius-lg);
+}
+.cn-app .cn-overlay.cn-modal-backdrop {
+    align-items: flex-start;
+    justify-content: center;
+    overflow-y: auto;
+    padding: 16px;
+}
+.cn-app .cn-overlay.cn-modal-backdrop > .cn-modal {
+    margin: auto;
+}
+.cn-app .cn-contest-modal > .cn-contest-modal-head {
+    flex: 0 0 auto;
+    margin-bottom: 0;
+    padding: var(--space-4) var(--space-5);
+    border-bottom: 1px solid var(--line);
+    background: var(--panel);
+}
+.cn-app .cn-contest-modal-head .cn-button {
+    min-width: 36px;
+    min-height: 36px;
+}
+.cn-app .cn-contest-modal > .cn-contest-form {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--space-4) var(--space-5) var(--space-5);
+    margin: 0;
+}
+.cn-app .cn-contest-modal .cn-form-actions {
+    padding-top: var(--space-2);
+    margin-bottom: 0;
+}
+html[data-skin='sketch'] .cn-app .cn-contest-hero {
+    border-style: solid;
+    border-bottom-style: solid;
+    border-radius: 0;
+}
+html[data-skin='sketch'] .cn-app .cn-contest-create {
+    border-style: dashed;
+    border-radius: 3px;
+}
+@media (max-width: 740px) {
+    .cn-app .cn-contest-hero {
+        display: block;
+        padding: var(--space-2) 0 var(--space-4);
+        border-radius: 0;
+    }
+    .cn-app .cn-contest-actions {
+        margin-top: var(--space-3);
+    }
+    .cn-app .cn-contest-modal > .cn-contest-modal-head,
+    .cn-app .cn-contest-modal > .cn-contest-form {
+        padding-left: var(--space-4);
+        padding-right: var(--space-4);
+    }
+}
+@media (max-width: 560px) {
+    .cn-app .cn-contest-progress-wrap {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: var(--space-2) var(--space-3);
+    }
+    .cn-app .cn-contest-progress-wrap > .cn-result-meta {
+        display: none;
+    }
 }
