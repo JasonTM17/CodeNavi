@@ -1,4 +1,5 @@
 import { SYSDESIGN_COMPONENT_COSTS } from './catalog.mjs';
+import { EDGE_KINDS } from './labels.mjs';
 
 /** Pure topology cost, normalization, layout and validation rules. No DOM or I/O. */
 
@@ -108,19 +109,23 @@ export function autoLayoutTopology(topology, width = 820, height = 420) {
     }
     const sortedCols = [...cols.keys()].sort((a, b) => a - b);
     const colCount = Math.max(1, sortedCols.length);
-    const padX = 76;
-    const usableW = Math.max(240, width - padX * 2 - 150);
+    const padX = colCount >= 5 ? 20 : 48;
+    const nodeW = colCount >= 5 ? 148 : 160;
+    const usableW = Math.max(240, width - padX * 2 - nodeW);
     const positions = {};
     sortedCols.forEach((colKey, colIdx) => {
         const ids = cols.get(colKey);
         const x = colCount === 1 ? padX : Math.round(padX + (colIdx / (colCount - 1)) * usableW);
         const rowCount = ids.length;
-        const padY = 56;
-        const usableH = Math.max(120, height - padY * 2 - 72);
+        const padY = 52;
+        const usableH = Math.max(120, height - 216);
         ids.forEach((id, rowIdx) => {
-            const y = rowCount === 1
-                ? Math.round(height / 2 - 36)
+            const baseY = rowCount === 1
+                ? Math.round(height / 2 - 42)
                 : Math.round(padY + (rowIdx / (rowCount - 1)) * usableH);
+            const y = colCount >= 5 && rowCount === 1 && colIdx % 2 === 1
+                ? Math.max(48, baseY - 26)
+                : baseY;
             positions[id] = { x, y };
         });
     });
@@ -176,4 +181,80 @@ export function validateLocalTopology(topology, allowedComponents) {
         }
     }
     return { valid: true, code: null };
+}
+
+/** Unique edge key matching the backend uniqueness rule (from -> to : kind). */
+export function edgeKeyOf(edge) {
+    if (!edge) return '';
+    return `${edge.from}->${edge.to}:${edge.kind || 'sync'}`;
+}
+
+/** Context-aware default wire kind when the player leaves Wire Kind on "Auto". */
+export function suggestEdgeKind(fromNode, toNode) {
+    const fromType = fromNode?.type;
+    const toType = toNode?.type;
+    if (toType === 'message_queue' || fromType === 'message_queue') return 'async';
+    if (toType === 'object_storage' || toType === 'dns_cdn') return 'static';
+    if (
+        toType === 'read_replica' ||
+        toType === 'redis_cache' ||
+        toType === 'search_index' ||
+        toType === 'vector_db'
+    ) {
+        return 'read';
+    }
+    if (fromType === 'worker_pool' && (toType === 'primary_db' || toType === 'sharded_db')) {
+        return 'write';
+    }
+    return 'sync';
+}
+
+/** True if adding fromId -> toId would create a cycle in the directed topology graph. */
+export function wouldCreateCycle(topology, fromId, toId, ignoreEdgeKey = null) {
+    if (!fromId || !toId) return false;
+    if (String(fromId) === String(toId)) return true;
+    const edges = Array.isArray(topology?.edges) ? topology.edges : [];
+    const adj = new Map();
+    for (const e of edges) {
+        if (!e || (ignoreEdgeKey && edgeKeyOf(e) === ignoreEdgeKey)) continue;
+        const f = String(e.from);
+        const t = String(e.to);
+        if (!adj.has(f)) adj.set(f, []);
+        adj.get(f).push(t);
+    }
+    const target = String(fromId);
+    const seen = new Set([String(toId)]);
+    const queue = [String(toId)];
+    while (queue.length > 0) {
+        const cur = queue.shift();
+        for (const next of adj.get(cur) || []) {
+            if (next === target) return true;
+            if (!seen.has(next)) {
+                seen.add(next);
+                queue.push(next);
+            }
+        }
+    }
+    return false;
+}
+
+/** Validate adding/reversing a typed edge against node existence, duplicates, and DAG acyclicity. */
+export function validateEdgeOperation(topology, fromId, toId, kind = 'sync', { ignoreEdgeKey = null } = {}) {
+    const nodes = Array.isArray(topology?.nodes) ? topology.nodes : [];
+    const edges = Array.isArray(topology?.edges) ? topology.edges : [];
+    const ids = new Set(nodes.map((n) => String(n.id)));
+    const f = String(fromId ?? '');
+    const t = String(toId ?? '');
+    const k = String(kind || 'sync');
+    if (!ids.has(f) || !ids.has(t)) return { ok: false, code: 'INVALID_NODE' };
+    if (f === t) return { ok: false, code: 'SELF_LOOP' };
+    if (!EDGE_KINDS.includes(k)) return { ok: false, code: 'INVALID_EDGE_KIND' };
+    const nextKey = `${f}->${t}:${k}`;
+    if (edges.some((e) => edgeKeyOf(e) === nextKey && edgeKeyOf(e) !== ignoreEdgeKey)) {
+        return { ok: false, code: 'DUPLICATE_EDGE' };
+    }
+    if (wouldCreateCycle(topology, f, t, ignoreEdgeKey)) {
+        return { ok: false, code: 'CYCLE_DETECTED' };
+    }
+    return { ok: true, code: null };
 }

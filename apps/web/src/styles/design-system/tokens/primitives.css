@@ -1,6 +1,6 @@
-/* CodeNavi design tokens - the single source of truth for color, radius, spacing,
-   type, weight, motion, elevation and z. Palette follows an "aurora dev-tool"
-   register: deep neutral surfaces, teal/azure accents, crisp hairline borders.
+/* CodeNavi design tokens — the single source of truth for color, radius, spacing,
+   type, weight, motion, elevation and z. Ledger Instrument system: one gray
+   family, one accent, two type families, elevation by surface tint.
    Shared primitive scales, data-viz and UML defaults live on :root here.
    The light/dark semantic palette and page backdrop are owned by themes.css;
    skin aliases are owned by skins.css. */
@@ -8,15 +8,15 @@
 :root {
     color-scheme: light;
 
-    /* radius scale - soft modern geometry */
-    --radius-xs: 6px;
-    --radius-sm: 8px;
-    --radius-md: 10px;
-    --radius-lg: 14px;
-    --radius-xl: 18px;
-    --radius-2xl: 24px;
+    /* radius scale: one system. 6px controls, 8px panels, 12px large level cards. */
+    --radius-xs: 4px;
+    --radius-sm: 6px;
+    --radius-md: 6px;
+    --radius-lg: 8px;
+    --radius-xl: 10px;
+    --radius-2xl: 12px;
     --radius-pill: 999px;
-    --radius-app: 24px;
+    --radius-app: 0px;
 
     /* spacing scale (4px base) */
     --space-1: 4px;
@@ -29,53 +29,70 @@
     --space-8: 40px;
     --space-9: 48px;
 
-    /* type scale */
-    --text-2xs: 10px;
-    --text-xs: 11px;
-    --text-sm: 12px;
-    --text-md: 13px;
+    /* type scale. 12px is the floor for labels; 11px is reserved for mono meta. */
+    --text-2xs: 11px;
+    --text-xs: 12px;
+    --text-sm: 13px;
+    --text-md: 14px;
     --text-lg: 14px;
     --text-xl: 15px;
     --text-2xl: 16px;
     --text-3xl: 20px;
-    --text-4xl: 26px;
-    --text-5xl: 34px;
-    --text-hero: clamp(32px, 4.2vw, 48px);
+    --text-4xl: 24px;
+    --text-5xl: 30px;
+    --text-hero: clamp(30px, 3.4vw, 40px);
 
-    /* font weights (variable font 400..800) */
+    /* font stacks: headings, interface and data */
+    --font-heading: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+    --font-ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+
+    /* Emphasis is a four-step scale: regular, medium, semibold, display.
+       The numeric names below are legacy aliases kept so existing rules keep
+       resolving; they collapse the old six-level 600..850 soup onto the scale. */
     --w-400: 400;
+    --w-500: 500;
     --w-600: 600;
-    --w-650: 650;
-    --w-700: 700;
-    --w-750: 750;
+    --w-650: 600;
+    --w-700: 600;
+    --w-750: 650;
     --w-800: 800;
-    --w-850: 850;
+    --w-850: 650;
 
-    /* motion */
+    /* motion (state-conveying only) */
+    --target-touch: 44px;
     --dur-1: 160ms;
-    --dur-2: 240ms;
-    --ease: cubic-bezier(0.4, 0, 0.2, 1);
-    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --dur-2: 200ms;
+    --ease: ease;
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
     /* layout */
-    --app-max: 1480px;
+    --page-heading: clamp(var(--text-4xl), 2.4vw, var(--text-5xl));
+    --page-inset: var(--space-5) var(--space-6) var(--space-8);
+    --tool-height: 36px;
+    --editor-leading: 1.8;
+    --cursor-row: 0;
+    --editor-scroll: 0px;
+    --app-max: 1360px;
     --z-sticky: 10;
 
-    /* focus ring shared by inputs and the fallback editor (A12) */
-    --focus-ring: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
-
     /* data-viz (canvas edges, sparklines, budget bars; consumed via CSS vars) */
-    --sky: #0ea5e9;
-    --info: #2563eb;
-    --ok-viz: #059669;
-    --warn-viz: #d97706;
-    --danger-viz: #dc2626;
-    --gold: #a16207;
-    --canvas-grid: color-mix(in srgb, var(--line) 70%, transparent);
+    --sky: #38bdf8;
+    --info: #0e6690;
+    --ok-viz: #057543;
+    --warn-viz: #f59e0b;
+    --danger-viz: #ef4444;
+    --gold: #9a5400;
+    --canvas-grid: color-mix(in srgb, var(--line) 75%, transparent);
 
     /* UML class heads (stereo text sits on these, so they stay dark enough for AA) */
-    --uml-interface: #0e7490;
+    --uml-interface: #057543;
     --uml-abstract: #6d28d9;
     --uml-concrete: #475569;
     --uml-stereo: #ffffff;
+}
+
+/* Resolve accent in the scope where both themes define it. */
+.cn-app {
+    --focus-ring: 0 0 0 2px color-mix(in srgb, var(--accent) 32%, transparent);
 }

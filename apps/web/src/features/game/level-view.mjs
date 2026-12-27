@@ -1,28 +1,141 @@
-import { el, uid, skeleton, markdown } from '../../core/ui/dom.mjs';
+import { el, uid, skeleton, markdown, verdictBadge, showTable } from '../../core/ui/dom.mjs';
 import { api, base, clientState } from '../../core/http/api.mjs';
-import { errorMessage, getLocale, RUNTIME_LABELS } from '../../core/i18n/i18n.mjs';
-import { tg, gameTopicLabel } from '../../core/i18n/strings/game.mjs';
-import { starGlyphs, boundedDelay } from '../../core/state/state.mjs';
+import { errorMessage, getLocale, MODE_LABELS, RUNTIME_LABELS } from '../../core/i18n/i18n.mjs';
+import { tg, gameTopicLabel, displayGameLevelTitle } from '../../core/i18n/strings/game.mjs';
+import { gameGlyphSvg } from './world-diagrams.mjs';
+import { displayProblemTitle } from '../../core/i18n/strings/problem-titles.mjs';
+import { starGlyphs, boundedDelay, cellText } from '../../core/state/state.mjs';
 import { createSysDesignWorkbench } from '../../components/sd-board.mjs';
 import { createPatternBlueprint, renderPatternVerdict } from '../../components/pattern-studio.mjs';
-import { attachCodeEditorGutter } from '../../components/code-editor-gutter.mjs';
+import { sampleChips } from '../../components/diff-view.mjs';
+import { attachCodeEditorGutter, commentPrefixForRuntime } from '../../components/code-editor-gutter.mjs';
 import { createHintPanel, buildHintContent } from './hint-panel.mjs';
-import {
-    clearPatternDraft,
-    patternDraftKey,
-    patternRuntimeKey,
-    readPatternDraft,
-    readPatternRuntime,
-    writePatternDraft,
-    writePatternRuntime,
-} from './pattern-draft.mjs';
+import { validateLocalTopology } from '../../domain/sysdesign/topology.mjs';
 
 export { buildHintContent };
+
+const CODE_MODES = new Set(['stdin_stdout', 'function', 'class_sequence', 'sql_query']);
+const CODE_REASON_KEYS = Object.freeze({
+    WRONG_ANSWER: 'game.code.reason.wrongAnswer',
+    COMPILE_ERROR: 'game.code.reason.compileError',
+    RUNTIME_ERROR: 'game.code.reason.runtimeError',
+    TIME_LIMIT_EXCEEDED: 'game.code.reason.timeLimit',
+    MEMORY_LIMIT_EXCEEDED: 'game.code.reason.memoryLimit',
+    OUTPUT_LIMIT_EXCEEDED: 'game.code.reason.outputLimit',
+    SYSTEM_ERROR: 'game.code.reason.systemError',
+});
+
+function availableCodeRuntimes(problem, capabilities) {
+    const runtimes = Array.isArray(problem?.runtimes) ? problem.runtimes : [];
+    const available = new Set(
+        (Array.isArray(capabilities) ? capabilities : [])
+            .filter((entry) => entry && entry.mode === problem?.mode && entry.available === true)
+            .map((entry) => entry.runtimeId),
+    );
+    return runtimes.filter((runtimeId) => available.has(runtimeId));
+}
+
+function codeReasonLabel(code) {
+    if (!code) return '';
+    const key = CODE_REASON_KEYS[code];
+    return key ? tg(key) : String(code);
+}
+
+/** Render one code-level verdict without exposing hidden test data. */
+function renderCodeResult(host, record, problem, nextLevelInfo) {
+    host.replaceChildren();
+    if (!record) return;
+    const runtimeLabel = RUNTIME_LABELS[record.runtimeId] || record.runtimeId || '';
+    const purposeLabel = record.purpose === 'run' ? tg('game.run') : tg('game.submit');
+    const children = [
+        el('div', { class: 'cn-result-title' }, [
+            verdictBadge(record),
+            el('span', { class: 'cn-result-meta', text: `${runtimeLabel} · ${purposeLabel}` }),
+        ]),
+    ];
+    const metrics = [];
+    if (Number.isFinite(record.timeMs)) {
+        metrics.push(el('div', { class: 'cn-metric-pill' }, [
+            el('span', { text: tg('game.code.time') }),
+            el('strong', { text: `${record.timeMs.toFixed(1)} ms` }),
+        ]));
+    }
+    if (Number.isFinite(record.memoryKiB) && record.memoryKiB > 0) {
+        metrics.push(el('div', { class: 'cn-metric-pill' }, [
+            el('span', { text: tg('game.code.memory') }),
+            el('strong', { text: `${record.memoryKiB} KiB` }),
+        ]));
+    }
+    if (metrics.length) children.push(el('div', { class: 'cn-metric-pills' }, metrics));
+    if (record.reasonCode) {
+        children.push(el('p', {
+            class: 'cn-result-meta',
+            'data-reason-code': record.reasonCode,
+            text: codeReasonLabel(record.reasonCode),
+        }));
+    }
+    const samples = Array.isArray(problem?.samples) ? problem.samples : [];
+    if (record.purpose === 'run' && record.lifecycle === 'finished' && record.verdict && samples.length) {
+        children.push(sampleChips(samples.map((_, index) => ({
+            label: `${tg('game.code.sample')} ${index + 1}`,
+            state: record.verdict === 'AC' ? 'pass' : 'fail',
+            title: String(record.verdict),
+        }))));
+    }
+    if (record.purpose === 'run' && record.preview?.columns) {
+        const rows = (record.preview.rows || []).map((row) =>
+            el('tr', {}, row.map((cell) => el('td', { text: cellText(cell) }))),
+        );
+        children.push(showTable(record.preview.columns.map((column) => column.name), rows));
+        if (record.preview.truncated) {
+            children.push(el('small', { class: 'cn-result-meta', text: tg('game.code.previewTruncated') }));
+        }
+    }
+    if (record.purpose === 'submit' && record.verdict === 'AC' && nextLevelInfo) {
+        children.push(el('a', {
+            class: 'cn-button primary cn-game-code-next',
+            href: nextLevelInfo.href,
+            text: `${tg('game.code.nextLevel')} #${nextLevelInfo.levelId}`,
+        }));
+    }
+    host.append(...children);
+}
 
 function localizedProblemText(value, locale = getLocale()) {
     if (typeof value === 'string') return value.trim();
     if (!value || typeof value !== 'object') return '';
     return String(value[locale === 'en' ? 'en' : 'vi'] ?? value.vi ?? value.en ?? '').trim();
+}
+
+function difficultyLabel(value) {
+    return ['easy', 'medium', 'hard'].includes(value) ? tg(`game.difficulty.${value}`) : (value || '');
+}
+
+function orderedLevelsForPillar(map, targetPillar) {
+    const allLevels = Array.isArray(map?.levels) ? map.levels : [];
+    const byWorld = new Map();
+    for (const entry of allLevels) {
+        if (!entry) continue;
+        const w = String(entry.worldId || '');
+        if (!byWorld.has(w)) byWorld.set(w, []);
+        byWorld.get(w).push(entry);
+    }
+    const worldIds = (map?.worlds || []).map((w) => String(w.id));
+    for (const w of byWorld.keys()) {
+        if (!worldIds.includes(w)) worldIds.push(w);
+    }
+    const isPatternWorld = (id) => id.startsWith('patterns-');
+    const orderedWorldIds = [
+        ...worldIds.filter((id) => !isPatternWorld(id)),
+        ...worldIds.filter((id) => isPatternWorld(id)),
+    ];
+    const ordered = [];
+    for (const w of orderedWorldIds) {
+        for (const entry of byWorld.get(w) || []) {
+            if (!targetPillar || entry.pillar === targetPillar) ordered.push(entry);
+        }
+    }
+    return ordered;
 }
 
 function availablePatternRuntimes(problem, capabilities) {
@@ -72,13 +185,33 @@ export async function renderGameLevelView(main, levelId, ctx) {
         hintTiers: [],
     };
     const isPattern = problem.mode === 'design_pattern';
-    const patternRuntimes = isPattern ? availablePatternRuntimes(problem, clientState.capabilities) : [];
-    const savedPatternRuntime = isPattern
-        ? readPatternRuntime(patternRuntimeKey(clientState.session, levelId), patternRuntimes)
+    const isCode = !isPattern && CODE_MODES.has(problem.mode);
+    const isSysDesign = !isPattern && !isCode;
+    const codeKind = problem.mode === 'sql_query' ? 'sql' : 'algorithm';
+    const kickerKey = () =>
+        isPattern ? 'game.pattern.eyebrow' : isCode ? `game.code.eyebrow.${codeKind}` : 'game.eyebrow';
+    const currentPillar =
+        level.pillar ||
+        (isPattern ? 'design_pattern' : isCode ? (codeKind === 'sql' ? 'sql' : 'algorithm') : 'system_design');
+    const pillarLevels = orderedLevelsForPillar(map, currentPillar);
+    const currentIdx = pillarLevels.findIndex((entry) => String(entry.levelId) === String(levelId));
+    const prevLevel = currentIdx > 0 ? pillarLevels[currentIdx - 1] : null;
+    const nextLevel = currentIdx >= 0 && currentIdx < pillarLevels.length - 1 ? pillarLevels[currentIdx + 1] : null;
+    const nextLevelInfo = nextLevel
+        ? {
+              levelId: String(nextLevel.levelId),
+              title: nextLevel.title || tg('game.levelFallback', { id: nextLevel.levelId }),
+              href: `${base}/game/level/${encodeURIComponent(nextLevel.levelId)}`,
+          }
         : null;
+    const draftStorageKey = `codenavi:game:draft:${levelId}`;
+    const patternRuntimes = isPattern ? availablePatternRuntimes(problem, clientState.capabilities) : [];
+    const codeRuntimes = isCode ? availableCodeRuntimes(problem, clientState.capabilities) : [];
     let runtime = isPattern
-        ? (savedPatternRuntime || patternRuntimes[0] || '')
-        : ((problem.runtimes && problem.runtimes[0]) || 'sysdesign_sim');
+        ? (patternRuntimes[0] || '')
+        : isCode
+          ? (codeRuntimes[0] || '')
+          : ((problem.runtimes && problem.runtimes[0]) || 'sysdesign_sim');
 
     let disposed = false;
     let runSeq = 0;
@@ -93,17 +226,19 @@ export async function renderGameLevelView(main, levelId, ctx) {
     let patternEditor = null;
     let patternEditorGutter = null;
     let patternRuntimeSelect = null;
-    let patternDraftStatus = null;
-    let patternResetButton = null;
-    let patternDraftTimer = null;
-    let patternDraftState = '';
     let blueprint = null;
     let paintPattern = () => {};
+    let codePanel = null;
+    let codeEditor = null;
+    let codeEditorGutter = null;
+    let codeRuntimeSelect = null;
+    let paintCode = () => {};
     let statusKey = '';
     let statusParams = {};
     let statusRaw = '';
     const pollWaiters = new Set();
     const patternDrafts = new Map();
+    const codeDrafts = new Map();
 
     const live = () => !disposed && routeActive();
 
@@ -111,34 +246,50 @@ export async function renderGameLevelView(main, levelId, ctx) {
     const quota = el('p', { class: 'cn-game-quota-line' });
     const boardHost = el('div', { class: 'cn-game-board' });
     const resultHost = el('div', {
-        class: isPattern ? 'cn-game-result cn-game-pattern-result' : 'cn-game-result',
+        class: isPattern
+            ? 'cn-game-result cn-game-pattern-result'
+            : isCode
+              ? 'cn-game-result cn-game-pattern-result cn-game-code-result'
+              : 'cn-game-result',
     });
     const stars = el('span', { class: 'cn-game-stars', role: 'img', 'aria-label': tg('game.stars') });
     const kicker = el('p', {
         class: 'cn-game-level-kicker',
-        text: tg(isPattern ? 'game.pattern.eyebrow' : 'game.eyebrow'),
+        text: tg(kickerKey()),
     });
-    const title = el('h1', { class: 'cn-game-level-title', text: problem.title || tg('game.levelFallback', { id: levelId }) });
+    const title = el('h1', {
+        class: 'cn-game-level-title',
+        text: problem.title ? displayGameLevelTitle({ title: problem.title, levelId }, getLocale()) : tg('game.levelFallback', { id: levelId }),
+    });
     const back = el('a', { class: 'cn-game-back', href: `${base}/game`, text: tg('game.backToMap') });
     const controlHint = el('p', {
         class: 'cn-game-control-hint',
         id: `cn-game-control-hint-${levelId}`,
         text: tg('game.runHint'),
     });
-    const note = el('p', { class: 'cn-game-note', text: tg(isPattern ? 'game.pattern.note' : 'game.note') });
+    const note = el('p', {
+        class: 'cn-game-note',
+        text: tg(isPattern ? 'game.pattern.note' : isCode ? 'game.code.note' : 'game.note'),
+    });
 
-    function setStatus(key, params = {}) {
+    function setStatus(key, params = {}, tone = '') {
         statusKey = key;
         statusParams = params;
         statusRaw = '';
-        if (live()) status.textContent = key ? tg(key, params) : '';
+        if (live()) {
+            status.textContent = key ? tg(key, params) : '';
+            status.className = `cn-game-status${tone ? ` is-${tone}` : ''}`;
+        }
     }
 
-    function setRawStatus(message) {
+    function setRawStatus(message, tone = 'crash') {
         statusKey = '';
         statusParams = {};
         statusRaw = String(message || '');
-        if (live()) status.textContent = statusRaw;
+        if (live()) {
+            status.textContent = statusRaw;
+            status.className = `cn-game-status${tone ? ` is-${tone}` : ''}`;
+        }
     }
 
     function gameError(error) {
@@ -164,12 +315,14 @@ export async function renderGameLevelView(main, levelId, ctx) {
     }
 
     function setControlsDisabled(disabled) {
-        const unavailable = isPattern && patternRuntimes.length === 0;
+        const unavailable =
+            (isPattern && patternRuntimes.length === 0) || (isCode && codeRuntimes.length === 0);
         if (runButton) runButton.disabled = disabled || unavailable;
         if (submitButton) submitButton.disabled = disabled || unavailable;
         if (patternRuntimeSelect) patternRuntimeSelect.disabled = disabled || unavailable;
-        if (patternResetButton) patternResetButton.disabled = disabled || unavailable;
         if (patternEditor) patternEditor.disabled = unavailable;
+        if (codeRuntimeSelect) codeRuntimeSelect.disabled = disabled || unavailable;
+        if (codeEditor) codeEditor.disabled = unavailable;
     }
 
     function getSource() {
@@ -177,91 +330,11 @@ export async function renderGameLevelView(main, levelId, ctx) {
             if (!patternEditor || patternRuntimes.length === 0) return null;
             return patternEditor.value;
         }
+        if (isCode) {
+            if (!codeEditor || codeRuntimes.length === 0) return null;
+            return codeEditor.value;
+        }
         return workbench ? workbench.getValue() : null;
-    }
-
-    function draftStorageKey(runtimeId = runtime) {
-        return patternDraftKey(clientState.session, levelId, runtimeId);
-    }
-
-    function paintPatternDraftStatus() {
-        if (!patternDraftStatus) return;
-        const key = patternDraftState
-            ? {
-                saved: 'game.pattern.draftSaved',
-                restored: 'game.pattern.draftRestored',
-                unavailable: 'game.pattern.draftUnavailable',
-            }[patternDraftState]
-            : '';
-        patternDraftStatus.textContent = key ? tg(key) : '';
-        patternDraftStatus.classList.toggle('is-error', patternDraftState === 'unavailable');
-        patternDraftStatus.classList.toggle('is-restored', patternDraftState === 'restored');
-    }
-
-    function setPatternDraftState(state) {
-        patternDraftState = state;
-        paintPatternDraftStatus();
-    }
-
-    function persistPatternDraft() {
-        clearTimeout(patternDraftTimer);
-        patternDraftTimer = null;
-        if (!isPattern || !patternEditor || !runtime || patternRuntimes.length === 0) return;
-        patternDrafts.set(runtime, patternEditor.value);
-        if (patternEditor.value === starterFor(runtime)) {
-            clearPatternDraft(draftStorageKey(runtime));
-            setPatternDraftState('');
-            return;
-        }
-        const ok = writePatternDraft(draftStorageKey(runtime), patternEditor.value);
-        setPatternDraftState(ok ? 'saved' : 'unavailable');
-    }
-
-    function schedulePatternDraft() {
-        clearTimeout(patternDraftTimer);
-        patternDraftTimer = setTimeout(persistPatternDraft, 350);
-    }
-
-    function nextLevelTarget() {
-        const levels = Array.isArray(map?.levels) ? map.levels : [];
-        const worlds = new Map((map?.worlds || []).map((world) => [world.id, world]));
-        const current = levels.findIndex((entry) => entry.levelId === String(levelId));
-        if (current < 0) return null;
-        const candidates = [...levels.slice(current + 1), ...levels.slice(0, current)];
-        return candidates.find((entry) => (entry.stars || 0) < 1 && worlds.get(entry.worldId)?.unlocked !== false)
-            || candidates.find((entry) => (entry.stars || 0) < 1)
-            || null;
-    }
-
-    function resultNextPanel(record) {
-        if (!record || record.verdict !== 'AC' || record.lifecycle !== 'finished') return null;
-        const starsEarned = Number.isSafeInteger(level.stars)
-            ? level.stars
-            : (Number.isSafeInteger(record.stars) ? record.stars : 0);
-        const next = nextLevelTarget();
-        const notes = [];
-        if (starsEarned >= 3) notes.push(tg('game.result.mastered'));
-        else if (Array.isArray(level.hintTiers) && level.hintTiers.includes('solution')) notes.push(tg('game.result.hintCapped'));
-        else notes.push(tg('game.result.polish'));
-        const actions = [];
-        if (next) {
-            actions.push(el('a', {
-                class: 'cn-button primary cn-game-result-next-link',
-                href: `${base}/game/level/${encodeURIComponent(next.levelId)}`,
-                text: tg('game.result.nextLevel'),
-            }));
-        }
-        actions.push(el('a', { class: 'cn-button', href: `${base}/game`, text: tg('game.backToMap') }));
-        return el('section', {
-            class: 'cn-game-result-next',
-            role: 'region',
-            'aria-label': tg('game.result.aria'),
-            'data-next-level': next?.levelId || '',
-        }, [
-            el('p', { class: 'cn-game-result-stars', text: tg('game.result.starsEarned', { stars: starsEarned }) }),
-            el('p', { class: 'cn-game-result-note', text: notes[0] }),
-            el('div', { class: 'cn-game-result-actions' }, actions),
-        ]);
     }
 
     function waitForNextPoll(ms, signal) {
@@ -330,7 +403,11 @@ export async function renderGameLevelView(main, levelId, ctx) {
         const controller = new AbortController();
         activeController = controller;
         setControlsDisabled(true);
-        setStatus(isPattern ? 'game.pattern.running' : 'game.running');
+        setStatus(
+            isPattern ? 'game.pattern.running' : isCode ? 'game.code.running' : 'game.running',
+            {},
+            'running',
+        );
         let operation = null;
         try {
             const request = {
@@ -362,7 +439,8 @@ export async function renderGameLevelView(main, levelId, ctx) {
             if (pendingOperation === operation) pendingOperation = null;
             if (record?.lifecycle === 'canceled') {
                 resultHost.replaceChildren();
-                setStatus('game.statusFailed');
+                if (resultDock) resultDock.hidden = true;
+                setStatus('game.statusFailed', {}, 'crash');
                 return;
             }
             resultHost.replaceChildren();
@@ -374,22 +452,52 @@ export async function renderGameLevelView(main, levelId, ctx) {
                         text: tg('game.pattern.noResult'),
                     }));
                 }
+            } else if (isCode) {
+                renderCodeResult(resultHost, record, problem, nextLevelInfo);
             } else {
-                workbench.renderSimulationResult(resultHost, record);
+                workbench.renderSimulationResult(resultHost, record, { nextLevel: nextLevelInfo });
+            }
+            if (resultDock && resultHost.childNodes.length) {
+                resultDock.hidden = false;
+                setResultDockCollapsed(false);
             }
             if (purpose === 'submit' && record?.verdict === 'AC' && Number.isSafeInteger(record?.stars)) {
                 const solutionCap = Array.isArray(level.hintTiers) && level.hintTiers.includes('solution');
                 level.stars = solutionCap ? Math.min(record.stars, 1) : record.stars;
-            }
-            if (purpose === 'submit') {
-                const nextPanel = resultNextPanel(record);
-                if (nextPanel) resultHost.append(nextPanel);
+            } else if (purpose === 'submit' && record?.verdict === 'AC' && isCode) {
+                // Code verdict DTOs keep their existing starless contract; the game map
+                // remains the authoritative presentation source for the awarded stars.
+                try {
+                    const nextMap = await api('/game/map', undefined, { signal: controller.signal });
+                    const updated = Array.isArray(nextMap?.levels)
+                        ? nextMap.levels.find((entry) => String(entry.levelId) === String(levelId))
+                        : null;
+                    if (live() && seq === runSeq && Number.isSafeInteger(updated?.stars)) {
+                        level.stars = updated.stars;
+                    }
+                } catch {
+                    // The stars stay at their previous value until the next map read.
+                }
             }
             paintStars();
             if (isPattern) {
-                setStatus(record?.verdict === 'AC' ? 'game.pattern.statusPassed' : 'game.pattern.statusFailed');
+                setStatus(
+                    record?.verdict === 'AC' ? 'game.pattern.statusPassed' : 'game.pattern.statusFailed',
+                    {},
+                    record?.verdict === 'AC' ? 'ok' : 'crash',
+                );
+            } else if (isCode) {
+                setStatus(
+                    record?.verdict === 'AC' ? 'game.code.statusPassed' : 'game.code.statusFailed',
+                    {},
+                    record?.verdict === 'AC' ? 'ok' : 'crash',
+                );
             } else {
-                setStatus(record?.verdict === 'AC' ? 'game.statusHeld' : 'game.statusCrashed');
+                setStatus(
+                    record?.verdict === 'AC' ? 'game.statusHeld' : 'game.statusCrashed',
+                    {},
+                    record?.verdict === 'AC' ? 'ok' : 'crash',
+                );
             }
             try {
                 const nextProfile = await api('/game/profile', undefined, { signal: controller.signal });
@@ -432,6 +540,104 @@ export async function renderGameLevelView(main, levelId, ctx) {
     });
 
     let controls = null;
+    let briefTitleEl = null;
+    let briefDiffEl = null;
+    let briefSummaryStatusEl = null;
+    let briefToggleLabelEl = null;
+    let briefTopicsEl = null;
+    let briefBodyEl = null;
+    let briefExtraSlot = null;
+    let hudSlot = null;
+    let briefSection = null;
+    let briefBodyWrap = null;
+    let briefToggleBtn = null;
+    let briefExpanded = true;
+    let resultDock = null;
+    let resultDockToggleBtn = null;
+    let resultDockCloseBtn = null;
+    let restoredDraft = false;
+
+    const prevNavLink = prevLevel
+        ? el('a', {
+              class: 'cn-game-nav-btn',
+              href: `${base}/game/level/${encodeURIComponent(prevLevel.levelId)}`,
+              'aria-label': tg('game.nav.prevAria', { title: prevLevel.title || tg('game.levelFallback', { id: prevLevel.levelId }) }),
+              title: prevLevel.title || tg('game.levelFallback', { id: prevLevel.levelId }),
+              text: tg('game.nav.prev', { id: prevLevel.levelId }),
+          })
+        : null;
+    const nextNavLink = nextLevel
+        ? el('a', {
+              class: 'cn-game-nav-btn',
+              href: `${base}/game/level/${encodeURIComponent(nextLevel.levelId)}`,
+              'aria-label': tg('game.nav.nextAria', { title: nextLevel.title || tg('game.levelFallback', { id: nextLevel.levelId }) }),
+              title: nextLevel.title || tg('game.levelFallback', { id: nextLevel.levelId }),
+              text: tg('game.nav.next', { id: nextLevel.levelId }),
+          })
+        : null;
+    const navProgressEl = currentIdx >= 0 && pillarLevels.length > 0
+        ? el('span', {
+              class: 'cn-game-nav-progress',
+              text: tg('game.nav.progress', { index: currentIdx + 1, total: pillarLevels.length }),
+          })
+        : null;
+    const levelNav = (prevNavLink || nextNavLink || navProgressEl)
+        ? el('nav', {
+              class: 'cn-game-level-nav',
+              'aria-label': tg('game.mapAria'),
+          }, [prevNavLink, navProgressEl, nextNavLink].filter(Boolean))
+        : null;
+
+    function paintBrief() {
+        if (!briefSection) return;
+        const loc = getLocale();
+        const rawStatement = localizedProblemText(problem.statement, loc);
+        const rawBrief = typeof problem.systemDesign?.scenarioBrief === 'string'
+            ? problem.systemDesign.scenarioBrief.trim()
+            : localizedProblemText(problem.systemDesign?.scenarioBrief, loc);
+        const bodyText = rawStatement || rawBrief || tg('game.hint.noStatement');
+        if (briefTitleEl) briefTitleEl.textContent = tg('game.brief.title');
+        if (briefToggleBtn) briefToggleBtn.setAttribute('aria-label', tg('game.brief.toggleAria'));
+        if (briefDiffEl) {
+            const diff = problem.difficulty || level.difficulty || '';
+            briefDiffEl.textContent = difficultyLabel(diff);
+            briefDiffEl.className = `cn-game-brief-diff${diff ? ` is-${diff}` : ''}`;
+            briefDiffEl.hidden = !diff;
+        }
+        if (briefTopicsEl) {
+            const topics = (Array.isArray(level.topics) && level.topics.length ? level.topics : (problem.tags || [])).slice(0, 4);
+            briefTopicsEl.replaceChildren(...topics.map((topic) =>
+                el('span', { class: 'cn-game-topic', text: gameTopicLabel(topic, loc) }),
+            ));
+            briefTopicsEl.hidden = topics.length === 0;
+        }
+        if (briefBodyEl) briefBodyEl.replaceChildren(markdown(bodyText));
+    }
+
+    function setBriefExpanded(next) {
+        briefExpanded = Boolean(next);
+        if (!briefSection || !briefBodyWrap || !briefToggleBtn) return;
+        briefBodyWrap.hidden = !briefExpanded;
+        briefSection.classList.toggle('is-collapsed', !briefExpanded);
+        briefToggleBtn.setAttribute('aria-expanded', String(briefExpanded));
+    }
+
+    function setResultDockCollapsed(collapsed) {
+        if (!resultDock || !resultDockToggleBtn) return;
+        resultDock.classList.toggle('is-collapsed', Boolean(collapsed));
+        resultDockToggleBtn.setAttribute('aria-expanded', String(!collapsed));
+    }
+
+    const onGoalsKeydown = (event) => {
+        if (isPattern || isCode || !briefSection) return;
+        if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
+        if (event.key !== 'k' && event.key !== 'K') return;
+        const target = event.target;
+        if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName || ''))) return;
+        event.preventDefault();
+        setBriefExpanded(!briefExpanded);
+    };
+    window.addEventListener('keydown', onGoalsKeydown);
 
     function starterFor(selectedRuntime) {
         return String(problem.starterCode?.[selectedRuntime] ?? '');
@@ -476,16 +682,10 @@ export async function renderGameLevelView(main, levelId, ctx) {
             onchange: () => {
                 const next = patternRuntimeSelect.value;
                 if (!patternRuntimes.includes(next) || !patternEditor) return;
-                persistPatternDraft();
                 patternDrafts.set(runtime, patternEditor.value);
                 runtime = next;
-                writePatternRuntime(patternRuntimeKey(clientState.session, levelId), runtime, patternRuntimes);
-                if (!patternDrafts.has(runtime)) {
-                    const stored = readPatternDraft(draftStorageKey(runtime));
-                    patternDrafts.set(runtime, stored !== null ? stored : starterFor(runtime));
-                    if (stored !== null && stored !== starterFor(runtime)) setPatternDraftState('restored');
-                }
-                patternEditor.value = patternDrafts.get(runtime);
+                patternEditor.value = patternDrafts.has(runtime) ? patternDrafts.get(runtime) : starterFor(runtime);
+                patternDrafts.set(runtime, patternEditor.value);
                 patternEditorGutter?.sync();
             },
         }, patternRuntimes.length
@@ -510,20 +710,14 @@ export async function renderGameLevelView(main, levelId, ctx) {
         if (patternRuntimes.length) {
             runtime = patternRuntimes.includes(runtime) ? runtime : patternRuntimes[0];
             patternRuntimeSelect.value = runtime;
-            const stored = readPatternDraft(draftStorageKey(runtime));
-            const initial = stored !== null ? stored : starterFor(runtime);
-            patternDrafts.set(runtime, initial);
-            patternEditor.value = initial;
-            if (stored !== null && stored !== starterFor(runtime)) {
-                patternDraftState = 'restored';
-            }
+            patternDrafts.set(runtime, starterFor(runtime));
+            patternEditor.value = patternDrafts.get(runtime);
         } else {
             patternEditor.value = '';
         }
         patternEditor.addEventListener('input', () => {
             if (!patternRuntimes.length) return;
             patternDrafts.set(runtime, patternEditor.value);
-            schedulePatternDraft();
         });
         patternEditor.addEventListener('keydown', (event) => {
             if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey)) return;
@@ -533,10 +727,10 @@ export async function renderGameLevelView(main, levelId, ctx) {
         });
         patternEditorGutter = attachCodeEditorGutter({
             textarea: patternEditor,
+            runtimeId: () => runtime,
+            commentPrefix: () => commentPrefixForRuntime(runtime),
             onInput: () => {
-                if (!patternRuntimes.length) return;
-                patternDrafts.set(runtime, patternEditor.value);
-                schedulePatternDraft();
+                if (patternRuntimes.length) patternDrafts.set(runtime, patternEditor.value);
             },
             runtimeLabel: () => (runtime ? RUNTIME_LABELS[runtime] || runtime : ''),
         });
@@ -554,7 +748,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
 
         runButton = el('button', {
             type: 'button',
-            class: 'cn-button primary',
+            class: 'cn-button',
             'data-action': 'game-run',
             'aria-describedby': controlHint.id,
             text: tg('game.pattern.run'),
@@ -562,7 +756,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
         });
         submitButton = el('button', {
             type: 'button',
-            class: 'cn-button',
+            class: 'cn-button primary',
             'data-action': 'game-submit',
             'aria-describedby': controlHint.id,
             text: tg('game.pattern.submit'),
@@ -572,38 +766,10 @@ export async function renderGameLevelView(main, levelId, ctx) {
             runButton.disabled = true;
             submitButton.disabled = true;
         }
-        patternResetButton = el('button', {
-            type: 'button',
-            class: 'cn-button small cn-game-pattern-reset',
-            'data-action': 'game-pattern-reset',
-            text: tg('game.pattern.reset'),
-            disabled: patternRuntimes.length === 0,
-            onclick: () => {
-                if (!patternEditor || patternRuntimes.length === 0) return;
-                if (typeof window !== 'undefined' && typeof window.confirm === 'function' && !window.confirm(tg('game.pattern.resetConfirm'))) {
-                    return;
-                }
-                clearTimeout(patternDraftTimer);
-                patternDraftTimer = null;
-                patternEditor.value = starterFor(runtime);
-                patternDrafts.set(runtime, patternEditor.value);
-                clearPatternDraft(draftStorageKey(runtime));
-                patternEditorGutter?.sync();
-                setPatternDraftState('');
-                patternEditor.focus();
-            },
-        });
-        patternDraftStatus = el('span', {
-            class: 'cn-game-pattern-draft-status',
-            role: 'status',
-            'aria-live': 'polite',
-        });
-        paintPatternDraftStatus();
         const toolbar = el('div', { class: 'cn-game-pattern-toolbar' }, [
             runtimeField,
-            el('div', { class: 'cn-game-pattern-actions' }, [patternResetButton, runButton, submitButton]),
+            el('div', { class: 'cn-game-pattern-actions' }, [runButton, submitButton]),
             controlHint,
-            patternDraftStatus,
         ]);
 
         patternPanel = el('section', {
@@ -640,12 +806,203 @@ export async function renderGameLevelView(main, levelId, ctx) {
             patternRuntimeSelect.setAttribute('aria-label', tg('game.pattern.language'));
             patternEditor.setAttribute('aria-label', tg('game.pattern.solutionSource'));
             unavailable.textContent = tg('game.pattern.noRuntime');
-            if (patternResetButton) patternResetButton.textContent = tg('game.pattern.reset');
             if (runButton) runButton.textContent = tg('game.pattern.run');
             if (submitButton) submitButton.textContent = tg('game.pattern.submit');
-            paintPatternDraftStatus();
             controlHint.textContent = tg('game.runHint');
             const statementText = localizedProblemText(problem.statement, getLocale());
+            statementBody.replaceChildren(markdown(statementText || tg('game.hint.noStatement')));
+        };
+    } else if (isCode) {
+        const codeHeadingId = `cn-game-code-title-${levelId}`;
+        const runtimeStorageKey = `codenavi:game:code:runtime:${levelId}`;
+        if (codeRuntimes.length) {
+            try {
+                const preferredRuntime = localStorage.getItem(runtimeStorageKey);
+                if (codeRuntimes.includes(preferredRuntime)) runtime = preferredRuntime;
+            } catch {
+                // Runtime preference is optional; fall back to the first available runtime.
+            }
+        }
+        const codeMeta = el('div', { class: 'cn-game-pattern-meta cn-game-code-meta' });
+        const codeHeading = el('h2', { class: 'cn-game-pattern-title cn-game-code-title', id: codeHeadingId });
+        const workspaceLink = el('a', {
+            class: 'cn-back cn-game-code-workspace-link',
+            href: `${base}/problems/${encodeURIComponent(levelId)}`,
+        });
+        const statementHeading = el('h3', { class: 'cn-game-pattern-section-title' });
+        const statementBody = el('div', { class: 'cn-game-pattern-statement cn-game-code-statement' });
+        const runtimeLabelEl = el('span', { class: 'cn-game-pattern-runtime-label' });
+        const draftKeyFor = (runtimeId) => `codenavi:game:code:draft:${levelId}:${runtimeId}`;
+        const readCodeDraft = (runtimeId) => {
+            try {
+                return localStorage.getItem(draftKeyFor(runtimeId));
+            } catch {
+                return null;
+            }
+        };
+        const persistCodeDraft = () => {
+            if (!codeEditor || !codeRuntimes.includes(runtime)) return;
+            try {
+                localStorage.setItem(draftKeyFor(runtime), codeEditor.value);
+            } catch {
+                // Storage is a convenience only; editing never depends on it.
+            }
+        };
+        const starterForRuntime = (runtimeId) => String(problem.starterCode?.[runtimeId] ?? '');
+        const restoreCodeDraft = (runtimeId) => {
+            const saved = readCodeDraft(runtimeId);
+            return saved !== null && saved !== '' ? saved : starterForRuntime(runtimeId);
+        };
+
+        codeRuntimeSelect = el('select', {
+            class: 'cn-select cn-game-pattern-runtime cn-game-code-runtime',
+            id: `cn-game-code-runtime-${levelId}`,
+            'data-action': 'game-code-runtime',
+            disabled: codeRuntimes.length === 0,
+            onchange: () => {
+                const next = codeRuntimeSelect.value;
+                if (!codeRuntimes.includes(next) || !codeEditor) return;
+                codeDrafts.set(runtime, codeEditor.value);
+                persistCodeDraft();
+                runtime = next;
+                try {
+                    localStorage.setItem(runtimeStorageKey, runtime);
+                } catch {
+                    // Storage is a convenience only; runtime switching still works.
+                }
+                codeEditor.value = codeDrafts.has(runtime) ? codeDrafts.get(runtime) : restoreCodeDraft(runtime);
+                codeDrafts.set(runtime, codeEditor.value);
+                codeEditorGutter?.sync();
+            },
+        }, codeRuntimes.length
+            ? codeRuntimes.map((runtimeId) => el('option', {
+                  value: runtimeId,
+                  text: RUNTIME_LABELS[runtimeId] || runtimeId,
+                  selected: runtimeId === runtime,
+              }))
+            : [el('option', { value: '', text: tg('game.code.noRuntimeOption'), selected: true })]);
+        const runtimeField = el('label', { class: 'cn-game-pattern-runtime-field', htmlFor: codeRuntimeSelect.id }, [
+            runtimeLabelEl,
+            codeRuntimeSelect,
+        ]);
+
+        codeEditor = el('textarea', {
+            class: 'cn-game-pattern-editor cn-game-code-editor',
+            spellcheck: false,
+            wrap: 'off',
+            disabled: codeRuntimes.length === 0,
+        });
+        let restoredCodeDraft = false;
+        if (codeRuntimes.length) {
+            runtime = codeRuntimes.includes(runtime) ? runtime : codeRuntimes[0];
+            codeRuntimeSelect.value = runtime;
+            for (const runtimeId of codeRuntimes) {
+                const saved = readCodeDraft(runtimeId);
+                const value = saved !== null && saved !== '' ? saved : starterForRuntime(runtimeId);
+                codeDrafts.set(runtimeId, value);
+                if (saved !== null && saved !== '' && saved !== starterForRuntime(runtimeId)) {
+                    restoredCodeDraft = true;
+                }
+            }
+            codeEditor.value = codeDrafts.get(runtime) || '';
+        } else {
+            codeEditor.value = '';
+        }
+        codeEditor.addEventListener('input', () => {
+            if (!codeRuntimes.length) return;
+            codeDrafts.set(runtime, codeEditor.value);
+            persistCodeDraft();
+        });
+        codeEditor.addEventListener('keydown', (event) => {
+            if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey)) return;
+            event.preventDefault();
+            if (event.shiftKey) submit('submit');
+            else submit('run');
+        });
+        codeEditorGutter = attachCodeEditorGutter({
+            textarea: codeEditor,
+            runtimeId: () => runtime,
+            commentPrefix: () => commentPrefixForRuntime(runtime),
+            onInput: () => {
+                if (!codeRuntimes.length) return;
+                codeDrafts.set(runtime, codeEditor.value);
+                persistCodeDraft();
+            },
+            runtimeLabel: () => (runtime ? RUNTIME_LABELS[runtime] || runtime : ''),
+        });
+        const editorWrap = el('div', { class: 'cn-game-pattern-editor-wrap cn-game-code-editor-wrap' }, [
+            codeEditorGutter.surface,
+            codeEditorGutter.statusBar,
+        ]);
+        const codeUnavailable = el('p', {
+            class: 'cn-game-pattern-unavailable cn-game-code-unavailable',
+            role: 'note',
+            hidden: codeRuntimes.length > 0,
+        });
+        runButton = el('button', {
+            type: 'button',
+            class: 'cn-button',
+            'data-action': 'game-run',
+            'aria-describedby': controlHint.id,
+            onclick: () => submit('run'),
+        });
+        submitButton = el('button', {
+            type: 'button',
+            class: 'cn-button primary',
+            'data-action': 'game-submit',
+            'aria-describedby': controlHint.id,
+            onclick: () => submit('submit'),
+        });
+        if (codeRuntimes.length === 0) {
+            runButton.disabled = true;
+            submitButton.disabled = true;
+        }
+        const toolbar = el('div', { class: 'cn-game-pattern-toolbar cn-game-code-toolbar' }, [
+            runtimeField,
+            el('div', { class: 'cn-game-pattern-actions' }, [runButton, submitButton]),
+            controlHint,
+        ]);
+        codePanel = el('section', {
+            class: 'cn-game-pattern-panel cn-game-code-panel',
+            'aria-labelledby': codeHeadingId,
+        }, [
+            codeMeta,
+            el('div', { class: 'cn-game-code-head-row' }, [codeHeading, workspaceLink]),
+            el('div', { class: 'cn-game-pattern-section' }, [statementHeading, statementBody]),
+            codeUnavailable,
+            el('div', { class: 'cn-game-pattern-studio cn-game-code-studio' }, [
+                toolbar,
+                editorWrap,
+                resultHost,
+            ]),
+        ]);
+        if (restoredCodeDraft) setStatus('game.code.draftRestored', {}, 'running');
+
+        paintCode = () => {
+            const locale = getLocale();
+            const isSql = problem.mode === 'sql_query';
+            const difficulty = problem.difficulty || level.difficulty || '';
+            const topics = (Array.isArray(level.topics) && level.topics.length ? level.topics : (problem.tags || []))
+                .slice(0, 3)
+                .map((topic) => el('span', { class: 'cn-game-topic', text: gameTopicLabel(topic, locale) }));
+            codeMeta.replaceChildren(
+                ...[
+                    el('span', { class: 'cn-game-badge', text: MODE_LABELS[problem.mode] || problem.mode }),
+                    difficulty ? el('span', { class: 'cn-game-badge muted', text: difficultyLabel(difficulty) }) : null,
+                    ...topics,
+                ].filter(Boolean),
+            );
+            codeHeading.textContent = tg(isSql ? 'game.code.heading.sql' : 'game.code.heading.algorithm');
+            statementHeading.textContent = tg('game.code.statement');
+            runtimeLabelEl.textContent = tg(isSql ? 'game.code.language.sql' : 'game.code.language.algorithm');
+            codeRuntimeSelect.setAttribute('aria-label', tg(isSql ? 'game.code.language.sql' : 'game.code.language.algorithm'));
+            codeEditor.setAttribute('aria-label', tg('game.code.editorAria'));
+            workspaceLink.textContent = tg('game.code.openWorkspace');
+            codeUnavailable.textContent = tg('game.code.unavailable');
+            if (runButton) runButton.textContent = tg('game.run');
+            if (submitButton) submitButton.textContent = tg('game.submit');
+            controlHint.textContent = tg('game.runHint');
+            const statementText = localizedProblemText(problem.statement, locale);
             statementBody.replaceChildren(markdown(statementText || tg('game.hint.noStatement')));
         };
     } else {
@@ -665,57 +1022,195 @@ export async function renderGameLevelView(main, levelId, ctx) {
             text: tg('game.submit'),
             onclick: () => submit('submit'),
         });
-        controls = el('div', { class: 'cn-game-controls' }, [runButton, submitButton, controlHint]);
+        controls = el('div', { class: 'cn-game-controls' }, [runButton, submitButton]);
+
+        briefExpanded = typeof window === 'undefined' || window.innerWidth >= 1360;
+        briefTitleEl = el('span', { class: 'cn-game-brief-title', text: tg('game.brief.title') });
+        briefDiffEl = el('span', { class: 'cn-game-brief-diff' });
+        briefSummaryStatusEl = el('div', { class: 'cn-game-brief-summary-status' });
+        briefTopicsEl = el('div', { class: 'cn-game-brief-topics' });
+        briefBodyEl = el('div', { class: 'cn-game-brief-body' });
+        briefExtraSlot = el('div', { class: 'cn-game-brief-extra' });
+        hudSlot = el('div', { class: 'cn-game-hud-telemetry' });
+        briefToggleBtn = el('button', {
+            type: 'button',
+            class: 'cn-game-brief-toggle',
+            'aria-label': tg('game.brief.toggleAria'),
+            'aria-expanded': String(briefExpanded),
+            onclick: () => setBriefExpanded(!briefExpanded),
+        }, [
+            el('kbd', { class: 'cn-game-kbd', text: 'K', 'aria-hidden': 'true' }),
+            el('span', { class: 'cn-game-brief-chevron', 'aria-hidden': 'true' }, [gameGlyphSvg('chevronDown', 15)]),
+        ]);
+        briefBodyWrap = el('div', { class: 'cn-game-brief-body-wrap', hidden: !briefExpanded }, [
+            briefBodyEl,
+            briefExtraSlot,
+            briefTopicsEl,
+        ]);
+        briefSection = el('section', {
+            class: `cn-game-brief cn-game-goals${briefExpanded ? '' : ' is-collapsed'}`,
+            'aria-label': tg('game.brief.title'),
+        }, [
+            el('div', {
+                class: 'cn-game-brief-bar',
+                onclick: (ev) => {
+                    if (ev.target?.closest?.('.cn-game-brief-toggle')) return;
+                    setBriefExpanded(!briefExpanded);
+                },
+            }, [
+                el('span', { class: 'cn-game-goals-icon', 'aria-hidden': 'true' }, [gameGlyphSvg('target', 18)]),
+                briefTitleEl,
+                briefDiffEl,
+                briefToggleBtn,
+            ]),
+            briefSummaryStatusEl,
+            briefBodyWrap,
+        ]);
+        paintBrief();
+
+        let initialTopology = null;
+        try {
+            const savedDraft = localStorage.getItem(draftStorageKey);
+            if (savedDraft) {
+                const parsed = JSON.parse(savedDraft);
+                const check = validateLocalTopology(parsed, problem.systemDesign?.allowedComponents);
+                if (check.valid) {
+                    initialTopology = parsed;
+                    restoredDraft = true;
+                }
+            }
+        } catch {}
+
+        resultDockToggleBtn = el('button', {
+            type: 'button',
+            class: 'cn-game-result-dock-toggle',
+            text: tg('game.runSummary.details'),
+            'aria-expanded': 'true',
+            onclick: () => setResultDockCollapsed(!resultDock?.classList.contains('is-collapsed')),
+        });
+        resultDockCloseBtn = el('button', {
+            type: 'button',
+            class: 'cn-game-result-dock-close',
+            'aria-label': tg('game.runSummary.close'),
+            text: '×',
+            onclick: () => setResultDockCollapsed(true),
+        });
+        resultDock = el('div', { class: 'cn-game-result-dock', hidden: true }, [
+            el('div', { class: 'cn-game-result-dock-bar' }, [resultDockToggleBtn, resultDockCloseBtn]),
+            resultHost,
+        ]);
 
         workbench = createSysDesignWorkbench({
             problem,
             getLocale,
-            onChange: () => {},
+            layoutMode: 'game',
+            hudSlot,
+            leftRailTopSlot: briefSection,
+            briefSlot: null,
+            briefSummaryStatusSlot: briefSummaryStatusEl,
+            briefExtraSlot,
+            resultSlot: resultDock,
+            initialTopology,
+            onChange: (json) => {
+                try {
+                    localStorage.setItem(draftStorageKey, json);
+                } catch {}
+            },
+            onResetStarter: () => {
+                try {
+                    localStorage.removeItem(draftStorageKey);
+                } catch {}
+            },
             onRun: () => submit('run'),
             onSubmit: () => submit('submit'),
             storageKey: `game:${levelId}`,
         });
         boardHost.append(workbench.root);
+        if (restoredDraft) {
+            setStatus('game.draftRestored', {}, 'running');
+        }
     }
 
-    const header = el('header', { class: 'cn-game-level-head' }, [
-        el('div', { class: 'cn-game-level-heading' }, [
-            kicker,
-            title,
-            el('div', { class: 'cn-game-level-badges' }, [stars]),
-        ]),
-        back,
-    ]);
+    if (!isPattern) {
+        title.setAttribute('title', problem.title || tg('game.levelFallback', { id: levelId }));
+    }
+    const header = el('header', { class: `cn-game-level-head${isSysDesign ? ' is-studio-hud' : ''}` }, [
+        el('div', { class: 'cn-game-level-title-row' }, [
+            back,
+            el('div', { class: 'cn-game-level-name-wrap' }, [
+                !isSysDesign ? kicker : null,
+                title,
+            ].filter(Boolean)),
+            stars,
+            isSysDesign ? levelNav : null,
+        ].filter(Boolean)),
+        isSysDesign && hudSlot ? hudSlot : null,
+        el('div', { class: 'cn-game-level-head-right' }, [
+            !isSysDesign ? levelNav : null,
+            isSysDesign && controls ? controls : null,
+        ].filter(Boolean)),
+    ].filter(Boolean));
+    const subBar = el('div', { class: `cn-game-subbar${isSysDesign ? ' is-below-board' : ''}` }, [
+        quota,
+        status,
+        isSysDesign ? controlHint : null,
+    ].filter(Boolean));
     const node = el('section', {
-        class: `cn-game cn-game-level${isPattern ? ' cn-game-level-pattern' : ''}`,
+        class: `cn-game cn-game-level${
+            isPattern ? ' cn-game-level-pattern' : isCode ? ' cn-game-level-code' : ' cn-game-level-studio'
+        }`,
         role: 'region',
         'aria-label': problem.title || tg('game.levelFallback', { id: levelId }),
     }, isPattern
-        ? [header, quota, status, patternPanel, hintPanel.root, note]
-        : [header, quota, status, boardHost, controls, resultHost, hintPanel.root, note]);
+        ? [header, subBar, patternPanel, hintPanel.root, note]
+        : isCode
+          ? [header, subBar, codePanel, note]
+          : [header, boardHost, subBar, hintPanel.root, note]);
 
     if (isPattern) paintPattern();
+    if (isCode) paintCode();
     paintQuota();
     paintStars();
     if (live()) main.replaceChildren(node);
 
     function refresh() {
         if (!live()) return;
-        kicker.textContent = tg(isPattern ? 'game.pattern.eyebrow' : 'game.eyebrow');
+        const localizedTitle = problem.title ? displayGameLevelTitle({ title: problem.title, levelId }, getLocale()) : tg('game.levelFallback', { id: levelId });
+        title.textContent = localizedTitle;
+        if (isSysDesign) title.setAttribute('title', localizedTitle);
+        kicker.textContent = tg(kickerKey());
         back.textContent = tg('game.backToMap');
-        if (!isPattern) {
+        if (isSysDesign) {
             if (runButton) runButton.textContent = tg('game.run');
             if (submitButton) submitButton.textContent = tg('game.submit');
             controlHint.textContent = tg('game.runHint');
+            if (resultDockToggleBtn) resultDockToggleBtn.textContent = tg('game.runSummary.details');
+            if (resultDockCloseBtn) resultDockCloseBtn.setAttribute('aria-label', tg('game.runSummary.close'));
         }
-        note.textContent = tg(isPattern ? 'game.pattern.note' : 'game.note');
+        note.textContent = tg(isPattern ? 'game.pattern.note' : isCode ? 'game.code.note' : 'game.note');
         paintQuota();
         paintStars();
         hintPanel.setHints(buildHintContent(problem, getLocale()));
+        if (prevNavLink && prevLevel) {
+            const pTitle = prevLevel.title || tg('game.levelFallback', { id: prevLevel.levelId });
+            prevNavLink.textContent = tg('game.nav.prev', { id: prevLevel.levelId });
+            prevNavLink.setAttribute('aria-label', tg('game.nav.prevAria', { title: pTitle }));
+        }
+        if (nextNavLink && nextLevel) {
+            const nTitle = nextLevel.title || tg('game.levelFallback', { id: nextLevel.levelId });
+            nextNavLink.textContent = tg('game.nav.next', { id: nextLevel.levelId });
+            nextNavLink.setAttribute('aria-label', tg('game.nav.nextAria', { title: nTitle }));
+        }
+        if (navProgressEl && currentIdx >= 0 && pillarLevels.length > 0) {
+            navProgressEl.textContent = tg('game.nav.progress', { index: currentIdx + 1, total: pillarLevels.length });
+        }
+        if (levelNav) levelNav.setAttribute('aria-label', tg('game.mapAria'));
+        if (isSysDesign) paintBrief();
         if (isPattern) {
             paintPattern();
             blueprint?.refresh?.();
         }
+        if (isCode) paintCode();
         if (statusKey) status.textContent = tg(statusKey, statusParams);
         else status.textContent = statusRaw;
         // The board instance and its topology/positions are intentionally kept.
@@ -727,26 +1222,16 @@ export async function renderGameLevelView(main, levelId, ctx) {
         dispose() {
             if (disposed) return;
             disposed = true;
+            window.removeEventListener('keydown', onGoalsKeydown);
             runSeq += 1;
             activeController?.abort();
             activeController = null;
             cancelPollWaits();
-            if (isPattern && patternEditor && runtime && patternRuntimes.length > 0) {
-                clearTimeout(patternDraftTimer);
-                patternDraftTimer = null;
-                patternDrafts.set(runtime, patternEditor.value);
-                if (patternEditor.value === starterFor(runtime)) {
-                    clearPatternDraft(draftStorageKey(runtime));
-                } else {
-                    writePatternDraft(draftStorageKey(runtime), patternEditor.value);
-                }
-            } else if (patternDraftTimer) {
-                clearTimeout(patternDraftTimer);
-                patternDraftTimer = null;
-            }
             hintPanel.dispose();
             patternEditorGutter?.dispose();
             patternEditorGutter = null;
+            codeEditorGutter?.dispose();
+            codeEditorGutter = null;
             blueprint?.dispose?.();
             blueprint = null;
             workbench?.dispose?.();

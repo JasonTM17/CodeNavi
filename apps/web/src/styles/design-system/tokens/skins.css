@@ -1,24 +1,30 @@
 /* Orthogonal appearance axis: data-skin changes semantic aliases only.
    Light/dark color ownership remains in themes.css; no feature JS reads these.
    Soft is the documented default alias set on .cn-app (no redundant override
-   block); Sketch replaces every key below, so the two skins stay in parity. */
+   block); Sketch replaces every key below, so the two skins stay in parity.
+   --game-card-edge is the resting edge of level cards and worlds: invisible on
+   Soft (surface tint carries the shape), a drawn line on Sketch. */
 
 .cn-app {
-    --font-display: "Be Vietnam Pro", system-ui, sans-serif;
-    --control-radius: var(--radius-md);
+    --track: var(--accent);
+    --font-display: var(--font-heading);
+    --control-radius: var(--radius-sm);
     --game-card-radius: 12px;
     --game-border-style: solid;
-    --node-radius: 10px;
+    --game-card-edge: transparent;
+    --node-radius: 8px;
     --node-border-width: 1.5px;
     --node-border-style: solid;
 }
 
 html[data-skin='sketch'] .cn-app,
 .cn-app[data-skin='sketch'] {
+    --track: var(--accent);
     --font-display: "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
     --control-radius: 3px;
     --game-card-radius: 3px;
     --game-border-style: dashed;
+    --game-card-edge: var(--line-strong);
     --node-radius: 2px;
     --node-border-width: 2px;
     --node-border-style: dashed;

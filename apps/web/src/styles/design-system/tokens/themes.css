@@ -1,16 +1,20 @@
 /* Theme token ownership:
-   - light semantic palette + light page backdrop live on :root / .cn-app here
-   - dark semantic palette + dark data-viz/UML overrides live on the dark selectors
-   - primitive scales, default data-viz/UML live in primitives.css
-   - skin aliases live in skins.css */
+    - light semantic palette + light page backdrop live on :root / .cn-app here
+    - dark semantic palette + dark data-viz/UML overrides live on the dark selectors
+    - primitive scales, default data-viz/UML live in primitives.css
+    - skin aliases live in skins.css
+   Depth strategy for both themes: elevation by surface tint. --bg is the page,
+   --panel is one step up, --surface-hero-elev is two steps up, --code is an
+   inset well. --line is a separator hairline; --line-strong is the only border
+   colour for controls that need a 3:1 boundary. */
 :root {
-    /* page backdrop (outside the app card) */
-    --bg-page: #edf1f7;
+    /* page backdrop (cool paper) */
+    --bg-page: #f5f6f8;
 }
 
-/* CSS-only page backdrop: darkens as soon as the theme is known - either from the
+/* CSS-only page backdrop: darkens as soon as the theme is known — either from the
    pre-paint theme-boot script on <html data-theme> or from the app shell's own
-   data-theme - no JS and no index.html edit required. */
+   data-theme — no JS and no index.html edit required. */
 body {
     background: var(--bg-page);
 }
@@ -19,7 +23,7 @@ html[data-theme='dark'] {
 }
 html[data-theme='dark'] body,
 body:has(.cn-app[data-theme='dark']) {
-    --bg-page: #050a14;
+    --bg-page: #111317;
     color-scheme: dark;
     background: var(--bg-page);
 }
@@ -27,104 +31,316 @@ body:has(.cn-app[data-theme='dark']) {
 .cn-app {
     color-scheme: light;
 
-    /* light theme palette (AA-verified on bg/panel/code/soft) */
-    --bg: #f6f8fb;
+    /* light theme palette (Alpine Paper: one cool gray family, one iris) */
+    --bg: #f5f6f8;
     --panel: #ffffff;
-    --text: #0f172a;
-    --muted: #5b6577;
-    --line: #e3e8f0;
-    --line-strong: #7a879c;
-    --accent: #0f766e;
-    --accent-ink: #115e59;
+    --text: #14171c;
+    --muted: #5b6472;
+    --line: #e4e7ec;
+    --line-strong: #7c8698;
+    --accent: #4f46e5;
+    --accent-ink: #3f37c9;
     --accent-2: #0369a1;
-    --soft: #e7f7f4;
-    --code: #f2f5f9;
-    --ok: #047857;
-    --ok-soft: #d8f8ec;
-    --warn: #b45309;
-    --warn-soft: #fff4e5;
-    --danger: #dc2626;
-    --danger-soft: #fdecee;
-    --danger-ink: #b91c1c;
+    --soft: #eef0ff;
+    --code: #eff1f4;
+    --ok: #067357;
+    --ok-soft: #e4f5ec;
+    --warn: #9a5400;
+    --warn-soft: #fff4e3;
+    --danger: #c81e3f;
+    --danger-soft: #fdecef;
+    --danger-ink: #b01735;
     --on-accent: #ffffff;
     --on-danger: #ffffff;
-    --backdrop: rgb(15 23 42 / 0.52);
+    --backdrop: rgb(20 23 28 / 0.48);
 
-    /* elevation - layered, soft, grounded */
-    --shadow-1: 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.04);
-    --shadow-2: 0 10px 30px -18px rgba(15, 23, 42, 0.28), 0 2px 6px rgba(15, 23, 42, 0.05);
-    --shadow-3: 0 28px 70px -24px rgba(15, 23, 42, 0.36);
-    --shadow-lift: 0 14px 30px -18px rgba(15, 23, 42, 0.3);
+    /* architectural surfaces (light mode) */
+    --surface-hero: #f5f6f8;
+    --surface-hero-elev: #ffffff;
+    --surface-hero-ink: #14171c;
+    --surface-hero-muted: #5b6472;
+    --surface-hero-line: #e4e7ec;
+    --track-active-bg: #e4e7ff;
+    --track-active-ink: #312e81;
+    --track-active-muted: #45469c;
+    --editor-bg: #ffffff;
+    --surface-edge: #d5dae1;
+
+    /* activity heatmap scale (calm iris, light) */
+    --hm-0: #e8ebef;
+    --hm-1: #d8ddff;
+    --hm-2: #b3bdff;
+    --hm-3: #818ef2;
+    --hm-4: #4f46e5;
+
+    /* per-pillar identity tokens (WCAG AA on --panel and --pillar-*-soft) */
+    --pillar-algo: #057543;
+    --pillar-algo-soft: #e5f7ee;
+    --pillar-sql: #1d4ed8;
+    --pillar-sql-soft: #e8f0fe;
+    --pillar-sd: #9a5400;
+    --pillar-sd-soft: #fff4e5;
+    --pillar-dp: #6d28d9;
+    --pillar-dp-soft: #f3ecff;
+
+    /* fallback code editor syntax highlighting tokens */
+    --syn-kw: #6d28d9;
+    --syn-str: #047857;
+    --syn-num: #9a5400;
+    --syn-cmt: #525e70;
+    --syn-fn: #1d4ed8;
+    --syn-type: #0f766e;
+
+    /* elevation: shadows belong to floating layers only (menus, dialogs, popovers) */
+    --shadow-1: 0 1px 2px rgb(16 24 40 / 0.06);
+    --shadow-2: 0 1px 2px rgb(16 24 40 / 0.06), 0 8px 24px -8px rgb(16 24 40 / 0.14);
+    --shadow-3: 0 2px 6px rgb(16 24 40 / 0.08), 0 24px 48px -16px rgb(16 24 40 / 0.22);
+    --shadow-lift: 0 1px 2px rgb(16 24 40 / 0.06), 0 4px 12px -4px rgb(16 24 40 / 0.10);
     --shadow: var(--shadow-2);
     --shadow-soft: var(--shadow-1);
 
+    /* 200Lab GonnaCrash game surface palette (Apple light: #fff / #f5f5f7 + emerald action) */
+    --game-font: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --game-bg: #ffffff;
+    --game-surface: #ffffff;
+    --game-surface-2: #f5f5f7;
+    --game-surface-3: #ececef;
+    --game-slab: #f7f8fa;
+    --game-slab-2: #eff1f5;
+    --game-canvas: #f5f6f8;
+    --game-dot: #c9d1dc;
+    --game-line: #e5e7eb;
+    --game-line-strong: #86868b;
+    --game-text: #1d1d1f;
+    --game-text-2: #333336;
+    --game-muted: #48484c;
+    --game-muted-soft: #52525b;
+    --game-title-soft: #52525b;
+    --game-mint: #047857;
+    --game-mint-hover: #065f46;
+    --game-mint-ink: #047857;
+    --game-on-mint: #ffffff;
+    --game-mint-soft: #e2f6ee;
+    --game-mint-edge: #5bb597;
+    --game-lime: #bef264;
+    --game-lime-hover: #d9f99d;
+    --game-on-lime: #142105;
+    --game-lime-kicker: #3f6212;
+    --game-lime-soft: #ecfccb;
+    --game-coral: #b91c1c;
+    --game-coral-strong: #dc2626;
+    --game-coral-text: #991b1b;
+    --game-coral-soft: #fef2f2;
+    --game-gold: #92400e;
+    --game-gold-bright: #f59e0b;
+    --game-gold-soft: #fef3c7;
+    --game-gold-on-bright: #1a1204;
+    --game-info: #1d4ed8;
+    --game-hover: #f0f1f4;
+    --game-selected: #e7f6f0;
+    --game-shadow-float: 0 18px 40px -20px rgb(16 24 40 / 0.22);
+    --game-art-bg-a: #1b3538;
+    --game-art-bg-b: #122629;
+    --game-art-tile: #101b1f;
+    --game-art-edge: #2d4a4f;
+    --game-art-teal: #5eead4;
+    --game-art-mint: #6ee7b7;
+    --game-art-cyan: #67e8f9;
+    --game-art-blue: #93c5fd;
+    --game-art-violet: #c4b5fd;
+    --game-art-rose: #f9a8d4;
+    --game-art-coral: #fda4af;
+    --game-art-amber: #fcd34d;
+
     color: var(--text);
-    background:
-        radial-gradient(1200px 420px at 100% -8%, color-mix(in srgb, var(--accent) 5%, var(--panel)), var(--panel) 62),
-        var(--bg);
+    background: var(--bg);
     font:
-        var(--text-lg)/1.55 "Be Vietnam Pro",
-        system-ui,
-        sans-serif;
-    border: 1px solid color-mix(in srgb, var(--line) 88%, var(--accent));
+        var(--text-lg)/1.55 var(--font-ui);
+    border: 0;
     border-radius: var(--radius-app);
-    margin: var(--space-4) auto;
-    max-width: var(--app-max);
-    min-height: calc(100dvh - var(--space-6));
-    overflow: clip;
-    box-shadow: var(--shadow-2);
+    margin: 0;
+    max-width: none;
+    min-height: 100dvh;
+    overflow-x: clip;
+    box-shadow: none;
 }
 
 .cn-app[data-theme='dark'],
 html[data-theme='dark'] .cn-app {
     color-scheme: dark;
 
-    /* dark theme palette (deep aurora navy + luminous teal) */
-    --bg: #0b1220;
-    --panel: #121c2e;
-    --text: #e8eef9;
-    --muted: #9fb0c7;
-    --line: #223149;
-    --line-strong: #6f829d;
-    --accent: #5eead4;
-    --accent-ink: #99f6e4;
-    --accent-2: #7dd3fc;
-    --soft: #0e2a30;
-    --code: #08101d;
-    --ok: #34d399;
-    --ok-soft: #0d2b24;
-    --warn: #fbbf24;
-    --warn-soft: #33260d;
-    --danger: #fb7185;
-    --danger-soft: #3a1420;
-    --danger-ink: #fda4af;
-    --on-accent: #042f2e;
-    --on-danger: #3b0a16;
-    --backdrop: rgb(2 6 16 / 0.62);
+    /* dark theme palette (Stitch "Calm Iris": lifted graphite surfaces, low-glare iris) */
+    --bg: #111317;
+    --panel: #1a1c20;
+    --text: #e4e6ee;
+    --muted: #a6aab9;
+    --line: #2b2e36;
+    --line-strong: #6b6f86;
+    --accent: #7c8cf8;
+    --accent-ink: #bcc4ff;
+    --accent-2: #74c0ff;
+    --soft: #1d2240;
+    --code: #0c0e12;
+    --ok: #7ad9a9;
+    --ok-soft: #14281f;
+    --warn: #f6bc6d;
+    --warn-soft: #2b2112;
+    --danger: #ffb4ab;
+    --danger-soft: #351b1d;
+    --danger-ink: #ffb4ab;
+    --on-accent: #091335;
+    --on-danger: #3a0910;
+    --backdrop: rgb(8 9 12 / 0.7);
 
-    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.25);
-    --shadow-2: 0 16px 40px -22px rgba(0, 0, 0, 0.75), 0 2px 8px rgba(0, 0, 0, 0.35);
-    --shadow-3: 0 30px 80px -24px rgba(0, 0, 0, 0.85);
-    --shadow-lift: 0 18px 36px -20px rgba(0, 0, 0, 0.75);
+    /* architectural surfaces: the page is the darkest step, panels step up */
+    --surface-hero: #1a1c20;
+    --surface-hero-elev: #22242a;
+    --surface-hero-ink: #e4e6ee;
+    --surface-hero-muted: #a6aab9;
+    --surface-hero-line: #2b2e36;
+    --track-active-bg: #242a57;
+    --track-active-ink: #d3d8ff;
+    --track-active-muted: #b3bbf2;
+    --editor-bg: #0c0e12;
+    --surface-edge: #333539;
+
+    /* activity heatmap scale (calm iris, lifted graphite dark) */
+    --hm-0: #1f2228;
+    --hm-1: #1c2442;
+    --hm-2: #2b356b;
+    --hm-3: #4d5ac4;
+    --hm-4: #7c8cf8;
+
+    /* per-pillar identity tokens (WCAG AA on --panel and --pillar-*-soft) */
+    --pillar-algo: #7ad9a9;
+    --pillar-algo-soft: #14281f;
+    --pillar-sql: #7ab6ff;
+    --pillar-sql-soft: #18253b;
+    --pillar-sd: #f6bc6d;
+    --pillar-sd-soft: #2b2112;
+    --pillar-dp: #c4b5fd;
+    --pillar-dp-soft: #251d38;
+
+    /* fallback code editor syntax highlighting tokens */
+    --syn-kw: #c79bfc;
+    --syn-str: #7ad9a9;
+    --syn-num: #f6bc6d;
+    --syn-cmt: #8f94a8;
+    --syn-fn: #7cafff;
+    --syn-type: #5fd3c4;
+
+    /* elevation: floating layers only */
+    --shadow-1: 0 1px 2px rgb(0 0 0 / 0.32);
+    --shadow-2: 0 1px 2px rgb(0 0 0 / 0.32), 0 12px 32px -8px rgb(0 0 0 / 0.5);
+    --shadow-3: 0 2px 8px rgb(0 0 0 / 0.4), 0 32px 64px -16px rgb(0 0 0 / 0.64);
+    --shadow-lift: 0 1px 2px rgb(0 0 0 / 0.32), 0 8px 20px -6px rgb(0 0 0 / 0.44);
     --shadow: var(--shadow-2);
     --shadow-soft: var(--shadow-1);
 
-    background:
-        radial-gradient(1100px 420px at 100% -8%, color-mix(in srgb, var(--accent) 9%, var(--panel)), var(--panel) 62),
-        radial-gradient(900px 380px at -10% 0%, color-mix(in srgb, var(--accent-2) 7%, var(--panel)), var(--panel) 60),
-        var(--bg);
-
     /* data-viz dark variants */
-    --sky: #7dd3fc;
-    --info: #60a5fa;
-    --ok-viz: #34d399;
-    --warn-viz: #fbbf24;
-    --danger-viz: #f87171;
-    --gold: #fbbf24;
+    --sky: #74c0ff;
+    --info: #7cafff;
+    --ok-viz: #7ad9a9;
+    --warn-viz: #f6bc6d;
+    --danger-viz: #ffb4ab;
+    --gold: #f6bc6d;
 
     /* UML heads keep white stereo text AA-passing in dark too */
-    --uml-interface: #0e7490;
+    --uml-interface: #057543;
     --uml-abstract: #6d28d9;
-    --uml-concrete: #64748b;
+    --uml-concrete: #52525b;
     --uml-stereo: #ffffff;
+
+    /* 200Lab GonnaCrash game surface palette (Apple dark: pure #000 + #161618 surfaces + mint action) */
+    --game-font: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --game-bg: #000000;
+    --game-surface: #161618;
+    --game-surface-2: #1d1d1f;
+    --game-surface-3: #2a2a2d;
+    --game-slab: #070d16;
+    --game-slab-2: #0d1218;
+    --game-canvas: #0b0e13;
+    --game-dot: #2b3442;
+    --game-line: #2b2f36;
+    --game-line-strong: #6e6e73;
+    --game-text: #f7f8f9;
+    --game-text-2: #e6e9ea;
+    --game-muted: #d4d9db;
+    --game-muted-soft: #b8c0ca;
+    --game-title-soft: #c9d0d9;
+    --game-mint: #6ee7b7;
+    --game-mint-hover: #a7f3d0;
+    --game-mint-ink: #6ee7b7;
+    --game-on-mint: #04070a;
+    --game-mint-soft: #133527;
+    --game-mint-edge: #358063;
+    --game-lime: #c1f05c;
+    --game-lime-hover: #d4f77d;
+    --game-on-lime: #101a04;
+    --game-lime-kicker: #c7f172;
+    --game-lime-soft: #1a2b12;
+    --game-coral: #ffaba7;
+    --game-coral-strong: #f87171;
+    --game-coral-text: #fecaca;
+    --game-coral-soft: #2e191b;
+    --game-gold: #fcc73a;
+    --game-gold-bright: #fbbf24;
+    --game-gold-soft: #2e2410;
+    --game-gold-on-bright: #1a1204;
+    --game-info: #a5cffd;
+    --game-hover: #22262c;
+    --game-selected: #1c2b25;
+    --game-shadow-float: 0 24px 48px -24px rgb(0 0 0 / 0.6);
+    --game-art-bg-a: #1b3538;
+    --game-art-bg-b: #122629;
+    --game-art-tile: #101b1f;
+    --game-art-edge: #2d4a4f;
+    --game-art-teal: #5eead4;
+    --game-art-mint: #6ee7b7;
+    --game-art-cyan: #67e8f9;
+    --game-art-blue: #93c5fd;
+    --game-art-violet: #c4b5fd;
+    --game-art-rose: #f9a8d4;
+    --game-art-coral: #fda4af;
+    --game-art-amber: #fcd34d;
+}
+
+.cn-game {
+    --bg: var(--game-bg);
+    --panel: var(--game-surface);
+    --code: var(--game-canvas);
+    --text: var(--game-text);
+    --muted: var(--game-muted);
+    --line: var(--game-line);
+    --line-strong: var(--game-line-strong);
+    --accent: var(--game-mint);
+    --accent-ink: var(--game-mint-ink);
+    --accent-2: var(--game-info);
+    --on-accent: var(--game-on-mint);
+    --soft: var(--game-mint-soft);
+    --ok: var(--game-mint);
+    --ok-soft: var(--game-mint-soft);
+    --danger: var(--game-coral-strong);
+    --danger-ink: var(--game-coral-text);
+    --danger-soft: var(--game-coral-soft);
+    --warn: var(--game-gold);
+    --warn-soft: var(--game-gold-soft);
+    --gold: var(--game-gold);
+    --surface-hero: var(--game-slab);
+    --surface-hero-elev: var(--game-surface);
+    --surface-hero-ink: var(--game-text);
+    --surface-hero-muted: var(--game-muted);
+    --surface-hero-line: var(--game-line);
+    --track-active-bg: var(--game-mint-soft);
+    --track-active-ink: var(--game-mint);
+    --track-active-muted: var(--game-muted);
+    --font-ui: var(--game-font);
+    --font-heading: var(--game-font);
+    font-family: var(--game-font);
+    background-color: var(--game-bg);
+    color: var(--game-text);
+}
+
+.cn-app:has(.cn-game) {
+    background: var(--game-bg);
 }

@@ -113,3 +113,57 @@ export const SHARD_QUALITY_LABELS = Object.freeze({
     balanced: { vi: 'Cân bằng', en: 'Balanced' },
     poor_hot_key: { vi: 'Khóa nóng (hot key)', en: 'Hot key' },
 });
+
+/** Real edge kinds supported by packages/judge-sysdesign/src/contract.ts. */
+export const EDGE_KINDS = Object.freeze(['sync', 'async', 'read', 'write', 'static', 'fallback']);
+
+export const EDGE_KIND_META = Object.freeze({
+    sync: Object.freeze({
+        vi: 'Đồng bộ',
+        en: 'Sync',
+        shortVi: 'Sync',
+        shortEn: 'Sync',
+        descVi: 'Yêu cầu HTTP/RPC đồng bộ mặc định.',
+        descEn: 'Default synchronous HTTP/RPC request path.',
+    }),
+    async: Object.freeze({
+        vi: 'Bất đồng bộ',
+        en: 'Async',
+        shortVi: 'Async',
+        shortEn: 'Async',
+        descVi: 'Đẩy sự kiện/tác vụ bất đồng bộ qua hàng đợi & worker.',
+        descEn: 'Asynchronous event/job path through queue & workers.',
+    }),
+    read: Object.freeze({
+        vi: 'Luồng đọc',
+        en: 'Read',
+        shortVi: 'Read',
+        shortEn: 'Read',
+        descVi: 'Chuyển hướng truy vấn đọc sang Cache, Read Replica hoặc Search.',
+        descEn: 'Read path offloading SELECT/queries to Cache, Read Replica, or Search.',
+    }),
+    write: Object.freeze({
+        vi: 'Luồng ghi',
+        en: 'Write',
+        shortVi: 'Write',
+        shortEn: 'Write',
+        descVi: 'Luồng ghi dữ liệu xuống CSDL chính hoặc CSDL phân mảnh.',
+        descEn: 'Write path persisting mutations to Primary or Sharded DB.',
+    }),
+    static: Object.freeze({
+        vi: 'Tài nguyên tĩnh',
+        en: 'Static',
+        shortVi: 'Static',
+        shortEn: 'Static',
+        descVi: 'Phân phối ảnh, video và file tĩnh qua CDN / Object Storage.',
+        descEn: 'Static asset offload via CDN / Object Storage.',
+    }),
+    fallback: Object.freeze({
+        vi: 'Dự phòng (Failover)',
+        en: 'Fallback',
+        shortVi: 'Failover',
+        shortEn: 'Failover',
+        descVi: 'Đường dự phòng được engine tính làm standby khi mất vùng AZ / failover.',
+        descEn: 'Explicit failover standby path recognized by the engine during AZ outages.',
+    }),
+});

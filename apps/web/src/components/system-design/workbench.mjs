@@ -3,11 +3,16 @@ import { el } from '../../core/ui/dom.mjs';
 import {
     autoLayoutTopology,
     computeTopologyCost,
+    edgeKeyOf,
     nextNonOverlappingPos,
     normalizeTopology,
+    suggestEdgeKind,
+    validateEdgeOperation,
     validateLocalTopology,
 } from '../../domain/sysdesign/topology.mjs';
 import { SYSDESIGN_CATALOG, CATALOG_BY_TYPE } from '../../domain/sysdesign/catalog.mjs';
+import { EDGE_KINDS, EDGE_KIND_META } from '../../domain/sysdesign/labels.mjs';
+import { analyzeTopologyPreflight, extractWaveFaults } from '../../domain/sysdesign/preflight.mjs';
 import { estimateRagReadiness, requiredTokensPerReq } from '../../domain/sysdesign/rag.mjs';
 import { createSysDesignResults } from './verdict.mjs';
 import { createSysDesignCanvas } from './canvas.mjs';
@@ -36,7 +41,24 @@ const TOPOLOGY_CHECK_LABELS = Object.freeze({
     INVALID_EDGE: ['Có kết nối không hợp lệ.', 'The topology contains an invalid edge.'],
 });
 
-export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, onSubmit, storageKey }) {
+export function createSysDesignWorkbench({
+    problem,
+    getLocale,
+    layoutMode = 'workspace',
+    hudSlot = null,
+    briefSlot = null,
+    briefSummaryStatusSlot = null,
+    leftRailTopSlot = null,
+    briefExtraSlot = null,
+    resultSlot = null,
+    initialTopology = null,
+    onChange,
+    onResetStarter,
+    onRun,
+    onSubmit,
+    storageKey,
+}) {
+    const isGameLayout = layoutMode === 'game';
     const spec = problem.systemDesign || {};
     const sla = spec.sla || {};
     const hardBudget = Number(sla.hardBudgetUsd ?? sla.maxMonthlyCostUsd ?? 1000);
@@ -54,14 +76,66 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
     const t = (vi, en) => (getLocale() === 'en' ? en : vi);
     const { cfgLabel, tierLabelOf } = createSysDesignViewHelpers(t);
 
-    let topology = normalizeTopology(spec.starterTopology || { nodes: [{ id: 'ingress', type: 'client_ingress' }], edges: [] });
+    let topology = normalizeTopology(
+        initialTopology || spec.starterTopology || { nodes: [{ id: 'ingress', type: 'client_ingress' }], edges: [] },
+    );
     let positions = autoLayoutTopology(topology, CANVAS_W, CANVAS_H);
+    let currentPreflight = analyzeTopologyPreflight(topology, { sla, publicWaves, allowedComponents: [...allowedSet] });
     let selectedNodeId = topology.nodes.find((n) => n.type !== 'client_ingress')?.id || topology.nodes[0]?.id || null;
+    let selectedEdgeKey = null;
     let wiringFromId = null;
+    let toolMode = 'select';
+    let activeWireKind = 'auto';
     let jsonOpen = false;
     let lastPreview = null;
     let activeVerdict = null;
     let disposed = false;
+    const MAX_HISTORY = 40;
+    const undoStack = [];
+    const redoStack = [];
+    let feedbackTimer = null;
+
+    function snapshotState() {
+        return {
+            topology: JSON.parse(JSON.stringify(topology)),
+            positions: JSON.parse(JSON.stringify(positions)),
+        };
+    }
+
+    function pushHistory() {
+        undoStack.push(snapshotState());
+        if (undoStack.length > MAX_HISTORY) undoStack.shift();
+        redoStack.length = 0;
+        syncHistoryButtons();
+    }
+
+    function applySnapshot(snap) {
+        topology = normalizeTopology(snap.topology);
+        positions = JSON.parse(JSON.stringify(snap.positions || {}));
+        if (selectedEdgeKey && !topology.edges.some((e) => edgeKeyOf(e) === selectedEdgeKey)) {
+            selectedEdgeKey = null;
+        }
+        if (selectedNodeId && !topology.nodes.some((n) => n.id === selectedNodeId)) {
+            selectedNodeId = topology.nodes.find((n) => n.type !== 'client_ingress')?.id || topology.nodes[0]?.id || null;
+        }
+        wiringFromId = null;
+        persistLayout();
+        emitChange();
+        renderAll();
+        syncHistoryButtons();
+    }
+
+    function undo() {
+        if (!undoStack.length) return;
+        redoStack.push(snapshotState());
+        applySnapshot(undoStack.pop());
+    }
+
+    function redo() {
+        if (!redoStack.length) return;
+        undoStack.push(snapshotState());
+        applySnapshot(redoStack.pop());
+    }
 
     const layoutStorageKey = storageKey ? `${storageKey}:layout` : null;
     // Existing codenavi.layout.* mechanism: node positions stay at `<key>:layout` (unchanged
@@ -112,40 +186,160 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
     const budgetTitle = el('strong', { text: t('Ngân sách hạ tầng hàng tháng', 'Monthly Budget Meter') });
     const goldMarker = el('span', {
         class: 'cn-sd-marker gold',
-        style: `left:${goldPct}%`,
         title: t(`Vàng ★★★ ≤ $${goldBudget}`, `Gold ★★★ ≤ $${goldBudget}`),
         text: `★★★ $${goldBudget}`,
     });
     const silverMarker = el('span', {
         class: 'cn-sd-marker silver',
-        style: `left:${silverPct}%`,
         title: t(`Bạc ★★☆ ≤ $${silverBudget}`, `Silver ★★☆ ≤ $${silverBudget}`),
         text: `★★☆ $${silverBudget}`,
     });
     const budgetBar = el('div', { class: 'cn-sd-budget-bar', role: 'region', 'aria-label': t('Ngân sách hàng tháng', 'Monthly budget') }, [
         el('div', { class: 'cn-sd-budget-head' }, [budgetTitle, budgetText, budgetStarBadge]),
-        el('div', { class: 'cn-sd-budget-track' }, [budgetFill, goldMarker, silverMarker]),
+        el('div', { class: 'cn-sd-budget-track' }, [
+            budgetFill,
+            el('span', { class: 'cn-sd-budget-tick gold', style: `left:${goldPct}%`, 'aria-hidden': 'true' }),
+            el('span', { class: 'cn-sd-budget-tick', style: `left:${silverPct}%`, 'aria-hidden': 'true' }),
+        ]),
+        el('div', { class: 'cn-sd-budget-legend' }, [goldMarker, silverMarker]),
     ]);
 
-    const slaErrorPill = el('span', {
-        class: 'cn-sd-sla-pill',
-        text: `${t('Lỗi ≤', 'Err ≤')} ${((sla.maxErrorRate ?? 0.01) * 100).toFixed(1)}%`,
-    });
-    const slaAvailPill = el('span', {
-        class: 'cn-sd-sla-pill',
-        text: `${t('Khả dụng ≥', 'Avail ≥')} ${(minAvail * 100).toFixed(1)}%`,
-    });
-    const slaCapPill = el('span', {
-        class: 'cn-sd-sla-pill',
-        text: `${t('Trần ≤', 'Cap ≤')} $${hardBudget}/${t('tháng', 'mo')}`,
-    });
+    const slaP95Pill = el('span', { class: 'cn-sd-sla-pill' });
+    const slaP99Pill = el('span', { class: 'cn-sd-sla-pill' });
+    const slaErrorPill = el('span', { class: 'cn-sd-sla-pill' });
+    const slaAvailPill = el('span', { class: 'cn-sd-sla-pill' });
+    const slaCapPill = el('span', { class: 'cn-sd-sla-pill' });
     const slaStrip = el('div', { class: 'cn-sd-sla-pills' }, [
-        el('span', { class: 'cn-sd-sla-pill', text: `p95 ≤ ${sla.maxP95Ms ?? '-'}ms` }),
-        el('span', { class: 'cn-sd-sla-pill', text: `p99 ≤ ${maxP99}ms` }),
+        slaP95Pill,
+        slaP99Pill,
         slaErrorPill,
         slaAvailPill,
         slaCapPill,
     ]);
+
+    function renderSlaStrip(preview = lastPreview) {
+        const s = preview?.summary;
+        const setPill = (node, label, ok = null) => {
+            node.textContent = ok === true ? `✓ ${label}` : ok === false ? `✗ ${label}` : label;
+            node.className = `cn-sd-sla-pill${ok === true ? ' is-pass' : ok === false ? ' is-fail' : ''}`;
+        };
+        if (!s || !preview) {
+            setPill(slaP95Pill, `p95 ≤ ${sla.maxP95Ms ?? '-'}ms`);
+            setPill(slaP99Pill, `p99 ≤ ${maxP99}ms`);
+            setPill(slaErrorPill, `${t('Lỗi ≤', 'Err ≤')} ${((sla.maxErrorRate ?? 0.01) * 100).toFixed(1)}%`);
+            setPill(slaAvailPill, `${t('Khả dụng ≥', 'Avail ≥')} ${(minAvail * 100).toFixed(1)}%`);
+            setPill(slaCapPill, `${t('Trần ≤', 'Cap ≤')} $${hardBudget}/${t('tháng', 'mo')}`);
+            return;
+        }
+        const p95 = Math.round(Number(s.p95LatencyMs ?? 0));
+        const p99 = Math.round(Number(s.p99LatencyMs ?? 0));
+        const errPct = ((Number(s.errorRate ?? 0)) * 100).toFixed(1);
+        const availPct = ((Number(s.availability ?? 1)) * 100).toFixed(2);
+        const cost = Number(preview.monthlyCostUsd ?? computeTopologyCost(topology));
+        setPill(slaP95Pill, `p95 ${p95}/${sla.maxP95Ms ?? '-'}ms`, !Number.isFinite(sla.maxP95Ms) || p95 <= sla.maxP95Ms);
+        setPill(slaP99Pill, `p99 ${p99}/${maxP99}ms`, !Number.isFinite(maxP99) || p99 <= maxP99);
+        setPill(
+            slaErrorPill,
+            `${t('Lỗi', 'Err')} ${errPct}/${((sla.maxErrorRate ?? 0.01) * 100).toFixed(1)}%`,
+            Number(s.errorRate ?? 0) <= (sla.maxErrorRate ?? 0.01),
+        );
+        setPill(
+            slaAvailPill,
+            `${t('Khả dụng', 'Avail')} ${availPct}/${(minAvail * 100).toFixed(1)}%`,
+            Number(s.availability ?? 1) >= minAvail,
+        );
+        setPill(
+            slaCapPill,
+            `$${cost}/$${hardBudget}`,
+            cost <= hardBudget,
+        );
+    }
+
+    const preflightStrip = el('div', {
+        class: 'cn-sd-preflight',
+        role: 'region',
+        'aria-label': t('Kiểm tra nhanh kiến trúc', 'Architecture preflight check'),
+    });
+
+    function updateBriefSummaryStatus() {
+        if (!briefSummaryStatusSlot) return;
+        const p95Cap = Number.isFinite(sla.maxP95Ms) ? `p95 ≤ ${sla.maxP95Ms}ms` : '';
+        const errCap = `${t('Lỗi', 'Err')} ≤ ${((sla.maxErrorRate ?? 0.01) * 100).toFixed(1)}%`;
+        const summaryMetrics = [p95Cap, errCap, `${t('Trần', 'Cap')} $${hardBudget}`].filter(Boolean).join(' · ');
+        const warnCount = (currentPreflight?.issues || []).filter((i) => i.severity === 'error' || i.severity === 'warn').length;
+        const nodes = [
+            el('span', { class: 'cn-game-brief-metrics', text: summaryMetrics }),
+        ];
+        if (warnCount > 0) {
+            nodes.push(
+                el('span', {
+                    class: 'cn-game-brief-alert-chip is-warn',
+                    text: t(`⚠ ${warnCount} lưu ý`, `⚠ ${warnCount} checks`),
+                }),
+            );
+        } else {
+            nodes.push(
+                el('span', {
+                    class: 'cn-game-brief-alert-chip is-ok',
+                    text: t('✓ Sẵn sàng', '✓ Ready'),
+                }),
+            );
+        }
+        briefSummaryStatusSlot.replaceChildren(...nodes);
+    }
+
+    function renderPreflightStrip() {
+        currentPreflight = analyzeTopologyPreflight(topology, {
+            sla,
+            publicWaves,
+            allowedComponents: [...allowedSet],
+        });
+        preflightStrip.setAttribute('aria-label', t('Kiểm tra nhanh kiến trúc', 'Architecture preflight check'));
+        updateBriefSummaryStatus();
+        const issues = currentPreflight.issues.slice(0, 3);
+        if (!issues.length) {
+            const label = currentPreflight.underGold
+                ? t('✓ Sẵn sàng chạy · trong ngưỡng ★★★ Vàng', '✓ Ready to run · within ★★★ Gold budget')
+                : t('✓ Cấu trúc hợp lệ · sẵn sàng chạy', '✓ Valid structure · ready to run');
+            preflightStrip.replaceChildren(
+                el('span', { class: 'cn-sd-preflight-item is-ok', text: label }),
+            );
+            return;
+        }
+        preflightStrip.replaceChildren(
+            ...issues.map((issue) => {
+                const text = t(issue.title.vi, issue.title.en);
+                const detail = t(issue.detail.vi, issue.detail.en);
+                const cls = `cn-sd-preflight-item is-${issue.severity}`;
+                if (issue.nodeId) {
+                    return el('button', {
+                        type: 'button',
+                        class: `${cls} is-clickable`,
+                        title: detail,
+                        'data-preflight-id': issue.id,
+                        text: `${issue.severity === 'error' ? '✕' : issue.severity === 'warn' ? '⚠' : 'i'} ${text}`,
+                        onclick: () => canvasView.focusNode(issue.nodeId),
+                    });
+                }
+                if (issue.suggestedComponent && allowedSet.has(issue.suggestedComponent)) {
+                    return el('button', {
+                        type: 'button',
+                        class: `${cls} is-clickable`,
+                        title: detail,
+                        'data-preflight-id': issue.id,
+                        text: `+ ${text}`,
+                        onclick: () => addNode(issue.suggestedComponent),
+                    });
+                }
+                return el('span', {
+                    class: cls,
+                    title: detail,
+                    'data-preflight-id': issue.id,
+                    text: `${issue.severity === 'error' ? '✕' : issue.severity === 'warn' ? '⚠' : 'i'} ${text}`,
+                });
+            }),
+        );
+    }
 
     const ragPanel = el('section', {
         class: 'cn-sd-rag-panel',
@@ -158,35 +352,125 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
         class: 'cn-sd-best-stars',
         text: `${t('Kỷ lục:', 'Best:')} ${starGlyphs(problem.bestStars || 0)}`,
     });
-    const worldHeader = el('div', { class: 'cn-sd-header' }, [
-        el('div', { class: 'cn-sd-world-row' }, [
-            el('span', { class: 'cn-sd-world-pill', text: spec.worldTitle || spec.world || 'System Design' }),
-            worldBest,
+
+    const peakWaveRps = publicWaves.length
+        ? Math.max(...publicWaves.map((w) => Number(w?.rps ?? w?.peakRps ?? 0) || 0))
+        : 0;
+    const inlineTrafficText = el('span', {
+        class: 'cn-sd-hud-traffic',
+        title: t('Lưu lượng đỉnh từ đợt công khai', 'Peak traffic from public waves'),
+        text: peakWaveRps > 0 ? `${Math.round(peakWaveRps).toLocaleString('en-US')} RPS` : '',
+        hidden: peakWaveRps <= 0,
+    });
+    const inlineBudgetFill = el('span', { class: 'cn-sd-hud-budget-fill' });
+    const inlineBudgetText = el('span', { class: 'cn-sd-hud-budget-text' });
+    const inlineTrafficLabel = el('span', { class: 'cn-sd-hud-label', text: 'Traffic' });
+    const inlineBudgetLabel = el('span', { class: 'cn-sd-hud-label', text: 'Cost' });
+    const inlineGoldTick = el('span', {
+        class: 'cn-sd-hud-tick is-gold',
+        title: t(`Gold ★★★ ≤ $${goldBudget}`, `Gold ★★★ ≤ $${goldBudget}`),
+    });
+    const inlineSilverTick = el('span', {
+        class: 'cn-sd-hud-tick is-silver',
+        title: t(`Silver ★★ ≤ $${silverBudget}`, `Silver ★★ ≤ $${silverBudget}`),
+    });
+    const inlineHud = el('div', {
+        class: 'cn-sd-hud-inline',
+        role: 'group',
+        'aria-label': t('Lưu lượng và ngân sách', 'Traffic and budget'),
+    }, [
+        el('div', { class: 'cn-sd-hud-traffic-group' }, [inlineTrafficLabel, inlineTrafficText]),
+        el('div', { class: 'cn-sd-hud-budget' }, [
+            el('div', { class: 'cn-sd-hud-budget-head' }, [inlineBudgetLabel, inlineBudgetText]),
+            el('div', { class: 'cn-sd-hud-budget-track' }, [
+                inlineBudgetFill,
+                inlineGoldTick,
+                inlineSilverTick,
+            ]),
         ]),
-        slaStrip,
-        budgetBar,
-        ragPanel,
     ]);
 
-    let paletteSection = createSysDesignPalette({ t, allowedSet, addNode });
+    if (isGameLayout && hudSlot) {
+        hudSlot.replaceChildren(inlineHud);
+    }
+    if (isGameLayout && briefExtraSlot) {
+        briefExtraSlot.replaceChildren(slaStrip, preflightStrip);
+    }
+
+    const worldHeader = isGameLayout
+        ? el('div', { class: 'cn-sd-header is-game-compact', hidden: true }, [ragPanel])
+        : el('div', { class: 'cn-sd-header' }, [
+              el('div', { class: 'cn-sd-world-row' }, [
+                  el('span', { class: 'cn-sd-world-pill', text: spec.worldTitle || spec.world || 'System Design' }),
+                  slaStrip,
+                  worldBest,
+              ]),
+              budgetBar,
+              preflightStrip,
+              ragPanel,
+          ]);
+
+    let paletteSection = createSysDesignPalette({ t, allowedSet, addNode, gameLayout: isGameLayout });
+
+    const canvasFeedback = el('div', {
+        class: 'cn-sd-feedback',
+        role: 'status',
+        'aria-live': 'polite',
+        hidden: true,
+    });
+
+    function showFeedback(message, kind = 'warn') {
+        clearTimeout(feedbackTimer);
+        canvasFeedback.className = `cn-sd-feedback is-${kind}`;
+        canvasFeedback.textContent = message;
+        canvasFeedback.hidden = false;
+        feedbackTimer = setTimeout(() => {
+            if (!disposed) canvasFeedback.hidden = true;
+        }, 3800);
+    }
 
     const canvasView = createSysDesignCanvas({
         t,
         view,
+        requireCtrlForWheelZoom: isGameLayout,
         tierLabelOf,
         getTopology: () => topology,
         getPositions: () => positions,
         getSelectedNodeId: () => selectedNodeId,
+        getSelectedEdgeKey: () => selectedEdgeKey,
         getWiringFromId: () => wiringFromId,
         setWiringFromId: (nodeId) => { wiringFromId = nodeId; },
+        getToolMode: () => toolMode,
+        getActiveWireKind: () => activeWireKind,
         getLastPreview: () => lastPreview,
         getActiveVerdict: () => activeVerdict,
-        setSelectedNodeId: (nodeId) => { selectedNodeId = nodeId; },
+        getOrphanIds: () => currentPreflight.orphanNodeIds,
+        setSelectedNodeId: (nodeId) => {
+            selectedNodeId = nodeId;
+            if (nodeId) selectedEdgeKey = null;
+        },
+        setSelectedEdgeKey: (edgeKey) => {
+            selectedEdgeKey = edgeKey;
+            if (edgeKey) selectedNodeId = null;
+        },
+        setToolMode: (mode) => setToolMode(mode),
+        duplicateSelected: () => {
+            if (selectedNodeId) duplicateNode(selectedNodeId);
+        },
         isDisposed: () => disposed,
         getRoot: () => root,
         persistLayout,
         persistView,
+        addNodeAt: (type, wx, wy) => addNode(type, { x: wx, y: wy }),
+        addEdge,
         toggleEdge,
+        deleteEdgeByKey,
+        deleteSelected: () => {
+            if (selectedEdgeKey) deleteEdgeByKey(selectedEdgeKey);
+            else if (selectedNodeId) deleteNode(selectedNodeId);
+        },
+        undo,
+        redo,
         renderAll,
         renderInspector,
     });
@@ -211,11 +495,100 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
         el('div', { class: 'cn-sd-json-actions' }, [jsonApplyBtn, jsonError]),
     ]);
 
+    const selectToolBtn = el('button', {
+        type: 'button',
+        class: 'cn-sd-tool-btn active',
+        'data-tool': 'select',
+        'aria-pressed': 'true',
+        text: t('↖ Chọn', '↖ Select'),
+        onclick: () => setToolMode('select'),
+    });
+    const wireToolBtn = el('button', {
+        type: 'button',
+        class: 'cn-sd-tool-btn',
+        'data-tool': 'wire',
+        'aria-pressed': 'false',
+        text: t('⟿ Nối dây', '⟿ Wire'),
+        onclick: () => setToolMode('wire'),
+    });
+    const toolGroup = el('div', {
+        class: 'cn-sd-tool-group',
+        role: 'group',
+        'aria-label': t('Công cụ vẽ sơ đồ', 'Canvas tool'),
+    }, [selectToolBtn, wireToolBtn]);
+
+    function setToolMode(next) {
+        toolMode = next === 'wire' ? 'wire' : 'select';
+        wiringFromId = null;
+        selectToolBtn.classList.toggle('active', toolMode === 'select');
+        selectToolBtn.setAttribute('aria-pressed', String(toolMode === 'select'));
+        wireToolBtn.classList.toggle('active', toolMode === 'wire');
+        wireToolBtn.setAttribute('aria-pressed', String(toolMode === 'wire'));
+        renderCanvas();
+    }
+
+    const wireKindSelect = el('select', {
+        class: 'cn-select cn-sd-wire-select',
+        'data-action': 'wire-kind',
+        'aria-label': t('Loại đường dây', 'Wire type'),
+        onchange: (ev) => {
+            activeWireKind = ev.target.value;
+            renderCanvas();
+        },
+    });
+    function populateWireKindOptions() {
+        wireKindSelect.replaceChildren(
+            el('option', { value: 'auto', text: t('Dây: Tự động', 'Wire: Auto'), selected: activeWireKind === 'auto' }),
+            ...EDGE_KINDS.map((k) => {
+                const m = EDGE_KIND_META[k];
+                const label = t(m.vi, m.en);
+                const text = label.toLowerCase().includes(m.shortEn.toLowerCase())
+                    ? label
+                    : `${label} (${m.shortEn})`;
+                return el('option', {
+                    value: k,
+                    text,
+                    selected: activeWireKind === k,
+                });
+            }),
+        );
+    }
+    populateWireKindOptions();
+    const wirePicker = el('div', { class: 'cn-sd-wire-picker' }, [wireKindSelect]);
+
+    const undoBtn = el('button', {
+        type: 'button',
+        class: 'cn-button small',
+        'data-action': 'undo',
+        text: '↶',
+        disabled: true,
+        title: t('Hoàn tác (Ctrl+Z)', 'Undo (Ctrl+Z)'),
+        'aria-label': t('Hoàn tác (Ctrl+Z)', 'Undo (Ctrl+Z)'),
+        onclick: () => undo(),
+    });
+    const redoBtn = el('button', {
+        type: 'button',
+        class: 'cn-button small',
+        'data-action': 'redo',
+        text: '↷',
+        disabled: true,
+        title: t('Làm lại (Ctrl+Y)', 'Redo (Ctrl+Y)'),
+        'aria-label': t('Làm lại (Ctrl+Y)', 'Redo (Ctrl+Y)'),
+        onclick: () => redo(),
+    });
+    function syncHistoryButtons() {
+        undoBtn.disabled = undoStack.length === 0;
+        redoBtn.disabled = redoStack.length === 0;
+    }
+
     const autoLayoutBtn = el('button', {
         type: 'button',
         class: 'cn-button small',
-        text: t('Sắp xếp tự động', 'Auto layout'),
+        'aria-label': t('Sắp xếp tự động', 'Auto layout'),
+        title: t('Sắp xếp tự động các khối trên sơ đồ', 'Auto-arrange blocks on the canvas'),
+        text: isGameLayout ? t('Sắp xếp', 'Layout') : t('Sắp xếp tự động', 'Auto layout'),
         onclick: () => {
+            pushHistory();
             positions = autoLayoutTopology(topology, CANVAS_W, CANVAS_H);
             persistLayout();
             renderCanvas();
@@ -224,16 +597,21 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
     const resetStarterBtn = el('button', {
         type: 'button',
         class: 'cn-button small',
-        text: t('Khôi phục mẫu đầu', 'Reset starter'),
+        'aria-label': t('Khôi phục mẫu đầu', 'Reset starter'),
+        title: t('Khôi phục sơ đồ mẫu ban đầu', 'Reset to starter topology'),
+        text: isGameLayout ? t('Mẫu đầu', 'Reset') : t('Khôi phục mẫu đầu', 'Reset starter'),
         onclick: () => {
+            pushHistory();
             topology = normalizeTopology(spec.starterTopology || { nodes: [], edges: [] });
             positions = autoLayoutTopology(topology, CANVAS_W, CANVAS_H);
             selectedNodeId = topology.nodes.find((n) => n.type !== 'client_ingress')?.id || topology.nodes[0]?.id || null;
+            selectedEdgeKey = null;
             wiringFromId = null;
             lastPreview = null;
             activeVerdict = null;
+            canvasView.setActiveTick(null);
             persistLayout();
-            emitChange();
+            onResetStarter?.();
             renderAll();
         },
     });
@@ -241,7 +619,8 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
         type: 'button',
         class: 'cn-button small',
         'data-action': 'toggle-json',
-        text: t('Xem Topology JSON', 'View Topology JSON'),
+        text: isGameLayout ? 'JSON' : t('Xem Topology JSON', 'View Topology JSON'),
+        'aria-label': t('Xem Topology JSON', 'View Topology JSON'),
         title: t('Mở khung JSON để chỉnh topology bằng bàn phím', 'Open the JSON editor to edit the topology by keyboard'),
         onclick: () => {
             jsonOpen = !jsonOpen;
@@ -249,7 +628,71 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
             if (jsonOpen) jsonEditor.value = stringifyJson(topology, 2);
         },
     });
-    const canvasToolbar = el('div', { class: 'cn-sd-toolbar' }, [autoLayoutBtn, resetStarterBtn, jsonToggleBtn]);
+    let guideOpen = false;
+    const guidePopover = el('div', {
+        class: 'cn-sd-guide-popover',
+        role: 'region',
+        'aria-label': t('Hướng dẫn nhanh & phím tắt', 'Quick guide & shortcuts'),
+        hidden: true,
+    });
+    function renderGuidePopover() {
+        guidePopover.setAttribute('aria-label', t('Hướng dẫn nhanh & phím tắt', 'Quick guide & shortcuts'));
+        guidePopover.replaceChildren(
+            el('div', { class: 'cn-sd-guide-head' }, [
+                el('strong', { text: t('Cách chơi & Phím tắt', 'How to play & Shortcuts') }),
+                el('button', {
+                    type: 'button',
+                    class: 'cn-sd-guide-close',
+                    'aria-label': t('Đóng hướng dẫn', 'Close guide'),
+                    text: '✕',
+                    onclick: () => {
+                        guideOpen = false;
+                        guidePopover.hidden = true;
+                        guideBtn.setAttribute('aria-expanded', 'false');
+                    },
+                }),
+            ]),
+            el('ol', { class: 'cn-sd-guide-steps' }, [
+                el('li', { text: isGameLayout ? t('Kéo hoặc nhấp linh kiện trong bảng Components để đặt lên sơ đồ.', 'Drag or click a component in the Components panel to add it.') : t('Kéo hoặc nhấp linh kiện bên trái để đặt lên sơ đồ.', 'Drag or click components on the left to add them.') }),
+                el('li', { text: t('Kéo từ chấm phải sang nút đích (hoặc bật Nối dây) để nối luồng.', 'Drag from the right port to a target node (or use Wire tool) to connect.') }),
+                el('li', { text: t('Bấm Chạy để xem lưu lượng chạy và tìm nút sập đầu tiên.', 'Click Run to watch traffic flow and spot the first-failing node.') }),
+                el('li', { text: t('Nâng tier, thêm cache/queue/replica trong ngân sách để đạt ★★★.', 'Scale tiers, add cache/queue/replicas within budget for ★★★.') }),
+            ]),
+            el('div', { class: 'cn-sd-guide-keys' }, [
+                el('span', { text: `V · ${t('Chọn', 'Select')}` }),
+                el('span', { text: `W · ${t('Nối dây', 'Wire')}` }),
+                el('span', { text: `D · ${t('Nhân bản', 'Clone')}` }),
+                el('span', { text: `F · ${t('Vừa khung', 'Fit')}` }),
+                el('span', { text: `Ctrl + ${t('Cuộn', 'Scroll')} · Zoom` }),
+                el('span', { text: `Ctrl+Z · ${t('Hoàn tác', 'Undo')}` }),
+                el('span', { text: `Ctrl+Enter · ${t('Chạy', 'Run')}` }),
+            ]),
+        );
+    }
+    const guideBtn = el('button', {
+        type: 'button',
+        class: 'cn-button small cn-sd-guide-btn',
+        'data-action': 'toggle-guide',
+        'aria-expanded': 'false',
+        'aria-label': t('Hướng dẫn & phím tắt', 'Guide & shortcuts'),
+        title: t('Hướng dẫn nhanh & phím tắt', 'Quick guide & shortcuts'),
+        text: '?',
+        onclick: () => {
+            guideOpen = !guideOpen;
+            if (guideOpen) renderGuidePopover();
+            guidePopover.hidden = !guideOpen;
+            guideBtn.setAttribute('aria-expanded', String(guideOpen));
+        },
+    });
+    const canvasToolbar = el('div', { class: 'cn-sd-toolbar' }, [
+        toolGroup,
+        wirePicker,
+        el('div', { class: 'cn-sd-history-group' }, [undoBtn, redoBtn]),
+        autoLayoutBtn,
+        resetStarterBtn,
+        jsonToggleBtn,
+        isGameLayout ? guideBtn : null,
+    ].filter(Boolean));
 
     const inspectorView = createSysDesignInspector({
         t,
@@ -257,10 +700,28 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
         tierLabelOf,
         getTopology: () => topology,
         getSelectedNodeId: () => selectedNodeId,
+        getSelectedEdgeKey: () => selectedEdgeKey,
         getRequiredTokens: () => requiredTokensPerReq(publicWaves),
         emitChange,
         renderCanvas: () => renderCanvas(),
         deleteNode,
+        duplicateNode,
+        startWireFromNode: (nodeId) => {
+            selectedEdgeKey = null;
+            wiringFromId = nodeId;
+            renderCanvas();
+        },
+        selectNodeById: (nodeId) => {
+            canvasView.focusNode(nodeId);
+        },
+        selectEdgeByKey: (edgeKey) => {
+            selectedEdgeKey = edgeKey;
+            selectedNodeId = null;
+            renderAll();
+        },
+        updateEdge,
+        reverseEdge,
+        deleteEdgeByKey,
         toggleEdge,
     });
     const inspector = inspectorView.element;
@@ -269,22 +730,81 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
         inspectorView.render();
     }
 
-    const canvasAndInspector = el('div', { class: 'cn-sd-main-grid' }, [
+    const waveStrip = el('div', {
+        class: 'cn-sd-wave-strip',
+        role: 'region',
+        'aria-label': t('Các đợt lưu lượng mô phỏng', 'Simulated traffic waves'),
+        hidden: publicWaves.length === 0,
+    });
+
+    function renderWaveStrip() {
+        waveStrip.hidden = publicWaves.length === 0;
+        if (!publicWaves.length) {
+            waveStrip.replaceChildren();
+            return;
+        }
+        waveStrip.setAttribute('aria-label', t('Các đợt lưu lượng mô phỏng', 'Simulated traffic waves'));
+        const peakRps = Math.max(...publicWaves.map((w) => Number(w?.rps ?? w?.peakRps ?? 0) || 0));
+        const chips = publicWaves.slice(0, 5).map((wave, idx) => {
+            const rps = Math.round(Number(wave?.rps ?? wave?.peakRps ?? 0) || 0);
+            const parts = [];
+            if (Number(wave?.readRatio) > 0) parts.push(`${Math.round(Number(wave.readRatio) * 100)}% ${t('đọc', 'R')}`);
+            if (Number(wave?.staticRatio) > 0) parts.push(`${Math.round(Number(wave.staticRatio) * 100)}% ${t('tĩnh', 'S')}`);
+            if (Number(wave?.aiRatio) > 0) parts.push(`${Math.round(Number(wave.aiRatio) * 100)}% AI`);
+            if (Number(wave?.botRatio) > 0) parts.push(`${Math.round(Number(wave.botRatio) * 100)}% bot`);
+            const faults = extractWaveFaults(wave, getLocale());
+            return el('div', { class: `cn-sd-wave-chip${faults.length ? ' has-fault' : ''}` }, [
+                el('span', { class: 'cn-sd-wave-name', text: wave?.title || wave?.name || `W${idx + 1}` }),
+                el('strong', { class: 'cn-sd-wave-rps', text: `${rps.toLocaleString('en-US')} RPS` }),
+                parts.length ? el('span', { class: 'cn-sd-wave-meta', text: parts.join(' · ') }) : null,
+                faults.length ? el('span', { class: 'cn-sd-wave-fault', text: faults.join(', ') }) : null,
+            ]);
+        });
+        waveStrip.replaceChildren(
+            el('div', { class: 'cn-sd-wave-head' }, [
+                el('span', { class: 'cn-sd-wave-label', text: t('ĐỢT LƯU LƯỢNG SẮP TỚI', 'INCOMING TRAFFIC WAVES') }),
+                el('span', {
+                    class: 'cn-sd-wave-peak',
+                    text: `${t('Đỉnh', 'Peak')}: ${peakRps.toLocaleString('en-US')} RPS`,
+                }),
+            ]),
+            el('div', { class: 'cn-sd-wave-list' }, chips),
+        );
+    }
+
+    const stageTopBar = el('div', { class: `cn-sd-stage-topbar${isGameLayout ? ' is-compact' : ''}` }, [
+        isGameLayout ? null : waveStrip,
+        canvasToolbar,
+    ].filter(Boolean));
+
+    const leftRail = isGameLayout
+        ? el('div', { class: 'cn-sd-left-rail' }, [leftRailTopSlot].filter(Boolean))
+        : paletteSection;
+    const rightRail = isGameLayout
+        ? el('div', { class: 'cn-sd-right-rail' }, [paletteSection, inspector])
+        : null;
+
+    const canvasAndInspector = el('div', { class: 'cn-sd-studio-grid' }, [
+        leftRail,
         el('div', { class: 'cn-sd-canvas-col' }, [
-            canvasToolbar,
+            isGameLayout ? briefSlot : null,
+            isGameLayout ? ragPanel : null,
+            stageTopBar,
+            isGameLayout ? guidePopover : null,
             wiringBanner,
-            kbdHint,
+            canvasFeedback,
             stage,
+            isGameLayout ? resultSlot : null,
             jsonWrap,
-        ]),
-        inspector,
+            kbdHint,
+        ].filter(Boolean)),
+        isGameLayout ? rightRail : inspector,
     ]);
 
-    const root = el('div', { class: 'cn-sd-workbench' }, [
-        worldHeader,
-        paletteSection,
+    const root = el('div', { class: `cn-sd-workbench${isGameLayout ? ' is-game-layout' : ''}` }, [
+        isGameLayout ? null : worldHeader,
         canvasAndInspector,
-    ]);
+    ].filter(Boolean));
 
     function renderRagPanel() {
         const readiness = estimateRagReadiness({
@@ -425,6 +945,7 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
 
     function emitChange() {
         updateBudget();
+        renderPreflightStrip();
         renderRagPanel();
         if (jsonOpen) jsonEditor.value = stringifyJson(topology, 2);
         onChange?.(stringifyJson(topology, 2));
@@ -454,6 +975,11 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
             : '';
         budgetText.textContent = `$${totalUsd} / $${hardBudget}${aiExtra}`;
         budgetStarBadge.textContent = starLabel;
+        inlineBudgetText.textContent = `$${totalUsd}/$${hardBudget}`;
+        inlineBudgetFill.style.width = `${pct}%`;
+        inlineBudgetFill.className = `cn-sd-hud-budget-fill${
+            totalUsd > hardBudget ? ' over' : totalUsd > silverBudget ? ' bronze' : totalUsd > goldBudget ? ' silver' : ' gold'
+        }`;
     }
 
     function reachableNodeIds() {
@@ -550,6 +1076,7 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
 
     function addNode(type, options = {}) {
         if (!allowedSet.has(type)) return;
+        pushHistory();
         const baseId = type.replace(/_(server|pooler|cache|queue|db|index|storage|router|balancer|gateway|waf|cdn|ingress)$/, '') || type;
         const existingIds = new Set(topology.nodes.map((n) => n.id));
         let idx = 1;
@@ -576,8 +1103,47 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
             const appId = findReachableAppServerId();
             if (appId) addWireEdge(appId, id);
         }
-        const preferredX = def.category === 'edge' ? 160 : def.category === 'compute' ? 360 : 580;
-        positions[id] = nextNonOverlappingPos(positions, preferredX, 90, CANVAS_W, CANVAS_H);
+        const hasDropCoords =
+            options &&
+            typeof options === 'object' &&
+            Number.isFinite(options.x) &&
+            Number.isFinite(options.y);
+        if (hasDropCoords) {
+            positions[id] = { x: options.x, y: options.y };
+        } else {
+            const preferredX = def.category === 'edge' ? 160 : def.category === 'compute' ? 360 : 580;
+            positions[id] = nextNonOverlappingPos(positions, preferredX, 90, CANVAS_W, CANVAS_H);
+        }
+        selectedEdgeKey = null;
+        selectedNodeId = id;
+        persistLayout();
+        emitChange();
+        renderAll();
+    }
+
+    function duplicateNode(nodeId) {
+        const src = topology.nodes.find((n) => n.id === nodeId);
+        if (!src || src.type === 'client_ingress') return;
+        pushHistory();
+        const existingIds = new Set(topology.nodes.map((n) => n.id));
+        const base = src.id.replace(/_\d+$/, '') || src.id;
+        let idx = 2;
+        let id = `${base}_${idx}`;
+        while (existingIds.has(id)) {
+            idx += 1;
+            id = `${base}_${idx}`;
+        }
+        const clone = {
+            id,
+            type: src.type,
+            tier: src.tier || 't1_starter',
+            replicas: src.replicas ?? 1,
+            ...(src.config ? { config: JSON.parse(JSON.stringify(src.config)) } : {}),
+        };
+        topology.nodes.push(clone);
+        const srcPos = positions[src.id] || { x: 260, y: 120 };
+        positions[id] = nextNonOverlappingPos(positions, srcPos.x + 36, srcPos.y + 42, CANVAS_W, CANVAS_H);
+        selectedEdgeKey = null;
         selectedNodeId = id;
         persistLayout();
         emitChange();
@@ -589,10 +1155,14 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
         if (!node) return;
         const ingressCount = topology.nodes.filter((n) => n.type === 'client_ingress').length;
         if (node.type === 'client_ingress' && ingressCount <= 1) return;
+        pushHistory();
         topology.nodes = topology.nodes.filter((n) => n.id !== nodeId);
         topology.edges = topology.edges.filter((e) => e.from !== nodeId && e.to !== nodeId);
         delete positions[nodeId];
         if (wiringFromId === nodeId) wiringFromId = null;
+        if (selectedEdgeKey && !topology.edges.some((e) => edgeKeyOf(e) === selectedEdgeKey)) {
+            selectedEdgeKey = null;
+        }
         if (selectedNodeId === nodeId) {
             selectedNodeId = topology.nodes.find((n) => n.type !== 'client_ingress')?.id || topology.nodes[0]?.id || null;
         }
@@ -601,14 +1171,138 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
         renderAll();
     }
 
-    function toggleEdge(fromId, toId) {
-        if (!fromId || !toId || fromId === toId) return;
-        const idx = topology.edges.findIndex((e) => e.from === fromId && e.to === toId);
-        if (idx >= 0) topology.edges.splice(idx, 1);
-        else topology.edges.push({ from: fromId, to: toId });
+    function addEdge(fromId, toId, explicitKind = null) {
+        const fromNode = topology.nodes.find((n) => n.id === fromId);
+        const toNode = topology.nodes.find((n) => n.id === toId);
+        const chosenKind =
+            explicitKind && EDGE_KINDS.includes(explicitKind)
+                ? explicitKind
+                : activeWireKind !== 'auto' && EDGE_KINDS.includes(activeWireKind)
+                  ? activeWireKind
+                  : suggestEdgeKind(fromNode, toNode);
+        const check = validateEdgeOperation(topology, fromId, toId, chosenKind);
+        if (!check.ok) {
+            wiringFromId = null;
+            if (check.code === 'CYCLE_DETECTED') {
+                showFeedback(
+                    t(
+                        'Không thể nối dây: tạo vòng lặp (sơ đồ kiến trúc phải là DAG).',
+                        'Cannot connect wire: creates a cycle (topology must remain a DAG).',
+                    ),
+                    'warn',
+                );
+            } else if (check.code === 'DUPLICATE_EDGE') {
+                const existingKey = `${fromId}->${toId}:${chosenKind}`;
+                selectedEdgeKey = existingKey;
+                selectedNodeId = null;
+                showFeedback(
+                    t(
+                        'Kết nối loại này đã tồn tại — đã chọn dây để bạn chỉnh sửa hoặc xóa.',
+                        'That wire already exists — selected it so you can edit or delete it.',
+                    ),
+                    'info',
+                );
+            }
+            renderAll();
+            return false;
+        }
+        pushHistory();
+        const edge = { from: fromId, to: toId, ...(chosenKind !== 'sync' ? { kind: chosenKind } : {}) };
+        topology.edges.push(edge);
         wiringFromId = null;
+        selectedEdgeKey = edgeKeyOf(edge);
+        selectedNodeId = null;
+        canvasFeedback.hidden = true;
         emitChange();
         renderAll();
+        return true;
+    }
+
+    function updateEdge(edgeKey, patch = {}) {
+        const idx = topology.edges.findIndex((e) => edgeKeyOf(e) === edgeKey);
+        if (idx < 0) return false;
+        const current = topology.edges[idx];
+        const nextKind = patch.kind && EDGE_KINDS.includes(patch.kind) ? patch.kind : (current.kind || 'sync');
+        if (nextKind !== (current.kind || 'sync')) {
+            const check = validateEdgeOperation(topology, current.from, current.to, nextKind, { ignoreEdgeKey: edgeKey });
+            if (!check.ok) {
+                showFeedback(
+                    t('Đã có đường dây cùng loại giữa hai nút này.', 'A wire of that type already connects these nodes.'),
+                    'warn',
+                );
+                return false;
+            }
+        }
+        pushHistory();
+        const next = { from: current.from, to: current.to };
+        if (nextKind !== 'sync') next.kind = nextKind;
+        const nextWeight = Object.hasOwn(patch, 'weight') ? patch.weight : current.weight;
+        if (Number.isFinite(Number(nextWeight)) && Math.abs(Number(nextWeight) - 1) > 0.01) {
+            next.weight = Math.round(Number(nextWeight) * 10) / 10;
+        }
+        topology.edges[idx] = next;
+        selectedEdgeKey = edgeKeyOf(next);
+        emitChange();
+        renderAll();
+        return true;
+    }
+
+    function reverseEdge(edgeKey) {
+        const idx = topology.edges.findIndex((e) => edgeKeyOf(e) === edgeKey);
+        if (idx < 0) return false;
+        const current = topology.edges[idx];
+        const kind = current.kind || 'sync';
+        const check = validateEdgeOperation(topology, current.to, current.from, kind, { ignoreEdgeKey: edgeKey });
+        if (!check.ok) {
+            showFeedback(
+                check.code === 'CYCLE_DETECTED'
+                    ? t('Không thể đảo chiều vì sẽ tạo vòng lặp DAG.', 'Cannot reverse wire: it would introduce a cycle.')
+                    : t('Đường dây ngược chiều loại này đã tồn tại.', 'A reverse wire of this type already exists.'),
+                'warn',
+            );
+            return false;
+        }
+        pushHistory();
+        const next = {
+            from: current.to,
+            to: current.from,
+            ...(kind !== 'sync' ? { kind } : {}),
+            ...(Number.isFinite(Number(current.weight)) ? { weight: current.weight } : {}),
+        };
+        topology.edges[idx] = next;
+        selectedEdgeKey = edgeKeyOf(next);
+        emitChange();
+        renderAll();
+        return true;
+    }
+
+    function deleteEdgeByKey(edgeKey) {
+        const idx = topology.edges.findIndex((e) => edgeKeyOf(e) === edgeKey);
+        if (idx < 0) return false;
+        pushHistory();
+        topology.edges.splice(idx, 1);
+        if (selectedEdgeKey === edgeKey) selectedEdgeKey = null;
+        emitChange();
+        renderAll();
+        return true;
+    }
+
+    function toggleEdge(fromId, toId, kind = null) {
+        if (!fromId || !toId || fromId === toId) return;
+        const idx = kind
+            ? topology.edges.findIndex((e) => e.from === fromId && e.to === toId && (e.kind || 'sync') === kind)
+            : topology.edges.findIndex((e) => e.from === fromId && e.to === toId);
+        if (idx >= 0) {
+            pushHistory();
+            const removedKey = edgeKeyOf(topology.edges[idx]);
+            topology.edges.splice(idx, 1);
+            if (selectedEdgeKey === removedKey) selectedEdgeKey = null;
+            wiringFromId = null;
+            emitChange();
+            renderAll();
+        } else {
+            addEdge(fromId, toId, kind);
+        }
     }
 
     function showJsonError(message) {
@@ -637,11 +1331,18 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
                 return false;
             }
             clearJsonError();
+            const prevIds = topology.nodes.map((n) => n.id).join(',');
+            const nextIds = normalized.nodes.map((n) => n.id).join(',');
             topology = normalized;
             const auto = autoLayoutTopology(topology, CANVAS_W, CANVAS_H);
-            const nextPos = {};
-            for (const n of topology.nodes) nextPos[n.id] = positions[n.id] || auto[n.id] || { x: 80, y: 80 };
-            positions = nextPos;
+            if (prevIds === nextIds) {
+                const nextPos = {};
+                for (const n of topology.nodes) nextPos[n.id] = positions[n.id] || auto[n.id] || { x: 80, y: 80 };
+                positions = nextPos;
+            } else {
+                positions = auto;
+                persistLayout();
+            }
             if (!topology.nodes.some((n) => n.id === selectedNodeId)) {
                 selectedNodeId = topology.nodes.find((n) => n.type !== 'client_ingress')?.id || topology.nodes[0]?.id || null;
             }
@@ -656,6 +1357,9 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
 
     function renderAll() {
         updateBudget(lastPreview?.monthlyCostUsd);
+        renderSlaStrip(lastPreview);
+        renderPreflightStrip();
+        renderWaveStrip();
         renderRagPanel();
         renderCanvas();
         renderInspector();
@@ -668,13 +1372,30 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
         budgetBar.setAttribute('aria-label', t('Ngân sách hàng tháng', 'Monthly budget'));
         goldMarker.title = t(`Vàng ★★★ ≤ $${goldBudget}`, `Gold ★★★ ≤ $${goldBudget}`);
         silverMarker.title = t(`Bạc ★★☆ ≤ $${silverBudget}`, `Silver ★★☆ ≤ $${silverBudget}`);
-        slaErrorPill.textContent = `${t('Lỗi ≤', 'Err ≤')} ${((sla.maxErrorRate ?? 0.01) * 100).toFixed(1)}%`;
-        slaAvailPill.textContent = `${t('Khả dụng ≥', 'Avail ≥')} ${(minAvail * 100).toFixed(1)}%`;
-        slaCapPill.textContent = `${t('Trần ≤', 'Cap ≤')} $${hardBudget}/${t('tháng', 'mo')}`;
+        renderSlaStrip(lastPreview);
+        renderPreflightStrip();
         worldBest.textContent = `${t('Kỷ lục:', 'Best:')} ${starGlyphs(problem.bestStars || 0)}`;
-        autoLayoutBtn.textContent = t('Sắp xếp tự động', 'Auto layout');
-        resetStarterBtn.textContent = t('Khôi phục mẫu đầu', 'Reset starter');
-        jsonToggleBtn.textContent = t('Xem Topology JSON', 'View Topology JSON');
+        inlineTrafficLabel.textContent = 'Traffic';
+        inlineBudgetLabel.textContent = 'Cost';
+        inlineHud.setAttribute('aria-label', t('Lưu lượng và ngân sách', 'Traffic and budget'));
+        selectToolBtn.textContent = t('↖ Chọn', '↖ Select');
+        wireToolBtn.textContent = t('⟿ Nối dây', '⟿ Wire');
+        toolGroup.setAttribute('aria-label', t('Công cụ vẽ sơ đồ', 'Canvas tool'));
+        wireKindSelect.setAttribute('aria-label', t('Loại đường dây', 'Wire type'));
+        populateWireKindOptions();
+        undoBtn.title = t('Hoàn tác (Ctrl+Z)', 'Undo (Ctrl+Z)');
+        undoBtn.setAttribute('aria-label', t('Hoàn tác (Ctrl+Z)', 'Undo (Ctrl+Z)'));
+        redoBtn.title = t('Làm lại (Ctrl+Y)', 'Redo (Ctrl+Y)');
+        redoBtn.setAttribute('aria-label', t('Làm lại (Ctrl+Y)', 'Redo (Ctrl+Y)'));
+        autoLayoutBtn.textContent = isGameLayout ? t('Sắp xếp', 'Layout') : t('Sắp xếp tự động', 'Auto layout');
+        autoLayoutBtn.setAttribute('aria-label', t('Sắp xếp tự động', 'Auto layout'));
+        resetStarterBtn.textContent = isGameLayout ? t('Mẫu đầu', 'Reset') : t('Khôi phục mẫu đầu', 'Reset starter');
+        resetStarterBtn.setAttribute('aria-label', t('Khôi phục mẫu đầu', 'Reset starter'));
+        jsonToggleBtn.textContent = isGameLayout ? 'JSON' : t('Xem Topology JSON', 'View Topology JSON');
+        jsonToggleBtn.setAttribute('aria-label', t('Xem Topology JSON', 'View Topology JSON'));
+        guideBtn.setAttribute('aria-label', t('Hướng dẫn & phím tắt', 'Guide & shortcuts'));
+        guideBtn.title = t('Hướng dẫn nhanh & phím tắt', 'Quick guide & shortcuts');
+        if (guideOpen) renderGuidePopover();
         jsonToggleBtn.title = t('Mở khung JSON để chỉnh topology bằng bàn phím', 'Open the JSON editor to edit the topology by keyboard');
         jsonEditor.setAttribute('aria-label', t('Topology JSON', 'Topology JSON'));
         jsonApplyBtn.textContent = t('Áp dụng JSON', 'Apply JSON');
@@ -682,9 +1403,10 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
         const active = document.activeElement;
         const activeComp =
             active && paletteSection.contains(active) ? active.getAttribute('data-component') : null;
-        const nextPalette = createSysDesignPalette({ t, allowedSet, addNode });
+        const nextPalette = createSysDesignPalette({ t, allowedSet, addNode, gameLayout: isGameLayout });
         paletteSection.replaceWith(nextPalette);
         paletteSection = nextPalette;
+        if (isGameLayout) void worldHeader;
         if (activeComp) {
             const match = Array.from(nextPalette.querySelectorAll('[data-component]')).find(
                 (btn) => btn.getAttribute('data-component') === activeComp && !btn.disabled,
@@ -694,6 +1416,7 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
 
         refreshCanvasLabels();
         updateBudget(lastPreview?.monthlyCostUsd);
+        renderWaveStrip();
         renderRagPanel();
         renderCanvas();
         renderInspector();
@@ -706,6 +1429,11 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
         setPreview: (preview, verdict) => {
             lastPreview = preview;
             activeVerdict = verdict;
+            renderSlaStrip(preview);
+            if (!preview) canvasView.setActiveTick(null);
+        },
+        onTickChange: (tick, meta) => {
+            canvasView.setActiveTick(tick, meta);
         },
         refresh: () => {
             renderCanvas();
@@ -713,9 +1441,7 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
         },
         updateBudget,
         selectNode: (nodeId) => {
-            selectedNodeId = nodeId;
-            renderCanvas();
-            renderInspector();
+            canvasView.focusNode(nodeId);
         },
         sla: {
             maxP95Ms: sla.maxP95Ms,
@@ -758,6 +1484,7 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
             }
             lastPreview = null;
             activeVerdict = null;
+            canvasView.setActiveTick(null);
             if (jsonOpen) jsonEditor.value = stringifyJson(topology, 2);
             renderAll();
         },
@@ -766,9 +1493,10 @@ export function createSysDesignWorkbench({ problem, getLocale, onChange, onRun, 
             renderCanvas();
         },
         refresh,
-        renderSimulationResult: (container, record) => results.renderSimulationResult(container, record),
+        renderSimulationResult: (container, record, options) => results.renderSimulationResult(container, record, options),
         dispose() {
             disposed = true;
+            clearTimeout(feedbackTimer);
             canvasView.dispose();
             results.dispose();
         },
