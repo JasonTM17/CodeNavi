@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "evidenceClass": "pure-stdlib-ledger-plus-real-http-judge-run-submit-with-ai-disabled",
+  "summary": {
+    "evidenceScope": "pure-stdlib-ledger-plus-real-http-judge-run-submit-with-ai-disabled",
+    "pythonStdlibUnittestSuites": {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "testsRun": 37
+    },
+    "capsPerUserDayTurn": {
+      "dailyBudgetExhaustedCode": "DAILY_BUDGET_EXHAUSTED",
+      "duplicateExecuteDidNotCallProviderAgain": true,
+      "nextDayBudgetAllowed": true,
+      "otherUserBudgetIndependent": true,
+      "perTurnAtCapAllowed": true,
+      "perTurnOverCapCode": "TURN_LIMIT_EXCEEDED",
+      "perTurnOverCapHoldZero": true,
+      "providerCallsForUnknownRequestStayedOne": true,
+      "reconcileByRequestIdState": "settled",
+      "reconcileReplayIdempotent": true,
+      "reserveBeforeProviderVerified": true,
+      "unknownStateDuringPollsAllUnknown": true,
+      "userDailyRateLimitCode": "RATE_LIMITED",
+      "userRateLimitRetryAfterPositive": true
+    },
+    "telemetry": {
+      "completionTokensTotal": 120,
+      "customNamedStepModelGenerateP95Exact": 100,
+      "estimateFailureAutoStepKeysSorted": [
+        "estimate"
+      ],
+      "executeHappyPathAutoStepKeysSorted": [
+        "request_total"
+      ],
+      "executeSubStepsReserveProviderSettleAutoTimedOnHappyPath": false,
+      "nonEnumErrorKeysCount": 0,
+      "promptTokensTotal": 260,
+      "sanitizedErrorCodeCount": 3,
+      "secretOrRawErrorLeakCountInTelemetryJson": 0
+    },
+    "approvedCap": {
+      "approvedDailyCapUsd": 100,
+      "approvedDigestIsSha256Hex": true,
+      "concurrentDuplicateNonReplayGrants": 1,
+      "concurrentDuplicateReservedHoldUsd": 60,
+      "ownerSignOffLabel": "SIMULATED_APPROVAL_FOR_DRILL",
+      "realOwnerSignOff": false,
+      "rolloutDigestMatchesApprovedConfig": true,
+      "stressOccupiedNeverExceedsCap": true,
+      "stressPerUserMaxOccupiedUsd": 80,
+      "tamperedBudgetConfigurationDrift": true,
+      "tamperedBudgetGateEnabled": false,
+      "tamperedBudgetReason": "CONFIGURATION_DRIFT"
+    },
+    "aiDisabledRealJudgeFlow": {
+      "tutorOffGateChecksPassed": true,
+      "tutorProviderSpyCallsAcrossAllGates": 0,
+      "realHttpRunAdmissionStatus": 202,
+      "realHttpRunVerdict": "AC",
+      "realHttpRunStarsAbsent": true,
+      "realHttpSubmitAdmissionStatus": 202,
+      "realHttpSubmitVerdict": "AC",
+      "realHttpSubmitStars": 3,
+      "judgeExecutorUsed": "sysdesign_sim (real in-process System Design simulator)"
+    },
+    "boundaries": {
+      "realLlmCalled": false,
+      "llmEvidenceClass": "simulated-model",
+      "realOwnerApproval": "SIMULATED_APPROVAL_FOR_DRILL label (real ops owner sign-off PENDING_HUMAN)",
+      "dockerUsed": false,
+      "mongoExternalUsed": false,
+      "port8888Used": false
+    }
+  }
+}
