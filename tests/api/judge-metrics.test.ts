@@ -88,22 +88,23 @@ test('judge metrics emit every O2 signal with HELP, TYPE, and exact label pairs'
     assert.ok(afterInvalid.includes(`${JUDGE_METRIC.LEADERBOARD_UPDATE}_count 1`));
 });
 
-test('an unwired registry advertises no judge family, so empty is not mistaken for healthy', () => {
-    const unwired = new MetricsRegistry();
-    const idle = unwired.renderPrometheus();
+test('a family appears only once it can actually emit, so empty is not mistaken for healthy', () => {
+    const metrics = new MetricsRegistry();
+    const judge = makeJudge(metrics);
+    const before = metrics.renderPrometheus();
     for (const family of Object.values(JUDGE_METRIC)) {
-        assert.ok(!idle.includes(family), `${family} must not appear before a real emitter exists`);
+        assert.ok(!before.includes(family), `${family} must not appear before any emitter runs`);
     }
 
-    // Constructing JudgeMetrics is the definition point, so the wiring seam still declares them.
-    const wired = new MetricsRegistry();
-    makeJudge(wired);
-    const body = wired.renderPrometheus();
+    judge.observeLeaderboardUpdate(0.25);
+    const after = metrics.renderPrometheus();
+    assert.match(after, new RegExp(`# HELP ${JUDGE_METRIC.LEADERBOARD_UPDATE} `));
+    assert.ok(after.includes(`# TYPE ${JUDGE_METRIC.LEADERBOARD_UPDATE} histogram`));
+    assert.equal(seriesOf(after, `${JUDGE_METRIC.LEADERBOARD_UPDATE}_count`).length, 1, 'exactly one sample exists');
     for (const family of Object.values(JUDGE_METRIC)) {
-        assert.match(body, new RegExp(`# HELP ${family} `));
-        assert.match(body, new RegExp(`# TYPE ${family} (gauge|counter|histogram)`));
+        if (family === JUDGE_METRIC.LEADERBOARD_UPDATE) continue;
+        assert.ok(!after.includes(family), `${family} stays hidden until its own method runs`);
     }
-    assert.equal(seriesOf(body, JUDGE_METRIC.QUEUE_AGE).length, 0, 'declared without samples');
 });
 
 test('unknown mode/runtime/phase labels normalise to other and the series count stays bounded', () => {

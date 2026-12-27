@@ -61,32 +61,36 @@ export interface MetricsSink {
 }
 
 /**
- * Declares the judge signal families. Idempotent, so registry construction and a
- * helper instance may both call it without ordering constraints.
+ * Declares judge signal families. Idempotent, and callable for a single family
+ * so a family only appears in `/metrics` once something can actually emit it.
  */
-export function defineJudgeMetrics(sink: MetricsSink): void {
-    sink.defineGauge(
+const FAMILY_DEFINITIONS: Record<string, (sink: MetricsSink) => void> = Object.freeze({
+    [JUDGE_METRIC.QUEUE_AGE]: (sink) => sink.defineGauge(
         JUDGE_METRIC.QUEUE_AGE,
         'Seconds a judge task waited in the queue before a worker claimed it, grouped by mode and runtime.',
-    );
-    sink.defineHistogram(
+    ),
+    [JUDGE_METRIC.PHASE_DURATION]: (sink) => sink.defineHistogram(
         JUDGE_METRIC.PHASE_DURATION,
         'Judge phase duration in seconds grouped by mode, runtime, and phase.',
         PHASE_DURATION_BUCKETS,
-    );
-    sink.defineCounter(
+    ),
+    [JUDGE_METRIC.LEASE_LOST]: (sink) => sink.defineCounter(
         JUDGE_METRIC.LEASE_LOST,
         'Judge lease renewals that could not be confirmed, grouped by mode and runtime.',
-    );
-    sink.defineGauge(
+    ),
+    [JUDGE_METRIC.CLEANUP_UNCONFIRMED]: (sink) => sink.defineGauge(
         JUDGE_METRIC.CLEANUP_UNCONFIRMED,
         'Records whose sandbox cleanup is still unconfirmed, grouped by mode.',
-    );
-    sink.defineHistogram(
+    ),
+    [JUDGE_METRIC.LEADERBOARD_UPDATE]: (sink) => sink.defineHistogram(
         JUDGE_METRIC.LEADERBOARD_UPDATE,
-        'Leaderboard projection duration in seconds.',
+        'Leaderboard request duration in seconds, including its projection read.',
         LEADERBOARD_UPDATE_BUCKETS,
-    );
+    ),
+});
+
+export function defineJudgeMetrics(sink: MetricsSink, families: readonly string[] = Object.keys(FAMILY_DEFINITIONS)): void {
+    for (const family of families) FAMILY_DEFINITIONS[family]?.(sink);
 }
 
 /** Map an arbitrary caller value onto its allowlist or the bounded `other` label. */
@@ -111,7 +115,12 @@ export class JudgeMetrics {
     constructor(sink: MetricsSink, options: JudgeMetricsOptions = {}) {
         this.sink = sink;
         this.now = options.now ?? (() => Date.now());
-        defineJudgeMetrics(sink);
+        // Families are defined on first write, not at construction: until an emitter
+        // really runs, `/metrics` must not show an empty family that looks healthy.
+    }
+
+    private defineFamily(family: string): void {
+        FAMILY_DEFINITIONS[family]?.(this.sink);
     }
 
     /** Queue age is derived from the injected clock and the task's enqueue instant, never from wall time. */
@@ -120,6 +129,7 @@ export class JudgeMetrics {
         const reference = this.now();
         if (!Number.isFinite(reference)) return;
         const ageSeconds = Math.max(0, (reference - enqueuedAtMs) / 1000);
+        this.defineFamily(JUDGE_METRIC.QUEUE_AGE);
         this.sink.setGauge(JUDGE_METRIC.QUEUE_AGE, ageSeconds, {
             mode: sanitizeLabel(JUDGE_MODES, mode),
             runtime: sanitizeLabel(JUDGE_RUNTIMES, runtime),
@@ -128,6 +138,7 @@ export class JudgeMetrics {
 
     observePhaseDuration(mode: unknown, runtime: unknown, phase: unknown, seconds: unknown): void {
         if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds < 0) return;
+        this.defineFamily(JUDGE_METRIC.PHASE_DURATION);
         this.sink.observeHistogram(JUDGE_METRIC.PHASE_DURATION, seconds, {
             mode: sanitizeLabel(JUDGE_MODES, mode),
             runtime: sanitizeLabel(JUDGE_RUNTIMES, runtime),
@@ -137,6 +148,7 @@ export class JudgeMetrics {
 
     recordLeaseLost(mode: unknown, runtime: unknown, delta = 1): void {
         if (!Number.isFinite(delta) || delta <= 0) return;
+        this.defineFamily(JUDGE_METRIC.LEASE_LOST);
         this.sink.incCounter(
             JUDGE_METRIC.LEASE_LOST,
             {
@@ -149,11 +161,13 @@ export class JudgeMetrics {
 
     setCleanupUnconfirmed(mode: unknown, count: unknown): void {
         if (typeof count !== 'number' || !Number.isFinite(count) || count < 0) return;
+        this.defineFamily(JUDGE_METRIC.CLEANUP_UNCONFIRMED);
         this.sink.setGauge(JUDGE_METRIC.CLEANUP_UNCONFIRMED, count, { mode: sanitizeLabel(JUDGE_MODES, mode) });
     }
 
     observeLeaderboardUpdate(seconds: unknown): void {
         if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds < 0) return;
+        this.defineFamily(JUDGE_METRIC.LEADERBOARD_UPDATE);
         this.sink.observeHistogram(JUDGE_METRIC.LEADERBOARD_UPDATE, seconds);
     }
 }

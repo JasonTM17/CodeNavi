@@ -18,6 +18,7 @@ import {
     normalizeRouteTemplate,
     sanitizeMetricCode,
 } from './platform/observability/index.ts';
+import { JudgeMetrics } from './platform/observability/judge-metrics.ts';
 import { MongoSlidingRateLimiter, RATE_LIMIT_COLLECTION, SlidingRateLimiter } from './platform/http/rate-limit.ts';
 import { API_BASE_PATH, createApiRouter } from './transport/api-context.ts';
 import {
@@ -112,6 +113,9 @@ export function createApp(options: AppOptions = {}) {
     const startedAtMs = Date.now();
     const logger = options.logger || createNoopLogger();
     const metrics = options.metrics || new MetricsRegistry(startedAtMs);
+    // One real O2 emitter: leaderboard reads are timed at the HTTP edge. Families
+    // appear in /metrics only after this sink actually records a sample.
+    const judgeMetrics = new JudgeMetrics(metrics);
     const metricsToken = options.metricsToken ?? (process.env.CODENAVI_METRICS_TOKEN || undefined);
     const shutdownTimeoutMs = Math.max(1000, Math.min(60000, options.shutdownTimeoutMs ?? 10000));
     let draining = false;
@@ -278,7 +282,19 @@ export function createApp(options: AppOptions = {}) {
         systemController,
         handleApiRequest: async (req, res, url, requestId) => {
             const { session, baseHeaders } = await resolveSession(req);
-            await handleApi(req, res, url, session, baseHeaders, { requestId });
+            const leaderboardRead = req.method === 'GET'
+                && (url.pathname === `${API_BASE_PATH}/leaderboard`
+                    || url.pathname === `${API_BASE_PATH}/leaderboard/practice`);
+            if (!leaderboardRead) {
+                await handleApi(req, res, url, session, baseHeaders, { requestId });
+                return;
+            }
+            const startedNs = process.hrtime.bigint();
+            try {
+                await handleApi(req, res, url, session, baseHeaders, { requestId });
+            } finally {
+                judgeMetrics.observeLeaderboardUpdate(Number(process.hrtime.bigint() - startedNs) / 1e9);
+            }
         },
         staticController,
     });
