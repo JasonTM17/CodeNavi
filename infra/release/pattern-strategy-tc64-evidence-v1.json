@@ -1,0 +1,2104 @@
+{
+  "envRestoredAfterAudit": true,
+  "item1": {
+    "realReferenceJsObjectIdentityAndMethodSource": {
+      "cartIdentityUnchanged": true,
+      "checkoutTotalMethodSource": "checkoutTotal(unitCents, qty) { return this._strategy.calculate(unitCents, qty); }",
+      "concernsSeparationVerified": "Cart instance identity, prototype và mã nguồn checkoutTotal giữ nguyên xuyên suốt các lần setStrategy; chỉ tham chiếu policy bên trong thay đổi.",
+      "methodSourceByteIdentical": true,
+      "methodSourceSha256After": "29d8949df1d757bee47d55ce2cfc4525b3249feb8093ab057740f3a182c91cf6",
+      "methodSourceSha256Before": "29d8949df1d757bee47d55ce2cfc4525b3249feb8093ab057740f3a182c91cf6",
+      "observed": {
+        "bulk10": 850,
+        "bulk10Again": 850,
+        "bulk11": 935,
+        "bulk9": 900,
+        "regular10AfterSwap": 1000,
+        "vip10": 800
+      },
+      "quantityCodeComparison": {
+        "hashAfter": "95023914",
+        "hashAlgorithm": "fnv1a-32",
+        "hashBefore": "95023914",
+        "lengthAfter": 82,
+        "lengthBefore": 82,
+        "stringByteForByteEqual": true,
+        "unchanged": true
+      }
+    },
+    "teachingFlowModel": {
+      "cartIdentityPreservedAcrossAllSwaps": true,
+      "concerns": {
+        "callSite": {
+          "responsibilityVi": "Điểm tiêm chính sách (setStrategy) và điểm gọi ủy quyền duy nhất (calculate) tới hợp đồng PricingStrategy.",
+          "role": "PolicyInjectionAndDelegation",
+          "symbols": [
+            "CartPricer.constructor(strategy)",
+            "CartPricer.setStrategy(strategy)",
+            "checkoutTotal -> strategy.calculate(unitCents, qty)"
+          ]
+        },
+        "cartObject": {
+          "responsibilityVi": "Giữ trạng thái giỏ và thứ tự gọi tính tổng; không chứa công thức giảm giá hay rẽ nhánh theo tier.",
+          "role": "CartContext",
+          "stableAcrossSwaps": true,
+          "symbol": "CartPricer"
+        },
+        "interchangeablePolicies": {
+          "contract": "PricingStrategy.calculate(unitCents, qty) -> integer cents",
+          "items": [
+            {
+              "className": "RegularPricing",
+              "policyId": "regular",
+              "ruleVi": "Giá thường: unitCents * qty, không giảm."
+            },
+            {
+              "className": "BulkDiscountPricing",
+              "policyId": "bulk",
+              "ruleVi": "Giảm 15% khi qty >= 10, ngược lại giá thường."
+            },
+            {
+              "className": "VipTierPricing",
+              "policyId": "vip",
+              "ruleVi": "Giảm 20% (hệ số 80/100) cho mọi số lượng."
+            }
+          ],
+          "responsibilityVi": "Mỗi chính sách đóng gói một công thức giá độc lập và thay thế lẫn nhau qua cùng hợp đồng.",
+          "role": "ConcreteStrategies"
+        }
+      },
+      "finalPatternName": "Strategy",
+      "negativeControls": {
+        "completeSwapWithoutAnySwapBlocked": true,
+        "revealAfterCartSetupOnlyBlocked": true,
+        "revealBeforeCartSetupBlocked": true,
+        "revealBeforeSwapStepCompletionBlocked": true
+      },
+      "patternNameHiddenUntilSwapStepCompleted": true,
+      "sequence": [
+        {
+          "action": "initial",
+          "activePolicyId": "regular",
+          "cartId": "cart-shared-1",
+          "code": "SESSION_CREATED",
+          "currentStep": "cart-setup",
+          "ok": true,
+          "patternNameVisible": false
+        },
+        {
+          "action": "attempt-reveal-before-cart-setup",
+          "activePolicyId": "regular",
+          "cartId": "cart-shared-1",
+          "code": "PATTERN_NAME_BLOCKED_BEFORE_POLICY_SWAP",
+          "currentStep": "cart-setup",
+          "ok": false,
+          "patternNameVisible": false
+        },
+        {
+          "action": "complete-cart-setup",
+          "activePolicyId": "regular",
+          "cartId": "cart-shared-1",
+          "code": "CART_SETUP_COMPLETED",
+          "currentStep": "policy-swap-on-same-cart",
+          "ok": true,
+          "patternNameVisible": false
+        },
+        {
+          "action": "attempt-reveal-after-cart-setup-only",
+          "activePolicyId": "regular",
+          "cartId": "cart-shared-1",
+          "code": "PATTERN_NAME_BLOCKED_BEFORE_POLICY_SWAP",
+          "currentStep": "policy-swap-on-same-cart",
+          "ok": false,
+          "patternNameVisible": false
+        },
+        {
+          "action": "swap-to-bulk",
+          "activePolicyId": "bulk",
+          "cartId": "cart-shared-1",
+          "code": "POLICY_SWAPPED_ON_SAME_CART",
+          "currentStep": "policy-swap-on-same-cart",
+          "ok": true,
+          "patternNameVisible": false
+        },
+        {
+          "action": "swap-to-vip-on-same-cart",
+          "activePolicyId": "vip",
+          "cartId": "cart-shared-1",
+          "code": "POLICY_SWAPPED_ON_SAME_CART",
+          "currentStep": "policy-swap-on-same-cart",
+          "ok": true,
+          "patternNameVisible": false
+        },
+        {
+          "action": "attempt-reveal-before-completing-swap-step",
+          "activePolicyId": "vip",
+          "cartId": "cart-shared-1",
+          "code": "PATTERN_NAME_BLOCKED_BEFORE_POLICY_SWAP",
+          "currentStep": "policy-swap-on-same-cart",
+          "ok": false,
+          "patternNameVisible": false
+        },
+        {
+          "action": "complete-policy-swap-step",
+          "activePolicyId": "vip",
+          "cartId": "cart-shared-1",
+          "code": "POLICY_SWAP_STEP_COMPLETED",
+          "currentStep": "pattern-naming",
+          "ok": true,
+          "patternNameVisible": false
+        },
+        {
+          "action": "reveal-pattern-name-after-swap-completed",
+          "activePolicyId": "vip",
+          "cartId": "cart-shared-1",
+          "code": "PATTERN_NAME_REVEALED",
+          "currentStep": "pattern-naming",
+          "ok": true,
+          "patternNameVisible": true
+        }
+      ],
+      "steps": [
+        "cart-setup",
+        "policy-swap-on-same-cart",
+        "pattern-naming"
+      ],
+      "swapCountRecorded": 2
+    }
+  },
+  "item2": {
+    "answerToWhatMustChangeVi": "Trả lời \"điều gì phải sửa khi thêm chính sách mới\": (1) Với Strategy đúng, chỉ thêm MỘT lớp concrete mới (ví dụ WeekendPricing) cài đặt PricingStrategy.calculate và chọn/tiêm instance đó ở điểm gọi (constructor hoặc setStrategy); CartPricer có cartLinesAdded=0, cartLinesRemoved=0 và cartSourceSha256 giống hệt trước/sau trên 4/4 runtime, bài chạy submit AC kể cả probe chính sách mới. (2) Với monolithic if/else, buộc sửa trực tiếp thân hàm checkoutTotal của lớp giỏ (thêm nhánh tier mới) — CartPricer bị động chạm và bị chấm cấu trúc loại. (3) Chỉ đổi hằng số (85 -> 100) KHÔNG phải thêm chính sách mới mà là sửa tham số của chính sách cũ: đủ khi yêu cầu nghiệp vụ là đổi mức giảm của chính sách hiện hữu, thất bại khi yêu cầu là thêm một chính sách thay thế mới hoặc khi hằng số đã được dữ liệu kiểm thử ghim (mutant 85 -> 100 bị bắt WA FUNCTIONAL_PARITY_FAILED 4/4).",
+    "constantOnlyChangeComparison": {
+      "changeDescription": "Đổi duy nhất hằng số hệ số giảm trong BulkDiscountPricing từ 85 sang 100 (chỉ sửa 1 nhánh giảm giá, không thêm chính sách mới và không sửa CartPricer).",
+      "runs": [
+        {
+          "bulkSourceSha256Changed": true,
+          "cartSourceSha256Unchanged": true,
+          "extensionPointsVerifiedPresent": false,
+          "failedStructuralRuleIds": [],
+          "hasPhaseCInPreview": true,
+          "passed": 5,
+          "phases": {
+            "phaseA": {
+              "passed": false,
+              "passedCount": 3,
+              "reasonCode": "FUNCTIONAL_PARITY_FAILED",
+              "totalCount": 4
+            },
+            "phaseB": {
+              "passed": false,
+              "passedCount": 0,
+              "reasonCode": "SKIPPED_PHASE_A_FAILED",
+              "totalCount": 2
+            },
+            "phaseC": {
+              "passed": false,
+              "passedCount": 0,
+              "reasonCode": "SKIPPED_PHASE_A_FAILED",
+              "totalCount": 2
+            }
+          },
+          "purpose": "submit",
+          "reasonCode": "FUNCTIONAL_PARITY_FAILED",
+          "runtimeId": "cpp",
+          "structuralChecksPassed": 5,
+          "structuralChecksTotal": 5,
+          "total": 8,
+          "verdict": "WA"
+        },
+        {
+          "bulkSourceSha256Changed": true,
+          "cartSourceSha256Unchanged": true,
+          "extensionPointsVerifiedPresent": false,
+          "failedStructuralRuleIds": [],
+          "hasPhaseCInPreview": true,
+          "passed": 5,
+          "phases": {
+            "phaseA": {
+              "passed": false,
+              "passedCount": 3,
+              "reasonCode": "FUNCTIONAL_PARITY_FAILED",
+              "totalCount": 4
+            },
+            "phaseB": {
+              "passed": false,
+              "passedCount": 0,
+              "reasonCode": "SKIPPED_PHASE_A_FAILED",
+              "totalCount": 2
+            },
+            "phaseC": {
+              "passed": false,
+              "passedCount": 0,
+              "reasonCode": "SKIPPED_PHASE_A_FAILED",
+              "totalCount": 2
+            }
+          },
+          "purpose": "submit",
+          "reasonCode": "FUNCTIONAL_PARITY_FAILED",
+          "runtimeId": "python",
+          "structuralChecksPassed": 5,
+          "structuralChecksTotal": 5,
+          "total": 8,
+          "verdict": "WA"
+        },
+        {
+          "bulkSourceSha256Changed": true,
+          "cartSourceSha256Unchanged": true,
+          "extensionPointsVerifiedPresent": false,
+          "failedStructuralRuleIds": [],
+          "hasPhaseCInPreview": true,
+          "passed": 5,
+          "phases": {
+            "phaseA": {
+              "passed": false,
+              "passedCount": 3,
+              "reasonCode": "FUNCTIONAL_PARITY_FAILED",
+              "totalCount": 4
+            },
+            "phaseB": {
+              "passed": false,
+              "passedCount": 0,
+              "reasonCode": "SKIPPED_PHASE_A_FAILED",
+              "totalCount": 2
+            },
+            "phaseC": {
+              "passed": false,
+              "passedCount": 0,
+              "reasonCode": "SKIPPED_PHASE_A_FAILED",
+              "totalCount": 2
+            }
+          },
+          "purpose": "submit",
+          "reasonCode": "FUNCTIONAL_PARITY_FAILED",
+          "runtimeId": "java",
+          "structuralChecksPassed": 5,
+          "structuralChecksTotal": 5,
+          "total": 8,
+          "verdict": "WA"
+        },
+        {
+          "bulkSourceSha256Changed": true,
+          "cartSourceSha256Unchanged": true,
+          "extensionPointsVerifiedPresent": false,
+          "failedStructuralRuleIds": [],
+          "hasPhaseCInPreview": true,
+          "passed": 5,
+          "phases": {
+            "phaseA": {
+              "passed": false,
+              "passedCount": 3,
+              "reasonCode": "FUNCTIONAL_PARITY_FAILED",
+              "totalCount": 4
+            },
+            "phaseB": {
+              "passed": false,
+              "passedCount": 0,
+              "reasonCode": "SKIPPED_PHASE_A_FAILED",
+              "totalCount": 2
+            },
+            "phaseC": {
+              "passed": false,
+              "passedCount": 0,
+              "reasonCode": "SKIPPED_PHASE_A_FAILED",
+              "totalCount": 2
+            }
+          },
+          "purpose": "submit",
+          "reasonCode": "FUNCTIONAL_PARITY_FAILED",
+          "runtimeId": "javascript",
+          "structuralChecksPassed": 5,
+          "structuralChecksTotal": 5,
+          "total": 8,
+          "verdict": "WA"
+        }
+      ],
+      "shortCircuitObserved": true,
+      "whyConstantChangeIsNotNewPolicyVi": "Đổi 85 -> 100 chỉ thay giá trị toán tử bên trong một nhánh công thức đã tồn tại; hợp đồng tập hợp các chính sách thay thế lẫn nhau không đổi, số lớp concrete strategy không tăng và cấu trúc quyết định của giỏ không được tách ra. Vì Phase A của manifest kiểm (100, 10) -> 850, mutant này thất bại Phase A (FUNCTIONAL_PARITY_FAILED) và harness Phase 67 rút gọn (short-circuit) bỏ qua thân Phase B/C với SKIPPED_PHASE_A_FAILED trên cả 4 runtime."
+    },
+    "monolithicBranchExtensionComparison": {
+      "changeDescription": "Nối thêm nhánh else if/elif tier == \"weekend\" vào starter monolithic CartPricer.checkoutTotal(tier, unitCents, qty).",
+      "executorRuns": [
+        {
+          "extensionPointsVerifiedPresent": false,
+          "failedStructuralRuleIds": [
+            "declare-strategy-types",
+            "no-tier-switch",
+            "pricer-delegates-to-strategy"
+          ],
+          "hasPhaseCInPreview": true,
+          "passed": 2,
+          "phases": {
+            "phaseA": {
+              "passed": false,
+              "passedCount": 0,
+              "reasonCode": "SKIPPED_STRUCTURAL_FAIL",
+              "totalCount": 4
+            },
+            "phaseB": {
+              "passed": false,
+              "passedCount": 0,
+              "reasonCode": "SKIPPED_STRUCTURAL_FAIL",
+              "totalCount": 2
+            },
+            "phaseC": {
+              "passed": false,
+              "passedCount": 0,
+              "reasonCode": "SKIPPED_STRUCTURAL_FAIL",
+              "totalCount": 2
+            }
+          },
+          "purpose": "submit",
+          "reasonCode": "MISSING_REQUIRED_DECLARATION",
+          "runtimeId": "cpp",
+          "structuralChecksPassed": 2,
+          "structuralChecksTotal": 5,
+          "total": 8,
+          "verdict": "WA"
+        },
+        {
+          "extensionPointsVerifiedPresent": false,
+          "failedStructuralRuleIds": [
+            "declare-strategy-types",
+            "no-tier-switch",
+            "pricer-delegates-to-strategy"
+          ],
+          "hasPhaseCInPreview": true,
+          "passed": 2,
+          "phases": {
+            "phaseA": {
+              "passed": false,
+              "passedCount": 0,
+              "reasonCode": "SKIPPED_STRUCTURAL_FAIL",
+              "totalCount": 4
+            },
+            "phaseB": {
+              "passed": false,
+              "passedCount": 0,
+              "reasonCode": "SKIPPED_STRUCTURAL_FAIL",
+              "totalCount": 2
+            },
+            "phaseC": {
+              "passed": false,
+              "passedCount": 0,
+              "reasonCode": "SKIPPED_STRUCTURAL_FAIL",
+              "totalCount": 2
+            }
+          },
+          "purpose": "submit",
+          "reasonCode": "MISSING_REQUIRED_DECLARATION",
+          "runtimeId": "python",
+          "structuralChecksPassed": 2,
+          "structuralChecksTotal": 5,
+          "total": 8,
+          "verdict": "WA"
+        },
+        {
+          "extensionPointsVerifiedPresent": false,
+          "failedStructuralRuleIds": [
+            "declare-strategy-types",
+            "no-tier-switch",
+            "pricer-delegates-to-strategy"
+          ],
+          "hasPhaseCInPreview": true,
+          "passed": 2,
+          "phases": {
+            "phaseA": {
+              "passed": false,
+              "passedCount": 0,
+              "reasonCode": "SKIPPED_STRUCTURAL_FAIL",
+              "totalCount": 4
+            },
+            "phaseB": {
+              "passed": false,
+              "passedCount": 0,
+              "reasonCode": "SKIPPED_STRUCTURAL_FAIL",
+              "totalCount": 2
+            },
+            "phaseC": {
+              "passed": false,
+              "passedCount": 0,
+              "reasonCode": "SKIPPED_STRUCTURAL_FAIL",
+              "totalCount": 2
+            }
+          },
+          "purpose": "submit",
+          "reasonCode": "MISSING_REQUIRED_DECLARATION",
+          "runtimeId": "java",
+          "structuralChecksPassed": 2,
+          "structuralChecksTotal": 5,
+          "total": 8,
+          "verdict": "WA"
+        },
+        {
+          "extensionPointsVerifiedPresent": false,
+          "failedStructuralRuleIds": [
+            "declare-strategy-types",
+            "no-tier-switch",
+            "pricer-delegates-to-strategy"
+          ],
+          "hasPhaseCInPreview": true,
+          "passed": 2,
+          "phases": {
+            "phaseA": {
+              "passed": false,
+              "passedCount": 0,
+              "reasonCode": "SKIPPED_STRUCTURAL_FAIL",
+              "totalCount": 4
+            },
+            "phaseB": {
+              "passed": false,
+              "passedCount": 0,
+              "reasonCode": "SKIPPED_STRUCTURAL_FAIL",
+              "totalCount": 2
+            },
+            "phaseC": {
+              "passed": false,
+              "passedCount": 0,
+              "reasonCode": "SKIPPED_STRUCTURAL_FAIL",
+              "totalCount": 2
+            }
+          },
+          "purpose": "submit",
+          "reasonCode": "MISSING_REQUIRED_DECLARATION",
+          "runtimeId": "javascript",
+          "structuralChecksPassed": 2,
+          "structuralChecksTotal": 5,
+          "total": 8,
+          "verdict": "WA"
+        }
+      ],
+      "noteVi": "Mở rộng chính sách mới bằng cách thêm nhánh if/else theo chuỗi tier làm CartPricer phải bị sửa mỗi lần thêm quy tắc (vi phạm Open-Closed) và bị structuralRules no-tier-switch / require_declarations / require_delegation chặn trước biên dịch trên 4/4 runtime với SKIPPED_STRUCTURAL_FAIL.",
+      "structuralByRuntime": {
+        "cpp": {
+          "branchExtended": {
+            "failedRuleIds": [
+              "declare-strategy-types",
+              "no-tier-switch",
+              "pricer-delegates-to-strategy"
+            ],
+            "passed": false,
+            "reasonCode": "MISSING_REQUIRED_DECLARATION"
+          },
+          "starter": {
+            "failedRuleIds": [
+              "declare-strategy-types",
+              "no-tier-switch",
+              "pricer-delegates-to-strategy"
+            ],
+            "passed": false,
+            "reasonCode": "MISSING_REQUIRED_DECLARATION"
+          }
+        },
+        "java": {
+          "branchExtended": {
+            "failedRuleIds": [
+              "declare-strategy-types",
+              "no-tier-switch",
+              "pricer-delegates-to-strategy"
+            ],
+            "passed": false,
+            "reasonCode": "MISSING_REQUIRED_DECLARATION"
+          },
+          "starter": {
+            "failedRuleIds": [
+              "declare-strategy-types",
+              "no-tier-switch",
+              "pricer-delegates-to-strategy"
+            ],
+            "passed": false,
+            "reasonCode": "MISSING_REQUIRED_DECLARATION"
+          }
+        },
+        "javascript": {
+          "branchExtended": {
+            "failedRuleIds": [
+              "declare-strategy-types",
+              "no-tier-switch",
+              "pricer-delegates-to-strategy"
+            ],
+            "passed": false,
+            "reasonCode": "MISSING_REQUIRED_DECLARATION"
+          },
+          "starter": {
+            "failedRuleIds": [
+              "declare-strategy-types",
+              "no-tier-switch",
+              "pricer-delegates-to-strategy"
+            ],
+            "passed": false,
+            "reasonCode": "MISSING_REQUIRED_DECLARATION"
+          }
+        },
+        "python": {
+          "branchExtended": {
+            "failedRuleIds": [
+              "declare-strategy-types",
+              "no-tier-switch",
+              "pricer-delegates-to-strategy"
+            ],
+            "passed": false,
+            "reasonCode": "MISSING_REQUIRED_DECLARATION"
+          },
+          "starter": {
+            "failedRuleIds": [
+              "declare-strategy-types",
+              "no-tier-switch",
+              "pricer-delegates-to-strategy"
+            ],
+            "passed": false,
+            "reasonCode": "MISSING_REQUIRED_DECLARATION"
+          }
+        }
+      }
+    },
+    "newPolicyStrategyExtension": {
+      "addedVia": "Append concrete class implementing PricingStrategy to reference source; CartPricer and BulkDiscountPricing class blocks byte-identical.",
+      "newPolicyName": "WeekendPricing",
+      "runs": [
+        {
+          "bulkLinesAdded": 0,
+          "bulkLinesRemoved": 0,
+          "cartLinesAdded": 0,
+          "cartLinesRemoved": 0,
+          "cartSourceSha256After": "a90687df37f976e5a29f051429571842cfa6919d1caeef18d68aec0a62dad601",
+          "cartSourceSha256Before": "a90687df37f976e5a29f051429571842cfa6919d1caeef18d68aec0a62dad601",
+          "cartSourceUnchanged": true,
+          "extensionPointsVerifiedPresent": true,
+          "failedStructuralRuleIds": [],
+          "hasPhaseCInPreview": true,
+          "passed": 8,
+          "phaseCWeekendProbeVerified": true,
+          "phases": {
+            "phaseA": {
+              "passed": true,
+              "passedCount": 4,
+              "totalCount": 4
+            },
+            "phaseB": {
+              "passed": true,
+              "passedCount": 2,
+              "totalCount": 2
+            },
+            "phaseC": {
+              "passed": true,
+              "passedCount": 2,
+              "totalCount": 2
+            }
+          },
+          "policyAdded": "WeekendPricing",
+          "purpose": "submit",
+          "reasonCode": "ALL_PATTERN_CHECKS_PASSED",
+          "runtimeId": "cpp",
+          "structuralChecksPassed": 5,
+          "structuralChecksTotal": 5,
+          "total": 8,
+          "verdict": "AC"
+        },
+        {
+          "bulkLinesAdded": 0,
+          "bulkLinesRemoved": 0,
+          "cartLinesAdded": 0,
+          "cartLinesRemoved": 0,
+          "cartSourceSha256After": "da616762a6c232e5252c1c78b6fa0228501bc9e335adc3802f468db0db5183a1",
+          "cartSourceSha256Before": "da616762a6c232e5252c1c78b6fa0228501bc9e335adc3802f468db0db5183a1",
+          "cartSourceUnchanged": true,
+          "extensionPointsVerifiedPresent": true,
+          "failedStructuralRuleIds": [],
+          "hasPhaseCInPreview": true,
+          "passed": 8,
+          "phaseCWeekendProbeVerified": true,
+          "phases": {
+            "phaseA": {
+              "passed": true,
+              "passedCount": 4,
+              "totalCount": 4
+            },
+            "phaseB": {
+              "passed": true,
+              "passedCount": 2,
+              "totalCount": 2
+            },
+            "phaseC": {
+              "passed": true,
+              "passedCount": 2,
+              "totalCount": 2
+            }
+          },
+          "policyAdded": "WeekendPricing",
+          "purpose": "submit",
+          "reasonCode": "ALL_PATTERN_CHECKS_PASSED",
+          "runtimeId": "python",
+          "structuralChecksPassed": 5,
+          "structuralChecksTotal": 5,
+          "total": 8,
+          "verdict": "AC"
+        },
+        {
+          "bulkLinesAdded": 0,
+          "bulkLinesRemoved": 0,
+          "cartLinesAdded": 0,
+          "cartLinesRemoved": 0,
+          "cartSourceSha256After": "98209664de3bdd6e2b269e0148a811ad048e508d598d8fbc69a93f2d9770abdc",
+          "cartSourceSha256Before": "98209664de3bdd6e2b269e0148a811ad048e508d598d8fbc69a93f2d9770abdc",
+          "cartSourceUnchanged": true,
+          "extensionPointsVerifiedPresent": true,
+          "failedStructuralRuleIds": [],
+          "hasPhaseCInPreview": true,
+          "passed": 8,
+          "phaseCWeekendProbeVerified": true,
+          "phases": {
+            "phaseA": {
+              "passed": true,
+              "passedCount": 4,
+              "totalCount": 4
+            },
+            "phaseB": {
+              "passed": true,
+              "passedCount": 2,
+              "totalCount": 2
+            },
+            "phaseC": {
+              "passed": true,
+              "passedCount": 2,
+              "totalCount": 2
+            }
+          },
+          "policyAdded": "WeekendPricing",
+          "purpose": "submit",
+          "reasonCode": "ALL_PATTERN_CHECKS_PASSED",
+          "runtimeId": "java",
+          "structuralChecksPassed": 5,
+          "structuralChecksTotal": 5,
+          "total": 8,
+          "verdict": "AC"
+        },
+        {
+          "bulkLinesAdded": 0,
+          "bulkLinesRemoved": 0,
+          "cartLinesAdded": 0,
+          "cartLinesRemoved": 0,
+          "cartSourceSha256After": "1d3c572c172a50d91bbdbb9cda692d748dd6e3612c6ef630e97ef2953ea8210c",
+          "cartSourceSha256Before": "1d3c572c172a50d91bbdbb9cda692d748dd6e3612c6ef630e97ef2953ea8210c",
+          "cartSourceUnchanged": true,
+          "extensionPointsVerifiedPresent": true,
+          "failedStructuralRuleIds": [],
+          "hasPhaseCInPreview": true,
+          "passed": 8,
+          "phaseCWeekendProbeVerified": true,
+          "phases": {
+            "phaseA": {
+              "passed": true,
+              "passedCount": 4,
+              "totalCount": 4
+            },
+            "phaseB": {
+              "passed": true,
+              "passedCount": 2,
+              "totalCount": 2
+            },
+            "phaseC": {
+              "passed": true,
+              "passedCount": 2,
+              "totalCount": 2
+            }
+          },
+          "policyAdded": "WeekendPricing",
+          "purpose": "submit",
+          "reasonCode": "ALL_PATTERN_CHECKS_PASSED",
+          "runtimeId": "javascript",
+          "structuralChecksPassed": 5,
+          "structuralChecksTotal": 5,
+          "total": 8,
+          "verdict": "AC"
+        }
+      ],
+      "structuralByRuntime": {
+        "cpp": {
+          "bulkBlockChanged": false,
+          "cartBlockChanged": false,
+          "passed": true,
+          "reasonCode": null
+        },
+        "java": {
+          "bulkBlockChanged": false,
+          "cartBlockChanged": false,
+          "passed": true,
+          "reasonCode": null
+        },
+        "javascript": {
+          "bulkBlockChanged": false,
+          "cartBlockChanged": false,
+          "passed": true,
+          "reasonCode": null
+        },
+        "python": {
+          "bulkBlockChanged": false,
+          "cartBlockChanged": false,
+          "passed": true,
+          "reasonCode": null
+        }
+      }
+    },
+    "quantitiesAndPoliciesTested": {
+      "bulkExpected": [
+        900,
+        850,
+        935
+      ],
+      "bulkQuantities": [
+        9,
+        10,
+        11
+      ],
+      "realProbeValuesByRuntime": {
+        "cpp": {
+          "0": 900,
+          "1": 850,
+          "2": 935,
+          "regular10": 1000
+        },
+        "java": {
+          "0": 900,
+          "1": 850,
+          "2": 935,
+          "regular10": 1000
+        },
+        "javascript": {
+          "0": 900,
+          "1": 850,
+          "2": 935,
+          "regular10": 1000
+        },
+        "python": {
+          "0": 900,
+          "1": 850,
+          "2": 935,
+          "regular10": 1000
+        }
+      },
+      "regularQty10Expected": 1000,
+      "unitCents": 100
+    }
+  },
+  "item4": {
+    "pureFunctionJsExecution": {
+      "allMatchExpected": true,
+      "expected": {
+        "bulk10": 850,
+        "bulk11": 935,
+        "bulk9": 900,
+        "regular10": 1000
+      },
+      "inputs": {
+        "bulkQuantities": [
+          9,
+          10,
+          11
+        ],
+        "regularQty": 10,
+        "unitCents": 100
+      },
+      "observed": {
+        "bulk10": 850,
+        "bulk11": 935,
+        "bulk9": 900,
+        "regular10": 1000,
+        "viaCustomFunctionValue": 1000
+      },
+      "usesStrategyClasses": false
+    },
+    "quantityCodeUnchangedAcrossPolicySwap": {
+      "hashAfter": "95023914",
+      "hashAlgorithm": "fnv1a-32",
+      "hashBefore": "95023914",
+      "lengthAfter": 82,
+      "lengthBefore": 82,
+      "stringByteForByteEqual": true,
+      "unchanged": true
+    },
+    "rubricEvaluations": {
+      "fourStatefulPoliciesWithOcpExtensionNeed": {
+        "reasonsVi": [
+          "Số chính sách 4 vượt ngưỡng gọn (1–2 chính sách), dễ sinh chuỗi rẽ nhánh dài.",
+          "Chính sách có trạng thái/vòng đời riêng nên lớp Strategy bao bọc tốt hơn hàm lẻ.",
+          "Tráo lúc chạy kết hợp trạng thái/mở rộng nên ưu tiên Strategy object.",
+          "Yêu cầu thêm chính sách mà không sửa giỏ phù hợp hợp đồng Strategy rõ hơn."
+        ],
+        "recommendedForm": "strategy-pattern",
+        "sufficient": false
+      },
+      "twoPurePoliciesWithoutLifecycleState": {
+        "reasonsVi": [
+          "Số chính sách 2 nằm trong ngưỡng gọn (1–2 chính sách).",
+          "Các hàm tính giá thuần, không mang trạng thái hoặc vòng đời riêng."
+        ],
+        "recommendedForm": "plain-function-parameter",
+        "sufficient": true
+      }
+    },
+    "simpleFunctionRubric": {
+      "cartExampleVi": "Với chỉ Regular và Bulk đơn giản, checkoutWith(policies.bulk, 100, 10) trả 850 và đổi sang policies.regular trả 1000 mà không cần lớp trừu tượng PricingStrategy; khi cần nhiều chính sách có cấu hình riêng và tráo trực tiếp trên giỏ lúc chạy, Strategy giữ CartPricer sạch nhánh.",
+      "strategyJustifiedWhen": [
+        "Cần tráo đổi thuật toán lúc chạy trên cùng đối tượng ngữ cảnh (CartPricer.setStrategy) nhiều lần và nhiều nơi gọi dùng chung đối tượng đó.",
+        "Nhiều chính sách phát triển độc lập, có trạng thái/tham số cấu hình riêng hoặc vòng đời riêng, cần kiểm thử và mở rộng mà không sửa lớp giỏ.",
+        "Muốn ràng buộc hợp đồng tường minh qua interface/ABC và chấm cấu trúc composition thay vì chỉ chấm đầu ra."
+      ],
+      "sufficientWhen": [
+        "Số chính sách nhỏ (1–2 chính sách) và công thức thuần: chỉ phụ thuộc unitCents, qty, không giữ trạng thái nội bộ.",
+        "Chọn chính sách tại một điểm gọi đơn giản (truyền hàm tính giá hoặc tra bảng map tên -> hàm), không cần vòng đời đối tượng chính sách.",
+        "Không có bất biến cấu trúc bắt buộc kiểu Context tách biệt khỏi nhiều lớp chính sách có kiểm thử/vòng đời riêng."
+      ],
+      "summaryVi": "Một hàm tính tiền thuần hoặc tham số hàm (function value) đã đủ khi chỉ có vài công thức thuần, ít nhu cầu tráo đổi trạng thái vòng đời phức tạp và chưa cần hợp đồng đa hình độc lập."
+    },
+    "starterJsBranchTagCheck": {
+      "branchHeadersAreLines4And5InJsStarter": true,
+      "stableQuantityTotalLineIsLine6InJsStarter": true,
+      "taggedLineTextByteIdenticalToStarter": true,
+      "varyingPolicyLinesMatchIfAndElseIf": true
+    },
+    "staticCartSourceInvariantAcrossPolicyAndPolicyAddition": {
+      "cpp": {
+        "cartSourceSha256AfterNewPolicy": "a90687df37f976e5a29f051429571842cfa6919d1caeef18d68aec0a62dad601",
+        "cartSourceSha256Before": "a90687df37f976e5a29f051429571842cfa6919d1caeef18d68aec0a62dad601",
+        "identical": true
+      },
+      "java": {
+        "cartSourceSha256AfterNewPolicy": "98209664de3bdd6e2b269e0148a811ad048e508d598d8fbc69a93f2d9770abdc",
+        "cartSourceSha256Before": "98209664de3bdd6e2b269e0148a811ad048e508d598d8fbc69a93f2d9770abdc",
+        "identical": true
+      },
+      "javascript": {
+        "cartSourceSha256AfterNewPolicy": "1d3c572c172a50d91bbdbb9cda692d748dd6e3612c6ef630e97ef2953ea8210c",
+        "cartSourceSha256Before": "1d3c572c172a50d91bbdbb9cda692d748dd6e3612c6ef630e97ef2953ea8210c",
+        "identical": true
+      },
+      "python": {
+        "cartSourceSha256AfterNewPolicy": "da616762a6c232e5252c1c78b6fa0228501bc9e335adc3802f468db0db5183a1",
+        "cartSourceSha256Before": "da616762a6c232e5252c1c78b6fa0228501bc9e335adc3802f468db0db5183a1",
+        "identical": true
+      }
+    },
+    "taggingByRuntime": {
+      "cpp": {
+        "branchHeaderLineNumbers": [
+          5,
+          6
+        ],
+        "stableQuantityTotalLineNumbers": [
+          7
+        ],
+        "summary": {
+          "stableQuantityTotalLineCount": 1,
+          "varyingBranchCount": 2,
+          "varyingBranchLineCount": 2
+        },
+        "taggedLines": [
+          {
+            "lineNumber": 1,
+            "policy": null,
+            "tag": "stable-orchestration-shell",
+            "text": "#include <string>"
+          },
+          {
+            "lineNumber": 2,
+            "policy": null,
+            "tag": "stable-class-shell",
+            "text": "class CartPricer {"
+          },
+          {
+            "lineNumber": 3,
+            "policy": null,
+            "tag": "stable-orchestration-shell",
+            "text": "public:"
+          },
+          {
+            "lineNumber": 4,
+            "policy": null,
+            "tag": "stable-method-signature",
+            "text": "    int checkoutTotal(const std::string& tier, int unitCents, int qty) {"
+          },
+          {
+            "lineNumber": 5,
+            "policy": "vip",
+            "tag": "varying-policy-branch",
+            "text": "        if (tier == \"vip\") return (unitCents * qty * 80) / 100;"
+          },
+          {
+            "lineNumber": 6,
+            "policy": "bulk",
+            "tag": "varying-policy-branch",
+            "text": "        else if (tier == \"bulk\" && qty >= 10) return (unitCents * qty * 85) / 100;"
+          },
+          {
+            "lineNumber": 7,
+            "policy": null,
+            "tag": "stable-quantity-total",
+            "text": "        return unitCents * qty;"
+          },
+          {
+            "lineNumber": 8,
+            "policy": null,
+            "tag": "stable-orchestration-shell",
+            "text": "    }"
+          },
+          {
+            "lineNumber": 9,
+            "policy": null,
+            "tag": "stable-orchestration-shell",
+            "text": "};"
+          }
+        ],
+        "totalLines": 9,
+        "varyingPolicyLineNumbers": [
+          5,
+          6
+        ]
+      },
+      "java": {
+        "branchHeaderLineNumbers": [
+          3,
+          4
+        ],
+        "stableQuantityTotalLineNumbers": [
+          5
+        ],
+        "summary": {
+          "stableQuantityTotalLineCount": 1,
+          "varyingBranchCount": 2,
+          "varyingBranchLineCount": 2
+        },
+        "taggedLines": [
+          {
+            "lineNumber": 1,
+            "policy": null,
+            "tag": "stable-class-shell",
+            "text": "class CartPricer {"
+          },
+          {
+            "lineNumber": 2,
+            "policy": null,
+            "tag": "stable-method-signature",
+            "text": "    public int checkoutTotal(String tier, int unitCents, int qty) {"
+          },
+          {
+            "lineNumber": 3,
+            "policy": "vip",
+            "tag": "varying-policy-branch",
+            "text": "        if (\"vip\".equals(tier)) return (unitCents * qty * 80) / 100;"
+          },
+          {
+            "lineNumber": 4,
+            "policy": "bulk",
+            "tag": "varying-policy-branch",
+            "text": "        else if (\"bulk\".equals(tier) && qty >= 10) return (unitCents * qty * 85) / 100;"
+          },
+          {
+            "lineNumber": 5,
+            "policy": null,
+            "tag": "stable-quantity-total",
+            "text": "        return unitCents * qty;"
+          },
+          {
+            "lineNumber": 6,
+            "policy": null,
+            "tag": "stable-orchestration-shell",
+            "text": "    }"
+          },
+          {
+            "lineNumber": 7,
+            "policy": null,
+            "tag": "stable-orchestration-shell",
+            "text": "}"
+          }
+        ],
+        "totalLines": 7,
+        "varyingPolicyLineNumbers": [
+          3,
+          4
+        ]
+      },
+      "javascript": {
+        "branchHeaderLineNumbers": [
+          4,
+          5
+        ],
+        "stableQuantityTotalLineNumbers": [
+          6
+        ],
+        "summary": {
+          "stableQuantityTotalLineCount": 1,
+          "varyingBranchCount": 2,
+          "varyingBranchLineCount": 2
+        },
+        "taggedLines": [
+          {
+            "lineNumber": 1,
+            "policy": null,
+            "tag": "stable-orchestration-shell",
+            "text": "'use strict';"
+          },
+          {
+            "lineNumber": 2,
+            "policy": null,
+            "tag": "stable-class-shell",
+            "text": "class CartPricer {"
+          },
+          {
+            "lineNumber": 3,
+            "policy": null,
+            "tag": "stable-method-signature",
+            "text": "    checkoutTotal(tier, unitCents, qty) {"
+          },
+          {
+            "lineNumber": 4,
+            "policy": "vip",
+            "tag": "varying-policy-branch",
+            "text": "        if (tier === 'vip') return Math.floor((unitCents * qty * 80) / 100);"
+          },
+          {
+            "lineNumber": 5,
+            "policy": "bulk",
+            "tag": "varying-policy-branch",
+            "text": "        else if (tier === 'bulk' && qty >= 10) return Math.floor((unitCents * qty * 85) / 100);"
+          },
+          {
+            "lineNumber": 6,
+            "policy": null,
+            "tag": "stable-quantity-total",
+            "text": "        return unitCents * qty;"
+          },
+          {
+            "lineNumber": 7,
+            "policy": null,
+            "tag": "stable-orchestration-shell",
+            "text": "    }"
+          },
+          {
+            "lineNumber": 8,
+            "policy": null,
+            "tag": "stable-orchestration-shell",
+            "text": "}"
+          },
+          {
+            "lineNumber": 9,
+            "policy": null,
+            "tag": "stable-export-shell",
+            "text": "module.exports = { CartPricer };"
+          }
+        ],
+        "totalLines": 9,
+        "varyingPolicyLineNumbers": [
+          4,
+          5
+        ]
+      },
+      "python": {
+        "branchHeaderLineNumbers": [
+          3,
+          4
+        ],
+        "stableQuantityTotalLineNumbers": [
+          5
+        ],
+        "summary": {
+          "stableQuantityTotalLineCount": 1,
+          "varyingBranchCount": 2,
+          "varyingBranchLineCount": 2
+        },
+        "taggedLines": [
+          {
+            "lineNumber": 1,
+            "policy": null,
+            "tag": "stable-class-shell",
+            "text": "class CartPricer:"
+          },
+          {
+            "lineNumber": 2,
+            "policy": null,
+            "tag": "stable-method-signature",
+            "text": "    def checkoutTotal(self, tier, unitCents, qty):"
+          },
+          {
+            "lineNumber": 3,
+            "policy": "vip",
+            "tag": "varying-policy-branch",
+            "text": "        if tier == \"vip\": return (unitCents * qty * 80) // 100"
+          },
+          {
+            "lineNumber": 4,
+            "policy": "bulk",
+            "tag": "varying-policy-branch",
+            "text": "        elif tier == \"bulk\" and qty >= 10: return (unitCents * qty * 85) // 100"
+          },
+          {
+            "lineNumber": 5,
+            "policy": null,
+            "tag": "stable-quantity-total",
+            "text": "        return unitCents * qty"
+          }
+        ],
+        "totalLines": 5,
+        "varyingPolicyLineNumbers": [
+          3,
+          4
+        ]
+      }
+    }
+  },
+  "item6Handoff": {
+    "boundaryMatrix": [
+      {
+        "evidenceBasis": "supplemental sandbox-port + executor probe on 4/4 runtimes",
+        "expected": 900,
+        "observedByRuntime": {
+          "cpp": 900,
+          "java": 900,
+          "javascript": 900,
+          "python": 900
+        },
+        "policy": "BulkDiscountPricing",
+        "qty": 9,
+        "unitCents": 100
+      },
+      {
+        "evidenceBasis": "supplemental probe on 4/4 runtimes AND static manifest testcase case-02 (present)",
+        "expected": 850,
+        "observedByRuntime": {
+          "cpp": 850,
+          "java": 850,
+          "javascript": 850,
+          "python": 850
+        },
+        "policy": "BulkDiscountPricing",
+        "qty": 10,
+        "unitCents": 100
+      },
+      {
+        "evidenceBasis": "supplemental probe on 4/4 runtimes",
+        "expected": 935,
+        "observedByRuntime": {
+          "cpp": 935,
+          "java": 935,
+          "javascript": 935,
+          "python": 935
+        },
+        "policy": "BulkDiscountPricing",
+        "qty": 11,
+        "unitCents": 100
+      },
+      {
+        "evidenceBasis": "supplemental probe after setStrategy(RegularPricing) on the same cart on 4/4 runtimes",
+        "expected": 1000,
+        "observedByRuntime": {
+          "cpp": 1000,
+          "java": 1000,
+          "javascript": 1000,
+          "python": 1000
+        },
+        "policy": "RegularPricing",
+        "qty": 10,
+        "unitCents": 100
+      },
+      {
+        "allOfficialRunsPassedPhaseA": true,
+        "evidenceBasis": "official manifest phaseA driver assertEq passed on 4/4 official run+submit",
+        "expected": 500,
+        "policy": "BulkDiscountPricing",
+        "qty": 5,
+        "unitCents": 100
+      },
+      {
+        "allOfficialRunsPassed": true,
+        "evidenceBasis": "official manifest phaseA/B drivers + static testcase case-01 expected=1600 (passed on 4/4 runtimes)",
+        "expected": 1600,
+        "policy": "VipTierPricing",
+        "qty": 2,
+        "unitCents": 1000
+      },
+      {
+        "evidenceBasis": "real reference JavaScript VM cart execution in audit",
+        "expected": 800,
+        "observedInJsVm": 800,
+        "policy": "VipTierPricing",
+        "qty": 10,
+        "unitCents": 100
+      }
+    ],
+    "diagrams": {
+      "after": {
+        "couplingNoteVi": "Thêm WeekendPricing chỉ cần lớp mới implements PricingStrategy và client truyền vào CartPricer; mã nguồn CartPricer không đổi (sha256 giữ nguyên).",
+        "edges": [
+          {
+            "from": "Client",
+            "kind": "injects-and-swaps",
+            "label": "constructor(s) / setStrategy(s)",
+            "to": "CartPricer"
+          },
+          {
+            "from": "CartPricer",
+            "kind": "uses",
+            "label": "calculate(unitCents, qty)",
+            "to": "PricingStrategy"
+          },
+          {
+            "from": "RegularPricing",
+            "kind": "implements",
+            "to": "PricingStrategy"
+          },
+          {
+            "from": "BulkDiscountPricing",
+            "kind": "implements",
+            "to": "PricingStrategy"
+          },
+          {
+            "from": "VipTierPricing",
+            "kind": "implements",
+            "to": "PricingStrategy"
+          }
+        ],
+        "label": "Sau — Strategy composition (CartPricer + PricingStrategy)",
+        "nodes": [
+          {
+            "id": "Client",
+            "kind": "actor",
+            "responsibility": "Chọn/tạo policy phù hợp và tiêm vào CartPricer qua constructor hoặc setStrategy.",
+            "role": "Caller"
+          },
+          {
+            "id": "CartPricer",
+            "kind": "class",
+            "responsibility": "Giữ collaborator PricingStrategy, setStrategy đổi policy lúc chạy, checkoutTotal chỉ ủy quyền calculate.",
+            "role": "Context"
+          },
+          {
+            "id": "PricingStrategy",
+            "kind": "interface",
+            "responsibility": "Hợp đồng chung calculate(unitCents, qty) trả integer cents.",
+            "role": "Strategy"
+          },
+          {
+            "id": "RegularPricing",
+            "kind": "class",
+            "responsibility": "Giá thường unitCents * qty.",
+            "role": "ConcreteStrategy"
+          },
+          {
+            "id": "BulkDiscountPricing",
+            "kind": "class",
+            "responsibility": "Giảm 15% khi qty >= 10.",
+            "role": "ConcreteStrategy"
+          },
+          {
+            "id": "VipTierPricing",
+            "kind": "class",
+            "responsibility": "Giảm 20% cho mọi số lượng.",
+            "role": "ConcreteStrategy"
+          }
+        ]
+      },
+      "before": {
+        "couplingNoteVi": "Thêm chính sách mới buộc sửa thân CartPricer.checkoutTotal (thêm nhánh if/else và chuỗi tier mới) và client phải biết chuỗi tier.",
+        "edges": [
+          {
+            "from": "Client",
+            "kind": "calls",
+            "label": "checkoutTotal(tier, unitCents, qty)",
+            "to": "CartPricer"
+          },
+          {
+            "from": "CartPricer",
+            "kind": "branches-on-tier-string",
+            "to": "VipBranch"
+          },
+          {
+            "from": "CartPricer",
+            "kind": "branches-on-tier-string-and-qty",
+            "to": "BulkBranch"
+          },
+          {
+            "from": "CartPricer",
+            "kind": "fallback-branch",
+            "to": "RegularBranch"
+          }
+        ],
+        "label": "Trước — Rẽ nhánh monolithic theo chuỗi tier",
+        "nodes": [
+          {
+            "id": "Client",
+            "kind": "actor",
+            "responsibility": "Biết chuỗi tier (\"regular\" | \"bulk\" | \"vip\") và truyền vào checkoutTotal.",
+            "role": "Caller"
+          },
+          {
+            "id": "CartPricer",
+            "kind": "class",
+            "responsibility": "Lớp giỏ tự chứa điều kiện rẽ nhánh tier, ngưỡng qty >= 10 và hằng số 85/80.",
+            "role": "MonolithContext"
+          },
+          {
+            "id": "VipBranch",
+            "kind": "branch",
+            "responsibility": "Nhánh if tier == vip: (unitCents * qty * 80) / 100.",
+            "role": "InlineBranch"
+          },
+          {
+            "id": "BulkBranch",
+            "kind": "branch",
+            "responsibility": "Nhánh else if tier == bulk && qty >= 10: * 85 / 100.",
+            "role": "InlineBranch"
+          },
+          {
+            "id": "RegularBranch",
+            "kind": "branch",
+            "responsibility": "Nhánh return unitCents * qty mặc định.",
+            "role": "InlineBranch"
+          }
+        ]
+      }
+    },
+    "policySwapWithoutCartEditExercise": {
+      "cartSourceSha256ByRuntime": {
+        "cpp": "a90687df37f976e5a29f051429571842cfa6919d1caeef18d68aec0a62dad601",
+        "java": "98209664de3bdd6e2b269e0148a811ad048e508d598d8fbc69a93f2d9770abdc",
+        "javascript": "1d3c572c172a50d91bbdbb9cda692d748dd6e3612c6ef630e97ef2953ea8210c",
+        "python": "da616762a6c232e5252c1c78b6fa0228501bc9e335adc3802f468db0db5183a1"
+      },
+      "cartSourceSha256UnchangedWhenAddingWeekendPolicy": true,
+      "scopeNoteVi": "Bàn giao bằng chứng chạy trên local-toolchain-port 4 runtimes trên Windows host JUDGING-003, không phải Linux go-judge/G6. Bài tập tự thay chính sách (tráo policy trên cùng giỏ và cắm policy mới) đã được kiểm thực thi mà không cần sửa mã nguồn CartPricer.",
+      "verifiedByPhaseBManifest": true
+    }
+  },
+  "manifestAudit": {
+    "executorPassesTestcasesViaStdin": false,
+    "executorTestcaseMechanismNoteVi": "Executor mode design_pattern chạy driver cứng của phaseA/phaseB/phaseC và chỉ truyền nonce qua stdin (đã kiểm trong buildPatternHarness và local-port.run). Vì vậy 900, 935, 1000 được chứng minh bằng driver probe bổ sung chạy qua cùng executor/port thật, KHÔNG phải bằng cách sửa mảng testcases tĩnh của manifest.",
+    "expected1000PresentOnlyAsInputUnitCents": true,
+    "expectedValuePresenceInStaticTestcases": {
+      "850": true,
+      "900": false,
+      "935": false,
+      "1000": false
+    },
+    "manifestFileSha256Unchanged": true,
+    "manifestModifiedByAudit": false,
+    "problemPath": "content/problems/design-patterns/10-strategy-dynamic-pricing/problem.json",
+    "samplesCount": 1,
+    "testcases": [
+      {
+        "expected": 1600,
+        "hidden": false,
+        "id": "case-01",
+        "input": {
+          "qty": 2,
+          "tier": "vip",
+          "unitCents": 1000
+        }
+      },
+      {
+        "expected": 850,
+        "hidden": true,
+        "id": "case-02",
+        "input": {
+          "qty": 10,
+          "tier": "bulk",
+          "unitCents": 100
+        }
+      }
+    ],
+    "testcasesCount": 2
+  },
+  "roleEquivalence": {
+    "allExpected": true,
+    "canonicalRoleCount": 5,
+    "cases": {
+      "extraConcreteDelegatesBackToCart": {
+        "edgeCount": 4,
+        "isomorphic": false,
+        "label": "teaching-model-graph-matcher",
+        "mapping": null,
+        "matcher": "teaching-model-graph-matcher",
+        "nodeCount": 5,
+        "reason": "NO_ROLE_ISOMORPHISM",
+        "roles": {
+          "ConcreteStrategy": [],
+          "Context": [],
+          "Strategy": []
+        }
+      },
+      "permutedWithRandomCoordinates": {
+        "edgeCount": 4,
+        "isomorphic": true,
+        "label": "teaching-model-graph-matcher",
+        "mapping": {
+          "BulkDiscountPricing": "ConcreteStrategy",
+          "CartPricer": "Context",
+          "PricingStrategy": "Strategy",
+          "RegularPricing": "ConcreteStrategy",
+          "VipTierPricing": "ConcreteStrategy"
+        },
+        "matcher": "teaching-model-graph-matcher",
+        "nodeCount": 5,
+        "reason": "ROLE_EQUIVALENT_ISOMORPHISM",
+        "roles": {
+          "ConcreteStrategy": [
+            "VipTierPricing",
+            "BulkDiscountPricing",
+            "RegularPricing"
+          ],
+          "Context": [
+            "CartPricer"
+          ],
+          "Strategy": [
+            "PricingStrategy"
+          ]
+        }
+      },
+      "renamedIdsLabelsAndPermutedOrder": {
+        "edgeCount": 4,
+        "isomorphic": true,
+        "label": "teaching-model-graph-matcher",
+        "mapping": {
+          "C1_Beta": "ConcreteStrategy",
+          "C2_Gamma": "ConcreteStrategy",
+          "C3_Delta": "ConcreteStrategy",
+          "Gio_Theta_42": "Context",
+          "HopDong_Alpha": "Strategy"
+        },
+        "matcher": "teaching-model-graph-matcher",
+        "nodeCount": 5,
+        "reason": "ROLE_EQUIVALENT_ISOMORPHISM",
+        "roles": {
+          "ConcreteStrategy": [
+            "C3_Delta",
+            "C2_Gamma",
+            "C1_Beta"
+          ],
+          "Context": [
+            "Gio_Theta_42"
+          ],
+          "Strategy": [
+            "HopDong_Alpha"
+          ]
+        }
+      },
+      "reversedUsesDirection": {
+        "edgeCount": 4,
+        "isomorphic": false,
+        "label": "teaching-model-graph-matcher",
+        "mapping": null,
+        "matcher": "teaching-model-graph-matcher",
+        "nodeCount": 5,
+        "reason": "NO_ROLE_ISOMORPHISM",
+        "roles": {
+          "ConcreteStrategy": [],
+          "Context": [],
+          "Strategy": []
+        }
+      },
+      "wrongEdgeKindUsesAsImplements": {
+        "edgeCount": 4,
+        "isomorphic": false,
+        "label": "teaching-model-graph-matcher",
+        "mapping": null,
+        "matcher": "teaching-model-graph-matcher",
+        "nodeCount": 5,
+        "reason": "NO_ROLE_ISOMORPHISM",
+        "roles": {
+          "ConcreteStrategy": [],
+          "Context": [],
+          "Strategy": []
+        }
+      }
+    },
+    "matcherLabel": "teaching-model-graph-matcher",
+    "productCodeCardMatcherFound": false,
+    "productCodeStatusNoteVi": "Không tìm thấy bộ chấm ghép thẻ/graph-isomorphism cho sơ đồ thẻ trong product code (blueprint.mjs chỉ vẽ UML tương tác; structural-analyzer.ts chấm static rules và ghim tên lớp hợp đồng trong manifest). Bộ matcher ở đây là mô hình giảng dạy thuần, không thay đổi oracle sản phẩm."
+  },
+  "schemaVersion": 1,
+  "scope": {
+    "executorFactory": "createPatternExecutor with explicit local port",
+    "hostBoundaryId": "JUDGING-003",
+    "isLinuxGoJudgeG6Certification": false,
+    "nodeVersion": "v24.12.0",
+    "noteVi": "Chạy thật trên 4 toolchain local (Node, Python, javac/java, g++) qua local pattern port và executor thật trên Windows host JUDGING-003. Không phải chứng nhận Linux go-judge/G6 hay sandbox chống mã giả mạo.",
+    "platform": "windows-host",
+    "portKind": "local-toolchain-port",
+    "runtimeIdsFromPatternRuntimes": [
+      "cpp",
+      "python",
+      "java",
+      "javascript"
+    ],
+    "sandboxPortFactory": "createLocalPatternPort (packages/judge-patterns/src/local-port.ts)"
+  },
+  "summary": {
+    "constantOnlyMutantAllWACaught": true,
+    "hiddenLeaksTotal": 0,
+    "manifestUnmodified": true,
+    "monolithicExtensionAllBlockedStructurally": true,
+    "newPolicyAllACWithoutCartEdit": true,
+    "newTempLeftovers": 0,
+    "officialReferenceAllAC": true,
+    "probeExecutorAllAC": true,
+    "probeObservedExactOnAllRuntimes": true,
+    "pureModelChecksPass": true,
+    "starterMonolithicFailsStructuralOn4Runtimes": true
+  },
+  "tc64": {
+    "officialReferenceByRuntime": {
+      "cpp": {
+        "run": {
+          "extensionPointsVerifiedPresent": false,
+          "failedStructuralRuleIds": [],
+          "hasPhaseCInPreview": false,
+          "hiddenSentinelCount": 14,
+          "hiddenSentinelLeaks": 0,
+          "hiddenSentinelsCheckedOnTargets": 3,
+          "passed": 7,
+          "phases": {
+            "phaseA": {
+              "passed": true,
+              "passedCount": 4,
+              "totalCount": 4
+            },
+            "phaseB": {
+              "passed": true,
+              "passedCount": 2,
+              "totalCount": 2
+            }
+          },
+          "purpose": "run",
+          "reasonCode": "ALL_PATTERN_CHECKS_PASSED",
+          "runtimeId": "cpp",
+          "structuralChecksPassed": 5,
+          "structuralChecksTotal": 5,
+          "total": 7,
+          "verdict": "AC"
+        },
+        "submit": {
+          "extensionPointsVerifiedPresent": true,
+          "failedStructuralRuleIds": [],
+          "hasPhaseCInPreview": true,
+          "hiddenSentinelCount": 14,
+          "hiddenSentinelLeaks": 0,
+          "hiddenSentinelsCheckedOnTargets": 1,
+          "passed": 8,
+          "phases": {
+            "phaseA": {
+              "passed": true,
+              "passedCount": 4,
+              "totalCount": 4
+            },
+            "phaseB": {
+              "passed": true,
+              "passedCount": 2,
+              "totalCount": 2
+            },
+            "phaseC": {
+              "passed": true,
+              "passedCount": 2,
+              "totalCount": 2
+            }
+          },
+          "purpose": "submit",
+          "reasonCode": "ALL_PATTERN_CHECKS_PASSED",
+          "runtimeId": "cpp",
+          "structuralChecksPassed": 5,
+          "structuralChecksTotal": 5,
+          "total": 8,
+          "verdict": "AC"
+        }
+      },
+      "java": {
+        "run": {
+          "extensionPointsVerifiedPresent": false,
+          "failedStructuralRuleIds": [],
+          "hasPhaseCInPreview": false,
+          "hiddenSentinelCount": 17,
+          "hiddenSentinelLeaks": 0,
+          "hiddenSentinelsCheckedOnTargets": 3,
+          "passed": 7,
+          "phases": {
+            "phaseA": {
+              "passed": true,
+              "passedCount": 4,
+              "totalCount": 4
+            },
+            "phaseB": {
+              "passed": true,
+              "passedCount": 2,
+              "totalCount": 2
+            }
+          },
+          "purpose": "run",
+          "reasonCode": "ALL_PATTERN_CHECKS_PASSED",
+          "runtimeId": "java",
+          "structuralChecksPassed": 5,
+          "structuralChecksTotal": 5,
+          "total": 7,
+          "verdict": "AC"
+        },
+        "submit": {
+          "extensionPointsVerifiedPresent": true,
+          "failedStructuralRuleIds": [],
+          "hasPhaseCInPreview": true,
+          "hiddenSentinelCount": 17,
+          "hiddenSentinelLeaks": 0,
+          "hiddenSentinelsCheckedOnTargets": 1,
+          "passed": 8,
+          "phases": {
+            "phaseA": {
+              "passed": true,
+              "passedCount": 4,
+              "totalCount": 4
+            },
+            "phaseB": {
+              "passed": true,
+              "passedCount": 2,
+              "totalCount": 2
+            },
+            "phaseC": {
+              "passed": true,
+              "passedCount": 2,
+              "totalCount": 2
+            }
+          },
+          "purpose": "submit",
+          "reasonCode": "ALL_PATTERN_CHECKS_PASSED",
+          "runtimeId": "java",
+          "structuralChecksPassed": 5,
+          "structuralChecksTotal": 5,
+          "total": 8,
+          "verdict": "AC"
+        }
+      },
+      "javascript": {
+        "run": {
+          "extensionPointsVerifiedPresent": false,
+          "failedStructuralRuleIds": [],
+          "hasPhaseCInPreview": false,
+          "hiddenSentinelCount": 13,
+          "hiddenSentinelLeaks": 0,
+          "hiddenSentinelsCheckedOnTargets": 3,
+          "passed": 7,
+          "phases": {
+            "phaseA": {
+              "passed": true,
+              "passedCount": 4,
+              "totalCount": 4
+            },
+            "phaseB": {
+              "passed": true,
+              "passedCount": 2,
+              "totalCount": 2
+            }
+          },
+          "purpose": "run",
+          "reasonCode": "ALL_PATTERN_CHECKS_PASSED",
+          "runtimeId": "javascript",
+          "structuralChecksPassed": 5,
+          "structuralChecksTotal": 5,
+          "total": 7,
+          "verdict": "AC"
+        },
+        "submit": {
+          "extensionPointsVerifiedPresent": true,
+          "failedStructuralRuleIds": [],
+          "hasPhaseCInPreview": true,
+          "hiddenSentinelCount": 13,
+          "hiddenSentinelLeaks": 0,
+          "hiddenSentinelsCheckedOnTargets": 1,
+          "passed": 8,
+          "phases": {
+            "phaseA": {
+              "passed": true,
+              "passedCount": 4,
+              "totalCount": 4
+            },
+            "phaseB": {
+              "passed": true,
+              "passedCount": 2,
+              "totalCount": 2
+            },
+            "phaseC": {
+              "passed": true,
+              "passedCount": 2,
+              "totalCount": 2
+            }
+          },
+          "purpose": "submit",
+          "reasonCode": "ALL_PATTERN_CHECKS_PASSED",
+          "runtimeId": "javascript",
+          "structuralChecksPassed": 5,
+          "structuralChecksTotal": 5,
+          "total": 8,
+          "verdict": "AC"
+        }
+      },
+      "python": {
+        "run": {
+          "extensionPointsVerifiedPresent": false,
+          "failedStructuralRuleIds": [],
+          "hasPhaseCInPreview": false,
+          "hiddenSentinelCount": 11,
+          "hiddenSentinelLeaks": 0,
+          "hiddenSentinelsCheckedOnTargets": 3,
+          "passed": 7,
+          "phases": {
+            "phaseA": {
+              "passed": true,
+              "passedCount": 4,
+              "totalCount": 4
+            },
+            "phaseB": {
+              "passed": true,
+              "passedCount": 2,
+              "totalCount": 2
+            }
+          },
+          "purpose": "run",
+          "reasonCode": "ALL_PATTERN_CHECKS_PASSED",
+          "runtimeId": "python",
+          "structuralChecksPassed": 5,
+          "structuralChecksTotal": 5,
+          "total": 7,
+          "verdict": "AC"
+        },
+        "submit": {
+          "extensionPointsVerifiedPresent": true,
+          "failedStructuralRuleIds": [],
+          "hasPhaseCInPreview": true,
+          "hiddenSentinelCount": 11,
+          "hiddenSentinelLeaks": 0,
+          "hiddenSentinelsCheckedOnTargets": 1,
+          "passed": 8,
+          "phases": {
+            "phaseA": {
+              "passed": true,
+              "passedCount": 4,
+              "totalCount": 4
+            },
+            "phaseB": {
+              "passed": true,
+              "passedCount": 2,
+              "totalCount": 2
+            },
+            "phaseC": {
+              "passed": true,
+              "passedCount": 2,
+              "totalCount": 2
+            }
+          },
+          "purpose": "submit",
+          "reasonCode": "ALL_PATTERN_CHECKS_PASSED",
+          "runtimeId": "python",
+          "structuralChecksPassed": 5,
+          "structuralChecksTotal": 5,
+          "total": 8,
+          "verdict": "AC"
+        }
+      }
+    },
+    "officialSummary": {
+      "hiddenLeaksTotal": 0,
+      "hiddenSentinelCountByRuntime": {
+        "cpp": 14,
+        "java": 17,
+        "javascript": 13,
+        "python": 11
+      },
+      "publicSpecPhaseCHarnessKeyPresent": false,
+      "runAllAC": true,
+      "runOmitsPhaseCOnAll": true,
+      "submitAllAC": true,
+      "submitIncludesPhaseCOnAll": true
+    },
+    "supplementalProbe": {
+      "executorSubmitRuns": [
+        {
+          "extensionPointsVerifiedPresent": true,
+          "failedStructuralRuleIds": [],
+          "hasPhaseCInPreview": true,
+          "passed": 8,
+          "phaseAPassedExactFour": true,
+          "phases": {
+            "phaseA": {
+              "passed": true,
+              "passedCount": 4,
+              "totalCount": 4
+            },
+            "phaseB": {
+              "passed": true,
+              "passedCount": 2,
+              "totalCount": 2
+            },
+            "phaseC": {
+              "passed": true,
+              "passedCount": 2,
+              "totalCount": 2
+            }
+          },
+          "probeAssertionsInPhaseA": 4,
+          "purpose": "submit",
+          "reasonCode": "ALL_PATTERN_CHECKS_PASSED",
+          "runtimeId": "cpp",
+          "structuralChecksPassed": 5,
+          "structuralChecksTotal": 5,
+          "total": 8,
+          "verdict": "AC"
+        },
+        {
+          "extensionPointsVerifiedPresent": true,
+          "failedStructuralRuleIds": [],
+          "hasPhaseCInPreview": true,
+          "passed": 8,
+          "phaseAPassedExactFour": true,
+          "phases": {
+            "phaseA": {
+              "passed": true,
+              "passedCount": 4,
+              "totalCount": 4
+            },
+            "phaseB": {
+              "passed": true,
+              "passedCount": 2,
+              "totalCount": 2
+            },
+            "phaseC": {
+              "passed": true,
+              "passedCount": 2,
+              "totalCount": 2
+            }
+          },
+          "probeAssertionsInPhaseA": 4,
+          "purpose": "submit",
+          "reasonCode": "ALL_PATTERN_CHECKS_PASSED",
+          "runtimeId": "python",
+          "structuralChecksPassed": 5,
+          "structuralChecksTotal": 5,
+          "total": 8,
+          "verdict": "AC"
+        },
+        {
+          "extensionPointsVerifiedPresent": true,
+          "failedStructuralRuleIds": [],
+          "hasPhaseCInPreview": true,
+          "passed": 8,
+          "phaseAPassedExactFour": true,
+          "phases": {
+            "phaseA": {
+              "passed": true,
+              "passedCount": 4,
+              "totalCount": 4
+            },
+            "phaseB": {
+              "passed": true,
+              "passedCount": 2,
+              "totalCount": 2
+            },
+            "phaseC": {
+              "passed": true,
+              "passedCount": 2,
+              "totalCount": 2
+            }
+          },
+          "probeAssertionsInPhaseA": 4,
+          "purpose": "submit",
+          "reasonCode": "ALL_PATTERN_CHECKS_PASSED",
+          "runtimeId": "java",
+          "structuralChecksPassed": 5,
+          "structuralChecksTotal": 5,
+          "total": 8,
+          "verdict": "AC"
+        },
+        {
+          "extensionPointsVerifiedPresent": true,
+          "failedStructuralRuleIds": [],
+          "hasPhaseCInPreview": true,
+          "passed": 8,
+          "phaseAPassedExactFour": true,
+          "phases": {
+            "phaseA": {
+              "passed": true,
+              "passedCount": 4,
+              "totalCount": 4
+            },
+            "phaseB": {
+              "passed": true,
+              "passedCount": 2,
+              "totalCount": 2
+            },
+            "phaseC": {
+              "passed": true,
+              "passedCount": 2,
+              "totalCount": 2
+            }
+          },
+          "probeAssertionsInPhaseA": 4,
+          "purpose": "submit",
+          "reasonCode": "ALL_PATTERN_CHECKS_PASSED",
+          "runtimeId": "javascript",
+          "structuralChecksPassed": 5,
+          "structuralChecksTotal": 5,
+          "total": 8,
+          "verdict": "AC"
+        }
+      ],
+      "expectedObserved": {
+        "bulkQty10": 850,
+        "bulkQty11": 935,
+        "bulkQty9": 900,
+        "regularAfterSwapQty10": 1000
+      },
+      "label": "supplemental-derived-phaseA-driver-executed-via-real-executor-and-same-sandbox-port",
+      "manifestModified": false,
+      "observedExactValuesMatchOnAll4Runtimes": true,
+      "sandboxPortRuns": [
+        {
+          "cartSourceSha256": "a90687df37f976e5a29f051429571842cfa6919d1caeef18d68aec0a62dad601",
+          "observedValues": {
+            "qtyCodeUnchanged": true,
+            "regular10": 1000,
+            "sameInstance": true,
+            "values": [
+              900,
+              850,
+              935
+            ]
+          },
+          "phases": {
+            "phaseA": {
+              "passed": true,
+              "passedCount": 4,
+              "totalCount": 4
+            },
+            "phaseB": {
+              "passed": true,
+              "passedCount": 2,
+              "totalCount": 2
+            }
+          },
+          "portKind": "createLocalPatternPort",
+          "protocolReasonCode": null,
+          "protocolValid": true,
+          "runtimeId": "cpp",
+          "sandboxOutcomeVerdict": "OK"
+        },
+        {
+          "cartSourceSha256": "da616762a6c232e5252c1c78b6fa0228501bc9e335adc3802f468db0db5183a1",
+          "observedValues": {
+            "qtyCodeUnchanged": true,
+            "regular10": 1000,
+            "sameInstance": true,
+            "values": [
+              900,
+              850,
+              935
+            ]
+          },
+          "phases": {
+            "phaseA": {
+              "passed": true,
+              "passedCount": 4,
+              "totalCount": 4
+            },
+            "phaseB": {
+              "passed": true,
+              "passedCount": 2,
+              "totalCount": 2
+            }
+          },
+          "portKind": "createLocalPatternPort",
+          "protocolReasonCode": null,
+          "protocolValid": true,
+          "runtimeId": "python",
+          "sandboxOutcomeVerdict": "OK"
+        },
+        {
+          "cartSourceSha256": "98209664de3bdd6e2b269e0148a811ad048e508d598d8fbc69a93f2d9770abdc",
+          "observedValues": {
+            "qtyCodeUnchanged": true,
+            "regular10": 1000,
+            "sameInstance": true,
+            "values": [
+              900,
+              850,
+              935
+            ]
+          },
+          "phases": {
+            "phaseA": {
+              "passed": true,
+              "passedCount": 4,
+              "totalCount": 4
+            },
+            "phaseB": {
+              "passed": true,
+              "passedCount": 2,
+              "totalCount": 2
+            }
+          },
+          "portKind": "createLocalPatternPort",
+          "protocolReasonCode": null,
+          "protocolValid": true,
+          "runtimeId": "java",
+          "sandboxOutcomeVerdict": "OK"
+        },
+        {
+          "cartSourceSha256": "1d3c572c172a50d91bbdbb9cda692d748dd6e3612c6ef630e97ef2953ea8210c",
+          "observedValues": {
+            "qtyCodeUnchanged": true,
+            "regular10": 1000,
+            "sameInstance": true,
+            "values": [
+              900,
+              850,
+              935
+            ]
+          },
+          "phases": {
+            "phaseA": {
+              "passed": true,
+              "passedCount": 4,
+              "totalCount": 4
+            },
+            "phaseB": {
+              "passed": true,
+              "passedCount": 2,
+              "totalCount": 2
+            }
+          },
+          "portKind": "createLocalPatternPort",
+          "protocolReasonCode": null,
+          "protocolValid": true,
+          "runtimeId": "javascript",
+          "sandboxOutcomeVerdict": "OK"
+        }
+      ],
+      "scopeNoteVi": "Giá trị chính xác 900, 850, 935 và Regular (100,10)->1000 được chứng minh bằng reference execution thật trên 4/4 toolchain local qua probe driver bổ sung (cả qua createPatternExecutor lẫn chạy trực tiếp createLocalPatternPort với khung frame nonce hợp lệ). Mảng testcases tĩnh của manifest không bị sửa: 850 vẫn có sẵn, 900/935 vẫn vắng mặt và 1000 chỉ xuất hiện dưới dạng input."
+    }
+  },
+  "title": "Phase 64 Strategy teaching items & TC-64 audit evidence",
+  "toolchainVersions": {
+    "cpp": {
+      "ok": true,
+      "versionLine": "g++.exe (Rev6, Built by MSYS2 project) 13.1.0"
+    },
+    "java": {
+      "ok": true,
+      "version": "25.0.2"
+    },
+    "javaCompilerAndRuntimeMatch": true,
+    "javac": {
+      "ok": true,
+      "version": "25.0.2"
+    },
+    "node": {
+      "ok": true,
+      "version": "v24.12.0"
+    },
+    "python": {
+      "ok": true,
+      "versionLine": "Python 3.14.2"
+    }
+  }
+}
