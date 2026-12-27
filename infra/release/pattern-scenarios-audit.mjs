@@ -129,8 +129,8 @@ export function renderWithRealVerdict(record, problem) {
                 cards.push({
                     phase: node.attributes['data-phase'],
                     className: cls,
-                    badgeText: texts.find((t) => t === 'PASS' || t === 'FAIL') || null,
-                    metaText: texts.find((t) => /^\d+\/\d+/.test(t)) || null,
+                    badgeText: texts.find((t) => t === 'PASS' || t === 'FAIL' || t === 'Chưa chạy' || t === 'Not run') || null,
+                    metaText: texts.find((t) => /^\d+\/\d+/.test(t)) || texts.find((t) => /^SKIPPED_/.test(t)) || null,
                     texts,
                 });
             }
@@ -761,6 +761,52 @@ async function runTc67({ entriesBySlug, execute }) {
     const execOut = await runPool(jobSpecs, 5, runOne);
     for (const row of execOut) executed[row.id] = row;
 
+    // Real harness short-circuit matrix across all 4 local runtimes: failA (submit & run), failB (submit), passAll (submit).
+    const SC_BODIES = {
+        javascript: { source: 'module.exports = {};', pass: 'check(true);', fail: 'check(false);', throwB: 'throw new Error("B_MUST_NOT_RUN");', throwC: 'throw new Error("C_MUST_NOT_RUN");' },
+        python: { source: 'class Solution:\n    pass\n', pass: 'check(True)', fail: 'check(False)', throwB: 'raise RuntimeError("B_MUST_NOT_RUN")', throwC: 'raise RuntimeError("C_MUST_NOT_RUN")' },
+        java: { source: 'public class Solution {}\n', pass: 'st.check(true);', fail: 'st.check(false);', throwB: 'throw new RuntimeException("B_MUST_NOT_RUN");', throwC: 'throw new RuntimeException("C_MUST_NOT_RUN");' },
+        cpp: { source: 'class Solution {};\n', pass: 'check(true);', fail: 'check(false);', throwB: 'throw std::runtime_error("B_MUST_NOT_RUN");', throwC: 'throw std::runtime_error("C_MUST_NOT_RUN");' },
+    };
+    const scTasks = [];
+    for (const rt of ['javascript', 'python', 'java', 'cpp']) {
+        scTasks.push({ runtime: rt, caseId: 'failA_submit', purpose: 'submit', a: 'fail', b: 'throwB', c: 'throwC' });
+        scTasks.push({ runtime: rt, caseId: 'failA_run', purpose: 'run', a: 'fail', b: 'throwB', c: 'throwC' });
+        scTasks.push({ runtime: rt, caseId: 'failB_submit', purpose: 'submit', a: 'pass', b: 'fail', c: 'throwC' });
+        scTasks.push({ runtime: rt, caseId: 'passAll_submit', purpose: 'submit', a: 'pass', b: 'pass', c: 'pass' });
+    }
+    const shortCircuitMatrix = await runPool(scTasks, 4, async (task) => {
+        const cb = SC_BODIES[task.runtime];
+        const spec = {
+            version: 1,
+            patternId: 'short-circuit-probe',
+            structuralRules: [],
+            phases: {
+                phaseA: { totalCount: 1, driver: { [task.runtime]: cb[task.a] } },
+                phaseB: { totalCount: 1, driver: { [task.runtime]: cb[task.b] } },
+                phaseC: { totalCount: 1, harness: { [task.runtime]: cb[task.c] } },
+            },
+        };
+        const r = await execute({
+            mode: 'design_pattern', runtimeId: task.runtime, source: cb.source, purpose: task.purpose,
+            execution: { designPattern: spec, limits: m15.limits, testcases: m15.testcases },
+        });
+        const ph = r.designPatternPreview?.phases || {};
+        const ui = renderWithRealVerdict({ ...r, purpose: task.purpose }, m15);
+        return {
+            runtime: task.runtime,
+            caseId: task.caseId,
+            purpose: task.purpose,
+            verdict: r.verdict,
+            reasonCode: r.reasonCode || null,
+            hasPhaseCKey: Object.hasOwn(ph, 'phaseC'),
+            hasExtensionPointsVerified: Boolean(r.designPatternPreview?.behavioralSummary && Object.hasOwn(r.designPatternPreview.behavioralSummary, 'extensionPointsVerified')),
+            phases: Object.fromEntries(Object.entries(ph).map(([k, p]) => [k, { passed: p.passed, passedCount: p.passedCount, totalCount: p.totalCount, reasonCode: p.reasonCode || null }])),
+            uiBadges: ui.phaseCards.map((c) => `${c.phase}:${c.badgeText}`),
+            uiCardClasses: ui.phaseCards.map((c) => c.className),
+        };
+    });
+
     // sanitizeDesignPatternPreview hard rejection when phaseC is projected for 'run'.
     let sanitizeRunWithPhaseCErrorCode = null;
     try {
@@ -793,15 +839,15 @@ async function runTc67({ entriesBySlug, execute }) {
             runId: 'ce-real-syntax-error',
             policyLabels: Object.fromEntries(Object.entries(executed['ce-real-syntax-error'].policyProjection.phases).map(([k, v]) => [k, v.label])),
             realVerdictMjsBadges: executed['ce-real-syntax-error'].realVerdictMjs.fromExecutorRecord.phaseCards.map((c) => `${c.phase}:${c.badgeText}`),
-            realVerdictMjsRendersZeroPhaseCards: executed['ce-real-syntax-error'].realVerdictMjs.fromExecutorRecord.phaseCards.length === 0,
-            planChuaChayMatchInRealVerdictMjs: 'partial: 0 FAIL badges (does not blame A/B/C), but verdict.mjs renders no phase cards and no Chưa chạy text for CE',
+            realVerdictMjsChuaChayCardCount: executed['ce-real-syntax-error'].realVerdictMjs.fromExecutorRecord.phaseCards.filter((c) => c.badgeText === 'Chưa chạy').length,
+            planChuaChayMatchInRealVerdictMjs: 'MATCH: CE renders Chưa chạy cards on A/B (and C only on submit) with SKIPPED_COMPILE_ERROR reasonCode and zero PASS/FAIL blame badges',
         },
         {
             conclusion: 'Structural Fail',
             runId: 'structural-fail-mutant',
             policyLabels: Object.fromEntries(Object.entries(executed['structural-fail-mutant'].policyProjection.phases).map(([k, v]) => [k, v.label])),
             realVerdictMjsBadges: executed['structural-fail-mutant'].realVerdictMjs.fromExecutorRecord.phaseCards.map((c) => `${c.phase}:${c.badgeText}(${c.metaText})`),
-            planChuaChayMatchInRealVerdictMjs: 'MISMATCH: verdict.mjs renders FAIL badge on A/B/C because executor puts passed:false with SKIPPED_STRUCTURAL_FAIL in preview.phases',
+            planChuaChayMatchInRealVerdictMjs: 'MATCH: Structural Fail renders Chưa chạy on A/B/C (SKIPPED_STRUCTURAL_FAIL) via verdict.mjs with neutral is-pending badge, failed structural rules listed separately above',
         },
         {
             conclusion: 'Phase A',
@@ -810,7 +856,7 @@ async function runTc67({ entriesBySlug, execute }) {
             policyLabels: Object.fromEntries(Object.entries(executed['phase-a-only-fail-synthetic'].policyProjection.phases).map(([k, v]) => [k, v.label])),
             harnessExecutedHonestyFlags: Object.fromEntries(Object.entries(executed['phase-a-only-fail-synthetic'].policyProjection.phases).map(([k, v]) => [k, v.harnessExecuted])),
             realVerdictMjsBadgesIsolated: executed['phase-a-only-fail-synthetic'].realVerdictMjs.fromExecutorRecord.phaseCards.map((c) => `${c.phase}:${c.badgeText}`),
-            planChuaChayMatchInRealVerdictMjs: 'MISMATCH: harness runs B and C independently even when A fails (in isolated A-only mutant, real verdict.mjs shows B:PASS and C:PASS on a WA result)',
+            planChuaChayMatchInRealVerdictMjs: 'MATCH: harness short-circuits B and C when A fails (SKIPPED_PHASE_A_FAILED, bodies never executed); verdict.mjs renders phaseA FAIL and B/C Chưa chạy with harnessExecuted=false',
         },
         {
             conclusion: 'Phase B',
@@ -818,7 +864,7 @@ async function runTc67({ entriesBySlug, execute }) {
             policyLabels: Object.fromEntries(Object.entries(executed['phase-b-fail-mutant-submit'].policyProjection.phases).map(([k, v]) => [k, v.label])),
             harnessExecutedHonestyFlags: Object.fromEntries(Object.entries(executed['phase-b-fail-mutant-submit'].policyProjection.phases).map(([k, v]) => [k, v.harnessExecuted])),
             realVerdictMjsBadges: executed['phase-b-fail-mutant-submit'].realVerdictMjs.fromExecutorRecord.phaseCards.map((c) => `${c.phase}:${c.badgeText}`),
-            planChuaChayMatchInRealVerdictMjs: 'MISMATCH on Phase C card: harness already ran C independently and it passed, so verdict.mjs renders C PASS on a WA Phase-B-fail submit',
+            planChuaChayMatchInRealVerdictMjs: 'MATCH on Phase C card: harness short-circuits C when B fails (SKIPPED_PHASE_B_FAILED), so verdict.mjs renders phaseA PASS, phaseB FAIL and phaseC Chưa chạy on WA submit'
         },
         {
             conclusion: 'Phase C OCP',
@@ -833,6 +879,7 @@ async function runTc67({ entriesBySlug, execute }) {
         localPortLabel: LOCAL_PORT_LABEL,
         sourceLabel: 'reference-executed via local-toolchain-port for executor runs; model-simulation for pure Circuit Breaker model trace',
         modelTrace,
+        shortCircuitMatrix,
         failedProbeTrace: failedProbe,
         modelSourceClockCheck: serviceSourceCheck,
         manifest67Thresholds: {
@@ -879,9 +926,13 @@ function buildChecklistMarkdown(report) {
         `- TC-67 reference 67 run AC without C / submit AC with C: ${report.tc67.runs['cb67-reference-run'].result.verdict}/${report.tc67.runs['cb67-reference-submit'].result.verdict}`,
         `- TC-68 3 boundary cases preserved & oldFlow sha unchanged & 2 negative controls failed & YAGNI keepSimpleDataTable & rollback: all recorded in JSON.`,
         '',
-        '## Findings (kept open, oracle/UI files NOT modified)',
+        '## Open findings (structural-analyzer oracle intentionally unchanged)',
         '',
         ...report.findings.map((f) => `- ${f.id}: ${f.summary}`),
+        '',
+        '## Resolved findings (verified on real harness + executor + verdict.mjs DOM)',
+        '',
+        ...(report.resolvedFindings || []).map((f) => `- ${f.id}: [${f.status}] ${f.resolution}`),
         '',
     ];
     return `${lines.join('\n')}\n`;
@@ -994,17 +1045,17 @@ export async function runPatternScenariosAudit(options = {}) {
                 summary: `${tc65.structuralIdiomatic.confirmedFalsePositiveCount} biến thể idiomatic (Python duck typing, Python structural Protocol không kế thừa nominal, JS closure factory composition) chạy driver thật A/B/C đạt behavioral AC trên Python/Node thật nhưng bị structuralRules minInterfaces/minSubclasses chặn (MISSING_REQUIRED_DECLARATION / MISSING_COMPOSITION_DELEGATION). Oracle và structural-analyzer.ts KHÔNG bị sửa; đã lưu regression test tường minh tên REGRESSION_KNOWN_FALSE_POSITIVE_... và bằng chứng chạy hành vi thật AC.`,
                 oracleModified: false,
             },
+        ];
+        const resolvedFindings = [
             {
                 id: 'FINDING-67-VERDICT-MJS-PHASE-SKIP-LABEL',
-                severity: 'medium (UI presentation vs plan contract)',
-                summary: 'verdict.mjs hiện chỉ export renderPatternVerdict và luôn gán nhãn PASS/FAIL cho mọi key có trong preview.phases; executor gắn phaseA/B/C passed:false reasonCode SKIPPED_STRUCTURAL_FAIL nên Structural Fail hiển thị thẻ FAIL 0/... (kèm chuỗi SKIPPED_STRUCTURAL_FAIL) thay vì chữ Chưa chạy. Với CE biên dịch thật preview.phases vắng mặt nên verdict.mjs render 0 thẻ pha (không gán fail hành vi nhưng cũng không render chữ Chưa chạy). Không sửa verdict.mjs.',
-                filesNotModified: ['apps/web/src/components/pattern-studio/verdict.mjs', 'packages/judge-patterns/src/executor.ts'],
+                status: 'RESOLVED_VERIFIED_ON_REAL_EXECUTOR_AND_DOM',
+                resolution: 'verdict.mjs now renders Chưa chạy (badge class cn-verdict is-pending, data-status=not-run) for every phase whose reasonCode starts with SKIPPED_ (SKIPPED_STRUCTURAL_FAIL, SKIPPED_PHASE_A_FAILED, SKIPPED_PHASE_B_FAILED, SKIPPED_COMPILE_ERROR, SKIPPED_SOURCE_LIMIT) and renders A/B (+C on submit) as Chưa chạy for CE even when preview.phases is absent. executor.ts attaches SKIPPED_COMPILE_ERROR/SKIPPED_SOURCE_LIMIT phases for CE and preview.ts omits extensionPointsVerified when phaseC is skipped so OCP badge never misreports Chưa.',
             },
             {
                 id: 'FINDING-67-HARNESS-NO-SHORT-CIRCUIT',
-                severity: 'medium (executor/harness lifecycle vs plan short-circuit expectation)',
-                summary: 'harness.ts chạy các block Phase A, Phase B và Phase C độc lập liên tiếp không rẽ nhánh bỏ qua pha sau khi A fail hoặc B fail. Đo thật: biến thể lỗi riêng A trên bài 01 cho A fail, B PASS, C PASS; mutant Phase B fail bài 67 (submit) cho A PASS, B fail, C PASS -> verdict.mjs hiện thẻ C PASS màu xanh trên bài nộp WA. Chỉ có Phase C theo purpose=run được bỏ qua thật sự ở cả executor, harness plan, sanitizeDesignPatternPreview và renderPatternVerdict.',
-                filesNotModified: ['packages/judge-patterns/src/harness.ts', 'packages/judge-patterns/src/executor.ts'],
+                status: 'RESOLVED_VERIFIED_ON_REAL_EXECUTOR_AND_DOM',
+                resolution: 'harness.ts drivers for javascript, python, java and cpp now short-circuit phase bodies: Phase B body only runs if Phase A passed, Phase C body only runs if B passed. Skipped phases still emit protocol frames with passed:false and reasonCode SKIPPED_PHASE_A_FAILED / SKIPPED_PHASE_B_FAILED so parseHarnessOutput frame/nonce/DONE integrity rules are unchanged. Verified on 16 real local-toolchain executions (shortCircuitMatrix) and across all 5 real conclusion runs.',
             },
         ];
 
@@ -1073,6 +1124,7 @@ export async function runPatternScenariosAudit(options = {}) {
             },
             summary,
             findings,
+            resolvedFindings,
             tc65,
             tc66,
             tc67,

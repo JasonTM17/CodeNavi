@@ -37,25 +37,34 @@ export function renderPatternVerdict(container, record, _problem, _getLocale, ex
     }
 
     const phases = dp.phases || {};
+    const isCe = record.verdict === 'CE' || record.reasonCode === 'COMPILE_ERROR';
+    const ceSkipped = { passed: false, reasonCode: 'SKIPPED_COMPILE_ERROR' };
     const phaseEntries = [
-        ['phaseA', t('Phase A: Hành vi chức năng', 'Phase A: Functional Parity'), phases.phaseA],
-        ['phaseB', t('Phase B: Bất biến mẫu thiết kế', 'Phase B: Pattern Invariant'), phases.phaseB],
-        ...(record.purpose === 'submit' && phases.phaseC
-            ? [['phaseC', t('Phase C: Thử nghiệm mở rộng OCP', 'Phase C: OCP Plug-in Probe'), phases.phaseC]]
+        ['phaseA', t('Phase A: Hành vi chức năng', 'Phase A: Functional Parity'), phases.phaseA || (isCe ? ceSkipped : undefined)],
+        ['phaseB', t('Phase B: Bất biến mẫu thiết kế', 'Phase B: Pattern Invariant'), phases.phaseB || (isCe ? ceSkipped : undefined)],
+        ...(record.purpose === 'submit' && (phases.phaseC || isCe)
+            ? [['phaseC', t('Phase C: Thử nghiệm mở rộng OCP', 'Phase C: OCP Plug-in Probe'), phases.phaseC || ceSkipped]]
             : []),
     ].filter(([, , p]) => Boolean(p));
 
     if (phaseEntries.length > 0) {
         nodes.push(
-            el('div', { class: 'cn-ps-phases-grid' }, phaseEntries.map(([key, title, p]) =>
-                el('div', { class: `cn-ps-phase-card ${p.passed ? 'pass' : 'fail'}`, 'data-phase': key }, [
+            el('div', { class: 'cn-ps-phases-grid' }, phaseEntries.map(([key, title, p]) => {
+                const skipped = typeof p.reasonCode === 'string' && p.reasonCode.startsWith('SKIPPED_');
+                const cardClass = skipped ? 'cn-ps-phase-card skipped' : `cn-ps-phase-card ${p.passed ? 'pass' : 'fail'}`;
+                const badgeClass = skipped ? 'cn-verdict is-pending' : `cn-verdict ${p.passed ? 'AC' : 'WA'}`;
+                const badgeText = skipped ? t('Chưa chạy', 'Not run') : (p.passed ? 'PASS' : 'FAIL');
+                const metaText = skipped
+                    ? (p.reasonCode || 'SKIPPED')
+                    : `${p.passedCount ?? 0}/${p.totalCount ?? 0}${p.reasonCode ? ` · ${p.reasonCode}` : ''}`;
+                return el('div', { class: cardClass, 'data-phase': key, 'data-status': skipped ? 'not-run' : 'completed' }, [
                     el('div', { class: 'cn-ps-phase-head' }, [
                         el('strong', { text: title }),
-                        el('span', { class: `cn-verdict ${p.passed ? 'AC' : 'WA'}`, text: p.passed ? 'PASS' : 'FAIL' }),
+                        el('span', { class: badgeClass, text: badgeText }),
                     ]),
-                    el('div', { class: 'cn-result-meta', text: `${p.passedCount ?? 0}/${p.totalCount ?? 0}${p.reasonCode ? ` · ${p.reasonCode}` : ''}` }),
-                ]),
-            )),
+                    el('div', { class: 'cn-result-meta', text: metaText }),
+                ]);
+            })),
         );
     }
 

@@ -1,4 +1,4 @@
-import type { Purpose, Verdict } from '@codenavi/contracts';
+import type { DesignPatternPhasePreview, Purpose, Verdict } from '@codenavi/contracts';
 import { buildPatternHarness, parseHarnessOutput } from './harness.ts';
 import { GoJudgePatternClient } from './gojudge-client.ts';
 import { createLocalPatternPort } from './local-port.ts';
@@ -8,6 +8,7 @@ import { analyzeDesignPatternStructure } from './structural-analyzer.ts';
 import type {
     DesignPatternExecutionResult,
     DesignPatternJob,
+    DesignPatternSpec,
     ExecutionLimits,
     PatternRuntime,
     PatternSandboxPort,
@@ -17,6 +18,20 @@ import { PATTERN_RUNTIMES } from './types.ts';
 export { GoJudgePatternClient } from './gojudge-client.ts';
 export { createLocalPatternPort } from './local-port.ts';
 export { PatternSandboxCleanupError, PatternSandboxExecutionError } from './sandbox-errors.ts';
+
+function skippedPhase(reasonCode: string, totalCount: number): DesignPatternPhasePreview {
+    return { passed: false, passedCount: 0, totalCount: Math.max(1, totalCount || 1), reasonCode };
+}
+
+function skippedPhasesFor(spec: DesignPatternSpec, purpose: Purpose, reasonCode: string) {
+    return {
+        phaseA: skippedPhase(reasonCode, spec.phases.phaseA.totalCount),
+        phaseB: skippedPhase(reasonCode, spec.phases.phaseB.totalCount),
+        ...(purpose !== 'run' && spec.phases.phaseC
+            ? { phaseC: skippedPhase(reasonCode, spec.phases.phaseC.totalCount) }
+            : {}),
+    };
+}
 
 function validateLimits(value: ExecutionLimits): ExecutionLimits {
     if (!value || typeof value !== 'object') throw new Error('Missing execution limits');
@@ -86,7 +101,7 @@ export function createPatternExecutor(options: PatternExecutorOptions = {}) {
                 memoryKiB: 0,
                 passed: 0,
                 total: 0,
-                designPatternPreview: buildSanitizedPreview(spec, purpose, [], undefined),
+                designPatternPreview: buildSanitizedPreview(spec, purpose, [], undefined, skippedPhasesFor(spec, purpose, 'SKIPPED_SOURCE_LIMIT')),
             };
         }
 
@@ -132,7 +147,13 @@ export function createPatternExecutor(options: PatternExecutorOptions = {}) {
                     memoryKiB: outcome.memoryKiB,
                     passed: analysis.checks.length,
                     total: analysis.checks.length + (purpose === 'run' ? 2 : 3),
-                    designPatternPreview: buildSanitizedPreview(spec, purpose, analysis.checks, analysis.metrics),
+                    designPatternPreview: buildSanitizedPreview(
+                        spec,
+                        purpose,
+                        analysis.checks,
+                        analysis.metrics,
+                        v === 'CE' ? skippedPhasesFor(spec, purpose, 'SKIPPED_COMPILE_ERROR') : undefined,
+                    ),
                 };
             }
 
@@ -193,7 +214,13 @@ export function createPatternExecutor(options: PatternExecutorOptions = {}) {
                     memoryKiB: 0,
                     passed: 0,
                     total: analysis.checks.length + (purpose === 'run' ? 2 : 3),
-                    designPatternPreview: buildSanitizedPreview(spec, purpose, analysis.checks, analysis.metrics),
+                    designPatternPreview: buildSanitizedPreview(
+                        spec,
+                        purpose,
+                        analysis.checks,
+                        analysis.metrics,
+                        error.verdict === 'CE' ? skippedPhasesFor(spec, purpose, 'SKIPPED_COMPILE_ERROR') : undefined,
+                    ),
                 };
             }
             return {

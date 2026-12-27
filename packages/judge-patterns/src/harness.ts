@@ -86,6 +86,7 @@ int main() {
     }
     if (__cn_nonce.empty()) return 2;
 
+    bool __cn_okA = false;
     {
         __cn_rt::PhaseState __st;
         auto check = [&](bool cond) { __st.check(cond); };
@@ -99,9 +100,11 @@ ${phaseA.body}
         int tot = __st.total > 0 ? __st.total : ${expectedCounts.phaseA};
         bool ok = !__st.errored && __st.total > 0 && __st.passed == __st.total;
         __cn_rt::emit(__cn_nonce, "A", ok, __st.passed, tot, ok ? "" : "FUNCTIONAL_PARITY_FAILED");
+        __cn_okA = ok;
     }
 
-    {
+    bool __cn_okB = false;
+    if (__cn_okA) {
         __cn_rt::PhaseState __st;
         auto check = [&](bool cond) { __st.check(cond); };
         auto assertEq = [&](const auto& a, const auto& b) { __st.assertEq(a, b); };
@@ -114,9 +117,12 @@ ${phaseB.body}
         int tot = __st.total > 0 ? __st.total : ${expectedCounts.phaseB};
         bool ok = !__st.errored && __st.total > 0 && __st.passed == __st.total;
         __cn_rt::emit(__cn_nonce, "B", ok, __st.passed, tot, ok ? "" : "PATTERN_INVARIANT_FAILED");
+        __cn_okB = ok;
+    } else {
+        __cn_rt::emit(__cn_nonce, "B", false, 0, ${expectedCounts.phaseB}, "SKIPPED_PHASE_A_FAILED");
     }
 ${phaseC ? `
-    {
+    if (__cn_okB) {
         __cn_rt::PhaseState __st;
         auto check = [&](bool cond) { __st.check(cond); };
         auto assertEq = [&](const auto& a, const auto& b) { __st.assertEq(a, b); };
@@ -129,6 +135,8 @@ ${phaseC.body}
         int tot = __st.total > 0 ? __st.total : ${expectedCounts.phaseC};
         bool ok = !__st.errored && __st.total > 0 && __st.passed == __st.total;
         __cn_rt::emit(__cn_nonce, "C", ok, __st.passed, tot, ok ? "" : "OCP_EXTENSION_PROBE_FAILED");
+    } else {
+        __cn_rt::emit(__cn_nonce, "C", false, 0, ${expectedCounts.phaseC}, __cn_okA ? "SKIPPED_PHASE_B_FAILED" : "SKIPPED_PHASE_A_FAILED");
     }
 ` : ''}
     std::cout << "__CN_PAT_" << __cn_nonce << "__ {\\"phase\\":\\"DONE\\",\\"ok\\":true}\\n";
@@ -193,6 +201,7 @@ def __cn_run_phase(phase, fn, fallback_total, fail_code):
     tot = state["total"] if state["total"] > 0 else fallback_total
     ok = (not state["errored"]) and state["total"] > 0 and state["passed"] == state["total"]
     __cn_emit(phase, ok, state["passed"], tot, None if ok else fail_code)
+    return ok
 
 def __cn_phase_a(sub, check, assertEq):
 ${indentPython(phaseA || 'pass', 4)}
@@ -200,13 +209,20 @@ ${indentPython(phaseA || 'pass', 4)}
 def __cn_phase_b(sub, check, assertEq):
 ${indentPython(phaseB || 'pass', 4)}
 
-__cn_run_phase("A", __cn_phase_a, ${expectedCounts.phaseA}, "FUNCTIONAL_PARITY_FAILED")
-__cn_run_phase("B", __cn_phase_b, ${expectedCounts.phaseB}, "PATTERN_INVARIANT_FAILED")
+__cn_ok_a = __cn_run_phase("A", __cn_phase_a, ${expectedCounts.phaseA}, "FUNCTIONAL_PARITY_FAILED")
+if __cn_ok_a:
+    __cn_ok_b = __cn_run_phase("B", __cn_phase_b, ${expectedCounts.phaseB}, "PATTERN_INVARIANT_FAILED")
+else:
+    __cn_ok_b = False
+    __cn_emit("B", False, 0, ${expectedCounts.phaseB}, "SKIPPED_PHASE_A_FAILED")
 ${phaseC !== null ? `
 def __cn_phase_c(sub, check, assertEq):
 ${indentPython(phaseC || 'pass', 4)}
 
-__cn_run_phase("C", __cn_phase_c, ${expectedCounts.phaseC}, "OCP_EXTENSION_PROBE_FAILED")
+if __cn_ok_b:
+    __cn_run_phase("C", __cn_phase_c, ${expectedCounts.phaseC}, "OCP_EXTENSION_PROBE_FAILED")
+else:
+    __cn_emit("C", False, 0, ${expectedCounts.phaseC}, "SKIPPED_PHASE_B_FAILED" if __cn_ok_a else "SKIPPED_PHASE_A_FAILED")
 ` : ''}
 print(f"__CN_PAT_{__cn_nonce}__ " + json.dumps({"phase": "DONE", "ok": True}, separators=(",", ":")), flush=True)
 `;
@@ -280,27 +296,35 @@ ${phaseC.body}
         nonce = nonce.trim();
         if (nonce.isEmpty()) System.exit(2);
 
+        boolean okA = false;
         {
             PhaseState st = new PhaseState();
             try { runPhaseA(st); } catch (Throwable t) { st.errored = true; }
             int tot = st.total > 0 ? st.total : ${expectedCounts.phaseA};
             boolean ok = !st.errored && st.total > 0 && st.passed == st.total;
             emit(nonce, "A", ok, st.passed, tot, ok ? null : "FUNCTIONAL_PARITY_FAILED");
+            okA = ok;
         }
-        {
+        boolean okB = false;
+        if (okA) {
             PhaseState st = new PhaseState();
             try { runPhaseB(st); } catch (Throwable t) { st.errored = true; }
             int tot = st.total > 0 ? st.total : ${expectedCounts.phaseB};
             boolean ok = !st.errored && st.total > 0 && st.passed == st.total;
             emit(nonce, "B", ok, st.passed, tot, ok ? null : "PATTERN_INVARIANT_FAILED");
+            okB = ok;
+        } else {
+            emit(nonce, "B", false, 0, ${expectedCounts.phaseB}, "SKIPPED_PHASE_A_FAILED");
         }
 ${phaseC ? `
-        {
+        if (okB) {
             PhaseState st = new PhaseState();
             try { runPhaseC(st); } catch (Throwable t) { st.errored = true; }
             int tot = st.total > 0 ? st.total : ${expectedCounts.phaseC};
             boolean ok = !st.errored && st.total > 0 && st.passed == st.total;
             emit(nonce, "C", ok, st.passed, tot, ok ? null : "OCP_EXTENSION_PROBE_FAILED");
+        } else {
+            emit(nonce, "C", false, 0, ${expectedCounts.phaseC}, okA ? "SKIPPED_PHASE_B_FAILED" : "SKIPPED_PHASE_A_FAILED");
         }
 ` : ''}
         System.out.println("__CN_PAT_" + nonce + "__ {\\"phase\\":\\"DONE\\",\\"ok\\":true}");
@@ -341,19 +365,29 @@ function __cn_runPhase(phase, fn, fallbackTotal, failCode) {
     const tot = state.total > 0 ? state.total : fallbackTotal;
     const ok = !state.errored && state.total > 0 && state.passed === state.total;
     __cn_emit(phase, ok, state.passed, tot, ok ? undefined : failCode);
+    return ok;
 }
 
-__cn_runPhase('A', (sub, check, assertEq) => {
+const __okA = __cn_runPhase('A', (sub, check, assertEq) => {
 ${phaseA}
 }, ${expectedCounts.phaseA}, 'FUNCTIONAL_PARITY_FAILED');
 
-__cn_runPhase('B', (sub, check, assertEq) => {
+let __okB = false;
+if (__okA) {
+    __okB = __cn_runPhase('B', (sub, check, assertEq) => {
 ${phaseB}
-}, ${expectedCounts.phaseB}, 'PATTERN_INVARIANT_FAILED');
+    }, ${expectedCounts.phaseB}, 'PATTERN_INVARIANT_FAILED');
+} else {
+    __cn_emit('B', false, 0, ${expectedCounts.phaseB}, 'SKIPPED_PHASE_A_FAILED');
+}
 ${phaseC !== null ? `
-__cn_runPhase('C', (sub, check, assertEq) => {
+if (__okB) {
+    __cn_runPhase('C', (sub, check, assertEq) => {
 ${phaseC}
-}, ${expectedCounts.phaseC}, 'OCP_EXTENSION_PROBE_FAILED');
+    }, ${expectedCounts.phaseC}, 'OCP_EXTENSION_PROBE_FAILED');
+} else {
+    __cn_emit('C', false, 0, ${expectedCounts.phaseC}, __okA ? 'SKIPPED_PHASE_B_FAILED' : 'SKIPPED_PHASE_A_FAILED');
+}
 ` : ''}
 process.stdout.write(\`__CN_PAT_\${__cn_nonce}__ \${JSON.stringify({ phase: 'DONE', ok: true })}\\n\`);
 `;

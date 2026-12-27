@@ -2,6 +2,10 @@ import { sanitizeDesignPatternPreview } from '@codenavi/contracts';
 import type { DesignPatternPhasePreview, DesignPatternPreview, Purpose } from '@codenavi/contracts';
 import type { DesignPatternSpec } from './types.ts';
 
+function isSkippedPhasePreview(p: DesignPatternPhasePreview): boolean {
+    return typeof p.reasonCode === 'string' && p.reasonCode.startsWith('SKIPPED_');
+}
+
 export function buildSanitizedPreview(
     spec: DesignPatternSpec,
     purpose: Purpose,
@@ -33,7 +37,7 @@ export function buildSanitizedPreview(
         behavioralSummary: {
             publicPassed,
             publicTotal,
-            ...(purpose !== 'run' && phases?.phaseC ? { extensionPointsVerified: phases.phaseC.passed } : {}),
+            ...(purpose !== 'run' && phases?.phaseC && !isSkippedPhasePreview(phases.phaseC) ? { extensionPointsVerified: phases.phaseC.passed } : {}),
         },
         ...(metrics ? { metrics } : {}),
     };

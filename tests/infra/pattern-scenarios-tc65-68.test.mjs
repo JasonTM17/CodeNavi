@@ -455,9 +455,15 @@ test('TC-65..TC-68 offline audit (domain models + real local-toolchain-port + re
         const ce = runs['ce-real-syntax-error'];
         assert.equal(ce.result.verdict, 'CE');
         assert.equal(ce.result.reasonCode, 'COMPILE_ERROR');
-        assert.equal(ce.result.hasPhasesKey, false);
+        assert.equal(ce.result.hasPhasesKey, true);
+        assert.equal(ce.result.phases.phaseA.reasonCode, 'SKIPPED_COMPILE_ERROR');
+        assert.equal(ce.result.phases.phaseB.reasonCode, 'SKIPPED_COMPILE_ERROR');
+        assert.equal(ce.result.phases.phaseC.reasonCode, 'SKIPPED_COMPILE_ERROR');
         assert.equal(ce.realVerdictMjs.fromExecutorRecord.rendered, true);
-        assert.equal(ce.realVerdictMjs.fromExecutorRecord.phaseCards.length, 0, 'CE renders 0 phase FAIL badges in real verdict.mjs');
+        assert.deepEqual(ce.realVerdictMjs.fromExecutorRecord.phaseCards.map((c) => c.badgeText), ['Chưa chạy', 'Chưa chạy', 'Chưa chạy'], 'CE renders Chưa chạy on A/B/C in real verdict.mjs');
+        assert.ok(ce.realVerdictMjs.fromExecutorRecord.phaseCards.every((c) => c.className.includes('skipped')));
+        assert.deepEqual(ce.realVerdictMjs.fromFinishedOwnerPublicRecordDto.phaseCards.map((c) => c.badgeText), ['Chưa chạy', 'Chưa chạy', 'Chưa chạy'], 'public owner DTO and UI share identical skip labels');
+        assert.equal(ce.realVerdictMjs.fromExecutorRecord.allText.includes('OCP xác minh'), false, 'skipped C never renders OCP verification badge');
         assert.equal(ce.policyProjection.conclusion, 'CE');
         assert.deepEqual(Object.values(ce.policyProjection.phases).map((p) => p.label), ['Chưa chạy', 'Chưa chạy', 'Chưa chạy']);
 
@@ -469,8 +475,8 @@ test('TC-65..TC-68 offline audit (domain models + real local-toolchain-port + re
         assert.equal(st.result.phases.phaseB.reasonCode, 'SKIPPED_STRUCTURAL_FAIL');
         assert.equal(st.policyProjection.conclusion, 'Structural Fail');
         assert.deepEqual(Object.values(st.policyProjection.phases).map((p) => p.label), ['Chưa chạy', 'Chưa chạy', 'Chưa chạy']);
-        // Real verdict.mjs observed behavior recorded faithfully (3 cards badge FAIL + SKIPPED_STRUCTURAL_FAIL text).
-        assert.deepEqual(st.realVerdictMjs.fromExecutorRecord.phaseCards.map((c) => c.badgeText), ['FAIL', 'FAIL', 'FAIL']);
+        assert.deepEqual(st.realVerdictMjs.fromExecutorRecord.phaseCards.map((c) => c.badgeText), ['Chưa chạy', 'Chưa chạy', 'Chưa chạy']);
+        assert.deepEqual(st.realVerdictMjs.fromFinishedOwnerPublicRecordDto.phaseCards.map((c) => c.badgeText), ['Chưa chạy', 'Chưa chạy', 'Chưa chạy']);
         assert.ok(st.realVerdictMjs.fromExecutorRecord.phaseCards.every((c) => c.metaText.includes('SKIPPED_STRUCTURAL_FAIL')));
 
         // 3. Phase A fail: manifest mutant + isolated A-only mutant (A fail while B & C actually pass).
@@ -483,15 +489,20 @@ test('TC-65..TC-68 offline audit (domain models + real local-toolchain-port + re
         const aIso = runs['phase-a-only-fail-synthetic'];
         assert.equal(aIso.result.verdict, 'WA');
         assert.equal(aIso.result.phases.phaseA.passed, false);
-        assert.equal(aIso.result.phases.phaseB.passed, true);
-        assert.equal(aIso.result.phases.phaseC.passed, true);
+        assert.equal(aIso.result.phases.phaseB.passed, false);
+        assert.equal(aIso.result.phases.phaseC.passed, false);
+        assert.equal(aIso.result.phases.phaseB.reasonCode, 'SKIPPED_PHASE_A_FAILED');
+        assert.equal(aIso.result.phases.phaseC.reasonCode, 'SKIPPED_PHASE_A_FAILED');
+        assert.equal(aIso.result.behavioralSummary.extensionPointsVerified, undefined);
         assert.equal(aIso.policyProjection.conclusion, 'Phase A');
         assert.equal(aIso.policyProjection.phases.phaseA.label, 'Chưa đạt');
         assert.equal(aIso.policyProjection.phases.phaseB.label, 'Chưa chạy');
         assert.equal(aIso.policyProjection.phases.phaseB.label === 'Đạt', false);
         assert.equal(aIso.policyProjection.phases.phaseC.label, 'Chưa chạy');
-        assert.equal(aIso.policyProjection.phases.phaseB.harnessExecuted, true, 'honesty flag: harness did run B');
-        assert.deepEqual(aIso.realVerdictMjs.fromExecutorRecord.phaseCards.map((c) => c.badgeText), ['FAIL', 'PASS', 'PASS']);
+        assert.equal(aIso.policyProjection.phases.phaseB.harnessExecuted, false, 'honesty flag: harness short-circuited B when A failed');
+        assert.equal(aIso.policyProjection.phases.phaseC.harnessExecuted, false);
+        assert.deepEqual(aIso.realVerdictMjs.fromExecutorRecord.phaseCards.map((c) => c.badgeText), ['FAIL', 'Chưa chạy', 'Chưa chạy']);
+        assert.deepEqual(aIso.realVerdictMjs.fromFinishedOwnerPublicRecordDto.phaseCards.map((c) => c.badgeText), ['FAIL', 'Chưa chạy', 'Chưa chạy']);
 
         // 4. Phase B fail (A pass, B fail, C policy Chưa chạy on policy projection; real harness ran C).
         const bSub = runs['phase-b-fail-mutant-submit'];
@@ -503,8 +514,11 @@ test('TC-65..TC-68 offline audit (domain models + real local-toolchain-port + re
         assert.equal(bSub.policyProjection.phases.phaseA.label, 'Đạt');
         assert.equal(bSub.policyProjection.phases.phaseB.label, 'Chưa đạt');
         assert.equal(bSub.policyProjection.phases.phaseC.label, 'Chưa chạy');
-        assert.equal(bSub.policyProjection.phases.phaseC.harnessExecuted, true);
-        assert.deepEqual(bSub.realVerdictMjs.fromExecutorRecord.phaseCards.map((c) => c.badgeText), ['PASS', 'FAIL', 'PASS']);
+        assert.equal(bSub.result.phases.phaseC.reasonCode, 'SKIPPED_PHASE_B_FAILED');
+        assert.equal(bSub.result.behavioralSummary.extensionPointsVerified, undefined);
+        assert.equal(bSub.policyProjection.phases.phaseC.harnessExecuted, false);
+        assert.deepEqual(bSub.realVerdictMjs.fromExecutorRecord.phaseCards.map((c) => c.badgeText), ['PASS', 'FAIL', 'Chưa chạy']);
+        assert.deepEqual(bSub.realVerdictMjs.fromFinishedOwnerPublicRecordDto.phaseCards.map((c) => c.badgeText), ['PASS', 'FAIL', 'Chưa chạy']);
 
         const bRun = runs['phase-b-fail-mutant-run'];
         assert.equal(bRun.result.verdict, 'WA');
@@ -555,6 +569,45 @@ test('TC-65..TC-68 offline audit (domain models + real local-toolchain-port + re
         assert.equal(tc67.runHarnessDriverChecks.runDriverFileIncludesRawHarnessCString, false);
         assert.equal(tc67.judge003SecurityBoundary.nonceBits, 128);
         assert.match(tc67.judge003SecurityBoundary.notAntiTamperSandbox, /không phải sandbox chống giả mạo|Không chống mã giả mạo/);
+    });
+
+
+    await t.test('TC-67 real harness short-circuit matrix on 4 local runtimes (16 runs) proves B/C bodies never execute', () => {
+        const matrix = tc67.shortCircuitMatrix;
+        assert.equal(matrix.length, 16);
+        for (const row of matrix) {
+            const label = row.runtime + '/' + row.caseId;
+            if (row.caseId === 'failA_submit') {
+                assert.equal(row.verdict, 'WA', label);
+                assert.equal(row.reasonCode, 'FUNCTIONAL_PARITY_FAILED', label);
+                assert.equal(row.phases.phaseA.passed, false, label);
+                assert.deepEqual(row.phases.phaseB, { passed: false, passedCount: 0, totalCount: row.phases.phaseB.totalCount, reasonCode: 'SKIPPED_PHASE_A_FAILED' }, label);
+                assert.deepEqual(row.phases.phaseC, { passed: false, passedCount: 0, totalCount: row.phases.phaseC.totalCount, reasonCode: 'SKIPPED_PHASE_A_FAILED' }, label);
+                assert.equal(row.hasExtensionPointsVerified, false, label);
+                assert.deepEqual(row.uiBadges, ['phaseA:FAIL', 'phaseB:Chưa chạy', 'phaseC:Chưa chạy'], label);
+                assert.ok(row.uiCardClasses[1].includes('skipped') && row.uiCardClasses[2].includes('skipped'), label);
+            } else if (row.caseId === 'failA_run') {
+                assert.equal(row.verdict, 'WA', label);
+                assert.equal(row.hasPhaseCKey, false, label);
+                assert.equal(row.phases.phaseB.reasonCode, 'SKIPPED_PHASE_A_FAILED', label);
+                assert.deepEqual(row.uiBadges, ['phaseA:FAIL', 'phaseB:Chưa chạy'], label);
+            } else if (row.caseId === 'failB_submit') {
+                assert.equal(row.verdict, 'WA', label);
+                assert.equal(row.reasonCode, 'PATTERN_INVARIANT_FAILED', label);
+                assert.equal(row.phases.phaseA.passed, true, label);
+                assert.equal(row.phases.phaseB.passed, false, label);
+                assert.equal(row.phases.phaseB.reasonCode, 'PATTERN_INVARIANT_FAILED', label);
+                assert.deepEqual(row.phases.phaseC, { passed: false, passedCount: 0, totalCount: row.phases.phaseC.totalCount, reasonCode: 'SKIPPED_PHASE_B_FAILED' }, label);
+                assert.equal(row.hasExtensionPointsVerified, false, label);
+                assert.deepEqual(row.uiBadges, ['phaseA:PASS', 'phaseB:FAIL', 'phaseC:Chưa chạy'], label);
+            } else {
+                assert.equal(row.caseId, 'passAll_submit', label);
+                assert.equal(row.verdict, 'AC', label);
+                assert.equal(row.phases.phaseA.passed && row.phases.phaseB.passed && row.phases.phaseC.passed, true, label);
+                assert.equal(row.hasExtensionPointsVerified, true, label);
+                assert.deepEqual(row.uiBadges, ['phaseA:PASS', 'phaseB:PASS', 'phaseC:PASS'], label);
+            }
+        }
     });
 
     await t.test('TC-68: 4 refactor steps tested, 3 boundary cases preserved, oldFlow sha256 byte-identical on new policy', () => {

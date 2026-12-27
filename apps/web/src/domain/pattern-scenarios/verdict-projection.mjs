@@ -42,6 +42,10 @@ export function isSkippedByStructure(phase) {
     return Boolean(phase && phase.reasonCode === 'SKIPPED_STRUCTURAL_FAIL');
 }
 
+export function isSkippedPhase(phase) {
+    return Boolean(phase && typeof phase.reasonCode === 'string' && phase.reasonCode.startsWith('SKIPPED_'));
+}
+
 /**
  * Projects plan-aligned phase labels ('Chưa chạy' / 'Đạt' / 'Chưa đạt') with explicit honesty fields
  * showing which phases the current harness actually executed vs skipped.
@@ -76,7 +80,7 @@ export function projectPatternVerdict(record) {
         });
     }
 
-    const structSkipped = isSkippedByStructure(phases.phaseA)
+    const structSkipped = isSkippedPhase(phases.phaseA)
         || STRUCTURAL_REASON_CODES.has(record.reasonCode)
         || (Array.isArray(preview?.structuralChecks) && preview.structuralChecks.some((c) => c.passed === false));
 
@@ -117,8 +121,8 @@ export function projectPatternVerdict(record) {
     const runPhaseC = { label: null, policyRan: false, harnessExecuted: false, visible: false, neverGuessed: true };
 
     if (a && a.passed === false) {
-        const harnessRanB = Boolean(b && !isSkippedByStructure(b));
-        const harnessRanC = Boolean(c && !isSkippedByStructure(c));
+        const harnessRanB = Boolean(b && !isSkippedPhase(b));
+        const harnessRanC = Boolean(c && !isSkippedPhase(c));
         return Object.freeze({
             ...base,
             conclusion: 'Phase A',
@@ -133,7 +137,7 @@ export function projectPatternVerdict(record) {
     }
 
     if (a && a.passed === true && b && b.passed === false) {
-        const harnessRanC = Boolean(c && !isSkippedByStructure(c));
+        const harnessRanC = Boolean(c && !isSkippedPhase(c));
         return Object.freeze({
             ...base,
             conclusion: 'Phase B',
@@ -143,7 +147,7 @@ export function projectPatternVerdict(record) {
                 phaseB: { label: FAIL_LABEL, policyRan: true, harnessExecuted: true, visible: true },
                 ...(purpose === 'run' ? { phaseC: runPhaseC } : { phaseC: { label: NOT_RUN_LABEL, policyRan: false, harnessExecuted: harnessRanC, visible: true } }),
             },
-            publicPhaseCFeedbackOnSubmitOnly: c ? pickPhasePublicSummary(c) : null,
+            publicPhaseCFeedbackOnSubmitOnly: c && !isSkippedPhase(c) ? pickPhasePublicSummary(c) : null,
             honestyNote: 'Policy projection hiển thị Phase C Chưa chạy sau khi B fail; harnessExecuted phản ánh việc harness thật chạy C độc lập hay không.',
         });
     }
@@ -169,9 +173,9 @@ export function projectPatternVerdict(record) {
         conclusion: record.verdict === 'AC' ? 'AC' : 'OTHER',
         labelVi: record.verdict === 'AC' ? 'AC' : String(record.verdict || 'OTHER'),
         phases: {
-            phaseA: { label: a?.passed ? PASS_LABEL : (a ? FAIL_LABEL : NOT_RUN_LABEL), policyRan: Boolean(a), harnessExecuted: Boolean(a && !isSkippedByStructure(a)), visible: true },
-            phaseB: { label: b?.passed ? PASS_LABEL : (b ? FAIL_LABEL : NOT_RUN_LABEL), policyRan: Boolean(b), harnessExecuted: Boolean(b && !isSkippedByStructure(b)), visible: true },
-            ...(purpose === 'run' ? { phaseC: runPhaseC } : { phaseC: c ? { label: c.passed ? PASS_LABEL : FAIL_LABEL, policyRan: true, harnessExecuted: true, visible: true } : { label: NOT_RUN_LABEL, policyRan: false, harnessExecuted: false, visible: true } }),
+            phaseA: { label: isSkippedPhase(a) ? NOT_RUN_LABEL : (a?.passed ? PASS_LABEL : (a ? FAIL_LABEL : NOT_RUN_LABEL)), policyRan: Boolean(a && !isSkippedPhase(a)), harnessExecuted: Boolean(a && !isSkippedPhase(a)), visible: true },
+            phaseB: { label: isSkippedPhase(b) ? NOT_RUN_LABEL : (b?.passed ? PASS_LABEL : (b ? FAIL_LABEL : NOT_RUN_LABEL)), policyRan: Boolean(b && !isSkippedPhase(b)), harnessExecuted: Boolean(b && !isSkippedPhase(b)), visible: true },
+            ...(purpose === 'run' ? { phaseC: runPhaseC } : { phaseC: c ? { label: isSkippedPhase(c) ? NOT_RUN_LABEL : (c.passed ? PASS_LABEL : FAIL_LABEL), policyRan: !isSkippedPhase(c), harnessExecuted: !isSkippedPhase(c), visible: true } : { label: NOT_RUN_LABEL, policyRan: false, harnessExecuted: false, visible: true } }),
         },
     });
 }
