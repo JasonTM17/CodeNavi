@@ -1,13 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { createRequire } from 'node:module';
 import type { AuthUser } from '../../../domain/constants.ts';
 import type { SubmissionRecordReadPort } from '../../../platform/contracts/ports.ts';
 import type { Store } from '../../../platform/store.ts';
 import { ContestRepository } from '../repository/contest-repository.ts';
-
-const require = createRequire(import.meta.url);
-import domain from '../../../domain/bridge.ts';
-const contestDomain = require('../../../domain/contest.cjs');
+import domain, { contest as contestDomain } from '../../../domain/bridge.ts';
 
 const date = () => new Date();
 const displayNameOf = (user: AuthUser) => String(user.name || `User ${user.id}`).slice(0, 120);

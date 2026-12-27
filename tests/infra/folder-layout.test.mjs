@@ -519,11 +519,14 @@ test('domain rules keep the validation facade thin over concern modules', () => 
         directoryEntries(domainRoot).map((entry) => entry.name).sort(),
         [
             'archive.cjs',
-            // The one typed entry to the facade, plus the declaration that gives it a contract.
+            'archive.d.cts',
+            // The one typed entry to the domain facade, plus the declarations that give it a contract.
             'bridge.ts',
             'constants.ts',
             'contest.cjs',
+            'contest.d.cts',
             'leaderboard.cjs',
+            'leaderboard.d.cts',
             'progression.cjs',
             'validation',
             'validation.cjs',
@@ -532,8 +535,13 @@ test('domain rules keep the validation facade thin over concern modules', () => 
         'domain/ root layout drifted',
     );
     const bridge = read(`${domainRoot}/bridge.ts`);
-    assert.ok(bridge.includes("requireHere('./validation.cjs')"), 'bridge.ts must load the real facade');
-    assert.ok(bridge.includes("typeof import('./validation.cjs')"), 'bridge.ts must take its type from validation.d.cts');
+    for (const moduleName of ['validation', 'contest', 'leaderboard', 'archive']) {
+        assert.ok(bridge.includes(`requireHere('./${moduleName}.cjs')`), `bridge.ts must load ${moduleName}.cjs`);
+        assert.ok(
+            bridge.includes(`typeof import('./${moduleName}.cjs')`),
+            `bridge.ts must take ${moduleName}.cjs's type from its declaration`,
+        );
+    }
     assert.deepEqual(walkFiles(`${domainRoot}/validation`), [...DOMAIN_LAYOUT.validation].sort(), 'domain/validation/ layout drifted');
     const facade = read(`${domainRoot}/validation.cjs`);
     for (const moduleName of ['primitives', 'manifest', 'projection', 'lifecycle']) {

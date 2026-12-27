@@ -1,8 +1,4 @@
-import { createRequire } from 'node:module';
-
-const require = createRequire(import.meta.url);
-import domain from '../../../domain/bridge.ts';
-const { readManifestZip, MAX_ARCHIVE } = require('../../../domain/archive.cjs');
+import domain, { archive } from '../../../domain/bridge.ts';
 
 /**
  * Request/response mapping for the authoring HTTP surface. Route matching,
@@ -29,12 +25,12 @@ export function importBodyDto(body: any) {
     }
     if (Object.keys(body).length === 1 && typeof body.archiveBase64 === 'string') {
         if (
-            body.archiveBase64.length > Math.ceil((MAX_ARCHIVE * 4) / 3) + 4 ||
+            body.archiveBase64.length > Math.ceil((archive.MAX_ARCHIVE * 4) / 3) + 4 ||
             !/^[A-Za-z0-9+/]*={0,2}$/.test(body.archiveBase64)
         ) {
             domain.fail('INVALID_ARCHIVE_SIZE', 413);
         }
-        return readManifestZip(Buffer.from(body.archiveBase64, 'base64'));
+        return archive.readManifestZip(Buffer.from(body.archiveBase64, 'base64'));
     }
     return domain.fail('INVALID_IMPORT', 400);
 }

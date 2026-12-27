@@ -2,22 +2,30 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import domain from '../../apps/api/src/domain/bridge.ts';
+import domain, { contest, leaderboard, archive } from '../../apps/api/src/domain/bridge.ts';
 import type { DomainRules } from '../../apps/api/src/domain/bridge.ts';
 
 const require = createRequire(import.meta.url);
+const DOMAIN = new URL('../../apps/api/src/domain/', import.meta.url);
 
 /**
- * `validation.d.cts` is a hand-written contract over a CommonJS module, so nothing
- * in the compiler can notice when the facade grows or loses a member. This test is
- * that link: the declared member list must equal the runtime export keys, which is
- * how 24 TypeScript call sites keep getting real types instead of `any`.
+ * Each `.d.cts` is a hand-written contract over a CommonJS module, so nothing in the
+ * compiler can notice when the module grows or loses a member. This table is that
+ * link: every declared member list must equal the runtime export keys, which is how
+ * the TypeScript call sites keep getting real types instead of `any`.
  */
-function declaredMembers(): string[] {
-    const text = readFileSync(new URL('../../apps/api/src/domain/validation.d.cts', import.meta.url), 'utf8');
-    const start = text.indexOf('declare const domainFacade: {');
-    const end = text.indexOf('export = domainFacade;');
-    assert.ok(start !== -1 && end > start, 'the facade declaration is present and well formed');
+const FACADES = [
+    { module: 'validation.cjs', declaration: 'validation.d.cts', typed: domain },
+    { module: 'contest.cjs', declaration: 'contest.d.cts', typed: contest },
+    { module: 'leaderboard.cjs', declaration: 'leaderboard.d.cts', typed: leaderboard },
+    { module: 'archive.cjs', declaration: 'archive.d.cts', typed: archive },
+];
+
+function declaredMembers(declarationName: string): string[] {
+    const text = readFileSync(new URL(declarationName, DOMAIN), 'utf8');
+    const start = text.indexOf('declare const ');
+    const end = text.lastIndexOf('export = ');
+    assert.ok(start !== -1 && end > start, `${declarationName} is present and well formed`);
     const body = text
         .slice(start, end)
         .replace(/\/\*\*[\s\S]*?\*\//g, '')
@@ -26,15 +34,17 @@ function declaredMembers(): string[] {
     return [...new Set(names)].sort();
 }
 
-test('the domain declaration lists exactly the runtime exports', () => {
-    const runtime = require('../../apps/api/src/domain/validation.cjs');
-    assert.deepEqual(declaredMembers(), Object.keys(runtime).sort());
-});
+for (const facade of FACADES) {
+    test(`the ${facade.module} declaration lists exactly the runtime exports`, () => {
+        const runtime = require(`../../apps/api/src/domain/${facade.module}`);
+        assert.deepEqual(declaredMembers(facade.declaration), Object.keys(runtime).sort());
+    });
 
-test('the typed bridge returns the same object services used to require', () => {
-    const runtime = require('../../apps/api/src/domain/validation.cjs');
-    assert.equal(domain, runtime, 'bridge.ts is a typed view, not a copy');
-});
+    test(`the typed bridge returns the same ${facade.module} object, not a copy`, () => {
+        const runtime = require(`../../apps/api/src/domain/${facade.module}`);
+        assert.equal(facade.typed, runtime, 'bridge.ts is a typed view of the real module');
+    });
+}
 
 test('fail is declared never, which is what the guard style relies on', () => {
     // Compile-time assertion: the guards in services narrow only because the call

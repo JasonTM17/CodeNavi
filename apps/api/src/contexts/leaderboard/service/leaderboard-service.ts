@@ -1,10 +1,7 @@
-import { createRequire } from 'node:module';
 import type { AuthUser } from '../../../domain/constants.ts';
 import type { Store } from '../../../platform/store.ts';
 import { LeaderboardRepository, type LeaderboardSources } from '../repository/leaderboard-repository.ts';
-
-const require = createRequire(import.meta.url);
-const leaderboardDomain = require('../../../domain/leaderboard.cjs');
+import { leaderboard as leaderboardDomain } from '../../../domain/bridge.ts';
 
 const TOUCH_INTERVAL_MS = 5 * 60 * 1000;
 const TOUCH_CACHE_LIMIT = 5000;
