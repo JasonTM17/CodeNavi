@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "evidenceClass": "synthetic-reference-tooling-mongomemoryserver",
+  "moduleRefs": [
+    "apps/api/src/app.ts",
+    "apps/api/src/contexts/identity/service/auth-service.ts",
+    "tests/api/erasure-tombstone-tc23-helper.ts"
+  ],
+  "findings": [
+    {
+      "id": "FINDING-P23-ERASED-RECORD-HTTP-DTO-500",
+      "severity": "medium",
+      "owner": "API submission context + platform DTO contract",
+      "summary": "GET /codenavi/api/v1/submissions/{rid} for an S5 source-erased record returns 500 INVALID_API_DTO (helper redaction leaves record shape incompatible with recordDetailDto schema), so erased records error over HTTP instead of returning a clean source-less DTO.",
+      "mitigatingEvidence": "HTTP response and reader cache contain 0 erased canary bytes; failure mode is server error, never stale code leakage."
+    },
+    {
+      "id": "FINDING-P23-SESSION-ROLLBACK-ON-RESTORE",
+      "severity": "high",
+      "owner": "Identity/session store + disaster recovery (Phase 98)",
+      "summary": "revokeUserSessions deletes session docs inside the business DB (codenavi.auth.sessions). Restoring a pre-revocation full-DB snapshot re-inserts the deleted session row and revives revoked session S1 (resolveSession non-null, passes HTTP auth), while S2 created after snapshot is deleted by restore.",
+      "mitigatingEvidence": "Reviving S1 still reads 0 erased source canary because the independent tombstone ledger replays S5 source erasure before the read gate reopens. Sessions should live outside restored business snapshots or have a post-restore revocation watermark journal."
+    }
+  ],
+  "summary": {
+    "mongoBinaryVersion": "7.0.24",
+    "scenarioClass": "synthetic-reference-tooling-mongomemoryserver",
+    "accountSwitchCrossUserBlocked": true,
+    "crossDomainCacheKeyIsolationVerified": true,
+    "liveErasureZeroCanaryInThreeLocations": true,
+    "warmCacheFlushedOnErasure": true,
+    "duplicateUsernameRegistrationRejectedCode": "USERNAME_UNAVAILABLE",
+    "revokedSessionS1RejectedByHttpStatus": 401,
+    "reAuthNewSessionValidOverHttp": true,
+    "erasedRecordHttpGetStatus": 500,
+    "erasedRecordHttpGetErrorCode": "INVALID_API_DTO",
+    "erasedRecordHttpGetLeaksZeroCanary": true,
+    "tombstoneReplayIdempotentPassCount": 2,
+    "postErasureNewSubmissionSurvivesOldTombstoneReplay": true,
+    "snapshotPhysicallyResurrectedCanaryBeforeReplay": true,
+    "closedGateBlockedWarmPrimedCacheDuringRestore": true,
+    "postReplayMarkerOccurrences": 0,
+    "postReplayResidualCodeFields": 0,
+    "postReplayCacheHoldsZeroCanary": true,
+    "crossDomainSchoolRecordSurvivesDefaultTombstoneReplay": true,
+    "otherUserCodeSurvivesRestoreReplay": true,
+    "independentLedgerTombstoneCountAfterRestore": 1,
+    "sessionS1RevokedThenResurrectedByFullDbSnapshotRestore": true,
+    "sessionS2CreatedAfterSnapshotWipedByRestore": true,
+    "resurrectedSessionS1CanReadErasedCanarySource": false,
+    "resurrectedSessionS1HttpReadStatus": 500
+  }
+}
