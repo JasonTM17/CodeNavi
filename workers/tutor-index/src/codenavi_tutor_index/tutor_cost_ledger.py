@@ -564,13 +564,18 @@ class InMemoryCostLedger:
             self.recordLatency((time.monotonic() - t0) * 1000, step="estimate", errorCode="INVALID_COST_ESTIMATE")
             return {"requestId": str(requestId), "reserved": False, "providerCalled": False, "code": "INVALID_COST_ESTIMATE", "needsReconcile": False, "providerCallCountDelta": 0}
 
+        self.recordLatency((time.monotonic() - t0) * 1000, step="estimate")
+        t_reserve = time.monotonic()
         res = self.reserve(requestId, est_check, userScope=userScope, day=day)
+        self.recordLatency((time.monotonic() - t_reserve) * 1000, step="reserve")
         if not res["reserved"] or res["idempotentReplay"] or res["state"] != STATE_RESERVED:
             return {**res, "providerCalled": False, "providerCallCountDelta": 0}
 
         cancelled = cancelBeforeSendFlag or (shouldCancelBeforeSend() if shouldCancelBeforeSend is not None else False)
         if cancelled:
+            t_cancel = time.monotonic()
             cres = self.cancelBeforeSend(requestId)
+            self.recordLatency((time.monotonic() - t_cancel) * 1000, step="cancel_before_send")
             return {**cres, "reserved": False, "providerCalled": False, "code": "CANCELLED_BEFORE_SEND", "needsReconcile": False, "providerCallCountDelta": 0}
 
         if providerCall is None:
@@ -584,8 +589,10 @@ class InMemoryCostLedger:
             entry["providerCallCount"] += 1
             self.providerCallCount += 1
 
+        t_provider = time.monotonic()
         try:
             out = providerCall()
+            self.recordLatency((time.monotonic() - t_provider) * 1000, step="provider")
             if not isinstance(out, Mapping):
                 raise ConnectionError("provider response lost before valid payload")
             usage = out.get("usage") if isinstance(out.get("usage"), Mapping) else {}
@@ -593,6 +600,7 @@ class InMemoryCostLedger:
             if actual is None:
                 mres = self.markUnknown(requestId, "PROVIDER_USAGE_MISSING_AFTER_RESPONSE")
                 return {**mres, "providerCalled": True, "status": STATE_UNKNOWN, "providerCallCountDelta": 1}
+            t_settle = time.monotonic()
             sres = self.settle(
                 requestId,
                 actual,
@@ -600,8 +608,10 @@ class InMemoryCostLedger:
                 result=out.get("result", {k: v for k, v in out.items() if k != "usage"}),
                 latencyMs=(time.monotonic() - t0) * 1000,
             )
+            self.recordLatency((time.monotonic() - t_settle) * 1000, step="settle")
             return {**sres, "status": STATE_SETTLED, "providerCalled": True, "providerCallCountDelta": 1}
         except (TimeoutError, ConnectionError) as exc:
+            self.recordLatency((time.monotonic() - t_provider) * 1000, step="provider", timeout=isinstance(exc, TimeoutError))
             code = "PROVIDER_TIMEOUT_AFTER_SEND" if isinstance(exc, TimeoutError) else "PROVIDER_CONNECTION_LOST_AFTER_SEND"
             mres = self.markUnknown(requestId, code, latencyMs=(time.monotonic() - t0) * 1000)
             return {

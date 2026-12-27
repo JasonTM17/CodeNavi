@@ -144,6 +144,10 @@ tele_exec = tele_exec_ok
 tele_est_fail = InMemoryCostLedger(100)
 tele_est_fail.execute('tele-est-fail-1', estimateFn=lambda: (_ for _ in ()).throw(RuntimeError('estimator secret password=esthunter')), providerCall=lambda: {'actualUsd': 4}, userScope='u-tele', day=DAY)
 tele_est_fail_snap = tele_est_fail.observabilitySnapshot()
+tele_svc_ledger = InMemoryCostLedger(100)
+tele_svc = TutorOperationsService(tele_svc_ledger, ProviderCircuitBreaker(failureThreshold=3), providerEnabled=True)
+tele_svc_res = tele_svc.askTutor('algorithm', 'tele-svc-step-1', estimatedMaxUsd=10, providerCall=lambda: {'actualUsd': 3, 'usage': {'actualUsd': 3, 'promptTokens': 40, 'completionTokens': 20}}, userScope='u-svc-tele', day=DAY)
+tele_svc_steps = sorted(tele_svc_ledger.observabilitySnapshot()['stepP95Ms'].keys())
 tele_snap = tele_ledger.observabilitySnapshot()
 tele_exec_snap = tele_exec.observabilitySnapshot()
 tele_merged_error_counts = dict(tele_snap['errorCounts'])
@@ -217,8 +221,9 @@ summary_py = {
     'telemetry': {
         'customNamedStepModelGenerateP95Exact': tele_snap['stepP95Ms']['model_generate'],
         'executeHappyPathAutoStepKeysSorted': sorted(tele_exec_ok_snap['stepP95Ms'].keys()),
+        'tutorServiceAskTutorAutoStepKeysSorted': tele_svc_steps,
         'estimateFailureAutoStepKeysSorted': sorted(tele_est_fail_snap['stepP95Ms'].keys()),
-        'executeSubStepsReserveProviderSettleAutoTimedOnHappyPath': False,
+        'executeSubStepsReserveProviderSettleAutoTimedOnHappyPath': bool({'estimate', 'reserve', 'provider', 'settle', 'request_total'}.issubset(set(tele_exec_ok_snap['stepP95Ms'].keys())) and {'estimate', 'reserve', 'provider', 'settle', 'request_total'}.issubset(set(tele_svc_steps))),
         'promptTokensTotal': int(tele_snap['promptTokens'] + tele_exec_snap_after['promptTokens']),
         'completionTokensTotal': int(tele_snap['completionTokens'] + tele_exec_snap_after['completionTokens']),
         'sanitizedErrorCodeCount': len(tele_merged_error_counts),

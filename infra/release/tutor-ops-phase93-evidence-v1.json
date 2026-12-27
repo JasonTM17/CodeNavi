@@ -32,13 +32,24 @@
         "estimate"
       ],
       "executeHappyPathAutoStepKeysSorted": [
-        "request_total"
+        "estimate",
+        "provider",
+        "request_total",
+        "reserve",
+        "settle"
       ],
-      "executeSubStepsReserveProviderSettleAutoTimedOnHappyPath": false,
+      "executeSubStepsReserveProviderSettleAutoTimedOnHappyPath": true,
       "nonEnumErrorKeysCount": 0,
       "promptTokensTotal": 260,
       "sanitizedErrorCodeCount": 3,
-      "secretOrRawErrorLeakCountInTelemetryJson": 0
+      "secretOrRawErrorLeakCountInTelemetryJson": 0,
+      "tutorServiceAskTutorAutoStepKeysSorted": [
+        "estimate",
+        "provider",
+        "request_total",
+        "reserve",
+        "settle"
+      ]
     },
     "approvedCap": {
       "approvedDailyCapUsd": 100,

@@ -45,9 +45,10 @@ test('Phase 93: ledger caps/reserve-before-call/reconcile/telemetry, approved-di
     assert.equal(s.telemetry.nonEnumErrorKeysCount, 0);
     assert.equal(s.telemetry.secretOrRawErrorLeakCountInTelemetryJson, 0);
     assert.equal(s.telemetry.customNamedStepModelGenerateP95Exact, 100);
-    assert.deepEqual(s.telemetry.executeHappyPathAutoStepKeysSorted, ['request_total']);
+    assert.deepEqual(s.telemetry.executeHappyPathAutoStepKeysSorted, ['estimate', 'provider', 'request_total', 'reserve', 'settle']);
+    assert.deepEqual(s.telemetry.tutorServiceAskTutorAutoStepKeysSorted, ['estimate', 'provider', 'request_total', 'reserve', 'settle']);
     assert.deepEqual(s.telemetry.estimateFailureAutoStepKeysSorted, ['estimate']);
-    assert.equal(s.telemetry.executeSubStepsReserveProviderSettleAutoTimedOnHappyPath, false);
+    assert.equal(s.telemetry.executeSubStepsReserveProviderSettleAutoTimedOnHappyPath, true);
 
     // AI disabled still runs and submits for real via HTTP + real sysdesign_sim executor.
     const f = s.aiDisabledRealJudgeFlow;
