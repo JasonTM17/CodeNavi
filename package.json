@@ -25,7 +25,7 @@
     "pretest:catalog:browser": "npm run build:web",
     "test:catalog:browser": "node tests/e2e/catalog-browser.mjs",
     "test:patterns:live": "node --test tests/patterns/catalog-live.integration.ts",
-    "test:sql": "node -e \"const {spawnSync}=require('node:child_process');const {existsSync}=require('node:fs');const py=existsSync('workers/sql/.venv/Scripts/python.exe')?'workers/sql/.venv/Scripts/python.exe':existsSync('workers/sql/.venv/bin/python')?'workers/sql/.venv/bin/python':'python';const r=spawnSync(py,['-m','unittest','discover','-s','tests/sql','-p','test_*.py','-v'],{stdio:'inherit',env:{...process.env,PYTHONPATH:'workers/sql/src'}});process.exit(r.status??1);\"",
+    "test:sql": "node -e \"const {spawnSync}=require('node:child_process');const {existsSync}=require('node:fs');const py=process.env.CODENAVI_SQL_PYTHON||(existsSync('workers/sql/.venv/Scripts/python.exe')?'workers/sql/.venv/Scripts/python.exe':existsSync('workers/sql/.venv/bin/python')?'workers/sql/.venv/bin/python':'python');const r=spawnSync(py,['-B','-m','unittest','discover','-s','tests/sql','-p','test_*.py','-v'],{stdio:'inherit',env:{...process.env,PYTHONPATH:'workers/sql/src'}});if(r.error)console.error('SQL test Python could not start. Check CODENAVI_SQL_PYTHON or the worker venv.');process.exit(r.status??1);\"",
     "test:mongo": "node infra/scripts/ops/mongo-integration.mjs --all",
     "bench:queue": "node infra/scripts/ops/benchmark-queue.mjs",
     "golden:update": "node infra/scripts/certify/golden-vectors.mjs --update",
