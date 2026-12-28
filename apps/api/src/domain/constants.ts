@@ -14,7 +14,10 @@ export const STATUS = Object.freeze({
     STATUS_IGNORED: 30,
 });
 
-export type RoleName = 'guest' | 'learner' | 'author' | 'admin';
+export type RoleName = 'guest' | 'learner' | 'author' | 'reviewer' | 'admin';
+
+/** Roles that keep the legacy four-role permission map; reviewer is declared separately below. */
+export type LegacyRoleName = Exclude<RoleName, 'reviewer'>;
 
 export interface RolePermissions {
     view: boolean;
@@ -28,7 +31,7 @@ export interface RolePermissions {
     readProblemData: boolean;
 }
 
-export const ROLE_PERMISSIONS: Record<RoleName, RolePermissions> = {
+export const ROLE_PERMISSIONS: Record<LegacyRoleName, RolePermissions> = {
     guest: {
         view: true,
         viewProblem: true,
@@ -75,6 +78,23 @@ export const ROLE_PERMISSIONS: Record<RoleName, RolePermissions> = {
     },
 };
 
+/**
+ * Least-privilege editorial reviewer: can inspect hidden problem metadata and
+ * review revision metadata/preview/list, but never authors, publishes, archives,
+ * restores, runs admin/staff operations, or reads raw judge manifests.
+ */
+export const REVIEWER_PERMISSIONS: RolePermissions = {
+    view: true,
+    viewProblem: true,
+    viewHidden: true,
+    submit: false,
+    author: false,
+    publish: false,
+    rejudge: false,
+    readRecordCode: false,
+    readProblemData: false,
+};
+
 export interface AuthUser {
     id: number;
     name: string;
@@ -87,6 +107,6 @@ export function buildUser(id: number, name: string, role: RoleName): AuthUser {
         id,
         name,
         role,
-        permissions: { ...ROLE_PERMISSIONS[role] },
+        permissions: { ...(role === 'reviewer' ? REVIEWER_PERMISSIONS : ROLE_PERMISSIONS[role]) },
     };
 }

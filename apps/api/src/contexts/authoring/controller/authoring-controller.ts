@@ -1,4 +1,5 @@
 import type { ApiContext, ApiRouteHandler } from '../../../transport/api-context.ts';
+import { positiveInt } from '../../../platform/http/request.ts';
 import {
     createDraftBodyDto,
     createProblemBodyDto,
@@ -6,6 +7,7 @@ import {
     importBodyDto,
     publicRevisionDto,
     queryReasonDto,
+    reviewerRevisionDto,
     revisionActionBodyDto,
     revisionDetailDto,
     revisionExportDto,
@@ -37,6 +39,22 @@ function authoringOf(ctx: ApiContext): AuthoringContext {
     return authoring;
 }
 
+function isReviewer(ctx: ApiContext): boolean {
+    return ctx.user.role === 'reviewer';
+}
+
+/**
+ * Reviewer read gate: the signed-in reviewer may inspect any problem it can
+ * view (including hidden draft problems), but never inherits author ownership
+ * or staff (`rejudge`/`readProblemData`) privileges.
+ */
+async function authorizeReviewerReadProblem(ctx: ApiContext, pidRaw: string) {
+    ctx.requireSignedIn();
+    if (!isReviewer(ctx)) domain.fail('PERMISSION_DENIED', 403);
+    const pid = positiveInt(pidRaw, 'PROBLEM_ID');
+    return ctx.authorizeProblem(pid);
+}
+
 /**
  * Authoring context HTTP surface. Every hidden-data route asks for
  * `readProblemData` through the shared guard, and each private read or full
@@ -62,7 +80,9 @@ export const handleAuthoringApi: ApiRouteHandler = async (ctx: ApiContext) => {
     }
 
     if (method === 'GET' && (match = REVISIONS.exec(path))) {
-        const pdoc = await ctx.authorizeAuthorProblem(match[1]);
+        const pdoc = isReviewer(ctx)
+            ? await authorizeReviewerReadProblem(ctx, match[1])
+            : await ctx.authorizeAuthorProblem(match[1]);
         const page = await ctx.service.listRevisions(ctx.domainId, pdoc.docId, revisionQueryDto(ctx.url.searchParams));
         const version = await authoring.publicationVersion(ctx.domainId, pdoc.docId);
         ctx.sendJson(200, revisionListDto(page, version));
@@ -139,7 +159,9 @@ export const handleAuthoringApi: ApiRouteHandler = async (ctx: ApiContext) => {
     }
 
     if (method === 'GET' && (match = REVISION_EXPORT.exec(path))) {
-        const pdoc = await ctx.authorizeAuthorProblem(match[1]);
+        const pdoc = isReviewer(ctx)
+            ? await authorizeReviewerReadProblem(ctx, match[1])
+            : await ctx.authorizeAuthorProblem(match[1]);
         const revision = await authoring.revision(ctx.domainId, pdoc.docId, match[2]);
         if (!revision) domain.fail('REVISION_NOT_FOUND', 404);
         const full = exportQueryDto(ctx.url.searchParams);
@@ -156,7 +178,9 @@ export const handleAuthoringApi: ApiRouteHandler = async (ctx: ApiContext) => {
     }
 
     if (method === 'GET' && (match = REVISION_PREVIEW.exec(path))) {
-        const pdoc = await ctx.authorizeAuthorProblem(match[1]);
+        const pdoc = isReviewer(ctx)
+            ? await authorizeReviewerReadProblem(ctx, match[1])
+            : await ctx.authorizeAuthorProblem(match[1]);
         const revision = await authoring.revision(ctx.domainId, pdoc.docId, match[2]);
         if (!revision) domain.fail('REVISION_NOT_FOUND', 404);
         ctx.sendJson(200, publicRevisionDto(revision, pdoc));
@@ -164,7 +188,10 @@ export const handleAuthoringApi: ApiRouteHandler = async (ctx: ApiContext) => {
     }
 
     if (method === 'GET' && (match = REVISION.exec(path))) {
-        const pdoc = await ctx.authorizePrivateProblem(match[1]);
+        const reviewer = isReviewer(ctx);
+        const pdoc = reviewer
+            ? await authorizeReviewerReadProblem(ctx, match[1])
+            : await ctx.authorizePrivateProblem(match[1]);
         const revision = await authoring.revision(ctx.domainId, pdoc.docId, match[2]);
         if (!revision) domain.fail('REVISION_NOT_FOUND', 404);
         await authoring.log(ctx.domainId, ctx.user.id, 'revision.private-read', revision._id, {
@@ -172,7 +199,10 @@ export const handleAuthoringApi: ApiRouteHandler = async (ctx: ApiContext) => {
             requestId,
         });
         const version = await authoring.publicationVersion(ctx.domainId, pdoc.docId);
-        ctx.sendJson(200, revisionDetailDto(revision, version));
+        ctx.sendJson(
+            200,
+            reviewer ? reviewerRevisionDto(revision, pdoc, version) : revisionDetailDto(revision, version),
+        );
         return true;
     }
 

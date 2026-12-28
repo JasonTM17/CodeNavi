@@ -340,6 +340,7 @@ async function collect(app, info, ObjectId) {
         author103a: new Client(origin),
         author103b: new Client(origin),
         author104: new Client(origin),
+        reviewer: new Client(origin),
         admin: new Client(origin),
     };
     for (const client of Object.values(clients)) await client.prime();
@@ -351,6 +352,7 @@ async function collect(app, info, ObjectId) {
     await clients.author103a.become('author', 103, 'Author 103A');
     await clients.author103b.become('author', 103, 'Author 103B');
     await clients.author104.become('author', 104, 'Author 104');
+    await clients.reviewer.become('reviewer', 301, 'Reviewer 301');
     const adminRoleSwitch = await clients.admin.become('admin', 1, 'Dev Engineer');
     const {
         guest,
@@ -361,10 +363,16 @@ async function collect(app, info, ObjectId) {
         author103a,
         author103b,
         author104,
+        reviewer,
         admin,
     } = clients;
 
-    const reviewerRoleAttempt = await admin.req('POST', DEV_ROLE_PATH, { role: 'reviewer' });
+    const reviewerRoleAttempt = await reviewer.req('POST', DEV_ROLE_PATH, {
+        role: 'reviewer',
+        id: 301,
+        name: 'Reviewer 301',
+    });
+    assert.equal(reviewerRoleAttempt.status, 200, `reviewer role switch failed: ${reviewerRoleAttempt.status} ${reviewerRoleAttempt.text}`);
     const staffRoleAttempt = await admin.req('POST', DEV_ROLE_PATH, { role: 'staff' });
 
     const guestCreateAttempt = await guest.req(
@@ -391,6 +399,7 @@ async function collect(app, info, ObjectId) {
         learner,
         authorOwner: author101,
         authorNonOwner: author104,
+        reviewer,
         admin,
     };
     const hiddenDetailResponses = {};
@@ -425,6 +434,44 @@ async function collect(app, info, ObjectId) {
     const exportFullKeys = keysOf(exportFull.json);
     const adminDetailKeys = keysOf(adminDetail.json);
     const revisionListItemKeys = keysOf(revisionListDraft.json.items[0]);
+
+    // Reviewer read surface: list/preview/read are allowed with a distinct DTO;
+    // every mutating action and raw full export is denied 403 PERMISSION_DENIED.
+    const reviewerDetailDraft = hiddenDetailResponses.reviewer;
+    assert.equal(reviewerDetailDraft.status, 200, `reviewer detail failed: ${reviewerDetailDraft.status} ${reviewerDetailDraft.text}`);
+    const reviewerListDraft = await reviewer.req('GET', `${AUTHORING_PATH}/${pid1}/revisions`);
+    const reviewerPreviewDraft = await reviewer.req('GET', `${revUrl1(rev1)}/preview`);
+    const reviewerPublicExportDraft = await reviewer.req('GET', `${revUrl1(rev1)}/export`);
+    const reviewerPublishAttempt = await reviewer.req('POST', `${revUrl1(rev1)}/publish`, {});
+    const reviewerArchiveAttempt = await reviewer.req('POST', `${revUrl1(rev1)}/archive`, {});
+    const reviewerRestoreAttempt = await reviewer.req('POST', `${revUrl1(rev1)}/restore`, {});
+    const reviewerCreateDraftAttempt = await reviewer.req('POST', `${AUTHORING_PATH}/${pid1}/revisions`, {
+        manifest: manifest(92, SENTINEL_BASES.p1bad),
+    });
+    const reviewerCreateProblemAttempt = await reviewer.req('POST', AUTHORING_PATH, {
+        manifest: manifest(92, SENTINEL_BASES.p1bad),
+    });
+    const reviewerValidateAttempt = await reviewer.req('POST', `${revUrl1(rev1)}/validate`, {});
+    const reviewerFullExportAttempt = await reviewer.req('GET', `${revUrl1(rev1)}/export?full=true`);
+    const reviewerAdminUsersAttempt = await reviewer.req('GET', `${API}/admin/users`);
+    const reviewerAdminStatusAttempt = await reviewer.req('POST', `${API}/admin/users/2/status`, { status: 'suspended' });
+    assert.equal(reviewerListDraft.status, 200);
+    assert.equal(reviewerPreviewDraft.status, 200);
+    assert.equal(reviewerPublicExportDraft.status, 200);
+    for (const denied of [
+        reviewerPublishAttempt,
+        reviewerArchiveAttempt,
+        reviewerRestoreAttempt,
+        reviewerCreateDraftAttempt,
+        reviewerCreateProblemAttempt,
+        reviewerValidateAttempt,
+        reviewerFullExportAttempt,
+        reviewerAdminUsersAttempt,
+        reviewerAdminStatusAttempt,
+    ]) {
+        assert.equal(denied.status, 403, `reviewer mutation must be denied: ${denied.status} ${denied.text}`);
+        assert.equal(denied.json?.error?.code, 'PERMISSION_DENIED');
+    }
 
     const unexpectedDraftField = await author101.req('POST', `${AUTHORING_PATH}/${pid1}/revisions`, {
         manifest: manifest(91, SENTINEL_BASES.p1bad),
@@ -495,6 +542,8 @@ async function collect(app, info, ObjectId) {
     for (const [role, client] of Object.entries(hiddenRoleClients)) {
         publishedPublicResponses[role] = await client.req('GET', `${CATALOG_PATH}/${pid1}`);
     }
+    const reviewerDetailPublished = publishedDetailResponses.reviewer;
+    assert.equal(reviewerDetailPublished.status, 200);
     const guestPublicRes = publishedPublicResponses.guest;
     const learnerPublicRes = publishedPublicResponses.learner;
     assert.equal(guestPublicRes.status, 200);
@@ -1039,6 +1088,12 @@ async function collect(app, info, ObjectId) {
         revisionList: auditLeakCount(revisionListDraft.text, ALL_SENTINELS),
         p2Preview: auditLeakCount(p2Preview.text, ALL_SENTINELS),
         p2ExportPublic: auditLeakCount(p2ExportPublic.text, ALL_SENTINELS),
+        reviewerDetailDraft: auditLeakCount(reviewerDetailDraft.text, ALL_SENTINELS),
+        reviewerDetailPublished: auditLeakCount(reviewerDetailPublished.text, ALL_SENTINELS),
+        reviewerList: auditLeakCount(reviewerListDraft.text, ALL_SENTINELS),
+        reviewerPreview: auditLeakCount(reviewerPreviewDraft.text, ALL_SENTINELS),
+        reviewerPublicExport: auditLeakCount(reviewerPublicExportDraft.text, ALL_SENTINELS),
+        reviewerFullExportDenied: auditLeakCount(reviewerFullExportAttempt.text, ALL_SENTINELS),
     };
     const privatePresentInAuthorDetail = auditLeakCount(authorDetail.text, ALL_SENTINELS) > 0;
     const privatePresentInFullExport = auditLeakCount(exportFull.text, ALL_SENTINELS) > 0;
@@ -1062,15 +1117,20 @@ async function collect(app, info, ObjectId) {
         rolesAndDtos: {
             reviewerRoleSwitch: responseEntry(reviewerRoleAttempt),
             staffRoleSwitch: responseEntry(staffRoleAttempt),
+            reviewerRoleValue: reviewerRoleAttempt.json?.role ?? null,
+            reviewerRoleDevLocal: reviewerRoleAttempt.json?.devLocal === true,
+            reviewerPermissions: sortDeep(reviewerRoleAttempt.json?.permissions ?? null),
             distinctReviewerRoleExists:
                 reviewerRoleAttempt.status === 200 || staffRoleAttempt.status === 200,
             distinctReviewerDtoExists:
-                JSON.stringify(adminDetailKeys) !== JSON.stringify(authorDetailKeys),
-            reviewerEquivalentRole: 'admin (staff permissions include author, publish, rejudge, readProblemData)',
+                JSON.stringify(keysOf(reviewerDetailDraft.json)) !== JSON.stringify(authorDetailKeys) &&
+                JSON.stringify(keysOf(reviewerDetailDraft.json)) !== JSON.stringify(guestPublicKeys),
+            reviewerEquivalentRole: 'reviewer (least privilege: view, viewProblem, viewHidden only)',
             rolePermissionsFromDevRoleSwitch: {
                 admin: sortDeep(adminRoleSwitch.json?.permissions ?? null),
                 author: sortDeep(authorRoleSwitch.json?.permissions ?? null),
                 learner: sortDeep(learnerRoleSwitch.json?.permissions ?? null),
+                reviewer: sortDeep(reviewerRoleAttempt.json?.permissions ?? null),
             },
             createProblemAuthoringDto: {
                 status: p1Create.status,
@@ -1093,6 +1153,63 @@ async function collect(app, info, ObjectId) {
                 keysEqualAuthorDetailKeys: JSON.stringify(adminDetailKeys) === JSON.stringify(authorDetailKeys),
                 publicationVersion: adminDetail.json.publicationVersion,
                 privateSentinelCountPositive: auditLeakCount(adminDetail.text, ALL_SENTINELS) > 0,
+            },
+            reviewerDetailDto: {
+                status: reviewerDetailDraft.status,
+                keysSorted: keysOf(reviewerDetailDraft.json),
+                keysEqualAuthorDetailKeys:
+                    JSON.stringify(keysOf(reviewerDetailDraft.json)) === JSON.stringify(authorDetailKeys),
+                keysEqualPublicCatalogKeys:
+                    JSON.stringify(keysOf(reviewerDetailDraft.json)) === JSON.stringify(guestPublicKeys),
+                keysEqualPreviewKeys:
+                    JSON.stringify(keysOf(reviewerDetailDraft.json)) === JSON.stringify(previewKeys),
+                publicationVersion: reviewerDetailDraft.json.publicationVersion,
+                statusValue: reviewerDetailDraft.json.status,
+                hasManifest: Object.hasOwn(reviewerDetailDraft.json, 'manifest'),
+                hasPreviewProjection: Object.hasOwn(reviewerDetailDraft.json, 'preview'),
+                previewKeysSorted: keysOf(reviewerDetailDraft.json.preview),
+                privateSentinelCount: publicLeakCounts.reviewerDetailDraft,
+                publishedStatus: reviewerDetailPublished.status,
+                publishedPublicationVersion: reviewerDetailPublished.json.publicationVersion,
+                publishedStatusValue: reviewerDetailPublished.json.status,
+                publishedPrivateSentinelCount: publicLeakCounts.reviewerDetailPublished,
+            },
+            reviewerListDto: {
+                status: reviewerListDraft.status,
+                responseKeysSorted: keysOf(reviewerListDraft.json),
+                publicationVersion: reviewerListDraft.json.publicationVersion,
+                itemKeysSorted: keysOf(reviewerListDraft.json.items[0]),
+                privateSentinelCount: publicLeakCounts.reviewerList,
+                itemHasManifest: Object.hasOwn(reviewerListDraft.json.items[0] || {}, 'manifest'),
+            },
+            reviewerPreviewDto: {
+                status: reviewerPreviewDraft.status,
+                keysSorted: keysOf(reviewerPreviewDraft.json),
+                keysEqualAuthorPreviewKeys:
+                    JSON.stringify(keysOf(reviewerPreviewDraft.json)) === JSON.stringify(previewKeys),
+                keysEqualReviewerDetailKeys:
+                    JSON.stringify(keysOf(reviewerPreviewDraft.json)) === JSON.stringify(keysOf(reviewerDetailDraft.json)),
+                privateSentinelCount: publicLeakCounts.reviewerPreview,
+            },
+            reviewerPublicExportDto: {
+                status: reviewerPublicExportDraft.status,
+                keysSorted: keysOf(reviewerPublicExportDraft.json),
+                privateSentinelCount: publicLeakCounts.reviewerPublicExport,
+                contentDispositionContainsPublicFilename: /^attachment; filename="codenavi-\d+-public\.json"$/.test(
+                    reviewerPublicExportDraft.headers.get('content-disposition') || '',
+                ),
+            },
+            reviewerDeniedActions: {
+                publish: responseEntry(reviewerPublishAttempt),
+                archive: responseEntry(reviewerArchiveAttempt),
+                restore: responseEntry(reviewerRestoreAttempt),
+                createDraft: responseEntry(reviewerCreateDraftAttempt),
+                createProblem: responseEntry(reviewerCreateProblemAttempt),
+                validate: responseEntry(reviewerValidateAttempt),
+                fullExport: responseEntry(reviewerFullExportAttempt),
+                fullExportPrivateSentinelCount: publicLeakCounts.reviewerFullExportDenied,
+                adminUsersList: responseEntry(reviewerAdminUsersAttempt),
+                adminUserStatus: responseEntry(reviewerAdminStatusAttempt),
             },
             authorPreviewDto: {
                 status: preview.status,
@@ -1162,6 +1279,15 @@ async function collect(app, info, ObjectId) {
                 nonOwnerAuthorPublish: responseEntry(nonOwnerPublish),
                 nonOwnerAuthorCreateDraft: responseEntry(nonOwnerCreateDraft),
                 adminStaffPublishOtherAuthorProblem: responseEntry(adminRepublishP3),
+                reviewerPublish: responseEntry(reviewerPublishAttempt),
+                reviewerArchive: responseEntry(reviewerArchiveAttempt),
+                reviewerRestore: responseEntry(reviewerRestoreAttempt),
+                reviewerCreateDraft: responseEntry(reviewerCreateDraftAttempt),
+                reviewerCreateProblem: responseEntry(reviewerCreateProblemAttempt),
+                reviewerValidate: responseEntry(reviewerValidateAttempt),
+                reviewerFullExport: responseEntry(reviewerFullExportAttempt),
+                reviewerAdminUsersList: responseEntry(reviewerAdminUsersAttempt),
+                reviewerAdminUserStatus: responseEntry(reviewerAdminStatusAttempt),
             },
         },
         expectedVersionBoundary: {

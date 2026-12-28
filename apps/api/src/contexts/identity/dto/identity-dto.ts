@@ -8,6 +8,7 @@ const ROLE_NAMES: Record<RoleName, string> = {
     guest: 'Guest',
     learner: 'Học viên CodeNavi',
     author: 'Biên soạn viên',
+    reviewer: 'Người duyệt',
     admin: 'Dev Engineer',
 };
 
@@ -146,7 +147,7 @@ export function adminUserListDto(rows: any[], limit: number) {
 export function devRoleRequestDto(body: any): AuthUser {
     if (!domain.plain(body)) domain.fail('INVALID_BODY', 400);
     const role = body.role as RoleName;
-    if (!['guest', 'learner', 'author', 'admin'].includes(role)) domain.fail('INVALID_ROLE', 400);
+    if (!['guest', 'learner', 'author', 'reviewer', 'admin'].includes(role)) domain.fail('INVALID_ROLE', 400);
     const uid =
         role === 'guest'
             ? 0
@@ -154,7 +155,9 @@ export function devRoleRequestDto(body: any): AuthUser {
               ? body.id
               : role === 'learner'
                 ? 2
-                : 1;
+                : role === 'reviewer'
+                  ? 3
+                  : 1;
     const name =
         typeof body.name === 'string' && body.name.trim() ? body.name.trim().slice(0, 64) : ROLE_NAMES[role];
     return buildUser(uid, name, role);

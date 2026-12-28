@@ -286,15 +286,19 @@ test('Phase 41 clean-HEAD HTTP audit rerun matches committed evidence and measur
     assert.equal(s.scope.ownerSignOff, 'PENDING_HUMAN');
 
     // Role model and DTO separation.
-    assert.equal(s.rolesAndDtos.reviewerRoleSwitch.status, 400);
-    assert.equal(s.rolesAndDtos.reviewerRoleSwitch.errorCode, 'INVALID_ROLE');
+    assert.equal(s.rolesAndDtos.reviewerRoleSwitch.status, 200);
+    assert.equal(s.rolesAndDtos.reviewerRoleSwitch.errorCode, null);
+    assert.equal(s.rolesAndDtos.reviewerRoleValue, 'reviewer');
+    assert.equal(s.rolesAndDtos.reviewerRoleDevLocal, true);
+    assert.deepEqual(s.rolesAndDtos.reviewerPermissions, { author: false, publish: false, rejudge: false });
     assert.deepEqual(s.rolesAndDtos.staffRoleSwitch, { status: 400, errorCode: 'INVALID_ROLE' });
-    assert.equal(s.rolesAndDtos.distinctReviewerRoleExists, false);
-    assert.equal(s.rolesAndDtos.distinctReviewerDtoExists, false);
+    assert.equal(s.rolesAndDtos.distinctReviewerRoleExists, true);
+    assert.equal(s.rolesAndDtos.distinctReviewerDtoExists, true);
     assert.deepEqual(s.rolesAndDtos.rolePermissionsFromDevRoleSwitch, {
         admin: { author: true, publish: true, rejudge: true },
         author: { author: true, publish: true, rejudge: false },
         learner: { author: false, publish: false, rejudge: false },
+        reviewer: { author: false, publish: false, rejudge: false },
     });
     assert.deepEqual(s.rolesAndDtos.authorDetailDto.keysSorted, [
         'digest',
@@ -308,6 +312,58 @@ test('Phase 41 clean-HEAD HTTP audit rerun matches committed evidence and measur
     assert.equal(s.rolesAndDtos.authorDetailDto.privateSentinelCountPositive, true);
     assert.equal(s.rolesAndDtos.adminDetailDto.keysEqualAuthorDetailKeys, true);
     assert.equal(s.rolesAndDtos.adminDetailDto.publicationVersion, 0);
+    assert.deepEqual(s.rolesAndDtos.reviewerDetailDto.keysSorted, [
+        'createdAt',
+        'digest',
+        'preview',
+        'publicationVersion',
+        'publishedAt',
+        'revisionId',
+        'status',
+        'updatedAt',
+    ]);
+    assert.equal(s.rolesAndDtos.reviewerDetailDto.status, 200);
+    assert.equal(s.rolesAndDtos.reviewerDetailDto.statusValue, 'draft');
+    assert.equal(s.rolesAndDtos.reviewerDetailDto.publicationVersion, 0);
+    assert.equal(s.rolesAndDtos.reviewerDetailDto.keysEqualAuthorDetailKeys, false);
+    assert.equal(s.rolesAndDtos.reviewerDetailDto.keysEqualPublicCatalogKeys, false);
+    assert.equal(s.rolesAndDtos.reviewerDetailDto.keysEqualPreviewKeys, false);
+    assert.equal(s.rolesAndDtos.reviewerDetailDto.hasManifest, false);
+    assert.equal(s.rolesAndDtos.reviewerDetailDto.hasPreviewProjection, true);
+    assert.equal(s.rolesAndDtos.reviewerDetailDto.privateSentinelCount, 0);
+    assert.equal(s.rolesAndDtos.reviewerDetailDto.publishedStatus, 200);
+    assert.equal(s.rolesAndDtos.reviewerDetailDto.publishedStatusValue, 'published');
+    assert.equal(s.rolesAndDtos.reviewerDetailDto.publishedPublicationVersion, 1);
+    assert.equal(s.rolesAndDtos.reviewerDetailDto.publishedPrivateSentinelCount, 0);
+    assert.deepEqual(s.rolesAndDtos.reviewerListDto.responseKeysSorted, [
+        'hasMore',
+        'items',
+        'nextCursor',
+        'pageSize',
+        'publicationVersion',
+    ]);
+    assert.equal(s.rolesAndDtos.reviewerListDto.status, 200);
+    assert.equal(s.rolesAndDtos.reviewerListDto.publicationVersion, 0);
+    assert.equal(s.rolesAndDtos.reviewerListDto.itemHasManifest, false);
+    assert.equal(s.rolesAndDtos.reviewerListDto.privateSentinelCount, 0);
+    assert.equal(s.rolesAndDtos.reviewerPreviewDto.keysEqualAuthorPreviewKeys, true);
+    assert.equal(s.rolesAndDtos.reviewerPreviewDto.keysEqualReviewerDetailKeys, false);
+    assert.equal(s.rolesAndDtos.reviewerPreviewDto.privateSentinelCount, 0);
+    assert.equal(s.rolesAndDtos.reviewerPublicExportDto.status, 200);
+    assert.equal(s.rolesAndDtos.reviewerPublicExportDto.privateSentinelCount, 0);
+    assert.equal(s.rolesAndDtos.reviewerPublicExportDto.contentDispositionContainsPublicFilename, true);
+    assert.deepEqual(s.rolesAndDtos.reviewerDeniedActions, {
+        adminUserStatus: { errorCode: 'PERMISSION_DENIED', status: 403 },
+        adminUsersList: { errorCode: 'PERMISSION_DENIED', status: 403 },
+        archive: { errorCode: 'PERMISSION_DENIED', status: 403 },
+        createDraft: { errorCode: 'PERMISSION_DENIED', status: 403 },
+        createProblem: { errorCode: 'PERMISSION_DENIED', status: 403 },
+        fullExport: { errorCode: 'PERMISSION_DENIED', status: 403 },
+        fullExportPrivateSentinelCount: 0,
+        publish: { errorCode: 'PERMISSION_DENIED', status: 403 },
+        restore: { errorCode: 'PERMISSION_DENIED', status: 403 },
+        validate: { errorCode: 'PERMISSION_DENIED', status: 403 },
+    });
     assert.deepEqual(s.rolesAndDtos.revisionListDto.responseKeysSorted, [
         'hasMore',
         'items',
@@ -340,15 +396,32 @@ test('Phase 41 clean-HEAD HTTP audit rerun matches committed evidence and measur
     assert.equal(matrix.privateRevisionReadHiddenDraft.learner.status, 404);
     assert.equal(matrix.privateRevisionReadHiddenDraft.authorOwner.status, 200);
     assert.equal(matrix.privateRevisionReadHiddenDraft.authorNonOwner.status, 403);
+    assert.equal(matrix.privateRevisionReadHiddenDraft.reviewer.status, 200);
     assert.equal(matrix.privateRevisionReadHiddenDraft.admin.status, 200);
     assert.equal(matrix.privateRevisionReadPublished.learner.status, 403);
+    assert.equal(matrix.privateRevisionReadPublished.reviewer.status, 200);
     assert.equal(matrix.publicProblemReadHiddenDraft.guest.errorCode, 'PROBLEM_NOT_FOUND');
     assert.equal(matrix.publicProblemReadHiddenDraft.authorOwner.errorCode, 'PROBLEM_NOT_PUBLISHED');
     assert.equal(matrix.publicProblemReadPublished.guest.status, 200);
     assert.equal(matrix.publicProblemReadPublished.learner.status, 200);
     assert.equal(matrix.adminAuditList.admin.status, 200);
     assert.equal(matrix.adminAuditList.authorOwner.status, 403);
+    assert.equal(matrix.adminAuditList.reviewer.status, 403);
     assert.equal(matrix.adminAuditList.guest.status, 403);
+    assert.equal(matrix.reviewerPublish.status, 403);
+    assert.equal(matrix.reviewerPublish.errorCode, 'PERMISSION_DENIED');
+    assert.equal(matrix.reviewerArchive.status, 403);
+    assert.equal(matrix.reviewerArchive.errorCode, 'PERMISSION_DENIED');
+    assert.equal(matrix.reviewerRestore.status, 403);
+    assert.equal(matrix.reviewerRestore.errorCode, 'PERMISSION_DENIED');
+    assert.equal(matrix.reviewerCreateDraft.status, 403);
+    assert.equal(matrix.reviewerCreateDraft.errorCode, 'PERMISSION_DENIED');
+    assert.equal(matrix.reviewerFullExport.status, 403);
+    assert.equal(matrix.reviewerFullExport.errorCode, 'PERMISSION_DENIED');
+    assert.equal(matrix.reviewerAdminUsersList.status, 403);
+    assert.equal(matrix.reviewerAdminUsersList.errorCode, 'PERMISSION_DENIED');
+    assert.equal(matrix.reviewerAdminUserStatus.status, 403);
+    assert.equal(matrix.reviewerAdminUserStatus.errorCode, 'PERMISSION_DENIED');
     assert.equal(matrix.nonOwnerAuthorPublish.status, 403);
     assert.equal(matrix.nonOwnerAuthorPublish.errorCode, 'PERMISSION_DENIED');
     assert.equal(matrix.nonOwnerAuthorCreateDraft.status, 403);
@@ -519,15 +592,15 @@ test('Phase 41 clean-HEAD HTTP audit rerun matches committed evidence and measur
     assert.equal(au.rev2PublishEntryRequestIdPatternValid, true);
     assert.equal(au.httpAuditEntriesWithReasonCount, 2);
     assert.equal(au.httpAuditEntriesWithRequestIdCount, au.httpAuditEntriesTotalCount);
-    assert.equal(au.httpAuditEntriesWithRequestIdCount, 39);
+    assert.equal(au.httpAuditEntriesWithRequestIdCount, 41);
     assert.equal(au.httpAuditEntriesAllHaveRequestId, true);
     assert.equal(au.httpAuditEntriesAllHaveActorUid, true);
     assert.equal(au.httpAuditEntriesContainDomainId, false);
     assert.equal(au.storeAuditEntriesContainDomainId, true);
-    assert.equal(au.storeAuditEntriesTotalCount, 39);
+    assert.equal(au.storeAuditEntriesTotalCount, 41);
     assert.equal(au.storeAuditEntriesCountEqualsHttpCount, true);
     assert.equal(au.storeAuditEntriesWithReasonCount, 2);
-    assert.equal(au.storeAuditEntriesWithRequestIdCount, 39);
+    assert.equal(au.storeAuditEntriesWithRequestIdCount, 41);
     assert.equal(au.storePublishEntryReasonMatchesHttp, true);
     assert.equal(au.storePublishEntryRequestIdMatchesHttp, true);
     assert.equal(au.storePublishEntryUidMatchesHttp, true);
@@ -549,7 +622,7 @@ test('Phase 41 clean-HEAD HTTP audit rerun matches committed evidence and measur
     assert.equal(au.restoreAuditEntryReason, 'restore archived revision');
     assert.equal(au.restoreAuditEntryRequestIdPatternValid, true);
     assert.equal(au.fullExportAuditEventCount, 2);
-    assert.equal(au.privateReadAuditEventCount, 11);
+    assert.equal(au.privateReadAuditEventCount, 13);
     assert.equal(au.fullExportAuditLogged, true);
     assert.equal(au.privateReadAuditLogged, true);
     assert.equal(au.auditPublishEntriesForRev1AfterTwoRevisions, 1);
@@ -694,6 +767,12 @@ test('Phase 41 clean-HEAD HTTP audit rerun matches committed evidence and measur
     assert.equal(si.publishDecoupledFromSearchIndexObservable, false);
 
     assert.equal(s.publicProjectionLeaks.totalPublicPrivateSentinelOccurrences, 0);
+    assert.equal(s.publicProjectionLeaks.reviewerDetailDraft, 0);
+    assert.equal(s.publicProjectionLeaks.reviewerDetailPublished, 0);
+    assert.equal(s.publicProjectionLeaks.reviewerList, 0);
+    assert.equal(s.publicProjectionLeaks.reviewerPreview, 0);
+    assert.equal(s.publicProjectionLeaks.reviewerPublicExport, 0);
+    assert.equal(s.publicProjectionLeaks.reviewerFullExportDenied, 0);
     assert.equal(s.publicProjectionLeaks.privatePresentInAuthorDetail, true);
     assert.equal(s.publicProjectionLeaks.privatePresentInFullExport, true);
     assert.equal(s.publicProjectionLeaks.privatePresentInP2FullExport, true);

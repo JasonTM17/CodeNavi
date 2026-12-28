@@ -31,6 +31,7 @@ function identityFor(req: any): AuthUser | null {
     if (role === 'author') return buildUser(uid, 'Author', 'author');
     if (role === 'admin') return buildUser(uid, 'Administrator', 'admin');
     if (role === 'learner') return buildUser(uid, 'Learner', 'learner');
+    if (role === 'reviewer') return buildUser(uid, 'Reviewer', 'reviewer');
     return null;
 }
 
@@ -105,6 +106,72 @@ function fixture() {
     return { store, app };
 }
 
+/** Starter code is public preview data; keep it non-secret so PRIVATE_SENTINELS are judge-only. */
+function reviewerManifest(n: number) {
+    const m = manifest(n);
+    return { ...m, starterCode: { python: `# public starter ${n}` } };
+}
+
+const PUBLIC_PREVIEW_KEYS = [
+    'algorithm',
+    'bestStars',
+    'bookmarked',
+    'constraints',
+    'designPattern',
+    'difficulty',
+    'editorial',
+    'limits',
+    'mode',
+    'patternFamily',
+    'problemId',
+    'progress',
+    'provenance',
+    'revisionId',
+    'runtimes',
+    'samples',
+    'sqlSchema',
+    'starterCode',
+    'statement',
+    'systemDesign',
+    'tags',
+    'title',
+    'world',
+];
+
+const REVIEWER_DETAIL_KEYS = [
+    'createdAt',
+    'digest',
+    'preview',
+    'publicationVersion',
+    'publishedAt',
+    'revisionId',
+    'status',
+    'updatedAt',
+];
+
+const AUTHOR_DETAIL_KEYS = ['digest', 'manifest', 'publicationVersion', 'revisionId', 'status'];
+
+/** Real dev-local sessions so `/dev/role` acceptance is exercised over HTTP. */
+function devFixture() {
+    const store = new MemoryStore();
+    const app = createApp({
+        store,
+        domainId: DOMAIN,
+        devLocal: true,
+        port: 0,
+        worker: false,
+        seedProblems: false,
+        judgeRoster: false,
+    });
+    return { store, app };
+}
+
+async function becomeRole(jar: ClientJar, body: Record<string, unknown>) {
+    const res = await jar.req('POST', `${API}/dev/role`, body);
+    assert.equal(res.status, 200, res.text);
+    return res;
+}
+
 function installExecutor(app: ReturnType<typeof createApp>) {
     app.service.capabilities.set('stdin_stdout:python', {
         version: EXECUTOR_VERSION,
@@ -130,14 +197,14 @@ function expectError(res: { status: number; json: any; text: string }, status: n
     assert.equal(res.json?.error?.code, code, `expected ${code}, got ${res.text.slice(0, 300)}`);
 }
 
-async function createProblem(jar: ClientJar, m: any) {
-    const res = await jar.req('POST', `${API}/authoring/problems`, { manifest: m }, AUTHOR);
+async function createProblem(jar: ClientJar, m: any, headers: Record<string, string> = AUTHOR) {
+    const res = await jar.req('POST', `${API}/authoring/problems`, { manifest: m }, headers);
     assert.equal(res.status, 201, res.text);
     return { problemId: res.json.problemId as number, revisionId: res.json.revisionId as string };
 }
 
-async function createDraft(jar: ClientJar, pid: number, m: any) {
-    const res = await jar.req('POST', `${API}/authoring/problems/${pid}/revisions`, { manifest: m }, AUTHOR);
+async function createDraft(jar: ClientJar, pid: number, m: any, headers: Record<string, string> = AUTHOR) {
+    const res = await jar.req('POST', `${API}/authoring/problems/${pid}/revisions`, { manifest: m }, headers);
     assert.equal(res.status, 201, res.text);
     return res.json.revisionId as string;
 }
@@ -597,6 +664,311 @@ test('throwing, rejecting or slow post-commit hooks never roll back or block a c
         assert.equal(publicationOf(store, pid).revisionId, rev3);
         assert.equal(publicationOf(store, pid).publicationVersion, 3);
         releaseHook();
+    } finally {
+        await app.close();
+    }
+});
+
+test('/dev/role accepts reviewer; reviewer lists/previews/reads hidden draft revisions with a distinct reviewerRevisionDto and zero private leakage', async () => {
+    const { app } = devFixture();
+    const info = await app.start();
+    try {
+        const author = new ClientJar(info.origin);
+        const reviewer = new ClientJar(info.origin);
+        await author.session();
+        await reviewer.session();
+        const authorSession = await becomeRole(author, { role: 'author', id: 501, name: 'Author' });
+        assert.equal(authorSession.json.role, 'author');
+        const reviewerSession = await becomeRole(reviewer, { role: 'reviewer' });
+        assert.equal(reviewerSession.json.role, 'reviewer');
+        assert.equal(reviewerSession.json.user.id, 3, 'dev reviewer defaults to uid 3');
+        assert.deepEqual(reviewerSession.json.permissions, { author: false, publish: false, rejudge: false });
+        const reviewerUser = buildUser(3, 'Người duyệt', 'reviewer');
+        assert.deepEqual(reviewerUser.permissions, {
+            view: true,
+            viewProblem: true,
+            viewHidden: true,
+            submit: false,
+            author: false,
+            publish: false,
+            rejudge: false,
+            readRecordCode: false,
+            readProblemData: false,
+        });
+
+        const created = await createProblem(author, reviewerManifest(1), {});
+        const pid = created.problemId;
+        const rev1 = created.revisionId;
+        const revUrl = `${API}/authoring/problems/${pid}/revisions/${rev1}`;
+
+        const list = await reviewer.req('GET', `${API}/authoring/problems/${pid}/revisions`);
+        assert.equal(list.status, 200, list.text);
+        assert.deepEqual(Object.keys(list.json).sort(), [
+            'hasMore',
+            'items',
+            'nextCursor',
+            'pageSize',
+            'publicationVersion',
+        ]);
+        assert.equal(list.json.items.length, 1);
+        assert.equal(list.json.items[0].revisionId, rev1);
+        assert.equal(list.json.items[0].status, 'draft');
+        assert.equal(Object.hasOwn(list.json.items[0], 'manifest'), false);
+        for (const sentinel of PRIVATE_SENTINELS) {
+            assert.equal(list.text.includes(sentinel), false, `reviewer list leaks ${sentinel}`);
+        }
+
+        const preview = await reviewer.req('GET', `${revUrl}/preview`);
+        assert.equal(preview.status, 200, preview.text);
+        assert.deepEqual(Object.keys(preview.json).sort(), PUBLIC_PREVIEW_KEYS);
+        assert.equal(preview.json.starterCode.python, '# public starter 1', 'starter code stays in the public preview');
+        for (const key of ['manifest', 'testcases', 'referenceSolutions', 'mutantSolutions']) {
+            assert.equal(Object.hasOwn(preview.json, key), false, `reviewer preview must not expose ${key}`);
+        }
+        for (const sentinel of PRIVATE_SENTINELS) {
+            assert.equal(preview.text.includes(sentinel), false, `reviewer preview leaks ${sentinel}`);
+        }
+
+        const detail = await reviewer.req('GET', revUrl);
+        assert.equal(detail.status, 200, detail.text);
+        assert.deepEqual(Object.keys(detail.json).sort(), REVIEWER_DETAIL_KEYS);
+        assert.equal(detail.json.revisionId, rev1);
+        assert.equal(detail.json.status, 'draft');
+        assert.equal(detail.json.publicationVersion, 0);
+        assert.equal(detail.json.publishedAt, null);
+        assert.deepEqual(Object.keys(detail.json.preview).sort(), PUBLIC_PREVIEW_KEYS);
+        assert.deepEqual(detail.json.preview, preview.json);
+        assert.equal(Object.hasOwn(detail.json, 'manifest'), false);
+        for (const sentinel of PRIVATE_SENTINELS) {
+            assert.equal(detail.text.includes(sentinel), false, `reviewer detail leaks ${sentinel}`);
+        }
+
+        const authorDetail = await author.req('GET', revUrl);
+        assert.equal(authorDetail.status, 200, authorDetail.text);
+        assert.deepEqual(Object.keys(authorDetail.json).sort(), AUTHOR_DETAIL_KEYS);
+        assert.notDeepEqual(REVIEWER_DETAIL_KEYS, AUTHOR_DETAIL_KEYS);
+        assert.notDeepEqual(REVIEWER_DETAIL_KEYS, PUBLIC_PREVIEW_KEYS);
+        assert.notDeepEqual(PUBLIC_PREVIEW_KEYS, AUTHOR_DETAIL_KEYS);
+        assert.equal(authorDetail.json.manifest.testcases[0].hidden, true);
+    } finally {
+        await app.close();
+    }
+});
+
+test('reviewer publish/archive/restore/createDraft/full-export attempts are denied 403 while author owner and admin receive exact revisionDetailDto', async () => {
+    const { store, app } = devFixture();
+    installExecutor(app);
+    const info = await app.start();
+    try {
+        const author = new ClientJar(info.origin);
+        const admin = new ClientJar(info.origin);
+        const reviewer = new ClientJar(info.origin);
+        await author.session();
+        await admin.session();
+        await reviewer.session();
+        await becomeRole(author, { role: 'author', id: 501, name: 'Author' });
+        await becomeRole(admin, { role: 'admin', id: 900, name: 'Administrator' });
+        await becomeRole(reviewer, { role: 'reviewer' });
+
+        const created = await createProblem(author, reviewerManifest(1), {});
+        const pid = created.problemId;
+        const rev1 = created.revisionId;
+        const revUrl = `${API}/authoring/problems/${pid}/revisions/${rev1}`;
+        const revisionsBefore = JSON.stringify(coll(store, 'codenavi.revisions').docs);
+        const auditCountBefore = coll(store, 'codenavi.audit').docs.length;
+
+        expectError(await reviewer.req('POST', `${revUrl}/publish`, {}), 403, 'PERMISSION_DENIED');
+        expectError(await reviewer.req('POST', `${revUrl}/archive`, {}), 403, 'PERMISSION_DENIED');
+        expectError(await reviewer.req('POST', `${revUrl}/restore`, {}), 403, 'PERMISSION_DENIED');
+        expectError(await reviewer.req('POST', `${revUrl}/validate`, {}), 403, 'PERMISSION_DENIED');
+        expectError(
+            await reviewer.req('POST', `${API}/authoring/problems/${pid}/revisions`, { manifest: reviewerManifest(2) }),
+            403,
+            'PERMISSION_DENIED',
+        );
+        expectError(
+            await reviewer.req('POST', `${API}/authoring/problems/${pid}/import`, { manifest: reviewerManifest(2) }),
+            403,
+            'PERMISSION_DENIED',
+        );
+        expectError(
+            await reviewer.req('POST', `${API}/authoring/problems`, { manifest: reviewerManifest(2) }),
+            403,
+            'PERMISSION_DENIED',
+        );
+        const fullExport = await reviewer.req('GET', `${revUrl}/export?full=true`);
+        expectError(fullExport, 403, 'PERMISSION_DENIED');
+        for (const sentinel of PRIVATE_SENTINELS) {
+            assert.equal(fullExport.text.includes(sentinel), false, `denied full export leaks ${sentinel}`);
+        }
+
+        assert.equal(JSON.stringify(coll(store, 'codenavi.revisions').docs), revisionsBefore, 'denied reviewer mutations leave revisions untouched');
+        assert.equal(coll(store, 'codenavi.publications').docs.length, 0, 'denied reviewer publish creates no publication pointer');
+        assert.equal(coll(store, 'codenavi.audit').docs.length, auditCountBefore, 'denied reviewer attempts write no audit rows');
+        assert.equal(
+            coll(store, 'codenavi.audit').docs.some((row: any) => row.action === 'revision.full-export'),
+            false,
+            'denied reviewer full export writes no audit row',
+        );
+
+        const authorDetail = await author.req('GET', revUrl);
+        const adminDetail = await admin.req('GET', revUrl);
+        assert.equal(authorDetail.status, 200, authorDetail.text);
+        assert.equal(adminDetail.status, 200, adminDetail.text);
+        assert.deepEqual(Object.keys(authorDetail.json).sort(), AUTHOR_DETAIL_KEYS);
+        assert.deepEqual(Object.keys(adminDetail.json).sort(), AUTHOR_DETAIL_KEYS);
+        assert.deepEqual(adminDetail.json, authorDetail.json, 'author owner and admin receive the exact same revisionDetailDto');
+        assert.equal(authorDetail.json.revisionId, rev1);
+        assert.equal(authorDetail.json.status, 'draft');
+        assert.equal(authorDetail.json.publicationVersion, 0);
+        assert.equal(Array.isArray(authorDetail.json.manifest.testcases), true);
+    } finally {
+        await app.close();
+    }
+});
+
+test('reviewer role: dev/role accepts reviewer, revisions use distinct reviewerRevisionDto, and writes/full-export stay 403', async () => {
+    const store = new MemoryStore();
+    const app = createApp({
+        store,
+        domainId: DOMAIN,
+        devLocal: true,
+        port: 0,
+        worker: false,
+        seedProblems: false,
+        judgeRoster: false,
+    });
+    const info = await app.start();
+    try {
+        const author = new ClientJar(info.origin);
+        const reviewer = new ClientJar(info.origin);
+        const admin = new ClientJar(info.origin);
+        await author.session();
+        await reviewer.session();
+        await admin.session();
+
+        const setAuthor = await author.req('POST', `${API}/dev/role`, { role: 'author', id: 501, name: 'Author' });
+        assert.equal(setAuthor.status, 200, setAuthor.text);
+        const setAdmin = await admin.req('POST', `${API}/dev/role`, { role: 'admin', id: 900, name: 'Administrator' });
+        assert.equal(setAdmin.status, 200, setAdmin.text);
+
+        const created = await createProblem(author, manifest(7));
+        const pid = created.problemId;
+        const rev1 = created.revisionId;
+
+        const setReviewer = await reviewer.req('POST', `${API}/dev/role`, { role: 'reviewer', id: 301, name: 'Reviewer' });
+        assert.equal(setReviewer.status, 200, setReviewer.text);
+        assert.equal(setReviewer.json.role, 'reviewer');
+        assert.equal(setReviewer.json.devLocal, true);
+        assert.deepEqual(setReviewer.json.permissions, { author: false, publish: false, rejudge: false });
+
+        const authorDetail = await author.req('GET', `${API}/authoring/problems/${pid}/revisions/${rev1}`);
+        const adminDetail = await admin.req('GET', `${API}/authoring/problems/${pid}/revisions/${rev1}`);
+        assert.equal(authorDetail.status, 200, authorDetail.text);
+        assert.equal(adminDetail.status, 200, adminDetail.text);
+        const detailKeys = ['digest', 'manifest', 'publicationVersion', 'revisionId', 'status'];
+        assert.deepEqual(Object.keys(authorDetail.json).sort(), detailKeys);
+        assert.deepEqual(Object.keys(adminDetail.json).sort(), detailKeys);
+        assert.equal(authorDetail.text.includes(HIDDEN_INPUT), true, 'author still sees the raw hidden manifest');
+
+        const reviewerList = await reviewer.req('GET', `${API}/authoring/problems/${pid}/revisions`);
+        assert.equal(reviewerList.status, 200, reviewerList.text);
+        assert.deepEqual(Object.keys(reviewerList.json).sort(), ['hasMore', 'items', 'nextCursor', 'pageSize', 'publicationVersion']);
+        assert.equal(reviewerList.json.items.some((item: any) => item.revisionId === rev1), true);
+
+        const reviewerDetail = await reviewer.req('GET', `${API}/authoring/problems/${pid}/revisions/${rev1}`);
+        assert.equal(reviewerDetail.status, 200, reviewerDetail.text);
+        const reviewerKeys = Object.keys(reviewerDetail.json).sort();
+        assert.deepEqual(reviewerKeys, [
+            'createdAt',
+            'digest',
+            'preview',
+            'publicationVersion',
+            'publishedAt',
+            'revisionId',
+            'status',
+            'updatedAt',
+        ]);
+        assert.notDeepEqual(reviewerKeys, detailKeys, 'reviewer DTO is distinct from author/admin revisionDetailDto');
+        assert.equal(reviewerDetail.json.revisionId, rev1);
+        assert.equal(reviewerDetail.json.status, 'draft');
+        assert.equal(reviewerDetail.json.publicationVersion, 0);
+        assert.equal(Object.hasOwn(reviewerDetail.json, 'manifest'), false);
+        assert.equal(Object.hasOwn(reviewerDetail.json.preview, 'manifest'), false);
+        assert.equal(Object.hasOwn(reviewerDetail.json.preview, 'testcases'), false);
+        assert.equal(Object.hasOwn(reviewerDetail.json.preview, 'referenceSolutions'), false);
+        assert.equal(Object.hasOwn(reviewerDetail.json.preview, 'mutantSolutions'), false);
+        assert.equal(Object.hasOwn(reviewerDetail.json.preview, 'hiddenWaves'), false);
+
+        const reviewerPreview = await reviewer.req('GET', `${API}/authoring/problems/${pid}/revisions/${rev1}/preview`);
+        assert.equal(reviewerPreview.status, 200, reviewerPreview.text);
+        const previewKeys = Object.keys(reviewerPreview.json).sort();
+        assert.deepEqual(Object.keys(reviewerDetail.json.preview).sort(), previewKeys);
+        assert.notDeepEqual(previewKeys, detailKeys, 'public preview stays distinct from author/admin detail');
+        assert.notDeepEqual(previewKeys, reviewerKeys, 'public preview stays distinct from reviewerRevisionDto');
+
+        const judgeSentinels = [HIDDEN_INPUT, HIDDEN_EXPECTED, REFERENCE_SOLUTION, MUTANT_SOLUTION];
+        for (const sentinel of judgeSentinels) {
+            assert.equal(reviewerList.text.includes(sentinel), false, `reviewer list leaks ${sentinel}`);
+            assert.equal(reviewerDetail.text.includes(sentinel), false, `reviewer detail leaks ${sentinel}`);
+            assert.equal(reviewerPreview.text.includes(sentinel), false, `reviewer preview leaks ${sentinel}`);
+        }
+
+        // Unlike authors/admins, a reviewer cannot mutate revision state or read raw judge data.
+        const reviewerPublicExport = await reviewer.req('GET', `${API}/authoring/problems/${pid}/revisions/${rev1}/export`);
+        assert.equal(reviewerPublicExport.status, 200, reviewerPublicExport.text);
+        assert.deepEqual(Object.keys(reviewerPublicExport.json).sort(), previewKeys);
+        expectError(
+            await reviewer.req('POST', `${API}/authoring/problems/${pid}/revisions/${rev1}/publish`, {}),
+            403,
+            'PERMISSION_DENIED',
+        );
+        expectError(
+            await reviewer.req('POST', `${API}/authoring/problems/${pid}/revisions/${rev1}/archive`, {}),
+            403,
+            'PERMISSION_DENIED',
+        );
+        expectError(
+            await reviewer.req('POST', `${API}/authoring/problems/${pid}/revisions/${rev1}/restore`, {}),
+            403,
+            'PERMISSION_DENIED',
+        );
+        expectError(
+            await reviewer.req('POST', `${API}/authoring/problems/${pid}/revisions`, { manifest: manifest(8) }),
+            403,
+            'PERMISSION_DENIED',
+        );
+        expectError(
+            await reviewer.req('POST', `${API}/authoring/problems`, { manifest: manifest(8) }),
+            403,
+            'PERMISSION_DENIED',
+        );
+        expectError(
+            await reviewer.req('POST', `${API}/authoring/problems/${pid}/revisions/${rev1}/validate`, {}),
+            403,
+            'PERMISSION_DENIED',
+        );
+        const reviewerFullExport = await reviewer.req(
+            'GET',
+            `${API}/authoring/problems/${pid}/revisions/${rev1}/export?full=true`,
+        );
+        expectError(reviewerFullExport, 403, 'PERMISSION_DENIED');
+        for (const sentinel of judgeSentinels) {
+            assert.equal(reviewerFullExport.text.includes(sentinel), false, `denied full export leaks ${sentinel}`);
+        }
+        expectError(await reviewer.req('GET', `${API}/admin/users`), 403, 'PERMISSION_DENIED');
+        expectError(await reviewer.req('GET', `${API}/admin/audit/logs`), 403, 'PERMISSION_DENIED');
+
+        const revisionRows = coll(store, 'codenavi.revisions').docs.filter((row: any) => row._id === rev1);
+        assert.equal(revisionRows.length, 1);
+        assert.equal(revisionRows[0].status, 'draft', 'reviewer denials leave revision state untouched');
+        assert.equal(publicationOf(store, pid), undefined, 'reviewer denials create no publication pointer');
+
+        // Author owner still receives the exact full revisionDetailDto afterwards.
+        const authorAfter = await author.req('GET', `${API}/authoring/problems/${pid}/revisions/${rev1}`);
+        assert.equal(authorAfter.status, 200, authorAfter.text);
+        assert.deepEqual(Object.keys(authorAfter.json).sort(), detailKeys);
+        assert.deepEqual(authorAfter.json.manifest, manifest(7));
     } finally {
         await app.close();
     }

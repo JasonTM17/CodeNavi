@@ -113,6 +113,24 @@ export function publicRevisionDto(revision: any, pdoc: any) {
     return domain.publicProblem(revision, pdoc);
 }
 
+/**
+ * Reviewer projection: lifecycle metadata plus the public preview, never the
+ * raw manifest or any hidden/judge-only field. Its key set is distinct from
+ * both `revisionDetailDto` (author/admin) and `publicRevisionDto` (learner).
+ */
+export function reviewerRevisionDto(revision: any, pdoc: any, publicationVersion = 0) {
+    return {
+        revisionId: revision._id,
+        status: revision.status,
+        digest: revision.digest,
+        publicationVersion: normalizePublicationVersion(publicationVersion),
+        createdAt: revision.createdAt ?? null,
+        updatedAt: revision.updatedAt ?? revision.publishedAt ?? revision.archivedAt ?? revision.createdAt ?? null,
+        publishedAt: revision.publishedAt ?? null,
+        preview: domain.publicProblem(revision, pdoc),
+    };
+}
+
 /** Export response body plus its Content-Disposition header value. */
 export function revisionExportDto(revision: any, pdoc: any, full: boolean) {
     return {

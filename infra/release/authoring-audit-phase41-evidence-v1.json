@@ -35,10 +35,10 @@
     "httpAuditEntriesAllHaveRequestId": true,
     "httpAuditEntriesContainDomainId": false,
     "httpAuditEntriesMissingRequiredFieldCount": 0,
-    "httpAuditEntriesTotalCount": 39,
+    "httpAuditEntriesTotalCount": 41,
     "httpAuditEntriesUnexpectedFieldCount": 0,
     "httpAuditEntriesWithReasonCount": 2,
-    "httpAuditEntriesWithRequestIdCount": 39,
+    "httpAuditEntriesWithRequestIdCount": 41,
     "httpItemKeysSorted": [
       "action",
       "createdAt",
@@ -47,7 +47,7 @@
       "subject",
       "uid"
     ],
-    "privateReadAuditEventCount": 11,
+    "privateReadAuditEventCount": 13,
     "privateReadAuditLogged": true,
     "publishDecisionEventCount": 9,
     "publishEntryCountAfterFirstPublish": 1,
@@ -93,9 +93,9 @@
     "rev2PublishEntryUidIsOwnerUid": true,
     "storeAuditEntriesContainDomainId": true,
     "storeAuditEntriesCountEqualsHttpCount": true,
-    "storeAuditEntriesTotalCount": 39,
+    "storeAuditEntriesTotalCount": 41,
     "storeAuditEntriesWithReasonCount": 2,
-    "storeAuditEntriesWithRequestIdCount": 39,
+    "storeAuditEntriesWithRequestIdCount": 41,
     "storeFinalItemKeyPatterns": [
       "[\"_id\",\"action\",\"createdAt\",\"domainId\",\"reason\",\"requestId\",\"subject\",\"uid\"]",
       "[\"_id\",\"action\",\"createdAt\",\"domainId\",\"requestId\",\"subject\",\"uid\"]"
@@ -335,6 +335,12 @@
     "privatePresentInAuthorDetail": true,
     "privatePresentInFullExport": true,
     "privatePresentInP2FullExport": true,
+    "reviewerDetailDraft": 0,
+    "reviewerDetailPublished": 0,
+    "reviewerFullExportDenied": 0,
+    "reviewerList": 0,
+    "reviewerPreview": 0,
+    "reviewerPublicExport": 0,
     "revisionList": 0,
     "totalPublicPrivateSentinelOccurrences": 0
   },
@@ -498,8 +504,8 @@
       "status": 201,
       "statusValue": "draft"
     },
-    "distinctReviewerDtoExists": false,
-    "distinctReviewerRoleExists": false,
+    "distinctReviewerDtoExists": true,
+    "distinctReviewerRoleExists": true,
     "publicCatalogGuestDto": {
       "containsManifestKey": false,
       "containsReferenceSolutionsKey": false,
@@ -572,11 +578,188 @@
       "previewKeysEqualGuestPublicKeys": true,
       "previewPrivateSentinelCount": 0
     },
-    "reviewerEquivalentRole": "admin (staff permissions include author, publish, rejudge, readProblemData)",
-    "reviewerRoleSwitch": {
-      "errorCode": "INVALID_ROLE",
-      "status": 400
+    "reviewerDeniedActions": {
+      "adminUserStatus": {
+        "errorCode": "PERMISSION_DENIED",
+        "status": 403
+      },
+      "adminUsersList": {
+        "errorCode": "PERMISSION_DENIED",
+        "status": 403
+      },
+      "archive": {
+        "errorCode": "PERMISSION_DENIED",
+        "status": 403
+      },
+      "createDraft": {
+        "errorCode": "PERMISSION_DENIED",
+        "status": 403
+      },
+      "createProblem": {
+        "errorCode": "PERMISSION_DENIED",
+        "status": 403
+      },
+      "fullExport": {
+        "errorCode": "PERMISSION_DENIED",
+        "status": 403
+      },
+      "fullExportPrivateSentinelCount": 0,
+      "publish": {
+        "errorCode": "PERMISSION_DENIED",
+        "status": 403
+      },
+      "restore": {
+        "errorCode": "PERMISSION_DENIED",
+        "status": 403
+      },
+      "validate": {
+        "errorCode": "PERMISSION_DENIED",
+        "status": 403
+      }
     },
+    "reviewerDetailDto": {
+      "hasManifest": false,
+      "hasPreviewProjection": true,
+      "keysEqualAuthorDetailKeys": false,
+      "keysEqualPreviewKeys": false,
+      "keysEqualPublicCatalogKeys": false,
+      "keysSorted": [
+        "createdAt",
+        "digest",
+        "preview",
+        "publicationVersion",
+        "publishedAt",
+        "revisionId",
+        "status",
+        "updatedAt"
+      ],
+      "previewKeysSorted": [
+        "algorithm",
+        "bestStars",
+        "bookmarked",
+        "constraints",
+        "designPattern",
+        "difficulty",
+        "editorial",
+        "limits",
+        "mode",
+        "patternFamily",
+        "problemId",
+        "progress",
+        "provenance",
+        "revisionId",
+        "runtimes",
+        "samples",
+        "sqlSchema",
+        "starterCode",
+        "statement",
+        "systemDesign",
+        "tags",
+        "title",
+        "world"
+      ],
+      "privateSentinelCount": 0,
+      "publicationVersion": 0,
+      "publishedPrivateSentinelCount": 0,
+      "publishedPublicationVersion": 1,
+      "publishedStatus": 200,
+      "publishedStatusValue": "published",
+      "status": 200,
+      "statusValue": "draft"
+    },
+    "reviewerEquivalentRole": "reviewer (least privilege: view, viewProblem, viewHidden only)",
+    "reviewerListDto": {
+      "itemHasManifest": false,
+      "itemKeysSorted": [
+        "createdAt",
+        "createdBy",
+        "digest",
+        "revisionId",
+        "status"
+      ],
+      "privateSentinelCount": 0,
+      "publicationVersion": 0,
+      "responseKeysSorted": [
+        "hasMore",
+        "items",
+        "nextCursor",
+        "pageSize",
+        "publicationVersion"
+      ],
+      "status": 200
+    },
+    "reviewerPermissions": {
+      "author": false,
+      "publish": false,
+      "rejudge": false
+    },
+    "reviewerPreviewDto": {
+      "keysEqualAuthorPreviewKeys": true,
+      "keysEqualReviewerDetailKeys": false,
+      "keysSorted": [
+        "algorithm",
+        "bestStars",
+        "bookmarked",
+        "constraints",
+        "designPattern",
+        "difficulty",
+        "editorial",
+        "limits",
+        "mode",
+        "patternFamily",
+        "problemId",
+        "progress",
+        "provenance",
+        "revisionId",
+        "runtimes",
+        "samples",
+        "sqlSchema",
+        "starterCode",
+        "statement",
+        "systemDesign",
+        "tags",
+        "title",
+        "world"
+      ],
+      "privateSentinelCount": 0,
+      "status": 200
+    },
+    "reviewerPublicExportDto": {
+      "contentDispositionContainsPublicFilename": true,
+      "keysSorted": [
+        "algorithm",
+        "bestStars",
+        "bookmarked",
+        "constraints",
+        "designPattern",
+        "difficulty",
+        "editorial",
+        "limits",
+        "mode",
+        "patternFamily",
+        "problemId",
+        "progress",
+        "provenance",
+        "revisionId",
+        "runtimes",
+        "samples",
+        "sqlSchema",
+        "starterCode",
+        "statement",
+        "systemDesign",
+        "tags",
+        "title",
+        "world"
+      ],
+      "privateSentinelCount": 0,
+      "status": 200
+    },
+    "reviewerRoleDevLocal": true,
+    "reviewerRoleSwitch": {
+      "errorCode": null,
+      "status": 200
+    },
+    "reviewerRoleValue": "reviewer",
     "revisionListDto": {
       "itemHasManifest": false,
       "itemKeysSorted": [
@@ -612,6 +795,11 @@
         "author": false,
         "publish": false,
         "rejudge": false
+      },
+      "reviewer": {
+        "author": false,
+        "publish": false,
+        "rejudge": false
       }
     },
     "roleStatusMatrix": {
@@ -633,6 +821,10 @@
           "status": 403
         },
         "learner": {
+          "errorCode": "PERMISSION_DENIED",
+          "status": 403
+        },
+        "reviewer": {
           "errorCode": "PERMISSION_DENIED",
           "status": 403
         }
@@ -687,6 +879,10 @@
         "learner": {
           "errorCode": "PROBLEM_NOT_FOUND",
           "status": 404
+        },
+        "reviewer": {
+          "errorCode": null,
+          "status": 200
         }
       },
       "privateRevisionReadPublished": {
@@ -709,6 +905,10 @@
         "learner": {
           "errorCode": "PERMISSION_DENIED",
           "status": 403
+        },
+        "reviewer": {
+          "errorCode": null,
+          "status": 200
         }
       },
       "publicProblemReadHiddenDraft": {
@@ -730,6 +930,10 @@
         },
         "learner": {
           "errorCode": "PROBLEM_NOT_FOUND",
+          "status": 404
+        },
+        "reviewer": {
+          "errorCode": "PROBLEM_NOT_PUBLISHED",
           "status": 404
         }
       },
@@ -753,7 +957,47 @@
         "learner": {
           "errorCode": null,
           "status": 200
+        },
+        "reviewer": {
+          "errorCode": null,
+          "status": 200
         }
+      },
+      "reviewerAdminUserStatus": {
+        "errorCode": "PERMISSION_DENIED",
+        "status": 403
+      },
+      "reviewerAdminUsersList": {
+        "errorCode": "PERMISSION_DENIED",
+        "status": 403
+      },
+      "reviewerArchive": {
+        "errorCode": "PERMISSION_DENIED",
+        "status": 403
+      },
+      "reviewerCreateDraft": {
+        "errorCode": "PERMISSION_DENIED",
+        "status": 403
+      },
+      "reviewerCreateProblem": {
+        "errorCode": "PERMISSION_DENIED",
+        "status": 403
+      },
+      "reviewerFullExport": {
+        "errorCode": "PERMISSION_DENIED",
+        "status": 403
+      },
+      "reviewerPublish": {
+        "errorCode": "PERMISSION_DENIED",
+        "status": 403
+      },
+      "reviewerRestore": {
+        "errorCode": "PERMISSION_DENIED",
+        "status": 403
+      },
+      "reviewerValidate": {
+        "errorCode": "PERMISSION_DENIED",
+        "status": 403
       }
     },
     "staffRoleSwitch": {
