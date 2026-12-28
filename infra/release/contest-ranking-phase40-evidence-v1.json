@@ -4,15 +4,19 @@
   "summary": {
     "boundaries": {
       "ciGithubActions": "NOT_RUN_CI",
+      "closedSurfaceGapsAtHead": [
+        "contest-export",
+        "scoreboard-pagination",
+        "contest-list-pagination",
+        "server-cache-freeze-version-binding",
+        "etag-conditional-304"
+      ],
       "dockerUsed": false,
       "externalSandboxLinux": "NOT_RUN_EXTERNAL_SANDBOX",
       "g6Certification": "NOT_RUN",
       "humanStudy": "NOT_RUN_HUMAN_STUDY",
       "missingSurfacesAtHead": [
-        "contest-export",
-        "scoreboard-pagination",
-        "contest-notifications",
-        "server-cache-freeze-version-binding"
+        "contest-notifications"
       ],
       "ownerSignOff": "PENDING_HUMAN",
       "physicalDeviceAndroidBackground": "NOT_RUN_DEVICE",
@@ -35,21 +39,48 @@
     },
     "liveHttp": {
       "cacheState": {
-        "adminScoreboardCacheControl": "no-store",
-        "adminScoreboardEtagAbsent": true,
+        "adminConditionalCacheControl": "private, no-store",
+        "adminConditionalIfNoneMatchBodyEmpty": true,
+        "adminConditionalIfNoneMatchStatus": 304,
+        "adminFreezeVersionAudience": "staff_live",
+        "adminFreezeVersionChangesAfterRejudge": true,
+        "adminFreezeVersionDiffersFromPublic": true,
+        "adminScoreboardCacheControl": "private, no-store",
+        "adminScoreboardEtagDiffersFromPublic": true,
+        "adminScoreboardEtagPresent": true,
+        "adminScoreboardHasFreezeVersion": true,
+        "adminScoreboardVary": "Cookie, Authorization",
+        "adminScoreboardVaryIncludesAuthorization": true,
+        "adminScoreboardVaryIncludesCookie": true,
         "detailCacheControl": "no-store",
         "detailEtagAbsent": true,
+        "exportConditionalIfNoneMatchStatus": 304,
+        "freezeVersionChangesAfterRejudge": true,
         "listCacheControl": "no-store",
         "listEtagAbsent": true,
         "policyFreezeVersionChangesWithFreezeAt": true,
         "policyFreezeVersionStable": true,
-        "publicScoreboardCacheControl": "no-store",
-        "publicScoreboardEtagAbsent": true,
+        "publicConditionalIfNoneMatchBodyEmpty": true,
+        "publicConditionalIfNoneMatchEtagHeaderMatches": true,
+        "publicConditionalIfNoneMatchStatus": 304,
+        "publicConditionalWeakIfNoneMatchStatus": 304,
+        "publicEtagStableAcrossReads": true,
+        "publicFreezeVersionAudience": "public_frozen",
+        "publicFreezeVersionStableAcrossReads": true,
+        "publicScoreboardCacheControl": "private, no-cache",
+        "publicScoreboardEtagMatchesExport": true,
+        "publicScoreboardEtagPresent": true,
+        "publicScoreboardEtagStrongQuoted": true,
+        "publicScoreboardHasFreezeVersion": true,
+        "publicScoreboardVary": "Cookie, Authorization",
+        "publicScoreboardVaryIncludesAuthorization": true,
+        "publicScoreboardVaryIncludesCookie": true,
         "scoreboardHasCacheKeyField": false,
-        "scoreboardHasFreezeVersionField": false,
+        "scoreboardHasFreezeVersionField": true,
         "scoreboardKeysSorted": [
           "contestId",
           "cutoffAt",
+          "freezeVersion",
           "frozen",
           "generatedAt",
           "participantCount",
@@ -57,7 +88,8 @@
           "rows",
           "scoring"
         ],
-        "serverCacheVersionBindingPresent": false
+        "serverCacheVersionBindingPresent": true,
+        "staleIfNoneMatchStatus": 200
       },
       "clarifications": {
         "adminAnnouncementKind": "announcement",
@@ -134,6 +166,84 @@
           1
         ]
       },
+      "closeBoundaryHttp": {
+        "allNineCombinationsVerified": true,
+        "boardExportEtagEqualAllOffsets": true,
+        "boardPageEtagDifferAllOffsets": true,
+        "cacheControlAllOffsets": [
+          "private, no-cache"
+        ],
+        "cells": [
+          {
+            "boardExportEtagEqual": true,
+            "boardFrozen": true,
+            "boardPageEtagDiffer": true,
+            "boardUid302Attempts": 0,
+            "boardUid302Solved": 0,
+            "cacheControl": "private, no-cache",
+            "cutoffAt": "2020-01-01T11:00:00.000Z",
+            "exportFrozen": true,
+            "exportUid302Solved": 0,
+            "freezeVersionStableAcrossSurfaces": true,
+            "leakedFrozenVerdicts": 0,
+            "offsetMs": -1,
+            "pageFrozen": true,
+            "pageUid302Solved": 0,
+            "state": "running",
+            "uid303Solved": 0,
+            "vary": "Cookie, Authorization"
+          },
+          {
+            "boardExportEtagEqual": true,
+            "boardFrozen": false,
+            "boardPageEtagDiffer": true,
+            "boardUid302Attempts": 1,
+            "boardUid302Solved": 1,
+            "cacheControl": "private, no-cache",
+            "cutoffAt": "2020-01-01T12:00:00.000Z",
+            "exportFrozen": false,
+            "exportUid302Solved": 1,
+            "freezeVersionStableAcrossSurfaces": true,
+            "leakedFrozenVerdicts": 0,
+            "offsetMs": 0,
+            "pageFrozen": false,
+            "pageUid302Solved": 1,
+            "state": "ended",
+            "uid303Solved": 0,
+            "vary": "Cookie, Authorization"
+          },
+          {
+            "boardExportEtagEqual": true,
+            "boardFrozen": false,
+            "boardPageEtagDiffer": true,
+            "boardUid302Attempts": 1,
+            "boardUid302Solved": 1,
+            "cacheControl": "private, no-cache",
+            "cutoffAt": "2020-01-01T12:00:00.000Z",
+            "exportFrozen": false,
+            "exportUid302Solved": 1,
+            "freezeVersionStableAcrossSurfaces": true,
+            "leakedFrozenVerdicts": 0,
+            "offsetMs": 1,
+            "pageFrozen": false,
+            "pageUid302Solved": 1,
+            "state": "ended",
+            "uid303Solved": 0,
+            "vary": "Cookie, Authorization"
+          }
+        ],
+        "combinationCount": 9,
+        "freezeVersionStableAcrossSurfacesAllOffsets": true,
+        "leakedFrozenVerdictsTotal": 0,
+        "offsetsMs": [
+          -1,
+          0,
+          1
+        ],
+        "varyAllOffsets": [
+          "Cookie, Authorization"
+        ]
+      },
       "contestVsPractice": {
         "contestBoardIncludesZeroSubmissionParticipant": true,
         "contestBoardRowKeysSorted": [
@@ -205,6 +315,11 @@
           "leakCount": 0,
           "matchedSentinels": []
         },
+        "publicExport": {
+          "clean": true,
+          "leakCount": 0,
+          "matchedSentinels": []
+        },
         "sentinelsCheckedCount": 2
       },
       "liveFreezeSnapshot": {
@@ -239,6 +354,7 @@
         "adminKeysSorted": [
           "contestId",
           "cutoffAt",
+          "freezeVersion",
           "frozen",
           "generatedAt",
           "participantCount",
@@ -303,6 +419,7 @@
         "publicKeysSorted": [
           "contestId",
           "cutoffAt",
+          "freezeVersion",
           "frozen",
           "generatedAt",
           "participantCount",
@@ -352,20 +469,6 @@
         "uid302Solved": 1,
         "uid303Solved": 0
       },
-      "missingSurfaces": {
-        "exportEndpointPresent": false,
-        "exportProbeAdminCode": "ROUTE_NOT_FOUND",
-        "exportProbeAdminStatus": 404,
-        "exportProbeGuestCode": "ROUTE_NOT_FOUND",
-        "exportProbeGuestStatus": 404,
-        "listPaginationPresent": false,
-        "listPaginationQueryIgnored": true,
-        "notificationEndpointPresent": false,
-        "paginatedBoardStatus": 200,
-        "paginatedRowsEqualUnpaginated": true,
-        "paginationPresent": false,
-        "paginationQueryIgnored": true
-      },
       "registration": {
         "aliceDetailCanManage": false,
         "aliceDetailRegistered": true,
@@ -395,6 +498,7 @@
           "solved": 0
         },
         "adminBoardStatusAfter": 200,
+        "adminFreezeVersionChangedAfterRejudge": true,
         "adminFrozenAfter": false,
         "adminReflectsRejudgeVerdict": true,
         "adminRejudgeStatus": 200,
@@ -416,6 +520,8 @@
           "solved": 0
         },
         "publicBoardStatusAfter": 200,
+        "publicEtagChangedAfterRejudge": true,
+        "publicFreezeVersionChangedAfterRejudge": true,
         "publicFrozenAfter": true,
         "publicHiddenAfterRejudge": true,
         "recordAfterRejudgeGeneration": 2,
@@ -444,6 +550,64 @@
         ],
         "listStatus": 200,
         "listTotalBeforeFixedContest": 2
+      },
+      "surfaceAvailability": {
+        "exportEndpointPresent": true,
+        "exportProbeAdminFullEtagMatchesAdminFull": true,
+        "exportProbeAdminFullFreezeVersionMatchesAdminFull": true,
+        "exportProbeAdminFullFrozen": false,
+        "exportProbeAdminFullProjectionMode": "staff_live",
+        "exportProbeAdminFullStatus": 200,
+        "exportProbeGuestEtagMatchesScoreboard": true,
+        "exportProbeGuestEtagPresent": true,
+        "exportProbeGuestFrozen": true,
+        "exportProbeGuestFullCode": "PERMISSION_DENIED",
+        "exportProbeGuestFullStatus": 403,
+        "exportProbeGuestHasFreezeVersion": true,
+        "exportProbeGuestLeakClean": true,
+        "exportProbeGuestProjectionMode": "public_frozen",
+        "exportProbeGuestRow201Attempts": 0,
+        "exportProbeGuestRow201Solved": 0,
+        "exportProbeGuestStatus": 200,
+        "exportProbeLearnerFullCode": "PERMISSION_DENIED",
+        "exportProbeLearnerFullStatus": 403,
+        "invalidBoardLimitCode": "INVALID_LIMIT",
+        "invalidBoardLimitStatus": 400,
+        "invalidBoardPageCode": "INVALID_PAGE",
+        "invalidBoardPageStatus": 400,
+        "invalidListLimitCode": "INVALID_LIMIT",
+        "invalidListLimitStatus": 400,
+        "invalidListPageCode": "INVALID_PAGE",
+        "invalidListPageStatus": 400,
+        "listDefaultOmitsPaginationFields": true,
+        "listPaginationFieldsValid": true,
+        "listPaginationHasMore": true,
+        "listPaginationItemCount": 1,
+        "listPaginationLimit": 1,
+        "listPaginationPage": 2,
+        "listPaginationPresent": true,
+        "listPaginationSliceMatchesDefault": true,
+        "listPaginationStatus": 200,
+        "listPaginationTotal": 3,
+        "notificationEndpointPresent": false,
+        "paginatedBoardCacheControl": "private, no-cache",
+        "paginatedBoardEtagDiffersFromFull": true,
+        "paginatedBoardFreezeVersionEqualsUnpaginated": true,
+        "paginatedBoardHasMore": true,
+        "paginatedBoardLimit": 1,
+        "paginatedBoardPage": 2,
+        "paginatedBoardPage1HasMore": true,
+        "paginatedBoardPage3HasMore": false,
+        "paginatedBoardParticipantCount": 3,
+        "paginatedBoardRowCount": 1,
+        "paginatedBoardRowUids": [
+          201
+        ],
+        "paginatedBoardRowsMatchUnpaginatedSlices": true,
+        "paginatedBoardStatus": 200,
+        "paginatedBoardTotal": 3,
+        "paginationPresent": true,
+        "paginationQueryHonored": true
       },
       "tc40PolicyMatrix": {
         "cells": [
@@ -902,12 +1066,16 @@
         0,
         1
       ],
-      "combinationsExercised": 3,
+      "combinationsExercised": 9,
       "combinationsRequired": 9,
-      "complete": false,
-      "exportSurfacePresent": false,
-      "loopholeNote": "board x 3 close offsets measured; export and next-page surfaces absent at HEAD (404 ROUTE_NOT_FOUND and ignored query), so TC-40 stays open",
-      "nextPageSurfacePresent": false
+      "complete": true,
+      "conditional304Supported": true,
+      "contestListPaginationSurfacePresent": true,
+      "evidenceBasis": "live HTTP scoreboard, paginated scoreboard and /scoreboard/export at [-1,0,+1] ms around endAt",
+      "exportSurfacePresent": true,
+      "freezeVersionCacheBindingPresent": true,
+      "loopholeNote": "all 9 close-boundary surface combinations measured live over HTTP with zero leaked frozen verdicts; export is guest-public frozen-only with staff-only ?full=true, scoreboard/list pagination honored, and freezeVersion/ETag/Vary/Cache-Control/If-None-Match 304 emitted",
+      "scoreboardPaginationSurfacePresent": true
     }
   }
 }

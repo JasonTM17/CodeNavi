@@ -282,7 +282,14 @@ test('Phase 40 audit: rerun matches committed evidence and semantic measurements
     const leak = liveHttp.leakScan;
     assert.equal(leak.allPublicResponsesClean, true);
     assert.equal(leak.sentinelsCheckedCount, 2);
-    for (const surface of ['publicBoard', 'contestList', 'contestDetail', 'clarifications', 'practiceLeaderboard']) {
+    for (const surface of [
+        'publicBoard',
+        'publicExport',
+        'contestList',
+        'contestDetail',
+        'clarifications',
+        'practiceLeaderboard',
+    ]) {
         assert.equal(leak[surface].clean, true, `${surface} leak scan clean`);
         assert.equal(leak[surface].leakCount, 0, `${surface} leak count`);
     }
@@ -305,6 +312,9 @@ test('Phase 40 audit: rerun matches committed evidence and semantic measurements
     assert.equal(rejudge.adminFrozenAfter, false);
     assert.equal(rejudge.publicHiddenAfterRejudge, true);
     assert.equal(rejudge.adminReflectsRejudgeVerdict, true);
+    assert.equal(rejudge.publicFreezeVersionChangedAfterRejudge, true);
+    assert.equal(rejudge.adminFreezeVersionChangedAfterRejudge, true);
+    assert.equal(rejudge.publicEtagChangedAfterRejudge, true);
     assert.equal(rejudge.practiceAfterRejudge.participantSolved, 0);
     assert.equal(rejudge.practiceAfterRejudge.participantSubmissions, 1);
 
@@ -331,31 +341,145 @@ test('Phase 40 audit: rerun matches committed evidence and semantic measurements
     assert.equal(liveHttp.liveHttpUnfreeze.uid302Solved, 1);
     assert.equal(liveHttp.liveHttpUnfreeze.uid303Solved, 0);
 
-    // Missing surfaces and cache state are recorded honestly.
-    const missing = liveHttp.missingSurfaces;
-    assert.equal(missing.exportEndpointPresent, false);
-    assert.equal(missing.exportProbeGuestStatus, 404);
-    assert.equal(missing.exportProbeGuestCode, 'ROUTE_NOT_FOUND');
-    assert.equal(missing.paginationPresent, false);
-    assert.equal(missing.paginationQueryIgnored, true);
-    assert.equal(missing.listPaginationPresent, false);
-    assert.equal(missing.listPaginationQueryIgnored, true);
+    // Closed surfaces: public frozen export, staff-only full export, pagination and cache validators.
+    const surfaces = liveHttp.surfaceAvailability;
+    assert.equal(surfaces.exportEndpointPresent, true);
+    assert.equal(surfaces.exportProbeGuestStatus, 200);
+    assert.equal(surfaces.exportProbeGuestFrozen, true);
+    assert.equal(surfaces.exportProbeGuestProjectionMode, 'public_frozen');
+    assert.equal(surfaces.exportProbeGuestLeakClean, true);
+    assert.equal(surfaces.exportProbeGuestHasFreezeVersion, true);
+    assert.equal(surfaces.exportProbeGuestEtagPresent, true);
+    assert.equal(surfaces.exportProbeGuestEtagMatchesScoreboard, true);
+    assert.equal(surfaces.exportProbeGuestRow201Solved, 0);
+    assert.equal(surfaces.exportProbeGuestRow201Attempts, 0);
+    assert.equal(surfaces.exportProbeGuestFullStatus, 403);
+    assert.equal(surfaces.exportProbeGuestFullCode, 'PERMISSION_DENIED');
+    assert.equal(surfaces.exportProbeLearnerFullStatus, 403);
+    assert.equal(surfaces.exportProbeLearnerFullCode, 'PERMISSION_DENIED');
+    assert.equal(surfaces.exportProbeAdminFullStatus, 200);
+    assert.equal(surfaces.exportProbeAdminFullFrozen, false);
+    assert.equal(surfaces.exportProbeAdminFullProjectionMode, 'staff_live');
+    assert.equal(surfaces.exportProbeAdminFullEtagMatchesAdminFull, true);
+    assert.equal(surfaces.exportProbeAdminFullFreezeVersionMatchesAdminFull, true);
+
+    assert.equal(surfaces.paginationPresent, true);
+    assert.equal(surfaces.paginatedBoardStatus, 200);
+    assert.equal(surfaces.paginatedBoardPage, 2);
+    assert.equal(surfaces.paginatedBoardLimit, 1);
+    assert.equal(surfaces.paginatedBoardTotal, 3);
+    assert.equal(surfaces.paginatedBoardParticipantCount, 3);
+    assert.equal(surfaces.paginatedBoardRowCount, 1);
+    assert.equal(surfaces.paginatedBoardHasMore, true);
+    assert.deepEqual(surfaces.paginatedBoardRowUids, [201]);
+    assert.equal(surfaces.paginatedBoardPage1HasMore, true);
+    assert.equal(surfaces.paginatedBoardPage3HasMore, false);
+    assert.equal(surfaces.paginatedBoardRowsMatchUnpaginatedSlices, true);
+    assert.equal(surfaces.paginatedBoardFreezeVersionEqualsUnpaginated, true);
+    assert.equal(surfaces.paginatedBoardEtagDiffersFromFull, true);
+    assert.equal(surfaces.paginatedBoardCacheControl, 'private, no-cache');
+    assert.equal(surfaces.paginationQueryHonored, true);
+    assert.equal(surfaces.invalidBoardPageStatus, 400);
+    assert.equal(surfaces.invalidBoardPageCode, 'INVALID_PAGE');
+    assert.equal(surfaces.invalidBoardLimitStatus, 400);
+    assert.equal(surfaces.invalidBoardLimitCode, 'INVALID_LIMIT');
+    assert.equal(surfaces.listPaginationPresent, true);
+    assert.equal(surfaces.listPaginationStatus, 200);
+    assert.equal(surfaces.listPaginationPage, 2);
+    assert.equal(surfaces.listPaginationLimit, 1);
+    assert.equal(surfaces.listPaginationItemCount, 1);
+    assert.equal(surfaces.listPaginationTotal, 3);
+    assert.equal(surfaces.listPaginationHasMore, true);
+    assert.equal(surfaces.listPaginationFieldsValid, true);
+    assert.equal(surfaces.listPaginationSliceMatchesDefault, true);
+    assert.equal(surfaces.listDefaultOmitsPaginationFields, true);
+    assert.equal(surfaces.invalidListPageStatus, 400);
+    assert.equal(surfaces.invalidListPageCode, 'INVALID_PAGE');
+    assert.equal(surfaces.invalidListLimitStatus, 400);
+    assert.equal(surfaces.invalidListLimitCode, 'INVALID_LIMIT');
+    assert.equal(surfaces.notificationEndpointPresent, false);
+
     const cache = liveHttp.cacheState;
-    assert.equal(cache.publicScoreboardCacheControl, 'no-store');
-    assert.equal(cache.publicScoreboardEtagAbsent, true);
-    assert.equal(cache.adminScoreboardCacheControl, 'no-store');
-    assert.equal(cache.adminScoreboardEtagAbsent, true);
-    assert.equal(cache.serverCacheVersionBindingPresent, false);
-    assert.equal(cache.scoreboardHasFreezeVersionField, false);
+    assert.equal(cache.publicScoreboardCacheControl, 'private, no-cache');
+    assert.equal(cache.publicScoreboardVary, 'Cookie, Authorization');
+    assert.equal(cache.publicScoreboardVaryIncludesCookie, true);
+    assert.equal(cache.publicScoreboardVaryIncludesAuthorization, true);
+    assert.equal(cache.publicScoreboardEtagPresent, true);
+    assert.equal(cache.publicScoreboardEtagStrongQuoted, true);
+    assert.equal(cache.publicScoreboardHasFreezeVersion, true);
+    assert.equal(cache.publicFreezeVersionAudience, 'public_frozen');
+    assert.equal(cache.publicFreezeVersionStableAcrossReads, true);
+    assert.equal(cache.publicEtagStableAcrossReads, true);
+    assert.equal(cache.publicScoreboardEtagMatchesExport, true);
+    assert.equal(cache.publicConditionalIfNoneMatchStatus, 304);
+    assert.equal(cache.publicConditionalIfNoneMatchBodyEmpty, true);
+    assert.equal(cache.publicConditionalIfNoneMatchEtagHeaderMatches, true);
+    assert.equal(cache.publicConditionalWeakIfNoneMatchStatus, 304);
+    assert.equal(cache.exportConditionalIfNoneMatchStatus, 304);
+    assert.equal(cache.staleIfNoneMatchStatus, 200);
+    assert.equal(cache.adminScoreboardCacheControl, 'private, no-store');
+    assert.equal(cache.adminScoreboardVary, 'Cookie, Authorization');
+    assert.equal(cache.adminScoreboardVaryIncludesCookie, true);
+    assert.equal(cache.adminScoreboardVaryIncludesAuthorization, true);
+    assert.equal(cache.adminScoreboardEtagPresent, true);
+    assert.equal(cache.adminScoreboardEtagDiffersFromPublic, true);
+    assert.equal(cache.adminScoreboardHasFreezeVersion, true);
+    assert.equal(cache.adminFreezeVersionAudience, 'staff_live');
+    assert.equal(cache.adminFreezeVersionDiffersFromPublic, true);
+    assert.equal(cache.adminConditionalIfNoneMatchStatus, 304);
+    assert.equal(cache.adminConditionalIfNoneMatchBodyEmpty, true);
+    assert.equal(cache.adminConditionalCacheControl, 'private, no-store');
+    assert.equal(cache.listCacheControl, 'no-store');
+    assert.equal(cache.listEtagAbsent, true);
+    assert.equal(cache.detailCacheControl, 'no-store');
+    assert.equal(cache.detailEtagAbsent, true);
+    assert.equal(cache.serverCacheVersionBindingPresent, true);
+    assert.equal(cache.scoreboardHasFreezeVersionField, true);
     assert.equal(cache.scoreboardHasCacheKeyField, false);
+    assert.equal(cache.freezeVersionChangesAfterRejudge, true);
+    assert.equal(cache.adminFreezeVersionChangesAfterRejudge, true);
+    assert.equal(cache.policyFreezeVersionStable, true);
     assert.equal(cache.policyFreezeVersionChangesWithFreezeAt, true);
 
-    // TC-40 3x3 matrix is intentionally incomplete because export and next page do not exist.
-    assert.equal(tc40.combinationsExercised, 3);
+    // Live HTTP close-boundary 3x3 matrix proves all 9 combinations with zero leaked frozen verdicts.
+    const closeHttp = liveHttp.closeBoundaryHttp;
+    assert.equal(closeHttp.combinationCount, 9);
+    assert.equal(closeHttp.allNineCombinationsVerified, true);
+    assert.equal(closeHttp.leakedFrozenVerdictsTotal, 0);
+    assert.equal(closeHttp.boardExportEtagEqualAllOffsets, true);
+    assert.equal(closeHttp.boardPageEtagDifferAllOffsets, true);
+    assert.equal(closeHttp.freezeVersionStableAcrossSurfacesAllOffsets, true);
+    assert.deepEqual(closeHttp.cacheControlAllOffsets, ['private, no-cache']);
+    assert.deepEqual(closeHttp.varyAllOffsets, ['Cookie, Authorization']);
+    assert.deepEqual(
+        closeHttp.cells.map((cell) => [
+            cell.offsetMs,
+            cell.state,
+            cell.boardFrozen,
+            cell.pageFrozen,
+            cell.exportFrozen,
+            cell.boardUid302Solved,
+            cell.pageUid302Solved,
+            cell.exportUid302Solved,
+            cell.uid303Solved,
+        ]),
+        [
+            [-1, 'running', true, true, true, 0, 0, 0, 0],
+            [0, 'ended', false, false, false, 1, 1, 1, 0],
+            [1, 'ended', false, false, false, 1, 1, 1, 0],
+        ],
+    );
+    assert.equal(closeHttp.cells.every((cell) => cell.leakedFrozenVerdicts === 0), true);
+
+    // TC-40 live matrix is complete; the unchanged pure policy matrix still reports its model gap.
+    assert.equal(tc40.combinationsExercised, 9);
     assert.equal(tc40.combinationsRequired, 9);
-    assert.equal(tc40.complete, false);
-    assert.equal(tc40.exportSurfacePresent, false);
-    assert.equal(tc40.nextPageSurfacePresent, false);
+    assert.equal(tc40.complete, true);
+    assert.equal(tc40.exportSurfacePresent, true);
+    assert.equal(tc40.scoreboardPaginationSurfacePresent, true);
+    assert.equal(tc40.contestListPaginationSurfacePresent, true);
+    assert.equal(tc40.freezeVersionCacheBindingPresent, true);
+    assert.equal(tc40.conditional304Supported, true);
     assert.equal(liveHttp.tc40PolicyMatrix.cells.length, 9);
     assert.equal(liveHttp.tc40PolicyMatrix.supportedCellCount, 3);
     assert.equal(liveHttp.tc40PolicyMatrix.unsupportedCellCount, 6);
@@ -371,6 +495,14 @@ test('Phase 40 audit: rerun matches committed evidence and semantic measurements
     assert.equal(boundaries.ciGithubActions, 'NOT_RUN_CI');
     assert.equal(boundaries.ownerSignOff, 'PENDING_HUMAN');
     assert.equal(boundaries.physicalDeviceAndroidBackground, 'NOT_RUN_DEVICE');
+    assert.deepEqual(boundaries.missingSurfacesAtHead, ['contest-notifications']);
+    assert.deepEqual(boundaries.closedSurfaceGapsAtHead, [
+        'contest-export',
+        'scoreboard-pagination',
+        'contest-list-pagination',
+        'server-cache-freeze-version-binding',
+        'etag-conditional-304',
+    ]);
     assert.equal(boundaries.port8888Used, false);
     assert.equal(boundaries.productionMongoUsed, false);
     assert.equal(boundaries.dockerUsed, false);

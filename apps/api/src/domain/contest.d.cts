@@ -28,6 +28,8 @@ declare const contestRules: {
 
     contestState(contest: any, now?: unknown): 'archived' | 'upcoming' | 'running' | 'ended';
     projectionCutoff(contest: any, now?: unknown, includeFrozenOut?: boolean): { cutoffAt: Date; frozen: boolean };
+    selectVisibleRecords(contest: any, records: unknown, now?: unknown, includeFrozenOut?: boolean): any[];
+    computeStandingsFromRecords(contest: any, registrations: unknown, visibleRecords: unknown): any[];
     computeScoreboard(
         contest: any,
         registrations: unknown,

@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { AuthUser } from '../../../domain/constants.ts';
 import type { SubmissionRecordReadPort } from '../../../platform/contracts/ports.ts';
 import type { Store } from '../../../platform/store.ts';
@@ -7,6 +7,73 @@ import domain, { contest as contestDomain } from '../../../domain/bridge.ts';
 
 const date = () => new Date();
 const displayNameOf = (user: AuthUser) => String(user.name || `User ${user.id}`).slice(0, 120);
+
+function isoOrNull(value: any): string | null {
+    if (value instanceof Date) return Number.isFinite(+value) ? value.toISOString() : null;
+    if (typeof value === 'string') {
+        const parsed = new Date(value);
+        return Number.isFinite(+parsed) ? parsed.toISOString() : null;
+    }
+    return null;
+}
+
+function recordStateKey(record: any): string {
+    const context = record?.codenavi || {};
+    return [
+        String(record?._id ?? ''),
+        String(record?.uid ?? ''),
+        String(record?.pid ?? ''),
+        isoOrNull(context.createdAt) ?? '',
+        String(context.purpose ?? ''),
+        String(context.lifecycle ?? ''),
+        String(context.verdict ?? ''),
+        String(context.generation ?? ''),
+        isoOrNull(context.updatedAt) ?? '',
+        isoOrNull(context.judgeAt) ?? '',
+    ].join('|');
+}
+
+function registrationStateKey(registration: any): string {
+    return [
+        String(registration?.uid ?? ''),
+        typeof registration?.displayName === 'string' ? registration.displayName : '',
+        isoOrNull(registration?.joinedAt) ?? '',
+    ].join('|');
+}
+
+/**
+ * Versioned freeze-cache key: deterministic over the contest window/update
+ * state, the audience projection, and the authoritative record/registration
+ * state. Public-frozen and staff-live views can never share a version, and a
+ * rejudge, registration or contest state change invalidates it.
+ */
+function scoreboardFreezeVersion(
+    contest: any,
+    registrations: any[],
+    records: any[],
+    board: any,
+    projection: 'public_frozen' | 'staff_live',
+): string {
+    const contestState = [
+        String(contest._id ?? ''),
+        projection,
+        String(contest.status ?? ''),
+        isoOrNull(contest.startAt) ?? '',
+        isoOrNull(contest.freezeAt) ?? '',
+        isoOrNull(contest.endAt) ?? '',
+        isoOrNull(contest.updatedAt) ?? isoOrNull(contest.createdAt) ?? '',
+        String(contest.penaltyMinutes ?? ''),
+        Array.isArray(contest.problemIds) ? contest.problemIds.map(String).join(',') : '',
+        board?.frozen === true ? '1' : '0',
+        isoOrNull(board?.cutoffAt) ?? '',
+    ].join('|');
+    const recordKeys = (Array.isArray(records) ? records : []).map(recordStateKey).sort();
+    const registrationKeys = (Array.isArray(registrations) ? registrations : []).map(registrationStateKey).sort();
+    const digest = createHash('sha256')
+        .update([contestState, recordKeys.join('\n'), registrationKeys.join('\n')].join('\n\n'))
+        .digest('hex');
+    return `fv1:${projection}:${String(contest._id ?? '')}:${digest}`;
+}
 
 /**
  * Calls this context makes into other contexts. Each one is a candidate for a
@@ -161,12 +228,15 @@ export class ContestContext {
         const registrations = await this.repository.scoreboardRegistrations(domainId, contest._id);
         const records = await this.repository.scoreboardRecords(domainId, contest);
         const board = contestDomain.computeScoreboard(contest, registrations, records, now, includeFrozenOut);
+        const projection = includeFrozenOut ? 'staff_live' : 'public_frozen';
         return {
             ...board,
+            freezeVersion: scoreboardFreezeVersion(contest, registrations, records, board, projection),
             projection: {
                 authoritativeRecords: records.length,
                 replaySafe: true,
                 source: 'finished-submit-records',
+                mode: projection,
             },
         };
     }

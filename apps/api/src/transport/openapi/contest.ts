@@ -5,6 +5,14 @@ export const contestPaths = {
         get: {
             tags: ['Contests'],
             summary: 'List visible contests',
+            parameters: [
+                queryParam('page', '1-based page number when paginating.', { type: 'integer', minimum: 1 }),
+                queryParam('limit', 'Page size (1..100) when paginating.', {
+                    type: 'integer',
+                    minimum: 1,
+                    maximum: 100,
+                }),
+            ],
             responses: { '200': okJson('Contest list.', ref('GenericObject')) },
         },
         post: {
@@ -51,9 +59,38 @@ export const contestPaths = {
                 queryParam('includeFrozenOut', 'Include post-freeze rows (staff or creator only).', {
                     type: 'boolean',
                 }),
+                queryParam('page', '1-based page number when paginating.', { type: 'integer', minimum: 1 }),
+                queryParam('limit', 'Page size (1..100) when paginating.', {
+                    type: 'integer',
+                    minimum: 1,
+                    maximum: 100,
+                }),
             ],
             responses: {
                 '200': okJson('Scoreboard projection.', ref('GenericObject')),
+                '304': { description: 'Not modified (If-None-Match matched the current ETag).' },
+                '403': respRef('Forbidden'),
+                '404': respRef('NotFound'),
+            },
+        },
+    },
+    '/codenavi/api/v1/contests/{cid}/scoreboard/export': {
+        get: {
+            tags: ['Contests'],
+            summary: 'Export the contest scoreboard projection',
+            parameters: [
+                pathParam('cid', 'Contest UUID.'),
+                queryParam('full', 'Full staff projection (staff or creator only).', { type: 'boolean' }),
+                queryParam('page', '1-based page number when paginating.', { type: 'integer', minimum: 1 }),
+                queryParam('limit', 'Page size (1..100) when paginating.', {
+                    type: 'integer',
+                    minimum: 1,
+                    maximum: 100,
+                }),
+            ],
+            responses: {
+                '200': okJson('Exported scoreboard projection.', ref('GenericObject')),
+                '304': { description: 'Not modified (If-None-Match matched the current ETag).' },
                 '403': respRef('Forbidden'),
                 '404': respRef('NotFound'),
             },

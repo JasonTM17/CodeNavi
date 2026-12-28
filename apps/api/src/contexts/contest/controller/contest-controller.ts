@@ -1,17 +1,82 @@
+import { createHash } from 'node:crypto';
 import type { ApiContext, ApiRouteHandler } from '../../../transport/api-context.ts';
 import {
     CONTEST_CREATE_BODY_BYTES,
     CONTEST_MUTATION_BODY_BYTES,
+    contestListQueryDto,
     emptyRequestDto,
+    paginateContestList,
+    paginateScoreboard,
     scoreboardQueryDto,
+    type ContestPaginationQueryDto,
 } from '../dto/contest-dto.ts';
 
 const CONTEST = /^\/contests\/([^/]+)$/;
 const CONTEST_REGISTER = /^\/contests\/([^/]+)\/register$/;
 const CONTEST_SCOREBOARD = /^\/contests\/([^/]+)\/scoreboard$/;
+const CONTEST_SCOREBOARD_EXPORT = /^\/contests\/([^/]+)\/scoreboard\/export$/;
 const CONTEST_CLARIFICATIONS = /^\/contests\/([^/]+)\/clarifications$/;
 const CONTEST_ANSWER = /^\/contests\/([^/]+)\/clarifications\/([^/]+)\/answer$/;
 const CONTEST_ARCHIVE = /^\/contests\/([^/]+)\/archive$/;
+
+function weakTag(tag: string): string {
+    return tag.startsWith('W/') ? tag.slice(2) : tag;
+}
+
+function ifNoneMatchMatches(header: unknown, etag: string): boolean {
+    if (typeof header !== 'string' && !Array.isArray(header)) return false;
+    const raw = Array.isArray(header) ? header.join(',') : header;
+    const target = weakTag(etag.trim());
+    return raw.split(',').some((part) => {
+        const candidate = part.trim();
+        return candidate === '*' || weakTag(candidate) === target;
+    });
+}
+
+/**
+ * Strong ETag derived from freezeVersion, the deterministic standings content
+ * and the pagination slice. generatedAt is deliberately excluded so a repeated
+ * read with unchanged state can answer If-None-Match with 304.
+ */
+function scoreboardEtag(payload: any, pagination: ContestPaginationQueryDto | null): string {
+    const rows = Array.isArray(payload?.rows) ? payload.rows : [];
+    const content = {
+        freezeVersion: payload?.freezeVersion ?? null,
+        contestId: payload?.contestId ?? null,
+        scoring: payload?.scoring ?? null,
+        frozen: payload?.frozen ?? null,
+        cutoffAt: payload?.cutoffAt ?? null,
+        participantCount: payload?.participantCount ?? rows.length,
+        total: payload?.total ?? rows.length,
+        page: payload?.page ?? null,
+        limit: payload?.limit ?? null,
+        hasMore: payload?.hasMore ?? null,
+        pagination: pagination ?? null,
+        rows,
+    };
+    const digest = createHash('sha256').update(JSON.stringify(content)).digest('hex');
+    return `"${digest}"`;
+}
+
+function sendScoreboard(
+    ctx: ApiContext,
+    payload: any,
+    includeFrozenOut: boolean,
+    pagination: ContestPaginationQueryDto | null,
+): void {
+    const etag = scoreboardEtag(payload, pagination);
+    const headers = {
+        'Cache-Control': includeFrozenOut ? 'private, no-store' : 'private, no-cache',
+        Vary: 'Cookie, Authorization',
+        ETag: etag,
+    };
+    const ifNoneMatch = ctx.req?.headers?.['if-none-match'];
+    if (ifNoneMatchMatches(ifNoneMatch, etag)) {
+        ctx.sendJson(304, null, headers);
+        return;
+    }
+    ctx.sendJson(200, payload, headers);
+}
 
 /**
  * Contest context HTTP surface: listing, registration, the replayed scoreboard
@@ -23,7 +88,9 @@ export const handleContestHttpApi: ApiRouteHandler = async (ctx: ApiContext) => 
     let match: RegExpExecArray | null;
 
     if (method === 'GET' && path === '/contests') {
-        ctx.sendJson(200, await ctx.service.listContests(ctx.domainId, ctx.user));
+        const pagination = contestListQueryDto(ctx.url.searchParams);
+        const result = await ctx.service.listContests(ctx.domainId, ctx.user);
+        ctx.sendJson(200, pagination ? paginateContestList(result, pagination) : result);
         return true;
     }
 
@@ -37,11 +104,33 @@ export const handleContestHttpApi: ApiRouteHandler = async (ctx: ApiContext) => 
 
     if (method === 'GET' && (match = CONTEST_SCOREBOARD.exec(path))) {
         const contest = await ctx.service.contestById(ctx.domainId, match[1]);
-        const { includeFrozenOut } = scoreboardQueryDto(ctx.url.searchParams);
+        const { includeFrozenOut, pagination } = scoreboardQueryDto(ctx.url.searchParams);
         if (includeFrozenOut) {
             ctx.requirePerm(ctx.user.permissions.rejudge || contest.createdBy === ctx.user.id);
         }
-        ctx.sendJson(200, await ctx.service.contestScoreboard(ctx.domainId, match[1], includeFrozenOut));
+        const board = await ctx.service.contestScoreboard(ctx.domainId, match[1], includeFrozenOut);
+        sendScoreboard(
+            ctx,
+            pagination ? paginateScoreboard(board, pagination) : board,
+            includeFrozenOut,
+            pagination,
+        );
+        return true;
+    }
+
+    if (method === 'GET' && (match = CONTEST_SCOREBOARD_EXPORT.exec(path))) {
+        const contest = await ctx.service.contestById(ctx.domainId, match[1]);
+        const { includeFrozenOut, pagination } = scoreboardQueryDto(ctx.url.searchParams);
+        if (includeFrozenOut) {
+            ctx.requirePerm(ctx.user.permissions.rejudge || contest.createdBy === ctx.user.id);
+        }
+        const board = await ctx.service.contestScoreboard(ctx.domainId, match[1], includeFrozenOut);
+        sendScoreboard(
+            ctx,
+            pagination ? paginateScoreboard(board, pagination) : board,
+            includeFrozenOut,
+            pagination,
+        );
         return true;
     }
 

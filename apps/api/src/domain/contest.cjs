@@ -125,20 +125,50 @@ function compareNullableDates(left, right) {
     return +left - +right;
 }
 
+function compareRecordOrder(left, right) {
+    const timeDelta = +left.codenavi.createdAt - +right.codenavi.createdAt;
+    return timeDelta || String(left._id).localeCompare(String(right._id));
+}
+
 /**
- * Recompute ACM standings from authoritative finished submit records.
+ * Viewer/cutoff filter only: returns the authoritative finished submit records
+ * visible under the contest window and the viewer's cutoff. Scoring is kept
+ * separate so no ranking function receives a viewer or permission flag.
+ */
+function selectVisibleRecords(contest, records, now = new Date(), includeFrozenOut = false) {
+    const { cutoffAt } = projectionCutoff(contest, now, includeFrozenOut);
+    const problemSet = new Set(contest.problemIds);
+    const visible = [];
+
+    for (const record of records || []) {
+        const context = record && record.codenavi ? record.codenavi : {};
+        const createdAt = context.createdAt;
+        if (!(createdAt instanceof Date)) continue;
+        if (!problemSet.has(record.pid)) continue;
+        if (+createdAt < +contest.startAt || +createdAt >= +contest.endAt || +createdAt >= +cutoffAt) continue;
+        if (context.purpose !== 'submit' || context.lifecycle !== 'finished') continue;
+        visible.push(record);
+    }
+
+    return visible.sort(compareRecordOrder);
+}
+
+/**
+ * Pure ACM standings/ranking over an already viewer-filtered record set. It
+ * takes no viewer, clock or permission flag, so every audience uses the same
+ * scoring and tie-break rules:
+ * solved desc, penaltyMinutes asc, lastAcceptedAt asc nulls last, uid asc.
  *
  * This deliberately has no increment or callback side effect: duplicate judge
  * callbacks, crash recovery and rejudge generation changes cannot double-count
  * a submission because the record document remains the only source of truth.
  */
-function computeScoreboard(contest, registrations, records, now = new Date(), includeFrozenOut = false) {
-    const { cutoffAt, frozen } = projectionCutoff(contest, now, includeFrozenOut);
+function computeStandingsFromRecords(contest, registrations, visibleRecords) {
     const problemSet = new Set(contest.problemIds);
     const rows = new Map();
 
-    for (const registration of registrations) {
-        if (!(registration.joinedAt instanceof Date) || +registration.joinedAt >= +contest.endAt) continue;
+    for (const registration of registrations || []) {
+        if (!registration || !(registration.joinedAt instanceof Date) || +registration.joinedAt >= +contest.endAt) continue;
         rows.set(registration.uid, {
             uid: registration.uid,
             displayName: typeof registration.displayName === 'string' ? registration.displayName : null,
@@ -151,17 +181,14 @@ function computeScoreboard(contest, registrations, records, now = new Date(), in
         });
     }
 
-    const ordered = [...records].sort((left, right) => {
-        const timeDelta = +left.codenavi.createdAt - +right.codenavi.createdAt;
-        return timeDelta || String(left._id).localeCompare(String(right._id));
-    });
+    const ordered = [...(visibleRecords || [])].sort(compareRecordOrder);
 
     for (const record of ordered) {
         const context = record.codenavi || {};
         const createdAt = context.createdAt;
         if (!(createdAt instanceof Date)) continue;
         if (!problemSet.has(record.pid)) continue;
-        if (+createdAt < +contest.startAt || +createdAt >= +contest.endAt || +createdAt >= +cutoffAt) continue;
+        if (+createdAt < +contest.startAt || +createdAt >= +contest.endAt) continue;
         if (context.purpose !== 'submit' || context.lifecycle !== 'finished') continue;
         const row = rows.get(record.uid);
         if (!row || +row.joinedAt > +createdAt) continue;
@@ -196,40 +223,52 @@ function computeScoreboard(contest, registrations, records, now = new Date(), in
 
     let previousKey = null;
     let previousRank = 0;
+    return sorted.map((row, index) => {
+        const key = `${row.solved}:${row.penaltyMinutes}`;
+        const rank = key === previousKey ? previousRank : index + 1;
+        previousKey = key;
+        previousRank = rank;
+        return {
+            rank,
+            uid: row.uid,
+            displayName: row.displayName,
+            solved: row.solved,
+            penaltyMinutes: row.penaltyMinutes,
+            attempts: row.attempts,
+            lastAcceptedAt: row.lastAcceptedAt,
+            problems: Object.fromEntries(
+                contest.problemIds.map((pid) => {
+                    const cell = row.problems.get(pid) || zeroCell();
+                    return [String(pid), {
+                        attempts: cell.attempts,
+                        nonScoring: cell.nonScoring,
+                        solved: cell.solved,
+                        penaltyMinutes: cell.penaltyMinutes,
+                        acceptedAt: cell.acceptedAt,
+                    }];
+                }),
+            ),
+        };
+    });
+}
+
+/**
+ * Recompute ACM standings from authoritative finished submit records. Kept as
+ * the compatibility facade: viewer filtering first, then viewer-independent
+ * scoring.
+ */
+function computeScoreboard(contest, registrations, records, now = new Date(), includeFrozenOut = false) {
+    const { cutoffAt, frozen } = projectionCutoff(contest, now, includeFrozenOut);
+    const visible = selectVisibleRecords(contest, records, now, includeFrozenOut);
+    const rows = computeStandingsFromRecords(contest, registrations, visible);
     return {
         contestId: contest._id,
         scoring: 'acm',
         generatedAt: now,
         frozen,
         cutoffAt,
-        participantCount: sorted.length,
-        rows: sorted.map((row, index) => {
-            const key = `${row.solved}:${row.penaltyMinutes}`;
-            const rank = key === previousKey ? previousRank : index + 1;
-            previousKey = key;
-            previousRank = rank;
-            return {
-                rank,
-                uid: row.uid,
-                displayName: row.displayName,
-                solved: row.solved,
-                penaltyMinutes: row.penaltyMinutes,
-                attempts: row.attempts,
-                lastAcceptedAt: row.lastAcceptedAt,
-                problems: Object.fromEntries(
-                    contest.problemIds.map((pid) => {
-                        const cell = row.problems.get(pid) || zeroCell();
-                        return [String(pid), {
-                            attempts: cell.attempts,
-                            nonScoring: cell.nonScoring,
-                            solved: cell.solved,
-                            penaltyMinutes: cell.penaltyMinutes,
-                            acceptedAt: cell.acceptedAt,
-                        }];
-                    }),
-                ),
-            };
-        }),
+        participantCount: rows.length,
+        rows,
     };
 }
 
@@ -265,6 +304,8 @@ module.exports = {
     validateClarificationPayload,
     contestState,
     projectionCutoff,
+    selectVisibleRecords,
+    computeStandingsFromRecords,
     computeScoreboard,
     publicContest,
 };

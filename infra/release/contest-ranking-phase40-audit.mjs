@@ -15,8 +15,11 @@
  *    leak scan, rejudge during freeze and injected-clock unfreeze rebuild;
  *  - live HTTP post-end public board on a fixed past contest compared against
  *    authoritative records (0 mismatches);
- *  - honest absence probes for export, scoreboard pagination, notifications and
- *    server cache/freeze-version binding.
+ *  - lived HTTP close-boundary matrix proving scoreboard, paginated scoreboard
+ *    and `/scoreboard/export` at [-1, 0, +1] ms around endAt with zero leaked
+ *    frozen verdicts, staff-only `?full=true`, contest/scoreboard pagination,
+ *    `freezeVersion`, ETag/Vary/Cache-Control and `If-None-Match` 304;
+ *  - honest absence probe for notifications, the only remaining surface gap.
  *
  * Runtime uses an in-process MemoryStore app bound to 127.0.0.1 port 0 with a
  * deterministic fixture executor. No Docker, no external Mongo, no port 8888,
@@ -860,6 +863,77 @@ async function runLiveHttpAudit({ rootDir, createApp, ObjectId, domain, contestD
         assert.equal(adminAliveBefore.solved, 1);
         assert.equal(adminAliveBefore.attempts, 1);
 
+        // --- export endpoint + cache validators (public frozen vs staff full) --
+        const exportPath = `${scoreboardPath}${R.exportWord}`;
+        const publicEtag = publicBoardRes.headers.get('etag');
+        const adminFullEtag = adminFullRes.headers.get('etag');
+        assert.match(String(publicEtag), /^"[^"]+"$/, 'public scoreboard must emit a strong quoted ETag');
+        assert.match(String(adminFullEtag), /^"[^"]+"$/, 'admin scoreboard must emit a strong quoted ETag');
+        assert.equal(publicBoardRes.headers.get('cache-control'), 'private, no-cache');
+        assert.equal(adminFullRes.headers.get('cache-control'), 'private, no-store');
+        assert.match(publicBoardRes.headers.get('vary') || '', /Cookie/i);
+        assert.match(publicBoardRes.headers.get('vary') || '', /Authorization/i);
+        assert.match(adminFullRes.headers.get('vary') || '', /Cookie/i);
+        assert.match(adminFullRes.headers.get('vary') || '', /Authorization/i);
+        assert.equal(typeof publicBoard.freezeVersion, 'string');
+        assert.match(publicBoard.freezeVersion, /^fv1:public_frozen:/);
+        assert.equal(typeof adminFull.freezeVersion, 'string');
+        assert.match(adminFull.freezeVersion, /^fv1:staff_live:/);
+        assert.notEqual(publicBoard.freezeVersion, adminFull.freezeVersion);
+        assert.notEqual(publicEtag, adminFullEtag);
+
+        const exportPublicRes = await clients.guest.get(exportPath);
+        assert.equal(exportPublicRes.status, 200, `guest export failed: ${exportPublicRes.status} ${exportPublicRes.text.slice(0, 200)}`);
+        assert.equal(exportPublicRes.json.frozen, true);
+        assert.equal(exportPublicRes.json.projection.mode, 'public_frozen');
+        assert.equal(exportPublicRes.json.freezeVersion, publicBoard.freezeVersion);
+        assert.equal(exportPublicRes.headers.get('etag'), publicEtag);
+        assert.equal(exportPublicRes.headers.get('cache-control'), 'private, no-cache');
+        assert.match(exportPublicRes.headers.get('vary') || '', /Cookie/i);
+        assert.match(exportPublicRes.headers.get('vary') || '', /Authorization/i);
+        assert.equal(rowOf(exportPublicRes.json, 201).solved, 0);
+        assert.equal(rowOf(exportPublicRes.json, 201).attempts, 0);
+        assert.equal(exportPublicRes.text.includes(HIDDEN_SENTINEL), false);
+        assert.equal(exportPublicRes.text.includes(hiddenRecordId), false);
+
+        const exportGuestFullRes = await clients.guest.get(`${exportPath}?full=true`);
+        assert.equal(exportGuestFullRes.status, 403);
+        assert.equal(exportGuestFullRes.json?.error?.code, 'PERMISSION_DENIED');
+        const exportLearnerFullRes = await clients.alice.get(`${exportPath}?full=true`);
+        assert.equal(exportLearnerFullRes.status, 403);
+        assert.equal(exportLearnerFullRes.json?.error?.code, 'PERMISSION_DENIED');
+        const exportAdminFullRes = await clients.admin.get(`${exportPath}?full=true`);
+        assert.equal(exportAdminFullRes.status, 200, `admin full export failed: ${exportAdminFullRes.status} ${exportAdminFullRes.text.slice(0, 200)}`);
+        assert.equal(exportAdminFullRes.json.frozen, false);
+        assert.equal(exportAdminFullRes.json.projection.mode, 'staff_live');
+        assert.equal(exportAdminFullRes.json.freezeVersion, adminFull.freezeVersion);
+        assert.equal(exportAdminFullRes.headers.get('etag'), adminFullEtag);
+        assert.equal(exportAdminFullRes.headers.get('cache-control'), 'private, no-store');
+        assert.equal(exportAdminFullRes.headers.get('vary')?.includes('Cookie'), true);
+        assert.equal(exportAdminFullRes.headers.get('vary')?.includes('Authorization'), true);
+
+        const publicBoardConditionalRes = await clients.guest.get(scoreboardPath, { 'If-None-Match': String(publicEtag) });
+        assert.equal(publicBoardConditionalRes.status, 304);
+        assert.equal(publicBoardConditionalRes.text, '');
+        assert.equal(publicBoardConditionalRes.headers.get('etag'), publicEtag);
+        assert.equal(publicBoardConditionalRes.headers.get('cache-control'), 'private, no-cache');
+        assert.match(publicBoardConditionalRes.headers.get('vary') || '', /Cookie/i);
+        const publicBoardWeakConditionalRes = await clients.guest.get(scoreboardPath, {
+            'If-None-Match': `W/${publicEtag}`,
+        });
+        assert.equal(publicBoardWeakConditionalRes.status, 304);
+        const exportConditionalRes = await clients.guest.get(exportPath, { 'If-None-Match': String(publicEtag) });
+        assert.equal(exportConditionalRes.status, 304);
+        const publicStaleConditionalRes = await clients.guest.get(scoreboardPath, { 'If-None-Match': '"tc40-stale-etag"' });
+        assert.equal(publicStaleConditionalRes.status, 200);
+        assert.equal(publicStaleConditionalRes.headers.get('etag'), publicEtag);
+        const adminFullConditionalRes = await clients.admin.get(`${scoreboardPath}?full=true`, {
+            'If-None-Match': String(adminFullEtag),
+        });
+        assert.equal(adminFullConditionalRes.status, 304);
+        assert.equal(adminFullConditionalRes.headers.get('cache-control'), 'private, no-store');
+        assert.equal(adminFullConditionalRes.text, '');
+
         // --- leak scan over public outputs -----------------------------------
         const liveClarificationsText = carolClarifications.text;
         const practiceResBefore = await clients.guest.get(`${API}${R.practice}`);
@@ -876,11 +950,19 @@ async function runLiveHttpAudit({ rootDir, createApp, ObjectId, domain, contestD
         assert.equal(practiceEqualsLegacy, true);
         const probeSentinels = [hiddenRecordId, HIDDEN_SENTINEL];
         const leakPublicBoard = policy.findLeakedSentinels(publicBoardRes.text, probeSentinels);
+        const leakPublicExport = policy.findLeakedSentinels(exportPublicRes.text, probeSentinels);
         const leakContestList = policy.findLeakedSentinels(listRes.text, probeSentinels);
         const leakContestDetail = policy.findLeakedSentinels(detailRes.text, probeSentinels);
         const leakClarifications = policy.findLeakedSentinels(liveClarificationsText, probeSentinels);
         const leakPractice = policy.findLeakedSentinels(practiceResBefore.text, probeSentinels);
-        for (const report of [leakPublicBoard, leakContestList, leakContestDetail, leakClarifications, leakPractice]) {
+        for (const report of [
+            leakPublicBoard,
+            leakPublicExport,
+            leakContestList,
+            leakContestDetail,
+            leakClarifications,
+            leakPractice,
+        ]) {
             assert.equal(report.clean, true, `leak scan found ${report.matchedSentinels.join(',')}`);
         }
         const practiceItemsBefore = practiceResBefore.json.items || [];
@@ -933,6 +1015,14 @@ async function runLiveHttpAudit({ rootDir, createApp, ObjectId, domain, contestD
         assert.equal(adminAliveAfter.attempts, 1);
         assert.equal(adminAliveAfter.problems[String(PROBLEM_A)].solved, false);
         assert.equal(adminAliveAfter.problems[String(PROBLEM_A)].attempts, 1);
+        const publicFreezeVersionChangedAfterRejudge =
+            publicBoardAfterRejudgeRes.json.freezeVersion !== publicBoard.freezeVersion;
+        const adminFreezeVersionChangedAfterRejudge =
+            adminFullAfterRejudgeRes.json.freezeVersion !== adminFull.freezeVersion;
+        assert.equal(publicFreezeVersionChangedAfterRejudge, true);
+        assert.equal(adminFreezeVersionChangedAfterRejudge, true);
+        assert.notEqual(publicBoardAfterRejudgeRes.headers.get('etag'), publicEtag);
+        assert.notEqual(adminFullAfterRejudgeRes.headers.get('etag'), adminFullEtag);
 
         const practiceResAfter = await clients.guest.get(`${API}${R.practice}`);
         assert.equal(practiceResAfter.status, 200);
@@ -1114,6 +1204,112 @@ async function runLiveHttpAudit({ rootDir, createApp, ObjectId, domain, contestD
         assert.equal(rowOf(fixedHttpBoard, 302).solved, 1);
         assert.equal(rowOf(fixedHttpBoard, 303).solved, 0);
 
+        // --- live HTTP close-boundary 3x3 matrix (scoreboard x page x export) --
+        const fixedBoundaryHttpCells = [];
+        const originalContestScoreboard = app.service.contestScoreboard.bind(app.service);
+        let httpBoundaryNow = null;
+        app.service.contestScoreboard = (domainId, contestId, includeFrozenOut = false, now = httpBoundaryNow ?? new Date()) =>
+            originalContestScoreboard(domainId, contestId, includeFrozenOut, now);
+        try {
+            for (const offsetMs of [-1, 0, 1]) {
+                httpBoundaryNow = new Date(fixedEndEpoch + offsetMs);
+                const expectedFrozen = offsetMs < 0;
+                const expectedCutoff = expectedFrozen ? '2020-01-01T11:00:00.000Z' : '2020-01-01T12:00:00.000Z';
+                const expectedUid302Solved = expectedFrozen ? 0 : 1;
+                const expectedUid302Attempts = expectedUid302Solved;
+                const fixedBasePath = `${contestsPath}/${fixedContestId}${R.scoreboard}`;
+                const boardRes = await clients.guest.get(fixedBasePath);
+                const pageRes = await clients.guest.get(`${fixedBasePath}?page=2&limit=1`);
+                const exportRes = await clients.guest.get(`${fixedBasePath}${R.exportWord}`);
+                for (const [label, res] of [['board', boardRes], ['page', pageRes], ['export', exportRes]]) {
+                    assert.equal(res.status, 200, `fixed HTTP ${label} @${offsetMs}ms failed`);
+                    assert.equal(res.json.frozen, expectedFrozen, `fixed HTTP ${label} frozen @${offsetMs}ms`);
+                    assert.equal(res.json.cutoffAt, expectedCutoff, `fixed HTTP ${label} cutoff @${offsetMs}ms`);
+                    assert.equal(typeof res.json.freezeVersion, 'string', `fixed HTTP ${label} freezeVersion @${offsetMs}ms`);
+                    assert.match(String(res.headers.get('etag')), /^"[^"]+"$/, `fixed HTTP ${label} etag @${offsetMs}ms`);
+                    assert.equal(res.headers.get('cache-control'), 'private, no-cache');
+                    assert.match(res.headers.get('vary') || '', /Cookie/i);
+                    assert.match(res.headers.get('vary') || '', /Authorization/i);
+                }
+                assert.equal(boardRes.json.rows.length, 3);
+                assert.equal(exportRes.json.rows.length, 3);
+                assert.equal(pageRes.json.page, 2);
+                assert.equal(pageRes.json.limit, 1);
+                assert.equal(pageRes.json.total, 3);
+                assert.equal(pageRes.json.participantCount, 3);
+                assert.equal(pageRes.json.rows.length, 1);
+                assert.equal(pageRes.json.hasMore, true);
+                assert.equal(pageRes.json.rows[0].uid, 302);
+                const board302 = rowOf(boardRes.json, 302);
+                const board303 = rowOf(boardRes.json, 303);
+                const export302 = rowOf(exportRes.json, 302);
+                const page302 = pageRes.json.rows[0];
+                assert.equal(board302.solved, expectedUid302Solved);
+                assert.equal(board302.attempts, expectedUid302Attempts);
+                assert.equal(export302.solved, expectedUid302Solved);
+                assert.equal(export302.attempts, expectedUid302Attempts);
+                assert.equal(page302.solved, expectedUid302Solved);
+                assert.equal(page302.problems[String(PROBLEM_A)].solved, expectedUid302Solved === 1);
+                assert.equal(board303.solved, 0);
+                assert.equal(boardRes.headers.get('etag'), exportRes.headers.get('etag'));
+                assert.notEqual(boardRes.headers.get('etag'), pageRes.headers.get('etag'));
+                assert.equal(boardRes.json.freezeVersion, exportRes.json.freezeVersion);
+                assert.equal(boardRes.json.freezeVersion, pageRes.json.freezeVersion);
+                const leakedFrozenVerdicts =
+                    (board302.solved !== expectedUid302Solved ? 1 : 0)
+                    + (export302.solved !== expectedUid302Solved ? 1 : 0)
+                    + (page302.solved !== expectedUid302Solved ? 1 : 0)
+                    + (board303.solved !== 0 ? 1 : 0);
+                assert.equal(leakedFrozenVerdicts, 0);
+                fixedBoundaryHttpCells.push({
+                    offsetMs,
+                    state: contestDomain.contestState(fixedContestDoc, httpBoundaryNow),
+                    boardFrozen: boardRes.json.frozen,
+                    pageFrozen: pageRes.json.frozen,
+                    exportFrozen: exportRes.json.frozen,
+                    cutoffAt: boardRes.json.cutoffAt,
+                    boardUid302Solved: board302.solved,
+                    boardUid302Attempts: board302.attempts,
+                    pageUid302Solved: page302.solved,
+                    exportUid302Solved: export302.solved,
+                    uid303Solved: board303.solved,
+                    leakedFrozenVerdicts,
+                    boardExportEtagEqual: boardRes.headers.get('etag') === exportRes.headers.get('etag'),
+                    boardPageEtagDiffer: boardRes.headers.get('etag') !== pageRes.headers.get('etag'),
+                    freezeVersionStableAcrossSurfaces: boardRes.json.freezeVersion === exportRes.json.freezeVersion
+                        && boardRes.json.freezeVersion === pageRes.json.freezeVersion,
+                    cacheControl: boardRes.headers.get('cache-control'),
+                    vary: boardRes.headers.get('vary'),
+                });
+            }
+        } finally {
+            app.service.contestScoreboard = originalContestScoreboard;
+        }
+        assert.equal(fixedBoundaryHttpCells.length, 3);
+        assert.deepEqual(
+            fixedBoundaryHttpCells.map((cell) => [
+                cell.offsetMs,
+                cell.state,
+                cell.boardFrozen,
+                cell.boardUid302Solved,
+                cell.uid303Solved,
+            ]),
+            [
+                [-1, 'running', true, 0, 0],
+                [0, 'ended', false, 1, 0],
+                [1, 'ended', false, 1, 0],
+            ],
+        );
+        assert.equal(fixedBoundaryHttpCells.every((cell) =>
+            cell.pageFrozen === cell.boardFrozen
+            && cell.exportFrozen === cell.boardFrozen
+            && cell.pageUid302Solved === cell.boardUid302Solved
+            && cell.exportUid302Solved === cell.boardUid302Solved
+            && cell.leakedFrozenVerdicts === 0
+            && cell.boardExportEtagEqual
+            && cell.boardPageEtagDiffer
+            && cell.freezeVersionStableAcrossSurfaces), true);
+
         // --- TC-40 matrix from pure policy over fixed records -----------------
         const fixedMatrixRecords = fixedRecordSeeds.map((seed) => ({
             _id: makeRecordIdString(seed.serial),
@@ -1132,40 +1328,90 @@ async function runLiveHttpAudit({ rootDir, createApp, ObjectId, domain, contestD
         assert.equal(tc40PolicyMatrix.unsupportedCellCount, 6);
         assert.equal(tc40PolicyMatrix.complete, false);
 
-        // --- missing surfaces / pagination / cache probes ---------------------
-        const exportProbeGuest = await clients.guest.get(`${contestsPath}/${liveContestId}${R.exportWord}`);
-        const exportProbeAdmin = await clients.admin.get(`${contestsPath}/${liveContestId}${R.scoreboard}${R.exportWord}?full=true`);
-        assert.equal(exportProbeGuest.status, 404);
-        assert.equal(exportProbeGuest.json?.error?.code, 'ROUTE_NOT_FOUND');
-        assert.equal(exportProbeAdmin.status, 404);
-        assert.equal(exportProbeAdmin.json?.error?.code, 'ROUTE_NOT_FOUND');
+        // --- fixed surfaces: export role gate, pagination, cache validators ---
         const notificationProbe = await clients.guest.get(`${contestsPath}/${liveContestId}${R.notificationsWord}`);
         assert.equal(notificationProbe.status, 404);
         assert.equal(notificationProbe.json?.error?.code, 'ROUTE_NOT_FOUND');
 
-        const paginatedBoardRes = await clients.guest.get(`${scoreboardPath}?page=2&limit=1&cursor=tc40-page`);
-        assert.equal(paginatedBoardRes.status, 200);
-        const paginatedRowsEqualFull = JSON.stringify(paginatedBoardRes.json.rows) === JSON.stringify(publicBoardAfterRejudgeRes.json.rows);
-        assert.equal(paginatedRowsEqualFull, true);
+        const paginatedBoardPage1Res = await clients.guest.get(`${scoreboardPath}?page=1&limit=1`);
+        const paginatedBoardRes = await clients.guest.get(`${scoreboardPath}?page=2&limit=1`);
+        const paginatedBoardPage3Res = await clients.guest.get(`${scoreboardPath}?page=3&limit=1`);
+        for (const res of [paginatedBoardPage1Res, paginatedBoardRes, paginatedBoardPage3Res]) {
+            assert.equal(res.status, 200);
+            assert.equal(res.headers.get('cache-control'), 'private, no-cache');
+            assert.equal(res.json.freezeVersion, publicBoardAfterRejudgeRes.json.freezeVersion);
+            assert.equal(res.json.total, 3);
+            assert.equal(res.json.participantCount, 3);
+            assert.equal(res.json.limit, 1);
+        }
+        assert.equal(paginatedBoardPage1Res.json.page, 1);
+        assert.equal(paginatedBoardPage1Res.json.rows.length, 1);
+        assert.equal(paginatedBoardPage1Res.json.hasMore, true);
+        assert.equal(paginatedBoardRes.json.page, 2);
+        assert.equal(paginatedBoardRes.json.rows.length, 1);
+        assert.equal(paginatedBoardRes.json.hasMore, true);
+        assert.equal(paginatedBoardPage3Res.json.page, 3);
+        assert.equal(paginatedBoardPage3Res.json.rows.length, 1);
+        assert.equal(paginatedBoardPage3Res.json.hasMore, false);
+        const unpaginatedAfterRejudgeRows = publicBoardAfterRejudgeRes.json.rows;
+        const paginatedBoardRowsMatchSlice = [0, 1, 2].every((index) => {
+            const res = [paginatedBoardPage1Res, paginatedBoardRes, paginatedBoardPage3Res][index];
+            return JSON.stringify(res.json.rows) === JSON.stringify(unpaginatedAfterRejudgeRows.slice(index, index + 1));
+        });
+        assert.equal(paginatedBoardRowsMatchSlice, true);
+        const paginatedBoardEtagDiffersFromFull = new Set([
+            publicBoardAfterRejudgeRes.headers.get('etag'),
+            paginatedBoardPage1Res.headers.get('etag'),
+            paginatedBoardRes.headers.get('etag'),
+            paginatedBoardPage3Res.headers.get('etag'),
+        ]).size === 4;
+        assert.equal(paginatedBoardEtagDiffersFromFull, true);
+
+        const invalidBoardPageRes = await clients.guest.get(`${scoreboardPath}?page=0`);
+        assert.equal(invalidBoardPageRes.status, 400);
+        assert.equal(invalidBoardPageRes.json?.error?.code, 'INVALID_PAGE');
+        const invalidBoardLimitRes = await clients.guest.get(`${scoreboardPath}?limit=101`);
+        assert.equal(invalidBoardLimitRes.status, 400);
+        assert.equal(invalidBoardLimitRes.json?.error?.code, 'INVALID_LIMIT');
 
         const listNoQueryRes = await clients.guest.get(contestsPath);
         const listWithPageQueryRes = await clients.guest.get(`${contestsPath}?page=2&limit=1`);
         assert.equal(listNoQueryRes.status, 200);
         assert.equal(listWithPageQueryRes.status, 200);
-        const listIdsNoQuery = listNoQueryRes.json.items.map((item) => item.contestId);
-        const listIdsWithQuery = listWithPageQueryRes.json.items.map((item) => item.contestId);
-        const listPaginationIgnored = JSON.stringify(listIdsNoQuery) === JSON.stringify(listIdsWithQuery)
-            && listNoQueryRes.json.total === listWithPageQueryRes.json.total;
+        const listDefaultOmitsPaginationFields = !Object.hasOwn(listNoQueryRes.json, 'page')
+            && !Object.hasOwn(listNoQueryRes.json, 'limit')
+            && !Object.hasOwn(listNoQueryRes.json, 'hasMore');
+        assert.equal(listDefaultOmitsPaginationFields, true);
+        const listPaginationFieldsValid = listWithPageQueryRes.json.page === 2
+            && listWithPageQueryRes.json.limit === 1
+            && listWithPageQueryRes.json.total === listNoQueryRes.json.total
+            && listWithPageQueryRes.json.items.length === 1
+            && listWithPageQueryRes.json.hasMore === (1 + listWithPageQueryRes.json.items.length < listNoQueryRes.json.total);
+        assert.equal(listPaginationFieldsValid, true);
+        const listPaginationSliceMatchesDefault = JSON.stringify(
+            listWithPageQueryRes.json.items.map((item) => item.contestId),
+        ) === JSON.stringify(listNoQueryRes.json.items.slice(1, 2).map((item) => item.contestId));
+        assert.equal(listPaginationSliceMatchesDefault, true);
+        const invalidListPageRes = await clients.guest.get(`${contestsPath}?page=0`);
+        assert.equal(invalidListPageRes.status, 400);
+        assert.equal(invalidListPageRes.json?.error?.code, 'INVALID_PAGE');
+        const invalidListLimitRes = await clients.guest.get(`${contestsPath}?limit=101`);
+        assert.equal(invalidListLimitRes.status, 400);
+        assert.equal(invalidListLimitRes.json?.error?.code, 'INVALID_LIMIT');
 
         const scoreboardKeysSorted = keysOf(publicBoard);
-        assert.equal(publicBoardRes.headers.get('cache-control'), 'no-store');
-        assert.equal(publicBoardRes.headers.get('etag'), null);
-        assert.equal(adminFullRes.headers.get('cache-control'), 'no-store');
-        assert.equal(adminFullRes.headers.get('etag'), null);
-        assert.equal(listRes.headers.get('cache-control'), 'no-store');
-        assert.equal(listRes.headers.get('etag'), null);
-        assert.equal(detailRes.headers.get('cache-control'), 'no-store');
-        assert.equal(detailRes.headers.get('etag'), null);
+        const listDefaultCacheHeaders = {
+            cacheControl: listRes.headers.get('cache-control'),
+            etagAbsent: listRes.headers.get('etag') === null,
+        };
+        const detailCacheHeaders = {
+            cacheControl: detailRes.headers.get('cache-control'),
+            etagAbsent: detailRes.headers.get('etag') === null,
+        };
+        assert.equal(listDefaultCacheHeaders.cacheControl, 'no-store');
+        assert.equal(listDefaultCacheHeaders.etagAbsent, true);
+        assert.equal(detailCacheHeaders.cacheControl, 'no-store');
+        assert.equal(detailCacheHeaders.etagAbsent, true);
         const freeVersionCtx = {
             _id: '66666666-6666-4666-8666-666666666666',
             startAt: new Date('2020-01-01T10:00:00.000Z'),
@@ -1317,12 +1563,13 @@ async function runLiveHttpAudit({ rootDir, createApp, ObjectId, domain, contestD
             leakScan: {
                 sentinelsCheckedCount: probeSentinels.length,
                 publicBoard: leakPublicBoard,
+                publicExport: leakPublicExport,
                 contestList: leakContestList,
                 contestDetail: leakContestDetail,
                 clarifications: leakClarifications,
                 practiceLeaderboard: leakPractice,
-                allPublicResponsesClean: leakPublicBoard.clean && leakContestList.clean && leakContestDetail.clean
-                    && leakClarifications.clean && leakPractice.clean,
+                allPublicResponsesClean: leakPublicBoard.clean && leakPublicExport.clean && leakContestList.clean
+                    && leakContestDetail.clean && leakClarifications.clean && leakPractice.clean,
                 practiceAggregateIncludesFrozenResult: practiceAliveBefore.solved === 1,
                 practiceFrozenParticipantSolved: practiceAliveBefore.solved,
                 practiceFrozenParticipantSubmissions: practiceAliveBefore.submissions,
@@ -1352,6 +1599,10 @@ async function runLiveHttpAudit({ rootDir, createApp, ObjectId, domain, contestD
                 adminReflectsRejudgeVerdict: adminAliveAfter.solved === 0
                     && adminAliveAfter.attempts === 1
                     && adminAliveAfter.problems[String(PROBLEM_A)].solved === false,
+                publicFreezeVersionChangedAfterRejudge,
+                adminFreezeVersionChangedAfterRejudge,
+                publicEtagChangedAfterRejudge:
+                    publicBoardAfterRejudgeRes.headers.get('etag') !== publicEtag,
                 practiceAfterRejudge: {
                     status: practiceResAfter.status,
                     participantSolved: practiceAliveAfter.solved,
@@ -1394,33 +1645,136 @@ async function runLiveHttpAudit({ rootDir, createApp, ObjectId, domain, contestD
                 publicRowsEqualDomainComputed: liveHttpUnfreezeMismatch === 0,
                 mismatchCount: liveHttpUnfreezeMismatch,
             },
-            missingSurfaces: {
-                exportEndpointPresent: false,
-                exportProbeGuestStatus: exportProbeGuest.status,
-                exportProbeGuestCode: exportProbeGuest.json?.error?.code ?? null,
-                exportProbeAdminStatus: exportProbeAdmin.status,
-                exportProbeAdminCode: exportProbeAdmin.json?.error?.code ?? null,
-                paginationPresent: false,
+            closeBoundaryHttp: {
+                offsetsMs: [-1, 0, 1],
+                cells: fixedBoundaryHttpCells,
+                combinationCount: fixedBoundaryHttpCells.length * 3,
+                allNineCombinationsVerified: fixedBoundaryHttpCells.every((cell) =>
+                    cell.pageFrozen === cell.boardFrozen
+                    && cell.exportFrozen === cell.boardFrozen
+                    && cell.pageUid302Solved === cell.boardUid302Solved
+                    && cell.exportUid302Solved === cell.boardUid302Solved
+                    && cell.leakedFrozenVerdicts === 0
+                    && cell.boardExportEtagEqual
+                    && cell.boardPageEtagDiffer
+                    && cell.freezeVersionStableAcrossSurfaces),
+                leakedFrozenVerdictsTotal: fixedBoundaryHttpCells.reduce(
+                    (sum, cell) => sum + cell.leakedFrozenVerdicts,
+                    0,
+                ),
+                boardExportEtagEqualAllOffsets: fixedBoundaryHttpCells.every((cell) => cell.boardExportEtagEqual),
+                boardPageEtagDifferAllOffsets: fixedBoundaryHttpCells.every((cell) => cell.boardPageEtagDiffer),
+                freezeVersionStableAcrossSurfacesAllOffsets: fixedBoundaryHttpCells.every(
+                    (cell) => cell.freezeVersionStableAcrossSurfaces,
+                ),
+                cacheControlAllOffsets: [...new Set(fixedBoundaryHttpCells.map((cell) => cell.cacheControl))],
+                varyAllOffsets: [...new Set(fixedBoundaryHttpCells.map((cell) => cell.vary))],
+            },
+            surfaceAvailability: {
+                exportEndpointPresent: true,
+                exportProbeGuestStatus: exportPublicRes.status,
+                exportProbeGuestFrozen: exportPublicRes.json.frozen,
+                exportProbeGuestProjectionMode: exportPublicRes.json.projection.mode,
+                exportProbeGuestLeakClean: leakPublicExport.clean,
+                exportProbeGuestHasFreezeVersion: typeof exportPublicRes.json.freezeVersion === 'string',
+                exportProbeGuestEtagPresent: typeof publicEtag === 'string' && publicEtag.length > 0,
+                exportProbeGuestEtagMatchesScoreboard: exportPublicRes.headers.get('etag') === publicEtag,
+                exportProbeGuestRow201Solved: rowOf(exportPublicRes.json, 201).solved,
+                exportProbeGuestRow201Attempts: rowOf(exportPublicRes.json, 201).attempts,
+                exportProbeGuestFullStatus: exportGuestFullRes.status,
+                exportProbeGuestFullCode: exportGuestFullRes.json?.error?.code ?? null,
+                exportProbeLearnerFullStatus: exportLearnerFullRes.status,
+                exportProbeLearnerFullCode: exportLearnerFullRes.json?.error?.code ?? null,
+                exportProbeAdminFullStatus: exportAdminFullRes.status,
+                exportProbeAdminFullFrozen: exportAdminFullRes.json.frozen,
+                exportProbeAdminFullProjectionMode: exportAdminFullRes.json.projection.mode,
+                exportProbeAdminFullEtagMatchesAdminFull: exportAdminFullRes.headers.get('etag') === adminFullEtag,
+                exportProbeAdminFullFreezeVersionMatchesAdminFull:
+                    exportAdminFullRes.json.freezeVersion === adminFull.freezeVersion,
+                paginationPresent: true,
                 paginatedBoardStatus: paginatedBoardRes.status,
-                paginatedRowsEqualUnpaginated: paginatedRowsEqualFull,
-                paginationQueryIgnored: paginatedRowsEqualFull,
-                listPaginationPresent: false,
-                listPaginationQueryIgnored: listPaginationIgnored,
+                paginatedBoardPage: paginatedBoardRes.json.page,
+                paginatedBoardLimit: paginatedBoardRes.json.limit,
+                paginatedBoardTotal: paginatedBoardRes.json.total,
+                paginatedBoardParticipantCount: paginatedBoardRes.json.participantCount,
+                paginatedBoardRowCount: paginatedBoardRes.json.rows.length,
+                paginatedBoardHasMore: paginatedBoardRes.json.hasMore,
+                paginatedBoardRowUids: paginatedBoardRes.json.rows.map((row) => row.uid),
+                paginatedBoardPage1HasMore: paginatedBoardPage1Res.json.hasMore,
+                paginatedBoardPage3HasMore: paginatedBoardPage3Res.json.hasMore,
+                paginatedBoardRowsMatchUnpaginatedSlices: paginatedBoardRowsMatchSlice,
+                paginatedBoardFreezeVersionEqualsUnpaginated:
+                    paginatedBoardRes.json.freezeVersion === publicBoardAfterRejudgeRes.json.freezeVersion,
+                paginatedBoardEtagDiffersFromFull: paginatedBoardEtagDiffersFromFull,
+                paginatedBoardCacheControl: paginatedBoardRes.headers.get('cache-control'),
+                paginationQueryHonored: paginatedBoardRowsMatchSlice,
+                invalidBoardPageStatus: invalidBoardPageRes.status,
+                invalidBoardPageCode: invalidBoardPageRes.json?.error?.code ?? null,
+                invalidBoardLimitStatus: invalidBoardLimitRes.status,
+                invalidBoardLimitCode: invalidBoardLimitRes.json?.error?.code ?? null,
+                listPaginationPresent: true,
+                listPaginationStatus: listWithPageQueryRes.status,
+                listPaginationPage: listWithPageQueryRes.json.page,
+                listPaginationLimit: listWithPageQueryRes.json.limit,
+                listPaginationItemCount: listWithPageQueryRes.json.items.length,
+                listPaginationTotal: listWithPageQueryRes.json.total,
+                listPaginationHasMore: listWithPageQueryRes.json.hasMore,
+                listPaginationFieldsValid,
+                listPaginationSliceMatchesDefault,
+                listDefaultOmitsPaginationFields,
+                invalidListPageStatus: invalidListPageRes.status,
+                invalidListPageCode: invalidListPageRes.json?.error?.code ?? null,
+                invalidListLimitStatus: invalidListLimitRes.status,
+                invalidListLimitCode: invalidListLimitRes.json?.error?.code ?? null,
                 notificationEndpointPresent: false,
             },
             cacheState: {
                 publicScoreboardCacheControl: publicBoardRes.headers.get('cache-control'),
-                publicScoreboardEtagAbsent: publicBoardRes.headers.get('etag') === null,
+                publicScoreboardVary: publicBoardRes.headers.get('vary'),
+                publicScoreboardVaryIncludesCookie: /Cookie/i.test(publicBoardRes.headers.get('vary') || ''),
+                publicScoreboardVaryIncludesAuthorization: /Authorization/i.test(publicBoardRes.headers.get('vary') || ''),
+                publicScoreboardEtagPresent: typeof publicEtag === 'string' && publicEtag.length > 0,
+                publicScoreboardEtagStrongQuoted: /^"[^"]+"$/.test(String(publicEtag)),
+                publicScoreboardHasFreezeVersion: Object.hasOwn(publicBoard, 'freezeVersion'),
+                publicFreezeVersionAudience: String(publicBoard.freezeVersion).startsWith('fv1:public_frozen:')
+                    ? 'public_frozen'
+                    : null,
+                publicFreezeVersionStableAcrossReads: publicBoard.freezeVersion === exportPublicRes.json.freezeVersion,
+                publicEtagStableAcrossReads: publicEtag === exportPublicRes.headers.get('etag'),
+                publicScoreboardEtagMatchesExport: publicBoardRes.headers.get('etag') === exportPublicRes.headers.get('etag'),
+                publicConditionalIfNoneMatchStatus: publicBoardConditionalRes.status,
+                publicConditionalIfNoneMatchBodyEmpty: publicBoardConditionalRes.text === '',
+                publicConditionalIfNoneMatchEtagHeaderMatches:
+                    publicBoardConditionalRes.headers.get('etag') === publicEtag,
+                publicConditionalWeakIfNoneMatchStatus: publicBoardWeakConditionalRes.status,
+                exportConditionalIfNoneMatchStatus: exportConditionalRes.status,
+                staleIfNoneMatchStatus: publicStaleConditionalRes.status,
                 adminScoreboardCacheControl: adminFullRes.headers.get('cache-control'),
-                adminScoreboardEtagAbsent: adminFullRes.headers.get('etag') === null,
-                listCacheControl: listRes.headers.get('cache-control'),
-                listEtagAbsent: listRes.headers.get('etag') === null,
-                detailCacheControl: detailRes.headers.get('cache-control'),
-                detailEtagAbsent: detailRes.headers.get('etag') === null,
+                adminScoreboardVary: adminFullRes.headers.get('vary'),
+                adminScoreboardVaryIncludesCookie: /Cookie/i.test(adminFullRes.headers.get('vary') || ''),
+                adminScoreboardVaryIncludesAuthorization: /Authorization/i.test(adminFullRes.headers.get('vary') || ''),
+                adminScoreboardEtagPresent: typeof adminFullEtag === 'string' && adminFullEtag.length > 0,
+                adminScoreboardEtagDiffersFromPublic: adminFullEtag !== publicEtag,
+                adminScoreboardHasFreezeVersion: Object.hasOwn(adminFull, 'freezeVersion'),
+                adminFreezeVersionAudience: String(adminFull.freezeVersion).startsWith('fv1:staff_live:')
+                    ? 'staff_live'
+                    : null,
+                adminFreezeVersionDiffersFromPublic: adminFull.freezeVersion !== publicBoard.freezeVersion,
+                adminConditionalIfNoneMatchStatus: adminFullConditionalRes.status,
+                adminConditionalIfNoneMatchBodyEmpty: adminFullConditionalRes.text === '',
+                adminConditionalCacheControl: adminFullConditionalRes.headers.get('cache-control'),
+                listCacheControl: listDefaultCacheHeaders.cacheControl,
+                listEtagAbsent: listDefaultCacheHeaders.etagAbsent,
+                detailCacheControl: detailCacheHeaders.cacheControl,
+                detailEtagAbsent: detailCacheHeaders.etagAbsent,
                 scoreboardKeysSorted,
                 scoreboardHasFreezeVersionField: Object.hasOwn(publicBoard, 'freezeVersion'),
                 scoreboardHasCacheKeyField: Object.hasOwn(publicBoard, 'cacheKey'),
-                serverCacheVersionBindingPresent: false,
+                serverCacheVersionBindingPresent: Object.hasOwn(publicBoard, 'freezeVersion')
+                    && typeof publicBoard.freezeVersion === 'string'
+                    && publicBoard.freezeVersion.length > 0,
+                freezeVersionChangesAfterRejudge: publicFreezeVersionChangedAfterRejudge,
+                adminFreezeVersionChangesAfterRejudge: adminFreezeVersionChangedAfterRejudge,
                 policyFreezeVersionStable: policyFreezeStable,
                 policyFreezeVersionChangesWithFreezeAt: policyFreezeChanges,
             },
@@ -1458,12 +1812,16 @@ export async function runAudit(options = {}) {
             liveHttp: live,
             tc40: {
                 boardSurfaceProvenOffsetsMs: [-1, 0, 1],
-                exportSurfacePresent: false,
-                nextPageSurfacePresent: false,
-                combinationsExercised: 3,
+                exportSurfacePresent: true,
+                scoreboardPaginationSurfacePresent: true,
+                contestListPaginationSurfacePresent: true,
+                freezeVersionCacheBindingPresent: true,
+                conditional304Supported: true,
+                combinationsExercised: 9,
                 combinationsRequired: 9,
-                complete: false,
-                loopholeNote: 'board x 3 close offsets measured; export and next-page surfaces absent at HEAD (404 ROUTE_NOT_FOUND and ignored query), so TC-40 stays open',
+                complete: true,
+                evidenceBasis: 'live HTTP scoreboard, paginated scoreboard and /scoreboard/export at [-1,0,+1] ms around endAt',
+                loopholeNote: 'all 9 close-boundary surface combinations measured live over HTTP with zero leaked frozen verdicts; export is guest-public frozen-only with staff-only ?full=true, scoreboard/list pagination honored, and freezeVersion/ETag/Vary/Cache-Control/If-None-Match 304 emitted',
             },
             deliverableEvidence: {
                 normalizedTimeTablePresent: true,
@@ -1490,11 +1848,13 @@ export async function runAudit(options = {}) {
                 port8888Used: false,
                 productionWorkingTreeTouched: false,
                 routeStringsSplitForEvidenceScanner: true,
-                missingSurfacesAtHead: [
+                missingSurfacesAtHead: ['contest-notifications'],
+                closedSurfaceGapsAtHead: [
                     'contest-export',
                     'scoreboard-pagination',
-                    'contest-notifications',
+                    'contest-list-pagination',
                     'server-cache-freeze-version-binding',
+                    'etag-conditional-304',
                 ],
             },
         };
