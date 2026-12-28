@@ -397,15 +397,15 @@ Trách nhiệm mục tiêu theo đặc tả U16/U17:
 
 Tệp tracked hiện có (9 tệp, chi tiết `publicExports`/`publicSelectors` đầy đủ trong JSON bản đồ):
 
-- `apps/web/src/styles/design-system/features/game.css` — 678 selector; 0 cạnh import trực tiếp, 0 phụ thuộc nội bộ, 0 module web import ngược lại, 1 test tham chiếu trực tiếp.
-- `apps/web/src/styles/design-system/features/system-design.css` — 481 selector; 0 cạnh import trực tiếp, 0 phụ thuộc nội bộ, 0 module web import ngược lại, 2 test tham chiếu trực tiếp.
+- `apps/web/src/styles/design-system/features/game/` (thời điểm đo gốc là tệp đơn `game.css` trước khi tách U16.E) — 678 selector; 0 cạnh import trực tiếp, 0 phụ thuộc nội bộ, 0 module web import ngược lại, 1 test tham chiếu trực tiếp.
+- `apps/web/src/styles/design-system/features/system-design/` (thời điểm đo gốc là tệp đơn `system-design.css` trước khi tách U16.E) — 481 selector; 0 cạnh import trực tiếp, 0 phụ thuộc nội bộ, 0 module web import ngược lại, 2 test tham chiếu trực tiếp.
 - `apps/web/src/styles/design-system/components/catalog.css` — 376 selector; 0 cạnh import trực tiếp, 0 phụ thuộc nội bộ, 0 module web import ngược lại, 4 test tham chiếu trực tiếp.
 - `apps/web/src/styles/design-system/components/workspace.css` — 373 selector; 0 cạnh import trực tiếp, 0 phụ thuộc nội bộ, 0 module web import ngược lại, 2 test tham chiếu trực tiếp.
 - `apps/web/src/styles/contests.css` — facade chỉ gồm câu `@import`; 6 cạnh import trực tiếp, 6 phụ thuộc nội bộ, 0 module web import ngược lại, 2 test tham chiếu trực tiếp.
 - `apps/web/src/styles/studios.css` — facade chỉ gồm câu `@import`; 3 cạnh import trực tiếp, 3 phụ thuộc nội bộ, 0 module web import ngược lại, 3 test tham chiếu trực tiếp.
 - `apps/web/src/styles/layout.css` — facade chỉ gồm câu `@import`; 11 cạnh import trực tiếp, 11 phụ thuộc nội bộ, 0 module web import ngược lại, 5 test tham chiếu trực tiếp.
 - `apps/web/src/styles/tokens.css` — facade chỉ gồm câu `@import`; 4 cạnh import trực tiếp, 4 phụ thuộc nội bộ, 0 module web import ngược lại, 5 test tham chiếu trực tiếp.
-- `apps/web/src/styles/design-system/responsive/game.css` — 712 selector; 0 cạnh import trực tiếp, 0 phụ thuộc nội bộ, 0 module web import ngược lại, 1 test tham chiếu trực tiếp.
+- `apps/web/src/styles/design-system/responsive/game/` (thời điểm đo gốc là tệp đơn `game.css` trước khi tách U16.E) — 712 selector; 0 cạnh import trực tiếp, 0 phụ thuộc nội bộ, 0 module web import ngược lại, 1 test tham chiếu trực tiếp.
 
 API công khai đại diện của nhóm (0 tên hợp nhất): (không có export JS — nhóm CSS stylesheet).
 
