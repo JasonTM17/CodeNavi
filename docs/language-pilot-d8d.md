@@ -5,7 +5,7 @@ Tài liệu ghi lại kết quả đo lại trên cây trích xuất sạch `HEA
 ## Phạm vi đo
 
 - Runtime được đo là API Node tham chiếu (Node 24), không chạy Spring hay server Spring sống.
-- Quét tĩnh toàn bộ mã nguồn trong `apps/`, `packages/` và `workers/` (bỏ `.git`, thư mục kế hoạch, `node_modules`): 313 tệp nguồn; phần dữ liệu runtime quét 152 tệp trong `apps/api/src`.
+- Quét tĩnh toàn bộ mã nguồn trong `apps/`, `packages/` và `workers/` (bỏ `.git`, thư mục kế hoạch, `node_modules`): 315 tệp nguồn; phần dữ liệu runtime quét 153 tệp trong `apps/api/src`.
 - Không dùng Mongo sản xuất, Docker, cổng `8888`, mạng ngoài hay sandbox ngoài; không sửa cây làm việc khi audit chạy.
 
 ## Lệnh D8.3 và cổng boundaries
@@ -13,13 +13,13 @@ Tài liệu ghi lại kết quả đo lại trên cây trích xuất sạch `HEA
 | Lệnh | Kết quả đo |
 | --- | --- |
 | `node --test tests/api/architecture-layers.test.ts tests/infra/service-boundaries.test.mjs tests/infra/folder-layout.test.mjs` | 39 test, 39 đạt, 0 lỗi, 0 hủy, 0 bỏ qua, 0 todo; mã thoát 0 |
-| `node infra/scripts/gates/boundaries.mjs` | 753 cạnh import nội bộ trên 313 tệp nguồn; 0 chu trình; 152 module API; 0 module mồ côi; 24 collection mở bởi context, mỗi collection đúng 1 chủ (24 khai báo trong `DATA_OWNERSHIP`); 24 dòng tài liệu kiểm kê khớp; 21 dòng luật khớp 21 luật thực thi; 0 ngoại lệ; mã thoát 0 |
+| `node infra/scripts/gates/boundaries.mjs` | 760 cạnh import nội bộ trên 315 tệp nguồn; 0 chu trình; 153 module API; 0 module mồ côi; 24 collection mở bởi context, mỗi collection đúng 1 chủ (24 khai báo trong `DATA_OWNERSHIP`); 24 dòng tài liệu kiểm kê khớp; 21 dòng luật khớp 21 luật thực thi; 0 ngoại lệ; mã thoát 0 |
 
 ## Facade HTTP đối chiếu ADR, OpenAPI và route snapshot
 
 | Hạng mục | Kết quả đo |
 | --- | --- |
-| `packages/contracts/fixtures/compat/route-snapshot.json` | 74 operation: 62 canonical + 12 legacy alias; 2 route chỉ bật ở dev (`devOnly`, `devLocalOnly`); 1 route biên ngoài hợp đồng (`* /`); 13 module handler phân biệt (11 controller thuộc context + 2 module transport) đều tồn tại |
+| `packages/contracts/fixtures/compat/route-snapshot.json` | 74 operation: 62 canonical + 12 legacy alias; meta `catalogGroupsWithLegacyAlias = 7` (7 nhóm trong 10 nhóm có alias); 2 route chỉ bật ở dev (`devOnly`, `devLocalOnly`); 1 route biên ngoài hợp đồng (`* /`); 13 module handler phân biệt (11 controller thuộc context + 2 module transport) đều tồn tại |
 | Khai báo route trong 10 tệp `*.routes.ts` | 10 nhóm; 62 mục canonical; 12 legacy alias; 58 đường canonical phân biệt; 12 đường alias phân biệt; tệp khai báo chỉ import kiểu và có 0 điểm truy cập dữ liệu |
 | OpenAPI phân tích tĩnh từ 10 module đường dẫn trong 13 tệp | 70 path; 74 operation (42 GET, 32 POST) |
 | Đối chiếu route | 0 thiếu, 0 thừa, 0 lệch vai trò giữa catalog và snapshot; 0 lệch giữa OpenAPI và snapshot; 0 lệch meta count; bộ dò route đăng ký trả 75 route (68 nhánh API + 7 route biên, trong đó 6 route biên method-any khớp operation GET và `* /` nằm ngoài hợp đồng); 74/74 operation khớp, 0 route đăng ký thừa |
@@ -27,13 +27,13 @@ Tài liệu ghi lại kết quả đo lại trên cây trích xuất sạch `HEA
 
 Đối chiếu ADR:
 
-- ADR 0009: bảng luật có 21 dòng khớp đúng 21 luật thực thi; 24 collection khớp 24 dòng `docs/audit/database-inventory.md`; 0 ngoại lệ, 0 mồ côi; tuyên bố 9 handler HTTP được gắn khớp thực tế 9; audit chỉ có 2 operation GET (đọc), có controller và facade `http.ts`; 0 tệp gốc `*-service.ts`/`*-context.ts`. Ảnh chụp trong ADR ghi 152 module API, khớp 152 đo được.
+- ADR 0009: bảng luật có 21 dòng khớp đúng 21 luật thực thi; 24 collection khớp 24 dòng `docs/audit/database-inventory.md`; 0 ngoại lệ, 0 mồ côi; tuyên bố 9 handler HTTP được gắn khớp thực tế 9; audit chỉ có 2 operation GET (đọc), có controller và facade `http.ts`; 0 tệp gốc `*-service.ts`/`*-context.ts`. Ảnh chụp trong ADR ghi 153 module API, khớp 153 đo được.
 - ADR 0012: mô tả khuôn 9 context khớp cấu trúc đo được; 0 tệp `http.ts` còn chú thích `@deprecated`, không còn xung đột với lựa chọn `http.ts` làm facade đăng ký handler tại ADR 0012 mục 6.
-- Tài liệu: `docs/api-contracts.md` đã đồng bộ (không còn câu audit là non-HTTP/không controller và facade gốc `*-service.ts`/`*-context.ts`; thực tế audit có controller và facade `http.ts`, 0 tệp gốc cũ). `docs/architecture-current.md` đã đồng bộ mô tả controller audit. `README.md` đã ghi đúng 152 module API (khớp 152 đo được) nhưng vẫn ghi 20 quy tắc chiều import so với 21 luật thực thi. Khóa meta `catalogGroupsWithLegacyAlias` của route snapshot bằng 12 (số mục alias) trong khi số nhóm thực sự có alias là 7. Còn đúng 2 lệch tài liệu/meta.
+- Tài liệu: `docs/api-contracts.md` đã đồng bộ (không còn câu audit là non-HTTP/không controller và facade gốc `*-service.ts`/`*-context.ts`; thực tế audit có controller và facade `http.ts`, 0 tệp gốc cũ). `docs/architecture-current.md` đã đồng bộ mô tả controller audit. `README.md` đã ghi đúng 153 module API (khớp 153 đo được) và 21 quy tắc chiều import (khớp 21 luật thực thi trong cổng boundaries). Khóa meta `catalogGroupsWithLegacyAlias` của route snapshot bằng 7, khớp 7 nhóm thực sự có legacy alias (tổng 12 mục alias và 12 đường alias phân biệt); snapshot cũng được sinh lại theo `tests/contracts/generate-compat-snapshot.mjs` để `existingTests` khớp cây hiện tại. Còn 0 lệch tài liệu/meta.
 
 ## Cạnh import và truy cập dữ liệu gián tiếp
 
-Quét tĩnh 313 tệp nguồn cho 753 cạnh import nội bộ, 0 cạnh cấm và 0 chu trình. Phân bổ truy cập dữ liệu runtime:
+Quét tĩnh 315 tệp nguồn cho 760 cạnh import nội bộ, 0 cạnh cấm và 0 chu trình. Phân bổ truy cập dữ liệu runtime:
 
 | Hạng mục | Kết quả đo |
 | --- | --- |
@@ -66,14 +66,9 @@ Hàm thuần `scanSourceGraph` trong `infra/release/language-pilot-d8d-audit.mjs
 
 ## Kết luận D8.D
 
-Các phần đã chứng minh offline trên cây sạch: lệnh D8.3 đạt 39/39 test; cổng boundaries sạch với 753 cạnh/313 tệp/0 chu trình/24 collection đúng chủ/21 luật; 9 context có cấu trúc thật và facade `http.ts` mỏng không còn chú thích `@deprecated`; route snapshot khớp catalog, OpenAPI và bộ dò route đăng ký với 0 lệch; ADR 0009, ADR 0012, `docs/api-contracts.md` và `docs/architecture-current.md` đã đồng bộ; truy cập dữ liệu trực tiếp và gián tiếp đạt 0 vi phạm; đối chứng âm phát hiện đúng mọi mẫu vi phạm kèm lý do.
+Các phần đã chứng minh offline trên cây sạch: lệnh D8.3 đạt 39/39 test; cổng boundaries sạch với 760 cạnh/315 tệp/0 chu trình/153 module API/24 collection đúng chủ/21 luật; 9 context có cấu trúc thật và facade `http.ts` mỏng không còn chú thích `@deprecated`; route snapshot khớp catalog, OpenAPI và bộ dò route đăng ký với 0 lệch; ADR 0009, ADR 0012, `docs/api-contracts.md` và `docs/architecture-current.md` đã đồng bộ; `README.md` ghi đúng 153 module API và 21 quy tắc chiều import; meta route snapshot `catalogGroupsWithLegacyAlias = 7` khớp 7 nhóm có alias; truy cập dữ liệu trực tiếp và gián tiếp đạt 0 vi phạm; đối chứng âm phát hiện đúng mọi mẫu vi phạm kèm lý do.
 
-Mục D8.D vẫn giữ trạng thái mở vì còn đúng hai lệch chưa xử lý, theo tiêu chí `facadeCommentsAndDocsSyncedWithAdr`:
-
-1. `README.md` dòng 86 còn ghi 20 quy tắc chiều import so với 21 luật thực thi trong cổng boundaries (phần số module API 152 đã khớp).
-2. Khóa meta `catalogGroupsWithLegacyAlias` trong `packages/contracts/fixtures/compat/route-snapshot.json` bằng 12 (số mục alias) trong khi số nhóm thực sự có alias là 7.
-
-Hai tệp trên không thuộc phạm vi sửa của audit này; audit chỉ đo và ghi bằng chứng trung thực. Quyết định trong evidence: `allProven = false`, `decision = "open"`, `openGaps` gồm 2 mục `facade-adr-sync:readme-import-rule-count-20-vs-21` và `facade-adr-sync:route-snapshot-meta-catalogGroupsWithLegacyAlias-12-is-alias-entries-not-7-groups`.
+Mục D8.D đã đóng đủ tiêu chí `facadeCommentsAndDocsSyncedWithAdr` trên cây sạch `HEAD`: 0 lệch tài liệu/meta, 0 khoảng mở. Quyết định trong evidence: `allProven = true`, `decision = "tick"`, `openGaps = []`. Phạm vi chỉ là Node tham chiếu offline, không thay thế xác nhận chủ sản phẩm hay CI từ xa.
 
 ## Biên giới chưa kiểm chứng
 
@@ -81,5 +76,5 @@ Hai tệp trên không thuộc phạm vi sửa của audit này; audit chỉ đo
 - `NOT_RUN_EXTERNAL_SANDBOX`: không chạy sandbox chấm mã ngoài.
 - `NOT_RUN_CI`: không chạy GitHub Actions từ xa.
 - `NOT_RUN_HUMAN_STUDY`: chưa có nghiên cứu người dùng cho các luồng này.
-- `PENDING_HUMAN`: chưa có chủ sản phẩm ký xác nhận hai lệch tài liệu/meta còn mở.
+- `PENDING_HUMAN`: chưa có chủ sản phẩm ký xác nhận kết quả D8.D.
 - Không dùng Mongo sản xuất, Docker, cổng `8888` hay mạng ngoài; chỉ chạy Node tham chiếu trên cây trích xuất sạch `HEAD`.

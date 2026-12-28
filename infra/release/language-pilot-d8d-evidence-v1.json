@@ -76,11 +76,9 @@
           "importRuleCountMeasured": 21
         }
       },
-      "mismatchCount": 1,
-      "mismatches": [
-        "route-snapshot-meta-catalogGroupsWithLegacyAlias-12-is-alias-entries-not-7-groups"
-      ],
-      "syncedWithAdr": false
+      "mismatchCount": 0,
+      "mismatches": [],
+      "syncedWithAdr": true
     },
     "boundaries": {
       "apiModules": 153,
@@ -100,11 +98,11 @@
       "exemptionsDeclared": 0,
       "exitCode": 0,
       "importCycles": 0,
-      "internalImportEdges": 759,
+      "internalImportEdges": 760,
       "inventoryDocRows": 24,
       "orphansDeclared": 0,
       "outputLines": [
-        "Boundary gate passed: 759 internal import edges across 315 source files honour ADR 0009.",
+        "Boundary gate passed: 760 internal import edges across 315 source files honour ADR 0009.",
         "Import-cycle gate passed: 0 dependency cycles across 315 source modules.",
         "Reachability gate passed: 153 API modules, every one reachable from a production entrypoint except 0 tracked orphan(s).",
         "Data-ownership gate passed: 24 collections opened by a context, each by exactly one owner (24 declared in DATA_OWNERSHIP).",
@@ -120,7 +118,7 @@
         "collections": 24,
         "cycles": 0,
         "docRows": 24,
-        "edges": 759,
+        "edges": 760,
         "exempted": 0,
         "failures": 0,
         "files": 315,
@@ -152,11 +150,11 @@
       "signal": null
     },
     "decision": {
-      "allProven": false,
+      "allProven": true,
       "criteria": {
         "boundariesGateClean": true,
         "d8_3TestCommandPassed": true,
-        "facadeCommentsAndDocsSyncedWithAdr": false,
+        "facadeCommentsAndDocsSyncedWithAdr": true,
         "indirectDataAccessConstraintsHold": true,
         "nineContextsHaveRealStructure": true,
         "noConflictingDataOwners": true,
@@ -165,10 +163,8 @@
         "routeFacadeMatchesSnapshotAndOpenApi": true,
         "syntheticViolationsDetectedWithCorrectReason": true
       },
-      "decision": "open",
-      "openGaps": [
-        "facade-adr-sync:route-snapshot-meta-catalogGroupsWithLegacyAlias-12-is-alias-entries-not-7-groups"
-      ]
+      "decision": "tick",
+      "openGaps": []
     },
     "facade": {
       "allNineHaveFourSubstantialLayers": true,
@@ -675,7 +671,7 @@
       "forbiddenImportEdges": [],
       "importCycles": 0,
       "indirectDataAccessConstraintHolds": true,
-      "internalImportEdges": 759
+      "internalImportEdges": 760
     },
     "negativeControls": {
       "allDetected": true,
@@ -1010,14 +1006,14 @@
         ],
         "file": "packages/contracts/fixtures/compat/route-snapshot.json",
         "handlerModuleCount": 13,
-        "metaAliasGroupsAnomaly": true,
-        "metaAliasGroupsClaim": 12,
+        "metaAliasGroupsAnomaly": false,
+        "metaAliasGroupsClaim": 7,
         "metaCountsClaimed": {
           "apiBranches": 68,
           "canonicalOperations": 62,
           "catalogCanonicalEntries": 62,
           "catalogGroupCount": 10,
-          "catalogGroupsWithLegacyAlias": 12,
+          "catalogGroupsWithLegacyAlias": 7,
           "distinctAliasPaths": 12,
           "distinctCanonicalPaths": 58,
           "edgeRoutes": 7,

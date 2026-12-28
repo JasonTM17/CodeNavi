@@ -62,7 +62,7 @@ test('D8.3 test command and ADR 0009 gate pass on clean HEAD', async () => {
     const boundaries = doc.summary.boundaries;
     assert.equal(boundaries.exitCode, 0);
     assert.equal(boundaries.passed, true);
-    assert.equal(boundaries.internalImportEdges, 759);
+    assert.equal(boundaries.internalImportEdges, 760);
     assert.equal(boundaries.sourceFiles, 315);
     assert.equal(boundaries.importCycles, 0);
     assert.equal(boundaries.apiModules, 153);
@@ -102,8 +102,8 @@ test('route facade catalog, OpenAPI, snapshot and mounted inventory agree with z
     assert.equal(route.snapshot.transportHandlerModules, 2);
     assert.equal(route.snapshot.allHandlerModulesExist, true);
     assert.deepEqual(route.snapshot.auditOperations, { count: 2, methods: ['GET', 'GET'] });
-    assert.equal(route.snapshot.metaAliasGroupsClaim, 12);
-    assert.equal(route.snapshot.metaAliasGroupsAnomaly, true);
+    assert.equal(route.snapshot.metaAliasGroupsClaim, 7);
+    assert.equal(route.snapshot.metaAliasGroupsAnomaly, false);
 
     assert.equal(route.routeCatalog.routeFiles, 10);
     assert.equal(route.routeCatalog.groups, 10);
@@ -181,7 +181,7 @@ test('route facade catalog, OpenAPI, snapshot and mounted inventory agree with z
     assert.equal(facade.app.cookieHelperIsHandler, false);
 });
 
-test('ADR/doc sync closes facade, contract, README and indirect-data gaps while the snapshot-meta gap remains measured', async () => {
+test('ADR/doc sync closes facade, contract, README, snapshot-meta and indirect-data gaps', async () => {
     const doc = await rerunAudit();
     const adr = doc.summary.adrSync;
     assert.equal(adr.adr0009.ruleTableRows, 21);
@@ -220,15 +220,13 @@ test('ADR/doc sync closes facade, contract, README and indirect-data gaps while 
     assert.equal(adr.docs.readme.apiModulesMeasured, 153);
     assert.equal(adr.docs.readme.apiModulesMatches, true);
     assert.equal(adr.docs.architectureCurrent.auditControllerSynced, true);
-    assert.equal(adr.mismatchCount, 1);
-    assert.deepEqual(adr.mismatches, [
-        'route-snapshot-meta-catalogGroupsWithLegacyAlias-12-is-alias-entries-not-7-groups',
-    ]);
-    assert.equal(adr.syncedWithAdr, false);
+    assert.equal(adr.mismatchCount, 0);
+    assert.deepEqual(adr.mismatches, []);
+    assert.equal(adr.syncedWithAdr, true);
 
     const graph = doc.summary.importGraph;
     assert.equal(graph.filesScanned, 315);
-    assert.equal(graph.internalImportEdges, 759);
+    assert.equal(graph.internalImportEdges, 760);
     assert.equal(graph.forbiddenImportEdgeCount, 0);
     assert.deepEqual(graph.forbiddenImportEdges, []);
     assert.equal(graph.importCycles, 0);
@@ -265,12 +263,12 @@ test('ADR/doc sync closes facade, contract, README and indirect-data gaps while 
     assert.deepEqual(data.ctxServiceCalls.collectionPropertySites, []);
 
     const decision = doc.summary.decision;
-    assert.equal(decision.allProven, false);
-    assert.equal(decision.decision, 'open');
+    assert.equal(decision.allProven, true);
+    assert.equal(decision.decision, 'tick');
     assert.deepEqual(decision.criteria, {
         boundariesGateClean: true,
         d8_3TestCommandPassed: true,
-        facadeCommentsAndDocsSyncedWithAdr: false,
+        facadeCommentsAndDocsSyncedWithAdr: true,
         indirectDataAccessConstraintsHold: true,
         nineContextsHaveRealStructure: true,
         noConflictingDataOwners: true,
@@ -279,10 +277,8 @@ test('ADR/doc sync closes facade, contract, README and indirect-data gaps while 
         routeFacadeMatchesSnapshotAndOpenApi: true,
         syntheticViolationsDetectedWithCorrectReason: true,
     });
-    assert.equal(decision.openGaps.length, 1);
-    assert.deepEqual(decision.openGaps, [
-        'facade-adr-sync:route-snapshot-meta-catalogGroupsWithLegacyAlias-12-is-alias-entries-not-7-groups',
-    ]);
+    assert.equal(decision.openGaps.length, 0);
+    assert.deepEqual(decision.openGaps, []);
     assert.ok(!decision.openGaps.some((gap) => gap.includes('readme-api-modules')));
     assert.ok(!decision.openGaps.some((gap) => gap.includes('http-facade-deprecated-comment')));
     assert.ok(!decision.openGaps.some((gap) => gap.includes('docs-api-contracts')));

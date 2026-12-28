@@ -1,6 +1,6 @@
 import { ObjectId } from 'mongodb';
 import type { CreateIndexesOptions, IndexSpecification } from 'mongodb';
-import type { CatalogQueryParams, CollectionLike, CursorLike, Store } from './types.ts';
+import type { CollectionLike, CursorLike, Store } from './types.ts';
 import {
     cloneValue,
     compareBySort,
@@ -104,6 +104,20 @@ export class MemoryCollection<T = any> implements CollectionLike<T> {
         }
     }
 
+    private upsertTarget(filter: Record<string, any>, update: Record<string, any>): any {
+        const target: any = {};
+        for (const [k, v] of Object.entries(filter)) {
+            if (!k.startsWith('$') && (!isPlainConditionObject(v) || !Object.keys(v).some((x) => x.startsWith('$')))) {
+                setPath(target, k, v);
+            }
+        }
+        this.applyUpdate(target, update, true);
+        if (target._id === undefined) target._id = new ObjectId();
+        this.assertUnique(target);
+        this.docs.push(target);
+        return target;
+    }
+
     async updateOne(
         filter: Record<string, any>,
         update: Record<string, any>,
@@ -116,20 +130,9 @@ export class MemoryCollection<T = any> implements CollectionLike<T> {
         }
         this.purgeExpired();
         let target = this.docs.find((d) => matchesFilter(d, filter));
-        let inserted = false;
         if (!target && options.upsert) {
-            target = {};
-            for (const [k, v] of Object.entries(filter)) {
-                if (!k.startsWith('$') && (!isPlainConditionObject(v) || !Object.keys(v).some((x) => x.startsWith('$')))) {
-                    setPath(target, k, v);
-                }
-            }
-            this.applyUpdate(target, update, true);
-            if (target._id === undefined) target._id = new ObjectId();
-            this.assertUnique(target);
-            this.docs.push(target);
-            inserted = true;
-            return { matchedCount: 0, modifiedCount: 1, upsertedId: cloneValue(target._id) };
+            const inserted = this.upsertTarget(filter, update);
+            return { matchedCount: 0, modifiedCount: 1, upsertedId: cloneValue(inserted._id) };
         }
         if (!target) return { matchedCount: 0, modifiedCount: 0 };
         const candidate = cloneValue(target);
@@ -154,17 +157,8 @@ export class MemoryCollection<T = any> implements CollectionLike<T> {
         }
         if (!target) {
             if (!options.upsert) return null;
-            target = {};
-            for (const [k, v] of Object.entries(filter)) {
-                if (!k.startsWith('$') && (!isPlainConditionObject(v) || !Object.keys(v).some((x) => x.startsWith('$')))) {
-                    setPath(target, k, v);
-                }
-            }
-            this.applyUpdate(target, update, true);
-            if (target._id === undefined) target._id = new ObjectId();
-            this.assertUnique(target);
-            this.docs.push(target);
-            return options.returnDocument === 'before' ? null : cloneValue(target);
+            const inserted = this.upsertTarget(filter, update);
+            return options.returnDocument === 'before' ? null : cloneValue(inserted);
         }
         const before = cloneValue(target);
         const candidate = cloneValue(target);
@@ -257,7 +251,7 @@ export class MemoryStore implements Store {
         return coll;
     }
 
-    async catalogQuery(params: CatalogQueryParams): Promise<{ items: any[]; total: number }> {
+    readonly catalogQuery: Store['catalogQuery'] = async (params) => {
         const problems = this.collection('problems').docs;
         const publications = this.collection('codenavi.publications').docs;
         const revisions = this.collection('codenavi.revisions').docs;
@@ -340,7 +334,7 @@ export class MemoryStore implements Store {
         const total = items.length;
         const start = (params.page - 1) * params.pageSize;
         return { items: items.slice(start, start + params.pageSize), total };
-    }
+    };
 
     async ping(): Promise<void> {}
 

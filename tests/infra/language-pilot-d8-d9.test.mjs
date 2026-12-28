@@ -225,29 +225,35 @@ test('D9.A records capability split state and Memory vs embedded Mongo parity', 
     });
     assert.equal(split.allConsumersUseNamedNarrowPort, true);
     assert.equal(split.catalogQueryPortNamedTypePresent, true);
+    assert.equal(split.catalogQueryPortNamedTypeExported, true);
     assert.equal(split.catalogRepositoryImplementsCatalogQueryPort, true);
+    assert.equal(split.storeExtendsCatalogQueryPort, true);
+    assert.deepEqual(split.catalogQueryAdapterMethodProperties, {
+        memoryStoreUsesPortProperty: true,
+        mongoStoreUsesPortProperty: true,
+    });
     assert.equal(split.catalogQueryParamsTypePresent, true);
-    assert.equal(split.catalogQueryDeclarationCount, 3);
+    assert.equal(split.catalogQueryDeclarationCount, 1);
     assert.deepEqual(split.catalogQueryDeclarations, [
-        { count: 1, file: 'apps/api/src/platform/store/types.ts' },
-        { count: 1, file: 'apps/api/src/platform/store/memory-store.ts' },
-        { count: 1, file: 'apps/api/src/platform/store/mongo-store.ts' },
+        { count: 1, file: 'apps/api/src/platform/contracts/ports.ts' },
+        { count: 0, file: 'apps/api/src/platform/store/types.ts' },
+        { count: 0, file: 'apps/api/src/platform/store/memory-store.ts' },
+        { count: 0, file: 'apps/api/src/platform/store/mongo-store.ts' },
     ]);
-    assert.equal(split.memoryUpsertHelperPresent, false);
-    assert.equal(split.memoryUpsertConstructionSites, 2);
+    assert.equal(split.memoryUpsertHelperPresent, true);
+    assert.equal(split.memoryUpsertConstructionSites, 1);
+    assert.equal(split.memoryUpsertHelperCallSites, 2);
     assert.deepEqual(d9a.decision.criteria, {
         allConsumersUseNamedNarrowPort: true,
         catalogQueryPortNamedTypeExported: true,
         collectionLikeNoAggregate: true,
         memoryMongoParityAll: true,
-        memoryUpsertHelperExtracted: false,
+        memoryUpsertHelperExtracted: true,
         narrowPickRecordPortsExported: true,
     });
-    assert.equal(d9a.decision.allProven, false);
-    assert.equal(d9a.decision.decision, 'open');
-    assert.deepEqual(d9a.decision.openGaps, [
-        'd9a:memory-upsert-helper-not-extracted:2-construction-sites',
-    ]);
+    assert.equal(d9a.decision.allProven, true);
+    assert.equal(d9a.decision.decision, 'tick');
+    assert.deepEqual(d9a.decision.openGaps, []);
     assert.deepEqual(split.consumesFullRecordPort, []);
     assert.deepEqual(split.consumesProblemPort, ['leaderboard/repository/leaderboard-repository.ts']);
     assert.deepEqual(Object.keys(split.consumers).sort(), [

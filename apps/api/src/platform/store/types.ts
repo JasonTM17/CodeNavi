@@ -1,6 +1,8 @@
 import type { CreateIndexesOptions, IndexSpecification } from 'mongodb';
+import type { CatalogQueryPort } from '../contracts/ports.ts';
 
 export { ObjectId } from 'mongodb';
+export type { CatalogQueryParams } from '../contracts/ports.ts';
 
 export interface CursorLike<T = any> {
     project(fields: Record<string, 0 | 1>): CursorLike<T>;
@@ -32,23 +34,9 @@ export interface CollectionLike<T = any> {
     find(filter?: Record<string, any>): CursorLike<T>;
 }
 
-export interface CatalogQueryParams {
-    domainId: string;
-    uid: number;
-    includeHidden: boolean;
-    q?: string;
-    tag?: string;
-    difficulty?: string;
-    mode?: string;
-    progress?: string;
-    page: number;
-    pageSize: number;
-}
-
-export interface Store {
+export interface Store extends CatalogQueryPort {
     readonly kind: 'memory' | 'mongo';
     collection<T = any>(name: string): CollectionLike<T>;
-    catalogQuery(params: CatalogQueryParams): Promise<{ items: any[]; total: number }>;
     ping(): Promise<void>;
     close(): Promise<void>;
 }

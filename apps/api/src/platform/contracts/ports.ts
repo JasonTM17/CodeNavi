@@ -1,5 +1,4 @@
 import type { AuthUser } from '../../domain/constants.ts';
-import type { CatalogQueryParams } from '../store/types.ts';
 
 /**
  * Shared kernel ports: the contracts every bounded context may depend on
@@ -93,6 +92,20 @@ export interface SubmissionAdmissionReadPort {
  */
 export interface ProblemReadPort {
     publicProblemIds(domainId: string): Promise<Array<{ docId: number }>>;
+}
+
+/** Query input passed to the shared CatalogQueryPort. */
+export interface CatalogQueryParams {
+    domainId: string;
+    uid: number;
+    includeHidden: boolean;
+    q?: string;
+    tag?: string;
+    difficulty?: string;
+    mode?: string;
+    progress?: string;
+    page: number;
+    pageSize: number;
 }
 
 /**

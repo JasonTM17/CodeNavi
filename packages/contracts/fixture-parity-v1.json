@@ -12,7 +12,7 @@
         "tc22-cases.json",
         "wire-codecs.json"
       ],
-      "sha256": "9a0d558d04797eb04878517dfe1226fa88507c1a80bd4cab676e8bfb1441080c"
+      "sha256": "62112b8f8923fa13ffc49a49f34a88d141c8b0478699bdcd73e33e7da4ac9346"
     },
     "judging": {
       "dir": "packages/contracts/fixtures/judging",
@@ -53,5 +53,5 @@
       "sha256": "196241124395a5a7c29687dcb80f68569da8c1a4e21392886e4d9d87fa9b1f26"
     }
   },
-  "combinedSha256": "c02173c9d0a7c8937cf2e1091616f44bf79a9d5f4b616e3b8a316306861b7ea6"
+  "combinedSha256": "bf2333ec6ed78a0ff19f1f8f50433f7ce923d3619ef104ea6a2d6176576507ff"
 }

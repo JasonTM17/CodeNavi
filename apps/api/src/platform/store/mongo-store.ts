@@ -1,6 +1,6 @@
 import { MongoClient } from 'mongodb';
 import type { Collection, Db } from 'mongodb';
-import type { CatalogQueryParams, CollectionLike, Store } from './types.ts';
+import type { CollectionLike, Store } from './types.ts';
 import { escapeRegExp, normalizeCatalogTag } from './query.ts';
 
 export class MongoStore implements Store {
@@ -24,7 +24,7 @@ export class MongoStore implements Store {
         return this.db.collection(name) as unknown as Collection<any> as unknown as CollectionLike<T>;
     }
 
-    async catalogQuery(params: CatalogQueryParams): Promise<{ items: any[]; total: number }> {
+    readonly catalogQuery: Store['catalogQuery'] = async (params) => {
         const match: Record<string, any> = { domainId: params.domainId };
         if (!params.includeHidden) {
             match.$or = [{ hidden: { $ne: true } }, { owner: params.uid }];
@@ -154,7 +154,7 @@ export class MongoStore implements Store {
             })),
             total: result?.total?.[0]?.count || 0,
         };
-    }
+    };
 
     async ping(): Promise<void> {
         await this.db.admin().ping();

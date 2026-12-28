@@ -533,7 +533,7 @@ export function buildRouteSnapshotData() {
                 distinctCanonicalPaths: canonicalPathSet.size,
                 distinctAliasPaths: aliasPathSet.size,
                 catalogCanonicalEntries: catalogEntries.length,
-                catalogGroupsWithLegacyAlias: catalogEntries.filter((e) => e.legacyAlias).length,
+                catalogGroupsWithLegacyAlias: new Set(catalogEntries.filter((e) => e.legacyAlias).map((e) => e.groupDomain)).size,
                 catalogGroupCount: API_ROUTE_CATALOG.length,
                 apiBranches,
                 edgeRoutes,

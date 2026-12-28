@@ -878,7 +878,7 @@
             {
               "file": "apps/api/src/platform/store/memory-store.ts",
               "kind": "collection-call",
-              "line": 265
+              "line": 259
             },
             {
               "file": "apps/api/src/platform/store/mongo-store.ts",
@@ -1536,7 +1536,7 @@
             {
               "file": "apps/api/src/platform/store/memory-store.ts",
               "kind": "collection-call",
-              "line": 262
+              "line": 256
             },
             {
               "file": "apps/api/src/platform/store/mongo-store.ts",
@@ -1674,7 +1674,7 @@
             {
               "file": "apps/api/src/platform/store/memory-store.ts",
               "kind": "collection-call",
-              "line": 263
+              "line": 257
             },
             {
               "file": "apps/api/src/platform/store/mongo-store.ts",
@@ -1826,7 +1826,7 @@
             {
               "file": "apps/api/src/platform/store/memory-store.ts",
               "kind": "collection-call",
-              "line": 261
+              "line": 255
             },
             {
               "file": "apps/api/src/platform/store/mongo-store.ts",
@@ -1991,7 +1991,7 @@
             {
               "file": "apps/api/src/platform/store/memory-store.ts",
               "kind": "collection-call",
-              "line": 264
+              "line": 258
             },
             {
               "file": "apps/api/src/platform/store/mongo-store.ts",
@@ -2063,7 +2063,7 @@
         "businessCollections": 24,
         "contextOpenSites": 24,
         "fixtureApiCallSites": 491,
-        "fixtureFilesScanned": 393,
+        "fixtureFilesScanned": 391,
         "fixtureMentionOccurrences": 833,
         "fixtureOnlyCollections": 6,
         "groups": 9,
@@ -2245,19 +2245,17 @@
     },
     "d9a": {
       "decision": {
-        "allProven": false,
+        "allProven": true,
         "criteria": {
           "allConsumersUseNamedNarrowPort": true,
           "catalogQueryPortNamedTypeExported": true,
           "collectionLikeNoAggregate": true,
           "memoryMongoParityAll": true,
-          "memoryUpsertHelperExtracted": false,
+          "memoryUpsertHelperExtracted": true,
           "narrowPickRecordPortsExported": true
         },
-        "decision": "open",
-        "openGaps": [
-          "d9a:memory-upsert-helper-not-extracted:2-construction-sites"
-        ]
+        "decision": "tick",
+        "openGaps": []
       },
       "parity": {
         "countsCompared": {
@@ -2445,22 +2443,31 @@
       "scope": "same deterministic fixture inserted forward into MemoryStore and reverse into embedded MongoMemoryServer 7.0.24 MongoStore; contract-visible projections compared; embedded test mongod only, never production Mongo",
       "staticSplit": {
         "allConsumersUseNamedNarrowPort": true,
-        "catalogQueryDeclarationCount": 3,
+        "catalogQueryAdapterMethodProperties": {
+          "memoryStoreUsesPortProperty": true,
+          "mongoStoreUsesPortProperty": true
+        },
+        "catalogQueryDeclarationCount": 1,
         "catalogQueryDeclarations": [
           {
             "count": 1,
+            "file": "apps/api/src/platform/contracts/ports.ts"
+          },
+          {
+            "count": 0,
             "file": "apps/api/src/platform/store/types.ts"
           },
           {
-            "count": 1,
+            "count": 0,
             "file": "apps/api/src/platform/store/memory-store.ts"
           },
           {
-            "count": 1,
+            "count": 0,
             "file": "apps/api/src/platform/store/mongo-store.ts"
           }
         ],
         "catalogQueryParamsTypePresent": true,
+        "catalogQueryPortNamedTypeExported": true,
         "catalogQueryPortNamedTypePresent": true,
         "catalogRepositoryConsumesCatalogQueryParams": true,
         "catalogRepositoryImplementsCatalogQueryPort": true,
@@ -2504,8 +2511,9 @@
           "leaderboard/repository/leaderboard-repository.ts"
         ],
         "memoryCollectionHasAggregate": false,
-        "memoryUpsertConstructionSites": 2,
-        "memoryUpsertHelperPresent": false,
+        "memoryUpsertConstructionSites": 1,
+        "memoryUpsertHelperCallSites": 2,
+        "memoryUpsertHelperPresent": true,
         "mongoStoreUsesDriverAggregateInternally": true,
         "namedNarrowRecordPorts": {
           "ContestRecordReadPort": true,
@@ -2536,6 +2544,7 @@
           ]
         },
         "singleSubmissionRepositoryImplementsRecordAndAdmissionPorts": true,
+        "storeExtendsCatalogQueryPort": true,
         "storeTypes": [
           "memory",
           "mongo"

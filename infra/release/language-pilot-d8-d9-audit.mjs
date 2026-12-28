@@ -1248,6 +1248,7 @@ function scanD9AStatic(rootDir) {
         'utf8',
     );
     const catalogQueryDeclarations = [
+        ['apps/api/src/platform/contracts/ports.ts', portsSource],
         ['apps/api/src/platform/store/types.ts', typesSource],
         ['apps/api/src/platform/store/memory-store.ts', memoryStoreSource],
         ['apps/api/src/platform/store/mongo-store.ts', mongoStoreSource],
@@ -1256,9 +1257,16 @@ function scanD9AStatic(rootDir) {
         count: (source.match(/\bcatalogQuery\s*\(\s*params\s*:\s*CatalogQueryParams\s*\)/g) || []).length,
     }));
     const catalogQueryDeclarationCount = catalogQueryDeclarations.reduce((sum, entry) => sum + entry.count, 0);
-    const memoryUpsertConstructionSites =
-        (memoryStoreSource.match(/if\s*\(\s*!target\s*&&\s*options\.upsert\s*\)/g) || []).length +
-        (memoryStoreSource.match(/if\s*\(\s*!options\.upsert\s*\)\s*return\s+null;/g) || []).length;
+    const catalogQueryPortNamedTypeExported = /export\s+interface\s+CatalogQueryPort\b/.test(portsSource);
+    const storeExtendsCatalogQueryPort = /export\s+interface\s+Store\s+extends\s+CatalogQueryPort\b/.test(typesSource);
+    const catalogQueryAdapterMethodProperties = {
+        memoryStoreUsesPortProperty: /readonly\s+catalogQuery\s*:\s*Store\['catalogQuery'\]\s*=/.test(memoryStoreSource),
+        mongoStoreUsesPortProperty: /readonly\s+catalogQuery\s*:\s*Store\['catalogQuery'\]\s*=/.test(mongoStoreSource),
+    };
+    const memoryUpsertConstructionSites = (
+        memoryStoreSource.match(/this\.applyUpdate\(\s*target\s*,\s*update\s*,\s*true\s*\)/g) || []
+    ).length;
+    const memoryUpsertHelperCallSites = (memoryStoreSource.match(/this\.upsert[A-Za-z0-9_]*\s*\(/g) || []).length;
     const memoryUpsertHelperPresent = /(?:private|function)\s+[A-Za-z0-9_]*upsert[A-Za-z0-9_]*\s*\(/.test(memoryStoreSource);
     return {
         storeTypes: ['memory', 'mongo'],
@@ -1282,6 +1290,9 @@ function scanD9AStatic(rootDir) {
             (value) => value.namedNarrowRecordPortUsed && !value.recordsFullPort && !value.rawCollectionSource,
         ),
         catalogQueryPortNamedTypePresent: /\bCatalogQueryPort\b/.test(allRuntimeSource),
+        catalogQueryPortNamedTypeExported,
+        storeExtendsCatalogQueryPort,
+        catalogQueryAdapterMethodProperties,
         catalogRepositoryImplementsCatalogQueryPort:
             /class CatalogRepository implements ProblemReadPort, CatalogQueryPort\b/.test(catalogRepoSource),
         catalogQueryDeclarationCount,
@@ -1291,6 +1302,7 @@ function scanD9AStatic(rootDir) {
         ),
         memoryUpsertHelperPresent,
         memoryUpsertConstructionSites,
+        memoryUpsertHelperCallSites,
         catalogRepositoryConsumesCatalogQueryParams: /\bCatalogQueryParams\b/.test(catalogRepoSource),
         singleSubmissionRepositoryImplementsRecordAndAdmissionPorts:
             /class SubmissionRepository implements SubmissionRecordReadPort, SubmissionAdmissionReadPort/.test(
@@ -2157,8 +2169,18 @@ export async function runAudit(options = {}) {
             allConsumersUseNamedNarrowPort:
                 d9aStatic.allConsumersUseNamedNarrowPort === true &&
                 d9aStatic.consumesFullRecordPort.length === 0,
-            catalogQueryPortNamedTypeExported: d9aStatic.catalogQueryPortNamedTypePresent === true,
-            memoryUpsertHelperExtracted: d9aStatic.memoryUpsertHelperPresent === true,
+            catalogQueryPortNamedTypeExported:
+                d9aStatic.catalogQueryPortNamedTypePresent === true &&
+                d9aStatic.catalogQueryPortNamedTypeExported === true &&
+                d9aStatic.storeExtendsCatalogQueryPort === true &&
+                d9aStatic.catalogRepositoryImplementsCatalogQueryPort === true &&
+                d9aStatic.catalogQueryAdapterMethodProperties.memoryStoreUsesPortProperty === true &&
+                d9aStatic.catalogQueryAdapterMethodProperties.mongoStoreUsesPortProperty === true &&
+                d9aStatic.catalogQueryDeclarationCount === 1,
+            memoryUpsertHelperExtracted:
+                d9aStatic.memoryUpsertHelperPresent === true &&
+                d9aStatic.memoryUpsertConstructionSites === 1 &&
+                d9aStatic.memoryUpsertHelperCallSites === 2,
             memoryMongoParityAll: d9aParity.parity.allParity === true,
         };
         const d9aOpenGaps = [];
