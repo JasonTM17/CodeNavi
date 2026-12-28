@@ -1,0 +1,398 @@
+{
+  "schemaVersion": 1,
+  "evidenceClass": "clean-head-real-http-createapp-memory-store-idempotency",
+  "scope": {
+    "serverEntrypoint": "apps/api/src/app.ts#createApp",
+    "apiBase": "/codenavi/api/v1",
+    "httpHost": "127.0.0.1",
+    "httpPort": "ephemeral-port-0-asserted-not-8888",
+    "transport": "real global fetch HTTP requests against createApp",
+    "storeKind": "MemoryStore",
+    "devLocal": true,
+    "worker": false,
+    "judgeRoster": true,
+    "executor": "sysdesign_sim (real clean-HEAD in-process simulator)",
+    "problemId": 103,
+    "revisionId": "tc03-phase03-rev-sd-01",
+    "normalizationRule": "JSON parse + exact-key contract + canonical JSON sorted-key SHA-256 over {purpose, ...parsedRequest}; source string bytes preserved",
+    "reloadMode": "shared-in-memory-store-simulated-reload-not-disk-restart",
+    "concurrencyBarrier": "injected MemoryStore wrapper delays first two codenavi.operations.findOne calls for the target keyHash until both HTTP callers arrive"
+  },
+  "normalization": {
+    "submit": {
+      "route": "submissions",
+      "idempotencyKey": "tc03-phase03-norm-submit-key-0001",
+      "rawBodiesDifferByKeyOrderAndWhitespace": true,
+      "parsedBodiesDeepEqual": true,
+      "firstStatus": 202,
+      "secondStatus": 202,
+      "sameRecordId": true,
+      "recordIdShapeValid": true,
+      "lifecycleAfterAdmission": "queued",
+      "verdictAfterAdmission": null,
+      "purpose": "submit",
+      "countsBefore": {
+        "records": 0,
+        "tasks": 0,
+        "operations": 0,
+        "histories": 0,
+        "admissionLocks": 0
+      },
+      "countsAfterFirst": {
+        "records": 1,
+        "tasks": 1,
+        "operations": 1,
+        "histories": 0,
+        "admissionLocks": 0
+      },
+      "countsAfterEquivalentReplay": {
+        "records": 1,
+        "tasks": 1,
+        "operations": 1,
+        "histories": 0,
+        "admissionLocks": 0
+      },
+      "recordsAddedByPair": 1,
+      "tasksAddedByPair": 1,
+      "operationsAddedByPair": 1,
+      "canonicalModelMatchesContract": true,
+      "modelSha256MatchesServerDigest": true,
+      "canonicalFingerprintSha256": "9a47ee1f6d326a1635584e9b0f13c1699ee809bd22733e426763abf34323fbf1",
+      "storedOperationFingerprintMatchesCanonical": true,
+      "storedRecordRequestFingerprintMatches": true,
+      "storedOperationKeyHashMatches": true,
+      "storedOperationRecordIdMatches": true,
+      "storedOperationReadyAtPresent": true,
+      "storedOperationPendingRecordCleared": true,
+      "recordSourceStoredVerbatim": true
+    },
+    "run": {
+      "route": "submissions/runs",
+      "idempotencyKey": "tc03-phase03-norm-run-key-0001",
+      "rawBodiesDifferByKeyOrderAndWhitespace": true,
+      "parsedBodiesDeepEqual": true,
+      "firstStatus": 202,
+      "secondStatus": 202,
+      "sameRecordId": true,
+      "recordIdShapeValid": true,
+      "lifecycleAfterAdmission": "queued",
+      "verdictAfterAdmission": null,
+      "purpose": "run",
+      "countsBefore": {
+        "records": 1,
+        "tasks": 1,
+        "operations": 1,
+        "histories": 0,
+        "admissionLocks": 0
+      },
+      "countsAfterFirst": {
+        "records": 2,
+        "tasks": 2,
+        "operations": 2,
+        "histories": 0,
+        "admissionLocks": 0
+      },
+      "countsAfterEquivalentReplay": {
+        "records": 2,
+        "tasks": 2,
+        "operations": 2,
+        "histories": 0,
+        "admissionLocks": 0
+      },
+      "recordsAddedByPair": 1,
+      "tasksAddedByPair": 1,
+      "operationsAddedByPair": 1,
+      "canonicalModelMatchesContract": true,
+      "modelSha256MatchesServerDigest": true,
+      "canonicalFingerprintSha256": "ca050a6b292b5f5dc42a552c21d50636ca5e9ab69b70e15f9821dbb27f96c2c5",
+      "storedOperationFingerprintMatchesCanonical": true,
+      "storedRecordRequestFingerprintMatches": true,
+      "storedOperationKeyHashMatches": true,
+      "storedOperationRecordIdMatches": true,
+      "storedOperationReadyAtPresent": true,
+      "storedOperationPendingRecordCleared": true,
+      "recordSourceStoredVerbatim": true
+    },
+    "totalCountsAfterBothScenarios": {
+      "records": 2,
+      "tasks": 2,
+      "operations": 2,
+      "histories": 0,
+      "admissionLocks": 0
+    }
+  },
+  "reloadReceipt": {
+    "reloadMode": "shared-in-memory-store-simulated-reload-not-disk-restart",
+    "route": "submissions",
+    "idempotencyKey": "tc03-phase03-reload-submit-key-0001",
+    "recordIdShapeValid": true,
+    "admissionStatusBeforeRestart": 202,
+    "countsBeforeRestart": {
+      "records": 1,
+      "tasks": 1,
+      "operations": 1,
+      "histories": 0,
+      "admissionLocks": 0
+    },
+    "countsAfterRestartBeforeRequests": {
+      "records": 1,
+      "tasks": 1,
+      "operations": 1,
+      "histories": 0,
+      "admissionLocks": 0
+    },
+    "sessionResolvedAfterRestart": true,
+    "sessionUserSameAfterRestart": true,
+    "csrfTokenPresentAfterRestart": true,
+    "operationMarkerSurvivedRestart": true,
+    "operationReadyAtSurvivedRestart": true,
+    "receiptReadAfterRestartStatus": 200,
+    "receiptReadAfterRestartSameRecordId": true,
+    "receiptReadAfterRestartLifecycle": "queued",
+    "receiptReadAfterRestartSourceMatches": true,
+    "historyTotalAfterRestart": 1,
+    "countsAfterReceiptLookup": {
+      "records": 1,
+      "tasks": 1,
+      "operations": 1,
+      "histories": 0,
+      "admissionLocks": 0
+    },
+    "replayAfterRestartStatus": 202,
+    "replayAfterRestartSameRecordId": true,
+    "countsAfterReplayAfterRestart": {
+      "records": 1,
+      "tasks": 1,
+      "operations": 1,
+      "histories": 0,
+      "admissionLocks": 0
+    },
+    "additionalRecordsAfterReplay": 0,
+    "additionalTasksAfterReplay": 0,
+    "additionalOperationsAfterReplay": 0
+  },
+  "tc03Concurrent": {
+    "route": "submissions",
+    "idempotencyKey": "tc03-phase03-concurrent-key-0001",
+    "transport": "two simultaneous real HTTP requests via Promise.all on 127.0.0.1 port 0",
+    "storeBarrier": {
+      "injectedThroughCreateAppStoreOption": true,
+      "targetCollection": "codenavi.operations",
+      "targetCall": "findOne before per-user/global admission locks",
+      "participantsRequired": 2,
+      "participantsArrived": 2,
+      "maxConcurrentPreLockReads": 2,
+      "releasedWhenBothArrived": true
+    },
+    "concurrentResponses": {
+      "statuses": [
+        202,
+        202
+      ],
+      "bothQueued202": true,
+      "verdictsAfterAdmission": [
+        null,
+        null
+      ],
+      "purposes": [
+        "submit",
+        "submit"
+      ],
+      "modes": [
+        "system_design",
+        "system_design"
+      ],
+      "runtimes": [
+        "sysdesign_sim",
+        "sysdesign_sim"
+      ],
+      "recordIdShapeValid": true,
+      "sameRecordIdAcrossBothResponses": true
+    },
+    "countsBefore": {
+      "records": 0,
+      "tasks": 0,
+      "operations": 0,
+      "histories": 0,
+      "admissionLocks": 0
+    },
+    "countsAfterConcurrentPair": {
+      "records": 1,
+      "tasks": 1,
+      "operations": 1,
+      "histories": 0,
+      "admissionLocks": 0
+    },
+    "quotaLimitPerUser": 1,
+    "quotaBefore": {
+      "activeRecords": 0,
+      "pendingOperations": 0,
+      "occupied": 0
+    },
+    "quotaAfterConcurrentPair": {
+      "activeRecords": 1,
+      "pendingOperations": 0,
+      "occupied": 1
+    },
+    "conservationConcurrentPair": {
+      "ok": true,
+      "expectedNewAdmissions": 1,
+      "deltas": {
+        "records": 1,
+        "jobs": 1,
+        "operations": 1,
+        "quotaUsed": 1
+      },
+      "violations": []
+    },
+    "storedOperationAfterPair": {
+      "fingerprintMatchesCanonical": true,
+      "recordIdMatchesWinningResponse": true,
+      "readyAtPresent": true,
+      "pendingRecordCleared": true
+    },
+    "storedRecordAfterPair": {
+      "requestFingerprintMatchesCanonical": true,
+      "sourceMatchesOriginal": true,
+      "logicalJobCount": 1,
+      "queuedTaskExists": true
+    },
+    "replayBeforeSettle": {
+      "status": 202,
+      "sameRecordId": true,
+      "countsAfter": {
+        "records": 1,
+        "tasks": 1,
+        "operations": 1,
+        "histories": 0,
+        "admissionLocks": 0
+      },
+      "quotaAfter": {
+        "activeRecords": 1,
+        "pendingOperations": 0,
+        "occupied": 1
+      },
+      "conservation": {
+        "ok": true,
+        "expectedNewAdmissions": 0,
+        "deltas": {
+          "records": 0,
+          "jobs": 0,
+          "operations": 0,
+          "quotaUsed": 0
+        },
+        "violations": []
+      }
+    },
+    "distinctKeyWhileQuotaOccupied": {
+      "status": 429,
+      "errorCode": "USER_QUEUE_QUOTA_EXCEEDED",
+      "countsAfter": {
+        "records": 1,
+        "tasks": 1,
+        "operations": 1,
+        "histories": 0,
+        "admissionLocks": 0
+      },
+      "quotaAfter": {
+        "activeRecords": 1,
+        "pendingOperations": 0,
+        "occupied": 1
+      }
+    },
+    "changedPayloadConflict": {
+      "changedSourceIsValidJson": true,
+      "changedSourceDiffersFromOriginal": true,
+      "status": 409,
+      "errorCode": "IDEMPOTENCY_CONFLICT",
+      "countsAfter": {
+        "records": 1,
+        "tasks": 1,
+        "operations": 1,
+        "histories": 0,
+        "admissionLocks": 0
+      },
+      "quotaAfter": {
+        "activeRecords": 1,
+        "pendingOperations": 0,
+        "occupied": 1
+      },
+      "originalOperationFingerprintUnchanged": true,
+      "originalOperationRecordIdUnchanged": true,
+      "originalRecordSourceUnchanged": true,
+      "originalRecordFingerprintUnchanged": true,
+      "originalRecordStillQueued": true,
+      "originalReadStatus": 200,
+      "originalReadSameRecordId": true,
+      "originalReadSourceMatchesOriginal": true
+    },
+    "settledRecord": {
+      "lifecycle": "finished",
+      "verdict": "AC",
+      "stars": 3,
+      "sourceMatchesOriginal": true,
+      "recordFingerprintUnchanged": true,
+      "countsAfterExecuteTask": {
+        "records": 1,
+        "tasks": 1,
+        "operations": 1,
+        "histories": 0,
+        "admissionLocks": 0
+      },
+      "quotaAfterExecuteTask": {
+        "activeRecords": 0,
+        "pendingOperations": 0,
+        "occupied": 0
+      },
+      "logicalTaskRowsRemainOneManualExecution": true
+    },
+    "replayAfterSettle": {
+      "status": 202,
+      "sameRecordId": true,
+      "lifecycle": "finished",
+      "verdict": "AC",
+      "stars": 3,
+      "sourceMatchesOriginal": true,
+      "countsAfter": {
+        "records": 1,
+        "tasks": 1,
+        "operations": 1,
+        "histories": 0,
+        "admissionLocks": 0
+      },
+      "quotaAfter": {
+        "activeRecords": 0,
+        "pendingOperations": 0,
+        "occupied": 0
+      },
+      "additionalRecords": 0,
+      "additionalTasks": 0,
+      "additionalOperations": 0,
+      "conservation": {
+        "ok": true,
+        "expectedNewAdmissions": 0,
+        "deltas": {
+          "records": 0,
+          "jobs": 0,
+          "operations": 0,
+          "quotaUsed": 0
+        },
+        "violations": []
+      }
+    }
+  },
+  "boundaries": {
+    "diskRestartPersistence": "NOT_RUN_SHARED_MEMORY_STORE_ONLY",
+    "mongoExternal": "NOT_RUN",
+    "multiProcessMongoConcurrency": "NOT_RUN",
+    "springLive": "NOT_RUN_SPRING_LIVE",
+    "externalSandbox": "NOT_RUN_EXTERNAL_SANDBOX",
+    "ci": "NOT_RUN_CI",
+    "physicalDeviceTalkBack": "NOT_RUN",
+    "screenReader": "NOT_RUN",
+    "productionDurabilitySignOff": "PENDING_HUMAN",
+    "dockerUsed": false,
+    "port8888Used": false,
+    "realLlmCalled": false
+  }
+}
