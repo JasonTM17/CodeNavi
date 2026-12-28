@@ -1,0 +1,1165 @@
+{
+  "evidenceClass": "clean-HEAD offline local static scan + Node reference test suites for D8.D/D8.3; no Spring live, no external sandbox, no CI, no production Mongo, no Docker, no port 8888, no network",
+  "schemaVersion": 1,
+  "summary": {
+    "adrSync": {
+      "adr0009": {
+        "auditControllerPresent": true,
+        "auditHttpFacadePresent": true,
+        "auditOperations": 2,
+        "auditOperationsAllGet": true,
+        "auditReadOnlyStatement": true,
+        "dataOwnershipDeclared": 24,
+        "enforcedRuleIds": [
+          "bootstrap-no-transport",
+          "content-no-runtime-import",
+          "context-controller-no-persistence",
+          "context-dto-pure",
+          "context-no-composition",
+          "context-no-siblings",
+          "context-repository-no-use-case",
+          "context-service-no-edge",
+          "domain-pure",
+          "executor-no-facade",
+          "executor-track-isolated",
+          "packages-no-apps",
+          "platform-leaf",
+          "transport-no-context",
+          "transport-via-http",
+          "web-domain-leaf",
+          "web-feature-no-siblings",
+          "web-http-only",
+          "web-shared-leaf",
+          "worker-headless",
+          "workers-leaf"
+        ],
+        "exemptionsDeclared": 0,
+        "inventoryDocRows": 24,
+        "measuredApiModules": 152,
+        "nineHandlersMountedClaim": true,
+        "nineHandlersMountedMatches": true,
+        "nineHandlersMountedMeasured": 9,
+        "orphansDeclared": 0,
+        "ownershipDocMatchesGate": true,
+        "ownershipDocMismatches": [],
+        "ruleTableMatchesGate": true,
+        "ruleTableRows": 21,
+        "snapshotApiModulesClaim": 147,
+        "snapshotApiModulesMatches": false
+      },
+      "adr0012": {
+        "choosesHttpTsRouteFacade": true,
+        "deprecatedCommentConflictsWithAdr0012": true,
+        "httpFacadeDeprecatedCommentCount": 9,
+        "measuredNineContextShapeMatches": true,
+        "nineContextShapeClaim": true,
+        "nineContextShapeMatches": true
+      },
+      "docs": {
+        "apiContracts": {
+          "auditControllerPresent": true,
+          "legacyRootModuleCount": 0,
+          "staleAuditNoControllerClaim": true,
+          "staleLegacyRootFacadeClaim": true,
+          "staleLegacyRootFacadeLine": 11,
+          "synced": false
+        },
+        "architectureCurrent": {
+          "auditControllerSynced": true
+        },
+        "readme": {
+          "apiModulesClaim": 115,
+          "apiModulesMatches": false,
+          "apiModulesMeasured": 152,
+          "importRuleCountClaim": 20,
+          "importRuleCountMatches": false,
+          "importRuleCountMeasured": 21
+        }
+      },
+      "mismatchCount": 6,
+      "mismatches": [
+        "adr0009-snapshot-api-modules-147-vs-152",
+        "docs-api-contracts-line-11-stale-audit-no-controller-and-legacy-root-facades",
+        "http-facade-deprecated-comment-count-9-conflicts-with-adr0012",
+        "readme-api-modules-115-vs-152",
+        "readme-import-rule-count-20-vs-21",
+        "route-snapshot-meta-catalogGroupsWithLegacyAlias-12-is-alias-entries-not-7-groups"
+      ],
+      "syncedWithAdr": false
+    },
+    "boundaries": {
+      "apiModules": 152,
+      "collectionsOpenedByContext": 24,
+      "command": "node infra/scripts/gates/boundaries.mjs",
+      "consistency": {
+        "collectionsMatchDeclaredOwnership": true,
+        "gateCyclesMatchStructured": true,
+        "gateEdgesMatchStructured": true,
+        "gateFilesMatchStructured": true,
+        "inventoryRowsMatchDeclaredOwnership": true,
+        "ruleRowsMatchGateRules": true
+      },
+      "declaredCollections": 24,
+      "documentedExemptions": 0,
+      "enforcedRules": 21,
+      "exemptionsDeclared": 0,
+      "exitCode": 0,
+      "importCycles": 0,
+      "internalImportEdges": 746,
+      "inventoryDocRows": 24,
+      "orphansDeclared": 0,
+      "outputLines": [
+        "Boundary gate passed: 746 internal import edges across 312 source files honour ADR 0009.",
+        "Import-cycle gate passed: 0 dependency cycles across 312 source modules.",
+        "Reachability gate passed: 152 API modules, every one reachable from a production entrypoint except 0 tracked orphan(s).",
+        "Data-ownership gate passed: 24 collections opened by a context, each by exactly one owner (24 declared in DATA_OWNERSHIP).",
+        "Inventory-doc gate passed: 24 rows in docs/audit/database-inventory.md name the same owner as DATA_OWNERSHIP, so the published migration list cannot drift from the enforced one.",
+        "Rule-doc gate passed: 21 rule rows in docs/adr/0009-modular-monolith-service-boundaries.md match the 21 enforced rules one for one."
+      ],
+      "passed": true,
+      "ruleDocRows": 21,
+      "rulesDeclaredInGate": 21,
+      "sourceFiles": 312,
+      "sourceModules": 312,
+      "structuredCheck": {
+        "collections": 24,
+        "cycles": 0,
+        "docRows": 24,
+        "edges": 746,
+        "exempted": 0,
+        "failures": 0,
+        "files": 312,
+        "modules": 152,
+        "owned": 24,
+        "ruleRows": 21,
+        "tracked": 0
+      },
+      "trackedOrphans": 0
+    },
+    "d8_3Tests": {
+      "allPassed": true,
+      "command": "node --test tests/api/architecture-layers.test.ts tests/infra/service-boundaries.test.mjs tests/infra/folder-layout.test.mjs",
+      "counts": {
+        "cancelled": 0,
+        "fail": 0,
+        "pass": 39,
+        "skipped": 0,
+        "suites": 0,
+        "tests": 39,
+        "todo": 0
+      },
+      "exitCode": 0,
+      "files": [
+        "tests/api/architecture-layers.test.ts",
+        "tests/infra/service-boundaries.test.mjs",
+        "tests/infra/folder-layout.test.mjs"
+      ],
+      "signal": null
+    },
+    "decision": {
+      "allProven": false,
+      "criteria": {
+        "boundariesGateClean": true,
+        "d8_3TestCommandPassed": true,
+        "facadeCommentsAndDocsSyncedWithAdr": false,
+        "indirectDataAccessConstraintsHold": false,
+        "nineContextsHaveRealStructure": true,
+        "noConflictingDataOwners": true,
+        "noForbiddenImportEdges": true,
+        "noImportCycles": true,
+        "routeFacadeMatchesSnapshotAndOpenApi": true,
+        "syntheticViolationsDetectedWithCorrectReason": true
+      },
+      "decision": "open",
+      "openGaps": [
+        "facade-adr-sync:adr0009-snapshot-api-modules-147-vs-152",
+        "facade-adr-sync:docs-api-contracts-line-11-stale-audit-no-controller-and-legacy-root-facades",
+        "facade-adr-sync:http-facade-deprecated-comment-count-9-conflicts-with-adr0012",
+        "facade-adr-sync:readme-api-modules-115-vs-152",
+        "facade-adr-sync:readme-import-rule-count-20-vs-21",
+        "facade-adr-sync:route-snapshot-meta-catalogGroupsWithLegacyAlias-12-is-alias-entries-not-7-groups",
+        "indirect-data-access:apps/api/src/bootstrap/content/problem-seeder.ts:192:updateOne:persistence-query-outside-allowed-zone",
+        "indirect-data-access:apps/api/src/bootstrap/content/problem-seeder.ts:248:updateOne:persistence-query-outside-allowed-zone",
+        "indirect-data-access:apps/api/src/bootstrap/content/problem-seeder.ts:274:updateOne:persistence-query-outside-allowed-zone",
+        "indirect-data-access:apps/api/src/bootstrap/content/problem-seeder.ts:289:updateOne:persistence-query-outside-allowed-zone",
+        "service-collection-handle:apps/api/src/bootstrap/content/problem-seeder.ts:192:revisions:service-collection-handle-access",
+        "service-collection-handle:apps/api/src/bootstrap/content/problem-seeder.ts:248:revisions:service-collection-handle-access",
+        "service-collection-handle:apps/api/src/bootstrap/content/problem-seeder.ts:274:publications:service-collection-handle-access",
+        "service-collection-handle:apps/api/src/bootstrap/content/problem-seeder.ts:289:problems:service-collection-handle-access"
+      ]
+    },
+    "facade": {
+      "allNineHaveFourSubstantialLayers": true,
+      "allNineThinFacades": true,
+      "app": {
+        "apiRoutesEntries": [
+          "handleAuditApi",
+          "handleAuthoringApi",
+          "handleCatalogApi",
+          "handleContestHttpApi",
+          "handleGameApi",
+          "handleIdentityApi",
+          "handleJudgingApi",
+          "handleLeaderboardApi",
+          "handleSubmissionApi"
+        ],
+        "apiRoutesEntryCount": 9,
+        "apiRoutesMatchImportedHandlers": true,
+        "contextHttpImports": 9,
+        "cookieHelperInApiRoutes": false,
+        "cookieHelperIsHandler": false,
+        "handlerNameMismatches": [],
+        "identityCookieHelperImportedSeparately": true,
+        "importedContexts": [
+          "audit",
+          "authoring",
+          "catalog",
+          "contest",
+          "game",
+          "identity",
+          "judging",
+          "leaderboard",
+          "submission"
+        ]
+      },
+      "contextCount": 9,
+      "contextNames": [
+        "audit",
+        "authoring",
+        "catalog",
+        "contest",
+        "game",
+        "identity",
+        "judging",
+        "leaderboard",
+        "submission"
+      ],
+      "contexts": [
+        {
+          "context": "audit",
+          "controllerExportsHandler": true,
+          "controllerTarget": "apps/api/src/contexts/audit/controller/audit-controller.ts",
+          "controllerTargetExists": true,
+          "handler": "handleAuditApi",
+          "httpCodeLineCount": 1,
+          "httpDeprecatedComment": true,
+          "httpHasCollectionAccess": false,
+          "httpHasPersistenceQuery": false,
+          "layerFacts": {
+            "controller": {
+              "present": true,
+              "substantial": true
+            },
+            "dto": {
+              "present": true,
+              "substantial": true
+            },
+            "repository": {
+              "present": true,
+              "substantial": true
+            },
+            "service": {
+              "present": true,
+              "substantial": true
+            }
+          },
+          "layers": [
+            "controller",
+            "dto",
+            "repository",
+            "service"
+          ],
+          "reexportsOwnController": true,
+          "rootFiles": [
+            "http.ts"
+          ],
+          "rootOnlyHttpTs": true
+        },
+        {
+          "context": "authoring",
+          "controllerExportsHandler": true,
+          "controllerTarget": "apps/api/src/contexts/authoring/controller/authoring-controller.ts",
+          "controllerTargetExists": true,
+          "handler": "handleAuthoringApi",
+          "httpCodeLineCount": 1,
+          "httpDeprecatedComment": true,
+          "httpHasCollectionAccess": false,
+          "httpHasPersistenceQuery": false,
+          "layerFacts": {
+            "controller": {
+              "present": true,
+              "substantial": true
+            },
+            "dto": {
+              "present": true,
+              "substantial": true
+            },
+            "repository": {
+              "present": true,
+              "substantial": true
+            },
+            "service": {
+              "present": true,
+              "substantial": true
+            }
+          },
+          "layers": [
+            "controller",
+            "dto",
+            "repository",
+            "service"
+          ],
+          "reexportsOwnController": true,
+          "rootFiles": [
+            "http.ts"
+          ],
+          "rootOnlyHttpTs": true
+        },
+        {
+          "context": "catalog",
+          "controllerExportsHandler": true,
+          "controllerTarget": "apps/api/src/contexts/catalog/controller/catalog-controller.ts",
+          "controllerTargetExists": true,
+          "handler": "handleCatalogApi",
+          "httpCodeLineCount": 1,
+          "httpDeprecatedComment": true,
+          "httpHasCollectionAccess": false,
+          "httpHasPersistenceQuery": false,
+          "layerFacts": {
+            "controller": {
+              "present": true,
+              "substantial": true
+            },
+            "dto": {
+              "present": true,
+              "substantial": true
+            },
+            "repository": {
+              "present": true,
+              "substantial": true
+            },
+            "service": {
+              "present": true,
+              "substantial": true
+            }
+          },
+          "layers": [
+            "controller",
+            "dto",
+            "repository",
+            "service"
+          ],
+          "reexportsOwnController": true,
+          "rootFiles": [
+            "http.ts"
+          ],
+          "rootOnlyHttpTs": true
+        },
+        {
+          "context": "contest",
+          "controllerExportsHandler": true,
+          "controllerTarget": "apps/api/src/contexts/contest/controller/contest-controller.ts",
+          "controllerTargetExists": true,
+          "handler": "handleContestHttpApi",
+          "httpCodeLineCount": 1,
+          "httpDeprecatedComment": true,
+          "httpHasCollectionAccess": false,
+          "httpHasPersistenceQuery": false,
+          "layerFacts": {
+            "controller": {
+              "present": true,
+              "substantial": true
+            },
+            "dto": {
+              "present": true,
+              "substantial": true
+            },
+            "repository": {
+              "present": true,
+              "substantial": true
+            },
+            "service": {
+              "present": true,
+              "substantial": true
+            }
+          },
+          "layers": [
+            "controller",
+            "dto",
+            "repository",
+            "service"
+          ],
+          "reexportsOwnController": true,
+          "rootFiles": [
+            "http.ts"
+          ],
+          "rootOnlyHttpTs": true
+        },
+        {
+          "context": "game",
+          "controllerExportsHandler": true,
+          "controllerTarget": "apps/api/src/contexts/game/controller/game-controller.ts",
+          "controllerTargetExists": true,
+          "handler": "handleGameApi",
+          "httpCodeLineCount": 1,
+          "httpDeprecatedComment": true,
+          "httpHasCollectionAccess": false,
+          "httpHasPersistenceQuery": false,
+          "layerFacts": {
+            "controller": {
+              "present": true,
+              "substantial": true
+            },
+            "dto": {
+              "present": true,
+              "substantial": true
+            },
+            "repository": {
+              "present": true,
+              "substantial": true
+            },
+            "service": {
+              "present": true,
+              "substantial": true
+            }
+          },
+          "layers": [
+            "controller",
+            "dto",
+            "repository",
+            "service"
+          ],
+          "reexportsOwnController": true,
+          "rootFiles": [
+            "http.ts"
+          ],
+          "rootOnlyHttpTs": true
+        },
+        {
+          "context": "identity",
+          "controllerExportsHandler": true,
+          "controllerTarget": "apps/api/src/contexts/identity/controller/identity-controller.ts",
+          "controllerTargetExists": true,
+          "handler": "handleIdentityApi",
+          "httpCodeLineCount": 1,
+          "httpDeprecatedComment": true,
+          "httpHasCollectionAccess": false,
+          "httpHasPersistenceQuery": false,
+          "layerFacts": {
+            "controller": {
+              "present": true,
+              "substantial": true
+            },
+            "dto": {
+              "present": true,
+              "substantial": true
+            },
+            "repository": {
+              "present": true,
+              "substantial": true
+            },
+            "service": {
+              "present": true,
+              "substantial": true
+            }
+          },
+          "layers": [
+            "controller",
+            "dto",
+            "repository",
+            "service"
+          ],
+          "reexportsOwnController": true,
+          "rootFiles": [
+            "http.ts"
+          ],
+          "rootOnlyHttpTs": true
+        },
+        {
+          "context": "judging",
+          "controllerExportsHandler": true,
+          "controllerTarget": "apps/api/src/contexts/judging/controller/judging-controller.ts",
+          "controllerTargetExists": true,
+          "handler": "handleJudgingApi",
+          "httpCodeLineCount": 1,
+          "httpDeprecatedComment": true,
+          "httpHasCollectionAccess": false,
+          "httpHasPersistenceQuery": false,
+          "layerFacts": {
+            "controller": {
+              "present": true,
+              "substantial": true
+            },
+            "dto": {
+              "present": true,
+              "substantial": true
+            },
+            "repository": {
+              "present": true,
+              "substantial": true
+            },
+            "service": {
+              "present": true,
+              "substantial": true
+            }
+          },
+          "layers": [
+            "controller",
+            "dto",
+            "repository",
+            "service"
+          ],
+          "reexportsOwnController": true,
+          "rootFiles": [
+            "http.ts"
+          ],
+          "rootOnlyHttpTs": true
+        },
+        {
+          "context": "leaderboard",
+          "controllerExportsHandler": true,
+          "controllerTarget": "apps/api/src/contexts/leaderboard/controller/leaderboard-controller.ts",
+          "controllerTargetExists": true,
+          "handler": "handleLeaderboardApi",
+          "httpCodeLineCount": 1,
+          "httpDeprecatedComment": true,
+          "httpHasCollectionAccess": false,
+          "httpHasPersistenceQuery": false,
+          "layerFacts": {
+            "controller": {
+              "present": true,
+              "substantial": true
+            },
+            "dto": {
+              "present": true,
+              "substantial": true
+            },
+            "repository": {
+              "present": true,
+              "substantial": true
+            },
+            "service": {
+              "present": true,
+              "substantial": true
+            }
+          },
+          "layers": [
+            "controller",
+            "dto",
+            "repository",
+            "service"
+          ],
+          "reexportsOwnController": true,
+          "rootFiles": [
+            "http.ts"
+          ],
+          "rootOnlyHttpTs": true
+        },
+        {
+          "context": "submission",
+          "controllerExportsHandler": true,
+          "controllerTarget": "apps/api/src/contexts/submission/controller/submission-controller.ts",
+          "controllerTargetExists": true,
+          "handler": "handleSubmissionApi",
+          "httpCodeLineCount": 1,
+          "httpDeprecatedComment": true,
+          "httpHasCollectionAccess": false,
+          "httpHasPersistenceQuery": false,
+          "layerFacts": {
+            "controller": {
+              "present": true,
+              "substantial": true
+            },
+            "dto": {
+              "present": true,
+              "substantial": true
+            },
+            "repository": {
+              "present": true,
+              "substantial": true
+            },
+            "service": {
+              "present": true,
+              "substantial": true
+            }
+          },
+          "layers": [
+            "controller",
+            "dto",
+            "repository",
+            "service"
+          ],
+          "reexportsOwnController": true,
+          "rootFiles": [
+            "http.ts"
+          ],
+          "rootOnlyHttpTs": true
+        }
+      ],
+      "controllerDataAccessSites": [],
+      "controllerFileCount": 15,
+      "httpFacadeDeprecatedCommentCount": 9
+    },
+    "importGraph": {
+      "apiSourceFilesScanned": 152,
+      "cycleFailures": [],
+      "dataAccess": {
+        "apiSourceFilesScanned": 152,
+        "collectionOpens": {
+          "allowedFiles": [
+            "apps/api/src/app.ts",
+            "apps/api/src/contexts/audit/repository/audit-repository.ts",
+            "apps/api/src/contexts/authoring/repository/authoring-repository.ts",
+            "apps/api/src/contexts/catalog/repository/catalog-repository.ts",
+            "apps/api/src/contexts/contest/repository/contest-repository.ts",
+            "apps/api/src/contexts/game/repository/game-repository.ts",
+            "apps/api/src/contexts/identity/repository/external-repository.ts",
+            "apps/api/src/contexts/identity/repository/oidc-state-repository.ts",
+            "apps/api/src/contexts/identity/repository/session-repository.ts",
+            "apps/api/src/contexts/identity/repository/token-repository.ts",
+            "apps/api/src/contexts/identity/repository/user-repository.ts",
+            "apps/api/src/contexts/judging/repository/judging-repository.ts",
+            "apps/api/src/contexts/leaderboard/repository/leaderboard-repository.ts",
+            "apps/api/src/contexts/submission/repository/submission-repository.ts",
+            "apps/api/src/platform/store/memory-store.ts",
+            "apps/api/src/platform/store/mongo-store.ts"
+          ],
+          "appInfrastructure": 2,
+          "contextRepository": 24,
+          "outsideAllowedZone": 0,
+          "platformStore": 8,
+          "total": 34,
+          "violations": []
+        },
+        "ctxServiceCalls": {
+          "collectionPropertyCalls": 0,
+          "collectionPropertySites": [],
+          "total": 53
+        },
+        "persistenceQueries": {
+          "allowedFiles": [
+            "apps/api/src/contexts/audit/repository/audit-repository.ts",
+            "apps/api/src/contexts/authoring/repository/authoring-repository.ts",
+            "apps/api/src/contexts/catalog/repository/catalog-repository.ts",
+            "apps/api/src/contexts/contest/repository/contest-repository.ts",
+            "apps/api/src/contexts/game/repository/game-repository.ts",
+            "apps/api/src/contexts/identity/repository/external-repository.ts",
+            "apps/api/src/contexts/identity/repository/oidc-state-repository.ts",
+            "apps/api/src/contexts/identity/repository/session-repository.ts",
+            "apps/api/src/contexts/identity/repository/token-repository.ts",
+            "apps/api/src/contexts/identity/repository/user-repository.ts",
+            "apps/api/src/contexts/judging/repository/judging-repository.ts",
+            "apps/api/src/contexts/leaderboard/repository/leaderboard-repository.ts",
+            "apps/api/src/contexts/submission/repository/submission-record-store.ts",
+            "apps/api/src/contexts/submission/repository/submission-repository.ts",
+            "apps/api/src/platform/http/rate-limit.ts"
+          ],
+          "contextRepository": 109,
+          "outsideAllowedZone": 4,
+          "platformStore": 0,
+          "rateLimitInfrastructure": 2,
+          "total": 115,
+          "violations": [
+            {
+              "file": "apps/api/src/bootstrap/content/problem-seeder.ts",
+              "line": 192,
+              "method": "updateOne",
+              "reason": "persistence-query-outside-allowed-zone"
+            },
+            {
+              "file": "apps/api/src/bootstrap/content/problem-seeder.ts",
+              "line": 248,
+              "method": "updateOne",
+              "reason": "persistence-query-outside-allowed-zone"
+            },
+            {
+              "file": "apps/api/src/bootstrap/content/problem-seeder.ts",
+              "line": 274,
+              "method": "updateOne",
+              "reason": "persistence-query-outside-allowed-zone"
+            },
+            {
+              "file": "apps/api/src/bootstrap/content/problem-seeder.ts",
+              "line": 289,
+              "method": "updateOne",
+              "reason": "persistence-query-outside-allowed-zone"
+            }
+          ]
+        },
+        "serviceCollectionHandles": {
+          "accessSiteCount": 4,
+          "exposedCount": 17,
+          "exposedProperties": [
+            "admissionLocks",
+            "audit",
+            "bookmarks",
+            "capabilityRegistrations",
+            "contestClarifications",
+            "contestRegistrations",
+            "contests",
+            "gameHintUnlocks",
+            "gameRuns",
+            "histories",
+            "operations",
+            "problems",
+            "publications",
+            "queue",
+            "records",
+            "revisions",
+            "userProfiles"
+          ],
+          "violations": [
+            {
+              "file": "apps/api/src/bootstrap/content/problem-seeder.ts",
+              "line": 192,
+              "property": "revisions",
+              "reason": "service-collection-handle-access"
+            },
+            {
+              "file": "apps/api/src/bootstrap/content/problem-seeder.ts",
+              "line": 248,
+              "property": "revisions",
+              "reason": "service-collection-handle-access"
+            },
+            {
+              "file": "apps/api/src/bootstrap/content/problem-seeder.ts",
+              "line": 274,
+              "property": "publications",
+              "reason": "service-collection-handle-access"
+            },
+            {
+              "file": "apps/api/src/bootstrap/content/problem-seeder.ts",
+              "line": 289,
+              "property": "problems",
+              "reason": "service-collection-handle-access"
+            }
+          ]
+        }
+      },
+      "dataAccessViolationCount": 8,
+      "directCollectionAccessOutsideAllowedModules": 0,
+      "filesScanned": 312,
+      "forbiddenImportEdgeCount": 0,
+      "forbiddenImportEdges": [],
+      "importCycles": 0,
+      "indirectDataAccessConstraintHolds": false,
+      "internalImportEdges": 746
+    },
+    "negativeControls": {
+      "allDetected": true,
+      "cases": [
+        {
+          "detected": true,
+          "expectedReason": "context-controller-no-persistence",
+          "kind": "forbidden-edge",
+          "name": "controller-imports-repository",
+          "observedReasons": [
+            "context-controller-no-persistence"
+          ]
+        },
+        {
+          "detected": true,
+          "expectedReason": "context-dto-pure",
+          "kind": "forbidden-edge",
+          "name": "dto-imports-service",
+          "observedReasons": [
+            "context-dto-pure"
+          ]
+        },
+        {
+          "detected": true,
+          "expectedReason": "context-service-no-edge",
+          "kind": "forbidden-edge",
+          "name": "service-imports-controller",
+          "observedReasons": [
+            "context-service-no-edge"
+          ]
+        },
+        {
+          "detected": true,
+          "expectedReason": "context-repository-no-use-case",
+          "kind": "forbidden-edge",
+          "name": "repository-imports-service",
+          "observedReasons": [
+            "context-repository-no-use-case"
+          ]
+        },
+        {
+          "detected": true,
+          "expectedReason": "context-no-siblings",
+          "kind": "forbidden-edge",
+          "name": "cross-context-import",
+          "observedReasons": [
+            "context-no-siblings"
+          ]
+        },
+        {
+          "detected": true,
+          "expectedReason": "transport-via-http",
+          "kind": "forbidden-edge",
+          "name": "service-imports-transport",
+          "observedReasons": [
+            "transport-via-http"
+          ]
+        },
+        {
+          "detected": true,
+          "expectedReason": "bootstrap-no-transport",
+          "kind": "forbidden-edge",
+          "name": "bootstrap-imports-transport",
+          "observedReasons": [
+            "bootstrap-no-transport"
+          ]
+        },
+        {
+          "detected": true,
+          "expectedReason": "platform-leaf",
+          "kind": "forbidden-edge",
+          "name": "platform-imports-context",
+          "observedReasons": [
+            "platform-leaf"
+          ]
+        },
+        {
+          "detected": true,
+          "expectedReason": "import-cycle",
+          "kind": "import-cycle",
+          "name": "service-import-cycle",
+          "observedReasons": [
+            "apps/api/src/contexts/catalog/service/cycle-a -> apps/api/src/contexts/catalog/service/cycle-b -> apps/api/src/contexts/catalog/service/cycle-a [import-cycle] import cycles are forbidden; extract the shared seam or invert the dependency"
+          ]
+        },
+        {
+          "detected": true,
+          "expectedReason": "collection-open-outside-allowed-zone",
+          "kind": "data-access",
+          "name": "service-opens-collection-directly",
+          "observedReasons": [
+            "collection-open-outside-allowed-zone"
+          ]
+        },
+        {
+          "detected": true,
+          "expectedReason": "foreign-collection-open",
+          "kind": "data-access",
+          "name": "catalog-repository-opens-submission-collection",
+          "observedReasons": [
+            "foreign-collection-open"
+          ]
+        },
+        {
+          "detected": true,
+          "expectedReason": "persistence-query-outside-allowed-zone",
+          "kind": "data-access",
+          "name": "seeder-updateOne-via-service-collection-handle",
+          "observedReasons": [
+            "persistence-query-outside-allowed-zone",
+            "service-collection-handle-access"
+          ]
+        },
+        {
+          "detected": true,
+          "expectedReason": "service-collection-handle-access",
+          "kind": "data-access",
+          "name": "controller-uses-service-collection-handle",
+          "observedReasons": [
+            "persistence-query-outside-allowed-zone",
+            "service-collection-handle-access"
+          ]
+        },
+        {
+          "detected": true,
+          "expectedReason": "none",
+          "kind": "legal-control",
+          "name": "legal-controller-service-repository-control",
+          "observedReasons": []
+        }
+      ],
+      "legalControls": 1,
+      "negativeCases": 13,
+      "totalCases": 14
+    },
+    "notRunBoundaries": {
+      "ciGithubActions": "NOT_RUN_CI",
+      "dockerUsed": false,
+      "externalNetworkUsed": false,
+      "externalSandbox": "NOT_RUN_EXTERNAL_SANDBOX",
+      "humanStudy": "NOT_RUN_HUMAN_STUDY",
+      "nodeReferenceApiOnly": true,
+      "ownerSignOff": "PENDING_HUMAN",
+      "port8888Used": false,
+      "productionMongoUsed": false,
+      "productionWorkingTreeTouched": false,
+      "springLive": "NOT_RUN_SPRING_LIVE",
+      "springRuntimeTested": false
+    },
+    "routeFacade": {
+      "comparisons": {
+        "metaCountMismatches": [],
+        "mismatchCount": 0,
+        "snapshotDuplicateRouteKeys": [],
+        "snapshotSelfConsistencyErrors": [],
+        "snapshotVsCatalog": {
+          "extraInSnapshot": [],
+          "missingInSnapshot": [],
+          "roleMismatches": []
+        },
+        "snapshotVsOpenApi": {
+          "missingInSnapshot": [],
+          "snapshotMissingInOpenApi": []
+        }
+      },
+      "handlerModules": [
+        {
+          "context": "audit",
+          "exists": true,
+          "kind": "context-controller",
+          "module": "apps/api/src/contexts/audit/controller/audit-controller.ts"
+        },
+        {
+          "context": "authoring",
+          "exists": true,
+          "kind": "context-controller",
+          "module": "apps/api/src/contexts/authoring/controller/authoring-controller.ts"
+        },
+        {
+          "context": "catalog",
+          "exists": true,
+          "kind": "context-controller",
+          "module": "apps/api/src/contexts/catalog/controller/catalog-controller.ts"
+        },
+        {
+          "context": "contest",
+          "exists": true,
+          "kind": "context-controller",
+          "module": "apps/api/src/contexts/contest/controller/contest-controller.ts"
+        },
+        {
+          "context": "game",
+          "exists": true,
+          "kind": "context-controller",
+          "module": "apps/api/src/contexts/game/controller/game-controller.ts"
+        },
+        {
+          "context": "identity",
+          "exists": true,
+          "kind": "context-controller",
+          "module": "apps/api/src/contexts/identity/controller/admin-user-controller.ts"
+        },
+        {
+          "context": "identity",
+          "exists": true,
+          "kind": "context-controller",
+          "module": "apps/api/src/contexts/identity/controller/auth-controller.ts"
+        },
+        {
+          "context": "identity",
+          "exists": true,
+          "kind": "context-controller",
+          "module": "apps/api/src/contexts/identity/controller/oidc-controller.ts"
+        },
+        {
+          "context": "judging",
+          "exists": true,
+          "kind": "context-controller",
+          "module": "apps/api/src/contexts/judging/controller/judging-controller.ts"
+        },
+        {
+          "context": "leaderboard",
+          "exists": true,
+          "kind": "context-controller",
+          "module": "apps/api/src/contexts/leaderboard/controller/leaderboard-controller.ts"
+        },
+        {
+          "context": "submission",
+          "exists": true,
+          "kind": "context-controller",
+          "module": "apps/api/src/contexts/submission/controller/submission-controller.ts"
+        },
+        {
+          "context": null,
+          "exists": true,
+          "kind": "transport",
+          "module": "apps/api/src/transport/controllers/system-controller.ts"
+        },
+        {
+          "context": null,
+          "exists": true,
+          "kind": "transport",
+          "module": "apps/api/src/transport/router/api-router.ts"
+        }
+      ],
+      "handlers": {
+        "allHandlerModulesExist": true,
+        "domainMismatches": []
+      },
+      "inventory": {
+        "apiBranches": 66,
+        "edgeRoutes": 7,
+        "matchedSnapshotOperations": 72,
+        "methodWildcardEdgeRoutes": 6,
+        "missingSnapshotOperations": [],
+        "nonContractEdgeRoutes": [
+          "* /"
+        ],
+        "totalRoutes": 73,
+        "unmatchedInventoryRoutes": []
+      },
+      "openApiStatic": {
+        "operations": 72,
+        "operationsByMethod": {
+          "GET": 41,
+          "POST": 31
+        },
+        "pathModuleFiles": [
+          "audit.ts",
+          "authoring.ts",
+          "catalog.ts",
+          "contest.ts",
+          "game.ts",
+          "identity.ts",
+          "judging.ts",
+          "leaderboard.ts",
+          "submission.ts",
+          "system.ts"
+        ],
+        "paths": 68,
+        "scannedFiles": 13
+      },
+      "routeCatalog": {
+        "canonicalEntries": 60,
+        "distinctAliasPaths": 12,
+        "distinctCanonicalPaths": 56,
+        "groupNames": [
+          "audit",
+          "authoring",
+          "catalog",
+          "contest",
+          "game",
+          "identity",
+          "judging",
+          "leaderboard",
+          "submission",
+          "system"
+        ],
+        "groups": 10,
+        "groupsWithLegacyAlias": 7,
+        "legacyAliasEntries": 12,
+        "operationsByDomain": {
+          "audit": 1,
+          "authoring": 10,
+          "catalog": 3,
+          "contest": 9,
+          "game": 5,
+          "identity": 18,
+          "judging": 2,
+          "leaderboard": 1,
+          "submission": 6,
+          "system": 5
+        },
+        "routeFileDataAccessSites": 0,
+        "routeFiles": 10,
+        "routeFilesOnlyTypeImports": true
+      },
+      "snapshot": {
+        "allHandlerModulesExist": true,
+        "auditOperations": {
+          "count": 2,
+          "methods": [
+            "GET",
+            "GET"
+          ]
+        },
+        "contextControllerHandlerModules": 11,
+        "devOnlyOperations": 2,
+        "devOnlyRouteKeys": [
+          "GET /codenavi/api/v1/dev/outbox",
+          "POST /codenavi/api/v1/dev/role"
+        ],
+        "file": "packages/contracts/fixtures/compat/route-snapshot.json",
+        "handlerModuleCount": 13,
+        "metaAliasGroupsAnomaly": true,
+        "metaAliasGroupsClaim": 12,
+        "metaCountsClaimed": {
+          "apiBranches": 66,
+          "canonicalOperations": 60,
+          "catalogCanonicalEntries": 60,
+          "catalogGroupCount": 10,
+          "catalogGroupsWithLegacyAlias": 12,
+          "distinctAliasPaths": 12,
+          "distinctCanonicalPaths": 56,
+          "edgeRoutes": 7,
+          "legacyAliasOperations": 12,
+          "nonContractEdgeRoutes": [
+            "* /"
+          ],
+          "nonDevOpenApiOperations": 70,
+          "nonDevOpenApiPaths": 66,
+          "openApiOperations": 72,
+          "openApiPaths": 68,
+          "totalDiscoveredRoutes": 73
+        },
+        "metaCountsMeasured": {
+          "canonicalOperations": 60,
+          "catalogCanonicalEntries": 60,
+          "catalogGroupCount": 10,
+          "distinctAliasPaths": 12,
+          "distinctCanonicalPaths": 56,
+          "legacyAliasOperations": 12,
+          "nonDevOpenApiOperations": 70,
+          "nonDevOpenApiPaths": 66,
+          "openApiOperations": 72,
+          "openApiPaths": 68
+        },
+        "nonContractEdgeRoutes": 1,
+        "operations": 72,
+        "operationsByCatalogDomain": {
+          "audit": 2,
+          "authoring": 10,
+          "catalog": 6,
+          "contest": 9,
+          "game": 5,
+          "identity": 19,
+          "judging": 4,
+          "leaderboard": 2,
+          "submission": 7,
+          "system": 8
+        },
+        "operationsByMethod": {
+          "GET": 41,
+          "POST": 31
+        },
+        "operationsByRole": {
+          "canonical": 60,
+          "legacy-alias": 12
+        },
+        "operationsByTargetModule": {
+          "audit": 2,
+          "authoring": 10,
+          "catalog": 6,
+          "contest": 9,
+          "game": 5,
+          "identity": 19,
+          "judging": 4,
+          "leaderboard": 2,
+          "platform": 8,
+          "submission": 7
+        },
+        "schemaVersion": 1,
+        "transportHandlerModules": 2
+      }
+    },
+    "scope": {
+      "cleanExtractTreeOnly": true,
+      "gitMetadataRead": false,
+      "plansDirectoryRead": false,
+      "productionWorkingTreeUsed": false,
+      "runtimeUnderTest": "Node reference API only (not Spring)",
+      "staticImportGraphRoots": [
+        "apps",
+        "packages",
+        "workers"
+      ]
+    }
+  }
+}
