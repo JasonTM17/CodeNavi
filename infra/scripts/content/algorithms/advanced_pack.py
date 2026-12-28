@@ -532,6 +532,7 @@ def register_advanced_problems(*, A, T, I64, P, function, stdio, class_problem):
             ),
         },
         difficulty='medium',
+        cpp_headers=('queue',),
     )
 
     # 27. Dijkstra Shortest Latency (Hard — stdin/stdout, int64 weights, parallel/zero edges)
@@ -830,6 +831,7 @@ def register_advanced_problems(*, A, T, I64, P, function, stdio, class_problem):
             ),
         },
         difficulty='medium',
+        cpp_headers=('unordered_set',),
     )
 
     # 30. Disjoint Set Union (Union-Find) — class_sequence
@@ -873,6 +875,7 @@ def register_advanced_problems(*, A, T, I64, P, function, stdio, class_problem):
             '}\nmodule.exports = { NetworkClusters };\n'
         ),
         'cpp': (
+            '#include <numeric>\n'
             'using namespace std;\n'
             'class NetworkClusters {\n'
             '  vector<int> p, sz; int cnt;\n'
@@ -1151,4 +1154,5 @@ def register_advanced_problems(*, A, T, I64, P, function, stdio, class_problem):
             ),
         },
         difficulty='hard',
+        cpp_headers=('climits', 'unordered_map'),
     )

@@ -53,12 +53,13 @@ def java_type(t,boxed=False):
     if t['kind']=='record': return 'Map<String,Object>'
     return ('ListNode' if t['kind']=='linked_list' else 'TreeNode')+'<'+java_type(t['items'],True)+'>'
 
-def wrap_function(name, params, result, body):
+def wrap_function(name, params, result, body, cpp_headers=()):
     names=', '.join(p['name'] for p in params)
+    cpp_prefix=''.join(f'#include <{h}>\n' for h in cpp_headers)
     return {
         'python':'class Solution:\n    def '+name+'(self'+(', '+names if names else '')+'):\n'+''.join('        '+line+'\n' for line in body['python'].splitlines()),
         'javascript':'class Solution {\n  '+name+'('+names+') {\n'+body['javascript']+'\n  }\n}\nmodule.exports = { Solution };\n',
-        'cpp':'using namespace std;\nclass Solution { public:\n'+cpp_type(result)+' '+name+'('+', '.join(cpp_type(p['type'])+('& ' if isinstance(p['type'],dict) and p['type']['kind']=='array' else ' ')+p['name'] for p in params)+') {\n'+body['cpp']+'\n}\n};\n',
+        'cpp':cpp_prefix+'using namespace std;\nclass Solution { public:\n'+cpp_type(result)+' '+name+'('+', '.join(cpp_type(p['type'])+('& ' if isinstance(p['type'],dict) and p['type']['kind']=='array' else ' ')+p['name'] for p in params)+') {\n'+body['cpp']+'\n}\n};\n',
         'java':'import java.util.*;\nclass Solution {\npublic '+java_type(result)+' '+name+'('+', '.join(java_type(p['type'])+' '+p['name'] for p in params)+') {\n'+body['java']+'\n}\n}\n',
     }
 
@@ -82,11 +83,11 @@ def save(slug,title,spec,statement,editorial,tags,cases,refs,starters,mutants,di
     (directory/'README.md').write_text(f'# {title}\n\n{statement}\n\n## Hướng giải\n\n{editorial}\n\n## Nguồn gốc và trạng thái\n\nNội dung và dữ liệu tổng hợp mới của CodeNavi, CC0-1.0. Các testcase đánh dấu hidden là dữ liệu demo công khai trong Git. Gói này là draft; phải chạy reference và mutant trên từng runtime rồi chứng nhận trước khi publish.\n',encoding='utf-8')
     CATALOG.append({'problemId':problem_id(slug),'slug':slug,'title':title,'mode':spec['mode'],'testcases':len(cases),'status':'draft-unverified'})
 
-def function(slug,title,name,params,result,statement,editorial,tags,cases,body,comparison=None,mutation=None,difficulty='medium'):
+def function(slug,title,name,params,result,statement,editorial,tags,cases,body,comparison=None,mutation=None,difficulty='medium',cpp_headers=()):
     spec={'version':1,'mode':'function','invocation':{'kind':'method','className':'Solution','methodName':name},'parameters':params,'returns':result,'comparison':comparison or {'kind':'exact'}}
     if mutation: spec['mutation']=mutation
     starters=wrap_function(name,params,result,dict(python='raise NotImplementedError("Implement the required method")',javascript='throw new Error("Implement the required method");',cpp='throw logic_error("Implement the required method");',java='throw new UnsupportedOperationException("Implement the required method");'))
-    save(slug,title,spec,statement,editorial,tags,cases,wrap_function(name,params,result,body),starters,wrap_function(name,params,result,default_body(result)),difficulty)
+    save(slug,title,spec,statement,editorial,tags,cases,wrap_function(name,params,result,body,cpp_headers),starters,wrap_function(name,params,result,default_body(result)),difficulty)
 
 # 01–04 retain native stdin/stdout conventions and integer precision.
 stdio_starters={
