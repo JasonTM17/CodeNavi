@@ -1,0 +1,1552 @@
+{
+  "boundaries": {
+    "githubActionsCiRun": "NOT_RUN_CI",
+    "linuxExternalSandbox": "NOT_RUN_EXTERNAL_SANDBOX",
+    "productionO1SloHumanApproval": "PENDING_HUMAN",
+    "productionTwoWindowO1AlertRule": "NOT_RUN",
+    "prometheusGrafanaAlertmanagerLive": "NOT_RUN",
+    "springLiveAndGoWorkerLive": "NOT_RUN",
+    "stagingLoadAndCostDrill": "NOT_RUN"
+  },
+  "clockModel": {
+    "clock": "single-process-process.hrtime.bigint-monotonic",
+    "note": "single-process loopback HTTP on 127.0.0.1 ephemeral ports; not multi-host or staging measurement",
+    "queueWaitClock": "coordinator enqueue->dequeue on process.hrtime.bigint monotonic nanoseconds"
+  },
+  "deterministicFixtureLabel": "deterministic-o1-fixture-controls",
+  "evidenceLabel": "real-http-loopback-measured",
+  "latencyDistribution": {
+    "allRowsFinitePositive": true,
+    "allRowsMonotonicPercentiles": true,
+    "errorCountSumPerStage": 4,
+    "errorCountsBySubject": {
+      "algorithm": 0,
+      "patterns": 1,
+      "sql": 1,
+      "system-design": 2
+    },
+    "errorTurnsIncludedInLatencyRows": true,
+    "rowCount": 16,
+    "rowsInObservedTimings": true,
+    "samplesPerSubjectStage": 48,
+    "stageCount": 4,
+    "subjectCount": 4,
+    "turnsPerSubject": 48
+  },
+  "o1AlertReport": {
+    "deterministicFixtureEvaluations": {
+      "assertions": {
+        "boundaryExactAllOk": true,
+        "boundaryMinus1AllOk": true,
+        "boundaryPlus1FiresTargetStage": true,
+        "errorRatioAboveMaxFires": true,
+        "errorRatioAtMaxOk": true,
+        "firingCaseErrorTurnsIncluded": true,
+        "firingCaseFiresAllStageRules": true,
+        "firingCaseSystemErrorFires": true,
+        "firingCaseTotalFiringAlerts": true,
+        "firingCaseTurnsBalanced": true,
+        "recoveryCaseClearsAllAlerts": true,
+        "recoveryCaseErrorTurnsIncluded": true,
+        "recoveryCaseTurnsBalanced": true
+      },
+      "boundaryCases": {
+        "admission": {
+          "exact": {
+            "anyFiring": false,
+            "deltaMs": 0,
+            "p95Ms": 750,
+            "targetStageFiring": false,
+            "targetStageStatus": "OK",
+            "thresholdMs": 750,
+            "totalFiringAlerts": 0
+          },
+          "minus1": {
+            "anyFiring": false,
+            "deltaMs": -1,
+            "p95Ms": 749,
+            "targetStageFiring": false,
+            "targetStageStatus": "OK",
+            "thresholdMs": 750,
+            "totalFiringAlerts": 0
+          },
+          "plus1": {
+            "anyFiring": true,
+            "deltaMs": 1,
+            "p95Ms": 751,
+            "targetStageFiring": true,
+            "targetStageStatus": "FIRING",
+            "thresholdMs": 750,
+            "totalFiringAlerts": 1
+          }
+        },
+        "execute": {
+          "exact": {
+            "anyFiring": false,
+            "deltaMs": 0,
+            "p95Ms": 2000,
+            "targetStageFiring": false,
+            "targetStageStatus": "OK",
+            "thresholdMs": 2000,
+            "totalFiringAlerts": 0
+          },
+          "minus1": {
+            "anyFiring": false,
+            "deltaMs": -1,
+            "p95Ms": 1999,
+            "targetStageFiring": false,
+            "targetStageStatus": "OK",
+            "thresholdMs": 2000,
+            "totalFiringAlerts": 0
+          },
+          "plus1": {
+            "anyFiring": true,
+            "deltaMs": 1,
+            "p95Ms": 2001,
+            "targetStageFiring": true,
+            "targetStageStatus": "FIRING",
+            "thresholdMs": 2000,
+            "totalFiringAlerts": 1
+          }
+        },
+        "finalize": {
+          "exact": {
+            "anyFiring": false,
+            "deltaMs": 0,
+            "p95Ms": 600,
+            "targetStageFiring": false,
+            "targetStageStatus": "OK",
+            "thresholdMs": 600,
+            "totalFiringAlerts": 0
+          },
+          "minus1": {
+            "anyFiring": false,
+            "deltaMs": -1,
+            "p95Ms": 599,
+            "targetStageFiring": false,
+            "targetStageStatus": "OK",
+            "thresholdMs": 600,
+            "totalFiringAlerts": 0
+          },
+          "plus1": {
+            "anyFiring": true,
+            "deltaMs": 1,
+            "p95Ms": 601,
+            "targetStageFiring": true,
+            "targetStageStatus": "FIRING",
+            "thresholdMs": 600,
+            "totalFiringAlerts": 1
+          }
+        },
+        "queue": {
+          "exact": {
+            "anyFiring": false,
+            "deltaMs": 0,
+            "p95Ms": 5000,
+            "targetStageFiring": false,
+            "targetStageStatus": "OK",
+            "thresholdMs": 5000,
+            "totalFiringAlerts": 0
+          },
+          "minus1": {
+            "anyFiring": false,
+            "deltaMs": -1,
+            "p95Ms": 4999,
+            "targetStageFiring": false,
+            "targetStageStatus": "OK",
+            "thresholdMs": 5000,
+            "totalFiringAlerts": 0
+          },
+          "plus1": {
+            "anyFiring": true,
+            "deltaMs": 1,
+            "p95Ms": 5001,
+            "targetStageFiring": true,
+            "targetStageStatus": "FIRING",
+            "thresholdMs": 5000,
+            "totalFiringAlerts": 1
+          }
+        }
+      },
+      "errorRatioBoundary": {
+        "aboveMax": {
+          "anyFiring": true,
+          "stageFiringCount": 0,
+          "stageOkCount": 4,
+          "stageStatuses": [
+            {
+              "alertId": "TC96_ADMISSION_SLOW",
+              "firing": false,
+              "maxP95Ms": 50,
+              "stage": "admission",
+              "status": "OK",
+              "thresholdMs": 750
+            },
+            {
+              "alertId": "TC96_QUEUE_SLOW",
+              "firing": false,
+              "maxP95Ms": 200,
+              "stage": "queue",
+              "status": "OK",
+              "thresholdMs": 5000
+            },
+            {
+              "alertId": "TC96_EXECUTE_SLOW",
+              "firing": false,
+              "maxP95Ms": 500,
+              "stage": "execute",
+              "status": "OK",
+              "thresholdMs": 2000
+            },
+            {
+              "alertId": "TC96_FINALIZE_SLOW",
+              "firing": false,
+              "maxP95Ms": 80,
+              "stage": "finalize",
+              "status": "OK",
+              "thresholdMs": 600
+            }
+          ],
+          "systemErrorRatio": 0.06,
+          "systemErrorRatioFiring": true,
+          "totalFiringAlerts": 1,
+          "turnAccounting": {
+            "balanced": true,
+            "errorTurns": 6,
+            "okTurns": 94,
+            "totalTurns": 100
+          }
+        },
+        "atMax": {
+          "anyFiring": false,
+          "stageFiringCount": 0,
+          "stageOkCount": 4,
+          "stageStatuses": [
+            {
+              "alertId": "TC96_ADMISSION_SLOW",
+              "firing": false,
+              "maxP95Ms": 50,
+              "stage": "admission",
+              "status": "OK",
+              "thresholdMs": 750
+            },
+            {
+              "alertId": "TC96_QUEUE_SLOW",
+              "firing": false,
+              "maxP95Ms": 200,
+              "stage": "queue",
+              "status": "OK",
+              "thresholdMs": 5000
+            },
+            {
+              "alertId": "TC96_EXECUTE_SLOW",
+              "firing": false,
+              "maxP95Ms": 500,
+              "stage": "execute",
+              "status": "OK",
+              "thresholdMs": 2000
+            },
+            {
+              "alertId": "TC96_FINALIZE_SLOW",
+              "firing": false,
+              "maxP95Ms": 80,
+              "stage": "finalize",
+              "status": "OK",
+              "thresholdMs": 600
+            }
+          ],
+          "systemErrorRatio": 0.05,
+          "systemErrorRatioFiring": false,
+          "totalFiringAlerts": 0,
+          "turnAccounting": {
+            "balanced": true,
+            "errorTurns": 5,
+            "okTurns": 95,
+            "totalTurns": 100
+          }
+        }
+      },
+      "firingCase": {
+        "anyFiring": true,
+        "evaluationMode": "single-batch-stage-p95-threshold-check",
+        "evaluator": "o1-alert-evaluator-v1",
+        "percentileMethod": "nearest-rank",
+        "stageFiringCount": 4,
+        "stageOkCount": 0,
+        "stageRuleResults": [
+          {
+            "alertId": "TC96_ADMISSION_SLOW",
+            "exceededRows": [
+              {
+                "deltaMs": 1,
+                "p95Ms": 751,
+                "subject": "algorithm",
+                "thresholdMs": 750
+              },
+              {
+                "deltaMs": 1,
+                "p95Ms": 751,
+                "subject": "sql",
+                "thresholdMs": 750
+              },
+              {
+                "deltaMs": 1,
+                "p95Ms": 751,
+                "subject": "patterns",
+                "thresholdMs": 750
+              },
+              {
+                "deltaMs": 1,
+                "p95Ms": 751,
+                "subject": "system-design",
+                "thresholdMs": 750
+              }
+            ],
+            "firing": true,
+            "maxP95Ms": 751,
+            "operator": "p95Ms > thresholdMs",
+            "ownerRole": "api-owner",
+            "stage": "admission",
+            "status": "FIRING",
+            "subjectP95Ms": {
+              "algorithm": 751,
+              "patterns": 751,
+              "sql": 751,
+              "system-design": 751
+            },
+            "thresholdMs": 750,
+            "thresholdStatus": "proposed-o1"
+          },
+          {
+            "alertId": "TC96_QUEUE_SLOW",
+            "exceededRows": [
+              {
+                "deltaMs": 1,
+                "p95Ms": 5001,
+                "subject": "algorithm",
+                "thresholdMs": 5000
+              },
+              {
+                "deltaMs": 1,
+                "p95Ms": 5001,
+                "subject": "sql",
+                "thresholdMs": 5000
+              },
+              {
+                "deltaMs": 1,
+                "p95Ms": 5001,
+                "subject": "patterns",
+                "thresholdMs": 5000
+              },
+              {
+                "deltaMs": 1,
+                "p95Ms": 5001,
+                "subject": "system-design",
+                "thresholdMs": 5000
+              }
+            ],
+            "firing": true,
+            "maxP95Ms": 5001,
+            "operator": "p95Ms > thresholdMs",
+            "ownerRole": "judge-scheduler-owner",
+            "stage": "queue",
+            "status": "FIRING",
+            "subjectP95Ms": {
+              "algorithm": 5001,
+              "patterns": 5001,
+              "sql": 5001,
+              "system-design": 5001
+            },
+            "thresholdMs": 5000,
+            "thresholdStatus": "proposed"
+          },
+          {
+            "alertId": "TC96_EXECUTE_SLOW",
+            "exceededRows": [
+              {
+                "deltaMs": 1,
+                "p95Ms": 2001,
+                "subject": "algorithm",
+                "thresholdMs": 2000
+              },
+              {
+                "deltaMs": 1,
+                "p95Ms": 2001,
+                "subject": "sql",
+                "thresholdMs": 2000
+              },
+              {
+                "deltaMs": 1,
+                "p95Ms": 2001,
+                "subject": "patterns",
+                "thresholdMs": 2000
+              },
+              {
+                "deltaMs": 1,
+                "p95Ms": 2001,
+                "subject": "system-design",
+                "thresholdMs": 2000
+              }
+            ],
+            "firing": true,
+            "maxP95Ms": 2001,
+            "operator": "p95Ms > thresholdMs",
+            "ownerRole": "sandbox-executor-owner",
+            "stage": "execute",
+            "status": "FIRING",
+            "subjectP95Ms": {
+              "algorithm": 2001,
+              "patterns": 2001,
+              "sql": 2001,
+              "system-design": 2001
+            },
+            "thresholdMs": 2000,
+            "thresholdStatus": "proposed"
+          },
+          {
+            "alertId": "TC96_FINALIZE_SLOW",
+            "exceededRows": [
+              {
+                "deltaMs": 1,
+                "p95Ms": 601,
+                "subject": "algorithm",
+                "thresholdMs": 600
+              },
+              {
+                "deltaMs": 1,
+                "p95Ms": 601,
+                "subject": "sql",
+                "thresholdMs": 600
+              },
+              {
+                "deltaMs": 1,
+                "p95Ms": 601,
+                "subject": "patterns",
+                "thresholdMs": 600
+              },
+              {
+                "deltaMs": 1,
+                "p95Ms": 601,
+                "subject": "system-design",
+                "thresholdMs": 600
+              }
+            ],
+            "firing": true,
+            "maxP95Ms": 601,
+            "operator": "p95Ms > thresholdMs",
+            "ownerRole": "settlement-owner",
+            "stage": "finalize",
+            "status": "FIRING",
+            "subjectP95Ms": {
+              "algorithm": 601,
+              "patterns": 601,
+              "sql": 601,
+              "system-design": 601
+            },
+            "thresholdMs": 600,
+            "thresholdStatus": "proposed"
+          }
+        ],
+        "stageRulesEvaluated": 4,
+        "subjectOrder": [
+          "algorithm",
+          "sql",
+          "patterns",
+          "system-design"
+        ],
+        "systemErrorRatio": {
+          "firing": true,
+          "learnerErrorTurns": 2,
+          "metric": "systemErrorTurns / totalTurns",
+          "operator": "ratio > thresholdMax",
+          "ratio": 0.06,
+          "status": "FIRING",
+          "systemErrorTurns": 6,
+          "thresholdMax": 0.05,
+          "thresholdStatus": "proposed",
+          "totalTurns": 100
+        },
+        "thresholdSource": {
+          "catalogId": "observability-slo-v1",
+          "evidenceLabel": "simulated-model",
+          "schemaVersion": "1.0.0",
+          "thresholdStatusNote": "committed catalog thresholds are proposed / proposed-o1, not human-approved production SLO"
+        },
+        "totalFiringAlerts": 5,
+        "turnAccounting": {
+          "balanced": true,
+          "errorTurns": 8,
+          "errorTurnsByClass": [
+            {
+              "count": 6,
+              "failureClass": "SE",
+              "turnIds": [
+                "fixture-se-1",
+                "fixture-se-2",
+                "fixture-se-3",
+                "fixture-se-4",
+                "fixture-se-5",
+                "fixture-se-6"
+              ]
+            },
+            {
+              "count": 2,
+              "failureClass": "WA",
+              "turnIds": [
+                "fixture-wa-1",
+                "fixture-wa-2"
+              ]
+            }
+          ],
+          "errorTurnsIncludedInReport": true,
+          "learnerErrorTurns": 2,
+          "okTurns": 92,
+          "okTurnsPlusErrorTurns": 100,
+          "systemErrorTurns": 6,
+          "totalTurns": 100
+        },
+        "windowRuleConfig": {
+          "consecutiveWindows": 2,
+          "firingStatus": "FIRING",
+          "insufficientDataStatus": "INSUFFICIENT_DATA",
+          "minSamplesPerWindow": 100,
+          "okStatus": "OK",
+          "percentileMethod": "nearest-rank",
+          "windowMs": 300000
+        }
+      },
+      "label": "deterministic-o1-fixture-controls",
+      "recoveryCase": {
+        "anyFiring": false,
+        "evaluationMode": "single-batch-stage-p95-threshold-check",
+        "evaluator": "o1-alert-evaluator-v1",
+        "percentileMethod": "nearest-rank",
+        "stageFiringCount": 0,
+        "stageOkCount": 4,
+        "stageRuleResults": [
+          {
+            "alertId": "TC96_ADMISSION_SLOW",
+            "exceededRows": [],
+            "firing": false,
+            "maxP95Ms": 50,
+            "operator": "p95Ms > thresholdMs",
+            "ownerRole": "api-owner",
+            "stage": "admission",
+            "status": "OK",
+            "subjectP95Ms": {
+              "algorithm": 50,
+              "patterns": 50,
+              "sql": 50,
+              "system-design": 50
+            },
+            "thresholdMs": 750,
+            "thresholdStatus": "proposed-o1"
+          },
+          {
+            "alertId": "TC96_QUEUE_SLOW",
+            "exceededRows": [],
+            "firing": false,
+            "maxP95Ms": 200,
+            "operator": "p95Ms > thresholdMs",
+            "ownerRole": "judge-scheduler-owner",
+            "stage": "queue",
+            "status": "OK",
+            "subjectP95Ms": {
+              "algorithm": 200,
+              "patterns": 200,
+              "sql": 200,
+              "system-design": 200
+            },
+            "thresholdMs": 5000,
+            "thresholdStatus": "proposed"
+          },
+          {
+            "alertId": "TC96_EXECUTE_SLOW",
+            "exceededRows": [],
+            "firing": false,
+            "maxP95Ms": 500,
+            "operator": "p95Ms > thresholdMs",
+            "ownerRole": "sandbox-executor-owner",
+            "stage": "execute",
+            "status": "OK",
+            "subjectP95Ms": {
+              "algorithm": 500,
+              "patterns": 500,
+              "sql": 500,
+              "system-design": 500
+            },
+            "thresholdMs": 2000,
+            "thresholdStatus": "proposed"
+          },
+          {
+            "alertId": "TC96_FINALIZE_SLOW",
+            "exceededRows": [],
+            "firing": false,
+            "maxP95Ms": 80,
+            "operator": "p95Ms > thresholdMs",
+            "ownerRole": "settlement-owner",
+            "stage": "finalize",
+            "status": "OK",
+            "subjectP95Ms": {
+              "algorithm": 80,
+              "patterns": 80,
+              "sql": 80,
+              "system-design": 80
+            },
+            "thresholdMs": 600,
+            "thresholdStatus": "proposed"
+          }
+        ],
+        "stageRulesEvaluated": 4,
+        "subjectOrder": [
+          "algorithm",
+          "sql",
+          "patterns",
+          "system-design"
+        ],
+        "systemErrorRatio": {
+          "firing": false,
+          "learnerErrorTurns": 2,
+          "metric": "systemErrorTurns / totalTurns",
+          "operator": "ratio > thresholdMax",
+          "ratio": 0.02,
+          "status": "OK",
+          "systemErrorTurns": 2,
+          "thresholdMax": 0.05,
+          "thresholdStatus": "proposed",
+          "totalTurns": 100
+        },
+        "thresholdSource": {
+          "catalogId": "observability-slo-v1",
+          "evidenceLabel": "simulated-model",
+          "schemaVersion": "1.0.0",
+          "thresholdStatusNote": "committed catalog thresholds are proposed / proposed-o1, not human-approved production SLO"
+        },
+        "totalFiringAlerts": 0,
+        "turnAccounting": {
+          "balanced": true,
+          "errorTurns": 4,
+          "errorTurnsByClass": [
+            {
+              "count": 2,
+              "failureClass": "SE",
+              "turnIds": [
+                "fixture-se-1",
+                "fixture-se-2"
+              ]
+            },
+            {
+              "count": 2,
+              "failureClass": "WA",
+              "turnIds": [
+                "fixture-wa-1",
+                "fixture-wa-2"
+              ]
+            }
+          ],
+          "errorTurnsIncludedInReport": true,
+          "learnerErrorTurns": 2,
+          "okTurns": 96,
+          "okTurnsPlusErrorTurns": 100,
+          "systemErrorTurns": 2,
+          "totalTurns": 100
+        },
+        "windowRuleConfig": {
+          "consecutiveWindows": 2,
+          "firingStatus": "FIRING",
+          "insufficientDataStatus": "INSUFFICIENT_DATA",
+          "minSamplesPerWindow": 100,
+          "okStatus": "OK",
+          "percentileMethod": "nearest-rank",
+          "windowMs": 300000
+        }
+      }
+    },
+    "deterministicFixtureLabel": "deterministic-o1-fixture-controls",
+    "liveEvaluationLabel": "observed-sample-live-alert-state",
+    "liveEvaluationSummary": {
+      "errorTurnDetails": [
+        {
+          "errorClass": "timeout",
+          "failureClass": "SE",
+          "finalStatus": "completed",
+          "phase": "before",
+          "settleCount": 1,
+          "settledThroughFinalize": true,
+          "subject": "system-design",
+          "turnId": "pl07-007-system-design",
+          "turnIndex": 7,
+          "verdictClass": "SE",
+          "workerId": "w-b"
+        },
+        {
+          "errorClass": "upstream_unavailable",
+          "failureClass": "SE",
+          "finalStatus": "completed",
+          "phase": "duringSlow",
+          "settleCount": 1,
+          "settledThroughFinalize": true,
+          "subject": "patterns",
+          "turnId": "pl07-066-patterns",
+          "turnIndex": 66,
+          "verdictClass": "SE",
+          "workerId": "w-a"
+        },
+        {
+          "errorClass": "none",
+          "failureClass": "WA",
+          "finalStatus": "completed",
+          "phase": "afterRecovery",
+          "settleCount": 1,
+          "settledThroughFinalize": true,
+          "subject": "system-design",
+          "turnId": "pl07-107-system-design",
+          "turnIndex": 107,
+          "verdictClass": "WA",
+          "workerId": "w-c"
+        },
+        {
+          "errorClass": "none",
+          "failureClass": "WA",
+          "finalStatus": "completed",
+          "phase": "afterRecovery",
+          "settleCount": 1,
+          "settledThroughFinalize": true,
+          "subject": "sql",
+          "turnId": "pl07-165-sql",
+          "turnIndex": 165,
+          "verdictClass": "WA",
+          "workerId": "w-a"
+        }
+      ],
+      "evaluationMode": "single-batch-stage-p95-threshold-check",
+      "label": "observed-sample-live-alert-state",
+      "liveStageRuleResultsInObservedTimings": true,
+      "stageRulesEvaluated": 4,
+      "systemErrorRatio": {
+        "firing": false,
+        "learnerErrorTurns": 2,
+        "ratio": 0.010417,
+        "status": "OK",
+        "systemErrorTurns": 2,
+        "thresholdMax": 0.05,
+        "totalTurns": 192
+      },
+      "turnAccounting": {
+        "balanced": true,
+        "errorTurns": 4,
+        "errorTurnsByClass": [
+          {
+            "count": 2,
+            "failureClass": "SE",
+            "turnIds": [
+              "pl07-007-system-design",
+              "pl07-066-patterns"
+            ]
+          },
+          {
+            "count": 2,
+            "failureClass": "WA",
+            "turnIds": [
+              "pl07-107-system-design",
+              "pl07-165-sql"
+            ]
+          }
+        ],
+        "errorTurnsIncludedInReport": true,
+        "learnerErrorTurns": 2,
+        "okTurns": 188,
+        "okTurnsPlusErrorTurns": 192,
+        "systemErrorTurns": 2,
+        "totalTurns": 192
+      }
+    },
+    "thresholdsSource": {
+      "catalogFile": "packages/contracts/operations/observability-slo-v1.json",
+      "catalogId": "observability-slo-v1",
+      "duplicateRewardsMax": 0,
+      "evidenceLabel": "simulated-model",
+      "lostResultsMax": 0,
+      "schemaVersion": "1.0.0",
+      "stageThresholds": [
+        {
+          "alertId": "TC96_ADMISSION_SLOW",
+          "ownerRole": "api-owner",
+          "stage": "admission",
+          "thresholdMs": 750,
+          "thresholdStatus": "proposed-o1"
+        },
+        {
+          "alertId": "TC96_QUEUE_SLOW",
+          "ownerRole": "judge-scheduler-owner",
+          "stage": "queue",
+          "thresholdMs": 5000,
+          "thresholdStatus": "proposed"
+        },
+        {
+          "alertId": "TC96_EXECUTE_SLOW",
+          "ownerRole": "sandbox-executor-owner",
+          "stage": "execute",
+          "thresholdMs": 2000,
+          "thresholdStatus": "proposed"
+        },
+        {
+          "alertId": "TC96_FINALIZE_SLOW",
+          "ownerRole": "settlement-owner",
+          "stage": "finalize",
+          "thresholdMs": 600,
+          "thresholdStatus": "proposed"
+        }
+      ],
+      "systemErrorRatioMax": 0.05,
+      "systemErrorRatioThresholdStatus": "proposed",
+      "thresholdStatusNote": "committed catalog thresholds are proposed / proposed-o1, not human-approved production SLO",
+      "windowRule": {
+        "consecutiveWindows": 2,
+        "firingStatus": "FIRING",
+        "insufficientDataStatus": "INSUFFICIENT_DATA",
+        "minSamplesPerWindow": 100,
+        "okStatus": "OK",
+        "percentileMethod": "nearest-rank",
+        "windowMs": 300000
+      }
+    }
+  },
+  "observedAlertLabel": "observed-sample-live-alert-state",
+  "observedTimings": {
+    "auditWallMs": 8048,
+    "clockModel": "single-process-process.hrtime.bigint-monotonic",
+    "o1LiveAlertReport": {
+      "evaluation": {
+        "anyFiring": false,
+        "evaluationMode": "single-batch-stage-p95-threshold-check",
+        "evaluator": "o1-alert-evaluator-v1",
+        "percentileMethod": "nearest-rank",
+        "stageFiringCount": 0,
+        "stageOkCount": 4,
+        "stageRuleResults": [
+          {
+            "alertId": "TC96_ADMISSION_SLOW",
+            "exceededRows": [],
+            "firing": false,
+            "maxP95Ms": 10.14,
+            "operator": "p95Ms > thresholdMs",
+            "ownerRole": "api-owner",
+            "stage": "admission",
+            "status": "OK",
+            "subjectP95Ms": {
+              "algorithm": 10.14,
+              "patterns": 1.83,
+              "sql": 1.51,
+              "system-design": 1.85
+            },
+            "thresholdMs": 750,
+            "thresholdStatus": "proposed-o1"
+          },
+          {
+            "alertId": "TC96_QUEUE_SLOW",
+            "exceededRows": [],
+            "firing": false,
+            "maxP95Ms": 1178.68,
+            "operator": "p95Ms > thresholdMs",
+            "ownerRole": "judge-scheduler-owner",
+            "stage": "queue",
+            "status": "OK",
+            "subjectP95Ms": {
+              "algorithm": 516.02,
+              "patterns": 1178.68,
+              "sql": 511.78,
+              "system-design": 766.64
+            },
+            "thresholdMs": 5000,
+            "thresholdStatus": "proposed"
+          },
+          {
+            "alertId": "TC96_EXECUTE_SLOW",
+            "exceededRows": [],
+            "firing": false,
+            "maxP95Ms": 416.32,
+            "operator": "p95Ms > thresholdMs",
+            "ownerRole": "sandbox-executor-owner",
+            "stage": "execute",
+            "status": "OK",
+            "subjectP95Ms": {
+              "algorithm": 416.32,
+              "patterns": 415.47,
+              "sql": 408.49,
+              "system-design": 409.91
+            },
+            "thresholdMs": 2000,
+            "thresholdStatus": "proposed"
+          },
+          {
+            "alertId": "TC96_FINALIZE_SLOW",
+            "exceededRows": [],
+            "firing": false,
+            "maxP95Ms": 6.49,
+            "operator": "p95Ms > thresholdMs",
+            "ownerRole": "settlement-owner",
+            "stage": "finalize",
+            "status": "OK",
+            "subjectP95Ms": {
+              "algorithm": 6.49,
+              "patterns": 2.99,
+              "sql": 2.05,
+              "system-design": 5.56
+            },
+            "thresholdMs": 600,
+            "thresholdStatus": "proposed"
+          }
+        ],
+        "stageRulesEvaluated": 4,
+        "subjectOrder": [
+          "algorithm",
+          "sql",
+          "patterns",
+          "system-design"
+        ],
+        "systemErrorRatio": {
+          "firing": false,
+          "learnerErrorTurns": 2,
+          "metric": "systemErrorTurns / totalTurns",
+          "operator": "ratio > thresholdMax",
+          "ratio": 0.010417,
+          "status": "OK",
+          "systemErrorTurns": 2,
+          "thresholdMax": 0.05,
+          "thresholdStatus": "proposed",
+          "totalTurns": 192
+        },
+        "thresholdSource": {
+          "catalogId": "observability-slo-v1",
+          "evidenceLabel": "simulated-model",
+          "schemaVersion": "1.0.0",
+          "thresholdStatusNote": "committed catalog thresholds are proposed / proposed-o1, not human-approved production SLO"
+        },
+        "totalFiringAlerts": 0,
+        "turnAccounting": {
+          "balanced": true,
+          "errorTurns": 4,
+          "errorTurnsByClass": [
+            {
+              "count": 2,
+              "failureClass": "SE",
+              "turnIds": [
+                "pl07-007-system-design",
+                "pl07-066-patterns"
+              ]
+            },
+            {
+              "count": 2,
+              "failureClass": "WA",
+              "turnIds": [
+                "pl07-107-system-design",
+                "pl07-165-sql"
+              ]
+            }
+          ],
+          "errorTurnsIncludedInReport": true,
+          "learnerErrorTurns": 2,
+          "okTurns": 188,
+          "okTurnsPlusErrorTurns": 192,
+          "systemErrorTurns": 2,
+          "totalTurns": 192
+        },
+        "windowRuleConfig": {
+          "consecutiveWindows": 2,
+          "firingStatus": "FIRING",
+          "insufficientDataStatus": "INSUFFICIENT_DATA",
+          "minSamplesPerWindow": 100,
+          "okStatus": "OK",
+          "percentileMethod": "nearest-rank",
+          "windowMs": 300000
+        }
+      },
+      "label": "observed-sample-live-alert-state"
+    },
+    "scopeLabel": "real-http-loopback-measured",
+    "stageRows": [
+      {
+        "errorCount": 0,
+        "maxMs": 11.33,
+        "minMs": 1.29,
+        "n": 48,
+        "p50Ms": 1.35,
+        "p95Ms": 10.14,
+        "p99Ms": 11.33,
+        "stage": "admission",
+        "subject": "algorithm"
+      },
+      {
+        "errorCount": 0,
+        "maxMs": 3582.07,
+        "minMs": 0.35,
+        "n": 48,
+        "p50Ms": 2.7,
+        "p95Ms": 516.02,
+        "p99Ms": 3582.07,
+        "stage": "queue",
+        "subject": "algorithm"
+      },
+      {
+        "errorCount": 0,
+        "maxMs": 431.74,
+        "minMs": 8.66,
+        "n": 48,
+        "p50Ms": 14.36,
+        "p95Ms": 416.32,
+        "p99Ms": 431.74,
+        "stage": "execute",
+        "subject": "algorithm"
+      },
+      {
+        "errorCount": 0,
+        "maxMs": 20.06,
+        "minMs": 0.91,
+        "n": 48,
+        "p50Ms": 0.91,
+        "p95Ms": 6.49,
+        "p99Ms": 20.06,
+        "stage": "finalize",
+        "subject": "algorithm"
+      },
+      {
+        "errorCount": 1,
+        "maxMs": 1.63,
+        "minMs": 1,
+        "n": 48,
+        "p50Ms": 1.06,
+        "p95Ms": 1.51,
+        "p99Ms": 1.63,
+        "stage": "admission",
+        "subject": "sql"
+      },
+      {
+        "errorCount": 1,
+        "maxMs": 3178.75,
+        "minMs": 0.35,
+        "n": 48,
+        "p50Ms": 2.36,
+        "p95Ms": 511.78,
+        "p99Ms": 3178.75,
+        "stage": "queue",
+        "subject": "sql"
+      },
+      {
+        "errorCount": 1,
+        "maxMs": 422.52,
+        "minMs": 8.35,
+        "n": 48,
+        "p50Ms": 13.44,
+        "p95Ms": 408.49,
+        "p99Ms": 422.52,
+        "stage": "execute",
+        "subject": "sql"
+      },
+      {
+        "errorCount": 1,
+        "maxMs": 5.74,
+        "minMs": 0.7,
+        "n": 48,
+        "p50Ms": 0.71,
+        "p95Ms": 2.05,
+        "p99Ms": 5.74,
+        "stage": "finalize",
+        "subject": "sql"
+      },
+      {
+        "errorCount": 1,
+        "maxMs": 2.81,
+        "minMs": 1.18,
+        "n": 48,
+        "p50Ms": 1.26,
+        "p95Ms": 1.83,
+        "p99Ms": 2.81,
+        "stage": "admission",
+        "subject": "patterns"
+      },
+      {
+        "errorCount": 1,
+        "maxMs": 4389.38,
+        "minMs": 0.38,
+        "n": 48,
+        "p50Ms": 3.82,
+        "p95Ms": 1178.68,
+        "p99Ms": 4389.38,
+        "stage": "queue",
+        "subject": "patterns"
+      },
+      {
+        "errorCount": 1,
+        "maxMs": 426.96,
+        "minMs": 6.74,
+        "n": 48,
+        "p50Ms": 13.53,
+        "p95Ms": 415.47,
+        "p99Ms": 426.96,
+        "stage": "execute",
+        "subject": "patterns"
+      },
+      {
+        "errorCount": 1,
+        "maxMs": 19.78,
+        "minMs": 0.81,
+        "n": 48,
+        "p50Ms": 0.81,
+        "p95Ms": 2.99,
+        "p99Ms": 19.78,
+        "stage": "finalize",
+        "subject": "patterns"
+      },
+      {
+        "errorCount": 2,
+        "maxMs": 9.76,
+        "minMs": 0.89,
+        "n": 48,
+        "p50Ms": 0.96,
+        "p95Ms": 1.85,
+        "p99Ms": 9.76,
+        "stage": "admission",
+        "subject": "system-design"
+      },
+      {
+        "errorCount": 2,
+        "maxMs": 4002.26,
+        "minMs": 0.35,
+        "n": 48,
+        "p50Ms": 2.2,
+        "p95Ms": 766.64,
+        "p99Ms": 4002.26,
+        "stage": "queue",
+        "subject": "system-design"
+      },
+      {
+        "errorCount": 2,
+        "maxMs": 430.38,
+        "minMs": 8.36,
+        "n": 48,
+        "p50Ms": 14.72,
+        "p95Ms": 409.91,
+        "p99Ms": 430.38,
+        "stage": "execute",
+        "subject": "system-design"
+      },
+      {
+        "errorCount": 2,
+        "maxMs": 8.02,
+        "minMs": 0.6,
+        "n": 48,
+        "p50Ms": 0.61,
+        "p95Ms": 5.56,
+        "p99Ms": 8.02,
+        "stage": "finalize",
+        "subject": "system-design"
+      }
+    ],
+    "tc07": {
+      "midFlightStatusQuery": {
+        "elapsedMs": 6.18,
+        "httpStatus": 200,
+        "monoOffsetMs": 1680.125,
+        "state": "queued",
+        "turnId": "pl07-094-patterns"
+      },
+      "restoredDelayMs": 0,
+      "slowAppliedDelayMs": 400,
+      "slowControlRequestMs": {
+        "applyMs": 5.18,
+        "restoreMs": 9.41
+      },
+      "slowWorkerId": "w-b",
+      "slowWorkerMedianComparison": {
+        "afterLessThanDuring": true,
+        "afterRecoveryMs": 11.42,
+        "beforeMs": 29.12,
+        "duringSlowMs": 419.03
+      },
+      "workerPhaseExecuteMs": {
+        "w-a": {
+          "afterRecovery": {
+            "maxMs": 44.3,
+            "medianMs": 11.48,
+            "minMs": 6.74,
+            "n": 32
+          },
+          "before": {
+            "maxMs": 64.97,
+            "medianMs": 29.4,
+            "minMs": 8.36,
+            "n": 20
+          },
+          "duringSlow": {
+            "maxMs": 33.79,
+            "medianMs": 9.88,
+            "minMs": 7.17,
+            "n": 12
+          }
+        },
+        "w-b": {
+          "afterRecovery": {
+            "maxMs": 33.99,
+            "medianMs": 11.42,
+            "minMs": 8.66,
+            "n": 32
+          },
+          "before": {
+            "maxMs": 87.66,
+            "medianMs": 29.12,
+            "minMs": 11.07,
+            "n": 20
+          },
+          "duringSlow": {
+            "maxMs": 431.74,
+            "medianMs": 419.03,
+            "minMs": 408.49,
+            "n": 12
+          }
+        },
+        "w-c": {
+          "afterRecovery": {
+            "maxMs": 34.39,
+            "medianMs": 11.65,
+            "minMs": 7.46,
+            "n": 32
+          },
+          "before": {
+            "maxMs": 67,
+            "medianMs": 30.65,
+            "minMs": 11.68,
+            "n": 20
+          },
+          "duringSlow": {
+            "maxMs": 30.28,
+            "medianMs": 10.38,
+            "minMs": 7.13,
+            "n": 12
+          }
+        }
+      }
+    },
+    "windowConservationTimings": {
+      "afterSlowPhaseEndMonoMs": 6488.588,
+      "midFlightEndMonoMs": 804.455,
+      "postDrainEndMonoMs": 7473.627,
+      "windowStartMonoMs": 0
+    }
+  },
+  "percentileFormula": "sort ascending finite numbers; rank = clamp(ceil(p * n), 1, n) (1-indexed); value = sorted[rank - 1]; n = 0 -> null",
+  "percentileMethod": "nearest-rank",
+  "schemaVersion": "perf-latency-phase07-evidence-v1",
+  "stages": [
+    "admission",
+    "queue",
+    "execute",
+    "finalize"
+  ],
+  "subjects": [
+    "algorithm",
+    "sql",
+    "patterns",
+    "system-design"
+  ],
+  "tc07": {
+    "allWorkerPhaseCountsNonZero": true,
+    "errorTurnsSettledThroughFinalize": 4,
+    "perWorkerPhaseCounts": {
+      "w-a": {
+        "afterRecovery": 32,
+        "before": 20,
+        "duringSlow": 12
+      },
+      "w-b": {
+        "afterRecovery": 32,
+        "before": 20,
+        "duringSlow": 12
+      },
+      "w-c": {
+        "afterRecovery": 32,
+        "before": 20,
+        "duringSlow": 12
+      }
+    },
+    "phaseOrder": [
+      "before",
+      "duringSlow",
+      "afterRecovery"
+    ],
+    "slowDelayAppliedMs": 400,
+    "slowDelayRestoredMs": 0,
+    "slowWorkerAllPhasesNonZero": true,
+    "slowWorkerHandledCounts": {
+      "afterRecovery": 32,
+      "before": 20,
+      "duringSlow": 12
+    },
+    "slowWorkerId": "w-b",
+    "statusLookup": {
+      "allTurnsQueryable": true,
+      "allTurnsTerminalAfterDrain": true,
+      "duplicateSettles": 0,
+      "lostTurns": 0,
+      "midFlightQuery": {
+        "acceptedNonTerminalStates": [
+          "queued",
+          "running"
+        ],
+        "httpStatus": 200,
+        "knownStatus": true,
+        "no404OrTimeout": true,
+        "nonTerminalDuringSlow": true,
+        "turnId": "pl07-094-patterns"
+      },
+      "statusHttp200Count": 192,
+      "terminalStatusCount": 192,
+      "traceLookupSucceeded": 192,
+      "traceLookupTotal": 192,
+      "turnsSent": 192,
+      "unexplainedTurns": 0,
+      "uniqueTurnIdsReadable": 192
+    },
+    "workerIds": [
+      "w-a",
+      "w-b",
+      "w-c"
+    ],
+    "workerServerCountsMatchExpected": true,
+    "workerServerProcessedCounts": {
+      "w-a": {
+        "afterRecovery": 32,
+        "before": 20,
+        "duringSlow": 12
+      },
+      "w-b": {
+        "afterRecovery": 32,
+        "before": 20,
+        "duringSlow": 12
+      },
+      "w-c": {
+        "afterRecovery": 32,
+        "before": 20,
+        "duringSlow": 12
+      }
+    }
+  },
+  "windowConservation": {
+    "allBalanced": true,
+    "clock": "single coordinator process.hrtime.bigint monotonic",
+    "equation": "received === completed + pending",
+    "globalCompletedEqualsSubjectSum": true,
+    "globalPendingEqualsSubjectSum": true,
+    "globalReceivedEqualsSubjectSum": true,
+    "midFlightPendingGreaterThanZero": true,
+    "postDrainPendingEqualsZero": true,
+    "snapshotCount": 3,
+    "snapshots": [
+      {
+        "bySubject": {
+          "algorithm": {
+            "completed": 6,
+            "pending": 9,
+            "received": 15
+          },
+          "patterns": {
+            "completed": 6,
+            "pending": 9,
+            "received": 15
+          },
+          "sql": {
+            "completed": 6,
+            "pending": 9,
+            "received": 15
+          },
+          "system-design": {
+            "completed": 6,
+            "pending": 9,
+            "received": 15
+          }
+        },
+        "checks": {
+          "allSubjectFieldsValid": true,
+          "completedCrossSumOk": true,
+          "globalBalanceOk": true,
+          "pendingCrossSumOk": true,
+          "perSubjectBalanceOk": true,
+          "receivedCrossSumOk": true,
+          "subjectSetExact": true,
+          "windowBoundsValid": true
+        },
+        "global": {
+          "completed": 24,
+          "pending": 36,
+          "received": 60
+        },
+        "id": "mid-flight",
+        "nonQuiescent": true,
+        "ok": true,
+        "phase": "before"
+      },
+      {
+        "bySubject": {
+          "algorithm": {
+            "completed": 24,
+            "pending": 0,
+            "received": 24
+          },
+          "patterns": {
+            "completed": 24,
+            "pending": 0,
+            "received": 24
+          },
+          "sql": {
+            "completed": 24,
+            "pending": 0,
+            "received": 24
+          },
+          "system-design": {
+            "completed": 24,
+            "pending": 0,
+            "received": 24
+          }
+        },
+        "checks": {
+          "allSubjectFieldsValid": true,
+          "completedCrossSumOk": true,
+          "globalBalanceOk": true,
+          "pendingCrossSumOk": true,
+          "perSubjectBalanceOk": true,
+          "receivedCrossSumOk": true,
+          "subjectSetExact": true,
+          "windowBoundsValid": true
+        },
+        "global": {
+          "completed": 96,
+          "pending": 0,
+          "received": 96
+        },
+        "id": "after-slow-phase-drained",
+        "nonQuiescent": false,
+        "ok": true,
+        "phase": "duringSlow"
+      },
+      {
+        "bySubject": {
+          "algorithm": {
+            "completed": 48,
+            "pending": 0,
+            "received": 48
+          },
+          "patterns": {
+            "completed": 48,
+            "pending": 0,
+            "received": 48
+          },
+          "sql": {
+            "completed": 48,
+            "pending": 0,
+            "received": 48
+          },
+          "system-design": {
+            "completed": 48,
+            "pending": 0,
+            "received": 48
+          }
+        },
+        "checks": {
+          "allSubjectFieldsValid": true,
+          "completedCrossSumOk": true,
+          "globalBalanceOk": true,
+          "pendingCrossSumOk": true,
+          "perSubjectBalanceOk": true,
+          "receivedCrossSumOk": true,
+          "subjectSetExact": true,
+          "windowBoundsValid": true
+        },
+        "global": {
+          "completed": 192,
+          "pending": 0,
+          "received": 192
+        },
+        "id": "post-drain",
+        "nonQuiescent": false,
+        "ok": true,
+        "phase": "afterRecovery"
+      }
+    ]
+  },
+  "workload": {
+    "errorTurnCount": 4,
+    "errorTurnFixtures": [
+      {
+        "errorClass": "timeout",
+        "failureClass": "SE",
+        "phase": "before",
+        "subject": "system-design",
+        "turnId": "pl07-007-system-design",
+        "turnIndex": 7,
+        "verdictClass": "SE",
+        "workerId": "w-b"
+      },
+      {
+        "errorClass": "upstream_unavailable",
+        "failureClass": "SE",
+        "phase": "duringSlow",
+        "subject": "patterns",
+        "turnId": "pl07-066-patterns",
+        "turnIndex": 66,
+        "verdictClass": "SE",
+        "workerId": "w-a"
+      },
+      {
+        "errorClass": "none",
+        "failureClass": "WA",
+        "phase": "afterRecovery",
+        "subject": "system-design",
+        "turnId": "pl07-107-system-design",
+        "turnIndex": 107,
+        "verdictClass": "WA",
+        "workerId": "w-c"
+      },
+      {
+        "errorClass": "none",
+        "failureClass": "WA",
+        "phase": "afterRecovery",
+        "subject": "sql",
+        "turnId": "pl07-165-sql",
+        "turnIndex": 165,
+        "verdictClass": "WA",
+        "workerId": "w-a"
+      }
+    ],
+    "perSubjectPhaseTurnCounts": {
+      "afterRecovery": 24,
+      "before": 15,
+      "duringSlow": 9
+    },
+    "perWorkerPhaseTurnCounts": {
+      "afterRecovery": 32,
+      "before": 20,
+      "duringSlow": 12
+    },
+    "phaseOrder": [
+      "before",
+      "duringSlow",
+      "afterRecovery"
+    ],
+    "phaseTurnCounts": {
+      "afterRecovery": 96,
+      "before": 60,
+      "duringSlow": 36
+    },
+    "recoveryDelayMs": 0,
+    "slowDelayMs": 400,
+    "slowWorkerId": "w-b",
+    "subjectsCount": 4,
+    "turnsPerSubject": 48,
+    "turnsPerWorkerTotal": {
+      "w-a": 64,
+      "w-b": 64,
+      "w-c": 64
+    },
+    "turnsTotal": 192
+  }
+}
