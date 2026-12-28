@@ -25,7 +25,8 @@ export interface JudgingRecordStore {
     findFencedRecord(identity: any, sequence: number): Promise<any | null>;
     finalizeFencedRecord(identity: any, sequence: number, outcome: FinalizeOutcome): Promise<any | null>;
     markCleanupPending(recordId: any, domainId: string, attemptId: string): Promise<unknown>;
-    confirmCleanup(recordId: any, attemptId: string): Promise<unknown>;
+    confirmCleanup(recordId: any, attemptId: string): Promise<{ modifiedCount?: number }>;
+    countCleanupPending(mode: string): Promise<number>;
     findExpiredLeaseRecords(limit: number): Promise<any[]>;
     requeueExpiredRecord(old: any, exhausted: boolean): Promise<any | null>;
     findRecordById(recordId: any): Promise<any | null>;

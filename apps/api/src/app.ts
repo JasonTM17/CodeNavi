@@ -135,11 +135,15 @@ export function createApp(options: AppOptions = {}) {
         leaseMs: options.leaseMs ?? 30000,
         maxPending: options.maxPending ?? 1000,
         maxPendingPerUser: options.maxPendingPerUser ?? 10,
-        // The identity owner re-checks the session immediately before an admission write.
-        // Guest rows carry no uid: tolerated only for an injected `authenticate` overlay.
+        // The identity owner is the only layer that can say whether the session
+        // that authorized this request still exists; the admission re-check
+        // asks it immediately before writing the admission row.
         assertSessionActive: async (domainId, sid, uid) => {
             const resolved = await auth.resolveSession(domainId, sid, devLocal);
-            return !!resolved && (resolved.user.id === uid || (!!options.authenticate && resolved.user.id === 0));
+            // A guest row carries no identity to compare: an injected
+            // authenticator (or the dev-local switch) owns the request user,
+            // so only the row's survival is checked there.
+            return !!resolved && (resolved.user.id === uid || ((!!options.authenticate || devLocal) && resolved.user.id === 0));
         },
         problemsDir,
         campaignFile: options.campaignFile || resolve(rootDir, 'content/game/campaign.json'),
@@ -172,6 +176,9 @@ export function createApp(options: AppOptions = {}) {
             },
             onLeaseLost: (event) => {
                 judgeMetrics.recordLeaseLost(event.mode, event.runtimeId);
+            },
+            onCleanupUnconfirmed: (event) => {
+                judgeMetrics.setCleanupUnconfirmed(event.mode, event.count);
             },
         },
     });

@@ -36,13 +36,16 @@ export function createViewPermissionMiddleware(): ApiMiddleware {
     };
 }
 
+/** Methods that cannot mutate state and stay reachable by guest sessions. */
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
 /**
- * Enforces signed-in identity on all state-changing POST routes except the
- * explicit public auth allowlist.
+ * Enforces signed-in identity on every unsafe HTTP method except the explicit
+ * public POST auth allowlist, matching the CSRF guard's method coverage.
  */
 export function createPostAuthMiddleware(): ApiMiddleware {
     return async function postAuthMiddleware(ctx, next) {
-        if (ctx.method === 'POST' && !PUBLIC_POST_PATHS.has(ctx.path)) {
+        if (!SAFE_METHODS.has(ctx.method) && !(ctx.method === 'POST' && PUBLIC_POST_PATHS.has(ctx.path))) {
             requireSignedIn(ctx.session.user);
         }
         await next();

@@ -583,3 +583,83 @@ test('readiness, secure cookie option and security headers are exposed', async (
         await app.close();
     }
 });
+
+test('changing email invalidates pending verification token even when switching back to the original address', async () => {
+    const delivered: Array<{ email: string; token: string }> = [];
+    const app = createApp({
+        devLocal: false,
+        port: 0,
+        worker: false,
+        seedProblems: false,
+        emailVerificationDelivery: async (_d, _u, email, token) => {
+            delivered.push({ email, token });
+        },
+    });
+    const info = await app.start();
+    const jar = new ClientJar(info.origin);
+    try {
+        await jar.session();
+        const reg = await jar.req('POST', '/codenavi/api/v1/auth/register', {
+            username: 'email-revert-user',
+            password: 'correct horse battery staple',
+            email: 'a@example.com',
+        });
+        assert.equal(reg.status, 201);
+        jar.csrfToken = reg.json.csrfToken;
+
+        const reqVerify = await jar.req('POST', '/codenavi/api/v1/auth/email/verify/request', {});
+        assert.equal(reqVerify.status, 200);
+        assert.equal(delivered.length, 1);
+        const oldToken = delivered[0].token;
+
+        // Change email A -> B -> A; old token issued for A must no longer verify.
+        assert.equal((await jar.req('POST', '/codenavi/api/v1/auth/email/update', { email: 'b@example.com' })).status, 200);
+        assert.equal((await jar.req('POST', '/codenavi/api/v1/auth/email/update', { email: 'a@example.com' })).status, 200);
+
+        const reused = await jar.req('POST', '/codenavi/api/v1/auth/email/verify', { token: oldToken });
+        assert.equal(reused.status, 400);
+        assert.equal(reused.json.error.code, 'INVALID_VERIFICATION_TOKEN');
+        const status = await jar.req('GET', '/codenavi/api/v1/auth/email/status');
+        assert.equal(status.json.verified, false);
+    } finally {
+        await app.close();
+    }
+});
+
+test('admin user status endpoint returns 400 instead of 500 for non-object JSON body', async () => {
+    const adminPassword = 'bootstrap password with enough length';
+    const app = createApp({
+        devLocal: false,
+        port: 0,
+        worker: false,
+        seedProblems: false,
+        bootstrapAdminPassword: adminPassword,
+    });
+    const info = await app.start();
+    const admin = new ClientJar(info.origin);
+    try {
+        await admin.session();
+        const login = await admin.req('POST', '/codenavi/api/v1/auth/login', {
+            username: 'admin',
+            password: adminPassword,
+        });
+        assert.equal(login.status, 200);
+        admin.csrfToken = login.json.csrfToken;
+
+        const res = await fetch(`${info.origin}/codenavi/api/v1/admin/users/2/status`, {
+            method: 'POST',
+            headers: {
+                Cookie: admin.cookie,
+                Origin: info.origin,
+                'Content-Type': 'application/json',
+                'X-CodeNavi-CSRF': admin.csrfToken,
+            },
+            body: '"hello"',
+        });
+        assert.equal(res.status, 400);
+        const json = await res.json();
+        assert.equal(json.error.code, 'INVALID_JSON');
+    } finally {
+        await app.close();
+    }
+});

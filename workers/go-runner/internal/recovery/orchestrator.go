@@ -222,15 +222,6 @@ func (o *FakeOrchestrator) Heartbeat(workerID, jobID string, generation int64, l
 	return true
 }
 
-func resultDigest(res contract.ResultEnvelopeV1) (string, error) {
-	raw, err := json.Marshal(res)
-	if err != nil {
-		return "", err
-	}
-	sum := sha256.Sum256(raw)
-	return hex.EncodeToString(sum[:]), nil
-}
-
 // SubmitResult enforces single-owner lease + exactly-once settlement with
 // idempotent replay for the identical settled result and hard rejection of
 // stale generations/attempts/tokens.
@@ -243,10 +234,8 @@ func (o *FakeOrchestrator) SubmitResult(workerID, jobID string, generation int64
 	if _, code := contract.ValidateResult(raw); code != contract.CodeOK {
 		return false, ErrInvalidResult
 	}
-	digest, err := resultDigest(res)
-	if err != nil {
-		return false, ErrInvalidResult
-	}
+	sum := sha256.Sum256(raw)
+	digest := hex.EncodeToString(sum[:])
 
 	o.mu.Lock()
 	defer o.mu.Unlock()
@@ -255,8 +244,16 @@ func (o *FakeOrchestrator) SubmitResult(workerID, jobID string, generation int64
 		return false, ErrJobNotFound
 	}
 
+	// Bind the validated body to the request before either settlement or replay.
+	if res.JobID != jobID || res.RecordID != rec.RecordID ||
+		res.AttemptID != attemptID || res.Generation != generation ||
+		res.LeaseToken != leaseToken ||
+		(res.DomainID != nil && *res.DomainID != rec.DomainID) {
+		return false, ErrInvalidResult
+	}
 	if rec.State == StateSettled {
-		if rec.SettledGeneration == generation && rec.SettledAttemptID == attemptID && rec.ResultDigest == digest {
+		if rec.SettledBy == workerID && rec.SettledGeneration == generation &&
+			rec.SettledAttemptID == attemptID && rec.ResultDigest == digest {
 			o.idempotentHits++
 			return true, CodeAlreadySettled
 		}
@@ -281,6 +278,11 @@ func (o *FakeOrchestrator) SubmitResult(workerID, jobID string, generation int64
 		return false, ErrStaleLease
 	}
 
+	// TC-51 emits one result immediately after the current claim sequence.
+	// Older generations have already been rejected by the lease checks.
+	if res.Sequence != rec.Sequence+1 {
+		return false, ErrInvalidResult
+	}
 	rec.State = StateSettled
 	rec.SettledBy = workerID
 	rec.SettledAttemptID = attemptID

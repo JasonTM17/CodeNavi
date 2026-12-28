@@ -55,6 +55,11 @@ export class UserRepository {
         return this.users.insertOne(doc);
     }
 
+    /** Deletes a newly inserted user when a concurrent external-link insert loses the race. */
+    async deleteUserByUid(domainId: string, uid: number) {
+        return this.users.deleteOne({ domainId, uid });
+    }
+
     /**
      * Optimistic status transition: the update only matches while the stored
      * status still equals `expectedStatus`, so concurrent admin actions

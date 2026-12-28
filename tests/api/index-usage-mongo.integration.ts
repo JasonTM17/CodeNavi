@@ -95,11 +95,13 @@ const DECLARED_INDEXES: DeclaredIndex[] = [
     { collection: 'codenavi.auth.sessions', key: { expiresAt: 1 }, ttl: true, owner: 'session-repository.ts:31 (auth-service.ts:108)' },
     { collection: 'codenavi.auth.resets', key: { expiresAt: 1 }, ttl: true, owner: 'token-repository.ts:18 (auth-service.ts:109)' },
     { collection: 'codenavi.auth.resets', key: { domainId: 1, uid: 1, createdAt: -1 }, owner: 'token-repository.ts:19 (auth-service.ts:109)' },
-    { collection: 'codenavi.auth.emailtokens', key: { expiresAt: 1 }, ttl: true, owner: 'token-repository.ts:68 (auth-service.ts:110)' },
-    // apps/api/src/contexts/identity/service/oidc-service.ts:62-64 (wired via app.ts:315 start())
-    { collection: 'codenavi.auth.oidcstates', key: { expiresAt: 1 }, ttl: true, owner: 'oidc-state-repository.ts:37 (app.ts:315)' },
-    // apps/api/src/app.ts:202-209 — HTTP composition-root rate limiter bootstrap, not part of service.initialize().
-    { collection: 'codenavi.ratelimits', key: { expiresAt: 1 }, ttl: true, owner: 'app.ts:202-209' },
+    { collection: 'codenavi.auth.resets', key: { tokenHash: 1, domainId: 1 }, owner: 'token-repository.ts:20 (auth-service.ts:109)' },
+    { collection: 'codenavi.auth.emailtokens', key: { expiresAt: 1 }, ttl: true, owner: 'token-repository.ts:70 (auth-service.ts:110)' },
+    { collection: 'codenavi.auth.emailtokens', key: { tokenHash: 1, domainId: 1 }, owner: 'token-repository.ts:71 (auth-service.ts:110)' },
+    // apps/api/src/contexts/identity/service/oidc-service.ts:62-64 (wired via app.ts:328 start())
+    { collection: 'codenavi.auth.oidcstates', key: { expiresAt: 1 }, ttl: true, owner: 'oidc-state-repository.ts:37 (app.ts:328)' },
+    // apps/api/src/app.ts:217-222 — HTTP composition-root rate limiter bootstrap, not part of service.initialize().
+    { collection: 'codenavi.ratelimits', key: { expiresAt: 1 }, ttl: true, owner: 'app.ts:217-222' },
 ];
 
 /** Collections that carry no declared index: only `_id_` may exist. */

@@ -8,6 +8,7 @@ export interface SmtpConfig {
     user?: string;
     pass?: string;
     from: string;
+    timeoutMs?: number;
 }
 
 export interface MailMessage {
@@ -66,6 +67,7 @@ export async function sendMail(config: SmtpConfig, message: MailMessage): Promis
     assertHeaderSafe(message.to, 'to');
     assertHeaderSafe(message.subject, 'subject');
 
+    const timeoutMs = config.timeoutMs ?? SMTP_TIMEOUT_MS;
     let buffer = '';
     const waiters: { resolve: (r: Reply) => void, reject: (e: Error) => void }[] = [];
 
@@ -95,6 +97,11 @@ export async function sendMail(config: SmtpConfig, message: MailMessage): Promis
             const error = new Error('SMTP connection closed');
             while (waiters.length) waiters.shift()?.reject(error);
         });
+        socket.setTimeout(timeoutMs, () => {
+            const error = new Error('SMTP timeout');
+            while (waiters.length) waiters.shift()?.reject(error);
+            socket.destroy();
+        });
     };
 
     const readReply = (): Promise<Reply> => new Promise((resolve, reject) => {
@@ -106,15 +113,22 @@ export async function sendMail(config: SmtpConfig, message: MailMessage): Promis
             ? tls.connect({ host: config.host, port: config.port, servername: config.host })
             : net.connect({ host: config.host, port: config.port });
         const onError = (error: Error) => reject(error);
-        s.once('error', onError);
-        s.setTimeout(SMTP_TIMEOUT_MS, () => {
+        const onTimeout = () => {
             s.destroy();
             reject(new Error('SMTP timeout'));
-        });
+        };
+        const onConnected = () => {
+            s.removeListener('error', onError);
+            s.removeListener('timeout', onTimeout);
+            s.setTimeout(0);
+            resolve(s);
+        };
+        s.once('error', onError);
+        s.setTimeout(timeoutMs, onTimeout);
         if (config.secure) {
-            s.once('secureConnect', () => resolve(s));
+            s.once('secureConnect', onConnected);
         } else {
-            s.once('connect', () => resolve(s));
+            s.once('connect', onConnected);
         }
     });
     pump(socket);
@@ -134,19 +148,28 @@ export async function sendMail(config: SmtpConfig, message: MailMessage): Promis
         if (!config.secure && supportsStarttls) {
             await expect('STARTTLS', 220);
             const plain = socket;
-            socket = await new Promise<tls.TLSSocket>((resolve, reject) => {
-                const upgraded = tls.connect({ socket: plain as net.Socket, servername: config.host }, () => resolve(upgraded));
-                upgraded.once('error', reject);
-                upgraded.setTimeout(SMTP_TIMEOUT_MS, () => {
-                    upgraded.destroy();
-                    reject(new Error('SMTP timeout'));
-                });
-            });
-            // The TLS wrapper proxies the same underlying transport; data now
-            // surfaces on the wrapper, so re-pump and drop the plaintext pump.
+            // Detach plaintext listeners before wrapping so handshake events never fire twice.
             plain.removeAllListeners('data');
             plain.removeAllListeners('error');
             plain.removeAllListeners('close');
+            plain.removeAllListeners('timeout');
+            plain.setTimeout(0);
+            socket = await new Promise<tls.TLSSocket>((resolve, reject) => {
+                const upgraded = tls.connect({ socket: plain as net.Socket, servername: config.host });
+                const onError = (error: Error) => reject(error);
+                const onTimeout = () => {
+                    upgraded.destroy();
+                    reject(new Error('SMTP timeout'));
+                };
+                upgraded.once('error', onError);
+                upgraded.setTimeout(timeoutMs, onTimeout);
+                upgraded.once('secureConnect', () => {
+                    upgraded.removeListener('error', onError);
+                    upgraded.removeListener('timeout', onTimeout);
+                    upgraded.setTimeout(0);
+                    resolve(upgraded);
+                });
+            });
             buffer = '';
             pump(socket);
             await expect('EHLO codenavi.local', 250);

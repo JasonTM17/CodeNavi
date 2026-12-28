@@ -99,6 +99,7 @@ export interface AdminUserStatusDto {
 }
 
 export function adminUserStatusRequestDto(body: any): AdminUserStatusDto {
+    if (!domain.plain(body)) domain.fail('INVALID_BODY', 400);
     if (Object.keys(body).some((key) => key !== 'status' && key !== 'reason')) domain.fail('UNEXPECTED_FIELD', 400);
     if (
         'reason' in body &&
@@ -143,6 +144,7 @@ export function adminUserListDto(rows: any[], limit: number) {
 
 /** Dev-local role switch: validates the role and maps the request to a user. */
 export function devRoleRequestDto(body: any): AuthUser {
+    if (!domain.plain(body)) domain.fail('INVALID_BODY', 400);
     const role = body.role as RoleName;
     if (!['guest', 'learner', 'author', 'admin'].includes(role)) domain.fail('INVALID_ROLE', 400);
     const uid =

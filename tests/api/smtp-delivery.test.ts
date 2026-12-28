@@ -212,6 +212,26 @@ test('password reset hook fires but sends nothing when the account has no email'
     }
 });
 
+test('smtp client rejects with SMTP timeout when server stalls after connect', async () => {
+    const server = net.createServer(() => {
+        // Accept TCP connection and stay silent to simulate a post-connect stall.
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+    const port = (server.address() as any).port;
+    try {
+        const config = {
+            ...parseSmtpUrl(`smtp://u:p@127.0.0.1:${port}`),
+            timeoutMs: 150,
+        };
+        await assert.rejects(
+            sendMail(config, { to: 'learner@example.com', subject: 'Hi', text: 'Body' }),
+            /SMTP timeout/,
+        );
+    } finally {
+        await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+});
+
 async function waitFor(condition: () => boolean, timeoutMs = 3000) {
     const deadline = Date.now() + timeoutMs;
     while (!condition()) {

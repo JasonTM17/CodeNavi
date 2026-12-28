@@ -17,6 +17,7 @@ export class PasswordResetTokenRepository {
         await Promise.all([
             this.resets.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
             this.resets.createIndex({ domainId: 1, uid: 1, createdAt: -1 }),
+            this.resets.createIndex({ tokenHash: 1, domainId: 1 }),
         ]);
     }
 
@@ -65,7 +66,10 @@ export class EmailVerificationTokenRepository {
     }
 
     async createIndexes() {
-        await this.emailTokens.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+        await Promise.all([
+            this.emailTokens.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+            this.emailTokens.createIndex({ tokenHash: 1, domainId: 1 }),
+        ]);
     }
 
     async upsertToken(domainId: string, uid: number, email: string, tokenHash: string, now: Date, expiresAt: Date) {
@@ -92,5 +96,9 @@ export class EmailVerificationTokenRepository {
             { $set: { usedAt: now } },
             { returnDocument: 'after' },
         );
+    }
+
+    async deleteToken(domainId: string, uid: number) {
+        return this.emailTokens.deleteOne({ _id: `${domainId}|verify|${uid}` });
     }
 }

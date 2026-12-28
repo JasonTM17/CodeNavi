@@ -144,6 +144,10 @@ const DRAFT_KEY_PREFIX = 'codenavi:draft:';
 const DRAFT_INDEX_KEY = 'codenavi:draft:index';
 const DRAFT_KEEP_DEFAULT = 8;
 
+function isDraftKey(key) {
+    return typeof key === 'string' && key.startsWith(DRAFT_KEY_PREFIX) && key !== DRAFT_INDEX_KEY;
+}
+
 function resolveDraftStorage(storageLike) {
     return storageLike ?? (typeof localStorage !== 'undefined' ? localStorage : null);
 }
@@ -174,7 +178,7 @@ function writeDraftIndex(store, index) {
 /** Record the most-recent-use order for a draft key so pruning never evicts active drafts. */
 export function touchDraft(key, storageLike) {
     const store = resolveDraftStorage(storageLike);
-    if (!store || typeof key !== 'string' || !key.startsWith(DRAFT_KEY_PREFIX)) return 0;
+    if (!store || !isDraftKey(key)) return 0;
     const index = readDraftIndex(store);
     index.seq += 1;
     index.used[key] = index.seq;
@@ -203,7 +207,7 @@ export function pruneDrafts(keepPerProblem = DRAFT_KEEP_DEFAULT, storageLike, pr
         } catch {
             continue;
         }
-        if (typeof key !== 'string' || !key.startsWith(DRAFT_KEY_PREFIX)) continue;
+        if (!isDraftKey(key)) continue;
         const parts = key.split(':');
         const group = parts.slice(3, 6).join(':'); // domain:user:problem
         if (!groups.has(group)) groups.set(group, []);
@@ -256,7 +260,7 @@ export function pruneDrafts(keepPerProblem = DRAFT_KEEP_DEFAULT, storageLike, pr
  */
 export function writeDraft(key, value, storageLike, keepPerProblem = DRAFT_KEEP_DEFAULT) {
     const store = resolveDraftStorage(storageLike);
-    if (!store || typeof key !== 'string' || !key.startsWith(DRAFT_KEY_PREFIX)) return false;
+    if (!store || !isDraftKey(key)) return false;
     try {
         store.setItem(key, value);
     } catch {

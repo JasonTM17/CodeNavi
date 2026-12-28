@@ -1,4 +1,5 @@
 import { el, difficulty, skeleton } from '../core/ui/dom.mjs';
+import { classifyOperationFailure } from '../domain/operation-feedback.mjs';
 import { t, MODE_LABELS } from '../core/i18n/i18n.mjs';
 import { displayProblemTitle } from '../core/i18n/strings/problem-titles.mjs';
 import { base } from '../core/http/api.mjs';
@@ -273,10 +274,12 @@ export function createProblemDrawer({ currentProblemId, currentMode, onNavigate 
 
     function classifyDrawerLoadError(err) {
         const rawCode = typeof err?.code === 'string' ? err.code.trim().toUpperCase() : '';
-        const code = /^[A-Z][A-Z0-9_]*$/.test(rawCode)
-            ? rawCode
-            : 'CATALOG_LOAD_FAILED';
-        if (code === 'SESSION_REQUIRED' || code === 'HTTP_401' || code === 'HTTP_419' || code === 'UNAUTHORIZED') {
+        const { state, supportCode: code } = classifyOperationFailure({
+            code: rawCode || 'CATALOG_LOAD_FAILED',
+            httpStatus: err?.status,
+            isOffline: err?.name === 'TypeError',
+        });
+        if (state === 'session-error') {
             return {
                 state: 'session-error',
                 supportCode: code,
@@ -284,7 +287,7 @@ export function createProblemDrawer({ currentProblemId, currentMode, onNavigate 
                 hint: t('Đăng nhập lại để xem danh sách đầy đủ; bản nháp không bị xóa.', 'Sign in again to view the full list; your draft is unchanged.'),
             };
         }
-        if (code === 'FORBIDDEN' || code === 'HTTP_403' || code === 'PERMISSION_DENIED') {
+        if (state === 'forbidden') {
             return {
                 state: 'forbidden',
                 supportCode: code,
@@ -292,7 +295,7 @@ export function createProblemDrawer({ currentProblemId, currentMode, onNavigate 
                 hint: t('Dữ liệu đã mất quyền không được giữ lại trên màn hình.', 'Previously loaded data for this list is removed from the screen.'),
             };
         }
-        if (code === 'RATE_LIMITED' || code === 'HTTP_429' || code === 'TOO_MANY_REQUESTS') {
+        if (state === 'rate-limited') {
             return {
                 state: 'rate-limited',
                 supportCode: code,
@@ -300,7 +303,7 @@ export function createProblemDrawer({ currentProblemId, currentMode, onNavigate 
                 hint: t('Chờ một nhịp rồi thử lại; không tự thử lại liên tục.', 'Wait a moment before retrying; automatic retries stay paused.'),
             };
         }
-        if (code === 'TIMEOUT' || err?.name === 'TypeError') {
+        if (state === 'offline') {
             return {
                 state: 'offline',
                 supportCode: code,
@@ -367,6 +370,7 @@ export function createProblemDrawer({ currentProblemId, currentMode, onNavigate 
             listEl.removeAttribute('aria-busy');
             allProblemsVersion = -1;
             const info = classifyDrawerLoadError(err);
+            if (info.state === 'forbidden' || info.state === 'session-error') allProblems = [];
             lastLoadError = info;
             renderLoadError(info, { focusRetry: restoreFocus });
         }
@@ -423,8 +427,8 @@ export function createProblemDrawer({ currentProblemId, currentMode, onNavigate 
             if (btn) btn.textContent = t(tr.vi, tr.en);
         }
         if (isOpen) {
-            const retryHadFocus = document.activeElement?.getAttribute('data-action') === 'retry-catalog';
-            if (lastLoadError) renderLoadError(lastLoadError, { focusRetry: retryHadFocus });
+            const retryFocused = document.activeElement?.getAttribute('data-action') === 'retry-catalog';
+            if (lastLoadError) renderLoadError(lastLoadError, { focusRetry: retryFocused });
             else renderList();
         }
     }

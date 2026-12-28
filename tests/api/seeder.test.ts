@@ -180,3 +180,68 @@ test('seedDevCatalog preserves author validation and fails closed until a new ru
         await service.destroy();
     }
 });
+
+test('seedDevCatalog advances revision and publication cleanly on manifest change and skips author-owned revisions', async () => {
+    const store = new MemoryStore();
+    const service = new CodeNaviService(store, { worker: false });
+    await service.initialize();
+    try {
+        await seedDevCatalog(service, { problemsDir });
+        const original = await service.activeRevision('default', 1);
+        assert.ok(original);
+
+        // Simulate an older seeder-managed revision at the deterministic id with a stale digest.
+        const staleManifest = structuredClone(original.manifest);
+        staleManifest.title = 'Stale Title Before Reseed';
+        const staleDigest = domain.digest(staleManifest);
+        await service.revisions.updateOne(
+            { _id: original._id },
+            { $set: { manifest: staleManifest, digest: staleDigest, controlEpoch: 1 } },
+        );
+        await service.publications.updateOne(
+            { domainId: 'default', problemId: 1 },
+            { $set: { revisionId: original._id, digest: staleDigest, epoch: 1 } },
+        );
+
+        const reseeded = await seedDevCatalog(service, { problemsDir });
+        assert.equal(reseeded.seeded, 1, 'only the stale seeder-managed problem reseeds');
+        const updated = await service.activeRevision('default', 1);
+        const pub = await service.publications.findOne({ domainId: 'default', problemId: 1 });
+        assert.notEqual(updated._id, original._id, 'a fresh revision id avoids colliding with the stale deterministic id');
+        assert.equal(updated.digest, original.digest);
+        assert.equal(pub.digest, updated.digest, 'publication and active revision share the new digest');
+        assert.equal(pub.epoch, 2, 'publication epoch advances instead of resetting to 1');
+
+        const noop = await seedDevCatalog(service, { problemsDir });
+        assert.equal(noop.seeded, 0, 'subsequent seed with matching digest is a no-op');
+
+        // Now mark problem 2 as author-owned with a custom digest: seeder must leave it alone.
+        const prob2 = await service.activeRevision('default', 2);
+        const customManifest = structuredClone(prob2.manifest);
+        customManifest.title = 'Author Custom Problem 2';
+        const customDigest = domain.digest(customManifest);
+        await service.revisions.updateOne(
+            { _id: prob2._id },
+            {
+                $set: {
+                    createdBy: 42,
+                    publishedBy: 42,
+                    manifest: customManifest,
+                    digest: customDigest,
+                    'certificate.validatedBy': 42,
+                },
+            },
+        );
+        await service.publications.updateOne(
+            { domainId: 'default', problemId: 2 },
+            { $set: { digest: customDigest } },
+        );
+        const afterAuthor = await seedDevCatalog(service, { problemsDir, ownerUid: 1 });
+        assert.equal(afterAuthor.seeded, 0, 'author-owned revision with different digest is not overwritten');
+        const kept = await service.activeRevision('default', 2);
+        assert.equal(kept.digest, customDigest);
+        assert.equal(kept.createdBy, 42);
+    } finally {
+        await service.destroy();
+    }
+});

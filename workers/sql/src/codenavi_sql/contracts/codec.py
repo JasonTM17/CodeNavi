@@ -45,8 +45,6 @@ def decode_cell(raw: Any, column: Column, limits: Limits) -> Cell:
     if kind != column.type or kind not in SEMANTIC_TYPES or "value" not in data:
         raise JudgeError("COLUMN_TYPE_MISMATCH", "WA")
     value = data["value"]
-    if kind in {"integer", "decimal", "float"}:
-        return (kind, _numeric(value, kind))
     if kind == "boolean":
         if type(value) is not bool:
             raise JudgeError("INVALID_TYPED_VALUE", "RE")
@@ -55,6 +53,8 @@ def decode_cell(raw: Any, column: Column, limits: Limits) -> Cell:
         raise JudgeError("INVALID_TYPED_VALUE", "RE")
     if len(value.encode("utf-8")) > limits.max_cell_bytes:
         raise OutputLimit("CELL_LIMIT_EXCEEDED")
+    if kind in {"integer", "decimal", "float"}:
+        return (kind, _numeric(value, kind))
     if kind == "text":
         return (kind, value)
     try:

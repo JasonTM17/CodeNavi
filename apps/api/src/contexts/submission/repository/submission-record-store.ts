@@ -169,7 +169,7 @@ export class SubmissionRecordStore {
         );
     }
 
-    async confirmCleanup(recordId: any, attemptId: string): Promise<unknown> {
+    async confirmCleanup(recordId: any, attemptId: string): Promise<{ modifiedCount?: number }> {
         return this.repository.records.updateOne(
             { _id: recordId, 'codenavi.cleanupAttemptId': attemptId },
             {
@@ -177,6 +177,13 @@ export class SubmissionRecordStore {
                 $unset: { 'codenavi.cleanupAttemptId': '' },
             },
         );
+    }
+
+    async countCleanupPending(mode: string): Promise<number> {
+        return this.repository.records.countDocuments({
+            'codenavi.mode': mode,
+            'codenavi.cleanupPending': true,
+        });
     }
 
     async findExpiredLeaseRecords(limit: number): Promise<any[]> {

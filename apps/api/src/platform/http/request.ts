@@ -36,9 +36,10 @@ export async function readJsonBody(req: IncomingMessage, maxBytes: number): Prom
     } catch {
         fail('INVALID_JSON', 400);
     }
-    // `null` parses successfully but is not an object body; treating it as one
-    // would surface a TypeError as a 500 from every controller that reads a field.
-    if (parsed === null) fail('INVALID_JSON', 400);
+    // `null`, arrays and JSON primitives parse successfully but are not object
+    // bodies; treating them as objects would surface a TypeError as a 500 from
+    // controllers that inspect properties (`in`, `Object.keys`, field reads).
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) fail('INVALID_JSON', 400);
     return parsed;
 }
 

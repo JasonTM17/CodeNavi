@@ -2,8 +2,11 @@ package runner
 
 import (
 	"context"
+	"errors"
 	"sync"
 )
+
+var ErrWeightExceedsCapacity = errors.New("runner: requested weight exceeds phase capacity")
 
 // WeightedSemaphore is a stdlib-only context-aware weighted semaphore using
 // close-and-replace notification channels (no polling sleeps).
@@ -34,12 +37,13 @@ func (s *WeightedSemaphore) Used() int64 {
 }
 
 func (s *WeightedSemaphore) TryAcquire(weight int64) bool {
-	if weight <= 0 || weight > s.Capacity() {
-		return false
-	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.used+weight > s.cap {
+	return s.tryAcquireLocked(weight)
+}
+
+func (s *WeightedSemaphore) tryAcquireLocked(weight int64) bool {
+	if weight <= 0 || weight > s.cap-s.used {
 		return false
 	}
 	s.used += weight
@@ -52,8 +56,16 @@ func (s *WeightedSemaphore) Acquire(ctx context.Context, weight int64) error {
 	}
 	for {
 		s.mu.Lock()
-		if s.used+weight <= s.cap {
-			s.used += weight
+		// A wakeup may race lease loss. Recheck before every reservation.
+		if err := context.Cause(ctx); err != nil {
+			s.mu.Unlock()
+			return err
+		}
+		if weight > s.cap {
+			s.mu.Unlock()
+			return ErrWeightExceedsCapacity
+		}
+		if s.tryAcquireLocked(weight) {
 			s.mu.Unlock()
 			return nil
 		}
@@ -61,7 +73,7 @@ func (s *WeightedSemaphore) Acquire(ctx context.Context, weight int64) error {
 		s.mu.Unlock()
 		select {
 		case <-ctx.Done():
-			return ctx.Err()
+			return context.Cause(ctx)
 		case <-ch:
 		}
 	}

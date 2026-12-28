@@ -140,19 +140,17 @@ func (r *WorkerRunner) ExecuteClaim(ctx context.Context, transport Transport, or
 		return out
 	}
 
-	execStartMono := r.Clk.Monotonic()
-	execDeadlineMono := execStartMono + execTimeout
-
 	execDur := r.Cfg.ExecDuration
 	if execDur < 0 {
 		execDur = 0
 	}
 	// Register timer BEFORE emitting signal so a test advancing on "exec_started"
 	// can never advance before this timer's deadline is recorded on the hub.
-	execTimer := r.Clk.NewTimer(execDur)
+	execTimer := r.Clk.NewTimer(min(execDur, execTimeout))
 	r.signal("exec_started")
 	select {
 	case <-execTimer.C():
+		out.ExecTimedOut = execDur > execTimeout
 	case <-r.ctxDone():
 		execTimer.Stop()
 		out.Killed = true
@@ -160,17 +158,19 @@ func (r *WorkerRunner) ExecuteClaim(ctx context.Context, transport Transport, or
 		return out
 	case <-ctx.Done():
 		execTimer.Stop()
-		out.Killed = true
-		return out
 	}
-	if r.Clk.Monotonic() > execDeadlineMono {
-		out.ExecTimedOut = true
+	if out.ExecTimedOut || ctx.Err() != nil {
 		out.Killed = true
-		r.signal("exec_timed_out")
-		// Lease expired mid-run -> release local slot back to pool after confirming
-		// nothing ran longer (slot not leaked); orchestrator will reap lease.
-		r.Pool.Release(slotIdx)
-		out.SlotReleased = true
+		if out.ExecTimedOut {
+			r.signal("exec_timed_out")
+		}
+		// A live supervisor can clean up a stopped execution, unlike SIGKILL.
+		out.CleanupConfirmed = r.cleanupSlot(cleanupDeadline, slotIdx)
+		out.SlotReleased = out.CleanupConfirmed
+		out.SlotQuarantined = !out.CleanupConfirmed
+		if orch != nil {
+			out.LeaseReturnedToQ = orch.ReleaseClaimToQueue(r.ID, claim.JobID, claim.Generation, claim.LeaseToken)
+		}
 		return out
 	}
 	out.ExecCompleted = true
@@ -293,33 +293,15 @@ func (r *WorkerRunner) cleanupSlot(cleanupDeadline time.Duration, slotIdx int) b
 	defer timer.Stop()
 	// Signal AFTER timer is registered on hub so hub.Advance cannot miss it.
 	r.signal("cleanup_started")
-	done := make(chan struct{}, 1)
-	var hold <-chan struct{}
+	// Select directly so a hung cleanup cannot leave a blocked goroutine.
 	if r.Cfg.CleanupHang {
-		hold = r.Cfg.CleanupHoldCh
-		if hold == nil {
-			ch := make(chan struct{})
-			r.Cfg.CleanupHoldCh = ch
-			hold = ch
+		select {
+		case <-r.Cfg.CleanupHoldCh:
+		case <-timer.C():
+			r.Pool.Quarantine(slotIdx)
+			r.signal("slot_quarantined")
+			return false
 		}
-	}
-	go func() {
-		if hold != nil {
-			<-hold
-		}
-		done <- struct{}{}
-	}()
-	confirmed := false
-	select {
-	case <-done:
-		confirmed = true
-	case <-timer.C():
-		confirmed = false
-	}
-	if !confirmed {
-		r.Pool.Quarantine(slotIdx)
-		r.signal("slot_quarantined")
-		return false
 	}
 	r.Pool.Release(slotIdx)
 	return true

@@ -234,10 +234,10 @@ export function markdown(text) {
             continue;
         }
         flushTable();
-        const heading = /^#{1,4}\s+(.+)$/.exec(line);
+        const heading = /^(#{1,4})\s+(.+)$/.exec(line);
         if (heading) {
             flush();
-            container.append(inline(el('h3', { class: `cn-md-h${heading[0].length}` }), heading[1]));
+            container.append(inline(el('h3', { class: `cn-md-h${heading[1].length}` }), heading[2]));
             continue;
         }
         const item = /^\s*[-*]\s+(.+)$/.exec(line);

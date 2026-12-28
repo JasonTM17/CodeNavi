@@ -50,24 +50,21 @@ type PhaseContext struct {
 }
 
 func (p *PhaseContext) Compile(ctx context.Context, weight int64, fn func(context.Context) error) error {
-	if weight <= 0 {
-		weight = 1
-	}
-	if err := p.sched.compileSem.Acquire(ctx, weight); err != nil {
-		return err
-	}
-	defer p.sched.compileSem.Release(weight)
-	return fn(ctx)
+	return withPhaseBudget(ctx, p.sched.compileSem, weight, fn)
 }
 
 func (p *PhaseContext) Run(ctx context.Context, weight int64, fn func(context.Context) error) error {
+	return withPhaseBudget(ctx, p.sched.runSem, weight, fn)
+}
+
+func withPhaseBudget(ctx context.Context, budget *WeightedSemaphore, weight int64, fn func(context.Context) error) error {
 	if weight <= 0 {
 		weight = 1
 	}
-	if err := p.sched.runSem.Acquire(ctx, weight); err != nil {
+	if err := budget.Acquire(ctx, weight); err != nil {
 		return err
 	}
-	defer p.sched.runSem.Release(weight)
+	defer budget.Release(weight)
 	return fn(ctx)
 }
 

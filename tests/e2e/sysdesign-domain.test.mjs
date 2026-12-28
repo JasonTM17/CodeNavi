@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
+import ts from 'typescript';
 
 import * as legacyState from '../../apps/web/src/core/state/state.mjs';
 import * as legacyDomain from '../../apps/web/src/domain/sysdesign.mjs';
@@ -68,6 +69,26 @@ test('extended engine reason codes and replica-lag label are covered in pure bro
     assert.ok(CONFIG_LABELS.replicaLagMs?.vi && CONFIG_LABELS.replicaLagMs?.en);
 });
 
+function browserReferences(source) {
+    const tree = ts.createSourceFile('domain.mjs', source, ts.ScriptTarget.Latest, false, ts.ScriptKind.JS);
+    const forbidden = new Set(['document', 'window', 'fetch', 'localStorage', 'sessionStorage']);
+    const found = new Set();
+    function visit(node) {
+        if (ts.isIdentifier(node) && forbidden.has(node.text)) found.add(node.text);
+        if (ts.isElementAccessExpression(node) && ts.isStringLiteral(node.argumentExpression)
+            && forbidden.has(node.argumentExpression.text)) found.add(node.argumentExpression.text);
+        ts.forEachChild(node, visit);
+    }
+    visit(tree);
+    return [...found];
+}
+
+test('domain check distinguishes filenames and comments from browser operations', () => {
+    assert.deepEqual(browserReferences("import './graph-document.mjs'; // window.location"), []);
+    assert.deepEqual(browserReferences("document?.body; window.location; fetch('/'); globalThis['localStorage']; sessionStorage.clear()"),
+        ['document', 'window', 'fetch', 'localStorage', 'sessionStorage']);
+});
+
 test('System Design domain modules stay free of DOM, fetch and storage side effects', () => {
     const directory = resolve(import.meta.dirname, '../../apps/web/src/domain/sysdesign');
     const files = readdirSync(directory).filter((file) => file.endsWith('.mjs'));
@@ -75,7 +96,7 @@ test('System Design domain modules stay free of DOM, fetch and storage side effe
     assert.ok(files.includes('rag.mjs'), 'pure RAG readiness helper must live in domain/sysdesign');
     for (const file of files) {
         const source = readFileSync(resolve(directory, file), 'utf8');
-        assert.doesNotMatch(source, /\bdocument\.|\bwindow\.|\bfetch\s*\(|\blocalStorage\b/, file);
+        assert.deepEqual(browserReferences(source), [], file);
     }
 });
 

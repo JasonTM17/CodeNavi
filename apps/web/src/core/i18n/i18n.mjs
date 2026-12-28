@@ -425,6 +425,254 @@ export function errorMessage(e) {
         INTERNAL_ERROR: t('Máy chủ gặp lỗi. Hãy thử lại sau.', 'The server had a problem. Please try again.'),
         SHUTTING_DOWN: t('Máy chủ đang khởi động lại. Hãy thử lại sau.', 'The server is restarting. Please try again.'),
         STORE_NOT_READY: t('Kho dữ liệu chưa sẵn sàng. Hãy thử lại sau.', 'The data store is not ready. Please try again.'),
+        ALGORITHM_MODE_MISMATCH: t(
+            'Cấu hình thuật toán không khớp chế độ chấm đã chọn.',
+            'The algorithm contract does not match the selected judging mode.',
+        ),
+        API_RESPONSE_LIMIT: t(
+            'Phản hồi máy chủ vượt quá giới hạn kích thước cho phép.',
+            'The server response exceeded the allowed size limit.',
+        ),
+        API_SERIALIZATION_LIMIT: t(
+            'Dữ liệu phản hồi không thể tuần tự hóa trong giới hạn cho phép.',
+            'The response payload could not be serialized within the allowed limit.',
+        ),
+        DUPLICATE_CAPABILITY: t(
+            'Năng lực máy chấm này đã được đăng ký trước đó.',
+            'This judge capability is already registered.',
+        ),
+        DUPLICATE_TESTCASE_ID: t(
+            'Mã bộ kiểm thử bị trùng trong manifest.',
+            'Duplicate testcase ID found in the manifest.',
+        ),
+        GAME_RUN_BUSY: t(
+            'Lượt chạy trước cho màn này đang xử lý. Hãy chờ hoàn tất rồi thử lại.',
+            'A run for this level is already in flight. Wait for it to finish and try again.',
+        ),
+        HIDDEN_TEST_REQUIRED: t(
+            'Đề bài cần có ít nhất một bộ kiểm thử ẩn.',
+            'The problem must include at least one hidden testcase.',
+        ),
+        HINT_UNSUPPORTED: t(
+            'Màn chơi này không hỗ trợ bậc gợi ý đó.',
+            'That hint tier is not supported for this level.',
+        ),
+        INVALID_ALGORITHM_CONTRACT: t(
+            'Cấu hình hợp đồng thuật toán chưa hợp lệ.',
+            'The algorithm contract specification is invalid.',
+        ),
+        INVALID_API_DATE: t(
+            'Giá trị thời gian gửi lên hoặc trả về không hợp lệ.',
+            'The API timestamp value is invalid.',
+        ),
+        INVALID_API_DTO: t(
+            'Cấu trúc dữ liệu API không hợp lệ.',
+            'The API payload structure is invalid.',
+        ),
+        INVALID_AUDIT_ACTION: t(
+            'Loại thao tác nhật ký kiểm toán không hợp lệ.',
+            'The audit action filter is invalid.',
+        ),
+        INVALID_DESIGN_PATTERN_ANTI_PATTERN: t(
+            'Mô tả anti-pattern trong manifest chưa hợp lệ.',
+            'The design pattern anti-pattern specification is invalid.',
+        ),
+        INVALID_DESIGN_PATTERN_CONTRACT: t(
+            'Hợp đồng Design Pattern trong manifest chưa hợp lệ.',
+            'The design pattern contract specification is invalid.',
+        ),
+        INVALID_DESIGN_PATTERN_PHASES: t(
+            'Cấu hình các pha chấm Design Pattern chưa hợp lệ.',
+            'The design pattern judging phases are invalid.',
+        ),
+        INVALID_DESIGN_PATTERN_RULES: t(
+            'Danh sách quy tắc cấu trúc Design Pattern chưa hợp lệ.',
+            'The design pattern structural rules are invalid.',
+        ),
+        INVALID_DESIGN_PATTERN_SEQUENCE: t(
+            'Danh sách bước tuần tự Design Pattern chưa hợp lệ.',
+            'The design pattern sequence steps are invalid.',
+        ),
+        INVALID_DESIGN_PATTERN_TRADEOFFS: t(
+            'Danh sách đánh đổi thiết kế (trade-offs) chưa hợp lệ.',
+            'The design pattern tradeoffs specification is invalid.',
+        ),
+        INVALID_DESIGN_PATTERN_UML: t(
+            'Biểu đồ UML trong manifest Design Pattern chưa hợp lệ.',
+            'The design pattern UML graph specification is invalid.',
+        ),
+        INVALID_DESIGN_PATTERN_VERSION: t(
+            'Phiên bản hợp đồng Design Pattern không được hỗ trợ.',
+            'The design pattern contract version is unsupported.',
+        ),
+        INVALID_DIFFICULTY: t(
+            'Độ khó bài tập phải là cơ bản, trung bình hoặc nâng cao.',
+            'Difficulty must be easy, medium or hard.',
+        ),
+        INVALID_LIMITS: t(
+            'Giới hạn tài nguyên thực thi trong manifest chưa hợp lệ.',
+            'The execution resource limits in the manifest are invalid.',
+        ),
+        INVALID_LOCALE: t(
+            'Ngôn ngữ nội dung đề bài không được hỗ trợ.',
+            'The problem statement locale is not supported.',
+        ),
+        INVALID_MODE: t(
+            'Chế độ chấm bài trong manifest không hợp lệ.',
+            'The judging mode in the manifest is invalid.',
+        ),
+        INVALID_PAGE_SIZE: t(
+            'Số mục mỗi trang không hợp lệ.',
+            'The page size is invalid.',
+        ),
+        INVALID_REVISION_CURSOR: t(
+            'Con trỏ phân trang phiên bản đề không hợp lệ.',
+            'The revision pagination cursor is invalid.',
+        ),
+        INVALID_REVISION_ID: t(
+            'Mã phiên bản đề không đúng định dạng.',
+            'The revision ID format is invalid.',
+        ),
+        INVALID_REVISION_METADATA: t(
+            'Thông tin siêu dữ liệu của phiên bản đề không hợp lệ.',
+            'The revision metadata is invalid.',
+        ),
+        INVALID_REVISION_PAGE: t(
+            'Tham số trang phiên bản đề không hợp lệ.',
+            'The revision page parameter is invalid.',
+        ),
+        INVALID_RUNTIMES: t(
+            'Danh sách môi trường chạy trong manifest chưa hợp lệ hoặc bị trùng.',
+            'The runtimes list in the manifest is invalid or contains duplicates.',
+        ),
+        INVALID_SAMPLE: t(
+            'Ví dụ mẫu trong manifest chưa hợp lệ.',
+            'A sample entry in the manifest is invalid.',
+        ),
+        INVALID_SQL_DATASET: t(
+            'Dữ liệu bảng/kết quả SQL trong manifest chưa hợp lệ.',
+            'A SQL dataset entry in the manifest is invalid.',
+        ),
+        INVALID_SQL_SPEC: t(
+            'Đặc tả phương ngữ SQL trong manifest chưa hợp lệ.',
+            'The SQL dialect specification in the manifest is invalid.',
+        ),
+        INVALID_STDIO_CASE: t(
+            'Bộ kiểm thử Standard I/O phải có đầu vào và đầu ra dạng văn bản.',
+            'Standard I/O testcases must use string input and expected output.',
+        ),
+        INVALID_SYSTEM_DESIGN_COMPONENTS: t(
+            'Danh sách thành phần System Design được phép chưa hợp lệ.',
+            'The allowed System Design components list is invalid.',
+        ),
+        INVALID_SYSTEM_DESIGN_CONTRACT: t(
+            'Hợp đồng System Design trong manifest chưa hợp lệ.',
+            'The System Design contract specification is invalid.',
+        ),
+        INVALID_SYSTEM_DESIGN_HIDDEN_WAVES: t(
+            'Danh sách wave tải ẩn System Design chưa hợp lệ.',
+            'The System Design hidden waves specification is invalid.',
+        ),
+        INVALID_SYSTEM_DESIGN_PUBLIC_WAVES: t(
+            'Danh sách wave tải công khai System Design chưa hợp lệ.',
+            'The System Design public waves specification is invalid.',
+        ),
+        INVALID_SYSTEM_DESIGN_SLA: t(
+            'Ngưỡng SLA System Design trong manifest chưa hợp lệ.',
+            'The System Design SLA specification is invalid.',
+        ),
+        INVALID_SYSTEM_DESIGN_TOPOLOGY: t(
+            'Sơ đồ khởi đầu System Design trong manifest chưa hợp lệ.',
+            'The System Design starter topology is invalid.',
+        ),
+        INVALID_SYSTEM_DESIGN_VERSION: t(
+            'Phiên bản hợp đồng System Design không được hỗ trợ.',
+            'The System Design contract version is unsupported.',
+        ),
+        INVALID_TAGS: t(
+            'Danh sách thẻ (tags) của bài tập chưa hợp lệ.',
+            'The problem tags list is invalid.',
+        ),
+        INVALID_TESTCASE: t(
+            'Một bộ kiểm thử trong manifest thiếu trường hoặc sai kiểu dữ liệu.',
+            'A testcase in the manifest is missing required fields or has invalid types.',
+        ),
+        INVALID_WALL_LIMIT: t(
+            'Giới hạn thời gian thực tế phải lớn hơn hoặc bằng giới hạn CPU.',
+            'Wall time limit must be greater than or equal to the CPU time limit.',
+        ),
+        INVALID_WORKER_RESULT: t(
+            'Kết quả từ máy chấm không khớp hợp đồng nên đã bị từ chối.',
+            'The worker result did not match the contract and was rejected.',
+        ),
+        JSON_REQUIRED: t(
+            'Yêu cầu phải sử dụng Content-Type application/json.',
+            'This request requires Content-Type: application/json.',
+        ),
+        LEVEL_NOT_FOUND: t(
+            'Không tìm thấy màn chơi này.',
+            'Game level not found.',
+        ),
+        MUTANT_NOT_REJECTED: t(
+            'Lời giải sai mẫu (mutant) chưa bị bộ kiểm thử phát hiện.',
+            'A mutant solution was not rejected by the testcases.',
+        ),
+        MUTANT_REQUIRED: t(
+            'Mỗi môi trường chạy cần có ít nhất một lời giải sai mẫu (mutant).',
+            'Each runtime must provide at least one mutant solution.',
+        ),
+        ORIGIN_MISMATCH: t(
+            'Nguồn gửi yêu cầu không khớp máy chủ. Hãy tải lại trang và thử lại.',
+            'Request origin mismatch. Reload the page and try again.',
+        ),
+        ORIGIN_REQUIRED: t(
+            'Thiếu thông tin nguồn gửi yêu cầu (Origin). Hãy tải lại trang.',
+            'Request origin header is required. Reload the page and try again.',
+        ),
+        PROVENANCE_REQUIRED: t(
+            'Manifest cần khai báo đầy đủ giấy phép, tác giả và nguồn gốc.',
+            'The manifest must include license, author and origin provenance.',
+        ),
+        REFERENCE_NOT_STABLE: t(
+            'Lời giải chuẩn không cho kết quả ổn định qua hai lần chạy kiểm chứng.',
+            'The reference solution did not produce stable results across repeated runs.',
+        ),
+        REFERENCE_VALIDATION_FAILED: t(
+            'Lời giải chuẩn không vượt qua toàn bộ bộ kiểm thử.',
+            'The reference solution failed validation against the testcases.',
+        ),
+        REVISION_CONTEXT_MISMATCH: t(
+            'Ngữ cảnh phiên bản đề không khớp chế độ hoặc môi trường chạy đã chọn.',
+            'The revision context does not match the selected mode or runtime.',
+        ),
+        REVISION_DIGEST_MISMATCH: t(
+            'Mã kiểm tra toàn vẹn của phiên bản đề không khớp.',
+            'The problem revision digest did not match.',
+        ),
+        RUNTIME_MODE_MISMATCH: t(
+            'Môi trường chạy không tương thích với chế độ chấm bài.',
+            'The selected runtime is incompatible with this judging mode.',
+        ),
+        SAMPLES_REQUIRED: t(
+            'Đề bài cần có từ 1 đến 20 ví dụ mẫu.',
+            'The problem must include between 1 and 20 sample cases.',
+        ),
+        SQL_CONTRACT_REQUIRED: t(
+            'Đề bài SQL cần có đầy đủ đặc tả schema và phương ngữ.',
+            'SQL problems require a complete schema and dialect specification.',
+        ),
+        TESTCASES_REQUIRED: t(
+            'Đề bài cần có từ 1 đến 500 bộ kiểm thử.',
+            'The problem must include between 1 and 500 testcases.',
+        ),
+        THREE_HIDDEN_SQL_DATASETS_REQUIRED: t(
+            'Đề bài SQL cần có ít nhất 3 bộ dữ liệu kiểm thử ẩn.',
+            'SQL problems require at least 3 hidden test datasets.',
+        ),
+        UNDECLARED_SQL_DIALECT: t(
+            'Đặc tả SQL chứa phương ngữ chưa khai báo trong danh sách runtimes.',
+            'The SQL specification includes a dialect not listed in runtimes.',
+        ),
     };
     if (/^HTTP_\d+$/.test(e?.code || '')) {
         const status = String(e.code).slice(5);

@@ -44,6 +44,8 @@ export interface JudgingDeps {
     onPhase?: (event: { mode: string; runtimeId: string; phase: string; seconds: number }) => void;
     /** A lease renewal could not be confirmed; the attempt is aborted. Reports once. */
     onLeaseLost?: (event: { mode: string; runtimeId: string }) => void;
+    /** Emitted only when an attempt enters or clears an unconfirmed-cleanup state. */
+    onCleanupUnconfirmed?: (event: { mode: string; count: number }) => void;
 }
 
 export type { FinalizeOutcome, JudgingRecordStore } from '../repository/judging-record-store.ts';
@@ -81,6 +83,7 @@ export class JudgingContext {
     private readonly onClaim?: JudgingDeps['onClaim'];
     private readonly onPhase?: JudgingDeps['onPhase'];
     private readonly onLeaseLost?: JudgingDeps['onLeaseLost'];
+    private readonly onCleanupUnconfirmed?: JudgingDeps['onCleanupUnconfirmed'];
 
     private readonly leaseMs: number;
     private reconcileRunning = false;
@@ -97,6 +100,7 @@ export class JudgingContext {
         this.onClaim = deps.onClaim;
         this.onPhase = deps.onPhase;
         this.onLeaseLost = deps.onLeaseLost;
+        this.onCleanupUnconfirmed = deps.onCleanupUnconfirmed;
         this.repository = new JudgingRepository(store);
         this.leaseMs = Math.max(10000, Math.min(120000, deps.config.leaseMs || 30000));
     }
@@ -475,6 +479,14 @@ export class JudgingContext {
             if (error?.cleanupPending === true) {
                 cleanupConfirmed = false;
                 await this.recordStore.markCleanupPending(record._id, record.domainId, c.attemptId);
+                if (this.onCleanupUnconfirmed) {
+                    try {
+                        const count = await this.recordStore.countCleanupPending(c.mode);
+                        this.onCleanupUnconfirmed({ mode: c.mode, count });
+                    } catch {
+                        /* telemetry must never mask the cleanup failure */
+                    }
+                }
             }
             if (!controller.signal.aborted) {
                 await this.finalize(
@@ -497,7 +509,15 @@ export class JudgingContext {
             this.controllers.delete(controllerKey(record._id, c.attemptId));
             try {
                 if (cleanupConfirmed) {
-                    await this.recordStore.confirmCleanup(record._id, c.attemptId);
+                    const confirmed = await this.recordStore.confirmCleanup(record._id, c.attemptId);
+                    if ((confirmed?.modifiedCount ?? 0) > 0 && this.onCleanupUnconfirmed) {
+                        try {
+                            const count = await this.recordStore.countCleanupPending(c.mode);
+                            this.onCleanupUnconfirmed({ mode: c.mode, count });
+                        } catch {
+                            /* telemetry must never escape cleanup */
+                        }
+                    }
                 }
             } finally {
                 // `total` is the one phase this layer can measure honestly: it brackets
@@ -632,36 +652,67 @@ export class JudgingContext {
     async reconcile() {
         if (this.reconcileRunning) return;
         this.reconcileRunning = true;
+        // Isolate per-item errors so one broken row cannot starve later items or phases,
+        // while still propagating the first failure so direct callers and tests observe it.
+        let hasError = false;
+        let firstError: unknown = null;
+        const capture = (error: unknown) => {
+            if (!hasError) {
+                hasError = true;
+                firstError = error;
+            }
+        };
         try {
             const reservations = await this.recordStore.findPendingOperations(RECONCILE_PAGE);
-            for (const operation of reservations) await this.recordStore.materializeOperation(operation);
+            for (const operation of reservations) {
+                try {
+                    await this.recordStore.materializeOperation(operation);
+                } catch (error) {
+                    capture(error);
+                }
+            }
             const expired = await this.recordStore.findExpiredLeaseRecords(RECONCILE_PAGE);
             for (const old of expired) {
-                const c = old.codenavi;
-                const exhausted = c.retryCount >= MAX_RETRIES_BEFORE_SYSTEM_ERROR;
-                const record = await this.recordStore.requeueExpiredRecord(old, exhausted);
-                this.abortAttempt(old._id, c.attemptId);
-                if (record && !exhausted) await this.enqueue(record);
+                try {
+                    const c = old.codenavi;
+                    const exhausted = c.retryCount >= MAX_RETRIES_BEFORE_SYSTEM_ERROR;
+                    const record = await this.recordStore.requeueExpiredRecord(old, exhausted);
+                    this.abortAttempt(old._id, c.attemptId);
+                    if (record && !exhausted) await this.enqueue(record);
+                } catch (error) {
+                    capture(error);
+                }
             }
             const claimedTasks = await this.repository.findClaimedTasks(RECONCILE_PAGE);
             for (const task of claimedTasks) {
-                const record = await this.recordStore.findRecordById(task.rid);
-                const c = record?.codenavi;
-                const activeSameGeneration =
-                    !!c && c.generation === task.generation && domain.ACTIVE.includes(c.lifecycle) && c.lifecycle !== 'queued';
-                const staleQueuedClaim =
-                    !!c &&
-                    c.generation === task.generation &&
-                    c.lifecycle === 'queued' &&
-                    task.claimedAt instanceof Date &&
-                    +task.claimedAt + this.leaseMs < Date.now();
-                const missingMismatchedOrTerminal = !c || c.generation !== task.generation || domain.TERMINAL.includes(c.lifecycle);
-                if (missingMismatchedOrTerminal || (!activeSameGeneration && staleQueuedClaim)) {
-                    await this.repository.deleteClaimedTask(task._id);
+                try {
+                    const record = await this.recordStore.findRecordById(task.rid);
+                    const c = record?.codenavi;
+                    const activeSameGeneration =
+                        !!c && c.generation === task.generation && domain.ACTIVE.includes(c.lifecycle) && c.lifecycle !== 'queued';
+                    const staleQueuedClaim =
+                        !!c &&
+                        c.generation === task.generation &&
+                        c.lifecycle === 'queued' &&
+                        task.claimedAt instanceof Date &&
+                        +task.claimedAt + this.leaseMs < Date.now();
+                    const missingMismatchedOrTerminal = !c || c.generation !== task.generation || domain.TERMINAL.includes(c.lifecycle);
+                    if (missingMismatchedOrTerminal || (!activeSameGeneration && staleQueuedClaim)) {
+                        await this.repository.deleteClaimedTask(task._id);
+                    }
+                } catch (error) {
+                    capture(error);
                 }
             }
             const queued = await this.recordStore.findQueuedRecords(RECONCILE_PAGE);
-            for (const record of queued) await this.enqueue(record);
+            for (const record of queued) {
+                try {
+                    await this.enqueue(record);
+                } catch (error) {
+                    capture(error);
+                }
+            }
+            if (hasError) throw firstError;
         } finally {
             this.reconcileRunning = false;
         }

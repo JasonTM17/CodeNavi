@@ -403,8 +403,9 @@ test('oidc jwks unknown kid triggers one bounded forced refetch, enabling key ro
     }
 });
 
-test('app.start initializes codenavi.auth.oidcstates TTL index at boot', async () => {
+test('app.start initializes codenavi.auth.oidcstates TTL index and concurrent OIDC link leaves no orphan user', async () => {
     const { MemoryStore } = await import('../../apps/api/src/platform/store.ts');
+    const { AuthService } = await import('../../apps/api/src/contexts/identity/service/auth-service.ts');
     const store = new MemoryStore();
     const app = createApp({ store, devLocal: false, port: 0, worker: false, seedProblems: false });
     await app.start();
@@ -417,6 +418,21 @@ test('app.start initializes codenavi.auth.oidcstates TTL index at boot', async (
             expiresAt: new Date(Date.now() - 60_000),
         });
         assert.equal(await states.findOne({ _id: 'expired-state-id' }), null, 'expired oidc state purged by TTL index');
+
+        // Race two concurrent first-time external logins for the same (issuer, sub).
+        const auth = new AuthService(store, 'test-secret-key-at-least-32-chars-long');
+        await auth.initialize();
+        const identity = { issuer: 'https://idp.example.test', sub: 'race-subject-1' };
+        const profile = { displayName: 'Race User', email: null };
+        const [u1, u2] = await Promise.all([
+            auth.resolveExternalIdentity('default', identity, profile),
+            auth.resolveExternalIdentity('default', identity, profile),
+        ]);
+        assert.equal(u1.id, u2.id, 'both concurrent callers resolve the same linked user');
+        const usersCount = await store.collection('codenavi.auth.users').countDocuments({ domainId: 'default' });
+        assert.equal(usersCount, 1, 'losing racer cleans up its orphan user');
+        const linksCount = await store.collection('codenavi.auth.externals').countDocuments({ domainId: 'default' });
+        assert.equal(linksCount, 1, 'exactly one external link exists');
     } finally {
         await app.close();
     }

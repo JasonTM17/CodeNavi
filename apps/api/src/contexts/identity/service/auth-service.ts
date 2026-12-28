@@ -307,8 +307,10 @@ export class AuthService {
                     doc.email = profile.email;
                     doc.emailVerifiedAt = null;
                 }
+                let insertedUser = false;
                 try {
                     await this.users.insertUser(doc);
+                    insertedUser = true;
                     await this.externals.insertLink({
                         linkId,
                         domainId,
@@ -318,6 +320,9 @@ export class AuthService {
                         createdAt: now,
                     });
                 } catch (error: any) {
+                    if (insertedUser) {
+                        await this.users.deleteUserByUid(domainId, uid).catch(() => {});
+                    }
                     if (error?.code !== 11000) throw error;
                 }
             }
@@ -336,6 +341,7 @@ export class AuthService {
         if (!email) fail('INVALID_EMAIL', 400);
         const updated = await this.users.updateEmail(domainId, uid, email);
         if (!updated.matchedCount) fail('USER_NOT_FOUND', 404);
+        await this.emailTokens.deleteToken(domainId, uid);
         return { updated: true };
     }
 

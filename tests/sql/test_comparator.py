@@ -15,6 +15,15 @@ def table(values, kind="integer", name="value"):
     return collect((Column(name, kind),), [[{"type": "null"} if v is None else {"type": kind, "value": v if kind in {"text", "boolean"} else str(v)}] for v in values], L)
 
 class ComparatorTests(unittest.TestCase):
+    def test_numeric_wire_values_respect_cell_byte_limit(self):
+        for kind in ("integer", "decimal", "float"):
+            with self.subTest(kind=kind):
+                columns = (Column("v", kind),)
+                limits = Limits(max_cell_bytes=3)
+                collect(columns, [[{"type": kind, "value": "123"}]], limits)
+                with self.assertRaises(OutputLimit):
+                    collect(columns, [[{"type": kind, "value": "1234"}]], limits)
+
     def test_bigint_does_not_round(self):
         self.assertFalse(compare(table([2**60]), table([2**60+1]), Comparison(), L).equal)
 

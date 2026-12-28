@@ -163,3 +163,31 @@ test('every shipped dictionary scans clean, with the real entry counts', () => {
     assert.ok(counts.titles >= 70, `problem title map is substantial (${counts.titles})`);
     assert.equal(scanDictionary({ 'a.b': ['a.b', 'ok'] })[0].problem, 'raw-key', 'the scanner itself fires');
 });
+
+test('newly mapped API error codes return specific bilingual messages instead of generic fallback', async () => {
+    const { errorMessage, setLocale, getLocale } = await import('../../apps/web/src/core/i18n/i18n.mjs');
+    const prevLocale = getLocale();
+    const codes = [
+        'REFERENCE_VALIDATION_FAILED',
+        'MUTANT_NOT_REJECTED',
+        'INVALID_REVISION_ID',
+        'ORIGIN_MISMATCH',
+        'JSON_REQUIRED',
+        'GAME_RUN_BUSY',
+        'HINT_UNSUPPORTED',
+        'INVALID_WALL_LIMIT',
+    ];
+    try {
+        for (const code of codes) {
+            setLocale('vi');
+            const vi = errorMessage({ code });
+            setLocale('en');
+            const en = errorMessage({ code });
+            assert.notEqual(vi, 'Không thể hoàn tất thao tác.', `${code} must not fall back in vi`);
+            assert.notEqual(en, 'The operation could not be completed.', `${code} must not fall back in en`);
+            assert.notEqual(vi, en, `${code} must be translated across locales`);
+        }
+    } finally {
+        setLocale(prevLocale);
+    }
+});

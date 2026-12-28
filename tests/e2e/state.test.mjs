@@ -257,3 +257,52 @@ test('polling backoff is capped and grows exponentially per attempt', () => {
     assert.equal(boundedDelay(5), 10000);
     assert.equal(boundedDelay(100), 10000);
 });
+
+test('draft index key is excluded from writeDraft and pruneDrafts', async () => {
+    const { touchDraft } = await import('../../apps/web/src/core/state/state.mjs');
+    const store = memoryStorage();
+    const indexKey = 'codenavi:draft:index';
+    assert.equal(writeDraft(indexKey, '{}', store), false, 'writeDraft refuses the index key');
+    assert.equal(touchDraft(indexKey, store), 0, 'touchDraft refuses the index key');
+    store.setItem(indexKey, JSON.stringify({ v: 1, seq: 1, used: {} }));
+    const session = { domainId: 'default', user: { id: 9 } };
+    const k1 = draftKey(session, { problemId: 5, revisionId: 'r1', mode: 'function' }, 'python');
+    const k2 = draftKey(session, { problemId: 5, revisionId: 'r2', mode: 'function' }, 'python');
+    assert.equal(writeDraft(k1, 'a', store, 1), true);
+    assert.equal(writeDraft(k2, 'b', store, 1), true);
+    assert.notEqual(store.getItem(indexKey), null, 'pruneDrafts never evicts the index key');
+    assert.equal(store.getItem(k2), 'b');
+});
+
+test('markdown headings emit cn-md-h1..cn-md-h4 instead of line length classes', async () => {
+    const makeNode = (tag) => ({
+        tagName: tag.toUpperCase(),
+        className: '',
+        textContent: '',
+        children: [],
+        attrs: {},
+        append(...items) {
+            this.children.push(...items.filter(Boolean));
+        },
+        setAttribute(k, v) {
+            this.attrs[k] = String(v);
+        },
+        addEventListener() {},
+    });
+    const prevDoc = globalThis.document;
+    globalThis.document = {
+        createElement: makeNode,
+        createTextNode: (text) => ({ nodeType: 3, textContent: String(text) }),
+    };
+    try {
+        const { markdown } = await import('../../apps/web/src/core/ui/dom.mjs');
+        const root = markdown('# One\n## Two\n### Three\n#### Four');
+        assert.deepEqual(
+            root.children.map((node) => node.className),
+            ['cn-md-h1', 'cn-md-h2', 'cn-md-h3', 'cn-md-h4'],
+        );
+    } finally {
+        if (prevDoc === undefined) delete globalThis.document;
+        else globalThis.document = prevDoc;
+    }
+});

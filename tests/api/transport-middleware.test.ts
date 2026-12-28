@@ -405,10 +405,31 @@ test('httpErrorHandlerMiddleware catches uncaught errors and returns sanitized 5
 
 test('readJsonBody rejects a JSON null body as INVALID_JSON instead of surfacing a controller TypeError', async () => {
     const { readJsonBody } = await import('../../apps/api/src/platform/http/request.ts');
-    const req = Readable.from([Buffer.from('null')]) as any;
-    await assert.rejects(
-        readJsonBody(req, 4096),
-        (error: any) => /INVALID_JSON/.test(`${error?.code || ''} ${error?.message || error}`),
-        'a null body is a 400, never a 500 from a property read',
-    );
+    for (const raw of ['null', '[]', '"hello"', '123', 'true']) {
+        const req = Readable.from([Buffer.from(raw)]) as any;
+        await assert.rejects(
+            readJsonBody(req, 4096),
+            (error: any) => /INVALID_JSON/.test(`${error?.code || ''} ${error?.message || error}`),
+            `non-object JSON body ${raw} must be a 400 INVALID_JSON, never a 500`,
+        );
+    }
+});
+
+test('createPostAuthMiddleware rejects unauthenticated PUT and DELETE methods', async () => {
+    const guard = createPostAuthMiddleware();
+    const guest = buildUser(0, 'Guest', 'guest');
+    for (const method of ['PUT', 'PATCH', 'DELETE']) {
+        let calledNext = false;
+        const ctx = {
+            method,
+            path: '/problems/1',
+            session: { user: guest, csrfToken: 't', sid: 's', domainId: 'default' },
+        } as unknown as ApiContext;
+        await assert.rejects(
+            guard(ctx, async () => { calledNext = true; }),
+            (error: any) => error?.code === 'AUTHENTICATION_REQUIRED' && error?.status === 401,
+            `${method} must require sign-in`,
+        );
+        assert.equal(calledNext, false);
+    }
 });
