@@ -216,13 +216,12 @@ test('ADR/doc sync closes facade, contract and indirect-data gaps while README a
     assert.equal(adr.docs.readme.importRuleCountClaim, 20);
     assert.equal(adr.docs.readme.importRuleCountMeasured, 21);
     assert.equal(adr.docs.readme.importRuleCountMatches, false);
-    assert.equal(adr.docs.readme.apiModulesClaim, 115);
+    assert.equal(adr.docs.readme.apiModulesClaim, 152);
     assert.equal(adr.docs.readme.apiModulesMeasured, 152);
-    assert.equal(adr.docs.readme.apiModulesMatches, false);
+    assert.equal(adr.docs.readme.apiModulesMatches, true);
     assert.equal(adr.docs.architectureCurrent.auditControllerSynced, true);
-    assert.equal(adr.mismatchCount, 3);
+    assert.equal(adr.mismatchCount, 2);
     assert.deepEqual(adr.mismatches, [
-        'readme-api-modules-115-vs-152',
         'readme-import-rule-count-20-vs-21',
         'route-snapshot-meta-catalogGroupsWithLegacyAlias-12-is-alias-entries-not-7-groups',
     ]);
@@ -281,12 +280,12 @@ test('ADR/doc sync closes facade, contract and indirect-data gaps while README a
         routeFacadeMatchesSnapshotAndOpenApi: true,
         syntheticViolationsDetectedWithCorrectReason: true,
     });
-    assert.equal(decision.openGaps.length, 3);
+    assert.equal(decision.openGaps.length, 2);
     assert.deepEqual(decision.openGaps, [
-        'facade-adr-sync:readme-api-modules-115-vs-152',
         'facade-adr-sync:readme-import-rule-count-20-vs-21',
         'facade-adr-sync:route-snapshot-meta-catalogGroupsWithLegacyAlias-12-is-alias-entries-not-7-groups',
     ]);
+    assert.ok(!decision.openGaps.some((gap) => gap.includes('readme-api-modules')));
     assert.ok(!decision.openGaps.some((gap) => gap.includes('http-facade-deprecated-comment')));
     assert.ok(!decision.openGaps.some((gap) => gap.includes('docs-api-contracts')));
     assert.ok(!decision.openGaps.some((gap) => gap.includes('adr0009-snapshot-api-modules')));

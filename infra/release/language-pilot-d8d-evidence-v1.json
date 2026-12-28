@@ -68,17 +68,16 @@
           "auditControllerSynced": true
         },
         "readme": {
-          "apiModulesClaim": 115,
-          "apiModulesMatches": false,
+          "apiModulesClaim": 152,
+          "apiModulesMatches": true,
           "apiModulesMeasured": 152,
           "importRuleCountClaim": 20,
           "importRuleCountMatches": false,
           "importRuleCountMeasured": 21
         }
       },
-      "mismatchCount": 3,
+      "mismatchCount": 2,
       "mismatches": [
-        "readme-api-modules-115-vs-152",
         "readme-import-rule-count-20-vs-21",
         "route-snapshot-meta-catalogGroupsWithLegacyAlias-12-is-alias-entries-not-7-groups"
       ],
@@ -169,7 +168,6 @@
       },
       "decision": "open",
       "openGaps": [
-        "facade-adr-sync:readme-api-modules-115-vs-152",
         "facade-adr-sync:readme-import-rule-count-20-vs-21",
         "facade-adr-sync:route-snapshot-meta-catalogGroupsWithLegacyAlias-12-is-alias-entries-not-7-groups"
       ]

@@ -113,6 +113,7 @@
           "declaredOwner": "audit",
           "fixtureApiCallFiles": [
             "infra/release/learning-race-phase06-audit.mjs",
+            "infra/release/security-phase02-audit.mjs",
             "tests/api/admin-operations.test.ts",
             "tests/api/audit.test.ts",
             "tests/api/auth.test.ts",
@@ -121,9 +122,10 @@
             "tests/api/game-hint-authorization.test.ts",
             "tests/api/index-usage-mongo.integration.ts"
           ],
-          "fixtureApiCallSites": 19,
+          "fixtureApiCallSites": 20,
           "fixtureMentionFiles": [
             "infra/release/learning-race-phase06-audit.mjs",
+            "infra/release/security-phase02-audit.mjs",
             "infra/scripts/gates/boundaries.mjs",
             "tests/api/admin-operations.test.ts",
             "tests/api/audit.test.ts",
@@ -140,7 +142,7 @@
             "tests/api/worker-fault.integration.ts",
             "tests/infra/service-boundaries.test.mjs"
           ],
-          "fixtureMentionOccurrences": 53,
+          "fixtureMentionOccurrences": 54,
           "group": "audit",
           "serviceExposedProperties": [
             "audit"
@@ -173,6 +175,7 @@
             "infra/release/language-pilot-d8-d9-audit.mjs",
             "infra/release/learning-race-phase06-audit.mjs",
             "infra/release/navigation-phase26-audit.mjs",
+            "infra/release/security-phase02-audit.mjs",
             "infra/release/tutor-ops-phase93-audit.mjs",
             "infra/release/tutor-tc100-cross-audit.mjs",
             "infra/scripts/ops/benchmark-queue.mjs",
@@ -187,6 +190,8 @@
             "tests/api/contest-scale-mongo.integration.ts",
             "tests/api/degradation.test.ts",
             "tests/api/finalize-race-mongo.integration.ts",
+            "tests/api/fixtures/app-fixtures.test.ts",
+            "tests/api/fixtures/app-fixtures.ts",
             "tests/api/index-usage-mongo.integration.ts",
             "tests/api/journey-baseline-19.test.ts",
             "tests/api/multiprocess-capability.integration.ts",
@@ -201,7 +206,7 @@
             "tests/api/untrusted-content.test.ts",
             "tests/e2e/contest-browser.mjs"
           ],
-          "fixtureApiCallSites": 93,
+          "fixtureApiCallSites": 100,
           "fixtureMentionFiles": [
             "infra/release/admission-idempotency-phase03-audit.mjs",
             "infra/release/browser-journey-trace-audit.mjs",
@@ -210,6 +215,7 @@
             "infra/release/language-pilot-retry-phase03-audit.mjs",
             "infra/release/learning-race-phase06-audit.mjs",
             "infra/release/navigation-phase26-audit.mjs",
+            "infra/release/security-phase02-audit.mjs",
             "infra/release/tutor-ops-phase93-audit.mjs",
             "infra/release/tutor-tc100-cross-audit.mjs",
             "infra/scripts/gates/boundaries.mjs",
@@ -228,6 +234,8 @@
             "tests/api/contest-scale-mongo.integration.ts",
             "tests/api/degradation.test.ts",
             "tests/api/finalize-race-mongo.integration.ts",
+            "tests/api/fixtures/app-fixtures.test.ts",
+            "tests/api/fixtures/app-fixtures.ts",
             "tests/api/index-usage-mongo.integration.ts",
             "tests/api/journey-baseline-19.test.ts",
             "tests/api/lifecycle.integration.ts",
@@ -245,7 +253,7 @@
             "tests/api/worker-fault.integration.ts",
             "tests/e2e/contest-browser.mjs"
           ],
-          "fixtureMentionOccurrences": 138,
+          "fixtureMentionOccurrences": 144,
           "group": "authoring",
           "serviceExposedProperties": [
             "publications",
@@ -280,18 +288,19 @@
             "infra/release/language-pilot-d8d-audit.mjs",
             "infra/release/learning-race-phase06-audit.mjs",
             "infra/release/navigation-phase26-audit.mjs",
+            "infra/release/security-phase02-audit.mjs",
             "infra/release/tutor-ops-phase93-audit.mjs",
             "infra/release/tutor-tc100-cross-audit.mjs",
-            "tests/api/admin-operations.test.ts",
             "tests/api/app-mongo.integration.ts",
             "tests/api/architecture-layers.test.ts",
-            "tests/api/authorization-matrix.test.ts",
             "tests/api/bounded-contexts-tc20.test.ts",
             "tests/api/catalog-filter.test.ts",
             "tests/api/contest-live-mongo.integration.ts",
             "tests/api/contest-scale-mongo.integration.ts",
             "tests/api/degradation.test.ts",
             "tests/api/finalize-race-mongo.integration.ts",
+            "tests/api/fixtures/app-fixtures.test.ts",
+            "tests/api/fixtures/app-fixtures.ts",
             "tests/api/journey-baseline-19.test.ts",
             "tests/api/ratelimit-routes-mongo.integration.ts",
             "tests/api/rolling-upgrade-mongo.integration.ts",
@@ -301,7 +310,7 @@
             "tests/e2e/navigation-phase26-fixes.test.mjs",
             "tests/infra/language-pilot-d8d.test.mjs"
           ],
-          "fixtureApiCallSites": 36,
+          "fixtureApiCallSites": 40,
           "fixtureMentionFiles": [
             "infra/release/admission-idempotency-phase03-audit.mjs",
             "infra/release/authoring-audit-phase41-audit.mjs",
@@ -315,6 +324,7 @@
             "infra/release/learning-race-phase06-audit.mjs",
             "infra/release/navigation-phase26-audit.mjs",
             "infra/release/responsive-phase30-audit.mjs",
+            "infra/release/security-phase02-audit.mjs",
             "infra/release/sql-comparison-62-63-audit.mjs",
             "infra/release/sql-pedagogy-audit.mjs",
             "infra/release/system-curriculum-audit.mjs",
@@ -327,8 +337,8 @@
             "infra/scripts/content/design-patterns/build_catalog.mjs",
             "infra/scripts/content/system-design/generate_expansion.mjs",
             "infra/scripts/gates/boundaries.mjs",
+            "infra/scripts/ops/reconcile-checks.mjs",
             "infra/scripts/ops/reconcile-data.mjs",
-            "tests/api/admin-operations.test.ts",
             "tests/api/app-mongo.integration.ts",
             "tests/api/architecture-layers.test.ts",
             "tests/api/authoring-conflict.test.ts",
@@ -339,6 +349,8 @@
             "tests/api/contest-scale-mongo.integration.ts",
             "tests/api/degradation.test.ts",
             "tests/api/finalize-race-mongo.integration.ts",
+            "tests/api/fixtures/app-fixtures.test.ts",
+            "tests/api/fixtures/app-fixtures.ts",
             "tests/api/index-usage-mongo.integration.ts",
             "tests/api/journey-baseline-19.test.ts",
             "tests/api/lifecycle.integration.ts",
@@ -362,7 +374,7 @@
             "tests/infra/sql-pedagogy-tc59-62.test.mjs",
             "tests/infra/ux-protocol-tc25-34.test.mjs"
           ],
-          "fixtureMentionOccurrences": 100,
+          "fixtureMentionOccurrences": 105,
           "group": "catalog",
           "serviceExposedProperties": [
             "bookmarks",
@@ -524,6 +536,7 @@
           ],
           "declaredOwner": "identity",
           "fixtureApiCallFiles": [
+            "infra/release/security-phase02-audit.mjs",
             "tests/api/admin-operations.test.ts",
             "tests/api/auth-mongo.integration.ts",
             "tests/api/auth.test.ts",
@@ -534,9 +547,10 @@
             "tests/api/session-csrf.test.ts",
             "tests/api/session-revocation-tc02.integration.ts"
           ],
-          "fixtureApiCallSites": 36,
+          "fixtureApiCallSites": 45,
           "fixtureMentionFiles": [
             "infra/release/language-pilot-retry-phase03-audit.mjs",
+            "infra/release/security-phase02-audit.mjs",
             "infra/scripts/gates/boundaries.mjs",
             "tests/api/admin-operations.test.ts",
             "tests/api/auth-mongo.integration.ts",
@@ -549,7 +563,7 @@
             "tests/api/session-csrf.test.ts",
             "tests/api/session-revocation-tc02.integration.ts"
           ],
-          "fixtureMentionOccurrences": 64,
+          "fixtureMentionOccurrences": 73,
           "group": "identity",
           "serviceExposedProperties": []
         },
@@ -576,6 +590,7 @@
           "fixtureApiCallFiles": [
             "infra/docker/app/dispatcher-health.mjs",
             "infra/release/language-pilot-retry-phase03-audit.mjs",
+            "infra/release/security-phase02-audit.mjs",
             "tests/api/capability-mongo.integration.ts",
             "tests/api/erasure-tombstone-tc23-helper.ts",
             "tests/api/erasure-tombstone-tc23.integration.ts",
@@ -587,11 +602,13 @@
             "tests/api/service.test.ts",
             "tests/api/session-revocation-tc02.integration.ts"
           ],
-          "fixtureApiCallSites": 18,
+          "fixtureApiCallSites": 19,
           "fixtureMentionFiles": [
             "infra/docker/app/dispatcher-health.mjs",
             "infra/release/language-pilot-retry-phase03-audit.mjs",
+            "infra/release/security-phase02-audit.mjs",
             "infra/scripts/gates/boundaries.mjs",
+            "infra/scripts/ops/reconcile-checks.mjs",
             "infra/scripts/ops/reconcile-data.mjs",
             "tests/api/authoring-conflict.test.ts",
             "tests/api/authorization-matrix.test.ts",
@@ -613,7 +630,7 @@
             "tests/infra/reconcile-data.test.mjs",
             "tests/infra/service-boundaries.test.mjs"
           ],
-          "fixtureMentionOccurrences": 55,
+          "fixtureMentionOccurrences": 56,
           "group": "judging",
           "serviceExposedProperties": [
             "capabilityRegistrations",
@@ -692,6 +709,7 @@
             "infra/release/language-pilot-d8d-audit.mjs",
             "infra/release/language-pilot-retry-phase03-audit.mjs",
             "infra/release/learning-race-phase06-audit.mjs",
+            "infra/release/security-phase02-audit.mjs",
             "infra/release/tutor-ops-phase93-audit.mjs",
             "infra/scripts/ops/ops-data.cjs",
             "tests/api/admin-operations.test.ts",
@@ -719,7 +737,7 @@
             "tests/e2e/contest-browser.mjs",
             "tests/infra/language-pilot-d8d.test.mjs"
           ],
-          "fixtureApiCallSites": 163,
+          "fixtureApiCallSites": 170,
           "fixtureMentionFiles": [
             "infra/release/admission-idempotency-phase03-audit.mjs",
             "infra/release/browser-journey-trace-audit.mjs",
@@ -731,9 +749,11 @@
             "infra/release/language-pilot-d8d-audit.mjs",
             "infra/release/language-pilot-retry-phase03-audit.mjs",
             "infra/release/learning-race-phase06-audit.mjs",
+            "infra/release/security-phase02-audit.mjs",
             "infra/release/tutor-ops-phase93-audit.mjs",
             "infra/scripts/gates/boundaries.mjs",
             "infra/scripts/ops/ops-data.cjs",
+            "infra/scripts/ops/reconcile-checks.mjs",
             "infra/scripts/ops/reconcile-data.mjs",
             "tests/api/admin-operations.test.ts",
             "tests/api/architecture-layers.test.ts",
@@ -773,7 +793,7 @@
             "tests/infra/reconcile-data.test.mjs",
             "tests/infra/service-boundaries.test.mjs"
           ],
-          "fixtureMentionOccurrences": 266,
+          "fixtureMentionOccurrences": 272,
           "group": "submission",
           "serviceExposedProperties": [
             "admissionLocks",
@@ -906,6 +926,7 @@
           ],
           "fixtureApiCallFiles": [
             "infra/release/learning-race-phase06-audit.mjs",
+            "infra/release/security-phase02-audit.mjs",
             "tests/api/admin-operations.test.ts",
             "tests/api/audit.test.ts",
             "tests/api/auth.test.ts",
@@ -914,9 +935,10 @@
             "tests/api/game-hint-authorization.test.ts",
             "tests/api/index-usage-mongo.integration.ts"
           ],
-          "fixtureApiCallSites": 19,
+          "fixtureApiCallSites": 20,
           "fixtureMentionFiles": [
             "infra/release/learning-race-phase06-audit.mjs",
+            "infra/release/security-phase02-audit.mjs",
             "infra/scripts/gates/boundaries.mjs",
             "tests/api/admin-operations.test.ts",
             "tests/api/audit.test.ts",
@@ -933,7 +955,7 @@
             "tests/api/worker-fault.integration.ts",
             "tests/infra/service-boundaries.test.mjs"
           ],
-          "fixtureMentionOccurrences": 53,
+          "fixtureMentionOccurrences": 54,
           "group": "audit",
           "infrastructure": false,
           "owner": "audit",
@@ -976,15 +998,17 @@
             }
           ],
           "fixtureApiCallFiles": [
+            "infra/release/security-phase02-audit.mjs",
             "tests/api/auth.test.ts"
           ],
-          "fixtureApiCallSites": 2,
+          "fixtureApiCallSites": 4,
           "fixtureMentionFiles": [
+            "infra/release/security-phase02-audit.mjs",
             "infra/scripts/gates/boundaries.mjs",
             "tests/api/auth.test.ts",
             "tests/api/index-usage-mongo.integration.ts"
           ],
-          "fixtureMentionOccurrences": 5,
+          "fixtureMentionOccurrences": 7,
           "group": "identity",
           "infrastructure": false,
           "owner": "identity",
@@ -1057,19 +1081,21 @@
             }
           ],
           "fixtureApiCallFiles": [
+            "infra/release/security-phase02-audit.mjs",
             "tests/api/auth.test.ts",
             "tests/api/ratelimit-routes-mongo.integration.ts",
             "tests/api/session-csrf.test.ts"
           ],
-          "fixtureApiCallSites": 4,
+          "fixtureApiCallSites": 6,
           "fixtureMentionFiles": [
+            "infra/release/security-phase02-audit.mjs",
             "infra/scripts/gates/boundaries.mjs",
             "tests/api/auth.test.ts",
             "tests/api/index-usage-mongo.integration.ts",
             "tests/api/ratelimit-routes-mongo.integration.ts",
             "tests/api/session-csrf.test.ts"
           ],
-          "fixtureMentionOccurrences": 8,
+          "fixtureMentionOccurrences": 10,
           "group": "identity",
           "infrastructure": false,
           "owner": "identity",
@@ -1087,13 +1113,15 @@
             }
           ],
           "fixtureApiCallFiles": [
+            "infra/release/security-phase02-audit.mjs",
             "tests/api/auth-mongo.integration.ts",
             "tests/api/erasure-tombstone-tc23-helper.ts",
             "tests/api/session-csrf.test.ts",
             "tests/api/session-revocation-tc02.integration.ts"
           ],
-          "fixtureApiCallSites": 6,
+          "fixtureApiCallSites": 7,
           "fixtureMentionFiles": [
+            "infra/release/security-phase02-audit.mjs",
             "infra/scripts/gates/boundaries.mjs",
             "tests/api/auth-mongo.integration.ts",
             "tests/api/erasure-tombstone-tc23-helper.ts",
@@ -1101,7 +1129,7 @@
             "tests/api/session-csrf.test.ts",
             "tests/api/session-revocation-tc02.integration.ts"
           ],
-          "fixtureMentionOccurrences": 11,
+          "fixtureMentionOccurrences": 12,
           "group": "identity",
           "infrastructure": false,
           "owner": "identity",
@@ -1119,6 +1147,7 @@
             }
           ],
           "fixtureApiCallFiles": [
+            "infra/release/security-phase02-audit.mjs",
             "tests/api/admin-operations.test.ts",
             "tests/api/auth.test.ts",
             "tests/api/erasure-tombstone-tc23.integration.ts",
@@ -1126,9 +1155,10 @@
             "tests/api/session-csrf.test.ts",
             "tests/api/session-revocation-tc02.integration.ts"
           ],
-          "fixtureApiCallSites": 20,
+          "fixtureApiCallSites": 24,
           "fixtureMentionFiles": [
             "infra/release/language-pilot-retry-phase03-audit.mjs",
+            "infra/release/security-phase02-audit.mjs",
             "infra/scripts/gates/boundaries.mjs",
             "tests/api/admin-operations.test.ts",
             "tests/api/auth.test.ts",
@@ -1138,7 +1168,7 @@
             "tests/api/session-csrf.test.ts",
             "tests/api/session-revocation-tc02.integration.ts"
           ],
-          "fixtureMentionOccurrences": 26,
+          "fixtureMentionOccurrences": 30,
           "group": "identity",
           "infrastructure": false,
           "owner": "identity",
@@ -1366,6 +1396,7 @@
             "infra/release/game-progress-phase39-audit.mjs",
             "infra/release/language-pilot-d8-d9-audit.mjs",
             "infra/release/language-pilot-retry-phase03-audit.mjs",
+            "infra/release/security-phase02-audit.mjs",
             "infra/scripts/ops/ops-data.cjs",
             "tests/api/bounded-contexts-tc20.test.ts",
             "tests/api/erasure-tombstone-tc23-helper.ts",
@@ -1376,12 +1407,13 @@
             "tests/api/ratelimit-routes-mongo.integration.ts",
             "tests/api/session-revocation-tc02.integration.ts"
           ],
-          "fixtureApiCallSites": 25,
+          "fixtureApiCallSites": 26,
           "fixtureMentionFiles": [
             "infra/release/admission-idempotency-phase03-audit.mjs",
             "infra/release/game-progress-phase39-audit.mjs",
             "infra/release/language-pilot-d8-d9-audit.mjs",
             "infra/release/language-pilot-retry-phase03-audit.mjs",
+            "infra/release/security-phase02-audit.mjs",
             "infra/scripts/gates/boundaries.mjs",
             "infra/scripts/ops/ops-data.cjs",
             "infra/scripts/ops/reconcile-data.mjs",
@@ -1429,12 +1461,11 @@
             "infra/release/language-pilot-d8-d9-audit.mjs",
             "infra/release/learning-race-phase06-audit.mjs",
             "infra/release/navigation-phase26-audit.mjs",
+            "infra/release/security-phase02-audit.mjs",
             "infra/release/tutor-ops-phase93-audit.mjs",
             "infra/release/tutor-tc100-cross-audit.mjs",
             "infra/scripts/ops/benchmark-queue.mjs",
-            "tests/api/admin-operations.test.ts",
             "tests/api/app-mongo.integration.ts",
-            "tests/api/authorization-matrix.test.ts",
             "tests/api/capability-mongo.integration.ts",
             "tests/api/catalog-filter.test.ts",
             "tests/api/concurrent-publish-mongo.integration.ts",
@@ -1442,6 +1473,8 @@
             "tests/api/contest-scale-mongo.integration.ts",
             "tests/api/degradation.test.ts",
             "tests/api/finalize-race-mongo.integration.ts",
+            "tests/api/fixtures/app-fixtures.test.ts",
+            "tests/api/fixtures/app-fixtures.ts",
             "tests/api/journey-baseline-19.test.ts",
             "tests/api/multiprocess-capability.integration.ts",
             "tests/api/observability-openapi.test.ts",
@@ -1451,7 +1484,7 @@
             "tests/api/untrusted-content.test.ts",
             "tests/e2e/contest-browser.mjs"
           ],
-          "fixtureApiCallSites": 40,
+          "fixtureApiCallSites": 42,
           "fixtureMentionFiles": [
             "infra/release/admission-idempotency-phase03-audit.mjs",
             "infra/release/browser-journey-trace-audit.mjs",
@@ -1460,11 +1493,11 @@
             "infra/release/language-pilot-retry-phase03-audit.mjs",
             "infra/release/learning-race-phase06-audit.mjs",
             "infra/release/navigation-phase26-audit.mjs",
+            "infra/release/security-phase02-audit.mjs",
             "infra/release/tutor-ops-phase93-audit.mjs",
             "infra/release/tutor-tc100-cross-audit.mjs",
             "infra/scripts/gates/boundaries.mjs",
             "infra/scripts/ops/benchmark-queue.mjs",
-            "tests/api/admin-operations.test.ts",
             "tests/api/app-mongo.integration.ts",
             "tests/api/authoring-conflict.test.ts",
             "tests/api/authoring-phase41.test.ts",
@@ -1476,6 +1509,8 @@
             "tests/api/contest-scale-mongo.integration.ts",
             "tests/api/degradation.test.ts",
             "tests/api/finalize-race-mongo.integration.ts",
+            "tests/api/fixtures/app-fixtures.test.ts",
+            "tests/api/fixtures/app-fixtures.ts",
             "tests/api/index-usage-mongo.integration.ts",
             "tests/api/journey-baseline-19.test.ts",
             "tests/api/lifecycle.integration.ts",
@@ -1489,7 +1524,7 @@
             "tests/api/worker-fault.integration.ts",
             "tests/e2e/contest-browser.mjs"
           ],
-          "fixtureMentionOccurrences": 61,
+          "fixtureMentionOccurrences": 63,
           "group": "authoring",
           "infrastructure": false,
           "owner": "authoring",
@@ -1549,6 +1584,7 @@
             "infra/release/language-pilot-d8-d9-audit.mjs",
             "infra/release/learning-race-phase06-audit.mjs",
             "infra/release/navigation-phase26-audit.mjs",
+            "infra/release/security-phase02-audit.mjs",
             "infra/release/tutor-ops-phase93-audit.mjs",
             "infra/release/tutor-tc100-cross-audit.mjs",
             "infra/scripts/ops/benchmark-queue.mjs",
@@ -1563,6 +1599,8 @@
             "tests/api/contest-scale-mongo.integration.ts",
             "tests/api/degradation.test.ts",
             "tests/api/finalize-race-mongo.integration.ts",
+            "tests/api/fixtures/app-fixtures.test.ts",
+            "tests/api/fixtures/app-fixtures.ts",
             "tests/api/index-usage-mongo.integration.ts",
             "tests/api/journey-baseline-19.test.ts",
             "tests/api/multiprocess-capability.integration.ts",
@@ -1577,7 +1615,7 @@
             "tests/api/untrusted-content.test.ts",
             "tests/e2e/contest-browser.mjs"
           ],
-          "fixtureApiCallSites": 53,
+          "fixtureApiCallSites": 58,
           "fixtureMentionFiles": [
             "infra/release/admission-idempotency-phase03-audit.mjs",
             "infra/release/browser-journey-trace-audit.mjs",
@@ -1586,6 +1624,7 @@
             "infra/release/language-pilot-retry-phase03-audit.mjs",
             "infra/release/learning-race-phase06-audit.mjs",
             "infra/release/navigation-phase26-audit.mjs",
+            "infra/release/security-phase02-audit.mjs",
             "infra/release/tutor-ops-phase93-audit.mjs",
             "infra/release/tutor-tc100-cross-audit.mjs",
             "infra/scripts/gates/boundaries.mjs",
@@ -1604,6 +1643,8 @@
             "tests/api/contest-scale-mongo.integration.ts",
             "tests/api/degradation.test.ts",
             "tests/api/finalize-race-mongo.integration.ts",
+            "tests/api/fixtures/app-fixtures.test.ts",
+            "tests/api/fixtures/app-fixtures.ts",
             "tests/api/index-usage-mongo.integration.ts",
             "tests/api/journey-baseline-19.test.ts",
             "tests/api/lifecycle.integration.ts",
@@ -1621,7 +1662,7 @@
             "tests/api/worker-fault.integration.ts",
             "tests/e2e/contest-browser.mjs"
           ],
-          "fixtureMentionOccurrences": 77,
+          "fixtureMentionOccurrences": 81,
           "group": "authoring",
           "infrastructure": false,
           "owner": "authoring",
@@ -1688,18 +1729,19 @@
             "infra/release/language-pilot-d8d-audit.mjs",
             "infra/release/learning-race-phase06-audit.mjs",
             "infra/release/navigation-phase26-audit.mjs",
+            "infra/release/security-phase02-audit.mjs",
             "infra/release/tutor-ops-phase93-audit.mjs",
             "infra/release/tutor-tc100-cross-audit.mjs",
-            "tests/api/admin-operations.test.ts",
             "tests/api/app-mongo.integration.ts",
             "tests/api/architecture-layers.test.ts",
-            "tests/api/authorization-matrix.test.ts",
             "tests/api/bounded-contexts-tc20.test.ts",
             "tests/api/catalog-filter.test.ts",
             "tests/api/contest-live-mongo.integration.ts",
             "tests/api/contest-scale-mongo.integration.ts",
             "tests/api/degradation.test.ts",
             "tests/api/finalize-race-mongo.integration.ts",
+            "tests/api/fixtures/app-fixtures.test.ts",
+            "tests/api/fixtures/app-fixtures.ts",
             "tests/api/journey-baseline-19.test.ts",
             "tests/api/ratelimit-routes-mongo.integration.ts",
             "tests/api/rolling-upgrade-mongo.integration.ts",
@@ -1709,7 +1751,7 @@
             "tests/e2e/navigation-phase26-fixes.test.mjs",
             "tests/infra/language-pilot-d8d.test.mjs"
           ],
-          "fixtureApiCallSites": 35,
+          "fixtureApiCallSites": 39,
           "fixtureMentionFiles": [
             "infra/release/admission-idempotency-phase03-audit.mjs",
             "infra/release/authoring-audit-phase41-audit.mjs",
@@ -1723,6 +1765,7 @@
             "infra/release/learning-race-phase06-audit.mjs",
             "infra/release/navigation-phase26-audit.mjs",
             "infra/release/responsive-phase30-audit.mjs",
+            "infra/release/security-phase02-audit.mjs",
             "infra/release/sql-comparison-62-63-audit.mjs",
             "infra/release/sql-pedagogy-audit.mjs",
             "infra/release/system-curriculum-audit.mjs",
@@ -1735,18 +1778,19 @@
             "infra/scripts/content/design-patterns/build_catalog.mjs",
             "infra/scripts/content/system-design/generate_expansion.mjs",
             "infra/scripts/gates/boundaries.mjs",
+            "infra/scripts/ops/reconcile-checks.mjs",
             "infra/scripts/ops/reconcile-data.mjs",
-            "tests/api/admin-operations.test.ts",
             "tests/api/app-mongo.integration.ts",
             "tests/api/architecture-layers.test.ts",
             "tests/api/authoring-conflict.test.ts",
-            "tests/api/authorization-matrix.test.ts",
             "tests/api/bounded-contexts-tc20.test.ts",
             "tests/api/catalog-filter.test.ts",
             "tests/api/contest-live-mongo.integration.ts",
             "tests/api/contest-scale-mongo.integration.ts",
             "tests/api/degradation.test.ts",
             "tests/api/finalize-race-mongo.integration.ts",
+            "tests/api/fixtures/app-fixtures.test.ts",
+            "tests/api/fixtures/app-fixtures.ts",
             "tests/api/index-usage-mongo.integration.ts",
             "tests/api/journey-baseline-19.test.ts",
             "tests/api/lifecycle.integration.ts",
@@ -1770,7 +1814,7 @@
             "tests/infra/sql-pedagogy-tc59-62.test.mjs",
             "tests/infra/ux-protocol-tc25-34.test.mjs"
           ],
-          "fixtureMentionOccurrences": 93,
+          "fixtureMentionOccurrences": 98,
           "group": "catalog",
           "infrastructure": false,
           "owner": "catalog",
@@ -1853,6 +1897,7 @@
             "infra/release/language-pilot-d8d-audit.mjs",
             "infra/release/language-pilot-retry-phase03-audit.mjs",
             "infra/release/learning-race-phase06-audit.mjs",
+            "infra/release/security-phase02-audit.mjs",
             "infra/release/tutor-ops-phase93-audit.mjs",
             "infra/scripts/ops/ops-data.cjs",
             "tests/api/admin-operations.test.ts",
@@ -1880,7 +1925,7 @@
             "tests/e2e/contest-browser.mjs",
             "tests/infra/language-pilot-d8d.test.mjs"
           ],
-          "fixtureApiCallSites": 124,
+          "fixtureApiCallSites": 130,
           "fixtureMentionFiles": [
             "infra/release/browser-journey-trace-audit.mjs",
             "infra/release/contest-ranking-phase40-audit.mjs",
@@ -1891,9 +1936,11 @@
             "infra/release/language-pilot-d8d-audit.mjs",
             "infra/release/language-pilot-retry-phase03-audit.mjs",
             "infra/release/learning-race-phase06-audit.mjs",
+            "infra/release/security-phase02-audit.mjs",
             "infra/release/tutor-ops-phase93-audit.mjs",
             "infra/scripts/gates/boundaries.mjs",
             "infra/scripts/ops/ops-data.cjs",
+            "infra/scripts/ops/reconcile-checks.mjs",
             "infra/scripts/ops/reconcile-data.mjs",
             "tests/api/admin-operations.test.ts",
             "tests/api/architecture-layers.test.ts",
@@ -1932,7 +1979,7 @@
             "tests/infra/reconcile-data.test.mjs",
             "tests/infra/service-boundaries.test.mjs"
           ],
-          "fixtureMentionOccurrences": 174,
+          "fixtureMentionOccurrences": 180,
           "group": "submission",
           "infrastructure": false,
           "owner": "submission",
@@ -1964,6 +2011,7 @@
           ],
           "fixtureApiCallFiles": [
             "infra/release/language-pilot-retry-phase03-audit.mjs",
+            "infra/release/security-phase02-audit.mjs",
             "tests/api/capability-mongo.integration.ts",
             "tests/api/erasure-tombstone-tc23-helper.ts",
             "tests/api/erasure-tombstone-tc23.integration.ts",
@@ -1974,10 +2022,12 @@
             "tests/api/service.test.ts",
             "tests/api/session-revocation-tc02.integration.ts"
           ],
-          "fixtureApiCallSites": 15,
+          "fixtureApiCallSites": 16,
           "fixtureMentionFiles": [
             "infra/release/language-pilot-retry-phase03-audit.mjs",
+            "infra/release/security-phase02-audit.mjs",
             "infra/scripts/gates/boundaries.mjs",
+            "infra/scripts/ops/reconcile-checks.mjs",
             "infra/scripts/ops/reconcile-data.mjs",
             "tests/api/authoring-conflict.test.ts",
             "tests/api/authorization-matrix.test.ts",
@@ -1998,7 +2048,7 @@
             "tests/infra/reconcile-data.test.mjs",
             "tests/infra/service-boundaries.test.mjs"
           ],
-          "fixtureMentionOccurrences": 48,
+          "fixtureMentionOccurrences": 49,
           "group": "judging",
           "infrastructure": false,
           "owner": "judging",
@@ -2012,9 +2062,9 @@
       "totals": {
         "businessCollections": 24,
         "contextOpenSites": 24,
-        "fixtureApiCallSites": 462,
-        "fixtureFilesScanned": 372,
-        "fixtureMentionOccurrences": 798,
+        "fixtureApiCallSites": 491,
+        "fixtureFilesScanned": 388,
+        "fixtureMentionOccurrences": 826,
         "fixtureOnlyCollections": 6,
         "groups": 9,
         "infrastructureCollections": 1,
@@ -2194,6 +2244,22 @@
       }
     },
     "d9a": {
+      "decision": {
+        "allProven": false,
+        "criteria": {
+          "allConsumersUseNamedNarrowPort": true,
+          "catalogQueryPortNamedTypeExported": false,
+          "collectionLikeNoAggregate": true,
+          "memoryMongoParityAll": true,
+          "memoryUpsertHelperExtracted": false,
+          "narrowPickRecordPortsExported": true
+        },
+        "decision": "open",
+        "openGaps": [
+          "d9a:catalog-query-port-not-exported:3-duplicated-catalogQuery-declarations",
+          "d9a:memory-upsert-helper-not-extracted:2-construction-sites"
+        ]
+      },
       "parity": {
         "countsCompared": {
           "catalogQueries": 14,
@@ -2380,6 +2446,21 @@
       "scope": "same deterministic fixture inserted forward into MemoryStore and reverse into embedded MongoMemoryServer 7.0.24 MongoStore; contract-visible projections compared; embedded test mongod only, never production Mongo",
       "staticSplit": {
         "allConsumersUseNamedNarrowPort": true,
+        "catalogQueryDeclarationCount": 3,
+        "catalogQueryDeclarations": [
+          {
+            "count": 1,
+            "file": "apps/api/src/platform/store/types.ts"
+          },
+          {
+            "count": 1,
+            "file": "apps/api/src/platform/store/memory-store.ts"
+          },
+          {
+            "count": 1,
+            "file": "apps/api/src/platform/store/mongo-store.ts"
+          }
+        ],
         "catalogQueryParamsTypePresent": true,
         "catalogQueryPortNamedTypePresent": false,
         "catalogRepositoryConsumesCatalogQueryParams": true,
@@ -2423,6 +2504,8 @@
           "leaderboard/repository/leaderboard-repository.ts"
         ],
         "memoryCollectionHasAggregate": false,
+        "memoryUpsertConstructionSites": 2,
+        "memoryUpsertHelperPresent": false,
         "mongoStoreUsesDriverAggregateInternally": true,
         "namedNarrowRecordPorts": {
           "ContestRecordReadPort": true,
@@ -2457,6 +2540,21 @@
       }
     },
     "d9c": {
+      "decision": {
+        "allProven": false,
+        "criteria": {
+          "contractFilterModulesSplit": false,
+          "entrypointsCompatible": true,
+          "lifecycleCloseOwnershipProven": true,
+          "lifecycleModuleSplitPresent": false,
+          "publicFilteringZeroLeaks": true
+        },
+        "decision": "open",
+        "openGaps": [
+          "d9c:lifecycle-module-not-split-under-bootstrap",
+          "d9c:contract-preview-filters-not-extracted-from-index-cjs"
+        ]
+      },
       "lifecycleAndEntrypoints": {
         "entrypoints": {
           "apiPackageMain": "./src/app.ts",
@@ -2534,6 +2632,7 @@
           "closePromiseIdempotent": true,
           "contractFilterModulesSplit": false,
           "contractsRootFiles": [
+            "fixture-parity-v1.json",
             "index.cjs",
             "index.d.ts",
             "package.json",

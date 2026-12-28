@@ -225,6 +225,28 @@ test('D9.A records capability split state and Memory vs embedded Mongo parity', 
     assert.equal(split.allConsumersUseNamedNarrowPort, true);
     assert.equal(split.catalogQueryPortNamedTypePresent, false);
     assert.equal(split.catalogQueryParamsTypePresent, true);
+    assert.equal(split.catalogQueryDeclarationCount, 3);
+    assert.deepEqual(split.catalogQueryDeclarations, [
+        { count: 1, file: 'apps/api/src/platform/store/types.ts' },
+        { count: 1, file: 'apps/api/src/platform/store/memory-store.ts' },
+        { count: 1, file: 'apps/api/src/platform/store/mongo-store.ts' },
+    ]);
+    assert.equal(split.memoryUpsertHelperPresent, false);
+    assert.equal(split.memoryUpsertConstructionSites, 2);
+    assert.deepEqual(d9a.decision.criteria, {
+        allConsumersUseNamedNarrowPort: true,
+        catalogQueryPortNamedTypeExported: false,
+        collectionLikeNoAggregate: true,
+        memoryMongoParityAll: true,
+        memoryUpsertHelperExtracted: false,
+        narrowPickRecordPortsExported: true,
+    });
+    assert.equal(d9a.decision.allProven, false);
+    assert.equal(d9a.decision.decision, 'open');
+    assert.deepEqual(d9a.decision.openGaps, [
+        'd9a:catalog-query-port-not-exported:3-duplicated-catalogQuery-declarations',
+        'd9a:memory-upsert-helper-not-extracted:2-construction-sites',
+    ]);
     assert.deepEqual(split.consumesFullRecordPort, []);
     assert.deepEqual(split.consumesProblemPort, ['leaderboard/repository/leaderboard-repository.ts']);
     assert.deepEqual(Object.keys(split.consumers).sort(), [
@@ -328,6 +350,33 @@ test('D9.C proves public filtering, lifecycle close ownership and entrypoint com
     assert.equal(structure.contractFilterModulesSplit, false);
     assert.equal(structure.sanitizeSystemDesignPreviewInIndexCjs, true);
     assert.equal(structure.sanitizeDesignPatternPreviewInIndexCjs, true);
+    assert.deepEqual(structure.contractsRootFiles, [
+        'fixture-parity-v1.json',
+        'index.cjs',
+        'index.d.ts',
+        'package.json',
+        'tsconfig.json',
+        'version-lock-v1.json',
+    ]);
+    assert.deepEqual(structure.bootstrapFiles, [
+        'apps/api/src/bootstrap/config/runtime-config.ts',
+        'apps/api/src/bootstrap/content/campaign-catalog.ts',
+        'apps/api/src/bootstrap/content/problem-seeder.ts',
+        'apps/api/src/bootstrap/judge/judge-runtime.ts',
+    ]);
+    assert.deepEqual(d9c.decision.criteria, {
+        contractFilterModulesSplit: false,
+        entrypointsCompatible: true,
+        lifecycleCloseOwnershipProven: true,
+        lifecycleModuleSplitPresent: false,
+        publicFilteringZeroLeaks: true,
+    });
+    assert.equal(d9c.decision.allProven, false);
+    assert.equal(d9c.decision.decision, 'open');
+    assert.deepEqual(d9c.decision.openGaps, [
+        'd9c:lifecycle-module-not-split-under-bootstrap',
+        'd9c:contract-preview-filters-not-extracted-from-index-cjs',
+    ]);
     assert.deepEqual(doc.summary.boundaries.springLiveServer, 'NOT_RUN_SPRING_LIVE');
     assert.deepEqual(doc.summary.boundaries.ciGithubActions, 'NOT_RUN_CI');
     assert.equal(doc.summary.boundaries.productionMongoUsed, false);

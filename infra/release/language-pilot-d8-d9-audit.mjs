@@ -1247,6 +1247,19 @@ function scanD9AStatic(rootDir) {
         join(rootDir, 'apps/api/src/contexts/catalog/repository/catalog-repository.ts'),
         'utf8',
     );
+    const catalogQueryDeclarations = [
+        ['apps/api/src/platform/store/types.ts', typesSource],
+        ['apps/api/src/platform/store/memory-store.ts', memoryStoreSource],
+        ['apps/api/src/platform/store/mongo-store.ts', mongoStoreSource],
+    ].map(([file, source]) => ({
+        file,
+        count: (source.match(/\bcatalogQuery\s*\(\s*params\s*:\s*CatalogQueryParams\s*\)/g) || []).length,
+    }));
+    const catalogQueryDeclarationCount = catalogQueryDeclarations.reduce((sum, entry) => sum + entry.count, 0);
+    const memoryUpsertConstructionSites =
+        (memoryStoreSource.match(/if\s*\(\s*!target\s*&&\s*options\.upsert\s*\)/g) || []).length +
+        (memoryStoreSource.match(/if\s*\(\s*!options\.upsert\s*\)\s*return\s+null;/g) || []).length;
+    const memoryUpsertHelperPresent = /(?:private|function)\s+[A-Za-z0-9_]*upsert[A-Za-z0-9_]*\s*\(/.test(memoryStoreSource);
     return {
         storeTypes: ['memory', 'mongo'],
         collectionLikeMethods: collectionMethods,
@@ -1268,9 +1281,13 @@ function scanD9AStatic(rootDir) {
             (value) => value.namedNarrowRecordPortUsed && !value.recordsFullPort && !value.rawCollectionSource,
         ),
         catalogQueryPortNamedTypePresent: /\bCatalogQueryPort\b/.test(allRuntimeSource),
+        catalogQueryDeclarationCount,
+        catalogQueryDeclarations,
         catalogQueryParamsTypePresent: /\bCatalogQueryParams\b/.test(
             readFileSync(join(rootDir, 'apps/api/src/platform/store/types.ts'), 'utf8'),
         ),
+        memoryUpsertHelperPresent,
+        memoryUpsertConstructionSites,
         catalogRepositoryConsumesCatalogQueryParams: /\bCatalogQueryParams\b/.test(catalogRepoSource),
         singleSubmissionRepositoryImplementsRecordAndAdmissionPorts:
             /class SubmissionRepository implements SubmissionRecordReadPort, SubmissionAdmissionReadPort/.test(
@@ -1960,7 +1977,9 @@ async function runD9CLifecycleAndEntrypoints(rootDir) {
         .sort();
     const contractsIndexText = readFileSync(join(rootDir, 'packages/contracts/index.cjs'), 'utf8');
     const lifecycleModulePresent = bootstrapFiles.some((file) => /lifecycle/i.test(file));
-    const contractFilterModulesSplit = contractsRootEntries.some((file) => /filter|preview/i.test(file));
+    const contractFilterModulesSplit = contractsRootEntries.some(
+        (file) => /\.(?:cjs|mjs|js|ts)$/.test(file) && /filter|preview/i.test(file),
+    );
     assert.equal(lifecycleModulePresent, false, 'D9.C lifecycle split is not present at HEAD');
     assert.equal(contractFilterModulesSplit, false, 'D9.C contract filter split is not present at HEAD');
 
@@ -2103,6 +2122,70 @@ export async function runAudit(options = {}) {
         assert.equal(d9cLifecycle.staticStructure.lifecycleModulePresent, false);
         assert.equal(d9cLifecycle.staticStructure.contractFilterModulesSplit, false);
 
+        const d9aCriteria = {
+            collectionLikeNoAggregate:
+                d9aStatic.collectionLikeHasAggregate === false && d9aStatic.memoryCollectionHasAggregate === false,
+            narrowPickRecordPortsExported:
+                d9aStatic.pickNarrowedPortTypesPresent === true &&
+                d9aStatic.pickNarrowedPortCount === 3 &&
+                d9aStatic.namedNarrowRecordPortsPresent === true,
+            allConsumersUseNamedNarrowPort:
+                d9aStatic.allConsumersUseNamedNarrowPort === true &&
+                d9aStatic.consumesFullRecordPort.length === 0,
+            catalogQueryPortNamedTypeExported: d9aStatic.catalogQueryPortNamedTypePresent === true,
+            memoryUpsertHelperExtracted: d9aStatic.memoryUpsertHelperPresent === true,
+            memoryMongoParityAll: d9aParity.parity.allParity === true,
+        };
+        const d9aOpenGaps = [];
+        if (!d9aCriteria.catalogQueryPortNamedTypeExported) {
+            d9aOpenGaps.push(
+                `d9a:catalog-query-port-not-exported:${d9aStatic.catalogQueryDeclarationCount}-duplicated-catalogQuery-declarations`,
+            );
+        }
+        if (!d9aCriteria.memoryUpsertHelperExtracted) {
+            d9aOpenGaps.push(
+                `d9a:memory-upsert-helper-not-extracted:${d9aStatic.memoryUpsertConstructionSites}-construction-sites`,
+            );
+        }
+        const d9aDecision = {
+            criteria: d9aCriteria,
+            allProven: Object.values(d9aCriteria).every(Boolean),
+            decision: Object.values(d9aCriteria).every(Boolean) ? 'tick' : 'open',
+            openGaps: d9aOpenGaps,
+        };
+
+        const d9cStatic = d9cLifecycle.staticStructure;
+        const d9cCriteria = {
+            publicFilteringZeroLeaks:
+                d9cFiltering.zeroLeaks === true &&
+                d9cFiltering.totalLeaks === 0 &&
+                d9cFiltering.totalForbiddenKeys === 0,
+            lifecycleCloseOwnershipProven:
+                d9cLifecycle.lifecycle.closeBeforeStart.resolved === true &&
+                d9cLifecycle.lifecycle.injectedStore.storeCloseCalls === 0 &&
+                d9cLifecycle.lifecycle.ownedStore.storeCloseCallsAfterDoubleClose === 1 &&
+                d9cLifecycle.lifecycle.workerEnabled.closeResolved === true,
+            entrypointsCompatible:
+                d9cLifecycle.entrypoints.packageMainResolvesToAppTs === true &&
+                d9cLifecycle.entrypoints.appModuleChildImport.exitCode === 0 &&
+                d9cLifecycle.entrypoints.contractsPackageRequire.resolved === true,
+            lifecycleModuleSplitPresent: d9cStatic.lifecycleModulePresent === true,
+            contractFilterModulesSplit: d9cStatic.contractFilterModulesSplit === true,
+        };
+        const d9cOpenGaps = [];
+        if (!d9cCriteria.lifecycleModuleSplitPresent) {
+            d9cOpenGaps.push('d9c:lifecycle-module-not-split-under-bootstrap');
+        }
+        if (!d9cCriteria.contractFilterModulesSplit) {
+            d9cOpenGaps.push('d9c:contract-preview-filters-not-extracted-from-index-cjs');
+        }
+        const d9cDecision = {
+            criteria: d9cCriteria,
+            allProven: Object.values(d9cCriteria).every(Boolean),
+            decision: Object.values(d9cCriteria).every(Boolean) ? 'tick' : 'open',
+            openGaps: d9cOpenGaps,
+        };
+
         const summary = {
             scopeLabel:
                 'clean-HEAD offline local: HTTP createApp on 127.0.0.1 ephemeral non-8888 with MemoryStore + local fixture system_design executor + embedded MongoMemoryServer 7.0.24 for D9.A parity; no production Mongo, no Docker, no Spring live, no external sandbox, no CI',
@@ -2112,11 +2195,13 @@ export async function runAudit(options = {}) {
                 scope: d9aParity.scope,
                 staticSplit: d9aStatic,
                 parity: d9aParity,
+                decision: d9aDecision,
             },
             d9c: {
                 scope: d9cLifecycle.scope,
                 publicFiltering: d9cFiltering,
                 lifecycleAndEntrypoints: d9cLifecycle,
+                decision: d9cDecision,
             },
             boundaries: {
                 humanStudy: 'NOT_RUN_HUMAN_STUDY',

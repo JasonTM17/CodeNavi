@@ -1,6 +1,6 @@
 # Kiểm kê collection D8.A, quyền/lỗi/lặp khóa/ngày D8.B, tách Store D9.A và vòng đời/lọc công khai D9.C (Phase 03)
 
-Tài liệu ghi lại kết quả đo trên cây trích xuất sạch `HEAD` cho bốn mục Phase 03: D8.A, D8.B, D9.A và D9.C. Bằng chứng canonical nằm tại `infra/release/language-pilot-d8-d9-evidence-v1.json`, sinh bởi `infra/release/language-pilot-d8-d9-audit.mjs`; hồi quy tự động nằm tại `tests/infra/language-pilot-d8-d9.test.mjs`. Audit không đọc `.git` hay thư mục kế hoạch.
+Tài liệu ghi lại kết quả đo lại trên cây trích xuất sạch `HEAD` cho bốn mục Phase 03: D8.A, D8.B, D9.A và D9.C, sau commit `2ea83af` và các commit tích hợp kế tiếp. Bằng chứng canonical nằm tại `infra/release/language-pilot-d8-d9-evidence-v1.json`, sinh bởi `infra/release/language-pilot-d8-d9-audit.mjs`; hồi quy tự động nằm tại `tests/infra/language-pilot-d8-d9.test.mjs`. Audit không đọc `.git` hay thư mục kế hoạch.
 
 ## Phạm vi đo
 
@@ -25,30 +25,30 @@ Bộ quét tĩnh đọc các tệp `.ts`/`.cjs`/`.mjs` trên cây sạch, bỏ `
 | Hằng số tên collection runtime | 1 (`RATE_LIMIT_COLLECTION`) |
 | Điểm tham chiếu nội bộ trong `platform/store` | 10 |
 | Thuộc tính collection công khai qua `CodeNaviService` | 17 |
-| Tệp fixture quét | 345 |
-| Điểm gọi `.collection(...)` trong fixture | 432 |
-| Lượt nhắc tên collection runtime trong fixture | 744 |
+| Tệp fixture quét | 388 |
+| Điểm gọi `.collection(...)` trong fixture | 491 |
+| Lượt nhắc tên collection runtime trong fixture | 826 |
 | Collection chỉ xuất hiện ở fixture/test | 6 |
 
 Phân bổ theo 9 nhóm (mỗi collection nghiệp vụ có đúng một nhóm sở hữu, một điểm mở trong `contexts/<nhóm>/repository`):
 
 | Nhóm | Collection sở hữu | Điểm mở runtime | Thuộc tính service | Điểm gọi fixture | Tệp fixture | Lượt nhắc fixture |
 | --- | --- | --- | --- | --- | --- | --- |
-| `audit` | `codenavi.audit` | 1 | 1 | 19 | 8 | 50 |
-| `authoring` | `codenavi.publications`, `codenavi.revisions` | 2 | 2 | 93 | 33 | 131 |
-| `catalog` | `bookmarks`, `problems` | 2 | 2 | 32 | 24 | 92 |
-| `contest` | `codenavi.contest.clarifications`, `codenavi.contest.registrations`, `codenavi.contests` | 3 | 3 | 16 | 7 | 28 |
-| `game` | `codenavi.game.hintunlocks`, `codenavi.game.runs` | 2 | 2 | 65 | 5 | 71 |
-| `identity` | `codenavi.auth.counters`, `codenavi.auth.emailtokens`, `codenavi.auth.externals`, `codenavi.auth.oidcstates`, `codenavi.auth.resets`, `codenavi.auth.sessions`, `codenavi.auth.users` | 7 | 0 | 34 | 9 | 59 |
-| `judging` | `codenavi.executor.capabilities`, `tasks` | 2 | 2 | 16 | 10 | 53 |
+| `audit` | `codenavi.audit` | 1 | 1 | 20 | 9 | 54 |
+| `authoring` | `codenavi.publications`, `codenavi.revisions` | 2 | 2 | 100 | 36 | 144 |
+| `catalog` | `bookmarks`, `problems` | 2 | 2 | 40 | 28 | 105 |
+| `contest` | `codenavi.contest.clarifications`, `codenavi.contest.registrations`, `codenavi.contests` | 3 | 3 | 20 | 8 | 32 |
+| `game` | `codenavi.game.hintunlocks`, `codenavi.game.runs` | 2 | 2 | 68 | 6 | 75 |
+| `identity` | `codenavi.auth.counters`, `codenavi.auth.emailtokens`, `codenavi.auth.externals`, `codenavi.auth.oidcstates`, `codenavi.auth.resets`, `codenavi.auth.sessions`, `codenavi.auth.users` | 7 | 0 | 45 | 10 | 73 |
+| `judging` | `codenavi.executor.capabilities`, `tasks` | 2 | 2 | 19 | 13 | 56 |
 | `leaderboard` | `codenavi.user.profiles` | 1 | 1 | 1 | 1 | 4 |
-| `submission` | `codenavi.admission.locks`, `codenavi.operations`, `record.histories`, `records` | 4 | 4 | 148 | 31 | 245 |
+| `submission` | `codenavi.admission.locks`, `codenavi.operations`, `record.histories`, `records` | 4 | 4 | 170 | 36 | 272 |
 
 Kiểm tra chủ sở hữu và tách runtime/fixture:
 
 - `DATA_OWNERSHIP` trong `infra/scripts/gates/boundaries.mjs` có 24 dòng, khớp từng dòng với bảng `## Authoritative collections` của `docs/audit/database-inventory.md` (24 dòng); 0 lệch chủ.
 - 24 điểm mở trong 9 nhóm đều nằm trong `repository/` và đúng chủ; 0 collection runtime thiếu chủ, 0 collection khai báo bị bỏ mở, 0 collection runtime thiếu trong tài liệu kiểm kê.
-- Điểm mở tách khỏi nơi dùng lại tham chiếu: 10 điểm nội bộ của `platform/store` (5 trong `memory-store.ts`, 2 lời gọi `db.collection` và 3 nguồn `$lookup` trong `mongo-store.ts`) không tính là điểm mở của context; `CodeNaviService` công khai 17 thuộc tính collection (7 collection `codenavi.auth.*` của identity không đi qua service này).
+- Điểm mở tách khỏi nơi dùng lại tham chiếu: 10 điểm nội bộ của `platform/store` không tính là điểm mở của context; `CodeNaviService` công khai 17 thuộc tính collection (7 collection `codenavi.auth.*` của identity không đi qua service này).
 - 6 collection chỉ thấy ở fixture/test: `codenavi.audit_preupgrade_probe`, `codenavi.future.inventory`, `codenavi.probe_undeclared` (test index Mongo), `sort.tasks`, `ttl.delayed`, `ttl.sessions` (test `MemoryStore`); 0 lần xuất hiện trong đường runtime.
 - Tên ma `codenavi.contest_registrations` có 0 lần xuất hiện trong runtime; `codenavi.ratelimits` là collection hạ tầng ngoài 24 collection nghiệp vụ, không thuộc 9 nhóm.
 
@@ -100,7 +100,7 @@ Kết thúc kịch bản HTTP: 3 dòng lượt, 3 bản ghi, 3 thao tác, `runsU
 
 ## D9.A · Trạng thái tách Store/quyền đọc và so khớp Memory với Mongo thử
 
-Trạng thái tách tính năng ở `HEAD` (đọc mã sạch):
+Trạng thái tách tính năng ở `HEAD` (đọc mã sạch sau `2ea83af`):
 
 | Kiểm tra | Kết quả |
 | --- | --- |
@@ -112,10 +112,11 @@ Trạng thái tách tính năng ở `HEAD` (đọc mã sạch):
 | `SubmissionAdmissionReadPort` | 1 phương thức |
 | `ProblemReadPort` | 1 phương thức |
 | Một `SubmissionRepository` cài cả hai cổng submission | Có |
-| Kiểu thu hẹp `Pick<SubmissionRecordReadPort, ...>` | 0; chưa có `ContestRecordReadPort`/`GameRecordReadPort`/`LeaderboardRecordReadPort` |
-| Kiểu `CatalogQueryPort` dùng chung | Chưa có; `CatalogQueryParams` đã có |
-| Contest/Game/Leaderboard nhận toàn bộ `SubmissionRecordReadPort` | Có, cả 3 tệp repository |
-| Consumer nhận `CollectionLike` thô cho `records`/`problems` | 0 |
+| Ba kiểu hẹp `Pick<SubmissionRecordReadPort, ...>` | Có 3 kiểu được xuất trong `apps/api/src/platform/contracts/ports.ts`: `ContestRecordReadPort` (`scoreboardRecords`), `GameRecordReadPort` (`finishedCampaignRecords`, `weeklyCampaignRecords`), `LeaderboardRecordReadPort` (`finishedSubmitRecords`, `hasSolvedSubmission`, `hasSubmission`, `acceptedStarRows`) |
+| Consumer nhận kiểu hẹp có tên | Có, cả 3 repository Contest/Game/Leaderboard nhận đúng tên kiểu hẹp tương ứng; 0 consumer nhận toàn bộ `SubmissionRecordReadPort`; 0 consumer nhận `CollectionLike` thô cho `records`/`problems` |
+| Consumer còn nhận `ProblemReadPort` đầy đủ | Có, 1 tệp `apps/api/src/contexts/leaderboard/repository/leaderboard-repository.ts` |
+| Kiểu `CatalogQueryPort` dùng chung | Chưa có (0 lần xuất hiện trong runtime); `CatalogQueryParams` đã có; còn 3 khai báo lặp `catalogQuery(params: CatalogQueryParams)` tại `apps/api/src/platform/store/types.ts`, `apps/api/src/platform/store/memory-store.ts`, `apps/api/src/platform/store/mongo-store.ts` |
+| Helper dựng upsert trong `MemoryCollection` | Chưa có; còn 2 điểm dựng upsert lặp trong `updateOne` và `findOneAndUpdate` của `apps/api/src/platform/store/memory-store.ts` |
 
 Đối chiếu cùng fixture (2 domain, 6 problem gồm bài ẩn và revision nháp, 6 revision, 6 publication, 4 bookmark, 8 record; ID và thời gian cố định; ghi thuận vào `MemoryStore`, ghi đảo vào `MongoStore`) trên `MongoMemoryServer 7.0.24`:
 
@@ -128,7 +129,7 @@ Trạng thái tách tính năng ở `HEAD` (đọc mã sạch):
 
 Tổng kiểm chứng no-lệch: catalog khách/học viên domain `dA` có tổng 3, ID `[101, 102, 103]` (ẩn 104 và nháp 106 bị loại); trang cuối `[103]`, trang rỗng `[]`; tag `array` → `[101, 102]`; tag `literal.+` → `[101]`; tìm `QUOTED` → `[102]`; `includeHidden` chủ bài → `[101, 102, 103, 104]`; domain `dB` → `[201]`. Học viên uid 2: bài 101 `solved/bestStars 3/bookmarked true`, bài 102 `attempted/bestStars 0`, bài 103 `unattempted`. Game profile uid 2 có `totalStars = 6`, `runsUsed = 0`; weekly có 2 người chơi. Mongod nhúng đã dừng trong `finally` (`stoppedInFinally: true`), không dùng Mongo sản xuất.
 
-Mục D9.A vẫn để mở vì phần tách thu hẹp theo consumer (`Pick<SubmissionRecordReadPort, ...>`) và kiểu `CatalogQueryPort` chưa được triển khai ở `HEAD`; bằng chứng trên đo cấu trúc cổng hiện có và độ tương đương Memory/Mongo trên toàn bộ cổng hiện hành.
+Mục D9.A vẫn để mở: phần tách thu hẹp theo consumer bằng 3 kiểu `Pick` đã đạt và có bằng chứng Memory/Mongo 14/14 + 10/10 + 3/3, nhưng còn thiếu kiểu `CatalogQueryPort` dùng chung (0 kiểu trong runtime; 3 khai báo `catalogQuery` lặp ở store types và hai adapter) và helper dựng upsert chung trong `MemoryCollection` chưa được tách (2 điểm dựng lặp). Evidence ghi `decision = "open"` với 2 `openGaps`: `d9a:catalog-query-port-not-exported:3-duplicated-catalogQuery-declarations` và `d9a:memory-upsert-helper-not-extracted:2-construction-sites`.
 
 ## D9.C · Vòng đời ứng dụng, lọc kết quả công khai và tương thích điểm nhập
 
@@ -173,7 +174,7 @@ Tổng: 10 yêu cầu, 0 rò dấu, 0 khóa cấm (`testcases`, `referenceSoluti
 | Import `bootstrap/config/runtime-config.ts` | Được; xuất `PROCESS_ROLES`, `judgeServiceOptions`, `readRuntimeConfig` |
 | Chạy `main.ts`/`worker.ts` | Không chạy trong audit (`mainEntryExecuted: false`, `workerEntryExecuted: false`) |
 
-Cấu trúc tĩnh cho thấy `createApp` vẫn tự giữ `start`/`close` (chưa có module vòng đời riêng dưới `apps/api/src/bootstrap/`; các tệp bootstrap hiện có chỉ là `runtime-config.ts`, `campaign-catalog.ts`, `problem-seeder.ts`, `judge-runtime.ts`) và `packages/contracts` chỉ có `index.cjs`/`index.d.ts` (chưa tách bộ lọc preview thành tệp riêng). Mục D9.C vì vậy vẫn để mở: hành vi lọc công khai, vòng đời đóng/mở và tương thích điểm nhập đã đo đạt, nhưng phần tách mã nguồn theo yêu cầu chưa có ở `HEAD`.
+Cấu trúc tĩnh cho thấy `createApp` vẫn tự giữ `start`/`close` (chưa có module vòng đời riêng dưới `apps/api/src/bootstrap/`; 4 tệp bootstrap hiện có chỉ là `runtime-config.ts`, `campaign-catalog.ts`, `problem-seeder.ts`, `judge-runtime.ts`). Thư mục gốc `packages/contracts` hiện có 6 tệp (`fixture-parity-v1.json`, `index.cjs`, `index.d.ts`, `package.json`, `tsconfig.json`, `version-lock-v1.json`) nhưng vẫn chỉ có `index.cjs`/`index.d.ts` cho mã hợp đồng, chưa tách bộ lọc preview thành tệp riêng. Mục D9.C vì vậy vẫn để mở: hành vi lọc công khai, vòng đời đóng/mở và tương thích điểm nhập đã đo đạt, nhưng hai phần tách mã nguồn theo yêu cầu chưa có ở `HEAD`. Evidence ghi `decision = "open"` với 2 `openGaps`: `d9c:lifecycle-module-not-split-under-bootstrap` và `d9c:contract-preview-filters-not-extracted-from-index-cjs`.
 
 ## Biên giới chưa kiểm chứng
 
