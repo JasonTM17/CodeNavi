@@ -43,14 +43,15 @@ type Config struct {
 }
 
 type ClaimedTask struct {
-	TaskID     string `json:"taskId"`
-	DomainID   string `json:"domainId"`
-	RecordID   string `json:"recordId"`
-	Generation int    `json:"generation"`
-	Attempt    int    `json:"attempt"`
-	Priority   int    `json:"priority"`
-	LeaseHash  string `json:"leaseHash"`
-	LeaseUntil string `json:"leaseUntil"`
+	TaskID     string          `json:"taskId"`
+	DomainID   string          `json:"domainId"`
+	RecordID   string          `json:"recordId"`
+	Generation int             `json:"generation"`
+	Attempt    int             `json:"attempt"`
+	Priority   int             `json:"priority"`
+	LeaseHash  string          `json:"leaseHash"`
+	LeaseUntil string          `json:"leaseUntil"`
+	JobPayload json.RawMessage `json:"jobPayload,omitempty"`
 }
 
 type ResultPayload struct {
@@ -245,12 +246,12 @@ func (c *Client) ReportResult(ctx context.Context, res ResultPayload) error {
 // real free/total slot counts via Heartbeat, renews active leases, and releases
 // every slot strictly once after cleanup finishes (even on panic or cancellation).
 type WorkerLoop struct {
-	client     *Client
-	exec       JobExecutor
-	inUse      atomic.Int64
-	peakInUse  atomic.Int64
-	slots      chan struct{}
-	wg         sync.WaitGroup
+	client    *Client
+	exec      JobExecutor
+	inUse     atomic.Int64
+	peakInUse atomic.Int64
+	slots     chan struct{}
+	wg        sync.WaitGroup
 }
 
 func NewWorkerLoop(client *Client, exec JobExecutor) *WorkerLoop {
@@ -273,22 +274,43 @@ func (w *WorkerLoop) PeakInUse() int {
 	return int(w.peakInUse.Load())
 }
 
-func (w *WorkerLoop) Run(ctx context.Context) error {
+func (w *WorkerLoop) Run(ctx context.Context) (resultErr error) {
 	// Initial heartbeat before claiming anything.
 	if err := w.client.Heartbeat(ctx, w.FreeSlots()); err != nil && !errors.Is(err, context.Canceled) {
 		return err
 	}
+	ctx, stop := context.WithCancel(ctx)
+	heartbeatDone := make(chan struct{})
+	reportFailure := make(chan error, 1)
+	go func() {
+		defer close(heartbeatDone)
+		ticker := time.NewTicker(time.Duration(w.client.cfg.HeartbeatTTL) * time.Second / 3)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				_ = w.client.Heartbeat(ctx, w.FreeSlots())
+			}
+		}
+	}()
+	defer func() {
+		stop()
+		<-heartbeatDone
+		w.wg.Wait()
+		_ = w.client.Heartbeat(context.Background(), 0)
+		select {
+		case failure := <-reportFailure:
+			resultErr = failure
+		default:
+		}
+	}()
 
-	var lastErr atomic.Value
 	for {
 		// Acquire local slot BEFORE claiming from Spring.
 		select {
 		case <-ctx.Done():
-			w.wg.Wait()
-			_ = w.client.Heartbeat(context.Background(), w.FreeSlots())
-			if v := lastErr.Load(); v != nil {
-				return v.(error)
-			}
 			return nil
 		case w.slots <- struct{}{}:
 		}
@@ -296,8 +318,6 @@ func (w *WorkerLoop) Run(ctx context.Context) error {
 		// Re-check context after acquiring slot so shutdown stops claiming immediately.
 		if ctx.Err() != nil {
 			<-w.slots
-			w.wg.Wait()
-			_ = w.client.Heartbeat(context.Background(), w.FreeSlots())
 			return nil
 		}
 
@@ -305,17 +325,13 @@ func (w *WorkerLoop) Run(ctx context.Context) error {
 		if err != nil {
 			<-w.slots
 			if errors.Is(err, ErrUnauthorized) {
-				lastErr.Store(err)
-				w.wg.Wait()
 				return err
 			}
 			if ctx.Err() != nil {
-				w.wg.Wait()
 				return nil
 			}
 			select {
 			case <-ctx.Done():
-				w.wg.Wait()
 				return nil
 			case <-time.After(w.client.cfg.PollInterval):
 			}
@@ -326,7 +342,6 @@ func (w *WorkerLoop) Run(ctx context.Context) error {
 			<-w.slots
 			select {
 			case <-ctx.Done():
-				w.wg.Wait()
 				return nil
 			case <-time.After(w.client.cfg.PollInterval):
 			}
@@ -349,7 +364,7 @@ func (w *WorkerLoop) Run(ctx context.Context) error {
 				once.Do(func() {
 					w.inUse.Add(-1)
 					<-w.slots
-					_ = w.client.Heartbeat(context.Background(), w.FreeSlots())
+					_ = w.client.Heartbeat(ctx, w.FreeSlots())
 				})
 			}
 			defer w.wg.Done()
@@ -358,18 +373,24 @@ func (w *WorkerLoop) Run(ctx context.Context) error {
 			execCtx, cancelExec := context.WithCancel(ctx)
 			defer cancelExec()
 
+			renewCtx, stopRenew := context.WithCancel(execCtx)
+			defer stopRenew()
 			renewDone := make(chan struct{})
+			leaseLost := false
 			go func() {
 				defer close(renewDone)
 				ticker := time.NewTicker(w.client.cfg.RenewInterval)
 				defer ticker.Stop()
 				for {
 					select {
-					case <-execCtx.Done():
+					case <-renewCtx.Done():
 						return
 					case <-ticker.C:
-						if _, rErr := w.client.Renew(execCtx, claimed.TaskID, claimed.Attempt, claimed.LeaseHash); rErr != nil {
-							cancelExec()
+						if _, rErr := w.client.Renew(renewCtx, claimed.TaskID, claimed.Attempt, claimed.LeaseHash); rErr != nil {
+							if !errors.Is(rErr, context.Canceled) {
+								leaseLost = true
+								cancelExec()
+							}
 							return
 						}
 					}
@@ -384,10 +405,15 @@ func (w *WorkerLoop) Run(ctx context.Context) error {
 				}()
 				return w.exec(execCtx, claimed)
 			}()
-			cancelExec()
+			stopRenew()
 			<-renewDone
+			leaseValid := execCtx.Err() == nil && !leaseLost
+			cancelExec()
 
-			if execErr != nil {
+			if execErr != nil || !leaseValid ||
+				(res.TaskID != "" && res.TaskID != claimed.TaskID) ||
+				(res.Attempt != 0 && res.Attempt != claimed.Attempt) ||
+				(res.LeaseHash != "" && res.LeaseHash != claimed.LeaseHash) {
 				return
 			}
 			if res.TaskID == "" {
@@ -399,8 +425,31 @@ func (w *WorkerLoop) Run(ctx context.Context) error {
 			if res.LeaseHash == "" {
 				res.LeaseHash = claimed.LeaseHash
 			}
-			// ReportResult tolerates ErrStaleRejected cleanly; slot is released by defer.
-			_ = w.client.ReportResult(context.Background(), res)
+			if err := w.report(ctx, res); err != nil && ctx.Err() == nil {
+				select {
+				case reportFailure <- fmt.Errorf("could not deliver judging result: %w", err):
+				default:
+				}
+				stop()
+			}
 		}(*task)
 	}
+}
+
+// A retry uses the original lease and payload. If Spring already committed
+// the result, its stale/settled response ends this attempt without another write.
+func (w *WorkerLoop) report(ctx context.Context, res ResultPayload) error {
+	err := w.client.ReportResult(ctx, res)
+	if err != nil && !errors.Is(err, ErrStaleRejected) && !errors.Is(err, ErrUnauthorized) {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(w.client.cfg.PollInterval):
+			err = w.client.ReportResult(ctx, res)
+		}
+	}
+	if errors.Is(err, ErrStaleRejected) {
+		return nil
+	}
+	return err
 }

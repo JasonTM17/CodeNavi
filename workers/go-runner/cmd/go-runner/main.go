@@ -6,8 +6,10 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"net/url"
 	"os"
 	"os/signal"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -19,11 +21,31 @@ func main() {
 	token := flag.String("token", os.Getenv("CODENAVI_WORKER_TOKEN"), "Service auth token for X-CodeNavi-Worker-Token")
 	workerID := flag.String("worker-id", os.Getenv("CODENAVI_WORKER_ID"), "Unique worker identifier")
 	capability := flag.String("capability", os.Getenv("CODENAVI_CAPABILITY"), "Capability key (e.g. algo:cpp)")
+	enginePath := flag.String("local-engine", "", "Absolute path to the trusted local judge adapter")
+	nodePath := flag.String("node", "node", "Node 24 executable for the local adapter")
 	execVer := flag.String("executor-version", "go-runner-v1", "Executor version tag")
 	rtDigest := flag.String("runtime-digest", "sha256:unattested", "Runtime image digest")
 	profDigest := flag.String("profile-digest", "sha256:unattested", "Sandbox profile digest")
 	slots := flag.Int("slots", 1, "Local concurrent slot limit")
+	leaseTTL := flag.Int64("lease-ttl-seconds", 30, "Local lease duration for each claim (2–120 seconds)")
 	flag.Parse()
+
+	if *leaseTTL < 2 || *leaseTTL > 120 {
+		fmt.Fprintln(os.Stderr, "local lease duration must be between 2 and 120 seconds")
+		os.Exit(2)
+	}
+
+	base, err := url.Parse(*springURL)
+	if err != nil || base.Scheme != "http" || base.Hostname() != "127.0.0.1" || base.Port() == "" ||
+		base.User != nil || base.Path != "" || base.RawQuery != "" || base.Fragment != "" {
+		fmt.Fprintln(os.Stderr, "local worker requires an explicit loopback Spring base URL")
+		os.Exit(2)
+	}
+	engine, err := newLocalEngine(*nodePath, *enginePath, *capability)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
+	}
 
 	client, err := springclient.NewClient(springclient.Config{
 		BaseURL:         *springURL,
@@ -34,6 +56,7 @@ func main() {
 		RuntimeDigest:   *rtDigest,
 		ProfileDigest:   *profDigest,
 		TotalSlots:      *slots,
+		LeaseTTLSeconds: *leaseTTL,
 		PollInterval:    200 * time.Millisecond,
 	})
 	if err != nil {
@@ -44,11 +67,25 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	if err := engine.probe(ctx); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
+	}
+	var engineFailed atomic.Bool
 	loop := springclient.NewWorkerLoop(client, func(ctx context.Context, task springclient.ClaimedTask) (springclient.ResultPayload, error) {
-		return springclient.ResultPayload{}, fmt.Errorf("sandbox executor not wired for %s (requires certified Linux host)", *capability)
+		result, err := engine.execute(ctx, task)
+		if err != nil && ctx.Err() == nil {
+			engineFailed.Store(true)
+			fmt.Fprintln(os.Stderr, err)
+			stop()
+		}
+		return result, err
 	})
 	if err := loop.Run(ctx); err != nil {
 		fmt.Fprintf(os.Stderr, "go-runner exited with error: %v\n", err)
+		os.Exit(1)
+	}
+	if engineFailed.Load() {
 		os.Exit(1)
 	}
 }

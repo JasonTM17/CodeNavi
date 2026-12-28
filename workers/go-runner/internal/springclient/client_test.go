@@ -14,16 +14,17 @@ import (
 )
 
 type fakeSpringServer struct {
-	mu             sync.Mutex
-	token          string
-	queue          []ClaimedTask
-	heartbeats     []map[string]any
-	results        []ResultPayload
-	staleTaskIDs   map[string]bool
-	renewCount     atomic.Int64
-	activeExec     atomic.Int64
-	maxObserved    atomic.Int64
-	srv            *httptest.Server
+	mu           sync.Mutex
+	token        string
+	queue        []ClaimedTask
+	heartbeats   []map[string]any
+	results      []ResultPayload
+	staleTaskIDs map[string]bool
+	renewCount   atomic.Int64
+	failReports  atomic.Int32
+	activeExec   atomic.Int64
+	maxObserved  atomic.Int64
+	srv          *httptest.Server
 }
 
 func newFakeSpringServer(token string) *fakeSpringServer {
@@ -93,6 +94,10 @@ func (f *fakeSpringServer) handleResult(w http.ResponseWriter, r *http.Request) 
 	}
 	var body ResultPayload
 	_ = json.NewDecoder(r.Body).Decode(&body)
+	if count := f.failReports.Load(); count > 0 && f.failReports.CompareAndSwap(count, count-1) {
+		w.WriteHeader(http.StatusServiceUnavailable)
+		return
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.staleTaskIDs[body.TaskID] {
@@ -103,6 +108,36 @@ func (f *fakeSpringServer) handleResult(w http.ResponseWriter, r *http.Request) 
 	f.results = append(f.results, body)
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write([]byte(`{"outcome":"ACCEPTED"}`))
+}
+
+func TestResultDeliveryRetriesOnceWithTheSameLease(t *testing.T) {
+	fake := newFakeSpringServer("token")
+	defer fake.srv.Close()
+	client, err := NewClient(Config{
+		BaseURL: fake.srv.URL, Token: "token", WorkerID: "worker",
+		CapabilityKey: "stdin_stdout:javascript", TotalSlots: 1, PollInterval: time.Millisecond,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	loop := NewWorkerLoop(client, nil)
+	result := ResultPayload{TaskID: "task", Attempt: 2, LeaseHash: "lease", Verdict: "AC"}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	fake.failReports.Store(1)
+	if err := loop.report(ctx, result); err != nil {
+		t.Fatal(err)
+	}
+	fake.failReports.Store(2)
+	if err := loop.report(ctx, result); err == nil {
+		t.Fatal("persistent delivery failure was swallowed")
+	}
+	fake.mu.Lock()
+	defer fake.mu.Unlock()
+	if len(fake.results) != 1 || fake.results[0].TaskID != result.TaskID ||
+		fake.results[0].Attempt != result.Attempt || fake.results[0].LeaseHash != result.LeaseHash {
+		t.Fatalf("unexpected accepted results: %+v", fake.results)
+	}
 }
 
 func TestUnauthorizedTokenFailsFastWithoutExecuting(t *testing.T) {
@@ -134,6 +169,51 @@ func TestUnauthorizedTokenFailsFastWithoutExecuting(t *testing.T) {
 	}
 	if loop.FreeSlots() != 2 {
 		t.Fatalf("expected 2 free slots, got %d", loop.FreeSlots())
+	}
+}
+
+func TestWorkerDoesNotReportResultBoundToAnotherAttempt(t *testing.T) {
+	fake := newFakeSpringServer("token")
+	defer fake.srv.Close()
+	fake.queue = []ClaimedTask{
+		{TaskID: "w1", Attempt: 1, LeaseHash: "first"},
+		{TaskID: "w2", Attempt: 2, LeaseHash: "second"},
+	}
+	client, err := NewClient(Config{
+		BaseURL: fake.srv.URL, Token: "token", WorkerID: "worker",
+		CapabilityKey: "stdin_stdout:javascript", TotalSlots: 1,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	loop := NewWorkerLoop(client, func(_ context.Context, task ClaimedTask) (ResultPayload, error) {
+		if task.TaskID == "w1" {
+			return ResultPayload{TaskID: "w2", Attempt: 7, LeaseHash: "wrong", Verdict: "AC"}, nil
+		}
+		return ResultPayload{Verdict: "AC"}, nil
+	})
+	done := make(chan error, 1)
+	go func() { done <- loop.Run(ctx) }()
+	for ctx.Err() == nil {
+		fake.mu.Lock()
+		n := len(fake.results)
+		fake.mu.Unlock()
+		if n > 0 {
+			break
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	cancel()
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	fake.mu.Lock()
+	defer fake.mu.Unlock()
+	if len(fake.results) != 1 || fake.results[0].TaskID != "w2" ||
+		fake.results[0].Attempt != 2 || fake.results[0].LeaseHash != "second" {
+		t.Fatalf("unexpected reports: %+v", fake.results)
 	}
 }
 
@@ -224,8 +304,9 @@ func TestWorkerLoopEnforcesSlotCapReportsHeartbeatsHandlesStaleAndDrains(t *test
 	if hbCount < 4 {
 		t.Fatalf("expected multiple heartbeats, got %d", hbCount)
 	}
-	if lastHbFree != 2 {
-		t.Fatalf("expected final heartbeat freeSlots=2, got %d", lastHbFree)
+	// Slots are released locally. A stopped worker must advertise no capacity.
+	if lastHbFree != 0 {
+		t.Fatalf("expected retired heartbeat freeSlots=0, got %d", lastHbFree)
 	}
 	// 6 queued - 1 panic (task-3) - 1 stale (task-2) = 4 accepted results.
 	if resCount != 4 {

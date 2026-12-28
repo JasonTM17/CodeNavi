@@ -9,6 +9,16 @@ Layout:
 - `cmd/contract-codec/` — CLI evaluator for cross-language TC-46 runs.
 - `tools/python_codec.py` — stdlib-only Python reference codec implementing the exact same rules and code table.
 
+## Spring local judge smoke
+
+`cmd/go-runner` owns the Spring heartbeat, claim, renewal and result delivery. Use one capability per process. The local adapter invokes go-judge for Algorithm and Design Patterns, the Python SQL worker for PostgreSQL, and the existing System Design simulator. It runs only repository reference and mutant fixtures whose manifest digest matches the claimed revision.
+
+Run `go build ./cmd/go-runner` from this module in a dedicated test checkout. Start a seeded Spring instance with profile `local-judge`, an explicit worker token and a port on `127.0.0.1`. Start the required judge services on their own loopback ports. Set `CODENAVI_SPRING_URL`, `CODENAVI_WORKER_TOKEN` and the relevant adapter settings in the test process environment. Algorithm and Patterns use `GO_JUDGE_URL`. PostgreSQL uses `CODENAVI_SQL_URL`, `CODENAVI_SQL_TOKEN` and `CODENAVI_SQL_IMAGE_DIGEST`.
+
+Use `-local-engine` with the absolute path to `infra/scripts/local/spring-judge-engine.mjs` and `-capability` with one of `stdin_stdout:javascript`, `stdin_stdout:python`, `design_pattern:javascript`, `sql_query:postgresql` or `system_design:sysdesign_sim`. Preflight verifies the selected service before the worker advertises slots. The runner sends one JSON task to the adapter via stdin and keeps the Spring worker token out of the child environment.
+
+For a seeded instance and a fresh native test account, run `node infra/scripts/local/spring-judge-smoke.mjs` with `CN_LOCAL_GO_RUNNER` pointing to the built binary and `CN_LOCAL_AUTH_TOKEN` set to the native test account token. The smoke asserts AC for Run and Submit, WA for a wrong Submit, repeat-read consistency, replay and submission history across all four subjects. The local profile remains scoped to the fixture smoke. Production rollout has separate isolation and G6 gates.
+
 ## TC-46 Canonical Rejection Code Table (Go / Python / Kotlin / JS reference)
 
 All 4 evaluators emit `{ caseId, accepted, code }`. `accepted == true` iff `code == "OK"`.
