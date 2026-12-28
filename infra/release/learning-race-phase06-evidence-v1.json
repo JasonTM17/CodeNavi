@@ -1,0 +1,694 @@
+{
+  "evidenceClass": "clean-HEAD offline local: real MemoryStore HTTP createApp (127.0.0.1 port 0) + pure module + real Chromium virtual-origin DOM + local executors (algorithm/patterns dev-local Node, SQL node:sqlite, sysdesign_sim) + 06H fixture executor",
+  "schemaVersion": 1,
+  "summary": {
+    "authoringLifecycle06h": {
+      "draft": {
+        "createStatus": 201,
+        "guestCatalogContainsDraft": false,
+        "guestCatalogTotalBeforePublish": 0,
+        "guestDetailBeforePublishCode": "PROBLEM_NOT_FOUND",
+        "guestDetailBeforePublishStatus": 404,
+        "initialStatus": "draft"
+      },
+      "errorReportReceipt": {
+        "probeCode": "ROUTE_NOT_FOUND",
+        "probeStatus": 404,
+        "reportRoutePresent": false,
+        "supported": false
+      },
+      "fullLifecycleProvenAtHead": false,
+      "lifecycleSupport": {
+        "authoringRouteCount": 10,
+        "expectedVersionBodySupported": false,
+        "publishConflictMechanism": "revision status/digest + publication epoch fence (409); no expectedVersion contract field at HEAD",
+        "reportOrIssueRoutePresent": false,
+        "reviewOrApproveRoutePresent": false,
+        "totalRouteCatalogEndpoints": 60
+      },
+      "oldSubmission": {
+        "admissionStatus": 202,
+        "boundToActiveRev2AfterRepublish": false,
+        "boundToRev1BeforeRev2": true,
+        "historyTotalAfterRepublish": 1,
+        "lifecycle": "finished",
+        "stillBoundToRev1AfterRepublish": true,
+        "verdict": "AC"
+      },
+      "openReason": "No separate review/approve endpoint and no error-report intake endpoint exist in the clean-HEAD route catalog; both probes return 404 ROUTE_NOT_FOUND.",
+      "publish": {
+        "guestCatalogRevisionMatchesRev1": true,
+        "guestCatalogTitleIsRev1Title": true,
+        "guestCatalogTotalAfterPublish": 1,
+        "guestDetailRevisionMatchesRev1": true,
+        "guestDetailStatus": 200,
+        "resultingStatus": "published",
+        "status": 200
+      },
+      "reconcile": {
+        "activeDigestMatchesRev2Digest": true,
+        "activeRevisionMatchesRev2": true,
+        "auditRevisionArchiveCount": 0,
+        "auditRevisionCreateCount": 3,
+        "auditRevisionPublishCount": 2,
+        "auditRevisionValidateCount": 2,
+        "catalogActiveRevisionMatchesRev2": true,
+        "catalogProblemTotal": 1,
+        "catalogTitleIsRev2Title": true,
+        "failedCheckCount": 0,
+        "mismatchCount": 0,
+        "oldSubmissionDigestMatchesRev1Digest": true,
+        "oldSubmissionRevisionMatchesActiveRev2": false,
+        "oldSubmissionRevisionMatchesRev1": true,
+        "oldSubmissionRowsForProblem": 1,
+        "problemHiddenFlag": false,
+        "problemRowsInDomain": 1,
+        "publicationRowsForProblem": 1,
+        "reconcileCheckCount": 19,
+        "revisionListTotal": 3,
+        "revisionRowsInStore": 3,
+        "revisionStatusesSorted": [
+          "draft",
+          "published",
+          "published"
+        ]
+      },
+      "reviewApprove": {
+        "machineValidationIsNotHumanReview": true,
+        "probeCode": "ROUTE_NOT_FOUND",
+        "probeStatus": 404,
+        "supported": false
+      },
+      "revision2": {
+        "catalogActiveRevisionMatchesRev2": true,
+        "catalogKeptRev1WhileRev2Draft": true,
+        "catalogOldTitleAbsent": true,
+        "catalogTitleIsRev2Title": true,
+        "draftCreateStatus": 201,
+        "draftStatus": "draft",
+        "guestDetailRevisionMatchesRev2": true,
+        "publishResultingStatus": "published",
+        "publishStatus": 200,
+        "revision1StatusAfterSupersede": "published",
+        "revision2StatusAfterPublish": "published",
+        "validateResultingStatus": "validated",
+        "validateStatus": 200
+      },
+      "scopeLabel": "clean-HEAD local HTTP authoring lifecycle (partial: draft->validate->publish->revise->publish->reconcile)",
+      "stalePublishConflict": {
+        "activeRevisionPointerUnchanged": true,
+        "catalogUnchanged": true,
+        "publishWithoutValidationCode": "VALIDATED_REVISION_REQUIRED",
+        "publishWithoutValidationStatus": 409,
+        "staleDraftCreateStatus": 201
+      },
+      "validation": {
+        "resultingStatus": "validated",
+        "runtimes": [
+          "python"
+        ],
+        "status": 200
+      }
+    },
+    "boundaries": {
+      "ciGithubActions": "NOT_RUN_CI",
+      "dockerUsed": false,
+      "errorReportEndpointAtHead": false,
+      "externalSandboxLinux": "NOT_RUN_EXTERNAL_SANDBOX",
+      "g6Certification": "NOT_RUN",
+      "goJudgeSandboxUsed": false,
+      "humanStudy": "NOT_RUN_HUMAN_STUDY",
+      "nativePostgresSqlWorker": "NOT_RUN",
+      "ownerSignOff": "PENDING_HUMAN",
+      "port8888Used": false,
+      "productionMongoUsed": false,
+      "productionWorkingTreeTouched": false,
+      "reviewApproveEndpointAtHead": false,
+      "screenReader": "NOT_RUN_SCREEN_READER",
+      "springLiveServer": "NOT_RUN"
+    },
+    "currentIntentDomHarness": {
+      "aIntentSeq": 1,
+      "aLateNeverNavigatedAwayFromB": true,
+      "aLateNeverOverwroteBDisplayedScore": true,
+      "aLateOutcome": {
+        "appliedToStore": true,
+        "currentIntentProblemId": 202,
+        "currentIntentSeq": 2,
+        "duplicate": false,
+        "intentSeqMatchesCurrent": false,
+        "matchedCurrentIntent": false,
+        "stale": false,
+        "status": "STORED_ONLY",
+        "storeEntryAppliedCount": 1,
+        "storeEntryProblemId": 101,
+        "storeEntryStars": 3,
+        "visibleScoreProblemId": 202,
+        "visibleScoreStars": 2,
+        "visibleScoreUpdated": false
+      },
+      "aRequestHeldWhileBSwitched": true,
+      "bFinishedBeforeALateResult": true,
+      "bIntentSeq": 2,
+      "bResultStatus": "APPLIED_CURRENT",
+      "bScoreDom": {
+        "intentSeqText": "2",
+        "mode": "sql_query",
+        "pathname": "/harness.html",
+        "problemId": 202,
+        "revisionId": "tc06-intent-rev-b",
+        "scoreProblemId": "202",
+        "scoreText": "2★ / 2"
+      },
+      "blockedExternalRequestCount": 0,
+      "currentIntentProblemIdAfterAll": 202,
+      "currentIntentSeqAfterAll": 2,
+      "domAfterALate": {
+        "intentSeqText": "2",
+        "mode": "sql_query",
+        "pathname": "/harness.html",
+        "problemId": 202,
+        "revisionId": "tc06-intent-rev-b",
+        "scoreProblemId": "202",
+        "scoreText": "2★ / 2"
+      },
+      "domUnchangedAfterALate": true,
+      "explicitCurrentIntentNavigation": {
+        "allowed": true,
+        "domNavLogCount": 1,
+        "domNavLogText": "/codenavi/problems/101",
+        "domPathnameUnchanged": true,
+        "navigationCount": 1,
+        "reason": "NAVIGATED"
+      },
+      "listenedSocketCount": 0,
+      "moduleServedFromVirtualOrigin": true,
+      "pageErrorCount": 0,
+      "staleNavigation": {
+        "allowed": false,
+        "domUnchanged": true,
+        "reason": "STALE_INTENT"
+      },
+      "staleNavigationRejected": true,
+      "storedScoreAppliedCounts": {
+        "a": 1,
+        "b": 1
+      },
+      "storedScoreCount": 2,
+      "storedScoreStars": {
+        "a": 3,
+        "b": 2
+      },
+      "virtualOrigin": "http://codenavi.test",
+      "visibleScoreProblemIdAfterAll": 202,
+      "visibleScoreStarsAfterAll": 2
+    },
+    "currentIntentModel": {
+      "aLateDuplicate": {
+        "appliedToStore": false,
+        "duplicate": true,
+        "status": "DUPLICATE_RESULT",
+        "storeAppliedCountAfter": 1,
+        "storeStarsAfter": 3
+      },
+      "aLateNeverOverwroteVisibleB": true,
+      "aLateResult": {
+        "appliedToStore": true,
+        "duplicate": false,
+        "intentSeqMatchesCurrent": false,
+        "matchedCurrentIntent": false,
+        "stale": false,
+        "status": "STORED_ONLY",
+        "storeAppliedCount": 1,
+        "storeProblemId": 101,
+        "storeStars": 3,
+        "visibleProblemId": 202,
+        "visibleScoreUpdated": false,
+        "visibleStars": 2
+      },
+      "bResult": {
+        "appliedToStore": true,
+        "matchedCurrentIntent": true,
+        "status": "APPLIED_CURRENT",
+        "visibleProblemId": 202,
+        "visibleScoreUpdated": true,
+        "visibleStars": 2
+      },
+      "backToAHydratesStore": {
+        "scoreHydratedFromStore": true,
+        "visibleProblemId": 101,
+        "visibleStars": 3
+      },
+      "bindSequence": {
+        "a": 1,
+        "b": 2,
+        "backToA": 3
+      },
+      "currentIntentAfterNavigation": {
+        "intentSeq": 2,
+        "problemId": 202
+      },
+      "currentIntentNavigation": {
+        "allowed": true,
+        "navigationCount": 1,
+        "reason": "NAVIGATED"
+      },
+      "duplicateLateResultNotReapplied": true,
+      "staleNavigation": {
+        "allowed": false,
+        "reason": "STALE_INTENT"
+      },
+      "staleNavigationRejected": true,
+      "storedScoreAppliedCounts": {
+        "a": 1,
+        "b": 1
+      },
+      "storedScoreCount": 2,
+      "visibleScoreAfterBindBIsNull": true
+    },
+    "scopeLabel": "clean-HEAD offline local: real MemoryStore HTTP createApp (127.0.0.1 port 0) + pure module + real Chromium virtual-origin DOM + local executors (algorithm/patterns dev-local Node, SQL node:sqlite, sysdesign_sim) + 06H fixture executor",
+    "tc06ServerRace": {
+      "allSubjectsPassed": true,
+      "method": "real HTTP admission + background queue ordering: A admitted+queued, B admitted+executed+read, then A executed+read (no sleeps)",
+      "subjects": {
+        "algorithm": {
+          "aAfterFinish": {
+            "generation": 1,
+            "lifecycle": "finished",
+            "problemId": 1,
+            "reasonCode": "ALL_TESTS_MATCH",
+            "recordIdMatchesA": true,
+            "revisionMatchesA": true,
+            "sequenceAfter": 3,
+            "sequenceDelta": 3,
+            "sourceMatchesA": true,
+            "stars": null,
+            "verdict": "AC"
+          },
+          "aBeforeFinish": {
+            "historyTotal": 1,
+            "lifecycle": "queued",
+            "sequence": 0,
+            "verdict": null
+          },
+          "aHistory": {
+            "countAfterFinish": 1,
+            "countAfterIdempotentReplay": 1,
+            "countAfterRepeatedReads": 1,
+            "countBeforeFinish": 1,
+            "finalizedOnce": true,
+            "itemMatchesA": true,
+            "lifecycleAfter": "finished",
+            "singleRecordIdAfterFinish": true,
+            "verdictAfter": "AC"
+          },
+          "aRecordIds": {
+            "bHistoryNeverContainsA": true,
+            "historyAfterFinish": true,
+            "historyBeforeFinish": true
+          },
+          "aUpdatedOwnHistoryOnce": true,
+          "admissionStatusA": 202,
+          "admissionStatusB": 202,
+          "bDetailAfterA": {
+            "lifecycle": "finished",
+            "problemId": 2,
+            "recordIdMatchesB": true,
+            "revisionMatchesB": true,
+            "sourceMatchesB": true,
+            "stars": null,
+            "verdict": "AC"
+          },
+          "bDetailBeforeA": {
+            "lifecycle": "finished",
+            "problemId": 2,
+            "reasonCode": "ALL_TESTS_MATCH",
+            "recordIdMatchesB": true,
+            "revisionMatchesB": true,
+            "sourceMatchesB": true,
+            "stars": null,
+            "verdict": "AC"
+          },
+          "bFinishedBeforeALateResult": true,
+          "bHistory": {
+            "countAfterA": 1,
+            "countAfterReplay": 1,
+            "countBeforeA": 1,
+            "singleRecordIdAfterA": true,
+            "verdictAfter": "AC"
+          },
+          "bHistoryUnchangedAfterALate": true,
+          "bNotOverwrittenByALateResult": true,
+          "bRecordUnchangedAfterALate": true,
+          "combinedHistory": {
+            "containsA": true,
+            "containsB": true,
+            "distinctRecordIds": true,
+            "expectedTotalAfterSubject": 2,
+            "totalAfterSubject": 2
+          },
+          "idempotentReplay": {
+            "aHistoryCountUnchanged": true,
+            "bHistoryCountUnchanged": true,
+            "sameRecordId": true,
+            "status": 202
+          },
+          "logicalOrder": {
+            "aAdmitted": 1,
+            "aDetailRead": 6,
+            "aResultStored": 5,
+            "bAdmitted": 2,
+            "bDetailRead": 4,
+            "bResultStored": 3
+          },
+          "mode": "stdin_stdout",
+          "problemA": 1,
+          "problemB": 2,
+          "recordIdsDistinct": true,
+          "recordRowCounts": {
+            "a": 1,
+            "b": 1
+          },
+          "repeatedReadsStable": true,
+          "revisionA": "tc06-p06-rev-algorithm-a",
+          "revisionB": "tc06-p06-rev-algorithm-b",
+          "runtimeId": "javascript",
+          "subject": "algorithm"
+        },
+        "patterns": {
+          "aAfterFinish": {
+            "generation": 1,
+            "lifecycle": "finished",
+            "problemId": 53,
+            "reasonCode": "ALL_PATTERN_CHECKS_PASSED",
+            "recordIdMatchesA": true,
+            "revisionMatchesA": true,
+            "sequenceAfter": 3,
+            "sequenceDelta": 3,
+            "sourceMatchesA": true,
+            "stars": 3,
+            "verdict": "AC"
+          },
+          "aBeforeFinish": {
+            "historyTotal": 1,
+            "lifecycle": "queued",
+            "sequence": 0,
+            "verdict": null
+          },
+          "aHistory": {
+            "countAfterFinish": 1,
+            "countAfterIdempotentReplay": 1,
+            "countAfterRepeatedReads": 1,
+            "countBeforeFinish": 1,
+            "finalizedOnce": true,
+            "itemMatchesA": true,
+            "lifecycleAfter": "finished",
+            "singleRecordIdAfterFinish": true,
+            "verdictAfter": "AC"
+          },
+          "aRecordIds": {
+            "bHistoryNeverContainsA": true,
+            "historyAfterFinish": true,
+            "historyBeforeFinish": true
+          },
+          "aUpdatedOwnHistoryOnce": true,
+          "admissionStatusA": 202,
+          "admissionStatusB": 202,
+          "bDetailAfterA": {
+            "lifecycle": "finished",
+            "problemId": 54,
+            "recordIdMatchesB": true,
+            "revisionMatchesB": true,
+            "sourceMatchesB": true,
+            "stars": 3,
+            "verdict": "AC"
+          },
+          "bDetailBeforeA": {
+            "lifecycle": "finished",
+            "problemId": 54,
+            "reasonCode": "ALL_PATTERN_CHECKS_PASSED",
+            "recordIdMatchesB": true,
+            "revisionMatchesB": true,
+            "sourceMatchesB": true,
+            "stars": 3,
+            "verdict": "AC"
+          },
+          "bFinishedBeforeALateResult": true,
+          "bHistory": {
+            "countAfterA": 1,
+            "countAfterReplay": 1,
+            "countBeforeA": 1,
+            "singleRecordIdAfterA": true,
+            "verdictAfter": "AC"
+          },
+          "bHistoryUnchangedAfterALate": true,
+          "bNotOverwrittenByALateResult": true,
+          "bRecordUnchangedAfterALate": true,
+          "combinedHistory": {
+            "containsA": true,
+            "containsB": true,
+            "distinctRecordIds": true,
+            "expectedTotalAfterSubject": 6,
+            "totalAfterSubject": 6
+          },
+          "idempotentReplay": {
+            "aHistoryCountUnchanged": true,
+            "bHistoryCountUnchanged": true,
+            "sameRecordId": true,
+            "status": 202
+          },
+          "logicalOrder": {
+            "aAdmitted": 1,
+            "aDetailRead": 6,
+            "aResultStored": 5,
+            "bAdmitted": 2,
+            "bDetailRead": 4,
+            "bResultStored": 3
+          },
+          "mode": "design_pattern",
+          "problemA": 53,
+          "problemB": 54,
+          "recordIdsDistinct": true,
+          "recordRowCounts": {
+            "a": 1,
+            "b": 1
+          },
+          "repeatedReadsStable": true,
+          "revisionA": "tc06-p06-rev-patterns-a",
+          "revisionB": "tc06-p06-rev-patterns-b",
+          "runtimeId": "javascript",
+          "subject": "patterns"
+        },
+        "sql": {
+          "aAfterFinish": {
+            "generation": 1,
+            "lifecycle": "finished",
+            "problemId": 22,
+            "reasonCode": "ALL_TESTS_MATCH",
+            "recordIdMatchesA": true,
+            "revisionMatchesA": true,
+            "sequenceAfter": 3,
+            "sequenceDelta": 3,
+            "sourceMatchesA": true,
+            "stars": null,
+            "verdict": "AC"
+          },
+          "aBeforeFinish": {
+            "historyTotal": 1,
+            "lifecycle": "queued",
+            "sequence": 0,
+            "verdict": null
+          },
+          "aHistory": {
+            "countAfterFinish": 1,
+            "countAfterIdempotentReplay": 1,
+            "countAfterRepeatedReads": 1,
+            "countBeforeFinish": 1,
+            "finalizedOnce": true,
+            "itemMatchesA": true,
+            "lifecycleAfter": "finished",
+            "singleRecordIdAfterFinish": true,
+            "verdictAfter": "AC"
+          },
+          "aRecordIds": {
+            "bHistoryNeverContainsA": true,
+            "historyAfterFinish": true,
+            "historyBeforeFinish": true
+          },
+          "aUpdatedOwnHistoryOnce": true,
+          "admissionStatusA": 202,
+          "admissionStatusB": 202,
+          "bDetailAfterA": {
+            "lifecycle": "finished",
+            "problemId": 23,
+            "recordIdMatchesB": true,
+            "revisionMatchesB": true,
+            "sourceMatchesB": true,
+            "stars": null,
+            "verdict": "AC"
+          },
+          "bDetailBeforeA": {
+            "lifecycle": "finished",
+            "problemId": 23,
+            "reasonCode": "ALL_TESTS_MATCH",
+            "recordIdMatchesB": true,
+            "revisionMatchesB": true,
+            "sourceMatchesB": true,
+            "stars": null,
+            "verdict": "AC"
+          },
+          "bFinishedBeforeALateResult": true,
+          "bHistory": {
+            "countAfterA": 1,
+            "countAfterReplay": 1,
+            "countBeforeA": 1,
+            "singleRecordIdAfterA": true,
+            "verdictAfter": "AC"
+          },
+          "bHistoryUnchangedAfterALate": true,
+          "bNotOverwrittenByALateResult": true,
+          "bRecordUnchangedAfterALate": true,
+          "combinedHistory": {
+            "containsA": true,
+            "containsB": true,
+            "distinctRecordIds": true,
+            "expectedTotalAfterSubject": 4,
+            "totalAfterSubject": 4
+          },
+          "idempotentReplay": {
+            "aHistoryCountUnchanged": true,
+            "bHistoryCountUnchanged": true,
+            "sameRecordId": true,
+            "status": 202
+          },
+          "logicalOrder": {
+            "aAdmitted": 1,
+            "aDetailRead": 6,
+            "aResultStored": 5,
+            "bAdmitted": 2,
+            "bDetailRead": 4,
+            "bResultStored": 3
+          },
+          "mode": "sql_query",
+          "problemA": 22,
+          "problemB": 23,
+          "recordIdsDistinct": true,
+          "recordRowCounts": {
+            "a": 1,
+            "b": 1
+          },
+          "repeatedReadsStable": true,
+          "revisionA": "tc06-p06-rev-sql-a",
+          "revisionB": "tc06-p06-rev-sql-b",
+          "runtimeId": "postgresql",
+          "subject": "sql"
+        },
+        "system-design": {
+          "aAfterFinish": {
+            "generation": 1,
+            "lifecycle": "finished",
+            "problemId": 41,
+            "reasonCode": "SLO_AND_BUDGET_MET",
+            "recordIdMatchesA": true,
+            "revisionMatchesA": true,
+            "sequenceAfter": 3,
+            "sequenceDelta": 3,
+            "sourceMatchesA": true,
+            "stars": 3,
+            "verdict": "AC"
+          },
+          "aBeforeFinish": {
+            "historyTotal": 1,
+            "lifecycle": "queued",
+            "sequence": 0,
+            "verdict": null
+          },
+          "aHistory": {
+            "countAfterFinish": 1,
+            "countAfterIdempotentReplay": 1,
+            "countAfterRepeatedReads": 1,
+            "countBeforeFinish": 1,
+            "finalizedOnce": true,
+            "itemMatchesA": true,
+            "lifecycleAfter": "finished",
+            "singleRecordIdAfterFinish": true,
+            "verdictAfter": "AC"
+          },
+          "aRecordIds": {
+            "bHistoryNeverContainsA": true,
+            "historyAfterFinish": true,
+            "historyBeforeFinish": true
+          },
+          "aUpdatedOwnHistoryOnce": true,
+          "admissionStatusA": 202,
+          "admissionStatusB": 202,
+          "bDetailAfterA": {
+            "lifecycle": "finished",
+            "problemId": 42,
+            "recordIdMatchesB": true,
+            "revisionMatchesB": true,
+            "sourceMatchesB": true,
+            "stars": 3,
+            "verdict": "AC"
+          },
+          "bDetailBeforeA": {
+            "lifecycle": "finished",
+            "problemId": 42,
+            "reasonCode": "SLO_AND_BUDGET_MET",
+            "recordIdMatchesB": true,
+            "revisionMatchesB": true,
+            "sourceMatchesB": true,
+            "stars": 3,
+            "verdict": "AC"
+          },
+          "bFinishedBeforeALateResult": true,
+          "bHistory": {
+            "countAfterA": 1,
+            "countAfterReplay": 1,
+            "countBeforeA": 1,
+            "singleRecordIdAfterA": true,
+            "verdictAfter": "AC"
+          },
+          "bHistoryUnchangedAfterALate": true,
+          "bNotOverwrittenByALateResult": true,
+          "bRecordUnchangedAfterALate": true,
+          "combinedHistory": {
+            "containsA": true,
+            "containsB": true,
+            "distinctRecordIds": true,
+            "expectedTotalAfterSubject": 8,
+            "totalAfterSubject": 8
+          },
+          "idempotentReplay": {
+            "aHistoryCountUnchanged": true,
+            "bHistoryCountUnchanged": true,
+            "sameRecordId": true,
+            "status": 202
+          },
+          "logicalOrder": {
+            "aAdmitted": 1,
+            "aDetailRead": 6,
+            "aResultStored": 5,
+            "bAdmitted": 2,
+            "bDetailRead": 4,
+            "bResultStored": 3
+          },
+          "mode": "system_design",
+          "problemA": 41,
+          "problemB": 42,
+          "recordIdsDistinct": true,
+          "recordRowCounts": {
+            "a": 1,
+            "b": 1
+          },
+          "repeatedReadsStable": true,
+          "revisionA": "tc06-p06-rev-system-design-a",
+          "revisionB": "tc06-p06-rev-system-design-b",
+          "runtimeId": "sysdesign_sim",
+          "subject": "system-design"
+        }
+      },
+      "subjectsRun": 4
+    }
+  }
+}
