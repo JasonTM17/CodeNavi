@@ -14,6 +14,11 @@ import { t, createLocaleBinder, errorMessage } from '../../core/i18n/i18n.mjs';
 import { api, base, freshSession, clientState } from '../../core/http/api.mjs';
 import { createSplitPane } from '../../components/split-pane.mjs';
 import { readDraft, writeDraft, clearDraft } from './author-draft.mjs';
+import {
+    authorCodeLabel as codeLabel,
+    validateImportFile,
+    parseImportManifest,
+} from './author-import.mjs';
 
 const AUTHOR_DRAFT_SAVE_MS = 400;
 const DRAFT_BANNER_COPY = {
@@ -24,26 +29,6 @@ const DRAFT_BANNER_COPY = {
     ],
     storage: ['Không lưu được bản nháp cục bộ', 'Could not save the local draft'],
 };
-
-// L2: raw revision/lifecycle codes surfaced by the backend, localized in place.
-const CODE_LABELS = {
-    draft: () => t('Bản nháp', 'Draft'),
-    validated: () => t('Đã kiểm định', 'Validated'),
-    published: () => t('Đã xuất bản', 'Published'),
-    archived: () => t('Đã lưu trữ', 'Archived'),
-    validate: () => t('Kiểm định', 'Validate'),
-    publish: () => t('Xuất bản', 'Publish'),
-    archive: () => t('Lưu trữ', 'Archive'),
-    queued: () => t('Đang chờ', 'Queued'),
-    running: () => t('Đang chạy', 'Running'),
-    finished: () => t('Đã hoàn tất', 'Finished'),
-    canceled: () => t('Đã hủy', 'Canceled'),
-};
-
-function codeLabel(code) {
-    const label = CODE_LABELS[code];
-    return label ? label() : String(code || '');
-}
 
 function setFieldError(input, error, message) {
     input.setAttribute('aria-invalid', 'true');
@@ -57,16 +42,6 @@ function clearFieldError(input, error) {
     input.removeAttribute('aria-describedby');
     error.textContent = '';
     error.hidden = true;
-}
-
-const MAX_IMPORT_BYTES = 4 * 1024 * 1024;
-
-function isJsonFile(file) {
-    if (!file) return false;
-    const name = String(file.name || '').toLowerCase();
-    const type = String(file.type || '').toLowerCase();
-    if (name.endsWith('.json')) return true;
-    return type === 'application/json' || type === 'text/json';
 }
 
 export async function renderAuthorView(main, ctx) {
@@ -779,8 +754,12 @@ export async function renderAuthorView(main, ctx) {
 
     async function importFile(f) {
         if (busy || !f) return;
-        if (!isJsonFile(f)) {
-            const message = t('Chỉ chấp nhận tệp JSON (.json).', 'Only JSON (.json) files are accepted.');
+        const fileCheck = validateImportFile(f);
+        if (!fileCheck.ok) {
+            const message =
+                fileCheck.code === 'TOO_LARGE'
+                    ? t('Tệp vượt quá giới hạn 4 MiB.', 'File exceeds the 4 MiB limit.')
+                    : t('Chỉ chấp nhận tệp JSON (.json).', 'Only JSON (.json) files are accepted.');
             file.value = '';
             importFileName = '';
             applyFileName();
@@ -792,26 +771,14 @@ export async function renderAuthorView(main, ctx) {
         clearFieldError(raw, rawError);
         clearFieldError(title, titleError);
         clearFieldError(statement, statementError);
-        if (f.size > MAX_IMPORT_BYTES) {
-            const message = t('Tệp vượt quá giới hạn 4 MiB.', 'File exceeds the 4 MiB limit.');
-            file.value = '';
-            importFileName = '';
-            applyFileName();
-            setFieldError(file, fileError, message);
-            status.textContent = message;
-            return;
-        }
         importFileName = f.name || '';
         applyFileName();
         busy = true;
         updateActions();
         try {
-            let m;
-            try {
-                m = JSON.parse(await f.text());
-            } catch {
-                throw Object.assign(new Error(), { code: 'INVALID_JSON' });
-            }
+            const parsed = parseImportManifest(await f.text());
+            if (!parsed.ok) throw Object.assign(new Error(), { code: parsed.code });
+            const m = parsed.manifest;
             if (!live()) return;
             const previousTarget = draftTargetInfo();
             raw.value = stringifyJson(m, 2);

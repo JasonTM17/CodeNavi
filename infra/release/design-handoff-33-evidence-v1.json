@@ -1349,7 +1349,7 @@
       {
         "fileCount": 6,
         "id": "u16-d-catalog-authoring-contest",
-        "internalDependencyCount": 19,
+        "internalDependencyCount": 22,
         "publicApiCount": 7,
         "regressionTestCount": 12,
         "rollbackStepCount": 3,
@@ -1367,7 +1367,7 @@
       {
         "fileCount": 9,
         "id": "u17-a-value-display",
-        "internalDependencyCount": 28,
+        "internalDependencyCount": 29,
         "publicApiCount": 125,
         "regressionTestCount": 27,
         "rollbackStepCount": 2,

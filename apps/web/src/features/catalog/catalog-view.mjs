@@ -66,20 +66,16 @@ const TRACK_SUBTITLES = Object.freeze({
 });
 
 import { displayProblemTitle } from '../../core/i18n/strings/problem-titles.mjs';
+import {
+    matchesCatalogQuery as matchesQuery,
+    sortCatalogItems,
+    filterCatalogSnapshot,
+    computeCatalogTrackCounts as computeTrackCounts,
+} from './catalog-query.mjs';
 
 function worldLabel(world) {
     const pair = WORLD_LABELS[world];
     return pair ? t(pair[0], pair[1]) : String(world || '');
-}
-
-// Idea 15: multi-field fuzzy match — every whitespace token of the query must hit
-// the problem id, title or tags haystack (title-only matching lives in state.mjs).
-function matchesQuery(p, qText) {
-    const tokens = String(qText || '').toLowerCase().split(/\s+/).filter(Boolean);
-    if (!tokens.length) return true;
-    const enTitle = displayProblemTitle(p.title, 'en');
-    const haystack = `${p.problemId ?? ''} ${p.title ?? ''} ${enTitle} ${(p.tags || []).join(' ')}`.toLowerCase();
-    return tokens.every((token) => haystack.includes(token));
 }
 
 export async function renderCatalogView(main, ctx) {
@@ -268,20 +264,6 @@ export async function renderCatalogView(main, ctx) {
             // Fail soft: guest/network error keeps empty 84-day grid cleanly.
             heatmapModel = buildActivityHeatmap([], 84);
         }
-    }
-
-    function computeTrackCounts(allItems) {
-        const counts = { '': allItems.length, algorithm: 0, sql: 0, system_design: 0, design_pattern: 0 };
-        const solved = { '': 0, algorithm: 0, sql: 0, system_design: 0, design_pattern: 0 };
-        for (const item of allItems) {
-            const tr = problemTrack(item.mode);
-            counts[tr] = (counts[tr] || 0) + 1;
-            if (item.progress === 'solved') {
-                solved[''] += 1;
-                solved[tr] = (solved[tr] || 0) + 1;
-            }
-        }
-        return { counts, solved };
     }
 
     function getTrackProps() {
@@ -831,21 +813,7 @@ export async function renderCatalogView(main, ctx) {
         activeFiltersBar.replaceChildren(...chips);
     }
 
-    const DIFF_ORDER = { easy: 1, medium: 2, hard: 3 };
-    function sortItems(items) {
-        if (sortKey === 'id' && sortDir === 'asc') return items;
-        const dir = sortDir === 'desc' ? -1 : 1;
-        return [...items].sort((a, b) => {
-            if (sortKey === 'difficulty') {
-                return ((DIFF_ORDER[a.difficulty] || 0) - (DIFF_ORDER[b.difficulty] || 0)) * dir
-                    || (Number(a.problemId) - Number(b.problemId));
-            }
-            if (sortKey === 'title') {
-                return String(a.title || '').localeCompare(String(b.title || '')) * dir;
-            }
-            return (Number(a.problemId) - Number(b.problemId)) * dir;
-        });
-    }
+    const sortItems = (items) => sortCatalogItems(items, sortKey, sortDir);
 
     function toggleSort(nextKey) {
         if (sortKey === nextKey) {
@@ -908,14 +876,16 @@ export async function renderCatalogView(main, ctx) {
     }
 
     function filterSnapshotItems(items) {
-        return filterCatalogItems(items, {
+        return filterCatalogSnapshot(items, {
             track: activeTrack,
             mode: mode.value,
             difficulty: selectedDifficulty,
             progress: progress.value,
             runtime: runtimeFilter.value,
             tag: tag.value,
-        }).filter((p) => (!savedOnly || p.bookmarked) && matchesQuery(p, q.value));
+            savedOnly,
+            q: q.value,
+        });
     }
 
     function setSnapshotBookmark(problemId, value) {

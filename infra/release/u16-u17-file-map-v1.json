@@ -984,7 +984,7 @@
       ]
     },
     {
-      "consumerCount": 20,
+      "consumerCount": 21,
       "directTestReferences": [
         "tests/api/catalog-filter.test.ts",
         "tests/e2e/browser-check.mjs",
@@ -1016,6 +1016,7 @@
         "apps/web/src/domain/recommendations.mjs",
         "apps/web/src/features/auth/auth-view.mjs",
         "apps/web/src/features/authoring/author-view.mjs",
+        "apps/web/src/features/catalog/catalog-query.mjs",
         "apps/web/src/features/catalog/catalog-view.mjs",
         "apps/web/src/features/game/level-session.mjs",
         "apps/web/src/features/game/level-view.mjs",
@@ -1763,6 +1764,11 @@
           "kind": "static",
           "resolvedPath": "apps/web/src/features/authoring/author-draft.mjs",
           "specifier": "./author-draft.mjs"
+        },
+        {
+          "kind": "static",
+          "resolvedPath": "apps/web/src/features/authoring/author-import.mjs",
+          "specifier": "./author-import.mjs"
         }
       ],
       "internalDependencies": [
@@ -1771,7 +1777,8 @@
         "apps/web/src/core/i18n/i18n.mjs",
         "apps/web/src/core/state/state.mjs",
         "apps/web/src/core/ui/dom.mjs",
-        "apps/web/src/features/authoring/author-draft.mjs"
+        "apps/web/src/features/authoring/author-draft.mjs",
+        "apps/web/src/features/authoring/author-import.mjs"
       ],
       "path": "apps/web/src/features/authoring/author-view.mjs",
       "publicExportCount": 1,
@@ -1874,6 +1881,11 @@
           "kind": "static",
           "resolvedPath": "apps/web/src/domain/recommendations.mjs",
           "specifier": "../../domain/recommendations.mjs"
+        },
+        {
+          "kind": "static",
+          "resolvedPath": "apps/web/src/features/catalog/catalog-query.mjs",
+          "specifier": "./catalog-query.mjs"
         }
       ],
       "internalDependencies": [
@@ -1890,7 +1902,8 @@
         "apps/web/src/core/ui/icons.mjs",
         "apps/web/src/domain/engagement.mjs",
         "apps/web/src/domain/navigation/route-state.mjs",
-        "apps/web/src/domain/recommendations.mjs"
+        "apps/web/src/domain/recommendations.mjs",
+        "apps/web/src/features/catalog/catalog-query.mjs"
       ],
       "path": "apps/web/src/features/catalog/catalog-view.mjs",
       "publicExportCount": 1,
@@ -1949,6 +1962,11 @@
           "kind": "static",
           "resolvedPath": "apps/web/src/domain/server-time.mjs",
           "specifier": "../../domain/server-time.mjs"
+        },
+        {
+          "kind": "static",
+          "resolvedPath": "apps/web/src/features/contests/contest-time.mjs",
+          "specifier": "./contest-time.mjs"
         }
       ],
       "internalDependencies": [
@@ -1957,7 +1975,8 @@
         "apps/web/src/core/interactions/shortcuts.mjs",
         "apps/web/src/core/ui/dom.mjs",
         "apps/web/src/core/ui/overlay.mjs",
-        "apps/web/src/domain/server-time.mjs"
+        "apps/web/src/domain/server-time.mjs",
+        "apps/web/src/features/contests/contest-time.mjs"
       ],
       "path": "apps/web/src/features/contests/contest-view.mjs",
       "publicExportCount": 2,
@@ -6194,7 +6213,10 @@
         "apps/web/src/domain/navigation/route-state.mjs",
         "apps/web/src/domain/recommendations.mjs",
         "apps/web/src/domain/server-time.mjs",
-        "apps/web/src/features/authoring/author-draft.mjs"
+        "apps/web/src/features/authoring/author-draft.mjs",
+        "apps/web/src/features/authoring/author-import.mjs",
+        "apps/web/src/features/catalog/catalog-query.mjs",
+        "apps/web/src/features/contests/contest-time.mjs"
       ],
       "proposedModules": [],
       "publicApiNames": [
@@ -6339,6 +6361,7 @@
         "apps/web/src/domain/sysdesign/topology.mjs",
         "apps/web/src/domain/tracks.mjs",
         "apps/web/src/features/authoring/author-draft.mjs",
+        "apps/web/src/features/authoring/author-import.mjs",
         "apps/web/src/features/workspace/draft-session.mjs",
         "apps/web/src/features/workspace/layout-controller.mjs",
         "apps/web/src/features/workspace/result-labels.mjs",
