@@ -81,17 +81,13 @@ test('false certification claims stay explicitly NOT_RUN with honest open decomp
     assert.equal(liveAudit.j6_5.liveBeforeAfterComparison, 'NOT_RUN');
     assert.equal(liveAudit.tc04.scope, 'offline-contract-only; live Docker missing-image run NOT_RUN');
 
-    // Large single-file judge modules still exist: never claim complete decomposition.
-    assert.ok(liveAudit.lineCounts['packages/judge-patterns/src/structural-analyzer.ts'] > 800);
-    assert.ok(liveAudit.lineCounts['packages/judge-patterns/src/harness.ts'] > 400);
-    assert.ok(liveAudit.lineCounts['packages/judge-sysdesign/src/simulator.ts'] > 800);
-    assert.equal(liveAudit.decompositionStatus.J6_3, 'PARTIAL_OPEN_SIMULATOR_TICK_GROUPS');
-    assert.equal(liveAudit.decompositionStatus.J6_4, 'PARTIAL_OPEN_ANALYZER_AND_HARNESS_INTERNAL_SPLIT');
-    assert.deepStrictEqual(liveAudit.openDecompositionItems, [
-        'packages/judge-patterns/src/harness.ts:single-file-575-lines',
-        'packages/judge-patterns/src/structural-analyzer.ts:single-file-1239-lines',
-        'packages/judge-sysdesign/src/simulator.ts:single-file-1255-lines',
-    ]);
+    // Internal decomposition ceilings are now met while live certification stays NOT_RUN.
+    assert.ok(liveAudit.lineCounts['packages/judge-patterns/src/structural-analyzer.ts'] <= 800);
+    assert.ok(liveAudit.lineCounts['packages/judge-patterns/src/harness.ts'] <= 400);
+    assert.ok(liveAudit.lineCounts['packages/judge-sysdesign/src/simulator.ts'] <= 800);
+    assert.equal(liveAudit.decompositionStatus.J6_3, 'VERIFIED_OFFLINE');
+    assert.equal(liveAudit.decompositionStatus.J6_4, 'VERIFIED_OFFLINE');
+    assert.deepStrictEqual(liveAudit.openDecompositionItems, []);
     assert.deepStrictEqual(collectInvariantFailures(liveAudit), []);
 });
 
@@ -150,10 +146,10 @@ test('J6.1-J6.4 interface contracts, fixture reuse and positive/negative/mutant 
     assert.equal(sql.pythonAdapter.largePreviewTruncated, true);
     assert.deepStrictEqual(sql.resultShapeFailures, []);
     assert.deepStrictEqual(sql.catalog, {
-        hiddenTestcases: 108,
+        hiddenTestcases: 109,
         problems: 32,
         runtimePairs: 64,
-        testcases: 140,
+        testcases: 141,
     });
 
     const sysdesign = liveAudit.j6_3;
@@ -363,10 +359,10 @@ test('negative controls: invariant evaluator rejects corrupted evidence claims',
         a.j6_4.catalog.nonceLeakedIntoPlanFiles = true;
     }, 'j6-4-nonce-not-in-plan');
     mutate('fake complete J6.3 with open file', (a) => {
-        a.decompositionStatus.J6_3 = 'VERIFIED_OFFLINE';
+        a.openDecompositionItems.push('packages/judge-sysdesign/src/simulator.ts:single-file-999-lines');
     }, 'j6-3-status');
     mutate('fake complete J6.4 with open file', (a) => {
-        a.decompositionStatus.J6_4 = 'VERIFIED_OFFLINE';
+        a.openDecompositionItems.push('packages/judge-patterns/src/harness.ts:single-file-999-lines');
     }, 'j6-4-status');
     mutate('missing registration', (a) => {
         a.sharedJudgeInterface.registrations.registeredCount = 18;

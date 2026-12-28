@@ -10,18 +10,38 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"codenavi.dev/workers/go-runner/internal/runner"
 )
 
 const TokenHeader = "X-CodeNavi-Worker-Token"
 
+const (
+	// DefaultHostMemoryLimitBytes bounds production host RAM reservations even
+	// when the operator does not override the host budget.
+	DefaultHostMemoryLimitBytes int64 = 2 << 30
+	// DefaultTaskMemoryBytes is the default per-task RAM reservation.
+	DefaultTaskMemoryBytes int64 = 512 << 20
+	// DefaultTaskDeadline bounds one claimed task's execution.
+	DefaultTaskDeadline = 2 * time.Minute
+	// DefaultCleanupTimeout is the cleanup confirmation grace period after
+	// cancellation, deadline expiry or lease loss.
+	DefaultCleanupTimeout = 2 * time.Second
+)
+
 var (
-	ErrUnauthorized  = errors.New("WORKER_AUTH_FAILED")
-	ErrLeaseExpired  = errors.New("LEASE_EXPIRED")
-	ErrStaleRejected = errors.New("STALE_REJECTED")
+	ErrUnauthorized       = errors.New("WORKER_AUTH_FAILED")
+	ErrLeaseExpired       = errors.New("LEASE_EXPIRED")
+	ErrStaleRejected      = errors.New("STALE_REJECTED")
+	ErrResultConflict     = errors.New("RESULT_CONFLICT")
+	ErrInvalidGeneration  = errors.New("INVALID_GENERATION")
+	ErrTaskNotCancellable = errors.New("TASK_NOT_CANCELLABLE")
+	ErrTaskNotFound       = errors.New("TASK_NOT_FOUND")
 )
 
 type Config struct {
@@ -40,30 +60,75 @@ type Config struct {
 	PollInterval    time.Duration
 	RenewInterval   time.Duration
 	HTTPTimeout     time.Duration
+
+	// Production host memory/run-budget/deadline policy. Zero values select
+	// bounded defaults; negative or impossible configurations fail NewClient.
+	HostMemoryLimitBytes int64
+	TaskMemoryBytes      int64
+	RunBudget            int64
+	TaskRunWeight        int64
+	TaskDeadline         time.Duration
+	CleanupTimeout       time.Duration
 }
 
 type ClaimedTask struct {
-	TaskID     string          `json:"taskId"`
-	DomainID   string          `json:"domainId"`
-	RecordID   string          `json:"recordId"`
-	Generation int             `json:"generation"`
-	Attempt    int             `json:"attempt"`
-	Priority   int             `json:"priority"`
-	LeaseHash  string          `json:"leaseHash"`
-	LeaseUntil string          `json:"leaseUntil"`
-	JobPayload json.RawMessage `json:"jobPayload,omitempty"`
+	TaskID     string         `json:"taskId"`
+	DomainID   string         `json:"domainId"`
+	RecordID   string         `json:"recordId"`
+	Generation int            `json:"generation"`
+	Attempt    int            `json:"attempt"`
+	Priority   int            `json:"priority"`
+	LeaseHash  string         `json:"leaseHash"`
+	LeaseUntil string         `json:"leaseUntil"`
+	JobPayload map[string]any `json:"jobPayload,omitempty"`
+}
+
+type PhaseTimingsMs struct {
+	Compile *float64 `json:"compile,omitempty"`
+	Run     *float64 `json:"run,omitempty"`
+	Check   *float64 `json:"check,omitempty"`
+	Cleanup *float64 `json:"cleanup,omitempty"`
+	Total   float64  `json:"total"`
 }
 
 type ResultPayload struct {
-	TaskID        string         `json:"taskId"`
-	Attempt       int            `json:"attempt"`
-	LeaseHash     string         `json:"leaseHash"`
-	RevisionID    string         `json:"revisionId"`
-	Verdict       string         `json:"verdict"`
-	Score         *float64       `json:"score,omitempty"`
-	Stars         *int           `json:"stars,omitempty"`
-	PublicResult  map[string]any `json:"publicResult"`
-	PrivateResult map[string]any `json:"privateResult"`
+	TaskID         string          `json:"taskId"`
+	Attempt        int             `json:"attempt"`
+	LeaseHash      string          `json:"leaseHash"`
+	RevisionID     string          `json:"revisionId"`
+	Verdict        string          `json:"verdict"`
+	Score          *float64        `json:"score,omitempty"`
+	Stars          *int            `json:"stars,omitempty"`
+	PublicResult   map[string]any  `json:"publicResult"`
+	PrivateResult  map[string]any  `json:"privateResult"`
+	IdempotencyKey string          `json:"idempotencyKey,omitempty"`
+	Generation     int             `json:"generation,omitempty"`
+	InfraErrorCode string          `json:"infraErrorCode,omitempty"`
+	PhaseTimingsMs *PhaseTimingsMs `json:"phaseTimingsMs,omitempty"`
+}
+
+type ResultOutcome struct {
+	Accepted         bool   `json:"accepted"`
+	Outcome          string `json:"outcome"`
+	IdempotentReplay bool   `json:"idempotentReplay"`
+}
+
+type TaskStatus struct {
+	TaskID      string         `json:"taskId"`
+	DomainID    string         `json:"domainId"`
+	RecordID    string         `json:"recordId"`
+	Generation  int            `json:"generation"`
+	Attempt     int            `json:"attempt"`
+	Priority    int            `json:"priority"`
+	Status      string         `json:"status"`
+	MaxAttempts int            `json:"maxAttempts"`
+	LeaseUntil  *string        `json:"leaseUntil"`
+	JobPayload  map[string]any `json:"jobPayload"`
+}
+
+type RequeueSummary struct {
+	Requeued     int `json:"requeued"`
+	DeadLettered int `json:"deadLettered"`
 }
 
 // JobExecutor runs a claimed judging job and MUST perform cleanup before returning.
@@ -111,6 +176,42 @@ func NewClient(cfg Config) (*Client, error) {
 	if cfg.HTTPTimeout <= 0 {
 		cfg.HTTPTimeout = 10 * time.Second
 	}
+	if cfg.HostMemoryLimitBytes == 0 {
+		cfg.HostMemoryLimitBytes = DefaultHostMemoryLimitBytes
+	}
+	if cfg.HostMemoryLimitBytes < 0 {
+		return nil, errors.New("hostMemoryLimitBytes must be positive")
+	}
+	if cfg.TaskMemoryBytes == 0 {
+		cfg.TaskMemoryBytes = DefaultTaskMemoryBytes
+	}
+	if cfg.TaskMemoryBytes < 0 || cfg.TaskMemoryBytes > cfg.HostMemoryLimitBytes {
+		return nil, errors.New("taskMemoryBytes must be positive and no larger than hostMemoryLimitBytes")
+	}
+	if cfg.RunBudget == 0 {
+		cfg.RunBudget = int64(cfg.TotalSlots)
+	}
+	if cfg.RunBudget < 0 {
+		return nil, errors.New("runBudget must be positive")
+	}
+	if cfg.TaskRunWeight == 0 {
+		cfg.TaskRunWeight = 1
+	}
+	if cfg.TaskRunWeight < 0 || cfg.TaskRunWeight > cfg.RunBudget {
+		return nil, errors.New("taskRunWeight must be positive and no larger than runBudget")
+	}
+	if cfg.TaskDeadline == 0 {
+		cfg.TaskDeadline = DefaultTaskDeadline
+	}
+	if cfg.TaskDeadline < 0 {
+		return nil, errors.New("taskDeadline must be positive")
+	}
+	if cfg.CleanupTimeout == 0 {
+		cfg.CleanupTimeout = DefaultCleanupTimeout
+	}
+	if cfg.CleanupTimeout < 0 {
+		return nil, errors.New("cleanupTimeout must be positive")
+	}
 	cfg.BaseURL = strings.TrimRight(cfg.BaseURL, "/")
 	return &Client{
 		cfg:  cfg,
@@ -140,6 +241,36 @@ func (c *Client) postJSON(ctx context.Context, path string, body any) (int, []by
 		return resp.StatusCode, nil, err
 	}
 	return resp.StatusCode, respBody, nil
+}
+
+func (c *Client) getJSON(ctx context.Context, path string) (int, []byte, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.cfg.BaseURL+path, nil)
+	if err != nil {
+		return 0, nil, err
+	}
+	req.Header.Set(TokenHeader, c.cfg.Token)
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return 0, nil, err
+	}
+	defer resp.Body.Close()
+	respBody, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if err != nil {
+		return resp.StatusCode, nil, err
+	}
+	return resp.StatusCode, respBody, nil
+}
+
+func errorCodeOf(body []byte) string {
+	var env struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal(body, &env); err != nil {
+		return ""
+	}
+	return env.Error.Code
 }
 
 func (c *Client) Heartbeat(ctx context.Context, freeSlots int) error {
@@ -225,44 +356,163 @@ func (c *Client) Renew(ctx context.Context, taskID string, attempt int, leaseHas
 	}
 }
 
+func (c *Client) ReportResultOutcome(ctx context.Context, res ResultPayload) (ResultOutcome, error) {
+	status, body, err := c.postJSON(ctx, "/internal/judging/result", res)
+	if err != nil {
+		return ResultOutcome{}, err
+	}
+	switch status {
+	case http.StatusUnauthorized:
+		return ResultOutcome{}, ErrUnauthorized
+	case http.StatusConflict:
+		switch errorCodeOf(body) {
+		case "RESULT_CONFLICT":
+			return ResultOutcome{}, ErrResultConflict
+		case "INVALID_GENERATION":
+			return ResultOutcome{}, ErrInvalidGeneration
+		default:
+			return ResultOutcome{}, ErrStaleRejected
+		}
+	case http.StatusOK:
+		var out ResultOutcome
+		if len(body) > 0 {
+			if err := json.Unmarshal(body, &out); err != nil {
+				return ResultOutcome{}, err
+			}
+		}
+		if out.Outcome == "" {
+			out.Outcome = "ACCEPTED"
+		}
+		out.Accepted = out.Outcome == "ACCEPTED"
+		return out, nil
+	default:
+		return ResultOutcome{}, fmt.Errorf("result unexpected HTTP %d", status)
+	}
+}
+
 func (c *Client) ReportResult(ctx context.Context, res ResultPayload) error {
-	status, _, err := c.postJSON(ctx, "/internal/judging/result", res)
+	_, err := c.ReportResultOutcome(ctx, res)
+	return err
+}
+
+// Cancel requests the two-phase cancel transition for a pending or leased task.
+func (c *Client) Cancel(ctx context.Context, taskID string) error {
+	status, body, err := c.postJSON(ctx, "/internal/judging/cancel", map[string]any{"taskId": taskID})
 	if err != nil {
 		return err
 	}
 	switch status {
 	case http.StatusUnauthorized:
 		return ErrUnauthorized
-	case http.StatusConflict:
-		return ErrStaleRejected
 	case http.StatusOK:
 		return nil
+	case http.StatusNotFound:
+		return ErrTaskNotFound
+	case http.StatusConflict:
+		if errorCodeOf(body) == "TASK_NOT_CANCELLABLE" {
+			return ErrTaskNotCancellable
+		}
+		return fmt.Errorf("cancel conflict: %s", errorCodeOf(body))
 	default:
-		return fmt.Errorf("result unexpected HTTP %d", status)
+		return fmt.Errorf("cancel unexpected HTTP %d", status)
 	}
 }
 
-// WorkerLoop only claims from Spring AFTER holding a local slot token, reports
-// real free/total slot counts via Heartbeat, renews active leases, and releases
-// every slot strictly once after cleanup finishes (even on panic or cancellation).
+// TaskStatus fetches the current worker-visible status, lease and job payload for one task.
+func (c *Client) TaskStatus(ctx context.Context, taskID string) (*TaskStatus, error) {
+	status, body, err := c.getJSON(ctx, "/internal/judging/tasks/"+url.PathEscape(taskID))
+	if err != nil {
+		return nil, err
+	}
+	switch status {
+	case http.StatusUnauthorized:
+		return nil, ErrUnauthorized
+	case http.StatusNotFound:
+		return nil, ErrTaskNotFound
+	case http.StatusOK:
+		var view TaskStatus
+		if err := json.Unmarshal(body, &view); err != nil {
+			return nil, err
+		}
+		return &view, nil
+	default:
+		return nil, fmt.Errorf("status unexpected HTTP %d", status)
+	}
+}
+
+// RequeueExpired sweeps expired leases back to pending (or dead_letter when attempts are exhausted).
+func (c *Client) RequeueExpired(ctx context.Context) (RequeueSummary, error) {
+	status, body, err := c.postJSON(ctx, "/internal/judging/requeue", map[string]any{})
+	if err != nil {
+		return RequeueSummary{}, err
+	}
+	switch status {
+	case http.StatusUnauthorized:
+		return RequeueSummary{}, ErrUnauthorized
+	case http.StatusOK:
+		var summary RequeueSummary
+		if err := json.Unmarshal(body, &summary); err != nil {
+			return RequeueSummary{}, err
+		}
+		return summary, nil
+	default:
+		return RequeueSummary{}, fmt.Errorf("requeue unexpected HTTP %d", status)
+	}
+}
+
+// WorkerLoop only claims from Spring AFTER admitting a task under a local
+// slot, a host-wide RAM reservation and weighted run-budget capacity. It
+// reports real free/total slot counts via Heartbeat, renews active leases,
+// bounds each task with a deadline and cleanup timeout, quarantines slots whose
+// cleanup does not confirm in time, and releases resources strictly once.
 type WorkerLoop struct {
-	client    *Client
-	exec      JobExecutor
+	client *Client
+	exec   JobExecutor
+
 	inUse     atomic.Int64
 	peakInUse atomic.Int64
-	slots     chan struct{}
-	wg        sync.WaitGroup
+
+	scheduler *runner.Scheduler
+	budget    *runner.HostBudget
+	gate      *runner.HostGate
+	initErr   error
+
+	reservationSeq atomic.Int64
+	wg             sync.WaitGroup
 }
 
 func NewWorkerLoop(client *Client, exec JobExecutor) *WorkerLoop {
-	return &WorkerLoop{
-		client: client,
-		exec:   exec,
-		slots:  make(chan struct{}, client.cfg.TotalSlots),
+	cfg := client.cfg
+	sched := runner.NewScheduler(runner.SchedulerConfig{
+		Slots:         cfg.TotalSlots,
+		CompileBudget: int64(cfg.TotalSlots),
+		RunBudget:     cfg.RunBudget,
+	})
+	budget := runner.NewHostBudget(cfg.HostMemoryLimitBytes)
+	gate, err := runner.NewHostGate(runner.HostGateConfig{
+		Scheduler:    sched,
+		Budget:       budget,
+		RunSemaphore: sched.RunSem(),
+		TaskWeight:   cfg.TaskRunWeight,
+	})
+	w := &WorkerLoop{
+		client:    client,
+		exec:      exec,
+		scheduler: sched,
+		budget:    budget,
+		gate:      gate,
 	}
+	if err != nil {
+		w.initErr = err
+		sched.Close()
+	}
+	return w
 }
 
 func (w *WorkerLoop) FreeSlots() int {
+	if w.gate != nil {
+		return w.gate.FreeSlots()
+	}
 	free := w.client.cfg.TotalSlots - int(w.inUse.Load())
 	if free < 0 {
 		return 0
@@ -274,7 +524,53 @@ func (w *WorkerLoop) PeakInUse() int {
 	return int(w.peakInUse.Load())
 }
 
+// QuarantinedSlots returns slots permanently removed from admission after
+// unconfirmed cleanup.
+func (w *WorkerLoop) QuarantinedSlots() int {
+	if w.gate == nil {
+		return 0
+	}
+	return w.gate.QuarantinedSlots()
+}
+
+// BudgetUsedBytes returns reserved host RAM bytes.
+func (w *WorkerLoop) BudgetUsedBytes() int64 {
+	if w.budget == nil {
+		return 0
+	}
+	return w.budget.Used()
+}
+
+// BudgetPeakBytes returns peak reserved host RAM bytes.
+func (w *WorkerLoop) BudgetPeakBytes() int64 {
+	if w.budget == nil {
+		return 0
+	}
+	return w.budget.Peak()
+}
+
+// BudgetRejected returns refused host RAM reservation attempts.
+func (w *WorkerLoop) BudgetRejected() int {
+	if w.budget == nil {
+		return 0
+	}
+	return w.budget.Rejected()
+}
+
+// BudgetReleased returns successful host RAM reservations released.
+func (w *WorkerLoop) BudgetReleased() int {
+	if w.budget == nil {
+		return 0
+	}
+	return w.budget.Released()
+}
+
 func (w *WorkerLoop) Run(ctx context.Context) (resultErr error) {
+	if w.initErr != nil {
+		return w.initErr
+	}
+	defer w.scheduler.Close()
+
 	// Initial heartbeat before claiming anything.
 	if err := w.client.Heartbeat(ctx, w.FreeSlots()); err != nil && !errors.Is(err, context.Canceled) {
 		return err
@@ -308,22 +604,27 @@ func (w *WorkerLoop) Run(ctx context.Context) (resultErr error) {
 	}()
 
 	for {
-		// Acquire local slot BEFORE claiming from Spring.
-		select {
-		case <-ctx.Done():
-			return nil
-		case w.slots <- struct{}{}:
-		}
-
-		// Re-check context after acquiring slot so shutdown stops claiming immediately.
 		if ctx.Err() != nil {
-			<-w.slots
+			return nil
+		}
+		reservationID := fmt.Sprintf("%s:reservation:%d", w.client.cfg.WorkerID, w.reservationSeq.Add(1))
+		lease, err := w.gate.Acquire(ctx, reservationID, w.client.cfg.TaskMemoryBytes, w.client.cfg.TaskRunWeight)
+		if err != nil {
+			if ctx.Err() != nil {
+				return nil
+			}
+			// Invalid/fail-closed gate configuration: never claim from Spring.
+			w.wg.Wait()
+			return err
+		}
+		if ctx.Err() != nil {
+			lease.Release()
 			return nil
 		}
 
 		task, err := w.client.Claim(ctx)
 		if err != nil {
-			<-w.slots
+			lease.Release()
 			if errors.Is(err, ErrUnauthorized) {
 				return err
 			}
@@ -339,7 +640,7 @@ func (w *WorkerLoop) Run(ctx context.Context) (resultErr error) {
 		}
 
 		if task == nil {
-			<-w.slots
+			lease.Release()
 			select {
 			case <-ctx.Done():
 				return nil
@@ -358,81 +659,7 @@ func (w *WorkerLoop) Run(ctx context.Context) (resultErr error) {
 		_ = w.client.Heartbeat(ctx, w.FreeSlots())
 
 		w.wg.Add(1)
-		go func(claimed ClaimedTask) {
-			var once sync.Once
-			release := func() {
-				once.Do(func() {
-					w.inUse.Add(-1)
-					<-w.slots
-					_ = w.client.Heartbeat(ctx, w.FreeSlots())
-				})
-			}
-			defer w.wg.Done()
-			defer release()
-
-			execCtx, cancelExec := context.WithCancel(ctx)
-			defer cancelExec()
-
-			renewCtx, stopRenew := context.WithCancel(execCtx)
-			defer stopRenew()
-			renewDone := make(chan struct{})
-			leaseLost := false
-			go func() {
-				defer close(renewDone)
-				ticker := time.NewTicker(w.client.cfg.RenewInterval)
-				defer ticker.Stop()
-				for {
-					select {
-					case <-renewCtx.Done():
-						return
-					case <-ticker.C:
-						if _, rErr := w.client.Renew(renewCtx, claimed.TaskID, claimed.Attempt, claimed.LeaseHash); rErr != nil {
-							if !errors.Is(rErr, context.Canceled) {
-								leaseLost = true
-								cancelExec()
-							}
-							return
-						}
-					}
-				}
-			}()
-
-			res, execErr := func() (r ResultPayload, e error) {
-				defer func() {
-					if rec := recover(); rec != nil {
-						e = fmt.Errorf("executor panic: %v", rec)
-					}
-				}()
-				return w.exec(execCtx, claimed)
-			}()
-			stopRenew()
-			<-renewDone
-			leaseValid := execCtx.Err() == nil && !leaseLost
-			cancelExec()
-
-			if execErr != nil || !leaseValid ||
-				(res.TaskID != "" && res.TaskID != claimed.TaskID) ||
-				(res.Attempt != 0 && res.Attempt != claimed.Attempt) ||
-				(res.LeaseHash != "" && res.LeaseHash != claimed.LeaseHash) {
-				return
-			}
-			if res.TaskID == "" {
-				res.TaskID = claimed.TaskID
-			}
-			if res.Attempt == 0 {
-				res.Attempt = claimed.Attempt
-			}
-			if res.LeaseHash == "" {
-				res.LeaseHash = claimed.LeaseHash
-			}
-			if err := w.report(ctx, res); err != nil && ctx.Err() == nil {
-				select {
-				case reportFailure <- fmt.Errorf("could not deliver judging result: %w", err):
-				default:
-				}
-				stop()
-			}
-		}(*task)
+		go w.runTask(ctx, *task, lease, reportFailure, stop)
 	}
 }
 
@@ -452,4 +679,124 @@ func (w *WorkerLoop) report(ctx context.Context, res ResultPayload) error {
 		return nil
 	}
 	return err
+}
+
+func (w *WorkerLoop) runTask(loopCtx context.Context, claimed ClaimedTask, lease *runner.HostGateLease, reportFailure chan<- error, stop context.CancelFunc) {
+	defer w.wg.Done()
+
+	markInactive := func() {
+		w.inUse.Add(-1)
+		_ = w.client.Heartbeat(loopCtx, w.FreeSlots())
+	}
+
+	execCtx, cancelExec := context.WithCancel(loopCtx)
+	defer cancelExec()
+
+	renewCtx, stopRenew := context.WithCancel(execCtx)
+	defer stopRenew()
+	renewDone := make(chan struct{})
+	var leaseLost atomic.Bool
+	go func() {
+		defer close(renewDone)
+		ticker := time.NewTicker(w.client.cfg.RenewInterval)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-renewCtx.Done():
+				return
+			case <-ticker.C:
+				if _, rErr := w.client.Renew(renewCtx, claimed.TaskID, claimed.Attempt, claimed.LeaseHash); rErr != nil {
+					if !errors.Is(rErr, context.Canceled) && execCtx.Err() == nil {
+						leaseLost.Store(true)
+						cancelExec()
+					}
+					return
+				}
+			}
+		}
+	}()
+
+	runCtx, cancelDeadline := context.WithTimeout(execCtx, w.client.cfg.TaskDeadline)
+	defer cancelDeadline()
+
+	type execResult struct {
+		res ResultPayload
+		err error
+	}
+	done := make(chan execResult, 1)
+	go func() {
+		var out execResult
+		defer func() {
+			if rec := recover(); rec != nil {
+				out = execResult{err: fmt.Errorf("executor panic: %v", rec)}
+			}
+			done <- out
+		}()
+		out.res, out.err = w.exec(runCtx, claimed)
+	}()
+
+	var out execResult
+	cleanupTimedOut := false
+	select {
+	case out = <-done:
+	case <-runCtx.Done():
+		timer := time.NewTimer(w.client.cfg.CleanupTimeout)
+		select {
+		case out = <-done:
+			if !timer.Stop() {
+				select {
+				case <-timer.C:
+				default:
+				}
+			}
+		case <-timer.C:
+			cleanupTimedOut = true
+		}
+	}
+
+	stopRenew()
+	<-renewDone
+	leaseValid := execCtx.Err() == nil && !leaseLost.Load()
+	cancelExec()
+
+	if cleanupTimedOut {
+		// Cleanup did not confirm in time: never reuse this slot. Keep RAM and
+		// run-budget reservations held until the executor goroutine exits.
+		lease.QuarantineSlot()
+		markInactive()
+		go func() {
+			<-done
+			lease.Release()
+		}()
+		return
+	}
+
+	if out.err == nil && leaseValid {
+		res := out.res
+		if (res.TaskID == "" || res.TaskID == claimed.TaskID) &&
+			(res.Attempt == 0 || res.Attempt == claimed.Attempt) &&
+			(res.LeaseHash == "" || res.LeaseHash == claimed.LeaseHash) {
+			if res.TaskID == "" {
+				res.TaskID = claimed.TaskID
+			}
+			if res.Attempt == 0 {
+				res.Attempt = claimed.Attempt
+			}
+			if res.LeaseHash == "" {
+				res.LeaseHash = claimed.LeaseHash
+			}
+			if res.Generation == 0 {
+				res.Generation = claimed.Generation
+			}
+			if err := w.report(loopCtx, res); err != nil && loopCtx.Err() == nil {
+				select {
+				case reportFailure <- fmt.Errorf("could not deliver judging result: %w", err):
+				default:
+				}
+				stop()
+			}
+		}
+	}
+	lease.Release()
+	markInactive()
 }

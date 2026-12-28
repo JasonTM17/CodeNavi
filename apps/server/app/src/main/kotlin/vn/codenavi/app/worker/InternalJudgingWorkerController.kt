@@ -5,6 +5,8 @@ import org.springframework.beans.factory.ObjectProvider
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
@@ -50,6 +52,10 @@ data class RenewRequest(
     val extendSeconds: Long = 30,
 )
 
+data class CancelRequest(
+    val taskId: UUID,
+)
+
 data class ResultRequest(
     val taskId: UUID,
     val attempt: Int,
@@ -60,6 +66,10 @@ data class ResultRequest(
     val stars: Int? = null,
     val publicResult: Map<String, Any?> = emptyMap(),
     val privateResult: Map<String, Any?> = emptyMap(),
+    val idempotencyKey: String? = null,
+    val generation: Int? = null,
+    val infraErrorCode: String? = null,
+    val phaseTimingsMs: Map<String, Any?>? = null,
 )
 
 /**
@@ -81,11 +91,14 @@ class InternalJudgingWorkerController(
         if (supplied.isNullOrBlank() || expectedToken.isBlank() ||
             !CryptoDigest.constantTimeEquals(supplied, expectedToken)
         ) {
-            val reqId = request.getAttribute(RequestIdFilter.ATTR) as? String
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .body(ErrorEnvelope(ErrorBody("WORKER_AUTH_FAILED", reqId)))
+            return error(request, HttpStatus.UNAUTHORIZED, "WORKER_AUTH_FAILED")
         }
         return null
+    }
+
+    private fun error(request: HttpServletRequest, status: HttpStatus, code: String): ResponseEntity<Any> {
+        val reqId = request.getAttribute(RequestIdFilter.ATTR) as? String
+        return ResponseEntity.status(status).body(ErrorEnvelope(ErrorBody(code, reqId)))
     }
 
     @PostMapping("/heartbeat")
@@ -141,41 +154,131 @@ class InternalJudgingWorkerController(
             now = clock.instant(),
         )
         return if (extended == null) {
-            val reqId = request.getAttribute(RequestIdFilter.ATTR) as? String
-            ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(ErrorEnvelope(ErrorBody("LEASE_EXPIRED", reqId)))
+            error(request, HttpStatus.CONFLICT, "LEASE_EXPIRED")
         } else {
             ResponseEntity.ok(mapOf("leaseUntil" to extended.toString()))
         }
     }
 
+    @PostMapping("/cancel")
+    fun cancel(request: HttpServletRequest, @RequestBody body: CancelRequest): ResponseEntity<Any> {
+        unauthorizedIfInvalid(request)?.let { return it }
+        val cancelled = judgingApi.cancelTask(body.taskId, clock.instant())
+        if (!cancelled) {
+            return if (judgingApi.findTaskStatus(body.taskId) == null) {
+                error(request, HttpStatus.NOT_FOUND, "TASK_NOT_FOUND")
+            } else {
+                error(request, HttpStatus.CONFLICT, "TASK_NOT_CANCELLABLE")
+            }
+        }
+        return ResponseEntity.ok(mapOf("outcome" to "CANCELLED", "taskId" to body.taskId.toString()))
+    }
+
+    @GetMapping("/tasks/{taskId}")
+    fun status(request: HttpServletRequest, @PathVariable taskId: String): ResponseEntity<Any> {
+        unauthorizedIfInvalid(request)?.let { return it }
+        val parsed = try {
+            UUID.fromString(taskId)
+        } catch (_: IllegalArgumentException) {
+            return error(request, HttpStatus.BAD_REQUEST, "INVALID_TASK_ID")
+        }
+        val view = judgingApi.findTaskStatus(parsed)
+            ?: return error(request, HttpStatus.NOT_FOUND, "TASK_NOT_FOUND")
+        return ResponseEntity.ok(view)
+    }
+
+    @PostMapping("/requeue")
+    fun requeue(request: HttpServletRequest): ResponseEntity<Any> {
+        unauthorizedIfInvalid(request)?.let { return it }
+        val summary = judgingApi.requeueExpiredTasks(clock.instant())
+        return ResponseEntity.ok(
+            mapOf("requeued" to summary.requeued, "deadLettered" to summary.deadLettered),
+        )
+    }
+
     @PostMapping("/result")
     fun result(request: HttpServletRequest, @RequestBody body: ResultRequest): ResponseEntity<Any> {
         unauthorizedIfInvalid(request)?.let { return it }
+
+        val idempotencyKey = body.idempotencyKey?.trim()
+        if (idempotencyKey != null && (idempotencyKey.isEmpty() || idempotencyKey.length > MAX_IDEMPOTENCY_KEY_LENGTH)) {
+            return error(request, HttpStatus.BAD_REQUEST, "INVALID_IDEMPOTENCY_KEY")
+        }
+        val verdict = body.verdict.trim().uppercase()
+        if (verdict !in ALLOWED_VERDICTS) {
+            return error(request, HttpStatus.BAD_REQUEST, "INVALID_RESULT")
+        }
+        if (body.generation != null && body.generation < 1) {
+            return error(request, HttpStatus.BAD_REQUEST, "INVALID_GENERATION")
+        }
+        val infraErrorCode = body.infraErrorCode?.trim()?.takeIf { it.isNotEmpty() }
+        if (infraErrorCode != null) {
+            if (verdict != "SE") {
+                return error(request, HttpStatus.BAD_REQUEST, "INFRA_VERDICT_CONFLICT")
+            }
+            if (infraErrorCode !in ALLOWED_INFRA_ERROR_CODES) {
+                return error(request, HttpStatus.BAD_REQUEST, "INVALID_INFRA_ERROR_CODE")
+            }
+        }
+        if (body.phaseTimingsMs != null && !validPhaseTimings(body.phaseTimingsMs)) {
+            return error(request, HttpStatus.BAD_REQUEST, "INVALID_PHASE_TIMINGS")
+        }
+
         val outcome = judgingApi.finalizeTaskResult(
             FinalizeTaskResultCommand(
                 taskId = body.taskId,
                 attempt = body.attempt,
                 leaseHash = body.leaseHash,
                 revisionId = body.revisionId,
-                verdict = body.verdict,
+                verdict = verdict,
                 score = body.score,
                 stars = body.stars,
                 publicResult = body.publicResult,
                 privateResult = body.privateResult,
                 now = clock.instant(),
+                idempotencyKey = idempotencyKey,
+                generation = body.generation,
+                infraErrorCode = infraErrorCode,
+                phaseTimingsMs = body.phaseTimingsMs,
             ),
         )
-        return if (outcome == FinalizeOutcome.ACCEPTED) {
-            ResponseEntity.ok(mapOf("outcome" to "ACCEPTED"))
-        } else {
-            val reqId = request.getAttribute(RequestIdFilter.ATTR) as? String
-            ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(ErrorEnvelope(ErrorBody("STALE_REJECTED", reqId)))
+        return when (outcome) {
+            FinalizeOutcome.ACCEPTED -> ResponseEntity.ok(mapOf("outcome" to "ACCEPTED", "idempotentReplay" to false))
+            FinalizeOutcome.IDEMPOTENT_REPLAY ->
+                ResponseEntity.ok(mapOf("outcome" to "ACCEPTED", "idempotentReplay" to true))
+            FinalizeOutcome.RESULT_CONFLICT -> error(request, HttpStatus.CONFLICT, "RESULT_CONFLICT")
+            FinalizeOutcome.INVALID_GENERATION -> error(request, HttpStatus.CONFLICT, "INVALID_GENERATION")
+            FinalizeOutcome.STALE_REJECTED -> error(request, HttpStatus.CONFLICT, "STALE_REJECTED")
         }
+    }
+
+    private fun validPhaseTimings(timings: Map<String, Any?>): Boolean {
+        if (timings.keys.any { it !in TIMING_KEYS }) return false
+        val total = timings["total"]?.let(::nonNegativeFinite) ?: return false
+        for (key in TIMING_PHASES) {
+            if (!timings.containsKey(key)) continue
+            val value = timings[key]?.let(::nonNegativeFinite) ?: return false
+            if (value > total) return false
+        }
+        return true
+    }
+
+    private fun nonNegativeFinite(raw: Any?): Double? {
+        val value = (raw as? Number)?.toDouble() ?: return null
+        if (!value.isFinite() || value < 0.0) return null
+        return value
     }
 
     companion object {
         const val TOKEN_HEADER = "X-CodeNavi-Worker-Token"
+        private const val MAX_IDEMPOTENCY_KEY_LENGTH = 128
+
+        private val ALLOWED_VERDICTS = setOf("AC", "WA", "CE", "RE", "TLE", "MLE", "OLE", "SE")
+        private val ALLOWED_INFRA_ERROR_CODES = setOf(
+            "SANDBOX_TIMEOUT", "CLEANUP_FAILED", "IMAGE_MISSING",
+            "GOJUDGE_UNAVAILABLE", "SQL_WORKER_UNAVAILABLE", "CAPABILITY_UNAVAILABLE",
+        )
+        private val TIMING_KEYS = setOf("compile", "run", "check", "cleanup", "total")
+        private val TIMING_PHASES = listOf("compile", "run", "check", "cleanup")
     }
 }

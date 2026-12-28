@@ -25,6 +25,7 @@ data class ClaimedTask(
     val priority: Int,
     val leaseHash: String,
     val leaseUntil: Instant,
+    val jobPayload: Map<String, Any?> = emptyMap(),
 )
 
 data class FinalizeTaskResultCommand(
@@ -38,9 +39,31 @@ data class FinalizeTaskResultCommand(
     val publicResult: Map<String, Any?>,
     val privateResult: Map<String, Any?>,
     val now: Instant,
+    val idempotencyKey: String? = null,
+    val generation: Int? = null,
+    val infraErrorCode: String? = null,
+    val phaseTimingsMs: Map<String, Any?>? = null,
 )
 
-enum class FinalizeOutcome { ACCEPTED, STALE_REJECTED }
+enum class FinalizeOutcome { ACCEPTED, IDEMPOTENT_REPLAY, RESULT_CONFLICT, INVALID_GENERATION, STALE_REJECTED }
+
+data class TaskStatusView(
+    val taskId: UUID,
+    val domainId: String,
+    val recordId: UUID,
+    val generation: Int,
+    val attempt: Int,
+    val priority: Int,
+    val status: String,
+    val maxAttempts: Int,
+    val leaseUntil: Instant?,
+    val jobPayload: Map<String, Any?>,
+)
+
+data class RequeueSummary(
+    val requeued: Int,
+    val deadLettered: Int,
+)
 
 data class WorkerHeartbeatCommand(
     val capabilityKey: String,
@@ -84,6 +107,8 @@ interface JudgingApi {
     fun reclaimExpiredLease(taskId: UUID, newWorkerId: String, leaseTtlSeconds: Long, now: Instant): ClaimedTask?
     fun cancelTask(taskId: UUID, now: Instant): Boolean
     fun finalizeTaskResult(command: FinalizeTaskResultCommand): FinalizeOutcome
+    fun findTaskStatus(taskId: UUID): TaskStatusView?
+    fun requeueExpiredTasks(now: Instant): RequeueSummary
     fun recordHeartbeat(command: WorkerHeartbeatCommand)
     fun listLiveCapabilities(capabilityKey: String, now: Instant): List<LiveCapability>
 

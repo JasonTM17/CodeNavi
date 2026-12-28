@@ -593,7 +593,8 @@
     "expectedTopLevelTestNamesSorted": [
       "TestPhase16AlgorithmRunnerRealRuns",
       "TestPhase16PatternsRunnerRealRuns",
-      "TestPhase16SysdesignSimulatorCleanScenarioParityAndNegatives"
+      "TestPhase16SysdesignSimulatorCleanScenarioParityAndNegatives",
+      "TestPhase52SysdesignAllPublishedProblemsParity"
     ],
     "expectedTopLevelTestsPresent": true,
     "failActions": 0,
@@ -623,7 +624,7 @@
       "codenavi.dev/workers/go-runner/internal/patterns",
       "codenavi.dev/workers/go-runner/internal/sysdesign"
     ],
-    "passActions": 3,
+    "passActions": 4,
     "raceDetectorEnabled": true,
     "skipActions": 0,
     "summaryOutputsCollected": 3,
@@ -633,10 +634,11 @@
     "topLevelTestNamesSorted": [
       "TestPhase16AlgorithmRunnerRealRuns",
       "TestPhase16PatternsRunnerRealRuns",
-      "TestPhase16SysdesignSimulatorCleanScenarioParityAndNegatives"
+      "TestPhase16SysdesignSimulatorCleanScenarioParityAndNegatives",
+      "TestPhase52SysdesignAllPublishedProblemsParity"
     ],
     "topLevelTestsFailedCount": 0,
-    "topLevelTestsPassedCount": 3,
+    "topLevelTestsPassedCount": 4,
     "topLevelTestsSkippedCount": 0
   },
   "itemText": "Dựng Go runner cho Algorithm, Patterns và simulator System Design.",

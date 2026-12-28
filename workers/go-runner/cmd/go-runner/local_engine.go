@@ -86,11 +86,9 @@ func (e localEngine) execute(ctx context.Context, task springclient.ClaimedTask)
 	if taskCtx.Err() != nil {
 		return result, taskCtx.Err()
 	}
-	var claim struct {
-		RevisionID string `json:"revisionId"`
-	}
-	if err := json.Unmarshal(task.JobPayload, &claim); err != nil || claim.RevisionID == "" ||
-		json.Unmarshal(output.buffer.Bytes(), &result) != nil || result.RevisionID != claim.RevisionID ||
+	revisionID, _ := task.JobPayload["revisionId"].(string)
+	if revisionID == "" ||
+		json.Unmarshal(output.buffer.Bytes(), &result) != nil || result.RevisionID != revisionID ||
 		result.Verdict == "" || result.TaskID != "" || result.Attempt != 0 || result.LeaseHash != "" {
 		return result, errors.New("local judge adapter returned an invalid result")
 	}

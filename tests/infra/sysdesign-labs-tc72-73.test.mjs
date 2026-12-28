@@ -306,7 +306,17 @@ test('Domain edge cases: HIDDEN_DATA_FORBIDDEN guard, CE guards, conservation, e
 
 test('P73-1/2/3 engine probes, resilience levers and SVG model match real simulator on PUBLIC waves and non-dead keys', () => {
     const contractSrc = readText('packages/judge-sysdesign/src/contract.ts');
-    const simSrc = readText('packages/judge-sysdesign/src/simulator.ts');
+    const simSrc = [
+        'simulator.ts',
+        'simulation-graph.ts',
+        'simulation-hazards.ts',
+        'simulation-traffic.ts',
+        'simulation-data.ts',
+        'simulation-ai.ts',
+        'simulation-tick.ts',
+        'simulation-report.ts',
+        'simulation-state.ts',
+    ].map((file) => readText(`packages/judge-sysdesign/src/${file}`)).join('\n');
     const primSrc = readText('packages/judge-sysdesign/src/simulation-primitives.ts');
     const allowedBlock = contractSrc.slice(contractSrc.indexOf('const allowedKeys = new Set(['), contractSrc.indexOf('const out: NodeConfig = {}'));
 

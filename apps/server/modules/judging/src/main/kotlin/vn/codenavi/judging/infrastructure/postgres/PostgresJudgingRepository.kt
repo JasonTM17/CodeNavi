@@ -1,5 +1,6 @@
 package vn.codenavi.judging.infrastructure.postgres
 
+import com.fasterxml.jackson.core.type.TypeReference
 import com.fasterxml.jackson.databind.ObjectMapper
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.transaction.annotation.Transactional
@@ -9,11 +10,15 @@ import vn.codenavi.judging.api.FinalizeOutcome
 import vn.codenavi.judging.api.FinalizeTaskResultCommand
 import vn.codenavi.judging.api.JudgingApi
 import vn.codenavi.judging.api.LiveCapability
+import vn.codenavi.judging.api.RequeueSummary
+import vn.codenavi.judging.api.TaskStatusView
 import vn.codenavi.judging.api.WorkerHeartbeatCommand
+import vn.codenavi.platform.domain.CanonicalJson
 import vn.codenavi.platform.domain.CryptoDigest
 import vn.codenavi.platform.domain.UuidV7
 import vn.codenavi.submission.api.FinalizeRecordCommand
 import vn.codenavi.submission.api.SubmissionApi
+import java.math.BigDecimal
 import java.sql.ResultSet
 import java.sql.Timestamp
 import java.time.Instant
@@ -100,7 +105,7 @@ open class PostgresJudgingRepository(
             FROM next_task
             WHERE t.id = next_task.id
             RETURNING t.id, t.domain_id, t.record_id, t.generation, t.attempt, t.priority, t.lease_hash, t.lease_until,
-                      next_task.status AS previous_status
+                      t.job_payload::text AS job_payload, next_task.status AS previous_status
             """.trimIndent(),
         )
             .param("now", Timestamp.from(now))
@@ -289,7 +294,8 @@ open class PostgresJudgingRepository(
                 lease_until = :leaseUntil,
                 updated_at = :now
             WHERE id = :taskId
-            RETURNING id, domain_id, record_id, generation, attempt, priority, lease_hash, lease_until
+            RETURNING id, domain_id, record_id, generation, attempt, priority, lease_hash, lease_until,
+                      job_payload::text AS job_payload
             """.trimIndent(),
         )
             .param("workerId", newWorkerId)
@@ -313,6 +319,7 @@ open class PostgresJudgingRepository(
         priority = rs.getInt("priority"),
         leaseHash = rs.getString("lease_hash").trim(),
         leaseUntil = rs.getTimestamp("lease_until").toInstant(),
+        jobPayload = parsePayload(rs.getString("job_payload")),
     )
 
     @Transactional
@@ -362,44 +369,75 @@ open class PostgresJudgingRepository(
     /**
      * Single-Owner Lease Finalize Coordinator (fixes ADR 0015 v2 #2).
      * Lease ownership lives strictly on judging.tasks; submission.records only checks generation/lifecycle.
+     * When a worker supplies an idempotencyKey, a completed task replay with identical content returns
+     * IDEMPOTENT_REPLAY instead of STALE_REJECTED; changed content with the same attempt conflicts.
      */
     @Transactional
     override fun finalizeTaskResult(command: FinalizeTaskResultCommand): FinalizeOutcome {
-        val taskInfo = jdbc.sql(
+        val taskRow = jdbc.sql(
             """
-            SELECT domain_id, record_id, generation
+            SELECT domain_id, record_id, generation, attempt, status, lease_hash, lease_until
             FROM judging.tasks
             WHERE id = :taskId
-              AND status = 'leased'
-              AND attempt = :attempt
-              AND lease_hash = :leaseHash
-              AND lease_until > :now
             FOR UPDATE
             """.trimIndent(),
         )
-            .param("now", Timestamp.from(command.now))
             .param("taskId", command.taskId)
-            .param("attempt", command.attempt)
-            .param("leaseHash", command.leaseHash)
             .query { rs, _ ->
-                Triple(
-                    rs.getString("domain_id"),
-                    rs.getObject("record_id", UUID::class.java),
-                    rs.getInt("generation"),
+                TaskRow(
+                    domainId = rs.getString("domain_id"),
+                    recordId = rs.getObject("record_id", UUID::class.java),
+                    generation = rs.getInt("generation"),
+                    attempt = rs.getInt("attempt"),
+                    status = rs.getString("status"),
+                    leaseHash = rs.getString("lease_hash")?.trim(),
+                    leaseUntil = rs.getTimestamp("lease_until")?.toInstant(),
                 )
             }
             .optional()
-            .orElse(null)
+            .orElse(null) ?: return FinalizeOutcome.STALE_REJECTED
 
-        if (taskInfo == null) {
+        val idempotencyKey = command.idempotencyKey?.trim()?.takeIf { it.isNotEmpty() }
+        val requestedInfra = command.infraErrorCode?.trim()?.takeIf { it.isNotEmpty() }
+        if (taskRow.status == "completed" && taskRow.attempt == command.attempt && idempotencyKey != null) {
+            if (command.generation != null && command.generation != taskRow.generation) {
+                return FinalizeOutcome.RESULT_CONFLICT
+            }
+            val storedInfra = jdbc.sql(
+                "SELECT infra_error_code FROM judging.task_attempts WHERE task_id = :taskId AND attempt_no = :attemptNo",
+            )
+                .param("taskId", command.taskId)
+                .param("attemptNo", command.attempt)
+                .query(String::class.java)
+                .optional()
+                .orElse(null)
+            val persisted = submissionApi.findFinalizedResult(taskRow.domainId, taskRow.recordId, taskRow.generation + 1)
+            val matches = persisted != null &&
+                persisted.revisionId == command.revisionId &&
+                persisted.verdict == command.verdict &&
+                scoresEqual(persisted.score, command.score) &&
+                persisted.stars == command.stars &&
+                canonicalEqual(persisted.publicResult, command.publicResult) &&
+                canonicalEqual(persisted.privateResult, command.privateResult) &&
+                storedInfra == requestedInfra
+            return if (matches) FinalizeOutcome.IDEMPOTENT_REPLAY else FinalizeOutcome.RESULT_CONFLICT
+        }
+
+        if (taskRow.status != "leased" || taskRow.attempt != command.attempt ||
+            taskRow.leaseHash != command.leaseHash || taskRow.leaseUntil == null ||
+            !taskRow.leaseUntil.isAfter(command.now)
+        ) {
             return FinalizeOutcome.STALE_REJECTED
+        }
+        if (command.generation != null && command.generation != taskRow.generation) {
+            return FinalizeOutcome.INVALID_GENERATION
         }
 
         val finalized = submissionApi.finalizeRecord(
             FinalizeRecordCommand(
-                domainId = taskInfo.first,
-                recordId = taskInfo.second,
-                expectedGeneration = taskInfo.third,
+                domainId = taskRow.domainId,
+                recordId = taskRow.recordId,
+                expectedGeneration = taskRow.generation,
                 revisionId = command.revisionId,
                 verdict = command.verdict,
                 score = command.score,
@@ -425,21 +463,136 @@ open class PostgresJudgingRepository(
             .update()
         check(retired == 1) { "Missing locked judging task" }
 
+        val timings = timingColumns(command.phaseTimingsMs)
+        val attemptOutcome = when {
+            !finalized -> "stale_rejected"
+            requestedInfra != null -> "infra_error"
+            else -> "completed"
+        }
         val closed = jdbc.sql(
             """
             UPDATE judging.task_attempts
-            SET finished_at = :now, outcome = :outcome
+            SET finished_at = :now,
+                outcome = :outcome,
+                compile_ms = :compileMs,
+                run_ms = :runMs,
+                check_ms = :checkMs,
+                cleanup_ms = :cleanupMs,
+                infra_error_code = :infraCode
             WHERE task_id = :taskId AND attempt_no = :attemptNo AND finished_at IS NULL
             """.trimIndent(),
         )
             .param("now", Timestamp.from(command.now))
             .param("taskId", command.taskId)
             .param("attemptNo", command.attempt)
-            .param("outcome", if (finalized) "completed" else "stale_rejected")
+            .param("outcome", attemptOutcome)
+            .param("compileMs", timings[0])
+            .param("runMs", timings[1])
+            .param("checkMs", timings[2])
+            .param("cleanupMs", timings[3])
+            .param("infraCode", if (finalized) requestedInfra else null)
             .update()
 
         check(closed == 1) { "Expected one active judging attempt" }
         return if (finalized) FinalizeOutcome.ACCEPTED else FinalizeOutcome.STALE_REJECTED
+    }
+
+    override fun findTaskStatus(taskId: UUID): TaskStatusView? {
+        return jdbc.sql(
+            """
+            SELECT id, domain_id, record_id, generation, attempt, priority, status, max_attempts,
+                   lease_until, job_payload::text AS job_payload
+            FROM judging.tasks
+            WHERE id = :taskId
+            """.trimIndent(),
+        )
+            .param("taskId", taskId)
+            .query { rs, _ ->
+                TaskStatusView(
+                    taskId = rs.getObject("id", UUID::class.java),
+                    domainId = rs.getString("domain_id"),
+                    recordId = rs.getObject("record_id", UUID::class.java),
+                    generation = rs.getInt("generation"),
+                    attempt = rs.getInt("attempt"),
+                    priority = rs.getInt("priority"),
+                    status = rs.getString("status"),
+                    maxAttempts = rs.getInt("max_attempts"),
+                    leaseUntil = rs.getTimestamp("lease_until")?.toInstant(),
+                    jobPayload = parsePayload(rs.getString("job_payload")),
+                )
+            }
+            .optional()
+            .orElse(null)
+    }
+
+    @Transactional
+    override fun requeueExpiredTasks(now: java.time.Instant): RequeueSummary {
+        val expired = jdbc.sql(
+            """
+            SELECT id, attempt, max_attempts
+            FROM judging.tasks
+            WHERE status = 'leased'
+              AND lease_until IS NOT NULL
+              AND lease_until <= :now
+            ORDER BY lease_until ASC, id ASC
+            FOR UPDATE SKIP LOCKED
+            """.trimIndent(),
+        )
+            .param("now", Timestamp.from(now))
+            .query { rs, _ ->
+                RequeueRow(
+                    taskId = rs.getObject("id", UUID::class.java),
+                    attempt = rs.getInt("attempt"),
+                    maxAttempts = rs.getInt("max_attempts"),
+                )
+            }
+            .list()
+
+        var requeued = 0
+        var deadLettered = 0
+        for (row in expired) {
+            if (row.attempt > 0) {
+                jdbc.sql(
+                    """
+                    UPDATE judging.task_attempts
+                    SET finished_at = :now, outcome = 'lease_expired'
+                    WHERE task_id = :taskId AND attempt_no = :attemptNo AND finished_at IS NULL
+                    """.trimIndent(),
+                )
+                    .param("now", Timestamp.from(now))
+                    .param("taskId", row.taskId)
+                    .param("attemptNo", row.attempt)
+                    .update()
+            }
+            if (row.attempt < row.maxAttempts) {
+                val updated = jdbc.sql(
+                    """
+                    UPDATE judging.tasks
+                    SET status = 'pending', lease_owner = NULL, lease_hash = NULL,
+                        lease_until = NULL, available_at = :now, updated_at = :now
+                    WHERE id = :taskId AND status = 'leased'
+                    """.trimIndent(),
+                )
+                    .param("now", Timestamp.from(now))
+                    .param("taskId", row.taskId)
+                    .update()
+                if (updated == 1) requeued += 1
+            } else {
+                val updated = jdbc.sql(
+                    """
+                    UPDATE judging.tasks
+                    SET status = 'dead_letter', lease_owner = NULL, lease_hash = NULL,
+                        lease_until = NULL, updated_at = :now
+                    WHERE id = :taskId AND status = 'leased'
+                    """.trimIndent(),
+                )
+                    .param("now", Timestamp.from(now))
+                    .param("taskId", row.taskId)
+                    .update()
+                if (updated == 1) deadLettered += 1
+            }
+        }
+        return RequeueSummary(requeued = requeued, deadLettered = deadLettered)
     }
 
     override fun recordHeartbeat(command: WorkerHeartbeatCommand) {
@@ -533,6 +686,47 @@ open class PostgresJudgingRepository(
             .query(Int::class.java)
             .single()
     }
+
+    private fun parsePayload(raw: String?): Map<String, Any?> {
+        if (raw.isNullOrBlank()) return emptyMap()
+        return objectMapper.readValue(raw, object : TypeReference<Map<String, Any?>>() {})
+    }
+
+    private fun scoresEqual(left: BigDecimal?, right: BigDecimal?): Boolean = when {
+        left == null && right == null -> true
+        left == null || right == null -> false
+        else -> left.compareTo(right) == 0
+    }
+
+    private fun canonicalEqual(left: Map<String, Any?>, right: Map<String, Any?>): Boolean {
+        return try {
+            CanonicalJson.canonicalizeObject(left) == CanonicalJson.canonicalizeObject(right)
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun timingColumns(timings: Map<String, Any?>?): List<Int?> {
+        if (timings == null) return listOf(null, null, null, null)
+        fun valueOf(key: String): Int? = (timings[key] as? Number)?.toInt()
+        return listOf(valueOf("compile"), valueOf("run"), valueOf("check"), valueOf("cleanup"))
+    }
+
+    private data class TaskRow(
+        val domainId: String,
+        val recordId: UUID,
+        val generation: Int,
+        val attempt: Int,
+        val status: String,
+        val leaseHash: String?,
+        val leaseUntil: java.time.Instant?,
+    )
+
+    private data class RequeueRow(
+        val taskId: UUID,
+        val attempt: Int,
+        val maxAttempts: Int,
+    )
 
     private fun mapLiveCapability(rs: java.sql.ResultSet): LiveCapability = LiveCapability(
         capabilityKey = rs.getString("capability_key"),

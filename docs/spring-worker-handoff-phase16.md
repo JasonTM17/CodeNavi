@@ -1,0 +1,77 @@
+# Phase 16 — Lát cắt bàn giao worker Spring thật trên PostgreSQL 17
+
+Trạng thái: **lát cắt giao thức worker của Phase 16 đã `PASS` trên Spring Boot thật + PostgreSQL 17 thật** (HTTP thật qua cổng loopback ngẫu nhiên và MockMvc + Testcontainers); **mục cuối Phase 16 (Hồ sơ 52 đủ 272 khóa trên Spring sống + nghiệm thu ghép Phase 06) vẫn mở** (`completionOK: false`, `phase16LastItemComplete: false`). Các nhãn `NOT_IMPLEMENTED`/`NOT_RUN` bên dưới không bị gỡ.
+
+## 1. Phạm vi đã làm trong lát cắt này
+
+Không thêm migration (giữ nguyên 13 migration `V0001..V0013` và bằng chứng Phase 10/47 đã có). Mở rộng giao thức nội bộ `/internal/judging/*`:
+
+| Hạng mục | Thay đổi | Kiểm chứng |
+|---|---|---|
+| Claim trả gói job | `ClaimedTask.jobPayload` trả nguyên `judging.tasks.job_payload` (JSON object) từ `claim` và `reclaimExpiredLease` | HTTP thật: `mode=stdin_stdout`, `runtimeId=cpp`, `revisionId` khớp, `limits.wallMs=10000`, `limits.memoryLimitBytes=268435456`, `limits.network=none` |
+| Trạng thái task | `GET /internal/judging/tasks/{taskId}` (token bắt buộc) trả `status`, `attempt`, `generation`, `priority`, `maxAttempts`, `leaseUntil`, `jobPayload`; task lạ `404 TASK_NOT_FOUND` | HTTP thật: `leased` → `cancelled` (lease null), task lạ 404 |
+| Hủy task | `POST /internal/judging/cancel` gọi `cancelTask`; task đã kết thúc `409 TASK_NOT_CANCELLABLE`; task lạ `404 TASK_NOT_FOUND` | HTTP thật: hủy 200 `CANCELLED`, record `cancelled`, attempt `cancelled`, kết quả muộn `409 STALE_REJECTED`, hủy lần hai 409 |
+| Kết quả idempotent + trường hợp đồng | `ResultRequest` thêm `idempotencyKey` (tùy chọn), `generation`, `infraErrorCode`, `phaseTimingsMs`; lần đầu lưu `compile_ms/run_ms/check_ms/cleanup_ms/infra_error_code` vào `judging.task_attempts`; replay cùng khóa + nội dung khớp trả `200 {outcome:"ACCEPTED", idempotentReplay:true}`, cùng khóa khác nội dung trả `409 RESULT_CONFLICT`; không gửi khóa giữ hành vi cũ `409 STALE_REJECTED` | HTTP thật: replay không nhân đôi `record_histories` (vẫn 1) và `generation` vẫn 2; conflict 409; replay không khóa 409 |
+| Kiểm soát lỗi + ràng buộc | `infraErrorCode` khác rỗng bắt buộc `verdict=SE` (`400 INFRA_VERDICT_CONFLICT`), mã lỗi hạ tầng phải thuộc allowlist (`INVALID_INFRA_ERROR_CODE`); `phaseTimingsMs` yêu cầu `total` không âm và từng pha ≤ `total` (`400 INVALID_PHASE_TIMINGS`); sai `generation` trên lease hợp lệ trả `409 INVALID_GENERATION`; verdict phải thuộc `AC/WA/CE/RE/TLE/MLE/OLE/SE` | HTTP thật: generation sai 409, WA+infra 400, timings sai 400, task vẫn `leased`, record vẫn `queued`; SE hợp lệ lưu `outcome=infra_error`, `infra_error_code=SANDBOX_TIMEOUT`, record `finished/SE` generation 2, replay SE idempotent |
+| Requeue lease hết hạn | `POST /internal/judging/requeue` quét `leased` có `lease_until <= now` (`FOR UPDATE SKIP LOCKED`): đóng attempt `lease_expired`; nếu `attempt < max_attempts` đưa về `pending` (`available_at=now`), nếu hết lượt chuyển `dead_letter` | HTTP thật: requeue ngay 0/0; sau hết hạn 2s requeue 1 task về `pending` và 1 task `dead_letter`; claim lại attempt 2 lease mới; kết quả attempt cũ 409 `STALE_REJECTED`, attempt mới 200 `ACCEPTED`; hàng đợi rỗng 204 |
+| Client Go | `workers/go-runner/internal/springclient`: `ClaimedTask.JobPayload`, `ResultPayload` thêm `generation/idempotencyKey/infraErrorCode/phaseTimingsMs`, `ReportResultOutcome`, `Cancel`, `TaskStatus`, `RequeueExpired`, lỗi `RESULT_CONFLICT`/`INVALID_GENERATION`/`TASK_NOT_CANCELLABLE`/`TASK_NOT_FOUND`; `WorkerLoop` tự điền `generation` từ ticket | `go vet ./internal/springclient/...` exit 0; `go test -count=1 ./internal/springclient/...` 3/3 test pass (2 test cũ + 1 test mới với httptest); **chưa chạy live Go client trong audit này** |
+
+Tệp mã nguồn đã sửa: `apps/server/modules/judging/src/main/kotlin/vn/codenavi/judging/api/JudgingApi.kt`, `apps/server/modules/judging/src/main/kotlin/vn/codenavi/judging/infrastructure/postgres/PostgresJudgingRepository.kt`, `apps/server/modules/submission/src/main/kotlin/vn/codenavi/submission/api/SubmissionApi.kt`, `apps/server/modules/submission/src/main/kotlin/vn/codenavi/submission/infrastructure/postgres/PostgresSubmissionRepository.kt`, `apps/server/app/src/main/kotlin/vn/codenavi/app/worker/InternalJudgingWorkerController.kt`, `workers/go-runner/internal/springclient/client.go`.
+
+## 2. Bằng chứng sống đo được
+
+Bằng chứng canonical: [spring-worker-handoff-phase16-evidence-v1.json](../infra/release/spring-worker-handoff-phase16-evidence-v1.json) (LF, không đường dẫn host, không token/mật khẩu/secret, không cổng, không ID động, không dấu thời gian), sinh bởi [spring-worker-handoff-phase16-audit.mjs](../infra/release/spring-worker-handoff-phase16-audit.mjs), kiểm bởi [spring-worker-handoff-phase16.test.mjs](../tests/infra/spring-worker-handoff-phase16.test.mjs).
+
+| Kiểm chứng | Kết quả đo |
+|---|---|
+| Container PostgreSQL 17 thật | Container riêng tiền tố `codenavi-tc16h-*`, image local `postgres:17` digest `00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57`, `--data-checksums`, cổng loopback ngẫu nhiên khác `8888`, mật khẩu chỉ truyền qua biến môi trường |
+| Spring Boot thật | Spring Boot 3.4.5 + Kotlin 2.1.21 + Flyway, jar `:app:bootJar` dựng từ cây kiểm, bind `127.0.0.1` cổng `0`; 13 migration thành công; `/readyz` 200, `/healthz` 200; token worker và session secret chỉ truyền qua biến môi trường |
+| Xác thực worker | Thiếu/sai token trên `claim` trả 401 `WORKER_AUTH_FAILED`; thiếu token trên status/cancel/requeue đều 401 |
+| Heartbeat + hàng đợi rỗng | Heartbeat 200 `freeSlots=1,totalSlots=1`; claim rỗng 204 |
+| Claim + job payload | 200; đúng task seed, `attempt=1`, `generation=1`, `priority=5`, `leaseHash` 64 hex; `jobPayload` khớp các trường đã seed |
+| Status | 200 `leased`, `attempt=1`, có `leaseUntil` và `jobPayload`; task lạ 404 `TASK_NOT_FOUND` |
+| Kết quả AC + phase timings | Renew 200; result 200 `ACCEPTED` `idempotentReplay=false`; DB task `completed`, attempt `completed`, `compile_ms=40, run_ms=70, check_ms=60, cleanup_ms=20`, `infra_error_code IS NULL`; record `finished/AC` generation 2, 1 dòng history, `public_result` và `private_result` đã lưu |
+| Idempotency + conflict | Replay cùng khóa 200 `idempotentReplay=true`, history vẫn 1, generation vẫn 2, 1 attempt; cùng khóa khác nội dung 409 `RESULT_CONFLICT`, verdict vẫn `AC`; replay không khóa 409 `STALE_REJECTED` |
+| Kiểm soát kết quả + SE | Generation sai 409 `INVALID_GENERATION`; WA+infra 400 `INFRA_VERDICT_CONFLICT`; timings sai 400 `INVALID_PHASE_TIMINGS`; task vẫn `leased`, record vẫn `queued`; SE+SANDBOX_TIMEOUT 200, replay idempotent true, attempt `infra_error/SANDBOX_TIMEOUT`, record `finished/SE` generation 2 |
+| Hủy + kết quả muộn | Cancel 200 `CANCELLED`; status `cancelled`, lease đã xóa; kết quả muộn 409 `STALE_REJECTED`; record `cancelled`, attempt `cancelled`; hủy lần hai 409 `TASK_NOT_CANCELLABLE` |
+| Requeue + dead letter | Requeue ngay 0/0; sau lease 2s hết hạn requeue `requeued=1, deadLettered=1`; task D `pending` attempt 1, attempt cũ `lease_expired`; task E `dead_letter`; claim lại D attempt 2 lease khác; kết quả attempt cũ 409 `STALE_REJECTED`, attempt mới 200 `ACCEPTED`; claim cuối 204 |
+| Làm sạch log + bằng chứng | 9 cờ sanitization (mật khẩu DB, token worker, session secret, cổng, tên container, đường dẫn host, ID động, 3 cờ log Spring) đều `false`; container riêng đã xóa, tiến trình Spring đã dừng, thư mục tạm đã xóa, 0 container sót tiền tố `codenavi-tc16h-` |
+
+## 3. Kiểm thử tự động đã chạy
+
+- **Node audit + test**: `node infra/release/spring-worker-handoff-phase16-audit.mjs` → `invariantsOK=true completionOK=false leftoverContainers=0`; `node --test --test-concurrency=1 tests/infra/spring-worker-handoff-phase16.test.mjs` → **3/3 pass, 0 fail, 0 skip** (test bằng chứng canonical, 20 biến thể sửa dữ liệu bị từ chối, chạy lại audit sống so khớp từng trường với bằng chứng đã commit, ~24.7s).
+- **Gradle unit/architecture/contract** (`apps/server`, `JAVA_HOME` JDK 24, `--offline`): `.\gradlew.bat test :architecture-tests:test :contract-tests:test --console=plain` → **unit 9/9, architecture-tests 14/14, contract-tests 6/6** (0 fail, 0 error, 0 skip).
+- **Gradle integration Testcontainers PostgreSQL 17** (`postgres:17-alpine`, image local digest `84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325`, `--data-checksums`): `.\gradlew.bat :app:integrationTest --console=plain` → **41/41 pass, 0 fail, 0 error, 0 skip**; gồm `WorkerHandoffIntegrationTest` **3/3** mới và `WorkerHttpBridgeIntegrationTest` **2/2** giữ tương thích (replay không khóa vẫn 409 `STALE_REJECTED`).
+- **Go client unit**: `go vet ./internal/springclient/...` exit 0; `go test -count=1 ./internal/springclient/...` → 3 test pass (0 fail, 0 skip).
+- **Hồi quy bằng chứng sống đã có**: `node --test --test-concurrency=1 tests/infra/spring-queue-phase47.test.mjs` → **3/3 pass** (audit sống Spring + PostgreSQL 17 + Go `springclient` + `tc47probe` tái lập đúng bằng chứng Phase 47 đã commit, 0 skip); `node --test --test-concurrency=1 tests/infra/spring-session-phase10.test.mjs` → **3/3 pass** (audit HTTP phiên/đăng nhập Phase 10 tái lập đúng bằng chứng đã commit, 0 skip).
+- **Boot jar**: `.\gradlew.bat :app:bootJar -x test --offline --console=plain` → thành công.
+
+## 4. Khoảng trống còn mở (vì sao mục cuối Phase 16 vẫn mở)
+
+1. **`job-v1` wire envelope adapter — `NOT_IMPLEMENTED`**: `claim` trả `taskId` UUID, `attempt` số nguyên, `leaseHash` 64 hex cùng `jobPayload` thô; chưa đóng gói `JobEnvelopeV1` (`jobId` 24 hex/`attemptId`/`leaseToken`/`sequence`/`limits` chuẩn) và chưa có adapter chuyển đổi hai chiều cho worker.
+2. **Lưu trữ/chứng nhận Hồ sơ 52 — `NOT_IMPLEMENTED`**: chưa có bảng/endpoint bản ghi chứng nhận `(key, category)` và allowlist attestation hồ sơ bên ngoài; chưa xuất dossier cho `evaluateCertificationParity`. Chạy đủ 272 khóa thật trên Spring sống: `NOT_RUN` (cần Linux go-judge/governed executor và 4 máy chấm thật).
+3. **Idempotency giới hạn**: không có cột khóa idempotency/digest (không thêm migration); replay được nhận diện bằng khóa + so khớp nội dung đã lưu (revision, verdict, score, stars, public/private result, infra code), **không so phase timings**; cùng khóa khác nội dung → `409 RESULT_CONFLICT`; không gửi khóa giữ hành vi cũ 409 `STALE_REJECTED`.
+4. **Hủy một pha**: `POST /cancel` hủy đồng bộ task/attempt/record và chặn kết quả muộn bằng `STALE_REJECTED`; chưa có giao thức hủy hai pha `cancelRequested` + worker xác nhận dọn slot trước khi chốt.
+5. **Requeue chỉ qua HTTP gọi tường minh**: chưa có scheduler/tiến trình quét định kỳ gọi `/requeue`; task `dead_letter` chưa cập nhật lifecycle record `submission.records` (record có thể còn `queued`) và chưa có HTTP/port thông báo lỗi hạ tầng về submission.
+6. **Python SQL worker — `NOT_IMPLEMENTED`**: chưa có adapter `protocol-v1` ↔ giao thức Spring này.
+7. **Executor production — `NOT_IMPLEMENTED`**: `cmd/go-runner` vẫn là stub; chưa nối sandbox Linux go-judge, bốn máy chấm, `HostBudget` production.
+8. **Ranh giới chưa chạy**: `NOT_RUN_EXTERNAL_SANDBOX` (go-judge Linux cgroups/seccomp/namespace), `NOT_RUN` (G6, Patroni HA/staging), `NOT_RUN_CI` (GitHub Actions), `NOT_RUN_HUMAN_STUDY`; Go client live `NOT_RUN` (chỉ unit httptest).
+
+## 5. Bàn giao Phase 10
+
+Bàn giao Phase 10 (mục “Bàn giao dịch vụ thật cho 12 và 15, API mẫu, nhật ký đã lọc và bằng chứng kiểm thử Spring”) **không thể tick đóng** sau lát cắt này: bằng chứng Gradle unit/architecture/contract/integration và API mẫu/log đã lọc đã có thêm (xem §2–§3), nhưng vẫn còn `NOT_RUN` đăng nhập/đồng bộ trên thiết bị Android thật, `NOT_RUN_CI` GitHub Actions, `NOT_RUN` luồng nộp bài đầy đủ cho Phase 12 ngoài phạm vi lát cắt worker, cùng Patroni HA/staging, sandbox ngoài và nghiên cứu người dùng. Ghi chú cập nhật nằm trong [spring-session-phase10.md](spring-session-phase10.md).
+
+## 6. Lệnh kiểm chứng lại
+
+```powershell
+cd apps/server
+.\gradlew.bat test :architecture-tests:test :contract-tests:test :app:integrationTest :app:bootJar --offline --console=plain
+cd ../..
+node infra/release/spring-worker-handoff-phase16-audit.mjs
+node --test --test-concurrency=1 tests/infra/spring-worker-handoff-phase16.test.mjs
+cd workers/go-runner
+go vet ./internal/springclient/...
+go test -count=1 ./internal/springclient/...
+```
+
+Không dùng cổng `8888`; không đọc/ghi `.env*`; audit tự dọn đúng container, tiến trình Spring và thư mục tạm của mình trong `finally`; không chạm container lạ.

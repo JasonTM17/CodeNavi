@@ -14,23 +14,26 @@ import (
 )
 
 type fakeSpringServer struct {
-	mu           sync.Mutex
-	token        string
-	queue        []ClaimedTask
-	heartbeats   []map[string]any
-	results      []ResultPayload
-	staleTaskIDs map[string]bool
-	renewCount   atomic.Int64
-	failReports  atomic.Int32
-	activeExec   atomic.Int64
-	maxObserved  atomic.Int64
-	srv          *httptest.Server
+	mu               sync.Mutex
+	token            string
+	queue            []ClaimedTask
+	heartbeats       []map[string]any
+	results          []ResultPayload
+	staleTaskIDs     map[string]bool
+	renewFailTaskIDs map[string]bool
+	claimRequests    atomic.Int64
+	renewCount       atomic.Int64
+	failReports      atomic.Int32
+	activeExec       atomic.Int64
+	maxObserved      atomic.Int64
+	srv              *httptest.Server
 }
 
 func newFakeSpringServer(token string) *fakeSpringServer {
 	f := &fakeSpringServer{
-		token:        token,
-		staleTaskIDs: map[string]bool{},
+		token:            token,
+		staleTaskIDs:     map[string]bool{},
+		renewFailTaskIDs: map[string]bool{},
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("/internal/judging/heartbeat", f.handleHeartbeat)
@@ -67,6 +70,7 @@ func (f *fakeSpringServer) handleClaim(w http.ResponseWriter, r *http.Request) {
 	if !f.checkAuth(w, r) {
 		return
 	}
+	f.claimRequests.Add(1)
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if len(f.queue) == 0 {
@@ -83,7 +87,19 @@ func (f *fakeSpringServer) handleRenew(w http.ResponseWriter, r *http.Request) {
 	if !f.checkAuth(w, r) {
 		return
 	}
+	var body struct {
+		TaskID string `json:"taskId"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&body)
 	f.renewCount.Add(1)
+	f.mu.Lock()
+	fail := f.renewFailTaskIDs[body.TaskID]
+	f.mu.Unlock()
+	if fail {
+		w.WriteHeader(http.StatusConflict)
+		_, _ = w.Write([]byte(`{"error":{"code":"LEASE_EXPIRED"}}`))
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	_, _ = w.Write([]byte(`{"leaseUntil":"2027-01-04T04:00:00Z"}`))
 }
@@ -311,5 +327,111 @@ func TestWorkerLoopEnforcesSlotCapReportsHeartbeatsHandlesStaleAndDrains(t *test
 	// 6 queued - 1 panic (task-3) - 1 stale (task-2) = 4 accepted results.
 	if resCount != 4 {
 		t.Fatalf("expected 4 accepted results, got %d", resCount)
+	}
+}
+
+func TestHandoffClaimPayloadResultIdempotencyCancelStatusAndRequeue(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/internal/judging/claim", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get(TokenHeader) != "tok" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(ClaimedTask{
+			TaskID: "task-1", Generation: 2, Attempt: 1, LeaseHash: "lease-1",
+			JobPayload: map[string]any{"runtimeId": "cpp", "limits": map[string]any{"wallMs": float64(10000)}},
+		})
+	})
+	mux.HandleFunc("/internal/judging/result", func(w http.ResponseWriter, r *http.Request) {
+		var body ResultPayload
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		switch body.IdempotencyKey {
+		case "conflict":
+			w.WriteHeader(http.StatusConflict)
+			_, _ = w.Write([]byte(`{"error":{"code":"RESULT_CONFLICT"}}`))
+		case "gen":
+			w.WriteHeader(http.StatusConflict)
+			_, _ = w.Write([]byte(`{"error":{"code":"INVALID_GENERATION"}}`))
+		case "replay":
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"outcome":"ACCEPTED","idempotentReplay":true}`))
+		default:
+			if body.Generation != 2 || body.PhaseTimingsMs == nil || body.PhaseTimingsMs.Total != 190 {
+				t.Errorf("unexpected result payload: %+v", body)
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"outcome":"ACCEPTED","idempotentReplay":false}`))
+		}
+	})
+	mux.HandleFunc("/internal/judging/cancel", func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]string
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		if body["taskId"] == "done" {
+			w.WriteHeader(http.StatusConflict)
+			_, _ = w.Write([]byte(`{"error":{"code":"TASK_NOT_CANCELLABLE"}}`))
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"outcome":"CANCELLED"}`))
+	})
+	mux.HandleFunc("/internal/judging/tasks/", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet || r.Header.Get(TokenHeader) != "tok" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"taskId":"task-1","status":"leased","attempt":1,"generation":2,"jobPayload":{"runtimeId":"cpp"}}`))
+	})
+	mux.HandleFunc("/internal/judging/requeue", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"requeued":2,"deadLettered":1}`))
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+
+	client, err := NewClient(Config{
+		BaseURL: srv.URL, Token: "tok", WorkerID: "go-w1", CapabilityKey: "stdin_stdout:cpp", TotalSlots: 1,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	task, err := client.Claim(ctx)
+	if err != nil || task == nil || task.JobPayload["runtimeId"] != "cpp" {
+		t.Fatalf("claim payload missing: task=%+v err=%v", task, err)
+	}
+	res := ResultPayload{RevisionID: "rev", Verdict: "AC", IdempotencyKey: "first", Generation: 2,
+		PhaseTimingsMs: &PhaseTimingsMs{Total: 190}}
+	out, err := client.ReportResultOutcome(ctx, res)
+	if err != nil || !out.Accepted || out.IdempotentReplay {
+		t.Fatalf("first result outcome=%+v err=%v", out, err)
+	}
+	res.IdempotencyKey = "replay"
+	out, err = client.ReportResultOutcome(ctx, res)
+	if err != nil || !out.Accepted || !out.IdempotentReplay {
+		t.Fatalf("replay outcome=%+v err=%v", out, err)
+	}
+	res.IdempotencyKey = "conflict"
+	if _, err := client.ReportResultOutcome(ctx, res); !errors.Is(err, ErrResultConflict) {
+		t.Fatalf("expected ErrResultConflict, got %v", err)
+	}
+	res.IdempotencyKey = "gen"
+	if _, err := client.ReportResultOutcome(ctx, res); !errors.Is(err, ErrInvalidGeneration) {
+		t.Fatalf("expected ErrInvalidGeneration, got %v", err)
+	}
+	if err := client.Cancel(ctx, "task-1"); err != nil {
+		t.Fatalf("cancel failed: %v", err)
+	}
+	if err := client.Cancel(ctx, "done"); !errors.Is(err, ErrTaskNotCancellable) {
+		t.Fatalf("expected ErrTaskNotCancellable, got %v", err)
+	}
+	view, err := client.TaskStatus(ctx, "task-1")
+	if err != nil || view == nil || view.Status != "leased" || view.JobPayload["runtimeId"] != "cpp" {
+		t.Fatalf("status=%+v err=%v", view, err)
+	}
+	summary, err := client.RequeueExpired(ctx)
+	if err != nil || summary.Requeued != 2 || summary.DeadLettered != 1 {
+		t.Fatalf("requeue summary=%+v err=%v", summary, err)
 	}
 }

@@ -17,8 +17,8 @@
     "J6_0": "VERIFIED_OFFLINE",
     "J6_1": "VERIFIED_OFFLINE",
     "J6_2": "VERIFIED_OFFLINE_NODE_AND_PYTHON_CONTRACT",
-    "J6_3": "PARTIAL_OPEN_SIMULATOR_TICK_GROUPS",
-    "J6_4": "PARTIAL_OPEN_ANALYZER_AND_HARNESS_INTERNAL_SPLIT",
+    "J6_3": "VERIFIED_OFFLINE",
+    "J6_4": "VERIFIED_OFFLINE",
     "J6_5": "OFFLINE_SUITES_PRESENT_LIVE_BEFORE_AFTER_NOT_RUN"
   },
   "item": "Phase 04 J6 judge-module decomposition and TC-04 offline certification contracts",
@@ -122,10 +122,10 @@
   },
   "j6_2": {
     "catalog": {
-      "hiddenTestcases": 108,
+      "hiddenTestcases": 109,
       "problems": 32,
       "runtimePairs": 64,
-      "testcases": 140
+      "testcases": 141
     },
     "nodeAdapter": {
       "cancelReturnsCanceledSystemVerdict": true,
@@ -212,7 +212,7 @@
     "resultShapeFailures": [],
     "simulatorBoundary": {
       "primitivesExtracted": true,
-      "singleFileLineCount": 1255
+      "singleFileLineCount": 177
     },
     "startupAttestation": {
       "allChecksTrue": true,
@@ -295,15 +295,11 @@
     }
   },
   "lineCounts": {
-    "packages/judge-patterns/src/harness.ts": 575,
-    "packages/judge-patterns/src/structural-analyzer.ts": 1239,
-    "packages/judge-sysdesign/src/simulator.ts": 1255
+    "packages/judge-patterns/src/harness.ts": 133,
+    "packages/judge-patterns/src/structural-analyzer.ts": 60,
+    "packages/judge-sysdesign/src/simulator.ts": 177
   },
-  "openDecompositionItems": [
-    "packages/judge-patterns/src/harness.ts:single-file-575-lines",
-    "packages/judge-patterns/src/structural-analyzer.ts:single-file-1239-lines",
-    "packages/judge-sysdesign/src/simulator.ts:single-file-1255-lines"
-  ],
+  "openDecompositionItems": [],
   "phase": 4,
   "schemaVersion": "judge-modules-phase04-evidence-v1",
   "scope": {
