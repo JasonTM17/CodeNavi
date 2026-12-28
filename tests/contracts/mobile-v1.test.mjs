@@ -725,8 +725,8 @@ test('Mutating routes document cookie auth + X-CodeNavi-CSRF/Origin headers; cac
         assert.ok(d.op.responses['404']['x-error-codes'].includes('ROUTE_NOT_FOUND'));
     }
     const prodDoc = filterProdOpenApiDocument(doc);
-    assert.equal(Object.keys(prodDoc.paths).length, 66);
-    assert.equal(listOperations(prodDoc).length, 70);
+    assert.equal(Object.keys(prodDoc.paths).length, 68);
+    assert.equal(listOperations(prodDoc).length, 72);
     for (const o of listOperations(prodDoc)) assert.equal(o.op['x-prod-excluded'], false);
 
     // 202 schemas and examples must never claim verdict AC:

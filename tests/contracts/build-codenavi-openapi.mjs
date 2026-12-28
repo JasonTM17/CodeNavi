@@ -1034,7 +1034,13 @@ export function buildCodenaviOpenApiDocument() {
             'x-owner': entry.owner,
             'x-owner-role': `domain-owner:${entry.owner}`,
             'x-existing-tests': entry.existingTests,
-            'x-cache': { cacheControl: entry.cache, etagEmitted: false, note: 'sendJson sets Cache-Control: no-store and never emits ETag on API responses (api-compatibility-policy §3.7).' },
+            'x-cache': {
+                cacheControl: entry.cache,
+                etagEmitted: Boolean(entry.cacheDetail?.etag),
+                note: entry.cacheDetail?.etag
+                    ? 'Audience-isolated scoreboard export emits deterministic ETag with Vary: Cookie, Authorization (Phase 40).'
+                    : 'sendJson sets Cache-Control: no-store and never emits ETag on API responses (api-compatibility-policy §3.7).',
+            },
             'x-pagination': entry.pagination,
             'x-rate-limit': entry.rateLimit,
             'x-behavior-notes': entry.behaviorNotes,

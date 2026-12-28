@@ -13814,8 +13814,8 @@
       "x-behavior-notes": "Scoreboard export projection (Phase 40): public/guest strictly frozen projection with zero leaked frozen verdicts; full=true restricted to staff/admin."
       "x-cache":
         "cacheControl": "private, no-cache"
-        "etagEmitted": false
-        "note": "sendJson sets Cache-Control: no-store and never emits ETag on API responses (api-compatibility-policy §3.7)."
+        "etagEmitted": true
+        "note": "Audience-isolated scoreboard export emits deterministic ETag with Vary: Cookie, Authorization (Phase 40)."
       "x-catalog-disposition": "adapter"
       "x-disposition": "adapter"
       "x-disposition-note": "Chuyển adapter ở biên query/serializer: chuẩn hóa query full=true (giữ tương thích includeFrozenOut nếu cần qua adapter), giữ nguyên projection ACM/freeze và quyền xem full."

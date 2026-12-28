@@ -940,5 +940,5 @@
   "schemaVersion": 1,
   "sourceCommitSha": "38503312131b9ee4ba583fd0113be9a55545c72a",
   "yamlFile": "packages/contracts/openapi/codenavi-v1.yaml",
-  "yamlSha256": "2fd862b430ca472cfc1ceec73b8f5472a5c7685fd50ae9b8aa740eaf31f9fdf9"
+  "yamlSha256": "e7dddec030c06f91a61846397cf2b37abfaf4b6fc91b7e59ad59333d94294737"
 }
