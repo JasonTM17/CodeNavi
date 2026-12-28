@@ -1,0 +1,652 @@
+{
+  "acceptance": {
+    "androidApiClientHasLoginAndBookmarkMethods": false,
+    "androidAppEndToEndLoginBookmarkAgainstSpringProven": false,
+    "androidOkHttpApiClientSpringCompatible": false,
+    "androidOkHttpBookmarkCookieAndBearerVerified": true,
+    "androidSessionManagerStoredLiveSpringToken": true,
+    "androidWireCodecDecodedLiveSpringLogin": true,
+    "fakeServer4TargetsProven": true,
+    "phase77HandoffItemFullySatisfied": false,
+    "springLoginAndBookmarkLiveVerified": true
+  },
+  "androidLiveRun": {
+    "baseCommand": "gradlew.bat --no-daemon --max-workers=1 --offline --console=plain :app:testDebugUnitTest --tests dev.codenavi.app.core.network.AndroidSpringLiveCompatibilityTest",
+    "command": "gradlew.bat --no-daemon --max-workers=1 --offline --console=plain \"-Dorg.gradle.jvmargs=-Xmx1024m -XX:MaxMetaspaceSize=512m -XX:+UseSerialGC -Dfile.encoding=UTF-8\" \"-Pkotlin.compiler.execution.strategy=in-process\" :app:testDebugUnitTest --tests dev.codenavi.app.core.network.AndroidSpringLiveCompatibilityTest",
+    "environmentAdaptation": "base-command-hit-host-paging-file-oom-lowered-gradle-heap-and-kotlin-in-process",
+    "probeMarkers": {
+      "TC77_ANDROID_API_CLIENT_BOOKMARK_METHOD_ABSENT": "true",
+      "TC77_ANDROID_API_CLIENT_LOGIN_METHOD_ABSENT": "true",
+      "TC77_ANDROID_API_CLIENT_SPRING_COMPATIBLE": "false",
+      "TC77_ANDROID_NATIVE_LOGIN_STATUS": "200",
+      "TC77_ANDROID_OKHTTP_BEARER_BOOKMARK": "200:true,200:false,200:true",
+      "TC77_ANDROID_OKHTTP_COOKIE_CSRF_BOOKMARK": "200:true",
+      "TC77_ANDROID_OKHTTP_COOKIE_NO_CSRF": "403:CSRF_INVALID",
+      "TC77_ANDROID_REGISTER_STATUS": "201",
+      "TC77_ANDROID_SESSION_MANAGER_TOKEN_STORED": "true",
+      "TC77_ANDROID_WIRE_CODEC_LOGIN_DECODE": "OK",
+      "TC77_ANDROID_WIRE_CODEC_LOGIN_USER_ID": "2",
+      "TC77_ANDROID_WIRE_CODEC_REGISTER_DECODE": "OK",
+      "TC77_OKHTTP_API_CLIENT_CATALOG": "MISSING_REQUIRED_FIELD:total",
+      "TC77_OKHTTP_API_CLIENT_PROBLEM": "MISSING_REQUIRED_FIELD:problemId",
+      "TC77_OKHTTP_API_CLIENT_SESSION_BEARER": "MISSING_REQUIRED_FIELD:csrfToken",
+      "TC77_OKHTTP_API_CLIENT_SESSION_GUEST": "MISSING_REQUIRED_FIELD:csrfToken"
+    },
+    "rerunSafeguard": "OWN_TEST_RESULTS_DIR_CLEARED_BEFORE_GRADLE_RUN",
+    "scopeLabel": "JVM_OKHTTP_AND_WIRECODEC_LIVE_LOCAL_SPRING_NO_DEVICE",
+    "suites": [
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.core.network.AndroidSpringLiveCompatibilityTest",
+        "skipped": 0,
+        "tests": 1
+      }
+    ],
+    "testCases": [
+      {
+        "name": "liveSpringLoginBookmarkAndExistingClientCompatibility",
+        "status": "PASS"
+      }
+    ],
+    "totals": {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "suites": 1,
+      "tests": 1
+    }
+  },
+  "completion": {
+    "androidAppEndToEndLoginBookmarkProven": false,
+    "androidUiLoginFlowProven": false,
+    "ciGitHubActionsProven": false,
+    "completionOK": false,
+    "humanStudyComplete": false,
+    "oidcProven": false,
+    "phase77HandoffComplete": false,
+    "physicalDeviceProven": false,
+    "talkbackProven": false
+  },
+  "completionOK": false,
+  "invariants": {
+    "acceptanceMatchesComputed": true,
+    "androidLiveProbeMarkersVerified": true,
+    "androidLiveTestRunPassed": true,
+    "androidLiveTestSourceReady": true,
+    "androidSpringShapeMismatchDerived": true,
+    "cleanupComplete": true,
+    "fakeServerFourTargetTableProven": true,
+    "honestOpenGapRecorded": true,
+    "logsContainNoSecrets": true,
+    "sanitizationClean": true,
+    "springContractSourceRecorded": true,
+    "springLiveBookmarkProbesVerified": true,
+    "springLiveCatalogShapeVerified": true,
+    "springLiveLoginProbesVerified": true,
+    "springLiveReadyAndMigrated": true,
+    "springLiveSessionProbesVerified": true,
+    "staticAndroidClientSurfaceRecorded": true,
+    "wireCodecRequirementsRecorded": true
+  },
+  "invariantsOK": true,
+  "labels": {
+    "androidApiClientLoginBookmarkMethods": "NOT_IMPLEMENTED",
+    "androidExistingOkHttpApiClientSpringCompatibility": "INCOMPATIBLE_MOBILE_V1_VS_SPRING_DTO",
+    "androidUiLoginFlow": "NOT_RUN",
+    "androidWireCodecLoginDecode": "VERIFIED_AGAINST_LIVE_SPRING",
+    "ciGitHubActions": "NOT_RUN_CI",
+    "fakeServer4TargetTable": "PROVEN_STATIC_AND_RECORDED_JVM_TEST",
+    "gradleInNodeTest": "NOT_RUN_GRADLE_IN_NODE_TEST",
+    "humanStudy": "NOT_RUN_HUMAN_STUDY",
+    "oidc": "NOT_RUN",
+    "physicalDevice": "NOT_RUN_PHYSICAL_DEVICE",
+    "scope": "LOCAL_SPRING_PG17_LIVE_HTTP_PLUS_ANDROID_JVM_OKHTTP_WIRECODEC_NO_DEVICE",
+    "springLoginAndBookmarkHttp": "VERIFIED_LIVE_LOCAL_SPRING_PG17",
+    "talkback": "NOT_RUN_TALKBACK"
+  },
+  "schemaVersion": "android-spring-handoff-phase77-evidence-v1",
+  "scope": "local-spring-pg17-live-http-and-android-jvm-client-handoff",
+  "springLive": {
+    "bookmarkRowsAfterNodeProbes": [
+      "default|9002|1",
+      "default|9004|1"
+    ],
+    "bookmarkRowsFinal": [
+      "default|9002|1",
+      "default|9002|2",
+      "default|9004|1",
+      "default|9004|2"
+    ],
+    "cleanup": {
+      "containerRemoved": true,
+      "leftoverContainersPrefix": 0,
+      "springProcessStopped": true,
+      "tempDirectoryCleaned": true
+    },
+    "logs": {
+      "androidPasswordOccurrences": 0,
+      "dbPasswordOccurrences": 0,
+      "nodeBearerTokenOccurrences": 0,
+      "nodeCsrfTokenOccurrences": 0,
+      "nodePasswordOccurrences": 0,
+      "nodeSessionIdOccurrences": 0,
+      "sessionSecretOccurrences": 0,
+      "wrongPasswordOccurrences": 0
+    },
+    "probes": [
+      {
+        "csrfTokenMatchesCookie": true,
+        "domainId": "default",
+        "method": "POST",
+        "name": "auth.register",
+        "path": "/codenavi/api/v1/auth/register",
+        "responseKeys": [
+          "authenticated",
+          "csrfToken",
+          "domainId",
+          "ok",
+          "permissions",
+          "roles",
+          "session",
+          "uid",
+          "user",
+          "username"
+        ],
+        "roles": [
+          "learner"
+        ],
+        "setCookieCount": 2,
+        "setCookieNames": [
+          "codenavi_csrf",
+          "codenavi_sid"
+        ],
+        "status": 201,
+        "tokenFieldAbsent": true,
+        "uid": 1
+      },
+      {
+        "cookieAttributes": {
+          "csrf": {
+            "emptyValue": false,
+            "httpOnly": true,
+            "maxAge": 604800,
+            "name": "codenavi_csrf",
+            "path": "/",
+            "sameSite": "Lax",
+            "secure": true,
+            "valueLength": 64
+          },
+          "session": {
+            "emptyValue": false,
+            "httpOnly": true,
+            "maxAge": 604800,
+            "name": "codenavi_sid",
+            "path": "/",
+            "sameSite": "Lax",
+            "secure": true,
+            "valueLength": 64
+          }
+        },
+        "cookieAttributesMatchRegister": true,
+        "csrfTokenMatchesCookie": true,
+        "method": "POST",
+        "name": "auth.login.cookie",
+        "path": "/codenavi/api/v1/auth/login",
+        "responseKeys": [
+          "authenticated",
+          "csrfToken",
+          "domainId",
+          "ok",
+          "permissions",
+          "roles",
+          "session",
+          "uid",
+          "user",
+          "username"
+        ],
+        "setCookieCount": 2,
+        "status": 200,
+        "tokenFieldAbsent": true
+      },
+      {
+        "errorCode": "INVALID_CREDENTIALS",
+        "method": "POST",
+        "name": "auth.login.wrongPassword",
+        "path": "/codenavi/api/v1/auth/login",
+        "status": 401
+      },
+      {
+        "csrfTokenMatchesCookie": true,
+        "method": "POST",
+        "name": "auth.login.nativeHeader",
+        "path": "/codenavi/api/v1/auth/login",
+        "setCookieCount": 2,
+        "status": 200,
+        "tokenEqualsCookieSid": true,
+        "tokenFormatOk": true,
+        "tokenPresent": true
+      },
+      {
+        "method": "POST",
+        "name": "auth.login.nativeBody",
+        "path": "/codenavi/api/v1/auth/login",
+        "status": 200,
+        "tokenDistinctFromHeader": true,
+        "tokenEqualsCookieSid": true,
+        "tokenFormatOk": true,
+        "tokenPresent": true
+      },
+      {
+        "authenticated": false,
+        "csrfTokenAbsent": true,
+        "method": "GET",
+        "name": "auth.session.guest",
+        "path": "/codenavi/api/v1/auth/session",
+        "responseKeys": [
+          "authenticated",
+          "domainId",
+          "permissions",
+          "roles",
+          "uid",
+          "user",
+          "username"
+        ],
+        "roles": [],
+        "status": 200,
+        "userNull": true
+      },
+      {
+        "authenticated": true,
+        "csrfTokenMatchesCookie": true,
+        "csrfTokenPresent": true,
+        "domainId": "default",
+        "method": "GET",
+        "name": "auth.session.cookie",
+        "path": "/codenavi/api/v1/auth/session",
+        "responseKeys": [
+          "authenticated",
+          "csrfToken",
+          "domainId",
+          "permissions",
+          "roles",
+          "session",
+          "uid",
+          "user",
+          "username"
+        ],
+        "roles": [
+          "learner"
+        ],
+        "status": 200,
+        "uid": 1,
+        "userId": 1,
+        "userName": "TC77 Node Learner",
+        "username": "tc77-node-learner"
+      },
+      {
+        "authenticated": true,
+        "csrfTokenAbsent": true,
+        "domainId": "default",
+        "method": "GET",
+        "name": "auth.session.bearer",
+        "path": "/codenavi/api/v1/auth/session",
+        "responseKeys": [
+          "authenticated",
+          "domainId",
+          "permissions",
+          "roles",
+          "session",
+          "uid",
+          "user",
+          "username"
+        ],
+        "roles": [
+          "learner"
+        ],
+        "status": 200,
+        "uid": 1,
+        "username": "tc77-node-learner"
+      },
+      {
+        "docIds": [
+          9002,
+          9004
+        ],
+        "itemCount": 2,
+        "itemKeys": [
+          "difficulty",
+          "docId",
+          "mode",
+          "pillar",
+          "slug",
+          "sortKey",
+          "tags",
+          "title"
+        ],
+        "method": "GET",
+        "missingAndroidSummaryFields": [
+          "bestStars",
+          "bookmarked",
+          "problemId",
+          "revisionId"
+        ],
+        "name": "catalog.list.bearer",
+        "path": "/codenavi/api/v1/catalog/problems",
+        "responseKeys": [
+          "items",
+          "nextDocId",
+          "nextSortKey"
+        ],
+        "status": 200
+      },
+      {
+        "docId": 9002,
+        "metadataAbsent": true,
+        "method": "GET",
+        "missingAndroidSummaryFields": [
+          "bestStars",
+          "bookmarked",
+          "problemId",
+          "revisionId"
+        ],
+        "name": "catalog.detail",
+        "path": "/codenavi/api/v1/catalog/problems/9002",
+        "privateFieldAbsent": true,
+        "responseKeys": [
+          "activeRevisionId",
+          "difficulty",
+          "docId",
+          "mode",
+          "pillar",
+          "slug",
+          "tags",
+          "title"
+        ],
+        "status": 200,
+        "title": "TC77 Problem A"
+      },
+      {
+        "bookmarked": true,
+        "method": "POST",
+        "name": "catalog.bookmark.cookieCsrf",
+        "path": "/codenavi/api/v1/catalog/problems/9002/bookmark",
+        "problemId": 9002,
+        "responseKeys": [
+          "bookmarked",
+          "problemId"
+        ],
+        "status": 200
+      },
+      {
+        "errorCode": "CSRF_INVALID",
+        "errorEnvelopeTopKeys": [
+          "error"
+        ],
+        "method": "POST",
+        "name": "catalog.bookmark.cookieNoCsrf",
+        "path": "/codenavi/api/v1/catalog/problems/9002/bookmark",
+        "status": 403
+      },
+      {
+        "bookmarked": false,
+        "dbRowCount": 0,
+        "method": "POST",
+        "name": "catalog.bookmark.cookieUncheck",
+        "path": "/codenavi/api/v1/catalog/problems/9002/bookmark",
+        "problemId": 9002,
+        "status": 200
+      },
+      {
+        "bookmarked": true,
+        "dbRowCount": 1,
+        "method": "POST",
+        "name": "catalog.bookmark.cookieRecheck",
+        "path": "/codenavi/api/v1/catalog/problems/9002/bookmark",
+        "problemId": 9002,
+        "status": 200
+      },
+      {
+        "bookmarked": true,
+        "method": "POST",
+        "name": "catalog.bookmark.bearer",
+        "path": "/codenavi/api/v1/catalog/problems/9004/bookmark",
+        "problemId": 9004,
+        "status": 200
+      },
+      {
+        "errorCode": "PROBLEM_NOT_FOUND",
+        "method": "POST",
+        "name": "catalog.bookmark.draft",
+        "path": "/codenavi/api/v1/catalog/problems/9003/bookmark",
+        "status": 404
+      },
+      {
+        "errorCode": "AUTH_REQUIRED",
+        "method": "POST",
+        "name": "catalog.bookmark.unauth",
+        "path": "/codenavi/api/v1/catalog/problems/9002/bookmark",
+        "status": 401
+      }
+    ],
+    "sanitization": {
+      "containsContainerName": false,
+      "containsDbPassword": false,
+      "containsHostPath": false,
+      "containsLoopbackAddress": false,
+      "containsSessionSecret": false,
+      "containsTestPasswords": false,
+      "containsTimestamp": false
+    },
+    "spring": {
+      "backend": "spring-boot-kotlin-postgresql17",
+      "containerPrefix": "codenavi-tc77-",
+      "flywayMigrationsApplied": 13,
+      "healthzStatus": 200,
+      "loopbackOnly": true,
+      "mongodb": false,
+      "portNotForbidden8888": true,
+      "postgresImage": "postgres:17",
+      "readyzStatus": 200
+    }
+  },
+  "staticAudit": {
+    "androidClient": {
+      "apiClientHasBookmarkMethod": false,
+      "apiClientHasLoginMethod": false,
+      "apiClientMethodCount": 4,
+      "apiClientMethods": [
+        "getCatalog",
+        "getProblem",
+        "getSession",
+        "refreshTokens"
+      ],
+      "fakeApiClientImplementsApiClient": true,
+      "fakeApiClientMethodCount": 4,
+      "fakeApiClientZeroSockets": true,
+      "inMemoryTokenStorePresent": true,
+      "okHttpApiClientHasCookieJar": false,
+      "okHttpApiClientMethodCount": 4,
+      "okHttpApiClientMethods": [
+        "getCatalog",
+        "getProblem",
+        "getSession",
+        "refreshTokens"
+      ],
+      "okHttpApiClientRequestUrlCount": 4,
+      "okHttpApiClientSendsCsrfHeader": false,
+      "sessionManagerHasLogin": true,
+      "sessionManagerHasTokenStoreAccessTokenForCheck": true
+    },
+    "androidLiveTestSource": {
+      "exists": true,
+      "lineCount": 255,
+      "markerPrefix": "TC77_",
+      "path": "apps/android/app/src/test/java/dev/codenavi/app/core/network/AndroidSpringLiveCompatibilityTest.kt",
+      "probesExistingOkHttpApiClient": true,
+      "testAnnotationCount": 1,
+      "usesEnvVar": true,
+      "usesInMemoryTokenStore": true,
+      "usesOkHttpClient": true,
+      "usesSessionManager": true,
+      "usesWireCodecDecodeSession": true
+    },
+    "fakeServerFourTargets": {
+      "maliciousLinkCount": 20,
+      "navCounts": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "navCountsMarker": "TC77_4_CASE_NAV_COUNTS=1,0,0,0",
+      "navCountsMarkerPresent": true,
+      "scenariosCount": 4,
+      "testFileCount": 1
+    },
+    "shapeCompatibility": {
+      "bearerSessionMissingRequiredKeys": [
+        "csrfToken"
+      ],
+      "catalogListItemMissingRequiredKeys": [
+        "bestStars",
+        "bookmarked",
+        "problemId",
+        "revisionId"
+      ],
+      "catalogListMissingRequiredKeys": [
+        "page",
+        "pageSize",
+        "total"
+      ],
+      "cookieSessionMissingRequiredKeys": [],
+      "guestSessionMissingRequiredKeys": [
+        "csrfToken"
+      ],
+      "loginResponseDecodableByWireCodecSession": true,
+      "problemDetailMissingRequiredKeys": [
+        "bestStars",
+        "bookmarked",
+        "problemId",
+        "revisionId"
+      ]
+    },
+    "springSource": {
+      "authControllerGetMappings": 1,
+      "authControllerPostMappings": 3,
+      "authSessionResponseKeys": [
+        "authenticated",
+        "csrfToken",
+        "domainId",
+        "ok",
+        "permissions",
+        "roles",
+        "session",
+        "token",
+        "uid",
+        "user",
+        "username"
+      ],
+      "bearerSessionOmitsCsrfToken": true,
+      "bearerSessionResponseKeys": [
+        "authenticated",
+        "domainId",
+        "permissions",
+        "roles",
+        "session",
+        "uid",
+        "user",
+        "username"
+      ],
+      "bookmarkRequestKeys": [
+        "bookmarked"
+      ],
+      "bookmarkResponseKeys": [
+        "bookmarked",
+        "problemId"
+      ],
+      "catalogPageKeys": [
+        "items",
+        "nextDocId",
+        "nextSortKey"
+      ],
+      "catalogProblemCardKeys": [
+        "difficulty",
+        "docId",
+        "mode",
+        "pillar",
+        "slug",
+        "sortKey",
+        "tags",
+        "title"
+      ],
+      "catalogProblemDetailKeys": [
+        "activeRevisionId",
+        "difficulty",
+        "docId",
+        "mode",
+        "pillar",
+        "slug",
+        "tags",
+        "title"
+      ],
+      "cookieSessionResponseKeys": [
+        "authenticated",
+        "csrfToken",
+        "domainId",
+        "permissions",
+        "roles",
+        "session",
+        "uid",
+        "user",
+        "username"
+      ],
+      "guestSessionOmitsCsrfToken": true,
+      "guestSessionResponseKeys": [
+        "authenticated",
+        "domainId",
+        "permissions",
+        "roles",
+        "uid",
+        "user",
+        "username"
+      ],
+      "loginIssuesBearerOnNativeHeader": true,
+      "loginSupportsBodyAudienceHint": true,
+      "registerIssuesBearerOnNativeHeader": true,
+      "sessionResponsePublicKeys": [
+        "authenticated",
+        "domainId",
+        "permissions",
+        "roles",
+        "uid",
+        "user",
+        "username"
+      ],
+      "sessionRouteHasAlias": true
+    },
+    "wireCodec": {
+      "problemPageRequiredKeys": [
+        "items",
+        "total",
+        "page",
+        "pageSize"
+      ],
+      "problemSummaryRequiredKeys": [
+        "problemId",
+        "title",
+        "mode",
+        "difficulty",
+        "revisionId",
+        "bestStars",
+        "bookmarked"
+      ],
+      "sessionRequiredKeys": [
+        "domainId",
+        "csrfToken",
+        "user",
+        "permissions"
+      ]
+    }
+  }
+}
