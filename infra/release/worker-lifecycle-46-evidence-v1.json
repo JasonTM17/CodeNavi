@@ -12,6 +12,9 @@
     "goVetExitCode": 0,
     "packagePassed": true,
     "passedTestNamesSorted": [
+      "TestPhase16BrokerAuditLimits",
+      "TestPhase16DeterministicBrokerSummary",
+      "TestPhase16FixtureManifestAgreement",
       "TestPhase46HTTPAuthWorkerBindingProfileAllowlistAndStrictVersion",
       "TestPhase46HTTPConcurrentDuplicateResultCountedOnce",
       "TestPhase46HTTPInfraErrorBecomesSENeverLearnerVerdictAndPublicClean",
@@ -52,7 +55,7 @@
       ]
     },
     "topLevelTestsFailed": 0,
-    "topLevelTestsPassed": 8,
+    "topLevelTestsPassed": 11,
     "topLevelTestsSkipped": 0
   }
 }

@@ -1,0 +1,923 @@
+{
+  "boundaries": {
+    "brokerPersistence": "in-memory Go trial coordinator (server.go), not PostgreSQL production queue",
+    "externalSandboxLinux": "NOT_RUN_EXTERNAL_SANDBOX",
+    "forbiddenPort8888Used": false,
+    "g6Certification": "NOT_RUN",
+    "githubActionsCi": "NOT_RUN_CI",
+    "humanStudy": "NOT_RUN_HUMAN_STUDY",
+    "springLive": "NOT_RUN",
+    "untrackedAppsServerTouched": false
+  },
+  "contractAnchors": {
+    "brokerAuditSource": "workers/go-runner/internal/workerproto/broker_audit.go",
+    "independentBroker": "workers/go-runner/internal/workerproto/server.go (in-memory trial HTTP job broker on 127.0.0.1:0)",
+    "milestone04IsolationProfiles": "packages/contracts/judging/isolation-profiles-v1.json",
+    "milestone04LifecycleProtocol": "worker-lifecycle-v1",
+    "phase09FixturesManifest": "packages/contracts/fixtures/judging/manifest.json",
+    "phase09FrozenFixtureCount": 17,
+    "phase09JobSchema": "packages/contracts/judging/job-v1.schema.json",
+    "phase09SchemaVersion": "job-v1",
+    "springReal": false
+  },
+  "crossCodec": {
+    "allMatchManifestValidity": true,
+    "allThreeAgreeOnAllFixtures": true,
+    "allThreeCodecsAgreeCount": 17,
+    "codecModules": {
+      "goContract": "workers/go-runner/internal/contract/contract.go",
+      "nodeReference": "tests/contracts/job-v1-reference.mjs",
+      "python": "workers/go-runner/tools/python_codec.py"
+    },
+    "distinctCodesSorted": [
+      "ERR_INFRA_VERDICT_CONFLICT",
+      "ERR_INVALID_FIELD",
+      "ERR_INVALID_GENERATION",
+      "ERR_MISSING_FIELD",
+      "ERR_UNKNOWN_MODE",
+      "ERR_UNSUPPORTED_VERSION",
+      "OK"
+    ],
+    "fixtureCount": 17,
+    "invalidFixtureCount": 11,
+    "matchesManifestValidityCount": 17,
+    "matrix": [
+      {
+        "allThreeAgree": true,
+        "envelope": "JobEnvelopeV1",
+        "expectValid": true,
+        "file": "valid-submit-job.json",
+        "go": {
+          "accepted": true,
+          "code": "OK"
+        },
+        "matchesManifestValidity": true,
+        "node": {
+          "accepted": true,
+          "code": "OK"
+        },
+        "python": {
+          "accepted": true,
+          "code": "OK"
+        }
+      },
+      {
+        "allThreeAgree": true,
+        "envelope": "JobEnvelopeV1",
+        "expectValid": true,
+        "file": "valid-run-job.json",
+        "go": {
+          "accepted": true,
+          "code": "OK"
+        },
+        "matchesManifestValidity": true,
+        "node": {
+          "accepted": true,
+          "code": "OK"
+        },
+        "python": {
+          "accepted": true,
+          "code": "OK"
+        }
+      },
+      {
+        "allThreeAgree": true,
+        "envelope": "ResultEnvelopeV1",
+        "expectValid": true,
+        "file": "valid-ac-result.json",
+        "go": {
+          "accepted": true,
+          "code": "OK"
+        },
+        "matchesManifestValidity": true,
+        "node": {
+          "accepted": true,
+          "code": "OK"
+        },
+        "python": {
+          "accepted": true,
+          "code": "OK"
+        }
+      },
+      {
+        "allThreeAgree": true,
+        "envelope": "ResultEnvelopeV1",
+        "expectValid": true,
+        "file": "valid-wa-result.json",
+        "go": {
+          "accepted": true,
+          "code": "OK"
+        },
+        "matchesManifestValidity": true,
+        "node": {
+          "accepted": true,
+          "code": "OK"
+        },
+        "python": {
+          "accepted": true,
+          "code": "OK"
+        }
+      },
+      {
+        "allThreeAgree": true,
+        "envelope": "ResultEnvelopeV1",
+        "expectValid": true,
+        "file": "valid-ce-result.json",
+        "go": {
+          "accepted": true,
+          "code": "OK"
+        },
+        "matchesManifestValidity": true,
+        "node": {
+          "accepted": true,
+          "code": "OK"
+        },
+        "python": {
+          "accepted": true,
+          "code": "OK"
+        }
+      },
+      {
+        "allThreeAgree": true,
+        "envelope": "ResultEnvelopeV1",
+        "expectValid": true,
+        "file": "valid-infra-timeout-result.json",
+        "go": {
+          "accepted": true,
+          "code": "OK"
+        },
+        "matchesManifestValidity": true,
+        "node": {
+          "accepted": true,
+          "code": "OK"
+        },
+        "python": {
+          "accepted": true,
+          "code": "OK"
+        }
+      },
+      {
+        "allThreeAgree": true,
+        "envelope": "JobEnvelopeV1",
+        "expectValid": false,
+        "file": "invalid-missing-attemptId.json",
+        "go": {
+          "accepted": false,
+          "code": "ERR_MISSING_FIELD"
+        },
+        "matchesManifestValidity": true,
+        "node": {
+          "accepted": false,
+          "code": "ERR_MISSING_FIELD"
+        },
+        "python": {
+          "accepted": false,
+          "code": "ERR_MISSING_FIELD"
+        }
+      },
+      {
+        "allThreeAgree": true,
+        "envelope": "JobEnvelopeV1",
+        "expectValid": false,
+        "file": "invalid-missing-generation.json",
+        "go": {
+          "accepted": false,
+          "code": "ERR_MISSING_FIELD"
+        },
+        "matchesManifestValidity": true,
+        "node": {
+          "accepted": false,
+          "code": "ERR_MISSING_FIELD"
+        },
+        "python": {
+          "accepted": false,
+          "code": "ERR_MISSING_FIELD"
+        }
+      },
+      {
+        "allThreeAgree": true,
+        "envelope": "JobEnvelopeV1",
+        "expectValid": false,
+        "file": "invalid-wrong-generation-type.json",
+        "go": {
+          "accepted": false,
+          "code": "ERR_INVALID_GENERATION"
+        },
+        "matchesManifestValidity": true,
+        "node": {
+          "accepted": false,
+          "code": "ERR_INVALID_GENERATION"
+        },
+        "python": {
+          "accepted": false,
+          "code": "ERR_INVALID_GENERATION"
+        }
+      },
+      {
+        "allThreeAgree": true,
+        "envelope": "JobEnvelopeV1",
+        "expectValid": false,
+        "file": "invalid-stale-lease-empty.json",
+        "go": {
+          "accepted": false,
+          "code": "ERR_INVALID_FIELD"
+        },
+        "matchesManifestValidity": true,
+        "node": {
+          "accepted": false,
+          "code": "ERR_INVALID_FIELD"
+        },
+        "python": {
+          "accepted": false,
+          "code": "ERR_INVALID_FIELD"
+        }
+      },
+      {
+        "allThreeAgree": true,
+        "envelope": "ResultEnvelopeV1",
+        "expectValid": false,
+        "file": "invalid-infra-as-wa.json",
+        "go": {
+          "accepted": false,
+          "code": "ERR_INFRA_VERDICT_CONFLICT"
+        },
+        "matchesManifestValidity": true,
+        "node": {
+          "accepted": false,
+          "code": "ERR_INFRA_VERDICT_CONFLICT"
+        },
+        "python": {
+          "accepted": false,
+          "code": "ERR_INFRA_VERDICT_CONFLICT"
+        }
+      },
+      {
+        "allThreeAgree": true,
+        "envelope": "ResultEnvelopeV1",
+        "expectValid": false,
+        "file": "invalid-infra-as-ce.json",
+        "go": {
+          "accepted": false,
+          "code": "ERR_INFRA_VERDICT_CONFLICT"
+        },
+        "matchesManifestValidity": true,
+        "node": {
+          "accepted": false,
+          "code": "ERR_INFRA_VERDICT_CONFLICT"
+        },
+        "python": {
+          "accepted": false,
+          "code": "ERR_INFRA_VERDICT_CONFLICT"
+        }
+      },
+      {
+        "allThreeAgree": true,
+        "envelope": "ResultEnvelopeV1",
+        "expectValid": false,
+        "file": "invalid-negative-timing.json",
+        "go": {
+          "accepted": false,
+          "code": "ERR_INVALID_FIELD"
+        },
+        "matchesManifestValidity": true,
+        "node": {
+          "accepted": false,
+          "code": "ERR_INVALID_FIELD"
+        },
+        "python": {
+          "accepted": false,
+          "code": "ERR_INVALID_FIELD"
+        }
+      },
+      {
+        "allThreeAgree": true,
+        "envelope": "ResultEnvelopeV1",
+        "expectValid": false,
+        "file": "invalid-unknown-verdict.json",
+        "go": {
+          "accepted": false,
+          "code": "ERR_INVALID_FIELD"
+        },
+        "matchesManifestValidity": true,
+        "node": {
+          "accepted": false,
+          "code": "ERR_INVALID_FIELD"
+        },
+        "python": {
+          "accepted": false,
+          "code": "ERR_INVALID_FIELD"
+        }
+      },
+      {
+        "allThreeAgree": true,
+        "envelope": "JobEnvelopeV1",
+        "expectValid": false,
+        "file": "invalid-unknown-schema-version.json",
+        "go": {
+          "accepted": false,
+          "code": "ERR_UNSUPPORTED_VERSION"
+        },
+        "matchesManifestValidity": true,
+        "node": {
+          "accepted": false,
+          "code": "ERR_UNSUPPORTED_VERSION"
+        },
+        "python": {
+          "accepted": false,
+          "code": "ERR_UNSUPPORTED_VERSION"
+        }
+      },
+      {
+        "allThreeAgree": true,
+        "envelope": "JobEnvelopeV1",
+        "expectValid": false,
+        "file": "invalid-unknown-mode.json",
+        "go": {
+          "accepted": false,
+          "code": "ERR_UNKNOWN_MODE"
+        },
+        "matchesManifestValidity": true,
+        "node": {
+          "accepted": false,
+          "code": "ERR_UNKNOWN_MODE"
+        },
+        "python": {
+          "accepted": false,
+          "code": "ERR_UNKNOWN_MODE"
+        }
+      },
+      {
+        "allThreeAgree": true,
+        "envelope": "JobEnvelopeV1",
+        "expectValid": false,
+        "file": "invalid-legacy-priority-on-envelope.json",
+        "go": {
+          "accepted": false,
+          "code": "ERR_INVALID_FIELD"
+        },
+        "matchesManifestValidity": true,
+        "node": {
+          "accepted": false,
+          "code": "ERR_INVALID_FIELD"
+        },
+        "python": {
+          "accepted": false,
+          "code": "ERR_INVALID_FIELD"
+        }
+      }
+    ],
+    "maxBytes": 1048576,
+    "nodeIndexCrossCheck": {
+      "allModeRuntimeValuesInSchemaRuntimeEnum": true,
+      "contractVersion": 1,
+      "directJobEnvelopeValidatorExportPresent": false,
+      "exportNamesSorted": [
+        "ALGORITHM_MODES",
+        "CONTRACT_VERSION",
+        "ContractError",
+        "EXECUTION_MODES",
+        "MODE_RUNTIMES",
+        "PURPOSES",
+        "RUNTIMES",
+        "VERDICTS",
+        "algorithmModeRuntimePairs",
+        "assertModeRuntimePair",
+        "canonicalJson",
+        "parseSubmissionRequest",
+        "runtimesForMode",
+        "safePublicResult",
+        "sanitizeDesignPatternPreview",
+        "sanitizeSystemDesignPreview",
+        "sha256",
+        "validateIdentity"
+      ],
+      "indexPurposesSorted": [
+        "run",
+        "submit",
+        "validate"
+      ],
+      "modeEnumMatchesSchema": true,
+      "modeRuntimeMapKeysMatchSchemaModeEnum": true,
+      "module": "packages/contracts/index.cjs",
+      "nodeInternalOnlyValidatePurposePresent": true,
+      "purposeEnumMatchesSchema": false,
+      "runtimeEnumMatchesSchema": true,
+      "schemaPurposesSorted": [
+        "run",
+        "submit"
+      ],
+      "verdictEnumMatchesSchema": true
+    },
+    "now": "2027-01-01T00:00:00.000Z",
+    "pythonInvocation": {
+      "bytecodeDisabled": true,
+      "executable": "python",
+      "flags": [
+        "-B",
+        "-S"
+      ]
+    },
+    "validFixtureCount": 6
+  },
+  "evidenceClass": "phase16-independent-http-job-broker-limits-and-job-v1-three-codec-fixture-agreement",
+  "goBrokerAudit": {
+    "boundaries": {
+      "brokerPersistence": "in-memory Go trial coordinator (server.go), not PostgreSQL production queue",
+      "externalSandboxLinux": "NOT_RUN_EXTERNAL_SANDBOX",
+      "forbiddenPort8888Used": false,
+      "g6Certification": "NOT_RUN",
+      "githubActionsCi": "NOT_RUN_CI",
+      "humanStudy": "NOT_RUN_HUMAN_STUDY",
+      "springLive": "NOT_RUN",
+      "untrackedAppsServerTouched": false
+    },
+    "cancelConsistency": {
+      "appliedResultCount": 0,
+      "confirmPhaseCancelRequested": true,
+      "confirmPhaseState": "cancelled",
+      "heartbeatCancelSignaled": true,
+      "heartbeatLeaseValid": true,
+      "lateResultCode": "ERR_ATTEMPT_CANCELLED",
+      "lateResultStatus": 409,
+      "publicHasVerdictAfterCancel": false,
+      "publicLeaksWorkerOnlyAfterCancel": false,
+      "publicStateAfterCancel": "cancelled",
+      "renewAfterCancelCode": "ERR_ATTEMPT_CANCELLED",
+      "renewAfterCancelStatus": 409,
+      "requestPhaseCancelRequested": true,
+      "requestPhaseState": "cancelling",
+      "resultDuringCancelCode": "ERR_CANCEL_IN_PROGRESS",
+      "resultDuringCancelStatus": 409,
+      "slotReusableAfterConfirm": true
+    },
+    "evidenceClass": "phase16-independent-http-job-broker-limits-and-job-v1-codec-fixtures",
+    "fixtureDecisions": [
+      {
+        "accepted": true,
+        "code": "OK",
+        "envelope": "JobEnvelopeV1",
+        "expectValid": true,
+        "file": "valid-submit-job.json",
+        "matchesManifest": true
+      },
+      {
+        "accepted": true,
+        "code": "OK",
+        "envelope": "JobEnvelopeV1",
+        "expectValid": true,
+        "file": "valid-run-job.json",
+        "matchesManifest": true
+      },
+      {
+        "accepted": true,
+        "code": "OK",
+        "envelope": "ResultEnvelopeV1",
+        "expectValid": true,
+        "file": "valid-ac-result.json",
+        "matchesManifest": true
+      },
+      {
+        "accepted": true,
+        "code": "OK",
+        "envelope": "ResultEnvelopeV1",
+        "expectValid": true,
+        "file": "valid-wa-result.json",
+        "matchesManifest": true
+      },
+      {
+        "accepted": true,
+        "code": "OK",
+        "envelope": "ResultEnvelopeV1",
+        "expectValid": true,
+        "file": "valid-ce-result.json",
+        "matchesManifest": true
+      },
+      {
+        "accepted": true,
+        "code": "OK",
+        "envelope": "ResultEnvelopeV1",
+        "expectValid": true,
+        "file": "valid-infra-timeout-result.json",
+        "matchesManifest": true
+      },
+      {
+        "accepted": false,
+        "code": "ERR_MISSING_FIELD",
+        "envelope": "JobEnvelopeV1",
+        "expectValid": false,
+        "file": "invalid-missing-attemptId.json",
+        "matchesManifest": true
+      },
+      {
+        "accepted": false,
+        "code": "ERR_MISSING_FIELD",
+        "envelope": "JobEnvelopeV1",
+        "expectValid": false,
+        "file": "invalid-missing-generation.json",
+        "matchesManifest": true
+      },
+      {
+        "accepted": false,
+        "code": "ERR_INVALID_GENERATION",
+        "envelope": "JobEnvelopeV1",
+        "expectValid": false,
+        "file": "invalid-wrong-generation-type.json",
+        "matchesManifest": true
+      },
+      {
+        "accepted": false,
+        "code": "ERR_INVALID_FIELD",
+        "envelope": "JobEnvelopeV1",
+        "expectValid": false,
+        "file": "invalid-stale-lease-empty.json",
+        "matchesManifest": true
+      },
+      {
+        "accepted": false,
+        "code": "ERR_INFRA_VERDICT_CONFLICT",
+        "envelope": "ResultEnvelopeV1",
+        "expectValid": false,
+        "file": "invalid-infra-as-wa.json",
+        "matchesManifest": true
+      },
+      {
+        "accepted": false,
+        "code": "ERR_INFRA_VERDICT_CONFLICT",
+        "envelope": "ResultEnvelopeV1",
+        "expectValid": false,
+        "file": "invalid-infra-as-ce.json",
+        "matchesManifest": true
+      },
+      {
+        "accepted": false,
+        "code": "ERR_INVALID_FIELD",
+        "envelope": "ResultEnvelopeV1",
+        "expectValid": false,
+        "file": "invalid-negative-timing.json",
+        "matchesManifest": true
+      },
+      {
+        "accepted": false,
+        "code": "ERR_INVALID_FIELD",
+        "envelope": "ResultEnvelopeV1",
+        "expectValid": false,
+        "file": "invalid-unknown-verdict.json",
+        "matchesManifest": true
+      },
+      {
+        "accepted": false,
+        "code": "ERR_UNSUPPORTED_VERSION",
+        "envelope": "JobEnvelopeV1",
+        "expectValid": false,
+        "file": "invalid-unknown-schema-version.json",
+        "matchesManifest": true
+      },
+      {
+        "accepted": false,
+        "code": "ERR_UNKNOWN_MODE",
+        "envelope": "JobEnvelopeV1",
+        "expectValid": false,
+        "file": "invalid-unknown-mode.json",
+        "matchesManifest": true
+      },
+      {
+        "accepted": false,
+        "code": "ERR_INVALID_FIELD",
+        "envelope": "JobEnvelopeV1",
+        "expectValid": false,
+        "file": "invalid-legacy-priority-on-envelope.json",
+        "matchesManifest": true
+      }
+    ],
+    "fixtureSummary": {
+      "expectedInvalidCount": 11,
+      "expectedValidCount": 6,
+      "goAcceptedCount": 6,
+      "goDistinctCodesSorted": [
+        "ERR_INFRA_VERDICT_CONFLICT",
+        "ERR_INVALID_FIELD",
+        "ERR_INVALID_GENERATION",
+        "ERR_MISSING_FIELD",
+        "ERR_UNKNOWN_MODE",
+        "ERR_UNSUPPORTED_VERSION",
+        "OK"
+      ],
+      "goMatchesManifestCount": 17,
+      "goRejectedCount": 11,
+      "total": 17
+    },
+    "limitSummary": {
+      "failed": 0,
+      "passed": 26,
+      "total": 26
+    },
+    "limits": [
+      {
+        "code": "ERR_SERVICE_AUTH",
+        "detail": "wrongHmacSecret;status=401;code=ERR_SERVICE_AUTH",
+        "httpStatus": 401,
+        "id": "auth_forged_token_rejected",
+        "passed": true,
+        "surface": "http"
+      },
+      {
+        "code": "ERR_AUTH_PROFILE_FORBIDDEN",
+        "detail": "tokenAllowlist=[mysql];hostCertified=[python,sysdesign_sim];status=403;code=ERR_AUTH_PROFILE_FORBIDDEN",
+        "httpStatus": 403,
+        "id": "auth_host_uncertified_profile_rejected",
+        "passed": true,
+        "surface": "http"
+      },
+      {
+        "code": "ERR_SERVICE_AUTH",
+        "detail": "missingAuthorizationHeader;status=401;code=ERR_SERVICE_AUTH",
+        "httpStatus": 401,
+        "id": "auth_missing_token_rejected",
+        "passed": true,
+        "surface": "http"
+      },
+      {
+        "code": "ERR_AUTH_PROFILE_FORBIDDEN",
+        "detail": "tokenAllowlist=[python];requestedProfile=sysdesign_sim;status=403;code=ERR_AUTH_PROFILE_FORBIDDEN",
+        "httpStatus": 403,
+        "id": "auth_token_profile_allowlist_enforced",
+        "passed": true,
+        "surface": "http"
+      },
+      {
+        "code": "ERR_AUTH_WORKER_MISMATCH",
+        "detail": "tokenWorker=worker-a;bodyWorker=worker-b;status=403;code=ERR_AUTH_WORKER_MISMATCH;jobsReturned=false",
+        "httpStatus": 403,
+        "id": "auth_worker_binding_mismatch_rejected",
+        "passed": true,
+        "surface": "http"
+      },
+      {
+        "code": "ERR_CANCEL_IN_PROGRESS",
+        "detail": "requestState=cancelling;heartbeatCancelSignaled=true;resultDuringCancel=409/ERR_CANCEL_IN_PROGRESS;confirmState=cancelled;lateResult=409/ERR_ATTEMPT_CANCELLED;renewAfterCancel=409/ERR_ATTEMPT_CANCELLED;appliedResults=0;slotReusable=true",
+        "httpStatus": 409,
+        "id": "cancel_race_blocks_result_and_late_result",
+        "passed": true,
+        "surface": "http"
+      },
+      {
+        "code": "ERR_INVALID_FIELD",
+        "detail": "maxJobs=9;allowedRange=0..8;status=400;code=ERR_INVALID_FIELD",
+        "httpStatus": 400,
+        "id": "claim_max_jobs_out_of_range_rejected",
+        "passed": true,
+        "surface": "http"
+      },
+      {
+        "code": "OK",
+        "detail": "seededDeadlineMs=5000;advancedMs=6000;claimStatus=200;claimJobs=0;queueLenAfterClaim=0",
+        "httpStatus": 200,
+        "id": "claim_never_leases_expired_deadline_job",
+        "passed": true,
+        "surface": "http"
+      },
+      {
+        "code": "ERR_AUTH_PROFILE_FORBIDDEN",
+        "detail": "workerRegistered=[sysdesign_sim];claimProfile=python;status=403;code=ERR_AUTH_PROFILE_FORBIDDEN",
+        "httpStatus": 403,
+        "id": "claim_profile_not_in_worker_registered_profiles",
+        "passed": true,
+        "surface": "http"
+      },
+      {
+        "code": "OK",
+        "detail": "slots=1;queued=2;maxJobs=8;firstClaimStatus=200;firstClaimJobs=1;secondClaimStatus=200;secondClaimJobs=0;afterResultClaimJobs=1;noSlotErrorCodeEmitted=true",
+        "httpStatus": 200,
+        "id": "claim_slot_limit_caps_to_free_slots",
+        "passed": true,
+        "surface": "http"
+      },
+      {
+        "code": "ERR_WORKER_NOT_REGISTERED",
+        "detail": "workerRegistered=false;status=409;code=ERR_WORKER_NOT_REGISTERED",
+        "httpStatus": 409,
+        "id": "claim_unregistered_worker_rejected",
+        "passed": true,
+        "surface": "http"
+      },
+      {
+        "code": "OK",
+        "detail": "jobBytes=795;jobAtLimit=OK;jobOverByOne=ERR_PAYLOAD_TOO_LARGE;resultBytes=573;resultAtLimit=OK;resultOverByOne=ERR_PAYLOAD_TOO_LARGE;httpBodyLimit=1048576;httpBodyOverLimitStatus=413;httpBodyOverLimitCode=ERR_PAYLOAD_TOO_LARGE",
+        "httpStatus": 0,
+        "id": "codec_max_bytes_exact_boundary",
+        "passed": true,
+        "surface": "codec"
+      },
+      {
+        "code": "ERR_MISSING_FIELD",
+        "detail": "workerId=absent;status=400;code=ERR_MISSING_FIELD",
+        "httpStatus": 400,
+        "id": "lifecycle_missing_worker_id_rejected",
+        "passed": true,
+        "surface": "http"
+      },
+      {
+        "code": "ERR_INVALID_FIELD",
+        "detail": "extraField=unexpectedAdminFlag;status=400;code=ERR_INVALID_FIELD",
+        "httpStatus": 400,
+        "id": "lifecycle_unknown_field_rejected",
+        "passed": true,
+        "surface": "http"
+      },
+      {
+        "code": "ERR_UNSUPPORTED_VERSION",
+        "detail": "schemaVersion=worker-lifecycle-v99;status=400;code=ERR_UNSUPPORTED_VERSION",
+        "httpStatus": 400,
+        "id": "lifecycle_unknown_schema_version_rejected",
+        "passed": true,
+        "surface": "http"
+      },
+      {
+        "code": "OK",
+        "detail": "runningLeak=false;cancelledState=cancelled;cancelledHasVerdict=false;cancelledLeak=false",
+        "httpStatus": 200,
+        "id": "public_job_status_projection_clean",
+        "passed": true,
+        "surface": "http"
+      },
+      {
+        "code": "ERR_JOB_NOT_FOUND",
+        "detail": "unknownJobId;status=404;code=ERR_JOB_NOT_FOUND",
+        "httpStatus": 404,
+        "id": "public_job_unknown_returns_404",
+        "passed": true,
+        "surface": "http"
+      },
+      {
+        "code": "ERR_INVALID_FIELD",
+        "detail": "slots=0;allowedRange=1..64;status=400;code=ERR_INVALID_FIELD",
+        "httpStatus": 400,
+        "id": "register_slots_out_of_range_rejected",
+        "passed": true,
+        "surface": "http"
+      },
+      {
+        "code": "ERR_LEASE_EXPIRED",
+        "detail": "renewAtT7sStatus=200;renewAtT7sGrantedMs=1000;renewAfterDeadlineStatus=409;renewAfterDeadlineCode=ERR_LEASE_EXPIRED",
+        "httpStatus": 409,
+        "id": "renew_cannot_extend_past_deadline",
+        "passed": true,
+        "surface": "http"
+      },
+      {
+        "code": "OK",
+        "detail": "leaseDurationMs=30000;jobDeadlineRemainingMs=8000;status=200;grantedLeaseMs=8000;leaseExpiresAtEqualsDeadline=true",
+        "httpStatus": 200,
+        "id": "renew_lease_capped_by_job_deadline",
+        "passed": true,
+        "surface": "http"
+      },
+      {
+        "code": "ERR_STALE_SEQUENCE",
+        "detail": "firstRenewStatus=200;replaySequence=5;replayStatus=409;replayCode=ERR_STALE_SEQUENCE",
+        "httpStatus": 409,
+        "id": "renew_rejects_replayed_sequence",
+        "passed": true,
+        "surface": "http"
+      },
+      {
+        "code": "ERR_RESULT_CONFLICT",
+        "detail": "firstStatus=200;appliedAfterFirst=1;replayStatus=200;replayIdempotent=true;conflictStatus=409;conflictCode=ERR_RESULT_CONFLICT;appliedAfterConflict=1",
+        "httpStatus": 409,
+        "id": "result_idempotent_replay_and_conflict",
+        "passed": true,
+        "surface": "http"
+      },
+      {
+        "code": "ERR_INFRA_VERDICT_CONFLICT",
+        "detail": "rawWaPlusInfraContractCode=ERR_INFRA_VERDICT_CONFLICT;serverVerdict=SE;publicReasonCode=INFRA_ERROR;normalizedSeContractCode=OK",
+        "httpStatus": 200,
+        "id": "result_infra_error_normalizes_to_se",
+        "passed": true,
+        "surface": "http"
+      },
+      {
+        "code": "ERR_UNKNOWN_MODE",
+        "detail": "jobMode=system_design;reportedMode=sql_query;status=400;code=ERR_UNKNOWN_MODE",
+        "httpStatus": 400,
+        "id": "result_wrong_mode_rejected",
+        "passed": true,
+        "surface": "http"
+      },
+      {
+        "code": "ERR_INVALID_FIELD",
+        "detail": "runtimeId=c;seedErr=true;subsequentClaimStatus=200;claimJobs=0",
+        "httpStatus": 0,
+        "id": "seed_job_unapproved_runtime_rejected",
+        "passed": true,
+        "surface": "seed"
+      },
+      {
+        "code": "ERR_UNSUPPORTED_VERSION",
+        "detail": "schemaVersion=job-v2;seedErr=true;code=ERR_UNSUPPORTED_VERSION",
+        "httpStatus": 0,
+        "id": "seed_job_unknown_schema_version_rejected",
+        "passed": true,
+        "surface": "seed"
+      }
+    ],
+    "protocolAnchor": {
+      "brokerImplementation": "workers/go-runner/internal/workerproto/server.go",
+      "brokerMode": "in-memory trial coordinator (not production Spring/PostgreSQL)",
+      "endpointCount": 7,
+      "endpointsVerified": [
+        "GET /worker-lifecycle/v1/public-jobs/{jobID}",
+        "POST /worker-lifecycle/v1/cancel",
+        "POST /worker-lifecycle/v1/claim",
+        "POST /worker-lifecycle/v1/heartbeat",
+        "POST /worker-lifecycle/v1/register",
+        "POST /worker-lifecycle/v1/renew",
+        "POST /worker-lifecycle/v1/result"
+      ],
+      "ephemeralPortAllocated": true,
+      "forbiddenPort8888Used": false,
+      "listenerHost": "127.0.0.1",
+      "milestone04IsolationProfiles": "packages/contracts/judging/isolation-profiles-v1.json",
+      "milestone04LifecycleProtocol": "worker-lifecycle-v1",
+      "phase09FixturesManifest": "packages/contracts/fixtures/judging/manifest.json",
+      "phase09JobSchema": "packages/contracts/judging/job-v1.schema.json",
+      "phase09SchemaVersion": "job-v1"
+    },
+    "roundTrip": {
+      "appliedResultCountAfterConflict": 1,
+      "appliedResultCountAfterFirstResult": 1,
+      "attemptIdLength": 36,
+      "claimedJobCode": "OK",
+      "claimedJobMaxBytesCode": "OK",
+      "claimedJobPassesJobV1": true,
+      "conflictCode": "ERR_RESULT_CONFLICT",
+      "conflictRejected": true,
+      "infraNormalizedSeAcceptedByContract": true,
+      "infraNormalizedSeContractCode": "OK",
+      "infraPublicReasonCode": "INFRA_ERROR",
+      "infraRawWaContractCode": "ERR_INFRA_VERDICT_CONFLICT",
+      "infraRawWaRejectedByContract": true,
+      "infraServerNormalizedVerdict": "SE",
+      "jobGeneration": 1,
+      "jobSequence": 1,
+      "leaseTokenLength": 64,
+      "publicFinishedLeaksWorkerOnly": false,
+      "publicFinishedState": "finished",
+      "publicFinishedVerdict": "AC",
+      "publicRunningLeaksWorkerOnly": false,
+      "renewGrantedLeaseMs": 30000,
+      "replayIdempotent": true,
+      "resultAccepted": true,
+      "resultAcceptedVerdict": "AC",
+      "resultEnvelopeCode": "OK",
+      "resultEnvelopePassesResultV1": true
+    },
+    "schemaVersion": 1,
+    "sizeCaps": {
+      "codecMaxBytesBoundaryPassed": true,
+      "httpBodyMaxBytesLimit": 1048576,
+      "httpBodyOver1MiBCode": "ERR_PAYLOAD_TOO_LARGE",
+      "httpBodyOver1MiBStatus": 413,
+      "jobAtExactLimitCode": "OK",
+      "jobFixtureBytes": 795,
+      "jobFixtureFile": "valid-submit-job.json",
+      "jobOverLimitByOneCode": "ERR_PAYLOAD_TOO_LARGE",
+      "resultAtExactLimitCode": "OK",
+      "resultFixtureBytes": 573,
+      "resultFixtureFile": "valid-ac-result.json",
+      "resultOverLimitByOneCode": "ERR_PAYLOAD_TOO_LARGE"
+    }
+  },
+  "goTest": {
+    "contractPackagePassed": true,
+    "existingPhase46TopLevelTestsPresent": true,
+    "goTestRaceCommand": [
+      "go",
+      "test",
+      "-race",
+      "-count=1",
+      "-json",
+      "./internal/workerproto/...",
+      "./internal/contract/..."
+    ],
+    "goTestRaceExitCode": 0,
+    "goVetCommand": [
+      "go",
+      "vet",
+      "./internal/workerproto/...",
+      "./internal/contract/..."
+    ],
+    "goVetExitCode": 0,
+    "phase16TopLevelTestCount": 3,
+    "phase16TopLevelTestNamesSorted": [
+      "TestPhase16BrokerAuditLimits",
+      "TestPhase16DeterministicBrokerSummary",
+      "TestPhase16FixtureManifestAgreement"
+    ],
+    "raceDetectorEnabled": true,
+    "topLevelTestsFailedCount": 0,
+    "topLevelTestsSkippedCount": 0,
+    "workerprotoPackagePassed": true
+  },
+  "schemaVersion": 1
+}
