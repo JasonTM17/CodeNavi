@@ -500,6 +500,11 @@
         },
         {
           "kind": "static",
+          "resolvedPath": "apps/web/src/components/system-design/canvas-geometry.mjs",
+          "specifier": "./canvas-geometry.mjs"
+        },
+        {
+          "kind": "static",
           "resolvedPath": "apps/web/src/components/system-design/node-shapes.mjs",
           "specifier": "./node-shapes.mjs"
         },
@@ -510,6 +515,7 @@
         }
       ],
       "internalDependencies": [
+        "apps/web/src/components/system-design/canvas-geometry.mjs",
         "apps/web/src/components/system-design/node-shapes.mjs",
         "apps/web/src/components/system-design/view-helpers.mjs",
         "apps/web/src/core/ui/dom.mjs",
@@ -674,6 +680,11 @@
           "kind": "static",
           "resolvedPath": "apps/web/src/components/system-design/view-helpers.mjs",
           "specifier": "./view-helpers.mjs"
+        },
+        {
+          "kind": "static",
+          "resolvedPath": "apps/web/src/components/system-design/workbench-commands.mjs",
+          "specifier": "./workbench-commands.mjs"
         }
       ],
       "internalDependencies": [
@@ -683,6 +694,7 @@
         "apps/web/src/components/system-design/phone-sheet.mjs",
         "apps/web/src/components/system-design/verdict.mjs",
         "apps/web/src/components/system-design/view-helpers.mjs",
+        "apps/web/src/components/system-design/workbench-commands.mjs",
         "apps/web/src/core/state/state.mjs",
         "apps/web/src/core/ui/dom.mjs",
         "apps/web/src/core/ui/icons.mjs",
@@ -1579,6 +1591,7 @@
       "directTestReferences": [
         "tests/e2e/sysdesign-domain.test.mjs",
         "tests/e2e/sysdesign-rag.test.mjs",
+        "tests/e2e/u16c-studio-modules.test.mjs",
         "tests/infra/sysdesign-learning-tc70-74.test.mjs",
         "tests/infra/sysdesign-reachability-u17b.test.mjs"
       ],
@@ -1608,14 +1621,20 @@
         },
         {
           "kind": "static",
-          "resolvedPath": "apps/web/src/domain/sysdesign/topology.mjs",
-          "specifier": "./topology.mjs"
+          "resolvedPath": "apps/web/src/domain/sysdesign/rag-format.mjs",
+          "specifier": "./rag-format.mjs"
+        },
+        {
+          "kind": "static",
+          "resolvedPath": "apps/web/src/domain/sysdesign/rag-recommendations.mjs",
+          "specifier": "./rag-recommendations.mjs"
         }
       ],
       "internalDependencies": [
         "apps/web/src/domain/sysdesign/catalog.mjs",
         "apps/web/src/domain/sysdesign/graph-traversal.mjs",
-        "apps/web/src/domain/sysdesign/topology.mjs"
+        "apps/web/src/domain/sysdesign/rag-format.mjs",
+        "apps/web/src/domain/sysdesign/rag-recommendations.mjs"
       ],
       "path": "apps/web/src/domain/sysdesign/rag.mjs",
       "publicExportCount": 9,
@@ -1635,6 +1654,7 @@
         "tests/e2e/ide-history.test.mjs",
         "tests/e2e/sysdesign-domain.test.mjs",
         "tests/e2e/sysdesign-rag.test.mjs",
+        "tests/e2e/u16c-studio-modules.test.mjs",
         "tests/infra/lcs-shared-u17b.test.mjs",
         "tests/infra/sysdesign-learning-tc70-74.test.mjs",
         "tests/infra/sysdesign-reachability-u17b.test.mjs",
@@ -6068,6 +6088,7 @@
         "apps/web/src/components/pattern-studio/blueprint.mjs",
         "apps/web/src/components/pattern-studio/labels.mjs",
         "apps/web/src/components/pattern-studio/verdict.mjs",
+        "apps/web/src/components/system-design/canvas-geometry.mjs",
         "apps/web/src/components/system-design/canvas.mjs",
         "apps/web/src/components/system-design/inspector.mjs",
         "apps/web/src/components/system-design/node-shapes.mjs",
@@ -6075,6 +6096,7 @@
         "apps/web/src/components/system-design/phone-sheet.mjs",
         "apps/web/src/components/system-design/verdict.mjs",
         "apps/web/src/components/system-design/view-helpers.mjs",
+        "apps/web/src/components/system-design/workbench-commands.mjs",
         "apps/web/src/core/i18n/i18n.mjs",
         "apps/web/src/core/i18n/strings/game.mjs",
         "apps/web/src/core/state/state.mjs",
@@ -6086,6 +6108,8 @@
         "apps/web/src/domain/sysdesign/graph-traversal.mjs",
         "apps/web/src/domain/sysdesign/labels.mjs",
         "apps/web/src/domain/sysdesign/preflight.mjs",
+        "apps/web/src/domain/sysdesign/rag-format.mjs",
+        "apps/web/src/domain/sysdesign/rag-recommendations.mjs",
         "apps/web/src/domain/sysdesign/rag.mjs",
         "apps/web/src/domain/sysdesign/topology.mjs"
       ],
@@ -6115,6 +6139,7 @@
         "tests/e2e/ide-history.test.mjs",
         "tests/e2e/sysdesign-domain.test.mjs",
         "tests/e2e/sysdesign-rag.test.mjs",
+        "tests/e2e/u16c-studio-modules.test.mjs",
         "tests/infra/lcs-shared-u17b.test.mjs",
         "tests/infra/pattern-curriculum-69-ext.test.mjs",
         "tests/infra/pattern-scenarios-tc65-68.test.mjs",
@@ -6510,6 +6535,7 @@
         "apps/web/src/components/system-design/phone-sheet.mjs",
         "apps/web/src/components/system-design/verdict.mjs",
         "apps/web/src/components/system-design/view-helpers.mjs",
+        "apps/web/src/components/system-design/workbench-commands.mjs",
         "apps/web/src/core/i18n/i18n.mjs",
         "apps/web/src/core/state/state.mjs",
         "apps/web/src/core/ui/dom.mjs",
@@ -6520,6 +6546,8 @@
         "apps/web/src/domain/sysdesign/graph-traversal.mjs",
         "apps/web/src/domain/sysdesign/labels.mjs",
         "apps/web/src/domain/sysdesign/preflight.mjs",
+        "apps/web/src/domain/sysdesign/rag-format.mjs",
+        "apps/web/src/domain/sysdesign/rag-recommendations.mjs",
         "apps/web/src/domain/sysdesign/rag.mjs",
         "apps/web/src/domain/sysdesign/topology.mjs"
       ],
@@ -6588,6 +6616,7 @@
         "tests/e2e/recommendations.test.mjs",
         "tests/e2e/sysdesign-domain.test.mjs",
         "tests/e2e/sysdesign-rag.test.mjs",
+        "tests/e2e/u16c-studio-modules.test.mjs",
         "tests/e2e/ui-components.test.mjs",
         "tests/infra/algorithm-debug-transfer-tc56-57.test.mjs",
         "tests/infra/editor-feedback-tc31-32.test.mjs",

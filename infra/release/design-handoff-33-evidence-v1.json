@@ -1340,9 +1340,9 @@
       {
         "fileCount": 8,
         "id": "u16-c-studio-shared",
-        "internalDependencyCount": 23,
+        "internalDependencyCount": 27,
         "publicApiCount": 18,
-        "regressionTestCount": 13,
+        "regressionTestCount": 14,
         "rollbackStepCount": 3,
         "wave": "U16.C"
       },
@@ -1376,9 +1376,9 @@
       {
         "fileCount": 7,
         "id": "u17-b-shared-algorithms",
-        "internalDependencyCount": 18,
+        "internalDependencyCount": 21,
         "publicApiCount": 51,
-        "regressionTestCount": 18,
+        "regressionTestCount": 19,
         "rollbackStepCount": 3,
         "wave": "U17.B"
       }

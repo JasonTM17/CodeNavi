@@ -30,6 +30,17 @@ import {
     clamp,
     createSysDesignViewHelpers,
 } from './view-helpers.mjs';
+import {
+    addNodeCommand,
+    duplicateNodeCommand,
+    deleteNodeCommand,
+    addEdgeCommand,
+    updateEdgeCommand,
+    reverseEdgeCommand,
+    deleteEdgeCommand,
+    toggleEdgeCommand,
+    parseAndValidateTopologyJson,
+} from './workbench-commands.mjs';
 
 const TOPOLOGY_CHECK_LABELS = Object.freeze({
     INVALID_TOPOLOGY_SCHEMA: ['Cấu trúc topology không hợp lệ.', 'The topology schema is invalid.'],
@@ -1213,46 +1224,23 @@ export function createSysDesignWorkbench({
 
     function addNode(type, options = {}) {
         if (!allowedSet.has(type)) return;
-        pushHistory();
-        const baseId = type.replace(/_(server|pooler|cache|queue|db|index|storage|router|balancer|gateway|waf|cdn|ingress)$/, '') || type;
-        const existingIds = new Set(topology.nodes.map((n) => n.id));
-        let idx = 1;
-        let id = `${baseId}_${idx}`;
-        while (existingIds.has(id)) {
-            idx++;
-            id = `${baseId}_${idx}`;
-        }
-        const def = CATALOG_BY_TYPE[type] || { defaultConfig: {}, category: '' };
-        const configOverride =
-            options && typeof options === 'object' && options.config && typeof options.config === 'object'
-                ? options.config
-                : null;
-        const config = { ...(def.defaultConfig || {}), ...(configOverride || {}) };
-        const newNode = {
-            id,
+        const result = addNodeCommand({
+            topology,
+            positions,
             type,
-            tier: 't1_starter',
-            replicas: 1,
-            ...(Object.keys(config).length ? { config } : {}),
-        };
-        topology.nodes.push(newNode);
-        if (options && typeof options === 'object' && options.wireFromApp) {
-            const appId = findReachableAppServerId();
-            if (appId) addWireEdge(appId, id);
-        }
-        const hasDropCoords =
-            options &&
-            typeof options === 'object' &&
-            Number.isFinite(options.x) &&
-            Number.isFinite(options.y);
-        if (hasDropCoords) {
-            positions[id] = { x: options.x, y: options.y };
-        } else {
-            const preferredX = def.category === 'edge' ? 160 : def.category === 'compute' ? 360 : 580;
-            positions[id] = nextNonOverlappingPos(positions, preferredX, 90, CANVAS_W, CANVAS_H);
-        }
-        selectedEdgeKey = null;
-        selectedNodeId = id;
+            allowedSet,
+            options,
+            catalogByType: CATALOG_BY_TYPE,
+            canvasW: CANVAS_W,
+            canvasH: CANVAS_H,
+            reachableAppId: options?.wireFromApp ? findReachableAppServerId() : null,
+        });
+        if (!result.ok) return;
+        pushHistory();
+        topology = result.topology;
+        positions = result.positions;
+        selectedEdgeKey = result.selectedEdgeKey;
+        selectedNodeId = result.selectedNodeId;
         persistLayout();
         emitChange();
         renderAll();
@@ -1262,68 +1250,56 @@ export function createSysDesignWorkbench({
     }
 
     function duplicateNode(nodeId) {
-        const src = topology.nodes.find((n) => n.id === nodeId);
-        if (!src || src.type === 'client_ingress') return;
+        const result = duplicateNodeCommand({
+            topology,
+            positions,
+            nodeId,
+            canvasW: CANVAS_W,
+            canvasH: CANVAS_H,
+        });
+        if (!result.ok) return;
         pushHistory();
-        const existingIds = new Set(topology.nodes.map((n) => n.id));
-        const base = src.id.replace(/_\d+$/, '') || src.id;
-        let idx = 2;
-        let id = `${base}_${idx}`;
-        while (existingIds.has(id)) {
-            idx += 1;
-            id = `${base}_${idx}`;
-        }
-        const clone = {
-            id,
-            type: src.type,
-            tier: src.tier || 't1_starter',
-            replicas: src.replicas ?? 1,
-            ...(src.config ? { config: JSON.parse(JSON.stringify(src.config)) } : {}),
-        };
-        topology.nodes.push(clone);
-        const srcPos = positions[src.id] || { x: 260, y: 120 };
-        positions[id] = nextNonOverlappingPos(positions, srcPos.x + 36, srcPos.y + 42, CANVAS_W, CANVAS_H);
-        selectedEdgeKey = null;
-        selectedNodeId = id;
+        topology = result.topology;
+        positions = result.positions;
+        selectedEdgeKey = result.selectedEdgeKey;
+        selectedNodeId = result.selectedNodeId;
         persistLayout();
         emitChange();
         renderAll();
     }
 
     function deleteNode(nodeId) {
-        const node = topology.nodes.find((n) => n.id === nodeId);
-        if (!node) return;
-        const ingressCount = topology.nodes.filter((n) => n.type === 'client_ingress').length;
-        if (node.type === 'client_ingress' && ingressCount <= 1) return;
+        const result = deleteNodeCommand({
+            topology,
+            positions,
+            nodeId,
+            selectedNodeId,
+            selectedEdgeKey,
+            wiringFromId,
+        });
+        if (!result.ok) return;
         pushHistory();
-        topology.nodes = topology.nodes.filter((n) => n.id !== nodeId);
-        topology.edges = topology.edges.filter((e) => e.from !== nodeId && e.to !== nodeId);
-        delete positions[nodeId];
-        if (wiringFromId === nodeId) wiringFromId = null;
-        if (selectedEdgeKey && !topology.edges.some((e) => edgeKeyOf(e) === selectedEdgeKey)) {
-            selectedEdgeKey = null;
-        }
-        if (selectedNodeId === nodeId) {
-            selectedNodeId = topology.nodes.find((n) => n.type !== 'client_ingress')?.id || topology.nodes[0]?.id || null;
-        }
+        topology = result.topology;
+        positions = result.positions;
+        wiringFromId = result.wiringFromId;
+        selectedEdgeKey = result.selectedEdgeKey;
+        selectedNodeId = result.selectedNodeId;
         persistLayout();
         emitChange();
         renderAll();
     }
 
     function addEdge(fromId, toId, explicitKind = null) {
-        const fromNode = topology.nodes.find((n) => n.id === fromId);
-        const toNode = topology.nodes.find((n) => n.id === toId);
-        const chosenKind =
-            explicitKind && EDGE_KINDS.includes(explicitKind)
-                ? explicitKind
-                : activeWireKind !== 'auto' && EDGE_KINDS.includes(activeWireKind)
-                  ? activeWireKind
-                  : suggestEdgeKind(fromNode, toNode);
-        const check = validateEdgeOperation(topology, fromId, toId, chosenKind);
-        if (!check.ok) {
+        const result = addEdgeCommand({
+            topology,
+            fromId,
+            toId,
+            explicitKind,
+            activeWireKind,
+        });
+        if (!result.ok) {
             wiringFromId = null;
-            if (check.code === 'CYCLE_DETECTED') {
+            if (result.code === 'CYCLE_DETECTED') {
                 showFeedback(
                     t(
                         'Không thể nối dây: tạo vòng lặp (sơ đồ kiến trúc phải là DAG).',
@@ -1331,9 +1307,8 @@ export function createSysDesignWorkbench({
                     ),
                     'warn',
                 );
-            } else if (check.code === 'DUPLICATE_EDGE') {
-                const existingKey = `${fromId}->${toId}:${chosenKind}`;
-                selectedEdgeKey = existingKey;
+            } else if (result.code === 'DUPLICATE_EDGE') {
+                selectedEdgeKey = result.existingKey;
                 selectedNodeId = null;
                 showFeedback(
                     t(
@@ -1347,11 +1322,10 @@ export function createSysDesignWorkbench({
             return false;
         }
         pushHistory();
-        const edge = { from: fromId, to: toId, ...(chosenKind !== 'sync' ? { kind: chosenKind } : {}) };
-        topology.edges.push(edge);
+        topology = result.topology;
         wiringFromId = null;
-        selectedEdgeKey = edgeKeyOf(edge);
-        selectedNodeId = null;
+        selectedEdgeKey = result.selectedEdgeKey;
+        selectedNodeId = result.selectedNodeId;
         canvasFeedback.hidden = true;
         emitChange();
         renderAll();
@@ -1359,84 +1333,63 @@ export function createSysDesignWorkbench({
     }
 
     function updateEdge(edgeKey, patch = {}) {
-        const idx = topology.edges.findIndex((e) => edgeKeyOf(e) === edgeKey);
-        if (idx < 0) return false;
-        const current = topology.edges[idx];
-        const nextKind = patch.kind && EDGE_KINDS.includes(patch.kind) ? patch.kind : (current.kind || 'sync');
-        if (nextKind !== (current.kind || 'sync')) {
-            const check = validateEdgeOperation(topology, current.from, current.to, nextKind, { ignoreEdgeKey: edgeKey });
-            if (!check.ok) {
+        const result = updateEdgeCommand({ topology, edgeKey, patch });
+        if (!result.ok) {
+            if (result.code === 'DUPLICATE_EDGE') {
                 showFeedback(
                     t('Đã có đường dây cùng loại giữa hai nút này.', 'A wire of that type already connects these nodes.'),
                     'warn',
                 );
-                return false;
             }
+            return false;
         }
         pushHistory();
-        const next = { from: current.from, to: current.to };
-        if (nextKind !== 'sync') next.kind = nextKind;
-        const nextWeight = Object.hasOwn(patch, 'weight') ? patch.weight : current.weight;
-        if (Number.isFinite(Number(nextWeight)) && Math.abs(Number(nextWeight) - 1) > 0.01) {
-            next.weight = Math.round(Number(nextWeight) * 10) / 10;
-        }
-        topology.edges[idx] = next;
-        selectedEdgeKey = edgeKeyOf(next);
+        topology = result.topology;
+        selectedEdgeKey = result.selectedEdgeKey;
         emitChange();
         renderAll();
         return true;
     }
 
     function reverseEdge(edgeKey) {
-        const idx = topology.edges.findIndex((e) => edgeKeyOf(e) === edgeKey);
-        if (idx < 0) return false;
-        const current = topology.edges[idx];
-        const kind = current.kind || 'sync';
-        const check = validateEdgeOperation(topology, current.to, current.from, kind, { ignoreEdgeKey: edgeKey });
-        if (!check.ok) {
-            showFeedback(
-                check.code === 'CYCLE_DETECTED'
-                    ? t('Không thể đảo chiều vì sẽ tạo vòng lặp DAG.', 'Cannot reverse wire: it would introduce a cycle.')
-                    : t('Đường dây ngược chiều loại này đã tồn tại.', 'A reverse wire of this type already exists.'),
-                'warn',
-            );
+        const result = reverseEdgeCommand({ topology, edgeKey });
+        if (!result.ok) {
+            if (result.code !== 'EDGE_NOT_FOUND') {
+                showFeedback(
+                    result.code === 'CYCLE_DETECTED'
+                        ? t('Không thể đảo chiều vì sẽ tạo vòng lặp DAG.', 'Cannot reverse wire: it would introduce a cycle.')
+                        : t('Đường dây ngược chiều loại này đã tồn tại.', 'A reverse wire of this type already exists.'),
+                    'warn',
+                );
+            }
             return false;
         }
         pushHistory();
-        const next = {
-            from: current.to,
-            to: current.from,
-            ...(kind !== 'sync' ? { kind } : {}),
-            ...(Number.isFinite(Number(current.weight)) ? { weight: current.weight } : {}),
-        };
-        topology.edges[idx] = next;
-        selectedEdgeKey = edgeKeyOf(next);
+        topology = result.topology;
+        selectedEdgeKey = result.selectedEdgeKey;
         emitChange();
         renderAll();
         return true;
     }
 
     function deleteEdgeByKey(edgeKey) {
-        const idx = topology.edges.findIndex((e) => edgeKeyOf(e) === edgeKey);
-        if (idx < 0) return false;
+        const result = deleteEdgeCommand({ topology, edgeKey, selectedEdgeKey });
+        if (!result.ok) return false;
         pushHistory();
-        topology.edges.splice(idx, 1);
-        if (selectedEdgeKey === edgeKey) selectedEdgeKey = null;
+        topology = result.topology;
+        selectedEdgeKey = result.selectedEdgeKey;
         emitChange();
         renderAll();
         return true;
     }
 
     function toggleEdge(fromId, toId, kind = null) {
-        if (!fromId || !toId || fromId === toId) return;
-        const idx = kind
-            ? topology.edges.findIndex((e) => e.from === fromId && e.to === toId && (e.kind || 'sync') === kind)
-            : topology.edges.findIndex((e) => e.from === fromId && e.to === toId);
-        if (idx >= 0) {
+        const result = toggleEdgeCommand({ topology, fromId, toId, kind, selectedEdgeKey });
+        if (!result.ok) return;
+        if (result.action === 'removed') {
             pushHistory();
-            const removedKey = edgeKeyOf(topology.edges[idx]);
-            topology.edges.splice(idx, 1);
-            if (selectedEdgeKey === removedKey) selectedEdgeKey = null;
+            topology = result.topology;
+            selectedEdgeKey = result.selectedEdgeKey;
             wiringFromId = null;
             emitChange();
             renderAll();
@@ -1457,42 +1410,41 @@ export function createSysDesignWorkbench({
     }
 
     function applyRawJson(raw) {
-        try {
-            const parsed = JSON.parse(raw);
-            const normalized = normalizeTopology(parsed);
-            const check = validateLocalTopology(normalized, spec.allowedComponents);
-            if (!check.valid) {
-                const label = TOPOLOGY_CHECK_LABELS[check.code];
-                showJsonError(
-                    `${t('Lỗi cấu trúc:', 'Schema error:')} ${
-                        label ? t(label[0], label[1]) : t('Sơ đồ chưa hợp lệ.', 'The topology is invalid.')
-                    }`,
-                );
+        const result = parseAndValidateTopologyJson(raw, spec.allowedComponents, {
+            previousTopology: topology,
+            previousPositions: positions,
+            canvasW: CANVAS_W,
+            canvasH: CANVAS_H,
+        });
+        if (!result.ok) {
+            if (result.errorKind === 'syntax') {
+                const posSuffix = result.location
+                    ? t(
+                          ` (dòng ${result.location.line}, cột ${result.location.column})`,
+                          ` (line ${result.location.line}, column ${result.location.column})`,
+                      )
+                    : '';
+                showJsonError(`${t('JSON không hợp lệ', 'Malformed JSON')}${posSuffix}.`);
                 return false;
             }
-            clearJsonError();
-            const prevIds = topology.nodes.map((n) => n.id).join(',');
-            const nextIds = normalized.nodes.map((n) => n.id).join(',');
-            topology = normalized;
-            const auto = autoLayoutTopology(topology, CANVAS_W, CANVAS_H);
-            if (prevIds === nextIds) {
-                const nextPos = {};
-                for (const n of topology.nodes) nextPos[n.id] = positions[n.id] || auto[n.id] || { x: 80, y: 80 };
-                positions = nextPos;
-            } else {
-                positions = auto;
-                persistLayout();
-            }
-            if (!topology.nodes.some((n) => n.id === selectedNodeId)) {
-                selectedNodeId = topology.nodes.find((n) => n.type !== 'client_ingress')?.id || topology.nodes[0]?.id || null;
-            }
-            emitChange();
-            renderAll();
-            return true;
-        } catch {
-            showJsonError(t('JSON không hợp lệ.', 'Malformed JSON.'));
+            const label = TOPOLOGY_CHECK_LABELS[result.code];
+            showJsonError(
+                `${t('Lỗi cấu trúc:', 'Schema error:')} ${
+                    label ? t(label[0], label[1]) : t('Sơ đồ chưa hợp lệ.', 'The topology is invalid.')
+                }`,
+            );
             return false;
         }
+        clearJsonError();
+        topology = result.topology;
+        positions = result.positions;
+        if (result.layoutChanged) persistLayout();
+        if (!topology.nodes.some((n) => n.id === selectedNodeId)) {
+            selectedNodeId = topology.nodes.find((n) => n.type !== 'client_ingress')?.id || topology.nodes[0]?.id || null;
+        }
+        emitChange();
+        renderAll();
+        return true;
     }
 
     function renderAll() {
