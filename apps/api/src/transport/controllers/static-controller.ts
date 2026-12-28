@@ -28,6 +28,8 @@ export const STATIC_PAGES: Readonly<Record<string, string>> = Object.freeze({
     '/codenavi/design-system.html': 'design-system.html',
 });
 
+const LEGACY_PROBLEM_PATH = /^\/problems\/(\d+)$/;
+
 /**
  * Legacy unprefixed web links and old practice aliases redirect into the
  * canonical /codenavi SPA routes. API paths are never rewritten here.
@@ -42,7 +44,7 @@ export function legacyWebRedirectTarget(pathname: string): string | null {
         return null;
     }
     const trimmed = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
-    const problem = /^\/problems\/(\d+)$/.exec(trimmed);
+    const problem = LEGACY_PROBLEM_PATH.exec(trimmed);
     if (problem) return `/codenavi/problems/${problem[1]}`;
     if (trimmed === '/problems' || trimmed === '/practice' || trimmed === '/codenavi/practice') return '/codenavi';
     return null;
