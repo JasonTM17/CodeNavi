@@ -1,5 +1,6 @@
 package vn.codenavi.submission.infrastructure.postgres
 
+import com.fasterxml.jackson.core.type.TypeReference
 import com.fasterxml.jackson.databind.ObjectMapper
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.transaction.annotation.Transactional
@@ -13,6 +14,7 @@ import vn.codenavi.platform.postgres.AdvisoryLocks
 import vn.codenavi.submission.api.AcceptedSubmission
 import vn.codenavi.submission.api.AdmitSubmissionCommand
 import vn.codenavi.submission.api.FinalizeRecordCommand
+import vn.codenavi.submission.api.FinalizedRecordResult
 import vn.codenavi.submission.api.SubmissionApi
 import vn.codenavi.submission.api.SubmissionSummaryView
 import java.sql.ResultSet
@@ -428,6 +430,43 @@ open class PostgresSubmissionRepository(
             .query { rs, _ -> mapSummary(rs) }
             .optional()
             .orElse(null)
+    }
+
+    override fun findFinalizedResult(domainId: String, recordId: UUID, generation: Int): FinalizedRecordResult? {
+        return jdbc.sql(
+            """
+            SELECT h.revision_id, h.verdict, h.score, h.stars,
+                   r.public_result::text AS public_json,
+                   p.private_result::text AS private_json
+            FROM submission.record_histories h
+            JOIN submission.records rec ON rec.id = h.record_id AND rec.domain_id = :domainId
+            JOIN submission.record_results r ON r.record_id = h.record_id AND r.generation = h.generation
+            JOIN submission.record_private_results p ON p.record_id = h.record_id AND p.generation = h.generation
+            WHERE h.record_id = :recordId
+              AND h.generation = :generation
+              AND h.lifecycle = 'finished'
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("recordId", recordId)
+            .param("generation", generation)
+            .query { rs, _ ->
+                FinalizedRecordResult(
+                    revisionId = rs.getObject("revision_id", UUID::class.java),
+                    verdict = rs.getString("verdict"),
+                    score = rs.getBigDecimal("score"),
+                    stars = rs.getObject("stars")?.let { (it as Number).toInt() },
+                    publicResult = parseJsonObject(rs.getString("public_json")),
+                    privateResult = parseJsonObject(rs.getString("private_json")),
+                )
+            }
+            .optional()
+            .orElse(null)
+    }
+
+    private fun parseJsonObject(json: String?): Map<String, Any?> {
+        if (json.isNullOrBlank()) return emptyMap()
+        return objectMapper.readValue(json, object : TypeReference<Map<String, Any?>>() {})
     }
 
     private fun mapSummary(rs: ResultSet): SubmissionSummaryView {

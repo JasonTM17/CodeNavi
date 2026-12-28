@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -19,9 +20,13 @@ import (
 const TokenHeader = "X-CodeNavi-Worker-Token"
 
 var (
-	ErrUnauthorized  = errors.New("WORKER_AUTH_FAILED")
-	ErrLeaseExpired  = errors.New("LEASE_EXPIRED")
-	ErrStaleRejected = errors.New("STALE_REJECTED")
+	ErrUnauthorized       = errors.New("WORKER_AUTH_FAILED")
+	ErrLeaseExpired       = errors.New("LEASE_EXPIRED")
+	ErrStaleRejected      = errors.New("STALE_REJECTED")
+	ErrResultConflict     = errors.New("RESULT_CONFLICT")
+	ErrInvalidGeneration  = errors.New("INVALID_GENERATION")
+	ErrTaskNotCancellable = errors.New("TASK_NOT_CANCELLABLE")
+	ErrTaskNotFound       = errors.New("TASK_NOT_FOUND")
 )
 
 type Config struct {
@@ -43,26 +48,63 @@ type Config struct {
 }
 
 type ClaimedTask struct {
-	TaskID     string `json:"taskId"`
-	DomainID   string `json:"domainId"`
-	RecordID   string `json:"recordId"`
-	Generation int    `json:"generation"`
-	Attempt    int    `json:"attempt"`
-	Priority   int    `json:"priority"`
-	LeaseHash  string `json:"leaseHash"`
-	LeaseUntil string `json:"leaseUntil"`
+	TaskID     string         `json:"taskId"`
+	DomainID   string         `json:"domainId"`
+	RecordID   string         `json:"recordId"`
+	Generation int            `json:"generation"`
+	Attempt    int            `json:"attempt"`
+	Priority   int            `json:"priority"`
+	LeaseHash  string         `json:"leaseHash"`
+	LeaseUntil string         `json:"leaseUntil"`
+	JobPayload map[string]any `json:"jobPayload,omitempty"`
+}
+
+type PhaseTimingsMs struct {
+	Compile *float64 `json:"compile,omitempty"`
+	Run     *float64 `json:"run,omitempty"`
+	Check   *float64 `json:"check,omitempty"`
+	Cleanup *float64 `json:"cleanup,omitempty"`
+	Total   float64  `json:"total"`
 }
 
 type ResultPayload struct {
-	TaskID        string         `json:"taskId"`
-	Attempt       int            `json:"attempt"`
-	LeaseHash     string         `json:"leaseHash"`
-	RevisionID    string         `json:"revisionId"`
-	Verdict       string         `json:"verdict"`
-	Score         *float64       `json:"score,omitempty"`
-	Stars         *int           `json:"stars,omitempty"`
-	PublicResult  map[string]any `json:"publicResult"`
-	PrivateResult map[string]any `json:"privateResult"`
+	TaskID         string          `json:"taskId"`
+	Attempt        int             `json:"attempt"`
+	LeaseHash      string          `json:"leaseHash"`
+	RevisionID     string          `json:"revisionId"`
+	Verdict        string          `json:"verdict"`
+	Score          *float64        `json:"score,omitempty"`
+	Stars          *int            `json:"stars,omitempty"`
+	PublicResult   map[string]any  `json:"publicResult"`
+	PrivateResult  map[string]any  `json:"privateResult"`
+	IdempotencyKey string          `json:"idempotencyKey,omitempty"`
+	Generation     int             `json:"generation,omitempty"`
+	InfraErrorCode string          `json:"infraErrorCode,omitempty"`
+	PhaseTimingsMs *PhaseTimingsMs `json:"phaseTimingsMs,omitempty"`
+}
+
+type ResultOutcome struct {
+	Accepted         bool   `json:"accepted"`
+	Outcome          string `json:"outcome"`
+	IdempotentReplay bool   `json:"idempotentReplay"`
+}
+
+type TaskStatus struct {
+	TaskID      string         `json:"taskId"`
+	DomainID    string         `json:"domainId"`
+	RecordID    string         `json:"recordId"`
+	Generation  int            `json:"generation"`
+	Attempt     int            `json:"attempt"`
+	Priority    int            `json:"priority"`
+	Status      string         `json:"status"`
+	MaxAttempts int            `json:"maxAttempts"`
+	LeaseUntil  *string        `json:"leaseUntil"`
+	JobPayload  map[string]any `json:"jobPayload"`
+}
+
+type RequeueSummary struct {
+	Requeued     int `json:"requeued"`
+	DeadLettered int `json:"deadLettered"`
 }
 
 // JobExecutor runs a claimed judging job and MUST perform cleanup before returning.
@@ -139,6 +181,36 @@ func (c *Client) postJSON(ctx context.Context, path string, body any) (int, []by
 		return resp.StatusCode, nil, err
 	}
 	return resp.StatusCode, respBody, nil
+}
+
+func (c *Client) getJSON(ctx context.Context, path string) (int, []byte, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.cfg.BaseURL+path, nil)
+	if err != nil {
+		return 0, nil, err
+	}
+	req.Header.Set(TokenHeader, c.cfg.Token)
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return 0, nil, err
+	}
+	defer resp.Body.Close()
+	respBody, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if err != nil {
+		return resp.StatusCode, nil, err
+	}
+	return resp.StatusCode, respBody, nil
+}
+
+func errorCodeOf(body []byte) string {
+	var env struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal(body, &env); err != nil {
+		return ""
+	}
+	return env.Error.Code
 }
 
 func (c *Client) Heartbeat(ctx context.Context, freeSlots int) error {
@@ -224,20 +296,107 @@ func (c *Client) Renew(ctx context.Context, taskID string, attempt int, leaseHas
 	}
 }
 
+func (c *Client) ReportResultOutcome(ctx context.Context, res ResultPayload) (ResultOutcome, error) {
+	status, body, err := c.postJSON(ctx, "/internal/judging/result", res)
+	if err != nil {
+		return ResultOutcome{}, err
+	}
+	switch status {
+	case http.StatusUnauthorized:
+		return ResultOutcome{}, ErrUnauthorized
+	case http.StatusConflict:
+		switch errorCodeOf(body) {
+		case "RESULT_CONFLICT":
+			return ResultOutcome{}, ErrResultConflict
+		case "INVALID_GENERATION":
+			return ResultOutcome{}, ErrInvalidGeneration
+		default:
+			return ResultOutcome{}, ErrStaleRejected
+		}
+	case http.StatusOK:
+		var out ResultOutcome
+		if len(body) > 0 {
+			if err := json.Unmarshal(body, &out); err != nil {
+				return ResultOutcome{}, err
+			}
+		}
+		if out.Outcome == "" {
+			out.Outcome = "ACCEPTED"
+		}
+		out.Accepted = out.Outcome == "ACCEPTED"
+		return out, nil
+	default:
+		return ResultOutcome{}, fmt.Errorf("result unexpected HTTP %d", status)
+	}
+}
+
 func (c *Client) ReportResult(ctx context.Context, res ResultPayload) error {
-	status, _, err := c.postJSON(ctx, "/internal/judging/result", res)
+	_, err := c.ReportResultOutcome(ctx, res)
+	return err
+}
+
+// Cancel requests the two-phase cancel transition for a pending or leased task.
+func (c *Client) Cancel(ctx context.Context, taskID string) error {
+	status, body, err := c.postJSON(ctx, "/internal/judging/cancel", map[string]any{"taskId": taskID})
 	if err != nil {
 		return err
 	}
 	switch status {
 	case http.StatusUnauthorized:
 		return ErrUnauthorized
-	case http.StatusConflict:
-		return ErrStaleRejected
 	case http.StatusOK:
 		return nil
+	case http.StatusNotFound:
+		return ErrTaskNotFound
+	case http.StatusConflict:
+		if errorCodeOf(body) == "TASK_NOT_CANCELLABLE" {
+			return ErrTaskNotCancellable
+		}
+		return fmt.Errorf("cancel conflict: %s", errorCodeOf(body))
 	default:
-		return fmt.Errorf("result unexpected HTTP %d", status)
+		return fmt.Errorf("cancel unexpected HTTP %d", status)
+	}
+}
+
+// TaskStatus fetches the current worker-visible status, lease and job payload for one task.
+func (c *Client) TaskStatus(ctx context.Context, taskID string) (*TaskStatus, error) {
+	status, body, err := c.getJSON(ctx, "/internal/judging/tasks/"+url.PathEscape(taskID))
+	if err != nil {
+		return nil, err
+	}
+	switch status {
+	case http.StatusUnauthorized:
+		return nil, ErrUnauthorized
+	case http.StatusNotFound:
+		return nil, ErrTaskNotFound
+	case http.StatusOK:
+		var view TaskStatus
+		if err := json.Unmarshal(body, &view); err != nil {
+			return nil, err
+		}
+		return &view, nil
+	default:
+		return nil, fmt.Errorf("status unexpected HTTP %d", status)
+	}
+}
+
+// RequeueExpired sweeps expired leases back to pending (or dead_letter when attempts are exhausted).
+func (c *Client) RequeueExpired(ctx context.Context) (RequeueSummary, error) {
+	status, body, err := c.postJSON(ctx, "/internal/judging/requeue", map[string]any{})
+	if err != nil {
+		return RequeueSummary{}, err
+	}
+	switch status {
+	case http.StatusUnauthorized:
+		return RequeueSummary{}, ErrUnauthorized
+	case http.StatusOK:
+		var summary RequeueSummary
+		if err := json.Unmarshal(body, &summary); err != nil {
+			return RequeueSummary{}, err
+		}
+		return summary, nil
+	default:
+		return RequeueSummary{}, fmt.Errorf("requeue unexpected HTTP %d", status)
 	}
 }
 
@@ -245,12 +404,12 @@ func (c *Client) ReportResult(ctx context.Context, res ResultPayload) error {
 // real free/total slot counts via Heartbeat, renews active leases, and releases
 // every slot strictly once after cleanup finishes (even on panic or cancellation).
 type WorkerLoop struct {
-	client     *Client
-	exec       JobExecutor
-	inUse      atomic.Int64
-	peakInUse  atomic.Int64
-	slots      chan struct{}
-	wg         sync.WaitGroup
+	client    *Client
+	exec      JobExecutor
+	inUse     atomic.Int64
+	peakInUse atomic.Int64
+	slots     chan struct{}
+	wg        sync.WaitGroup
 }
 
 func NewWorkerLoop(client *Client, exec JobExecutor) *WorkerLoop {
@@ -398,6 +557,9 @@ func (w *WorkerLoop) Run(ctx context.Context) error {
 			}
 			if res.LeaseHash == "" {
 				res.LeaseHash = claimed.LeaseHash
+			}
+			if res.Generation == 0 {
+				res.Generation = claimed.Generation
 			}
 			// ReportResult tolerates ErrStaleRejected cleanly; slot is released by defer.
 			_ = w.client.ReportResult(context.Background(), res)

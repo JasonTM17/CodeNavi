@@ -111,3 +111,8 @@ Mẫu bổ sung cho tutor search: POST `/codenavi/api/v1/tutor/search` với Bea
 - `NOT_RUN_CI` chạy GitHub Actions; `NOT_RUN_EXTERNAL_SANDBOX` sandbox Linux bên ngoài; `NOT_RUN` cụm Patroni HA/staging thật.
 - `NOT_RUN_HUMAN_STUDY` nghiên cứu người dùng; `NOT_RUN` chứng nhận G6.
 - `NOT_RUN` thiết bị Android thật, đồng bộ hai thiết bị thật, đăng nhập thật trên ứng dụng Android; `NOT_RUN` worker Go/Python ngoài tiến trình; bàn giao hoàn tất Phase 12/15 phụ thuộc các mục trên.
+
+## Cập nhật sau audit (lát cắt worker Spring Phase 16)
+
+- Bộ Gradle Spring đã được chạy lại trong lát cắt [spring-worker-handoff-phase16.md](spring-worker-handoff-phase16.md) trên cây hiện tại: unit 9/9, architecture-tests 14/14, contract-tests 6/6, `:app:integrationTest` 41/41 trên Testcontainers PostgreSQL 17 (`postgres:17-alpine`), `:app:bootJar` thành công; audit HTTP thật mới trên container `postgres:17` riêng đạt 3/3 test Node và 0 container sót. Audit Phase 10 gốc cũng chạy lại sống trong lát cắt này (`tests/infra/spring-session-phase10.test.mjs`) và tái lập đúng bằng chứng đã commit (3/3 pass). Các kết quả này bổ sung bằng chứng kiểm thử Spring nhưng **không thay thế** phép đo HTTP phiên/đăng nhập của audit gốc ở trên.
+- Mục Phase 10 “Bàn giao dịch vụ thật cho 12 và 15, API mẫu, nhật ký đã lọc và bằng chứng kiểm thử Spring” **vẫn giữ mở**: chưa có đăng nhập/đồng bộ trên thiết bị Android thật (`NOT_RUN`), chưa chạy GitHub Actions (`NOT_RUN_CI`), chưa có luồng nộp bài đầy đủ cho Phase 12 trong phạm vi lát cắt worker và vẫn còn `NOT_RUN` Patroni HA/staging, sandbox Linux ngoài, nghiên cứu người dùng, G6. OIDC/đặt lại mật khẩu/rate-limit/xác minh email vẫn `NOT_IMPLEMENTED`.

@@ -1,6 +1,6 @@
 # Phase 16 — Hồ sơ 52 trên bộ điều phối thử độc lập và bàn giao ghép Spring thật cho Phase 06
 
-Trạng thái: **phần kiểm chứng offline trên bộ điều phối thử độc lập đã `PASS`**; **ghép Spring thật cho Hồ sơ 52 và Phase 06 vẫn `NOT_RUN_SPRING_LIVE`**; `NOT_RUN_CI`; chứng nhận G6 `NOT_RUN`; sandbox Linux cô lập `NOT_RUN_EXTERNAL_SANDBOX`. Mục cuối Phase 16 **chưa thể đánh dấu hoàn tất** cho đến khi có bằng chứng Spring sống chạy đủ 272 key thật và Phase 06 nghiệm thu ca ghép.
+Trạng thái: **phần kiểm chứng offline trên bộ điều phối thử độc lập đã `PASS`**; **lát cắt giao thức worker Spring sống (claim payload, status, cancel, result idempotent + infra/timings, requeue lease hết hạn) đã `PASS`** trên Spring Boot + PostgreSQL 17 thật ([spring-worker-handoff-phase16.md](spring-worker-handoff-phase16.md)); **ghép Spring thật cho Hồ sơ 52 và Phase 06 vẫn `NOT_RUN_SPRING_LIVE`**; `NOT_RUN_CI`; chứng nhận G6 `NOT_RUN`; sandbox Linux cô lập `NOT_RUN_EXTERNAL_SANDBOX`. Mục cuối Phase 16 **chưa thể đánh dấu hoàn tất** cho đến khi có bằng chứng Spring sống chạy đủ 272 key thật và Phase 06 nghiệm thu ca ghép.
 
 ## 1. Bằng chứng TC-52 và bộ điều phối thử đã có
 
@@ -55,12 +55,18 @@ Worker Go hiện có [client.go](../workers/go-runner/internal/springclient/clie
 
 ### 2.3 Khoảng trống hợp đồng phải đóng trước khi nối Spring sống
 
-1. **Claim chưa trả gói job thực thi:** `ClaimedTask`/`claimNextTask` chỉ trả định danh, attempt, priority, leaseHash, leaseUntil; không trả `jobPayload` đang lưu ở `judging.tasks.job_payload`, không có `mode`, `runtimeId`, `revisionId`, `purpose`, giới hạn tài nguyên hay tham chiếu gói đầu vào. `job-v1` dùng `jobId` 24 hex, `attemptId`, `leaseToken`, `sequence`; Spring dùng `taskId` UUID, `attempt` số nguyên, `leaseHash` 64 hex. Cần chốt adapter/mở rộng DTO và trả đủ dữ liệu cho worker.
-2. **Thiếu endpoint hủy và trạng thái:** `JudgingApi` có `cancelTask` nhưng controller chưa map HTTP nào cho hủy; chưa có endpoint public job status hay tương đương `/worker-lifecycle/v1/cancel`. Cần bổ sung hợp đồng hủy hai pha, chống ghi kết quả muộn và dọn slot trước khi xác nhận.
-3. **Result chưa idempotent và thiếu trường hợp đồng:** `ResultRequest` không có `idempotencyKey`, `infraErrorCode`, `phaseTimingsMs` hay ràng buộc `generation`; replay cùng khóa đang trả 409 `STALE_REJECTED` thay vì phân biệt replay idempotent với xung đột; chưa có quy tắc chuẩn hóa lỗi hạ tầng về `SE` tại Spring.
-4. **Chưa có lưu trữ/chứng nhận Hồ sơ 52:** không có bảng/endpoint cho bản ghi chứng nhận theo `(key, category)` với `verdict`, `skipped`, `status`, `profileId`, `revisionId`, `infraErrorCode`, `leakDetected`; không có truy vấn/export dossier. `heartbeat` chỉ nhận chuỗi `runtimeDigest`/`profileDigest`, chưa kiểm allowlist attestation bên ngoài; bằng chứng phải lấy expected outcomes từ đặc tả độc lập và profile truth từ map attestation bên ngoài, không tin cờ tự khai của worker.
-5. **Python SQL worker lệch giao thức:** worker SQL dùng `contractVersion: 1`, `identity` lồng nhau, `/v1/execute` và `/v1/cancel`, chưa phải `job-v1`/`ResultEnvelopeV1`; thiếu adapter chuyển đổi hai chiều và quy ước `verdict`/`reasonCode`/`infraErrorCode` cho trạng thái hủy (`job-v1` không có `CANCELED` trong enum `infraErrorCode`).
-6. **Executor production chưa nối:** `cmd/go-runner` mới có stub; cần nối cấu hình profile đã duyệt, sandbox/go-judge Linux thật, bốn máy chấm và dọn tài nguyên; `HostBudget` của Phase 47 mới ở mức probe, chưa nối `WorkerLoop` production; chưa có HTTP cho requeue tự động khi lease hết hạn (chỉ có `reclaimExpiredLease` nội bộ, không có sweeper/controller gọi).
+> Trạng thái từng khoảng trống sau lát cắt [spring-worker-handoff-phase16.md](spring-worker-handoff-phase16.md): mục 1 **đóng một phần**, mục 2 **đóng một phần**, mục 3 **đóng một phần**, mục 4 **còn mở**, mục 5 **còn mở**, mục 6 **còn mở**.
+
+1. **Claim chưa trả gói job thực thi (đóng một phần):** `ClaimedTask`/`claimNextTask` giờ trả thêm `jobPayload` nguyên từ `judging.tasks.job_payload` (và `reclaimExpiredLease` cũng vậy). Vẫn chưa có adapter `JobEnvelopeV1` (`jobId` 24 hex/`attemptId`/`leaseToken`/`sequence`/`limits` chuẩn) — hợp đồng wire vẫn là `taskId` UUID, `attempt` số nguyên, `leaseHash` 64 hex cộng `jobPayload` thô.
+2. **Thiếu endpoint hủy và trạng thái (đóng một phần):** đã có `POST /internal/judging/cancel` (hủy một pha task/attempt/record, kết quả muộn `409 STALE_REJECTED`, hủy lần hai `409 TASK_NOT_CANCELLABLE`) và `GET /internal/judging/tasks/{taskId}` (status/lease/jobPayload). Chưa có hợp đồng hủy hai pha `cancelRequested` + worker xác nhận dọn slot trước khi chốt.
+3. **Result chưa idempotent và thiếu trường hợp đồng (đóng một phần):** `ResultRequest` đã nhận `idempotencyKey`, `infraErrorCode`, `phaseTimingsMs`, `generation`; replay cùng khóa + nội dung khớp trả `200 idempotentReplay=true` (không nhân đôi history/generation), cùng khóa khác nội dung `409 RESULT_CONFLICT`, không khóa giữ `409 STALE_REJECTED`; `infraErrorCode` bắt buộc `SE` (`400 INFRA_VERDICT_CONFLICT`), timings ghi vào `compile_ms/run_ms/check_ms/cleanup_ms`, SE ghi `outcome=infra_error` + `infra_error_code`. Hạn chế: không có cột lưu khóa/digest (không thêm migration), replay so khớp nội dung đã lưu nhưng không so `phaseTimingsMs`.
+4. **Chưa có lưu trữ/chứng nhận Hồ sơ 52 (còn mở):** không có bảng/endpoint cho bản ghi chứng nhận theo `(key, category)` với `verdict`, `skipped`, `status`, `profileId`, `revisionId`, `infraErrorCode`, `leakDetected`; không có truy vấn/export dossier. `heartbeat` chỉ nhận chuỗi `runtimeDigest`/`profileDigest`, chưa kiểm allowlist attestation bên ngoài; bằng chứng phải lấy expected outcomes từ đặc tả độc lập và profile truth từ map attestation bên ngoài, không tin cờ tự khai của worker.
+5. **Python SQL worker lệch giao thức (còn mở):** worker SQL dùng `contractVersion: 1`, `identity` lồng nhau, `/v1/execute` và `/v1/cancel`, chưa phải `job-v1`/`ResultEnvelopeV1`; thiếu adapter chuyển đổi hai chiều và quy ước `verdict`/`reasonCode`/`infraErrorCode` cho trạng thái hủy (`job-v1` không có `CANCELED` trong enum `infraErrorCode`).
+6. **Executor production chưa nối (còn mở):** `cmd/go-runner` mới có stub; cần nối cấu hình profile đã duyệt, sandbox/go-judge Linux thật, bốn máy chấm và dọn tài nguyên; `HostBudget` của Phase 47 mới ở mức probe, chưa nối `WorkerLoop` production. Đã có `POST /internal/judging/requeue` quét lease hết hạn (`FOR UPDATE SKIP LOCKED`) đưa về `pending` hoặc `dead_letter`, nhưng chưa có scheduler/tiến trình quét định kỳ gọi nó; task `dead_letter` chưa cập nhật lifecycle record trong `submission.records`.
+
+### 2.4 Bằng chứng lát cắt Spring sống đã bổ sung
+
+[spring-worker-handoff-phase16.md](spring-worker-handoff-phase16.md) ghi lại audit HTTP thật trên Spring Boot + PostgreSQL 17 (container riêng `codenavi-tc16h-*`, image local `postgres:17`, cổng loopback ngẫu nhiên khác `8888`), bằng chứng canonical [spring-worker-handoff-phase16-evidence-v1.json](../infra/release/spring-worker-handoff-phase16-evidence-v1.json), test [spring-worker-handoff-phase16.test.mjs](../tests/infra/spring-worker-handoff-phase16.test.mjs) (3/3 pass, audit sống tái lập đúng bằng chứng đã commit, 20 biến thể sửa dữ liệu bị từ chối), cùng `WorkerHandoffIntegrationTest` trên Testcontainers PostgreSQL 17 (`:app:integrationTest` 41/41 pass) và Go `internal/springclient` unit 3/3 pass. Nhãn trung thực của lát cắt: `completionOK: false`, `phase16LastItemComplete: false`, `jobV1WireEnvelopeAdapter=NOT_IMPLEMENTED`, `dossier52CertificationStorage=NOT_IMPLEMENTED`, `dossier52AttestationAllowlist=NOT_IMPLEMENTED`, `dossier52Live272=NOT_RUN`, `pythonSqlJobV1Adapter=NOT_IMPLEMENTED`, `productionExecutorWiring=NOT_IMPLEMENTED`.
 
 ## 3. Các bước còn lại để ghép Spring thật (đề xuất cho 06/15/16)
 
@@ -86,13 +92,14 @@ Bổ sung khi có môi trường Spring/PostgreSQL 17 cục bộ (không thay th
 
 ```sh
 node --test --test-concurrency=1 tests/infra/spring-queue-phase47.test.mjs
+node --test --test-concurrency=1 tests/infra/spring-worker-handoff-phase16.test.mjs
 ```
 
 ## 5. Ranh giới `NOT_RUN` (không suy rộng)
 
 | Nhãn | Ý nghĩa trong tài liệu này |
 |---|---|
-| `NOT_RUN_SPRING_LIVE` | Chưa có bằng chứng Spring sống nhận đủ job, chạy máy chấm, ghi bản ghi chứng nhận Hồ sơ 52 và trả kết quả cho 272 key; probe Phase 47 chỉ kiểm hàng đợi cục bộ, không phải ca ghép Dossier 52/Phase 06. Bằng chứng offline giữ `springReal: false` |
+| `NOT_RUN_SPRING_LIVE` | Chưa có bằng chứng Spring sống nhận đủ job, chạy máy chấm, ghi bản ghi chứng nhận Hồ sơ 52 và trả kết quả cho 272 key; probe Phase 47 chỉ kiểm hàng đợi cục bộ và lát cắt worker Phase 16 chỉ kiểm giao thức claim/status/cancel/result/requeue, không phải ca ghép Dossier 52/Phase 06. Bằng chứng offline giữ `springReal: false` |
 | `NOT_RUN_EXTERNAL_SANDBOX` | Chưa chạy go-judge Linux thật với cgroups v2/seccomp/namespace, chưa có attestation profile host thật; `model-only-profile` chỉ là nhãn mô hình |
 | `NOT_RUN` | Chưa chạy 272 cặp thật, chưa có G6, chưa có HA/Patroni/staging, chưa có requeue tự động qua HTTP, chưa chạy runtime Java thật cho đủ bốn máy chấm |
 | `NOT_RUN_CI` | Bằng chứng mới là chạy cục bộ trên cây làm việc sạch; chưa phải một lượt GitHub Actions |

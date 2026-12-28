@@ -47,6 +47,15 @@ data class FinalizeRecordCommand(
     val now: Instant,
 )
 
+data class FinalizedRecordResult(
+    val revisionId: UUID,
+    val verdict: String,
+    val score: BigDecimal?,
+    val stars: Int?,
+    val publicResult: Map<String, Any?>,
+    val privateResult: Map<String, Any?>,
+)
+
 data class SubmissionSummaryView(
     val recordId: UUID,
     val pid: Int,
@@ -71,6 +80,7 @@ interface SubmissionApi {
     fun listHistory(domainId: String, uid: Long, limit: Int): List<SubmissionSummaryView>
     fun findPublicSummary(domainId: String, uid: Long, recordId: UUID): SubmissionSummaryView?
     fun findSummaryById(domainId: String, recordId: UUID): SubmissionSummaryView? = null
+    fun findFinalizedResult(domainId: String, recordId: UUID, generation: Int): FinalizedRecordResult? = null
     fun eraseUserPayloads(domainId: String, uid: Long, subjectHash: String, now: Instant): Int
     fun createRejudgeBatch(domainId: String, problemId: Int, targetRevId: UUID, requestedBy: Long, reason: String, now: Instant): UUID
 }
