@@ -313,7 +313,7 @@ test('U16–U17 file map matches live clean-source build and maps existing files
 
     assert.equal(mapJson.schemaVersion, 1);
     assert.equal(mapJson.groups.length, 7);
-    assert.equal(mapJson.summary.uniqueTrackedFileCount, 49);
+    assert.equal(mapJson.summary.uniqueTrackedFileCount, 55);
     assert.equal(mapJson.summary.allMappedFilesExist, true);
     assert.equal(mapJson.summary.allRegressionTestsExist, true);
     assert.equal(mapJson.summary.filesWithEmptyExportsAndSelectors.length, 5, 'only main entry + 4 @import-only CSS facades have no direct export/selector');

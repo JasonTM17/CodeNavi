@@ -40,16 +40,22 @@
    10. `design-system/responsive/overlays.css`
    11. `design-system/components/auth.css`
 3. `styles/studios.css`
-   1. `design-system/features/system-design.css`
-   2. `design-system/features/pattern-studio.css`
-   3. `design-system/responsive/studios.css`
+   1. `design-system/features/system-design/workbench.css`
+   2. `design-system/features/system-design/rag-status.css`
+   3. `design-system/features/system-design/palette-hud.css`
+   4. `design-system/features/system-design/canvas-nodes.css`
+   5. `design-system/features/pattern-studio.css`
+   6. `design-system/responsive/studios.css`
 4. `styles/contests.css`
    1. `design-system/features/contests.css`
    2. `design-system/features/leaderboard.css`
-   3. `design-system/features/game.css`
-   4. `design-system/features/game-hints.css`
-   5. `design-system/responsive/contests.css`
-   6. `design-system/responsive/game.css`
+   3. `design-system/features/game/game-map.css`
+   4. `design-system/features/game/game-level.css`
+   5. `design-system/features/game/game-verdict.css`
+   6. `design-system/features/game/game-arenas.css`
+   7. `design-system/features/game-hints.css`
+   8. `design-system/responsive/contests.css`
+   9. `design-system/responsive/game.css`
 
 Thứ tự trên là một phần của public behavior. Không được dồn toàn bộ responsive rule xuống cuối hoặc sắp xếp lại import theo tên file: `responsive/layout.css` hiện đứng trước overlay, `responsive/overlays.css` đứng trước auth, và các responsive studio/contest đứng sau feature rule tương ứng.
 

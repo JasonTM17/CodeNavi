@@ -1356,11 +1356,11 @@
         "wave": "U16.D"
       },
       {
-        "fileCount": 9,
+        "fileCount": 15,
         "id": "u16-e-css-build",
-        "internalDependencyCount": 24,
+        "internalDependencyCount": 30,
         "publicApiCount": 0,
-        "regressionTestCount": 11,
+        "regressionTestCount": 10,
         "rollbackStepCount": 3,
         "wave": "U16.E"
       },
@@ -1388,7 +1388,7 @@
     "summary": {
       "allMappedFilesExist": true,
       "allRegressionTestsExist": true,
-      "cssFileCount": 9,
+      "cssFileCount": 15,
       "filesWithEmptyExportsAndSelectors": [
         "apps/web/src/main.mjs",
         "apps/web/src/styles/contests.css",
@@ -1398,8 +1398,8 @@
       ],
       "groupCount": 7,
       "proposedModuleCount": 6,
-      "totalGroupFileAssignments": 55,
-      "uniqueTrackedFileCount": 49
+      "totalGroupFileAssignments": 61,
+      "uniqueTrackedFileCount": 55
     }
   },
   "lifecycleModel": {
