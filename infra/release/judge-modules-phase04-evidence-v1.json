@@ -1,0 +1,511 @@
+{
+  "boundaries": {
+    "browserUi": "NOT_RUN",
+    "dockerMissingImageLive": "NOT_RUN",
+    "g4Live": "NOT_RUN",
+    "g6Certification": "NOT_RUN",
+    "githubActionsCi": "NOT_RUN_CI",
+    "j4Certification": "NOT_RUN",
+    "j5FairnessMeasurements": "NOT_RUN",
+    "javaRuntimeAlgorithmPatterns": "NOT_RUN",
+    "linuxGoJudgeService": "NOT_RUN",
+    "liveMultiRuntimeCertification": "NOT_RUN",
+    "springLive": "NOT_RUN_SPRING_LIVE",
+    "staging": "NOT_RUN"
+  },
+  "decompositionStatus": {
+    "J6_0": "VERIFIED_OFFLINE",
+    "J6_1": "VERIFIED_OFFLINE",
+    "J6_2": "VERIFIED_OFFLINE_NODE_AND_PYTHON_CONTRACT",
+    "J6_3": "PARTIAL_OPEN_SIMULATOR_TICK_GROUPS",
+    "J6_4": "PARTIAL_OPEN_ANALYZER_AND_HARNESS_INTERNAL_SPLIT",
+    "J6_5": "OFFLINE_SUITES_PRESENT_LIVE_BEFORE_AFTER_NOT_RUN"
+  },
+  "item": "Phase 04 J6 judge-module decomposition and TC-04 offline certification contracts",
+  "j6_0": {
+    "coordinatorBoundaries": {
+      "algorithmCasePlanExtracted": true,
+      "algorithmRegistrationExtracted": true,
+      "patternCoordinatorBounded": true,
+      "patternGoJudgeClientExtracted": true,
+      "patternLocalPortExtracted": true,
+      "patternPreviewExtracted": true,
+      "patternSandboxErrorsExtracted": true,
+      "sqlCertificateExtracted": true,
+      "sqlProtocolAdapterExtracted": true,
+      "sysdesignPrimitivesExtracted": true,
+      "sysdesignStartupAttestationExtracted": true
+    },
+    "crossTrackImportViolations": [],
+    "evidenceIdentityPath": "apps/api/src/platform/execution/evidence-identity.ts",
+    "executorCycleCount": 0,
+    "executorImportEdgeCount": 32,
+    "executorTracksSorted": [
+      "algorithm",
+      "pattern",
+      "sql",
+      "sysdesign"
+    ],
+    "facadeIdentity": {
+      "algorithm": true,
+      "pattern": true,
+      "sql": true,
+      "sysdesign": true
+    },
+    "facadeThin": {
+      "algorithm": true,
+      "pattern": true,
+      "sql": true,
+      "sysdesign": true
+    },
+    "layoutContractDocs": {
+      "adr0009RecordsSharedIdentity": true,
+      "adr0012ListsTrackModules": true,
+      "folderLayoutPinsSharedIdentity": true
+    },
+    "packageToAppImportViolations": [],
+    "requiredExecutorFilesPresent": {
+      "algorithm": true,
+      "pattern": true,
+      "sql": true,
+      "sysdesign": true
+    },
+    "requiredPackageFilesPresent": {
+      "packages/judge-algorithm/src": true,
+      "packages/judge-patterns/src": true,
+      "packages/judge-sysdesign/src": true
+    },
+    "requiredPythonFilesPresent": true,
+    "sharedIdentity": {
+      "algorithmAttestationReexportsSharedIdentity": true,
+      "digestStable": true,
+      "noCrossTrackAttestationImport": true,
+      "patternAdapterUsesSharedIdentity": true,
+      "releaseCommitStrict": true,
+      "sha256IdentityStrict": true,
+      "sqlCertificateUsesSharedIdentity": true
+    }
+  },
+  "j6_1": {
+    "casePlan": {
+      "invalidInputRejectedBeforeResources": true,
+      "kinds": {
+        "class_sequence": true,
+        "custom": true,
+        "function": true,
+        "stdin_stdout": true
+      },
+      "rejectsInvalidCustom": true
+    },
+    "catalogFixtures": {
+      "harnessPlans": 128,
+      "hiddenCases": 123,
+      "negativeCases": 155,
+      "negativeWa": 155,
+      "positiveAc": 155,
+      "positiveCases": 155,
+      "problems": 32,
+      "runtimePairs": 128
+    },
+    "lifecycle": {
+      "betweenCaseErrorPreservesVerdict": true,
+      "cancelAfterCompileDisposesOnce": true,
+      "cleanupUnconfirmedPropagates": true,
+      "compileErrorCeWithoutRunOrDispose": true,
+      "customWrongAnswerUngraded": true,
+      "negativeWa": true,
+      "nonOkOutcomePreservesAccounting": true,
+      "positiveAc": true,
+      "unverifiedCapabilityBlocksExecution": true
+    },
+    "resultShapeFailures": []
+  },
+  "j6_2": {
+    "catalog": {
+      "hiddenTestcases": 108,
+      "problems": 32,
+      "runtimePairs": 64,
+      "testcases": 140
+    },
+    "nodeAdapter": {
+      "cancelReturnsCanceledSystemVerdict": true,
+      "cancelSendsFullIdentity": true,
+      "certificateChecks": {
+        "acceptsValidSyntheticFixture": true,
+        "rejectsDigestMismatch": true,
+        "rejectsMissingChecks": true,
+        "rejectsUnverifiedSourceTree": true,
+        "rejectsWindowsLoopbackIsolation": true,
+        "rejectsWrongGate": true
+      },
+      "dialectMismatchRejectedBeforeFetch": true,
+      "hiddenDiagnosticsAbsentFromCoreResult": true,
+      "identityMismatchRejectedBeforeResult": true,
+      "mismatchTriggersCancel": true,
+      "protocolDigestStable": true,
+      "requiredSqlChecks": [
+        "native reference, null, duplicate, bigint",
+        "native protocol and privilege defense",
+        "native cancel + destruction",
+        "native watchdog + destruction",
+        "two concurrent slots preserve separate state",
+        "expired manifest recovers abandoned slot"
+      ],
+      "transportFailureCleanupUnconfirmed": true,
+      "waCompletedDatasetNotPassed": true
+    },
+    "pythonAdapter": {
+      "acceptsNodeSqlJob": true,
+      "comparatorFixtures": {
+        "namesSorted": [
+          "bag_order_insensitive",
+          "bigint_not_rounded",
+          "decimal_precision_diff",
+          "decimal_scale_equal",
+          "duplicates_counted",
+          "float_tolerance_outside",
+          "float_tolerance_within",
+          "large_result_compared_after_preview",
+          "null_is_not_text",
+          "null_is_not_zero",
+          "ordered_rejects_permutation",
+          "signed_zero_equal",
+          "ties_group_order",
+          "ties_multiplicity"
+        ],
+        "passed": 14,
+        "total": 14
+      },
+      "largePreviewTruncated": true,
+      "nodeToPythonDatasetDigestParity": true,
+      "parseJobSeparatedFunctionPresent": true,
+      "pythonAvailable": true,
+      "rejectsDigestMismatch": true,
+      "rejectsHiddenDatasetOnRun": true
+    },
+    "resultShapeFailures": []
+  },
+  "j6_3": {
+    "executor": {
+      "abortBeforeStartRejected": true,
+      "invalidRuntimeModeSe": true,
+      "previewSanitized": true,
+      "runPublicOnly": true,
+      "submitAc": true
+    },
+    "goldenVectors": {
+      "mutantsMatch": 68,
+      "mutantsTotal": 68,
+      "problems": 20,
+      "referencesMatch": 20,
+      "startersMatch": 20
+    },
+    "hiddenPrivacy": {
+      "bottleneckEqual": true,
+      "hiddenCanaryAbsentFromRunPreview": true,
+      "hiddenCanaryAbsentFromSubmitPreview": true,
+      "hiddenOverloadStillGradesSubmit": true,
+      "publicNodeLoadEqual": true,
+      "publicSummaryEqual": true,
+      "runPreviewPublicOnly": true
+    },
+    "resultShapeFailures": [],
+    "simulatorBoundary": {
+      "primitivesExtracted": true,
+      "singleFileLineCount": 1255
+    },
+    "startupAttestation": {
+      "allChecksTrue": true,
+      "checks": 11,
+      "passed": true,
+      "runtimeDigestSha256": true,
+      "version": "codenavi-sysdesign/3"
+    }
+  },
+  "j6_4": {
+    "catalog": {
+      "harnessPlanChecksPassed": 120,
+      "harnessPlanChecksTotal": 120,
+      "harnessPlansGenerated": 120,
+      "mutants": 120,
+      "mutantsStructuralFail": 67,
+      "mutantsStructuralPass": 53,
+      "nonceLeakedIntoPlanFiles": false,
+      "problems": 15,
+      "referenceStructuralPass": 60,
+      "runtimePairs": 60,
+      "starterStructuralFail": 60
+    },
+    "executor": {
+      "behaviorWrongWa": true,
+      "cancelBeforeCompileNoCalls": true,
+      "cancelDuringRunDisposesOnce": true,
+      "cleanupErrorPriority": true,
+      "compileErrorCe": true,
+      "runAcHidesPhaseC": true,
+      "structuralMutantWaBeforeCompile": true,
+      "submitAc": true,
+      "unconfiguredSandboxSe": true
+    },
+    "harnessNegatives": {
+      "duplicateFrameRejected": true,
+      "malformedFrameRejected": true,
+      "missingDoneRejected": true,
+      "phaseCInRunRejected": true,
+      "unknownNonceRejected": true,
+      "validRunOutputAccepted": true
+    },
+    "resultShapeFailures": []
+  },
+  "j6_5": {
+    "allRequiredSuitesPresent": true,
+    "liveBeforeAfterComparison": "NOT_RUN",
+    "requiredSuites": {
+      "algorithm": [
+        "tests/algorithm/worker-boundaries.test.ts",
+        "tests/algorithm/algorithm.test.ts",
+        "tests/algorithm/custom-run.test.ts",
+        "tests/algorithm/mode-runtime-registry.test.ts"
+      ],
+      "patterns": [
+        "tests/patterns/patterns.test.ts",
+        "tests/patterns/catalog.test.ts"
+      ],
+      "shared": [
+        "tests/infra/folder-layout.test.mjs",
+        "tests/infra/service-boundaries.test.mjs"
+      ],
+      "sql": [
+        "tests/infra/sql-adapter.test.ts",
+        "tests/sql"
+      ],
+      "systemDesign": [
+        "tests/sysdesign/engine.test.ts",
+        "tests/sysdesign/oracle.test.ts",
+        "tests/sysdesign/golden.test.ts",
+        "tests/e2e/sysdesign-rag.test.mjs"
+      ]
+    },
+    "requiredSuitesPresent": {
+      "algorithm": true,
+      "patterns": true,
+      "shared": true,
+      "sql": true,
+      "systemDesign": true
+    }
+  },
+  "lineCounts": {
+    "packages/judge-patterns/src/harness.ts": 575,
+    "packages/judge-patterns/src/structural-analyzer.ts": 1239,
+    "packages/judge-sysdesign/src/simulator.ts": 1255
+  },
+  "openDecompositionItems": [
+    "packages/judge-patterns/src/harness.ts:single-file-575-lines",
+    "packages/judge-patterns/src/structural-analyzer.ts:single-file-1239-lines",
+    "packages/judge-sysdesign/src/simulator.ts:single-file-1255-lines"
+  ],
+  "phase": 4,
+  "schemaVersion": "judge-modules-phase04-evidence-v1",
+  "scope": {
+    "class": "offline-repository-contract-audit",
+    "docker": "NOT_RUN",
+    "externalSandbox": "NOT_RUN_EXTERNAL_SANDBOX",
+    "productionIsolationEvidence": false
+  },
+  "sharedJudgeInterface": {
+    "contentMatrix": {
+      "c17AbsentFromPublishedMatrix": true,
+      "c17SimulationOnly": {
+        "addedAlgorithmPairs": 132,
+        "addedOnPilotProblemIds": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "addedPairs": 4,
+        "exactlyFourAdded": true,
+        "removedPairs": 0,
+        "totalPairs": 276
+      },
+      "pillarPairs": {
+        "algorithms": 128,
+        "designPatterns": 60,
+        "sql": 64,
+        "systemDesign": 20
+      },
+      "totalPairs": 272,
+      "uniqueKeys": 272
+    },
+    "registrations": {
+      "algorithmValidation": {
+        "acceptsValidSynthetic": true,
+        "rejectsDigestMismatch": true,
+        "rejectsDirtyEvidence": true,
+        "rejectsMissingCell": true,
+        "rejectsUndeclaredRuntime": true
+      },
+      "commonDescriptorKeysSorted": [
+        "cancellationSafe",
+        "evidenceRef",
+        "execute",
+        "runtimeDigest",
+        "verified",
+        "version"
+      ],
+      "customRunVerifiedAlgorithmOnly": true,
+      "descriptorShapeOk": true,
+      "expectedKeysSorted": [
+        "class_sequence:cpp",
+        "class_sequence:java",
+        "class_sequence:javascript",
+        "class_sequence:python",
+        "design_pattern:cpp",
+        "design_pattern:java",
+        "design_pattern:javascript",
+        "design_pattern:python",
+        "function:cpp",
+        "function:java",
+        "function:javascript",
+        "function:python",
+        "sql_query:mysql",
+        "sql_query:postgresql",
+        "stdin_stdout:cpp",
+        "stdin_stdout:java",
+        "stdin_stdout:javascript",
+        "stdin_stdout:python",
+        "system_design:sysdesign_sim"
+      ],
+      "failClosed": {
+        "algorithmEmptyConfigRegistersZero": true,
+        "algorithmEnabledMissingConfigRegistersZero": true,
+        "algorithmEnabledMissingConfigThrows": true,
+        "patternDisabledRegistersZero": true,
+        "patternEnabledMissingConfigRegistersZero": true,
+        "patternEnabledMissingConfigThrows": true,
+        "sqlMissingCertificateRegistersZero": true,
+        "sysdesignAttestationFailureRegistersZero": true,
+        "sysdesignAttestationFailureRejects": true
+      },
+      "patternValidation": {
+        "acceptsValidSynthetic": true,
+        "rejectsDigestMismatch": true,
+        "rejectsFailedCancellation": true,
+        "rejectsMissingSeccomp": true
+      },
+      "registeredCount": 19,
+      "registeredKeysSorted": [
+        "class_sequence:cpp",
+        "class_sequence:java",
+        "class_sequence:javascript",
+        "class_sequence:python",
+        "design_pattern:cpp",
+        "design_pattern:java",
+        "design_pattern:javascript",
+        "design_pattern:python",
+        "function:cpp",
+        "function:java",
+        "function:javascript",
+        "function:python",
+        "sql_query:mysql",
+        "sql_query:postgresql",
+        "stdin_stdout:cpp",
+        "stdin_stdout:java",
+        "stdin_stdout:javascript",
+        "stdin_stdout:python",
+        "system_design:sysdesign_sim"
+      ],
+      "unregisteredAfterDispose": true
+    },
+    "runtimePairTable": {
+      "c17RuntimeEnabled": false,
+      "contractVersion": 1,
+      "executionModesSorted": [
+        "class_sequence",
+        "design_pattern",
+        "function",
+        "sql_query",
+        "stdin_stdout",
+        "system_design"
+      ],
+      "modePairCount": 19,
+      "modePairsSorted": [
+        "class_sequence:cpp",
+        "class_sequence:java",
+        "class_sequence:javascript",
+        "class_sequence:python",
+        "design_pattern:cpp",
+        "design_pattern:java",
+        "design_pattern:javascript",
+        "design_pattern:python",
+        "function:cpp",
+        "function:java",
+        "function:javascript",
+        "function:python",
+        "sql_query:mysql",
+        "sql_query:postgresql",
+        "stdin_stdout:cpp",
+        "stdin_stdout:java",
+        "stdin_stdout:javascript",
+        "stdin_stdout:python",
+        "system_design:sysdesign_sim"
+      ],
+      "modeRuntimeCounts": {
+        "algorithm": 12,
+        "design_pattern": 4,
+        "sql_query": 2,
+        "system_design": 1
+      },
+      "purposesSorted": [
+        "run",
+        "submit",
+        "validate"
+      ],
+      "runtimesSorted": [
+        "cpp",
+        "java",
+        "javascript",
+        "mysql",
+        "postgresql",
+        "python",
+        "sysdesign_sim"
+      ],
+      "verdictsSorted": [
+        "AC",
+        "CE",
+        "MLE",
+        "OLE",
+        "RE",
+        "SE",
+        "TLE",
+        "WA"
+      ]
+    }
+  },
+  "tc04": {
+    "missingCapabilityGate": {
+      "exactPairBlocked": 19,
+      "manifestRequiresAllRuntimes": true,
+      "pairsChecked": 19,
+      "siblingChecks": 50,
+      "siblingUnaffected": 50
+    },
+    "missingImageContract": {
+      "allInfraCodesAcceptSe": true,
+      "allInfraCodesRejectNonSe": true,
+      "ceRejected": true,
+      "infraCodesSorted": [
+        "CAPABILITY_UNAVAILABLE",
+        "CLEANUP_FAILED",
+        "GOJUDGE_UNAVAILABLE",
+        "IMAGE_MISSING",
+        "SANDBOX_TIMEOUT",
+        "SQL_WORKER_UNAVAILABLE"
+      ],
+      "rejectedNonSeCombinations": 42,
+      "seAccepted": true,
+      "waRejected": true
+    },
+    "scope": "offline-contract-only; live Docker missing-image run NOT_RUN"
+  }
+}
