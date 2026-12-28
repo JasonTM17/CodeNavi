@@ -45,7 +45,9 @@ const FACADES = {
         './design-system/features/game/game-arenas.css',
         './design-system/features/game-hints.css',
         './design-system/responsive/contests.css',
-        './design-system/responsive/game.css',
+        './design-system/responsive/game/base-breakpoints.css',
+        './design-system/responsive/game/desktop-studio.css',
+        './design-system/responsive/game/mobile-studio.css',
     ],
 };
 

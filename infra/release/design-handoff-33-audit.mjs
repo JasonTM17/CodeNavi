@@ -641,7 +641,9 @@ const U16_U17_GROUP_DEFS = [
             'apps/web/src/styles/studios.css',
             'apps/web/src/styles/layout.css',
             'apps/web/src/styles/tokens.css',
-            'apps/web/src/styles/design-system/responsive/game.css',
+            'apps/web/src/styles/design-system/responsive/game/base-breakpoints.css',
+            'apps/web/src/styles/design-system/responsive/game/desktop-studio.css',
+            'apps/web/src/styles/design-system/responsive/game/mobile-studio.css',
         ],
         proposedModules: [],
         targetResponsibilities: [

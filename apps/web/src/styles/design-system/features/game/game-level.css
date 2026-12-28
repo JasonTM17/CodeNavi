@@ -224,7 +224,7 @@
     font-size: 14px;
     font-weight: 600;
 }
-/* Phone-only studio chrome; responsive/game.css shows it at <=740px. */
+/* Phone-only studio chrome; responsive/game/mobile-studio.css shows it at <=740px. */
 .cn-game-phone-bar {
     display: none;
 }

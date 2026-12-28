@@ -7,7 +7,7 @@
     background: transparent;
     box-shadow: none;
 }
-/* Phone-only selected-node strip; responsive/game.css shows it at <=740px. */
+/* Phone-only selected-node strip; responsive/game/mobile-studio.css shows it at <=740px. */
 .cn-sd-phone-selected {
     display: none;
 }
