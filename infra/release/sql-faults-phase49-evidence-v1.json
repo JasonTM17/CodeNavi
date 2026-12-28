@@ -1,0 +1,432 @@
+{
+  "boundaries": {
+    "cleanupQuarantineFaultInjection": "PROCESS_LOCAL_CLEANUP_SHIM_FAULT_INJECTION_NOT_DAEMON_STOP",
+    "externalSandboxLinux": "NOT_RUN_EXTERNAL_SANDBOX",
+    "githubActionsCi": "NOT_RUN_CI",
+    "hostScope": "LOCAL_DOCKER_DESKTOP_WINDOWS_LOOPBACK_PG17_MYSQL84_OWN_CONTAINERS",
+    "humanStudy": "NOT_RUN_HUMAN_STUDY",
+    "liveDockerDaemonFailure": "NOT_RUN_LIVE_DAEMON_FAILURE",
+    "port8888Constraint": "never used or bound by audit containers",
+    "productionIsolationEvidence": false,
+    "springLive": "NOT_RUN_SPRING_LIVE"
+  },
+  "containerPolicy": {
+    "exactIdCleanupInFinally": true,
+    "loopbackHost": "127.0.0.1",
+    "namePrefix": "codenavi-tc49flt-",
+    "port8888Used": false,
+    "prefixTranslationMethod": "PROCESS_LOCAL_DOCKER_SUBPROCESS_NAME_PREFIX_SHIM",
+    "safetyNetRecoveredContainers": 0
+  },
+  "dialectReports": {
+    "mysql": {
+      "cancelDuringCreate": {
+        "cancelEventSet": true,
+        "compareCalls": 0,
+        "completedDatasets": 0,
+        "containerRemoved": true,
+        "containersCreated": 1,
+        "lifecycle": "canceled",
+        "manifestObservedDuringCreation": true,
+        "passed": 0,
+        "reasonCode": "CANCELED",
+        "slotDirectoriesEmpty": true,
+        "verdict": "SE"
+      },
+      "containerLifecycle": {
+        "allRemovedByExactId": true,
+        "containersCreated": 6,
+        "containersRemaining": 0,
+        "slotDirectoriesRemaining": 0
+      },
+      "controls": {
+        "normalAC": {
+          "compareCalls": 1,
+          "compareEqual": true,
+          "completedDatasets": 1,
+          "lifecycle": "finished",
+          "markerIsolation": {
+            "containsOwnMarker": true,
+            "noForeignMarkers": true,
+            "publicRowCount": 2
+          },
+          "passed": 1,
+          "reasonCode": "ACCEPTED",
+          "verdict": "AC"
+        },
+        "normalWA": {
+          "compareCalls": 1,
+          "compareEqual": false,
+          "completedDatasets": 1,
+          "lifecycle": "finished",
+          "markerIsolation": {
+            "containsOwnMarker": true,
+            "noForeignMarkers": true,
+            "publicRowCount": 4
+          },
+          "passed": 0,
+          "reasonCode": "RESULT_MISMATCH",
+          "verdict": "WA"
+        },
+        "twoRunsNoLeakage": {
+          "containersCreated": 1,
+          "containersRemoved": true,
+          "distinctContainers": true,
+          "run1OnlyOwnMarkers": true,
+          "run2OnlyOwnMarkers": true,
+          "slotDirectoriesEmpty": true
+        }
+      },
+      "dialect": "mysql",
+      "fixtures": {
+        "caseSensitiveEquality": {
+          "equal": true,
+          "reasonCode": "ACCEPTED",
+          "rowCount": 2
+        },
+        "cleanup": {
+          "containerRemoved": true,
+          "containersCreated": 1,
+          "slotDirectoryRemoved": true
+        },
+        "collationOrder": {
+          "crossDialectOrderRejected": true,
+          "expectedDialectLabels": [
+            "ALPHA",
+            "Alpha",
+            "Alpha",
+            "alpha"
+          ],
+          "matchesDialectOrder": true,
+          "observedLabels": [
+            "ALPHA",
+            "Alpha",
+            "Alpha",
+            "alpha"
+          ]
+        },
+        "crossMarkerRows": 0,
+        "decimalRoundingIgnoresTolerance": {
+          "equal": false,
+          "reasonCode": "RESULT_MISMATCH"
+        },
+        "decimalScaleEquivalent": {
+          "equal": true,
+          "reasonCode": "ACCEPTED",
+          "rowCount": 4
+        },
+        "driver": "PyMySQL",
+        "driverVersion": "1.2.4",
+        "duplicateDistinctMultiplicityLoss": {
+          "equal": false,
+          "reasonCode": "ROW_COUNT_MISMATCH",
+          "rowCount": 3
+        },
+        "mixedNullDuplicateDecimalBag": {
+          "equal": true,
+          "reasonCode": "ACCEPTED",
+          "rowCount": 6
+        },
+        "nullNotTextLiteral": {
+          "equalWithNullLiteral": true,
+          "equalWithTextNULL": false
+        },
+        "policyValidatedFixtures": true,
+        "preProvisionUserTables": 0,
+        "serverVersion": "8.4.13"
+      },
+      "image": "mysql:8.4@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea",
+      "portConstraints": {
+        "loopbackOnly": true,
+        "loopbackPublishRequests": 6,
+        "port8888Used": false,
+        "sampledBindings": 6
+      },
+      "quarantine": {
+        "cleanupContainersCreated": 1,
+        "compareCalls": 0,
+        "completedDatasets": 0,
+        "containerStillPresentAfterFailedRemove": true,
+        "faultInjectionMethod": "PROCESS_LOCAL_CLEANUP_SHIM_FAULT_INJECTION_NOT_DAEMON_STOP",
+        "lifecycle": "finished",
+        "manifestHasContainerId": true,
+        "manifestSlotIdMatchesDirectory": true,
+        "manifestState": "quarantined",
+        "nextJobWhileQuarantined": {
+          "compareCalls": 1,
+          "completedDatasets": 1,
+          "containerRemovedAfterJob": true,
+          "containersCreated": 1,
+          "lifecycle": "finished",
+          "markerIsolation": {
+            "containsOwnMarker": true,
+            "noForeignMarkers": true,
+            "publicRowCount": 2
+          },
+          "passed": 1,
+          "quarantinedContainerStillPresent": true,
+          "quarantinedSlotDirectoryStillOnlyEntry": true,
+          "reasonCode": "ACCEPTED",
+          "slotDirectoryRemoved": true,
+          "usedDifferentSlotAndContainer": true,
+          "verdict": "AC"
+        },
+        "notFalseSuccess": true,
+        "passed": 0,
+        "reasonCode": "SLOT_CLEANUP_FAILED",
+        "resultVerdict": "SE",
+        "rmFailuresInjectedForOwnedContainer": 1,
+        "slotDirectoryRetainedForQuarantine": true,
+        "sweeper": {
+          "containerRemovedByRealDockerAfterSweep": true,
+          "quarantined": 0,
+          "removed": 1,
+          "slotDirectoryRemoved": true
+        }
+      },
+      "ran": true,
+      "stopAfterReadBeforeCompare": {
+        "candidateConnectionsAfterRead": 0,
+        "cleanupTimingRecordedPositive": true,
+        "compareCalls": 0,
+        "compareTimingZero": true,
+        "completedDatasets": 0,
+        "containerRemoved": true,
+        "containersCreated": 1,
+        "faultInjectionMethod": "POST_READ_PRE_COMPARE_CANCEL_FLAG",
+        "hookRan": true,
+        "lifecycle": "canceled",
+        "noPartialLearnerVerdict": true,
+        "passed": 0,
+        "queryTimingRecordedPositive": true,
+        "reasonCode": "CANCELED",
+        "rowsReadBeforeCancel": 2,
+        "slotDirectoriesEmpty": true,
+        "verdict": "SE"
+      }
+    },
+    "postgresql": {
+      "cancelDuringCreate": {
+        "cancelEventSet": true,
+        "compareCalls": 0,
+        "completedDatasets": 0,
+        "containerRemoved": true,
+        "containersCreated": 1,
+        "lifecycle": "canceled",
+        "manifestObservedDuringCreation": true,
+        "passed": 0,
+        "reasonCode": "CANCELED",
+        "slotDirectoriesEmpty": true,
+        "verdict": "SE"
+      },
+      "containerLifecycle": {
+        "allRemovedByExactId": true,
+        "containersCreated": 6,
+        "containersRemaining": 0,
+        "slotDirectoriesRemaining": 0
+      },
+      "controls": {
+        "normalAC": {
+          "compareCalls": 1,
+          "compareEqual": true,
+          "completedDatasets": 1,
+          "lifecycle": "finished",
+          "markerIsolation": {
+            "containsOwnMarker": true,
+            "noForeignMarkers": true,
+            "publicRowCount": 2
+          },
+          "passed": 1,
+          "reasonCode": "ACCEPTED",
+          "verdict": "AC"
+        },
+        "normalWA": {
+          "compareCalls": 1,
+          "compareEqual": false,
+          "completedDatasets": 1,
+          "lifecycle": "finished",
+          "markerIsolation": {
+            "containsOwnMarker": true,
+            "noForeignMarkers": true,
+            "publicRowCount": 4
+          },
+          "passed": 0,
+          "reasonCode": "RESULT_MISMATCH",
+          "verdict": "WA"
+        },
+        "twoRunsNoLeakage": {
+          "containersCreated": 1,
+          "containersRemoved": true,
+          "distinctContainers": true,
+          "run1OnlyOwnMarkers": true,
+          "run2OnlyOwnMarkers": true,
+          "slotDirectoriesEmpty": true
+        }
+      },
+      "dialect": "postgresql",
+      "fixtures": {
+        "caseSensitiveEquality": {
+          "equal": true,
+          "reasonCode": "ACCEPTED",
+          "rowCount": 2
+        },
+        "cleanup": {
+          "containerRemoved": true,
+          "containersCreated": 1,
+          "slotDirectoryRemoved": true
+        },
+        "collationOrder": {
+          "crossDialectOrderRejected": true,
+          "expectedDialectLabels": [
+            "alpha",
+            "Alpha",
+            "Alpha",
+            "ALPHA"
+          ],
+          "matchesDialectOrder": true,
+          "observedLabels": [
+            "alpha",
+            "Alpha",
+            "Alpha",
+            "ALPHA"
+          ]
+        },
+        "crossMarkerRows": 0,
+        "decimalRoundingIgnoresTolerance": {
+          "equal": false,
+          "reasonCode": "RESULT_MISMATCH"
+        },
+        "decimalScaleEquivalent": {
+          "equal": true,
+          "reasonCode": "ACCEPTED",
+          "rowCount": 4
+        },
+        "driver": "psycopg",
+        "driverVersion": "3.3.9",
+        "duplicateDistinctMultiplicityLoss": {
+          "equal": false,
+          "reasonCode": "ROW_COUNT_MISMATCH",
+          "rowCount": 3
+        },
+        "mixedNullDuplicateDecimalBag": {
+          "equal": true,
+          "reasonCode": "ACCEPTED",
+          "rowCount": 6
+        },
+        "nullNotTextLiteral": {
+          "equalWithNullLiteral": true,
+          "equalWithTextNULL": false
+        },
+        "policyValidatedFixtures": true,
+        "preProvisionUserTables": 0,
+        "serverVersion": "17.12 (Debian 17.12-1.pgdg13+1)"
+      },
+      "image": "postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57",
+      "portConstraints": {
+        "loopbackOnly": true,
+        "loopbackPublishRequests": 6,
+        "port8888Used": false,
+        "sampledBindings": 6
+      },
+      "quarantine": {
+        "cleanupContainersCreated": 1,
+        "compareCalls": 0,
+        "completedDatasets": 0,
+        "containerStillPresentAfterFailedRemove": true,
+        "faultInjectionMethod": "PROCESS_LOCAL_CLEANUP_SHIM_FAULT_INJECTION_NOT_DAEMON_STOP",
+        "lifecycle": "finished",
+        "manifestHasContainerId": true,
+        "manifestSlotIdMatchesDirectory": true,
+        "manifestState": "quarantined",
+        "nextJobWhileQuarantined": {
+          "compareCalls": 1,
+          "completedDatasets": 1,
+          "containerRemovedAfterJob": true,
+          "containersCreated": 1,
+          "lifecycle": "finished",
+          "markerIsolation": {
+            "containsOwnMarker": true,
+            "noForeignMarkers": true,
+            "publicRowCount": 2
+          },
+          "passed": 1,
+          "quarantinedContainerStillPresent": true,
+          "quarantinedSlotDirectoryStillOnlyEntry": true,
+          "reasonCode": "ACCEPTED",
+          "slotDirectoryRemoved": true,
+          "usedDifferentSlotAndContainer": true,
+          "verdict": "AC"
+        },
+        "notFalseSuccess": true,
+        "passed": 0,
+        "reasonCode": "SLOT_CLEANUP_FAILED",
+        "resultVerdict": "SE",
+        "rmFailuresInjectedForOwnedContainer": 1,
+        "slotDirectoryRetainedForQuarantine": true,
+        "sweeper": {
+          "containerRemovedByRealDockerAfterSweep": true,
+          "quarantined": 0,
+          "removed": 1,
+          "slotDirectoryRemoved": true
+        }
+      },
+      "ran": true,
+      "stopAfterReadBeforeCompare": {
+        "candidateConnectionsAfterRead": 0,
+        "cleanupTimingRecordedPositive": true,
+        "compareCalls": 0,
+        "compareTimingZero": true,
+        "completedDatasets": 0,
+        "containerRemoved": true,
+        "containersCreated": 1,
+        "faultInjectionMethod": "POST_READ_PRE_COMPARE_CANCEL_FLAG",
+        "hookRan": true,
+        "lifecycle": "canceled",
+        "noPartialLearnerVerdict": true,
+        "passed": 0,
+        "queryTimingRecordedPositive": true,
+        "reasonCode": "CANCELED",
+        "rowsReadBeforeCancel": 2,
+        "slotDirectoriesEmpty": true,
+        "verdict": "SE"
+      }
+    }
+  },
+  "imagePins": {
+    "mysql": "mysql:8.4@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea",
+    "postgresql": "postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57"
+  },
+  "phase": 49,
+  "schemaVersion": "sql-faults-phase49-evidence-v1",
+  "scope": "LOCAL_DOCKER_DESKTOP_WINDOWS_LOOPBACK_PG17_MYSQL84_OWN_CONTAINERS",
+  "summary": {
+    "allFixtureChecksPassed": true,
+    "candidateConnectionsAfterRead": 0,
+    "cleanupQuarantineFaultInjectionMethod": "PROCESS_LOCAL_CLEANUP_SHIM_FAULT_INJECTION_NOT_DAEMON_STOP",
+    "comparatorCallsOnQuarantineFaultPath": 0,
+    "comparatorCallsOnStopAfterReadFaultPath": 0,
+    "containersCreated": 12,
+    "containersCreatedByDialect": {
+      "mysql": 6,
+      "postgresql": 6
+    },
+    "containersRemaining": 0,
+    "dialectsRun": 2,
+    "fixtureCasesPerDialect": 7,
+    "fixtureCasesTotal": 14,
+    "leftoverPrefixedContainers": 0,
+    "liveDockerDaemonFailureTested": false,
+    "loopbackOnlyPortBindings": true,
+    "newPycRemaining": 0,
+    "normalControlACVerified": true,
+    "normalControlWAVerified": true,
+    "port8888Used": false,
+    "quarantinePathProven": true,
+    "sampledPortBindings": 12,
+    "separateDialectReports": true,
+    "stopAfterReadBeforeCompareVerified": true,
+    "stopDuringCreateVerified": true,
+    "tempWorkDirRemoved": true,
+    "twoNormalRunsNoRowLeakage": true
+  }
+}

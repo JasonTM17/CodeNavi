@@ -273,7 +273,7 @@ const SQL_WORKER_LAYOUT = {
     '': ['__init__.py', 'cli.py'],
     contracts: ['__init__.py', 'codec.py', 'errors.py', 'payload.py', 'protocol.py'],
     grading: ['__init__.py', 'comparator.py'],
-    execution: ['__init__.py', 'executor.py', 'policy.py', 'readonly_guard.py', 'slots.py'],
+    execution: ['__init__.py', 'executor.py', 'fault_probe.py', 'policy.py', 'readonly_guard.py', 'slots.py'],
     'execution/drivers': ['__init__.py', 'common.py', 'mysql.py', 'postgresql.py'],
     transport: ['__init__.py', 'server.py'],
     certification: ['__init__.py', 'integration.py'],
