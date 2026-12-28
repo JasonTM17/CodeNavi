@@ -1,0 +1,321 @@
+{
+  "boundaries": {
+    "externalSandboxLinux": "NOT_RUN_EXTERNAL_SANDBOX",
+    "g6Certification": "NOT_RUN",
+    "githubActionsCi": "NOT_RUN_CI",
+    "humanStudy": "NOT_RUN_HUMAN_STUDY",
+    "liveDriverScope": "LOCAL_DOCKER_DESKTOP_WINDOWS_LOOPBACK_TCP_PINNED_IMAGES",
+    "port8888Constraint": "never used or bound by audit containers",
+    "productionIsolationEvidence": false,
+    "springLive": "NOT_RUN_SPRING_LIVE"
+  },
+  "item": "Chuẩn hóa Python SQL, driver, so sánh kết quả, dọn tài nguyên.",
+  "liveDrivers": {
+    "mysql": {
+      "boundHost": "127.0.0.1",
+      "caseSensitiveEquality": {
+        "equal": true,
+        "reasonCode": "ACCEPTED",
+        "rowCount": 2
+      },
+      "cleanup": {
+        "containerIdFormatValid": true,
+        "createdIdWasNotPreexisting": true,
+        "leftoverWithOwnName": 0,
+        "removedByExactId": true
+      },
+      "collationOrder": {
+        "crossDialectOrderRejected": true,
+        "labels": [
+          "Alpha",
+          "Alpha",
+          "alpha"
+        ],
+        "matchesDialectExpected": true
+      },
+      "databaseCollation": "utf8mb4_0900_bin",
+      "decimalRoundingIgnoresTolerance": {
+        "equal": false,
+        "reasonCode": "RESULT_MISMATCH"
+      },
+      "decimalScaleEquivalent": {
+        "equal": true,
+        "reasonCode": "ACCEPTED"
+      },
+      "distinctLosesDuplicateMultiplicity": {
+        "equal": false,
+        "reasonCode": "ROW_COUNT_MISMATCH",
+        "rowCount": 5
+      },
+      "driver": "PyMySQL",
+      "driverVersion": "1.2.4",
+      "floatTolerance": {
+        "outsideRejected": true,
+        "withinAccepted": true
+      },
+      "hostBindingLoopbackOnly": true,
+      "hostPortRandomEphemeral": true,
+      "image": "mysql:8.4@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea",
+      "nullNotTextLiteral": {
+        "equalWithNullLiteral": true,
+        "equalWithTextNULL": false
+      },
+      "policyValidatedFixtures": true,
+      "port8888Used": false,
+      "provisioned": true,
+      "ran": true,
+      "selectAllBagIncludingNullAndDuplicates": {
+        "equal": true,
+        "reasonCode": "ACCEPTED",
+        "rowCount": 6
+      },
+      "serverVersion": "8.4.13",
+      "syntaxErrorPath": {
+        "code": "SQL_SYNTAX_ERROR",
+        "verdict": "RE"
+      }
+    },
+    "postgresql": {
+      "boundHost": "127.0.0.1",
+      "caseSensitiveEquality": {
+        "equal": true,
+        "reasonCode": "ACCEPTED",
+        "rowCount": 2
+      },
+      "cleanup": {
+        "containerIdFormatValid": true,
+        "createdIdWasNotPreexisting": true,
+        "leftoverWithOwnName": 0,
+        "removedByExactId": true
+      },
+      "collationOrder": {
+        "crossDialectOrderRejected": true,
+        "labels": [
+          "alpha",
+          "Alpha",
+          "Alpha"
+        ],
+        "matchesDialectExpected": true
+      },
+      "databaseCollation": "en_US.utf8",
+      "decimalRoundingIgnoresTolerance": {
+        "equal": false,
+        "reasonCode": "RESULT_MISMATCH"
+      },
+      "decimalScaleEquivalent": {
+        "equal": true,
+        "reasonCode": "ACCEPTED"
+      },
+      "distinctLosesDuplicateMultiplicity": {
+        "equal": false,
+        "reasonCode": "ROW_COUNT_MISMATCH",
+        "rowCount": 5
+      },
+      "driver": "psycopg",
+      "driverVersion": "3.3.9",
+      "floatTolerance": {
+        "outsideRejected": true,
+        "withinAccepted": true
+      },
+      "hostBindingLoopbackOnly": true,
+      "hostPortRandomEphemeral": true,
+      "image": "postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57",
+      "nullNotTextLiteral": {
+        "equalWithNullLiteral": true,
+        "equalWithTextNULL": false
+      },
+      "policyValidatedFixtures": true,
+      "port8888Used": false,
+      "provisioned": true,
+      "ran": true,
+      "selectAllBagIncludingNullAndDuplicates": {
+        "equal": true,
+        "reasonCode": "ACCEPTED",
+        "rowCount": 6
+      },
+      "serverVersion": "17.12 (Debian 17.12-1.pgdg13+1)",
+      "syntaxErrorPath": {
+        "code": "SQL_SYNTAX_ERROR",
+        "verdict": "RE"
+      }
+    },
+    "workerPreflight": {
+      "mysql": {
+        "available": true,
+        "imageDigestPinned": true,
+        "nativeVerified": false
+      },
+      "postgresql": {
+        "available": true,
+        "imageDigestPinned": true,
+        "nativeVerified": false
+      }
+    }
+  },
+  "phase": 16,
+  "python": {
+    "comparatorFixtures": {
+      "allPassed": true,
+      "failed": 0,
+      "passed": 35,
+      "results": {
+        "alias_optional_by_default": true,
+        "alias_required_when_flag": true,
+        "bag_permutation_accepted": true,
+        "bigint_no_rounding": true,
+        "decimal_ignores_float_tolerance": true,
+        "decimal_not_rounded": true,
+        "decimal_scale_equivalent": true,
+        "driver_boolean_not_coerced_to_integer": true,
+        "driver_decimal_preserved": true,
+        "duplicate_aliases_preserved": true,
+        "duplicate_counted": true,
+        "empty_column_count_checked": true,
+        "empty_column_type_checked": true,
+        "float_absolute_tolerance_outside": true,
+        "float_absolute_tolerance_within": true,
+        "float_relative_tolerance_within": true,
+        "instant_offsets_compare_by_instant": true,
+        "local_timestamp_rejects_timezone": true,
+        "named_mapping_requires_unique_columns": true,
+        "nonfinite_rejected": true,
+        "null_not_false": true,
+        "null_not_text_literal": true,
+        "null_not_zero": true,
+        "ordered_permutation_rejected": true,
+        "signed_zero_equal": true,
+        "text_case_preserved": true,
+        "text_leading_space_preserved": true,
+        "text_newline_preserved": true,
+        "text_trailing_space_preserved": true,
+        "ties_group_order_rejected": true,
+        "ties_inner_swap_accepted": true,
+        "ties_multiplicity_rejected": true,
+        "tolerant_matching_distinct_owners": true,
+        "tolerant_matching_not_greedy": true,
+        "unicode_not_normalized": true
+      },
+      "total": 35
+    },
+    "interpreterProbe": {
+      "psycopg": true,
+      "pymysql": true,
+      "pythonVersion": "3.12.13",
+      "sqlglot": true
+    },
+    "unitDiscovery": {
+      "command": "python -B -m unittest discover -s tests/sql -p \"test_*.py\"",
+      "errors": 0,
+      "exitCode": 0,
+      "failed": 0,
+      "ok": true,
+      "passed": 101,
+      "ran": 109,
+      "skipped": 8,
+      "skippedScope": "Docker opt-in integration classes gated by CODENAVI_SQL_*_DOCKER flags (unset by audit)",
+      "suites": [
+        {
+          "failed": 0,
+          "module": "test_catalog",
+          "passed": 1,
+          "ran": 1,
+          "skipped": 0
+        },
+        {
+          "failed": 0,
+          "module": "test_cli",
+          "passed": 3,
+          "ran": 3,
+          "skipped": 0
+        },
+        {
+          "failed": 0,
+          "module": "test_comparator",
+          "passed": 34,
+          "ran": 34,
+          "skipped": 0
+        },
+        {
+          "failed": 0,
+          "module": "test_contract_transport",
+          "passed": 18,
+          "ran": 18,
+          "skipped": 0
+        },
+        {
+          "failed": 0,
+          "module": "test_execution_order",
+          "passed": 6,
+          "ran": 6,
+          "skipped": 0
+        },
+        {
+          "failed": 0,
+          "module": "test_integration",
+          "passed": 1,
+          "ran": 1,
+          "skipped": 0
+        },
+        {
+          "failed": 0,
+          "module": "test_phase49_cleanup_edges",
+          "passed": 2,
+          "ran": 2,
+          "skipped": 0
+        },
+        {
+          "failed": 0,
+          "module": "test_policy",
+          "passed": 18,
+          "ran": 18,
+          "skipped": 0
+        },
+        {
+          "failed": 0,
+          "module": "test_slots",
+          "passed": 4,
+          "ran": 4,
+          "skipped": 0
+        },
+        {
+          "failed": 0,
+          "module": "test_sql_defect_regressions",
+          "passed": 5,
+          "ran": 8,
+          "skipped": 3
+        },
+        {
+          "failed": 0,
+          "module": "test_tc49_single_use_integration",
+          "passed": 3,
+          "ran": 7,
+          "skipped": 4
+        },
+        {
+          "failed": 0,
+          "module": "test_tc63_sql_curriculum_dual_dialect",
+          "passed": 6,
+          "ran": 7,
+          "skipped": 1
+        }
+      ]
+    }
+  },
+  "resourceCleanup": {
+    "cleanupUnitSuites": [
+      "test_execution_order",
+      "test_phase49_cleanup_edges",
+      "test_slots",
+      "test_sql_defect_regressions"
+    ],
+    "cleanupUnitSuitesAllPass": true,
+    "containersCreated": 2,
+    "containersRemovedByExactId": 2,
+    "createdContainerIdsWereNotPreexisting": true,
+    "leftoverTc16SqlContainers": 0,
+    "newPycFiles": 0,
+    "newRepositoryFiles": 0,
+    "tempWorkDirRemoved": true
+  },
+  "schemaVersion": "python-sql-phase16-evidence-v1"
+}
