@@ -1,0 +1,476 @@
+{
+  "gradleTestRun": {
+    "baseCommand": "gradlew.bat --no-daemon --max-workers=1 --offline --console=plain testDebugUnitTest",
+    "command": "gradlew.bat --no-daemon --max-workers=1 --offline --console=plain \"-Dorg.gradle.jvmargs=-Xmx1024m -XX:MaxMetaspaceSize=512m -XX:+UseSerialGC -Dfile.encoding=UTF-8\" \"-Pkotlin.compiler.execution.strategy=in-process\" testDebugUnitTest",
+    "environmentAdaptation": "base-command-hit-host-paging-file-oom-lowered-gradle-heap-and-kotlin-in-process",
+    "focusTestCases": [
+      {
+        "name": "migration1to2PreservesDraftAndCatalogRowsAndMatchesExportedV2IdentityHash",
+        "status": "PASS",
+        "suite": "dev.codenavi.app.core.database.RoomMigrationTest"
+      },
+      {
+        "name": "migration2to3PreservesV2DraftsWithEmptyModeAndModeScopedRowsCoexist",
+        "status": "PASS",
+        "suite": "dev.codenavi.app.core.database.RoomMigrationTest"
+      },
+      {
+        "name": "inFlightDraftSaveFromAccountAAlwaysWritesUnderAccountAKeyNeverAccountB",
+        "status": "PASS",
+        "suite": "dev.codenavi.app.feature.workspace.DraftRecoveryAndRotationTest"
+      },
+      {
+        "name": "onSubmitSucceededNavigatesToHistoryForSameProblemWithoutProblemPlusOne",
+        "status": "PASS",
+        "suite": "dev.codenavi.app.feature.workspace.DraftRecoveryAndRotationTest"
+      },
+      {
+        "name": "tc76RotateTwiceThenProcessDeathRestoresTextAndCursorWithZeroReplayAndNoCrossAccountLeak",
+        "status": "PASS",
+        "suite": "dev.codenavi.app.feature.workspace.DraftRecoveryAndRotationTest"
+      },
+      {
+        "name": "sameAccountProblemRevisionUnderDifferentModesStayStrictlyIsolated",
+        "status": "PASS",
+        "suite": "dev.codenavi.app.feature.workspace.ModeScopedDraftIsolationTest"
+      }
+    ],
+    "scopeLabel": "JVM_ROBOLECTRIC_UNIT_TESTS_OFFLINE",
+    "suites": [
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.core.database.RoomMigrationTest",
+        "skipped": 0,
+        "tests": 2
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.core.designsystem.ComposeTokenContrastTest",
+        "skipped": 0,
+        "tests": 4
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.core.network.CatalogDtoCompatibilityTest",
+        "skipped": 0,
+        "tests": 7
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.core.network.MobileV1BoundaryCodecFixtureTest",
+        "skipped": 0,
+        "tests": 4
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.core.network.MobileV1PaginationAndRequestFixtureTest",
+        "skipped": 0,
+        "tests": 5
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.core.network.MobileV1ProblemSummaryAndSessionFixtureTest",
+        "skipped": 0,
+        "tests": 4
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.core.network.MobileV1RouteSamplesAlignmentTest",
+        "skipped": 0,
+        "tests": 6
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.core.network.PkceRfc7636Test",
+        "skipped": 0,
+        "tests": 4
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.core.network.VersionLockV1AlignmentTest",
+        "skipped": 0,
+        "tests": 3
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.core.persistence.MigrationKillChildWorkerTest",
+        "skipped": 0,
+        "tests": 1
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.core.persistence.RoomMigrationInterruptionAndSessionTest",
+        "skipped": 0,
+        "tests": 3
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.core.session.LogoutDuringInFlightQueryTest",
+        "skipped": 0,
+        "tests": 3
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.core.sync.DraftReceiptRecoveryModelTest",
+        "skipped": 0,
+        "tests": 6
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.core.sync.DraftReceiptRoomRecoveryTest",
+        "skipped": 0,
+        "tests": 1
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.feature.catalog.DeepLinkAccessAndSingleFlightTest",
+        "skipped": 0,
+        "tests": 5
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.feature.catalog.DeepLinkLatestLinkWinsTest",
+        "skipped": 0,
+        "tests": 3
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.feature.learning.ContestResultGateTest",
+        "skipped": 0,
+        "tests": 2
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.feature.learning.ContestSessionClockTest",
+        "skipped": 0,
+        "tests": 3
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.feature.learning.FourGameEntryModelTest",
+        "skipped": 0,
+        "tests": 3
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.feature.learning.OfflineIntentLedgerTest",
+        "skipped": 0,
+        "tests": 3
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.feature.learning.TouchEditorModelTest",
+        "skipped": 0,
+        "tests": 4
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.feature.workspace.DraftRecoveryAndRotationTest",
+        "skipped": 0,
+        "tests": 3
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.feature.workspace.ModeScopedDraftIsolationTest",
+        "skipped": 0,
+        "tests": 1
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.testing.AndroidStringsLocaleParityTest",
+        "skipped": 0,
+        "tests": 2
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.testing.FixtureParityLockTest",
+        "skipped": 0,
+        "tests": 1
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.testing.SecurityAndStorageInvariantTest",
+        "skipped": 0,
+        "tests": 3
+      }
+    ],
+    "totals": {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "suites": 26,
+      "tests": 86
+    }
+  },
+  "notRun": {
+    "ci": "NOT_RUN_CI",
+    "composeScreenshot": "NOT_RUN_SCREENSHOT",
+    "humanStudy": "NOT_RUN_HUMAN_STUDY",
+    "physicalDevice": "NOT_RUN_PHYSICAL_DEVICE",
+    "talkback": "NOT_RUN_TALKBACK"
+  },
+  "schemaVersion": 1,
+  "scopeLabel": "JVM_ROBOLECTRIC_OFFLINE_SOURCE_AUDIT_PLUS_RECORDED_GRADLE_TEST_RUN",
+  "staticAudit": {
+    "acceptance": {
+      "item1ComposeMappingImmutableStateOneShotEventsModeScopedDraft": true,
+      "item2LifecycleFlowOneShotRoomDraftVersionFakeServer09": true,
+      "item3ComposeScreenshotCommitted": false,
+      "item3HandoffComplete": false,
+      "item3RecoveryTestsPresent": true,
+      "wiringGapsRemain": true
+    },
+    "composeScreen": {
+      "collectsOneShotEffectsInLaunchedEffect": true,
+      "collectsStateWithLifecycle": true,
+      "composableWithViewModelParameter": true,
+      "exists": true,
+      "invokesViewModel": {
+        "onTextChanged": true,
+        "persistNow": true,
+        "submitNavigateToHistory": true
+      },
+      "lifecycleImportPresent": true,
+      "lineCount": 224,
+      "mappedUiStateFields": [
+        "text",
+        "cursorPosition",
+        "selectionEnd",
+        "pendingSave",
+        "dirty",
+        "loaded",
+        "mode",
+        "problemTitle",
+        "problemStatement",
+        "errorMessage"
+      ],
+      "statelessStateOverload": true,
+      "stringKeysUsed": [
+        "workspace_editor_label",
+        "workspace_loading",
+        "workspace_save",
+        "workspace_status_saved",
+        "workspace_status_saving",
+        "workspace_submit"
+      ],
+      "testTags": [
+        "workspace_editor",
+        "workspace_error",
+        "workspace_loading",
+        "workspace_mode",
+        "workspace_save",
+        "workspace_save_status",
+        "workspace_statement",
+        "workspace_submit",
+        "workspace_title"
+      ],
+      "uiStateFieldsNotRendered": [
+        "accountId",
+        "problemId",
+        "revisionId",
+        "restoredFromRoom"
+      ]
+    },
+    "fakeServer09": {
+      "apiClientMethodNames": [
+        "getCatalog",
+        "getProblem",
+        "getSession",
+        "refreshTokens"
+      ],
+      "apiClientSubmitRunHistoryMethods": [],
+      "apiClientSubmitRunHistoryMethodsImplemented": false,
+      "extraFakeMethods": [],
+      "fakeApiClientImplementsApiClient": true,
+      "fakeApiClientOverrideMethods": [
+        "getCatalog",
+        "getProblem",
+        "getSession",
+        "refreshTokens"
+      ],
+      "implementsEveryApiClientMethod": true,
+      "missingApiClientMethods": [],
+      "mobileV1FixtureTestFileCount": 4,
+      "mobileV1FixtureTestFiles": [
+        "MobileV1BoundaryCodecFixtureTest.kt",
+        "MobileV1PaginationAndRequestFixtureTest.kt",
+        "MobileV1ProblemSummaryAndSessionFixtureTest.kt",
+        "MobileV1RouteSamplesAlignmentTest.kt"
+      ],
+      "phase09ContractLockPresent": true,
+      "phase09MobileV1ManifestPresent": true,
+      "zeroSocketClient": true
+    },
+    "oneShotEffects": {
+      "channelBacked": true,
+      "exposedAsStateFlow": true,
+      "receiveAsFlow": true,
+      "sealedInterfacePresent": true,
+      "trySendCallCount": 1,
+      "trySendInInit": false,
+      "trySendOnlyInUserAction": true,
+      "variants": [
+        "NavigateToProblem",
+        "NavigateToHistory",
+        "ShowMessage"
+      ]
+    },
+    "roomV3": {
+      "allMigrationsRegistered": true,
+      "baseVersionColumnPresentInEntity": true,
+      "daoDraftQueriesFullyModeScoped": true,
+      "daoDraftSelectQueriesScopedByAllFourKeyColumns": 2,
+      "daoDraftSelectQueryCount": 2,
+      "databaseDeclaresDraftEntity": true,
+      "databaseVersion": 3,
+      "destructiveFallbackDisabled": true,
+      "draftEntityFieldCount": 9,
+      "draftEntityPrimaryKeys": [
+        "accountId",
+        "mode",
+        "problemId",
+        "revisionId"
+      ],
+      "draftEntityTable": "drafts",
+      "exportSchemaEnabled": true,
+      "migration1to2Present": true,
+      "migration2to3AddsModeColumn": true,
+      "migration2to3Present": true,
+      "migration2to3PreservesV2RowsWithEmptyMode": true,
+      "migrationsCount": 2,
+      "modeColumnPresentInEntity": true,
+      "revisionIdColumnPresentInEntity": true,
+      "schemaV3DraftFieldCount": 9,
+      "schemaV3DraftPrimaryKeys": [
+        "accountId",
+        "mode",
+        "problemId",
+        "revisionId"
+      ],
+      "schemaV3HasModeColumn": true,
+      "schemaV3MatchesEntityKey": true,
+      "schemaV3Version": 3,
+      "selectionEndColumnPresentInEntity": true,
+      "viewModelStoresRevisionAsBaseVersion": true
+    },
+    "scopeLabel": "JVM_ROBOLECTRIC_OFFLINE_SOURCE_AUDIT_PLUS_RECORDED_GRADLE_TEST_RUN",
+    "screenshot": {
+      "committedArtifacts": [],
+      "reason": "no-emulator-or-physical-device-allowed-offline-jvm-only",
+      "status": "NOT_RUN"
+    },
+    "sourceFiles": {
+      "apiClient": "apps/android/app/src/main/java/dev/codenavi/app/core/network/ApiClient.kt",
+      "appContainer": "apps/android/app/src/main/java/dev/codenavi/app/AppContainer.kt",
+      "buildGradle": "apps/android/app/build.gradle.kts",
+      "daos": "apps/android/app/src/main/java/dev/codenavi/app/core/database/Daos.kt",
+      "database": "apps/android/app/src/main/java/dev/codenavi/app/core/database/CodeNaviDatabase.kt",
+      "draftRecoveryTest": "apps/android/app/src/test/java/dev/codenavi/app/feature/workspace/DraftRecoveryAndRotationTest.kt",
+      "entities": "apps/android/app/src/main/java/dev/codenavi/app/core/database/Entities.kt",
+      "fakeApiClient": "apps/android/app/src/main/java/dev/codenavi/app/core/testing/FakeApiClient.kt",
+      "localeParityTest": "apps/android/app/src/test/java/dev/codenavi/app/testing/AndroidStringsLocaleParityTest.kt",
+      "mainActivity": "apps/android/app/src/main/java/dev/codenavi/app/MainActivity.kt",
+      "migrations": "apps/android/app/src/main/java/dev/codenavi/app/core/database/Migrations.kt",
+      "modeScopedTest": "apps/android/app/src/test/java/dev/codenavi/app/feature/workspace/ModeScopedDraftIsolationTest.kt",
+      "roomMigrationTest": "apps/android/app/src/test/java/dev/codenavi/app/core/database/RoomMigrationTest.kt",
+      "schemaV3": "apps/android/app/schemas/dev.codenavi.app.core.database.CodeNaviDatabase/3.json",
+      "stringsEn": "apps/android/app/src/main/res/values-en/strings.xml",
+      "stringsVi": "apps/android/app/src/main/res/values/strings.xml",
+      "workspaceScreen": "apps/android/app/src/main/java/dev/codenavi/app/feature/workspace/WorkspaceScreen.kt",
+      "workspaceViewModel": "apps/android/app/src/main/java/dev/codenavi/app/feature/workspace/WorkspaceViewModel.kt"
+    },
+    "sourceLineCounts": {
+      "ApiClient": 31,
+      "Daos": 61,
+      "Entities": 46,
+      "FakeApiClient": 143,
+      "Migrations": 44,
+      "WorkspaceScreen": 224,
+      "WorkspaceViewModel": 270
+    },
+    "sourceTests": {
+      "draftRecoveryAssertsNoEffectReplay": true,
+      "draftRecoveryCoversAccountIsolation": true,
+      "draftRecoveryCoversProcessDeath": true,
+      "draftRecoveryCoversRotation": true,
+      "files": {
+        "DraftRecoveryAndRotationTest": "apps/android/app/src/test/java/dev/codenavi/app/feature/workspace/DraftRecoveryAndRotationTest.kt",
+        "ModeScopedDraftIsolationTest": "apps/android/app/src/test/java/dev/codenavi/app/feature/workspace/ModeScopedDraftIsolationTest.kt",
+        "RoomMigrationTest": "apps/android/app/src/test/java/dev/codenavi/app/core/database/RoomMigrationTest.kt"
+      },
+      "modeScopedCoversAlgorithmSqlAndLegacyEmpty": true,
+      "roomMigrationCovers2to3": true,
+      "testCounts": {
+        "DraftRecoveryAndRotationTest": 3,
+        "ModeScopedDraftIsolationTest": 1,
+        "RoomMigrationTest": 2
+      },
+      "totalTestsAcrossFocusFiles": 6
+    },
+    "stringsParity": {
+      "exactKeyParity": true,
+      "localeParityTestAsserts15Keys": true,
+      "placeholderParity": true,
+      "valuesEnKeyCount": 15,
+      "valuesKeyCount": 15,
+      "workspaceKeyCount": 6,
+      "workspaceKeysParity": true
+    },
+    "uiState": {
+      "dataClassDeclared": true,
+      "effectOrChannelFieldInsideState": false,
+      "fieldCount": 14,
+      "fields": [
+        "accountId",
+        "problemId",
+        "revisionId",
+        "text",
+        "cursorPosition",
+        "selectionEnd",
+        "restoredFromRoom",
+        "pendingSave",
+        "dirty",
+        "loaded",
+        "mode",
+        "problemTitle",
+        "problemStatement",
+        "errorMessage"
+      ],
+      "immutableValsOnly": true,
+      "separateErrorBannerState": true
+    },
+    "wiring": {
+      "appContainerExposesDraftStore": true,
+      "appContainerExposesWorkspaceViewModelFactory": false,
+      "lifecycleRuntimeComposeDependencyPresent": true,
+      "navHostStatus": "NOT_IMPLEMENTED_PHASE_12",
+      "workspaceScreenWiredInMainActivity": false
+    }
+  }
+}
