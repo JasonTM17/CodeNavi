@@ -1,13 +1,14 @@
-# Phase 10 — Phiên web, đăng nhập native, phân quyền theo domain/vai trò và thu hồi phiên trên Spring Boot + PostgreSQL 17
+# Phase 10 — Phiên web, đăng nhập native, phân quyền theo domain/vai trò, thu hồi phiên và bàn giao dịch vụ trên Spring Boot + PostgreSQL 17
 
-Bằng chứng đo cục bộ cho hạng mục Phase 10 “Hoàn thiện phiên web, đăng nhập native, quyền theo domain và thu hồi phiên” và bàn giao dịch vụ cho Phase 12/15. Audit khởi động PostgreSQL 17 và Spring Boot thật từ cây đang kiểm rồi gọi HTTP thật; không dùng MockMvc cho bảng HTTP dưới đây.
+Bằng chứng đo cục bộ cho hạng mục Phase 10 “Hoàn thiện phiên web, đăng nhập native, quyền theo domain và thu hồi phiên” và bàn giao dịch vụ thật cho Phase 12/15 (API mẫu, nhật ký đã lọc, bằng chứng kiểm thử Spring). Audit khởi động PostgreSQL 17 và Spring Boot thật từ cây đang kiểm rồi gọi HTTP thật; không dùng MockMvc cho các bảng HTTP dưới đây.
 
 ## Phạm vi đo
 
 - Container PostgreSQL 17 riêng với tiền tố `codenavi-tc10sess-*`, image local `postgres:17`, `--data-checksums`, cổng loopback ngẫu nhiên khác `8888`, mật khẩu chỉ truyền qua biến môi trường.
-- Spring Boot 3.4.5 + Kotlin 2.1.21 + Flyway + Spring JDBC dựng jar từ cây kiểm tra (`:app:bootJar -x test --offline`, tái dùng jar hiện có nếu mới hơn mọi nguồn), chạy trên `127.0.0.1` cổng `0`; `CODENAVI_PG_PASSWORD`, `CODENAVI_SESSION_SECRET` chỉ truyền qua biến môi trường; `CODENAVI_SECURE_COOKIES=true` được bật rõ ràng.
+- Spring Boot 3.4.5 + Kotlin 2.1.21 + Flyway + Spring JDBC dựng jar từ cây kiểm tra (`:app:bootJar -x test --offline`, tái dùng jar hiện có nếu mới hơn mọi nguồn), chạy trên `127.0.0.1` cổng `0`; `CODENAVI_PG_PASSWORD`, `CODENAVI_SESSION_SECRET` chỉ truyền qua biến môi trường; `CODENAVI_SECURE_COOKIES=true` được bật rõ ràng; `CODENAVI_REPO_ROOT` trỏ đúng cây đang kiểm để `content/game/campaign.json` được đọc ổn định.
 - Flyway chạy tự động **13** migration thành công; `/readyz` = 200, `/healthz` = 200; `/codenavi/api/v1/system/routes` trả `backend=spring-boot-kotlin-postgresql17`, `mongodb=false`.
-- Tài khoản học viên `tc10-learner` (uid 101, domain `default`) và `tc10-salted` được tạo qua HTTP `register` thật. Tài khoản tác giả `tc10-author` (uid 102, role `learner,author`) và quản trị `tc10-admin` (uid 103, role `learner,admin`) được gieo vào bảng `identity.users` với hash PBKDF2 thật rồi đăng nhập qua HTTP thật. Domain thứ hai `school-tc10` (người dùng `tc10-bob`, uid 101) và các bài tập mẫu được gieo bằng SQL dùng đúng sơ đồ băm `HMAC-SHA256(sessionSecret, rawSessionId)`. Không có mật khẩu, secret hay token nào bị ghi vào log hay bằng chứng.
+- Tài khoản học viên `tc10-learner` (uid 101, domain `default`) và `tc10-salted` được tạo qua HTTP `register` thật. Tài khoản tác giả `tc10-author` (uid 102, role `learner,author`) và quản trị `tc10-admin` (uid 103, role `learner,admin`) được gieo vào bảng `identity.users` với hash PBKDF2 thật rồi đăng nhập qua HTTP thật. Domain thứ hai `school-tc10` (người dùng `tc10-bob`, uid 101) và các bài tập mẫu được gieo bằng SQL dùng đúng sơ đồ băm `HMAC-SHA256(sessionSecret, rawSessionId)`.
+- Bàn giao dịch vụ: sau các probe catalog công khai ban đầu, audit gieo thêm bài `doc_id=41` (`pillar=sysdesign`, `mode=system_design`, published) để chạy lượt game run thật; nộp bài thật dùng bài `doc_id=9002` đã gieo. Không có mật khẩu, secret, token hay source code nào bị ghi vào log hay bằng chứng.
 
 ## Kết quả HTTP thật đo được
 
@@ -34,44 +35,79 @@ Bằng chứng đo cục bộ cho hạng mục Phase 10 “Hoàn thiện phiên 
 
 Quét nguồn Kotlin chính (66 tệp): 4 lời gọi `Set-Cookie`/`addCookie`, 5 lần đọc thuộc tính `secureCookies`/`secure-cookies`, 23 tham chiếu băm mật khẩu/PBKDF2, `AuthController` có 3 `@PostMapping` và 1 `@GetMapping`, 0 mapping OIDC, 0 mapping đặt/đổi mật khẩu, 0 tham chiếu rate-limit trong identity/security, 0 tham chiếu lưu/xác minh email; 41 kiểm tra vai trò nằm trong tầng service và 0 trong controller (controller chỉ là transport adapter).
 
-## Khoảng trống và mục còn mở (lý do giữ `completionOK=false`)
+## Bàn giao dịch vụ thật: luồng học viên đầy đủ, API mẫu Phase 12/15
 
-- **OIDC/đặt lại mật khẩu/rate-limit/email chưa có HTTP**: 0 mapping OIDC và 0 mapping password/reset/forgot trong controller; 0 tham chiếu rate-limit trong mã identity/security; 0 tham chiếu lưu/xác minh email mặc dù schema `identity` đã có cột/bảng (`email_hash`, `email_encrypted`, `email_tokens`, `oidc_states`). Đăng nhập HTTP chỉ phục vụ domain `default`, chưa có header chọn domain đa tenant.
-- **Phase 12**: `GET /codenavi/api/v1/submissions` với Bearer hợp lệ trả **200 `[]`**; POST không xác thực **401 `AUTH_REQUIRED`**; POST có Bearer với body rỗng trả **400 `PROBLEM_ID`** (route đã có và validate, nhưng audit này không chạy một lượt nộp bài đầy đủ). Chưa có đăng nhập thật trên thiết bị Android, chưa có đồng bộ hai thiết bị thật (`NOT_RUN`).
-- **Phase 15**: `/codenavi/api/v1/system/routes` khai báo 11 nhóm; quét nguồn thấy 12 lớp `@RestController` gồm 11 API công khai (`AuditController`, `AuthController`, `AuthoringController`, `CatalogController`, `ContestController`, `GameController`, `JudgingController`, `LeaderboardController`, `SubmissionController`, `SystemController`, `TutorController`) và 1 cầu worker nội bộ `InternalJudgingWorkerController`; cả 11/11 nhóm đã có controller HTTP công khai (`groupsWithoutPublicHttpController=[]`). Tuy vậy bàn giao dịch vụ thật cho Phase 12/15 vẫn giữ mở vì chưa nối thiết bị Android thật/đồng bộ thật và chưa chạy lại toàn bộ bộ kiểm thử Gradle trong audit này.
-- **Không chạy lại trong audit này**: bộ Gradle unit/contract/architecture/integration (`NOT_RUN`), GitHub Actions CI (`NOT_RUN_CI`), sandbox Linux bên ngoài (`NOT_RUN_EXTERNAL_SANDBOX`), cụm Patroni HA/staging thật (`NOT_RUN`), nghiên cứu người dùng (`NOT_RUN_HUMAN_STUDY`), chứng nhận G6 (`NOT_RUN`).
+### Luồng học viên đã xác thực (real HTTP)
 
-## API mẫu đo thật
+| Bước | Yêu cầu mẫu | Kết quả đo thật |
+| --- | --- | --- |
+| Catalog có xác thực | GET `/codenavi/api/v1/catalog/problems` với Bearer hợp lệ | **200**, 2 bài, `firstDocId=9002`, khóa `items,nextDocId,nextSortKey` |
+| Game map công khai | GET `/codenavi/api/v1/game/map` | **200**, khóa `levels,position,rank,totalStars,worlds`; `rank=bronze`, `totalStars=0`, 12 world, 99 level, vị trí `41` (`world-1-surge`, `w1-c01`, `last=false`) |
+| Game profile chưa đăng nhập | GET `/codenavi/api/v1/game/profile` | **401 `AUTHENTICATION_REQUIRED`** |
+| Game profile có Bearer | GET `/codenavi/api/v1/game/profile` với Bearer | **200**, khóa `badges,clearedByPillar,position,rank,rankProgress,runLimit,runsUsed,signedIn,starsByPillar,totalStars,uid,weekKey,worlds`; `signedIn=true`, `uid=101`, `totalStars=0`, `runsUsed=0`, `runLimit=100`, 12 world, 0 badge; sau game run `runsUsed=1` |
+| Game weekly | GET `/codenavi/api/v1/game/weekly` với Bearer | **200**, khóa `entries,totalPlayers,viewer,weekKey,window`; `totalPlayers=0`, 0 entry, `viewer=null` |
+| Game run | POST `/codenavi/api/v1/game/runs` với Bearer, body `levelId=41,problemId=41,topology,runtimeId=sysdesign_sim,idempotencyKey` | **202**, khóa `dayKey,designDigest,generation,levelId,lifecycle,pid,purpose,quota,recordId,replayed`; `pid=41`, `purpose=submit`, `lifecycle=queued`, `generation=1`, `replayed=false`, `levelId=41`, quota khóa `counted,limit,runsUsed` với `counted=true`, `runsUsed=1`, `limit=100`; DB `game.runs` có 1 dòng, 1 dòng settled |
+| Game run replay | POST lại đúng body/idempotencyKey | **202**, `replayed=true`, cùng `recordId`, quota `counted=false`, `runsUsed=1` |
+| Nộp bài thật | POST `/codenavi/api/v1/submissions` với Bearer, body `problemId=9002,runtimeId=cpp,mode=stdin_stdout,source,idempotencyKey` | **202**, 15 khóa `createdAt,generation,lifecycle,mode,pillar,problemId,purpose,recordId,replayed,revisionId,runKind,runtimeId,score,stars,verdict`; `problemId=9002`, `purpose=submit`, `lifecycle=queued`, `pillar=algorithm`, `mode=stdin_stdout`, `runtimeId=cpp`, `generation=1`, `replayed=false`, có `recordId`, 0 trường source/private |
+| Replay nộp bài | POST lại đúng body/idempotencyKey | **202**, `replayed=true`, cùng `recordId`, `lifecycle=queued`, `generation=1` |
+| Xung đột idempotency | POST cùng idempotencyKey nhưng đổi source | **409 `IDEMPOTENCY_CONFLICT`** |
+| Lịch sử sau nộp | GET `/codenavi/api/v1/submissions` với Bearer | **200**, mảng 1 phần tử, khóa item `createdAt,generation,lifecycle,pid,pillar,purpose,recordId,revisionId,runtimeId,score,stars,verdict`; `pid=9002`, `purpose=submit`, `lifecycle=queued`, `generation=1`, `verdict/score/stars=null`, 0 trường source |
+| Chi tiết record | GET `/codenavi/api/v1/submissions/{recordId}` với Bearer | **200**, cùng 12 khóa summary, cùng `recordId`, `pid=9002`, `purpose=submit`, `lifecycle=queued`, 0 trường source/private |
+| Chạy mẫu | POST `/codenavi/api/v1/submissions/runs` với Bearer, `runtimeId=python` | **202**, cùng 15 khóa, `purpose=run`, `runKind=sample`, `lifecycle=queued`, `runtimeId=python`, `generation=1`, `replayed=false`, 0 trường source |
+| Lịch sử sau chạy | GET `/codenavi/api/v1/submissions` với Bearer | **200**, mảng 2 phần tử |
+| Đếm DB sau luồng | Truy vấn PostgreSQL 17 cho domain `default`, uid 101 | `submission.records=3`, `submission.operations=3`, `submission.record_payloads=3`, `submission.outbox_events=3` |
 
-- Phiên cookie đã xác thực (giá trị `csrfToken` đã che):
+Các probe cũ vẫn giữ nguyên: GET lịch sử ban đầu **200 `[]`**; POST nộp thiếu xác thực **401 `AUTH_REQUIRED`**; POST body rỗng **400 `PROBLEM_ID`**. Các endpoint enqueue trả **202** với `lifecycle=queued`; audit không chạy worker/judge để hoàn tất chấm bài và không tuyên bố verdict/AC.
 
-```json
-{"authenticated":true,"csrfToken":"<redacted>","domainId":"default","permissions":{"author":false,"publish":false,"rejudge":false},"roles":["learner"],"session":{"displayName":"TC10 Learner","domainId":"default","roles":["learner"],"uid":101,"username":"tc10-learner"},"uid":101,"user":{"id":101,"name":"TC10 Learner"},"username":"tc10-learner"}
-```
+### API mẫu Phase 12 (auth / session / bookmark / history / submission)
 
-- Phiên khách: `{"authenticated":false,"domainId":null,"permissions":{"author":false,"publish":false,"rejudge":false},"roles":[],"uid":null,"user":null,"username":null}`.
-- Đăng ký/đăng nhập trả 201/200 với các khóa `authenticated,csrfToken,domainId,ok,permissions,roles,session,uid,user,username`; khi yêu cầu native có thêm `token` dạng `codenavi-api.<sid>`.
-- Bookmark (mutate cần CSRF nếu dùng cookie; Bearer hợp lệ miễn CSRF): gửi `{"bookmarked":true}` nhận `{"problemId":9002,"bookmarked":true}`; nháp trả 404 `PROBLEM_NOT_FOUND`.
-- Đăng xuất trả `{"ok":true}` và 2 `Set-Cookie` xóa phiên/CSRF.
-- Phong bì lỗi ổn định: `{"error":{"code":"CSRF_INVALID","requestId":"tc10-probe-csrf-missing"}}` (echo `X-Request-Id`); các mã đo được: `CSRF_INVALID` (403), `TOKEN_INVALID` (401), `AUTH_REQUIRED` (401), `AUTHENTICATION_REQUIRED` (401), `PERMISSION_DENIED` (403), `INVALID_CREDENTIALS` (401), `USERNAME_UNAVAILABLE` (409), `INVALID_BODY` (400), `PROBLEM_NOT_FOUND` (404), `PROBLEM_ID` (400).
-- Admin audit: `{"items":[...],"limit":50}` với 2 sự kiện `revision.create` (uid 102, 103).
+- Bảng `serviceHandoff.phase12ApiSamples` có 20 mẫu thật, đúng thứ tự và status: `auth.register` 201, `auth.login` 200, `auth.session.cookie` 200, `auth.session.bearer` 200, `auth.logout.cookie` 200, `auth.logout.bearer` 200, `catalog.bookmark.cookieCsrf` 200 (`problemId=9002, bookmarked=true`), `catalog.bookmark.bearer` 200 (`problemId=9004, bookmarked=true`), `submission.history.empty` 200 (`count=0`), `submission.submit.unauthenticated` 401 (`AUTH_REQUIRED`), `submission.submit.emptyBody` 400 (`PROBLEM_ID`), `submission.submit.valid` 202 (`queued`, `purpose=submit`, `replayed=false`, có `recordId`), `submission.submit.replay` 202 (`replayed=true`, cùng `recordId`), `submission.submit.conflict` 409 (`IDEMPOTENCY_CONFLICT`), `submission.history.afterSubmit` 200 (`itemCount=1`, 0 trường source), `submission.detail` 200 (0 trường source/private), `submission.run.sample` 202 (`purpose=run`, `runKind=sample`, `lifecycle=queued`), `game.map` 200 (12 world, 99 level), `game.profile` 200 (`signedIn=true`, `uid=101`, 12 world), `game.run` 202 (`queued`, `purpose=submit`, quota `counted=true`, `runsUsed=1`, `limit=100`).
+- Đăng ký/đăng nhập không trả `token` (`tokenFieldAbsent=true`), mỗi response 2 `Set-Cookie`; phiên cookie có `csrfToken` khớp cookie (`cookieSessionExpectedCsrfTokenOnly=true`), phiên Bearer không có `csrfToken`.
+
+### API mẫu Phase 15 (11 nhóm route công khai)
+
+Bảng `serviceHandoff.phase15RouteGroups` có đủ **11/11** nhóm; mỗi mẫu là GET thật trả **200**, quét response thấy **0** secret và **0** khóa private:
+
+| Nhóm | Controller | Yêu cầu mẫu | Kết quả an toàn |
+| --- | --- | --- | --- |
+| audit | `AuditController` | GET `/codenavi/api/v1/admin/audit` (Bearer admin) | 200, khóa `items,limit`, 2 item, `limit=50` |
+| authoring | `AuthoringController` | GET `/codenavi/api/v1/authoring/problems/1/revisions` (Bearer author) | 200, khóa `hasMore,items,pageSize,publicationVersion`, 1 item `draft`, `pageSize=20`, `hasMore=false`, `publicationVersion=0` |
+| catalog | `CatalogController` | GET `/codenavi/api/v1/catalog/problems` (Bearer) | 200, khóa `items,nextDocId,nextSortKey`, 2 item, `firstDocId=9002` |
+| contest | `ContestController` | GET `/codenavi/api/v1/contests` | 200, khóa `items,total`, `itemsCount=0`, `total=0` |
+| game | `GameController` | GET `/codenavi/api/v1/game/map` | 200, khóa `levels,position,rank,totalStars,worlds`, 12 world, 99 level, vị trí `41` |
+| identity | `AuthController` | GET `/codenavi/api/v1/auth/session` (Bearer) | 200, khóa `authenticated,domainId,permissions,roles,session,uid,user,username`, `authenticated=true`, `domainId=default`, `uid=101`, `username=tc10-learner` |
+| judging | `JudgingController` | GET `/codenavi/api/v1/judging/capabilities` | 200, khóa `capabilities,contractVersion`, `capabilitiesCount=0`, `contractVersion=1` |
+| leaderboard | `LeaderboardController` | GET `/codenavi/api/v1/leaderboard` | 200, khóa `generatedAt,items,projection,total`, `total=0`, `itemsCount=0`, `authoritativeRecords=0` |
+| submission | `SubmissionController` | GET `/codenavi/api/v1/submissions` (Bearer) | 200, mảng 1 item, khóa item `createdAt,generation,lifecycle,pid,pillar,purpose,recordId,revisionId,runtimeId,score,stars,verdict`, `pid=9002`, `purpose=submit`, `lifecycle=queued` |
+| system | `SystemController` | GET `/codenavi/api/v1/system/routes` | 200, khóa `backend,groups,mongodb`, `backend=spring-boot-kotlin-postgresql17`, `mongodb=false`, 11 nhóm |
+| tutor | `TutorController` | GET `/codenavi/api/v1/tutor/capabilities` | 200, khóa `contractVersion,maxLimit,pillars,requiresAuthentication,retrieval`, `contractVersion=1`, `retrieval=lexical_vi`, 4 pillar, `requiresAuthentication=true` |
+
+Mẫu bổ sung cho tutor search: POST `/codenavi/api/v1/tutor/search` với Bearer trả 200, khóa `contractVersion,count,items,pillar`, `count=0`. Quét an toàn mẫu đo được: `routeGroupSecretOccurrences=0`, `routeGroupPrivateKeyHits=0`, `learnerResponseSecretOccurrences=0`, `learnerResponsePrivateKeyHits=0`, `submissionResponsesNoSourceFields=true`, `submissionResponsesNoPrivateFields=true`.
 
 ## Nhật ký đã lọc và kiểm soát bí mật
 
-- Log stdout/stderr của Spring được quét sau toàn bộ probe: 0 lần xuất hiện mật khẩu DB, 0 `sessionSecret`, 0 raw session id (15 giá trị gồm cả sid gieo và sid lạ), 0 CSRF token (14 giá trị), 0 chuỗi Bearer token (6 token), 0 mật khẩu thử nghiệm (5 giá trị).
-- JSON bằng chứng chuẩn được quét lại: 10 cờ sanitization (`containsDbPassword`, `containsSessionSecret`, `containsRawSessionId`, `containsCsrfToken`, `containsBearerToken`, `containsProbePassword`, `containsLoopbackPort`, `containsContainerName`, `containsHostPath`, `containsTimestamp`) đều `false`.
+- Log stdout/stderr của Spring được quét sau toàn bộ probe (gồm cả luồng bàn giao mới): 0 lần xuất hiện mật khẩu DB, 0 `sessionSecret`, 0 raw session id (15 giá trị gồm cả sid gieo và sid lạ), 0 CSRF token (14 giá trị), 0 chuỗi Bearer token (6 token), 0 mật khẩu thử nghiệm (5 giá trị); `serviceHandoff.filteredLogs.allZero=true`.
+- JSON bằng chứng chuẩn được quét lại: 12 cờ sanitization (`containsDbPassword`, `containsSessionSecret`, `containsRawSessionId`, `containsCsrfToken`, `containsBearerToken`, `containsProbePassword`, `containsLoopbackPort`, `containsContainerName`, `containsHostPath`, `containsTimestamp`, `containsRecordId`, `containsSubmissionSource`) đều `false`.
 - Dọn dẹp trong `finally`: dừng tiến trình Spring, xóa đúng container ID riêng, xóa thư mục tạm; 0 container còn sót theo tiền tố `codenavi-tc10sess-`.
 
-## Kiểm chứng cây sạch
+## Bằng chứng kiểm thử Spring và kiểm chứng cây sạch
 
-- `node infra/release/spring-session-phase10-audit.mjs` sinh lại `infra/release/spring-session-phase10-evidence-v1.json` chuẩn LF, `schemaVersion=spring-session-phase10-evidence-v1`, `invariantsOK=true`, `completionOK=false`, 0 container sót.
-- `node --test --test-concurrency=1 tests/infra/spring-session-phase10.test.mjs` kiểm bằng chứng chuẩn, kiểm bộ đánh giá từ chối 334 biến thể sửa dữ liệu, rồi chạy lại audit sống và so khớp từng trường với bằng chứng đã commit (3/3 pass, 0 fail, 0 skip).
+- Bộ kiểm thử Gradle chạy tay trên cây sạch `git archive HEAD` (đã áp các đề xuất sửa đổi của Phase 10, JDK 24, `--no-daemon --max-workers=1 --offline`): lệnh `gradlew.bat test :architecture-tests:test :contract-tests:test :app:integrationTest --console=plain` **exit 0**, thời gian **128320 ms**; **67/67 pass, 0 fail, 0 error, 0 skip**: unit **9/9** (4 tệp), architecture **14/14** (2 tệp), contract **6/6** (2 tệp), integration **38/38** (12 tệp, PostgreSQL 17 Testcontainers); 0 container còn sót sau lần chạy.
+- Audit tự thân không chạy Gradle (`gradleSuiteThisAudit=NOT_RUN`, `serviceHandoff.springTestEvidence.auditRunsGradle=false`); kết quả Gradle ở trên là lần chạy tay được ghi rõ trong tài liệu này. Audit ghi `springTestSourceInventory` tất định từ nguồn: 21 tệp kiểm thử, 20 tệp có `@Test`, 67 phương thức `@Test` — architecture 2 tệp/14 phương thức, contract 2/6, integration 13 tệp/38 phương thức (12 tệp có test), unit 4/9.
+- `node infra/release/spring-session-phase10-audit.mjs` sinh lại `infra/release/spring-session-phase10-evidence-v1.json` chuẩn LF, `schemaVersion=spring-session-phase10-evidence-v1`, `invariantsOK=true`, `completionOK=false`, 25 invariant đều `true`, 0 container sót.
+- `node --test --test-concurrency=1 tests/infra/spring-session-phase10.test.mjs` kiểm bằng chứng chuẩn, kiểm bộ đánh giá từ chối **451** biến thể sửa dữ liệu (gồm mọi trường service handoff mới), rồi chạy lại audit sống và so khớp từng trường với bằng chứng đã commit (3/3 pass, 0 fail, 0 skip).
 - Các cổng bắt buộc khác: `tests/infra/folder-layout.test.mjs`, `tests/contracts/api-evolution-tc22.test.mjs`, `infra/scripts/gates/boundaries.mjs` và `infra/scripts/gates/check-doc-links.mjs docs/spring-session-phase10.md` đều exit 0.
-- Bộ Gradle Spring (unit/contract/architecture/integration) không được chạy lại bởi audit này; không dùng kết quả của lần chạy khác làm bằng chứng thay thế.
+
+## Khoảng trống và mục còn mở (lý do giữ `completionOK=false`)
+
+- **OIDC/đặt lại mật khẩu/rate-limit/email chưa có HTTP**: 0 mapping OIDC và 0 mapping password/reset/forgot trong controller; 0 tham chiếu rate-limit trong mã identity/security; 0 tham chiếu lưu/xác minh email mặc dù schema `identity` đã có cột/bảng (`email_hash`, `email_encrypted`, `email_tokens`, `oidc_states`). Đăng nhập HTTP chỉ phục vụ domain `default`, chưa có header chọn domain đa tenant.
+- **Phase 12**: đã có API mẫu HTTP thật cho auth/session/bookmark/history/Nộp bài đầy đủ, replay idempotency, xung đột, chi tiết record, chạy mẫu và game run/map/profile/weekly; **chưa** chạy đăng nhập thật trên thiết bị Android, chưa đồng bộ hai thiết bị thật (`androidRealDeviceSync=NOT_RUN`) — các phần này thuộc Phase 12/13, không nằm trong phạm vi audit cục bộ.
+- **Phase 15**: `/codenavi/api/v1/system/routes` khai báo 11 nhóm; quét nguồn thấy 12 lớp `@RestController` gồm 11 API công khai (`AuditController`, `AuthController`, `AuthoringController`, `CatalogController`, `ContestController`, `GameController`, `JudgingController`, `LeaderboardController`, `SubmissionController`, `SystemController`, `TutorController`) và 1 cầu worker nội bộ `InternalJudgingWorkerController`; cả 11/11 nhóm đã có controller HTTP công khai (`groupsWithoutPublicHttpController=[]`) và đều có mẫu GET thật trả 200 (`groupSampleCount=11`, `allGroupSamplesHttp200=true`).
+- **Không chạy lại trong audit này**: GitHub Actions CI (`NOT_RUN_CI`), sandbox Linux bên ngoài (`NOT_RUN_EXTERNAL_SANDBOX`), cụm Patroni HA/staging thật (`NOT_RUN`), nghiên cứu người dùng (`NOT_RUN_HUMAN_STUDY`), chứng nhận G6 (`NOT_RUN`), worker Go/Python ngoài tiến trình thật (`NOT_RUN`), hoàn tất chấm bài qua worker/judge (`NOT_RUN`).
 
 ## Phân loại phạm vi và các mục NOT_RUN
 
-- Nhãn phạm vi: `real-local-spring-boot-postgresql17-http`; nhãn tính năng `IMPLEMENTED_VERIFIED_HTTP`, `ENFORCED_ON_PROBED_ENDPOINTS`, `LOGIN_ROTATES_COOKIE_SESSION`, `NATIVE_LOGIN_ISSUES_CODENAVI_API_BEARER`; nhãn khoảng trống `NOT_IMPLEMENTED` (OIDC, rate-limit, lưu/xác minh email), `PARTIAL_GAP_OPEN` (Phase 12), `HTTP_SURFACE_COMPLETE_HANDOFF_OPEN` (Phase 15).
+- Nhãn phạm vi: `real-local-spring-boot-postgresql17-http`; nhãn tính năng `IMPLEMENTED_VERIFIED_HTTP`, `ENFORCED_ON_PROBED_ENDPOINTS`, `LOGIN_ROTATES_COOKIE_SESSION`, `NATIVE_LOGIN_ISSUES_CODENAVI_API_BEARER`; nhãn bàn giao `HTTP_HANDOFF_SAMPLES_VERIFIED_ANDROID_SYNC_NOT_RUN` (Phase 12), `HTTP_HANDOFF_SAMPLES_VERIFIED_ALL_11_GROUPS` (Phase 15); nhãn khoảng trống `NOT_IMPLEMENTED` (OIDC, rate-limit, lưu/xác minh email).
 - `NOT_RUN_CI` chạy GitHub Actions; `NOT_RUN_EXTERNAL_SANDBOX` sandbox Linux bên ngoài; `NOT_RUN` cụm Patroni HA/staging thật.
 - `NOT_RUN_HUMAN_STUDY` nghiên cứu người dùng; `NOT_RUN` chứng nhận G6.
-- `NOT_RUN` thiết bị Android thật, đồng bộ hai thiết bị thật, đăng nhập thật trên ứng dụng Android và bàn giao cuối Phase 12/15.
+- `NOT_RUN` thiết bị Android thật, đồng bộ hai thiết bị thật, đăng nhập thật trên ứng dụng Android; `NOT_RUN` worker Go/Python ngoài tiến trình; bàn giao hoàn tất Phase 12/15 phụ thuộc các mục trên.

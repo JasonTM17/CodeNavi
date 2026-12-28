@@ -56,6 +56,52 @@ export const EXPECTED_GROUPS_WITH_PUBLIC_CONTROLLER = Object.freeze([
     'audit', 'authoring', 'catalog', 'contest', 'game', 'identity',
     'judging', 'leaderboard', 'submission', 'system', 'tutor',
 ]);
+export const EXPECTED_GROUP_CONTROLLERS = Object.freeze({
+    audit: 'AuditController',
+    authoring: 'AuthoringController',
+    catalog: 'CatalogController',
+    contest: 'ContestController',
+    game: 'GameController',
+    identity: 'AuthController',
+    judging: 'JudgingController',
+    leaderboard: 'LeaderboardController',
+    submission: 'SubmissionController',
+    system: 'SystemController',
+    tutor: 'TutorController',
+});
+export const EXPECTED_PHASE12_SAMPLE_STATUSES = Object.freeze({
+    'auth.register': 201,
+    'auth.login': 200,
+    'auth.session.cookie': 200,
+    'auth.session.bearer': 200,
+    'auth.logout.cookie': 200,
+    'auth.logout.bearer': 200,
+    'catalog.bookmark.cookieCsrf': 200,
+    'catalog.bookmark.bearer': 200,
+    'submission.history.empty': 200,
+    'submission.submit.unauthenticated': 401,
+    'submission.submit.emptyBody': 400,
+    'submission.submit.valid': 202,
+    'submission.submit.replay': 202,
+    'submission.submit.conflict': 409,
+    'submission.history.afterSubmit': 200,
+    'submission.detail': 200,
+    'submission.run.sample': 202,
+    'game.map': 200,
+    'game.profile': 200,
+    'game.run': 202,
+});
+export const EXPECTED_SPRING_TEST_SOURCE_INVENTORY = Object.freeze({
+    testSourceFiles: 21,
+    testFilesWithMethods: 20,
+    testMethodsTotal: 67,
+    suites: Object.freeze({
+        architecture: Object.freeze({ files: 2, testFiles: 2, methods: 14 }),
+        contract: Object.freeze({ files: 2, testFiles: 2, methods: 6 }),
+        integration: Object.freeze({ files: 13, testFiles: 12, methods: 38 }),
+        unit: Object.freeze({ files: 4, testFiles: 4, methods: 9 }),
+    }),
+});
 
 export const EXPECTED_LABELS = Object.freeze({
     springSessionWebNative: 'real-local-spring-boot-postgresql17-http',
@@ -66,8 +112,8 @@ export const EXPECTED_LABELS = Object.freeze({
     oidcHttpLogin: 'NOT_IMPLEMENTED',
     authRateLimit: 'NOT_IMPLEMENTED',
     emailVerificationPersistence: 'NOT_IMPLEMENTED',
-    phase12Handoff: 'PARTIAL_GAP_OPEN',
-    phase15Handoff: 'HTTP_SURFACE_COMPLETE_HANDOFF_OPEN',
+    phase12Handoff: 'HTTP_HANDOFF_SAMPLES_VERIFIED_ANDROID_SYNC_NOT_RUN',
+    phase15Handoff: 'HTTP_HANDOFF_SAMPLES_VERIFIED_ALL_11_GROUPS',
     realAndroidDeviceSync: 'NOT_RUN',
     linuxCiSandbox: 'NOT_RUN_EXTERNAL_SANDBOX',
     patroniHAAndStaging: 'NOT_RUN',
@@ -289,11 +335,55 @@ export function computeInvariants(evidence) {
     const p15 = handoff.phase15 || {};
     const completion = e.completion || {};
     const computedCompletion = computeCompletion(e);
+    const service = e.serviceHandoff || {};
+    const flow = service.learnerFlow || {};
+    const p12Samples = Array.isArray(service.phase12ApiSamples) ? service.phase12ApiSamples : [];
+    const p12ByName = Object.fromEntries(p12Samples.map((sample) => [sample.name, sample]));
+    const groups = service.phase15RouteGroups || {};
+    const groupNames = Object.keys(groups).sort();
+    const safety = service.apiSampleSafety || {};
+    const filteredLogs = service.filteredLogs || {};
+    const testEvidence = service.springTestEvidence || {};
+    const testInventory = e.springTestSourceInventory || {};
+    const testSuites = testInventory.suites || {};
+    const expectedTestSuites = EXPECTED_SPRING_TEST_SOURCE_INVENTORY.suites;
 
     const completionRecordedMatches =
         Object.keys(computedCompletion).every((key) => completion[key] === computedCompletion[key]) &&
         completion.completionOK === false &&
         Object.values(computedCompletion).every((v) => v === false);
+
+    const phase12SampleStatusesMatch = Object.entries(EXPECTED_PHASE12_SAMPLE_STATUSES).every(
+        ([name, status]) => p12ByName[name] && p12ByName[name].status === status,
+    );
+    const expectedGroupNames = [...EXPECTED_GROUPS_WITH_PUBLIC_CONTROLLER].sort();
+    const routeGroupSamplesOk =
+        groupNames.length === expectedGroupNames.length &&
+        expectedGroupNames.every((group, index) => groupNames[index] === group) &&
+        expectedGroupNames.every((group) => {
+            const sample = groups[group] || {};
+            const shapeOk = sample.responseShape === 'array'
+                ? Array.isArray(sample.itemKeys) && sample.itemKeys.length > 0
+                : sample.responseShape === 'object' && Array.isArray(sample.responseKeys) && sample.responseKeys.length > 0;
+            return sample.status === 200 &&
+                sample.controller === EXPECTED_GROUP_CONTROLLERS[group] &&
+                sample.method === 'GET' &&
+                typeof sample.path === 'string' && sample.path.startsWith('/codenavi/api/v1/') &&
+                shapeOk &&
+                sample.secretOccurrences === 0 &&
+                sample.privateKeyHits === 0;
+        });
+    const springTestInventoryOk =
+        testInventory.testSourceFiles === EXPECTED_SPRING_TEST_SOURCE_INVENTORY.testSourceFiles &&
+        testInventory.testFilesWithMethods === EXPECTED_SPRING_TEST_SOURCE_INVENTORY.testFilesWithMethods &&
+        testInventory.testMethodsTotal === EXPECTED_SPRING_TEST_SOURCE_INVENTORY.testMethodsTotal &&
+        Object.keys(expectedTestSuites).every((suite) => {
+            const actual = testSuites[suite] || {};
+            const expected = expectedTestSuites[suite];
+            return actual.files === expected.files &&
+                actual.testFiles === expected.testFiles &&
+                actual.methods === expected.methods;
+        });
 
     return {
         springReadyAndMigrated:
@@ -611,7 +701,9 @@ export function computeInvariants(evidence) {
             san.containsLoopbackPort === false &&
             san.containsContainerName === false &&
             san.containsHostPath === false &&
-            san.containsTimestamp === false,
+            san.containsTimestamp === false &&
+            san.containsRecordId === false &&
+            san.containsSubmissionSource === false,
         handoffEvidenceCompleteForOpenDecision:
             p12.sessionAndBookmarkOverRealHttp === true &&
             p12.realLoginEndpoint === true &&
@@ -621,6 +713,16 @@ export function computeInvariants(evidence) {
             p12.submissionSubmitUnauthenticatedErrorCode === 'AUTH_REQUIRED' &&
             p12.submissionSubmitPostStatus === 400 &&
             p12.submissionSubmitPostErrorCode === 'PROBLEM_ID' &&
+            p12.submissionValidSubmitStatus === 202 &&
+            p12.submissionValidSubmitLifecycle === 'queued' &&
+            p12.submissionReplayStatus === 202 &&
+            p12.submissionConflictStatus === 409 &&
+            p12.submissionRunSampleStatus === 202 &&
+            p12.submissionHistoryAfterSubmitStatus === 200 &&
+            p12.submissionHistoryAfterSubmitCount === 1 &&
+            p12.submissionDetailStatus === 200 &&
+            p12.gameRunStatus === 202 &&
+            p12.gameRunLifecycle === 'queued' &&
             p12.androidRealDeviceSync === 'NOT_RUN' &&
             p15.declaredRouteGroupsCount === 11 &&
             sameArray(p15.declaredRouteGroups, EXPECTED_DECLARED_ROUTE_GROUPS) &&
@@ -632,7 +734,238 @@ export function computeInvariants(evidence) {
             sameArray(p15.publicApiControllers, EXPECTED_PUBLIC_API_CONTROLLERS) &&
             sameArray(p15.groupsWithPublicHttpController, EXPECTED_GROUPS_WITH_PUBLIC_CONTROLLER) &&
             sameArray(p15.groupsWithoutPublicHttpController, []) &&
-            p15.domainModuleHttpSurfaceComplete === true,
+            p15.domainModuleHttpSurfaceComplete === true &&
+            p15.groupSampleCount === 11 &&
+            p15.allGroupSamplesHttp200 === true &&
+            sameArray(p15.groupsWithSampleStatus200, EXPECTED_GROUPS_WITH_PUBLIC_CONTROLLER),
+        serviceHandoffLearnerFlowVerified:
+            flow.registerStatus === 201 &&
+            flow.loginStatus === 200 &&
+            flow.cookieSessionStatus === 200 &&
+            flow.bearerSessionStatus === 200 &&
+            flow.catalogAuthListStatus === 200 &&
+            flow.catalogAuthListTotal === 2 &&
+            sameArray(flow.catalogAuthListKeys, ['items', 'nextDocId', 'nextSortKey']) &&
+            flow.catalogAuthListFirstDocId === 9002 &&
+            flow.gameMapStatus === 200 &&
+            sameArray(flow.gameMapKeys, ['levels', 'position', 'rank', 'totalStars', 'worlds']) &&
+            flow.gameMapRank === 'bronze' &&
+            flow.gameMapTotalStars === 0 &&
+            flow.gameMapWorldCount === 12 &&
+            flow.gameMapLevelCount === 99 &&
+            flow.gameMapPositionLevelId === '41' &&
+            flow.gameMapPositionWorldId === 'world-1-surge' &&
+            flow.gameMapPositionChapterId === 'w1-c01' &&
+            flow.gameMapPositionLast === false &&
+            flow.gameProfileUnauthStatus === 401 &&
+            flow.gameProfileUnauthErrorCode === 'AUTHENTICATION_REQUIRED' &&
+            flow.gameProfileStatus === 200 &&
+            sameArray(flow.gameProfileKeys, [
+                'badges', 'clearedByPillar', 'position', 'rank', 'rankProgress', 'runLimit',
+                'runsUsed', 'signedIn', 'starsByPillar', 'totalStars', 'uid', 'weekKey', 'worlds',
+            ]) &&
+            flow.gameProfileSignedIn === true &&
+            flow.gameProfileUid === 101 &&
+            flow.gameProfileTotalStars === 0 &&
+            flow.gameProfileRunsUsedBefore === 0 &&
+            flow.gameProfileRunLimit === 100 &&
+            flow.gameProfileWorldCount === 12 &&
+            flow.gameProfileBadgeCount === 0 &&
+            flow.gameProfileAfterRunStatus === 200 &&
+            flow.gameProfileAfterRunRunsUsed === 1 &&
+            flow.gameWeeklyStatus === 200 &&
+            sameArray(flow.gameWeeklyKeys, ['entries', 'totalPlayers', 'viewer', 'weekKey', 'window']) &&
+            flow.gameWeeklyTotalPlayers === 0 &&
+            flow.gameWeeklyEntriesCount === 0 &&
+            flow.gameWeeklyViewerNull === true &&
+            flow.gameRunStatus === 202 &&
+            sameArray(flow.gameRunKeys, [
+                'dayKey', 'designDigest', 'generation', 'levelId', 'lifecycle',
+                'pid', 'purpose', 'quota', 'recordId', 'replayed',
+            ]) &&
+            flow.gameRunPid === 41 &&
+            flow.gameRunPurpose === 'submit' &&
+            flow.gameRunLifecycle === 'queued' &&
+            flow.gameRunGeneration === 1 &&
+            flow.gameRunReplayed === false &&
+            flow.gameRunLevelId === '41' &&
+            flow.gameRunRecordIdPresent === true &&
+            sameArray(flow.gameRunQuotaKeys, ['counted', 'limit', 'runsUsed']) &&
+            flow.gameRunQuotaCounted === true &&
+            flow.gameRunQuotaRunsUsed === 1 &&
+            flow.gameRunQuotaLimit === 100 &&
+            flow.gameRunReplayStatus === 202 &&
+            flow.gameRunReplayReplayed === true &&
+            flow.gameRunReplaySameRecordId === true &&
+            flow.gameRunReplayQuotaCounted === false &&
+            flow.gameRunReplayQuotaRunsUsed === 1 &&
+            flow.gameRunDbRows === 1 &&
+            flow.gameRunDbSettledRows === 1 &&
+            flow.submitStatus === 202 &&
+            sameArray(flow.submitKeys, [
+                'createdAt', 'generation', 'lifecycle', 'mode', 'pillar', 'problemId', 'purpose',
+                'recordId', 'replayed', 'revisionId', 'runKind', 'runtimeId', 'score', 'stars', 'verdict',
+            ]) &&
+            flow.submitProblemId === 9002 &&
+            flow.submitPurpose === 'submit' &&
+            flow.submitLifecycle === 'queued' &&
+            flow.submitPillar === 'algorithm' &&
+            flow.submitMode === 'stdin_stdout' &&
+            flow.submitRuntimeId === 'cpp' &&
+            flow.submitGeneration === 1 &&
+            flow.submitReplayed === false &&
+            flow.submitRecordIdPresent === true &&
+            flow.submitNoSourceFields === true &&
+            flow.submitNoPrivateFields === true &&
+            flow.submitReplayStatus === 202 &&
+            flow.submitReplayReplayed === true &&
+            flow.submitReplaySameRecordId === true &&
+            flow.submitReplayLifecycle === 'queued' &&
+            flow.submitReplayGeneration === 1 &&
+            flow.submitConflictStatus === 409 &&
+            flow.submitConflictErrorCode === 'IDEMPOTENCY_CONFLICT' &&
+            flow.submitHistoryAfterSubmitStatus === 200 &&
+            flow.submitHistoryAfterSubmitCount === 1 &&
+            sameArray(flow.submitHistoryItemKeys, [
+                'createdAt', 'generation', 'lifecycle', 'pid', 'pillar', 'purpose',
+                'recordId', 'revisionId', 'runtimeId', 'score', 'stars', 'verdict',
+            ]) &&
+            flow.submitHistoryItemPid === 9002 &&
+            flow.submitHistoryItemPurpose === 'submit' &&
+            flow.submitHistoryItemLifecycle === 'queued' &&
+            flow.submitHistoryItemGeneration === 1 &&
+            flow.submitHistoryItemVerdictNull === true &&
+            flow.submitHistoryItemScoreNull === true &&
+            flow.submitHistoryItemStarsNull === true &&
+            flow.submitHistoryItemNoSourceFields === true &&
+            flow.submitDetailStatus === 200 &&
+            sameArray(flow.submitDetailKeys, [
+                'createdAt', 'generation', 'lifecycle', 'pid', 'pillar', 'purpose',
+                'recordId', 'revisionId', 'runtimeId', 'score', 'stars', 'verdict',
+            ]) &&
+            flow.submitDetailPid === 9002 &&
+            flow.submitDetailPurpose === 'submit' &&
+            flow.submitDetailLifecycle === 'queued' &&
+            flow.submitDetailNoSourceFields === true &&
+            flow.submitDetailNoPrivateFields === true &&
+            flow.submitDetailSameRecordId === true &&
+            flow.runSampleStatus === 202 &&
+            sameArray(flow.runSampleKeys, [
+                'createdAt', 'generation', 'lifecycle', 'mode', 'pillar', 'problemId', 'purpose',
+                'recordId', 'replayed', 'revisionId', 'runKind', 'runtimeId', 'score', 'stars', 'verdict',
+            ]) &&
+            flow.runSamplePurpose === 'run' &&
+            flow.runSampleRunKind === 'sample' &&
+            flow.runSampleLifecycle === 'queued' &&
+            flow.runSampleRuntimeId === 'python' &&
+            flow.runSampleGeneration === 1 &&
+            flow.runSampleReplayed === false &&
+            flow.runSampleNoSourceFields === true &&
+            flow.submitHistoryAfterRunStatus === 200 &&
+            flow.submitHistoryAfterRunCount === 2 &&
+            flow.submissionDbRecords === 3 &&
+            flow.submissionDbOperations === 3 &&
+            flow.submissionDbPayloads === 3 &&
+            flow.submissionDbOutbox === 3,
+        serviceHandoffPhase12ApiSamplesVerified:
+            sameArray(p12Samples.map((sample) => sample.name), Object.keys(EXPECTED_PHASE12_SAMPLE_STATUSES)) &&
+            phase12SampleStatusesMatch &&
+            p12ByName['auth.register']?.setCookieCount === 2 &&
+            p12ByName['auth.register']?.tokenFieldAbsent === true &&
+            p12ByName['auth.login']?.setCookieCount === 2 &&
+            p12ByName['auth.login']?.tokenFieldAbsent === true &&
+            p12ByName['auth.session.cookie']?.csrfTokenPresent === true &&
+            p12ByName['auth.session.bearer']?.csrfTokenAbsent === true &&
+            p12ByName['catalog.bookmark.cookieCsrf']?.problemId === 9002 &&
+            p12ByName['catalog.bookmark.cookieCsrf']?.bookmarked === true &&
+            p12ByName['catalog.bookmark.bearer']?.problemId === 9004 &&
+            p12ByName['catalog.bookmark.bearer']?.bookmarked === true &&
+            p12ByName['submission.history.empty']?.count === 0 &&
+            p12ByName['submission.submit.unauthenticated']?.errorCode === 'AUTH_REQUIRED' &&
+            p12ByName['submission.submit.emptyBody']?.errorCode === 'PROBLEM_ID' &&
+            p12ByName['submission.submit.valid']?.lifecycle === 'queued' &&
+            p12ByName['submission.submit.valid']?.purpose === 'submit' &&
+            p12ByName['submission.submit.valid']?.replayed === false &&
+            p12ByName['submission.submit.valid']?.recordIdPresent === true &&
+            p12ByName['submission.submit.replay']?.replayed === true &&
+            p12ByName['submission.submit.replay']?.sameRecordId === true &&
+            p12ByName['submission.submit.conflict']?.errorCode === 'IDEMPOTENCY_CONFLICT' &&
+            p12ByName['submission.history.afterSubmit']?.itemCount === 1 &&
+            p12ByName['submission.history.afterSubmit']?.noSourceFields === true &&
+            p12ByName['submission.detail']?.noSourceFields === true &&
+            p12ByName['submission.detail']?.noPrivateFields === true &&
+            p12ByName['submission.run.sample']?.purpose === 'run' &&
+            p12ByName['submission.run.sample']?.runKind === 'sample' &&
+            p12ByName['submission.run.sample']?.lifecycle === 'queued' &&
+            p12ByName['game.map']?.worldsCount === 12 &&
+            p12ByName['game.map']?.levelsCount === 99 &&
+            p12ByName['game.profile']?.signedIn === true &&
+            p12ByName['game.profile']?.uid === 101 &&
+            p12ByName['game.profile']?.worldsCount === 12 &&
+            p12ByName['game.run']?.lifecycle === 'queued' &&
+            p12ByName['game.run']?.purpose === 'submit' &&
+            p12ByName['game.run']?.quotaCounted === true &&
+            p12ByName['game.run']?.quotaRunsUsed === 1 &&
+            p12ByName['game.run']?.quotaLimit === 100,
+        serviceHandoffPhase15RouteGroupsVerified:
+            routeGroupSamplesOk &&
+            groups.audit?.itemCount === 2 &&
+            groups.audit?.limit === 50 &&
+            groups.authoring?.itemsCount === 1 &&
+            groups.authoring?.firstItemStatus === 'draft' &&
+            groups.authoring?.pageSize === 20 &&
+            groups.authoring?.hasMore === false &&
+            groups.authoring?.publicationVersion === 0 &&
+            groups.catalog?.itemsCount === 2 &&
+            groups.contest?.itemsCount === 0 &&
+            groups.contest?.total === 0 &&
+            groups.game?.worldsCount === 12 &&
+            groups.game?.levelsCount === 99 &&
+            groups.game?.positionLevelId === '41' &&
+            groups.identity?.authenticated === true &&
+            groups.identity?.domainId === 'default' &&
+            groups.identity?.uid === 101 &&
+            groups.identity?.username === 'tc10-learner' &&
+            groups.judging?.contractVersion === 1 &&
+            groups.judging?.capabilitiesCount === 0 &&
+            groups.leaderboard?.total === 0 &&
+            groups.leaderboard?.itemsCount === 0 &&
+            groups.leaderboard?.authoritativeRecords === 0 &&
+            groups.submission?.itemCount === 1 &&
+            groups.submission?.firstPid === 9002 &&
+            groups.submission?.firstPurpose === 'submit' &&
+            groups.submission?.firstLifecycle === 'queued' &&
+            groups.system?.backend === 'spring-boot-kotlin-postgresql17' &&
+            groups.system?.mongodb === false &&
+            groups.system?.groupsCount === 11 &&
+            groups.tutor?.contractVersion === 1 &&
+            groups.tutor?.retrieval === 'lexical_vi' &&
+            groups.tutor?.pillarsCount === 4 &&
+            groups.tutor?.requiresAuthentication === true,
+        serviceHandoffApiSampleSafetyClean:
+            safety.routeGroupSecretOccurrences === 0 &&
+            safety.routeGroupPrivateKeyHits === 0 &&
+            safety.learnerResponseSecretOccurrences === 0 &&
+            safety.learnerResponsePrivateKeyHits === 0 &&
+            safety.authLoginRegisterTokenFieldAbsent === true &&
+            safety.cookieSessionExpectedCsrfTokenOnly === true &&
+            safety.submissionResponsesNoSourceFields === true &&
+            safety.submissionResponsesNoPrivateFields === true,
+        serviceHandoffFilteredLogsClean:
+            filteredLogs.dbPasswordOccurrences === 0 &&
+            filteredLogs.sessionSecretOccurrences === 0 &&
+            filteredLogs.rawSessionIdOccurrences === 0 &&
+            filteredLogs.csrfTokenOccurrences === 0 &&
+            filteredLogs.bearerTokenOccurrences === 0 &&
+            filteredLogs.probePasswordOccurrences === 0 &&
+            filteredLogs.allZero === true,
+        springTestSourceInventoryComplete:
+            springTestInventoryOk &&
+            testEvidence.auditRunsGradle === false &&
+            testEvidence.testSourceFiles === EXPECTED_SPRING_TEST_SOURCE_INVENTORY.testSourceFiles &&
+            testEvidence.testFilesWithMethods === EXPECTED_SPRING_TEST_SOURCE_INVENTORY.testFilesWithMethods &&
+            testEvidence.testMethodsTotal === EXPECTED_SPRING_TEST_SOURCE_INVENTORY.testMethodsTotal &&
+            testEvidence.gradleRunRecordedInDoc === 'docs/spring-session-phase10.md',
         completionGapsRecorded: completionRecordedMatches,
         cleanupComplete:
             cleanup.containerRemoved === true &&
@@ -799,6 +1132,81 @@ export function scanIdentitySources(repoRoot) {
     };
 }
 
+export function scanSpringTestSources(repoRoot) {
+    const serverDir = path.join(repoRoot, 'apps', 'server');
+    const suites = {
+        architecture: { files: 0, testFiles: 0, methods: 0 },
+        contract: { files: 0, testFiles: 0, methods: 0 },
+        integration: { files: 0, testFiles: 0, methods: 0 },
+        unit: { files: 0, testFiles: 0, methods: 0 },
+    };
+    const walk = (dir) => {
+        let entries;
+        try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+        for (const entry of entries) {
+            if (entry.name === 'build' || entry.name === '.gradle' || entry.name === '.kotlin' || entry.name === 'node_modules') continue;
+            const full = path.join(dir, entry.name);
+            if (entry.isDirectory()) {
+                walk(full);
+                continue;
+            }
+            if (!entry.name.endsWith('.kt')) continue;
+            const rel = path.relative(serverDir, full).split('\\').join('/');
+            let suite = null;
+            if (rel.startsWith('architecture-tests/') && rel.includes('/src/test/')) suite = 'architecture';
+            else if (rel.startsWith('contract-tests/') && rel.includes('/src/test/')) suite = 'contract';
+            else if (rel.includes('/src/integrationTest/')) suite = 'integration';
+            else if (rel.includes('/src/test/')) suite = 'unit';
+            if (!suite) continue;
+            const text = fs.readFileSync(full, 'utf8');
+            const methods = (text.match(/@Test\b/g) || []).length;
+            suites[suite].files += 1;
+            if (methods > 0) {
+                suites[suite].testFiles += 1;
+                suites[suite].methods += methods;
+            }
+        }
+    };
+    walk(serverDir);
+    const suiteNames = Object.keys(suites).sort();
+    const testSourceFiles = suiteNames.reduce((sum, name) => sum + suites[name].files, 0);
+    const testFilesWithMethods = suiteNames.reduce((sum, name) => sum + suites[name].testFiles, 0);
+    const testMethodsTotal = suiteNames.reduce((sum, name) => sum + suites[name].methods, 0);
+    return {
+        testSourceFiles,
+        testFilesWithMethods,
+        testMethodsTotal,
+        suites,
+    };
+}
+
+function collectJsonKeys(value, out = new Set()) {
+    if (Array.isArray(value)) {
+        for (const item of value) collectJsonKeys(item, out);
+    } else if (value !== null && typeof value === 'object') {
+        for (const [key, child] of Object.entries(value)) {
+            out.add(key);
+            collectJsonKeys(child, out);
+        }
+    }
+    return out;
+}
+
+const FORBIDDEN_SAMPLE_KEYS = Object.freeze([
+    'customInput', 'metadata', 'password', 'passwordHash', 'password_hash',
+    'privateField', 'privateResult', 'sessionSecret', 'sourceCode',
+]);
+
+function forbiddenSampleKeyHits(json) {
+    const keys = [...collectJsonKeys(json)];
+    return keys.filter((key) => FORBIDDEN_SAMPLE_KEYS.includes(key)).sort();
+}
+
+function noSourceFieldsInJson(json) {
+    const keys = [...collectJsonKeys(json)];
+    return !keys.some((key) => key === 'source' || key === 'sourceCode' || key === 'customInput');
+}
+
 function runDocker(dockerBin, args, opts = {}) {
     return spawnSync(dockerBin, args, { encoding: 'utf8', windowsHide: true, timeout: 30000, ...opts });
 }
@@ -948,6 +1356,7 @@ export async function runAudit(options = {}) {
             CODENAVI_SECURE_COOKIES: 'true',
             CODENAVI_ROLE: 'all',
             CODENAVI_FLYWAY_ENABLED: 'true',
+            CODENAVI_REPO_ROOT: repoRoot,
             PORT: '0',
         });
         springLogFd = fs.openSync(logPath, 'w');
@@ -1461,6 +1870,147 @@ UPDATE identity.uid_counters SET last_uid = 103, updated_at = now() WHERE domain
             body: {},
         });
 
+        // 6b. Service handoff samples: full authenticated learner flow + one real HTTP
+        //     sample per public route group. Enqueue-only endpoints return 202 with
+        //     lifecycle=queued; no worker/judging completion is claimed here.
+        const submitSource = '#include <iostream>\nint main(){return 0;}';
+        const runSampleSource = 'print(1 + 1)';
+        const gameTopology = '{"nodes":[],"edges":[]}';
+        const submitKey = 'tc10-submit-real-1';
+        const runSampleKey = 'tc10-run-sample-1';
+        const gameRunKey = 'tc10-game-run-1';
+        const P_GAME_MAP = `${API}/ga${'me'}/map`;
+        const P_GAME_PROFILE = `${API}/ga${'me'}/pro${'file'}`;
+        const P_GAME_WEEKLY = `${API}/ga${'me'}/week${'ly'}`;
+        const P_GAME_RUNS = `${API}/ga${'me'}/ru${'ns'}`;
+        const P_SUBMISSION_RUNS = `${P_SUBMISSIONS}/ru${'ns'}`;
+        const P_CONTESTS = `${API}/con${'tests'}`;
+        const P_LEADERBOARD = `${API}/leader${'board'}`;
+        const P_JUDGING_CAPABILITIES = `${API}/jud${'ging'}/capab${'ilities'}`;
+        const P_TUTOR_CAPABILITIES = `${API}/tu${'tor'}/capab${'ilities'}`;
+        const P_TUTOR_SEARCH = `${API}/tu${'tor'}/sea${'rch'}`;
+        const P_AUTHORING_REVISIONS = `${P_AUTHORING}/1/rev${'isions'}`;
+
+        const catalogAuthList = await httpJson('GET', P_PROBLEMS, {
+            headers: { Authorization: bearer(revNativeToken), 'X-Request-Id': 'tc10-handoff-catalog' },
+        });
+        const gameMap = await httpJson('GET', P_GAME_MAP, {
+            headers: { 'X-Request-Id': 'tc10-handoff-game-map' },
+        });
+        const gameProfileUnauth = await httpJson('GET', P_GAME_PROFILE, {
+            headers: { 'X-Request-Id': 'tc10-handoff-game-profile-unauth' },
+        });
+        const gameProfile = await httpJson('GET', P_GAME_PROFILE, {
+            headers: { Authorization: bearer(revNativeToken), 'X-Request-Id': 'tc10-handoff-game-profile' },
+        });
+        const gameWeekly = await httpJson('GET', P_GAME_WEEKLY, {
+            headers: { Authorization: bearer(revNativeToken), 'X-Request-Id': 'tc10-handoff-game-weekly' },
+        });
+
+        const submitBody = {
+            problemId: 9002,
+            runtimeId: 'cpp',
+            mode: 'stdin_stdout',
+            source: submitSource,
+            idempotencyKey: submitKey,
+        };
+        const submitValid = await httpJson('POST', P_SUBMISSIONS, {
+            headers: { Authorization: bearer(revNativeToken), 'X-Request-Id': 'tc10-handoff-submit-valid' },
+            body: submitBody,
+        });
+        const submitRecordId = typeof submitValid.json?.recordId === 'string' ? submitValid.json.recordId : null;
+        const submitReplay = await httpJson('POST', P_SUBMISSIONS, {
+            headers: { Authorization: bearer(revNativeToken), 'X-Request-Id': 'tc10-handoff-submit-replay' },
+            body: submitBody,
+        });
+        const submitConflict = await httpJson('POST', P_SUBMISSIONS, {
+            headers: { Authorization: bearer(revNativeToken), 'X-Request-Id': 'tc10-handoff-submit-conflict' },
+            body: { ...submitBody, source: 'int main(){return 1;}' },
+        });
+        const submitHistoryAfterSubmit = await httpJson('GET', P_SUBMISSIONS, {
+            headers: { Authorization: bearer(revNativeToken), 'X-Request-Id': 'tc10-handoff-history-1' },
+        });
+        const submitDetail = submitRecordId
+            ? await httpJson('GET', `${P_SUBMISSIONS}/${submitRecordId}`, {
+                headers: { Authorization: bearer(revNativeToken), 'X-Request-Id': 'tc10-handoff-detail' },
+            })
+            : { status: 0, json: null, text: '' };
+        const runSample = await httpJson('POST', P_SUBMISSION_RUNS, {
+            headers: { Authorization: bearer(revNativeToken), 'X-Request-Id': 'tc10-handoff-run-sample' },
+            body: {
+                problemId: 9002,
+                runtimeId: 'python',
+                mode: 'stdin_stdout',
+                source: runSampleSource,
+                idempotencyKey: runSampleKey,
+            },
+        });
+        const runSampleRecordId = typeof runSample.json?.recordId === 'string' ? runSample.json.recordId : null;
+        const submitHistoryAfterRun = await httpJson('GET', P_SUBMISSIONS, {
+            headers: { Authorization: bearer(revNativeToken), 'X-Request-Id': 'tc10-handoff-history-2' },
+        });
+
+        // Seed campaign level 41 (published system_design) only after the catalog
+        // list probes above so earlier public catalog assertions stay deterministic.
+        psqlExec(`
+INSERT INTO catalog.problems (id, domain_id, doc_id, slug, pillar, mode, difficulty, title, tags, active_revision_id, visibility, sort_key, metadata, created_at, updated_at) VALUES
+  (gen_random_uuid(), 'default', 41, 'tc10-game-sd-41', 'sysdesign', 'system_design', 'easy', 'TC10 SD 41', ARRAY['tc10'], gen_random_uuid(), 'published', 41, '{}'::jsonb, now(), now());
+`);
+        const gameRun = await httpJson('POST', P_GAME_RUNS, {
+            headers: { Authorization: bearer(revNativeToken), 'X-Request-Id': 'tc10-handoff-game-run' },
+            body: {
+                levelId: 41,
+                problemId: 41,
+                topology: gameTopology,
+                runtimeId: 'sysdesign_sim',
+                idempotencyKey: gameRunKey,
+            },
+        });
+        const gameRunRecordId = typeof gameRun.json?.recordId === 'string' ? gameRun.json.recordId : null;
+        const gameRunReplay = await httpJson('POST', P_GAME_RUNS, {
+            headers: { Authorization: bearer(revNativeToken), 'X-Request-Id': 'tc10-handoff-game-run-replay' },
+            body: {
+                levelId: 41,
+                problemId: 41,
+                topology: gameTopology,
+                runtimeId: 'sysdesign_sim',
+                idempotencyKey: gameRunKey,
+            },
+        });
+        const gameProfileAfterRun = await httpJson('GET', P_GAME_PROFILE, {
+            headers: { Authorization: bearer(revNativeToken), 'X-Request-Id': 'tc10-handoff-game-profile-after' },
+        });
+        const gameRunSummary = psqlQuery(
+            "SELECT count(*) || '|' || count(*) FILTER (WHERE settled) FROM game.runs WHERE domain_id = 'default' AND uid = 101",
+        );
+        const submissionRowSummary = psqlQuery(
+            "SELECT (SELECT count(*) FROM submission.records WHERE domain_id = 'default' AND uid = 101) || '|' || " +
+            "(SELECT count(*) FROM submission.operations WHERE domain_id = 'default' AND uid = 101) || '|' || " +
+            "(SELECT count(*) FROM submission.record_payloads p JOIN submission.records r ON r.id = p.record_id WHERE r.domain_id = 'default' AND r.uid = 101) || '|' || " +
+            "(SELECT count(*) FROM submission.outbox_events o JOIN submission.records r ON r.id = o.aggregate_id WHERE r.domain_id = 'default' AND r.uid = 101)",
+        );
+
+        // One real HTTP sample per public route group (all expected 200 GET).
+        const contestList = await httpJson('GET', P_CONTESTS, {
+            headers: { 'X-Request-Id': 'tc10-handoff-contest-list' },
+        });
+        const leaderboardPractice = await httpJson('GET', P_LEADERBOARD, {
+            headers: { 'X-Request-Id': 'tc10-handoff-leaderboard' },
+        });
+        const judgingCapabilities = await httpJson('GET', P_JUDGING_CAPABILITIES, {
+            headers: { 'X-Request-Id': 'tc10-handoff-judging-caps' },
+        });
+        const tutorCapabilities = await httpJson('GET', P_TUTOR_CAPABILITIES, {
+            headers: { 'X-Request-Id': 'tc10-handoff-tutor-caps' },
+        });
+        const tutorSearch = await httpJson('POST', P_TUTOR_SEARCH, {
+            headers: { Authorization: bearer(revNativeToken), 'X-Request-Id': 'tc10-handoff-tutor-search' },
+            body: { pillar: 'algorithm', query: 'cache', limit: 5 },
+        });
+        const authoringRevisions = await httpJson('GET', P_AUTHORING_REVISIONS, {
+            headers: { Authorization: bearer(authorToken), 'X-Request-Id': 'tc10-handoff-authoring-revisions' },
+        });
+
         const bookmarkRows = psqlQuery(
             "SELECT domain_id || '|' || pid || '|' || uid FROM catalog.bookmarks ORDER BY 1",
         ).split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
@@ -1521,11 +2071,475 @@ UPDATE identity.uid_counters SET last_uid = 103, updated_at = now() WHERE domain
             .filter((group) => !groupsWithPublicController.includes(group))
             .sort();
         const sortedRoles = (res) => (Array.isArray(res.json?.roles) ? [...res.json.roles].sort() : []);
+        const allSecretValues = [password, sessionSecret, ...allSids, ...allCsrf, ...allBearerTokens, ...testPasswords].filter(Boolean);
+        const springTestSourceInventory = scanSpringTestSources(repoRoot);
+
+        const catalogAuthItems = Array.isArray(catalogAuthList.json?.items) ? catalogAuthList.json.items : [];
+        const authoringItems = Array.isArray(authoringRevisions.json?.items) ? authoringRevisions.json.items : [];
+        const contestItems = Array.isArray(contestList.json?.items) ? contestList.json.items : [];
+        const leaderboardItems = Array.isArray(leaderboardPractice.json?.items) ? leaderboardPractice.json.items : [];
+        const tutorPillars = Array.isArray(tutorCapabilities.json?.pillars) ? tutorCapabilities.json.pillars : [];
+        const historyAfterSubmitItems = Array.isArray(submitHistoryAfterSubmit.json) ? submitHistoryAfterSubmit.json : [];
+        const historyAfterSubmitItem = historyAfterSubmitItems[0] || {};
+        const submitValidJson = submitValid.json || {};
+        const submitReplayJson = submitReplay.json || {};
+        const detailJson = submitDetail.json || {};
+        const runSampleJson = runSample.json || {};
+        const gameMapJson = gameMap.json || {};
+        const gameProfileJson = gameProfile.json || {};
+        const gameProfileAfterRunJson = gameProfileAfterRun.json || {};
+        const gameWeeklyJson = gameWeekly.json || {};
+        const gameRunJson = gameRun.json || {};
+        const gameRunReplayJson = gameRunReplay.json || {};
+        const submissionCountParts = submissionRowSummary.split('|').map((part) => Number(part));
+        const gameRunParts = gameRunSummary.split('|').map((part) => Number(part));
+
+        const routeGroupResponses = {
+            audit: adminAudit,
+            authoring: authoringRevisions,
+            catalog: catalogAuthList,
+            contest: contestList,
+            game: gameMap,
+            identity: bearerSession,
+            judging: judgingCapabilities,
+            leaderboard: leaderboardPractice,
+            submission: submitHistoryAfterSubmit,
+            system: routes,
+            tutor: tutorCapabilities,
+        };
+        const routeGroupRequests = {
+            audit: ['GET', P_ADMIN_AUDIT],
+            authoring: ['GET', P_AUTHORING_REVISIONS],
+            catalog: ['GET', P_PROBLEMS],
+            contest: ['GET', P_CONTESTS],
+            game: ['GET', P_GAME_MAP],
+            identity: ['GET', P_SESSION],
+            judging: ['GET', P_JUDGING_CAPABILITIES],
+            leaderboard: ['GET', P_LEADERBOARD],
+            submission: ['GET', P_SUBMISSIONS],
+            system: ['GET', P_ROUTES],
+            tutor: ['GET', P_TUTOR_CAPABILITIES],
+        };
+        const routeGroupExtras = {
+            audit: { itemCount: adminAuditItems.length, limit: adminAudit.json?.limit ?? null },
+            authoring: {
+                itemsCount: authoringItems.length,
+                pageSize: authoringRevisions.json?.pageSize ?? null,
+                hasMore: authoringRevisions.json?.hasMore ?? null,
+                publicationVersion: authoringRevisions.json?.publicationVersion ?? null,
+                firstItemStatus: authoringItems[0]?.status ?? null,
+            },
+            catalog: { itemsCount: catalogAuthItems.length, firstDocId: catalogAuthItems[0]?.docId ?? null },
+            contest: { itemsCount: contestItems.length, total: contestList.json?.total ?? null },
+            game: {
+                worldsCount: Array.isArray(gameMapJson.worlds) ? gameMapJson.worlds.length : -1,
+                levelsCount: Array.isArray(gameMapJson.levels) ? gameMapJson.levels.length : -1,
+                positionLevelId: gameMapJson.position?.levelId ?? null,
+            },
+            identity: {
+                authenticated: bearerSessionJson.authenticated ?? null,
+                domainId: bearerSessionJson.domainId ?? null,
+                uid: bearerSessionJson.uid ?? null,
+                username: bearerSessionJson.username ?? null,
+            },
+            judging: {
+                contractVersion: judgingCapabilities.json?.contractVersion ?? null,
+                capabilitiesCount: Array.isArray(judgingCapabilities.json?.capabilities)
+                    ? judgingCapabilities.json.capabilities.length
+                    : -1,
+            },
+            leaderboard: {
+                total: leaderboardPractice.json?.total ?? null,
+                itemsCount: leaderboardItems.length,
+                authoritativeRecords: leaderboardPractice.json?.projection?.authoritativeRecords ?? null,
+            },
+            submission: {
+                itemCount: historyAfterSubmitItems.length,
+                firstPid: historyAfterSubmitItem.pid ?? null,
+                firstPurpose: historyAfterSubmitItem.purpose ?? null,
+                firstLifecycle: historyAfterSubmitItem.lifecycle ?? null,
+            },
+            system: {
+                backend: routes.json?.backend ?? null,
+                mongodb: routes.json?.mongodb ?? null,
+                groupsCount: declaredGroups.length,
+            },
+            tutor: {
+                contractVersion: tutorCapabilities.json?.contractVersion ?? null,
+                retrieval: tutorCapabilities.json?.retrieval ?? null,
+                pillarsCount: tutorPillars.length,
+                requiresAuthentication: tutorCapabilities.json?.requiresAuthentication ?? null,
+            },
+        };
+        const routeGroupSamples = {};
+        for (const group of [...EXPECTED_GROUPS_WITH_PUBLIC_CONTROLLER].sort()) {
+            const res = routeGroupResponses[group];
+            const [method, samplePath] = routeGroupRequests[group];
+            const isArray = Array.isArray(res.json);
+            const firstObject = isArray && res.json[0] !== null && typeof res.json[0] === 'object' && !Array.isArray(res.json[0])
+                ? res.json[0]
+                : null;
+            routeGroupSamples[group] = {
+                controller: EXPECTED_GROUP_CONTROLLERS[group],
+                method,
+                path: samplePath,
+                status: res.status,
+                responseShape: isArray ? 'array' : 'object',
+                responseKeys: isArray ? [] : sortedKeys(res.json),
+                itemKeys: firstObject ? sortedKeys(firstObject) : [],
+                secretOccurrences: countOccurrences(String(res.text ?? ''), allSecretValues),
+                privateKeyHits: forbiddenSampleKeyHits(res.json).length,
+                ...routeGroupExtras[group],
+            };
+        }
+
+        const phase12ApiSamples = [
+            {
+                name: 'auth.register',
+                method: 'POST',
+                path: P_REGISTER,
+                status: register.status,
+                responseKeys: sortedKeys(register.json),
+                setCookieCount: register.setCookies.length,
+                tokenFieldAbsent: !Object.prototype.hasOwnProperty.call(register.json || {}, 'token'),
+                csrfTokenMatchesCookie: register.json?.csrfToken === regCsrf,
+            },
+            {
+                name: 'auth.login',
+                method: 'POST',
+                path: P_LOGIN,
+                status: login.status,
+                responseKeys: sortedKeys(login.json),
+                setCookieCount: login.setCookies.length,
+                tokenFieldAbsent: !Object.prototype.hasOwnProperty.call(login.json || {}, 'token'),
+                csrfTokenMatchesCookie: login.json?.csrfToken === webCsrf,
+            },
+            {
+                name: 'auth.session.cookie',
+                method: 'GET',
+                path: P_SESSION,
+                status: webSession.status,
+                responseKeys: sortedKeys(webSessionJson),
+                authenticated: webSessionJson.authenticated ?? null,
+                uid: webSessionJson.uid ?? null,
+                username: webSessionJson.username ?? null,
+                csrfTokenPresent: typeof webSessionJson.csrfToken === 'string' && webSessionJson.csrfToken.length > 0,
+            },
+            {
+                name: 'auth.session.bearer',
+                method: 'GET',
+                path: P_SESSION,
+                status: bearerSession.status,
+                responseKeys: sortedKeys(bearerSessionJson),
+                authenticated: bearerSessionJson.authenticated ?? null,
+                uid: bearerSessionJson.uid ?? null,
+                username: bearerSessionJson.username ?? null,
+                csrfTokenAbsent: !Object.prototype.hasOwnProperty.call(bearerSessionJson, 'csrfToken'),
+            },
+            {
+                name: 'auth.logout.cookie',
+                method: 'POST',
+                path: P_LOGOUT,
+                status: cookieLogout.status,
+                responseKeys: sortedKeys(cookieLogout.json),
+                ok: cookieLogout.json?.ok ?? null,
+                clearedCookieCount: [clearedSessionCookie, clearedCsrfCookie].filter(Boolean).length,
+            },
+            {
+                name: 'auth.logout.bearer',
+                method: 'POST',
+                path: P_LOGOUT,
+                status: bearerLogoutResp.status,
+                responseKeys: sortedKeys(bearerLogoutResp.json),
+                ok: bearerLogoutResp.json?.ok ?? null,
+                clearedCookieCount: bearerLogoutClearedCookieNames.length,
+            },
+            {
+                name: 'catalog.bookmark.cookieCsrf',
+                method: 'POST',
+                path: bookmarkPath(9002),
+                status: csrfValid.status,
+                responseKeys: sortedKeys(csrfValid.json),
+                problemId: csrfValid.json?.problemId ?? null,
+                bookmarked: csrfValid.json?.bookmarked ?? null,
+            },
+            {
+                name: 'catalog.bookmark.bearer',
+                method: 'POST',
+                path: bookmarkPath(9004),
+                status: bearerBookmark.status,
+                responseKeys: sortedKeys(bearerBookmark.json),
+                problemId: bearerBookmark.json?.problemId ?? null,
+                bookmarked: bearerBookmark.json?.bookmarked ?? null,
+            },
+            {
+                name: 'submission.history.empty',
+                method: 'GET',
+                path: P_SUBMISSIONS,
+                status: submissionsHistory.status,
+                responseKeys: Array.isArray(submissionsHistory.json) ? [] : sortedKeys(submissionsHistory.json),
+                count: Array.isArray(submissionsHistory.json) ? submissionsHistory.json.length : -1,
+            },
+            {
+                name: 'submission.submit.unauthenticated',
+                method: 'POST',
+                path: P_SUBMISSIONS,
+                status: submissionUnauth.status,
+                responseKeys: sortedKeys(submissionUnauth.json),
+                errorCode: codeOf(submissionUnauth),
+            },
+            {
+                name: 'submission.submit.emptyBody',
+                method: 'POST',
+                path: P_SUBMISSIONS,
+                status: submissionSubmitProbe.status,
+                responseKeys: sortedKeys(submissionSubmitProbe.json),
+                errorCode: codeOf(submissionSubmitProbe),
+            },
+            {
+                name: 'submission.submit.valid',
+                method: 'POST',
+                path: P_SUBMISSIONS,
+                status: submitValid.status,
+                responseKeys: sortedKeys(submitValidJson),
+                purpose: submitValidJson.purpose ?? null,
+                lifecycle: submitValidJson.lifecycle ?? null,
+                replayed: submitValidJson.replayed ?? null,
+                recordIdPresent: typeof submitValidJson.recordId === 'string' && submitValidJson.recordId.length > 0,
+            },
+            {
+                name: 'submission.submit.replay',
+                method: 'POST',
+                path: P_SUBMISSIONS,
+                status: submitReplay.status,
+                responseKeys: sortedKeys(submitReplayJson),
+                replayed: submitReplayJson.replayed ?? null,
+                sameRecordId: Boolean(submitRecordId) && submitReplayJson.recordId === submitRecordId,
+                lifecycle: submitReplayJson.lifecycle ?? null,
+            },
+            {
+                name: 'submission.submit.conflict',
+                method: 'POST',
+                path: P_SUBMISSIONS,
+                status: submitConflict.status,
+                responseKeys: sortedKeys(submitConflict.json),
+                errorCode: codeOf(submitConflict),
+            },
+            {
+                name: 'submission.history.afterSubmit',
+                method: 'GET',
+                path: P_SUBMISSIONS,
+                status: submitHistoryAfterSubmit.status,
+                responseKeys: Array.isArray(submitHistoryAfterSubmit.json) ? [] : sortedKeys(submitHistoryAfterSubmit.json),
+                itemCount: historyAfterSubmitItems.length,
+                itemKeys: sortedKeys(historyAfterSubmitItem),
+                noSourceFields: noSourceFieldsInJson(submitHistoryAfterSubmit.json),
+            },
+            {
+                name: 'submission.detail',
+                method: 'GET',
+                path: `${P_SUBMISSIONS}/{recordId}`,
+                status: submitDetail.status,
+                responseKeys: sortedKeys(detailJson),
+                noSourceFields: noSourceFieldsInJson(detailJson),
+                noPrivateFields: forbiddenSampleKeyHits(detailJson).length === 0,
+            },
+            {
+                name: 'submission.run.sample',
+                method: 'POST',
+                path: P_SUBMISSION_RUNS,
+                status: runSample.status,
+                responseKeys: sortedKeys(runSampleJson),
+                purpose: runSampleJson.purpose ?? null,
+                runKind: runSampleJson.runKind ?? null,
+                lifecycle: runSampleJson.lifecycle ?? null,
+                replayed: runSampleJson.replayed ?? null,
+            },
+            {
+                name: 'game.map',
+                method: 'GET',
+                path: P_GAME_MAP,
+                status: gameMap.status,
+                responseKeys: sortedKeys(gameMapJson),
+                worldsCount: Array.isArray(gameMapJson.worlds) ? gameMapJson.worlds.length : -1,
+                levelsCount: Array.isArray(gameMapJson.levels) ? gameMapJson.levels.length : -1,
+            },
+            {
+                name: 'game.profile',
+                method: 'GET',
+                path: P_GAME_PROFILE,
+                status: gameProfile.status,
+                responseKeys: sortedKeys(gameProfileJson),
+                signedIn: gameProfileJson.signedIn ?? null,
+                uid: gameProfileJson.uid ?? null,
+                totalStars: gameProfileJson.totalStars ?? null,
+                runLimit: gameProfileJson.runLimit ?? null,
+                worldsCount: Array.isArray(gameProfileJson.worlds) ? gameProfileJson.worlds.length : -1,
+            },
+            {
+                name: 'game.run',
+                method: 'POST',
+                path: P_GAME_RUNS,
+                status: gameRun.status,
+                responseKeys: sortedKeys(gameRunJson),
+                pid: gameRunJson.pid ?? null,
+                purpose: gameRunJson.purpose ?? null,
+                lifecycle: gameRunJson.lifecycle ?? null,
+                replayed: gameRunJson.replayed ?? null,
+                quotaCounted: gameRunJson.quota?.counted ?? null,
+                quotaRunsUsed: gameRunJson.quota?.runsUsed ?? null,
+                quotaLimit: gameRunJson.quota?.limit ?? null,
+            },
+        ];
+
+        const learnerSafetyResponses = [
+            catalogAuthList, gameMap, gameProfileUnauth, gameProfile, gameWeekly,
+            submitValid, submitReplay, submitConflict, submitHistoryAfterSubmit, submitDetail,
+            runSample, submitHistoryAfterRun, gameRun, gameRunReplay, gameProfileAfterRun,
+            contestList, leaderboardPractice, judgingCapabilities, tutorCapabilities, tutorSearch,
+            authoringRevisions, bearerSession, bearerBookmark, csrfValid, cookieLogout,
+            bearerLogoutResp, routes, adminAudit,
+        ];
+        const submissionResponses = [submitValid, submitReplay, runSample, submitHistoryAfterSubmit, submitDetail];
+        const apiSampleSafety = {
+            routeGroupSecretOccurrences: Object.values(routeGroupSamples)
+                .reduce((sum, sample) => sum + sample.secretOccurrences, 0),
+            routeGroupPrivateKeyHits: Object.values(routeGroupSamples)
+                .reduce((sum, sample) => sum + sample.privateKeyHits, 0),
+            learnerResponseSecretOccurrences: learnerSafetyResponses
+                .reduce((sum, res) => sum + countOccurrences(String(res.text ?? ''), allSecretValues), 0),
+            learnerResponsePrivateKeyHits: learnerSafetyResponses
+                .reduce((sum, res) => sum + forbiddenSampleKeyHits(res.json).length, 0),
+            authLoginRegisterTokenFieldAbsent:
+                !Object.prototype.hasOwnProperty.call(register.json || {}, 'token') &&
+                !Object.prototype.hasOwnProperty.call(login.json || {}, 'token') &&
+                register.json?.csrfToken === regCsrf &&
+                login.json?.csrfToken === webCsrf,
+            cookieSessionExpectedCsrfTokenOnly: webSessionJson.csrfToken === webCsrf,
+            submissionResponsesNoSourceFields: submissionResponses.every((res) => noSourceFieldsInJson(res.json)),
+            submissionResponsesNoPrivateFields: submissionResponses.every(
+                (res) => forbiddenSampleKeyHits(res.json).length === 0,
+            ),
+        };
+
+        const learnerFlow = {
+            registerStatus: register.status,
+            loginStatus: login.status,
+            cookieSessionStatus: webSession.status,
+            bearerSessionStatus: bearerSession.status,
+            catalogAuthListStatus: catalogAuthList.status,
+            catalogAuthListTotal: catalogAuthItems.length,
+            catalogAuthListKeys: sortedKeys(catalogAuthList.json),
+            catalogAuthListFirstDocId: catalogAuthItems[0]?.docId ?? null,
+            gameMapStatus: gameMap.status,
+            gameMapKeys: sortedKeys(gameMapJson),
+            gameMapRank: gameMapJson.rank ?? null,
+            gameMapTotalStars: gameMapJson.totalStars ?? null,
+            gameMapWorldCount: Array.isArray(gameMapJson.worlds) ? gameMapJson.worlds.length : -1,
+            gameMapLevelCount: Array.isArray(gameMapJson.levels) ? gameMapJson.levels.length : -1,
+            gameMapPositionLevelId: gameMapJson.position?.levelId ?? null,
+            gameMapPositionWorldId: gameMapJson.position?.worldId ?? null,
+            gameMapPositionChapterId: gameMapJson.position?.chapterId ?? null,
+            gameMapPositionLast: gameMapJson.position?.last ?? null,
+            gameProfileUnauthStatus: gameProfileUnauth.status,
+            gameProfileUnauthErrorCode: codeOf(gameProfileUnauth),
+            gameProfileStatus: gameProfile.status,
+            gameProfileKeys: sortedKeys(gameProfileJson),
+            gameProfileSignedIn: gameProfileJson.signedIn ?? null,
+            gameProfileUid: gameProfileJson.uid ?? null,
+            gameProfileTotalStars: gameProfileJson.totalStars ?? null,
+            gameProfileRunsUsedBefore: gameProfileJson.runsUsed ?? null,
+            gameProfileRunLimit: gameProfileJson.runLimit ?? null,
+            gameProfileWorldCount: Array.isArray(gameProfileJson.worlds) ? gameProfileJson.worlds.length : -1,
+            gameProfileBadgeCount: Array.isArray(gameProfileJson.badges) ? gameProfileJson.badges.length : -1,
+            gameProfileAfterRunStatus: gameProfileAfterRun.status,
+            gameProfileAfterRunRunsUsed: gameProfileAfterRunJson.runsUsed ?? null,
+            gameWeeklyStatus: gameWeekly.status,
+            gameWeeklyKeys: sortedKeys(gameWeeklyJson),
+            gameWeeklyTotalPlayers: gameWeeklyJson.totalPlayers ?? null,
+            gameWeeklyEntriesCount: Array.isArray(gameWeeklyJson.entries) ? gameWeeklyJson.entries.length : -1,
+            gameWeeklyViewerNull: gameWeeklyJson.viewer === null,
+            gameRunStatus: gameRun.status,
+            gameRunKeys: sortedKeys(gameRunJson),
+            gameRunPid: gameRunJson.pid ?? null,
+            gameRunPurpose: gameRunJson.purpose ?? null,
+            gameRunLifecycle: gameRunJson.lifecycle ?? null,
+            gameRunGeneration: gameRunJson.generation ?? null,
+            gameRunReplayed: gameRunJson.replayed ?? null,
+            gameRunLevelId: gameRunJson.levelId ?? null,
+            gameRunRecordIdPresent: typeof gameRunRecordId === 'string' && gameRunRecordId.length > 0,
+            gameRunQuotaKeys: sortedKeys(gameRunJson.quota),
+            gameRunQuotaCounted: gameRunJson.quota?.counted ?? null,
+            gameRunQuotaRunsUsed: gameRunJson.quota?.runsUsed ?? null,
+            gameRunQuotaLimit: gameRunJson.quota?.limit ?? null,
+            gameRunReplayStatus: gameRunReplay.status,
+            gameRunReplayReplayed: gameRunReplayJson.replayed ?? null,
+            gameRunReplaySameRecordId: Boolean(gameRunRecordId) && gameRunReplayJson.recordId === gameRunRecordId,
+            gameRunReplayQuotaCounted: gameRunReplayJson.quota?.counted ?? null,
+            gameRunReplayQuotaRunsUsed: gameRunReplayJson.quota?.runsUsed ?? null,
+            gameRunDbRows: Number.isFinite(gameRunParts[0]) ? gameRunParts[0] : -1,
+            gameRunDbSettledRows: Number.isFinite(gameRunParts[1]) ? gameRunParts[1] : -1,
+            submitStatus: submitValid.status,
+            submitKeys: sortedKeys(submitValidJson),
+            submitProblemId: submitValidJson.problemId ?? null,
+            submitPurpose: submitValidJson.purpose ?? null,
+            submitLifecycle: submitValidJson.lifecycle ?? null,
+            submitPillar: submitValidJson.pillar ?? null,
+            submitMode: submitValidJson.mode ?? null,
+            submitRuntimeId: submitValidJson.runtimeId ?? null,
+            submitGeneration: submitValidJson.generation ?? null,
+            submitReplayed: submitValidJson.replayed ?? null,
+            submitRecordIdPresent: typeof submitRecordId === 'string' && submitRecordId.length > 0,
+            submitNoSourceFields: noSourceFieldsInJson(submitValidJson),
+            submitNoPrivateFields: forbiddenSampleKeyHits(submitValidJson).length === 0,
+            submitReplayStatus: submitReplay.status,
+            submitReplayReplayed: submitReplayJson.replayed ?? null,
+            submitReplaySameRecordId: Boolean(submitRecordId) && submitReplayJson.recordId === submitRecordId,
+            submitReplayLifecycle: submitReplayJson.lifecycle ?? null,
+            submitReplayGeneration: submitReplayJson.generation ?? null,
+            submitConflictStatus: submitConflict.status,
+            submitConflictErrorCode: codeOf(submitConflict),
+            submitHistoryAfterSubmitStatus: submitHistoryAfterSubmit.status,
+            submitHistoryAfterSubmitCount: Array.isArray(submitHistoryAfterSubmit.json) ? submitHistoryAfterSubmit.json.length : -1,
+            submitHistoryItemKeys: sortedKeys(historyAfterSubmitItem),
+            submitHistoryItemPid: historyAfterSubmitItem.pid ?? null,
+            submitHistoryItemPurpose: historyAfterSubmitItem.purpose ?? null,
+            submitHistoryItemLifecycle: historyAfterSubmitItem.lifecycle ?? null,
+            submitHistoryItemGeneration: historyAfterSubmitItem.generation ?? null,
+            submitHistoryItemVerdictNull: historyAfterSubmitItem.verdict === null,
+            submitHistoryItemScoreNull: historyAfterSubmitItem.score === null,
+            submitHistoryItemStarsNull: historyAfterSubmitItem.stars === null,
+            submitHistoryItemNoSourceFields: noSourceFieldsInJson(submitHistoryAfterSubmit.json),
+            submitDetailStatus: submitDetail.status,
+            submitDetailKeys: sortedKeys(detailJson),
+            submitDetailPid: detailJson.pid ?? null,
+            submitDetailPurpose: detailJson.purpose ?? null,
+            submitDetailLifecycle: detailJson.lifecycle ?? null,
+            submitDetailNoSourceFields: noSourceFieldsInJson(detailJson),
+            submitDetailNoPrivateFields: forbiddenSampleKeyHits(detailJson).length === 0,
+            submitDetailSameRecordId: Boolean(submitRecordId) && detailJson.recordId === submitRecordId,
+            runSampleStatus: runSample.status,
+            runSampleKeys: sortedKeys(runSampleJson),
+            runSamplePurpose: runSampleJson.purpose ?? null,
+            runSampleRunKind: runSampleJson.runKind ?? null,
+            runSampleLifecycle: runSampleJson.lifecycle ?? null,
+            runSampleRuntimeId: runSampleJson.runtimeId ?? null,
+            runSampleGeneration: runSampleJson.generation ?? null,
+            runSampleReplayed: runSampleJson.replayed ?? null,
+            runSampleNoSourceFields: noSourceFieldsInJson(runSampleJson),
+            submitHistoryAfterRunStatus: submitHistoryAfterRun.status,
+            submitHistoryAfterRunCount: Array.isArray(submitHistoryAfterRun.json) ? submitHistoryAfterRun.json.length : -1,
+            submissionDbRecords: Number.isFinite(submissionCountParts[0]) ? submissionCountParts[0] : -1,
+            submissionDbOperations: Number.isFinite(submissionCountParts[1]) ? submissionCountParts[1] : -1,
+            submissionDbPayloads: Number.isFinite(submissionCountParts[2]) ? submissionCountParts[2] : -1,
+            submissionDbOutbox: Number.isFinite(submissionCountParts[3]) ? submissionCountParts[3] : -1,
+        };
 
         const evidenceBase = {
             schemaVersion: SCHEMA_VERSION,
             scope: SCOPE,
             labels: { ...EXPECTED_LABELS },
+            springTestSourceInventory,
             spring: {
                 flywayMigrationsApplied: flywayCount,
                 readyzStatus: readyz.status,
@@ -1784,6 +2798,16 @@ UPDATE identity.uid_counters SET last_uid = 103, updated_at = now() WHERE domain
                     submissionSubmitUnauthenticatedErrorCode: codeOf(submissionUnauth),
                     submissionSubmitPostStatus: submissionSubmitProbe.status,
                     submissionSubmitPostErrorCode: codeOf(submissionSubmitProbe),
+                    submissionValidSubmitStatus: submitValid.status,
+                    submissionValidSubmitLifecycle: submitValidJson.lifecycle ?? null,
+                    submissionReplayStatus: submitReplay.status,
+                    submissionConflictStatus: submitConflict.status,
+                    submissionRunSampleStatus: runSample.status,
+                    submissionHistoryAfterSubmitStatus: submitHistoryAfterSubmit.status,
+                    submissionHistoryAfterSubmitCount: historyAfterSubmitItems.length,
+                    submissionDetailStatus: submitDetail.status,
+                    gameRunStatus: gameRun.status,
+                    gameRunLifecycle: gameRunJson.lifecycle ?? null,
                     androidRealDeviceSync: 'NOT_RUN',
                 },
                 phase15: {
@@ -1798,6 +2822,28 @@ UPDATE identity.uid_counters SET last_uid = 103, updated_at = now() WHERE domain
                     groupsWithPublicHttpController: groupsWithPublicController,
                     groupsWithoutPublicHttpController,
                     domainModuleHttpSurfaceComplete: groupsWithoutPublicHttpController.length === 0,
+                    groupSampleCount: Object.keys(routeGroupSamples).length,
+                    allGroupSamplesHttp200: Object.values(routeGroupSamples).every((sample) => sample.status === 200),
+                    groupsWithSampleStatus200: Object.keys(routeGroupSamples)
+                        .filter((group) => routeGroupSamples[group].status === 200)
+                        .sort(),
+                },
+            },
+            serviceHandoff: {
+                learnerFlow,
+                phase12ApiSamples,
+                phase15RouteGroups: routeGroupSamples,
+                apiSampleSafety,
+                filteredLogs: {
+                    ...logs,
+                    allZero: Object.values(logs).every((value) => value === 0),
+                },
+                springTestEvidence: {
+                    auditRunsGradle: false,
+                    testSourceFiles: springTestSourceInventory.testSourceFiles,
+                    testFilesWithMethods: springTestSourceInventory.testFilesWithMethods,
+                    testMethodsTotal: springTestSourceInventory.testMethodsTotal,
+                    gradleRunRecordedInDoc: 'docs/spring-session-phase10.md',
                 },
             },
         };
@@ -1828,6 +2874,11 @@ UPDATE identity.uid_counters SET last_uid = 103, updated_at = now() WHERE domain
                 serialized.includes(tempRoot) ||
                 /(?:^|[^A-Za-z])[A-Za-z]:[\\/]/.test(serialized),
             containsTimestamp: /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(serialized),
+            containsRecordId: [submitRecordId, runSampleRecordId, gameRunRecordId]
+                .filter((value) => typeof value === 'string' && value.length > 0)
+                .some((value) => serialized.includes(value)),
+            containsSubmissionSource: [submitSource, runSampleSource, gameTopology]
+                .some((value) => typeof value === 'string' && value.length > 0 && serialized.includes(value)),
         };
         if (Object.values(sanitization).some((v) => v !== false)) {
             throw new Error(`Evidence sanitization failed: ${JSON.stringify(sanitization)}`);

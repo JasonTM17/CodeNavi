@@ -23,6 +23,9 @@ import {
     EXPECTED_PUBLIC_API_CONTROLLERS,
     EXPECTED_DECLARED_ROUTE_GROUPS,
     EXPECTED_GROUPS_WITH_PUBLIC_CONTROLLER,
+    EXPECTED_GROUP_CONTROLLERS,
+    EXPECTED_PHASE12_SAMPLE_STATUSES,
+    EXPECTED_SPRING_TEST_SOURCE_INVENTORY,
     canonicalJson,
     evaluateEvidenceInvariants,
     runAudit,
@@ -259,6 +262,16 @@ test('committed spring session phase 10 evidence is canonical, invariants hold a
     assert.equal(evidence.handoff.phase12.submissionSubmitUnauthenticatedStatus, 401);
     assert.equal(evidence.handoff.phase12.submissionSubmitPostStatus, 400);
     assert.equal(evidence.handoff.phase12.submissionSubmitPostErrorCode, 'PROBLEM_ID');
+    assert.equal(evidence.handoff.phase12.submissionValidSubmitStatus, 202);
+    assert.equal(evidence.handoff.phase12.submissionValidSubmitLifecycle, 'queued');
+    assert.equal(evidence.handoff.phase12.submissionReplayStatus, 202);
+    assert.equal(evidence.handoff.phase12.submissionConflictStatus, 409);
+    assert.equal(evidence.handoff.phase12.submissionRunSampleStatus, 202);
+    assert.equal(evidence.handoff.phase12.submissionHistoryAfterSubmitStatus, 200);
+    assert.equal(evidence.handoff.phase12.submissionHistoryAfterSubmitCount, 1);
+    assert.equal(evidence.handoff.phase12.submissionDetailStatus, 200);
+    assert.equal(evidence.handoff.phase12.gameRunStatus, 202);
+    assert.equal(evidence.handoff.phase12.gameRunLifecycle, 'queued');
     assert.deepEqual(evidence.handoff.phase15.declaredRouteGroups, [...EXPECTED_DECLARED_ROUTE_GROUPS]);
     assert.equal(evidence.handoff.phase15.declaredRouteGroupsCount, 11);
     assert.equal(evidence.handoff.phase15.publicApiControllerCount, 11);
@@ -266,6 +279,124 @@ test('committed spring session phase 10 evidence is canonical, invariants hold a
     assert.deepEqual(evidence.handoff.phase15.groupsWithPublicHttpController, [...EXPECTED_GROUPS_WITH_PUBLIC_CONTROLLER]);
     assert.deepEqual(evidence.handoff.phase15.groupsWithoutPublicHttpController, []);
     assert.equal(evidence.handoff.phase15.domainModuleHttpSurfaceComplete, true);
+    assert.equal(evidence.handoff.phase15.groupSampleCount, 11);
+    assert.equal(evidence.handoff.phase15.allGroupSamplesHttp200, true);
+    assert.deepEqual(evidence.handoff.phase15.groupsWithSampleStatus200, [...EXPECTED_GROUPS_WITH_PUBLIC_CONTROLLER]);
+
+    // Service handoff: learner flow, Phase 12 samples, Phase 15 route groups, safety, logs, test inventory.
+    const flow = evidence.serviceHandoff.learnerFlow;
+    assert.equal(flow.submitStatus, 202);
+    assert.equal(flow.submitPurpose, 'submit');
+    assert.equal(flow.submitLifecycle, 'queued');
+    assert.equal(flow.submitProblemId, 9002);
+    assert.equal(flow.submitReplayed, false);
+    assert.equal(flow.submitNoSourceFields, true);
+    assert.equal(flow.submitNoPrivateFields, true);
+    assert.equal(flow.submitReplayStatus, 202);
+    assert.equal(flow.submitReplayReplayed, true);
+    assert.equal(flow.submitReplaySameRecordId, true);
+    assert.equal(flow.submitConflictStatus, 409);
+    assert.equal(flow.submitConflictErrorCode, 'IDEMPOTENCY_CONFLICT');
+    assert.equal(flow.submitHistoryAfterSubmitStatus, 200);
+    assert.equal(flow.submitHistoryAfterSubmitCount, 1);
+    assert.equal(flow.submitDetailStatus, 200);
+    assert.equal(flow.submitDetailSameRecordId, true);
+    assert.equal(flow.runSampleStatus, 202);
+    assert.equal(flow.runSamplePurpose, 'run');
+    assert.equal(flow.runSampleRunKind, 'sample');
+    assert.equal(flow.submitHistoryAfterRunCount, 2);
+    assert.equal(flow.gameMapStatus, 200);
+    assert.equal(flow.gameMapWorldCount, 12);
+    assert.equal(flow.gameMapLevelCount, 99);
+    assert.equal(flow.gameMapPositionLevelId, '41');
+    assert.equal(flow.gameProfileStatus, 200);
+    assert.equal(flow.gameProfileSignedIn, true);
+    assert.equal(flow.gameProfileUid, 101);
+    assert.equal(flow.gameProfileRunsUsedBefore, 0);
+    assert.equal(flow.gameProfileAfterRunRunsUsed, 1);
+    assert.equal(flow.gameProfileRunLimit, 100);
+    assert.equal(flow.gameWeeklyStatus, 200);
+    assert.equal(flow.gameWeeklyTotalPlayers, 0);
+    assert.equal(flow.gameRunStatus, 202);
+    assert.equal(flow.gameRunLifecycle, 'queued');
+    assert.equal(flow.gameRunQuotaCounted, true);
+    assert.equal(flow.gameRunQuotaRunsUsed, 1);
+    assert.equal(flow.gameRunReplayStatus, 202);
+    assert.equal(flow.gameRunReplayReplayed, true);
+    assert.equal(flow.gameRunReplayQuotaCounted, false);
+    assert.equal(flow.submissionDbRecords, 3);
+    assert.equal(flow.submissionDbOperations, 3);
+    assert.equal(flow.submissionDbPayloads, 3);
+    assert.equal(flow.submissionDbOutbox, 3);
+
+    const p12Samples = evidence.serviceHandoff.phase12ApiSamples;
+    assert.deepEqual(p12Samples.map((sample) => sample.name), Object.keys(EXPECTED_PHASE12_SAMPLE_STATUSES));
+    for (const [name, status] of Object.entries(EXPECTED_PHASE12_SAMPLE_STATUSES)) {
+        assert.equal(p12Samples.find((sample) => sample.name === name)?.status, status, `phase12 sample ${name}`);
+    }
+    const p12ByName = Object.fromEntries(p12Samples.map((sample) => [sample.name, sample]));
+    assert.equal(p12ByName['auth.register'].setCookieCount, 2);
+    assert.equal(p12ByName['auth.register'].tokenFieldAbsent, true);
+    assert.equal(p12ByName['auth.login'].setCookieCount, 2);
+    assert.equal(p12ByName['auth.session.cookie'].csrfTokenPresent, true);
+    assert.equal(p12ByName['auth.session.bearer'].csrfTokenAbsent, true);
+    assert.equal(p12ByName['submission.submit.valid'].lifecycle, 'queued');
+    assert.equal(p12ByName['submission.submit.replay'].sameRecordId, true);
+    assert.equal(p12ByName['submission.detail'].noSourceFields, true);
+    assert.equal(p12ByName['submission.detail'].noPrivateFields, true);
+
+    const groups = evidence.serviceHandoff.phase15RouteGroups;
+    assert.deepEqual(Object.keys(groups).sort(), [...EXPECTED_GROUPS_WITH_PUBLIC_CONTROLLER].sort());
+    for (const group of EXPECTED_GROUPS_WITH_PUBLIC_CONTROLLER) {
+        assert.equal(groups[group].controller, EXPECTED_GROUP_CONTROLLERS[group], `controller ${group}`);
+        assert.equal(groups[group].method, 'GET');
+        assert.equal(groups[group].status, 200);
+        assert.equal(groups[group].secretOccurrences, 0);
+        assert.equal(groups[group].privateKeyHits, 0);
+        assert.ok(groups[group].path.startsWith('/codenavi/api/v1/'));
+    }
+    assert.equal(groups.authoring.itemsCount, 1);
+    assert.equal(groups.authoring.firstItemStatus, 'draft');
+    assert.equal(groups.catalog.itemsCount, 2);
+    assert.equal(groups.contest.total, 0);
+    assert.equal(groups.game.worldsCount, 12);
+    assert.equal(groups.game.levelsCount, 99);
+    assert.equal(groups.identity.username, 'tc10-learner');
+    assert.equal(groups.judging.capabilitiesCount, 0);
+    assert.equal(groups.leaderboard.total, 0);
+    assert.equal(groups.submission.itemCount, 1);
+    assert.deepEqual(groups.submission.itemKeys, [
+        'createdAt', 'generation', 'lifecycle', 'pid', 'pillar', 'purpose',
+        'recordId', 'revisionId', 'runtimeId', 'score', 'stars', 'verdict',
+    ]);
+    assert.equal(groups.system.groupsCount, 11);
+    assert.equal(groups.tutor.pillarsCount, 4);
+
+    const safety = evidence.serviceHandoff.apiSampleSafety;
+    assert.equal(safety.routeGroupSecretOccurrences, 0);
+    assert.equal(safety.routeGroupPrivateKeyHits, 0);
+    assert.equal(safety.learnerResponseSecretOccurrences, 0);
+    assert.equal(safety.learnerResponsePrivateKeyHits, 0);
+    assert.equal(safety.authLoginRegisterTokenFieldAbsent, true);
+    assert.equal(safety.cookieSessionExpectedCsrfTokenOnly, true);
+    assert.equal(safety.submissionResponsesNoSourceFields, true);
+    assert.equal(safety.submissionResponsesNoPrivateFields, true);
+    assert.equal(evidence.serviceHandoff.filteredLogs.allZero, true);
+    assert.equal(evidence.serviceHandoff.filteredLogs.dbPasswordOccurrences, 0);
+    assert.equal(evidence.serviceHandoff.filteredLogs.sessionSecretOccurrences, 0);
+    assert.equal(evidence.serviceHandoff.filteredLogs.rawSessionIdOccurrences, 0);
+    assert.equal(evidence.serviceHandoff.filteredLogs.csrfTokenOccurrences, 0);
+    assert.equal(evidence.serviceHandoff.filteredLogs.bearerTokenOccurrences, 0);
+    assert.equal(evidence.serviceHandoff.filteredLogs.probePasswordOccurrences, 0);
+    assert.equal(evidence.sanitization.containsRecordId, false);
+    assert.equal(evidence.sanitization.containsSubmissionSource, false);
+
+    const inventory = evidence.springTestSourceInventory;
+    assert.deepEqual(inventory, EXPECTED_SPRING_TEST_SOURCE_INVENTORY);
+    assert.equal(evidence.serviceHandoff.springTestEvidence.auditRunsGradle, false);
+    assert.equal(evidence.serviceHandoff.springTestEvidence.testMethodsTotal, 67);
+    assert.equal(evidence.serviceHandoff.springTestEvidence.gradleRunRecordedInDoc, 'docs/spring-session-phase10.md');
+
     const completionGaps = Object.entries(evidence.completion).filter(([key]) => key !== 'completionOK');
     assert.equal(completionGaps.length, 12);
     assert.equal(completionGaps.every(([, value]) => value === false), true, 'every remaining completion gap must stay false');
@@ -607,6 +738,143 @@ test('evidence invariant evaluator rejects tampered enforcement, role, revocatio
         ['phase15 covered groups wrong', (e) => { e.handoff.phase15.groupsWithPublicHttpController = ['identity']; }],
         ['phase15 uncovered group injected', (e) => { e.handoff.phase15.groupsWithoutPublicHttpController = ['audit']; }],
         ['phase15 surface complete false', (e) => { e.handoff.phase15.domainModuleHttpSurfaceComplete = false; }],
+        ['phase15 group sample count wrong', (e) => { e.handoff.phase15.groupSampleCount = 10; }],
+        ['phase15 group samples 200 flag false', (e) => { e.handoff.phase15.allGroupSamplesHttp200 = false; }],
+        ['phase15 sampled groups wrong', (e) => { e.handoff.phase15.groupsWithSampleStatus200 = ['audit']; }],
+        ['phase12 valid submit status wrong', (e) => { e.handoff.phase12.submissionValidSubmitStatus = 200; }],
+        ['phase12 valid submit lifecycle wrong', (e) => { e.handoff.phase12.submissionValidSubmitLifecycle = 'finished'; }],
+        ['phase12 replay status wrong', (e) => { e.handoff.phase12.submissionReplayStatus = 409; }],
+        ['phase12 conflict status wrong', (e) => { e.handoff.phase12.submissionConflictStatus = 202; }],
+        ['phase12 run sample status wrong', (e) => { e.handoff.phase12.submissionRunSampleStatus = 400; }],
+        ['phase12 history after submit wrong', (e) => { e.handoff.phase12.submissionHistoryAfterSubmitStatus = 500; }],
+        ['phase12 history after submit count wrong', (e) => { e.handoff.phase12.submissionHistoryAfterSubmitCount = 0; }],
+        ['phase12 detail status wrong', (e) => { e.handoff.phase12.submissionDetailStatus = 404; }],
+        ['phase12 game run status wrong', (e) => { e.handoff.phase12.gameRunStatus = 500; }],
+        ['phase12 game run lifecycle wrong', (e) => { e.handoff.phase12.gameRunLifecycle = 'finished'; }],
+        ['handoff learner submit status wrong', (e) => { e.serviceHandoff.learnerFlow.submitStatus = 200; }],
+        ['handoff learner submit purpose wrong', (e) => { e.serviceHandoff.learnerFlow.submitPurpose = 'run'; }],
+        ['handoff learner submit lifecycle wrong', (e) => { e.serviceHandoff.learnerFlow.submitLifecycle = 'finished'; }],
+        ['handoff learner submit problem wrong', (e) => { e.serviceHandoff.learnerFlow.submitProblemId = 9004; }],
+        ['handoff learner submit replayed overclaimed', (e) => { e.serviceHandoff.learnerFlow.submitReplayed = true; }],
+        ['handoff learner submit source flag false', (e) => { e.serviceHandoff.learnerFlow.submitNoSourceFields = false; }],
+        ['handoff learner submit private flag false', (e) => { e.serviceHandoff.learnerFlow.submitNoPrivateFields = false; }],
+        ['handoff learner replay status wrong', (e) => { e.serviceHandoff.learnerFlow.submitReplayStatus = 409; }],
+        ['handoff learner replay flag wrong', (e) => { e.serviceHandoff.learnerFlow.submitReplayReplayed = false; }],
+        ['handoff learner replay record mismatch', (e) => { e.serviceHandoff.learnerFlow.submitReplaySameRecordId = false; }],
+        ['handoff learner conflict status wrong', (e) => { e.serviceHandoff.learnerFlow.submitConflictStatus = 202; }],
+        ['handoff learner conflict code wrong', (e) => { e.serviceHandoff.learnerFlow.submitConflictErrorCode = 'PROBLEM_ID'; }],
+        ['handoff learner history status wrong', (e) => { e.serviceHandoff.learnerFlow.submitHistoryAfterSubmitStatus = 500; }],
+        ['handoff learner history count wrong', (e) => { e.serviceHandoff.learnerFlow.submitHistoryAfterSubmitCount = 2; }],
+        ['handoff learner detail status wrong', (e) => { e.serviceHandoff.learnerFlow.submitDetailStatus = 404; }],
+        ['handoff learner detail record mismatch', (e) => { e.serviceHandoff.learnerFlow.submitDetailSameRecordId = false; }],
+        ['handoff learner detail keys wrong', (e) => { e.serviceHandoff.learnerFlow.submitDetailKeys = ['createdAt']; }],
+        ['handoff learner run sample status wrong', (e) => { e.serviceHandoff.learnerFlow.runSampleStatus = 200; }],
+        ['handoff learner run sample purpose wrong', (e) => { e.serviceHandoff.learnerFlow.runSamplePurpose = 'submit'; }],
+        ['handoff learner run sample runKind wrong', (e) => { e.serviceHandoff.learnerFlow.runSampleRunKind = 'custom'; }],
+        ['handoff learner history after run count wrong', (e) => { e.serviceHandoff.learnerFlow.submitHistoryAfterRunCount = 1; }],
+        ['handoff learner game map status wrong', (e) => { e.serviceHandoff.learnerFlow.gameMapStatus = 500; }],
+        ['handoff learner game map worlds wrong', (e) => { e.serviceHandoff.learnerFlow.gameMapWorldCount = 11; }],
+        ['handoff learner game map levels wrong', (e) => { e.serviceHandoff.learnerFlow.gameMapLevelCount = 98; }],
+        ['handoff learner game map position wrong', (e) => { e.serviceHandoff.learnerFlow.gameMapPositionLevelId = '42'; }],
+        ['handoff learner game profile status wrong', (e) => { e.serviceHandoff.learnerFlow.gameProfileStatus = 401; }],
+        ['handoff learner game profile signedIn wrong', (e) => { e.serviceHandoff.learnerFlow.gameProfileSignedIn = false; }],
+        ['handoff learner game profile uid wrong', (e) => { e.serviceHandoff.learnerFlow.gameProfileUid = 102; }],
+        ['handoff learner game profile runs before wrong', (e) => { e.serviceHandoff.learnerFlow.gameProfileRunsUsedBefore = 1; }],
+        ['handoff learner game profile runs after wrong', (e) => { e.serviceHandoff.learnerFlow.gameProfileAfterRunRunsUsed = 0; }],
+        ['handoff learner game profile limit wrong', (e) => { e.serviceHandoff.learnerFlow.gameProfileRunLimit = 99; }],
+        ['handoff learner game weekly status wrong', (e) => { e.serviceHandoff.learnerFlow.gameWeeklyStatus = 500; }],
+        ['handoff learner game weekly viewers wrong', (e) => { e.serviceHandoff.learnerFlow.gameWeeklyTotalPlayers = 1; }],
+        ['handoff learner game run status wrong', (e) => { e.serviceHandoff.learnerFlow.gameRunStatus = 200; }],
+        ['handoff learner game run lifecycle wrong', (e) => { e.serviceHandoff.learnerFlow.gameRunLifecycle = 'finished'; }],
+        ['handoff learner game run pid wrong', (e) => { e.serviceHandoff.learnerFlow.gameRunPid = 9002; }],
+        ['handoff learner game run quota counted wrong', (e) => { e.serviceHandoff.learnerFlow.gameRunQuotaCounted = false; }],
+        ['handoff learner game run quota runs wrong', (e) => { e.serviceHandoff.learnerFlow.gameRunQuotaRunsUsed = 2; }],
+        ['handoff learner game run quota limit wrong', (e) => { e.serviceHandoff.learnerFlow.gameRunQuotaLimit = 10; }],
+        ['handoff learner game run replay replayed wrong', (e) => { e.serviceHandoff.learnerFlow.gameRunReplayReplayed = false; }],
+        ['handoff learner game run replay quota counted wrong', (e) => { e.serviceHandoff.learnerFlow.gameRunReplayQuotaCounted = true; }],
+        ['handoff learner game run db rows wrong', (e) => { e.serviceHandoff.learnerFlow.gameRunDbRows = 2; }],
+        ['handoff learner game run settled rows wrong', (e) => { e.serviceHandoff.learnerFlow.gameRunDbSettledRows = 0; }],
+        ['handoff learner db records wrong', (e) => { e.serviceHandoff.learnerFlow.submissionDbRecords = 2; }],
+        ['handoff learner db operations wrong', (e) => { e.serviceHandoff.learnerFlow.submissionDbOperations = 2; }],
+        ['handoff learner db payloads wrong', (e) => { e.serviceHandoff.learnerFlow.submissionDbPayloads = 2; }],
+        ['handoff learner db outbox wrong', (e) => { e.serviceHandoff.learnerFlow.submissionDbOutbox = 2; }],
+        ['phase12 sample list reordered', (e) => { e.serviceHandoff.phase12ApiSamples.reverse(); }],
+        ['phase12 sample missing', (e) => { e.serviceHandoff.phase12ApiSamples.pop(); }],
+        ['phase12 sample status tampered', (e) => {
+            e.serviceHandoff.phase12ApiSamples.find((sample) => sample.name === 'submission.submit.valid').status = 200;
+        }],
+        ['phase12 register cookie count wrong', (e) => {
+            e.serviceHandoff.phase12ApiSamples.find((sample) => sample.name === 'auth.register').setCookieCount = 1;
+        }],
+        ['phase12 register token flag wrong', (e) => {
+            e.serviceHandoff.phase12ApiSamples.find((sample) => sample.name === 'auth.register').tokenFieldAbsent = false;
+        }],
+        ['phase12 cookie session csrf flag wrong', (e) => {
+            e.serviceHandoff.phase12ApiSamples.find((sample) => sample.name === 'auth.session.cookie').csrfTokenPresent = false;
+        }],
+        ['phase12 bearer session csrf flag wrong', (e) => {
+            e.serviceHandoff.phase12ApiSamples.find((sample) => sample.name === 'auth.session.bearer').csrfTokenAbsent = false;
+        }],
+        ['phase12 valid submit lifecycle wrong', (e) => {
+            e.serviceHandoff.phase12ApiSamples.find((sample) => sample.name === 'submission.submit.valid').lifecycle = 'finished';
+        }],
+        ['phase12 replay same record wrong', (e) => {
+            e.serviceHandoff.phase12ApiSamples.find((sample) => sample.name === 'submission.submit.replay').sameRecordId = false;
+        }],
+        ['phase12 detail source flag wrong', (e) => {
+            e.serviceHandoff.phase12ApiSamples.find((sample) => sample.name === 'submission.detail').noSourceFields = false;
+        }],
+        ['phase12 run sample purpose wrong', (e) => {
+            e.serviceHandoff.phase12ApiSamples.find((sample) => sample.name === 'submission.run.sample').purpose = 'submit';
+        }],
+        ['phase12 game profile signedIn wrong', (e) => {
+            e.serviceHandoff.phase12ApiSamples.find((sample) => sample.name === 'game.profile').signedIn = false;
+        }],
+        ['phase15 group sample missing', (e) => { delete e.serviceHandoff.phase15RouteGroups.tutor; }],
+        ['phase15 group sample status wrong', (e) => { e.serviceHandoff.phase15RouteGroups.audit.status = 500; }],
+        ['phase15 group sample controller wrong', (e) => { e.serviceHandoff.phase15RouteGroups.catalog.controller = 'SystemController'; }],
+        ['phase15 group sample method wrong', (e) => { e.serviceHandoff.phase15RouteGroups.game.method = 'POST'; }],
+        ['phase15 group sample path wrong', (e) => { e.serviceHandoff.phase15RouteGroups.system.path = '/wrong'; }],
+        ['phase15 group sample secret leaked', (e) => { e.serviceHandoff.phase15RouteGroups.identity.secretOccurrences = 1; }],
+        ['phase15 group sample private key leaked', (e) => { e.serviceHandoff.phase15RouteGroups.audit.privateKeyHits = 1; }],
+        ['phase15 group sample shape wrong', (e) => { e.serviceHandoff.phase15RouteGroups.submission.responseShape = 'object'; }],
+        ['phase15 authoring sample count wrong', (e) => { e.serviceHandoff.phase15RouteGroups.authoring.itemsCount = 2; }],
+        ['phase15 authoring sample status wrong', (e) => { e.serviceHandoff.phase15RouteGroups.authoring.firstItemStatus = 'published'; }],
+        ['phase15 contest total wrong', (e) => { e.serviceHandoff.phase15RouteGroups.contest.total = 1; }],
+        ['phase15 judging capabilities wrong', (e) => { e.serviceHandoff.phase15RouteGroups.judging.capabilitiesCount = 2; }],
+        ['phase15 leaderboard total wrong', (e) => { e.serviceHandoff.phase15RouteGroups.leaderboard.total = 1; }],
+        ['phase15 submission sample item count wrong', (e) => { e.serviceHandoff.phase15RouteGroups.submission.itemCount = 2; }],
+        ['phase15 system groups count wrong', (e) => { e.serviceHandoff.phase15RouteGroups.system.groupsCount = 10; }],
+        ['phase15 tutor pillars count wrong', (e) => { e.serviceHandoff.phase15RouteGroups.tutor.pillarsCount = 3; }],
+        ['handoff safety route group secrets leaked', (e) => { e.serviceHandoff.apiSampleSafety.routeGroupSecretOccurrences = 1; }],
+        ['handoff safety route group private keys leaked', (e) => { e.serviceHandoff.apiSampleSafety.routeGroupPrivateKeyHits = 1; }],
+        ['handoff safety learner secrets leaked', (e) => { e.serviceHandoff.apiSampleSafety.learnerResponseSecretOccurrences = 1; }],
+        ['handoff safety learner private keys leaked', (e) => { e.serviceHandoff.apiSampleSafety.learnerResponsePrivateKeyHits = 1; }],
+        ['handoff safety auth token flag wrong', (e) => { e.serviceHandoff.apiSampleSafety.authLoginRegisterTokenFieldAbsent = false; }],
+        ['handoff safety cookie csrf flag wrong', (e) => { e.serviceHandoff.apiSampleSafety.cookieSessionExpectedCsrfTokenOnly = false; }],
+        ['handoff safety submission source flag wrong', (e) => { e.serviceHandoff.apiSampleSafety.submissionResponsesNoSourceFields = false; }],
+        ['handoff safety submission private flag wrong', (e) => { e.serviceHandoff.apiSampleSafety.submissionResponsesNoPrivateFields = false; }],
+        ['handoff filtered logs not all zero', (e) => { e.serviceHandoff.filteredLogs.allZero = false; }],
+        ['handoff filtered logs db password leaked', (e) => { e.serviceHandoff.filteredLogs.dbPasswordOccurrences = 1; }],
+        ['handoff filtered logs session secret leaked', (e) => { e.serviceHandoff.filteredLogs.sessionSecretOccurrences = 1; }],
+        ['handoff filtered logs raw sid leaked', (e) => { e.serviceHandoff.filteredLogs.rawSessionIdOccurrences = 1; }],
+        ['handoff filtered logs csrf leaked', (e) => { e.serviceHandoff.filteredLogs.csrfTokenOccurrences = 1; }],
+        ['handoff filtered logs bearer leaked', (e) => { e.serviceHandoff.filteredLogs.bearerTokenOccurrences = 1; }],
+        ['handoff filtered logs probe password leaked', (e) => { e.serviceHandoff.filteredLogs.probePasswordOccurrences = 1; }],
+        ['sanitization record id flag', (e) => { e.sanitization.containsRecordId = true; }],
+        ['sanitization submission source flag', (e) => { e.sanitization.containsSubmissionSource = true; }],
+        ['spring test inventory total wrong', (e) => { e.springTestSourceInventory.testMethodsTotal = 66; }],
+        ['spring test inventory files wrong', (e) => { e.springTestSourceInventory.testFilesWithMethods = 19; }],
+        ['spring test inventory source files wrong', (e) => { e.springTestSourceInventory.testSourceFiles = 20; }],
+        ['spring test inventory integration suite wrong', (e) => { e.springTestSourceInventory.suites.integration.methods = 37; }],
+        ['spring test inventory architecture suite wrong', (e) => { e.springTestSourceInventory.suites.architecture.methods = 7; }],
+        ['spring test inventory contract suite wrong', (e) => { e.springTestSourceInventory.suites.contract.methods = 5; }],
+        ['spring test inventory unit suite wrong', (e) => { e.springTestSourceInventory.suites.unit.methods = 8; }],
+        ['spring test evidence audit ran gradle overclaimed', (e) => { e.serviceHandoff.springTestEvidence.auditRunsGradle = true; }],
+        ['spring test evidence methods wrong', (e) => { e.serviceHandoff.springTestEvidence.testMethodsTotal = 66; }],
+        ['spring test evidence doc wrong', (e) => { e.serviceHandoff.springTestEvidence.gradleRunRecordedInDoc = 'docs/other.md'; }],
+        ['spring test evidence files wrong', (e) => { e.serviceHandoff.springTestEvidence.testSourceFiles = 20; }],
+        ['spring test evidence test files wrong', (e) => { e.serviceHandoff.springTestEvidence.testFilesWithMethods = 19; }],
         ['completion gap flipped true', (e) => { e.completion.phase12HandoffComplete = true; }],
         ['completion oidc gap flipped true', (e) => { e.completion.oidcHttpLoginEndpointPresent = true; }],
         ['completion android gap flipped true', (e) => { e.completion.realAndroidDeviceSyncProven = true; }],
