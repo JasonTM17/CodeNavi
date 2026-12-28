@@ -1,0 +1,344 @@
+{
+  "evidenceClass": "clean-HEAD offline local: real MemoryStore HTTP createApp (127.0.0.1 port 0, CSRF/Origin/session) + deterministic in-process fixture executor + pure contest simulation model; no Docker, no external Mongo, no Spring live",
+  "schemaVersion": 1,
+  "summary": {
+    "boundaries": {
+      "adbUsed": false,
+      "ciGithubActions": "NOT_RUN_CI",
+      "dockerUsed": false,
+      "externalSandboxLinux": "NOT_RUN_EXTERNAL_SANDBOX",
+      "fixtureExecutorUsed": true,
+      "g6Certification": "NOT_RUN",
+      "humanStudy": "NOT_RUN_HUMAN_STUDY",
+      "ownerSignOff": "PENDING_HUMAN",
+      "physicalDevice": "NOT_RUN",
+      "port8888Used": false,
+      "productionMongoUsed": false,
+      "productionWorkingTreeTouched": false,
+      "realSandboxUsed": false,
+      "screenReader": "NOT_RUN_SCREEN_READER",
+      "springLiveServer": "NOT_RUN_SPRING_LIVE",
+      "springLiveUsed": false
+    },
+    "contestSimulation": {
+      "authoringSetup": {
+        "problemsCreated": 3,
+        "problemsPublished": 3,
+        "problemsValidated": 3,
+        "statuses": {
+          "create": [
+            201,
+            201,
+            201
+          ],
+          "publish": [
+            200,
+            200,
+            200
+          ],
+          "validate": [
+            200,
+            200,
+            200
+          ]
+        }
+      },
+      "frozenScoreboard": {
+        "adminFullBoardDuringFreeze": {
+          "cutoffMatchesEnd": true,
+          "frozen": false,
+          "frozenAchievementRevealed": true,
+          "learnerASolved": 1,
+          "learnerBAttempts": 1,
+          "learnerBProblemAttempts": 1,
+          "learnerBProblemSolved": true,
+          "learnerBSolved": 1,
+          "status": 200
+        },
+        "allSubChecksPass": true,
+        "contestCreateStatus": 201,
+        "creationState": "running",
+        "frozenPhaseObservedBeforeEnd": true,
+        "frozenSubmissionBeforeEnd": true,
+        "frozenSubmissionCreatedAtOrAfterFreeze": true,
+        "frozenSubmissionStatus": 202,
+        "frozenSubmissionVerdict": "AC",
+        "learnerFullBoardCode": "PERMISSION_DENIED",
+        "learnerFullBoardStatus": 403,
+        "preFreezeCreatedBeforeFreeze": true,
+        "preFreezeSubmissionStatus": 202,
+        "preFreezeVerdict": "AC",
+        "publicBoardAfterEnd": {
+          "adminFullMatchesPublicAfterEnd": true,
+          "cutoffMatchesEnd": true,
+          "frozen": false,
+          "learnerASolved": 1,
+          "learnerBAttempts": 1,
+          "learnerBProblemAttempts": 1,
+          "learnerBProblemSolved": true,
+          "learnerBSolved": 1,
+          "matchesSourceRecords": true,
+          "participantCount": 2,
+          "projectionAuthoritativeRecords": 2,
+          "solvedRowsMatchSourceRecords": true,
+          "sourceFinishedSubmitRecords": 2,
+          "sourceInWindowRecords": 2,
+          "status": 200
+        },
+        "publicBoardDuringFreeze": {
+          "authoritativeRecords": 2,
+          "cutoffMatchesFreeze": true,
+          "frozen": true,
+          "frozenAchievementAbsent": true,
+          "learnerAAttempts": 1,
+          "learnerASolved": 1,
+          "learnerBAttempts": 0,
+          "learnerBProblemAcceptedAtNull": true,
+          "learnerBProblemAttempts": 0,
+          "learnerBProblemSolved": false,
+          "learnerBSolved": 0,
+          "participantCount": 2,
+          "projectionSource": "finished-submit-records",
+          "replaySafe": true,
+          "status": 200
+        },
+        "registrationStatuses": {
+          "learnerA": 200,
+          "learnerB": 200
+        },
+        "windowValid": true
+      },
+      "httpSurface": {
+        "learnerCreateContestCode": "PERMISSION_DENIED",
+        "learnerCreateContestStatus": 403,
+        "requestCount": 57,
+        "serverErrorCount": 0
+      },
+      "liveSubPartsProven": {
+        "frozenScoreboard": true,
+        "nearDeadlineSubmit": true,
+        "problemEdit": true
+      },
+      "method": "real HTTP createApp (MemoryStore, 127.0.0.1 port 0) with CSRF/Origin/session + header-injected clean-HEAD accounts; short real waits place events inside freeze/deadline windows; evidence stores only booleans, status codes, counts and equality flags",
+      "nearDeadline": {
+        "afterEndDetailState": "ended",
+        "allSubChecksPass": true,
+        "contestCreateStatus": 201,
+        "creationState": "running",
+        "durationExactlyMinimum": true,
+        "lateRegistrationRejected": true,
+        "postDeadlineSubmit": {
+          "admissionStatus": 202,
+          "contestScopedRejectionImplementedAtHead": false,
+          "createdAtOrAfterEnd": true,
+          "excludedFromScoreboardProjection": true,
+          "verdict": "AC"
+        },
+        "preDeadlineSubmit": {
+          "createdBeforeEnd": true,
+          "status": 202,
+          "verdict": "AC",
+          "withinWindow": true
+        },
+        "publicBoardAfterEnd": {
+          "frozen": false,
+          "learnerAttempts": 1,
+          "learnerSolved": 1,
+          "participantCount": 1,
+          "postDeadlineRecordExcluded": true,
+          "problemAttempts": 1,
+          "problemSolved": true,
+          "projectionAuthoritativeRecords": 1,
+          "standingsUnchangedByLateRecord": true,
+          "status": 200,
+          "storeFinishedSubmitRecords": 2,
+          "storeInWindowRecords": 1
+        },
+        "registerAfterEndCode": "CONTEST_ENDED",
+        "registerAfterEndStatus": 409,
+        "registrationStatusBeforeEnd": 200
+      },
+      "problemEdit": {
+        "afterEdit": {
+          "catalogActiveRevisionIsRev2": true,
+          "catalogTitleIsRev2": true,
+          "contestDetailStatus": 200,
+          "contestProblemAvailable": true,
+          "contestProblemTitleIsRev2": true,
+          "oldRecordDetailStatus": 200,
+          "oldRecordDigestMatchesRev1": true,
+          "oldRecordSourceStillRev1": true,
+          "oldRecordStillRev1": true,
+          "oldRecordVerdict": "AC"
+        },
+        "allSubChecksPass": true,
+        "beforeEdit": {
+          "attempts": 1,
+          "contestProblemTitleIsRev1": true,
+          "problemAttempts": 1,
+          "problemSolved": true,
+          "scoreboardStatus": 200,
+          "solved": 1
+        },
+        "contestCreateStatus": 201,
+        "contestStateWhileEditing": "running",
+        "editFlow": {
+          "draftCreateStatus": 201,
+          "draftDidNotReplaceActiveBeforePublish": true,
+          "draftInitialStatus": "draft",
+          "publishResultStatus": "published",
+          "publishStatus": 200,
+          "rev2DistinctFromRev1": true,
+          "validateResultStatus": "validated",
+          "validateStatus": 200
+        },
+        "editMapping": {
+          "checks": {
+            "activeRevisionIsNew": true,
+            "newBoundToNewRevision": true,
+            "newDiffersFromOldRevision": true,
+            "newSourceMatchesNew": true,
+            "oldKeptOriginalRevision": true,
+            "oldSourceMatchesOriginal": true,
+            "oldUnchangedAcrossEdit": true,
+            "revisionsDistinct": true
+          },
+          "ok": true,
+          "violationCount": 0
+        },
+        "leakChecks": {
+          "adminBoardFrozenLeakCount": 0,
+          "boardEditLeakCount": 0,
+          "catalogProblemLeakCount": 0,
+          "contestDetailLeakCount": 0,
+          "evidenceLeakCount": 0,
+          "publicBoardFrozenLeakCount": 0
+        },
+        "learnerRegistrationStatus": 200,
+        "newSubmission": {
+          "admissionStatus": 202,
+          "digestMatchesRev2": true,
+          "distinctRecordId": true,
+          "revisionMatchesRev2": true,
+          "sourceMatchesRev2": true,
+          "verdict": "AC"
+        },
+        "oldRecordStillRev1AfterNewSubmission": true,
+        "oldSubmission": {
+          "admissionStatus": 202,
+          "digestMatchesRev1": true,
+          "revisionMatchesRev1": true,
+          "sourceMatchesRev1": true,
+          "verdict": "AC"
+        },
+        "scoreboardAfterEdit": {
+          "attempts": 1,
+          "penaltyUnchanged": true,
+          "problemAttempts": 1,
+          "problemSolved": true,
+          "projectionAuthoritativeRecords": 2,
+          "recordsNotLost": true,
+          "secondSolveAfterFirstIgnoredByReplay": true,
+          "solved": 1,
+          "status": 200,
+          "storeFinishedSubmitRecords": 2
+        }
+      },
+      "scopeLabel": "clean-HEAD offline local HTTP createApp (127.0.0.1 port 0, MemoryStore) + deterministic in-process python stdin_stdout fixture executor + pure contest simulation model"
+    },
+    "pureModel": {
+      "clockChecks": {
+        "badClientRejected": true,
+        "badServerRejected": true,
+        "deltaComputed": true,
+        "edgeSkewTrusted": true,
+        "overSkewRejected": true,
+        "roundTripComputed": true,
+        "slowRoundTripRejected": true,
+        "trusted": true
+      },
+      "deadlineChecks": {
+        "afterEndClosed": true,
+        "atEndClosed": true,
+        "atStartScoringOpen": true,
+        "beforeStartRegistrationOpen": true,
+        "endMinus1PhaseRunningOrFrozen": true
+      },
+      "editChecks": {
+        "detectsNewRevisionMismatch": true,
+        "detectsNonDistinctRevisions": true,
+        "detectsOldRevisionDrift": true,
+        "validChecksAllTrue": true,
+        "validMappingOk": true
+      },
+      "frozenFlags": {
+        "publicAfterEnd": [
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          false
+        ],
+        "publicBeforeFreeze": [
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          false
+        ],
+        "publicDuringFreeze": [
+          false,
+          true,
+          true,
+          false,
+          false,
+          false,
+          false
+        ],
+        "staffDuringFreeze": [
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          false
+        ]
+      },
+      "leakChecks": {
+        "bothMarkersFound": true,
+        "cleanPayloadClean": true,
+        "detectsDeepHiddenInputLeak": true,
+        "detectsNestedReferenceLeak": true,
+        "emptyMarkerListQuiet": true,
+        "emptyStringMarkerIgnored": true
+      },
+      "modelOk": true,
+      "phaseChecks": {
+        "afterEnd": true,
+        "archived": true,
+        "atEnd": true,
+        "atFreeze": true,
+        "atStart": true,
+        "beforeEnd": true,
+        "beforeFreeze": true,
+        "beforeStart": true,
+        "noFreezeContestNeverFrozen": true
+      },
+      "scopeLabel": "pure module apps/web/src/domain/contest-simulation-model.mjs (0 imports, 0 DOM globals) evaluated at fixed dates",
+      "viewChecks": {
+        "endedCutoffAtEnd": true,
+        "endedViewNotFrozen": true,
+        "frozenCutoffAtFreeze": true,
+        "frozenDuringFreeze": true,
+        "fullCutoffAtEnd": true,
+        "fullViewNotFrozen": true
+      }
+    },
+    "scopeLabel": "clean-HEAD offline local: real MemoryStore HTTP createApp (127.0.0.1 port 0, CSRF/Origin/session) + deterministic in-process fixture executor + pure contest simulation model; no Docker, no external Mongo, no Spring live"
+  }
+}
