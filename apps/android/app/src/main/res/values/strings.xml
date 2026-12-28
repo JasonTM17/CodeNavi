@@ -9,4 +9,10 @@
     <string name="catalog_stale_banner">Đang hiển thị dữ liệu đã lưu (chưa cập nhật được mới nhất).</string>
     <string name="catalog_retry">Thử lại</string>
     <string name="problem_card_a11y">%1$s, độ khó %2$s, tiến độ %3$s</string>
+    <string name="workspace_loading">Đang tải bài…</string>
+    <string name="workspace_editor_label">Mã nguồn</string>
+    <string name="workspace_save">Lưu bản nháp</string>
+    <string name="workspace_submit">Nộp bài</string>
+    <string name="workspace_status_saved">Đã lưu</string>
+    <string name="workspace_status_saving">Đang lưu…</string>
 </resources>

@@ -30,6 +30,10 @@ data class WorkspaceUiState(
     val pendingSave: Boolean,
     val dirty: Boolean,
     val loaded: Boolean = false,
+    val mode: String = "",
+    val problemTitle: String = "",
+    val problemStatement: String = "",
+    val errorMessage: String? = null,
 )
 
 sealed interface WorkspaceUiEffect {
@@ -49,17 +53,22 @@ class WorkspaceDraftStore(private val database: CodeNaviDatabase) {
     private val memoryDrafts = ConcurrentHashMap<String, DraftEntity>()
     private val lock = Mutex()
 
-    private fun key(accountId: String, problemId: Int, revisionId: String) =
-        "$accountId|$problemId|$revisionId"
+    private fun key(accountId: String, mode: String, problemId: Int, revisionId: String) =
+        "$accountId|$mode|$problemId|$revisionId"
 
-    suspend fun loadForAccount(accountId: String, problemId: Int, revisionId: String): Pair<DraftEntity?, Boolean> = lock.withLock {
-        val key = key(accountId, problemId, revisionId)
+    suspend fun loadForAccount(
+        accountId: String,
+        problemId: Int,
+        revisionId: String,
+        mode: String = "",
+    ): Pair<DraftEntity?, Boolean> = lock.withLock {
+        val key = key(accountId, mode, problemId, revisionId)
         val mem = memoryDrafts[key]
-        if (mem != null) mem to false else draftDao.getDraft(accountId, problemId, revisionId) to true
+        if (mem != null) mem to false else draftDao.getDraft(accountId, problemId, revisionId, mode) to true
     }
 
     suspend fun save(draft: DraftEntity): Unit = lock.withLock {
-        memoryDrafts[key(draft.accountId, draft.problemId, draft.revisionId)] = draft
+        memoryDrafts[key(draft.accountId, draft.mode, draft.problemId, draft.revisionId)] = draft
         draftDao.upsertDraft(draft)
     }
 
@@ -80,6 +89,9 @@ class WorkspaceViewModel(
     private val problemId: Int,
     private val revisionId: String,
     private val clock: () -> Long = { System.currentTimeMillis() },
+    private val mode: String = "",
+    private val problemTitle: String = "",
+    private val problemStatement: String = "",
 ) : ViewModel() {
     private val currentAccountId: String
         get() = sessionManager.currentSession?.accountId ?: GUEST_DRAFT_ACCOUNT
@@ -96,10 +108,12 @@ class WorkspaceViewModel(
         val handleAccount = savedStateHandle.get<String>(KEY_ACCOUNT_ID)
         val handleProblem = savedStateHandle.get<Int>(KEY_PROBLEM_ID)
         val handleRevision = savedStateHandle.get<String>(KEY_REVISION_ID)
+        val handleMode = savedStateHandle.get<String>(KEY_MODE) ?: ""
         // Security: only reuse handle key identifiers if they match the current session account and target.
         val sameKey = handleAccount == currentAccountId &&
             handleProblem == problemId &&
-            handleRevision == revisionId
+            handleRevision == revisionId &&
+            handleMode == mode
 
         val savedCursor = if (sameKey) savedStateHandle.get<Int>(KEY_CURSOR) else null
         val initialCursor = (savedCursor ?: 0).coerceAtLeast(0)
@@ -115,6 +129,9 @@ class WorkspaceViewModel(
                 restoredFromRoom = false,
                 pendingSave = false,
                 dirty = false,
+                mode = mode,
+                problemTitle = problemTitle,
+                problemStatement = problemStatement,
             ),
         )
         uiState = _uiState.asStateFlow()
@@ -122,10 +139,11 @@ class WorkspaceViewModel(
         savedStateHandle[KEY_ACCOUNT_ID] = currentAccountId
         savedStateHandle[KEY_PROBLEM_ID] = problemId
         savedStateHandle[KEY_REVISION_ID] = revisionId
+        savedStateHandle[KEY_MODE] = mode
 
         // Text is NEVER sourced from SavedStateHandle. Load from memory mirror (rotation) or Room (process death).
         viewModelScope.launch {
-            val (draft, fromRoom) = draftStore.loadForAccount(currentAccountId, problemId, revisionId)
+            val (draft, fromRoom) = draftStore.loadForAccount(currentAccountId, problemId, revisionId, mode)
             if (!initialized) {
                 if (draft != null && !_uiState.value.dirty) {
                     val restoredCursor = draft.cursorPosition.coerceIn(0, draft.sourceText.length)
@@ -145,12 +163,13 @@ class WorkspaceViewModel(
         }
     }
 
-    fun onTextChanged(newText: String, cursorPosition: Int) {
+    fun onTextChanged(newText: String, cursorPosition: Int, selectionEnd: Int = cursorPosition) {
         val clamped = cursorPosition.coerceIn(0, newText.length)
+        val clampedEnd = selectionEnd.coerceIn(0, newText.length)
         val next = _uiState.value.copy(
             text = newText,
             cursorPosition = clamped,
-            selectionEnd = clamped,
+            selectionEnd = clampedEnd,
             dirty = true,
             pendingSave = true,
         )
@@ -166,6 +185,14 @@ class WorkspaceViewModel(
         _uiState.value = s.copy(cursorPosition = clamped, selectionEnd = clamped)
         savedStateHandle[KEY_CURSOR] = clamped
         persistNow()
+    }
+
+    fun onError(message: String) {
+        _uiState.value = _uiState.value.copy(errorMessage = message)
+    }
+
+    fun clearError() {
+        _uiState.value = _uiState.value.copy(errorMessage = null)
     }
 
     fun persistNow() {
@@ -184,10 +211,12 @@ class WorkspaceViewModel(
             baseVersion = revisionId,
             updatedAtEpochMs = clock(),
             selectionEnd = s.selectionEnd,
+            mode = s.mode,
         )
         draftStore.save(entity)
         if (_uiState.value.text == entity.sourceText &&
-            _uiState.value.cursorPosition == entity.cursorPosition
+            _uiState.value.cursorPosition == entity.cursorPosition &&
+            _uiState.value.selectionEnd == entity.selectionEnd
         ) {
             _uiState.value = _uiState.value.copy(dirty = false, pendingSave = false)
         }
@@ -204,6 +233,7 @@ class WorkspaceViewModel(
         const val KEY_ACCOUNT_ID = "draft.accountId"
         const val KEY_PROBLEM_ID = "draft.problemId"
         const val KEY_REVISION_ID = "draft.revisionId"
+        const val KEY_MODE = "draft.mode"
         const val KEY_CURSOR = "draft.cursorPosition"
         const val KEY_PENDING_SAVE = "draft.pendingSave"
         const val GUEST_DRAFT_ACCOUNT = DraftDao.GUEST_DRAFT_ACCOUNT_KEY
@@ -215,12 +245,25 @@ class WorkspaceViewModel(
             revisionId: String,
             clock: () -> Long = { System.currentTimeMillis() },
             savedStateHandleProvider: (() -> SavedStateHandle)? = null,
+            mode: String = "",
+            problemTitle: String = "",
+            problemStatement: String = "",
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>, extras: androidx.lifecycle.viewmodel.CreationExtras): T {
                 val handle: SavedStateHandle = savedStateHandleProvider?.invoke()
                     ?: extras.createSavedStateHandle()
-                return WorkspaceViewModel(handle, sessionManager, draftStore, problemId, revisionId, clock) as T
+                return WorkspaceViewModel(
+                    handle,
+                    sessionManager,
+                    draftStore,
+                    problemId,
+                    revisionId,
+                    clock,
+                    mode,
+                    problemTitle,
+                    problemStatement,
+                ) as T
             }
         }
     }

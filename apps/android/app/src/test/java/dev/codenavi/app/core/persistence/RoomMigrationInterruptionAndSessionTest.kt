@@ -332,13 +332,14 @@ class RoomMigrationInterruptionAndSessionTest {
             }
             sqlDb.query("PRAGMA user_version").use { c ->
                 assertTrue(c.moveToFirst())
-                assertEquals("Database upgraded to version 2", 2, c.getInt(0))
+                assertEquals("Database upgraded to version 3", 3, c.getInt(0))
             }
             sqlDb.query("PRAGMA table_info(drafts)").use { c ->
                 val cols = mutableListOf<String>()
                 while (c.moveToNext()) cols.add(c.getString(1))
                 assertFalse("Partial migrationTag column from killed child must not survive", cols.contains("migrationTag"))
                 assertTrue(cols.contains("selectionEnd"))
+                assertTrue(cols.contains("mode"))
             }
             sqlDb.query("SELECT name FROM sqlite_master WHERE name = 'partial_ddl_table_must_not_survive'").use { c ->
                 assertEquals("Uncommitted CREATE TABLE rolled back by SQLite recovery", 0, c.count)

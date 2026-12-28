@@ -26,11 +26,25 @@ interface CatalogDao {
 
 @Dao
 interface DraftDao {
-    @Query("SELECT * FROM drafts WHERE accountId = :accountId AND problemId = :problemId AND revisionId = :revisionId LIMIT 1")
-    fun observeDraft(accountId: String, problemId: Int, revisionId: String): Flow<DraftEntity?>
+    @Query(
+        "SELECT * FROM drafts WHERE accountId = :accountId AND mode = :mode AND problemId = :problemId AND revisionId = :revisionId LIMIT 1",
+    )
+    fun observeDraft(
+        accountId: String,
+        problemId: Int,
+        revisionId: String,
+        mode: String = "",
+    ): Flow<DraftEntity?>
 
-    @Query("SELECT * FROM drafts WHERE accountId = :accountId AND problemId = :problemId AND revisionId = :revisionId LIMIT 1")
-    suspend fun getDraft(accountId: String, problemId: Int, revisionId: String): DraftEntity?
+    @Query(
+        "SELECT * FROM drafts WHERE accountId = :accountId AND mode = :mode AND problemId = :problemId AND revisionId = :revisionId LIMIT 1",
+    )
+    suspend fun getDraft(
+        accountId: String,
+        problemId: Int,
+        revisionId: String,
+        mode: String = "",
+    ): DraftEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertDraft(draft: DraftEntity)

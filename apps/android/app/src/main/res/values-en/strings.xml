@@ -9,4 +9,10 @@
     <string name="catalog_stale_banner">Showing saved data (latest updates unavailable).</string>
     <string name="catalog_retry">Retry</string>
     <string name="problem_card_a11y">%1$s, difficulty %2$s, progress %3$s</string>
+    <string name="workspace_loading">Loading problem…</string>
+    <string name="workspace_editor_label">Source code</string>
+    <string name="workspace_save">Save draft</string>
+    <string name="workspace_submit">Submit</string>
+    <string name="workspace_status_saved">Saved</string>
+    <string name="workspace_status_saving">Saving…</string>
 </resources>

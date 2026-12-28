@@ -113,4 +113,79 @@ class RoomMigrationTest {
             context.deleteDatabase(dbFile.name)
         }
     }
+
+    @Test
+    fun migration2to3PreservesV2DraftsWithEmptyModeAndModeScopedRowsCoexist() = runBlocking {
+        val dbName = "migration-test-2-to-3.db"
+        val v2Db = helper.createDatabase(dbName, 2)
+        v2Db.execSQL(
+            "INSERT INTO drafts (accountId, problemId, revisionId, sourceText, cursorPosition, baseVersion, updatedAtEpochMs, selectionEnd) " +
+                "VALUES ('account-A', 42, 'rev-42', 'legacy draft body', 7, 'rev-42', 123456, 4)",
+        )
+        v2Db.close()
+
+        // Validates migrated schema + identity hash against exported v3 schema JSON.
+        val migrated = helper.runMigrationsAndValidate(dbName, 3, true, MIGRATION_2_3)
+        migrated.use { sqlite ->
+            sqlite.query(
+                "SELECT mode, sourceText, cursorPosition, selectionEnd, baseVersion, updatedAtEpochMs FROM drafts WHERE accountId = 'account-A' AND problemId = 42",
+            ).use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals("", c.getString(0))
+                assertEquals("legacy draft body", c.getString(1))
+                assertEquals(7, c.getInt(2))
+                assertEquals(4, c.getInt(3))
+                assertEquals("rev-42", c.getString(4))
+                assertEquals(123456L, c.getLong(5))
+                assertEquals(1, c.count)
+            }
+        }
+
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val targetContext = InstrumentationRegistry.getInstrumentation().targetContext
+        val dbFile = targetContext.getDatabasePath(dbName)
+        val roomDb = Room.databaseBuilder(context, CodeNaviDatabase::class.java, dbFile.absolutePath)
+            .addMigrations(*ALL_MIGRATIONS)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val legacy = roomDb.draftDao().getDraft("account-A", 42, "rev-42")
+            assertEquals("legacy draft body", legacy?.sourceText)
+            assertEquals("", legacy?.mode)
+
+            roomDb.draftDao().upsertDraft(
+                DraftEntity(
+                    accountId = "account-A",
+                    problemId = 42,
+                    revisionId = "rev-42",
+                    sourceText = "SELECT 1;",
+                    cursorPosition = 9,
+                    baseVersion = "rev-42",
+                    updatedAtEpochMs = 222L,
+                    selectionEnd = 9,
+                    mode = "sql",
+                ),
+            )
+            roomDb.draftDao().upsertDraft(
+                DraftEntity(
+                    accountId = "account-A",
+                    problemId = 42,
+                    revisionId = "rev-42",
+                    sourceText = "def solve(): pass",
+                    cursorPosition = 18,
+                    baseVersion = "rev-42",
+                    updatedAtEpochMs = 333L,
+                    selectionEnd = 18,
+                    mode = "algorithm",
+                ),
+            )
+
+            assertEquals("legacy draft body", roomDb.draftDao().getDraft("account-A", 42, "rev-42")?.sourceText)
+            assertEquals("SELECT 1;", roomDb.draftDao().getDraft("account-A", 42, "rev-42", "sql")?.sourceText)
+            assertEquals("def solve(): pass", roomDb.draftDao().getDraft("account-A", 42, "rev-42", "algorithm")?.sourceText)
+        } finally {
+            roomDb.close()
+            context.deleteDatabase(dbFile.name)
+        }
+    }
 }

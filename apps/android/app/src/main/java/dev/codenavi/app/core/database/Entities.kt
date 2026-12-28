@@ -30,7 +30,7 @@ data class CatalogCacheEntity(
     }
 }
 
-@Entity(tableName = "drafts", primaryKeys = ["accountId", "problemId", "revisionId"])
+@Entity(tableName = "drafts", primaryKeys = ["accountId", "mode", "problemId", "revisionId"])
 data class DraftEntity(
     val accountId: String,
     val problemId: Int,
@@ -41,4 +41,6 @@ data class DraftEntity(
     val updatedAtEpochMs: Long,
     @ColumnInfo(defaultValue = "-1")
     val selectionEnd: Int = -1,
+    @ColumnInfo(defaultValue = "''")
+    val mode: String = "",
 )

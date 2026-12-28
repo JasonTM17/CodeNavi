@@ -5,7 +5,7 @@ import androidx.room.RoomDatabase
 
 @Database(
     entities = [CatalogCacheEntity::class, DraftEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class CodeNaviDatabase : RoomDatabase() {
