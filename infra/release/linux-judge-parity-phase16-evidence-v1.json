@@ -1,0 +1,1246 @@
+{
+  "boundaries": {
+    "browserUi": "NOT_RUN",
+    "g6Certification": "NOT_RUN",
+    "githubActionsCi": "NOT_RUN_CI",
+    "humanStudy": "NOT_RUN_HUMAN_STUDY",
+    "javaRuntimeAlgorithmPatterns": "NOT_RUN",
+    "mongodbProduction": "NOT_RUN",
+    "productionCgroupSeccompHostIsolation": "NOT_RUN_EXTERNAL_SANDBOX",
+    "productionLinuxGoJudgeService": "NOT_RUN",
+    "springLive": "NOT_RUN_SPRING_LIVE"
+  },
+  "cleanup": {
+    "harnessContainersCreated": 12,
+    "ownedContainerPrefix": "codenavi-tc16lin-",
+    "ownedContainersRemainingAfterCleanup": 0,
+    "ownedNetworkCreated": true,
+    "ownedNetworksRemainingAfterCleanup": 0,
+    "port8888Used": false,
+    "tempHarnessRemoved": true
+  },
+  "images": {
+    "mysql": {
+      "imageId": "sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea",
+      "ref": "mysql@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea",
+      "repoDigest": "mysql@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea"
+    },
+    "postgres": {
+      "imageId": "sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57",
+      "ref": "postgres@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57",
+      "repoDigest": "postgres@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57"
+    },
+    "sandbox": {
+      "imageId": "sha256:a8121937f240a2ab5dd299f4122d5c32df9906fbe2e04b1723187cd3027f8f84",
+      "ref": "codenavi-sandbox@sha256:a8121937f240a2ab5dd299f4122d5c32df9906fbe2e04b1723187cd3027f8f84",
+      "repoDigest": "codenavi-sandbox@sha256:a8121937f240a2ab5dd299f4122d5c32df9906fbe2e04b1723187cd3027f8f84"
+    },
+    "sqlWorker": {
+      "imageId": "sha256:fc0875ffa6ccba0f28100352368566e61cf3dd218f8cea982f9907c2ef6b38e7",
+      "ref": "codenavi-sql-worker@sha256:fc0875ffa6ccba0f28100352368566e61cf3dd218f8cea982f9907c2ef6b38e7",
+      "repoDigest": "codenavi-sql-worker@sha256:fc0875ffa6ccba0f28100352368566e61cf3dd218f8cea982f9907c2ef6b38e7"
+    }
+  },
+  "isolation": {
+    "databaseFlags": [
+      "--cpus 1",
+      "--memory 512m",
+      "--memory-swap 512m",
+      "--pids-limit 128",
+      "--network <own-user-defined-bridge>",
+      "--network-alias <per-slot-dns>",
+      "--cap-drop ALL",
+      "--security-opt no-new-privileges",
+      "--read-only",
+      "--user 999:999",
+      "--ulimit nofile=256:256",
+      "--tmpfs /tmp:rw,noexec,nosuid,size=64m",
+      "--tmpfs <engine-data-dir>:rw,noexec,nosuid,size=256m",
+      "--tmpfs <engine-runtime-dir>:rw,noexec,nosuid,size=1048576"
+    ],
+    "observedDockerInspect": {
+      "capDropIncludesAll": true,
+      "memoryBytes": 536870912,
+      "memorySwapBytes": 536870912,
+      "nanoCpus": 1000000000,
+      "networkMode": "none",
+      "noNewPrivileges": true,
+      "pidsLimit": 128,
+      "publishedPortCount": 0,
+      "readonlyRootfs": true
+    },
+    "observedInsideSandboxContainer": {
+      "capabilities": {
+        "boundingZero": true,
+        "effectiveZero": true
+      },
+      "cgroupV2": true,
+      "cpuMax": "100000 100000",
+      "linux": true,
+      "memoryMaxBytes": 536870912,
+      "networkInterfaceEth0Absent": true,
+      "pidsMax": 128,
+      "platform": "Linux",
+      "readOnlyRootfsWriteAttemptFailed": true,
+      "tools": {
+        "goJudgeBinaryPresent": true,
+        "gpp": true,
+        "node": true,
+        "python3": true
+      }
+    },
+    "sandboxFlags": [
+      "--cpus 1",
+      "--memory 512m",
+      "--memory-swap 512m",
+      "--pids-limit 128",
+      "--network none",
+      "--cap-drop ALL",
+      "--security-opt no-new-privileges",
+      "--read-only",
+      "--tmpfs /tmp:rw,exec,nosuid,size=128m",
+      "-v <clean-extract>:/work:ro",
+      "-v <temp-go-bins>:/bins:ro",
+      "-v <temp-summary-dir>:/out:rw"
+    ],
+    "sqlWorkerFlags": [
+      "--cpus 1",
+      "--memory 512m",
+      "--memory-swap 512m",
+      "--pids-limit 128",
+      "--network <own-user-defined-bridge>",
+      "--publish 127.0.0.1::8110",
+      "--publish 127.0.0.1::8112",
+      "--cap-drop ALL",
+      "--security-opt no-new-privileges",
+      "--read-only",
+      "--tmpfs /tmp:rw,noexec,nosuid,size=64m",
+      "-v <clean-extract>:/work:ro",
+      "-v <temp-harness>:/harness:ro",
+      "--mount docker-socket-for-own-db-slot-lifecycle"
+    ]
+  },
+  "item": "Đối chiếu bốn bộ chấm trên Linux cô lập, gồm timeout, hủy và worker mất kết nối.",
+  "judges": {
+    "algorithm": {
+      "allCleanupConfirmed": true,
+      "allWorkspacesRemoved": true,
+      "caseCount": 16,
+      "cases": [
+        {
+          "caseExitCodes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "caseOutputLimitExceeded": [
+            false,
+            false,
+            false,
+            false
+          ],
+          "caseReasons": [
+            "MATCH",
+            "MATCH",
+            "MATCH",
+            "MATCH"
+          ],
+          "caseTimedOut": [
+            false,
+            false,
+            false,
+            false
+          ],
+          "caseVerdicts": [
+            "AC",
+            "AC",
+            "AC",
+            "AC"
+          ],
+          "cleanupConfirmed": true,
+          "comparator": "tokens",
+          "compileAttempted": true,
+          "name": "cpp_ac",
+          "passed": 4,
+          "pycFileCount": 0,
+          "reasonCode": "ALL_TESTS_MATCH",
+          "runAttempted": true,
+          "runtimeId": "cpp",
+          "syntaxChecked": false,
+          "total": 4,
+          "verdict": "AC",
+          "workspaceRemoved": true
+        },
+        {
+          "caseExitCodes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "caseOutputLimitExceeded": [
+            false,
+            false,
+            false,
+            false
+          ],
+          "caseReasons": [
+            "MATCH",
+            "MATCH",
+            "MATCH",
+            "MATCH"
+          ],
+          "caseTimedOut": [
+            false,
+            false,
+            false,
+            false
+          ],
+          "caseVerdicts": [
+            "AC",
+            "AC",
+            "AC",
+            "AC"
+          ],
+          "cleanupConfirmed": true,
+          "comparator": "tokens",
+          "compileAttempted": false,
+          "name": "python_ac",
+          "passed": 4,
+          "pycFileCount": 0,
+          "reasonCode": "ALL_TESTS_MATCH",
+          "runAttempted": true,
+          "runtimeId": "python",
+          "syntaxChecked": true,
+          "total": 4,
+          "verdict": "AC",
+          "workspaceRemoved": true
+        },
+        {
+          "caseExitCodes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "caseOutputLimitExceeded": [
+            false,
+            false,
+            false,
+            false
+          ],
+          "caseReasons": [
+            "MATCH",
+            "MATCH",
+            "MATCH",
+            "MATCH"
+          ],
+          "caseTimedOut": [
+            false,
+            false,
+            false,
+            false
+          ],
+          "caseVerdicts": [
+            "AC",
+            "AC",
+            "AC",
+            "AC"
+          ],
+          "cleanupConfirmed": true,
+          "comparator": "tokens",
+          "compileAttempted": false,
+          "name": "javascript_ac",
+          "passed": 4,
+          "pycFileCount": 0,
+          "reasonCode": "ALL_TESTS_MATCH",
+          "runAttempted": true,
+          "runtimeId": "javascript",
+          "syntaxChecked": true,
+          "total": 4,
+          "verdict": "AC",
+          "workspaceRemoved": true
+        },
+        {
+          "caseExitCodes": [
+            0
+          ],
+          "caseOutputLimitExceeded": [
+            false
+          ],
+          "caseReasons": [
+            "TOKEN_MISMATCH"
+          ],
+          "caseTimedOut": [
+            false
+          ],
+          "caseVerdicts": [
+            "WA"
+          ],
+          "cleanupConfirmed": true,
+          "comparator": "tokens",
+          "compileAttempted": false,
+          "name": "python_wa_token_mismatch",
+          "passed": 0,
+          "pycFileCount": 0,
+          "reasonCode": "TOKEN_MISMATCH",
+          "runAttempted": true,
+          "runtimeId": "python",
+          "syntaxChecked": true,
+          "total": 1,
+          "verdict": "WA",
+          "workspaceRemoved": true
+        },
+        {
+          "caseExitCodes": [
+            0
+          ],
+          "caseOutputLimitExceeded": [
+            false
+          ],
+          "caseReasons": [
+            "TOKEN_COUNT_MISMATCH"
+          ],
+          "caseTimedOut": [
+            false
+          ],
+          "caseVerdicts": [
+            "WA"
+          ],
+          "cleanupConfirmed": true,
+          "comparator": "tokens",
+          "compileAttempted": false,
+          "name": "javascript_wa_token_count",
+          "passed": 0,
+          "pycFileCount": 0,
+          "reasonCode": "TOKEN_COUNT_MISMATCH",
+          "runAttempted": true,
+          "runtimeId": "javascript",
+          "syntaxChecked": true,
+          "total": 1,
+          "verdict": "WA",
+          "workspaceRemoved": true
+        },
+        {
+          "caseExitCodes": [
+            0
+          ],
+          "caseOutputLimitExceeded": [
+            false
+          ],
+          "caseReasons": [
+            "TEXT_MISMATCH"
+          ],
+          "caseTimedOut": [
+            false
+          ],
+          "caseVerdicts": [
+            "WA"
+          ],
+          "cleanupConfirmed": true,
+          "comparator": "exact",
+          "compileAttempted": false,
+          "name": "python_exact_mismatch",
+          "passed": 0,
+          "pycFileCount": 0,
+          "reasonCode": "TEXT_MISMATCH",
+          "runAttempted": true,
+          "runtimeId": "python",
+          "syntaxChecked": true,
+          "total": 1,
+          "verdict": "WA",
+          "workspaceRemoved": true
+        },
+        {
+          "caseExitCodes": [
+            0
+          ],
+          "caseOutputLimitExceeded": [
+            false
+          ],
+          "caseReasons": [
+            "MATCH"
+          ],
+          "caseTimedOut": [
+            false
+          ],
+          "caseVerdicts": [
+            "AC"
+          ],
+          "cleanupConfirmed": true,
+          "comparator": "exact",
+          "compileAttempted": false,
+          "name": "python_exact_match",
+          "passed": 1,
+          "pycFileCount": 0,
+          "reasonCode": "ALL_TESTS_MATCH",
+          "runAttempted": true,
+          "runtimeId": "python",
+          "syntaxChecked": true,
+          "total": 1,
+          "verdict": "AC",
+          "workspaceRemoved": true
+        },
+        {
+          "caseExitCodes": [
+            0
+          ],
+          "caseOutputLimitExceeded": [
+            false
+          ],
+          "caseReasons": [
+            "MATCH"
+          ],
+          "caseTimedOut": [
+            false
+          ],
+          "caseVerdicts": [
+            "AC"
+          ],
+          "cleanupConfirmed": true,
+          "comparator": "numeric",
+          "compileAttempted": false,
+          "name": "python_numeric_within",
+          "passed": 1,
+          "pycFileCount": 0,
+          "reasonCode": "ALL_TESTS_MATCH",
+          "runAttempted": true,
+          "runtimeId": "python",
+          "syntaxChecked": true,
+          "total": 1,
+          "verdict": "AC",
+          "workspaceRemoved": true
+        },
+        {
+          "caseExitCodes": [
+            0
+          ],
+          "caseOutputLimitExceeded": [
+            false
+          ],
+          "caseReasons": [
+            "TOKEN_MISMATCH"
+          ],
+          "caseTimedOut": [
+            false
+          ],
+          "caseVerdicts": [
+            "WA"
+          ],
+          "cleanupConfirmed": true,
+          "comparator": "numeric",
+          "compileAttempted": false,
+          "name": "python_numeric_outside",
+          "passed": 0,
+          "pycFileCount": 0,
+          "reasonCode": "TOKEN_MISMATCH",
+          "runAttempted": true,
+          "runtimeId": "python",
+          "syntaxChecked": true,
+          "total": 1,
+          "verdict": "WA",
+          "workspaceRemoved": true
+        },
+        {
+          "caseExitCodes": [
+            0
+          ],
+          "caseOutputLimitExceeded": [
+            false
+          ],
+          "caseReasons": [
+            "MATCH"
+          ],
+          "caseTimedOut": [
+            false
+          ],
+          "caseVerdicts": [
+            "AC"
+          ],
+          "cleanupConfirmed": true,
+          "comparator": "bag",
+          "compileAttempted": false,
+          "name": "python_bag_unordered",
+          "passed": 1,
+          "pycFileCount": 0,
+          "reasonCode": "ALL_TESTS_MATCH",
+          "runAttempted": true,
+          "runtimeId": "python",
+          "syntaxChecked": true,
+          "total": 1,
+          "verdict": "AC",
+          "workspaceRemoved": true
+        },
+        {
+          "caseExitCodes": [],
+          "caseOutputLimitExceeded": [],
+          "caseReasons": [],
+          "caseTimedOut": [],
+          "caseVerdicts": [],
+          "cleanupConfirmed": true,
+          "comparator": "tokens",
+          "compileAttempted": true,
+          "name": "cpp_ce",
+          "passed": 0,
+          "pycFileCount": 0,
+          "reasonCode": "COMPILE_ERROR",
+          "runAttempted": false,
+          "runtimeId": "cpp",
+          "syntaxChecked": false,
+          "total": 0,
+          "verdict": "CE",
+          "workspaceRemoved": true
+        },
+        {
+          "caseExitCodes": [],
+          "caseOutputLimitExceeded": [],
+          "caseReasons": [],
+          "caseTimedOut": [],
+          "caseVerdicts": [],
+          "cleanupConfirmed": true,
+          "comparator": "tokens",
+          "compileAttempted": false,
+          "name": "python_ce",
+          "passed": 0,
+          "pycFileCount": 0,
+          "reasonCode": "COMPILE_ERROR",
+          "runAttempted": false,
+          "runtimeId": "python",
+          "syntaxChecked": true,
+          "total": 0,
+          "verdict": "CE",
+          "workspaceRemoved": true
+        },
+        {
+          "caseExitCodes": [],
+          "caseOutputLimitExceeded": [],
+          "caseReasons": [],
+          "caseTimedOut": [],
+          "caseVerdicts": [],
+          "cleanupConfirmed": true,
+          "comparator": "tokens",
+          "compileAttempted": false,
+          "name": "javascript_ce",
+          "passed": 0,
+          "pycFileCount": 0,
+          "reasonCode": "COMPILE_ERROR",
+          "runAttempted": false,
+          "runtimeId": "javascript",
+          "syntaxChecked": true,
+          "total": 0,
+          "verdict": "CE",
+          "workspaceRemoved": true
+        },
+        {
+          "caseExitCodes": [
+            3
+          ],
+          "caseOutputLimitExceeded": [
+            false
+          ],
+          "caseReasons": [
+            "RUNTIME_ERROR"
+          ],
+          "caseTimedOut": [
+            false
+          ],
+          "caseVerdicts": [
+            "RE"
+          ],
+          "cleanupConfirmed": true,
+          "comparator": "tokens",
+          "compileAttempted": false,
+          "name": "python_re",
+          "passed": 0,
+          "pycFileCount": 0,
+          "reasonCode": "RUNTIME_ERROR",
+          "runAttempted": true,
+          "runtimeId": "python",
+          "syntaxChecked": true,
+          "total": 1,
+          "verdict": "RE",
+          "workspaceRemoved": true
+        },
+        {
+          "caseExitCodes": [
+            -1
+          ],
+          "caseOutputLimitExceeded": [
+            false
+          ],
+          "caseReasons": [
+            "TIME_LIMIT_EXCEEDED"
+          ],
+          "caseTimedOut": [
+            true
+          ],
+          "caseVerdicts": [
+            "TLE"
+          ],
+          "cleanupConfirmed": true,
+          "comparator": "tokens",
+          "compileAttempted": false,
+          "name": "python_tle",
+          "passed": 0,
+          "pycFileCount": 0,
+          "reasonCode": "TIME_LIMIT_EXCEEDED",
+          "runAttempted": true,
+          "runtimeId": "python",
+          "syntaxChecked": true,
+          "total": 1,
+          "verdict": "TLE",
+          "workspaceRemoved": true
+        },
+        {
+          "caseExitCodes": [
+            -1
+          ],
+          "caseOutputLimitExceeded": [
+            true
+          ],
+          "caseReasons": [
+            "OUTPUT_LIMIT_EXCEEDED"
+          ],
+          "caseTimedOut": [
+            false
+          ],
+          "caseVerdicts": [
+            "OLE"
+          ],
+          "cleanupConfirmed": true,
+          "comparator": "tokens",
+          "compileAttempted": false,
+          "name": "python_ole",
+          "passed": 0,
+          "pycFileCount": 0,
+          "reasonCode": "OUTPUT_LIMIT_EXCEEDED",
+          "runAttempted": true,
+          "runtimeId": "python",
+          "syntaxChecked": true,
+          "total": 1,
+          "verdict": "OLE",
+          "workspaceRemoved": true
+        }
+      ],
+      "comparatorsSorted": [
+        "bag",
+        "exact",
+        "numeric",
+        "tokens"
+      ],
+      "containerScope": "codenavi-sandbox Linux container network=none read-only cap-drop ALL",
+      "executedRuntimesSorted": [
+        "cpp",
+        "javascript",
+        "python"
+      ],
+      "exitCode": 0,
+      "invalidComparatorRejected": true,
+      "invalidRuntimeRejected": true,
+      "pycFileCount": 0,
+      "sourceScopeLabel": "windows-host-real-os-processes-go-algorithm-runner-approved-profiles-no-cgroup-isolation",
+      "status": "PASS",
+      "supportedRuntimesSorted": [
+        "cpp",
+        "javascript",
+        "python"
+      ],
+      "testTopLevelFailed": 0,
+      "testTopLevelPassed": 1,
+      "unknownRuntimeRejected": true
+    },
+    "patterns": {
+      "allCleanupConfirmed": true,
+      "allWorkspacesRemoved": true,
+      "caseCount": 7,
+      "cases": [
+        {
+          "cleanupConfirmed": true,
+          "compileAttempted": true,
+          "name": "python_reference_ac",
+          "passed": 7,
+          "phaseA": {
+            "passed": true,
+            "passedCount": 3,
+            "reasonCode": "",
+            "totalCount": 3
+          },
+          "phaseB": {
+            "passed": true,
+            "passedCount": 2,
+            "reasonCode": "",
+            "totalCount": 2
+          },
+          "phaseC": {
+            "passed": true,
+            "passedCount": 2,
+            "reasonCode": "",
+            "totalCount": 2
+          },
+          "purpose": "submit",
+          "reasonCode": "ALL_PATTERN_CHECKS_PASSED",
+          "runAttempted": true,
+          "runtimeId": "python",
+          "structuralPassed": true,
+          "structuralPassedCount": 4,
+          "structuralReasonCode": "",
+          "structuralTotalCount": 4,
+          "total": 7,
+          "verdict": "AC",
+          "workspaceRemoved": true
+        },
+        {
+          "cleanupConfirmed": true,
+          "compileAttempted": true,
+          "name": "javascript_reference_ac",
+          "passed": 7,
+          "phaseA": {
+            "passed": true,
+            "passedCount": 3,
+            "reasonCode": "",
+            "totalCount": 3
+          },
+          "phaseB": {
+            "passed": true,
+            "passedCount": 2,
+            "reasonCode": "",
+            "totalCount": 2
+          },
+          "phaseC": {
+            "passed": true,
+            "passedCount": 2,
+            "reasonCode": "",
+            "totalCount": 2
+          },
+          "purpose": "submit",
+          "reasonCode": "ALL_PATTERN_CHECKS_PASSED",
+          "runAttempted": true,
+          "runtimeId": "javascript",
+          "structuralPassed": true,
+          "structuralPassedCount": 4,
+          "structuralReasonCode": "",
+          "structuralTotalCount": 4,
+          "total": 7,
+          "verdict": "AC",
+          "workspaceRemoved": true
+        },
+        {
+          "cleanupConfirmed": true,
+          "compileAttempted": true,
+          "name": "cpp_reference_ac",
+          "passed": 7,
+          "phaseA": {
+            "passed": true,
+            "passedCount": 3,
+            "reasonCode": "",
+            "totalCount": 3
+          },
+          "phaseB": {
+            "passed": true,
+            "passedCount": 2,
+            "reasonCode": "",
+            "totalCount": 2
+          },
+          "phaseC": {
+            "passed": true,
+            "passedCount": 2,
+            "reasonCode": "",
+            "totalCount": 2
+          },
+          "purpose": "submit",
+          "reasonCode": "ALL_PATTERN_CHECKS_PASSED",
+          "runAttempted": true,
+          "runtimeId": "cpp",
+          "structuralPassed": true,
+          "structuralPassedCount": 4,
+          "structuralReasonCode": "",
+          "structuralTotalCount": 4,
+          "total": 7,
+          "verdict": "AC",
+          "workspaceRemoved": true
+        },
+        {
+          "cleanupConfirmed": true,
+          "compileAttempted": false,
+          "name": "python_structural_mutant_negative",
+          "passed": 2,
+          "phaseA": {
+            "passed": false,
+            "passedCount": 0,
+            "reasonCode": "SKIPPED_STRUCTURAL_FAIL",
+            "totalCount": 3
+          },
+          "phaseB": {
+            "passed": false,
+            "passedCount": 0,
+            "reasonCode": "SKIPPED_STRUCTURAL_FAIL",
+            "totalCount": 2
+          },
+          "phaseC": {
+            "passed": false,
+            "passedCount": 0,
+            "reasonCode": "SKIPPED_STRUCTURAL_FAIL",
+            "totalCount": 2
+          },
+          "purpose": "submit",
+          "reasonCode": "ANTI_PATTERN_TYPE_SWITCH_DETECTED",
+          "runAttempted": false,
+          "runtimeId": "python",
+          "structuralPassed": false,
+          "structuralPassedCount": 2,
+          "structuralReasonCode": "ANTI_PATTERN_TYPE_SWITCH_DETECTED",
+          "structuralTotalCount": 4,
+          "total": 7,
+          "verdict": "WA",
+          "workspaceRemoved": true
+        },
+        {
+          "cleanupConfirmed": true,
+          "compileAttempted": false,
+          "name": "javascript_structural_mutant_negative",
+          "passed": 2,
+          "phaseA": {
+            "passed": false,
+            "passedCount": 0,
+            "reasonCode": "SKIPPED_STRUCTURAL_FAIL",
+            "totalCount": 3
+          },
+          "phaseB": {
+            "passed": false,
+            "passedCount": 0,
+            "reasonCode": "SKIPPED_STRUCTURAL_FAIL",
+            "totalCount": 2
+          },
+          "phaseC": {
+            "passed": false,
+            "passedCount": 0,
+            "reasonCode": "SKIPPED_STRUCTURAL_FAIL",
+            "totalCount": 2
+          },
+          "purpose": "submit",
+          "reasonCode": "ANTI_PATTERN_TYPE_SWITCH_DETECTED",
+          "runAttempted": false,
+          "runtimeId": "javascript",
+          "structuralPassed": false,
+          "structuralPassedCount": 2,
+          "structuralReasonCode": "ANTI_PATTERN_TYPE_SWITCH_DETECTED",
+          "structuralTotalCount": 4,
+          "total": 7,
+          "verdict": "WA",
+          "workspaceRemoved": true
+        },
+        {
+          "cleanupConfirmed": true,
+          "compileAttempted": true,
+          "name": "python_behavior_negative_wrong_road_cost",
+          "passed": 4,
+          "phaseA": {
+            "passed": false,
+            "passedCount": 2,
+            "reasonCode": "FUNCTIONAL_PARITY_FAILED",
+            "totalCount": 3
+          },
+          "phaseB": {
+            "passed": false,
+            "passedCount": 0,
+            "reasonCode": "SKIPPED_PHASE_A_FAILED",
+            "totalCount": 2
+          },
+          "phaseC": {
+            "passed": false,
+            "passedCount": 0,
+            "reasonCode": "SKIPPED_PHASE_A_FAILED",
+            "totalCount": 2
+          },
+          "purpose": "submit",
+          "reasonCode": "FUNCTIONAL_PARITY_FAILED",
+          "runAttempted": true,
+          "runtimeId": "python",
+          "structuralPassed": true,
+          "structuralPassedCount": 4,
+          "structuralReasonCode": "",
+          "structuralTotalCount": 4,
+          "total": 7,
+          "verdict": "WA",
+          "workspaceRemoved": true
+        },
+        {
+          "cleanupConfirmed": true,
+          "compileAttempted": true,
+          "name": "python_compile_error_negative",
+          "passed": 4,
+          "phaseA": {
+            "passed": false,
+            "passedCount": 0,
+            "reasonCode": "SKIPPED_COMPILE_ERROR",
+            "totalCount": 3
+          },
+          "phaseB": {
+            "passed": false,
+            "passedCount": 0,
+            "reasonCode": "SKIPPED_COMPILE_ERROR",
+            "totalCount": 2
+          },
+          "phaseC": {
+            "passed": false,
+            "passedCount": 0,
+            "reasonCode": "SKIPPED_COMPILE_ERROR",
+            "totalCount": 2
+          },
+          "purpose": "submit",
+          "reasonCode": "COMPILE_ERROR",
+          "runAttempted": false,
+          "runtimeId": "python",
+          "structuralPassed": true,
+          "structuralPassedCount": 4,
+          "structuralReasonCode": "",
+          "structuralTotalCount": 4,
+          "total": 7,
+          "verdict": "CE",
+          "workspaceRemoved": true
+        }
+      ],
+      "containerScope": "codenavi-sandbox Linux container network=none read-only cap-drop ALL",
+      "delegatedParts": [
+        "learner-and-driver-execution-via-host-g++-python--B--I-node"
+      ],
+      "executedRuntimes": [
+        "cpp",
+        "javascript",
+        "python"
+      ],
+      "exitCode": 0,
+      "goNativeParts": [
+        "structural-analyzer-strip-mask-symbols-rules-metrics",
+        "driver-harness-builder-python-javascript-cpp",
+        "nonce-protocol-parser-phase-verdict",
+        "verdict-phase-count-and-workspace-cleanup"
+      ],
+      "javaRuntimeRejected": true,
+      "patternId": "factory-method-logistics",
+      "problemSlug": "01-factory-method-logistics",
+      "pycFileCount": 0,
+      "sourceScopeLabel": "windows-host-real-os-processes-go-patterns-runner-go-native-structure-harness-no-cgroup-isolation",
+      "status": "PASS",
+      "structuralRulesCount": 4,
+      "supportedRuntimes": [
+        "cpp",
+        "javascript",
+        "python"
+      ],
+      "testTopLevelFailed": 0,
+      "testTopLevelPassed": 1
+    },
+    "sql": {
+      "dbSlots": {
+        "leftover": 0,
+        "mainWorkerCleanedByWorker": 6,
+        "mainWorkerProvisioned": 7,
+        "orphanCleanedByHarness": 1,
+        "retryWorkerCleanedByWorker": 1,
+        "retryWorkerProvisioned": 1,
+        "totalProvisioned": 8
+      },
+      "mysql": {
+        "completedDatasets": 1,
+        "contractVersion": 1,
+        "identitySequenceIncremented": true,
+        "lifecycle": "finished",
+        "passed": 1,
+        "reasonCode": "ACCEPTED",
+        "runtime": {
+          "checkerVersion": "codenavi-sql-0.1.0",
+          "dialect": "mysql",
+          "driverVersion": "1.2.4",
+          "imageDigest": "sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea",
+          "serverVersion": "8.4.13"
+        },
+        "timingMsCleanupNonNegative": true,
+        "total": 1,
+        "totalDatasets": 1,
+        "verdict": "AC"
+      },
+      "postgresql": {
+        "completedDatasets": 1,
+        "contractVersion": 1,
+        "identitySequenceIncremented": true,
+        "lifecycle": "finished",
+        "passed": 1,
+        "reasonCode": "ACCEPTED",
+        "runtime": {
+          "checkerVersion": "codenavi-sql-0.1.0",
+          "dialect": "postgresql",
+          "driverVersion": "3.3.9",
+          "imageDigest": "sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57",
+          "serverVersion": "17.12 (Debian 17.12-1.pgdg13+1)"
+        },
+        "timingMsCleanupNonNegative": true,
+        "total": 1,
+        "totalDatasets": 1,
+        "verdict": "AC"
+      },
+      "status": "PASS",
+      "workerScope": "own codenavi-sql-worker Linux container on own bridge network; clean-tree codenavi_sql; NetSlot adapter provisions real isolated DB containers"
+    },
+    "systemDesign": {
+      "caseCount": 9,
+      "cases": [
+        {
+          "monthlyCostUsd": 253,
+          "name": "reference_submit",
+          "passed": 2,
+          "purpose": "submit",
+          "reasonCode": "SLO_AND_BUDGET_MET",
+          "sloMet": true,
+          "stars": 3,
+          "total": 2,
+          "verdict": "AC"
+        },
+        {
+          "monthlyCostUsd": 253,
+          "name": "reference_run_public_only",
+          "passed": 1,
+          "purpose": "run",
+          "reasonCode": "SLO_AND_BUDGET_MET",
+          "sloMet": true,
+          "stars": 3,
+          "total": 1,
+          "verdict": "AC"
+        },
+        {
+          "monthlyCostUsd": 70,
+          "name": "starter_submit",
+          "passed": 0,
+          "purpose": "submit",
+          "reasonCode": "ORIGIN_BANDWIDTH_EXHAUSTED",
+          "sloMet": false,
+          "stars": 0,
+          "total": 2,
+          "verdict": "WA"
+        },
+        {
+          "monthlyCostUsd": 190,
+          "name": "mutant0_no_cdn_cache",
+          "passed": 0,
+          "purpose": "submit",
+          "reasonCode": "DB_WRITE_IOPS_SATURATED",
+          "sloMet": false,
+          "stars": 0,
+          "total": 2,
+          "verdict": "WA"
+        },
+        {
+          "monthlyCostUsd": 210,
+          "name": "mutant1_cdn_without_read_cache",
+          "passed": 0,
+          "purpose": "submit",
+          "reasonCode": "SLA_LATENCY_EXCEEDED",
+          "sloMet": false,
+          "stars": 0,
+          "total": 2,
+          "verdict": "WA"
+        },
+        {
+          "monthlyCostUsd": 640,
+          "name": "mutant2_overprovisioned_budget",
+          "passed": 2,
+          "purpose": "submit",
+          "reasonCode": "BUDGET_EXCEEDED",
+          "sloMet": false,
+          "stars": 0,
+          "total": 2,
+          "verdict": "WA"
+        },
+        {
+          "monthlyCostUsd": 0,
+          "name": "negative_missing_ingress",
+          "passed": 0,
+          "purpose": "submit",
+          "reasonCode": "MISSING_INGRESS",
+          "sloMet": false,
+          "stars": 0,
+          "total": 2,
+          "verdict": "CE"
+        },
+        {
+          "monthlyCostUsd": 0,
+          "name": "negative_disallowed_component",
+          "passed": 0,
+          "purpose": "submit",
+          "reasonCode": "DISALLOWED_COMPONENT",
+          "sloMet": false,
+          "stars": 0,
+          "total": 2,
+          "verdict": "CE"
+        },
+        {
+          "monthlyCostUsd": 133,
+          "name": "negative_overload_undersized_app_and_db",
+          "passed": 0,
+          "purpose": "submit",
+          "reasonCode": "SLA_LATENCY_EXCEEDED",
+          "sloMet": false,
+          "stars": 0,
+          "total": 2,
+          "verdict": "WA"
+        }
+      ],
+      "containerScope": "codenavi-sandbox Linux container network=none read-only cap-drop ALL",
+      "disallowedComponentRejected": true,
+      "exitCode": 0,
+      "goldenVectorSource": "tests/sysdesign/golden-vectors.json",
+      "missingIngressRejected": true,
+      "mutantsMatchGolden": true,
+      "overloadNegativeDetected": true,
+      "portedComponentCount": 17,
+      "referenceMatchesGolden": true,
+      "scenarioSlug": "01-viral-blog-launch",
+      "sourceScopeLabel": "go-native-sysdesign-simulator-clean-judge-sysdesign-physics-parity",
+      "starterMatchesGolden": true,
+      "status": "PASS",
+      "testTopLevelFailed": 0,
+      "testTopLevelPassed": 1
+    }
+  },
+  "scenarios": {
+    "cancel": {
+      "goJudge": {
+        "cancelSignal": "SIGKILL",
+        "completedResultProducedBeforeCancel": false,
+        "containerExitCode": 137,
+        "freshRerun": {
+          "allCleanupConfirmed": true,
+          "caseCount": 7,
+          "exitCode": 0,
+          "summaryWritten": true
+        },
+        "killedWhileRunning": true,
+        "leftoverContainers": 0,
+        "longJobIterations": 4,
+        "mechanism": "explicit docker kill SIGKILL of intentionally long Go judge test binary container (-test.count=4) before completion",
+        "partialResultAccepted": false
+      },
+      "sql": {
+        "cancelAckBoundMs": 5000,
+        "cancelHttpStatus": 202,
+        "cancelResponse": {
+          "cancelRequested": true
+        },
+        "dbContainerRunningDuringQuery": true,
+        "dbContainersLeftAfterResponse": 0,
+        "dialect": "postgresql",
+        "executeBoundMs": 15000,
+        "executeHttpStatus": 200,
+        "followUpControl": {
+          "httpStatus": 200,
+          "reasonCode": "ACCEPTED",
+          "verdict": "AC"
+        },
+        "identitySequenceIncremented": true,
+        "leaseTokenPreserved": true,
+        "lifecycle": "canceled",
+        "queryMs": 2000,
+        "queryStartedBeforeCancel": true,
+        "reasonCode": "CANCELED",
+        "verdict": "SE"
+      }
+    },
+    "timeout": {
+      "goJudge": {
+        "completedResultProducedBeforeDeadline": false,
+        "containerExitCode": 137,
+        "deadlineMs": 700,
+        "freshRerun": {
+          "allCleanupConfirmed": true,
+          "caseCount": 16,
+          "exitCode": 0,
+          "summaryWritten": true
+        },
+        "judgeLevelTleCase": {
+          "cleanupConfirmed": true,
+          "name": "python_tle",
+          "passed": 0,
+          "reasonCode": "TIME_LIMIT_EXCEEDED",
+          "timedOut": true,
+          "total": 1,
+          "verdict": "TLE",
+          "workspaceRemoved": true
+        },
+        "killedWhileRunning": true,
+        "leftoverContainers": 0,
+        "longJobIterations": 5,
+        "mechanism": "host deadline kills intentionally long Go judge test binary (-test.count=5) inside Linux sandbox container before completion",
+        "partialResultAccepted": false
+      },
+      "sql": {
+        "dbContainerRunningDuringQuery": true,
+        "dbContainersLeftAfterResponse": 0,
+        "dialect": "postgresql",
+        "followUpControl": {
+          "httpStatus": 200,
+          "reasonCode": "ACCEPTED",
+          "verdict": "AC"
+        },
+        "httpStatus": 200,
+        "lifecycle": "finished",
+        "queryMs": 2000,
+        "queryStartedBeforeTimeout": true,
+        "reasonCode": "SQL_QUERY_TIMEOUT",
+        "responseWithinBoundMs": 40000,
+        "verdict": "TLE"
+      }
+    },
+    "workerDisconnect": {
+      "goJudge": {
+        "acceptedResults": 1,
+        "attempts": 2,
+        "firstAttemptExitCode": 137,
+        "firstAttemptLongJobIterations": 5,
+        "firstAttemptOutcome": "judge_container_killed_mid_job",
+        "firstAttemptResultProduced": false,
+        "leftoverContainers": 0,
+        "secondAttemptCaseCount": 16,
+        "secondAttemptExitCode": 0,
+        "secondAttemptVerdict": "AC"
+      },
+      "sql": {
+        "acceptedSettlements": 1,
+        "attempts": 2,
+        "dbContainersLeftAfterRun": 0,
+        "dialect": "postgresql",
+        "firstAttempt": {
+          "boundedWithinMs": 8000,
+          "connectionError": true,
+          "httpResponseReceived": false,
+          "orphanDbContainersCleaned": 1,
+          "orphanDbContainersDetected": 1,
+          "orphansLeftAfterCleanup": 0,
+          "queryStarted": false,
+          "slotProvisionStarted": true,
+          "workerKilledDuring": "database_slot_provisioning",
+          "workerKilledMidJob": true
+        },
+        "secondAttempt": {
+          "httpStatus": 200,
+          "lifecycle": "finished",
+          "passed": 1,
+          "reasonCode": "ACCEPTED",
+          "sameJobIdentityRequeued": true,
+          "total": 1,
+          "verdict": "AC",
+          "workerFresh": true
+        }
+      }
+    }
+  },
+  "schemaVersion": "linux-judge-parity-phase16-evidence-v1",
+  "scope": {
+    "externalSandboxLinuxService": "NOT_RUN_EXTERNAL_SANDBOX",
+    "goTestBinariesBuiltOnHostFor": "linux/amd64",
+    "hostPlatform": "win32/x64",
+    "kind": "local-docker-desktop-linux-containers-four-judge-parity",
+    "productionIsolationEvidence": false,
+    "sandboxRunnerSourceLabelsNote": "Go source constants keep historical windows-host wording; tests executed inside Linux container observed uname=Linux"
+  }
+}
