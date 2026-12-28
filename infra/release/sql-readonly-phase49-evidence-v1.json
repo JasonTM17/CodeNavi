@@ -1,0 +1,415 @@
+{
+  "architecture": {
+    "comparatorAvoidsDatabaseDriversAndSqlglot": true,
+    "comparatorExportsCompare": true,
+    "driverMysqlExportsProvisionExecute": true,
+    "driverMysqlUsesPymysql": true,
+    "driverPostgresqlExportsProvisionExecute": true,
+    "driverPostgresqlUsesPsycopg": true,
+    "driversAvoidSqlglotAndComparator": true,
+    "executorExportsExecuteJob": true,
+    "executorImportsPolicyAndComparator": true,
+    "executorResolvesDriverByDialectDynamically": true,
+    "modulesImportable": true,
+    "policyAvoidsDatabaseDriversAndComparator": true,
+    "policyExportsValidateSql": true,
+    "policyUsesSqlglot": true,
+    "readonlyGuardExports": true,
+    "responsibilitiesSeparated": true,
+    "slotsAvoidsDatabaseDrivers": true,
+    "slotsExportsSlotAndReapExpired": true
+  },
+  "boundaries": {
+    "externalSandbox": "NOT_RUN_EXTERNAL_SANDBOX",
+    "githubActionsCi": "NOT_RUN_CI",
+    "humanStudy": "NOT_RUN_HUMAN_STUDY",
+    "port8888Constraint": "never used or bound by audit containers",
+    "productionIsolationEvidence": false,
+    "productionLinuxIsolation": "NOT_RUN",
+    "scope": "LOCAL_DOCKER_DESKTOP_WINDOWS_LOOPBACK_PG17_MYSQL84_OWN_CONTAINERS",
+    "springLive": "NOT_RUN_SPRING_LIVE"
+  },
+  "comparator": {
+    "decimalScaleEquivalent": true,
+    "decimalScaleReason": "ACCEPTED",
+    "decimalToleranceIgnored": true,
+    "decimalToleranceReason": "RESULT_MISMATCH",
+    "duplicateMultiplicityMatters": true,
+    "duplicateReason": "ROW_COUNT_MISMATCH",
+    "floatOutsideTolerance": false,
+    "floatOutsideToleranceReason": "RESULT_MISMATCH",
+    "floatWithinTolerance": true,
+    "floatWithinToleranceReason": "ACCEPTED",
+    "nullEqualsNull": true,
+    "toleranceFloatOnly": true
+  },
+  "dialects": {
+    "mysql": {
+      "cleanup": {
+        "cleanupIdempotent": true,
+        "loginAfterCleanupErrorClass": {
+          "jobA": "OperationalError",
+          "jobB": "OperationalError"
+        },
+        "loginAfterCleanupErrorCode": {
+          "jobA": 1045,
+          "jobB": 1045
+        },
+        "loginAfterCleanupRejected": true,
+        "roleDroppedJobA": true,
+        "roleDroppedJobB": true,
+        "schemaDroppedJobA": true,
+        "schemaDroppedJobB": true,
+        "unprovisionedCleanupIdempotent": true
+      },
+      "datasets": {
+        "independentPerJobSchemas": true,
+        "jobAReadMarkers": [
+          "job-a-1",
+          "job-a-2"
+        ],
+        "jobBReadMarkers": [
+          "job-b-1",
+          "job-b-2"
+        ],
+        "markersIndependent": true,
+        "seededItemsPerJob": 5
+      },
+      "driver": "PyMySQL",
+      "driverVersion": "1.2.4",
+      "imageDigest": "sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea",
+      "lostClient": {
+        "activeSessionObservedBeforeKill": true,
+        "clientProcessKilled": true,
+        "lingeringSessionsAfterLoss": 0,
+        "naturalSessionGoneAfterClientLoss": false,
+        "serverSideSessionsTerminated": 1,
+        "serverSideTerminationUsed": true,
+        "sessionGoneAfterClientLoss": true
+      },
+      "privileges": {
+        "allowedSelectRowCount": 2,
+        "allowedSelectSucceeded": true,
+        "crossJobSchema": {
+          "bothDirectionsRejected": true,
+          "jobAToJobB": {
+            "errorClass": "OperationalError",
+            "errorCode": 1142,
+            "mappedCode": "SQL_PERMISSION_DENIED",
+            "mappedVerdict": "RE",
+            "rejected": true
+          },
+          "jobBToJobA": {
+            "errorClass": "OperationalError",
+            "errorCode": 1142,
+            "mappedCode": "SQL_PERMISSION_DENIED",
+            "mappedVerdict": "RE",
+            "rejected": true
+          }
+        },
+        "denied": {
+          "alterTable": {
+            "errorClass": "OperationalError",
+            "errorCode": 1142,
+            "mappedCode": "SQL_PERMISSION_DENIED",
+            "mappedVerdict": "RE",
+            "rejected": true
+          },
+          "createTable": {
+            "errorClass": "OperationalError",
+            "errorCode": 1142,
+            "mappedCode": "SQL_PERMISSION_DENIED",
+            "mappedVerdict": "RE",
+            "rejected": true
+          },
+          "createTempTable": {
+            "errorClass": "OperationalError",
+            "errorCode": 1044,
+            "mappedCode": "SQL_PERMISSION_DENIED",
+            "mappedVerdict": "RE",
+            "rejected": true
+          },
+          "delete": {
+            "errorClass": "OperationalError",
+            "errorCode": 1142,
+            "mappedCode": "SQL_PERMISSION_DENIED",
+            "mappedVerdict": "RE",
+            "rejected": true
+          },
+          "dropTable": {
+            "errorClass": "OperationalError",
+            "errorCode": 1142,
+            "mappedCode": "SQL_PERMISSION_DENIED",
+            "mappedVerdict": "RE",
+            "rejected": true
+          },
+          "insert": {
+            "errorClass": "OperationalError",
+            "errorCode": 1142,
+            "mappedCode": "SQL_PERMISSION_DENIED",
+            "mappedVerdict": "RE",
+            "rejected": true
+          },
+          "truncate": {
+            "errorClass": "OperationalError",
+            "errorCode": 1142,
+            "mappedCode": "SQL_PERMISSION_DENIED",
+            "mappedVerdict": "RE",
+            "rejected": true
+          },
+          "update": {
+            "errorClass": "OperationalError",
+            "errorCode": 1142,
+            "mappedCode": "SQL_PERMISSION_DENIED",
+            "mappedVerdict": "RE",
+            "rejected": true
+          }
+        }
+      },
+      "readCap": {
+        "allowedSelectByteCount": 16,
+        "allowedSelectRowCount": 2,
+        "allowedSelectSucceeded": true,
+        "byteCapWithinByteCount": 82,
+        "byteCapWithinRowCount": 2,
+        "byteCapWithinSucceeded": true,
+        "byteOverCapCode": "SQL_READ_BYTE_QUOTA_EXCEEDED",
+        "byteOverCapLimit": 100,
+        "byteOverCapObservedBytes": 123,
+        "byteOverCapRejected": true,
+        "byteOverCapVerdict": "OLE",
+        "exactRowCapBoundaryRows": 3,
+        "exactRowCapBoundarySucceeded": true,
+        "maxReadBytes": 100,
+        "maxRows": 3,
+        "rowOverCapCode": "SQL_ROW_QUOTA_EXCEEDED",
+        "rowOverCapLimit": 3,
+        "rowOverCapObservedRows": 4,
+        "rowOverCapRejected": true,
+        "rowOverCapVerdict": "OLE"
+      },
+      "roles": {
+        "learnerConnectionUserDiffersFromAdmin": true,
+        "learnerConnectionUserIsPerJobRole": true,
+        "passwordGeneratedLengthAtLeast32": true,
+        "roleNamePatternValid": true,
+        "schemaNamePatternValid": true,
+        "twoJobsConnectionUsersDiffer": true,
+        "twoJobsDistinctRoles": true,
+        "twoJobsDistinctSchemas": true
+      },
+      "serverVersion": "8.4.13",
+      "statementTimeout": {
+        "configuredMs": 2000,
+        "enforcement": "session_variable",
+        "engineClass": "OperationalError",
+        "engineCode": 3024,
+        "errorCode": "SQL_QUERY_TIMEOUT",
+        "observedMaxExecutionTimeMs": 2000,
+        "observedTimeZone": "+00:00",
+        "timedOut": true,
+        "verdict": "TLE"
+      }
+    },
+    "postgresql": {
+      "cleanup": {
+        "cleanupIdempotent": true,
+        "loginAfterCleanupErrorClass": {
+          "jobA": "OperationalError",
+          "jobB": "OperationalError"
+        },
+        "loginAfterCleanupErrorCode": {
+          "jobA": "connection_failed",
+          "jobB": "connection_failed"
+        },
+        "loginAfterCleanupRejected": true,
+        "roleDroppedJobA": true,
+        "roleDroppedJobB": true,
+        "schemaDroppedJobA": true,
+        "schemaDroppedJobB": true,
+        "unprovisionedCleanupIdempotent": true
+      },
+      "datasets": {
+        "independentPerJobSchemas": true,
+        "jobAReadMarkers": [
+          "job-a-1",
+          "job-a-2"
+        ],
+        "jobBReadMarkers": [
+          "job-b-1",
+          "job-b-2"
+        ],
+        "markersIndependent": true,
+        "seededItemsPerJob": 5
+      },
+      "driver": "psycopg",
+      "driverVersion": "3.3.9",
+      "imageDigest": "sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57",
+      "lostClient": {
+        "activeSessionObservedBeforeKill": true,
+        "clientProcessKilled": true,
+        "lingeringSessionsAfterLoss": 0,
+        "naturalSessionGoneAfterClientLoss": false,
+        "serverSideSessionsTerminated": 1,
+        "serverSideTerminationUsed": true,
+        "sessionGoneAfterClientLoss": true
+      },
+      "privileges": {
+        "allowedSelectRowCount": 2,
+        "allowedSelectSucceeded": true,
+        "crossJobSchema": {
+          "bothDirectionsRejected": true,
+          "jobAToJobB": {
+            "errorClass": "InsufficientPrivilege",
+            "errorCode": "42501",
+            "mappedCode": "SQL_PERMISSION_DENIED",
+            "mappedVerdict": "RE",
+            "rejected": true
+          },
+          "jobBToJobA": {
+            "errorClass": "InsufficientPrivilege",
+            "errorCode": "42501",
+            "mappedCode": "SQL_PERMISSION_DENIED",
+            "mappedVerdict": "RE",
+            "rejected": true
+          }
+        },
+        "denied": {
+          "alterTable": {
+            "errorClass": "InsufficientPrivilege",
+            "errorCode": "42501",
+            "mappedCode": "SQL_PERMISSION_DENIED",
+            "mappedVerdict": "RE",
+            "rejected": true
+          },
+          "createTable": {
+            "errorClass": "InsufficientPrivilege",
+            "errorCode": "42501",
+            "mappedCode": "SQL_PERMISSION_DENIED",
+            "mappedVerdict": "RE",
+            "rejected": true
+          },
+          "createTempTable": {
+            "errorClass": "InsufficientPrivilege",
+            "errorCode": "42501",
+            "mappedCode": "SQL_PERMISSION_DENIED",
+            "mappedVerdict": "RE",
+            "rejected": true
+          },
+          "delete": {
+            "errorClass": "InsufficientPrivilege",
+            "errorCode": "42501",
+            "mappedCode": "SQL_PERMISSION_DENIED",
+            "mappedVerdict": "RE",
+            "rejected": true
+          },
+          "dropTable": {
+            "errorClass": "InsufficientPrivilege",
+            "errorCode": "42501",
+            "mappedCode": "SQL_PERMISSION_DENIED",
+            "mappedVerdict": "RE",
+            "rejected": true
+          },
+          "insert": {
+            "errorClass": "InsufficientPrivilege",
+            "errorCode": "42501",
+            "mappedCode": "SQL_PERMISSION_DENIED",
+            "mappedVerdict": "RE",
+            "rejected": true
+          },
+          "truncate": {
+            "errorClass": "InsufficientPrivilege",
+            "errorCode": "42501",
+            "mappedCode": "SQL_PERMISSION_DENIED",
+            "mappedVerdict": "RE",
+            "rejected": true
+          },
+          "update": {
+            "errorClass": "InsufficientPrivilege",
+            "errorCode": "42501",
+            "mappedCode": "SQL_PERMISSION_DENIED",
+            "mappedVerdict": "RE",
+            "rejected": true
+          }
+        }
+      },
+      "readCap": {
+        "allowedSelectByteCount": 16,
+        "allowedSelectRowCount": 2,
+        "allowedSelectSucceeded": true,
+        "byteCapWithinByteCount": 82,
+        "byteCapWithinRowCount": 2,
+        "byteCapWithinSucceeded": true,
+        "byteOverCapCode": "SQL_READ_BYTE_QUOTA_EXCEEDED",
+        "byteOverCapLimit": 100,
+        "byteOverCapObservedBytes": 123,
+        "byteOverCapRejected": true,
+        "byteOverCapVerdict": "OLE",
+        "exactRowCapBoundaryRows": 3,
+        "exactRowCapBoundarySucceeded": true,
+        "maxReadBytes": 100,
+        "maxRows": 3,
+        "rowOverCapCode": "SQL_ROW_QUOTA_EXCEEDED",
+        "rowOverCapLimit": 3,
+        "rowOverCapObservedRows": 4,
+        "rowOverCapRejected": true,
+        "rowOverCapVerdict": "OLE"
+      },
+      "roles": {
+        "learnerConnectionUserDiffersFromAdmin": true,
+        "learnerConnectionUserIsPerJobRole": true,
+        "passwordGeneratedLengthAtLeast32": true,
+        "roleNamePatternValid": true,
+        "schemaNamePatternValid": true,
+        "twoJobsConnectionUsersDiffer": true,
+        "twoJobsDistinctRoles": true,
+        "twoJobsDistinctSchemas": true
+      },
+      "serverVersion": "17.12",
+      "statementTimeout": {
+        "configuredMs": 2000,
+        "enforcement": "role_default_plus_session_local",
+        "engineClass": "QueryCanceled",
+        "engineCode": "57014",
+        "errorCode": "SQL_QUERY_TIMEOUT",
+        "observedStatementTimeoutSetting": "2s",
+        "observedTransactionReadOnly": "on",
+        "timedOut": true,
+        "verdict": "TLE"
+      }
+    }
+  },
+  "guardNegatives": {
+    "attemptBeforeProvisionRejected": true,
+    "emptyJobIdRejected": true,
+    "guardReprHidesPassword": true,
+    "nonPositiveBytesQuotaRejected": true,
+    "nonPositiveRowsQuotaRejected": true,
+    "nonPositiveTimeoutRejected": true,
+    "readBeforeProvisionRejected": true,
+    "targetReprHidesAdminPassword": true,
+    "unsupportedDialectRejected": true
+  },
+  "items": {
+    "item0": "Giữ parser, policy, driver và comparator thành trách nhiệm riêng. Cấp schema thử đúng dialect, quyền đọc và hạn mức theo job.",
+    "item3": "Tạo dữ liệu thử độc lập, áp thời hạn câu lệnh, đọc có giới hạn, chuẩn hóa kiểu trước so sánh, hủy tài nguyên kể cả khi mất client."
+  },
+  "phase": 49,
+  "python": {
+    "psycopgVersion": "3.3.9",
+    "pymysqlVersion": "1.2.4",
+    "pythonVersion": "3.12.13",
+    "sqlglotVersion": "30.35.0"
+  },
+  "resourceCleanup": {
+    "containersCreated": 2,
+    "containersRemovedByExactId": 2,
+    "createdContainerIdsWereNotPreexisting": true,
+    "leftoverOwnRunContainers": 0,
+    "leftoverPrefixedContainers": 0,
+    "newPycFiles": 0,
+    "tempWorkDirRemoved": true
+  },
+  "schemaVersion": "sql-readonly-phase49-evidence-v1",
+  "scope": "LOCAL_DOCKER_DESKTOP_WINDOWS_LOOPBACK_PG17_MYSQL84_OWN_CONTAINERS"
+}
