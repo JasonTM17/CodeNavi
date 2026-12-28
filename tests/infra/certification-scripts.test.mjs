@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PATTERN_RUNTIMES } from '../../packages/judge-patterns/src/types.ts';
+import { createLocalCommand } from '../../infra/scripts/certify/local-command.mjs';
 import {
     assertCertificateFragmentPath,
     buildComposeEnvironment,
@@ -24,6 +25,15 @@ const pattern = read('infra/scripts/certify/certify-local-pattern.mjs');
 const sql = read('infra/scripts/certify/certify-local-sql.mjs');
 const judges = read('infra/scripts/certify/certify-local-judges.mjs');
 const matrix = read('tests/patterns/gojudge-matrix.ts');
+
+test('shared certification command preserves argv, trims output and omits arguments from errors', () => {
+    const run = createLocalCommand(root);
+    const value = 'mẫu a & b';
+    assert.equal(run([process.execPath, '-e', 'console.log(process.env.SAMPLE, process.argv[1])', value],
+        { env: { SAMPLE: 'fixture' } }), 'fixture ' + value);
+    assert.throws(() => run([process.execPath, '-e', 'process.exit(7)', 'private-canary']),
+        (error) => error.message.endsWith('(7)') && !error.message.includes('private-canary'));
+});
 
 test('algorithm and pattern certification use current workspace links and project-scoped Docker resources', () => {
     for (const [name, script] of [['algorithm', algorithm], ['pattern', pattern]]) {

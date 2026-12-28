@@ -1,23 +1,23 @@
 {
   "meta": {
     "counts": {
-      "apiBranches": 66,
-      "canonicalOperations": 60,
-      "catalogCanonicalEntries": 60,
+      "apiBranches": 68,
+      "canonicalOperations": 62,
+      "catalogCanonicalEntries": 62,
       "catalogGroupCount": 10,
       "catalogGroupsWithLegacyAlias": 12,
       "distinctAliasPaths": 12,
-      "distinctCanonicalPaths": 56,
+      "distinctCanonicalPaths": 58,
       "edgeRoutes": 7,
       "legacyAliasOperations": 12,
       "nonContractEdgeRoutes": [
         "* /"
       ],
-      "nonDevOpenApiOperations": 70,
-      "nonDevOpenApiPaths": 66,
-      "openApiOperations": 72,
-      "openApiPaths": 68,
-      "totalDiscoveredRoutes": 73
+      "nonDevOpenApiOperations": 72,
+      "nonDevOpenApiPaths": 68,
+      "openApiOperations": 74,
+      "openApiPaths": 70,
+      "totalDiscoveredRoutes": 75
     },
     "description": "Danh mục hợp đồng Phase 22 sinh từ OpenAPI builder, API_ROUTE_CATALOG và route-inventory trực tiếp; không chứa timestamp để tái lập byte-identical.",
     "devRouteHandlingNote": "Hai dev routes được route-inventory đánh dấu devLocalOnly=true và tại runtime prod trả 404 ROUTE_NOT_FOUND. Tuy nhiên buildOpenApiDocument() hiện là hàm tĩnh không nhận devLocal nên vẫn đưa 2 path này vào /openapi.json (summary ghi \"(404 outside devLocal)\" và có response 404). Trường excludedFromProdClientSchema=true và tệp openapi-v1-prod-snapshot.json thể hiện hình chiếu schema cho client production (đã lọc 2 path dev).",
@@ -84,8 +84,8 @@
         "tests/api/openapi-contract.test.ts",
         "tests/api/admin-operations.test.ts",
         "tests/api/audit.test.ts",
-        "tests/api/authorization-matrix.test.ts",
-        "tests/api/observability-openapi.test.ts"
+        "tests/api/authoring-phase41.test.ts",
+        "tests/api/authorization-matrix.test.ts"
       ],
       "handler": "handleAuditApi (apps/api/src/contexts/audit/controller/audit-controller.ts)",
       "handlerModule": "apps/api/src/contexts/audit/controller/audit-controller.ts",
@@ -174,7 +174,8 @@
       "excludedFromProdClientSchema": false,
       "existingTests": [
         "tests/api/openapi-contract.test.ts",
-        "tests/api/admin-operations.test.ts"
+        "tests/api/admin-operations.test.ts",
+        "tests/api/authoring-phase41.test.ts"
       ],
       "handler": "handleAuditApi (apps/api/src/contexts/audit/controller/audit-controller.ts)",
       "handlerModule": "apps/api/src/contexts/audit/controller/audit-controller.ts",
@@ -642,6 +643,7 @@
       "excludedFromProdClientSchema": false,
       "existingTests": [
         "tests/api/openapi-contract.test.ts",
+        "tests/api/auth.test.ts",
         "tests/api/observability-openapi.test.ts"
       ],
       "handler": "handleAuthApi (apps/api/src/contexts/identity/controller/auth-controller.ts)",
@@ -1617,7 +1619,7 @@
         "tests/api/admin-operations.test.ts",
         "tests/api/app.test.ts",
         "tests/api/authoring-conflict.test.ts",
-        "tests/api/authorization-matrix.test.ts"
+        "tests/api/authoring-phase41.test.ts"
       ],
       "handler": "handleAuthoringApi (apps/api/src/contexts/authoring/controller/authoring-controller.ts)",
       "handlerModule": "apps/api/src/contexts/authoring/controller/authoring-controller.ts",
@@ -1653,7 +1655,7 @@
         "cookieAuth",
         "csrfHeader"
       ],
-      "sourceLine": 35,
+      "sourceLine": 53,
       "stableErrorCodes": [
         "AUTHENTICATION_REQUIRED",
         "CSRF",
@@ -1698,7 +1700,7 @@
         "tests/api/admin-operations.test.ts",
         "tests/api/app.test.ts",
         "tests/api/authoring-conflict.test.ts",
-        "tests/api/authorization-matrix.test.ts"
+        "tests/api/authoring-phase41.test.ts"
       ],
       "handler": "handleAuthoringApi (apps/api/src/contexts/authoring/controller/authoring-controller.ts)",
       "handlerModule": "apps/api/src/contexts/authoring/controller/authoring-controller.ts",
@@ -1738,7 +1740,7 @@
         "cookieAuth",
         "csrfHeader"
       ],
-      "sourceLine": 60,
+      "sourceLine": 83,
       "stableErrorCodes": [
         "AUTHENTICATION_REQUIRED",
         "CSRF",
@@ -1779,7 +1781,7 @@
         "tests/api/admin-operations.test.ts",
         "tests/api/app.test.ts",
         "tests/api/authoring-conflict.test.ts",
-        "tests/api/authorization-matrix.test.ts"
+        "tests/api/authoring-phase41.test.ts"
       ],
       "handler": "handleAuthoringApi (apps/api/src/contexts/authoring/controller/authoring-controller.ts)",
       "handlerModule": "apps/api/src/contexts/authoring/controller/authoring-controller.ts",
@@ -1822,7 +1824,7 @@
       "securitySchemes": [
         "cookieAuth"
       ],
-      "sourceLine": 46,
+      "sourceLine": 64,
       "stableErrorCodes": [
         "AUTHENTICATION_REQUIRED",
         "INTERNAL_ERROR"
@@ -1859,7 +1861,7 @@
         "tests/api/admin-operations.test.ts",
         "tests/api/app.test.ts",
         "tests/api/authoring-conflict.test.ts",
-        "tests/api/authorization-matrix.test.ts"
+        "tests/api/authoring-phase41.test.ts"
       ],
       "handler": "handleAuthoringApi (apps/api/src/contexts/authoring/controller/authoring-controller.ts)",
       "handlerModule": "apps/api/src/contexts/authoring/controller/authoring-controller.ts",
@@ -1899,7 +1901,7 @@
         "cookieAuth",
         "csrfHeader"
       ],
-      "sourceLine": 52,
+      "sourceLine": 72,
       "stableErrorCodes": [
         "AUTHENTICATION_REQUIRED",
         "CSRF",
@@ -1941,7 +1943,7 @@
         "tests/api/admin-operations.test.ts",
         "tests/api/app.test.ts",
         "tests/api/authoring-conflict.test.ts",
-        "tests/api/authorization-matrix.test.ts"
+        "tests/api/authoring-phase41.test.ts"
       ],
       "handler": "handleAuthoringApi (apps/api/src/contexts/authoring/controller/authoring-controller.ts)",
       "handlerModule": "apps/api/src/contexts/authoring/controller/authoring-controller.ts",
@@ -1981,7 +1983,7 @@
       "securitySchemes": [
         "cookieAuth"
       ],
-      "sourceLine": 113,
+      "sourceLine": 166,
       "stableErrorCodes": [
         "AUTHENTICATION_REQUIRED",
         "INTERNAL_ERROR",
@@ -2006,10 +2008,14 @@
       "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest) + permissions: publish",
       "enforcedUndocumentedErrorStatusCodes": [
         401,
+        413,
+        415,
         429
       ],
       "errorStatusCodes": [
-        403
+        400,
+        403,
+        409
       ],
       "excludedFromProdClientSchema": false,
       "existingTests": [
@@ -2017,7 +2023,7 @@
         "tests/api/admin-operations.test.ts",
         "tests/api/app.test.ts",
         "tests/api/authoring-conflict.test.ts",
-        "tests/api/authorization-matrix.test.ts"
+        "tests/api/authoring-phase41.test.ts"
       ],
       "handler": "handleAuthoringApi (apps/api/src/contexts/authoring/controller/authoring-controller.ts)",
       "handlerModule": "apps/api/src/contexts/authoring/controller/authoring-controller.ts",
@@ -2057,20 +2063,23 @@
         "limit": 10,
         "windowSeconds": 60
       },
-      "requestBodyRef": null,
+      "requestBodyRef": "GenericObject",
       "routeKey": "POST /codenavi/api/v1/authoring/problems/:param/revisions/:param/archive",
       "routeRole": "canonical",
       "securitySchemes": [
         "cookieAuth",
         "csrfHeader"
       ],
-      "sourceLine": 83,
+      "sourceLine": 117,
       "stableErrorCodes": [
         "AUTHENTICATION_REQUIRED",
         "CSRF",
         "INTERNAL_ERROR",
+        "INVALID_JSON",
+        "JSON_REQUIRED",
         "ORIGIN_MISMATCH",
         "ORIGIN_REQUIRED",
+        "PAYLOAD_TOO_LARGE",
         "PERMISSION_DENIED",
         "RATE_LIMITED"
       ],
@@ -2095,6 +2104,7 @@
         401
       ],
       "errorStatusCodes": [
+        400,
         403,
         404
       ],
@@ -2104,7 +2114,7 @@
         "tests/api/admin-operations.test.ts",
         "tests/api/app.test.ts",
         "tests/api/authoring-conflict.test.ts",
-        "tests/api/authorization-matrix.test.ts"
+        "tests/api/authoring-phase41.test.ts"
       ],
       "handler": "handleAuthoringApi (apps/api/src/contexts/authoring/controller/authoring-controller.ts)",
       "handlerModule": "apps/api/src/contexts/authoring/controller/authoring-controller.ts",
@@ -2143,6 +2153,11 @@
           "name": "full",
           "required": false,
           "type": "boolean"
+        },
+        {
+          "name": "reason",
+          "required": false,
+          "type": "string"
         }
       ],
       "rateLimit": null,
@@ -2152,7 +2167,7 @@
       "securitySchemes": [
         "cookieAuth"
       ],
-      "sourceLine": 91,
+      "sourceLine": 141,
       "stableErrorCodes": [
         "AUTHENTICATION_REQUIRED",
         "INTERNAL_ERROR",
@@ -2188,7 +2203,7 @@
         "tests/api/admin-operations.test.ts",
         "tests/api/app.test.ts",
         "tests/api/authoring-conflict.test.ts",
-        "tests/api/authorization-matrix.test.ts"
+        "tests/api/authoring-phase41.test.ts"
       ],
       "handler": "handleAuthoringApi (apps/api/src/contexts/authoring/controller/authoring-controller.ts)",
       "handlerModule": "apps/api/src/contexts/authoring/controller/authoring-controller.ts",
@@ -2228,7 +2243,7 @@
       "securitySchemes": [
         "cookieAuth"
       ],
-      "sourceLine": 105,
+      "sourceLine": 158,
       "stableErrorCodes": [
         "AUTHENTICATION_REQUIRED",
         "INTERNAL_ERROR",
@@ -2253,9 +2268,12 @@
       "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest) + permissions: publish",
       "enforcedUndocumentedErrorStatusCodes": [
         401,
+        413,
+        415,
         429
       ],
       "errorStatusCodes": [
+        400,
         403,
         409
       ],
@@ -2265,7 +2283,7 @@
         "tests/api/admin-operations.test.ts",
         "tests/api/app.test.ts",
         "tests/api/authoring-conflict.test.ts",
-        "tests/api/authorization-matrix.test.ts"
+        "tests/api/authoring-phase41.test.ts"
       ],
       "handler": "handleAuthoringApi (apps/api/src/contexts/authoring/controller/authoring-controller.ts)",
       "handlerModule": "apps/api/src/contexts/authoring/controller/authoring-controller.ts",
@@ -2305,20 +2323,118 @@
         "limit": 10,
         "windowSeconds": 60
       },
-      "requestBodyRef": null,
+      "requestBodyRef": "GenericObject",
       "routeKey": "POST /codenavi/api/v1/authoring/problems/:param/revisions/:param/publish",
       "routeRole": "canonical",
       "securitySchemes": [
         "cookieAuth",
         "csrfHeader"
       ],
-      "sourceLine": 75,
+      "sourceLine": 105,
       "stableErrorCodes": [
         "AUTHENTICATION_REQUIRED",
         "CSRF",
         "INTERNAL_ERROR",
+        "INVALID_JSON",
+        "JSON_REQUIRED",
         "ORIGIN_MISMATCH",
         "ORIGIN_REQUIRED",
+        "PAYLOAD_TOO_LARGE",
+        "PERMISSION_DENIED",
+        "RATE_LIMITED"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "authoring"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/authoring/problems/{pid}/revisions/{rid}/restore",
+      "catalogDomain": "authoring",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "signed-in session (AUTHENTICATION_REQUIRED nếu guest) + permissions: publish",
+      "enforcedUndocumentedErrorStatusCodes": [
+        401,
+        413,
+        415,
+        429
+      ],
+      "errorStatusCodes": [
+        400,
+        403,
+        404,
+        409
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/admin-operations.test.ts",
+        "tests/api/app.test.ts",
+        "tests/api/authoring-conflict.test.ts",
+        "tests/api/authoring-phase41.test.ts"
+      ],
+      "handler": "handleAuthoringApi (apps/api/src/contexts/authoring/controller/authoring-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/authoring/controller/authoring-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "POST",
+      "normalizedPath": "/codenavi/api/v1/authoring/problems/:param/revisions/:param/restore",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
+        "requestParams": [],
+        "responseFields": null,
+        "style": "none"
+      },
+      "path": "/codenavi/api/v1/authoring/problems/{pid}/revisions/{rid}/restore",
+      "pathParams": [
+        {
+          "minimum": 1,
+          "name": "pid",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "name": "rid",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "permissionKeys": [
+        "publish"
+      ],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "staff",
+      "queryParams": [],
+      "rateLimit": {
+        "bucketPrefix": "author",
+        "limit": 10,
+        "windowSeconds": 60
+      },
+      "requestBodyRef": "GenericObject",
+      "routeKey": "POST /codenavi/api/v1/authoring/problems/:param/revisions/:param/restore",
+      "routeRole": "canonical",
+      "securitySchemes": [
+        "cookieAuth",
+        "csrfHeader"
+      ],
+      "sourceLine": 129,
+      "stableErrorCodes": [
+        "AUTHENTICATION_REQUIRED",
+        "CSRF",
+        "INTERNAL_ERROR",
+        "INVALID_JSON",
+        "JSON_REQUIRED",
+        "ORIGIN_MISMATCH",
+        "ORIGIN_REQUIRED",
+        "PAYLOAD_TOO_LARGE",
         "PERMISSION_DENIED",
         "RATE_LIMITED"
       ],
@@ -2342,9 +2458,12 @@
       "enforcedUndocumentedErrorStatusCodes": [
         401,
         403,
+        413,
+        415,
         429
       ],
       "errorStatusCodes": [
+        400,
         409
       ],
       "excludedFromProdClientSchema": false,
@@ -2353,7 +2472,7 @@
         "tests/api/admin-operations.test.ts",
         "tests/api/app.test.ts",
         "tests/api/authoring-conflict.test.ts",
-        "tests/api/authorization-matrix.test.ts"
+        "tests/api/authoring-phase41.test.ts"
       ],
       "handler": "handleAuthoringApi (apps/api/src/contexts/authoring/controller/authoring-controller.ts)",
       "handlerModule": "apps/api/src/contexts/authoring/controller/authoring-controller.ts",
@@ -2391,20 +2510,23 @@
         "limit": 10,
         "windowSeconds": 60
       },
-      "requestBodyRef": null,
+      "requestBodyRef": "GenericObject",
       "routeKey": "POST /codenavi/api/v1/authoring/problems/:param/revisions/:param/validate",
       "routeRole": "canonical",
       "securitySchemes": [
         "cookieAuth",
         "csrfHeader"
       ],
-      "sourceLine": 68,
+      "sourceLine": 94,
       "stableErrorCodes": [
         "AUTHENTICATION_REQUIRED",
         "CSRF",
         "INTERNAL_ERROR",
+        "INVALID_JSON",
+        "JSON_REQUIRED",
         "ORIGIN_MISMATCH",
         "ORIGIN_REQUIRED",
+        "PAYLOAD_TOO_LARGE",
         "RATE_LIMITED"
       ],
       "successStatusCodes": [
@@ -2723,8 +2845,8 @@
         "tests/api/openapi-contract.test.ts",
         "tests/api/authorization-matrix.test.ts",
         "tests/api/contest-boundaries.test.ts",
-        "tests/api/contest-projection.test.ts",
-        "tests/api/contest.test.ts"
+        "tests/api/contest-phase40.test.ts",
+        "tests/api/contest-projection.test.ts"
       ],
       "handler": "handleContestHttpApi (apps/api/src/contexts/contest/controller/contest-controller.ts)",
       "handlerModule": "apps/api/src/contexts/contest/controller/contest-controller.ts",
@@ -2734,23 +2856,44 @@
       "normalizedPath": "/codenavi/api/v1/contests",
       "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
       "pagination": {
-        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
-        "requestParams": [],
-        "responseFields": null,
-        "style": "none"
+        "note": "1-based page với pageSize cố định phía server (HISTORY_PAGE_SIZE); response {items, page, pageSize, total} (submission-context.ts history).",
+        "requestParams": [
+          "page"
+        ],
+        "responseFields": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "style": "page-number"
       },
       "path": "/codenavi/api/v1/contests",
       "pathParams": [],
       "permissionKeys": [],
       "presentInStaticOpenApi": true,
       "publicStatus": "public",
-      "queryParams": [],
+      "queryParams": [
+        {
+          "minimum": 1,
+          "name": "page",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "maximum": 100,
+          "minimum": 1,
+          "name": "limit",
+          "required": false,
+          "type": "integer"
+        }
+      ],
       "rateLimit": null,
       "requestBodyRef": null,
       "routeKey": "GET /codenavi/api/v1/contests",
       "routeRole": "canonical",
       "securitySchemes": [],
-      "sourceLine": 25,
+      "sourceLine": 90,
       "stableErrorCodes": [
         "INTERNAL_ERROR"
       ],
@@ -2785,8 +2928,8 @@
         "tests/api/openapi-contract.test.ts",
         "tests/api/authorization-matrix.test.ts",
         "tests/api/contest-boundaries.test.ts",
-        "tests/api/contest-projection.test.ts",
-        "tests/api/contest.test.ts"
+        "tests/api/contest-phase40.test.ts",
+        "tests/api/contest-projection.test.ts"
       ],
       "handler": "handleContestHttpApi (apps/api/src/contexts/contest/controller/contest-controller.ts)",
       "handlerModule": "apps/api/src/contexts/contest/controller/contest-controller.ts",
@@ -2822,7 +2965,7 @@
         "cookieAuth",
         "csrfHeader"
       ],
-      "sourceLine": 30,
+      "sourceLine": 97,
       "stableErrorCodes": [
         "AUTHENTICATION_REQUIRED",
         "CSRF",
@@ -2861,8 +3004,8 @@
         "tests/api/openapi-contract.test.ts",
         "tests/api/authorization-matrix.test.ts",
         "tests/api/contest-boundaries.test.ts",
-        "tests/api/contest-projection.test.ts",
-        "tests/api/contest.test.ts"
+        "tests/api/contest-phase40.test.ts",
+        "tests/api/contest-projection.test.ts"
       ],
       "handler": "handleContestHttpApi (apps/api/src/contexts/contest/controller/contest-controller.ts)",
       "handlerModule": "apps/api/src/contexts/contest/controller/contest-controller.ts",
@@ -2894,7 +3037,7 @@
       "routeKey": "GET /codenavi/api/v1/contests/:param",
       "routeRole": "canonical",
       "securitySchemes": [],
-      "sourceLine": 90,
+      "sourceLine": 179,
       "stableErrorCodes": [
         "INTERNAL_ERROR"
       ],
@@ -2929,8 +3072,8 @@
         "tests/api/openapi-contract.test.ts",
         "tests/api/authorization-matrix.test.ts",
         "tests/api/contest-boundaries.test.ts",
-        "tests/api/contest-projection.test.ts",
-        "tests/api/contest.test.ts"
+        "tests/api/contest-phase40.test.ts",
+        "tests/api/contest-projection.test.ts"
       ],
       "handler": "handleContestHttpApi (apps/api/src/contexts/contest/controller/contest-controller.ts)",
       "handlerModule": "apps/api/src/contexts/contest/controller/contest-controller.ts",
@@ -2972,7 +3115,7 @@
         "cookieAuth",
         "csrfHeader"
       ],
-      "sourceLine": 78,
+      "sourceLine": 167,
       "stableErrorCodes": [
         "AUTHENTICATION_REQUIRED",
         "CSRF",
@@ -3009,8 +3152,8 @@
         "tests/api/openapi-contract.test.ts",
         "tests/api/authorization-matrix.test.ts",
         "tests/api/contest-boundaries.test.ts",
-        "tests/api/contest-projection.test.ts",
-        "tests/api/contest.test.ts"
+        "tests/api/contest-phase40.test.ts",
+        "tests/api/contest-projection.test.ts"
       ],
       "handler": "handleContestHttpApi (apps/api/src/contexts/contest/controller/contest-controller.ts)",
       "handlerModule": "apps/api/src/contexts/contest/controller/contest-controller.ts",
@@ -3042,7 +3185,7 @@
       "routeKey": "GET /codenavi/api/v1/contests/:param/clarifications",
       "routeRole": "canonical",
       "securitySchemes": [],
-      "sourceLine": 56,
+      "sourceLine": 145,
       "stableErrorCodes": [
         "INTERNAL_ERROR"
       ],
@@ -3077,8 +3220,8 @@
         "tests/api/openapi-contract.test.ts",
         "tests/api/authorization-matrix.test.ts",
         "tests/api/contest-boundaries.test.ts",
-        "tests/api/contest-projection.test.ts",
-        "tests/api/contest.test.ts"
+        "tests/api/contest-phase40.test.ts",
+        "tests/api/contest-projection.test.ts"
       ],
       "handler": "handleContestHttpApi (apps/api/src/contexts/contest/controller/contest-controller.ts)",
       "handlerModule": "apps/api/src/contexts/contest/controller/contest-controller.ts",
@@ -3117,7 +3260,7 @@
         "cookieAuth",
         "csrfHeader"
       ],
-      "sourceLine": 61,
+      "sourceLine": 150,
       "stableErrorCodes": [
         "AUTHENTICATION_REQUIRED",
         "CSRF",
@@ -3160,8 +3303,8 @@
         "tests/api/openapi-contract.test.ts",
         "tests/api/authorization-matrix.test.ts",
         "tests/api/contest-boundaries.test.ts",
-        "tests/api/contest-projection.test.ts",
-        "tests/api/contest.test.ts"
+        "tests/api/contest-phase40.test.ts",
+        "tests/api/contest-projection.test.ts"
       ],
       "handler": "handleContestHttpApi (apps/api/src/contexts/contest/controller/contest-controller.ts)",
       "handlerModule": "apps/api/src/contexts/contest/controller/contest-controller.ts",
@@ -3205,7 +3348,7 @@
         "cookieAuth",
         "csrfHeader"
       ],
-      "sourceLine": 68,
+      "sourceLine": 157,
       "stableErrorCodes": [
         "AUTHENTICATION_REQUIRED",
         "CSRF",
@@ -3249,8 +3392,8 @@
         "tests/api/openapi-contract.test.ts",
         "tests/api/authorization-matrix.test.ts",
         "tests/api/contest-boundaries.test.ts",
-        "tests/api/contest-projection.test.ts",
-        "tests/api/contest.test.ts"
+        "tests/api/contest-phase40.test.ts",
+        "tests/api/contest-projection.test.ts"
       ],
       "handler": "handleContestHttpApi (apps/api/src/contexts/contest/controller/contest-controller.ts)",
       "handlerModule": "apps/api/src/contexts/contest/controller/contest-controller.ts",
@@ -3289,7 +3432,7 @@
         "cookieAuth",
         "csrfHeader"
       ],
-      "sourceLine": 48,
+      "sourceLine": 137,
       "stableErrorCodes": [
         "AUTHENTICATION_REQUIRED",
         "CSRF",
@@ -3328,8 +3471,8 @@
         "tests/api/openapi-contract.test.ts",
         "tests/api/authorization-matrix.test.ts",
         "tests/api/contest-boundaries.test.ts",
-        "tests/api/contest-projection.test.ts",
-        "tests/api/contest.test.ts"
+        "tests/api/contest-phase40.test.ts",
+        "tests/api/contest-projection.test.ts"
       ],
       "handler": "handleContestHttpApi (apps/api/src/contexts/contest/controller/contest-controller.ts)",
       "handlerModule": "apps/api/src/contexts/contest/controller/contest-controller.ts",
@@ -3339,10 +3482,17 @@
       "normalizedPath": "/codenavi/api/v1/contests/:param/scoreboard",
       "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
       "pagination": {
-        "note": "Tài nguyên đơn hoặc danh sách không phân trang qua query chuẩn.",
-        "requestParams": [],
-        "responseFields": null,
-        "style": "none"
+        "note": "1-based page với pageSize cố định phía server (HISTORY_PAGE_SIZE); response {items, page, pageSize, total} (submission-context.ts history).",
+        "requestParams": [
+          "page"
+        ],
+        "responseFields": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "style": "page-number"
       },
       "path": "/codenavi/api/v1/contests/{cid}/scoreboard",
       "pathParams": [
@@ -3362,6 +3512,19 @@
           "name": "includeFrozenOut",
           "required": false,
           "type": "boolean"
+        },
+        {
+          "minimum": 1,
+          "name": "page",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "maximum": 100,
+          "minimum": 1,
+          "name": "limit",
+          "required": false,
+          "type": "integer"
         }
       ],
       "rateLimit": null,
@@ -3369,7 +3532,100 @@
       "routeKey": "GET /codenavi/api/v1/contests/:param/scoreboard",
       "routeRole": "canonical",
       "securitySchemes": [],
-      "sourceLine": 38,
+      "sourceLine": 105,
+      "stableErrorCodes": [
+        "INTERNAL_ERROR",
+        "PERMISSION_DENIED"
+      ],
+      "successStatusCodes": [
+        200
+      ],
+      "surface": "api",
+      "targetModule": "contest"
+    },
+    {
+      "cache": {
+        "cacheControl": "no-store",
+        "etag": false,
+        "note": "sendJson ghi Cache-Control: no-store và không sinh ETag (đo live trên prod port:0); metrics text/plain cũng no-store."
+      },
+      "canonicalPath": "/codenavi/api/v1/contests/{cid}/scoreboard/export",
+      "catalogDomain": "contest",
+      "devLocalOnly": false,
+      "devOnly": false,
+      "domainPermission": "permissions: rejudge",
+      "enforcedUndocumentedErrorStatusCodes": [],
+      "errorStatusCodes": [
+        403,
+        404
+      ],
+      "excludedFromProdClientSchema": false,
+      "existingTests": [
+        "tests/api/openapi-contract.test.ts",
+        "tests/api/authorization-matrix.test.ts",
+        "tests/api/contest-boundaries.test.ts",
+        "tests/api/contest-phase40.test.ts",
+        "tests/api/contest-projection.test.ts"
+      ],
+      "handler": "handleContestHttpApi (apps/api/src/contexts/contest/controller/contest-controller.ts)",
+      "handlerModule": "apps/api/src/contexts/contest/controller/contest-controller.ts",
+      "legacyAlias": false,
+      "legacyAliasPath": null,
+      "method": "GET",
+      "normalizedPath": "/codenavi/api/v1/contests/:param/scoreboard/export",
+      "nullAbsentNotes": "Mặc định v1: absent chỉ dành cho trường optional; null chỉ hợp lệ ở trường khai báo nullable; serializer apiJson/canonicalJson từ chối giá trị undefined (INVALID_JSON) nên server phải omit hoặc đặt null tường minh.",
+      "pagination": {
+        "note": "1-based page với pageSize cố định phía server (HISTORY_PAGE_SIZE); response {items, page, pageSize, total} (submission-context.ts history).",
+        "requestParams": [
+          "page"
+        ],
+        "responseFields": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "style": "page-number"
+      },
+      "path": "/codenavi/api/v1/contests/{cid}/scoreboard/export",
+      "pathParams": [
+        {
+          "name": "cid",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "permissionKeys": [
+        "rejudge"
+      ],
+      "presentInStaticOpenApi": true,
+      "publicStatus": "public",
+      "queryParams": [
+        {
+          "name": "full",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "minimum": 1,
+          "name": "page",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "maximum": 100,
+          "minimum": 1,
+          "name": "limit",
+          "required": false,
+          "type": "integer"
+        }
+      ],
+      "rateLimit": null,
+      "requestBodyRef": null,
+      "routeKey": "GET /codenavi/api/v1/contests/:param/scoreboard/export",
+      "routeRole": "canonical",
+      "securitySchemes": [],
+      "sourceLine": 121,
       "stableErrorCodes": [
         "INTERNAL_ERROR",
         "PERMISSION_DENIED"
@@ -3460,8 +3716,8 @@
         "tests/api/openapi-contract.test.ts",
         "tests/api/app.test.ts",
         "tests/api/contest-boundaries.test.ts",
-        "tests/api/contest.test.ts",
-        "tests/api/observability-openapi.test.ts"
+        "tests/api/contest-phase40.test.ts",
+        "tests/api/contest.test.ts"
       ],
       "handler": "handleAdminUserApi (apps/api/src/contexts/identity/controller/admin-user-controller.ts)",
       "handlerModule": "apps/api/src/contexts/identity/controller/admin-user-controller.ts",

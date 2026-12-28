@@ -345,6 +345,7 @@ test('OpenAPI 3.1 contract covers every HTTP route across all 9 contexts and sys
             ['post', '/codenavi/api/v1/authoring/problems/{pid}/revisions/{rid}/validate'],
             ['post', '/codenavi/api/v1/authoring/problems/{pid}/revisions/{rid}/publish'],
             ['post', '/codenavi/api/v1/authoring/problems/{pid}/revisions/{rid}/archive'],
+            ['post', '/codenavi/api/v1/authoring/problems/{pid}/revisions/{rid}/restore'],
             ['get', '/codenavi/api/v1/authoring/problems/{pid}/revisions/{rid}/export'],
             ['get', '/codenavi/api/v1/game/profile'],
             ['get', '/codenavi/api/v1/game/map'],

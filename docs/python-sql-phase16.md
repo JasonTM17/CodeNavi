@@ -6,13 +6,13 @@ Trạng thái: **PASS trong phạm vi offline + Docker Desktop Windows loopback 
 
 Lệnh chạy trong cây trích xuất `git archive HEAD` mới, với `python -B`, `PYTHONDONTWRITEBYTECODE=1`, `PYTHONPATH=<cây sạch>/workers/sql/src`; các cờ opt-in Docker `CODENAVI_SQL_TC49_DOCKER`, `CODENAVI_SQL_FIX_DOCKER`, `CODENAVI_SQL_TC63_DOCKER` bị xóa khỏi môi trường con để kết quả lặp lại được. Interpreter đo được: Python `3.12.13` (môi trường ảo Python của worker SQL), có `sqlglot`, `psycopg`, `pymysql`.
 
-Kết quả tổng: **109 test được phát hiện, 101 pass, 8 skip, 0 fail, 0 error, exit 0**.
+Kết quả tổng: **110 test được phát hiện, 102 pass, 8 skip, 0 fail, 0 error, exit 0**.
 
 | Module kiểm thử | Tổng | Pass | Skip | Fail |
 |---|---:|---:|---:|---:|
 | `test_catalog` | 1 | 1 | 0 | 0 |
 | `test_cli` | 3 | 3 | 0 | 0 |
-| `test_comparator` | 34 | 34 | 0 | 0 |
+| `test_comparator` | 35 | 35 | 0 | 0 |
 | `test_contract_transport` | 18 | 18 | 0 | 0 |
 | `test_execution_order` | 6 | 6 | 0 | 0 |
 | `test_integration` | 1 | 1 | 0 | 0 |

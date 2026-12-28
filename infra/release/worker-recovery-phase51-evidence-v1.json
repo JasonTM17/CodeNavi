@@ -8,14 +8,16 @@
   "dataRaceDetected": false,
   "packageRaceTests": {
     "exitCode": 0,
-    "topLevelPassCount": 8,
+    "topLevelPassCount": 10,
     "topLevelFailCount": 0,
     "topLevelSkippedCount": 0,
-    "passActions": 18,
+    "passActions": 23,
     "failActions": 0,
     "skipActions": 0,
     "passedTests": [
+      "TestExecutionStop",
       "TestPhase51RealProcessDeterministicSummary",
+      "TestSettlementIdentity",
       "TestTC51CleanupHangPastDeadline",
       "TestTC51ClockSkewPlusMinus30s",
       "TestTC51FairnessSimulatedCostModelReversedOrder",

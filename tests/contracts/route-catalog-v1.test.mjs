@@ -259,7 +259,7 @@ test('Route catalog JSON has deterministic sorted keys, version 1, complete fiel
     }
 
     assert.deepEqual([...data.targetModules].sort(), [...THIRTEEN_TARGET_MODULES].sort(), '13 target Spring modules from Phase 21');
-    assert.equal(data.routes.length, 72);
+    assert.equal(data.routes.length, 74);
     assert.equal(data.excludedNonContract.length, 1);
 
     for (const entry of data.routes) {
@@ -291,7 +291,7 @@ test('Route catalog JSON has deterministic sorted keys, version 1, complete fiel
         for (const st of [...entry.documentedErrorStatusCodes, ...entry.enforcedUndocumentedErrorStatusCodes]) {
             assert.ok(statusesInCatalog.has(st), `${label} errorCodes covers status ${st}`);
         }
-        assert.equal(entry.cache, 'no-store');
+        assert.ok(entry.cache === 'no-store' || entry.cache === 'private, no-cache');
         assert.ok(entry.pagination && typeof entry.pagination.style === 'string');
         assert.ok(entry.rateLimit === null || (typeof entry.rateLimit.bucketPrefix === 'string' && entry.rateLimit.limit > 0 && entry.rateLimit.windowSeconds > 0));
         assert.ok(Array.isArray(entry.existingTests) && entry.existingTests.length > 0, `${label} has existingTests`);
@@ -312,17 +312,17 @@ test('Route catalog JSON has deterministic sorted keys, version 1, complete fiel
     // Counts summary block matches live computed values and cross-reconciles.
     const canonical = data.routes.filter((r) => !r.legacyAlias);
     const aliases = data.routes.filter((r) => r.legacyAlias);
-    assert.equal(canonical.length, 60);
+    assert.equal(canonical.length, 62);
     assert.equal(aliases.length, 12);
-    assert.equal(new Set(canonical.map((r) => normalizePathTemplate(r.path))).size, 56);
+    assert.equal(new Set(canonical.map((r) => normalizePathTemplate(r.path))).size, 58);
     assert.equal(new Set(aliases.map((r) => normalizePathTemplate(r.path))).size, 12);
     assert.equal(data.counts.routeEntries, data.routes.length);
-    assert.equal(data.counts.canonicalOperations, 60);
+    assert.equal(data.counts.canonicalOperations, 62);
     assert.equal(data.counts.legacyAliasOperations, 12);
-    assert.equal(data.counts.distinctCanonicalPaths, 56);
+    assert.equal(data.counts.distinctCanonicalPaths, 58);
     assert.equal(data.counts.distinctAliasPaths, 12);
-    assert.equal(data.counts.openApiPaths, 68);
-    assert.equal(data.counts.apiBranches, 66);
+    assert.equal(data.counts.openApiPaths, 70);
+    assert.equal(data.counts.apiBranches, 68);
     assert.equal(data.counts.edgeBranches, 7);
     assert.equal(data.counts.excludedNonContractCount, 1);
     assert.equal(excludedNonContractPublicStatus(data), 'edge-noncontract');
@@ -369,9 +369,9 @@ test('Live two-way parity with discoverRouteInventory, buildOpenApiDocument and 
             if (doc.paths[p][m]) docOps.push({ method: m.toUpperCase(), path: p });
         }
     }
-    assert.equal(Object.keys(doc.paths).length, 68);
-    assert.equal(docOps.length, 72);
-    assert.equal(inventory.filter((r) => r.surface === 'api').length, 66);
+    assert.equal(Object.keys(doc.paths).length, 70);
+    assert.equal(docOps.length, 74);
+    assert.equal(inventory.filter((r) => r.surface === 'api').length, 68);
     assert.equal(inventory.filter((r) => r.surface === 'edge').length, 7);
     assert.equal(inventory.filter((r) => r.nonContract).length, 1);
 
@@ -427,7 +427,7 @@ test('Live two-way parity with discoverRouteInventory, buildOpenApiDocument and 
 
     // Verify API_ROUTE_CATALOG cross-links: 12 legacyAlias strings match the 12 legacyAlias entries.
     const catEntries = API_ROUTE_CATALOG.flatMap((g) => g.endpoints);
-    assert.equal(catEntries.length, 60);
+    assert.equal(catEntries.length, 62);
     const catalogAliases = catEntries.filter((e) => e.legacyAlias).map((e) => normalizePathTemplate(e.legacyAlias)).sort();
     const dataAliases = data.routes.filter((r) => r.legacyAlias).map((r) => normalizePathTemplate(r.path)).sort();
     assert.deepEqual(dataAliases, catalogAliases);
@@ -461,8 +461,8 @@ test('Two dev routes are dev-only + dev-excluded, excluded from prod schema, and
     }
     const prodPaths = Object.keys(prodProjection.paths);
     const prodOpCount = Object.values(prodProjection.paths).reduce((sum, item) => sum + Object.keys(item).length, 0);
-    assert.equal(prodPaths.length, 66);
-    assert.equal(prodOpCount, 70);
+    assert.equal(prodPaths.length, 68);
+    assert.equal(prodOpCount, 72);
     assert.equal(prodProjection.paths[api('dev', 'outbox')], undefined);
     assert.equal(prodProjection.paths[api('dev', 'role')], undefined);
     // Default buildOpenApiDocument() still includes them (known Phase 22 omission).

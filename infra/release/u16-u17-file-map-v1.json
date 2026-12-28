@@ -1210,7 +1210,7 @@
       ]
     },
     {
-      "consumerCount": 0,
+      "consumerCount": 1,
       "directTestReferences": [
         "tests/e2e/ide-settings.test.mjs"
       ],
@@ -1219,7 +1219,9 @@
       "groups": [
         "u17-a-value-display"
       ],
-      "importedBy": [],
+      "importedBy": [
+        "apps/web/src/features/workspace/workspace-view.mjs"
+      ],
       "imports": [],
       "internalDependencies": [],
       "path": "apps/web/src/domain/editor-settings.mjs",
@@ -2398,6 +2400,11 @@
         },
         {
           "kind": "static",
+          "resolvedPath": "apps/web/src/domain/editor-settings.mjs",
+          "specifier": "../../domain/editor-settings.mjs"
+        },
+        {
+          "kind": "static",
           "resolvedPath": "apps/web/src/domain/recommendations.mjs",
           "specifier": "../../domain/recommendations.mjs"
         }
@@ -2418,6 +2425,7 @@
         "apps/web/src/core/state/state.mjs",
         "apps/web/src/core/ui/dom.mjs",
         "apps/web/src/core/ui/icons.mjs",
+        "apps/web/src/domain/editor-settings.mjs",
         "apps/web/src/domain/recommendations.mjs"
       ],
       "path": "apps/web/src/features/workspace/workspace-view.mjs",
@@ -2449,6 +2457,7 @@
         "tests/api/app.test.ts",
         "tests/api/production-hardening.test.ts",
         "tests/api/untrusted-content.test.ts",
+        "tests/e2e/sysdesign-domain.test.mjs",
         "tests/infra/capacity-budget.test.mjs",
         "tests/infra/ci-suite-runner.test.mjs",
         "tests/infra/folder-layout.test.mjs",
@@ -2590,6 +2599,7 @@
         "tests/api/untrusted-content.test.ts",
         "tests/e2e/i18n-terms.test.mjs",
         "tests/e2e/state.test.mjs",
+        "tests/e2e/sysdesign-domain.test.mjs",
         "tests/e2e/view-lifecycle.test.mjs",
         "tests/infra/capacity-budget.test.mjs",
         "tests/infra/ci-suite-runner.test.mjs",
@@ -5425,6 +5435,7 @@
         "tests/e2e/design-system.test.mjs",
         "tests/e2e/ui-targets.test.mjs",
         "tests/infra/editor-feedback-tc31-32.test.mjs",
+        "tests/infra/responsive-phase30-ext.test.mjs",
         "tests/infra/ui-interaction-tc28-29-33.test.mjs"
       ],
       "existsAtHead": true,
@@ -5514,6 +5525,7 @@
         "tests/e2e/ui-targets.test.mjs",
         "tests/infra/design-tokens-tc27.test.mjs",
         "tests/infra/editor-feedback-tc31-32.test.mjs",
+        "tests/infra/responsive-phase30-ext.test.mjs",
         "tests/infra/ui-interaction-tc28-29-33.test.mjs"
       ]
     },
@@ -5803,6 +5815,7 @@
         "apps/web/src/core/state/state.mjs",
         "apps/web/src/core/ui/dom.mjs",
         "apps/web/src/core/ui/icons.mjs",
+        "apps/web/src/domain/editor-settings.mjs",
         "apps/web/src/domain/recommendations.mjs",
         "apps/web/src/domain/sysdesign/catalog.mjs",
         "apps/web/src/domain/sysdesign/topology.mjs",
@@ -6133,6 +6146,7 @@
         "tests/infra/design-tokens-components-tc27-28.test.mjs",
         "tests/infra/design-tokens-tc27.test.mjs",
         "tests/infra/editor-feedback-tc31-32.test.mjs",
+        "tests/infra/responsive-phase30-ext.test.mjs",
         "tests/infra/ui-interaction-tc28-29-33.test.mjs",
         "tests/infra/ux-protocol-tc25-34.test.mjs"
       ],
@@ -6179,6 +6193,7 @@
         "apps/web/src/core/state/state.mjs",
         "apps/web/src/core/ui/dom.mjs",
         "apps/web/src/core/ui/icons.mjs",
+        "apps/web/src/domain/editor-settings.mjs",
         "apps/web/src/domain/ide-history.mjs",
         "apps/web/src/domain/lcs.mjs",
         "apps/web/src/domain/recommendations.mjs",

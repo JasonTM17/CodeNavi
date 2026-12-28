@@ -579,12 +579,12 @@ test('OpenAPI builder is deterministic, LF-only, --check passes, and PyYAML pars
     assert.equal(yamlDoc.info['x-sampled-source-sha'], SAMPLED_SOURCE_SHA);
 });
 
-test('OpenAPI covers 72 catalog pairs on 68 paths with unique operationIds, full extensions, and closed $ref graph', () => {
+test('OpenAPI covers 74 catalog pairs on 70 paths with unique operationIds, full extensions, and closed $ref graph', () => {
     const catalog = readJsonLf(CATALOG_PATH);
     const doc = loadYamlViaPython();
     const ops = listOperations(doc);
-    assert.equal(ops.length, 72);
-    assert.equal(Object.keys(doc.paths).length, 68);
+    assert.equal(ops.length, 74);
+    assert.equal(Object.keys(doc.paths).length, 70);
     assert.ok(doc.paths[api('submissions')] !== undefined);
     assert.equal(buildOpenApiDocument().openapi, '3.1.0');
     assert.ok(Array.isArray(API_ROUTE_CATALOG) && API_ROUTE_CATALOG.length > 0);
@@ -645,8 +645,8 @@ test('OpenAPI covers 72 catalog pairs on 68 paths with unique operationIds, full
             }
         }
     }
-    assert.deepEqual(dispCounts, { keep: 58, adapter: 5, 'retire-with-date': 9 });
-    assert.equal(new Set(catalog.routes.map((r) => r.path)).size, 68);
+    assert.deepEqual(dispCounts, { keep: 59, adapter: 6, 'retire-with-date': 9 });
+    assert.equal(new Set(catalog.routes.map((r) => r.path)).size, 70);
 
     // Closed $ref graph: every local $ref resolves inside document.
     for (const ref of collectRefs(doc)) {
@@ -680,8 +680,13 @@ test('Mutating routes document cookie auth + X-CodeNavi-CSRF/Origin headers; cac
             const origin = op.parameters.find((x) => x.in === 'header' && x.name === 'Origin');
             assert.ok(csrf && origin, `Mutating route missing CSRF/Origin header params: ${method} ${p}`);
         }
-        assert.equal(op['x-cache'].cacheControl, 'no-store');
-        assert.equal(op['x-cache'].etagEmitted, false);
+        if (p === api('contests', '{cid}', 'scoreboard', 'export')) {
+            assert.equal(op['x-cache'].cacheControl, 'private, no-cache');
+            assert.equal(op['x-cache'].etagEmitted, true);
+        } else {
+            assert.equal(op['x-cache'].cacheControl, 'no-store');
+            assert.equal(op['x-cache'].etagEmitted, false);
+        }
         for (const [st, r] of Object.entries(op.responses)) {
             if (r.content?.['application/json']) assert.ok(r.headers?.['Cache-Control'], `Missing Cache-Control header on ${method} ${p} ${st}`);
         }

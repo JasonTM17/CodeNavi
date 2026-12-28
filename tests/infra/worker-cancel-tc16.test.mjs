@@ -176,7 +176,7 @@ test('Go worker real suite: go vet clean, exact named tests pass via JSON action
     assert.equal(g.goTest.testCounts.fail, 0);
     assert.equal(g.goTest.testCounts.skip, 0);
     assert.equal(g.goTest.topLevelCounts.skip, 0);
-    assert.equal(g.goTest.topLevelCounts.pass, 28);
+    assert.equal(g.goTest.topLevelCounts.pass, 60);
     const mustPass = [
         'TestTC46CanonicalSixCasesGo',
         'TestJobStrictEdgeRules',
@@ -263,7 +263,7 @@ test('Go contract-codec binary matches JS job-v1 reference codec across manifest
     assert.equal(c.customOutcomes['custom-legacy-priority-minus20.json'].accepted, false);
 });
 
-test('Python SQL protocol + real WorkerServer HTTP cancel + real execute_job/comparator + 74 non-Docker unit tests (0 skip)', async () => {
+test('Python SQL protocol + real WorkerServer HTTP cancel + real execute_job/comparator + 75 non-Docker unit tests (0 skip)', async () => {
     const py = await getPy();
     assert.equal(py.exitCode, 0);
     assert.equal(py.contractVersion, 1);
@@ -324,7 +324,7 @@ test('Python SQL protocol + real WorkerServer HTTP cancel + real execute_job/com
     assert.equal(h.capacityFullyReleased, true);
     assert.equal(h.activeMapEmpty, true);
 
-    assert.equal(py.unitTests.testsRun, 74);
+    assert.equal(py.unitTests.testsRun, 75);
     assert.equal(py.unitTests.failures, 0, JSON.stringify(py.unitTests.failureIds));
     assert.equal(py.unitTests.errors, 0, JSON.stringify(py.unitTests.errorIds));
     assert.equal(py.unitTests.skipped, 0);

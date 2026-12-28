@@ -1331,7 +1331,7 @@
       {
         "fileCount": 8,
         "id": "u16-b-workspace-game",
-        "internalDependencyCount": 24,
+        "internalDependencyCount": 25,
         "publicApiCount": 29,
         "regressionTestCount": 22,
         "rollbackStepCount": 4,
@@ -1360,14 +1360,14 @@
         "id": "u16-e-css-build",
         "internalDependencyCount": 24,
         "publicApiCount": 0,
-        "regressionTestCount": 10,
+        "regressionTestCount": 11,
         "rollbackStepCount": 3,
         "wave": "U16.E"
       },
       {
         "fileCount": 9,
         "id": "u17-a-value-display",
-        "internalDependencyCount": 21,
+        "internalDependencyCount": 22,
         "publicApiCount": 124,
         "regressionTestCount": 26,
         "rollbackStepCount": 2,

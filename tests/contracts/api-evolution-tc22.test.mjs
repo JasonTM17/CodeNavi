@@ -158,21 +158,21 @@ test('TC-22.1 live route/op/alias/branch/edge counts match route-snapshot.json a
     const inventoryByKey = new Map(inventory.map((r) => [r.key, r]));
     const apiBranches = inventory.filter((r) => r.surface === 'api');
     const edgeRoutes = inventory.filter((r) => r.surface === 'edge');
-    assert.equal(apiBranches.length, 66, 'live API branches');
+    assert.equal(apiBranches.length, 68, 'live API branches');
     assert.equal(edgeRoutes.length, 7, 'live edge routes (including * / redirect)');
-    assert.equal(inventory.length, 73);
+    assert.equal(inventory.length, 75);
     assert.deepEqual(inventory.filter((r) => r.nonContract).map((r) => r.key), ['* /']);
 
     const doc = buildOpenApiDocument();
     const documented = documentedOperationsFromPaths(doc.paths);
-    assert.equal(Object.keys(doc.paths).length, 68, 'live OpenAPI paths');
-    assert.equal(documented.length, 72, 'live OpenAPI operations');
+    assert.equal(Object.keys(doc.paths).length, 70, 'live OpenAPI paths');
+    assert.equal(documented.length, 74, 'live OpenAPI operations');
 
-    // 60 canonical operations (including 2 dev ops) + 12 legacyAlias operations = 72 ops.
-    // 56 distinct canonical paths + 12 distinct alias paths = 68 paths.
+    // 62 canonical operations (including 2 dev ops) + 12 legacyAlias operations = 74 ops.
+    // 58 distinct canonical paths + 12 distinct alias paths = 70 paths.
     const catalogEntries = API_ROUTE_CATALOG.flatMap((g) => g.endpoints);
     const catalogAliases = catalogEntries.filter((e) => e.legacyAlias);
-    assert.equal(catalogEntries.length, 60, 'API_ROUTE_CATALOG canonical entries');
+    assert.equal(catalogEntries.length, 62, 'API_ROUTE_CATALOG canonical entries');
     assert.equal(catalogAliases.length, 12, 'API_ROUTE_CATALOG legacyAlias declarations');
 
     const counts = savedRouteSnapshot.meta.counts;
@@ -180,12 +180,12 @@ test('TC-22.1 live route/op/alias/branch/edge counts match route-snapshot.json a
     assert.equal(counts.openApiOperations, documented.length);
     assert.equal(counts.apiBranches, apiBranches.length);
     assert.equal(counts.edgeRoutes, edgeRoutes.length);
-    assert.equal(counts.canonicalOperations, 60);
+    assert.equal(counts.canonicalOperations, 62);
     assert.equal(counts.legacyAliasOperations, 12);
-    assert.equal(counts.distinctCanonicalPaths, 56);
+    assert.equal(counts.distinctCanonicalPaths, 58);
     assert.equal(counts.distinctAliasPaths, 12);
-    assert.equal(counts.nonDevOpenApiPaths, 66);
-    assert.equal(counts.nonDevOpenApiOperations, 70);
+    assert.equal(counts.nonDevOpenApiPaths, 68);
+    assert.equal(counts.nonDevOpenApiOperations, 72);
 
     // Two-way mounted <-> documented parity using the same oracle rules as openapi-contract.test.ts.
     assert.deepEqual(computeContractMismatches(inventory, documented), []);
@@ -240,8 +240,8 @@ test('TC-22.1 live route/op/alias/branch/edge counts match route-snapshot.json a
     // Production client OpenAPI projection: deterministic and free of dev paths.
     const liveProdProjection = buildProdOpenApiSnapshotData();
     assert.equal(serializeDeterministic(savedProdOpenApi), serializeDeterministic(liveProdProjection));
-    assert.equal(savedProdOpenApi.nonDevPathCount, 66);
-    assert.equal(savedProdOpenApi.nonDevOperationCount, 70);
+    assert.equal(savedProdOpenApi.nonDevPathCount, 68);
+    assert.equal(savedProdOpenApi.nonDevOperationCount, 72);
     for (const devPath of DEV_ROUTE_PATHS) {
         assert.equal(savedProdOpenApi.openapiDocument.paths[devPath], undefined);
     }

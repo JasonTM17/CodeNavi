@@ -3,8 +3,8 @@
     "/codenavi/api/v1/dev/outbox",
     "/codenavi/api/v1/dev/role"
   ],
-  "nonDevOperationCount": 70,
-  "nonDevPathCount": 66,
+  "nonDevOperationCount": 72,
+  "nonDevPathCount": 68,
   "openapiDocument": {
     "components": {
       "responses": {
@@ -1545,6 +1545,16 @@
               }
             }
           ],
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "required": false
+          },
           "responses": {
             "200": {
               "content": {
@@ -1556,8 +1566,14 @@
               },
               "description": "Archived revision."
             },
+            "400": {
+              "$ref": "#/components/responses/BadRequest"
+            },
             "403": {
               "$ref": "#/components/responses/Forbidden"
+            },
+            "409": {
+              "$ref": "#/components/responses/Conflict"
             }
           },
           "security": [
@@ -1602,6 +1618,16 @@
               "schema": {
                 "type": "boolean"
               }
+            },
+            {
+              "description": "Optional bounded audit reason for a full export.",
+              "in": "query",
+              "name": "reason",
+              "required": false,
+              "schema": {
+                "maxLength": 200,
+                "type": "string"
+              }
             }
           ],
           "responses": {
@@ -1614,6 +1640,9 @@
                 }
               },
               "description": "Exported revision manifest."
+            },
+            "400": {
+              "$ref": "#/components/responses/BadRequest"
             },
             "403": {
               "$ref": "#/components/responses/Forbidden"
@@ -1705,6 +1734,16 @@
               }
             }
           ],
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "required": false
+          },
           "responses": {
             "200": {
               "content": {
@@ -1715,6 +1754,9 @@
                 }
               },
               "description": "Published revision."
+            },
+            "400": {
+              "$ref": "#/components/responses/BadRequest"
             },
             "403": {
               "$ref": "#/components/responses/Forbidden"
@@ -1730,6 +1772,75 @@
             }
           ],
           "summary": "Publish validated revision",
+          "tags": [
+            "Authoring"
+          ]
+        }
+      },
+      "/codenavi/api/v1/authoring/problems/{pid}/revisions/{rid}/restore": {
+        "post": {
+          "parameters": [
+            {
+              "description": "Numeric problem id.",
+              "in": "path",
+              "name": "pid",
+              "required": true,
+              "schema": {
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            {
+              "description": "Revision id.",
+              "in": "path",
+              "name": "rid",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "required": false
+          },
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/GenericObject"
+                  }
+                }
+              },
+              "description": "Restored revision."
+            },
+            "400": {
+              "$ref": "#/components/responses/BadRequest"
+            },
+            "403": {
+              "$ref": "#/components/responses/Forbidden"
+            },
+            "404": {
+              "$ref": "#/components/responses/NotFound"
+            },
+            "409": {
+              "$ref": "#/components/responses/Conflict"
+            }
+          },
+          "security": [
+            {
+              "cookieAuth": [],
+              "csrfHeader": []
+            }
+          ],
+          "summary": "Restore an archived revision to validated state",
           "tags": [
             "Authoring"
           ]
@@ -1758,6 +1869,16 @@
               }
             }
           ],
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "required": false
+          },
           "responses": {
             "200": {
               "content": {
@@ -1768,6 +1889,9 @@
                 }
               },
               "description": "Validation result."
+            },
+            "400": {
+              "$ref": "#/components/responses/BadRequest"
             },
             "409": {
               "$ref": "#/components/responses/Conflict"
@@ -1993,6 +2117,29 @@
       },
       "/codenavi/api/v1/contests": {
         "get": {
+          "parameters": [
+            {
+              "description": "1-based page number when paginating.",
+              "in": "query",
+              "name": "page",
+              "required": false,
+              "schema": {
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            {
+              "description": "Page size (1..100) when paginating.",
+              "in": "query",
+              "name": "limit",
+              "required": false,
+              "schema": {
+                "maximum": 100,
+                "minimum": 1,
+                "type": "integer"
+              }
+            }
+          ],
           "responses": {
             "200": {
               "content": {
@@ -2323,6 +2470,27 @@
               "schema": {
                 "type": "boolean"
               }
+            },
+            {
+              "description": "1-based page number when paginating.",
+              "in": "query",
+              "name": "page",
+              "required": false,
+              "schema": {
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            {
+              "description": "Page size (1..100) when paginating.",
+              "in": "query",
+              "name": "limit",
+              "required": false,
+              "schema": {
+                "maximum": 100,
+                "minimum": 1,
+                "type": "integer"
+              }
             }
           ],
           "responses": {
@@ -2336,6 +2504,9 @@
               },
               "description": "Scoreboard projection."
             },
+            "304": {
+              "description": "Not modified (If-None-Match matched the current ETag)."
+            },
             "403": {
               "$ref": "#/components/responses/Forbidden"
             },
@@ -2344,6 +2515,76 @@
             }
           },
           "summary": "Replay-derived contest scoreboard",
+          "tags": [
+            "Contests"
+          ]
+        }
+      },
+      "/codenavi/api/v1/contests/{cid}/scoreboard/export": {
+        "get": {
+          "parameters": [
+            {
+              "description": "Contest UUID.",
+              "in": "path",
+              "name": "cid",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "description": "Full staff projection (staff or creator only).",
+              "in": "query",
+              "name": "full",
+              "required": false,
+              "schema": {
+                "type": "boolean"
+              }
+            },
+            {
+              "description": "1-based page number when paginating.",
+              "in": "query",
+              "name": "page",
+              "required": false,
+              "schema": {
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            {
+              "description": "Page size (1..100) when paginating.",
+              "in": "query",
+              "name": "limit",
+              "required": false,
+              "schema": {
+                "maximum": 100,
+                "minimum": 1,
+                "type": "integer"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/GenericObject"
+                  }
+                }
+              },
+              "description": "Exported scoreboard projection."
+            },
+            "304": {
+              "description": "Not modified (If-None-Match matched the current ETag)."
+            },
+            "403": {
+              "$ref": "#/components/responses/Forbidden"
+            },
+            "404": {
+              "$ref": "#/components/responses/NotFound"
+            }
+          },
+          "summary": "Export the contest scoreboard projection",
           "tags": [
             "Contests"
           ]

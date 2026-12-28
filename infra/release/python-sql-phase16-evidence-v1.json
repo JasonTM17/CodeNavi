@@ -209,8 +209,8 @@
       "exitCode": 0,
       "failed": 0,
       "ok": true,
-      "passed": 101,
-      "ran": 109,
+      "passed": 102,
+      "ran": 110,
       "skipped": 8,
       "skippedScope": "Docker opt-in integration classes gated by CODENAVI_SQL_*_DOCKER flags (unset by audit)",
       "suites": [
@@ -231,8 +231,8 @@
         {
           "failed": 0,
           "module": "test_comparator",
-          "passed": 34,
-          "ran": 34,
+          "passed": 35,
+          "ran": 35,
           "skipped": 0
         },
         {

@@ -18,21 +18,21 @@
   ],
   "dispositions": {
     "catalogDispositionCounts": {
-      "adapter": 5,
+      "adapter": 6,
       "dev-excluded": 2,
-      "keep": 56,
+      "keep": 57,
       "sunset-with-deadline": 9
     },
     "xDispositionCounts": {
-      "adapter": 5,
-      "keep": 58,
+      "adapter": 6,
+      "keep": 59,
       "retire-with-date": 9
     }
   },
   "generatedBy": "tests/contracts/build-codenavi-openapi.mjs (deterministic, no timestamps)",
   "openapiVersion": "3.1.0",
-  "operationCount": 72,
-  "pathCount": 68,
+  "operationCount": 74,
+  "pathCount": 70,
   "pkRuling": {
     "ownerSignOff": "pending",
     "rulingId": "pk-identity-uuidv7-vs-bigint-identity",
@@ -296,6 +296,18 @@
       "path": "/codenavi/api/v1/contests/{cid}/scoreboard",
       "publicStatus": "public",
       "routeKey": "GET /codenavi/api/v1/contests/:param/scoreboard",
+      "targetModule": "contest",
+      "xDisposition": "adapter"
+    },
+    {
+      "canonicalPath": "/codenavi/api/v1/contests/{cid}/scoreboard/export",
+      "catalogDisposition": "adapter",
+      "legacyAlias": false,
+      "method": "GET",
+      "owner": "contest",
+      "path": "/codenavi/api/v1/contests/{cid}/scoreboard/export",
+      "publicStatus": "public",
+      "routeKey": "GET /codenavi/api/v1/contests/:param/scoreboard/export",
       "targetModule": "contest",
       "xDisposition": "adapter"
     },
@@ -732,6 +744,18 @@
       "xDisposition": "keep"
     },
     {
+      "canonicalPath": "/codenavi/api/v1/authoring/problems/{pid}/revisions/{rid}/restore",
+      "catalogDisposition": "keep",
+      "legacyAlias": false,
+      "method": "POST",
+      "owner": "authoring",
+      "path": "/codenavi/api/v1/authoring/problems/{pid}/revisions/{rid}/restore",
+      "publicStatus": "staff",
+      "routeKey": "POST /codenavi/api/v1/authoring/problems/:param/revisions/:param/restore",
+      "targetModule": "authoring",
+      "xDisposition": "keep"
+    },
+    {
       "canonicalPath": "/codenavi/api/v1/authoring/problems/{pid}/revisions/{rid}/validate",
       "catalogDisposition": "keep",
       "legacyAlias": false,
@@ -916,5 +940,5 @@
   "schemaVersion": 1,
   "sourceCommitSha": "38503312131b9ee4ba583fd0113be9a55545c72a",
   "yamlFile": "packages/contracts/openapi/codenavi-v1.yaml",
-  "yamlSha256": "e29eb2e5b5e4a0664ad8dbcc8b44361cf66815aa164571acde0b1529ba994af2"
+  "yamlSha256": "2fd862b430ca472cfc1ceec73b8f5472a5c7685fd50ae9b8aa740eaf31f9fdf9"
 }

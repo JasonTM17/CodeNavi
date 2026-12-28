@@ -3,3 +3,5 @@ packages/contracts/**/*.json text eol=lf
 packages/contracts/openapi/*.yaml text eol=lf
 *.mjs text eol=lf
 *.json text eol=lf
+*.sh text eol=lf
+*.py text eol=lf

@@ -304,6 +304,7 @@ const INFRA_SCRIPT_GROUPS = {
         'certify-local-pattern.mjs',
         'certify-local-sql.mjs',
         'golden-vectors.mjs',
+        'local-command.mjs',
         'merge-sql-evidence.mjs',
         'sysdesign-oracle.mjs',
     ],

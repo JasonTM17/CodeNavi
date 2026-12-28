@@ -9087,6 +9087,15 @@
             "type": "boolean"
           "x-consumed-by-parser": true
           "x-in-static-openapi": true
+        - "description": "Optional bounded audit reason for a full export. (static OpenAPI parameter; live parser may use a different name — see x-openapi-drift)."
+          "in": "query"
+          "name": "reason"
+          "required": false
+          "schema":
+            "maxLength": 200
+            "type": "string"
+          "x-consumed-by-parser": false
+          "x-in-static-openapi": true
       "responses":
         "200":
           "content":
@@ -9765,6 +9774,304 @@
         - "tests/api/authorization-matrix.test.ts"
       "x-handler": "handleAuthoringApi"
       "x-handler-source": "apps/api/src/contexts/authoring/controller/authoring-controller.ts:75"
+      "x-native-auth": "planned-phase-10"
+      "x-openapi-drift-notes": []
+      "x-owner": "authoring"
+      "x-owner-role": "domain-owner:authoring"
+      "x-pagination":
+        "requestParams": []
+        "responseFields": null
+        "style": "none"
+      "x-permissions":
+        - "publish"
+        - "view"
+        - "viewHidden"
+      "x-prod-excluded": false
+      "x-public-status": "staff"
+      "x-rate-limit":
+        "bucketPrefix": "author"
+        "limit": 10
+        "windowSeconds": 60
+      "x-sampled-source-sha": "38503312131b9ee4ba583fd0113be9a55545c72a"
+      "x-target-module": "authoring"
+  "/codenavi/api/v1/authoring/problems/{pid}/revisions/{rid}/restore":
+    "post":
+      "description": "Restore an archived revision back to validated without mutating historical submissions; emits revision.restore audit event with actor, sanitized reason, and requestId. | Giữ nguyên hợp đồng v1 (đường dẫn canonical, mã HTTP, DTO và mã lỗi ổn định) khi chuyển sang Spring."
+      "operationId": "postAuthoringProblemsPidRevisionsRidRestore"
+      "parameters":
+        - "description": "POST bodies with JSON (or empty body normalized to {}) require application/json else 415 JSON_REQUIRED; PAYLOAD_TOO_LARGE 413 over route maxBytes."
+          "in": "header"
+          "name": "Content-Type"
+          "required": false
+          "schema":
+            "enum":
+              - "application/json"
+            "type": "string"
+        - "description": "Origin header validated by assertSameOrigin against request host. Missing -> 403 ORIGIN_REQUIRED; mismatch -> 403 ORIGIN_MISMATCH."
+          "in": "header"
+          "name": "Origin"
+          "required": true
+          "schema":
+            "format": "uri"
+            "type": "string"
+        - "description": "Session-bound CSRF token from GET /auth/session (or login/register response). Required on every unsafe API method by createCsrfGuardMiddleware. Missing/invalid -> 403 CSRF."
+          "in": "header"
+          "name": "X-CodeNavi-CSRF"
+          "required": true
+          "schema":
+            "minLength": 1
+            "type": "string"
+        - "description": "Optional client correlation id; echoed in X-Request-Id response header and error.requestId (server generates 16 hex chars when absent/invalid)."
+          "in": "header"
+          "name": "X-Request-Id"
+          "required": false
+          "schema":
+            "pattern": "^[A-Za-z0-9._-]{8,64}$"
+            "type": "string"
+        - "description": "Path parameter pid (bound positionally when arriving via alias)."
+          "in": "path"
+          "name": "pid"
+          "required": true
+          "schema":
+            "minLength": 1
+            "type": "string"
+        - "description": "Path parameter rid (bound positionally when arriving via alias)."
+          "in": "path"
+          "name": "rid"
+          "required": true
+          "schema":
+            "minLength": 1
+            "type": "string"
+      "responses":
+        "200":
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/GenericObject"
+          "description": "Success response (200) per route-catalog-v1.json."
+          "headers":
+            "Cache-Control":
+              "description": "sendJson always sets Cache-Control: no-store."
+              "schema":
+                "const": "no-store"
+                "type": "string"
+            "X-Content-Type-Options":
+              "schema":
+                "const": "nosniff"
+                "type": "string"
+            "X-Request-Id":
+              "description": "Request id; equals error.requestId on error envelopes."
+              "schema":
+                "pattern": "^[A-Za-z0-9._-]{8,64}$"
+                "type": "string"
+        "401":
+          "content":
+            "application/json":
+              "examples":
+                "AUTHENTICATION_REQUIRED":
+                  "summary": "Live 401 AUTHENTICATION_REQUIRED"
+                  "value":
+                    "error":
+                      "code": "AUTHENTICATION_REQUIRED"
+                      "requestId": "p09sample-000019"
+              "schema":
+                "$ref": "#/components/schemas/ErrorEnvelope"
+          "description": "401 error using the v1 ErrorEnvelope ({ error: { code, requestId } }; header X-Request-Id matches error.requestId). Stable codes observed/enforced on this route: AUTHENTICATION_REQUIRED. Unknown error.code matching ^[A-Z0-9_]{1,64}$ must be handled generically by clients with no blind retry."
+          "headers":
+            "Cache-Control":
+              "description": "sendJson always sets Cache-Control: no-store."
+              "schema":
+                "const": "no-store"
+                "type": "string"
+            "X-Content-Type-Options":
+              "schema":
+                "const": "nosniff"
+                "type": "string"
+            "X-Request-Id":
+              "description": "Request id; equals error.requestId on error envelopes."
+              "schema":
+                "pattern": "^[A-Za-z0-9._-]{8,64}$"
+                "type": "string"
+          "x-error-codes":
+            - "AUTHENTICATION_REQUIRED"
+          "x-retryable-policy-ref": "docs/api-compatibility-policy.md#3.5-error-codes"
+        "403":
+          "content":
+            "application/json":
+              "examples":
+                "CSRF":
+                  "summary": "Live 403 CSRF"
+                  "value":
+                    "error":
+                      "code": "CSRF"
+                      "requestId": "p09sample-000011"
+              "schema":
+                "$ref": "#/components/schemas/ErrorEnvelope"
+          "description": "403 error using the v1 ErrorEnvelope ({ error: { code, requestId } }; header X-Request-Id matches error.requestId). Stable codes observed/enforced on this route: CSRF, ORIGIN_MISMATCH, ORIGIN_REQUIRED, PERMISSION_DENIED. Unknown error.code matching ^[A-Z0-9_]{1,64}$ must be handled generically by clients with no blind retry."
+          "headers":
+            "Cache-Control":
+              "description": "sendJson always sets Cache-Control: no-store."
+              "schema":
+                "const": "no-store"
+                "type": "string"
+            "X-Content-Type-Options":
+              "schema":
+                "const": "nosniff"
+                "type": "string"
+            "X-Request-Id":
+              "description": "Request id; equals error.requestId on error envelopes."
+              "schema":
+                "pattern": "^[A-Za-z0-9._-]{8,64}$"
+                "type": "string"
+          "x-error-codes":
+            - "CSRF"
+            - "ORIGIN_MISMATCH"
+            - "ORIGIN_REQUIRED"
+            - "PERMISSION_DENIED"
+          "x-retryable-policy-ref": "docs/api-compatibility-policy.md#3.5-error-codes"
+        "404":
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ErrorEnvelope"
+          "description": "404 error using the v1 ErrorEnvelope ({ error: { code, requestId } }; header X-Request-Id matches error.requestId). Stable codes observed/enforced on this route: PROBLEM_NOT_FOUND. Unknown error.code matching ^[A-Z0-9_]{1,64}$ must be handled generically by clients with no blind retry."
+          "headers":
+            "Cache-Control":
+              "description": "sendJson always sets Cache-Control: no-store."
+              "schema":
+                "const": "no-store"
+                "type": "string"
+            "X-Content-Type-Options":
+              "schema":
+                "const": "nosniff"
+                "type": "string"
+            "X-Request-Id":
+              "description": "Request id; equals error.requestId on error envelopes."
+              "schema":
+                "pattern": "^[A-Za-z0-9._-]{8,64}$"
+                "type": "string"
+          "x-error-codes":
+            - "PROBLEM_NOT_FOUND"
+          "x-retryable-policy-ref": "docs/api-compatibility-policy.md#3.5-error-codes"
+        "415":
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ErrorEnvelope"
+          "description": "415 error using the v1 ErrorEnvelope ({ error: { code, requestId } }; header X-Request-Id matches error.requestId). Stable codes observed/enforced on this route: JSON_REQUIRED. Unknown error.code matching ^[A-Z0-9_]{1,64}$ must be handled generically by clients with no blind retry."
+          "headers":
+            "Cache-Control":
+              "description": "sendJson always sets Cache-Control: no-store."
+              "schema":
+                "const": "no-store"
+                "type": "string"
+            "X-Content-Type-Options":
+              "schema":
+                "const": "nosniff"
+                "type": "string"
+            "X-Request-Id":
+              "description": "Request id; equals error.requestId on error envelopes."
+              "schema":
+                "pattern": "^[A-Za-z0-9._-]{8,64}$"
+                "type": "string"
+          "x-error-codes":
+            - "JSON_REQUIRED"
+          "x-retryable-policy-ref": "docs/api-compatibility-policy.md#3.5-error-codes"
+        "429":
+          "content":
+            "application/json":
+              "examples":
+                "RATE_LIMITED":
+                  "summary": "Live 429 RATE_LIMITED (Retry-After header currently absent on Node)"
+                  "value":
+                    "error":
+                      "code": "RATE_LIMITED"
+                      "requestId": "p09sample-ratelimit-429"
+              "schema":
+                "$ref": "#/components/schemas/ErrorEnvelope"
+          "description": "429 error using the v1 ErrorEnvelope ({ error: { code, requestId } }; header X-Request-Id matches error.requestId). Stable codes observed/enforced on this route: RATE_LIMITED. Unknown error.code matching ^[A-Z0-9_]{1,64}$ must be handled generically by clients with no blind retry."
+          "headers":
+            "Cache-Control":
+              "description": "sendJson always sets Cache-Control: no-store."
+              "schema":
+                "const": "no-store"
+                "type": "string"
+            "Retry-After":
+              "description": "Advisory retry delay (seconds) to be emitted on 429/503 backoff-eligible responses. Clients MUST handle absence (current Node does not emit it)."
+              "schema":
+                "minimum": 0
+                "type": "integer"
+              "x-currently-emitted-on-node": false
+            "X-Content-Type-Options":
+              "schema":
+                "const": "nosniff"
+                "type": "string"
+            "X-Request-Id":
+              "description": "Request id; equals error.requestId on error envelopes."
+              "schema":
+                "pattern": "^[A-Za-z0-9._-]{8,64}$"
+                "type": "string"
+          "x-error-codes":
+            - "RATE_LIMITED"
+          "x-retryable-policy-ref": "docs/api-compatibility-policy.md#3.5-error-codes"
+        "500":
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ErrorEnvelope"
+          "description": "500 error using the v1 ErrorEnvelope ({ error: { code, requestId } }; header X-Request-Id matches error.requestId). Stable codes observed/enforced on this route: INTERNAL_ERROR. Unknown error.code matching ^[A-Z0-9_]{1,64}$ must be handled generically by clients with no blind retry."
+          "headers":
+            "Cache-Control":
+              "description": "sendJson always sets Cache-Control: no-store."
+              "schema":
+                "const": "no-store"
+                "type": "string"
+            "X-Content-Type-Options":
+              "schema":
+                "const": "nosniff"
+                "type": "string"
+            "X-Request-Id":
+              "description": "Request id; equals error.requestId on error envelopes."
+              "schema":
+                "pattern": "^[A-Za-z0-9._-]{8,64}$"
+                "type": "string"
+          "x-error-codes":
+            - "INTERNAL_ERROR"
+          "x-retryable-policy-ref": "docs/api-compatibility-policy.md#3.5-error-codes"
+      "security":
+        - "cookieAuth": []
+      "summary": "Restore an archived revision to validated state"
+      "tags":
+        - "Authoring"
+      "x-auth": "cookie session + staff permission (signed-in + domain permission)"
+      "x-behavior-notes": "Restore an archived revision back to validated without mutating historical submissions; emits revision.restore audit event with actor, sanitized reason, and requestId."
+      "x-cache":
+        "cacheControl": "no-store"
+        "etagEmitted": false
+        "note": "sendJson sets Cache-Control: no-store and never emits ETag on API responses (api-compatibility-policy §3.7)."
+      "x-catalog-disposition": "keep"
+      "x-disposition": "keep"
+      "x-disposition-note": "Giữ nguyên hợp đồng v1 (đường dẫn canonical, mã HTTP, DTO và mã lỗi ổn định) khi chuyển sang Spring."
+      "x-domain-scope": "signed-in session (AUTHENTICATION_REQUIRED nếu guest) + permissions: publish"
+      "x-enforced-undocumented-error-statuses-addressed":
+        - 401
+        - 429
+      "x-error-codes-all":
+        - "AUTHENTICATION_REQUIRED"
+        - "CSRF"
+        - "INTERNAL_ERROR"
+        - "JSON_REQUIRED"
+        - "ORIGIN_MISMATCH"
+        - "ORIGIN_REQUIRED"
+        - "PERMISSION_DENIED"
+        - "PROBLEM_NOT_FOUND"
+        - "RATE_LIMITED"
+      "x-existing-tests":
+        - "tests/api/openapi-contract.test.ts"
+        - "tests/api/authoring-phase41.test.ts"
+        - "tests/api/authorization-matrix.test.ts"
+      "x-handler": "handleAuthoringApi"
+      "x-handler-source": "apps/api/src/contexts/authoring/controller/authoring-controller.ts:129"
       "x-native-auth": "planned-phase-10"
       "x-openapi-drift-notes": []
       "x-owner": "authoring"
@@ -11071,6 +11378,25 @@
           "schema":
             "pattern": "^[A-Za-z0-9._-]{8,64}$"
             "type": "string"
+        - "description": "Page size (1..100) when paginating. (static OpenAPI parameter; live parser may use a different name — see x-openapi-drift)."
+          "in": "query"
+          "name": "limit"
+          "required": false
+          "schema":
+            "maximum": 100
+            "minimum": 1
+            "type": "integer"
+          "x-consumed-by-parser": false
+          "x-in-static-openapi": true
+        - "description": "1-based page number when paginating. (static OpenAPI parameter; live parser may use a different name — see x-openapi-drift)."
+          "in": "query"
+          "name": "page"
+          "required": false
+          "schema":
+            "minimum": 1
+            "type": "integer"
+          "x-consumed-by-parser": false
+          "x-in-static-openapi": true
       "responses":
         "200":
           "content":
@@ -13133,6 +13459,25 @@
             "type": "boolean"
           "x-consumed-by-parser": false
           "x-in-static-openapi": true
+        - "description": "Page size (1..100) when paginating. (static OpenAPI parameter; live parser may use a different name — see x-openapi-drift)."
+          "in": "query"
+          "name": "limit"
+          "required": false
+          "schema":
+            "maximum": 100
+            "minimum": 1
+            "type": "integer"
+          "x-consumed-by-parser": false
+          "x-in-static-openapi": true
+        - "description": "1-based page number when paginating. (static OpenAPI parameter; live parser may use a different name — see x-openapi-drift)."
+          "in": "query"
+          "name": "page"
+          "required": false
+          "schema":
+            "minimum": 1
+            "type": "integer"
+          "x-consumed-by-parser": false
+          "x-in-static-openapi": true
       "responses":
         "200":
           "content":
@@ -13294,6 +13639,198 @@
         - "tests/api/contest.test.ts"
       "x-handler": "handleContestHttpApi"
       "x-handler-source": "apps/api/src/contexts/contest/controller/contest-controller.ts:38"
+      "x-native-auth": "planned-phase-10"
+      "x-openapi-drift-notes":
+        - "Lệch tên query: OpenAPI khai includeFrozenOut nhưng scoreboardQueryDto thực tế đọc tham số query \"full\" (full=true)."
+      "x-owner": "contest"
+      "x-owner-role": "domain-owner:contest"
+      "x-pagination":
+        "requestParams": []
+        "responseFields": null
+        "style": "none"
+      "x-permissions":
+        - "rejudge"
+        - "view"
+      "x-prod-excluded": false
+      "x-public-status": "public"
+      "x-rate-limit": null
+      "x-sampled-source-sha": "38503312131b9ee4ba583fd0113be9a55545c72a"
+      "x-target-module": "contest"
+  "/codenavi/api/v1/contests/{cid}/scoreboard/export":
+    "get":
+      "description": "Scoreboard export projection (Phase 40): public/guest strictly frozen projection with zero leaked frozen verdicts; full=true restricted to staff/admin. | Chuyển adapter ở biên query/serializer: chuẩn hóa query full=true (giữ tương thích includeFrozenOut nếu cần qua adapter), giữ nguyên projection ACM/freeze và quyền xem full. | Drift note: Lệch tên query: OpenAPI khai includeFrozenOut nhưng scoreboardQueryDto thực tế đọc tham số query \"full\" (full=true)."
+      "operationId": "getContestsCidScoreboardExport"
+      "parameters":
+        - "description": "Optional client correlation id; echoed in X-Request-Id response header and error.requestId (server generates 16 hex chars when absent/invalid)."
+          "in": "header"
+          "name": "X-Request-Id"
+          "required": false
+          "schema":
+            "pattern": "^[A-Za-z0-9._-]{8,64}$"
+            "type": "string"
+        - "description": "Path parameter cid (bound positionally when arriving via alias)."
+          "in": "path"
+          "name": "cid"
+          "required": true
+          "schema":
+            "minLength": 1
+            "type": "string"
+        - "description": "scoreboardQueryDto thực tế đọc searchParams.get(\"full\") === \"true\" để set includeFrozenOut"
+          "in": "query"
+          "name": "full"
+          "required": false
+          "schema":
+            "type": "boolean"
+          "x-consumed-by-parser": true
+          "x-in-static-openapi": false
+        - "description": "Present in static OpenAPI but NOT consumed by current parser (x-consumed-by-parser=false)."
+          "in": "query"
+          "name": "includeFrozenOut"
+          "required": false
+          "schema":
+            "type": "boolean"
+          "x-consumed-by-parser": false
+          "x-in-static-openapi": true
+        - "description": "Page size (1..100) when paginating. (static OpenAPI parameter; live parser may use a different name — see x-openapi-drift)."
+          "in": "query"
+          "name": "limit"
+          "required": false
+          "schema":
+            "maximum": 100
+            "minimum": 1
+            "type": "integer"
+          "x-consumed-by-parser": false
+          "x-in-static-openapi": true
+        - "description": "1-based page number when paginating. (static OpenAPI parameter; live parser may use a different name — see x-openapi-drift)."
+          "in": "query"
+          "name": "page"
+          "required": false
+          "schema":
+            "minimum": 1
+            "type": "integer"
+          "x-consumed-by-parser": false
+          "x-in-static-openapi": true
+      "responses":
+        "200":
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/GenericObject"
+          "description": "Success response (200) per route-catalog-v1.json."
+          "headers":
+            "Cache-Control":
+              "description": "sendJson always sets Cache-Control: no-store."
+              "schema":
+                "const": "no-store"
+                "type": "string"
+            "X-Content-Type-Options":
+              "schema":
+                "const": "nosniff"
+                "type": "string"
+            "X-Request-Id":
+              "description": "Request id; equals error.requestId on error envelopes."
+              "schema":
+                "pattern": "^[A-Za-z0-9._-]{8,64}$"
+                "type": "string"
+        "403":
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ErrorEnvelope"
+          "description": "403 error using the v1 ErrorEnvelope ({ error: { code, requestId } }; header X-Request-Id matches error.requestId). Stable codes observed/enforced on this route: PERMISSION_DENIED. Unknown error.code matching ^[A-Z0-9_]{1,64}$ must be handled generically by clients with no blind retry."
+          "headers":
+            "Cache-Control":
+              "description": "sendJson always sets Cache-Control: no-store."
+              "schema":
+                "const": "no-store"
+                "type": "string"
+            "X-Content-Type-Options":
+              "schema":
+                "const": "nosniff"
+                "type": "string"
+            "X-Request-Id":
+              "description": "Request id; equals error.requestId on error envelopes."
+              "schema":
+                "pattern": "^[A-Za-z0-9._-]{8,64}$"
+                "type": "string"
+          "x-error-codes":
+            - "PERMISSION_DENIED"
+          "x-retryable-policy-ref": "docs/api-compatibility-policy.md#3.5-error-codes"
+        "404":
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ErrorEnvelope"
+          "description": "404 error using the v1 ErrorEnvelope ({ error: { code, requestId } }; header X-Request-Id matches error.requestId). Stable codes observed/enforced on this route: ROUTE_NOT_FOUND. Unknown error.code matching ^[A-Z0-9_]{1,64}$ must be handled generically by clients with no blind retry."
+          "headers":
+            "Cache-Control":
+              "description": "sendJson always sets Cache-Control: no-store."
+              "schema":
+                "const": "no-store"
+                "type": "string"
+            "X-Content-Type-Options":
+              "schema":
+                "const": "nosniff"
+                "type": "string"
+            "X-Request-Id":
+              "description": "Request id; equals error.requestId on error envelopes."
+              "schema":
+                "pattern": "^[A-Za-z0-9._-]{8,64}$"
+                "type": "string"
+          "x-error-codes":
+            - "ROUTE_NOT_FOUND"
+          "x-retryable-policy-ref": "docs/api-compatibility-policy.md#3.5-error-codes"
+        "500":
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ErrorEnvelope"
+          "description": "500 error using the v1 ErrorEnvelope ({ error: { code, requestId } }; header X-Request-Id matches error.requestId). Stable codes observed/enforced on this route: INTERNAL_ERROR. Unknown error.code matching ^[A-Z0-9_]{1,64}$ must be handled generically by clients with no blind retry."
+          "headers":
+            "Cache-Control":
+              "description": "sendJson always sets Cache-Control: no-store."
+              "schema":
+                "const": "no-store"
+                "type": "string"
+            "X-Content-Type-Options":
+              "schema":
+                "const": "nosniff"
+                "type": "string"
+            "X-Request-Id":
+              "description": "Request id; equals error.requestId on error envelopes."
+              "schema":
+                "pattern": "^[A-Za-z0-9._-]{8,64}$"
+                "type": "string"
+          "x-error-codes":
+            - "INTERNAL_ERROR"
+          "x-retryable-policy-ref": "docs/api-compatibility-policy.md#3.5-error-codes"
+      "security":
+        - "cookieAuth": []
+        - {}
+      "summary": "Export the contest scoreboard projection"
+      "tags":
+        - "Contests"
+      "x-auth": "guest-allowed cookie session (optional cookieAuth)"
+      "x-behavior-notes": "Scoreboard export projection (Phase 40): public/guest strictly frozen projection with zero leaked frozen verdicts; full=true restricted to staff/admin."
+      "x-cache":
+        "cacheControl": "private, no-cache"
+        "etagEmitted": false
+        "note": "sendJson sets Cache-Control: no-store and never emits ETag on API responses (api-compatibility-policy §3.7)."
+      "x-catalog-disposition": "adapter"
+      "x-disposition": "adapter"
+      "x-disposition-note": "Chuyển adapter ở biên query/serializer: chuẩn hóa query full=true (giữ tương thích includeFrozenOut nếu cần qua adapter), giữ nguyên projection ACM/freeze và quyền xem full."
+      "x-domain-scope": "permissions: rejudge"
+      "x-enforced-undocumented-error-statuses-addressed": []
+      "x-error-codes-all":
+        - "INTERNAL_ERROR"
+        - "PERMISSION_DENIED"
+        - "ROUTE_NOT_FOUND"
+      "x-existing-tests":
+        - "tests/api/openapi-contract.test.ts"
+        - "tests/api/contest-phase40.test.ts"
+        - "tests/api/authorization-matrix.test.ts"
+      "x-handler": "handleContestHttpApi"
+      "x-handler-source": "apps/api/src/contexts/contest/controller/contest-controller.ts:121"
       "x-native-auth": "planned-phase-10"
       "x-openapi-drift-notes":
         - "Lệch tên query: OpenAPI khai includeFrozenOut nhưng scoreboardQueryDto thực tế đọc tham số query \"full\" (full=true)."
