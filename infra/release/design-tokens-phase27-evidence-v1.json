@@ -3256,7 +3256,7 @@
             "browserCheckCategories": [
               "border"
             ],
-            "consumerSelectorCount": 331,
+            "consumerSelectorCount": 333,
             "consumerSelectorsSample": [
               ".cn-actions",
               ".cn-actions #cn-account",
@@ -3273,7 +3273,7 @@
             "browserCheckCategories": [
               "border"
             ],
-            "consumerSelectorCount": 40,
+            "consumerSelectorCount": 41,
             "consumerSelectorsSample": [
               ".cn-actions #cn-account:hover",
               ".cn-actions #cn-cmdk:hover",
@@ -3363,7 +3363,7 @@
             "browserCheckCategories": [
               "text"
             ],
-            "consumerSelectorCount": 103,
+            "consumerSelectorCount": 104,
             "consumerSelectorsSample": [
               ".cn-accent",
               ".cn-actions #cn-account:hover",
@@ -3393,7 +3393,7 @@
               "focus",
               "text"
             ],
-            "consumerSelectorCount": 12,
+            "consumerSelectorCount": 13,
             "consumerSelectorsSample": [
               ".cn-app",
               ".cn-contest-section, .cn-leaderboard-section",
@@ -3432,7 +3432,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 147,
+            "consumerSelectorCount": 149,
             "consumerSelectorsSample": [
               ".cn-actions #cn-account",
               ".cn-actions #cn-account:hover",
@@ -3449,7 +3449,7 @@
             "browserCheckCategories": [
               "text"
             ],
-            "consumerSelectorCount": 236,
+            "consumerSelectorCount": 238,
             "consumerSelectorsSample": [
               ".cn-actions #cn-cmdk",
               ".cn-actions .cn-palette-btn",
@@ -3467,7 +3467,7 @@
               "focus",
               "text"
             ],
-            "consumerSelectorCount": 18,
+            "consumerSelectorCount": 19,
             "consumerSelectorsSample": [
               ".cn-app .cn-auth-avatar",
               ".cn-app .cn-button.primary:focus-visible",
@@ -3527,7 +3527,7 @@
               "focus",
               "text"
             ],
-            "consumerSelectorCount": 164,
+            "consumerSelectorCount": 166,
             "consumerSelectorsSample": [
               ".cn-actions #cn-account",
               ".cn-actions #cn-cmdk:hover",
@@ -3582,7 +3582,7 @@
             "browserCheckCategories": [
               "text"
             ],
-            "consumerSelectorCount": 160,
+            "consumerSelectorCount": 162,
             "consumerSelectorsSample": [
               ".cn-actions #cn-account",
               ".cn-actions #cn-account:hover",
@@ -5694,7 +5694,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 67,
+            "consumerSelectorCount": 68,
             "consumerSelectorsSample": [
               ".cn-app .cn-auth-hint.is-valid",
               ".cn-app .cn-auth-status.is-ok",
@@ -5709,7 +5709,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 24,
+            "consumerSelectorCount": 25,
             "consumerSelectorsSample": [
               ".cn-app .cn-difficulty.easy",
               ".cn-auth-status.is-ok",
@@ -7744,6 +7744,8 @@
       {
         "consumers": {
           "cssProperties": [
+            "background",
+            "border-color",
             "color"
           ],
           "files": [
@@ -7762,9 +7764,10 @@
             "apps/web/src/styles/design-system/features/leaderboard.css",
             "apps/web/src/styles/design-system/features/pattern-studio.css",
             "apps/web/src/styles/design-system/features/system-design.css",
-            "apps/web/src/styles/design-system/tokens/base.css"
+            "apps/web/src/styles/design-system/tokens/base.css",
+            "apps/web/src/styles/features/spring-local.css"
           ],
-          "selectorCount": 103,
+          "selectorCount": 104,
           "selectors": [
             ".cn-accent",
             ".cn-actions #cn-account:hover",
@@ -7885,9 +7888,10 @@
             "apps/web/src/styles/design-system/features/game-hints.css",
             "apps/web/src/styles/design-system/features/game.css",
             "apps/web/src/styles/design-system/features/system-design.css",
-            "apps/web/src/styles/design-system/tokens/themes.css"
+            "apps/web/src/styles/design-system/tokens/themes.css",
+            "apps/web/src/styles/features/spring-local.css"
           ],
-          "selectorCount": 12,
+          "selectorCount": 13,
           "selectors": [
             ".cn-app",
             ".cn-contest-section, .cn-leaderboard-section",
@@ -7898,9 +7902,9 @@
             ".cn-game-pattern-blueprint",
             ".cn-game-pattern-editor-wrap .cn-editor-gutter",
             ".cn-sd-workbench",
+            ".cn-spring-practice",
             ".cn-topbar",
-            ".cn-work-header",
-            ".cn-workspace"
+            ".cn-work-header"
           ]
         },
         "group": "core-semantic-palette",
@@ -8050,9 +8054,10 @@
             "apps/web/src/styles/design-system/features/leaderboard.css",
             "apps/web/src/styles/design-system/features/pattern-studio.css",
             "apps/web/src/styles/design-system/features/system-design.css",
-            "apps/web/src/styles/design-system/responsive/layout.css"
+            "apps/web/src/styles/design-system/responsive/layout.css",
+            "apps/web/src/styles/features/spring-local.css"
           ],
-          "selectorCount": 147,
+          "selectorCount": 149,
           "selectors": [
             ".cn-actions #cn-account",
             ".cn-actions #cn-account:hover",
@@ -12270,9 +12275,10 @@
             "apps/web/src/styles/design-system/features/system-design.css",
             "apps/web/src/styles/design-system/responsive/layout.css",
             "apps/web/src/styles/design-system/tokens/primitives.css",
+            "apps/web/src/styles/features/spring-local.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 331,
+          "selectorCount": 333,
           "selectors": [
             ".cn-actions",
             ".cn-actions #cn-account",
@@ -12333,9 +12339,10 @@
             "apps/web/src/styles/design-system/features/leaderboard.css",
             "apps/web/src/styles/design-system/features/system-design.css",
             "apps/web/src/styles/design-system/tokens/skins.css",
+            "apps/web/src/styles/features/spring-local.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 40,
+          "selectorCount": 41,
           "selectors": [
             ".cn-actions #cn-account:hover",
             ".cn-actions #cn-cmdk:hover",
@@ -12395,9 +12402,10 @@
             "apps/web/src/styles/design-system/features/pattern-studio.css",
             "apps/web/src/styles/design-system/features/system-design.css",
             "apps/web/src/styles/design-system/tokens/base.css",
+            "apps/web/src/styles/features/spring-local.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 236,
+          "selectorCount": 238,
           "selectors": [
             ".cn-actions #cn-cmdk",
             ".cn-actions .cn-palette-btn",
@@ -12555,9 +12563,10 @@
             "apps/web/src/styles/design-system/features/game.css",
             "apps/web/src/styles/design-system/features/leaderboard.css",
             "apps/web/src/styles/design-system/features/pattern-studio.css",
-            "apps/web/src/styles/design-system/features/system-design.css"
+            "apps/web/src/styles/design-system/features/system-design.css",
+            "apps/web/src/styles/features/spring-local.css"
           ],
-          "selectorCount": 67,
+          "selectorCount": 68,
           "selectors": [
             ".cn-app .cn-auth-hint.is-valid",
             ".cn-app .cn-auth-status.is-ok",
@@ -12607,9 +12616,10 @@
             "apps/web/src/styles/design-system/features/game-hints.css",
             "apps/web/src/styles/design-system/features/game.css",
             "apps/web/src/styles/design-system/features/pattern-studio.css",
-            "apps/web/src/styles/design-system/features/system-design.css"
+            "apps/web/src/styles/design-system/features/system-design.css",
+            "apps/web/src/styles/features/spring-local.css"
           ],
-          "selectorCount": 24,
+          "selectorCount": 25,
           "selectors": [
             ".cn-app .cn-difficulty.easy",
             ".cn-auth-status.is-ok",
@@ -12710,9 +12720,10 @@
             "apps/web/src/styles/design-system/features/contests.css",
             "apps/web/src/styles/design-system/features/leaderboard.css",
             "apps/web/src/styles/design-system/features/pattern-studio.css",
-            "apps/web/src/styles/design-system/tokens/base.css"
+            "apps/web/src/styles/design-system/tokens/base.css",
+            "apps/web/src/styles/features/spring-local.css"
           ],
-          "selectorCount": 18,
+          "selectorCount": 19,
           "selectors": [
             ".cn-app .cn-auth-avatar",
             ".cn-app .cn-button.primary:focus-visible",
@@ -12883,9 +12894,10 @@
             "apps/web/src/styles/design-system/features/pattern-studio.css",
             "apps/web/src/styles/design-system/features/system-design.css",
             "apps/web/src/styles/design-system/tokens/base.css",
+            "apps/web/src/styles/features/spring-local.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 164,
+          "selectorCount": 166,
           "selectors": [
             ".cn-actions #cn-account",
             ".cn-actions #cn-cmdk:hover",
@@ -15011,9 +15023,10 @@
             "apps/web/src/styles/design-system/features/pattern-studio.css",
             "apps/web/src/styles/design-system/features/system-design.css",
             "apps/web/src/styles/design-system/tokens/themes.css",
+            "apps/web/src/styles/features/spring-local.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 160,
+          "selectorCount": 162,
           "selectors": [
             ".cn-actions #cn-account",
             ".cn-actions #cn-account:hover",
