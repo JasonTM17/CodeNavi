@@ -183,25 +183,29 @@ open class PostgresJudgingRepository(
 
         for (task in exhausted) {
             closeExpiredAttempt(task.taskId, task.attempt, now)
-            val summary = submissionApi.findSummaryById(task.domainId, task.recordId) ?: continue
-            val revisionId = summary.revisionId ?: continue
-            if (summary.generation != task.generation) continue
-            // The submission port preserves its generation fence for the terminal system error.
-            submissionApi.finalizeRecord(
-                FinalizeRecordCommand(
-                    domainId = task.domainId,
-                    recordId = task.recordId,
-                    expectedGeneration = task.generation,
-                    revisionId = revisionId,
-                    verdict = "SE",
-                    score = null,
-                    stars = null,
-                    publicResult = mapOf("reasonCode" to "WORKER_LEASE_EXHAUSTED"),
-                    privateResult = emptyMap(),
-                    now = now,
-                ),
-            )
+            finalizeExhaustedRecord(task.domainId, task.recordId, task.generation, now)
         }
+    }
+
+    private fun finalizeExhaustedRecord(domainId: String, recordId: UUID, generation: Int, now: Instant) {
+        val summary = submissionApi.findSummaryById(domainId, recordId) ?: return
+        val revisionId = summary.revisionId ?: return
+        if (summary.generation != generation) return
+        // The submission port preserves its generation fence for the terminal system error.
+        submissionApi.finalizeRecord(
+            FinalizeRecordCommand(
+                domainId = domainId,
+                recordId = recordId,
+                expectedGeneration = generation,
+                revisionId = revisionId,
+                verdict = "SE",
+                score = null,
+                stars = null,
+                publicResult = mapOf("reasonCode" to "WORKER_LEASE_EXHAUSTED"),
+                privateResult = emptyMap(),
+                now = now,
+            ),
+        )
     }
 
     private fun closeExpiredAttempt(taskId: UUID, attempt: Int, now: Instant) {
@@ -529,7 +533,7 @@ open class PostgresJudgingRepository(
     override fun requeueExpiredTasks(now: java.time.Instant): RequeueSummary {
         val expired = jdbc.sql(
             """
-            SELECT id, attempt, max_attempts
+            SELECT id, domain_id, record_id, generation, attempt, max_attempts
             FROM judging.tasks
             WHERE status = 'leased'
               AND lease_until IS NOT NULL
@@ -542,6 +546,9 @@ open class PostgresJudgingRepository(
             .query { rs, _ ->
                 RequeueRow(
                     taskId = rs.getObject("id", UUID::class.java),
+                    domainId = rs.getString("domain_id"),
+                    recordId = rs.getObject("record_id", UUID::class.java),
+                    generation = rs.getInt("generation"),
                     attempt = rs.getInt("attempt"),
                     maxAttempts = rs.getInt("max_attempts"),
                 )
@@ -582,14 +589,17 @@ open class PostgresJudgingRepository(
                     """
                     UPDATE judging.tasks
                     SET status = 'dead_letter', lease_owner = NULL, lease_hash = NULL,
-                        lease_until = NULL, updated_at = :now
+                        lease_until = NULL, last_infra_error = 'WORKER_LEASE_EXHAUSTED', updated_at = :now
                     WHERE id = :taskId AND status = 'leased'
                     """.trimIndent(),
                 )
                     .param("now", Timestamp.from(now))
                     .param("taskId", row.taskId)
                     .update()
-                if (updated == 1) deadLettered += 1
+                if (updated == 1) {
+                    deadLettered += 1
+                    finalizeExhaustedRecord(row.domainId, row.recordId, row.generation, now)
+                }
             }
         }
         return RequeueSummary(requeued = requeued, deadLettered = deadLettered)
@@ -724,6 +734,9 @@ open class PostgresJudgingRepository(
 
     private data class RequeueRow(
         val taskId: UUID,
+        val domainId: String,
+        val recordId: UUID,
+        val generation: Int,
         val attempt: Int,
         val maxAttempts: Int,
     )

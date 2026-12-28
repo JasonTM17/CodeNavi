@@ -313,6 +313,14 @@ class WorkerHandoffIntegrationTest : Postgres17IntegrationSupport() {
         mockMvc.perform(get("/internal/judging/tasks/$deadTask").header(InternalJudgingWorkerController.TOKEN_HEADER, token))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.status").value("dead_letter"))
+        val deadSummary = submissionApi.findPublicSummary(domain, 5L, subDead.recordId)!!
+        assertThat(deadSummary.lifecycle).isEqualTo("finished")
+        assertThat(deadSummary.verdict).isEqualTo("SE")
+        assertThat(deadSummary.score).isNull()
+        assertThat(deadSummary.stars).isNull()
+        val deadInfra = jdbc.sql("SELECT last_infra_error FROM judging.tasks WHERE id = :id")
+            .param("id", deadTask).query(String::class.java).single()
+        assertThat(deadInfra).isEqualTo("WORKER_LEASE_EXHAUSTED")
 
         val attemptOutcome = jdbc.sql(
             "SELECT outcome FROM judging.task_attempts WHERE task_id = :id AND attempt_no = :attempt",
