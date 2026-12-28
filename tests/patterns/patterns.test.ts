@@ -18,6 +18,11 @@ import type { DesignPatternJob, DesignPatternSpec, HarnessPlan, PatternSandboxPo
 import { createLocalPatternPort as createLocalPatternPortModule } from '../../packages/judge-patterns/src/local-port.ts';
 import { GoJudgePatternClient as GoJudgePatternClientModule } from '../../packages/judge-patterns/src/gojudge-client.ts';
 import { buildSanitizedPreview } from '../../packages/judge-patterns/src/preview.ts';
+import { analyzeDesignPatternStructure as analyzeDesignPatternStructureModule } from '../../packages/judge-patterns/src/structural-analyzer.ts';
+import { stripCommentsAndStrings as stripCommentsAndStringsModule } from '../../packages/judge-patterns/src/source-scanner.ts';
+import { extractSymbols as extractSymbolsModule } from '../../packages/judge-patterns/src/symbol-extractor.ts';
+import { buildPatternHarness as buildPatternHarnessModule } from '../../packages/judge-patterns/src/harness.ts';
+import { parseHarnessOutput as parseHarnessOutputModule } from '../../packages/judge-patterns/src/harness-output-parser.ts';
 import {
     PatternSandboxCleanupError as PatternSandboxCleanupErrorModule,
     PatternSandboxExecutionError as PatternSandboxExecutionErrorModule,
@@ -447,6 +452,41 @@ function regressionJob(spec: DesignPatternSpec, purpose: 'run' | 'submit'): Desi
         execution: { designPattern: spec, limits: regressionLimits },
     };
 }
+
+test('pattern analyzer and harness decomposition preserve exports and keep entry modules bounded', () => {
+    assert.equal(stripCommentsAndStrings, stripCommentsAndStringsModule);
+    assert.equal(analyzeDesignPatternStructure, analyzeDesignPatternStructureModule);
+    assert.equal(buildPatternHarness, buildPatternHarnessModule);
+    assert.equal(parseHarnessOutput, parseHarnessOutputModule);
+    assert.equal(typeof extractSymbolsModule, 'function');
+
+    const analyzer = readFileSync(new URL('../../packages/judge-patterns/src/structural-analyzer.ts', import.meta.url), 'utf8');
+    for (const extracted of [
+        'function stripCommentsAndStrings',
+        'function extractSymbols',
+        'function checkRequireDeclarations',
+        'function checkForbidTypeDispatch',
+        'function checkForbidConcreteCoupling',
+        'function checkRequireDelegation',
+        'function checkRequireEncapsulation',
+        'function computeMetrics',
+    ]) {
+        assert.equal(analyzer.includes(extracted), false, `${extracted} must live in its own analyzer module`);
+    }
+    assert.ok(analyzer.split(/\r?\n/).length < 200, 'structural-analyzer.ts must remain a bounded coordinator');
+
+    const harness = readFileSync(new URL('../../packages/judge-patterns/src/harness.ts', import.meta.url), 'utf8');
+    for (const extracted of [
+        'function buildCppDriver',
+        'function buildPythonDriver',
+        'function buildJavaDriver',
+        'function buildJsDriver',
+        'function parseHarnessOutput',
+    ]) {
+        assert.equal(harness.includes(extracted), false, `${extracted} must live in its own harness module`);
+    }
+    assert.ok(harness.split(/\r?\n/).length < 200, 'harness.ts must remain a bounded coordinator');
+});
 
 test('pattern executor decomposition preserves exports and keeps executor.ts a bounded coordinator', () => {
     assert.equal(createPatternExecutor, patternExecutorAdapter.createPatternExecutor);
