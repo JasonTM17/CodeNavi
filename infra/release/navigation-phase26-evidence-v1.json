@@ -1078,20 +1078,91 @@
       }
     ]
   },
+  "legacyApiUntouched": {
+    "contentType": "application/json; charset=utf-8",
+    "httpStatus": 200,
+    "location": null,
+    "path": "/codenavi/api/v1/problems/1"
+  },
   "legacyDirectPaths": [
     {
-      "bodyText": "Not found",
-      "httpStatus": 404,
+      "bodyText": "",
+      "cacheControl": "no-store",
+      "expectedLocation": "/codenavi/problems/1",
+      "httpStatus": 302,
+      "location": "/codenavi/problems/1",
       "path": "/problems/1"
     },
     {
-      "bodyText": "Not found",
-      "httpStatus": 404,
+      "bodyText": "",
+      "cacheControl": "no-store",
+      "expectedLocation": "/codenavi/problems/1",
+      "httpStatus": 302,
+      "location": "/codenavi/problems/1",
+      "path": "/problems/1/"
+    },
+    {
+      "bodyText": "",
+      "cacheControl": "no-store",
+      "expectedLocation": "/codenavi/problems/7?tab=description",
+      "httpStatus": 302,
+      "location": "/codenavi/problems/7?tab=description",
+      "path": "/problems/7?tab=description"
+    },
+    {
+      "bodyText": "",
+      "cacheControl": "no-store",
+      "expectedLocation": "/codenavi",
+      "httpStatus": 302,
+      "location": "/codenavi",
+      "path": "/problems"
+    },
+    {
+      "bodyText": "",
+      "cacheControl": "no-store",
+      "expectedLocation": "/codenavi",
+      "httpStatus": 302,
+      "location": "/codenavi",
+      "path": "/problems/"
+    },
+    {
+      "bodyText": "",
+      "cacheControl": "no-store",
+      "expectedLocation": "/codenavi",
+      "httpStatus": 302,
+      "location": "/codenavi",
       "path": "/codenavi/practice"
     },
     {
+      "bodyText": "",
+      "cacheControl": "no-store",
+      "expectedLocation": "/codenavi",
+      "httpStatus": 302,
+      "location": "/codenavi",
+      "path": "/codenavi/practice/"
+    },
+    {
+      "bodyText": "",
+      "cacheControl": "no-store",
+      "expectedLocation": "/codenavi",
+      "httpStatus": 302,
+      "location": "/codenavi",
+      "path": "/practice"
+    },
+    {
+      "bodyText": "",
+      "cacheControl": "no-store",
+      "expectedLocation": "/codenavi",
+      "httpStatus": 302,
+      "location": "/codenavi",
+      "path": "/practice/"
+    },
+    {
       "bodyText": "Not found",
+      "cacheControl": null,
+      "expectedLocation": null,
       "httpStatus": 404,
+      "location": null,
       "path": "/codenavi/profile"
     }
   ],
@@ -1103,7 +1174,7 @@
     "NOT_RUN_PROD_DEPLOYED_EDGE (deployed reverse proxy / CDN cache behavior)",
     "NOT_RUN_CI (GitHub Actions CI run)"
   ],
-  "payloadSha256": "6e009b34f68989942dd4f2cd1d5e8c4af3c62e130804679a9c3e9f90fd052467",
+  "payloadSha256": "3825b56c60d5a902cd9fa3efe14c6a2dc60a6e9362146c2c537897cf96d6890d",
   "quickFindAndShortcuts": {
     "paletteButtonOpen": {
       "focusClass": "cn-palette-input",
@@ -1262,12 +1333,18 @@
     "topology": "in-process createApp port 0 host 127.0.0.1 with MemoryStore; temp frontend dir bundling antd-ui.js in RAM; real session cookie and CSRF"
   },
   "scroll": {
+    "catalogAfterBackY": 600,
+    "catalogAfterForwardY": 0,
     "catalogBeforeY": 600,
-    "catalogRestoredExact": false,
+    "catalogRestoredExact": true,
+    "forwardNavigationResetsToTop": true,
+    "gameAfterBackY": 1100,
+    "gameAfterForwardY": 0,
     "gameBeforeY": 1100,
-    "gameRestoredExact": false,
-    "routerManagesScrollInMainSource": false,
-    "scrollRestorationSetting": "auto"
+    "gameLevelForwardY": 0,
+    "gameRestoredExact": true,
+    "routerManagesScrollInMainSource": true,
+    "scrollRestorationSetting": "manual"
   },
   "shareableFilter": {
     "appliedParams": {
@@ -1288,36 +1365,7 @@
     "historyStateBefore": null,
     "projectShareableKeepsAllAppliedKeys": true
   },
-  "specGaps": [
-    {
-      "checklistItems": [
-        0,
-        1
-      ],
-      "id": "LEGACY_UNPREFIXED_WEB_LINKS_404",
-      "measured": {
-        "codenaviPracticeDirectStatus": 404,
-        "routeRedirectFieldsCount": 0,
-        "unprefixedProblemsStatus": 404
-      },
-      "requirement": "Đối chiếu liên kết cũ / giữ alias web khi chưa chuyển đường dẫn",
-      "severity": "low"
-    },
-    {
-      "checklistItems": [
-        2
-      ],
-      "id": "ROUTE_SCROLL_RESTORATION_UNMANAGED",
-      "measured": {
-        "catalogRestoredExact": false,
-        "gameRestoredExact": false,
-        "routerManagesScrollInMainSource": false,
-        "scrollRestorationSetting": "auto"
-      },
-      "requirement": "Lịch sử giữ vị trí cuộn theo route",
-      "severity": "medium"
-    }
-  ],
+  "specGaps": [],
   "trailingSlashChecks": [
     {
       "canonicalPath": "/codenavi/game",

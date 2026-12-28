@@ -148,6 +148,23 @@ export function parseMainRoutes(mainSource) {
     return parsed;
 }
 
+/** Mirror legacyWebRedirectTarget() from static-controller.ts. */
+function legacyWebRedirectTarget(pathname) {
+    if (
+        pathname === '/codenavi/api' ||
+        pathname.startsWith('/codenavi/api/') ||
+        pathname === '/api' ||
+        pathname.startsWith('/api/')
+    ) {
+        return null;
+    }
+    const trimmed = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+    const problem = /^\/problems\/(\d+)$/.exec(trimmed);
+    if (problem) return `/codenavi/problems/${problem[1]}`;
+    if (trimmed === '/problems' || trimmed === '/practice' || trimmed === '/codenavi/practice') return '/codenavi';
+    return null;
+}
+
 /** Extract DEFAULT_SPA_ROUTES regexes from HEAD static-controller.ts so static server matches edge. */
 function buildSpaRegexes() {
     const src = readFileSync(join(ROOT, 'apps/api/src/transport/controllers/static-controller.ts'), 'utf8');
@@ -308,6 +325,12 @@ function startStaticServer(antdJs) {
             }
             if (pathname === '/') {
                 res.writeHead(302, { Location: '/codenavi', 'Cache-Control': 'no-store' });
+                res.end();
+                return;
+            }
+            const legacyTarget = legacyWebRedirectTarget(pathname);
+            if (legacyTarget) {
+                res.writeHead(302, { Location: `${legacyTarget}${url.search}`, 'Cache-Control': 'no-store' });
                 res.end();
                 return;
             }
@@ -557,7 +580,8 @@ test('route map parse từ main.mjs và hợp đồng server static khớp nhau'
     observed.routeMap = parsed;
     assert.match(mainSource, /window\.addEventListener\('popstate'/, 'router listens to popstate');
     assert.match(mainSource, /main\.focus\(\{ preventScroll: true \}\)/, 'router focuses #cn-main after in-place render');
-    assert.equal(/scrollRestoration|window\.scrollTo\(/.test(mainSource), false, 'main.mjs has no explicit route scroll store');
+    assert.match(mainSource, /history\.scrollRestoration\s*=\s*'manual'/, 'router opts into manual history scroll restoration');
+    assert.match(mainSource, /window\.scrollTo\(/, 'router manages per-route scroll positions explicitly');
     assert.ok(existsSync(join(ROOT, 'packages/contracts/fixtures/compat/route-snapshot.json')), 'route-snapshot fixture exists');
 });
 
@@ -1010,54 +1034,96 @@ test('sảnh game: URL ?pillar= lọc đúng môn, bộ lọc ghi vào URL và k
     }
 });
 
-test('vị trí cuộn theo route: router không quản lý scroll restoration; ghi số đo thực trên Chromium', async () => {
+test('vị trí cuộn theo route: router quản lý scroll restoration (manual), Back khôi phục đúng và đi tiến về đầu trang', async () => {
     const h = await getHarness();
     const app = await h.openApp();
     try {
         await app.page.goto(`${h.origin}/codenavi`);
         await waitCatalogReady(app.page);
+        const scrollRestoration = await app.page.evaluate(() => history.scrollRestoration);
+        assert.equal(scrollRestoration, 'manual', 'router sets history.scrollRestoration = manual');
         await app.page.evaluate(() => window.scrollTo(0, 400));
         await app.page.waitForTimeout(150);
         const catalogYBefore = await app.page.evaluate(() => window.scrollY);
-        await app.page.locator('a.cn-problem-title').first().click();
+        await app.page.evaluate(() => {
+            const link = [...document.querySelectorAll('a.cn-problem-title')].find((a) => {
+                const r = a.getBoundingClientRect();
+                return r.width > 0 && r.height > 0 && r.top < innerHeight && r.bottom > 0 && r.left < innerWidth && r.right > 0;
+            });
+            if (!link) throw new Error('no visible problem link at scroll position');
+            link.click();
+        });
         await app.page.waitForSelector('button[data-action="run"]', { timeout: 15000 });
+        await app.page.waitForFunction(() => document.activeElement?.id === 'cn-main', null, { timeout: 15000 });
+        await app.page.waitForTimeout(200);
+        const problemYAfterForward = await app.page.evaluate(() => window.scrollY);
+        const historyStateBeforeBack = await app.page.evaluate(() => history.state);
         await app.page.goBack();
         await app.page.waitForSelector('tr[data-problem-id]', { timeout: 15000 });
+        await app.page.waitForFunction(() => document.activeElement?.id === 'cn-main', null, { timeout: 15000 });
         await app.page.waitForTimeout(600);
         const catalogYAfter = await app.page.evaluate(() => window.scrollY);
+        const historyStateAfterBack = await app.page.evaluate(() => history.state);
 
-        await app.page.goto(`${h.origin}/codenavi/game`);
+        // Forward navigation from catalog to game via topbar link resets to top.
+        await app.page.evaluate(() => window.scrollTo(0, 320));
+        await app.page.waitForTimeout(120);
+        await app.page.evaluate(() => {
+            const link = document.querySelector('.cn-nav a[data-nav="game"]');
+            if (!link) throw new Error('game nav link missing');
+            link.click();
+        });
         await app.page.waitForSelector('.cn-game-world', { timeout: 15000 });
+        await app.page.waitForFunction(() => document.activeElement?.id === 'cn-main', null, { timeout: 15000 });
+        await app.page.waitForTimeout(250);
+        const gameYAfterForward = await app.page.evaluate(() => window.scrollY);
+
         await app.page.evaluate(() => window.scrollTo(0, 1100));
         await app.page.waitForTimeout(150);
         const gameYBefore = await app.page.evaluate(() => window.scrollY);
-        await app.page.locator('a.cn-game-level-card').nth(30).click();
+        await app.page.evaluate(() => {
+            const card = [...document.querySelectorAll('a.cn-game-level-card')].find((a) => {
+                const r = a.getBoundingClientRect();
+                return r.width > 0 && r.height > 0 && r.top < innerHeight && r.bottom > 0 && r.left < innerWidth && r.right > 0;
+            });
+            if (!card) throw new Error('no visible game level card at scroll position');
+            card.click();
+        });
         await app.page.waitForSelector('h1.cn-game-level-title', { timeout: 15000 });
+        await app.page.waitForFunction(() => document.activeElement?.id === 'cn-main', null, { timeout: 15000 });
         await app.page.waitForTimeout(250);
         const gameLevelY = await app.page.evaluate(() => window.scrollY);
         await app.page.goBack();
         await app.page.waitForSelector('.cn-game-world', { timeout: 15000 });
+        await app.page.waitForFunction(() => document.activeElement?.id === 'cn-main', null, { timeout: 15000 });
         await app.page.waitForTimeout(600);
         const gameYAfter = await app.page.evaluate(() => window.scrollY);
 
         for (const v of [catalogYBefore, catalogYAfter, gameYBefore, gameLevelY, gameYAfter]) {
             assert.ok(Number.isFinite(v) && v >= 0);
         }
-        const catalogRestored = Math.abs(catalogYAfter - catalogYBefore) <= 20;
-        const gameRestored = Math.abs(gameYAfter - gameYBefore) <= 20;
-        recordGap(
-            'ROUTE_SCROLL_RESTORATION_UNMANAGED',
-            'medium',
-            'Lịch sử giữ vị trí cuộn theo route khi Back',
-            {
-                mainMjsExplicitScrollStore: false,
-                historyScrollRestoration: 'browser-default (auto)',
-                catalogBack: { yBefore: catalogYBefore, yAfter: catalogYAfter, restored: catalogRestored },
-                gameMapBack: { yBefore: gameYBefore, yAtLevel: gameLevelY, yAfter: gameYAfter, restored: gameRestored },
-            },
-            [4],
-        );
+        assert.ok(catalogYBefore >= 300, `catalog scrolled before leaving (${catalogYBefore})`);
+        assert.equal(problemYAfterForward, 0, 'forward SPA navigation scrolls the new route to top');
+        assert.equal(gameYAfterForward, 0, 'topbar SPA navigation scrolls the new route to top');
+        assert.equal(gameLevelY, 0, 'forward navigation to a game level scrolls to top');
+        assert.equal(catalogYAfter, catalogYBefore, 'Back restores the catalog scrollY exactly');
+        assert.equal(gameYAfter, gameYBefore, 'Back restores the game map scrollY exactly');
+        assert.equal(historyStateBeforeBack, null, 'history.state stays null (scroll store is in memory only)');
+        assert.equal(historyStateAfterBack, null, 'history.state stays null after Back');
+        const catalogRestored = catalogYAfter === catalogYBefore;
+        const gameRestored = gameYAfter === gameYBefore;
+        assert.equal(catalogRestored, true);
+        assert.equal(gameRestored, true);
         observed.scroll = {
+            scrollRestoration,
+            mainMjsExplicitScrollStore: /scrollRestoration|scrollY/.test(
+                readFileSync(join(WEB, 'src/main.mjs'), 'utf8'),
+            ),
+            forwardNavigationReset: {
+                problemYAfterForward,
+                gameYAfterForward,
+                gameLevelY,
+            },
             catalogBack: { yBefore: catalogYBefore, yAfter: catalogYAfter, restored: catalogRestored },
             gameMapBack: { yBefore: gameYBefore, yAtLevel: gameLevelY, yAfter: gameYAfter, restored: gameRestored },
         };
@@ -1161,13 +1227,59 @@ test('URL trực tiếp, refresh, alias/liên kết cũ, trailing slash, trang d
         const inAppTrailingOk = new URL(app.page.url()).pathname === '/codenavi/game/';
         assert.equal(inAppTrailingOk, true);
 
-        // Liên kết cũ / đường dẫn không chuẩn tiền tố: không có route alias chuyển hướng.
-        const legacyChecks = [];
-        for (const p of ['/problems/1', '/codenavi/practice']) {
-            const resp = await app.page.goto(`${h.origin}${p}`, { waitUntil: 'domcontentloaded' });
-            legacyChecks.push({ path: p, mode: 'direct-goto', httpStatus: resp?.status() ?? 0, bodyText: await app.page.evaluate(() => document.body.innerText.trim()) });
-            assert.equal(resp?.status(), 404);
+        // Liên kết cũ / đường dẫn không chuẩn tiền tố: edge 302 về URL chuẩn, giữ nguyên query, không đụng API.
+        const legacyRedirectCases = [
+            { path: '/problems/1', location: '/codenavi/problems/1' },
+            { path: '/problems/1/', location: '/codenavi/problems/1' },
+            { path: '/problems/7?tab=description', location: '/codenavi/problems/7?tab=description' },
+            { path: '/problems', location: '/codenavi' },
+            { path: '/problems/', location: '/codenavi' },
+            { path: '/codenavi/practice', location: '/codenavi' },
+            { path: '/codenavi/practice/', location: '/codenavi' },
+            { path: '/practice', location: '/codenavi' },
+            { path: '/practice/', location: '/codenavi' },
+        ];
+        const legacyRedirects = [];
+        for (const c of legacyRedirectCases) {
+            const manual = await fetch(`${h.origin}${c.path}`, { redirect: 'manual' });
+            const location = manual.headers.get('location');
+            const cacheControl = manual.headers.get('cache-control');
+            await manual.arrayBuffer();
+            assert.equal(manual.status, 302, `legacy ${c.path} redirects with HTTP 302`);
+            assert.equal(location, c.location, `legacy ${c.path} redirects to canonical location`);
+            assert.equal(cacheControl, 'no-store', `legacy ${c.path} redirect disables caching`);
+            legacyRedirects.push({ path: c.path, httpStatus: manual.status, location, cacheControl });
         }
+        const legacyFollowChecks = [];
+        for (const c of [
+            { from: '/problems/1', toPathname: '/codenavi/problems/1', toSearch: '' },
+            { from: '/problems', toPathname: '/codenavi', toSearch: '' },
+            { from: '/codenavi/practice', toPathname: '/codenavi', toSearch: '' },
+            { from: '/practice', toPathname: '/codenavi', toSearch: '' },
+        ]) {
+            const resp = await app.page.goto(`${h.origin}${c.from}`, { waitUntil: 'domcontentloaded' });
+            await app.page.waitForTimeout(700);
+            const snap = await app.page.evaluate(() => ({ pathname: location.pathname, search: location.search }));
+            assert.equal(resp?.status(), 200, `legacy ${c.from} follows the 302 to HTTP 200`);
+            assert.equal(snap.pathname, c.toPathname, `legacy ${c.from} lands on canonical pathname`);
+            assert.equal(snap.search, c.toSearch, `legacy ${c.from} keeps the query string`);
+            legacyFollowChecks.push({ path: c.from, redirectStatus: 302, finalStatus: resp?.status() ?? 0, ...snap });
+        }
+        const legacyApiGuards = [];
+        for (const p of ['/codenavi/api', '/codenavi/api/v1/problems/1', '/api/v1/problems/1']) {
+            const r = await fetch(`${h.origin}${p}`, { redirect: 'manual' });
+            const location = r.headers.get('location');
+            await r.arrayBuffer();
+            assert.notEqual(r.status, 302, `legacy redirects never touch API path ${p}`);
+            assert.equal(location, null, `API path ${p} has no redirect location`);
+            legacyApiGuards.push({ path: p, httpStatus: r.status, location });
+        }
+
+        // Unknown legacy path stays 404 at the hard-load edge; in-app clicks render the SPA 404 view.
+        const profileManual = await fetch(`${h.origin}/codenavi/profile`, { redirect: 'manual' });
+        assert.equal(profileManual.status, 404);
+        await profileManual.arrayBuffer();
+        const legacyInAppChecks = [];
         for (const p of ['/codenavi/practice', '/codenavi/profile']) {
             await app.page.goto(`${h.origin}/codenavi`);
             await waitCatalogReady(app.page);
@@ -1187,16 +1299,13 @@ test('URL trực tiếp, refresh, alias/liên kết cũ, trailing slash, trang d
             }));
             assert.equal(view.title, 'Không tìm thấy trang — CodeNavi');
             assert.equal(view.returnHref, '/codenavi');
-            legacyChecks.push({ path: p, mode: 'in-app-click', httpStatus: 200, ...view });
+            legacyInAppChecks.push({ path: p, mode: 'in-app-click', httpStatus: 200, ...view });
         }
-
-        recordGap(
-            'LEGACY_UNPREFIXED_WEB_LINKS_404',
-            'low',
-            'Đối chiếu liên kết cũ / giữ alias điều hướng cũ khi đường dẫn chưa chuyển được',
-            { probed: legacyChecks.filter((c) => c.mode === 'direct-goto'), note: 'Web route không có bảng redirect/alias trong main.mjs; đường không khớp SPA whitelist trả 404 text của server ở hard load, client-side render view 404 có nút về kho bài.' },
-            [2],
-        );
+        const legacyChecks = [
+            ...legacyRedirects.map((c) => ({ ...c, mode: 'direct-goto' })),
+            { path: '/codenavi/profile', mode: 'direct-goto', httpStatus: profileManual.status, location: null },
+            ...legacyInAppChecks,
+        ];
 
         // Trang design-system: standalone theo STATIC_PAGES, tiêu đề ghi (internal), không nằm trong routes của main.mjs.
         for (const dsPath of ['/codenavi/design-system', '/codenavi/design-system.html']) {
@@ -1219,6 +1328,10 @@ test('URL trực tiếp, refresh, alias/liên kết cũ, trailing slash, trang d
         observed.aliases = {
             rootRedirect: { status: 302, location: '/codenavi' },
             webRouteRedirectsInMainMjs: 0,
+            legacyWebRedirectsHandledByEdge: true,
+            legacyRedirects,
+            legacyFollowChecks,
+            legacyApiGuardsNotRedirected: legacyApiGuards,
             directResults,
             rootSlashNormalized,
             trailingSlashRedirects: trailingChecks,

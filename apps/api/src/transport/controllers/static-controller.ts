@@ -28,6 +28,26 @@ export const STATIC_PAGES: Readonly<Record<string, string>> = Object.freeze({
     '/codenavi/design-system.html': 'design-system.html',
 });
 
+/**
+ * Legacy unprefixed web links and old practice aliases redirect into the
+ * canonical /codenavi SPA routes. API paths are never rewritten here.
+ */
+export function legacyWebRedirectTarget(pathname: string): string | null {
+    if (
+        pathname === '/codenavi/api' ||
+        pathname.startsWith('/codenavi/api/') ||
+        pathname === '/api' ||
+        pathname.startsWith('/api/')
+    ) {
+        return null;
+    }
+    const trimmed = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+    const problem = /^\/problems\/(\d+)$/.exec(trimmed);
+    if (problem) return `/codenavi/problems/${problem[1]}`;
+    if (trimmed === '/problems' || trimmed === '/practice' || trimmed === '/codenavi/practice') return '/codenavi';
+    return null;
+}
+
 export interface StaticControllerDeps {
     frontendDir: string;
     frontendSrcDir: string;
@@ -61,6 +81,18 @@ export function createStaticController(deps: StaticControllerDeps): HttpEdgeCont
     return async function handleStaticRoutes(state) {
         const { res, pathname } = state;
         if (!pathname) return false;
+
+        // Legacy unprefixed links redirect with 302 while preserving the query string.
+        const legacyTarget = legacyWebRedirectTarget(pathname);
+        if (legacyTarget) {
+            const search = state.url?.search || '';
+            res.writeHead(302, {
+                Location: `${legacyTarget}${search}`,
+                'Cache-Control': 'no-store',
+            });
+            res.end();
+            return true;
+        }
 
         if (pathname.startsWith('/codenavi/src/') || pathname.startsWith('/codenavi/assets/')) {
             const isAsset = pathname.startsWith('/codenavi/assets/');

@@ -1056,11 +1056,38 @@ export async function runNavigationPhase26Audit(options = {}) {
             directStatusChecks.push({ path: p, status: r.status() });
         }
         const rootRedirect = await page.request.get(dev.origin + '/', { maxRedirects: 0 });
+        const legacyProbes = [
+            { path: '/problems/1', expectedLocation: '/codenavi/problems/1' },
+            { path: '/problems/1/', expectedLocation: '/codenavi/problems/1' },
+            { path: '/problems/7?tab=description', expectedLocation: '/codenavi/problems/7?tab=description' },
+            { path: '/problems', expectedLocation: '/codenavi' },
+            { path: '/problems/', expectedLocation: '/codenavi' },
+            { path: '/codenavi/practice', expectedLocation: '/codenavi' },
+            { path: '/codenavi/practice/', expectedLocation: '/codenavi' },
+            { path: '/practice', expectedLocation: '/codenavi' },
+            { path: '/practice/', expectedLocation: '/codenavi' },
+            { path: '/codenavi/profile', expectedLocation: null },
+        ];
         const legacyDirectPaths = [];
-        for (const p of ['/problems/1', '/codenavi/practice', '/codenavi/profile']) {
-            const r = await page.request.get(dev.origin + p, { maxRedirects: 0 });
-            legacyDirectPaths.push({ path: p, httpStatus: r.status(), bodyText: (await r.text()).slice(0, 40) });
+        for (const probe of legacyProbes) {
+            const r = await page.request.get(dev.origin + probe.path, { maxRedirects: 0 });
+            const bodyText = await r.text();
+            legacyDirectPaths.push({
+                path: probe.path,
+                expectedLocation: probe.expectedLocation,
+                httpStatus: r.status(),
+                location: r.headers()['location'] || null,
+                cacheControl: r.headers()['cache-control'] || null,
+                bodyText: bodyText.slice(0, 40),
+            });
         }
+        const legacyApiProbe = await page.request.get(dev.origin + '/codenavi/api/v1/problems/1', { maxRedirects: 0 });
+        const legacyApiUntouched = {
+            path: '/codenavi/api/v1/problems/1',
+            httpStatus: legacyApiProbe.status(),
+            location: legacyApiProbe.headers()['location'] || null,
+            contentType: legacyApiProbe.headers()['content-type'] || null,
+        };
         const trailingSlashChecks = [];
         for (const p of ['/codenavi/game/', '/codenavi/history/', '/codenavi/game/level/1/', '/codenavi/game/?pillar=sql']) {
             const r = await page.request.get(dev.origin + p, { maxRedirects: 0 });
@@ -1190,30 +1217,72 @@ export async function runNavigationPhase26Audit(options = {}) {
         await page.evaluate(() => window.scrollTo({ top: 600, behavior: 'instant' }));
         await page.waitForFunction(() => window.scrollY === 600, null, { timeout: 5000 });
         const catBeforeY = await page.evaluate(() => window.scrollY);
-        await page.locator('a.cn-problem-title').first().click();
-        await page.waitForFunction(() => location.pathname.startsWith('/codenavi/problems/') && document.querySelector('#cn-main h1')?.textContent.length > 3, null, { timeout: 20000 });
+        // Click a link that is already inside the viewport so Playwright's own
+        // scroll-into-view does not alter the measured user scroll position.
+        await page.evaluate(() => {
+            const link = [...document.querySelectorAll('a.cn-problem-title')].find((a) => {
+                const r = a.getBoundingClientRect();
+                return r.width > 0 && r.height > 0 && r.top < innerHeight && r.bottom > 0 && r.left < innerWidth && r.right > 0;
+            });
+            if (!link) throw new Error('no visible problem link at scroll position');
+            link.click();
+        });
+        await page.waitForFunction(
+            () => location.pathname.startsWith('/codenavi/problems/') && Boolean(document.querySelector('#cn-main button[data-action="run"]')),
+            null,
+            { timeout: 20000 },
+        );
+        await page.waitForFunction(() => document.activeElement?.id === 'cn-main', null, { timeout: 20000 });
+        await page.waitForTimeout(200);
+        const catAfterForwardY = await page.evaluate(() => window.scrollY);
         await page.goBack();
         await waitCatalogReady(page);
+        await page.waitForFunction(() => document.activeElement?.id === 'cn-main', null, { timeout: 20000 });
         await page.waitForTimeout(700);
         const catAfterBackY = await page.evaluate(() => window.scrollY);
 
-        await page.locator('.cn-nav a[data-nav="game"]').click();
+        await page.evaluate(() => {
+            const link = document.querySelector('.cn-nav a[data-nav="game"]');
+            if (!link) throw new Error('game nav link missing');
+            link.click();
+        });
         await waitGameMapReady(page);
+        await page.waitForFunction(() => document.activeElement?.id === 'cn-main', null, { timeout: 20000 });
+        await page.waitForTimeout(200);
+        const gameAfterForwardY = await page.evaluate(() => window.scrollY);
         await page.evaluate(() => window.scrollTo({ top: 1100, behavior: 'instant' }));
         await page.waitForFunction(() => window.scrollY === 1100, null, { timeout: 5000 });
         const gameBeforeY = await page.evaluate(() => window.scrollY);
-        await page.locator('.cn-game-level-card:visible').nth(10).click();
+        await page.evaluate(() => {
+            const card = [...document.querySelectorAll('a.cn-game-level-card')].find((a) => {
+                const r = a.getBoundingClientRect();
+                return r.width > 0 && r.height > 0 && r.top < innerHeight && r.bottom > 0 && r.left < innerWidth && r.right > 0;
+            });
+            if (!card) throw new Error('no visible game level card at scroll position');
+            card.click();
+        });
         await page.waitForFunction(() => location.pathname.startsWith('/codenavi/game/level/') && document.querySelector('.cn-game-level-title'), null, { timeout: 20000 });
+        await page.waitForFunction(() => document.activeElement?.id === 'cn-main', null, { timeout: 20000 });
+        await page.waitForTimeout(200);
+        const gameLevelForwardY = await page.evaluate(() => window.scrollY);
         await page.goBack();
         await waitGameMapReady(page);
+        await page.waitForFunction(() => document.activeElement?.id === 'cn-main', null, { timeout: 20000 });
         await page.waitForTimeout(700);
         const gameAfterBackY = await page.evaluate(() => window.scrollY);
         const scrollMeasurement = {
             scrollRestorationSetting,
             catalogBeforeY: catBeforeY,
+            catalogAfterBackY: catAfterBackY,
+            catalogAfterForwardY: catAfterForwardY,
             catalogRestoredExact: catAfterBackY === catBeforeY,
             gameBeforeY,
+            gameAfterBackY,
+            gameAfterForwardY,
+            gameLevelForwardY,
             gameRestoredExact: gameAfterBackY === gameBeforeY,
+            forwardNavigationResetsToTop:
+                catAfterForwardY === 0 && gameAfterForwardY === 0 && gameLevelForwardY === 0,
             routerManagesScrollInMainSource: /scrollRestoration|scrollY/.test(mainSource),
         };
         diagnostics.scrollAfterBackSamples = { catAfterBackY, gameAfterBackY };
@@ -1424,7 +1493,15 @@ export async function runNavigationPhase26Audit(options = {}) {
                     j.titleAfterBack === expectedLevelTitles[i] &&
                     j.titleAfterReload === expectedLevelTitles[i],
             ) && new Set(expectedLevelTitles).size === 4;
-        const unprefixedLegacy404 = legacyDirectPaths.filter((p) => p.path === '/problems/1' || p.path === '/codenavi/practice').every((p) => p.httpStatus === 404);
+        const legacyPathsOk =
+            legacyDirectPaths.every((p) =>
+                p.expectedLocation
+                    ? p.httpStatus === 302 && p.location === p.expectedLocation && p.cacheControl === 'no-store'
+                    : p.httpStatus === 404 && p.location === null,
+            ) &&
+            legacyApiUntouched.httpStatus === 200 &&
+            legacyApiUntouched.location === null &&
+            /application\/json/.test(legacyApiUntouched.contentType || '');
         const trailingSlashOk = trailingSlashChecks.every(
             (c) => c.httpStatus === 302 && c.location === `${c.canonicalPath}${new URL(c.path, 'http://audit.local').search}`,
         );
@@ -1456,10 +1533,17 @@ export async function runNavigationPhase26Audit(options = {}) {
             revokedBack.canaryInTitleAfterBack === false &&
             revokedBack.h2AfterBack === 'Không tải được đề bài';
 
-        if (unprefixedLegacy404) {
+        if (!legacyPathsOk) {
+            const failures = legacyDirectPaths
+                .filter((p) =>
+                    p.expectedLocation
+                        ? !(p.httpStatus === 302 && p.location === p.expectedLocation && p.cacheControl === 'no-store')
+                        : !(p.httpStatus === 404 && p.location === null),
+                )
+                .map((p) => ({ path: p.path, httpStatus: p.httpStatus, location: p.location }));
             pushGap('LEGACY_UNPREFIXED_WEB_LINKS_404', 'low', 'Đối chiếu liên kết cũ / giữ alias web khi chưa chuyển đường dẫn', [0, 1], {
-                unprefixedProblemsStatus: 404,
-                codenaviPracticeDirectStatus: 404,
+                failingPaths: failures,
+                legacyApiUntouched,
                 routeRedirectFieldsCount: routeTable.filter((r) => r.hasRedirectField).length,
             });
         }
@@ -1518,12 +1602,19 @@ export async function runNavigationPhase26Audit(options = {}) {
                 historyStateIsNull: urlShareability.historyStateAfterLoad === null,
             });
         }
-        if (!scrollMeasurement.catalogRestoredExact || !scrollMeasurement.gameRestoredExact) {
+        const scrollManagedOk =
+            scrollMeasurement.scrollRestorationSetting === 'manual' &&
+            scrollMeasurement.routerManagesScrollInMainSource === true &&
+            scrollMeasurement.catalogRestoredExact === true &&
+            scrollMeasurement.gameRestoredExact === true &&
+            scrollMeasurement.forwardNavigationResetsToTop === true;
+        if (!scrollManagedOk) {
             pushGap('ROUTE_SCROLL_RESTORATION_UNMANAGED', 'medium', 'Lịch sử giữ vị trí cuộn theo route', [2], {
                 scrollRestorationSetting: scrollMeasurement.scrollRestorationSetting,
                 routerManagesScrollInMainSource: scrollMeasurement.routerManagesScrollInMainSource,
                 catalogRestoredExact: scrollMeasurement.catalogRestoredExact,
                 gameRestoredExact: scrollMeasurement.gameRestoredExact,
+                forwardNavigationResetsToTop: scrollMeasurement.forwardNavigationResetsToTop,
             });
         }
         if (!revokedRevalidatedOk) {
@@ -1560,6 +1651,7 @@ export async function runNavigationPhase26Audit(options = {}) {
             rootHttpRedirect: { from: '/', status: rootRedirect.status(), location: rootRedirect.headers()['location'] || null },
             directRouteChecks: directStatusChecks,
             legacyDirectPaths,
+            legacyApiUntouched,
             trailingSlashChecks,
             legacyApiContract: { aliasCount: legacyAliases.length, getAliasesExercisedInBrowser: legacyApiResults },
             quickFindAndShortcuts: {

@@ -1,613 +1,506 @@
 {
-  "schemaVersion": 1,
-  "evidenceLabel": "measured-chromium-on-working-tree-with-phase26-fixes",
-  "sourceCommit": "09df994 + uncommitted Phase 26 navigation fixes (working tree)",
-  "scope": {
-    "mode": "Offline Chromium E2E + kiểm tĩnh mã nguồn HEAD; không sửa file tracked sản phẩm",
-    "webRoot": "apps/web",
-    "staticServer": "node:http bind 127.0.0.1 cổng ephemeral (0), dùng đúng DEFAULT_SPA_ROUTES và STATIC_PAGES từ apps/api/src/transport/controllers/static-controller.ts, redirect / → /codenavi, và 302 canonical hóa trailing slash giữ query như static-controller",
-    "antdBundle": "Dựng bằng esbuild vào bộ nhớ từ apps/web/src/components/antd/index.tsx và phục vụ tại /codenavi/assets/antd-ui.js (không ghi artifact vào repo)",
-    "apiMock": "Mock ở tầng mạng bằng context.route(**/api/v1/**); danh mục và chi tiết 99 bài lấy từ content/problems/* qua đúng projection.publicProblem của HEAD; campaign từ content/game/campaign.json; session/submissions/game/contest mẫu lấy từ packages/contracts/fixtures/mobile-v1/route-samples.json",
-    "localeDefault": "vi",
-    "testCommand": "node --test tests/infra/navigation-tc26.test.mjs",
-    "expectedSummary": {
-      "tests": 13,
-      "pass": 13,
-      "fail": 0,
-      "skipped": 0
-    },
-    "browserExecutableName": "chrome.exe (Google Chrome thật trên máy, Playwright điều khiển headless)"
-  },
-  "navigationTree": {
-    "mapping": [
+  "aliasAudit": {
+    "apiLegacyAliases": [
       {
-        "target": "Trang chủ",
-        "actualLabel": "Brand CodeNavi",
-        "selector": "a.cn-brand",
-        "href": "/codenavi",
-        "note": "Không có màn Trang chủ tĩnh tách biệt; / và /codenavi đều về catalog Kho bài tập"
+        "canonicalPath": "/codenavi/api/v1/admin/audit/logs",
+        "legacyPath": "/codenavi/api/v1/admin/audit",
+        "method": "GET"
       },
       {
-        "target": "Kho bài",
-        "actualLabel": "Luyện tập (nav) / Kho bài tập (h1)",
-        "selector": ".cn-nav a[data-nav=\"practice\"]",
-        "href": "/codenavi"
+        "canonicalPath": "/codenavi/api/v1/admin/judging/operations",
+        "legacyPath": "/codenavi/api/v1/admin/operations",
+        "method": "GET"
       },
       {
-        "target": "Game",
-        "actualLabel": "Game",
-        "selector": ".cn-nav a[data-nav=\"game\"]",
-        "href": "/codenavi/game",
-        "note": "Đúng 1 mục Game trong .cn-nav (innerText Game sau applyShellStrings)"
+        "canonicalPath": "/codenavi/api/v1/judging/capabilities",
+        "legacyPath": "/codenavi/api/v1/capabilities",
+        "method": "GET"
       },
       {
-        "target": "Thi",
-        "actualLabel": "Contest",
-        "selector": ".cn-nav a[data-nav=\"contests\"]",
-        "href": "/codenavi/contests"
+        "canonicalPath": "/codenavi/api/v1/leaderboard/practice",
+        "legacyPath": "/codenavi/api/v1/leaderboard",
+        "method": "GET"
       },
       {
-        "target": "Hồ sơ",
-        "actualLabel": "Tài khoản (h1) / Đăng nhập (#cn-account) / Bài nộp (nav history)",
-        "selector": "#cn-account hoặc .cn-nav a[data-nav=\"history\"]",
-        "href": "/codenavi/account và /codenavi/history",
-        "note": "Không có mục nav mang nhãn nguyên văn \"Hồ sơ\"; nav history gắn nhãn \"Bài nộp\""
+        "canonicalPath": "/codenavi/api/v1/catalog/problems",
+        "legacyPath": "/codenavi/api/v1/problems",
+        "method": "GET"
+      },
+      {
+        "canonicalPath": "/codenavi/api/v1/catalog/problems/{problemId}",
+        "legacyPath": "/codenavi/api/v1/problems/{pid}",
+        "method": "GET"
+      },
+      {
+        "canonicalPath": "/codenavi/api/v1/catalog/problems/{problemId}/bookmark",
+        "legacyPath": "/codenavi/api/v1/problems/{pid}/bookmark",
+        "method": "POST"
+      },
+      {
+        "canonicalPath": "/codenavi/api/v1/submissions/runs",
+        "legacyPath": "/codenavi/api/v1/runs",
+        "method": "POST"
+      },
+      {
+        "canonicalPath": "/codenavi/api/v1/auth/session",
+        "legacyPath": "/codenavi/api/v1/session",
+        "method": "GET"
+      },
+      {
+        "canonicalPath": "/system/health",
+        "legacyPath": "/healthz",
+        "method": "GET"
+      },
+      {
+        "canonicalPath": "/system/metrics",
+        "legacyPath": "/metrics",
+        "method": "GET"
+      },
+      {
+        "canonicalPath": "/system/ready",
+        "legacyPath": "/readyz",
+        "method": "GET"
       }
     ],
-    "otherNavItems": [
-      {
-        "nav": "leaderboard",
-        "label": "Xếp hạng",
-        "href": "/codenavi/leaderboard",
-        "current": null
-      },
-      {
-        "nav": "author",
-        "label": "Biên soạn đề",
-        "href": "/codenavi/author",
-        "current": null
-      }
+    "apiLegacyAliasesCount": 12,
+    "apiLegacyPathsExercisedByBrowser": [
+      "/session",
+      "/capabilities",
+      "/problems",
+      "/problems/1",
+      "/leaderboard"
     ],
-    "gameMenuCount": 1,
-    "studyPlanCards": [
-      {
-        "plan": "algorithm",
-        "title": "Algorithms",
-        "tagline": "DP · Graph · Tree",
-        "badge": "0/32",
-        "launchHref": null
-      },
-      {
-        "plan": "sql",
-        "title": "SQL Lab",
-        "tagline": "Window · CTE · Cohort",
-        "badge": "0/32",
-        "launchHref": null
-      },
-      {
-        "plan": "system_design",
-        "title": "SysDesign Game",
-        "tagline": "SLO · Chaos · RAG",
-        "badge": "0/20",
-        "launchHref": "/codenavi/game"
-      },
-      {
-        "plan": "design_pattern",
-        "title": "Design Patterns",
-        "tagline": "GoF · SOLID · AST",
-        "badge": "0/15",
-        "launchHref": null
-      }
-    ],
-    "fourPillarWorldGroupsInGameMap": {
-      "system_design": 4,
-      "design_pattern": 4,
-      "algorithm": 2,
-      "sql": 2,
-      "totalWorlds": 12
-    },
-    "gameModeFilterButtons": [
-      "all",
-      "sysdesign",
-      "patterns",
-      "algorithm",
-      "sql"
-    ],
-    "treeShellEvidence": {
-      "shell": {
-        "title": "CodeNavi",
-        "focusTag": "BODY",
-        "brand": {
-          "href": "/codenavi",
-          "text": "</>CodeNavi"
-        },
-        "nav": [
-          {
-            "nav": "practice",
-            "label": "Luyện tập",
-            "href": "/codenavi",
-            "current": "page"
-          },
-          {
-            "nav": "game",
-            "label": "Game",
-            "href": "/codenavi/game",
-            "current": null
-          },
-          {
-            "nav": "contests",
-            "label": "Contest",
-            "href": "/codenavi/contests",
-            "current": null
-          },
-          {
-            "nav": "leaderboard",
-            "label": "Xếp hạng",
-            "href": "/codenavi/leaderboard",
-            "current": null
-          },
-          {
-            "nav": "history",
-            "label": "Bài nộp",
-            "href": "/codenavi/history",
-            "current": null
-          },
-          {
-            "nav": "author",
-            "label": "Biên soạn đề",
-            "href": "/codenavi/author",
-            "current": null
-          }
-        ],
-        "account": {
-          "label": "Đăng nhập",
-          "href": "/codenavi/account?next=%2F"
-        },
-        "plans": [
-          {
-            "plan": "algorithm",
-            "title": "Algorithms",
-            "tagline": "DP · Graph · Tree",
-            "badge": "0/32",
-            "launchHref": null
-          },
-          {
-            "plan": "sql",
-            "title": "SQL Lab",
-            "tagline": "Window · CTE · Cohort",
-            "badge": "0/32",
-            "launchHref": null
-          },
-          {
-            "plan": "system_design",
-            "title": "SysDesign Game",
-            "tagline": "SLO · Chaos · RAG",
-            "badge": "0/20",
-            "launchHref": "/codenavi/game"
-          },
-          {
-            "plan": "design_pattern",
-            "title": "Design Patterns",
-            "tagline": "GoF · SOLID · AST",
-            "badge": "0/15",
-            "launchHref": null
-          }
-        ],
-        "h1": "Kho bài tập"
-      },
-      "walk": [
-        {
-          "nav": "game",
-          "url": "/codenavi/game",
-          "title": "Game — CodeNavi",
-          "activeId": "cn-main"
-        },
-        {
-          "nav": "contests",
-          "url": "/codenavi/contests",
-          "title": "Contest — CodeNavi",
-          "activeId": "cn-main"
-        },
-        {
-          "nav": "history",
-          "url": "/codenavi/history",
-          "title": "Lịch sử bài nộp — CodeNavi",
-          "activeId": "cn-main"
-        },
-        {
-          "nav": "practice",
-          "url": "/codenavi",
-          "title": "CodeNavi",
-          "activeId": "cn-main"
-        }
+    "designSystem": {
+      "listedInMainRoutes": false,
+      "paths": [
+        "/codenavi/design-system",
+        "/codenavi/design-system.html"
       ],
-      "accountScreen": {
-        "url": "/codenavi/account",
-        "title": "Tài khoản — CodeNavi",
-        "h1": "Tài khoản CodeNavi",
-        "activeId": "cn-main"
-      }
-    }
-  },
-  "routeMap": [
-    {
-      "index": 0,
-      "pattern": "/^\\/problems\\/(\\d+)$/",
-      "exampleUrl": "/codenavi/problems/1",
-      "nav": "practice",
-      "title": "CodeNavi",
-      "loader": "./features/workspace/workspace-view.mjs",
-      "hasRedirectField": false,
-      "publicBase": "/codenavi",
-      "navLabelVi": "Luyện tập",
-      "inDefaultSpaRoutes": true,
-      "returnTarget": "Trang chủ / Kho bài: brand .cn-brand (href /codenavi); nút drawer quay lại danh sách; lỗi đề: nút Thử lại + topbar Luyện tập",
-      "emptyState": "Không tải được đề bài (mở lạnh 403: Bạn không có quyền thực hiện thao tác này.; 404: Không tìm thấy bài tập.) + nút Thử lại ngoài .cn-empty",
-      "focusAfterEntry": "Tải trực tiếp: BODY; điều hướng trong SPA tới màn này: #cn-main"
-    },
-    {
-      "index": 1,
-      "pattern": "/^\\/contests\\/([a-f0-9-]{36})$/",
-      "exampleUrl": "/codenavi/contests/019b1000-0000-7000-8000-000000000001",
-      "nav": "contests",
-      "title": "Contest — CodeNavi",
-      "loader": "./features/contests/contest-view.mjs",
-      "hasRedirectField": false,
-      "publicBase": "/codenavi",
-      "navLabelVi": "Contest",
-      "inDefaultSpaRoutes": true,
-      "returnTarget": "a.cn-back-link (← Danh sách contest, href /codenavi/contests); lỗi tải: nút Thử lại",
-      "emptyState": "Không tải được contest + nút Thử lại (lỗi API); contest rỗng chung xem route /contests",
-      "focusAfterEntry": "Tải trực tiếp: BODY; trong SPA: #cn-main (trừ điều hướng bằng location.href sau khi đăng nhập → BODY)"
-    },
-    {
-      "index": 2,
-      "pattern": "/^\\/contests$/",
-      "exampleUrl": "/codenavi/contests",
-      "nav": "contests",
-      "title": "Contest — CodeNavi",
-      "loader": "./features/contests/contest-view.mjs",
-      "hasRedirectField": false,
-      "publicBase": "/codenavi",
-      "navLabelVi": "Contest",
-      "inDefaultSpaRoutes": true,
-      "returnTarget": "Topbar Luyện tập / brand; link Xem bài tập luyện tập (/codenavi) khi danh sách rỗng",
-      "emptyState": "Chưa có contest nào + link Xem bài tập luyện tập (/codenavi)",
-      "focusAfterEntry": "Tải trực tiếp: BODY; trong SPA: #cn-main"
-    },
-    {
-      "index": 3,
-      "pattern": "/^\\/leaderboard$/",
-      "exampleUrl": "/codenavi/leaderboard",
-      "nav": "leaderboard",
-      "title": {
-        "vi": "Xếp hạng — CodeNavi",
-        "en": "Leaderboard — CodeNavi"
-      },
-      "loader": "./features/leaderboard/leaderboard-view.mjs",
-      "hasRedirectField": false,
-      "publicBase": "/codenavi",
-      "navLabelVi": "Xếp hạng",
-      "inDefaultSpaRoutes": true,
-      "returnTarget": "Topbar nav hoặc link Luyện tập ngay (/codenavi) trong trạng thái rỗng",
-      "emptyState": "Chưa có dữ liệu xếp hạng + link Luyện tập ngay (/codenavi); lỗi API: Không tải được bảng xếp hạng + Thử lại",
-      "focusAfterEntry": "Tải trực tiếp: BODY; trong SPA: #cn-main"
-    },
-    {
-      "index": 4,
-      "pattern": "/^\\/history$/",
-      "exampleUrl": "/codenavi/history",
-      "nav": "history",
-      "title": {
-        "vi": "Lịch sử bài nộp — CodeNavi",
-        "en": "Submissions — CodeNavi"
-      },
-      "loader": "./features/history/history-view.mjs",
-      "hasRedirectField": false,
-      "publicBase": "/codenavi",
-      "navLabelVi": "Bài nộp",
-      "inDefaultSpaRoutes": true,
-      "returnTarget": "Guest: link Về kho bài tập (/codenavi) ngoài .cn-empty-cta hoặc #cn-account; đã đăng nhập: link Đi tới kho bài tập (/codenavi)",
-      "emptyState": "Guest: Đăng nhập để xem bài nộp (+ link Về kho bài tập); đã đăng nhập rỗng: Bạn chưa có bài nộp + link Đi tới kho bài tập",
-      "focusAfterEntry": "Tải trực tiếp: BODY; trong SPA: #cn-main; click link quay về kho bài: #cn-main"
-    },
-    {
-      "index": 5,
-      "pattern": "/^\\/account$/",
-      "exampleUrl": "/codenavi/account",
-      "nav": null,
-      "title": {
-        "vi": "Tài khoản — CodeNavi",
-        "en": "Account — CodeNavi"
-      },
-      "loader": "./features/auth/auth-view.mjs",
-      "hasRedirectField": false,
-      "publicBase": "/codenavi",
-      "navLabelVi": null,
-      "inDefaultSpaRoutes": true,
-      "returnTarget": "Topbar nav / brand (màn hình tài khoản không có nút quay lại riêng ngoài shell)",
-      "emptyState": "Không có trạng thái danh sách rỗng (form đăng nhập/đăng ký cho guest; hồ sơ tài khoản cho user)",
-      "focusAfterEntry": "Tải trực tiếp: BODY; trong SPA: #cn-main"
-    },
-    {
-      "index": 6,
-      "pattern": "/^\\/author$/",
-      "exampleUrl": "/codenavi/author",
-      "nav": "author",
-      "title": {
-        "vi": "Biên soạn — CodeNavi",
-        "en": "Authoring — CodeNavi"
-      },
-      "loader": "./features/authoring/author-view.mjs",
-      "hasRedirectField": false,
-      "publicBase": "/codenavi",
-      "navLabelVi": "Biên soạn đề",
-      "inDefaultSpaRoutes": true,
-      "returnTarget": "Không có link/nút trong #cn-main khi thiếu quyền (0 phần tử tương tác); đích quay về dùng topbar nav (6 mục)",
-      "emptyState": "Cần quyền biên soạn đề (chỉ tiêu đề + mô tả, không có CTA trong main)",
-      "focusAfterEntry": "Tải trực tiếp: BODY; trong SPA: #cn-main"
-    },
-    {
-      "index": 7,
-      "pattern": "/^\\/game$/",
-      "exampleUrl": "/codenavi/game",
-      "nav": "game",
-      "title": {
-        "vi": "Game — CodeNavi",
-        "en": "Game — CodeNavi"
-      },
-      "loader": "./features/game/game-view.mjs",
-      "hasRedirectField": false,
-      "publicBase": "/codenavi",
-      "navLabelVi": "Game",
-      "inDefaultSpaRoutes": true,
-      "returnTarget": "Topbar Game (đang active); từ màn level có a.cn-game-back về /codenavi/game; khi lỗi map có nút Thử lại",
-      "emptyState": "Tìm kiếm/lọc không khớp: .cn-game-empty-filter Không tìm thấy level phù hợp. + nút Xóa bộ lọc (bấm khôi phục đủ 12 world)",
-      "focusAfterEntry": "Tải trực tiếp: BODY; trong SPA: #cn-main",
-      "urlContract": "/codenavi/game?pillar=algorithm|sql|system_design|design_pattern lọc world và đồng bộ URL; Back khôi phục ?pillar="
-    },
-    {
-      "index": 8,
-      "pattern": "/^\\/game\\/level\\/(\\d+)$/",
-      "exampleUrl": "/codenavi/game/level/1",
-      "nav": "game",
-      "title": {
-        "vi": "Giữ hệ thống không sập — CodeNavi",
-        "en": "Keep it standing — CodeNavi"
-      },
-      "loader": "./features/game/level-view.mjs",
-      "hasRedirectField": false,
-      "publicBase": "/codenavi",
-      "navLabelVi": "Game",
-      "inDefaultSpaRoutes": true,
-      "returnTarget": "a.cn-game-back (href /codenavi/game, nhãn về bản đồ) — bấm thật về /codenavi/game, focus #cn-main",
-      "emptyState": "Level 404/403 khi tải: renderRouteError của router → Không mở được không gian học tập + nút Thử lại (activeNav bị null)",
-      "focusAfterEntry": "Tải trực tiếp: BODY; sau Back hoặc chuyển trong SPA: #cn-main",
-      "documentTitle": "Động theo level: \"<h1 cn-game-level-title> — CodeNavi\""
-    },
-    {
-      "index": 9,
-      "pattern": "/^\\/?$/",
-      "exampleUrl": "/codenavi",
-      "nav": "practice",
-      "title": "CodeNavi",
-      "loader": "./features/catalog/catalog-view.mjs",
-      "hasRedirectField": false,
-      "publicBase": "/codenavi",
-      "navLabelVi": "Luyện tập",
-      "inDefaultSpaRoutes": true,
-      "returnTarget": "Trang chủ/Kho bài chính là điểm gốc (brand href /codenavi)",
-      "emptyState": "Chưa có bài phù hợp (cả khi bank rỗng lẫn lọc không khớp) + nút Xóa bộ lọc (bấm xóa sạch q/track về /codenavi?page=1)",
-      "focusAfterEntry": "Tải trực tiếp: BODY; chuyển từ route khác sang: #cn-main (trừ khi click mục practice khi đã đứng ở /codenavi: focus nằm trên thẻ A của nav)"
-    }
-  ],
-  "standaloneInternalPages": [
-    {
-      "url": "/codenavi/design-system",
-      "file": "apps/web/design-system.html",
-      "httpStatus": 200,
-      "title": "CodeNavi · Design System sample (internal)",
-      "h1": "Bộ thành phần Design System 2.0",
-      "inMainRoutes": false,
       "returnLinksToApp": 0,
-      "note": "Giữ standalone có ghi chú: title đã đánh dấu (internal), nhưng trang không có liên kết quay lại SPA và không có nav focus của SPA"
+      "standalone": true,
+      "title": "CodeNavi · Design System sample (internal)"
     },
-    {
-      "url": "/codenavi/design-system.html",
-      "file": "apps/web/design-system.html",
-      "httpStatus": 200,
-      "title": "CodeNavi · Design System sample (internal)",
-      "h1": "Bộ thành phần Design System 2.0",
-      "inMainRoutes": false,
-      "returnLinksToApp": 0
-    }
-  ],
-  "tc26": [
-    {
-      "pillar": "algorithm",
-      "label": "Algorithm",
-      "levelId": "1",
-      "initial": {
-        "pathname": "/codenavi/game/level/1",
-        "h1": "Tổng kiện hàng tại các kho",
-        "title": "Tổng kiện hàng tại các kho — CodeNavi",
-        "kicker": "Algorithm Arena"
+    "directResults": [
+      {
+        "focusTag": "BODY",
+        "h1": "Kho bài tập",
+        "path": "/",
+        "pathname": "/codenavi",
+        "status": 200,
+        "title": "CodeNavi"
       },
-      "switchedTo": {
-        "pathname": "/codenavi/problems/21",
-        "pillar": "sql",
-        "title": "21. Đơn hàng đã thanh toán — CodeNavi"
+      {
+        "focusTag": "BODY",
+        "h1": "Kho bài tập",
+        "path": "/codenavi",
+        "pathname": "/codenavi",
+        "status": 200,
+        "title": "CodeNavi"
       },
-      "afterBack": {
-        "pathname": "/codenavi/game/level/1",
-        "h1": "Tổng kiện hàng tại các kho",
-        "title": "Tổng kiện hàng tại các kho — CodeNavi",
-        "activeElement": "#cn-main"
-      },
-      "afterReload": {
-        "pathname": "/codenavi/game/level/1",
-        "h1": "Tổng kiện hàng tại các kho",
-        "title": "Tổng kiện hàng tại các kho — CodeNavi"
-      },
-      "deepLinkOk": true,
-      "backOk": true,
-      "reloadOk": true,
-      "modeValue": "stdin_stdout (và các mode code thuật toán)",
-      "gameNotChangedAfterBackAndReload": true,
-      "note": "Đổi môn bằng Ctrl+K chọn bài của môn khác → URL /codenavi/problems/<id môn khác> → Back về /game/level/<id ban đầu> → reload vẫn đúng màn; document.title động theo từng level."
-    },
-    {
-      "pillar": "sql",
-      "label": "SQL",
-      "levelId": "21",
-      "initial": {
-        "pathname": "/codenavi/game/level/21",
-        "h1": "Đơn hàng đã thanh toán",
-        "title": "Đơn hàng đã thanh toán — CodeNavi",
-        "kicker": "SQL Lab Arena"
-      },
-      "switchedTo": {
-        "pathname": "/codenavi/problems/41",
-        "pillar": "system_design",
-        "title": "41. Viral Tech Blog Launch — CodeNavi"
-      },
-      "afterBack": {
-        "pathname": "/codenavi/game/level/21",
-        "h1": "Đơn hàng đã thanh toán",
-        "title": "Đơn hàng đã thanh toán — CodeNavi",
-        "activeElement": "#cn-main"
-      },
-      "afterReload": {
-        "pathname": "/codenavi/game/level/21",
-        "h1": "Đơn hàng đã thanh toán",
-        "title": "Đơn hàng đã thanh toán — CodeNavi"
-      },
-      "deepLinkOk": true,
-      "backOk": true,
-      "reloadOk": true,
-      "modeValue": "sql_query",
-      "gameNotChangedAfterBackAndReload": true,
-      "note": "Đổi môn bằng Ctrl+K chọn bài của môn khác → URL /codenavi/problems/<id môn khác> → Back về /game/level/<id ban đầu> → reload vẫn đúng màn; document.title động theo từng level."
-    },
-    {
-      "pillar": "design_pattern",
-      "label": "Design Patterns",
-      "levelId": "62",
-      "initial": {
-        "pathname": "/codenavi/game/level/62",
-        "h1": "Strategy: Động cơ tính giá linh hoạt",
-        "title": "Strategy: Động cơ tính giá linh hoạt — CodeNavi",
-        "kicker": "Phòng thực hành Design Pattern"
-      },
-      "switchedTo": {
+      {
+        "focusTag": "BODY",
+        "h1": "1. Tổng kiện hàng tại các kho",
+        "path": "/codenavi/problems/1",
         "pathname": "/codenavi/problems/1",
-        "pillar": "algorithm",
+        "status": 200,
         "title": "1. Tổng kiện hàng tại các kho — CodeNavi"
       },
-      "afterBack": {
-        "pathname": "/codenavi/game/level/62",
-        "h1": "Strategy: Động cơ tính giá linh hoạt",
-        "title": "Strategy: Động cơ tính giá linh hoạt — CodeNavi",
-        "activeElement": "#cn-main"
-      },
-      "afterReload": {
-        "pathname": "/codenavi/game/level/62",
-        "h1": "Strategy: Động cơ tính giá linh hoạt",
-        "title": "Strategy: Động cơ tính giá linh hoạt — CodeNavi"
-      },
-      "deepLinkOk": true,
-      "backOk": true,
-      "reloadOk": true,
-      "modeValue": "design_pattern",
-      "gameNotChangedAfterBackAndReload": true,
-      "note": "Đổi môn bằng Ctrl+K chọn bài của môn khác → URL /codenavi/problems/<id môn khác> → Back về /game/level/<id ban đầu> → reload vẫn đúng màn; document.title động theo từng level."
-    },
-    {
-      "pillar": "system_design",
-      "label": "System Design",
-      "levelId": "41",
-      "initial": {
-        "pathname": "/codenavi/game/level/41",
-        "h1": "Blog bùng nổ sau một đêm",
-        "title": "Blog bùng nổ sau một đêm — CodeNavi",
-        "kicker": null
-      },
-      "switchedTo": {
-        "pathname": "/codenavi/problems/21",
-        "pillar": "sql",
-        "title": "21. Đơn hàng đã thanh toán — CodeNavi"
-      },
-      "afterBack": {
-        "pathname": "/codenavi/game/level/41",
-        "h1": "Blog bùng nổ sau một đêm",
-        "title": "Blog bùng nổ sau một đêm — CodeNavi",
-        "activeElement": "#cn-main"
-      },
-      "afterReload": {
-        "pathname": "/codenavi/game/level/41",
-        "h1": "Blog bùng nổ sau một đêm",
-        "title": "Blog bùng nổ sau một đêm — CodeNavi"
-      },
-      "deepLinkOk": true,
-      "backOk": true,
-      "reloadOk": true,
-      "modeValue": "system_design",
-      "gameNotChangedAfterBackAndReload": true,
-      "note": "Đổi môn bằng Ctrl+K chọn bài của môn khác → URL /codenavi/problems/<id môn khác> → Back về /game/level/<id ban đầu> → reload vẫn đúng màn; document.title động theo từng level."
-    }
-  ],
-  "revokedLinkChecks": {
-    "coldResults": [
       {
-        "problemId": "5",
-        "httpStatus": 403,
-        "leaked": false,
-        "h2": "Không tải được đề bài",
-        "desc": "Bạn không có quyền thực hiện thao tác này.",
-        "buttons": [
-          "Thử lại"
-        ],
-        "returnTarget": "topbar Luyện tập (/codenavi) hoặc nút Thử lại (sibling ngoài .cn-empty)"
+        "focusTag": "BODY",
+        "h1": "Giữ hệ thống không sập.Chinh phục 99 thử thách.",
+        "path": "/codenavi/game",
+        "pathname": "/codenavi/game",
+        "status": 200,
+        "title": "Game — CodeNavi"
       },
       {
-        "problemId": "6",
-        "httpStatus": 404,
-        "leaked": false,
-        "h2": "Không tải được đề bài",
-        "desc": "Không tìm thấy bài tập.",
-        "buttons": [
-          "Thử lại"
-        ],
-        "returnTarget": "topbar Luyện tập (/codenavi) hoặc nút Thử lại (sibling ngoài .cn-empty)"
+        "focusTag": "BODY",
+        "h1": "Contest lập trình",
+        "path": "/codenavi/contests",
+        "pathname": "/codenavi/contests",
+        "status": 200,
+        "title": "Contest — CodeNavi"
+      },
+      {
+        "focusTag": "BODY",
+        "h1": "Bảng xếp hạng luyện tập",
+        "path": "/codenavi/leaderboard",
+        "pathname": "/codenavi/leaderboard",
+        "status": 200,
+        "title": "Xếp hạng — CodeNavi"
+      },
+      {
+        "focusTag": "BODY",
+        "h1": "Lịch sử bài nộp",
+        "path": "/codenavi/history",
+        "pathname": "/codenavi/history",
+        "status": 200,
+        "title": "Lịch sử bài nộp — CodeNavi"
+      },
+      {
+        "focusTag": "BODY",
+        "h1": "Tài khoản CodeNavi",
+        "path": "/codenavi/account",
+        "pathname": "/codenavi/account",
+        "status": 200,
+        "title": "Tài khoản — CodeNavi"
+      },
+      {
+        "focusTag": "BODY",
+        "h1": null,
+        "path": "/codenavi/author",
+        "pathname": "/codenavi/author",
+        "status": 200,
+        "title": "Biên soạn — CodeNavi"
       }
     ],
-    "coldGameLevel": {
-      "httpStatus": 403,
-      "h2": "Không mở được không gian học tập",
-      "title": "Giữ hệ thống không sập — CodeNavi",
-      "leaked": false
+    "inAppTrailingOk": true,
+    "legacyApiGuardsNotRedirected": [
+      {
+        "httpStatus": 404,
+        "location": null,
+        "path": "/codenavi/api"
+      },
+      {
+        "httpStatus": 404,
+        "location": null,
+        "path": "/codenavi/api/v1/problems/1"
+      },
+      {
+        "httpStatus": 404,
+        "location": null,
+        "path": "/api/v1/problems/1"
+      }
+    ],
+    "legacyChecks": [
+      {
+        "cacheControl": "no-store",
+        "httpStatus": 302,
+        "location": "/codenavi/problems/1",
+        "mode": "direct-goto",
+        "path": "/problems/1"
+      },
+      {
+        "cacheControl": "no-store",
+        "httpStatus": 302,
+        "location": "/codenavi/problems/1",
+        "mode": "direct-goto",
+        "path": "/problems/1/"
+      },
+      {
+        "cacheControl": "no-store",
+        "httpStatus": 302,
+        "location": "/codenavi/problems/7?tab=description",
+        "mode": "direct-goto",
+        "path": "/problems/7?tab=description"
+      },
+      {
+        "cacheControl": "no-store",
+        "httpStatus": 302,
+        "location": "/codenavi",
+        "mode": "direct-goto",
+        "path": "/problems"
+      },
+      {
+        "cacheControl": "no-store",
+        "httpStatus": 302,
+        "location": "/codenavi",
+        "mode": "direct-goto",
+        "path": "/problems/"
+      },
+      {
+        "cacheControl": "no-store",
+        "httpStatus": 302,
+        "location": "/codenavi",
+        "mode": "direct-goto",
+        "path": "/codenavi/practice"
+      },
+      {
+        "cacheControl": "no-store",
+        "httpStatus": 302,
+        "location": "/codenavi",
+        "mode": "direct-goto",
+        "path": "/codenavi/practice/"
+      },
+      {
+        "cacheControl": "no-store",
+        "httpStatus": 302,
+        "location": "/codenavi",
+        "mode": "direct-goto",
+        "path": "/practice"
+      },
+      {
+        "cacheControl": "no-store",
+        "httpStatus": 302,
+        "location": "/codenavi",
+        "mode": "direct-goto",
+        "path": "/practice/"
+      },
+      {
+        "httpStatus": 404,
+        "location": null,
+        "mode": "direct-goto",
+        "path": "/codenavi/profile"
+      },
+      {
+        "h2": "Không tìm thấy trang",
+        "httpStatus": 200,
+        "mode": "in-app-click",
+        "path": "/codenavi/practice",
+        "pathname": "/codenavi/practice",
+        "returnHref": "/codenavi",
+        "title": "Không tìm thấy trang — CodeNavi"
+      },
+      {
+        "h2": "Không tìm thấy trang",
+        "httpStatus": 200,
+        "mode": "in-app-click",
+        "path": "/codenavi/profile",
+        "pathname": "/codenavi/profile",
+        "returnHref": "/codenavi",
+        "title": "Không tìm thấy trang — CodeNavi"
+      }
+    ],
+    "legacyFollowChecks": [
+      {
+        "finalStatus": 200,
+        "path": "/problems/1",
+        "pathname": "/codenavi/problems/1",
+        "redirectStatus": 302,
+        "search": ""
+      },
+      {
+        "finalStatus": 200,
+        "path": "/problems",
+        "pathname": "/codenavi",
+        "redirectStatus": 302,
+        "search": ""
+      },
+      {
+        "finalStatus": 200,
+        "path": "/codenavi/practice",
+        "pathname": "/codenavi",
+        "redirectStatus": 302,
+        "search": ""
+      },
+      {
+        "finalStatus": 200,
+        "path": "/practice",
+        "pathname": "/codenavi",
+        "redirectStatus": 302,
+        "search": ""
+      }
+    ],
+    "legacyRedirects": [
+      {
+        "cacheControl": "no-store",
+        "httpStatus": 302,
+        "location": "/codenavi/problems/1",
+        "path": "/problems/1"
+      },
+      {
+        "cacheControl": "no-store",
+        "httpStatus": 302,
+        "location": "/codenavi/problems/1",
+        "path": "/problems/1/"
+      },
+      {
+        "cacheControl": "no-store",
+        "httpStatus": 302,
+        "location": "/codenavi/problems/7?tab=description",
+        "path": "/problems/7?tab=description"
+      },
+      {
+        "cacheControl": "no-store",
+        "httpStatus": 302,
+        "location": "/codenavi",
+        "path": "/problems"
+      },
+      {
+        "cacheControl": "no-store",
+        "httpStatus": 302,
+        "location": "/codenavi",
+        "path": "/problems/"
+      },
+      {
+        "cacheControl": "no-store",
+        "httpStatus": 302,
+        "location": "/codenavi",
+        "path": "/codenavi/practice"
+      },
+      {
+        "cacheControl": "no-store",
+        "httpStatus": 302,
+        "location": "/codenavi",
+        "path": "/codenavi/practice/"
+      },
+      {
+        "cacheControl": "no-store",
+        "httpStatus": 302,
+        "location": "/codenavi",
+        "path": "/practice"
+      },
+      {
+        "cacheControl": "no-store",
+        "httpStatus": 302,
+        "location": "/codenavi",
+        "path": "/practice/"
+      }
+    ],
+    "legacyWebRedirectsHandledByEdge": true,
+    "rootRedirect": {
+      "location": "/codenavi",
+      "status": 302
     },
-    "cachedWithinTtl": {
-      "problemId": "7",
-      "networkRechecks": 1,
-      "canaryInBody": false,
-      "canaryInTitle": false,
-      "documentTitle": "Không tải được đề bài — CodeNavi",
-      "h2": "Không tải được đề bài",
+    "rootSlashNormalized": "/codenavi",
+    "trailingQueryPreserved": {
+      "location": "/codenavi/game?pillar=sql",
+      "path": "/codenavi/game/?pillar=sql",
+      "pathname": "/codenavi/game",
+      "search": "?pillar=sql"
+    },
+    "trailingSlashRedirects": [
+      {
+        "finalStatus": 200,
+        "location": "/codenavi/game",
+        "path": "/codenavi/game/",
+        "pathname": "/codenavi/game",
+        "redirectStatus": 302,
+        "title": "Game — CodeNavi"
+      },
+      {
+        "finalStatus": 200,
+        "location": "/codenavi/history",
+        "path": "/codenavi/history/",
+        "pathname": "/codenavi/history",
+        "redirectStatus": 302,
+        "title": "Lịch sử bài nộp — CodeNavi"
+      },
+      {
+        "finalStatus": 200,
+        "location": "/codenavi/game/level/1",
+        "path": "/codenavi/game/level/1/",
+        "pathname": "/codenavi/game/level/1",
+        "redirectStatus": 302,
+        "title": "Tổng kiện hàng tại các kho — CodeNavi"
+      }
+    ],
+    "webRouteRedirectsInMainMjs": 0
+  },
+  "checklistRecommendations": [
+    {
+      "gapIds": [],
+      "item": 1,
+      "note": "Đo thật đủ 1 mục Game trên topbar và 4 thẻ .cn-plan-card[data-plan] với title/tagline/id riêng; ánh xạ nhãn thật: Trang chủ=brand /codenavi, Kho bài=Luyện tập /codenavi, Game=Game /game, Thi=Contest /contests, Hồ sơ=#cn-account /account (guest giữ ?next=) + nav Bài nộp /history.",
+      "prefix": "- [ ] Lập cây mục tiêu từ Trang chủ tới Kho bài, Game, Thi, Hồ sơ. Giữ một mục Game và bốn thẻ có giá trị riêng.",
+      "recommendation": "Tick (phạm vi offline/Chromium)"
+    },
+    {
+      "gapIds": [],
+      "item": 2,
+      "note": "Tìm nhanh Ctrl+K/#cn-cmdk, phím tắt G+H, Back/tab mới bộ lọc catalog và contest ?next= round-trip đạt; game level có document.title động theo level; nút Chơi .cn-plan-launch điều hướng SPA và focus MAIN#cn-main; topbar đăng nhập giữ ?next=; trailing slash 302 về URL chuẩn; legacy unprefixed web links (/problems/:id, /problems, /practice, /codenavi/practice cùng trailing slash) trả 302 về URL chuẩn giữ nguyên query và không đụng /codenavi/api/*.",
+      "prefix": "- [ ] Đối chiếu liên kết cũ, tìm nhanh, Back, refresh, tab mới và yêu cầu đăng nhập giữa luồng. Gắn tiêu đề và focus sau chuyển.",
+      "recommendation": "Tick (phạm vi offline/Chromium)"
+    },
+    {
+      "gapIds": [],
+      "item": 3,
+      "note": "10 URL chuẩn mở trực tiếp 200, trailing slash chuẩn hóa 302 giữ query, /game?pillar=sql lọc đúng 2 world SQL, bộ lọc môn sảnh game ghi vào URL ?pillar= và khôi phục khi Back; 4 màn level giữ đúng game khi Back+reload.",
+      "prefix": "- [ ] Từ URL trực tiếp mở đúng màn, quay lại đúng bộ lọc và không đổi game đã chọn ngoài ý muốn.",
+      "recommendation": "Tick (phạm vi offline/Chromium)"
+    },
+    {
+      "gapIds": [],
+      "item": 4,
+      "note": "Bộ lọc catalog (?page/track/mode/difficulty/q) chia sẻ/Back/tab mới tốt, không đưa CSRF vào URL; query rác/lặp/token bị lọc về allowlist; lựa chọn môn sảnh game khôi phục khi Back; mở lại link đã bị thu hồi luôn kiểm lại quyền và không lộ canary; router đặt history.scrollRestoration=manual, lưu vị trí cuộn theo pathname+search trong bộ nhớ (history.state vẫn null), khôi phục đúng khi Back và cuộn về (0,0) khi đi tiến.",
+      "prefix": "- [ ] URL giữ bộ lọc được phép chia sẻ, lịch sử giữ vị trí cuộn theo route. Khôi phục lựa chọn khi Back, kiểm lại quyền khi mở link.",
+      "recommendation": "Tick (phạm vi offline/Chromium)"
+    },
+    {
+      "gapIds": [],
+      "item": 5,
+      "note": "TC-26 đạt 4/4 môn (Algorithm, SQL, Design Patterns, System Design đều về đúng màn sau Back và reload, tiêu đề động theo level); link thu hồi mở lạnh 403/404 không lộ canary và mở lại trong TTL 15s vẫn gọi API kiểm tra lại quyền, hiển thị trạng thái rỗng 404 không lộ tiêu đề riêng.",
+      "prefix": "- [ ] TC-26 · Mở sâu một màn, đổi môn, quay lại rồi tải lại. Cả 4 môn về đúng màn, link bị thu hồi không lộ tên bài riêng.",
+      "recommendation": "Tick (phạm vi offline/Chromium)"
+    },
+    {
+      "gapIds": [],
+      "item": 6,
+      "note": "Đủ 4 phần bằng chứng trong docs/navigation-tc26.md và infra/release/navigation-route-audit-v1.json cùng test trình duyệt tự kiểm; toàn bộ specGaps đã đóng (0 mục mở).",
+      "prefix": "- [ ] Bàn giao bằng chứng — Sơ đồ route, trạng thái rỗng, đích quay về và điểm focus cho mỗi nút vào.",
+      "recommendation": "Tick (phạm vi bàn giao bằng chứng offline/Chromium)"
+    }
+  ],
+  "emptyStates": {
+    "authorGuest": {
+      "h2": "Cần quyền biên soạn đề",
+      "linksOrButtonsInMain": 0,
+      "topbarNavLinks": 6
+    },
+    "catalogBankEmpty": {
       "buttons": [
-        "Thử lại"
-      ]
+        "Xóa bộ lọc"
+      ],
+      "h2": "Chưa có bài phù hợp"
+    },
+    "catalogNoMatch": {
+      "action": "Xóa bộ lọc (button)",
+      "afterClearRows": 20,
+      "afterClearUrl": "http://127.0.0.1:55561/codenavi?page=1",
+      "desc": "Thử đổi bộ lọc. Đề mới chỉ xuất hiện sau khi được kiểm định và xuất bản.",
+      "h2": "Chưa có bài phù hợp",
+      "recovered": true,
+      "url": "http://127.0.0.1:55561/codenavi?page=1&q=zzzz-no-match-tc26"
+    },
+    "contestsEmpty": {
+      "h2": "Chưa có contest nào",
+      "linkHref": "/codenavi",
+      "linkText": "Xem bài tập luyện tập"
+    },
+    "gameSearchEmpty": {
+      "afterReset": {
+        "hidden": true,
+        "inputValue": "",
+        "visibleWorlds": 12
+      },
+      "resetLabel": "Xóa bộ lọc",
+      "returnTarget": "Nút Xóa bộ lọc trong .cn-game-empty-filter (ở lại sảnh game)",
+      "text": "Không tìm thấy level phù hợp.\n\nXóa bộ lọc"
+    },
+    "historyGuest": {
+      "desc": "Lịch sử và mã nguồn chỉ hiển thị theo quyền tài khoản.",
+      "h2": "Đăng nhập để xem bài nộp",
+      "links": [
+        {
+          "href": "/codenavi",
+          "text": "Về kho bài tập"
+        }
+      ],
+      "signInTarget": "Topbar #cn-account (/codenavi/account?next=<current route>)"
+    },
+    "historySignedInEmpty": {
+      "clickedReturnTarget": "/codenavi",
+      "focusAfterReturn": "#cn-main",
+      "h2": "Bạn chưa có bài nộp",
+      "linkHref": "/codenavi",
+      "linkText": "Đi tới kho bài tập"
+    },
+    "leaderboardEmpty": {
+      "h2": "Chưa có dữ liệu xếp hạng",
+      "linkHref": "/codenavi",
+      "linkText": "Luyện tập ngay"
     }
   },
+  "evidenceLabel": "measured-chromium-on-working-tree-with-phase26-fixes",
   "filterAndHistory": {
     "catalogShareUrl": {
-      "filterUrl": "/codenavi?page=1&track=sql&mode=sql_query&difficulty=easy&q=paid",
-      "params": {
-        "page": "1",
-        "track": "sql",
-        "mode": "sql_query",
-        "difficulty": "easy",
-        "q": "paid"
+      "afterBack": {
+        "activeId": "cn-main",
+        "href": "http://127.0.0.1:55561/codenavi?page=1&track=sql&mode=sql_query&difficulty=easy&q=paid",
+        "q": "paid",
+        "rows": [
+          "21"
+        ]
       },
       "beforeLeave": {
         "q": "paid",
@@ -615,18 +508,44 @@
           "21"
         ]
       },
-      "workspace": {
-        "pathname": "/codenavi/problems/21",
-        "title": "21. Đơn hàng đã thanh toán — CodeNavi",
-        "activeId": "cn-main"
-      },
-      "afterBack": {
-        "href": "/codenavi?page=1&track=sql&mode=sql_query&difficulty=easy&q=paid",
-        "q": "paid",
+      "filterUrl": "http://127.0.0.1:55561/codenavi?page=1&track=sql&mode=sql_query&difficulty=easy&q=paid",
+      "junk": {
+        "href": "http://127.0.0.1:55561/codenavi?track=sql",
+        "junk": null,
         "rows": [
-          "21"
+          "sql",
+          "sql",
+          "sql",
+          "sql",
+          "sql",
+          "sql",
+          "sql",
+          "sql",
+          "sql",
+          "sql",
+          "sql",
+          "sql",
+          "sql",
+          "sql",
+          "sql",
+          "sql",
+          "sql",
+          "sql",
+          "sql",
+          "sql"
         ],
-        "activeId": "cn-main"
+        "search": "?track=sql",
+        "token": null,
+        "trackValues": [
+          "sql"
+        ]
+      },
+      "params": {
+        "difficulty": "easy",
+        "mode": "sql_query",
+        "page": "1",
+        "q": "paid",
+        "track": "sql"
       },
       "tab2State": {
         "q": "paid",
@@ -635,68 +554,39 @@
         ],
         "search": "?page=1&track=sql&mode=sql_query&difficulty=easy&q=paid"
       },
-      "junk": {
-        "href": "/codenavi?track=sql",
-        "search": "?track=sql",
-        "trackValues": [
-          "sql"
-        ],
-        "junk": null,
-        "token": null,
-        "rows": [
-          "sql",
-          "sql",
-          "sql",
-          "sql",
-          "sql",
-          "sql",
-          "sql",
-          "sql",
-          "sql",
-          "sql",
-          "sql",
-          "sql",
-          "sql",
-          "sql",
-          "sql",
-          "sql",
-          "sql",
-          "sql",
-          "sql",
-          "sql"
-        ]
-      },
       "trackUrlResults": [
         {
+          "allRowsMatchPillar": true,
           "track": "algorithm",
-          "visibleRows": 20,
-          "allRowsMatchPillar": true
+          "visibleRows": 20
         },
         {
+          "allRowsMatchPillar": true,
           "track": "sql",
-          "visibleRows": 20,
-          "allRowsMatchPillar": true
+          "visibleRows": 20
         },
         {
+          "allRowsMatchPillar": true,
           "track": "system_design",
-          "visibleRows": 20,
-          "allRowsMatchPillar": true
+          "visibleRows": 20
         },
         {
+          "allRowsMatchPillar": true,
           "track": "design_pattern",
-          "visibleRows": 15,
-          "allRowsMatchPillar": true
+          "visibleRows": 15
         }
-      ]
+      ],
+      "workspace": {
+        "activeId": "cn-main",
+        "pathname": "/codenavi/problems/21",
+        "title": "21. Đơn hàng đã thanh toán — CodeNavi"
+      }
     },
     "gameMapFilterSelection": {
-      "deepPillar": {
+      "afterBack": {
         "activeFilter": "sql",
-        "visiblePillars": [
-          "sql",
-          "sql"
-        ],
-        "urlSearch": "?pillar=sql"
+        "urlSearch": "?pillar=sql",
+        "visibleWorlds": 2
       },
       "afterClickFilter": {
         "urlSearch": "?pillar=sql",
@@ -705,590 +595,801 @@
           "sql"
         ]
       },
-      "afterBack": {
+      "deepPillar": {
         "activeFilter": "sql",
-        "visibleWorlds": 2,
-        "urlSearch": "?pillar=sql"
-      }
-    },
-    "scrollRestoration": {
-      "catalogBack": {
-        "yBefore": 400,
-        "yAfter": 672,
-        "restored": false
-      },
-      "gameMapBack": {
-        "yBefore": 1100,
-        "yAtLevel": 0,
-        "yAfter": 0,
-        "restored": false
-      }
-    },
-    "quickFindAndShortcuts": {
-      "cmdkPrefill": {
-        "value": "paid",
-        "focused": true
-      },
-      "paletteNav": {
-        "pathname": "/codenavi/game",
-        "title": "Game — CodeNavi",
-        "activeId": "cn-main",
-        "activeNav": "game"
-      },
-      "gThenH": {
-        "pathname": "/codenavi/history"
+        "urlSearch": "?pillar=sql",
+        "visiblePillars": [
+          "sql",
+          "sql"
+        ]
       }
     },
     "midFlowLogin": {
       "contestNextRoundTrip": {
+        "accountLabel": "Học viên mẫu",
+        "accountUrlSearch": "?next=%2Fcontests%2F019b1000-0000-7000-8000-000000000001",
         "cta": {
           "href": "/codenavi/account?next=%2Fcontests%2F019b1000-0000-7000-8000-000000000001",
           "text": "Đăng nhập"
         },
-        "accountUrlSearch": "?next=%2Fcontests%2F019b1000-0000-7000-8000-000000000001",
-        "landedPath": "/codenavi/contests/019b1000-0000-7000-8000-000000000001",
-        "title": "CodeNavi Cup TC26 — CodeNavi",
-        "accountLabel": "Học viên mẫu",
         "focusTagAfterFullLoad": "BODY",
-        "pass": true
+        "landedPath": "/codenavi/contests/019b1000-0000-7000-8000-000000000001",
+        "pass": true,
+        "title": "CodeNavi Cup TC26 — CodeNavi"
       },
       "nextGuard": [
         {
+          "landedPath": "/codenavi/history",
           "next": "https://evil.example/phish",
-          "landedPath": "/codenavi/history",
           "stayedOnOrigin": true
         },
         {
+          "landedPath": "/codenavi/history",
           "next": "//evil.example/phish",
-          "landedPath": "/codenavi/history",
           "stayedOnOrigin": true
         },
         {
-          "next": "/leaderboard",
           "landedPath": "/codenavi/leaderboard",
+          "next": "/leaderboard",
           "stayedOnOrigin": true
         },
         {
-          "next": null,
           "landedPath": "/codenavi/history",
+          "next": null,
           "stayedOnOrigin": true
         }
       ],
       "topbarLoginMidFlow": {
-        "startedAt": "/codenavi/game",
-        "topbarAccountHref": "/codenavi/account?next=%2Fgame",
+        "afterLoginLandedPath": "/codenavi/game",
         "hasNextQuery": true,
         "nextParam": "/game",
-        "afterLoginLandedPath": "/codenavi/game"
+        "startedAt": "/codenavi/game",
+        "topbarAccountHref": "/codenavi/account?next=%2Fgame"
       }
-    }
-  },
-  "aliasAudit": {
-    "rootRedirect": {
-      "status": 302,
-      "location": "/codenavi"
     },
-    "webRouteRedirectsInMainMjs": 0,
-    "directResults": [
-      {
-        "path": "/",
-        "status": 200,
-        "pathname": "/codenavi",
-        "title": "CodeNavi",
-        "h1": "Kho bài tập",
-        "focusTag": "BODY"
+    "quickFindAndShortcuts": {
+      "cmdkPrefill": {
+        "focused": true,
+        "value": "paid"
       },
-      {
-        "path": "/codenavi",
-        "status": 200,
-        "pathname": "/codenavi",
-        "title": "CodeNavi",
-        "h1": "Kho bài tập",
-        "focusTag": "BODY"
+      "gThenH": {
+        "pathname": "/codenavi/history"
       },
-      {
-        "path": "/codenavi/problems/1",
-        "status": 200,
-        "pathname": "/codenavi/problems/1",
-        "title": "1. Tổng kiện hàng tại các kho — CodeNavi",
-        "h1": "1. Tổng kiện hàng tại các kho",
-        "focusTag": "BODY"
-      },
-      {
-        "path": "/codenavi/game",
-        "status": 200,
-        "pathname": "/codenavi/game",
-        "title": "Game — CodeNavi",
-        "h1": "Giữ hệ thống không sập.Chinh phục 99 thử thách.",
-        "focusTag": "BODY"
-      },
-      {
-        "path": "/codenavi/contests",
-        "status": 200,
-        "pathname": "/codenavi/contests",
-        "title": "Contest — CodeNavi",
-        "h1": "Contest lập trình",
-        "focusTag": "BODY"
-      },
-      {
-        "path": "/codenavi/leaderboard",
-        "status": 200,
-        "pathname": "/codenavi/leaderboard",
-        "title": "Xếp hạng — CodeNavi",
-        "h1": "Bảng xếp hạng luyện tập",
-        "focusTag": "BODY"
-      },
-      {
-        "path": "/codenavi/history",
-        "status": 200,
-        "pathname": "/codenavi/history",
-        "title": "Lịch sử bài nộp — CodeNavi",
-        "h1": "Lịch sử bài nộp",
-        "focusTag": "BODY"
-      },
-      {
-        "path": "/codenavi/account",
-        "status": 200,
-        "pathname": "/codenavi/account",
-        "title": "Tài khoản — CodeNavi",
-        "h1": "Tài khoản CodeNavi",
-        "focusTag": "BODY"
-      },
-      {
-        "path": "/codenavi/author",
-        "status": 200,
-        "pathname": "/codenavi/author",
-        "title": "Biên soạn — CodeNavi",
-        "h1": null,
-        "focusTag": "BODY"
-      }
-    ],
-    "rootSlashNormalized": "/codenavi",
-    "trailingSlashRedirects": [
-      {
-        "path": "/codenavi/game/",
-        "redirectStatus": 302,
-        "location": "/codenavi/game",
-        "finalStatus": 200,
+      "paletteNav": {
+        "activeId": "cn-main",
+        "activeNav": "game",
         "pathname": "/codenavi/game",
         "title": "Game — CodeNavi"
-      },
-      {
-        "path": "/codenavi/history/",
-        "redirectStatus": 302,
-        "location": "/codenavi/history",
-        "finalStatus": 200,
-        "pathname": "/codenavi/history",
-        "title": "Lịch sử bài nộp — CodeNavi"
-      },
-      {
-        "path": "/codenavi/game/level/1/",
-        "redirectStatus": 302,
-        "location": "/codenavi/game/level/1",
-        "finalStatus": 200,
-        "pathname": "/codenavi/game/level/1",
-        "title": "Tổng kiện hàng tại các kho — CodeNavi"
       }
-    ],
-    "trailingQueryPreserved": {
-      "path": "/codenavi/game/?pillar=sql",
-      "location": "/codenavi/game?pillar=sql",
-      "pathname": "/codenavi/game",
-      "search": "?pillar=sql"
     },
-    "inAppTrailingOk": true,
-    "legacyChecks": [
-      {
-        "path": "/problems/1",
-        "mode": "direct-goto",
-        "httpStatus": 404,
-        "bodyText": "Not found"
+    "scrollRestoration": {
+      "catalogBack": {
+        "restored": true,
+        "yAfter": 400,
+        "yBefore": 400
       },
-      {
-        "path": "/codenavi/practice",
-        "mode": "direct-goto",
-        "httpStatus": 404,
-        "bodyText": "Not found"
+      "forwardNavigationReset": {
+        "gameLevelY": 0,
+        "gameYAfterForward": 0,
+        "problemYAfterForward": 0
       },
-      {
-        "path": "/codenavi/practice",
-        "mode": "in-app-click",
-        "httpStatus": 200,
-        "pathname": "/codenavi/practice",
-        "title": "Không tìm thấy trang — CodeNavi",
-        "h2": "Không tìm thấy trang",
-        "returnHref": "/codenavi"
+      "gameMapBack": {
+        "restored": true,
+        "yAfter": 1100,
+        "yAtLevel": 0,
+        "yBefore": 1100
       },
-      {
-        "path": "/codenavi/profile",
-        "mode": "in-app-click",
-        "httpStatus": 200,
-        "pathname": "/codenavi/profile",
-        "title": "Không tìm thấy trang — CodeNavi",
-        "h2": "Không tìm thấy trang",
-        "returnHref": "/codenavi"
-      }
-    ],
-    "designSystem": {
-      "paths": [
-        "/codenavi/design-system",
-        "/codenavi/design-system.html"
-      ],
-      "title": "CodeNavi · Design System sample (internal)",
-      "standalone": true,
-      "listedInMainRoutes": false,
-      "returnLinksToApp": 0
-    },
-    "apiLegacyAliasesCount": 12,
-    "apiLegacyAliases": [
-      {
-        "method": "GET",
-        "legacyPath": "/codenavi/api/v1/admin/audit",
-        "canonicalPath": "/codenavi/api/v1/admin/audit/logs"
-      },
-      {
-        "method": "GET",
-        "legacyPath": "/codenavi/api/v1/admin/operations",
-        "canonicalPath": "/codenavi/api/v1/admin/judging/operations"
-      },
-      {
-        "method": "GET",
-        "legacyPath": "/codenavi/api/v1/capabilities",
-        "canonicalPath": "/codenavi/api/v1/judging/capabilities"
-      },
-      {
-        "method": "GET",
-        "legacyPath": "/codenavi/api/v1/leaderboard",
-        "canonicalPath": "/codenavi/api/v1/leaderboard/practice"
-      },
-      {
-        "method": "GET",
-        "legacyPath": "/codenavi/api/v1/problems",
-        "canonicalPath": "/codenavi/api/v1/catalog/problems"
-      },
-      {
-        "method": "GET",
-        "legacyPath": "/codenavi/api/v1/problems/{pid}",
-        "canonicalPath": "/codenavi/api/v1/catalog/problems/{problemId}"
-      },
-      {
-        "method": "POST",
-        "legacyPath": "/codenavi/api/v1/problems/{pid}/bookmark",
-        "canonicalPath": "/codenavi/api/v1/catalog/problems/{problemId}/bookmark"
-      },
-      {
-        "method": "POST",
-        "legacyPath": "/codenavi/api/v1/runs",
-        "canonicalPath": "/codenavi/api/v1/submissions/runs"
-      },
-      {
-        "method": "GET",
-        "legacyPath": "/codenavi/api/v1/session",
-        "canonicalPath": "/codenavi/api/v1/auth/session"
-      },
-      {
-        "method": "GET",
-        "legacyPath": "/healthz",
-        "canonicalPath": "/system/health"
-      },
-      {
-        "method": "GET",
-        "legacyPath": "/metrics",
-        "canonicalPath": "/system/metrics"
-      },
-      {
-        "method": "GET",
-        "legacyPath": "/readyz",
-        "canonicalPath": "/system/ready"
-      }
-    ],
-    "apiLegacyPathsExercisedByBrowser": [
-      "/session",
-      "/capabilities",
-      "/problems",
-      "/problems/1",
-      "/leaderboard"
-    ]
-  },
-  "emptyStates": {
-    "catalogNoMatch": {
-      "h2": "Chưa có bài phù hợp",
-      "desc": "Thử đổi bộ lọc. Đề mới chỉ xuất hiện sau khi được kiểm định và xuất bản.",
-      "url": "/codenavi?page=1&q=zzzz-no-match-tc26",
-      "action": "Xóa bộ lọc (button)",
-      "afterClearUrl": "/codenavi?page=1",
-      "afterClearRows": 20,
-      "recovered": true
-    },
-    "catalogBankEmpty": {
-      "h2": "Chưa có bài phù hợp",
-      "buttons": [
-        "Xóa bộ lọc"
-      ]
-    },
-    "historySignedInEmpty": {
-      "h2": "Bạn chưa có bài nộp",
-      "linkText": "Đi tới kho bài tập",
-      "linkHref": "/codenavi",
-      "clickedReturnTarget": "/codenavi",
-      "focusAfterReturn": "#cn-main"
-    },
-    "historyGuest": {
-      "h2": "Đăng nhập để xem bài nộp",
-      "desc": "Lịch sử và mã nguồn chỉ hiển thị theo quyền tài khoản.",
-      "links": [
-        {
-          "text": "Về kho bài tập",
-          "href": "/codenavi"
-        }
-      ],
-      "signInTarget": "Topbar #cn-account (/codenavi/account?next=<current route>)"
-    },
-    "contestsEmpty": {
-      "h2": "Chưa có contest nào",
-      "linkText": "Xem bài tập luyện tập",
-      "linkHref": "/codenavi"
-    },
-    "leaderboardEmpty": {
-      "h2": "Chưa có dữ liệu xếp hạng",
-      "linkText": "Luyện tập ngay",
-      "linkHref": "/codenavi"
-    },
-    "authorGuest": {
-      "h2": "Cần quyền biên soạn đề",
-      "linksOrButtonsInMain": 0,
-      "topbarNavLinks": 6
-    },
-    "gameSearchEmpty": {
-      "text": "Không tìm thấy level phù hợp.\n\nXóa bộ lọc",
-      "resetLabel": "Xóa bộ lọc",
-      "afterReset": {
-        "hidden": true,
-        "visibleWorlds": 12,
-        "inputValue": ""
-      },
-      "returnTarget": "Nút Xóa bộ lọc trong .cn-game-empty-filter (ở lại sảnh game)"
+      "mainMjsExplicitScrollStore": true,
+      "scrollRestorationSetting": "manual"
     }
   },
   "focusEntries": [
     {
+      "activeNav": "practice",
       "entry": "Topbar brand (logo CodeNavi)",
-      "url": "/codenavi",
-      "title": "CodeNavi",
       "focusElement": "MAIN#cn-main",
-      "activeNav": "practice",
-      "spaMarkerSurvived": true
+      "spaMarkerSurvived": true,
+      "title": "CodeNavi",
+      "url": "/codenavi"
     },
     {
+      "activeNav": "practice",
       "entry": "Topbar nav [data-nav=practice]",
-      "url": "/codenavi",
-      "title": "CodeNavi",
       "focusElement": "A",
-      "activeNav": "practice",
-      "spaMarkerSurvived": true
-    },
-    {
-      "entry": "Topbar nav [data-nav=game]",
-      "url": "/codenavi/game",
-      "title": "Game — CodeNavi",
-      "focusElement": "MAIN#cn-main",
-      "activeNav": "game",
-      "spaMarkerSurvived": true
-    },
-    {
-      "entry": "Topbar nav [data-nav=contests]",
-      "url": "/codenavi/contests",
-      "title": "Contest — CodeNavi",
-      "focusElement": "MAIN#cn-main",
-      "activeNav": "contests",
-      "spaMarkerSurvived": true
-    },
-    {
-      "entry": "Topbar nav [data-nav=leaderboard]",
-      "url": "/codenavi/leaderboard",
-      "title": "Xếp hạng — CodeNavi",
-      "focusElement": "MAIN#cn-main",
-      "activeNav": "leaderboard",
-      "spaMarkerSurvived": true
-    },
-    {
-      "entry": "Topbar nav [data-nav=history]",
-      "url": "/codenavi/history",
-      "title": "Lịch sử bài nộp — CodeNavi",
-      "focusElement": "MAIN#cn-main",
-      "activeNav": "history",
-      "spaMarkerSurvived": true
-    },
-    {
-      "entry": "Topbar nav [data-nav=author]",
-      "url": "/codenavi/author",
-      "title": "Biên soạn — CodeNavi",
-      "focusElement": "MAIN#cn-main",
-      "activeNav": "author",
-      "spaMarkerSurvived": true
-    },
-    {
-      "entry": "Topbar #cn-account (Đăng nhập)",
-      "url": "/codenavi/account?next=%2Fgame",
-      "title": "Tài khoản — CodeNavi",
-      "focusElement": "MAIN#cn-main",
-      "activeNav": null,
-      "spaMarkerSurvived": true
-    },
-    {
-      "entry": "Thẻ SysDesign Game nút Chơi (.cn-plan-launch)",
-      "url": "/codenavi/game",
-      "title": "Game — CodeNavi",
-      "focusElement": "MAIN#cn-main",
-      "activeNav": "game",
-      "spaMarkerSurvived": true
-    },
-    {
-      "entry": "Sảnh game: thẻ level (.cn-game-level-card)",
-      "url": "/codenavi/game/level/41",
-      "title": "Blog bùng nổ sau một đêm — CodeNavi",
-      "focusElement": "MAIN#cn-main",
-      "activeNav": "game",
-      "spaMarkerSurvived": true
-    },
-    {
-      "entry": "Màn level: link quay lại sảnh (a.cn-game-back)",
-      "url": "/codenavi/game",
-      "title": "Game — CodeNavi",
-      "focusElement": "MAIN#cn-main",
-      "activeNav": "game",
-      "spaMarkerSurvived": true
-    },
-    {
-      "entry": "404 nội bộ: nút Về kho bài tập",
-      "url": "/codenavi",
+      "spaMarkerSurvived": true,
       "title": "CodeNavi",
+      "url": "/codenavi"
+    },
+    {
+      "activeNav": "game",
+      "entry": "Topbar nav [data-nav=game]",
       "focusElement": "MAIN#cn-main",
+      "spaMarkerSurvived": true,
+      "title": "Game — CodeNavi",
+      "url": "/codenavi/game"
+    },
+    {
+      "activeNav": "contests",
+      "entry": "Topbar nav [data-nav=contests]",
+      "focusElement": "MAIN#cn-main",
+      "spaMarkerSurvived": true,
+      "title": "Contest — CodeNavi",
+      "url": "/codenavi/contests"
+    },
+    {
+      "activeNav": "leaderboard",
+      "entry": "Topbar nav [data-nav=leaderboard]",
+      "focusElement": "MAIN#cn-main",
+      "spaMarkerSurvived": true,
+      "title": "Xếp hạng — CodeNavi",
+      "url": "/codenavi/leaderboard"
+    },
+    {
+      "activeNav": "history",
+      "entry": "Topbar nav [data-nav=history]",
+      "focusElement": "MAIN#cn-main",
+      "spaMarkerSurvived": true,
+      "title": "Lịch sử bài nộp — CodeNavi",
+      "url": "/codenavi/history"
+    },
+    {
+      "activeNav": "author",
+      "entry": "Topbar nav [data-nav=author]",
+      "focusElement": "MAIN#cn-main",
+      "spaMarkerSurvived": true,
+      "title": "Biên soạn — CodeNavi",
+      "url": "/codenavi/author"
+    },
+    {
+      "activeNav": null,
+      "entry": "Topbar #cn-account (Đăng nhập)",
+      "focusElement": "MAIN#cn-main",
+      "spaMarkerSurvived": true,
+      "title": "Tài khoản — CodeNavi",
+      "url": "/codenavi/account?next=%2Fgame"
+    },
+    {
+      "activeNav": "game",
+      "entry": "Thẻ SysDesign Game nút Chơi (.cn-plan-launch)",
+      "focusElement": "MAIN#cn-main",
+      "spaMarkerSurvived": true,
+      "title": "Game — CodeNavi",
+      "url": "/codenavi/game"
+    },
+    {
+      "activeNav": "game",
+      "entry": "Sảnh game: thẻ level (.cn-game-level-card)",
+      "focusElement": "MAIN#cn-main",
+      "spaMarkerSurvived": true,
+      "title": "Blog bùng nổ sau một đêm — CodeNavi",
+      "url": "/codenavi/game/level/41"
+    },
+    {
+      "activeNav": "game",
+      "entry": "Màn level: link quay lại sảnh (a.cn-game-back)",
+      "focusElement": "MAIN#cn-main",
+      "spaMarkerSurvived": true,
+      "title": "Game — CodeNavi",
+      "url": "/codenavi/game"
+    },
+    {
       "activeNav": "practice",
-      "spaMarkerSurvived": true
+      "entry": "404 nội bộ: nút Về kho bài tập",
+      "focusElement": "MAIN#cn-main",
+      "spaMarkerSurvived": true,
+      "title": "CodeNavi",
+      "url": "/codenavi"
     }
   ],
-  "specGaps": [
-    {
-      "id": "LEGACY_UNPREFIXED_WEB_LINKS_404",
-      "severity": "low",
-      "requirement": "Đối chiếu liên kết cũ / giữ alias điều hướng cũ khi đường dẫn chưa chuyển được",
-      "measured": {
-        "probed": [
+  "navigationTree": {
+    "fourPillarWorldGroupsInGameMap": {
+      "algorithm": 2,
+      "design_pattern": 4,
+      "sql": 2,
+      "system_design": 4,
+      "totalWorlds": 12
+    },
+    "gameMenuCount": 1,
+    "gameModeFilterButtons": [
+      "all",
+      "sysdesign",
+      "patterns",
+      "algorithm",
+      "sql"
+    ],
+    "mapping": [
+      {
+        "actualLabel": "Brand CodeNavi",
+        "href": "/codenavi",
+        "note": "Không có màn Trang chủ tĩnh tách biệt; / và /codenavi đều về catalog Kho bài tập",
+        "selector": "a.cn-brand",
+        "target": "Trang chủ"
+      },
+      {
+        "actualLabel": "Luyện tập (nav) / Kho bài tập (h1)",
+        "href": "/codenavi",
+        "selector": ".cn-nav a[data-nav=\"practice\"]",
+        "target": "Kho bài"
+      },
+      {
+        "actualLabel": "Game",
+        "href": "/codenavi/game",
+        "note": "Đúng 1 mục Game trong .cn-nav (innerText Game sau applyShellStrings)",
+        "selector": ".cn-nav a[data-nav=\"game\"]",
+        "target": "Game"
+      },
+      {
+        "actualLabel": "Contest",
+        "href": "/codenavi/contests",
+        "selector": ".cn-nav a[data-nav=\"contests\"]",
+        "target": "Thi"
+      },
+      {
+        "actualLabel": "Tài khoản (h1) / Đăng nhập (#cn-account) / Bài nộp (nav history)",
+        "href": "/codenavi/account và /codenavi/history",
+        "note": "Không có mục nav mang nhãn nguyên văn \"Hồ sơ\"; nav history gắn nhãn \"Bài nộp\"",
+        "selector": "#cn-account hoặc .cn-nav a[data-nav=\"history\"]",
+        "target": "Hồ sơ"
+      }
+    ],
+    "otherNavItems": [
+      {
+        "current": null,
+        "href": "/codenavi/leaderboard",
+        "label": "Xếp hạng",
+        "nav": "leaderboard"
+      },
+      {
+        "current": null,
+        "href": "/codenavi/author",
+        "label": "Biên soạn đề",
+        "nav": "author"
+      }
+    ],
+    "studyPlanCards": [
+      {
+        "badge": "0/32",
+        "launchHref": null,
+        "plan": "algorithm",
+        "tagline": "DP · Graph · Tree",
+        "title": "Algorithms"
+      },
+      {
+        "badge": "0/32",
+        "launchHref": null,
+        "plan": "sql",
+        "tagline": "Window · CTE · Cohort",
+        "title": "SQL Lab"
+      },
+      {
+        "badge": "0/20",
+        "launchHref": "/codenavi/game",
+        "plan": "system_design",
+        "tagline": "SLO · Chaos · RAG",
+        "title": "SysDesign Game"
+      },
+      {
+        "badge": "0/15",
+        "launchHref": null,
+        "plan": "design_pattern",
+        "tagline": "GoF · SOLID · AST",
+        "title": "Design Patterns"
+      }
+    ],
+    "treeShellEvidence": {
+      "accountScreen": {
+        "activeId": "cn-main",
+        "h1": "Tài khoản CodeNavi",
+        "title": "Tài khoản — CodeNavi",
+        "url": "/codenavi/account"
+      },
+      "shell": {
+        "account": {
+          "href": "/codenavi/account?next=%2F",
+          "label": "Đăng nhập"
+        },
+        "brand": {
+          "href": "/codenavi",
+          "text": "</>CodeNavi"
+        },
+        "focusTag": "BODY",
+        "h1": "Kho bài tập",
+        "nav": [
           {
-            "path": "/problems/1",
-            "mode": "direct-goto",
-            "httpStatus": 404,
-            "bodyText": "Not found"
+            "current": "page",
+            "href": "/codenavi",
+            "label": "Luyện tập",
+            "nav": "practice"
           },
           {
-            "path": "/codenavi/practice",
-            "mode": "direct-goto",
-            "httpStatus": 404,
-            "bodyText": "Not found"
+            "current": null,
+            "href": "/codenavi/game",
+            "label": "Game",
+            "nav": "game"
+          },
+          {
+            "current": null,
+            "href": "/codenavi/contests",
+            "label": "Contest",
+            "nav": "contests"
+          },
+          {
+            "current": null,
+            "href": "/codenavi/leaderboard",
+            "label": "Xếp hạng",
+            "nav": "leaderboard"
+          },
+          {
+            "current": null,
+            "href": "/codenavi/history",
+            "label": "Bài nộp",
+            "nav": "history"
+          },
+          {
+            "current": null,
+            "href": "/codenavi/author",
+            "label": "Biên soạn đề",
+            "nav": "author"
           }
         ],
-        "note": "Web route không có bảng redirect/alias trong main.mjs; đường không khớp SPA whitelist trả 404 text của server ở hard load, client-side render view 404 có nút về kho bài."
+        "plans": [
+          {
+            "badge": "0/32",
+            "launchHref": null,
+            "plan": "algorithm",
+            "tagline": "DP · Graph · Tree",
+            "title": "Algorithms"
+          },
+          {
+            "badge": "0/32",
+            "launchHref": null,
+            "plan": "sql",
+            "tagline": "Window · CTE · Cohort",
+            "title": "SQL Lab"
+          },
+          {
+            "badge": "0/20",
+            "launchHref": "/codenavi/game",
+            "plan": "system_design",
+            "tagline": "SLO · Chaos · RAG",
+            "title": "SysDesign Game"
+          },
+          {
+            "badge": "0/15",
+            "launchHref": null,
+            "plan": "design_pattern",
+            "tagline": "GoF · SOLID · AST",
+            "title": "Design Patterns"
+          }
+        ],
+        "title": "CodeNavi"
       },
-      "checklistItems": [
-        2
-      ],
-      "specStatus": "NOT_MET_ON_VERIFIED_WORKING_TREE"
-    },
-    {
-      "id": "ROUTE_SCROLL_RESTORATION_UNMANAGED",
-      "severity": "medium",
-      "requirement": "Lịch sử giữ vị trí cuộn theo route khi Back",
-      "measured": {
-        "mainMjsExplicitScrollStore": false,
-        "historyScrollRestoration": "browser-default (auto)",
-        "catalogBack": {
-          "yBefore": 400,
-          "yAfter": 672,
-          "restored": false
+      "walk": [
+        {
+          "activeId": "cn-main",
+          "nav": "game",
+          "title": "Game — CodeNavi",
+          "url": "/codenavi/game"
         },
-        "gameMapBack": {
-          "yBefore": 1100,
-          "yAtLevel": 0,
-          "yAfter": 0,
-          "restored": false
+        {
+          "activeId": "cn-main",
+          "nav": "contests",
+          "title": "Contest — CodeNavi",
+          "url": "/codenavi/contests"
+        },
+        {
+          "activeId": "cn-main",
+          "nav": "history",
+          "title": "Lịch sử bài nộp — CodeNavi",
+          "url": "/codenavi/history"
+        },
+        {
+          "activeId": "cn-main",
+          "nav": "practice",
+          "title": "CodeNavi",
+          "url": "/codenavi"
         }
-      },
-      "checklistItems": [
-        4
-      ],
-      "specStatus": "NOT_MET_ON_VERIFIED_WORKING_TREE"
+      ]
     }
-  ],
-  "checklistRecommendations": [
-    {
-      "item": 1,
-      "prefix": "- [ ] Lập cây mục tiêu từ Trang chủ tới Kho bài, Game, Thi, Hồ sơ. Giữ một mục Game và bốn thẻ có giá trị riêng.",
-      "recommendation": "Tick (phạm vi offline/Chromium)",
-      "gapIds": [],
-      "note": "Đo thật đủ 1 mục Game trên topbar và 4 thẻ .cn-plan-card[data-plan] với title/tagline/id riêng; ánh xạ nhãn thật: Trang chủ=brand /codenavi, Kho bài=Luyện tập /codenavi, Game=Game /game, Thi=Contest /contests, Hồ sơ=#cn-account /account (guest giữ ?next=) + nav Bài nộp /history."
-    },
-    {
-      "item": 2,
-      "prefix": "- [ ] Đối chiếu liên kết cũ, tìm nhanh, Back, refresh, tab mới và yêu cầu đăng nhập giữa luồng. Gắn tiêu đề và focus sau chuyển.",
-      "recommendation": "Giữ mở",
-      "gapIds": [
-        "LEGACY_UNPREFIXED_WEB_LINKS_404"
-      ],
-      "note": "Tìm nhanh Ctrl+K/#cn-cmdk, phím tắt G+H, Back/tab mới bộ lọc catalog và contest ?next= round-trip đạt; game level có document.title động theo level; nút Chơi .cn-plan-launch điều hướng SPA và focus MAIN#cn-main; topbar đăng nhập giữ ?next=; trailing slash 302 về URL chuẩn. Chỉ còn LEGACY_UNPREFIXED_WEB_LINKS_404 (đường dẫn cũ không tiền tố/alias web trả 404 khi tải cứng)."
-    },
-    {
-      "item": 3,
-      "prefix": "- [ ] Từ URL trực tiếp mở đúng màn, quay lại đúng bộ lọc và không đổi game đã chọn ngoài ý muốn.",
-      "recommendation": "Tick (phạm vi offline/Chromium)",
-      "gapIds": [],
-      "note": "10 URL chuẩn mở trực tiếp 200, trailing slash chuẩn hóa 302 giữ query, /game?pillar=sql lọc đúng 2 world SQL, bộ lọc môn sảnh game ghi vào URL ?pillar= và khôi phục khi Back; 4 màn level giữ đúng game khi Back+reload."
-    },
-    {
-      "item": 4,
-      "prefix": "- [ ] URL giữ bộ lọc được phép chia sẻ, lịch sử giữ vị trí cuộn theo route. Khôi phục lựa chọn khi Back, kiểm lại quyền khi mở link.",
-      "recommendation": "Giữ mở",
-      "gapIds": [
-        "ROUTE_SCROLL_RESTORATION_UNMANAGED"
-      ],
-      "note": "Bộ lọc catalog (?page/track/mode/difficulty/q) chia sẻ/Back/tab mới tốt, không đưa CSRF vào URL; query rác/lặp/token bị lọc về allowlist; lựa chọn môn sảnh game khôi phục khi Back; mở lại link đã bị thu hồi luôn kiểm lại quyền và không lộ canary. Chỉ còn vị trí cuộn theo route chưa được router quản lý."
-    },
-    {
-      "item": 5,
-      "prefix": "- [ ] TC-26 · Mở sâu một màn, đổi môn, quay lại rồi tải lại. Cả 4 môn về đúng màn, link bị thu hồi không lộ tên bài riêng.",
-      "recommendation": "Tick (phạm vi offline/Chromium)",
-      "gapIds": [],
-      "note": "TC-26 đạt 4/4 môn (Algorithm, SQL, Design Patterns, System Design đều về đúng màn sau Back và reload, tiêu đề động theo level); link thu hồi mở lạnh 403/404 không lộ canary và mở lại trong TTL 15s vẫn gọi API kiểm tra lại quyền, hiển thị trạng thái rỗng 404 không lộ tiêu đề riêng."
-    },
-    {
-      "item": 6,
-      "prefix": "- [ ] Bàn giao bằng chứng — Sơ đồ route, trạng thái rỗng, đích quay về và điểm focus cho mỗi nút vào.",
-      "recommendation": "Tick (phạm vi bàn giao bằng chứng offline/Chromium)",
-      "gapIds": [],
-      "note": "Đủ 4 phần bằng chứng trong docs/navigation-tc26.md và infra/release/navigation-route-audit-v1.json cùng test trình duyệt tự kiểm; các lỗi sản phẩm còn mở được ghi trung thực ở mục 2 (legacy unprefixed web links) và mục 4 (scroll restoration)."
-    }
-  ],
+  },
   "notRun": [
     {
-      "scope": "Backend thật (HTTP server apps/api với MongoDB/MemoryStore seed thật, auth cookie HttpOnly thật, CSRF middleware thật) và worker chấm bài",
-      "reason": "TC-26 web kiểm chứng router/DOM trên cây git archive HEAD sạch; API được mock ở tầng network bằng DTO chiếu bằng đúng publicProblem của HEAD và fixture route-samples.json. Các lệnh tests/api (sửa bởi session ngoài) không được dùng làm bằng chứng."
+      "reason": "TC-26 web kiểm chứng router/DOM trên cây git archive HEAD sạch; API được mock ở tầng network bằng DTO chiếu bằng đúng publicProblem của HEAD và fixture route-samples.json. Các lệnh tests/api (sửa bởi session ngoài) không được dùng làm bằng chứng.",
+      "scope": "Backend thật (HTTP server apps/api với MongoDB/MemoryStore seed thật, auth cookie HttpOnly thật, CSRF middleware thật) và worker chấm bài"
     },
     {
-      "scope": "Firefox / WebKit (Safari) và WebView Android thật",
-      "reason": "Chỉ chạy Chromium (Google Chrome thật trên Windows, headless) theo chỉ đạo TC-26."
+      "reason": "Chỉ chạy Chromium (Google Chrome thật trên Windows, headless) theo chỉ đạo TC-26.",
+      "scope": "Firefox / WebKit (Safari) và WebView Android thật"
     },
     {
-      "scope": "Phiên người dùng thật / usability testing đánh giá cây thông tin",
-      "reason": "Ngoài phạm vi kiểm chứng tự động offline; mới đo được hành vi DOM/route/focus/title thực."
+      "reason": "Ngoài phạm vi kiểm chứng tự động offline; mới đo được hành vi DOM/route/focus/title thực.",
+      "scope": "Phiên người dùng thật / usability testing đánh giá cây thông tin"
     },
     {
-      "scope": "Đồng bộ thu hồi quyền thời gian thực từ nhiều tab/cửa sổ độc lập qua server push",
-      "reason": "Đã kiểm 2 kịch bản trong cùng tab (cache lạnh và cache nóng TTL 15s); không chạy server nhiều tiến trình."
+      "reason": "Đã kiểm 2 kịch bản trong cùng tab (cache lạnh và cache nóng TTL 15s); không chạy server nhiều tiến trình.",
+      "scope": "Đồng bộ thu hồi quyền thời gian thực từ nhiều tab/cửa sổ độc lập qua server push"
     },
     {
-      "scope": "URL liên kết cũ ngoài lịch sử repo (ví dụ link Hydro cũ chưa từng nằm trong repo)",
-      "reason": "Không có danh mục nguồn để đối chiếu; đã đo các alias API trong route-snapshot.json, redirect / và các path đoán/cũ phổ biến (/problems/1, /codenavi/practice, /codenavi/profile, trailing slash)."
+      "reason": "Không có danh mục nguồn để đối chiếu; đã đo các alias API trong route-snapshot.json, redirect /, legacy web links (/problems/1, /problems, /practice, /codenavi/practice cùng trailing slash → 302 giữ query; /codenavi/profile → 404) và trailing slash.",
+      "scope": "URL liên kết cũ ngoài lịch sử repo (ví dụ link Hydro cũ chưa từng nằm trong repo)"
     }
   ],
-  "payloadSha256": "30e4d84fd6dcbe4b39e82c1710a8267c54898acbeebc1f7efee2e40f7c29823e"
+  "payloadSha256": "383265247f24b14433c4ab577c68c1a630c38e93579967d0694f48f656c53fce",
+  "revokedLinkChecks": {
+    "cachedWithinTtl": {
+      "buttons": [
+        "Thử lại"
+      ],
+      "canaryInBody": false,
+      "canaryInTitle": false,
+      "documentTitle": "Không tải được đề bài — CodeNavi",
+      "h2": "Không tải được đề bài",
+      "networkRechecks": 1,
+      "problemId": "7"
+    },
+    "coldGameLevel": {
+      "h2": "Không mở được không gian học tập",
+      "httpStatus": 403,
+      "leaked": false,
+      "title": "Giữ hệ thống không sập — CodeNavi"
+    },
+    "coldResults": [
+      {
+        "buttons": [
+          "Thử lại"
+        ],
+        "desc": "Bạn không có quyền thực hiện thao tác này.",
+        "h2": "Không tải được đề bài",
+        "httpStatus": 403,
+        "leaked": false,
+        "problemId": "5",
+        "returnTarget": "topbar Luyện tập (/codenavi) hoặc nút Thử lại (sibling ngoài .cn-empty)"
+      },
+      {
+        "buttons": [
+          "Thử lại"
+        ],
+        "desc": "Không tìm thấy bài tập.",
+        "h2": "Không tải được đề bài",
+        "httpStatus": 404,
+        "leaked": false,
+        "problemId": "6",
+        "returnTarget": "topbar Luyện tập (/codenavi) hoặc nút Thử lại (sibling ngoài .cn-empty)"
+      }
+    ]
+  },
+  "routeMap": [
+    {
+      "emptyState": "Không tải được đề bài (mở lạnh 403: Bạn không có quyền thực hiện thao tác này.; 404: Không tìm thấy bài tập.) + nút Thử lại ngoài .cn-empty",
+      "exampleUrl": "/codenavi/problems/1",
+      "focusAfterEntry": "Tải trực tiếp: BODY; điều hướng trong SPA tới màn này: #cn-main",
+      "hasRedirectField": false,
+      "inDefaultSpaRoutes": true,
+      "index": 0,
+      "loader": "./features/workspace/workspace-view.mjs",
+      "nav": "practice",
+      "navLabelVi": "Luyện tập",
+      "pattern": "/^\\/problems\\/(\\d+)$/",
+      "publicBase": "/codenavi",
+      "returnTarget": "Trang chủ / Kho bài: brand .cn-brand (href /codenavi); nút drawer quay lại danh sách; lỗi đề: nút Thử lại + topbar Luyện tập",
+      "title": "CodeNavi"
+    },
+    {
+      "emptyState": "Không tải được contest + nút Thử lại (lỗi API); contest rỗng chung xem route /contests",
+      "exampleUrl": "/codenavi/contests/019b1000-0000-7000-8000-000000000001",
+      "focusAfterEntry": "Tải trực tiếp: BODY; trong SPA: #cn-main (trừ điều hướng bằng location.href sau khi đăng nhập → BODY)",
+      "hasRedirectField": false,
+      "inDefaultSpaRoutes": true,
+      "index": 1,
+      "loader": "./features/contests/contest-view.mjs",
+      "nav": "contests",
+      "navLabelVi": "Contest",
+      "pattern": "/^\\/contests\\/([a-f0-9-]{36})$/",
+      "publicBase": "/codenavi",
+      "returnTarget": "a.cn-back-link (← Danh sách contest, href /codenavi/contests); lỗi tải: nút Thử lại",
+      "title": "Contest — CodeNavi"
+    },
+    {
+      "emptyState": "Chưa có contest nào + link Xem bài tập luyện tập (/codenavi)",
+      "exampleUrl": "/codenavi/contests",
+      "focusAfterEntry": "Tải trực tiếp: BODY; trong SPA: #cn-main",
+      "hasRedirectField": false,
+      "inDefaultSpaRoutes": true,
+      "index": 2,
+      "loader": "./features/contests/contest-view.mjs",
+      "nav": "contests",
+      "navLabelVi": "Contest",
+      "pattern": "/^\\/contests$/",
+      "publicBase": "/codenavi",
+      "returnTarget": "Topbar Luyện tập / brand; link Xem bài tập luyện tập (/codenavi) khi danh sách rỗng",
+      "title": "Contest — CodeNavi"
+    },
+    {
+      "emptyState": "Chưa có dữ liệu xếp hạng + link Luyện tập ngay (/codenavi); lỗi API: Không tải được bảng xếp hạng + Thử lại",
+      "exampleUrl": "/codenavi/leaderboard",
+      "focusAfterEntry": "Tải trực tiếp: BODY; trong SPA: #cn-main",
+      "hasRedirectField": false,
+      "inDefaultSpaRoutes": true,
+      "index": 3,
+      "loader": "./features/leaderboard/leaderboard-view.mjs",
+      "nav": "leaderboard",
+      "navLabelVi": "Xếp hạng",
+      "pattern": "/^\\/leaderboard$/",
+      "publicBase": "/codenavi",
+      "returnTarget": "Topbar nav hoặc link Luyện tập ngay (/codenavi) trong trạng thái rỗng",
+      "title": {
+        "en": "Leaderboard — CodeNavi",
+        "vi": "Xếp hạng — CodeNavi"
+      }
+    },
+    {
+      "emptyState": "Guest: Đăng nhập để xem bài nộp (+ link Về kho bài tập); đã đăng nhập rỗng: Bạn chưa có bài nộp + link Đi tới kho bài tập",
+      "exampleUrl": "/codenavi/history",
+      "focusAfterEntry": "Tải trực tiếp: BODY; trong SPA: #cn-main; click link quay về kho bài: #cn-main",
+      "hasRedirectField": false,
+      "inDefaultSpaRoutes": true,
+      "index": 4,
+      "loader": "./features/history/history-view.mjs",
+      "nav": "history",
+      "navLabelVi": "Bài nộp",
+      "pattern": "/^\\/history$/",
+      "publicBase": "/codenavi",
+      "returnTarget": "Guest: link Về kho bài tập (/codenavi) ngoài .cn-empty-cta hoặc #cn-account; đã đăng nhập: link Đi tới kho bài tập (/codenavi)",
+      "title": {
+        "en": "Submissions — CodeNavi",
+        "vi": "Lịch sử bài nộp — CodeNavi"
+      }
+    },
+    {
+      "emptyState": "Không có trạng thái danh sách rỗng (form đăng nhập/đăng ký cho guest; hồ sơ tài khoản cho user)",
+      "exampleUrl": "/codenavi/account",
+      "focusAfterEntry": "Tải trực tiếp: BODY; trong SPA: #cn-main",
+      "hasRedirectField": false,
+      "inDefaultSpaRoutes": true,
+      "index": 5,
+      "loader": "./features/auth/auth-view.mjs",
+      "nav": null,
+      "navLabelVi": null,
+      "pattern": "/^\\/account$/",
+      "publicBase": "/codenavi",
+      "returnTarget": "Topbar nav / brand (màn hình tài khoản không có nút quay lại riêng ngoài shell)",
+      "title": {
+        "en": "Account — CodeNavi",
+        "vi": "Tài khoản — CodeNavi"
+      }
+    },
+    {
+      "emptyState": "Cần quyền biên soạn đề (chỉ tiêu đề + mô tả, không có CTA trong main)",
+      "exampleUrl": "/codenavi/author",
+      "focusAfterEntry": "Tải trực tiếp: BODY; trong SPA: #cn-main",
+      "hasRedirectField": false,
+      "inDefaultSpaRoutes": true,
+      "index": 6,
+      "loader": "./features/authoring/author-view.mjs",
+      "nav": "author",
+      "navLabelVi": "Biên soạn đề",
+      "pattern": "/^\\/author$/",
+      "publicBase": "/codenavi",
+      "returnTarget": "Không có link/nút trong #cn-main khi thiếu quyền (0 phần tử tương tác); đích quay về dùng topbar nav (6 mục)",
+      "title": {
+        "en": "Authoring — CodeNavi",
+        "vi": "Biên soạn — CodeNavi"
+      }
+    },
+    {
+      "emptyState": "Tìm kiếm/lọc không khớp: .cn-game-empty-filter Không tìm thấy level phù hợp. + nút Xóa bộ lọc (bấm khôi phục đủ 12 world)",
+      "exampleUrl": "/codenavi/game",
+      "focusAfterEntry": "Tải trực tiếp: BODY; trong SPA: #cn-main",
+      "hasRedirectField": false,
+      "inDefaultSpaRoutes": true,
+      "index": 7,
+      "loader": "./features/game/game-view.mjs",
+      "nav": "game",
+      "navLabelVi": "Game",
+      "pattern": "/^\\/game$/",
+      "publicBase": "/codenavi",
+      "returnTarget": "Topbar Game (đang active); từ màn level có a.cn-game-back về /codenavi/game; khi lỗi map có nút Thử lại",
+      "title": {
+        "en": "Game — CodeNavi",
+        "vi": "Game — CodeNavi"
+      },
+      "urlContract": "/codenavi/game?pillar=algorithm|sql|system_design|design_pattern lọc world và đồng bộ URL; Back khôi phục ?pillar="
+    },
+    {
+      "documentTitle": "Động theo level: \"<h1 cn-game-level-title> — CodeNavi\"",
+      "emptyState": "Level 404/403 khi tải: renderRouteError của router → Không mở được không gian học tập + nút Thử lại (activeNav bị null)",
+      "exampleUrl": "/codenavi/game/level/1",
+      "focusAfterEntry": "Tải trực tiếp: BODY; sau Back hoặc chuyển trong SPA: #cn-main",
+      "hasRedirectField": false,
+      "inDefaultSpaRoutes": true,
+      "index": 8,
+      "loader": "./features/game/level-view.mjs",
+      "nav": "game",
+      "navLabelVi": "Game",
+      "pattern": "/^\\/game\\/level\\/(\\d+)$/",
+      "publicBase": "/codenavi",
+      "returnTarget": "a.cn-game-back (href /codenavi/game, nhãn về bản đồ) — bấm thật về /codenavi/game, focus #cn-main",
+      "title": {
+        "en": "Keep it standing — CodeNavi",
+        "vi": "Giữ hệ thống không sập — CodeNavi"
+      }
+    },
+    {
+      "emptyState": "Chưa có bài phù hợp (cả khi bank rỗng lẫn lọc không khớp) + nút Xóa bộ lọc (bấm xóa sạch q/track về /codenavi?page=1)",
+      "exampleUrl": "/codenavi",
+      "focusAfterEntry": "Tải trực tiếp: BODY; chuyển từ route khác sang: #cn-main (trừ khi click mục practice khi đã đứng ở /codenavi: focus nằm trên thẻ A của nav)",
+      "hasRedirectField": false,
+      "inDefaultSpaRoutes": true,
+      "index": 9,
+      "loader": "./features/catalog/catalog-view.mjs",
+      "nav": "practice",
+      "navLabelVi": "Luyện tập",
+      "pattern": "/^\\/?$/",
+      "publicBase": "/codenavi",
+      "returnTarget": "Trang chủ/Kho bài chính là điểm gốc (brand href /codenavi)",
+      "title": "CodeNavi"
+    }
+  ],
+  "schemaVersion": 1,
+  "scope": {
+    "antdBundle": "Dựng bằng esbuild vào bộ nhớ từ apps/web/src/components/antd/index.tsx và phục vụ tại /codenavi/assets/antd-ui.js (không ghi artifact vào repo)",
+    "apiMock": "Mock ở tầng mạng bằng context.route(**/api/v1/**); danh mục và chi tiết 99 bài lấy từ content/problems/* qua đúng projection.publicProblem của HEAD; campaign từ content/game/campaign.json; session/submissions/game/contest mẫu lấy từ packages/contracts/fixtures/mobile-v1/route-samples.json",
+    "browserExecutableName": "chrome.exe (Google Chrome thật trên máy, Playwright điều khiển headless)",
+    "expectedSummary": {
+      "fail": 0,
+      "pass": 13,
+      "skipped": 0,
+      "tests": 13
+    },
+    "localeDefault": "vi",
+    "mode": "Offline Chromium E2E + kiểm tĩnh mã nguồn; Phase 26 final fixes đã sửa trong working tree",
+    "staticServer": "node:http bind 127.0.0.1 cổng ephemeral (0), dùng đúng DEFAULT_SPA_ROUTES, STATIC_PAGES và legacyWebRedirectTarget từ apps/api/src/transport/controllers/static-controller.ts, redirect / → /codenavi, 302 cho legacy web links giữ query, và 302 canonical hóa trailing slash giữ query như static-controller",
+    "testCommand": "node --test tests/infra/navigation-tc26.test.mjs",
+    "webRoot": "apps/web"
+  },
+  "sourceCommit": "1ace6ce + uncommitted Phase 26 final fixes (working tree)",
+  "specGaps": [],
+  "standaloneInternalPages": [
+    {
+      "file": "apps/web/design-system.html",
+      "h1": "Bộ thành phần Design System 2.0",
+      "httpStatus": 200,
+      "inMainRoutes": false,
+      "note": "Giữ standalone có ghi chú: title đã đánh dấu (internal), nhưng trang không có liên kết quay lại SPA và không có nav focus của SPA",
+      "returnLinksToApp": 0,
+      "title": "CodeNavi · Design System sample (internal)",
+      "url": "/codenavi/design-system"
+    },
+    {
+      "file": "apps/web/design-system.html",
+      "h1": "Bộ thành phần Design System 2.0",
+      "httpStatus": 200,
+      "inMainRoutes": false,
+      "returnLinksToApp": 0,
+      "title": "CodeNavi · Design System sample (internal)",
+      "url": "/codenavi/design-system.html"
+    }
+  ],
+  "tc26": [
+    {
+      "afterBack": {
+        "activeElement": "#cn-main",
+        "h1": "Tổng kiện hàng tại các kho",
+        "pathname": "/codenavi/game/level/1",
+        "title": "Tổng kiện hàng tại các kho — CodeNavi"
+      },
+      "afterReload": {
+        "h1": "Tổng kiện hàng tại các kho",
+        "pathname": "/codenavi/game/level/1",
+        "title": "Tổng kiện hàng tại các kho — CodeNavi"
+      },
+      "backOk": true,
+      "deepLinkOk": true,
+      "initial": {
+        "h1": "Tổng kiện hàng tại các kho",
+        "kicker": "Algorithm Arena",
+        "pathname": "/codenavi/game/level/1",
+        "title": "Tổng kiện hàng tại các kho — CodeNavi"
+      },
+      "label": "Algorithm",
+      "levelId": "1",
+      "pillar": "algorithm",
+      "reloadOk": true,
+      "switchedTo": {
+        "pathname": "/codenavi/problems/21",
+        "pillar": "sql",
+        "title": "21. Đơn hàng đã thanh toán — CodeNavi"
+      }
+    },
+    {
+      "afterBack": {
+        "activeElement": "#cn-main",
+        "h1": "Đơn hàng đã thanh toán",
+        "pathname": "/codenavi/game/level/21",
+        "title": "Đơn hàng đã thanh toán — CodeNavi"
+      },
+      "afterReload": {
+        "h1": "Đơn hàng đã thanh toán",
+        "pathname": "/codenavi/game/level/21",
+        "title": "Đơn hàng đã thanh toán — CodeNavi"
+      },
+      "backOk": true,
+      "deepLinkOk": true,
+      "initial": {
+        "h1": "Đơn hàng đã thanh toán",
+        "kicker": "SQL Lab Arena",
+        "pathname": "/codenavi/game/level/21",
+        "title": "Đơn hàng đã thanh toán — CodeNavi"
+      },
+      "label": "SQL",
+      "levelId": "21",
+      "pillar": "sql",
+      "reloadOk": true,
+      "switchedTo": {
+        "pathname": "/codenavi/problems/41",
+        "pillar": "system_design",
+        "title": "41. Viral Tech Blog Launch — CodeNavi"
+      }
+    },
+    {
+      "afterBack": {
+        "activeElement": "#cn-main",
+        "h1": "Strategy: Động cơ tính giá linh hoạt",
+        "pathname": "/codenavi/game/level/62",
+        "title": "Strategy: Động cơ tính giá linh hoạt — CodeNavi"
+      },
+      "afterReload": {
+        "h1": "Strategy: Động cơ tính giá linh hoạt",
+        "pathname": "/codenavi/game/level/62",
+        "title": "Strategy: Động cơ tính giá linh hoạt — CodeNavi"
+      },
+      "backOk": true,
+      "deepLinkOk": true,
+      "initial": {
+        "h1": "Strategy: Động cơ tính giá linh hoạt",
+        "kicker": "Phòng thực hành Design Pattern",
+        "pathname": "/codenavi/game/level/62",
+        "title": "Strategy: Động cơ tính giá linh hoạt — CodeNavi"
+      },
+      "label": "Design Patterns",
+      "levelId": "62",
+      "pillar": "design_pattern",
+      "reloadOk": true,
+      "switchedTo": {
+        "pathname": "/codenavi/problems/1",
+        "pillar": "algorithm",
+        "title": "1. Tổng kiện hàng tại các kho — CodeNavi"
+      }
+    },
+    {
+      "afterBack": {
+        "activeElement": "#cn-main",
+        "h1": "Blog bùng nổ sau một đêm",
+        "pathname": "/codenavi/game/level/41",
+        "title": "Blog bùng nổ sau một đêm — CodeNavi"
+      },
+      "afterReload": {
+        "h1": "Blog bùng nổ sau một đêm",
+        "pathname": "/codenavi/game/level/41",
+        "title": "Blog bùng nổ sau một đêm — CodeNavi"
+      },
+      "backOk": true,
+      "deepLinkOk": true,
+      "initial": {
+        "h1": "Blog bùng nổ sau một đêm",
+        "kicker": null,
+        "pathname": "/codenavi/game/level/41",
+        "title": "Blog bùng nổ sau một đêm — CodeNavi"
+      },
+      "label": "System Design",
+      "levelId": "41",
+      "pillar": "system_design",
+      "reloadOk": true,
+      "switchedTo": {
+        "pathname": "/codenavi/problems/21",
+        "pillar": "sql",
+        "title": "21. Đơn hàng đã thanh toán — CodeNavi"
+      }
+    }
+  ]
 }

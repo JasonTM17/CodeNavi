@@ -33,16 +33,15 @@ const SVG_PATH = join(ROOT, ROUTE_MAP_SVG_REL);
 const MAIN_PATH = join(ROOT, 'apps/web/src/main.mjs');
 const DOMAIN_PATH = join(ROOT, 'apps/web/src/domain/navigation/route-state.mjs');
 
-const EXPECTED_OPEN_GAP_IDS = [
-    'LEGACY_UNPREFIXED_WEB_LINKS_404',
-    'ROUTE_SCROLL_RESTORATION_UNMANAGED',
-];
+const EXPECTED_OPEN_GAP_IDS = [];
 const CLOSED_PHASE26_GAP_IDS = [
     'GAME_LEVEL_STATIC_TITLE',
     'GAME_MAP_FILTER_NOT_IN_URL_OR_BACK',
     'GAME_PILLAR_QUERY_IGNORED',
+    'LEGACY_UNPREFIXED_WEB_LINKS_404',
     'PLAN_LAUNCH_LINK_FULL_RELOAD_NO_MAIN_FOCUS',
     'REVOKED_LINK_CACHED_LEAK',
+    'ROUTE_SCROLL_RESTORATION_UNMANAGED',
     'TOPBAR_LOGIN_LOSES_RETURN_PATH',
     'TRAILING_SLASH_DIRECT_LOAD_404',
     'URL_JUNK_QUERY_NOT_STRIPPED',
@@ -142,10 +141,26 @@ test('live Chromium full-audit re-run reproduces committed canonical evidence by
     assert.equal(evidence.runtimeHealth.pageErrorCount, 0);
     assert.deepEqual(live.evidence, evidence, 'every measured section (including every handoff row DOM snapshot) matches live Chromium');
     assert.deepEqual(live.evidence.specGaps.map((g) => g.id), EXPECTED_OPEN_GAP_IDS);
-    assert.equal(live.evidence.specGaps.length, 2);
+    assert.equal(live.evidence.specGaps.length, 0);
     for (const closedId of CLOSED_PHASE26_GAP_IDS) {
         assert.equal(live.evidence.specGaps.some((g) => g.id === closedId), false, `closed gap must not reappear: ${closedId}`);
     }
+    // Both final Phase 26 gaps are fixed and measured as passing in the live audit.
+    const legacyByPath = new Map(live.evidence.legacyDirectPaths.map((p) => [p.path, p]));
+    assert.equal(legacyByPath.get('/problems/1').httpStatus, 302);
+    assert.equal(legacyByPath.get('/problems/1').location, '/codenavi/problems/1');
+    assert.equal(legacyByPath.get('/problems/7?tab=description').location, '/codenavi/problems/7?tab=description');
+    assert.equal(legacyByPath.get('/problems').location, '/codenavi');
+    assert.equal(legacyByPath.get('/codenavi/practice').location, '/codenavi');
+    assert.equal(legacyByPath.get('/practice').location, '/codenavi');
+    assert.equal(legacyByPath.get('/codenavi/profile').httpStatus, 404);
+    assert.equal(live.evidence.legacyApiUntouched.httpStatus, 200);
+    assert.equal(live.evidence.legacyApiUntouched.location, null);
+    assert.equal(live.evidence.scroll.scrollRestorationSetting, 'manual');
+    assert.equal(live.evidence.scroll.routerManagesScrollInMainSource, true);
+    assert.equal(live.evidence.scroll.catalogRestoredExact, true);
+    assert.equal(live.evidence.scroll.gameRestoredExact, true);
+    assert.equal(live.evidence.scroll.forwardNavigationResetsToTop, true);
     t.diagnostic(`live specGaps (${live.evidence.specGaps.length}): ${live.evidence.specGaps.map((g) => g.id).join(', ')}`);
     t.diagnostic(`raw scrollY after Back samples: ${JSON.stringify(live.diagnostics.scrollAfterBackSamples)}`);
 });
@@ -194,21 +209,35 @@ test('handoff table empty states, return destinations and focus targets match ex
     assert.equal(e.guestFlows.guestAuthorTopbarNavLinks, 6);
 });
 
-test('item 0 (Đối chiếu liên kết cũ, tìm nhanh, Back, refresh, tab mới, đăng nhập giữa luồng, title/focus): measured parts pass, open specGaps stay open', () => {
+test('item 0 (Đối chiếu liên kết cũ, tìm nhanh, Back, refresh, tab mới, đăng nhập giữa luồng, title/focus): measured parts pass, 0 open specGaps', () => {
     const e = JSON.parse(readFileSync(EVIDENCE_PATH, 'utf8'));
     const gapIds = new Set(e.specGaps.map((g) => g.id));
 
-    // Legacy links: HTTP root redirect, 12 API legacy aliases with 5 public GET aliases exercised 200, legacy web paths 404.
+    // Legacy links: HTTP root redirect, 12 API legacy aliases, legacy web paths 302 to canonical routes.
     assert.equal(e.rootHttpRedirect.status, 302);
     assert.equal(e.rootHttpRedirect.location, '/codenavi');
     assert.equal(e.legacyApiContract.aliasCount, 12);
     assert.equal(e.legacyApiContract.getAliasesExercisedInBrowser.length, 5);
     assert.ok(e.legacyApiContract.getAliasesExercisedInBrowser.every((a) => a.status === 200));
     const legacyStatuses = Object.fromEntries(e.legacyDirectPaths.map((p) => [p.path, p.httpStatus]));
-    assert.equal(legacyStatuses['/problems/1'], 404);
-    assert.equal(legacyStatuses['/codenavi/practice'], 404);
+    const legacyLocations = Object.fromEntries(e.legacyDirectPaths.map((p) => [p.path, p.location]));
+    assert.equal(legacyStatuses['/problems/1'], 302);
+    assert.equal(legacyStatuses['/problems/1/'], 302);
+    assert.equal(legacyStatuses['/codenavi/practice'], 302);
+    assert.equal(legacyStatuses['/practice'], 302);
     assert.equal(legacyStatuses['/codenavi/profile'], 404);
-    assert.ok(gapIds.has('LEGACY_UNPREFIXED_WEB_LINKS_404'));
+    assert.equal(legacyLocations['/problems/1'], '/codenavi/problems/1');
+    assert.equal(legacyLocations['/problems/1/'], '/codenavi/problems/1');
+    assert.equal(legacyLocations['/problems/7?tab=description'], '/codenavi/problems/7?tab=description');
+    assert.equal(legacyLocations['/problems'], '/codenavi');
+    assert.equal(legacyLocations['/problems/'], '/codenavi');
+    assert.equal(legacyLocations['/codenavi/practice'], '/codenavi');
+    assert.equal(legacyLocations['/codenavi/practice/'], '/codenavi');
+    assert.equal(legacyLocations['/practice'], '/codenavi');
+    assert.equal(legacyLocations['/practice/'], '/codenavi');
+    assert.equal(e.legacyApiUntouched.httpStatus, 200);
+    assert.equal(e.legacyApiUntouched.location, null);
+    assert.equal(gapIds.has('LEGACY_UNPREFIXED_WEB_LINKS_404'), false);
 
     // Trailing-slash SPA aliases canonicalize with 302 and preserve query (edge controller behavior).
     assert.equal(e.trailingSlashChecks.length, 4);
@@ -356,15 +385,19 @@ test('item 2 (URL giữ bộ lọc được phép chia sẻ, cuộn theo route, 
     assert.equal(e.gameMapFilters.gameTabAfterBack.visibleWorlds, 2);
     assert.equal(gapIds.has('GAME_MAP_FILTER_NOT_IN_URL_OR_BACK'), false);
 
-    // Per-route scroll position: router does not store/restore scroll; browser scrollRestoration is 'auto'.
-    assert.equal(e.scroll.scrollRestorationSetting, 'auto');
-    assert.equal(e.scroll.routerManagesScrollInMainSource, false);
+    // Per-route scroll position: router owns manual restoration, restores exact Back positions, resets forward.
+    assert.equal(e.scroll.scrollRestorationSetting, 'manual');
+    assert.equal(e.scroll.routerManagesScrollInMainSource, true);
     assert.equal(e.scroll.catalogBeforeY, 600);
     assert.equal(e.scroll.gameBeforeY, 1100);
-    assert.equal(e.scroll.catalogRestoredExact, false);
-    assert.equal(e.scroll.gameRestoredExact, false);
-    assert.ok(gapIds.has('ROUTE_SCROLL_RESTORATION_UNMANAGED'));
-    t.diagnostic(`measured scrollY before/after Back recorded in scope: catalog target 600 restoredExact=false, game target 1100 restoredExact=false`);
+    assert.equal(e.scroll.catalogRestoredExact, true);
+    assert.equal(e.scroll.gameRestoredExact, true);
+    assert.equal(e.scroll.forwardNavigationResetsToTop, true);
+    assert.equal(e.scroll.catalogAfterForwardY, 0);
+    assert.equal(e.scroll.gameAfterForwardY, 0);
+    assert.equal(e.scroll.gameLevelForwardY, 0);
+    assert.equal(gapIds.has('ROUTE_SCROLL_RESTORATION_UNMANAGED'), false);
+    t.diagnostic(`measured scrollY before/after Back recorded in scope: catalog target 600 restoredExact=true, game target 1100 restoredExact=true`);
 
     // Permission re-check on link open: real server revokes via hidden=true returning 404 on next fetch.
     const back = e.revokedLinks.revokedBackWithinTtl;

@@ -349,3 +349,112 @@ test('.cn-plan-launch navigates in place and focuses MAIN#cn-main', async () => 
         await context.close();
     }
 });
+
+test('legacy unprefixed web links redirect 302 preserving query and never touch API routes', async () => {
+    const { context, page } = await openPage();
+    try {
+        const cases = [
+            { path: '/problems/1', location: '/codenavi/problems/1' },
+            { path: '/problems/1/', location: '/codenavi/problems/1' },
+            { path: '/problems/1?tab=description', location: '/codenavi/problems/1?tab=description' },
+            { path: '/problems', location: '/codenavi' },
+            { path: '/problems/', location: '/codenavi' },
+            { path: '/codenavi/practice', location: '/codenavi' },
+            { path: '/codenavi/practice/', location: '/codenavi' },
+            { path: '/practice', location: '/codenavi' },
+            { path: '/practice/', location: '/codenavi' },
+            { path: '/codenavi/practice?page=2', location: '/codenavi?page=2' },
+        ];
+        for (const c of cases) {
+            const resp = await page.request.get(`${info.origin}${c.path}`, { maxRedirects: 0 });
+            assert.equal(resp.status(), 302, `legacy ${c.path} redirects with 302`);
+            assert.equal(resp.headers().location, c.location, `legacy ${c.path} redirect location`);
+            assert.equal(resp.headers()['cache-control'], 'no-store');
+        }
+
+        const unknown = await page.request.get(`${info.origin}/codenavi/profile`, { maxRedirects: 0 });
+        assert.equal(unknown.status(), 404, 'unknown legacy path stays 404');
+
+        const api = await page.request.get(`${info.origin}/codenavi/api/v1/problems/1`, { maxRedirects: 0 });
+        assert.equal(api.status(), 200, 'canonical API route is not redirected');
+        assert.equal(api.headers().location, undefined);
+        assert.match(api.headers()['content-type'] || '', /application\/json/);
+
+        const legacyApi = await page.request.get(`${info.origin}/codenavi/api/v1/problems`, { maxRedirects: 0 });
+        assert.equal(legacyApi.status(), 200, 'legacy API alias is not hijacked by web redirects');
+        assert.equal(legacyApi.headers().location, undefined);
+        assert.match(legacyApi.headers()['content-type'] || '', /application\/json/);
+
+        await page.goto(`${info.origin}/problems/1?tab=description`);
+        await page.waitForSelector('#cn-main h1', { timeout: 20000 });
+        await page.waitForFunction(() => location.pathname === '/codenavi/problems/1' && location.search === '?tab=description');
+        const landed = await page.evaluate(() => ({ pathname: location.pathname, search: location.search }));
+        assert.deepEqual(landed, { pathname: '/codenavi/problems/1', search: '?tab=description' });
+
+        await page.goto(`${info.origin}/codenavi/practice`);
+        await page.waitForSelector('tr[data-problem-id]', { timeout: 20000 });
+        assert.equal(new URL(page.url()).pathname, '/codenavi', 'legacy practice link lands on catalog');
+    } finally {
+        await context.close();
+    }
+});
+
+test('router manages manual per-route scroll restoration on Back and resets on forward navigation', async () => {
+    const { context, page } = await openPage();
+    try {
+        await page.goto(`${info.origin}/codenavi`);
+        await page.waitForSelector('tr[data-problem-id]', { timeout: 20000 });
+        assert.equal(await page.evaluate(() => history.scrollRestoration), 'manual');
+
+        await page.evaluate(() => window.scrollTo({ top: 500, behavior: 'instant' }));
+        await page.waitForFunction(() => window.scrollY === 500);
+        await page.evaluate(() => {
+            const link = [...document.querySelectorAll('a.cn-problem-title')].find((a) => {
+                const r = a.getBoundingClientRect();
+                return r.width > 0 && r.height > 0 && r.top < innerHeight && r.bottom > 0 && r.left < innerWidth && r.right > 0;
+            });
+            if (!link) throw new Error('no visible problem link at scroll position');
+            link.click();
+        });
+        await page.waitForSelector('button[data-action="run"]', { timeout: 20000 });
+        await page.waitForFunction(() => window.scrollY === 0);
+        assert.equal(await page.evaluate(() => window.scrollY), 0, 'forward navigation starts new route at top');
+
+        await page.goBack();
+        await page.waitForSelector('tr[data-problem-id]', { timeout: 20000 });
+        await page.waitForFunction(() => window.scrollY === 500, null, { timeout: 10000 });
+        const catalogBack = await page.evaluate(() => ({ y: window.scrollY, state: history.state, restoration: history.scrollRestoration }));
+        assert.equal(catalogBack.y, 500, 'Back restores the exact catalog scroll position');
+        assert.equal(catalogBack.state, null, 'history.state stays null (scroll positions live in memory)');
+        assert.equal(catalogBack.restoration, 'manual');
+
+        await page.evaluate(() => window.scrollTo({ top: 320, behavior: 'instant' }));
+        await page.waitForFunction(() => window.scrollY === 320);
+        await page.evaluate(() => document.querySelector('.cn-nav a[data-nav="game"]').click());
+        await waitGameMapReady(page);
+        await page.waitForFunction(() => window.scrollY === 0);
+        assert.equal(await page.evaluate(() => window.scrollY), 0, 'topbar SPA navigation starts new route at top');
+
+        await page.evaluate(() => window.scrollTo({ top: 1100, behavior: 'instant' }));
+        await page.waitForFunction(() => window.scrollY === 1100);
+        await page.evaluate(() => {
+            const card = [...document.querySelectorAll('a.cn-game-level-card')].find((a) => {
+                const r = a.getBoundingClientRect();
+                return r.width > 0 && r.height > 0 && r.top < innerHeight && r.bottom > 0 && r.left < innerWidth && r.right > 0;
+            });
+            if (!card) throw new Error('no visible game level card at scroll position');
+            card.click();
+        });
+        await page.waitForSelector('h1.cn-game-level-title', { timeout: 20000 });
+        await page.waitForFunction(() => window.scrollY === 0);
+        assert.equal(await page.evaluate(() => window.scrollY), 0, 'forward navigation to game level starts at top');
+
+        await page.goBack();
+        await page.waitForFunction(() => location.pathname === '/codenavi/game' && document.querySelectorAll('.cn-game-world').length > 0, null, { timeout: 20000 });
+        await page.waitForFunction(() => window.scrollY === 1100, null, { timeout: 10000 });
+        const gameBack = await page.evaluate(() => ({ y: window.scrollY }));
+        assert.equal(gameBack.y, 1100, 'Back restores the exact game map scroll position');
+    } finally {
+        await context.close();
+    }
+});

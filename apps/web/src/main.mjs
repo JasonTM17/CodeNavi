@@ -163,6 +163,83 @@ function routePathOf(pathname) {
     return route;
 }
 
+// --- Per-route scroll restoration (Phase 26) ---
+// The router owns Back/Forward scroll positions. Entries live keyed by
+// pathname+search in memory only, so history.state stays null.
+if (typeof history !== 'undefined' && 'scrollRestoration' in history) {
+    try {
+        history.scrollRestoration = 'manual';
+    } catch {
+        // Scroll restoration not settable in this environment.
+    }
+}
+
+const scrollPositions = new Map();
+let activeScrollKey = `${location.pathname}${location.search}`;
+let scrollGuard = false;
+let scrollToken = 0;
+
+function routeScrollKey(pathname = location.pathname, search = location.search) {
+    return `${pathname}${search}`;
+}
+
+function saveCurrentScroll() {
+    scrollPositions.set(activeScrollKey, window.scrollY);
+}
+
+function beginScrollTransition(key) {
+    scrollToken++;
+    scrollGuard = true;
+    activeScrollKey = key;
+}
+
+function jumpToScroll(y) {
+    const top = Number.isFinite(y) && y > 0 ? y : 0;
+    try {
+        window.scrollTo({ top, left: 0, behavior: 'instant' });
+    } catch {
+        window.scrollTo(0, top);
+    }
+}
+
+function applyRouteScroll(key, y) {
+    const token = ++scrollToken;
+    scrollGuard = true;
+    activeScrollKey = key;
+    const restore = () => {
+        if (token !== scrollToken) return;
+        if (routeScrollKey() !== key) return;
+        jumpToScroll(y);
+    };
+    restore();
+    requestAnimationFrame(() => {
+        if (token !== scrollToken) return;
+        restore();
+        requestAnimationFrame(() => {
+            if (token !== scrollToken) return;
+            restore();
+        });
+    });
+    // Views mount widgets asynchronously after their route promise resolves;
+    // re-apply briefly so late layout growth settles on the stored position.
+    for (const delay of [60, 180, 320]) {
+        setTimeout(() => {
+            if (token !== scrollToken) return;
+            restore();
+            if (delay === 320) scrollGuard = false;
+        }, delay);
+    }
+}
+
+window.addEventListener(
+    'scroll',
+    () => {
+        if (scrollGuard) return;
+        scrollPositions.set(activeScrollKey, window.scrollY);
+    },
+    { passive: true },
+);
+
 let currentView = null;
 let renderSeq = 0;
 let activeRenderController = null;
@@ -233,7 +310,8 @@ function renderRouteError(e) {
     );
 }
 
-async function renderCurrentRoute() {
+async function renderCurrentRoute(options = {}) {
+    const routeScroll = options.routeScroll || null;
     const seq = ++renderSeq;
     activeRenderController?.abort();
     const controller = new AbortController();
@@ -242,6 +320,7 @@ async function renderCurrentRoute() {
     const ctx = { signal: controller.signal, isCurrent, root: guardRoot(main, isCurrent) };
 
     const routePath = routePathOf(location.pathname);
+    const targetScrollKey = routeScrollKey();
     const route = routes.find((r) => r.pattern.test(routePath));
     disposeCurrentView();
     syncAccount();
@@ -290,7 +369,14 @@ async function renderCurrentRoute() {
             }
         }
     } finally {
-        if (isCurrent()) setRouteBusy(false);
+        if (isCurrent()) {
+            setRouteBusy(false);
+            if (routeScroll) {
+                applyRouteScroll(routeScroll.key, routeScroll.y);
+            } else {
+                activeScrollKey = targetScrollKey;
+            }
+        }
     }
     // A18: focus main after in-place re-renders (not on the initial boot, so a
     // fresh page load keeps the browser's natural tab order from the topbar).
@@ -303,8 +389,11 @@ function navigate(path) {
     const url = new URL(target, location.href);
     if (url.origin !== location.origin) return;
     if (url.pathname === location.pathname && url.search === location.search && url.hash === location.hash) return;
+    const key = routeScrollKey(url.pathname, url.search);
+    saveCurrentScroll();
+    beginScrollTransition(key);
     history.pushState(null, '', url.pathname + url.search + url.hash);
-    renderCurrentRoute().catch(renderRouteError);
+    renderCurrentRoute({ routeScroll: { key, y: 0 } }).catch(renderRouteError);
 }
 
 /** Click interception for same-origin in-app links; MPA fallback for the rest. */
@@ -321,8 +410,11 @@ function onClickNavigate(event) {
     if (url.pathname !== base && !url.pathname.startsWith(`${base}/`)) return;
     event.preventDefault();
     if (url.pathname === location.pathname && url.search === location.search) return;
+    const key = routeScrollKey(url.pathname, url.search);
+    saveCurrentScroll();
+    beginScrollTransition(key);
     history.pushState(null, '', url.pathname + url.search + url.hash);
-    renderCurrentRoute().catch(renderRouteError);
+    renderCurrentRoute({ routeScroll: { key, y: 0 } }).catch(renderRouteError);
 }
 
 async function boot() {
@@ -363,7 +455,13 @@ async function boot() {
         if (!document.hidden) freshSession(main).catch((e) => notice(errorMessage(e), true));
     });
     document.addEventListener('click', onClickNavigate);
-    window.addEventListener('popstate', () => renderCurrentRoute().catch(renderRouteError));
+    window.addEventListener('popstate', () => {
+        saveCurrentScroll();
+        const key = routeScrollKey();
+        const savedY = scrollPositions.has(key) ? scrollPositions.get(key) : 0;
+        beginScrollTransition(key);
+        renderCurrentRoute({ routeScroll: { key, y: savedY } }).catch(renderRouteError);
+    });
     window.addEventListener(LOCATION_CHANGE_EVENT, syncAccount);
 
     // Phase 07 global chrome: shortcut registry + "?" map, Ctrl+K palette, onboarding tour.
