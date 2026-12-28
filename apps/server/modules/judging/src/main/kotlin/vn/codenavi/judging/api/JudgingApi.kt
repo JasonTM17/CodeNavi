@@ -68,6 +68,8 @@ data class LiveCapability(
 
 interface JudgingApi {
     fun enqueueTask(command: EnqueueTaskCommand): UUID
+
+    /** Claims due work or replaces an expired lease for this worker's exact runtime profile. */
     fun claimNextTask(
         workerId: String,
         capabilityKey: String,

@@ -34,6 +34,22 @@ data class AcceptedSubmission(
     val replayed: Boolean,
 )
 
+/** Worker-only input, read after a claim for this record generation. */
+data class SubmissionJudgeInput(
+    val problemId: Int,
+    val revisionId: UUID,
+    val mode: String,
+    val runtimeId: String,
+    val purpose: String,
+    val source: String,
+    val customInput: String?,
+)
+
+/** Deployment-specific dispatch participates in the transaction opening an admission. */
+fun interface SubmissionDispatch {
+    fun enqueue(command: AdmitSubmissionCommand, accepted: AcceptedSubmission, now: Instant)
+}
+
 data class FinalizeRecordCommand(
     val domainId: String,
     val recordId: UUID,
@@ -64,6 +80,7 @@ data class SubmissionSummaryView(
 
 interface SubmissionApi {
     fun admit(command: AdmitSubmissionCommand, now: Instant): AcceptedSubmission
+    fun findJudgeInput(domainId: String, recordId: UUID, generation: Int): SubmissionJudgeInput? = null
     fun finalizeRecord(command: FinalizeRecordCommand): Boolean
     fun cancelRecord(domainId: String, recordId: UUID, now: Instant): Boolean = false
     fun prepareRejudge(domainId: String, recordId: UUID, newRevisionId: UUID, now: Instant): Int? = null

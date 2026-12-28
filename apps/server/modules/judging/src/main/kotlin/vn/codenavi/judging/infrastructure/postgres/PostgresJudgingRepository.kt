@@ -14,7 +14,9 @@ import vn.codenavi.platform.domain.CryptoDigest
 import vn.codenavi.platform.domain.UuidV7
 import vn.codenavi.submission.api.FinalizeRecordCommand
 import vn.codenavi.submission.api.SubmissionApi
+import java.sql.ResultSet
 import java.sql.Timestamp
+import java.time.Instant
 import java.util.UUID
 
 open class PostgresJudgingRepository(
@@ -70,14 +72,16 @@ open class PostgresJudgingRepository(
         val leaseHash = CryptoDigest.sha256Hex("$workerId|$now|${UuidV7.generate(now)}")
         val leaseUntil = now.plusSeconds(leaseTtlSeconds)
 
-        val claimed = jdbc.sql(
+        retireExhaustedLeases(capabilityKey, executorVersion, runtimeDigest, maxAllowedPriority, now)
+
+        val transition = jdbc.sql(
             """
             WITH next_task AS (
-                SELECT id
+                SELECT id, status
                 FROM judging.tasks
-                WHERE status = 'pending'
+                WHERE ((status = 'pending' AND available_at <= :now)
+                    OR (status = 'leased' AND lease_until <= :now))
                   AND attempt < max_attempts
-                  AND available_at <= :now
                   AND priority <= :maxPriority
                   AND capability_key = :capKey
                   AND executor_version = :execVer
@@ -95,7 +99,8 @@ open class PostgresJudgingRepository(
                 updated_at = :now
             FROM next_task
             WHERE t.id = next_task.id
-            RETURNING t.id, t.domain_id, t.record_id, t.generation, t.attempt, t.priority, t.lease_hash, t.lease_until
+            RETURNING t.id, t.domain_id, t.record_id, t.generation, t.attempt, t.priority, t.lease_hash, t.lease_until,
+                      next_task.status AS previous_status
             """.trimIndent(),
         )
             .param("now", Timestamp.from(now))
@@ -107,20 +112,108 @@ open class PostgresJudgingRepository(
             .param("leaseHash", leaseHash)
             .param("leaseUntil", Timestamp.from(leaseUntil))
             .query { rs, _ ->
-                ClaimedTask(
-                    taskId = rs.getObject("id", UUID::class.java),
-                    domainId = rs.getString("domain_id"),
-                    recordId = rs.getObject("record_id", UUID::class.java),
-                    generation = rs.getInt("generation"),
-                    attempt = rs.getInt("attempt"),
-                    priority = rs.getInt("priority"),
-                    leaseHash = rs.getString("lease_hash").trim(),
-                    leaseUntil = rs.getTimestamp("lease_until").toInstant(),
-                )
+                ClaimTransition(mapClaimedTask(rs), rs.getString("previous_status") == "leased")
             }
             .optional()
             .orElse(null) ?: return null
 
+        val claimed = transition.claimed
+        if (transition.recovered) closeExpiredAttempt(claimed.taskId, claimed.attempt - 1, now)
+        startAttempt(claimed, workerId, now)
+        return claimed
+    }
+
+    private data class ClaimTransition(val claimed: ClaimedTask, val recovered: Boolean)
+
+    private data class ExhaustedLease(
+        val taskId: UUID,
+        val domainId: String,
+        val recordId: UUID,
+        val generation: Int,
+        val attempt: Int,
+    )
+
+    private fun retireExhaustedLeases(
+        capabilityKey: String,
+        executorVersion: String,
+        runtimeDigest: String,
+        maxAllowedPriority: Int,
+        now: Instant,
+    ) {
+        val exhausted = jdbc.sql(
+            """
+            WITH exhausted AS (
+                SELECT id
+                FROM judging.tasks
+                WHERE status = 'leased' AND lease_until <= :now AND attempt >= max_attempts
+                  AND capability_key = :capKey AND executor_version = :execVer AND runtime_digest = :rtDigest
+                  AND priority <= :maxPriority
+                ORDER BY lease_until, id
+                FOR UPDATE SKIP LOCKED
+                LIMIT 16
+            )
+            UPDATE judging.tasks t
+            SET status = 'dead_letter', lease_owner = NULL, lease_hash = NULL, lease_until = NULL,
+                last_infra_error = 'WORKER_LEASE_EXHAUSTED', updated_at = :now
+            FROM exhausted
+            WHERE t.id = exhausted.id
+            RETURNING t.id, t.domain_id, t.record_id, t.generation, t.attempt
+            """.trimIndent(),
+        )
+            .param("now", Timestamp.from(now))
+            .param("capKey", capabilityKey)
+            .param("execVer", executorVersion)
+            .param("rtDigest", runtimeDigest)
+            .param("maxPriority", maxAllowedPriority)
+            .query { rs, _ ->
+                ExhaustedLease(
+                    rs.getObject("id", UUID::class.java),
+                    rs.getString("domain_id"),
+                    rs.getObject("record_id", UUID::class.java),
+                    rs.getInt("generation"),
+                    rs.getInt("attempt"),
+                )
+            }
+            .list()
+
+        for (task in exhausted) {
+            closeExpiredAttempt(task.taskId, task.attempt, now)
+            val summary = submissionApi.findSummaryById(task.domainId, task.recordId) ?: continue
+            val revisionId = summary.revisionId ?: continue
+            if (summary.generation != task.generation) continue
+            // The submission port preserves its generation fence for the terminal system error.
+            submissionApi.finalizeRecord(
+                FinalizeRecordCommand(
+                    domainId = task.domainId,
+                    recordId = task.recordId,
+                    expectedGeneration = task.generation,
+                    revisionId = revisionId,
+                    verdict = "SE",
+                    score = null,
+                    stars = null,
+                    publicResult = mapOf("reasonCode" to "WORKER_LEASE_EXHAUSTED"),
+                    privateResult = emptyMap(),
+                    now = now,
+                ),
+            )
+        }
+    }
+
+    private fun closeExpiredAttempt(taskId: UUID, attempt: Int, now: Instant) {
+        jdbc.sql(
+            """
+            UPDATE judging.task_attempts
+            SET finished_at = :now, outcome = 'lease_expired'
+            WHERE task_id = :taskId AND attempt_no = :attempt AND finished_at IS NULL
+            """.trimIndent(),
+        )
+            .param("now", Timestamp.from(now))
+            .param("taskId", taskId)
+            .param("attempt", attempt)
+            .update()
+    }
+
+    private fun startAttempt(claimed: ClaimedTask, workerId: String, now: Instant) {
         jdbc.sql(
             """
             INSERT INTO judging.task_attempts (id, task_id, attempt_no, worker_id, lease_hash, started_at)
@@ -134,8 +227,6 @@ open class PostgresJudgingRepository(
             .param("leaseHash", claimed.leaseHash)
             .param("now", Timestamp.from(now))
             .update()
-
-        return claimed
     }
 
     @Transactional
@@ -187,17 +278,7 @@ open class PostgresJudgingRepository(
             .optional()
             .orElse(null) ?: return null
 
-        jdbc.sql(
-            """
-            UPDATE judging.task_attempts
-            SET finished_at = :now, outcome = 'lease_expired'
-            WHERE task_id = :taskId AND attempt_no = :prevAttempt AND finished_at IS NULL
-            """.trimIndent(),
-        )
-            .param("now", Timestamp.from(now))
-            .param("taskId", taskId)
-            .param("prevAttempt", previousAttempt)
-            .update()
+        closeExpiredAttempt(taskId, previousAttempt, now)
 
         val claimed = jdbc.sql(
             """
@@ -216,36 +297,23 @@ open class PostgresJudgingRepository(
             .param("leaseUntil", Timestamp.from(newLeaseUntil))
             .param("now", Timestamp.from(now))
             .param("taskId", taskId)
-            .query { rs, _ ->
-                ClaimedTask(
-                    taskId = rs.getObject("id", UUID::class.java),
-                    domainId = rs.getString("domain_id"),
-                    recordId = rs.getObject("record_id", UUID::class.java),
-                    generation = rs.getInt("generation"),
-                    attempt = rs.getInt("attempt"),
-                    priority = rs.getInt("priority"),
-                    leaseHash = rs.getString("lease_hash").trim(),
-                    leaseUntil = rs.getTimestamp("lease_until").toInstant(),
-                )
-            }
+            .query { rs, _ -> mapClaimedTask(rs) }
             .single()
 
-        jdbc.sql(
-            """
-            INSERT INTO judging.task_attempts (id, task_id, attempt_no, worker_id, lease_hash, started_at)
-            VALUES (:id, :taskId, :attemptNo, :workerId, :leaseHash, :now)
-            """.trimIndent(),
-        )
-            .param("id", UuidV7.generate(now))
-            .param("taskId", claimed.taskId)
-            .param("attemptNo", claimed.attempt)
-            .param("workerId", newWorkerId)
-            .param("leaseHash", claimed.leaseHash)
-            .param("now", Timestamp.from(now))
-            .update()
-
+        startAttempt(claimed, newWorkerId, now)
         return claimed
     }
+
+    private fun mapClaimedTask(rs: ResultSet) = ClaimedTask(
+        taskId = rs.getObject("id", UUID::class.java),
+        domainId = rs.getString("domain_id"),
+        recordId = rs.getObject("record_id", UUID::class.java),
+        generation = rs.getInt("generation"),
+        attempt = rs.getInt("attempt"),
+        priority = rs.getInt("priority"),
+        leaseHash = rs.getString("lease_hash").trim(),
+        leaseUntil = rs.getTimestamp("lease_until").toInstant(),
+    )
 
     @Transactional
     override fun cancelTask(taskId: UUID, now: java.time.Instant): Boolean {

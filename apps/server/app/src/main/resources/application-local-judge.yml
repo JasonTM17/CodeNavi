@@ -1,0 +1,5 @@
+server:
+  address: 127.0.0.1
+
+codenavi:
+  local-content-root: ${CODENAVI_LOCAL_CONTENT_ROOT:}

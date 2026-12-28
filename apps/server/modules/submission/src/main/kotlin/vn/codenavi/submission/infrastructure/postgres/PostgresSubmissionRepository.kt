@@ -14,6 +14,7 @@ import vn.codenavi.submission.api.AcceptedSubmission
 import vn.codenavi.submission.api.AdmitSubmissionCommand
 import vn.codenavi.submission.api.FinalizeRecordCommand
 import vn.codenavi.submission.api.SubmissionApi
+import vn.codenavi.submission.api.SubmissionJudgeInput
 import vn.codenavi.submission.api.SubmissionSummaryView
 import java.sql.ResultSet
 import java.sql.Timestamp
@@ -228,6 +229,33 @@ open class PostgresSubmissionRepository(
             replayed = false,
         )
     }
+
+    override fun findJudgeInput(domainId: String, recordId: UUID, generation: Int): SubmissionJudgeInput? =
+        jdbc.sql(
+            """
+            SELECT r.pid, r.revision_id, r.mode, r.runtime_id, r.purpose, p.source_code, p.custom_input
+            FROM submission.records r
+            JOIN submission.record_payloads p ON p.record_id = r.id
+            WHERE r.id = :recordId AND r.domain_id = :domainId AND r.generation = :generation
+              AND r.lifecycle IN ('queued', 'running') AND p.source_code IS NOT NULL
+            """.trimIndent(),
+        )
+            .param("recordId", recordId)
+            .param("domainId", domainId)
+            .param("generation", generation)
+            .query { rs, _ ->
+                SubmissionJudgeInput(
+                    problemId = rs.getInt("pid"),
+                    revisionId = rs.getObject("revision_id", UUID::class.java),
+                    mode = rs.getString("mode"),
+                    runtimeId = rs.getString("runtime_id"),
+                    purpose = rs.getString("purpose"),
+                    source = rs.getString("source_code"),
+                    customInput = rs.getString("custom_input"),
+                )
+            }
+            .optional()
+            .orElse(null)
 
     @Transactional
     override fun finalizeRecord(command: FinalizeRecordCommand): Boolean {

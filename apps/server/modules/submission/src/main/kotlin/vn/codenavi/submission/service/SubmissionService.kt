@@ -1,7 +1,9 @@
 package vn.codenavi.submission.service
 
 import com.fasterxml.jackson.databind.JsonNode
+import org.springframework.beans.factory.ObjectProvider
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import vn.codenavi.catalog.api.ProblemReadPort
 import vn.codenavi.catalog.api.PublicProblemDetail
 import vn.codenavi.platform.domain.CanonicalJson
@@ -13,6 +15,7 @@ import vn.codenavi.platform.domain.Principal
 import vn.codenavi.platform.domain.ValidationError
 import vn.codenavi.submission.api.AdmitSubmissionCommand
 import vn.codenavi.submission.api.SubmissionApi
+import vn.codenavi.submission.api.SubmissionDispatch
 import vn.codenavi.submission.api.SubmissionSummaryView
 import vn.codenavi.submission.dto.RejudgeRequestDto
 import vn.codenavi.submission.dto.RejudgeResponseDto
@@ -35,6 +38,7 @@ class SubmissionService(
     private val submissionApi: SubmissionApi,
     private val problemReadPort: ProblemReadPort,
     private val clock: Clock,
+    private val dispatch: ObjectProvider<SubmissionDispatch>,
 ) {
     fun listHistory(principal: Principal, limit: Int): List<SubmissionSummaryView> {
         return submissionApi.listHistory(principal.domainId, principal.uid, limit)
@@ -45,6 +49,7 @@ class SubmissionService(
             ?: throw NotFoundError("RECORD_NOT_FOUND")
     }
 
+    @Transactional
     fun submit(
         principal: Principal,
         request: SubmissionRequestDto?,
@@ -75,23 +80,22 @@ class SubmissionService(
         }
 
         val now = clock.instant()
-        val accepted = submissionApi.admit(
-            AdmitSubmissionCommand(
-                domainId = principal.domainId,
-                uid = principal.uid,
-                pid = problemId,
-                revisionId = revisionId,
-                purpose = purpose,
-                runKind = runKind,
-                pillar = problem.pillar,
-                mode = problem.mode,
-                runtimeId = runtimeId,
-                idempotencyKey = idempotencyKey,
-                sourceCode = source,
-                customInput = customInput,
-            ),
-            now,
+        val command = AdmitSubmissionCommand(
+            domainId = principal.domainId,
+            uid = principal.uid,
+            pid = problemId,
+            revisionId = revisionId,
+            purpose = purpose,
+            runKind = runKind,
+            pillar = problem.pillar,
+            mode = problem.mode,
+            runtimeId = runtimeId,
+            idempotencyKey = idempotencyKey,
+            sourceCode = source,
+            customInput = customInput,
         )
+        val accepted = submissionApi.admit(command, now)
+        if (!accepted.replayed) dispatch.ifAvailable { it.enqueue(command, accepted, now) }
 
         val summary = submissionApi.findPublicSummary(principal.domainId, principal.uid, accepted.recordId)
         return SubmissionAcceptedResponse(

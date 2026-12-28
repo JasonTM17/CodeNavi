@@ -1,6 +1,7 @@
 package vn.codenavi.app.worker
 
 import jakarta.servlet.http.HttpServletRequest
+import org.springframework.beans.factory.ObjectProvider
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -71,6 +72,7 @@ data class ResultRequest(
 class InternalJudgingWorkerController(
     private val judgingApi: JudgingApi,
     private val clock: Clock,
+    private val localJudge: ObjectProvider<LocalJudgeWorkflow>,
     @Value("\${codenavi.worker-token:dev-worker-token-change-me}")
     private val expectedToken: String,
 ) {
@@ -118,11 +120,14 @@ class InternalJudgingWorkerController(
             leaseTtlSeconds = body.leaseTtlSeconds,
             now = clock.instant(),
         )
-        return if (claimed == null) {
-            ResponseEntity.noContent().build()
-        } else {
-            ResponseEntity.ok(claimed)
+        if (claimed == null) return ResponseEntity.noContent().build()
+        val local = localJudge.ifAvailable ?: return ResponseEntity.ok(claimed)
+        val payload = local.payloadFor(claimed)
+        if (payload == null) {
+            judgingApi.cancelTask(claimed.taskId, clock.instant())
+            return ResponseEntity.noContent().build()
         }
+        return ResponseEntity.ok(LocalWorkerClaim(claimed, payload))
     }
 
     @PostMapping("/renew")
