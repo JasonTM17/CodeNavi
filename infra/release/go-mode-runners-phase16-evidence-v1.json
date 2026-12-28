@@ -1,0 +1,2388 @@
+{
+  "algorithm": {
+    "allCleanupConfirmed": true,
+    "allWorkspacesRemoved": true,
+    "caseCount": 16,
+    "cases": [
+      {
+        "actualBoundedSample": [
+          "13\r\n",
+          "0\r\n",
+          "-12\r\n",
+          "10000000000000\r\n"
+        ],
+        "caseExitCodes": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "caseOutputLimitExceeded": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "caseReasons": [
+          "MATCH",
+          "MATCH",
+          "MATCH",
+          "MATCH"
+        ],
+        "caseTimedOut": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "caseVerdicts": [
+          "AC",
+          "AC",
+          "AC",
+          "AC"
+        ],
+        "cleanupConfirmed": true,
+        "comparator": "tokens",
+        "compileAttempted": true,
+        "name": "cpp_ac",
+        "passed": 4,
+        "pycFileCount": 0,
+        "reasonCode": "ALL_TESTS_MATCH",
+        "runAttempted": true,
+        "runtimeId": "cpp",
+        "syntaxChecked": false,
+        "total": 4,
+        "verdict": "AC",
+        "workspaceRemoved": true
+      },
+      {
+        "actualBoundedSample": [
+          "13\r\n",
+          "0\r\n",
+          "-12\r\n",
+          "10000000000000\r\n"
+        ],
+        "caseExitCodes": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "caseOutputLimitExceeded": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "caseReasons": [
+          "MATCH",
+          "MATCH",
+          "MATCH",
+          "MATCH"
+        ],
+        "caseTimedOut": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "caseVerdicts": [
+          "AC",
+          "AC",
+          "AC",
+          "AC"
+        ],
+        "cleanupConfirmed": true,
+        "comparator": "tokens",
+        "compileAttempted": false,
+        "name": "python_ac",
+        "passed": 4,
+        "pycFileCount": 0,
+        "reasonCode": "ALL_TESTS_MATCH",
+        "runAttempted": true,
+        "runtimeId": "python",
+        "syntaxChecked": true,
+        "total": 4,
+        "verdict": "AC",
+        "workspaceRemoved": true
+      },
+      {
+        "actualBoundedSample": [
+          "13\n",
+          "0\n",
+          "-12\n",
+          "10000000000000\n"
+        ],
+        "caseExitCodes": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "caseOutputLimitExceeded": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "caseReasons": [
+          "MATCH",
+          "MATCH",
+          "MATCH",
+          "MATCH"
+        ],
+        "caseTimedOut": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "caseVerdicts": [
+          "AC",
+          "AC",
+          "AC",
+          "AC"
+        ],
+        "cleanupConfirmed": true,
+        "comparator": "tokens",
+        "compileAttempted": false,
+        "name": "javascript_ac",
+        "passed": 4,
+        "pycFileCount": 0,
+        "reasonCode": "ALL_TESTS_MATCH",
+        "runAttempted": true,
+        "runtimeId": "javascript",
+        "syntaxChecked": true,
+        "total": 4,
+        "verdict": "AC",
+        "workspaceRemoved": true
+      },
+      {
+        "actualBoundedSample": [
+          "12\r\n"
+        ],
+        "caseExitCodes": [
+          0
+        ],
+        "caseOutputLimitExceeded": [
+          false
+        ],
+        "caseReasons": [
+          "TOKEN_MISMATCH"
+        ],
+        "caseTimedOut": [
+          false
+        ],
+        "caseVerdicts": [
+          "WA"
+        ],
+        "cleanupConfirmed": true,
+        "comparator": "tokens",
+        "compileAttempted": false,
+        "name": "python_wa_token_mismatch",
+        "passed": 0,
+        "pycFileCount": 0,
+        "reasonCode": "TOKEN_MISMATCH",
+        "runAttempted": true,
+        "runtimeId": "python",
+        "syntaxChecked": true,
+        "total": 1,
+        "verdict": "WA",
+        "workspaceRemoved": true
+      },
+      {
+        "actualBoundedSample": [
+          "1 2 3\n"
+        ],
+        "caseExitCodes": [
+          0
+        ],
+        "caseOutputLimitExceeded": [
+          false
+        ],
+        "caseReasons": [
+          "TOKEN_COUNT_MISMATCH"
+        ],
+        "caseTimedOut": [
+          false
+        ],
+        "caseVerdicts": [
+          "WA"
+        ],
+        "cleanupConfirmed": true,
+        "comparator": "tokens",
+        "compileAttempted": false,
+        "name": "javascript_wa_token_count",
+        "passed": 0,
+        "pycFileCount": 0,
+        "reasonCode": "TOKEN_COUNT_MISMATCH",
+        "runAttempted": true,
+        "runtimeId": "javascript",
+        "syntaxChecked": true,
+        "total": 1,
+        "verdict": "WA",
+        "workspaceRemoved": true
+      },
+      {
+        "actualBoundedSample": [
+          "12\n"
+        ],
+        "caseExitCodes": [
+          0
+        ],
+        "caseOutputLimitExceeded": [
+          false
+        ],
+        "caseReasons": [
+          "TEXT_MISMATCH"
+        ],
+        "caseTimedOut": [
+          false
+        ],
+        "caseVerdicts": [
+          "WA"
+        ],
+        "cleanupConfirmed": true,
+        "comparator": "exact",
+        "compileAttempted": false,
+        "name": "python_exact_mismatch",
+        "passed": 0,
+        "pycFileCount": 0,
+        "reasonCode": "TEXT_MISMATCH",
+        "runAttempted": true,
+        "runtimeId": "python",
+        "syntaxChecked": true,
+        "total": 1,
+        "verdict": "WA",
+        "workspaceRemoved": true
+      },
+      {
+        "actualBoundedSample": [
+          "13\n"
+        ],
+        "caseExitCodes": [
+          0
+        ],
+        "caseOutputLimitExceeded": [
+          false
+        ],
+        "caseReasons": [
+          "MATCH"
+        ],
+        "caseTimedOut": [
+          false
+        ],
+        "caseVerdicts": [
+          "AC"
+        ],
+        "cleanupConfirmed": true,
+        "comparator": "exact",
+        "compileAttempted": false,
+        "name": "python_exact_match",
+        "passed": 1,
+        "pycFileCount": 0,
+        "reasonCode": "ALL_TESTS_MATCH",
+        "runAttempted": true,
+        "runtimeId": "python",
+        "syntaxChecked": true,
+        "total": 1,
+        "verdict": "AC",
+        "workspaceRemoved": true
+      },
+      {
+        "actualBoundedSample": [
+          "0.3004\r\n"
+        ],
+        "caseExitCodes": [
+          0
+        ],
+        "caseOutputLimitExceeded": [
+          false
+        ],
+        "caseReasons": [
+          "MATCH"
+        ],
+        "caseTimedOut": [
+          false
+        ],
+        "caseVerdicts": [
+          "AC"
+        ],
+        "cleanupConfirmed": true,
+        "comparator": "numeric",
+        "compileAttempted": false,
+        "name": "python_numeric_within",
+        "passed": 1,
+        "pycFileCount": 0,
+        "reasonCode": "ALL_TESTS_MATCH",
+        "runAttempted": true,
+        "runtimeId": "python",
+        "syntaxChecked": true,
+        "total": 1,
+        "verdict": "AC",
+        "workspaceRemoved": true
+      },
+      {
+        "actualBoundedSample": [
+          "0.3020\r\n"
+        ],
+        "caseExitCodes": [
+          0
+        ],
+        "caseOutputLimitExceeded": [
+          false
+        ],
+        "caseReasons": [
+          "TOKEN_MISMATCH"
+        ],
+        "caseTimedOut": [
+          false
+        ],
+        "caseVerdicts": [
+          "WA"
+        ],
+        "cleanupConfirmed": true,
+        "comparator": "numeric",
+        "compileAttempted": false,
+        "name": "python_numeric_outside",
+        "passed": 0,
+        "pycFileCount": 0,
+        "reasonCode": "TOKEN_MISMATCH",
+        "runAttempted": true,
+        "runtimeId": "python",
+        "syntaxChecked": true,
+        "total": 1,
+        "verdict": "WA",
+        "workspaceRemoved": true
+      },
+      {
+        "actualBoundedSample": [
+          "c a b\r\n"
+        ],
+        "caseExitCodes": [
+          0
+        ],
+        "caseOutputLimitExceeded": [
+          false
+        ],
+        "caseReasons": [
+          "MATCH"
+        ],
+        "caseTimedOut": [
+          false
+        ],
+        "caseVerdicts": [
+          "AC"
+        ],
+        "cleanupConfirmed": true,
+        "comparator": "bag",
+        "compileAttempted": false,
+        "name": "python_bag_unordered",
+        "passed": 1,
+        "pycFileCount": 0,
+        "reasonCode": "ALL_TESTS_MATCH",
+        "runAttempted": true,
+        "runtimeId": "python",
+        "syntaxChecked": true,
+        "total": 1,
+        "verdict": "AC",
+        "workspaceRemoved": true
+      },
+      {
+        "actualBoundedSample": [],
+        "caseExitCodes": [],
+        "caseOutputLimitExceeded": [],
+        "caseReasons": [],
+        "caseTimedOut": [],
+        "caseVerdicts": [],
+        "cleanupConfirmed": true,
+        "comparator": "tokens",
+        "compileAttempted": true,
+        "name": "cpp_ce",
+        "passed": 0,
+        "pycFileCount": 0,
+        "reasonCode": "COMPILE_ERROR",
+        "runAttempted": false,
+        "runtimeId": "cpp",
+        "syntaxChecked": false,
+        "total": 0,
+        "verdict": "CE",
+        "workspaceRemoved": true
+      },
+      {
+        "actualBoundedSample": [],
+        "caseExitCodes": [],
+        "caseOutputLimitExceeded": [],
+        "caseReasons": [],
+        "caseTimedOut": [],
+        "caseVerdicts": [],
+        "cleanupConfirmed": true,
+        "comparator": "tokens",
+        "compileAttempted": false,
+        "name": "python_ce",
+        "passed": 0,
+        "pycFileCount": 0,
+        "reasonCode": "COMPILE_ERROR",
+        "runAttempted": false,
+        "runtimeId": "python",
+        "syntaxChecked": true,
+        "total": 0,
+        "verdict": "CE",
+        "workspaceRemoved": true
+      },
+      {
+        "actualBoundedSample": [],
+        "caseExitCodes": [],
+        "caseOutputLimitExceeded": [],
+        "caseReasons": [],
+        "caseTimedOut": [],
+        "caseVerdicts": [],
+        "cleanupConfirmed": true,
+        "comparator": "tokens",
+        "compileAttempted": false,
+        "name": "javascript_ce",
+        "passed": 0,
+        "pycFileCount": 0,
+        "reasonCode": "COMPILE_ERROR",
+        "runAttempted": false,
+        "runtimeId": "javascript",
+        "syntaxChecked": true,
+        "total": 0,
+        "verdict": "CE",
+        "workspaceRemoved": true
+      },
+      {
+        "actualBoundedSample": [
+          ""
+        ],
+        "caseExitCodes": [
+          3
+        ],
+        "caseOutputLimitExceeded": [
+          false
+        ],
+        "caseReasons": [
+          "RUNTIME_ERROR"
+        ],
+        "caseTimedOut": [
+          false
+        ],
+        "caseVerdicts": [
+          "RE"
+        ],
+        "cleanupConfirmed": true,
+        "comparator": "tokens",
+        "compileAttempted": false,
+        "name": "python_re",
+        "passed": 0,
+        "pycFileCount": 0,
+        "reasonCode": "RUNTIME_ERROR",
+        "runAttempted": true,
+        "runtimeId": "python",
+        "syntaxChecked": true,
+        "total": 1,
+        "verdict": "RE",
+        "workspaceRemoved": true
+      },
+      {
+        "actualBoundedSample": [
+          ""
+        ],
+        "caseExitCodes": [
+          1
+        ],
+        "caseOutputLimitExceeded": [
+          false
+        ],
+        "caseReasons": [
+          "TIME_LIMIT_EXCEEDED"
+        ],
+        "caseTimedOut": [
+          true
+        ],
+        "caseVerdicts": [
+          "TLE"
+        ],
+        "cleanupConfirmed": true,
+        "comparator": "tokens",
+        "compileAttempted": false,
+        "name": "python_tle",
+        "passed": 0,
+        "pycFileCount": 0,
+        "reasonCode": "TIME_LIMIT_EXCEEDED",
+        "runAttempted": true,
+        "runtimeId": "python",
+        "syntaxChecked": true,
+        "total": 1,
+        "verdict": "TLE",
+        "workspaceRemoved": true
+      },
+      {
+        "actualBoundedSample": [
+          "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        ],
+        "caseExitCodes": [
+          1
+        ],
+        "caseOutputLimitExceeded": [
+          true
+        ],
+        "caseReasons": [
+          "OUTPUT_LIMIT_EXCEEDED"
+        ],
+        "caseTimedOut": [
+          false
+        ],
+        "caseVerdicts": [
+          "OLE"
+        ],
+        "cleanupConfirmed": true,
+        "comparator": "tokens",
+        "compileAttempted": false,
+        "name": "python_ole",
+        "passed": 0,
+        "pycFileCount": 0,
+        "reasonCode": "OUTPUT_LIMIT_EXCEEDED",
+        "runAttempted": true,
+        "runtimeId": "python",
+        "syntaxChecked": true,
+        "total": 1,
+        "verdict": "OLE",
+        "workspaceRemoved": true
+      }
+    ],
+    "comparatorsSorted": [
+      "bag",
+      "exact",
+      "numeric",
+      "tokens"
+    ],
+    "executedRuntimesSorted": [
+      "cpp",
+      "javascript",
+      "python"
+    ],
+    "externalSandbox": "NOT_RUN_EXTERNAL_SANDBOX",
+    "invalidComparatorRejected": true,
+    "invalidRuntimeRejected": true,
+    "pycFileCount": 0,
+    "schemaVersion": 1,
+    "scopeLabel": "windows-host-real-os-processes-go-algorithm-runner-approved-profiles-no-cgroup-isolation",
+    "supportedRuntimesSorted": [
+      "cpp",
+      "javascript",
+      "python"
+    ],
+    "unknownRuntimeRejected": true
+  },
+  "boundaries": {
+    "externalSandboxLinux": "NOT_RUN_EXTERNAL_SANDBOX",
+    "forbiddenPort8888Used": false,
+    "g6Certification": "NOT_RUN",
+    "githubActionsCi": "NOT_RUN_CI",
+    "humanStudy": "NOT_RUN_HUMAN_STUDY",
+    "javaRuntimeExecution": "NOT_RUN",
+    "productionMongo": "NOT_RUN",
+    "sandboxIsolation": "NOT_RUN_EXTERNAL_SANDBOX",
+    "springLive": "NOT_RUN_SPRING_LIVE",
+    "untrackedAppsServerTouched": false
+  },
+  "evidenceClass": "phase16-go-mode-runners-algorithm-patterns-sysdesign-host-real-runs",
+  "goTest": {
+    "dataRaceDetected": false,
+    "expectedTopLevelTestNamesSorted": [
+      "TestPhase16AlgorithmRunnerRealRuns",
+      "TestPhase16PatternsRunnerRealRuns",
+      "TestPhase16SysdesignSimulatorCleanScenarioParityAndNegatives"
+    ],
+    "expectedTopLevelTestsPresent": true,
+    "failActions": 0,
+    "goTestRaceCommand": [
+      "go",
+      "test",
+      "-race",
+      "-count=1",
+      "-json",
+      "./internal/algorithm/...",
+      "./internal/patterns/...",
+      "./internal/sysdesign/..."
+    ],
+    "goTestRaceExitCode": 0,
+    "goVetCommand": [
+      "go",
+      "vet",
+      "./internal/algorithm/...",
+      "./internal/patterns/...",
+      "./internal/sysdesign/..."
+    ],
+    "goVetExitCode": 0,
+    "packageFailedNamesSorted": [],
+    "packagePassed": true,
+    "packagePassedNamesSorted": [
+      "codenavi.dev/workers/go-runner/internal/algorithm",
+      "codenavi.dev/workers/go-runner/internal/patterns",
+      "codenavi.dev/workers/go-runner/internal/sysdesign"
+    ],
+    "passActions": 3,
+    "raceDetectorEnabled": true,
+    "skipActions": 0,
+    "summaryOutputsCollected": 3,
+    "tempSummaryDirCleaned": true,
+    "topLevelFailedNamesSorted": [],
+    "topLevelSkippedNamesSorted": [],
+    "topLevelTestNamesSorted": [
+      "TestPhase16AlgorithmRunnerRealRuns",
+      "TestPhase16PatternsRunnerRealRuns",
+      "TestPhase16SysdesignSimulatorCleanScenarioParityAndNegatives"
+    ],
+    "topLevelTestsFailedCount": 0,
+    "topLevelTestsPassedCount": 3,
+    "topLevelTestsSkippedCount": 0
+  },
+  "itemText": "Dựng Go runner cho Algorithm, Patterns và simulator System Design.",
+  "patterns": {
+    "allCleanupConfirmed": true,
+    "allWorkspacesRemoved": true,
+    "caseCount": 7,
+    "cases": [
+      {
+        "cleanupConfirmed": true,
+        "compileAttempted": true,
+        "metrics": {
+          "branchCount": 0,
+          "couplingScore": 0,
+          "cyclomaticComplexity": 1,
+          "interfaceCount": 2,
+          "scoreDelta": 40
+        },
+        "name": "python_reference_ac",
+        "passed": 7,
+        "phaseA": {
+          "passed": true,
+          "passedCount": 3,
+          "totalCount": 3
+        },
+        "phaseB": {
+          "passed": true,
+          "passedCount": 2,
+          "totalCount": 2
+        },
+        "phaseC": {
+          "passed": true,
+          "passedCount": 2,
+          "totalCount": 2
+        },
+        "purpose": "submit",
+        "pycFileCount": 0,
+        "reasonCode": "ALL_PATTERN_CHECKS_PASSED",
+        "runAttempted": true,
+        "runtimeId": "python",
+        "structuralChecks": [
+          {
+            "kind": "require_declarations",
+            "message": "All required pattern declarations present",
+            "passed": true,
+            "ruleId": "declare-factory-method-types"
+          },
+          {
+            "kind": "forbid_type_dispatch",
+            "message": "No monolithic type-switch dispatch detected",
+            "passed": true,
+            "ruleId": "no-type-switch-in-creator"
+          },
+          {
+            "kind": "forbid_concrete_coupling",
+            "message": "Decoupled from concrete implementations",
+            "passed": true,
+            "ruleId": "no-concrete-transport-in-creator"
+          },
+          {
+            "kind": "require_delegation",
+            "message": "Polymorphic composition and delegation verified",
+            "passed": true,
+            "ruleId": "creator-delegates-to-transport"
+          }
+        ],
+        "structuralPassed": true,
+        "structuralPassedCount": 4,
+        "structuralTotalCount": 4,
+        "total": 7,
+        "verdict": "AC",
+        "workspaceRemoved": true
+      },
+      {
+        "cleanupConfirmed": true,
+        "compileAttempted": true,
+        "metrics": {
+          "branchCount": 0,
+          "couplingScore": 5,
+          "cyclomaticComplexity": 1,
+          "interfaceCount": 2,
+          "scoreDelta": 40
+        },
+        "name": "javascript_reference_ac",
+        "passed": 7,
+        "phaseA": {
+          "passed": true,
+          "passedCount": 3,
+          "totalCount": 3
+        },
+        "phaseB": {
+          "passed": true,
+          "passedCount": 2,
+          "totalCount": 2
+        },
+        "phaseC": {
+          "passed": true,
+          "passedCount": 2,
+          "totalCount": 2
+        },
+        "purpose": "submit",
+        "pycFileCount": 0,
+        "reasonCode": "ALL_PATTERN_CHECKS_PASSED",
+        "runAttempted": true,
+        "runtimeId": "javascript",
+        "structuralChecks": [
+          {
+            "kind": "require_declarations",
+            "message": "All required pattern declarations present",
+            "passed": true,
+            "ruleId": "declare-factory-method-types"
+          },
+          {
+            "kind": "forbid_type_dispatch",
+            "message": "No monolithic type-switch dispatch detected",
+            "passed": true,
+            "ruleId": "no-type-switch-in-creator"
+          },
+          {
+            "kind": "forbid_concrete_coupling",
+            "message": "Decoupled from concrete implementations",
+            "passed": true,
+            "ruleId": "no-concrete-transport-in-creator"
+          },
+          {
+            "kind": "require_delegation",
+            "message": "Polymorphic composition and delegation verified",
+            "passed": true,
+            "ruleId": "creator-delegates-to-transport"
+          }
+        ],
+        "structuralPassed": true,
+        "structuralPassedCount": 4,
+        "structuralTotalCount": 4,
+        "total": 7,
+        "verdict": "AC",
+        "workspaceRemoved": true
+      },
+      {
+        "cleanupConfirmed": true,
+        "compileAttempted": true,
+        "metrics": {
+          "branchCount": 0,
+          "couplingScore": 3,
+          "cyclomaticComplexity": 1,
+          "interfaceCount": 2,
+          "scoreDelta": 40
+        },
+        "name": "cpp_reference_ac",
+        "passed": 7,
+        "phaseA": {
+          "passed": true,
+          "passedCount": 3,
+          "totalCount": 3
+        },
+        "phaseB": {
+          "passed": true,
+          "passedCount": 2,
+          "totalCount": 2
+        },
+        "phaseC": {
+          "passed": true,
+          "passedCount": 2,
+          "totalCount": 2
+        },
+        "purpose": "submit",
+        "pycFileCount": 0,
+        "reasonCode": "ALL_PATTERN_CHECKS_PASSED",
+        "runAttempted": true,
+        "runtimeId": "cpp",
+        "structuralChecks": [
+          {
+            "kind": "require_declarations",
+            "message": "All required pattern declarations present",
+            "passed": true,
+            "ruleId": "declare-factory-method-types"
+          },
+          {
+            "kind": "forbid_type_dispatch",
+            "message": "No monolithic type-switch dispatch detected",
+            "passed": true,
+            "ruleId": "no-type-switch-in-creator"
+          },
+          {
+            "kind": "forbid_concrete_coupling",
+            "message": "Decoupled from concrete implementations",
+            "passed": true,
+            "ruleId": "no-concrete-transport-in-creator"
+          },
+          {
+            "kind": "require_delegation",
+            "message": "Polymorphic composition and delegation verified",
+            "passed": true,
+            "ruleId": "creator-delegates-to-transport"
+          }
+        ],
+        "structuralPassed": true,
+        "structuralPassedCount": 4,
+        "structuralTotalCount": 4,
+        "total": 7,
+        "verdict": "AC",
+        "workspaceRemoved": true
+      },
+      {
+        "cleanupConfirmed": true,
+        "compileAttempted": false,
+        "metrics": {
+          "branchCount": 2,
+          "couplingScore": 20,
+          "cyclomaticComplexity": 3,
+          "interfaceCount": 2,
+          "scoreDelta": -10
+        },
+        "name": "python_structural_mutant_negative",
+        "passed": 2,
+        "phaseA": {
+          "passed": false,
+          "passedCount": 0,
+          "reasonCode": "SKIPPED_STRUCTURAL_FAIL",
+          "totalCount": 3
+        },
+        "phaseB": {
+          "passed": false,
+          "passedCount": 0,
+          "reasonCode": "SKIPPED_STRUCTURAL_FAIL",
+          "totalCount": 2
+        },
+        "phaseC": {
+          "passed": false,
+          "passedCount": 0,
+          "reasonCode": "SKIPPED_STRUCTURAL_FAIL",
+          "totalCount": 2
+        },
+        "purpose": "submit",
+        "pycFileCount": 0,
+        "reasonCode": "ANTI_PATTERN_TYPE_SWITCH_DETECTED",
+        "runAttempted": false,
+        "runtimeId": "python",
+        "structuralChecks": [
+          {
+            "kind": "require_declarations",
+            "message": "All required pattern declarations present",
+            "passed": true,
+            "ruleId": "declare-factory-method-types"
+          },
+          {
+            "kind": "forbid_type_dispatch",
+            "message": "LogisticsCreator: Forbidden elif type-dispatch chain (2 branches)",
+            "passed": false,
+            "reasonCode": "ANTI_PATTERN_TYPE_SWITCH_DETECTED",
+            "ruleId": "no-type-switch-in-creator"
+          },
+          {
+            "kind": "forbid_concrete_coupling",
+            "message": "LogisticsCreator directly instantiates concrete class TruckTransport",
+            "passed": false,
+            "reasonCode": "TIGHT_CONCRETE_COUPLING",
+            "ruleId": "no-concrete-transport-in-creator"
+          },
+          {
+            "kind": "require_delegation",
+            "message": "Polymorphic composition and delegation verified",
+            "passed": true,
+            "ruleId": "creator-delegates-to-transport"
+          }
+        ],
+        "structuralPassed": false,
+        "structuralPassedCount": 2,
+        "structuralReasonCode": "ANTI_PATTERN_TYPE_SWITCH_DETECTED",
+        "structuralTotalCount": 4,
+        "total": 7,
+        "verdict": "WA",
+        "workspaceRemoved": true
+      },
+      {
+        "cleanupConfirmed": true,
+        "compileAttempted": false,
+        "metrics": {
+          "branchCount": 2,
+          "couplingScore": 27,
+          "cyclomaticComplexity": 3,
+          "interfaceCount": 2,
+          "scoreDelta": -10
+        },
+        "name": "javascript_structural_mutant_negative",
+        "passed": 2,
+        "phaseA": {
+          "passed": false,
+          "passedCount": 0,
+          "reasonCode": "SKIPPED_STRUCTURAL_FAIL",
+          "totalCount": 3
+        },
+        "phaseB": {
+          "passed": false,
+          "passedCount": 0,
+          "reasonCode": "SKIPPED_STRUCTURAL_FAIL",
+          "totalCount": 2
+        },
+        "phaseC": {
+          "passed": false,
+          "passedCount": 0,
+          "reasonCode": "SKIPPED_STRUCTURAL_FAIL",
+          "totalCount": 2
+        },
+        "purpose": "submit",
+        "pycFileCount": 0,
+        "reasonCode": "ANTI_PATTERN_TYPE_SWITCH_DETECTED",
+        "runAttempted": false,
+        "runtimeId": "javascript",
+        "structuralChecks": [
+          {
+            "kind": "require_declarations",
+            "message": "All required pattern declarations present",
+            "passed": true,
+            "ruleId": "declare-factory-method-types"
+          },
+          {
+            "kind": "forbid_type_dispatch",
+            "message": "LogisticsCreator: Forbidden else-if type-dispatch chain (2 branches)",
+            "passed": false,
+            "reasonCode": "ANTI_PATTERN_TYPE_SWITCH_DETECTED",
+            "ruleId": "no-type-switch-in-creator"
+          },
+          {
+            "kind": "forbid_concrete_coupling",
+            "message": "LogisticsCreator directly instantiates concrete class TruckTransport",
+            "passed": false,
+            "reasonCode": "TIGHT_CONCRETE_COUPLING",
+            "ruleId": "no-concrete-transport-in-creator"
+          },
+          {
+            "kind": "require_delegation",
+            "message": "Polymorphic composition and delegation verified",
+            "passed": true,
+            "ruleId": "creator-delegates-to-transport"
+          }
+        ],
+        "structuralPassed": false,
+        "structuralPassedCount": 2,
+        "structuralReasonCode": "ANTI_PATTERN_TYPE_SWITCH_DETECTED",
+        "structuralTotalCount": 4,
+        "total": 7,
+        "verdict": "WA",
+        "workspaceRemoved": true
+      },
+      {
+        "cleanupConfirmed": true,
+        "compileAttempted": true,
+        "metrics": {
+          "branchCount": 0,
+          "couplingScore": 0,
+          "cyclomaticComplexity": 1,
+          "interfaceCount": 2,
+          "scoreDelta": 40
+        },
+        "name": "python_behavior_negative_wrong_road_cost",
+        "passed": 4,
+        "phaseA": {
+          "passed": false,
+          "passedCount": 2,
+          "reasonCode": "FUNCTIONAL_PARITY_FAILED",
+          "totalCount": 3
+        },
+        "phaseB": {
+          "passed": false,
+          "passedCount": 0,
+          "reasonCode": "SKIPPED_PHASE_A_FAILED",
+          "totalCount": 2
+        },
+        "phaseC": {
+          "passed": false,
+          "passedCount": 0,
+          "reasonCode": "SKIPPED_PHASE_A_FAILED",
+          "totalCount": 2
+        },
+        "purpose": "submit",
+        "pycFileCount": 0,
+        "reasonCode": "FUNCTIONAL_PARITY_FAILED",
+        "runAttempted": true,
+        "runtimeId": "python",
+        "structuralChecks": [
+          {
+            "kind": "require_declarations",
+            "message": "All required pattern declarations present",
+            "passed": true,
+            "ruleId": "declare-factory-method-types"
+          },
+          {
+            "kind": "forbid_type_dispatch",
+            "message": "No monolithic type-switch dispatch detected",
+            "passed": true,
+            "ruleId": "no-type-switch-in-creator"
+          },
+          {
+            "kind": "forbid_concrete_coupling",
+            "message": "Decoupled from concrete implementations",
+            "passed": true,
+            "ruleId": "no-concrete-transport-in-creator"
+          },
+          {
+            "kind": "require_delegation",
+            "message": "Polymorphic composition and delegation verified",
+            "passed": true,
+            "ruleId": "creator-delegates-to-transport"
+          }
+        ],
+        "structuralPassed": true,
+        "structuralPassedCount": 4,
+        "structuralTotalCount": 4,
+        "total": 7,
+        "verdict": "WA",
+        "workspaceRemoved": true
+      },
+      {
+        "cleanupConfirmed": true,
+        "compileAttempted": true,
+        "metrics": {
+          "branchCount": 0,
+          "couplingScore": 0,
+          "cyclomaticComplexity": 1,
+          "interfaceCount": 2,
+          "scoreDelta": 40
+        },
+        "name": "python_compile_error_negative",
+        "passed": 4,
+        "phaseA": {
+          "passed": false,
+          "passedCount": 0,
+          "reasonCode": "SKIPPED_COMPILE_ERROR",
+          "totalCount": 3
+        },
+        "phaseB": {
+          "passed": false,
+          "passedCount": 0,
+          "reasonCode": "SKIPPED_COMPILE_ERROR",
+          "totalCount": 2
+        },
+        "phaseC": {
+          "passed": false,
+          "passedCount": 0,
+          "reasonCode": "SKIPPED_COMPILE_ERROR",
+          "totalCount": 2
+        },
+        "purpose": "submit",
+        "pycFileCount": 0,
+        "reasonCode": "COMPILE_ERROR",
+        "runAttempted": false,
+        "runtimeId": "python",
+        "structuralChecks": [
+          {
+            "kind": "require_declarations",
+            "message": "All required pattern declarations present",
+            "passed": true,
+            "ruleId": "declare-factory-method-types"
+          },
+          {
+            "kind": "forbid_type_dispatch",
+            "message": "No monolithic type-switch dispatch detected",
+            "passed": true,
+            "ruleId": "no-type-switch-in-creator"
+          },
+          {
+            "kind": "forbid_concrete_coupling",
+            "message": "Decoupled from concrete implementations",
+            "passed": true,
+            "ruleId": "no-concrete-transport-in-creator"
+          },
+          {
+            "kind": "require_delegation",
+            "message": "Polymorphic composition and delegation verified",
+            "passed": true,
+            "ruleId": "creator-delegates-to-transport"
+          }
+        ],
+        "structuralPassed": true,
+        "structuralPassedCount": 4,
+        "structuralTotalCount": 4,
+        "total": 7,
+        "verdict": "CE",
+        "workspaceRemoved": true
+      }
+    ],
+    "delegatedParts": [
+      "learner-and-driver-execution-via-host-g++-python--B--I-node"
+    ],
+    "executedRuntimesSorted": [
+      "cpp",
+      "javascript",
+      "python"
+    ],
+    "externalSandbox": "NOT_RUN_EXTERNAL_SANDBOX",
+    "goNativeParts": [
+      "structural-analyzer-strip-mask-symbols-rules-metrics",
+      "driver-harness-builder-python-javascript-cpp",
+      "nonce-protocol-parser-phase-verdict",
+      "verdict-phase-count-and-workspace-cleanup"
+    ],
+    "javaRuntimeRejected": true,
+    "patternId": "factory-method-logistics",
+    "problemSlug": "01-factory-method-logistics",
+    "pycFileCount": 0,
+    "schemaVersion": 1,
+    "scopeLabel": "windows-host-real-os-processes-go-patterns-runner-go-native-structure-harness-no-cgroup-isolation",
+    "structuralRulesCount": 4,
+    "supportedRuntimesSorted": [
+      "cpp",
+      "javascript",
+      "python"
+    ]
+  },
+  "schemaVersion": "go-mode-runners-phase16-evidence-v1",
+  "scopeLabel": "windows-host-real-os-processes-go-runners-algorithm-patterns-sysdesign-no-cgroup-isolation",
+  "sysdesign": {
+    "caseCount": 9,
+    "cases": [
+      {
+        "crashes": [],
+        "inferenceCostUsd": 0,
+        "infrastructureCostUsd": 253,
+        "memoryKiB": 2432,
+        "monthlyCostUsd": 253,
+        "name": "reference_submit",
+        "nodeStats": {
+          "app": {
+            "droppedRpsTotal": 0,
+            "monthlyCostUsd": 150,
+            "nodeId": "app",
+            "peakLatencyMs": 14.581,
+            "peakRps": 2880,
+            "peakUtilization": 0.655,
+            "replicas": 2,
+            "tier": "t2_standard",
+            "type": "app_server"
+          },
+          "cache": {
+            "droppedRpsTotal": 0,
+            "monthlyCostUsd": 25,
+            "nodeId": "cache",
+            "peakLatencyMs": 1.528,
+            "peakRps": 2649.6,
+            "peakUtilization": 0.177,
+            "replicas": 1,
+            "tier": "t1_starter",
+            "type": "redis_cache"
+          },
+          "cdn": {
+            "droppedRpsTotal": 0,
+            "monthlyCostUsd": 20,
+            "nodeId": "cdn",
+            "peakLatencyMs": 5.014,
+            "peakRps": 1800,
+            "peakUtilization": 0.072,
+            "replicas": 1,
+            "tier": "t1_starter",
+            "type": "dns_cdn"
+          },
+          "db": {
+            "droppedRpsTotal": 0,
+            "monthlyCostUsd": 40,
+            "nodeId": "db",
+            "peakLatencyMs": 36.181,
+            "peakRps": 601.344,
+            "peakUtilization": 0.859,
+            "replicas": 1,
+            "tier": "t1_starter",
+            "type": "primary_db"
+          },
+          "ingress": {
+            "droppedRpsTotal": 0,
+            "monthlyCostUsd": 0,
+            "nodeId": "ingress",
+            "peakLatencyMs": 0,
+            "peakRps": 0,
+            "peakUtilization": 0,
+            "replicas": 1,
+            "tier": "t1_starter",
+            "type": "client_ingress"
+          },
+          "lb": {
+            "droppedRpsTotal": 0,
+            "monthlyCostUsd": 18,
+            "nodeId": "lb",
+            "peakLatencyMs": 2.443,
+            "peakRps": 2880,
+            "peakUtilization": 0.48,
+            "replicas": 1,
+            "tier": "t1_starter",
+            "type": "load_balancer"
+          }
+        },
+        "passed": 2,
+        "purpose": "submit",
+        "reasonCode": "SLO_AND_BUDGET_MET",
+        "sloMet": true,
+        "stars": 3,
+        "systemDesignPreview": {
+          "bottleneckNodeId": "db",
+          "monthlyCostUsd": 253,
+          "nodeLoad": [
+            {
+              "capacityRps": 4400,
+              "droppedRpsTotal": 0,
+              "nodeId": "app",
+              "overloaded": false,
+              "peakRps": 1152,
+              "peakUtilization": 0.262,
+              "tier": "t2_standard",
+              "type": "app_server"
+            },
+            {
+              "capacityRps": 15000,
+              "droppedRpsTotal": 0,
+              "nodeId": "cache",
+              "overloaded": false,
+              "peakRps": 1059.84,
+              "peakUtilization": 0.071,
+              "tier": "t1_starter",
+              "type": "redis_cache"
+            },
+            {
+              "capacityRps": 25000,
+              "droppedRpsTotal": 0,
+              "nodeId": "cdn",
+              "overloaded": false,
+              "peakRps": 720,
+              "peakUtilization": 0.029,
+              "tier": "t1_starter",
+              "type": "dns_cdn"
+            },
+            {
+              "capacityRps": 700,
+              "droppedRpsTotal": 0,
+              "nodeId": "db",
+              "overloaded": false,
+              "peakRps": 240.538,
+              "peakUtilization": 0.344,
+              "tier": "t1_starter",
+              "type": "primary_db"
+            },
+            {
+              "capacityRps": 250000,
+              "droppedRpsTotal": 0,
+              "nodeId": "ingress",
+              "overloaded": false,
+              "peakRps": 0,
+              "peakUtilization": 0,
+              "tier": "t1_starter",
+              "type": "client_ingress"
+            },
+            {
+              "capacityRps": 6000,
+              "droppedRpsTotal": 0,
+              "nodeId": "lb",
+              "overloaded": false,
+              "peakRps": 1152,
+              "peakUtilization": 0.192,
+              "tier": "t1_starter",
+              "type": "load_balancer"
+            }
+          ],
+          "sloMet": true,
+          "stars": 3,
+          "summary": {
+            "availability": 1,
+            "cacheHitRate": 0.86,
+            "droppedRps": 0,
+            "errorRate": 0,
+            "p50LatencyMs": 23.688,
+            "p95LatencyMs": 37.622,
+            "p99LatencyMs": 51.556,
+            "queueDepthPeak": 0,
+            "throughputRps": 1800
+          },
+          "waves": [
+            {
+              "availability": 1,
+              "errorRate": 0,
+              "monthlyCostUsd": 253,
+              "p95LatencyMs": 37.622,
+              "p99LatencyMs": 51.556,
+              "passed": true,
+              "reasonCode": "SLO_MET",
+              "throughputRps": 1800,
+              "title": "Initial HN Spike",
+              "visibility": "public",
+              "waveId": "wave-launch-baseline"
+            }
+          ]
+        },
+        "timeMs": 8,
+        "total": 2,
+        "verdict": "AC"
+      },
+      {
+        "crashes": [],
+        "inferenceCostUsd": 0,
+        "infrastructureCostUsd": 253,
+        "memoryKiB": 2432,
+        "monthlyCostUsd": 253,
+        "name": "reference_run_public_only",
+        "nodeStats": {
+          "app": {
+            "droppedRpsTotal": 0,
+            "monthlyCostUsd": 150,
+            "nodeId": "app",
+            "peakLatencyMs": 9.418,
+            "peakRps": 1152,
+            "peakUtilization": 0.262,
+            "replicas": 2,
+            "tier": "t2_standard",
+            "type": "app_server"
+          },
+          "cache": {
+            "droppedRpsTotal": 0,
+            "monthlyCostUsd": 25,
+            "nodeId": "cache",
+            "peakLatencyMs": 1.504,
+            "peakRps": 1059.84,
+            "peakUtilization": 0.071,
+            "replicas": 1,
+            "tier": "t1_starter",
+            "type": "redis_cache"
+          },
+          "cdn": {
+            "droppedRpsTotal": 0,
+            "monthlyCostUsd": 20,
+            "nodeId": "cdn",
+            "peakLatencyMs": 5.002,
+            "peakRps": 720,
+            "peakUtilization": 0.029,
+            "replicas": 1,
+            "tier": "t1_starter",
+            "type": "dns_cdn"
+          },
+          "db": {
+            "droppedRpsTotal": 0,
+            "monthlyCostUsd": 40,
+            "nodeId": "db",
+            "peakLatencyMs": 10.899,
+            "peakRps": 240.538,
+            "peakUtilization": 0.344,
+            "replicas": 1,
+            "tier": "t1_starter",
+            "type": "primary_db"
+          },
+          "ingress": {
+            "droppedRpsTotal": 0,
+            "monthlyCostUsd": 0,
+            "nodeId": "ingress",
+            "peakLatencyMs": 0,
+            "peakRps": 0,
+            "peakUtilization": 0,
+            "replicas": 1,
+            "tier": "t1_starter",
+            "type": "client_ingress"
+          },
+          "lb": {
+            "droppedRpsTotal": 0,
+            "monthlyCostUsd": 18,
+            "nodeId": "lb",
+            "peakLatencyMs": 2.046,
+            "peakRps": 1152,
+            "peakUtilization": 0.192,
+            "replicas": 1,
+            "tier": "t1_starter",
+            "type": "load_balancer"
+          }
+        },
+        "passed": 1,
+        "purpose": "run",
+        "reasonCode": "SLO_AND_BUDGET_MET",
+        "sloMet": true,
+        "stars": 3,
+        "systemDesignPreview": {
+          "bottleneckNodeId": "db",
+          "monthlyCostUsd": 253,
+          "nodeLoad": [
+            {
+              "capacityRps": 4400,
+              "droppedRpsTotal": 0,
+              "nodeId": "app",
+              "overloaded": false,
+              "peakRps": 1152,
+              "peakUtilization": 0.262,
+              "tier": "t2_standard",
+              "type": "app_server"
+            },
+            {
+              "capacityRps": 15000,
+              "droppedRpsTotal": 0,
+              "nodeId": "cache",
+              "overloaded": false,
+              "peakRps": 1059.84,
+              "peakUtilization": 0.071,
+              "tier": "t1_starter",
+              "type": "redis_cache"
+            },
+            {
+              "capacityRps": 25000,
+              "droppedRpsTotal": 0,
+              "nodeId": "cdn",
+              "overloaded": false,
+              "peakRps": 720,
+              "peakUtilization": 0.029,
+              "tier": "t1_starter",
+              "type": "dns_cdn"
+            },
+            {
+              "capacityRps": 700,
+              "droppedRpsTotal": 0,
+              "nodeId": "db",
+              "overloaded": false,
+              "peakRps": 240.538,
+              "peakUtilization": 0.344,
+              "tier": "t1_starter",
+              "type": "primary_db"
+            },
+            {
+              "capacityRps": 250000,
+              "droppedRpsTotal": 0,
+              "nodeId": "ingress",
+              "overloaded": false,
+              "peakRps": 0,
+              "peakUtilization": 0,
+              "tier": "t1_starter",
+              "type": "client_ingress"
+            },
+            {
+              "capacityRps": 6000,
+              "droppedRpsTotal": 0,
+              "nodeId": "lb",
+              "overloaded": false,
+              "peakRps": 1152,
+              "peakUtilization": 0.192,
+              "tier": "t1_starter",
+              "type": "load_balancer"
+            }
+          ],
+          "sloMet": true,
+          "stars": 3,
+          "summary": {
+            "availability": 1,
+            "cacheHitRate": 0.86,
+            "droppedRps": 0,
+            "errorRate": 0,
+            "p50LatencyMs": 23.688,
+            "p95LatencyMs": 37.622,
+            "p99LatencyMs": 51.556,
+            "queueDepthPeak": 0,
+            "throughputRps": 1800
+          },
+          "waves": [
+            {
+              "availability": 1,
+              "errorRate": 0,
+              "monthlyCostUsd": 253,
+              "p95LatencyMs": 37.622,
+              "p99LatencyMs": 51.556,
+              "passed": true,
+              "reasonCode": "SLO_MET",
+              "throughputRps": 1800,
+              "title": "Initial HN Spike",
+              "visibility": "public",
+              "waveId": "wave-launch-baseline"
+            }
+          ]
+        },
+        "timeMs": 4,
+        "total": 1,
+        "verdict": "AC"
+      },
+      {
+        "crashes": [
+          {
+            "message": "Heavy static media traffic hitting origin without dns_cdn and object_storage",
+            "metric": 720,
+            "nodeId": "app",
+            "reasonCode": "ORIGIN_BANDWIDTH_EXHAUSTED",
+            "severity": "degraded",
+            "threshold": 0,
+            "tick": 0,
+            "waveId": "wave-launch-baseline"
+          },
+          {
+            "message": "Heavy static media traffic hitting origin without dns_cdn and object_storage",
+            "metric": 1800,
+            "nodeId": "app",
+            "reasonCode": "ORIGIN_BANDWIDTH_EXHAUSTED",
+            "severity": "degraded",
+            "threshold": 0,
+            "tick": 8,
+            "waveId": "wave-viral-peak"
+          }
+        ],
+        "inferenceCostUsd": 0,
+        "infrastructureCostUsd": 70,
+        "memoryKiB": 2240,
+        "monthlyCostUsd": 70,
+        "name": "starter_submit",
+        "nodeStats": {
+          "app": {
+            "droppedRpsTotal": 47700,
+            "monthlyCostUsd": 30,
+            "nodeId": "app",
+            "peakLatencyMs": 57526.793,
+            "peakRps": 4500,
+            "peakUtilization": 6.923,
+            "replicas": 1,
+            "tier": "t1_starter",
+            "type": "app_server"
+          },
+          "db": {
+            "droppedRpsTotal": 0,
+            "monthlyCostUsd": 40,
+            "nodeId": "db",
+            "peakLatencyMs": 70.357,
+            "peakRps": 650,
+            "peakUtilization": 0.929,
+            "replicas": 1,
+            "tier": "t1_starter",
+            "type": "primary_db"
+          },
+          "ingress": {
+            "droppedRpsTotal": 0,
+            "monthlyCostUsd": 0,
+            "nodeId": "ingress",
+            "peakLatencyMs": 0,
+            "peakRps": 0,
+            "peakUtilization": 0,
+            "replicas": 1,
+            "tier": "t1_starter",
+            "type": "client_ingress"
+          }
+        },
+        "passed": 0,
+        "purpose": "submit",
+        "reasonCode": "ORIGIN_BANDWIDTH_EXHAUSTED",
+        "sloMet": false,
+        "stars": 0,
+        "systemDesignPreview": {
+          "bottleneckNodeId": "app",
+          "monthlyCostUsd": 70,
+          "nodeLoad": [
+            {
+              "capacityRps": 650,
+              "droppedRpsTotal": 9200,
+              "nodeId": "app",
+              "overloaded": true,
+              "peakRps": 1800,
+              "peakUtilization": 2.769,
+              "tier": "t1_starter",
+              "type": "app_server"
+            },
+            {
+              "capacityRps": 700,
+              "droppedRpsTotal": 0,
+              "nodeId": "db",
+              "overloaded": false,
+              "peakRps": 650,
+              "peakUtilization": 0.929,
+              "tier": "t1_starter",
+              "type": "primary_db"
+            },
+            {
+              "capacityRps": 250000,
+              "droppedRpsTotal": 0,
+              "nodeId": "ingress",
+              "overloaded": false,
+              "peakRps": 0,
+              "peakUtilization": 0,
+              "tier": "t1_starter",
+              "type": "client_ingress"
+            }
+          ],
+          "sloMet": false,
+          "stars": 0,
+          "summary": {
+            "availability": 0.361,
+            "cacheHitRate": 0,
+            "droppedRps": 9200,
+            "errorRate": 0.639,
+            "p50LatencyMs": 7909.015,
+            "p95LatencyMs": 12561.377,
+            "p99LatencyMs": 17213.739,
+            "queueDepthPeak": 0,
+            "throughputRps": 650
+          },
+          "waves": [
+            {
+              "availability": 0.361,
+              "errorRate": 0.639,
+              "monthlyCostUsd": 70,
+              "p95LatencyMs": 12561.377,
+              "p99LatencyMs": 17213.739,
+              "passed": false,
+              "reasonCode": "ORIGIN_BANDWIDTH_EXHAUSTED",
+              "throughputRps": 650,
+              "title": "Initial HN Spike",
+              "visibility": "public",
+              "waveId": "wave-launch-baseline"
+            }
+          ]
+        },
+        "timeMs": 8,
+        "total": 2,
+        "verdict": "WA"
+      },
+      {
+        "crashes": [
+          {
+            "message": "Heavy static media traffic hitting origin without dns_cdn and object_storage",
+            "metric": 720,
+            "nodeId": "app",
+            "reasonCode": "ORIGIN_BANDWIDTH_EXHAUSTED",
+            "severity": "degraded",
+            "threshold": 0,
+            "tick": 0,
+            "waveId": "wave-launch-baseline"
+          },
+          {
+            "message": "Heavy static media traffic hitting origin without dns_cdn and object_storage",
+            "metric": 1800,
+            "nodeId": "app",
+            "reasonCode": "ORIGIN_BANDWIDTH_EXHAUSTED",
+            "severity": "degraded",
+            "threshold": 0,
+            "tick": 8,
+            "waveId": "wave-viral-peak"
+          },
+          {
+            "message": "Write demand (352 IOPS) saturated primary_db write IOPS (350)",
+            "metric": 351.99999999999983,
+            "nodeId": "db",
+            "reasonCode": "DB_WRITE_IOPS_SATURATED",
+            "severity": "fatal",
+            "threshold": 350,
+            "tick": 8,
+            "waveId": "wave-viral-peak"
+          }
+        ],
+        "inferenceCostUsd": 0,
+        "infrastructureCostUsd": 190,
+        "memoryKiB": 2240,
+        "monthlyCostUsd": 190,
+        "name": "mutant0_no_cdn_cache",
+        "nodeStats": {
+          "app": {
+            "droppedRpsTotal": 1000,
+            "monthlyCostUsd": 150,
+            "nodeId": "app",
+            "peakLatencyMs": 950.374,
+            "peakRps": 4500,
+            "peakUtilization": 1.023,
+            "replicas": 2,
+            "tier": "t2_standard",
+            "type": "app_server"
+          },
+          "db": {
+            "droppedRpsTotal": 8820,
+            "monthlyCostUsd": 40,
+            "nodeId": "db",
+            "peakLatencyMs": 39520.204,
+            "peakRps": 4400,
+            "peakUtilization": 6.286,
+            "replicas": 1,
+            "tier": "t1_starter",
+            "type": "primary_db"
+          },
+          "ingress": {
+            "droppedRpsTotal": 0,
+            "monthlyCostUsd": 0,
+            "nodeId": "ingress",
+            "peakLatencyMs": 0,
+            "peakRps": 0,
+            "peakUtilization": 0,
+            "replicas": 1,
+            "tier": "t1_starter",
+            "type": "client_ingress"
+          }
+        },
+        "passed": 0,
+        "purpose": "submit",
+        "reasonCode": "DB_WRITE_IOPS_SATURATED",
+        "sloMet": false,
+        "stars": 0,
+        "systemDesignPreview": {
+          "bottleneckNodeId": "db",
+          "monthlyCostUsd": 190,
+          "nodeLoad": [
+            {
+              "capacityRps": 4400,
+              "droppedRpsTotal": 0,
+              "nodeId": "app",
+              "overloaded": false,
+              "peakRps": 1800,
+              "peakUtilization": 0.409,
+              "tier": "t2_standard",
+              "type": "app_server"
+            },
+            {
+              "capacityRps": 700,
+              "droppedRpsTotal": 8800,
+              "nodeId": "db",
+              "overloaded": true,
+              "peakRps": 1800,
+              "peakUtilization": 2.571,
+              "tier": "t1_starter",
+              "type": "primary_db"
+            },
+            {
+              "capacityRps": 250000,
+              "droppedRpsTotal": 0,
+              "nodeId": "ingress",
+              "overloaded": false,
+              "peakRps": 0,
+              "peakUtilization": 0,
+              "tier": "t1_starter",
+              "type": "client_ingress"
+            }
+          ],
+          "sloMet": false,
+          "stars": 0,
+          "summary": {
+            "availability": 0.389,
+            "cacheHitRate": 0,
+            "droppedRps": 8800,
+            "errorRate": 0.611,
+            "p50LatencyMs": 5654.641,
+            "p95LatencyMs": 8980.901,
+            "p99LatencyMs": 12307.161,
+            "queueDepthPeak": 0,
+            "throughputRps": 700
+          },
+          "waves": [
+            {
+              "availability": 0.389,
+              "errorRate": 0.611,
+              "monthlyCostUsd": 190,
+              "p95LatencyMs": 8980.901,
+              "p99LatencyMs": 12307.161,
+              "passed": false,
+              "reasonCode": "ORIGIN_BANDWIDTH_EXHAUSTED",
+              "throughputRps": 700,
+              "title": "Initial HN Spike",
+              "visibility": "public",
+              "waveId": "wave-launch-baseline"
+            }
+          ]
+        },
+        "timeMs": 8,
+        "total": 2,
+        "verdict": "WA"
+      },
+      {
+        "crashes": [],
+        "inferenceCostUsd": 0,
+        "infrastructureCostUsd": 210,
+        "memoryKiB": 2304,
+        "monthlyCostUsd": 210,
+        "name": "mutant1_cdn_without_read_cache",
+        "nodeStats": {
+          "app": {
+            "droppedRpsTotal": 0,
+            "monthlyCostUsd": 150,
+            "nodeId": "app",
+            "peakLatencyMs": 17.118,
+            "peakRps": 3150,
+            "peakUtilization": 0.716,
+            "replicas": 2,
+            "tier": "t2_standard",
+            "type": "app_server"
+          },
+          "cdn": {
+            "droppedRpsTotal": 0,
+            "monthlyCostUsd": 20,
+            "nodeId": "cdn",
+            "peakLatencyMs": 5.014,
+            "peakRps": 1800,
+            "peakUtilization": 0.072,
+            "replicas": 1,
+            "tier": "t1_starter",
+            "type": "dns_cdn"
+          },
+          "db": {
+            "droppedRpsTotal": 28980,
+            "monthlyCostUsd": 40,
+            "nodeId": "db",
+            "peakLatencyMs": 20260,
+            "peakRps": 3150,
+            "peakUtilization": 4.5,
+            "replicas": 1,
+            "tier": "t1_starter",
+            "type": "primary_db"
+          },
+          "ingress": {
+            "droppedRpsTotal": 0,
+            "monthlyCostUsd": 0,
+            "nodeId": "ingress",
+            "peakLatencyMs": 0,
+            "peakRps": 0,
+            "peakUtilization": 0,
+            "replicas": 1,
+            "tier": "t1_starter",
+            "type": "client_ingress"
+          }
+        },
+        "passed": 0,
+        "purpose": "submit",
+        "reasonCode": "SLA_LATENCY_EXCEEDED",
+        "sloMet": false,
+        "stars": 0,
+        "systemDesignPreview": {
+          "bottleneckNodeId": "db",
+          "monthlyCostUsd": 210,
+          "nodeLoad": [
+            {
+              "capacityRps": 4400,
+              "droppedRpsTotal": 0,
+              "nodeId": "app",
+              "overloaded": false,
+              "peakRps": 1260,
+              "peakUtilization": 0.286,
+              "tier": "t2_standard",
+              "type": "app_server"
+            },
+            {
+              "capacityRps": 25000,
+              "droppedRpsTotal": 0,
+              "nodeId": "cdn",
+              "overloaded": false,
+              "peakRps": 720,
+              "peakUtilization": 0.029,
+              "tier": "t1_starter",
+              "type": "dns_cdn"
+            },
+            {
+              "capacityRps": 700,
+              "droppedRpsTotal": 4480,
+              "nodeId": "db",
+              "overloaded": true,
+              "peakRps": 1260,
+              "peakUtilization": 1.8,
+              "tier": "t1_starter",
+              "type": "primary_db"
+            },
+            {
+              "capacityRps": 250000,
+              "droppedRpsTotal": 0,
+              "nodeId": "ingress",
+              "overloaded": false,
+              "peakRps": 0,
+              "peakUtilization": 0,
+              "tier": "t1_starter",
+              "type": "client_ingress"
+            }
+          ],
+          "sloMet": false,
+          "stars": 0,
+          "summary": {
+            "availability": 0.689,
+            "cacheHitRate": 0,
+            "droppedRps": 4480,
+            "errorRate": 0.311,
+            "p50LatencyMs": 2773.99,
+            "p95LatencyMs": 4405.749,
+            "p99LatencyMs": 6037.508,
+            "queueDepthPeak": 0,
+            "throughputRps": 1240
+          },
+          "waves": [
+            {
+              "availability": 0.689,
+              "errorRate": 0.311,
+              "monthlyCostUsd": 210,
+              "p95LatencyMs": 4405.749,
+              "p99LatencyMs": 6037.508,
+              "passed": false,
+              "reasonCode": "SLA_LATENCY_EXCEEDED",
+              "throughputRps": 1240,
+              "title": "Initial HN Spike",
+              "visibility": "public",
+              "waveId": "wave-launch-baseline"
+            }
+          ]
+        },
+        "timeMs": 8,
+        "total": 2,
+        "verdict": "WA"
+      },
+      {
+        "crashes": [
+          {
+            "message": "Monthly cost $640 exceeded hard budget $350",
+            "metric": 640,
+            "nodeId": null,
+            "reasonCode": "BUDGET_EXCEEDED",
+            "severity": "fatal",
+            "threshold": 350,
+            "tick": 17,
+            "waveId": "wave-viral-peak"
+          }
+        ],
+        "inferenceCostUsd": 0,
+        "infrastructureCostUsd": 640,
+        "memoryKiB": 2304,
+        "monthlyCostUsd": 640,
+        "name": "mutant2_overprovisioned_budget",
+        "nodeStats": {
+          "app": {
+            "droppedRpsTotal": 0,
+            "monthlyCostUsd": 360,
+            "nodeId": "app",
+            "peakLatencyMs": 7.271,
+            "peakRps": 3150,
+            "peakUtilization": 0.242,
+            "replicas": 2,
+            "tier": "t3_scale",
+            "type": "app_server"
+          },
+          "cdn": {
+            "droppedRpsTotal": 0,
+            "monthlyCostUsd": 20,
+            "nodeId": "cdn",
+            "peakLatencyMs": 5.014,
+            "peakRps": 1800,
+            "peakUtilization": 0.072,
+            "replicas": 1,
+            "tier": "t1_starter",
+            "type": "dns_cdn"
+          },
+          "db": {
+            "droppedRpsTotal": 0,
+            "monthlyCostUsd": 260,
+            "nodeId": "db",
+            "peakLatencyMs": 7.741,
+            "peakRps": 3150,
+            "peakUtilization": 0.525,
+            "replicas": 1,
+            "tier": "t3_scale",
+            "type": "primary_db"
+          },
+          "ingress": {
+            "droppedRpsTotal": 0,
+            "monthlyCostUsd": 0,
+            "nodeId": "ingress",
+            "peakLatencyMs": 0,
+            "peakRps": 0,
+            "peakUtilization": 0,
+            "replicas": 1,
+            "tier": "t1_starter",
+            "type": "client_ingress"
+          }
+        },
+        "passed": 2,
+        "purpose": "submit",
+        "reasonCode": "BUDGET_EXCEEDED",
+        "sloMet": false,
+        "stars": 0,
+        "systemDesignPreview": {
+          "bottleneckNodeId": "db",
+          "monthlyCostUsd": 640,
+          "nodeLoad": [
+            {
+              "capacityRps": 13000,
+              "droppedRpsTotal": 0,
+              "nodeId": "app",
+              "overloaded": false,
+              "peakRps": 1260,
+              "peakUtilization": 0.097,
+              "tier": "t3_scale",
+              "type": "app_server"
+            },
+            {
+              "capacityRps": 25000,
+              "droppedRpsTotal": 0,
+              "nodeId": "cdn",
+              "overloaded": false,
+              "peakRps": 720,
+              "peakUtilization": 0.029,
+              "tier": "t1_starter",
+              "type": "dns_cdn"
+            },
+            {
+              "capacityRps": 6000,
+              "droppedRpsTotal": 0,
+              "nodeId": "db",
+              "overloaded": false,
+              "peakRps": 1260,
+              "peakUtilization": 0.21,
+              "tier": "t3_scale",
+              "type": "primary_db"
+            },
+            {
+              "capacityRps": 250000,
+              "droppedRpsTotal": 0,
+              "nodeId": "ingress",
+              "overloaded": false,
+              "peakRps": 0,
+              "peakUtilization": 0,
+              "tier": "t1_starter",
+              "type": "client_ingress"
+            }
+          ],
+          "sloMet": false,
+          "stars": 0,
+          "summary": {
+            "availability": 1,
+            "cacheHitRate": 0,
+            "droppedRps": 0,
+            "errorRate": 0,
+            "p50LatencyMs": 14.624,
+            "p95LatencyMs": 23.226,
+            "p99LatencyMs": 31.829,
+            "queueDepthPeak": 0,
+            "throughputRps": 1800
+          },
+          "waves": [
+            {
+              "availability": 1,
+              "errorRate": 0,
+              "monthlyCostUsd": 640,
+              "p95LatencyMs": 23.226,
+              "p99LatencyMs": 31.829,
+              "passed": true,
+              "reasonCode": "SLO_MET",
+              "throughputRps": 1800,
+              "title": "Initial HN Spike",
+              "visibility": "public",
+              "waveId": "wave-launch-baseline"
+            }
+          ]
+        },
+        "timeMs": 8,
+        "total": 2,
+        "verdict": "WA"
+      },
+      {
+        "crashes": [
+          {
+            "message": "Topology must include at least one client_ingress node",
+            "nodeId": null,
+            "reasonCode": "MISSING_INGRESS",
+            "severity": "fatal",
+            "tick": 0,
+            "waveId": "wave-launch-baseline"
+          }
+        ],
+        "inferenceCostUsd": 0,
+        "infrastructureCostUsd": 0,
+        "memoryKiB": 1024,
+        "monthlyCostUsd": 0,
+        "name": "negative_missing_ingress",
+        "nodeStats": {},
+        "passed": 0,
+        "purpose": "submit",
+        "reasonCode": "MISSING_INGRESS",
+        "sloMet": false,
+        "stars": 0,
+        "systemDesignPreview": {
+          "bottleneckNodeId": null,
+          "monthlyCostUsd": 0,
+          "sloMet": false,
+          "stars": 0,
+          "summary": {
+            "availability": 0,
+            "cacheHitRate": 0,
+            "droppedRps": 0,
+            "errorRate": 1,
+            "p50LatencyMs": 0,
+            "p95LatencyMs": 0,
+            "p99LatencyMs": 0,
+            "queueDepthPeak": 0,
+            "throughputRps": 0
+          },
+          "waves": [
+            {
+              "passed": false,
+              "reasonCode": "MISSING_INGRESS",
+              "visibility": "public",
+              "waveId": "wave-launch-baseline"
+            }
+          ]
+        },
+        "timeMs": 1,
+        "total": 2,
+        "verdict": "CE"
+      },
+      {
+        "crashes": [
+          {
+            "message": "Component guardrail_waf is not allowed in this scenario",
+            "nodeId": null,
+            "reasonCode": "DISALLOWED_COMPONENT",
+            "severity": "fatal",
+            "tick": 0,
+            "waveId": "wave-launch-baseline"
+          }
+        ],
+        "inferenceCostUsd": 0,
+        "infrastructureCostUsd": 0,
+        "memoryKiB": 1024,
+        "monthlyCostUsd": 0,
+        "name": "negative_disallowed_component",
+        "nodeStats": {},
+        "passed": 0,
+        "purpose": "submit",
+        "reasonCode": "DISALLOWED_COMPONENT",
+        "sloMet": false,
+        "stars": 0,
+        "systemDesignPreview": {
+          "bottleneckNodeId": null,
+          "monthlyCostUsd": 0,
+          "sloMet": false,
+          "stars": 0,
+          "summary": {
+            "availability": 0,
+            "cacheHitRate": 0,
+            "droppedRps": 0,
+            "errorRate": 1,
+            "p50LatencyMs": 0,
+            "p95LatencyMs": 0,
+            "p99LatencyMs": 0,
+            "queueDepthPeak": 0,
+            "throughputRps": 0
+          },
+          "waves": [
+            {
+              "passed": false,
+              "reasonCode": "DISALLOWED_COMPONENT",
+              "visibility": "public",
+              "waveId": "wave-launch-baseline"
+            }
+          ]
+        },
+        "timeMs": 1,
+        "total": 2,
+        "verdict": "CE"
+      },
+      {
+        "crashes": [],
+        "inferenceCostUsd": 0,
+        "infrastructureCostUsd": 133,
+        "memoryKiB": 2432,
+        "monthlyCostUsd": 133,
+        "name": "negative_overload_undersized_app_and_db",
+        "nodeStats": {
+          "app": {
+            "droppedRpsTotal": 26316,
+            "monthlyCostUsd": 30,
+            "nodeId": "app",
+            "peakLatencyMs": 23570.059,
+            "peakRps": 2880,
+            "peakUtilization": 4.431,
+            "replicas": 1,
+            "tier": "t1_starter",
+            "type": "app_server"
+          },
+          "cache": {
+            "droppedRpsTotal": 0,
+            "monthlyCostUsd": 25,
+            "nodeId": "cache",
+            "peakLatencyMs": 1.501,
+            "peakRps": 598,
+            "peakUtilization": 0.04,
+            "replicas": 1,
+            "tier": "t1_starter",
+            "type": "redis_cache"
+          },
+          "cdn": {
+            "droppedRpsTotal": 0,
+            "monthlyCostUsd": 20,
+            "nodeId": "cdn",
+            "peakLatencyMs": 5.014,
+            "peakRps": 1800,
+            "peakUtilization": 0.072,
+            "replicas": 1,
+            "tier": "t1_starter",
+            "type": "dns_cdn"
+          },
+          "db": {
+            "droppedRpsTotal": 0,
+            "monthlyCostUsd": 40,
+            "nodeId": "db",
+            "peakLatencyMs": 10.233,
+            "peakRps": 135.72,
+            "peakUtilization": 0.194,
+            "replicas": 1,
+            "tier": "t1_starter",
+            "type": "primary_db"
+          },
+          "ingress": {
+            "droppedRpsTotal": 0,
+            "monthlyCostUsd": 0,
+            "nodeId": "ingress",
+            "peakLatencyMs": 0,
+            "peakRps": 0,
+            "peakUtilization": 0,
+            "replicas": 1,
+            "tier": "t1_starter",
+            "type": "client_ingress"
+          },
+          "lb": {
+            "droppedRpsTotal": 0,
+            "monthlyCostUsd": 18,
+            "nodeId": "lb",
+            "peakLatencyMs": 2.443,
+            "peakRps": 2880,
+            "peakUtilization": 0.48,
+            "replicas": 1,
+            "tier": "t1_starter",
+            "type": "load_balancer"
+          }
+        },
+        "passed": 0,
+        "purpose": "submit",
+        "reasonCode": "SLA_LATENCY_EXCEEDED",
+        "sloMet": false,
+        "stars": 0,
+        "systemDesignPreview": {
+          "bottleneckNodeId": "app",
+          "monthlyCostUsd": 133,
+          "nodeLoad": [
+            {
+              "capacityRps": 650,
+              "droppedRpsTotal": 4016,
+              "nodeId": "app",
+              "overloaded": true,
+              "peakRps": 1152,
+              "peakUtilization": 1.772,
+              "tier": "t1_starter",
+              "type": "app_server"
+            },
+            {
+              "capacityRps": 15000,
+              "droppedRpsTotal": 0,
+              "nodeId": "cache",
+              "overloaded": false,
+              "peakRps": 598,
+              "peakUtilization": 0.04,
+              "tier": "t1_starter",
+              "type": "redis_cache"
+            },
+            {
+              "capacityRps": 25000,
+              "droppedRpsTotal": 0,
+              "nodeId": "cdn",
+              "overloaded": false,
+              "peakRps": 720,
+              "peakUtilization": 0.029,
+              "tier": "t1_starter",
+              "type": "dns_cdn"
+            },
+            {
+              "capacityRps": 700,
+              "droppedRpsTotal": 0,
+              "nodeId": "db",
+              "overloaded": false,
+              "peakRps": 135.72,
+              "peakUtilization": 0.194,
+              "tier": "t1_starter",
+              "type": "primary_db"
+            },
+            {
+              "capacityRps": 250000,
+              "droppedRpsTotal": 0,
+              "nodeId": "ingress",
+              "overloaded": false,
+              "peakRps": 0,
+              "peakUtilization": 0,
+              "tier": "t1_starter",
+              "type": "client_ingress"
+            },
+            {
+              "capacityRps": 6000,
+              "droppedRpsTotal": 0,
+              "nodeId": "lb",
+              "overloaded": false,
+              "peakRps": 1152,
+              "peakUtilization": 0.192,
+              "tier": "t1_starter",
+              "type": "load_balancer"
+            }
+          ],
+          "sloMet": false,
+          "stars": 0,
+          "summary": {
+            "availability": 0.721,
+            "cacheHitRate": 0.86,
+            "droppedRps": 4016,
+            "errorRate": 0.279,
+            "p50LatencyMs": 3229.21,
+            "p95LatencyMs": 5128.745,
+            "p99LatencyMs": 7028.28,
+            "queueDepthPeak": 0,
+            "throughputRps": 1298
+          },
+          "waves": [
+            {
+              "availability": 0.721,
+              "errorRate": 0.279,
+              "monthlyCostUsd": 133,
+              "p95LatencyMs": 5128.745,
+              "p99LatencyMs": 7028.28,
+              "passed": false,
+              "reasonCode": "SLA_LATENCY_EXCEEDED",
+              "throughputRps": 1298,
+              "title": "Initial HN Spike",
+              "visibility": "public",
+              "waveId": "wave-launch-baseline"
+            }
+          ]
+        },
+        "timeMs": 8,
+        "total": 2,
+        "verdict": "WA"
+      }
+    ],
+    "disallowedComponentRejected": true,
+    "goldenVectorSource": "tests/sysdesign/golden-vectors.json",
+    "missingIngressRejected": true,
+    "mutantsMatchGolden": true,
+    "overloadNegativeDetected": true,
+    "portedComponentCount": 17,
+    "portedComponentTypesSorted": [
+      "api_gateway",
+      "app_server",
+      "client_ingress",
+      "dns_cdn",
+      "guardrail_waf",
+      "llm_router",
+      "load_balancer",
+      "message_queue",
+      "object_storage",
+      "pgbouncer_pooler",
+      "primary_db",
+      "read_replica",
+      "redis_cache",
+      "search_index",
+      "sharded_db",
+      "vector_db",
+      "worker_pool"
+    ],
+    "referenceMatchesGolden": true,
+    "scenarioSlug": "01-viral-blog-launch",
+    "schemaVersion": 1,
+    "scopeLabel": "go-native-sysdesign-simulator-clean-judge-sysdesign-physics-parity",
+    "starterMatchesGolden": true
+  }
+}
