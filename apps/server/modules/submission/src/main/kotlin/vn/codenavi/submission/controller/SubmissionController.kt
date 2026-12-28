@@ -4,27 +4,32 @@ import jakarta.servlet.http.HttpServletRequest
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
-import vn.codenavi.platform.domain.NotFoundError
 import vn.codenavi.platform.domain.Principal
 import vn.codenavi.platform.domain.UnauthorizedError
-import vn.codenavi.submission.api.SubmissionApi
 import vn.codenavi.submission.api.SubmissionSummaryView
+import vn.codenavi.submission.dto.RejudgeRequestDto
+import vn.codenavi.submission.dto.RejudgeResponseDto
+import vn.codenavi.submission.dto.SubmissionAcceptedResponse
+import vn.codenavi.submission.dto.SubmissionCancelResponse
+import vn.codenavi.submission.dto.SubmissionRequestDto
+import vn.codenavi.submission.service.SubmissionService
 import java.util.UUID
 
 @RestController
 class SubmissionController(
-    private val submissionApi: SubmissionApi,
+    private val submissionService: SubmissionService,
 ) {
     @GetMapping("/codenavi/api/v1/submissions")
     fun listHistory(
         request: HttpServletRequest,
         @RequestParam(defaultValue = "20") limit: Int,
     ): List<SubmissionSummaryView> {
-        val principal = request.getAttribute("codenavi.principal") as? Principal ?: throw UnauthorizedError()
-        return submissionApi.listHistory(principal.domainId, principal.uid, limit)
+        return submissionService.listHistory(requirePrincipal(request), limit)
     }
 
     @GetMapping("/codenavi/api/v1/submissions/{rid}")
@@ -33,8 +38,50 @@ class SubmissionController(
         request: HttpServletRequest,
         @PathVariable rid: UUID,
     ): SubmissionSummaryView {
-        val principal = request.getAttribute("codenavi.principal") as? Principal ?: throw UnauthorizedError()
-        return submissionApi.findPublicSummary(principal.domainId, principal.uid, rid)
-            ?: throw NotFoundError("RECORD_NOT_FOUND")
+        return submissionService.getRecord(requirePrincipal(request), rid)
+    }
+
+    @PostMapping("/codenavi/api/v1/submissions")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    fun submit(
+        request: HttpServletRequest,
+        @RequestBody(required = false) body: SubmissionRequestDto?,
+    ): SubmissionAcceptedResponse {
+        return submissionService.submit(requirePrincipal(request), body, "submit")
+    }
+
+    @PostMapping(
+        "/codenavi/api/v1/submissions/runs",
+        "/codenavi/api/v1/runs",
+    )
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    fun run(
+        request: HttpServletRequest,
+        @RequestBody(required = false) body: SubmissionRequestDto?,
+    ): SubmissionAcceptedResponse {
+        return submissionService.submit(requirePrincipal(request), body, "run")
+    }
+
+    @PostMapping("/codenavi/api/v1/submissions/{rid}/cancel")
+    @ResponseStatus(HttpStatus.OK)
+    fun cancel(
+        request: HttpServletRequest,
+        @PathVariable rid: UUID,
+    ): SubmissionCancelResponse {
+        return submissionService.cancel(requirePrincipal(request), rid)
+    }
+
+    @PostMapping("/codenavi/api/v1/admin/submissions/{rid}/rejudge")
+    @ResponseStatus(HttpStatus.OK)
+    fun rejudge(
+        request: HttpServletRequest,
+        @PathVariable rid: UUID,
+        @RequestBody(required = false) body: RejudgeRequestDto?,
+    ): RejudgeResponseDto {
+        return submissionService.rejudge(requirePrincipal(request), rid, body)
+    }
+
+    private fun requirePrincipal(request: HttpServletRequest): Principal {
+        return request.getAttribute("codenavi.principal") as? Principal ?: throw UnauthorizedError()
     }
 }

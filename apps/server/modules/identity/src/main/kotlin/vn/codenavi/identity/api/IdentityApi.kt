@@ -12,6 +12,36 @@ data class CreatedUser(
     val roles: Set<String>,
 )
 
+/**
+ * Persistence projection for local credential authentication. Never logged or
+ * returned from an HTTP boundary because it carries the encoded password hash.
+ */
+data class UserCredentialRecord(
+    val userId: UUID,
+    val domainId: String,
+    val uid: Long,
+    val username: String,
+    val displayName: String,
+    val roles: Set<String>,
+    val status: String,
+    val passwordHash: String?,
+)
+
+/**
+ * Inspectable server-side session projection (no raw session id is stored in DB).
+ */
+data class SessionRecord(
+    val domainId: String,
+    val userId: UUID,
+    val uid: Long,
+    val username: String,
+    val displayName: String,
+    val roles: Set<String>,
+    val authMethod: String,
+    val createdAt: Instant,
+    val expiresAt: Instant,
+)
+
 interface IdentityApi {
     fun createUser(domainId: String, username: String, displayName: String, roles: Set<String>, now: Instant): CreatedUser
     fun createSession(domainId: String, userId: UUID, uid: Long, rawSessionId: String, authMethod: String, ttlSeconds: Long, now: Instant): String
@@ -24,6 +54,24 @@ interface IdentityApi {
     fun storeOidcState(domainId: String, rawState: String, nonceHash: String, redirectPath: String, ttlSeconds: Long, now: Instant)
     fun consumeOidcState(domainId: String, rawState: String, now: Instant): Boolean
     fun sweepExpiredOidcStates(now: Instant, batchSize: Int = 1000): Int
+
+    /**
+     * Creates a local account with an already-hashed password. The caller owns
+     * password policy and hashing; this port only persists the encoded hash.
+     */
+    fun createUserWithPassword(
+        domainId: String,
+        username: String,
+        displayName: String,
+        passwordHash: String,
+        roles: Set<String>,
+        now: Instant,
+    ): CreatedUser
+
+    fun findUserByUsername(domainId: String, username: String): UserCredentialRecord?
+    fun findUserNameById(domainId: String, userId: UUID): String?
+    fun findUserRoles(domainId: String, userId: UUID): Set<String>?
+    fun findSessionByRawId(rawSessionId: String, now: Instant): SessionRecord?
 
     private fun parseBearerAndResolve(rawToken: String, expectedAudience: String, now: Instant): Principal? {
         val parts = rawToken.split('.')

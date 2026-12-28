@@ -1,5 +1,6 @@
 dependencies {
     api(project(":platform"))
+    implementation(project(":modules:catalog"))
     implementation("org.springframework:spring-jdbc")
     implementation("org.springframework:spring-tx")
     implementation("org.springframework:spring-webmvc")

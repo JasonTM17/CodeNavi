@@ -9,12 +9,11 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import vn.codenavi.catalog.api.CatalogPage
 import vn.codenavi.catalog.api.PublicProblemDetail
+import vn.codenavi.catalog.dto.SetBookmarkRequest
 import vn.codenavi.catalog.service.CatalogService
 import vn.codenavi.platform.domain.Principal
 import vn.codenavi.platform.domain.UnauthorizedError
 import java.time.Clock
-
-data class SetBookmarkRequest(val bookmarked: Boolean = true)
 
 @RestController
 class CatalogController(

@@ -425,18 +425,55 @@ open class PostgresJudgingRepository(
         )
             .param("capKey", capabilityKey)
             .param("now", Timestamp.from(now))
-            .query { rs, _ ->
-                LiveCapability(
-                    capabilityKey = rs.getString("capability_key"),
-                    instanceId = rs.getString("instance_id"),
-                    workerId = rs.getString("worker_id"),
-                    executorVersion = rs.getString("executor_version"),
-                    runtimeDigest = rs.getString("runtime_digest"),
-                    freeSlots = rs.getInt("free_slots"),
-                    totalSlots = rs.getInt("total_slots"),
-                    expiresAt = rs.getTimestamp("expires_at").toInstant(),
-                )
-            }
+            .query { rs, _ -> mapLiveCapability(rs) }
             .list()
     }
+
+    override fun listAllLiveCapabilities(now: java.time.Instant): List<LiveCapability> {
+        return jdbc.sql(
+            """
+            SELECT capability_key, instance_id, worker_id, executor_version, runtime_digest,
+                   free_slots, total_slots, expires_at
+            FROM judging.executor_capabilities
+            WHERE expires_at > :now
+            ORDER BY capability_key ASC, free_slots DESC, instance_id ASC
+            """.trimIndent(),
+        )
+            .param("now", Timestamp.from(now))
+            .query { rs, _ -> mapLiveCapability(rs) }
+            .list()
+    }
+
+    override fun countActiveTasks(domainId: String): Int {
+        return jdbc.sql(
+            """
+            SELECT COUNT(*) FROM judging.tasks
+            WHERE domain_id = :domainId AND status IN ('pending', 'leased')
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .query(Int::class.java)
+            .single()
+    }
+
+    override fun countUserRecords(domainId: String, uid: Long): Int {
+        return jdbc.sql(
+            "SELECT COUNT(*) FROM submission.records WHERE domain_id = :domainId AND uid = :uid",
+        )
+            .param("domainId", domainId)
+            .param("uid", uid)
+            .query(Int::class.java)
+            .single()
+    }
+
+    private fun mapLiveCapability(rs: java.sql.ResultSet): LiveCapability = LiveCapability(
+        capabilityKey = rs.getString("capability_key"),
+        instanceId = rs.getString("instance_id"),
+        workerId = rs.getString("worker_id"),
+        executorVersion = rs.getString("executor_version"),
+        runtimeDigest = rs.getString("runtime_digest"),
+        freeSlots = rs.getInt("free_slots"),
+        totalSlots = rs.getInt("total_slots"),
+        expiresAt = rs.getTimestamp("expires_at").toInstant(),
+    )
 }

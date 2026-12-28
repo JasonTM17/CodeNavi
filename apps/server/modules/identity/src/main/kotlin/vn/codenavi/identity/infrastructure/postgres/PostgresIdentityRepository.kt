@@ -1,12 +1,18 @@
 package vn.codenavi.identity.infrastructure.postgres
 
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.transaction.annotation.Transactional
 import vn.codenavi.identity.api.CreatedUser
 import vn.codenavi.identity.api.IdentityApi
+import vn.codenavi.identity.api.SessionRecord
+import vn.codenavi.identity.api.UserCredentialRecord
+import vn.codenavi.platform.domain.ConflictError
 import vn.codenavi.platform.domain.CryptoDigest
 import vn.codenavi.platform.domain.Principal
 import vn.codenavi.platform.domain.UuidV7
+import java.sql.ResultSet
+import java.sql.SQLException
 import java.sql.Timestamp
 import java.time.Instant
 import java.util.UUID
@@ -24,22 +30,8 @@ open class PostgresIdentityRepository(
         roles: Set<String>,
         now: Instant,
     ): CreatedUser {
-        val uid = jdbc.sql(
-            """
-            INSERT INTO identity.uid_counters (domain_id, last_uid, updated_at)
-            VALUES (:domainId, 1, :now)
-            ON CONFLICT (domain_id) DO UPDATE
-            SET last_uid = identity.uid_counters.last_uid + 1, updated_at = :now
-            RETURNING last_uid
-            """.trimIndent(),
-        )
-            .param("domainId", domainId)
-            .param("now", Timestamp.from(now))
-            .query(Long::class.java)
-            .single()
-
+        val uid = nextUid(domainId, now)
         val id = UuidV7.generate(now)
-        val roleArray = roles.toTypedArray()
         jdbc.sql(
             """
             INSERT INTO identity.users (
@@ -54,11 +46,141 @@ open class PostgresIdentityRepository(
             .param("uid", uid)
             .param("username", username)
             .param("displayName", displayName)
-            .param("roles", roleArray)
+            .param("roles", roles.toTypedArray())
             .param("now", Timestamp.from(now))
             .update()
 
         return CreatedUser(userId = id, domainId = domainId, uid = uid, username = username, roles = roles)
+    }
+
+    @Transactional
+    override fun createUserWithPassword(
+        domainId: String,
+        username: String,
+        displayName: String,
+        passwordHash: String,
+        roles: Set<String>,
+        now: Instant,
+    ): CreatedUser {
+        val uid = nextUid(domainId, now)
+        val id = UuidV7.generate(now)
+        try {
+            jdbc.sql(
+                """
+                INSERT INTO identity.users (
+                    id, domain_id, uid, username, display_name, password_hash, roles, status, auth_version, created_at, updated_at
+                ) VALUES (
+                    :id, :domainId, :uid, :username, :displayName, :passwordHash, :roles, 'active', 1, :now, :now
+                )
+                """.trimIndent(),
+            )
+                .param("id", id)
+                .param("domainId", domainId)
+                .param("uid", uid)
+                .param("username", username)
+                .param("displayName", displayName)
+                .param("passwordHash", passwordHash)
+                .param("roles", roles.toTypedArray())
+                .param("now", Timestamp.from(now))
+                .update()
+        } catch (ex: DataIntegrityViolationException) {
+            if (isUniqueViolation(ex)) throw ConflictError("USERNAME_UNAVAILABLE")
+            throw ex
+        }
+        return CreatedUser(userId = id, domainId = domainId, uid = uid, username = username, roles = roles)
+    }
+
+    override fun findUserByUsername(domainId: String, username: String): UserCredentialRecord? {
+        return jdbc.sql(
+            """
+            SELECT id, domain_id, uid, username, display_name, roles, status, password_hash
+            FROM identity.users
+            WHERE domain_id = :domainId AND username = :username
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("username", username)
+            .query { rs, _ -> rs.toCredentialRecord() }
+            .optional()
+            .orElse(null)
+    }
+
+    override fun findUserNameById(domainId: String, userId: UUID): String? {
+        return jdbc.sql(
+            """
+            SELECT COALESCE(NULLIF(display_name, ''), username) AS user_name
+            FROM identity.users
+            WHERE domain_id = :domainId AND id = :userId
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("userId", userId)
+            .query(String::class.java)
+            .optional()
+            .orElse(null)
+    }
+
+    override fun findUserRoles(domainId: String, userId: UUID): Set<String>? {
+        return jdbc.sql(
+            """
+            SELECT roles
+            FROM identity.users
+            WHERE domain_id = :domainId AND id = :userId
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("userId", userId)
+            .query { rs, _ -> rs.readRoles() }
+            .optional()
+            .orElse(null)
+    }
+
+    override fun findSessionByRawId(rawSessionId: String, now: Instant): SessionRecord? {
+        val idHash = CryptoDigest.hmacSha256Hex(sessionSecret, rawSessionId)
+        return jdbc.sql(
+            """
+            SELECT s.domain_id, s.user_id, s.uid, s.auth_method, s.created_at, s.expires_at,
+                   u.username, u.display_name, u.roles
+            FROM identity.sessions s
+            JOIN identity.users u ON u.id = s.user_id
+            WHERE s.id = :idHash
+              AND s.expires_at > :now
+              AND u.status = 'active'
+            """.trimIndent(),
+        )
+            .param("idHash", idHash)
+            .param("now", Timestamp.from(now))
+            .query { rs, _ ->
+                SessionRecord(
+                    domainId = rs.getString("domain_id"),
+                    userId = rs.getObject("user_id", UUID::class.java),
+                    uid = rs.getLong("uid"),
+                    username = rs.getString("username"),
+                    displayName = rs.getString("display_name"),
+                    roles = rs.readRoles(),
+                    authMethod = rs.getString("auth_method"),
+                    createdAt = rs.getTimestamp("created_at").toInstant(),
+                    expiresAt = rs.getTimestamp("expires_at").toInstant(),
+                )
+            }
+            .optional()
+            .orElse(null)
+    }
+
+    private fun nextUid(domainId: String, now: Instant): Long {
+        return jdbc.sql(
+            """
+            INSERT INTO identity.uid_counters (domain_id, last_uid, updated_at)
+            VALUES (:domainId, 1, :now)
+            ON CONFLICT (domain_id) DO UPDATE
+            SET last_uid = identity.uid_counters.last_uid + 1, updated_at = :now
+            RETURNING last_uid
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("now", Timestamp.from(now))
+            .query(Long::class.java)
+            .single()
     }
 
     override fun createSession(
@@ -104,13 +226,12 @@ open class PostgresIdentityRepository(
             .param("idHash", idHash)
             .param("now", Timestamp.from(now))
             .query { rs, _ ->
-                val sqlRoles = rs.getArray("roles").array as Array<*>
                 Principal(
                     domainId = rs.getString("domain_id"),
                     userId = rs.getObject("user_id", UUID::class.java),
                     uid = rs.getLong("uid"),
                     username = rs.getString("username"),
-                    roles = sqlRoles.map { it.toString() }.toSet(),
+                    roles = rs.readRoles(),
                     authMethod = rs.getString("auth_method"),
                 )
             }
@@ -198,5 +319,32 @@ open class PostgresIdentityRepository(
             .param("now", Timestamp.from(now))
             .param("batch", safeBatch)
             .update()
+    }
+
+    private fun ResultSet.readRoles(): Set<String> {
+        val sqlRoles = getArray("roles").array as Array<*>
+        return sqlRoles.map { it.toString() }.toSet()
+    }
+
+    private fun ResultSet.toCredentialRecord(): UserCredentialRecord {
+        return UserCredentialRecord(
+            userId = getObject("id", UUID::class.java),
+            domainId = getString("domain_id"),
+            uid = getLong("uid"),
+            username = getString("username"),
+            displayName = getString("display_name"),
+            roles = readRoles(),
+            status = getString("status"),
+            passwordHash = getString("password_hash"),
+        )
+    }
+
+    private fun isUniqueViolation(ex: DataIntegrityViolationException): Boolean {
+        var cause: Throwable? = ex
+        while (cause != null) {
+            if (cause is SQLException && cause.sqlState == "23505") return true
+            cause = cause.cause
+        }
+        return false
     }
 }

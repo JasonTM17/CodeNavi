@@ -59,6 +59,7 @@ data class SubmissionSummaryView(
     val stars: Int?,
     val generation: Int,
     val createdAt: Instant,
+    val revisionId: UUID? = null,
 )
 
 interface SubmissionApi {
@@ -69,6 +70,7 @@ interface SubmissionApi {
     fun existsById(domainId: String, recordId: UUID): Boolean
     fun listHistory(domainId: String, uid: Long, limit: Int): List<SubmissionSummaryView>
     fun findPublicSummary(domainId: String, uid: Long, recordId: UUID): SubmissionSummaryView?
+    fun findSummaryById(domainId: String, recordId: UUID): SubmissionSummaryView? = null
     fun eraseUserPayloads(domainId: String, uid: Long, subjectHash: String, now: Instant): Int
     fun createRejudgeBatch(domainId: String, problemId: Int, targetRevId: UUID, requestedBy: Long, reason: String, now: Instant): UUID
 }

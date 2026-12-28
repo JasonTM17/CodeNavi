@@ -74,16 +74,22 @@ class SessionAndCsrfFilter(
         }
 
         val sid = request.cookies?.firstOrNull { it.name == "codenavi_sid" }?.value
-        if (!sid.isNullOrBlank()) {
-            val principal = identityApi.findValidSessionPrincipal(sid, clock.instant())
-            if (principal != null) {
-                request.setAttribute("codenavi.principal", principal)
-            }
+        val cookiePrincipal = if (!sid.isNullOrBlank()) {
+            identityApi.findValidSessionPrincipal(sid, clock.instant())
+        } else {
+            null
+        }
+        if (cookiePrincipal != null) {
+            request.setAttribute("codenavi.principal", cookiePrincipal)
         }
 
         val method = request.method.uppercase()
         val isUnsafe = method !in SAFE_METHODS && request.requestURI.startsWith("/codenavi/api/v1/")
-        if (isUnsafe && !sid.isNullOrBlank()) {
+        // CSRF applies to established cookie sessions only: a fresh login/register
+        // (or a stale/revoked sid cookie) cannot mutate an authenticated session,
+        // while any cookie-authenticated unsafe request (including logout and
+        // account switching) must present the matching double-submit token.
+        if (isUnsafe && cookiePrincipal != null) {
             val csrfHeader = request.getHeader("X-CodeNavi-CSRF")
             val csrfCookie = request.cookies?.firstOrNull { it.name == "codenavi_csrf" }?.value
             if (csrfHeader.isNullOrBlank() || csrfCookie.isNullOrBlank() ||

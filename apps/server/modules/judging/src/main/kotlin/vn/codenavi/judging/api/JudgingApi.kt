@@ -84,4 +84,13 @@ interface JudgingApi {
     fun finalizeTaskResult(command: FinalizeTaskResultCommand): FinalizeOutcome
     fun recordHeartbeat(command: WorkerHeartbeatCommand)
     fun listLiveCapabilities(capabilityKey: String, now: Instant): List<LiveCapability>
+
+    /** All non-expired executor capability registrations across every capability key. */
+    fun listAllLiveCapabilities(now: Instant): List<LiveCapability>
+
+    /** Pending plus leased judging tasks in this domain (active queue pressure indicator). */
+    fun countActiveTasks(domainId: String): Int
+
+    /** Total submission records owned by one user in this domain. */
+    fun countUserRecords(domainId: String, uid: Long): Int
 }

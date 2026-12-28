@@ -2,7 +2,40 @@
 
 **Nền tảng luyện thi 4 trụ cột bằng tiếng Việt/Anh: Thuật toán (Algorithm OJ), SQL Sandbox, System Design Crash Lab và Design Pattern Studio.**
 
-CodeNavi được xây dựng theo kiến trúc **standalone full-stack monorepo** (Node.js 24 native TypeScript backend + Web modular frontend ESM + Python SQL Worker + 99 bài chuẩn hóa), không còn phụ thuộc framework bên ngoài. Mã người học không bao giờ chạy trên giao diện; mọi lượt chấm đều qua adapter tách biệt (`go-judge` sandbox, container SQL dùng một lần, simulator System Design xác định, hoặc harness Design Pattern 3 pha với nonce bảo đảm toàn vẹn khung giao thức — không phải ranh giới sandbox chống giả mạo cho tới khi cách ly tiến trình/VM được chứng nhận).
+CodeNavi là **monorepo full-stack 4 trụ cột** với hai backend và hai client:
+
+- **Backend đích:** [apps/server/](apps/server/README.md) — **Spring Boot 3.4.5 + Kotlin 2.1.21 + PostgreSQL 17** (Spring JDBC `JdbcClient`, Flyway, 13 schema), modular monolith gồm 10 module nghiệp vụ và shared kernel `platform`; **không MongoDB, không JPA/Hibernate**. Xem [ADR 0015](docs/adr/0015-spring-pure-postgresql-modular-monolith.md), [kiến trúc backend](docs/backend/README.md) và [danh mục module](apps/server/modules/README.md).
+- **Backend tham chiếu (legacy prototype):** `apps/api/` — Node.js 24 native TypeScript trên `node:http`, 9 bounded context trong `src/contexts/`, dùng `MemoryStore` khi phát triển và MongoDB ở production; giữ vai trò contract/behavior oracle trong giai đoạn chuyển đổi.
+- **Client:** `apps/web/` (ESM thuần, không framework) và `apps/android/` (Jetpack Compose).
+- **Dùng chung, chấm bài và worker:** `packages/contracts`, `packages/judge-algorithm`, `packages/judge-patterns`, `packages/judge-sysdesign`; `workers/sql`, `workers/go-runner`, `workers/tutor-index`; ngân hàng bài `content/`.
+
+Mã người học không bao giờ chạy trên giao diện; mọi lượt chấm đều qua adapter tách biệt (`go-judge` sandbox, container SQL dùng một lần, simulator System Design xác định, hoặc harness Design Pattern 3 pha với nonce bảo đảm toàn vẹn khung giao thức — không phải ranh giới sandbox chống giả mạo cho tới khi cách ly tiến trình/VM được chứng nhận).
+
+## Cấu trúc thư mục
+
+| Đường dẫn | Vai trò |
+|---|---|
+| [apps/server/](apps/server/README.md) | **Backend đích** — Spring Boot 3.4.5 + Kotlin 2.1.21 + PostgreSQL 17 (JDBC, Flyway, 13 schema, modular monolith); HTTP API, worker bridge nội bộ, seed nội dung |
+| `apps/api/` | **Backend tham chiếu Node.js 24** — `node:http`, 9 bounded context, `MemoryStore`/MongoDB; giữ hợp đồng hành vi trong giai đoạn chuyển đổi |
+| `apps/web/` | Web app modular ESM 4 trụ cột, VI/EN, Light/Dark + skin Soft/Sketch |
+| `apps/android/` | Android native Jetpack Compose (Kotlin, offline-first Room) |
+| `packages/` | `contracts/` (schema/version dùng chung), `judge-algorithm/`, `judge-patterns/`, `judge-sysdesign/` |
+| `workers/` | Worker ngoài tiến trình: `sql/` (Python), `go-runner/`, `tutor-index/` |
+| `content/` | Ngân hàng 99 bài trong `content/problems/` (`algorithms`, `sql`, `system-design`, `design-patterns`) và metadata campaign `content/game/` |
+| `infra/` | Docker Compose, scripts cổng/certify/content/ops/local, release assets |
+| `docs/` | Kiến trúc, ADR, hợp đồng API/engine, vận hành |
+| `tests/` | Unit, contract, API HTTP/Mongo integration, SQL và Chromium E2E |
+
+## Backend Spring Boot & PostgreSQL 17
+
+Backend đích thay thế dần prototype Node: **modular monolith** một tiến trình Spring Boot, 10 module nghiệp vụ (`audit`, `authoring`, `catalog`, `contest`, `game`, `identity`, `judging`, `leaderboard`, `submission`, `tutor`) cộng shared kernel `platform` và entrypoint `app`. Mỗi module sở hữu một schema PostgreSQL trong tổng số **13 schema / 42 bảng** và giao tiếp chéo qua interface trong gói `api` của module đó.
+
+- [Kiến trúc backend & luồng request/worker](docs/backend/README.md)
+- [Khuôn thư mục module & phụ thuộc](docs/backend/module-layout.md)
+- [Tổng quan máy chủ Spring Boot](apps/server/README.md)
+- [Danh mục module](apps/server/modules/README.md)
+
+Lệnh build/kiểm chứng nằm ở [Khởi chạy & kiểm tra nhanh](#khởi-chạy--kiểm-tra-nhanh-development); các module đang được bổ sung dần controller/service/DTO theo lộ trình ADR 0015 — trạng thái lớp hiện có ghi tại [apps/server/README.md](apps/server/README.md) và README từng module.
 
 ## Bốn trụ cột & bộ 99 bài luyện tập
 
@@ -52,7 +85,7 @@ Repo là **modular monolith**: một tiến trình triển khai hôm nay, tổ c
 
 Hướng tách service được **thực thi bằng gate**, không bằng thói quen review: `npm run check` chạy `infra/scripts/gates/boundaries.mjs` gồm năm cổng — 20 quy tắc chiều import, cổng reachability (mọi module dưới `apps/api/src` phải được `app.ts`/`main.ts`/`worker.ts` chạm tới, nợ cũ khai báo rõ trong `ORPHANS` kèm điều kiện gỡ), và cổng data-ownership (`DATA_OWNERSHIP` khai báo **một context sở hữu một collection**: 24 collection đang mở, không collection nào có writer thứ hai) — rồi `infra/scripts/gates/check-doc-links.mjs` (mọi link và đường dẫn repo mà tài liệu đang tuyên bố phải resolve thật). Một import chéo context làm hỏng build, vì đó chính là phần sẽ âm thầm biến việc tách thư mục thành viết lại — và một tài liệu trỏ vào thư mục đã dời cũng làm hỏng gate, vì seam sai trên giấy sẽ thành seam sai khi tách thật. Hai quy tắc mới nhất (`bootstrap-no-transport`, `worker-headless`) giữ cho tier judging thật sự headless: wiring dùng chung không được import `transport/`, và `worker.ts` không được chạm HTTP hay context; `content-no-runtime-import` giữ `content/` là ngân hàng dữ liệu thuần, runtime chỉ đọc qua đường dẫn file. Thư mục `infra/scripts/` được chia theo mục đích (`gates/`, `certify/`, `content/`, `ops/`, `local/`, `lib/`) và mọi context API có cùng khuôn `http.ts + controller/ dto/ service/ repository/`, tất cả được khóa bởi `tests/infra/folder-layout.test.mjs`. Nhờ cổng data-ownership, danh sách migration khi một context cần database riêng **đã có sẵn trên giấy** thay vì phải dò lại lúc tách — và bảng `Authoritative collections` trong `docs/audit/database-inventory.md` được gate so khớp **từng dòng** với `DATA_OWNERSHIP`, nên bản danh công bố cho người không thể lệch khỏi bản mà build bảo vệ. Bảng luật ở ADR 0009 cũng bị buộc như vậy: bao nhiêu rule trong `RULES` thì phải bấy nhiêu dòng tài liệu (chính cổng này vừa bắt được hai rule `bootstrap-no-transport`/`worker-headless` đã áp dụng nhưng chưa được công bố).
 
-Cổng reachability từng tìm ra một khoản nợ thật và khoản nợ đó đã được xử lý gọn: `apps/api/src/contexts/contest/` từng giữ bốn module thời pre-standalone (`contest-service.ts`, `project.ts`, `routes.ts`, `types.ts`) mà **không entrypoint nào** import — chỉ test của chính chúng dùng — và bản chết kia mở collection `codenavi.contest_registrations` trong khi bản sống owns `codenavi.contest.registrations`. Hai projection cho một hợp đồng, hai tên cho một datastore, là đúng kiểu lệch nhịp khiến việc tách thành viết lại. Trước khi gỡ, toàn bộ tính chất mà ba suite chết chứng minh đã được **chuyển lên đường thật**: `tests/api/contest-projection.test.ts` có 36 case bám vào `computeScoreboard` trong `domain/contest.cjs` và `handleContestHttpApi` trong `contexts/contest/http.ts`, thay cho 32 case cũ chỉ bám code không chạy. Hai tính chất cố ý **không** chuyển: khử `recordId` trùng (query `_id` duy nhất của đường thật làm nó không thể xảy ra) và vòng đời draft/slug/private (chưa surface nào từng phục vụ). Kết quả hiện tại: `115 API modules, every one reachable from a production entrypoint except 0 tracked orphan(s)`; danh sách `ORPHANS` rỗng **có chủ đích**, cơ chế giữ nguyên, và gate giờ còn fail thêm một hướng nữa — entry ghi nợ mà thiếu lý do hoặc thiếu điều kiện gỡ.
+Cổng reachability từng tìm ra một khoản nợ thật và khoản nợ đó đã được xử lý gọn: `apps/api/src/contexts/contest/` từng giữ bốn module thời pre-standalone (`contest-service.ts`, `project.ts`, `routes.ts`, `types.ts`) mà **không entrypoint nào** import — chỉ test của chính chúng dùng — và bản chết kia mở collection `codenavi.contest_registrations` trong khi bản sống owns `codenavi.contest.registrations`. Hai projection cho một hợp đồng, hai tên cho một datastore, là đúng kiểu lệch nhịp khiến việc tách thành viết lại. Trước khi gỡ, toàn bộ tính chất mà ba suite chết chứng minh đã được **chuyển lên đường thật**: `tests/api/contest-projection.test.ts` có 36 case bám vào `computeScoreboard` trong `domain/contest.cjs` và `handleContestHttpApi` trong `contexts/contest/http.ts`, thay cho 32 case cũ chỉ bám code không chạy. Hai tính chất cố ý **không** chuyển: khử `recordId` trùng (query `_id` duy nhất của đường thật làm nó không thể xảy ra) và vòng đời draft/slug/private (chưa surface nào từng phục vụ). Kết quả hiện tại: `152 API modules, every one reachable from a production entrypoint except 0 tracked orphan(s)`; danh sách `ORPHANS` rỗng **có chủ đích**, cơ chế giữ nguyên, và gate giờ còn fail thêm một hướng nữa — entry ghi nợ mà thiếu lý do hoặc thiếu điều kiện gỡ.
 
 `check-doc-links.mjs` có self-test 11 case và phân biệt ba loại ngoại lệ có chủ đích: đường dẫn **upstream** (cây Hydro gốc, repo standalone không vendor), **known-gap** (deliverable repo knowingly chưa có, ví dụ `THIRD_PARTY_NOTICES.md`), và **historical** (hồ sơ theo ngày được đánh dấu `<!-- layout: historical -->` hoặc fence ghi rõ "historical"). Vì hồ sơ lịch sử giữ nguyên chữ, gate không viết lại quá khứ nhưng vẫn chặn tài liệu *hiện hành* dẫn đường dẫn đã chết.
 
@@ -62,7 +95,18 @@ Việc tách đã được **diễn tập bằng hai tiến trình thật**, kh�
 
 ## Khởi chạy & kiểm tra nhanh (Development)
 
-Yêu cầu: **Node.js 24.x** (đã kiểm chứng trên `v24.12.0`), **npm 11+**, **Python 3.12+** (cho SQL worker), Google Chrome/Chromium (cho E2E), và Docker cho production/SQL containers.
+Yêu cầu: **Node.js 24.x** (đã kiểm chứng trên `v24.12.0`), **npm 11+**, **Python 3.12+** (cho SQL worker), **JDK 24** (cho backend Spring Boot), Google Chrome/Chromium (cho E2E), và Docker cho production/SQL containers/Testcontainers.
+
+### Backend Spring Boot
+
+Trỏ `JAVA_HOME` tới JDK 24 rồi chạy Gradle wrapper 8.14.3 (biên dịch bytecode JVM 21). Integration test dùng Testcontainers `postgres:17-alpine` với `--data-checksums`, không cần PostgreSQL thật hay MongoDB:
+
+```powershell
+cd apps/server
+.\gradlew.bat test :architecture-tests:test :contract-tests:test :app:integrationTest :app:bootJar
+```
+
+Xem thêm [apps/server/README.md](apps/server/README.md) cho HTTP surface và trạng thái từng lớp; các lệnh Node bên dưới vẫn dành cho backend tham chiếu `apps/api`.
 
 ```bash
 git clone https://github.com/JasonTM17/CodeNavi.git
@@ -95,7 +139,7 @@ Hai cờ hỗ trợ khi chẩn đoán lỗi E2E (không thay đổi hành vi m�
 
 ## Tài liệu kỹ thuật
 
-Xem mục lục tại [docs/README.md](docs/README.md), gồm kiến trúc tổng thể ([architecture.md](docs/architecture.md)), bản đồ hạ tầng theo mô hình LeetCode ([infrastructure-map.md](docs/infrastructure-map.md)), bộ ADRs ([docs/adr/](docs/adr/)), đặc tả hợp đồng API/Engine ([api-contracts.md](docs/api-contracts.md), [algorithm-contracts.md](docs/algorithm-contracts.md), [sql-policies.md](docs/sql-policies.md), [system-design-engine.md](docs/system-design-engine.md), [design-patterns-studio.md](docs/design-patterns-studio.md)) và hướng dẫn vận hành ([deployment.md](docs/deployment.md), [backup-restore.md](docs/backup-restore.md)).
+Xem mục lục tại [docs/README.md](docs/README.md), trong đó backend đích Spring Boot + PostgreSQL 17 có [kiến trúc backend](docs/backend/README.md), [khuôn module](docs/backend/module-layout.md) và [tổng quan máy chủ](apps/server/README.md); tài liệu kiến trúc tổng thể gồm ([architecture.md](docs/architecture.md)), bản đồ hạ tầng theo mô hình LeetCode ([infrastructure-map.md](docs/infrastructure-map.md)), bộ ADRs ([docs/adr/](docs/adr/)), đặc tả hợp đồng API/Engine ([api-contracts.md](docs/api-contracts.md), [algorithm-contracts.md](docs/algorithm-contracts.md), [sql-policies.md](docs/sql-policies.md), [system-design-engine.md](docs/system-design-engine.md), [design-patterns-studio.md](docs/design-patterns-studio.md)) và hướng dẫn vận hành ([deployment.md](docs/deployment.md), [backup-restore.md](docs/backup-restore.md)).
 
 ## Giấy phép
 

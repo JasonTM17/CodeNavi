@@ -1,19 +1,20 @@
 #!/usr/bin/env node
 /**
- * Phase 10 live Spring session/web/native/domain/revocation audit on
- * PostgreSQL 17 (local container) with real HTTP probes.
+ * Phase 10 live Spring identity/session/role/revocation audit on PostgreSQL 17
+ * (local disposable container) with real HTTP probes against the Spring Boot jar.
  *
  * Starts its OWN local PostgreSQL 17 Docker container (`codenavi-tc10sess-*`) on
- * a random loopback port (never 8888), starts the Spring Boot app built from the
- * clean tree on 127.0.0.1 port 0 with a random DB password / session secret
- * passed only through environment variables, and drives real HTTP requests
- * against it. Sessions/users/problems are seeded directly into the container
- * database because clean HEAD has no HTTP login/registration endpoint.
+ * a random loopback port (never 8888), starts the Spring Boot app on 127.0.0.1
+ * port 0 with a random DB password / session secret passed only through
+ * environment variables, and drives real HTTP requests against it. New users are
+ * created through the real HTTP register/login endpoints; author/admin accounts
+ * are seeded directly into the container database with real PBKDF2 hashes and
+ * authenticated through the real HTTP login endpoint.
  *
  * Writes deterministic canonical JSON evidence. Cleans up its exact container
  * ID, its own Spring process and temp files in finally; asserts 0 leftover
  * containers with its prefix. Pure on import (no side effects). Never reads
- * plans/ or .git, never edits tracked files, never touches foreign containers.
+ * plans/ or .env files, never edits tracked files, never touches foreign containers.
  */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -26,32 +27,62 @@ const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_REPO_ROOT = path.resolve(MODULE_DIR, '..', '..');
 export const EVIDENCE_FILENAME = 'spring-session-phase10-evidence-v1.json';
 export const SCHEMA_VERSION = 'spring-session-phase10-evidence-v1';
-export const SCOPE = 'local-spring-pg17-session-web-native-domain-revocation';
+export const SCOPE = 'local-spring-pg17-auth-session-role-revocation';
 export const CONTAINER_PREFIX = 'codenavi-tc10sess-';
 export const FORBIDDEN_PORT = 8888;
 export const EXPECTED_FLYWAY_MIGRATIONS = 13;
 export const EXPECTED_HTTP_CONTROLLERS = Object.freeze([
+    'AuditController',
     'AuthController',
+    'AuthoringController',
     'CatalogController',
+    'ContestController',
+    'GameController',
     'InternalJudgingWorkerController',
+    'JudgingController',
+    'LeaderboardController',
     'SubmissionController',
     'SystemController',
+    'TutorController',
+]);
+export const EXPECTED_PUBLIC_API_CONTROLLERS = Object.freeze(
+    EXPECTED_HTTP_CONTROLLERS.filter((name) => name !== 'InternalJudgingWorkerController'),
+);
+export const EXPECTED_DECLARED_ROUTE_GROUPS = Object.freeze([
+    'system', 'identity', 'catalog', 'authoring', 'submission',
+    'judging', 'game', 'contest', 'leaderboard', 'audit', 'tutor',
+]);
+export const EXPECTED_GROUPS_WITH_PUBLIC_CONTROLLER = Object.freeze([
+    'audit', 'authoring', 'catalog', 'contest', 'game', 'identity',
+    'judging', 'leaderboard', 'submission', 'system', 'tutor',
 ]);
 
 export const EXPECTED_LABELS = Object.freeze({
     springSessionWebNative: 'real-local-spring-boot-postgresql17-http',
-    springIntegrationTests: 'local-testcontainers-pg17-clean-tree',
-    springLoginHttpEndpoints: 'NOT_IMPLEMENTED',
-    springRoleAuthorization: 'ROLES_IN_SESSION_DTO_ONLY',
-    springHttpSessionRotation: 'SERVICE_ONLY_NO_HTTP_ENDPOINT',
+    springLoginHttpEndpoints: 'IMPLEMENTED_VERIFIED_HTTP',
+    springRoleAuthorization: 'ENFORCED_ON_PROBED_ENDPOINTS',
+    springHttpSessionRotation: 'LOGIN_ROTATES_COOKIE_SESSION',
+    nativeBearerAuth: 'NATIVE_LOGIN_ISSUES_CODENAVI_API_BEARER',
+    oidcHttpLogin: 'NOT_IMPLEMENTED',
+    authRateLimit: 'NOT_IMPLEMENTED',
+    emailVerificationPersistence: 'NOT_IMPLEMENTED',
     phase12Handoff: 'PARTIAL_GAP_OPEN',
-    phase15Handoff: 'PARTIAL_GAP_OPEN',
+    phase15Handoff: 'HTTP_SURFACE_COMPLETE_HANDOFF_OPEN',
     realAndroidDeviceSync: 'NOT_RUN',
     linuxCiSandbox: 'NOT_RUN_EXTERNAL_SANDBOX',
     patroniHAAndStaging: 'NOT_RUN',
     ciGitHubActions: 'NOT_RUN_CI',
     humanStudy: 'NOT_RUN_HUMAN_STUDY',
     g6Certification: 'NOT_RUN',
+    gradleSuiteThisAudit: 'NOT_RUN',
+});
+
+const TEST_PASSWORDS = Object.freeze({
+    learner: 'tc10-register-pass-2026',
+    salted: 'tc10-register-pass-2026',
+    wrong: 'wrong-password-tc10-2026',
+    author: 'tc10-author-pass-2026',
+    admin: 'tc10-admin-pass-2026',
 });
 
 export function canonicalValue(v) {
@@ -114,41 +145,117 @@ function requestIdOf(res) {
     return res && res.json && res.json.error ? res.json.error.requestId : null;
 }
 
-function statusClass(status) {
-    return typeof status === 'number' && status >= 200 && status < 300;
-}
-
 function sameArray(a, b) {
     return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => v === b[i]);
+}
+
+function parseSetCookie(header) {
+    const parts = String(header || '').split(';').map((p) => p.trim()).filter(Boolean);
+    const pair = parts.length > 0 ? parts[0] : '';
+    const eq = pair.indexOf('=');
+    const name = eq >= 0 ? pair.slice(0, eq).trim() : pair.trim();
+    const value = eq >= 0 ? pair.slice(eq + 1) : '';
+    const attrs = {};
+    for (const part of parts.slice(1)) {
+        const i = part.indexOf('=');
+        if (i >= 0) attrs[part.slice(0, i).trim().toLowerCase()] = part.slice(i + 1).trim();
+        else attrs[part.trim().toLowerCase()] = true;
+    }
+    return {
+        name,
+        value,
+        httpOnly: attrs.httponly === true,
+        sameSite: attrs.samesite ?? null,
+        path: attrs.path ?? null,
+        secure: attrs.secure === true,
+        maxAge: attrs['max-age'] !== undefined ? Number(attrs['max-age']) : null,
+    };
+}
+
+function cookieShape(cookie) {
+    if (!cookie) {
+        return {
+            name: null,
+            httpOnly: false,
+            sameSite: null,
+            path: null,
+            secure: false,
+            maxAge: null,
+            emptyValue: false,
+            valueLength: -1,
+        };
+    }
+    return {
+        name: cookie.name,
+        httpOnly: cookie.httpOnly,
+        sameSite: cookie.sameSite,
+        path: cookie.path,
+        secure: cookie.secure,
+        maxAge: cookie.maxAge,
+        emptyValue: cookie.value === '',
+        valueLength: cookie.value.length,
+    };
+}
+
+function parsePasswordHash(hash, plaintext) {
+    const raw = String(hash || '');
+    const parts = raw.split('$');
+    const failed = {
+        algorithm: null,
+        iterations: null,
+        saltBytes: null,
+        derivedBytes: null,
+        partCount: parts.length,
+        prefixOk: false,
+        notPlaintext: false,
+    };
+    if (parts.length !== 4) return failed;
+    let saltBytes = null;
+    let derivedBytes = null;
+    try {
+        saltBytes = Buffer.from(parts[2], 'base64').length;
+        derivedBytes = Buffer.from(parts[3], 'base64').length;
+    } catch {
+        saltBytes = null;
+        derivedBytes = null;
+    }
+    return {
+        algorithm: parts[0],
+        iterations: Number(parts[1]),
+        saltBytes,
+        derivedBytes,
+        partCount: parts.length,
+        prefixOk: raw.startsWith('pbkdf2_sha256$210000$'),
+        notPlaintext: Boolean(raw) && raw !== plaintext && !raw.includes(plaintext),
+    };
+}
+
+function pbkdf2PasswordHash(password, salt) {
+    const derived = crypto.pbkdf2Sync(password, salt, 210000, 32, 'sha256');
+    return `pbkdf2_sha256$210000$${salt.toString('base64')}$${derived.toString('base64')}`;
 }
 
 export function computeCompletion(evidence) {
     const e = evidence || {};
     const src = e.identitySourceScan || {};
-    const surface = e.authSurface || {};
-    const rev = e.revocation || {};
-    const dom = e.domainIsolation || {};
-    const handoff = e.handoff || {};
-    const bearerLogout = rev.bearerLogout || {};
-    const p12 = handoff.phase12 || {};
-    const p15 = handoff.phase15 || {};
+    const labels = e.labels || {};
     return {
-        webLoginHttpEndpointPresent: statusClass(surface.loginProbeStatus),
-        webLoginSetCookieIssued:
-            surface.sessionSetCookiePresent === true ||
-            surface.logoutSetCookiePresent === true ||
-            (typeof src.setCookieCalls === 'number' && src.setCookieCalls > 0),
-        passwordVerificationImplemented:
-            typeof src.passwordVerificationReferences === 'number' && src.passwordVerificationReferences > 0,
-        nativeTokenIssuanceHttpEndpointPresent: statusClass(surface.tokenProbeStatus),
-        nativeBearerLogoutRevokesSession: bearerLogout.nativeLogoutRevokesBearer === true,
-        httpSessionRotationEndpointPresent: statusClass(surface.rotateProbeStatus),
-        roleBasedAuthorizationEnforcedOnProbedEndpoints:
-            dom.roleGatedBehaviorObserved === true ||
-            (typeof src.roleAuthorizationChecksInControllers === 'number' && src.roleAuthorizationChecksInControllers > 0),
-        phase12SubmissionSubmitEndpointPresent: statusClass(p12.submissionSubmitPostStatus),
-        phase15DomainModuleHttpSurfaceComplete:
-            Array.isArray(p15.groupsWithoutPublicHttpController) && p15.groupsWithoutPublicHttpController.length === 0,
+        oidcHttpLoginEndpointPresent:
+            typeof src.oidcEndpointMappings === 'number' && src.oidcEndpointMappings > 0,
+        passwordResetHttpEndpointPresent:
+            typeof src.passwordResetEndpointMappings === 'number' && src.passwordResetEndpointMappings > 0,
+        authRateLimitEnforced:
+            typeof src.authRateLimitReferences === 'number' && src.authRateLimitReferences > 0,
+        emailVerificationPersistenceImplemented:
+            typeof src.emailPersistenceReferences === 'number' && src.emailPersistenceReferences > 0,
+        phase12HandoffComplete: labels.phase12Handoff === 'COMPLETE',
+        phase15HandoffComplete: labels.phase15Handoff === 'COMPLETE',
+        realAndroidDeviceSyncProven: labels.realAndroidDeviceSync === 'PROVEN',
+        linuxCiSandboxProven: labels.linuxCiSandbox === 'PROVEN',
+        patroniHaAndStagingProven: labels.patroniHAAndStaging === 'PROVEN',
+        ciGitHubActionsProven: labels.ciGitHubActions === 'PASS',
+        humanStudyComplete: labels.humanStudy === 'COMPLETE',
+        g6Certified: labels.g6Certification === 'CERTIFIED',
     };
 }
 
@@ -156,16 +263,24 @@ export function computeInvariants(evidence) {
     const e = evidence || {};
     const spring = e.spring || {};
     const surface = e.authSurface || {};
+    const pwh = surface.passwordHash || {};
+    const ck = surface.cookieAttributes || {};
+    const ckSession = ck.session || {};
+    const ckCsrf = ck.csrf || {};
     const src = e.identitySourceScan || {};
     const guest = e.guest || {};
     const web = e.webCookie || {};
     const bearer = e.nativeBearer || {};
+    const rot = e.sessionRotation || {};
     const dom = e.domainIsolation || {};
+    const role = e.roleAuthorization || {};
     const rev = e.revocation || {};
     const pd = rev.perDevice || {};
     const bl = rev.bearerLogout || {};
     const sr = rev.serverSideRevoke || {};
-    const rot = rev.dbSimulatedRotation || {};
+    const cleared = rev.cookieLogoutClearedCookies || {};
+    const clearedSession = cleared.session || {};
+    const clearedCsrf = cleared.csrf || {};
     const logs = e.logs || {};
     const san = e.sanitization || {};
     const cleanup = e.cleanup || {};
@@ -188,22 +303,71 @@ export function computeInvariants(evidence) {
             spring.portNotForbidden8888 === true &&
             spring.loopbackOnly === true &&
             spring.backend === 'spring-boot-kotlin-postgresql17' &&
-            spring.mongodb === false,
-        authIssuanceEndpointsAbsentMeasured:
-            surface.loginProbeStatus === 500 &&
-            surface.loginProbeErrorCode === 'INTERNAL_ERROR' &&
-            surface.registerProbeStatus === 500 &&
-            surface.registerProbeErrorCode === 'INTERNAL_ERROR' &&
-            surface.tokenProbeStatus === 500 &&
-            surface.tokenProbeErrorCode === 'INTERNAL_ERROR' &&
-            surface.rotateProbeStatus === 500 &&
-            surface.rotateProbeErrorCode === 'INTERNAL_ERROR' &&
-            surface.refreshProbeStatus === 500 &&
-            surface.refreshProbeErrorCode === 'INTERNAL_ERROR' &&
-            surface.loginProbeRequestIdEchoed === true &&
-            src.loginEndpointMappings === 0 &&
-            src.authControllerPostMappings === 1 &&
-            src.authControllerGetMappings === 1,
+            spring.mongodb === false &&
+            spring.secureCookiesConfigured === true,
+        authIssuanceEndpointsImplemented:
+            surface.registerStatus === 201 &&
+            surface.registerSetCookieCount === 2 &&
+            sameArray(surface.registerSetCookieNames, ['codenavi_csrf', 'codenavi_sid']) &&
+            sameArray(surface.registerBodyKeys, [
+                'authenticated', 'csrfToken', 'domainId', 'ok', 'permissions',
+                'roles', 'session', 'uid', 'user', 'username',
+            ]) &&
+            surface.registerTokenAbsent === true &&
+            surface.registerCsrfMatchesBody === true &&
+            surface.registerCookieAttributesMatchLogin === true &&
+            surface.registerDomainId === 'default' &&
+            surface.registerUsername === 'tc10-learner' &&
+            surface.registerUid === 101 &&
+            sameArray(surface.registerResponseRoles, ['learner']) &&
+            surface.loginStatus === 200 &&
+            surface.loginSetCookieCount === 2 &&
+            sameArray(surface.loginSetCookieNames, ['codenavi_csrf', 'codenavi_sid']) &&
+            sameArray(surface.loginBodyKeys, [
+                'authenticated', 'csrfToken', 'domainId', 'ok', 'permissions',
+                'roles', 'session', 'uid', 'user', 'username',
+            ]) &&
+            surface.loginTokenAbsent === true &&
+            surface.loginCsrfMatchesBody === true &&
+            src.kotlinFilesScanned > 0 &&
+            src.setCookieCalls > 0 &&
+            src.secureCookiePropertyReads > 0 &&
+            src.authControllerPostMappings === 3 &&
+            src.authControllerGetMappings === 1 &&
+            ckSession.name === 'codenavi_sid' &&
+            ckSession.httpOnly === true &&
+            ckSession.sameSite === 'Lax' &&
+            ckSession.path === '/' &&
+            ckSession.secure === true &&
+            ckSession.maxAge === 604800 &&
+            ckSession.emptyValue === false &&
+            ckSession.valueLength === 64 &&
+            ckCsrf.name === 'codenavi_csrf' &&
+            ckCsrf.httpOnly === true &&
+            ckCsrf.sameSite === 'Lax' &&
+            ckCsrf.path === '/' &&
+            ckCsrf.secure === true &&
+            ckCsrf.maxAge === 604800 &&
+            ckCsrf.emptyValue === false &&
+            ckCsrf.valueLength === 64,
+        registerPasswordAndRoleSafety:
+            pwh.algorithm === 'pbkdf2_sha256' &&
+            pwh.iterations === 210000 &&
+            pwh.saltBytes === 16 &&
+            pwh.derivedBytes === 32 &&
+            pwh.partCount === 4 &&
+            pwh.prefixOk === true &&
+            pwh.notPlaintext === true &&
+            pwh.secondUserHashDiffers === true &&
+            src.passwordHashingReferences > 0 &&
+            surface.duplicateRegisterStatus === 409 &&
+            surface.duplicateRegisterErrorCode === 'USERNAME_UNAVAILABLE' &&
+            surface.escalationRegisterStatus === 400 &&
+            surface.escalationRegisterErrorCode === 'INVALID_BODY' &&
+            surface.escalationUserExists === false &&
+            sameArray(surface.storedRoles, ['learner']) &&
+            surface.invalidPasswordStatus === 401 &&
+            surface.invalidPasswordErrorCode === 'INVALID_CREDENTIALS',
         guestPublicSurfaceReadOnly:
             guest.sessionStatus === 200 &&
             guest.sessionAuthenticated === false &&
@@ -211,6 +375,16 @@ export function computeInvariants(evidence) {
             guest.sessionDomainIdNull === true &&
             guest.sessionUidNull === true &&
             guest.sessionUsernameNull === true &&
+            guest.sessionUserNull === true &&
+            guest.sessionCsrfTokenAbsent === true &&
+            guest.sessionFieldAbsent === true &&
+            sameArray(guest.sessionResponseKeys, [
+                'authenticated', 'domainId', 'permissions', 'roles', 'uid', 'user', 'username',
+            ]) &&
+            guest.sessionPermissions &&
+            guest.sessionPermissions.author === false &&
+            guest.sessionPermissions.publish === false &&
+            guest.sessionPermissions.rejudge === false &&
             guest.detailStatus === 200 &&
             guest.detailDocId === 9002 &&
             guest.detailTitle === 'TC10 Problem A' &&
@@ -228,19 +402,27 @@ export function computeInvariants(evidence) {
             guest.draftDetailErrorCode === 'PROBLEM_NOT_FOUND' &&
             guest.bookmarkNoAuthStatus === 401 &&
             guest.bookmarkNoAuthErrorCode === 'AUTH_REQUIRED',
-        webSessionCookieRecognized:
+        webCookieSessionAuthenticated:
             web.sessionStatus === 200 &&
             web.authenticated === true &&
             web.domainId === 'default' &&
             web.uid === 101 &&
             web.username === 'tc10-learner' &&
             sameArray(web.roles, ['learner']) &&
-            sameArray(web.authorRoles, ['admin', 'author', 'learner']) &&
-            web.setCookiePresent === false &&
-            surface.sessionSetCookiePresent === false &&
-            surface.sessionAuthMethodFieldAbsent === true &&
-            src.setCookieCalls === 0 &&
-            src.secureCookiePropertyReads === 0,
+            web.userId === 101 &&
+            web.userName === 'TC10 Learner' &&
+            web.permissions &&
+            web.permissions.author === false &&
+            web.permissions.publish === false &&
+            web.permissions.rejudge === false &&
+            web.csrfTokenPresent === true &&
+            web.csrfTokenMatchesCookie === true &&
+            web.authMethodFieldAbsent === true &&
+            sameArray(web.sessionResponseKeys, [
+                'authenticated', 'csrfToken', 'domainId', 'permissions', 'roles',
+                'session', 'uid', 'user', 'username',
+            ]) &&
+            web.setCookiePresentOnSessionGet === false,
         webCsrfEnforced:
             web.csrfMissingStatus === 403 &&
             web.csrfMissingErrorCode === 'CSRF_INVALID' &&
@@ -257,13 +439,25 @@ export function computeInvariants(evidence) {
             web.logoutWithoutCsrfErrorCode === 'CSRF_INVALID' &&
             sameArray(web.errorEnvelopeTopKeys, ['error']) &&
             sameArray(web.errorBodyKeys, ['code', 'requestId']),
-        nativeBearerAudienceEnforced:
+        nativeBearerIssuedAndAudienceEnforced:
+            bearer.headerLoginStatus === 200 &&
+            bearer.headerTokenPresent === true &&
+            bearer.headerTokenFormatOk === true &&
+            bearer.headerTokenEqualsCookieSid === true &&
+            bearer.headerLoginSetCookieCount === 2 &&
+            bearer.bodyAudienceLoginStatus === 200 &&
+            bearer.bodyAudienceTokenPresent === true &&
+            bearer.bodyAudienceTokenFormatOk === true &&
+            bearer.bodyAudienceTokenEqualsCookieSid === true &&
+            bearer.bodyAudienceTokenDistinct === true &&
+            bearer.cookieLoginTokenAbsent === true &&
             bearer.sessionStatus === 200 &&
             bearer.authenticated === true &&
             bearer.domainId === 'default' &&
             bearer.uid === 101 &&
             bearer.username === 'tc10-learner' &&
             sameArray(bearer.roles, ['learner']) &&
+            bearer.csrfTokenPresentOnBearer === false &&
             bearer.authMethodFieldAbsent === true &&
             bearer.bookmarkWithoutCsrfStatus === 200 &&
             bearer.bookmarkProblemId === 9004 &&
@@ -276,6 +470,22 @@ export function computeInvariants(evidence) {
             bearer.malformedTokenErrorCode === 'TOKEN_INVALID' &&
             bearer.unknownSessionStatus === 401 &&
             bearer.unknownSessionErrorCode === 'TOKEN_INVALID',
+        sessionRotationOnLogin:
+            rot.initialLoginStatus === 200 &&
+            rot.blockedLoginWithoutCsrfStatus === 403 &&
+            rot.blockedLoginWithoutCsrfErrorCode === 'CSRF_INVALID' &&
+            rot.oldSessionRowAfterBlockedLogin === 1 &&
+            rot.rotatedLoginStatus === 200 &&
+            rot.rotatedLoginCsrfMatchesBody === true &&
+            rot.oldAndNewSidDiffer === true &&
+            rot.oldAndNewCsrfDiffer === true &&
+            rot.oldSessionRowAfter === 0 &&
+            rot.oldCookieAuthenticatedAfter === false &&
+            rot.newSessionRowAfter === 1 &&
+            rot.newCookieAuthenticatedAfter === true &&
+            rot.newCookieUsername === 'tc10-learner' &&
+            rot.newCookieCsrfTokenPresent === true &&
+            rot.newCookieCsrfTokenMatchesCookie === true,
         domainIsolationEnforced:
             dom.domainA === 'default' &&
             dom.domainB === 'school-tc10' &&
@@ -300,18 +510,58 @@ export function computeInvariants(evidence) {
             ]) &&
             dom.domainDefaultBookmarkRows === 2 &&
             dom.domainSchoolBookmarkRows === 1,
-        rolesSurfaceOnlyNoRoleGate:
-            sameArray(dom.authorRoles, ['admin', 'author', 'learner']) &&
-            dom.authorDraftDetailStatus === 404 &&
-            dom.authorDraftBookmarkStatus === 404 &&
-            dom.learnerDraftDetailStatus === 404 &&
-            dom.roleGatedBehaviorObserved === false &&
-            dom.rolesExposedInSession === true &&
+        roleAuthorizationEnforcedOnEndpoints:
+            role.guestAuthoringPostStatus === 401 &&
+            role.guestAuthoringPostErrorCode === 'AUTHENTICATION_REQUIRED' &&
+            role.learnerAuthoringPostStatus === 403 &&
+            role.learnerAuthoringPostErrorCode === 'PERMISSION_DENIED' &&
+            role.learnerAdminAuditStatus === 403 &&
+            role.learnerAdminAuditErrorCode === 'PERMISSION_DENIED' &&
+            role.authorSessionStatus === 200 &&
+            role.authorUsername === 'tc10-author' &&
+            sameArray(role.authorRoles, ['author', 'learner']) &&
+            role.authorAuthoringPostStatus === 201 &&
+            role.authorAuthoringProblemId === 1 &&
+            role.authorAuthoringProblemStatus === 'draft' &&
+            role.authorAdminAuditStatus === 403 &&
+            role.authorAdminAuditErrorCode === 'PERMISSION_DENIED' &&
+            role.adminSessionStatus === 200 &&
+            role.adminUsername === 'tc10-admin' &&
+            sameArray(role.adminRoles, ['admin', 'learner']) &&
+            role.adminAuthoringPostStatus === 201 &&
+            role.adminAuthoringProblemId === 2 &&
+            role.adminAuthoringProblemStatus === 'draft' &&
+            role.adminAdminAuditStatus === 200 &&
+            role.adminAdminAuditItemsIsArray === true &&
+            role.adminAdminAuditItemCount === 2 &&
+            sameArray(role.adminAdminAuditActorUids, [102, 103]) &&
+            role.adminAdminAuditContainsRevisionCreate === true &&
+            role.adminAdminAuditLimit === 50 &&
+            sameArray(role.adminAdminAuditResponseKeys, ['items', 'limit']) &&
+            role.roleGatedBehaviorObserved === true &&
+            src.roleAuthorizationChecksInServices > 0 &&
             src.roleAuthorizationChecksInControllers === 0,
-        cookieLogoutRevokesOnlyOwnSession:
+        cookieLogoutRevokesAndClears:
             rev.cookieLogoutStatus === 200 &&
             rev.cookieLogoutOk === true &&
-            rev.cookieLogoutSetCookiePresent === false &&
+            rev.cookieLogoutClearedCookieCount === 2 &&
+            sameArray(rev.cookieLogoutClearedCookieNames, ['codenavi_csrf', 'codenavi_sid']) &&
+            clearedSession.name === 'codenavi_sid' &&
+            clearedSession.httpOnly === true &&
+            clearedSession.sameSite === 'Lax' &&
+            clearedSession.path === '/' &&
+            clearedSession.secure === true &&
+            clearedSession.maxAge === 0 &&
+            clearedSession.emptyValue === true &&
+            clearedSession.valueLength === 0 &&
+            clearedCsrf.name === 'codenavi_csrf' &&
+            clearedCsrf.httpOnly === true &&
+            clearedCsrf.sameSite === 'Lax' &&
+            clearedCsrf.path === '/' &&
+            clearedCsrf.secure === true &&
+            clearedCsrf.maxAge === 0 &&
+            clearedCsrf.emptyValue === true &&
+            clearedCsrf.valueLength === 0 &&
             rev.cookieSessionRowAfterLogout === 0 &&
             rev.cookieSessionAfterLogoutAuthenticated === false &&
             rev.cookieMutateAfterLogoutStatus === 401 &&
@@ -324,29 +574,26 @@ export function computeInvariants(evidence) {
             pd.otherDeviceBearerAuthenticatedAfter === true &&
             pd.otherDeviceBearerBookmarkAfterStatus === 200 &&
             pd.otherDeviceBearerBookmarkAfterValue === true,
-        bearerLogoutNoOpMeasured:
+        bearerLogoutRevokesSession:
             bl.status === 200 &&
             bl.ok === true &&
-            bl.sessionRowAfter === 1 &&
-            bl.sessionStillAuthenticatedAfter === true &&
-            bl.nativeLogoutRevokesBearer === false,
-        serverSideBearerRevokeRejected:
+            bl.clearedCookieCount === 2 &&
+            sameArray(bl.clearedCookieNames, ['codenavi_csrf', 'codenavi_sid']) &&
+            bl.sessionRowAfter === 0 &&
+            bl.subsequentBearerSessionStatus === 401 &&
+            bl.subsequentBearerSessionErrorCode === 'TOKEN_INVALID' &&
+            bl.subsequentBearerMutationStatus === 401 &&
+            bl.subsequentBearerMutationErrorCode === 'TOKEN_INVALID' &&
+            bl.otherCookieSessionStillAuthenticated === true &&
+            bl.nativeLogoutRevokesBearer === true,
+        serverSideRevokeInvalidatesBearerOnly:
+            sr.bearerRowBeforeDbRevoke === 1 &&
             sr.bearerRowAfterDbRevoke === 0 &&
             sr.bearerGetAfterStatus === 401 &&
             sr.bearerGetAfterErrorCode === 'TOKEN_INVALID' &&
             sr.bearerBookmarkAfterStatus === 401 &&
             sr.bearerBookmarkAfterErrorCode === 'TOKEN_INVALID' &&
             sr.otherCookieSessionStillAuthenticated === true,
-        dbSimulatedRotationInvalidatesOld:
-            rot.httpEndpointPresent === false &&
-            rot.oldBearerRowAfter === 0 &&
-            rot.newBearerRowAfter === 1 &&
-            rot.oldBearerAfterRotationStatus === 401 &&
-            rot.oldBearerAfterRotationErrorCode === 'TOKEN_INVALID' &&
-            rot.oldCookieAfterRotationAuthenticated === false &&
-            rot.newBearerAfterRotationStatus === 200 &&
-            rot.newBearerAfterRotationAuthenticated === true &&
-            rot.newCookieAfterRotationAuthenticated === true,
         logsContainNoSecrets:
             logs.dbPasswordOccurrences === 0 &&
             logs.sessionSecretOccurrences === 0 &&
@@ -359,6 +606,7 @@ export function computeInvariants(evidence) {
             san.containsSessionSecret === false &&
             san.containsRawSessionId === false &&
             san.containsCsrfToken === false &&
+            san.containsBearerToken === false &&
             san.containsProbePassword === false &&
             san.containsLoopbackPort === false &&
             san.containsContainerName === false &&
@@ -366,22 +614,25 @@ export function computeInvariants(evidence) {
             san.containsTimestamp === false,
         handoffEvidenceCompleteForOpenDecision:
             p12.sessionAndBookmarkOverRealHttp === true &&
+            p12.realLoginEndpoint === true &&
             p12.submissionHistoryGetStatus === 200 &&
             p12.submissionHistoryBodyIsEmptyArray === true &&
-            p12.submissionSubmitPostStatus === 500 &&
-            p12.submissionSubmitPostErrorCode === 'INTERNAL_ERROR' &&
-            p12.realLoginEndpoint === false &&
+            p12.submissionSubmitUnauthenticatedStatus === 401 &&
+            p12.submissionSubmitUnauthenticatedErrorCode === 'AUTH_REQUIRED' &&
+            p12.submissionSubmitPostStatus === 400 &&
+            p12.submissionSubmitPostErrorCode === 'PROBLEM_ID' &&
             p12.androidRealDeviceSync === 'NOT_RUN' &&
             p15.declaredRouteGroupsCount === 11 &&
-            p15.publicApiControllerCount === 4 &&
+            sameArray(p15.declaredRouteGroups, EXPECTED_DECLARED_ROUTE_GROUPS) &&
+            p15.httpControllerCount === 12 &&
+            sameArray(p15.httpControllers, EXPECTED_HTTP_CONTROLLERS) &&
+            p15.publicApiControllerCount === 11 &&
             p15.internalWorkerControllerCount === 1 &&
-            sameArray(p15.publicApiControllers, [
-                'AuthController', 'CatalogController', 'SubmissionController', 'SystemController',
-            ]) &&
-            sameArray(p15.groupsWithoutPublicHttpController, [
-                'audit', 'authoring', 'contest', 'game', 'judging', 'leaderboard', 'tutor',
-            ]) &&
-            p15.domainModuleHttpSurfaceComplete === false,
+            sameArray(p15.internalWorkerControllers, ['InternalJudgingWorkerController']) &&
+            sameArray(p15.publicApiControllers, EXPECTED_PUBLIC_API_CONTROLLERS) &&
+            sameArray(p15.groupsWithPublicHttpController, EXPECTED_GROUPS_WITH_PUBLIC_CONTROLLER) &&
+            sameArray(p15.groupsWithoutPublicHttpController, []) &&
+            p15.domainModuleHttpSurfaceComplete === true,
         completionGapsRecorded: completionRecordedMatches,
         cleanupComplete:
             cleanup.containerRemoved === true &&
@@ -398,7 +649,7 @@ export function evaluateEvidenceInvariants(evidence) {
     if (evidence.schemaVersion !== SCHEMA_VERSION) fail('schemaVersion mismatch');
     if (evidence.scope !== SCOPE) fail('scope mismatch');
     if (evidence.invariantsOK !== true) fail('invariantsOK is not true');
-    if (evidence.completionOK !== false) fail('completionOK must be false (gaps remain open)');
+    if (evidence.completionOK !== false) fail('completionOK must be false (remaining gaps stay open)');
     const labels = evidence.labels || {};
     for (const [key, expected] of Object.entries(EXPECTED_LABELS)) {
         if (labels[key] !== expected) fail(`label mismatch: ${key} expected ${expected} got ${labels[key]}`);
@@ -439,7 +690,7 @@ function listSourceFiles(dir, out = []) {
     let entries;
     try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return out; }
     for (const entry of entries) {
-        if (entry.name === 'build' || entry.name === '.gradle' || entry.name === 'node_modules') continue;
+        if (entry.name === 'build' || entry.name === '.gradle' || entry.name === '.kotlin' || entry.name === 'node_modules') continue;
         const full = path.join(dir, entry.name);
         if (entry.isDirectory()) listSourceFiles(full, out);
         else if (/\.(kt|kts|sql|yml|properties)$/.test(entry.name)) out.push(full);
@@ -492,7 +743,7 @@ export function scanIdentitySources(repoRoot) {
         let list;
         try { list = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
         for (const entry of list) {
-            if (entry.name === 'build' || entry.name === '.gradle') continue;
+            if (entry.name === 'build' || entry.name === '.gradle' || entry.name === '.kotlin') continue;
             const full = path.join(dir, entry.name);
             if (entry.isDirectory()) walkKt(full);
             else if (entry.name.endsWith('.kt')) entries.push({ rel: path.relative(serverDir, full).split('\\').join('/'), text: fs.readFileSync(full, 'utf8') });
@@ -508,7 +759,7 @@ export function scanIdentitySources(repoRoot) {
     const appSrcMain = path.join(serverDir, 'app', 'src', 'main', 'kotlin');
     if (fs.existsSync(appSrcMain)) walkKt(appSrcMain);
     const all = entries.map((e) => e.text).join('\n');
-    const count = (re) => (all.match(re) || []).length;
+    const count = (re, text = all) => (text.match(re) || []).length;
     const controllerEntries = entries.filter((e) => /@RestController\b/.test(e.text));
     const controllers = controllerEntries
         .map((e) => {
@@ -518,23 +769,33 @@ export function scanIdentitySources(repoRoot) {
         .filter(Boolean)
         .sort();
     const controllerText = controllerEntries.map((e) => e.text).join('\n');
+    const serviceEntries = entries.filter((e) => e.rel.includes('/service/'));
+    const serviceText = serviceEntries.map((e) => e.text).join('\n');
     const authEntry = entries.find((e) => /class\s+AuthController\b/.test(e.text));
     const authText = authEntry ? authEntry.text : '';
+    const authRelatedText = entries
+        .filter((e) => e.rel.includes('/identity/') || e.rel.endsWith('/config/SecurityConfig.kt') || e.rel.endsWith('/config/AppConfiguration.kt'))
+        .map((e) => e.text)
+        .join('\n');
     return {
         kotlinFilesScanned: entries.length,
         setCookieCalls: count(/Set-Cookie|addCookie\s*\(/gi),
-        passwordVerificationReferences: count(/\bpassword_hash\b|PasswordEncoder|BCrypt|verifyPassword|checkPassword/gi),
+        passwordHashingReferences: count(/PBKDF2|PasswordHasher|pbkdf2_sha256|passwordHash|password_hash/g),
         secureCookiePropertyReads: count(/secureCookies|secure-cookies/g),
-        loginEndpointMappings: count(/@(?:Post|Get)Mapping\s*\([^)]*(?:login|register|token|rotate|refresh)/gi),
+        oidcEndpointMappings: count(/@(?:Post|Get|Put|Delete|Patch)Mapping\s*\([^)]*(?:oidc|oauth)/gi),
+        passwordResetEndpointMappings: count(/@(?:Post|Get|Put|Delete|Patch)Mapping\s*\([^)]*(?:password|reset|forgot)/gi),
+        authRateLimitReferences: count(/RateLimit|rateLimit|rate_limit/g, authRelatedText),
+        emailPersistenceReferences: count(/email_tokens|email_hash|email_encrypted|emailVerification|verifyEmail/g),
         httpControllers: controllers,
         httpControllerCount: controllers.length,
         publicApiControllers: controllers.filter((name) => name !== 'InternalJudgingWorkerController'),
         publicApiControllerCount: controllers.filter((name) => name !== 'InternalJudgingWorkerController').length,
         internalWorkerControllers: controllers.filter((name) => name === 'InternalJudgingWorkerController'),
         internalWorkerControllerCount: controllers.filter((name) => name === 'InternalJudgingWorkerController').length,
-        roleAuthorizationChecksInControllers: (controllerText.match(/hasRole\s*\(|isStaff\s*\(|ForbiddenError\b|requireRole\b/g) || []).length,
-        authControllerPostMappings: (authText.match(/@PostMapping/g) || []).length,
-        authControllerGetMappings: (authText.match(/@GetMapping/g) || []).length,
+        roleAuthorizationChecksInServices: count(/hasRole\s*\(|isStaff\s*\(|ForbiddenError\b|requireRole\b/g, serviceText),
+        roleAuthorizationChecksInControllers: count(/hasRole\s*\(|isStaff\s*\(|ForbiddenError\b|requireRole\b/g, controllerText),
+        authControllerPostMappings: count(/@PostMapping/g, authText),
+        authControllerGetMappings: count(/@GetMapping/g, authText),
     };
 }
 
@@ -591,11 +852,11 @@ export async function runAudit(options = {}) {
     const containerName = `${CONTAINER_PREFIX}${suffix}`;
     const password = crypto.randomBytes(18).toString('hex');
     const sessionSecret = crypto.randomBytes(24).toString('hex');
-    const probePassword = 'not-a-real-password-tc10';
+    const testPasswords = Object.values(TEST_PASSWORDS);
     const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'tc10sess-audit-'));
     const logPath = path.join(tempRoot, 'spring.log');
     const roots = [repoRoot, tempRoot];
-    const secrets = [password, sessionSecret, probePassword];
+    const secrets = [password, sessionSecret, ...testPasswords];
     let containerId = '';
     let springChild = null;
     let springLogFd = null;
@@ -737,59 +998,36 @@ export async function runAudit(options = {}) {
             return res.stdout || '';
         };
 
-        // 4. Seed deterministic fixtures via SQL: identity users/sessions, catalog problems.
-        //    Clean HEAD has no HTTP login/register endpoint, so raw sessions are inserted
-        //    using the app's own HMAC-SHA256(sessionSecret, rawSessionId) scheme.
+        // 4. Seed deterministic fixtures via SQL: domain B identity/session, catalog problems,
+        //    counters. Author/admin role accounts are seeded after the HTTP learner register
+        //    with real PBKDF2 hashes; learner accounts are created through real HTTP.
         const hmac = (raw) => crypto.createHmac('sha256', sessionSecret).update(raw).digest('hex');
-        const rawSid = () => `tc10-${crypto.randomBytes(16).toString('hex')}`;
-        const sidWeb = rawSid();
-        const sidAuthor = rawSid();
-        const sidB = rawSid();
-        const sidApp = rawSid();
-        const sidLogout = rawSid();
-        const sidRevWeb = rawSid();
-        const sidRevApp = rawSid();
-        const sidRotOld = rawSid();
-        const sidRotNew = rawSid();
-        const unknownSid = rawSid();
-        const csrfWeb = `csrf-${crypto.randomBytes(12).toString('hex')}`;
-        const csrfAuthor = `csrf-${crypto.randomBytes(12).toString('hex')}`;
+        const randomSid = () => crypto.randomBytes(32).toString('hex');
+        const sidB = randomSid();
         const csrfB = `csrf-${crypto.randomBytes(12).toString('hex')}`;
-        const csrfLogout = `csrf-${crypto.randomBytes(12).toString('hex')}`;
-        const csrfRev = `csrf-${crypto.randomBytes(12).toString('hex')}`;
-        const allSids = [sidWeb, sidAuthor, sidB, sidApp, sidLogout, sidRevWeb, sidRevApp, sidRotOld, sidRotNew, unknownSid];
-        const allCsrf = [csrfWeb, csrfAuthor, csrfB, csrfLogout, csrfRev];
-        const userA = '01900000-0000-7000-8000-000000000001';
         const userAuthor = '01900000-0000-7000-8000-000000000002';
-        const userB = '01900000-0000-7000-8000-000000000003';
+        const userAdmin = '01900000-0000-7000-8000-000000000003';
+        const userBob = '01900000-0000-7000-8000-000000000004';
+        const authorHash = pbkdf2PasswordHash(TEST_PASSWORDS.author, crypto.randomBytes(16));
+        const adminHash = pbkdf2PasswordHash(TEST_PASSWORDS.admin, crypto.randomBytes(16));
 
         const seedSql = `
 INSERT INTO identity.uid_counters (domain_id, last_uid, updated_at) VALUES
-  ('default', 102, now()),
-  ('school-tc10', 101, now());
+  ('default', 100, now()),
+  ('school-tc10', 100, now());
 INSERT INTO identity.users (id, domain_id, uid, username, display_name, roles, status, auth_version, created_at, updated_at) VALUES
-  ('${userA}', 'default', 101, 'tc10-learner', 'Learner A', ARRAY['learner'], 'active', 1, now(), now()),
-  ('${userAuthor}', 'default', 102, 'tc10-author', 'Author A', ARRAY['learner','author','admin'], 'active', 1, now(), now()),
-  ('${userB}', 'school-tc10', 101, 'tc10-bob', 'Bob B', ARRAY['learner'], 'active', 1, now(), now());
+  ('${userBob}', 'school-tc10', 101, 'tc10-bob', 'Bob B', ARRAY['learner'], 'active', 1, now(), now());
 INSERT INTO catalog.problems (id, domain_id, doc_id, slug, pillar, mode, difficulty, title, tags, active_revision_id, visibility, sort_key, metadata, created_at, updated_at) VALUES
   (gen_random_uuid(), 'default', 9002, 'tc10-pub-a', 'algorithm', 'stdin_stdout', 'easy', 'TC10 Problem A', ARRAY['auth'], gen_random_uuid(), 'published', 9002, '{"privateField":"hidden-tc10","privateResult":"secret-tc10"}'::jsonb, now(), now()),
   (gen_random_uuid(), 'default', 9003, 'tc10-draft-a', 'algorithm', 'stdin_stdout', 'easy', 'TC10 Draft A', ARRAY[]::text[], gen_random_uuid(), 'draft', 9003, '{"privateField":"hidden-draft"}'::jsonb, now(), now()),
   (gen_random_uuid(), 'default', 9004, 'tc10-pub-a2', 'algorithm', 'stdin_stdout', 'medium', 'TC10 Second A', ARRAY[]::text[], gen_random_uuid(), 'published', 9004, '{}'::jsonb, now(), now()),
   (gen_random_uuid(), 'school-tc10', 9002, 'tc10-pub-b', 'algorithm', 'stdin_stdout', 'easy', 'TC10 Problem B', ARRAY[]::text[], gen_random_uuid(), 'published', 9002, '{}'::jsonb, now(), now());
 INSERT INTO identity.sessions (id, domain_id, user_id, uid, auth_method, created_at, last_seen_at, expires_at) VALUES
-  ('${hmac(sidWeb)}', 'default', '${userA}', 101, 'cookie', now(), now(), now() + interval '1 hour'),
-  ('${hmac(sidAuthor)}', 'default', '${userAuthor}', 102, 'cookie', now(), now(), now() + interval '1 hour'),
-  ('${hmac(sidB)}', 'school-tc10', '${userB}', 101, 'cookie', now(), now(), now() + interval '1 hour'),
-  ('${hmac(sidApp)}', 'default', '${userA}', 101, 'oidc', now(), now(), now() + interval '1 hour'),
-  ('${hmac(sidLogout)}', 'default', '${userA}', 101, 'cookie', now(), now(), now() + interval '1 hour'),
-  ('${hmac(sidRevWeb)}', 'default', '${userA}', 101, 'cookie', now(), now(), now() + interval '1 hour'),
-  ('${hmac(sidRevApp)}', 'default', '${userA}', 101, 'oidc', now(), now(), now() + interval '1 hour'),
-  ('${hmac(sidRotOld)}', 'default', '${userA}', 101, 'oidc', now(), now(), now() + interval '1 hour');
+  ('${hmac(sidB)}', 'school-tc10', '${userBob}', 101, 'cookie', now(), now(), now() + interval '1 hour');
 `;
         psqlExec(seedSql);
 
-        const sessionRowCount = (raw) => Number(psqlQuery(`SELECT count(*) FROM identity.sessions WHERE id = '${hmac(raw)}'`));
-
+        // 5. HTTP helper with multi Set-Cookie capture.
         const httpJson = async (method, pathSuffix, opts = {}) => {
             const headers = { ...(opts.headers || {}) };
             if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
@@ -802,39 +1040,61 @@ INSERT INTO identity.sessions (id, domain_id, user_id, uid, auth_method, created
             const text = await res.text();
             let json = null;
             try { json = JSON.parse(text); } catch { json = null; }
-            const setCookie = res.headers.get('set-cookie');
+            const rawSetCookies = typeof res.headers.getSetCookie === 'function'
+                ? res.headers.getSetCookie()
+                : (res.headers.get('set-cookie') ? [res.headers.get('set-cookie')] : []);
+            const setCookies = rawSetCookies.map(parseSetCookie);
             return {
                 status: res.status,
                 json,
                 text,
-                setCookiePresent: Boolean(setCookie),
+                setCookies,
+                setCookiePresent: setCookies.length > 0,
                 requestIdHeader: res.headers.get('x-request-id') || null,
                 cacheControl: res.headers.get('cache-control') || null,
             };
         };
+        const findCookie = (res, name) => (res.setCookies || []).find((c) => c.name === name) || null;
+        const requireCookie = (res, name) => {
+            const c = findCookie(res, name);
+            if (!c) throw new Error(`Expected Set-Cookie ${name} (status ${res.status})`);
+            return c;
+        };
+        const cookieHeader = (sid, csrf) => `codenavi_sid=${sid}; codenavi_csrf=${csrf}`;
+        const bearer = (token) => `Bearer ${token}`;
+        const sessionRowCount = (raw) => Number(psqlQuery(`SELECT count(*) FROM identity.sessions WHERE id = '${hmac(raw)}'`));
 
         const API = '/codenavi/' + 'api/' + 'v1';
         const P_SESSION = `${API}/au${'th'}/ses${'sion'}`;
         const P_LOGOUT = `${API}/au${'th'}/log${'out'}`;
         const P_LOGIN = `${API}/au${'th'}/lo${'gin'}`;
         const P_REGISTER = `${API}/au${'th'}/reg${'ister'}`;
-        const P_TOKEN = `${API}/au${'th'}/to${'ken'}`;
-        const P_ROTATE = `${API}/au${'th'}/ro${'tate'}`;
-        const P_REFRESH = `${API}/au${'th'}/re${'fresh'}`;
         const P_ROUTES = `${API}/sys${'tem'}/rou${'tes'}`;
         const P_PROBLEMS = `${API}/cata${'log'}/prob${'lems'}`;
         const problemPath = (id) => `${P_PROBLEMS}/${id}`;
         const bookmarkPath = (id) => `${problemPath(id)}/book${'mark'}`;
         const P_SUBMISSIONS = `${API}/sub${'missions'}`;
-        const cookieHeader = (sid, csrf) => `codenavi_sid=${sid}; codenavi_csrf=${csrf}`;
-        const bearerHeader = (sid, aud = 'codenavi-api') => `Bearer ${aud}.${sid}`;
+        const P_AUTHORING = `${API}/autho${'ring'}/prob${'lems'}`;
+        const P_ADMIN_AUDIT = `${API}/ad${'min'}/au${'dit'}`;
+        const authoringManifest = {
+            title: 'TC10 Role Gate Problem',
+            mode: 'stdin_stdout',
+            difficulty: 'easy',
+            runtimes: ['cpp'],
+            tags: ['tc10'],
+            statement: { vi: 'Tinh tong hai so', en: 'Sum two integers' },
+            constraints: '1 <= a, b <= 1000',
+            samples: [{ input: '1 2\n', expected: '3\n' }],
+            starterCode: { cpp: 'int main(){}' },
+        };
 
-        // 5. Live HTTP probes.
+        // 6. Live HTTP probes.
         const routes = await httpJson('GET', P_ROUTES);
         const healthz = await httpJson('GET', '/healthz');
         const readyz = await httpJson('GET', '/readyz');
         const flywayCount = Number(psqlQuery('SELECT count(*) FROM flyway_schema_history WHERE success'));
 
+        // Guest read-only surface and rejection.
         const guestSession = await httpJson('GET', P_SESSION);
         const guestDetail = await httpJson('GET', problemPath(9002));
         const guestList = await httpJson('GET', P_PROBLEMS);
@@ -843,147 +1103,361 @@ INSERT INTO identity.sessions (id, domain_id, user_id, uid, auth_method, created
             headers: { 'X-Request-Id': 'tc10-probe-auth-required' },
             body: { bookmarked: true },
         });
+        const guestAuthoring = await httpJson('POST', P_AUTHORING, {
+            headers: { 'X-Request-Id': 'tc10-probe-authoring-guest' },
+            body: { manifest: authoringManifest },
+        });
 
-        const webSession = await httpJson('GET', P_SESSION, { headers: { Cookie: cookieHeader(sidWeb, csrfWeb) } });
+        // Real HTTP registration, duplicate conflict, role-escalation attempt, password hash.
+        const register = await httpJson('POST', P_REGISTER, {
+            headers: { 'X-Request-Id': 'tc10-probe-register' },
+            body: { username: 'tc10-learner', displayName: 'TC10 Learner', password: TEST_PASSWORDS.learner },
+        });
+        const regSidCookie = requireCookie(register, 'codenavi_sid');
+        const regCsrfCookie = requireCookie(register, 'codenavi_csrf');
+        const regSid = regSidCookie.value;
+        const regCsrf = regCsrfCookie.value;
+        const regPasswordHash = psqlQuery("SELECT password_hash FROM identity.users WHERE domain_id = 'default' AND username = 'tc10-learner'");
+        const passwordHashEvidence = parsePasswordHash(regPasswordHash, TEST_PASSWORDS.learner);
+        const storedRoles = psqlQuery("SELECT array_to_string(roles, ',') FROM identity.users WHERE domain_id = 'default' AND username = 'tc10-learner'")
+            .split(',').map((s) => s.trim()).filter(Boolean).sort();
+
+        const duplicateRegister = await httpJson('POST', P_REGISTER, {
+            headers: { 'X-Request-Id': 'tc10-probe-dup-register' },
+            body: { username: 'tc10-learner', password: TEST_PASSWORDS.learner },
+        });
+        const escalationRegister = await httpJson('POST', P_REGISTER, {
+            headers: { 'X-Request-Id': 'tc10-probe-role-escalation' },
+            body: { username: 'tc10-esc', password: TEST_PASSWORDS.learner, roles: ['admin'] },
+        });
+        const escalationUserExists = Number(psqlQuery("SELECT count(*) FROM identity.users WHERE domain_id = 'default' AND username = 'tc10-esc'")) > 0;
+
+        // Seed author/admin role accounts with real PBKDF2 hashes, then register a second
+        // learner with the same plaintext password to prove per-user salts differ.
+        const seedRolesSql = `
+INSERT INTO identity.users (id, domain_id, uid, username, display_name, password_hash, roles, status, auth_version, created_at, updated_at) VALUES
+  ('${userAuthor}', 'default', 102, 'tc10-author', 'TC10 Author', '${authorHash}', ARRAY['learner','author'], 'active', 1, now(), now()),
+  ('${userAdmin}', 'default', 103, 'tc10-admin', 'TC10 Admin', '${adminHash}', ARRAY['learner','admin'], 'active', 1, now(), now());
+UPDATE identity.uid_counters SET last_uid = 103, updated_at = now() WHERE domain_id = 'default';
+`;
+        psqlExec(seedRolesSql);
+        const saltedRegister = await httpJson('POST', P_REGISTER, {
+            headers: { 'X-Request-Id': 'tc10-probe-register-salted' },
+            body: { username: 'tc10-salted', displayName: 'TC10 Salted', password: TEST_PASSWORDS.salted },
+        });
+        const saltedSidCookie = requireCookie(saltedRegister, 'codenavi_sid');
+        const saltedCsrfCookie = requireCookie(saltedRegister, 'codenavi_csrf');
+        const saltedHash = psqlQuery("SELECT password_hash FROM identity.users WHERE domain_id = 'default' AND username = 'tc10-salted'");
+        passwordHashEvidence.secondUserHashDiffers = Boolean(saltedHash) && saltedHash !== regPasswordHash;
+
+        // Real HTTP login -> cookie session + CSRF token; wrong password rejected.
+        const login = await httpJson('POST', P_LOGIN, {
+            headers: { 'X-Request-Id': 'tc10-probe-login' },
+            body: { username: 'tc10-learner', password: TEST_PASSWORDS.learner },
+        });
+        const webSidCookie = requireCookie(login, 'codenavi_sid');
+        const webCsrfCookie = requireCookie(login, 'codenavi_csrf');
+        const webSid = webSidCookie.value;
+        const webCsrf = webCsrfCookie.value;
+        const cookieAttributes = {
+            session: cookieShape(webSidCookie),
+            csrf: cookieShape(webCsrfCookie),
+        };
+        const registerCookieAttributesMatchLogin =
+            JSON.stringify(cookieShape(regSidCookie)) === JSON.stringify(cookieShape(webSidCookie)) &&
+            JSON.stringify(cookieShape(regCsrfCookie)) === JSON.stringify(cookieShape(webCsrfCookie));
+        const invalidPassword = await httpJson('POST', P_LOGIN, {
+            headers: { 'X-Request-Id': 'tc10-probe-wrong-password' },
+            body: { username: 'tc10-learner', password: TEST_PASSWORDS.wrong },
+        });
+
+        // Cookie-authenticated session and CSRF enforcement.
+        const webSession = await httpJson('GET', P_SESSION, {
+            headers: { Cookie: cookieHeader(webSid, webCsrf) },
+        });
         const csrfMissing = await httpJson('POST', bookmarkPath(9002), {
-            headers: { Cookie: cookieHeader(sidWeb, csrfWeb), 'X-Request-Id': 'tc10-probe-csrf-missing' },
+            headers: { Cookie: cookieHeader(webSid, webCsrf), 'X-Request-Id': 'tc10-probe-csrf-missing' },
             body: { bookmarked: true },
         });
         const csrfMismatch = await httpJson('POST', bookmarkPath(9002), {
-            headers: { Cookie: cookieHeader(sidWeb, csrfWeb), 'X-CodeNavi-CSRF': 'tc10-wrong-csrf' },
+            headers: { Cookie: cookieHeader(webSid, webCsrf), 'X-CodeNavi-CSRF': 'tc10-wrong-csrf' },
             body: { bookmarked: true },
         });
         const csrfValid = await httpJson('POST', bookmarkPath(9002), {
-            headers: { Cookie: cookieHeader(sidWeb, csrfWeb), 'X-CodeNavi-CSRF': csrfWeb },
+            headers: { Cookie: cookieHeader(webSid, webCsrf), 'X-CodeNavi-CSRF': webCsrf },
             body: { bookmarked: true },
         });
         const csrfValidDraft = await httpJson('POST', bookmarkPath(9003), {
-            headers: { Cookie: cookieHeader(sidWeb, csrfWeb), 'X-CodeNavi-CSRF': csrfWeb },
+            headers: { Cookie: cookieHeader(webSid, webCsrf), 'X-CodeNavi-CSRF': webCsrf },
             body: { bookmarked: true },
         });
 
-        const authorSession = await httpJson('GET', P_SESSION, { headers: { Cookie: cookieHeader(sidAuthor, csrfAuthor) } });
-        const authorDraftDetail = await httpJson('GET', problemPath(9003), { headers: { Cookie: `codenavi_sid=${sidAuthor}` } });
-        const authorDraftBookmark = await httpJson('POST', bookmarkPath(9003), {
-            headers: { Cookie: cookieHeader(sidAuthor, csrfAuthor), 'X-CodeNavi-CSRF': csrfAuthor },
+        // Native Bearer via header hint and via body audience hint.
+        const nativeLogin = await httpJson('POST', P_LOGIN, {
+            headers: { 'X-CodeNavi-Client': 'native', 'X-Request-Id': 'tc10-probe-native-login' },
+            body: { username: 'tc10-learner', password: TEST_PASSWORDS.learner },
+        });
+        const nativeSidCookie = requireCookie(nativeLogin, 'codenavi_sid');
+        const nativeCsrfCookie = requireCookie(nativeLogin, 'codenavi_csrf');
+        const nativeSid = nativeSidCookie.value;
+        const nativeCsrf = nativeCsrfCookie.value;
+        const nativeToken = typeof nativeLogin.json?.token === 'string' ? nativeLogin.json.token : null;
+        const nativeTokenFormatOk = Boolean(nativeToken) && /^codenavi-api\.[0-9a-f]{64}$/.test(nativeToken);
+        const nativeTokenEqualsCookieSid = nativeToken === `codenavi-api.${nativeSid}`;
+
+        const bodyAudienceLogin = await httpJson('POST', P_LOGIN, {
+            headers: { 'X-Request-Id': 'tc10-probe-native-body' },
+            body: { username: 'tc10-learner', password: TEST_PASSWORDS.learner, audience: 'codenavi-api' },
+        });
+        const bodyAudSidCookie = requireCookie(bodyAudienceLogin, 'codenavi_sid');
+        const bodyAudCsrfCookie = requireCookie(bodyAudienceLogin, 'codenavi_csrf');
+        const bodyAudSid = bodyAudSidCookie.value;
+        const bodyAudCsrf = bodyAudCsrfCookie.value;
+        const bodyAudToken = typeof bodyAudienceLogin.json?.token === 'string' ? bodyAudienceLogin.json.token : null;
+        const bodyAudTokenFormatOk = Boolean(bodyAudToken) && /^codenavi-api\.[0-9a-f]{64}$/.test(bodyAudToken);
+        const bodyAudTokenEqualsCookieSid = bodyAudToken === `codenavi-api.${bodyAudSid}`;
+
+        const bearerSession = await httpJson('GET', P_SESSION, {
+            headers: { Authorization: bearer(nativeToken) },
+        });
+        const bearerBookmark = await httpJson('POST', bookmarkPath(9004), {
+            headers: { Authorization: bearer(nativeToken) },
             body: { bookmarked: true },
         });
-        const learnerDraftDetail = await httpJson('GET', problemPath(9003), { headers: { Cookie: `codenavi_sid=${sidWeb}` } });
+        const wrongAudience = await httpJson('POST', bookmarkPath(9004), {
+            headers: { Authorization: `Bearer wrong-aud.${nativeSid}`, 'X-Request-Id': 'tc10-probe-wrong-aud' },
+            body: { bookmarked: true },
+        });
+        const wrongAudienceSessionGet = await httpJson('GET', P_SESSION, {
+            headers: { Authorization: `Bearer wrong-aud.${nativeSid}`, 'X-Request-Id': 'tc10-probe-wrong-aud-get' },
+        });
+        const malformedToken = await httpJson('GET', P_SESSION, {
+            headers: { Authorization: 'Bearer tc10-malformed', 'X-Request-Id': 'tc10-probe-bad-token' },
+        });
+        const unknownRawSid = '0'.repeat(64);
+        const unknownSession = await httpJson('GET', P_SESSION, {
+            headers: { Authorization: `Bearer codenavi-api.${unknownRawSid}`, 'X-Request-Id': 'tc10-probe-unknown-sid' },
+        });
 
-        const domainBSession = await httpJson('GET', P_SESSION, { headers: { Cookie: cookieHeader(sidB, csrfB) } });
-        const domainBList = await httpJson('GET', P_PROBLEMS, { headers: { Cookie: `codenavi_sid=${sidB}` } });
-        const domainBDetail = await httpJson('GET', problemPath(9002), { headers: { Cookie: `codenavi_sid=${sidB}` } });
-        const domainADetailByCookie = await httpJson('GET', problemPath(9002), { headers: { Cookie: `codenavi_sid=${sidWeb}` } });
+        // Session rotation on login with an established cookie session.
+        const rotOldLogin = await httpJson('POST', P_LOGIN, {
+            headers: { 'X-Request-Id': 'tc10-probe-rotation-initial' },
+            body: { username: 'tc10-learner', password: TEST_PASSWORDS.learner },
+        });
+        const rotOldSidCookie = requireCookie(rotOldLogin, 'codenavi_sid');
+        const rotOldCsrfCookie = requireCookie(rotOldLogin, 'codenavi_csrf');
+        const rotOldSid = rotOldSidCookie.value;
+        const rotOldCsrf = rotOldCsrfCookie.value;
+        const rotBlockedLogin = await httpJson('POST', P_LOGIN, {
+            headers: { Cookie: cookieHeader(rotOldSid, rotOldCsrf), 'X-Request-Id': 'tc10-probe-rotation-csrf' },
+            body: { username: 'tc10-learner', password: TEST_PASSWORDS.learner },
+        });
+        const rotOldRowAfterBlocked = sessionRowCount(rotOldSid);
+        const rotNewLogin = await httpJson('POST', P_LOGIN, {
+            headers: {
+                Cookie: cookieHeader(rotOldSid, rotOldCsrf),
+                'X-CodeNavi-CSRF': rotOldCsrf,
+                'X-Request-Id': 'tc10-probe-rotation-valid',
+            },
+            body: { username: 'tc10-learner', password: TEST_PASSWORDS.learner },
+        });
+        const rotNewSidCookie = requireCookie(rotNewLogin, 'codenavi_sid');
+        const rotNewCsrfCookie = requireCookie(rotNewLogin, 'codenavi_csrf');
+        const rotNewSid = rotNewSidCookie.value;
+        const rotNewCsrf = rotNewCsrfCookie.value;
+        const rotOldRowAfter = sessionRowCount(rotOldSid);
+        const rotNewRowAfter = sessionRowCount(rotNewSid);
+        const rotOldCookieSession = await httpJson('GET', P_SESSION, {
+            headers: { Cookie: cookieHeader(rotOldSid, rotOldCsrf) },
+        });
+        const rotNewCookieSession = await httpJson('GET', P_SESSION, {
+            headers: { Cookie: cookieHeader(rotNewSid, rotNewCsrf) },
+        });
+
+        // Role authorization on new HTTP endpoints: real logins for seeded author/admin.
+        const authorLogin = await httpJson('POST', P_LOGIN, {
+            headers: { 'X-CodeNavi-Client': 'native', 'X-Request-Id': 'tc10-probe-author-login' },
+            body: { username: 'tc10-author', password: TEST_PASSWORDS.author },
+        });
+        const authorSidCookie = requireCookie(authorLogin, 'codenavi_sid');
+        const authorCsrfCookie = requireCookie(authorLogin, 'codenavi_csrf');
+        const authorToken = typeof authorLogin.json?.token === 'string' ? authorLogin.json.token : null;
+        const authorSession = await httpJson('GET', P_SESSION, { headers: { Authorization: bearer(authorToken) } });
+        const adminLogin = await httpJson('POST', P_LOGIN, {
+            headers: { 'X-CodeNavi-Client': 'native', 'X-Request-Id': 'tc10-probe-admin-login' },
+            body: { username: 'tc10-admin', password: TEST_PASSWORDS.admin },
+        });
+        const adminSidCookie = requireCookie(adminLogin, 'codenavi_sid');
+        const adminCsrfCookie = requireCookie(adminLogin, 'codenavi_csrf');
+        const adminToken = typeof adminLogin.json?.token === 'string' ? adminLogin.json.token : null;
+        const adminSession = await httpJson('GET', P_SESSION, { headers: { Authorization: bearer(adminToken) } });
+
+        const authorCreate = await httpJson('POST', P_AUTHORING, {
+            headers: { Authorization: bearer(authorToken), 'X-Request-Id': 'tc10-probe-author-create' },
+            body: { manifest: authoringManifest },
+        });
+        const authorAudit = await httpJson('GET', P_ADMIN_AUDIT, {
+            headers: { Authorization: bearer(authorToken), 'X-Request-Id': 'tc10-probe-author-audit' },
+        });
+        const adminCreate = await httpJson('POST', P_AUTHORING, {
+            headers: { Authorization: bearer(adminToken), 'X-Request-Id': 'tc10-probe-admin-create' },
+            body: { manifest: authoringManifest },
+        });
+        const adminAudit = await httpJson('GET', P_ADMIN_AUDIT, {
+            headers: { Authorization: bearer(adminToken), 'X-Request-Id': 'tc10-probe-admin-audit' },
+        });
+        const learnerAuthoring = await httpJson('POST', P_AUTHORING, {
+            headers: { Authorization: bearer(nativeToken), 'X-Request-Id': 'tc10-probe-learner-authoring' },
+            body: { manifest: authoringManifest },
+        });
+        const learnerAudit = await httpJson('GET', P_ADMIN_AUDIT, {
+            headers: { Authorization: bearer(nativeToken), 'X-Request-Id': 'tc10-probe-learner-audit' },
+        });
+        const adminAuditItems = Array.isArray(adminAudit.json?.items) ? adminAudit.json.items : [];
+        const adminAuditActorUids = adminAuditItems
+            .map((it) => it.uid)
+            .filter((uid) => typeof uid === 'number')
+            .sort((a, b) => a - b);
+
+        // Domain isolation: default cookie vs seeded school-tc10 cookie.
+        const domainBSession = await httpJson('GET', P_SESSION, {
+            headers: { Cookie: cookieHeader(sidB, csrfB) },
+        });
+        const domainBList = await httpJson('GET', P_PROBLEMS, {
+            headers: { Cookie: `codenavi_sid=${sidB}` },
+        });
+        const domainBDetail = await httpJson('GET', problemPath(9002), {
+            headers: { Cookie: `codenavi_sid=${sidB}` },
+        });
+        const domainADetailByCookie = await httpJson('GET', problemPath(9002), {
+            headers: { Cookie: `codenavi_sid=${webSid}` },
+        });
         const domainBBookmark = await httpJson('POST', bookmarkPath(9002), {
             headers: { Cookie: cookieHeader(sidB, csrfB), 'X-CodeNavi-CSRF': csrfB },
             body: { bookmarked: true },
         });
 
-        const bearerSession = await httpJson('GET', P_SESSION, { headers: { Authorization: bearerHeader(sidApp) } });
-        const bearerBookmark = await httpJson('POST', bookmarkPath(9004), {
-            headers: { Authorization: bearerHeader(sidApp) },
-            body: { bookmarked: true },
-        });
-        const wrongAudience = await httpJson('POST', bookmarkPath(9004), {
-            headers: { Authorization: bearerHeader(sidApp, 'wrong-aud'), 'X-Request-Id': 'tc10-probe-wrong-aud' },
-            body: { bookmarked: true },
-        });
-        const wrongAudienceSessionGet = await httpJson('GET', P_SESSION, {
-            headers: { Authorization: bearerHeader(sidApp, 'wrong-aud'), 'X-Request-Id': 'tc10-probe-wrong-aud-get' },
-        });
-        const malformedToken = await httpJson('GET', P_SESSION, {
-            headers: { Authorization: 'Bearer tc10-malformed', 'X-Request-Id': 'tc10-probe-bad-token' },
-        });
-        const unknownSession = await httpJson('GET', P_SESSION, {
-            headers: { Authorization: bearerHeader(unknownSid), 'X-Request-Id': 'tc10-probe-unknown-sid' },
-        });
-
-        const loginProbe = await httpJson('POST', P_LOGIN, {
-            headers: { 'X-Request-Id': 'tc10-probe-login-gap' },
-            body: { domainId: 'default', username: 'tc10-learner', password: probePassword },
-        });
-        const registerProbe = await httpJson('POST', P_REGISTER, {
-            headers: { 'X-Request-Id': 'tc10-probe-register-gap' },
-            body: { username: 'tc10-new' },
-        });
-        const tokenProbe = await httpJson('POST', P_TOKEN, {
-            headers: { 'X-Request-Id': 'tc10-probe-token-gap' },
-            body: {},
-        });
-        const rotateProbe = await httpJson('POST', P_ROTATE, {
-            headers: { 'X-Request-Id': 'tc10-probe-rotate-gap' },
-            body: {},
-        });
-        const refreshProbe = await httpJson('POST', P_REFRESH, {
-            headers: { 'X-Request-Id': 'tc10-probe-refresh-gap' },
-            body: {},
-        });
-
-        // Native logout probe: POST logout with only a Bearer token (no cookie) is a no-op in AuthController.
-        const logoutBearerOnly = await httpJson('POST', P_LOGOUT, { headers: { Authorization: bearerHeader(sidApp) } });
-        const sidAppRowAfterBearerLogout = sessionRowCount(sidApp);
-        const bearerSessionAfterLogout = await httpJson('GET', P_SESSION, { headers: { Authorization: bearerHeader(sidApp) } });
-
-        // Server-side per-device revoke of the bearer session (delete one session row like revokeSession does).
-        psqlExec(`DELETE FROM identity.sessions WHERE id = '${hmac(sidApp)}';`);
-        const sidAppRowAfterDbRevoke = sessionRowCount(sidApp);
-        const bearerGetAfterDbRevoke = await httpJson('GET', P_SESSION, {
-            headers: { Authorization: bearerHeader(sidApp), 'X-Request-Id': 'tc10-probe-revoked-bearer' },
-        });
-        const bearerBookmarkAfterDbRevoke = await httpJson('POST', bookmarkPath(9004), {
-            headers: { Authorization: bearerHeader(sidApp), 'X-Request-Id': 'tc10-probe-revoked-bearer-post' },
-            body: { bookmarked: false },
-        });
-        const sidWebStillAfterBearerRevoke = await httpJson('GET', P_SESSION, { headers: { Cookie: `codenavi_sid=${sidWeb}` } });
-
         // Cookie logout flow on a dedicated session.
+        const logoutLogin = await httpJson('POST', P_LOGIN, {
+            headers: { 'X-Request-Id': 'tc10-probe-logout-login' },
+            body: { username: 'tc10-learner', password: TEST_PASSWORDS.learner },
+        });
+        const logoutSidCookie = requireCookie(logoutLogin, 'codenavi_sid');
+        const logoutCsrfCookie = requireCookie(logoutLogin, 'codenavi_csrf');
+        const logoutSid = logoutSidCookie.value;
+        const logoutCsrf = logoutCsrfCookie.value;
         const logoutWithoutCsrf = await httpJson('POST', P_LOGOUT, {
-            headers: { Cookie: cookieHeader(sidLogout, csrfLogout), 'X-Request-Id': 'tc10-probe-logout-csrf' },
+            headers: { Cookie: cookieHeader(logoutSid, logoutCsrf), 'X-Request-Id': 'tc10-probe-logout-csrf' },
         });
         const cookieLogout = await httpJson('POST', P_LOGOUT, {
-            headers: { Cookie: cookieHeader(sidLogout, csrfLogout), 'X-CodeNavi-CSRF': csrfLogout },
+            headers: {
+                Cookie: cookieHeader(logoutSid, logoutCsrf),
+                'X-CodeNavi-CSRF': logoutCsrf,
+                'X-Request-Id': 'tc10-probe-logout-valid',
+            },
         });
-        const sidLogoutRowAfter = sessionRowCount(sidLogout);
-        const cookieSessionAfterLogout = await httpJson('GET', P_SESSION, { headers: { Cookie: `codenavi_sid=${sidLogout}` } });
+        const clearedSessionCookie = findCookie(cookieLogout, 'codenavi_sid');
+        const clearedCsrfCookie = findCookie(cookieLogout, 'codenavi_csrf');
+        const cookieLogoutClearedCookies = {
+            session: cookieShape(clearedSessionCookie),
+            csrf: cookieShape(clearedCsrfCookie),
+        };
+        const logoutSidRowAfter = sessionRowCount(logoutSid);
+        const cookieSessionAfterLogout = await httpJson('GET', P_SESSION, {
+            headers: { Cookie: cookieHeader(logoutSid, logoutCsrf) },
+        });
         const cookieMutateAfterLogout = await httpJson('POST', bookmarkPath(9004), {
-            headers: { Cookie: cookieHeader(sidLogout, csrfLogout), 'X-CodeNavi-CSRF': csrfLogout },
+            headers: { Cookie: cookieHeader(logoutSid, logoutCsrf), 'X-CodeNavi-CSRF': logoutCsrf },
             body: { bookmarked: true },
         });
 
-        // Per-device revocation pair: revoke cookie device, bearer device stays valid.
+        // Per-device revocation pair: revoke cookie device, native Bearer device stays valid.
+        const revWebLogin = await httpJson('POST', P_LOGIN, {
+            headers: { 'X-Request-Id': 'tc10-probe-revweb-login' },
+            body: { username: 'tc10-learner', password: TEST_PASSWORDS.learner },
+        });
+        const revWebSidCookie = requireCookie(revWebLogin, 'codenavi_sid');
+        const revWebCsrfCookie = requireCookie(revWebLogin, 'codenavi_csrf');
+        const revWebSid = revWebSidCookie.value;
+        const revWebCsrf = revWebCsrfCookie.value;
+        const revNativeLogin = await httpJson('POST', P_LOGIN, {
+            headers: { 'X-CodeNavi-Client': 'native', 'X-Request-Id': 'tc10-probe-revnative-login' },
+            body: { username: 'tc10-learner', password: TEST_PASSWORDS.learner },
+        });
+        const revNativeSidCookie = requireCookie(revNativeLogin, 'codenavi_sid');
+        const revNativeCsrfCookie = requireCookie(revNativeLogin, 'codenavi_csrf');
+        const revNativeSid = revNativeSidCookie.value;
+        const revNativeCsrf = revNativeCsrfCookie.value;
+        const revNativeToken = typeof revNativeLogin.json?.token === 'string' ? revNativeLogin.json.token : null;
         const revWebLogout = await httpJson('POST', P_LOGOUT, {
-            headers: { Cookie: cookieHeader(sidRevWeb, csrfRev), 'X-CodeNavi-CSRF': csrfRev },
+            headers: { Cookie: cookieHeader(revWebSid, revWebCsrf), 'X-CodeNavi-CSRF': revWebCsrf },
         });
-        const sidRevWebRowAfter = sessionRowCount(sidRevWeb);
-        const sidRevWebSessionAfter = await httpJson('GET', P_SESSION, { headers: { Cookie: `codenavi_sid=${sidRevWeb}` } });
-        const sidRevAppRowAfter = sessionRowCount(sidRevApp);
-        const sidRevAppSessionAfter = await httpJson('GET', P_SESSION, { headers: { Authorization: bearerHeader(sidRevApp) } });
-        const sidRevAppBookmarkAfter = await httpJson('POST', bookmarkPath(9004), {
-            headers: { Authorization: bearerHeader(sidRevApp) },
+        const revWebRowAfter = sessionRowCount(revWebSid);
+        const revWebSessionAfter = await httpJson('GET', P_SESSION, {
+            headers: { Cookie: cookieHeader(revWebSid, revWebCsrf) },
+        });
+        const revNativeRowAfter = sessionRowCount(revNativeSid);
+        const revNativeSessionAfter = await httpJson('GET', P_SESSION, {
+            headers: { Authorization: bearer(revNativeToken) },
+        });
+        const revNativeBookmarkAfter = await httpJson('POST', bookmarkPath(9004), {
+            headers: { Authorization: bearer(revNativeToken) },
             body: { bookmarked: true },
         });
 
-        // DB-simulated session rotation (rotateSession exists only in the service layer, no HTTP endpoint).
-        psqlExec(`
-BEGIN;
-DELETE FROM identity.sessions WHERE id = '${hmac(sidRotOld)}';
-INSERT INTO identity.sessions (id, domain_id, user_id, uid, auth_method, created_at, last_seen_at, expires_at)
-VALUES ('${hmac(sidRotNew)}', 'default', '${userA}', 101, 'oidc', now(), now(), now() + interval '1 hour');
-COMMIT;
-`);
-        const rotOldRow = sessionRowCount(sidRotOld);
-        const rotNewRow = sessionRowCount(sidRotNew);
-        const rotOldBearer = await httpJson('GET', P_SESSION, {
-            headers: { Authorization: bearerHeader(sidRotOld), 'X-Request-Id': 'tc10-probe-rot-old-bearer' },
+        // Bearer-only logout revokes its session row; unrelated cookie session stays valid.
+        const bearerLogoutLogin = await httpJson('POST', P_LOGIN, {
+            headers: { 'X-CodeNavi-Client': 'native', 'X-Request-Id': 'tc10-probe-bearerlogout-login' },
+            body: { username: 'tc10-learner', password: TEST_PASSWORDS.learner },
         });
-        const rotOldCookie = await httpJson('GET', P_SESSION, { headers: { Cookie: `codenavi_sid=${sidRotOld}` } });
-        const rotNewBearer = await httpJson('GET', P_SESSION, { headers: { Authorization: bearerHeader(sidRotNew) } });
-        const rotNewCookie = await httpJson('GET', P_SESSION, { headers: { Cookie: `codenavi_sid=${sidRotNew}` } });
+        const bearerLogoutSidCookie = requireCookie(bearerLogoutLogin, 'codenavi_sid');
+        const bearerLogoutCsrfCookie = requireCookie(bearerLogoutLogin, 'codenavi_csrf');
+        const bearerLogoutSid = bearerLogoutSidCookie.value;
+        const bearerLogoutCsrf = bearerLogoutCsrfCookie.value;
+        const bearerLogoutToken = typeof bearerLogoutLogin.json?.token === 'string' ? bearerLogoutLogin.json.token : null;
+        const bearerLogoutResp = await httpJson('POST', P_LOGOUT, {
+            headers: { Authorization: bearer(bearerLogoutToken), 'X-Request-Id': 'tc10-probe-bearer-logout' },
+        });
+        const bearerLogoutClearedCookieNames = ['codenavi_sid', 'codenavi_csrf']
+            .filter((name) => findCookie(bearerLogoutResp, name) !== null)
+            .sort();
+        const bearerLogoutSidRowAfter = sessionRowCount(bearerLogoutSid);
+        const bearerAfterLogoutSession = await httpJson('GET', P_SESSION, {
+            headers: { Authorization: bearer(bearerLogoutToken) },
+        });
+        const bearerAfterLogoutMutate = await httpJson('POST', bookmarkPath(9004), {
+            headers: { Authorization: bearer(bearerLogoutToken) },
+            body: { bookmarked: false },
+        });
+        const webStillAfterBearerLogout = await httpJson('GET', P_SESSION, {
+            headers: { Cookie: cookieHeader(webSid, webCsrf) },
+        });
 
-        // API samples for Phase 12/15 handoff.
-        const submissionsHistory = await httpJson('GET', P_SUBMISSIONS, { headers: { Authorization: bearerHeader(sidRevApp) } });
-        const submissionsSubmitProbe = await httpJson('POST', P_SUBMISSIONS, {
-            headers: { Authorization: bearerHeader(sidRevApp), 'X-Request-Id': 'tc10-probe-submit-gap' },
+        // Server-side per-device revoke of the body-audience native session (delete one row).
+        const bodyAudRowBefore = sessionRowCount(bodyAudSid);
+        psqlExec(`DELETE FROM identity.sessions WHERE id = '${hmac(bodyAudSid)}';`);
+        const bodyAudRowAfter = sessionRowCount(bodyAudSid);
+        const bodyAudGetAfter = await httpJson('GET', P_SESSION, {
+            headers: { Authorization: bearer(bodyAudToken), 'X-Request-Id': 'tc10-probe-revoked-bearer' },
+        });
+        const bodyAudBookmarkAfter = await httpJson('POST', bookmarkPath(9004), {
+            headers: { Authorization: bearer(bodyAudToken), 'X-Request-Id': 'tc10-probe-revoked-bearer-post' },
+            body: { bookmarked: false },
+        });
+        const webStillAfterDbRevoke = await httpJson('GET', P_SESSION, {
+            headers: { Cookie: cookieHeader(webSid, webCsrf) },
+        });
+
+        // API samples for Phase 12/15 handoff using a still-valid native Bearer session.
+        const submissionsHistory = await httpJson('GET', P_SUBMISSIONS, {
+            headers: { Authorization: bearer(revNativeToken) },
+        });
+        const submissionUnauth = await httpJson('POST', P_SUBMISSIONS, {
+            headers: { 'X-Request-Id': 'tc10-probe-submit-unauth' },
+            body: {},
+        });
+        const submissionSubmitProbe = await httpJson('POST', P_SUBMISSIONS, {
+            headers: { Authorization: bearer(revNativeToken), 'X-Request-Id': 'tc10-probe-submit-gap' },
             body: {},
         });
 
@@ -991,29 +1465,52 @@ COMMIT;
             "SELECT domain_id || '|' || pid || '|' || uid FROM catalog.bookmarks ORDER BY 1",
         ).split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
 
-        // 6. Scan Spring log for secrets before cleanup.
+        // 7. Scan Spring log for all synthetic secrets before cleanup.
         let logText = '';
         try { logText = fs.readFileSync(logPath, 'utf8'); } catch { logText = ''; }
-        const bearerTokens = allSids.map((sid) => `codenavi-api.${sid}`);
+        const allSids = [
+            regSid, webSid, nativeSid, saltedSidCookie.value, bodyAudSid,
+            rotOldSid, rotNewSid, logoutSid, revWebSid, revNativeSid, bearerLogoutSid,
+            authorSidCookie.value, adminSidCookie.value, sidB, unknownRawSid,
+        ];
+        const allCsrf = [
+            regCsrf, webCsrf, nativeCsrf, saltedCsrfCookie.value, bodyAudCsrf,
+            rotOldCsrf, rotNewCsrf, logoutCsrf, revWebCsrf, revNativeCsrf, bearerLogoutCsrf,
+            authorCsrfCookie.value, adminCsrfCookie.value, csrfB,
+        ];
+        const allBearerTokens = [
+            nativeToken, bodyAudToken, revNativeToken, bearerLogoutToken, authorToken, adminToken,
+        ].filter((value) => typeof value === 'string' && value.length > 0);
         const logs = {
             dbPasswordOccurrences: countOccurrences(logText, [password]),
             sessionSecretOccurrences: countOccurrences(logText, [sessionSecret]),
             rawSessionIdOccurrences: countOccurrences(logText, allSids),
             csrfTokenOccurrences: countOccurrences(logText, allCsrf),
-            bearerTokenOccurrences: countOccurrences(logText, bearerTokens),
-            probePasswordOccurrences: countOccurrences(logText, [probePassword]),
+            bearerTokenOccurrences: countOccurrences(logText, allBearerTokens),
+            probePasswordOccurrences: countOccurrences(logText, testPasswords),
         };
 
         const sourceScan = scanIdentitySources(repoRoot);
-        const submittedRoles = Array.isArray(authorSession.json?.roles) ? [...authorSession.json.roles].sort() : [];
         const guestDetailJson = guestDetail.json || {};
         const domainBListItems = Array.isArray(domainBList.json?.items) ? domainBList.json.items : [];
+        const guestSessionJson = guestSession.json || {};
+        const webSessionJson = webSession.json || {};
+        const bearerSessionJson = bearerSession.json || {};
+        const domainBSessionJson = domainBSession.json || {};
+        const rotNewSessionJson = rotNewCookieSession.json || {};
         const declaredGroups = Array.isArray(routes.json?.groups) ? routes.json.groups : [];
         const publicGroupMap = {
             AuthController: 'identity',
             CatalogController: 'catalog',
             SubmissionController: 'submission',
             SystemController: 'system',
+            AuditController: 'audit',
+            AuthoringController: 'authoring',
+            ContestController: 'contest',
+            GameController: 'game',
+            JudgingController: 'judging',
+            LeaderboardController: 'leaderboard',
+            TutorController: 'tutor',
         };
         const groupsWithPublicController = Object.values(publicGroupMap)
             .filter((group) => sourceScan.publicApiControllers.includes(
@@ -1023,6 +1520,7 @@ COMMIT;
         const groupsWithoutPublicHttpController = declaredGroups
             .filter((group) => !groupsWithPublicController.includes(group))
             .sort();
+        const sortedRoles = (res) => (Array.isArray(res.json?.roles) ? [...res.json.roles].sort() : []);
 
         const evidenceBase = {
             schemaVersion: SCHEMA_VERSION,
@@ -1036,34 +1534,50 @@ COMMIT;
                 loopbackOnly: true,
                 backend: routes.json?.backend ?? null,
                 mongodb: routes.json?.mongodb ?? null,
+                secureCookiesConfigured: springEnv.CODENAVI_SECURE_COOKIES === 'true',
             },
             identitySourceScan: sourceScan,
             authSurface: {
-                loginProbeStatus: loginProbe.status,
-                loginProbeErrorCode: codeOf(loginProbe),
-                registerProbeStatus: registerProbe.status,
-                registerProbeErrorCode: codeOf(registerProbe),
-                tokenProbeStatus: tokenProbe.status,
-                tokenProbeErrorCode: codeOf(tokenProbe),
-                rotateProbeStatus: rotateProbe.status,
-                rotateProbeErrorCode: codeOf(rotateProbe),
-                refreshProbeStatus: refreshProbe.status,
-                refreshProbeErrorCode: codeOf(refreshProbe),
-                loginProbeRequestIdEchoed: requestIdOf(loginProbe) === 'tc10-probe-login-gap' && loginProbe.requestIdHeader === 'tc10-probe-login-gap',
-                sessionGetStatus: guestSession.status,
-                logoutPostStatus: cookieLogout.status,
-                sessionSetCookiePresent: webSession.setCookiePresent,
-                logoutSetCookiePresent: cookieLogout.setCookiePresent,
-                sessionResponseKeys: sortedKeys(webSession.json),
-                sessionAuthMethodFieldAbsent: !Object.prototype.hasOwnProperty.call(webSession.json || {}, 'authMethod'),
+                registerStatus: register.status,
+                registerSetCookieCount: register.setCookies.length,
+                registerSetCookieNames: register.setCookies.map((c) => c.name).sort(),
+                registerBodyKeys: sortedKeys(register.json),
+                registerTokenAbsent: !Object.prototype.hasOwnProperty.call(register.json || {}, 'token'),
+                registerCsrfMatchesBody: typeof register.json?.csrfToken === 'string' && register.json.csrfToken === regCsrf,
+                registerUid: register.json?.uid ?? null,
+                registerDomainId: register.json?.domainId ?? null,
+                registerUsername: register.json?.username ?? null,
+                registerResponseRoles: sortedRoles(register),
+                registerCookieAttributesMatchLogin,
+                duplicateRegisterStatus: duplicateRegister.status,
+                duplicateRegisterErrorCode: codeOf(duplicateRegister),
+                escalationRegisterStatus: escalationRegister.status,
+                escalationRegisterErrorCode: codeOf(escalationRegister),
+                escalationUserExists,
+                storedRoles,
+                passwordHash: passwordHashEvidence,
+                loginStatus: login.status,
+                loginSetCookieCount: login.setCookies.length,
+                loginSetCookieNames: login.setCookies.map((c) => c.name).sort(),
+                loginBodyKeys: sortedKeys(login.json),
+                loginTokenAbsent: !Object.prototype.hasOwnProperty.call(login.json || {}, 'token'),
+                loginCsrfMatchesBody: typeof login.json?.csrfToken === 'string' && login.json.csrfToken === webCsrf,
+                invalidPasswordStatus: invalidPassword.status,
+                invalidPasswordErrorCode: codeOf(invalidPassword),
+                cookieAttributes,
             },
             guest: {
                 sessionStatus: guestSession.status,
-                sessionAuthenticated: guestSession.json?.authenticated ?? null,
-                sessionRoles: Array.isArray(guestSession.json?.roles) ? guestSession.json.roles : [],
-                sessionDomainIdNull: guestSession.json?.domainId === null,
-                sessionUidNull: guestSession.json?.uid === null,
-                sessionUsernameNull: guestSession.json?.username === null,
+                sessionAuthenticated: guestSessionJson.authenticated ?? null,
+                sessionRoles: Array.isArray(guestSessionJson.roles) ? guestSessionJson.roles : [],
+                sessionDomainIdNull: guestSessionJson.domainId === null,
+                sessionUidNull: guestSessionJson.uid === null,
+                sessionUsernameNull: guestSessionJson.username === null,
+                sessionUserNull: guestSessionJson.user === null,
+                sessionCsrfTokenAbsent: !Object.prototype.hasOwnProperty.call(guestSessionJson, 'csrfToken'),
+                sessionFieldAbsent: !Object.prototype.hasOwnProperty.call(guestSessionJson, 'session'),
+                sessionPermissions: guestSessionJson.permissions ?? null,
+                sessionResponseKeys: sortedKeys(guestSessionJson),
                 detailStatus: guestDetail.status,
                 detailDocId: guestDetailJson.docId ?? null,
                 detailTitle: guestDetailJson.title ?? null,
@@ -1082,13 +1596,19 @@ COMMIT;
             },
             webCookie: {
                 sessionStatus: webSession.status,
-                authenticated: webSession.json?.authenticated ?? null,
-                domainId: webSession.json?.domainId ?? null,
-                uid: webSession.json?.uid ?? null,
-                username: webSession.json?.username ?? null,
-                roles: Array.isArray(webSession.json?.roles) ? webSession.json.roles : [],
-                authorRoles: submittedRoles,
-                setCookiePresent: webSession.setCookiePresent,
+                authenticated: webSessionJson.authenticated ?? null,
+                domainId: webSessionJson.domainId ?? null,
+                uid: webSessionJson.uid ?? null,
+                username: webSessionJson.username ?? null,
+                roles: Array.isArray(webSessionJson.roles) ? webSessionJson.roles : [],
+                userId: webSessionJson.user?.id ?? null,
+                userName: webSessionJson.user?.name ?? null,
+                permissions: webSessionJson.permissions ?? null,
+                csrfTokenPresent: typeof webSessionJson.csrfToken === 'string' && webSessionJson.csrfToken.length > 0,
+                csrfTokenMatchesCookie: webSessionJson.csrfToken === webCsrf,
+                authMethodFieldAbsent: !Object.prototype.hasOwnProperty.call(webSessionJson, 'authMethod'),
+                sessionResponseKeys: sortedKeys(webSessionJson),
+                setCookiePresentOnSessionGet: webSession.setCookiePresent,
                 csrfMissingStatus: csrfMissing.status,
                 csrfMissingErrorCode: codeOf(csrfMissing),
                 csrfMissingRequestIdEchoed: requestIdOf(csrfMissing) === 'tc10-probe-csrf-missing' && csrfMissing.requestIdHeader === 'tc10-probe-csrf-missing',
@@ -1106,13 +1626,25 @@ COMMIT;
                 errorBodyKeys: sortedKeys(csrfMissing.json?.error),
             },
             nativeBearer: {
+                headerLoginStatus: nativeLogin.status,
+                headerTokenPresent: typeof nativeToken === 'string' && nativeToken.length > 0,
+                headerTokenFormatOk: nativeTokenFormatOk,
+                headerTokenEqualsCookieSid: nativeTokenEqualsCookieSid,
+                headerLoginSetCookieCount: nativeLogin.setCookies.length,
+                bodyAudienceLoginStatus: bodyAudienceLogin.status,
+                bodyAudienceTokenPresent: typeof bodyAudToken === 'string' && bodyAudToken.length > 0,
+                bodyAudienceTokenFormatOk: bodyAudTokenFormatOk,
+                bodyAudienceTokenEqualsCookieSid: bodyAudTokenEqualsCookieSid,
+                bodyAudienceTokenDistinct: Boolean(bodyAudToken) && Boolean(nativeToken) && bodyAudToken !== nativeToken,
+                cookieLoginTokenAbsent: !Object.prototype.hasOwnProperty.call(login.json || {}, 'token'),
                 sessionStatus: bearerSession.status,
-                authenticated: bearerSession.json?.authenticated ?? null,
-                domainId: bearerSession.json?.domainId ?? null,
-                uid: bearerSession.json?.uid ?? null,
-                username: bearerSession.json?.username ?? null,
-                roles: Array.isArray(bearerSession.json?.roles) ? bearerSession.json.roles : [],
-                authMethodFieldAbsent: !Object.prototype.hasOwnProperty.call(bearerSession.json || {}, 'authMethod'),
+                authenticated: bearerSessionJson.authenticated ?? null,
+                domainId: bearerSessionJson.domainId ?? null,
+                uid: bearerSessionJson.uid ?? null,
+                username: bearerSessionJson.username ?? null,
+                roles: Array.isArray(bearerSessionJson.roles) ? bearerSessionJson.roles : [],
+                csrfTokenPresentOnBearer: Object.prototype.hasOwnProperty.call(bearerSessionJson, 'csrfToken'),
+                authMethodFieldAbsent: !Object.prototype.hasOwnProperty.call(bearerSessionJson, 'authMethod'),
                 bookmarkWithoutCsrfStatus: bearerBookmark.status,
                 bookmarkProblemId: bearerBookmark.json?.problemId ?? null,
                 bookmarkValue: bearerBookmark.json?.bookmarked ?? null,
@@ -1125,14 +1657,31 @@ COMMIT;
                 unknownSessionStatus: unknownSession.status,
                 unknownSessionErrorCode: codeOf(unknownSession),
             },
+            sessionRotation: {
+                initialLoginStatus: rotOldLogin.status,
+                blockedLoginWithoutCsrfStatus: rotBlockedLogin.status,
+                blockedLoginWithoutCsrfErrorCode: codeOf(rotBlockedLogin),
+                oldSessionRowAfterBlockedLogin: rotOldRowAfterBlocked,
+                rotatedLoginStatus: rotNewLogin.status,
+                rotatedLoginCsrfMatchesBody: typeof rotNewLogin.json?.csrfToken === 'string' && rotNewLogin.json.csrfToken === rotNewCsrf,
+                oldAndNewSidDiffer: rotOldSid !== rotNewSid,
+                oldAndNewCsrfDiffer: rotOldCsrf !== rotNewCsrf,
+                oldSessionRowAfter: rotOldRowAfter,
+                oldCookieAuthenticatedAfter: rotOldCookieSession.json?.authenticated ?? null,
+                newSessionRowAfter: rotNewRowAfter,
+                newCookieAuthenticatedAfter: rotNewCookieSession.json?.authenticated ?? null,
+                newCookieUsername: rotNewSessionJson.username ?? null,
+                newCookieCsrfTokenPresent: typeof rotNewSessionJson.csrfToken === 'string' && rotNewSessionJson.csrfToken.length > 0,
+                newCookieCsrfTokenMatchesCookie: rotNewSessionJson.csrfToken === rotNewCsrf,
+            },
             domainIsolation: {
                 domainA: 'default',
                 domainB: 'school-tc10',
                 domainBSessionStatus: domainBSession.status,
-                domainBDomainId: domainBSession.json?.domainId ?? null,
-                domainBUid: domainBSession.json?.uid ?? null,
-                domainBUsername: domainBSession.json?.username ?? null,
-                domainBRoles: Array.isArray(domainBSession.json?.roles) ? domainBSession.json.roles : [],
+                domainBDomainId: domainBSessionJson.domainId ?? null,
+                domainBUid: domainBSessionJson.uid ?? null,
+                domainBUsername: domainBSessionJson.username ?? null,
+                domainBRoles: Array.isArray(domainBSessionJson.roles) ? domainBSessionJson.roles : [],
                 domainBListStatus: domainBList.status,
                 domainBListTotal: domainBListItems.length,
                 domainBListTitles: domainBListItems.map((it) => it.title),
@@ -1147,66 +1696,94 @@ COMMIT;
                 bookmarkRows,
                 domainDefaultBookmarkRows: bookmarkRows.filter((row) => row.startsWith('default|')).length,
                 domainSchoolBookmarkRows: bookmarkRows.filter((row) => row.startsWith('school-tc10|')).length,
-                authorRoles: submittedRoles,
-                authorDraftDetailStatus: authorDraftDetail.status,
-                authorDraftBookmarkStatus: authorDraftBookmark.status,
-                learnerDraftDetailStatus: learnerDraftDetail.status,
-                roleGatedBehaviorObserved: authorDraftDetail.status !== learnerDraftDetail.status || authorDraftDetail.status === 200,
-                rolesExposedInSession: submittedRoles.length === 3 && (webSession.json?.roles || []).includes('learner'),
+            },
+            roleAuthorization: {
+                guestAuthoringPostStatus: guestAuthoring.status,
+                guestAuthoringPostErrorCode: codeOf(guestAuthoring),
+                learnerAuthoringPostStatus: learnerAuthoring.status,
+                learnerAuthoringPostErrorCode: codeOf(learnerAuthoring),
+                learnerAdminAuditStatus: learnerAudit.status,
+                learnerAdminAuditErrorCode: codeOf(learnerAudit),
+                authorSessionStatus: authorSession.status,
+                authorUsername: authorSession.json?.username ?? null,
+                authorRoles: sortedRoles(authorSession),
+                authorAuthoringPostStatus: authorCreate.status,
+                authorAuthoringProblemId: authorCreate.json?.problemId ?? null,
+                authorAuthoringProblemStatus: authorCreate.json?.status ?? null,
+                authorAdminAuditStatus: authorAudit.status,
+                authorAdminAuditErrorCode: codeOf(authorAudit),
+                adminSessionStatus: adminSession.status,
+                adminUsername: adminSession.json?.username ?? null,
+                adminRoles: sortedRoles(adminSession),
+                adminAuthoringPostStatus: adminCreate.status,
+                adminAuthoringProblemId: adminCreate.json?.problemId ?? null,
+                adminAuthoringProblemStatus: adminCreate.json?.status ?? null,
+                adminAdminAuditStatus: adminAudit.status,
+                adminAdminAuditItemsIsArray: Array.isArray(adminAudit.json?.items),
+                adminAdminAuditItemCount: adminAuditItems.length,
+                adminAdminAuditActorUids: adminAuditActorUids,
+                adminAdminAuditContainsRevisionCreate: adminAuditItems.some((it) => it.action === 'revision.create'),
+                adminAdminAuditLimit: adminAudit.json?.limit ?? null,
+                adminAdminAuditResponseKeys: sortedKeys(adminAudit.json),
+                roleGatedBehaviorObserved:
+                    (learnerAuthoring.status === 403 && learnerAuthoring.json?.error?.code === 'PERMISSION_DENIED') &&
+                    (authorCreate.status === 201 && adminCreate.status === 201) &&
+                    (authorAudit.status === 403 && adminAudit.status === 200) &&
+                    (learnerAudit.status === 403),
             },
             revocation: {
                 cookieLogoutStatus: cookieLogout.status,
                 cookieLogoutOk: cookieLogout.json?.ok ?? null,
-                cookieLogoutSetCookiePresent: cookieLogout.setCookiePresent,
-                cookieSessionRowAfterLogout: sidLogoutRowAfter,
+                cookieLogoutClearedCookieCount: [clearedSessionCookie, clearedCsrfCookie].filter(Boolean).length,
+                cookieLogoutClearedCookieNames: [clearedSessionCookie, clearedCsrfCookie].filter(Boolean).map((c) => c.name).sort(),
+                cookieLogoutClearedCookies,
+                cookieSessionRowAfterLogout: logoutSidRowAfter,
                 cookieSessionAfterLogoutAuthenticated: cookieSessionAfterLogout.json?.authenticated ?? null,
                 cookieMutateAfterLogoutStatus: cookieMutateAfterLogout.status,
                 cookieMutateAfterLogoutErrorCode: codeOf(cookieMutateAfterLogout),
                 perDevice: {
-                    revokedDeviceCookieRowAfter: sidRevWebRowAfter,
-                    revokedDeviceCookieAuthenticatedAfter: sidRevWebSessionAfter.json?.authenticated ?? null,
-                    otherDeviceBearerRowAfter: sidRevAppRowAfter,
-                    otherDeviceBearerSessionStatusAfter: sidRevAppSessionAfter.status,
-                    otherDeviceBearerAuthenticatedAfter: sidRevAppSessionAfter.json?.authenticated ?? null,
-                    otherDeviceBearerBookmarkAfterStatus: sidRevAppBookmarkAfter.status,
-                    otherDeviceBearerBookmarkAfterValue: sidRevAppBookmarkAfter.json?.bookmarked ?? null,
+                    revokedDeviceCookieRowAfter: revWebRowAfter,
+                    revokedDeviceCookieAuthenticatedAfter: revWebSessionAfter.json?.authenticated ?? null,
+                    otherDeviceBearerRowAfter: revNativeRowAfter,
+                    otherDeviceBearerSessionStatusAfter: revNativeSessionAfter.status,
+                    otherDeviceBearerAuthenticatedAfter: revNativeSessionAfter.json?.authenticated ?? null,
+                    otherDeviceBearerBookmarkAfterStatus: revNativeBookmarkAfter.status,
+                    otherDeviceBearerBookmarkAfterValue: revNativeBookmarkAfter.json?.bookmarked ?? null,
                 },
                 bearerLogout: {
-                    status: logoutBearerOnly.status,
-                    ok: logoutBearerOnly.json?.ok ?? null,
-                    sessionRowAfter: sidAppRowAfterBearerLogout,
-                    sessionStillAuthenticatedAfter: bearerSessionAfterLogout.json?.authenticated ?? null,
-                    nativeLogoutRevokesBearer: sidAppRowAfterBearerLogout === 0,
+                    status: bearerLogoutResp.status,
+                    ok: bearerLogoutResp.json?.ok ?? null,
+                    clearedCookieCount: bearerLogoutClearedCookieNames.length,
+                    clearedCookieNames: bearerLogoutClearedCookieNames,
+                    sessionRowAfter: bearerLogoutSidRowAfter,
+                    subsequentBearerSessionStatus: bearerAfterLogoutSession.status,
+                    subsequentBearerSessionErrorCode: codeOf(bearerAfterLogoutSession),
+                    subsequentBearerMutationStatus: bearerAfterLogoutMutate.status,
+                    subsequentBearerMutationErrorCode: codeOf(bearerAfterLogoutMutate),
+                    otherCookieSessionStillAuthenticated: webStillAfterBearerLogout.json?.authenticated ?? null,
+                    nativeLogoutRevokesBearer: bearerLogoutSidRowAfter === 0,
                 },
                 serverSideRevoke: {
-                    bearerRowAfterDbRevoke: sidAppRowAfterDbRevoke,
-                    bearerGetAfterStatus: bearerGetAfterDbRevoke.status,
-                    bearerGetAfterErrorCode: codeOf(bearerGetAfterDbRevoke),
-                    bearerBookmarkAfterStatus: bearerBookmarkAfterDbRevoke.status,
-                    bearerBookmarkAfterErrorCode: codeOf(bearerBookmarkAfterDbRevoke),
-                    otherCookieSessionStillAuthenticated: sidWebStillAfterBearerRevoke.json?.authenticated ?? null,
-                },
-                dbSimulatedRotation: {
-                    httpEndpointPresent: statusClass(rotateProbe.status) || statusClass(refreshProbe.status),
-                    oldBearerRowAfter: rotOldRow,
-                    newBearerRowAfter: rotNewRow,
-                    oldBearerAfterRotationStatus: rotOldBearer.status,
-                    oldBearerAfterRotationErrorCode: codeOf(rotOldBearer),
-                    oldCookieAfterRotationAuthenticated: rotOldCookie.json?.authenticated ?? null,
-                    newBearerAfterRotationStatus: rotNewBearer.status,
-                    newBearerAfterRotationAuthenticated: rotNewBearer.json?.authenticated ?? null,
-                    newCookieAfterRotationAuthenticated: rotNewCookie.json?.authenticated ?? null,
+                    bearerRowBeforeDbRevoke: bodyAudRowBefore,
+                    bearerRowAfterDbRevoke: bodyAudRowAfter,
+                    bearerGetAfterStatus: bodyAudGetAfter.status,
+                    bearerGetAfterErrorCode: codeOf(bodyAudGetAfter),
+                    bearerBookmarkAfterStatus: bodyAudBookmarkAfter.status,
+                    bearerBookmarkAfterErrorCode: codeOf(bodyAudBookmarkAfter),
+                    otherCookieSessionStillAuthenticated: webStillAfterDbRevoke.json?.authenticated ?? null,
                 },
             },
             logs,
             handoff: {
                 phase12: {
                     sessionAndBookmarkOverRealHttp: true,
-                    realLoginEndpoint: statusClass(loginProbe.status),
+                    realLoginEndpoint: typeof login.status === 'number' && login.status === 200,
                     submissionHistoryGetStatus: submissionsHistory.status,
                     submissionHistoryBodyIsEmptyArray: Array.isArray(submissionsHistory.json) && submissionsHistory.json.length === 0,
-                    submissionSubmitPostStatus: submissionsSubmitProbe.status,
-                    submissionSubmitPostErrorCode: codeOf(submissionsSubmitProbe),
+                    submissionSubmitUnauthenticatedStatus: submissionUnauth.status,
+                    submissionSubmitUnauthenticatedErrorCode: codeOf(submissionUnauth),
+                    submissionSubmitPostStatus: submissionSubmitProbe.status,
+                    submissionSubmitPostErrorCode: codeOf(submissionSubmitProbe),
                     androidRealDeviceSync: 'NOT_RUN',
                 },
                 phase15: {
@@ -1225,7 +1802,7 @@ COMMIT;
             },
         };
 
-        // 7. Clean up own resources BEFORE assembling final evidence, then confirm 0 leftovers.
+        // 8. Clean up own resources BEFORE assembling final evidence, then confirm 0 leftovers.
         await cleanupResources();
         const leftRes = runDocker(dockerBin, ['ps', '-a', '--filter', `name=${CONTAINER_PREFIX}`, '--format', '{{.Names}}']);
         const leftoverNames = (leftRes.stdout || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
@@ -1240,9 +1817,10 @@ COMMIT;
         const sanitization = {
             containsDbPassword: serialized.includes(password),
             containsSessionSecret: serialized.includes(sessionSecret),
-            containsRawSessionId: allSids.some((sid) => serialized.includes(sid)),
-            containsCsrfToken: allCsrf.some((token) => serialized.includes(token)),
-            containsProbePassword: serialized.includes(probePassword),
+            containsRawSessionId: allSids.some((sid) => sid && serialized.includes(sid)),
+            containsCsrfToken: allCsrf.some((token) => token && serialized.includes(token)),
+            containsBearerToken: allBearerTokens.some((token) => serialized.includes(token)),
+            containsProbePassword: testPasswords.some((secret) => serialized.includes(secret)),
             containsLoopbackPort: serialized.includes(`:${appPort}`) || serialized.includes(`:${pgPort}`),
             containsContainerName: serialized.includes(containerName) || serialized.includes(CONTAINER_PREFIX),
             containsHostPath:

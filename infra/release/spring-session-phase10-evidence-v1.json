@@ -1,28 +1,94 @@
 {
   "authSurface": {
-    "loginProbeErrorCode": "INTERNAL_ERROR",
-    "loginProbeRequestIdEchoed": true,
-    "loginProbeStatus": 500,
-    "logoutPostStatus": 200,
-    "logoutSetCookiePresent": false,
-    "refreshProbeErrorCode": "INTERNAL_ERROR",
-    "refreshProbeStatus": 500,
-    "registerProbeErrorCode": "INTERNAL_ERROR",
-    "registerProbeStatus": 500,
-    "rotateProbeErrorCode": "INTERNAL_ERROR",
-    "rotateProbeStatus": 500,
-    "sessionAuthMethodFieldAbsent": true,
-    "sessionGetStatus": 200,
-    "sessionResponseKeys": [
+    "cookieAttributes": {
+      "csrf": {
+        "emptyValue": false,
+        "httpOnly": true,
+        "maxAge": 604800,
+        "name": "codenavi_csrf",
+        "path": "/",
+        "sameSite": "Lax",
+        "secure": true,
+        "valueLength": 64
+      },
+      "session": {
+        "emptyValue": false,
+        "httpOnly": true,
+        "maxAge": 604800,
+        "name": "codenavi_sid",
+        "path": "/",
+        "sameSite": "Lax",
+        "secure": true,
+        "valueLength": 64
+      }
+    },
+    "duplicateRegisterErrorCode": "USERNAME_UNAVAILABLE",
+    "duplicateRegisterStatus": 409,
+    "escalationRegisterErrorCode": "INVALID_BODY",
+    "escalationRegisterStatus": 400,
+    "escalationUserExists": false,
+    "invalidPasswordErrorCode": "INVALID_CREDENTIALS",
+    "invalidPasswordStatus": 401,
+    "loginBodyKeys": [
       "authenticated",
+      "csrfToken",
       "domainId",
+      "ok",
+      "permissions",
       "roles",
+      "session",
       "uid",
+      "user",
       "username"
     ],
-    "sessionSetCookiePresent": false,
-    "tokenProbeErrorCode": "INTERNAL_ERROR",
-    "tokenProbeStatus": 500
+    "loginCsrfMatchesBody": true,
+    "loginSetCookieCount": 2,
+    "loginSetCookieNames": [
+      "codenavi_csrf",
+      "codenavi_sid"
+    ],
+    "loginStatus": 200,
+    "loginTokenAbsent": true,
+    "passwordHash": {
+      "algorithm": "pbkdf2_sha256",
+      "derivedBytes": 32,
+      "iterations": 210000,
+      "notPlaintext": true,
+      "partCount": 4,
+      "prefixOk": true,
+      "saltBytes": 16,
+      "secondUserHashDiffers": true
+    },
+    "registerBodyKeys": [
+      "authenticated",
+      "csrfToken",
+      "domainId",
+      "ok",
+      "permissions",
+      "roles",
+      "session",
+      "uid",
+      "user",
+      "username"
+    ],
+    "registerCookieAttributesMatchLogin": true,
+    "registerCsrfMatchesBody": true,
+    "registerDomainId": "default",
+    "registerResponseRoles": [
+      "learner"
+    ],
+    "registerSetCookieCount": 2,
+    "registerSetCookieNames": [
+      "codenavi_csrf",
+      "codenavi_sid"
+    ],
+    "registerStatus": 201,
+    "registerTokenAbsent": true,
+    "registerUid": 101,
+    "registerUsername": "tc10-learner",
+    "storedRoles": [
+      "learner"
+    ]
   },
   "cleanup": {
     "containerRemoved": true,
@@ -31,26 +97,22 @@
     "tempDirectoryCleaned": true
   },
   "completion": {
+    "authRateLimitEnforced": false,
+    "ciGitHubActionsProven": false,
     "completionOK": false,
-    "httpSessionRotationEndpointPresent": false,
-    "nativeBearerLogoutRevokesSession": false,
-    "nativeTokenIssuanceHttpEndpointPresent": false,
-    "passwordVerificationImplemented": false,
-    "phase12SubmissionSubmitEndpointPresent": false,
-    "phase15DomainModuleHttpSurfaceComplete": false,
-    "roleBasedAuthorizationEnforcedOnProbedEndpoints": false,
-    "webLoginHttpEndpointPresent": false,
-    "webLoginSetCookieIssued": false
+    "emailVerificationPersistenceImplemented": false,
+    "g6Certified": false,
+    "humanStudyComplete": false,
+    "linuxCiSandboxProven": false,
+    "oidcHttpLoginEndpointPresent": false,
+    "passwordResetHttpEndpointPresent": false,
+    "patroniHaAndStagingProven": false,
+    "phase12HandoffComplete": false,
+    "phase15HandoffComplete": false,
+    "realAndroidDeviceSyncProven": false
   },
   "completionOK": false,
   "domainIsolation": {
-    "authorDraftBookmarkStatus": 404,
-    "authorDraftDetailStatus": 404,
-    "authorRoles": [
-      "admin",
-      "author",
-      "learner"
-    ],
     "bookmarkRows": [
       "default|9002|101",
       "default|9004|101",
@@ -77,9 +139,6 @@
     "domainBUsername": "tc10-bob",
     "domainDefaultBookmarkRows": 2,
     "domainSchoolBookmarkRows": 1,
-    "learnerDraftDetailStatus": 404,
-    "roleGatedBehaviorObserved": false,
-    "rolesExposedInSession": true,
     "sameDocIdCrossDomainTitleDiffers": true
   },
   "guest": {
@@ -114,21 +173,40 @@
     ],
     "listTotal": 2,
     "sessionAuthenticated": false,
+    "sessionCsrfTokenAbsent": true,
     "sessionDomainIdNull": true,
+    "sessionFieldAbsent": true,
+    "sessionPermissions": {
+      "author": false,
+      "publish": false,
+      "rejudge": false
+    },
+    "sessionResponseKeys": [
+      "authenticated",
+      "domainId",
+      "permissions",
+      "roles",
+      "uid",
+      "user",
+      "username"
+    ],
     "sessionRoles": [],
     "sessionStatus": 200,
     "sessionUidNull": true,
+    "sessionUserNull": true,
     "sessionUsernameNull": true
   },
   "handoff": {
     "phase12": {
       "androidRealDeviceSync": "NOT_RUN",
-      "realLoginEndpoint": false,
+      "realLoginEndpoint": true,
       "sessionAndBookmarkOverRealHttp": true,
       "submissionHistoryBodyIsEmptyArray": true,
       "submissionHistoryGetStatus": 200,
-      "submissionSubmitPostErrorCode": "INTERNAL_ERROR",
-      "submissionSubmitPostStatus": 500
+      "submissionSubmitPostErrorCode": "PROBLEM_ID",
+      "submissionSubmitPostStatus": 400,
+      "submissionSubmitUnauthenticatedErrorCode": "AUTH_REQUIRED",
+      "submissionSubmitUnauthenticatedStatus": 401
     },
     "phase15": {
       "declaredRouteGroups": [
@@ -145,106 +223,142 @@
         "tutor"
       ],
       "declaredRouteGroupsCount": 11,
-      "domainModuleHttpSurfaceComplete": false,
+      "domainModuleHttpSurfaceComplete": true,
       "groupsWithPublicHttpController": [
-        "catalog",
-        "identity",
-        "submission",
-        "system"
-      ],
-      "groupsWithoutPublicHttpController": [
         "audit",
         "authoring",
+        "catalog",
         "contest",
         "game",
+        "identity",
         "judging",
         "leaderboard",
+        "submission",
+        "system",
         "tutor"
       ],
-      "httpControllerCount": 5,
+      "groupsWithoutPublicHttpController": [],
+      "httpControllerCount": 12,
       "httpControllers": [
+        "AuditController",
         "AuthController",
+        "AuthoringController",
         "CatalogController",
+        "ContestController",
+        "GameController",
         "InternalJudgingWorkerController",
+        "JudgingController",
+        "LeaderboardController",
         "SubmissionController",
-        "SystemController"
+        "SystemController",
+        "TutorController"
       ],
       "internalWorkerControllerCount": 1,
       "internalWorkerControllers": [
         "InternalJudgingWorkerController"
       ],
-      "publicApiControllerCount": 4,
+      "publicApiControllerCount": 11,
       "publicApiControllers": [
+        "AuditController",
         "AuthController",
+        "AuthoringController",
         "CatalogController",
+        "ContestController",
+        "GameController",
+        "JudgingController",
+        "LeaderboardController",
         "SubmissionController",
-        "SystemController"
+        "SystemController",
+        "TutorController"
       ]
     }
   },
   "identitySourceScan": {
     "authControllerGetMappings": 1,
-    "authControllerPostMappings": 1,
-    "httpControllerCount": 5,
+    "authControllerPostMappings": 3,
+    "authRateLimitReferences": 0,
+    "emailPersistenceReferences": 0,
+    "httpControllerCount": 12,
     "httpControllers": [
+      "AuditController",
       "AuthController",
+      "AuthoringController",
       "CatalogController",
+      "ContestController",
+      "GameController",
       "InternalJudgingWorkerController",
+      "JudgingController",
+      "LeaderboardController",
       "SubmissionController",
-      "SystemController"
+      "SystemController",
+      "TutorController"
     ],
     "internalWorkerControllerCount": 1,
     "internalWorkerControllers": [
       "InternalJudgingWorkerController"
     ],
-    "kotlinFilesScanned": 34,
-    "loginEndpointMappings": 0,
-    "passwordVerificationReferences": 0,
-    "publicApiControllerCount": 4,
+    "kotlinFilesScanned": 66,
+    "oidcEndpointMappings": 0,
+    "passwordHashingReferences": 23,
+    "passwordResetEndpointMappings": 0,
+    "publicApiControllerCount": 11,
     "publicApiControllers": [
+      "AuditController",
       "AuthController",
+      "AuthoringController",
       "CatalogController",
+      "ContestController",
+      "GameController",
+      "JudgingController",
+      "LeaderboardController",
       "SubmissionController",
-      "SystemController"
+      "SystemController",
+      "TutorController"
     ],
     "roleAuthorizationChecksInControllers": 0,
-    "secureCookiePropertyReads": 0,
-    "setCookieCalls": 0
+    "roleAuthorizationChecksInServices": 41,
+    "secureCookiePropertyReads": 5,
+    "setCookieCalls": 4
   },
   "invariants": {
-    "authIssuanceEndpointsAbsentMeasured": true,
-    "bearerLogoutNoOpMeasured": true,
+    "authIssuanceEndpointsImplemented": true,
+    "bearerLogoutRevokesSession": true,
     "cleanupComplete": true,
     "completionGapsRecorded": true,
-    "cookieLogoutRevokesOnlyOwnSession": true,
-    "dbSimulatedRotationInvalidatesOld": true,
+    "cookieLogoutRevokesAndClears": true,
     "domainIsolationEnforced": true,
     "guestPublicSurfaceReadOnly": true,
     "handoffEvidenceCompleteForOpenDecision": true,
     "logsContainNoSecrets": true,
-    "nativeBearerAudienceEnforced": true,
+    "nativeBearerIssuedAndAudienceEnforced": true,
     "perDeviceRevocationIsolated": true,
-    "rolesSurfaceOnlyNoRoleGate": true,
+    "registerPasswordAndRoleSafety": true,
+    "roleAuthorizationEnforcedOnEndpoints": true,
     "sanitizationClean": true,
-    "serverSideBearerRevokeRejected": true,
+    "serverSideRevokeInvalidatesBearerOnly": true,
+    "sessionRotationOnLogin": true,
     "springReadyAndMigrated": true,
-    "webCsrfEnforced": true,
-    "webSessionCookieRecognized": true
+    "webCookieSessionAuthenticated": true,
+    "webCsrfEnforced": true
   },
   "invariantsOK": true,
   "labels": {
+    "authRateLimit": "NOT_IMPLEMENTED",
     "ciGitHubActions": "NOT_RUN_CI",
+    "emailVerificationPersistence": "NOT_IMPLEMENTED",
     "g6Certification": "NOT_RUN",
+    "gradleSuiteThisAudit": "NOT_RUN",
     "humanStudy": "NOT_RUN_HUMAN_STUDY",
     "linuxCiSandbox": "NOT_RUN_EXTERNAL_SANDBOX",
+    "nativeBearerAuth": "NATIVE_LOGIN_ISSUES_CODENAVI_API_BEARER",
+    "oidcHttpLogin": "NOT_IMPLEMENTED",
     "patroniHAAndStaging": "NOT_RUN",
     "phase12Handoff": "PARTIAL_GAP_OPEN",
-    "phase15Handoff": "PARTIAL_GAP_OPEN",
+    "phase15Handoff": "HTTP_SURFACE_COMPLETE_HANDOFF_OPEN",
     "realAndroidDeviceSync": "NOT_RUN",
-    "springHttpSessionRotation": "SERVICE_ONLY_NO_HTTP_ENDPOINT",
-    "springIntegrationTests": "local-testcontainers-pg17-clean-tree",
-    "springLoginHttpEndpoints": "NOT_IMPLEMENTED",
-    "springRoleAuthorization": "ROLES_IN_SESSION_DTO_ONLY",
+    "springHttpSessionRotation": "LOGIN_ROTATES_COOKIE_SESSION",
+    "springLoginHttpEndpoints": "IMPLEMENTED_VERIFIED_HTTP",
+    "springRoleAuthorization": "ENFORCED_ON_PROBED_ENDPOINTS",
     "springSessionWebNative": "real-local-spring-boot-postgresql17-http"
   },
   "logs": {
@@ -258,10 +372,22 @@
   "nativeBearer": {
     "authMethodFieldAbsent": true,
     "authenticated": true,
+    "bodyAudienceLoginStatus": 200,
+    "bodyAudienceTokenDistinct": true,
+    "bodyAudienceTokenEqualsCookieSid": true,
+    "bodyAudienceTokenFormatOk": true,
+    "bodyAudienceTokenPresent": true,
     "bookmarkProblemId": 9004,
     "bookmarkValue": true,
     "bookmarkWithoutCsrfStatus": 200,
+    "cookieLoginTokenAbsent": true,
+    "csrfTokenPresentOnBearer": false,
     "domainId": "default",
+    "headerLoginSetCookieCount": 2,
+    "headerLoginStatus": 200,
+    "headerTokenEqualsCookieSid": true,
+    "headerTokenFormatOk": true,
+    "headerTokenPresent": true,
     "malformedTokenErrorCode": "TOKEN_INVALID",
     "malformedTokenStatus": 401,
     "roles": [
@@ -279,30 +405,54 @@
   },
   "revocation": {
     "bearerLogout": {
-      "nativeLogoutRevokesBearer": false,
+      "clearedCookieCount": 2,
+      "clearedCookieNames": [
+        "codenavi_csrf",
+        "codenavi_sid"
+      ],
+      "nativeLogoutRevokesBearer": true,
       "ok": true,
-      "sessionRowAfter": 1,
-      "sessionStillAuthenticatedAfter": true,
-      "status": 200
+      "otherCookieSessionStillAuthenticated": true,
+      "sessionRowAfter": 0,
+      "status": 200,
+      "subsequentBearerMutationErrorCode": "TOKEN_INVALID",
+      "subsequentBearerMutationStatus": 401,
+      "subsequentBearerSessionErrorCode": "TOKEN_INVALID",
+      "subsequentBearerSessionStatus": 401
+    },
+    "cookieLogoutClearedCookieCount": 2,
+    "cookieLogoutClearedCookieNames": [
+      "codenavi_csrf",
+      "codenavi_sid"
+    ],
+    "cookieLogoutClearedCookies": {
+      "csrf": {
+        "emptyValue": true,
+        "httpOnly": true,
+        "maxAge": 0,
+        "name": "codenavi_csrf",
+        "path": "/",
+        "sameSite": "Lax",
+        "secure": true,
+        "valueLength": 0
+      },
+      "session": {
+        "emptyValue": true,
+        "httpOnly": true,
+        "maxAge": 0,
+        "name": "codenavi_sid",
+        "path": "/",
+        "sameSite": "Lax",
+        "secure": true,
+        "valueLength": 0
+      }
     },
     "cookieLogoutOk": true,
-    "cookieLogoutSetCookiePresent": false,
     "cookieLogoutStatus": 200,
     "cookieMutateAfterLogoutErrorCode": "AUTH_REQUIRED",
     "cookieMutateAfterLogoutStatus": 401,
     "cookieSessionAfterLogoutAuthenticated": false,
     "cookieSessionRowAfterLogout": 0,
-    "dbSimulatedRotation": {
-      "httpEndpointPresent": false,
-      "newBearerAfterRotationAuthenticated": true,
-      "newBearerAfterRotationStatus": 200,
-      "newBearerRowAfter": 1,
-      "newCookieAfterRotationAuthenticated": true,
-      "oldBearerAfterRotationErrorCode": "TOKEN_INVALID",
-      "oldBearerAfterRotationStatus": 401,
-      "oldBearerRowAfter": 0,
-      "oldCookieAfterRotationAuthenticated": false
-    },
     "perDevice": {
       "otherDeviceBearerAuthenticatedAfter": true,
       "otherDeviceBearerBookmarkAfterStatus": 200,
@@ -318,10 +468,54 @@
       "bearerGetAfterErrorCode": "TOKEN_INVALID",
       "bearerGetAfterStatus": 401,
       "bearerRowAfterDbRevoke": 0,
+      "bearerRowBeforeDbRevoke": 1,
       "otherCookieSessionStillAuthenticated": true
     }
   },
+  "roleAuthorization": {
+    "adminAdminAuditActorUids": [
+      102,
+      103
+    ],
+    "adminAdminAuditContainsRevisionCreate": true,
+    "adminAdminAuditItemCount": 2,
+    "adminAdminAuditItemsIsArray": true,
+    "adminAdminAuditLimit": 50,
+    "adminAdminAuditResponseKeys": [
+      "items",
+      "limit"
+    ],
+    "adminAdminAuditStatus": 200,
+    "adminAuthoringPostStatus": 201,
+    "adminAuthoringProblemId": 2,
+    "adminAuthoringProblemStatus": "draft",
+    "adminRoles": [
+      "admin",
+      "learner"
+    ],
+    "adminSessionStatus": 200,
+    "adminUsername": "tc10-admin",
+    "authorAdminAuditErrorCode": "PERMISSION_DENIED",
+    "authorAdminAuditStatus": 403,
+    "authorAuthoringPostStatus": 201,
+    "authorAuthoringProblemId": 1,
+    "authorAuthoringProblemStatus": "draft",
+    "authorRoles": [
+      "author",
+      "learner"
+    ],
+    "authorSessionStatus": 200,
+    "authorUsername": "tc10-author",
+    "guestAuthoringPostErrorCode": "AUTHENTICATION_REQUIRED",
+    "guestAuthoringPostStatus": 401,
+    "learnerAdminAuditErrorCode": "PERMISSION_DENIED",
+    "learnerAdminAuditStatus": 403,
+    "learnerAuthoringPostErrorCode": "PERMISSION_DENIED",
+    "learnerAuthoringPostStatus": 403,
+    "roleGatedBehaviorObserved": true
+  },
   "sanitization": {
+    "containsBearerToken": false,
     "containsContainerName": false,
     "containsCsrfToken": false,
     "containsDbPassword": false,
@@ -333,7 +527,24 @@
     "containsTimestamp": false
   },
   "schemaVersion": "spring-session-phase10-evidence-v1",
-  "scope": "local-spring-pg17-session-web-native-domain-revocation",
+  "scope": "local-spring-pg17-auth-session-role-revocation",
+  "sessionRotation": {
+    "blockedLoginWithoutCsrfErrorCode": "CSRF_INVALID",
+    "blockedLoginWithoutCsrfStatus": 403,
+    "initialLoginStatus": 200,
+    "newCookieAuthenticatedAfter": true,
+    "newCookieCsrfTokenMatchesCookie": true,
+    "newCookieCsrfTokenPresent": true,
+    "newCookieUsername": "tc10-learner",
+    "newSessionRowAfter": 1,
+    "oldAndNewCsrfDiffer": true,
+    "oldAndNewSidDiffer": true,
+    "oldCookieAuthenticatedAfter": false,
+    "oldSessionRowAfter": 0,
+    "oldSessionRowAfterBlockedLogin": 1,
+    "rotatedLoginCsrfMatchesBody": true,
+    "rotatedLoginStatus": 200
+  },
   "spring": {
     "backend": "spring-boot-kotlin-postgresql17",
     "flywayMigrationsApplied": 13,
@@ -341,21 +552,20 @@
     "loopbackOnly": true,
     "mongodb": false,
     "portNotForbidden8888": true,
-    "readyzStatus": 200
+    "readyzStatus": 200,
+    "secureCookiesConfigured": true
   },
   "webCookie": {
+    "authMethodFieldAbsent": true,
     "authenticated": true,
-    "authorRoles": [
-      "admin",
-      "author",
-      "learner"
-    ],
     "csrfMismatchErrorCode": "CSRF_INVALID",
     "csrfMismatchStatus": 403,
     "csrfMissingCacheControl": "no-store",
     "csrfMissingErrorCode": "CSRF_INVALID",
     "csrfMissingRequestIdEchoed": true,
     "csrfMissingStatus": 403,
+    "csrfTokenMatchesCookie": true,
+    "csrfTokenPresent": true,
     "csrfValidBookmarkProblemId": 9002,
     "csrfValidBookmarkStatus": 200,
     "csrfValidBookmarkValue": true,
@@ -371,12 +581,30 @@
     ],
     "logoutWithoutCsrfErrorCode": "CSRF_INVALID",
     "logoutWithoutCsrfStatus": 403,
+    "permissions": {
+      "author": false,
+      "publish": false,
+      "rejudge": false
+    },
     "roles": [
       "learner"
     ],
+    "sessionResponseKeys": [
+      "authenticated",
+      "csrfToken",
+      "domainId",
+      "permissions",
+      "roles",
+      "session",
+      "uid",
+      "user",
+      "username"
+    ],
     "sessionStatus": 200,
-    "setCookiePresent": false,
+    "setCookiePresentOnSessionGet": false,
     "uid": 101,
+    "userId": 101,
+    "userName": "TC10 Learner",
     "username": "tc10-learner"
   }
 }

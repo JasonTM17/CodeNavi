@@ -2,6 +2,7 @@ package vn.codenavi.leaderboard.infrastructure.postgres
 
 import org.springframework.jdbc.core.simple.JdbcClient
 import vn.codenavi.leaderboard.api.LeaderboardApi
+import vn.codenavi.leaderboard.api.PracticeRecordRow
 import vn.codenavi.leaderboard.api.StandingRow
 import java.math.BigDecimal
 import java.sql.Timestamp
@@ -76,5 +77,52 @@ class PostgresLeaderboardRepository(
                 )
             }
             .list()
+    }
+
+    override fun listPracticeRecords(domainId: String): List<PracticeRecordRow> {
+        return jdbc.sql(
+            """
+            SELECT r.uid, r.pid, r.verdict, r.created_at
+            FROM submission.records r
+            JOIN catalog.problems p
+              ON p.domain_id = r.domain_id AND p.doc_id = r.pid AND p.visibility = 'published'
+            WHERE r.domain_id = :domainId
+              AND r.purpose = 'submit'
+              AND r.lifecycle = 'finished'
+            ORDER BY r.created_at ASC, r.id ASC
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .query { rs, _ ->
+                PracticeRecordRow(
+                    uid = rs.getLong("uid"),
+                    pid = rs.getInt("pid"),
+                    verdict = rs.getString("verdict"),
+                    createdAt = rs.getTimestamp("created_at").toInstant(),
+                )
+            }
+            .list()
+    }
+
+    override fun profileDisplayNames(domainId: String, uids: List<Long>): Map<Long, String> {
+        if (uids.isEmpty()) return emptyMap()
+        val out = linkedMapOf<Long, String>()
+        jdbc.sql(
+            """
+            SELECT u.uid,
+                   COALESCE(NULLIF(p.summary->>'displayName', ''), NULLIF(u.display_name, '')) AS display_name
+            FROM identity.users u
+            LEFT JOIN leaderboard.user_profiles p
+              ON p.domain_id = u.domain_id AND p.uid = u.uid
+            WHERE u.domain_id = :domainId
+              AND u.uid = ANY(:uids::BIGINT[])
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("uids", uids.toTypedArray())
+            .query { rs, _ -> rs.getLong("uid") to rs.getString("display_name") }
+            .list()
+            .forEach { (uid, name) -> if (!name.isNullOrBlank()) out[uid] = name }
+        return out
     }
 }

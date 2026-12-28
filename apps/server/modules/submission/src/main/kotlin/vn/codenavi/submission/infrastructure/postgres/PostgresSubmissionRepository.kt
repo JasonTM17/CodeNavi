@@ -15,6 +15,7 @@ import vn.codenavi.submission.api.AdmitSubmissionCommand
 import vn.codenavi.submission.api.FinalizeRecordCommand
 import vn.codenavi.submission.api.SubmissionApi
 import vn.codenavi.submission.api.SubmissionSummaryView
+import java.sql.ResultSet
 import java.sql.Timestamp
 import java.time.Instant
 import java.util.UUID
@@ -69,13 +70,32 @@ open class PostgresSubmissionRepository(
             if (!CryptoDigest.constantTimeEquals(existing.first, fingerprint)) {
                 throw ConflictError("IDEMPOTENCY_CONFLICT")
             }
+            val replay = jdbc.sql(
+                """
+                SELECT pid, generation, lifecycle
+                FROM submission.records
+                WHERE id = :recordId AND domain_id = :domainId AND uid = :uid
+                """.trimIndent(),
+            )
+                .param("recordId", existing.second)
+                .param("domainId", command.domainId)
+                .param("uid", command.uid)
+                .query { rs, _ ->
+                    Triple(
+                        rs.getInt("pid"),
+                        rs.getInt("generation"),
+                        rs.getString("lifecycle"),
+                    )
+                }
+                .optional()
+                .orElse(null)
             return AcceptedSubmission(
                 recordId = existing.second,
                 domainId = command.domainId,
                 uid = command.uid,
-                pid = command.pid,
-                generation = 1,
-                lifecycle = "queued",
+                pid = replay?.first ?: command.pid,
+                generation = replay?.second ?: 1,
+                lifecycle = replay?.third ?: "queued",
                 replayed = true,
             )
         }
@@ -320,6 +340,9 @@ open class PostgresSubmissionRepository(
                 revision_id = :revId,
                 generation = generation + 1,
                 sequence = sequence + 1,
+                verdict = NULL,
+                score = NULL,
+                stars = NULL,
                 finished_at = NULL
             WHERE id = :recordId
               AND domain_id = :domainId
@@ -347,7 +370,7 @@ open class PostgresSubmissionRepository(
         val safeLimit = limit.coerceIn(1, 100)
         return jdbc.sql(
             """
-            SELECT id, pid, purpose, pillar, runtime_id, lifecycle, verdict, score, stars, generation, created_at
+            SELECT id, pid, purpose, pillar, runtime_id, lifecycle, verdict, score, stars, generation, created_at, revision_id
             FROM submission.records
             WHERE domain_id = :domainId AND uid = :uid
             ORDER BY created_at DESC, id DESC
@@ -370,6 +393,7 @@ open class PostgresSubmissionRepository(
                     stars = rs.getObject("stars")?.let { (it as Number).toInt() },
                     generation = rs.getInt("generation"),
                     createdAt = rs.getTimestamp("created_at").toInstant(),
+                    revisionId = rs.getObject("revision_id", UUID::class.java),
                 )
             }
             .list()
@@ -378,7 +402,7 @@ open class PostgresSubmissionRepository(
     override fun findPublicSummary(domainId: String, uid: Long, recordId: UUID): SubmissionSummaryView? {
         return jdbc.sql(
             """
-            SELECT id, pid, purpose, pillar, runtime_id, lifecycle, verdict, score, stars, generation, created_at
+            SELECT id, pid, purpose, pillar, runtime_id, lifecycle, verdict, score, stars, generation, created_at, revision_id
             FROM submission.records
             WHERE domain_id = :domainId AND uid = :uid AND id = :id
             """.trimIndent(),
@@ -386,23 +410,41 @@ open class PostgresSubmissionRepository(
             .param("domainId", domainId)
             .param("uid", uid)
             .param("id", recordId)
-            .query { rs, _ ->
-                SubmissionSummaryView(
-                    recordId = rs.getObject("id", UUID::class.java),
-                    pid = rs.getInt("pid"),
-                    purpose = rs.getString("purpose"),
-                    pillar = rs.getString("pillar"),
-                    runtimeId = rs.getString("runtime_id"),
-                    lifecycle = rs.getString("lifecycle"),
-                    verdict = rs.getString("verdict"),
-                    score = rs.getBigDecimal("score"),
-                    stars = rs.getObject("stars")?.let { (it as Number).toInt() },
-                    generation = rs.getInt("generation"),
-                    createdAt = rs.getTimestamp("created_at").toInstant(),
-                )
-            }
+            .query { rs, _ -> mapSummary(rs) }
             .optional()
             .orElse(null)
+    }
+
+    override fun findSummaryById(domainId: String, recordId: UUID): SubmissionSummaryView? {
+        return jdbc.sql(
+            """
+            SELECT id, pid, purpose, pillar, runtime_id, lifecycle, verdict, score, stars, generation, created_at, revision_id
+            FROM submission.records
+            WHERE domain_id = :domainId AND id = :id
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("id", recordId)
+            .query { rs, _ -> mapSummary(rs) }
+            .optional()
+            .orElse(null)
+    }
+
+    private fun mapSummary(rs: ResultSet): SubmissionSummaryView {
+        return SubmissionSummaryView(
+            recordId = rs.getObject("id", UUID::class.java),
+            pid = rs.getInt("pid"),
+            purpose = rs.getString("purpose"),
+            pillar = rs.getString("pillar"),
+            runtimeId = rs.getString("runtime_id"),
+            lifecycle = rs.getString("lifecycle"),
+            verdict = rs.getString("verdict"),
+            score = rs.getBigDecimal("score"),
+            stars = rs.getObject("stars")?.let { (it as Number).toInt() },
+            generation = rs.getInt("generation"),
+            createdAt = rs.getTimestamp("created_at").toInstant(),
+            revisionId = rs.getObject("revision_id", UUID::class.java),
+        )
     }
 
     @Transactional

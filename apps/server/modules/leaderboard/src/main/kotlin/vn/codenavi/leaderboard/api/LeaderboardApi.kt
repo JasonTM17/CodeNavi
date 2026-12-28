@@ -12,6 +12,14 @@ data class StandingRow(
     val viewScope: String,
 )
 
+/** Narrow projection of one finished submit record for the practice leaderboard (no source/result blobs). */
+data class PracticeRecordRow(
+    val uid: Long,
+    val pid: Int,
+    val verdict: String?,
+    val createdAt: Instant,
+)
+
 interface LeaderboardApi {
     fun upsertStanding(
         domainId: String,
@@ -27,4 +35,10 @@ interface LeaderboardApi {
     )
 
     fun getStandings(domainId: String, contestId: UUID, viewScope: String, limit: Int): List<StandingRow>
+
+    /** Finished submit records whose problem is published in this domain, oldest first. */
+    fun listPracticeRecords(domainId: String): List<PracticeRecordRow>
+
+    /** Display names keyed by uid; users without a public name are absent. */
+    fun profileDisplayNames(domainId: String, uids: List<Long>): Map<Long, String>
 }

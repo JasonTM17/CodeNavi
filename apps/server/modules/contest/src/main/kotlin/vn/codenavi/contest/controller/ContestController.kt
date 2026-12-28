@@ -1,0 +1,94 @@
+package vn.codenavi.contest.controller
+
+import com.fasterxml.jackson.databind.JsonNode
+import jakarta.servlet.http.HttpServletRequest
+import org.springframework.http.HttpStatus
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestParam
+import org.springframework.web.bind.annotation.ResponseStatus
+import org.springframework.web.bind.annotation.RestController
+import vn.codenavi.contest.dto.ArchiveContestResponse
+import vn.codenavi.contest.dto.ClarificationDto
+import vn.codenavi.contest.dto.ClarificationListResponse
+import vn.codenavi.contest.dto.ContestListResponse
+import vn.codenavi.contest.dto.ContestResponse
+import vn.codenavi.contest.dto.RegisterResponse
+import vn.codenavi.contest.dto.ScoreboardResponse
+import vn.codenavi.contest.service.ContestService
+import vn.codenavi.platform.domain.Principal
+
+@RestController
+class ContestController(
+    private val contestService: ContestService,
+) {
+    @GetMapping("/codenavi/api/v1/contests")
+    fun listContests(
+        request: HttpServletRequest,
+        @RequestParam(required = false) page: String?,
+        @RequestParam(required = false) limit: String?,
+    ): ContestListResponse = contestService.listContests(principal(request), page, limit)
+
+    @PostMapping("/codenavi/api/v1/contests")
+    @ResponseStatus(HttpStatus.CREATED)
+    fun createContest(
+        request: HttpServletRequest,
+        @RequestBody(required = false) body: JsonNode?,
+    ): ContestResponse = contestService.createContest(principal(request), body)
+
+    @GetMapping("/codenavi/api/v1/contests/{cid}")
+    fun getContest(
+        request: HttpServletRequest,
+        @PathVariable cid: String,
+    ): ContestResponse = contestService.getContest(principal(request), cid)
+
+    @PostMapping("/codenavi/api/v1/contests/{cid}/register")
+    fun register(
+        request: HttpServletRequest,
+        @PathVariable cid: String,
+        @RequestBody(required = false) body: JsonNode?,
+    ): RegisterResponse = contestService.register(principal(request), cid, body)
+
+    @PostMapping("/codenavi/api/v1/contests/{cid}/archive")
+    fun archive(
+        request: HttpServletRequest,
+        @PathVariable cid: String,
+        @RequestBody(required = false) body: JsonNode?,
+    ): ArchiveContestResponse = contestService.archive(principal(request), cid, body)
+
+    @GetMapping("/codenavi/api/v1/contests/{cid}/scoreboard", "/codenavi/api/v1/contests/{cid}/scoreboard/export")
+    fun scoreboard(
+        request: HttpServletRequest,
+        @PathVariable cid: String,
+        @RequestParam(required = false) full: String?,
+        @RequestParam(required = false) page: String?,
+        @RequestParam(required = false) limit: String?,
+    ): ScoreboardResponse = contestService.scoreboard(principal(request), cid, full, page, limit)
+
+    @GetMapping("/codenavi/api/v1/contests/{cid}/clarifications")
+    fun listClarifications(
+        request: HttpServletRequest,
+        @PathVariable cid: String,
+    ): ClarificationListResponse = contestService.listClarifications(principal(request), cid)
+
+    @PostMapping("/codenavi/api/v1/contests/{cid}/clarifications")
+    @ResponseStatus(HttpStatus.CREATED)
+    fun createClarification(
+        request: HttpServletRequest,
+        @PathVariable cid: String,
+        @RequestBody(required = false) body: JsonNode?,
+    ): ClarificationDto = contestService.createClarification(principal(request), cid, body)
+
+    @PostMapping("/codenavi/api/v1/contests/{cid}/clarifications/{clarId}/answer")
+    fun answerClarification(
+        request: HttpServletRequest,
+        @PathVariable cid: String,
+        @PathVariable clarId: String,
+        @RequestBody(required = false) body: JsonNode?,
+    ): ClarificationDto = contestService.answerClarification(principal(request), cid, clarId, body)
+
+    private fun principal(request: HttpServletRequest): Principal? =
+        request.getAttribute("codenavi.principal") as? Principal
+}

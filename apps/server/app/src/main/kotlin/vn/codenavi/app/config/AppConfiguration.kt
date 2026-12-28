@@ -21,6 +21,7 @@ import vn.codenavi.game.api.GameApi
 import vn.codenavi.game.infrastructure.postgres.PostgresGameRepository
 import vn.codenavi.identity.api.IdentityApi
 import vn.codenavi.identity.infrastructure.postgres.PostgresIdentityRepository
+import vn.codenavi.identity.service.AuthService
 import vn.codenavi.judging.api.JudgingApi
 import vn.codenavi.judging.infrastructure.postgres.PostgresJudgingRepository
 import vn.codenavi.leaderboard.api.LeaderboardApi
@@ -51,6 +52,14 @@ class AppConfiguration {
         jdbc: JdbcClient,
         @Value("\${codenavi.session-secret}") sessionSecret: String,
     ): IdentityApi = PostgresIdentityRepository(jdbc, sessionSecret)
+
+    @Bean
+    fun authService(
+        identityApi: IdentityApi,
+        clock: Clock,
+        @Value("\${codenavi.session-secret}") sessionSecret: String,
+        @Value("\${codenavi.secure-cookies:true}") secureCookies: Boolean,
+    ): AuthService = AuthService(identityApi, clock, sessionSecret, secureCookies)
 
     @Bean
     fun problemReadPort(jdbc: JdbcClient, mapper: ObjectMapper): ProblemReadPort =

@@ -4,8 +4,10 @@ import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.transaction.annotation.Transactional
 import vn.codenavi.catalog.api.ProblemReadPort
 import vn.codenavi.game.api.GameApi
+import vn.codenavi.game.api.GameHintRow
 import vn.codenavi.game.api.RebuiltProgression
 import vn.codenavi.game.api.RunHoldRow
+import vn.codenavi.game.api.WeeklyBestRow
 import vn.codenavi.game.api.WeeklyStandingRow
 import vn.codenavi.platform.domain.NotFoundError
 import vn.codenavi.platform.domain.RateLimitedError
@@ -139,6 +141,160 @@ open class PostgresGameRepository(
             .param("levelId", levelId)
             .param("digest", designDigest)
             .update()
+    }
+
+    /**
+     * Compensation counterpart to a reservation: decrements only this holder's ref and deletes the row
+     * only when nobody else holds it and admission never settled it. Settled rows are never returned
+     * to the daily budget.
+     */
+    @Transactional
+    override fun releaseRunHold(
+        domainId: String,
+        uid: Long,
+        dayKey: LocalDate,
+        levelId: String,
+        designDigest: String,
+        now: Instant,
+    ): Boolean {
+        AdvisoryLocks.lockInTransaction(jdbc, "game:budget:$domainId:$uid:$dayKey")
+        val decremented = jdbc.sql(
+            """
+            UPDATE game.runs
+            SET refs = GREATEST(refs - 1, 0)
+            WHERE domain_id = :domainId AND uid = :uid AND day_key = :dayKey
+              AND level_id = :levelId AND design_digest = :digest AND settled = FALSE
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("uid", uid)
+            .param("dayKey", Date.valueOf(dayKey))
+            .param("levelId", levelId)
+            .param("digest", designDigest)
+            .update()
+        val removed = jdbc.sql(
+            """
+            DELETE FROM game.runs
+            WHERE domain_id = :domainId AND uid = :uid AND day_key = :dayKey
+              AND level_id = :levelId AND design_digest = :digest AND settled = FALSE AND refs <= 0
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("uid", uid)
+            .param("dayKey", Date.valueOf(dayKey))
+            .param("levelId", levelId)
+            .param("digest", designDigest)
+            .update()
+        return decremented > 0 || removed > 0
+    }
+
+    override fun countRunsOnDay(domainId: String, uid: Long, dayKey: LocalDate): Int {
+        return jdbc.sql(
+            "SELECT COUNT(*) FROM game.runs WHERE domain_id = :domainId AND uid = :uid AND day_key = :dayKey",
+        )
+            .param("domainId", domainId)
+            .param("uid", uid)
+            .param("dayKey", Date.valueOf(dayKey))
+            .query(Int::class.java)
+            .single()
+    }
+
+    override fun hintUnlocksFor(domainId: String, uid: Long): List<GameHintRow> {
+        return jdbc.sql(
+            """
+            SELECT level_id, tier, unlocked_at
+            FROM game.hint_unlocks
+            WHERE domain_id = :domainId AND uid = :uid
+            ORDER BY level_id ASC, tier ASC
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("uid", uid)
+            .query { rs, _ ->
+                GameHintRow(
+                    levelId = rs.getString("level_id"),
+                    tier = rs.getInt("tier"),
+                    unlockedAt = rs.getTimestamp("unlocked_at").toInstant(),
+                )
+            }
+            .list()
+    }
+
+    override fun bestStarsByProblem(domainId: String, uid: Long): Map<Int, Int> {
+        val out = linkedMapOf<Int, Int>()
+        jdbc.sql(
+            """
+            SELECT pid, MAX(COALESCE(stars, 0))::INT AS best_stars
+            FROM submission.records
+            WHERE domain_id = :domainId
+              AND uid = :uid
+              AND purpose = 'submit'
+              AND lifecycle = 'finished'
+              AND verdict = 'AC'
+            GROUP BY pid
+            ORDER BY pid ASC
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("uid", uid)
+            .query { rs, _ -> rs.getInt("pid") to rs.getInt("best_stars") }
+            .list()
+            .forEach { (pid, stars) -> out[pid] = stars }
+        return out
+    }
+
+    override fun weeklyBestRows(domainId: String, weekStart: Instant, weekEnd: Instant): List<WeeklyBestRow> {
+        return jdbc.sql(
+            """
+            WITH best_per_level AS (
+                SELECT r.uid, r.pid, MAX(r.stars)::INT AS best_stars
+                FROM submission.records r
+                WHERE r.domain_id = :domainId
+                  AND r.purpose = 'submit'
+                  AND r.lifecycle = 'finished'
+                  AND r.created_at >= :weekStart
+                  AND r.created_at < :weekEnd
+                  AND r.stars > 0
+                GROUP BY r.uid, r.pid
+            )
+            SELECT uid, pid, best_stars
+            FROM best_per_level
+            ORDER BY uid ASC, pid ASC
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("weekStart", Timestamp.from(weekStart))
+            .param("weekEnd", Timestamp.from(weekEnd))
+            .query { rs, _ ->
+                WeeklyBestRow(
+                    uid = rs.getLong("uid"),
+                    pid = rs.getInt("pid"),
+                    bestStars = rs.getInt("best_stars"),
+                )
+            }
+            .list()
+    }
+
+    override fun displayNames(domainId: String, uids: List<Long>): Map<Long, String> {
+        if (uids.isEmpty()) return emptyMap()
+        val out = linkedMapOf<Long, String>()
+        jdbc.sql(
+            """
+            SELECT u.uid,
+                   COALESCE(NULLIF(p.summary->>'displayName', ''), NULLIF(u.display_name, '')) AS display_name
+            FROM identity.users u
+            LEFT JOIN leaderboard.user_profiles p
+              ON p.domain_id = u.domain_id AND p.uid = u.uid
+            WHERE u.domain_id = :domainId
+              AND u.uid = ANY(:uids::BIGINT[])
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("uids", uids.toTypedArray())
+            .query { rs, _ -> rs.getLong("uid") to rs.getString("display_name") }
+            .list()
+            .forEach { (uid, name) -> if (!name.isNullOrBlank()) out[uid] = name }
+        return out
     }
 
     /**
