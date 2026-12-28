@@ -1377,9 +1377,9 @@
     "springTestEvidence": {
       "auditRunsGradle": false,
       "gradleRunRecordedInDoc": "docs/spring-session-phase10.md",
-      "testFilesWithMethods": 20,
-      "testMethodsTotal": 67,
-      "testSourceFiles": 21
+      "testFilesWithMethods": 21,
+      "testMethodsTotal": 70,
+      "testSourceFiles": 22
     }
   },
   "sessionRotation": {
@@ -1422,9 +1422,9 @@
         "testFiles": 2
       },
       "integration": {
-        "files": 13,
-        "methods": 38,
-        "testFiles": 12
+        "files": 14,
+        "methods": 41,
+        "testFiles": 13
       },
       "unit": {
         "files": 4,
@@ -1432,9 +1432,9 @@
         "testFiles": 4
       }
     },
-    "testFilesWithMethods": 20,
-    "testMethodsTotal": 67,
-    "testSourceFiles": 21
+    "testFilesWithMethods": 21,
+    "testMethodsTotal": 70,
+    "testSourceFiles": 22
   },
   "webCookie": {
     "authMethodFieldAbsent": true,
