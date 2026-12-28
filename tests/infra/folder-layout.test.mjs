@@ -297,8 +297,9 @@ const DOCKER_LAYOUT = {
 };
 
 const INFRA_SCRIPT_GROUPS = {
-    gates: ['ci-evidence-gate.mjs', 'ci-suite-runner.mjs', 'boundaries.mjs', 'check-doc-links.mjs', 'check.mjs', 'test.mjs'],
+    gates: ['ci-evidence-gate.mjs', 'ci-suite-runner.mjs', 'boundaries.mjs', 'check-doc-links.mjs', 'check.mjs', 'duplication-baseline.mjs', 'test.mjs'],
     certify: [
+        'certify-common.mjs',
         'certify-local-algorithm.mjs',
         'certify-local-judges.mjs',
         'certify-local-pattern.mjs',
@@ -329,13 +330,14 @@ const INFRA_SCRIPT_GROUPS = {
         'capacity-budget.mjs',
         'mongo-integration.mjs',
         'ops-data.cjs',
+        'reconcile-checks.mjs',
         'reconcile-data.mjs',
         'restore-acceptance.mjs',
         'restore.sh',
         'seed-restore-fixture.mjs',
     ],
     local: ['compose.sh', 'prepare-local.mjs'],
-    lib: ['local-env.mjs', 'restore-fixture.mjs'],
+    lib: ['command-runner.mjs', 'local-env.mjs', 'restore-fixture.mjs'],
 };
 
 test('LeetCode-inspired infrastructure zones exist at their documented paths', () => {

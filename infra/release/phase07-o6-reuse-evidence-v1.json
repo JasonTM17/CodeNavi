@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "phase": "07",
+  "scope": ["O6.A", "O6.B", "O6.C"],
+  "label": "offline-local-unit-and-contract",
+  "recordedAt": "2026-12-28",
+  "environment": {
+    "platform": "win32",
+    "node": "v24.12.0",
+    "mode": "offline-worktree",
+    "composeExecuted": false,
+    "browserLaunched": false,
+    "networkUsed": false
+  },
+  "measurement": {
+    "tool": "infra/scripts/gates/duplication-baseline.mjs",
+    "filesScanned": 777,
+    "textPairCount": 597,
+    "textPairCountWithoutTests": 240,
+    "syntaxParsedFiles": 661,
+    "syntaxGroupCount": 82,
+    "note": "Classes are reported separately and not summed into a duplication ratio; counts are a snapshot of this tree, not comparable to the historical e61330c baseline."
+  },
+  "verification": [
+    {
+      "command": "node --test tests/api/admin-operations.test.ts tests/api/authorization-matrix.test.ts",
+      "tests": 12,
+      "pass": 12,
+      "fail": 0,
+      "skipped": 0
+    },
+    {
+      "command": "node --test tests/infra/certification-scripts.test.mjs tests/infra/service-boundaries.test.mjs",
+      "tests": 34,
+      "pass": 34,
+      "fail": 0,
+      "skipped": 0
+    },
+    {
+      "command": "node --test tests/infra/reconcile-data.test.mjs tests/infra/folder-layout.test.mjs",
+      "tests": 33,
+      "pass": 33,
+      "fail": 0,
+      "skipped": 0
+    },
+    {
+      "command": "node --test tests/infra/o6-browser-setup.test.mjs tests/infra/o6-duplication-baseline.test.mjs tests/api/fixtures/app-fixtures.test.ts",
+      "tests": 10,
+      "pass": 10,
+      "fail": 0,
+      "skipped": 0
+    },
+    {
+      "command": "node infra/scripts/gates/check.mjs",
+      "result": "PASS"
+    }
+  ],
+  "notRun": [
+    "staging load, cost, timing and alert E01-E11 and E13-E21",
+    "host E2E Chromium catalog-browser, studio-browser and pages-contrast suites",
+    "real MongoDB E14 reconciliation (--mongo without a URL exits 3 NOT_RUN)",
+    "live Docker Compose, GoJudge, Spring and Python worker runtime certification (G6)",
+    "GitHub Actions CI",
+    "real Prometheus, Grafana and Alertmanager scraping plus production two-window O1 rule",
+    "G1-G6 target gates, candidate lock, E12 and E22 (Phase 08)"
+  ],
+  "notes": [
+    "npm run check: check.mjs PASS; check-doc-links --self-test scans the whole docs tree and fails in this isolated worktree on existing links to untracked plans/ and unbuilt apps/web/dist/antd-ui.js. The changed/new docs pass targeted check-doc-links."
+  ]
+}

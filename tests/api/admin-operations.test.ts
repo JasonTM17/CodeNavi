@@ -14,14 +14,9 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
-import { createApp, type AppOptions } from '../../apps/api/src/app.ts';
-import { MemoryStore, ObjectId } from '../../apps/api/src/platform/store.ts';
 import { buildUser, type AuthUser } from '../../apps/api/src/domain/constants.ts';
+import { ClientJar, createFixtureKit, createMemoryFixture } from './fixtures/app-fixtures.ts';
 import { discoverRouteInventory } from './route-inventory.ts';
-
-const require = createRequire(import.meta.url);
-const domain = require('../../apps/api/src/domain/validation.cjs');
 
 const API = '/codenavi/api/v1';
 const RUNTIME_DIGEST = `sha256:${'b'.repeat(64)}`;
@@ -41,190 +36,23 @@ function identityFor(req: any): AuthUser | null {
     return null;
 }
 
-class ClientJar {
-    cookie = '';
-    csrfToken = '';
-    readonly origin: string;
-    constructor(origin: string) {
-        this.origin = origin;
-    }
-
-    async req(method: string, path: string, body?: unknown, headers: Record<string, string> = {}) {
-        const requestHeaders: Record<string, string> = { ...headers };
-        if (this.cookie) requestHeaders.Cookie = this.cookie;
-        let payload: string | undefined;
-        if (method !== 'GET' && method !== 'HEAD') {
-            requestHeaders.Origin ||= this.origin;
-            requestHeaders['Content-Type'] ||= 'application/json';
-            if (this.csrfToken) requestHeaders['X-CodeNavi-CSRF'] ||= this.csrfToken;
-            payload = JSON.stringify(body ?? {});
-        }
-        const res = await fetch(`${this.origin}${path}`, {
-            method,
-            headers: requestHeaders,
-            body: payload,
-            redirect: 'manual',
-        });
-        const setCookie = res.headers.get('set-cookie');
-        if (setCookie) this.cookie = setCookie.split(';')[0];
-        const text = await res.text();
-        let json: any = null;
-        try {
-            json = JSON.parse(text);
-        } catch {}
-        return { status: res.status, headers: res.headers, json, text };
-    }
-
-    async session() {
-        const res = await this.req('GET', `${API}/session`);
-        assert.equal(res.status, 200);
-        this.csrfToken = res.json.csrfToken;
-        return res.json;
-    }
-}
-
 const ADMIN_HEADERS = { 'x-test-role': 'admin', 'x-test-uid': '900' };
 const AUTHOR_HEADERS = { 'x-test-role': 'author', 'x-test-uid': '501' };
 const LEARNER_HEADERS = { 'x-test-role': 'learner', 'x-test-uid': '601' };
 
+const fixtures = createFixtureKit({
+    manifest: { title: 'Admin operations fixture', tags: ['f4'], hiddenInput: 'HIDDEN_CASE_MARKER_F4' },
+    runtimeDigest: RUNTIME_DIGEST,
+    record: { time: 12, memory: 1024 },
+});
+const { seedProblem, record } = fixtures;
+
 function createFixture() {
-    const store = new MemoryStore();
-    const base: AppOptions = {
-        store,
-        devLocal: false,
-        port: 0,
-        worker: false,
-        seedProblems: false,
-        judgeRoster: false,
-        authenticate: (req) => identityFor(req),
-    };
-    return {
-        store,
-        alpha: createApp({ ...base, domainId: 'alpha' }),
-        beta: createApp({ ...base, domainId: 'beta' }),
-    };
+    return createMemoryFixture({ domains: ['alpha', 'beta'], authenticate: identityFor });
 }
 
-function docs(store: MemoryStore, name: string): any[] {
+function docs(store: any, name: string): any[] {
     return (store.collection(name) as any).docs;
-}
-
-function manifest() {
-    return {
-        contractVersion: 1,
-        title: 'Admin operations fixture',
-        mode: 'stdin_stdout',
-        runtimes: ['python'],
-        statement: { vi: 'Fixture statement' },
-        difficulty: 'easy',
-        tags: ['f4'],
-        limits: {
-            cpuMs: 1000,
-            wallMs: 2000,
-            memoryMb: 64,
-            pids: 16,
-            outputBytes: 65536,
-            compileMs: 1000,
-            maxSourceBytes: 65536,
-        },
-        samples: [{ input: '1 2', expected: '3' }],
-        testcases: [{ id: 'hidden', input: 'HIDDEN_CASE_MARKER_F4', expected: '9', hidden: true }],
-        starterCode: { python: 'print(3)' },
-        provenance: { author: 'fixture', license: 'CC0', origin: 'unit-test' },
-        mutantSolutions: { python: ['print(0)'] },
-        algorithm: { version: 1, mode: 'stdin_stdout', comparison: { kind: 'tokens' } },
-    };
-}
-
-function revision(id: string, domainId: string, problemId: number, status: string, createdBy: number) {
-    const m = manifest();
-    const digest = domain.digest(m);
-    return {
-        _id: id,
-        domainId,
-        problemId,
-        status,
-        manifest: m,
-        digest,
-        createdBy,
-        createdAt: new Date(),
-        certificate: {
-            contractVersion: 1,
-            manifestDigest: digest,
-            runtimes: {
-                python: {
-                    referencePassed: true,
-                    mutantsRejected: true,
-                    executorVersion: 'test-v1',
-                    runtimeDigest: RUNTIME_DIGEST,
-                },
-            },
-        },
-    };
-}
-
-async function seedProblem(
-    store: MemoryStore,
-    input: { domainId: string; docId: number; owner: number; hidden: boolean; revisionId: string; status?: string },
-) {
-    await store.collection('problems').insertOne({
-        domainId: input.domainId,
-        docId: input.docId,
-        title: `Problem ${input.docId}`,
-        content: '',
-        tag: [],
-        hidden: input.hidden,
-        owner: input.owner,
-        codenavi: { managed: true },
-        createdAt: new Date(),
-    });
-    await store.collection('codenavi.revisions').insertOne(
-        revision(input.revisionId, input.domainId, input.docId, input.status || 'published', input.owner),
-    );
-    if ((input.status || 'published') === 'published') {
-        await store.collection('codenavi.publications').insertOne({
-            domainId: input.domainId,
-            problemId: input.docId,
-            revisionId: input.revisionId,
-        });
-    }
-}
-
-/** A finished submission record; `publicRecord` projects it without source bytes. */
-function record(input: { domainId: string; uid: number; pid: number; code: string; revisionId: string }) {
-    const now = new Date();
-    return {
-        _id: new ObjectId(),
-        domainId: input.domainId,
-        pid: input.pid,
-        uid: input.uid,
-        lang: 'python',
-        code: input.code,
-        status: 1,
-        score: 0,
-        time: 12,
-        memory: 1024,
-        judger: null,
-        judgeAt: null,
-        rejudged: false,
-        codenavi: {
-            contractVersion: 1,
-            purpose: 'submit',
-            mode: 'stdin_stdout',
-            runtimeId: 'python',
-            revisionId: input.revisionId,
-            revisionDigest: domain.digest(manifest()),
-            lifecycle: 'finished',
-            verdict: 'AC',
-            reasonCode: 'OK',
-            generation: 1,
-            attemptId: 'attempt-1',
-            sequence: 0,
-            retryCount: 0,
-            createdAt: now,
-            updatedAt: now,
-        },
-    };
 }
 
 function assertDenied(res: { status: number; json: any; text: string }, status: number, code: string) {

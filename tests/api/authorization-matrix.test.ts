@@ -1,48 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
-import { createApp, type AppOptions } from '../../apps/api/src/app.ts';
-import { MemoryStore, ObjectId } from '../../apps/api/src/platform/store.ts';
 import { buildUser, type AuthUser } from '../../apps/api/src/domain/constants.ts';
-
-const require = createRequire(import.meta.url);
-const domain = require('../../apps/api/src/domain/validation.cjs');
+import { ClientJar, createFixtureKit, createMemoryFixture } from './fixtures/app-fixtures.ts';
 
 const RUNTIME_DIGEST = `sha256:${'a'.repeat(64)}`;
 const HIDDEN_CASE_MARKER = 'HIDDEN_CASE_MARKER_NEVER_PUBLIC';
 
 /** Deny-side matrix fixture: one deterministic app per test, MemoryStore only. */
-class ClientJar {
-    cookie = '';
-    csrfToken = '';
-    readonly origin: string;
-    constructor(origin: string) { this.origin = origin; }
-    async req(method: string, path: string, body?: unknown, headers: Record<string, string> = {}) {
-        const requestHeaders: Record<string, string> = { ...headers };
-        if (this.cookie) requestHeaders.Cookie = this.cookie;
-        let payload: string | undefined;
-        if (method === 'POST') {
-            requestHeaders.Origin ||= this.origin;
-            requestHeaders['Content-Type'] ||= 'application/json';
-            if (this.csrfToken) requestHeaders['X-CodeNavi-CSRF'] ||= this.csrfToken;
-            payload = JSON.stringify(body ?? {});
-        }
-        const res = await fetch(`${this.origin}${path}`, { method, headers: requestHeaders, body: payload, redirect: 'manual' });
-        const setCookie = res.headers.get('set-cookie');
-        if (setCookie) this.cookie = setCookie.split(';')[0];
-        const text = await res.text();
-        let json: any = null;
-        try { json = JSON.parse(text); } catch {}
-        return { status: res.status, headers: res.headers, json, text };
-    }
-    async session() {
-        const res = await this.req('GET', '/codenavi/api/v1/session');
-        assert.equal(res.status, 200);
-        this.csrfToken = res.json.csrfToken;
-        return res.json;
-    }
-}
-
 function identityFor(req: any): AuthUser | null {
     const role = String(req.headers['x-test-role'] || '');
     if (!role) return null;
@@ -57,137 +21,19 @@ function identityFor(req: any): AuthUser | null {
     return null;
 }
 
+const fixtures = createFixtureKit({
+    manifest: { title: 'Authorization fixture', tags: ['auth'], hiddenInput: HIDDEN_CASE_MARKER },
+    runtimeDigest: RUNTIME_DIGEST,
+    record: { time: 0, memory: 0 },
+});
+const { seedProblem, record } = fixtures;
+
 function createFixture(domainId = 'alpha') {
-    const store = new MemoryStore();
-    const options: AppOptions = {
-        store,
-        domainId,
-        devLocal: false,
-        port: 0,
-        worker: false,
-        seedProblems: false,
-        judgeRoster: false,
-        authenticate: (req) => identityFor(req),
-    };
-    return { store, app: createApp(options) };
+    const fixture = createMemoryFixture({ domains: [domainId], authenticate: identityFor });
+    return { store: fixture.store, app: fixture[domainId] };
 }
 
-function manifest() {
-    return {
-        contractVersion: 1,
-        title: 'Authorization fixture',
-        mode: 'stdin_stdout',
-        runtimes: ['python'],
-        statement: { vi: 'Fixture statement' },
-        difficulty: 'easy',
-        tags: ['auth'],
-        limits: { cpuMs: 1000, wallMs: 2000, memoryMb: 64, pids: 16, outputBytes: 65536, compileMs: 1000, maxSourceBytes: 65536 },
-        samples: [{ input: '1 2', expected: '3' }],
-        testcases: [{ id: 'hidden', input: HIDDEN_CASE_MARKER, expected: '9', hidden: true }],
-        starterCode: { python: 'print(3)' },
-        provenance: { author: 'fixture', license: 'CC0', origin: 'unit-test' },
-        mutantSolutions: { python: ['print(0)'] },
-        algorithm: { version: 1, mode: 'stdin_stdout', comparison: { kind: 'tokens' } },
-    };
-}
-
-function revision(id: string, domainId: string, problemId: number, status: string, createdBy: number) {
-    const m = manifest();
-    const digest = domain.digest(m);
-    return {
-        _id: id,
-        domainId,
-        problemId,
-        status,
-        manifest: m,
-        digest,
-        createdBy,
-        createdAt: new Date(),
-        certificate: {
-            contractVersion: 1,
-            manifestDigest: digest,
-            runtimes: {
-                python: {
-                    referencePassed: true,
-                    mutantsRejected: true,
-                    executorVersion: 'test-v1',
-                    runtimeDigest: RUNTIME_DIGEST,
-                },
-            },
-        },
-    };
-}
-
-async function seedProblem(
-    store: MemoryStore,
-    input: { domainId: string; docId: number; owner: number; hidden: boolean; revisionId: string; status?: string },
-) {
-    await store.collection('problems').insertOne({
-        domainId: input.domainId,
-        docId: input.docId,
-        title: `Problem ${input.docId}`,
-        content: '',
-        tag: [],
-        hidden: input.hidden,
-        owner: input.owner,
-        codenavi: { managed: true },
-        createdAt: new Date(),
-    });
-    await store.collection('codenavi.revisions').insertOne(
-        revision(input.revisionId, input.domainId, input.docId, input.status || 'published', input.owner),
-    );
-    if ((input.status || 'published') === 'published') {
-        await store.collection('codenavi.publications').insertOne({
-            domainId: input.domainId,
-            problemId: input.docId,
-            revisionId: input.revisionId,
-        });
-    }
-}
-
-function record(input: {
-    domainId: string;
-    uid: number;
-    pid: number;
-    code: string;
-    revisionId: string;
-}) {
-    const now = new Date();
-    return {
-        _id: new ObjectId(),
-        domainId: input.domainId,
-        pid: input.pid,
-        uid: input.uid,
-        lang: 'python',
-        code: input.code,
-        status: 1,
-        score: 0,
-        time: 0,
-        memory: 0,
-        judger: null,
-        judgeAt: null,
-        rejudged: false,
-        codenavi: {
-            contractVersion: 1,
-            purpose: 'submit',
-            mode: 'stdin_stdout',
-            runtimeId: 'python',
-            revisionId: input.revisionId,
-            revisionDigest: domain.digest(manifest()),
-            lifecycle: 'finished',
-            verdict: 'AC',
-            reasonCode: 'OK',
-            generation: 1,
-            attemptId: 'attempt-1',
-            sequence: 0,
-            retryCount: 0,
-            createdAt: now,
-            updatedAt: now,
-        },
-    };
-}
-
-function docs(store: MemoryStore, name: string): any[] {
+function docs(store: any, name: string): any[] {
     return (store.collection(name) as any).docs;
 }
 

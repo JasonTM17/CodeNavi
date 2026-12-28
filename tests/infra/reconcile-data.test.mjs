@@ -20,8 +20,15 @@ import {
     COLLECTIONS,
     DEFAULT_GRACE_MS,
     KINDS,
+    RECONCILE_EXIT,
+    RECONCILIATION_CHECKS,
+    buildNotRunReport,
+    buildReconcileReport,
     deriveStars,
+    exitCodeForReport,
+    pagedFind,
     reconcile,
+    runReconciliationCheck,
 } from '../../infra/scripts/ops/reconcile-data.mjs';
 
 const SCRIPT = resolve(import.meta.dirname, '../../infra/scripts/ops/reconcile-data.mjs');
@@ -657,4 +664,203 @@ test('CLI: a temp fixture is created exclusively under the approved temp root', 
     const text = await readFile(file, 'utf8');
     // The canary is really in the fixture; only the report is expected to hide it.
     assert.equal(text.includes(SOURCE_MARKER), true);
+});
+
+// --- O6.B split checks, filtered reports and exit-code helpers ---------------
+
+function mixedDefectSnapshot() {
+    return mutate((snapshot) => {
+        recordOf(snapshot, 'rec-2').codenavi.revisionId = 'rev-gone';
+        recordOf(snapshot, 'rec-1').score = 0;
+        snapshot.records.push({ ...clone(recordOf(snapshot, 'rec-1')), _id: 'rec-dup' });
+        snapshot.tasks.push({
+            _id: 'task-old',
+            domainId: DOMAIN,
+            type: 'codenavi',
+            rid: 'rec-3',
+            generation: 1,
+            status: 'pending',
+        });
+        snapshot.leaderboard[0] = { domainId: DOMAIN, uid: 11, solved: 2, submissions: 3, accepted: 3 };
+    });
+}
+
+function freezeTree(value) {
+    if (value && typeof value === 'object' && !(value instanceof Date)) {
+        for (const key of Object.keys(value)) freezeTree(value[key]);
+        Object.freeze(value);
+    }
+    return value;
+}
+
+test('O6.B: four checks run independently on read-only data and compose the same result', () => {
+    const snapshot = freezeTree(mixedDefectSnapshot());
+    const before = JSON.stringify(snapshot);
+    const byKind = {};
+    for (const check of RECONCILIATION_CHECKS) {
+        const findings = runReconciliationCheck(check.kind, snapshot, { nowMs: STALE_CLOCK });
+        assert.ok(Array.isArray(findings), check.kind);
+        assert.equal(findings.every((item) => item.kind === check.kind), true, check.kind);
+        byKind[check.kind] = findings;
+    }
+    assert.equal(JSON.stringify(snapshot), before, 'checks must not mutate their readonly input');
+    assert.ok(byKind.revision_link.some((item) => item.detail.code === 'revision-missing'));
+    assert.ok(byKind.score_mismatch.some((item) => item.detail.code === 'record-score'));
+    assert.ok(byKind.duplicate_reward.some((item) => item.detail.code === 'record-duplicate-fingerprint'));
+    assert.ok(byKind.stale_task.some((item) => item.detail.code === 'task-terminal-record'));
+
+    const full = reconcile(snapshot, { nowMs: STALE_CLOCK });
+    for (const kind of KINDS) {
+        assert.deepEqual(byKind[kind], full.discrepancies.filter((item) => item.kind === kind), kind);
+    }
+    assert.throws(() => runReconciliationCheck('not_a_check', snapshot), /unknown reconciliation check/);
+    assert.throws(() => reconcile({ records: 'not-an-array' }), /snapshot\.records must be an array/);
+});
+
+test('O6.B: filtered report drops unsafe fields and exit codes match snapshot/Mongo modes', async (t) => {
+    const mixed = mixedDefectSnapshot();
+    const result = reconcile(mixed, { nowMs: STALE_CLOCK });
+    const report = buildReconcileReport({ result, mode: 'snapshot', complete: true });
+    assert.deepEqual(Object.keys(report), [
+        'event',
+        'mode',
+        'status',
+        'complete',
+        'scanned',
+        'counts',
+        'clean',
+        'discrepancies',
+    ]);
+    assert.equal(report.status, 'DISCREPANCIES');
+    assert.equal(report.complete, true);
+    assert.equal(report.clean, false);
+    assert.equal(exitCodeForReport(report), RECONCILE_EXIT.DISCREPANCIES);
+
+    const cleanReport = buildReconcileReport({
+        result: reconcile(cleanSnapshot()),
+        mode: 'snapshot',
+        complete: true,
+    });
+    assert.equal(cleanReport.status, 'CLEAN');
+    assert.equal(cleanReport.clean, true);
+    assert.equal(exitCodeForReport(cleanReport), RECONCILE_EXIT.CLEAN);
+
+    const incomplete = buildReconcileReport({ result, mode: 'mongo', complete: false });
+    assert.equal(incomplete.status, 'INCOMPLETE');
+    assert.equal(incomplete.complete, false);
+    assert.equal(incomplete.clean, false);
+    assert.equal(exitCodeForReport(incomplete), RECONCILE_EXIT.NOT_RUN);
+
+    const notRun = buildNotRunReport('no Mongo URL is set; no connection was attempted', 'mongo');
+    assert.deepEqual(notRun, {
+        event: 'reconcile-data',
+        mode: 'mongo',
+        status: 'NOT_RUN',
+        reason: 'no Mongo URL is set; no connection was attempted',
+    });
+    assert.equal(exitCodeForReport(notRun), RECONCILE_EXIT.NOT_RUN);
+
+    const dirty = buildReconcileReport({
+        mode: 'snapshot',
+        result: {
+            scanned: { problems: 1, records: 1, extra: 99 },
+            clean: false,
+            discrepancies: [
+                {
+                    kind: 'revision_link',
+                    id: 'r'.repeat(80),
+                    detail: {
+                        code: 'revision-missing',
+                        domainId: 'd'.repeat(80),
+                        source: SOURCE_MARKER,
+                        extra: 'not-allowlisted',
+                    },
+                },
+                { kind: 'unknown_kind', id: 'x', detail: { code: 'never' } },
+                {
+                    kind: 'score_mismatch',
+                    id: 'rec-1',
+                    detail: { code: 'record-score', actual: 'a'.repeat(80) },
+                },
+            ],
+        },
+    });
+    assert.equal(dirty.counts.total, 2);
+    assert.equal(dirty.counts.revision_link, 1);
+    assert.equal(dirty.discrepancies.some((item) => item.kind === 'unknown_kind'), false);
+    assert.equal(dirty.discrepancies[0].id.length, 40);
+    assert.equal(dirty.discrepancies[0].detail.domainId.length, 40);
+    assert.equal('source' in dirty.discrepancies[0].detail, false);
+    assert.equal('extra' in dirty.discrepancies[0].detail, false);
+    assert.equal(dirty.discrepancies[1].detail.actual.length, 40);
+    assert.equal(JSON.stringify(dirty).includes(SOURCE_MARKER), false);
+    assert.equal('extra' in dirty.scanned, false);
+
+    const dir = await tempDir(t);
+    const mixedFile = await writeFixture(dir, 'snapshot-mixed-o6b.json', mixed);
+    const mixedRun = runCli(['--snapshot', mixedFile, '--now', '2026-11-02T08:00:00.000Z']);
+    const parsed = JSON.parse(mixedRun.stdout);
+    const expected = buildReconcileReport({ result, mode: 'snapshot', complete: true });
+    assert.deepEqual(parsed, expected, 'CLI output must equal the filtered report');
+    assert.equal(mixedRun.status, exitCodeForReport(parsed));
+    assert.equal(mixedRun.status, 1);
+
+    const cleanFile = await writeFixture(dir, 'snapshot-clean-o6b.json', cleanSnapshot());
+    const cleanRun = runCli(['--snapshot', cleanFile]);
+    assert.equal(cleanRun.status, exitCodeForReport(JSON.parse(cleanRun.stdout)));
+    assert.equal(cleanRun.status, 0);
+
+    const notRunRun = runCli(['--mongo'], envWithoutMongo());
+    assert.equal(notRunRun.status, RECONCILE_EXIT.NOT_RUN);
+    assert.equal(JSON.parse(notRunRun.stdout).status, 'NOT_RUN');
+});
+
+test('O6.B: keyset pager reports truncated scans and INCOMPLETE exits 3', async () => {
+    const documents = [
+        { domainId: 'a', _id: '1' },
+        { domainId: 'a', _id: '2' },
+        { domainId: 'a', _id: '3' },
+        { domainId: 'a', _id: '4' },
+        { domainId: 'b', _id: '1' },
+    ];
+    const fakeCollection = {
+        find(query) {
+            let rows = documents;
+            const or = query?.$and?.[1]?.$or;
+            if (or) {
+                const domainClause = or.find((clause) => clause._id === undefined && clause.domainId?.$gt !== undefined);
+                const idClause = or.find((clause) => clause._id?.$gt !== undefined);
+                const gtDomain = domainClause?.domainId?.$gt ?? idClause?.domainId;
+                const gtId = idClause?._id?.$gt;
+                rows = documents.filter(
+                    (doc) => doc.domainId > gtDomain || (doc.domainId === gtDomain && doc._id > gtId),
+                );
+            }
+            let pageLimit = rows.length;
+            return {
+                project() { return this; },
+                sort() { return this; },
+                limit(value) { pageLimit = value; return this; },
+                async toArray() { return rows.slice(0, pageLimit); },
+            };
+        },
+    };
+
+    const truncated = await pagedFind(fakeCollection, {}, {}, { limit: 3, pageSize: 2 });
+    assert.deepEqual(truncated.documents.map((doc) => `${doc.domainId}:${doc._id}`), ['a:1', 'a:2', 'a:3']);
+    assert.equal(truncated.truncated, true);
+
+    const complete = await pagedFind(fakeCollection, {}, {}, { limit: 10, pageSize: 2 });
+    assert.equal(complete.documents.length, 5);
+    assert.equal(complete.truncated, false);
+
+    const exactCap = await pagedFind(fakeCollection, {}, {}, { limit: 5, pageSize: 2 });
+    assert.equal(exactCap.documents.length, 5);
+    assert.equal(exactCap.truncated, false, 'exactly at the cap is not truncated');
+
+    const result = reconcile({ records: [] });
+    const incomplete = buildReconcileReport({ result, mode: 'mongo', complete: !truncated.truncated });
+    assert.equal(incomplete.status, 'INCOMPLETE');
+    assert.equal(incomplete.complete, false);
+    assert.equal(exitCodeForReport(incomplete), RECONCILE_EXIT.NOT_RUN);
 });

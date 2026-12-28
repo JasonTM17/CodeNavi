@@ -225,12 +225,12 @@ script path is checked to resolve.
 
 | Group | Path | Contains |
 | --- | --- | --- |
-| Gates | `infra/scripts/gates/` | `check.mjs`, `boundaries.mjs`, `check-doc-links.mjs`, `test.mjs` |
-| Certification | `infra/scripts/certify/` | `certify-local-{algorithm,pattern,sql,judges}.mjs`, `merge-sql-evidence.mjs`, `golden-vectors.mjs`, `sysdesign-oracle.mjs` |
+| Gates | `infra/scripts/gates/` | `check.mjs`, `boundaries.mjs`, `check-doc-links.mjs`, `duplication-baseline.mjs`, `test.mjs` |
+| Certification | `infra/scripts/certify/` | `certify-common.mjs`, `certify-local-{algorithm,pattern,sql,judges}.mjs`, `merge-sql-evidence.mjs`, `golden-vectors.mjs`, `sysdesign-oracle.mjs` |
 | Content pipeline | `infra/scripts/content/` | `content-campaign.mjs`, `content-certify.mjs`, per-track catalog builders under `algorithms/`, `sql/`, `design-patterns/` and the design-pattern `packs/` |
-| Operations | `infra/scripts/ops/` | `backup.sh`, `restore.sh`, `restore-acceptance.mjs`, `seed-restore-fixture.mjs`, `ops-data.cjs`, `mongo-integration.mjs`, `benchmark-queue.mjs`, `capabilities.mjs`, `reconcile-data.mjs` |
+| Operations | `infra/scripts/ops/` | `backup.sh`, `restore.sh`, `restore-acceptance.mjs`, `seed-restore-fixture.mjs`, `ops-data.cjs`, `mongo-integration.mjs`, `benchmark-queue.mjs`, `capabilities.mjs`, `reconcile-checks.mjs`, `reconcile-data.mjs` |
 | Local runtime | `infra/scripts/local/` | `prepare-local.mjs`, `compose.sh` |
-| Shared helpers | `infra/scripts/lib/` | `local-env.mjs`, `restore-fixture.mjs` |
+| Shared helpers | `infra/scripts/lib/` | `command-runner.mjs`, `local-env.mjs`, `restore-fixture.mjs` |
 
 `content/` itself contains only JSON and Markdown data; authoring generators and pattern packs live in
 `infra/scripts/content/` and are wired through `npm run content:build:*` / `npm run content:campaign`.

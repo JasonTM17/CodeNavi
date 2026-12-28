@@ -14,12 +14,12 @@ Runtime composition and repository operations for CodeNavi. The full layer map l
 | `infra/docker/mongo/` | `mongo-entrypoint.sh` and `mongo-init.js` |
 | `infra/docker/sandbox/` | `Dockerfile.sandbox` and `sandbox-mount.yaml` |
 | `infra/docker/sql/` | `sql-entrypoint.py` for the SQL worker container |
-| `infra/scripts/gates/` | Repository gates: syntax/manifest check, ADR 0009 boundaries, doc-link verification, unit test runner |
-| `infra/scripts/certify/` | Judge certification drivers, SQL evidence merge, System Design golden vectors and independent oracle |
+| `infra/scripts/gates/` | Repository gates: syntax/manifest check, ADR 0009 boundaries, doc-link verification, read-only duplication baseline (`duplication-baseline.mjs`), unit test runner |
+| `infra/scripts/certify/` | Judge certification drivers, shared sandbox flow (`certify-common.mjs`), SQL evidence merge, System Design golden vectors and independent oracle |
 | `infra/scripts/content/` | Content authoring and certification pipeline, including per-track catalog builders and pattern packs |
-| `infra/scripts/ops/` | Backup, restore, restore acceptance, operational data inspection, read-only data reconciliation (`reconcile-data.mjs`), Mongo integration harness, queue benchmark, capability probe |
+| `infra/scripts/ops/` | Backup, restore, restore acceptance, operational data inspection, read-only data reconciliation (`reconcile-data.mjs`) with pure checks/report helpers (`reconcile-checks.mjs`), Mongo integration harness, queue benchmark, capability probe |
 | `infra/scripts/local/` | Local environment preparation and Compose wrapper |
-| `infra/scripts/lib/` | Shared helpers for local certificate fragments and restore fixtures |
+| `infra/scripts/lib/` | Shared helpers for argv command execution (`command-runner.mjs`), local certificate fragments and restore fixtures |
 
 No script may sit directly under `infra/scripts/`, and `infra/docker/` holds only `compose.yaml`,
 `images.lock.json` and the service folders above. Both layouts, every `package.json` script target

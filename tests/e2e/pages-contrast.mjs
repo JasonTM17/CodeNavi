@@ -3,43 +3,14 @@
  * Live contest, leaderboard, history, and author. No invented metrics.
  */
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createApp } from '../../apps/api/src/app.ts';
+import { launchBrowser, resolvePlaywright } from './browser-setup.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const artifacts = resolve(root, 'artifacts/ui');
-const require = createRequire(import.meta.url);
-
-async function resolvePlaywright() {
-    for (const candidate of ['playwright', 'playwright-core']) {
-        try {
-            const mod = await import(candidate);
-            const pw = mod?.chromium ? mod : mod?.default?.chromium ? mod.default : null;
-            if (pw) return pw;
-        } catch {}
-        try {
-            const href = pathToFileURL(require.resolve(candidate)).href;
-            const mod = await import(href);
-            const pw = mod?.chromium ? mod : mod?.default?.chromium ? mod.default : null;
-            if (pw) return pw;
-        } catch {}
-    }
-    throw new Error('Playwright module not found');
-}
-
-function detectBrowserExecutable() {
-    if (process.env.CODENAVI_CHROMIUM) return process.env.CODENAVI_CHROMIUM;
-    const pf = process.env.PROGRAMFILES || 'C:\\Program Files';
-    const local = process.env.LOCALAPPDATA || '';
-    return [
-        join(pf, 'Google', 'Chrome', 'Application', 'chrome.exe'),
-        join(local, 'Google', 'Chrome', 'Application', 'chrome.exe'),
-    ].find((path) => existsSync(path));
-}
 
 process.env.CODENAVI_DEV_LOCAL = '1';
 const app = createApp({ devLocal: true, port: 0, worker: false, seedProblems: true });
@@ -68,12 +39,7 @@ await mkdir(artifacts, { recursive: true });
 const pageErrors = [];
 let browser;
 try {
-    const executablePath = detectBrowserExecutable();
-    browser = await chromium.launch({
-        ...(executablePath ? { executablePath } : {}),
-        headless: true,
-        args: ['--no-sandbox'],
-    });
+    browser = await launchBrowser(chromium);
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'vi-VN' });
     context.setDefaultTimeout(20000);
     const page = await context.newPage();
@@ -263,8 +229,9 @@ try {
     assert.deepEqual(pageErrors, []);
     assert.deepEqual(failures, [], failures.join('\n'));
 } catch (error) {
-    console.error(JSON.stringify({ status: 'FAIL', message: error.message, pageErrors }, null, 2));
-    process.exitCode = 1;
+    const status = error?.code === 'BROWSER_SETUP_NOT_RUN' ? 'NOT_RUN' : 'FAIL';
+    console.error(JSON.stringify({ status, message: error.message, pageErrors }, null, 2));
+    process.exitCode = status === 'NOT_RUN' ? 2 : 1;
 } finally {
     await browser?.close();
     await app.close();
