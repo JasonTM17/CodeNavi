@@ -1,0 +1,275 @@
+{
+  "boundaries": {
+    "e22RollbackQueuedTurnsTwoVersions": "NOT_RUN_E22",
+    "externalSandbox": "NOT_RUN_EXTERNAL_SANDBOX",
+    "g7OwnerSignatures": "PENDING_HUMAN",
+    "githubActionsCi": "NOT_RUN_CI",
+    "httpRestoreAcceptancePrepareVerify": "NOT_RUN_REQUIRES_RUNNING_ORIGIN_AND_ADMIN_PASSWORD",
+    "humanStudy": "NOT_RUN_HUMAN_STUDY",
+    "pgBackRestPitrStagingPg17": "NOT_RUN",
+    "phase98": "NOT_RUN_PHASE_98",
+    "scopeLabel": "LOCAL_TEMP_FILESYSTEM_RESTORE_OUTSIDE_REPO_SYNTHETIC_FIXTURE",
+    "springLive": "NOT_RUN_SPRING_LIVE",
+    "stagingE12": "NOT_RUN_STAGING_E12"
+  },
+  "checks": {
+    "allTempDirectoriesOutsideRepoAndDistinct": true,
+    "digestLockAcceptsOriginalProfile": true,
+    "digestLockRejectsFixtureByteTamper": true,
+    "digestLockRejectsManifestByteTamper": true,
+    "digestLockRejectsProfileDigestTamper": true,
+    "digestLockRejectsRehashedFileDigestTamper": true,
+    "digestLockRejectsRehashedManifestDigestTamper": true,
+    "originalRestoreTargetUnchangedAfterWriteProbe": true,
+    "readOnlyOpenVerificationPassed": true,
+    "readOnlyPhaseNoMutation": true,
+    "restoreOutsideSourceAllHashesMatchLock": true,
+    "restoreOutsideSourceCountsAndBytesMatch": true,
+    "restoreOutsideSourceLeavesOriginUntouched": true,
+    "writeProbeExecutedAfterReadOnly": true,
+    "writeProbeMarkerReadBackMatches": true,
+    "writeProbeOnSeparateTarget": true
+  },
+  "checksPassed": true,
+  "digestLock": {
+    "lockedDigestsVerified": {
+      "fileSha256": 5,
+      "manifestSha256": true,
+      "profileSha256": true,
+      "total": 7
+    },
+    "negativeControls": {
+      "fixtureByteTamper": {
+        "field": "files[0].sha256",
+        "lockedDigestsVerifiedBeforeRejection": {
+          "fileDigests": 0,
+          "manifestSha256": true,
+          "profileSha256": true
+        },
+        "reason": "file-digest-mismatch",
+        "rejected": true,
+        "reportedPath": "trial-fixture/problem-defs/01-synthetic-alpha.json",
+        "tampered": true,
+        "tamperedField": "files[0].sha256",
+        "tamperedPath": "trial-fixture/problem-defs/01-synthetic-alpha.json"
+      },
+      "manifestByteTamper": {
+        "field": "manifestSha256",
+        "lockedDigestsVerifiedBeforeRejection": {
+          "fileDigests": 0,
+          "manifestSha256": false,
+          "profileSha256": true
+        },
+        "reason": "manifest-digest-mismatch",
+        "rejected": true,
+        "reportedPath": null,
+        "tampered": true,
+        "tamperedField": "manifest.json",
+        "tamperedPath": "manifest.json"
+      },
+      "manifestDigestTamperWithRehash": {
+        "field": "manifestSha256",
+        "lockedDigestsVerifiedBeforeRejection": {
+          "fileDigests": 0,
+          "manifestSha256": false,
+          "profileSha256": true
+        },
+        "reason": "manifest-digest-mismatch",
+        "rejected": true,
+        "reportedPath": null,
+        "tampered": true,
+        "tamperedField": "manifestSha256",
+        "tamperedPath": null
+      },
+      "profileDigestTamperWithRehash": {
+        "field": "files[1].sha256",
+        "lockedDigestsVerifiedBeforeRejection": {
+          "fileDigests": 1,
+          "manifestSha256": true,
+          "profileSha256": true
+        },
+        "reason": "file-digest-mismatch",
+        "rejected": true,
+        "reportedPath": "trial-fixture/problem-defs/02-synthetic-beta.json",
+        "tampered": true,
+        "tamperedField": "files[1].sha256",
+        "tamperedPath": "trial-fixture/problem-defs/02-synthetic-beta.json"
+      },
+      "profileDigestTamperWithoutRehash": {
+        "field": "profileSha256",
+        "lockedDigestsVerifiedBeforeRejection": {
+          "fileDigests": 0,
+          "manifestSha256": false,
+          "profileSha256": false
+        },
+        "reason": "profile-digest-mismatch",
+        "rejected": true,
+        "reportedPath": null,
+        "tampered": true,
+        "tamperedField": "files[1].sha256",
+        "tamperedPath": "trial-fixture/problem-defs/02-synthetic-beta.json"
+      }
+    },
+    "originalFileCountVerified": 5,
+    "originalProfileAccepted": true,
+    "originalProfileField": null,
+    "originalProfileReason": null,
+    "originalTotalBytesVerified": 862
+  },
+  "fixture": {
+    "bundleId": "phase08-synthetic-trial-bundle",
+    "fileCount": 5,
+    "files": [
+      {
+        "bytes": 186,
+        "path": "trial-fixture/problem-defs/01-synthetic-alpha.json",
+        "sha256": "c7da9be5495a928900a08204f1ed914b46d8049b8ac78b5acb97d8ee9730bd78"
+      },
+      {
+        "bytes": 246,
+        "path": "trial-fixture/problem-defs/02-synthetic-beta.json",
+        "sha256": "f009b9d90d035e7889e31fd7aec5e117b27293e00d5402ee475149d16b864bcb"
+      },
+      {
+        "bytes": 204,
+        "path": "trial-fixture/problem-defs/03-synthetic-gamma.json",
+        "sha256": "96acfd4bacba094d5242eeb7e4dd901470f9d4eb34da6905a409a9d26eb74af7"
+      },
+      {
+        "bytes": 116,
+        "path": "trial-fixture/records/synthetic-record-001.json",
+        "sha256": "d21d4c2497dfab9df25314d53b6f29abc1bccc88a5007a1c0983c983a159489e"
+      },
+      {
+        "bytes": 110,
+        "path": "trial-fixture/accounts/synthetic-owner.json",
+        "sha256": "ff998546e840e5123e5efa3e9bde01b4e6ecad19872107f2332ce3efbf9a05f8"
+      }
+    ],
+    "manifestPath": "manifest.json",
+    "manifestSha256": "5367589f962fc15c5ffea1ce76b38eff7bcddc889378685554b85d9980b3e28e",
+    "profileId": "phase08-digest-locked-trial-profile",
+    "profileSha256": "e6804ad17fc09fec815b508f58714cea8800984cc5ae0d245b905154d3de8644",
+    "totalBytes": 862
+  },
+  "phase": 8,
+  "phaseOrder": [
+    "digest-lock",
+    "restore-outside-source",
+    "read-only-verification",
+    "separate-write-probe"
+  ],
+  "readOnlyVerification": {
+    "allHashesMatchLock": true,
+    "bytesRead": 862,
+    "contentHashesUnchanged": true,
+    "executedBeforeWriteProbe": true,
+    "fileListUnchanged": true,
+    "filesOpenedReadOnly": 5,
+    "hashesVerifiedAgainstLock": 5,
+    "mode": "read-only",
+    "mtimeUnchanged": true,
+    "noMutationObserved": true,
+    "openFlag": "r",
+    "snapshotAfter": {
+      "fileCount": 6,
+      "totalBytes": 1900,
+      "treeDigest": "03a2a17af6332aae0e1d3ce3e31ae54e441f2f0717bbfbae2834128a12e878cd"
+    },
+    "snapshotBefore": {
+      "fileCount": 6,
+      "totalBytes": 1900,
+      "treeDigest": "03a2a17af6332aae0e1d3ce3e31ae54e441f2f0717bbfbae2834128a12e878cd"
+    },
+    "snapshotIdentical": true,
+    "writesPerformed": 0
+  },
+  "restoreOutsideSource": {
+    "allLockedHashesMatchLock": true,
+    "filesWithMatchingSha256": 5,
+    "hashMatchPercent": 100,
+    "lockedBytesExpected": 862,
+    "lockedBytesRestored": 862,
+    "lockedFileCountExpected": 5,
+    "lockedFileCountRestored": 5,
+    "lockedFilesCopiedIntoRestoreTarget": 5,
+    "manifestRestored": true,
+    "restoredManifestDigestMatchesLock": true,
+    "restoredProfileLockAccepted": true,
+    "restoredTargetBytesIncludingManifest": 1900,
+    "restoredTargetFileCountIncludingManifest": 6,
+    "restoredTargetOutsideRepo": true,
+    "restoredTargetTreeDigest": "03a2a17af6332aae0e1d3ce3e31ae54e441f2f0717bbfbae2834128a12e878cd",
+    "scopeLabel": "LOCAL_TEMP_FILESYSTEM_RESTORE_OUTSIDE_REPO_SYNTHETIC_FIXTURE",
+    "sourceAndTargetDistinct": true,
+    "sourceBytesMatchTarget": true,
+    "sourceFileCountMatchesTarget": true,
+    "sourceOriginAddedPathsAfterAllPhases": 0,
+    "sourceOriginAddedPathsAfterRestore": 0,
+    "sourceOriginChangedPathsAfterAllPhases": 0,
+    "sourceOriginChangedPathsAfterRestore": 0,
+    "sourceOriginFileCountSnapshot": 7,
+    "sourceOriginMtimeChangedPathsAfterAllPhases": 0,
+    "sourceOriginMtimeChangedPathsAfterRestore": 0,
+    "sourceOriginOutsideRepo": true,
+    "sourceOriginRemovedPathsAfterAllPhases": 0,
+    "sourceOriginRemovedPathsAfterRestore": 0,
+    "sourceOriginTreeDigest": "d23bd33d73a648120ef0db27ee43c966f8a486d876f60b63399c3acf48b1a885",
+    "sourceOriginUnchangedAfterRestore": true,
+    "sourceOriginUntouchedThroughAllPhases": true
+  },
+  "schemaVersion": 1,
+  "scope": {
+    "dockerUsed": false,
+    "fixtureKind": "synthetic-json-files-only",
+    "label": "LOCAL_TEMP_FILESYSTEM_RESTORE_OUTSIDE_REPO_SYNTHETIC_FIXTURE",
+    "networkUsed": false,
+    "realDatabaseUsed": false,
+    "realSecretsOrPersonalDataIncluded": false,
+    "stagingEnvironmentUsed": false,
+    "storage": "local-temp-filesystem"
+  },
+  "scopeLabel": "LOCAL_TEMP_FILESYSTEM_RESTORE_OUTSIDE_REPO_SYNTHETIC_FIXTURE",
+  "targetSemantics": {
+    "readOnlyRestoreTarget": "Distinct restore target directory opened read-only with digest verification; no write is issued in this phase.",
+    "separateWriteProbeTarget": "Separate copy directory reserved for the synthetic marker write smoke test; never the read-only restore target.",
+    "sourceOrigin": "Origin trial fixture directory outside the repository; read-only during copy and verification, then compared unchanged."
+  },
+  "tempDirectories": {
+    "allDistinct": true,
+    "allOutsideRepo": true,
+    "allRemovedAfterFinally": true,
+    "count": 4,
+    "createdUnderSystemTempDir": true
+  },
+  "title": "Phase 08 readiness drill — digest-locked trial profile, restore outside source environment, read-only verification before separate-target write",
+  "writeProbe": {
+    "executedAfterReadOnlyVerification": true,
+    "markerAbsentInReadOnlyTarget": true,
+    "markerExists": true,
+    "markerPath": "write-probe/marker.json",
+    "markerReadBackMatches": true,
+    "markerRecordId": "phase08-write-probe-001",
+    "markerSha256": "3565ec204a813219f93568c6b7d6c13c0a04c87202f8c50f7dbdd286f1a0a82b",
+    "markerWritten": true,
+    "readOnlyTargetFileListUnchanged": true,
+    "readOnlyTargetHashesUnchanged": true,
+    "readOnlyTargetMtimeUnchanged": true,
+    "readOnlyTargetSnapshotAfterWrite": {
+      "fileCount": 6,
+      "totalBytes": 1900,
+      "treeDigest": "03a2a17af6332aae0e1d3ce3e31ae54e441f2f0717bbfbae2834128a12e878cd"
+    },
+    "readOnlyTargetSnapshotBeforeWrite": {
+      "fileCount": 6,
+      "totalBytes": 1900,
+      "treeDigest": "03a2a17af6332aae0e1d3ce3e31ae54e441f2f0717bbfbae2834128a12e878cd"
+    },
+    "readOnlyTargetStillVerifiesAgainstLock": true,
+    "readOnlyTargetUnchangedAfterWriteProbe": true,
+    "restoredFilesCopiedIntoWriteProbe": 5,
+    "writeProbeTargetDistinctFromReadOnlyTarget": true,
+    "writeProbeTargetOutsideRepo": true,
+    "writeProbeTargetVerifiesAgainstLockBeforeMarker": true
+  }
+}
