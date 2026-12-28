@@ -3,7 +3,7 @@
     "reloadLevel": {
       "h1": "Đơn hàng đã thanh toán",
       "path": "/codenavi/game/level/21",
-      "title": "Giữ hệ thống không sập — CodeNavi"
+      "title": "Đơn hàng đã thanh toán — CodeNavi"
     },
     "secondTabState": {
       "tab1H1Unchanged": "Đơn hàng đã thanh toán",
@@ -78,10 +78,10 @@
     {
       "ariaCurrentNav": null,
       "focus": "MAIN#cn-main",
-      "hrefBefore": "/codenavi/account",
+      "hrefBefore": "/codenavi/account?next=%2Fgame",
       "id": "account-link-guest-from-game",
       "path": "/codenavi/account",
-      "search": "",
+      "search": "?next=%2Fgame",
       "selector": "#cn-account",
       "spaSurvived": true,
       "start": "/codenavi/game",
@@ -109,7 +109,7 @@
       "selector": ".cn-game-level-card[href=\"/codenavi/game/level/41\"]",
       "spaSurvived": true,
       "start": "/codenavi/game",
-      "title": "Giữ hệ thống không sập — CodeNavi"
+      "title": "Blog bùng nổ sau một đêm — CodeNavi"
     },
     {
       "ariaCurrentNav": "game",
@@ -125,13 +125,13 @@
     },
     {
       "ariaCurrentNav": "game",
-      "focus": "BODY",
+      "focus": "MAIN#cn-main",
       "hrefBefore": "/codenavi/game",
-      "id": "plan-launch-mpa",
+      "id": "plan-launch-spa",
       "path": "/codenavi/game",
       "search": "",
       "selector": ".cn-plan-launch",
-      "spaSurvived": false,
+      "spaSurvived": true,
       "start": "/codenavi",
       "title": "Game — CodeNavi"
     },
@@ -240,9 +240,9 @@
       "levelId": 1,
       "pillar": "algorithm",
       "reloadUrlMatches": true,
-      "titleAfterBack": "Giữ hệ thống không sập — CodeNavi",
-      "titleAfterReload": "Giữ hệ thống không sập — CodeNavi",
-      "titleBefore": "Giữ hệ thống không sập — CodeNavi"
+      "titleAfterBack": "Tổng kiện hàng tại các kho — CodeNavi",
+      "titleAfterReload": "Tổng kiện hàng tại các kho — CodeNavi",
+      "titleBefore": "Tổng kiện hàng tại các kho — CodeNavi"
     },
     {
       "backUrlMatches": true,
@@ -251,9 +251,9 @@
       "levelId": 21,
       "pillar": "sql",
       "reloadUrlMatches": true,
-      "titleAfterBack": "Giữ hệ thống không sập — CodeNavi",
-      "titleAfterReload": "Giữ hệ thống không sập — CodeNavi",
-      "titleBefore": "Giữ hệ thống không sập — CodeNavi"
+      "titleAfterBack": "Đơn hàng đã thanh toán — CodeNavi",
+      "titleAfterReload": "Đơn hàng đã thanh toán — CodeNavi",
+      "titleBefore": "Đơn hàng đã thanh toán — CodeNavi"
     },
     {
       "backUrlMatches": true,
@@ -262,9 +262,9 @@
       "levelId": 41,
       "pillar": "system_design",
       "reloadUrlMatches": true,
-      "titleAfterBack": "Giữ hệ thống không sập — CodeNavi",
-      "titleAfterReload": "Giữ hệ thống không sập — CodeNavi",
-      "titleBefore": "Giữ hệ thống không sập — CodeNavi"
+      "titleAfterBack": "Blog bùng nổ sau một đêm — CodeNavi",
+      "titleAfterReload": "Blog bùng nổ sau một đêm — CodeNavi",
+      "titleBefore": "Blog bùng nổ sau một đêm — CodeNavi"
     },
     {
       "backUrlMatches": true,
@@ -273,31 +273,31 @@
       "levelId": 62,
       "pillar": "design_pattern",
       "reloadUrlMatches": true,
-      "titleAfterBack": "Giữ hệ thống không sập — CodeNavi",
-      "titleAfterReload": "Giữ hệ thống không sập — CodeNavi",
-      "titleBefore": "Giữ hệ thống không sập — CodeNavi"
+      "titleAfterBack": "Strategy: Động cơ tính giá linh hoạt — CodeNavi",
+      "titleAfterReload": "Strategy: Động cơ tính giá linh hoạt — CodeNavi",
+      "titleBefore": "Strategy: Động cơ tính giá linh hoạt — CodeNavi"
     }
   ],
   "gameMapFilters": {
     "gamePillarQuery": {
       "pressedTabs": [
-        "all"
+        "sql"
       ],
       "search": "?pillar=sql",
-      "visibleWorlds": 12
+      "visibleWorlds": 2
     },
     "gameTabAfterBack": {
       "pressedTabs": [
-        "all"
+        "sql"
       ],
-      "search": "",
-      "visibleWorlds": 12
+      "search": "?pillar=sql",
+      "visibleWorlds": 2
     },
     "gameTabSelected": {
       "pressedTabs": [
         "sql"
       ],
-      "search": "",
+      "search": "?pillar=sql",
       "visibleWorlds": 2
     }
   },
@@ -307,7 +307,7 @@
       "sameOrigin": true
     },
     "guestAccountHrefOnLanding": {
-      "href": "/codenavi/account",
+      "href": "/codenavi/account?next=%2Fgame",
       "text": "Đăng nhập"
     },
     "guestAuthorMainButtonCount": 0,
@@ -354,11 +354,11 @@
         "target": "/history"
       }
     ],
-    "topbarLoginStartHref": "/codenavi/account",
+    "topbarLoginStartHref": "/codenavi/account?next=%2F",
     "topbarRegisterAfter": {
       "focusTag": "BODY",
-      "landedPath": "/codenavi/history",
-      "title": "Lịch sử bài nộp — CodeNavi"
+      "landedPath": "/codenavi",
+      "title": "CodeNavi"
     }
   },
   "handoffRows": [
@@ -704,7 +704,7 @@
         "returnHref": "/codenavi/game",
         "returnText": "← Bản đồ",
         "search": "",
-        "title": "Giữ hệ thống không sập — CodeNavi"
+        "title": "Tổng kiện hàng tại các kho — CodeNavi"
       },
       "spec": {
         "afterAction": {
@@ -837,7 +837,7 @@
         "returnHref": null,
         "returnText": "Thử lại",
         "search": "",
-        "title": "CodeNavi"
+        "title": "Không tải được đề bài — CodeNavi"
       },
       "spec": {
         "afterAction": {
@@ -1093,21 +1093,6 @@
       "bodyText": "Not found",
       "httpStatus": 404,
       "path": "/codenavi/profile"
-    },
-    {
-      "bodyText": "Not found",
-      "httpStatus": 404,
-      "path": "/codenavi/game/"
-    },
-    {
-      "bodyText": "Not found",
-      "httpStatus": 404,
-      "path": "/codenavi/history/"
-    },
-    {
-      "bodyText": "Not found",
-      "httpStatus": 404,
-      "path": "/codenavi/game/level/1/"
     }
   ],
   "notRunBoundaries": [
@@ -1118,7 +1103,7 @@
     "NOT_RUN_PROD_DEPLOYED_EDGE (deployed reverse proxy / CDN cache behavior)",
     "NOT_RUN_CI (GitHub Actions CI run)"
   ],
-  "payloadSha256": "a0d46598df2d4c5a016e24e3084f30c2c30767517ab705e35ebdca3790ce3134",
+  "payloadSha256": "6e009b34f68989942dd4f2cd1d5e8c4af3c62e130804679a9c3e9f90fd052467",
   "quickFindAndShortcuts": {
     "paletteButtonOpen": {
       "focusClass": "cn-palette-input",
@@ -1148,16 +1133,19 @@
       "canaryInDom": false,
       "canaryInTitle": false,
       "h2": "Không tải được đề bài",
-      "title": "CodeNavi"
+      "title": "Không tải được đề bài — CodeNavi"
     },
     "revokedBackWithinTtl": {
-      "canaryInDomAfterBack": true,
-      "canaryInTitleAfterBack": true,
-      "detailApiCallsDuringBack": 0,
-      "detailApiStatusesDuringBack": [],
-      "h1AfterBack": "12. Kiểm tra ngoặc nhiệm vụ",
+      "canaryInDomAfterBack": false,
+      "canaryInTitleAfterBack": false,
+      "detailApiCallsDuringBack": 1,
+      "detailApiStatusesDuringBack": [
+        404
+      ],
+      "h1AfterBack": null,
+      "h2AfterBack": "Không tải được đề bài",
       "statusWhenFetchedDirectly": 404,
-      "titleAfterBack": "12. Kiểm tra ngoặc nhiệm vụ — CodeNavi"
+      "titleAfterBack": "Không tải được đề bài — CodeNavi"
     }
   },
   "rootHttpRedirect": {
@@ -1303,53 +1291,6 @@
   "specGaps": [
     {
       "checklistItems": [
-        0
-      ],
-      "id": "GAME_LEVEL_STATIC_TITLE",
-      "measured": {
-        "h1StillDistinct": [
-          "Tổng kiện hàng tại các kho",
-          "Đơn hàng đã thanh toán",
-          "Blog bùng nổ sau một đêm",
-          "Strategy: Động cơ tính giá linh hoạt"
-        ],
-        "staticTitle": "Giữ hệ thống không sập — CodeNavi",
-        "subjectsChecked": 4
-      },
-      "requirement": "Gắn tiêu đề đúng màn sau chuyển (phân biệt môn/level)",
-      "severity": "medium"
-    },
-    {
-      "checklistItems": [
-        1,
-        2
-      ],
-      "id": "GAME_MAP_FILTER_NOT_IN_URL_OR_BACK",
-      "measured": {
-        "afterBackActiveTab": "all",
-        "afterBackVisibleWorlds": 12,
-        "afterSelectUrlSearch": "",
-        "afterSelectVisibleWorlds": 2
-      },
-      "requirement": "URL giữ lựa chọn sảnh game và khôi phục lựa chọn khi Back",
-      "severity": "high"
-    },
-    {
-      "checklistItems": [
-        1
-      ],
-      "id": "GAME_PILLAR_QUERY_IGNORED",
-      "measured": {
-        "activeTab": "all",
-        "expectedSqlWorlds": 2,
-        "urlSearch": "?pillar=sql",
-        "visibleWorlds": 12
-      },
-      "requirement": "URL /game?pillar=... mở đúng map môn đã chọn",
-      "severity": "high"
-    },
-    {
-      "checklistItems": [
         0,
         1
       ],
@@ -1364,39 +1305,6 @@
     },
     {
       "checklistItems": [
-        0
-      ],
-      "id": "PLAN_LAUNCH_LINK_FULL_RELOAD_NO_MAIN_FOCUS",
-      "measured": {
-        "focusAfterClick": "BODY",
-        "landedPath": "/codenavi/game",
-        "selector": ".cn-plan-launch",
-        "spaSurvived": false
-      },
-      "requirement": "Focus hợp lý sau chuyển cho mỗi nút vào",
-      "severity": "low"
-    },
-    {
-      "checklistItems": [
-        2
-      ],
-      "id": "REVOKED_LINK_CACHED_LEAK",
-      "measured": {
-        "canaryInDomAfterBack": true,
-        "canaryInTitleAfterBack": true,
-        "coldOpenApiStatuses": [
-          404
-        ],
-        "coldOpenCanariesAbsent": true,
-        "detailApiCallsDuringBack": 0,
-        "problemCacheTtlMs": 15000,
-        "serverStatusAfterRevocation": 404
-      },
-      "requirement": "Kiểm lại quyền khi mở link; link bị thu hồi không lộ nội dung bài",
-      "severity": "high"
-    },
-    {
-      "checklistItems": [
         2
       ],
       "id": "ROUTE_SCROLL_RESTORATION_UNMANAGED",
@@ -1408,65 +1316,43 @@
       },
       "requirement": "Lịch sử giữ vị trí cuộn theo route",
       "severity": "medium"
+    }
+  ],
+  "trailingSlashChecks": [
+    {
+      "canonicalPath": "/codenavi/game",
+      "httpStatus": 302,
+      "location": "/codenavi/game",
+      "path": "/codenavi/game/",
+      "preservesQuery": null
     },
     {
-      "checklistItems": [
-        0
-      ],
-      "id": "TOPBAR_LOGIN_LOSES_RETURN_PATH",
-      "measured": {
-        "afterAuthPath": "/codenavi/history",
-        "expectedReturnPath": "/codenavi/game",
-        "startHref": "/codenavi/account"
-      },
-      "requirement": "Yêu cầu đăng nhập giữa luồng giữ đích quay lại",
-      "severity": "medium"
+      "canonicalPath": "/codenavi/history",
+      "httpStatus": 302,
+      "location": "/codenavi/history",
+      "path": "/codenavi/history/",
+      "preservesQuery": null
     },
     {
-      "checklistItems": [
-        0,
-        1
-      ],
-      "id": "TRAILING_SLASH_DIRECT_LOAD_404",
-      "measured": {
-        "edgeSpaPatternCount": 12,
-        "failingPaths": [
-          "/codenavi/game/",
-          "/codenavi/history/",
-          "/codenavi/game/level/1/"
-        ],
-        "httpStatus": 404
-      },
-      "requirement": "Từ URL trực tiếp mở đúng màn kể cả dấu / cuối",
-      "severity": "medium"
+      "canonicalPath": "/codenavi/game/level/1",
+      "httpStatus": 302,
+      "location": "/codenavi/game/level/1",
+      "path": "/codenavi/game/level/1/",
+      "preservesQuery": null
     },
     {
-      "checklistItems": [
-        2
-      ],
-      "id": "URL_JUNK_QUERY_NOT_STRIPPED",
-      "measured": {
-        "helperDroppedKeys": [
-          "junk",
-          "token"
-        ],
-        "historyStateIsNull": true,
-        "remainingKeys": [
-          "junk",
-          "token"
-        ]
-      },
-      "requirement": "URL giữ bộ lọc được phép chia sẻ, loại query lạ/token",
-      "severity": "medium"
+      "canonicalPath": "/codenavi/game",
+      "httpStatus": 302,
+      "location": "/codenavi/game?pillar=sql",
+      "path": "/codenavi/game/?pillar=sql",
+      "preservesQuery": true
     }
   ],
   "urlShareability": {
     "afterLoadParams": {
-      "junk": "hello",
-      "token": "secret123",
       "track": "sql"
     },
-    "afterLoadSearch": "?track=sql&junk=hello&token=secret123",
+    "afterLoadSearch": "?track=sql",
     "helperProjectionDrops": [
       "junk",
       "token"
@@ -1474,9 +1360,6 @@
     "helperProjectionSearch": "?track=sql",
     "historyStateAfterLoad": null,
     "inputSearch": "?track=sql&junk=hello&token=secret123&track=bogus",
-    "nonShareableKeysRemainingInUrl": [
-      "junk",
-      "token"
-    ]
+    "nonShareableKeysRemainingInUrl": []
   }
 }

@@ -881,7 +881,7 @@ export async function runNavigationPhase26Audit(options = {}) {
             { id: 'topbar-history', start: '/codenavi', selector: '.cn-nav a[data-nav="history"]', expectedPath: '/codenavi/history', expectedFocusId: 'cn-main' },
             { id: 'topbar-author', start: '/codenavi', selector: '.cn-nav a[data-nav="author"]', expectedPath: '/codenavi/author', expectedFocusId: 'cn-main' },
             { id: 'topbar-account-dev-signed-in', start: '/codenavi/game', selector: '#cn-account', expectedPath: '/codenavi/history', expectedFocusId: 'cn-main' },
-            { id: 'plan-launch-mpa', start: '/codenavi', selector: '.cn-plan-launch', expectedPath: '/codenavi/game', mpa: true },
+            { id: 'plan-launch-spa', start: '/codenavi', selector: '.cn-plan-launch', expectedPath: '/codenavi/game', expectedFocusId: 'cn-main' },
             { id: 'game-level-card', start: '/codenavi/game', selector: '.cn-game-level-card[href="/codenavi/game/level/41"]', expectedPath: '/codenavi/game/level/41', expectedFocusId: 'cn-main' },
             { id: 'level-back-link', start: '/codenavi/game/level/1', selector: 'a.cn-game-back', expectedPath: '/codenavi/game', expectedFocusId: 'cn-main' },
         ];
@@ -1057,9 +1057,22 @@ export async function runNavigationPhase26Audit(options = {}) {
         }
         const rootRedirect = await page.request.get(dev.origin + '/', { maxRedirects: 0 });
         const legacyDirectPaths = [];
-        for (const p of ['/problems/1', '/codenavi/practice', '/codenavi/profile', '/codenavi/game/', '/codenavi/history/', '/codenavi/game/level/1/']) {
+        for (const p of ['/problems/1', '/codenavi/practice', '/codenavi/profile']) {
             const r = await page.request.get(dev.origin + p, { maxRedirects: 0 });
             legacyDirectPaths.push({ path: p, httpStatus: r.status(), bodyText: (await r.text()).slice(0, 40) });
+        }
+        const trailingSlashChecks = [];
+        for (const p of ['/codenavi/game/', '/codenavi/history/', '/codenavi/game/level/1/', '/codenavi/game/?pillar=sql']) {
+            const r = await page.request.get(dev.origin + p, { maxRedirects: 0 });
+            const expectedLocation = new URL(p, dev.origin);
+            const location = r.headers()['location'] || null;
+            trailingSlashChecks.push({
+                path: p,
+                httpStatus: r.status(),
+                location,
+                canonicalPath: expectedLocation.pathname.replace(/\/$/, ''),
+                preservesQuery: p.includes('?') ? location === `${expectedLocation.pathname.replace(/\/$/, '')}${expectedLocation.search}` : null,
+            });
         }
 
         // Reload on deep level + second tab with filter URL while tab1 unchanged
@@ -1239,7 +1252,9 @@ export async function runNavigationPhase26Audit(options = {}) {
         await guestPage.locator('form.cn-auth-form input[autocomplete="username"]').fill('nav26audit');
         await guestPage.locator('form.cn-auth-form input[type="password"]').first().fill('Nav26AuditPass123!');
         await guestPage.locator('form.cn-auth-form button[type="submit"]').click();
-        await guestPage.waitForFunction(() => location.pathname === '/codenavi/history', null, { timeout: 25000 });
+        // Topbar guest login/register preserves the current path as ?next= (here "/" from /codenavi),
+        // so post-auth returns to the catalog instead of the old default /history.
+        await guestPage.waitForFunction(() => location.pathname === '/codenavi' && document.querySelectorAll('a.cn-problem-title').length > 0, null, { timeout: 25000 });
         await guestPage.waitForTimeout(800);
         const topbarRegisterAfter = {
             landedPath: new URL(guestPage.url()).pathname,
@@ -1323,16 +1338,28 @@ export async function runNavigationPhase26Audit(options = {}) {
         detailHits.length = 0; // reset AFTER direct probe completed and before Back
 
         await guestPage.goBack();
-        await guestPage.waitForFunction(() => location.pathname.endsWith('/problems/12') && document.querySelector('#cn-main h1')?.textContent?.startsWith('12.'), null, { timeout: 15000 });
+        await guestPage.waitForFunction(() => location.pathname.endsWith('/problems/12'), null, { timeout: 15000 });
+        await guestPage.waitForFunction(
+            () => document.querySelector('#cn-main .cn-empty h2')?.textContent === 'Không tải được đề bài',
+            null,
+            { timeout: 20000 },
+        );
         await guestPage.waitForTimeout(500);
+        const revokedBackDom = await guestPage.evaluate(() => ({
+            title: document.title,
+            h1: document.querySelector('#cn-main h1')?.textContent || null,
+            h2: document.querySelector('#cn-main .cn-empty h2')?.textContent || null,
+            mainText: document.querySelector('#cn-main')?.innerText || '',
+        }));
         const revokedBack = {
             statusWhenFetchedDirectly: statusWhenHidden,
             detailApiCallsDuringBack: detailHits.length,
             detailApiStatusesDuringBack: [...detailHits],
-            titleAfterBack: await guestPage.title(),
-            h1AfterBack: await guestPage.locator('#cn-main h1').first().textContent(),
-            canaryInDomAfterBack: (await guestPage.locator('#cn-main').innerText()).includes(canary),
-            canaryInTitleAfterBack: (await guestPage.title()).includes(canary),
+            titleAfterBack: revokedBackDom.title,
+            h1AfterBack: revokedBackDom.h1,
+            h2AfterBack: revokedBackDom.h2,
+            canaryInDomAfterBack: revokedBackDom.mainText.includes(canary),
+            canaryInTitleAfterBack: revokedBackDom.title.includes(canary),
         };
 
         // Cold open in a fresh context sharing the SAME session cookie (no module cache, no prior in-flight calls)
@@ -1389,11 +1416,45 @@ export async function runNavigationPhase26Audit(options = {}) {
             specGaps.push({ id, severity, requirement, checklistItems, measured });
         };
 
-        const levelsStaticTitle = fourSubjectJourney.every((j) => j.titleAfterReload === j.titleBefore && j.titleBefore === fourSubjectJourney[0].titleBefore);
+        const expectedLevelTitles = fourSubjectJourney.map((j) => `${j.h1AfterReload} — CodeNavi`);
+        const levelsDynamicTitleOk =
+            fourSubjectJourney.every(
+                (j, i) =>
+                    j.titleBefore === expectedLevelTitles[i] &&
+                    j.titleAfterBack === expectedLevelTitles[i] &&
+                    j.titleAfterReload === expectedLevelTitles[i],
+            ) && new Set(expectedLevelTitles).size === 4;
         const unprefixedLegacy404 = legacyDirectPaths.filter((p) => p.path === '/problems/1' || p.path === '/codenavi/practice').every((p) => p.httpStatus === 404);
-        const trailingSlash404 = legacyDirectPaths.filter((p) => p.path.endsWith('/')).every((p) => p.httpStatus === 404);
-        const topbarLoginLostPath = topbarRegisterAfter.landedPath === '/codenavi/history' && topbarLoginStartHref === '/codenavi/account';
-        const planLaunchEntry = focusEntries.find((f) => f.id === 'plan-launch-mpa');
+        const trailingSlashOk = trailingSlashChecks.every(
+            (c) => c.httpStatus === 302 && c.location === `${c.canonicalPath}${new URL(c.path, 'http://audit.local').search}`,
+        );
+        const topbarReturnPathOk =
+            guestAccountBefore.href === `/codenavi/account?next=${encodeURIComponent('/game')}` &&
+            topbarLoginStartHref === `/codenavi/account?next=${encodeURIComponent('/')}` &&
+            topbarRegisterAfter.landedPath === '/codenavi';
+        const planLaunchEntry = focusEntries.find((f) => f.id === 'plan-launch-spa');
+        const gamePillarOk =
+            gamePillarQuery.search === '?pillar=sql' &&
+            gamePillarQuery.pressedTabs.length === 1 &&
+            gamePillarQuery.pressedTabs[0] === 'sql' &&
+            gamePillarQuery.visibleWorlds === 2;
+        const gameMapFilterOk =
+            gameTabSelected.search === '?pillar=sql' &&
+            gameTabSelected.visibleWorlds === 2 &&
+            gameTabSelected.pressedTabs.length === 1 &&
+            gameTabSelected.pressedTabs[0] === 'sql' &&
+            gameTabAfterBack.search === '?pillar=sql' &&
+            gameTabAfterBack.visibleWorlds === 2 &&
+            gameTabAfterBack.pressedTabs.length === 1 &&
+            gameTabAfterBack.pressedTabs[0] === 'sql';
+        const junkStrippedOk = urlShareability.nonShareableKeysRemainingInUrl.length === 0 && urlShareability.afterLoadSearch === '?track=sql';
+        const revokedRevalidatedOk =
+            revokedBack.statusWhenFetchedDirectly === 404 &&
+            revokedBack.detailApiCallsDuringBack >= 1 &&
+            revokedBack.detailApiStatusesDuringBack.includes(404) &&
+            revokedBack.canaryInDomAfterBack === false &&
+            revokedBack.canaryInTitleAfterBack === false &&
+            revokedBack.h2AfterBack === 'Không tải được đề bài';
 
         if (unprefixedLegacy404) {
             pushGap('LEGACY_UNPREFIXED_WEB_LINKS_404', 'low', 'Đối chiếu liên kết cũ / giữ alias web khi chưa chuyển đường dẫn', [0, 1], {
@@ -1402,36 +1463,38 @@ export async function runNavigationPhase26Audit(options = {}) {
                 routeRedirectFieldsCount: routeTable.filter((r) => r.hasRedirectField).length,
             });
         }
-        if (trailingSlash404) {
+        if (!trailingSlashOk) {
             pushGap('TRAILING_SLASH_DIRECT_LOAD_404', 'medium', 'Từ URL trực tiếp mở đúng màn kể cả dấu / cuối', [0, 1], {
-                failingPaths: ['/codenavi/game/', '/codenavi/history/', '/codenavi/game/level/1/'],
-                httpStatus: 404,
+                failingPaths: trailingSlashChecks.filter((c) => c.httpStatus !== 302 || !c.location).map((c) => c.path),
+                httpStatus: trailingSlashChecks.find((c) => c.httpStatus !== 302)?.httpStatus ?? 302,
                 edgeSpaPatternCount,
             });
         }
-        if (levelsStaticTitle) {
+        if (!levelsDynamicTitleOk) {
             pushGap('GAME_LEVEL_STATIC_TITLE', 'medium', 'Gắn tiêu đề đúng màn sau chuyển (phân biệt môn/level)', [0], {
                 subjectsChecked: 4,
-                staticTitle: fourSubjectJourney[0].titleAfterReload,
+                observedTitlesBefore: fourSubjectJourney.map((j) => j.titleBefore),
+                expectedTitles: expectedLevelTitles,
                 h1StillDistinct: fourSubjectJourney.map((j) => j.h1AfterReload),
             });
         }
-        if (topbarLoginLostPath) {
+        if (!topbarReturnPathOk) {
             pushGap('TOPBAR_LOGIN_LOSES_RETURN_PATH', 'medium', 'Yêu cầu đăng nhập giữa luồng giữ đích quay lại', [0], {
-                startHref: topbarLoginStartHref,
+                gameAccountHref: guestAccountBefore.href,
+                landingAccountHref: topbarLoginStartHref,
                 afterAuthPath: topbarRegisterAfter.landedPath,
-                expectedReturnPath: '/codenavi/game',
+                expectedGameReturnPath: '/codenavi/game',
             });
         }
-        if (planLaunchEntry && planLaunchEntry.spaSurvived === false && planLaunchEntry.focus === 'BODY') {
+        if (!planLaunchEntry || planLaunchEntry.spaSurvived !== true || planLaunchEntry.focus !== 'MAIN#cn-main') {
             pushGap('PLAN_LAUNCH_LINK_FULL_RELOAD_NO_MAIN_FOCUS', 'low', 'Focus hợp lý sau chuyển cho mỗi nút vào', [0], {
                 selector: '.cn-plan-launch',
-                spaSurvived: false,
-                focusAfterClick: 'BODY',
-                landedPath: planLaunchEntry.path,
+                spaSurvived: planLaunchEntry?.spaSurvived ?? null,
+                focusAfterClick: planLaunchEntry?.focus ?? null,
+                landedPath: planLaunchEntry?.path ?? null,
             });
         }
-        if (gamePillarQuery.pressedTabs.includes('all') && gamePillarQuery.visibleWorlds !== 2) {
+        if (!gamePillarOk) {
             pushGap('GAME_PILLAR_QUERY_IGNORED', 'high', 'URL /game?pillar=... mở đúng map môn đã chọn', [1], {
                 urlSearch: gamePillarQuery.search,
                 activeTab: gamePillarQuery.pressedTabs[0] || null,
@@ -1439,7 +1502,7 @@ export async function runNavigationPhase26Audit(options = {}) {
                 expectedSqlWorlds: 2,
             });
         }
-        if (gameTabSelected.search === '' && gameTabAfterBack.pressedTabs.includes('all')) {
+        if (!gameMapFilterOk) {
             pushGap('GAME_MAP_FILTER_NOT_IN_URL_OR_BACK', 'high', 'URL giữ lựa chọn sảnh game và khôi phục lựa chọn khi Back', [1, 2], {
                 afterSelectUrlSearch: gameTabSelected.search,
                 afterSelectVisibleWorlds: gameTabSelected.visibleWorlds,
@@ -1447,8 +1510,9 @@ export async function runNavigationPhase26Audit(options = {}) {
                 afterBackVisibleWorlds: gameTabAfterBack.visibleWorlds,
             });
         }
-        if (urlShareability.nonShareableKeysRemainingInUrl.length > 0) {
+        if (!junkStrippedOk) {
             pushGap('URL_JUNK_QUERY_NOT_STRIPPED', 'medium', 'URL giữ bộ lọc được phép chia sẻ, loại query lạ/token', [2], {
+                afterLoadSearch: urlShareability.afterLoadSearch,
                 remainingKeys: urlShareability.nonShareableKeysRemainingInUrl,
                 helperDroppedKeys: urlShareability.helperProjectionDrops,
                 historyStateIsNull: urlShareability.historyStateAfterLoad === null,
@@ -1462,11 +1526,12 @@ export async function runNavigationPhase26Audit(options = {}) {
                 gameRestoredExact: scrollMeasurement.gameRestoredExact,
             });
         }
-        if (revokedBack.detailApiCallsDuringBack === 0 && revokedBack.canaryInDomAfterBack && revokedBack.statusWhenFetchedDirectly === 404) {
+        if (!revokedRevalidatedOk) {
             pushGap('REVOKED_LINK_CACHED_LEAK', 'high', 'Kiểm lại quyền khi mở link; link bị thu hồi không lộ nội dung bài', [2], {
                 problemCacheTtlMs: 15000,
                 serverStatusAfterRevocation: revokedBack.statusWhenFetchedDirectly,
                 detailApiCallsDuringBack: revokedBack.detailApiCallsDuringBack,
+                detailApiStatusesDuringBack: revokedBack.detailApiStatusesDuringBack,
                 canaryInDomAfterBack: revokedBack.canaryInDomAfterBack,
                 canaryInTitleAfterBack: revokedBack.canaryInTitleAfterBack,
                 coldOpenApiStatuses: revokedCold.apiStatuses,
@@ -1495,6 +1560,7 @@ export async function runNavigationPhase26Audit(options = {}) {
             rootHttpRedirect: { from: '/', status: rootRedirect.status(), location: rootRedirect.headers()['location'] || null },
             directRouteChecks: directStatusChecks,
             legacyDirectPaths,
+            trailingSlashChecks,
             legacyApiContract: { aliasCount: legacyAliases.length, getAliasesExercisedInBrowser: legacyApiResults },
             quickFindAndShortcuts: {
                 paletteButtonOpen,

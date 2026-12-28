@@ -114,9 +114,26 @@ export function createStaticController(deps: StaticControllerDeps): HttpEdgeCont
             return true;
         }
 
-        if (spaRoutes.some((pattern) => pattern.test(pathname))) {
+        const matchesSpaRoute = (path: string) => spaRoutes.some((pattern) => pattern.test(path));
+        if (matchesSpaRoute(pathname)) {
             await serveStaticFile(res, resolve(deps.frontendDir, 'index.html'), 'no-store', { hsts: deps.secureCookies });
             return true;
+        }
+
+        // Trailing-slash aliases of SPA routes canonicalize to the slash-free URL
+        // while preserving the query string. API paths are dispatched before this
+        // controller, so they are never touched here.
+        if (pathname.length > 1 && pathname.endsWith('/')) {
+            const canonical = pathname.slice(0, -1);
+            if (matchesSpaRoute(canonical)) {
+                const search = state.url?.search || '';
+                res.writeHead(302, {
+                    Location: `${canonical}${search}`,
+                    'Cache-Control': 'no-store',
+                });
+                res.end();
+                return true;
+            }
         }
 
         return false;

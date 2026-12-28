@@ -48,6 +48,15 @@ function applyAppTheme(theme) {
     syncThemeButtonIcon(theme);
 }
 
+const LOCATION_CHANGE_EVENT = 'codenavi:locationchange';
+
+function guestAccountHref() {
+    const routePath = routePathOf(location.pathname);
+    if (routePath === '/account') return `${base}/account`;
+    const current = `${routePath}${location.search || ''}`;
+    return `${base}/account?next=${encodeURIComponent(current)}`;
+}
+
 function syncAccount() {
     const account = document.querySelector('#cn-account');
     if (!account) return;
@@ -55,7 +64,7 @@ function syncAccount() {
         account.textContent = clientState.session.user.name;
         account.href = `${base}/history`;
     } else {
-        account.href = `${base}/account`;
+        account.href = guestAccountHref();
         const pair = SHELL_STRINGS['shell.account'];
         if (pair) account.textContent = t(pair[0], pair[1]);
     }
@@ -131,6 +140,7 @@ const routes = [
         pattern: /^\/game\/level\/(\d+)$/,
         nav: 'game',
         title: () => t('Giữ hệ thống không sập — CodeNavi', 'Keep it standing — CodeNavi'),
+        dynamicTitle: true,
         load: (m, ctx) =>
             import('./features/game/level-view.mjs').then((mod) =>
                 mod.renderGameLevelView(ctx.root, m[1], ctx),
@@ -234,6 +244,7 @@ async function renderCurrentRoute() {
     const routePath = routePathOf(location.pathname);
     const route = routes.find((r) => r.pattern.test(routePath));
     disposeCurrentView();
+    syncAccount();
     notice('');
     setActiveNav(null);
     main.removeAttribute('aria-busy');
@@ -268,6 +279,7 @@ async function renderCurrentRoute() {
                 return;
             }
             currentView = view && typeof view === 'object' ? view : null;
+            syncAccount();
             setActiveNav(route.nav);
             if (typeof route.record === 'function') {
                 try {
@@ -352,6 +364,7 @@ async function boot() {
     });
     document.addEventListener('click', onClickNavigate);
     window.addEventListener('popstate', () => renderCurrentRoute().catch(renderRouteError));
+    window.addEventListener(LOCATION_CHANGE_EVENT, syncAccount);
 
     // Phase 07 global chrome: shortcut registry + "?" map, Ctrl+K palette, onboarding tour.
     // All mounts are idempotent and return { dispose }; they live for the page lifetime.
@@ -398,7 +411,7 @@ async function boot() {
             }
             const route = routes.find((r) => r.pattern.test(routePathOf(location.pathname)));
             // Views without a dynamic title keep their own document.title (e.g. workspace problem title).
-            if (route && typeof route.title === 'function') document.title = route.title();
+            if (route && typeof route.title === 'function' && !route.dynamicTitle) document.title = route.title();
         } else {
             renderCurrentRoute().catch(renderRouteError);
         }

@@ -57,6 +57,7 @@ import { createSysDesignWorkbench } from '../../components/sd-board.mjs';
 import { createPatternBlueprint, renderPatternVerdict } from '../../components/pattern-studio.mjs';
 
 import { invalidateProfileStrip } from '../../components/profile-strip.mjs';
+import { loadSettings, saveSettings, FONT_SIZE_MIN, FONT_SIZE_MAX } from '../../domain/editor-settings.mjs';
 
 import { recommendNextProblem } from '../../domain/recommendations.mjs';
 
@@ -262,13 +263,17 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             );
         };
         // S1/S2: view-level skeleton while the problem loads, inline error + Retry on failure.
+        document.title = 'CodeNavi';
         main.setAttribute('aria-busy', 'true');
         main.replaceChildren(skeleton('workspace'));
         let problem;
         try {
-            problem = await fetchProblemCached(pid, { signal: viewSignal });
+            // Route entry (including Back) always revalidates access with the server so a
+            // newly hidden problem can never be served from the catalog detail cache.
+            problem = await fetchProblemCached(pid, { signal: viewSignal, force: true });
         } catch (e) {
             if (!live()) return;
+            document.title = t('Không tải được đề bài — CodeNavi', 'Unable to load this problem — CodeNavi');
             main.removeAttribute('aria-busy');
             main.replaceChildren(
                 empty(t('Không tải được đề bài', 'Unable to load this problem'), errorMessage(e)),
@@ -796,35 +801,64 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
         reset.dataset.action = 'reset';
 
         // Editor controls (research/06 idea 13): font-size +/-, zen/full-height,
-        // Monaco minimap toggle — all persisted under codenavi.editor.*.
+        // Monaco minimap toggle — scoped per account on this device (F1).
+        const editorOwnerKey = clientState.session?.user?.id
+            ? `${clientState.session.domainId || 'default'}:user:${clientState.session.user.id}`
+            : 'guest';
+        const editorUiKey = `codenavi:editor-ui:1:${encodeURIComponent(editorOwnerKey)}`;
+        const loadedSettingsResult = loadSettings(storage, editorOwnerKey);
+        const loadedSettings = loadedSettingsResult.settings;
+        const legacyGuestFont =
+            loadedSettingsResult.source === 'defaults' && editorOwnerKey === 'guest'
+                ? storage.get('codenavi.editor.fontSize')
+                : null;
+        let savedEditorUi = {};
+        try {
+            const rawUi = storage.get(editorUiKey);
+            const parsedUi = rawUi ? JSON.parse(rawUi) : null;
+            if (parsedUi && typeof parsedUi === 'object' && !Array.isArray(parsedUi)) {
+                savedEditorUi = parsedUi;
+            }
+        } catch {
+            savedEditorUi = {};
+        }
         const editorPrefs = {
-            fontSize: clampInt(storage.get('codenavi.editor.fontSize'), 10, 20, 14),
-            zen: storage.get('codenavi.editor.zen') === '1',
-            minimap: storage.get('codenavi.editor.minimap') === '1',
+            fontSize: clampInt(legacyGuestFont ?? loadedSettings.fontSize, FONT_SIZE_MIN, FONT_SIZE_MAX, 14),
+            zen:
+                savedEditorUi.zen !== undefined
+                    ? savedEditorUi.zen === true
+                    : editorOwnerKey === 'guest' && storage.get('codenavi.editor.zen') === '1',
+            minimap:
+                savedEditorUi.minimap !== undefined
+                    ? savedEditorUi.minimap === true
+                    : editorOwnerKey === 'guest' && storage.get('codenavi.editor.minimap') === '1',
         };
+        function persistEditorUi() {
+            storage.set(editorUiKey, JSON.stringify({ zen: editorPrefs.zen, minimap: editorPrefs.minimap }));
+        }
         const fontValue = el('span', { class: 'cn-editor-font-value', 'aria-live': 'polite' });
         function applyFontSize() {
             fontValue.textContent = editorPrefs.fontSize + 'px';
-            fontDec.disabled = editorPrefs.fontSize <= 10;
-            fontInc.disabled = editorPrefs.fontSize >= 20;
+            fontDec.disabled = editorPrefs.fontSize <= FONT_SIZE_MIN;
+            fontInc.disabled = editorPrefs.fontSize >= FONT_SIZE_MAX;
             if (monacoRef) monacoRef.instance.updateOptions({ fontSize: editorPrefs.fontSize });
             if (editorGutter) editorGutter.setFontSize(editorPrefs.fontSize);
             else textarea.style.fontSize = `${editorPrefs.fontSize}px`;
-            storage.set('codenavi.editor.fontSize', String(editorPrefs.fontSize));
+            saveSettings(storage, editorOwnerKey, { ...loadedSettings, fontSize: editorPrefs.fontSize });
         }
         function applyZen() {
             zenButton.setAttribute('aria-pressed', String(editorPrefs.zen));
             panels.classList.toggle('is-zen', editorPrefs.zen && !isSysDesign);
-            storage.set('codenavi.editor.zen', editorPrefs.zen ? '1' : '0');
+            persistEditorUi();
             clientState.editor?.layout?.();
         }
         function applyMinimap() {
             minimapButton.setAttribute('aria-pressed', String(editorPrefs.minimap));
             if (monacoRef) monacoRef.instance.updateOptions({ minimap: { enabled: editorPrefs.minimap } });
-            storage.set('codenavi.editor.minimap', editorPrefs.minimap ? '1' : '0');
+            persistEditorUi();
         }
         const fontDec = button('A−', () => {
-            editorPrefs.fontSize = Math.max(10, editorPrefs.fontSize - 1);
+            editorPrefs.fontSize = Math.max(FONT_SIZE_MIN, editorPrefs.fontSize - 1);
             applyFontSize();
         });
         fontDec.classList.add('small');
@@ -832,7 +866,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
         attrTx(fontDec, 'title', 'Giảm cỡ chữ (A−)', 'Decrease font size (A−)');
         fontDec.dataset.action = 'editor-font-dec';
         const fontInc = button('A+', () => {
-            editorPrefs.fontSize = Math.min(20, editorPrefs.fontSize + 1);
+            editorPrefs.fontSize = Math.min(FONT_SIZE_MAX, editorPrefs.fontSize + 1);
             applyFontSize();
         });
         fontInc.classList.add('small');

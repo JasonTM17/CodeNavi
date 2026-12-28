@@ -292,6 +292,11 @@ export async function renderGameLevelView(main, levelId, ctx) {
         throw error;
     }
     if (!routeActive()) return { dispose() {} };
+    const localizedLevelTitle = () =>
+        problem.title
+            ? displayGameLevelTitle({ title: problem.title, levelId }, getLocale())
+            : tg('game.levelFallback', { id: levelId });
+    document.title = `${localizedLevelTitle()} — CodeNavi`;
     const level = map.levels.find((entry) => entry.levelId === String(levelId)) || {
         levelId: String(levelId),
         stars: 0,
@@ -1528,7 +1533,8 @@ export async function renderGameLevelView(main, levelId, ctx) {
             if (hintSheet?.isOpen()) hintSheet.close({ restoreFocus: false });
             workbench?.closePhonePanel?.({ restoreFocus: false });
         }
-        const localizedTitle = problem.title ? displayGameLevelTitle({ title: problem.title, levelId }, getLocale()) : tg('game.levelFallback', { id: levelId });
+        const localizedTitle = localizedLevelTitle();
+        document.title = `${localizedTitle} — CodeNavi`;
         title.textContent = localizedTitle;
         if (isSysDesign) title.setAttribute('title', localizedTitle);
         kicker.textContent = tg(kickerKey());

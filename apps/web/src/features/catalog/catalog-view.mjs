@@ -34,6 +34,7 @@ import { pickRandomProblem } from '../../components/problem-drawer.mjs';
 import { mountAntdWidget } from '../../components/antd-bridge.mjs';
 import { recommendProblems } from '../../domain/recommendations.mjs';
 import { buildActivityHeatmap, pickDailyChallenge } from '../../domain/engagement.mjs';
+import { projectShareableQuery } from '../../domain/navigation/route-state.mjs';
 
 // Idea 15: search input is debounced before it triggers a reload.
 const SEARCH_DEBOUNCE_MS = 250;
@@ -85,7 +86,14 @@ export async function renderCatalogView(main, ctx) {
     const routeActive = () => !ctx || typeof ctx.isCurrent !== 'function' || ctx.isCurrent();
     if (!routeActive()) return { dispose() {} };
 
-    const query = new URLSearchParams(location.search);
+    const rawQuery = new URLSearchParams(location.search);
+    const projected = projectShareableQuery(location.search);
+    const needsQueryStrip = projected.droppedKeys.length > 0 || rawQuery.size !== projected.keys.length;
+    if (needsQueryStrip) {
+        history.replaceState(null, '', `${location.pathname}${projected.search}${location.hash}`);
+        window.dispatchEvent(new Event('codenavi:locationchange'));
+    }
+    const query = needsQueryStrip ? new URLSearchParams(projected.search) : rawQuery;
     let activeTrack = query.get('track') || (query.get('mode') ? problemTrack(query.get('mode')) : '');
     if (!TRACKS.some((tr) => tr.id === activeTrack)) activeTrack = '';
 
@@ -586,6 +594,7 @@ export async function renderCatalogView(main, ctx) {
     const writeCatalogUrl = (push) => {
         const qs = query.toString();
         history[push ? 'pushState' : 'replaceState'](null, '', qs ? `${base}?${qs}` : base);
+        window.dispatchEvent(new Event('codenavi:locationchange'));
     };
     const clearAllFilters = () => {
         activeTrack = '';

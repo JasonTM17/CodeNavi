@@ -326,6 +326,12 @@ function startStaticServer(antdJs) {
                 file = join(WEB, 'design-system.html');
             } else if (spaRegexes.some((re) => re.test(pathname))) {
                 file = join(WEB, 'index.html');
+            } else if (pathname.length > 1 && pathname.endsWith('/') && spaRegexes.some((re) => re.test(pathname.slice(0, -1)))) {
+                // Mirrors apps/api/src/transport/controllers/static-controller.ts: trailing-slash
+                // aliases of SPA routes 302 to the slash-free URL while preserving the query.
+                res.writeHead(302, { Location: `${pathname.slice(0, -1)}${url.search}`, 'Cache-Control': 'no-store' });
+                res.end();
+                return;
             }
             if (buffer !== null) {
                 res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -587,7 +593,7 @@ test('cây mục tiêu: 1 mục Game trên nav và 4 thẻ môn có giá trị r
         assert.equal(shell.nav.find((n) => n.nav === 'game').label, 'Game');
         assert.equal(shell.nav.find((n) => n.nav === 'game').href, '/codenavi/game');
         assert.deepEqual(shell.nav.map((n) => n.nav), ['practice', 'game', 'contests', 'leaderboard', 'history', 'author']);
-        assert.equal(shell.account.href, '/codenavi/account');
+        assert.equal(shell.account.href, '/codenavi/account?next=%2F', 'guest account link preserves the current landing path as next');
 
         assert.equal(shell.plans.length, 4, 'four study plan cards');
         assert.deepEqual(shell.plans.map((p) => p.plan), ['algorithm', 'sql', 'system_design', 'design_pattern']);
@@ -653,7 +659,7 @@ test('TC-26 4 môn: mở sâu màn game -> đổi môn qua tìm nhanh -> Back ->
             assert.ok(initial.h1.length > 0);
             assert.equal(initial.pathname, `/codenavi/game/level/${c.levelId}`);
             assert.equal(initial.focusTag, 'BODY', 'initial deep-link load keeps natural top-of-document focus');
-            assert.equal(initial.title, 'Giữ hệ thống không sập — CodeNavi');
+            assert.equal(initial.title, `${initial.h1} — CodeNavi`, 'game level sets a per-level dynamic document.title');
 
             // Đổi môn sang một bài của môn khác qua palette Ctrl+K thật (pushState -> 1 history entry mới).
             await app.page.keyboard.press('Control+k');
@@ -686,6 +692,7 @@ test('TC-26 4 môn: mở sâu màn game -> đổi môn qua tìm nhanh -> Back ->
             }), c.screenClass);
             assert.equal(afterBack.pathname, initial.pathname);
             assert.equal(afterBack.h1, initial.h1);
+            assert.equal(afterBack.title, `${initial.h1} — CodeNavi`, 'Back restores the dynamic per-level title');
             assert.equal(afterBack.kicker, initial.kicker);
             assert.equal(afterBack.hasExpectedClass, true);
             assert.equal(afterBack.activeId, 'cn-main');
@@ -702,6 +709,7 @@ test('TC-26 4 môn: mở sâu màn game -> đổi môn qua tìm nhanh -> Back ->
             }), c.screenClass);
             assert.equal(afterReload.pathname, initial.pathname);
             assert.equal(afterReload.h1, initial.h1);
+            assert.equal(afterReload.title, `${initial.h1} — CodeNavi`, 'reload keeps the dynamic per-level title');
             assert.equal(afterReload.hasExpectedClass, true);
             await waitNoCrashAndCleanErrors(app, `tc26-${c.pillar}`);
 
@@ -717,22 +725,21 @@ test('TC-26 4 môn: mở sâu màn game -> đổi môn qua tìm nhanh -> Back ->
                 backOk: true,
                 reloadOk: true,
             });
-            // Ghi gap tiêu đề game level tĩnh 1 lần duy nhất sau vòng lặp (kiểm bên dưới bằng Set).
-            recordGap(
-                'GAME_LEVEL_STATIC_TITLE',
-                'medium',
-                'Gắn tiêu đề đúng màn sau chuyển route',
-                { routePattern: '/game/level/:id', observedTitleAllFourSubjects: initial.title, subjectsChecked: ['algorithm', 'sql', 'design_pattern', 'system_design'] },
-                [2],
-            );
         } finally {
             await app.context.close();
         }
     }
     assert.equal(observed.tc26.length, 4);
+    const levelTitles = observed.tc26.map((entry) => entry.initial.title);
+    assert.equal(new Set(levelTitles).size, 4, 'all four subjects/levels expose distinct dynamic document titles');
+    for (const entry of observed.tc26) {
+        assert.equal(entry.initial.title, `${entry.initial.h1} — CodeNavi`);
+        assert.equal(entry.afterBack.title, entry.initial.title);
+        assert.equal(entry.afterReload.title, entry.initial.title);
+    }
 });
 
-test('link bị thu hồi: mở lạnh không lộ tên riêng và điều hướng tiếp được; cache 15s chưa kiểm lại quyền (ghi specGap)', async () => {
+test('link bị thu hồi: mở lạnh không lộ tên riêng và Back trong TTL 15s vẫn kiểm lại quyền, không lộ canary', async () => {
     const h = await getHarness();
     const coldIds = ['5', '6'];
     // Canary tiêu đề được cô lập trong state.problemTitleOverrides của riêng context này (không sửa fixtures dùng chung).
@@ -793,7 +800,7 @@ test('link bị thu hồi: mở lạnh không lộ tên riêng và điều hư�
             app.state.revoked.delete(cachedId);
             await app.page.goto(`${h.origin}/codenavi/problems/${cachedId}`);
             await app.page.waitForFunction((n) => document.title.includes(n), CANARY_TITLE, { timeout: 15000 });
-            // Rồi đi sang Game rồi quay lại bằng Back để kiểm chứng popstate dùng cache.
+            // Rồi đi sang Game rồi quay lại bằng Back: route entry revalidates access even within the old 15s TTL.
             await app.page.click('.cn-nav a[data-nav="game"]');
             await app.page.waitForSelector('.cn-game-world', { timeout: 15000 });
             app.state.revoked.add(cachedId);
@@ -801,46 +808,52 @@ test('link bị thu hồi: mở lạnh không lộ tên riêng và điều hư�
             const detailCallsBefore = app.apiLog.filter((r) => r.path === `/problems/${cachedId}`).length;
             await app.page.goBack();
             await app.page.waitForFunction(() => location.pathname.endsWith('/problems/7'), { timeout: 15000 });
-            await app.page.waitForTimeout(600);
+            await app.page.waitForFunction(
+                () => document.querySelector('#cn-main .cn-empty h2')?.textContent === 'Không tải được đề bài',
+                null,
+                { timeout: 15000 },
+            );
+            await app.page.waitForTimeout(300);
             const cachedProbe = await app.page.evaluate(() => ({
                 body: document.body.innerText,
                 title: document.title,
                 pathname: location.pathname,
+                h2: document.querySelector('#cn-main .cn-empty h2')?.textContent,
+                buttons: [...document.querySelectorAll('#cn-main button')].map((b) => b.textContent),
             }));
             const detailCallsAfter = app.apiLog.filter((r) => r.path === `/problems/${cachedId}`).length;
             const networkRechecks = detailCallsAfter - detailCallsBefore;
             const canaryInBody = cachedProbe.body.includes(`${CANARY_TITLE}_${cachedId}`);
             const canaryInTitle = cachedProbe.title.includes(`${CANARY_TITLE}_${cachedId}`);
             assert.equal(cachedProbe.pathname, `/codenavi/problems/${cachedId}`);
-            // Khẳng định hành vi THỰC ĐO trên HEAD: cache TTL 15s phục vụ lại mà không gọi lại API.
-            assert.equal(networkRechecks, 0, 'expected cached problem detail to be served without re-fetching inside 15s TTL');
-            assert.equal(canaryInBody, true);
-            assert.equal(canaryInTitle, true);
-            recordGap(
-                'REVOKED_LINK_CACHED_LEAK',
-                'high',
-                'Kiểm lại quyền khi mở link và link bị thu hồi không lộ tên bài riêng',
-                {
-                    problemId: cachedId,
-                    cacheTtlMs: 15000,
-                    networkRechecksOnBack: networkRechecks,
-                    canaryLeakedInBody: canaryInBody,
-                    canaryLeakedInDocumentTitle: canaryInTitle,
-                    documentTitle: cachedProbe.title,
-                    contrastColdOpen: 'Mở lạnh 403/404 KHÔNG lộ canary (h2 Không tải được đề bài / Không mở được không gian học tập)',
-                },
-                [4, 5],
-            );
+            assert.ok(networkRechecks >= 1, 'Back must revalidate revoked problem access with the server');
+            assert.equal(canaryInBody, false, 'revoked problem title must not remain in DOM after Back');
+            assert.equal(canaryInTitle, false, 'revoked problem title must not remain in document.title after Back');
+            assert.equal(cachedProbe.h2, 'Không tải được đề bài');
+            assert.equal(cachedProbe.title, 'Không tải được đề bài — CodeNavi');
+            assert.ok(cachedProbe.buttons.includes('Thử lại'));
 
             await waitNoCrashAndCleanErrors(app, 'revoked-links');
-            observed.revokedLinks = { coldResults, coldGameLevel: { httpStatus: 403, h2: levelCold.h2, title: levelCold.title, leaked: false }, cachedWithinTtl: { problemId: cachedId, networkRechecks, canaryInBody, canaryInTitle, documentTitle: cachedProbe.title } };
+            observed.revokedLinks = {
+                coldResults,
+                coldGameLevel: { httpStatus: 403, h2: levelCold.h2, title: levelCold.title, leaked: false },
+                cachedWithinTtl: {
+                    problemId: cachedId,
+                    networkRechecks,
+                    canaryInBody,
+                    canaryInTitle,
+                    documentTitle: cachedProbe.title,
+                    h2: cachedProbe.h2,
+                    buttons: cachedProbe.buttons,
+                },
+            };
         } finally {
             await app.context.close();
         }
     }
 });
 
-test('bộ lọc URL chia sẻ được, Back khôi phục lựa chọn, tab mới giữ bộ lọc; query rác không bị lọc bỏ', async () => {
+test('bộ lọc URL chia sẻ được, Back khôi phục lựa chọn, tab mới giữ bộ lọc; query rác bị lọc bỏ', async () => {
     const h = await getHarness();
     const app = await h.openApp();
     try {
@@ -906,32 +919,25 @@ test('bộ lọc URL chia sẻ được, Back khôi phục lựa chọn, tab m�
         assert.deepEqual(tab2State.rows, ['21']);
         assert.equal(tab2State.search, new URL(filterUrl).search);
 
-        // Query rác / lặp / tên tham số nhạy cảm: track lặp bị gộp về 1 giá trị, nhưng param lạ vẫn còn trên URL.
+        // Query rác / lặp / tên tham số nhạy cảm: projectShareableQuery lọc URL về đúng allowlist,
+        // gộp track lặp về 1 giá trị và bỏ hẳn junk/token khỏi địa chỉ.
         await app.page.goto(`${h.origin}/codenavi?track=sql&junk=hello&token=secret123&track=bogus`);
         await app.page.waitForSelector('.cn-catalog', { timeout: 15000 });
         await app.page.waitForTimeout(400);
         const junk = await app.page.evaluate(() => ({
             href: location.href,
+            search: location.search,
             trackValues: new URLSearchParams(location.search).getAll('track'),
             junk: new URLSearchParams(location.search).get('junk'),
             token: new URLSearchParams(location.search).get('token'),
+            rows: [...document.querySelectorAll('tr[data-problem-id]')].map((r) => r.dataset.pillar),
         }));
+        assert.equal(junk.search, '?track=sql');
+        assert.equal(new URL(junk.href).pathname + new URL(junk.href).search, '/codenavi?track=sql');
         assert.deepEqual(junk.trackValues, ['sql']);
-        assert.equal(junk.junk, 'hello');
-        assert.equal(junk.token, 'secret123');
-        recordGap(
-            'URL_JUNK_QUERY_NOT_STRIPPED',
-            'medium',
-            'URL giữ bộ lọc được phép chia sẻ (chặn query rác hoặc lặp)',
-            {
-                inputSearch: '?track=sql&junk=hello&token=secret123&track=bogus',
-                outputPathAndSearch: new URL(junk.href).pathname + new URL(junk.href).search,
-                duplicateTrackCollapsedTo: junk.trackValues,
-                junkParamStillPresent: junk.junk,
-                tokenNamedParamStillPresent: junk.token,
-            },
-            [4],
-        );
+        assert.equal(junk.junk, null);
+        assert.equal(junk.token, null);
+        assert.ok(junk.rows.length > 0 && junk.rows.every((p) => p === 'sql'));
 
         // URL ?track=... trực tiếp mở đúng môn trong 4 môn.
         const trackUrlResults = [];
@@ -951,67 +957,52 @@ test('bộ lọc URL chia sẻ được, Back khôi phục lựa chọn, tab m�
     }
 });
 
-test('sảnh game: URL ?pillar= và bộ lọc môn khi Back chưa được lưu trên HEAD (ghi specGap thực đo)', async () => {
+test('sảnh game: URL ?pillar= lọc đúng môn, bộ lọc ghi vào URL và khôi phục khi Back', async () => {
     const h = await getHarness();
     const app = await h.openApp();
     try {
         await app.page.goto(`${h.origin}/codenavi/game?pillar=sql`);
-        await app.page.waitForSelector('.cn-game-world', { timeout: 15000 });
+        await app.page.waitForSelector('.cn-game-world:not([hidden])', { timeout: 15000 });
+        await app.page.waitForFunction(() => document.querySelector('[data-mode-filter="sql"]')?.getAttribute('aria-pressed') === 'true', null, { timeout: 10000 });
         const deepPillar = await app.page.evaluate(() => ({
             activeFilter: document.querySelector('[data-mode-filter][aria-pressed="true"]')?.dataset.modeFilter,
             visiblePillars: [...document.querySelectorAll('.cn-game-world')].filter((w) => !w.hidden).map((w) => w.dataset.worldPillar),
             urlSearch: location.search,
         }));
-        assert.equal(deepPillar.activeFilter, 'all');
-        assert.equal(deepPillar.visiblePillars.length, 12);
-        recordGap(
-            'GAME_PILLAR_QUERY_IGNORED',
-            'high',
-            'URL contract /game?pillar=algorithm|sql|system_design|design_pattern mở đúng map môn',
-            { requestedUrl: '/codenavi/game?pillar=sql', activeModeFilter: deepPillar.activeFilter, visibleWorlds: deepPillar.visiblePillars.length, expectedSqlOnlyWorlds: 2 },
-            [3],
-        );
+        assert.equal(deepPillar.activeFilter, 'sql');
+        assert.equal(deepPillar.visiblePillars.length, 2);
+        assert.ok(deepPillar.visiblePillars.every((p) => p === 'sql'));
+        assert.equal(deepPillar.urlSearch, '?pillar=sql');
 
-        // Đứng từ sảnh sạch /codenavi/game rồi chọn nút lọc môn SQL qua UI.
+        // Đứng từ sảnh sạch /codenavi/game rồi chọn nút lọc môn SQL qua UI -> URL đồng bộ ?pillar=sql.
         await app.page.goto(`${h.origin}/codenavi/game`);
         await app.page.waitForSelector('.cn-game-world', { timeout: 15000 });
         await app.page.click('[data-mode-filter="sql"]');
-        await app.page.waitForFunction(() => document.querySelector('[data-mode-filter="sql"]')?.getAttribute('aria-pressed') === 'true');
+        await app.page.waitForFunction(() => document.querySelector('[data-mode-filter="sql"]')?.getAttribute('aria-pressed') === 'true' && location.search === '?pillar=sql', null, { timeout: 10000 });
         const afterClickFilter = await app.page.evaluate(() => ({
             urlSearch: location.search,
             visiblePillars: [...document.querySelectorAll('.cn-game-world')].filter((w) => !w.hidden).map((w) => w.dataset.worldPillar),
         }));
         assert.equal(afterClickFilter.visiblePillars.length, 2);
         assert.ok(afterClickFilter.visiblePillars.every((p) => p === 'sql'));
-        assert.equal(afterClickFilter.urlSearch, '');
+        assert.equal(afterClickFilter.urlSearch, '?pillar=sql');
 
-        // Đi vào level rồi Back: lựa chọn bộ lọc môn trong sảnh bị mất (reset về 'all').
+        // Đi vào level rồi Back: URL ?pillar=sql và bộ lọc môn SQL được khôi phục đúng.
         await app.page.locator('.cn-game-world[data-world-pillar="sql"] a.cn-game-level-card').first().click();
         await app.page.waitForSelector('h1.cn-game-level-title', { timeout: 15000 });
         await app.page.goBack();
-        await app.page.waitForSelector('.cn-game-world', { timeout: 15000 });
+        await app.page.waitForSelector('.cn-game-world:not([hidden])', { timeout: 15000 });
+        await app.page.waitForFunction(() => location.search === '?pillar=sql' && document.querySelector('[data-mode-filter="sql"]')?.getAttribute('aria-pressed') === 'true', null, { timeout: 10000 });
         await app.page.waitForTimeout(300);
         const afterBack = await app.page.evaluate(() => ({
             activeFilter: document.querySelector('[data-mode-filter][aria-pressed="true"]')?.dataset.modeFilter,
             visibleWorlds: [...document.querySelectorAll('.cn-game-world')].filter((w) => !w.hidden).length,
             urlSearch: location.search,
         }));
-        assert.equal(afterBack.activeFilter, 'all');
-        assert.equal(afterBack.visibleWorlds, 12);
+        assert.equal(afterBack.activeFilter, 'sql');
+        assert.equal(afterBack.visibleWorlds, 2);
+        assert.equal(afterBack.urlSearch, '?pillar=sql');
 
-        recordGap(
-            'GAME_MAP_FILTER_NOT_IN_URL_OR_BACK',
-            'high',
-            'Khôi phục lựa chọn môn game khi Back và URL giữ lựa chọn bộ lọc',
-            {
-                clickedModeFilter: 'sql',
-                visibleAfterClick: afterClickFilter.visiblePillars.length,
-                urlSearchAfterClick: afterClickFilter.urlSearch,
-                activeFilterAfterBack: afterBack.activeFilter,
-                visibleWorldsAfterBack: afterBack.visibleWorlds,
-            },
-            [3, 4],
-        );
         await waitNoCrashAndCleanErrors(app, 'game-pillar-filter');
         observed.gameMapFilter = { deepPillar, afterClickFilter, afterBack };
     } finally {
@@ -1125,13 +1116,36 @@ test('URL trực tiếp, refresh, alias/liên kết cũ, trailing slash, trang d
         await app.page.waitForSelector('.cn-contest-section', { timeout: 15000 });
         assert.equal(new URL(app.page.url()).pathname, '/codenavi/contests/');
 
-        const tsPaths = ['/codenavi/game/', '/codenavi/history/', '/codenavi/game/level/1/'];
-        const trailingDirectStatuses = {};
-        for (const p of tsPaths) {
-            const resp = await app.page.goto(`${h.origin}${p}`, { waitUntil: 'domcontentloaded' });
-            trailingDirectStatuses[p] = resp?.status() ?? 0;
-            assert.equal(resp?.status(), 404, `direct hard-load ${p} currently returns server 404`);
+        const trailingCases = [
+            { path: '/codenavi/game/', canonical: '/codenavi/game', readySelector: '.cn-game-world', title: 'Game — CodeNavi' },
+            { path: '/codenavi/history/', canonical: '/codenavi/history', readySelector: '#cn-main h1', title: 'Lịch sử bài nộp — CodeNavi' },
+            { path: '/codenavi/game/level/1/', canonical: '/codenavi/game/level/1', readySelector: 'h1.cn-game-level-title', title: 'Tổng kiện hàng tại các kho — CodeNavi' },
+        ];
+        const trailingChecks = [];
+        for (const c of trailingCases) {
+            const manual = await fetch(`${h.origin}${c.path}`, { redirect: 'manual' });
+            assert.equal(manual.status, 302, `trailing-slash ${c.path} canonicalizes with HTTP 302`);
+            assert.equal(manual.headers.get('location'), c.canonical, `trailing-slash ${c.path} redirects to slash-free URL`);
+            await manual.arrayBuffer();
+            const resp = await app.page.goto(`${h.origin}${c.path}`, { waitUntil: 'domcontentloaded' });
+            assert.equal(resp?.status(), 200, `direct load ${c.path} follows 302 to HTTP 200`);
+            await app.page.waitForSelector(c.readySelector, { timeout: 15000 });
+            await app.page.waitForTimeout(250);
+            const snap = await app.page.evaluate(() => ({ pathname: location.pathname, title: document.title }));
+            assert.equal(snap.pathname, c.canonical, `trailing-slash ${c.path} lands on canonical pathname`);
+            assert.equal(snap.title, c.title, `trailing-slash ${c.path} renders the canonical screen title`);
+            trailingChecks.push({ path: c.path, redirectStatus: manual.status, location: c.canonical, finalStatus: resp?.status() ?? 0, ...snap });
         }
+        // Query string is preserved across trailing-slash canonicalization.
+        const queryManual = await fetch(`${h.origin}/codenavi/game/?pillar=sql`, { redirect: 'manual' });
+        assert.equal(queryManual.status, 302);
+        assert.equal(queryManual.headers.get('location'), '/codenavi/game?pillar=sql');
+        await queryManual.arrayBuffer();
+        const queryFollow = await app.page.goto(`${h.origin}/codenavi/game/?pillar=sql`, { waitUntil: 'domcontentloaded' });
+        assert.equal(queryFollow?.status(), 200);
+        await app.page.waitForFunction(() => location.pathname === '/codenavi/game' && location.search === '?pillar=sql' && document.querySelector('[data-mode-filter="sql"]')?.getAttribute('aria-pressed') === 'true', null, { timeout: 15000 });
+        const trailingQueryPreserved = { path: '/codenavi/game/?pillar=sql', location: '/codenavi/game?pillar=sql', pathname: '/codenavi/game', search: '?pillar=sql' };
+
         // Cùng URL `/codenavi/game/` khi click trong SPA vẫn render đúng sảnh game.
         await app.page.goto(`${h.origin}/codenavi`);
         await waitCatalogReady(app.page);
@@ -1177,13 +1191,6 @@ test('URL trực tiếp, refresh, alias/liên kết cũ, trailing slash, trang d
         }
 
         recordGap(
-            'TRAILING_SLASH_DIRECT_LOAD_404',
-            'medium',
-            'Từ URL trực tiếp mở đúng màn và refresh ổn định (trailing slash chuẩn hóa bởi routePathOf)',
-            { directHardLoadStatuses: trailingDirectStatuses, inAppClickGameSlashRendersMap: inAppTrailingOk, cause: 'routePathOf chấp nhận trailing slash nhưng DEFAULT_SPA_ROUTES chỉ liệt kê /codenavi/ và /contests/' },
-            [2, 3],
-        );
-        recordGap(
             'LEGACY_UNPREFIXED_WEB_LINKS_404',
             'low',
             'Đối chiếu liên kết cũ / giữ alias điều hướng cũ khi đường dẫn chưa chuyển được',
@@ -1214,7 +1221,8 @@ test('URL trực tiếp, refresh, alias/liên kết cũ, trailing slash, trang d
             webRouteRedirectsInMainMjs: 0,
             directResults,
             rootSlashNormalized,
-            trailingDirectStatuses,
+            trailingSlashRedirects: trailingChecks,
+            trailingQueryPreserved,
             inAppTrailingOk,
             legacyChecks,
             designSystem: { paths: ['/codenavi/design-system', '/codenavi/design-system.html'], title: 'CodeNavi · Design System sample (internal)', standalone: true, listedInMainRoutes: false, returnLinksToApp: 0 },
@@ -1289,18 +1297,16 @@ test('tìm nhanh (Ctrl+K và nút #cn-cmdk), phím tắt G+..., tiêu đề và 
         for (const key of ['practice', 'game', 'contests', 'leaderboard', 'history', 'author']) {
             focusEntries.push(await measureEntry(`Topbar nav [data-nav=${key}]`, '/codenavi', (p) => p.click(`.cn-nav a[data-nav="${key}"]`), null));
         }
-        focusEntries.push(await measureEntry('Topbar #cn-account (Đăng nhập)', '/codenavi/game', (p) => p.click('#cn-account'), 'form.cn-auth-form'));
+        const accountEntry = await measureEntry('Topbar #cn-account (Đăng nhập)', '/codenavi/game', (p) => p.click('#cn-account'), 'form.cn-auth-form');
+        focusEntries.push(accountEntry);
+        assert.equal(accountEntry.url, '/codenavi/account?next=%2Fgame', 'topbar guest account link preserves current route/search as next');
+        assert.equal(accountEntry.focusElement, 'MAIN#cn-main');
         const planLaunch = await measureEntry('Thẻ SysDesign Game nút Chơi (.cn-plan-launch)', '/codenavi', (p) => p.click('.cn-plan-card[data-plan="system_design"] .cn-plan-launch'), '.cn-game-world');
         focusEntries.push(planLaunch);
-        assert.equal(planLaunch.spaMarkerSurvived, false, 'Chơi link inside React card stops propagation to document click handler -> full MPA load');
-        assert.equal(planLaunch.focusElement, 'BODY');
-        recordGap(
-            'PLAN_LAUNCH_LINK_FULL_RELOAD_NO_MAIN_FOCUS',
-            'low',
-            'Điểm focus #cn-main sau chuyển màn nội bộ cho mỗi nút vào',
-            { entry: 'Thẻ SysDesign Game - Chơi (.cn-plan-launch)', spaMarkerSurvived: false, focusAfterLoad: planLaunch.focusElement, cause: 'onClick của React gọi e.stopPropagation() nên document onClickNavigate không bắt được -> browser full load' },
-            [2],
-        );
+        assert.equal(planLaunch.spaMarkerSurvived, true, 'Chơi link navigates in place inside the SPA without a full reload');
+        assert.equal(planLaunch.url, '/codenavi/game');
+        assert.equal(planLaunch.focusElement, 'MAIN#cn-main', 'Chơi link focuses MAIN#cn-main after in-place navigation');
+        assert.equal(planLaunch.title, 'Game — CodeNavi');
 
         focusEntries.push(await measureEntry('Sảnh game: thẻ level (.cn-game-level-card)', '/codenavi/game', (p) => p.locator('a.cn-game-level-card').first().click(), 'h1.cn-game-level-title'));
         focusEntries.push(await measureEntry('Màn level: link quay lại sảnh (a.cn-game-back)', '/codenavi/game/level/1', (p) => p.click('a.cn-game-back'), '.cn-game-world'));
@@ -1325,7 +1331,7 @@ test('tìm nhanh (Ctrl+K và nút #cn-cmdk), phím tắt G+..., tiêu đề và 
     }
 });
 
-test('yêu cầu đăng nhập giữa luồng: next từ contest giữ đúng đích; guard open-redirect; topbar đăng nhập mất đường quay về', async () => {
+test('yêu cầu đăng nhập giữa luồng: next từ contest giữ đúng đích; guard open-redirect; topbar đăng nhập giữ đường quay về', async () => {
     const h = await getHarness();
     // A. Contest detail -> CTA Đăng nhập để đăng ký (?next=/contests/:id) -> đăng nhập -> về đúng contest.
     {
@@ -1389,36 +1395,35 @@ test('yêu cầu đăng nhập giữa luồng: next từ contest giữ đúng đ
     }
     observed.login.nextGuard = guardResults;
 
-    // C. Nút Đăng nhập chung ở topbar khi đang ở giữa màn /game không gắn ?next -> sau đăng nhập về mặc định /history.
+    // C. Nút Đăng nhập chung ở topbar khi đang ở giữa màn /game gắn ?next=/game -> sau đăng nhập quay lại đúng /game.
     {
         const app = await h.openApp();
         try {
             await app.page.goto(`${h.origin}/codenavi/game`);
             await app.page.waitForSelector('.cn-game-world', { timeout: 15000 });
             const accountHref = await app.page.getAttribute('#cn-account', 'href');
-            assert.equal(accountHref, '/codenavi/account');
+            assert.equal(accountHref, `/codenavi/account?next=${encodeURIComponent('/game')}`);
             await app.page.click('#cn-account');
             await app.page.waitForSelector('form.cn-auth-form');
+            assert.equal(new URL(app.page.url()).searchParams.get('next'), '/game');
             await app.page.locator('form.cn-auth-form input[type="text"]').fill('hocvien');
             await app.page.locator('form.cn-auth-form input[type="password"]').fill('password-123456');
             await app.page.locator('form.cn-auth-form button[type="submit"]').click();
-            await app.page.waitForURL((u) => !u.pathname.endsWith('/account'), { timeout: 15000 });
-            const landedPath = new URL(app.page.url()).pathname;
-            assert.equal(landedPath, '/codenavi/history');
-            recordGap(
-                'TOPBAR_LOGIN_LOSES_RETURN_PATH',
-                'medium',
-                'Yêu cầu đăng nhập giữa luồng giữ được đích để quay lại sau khi đăng nhập',
-                {
-                    startedAt: '/codenavi/game',
-                    topbarAccountHref: accountHref,
-                    hasNextQuery: false,
-                    afterLoginLandedPath: landedPath,
-                    contrast: 'CTA Đăng nhập để đăng ký ở contest detail có ?next= và quay về đúng /contests/:id',
-                },
-                [2],
-            );
-            observed.login.topbarLoginMidFlow = { startedAt: '/codenavi/game', topbarAccountHref: accountHref, afterLoginLandedPath: landedPath };
+            await app.page.waitForURL((u) => u.pathname === '/codenavi/game', { timeout: 15000 });
+            await app.page.waitForSelector('.cn-game-world', { timeout: 15000 });
+            const landed = new URL(app.page.url());
+            assert.equal(landed.pathname, '/codenavi/game');
+            assert.equal(landed.search, '');
+            assert.equal(await app.page.title(), 'Game — CodeNavi');
+            assert.equal(app.state.loginCount, 1);
+            observed.login.topbarLoginMidFlow = {
+                startedAt: '/codenavi/game',
+                topbarAccountHref: accountHref,
+                hasNextQuery: true,
+                nextParam: '/game',
+                afterLoginLandedPath: landed.pathname,
+            };
+            await waitNoCrashAndCleanErrors(app, 'topbar-login-return');
         } finally {
             await app.context.close();
         }
@@ -1506,7 +1511,7 @@ test('trạng thái rỗng và đích quay về trên các màn (catalog, game, 
                 links: [...document.querySelectorAll('#cn-main a')].map((a) => ({ text: a.textContent, href: a.getAttribute('href') })),
             }));
             assert.deepEqual(guest.links, [{ text: 'Về kho bài tập', href: '/codenavi' }]);
-            results.historyGuest = { ...guest, signInTarget: 'Topbar #cn-account (/codenavi/account)' };
+            results.historyGuest = { ...guest, signInTarget: 'Topbar #cn-account (/codenavi/account?next=<current route>)' };
         } finally {
             await g.context.close();
         }

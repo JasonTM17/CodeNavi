@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "evidenceLabel": "measured-chromium-on-git-archive-HEAD",
-  "sourceCommit": "9a0f2243740ee31fb78d7c33fe522eac6d55acc3",
+  "evidenceLabel": "measured-chromium-on-working-tree-with-phase26-fixes",
+  "sourceCommit": "09df994 + uncommitted Phase 26 navigation fixes (working tree)",
   "scope": {
     "mode": "Offline Chromium E2E + kiểm tĩnh mã nguồn HEAD; không sửa file tracked sản phẩm",
     "webRoot": "apps/web",
-    "staticServer": "node:http bind 127.0.0.1 cổng ephemeral (0), dùng đúng DEFAULT_SPA_ROUTES và STATIC_PAGES từ apps/api/src/transport/controllers/static-controller.ts và redirect / → /codenavi từ system-controller.ts",
+    "staticServer": "node:http bind 127.0.0.1 cổng ephemeral (0), dùng đúng DEFAULT_SPA_ROUTES và STATIC_PAGES từ apps/api/src/transport/controllers/static-controller.ts, redirect / → /codenavi, và 302 canonical hóa trailing slash giữ query như static-controller",
     "antdBundle": "Dựng bằng esbuild vào bộ nhớ từ apps/web/src/components/antd/index.tsx và phục vụ tại /codenavi/assets/antd-ui.js (không ghi artifact vào repo)",
     "apiMock": "Mock ở tầng mạng bằng context.route(**/api/v1/**); danh mục và chi tiết 99 bài lấy từ content/problems/* qua đúng projection.publicProblem của HEAD; campaign từ content/game/campaign.json; session/submissions/game/contest mẫu lấy từ packages/contracts/fixtures/mobile-v1/route-samples.json",
     "localeDefault": "vi",
@@ -161,7 +161,7 @@
         ],
         "account": {
           "label": "Đăng nhập",
-          "href": "/codenavi/account"
+          "href": "/codenavi/account?next=%2F"
         },
         "plans": [
           {
@@ -363,7 +363,8 @@
       "inDefaultSpaRoutes": true,
       "returnTarget": "Topbar Game (đang active); từ màn level có a.cn-game-back về /codenavi/game; khi lỗi map có nút Thử lại",
       "emptyState": "Tìm kiếm/lọc không khớp: .cn-game-empty-filter Không tìm thấy level phù hợp. + nút Xóa bộ lọc (bấm khôi phục đủ 12 world)",
-      "focusAfterEntry": "Tải trực tiếp: BODY; trong SPA: #cn-main"
+      "focusAfterEntry": "Tải trực tiếp: BODY; trong SPA: #cn-main",
+      "urlContract": "/codenavi/game?pillar=algorithm|sql|system_design|design_pattern lọc world và đồng bộ URL; Back khôi phục ?pillar="
     },
     {
       "index": 8,
@@ -381,7 +382,8 @@
       "inDefaultSpaRoutes": true,
       "returnTarget": "a.cn-game-back (href /codenavi/game, nhãn về bản đồ) — bấm thật về /codenavi/game, focus #cn-main",
       "emptyState": "Level 404/403 khi tải: renderRouteError của router → Không mở được không gian học tập + nút Thử lại (activeNav bị null)",
-      "focusAfterEntry": "Tải trực tiếp: BODY; sau Back hoặc chuyển trong SPA: #cn-main"
+      "focusAfterEntry": "Tải trực tiếp: BODY; sau Back hoặc chuyển trong SPA: #cn-main",
+      "documentTitle": "Động theo level: \"<h1 cn-game-level-title> — CodeNavi\""
     },
     {
       "index": 9,
@@ -428,7 +430,7 @@
       "initial": {
         "pathname": "/codenavi/game/level/1",
         "h1": "Tổng kiện hàng tại các kho",
-        "title": "Giữ hệ thống không sập — CodeNavi",
+        "title": "Tổng kiện hàng tại các kho — CodeNavi",
         "kicker": "Algorithm Arena"
       },
       "switchedTo": {
@@ -439,20 +441,20 @@
       "afterBack": {
         "pathname": "/codenavi/game/level/1",
         "h1": "Tổng kiện hàng tại các kho",
-        "title": "Giữ hệ thống không sập — CodeNavi",
+        "title": "Tổng kiện hàng tại các kho — CodeNavi",
         "activeElement": "#cn-main"
       },
       "afterReload": {
         "pathname": "/codenavi/game/level/1",
         "h1": "Tổng kiện hàng tại các kho",
-        "title": "Giữ hệ thống không sập — CodeNavi"
+        "title": "Tổng kiện hàng tại các kho — CodeNavi"
       },
       "deepLinkOk": true,
       "backOk": true,
       "reloadOk": true,
       "modeValue": "stdin_stdout (và các mode code thuật toán)",
       "gameNotChangedAfterBackAndReload": true,
-      "note": "Đổi môn bằng Ctrl+K chọn bài của môn khác → URL /codenavi/problems/<id môn khác> → Back về /game/level/<id ban đầu> → reload vẫn đúng màn"
+      "note": "Đổi môn bằng Ctrl+K chọn bài của môn khác → URL /codenavi/problems/<id môn khác> → Back về /game/level/<id ban đầu> → reload vẫn đúng màn; document.title động theo từng level."
     },
     {
       "pillar": "sql",
@@ -461,7 +463,7 @@
       "initial": {
         "pathname": "/codenavi/game/level/21",
         "h1": "Đơn hàng đã thanh toán",
-        "title": "Giữ hệ thống không sập — CodeNavi",
+        "title": "Đơn hàng đã thanh toán — CodeNavi",
         "kicker": "SQL Lab Arena"
       },
       "switchedTo": {
@@ -472,20 +474,20 @@
       "afterBack": {
         "pathname": "/codenavi/game/level/21",
         "h1": "Đơn hàng đã thanh toán",
-        "title": "Giữ hệ thống không sập — CodeNavi",
+        "title": "Đơn hàng đã thanh toán — CodeNavi",
         "activeElement": "#cn-main"
       },
       "afterReload": {
         "pathname": "/codenavi/game/level/21",
         "h1": "Đơn hàng đã thanh toán",
-        "title": "Giữ hệ thống không sập — CodeNavi"
+        "title": "Đơn hàng đã thanh toán — CodeNavi"
       },
       "deepLinkOk": true,
       "backOk": true,
       "reloadOk": true,
       "modeValue": "sql_query",
       "gameNotChangedAfterBackAndReload": true,
-      "note": "Đổi môn bằng Ctrl+K chọn bài của môn khác → URL /codenavi/problems/<id môn khác> → Back về /game/level/<id ban đầu> → reload vẫn đúng màn"
+      "note": "Đổi môn bằng Ctrl+K chọn bài của môn khác → URL /codenavi/problems/<id môn khác> → Back về /game/level/<id ban đầu> → reload vẫn đúng màn; document.title động theo từng level."
     },
     {
       "pillar": "design_pattern",
@@ -494,7 +496,7 @@
       "initial": {
         "pathname": "/codenavi/game/level/62",
         "h1": "Strategy: Động cơ tính giá linh hoạt",
-        "title": "Giữ hệ thống không sập — CodeNavi",
+        "title": "Strategy: Động cơ tính giá linh hoạt — CodeNavi",
         "kicker": "Phòng thực hành Design Pattern"
       },
       "switchedTo": {
@@ -505,20 +507,20 @@
       "afterBack": {
         "pathname": "/codenavi/game/level/62",
         "h1": "Strategy: Động cơ tính giá linh hoạt",
-        "title": "Giữ hệ thống không sập — CodeNavi",
+        "title": "Strategy: Động cơ tính giá linh hoạt — CodeNavi",
         "activeElement": "#cn-main"
       },
       "afterReload": {
         "pathname": "/codenavi/game/level/62",
         "h1": "Strategy: Động cơ tính giá linh hoạt",
-        "title": "Giữ hệ thống không sập — CodeNavi"
+        "title": "Strategy: Động cơ tính giá linh hoạt — CodeNavi"
       },
       "deepLinkOk": true,
       "backOk": true,
       "reloadOk": true,
       "modeValue": "design_pattern",
       "gameNotChangedAfterBackAndReload": true,
-      "note": "Đổi môn bằng Ctrl+K chọn bài của môn khác → URL /codenavi/problems/<id môn khác> → Back về /game/level/<id ban đầu> → reload vẫn đúng màn"
+      "note": "Đổi môn bằng Ctrl+K chọn bài của môn khác → URL /codenavi/problems/<id môn khác> → Back về /game/level/<id ban đầu> → reload vẫn đúng màn; document.title động theo từng level."
     },
     {
       "pillar": "system_design",
@@ -527,7 +529,7 @@
       "initial": {
         "pathname": "/codenavi/game/level/41",
         "h1": "Blog bùng nổ sau một đêm",
-        "title": "Giữ hệ thống không sập — CodeNavi",
+        "title": "Blog bùng nổ sau một đêm — CodeNavi",
         "kicker": null
       },
       "switchedTo": {
@@ -538,20 +540,20 @@
       "afterBack": {
         "pathname": "/codenavi/game/level/41",
         "h1": "Blog bùng nổ sau một đêm",
-        "title": "Giữ hệ thống không sập — CodeNavi",
+        "title": "Blog bùng nổ sau một đêm — CodeNavi",
         "activeElement": "#cn-main"
       },
       "afterReload": {
         "pathname": "/codenavi/game/level/41",
         "h1": "Blog bùng nổ sau một đêm",
-        "title": "Giữ hệ thống không sập — CodeNavi"
+        "title": "Blog bùng nổ sau một đêm — CodeNavi"
       },
       "deepLinkOk": true,
       "backOk": true,
       "reloadOk": true,
       "modeValue": "system_design",
       "gameNotChangedAfterBackAndReload": true,
-      "note": "Đổi môn bằng Ctrl+K chọn bài của môn khác → URL /codenavi/problems/<id môn khác> → Back về /game/level/<id ban đầu> → reload vẫn đúng màn"
+      "note": "Đổi môn bằng Ctrl+K chọn bài của môn khác → URL /codenavi/problems/<id môn khác> → Back về /game/level/<id ban đầu> → reload vẫn đúng màn; document.title động theo từng level."
     }
   ],
   "revokedLinkChecks": {
@@ -587,10 +589,14 @@
     },
     "cachedWithinTtl": {
       "problemId": "7",
-      "networkRechecks": 0,
-      "canaryInBody": true,
-      "canaryInTitle": true,
-      "documentTitle": "7. CANARY_PRIVATE_PROBLEM_TITLE_TC26_7F3A9C_7 — CodeNavi"
+      "networkRechecks": 1,
+      "canaryInBody": false,
+      "canaryInTitle": false,
+      "documentTitle": "Không tải được đề bài — CodeNavi",
+      "h2": "Không tải được đề bài",
+      "buttons": [
+        "Thử lại"
+      ]
     }
   },
   "filterAndHistory": {
@@ -630,12 +636,35 @@
         "search": "?page=1&track=sql&mode=sql_query&difficulty=easy&q=paid"
       },
       "junk": {
-        "href": "/codenavi?track=sql&junk=hello&token=secret123",
+        "href": "/codenavi?track=sql",
+        "search": "?track=sql",
         "trackValues": [
           "sql"
         ],
-        "junk": "hello",
-        "token": "secret123"
+        "junk": null,
+        "token": null,
+        "rows": [
+          "sql",
+          "sql",
+          "sql",
+          "sql",
+          "sql",
+          "sql",
+          "sql",
+          "sql",
+          "sql",
+          "sql",
+          "sql",
+          "sql",
+          "sql",
+          "sql",
+          "sql",
+          "sql",
+          "sql",
+          "sql",
+          "sql",
+          "sql"
+        ]
       },
       "trackUrlResults": [
         {
@@ -662,34 +691,24 @@
     },
     "gameMapFilterSelection": {
       "deepPillar": {
-        "activeFilter": "all",
+        "activeFilter": "sql",
         "visiblePillars": [
-          "system_design",
-          "system_design",
-          "system_design",
-          "system_design",
-          "design_pattern",
-          "design_pattern",
-          "design_pattern",
-          "design_pattern",
-          "algorithm",
-          "algorithm",
           "sql",
           "sql"
         ],
         "urlSearch": "?pillar=sql"
       },
       "afterClickFilter": {
-        "urlSearch": "",
+        "urlSearch": "?pillar=sql",
         "visiblePillars": [
           "sql",
           "sql"
         ]
       },
       "afterBack": {
-        "activeFilter": "all",
-        "visibleWorlds": 12,
-        "urlSearch": ""
+        "activeFilter": "sql",
+        "visibleWorlds": 2,
+        "urlSearch": "?pillar=sql"
       }
     },
     "scrollRestoration": {
@@ -724,7 +743,7 @@
       "contestNextRoundTrip": {
         "cta": {
           "href": "/codenavi/account?next=%2Fcontests%2F019b1000-0000-7000-8000-000000000001",
-          "text": "Đăng nhập để đăng ký"
+          "text": "Đăng nhập"
         },
         "accountUrlSearch": "?next=%2Fcontests%2F019b1000-0000-7000-8000-000000000001",
         "landedPath": "/codenavi/contests/019b1000-0000-7000-8000-000000000001",
@@ -757,8 +776,10 @@
       ],
       "topbarLoginMidFlow": {
         "startedAt": "/codenavi/game",
-        "topbarAccountHref": "/codenavi/account",
-        "afterLoginLandedPath": "/codenavi/history"
+        "topbarAccountHref": "/codenavi/account?next=%2Fgame",
+        "hasNextQuery": true,
+        "nextParam": "/game",
+        "afterLoginLandedPath": "/codenavi/game"
       }
     }
   },
@@ -843,10 +864,37 @@
       }
     ],
     "rootSlashNormalized": "/codenavi",
-    "trailingDirectStatuses": {
-      "/codenavi/game/": 404,
-      "/codenavi/history/": 404,
-      "/codenavi/game/level/1/": 404
+    "trailingSlashRedirects": [
+      {
+        "path": "/codenavi/game/",
+        "redirectStatus": 302,
+        "location": "/codenavi/game",
+        "finalStatus": 200,
+        "pathname": "/codenavi/game",
+        "title": "Game — CodeNavi"
+      },
+      {
+        "path": "/codenavi/history/",
+        "redirectStatus": 302,
+        "location": "/codenavi/history",
+        "finalStatus": 200,
+        "pathname": "/codenavi/history",
+        "title": "Lịch sử bài nộp — CodeNavi"
+      },
+      {
+        "path": "/codenavi/game/level/1/",
+        "redirectStatus": 302,
+        "location": "/codenavi/game/level/1",
+        "finalStatus": 200,
+        "pathname": "/codenavi/game/level/1",
+        "title": "Tổng kiện hàng tại các kho — CodeNavi"
+      }
+    ],
+    "trailingQueryPreserved": {
+      "path": "/codenavi/game/?pillar=sql",
+      "location": "/codenavi/game?pillar=sql",
+      "pathname": "/codenavi/game",
+      "search": "?pillar=sql"
     },
     "inAppTrailingOk": true,
     "legacyChecks": [
@@ -994,7 +1042,7 @@
           "href": "/codenavi"
         }
       ],
-      "signInTarget": "Topbar #cn-account (/codenavi/account)"
+      "signInTarget": "Topbar #cn-account (/codenavi/account?next=<current route>)"
     },
     "contestsEmpty": {
       "h2": "Chưa có contest nào",
@@ -1081,7 +1129,7 @@
     },
     {
       "entry": "Topbar #cn-account (Đăng nhập)",
-      "url": "/codenavi/account",
+      "url": "/codenavi/account?next=%2Fgame",
       "title": "Tài khoản — CodeNavi",
       "focusElement": "MAIN#cn-main",
       "activeNav": null,
@@ -1091,14 +1139,14 @@
       "entry": "Thẻ SysDesign Game nút Chơi (.cn-plan-launch)",
       "url": "/codenavi/game",
       "title": "Game — CodeNavi",
-      "focusElement": "BODY",
+      "focusElement": "MAIN#cn-main",
       "activeNav": "game",
-      "spaMarkerSurvived": false
+      "spaMarkerSurvived": true
     },
     {
       "entry": "Sảnh game: thẻ level (.cn-game-level-card)",
       "url": "/codenavi/game/level/41",
-      "title": "Giữ hệ thống không sập — CodeNavi",
+      "title": "Blog bùng nổ sau một đêm — CodeNavi",
       "focusElement": "MAIN#cn-main",
       "activeNav": "game",
       "spaMarkerSurvived": true
@@ -1121,57 +1169,6 @@
     }
   ],
   "specGaps": [
-    {
-      "id": "GAME_LEVEL_STATIC_TITLE",
-      "severity": "medium",
-      "requirement": "Gắn tiêu đề đúng màn sau chuyển route",
-      "measured": {
-        "routePattern": "/game/level/:id",
-        "observedTitleAllFourSubjects": "Giữ hệ thống không sập — CodeNavi",
-        "subjectsChecked": [
-          "algorithm",
-          "sql",
-          "design_pattern",
-          "system_design"
-        ]
-      },
-      "checklistItems": [
-        2
-      ],
-      "specStatus": "NOT_MET_ON_HEAD"
-    },
-    {
-      "id": "GAME_MAP_FILTER_NOT_IN_URL_OR_BACK",
-      "severity": "high",
-      "requirement": "Khôi phục lựa chọn môn game khi Back và URL giữ lựa chọn bộ lọc",
-      "measured": {
-        "clickedModeFilter": "sql",
-        "visibleAfterClick": 2,
-        "urlSearchAfterClick": "",
-        "activeFilterAfterBack": "all",
-        "visibleWorldsAfterBack": 12
-      },
-      "checklistItems": [
-        3,
-        4
-      ],
-      "specStatus": "NOT_MET_ON_HEAD"
-    },
-    {
-      "id": "GAME_PILLAR_QUERY_IGNORED",
-      "severity": "high",
-      "requirement": "URL contract /game?pillar=algorithm|sql|system_design|design_pattern mở đúng map môn",
-      "measured": {
-        "requestedUrl": "/codenavi/game?pillar=sql",
-        "activeModeFilter": "all",
-        "visibleWorlds": 12,
-        "expectedSqlOnlyWorlds": 2
-      },
-      "checklistItems": [
-        3
-      ],
-      "specStatus": "NOT_MET_ON_HEAD"
-    },
     {
       "id": "LEGACY_UNPREFIXED_WEB_LINKS_404",
       "severity": "low",
@@ -1196,41 +1193,7 @@
       "checklistItems": [
         2
       ],
-      "specStatus": "NOT_MET_ON_HEAD"
-    },
-    {
-      "id": "PLAN_LAUNCH_LINK_FULL_RELOAD_NO_MAIN_FOCUS",
-      "severity": "low",
-      "requirement": "Điểm focus #cn-main sau chuyển màn nội bộ cho mỗi nút vào",
-      "measured": {
-        "entry": "Thẻ SysDesign Game - Chơi (.cn-plan-launch)",
-        "spaMarkerSurvived": false,
-        "focusAfterLoad": "BODY",
-        "cause": "onClick của React gọi e.stopPropagation() nên document onClickNavigate không bắt được -> browser full load"
-      },
-      "checklistItems": [
-        2
-      ],
-      "specStatus": "NOT_MET_ON_HEAD"
-    },
-    {
-      "id": "REVOKED_LINK_CACHED_LEAK",
-      "severity": "high",
-      "requirement": "Kiểm lại quyền khi mở link và link bị thu hồi không lộ tên bài riêng",
-      "measured": {
-        "problemId": "7",
-        "cacheTtlMs": 15000,
-        "networkRechecksOnBack": 0,
-        "canaryLeakedInBody": true,
-        "canaryLeakedInDocumentTitle": true,
-        "documentTitle": "7. CANARY_PRIVATE_PROBLEM_TITLE_TC26_7F3A9C_7 — CodeNavi",
-        "contrastColdOpen": "Mở lạnh 403/404 KHÔNG lộ canary (h2 Không tải được đề bài / Không mở được không gian học tập)"
-      },
-      "checklistItems": [
-        4,
-        5
-      ],
-      "specStatus": "NOT_MET_ON_HEAD"
+      "specStatus": "NOT_MET_ON_VERIFIED_WORKING_TREE"
     },
     {
       "id": "ROUTE_SCROLL_RESTORATION_UNMANAGED",
@@ -1254,60 +1217,7 @@
       "checklistItems": [
         4
       ],
-      "specStatus": "NOT_MET_ON_HEAD"
-    },
-    {
-      "id": "TOPBAR_LOGIN_LOSES_RETURN_PATH",
-      "severity": "medium",
-      "requirement": "Yêu cầu đăng nhập giữa luồng giữ được đích để quay lại sau khi đăng nhập",
-      "measured": {
-        "startedAt": "/codenavi/game",
-        "topbarAccountHref": "/codenavi/account",
-        "hasNextQuery": false,
-        "afterLoginLandedPath": "/codenavi/history",
-        "contrast": "CTA Đăng nhập để đăng ký ở contest detail có ?next= và quay về đúng /contests/:id"
-      },
-      "checklistItems": [
-        2
-      ],
-      "specStatus": "NOT_MET_ON_HEAD"
-    },
-    {
-      "id": "TRAILING_SLASH_DIRECT_LOAD_404",
-      "severity": "medium",
-      "requirement": "Từ URL trực tiếp mở đúng màn và refresh ổn định (trailing slash chuẩn hóa bởi routePathOf)",
-      "measured": {
-        "directHardLoadStatuses": {
-          "/codenavi/game/": 404,
-          "/codenavi/history/": 404,
-          "/codenavi/game/level/1/": 404
-        },
-        "inAppClickGameSlashRendersMap": true,
-        "cause": "routePathOf chấp nhận trailing slash nhưng DEFAULT_SPA_ROUTES chỉ liệt kê /codenavi/ và /contests/"
-      },
-      "checklistItems": [
-        2,
-        3
-      ],
-      "specStatus": "NOT_MET_ON_HEAD"
-    },
-    {
-      "id": "URL_JUNK_QUERY_NOT_STRIPPED",
-      "severity": "medium",
-      "requirement": "URL giữ bộ lọc được phép chia sẻ (chặn query rác hoặc lặp)",
-      "measured": {
-        "inputSearch": "?track=sql&junk=hello&token=secret123&track=bogus",
-        "outputPathAndSearch": "/codenavi?track=sql&junk=hello&token=secret123",
-        "duplicateTrackCollapsedTo": [
-          "sql"
-        ],
-        "junkParamStillPresent": "hello",
-        "tokenNamedParamStillPresent": "secret123"
-      },
-      "checklistItems": [
-        4
-      ],
-      "specStatus": "NOT_MET_ON_HEAD"
+      "specStatus": "NOT_MET_ON_VERIFIED_WORKING_TREE"
     }
   ],
   "checklistRecommendations": [
@@ -1316,59 +1226,46 @@
       "prefix": "- [ ] Lập cây mục tiêu từ Trang chủ tới Kho bài, Game, Thi, Hồ sơ. Giữ một mục Game và bốn thẻ có giá trị riêng.",
       "recommendation": "Tick (phạm vi offline/Chromium)",
       "gapIds": [],
-      "note": "Đo thật đủ 1 mục Game trên topbar và 4 thẻ .cn-plan-card[data-plan] với title/tagline/id riêng; ánh xạ nhãn thật: Trang chủ=brand /codenavi, Kho bài=Luyện tập /codenavi, Game=Game /game, Thi=Contest /contests, Hồ sơ=#cn-account /account + nav Bài nộp /history. Chưa kiểm trên thiết bị người dùng thật."
+      "note": "Đo thật đủ 1 mục Game trên topbar và 4 thẻ .cn-plan-card[data-plan] với title/tagline/id riêng; ánh xạ nhãn thật: Trang chủ=brand /codenavi, Kho bài=Luyện tập /codenavi, Game=Game /game, Thi=Contest /contests, Hồ sơ=#cn-account /account (guest giữ ?next=) + nav Bài nộp /history."
     },
     {
       "item": 2,
       "prefix": "- [ ] Đối chiếu liên kết cũ, tìm nhanh, Back, refresh, tab mới và yêu cầu đăng nhập giữa luồng. Gắn tiêu đề và focus sau chuyển.",
       "recommendation": "Giữ mở",
       "gapIds": [
-        "GAME_LEVEL_STATIC_TITLE",
-        "LEGACY_UNPREFIXED_WEB_LINKS_404",
-        "PLAN_LAUNCH_LINK_FULL_RELOAD_NO_MAIN_FOCUS",
-        "TOPBAR_LOGIN_LOSES_RETURN_PATH",
-        "TRAILING_SLASH_DIRECT_LOAD_404"
+        "LEGACY_UNPREFIXED_WEB_LINKS_404"
       ],
-      "note": "Tìm nhanh Ctrl+K/#cn-cmdk, phím tắt G+H, Back/tab mới bộ lọc catalog và contest ?next= round-trip đạt; còn 5 specGap về tiêu đề tĩnh game level, link cũ/trailing slash hard-load 404, link Chơi bị full reload (focus BODY), nút đăng nhập topbar mất returnTo."
+      "note": "Tìm nhanh Ctrl+K/#cn-cmdk, phím tắt G+H, Back/tab mới bộ lọc catalog và contest ?next= round-trip đạt; game level có document.title động theo level; nút Chơi .cn-plan-launch điều hướng SPA và focus MAIN#cn-main; topbar đăng nhập giữ ?next=; trailing slash 302 về URL chuẩn. Chỉ còn LEGACY_UNPREFIXED_WEB_LINKS_404 (đường dẫn cũ không tiền tố/alias web trả 404 khi tải cứng)."
     },
     {
       "item": 3,
       "prefix": "- [ ] Từ URL trực tiếp mở đúng màn, quay lại đúng bộ lọc và không đổi game đã chọn ngoài ý muốn.",
-      "recommendation": "Giữ mở",
-      "gapIds": [
-        "GAME_MAP_FILTER_NOT_IN_URL_OR_BACK",
-        "GAME_PILLAR_QUERY_IGNORED",
-        "TRAILING_SLASH_DIRECT_LOAD_404"
-      ],
-      "note": "10 URL chuẩn mở trực tiếp 200 và bộ lọc catalog quay lại đúng, 4 màn level giữ đúng game khi Back+reload; nhưng /game?pillar=sql bị bỏ qua (activeFilter=all, 12 world), bộ lọc môn trong sảnh game mất sau Back và /codenavi/game/ hard-load 404."
+      "recommendation": "Tick (phạm vi offline/Chromium)",
+      "gapIds": [],
+      "note": "10 URL chuẩn mở trực tiếp 200, trailing slash chuẩn hóa 302 giữ query, /game?pillar=sql lọc đúng 2 world SQL, bộ lọc môn sảnh game ghi vào URL ?pillar= và khôi phục khi Back; 4 màn level giữ đúng game khi Back+reload."
     },
     {
       "item": 4,
       "prefix": "- [ ] URL giữ bộ lọc được phép chia sẻ, lịch sử giữ vị trí cuộn theo route. Khôi phục lựa chọn khi Back, kiểm lại quyền khi mở link.",
       "recommendation": "Giữ mở",
       "gapIds": [
-        "GAME_MAP_FILTER_NOT_IN_URL_OR_BACK",
-        "REVOKED_LINK_CACHED_LEAK",
-        "ROUTE_SCROLL_RESTORATION_UNMANAGED",
-        "URL_JUNK_QUERY_NOT_STRIPPED"
+        "ROUTE_SCROLL_RESTORATION_UNMANAGED"
       ],
-      "note": "Bộ lọc catalog (?page/track/mode/difficulty/q) chia sẻ/Back/tab mới tốt và không đưa CSRF vào URL; nhưng query lạ (junk, token) không bị chặn, vị trí cuộn không được router giữ, lựa chọn môn ở sảnh game mất khi Back và cache 15s của fetchProblemCached phục vụ bài đã thu hồi quyền mà không gọi lại API."
+      "note": "Bộ lọc catalog (?page/track/mode/difficulty/q) chia sẻ/Back/tab mới tốt, không đưa CSRF vào URL; query rác/lặp/token bị lọc về allowlist; lựa chọn môn sảnh game khôi phục khi Back; mở lại link đã bị thu hồi luôn kiểm lại quyền và không lộ canary. Chỉ còn vị trí cuộn theo route chưa được router quản lý."
     },
     {
       "item": 5,
       "prefix": "- [ ] TC-26 · Mở sâu một màn, đổi môn, quay lại rồi tải lại. Cả 4 môn về đúng màn, link bị thu hồi không lộ tên bài riêng.",
-      "recommendation": "Giữ mở",
-      "gapIds": [
-        "REVOKED_LINK_CACHED_LEAK"
-      ],
-      "note": "Nửa đầu TC-26 đạt 4/4 môn (Algorithm, SQL, Design Patterns, System Design đều về đúng màn sau Back và reload) và link thu hồi mở lạnh 403/404 không lộ canary; nhưng bài đã cache trong TTL 15s vẫn lộ tiêu đề riêng trong DOM và document.title sau Back (0 lượt kiểm lại API)."
+      "recommendation": "Tick (phạm vi offline/Chromium)",
+      "gapIds": [],
+      "note": "TC-26 đạt 4/4 môn (Algorithm, SQL, Design Patterns, System Design đều về đúng màn sau Back và reload, tiêu đề động theo level); link thu hồi mở lạnh 403/404 không lộ canary và mở lại trong TTL 15s vẫn gọi API kiểm tra lại quyền, hiển thị trạng thái rỗng 404 không lộ tiêu đề riêng."
     },
     {
       "item": 6,
       "prefix": "- [ ] Bàn giao bằng chứng — Sơ đồ route, trạng thái rỗng, đích quay về và điểm focus cho mỗi nút vào.",
       "recommendation": "Tick (phạm vi bàn giao bằng chứng offline/Chromium)",
       "gapIds": [],
-      "note": "Đủ 4 phần bằng chứng trong docs/navigation-tc26.md và infra/release/navigation-route-audit-v1.json cùng test trình duyệt tự kiểm (gồm cả chỗ sản phẩm thiếu link quay về hoặc focus rơi về BODY, đã ghi rõ thay vì che giấu). Các lỗi sản phẩm tương ứng vẫn giữ mở ở mục 2–5."
+      "note": "Đủ 4 phần bằng chứng trong docs/navigation-tc26.md và infra/release/navigation-route-audit-v1.json cùng test trình duyệt tự kiểm; các lỗi sản phẩm còn mở được ghi trung thực ở mục 2 (legacy unprefixed web links) và mục 4 (scroll restoration)."
     }
   ],
   "notRun": [
@@ -1393,5 +1290,5 @@
       "reason": "Không có danh mục nguồn để đối chiếu; đã đo các alias API trong route-snapshot.json, redirect / và các path đoán/cũ phổ biến (/problems/1, /codenavi/practice, /codenavi/profile, trailing slash)."
     }
   ],
-  "payloadSha256": "51f7bba1310fd95118b9b7b6b3c3f658a9131c138fee63a4d3444d5897117a53"
+  "payloadSha256": "30e4d84fd6dcbe4b39e82c1710a8267c54898acbeebc1f7efee2e40f7c29823e"
 }

@@ -110,6 +110,19 @@ const PILLAR_KIND = Object.freeze({
     algorithm: 'algorithm',
     sql: 'sql',
 });
+const PILLAR_FOR_MODE = Object.freeze({
+    sysdesign: 'system_design',
+    patterns: 'design_pattern',
+    algorithm: 'algorithm',
+    sql: 'sql',
+});
+
+function modeFromPillarQuery(value) {
+    const raw = String(value || '').trim();
+    if (Object.hasOwn(PILLAR_KIND, raw)) return PILLAR_KIND[raw];
+    if (Object.hasOwn(PILLAR_FOR_MODE, raw)) return raw;
+    return null;
+}
 
 const WORLD_ART_TONES = Object.freeze({
     'world-1-surge': 'teal',
@@ -628,8 +641,19 @@ export async function renderGameMapView(main, ctx) {
         { id: 'algorithm', label: tg('game.filter.algorithm', { count: levelCountByPillar.algorithm }) },
         { id: 'sql', label: tg('game.filter.sql', { count: levelCountByPillar.sql }) },
     ];
-    let activeMode = 'all';
+    let activeMode = modeFromPillarQuery(new URLSearchParams(location.search).get('pillar')) || 'all';
     let searchQuery = '';
+
+    function syncPillarUrl(mode) {
+        const url = new URL(location.href);
+        const pillar = PILLAR_FOR_MODE[mode];
+        if (pillar) url.searchParams.set('pillar', pillar);
+        else url.searchParams.delete('pillar');
+        const next = `${url.pathname}${url.search}${url.hash}`;
+        if (next === `${location.pathname}${location.search}${location.hash}`) return;
+        history.replaceState(history.state, '', next);
+        window.dispatchEvent(new Event('codenavi:locationchange'));
+    }
 
     const searchInput = el('input', {
         type: 'search',
@@ -663,6 +687,7 @@ export async function renderGameMapView(main, ctx) {
         text: tab.label,
         onclick: () => {
             activeMode = tab.id;
+            syncPillarUrl(activeMode);
             applyMapFilter();
         },
     }));
@@ -710,6 +735,7 @@ export async function renderGameMapView(main, ctx) {
         searchQuery = '';
         searchInput.value = '';
         activeMode = 'all';
+        syncPillarUrl(activeMode);
         applyMapFilter();
     });
 
@@ -846,7 +872,10 @@ export async function renderGameMapView(main, ctx) {
         ),
     ]);
 
-    if (!disposed && routeActive()) main.replaceChildren(node);
+    if (!disposed && routeActive()) {
+        main.replaceChildren(node);
+        applyMapFilter();
+    }
     return {
         dispose() {
             disposed = true;

@@ -104,7 +104,10 @@ export function StudyPlansWidget({
                             data-plan={plan.id}
                             data-pillar={plan.id}
                             aria-pressed={isActive}
-                            onClick={() => onSelect(isActive ? '' : plan.id)}
+                            onClick={(e) => {
+                                if ((e.target as Element | null)?.closest?.('.cn-plan-launch')) return;
+                                onSelect(isActive ? '' : plan.id);
+                            }}
                             onKeyDown={(e) => {
                                 if (e.target !== e.currentTarget) return;
                                 if (e.key === 'Enter' || e.key === ' ') {
@@ -133,7 +136,6 @@ export function StudyPlansWidget({
                                     <a
                                         className="cn-plan-launch"
                                         href={plan.launchHref}
-                                        onClick={(e) => e.stopPropagation()}
                                     >
                                         {plan.launchLabel || (locale === 'en' ? 'Play →' : 'Chơi →')}
                                     </a>
