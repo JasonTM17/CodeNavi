@@ -1,0 +1,258 @@
+{
+  "boundaries": {
+    "existingSpringQueueProbeIsNotDossier52Certification": true,
+    "externalSandboxLinux": "NOT_RUN_EXTERNAL_SANDBOX",
+    "forbiddenPort8888Used": false,
+    "full272RealExecution": "NOT_RUN",
+    "full272RealExecutionCertified": false,
+    "g6Certification": "NOT_RUN",
+    "githubActionsCi": "NOT_RUN_CI",
+    "humanStudy": "NOT_RUN_HUMAN_STUDY",
+    "springLive": "NOT_RUN_SPRING_LIVE",
+    "springReal": false
+  },
+  "existingSampleCoverage": {
+    "cancelledSlot0LateIgnoredCount": 1,
+    "cancelledSlot0MissingReasonsSorted": [
+      "no-record"
+    ],
+    "cancelledSlot0Ok": false,
+    "cancelledSlot0RecordCount": 17,
+    "cleanCertifiedKeyCount": 6,
+    "cleanCertifiedSlotCount": 18,
+    "cleanOk": true,
+    "expectedSlots": 18,
+    "full272ExecutionCertified": false,
+    "full272Scope": "NOT_RUN_EXTERNAL_SANDBOX",
+    "idSwapDetected": true,
+    "sampleKeys": 6,
+    "seInjectedOk": false,
+    "seInjectedReasonsSorted": [
+      "infra-error-se"
+    ]
+  },
+  "handoff": {
+    "document": "docs/dossier52-simulated-spring-handoff-phase16.md",
+    "springWiringStatus": "NOT_RUN_SPRING_LIVE",
+    "targetPhase": "06"
+  },
+  "invariants": {
+    "allNegativeControlsRejected": true,
+    "baseKeySet272Unique": true,
+    "c17InMemory276NotCertified": true,
+    "cancelledSlotLateResultNotCertified": true,
+    "cleanSelfDifferenceOk": true,
+    "equalCountIdSwapDetected": true,
+    "existingSampleCoverageConsistent": true,
+    "modelOnlyProfileLabeled": true,
+    "notRunRecordNotCertified": true,
+    "seRecordNotCertified": true,
+    "simulatedFull272ParityCertified": true,
+    "skippedRecordNotCertified": true,
+    "springLiveNotClaimed": true,
+    "unattestedProfileSelfClaimNotCertified": true
+  },
+  "invariantsOK": true,
+  "negativeControls": [
+    {
+      "certifiedKeyCount": 271,
+      "certifiedSlotCount": 815,
+      "missingSlotCount": 1,
+      "name": "skipped_flag_true",
+      "parityOk": false,
+      "reasonCodesSorted": [
+        "skipped-not-certified"
+      ],
+      "rejectedAsExpected": true,
+      "unexpectedRecordCount": 0
+    },
+    {
+      "certifiedKeyCount": 271,
+      "certifiedSlotCount": 815,
+      "missingSlotCount": 1,
+      "name": "status_not_run",
+      "parityOk": false,
+      "reasonCodesSorted": [
+        "skipped-not-certified"
+      ],
+      "rejectedAsExpected": true,
+      "unexpectedRecordCount": 0
+    },
+    {
+      "certifiedKeyCount": 271,
+      "certifiedSlotCount": 815,
+      "missingSlotCount": 1,
+      "name": "se_verdict_with_infra_error",
+      "parityOk": false,
+      "reasonCodesSorted": [
+        "infra-error-se"
+      ],
+      "rejectedAsExpected": true,
+      "unexpectedRecordCount": 0
+    },
+    {
+      "certifiedKeyCount": 271,
+      "certifiedSlotCount": 815,
+      "missingSlotCount": 1,
+      "name": "profile_unattested_self_claim",
+      "parityOk": false,
+      "reasonCodesSorted": [
+        "unattested-profile"
+      ],
+      "rejectedAsExpected": true,
+      "unexpectedRecordCount": 0
+    },
+    {
+      "certifiedKeyCount": 271,
+      "certifiedSlotCount": 815,
+      "missingSlotCount": 1,
+      "name": "expected_verdict_mismatch_positive_wa",
+      "parityOk": false,
+      "reasonCodesSorted": [
+        "expected-verdict-mismatch"
+      ],
+      "rejectedAsExpected": true,
+      "unexpectedRecordCount": 0
+    },
+    {
+      "certifiedKeyCount": 271,
+      "certifiedSlotCount": 815,
+      "missingSlotCount": 1,
+      "name": "leak_detected_true",
+      "parityOk": false,
+      "reasonCodesSorted": [
+        "data-leak-or-unproven"
+      ],
+      "rejectedAsExpected": true,
+      "unexpectedRecordCount": 0
+    },
+    {
+      "certifiedKeyCount": 271,
+      "certifiedSlotCount": 815,
+      "missingSlotCount": 1,
+      "name": "revision_mismatch",
+      "parityOk": false,
+      "reasonCodesSorted": [
+        "revision-mismatch"
+      ],
+      "rejectedAsExpected": true,
+      "unexpectedRecordCount": 0
+    },
+    {
+      "certifiedKeyCount": 271,
+      "certifiedSlotCount": 815,
+      "missingSlotCount": 1,
+      "name": "performance_only_slot",
+      "parityOk": false,
+      "reasonCodesSorted": [
+        "performance-only-no-functional-record"
+      ],
+      "rejectedAsExpected": true,
+      "unexpectedRecordCount": 0
+    },
+    {
+      "certifiedKeyCount": 271,
+      "certifiedSlotCount": 815,
+      "missingSlotCount": 1,
+      "name": "duplicate_certification_record",
+      "parityOk": false,
+      "reasonCodesSorted": [
+        "duplicate-certification-record"
+      ],
+      "rejectedAsExpected": true,
+      "unexpectedRecordCount": 0
+    },
+    {
+      "certifiedKeyCount": 272,
+      "certifiedSlotCount": 816,
+      "missingSlotCount": 0,
+      "name": "unexpected_extra_record",
+      "parityOk": false,
+      "reasonCodesSorted": [],
+      "rejectedAsExpected": true,
+      "unexpectedRecordCount": 1
+    }
+  ],
+  "orchestrator": {
+    "independentOfSpring": true,
+    "model": "simulated-orchestrator",
+    "profileAttestationSimulatedNotHostVerified": true,
+    "profileIdUsed": "model-only-profile",
+    "recordsAreModelRoutingReceiptsNotEngineRuns": true,
+    "springReal": false
+  },
+  "schemaVersion": "dossier52-simulated-phase16-evidence-v1",
+  "scopeLabel": "offline-tc52-parity-on-independent-simulated-orchestrator-model-only-no-spring",
+  "simulatedCancelledSlotParity": {
+    "certifiedKeyCount": 271,
+    "certifiedSlotCount": 815,
+    "expectedKeyCount": 272,
+    "expectedSlotCount": 816,
+    "lateResultCode": "LATE_RESULT_IGNORED",
+    "lateResultsIgnored": 1,
+    "missingSlotCount": 1,
+    "missingSlotReasonsSorted": [
+      "no-record"
+    ],
+    "orchestratorCancelledJobs": 1,
+    "orchestratorJobsEnqueued": 816,
+    "orchestratorLateRejectedCount": 1,
+    "orchestratorReceiptsAccepted": 815,
+    "parityOk": false
+  },
+  "simulatedFull272Parity": {
+    "byCategory": {
+      "leak-guard": {
+        "certified": 272,
+        "expected": 272
+      },
+      "negative": {
+        "certified": 272,
+        "expected": 272
+      },
+      "positive": {
+        "certified": 272,
+        "expected": 272
+      }
+    },
+    "certifiedKeyCount": 272,
+    "certifiedSlotCount": 816,
+    "expectedKeyCount": 272,
+    "expectedSlotCount": 816,
+    "ok": true,
+    "orchestratorDuplicateReceiptJobs": 0,
+    "orchestratorJobsEnqueued": 816,
+    "orchestratorLateRejectedCount": 0,
+    "orchestratorReceiptsAccepted": 816
+  },
+  "tc52KeySet": {
+    "baseKeySetDigest": "sha256:b9f3a71e9a0404367564b1d897eb12381c48db83942d8d93080ec29f43ccf183",
+    "basePillarPairs": {
+      "algorithms": 128,
+      "designPatterns": 60,
+      "sql": 64,
+      "systemDesign": 20
+    },
+    "baseTotalPairs": 272,
+    "builtUniqueKeyCount": 272,
+    "c17InMemorySimulation": {
+      "addedKeys": 4,
+      "contractsRuntimeCUnapproved": true,
+      "diffMissingCount": 4,
+      "diffOk": false,
+      "diffUnexpectedCount": 0,
+      "filesModified": false,
+      "inMemoryOnly": true,
+      "runtimeCertified": false,
+      "totalKeys": 276
+    },
+    "cleanSelfDifferenceOk": true,
+    "equalCountIdSwap": {
+      "actualCount": 272,
+      "expectedCount": 272,
+      "missingCount": 1,
+      "ok": false,
+      "unexpectedCount": 1
+    }
+  }
+}
