@@ -12,6 +12,49 @@ import {
 
 const base = new URL('../../content/problems/algorithms/', import.meta.url);
 const folders = readdirSync(base).filter((name) => /^\d\d-/.test(name));
+const cppTemplate = readFileSync(new URL('../../packages/judge-algorithm/templates/codenavi.hpp', import.meta.url), 'utf8');
+const HARNESS_CPP_HEADERS = new Set([...cppTemplate.matchAll(/^\s*#include\s*<([^>]+)>/gm)].map((m) => m[1]));
+
+const CPP_SYMBOL_HEADERS: ReadonlyArray<readonly [RegExp, string]> = [
+    [/\b(?:priority_queue|queue)\s*</, 'queue'],
+    [/\bunordered_map\s*</, 'unordered_map'],
+    [/\bunordered_set\s*</, 'unordered_set'],
+    [/\bstack\s*</, 'stack'],
+    [/\bfunction\s*</, 'functional'],
+    [/\bbitset\s*</, 'bitset'],
+    [/\btuple\s*</, 'tuple'],
+    [/\barray\s*</, 'array'],
+    [/\b(?:iota|accumulate|partial_sum|gcd|lcm)\s*\(/, 'numeric'],
+    [/\b(?:LLONG_MIN|LLONG_MAX|INT_MIN|INT_MAX|ULLONG_MAX)\b/, 'climits'],
+];
+
+function findMissingCppHeaders(source: string): string[] {
+    const stripped = source
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/\/\/[^\n]*/g, '')
+        .replace(/"(?:\\.|[^"\\])*"/g, '""');
+    const included = new Set([...stripped.matchAll(/^\s*#include\s*<([^>]+)>/gm)].map((m) => m[1]));
+    if (included.has('bits/stdc++.h')) return [];
+    const missing: string[] = [];
+    for (const [pattern, header] of CPP_SYMBOL_HEADERS) {
+        if (pattern.test(stripped) && !HARNESS_CPP_HEADERS.has(header) && !included.has(header)) {
+            missing.push(header);
+        }
+    }
+    return missing;
+}
+
+test('C++ header guard catches missing stdlib headers outside codenavi.hpp', () => {
+    assert.deepEqual(findMissingCppHeaders('priority_queue<int> pq; unordered_set<string> s; unordered_map<int,int> m; iota(a,b,0); auto x = LLONG_MIN;'), [
+        'queue',
+        'unordered_map',
+        'unordered_set',
+        'numeric',
+        'climits',
+    ]);
+    assert.deepEqual(findMissingCppHeaders('#include <queue>\npriority_queue<int> pq;'), []);
+    assert.deepEqual(findMissingCppHeaders('#include <bits/stdc++.h>\npriority_queue<int> pq;'), []);
+});
 
 test('catalog has thirty-two original packages covering required algorithm modes', () => {
     assert.equal(folders.length, 32);
@@ -49,6 +92,20 @@ for (const folder of folders) {
             const plan = generateHarness(spec, runtime, manifest.referenceSolutions[runtime]);
             assert.equal(plan.files[plan.sourceFile], manifest.referenceSolutions[runtime]);
             assert.notEqual(manifest.referenceSolutions[runtime], manifest.mutantSolutions[runtime][0]);
+            if (runtime === 'cpp') {
+                assert.deepEqual(
+                    findMissingCppHeaders(manifest.referenceSolutions.cpp),
+                    [],
+                    `${folder} referenceSolutions.cpp is missing C++ #include header(s)`,
+                );
+                for (const [idx, mutant] of manifest.mutantSolutions.cpp.entries()) {
+                    assert.deepEqual(
+                        findMissingCppHeaders(mutant),
+                        [],
+                        `${folder} mutantSolutions.cpp[${idx}] is missing C++ #include header(s)`,
+                    );
+                }
+            }
         }
     });
 }
