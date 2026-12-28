@@ -404,6 +404,80 @@ test('DIGEST_MISMATCH: pinned suite digest and log sha256 are enforced', () => {
     assert.ok(codes(badLogHash).includes(REASON_CODES.DIGEST_MISMATCH));
 });
 
+test('FIXTURE_PARITY_MISMATCH and CONTRACT_VERSION_MISMATCH: cross-stack fixture digest/version drift is blocked', () => {
+    const parityA = '1'.repeat(64);
+    const parityB = '2'.repeat(64);
+    const suites = [{ id: 'web', required: true }, { id: 'spring', required: true }, { id: 'go', required: true }];
+    const ok = evaluateEvidence({
+        expectedSuites: suites,
+        evidenceRecords: [
+            goodRecord('web', { fixtureDigest: parityA, contractVersion: 1 }),
+            goodRecord('spring', { fixtureDigest: parityA, contractVersion: 1 }),
+            goodRecord('go', { fixtureDigest: parityA, contractVersion: 1 }),
+        ],
+        expectedSha: SHA_A,
+        nowMs: NOW,
+    });
+    assert.deepEqual(ok, { ok: true, exitCode: 0, reasons: [] });
+
+    const mismatch = evaluateEvidence({
+        expectedSuites: suites,
+        evidenceRecords: [
+            goodRecord('web', { fixtureDigest: parityA, contractVersion: 1 }),
+            goodRecord('spring', { fixtureDigest: parityB, contractVersion: 1 }),
+            goodRecord('go', { fixtureDigest: parityA, contractVersion: 1 }),
+        ],
+        expectedSha: SHA_A,
+        nowMs: NOW,
+    });
+    assert.equal(mismatch.ok, false);
+    assert.ok(mismatch.reasons.some((r) => r.code === REASON_CODES.FIXTURE_PARITY_MISMATCH && r.suiteId === 'spring'));
+
+    const pinnedBad = evaluateEvidence({
+        expectedSuites: suites.slice(0, 1),
+        evidenceRecords: [goodRecord('web', { fixtureDigest: parityB, contractVersion: 1 })],
+        expectedSha: SHA_A,
+        policy: { fixtureDigest: parityA, contractVersion: 1, requireFixtureParity: true },
+        nowMs: NOW,
+    });
+    assert.equal(pinnedBad.ok, false);
+    assert.ok(codes(pinnedBad).includes(REASON_CODES.DIGEST_MISMATCH));
+
+    const missingFields = evaluateEvidence({
+        expectedSuites: suites.slice(0, 1),
+        evidenceRecords: [goodRecord('web')],
+        expectedSha: SHA_A,
+        policy: { requireFixtureParity: true },
+        nowMs: NOW,
+    });
+    assert.equal(missingFields.ok, false);
+    assert.ok(codes(missingFields).includes(REASON_CODES.FIXTURE_PARITY_MISMATCH));
+    assert.ok(codes(missingFields).includes(REASON_CODES.CONTRACT_VERSION_MISMATCH));
+
+    const versionDrift = evaluateEvidence({
+        expectedSuites: suites,
+        evidenceRecords: [
+            goodRecord('web', { fixtureDigest: parityA, contractVersion: 1 }),
+            goodRecord('spring', { fixtureDigest: parityA, contractVersion: 2 }),
+            goodRecord('go', { fixtureDigest: parityA, contractVersion: 1 }),
+        ],
+        expectedSha: SHA_A,
+        nowMs: NOW,
+    });
+    assert.equal(versionDrift.ok, false);
+    assert.ok(versionDrift.reasons.some((r) => r.code === REASON_CODES.CONTRACT_VERSION_MISMATCH && r.suiteId === 'spring'));
+
+    const pinnedVersionBad = evaluateEvidence({
+        expectedSuites: suites.slice(0, 1),
+        evidenceRecords: [goodRecord('web', { fixtureDigest: parityA, contractVersion: 2 })],
+        expectedSha: SHA_A,
+        policy: { fixtureDigest: parityA, contractVersion: 1, requireFixtureParity: true },
+        nowMs: NOW,
+    });
+    assert.equal(pinnedVersionBad.ok, false);
+    assert.ok(codes(pinnedVersionBad).includes(REASON_CODES.CONTRACT_VERSION_MISMATCH));
+});
+
 // --- Positive controls and real runner TAP/spec parsing ---
 
 test('positive control: full valid evidence passes evaluateEvidence and real CLI exits 0', (t) => {
@@ -542,6 +616,36 @@ function assertEntryTargetsExist(entry) {
         assert.ok(existsSync(resolve(root, file)), `${entry.id ?? entry.name}: files entry ${file} must exist on disk`);
     }
 }
+
+test('bounded Spring CI job runs spring-unit-arch with evidence gate/upload and leaves Docker integration out honestly', () => {
+    const lines = workflowText.split(/\r?\n/);
+    const start = lines.findIndex((line) => line === '  spring-jvm:');
+    assert.ok(start >= 0, 'ci.yml must declare spring-jvm job');
+    const end = lines.findIndex((line, index) => index > start && /^ {2}[A-Za-z0-9_-]+:$/.test(line));
+    const block = lines.slice(start, end === -1 ? undefined : end).join('\n');
+    assert.match(block, /runs-on:\s*ubuntu-24\.04/);
+    assert.match(block, /java-version:\s*'24'/);
+    assert.match(block, /--run-suite spring-unit-arch/);
+    assert.match(block, /ci-evidence-gate\.mjs/);
+    assert.match(block, /ci-evidence-spring-jvm-\$\{\{ github\.sha \}\}/);
+    assert.match(block, /apps\/server\/\*\*\/build\/test-results\/\*\*/);
+    assert.ok(!workflowText.includes('--run-suite spring-pg17-integration'), 'Docker/Testcontainers integration job must not be claimed in bounded CI');
+    const docText = readFileSync(resolve(root, 'docs/ci-evidence-matrix.md'), 'utf8');
+    const catalog = extractCatalog(docText);
+    const springUnit = catalog.suites.find((s) => s.id === 'spring-unit-arch');
+    assert.ok(springUnit, 'catalog must expose spring-unit-arch');
+    assert.deepEqual(springUnit.pathPatterns, ['apps/server/**', 'packages/contracts/**']);
+    assert.equal(springUnit.commandDir, 'apps/server');
+    assert.ok(springUnit.commands.some((cmd) => cmd.includes('./gradlew test') && cmd.includes(':app:bootJar')));
+    assert.deepEqual(springUnit.junitXmlDirs, [
+        'app/build/test-results/test',
+        'platform/build/test-results/test',
+        'modules/audit/build/test-results/test',
+        'modules/contest/build/test-results/test',
+        'architecture-tests/build/test-results/test',
+        'contract-tests/build/test-results/test',
+    ]);
+});
 
 test('workflow audit: ci.yml live jobs, SHA pins and package.json references match doc JSON catalog', (t) => {
     const docText = readFileSync(resolve(root, 'docs/ci-evidence-matrix.md'), 'utf8');

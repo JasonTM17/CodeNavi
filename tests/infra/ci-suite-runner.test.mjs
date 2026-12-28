@@ -144,6 +144,36 @@ test('runner produces real evidence accepted by ci-evidence-gate on all-pass sui
     assert.equal(rec.tests, 3);
     assert.equal(rec.pass, 3);
     assert.equal(rec.exitCode, 0);
+    assert.equal(rec.contractVersion, 1);
+    assert.match(rec.fixtureDigest, /^[0-9a-f]{64}$/);
+    const manifest = JSON.parse(readFileSync(join(ws.dir, 'manifest-ev.json'), 'utf8'));
+    assert.equal(manifest.policy.fixtureDigest, rec.fixtureDigest);
+    assert.equal(manifest.policy.contractVersion, 1);
+    assert.equal(manifest.policy.requireFixtureParity, true);
+});
+
+test('gate blocks cross-stack fixture digest/contractVersion drift from runner evidence', (t) => {
+    const ws = makeFixtureWorkspace(t);
+    const okRun = runRunnerAndGate(ws, ['--batch-suites', 'suite-a,suite-b', '--no-diff-guard'], 'parity-ev');
+    assert.equal(okRun.gate.status, 0, okRun.gate.stdout + okRun.gate.stderr);
+    const suiteBPath = join(okRun.evidenceDir, 'suite-b.json');
+    const suiteAPath = join(okRun.evidenceDir, 'suite-a.json');
+    const suiteA = JSON.parse(readFileSync(suiteAPath, 'utf8'));
+
+    const digestDrift = JSON.parse(readFileSync(suiteBPath, 'utf8'));
+    digestDrift.fixtureDigest = 'f'.repeat(64);
+    writeFileSync(suiteBPath, JSON.stringify(digestDrift, null, 2));
+    const digestGate = runProcess(process.execPath, [gateScript, '--manifest', okRun.manifestPath, '--evidence-dir', okRun.evidenceDir, '--expected-sha', SHA]);
+    assert.equal(digestGate.status, 1);
+    assert.match(digestGate.stdout, /FIXTURE_PARITY_MISMATCH suite=suite-b/);
+
+    const versionDrift = JSON.parse(readFileSync(suiteBPath, 'utf8'));
+    versionDrift.fixtureDigest = suiteA.fixtureDigest;
+    versionDrift.contractVersion = 2;
+    writeFileSync(suiteBPath, JSON.stringify(versionDrift, null, 2));
+    const versionGate = runProcess(process.execPath, [gateScript, '--manifest', okRun.manifestPath, '--evidence-dir', okRun.evidenceDir, '--expected-sha', SHA]);
+    assert.equal(versionGate.status, 1);
+    assert.match(versionGate.stdout, /CONTRACT_VERSION_MISMATCH suite=suite-b/);
 });
 
 test('TC-95 live gate wiring blocks MISSING_SUITE, ZERO_TESTS, hidden fail and SUITE_EXIT_NONZERO even when runner exits 0', (t) => {
@@ -237,6 +267,30 @@ test('runSuiteCommand junitXmlDir wipes stale XML, sums fresh Gradle XML and blo
     assert.equal(empty.record.tests, 0);
 });
 
+test('runSuiteCommand junitXmlDirs wipes stale XML in every module dir and sums fresh Gradle XML', (t) => {
+    const dir = tempDir(t);
+    const relDirs = ['platform/build/test-results/test', 'contract-tests/build/test-results/test'];
+    for (const rel of relDirs) {
+        mkdirSync(join(dir, rel), { recursive: true });
+        writeFileSync(join(dir, rel, 'TEST-stale.xml'), '<testsuite name="stale"><testcase name="s1"/><testcase name="s2"/></testsuite>', 'utf8');
+    }
+    const emitPath = join(dir, 'emit-multi-xml.cjs');
+    writeFileSync(emitPath, [
+        "const fs=require('node:fs');",
+        `fs.writeFileSync(${JSON.stringify(join(dir, relDirs[0], 'TEST-a.xml'))}, '<testsuite name="a" tests="2"><testcase name="1"/><testcase name="2"><failure message="boom"/></testcase></testsuite>');`,
+        `fs.writeFileSync(${JSON.stringify(join(dir, relDirs[1], 'TEST-b.xml'))}, '<testsuite name="b" tests="1"><testcase name="3"/></testsuite>');`,
+    ].join(''), 'utf8');
+    const suite = { id: 'spring-junit-fixture', junitXmlDirs: relDirs, commands: [`node "${emitPath}"`] };
+    const result = runSuiteCommand(suite, { cwd: dir, sha: SHA });
+    assert.equal(result.record.exitCode, 0);
+    assert.equal(result.record.tests, 3);
+    assert.equal(result.record.pass, 2);
+    assert.equal(result.record.fail, 1);
+    assert.equal(result.record.skipped, 0);
+    for (const rel of relDirs) assert.equal(existsSync(join(dir, rel, 'TEST-stale.xml')), false);
+    assert.match(result.log, /# junitXmlFiles=2 tests=3 fail=1 skipped=0/);
+});
+
 test('runSuiteCommand rewrites ./gradlew for Windows shells and catalog Go commands use -v', () => {
     const calls = [];
     const fakeSpawn = (cmd) => { calls.push(cmd); return { status: 0, stdout: '', stderr: '' }; };
@@ -251,4 +305,16 @@ test('runSuiteCommand rewrites ./gradlew for Windows shells and catalog Go comma
         const s = catalog.suites.find((item) => item.id === id);
         assert.ok(s.commands.some((c) => c.includes('go test') && c.includes('-v')), `${id} must pass -v so parseGoTestCounts sees --- PASS lines`);
     }
+});
+
+test('canonical catalog wires Spring unit/arch suite for spring-jvm and contracts-compat includes fixture parity', () => {
+    const catalog = extractCatalog(readFileSync(join(root, 'docs/ci-evidence-matrix.md'), 'utf8'));
+    assert.ok(catalog.workflow.jobs.includes('spring-jvm'));
+    const springUnit = catalog.suites.find((s) => s.id === 'spring-unit-arch');
+    assert.ok(springUnit);
+    assert.equal(springUnit.commandDir, 'apps/server');
+    assert.ok(springUnit.commands.some((c) => c.includes('./gradlew test') && c.includes(':app:bootJar')));
+    assert.ok(Array.isArray(springUnit.junitXmlDirs) && springUnit.junitXmlDirs.length === 6);
+    const compat = catalog.suites.find((s) => s.id === 'contracts-compat');
+    assert.ok(compat.commands.some((c) => c.includes('tests/contracts/fixture-parity.test.mjs')));
 });

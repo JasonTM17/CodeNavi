@@ -271,3 +271,34 @@ jobs:
             apps/android/app/build/test-results/testDebugUnitTest
           if-no-files-found: warn
           retention-days: 14
+
+  spring-jvm:
+    name: Spring Boot build, unit, architecture and contract evidence (TC-95)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '24'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Run spring-unit-arch with evidence
+        run: node infra/scripts/gates/ci-suite-runner.mjs --run-suite spring-unit-arch --manifest-out artifacts/ci-evidence/spring/manifest.json --evidence-dir artifacts/ci-evidence/spring/evidence --sha "${{ github.sha }}" --no-diff-guard
+      - name: Verify CI evidence gate (blocks missing/stale/zero-test evidence)
+        if: always()
+        run: node infra/scripts/gates/ci-evidence-gate.mjs --manifest artifacts/ci-evidence/spring/manifest.json --evidence-dir artifacts/ci-evidence/spring/evidence --expected-sha "${{ github.sha }}"
+      - name: Upload CI evidence and Spring test results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ci-evidence-spring-jvm-${{ github.sha }}
+          path: |
+            artifacts/ci-evidence/spring
+            apps/server/**/build/test-results/**
+          if-no-files-found: warn
+          retention-days: 14

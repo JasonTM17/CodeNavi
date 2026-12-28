@@ -1,4 +1,5 @@
 from pathlib import Path
+import hashlib
 import http.client
 import json
 import sys
@@ -109,6 +110,43 @@ class ContractTests(unittest.TestCase):
              patch('codenavi_sql.transport.server.WorkerServer', FakeServer):
             serve('127.0.0.1', 0, config, 'x' * 32)
         self.assertEqual(events, ['reap', 'warm', 'listen', 'serve'])
+
+class SharedContractFixtureParityTests(unittest.TestCase):
+    def test_shared_contract_fixture_digests_match_cross_stack_lock(self):
+        lock_path = ROOT / 'packages/contracts/fixture-parity-v1.json'
+        lock = json.loads(lock_path.read_text(encoding='utf-8'))
+        self.assertEqual(lock['schemaVersion'], 1)
+        self.assertEqual(lock['algorithm'], 'sha256-lf-normalized-file-lines-v1')
+        schema = json.loads((ROOT / 'packages/contracts/schema/protocol-v1.schema.json').read_text(encoding='utf-8'))
+        self.assertEqual(lock['contractVersion'], schema['properties']['contractVersion']['const'])
+        self.assertEqual(sorted(lock['bundles']), ['compat', 'judging', 'mobile-v1'])
+
+        combined = hashlib.sha256()
+        for name in sorted(lock['bundles']):
+            bundle = lock['bundles'][name]
+            fixture_dir = ROOT / bundle['dir']
+            actual = sorted(p.name for p in fixture_dir.iterdir() if p.is_file() and p.name.endswith('.json'))
+            self.assertEqual(actual, sorted(bundle['files']), name)
+            hasher = hashlib.sha256()
+            for file_name in sorted(bundle['files']):
+                text = (fixture_dir / file_name).read_text(encoding='utf-8').replace('\r\n', '\n')
+                file_sha = hashlib.sha256(text.encode('utf-8')).hexdigest()
+                hasher.update(f'{file_name}\n{file_sha}\n'.encode('utf-8'))
+            self.assertEqual(hasher.hexdigest(), bundle['sha256'], name)
+            combined.update(f'{name}\n{hasher.hexdigest()}\n'.encode('utf-8'))
+        combined.update(f"contractVersion={lock['contractVersion']}\n".encode('utf-8'))
+        self.assertEqual(combined.hexdigest(), lock['combinedSha256'])
+
+        mobile_dir = ROOT / 'packages/contracts/fixtures/mobile-v1'
+        manifest = json.loads((mobile_dir / 'manifest.json').read_text(encoding='utf-8'))
+        for entry in manifest['files']:
+            text = (mobile_dir / entry['file']).read_text(encoding='utf-8').replace('\r\n', '\n')
+            self.assertEqual(
+                hashlib.sha256(text.encode('utf-8')).hexdigest(),
+                entry['sha256'],
+                entry['file'],
+            )
+
 
 class TransportTests(unittest.TestCase):
     @classmethod

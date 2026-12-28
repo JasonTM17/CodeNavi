@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "contractVersion": 1,
+  "algorithm": "sha256-lf-normalized-file-lines-v1",
+  "algorithmDescription": "SHA-256 over UTF-8 bytes with CRLF normalized to LF. For each bundle directory, list .json filenames sorted ascending, hash each file independently, then feed '<filename>\\n<fileSha256>\\n' lines into the bundle SHA-256. The combined digest feeds '<bundle>\\n<bundleSha256>\\n' for bundles sorted ascending, followed by 'contractVersion=<n>\\n'.",
+  "bundles": {
+    "compat": {
+      "dir": "packages/contracts/fixtures/compat",
+      "files": [
+        "openapi-v1-prod-snapshot.json",
+        "route-snapshot.json",
+        "tc22-cases.json",
+        "wire-codecs.json"
+      ],
+      "sha256": "63492fea0900fb5754134be3e79f9eaed6923402cbdf98f5ce1ecdf88663b9bd"
+    },
+    "judging": {
+      "dir": "packages/contracts/fixtures/judging",
+      "files": [
+        "invalid-infra-as-ce.json",
+        "invalid-infra-as-wa.json",
+        "invalid-legacy-priority-on-envelope.json",
+        "invalid-missing-attemptId.json",
+        "invalid-missing-generation.json",
+        "invalid-negative-timing.json",
+        "invalid-stale-lease-empty.json",
+        "invalid-unknown-mode.json",
+        "invalid-unknown-schema-version.json",
+        "invalid-unknown-verdict.json",
+        "invalid-wrong-generation-type.json",
+        "manifest.json",
+        "valid-ac-result.json",
+        "valid-ce-result.json",
+        "valid-infra-timeout-result.json",
+        "valid-run-job.json",
+        "valid-submit-job.json",
+        "valid-wa-result.json"
+      ],
+      "sha256": "97efdf0a1a1d7025f64826a690943f847bf2efdad2f86d14ff1791063de3eaad"
+    },
+    "mobile-v1": {
+      "dir": "packages/contracts/fixtures/mobile-v1",
+      "files": [
+        "boundary-codecs.json",
+        "manifest.json",
+        "p3-idempotency-cases.json",
+        "pagination-cases.json",
+        "problem-summary-cases.json",
+        "request-validation-cases.json",
+        "route-samples.json",
+        "session-error-cases.json"
+      ],
+      "sha256": "196241124395a5a7c29687dcb80f68569da8c1a4e21392886e4d9d87fa9b1f26"
+    }
+  },
+  "combinedSha256": "52f9c8f23bc5a553d0804617bf2ff1bdad405575cf05ba627fb3e95a238b40a9"
+}

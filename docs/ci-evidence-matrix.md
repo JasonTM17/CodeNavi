@@ -1,6 +1,6 @@
 # Ma trận CI và bằng chứng bản dựng (Phase 95 / TC-95)
 
-Trạng thái mốc: **in-progress / pending** (chưa hoàn thành Phase 95; còn phụ thuộc Phase 06, các nhóm G6 chưa tự động hóa trên CI và bằng chứng chạy thật trên GitHub Actions Linux). Cổng `ci-evidence-gate.mjs`, runner `ci-suite-runner.mjs` và 3 job CI mới có nối cổng bằng chứng được ghép tại Phase 95 phần việc offline; chưa tuyên bố CI GitHub thật đã chạy (`NOT_RUN_CI`) hay mốc 95 đã đạt.
+Trạng thái mốc: **in-progress / pending** (chưa hoàn thành Phase 95; còn phụ thuộc Phase 06, các nhóm G6 chưa tự động hóa trên CI, `spring-pg17-integration` chưa nằm trong job chặn và bằng chứng chạy thật trên GitHub Actions Linux). Cổng `ci-evidence-gate.mjs` (gồm kiểm parity digest fixture/contractVersion xuyên 5 stack), runner `ci-suite-runner.mjs` và các job bằng chứng có nối cổng bằng chứng được ghép tại Phase 95 phần việc offline; chưa tuyên bố CI GitHub thật đã chạy (`NOT_RUN_CI`) hay mốc 95 đã đạt.
 
 Thành phần cơ chế cổng (bàn giao độc lập, không sửa file hiện hữu):
 
@@ -9,28 +9,31 @@ Thành phần cơ chế cổng (bàn giao độc lập, không sửa file hiện
 
 ## 1. Kiểm kê trực tiếp `.github/workflows/ci.yml` (tại thời điểm kiểm tra)
 
-Đã đọc trực tiếp `.github/workflows/ci.yml`: file khởi đầu có 3 job gốc `checks`, `browser`, `mongo` (khớp mô tả lịch sử dòng 4719 của kế hoạch), sau đó bổ sung 3 job bằng chứng `contracts-evidence`, `role-split-g5`, `browser-g3-evidence` và 2 job `go-worker`, `android-jvm` nối runner TC-95 (tổng 8 job, đối chiếu chính xác trong khối JSON chuẩn mục 7). Tất cả tham chiếu `uses:` **đã pin bằng commit SHA 40 ký tự hex** (không có `@v4` hay tag trần); mọi dòng `uses:` kết thúc ngay sau SHA theo đúng regex của `tests/infra/folder-layout.test.mjs` (chú thích tag ghi riêng phần văn bản, không nối sau SHA trên cùng dòng).. Hiện workflow có đủ **8 job** đối chiếu chính xác trong `catalog.workflow.jobs` mục 7
+Đã đọc trực tiếp `.github/workflows/ci.yml`: file khởi đầu có 3 job gốc `checks`, `browser`, `mongo` (khớp mô tả lịch sử dòng 4719 của kế hoạch), sau đó bổ sung 3 job bằng chứng `contracts-evidence`, `role-split-g5`, `browser-g3-evidence` và 3 job stack `go-worker`, `android-jvm`, `spring-jvm` nối runner TC-95 (tổng 9 job, đối chiếu chính xác trong khối JSON chuẩn mục 8). Tất cả tham chiếu `uses:` **đã pin bằng commit SHA 40 ký tự hex** (không có `@v4` hay tag trần); mọi dòng `uses:` kết thúc ngay sau SHA theo đúng regex của `tests/infra/folder-layout.test.mjs` (chú thích tag ghi riêng phần văn bản, không nối sau SHA trên cùng dòng).. Hiện workflow có đủ **9 job** đối chiếu chính xác trong `catalog.workflow.jobs` mục 8
 
 ### 1.1 Ba job gốc và các job bổ sung
 
-Ngoài ba job gốc trong bảng dưới, workflow hiện có thêm `contracts-evidence`, `role-split-g5`, `browser-g3-evidence`, `go-worker` (chạy `go-vet-test` + `go-race` qua `ci-suite-runner.mjs`, bắt buộc `-v` để parser đếm đủ `--- PASS` thay vì `ZERO_TESTS`) và `android-jvm` (cài `platforms;android-37.0` + `build-tools;36.0.0`, JDK Temurin 24, chạy `android-debug-checks` và đọc điểm từ `app/build/test-results/testDebugUnitTest/TEST-*.xml` sau khi xóa XML cũ). Hai job mới này có cổng `ci-evidence-gate.mjs` và upload bằng chứng; bằng chứng GitHub Actions Linux thực tế vẫn ghi nhận `NOT_RUN_CI` cho tới khi workflow chạy trên GitHub. Suite `android-connected` (cần emulator/thiết bị), `go-integration` (`-tags=integration`, chưa tách sandbox CI) và Spring chưa đưa vào job chặn của workflow vì apps/server chưa được track trên nhánh chính tại thởi điểm kiểm tra.
+Ngoài ba job gốc trong bảng dưới, workflow hiện có thêm `contracts-evidence`, `role-split-g5`, `browser-g3-evidence`, `go-worker` (chạy `go-vet-test` + `go-race` qua `ci-suite-runner.mjs`, bắt buộc `-v` để parser đếm đủ `--- PASS` thay vì `ZERO_TESTS`), `android-jvm` (cài `platforms;android-37.0` + `build-tools;36.0.0`, JDK Temurin 24, chạy `android-debug-checks` và đọc điểm từ `app/build/test-results/testDebugUnitTest/TEST-*.xml` sau khi xóa XML cũ) và `spring-jvm` (JDK Temurin 24, chạy `spring-unit-arch`: `./gradlew test :architecture-tests:test :contract-tests:test :app:bootJar`, đọc điểm từ 6 thư mục `build/test-results/test/TEST-*.xml` sau khi xóa XML cũ qua `junitXmlDirs`). `apps/server` đã được track trên HEAD (commit `6c8e358`); `apps/server/gradlew` được đặt bit thực thi trong git để chạy `./gradlew` trên runner Linux sạch. Các job bổ sung này có cổng `ci-evidence-gate.mjs` và upload bằng chứng; bằng chứng GitHub Actions Linux thực tế vẫn ghi nhận `NOT_RUN_CI` cho tới khi workflow chạy trên GitHub. Suite `android-connected` (cần emulator/thiết bị), `go-integration` (`-tags=integration`, chưa tách sandbox CI) và `spring-pg17-integration` (cần Testcontainers `postgres:17-alpine` + Docker daemon; job Spring có phạm vi giới hạn chỉ chạy build/unit/arch/contract/bootJar, không bật Testcontainers) chưa đưa vào job chặn của workflow.
 
 | Job id | Tên hiển thị | Runner / timeout | Các lệnh chạy thực tế |
 |---|---|---|---|
 | `checks` | `build, gates, unit, SQL, content` | `ubuntu-24.04` / 20 phút | `npm ci`, cài SQL worker theo `requirements.lock`, `npm run build -- --force`, `npm run check`, `npm test`, `npm run test:sql`, `npm run content:certify`, `npm run test:sysdesign:golden` |
 | `browser` | `Chromium E2E` | `ubuntu-24.04` / 25 phút | `npm ci`, bảo đảm Chromium, `npm run test:e2e`, upload artifact `browser-artifacts-${{ github.sha }}` (`if: always()`) |
 | `mongo` | `Mongo integration` | `ubuntu-24.04` / 25 phút | `npm ci`, `npm run test:mongo` |
+| `spring-jvm` | `Spring Boot build, unit, architecture and contract evidence (TC-95)` | `ubuntu-24.04` / 30 phút | checkout, setup-java Temurin 24, setup-node 24, chạy `ci-suite-runner.mjs --run-suite spring-unit-arch --no-diff-guard` (gộp JUnit XML nhiều module), `ci-evidence-gate.mjs`, upload artifact `ci-evidence-spring-jvm-${{ github.sha }}` (`if: always()`) |
 
-Trigger hiện tại: `push` lên `main`, `pull_request` và `workflow_dispatch`; `permissions` chỉ `contents: read`, không dùng `pull_request_target`, có `concurrency` hủy lượt cũ cùng nhánh. Workflow chưa có path-filter theo stack và chưa có cổng đọc/thẩm định bằng chứng ngoại tuyến (`ci-evidence-gate.mjs`).
+Trigger hiện tại: `push` lên `main`, `pull_request` và `workflow_dispatch`; `permissions` chỉ `contents: read`, không dùng `pull_request_target`, có `concurrency` hủy lượt cũ cùng nhánh. Workflow không dùng path-filter ở trigger cho job bắt buộc; các job bằng chứng gọi `ci-suite-runner.mjs` (diff-guard theo `pathPatterns` khi có base SHA) và cổng offline `ci-evidence-gate.mjs` ngay trong job.
 
 ### 1.2 Tham chiếu `uses:` thực tế và quy tắc SHA-pinning
 
-Tất cả 8 lần gọi action trong workflow đều dùng 4 pin SHA sau:
+Tất cả 29 lời gọi action trong workflow đều dùng các pin commit SHA 40 ký tự sau (đối chiếu chính xác với `catalog.workflow.usesRefs` ở mục 8):
 
-- `actions/checkout@11d5960a326750d5838078e36cf38b85af677262` (3 lần)
-- `actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020` (3 lần)
+- `actions/checkout@11d5960a326750d5838078e36cf38b85af677262` (9 lần)
+- `actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020` (9 lần)
 - `actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065` (1 lần)
-- `actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02` (1 lần)
+- `actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff` (1 lần)
+- `actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961` (2 lần)
+- `actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02` (7 lần)
 
 **Quy tắc duy trì và khắc phục (bắt buộc cho mọi job mới):**
 
@@ -75,7 +78,7 @@ Nguyên tắc chọn suite:
 | Stack | Đường dẫn kích hoạt chính | Suite bắt buộc (suite id trong catalog) | Nội dung kiểm tra và lệnh đích | Trạng thái hạ tầng tại thời điểm đọc repo |
 |---|---|---|---|---|
 | Web | `apps/web/**`, `content/game/**`, `package.json`, `apps/api/**` (khi đổi API cho web) | `node-check`, `node-unit`, `web-catalog-browser`, `web-game-browser`, `web-game-appearance`, `web-studio-browser`, `web-contest-browser`, `web-pages-contrast`, `web-editor-layout`, `web-design-system-browser` (+ `web-role-split` khi đổi tiến trình/lưu trữ, + G6 suites khi đổi judge/content certified) | `npm run check`, `npm test` cùng các lệnh G3/G5 ở mục 2. Trên hệ Spring đích phải chạy G3 trỏ vào URL Spring đã xác nhận, không chỉ Node mặc định. | Các lệnh npm và file tồn tại; chưa có mặt trong `ci.yml`. |
-| Spring | apps/server/** (+ `packages/contracts/**` qua shared trigger) | `spring-unit-arch`, `spring-pg17-integration` (+ `contracts-compat`) | Từ apps/server: `./gradlew test :architecture-tests:test :contract-tests:test :app:bootJar`; task `./gradlew :app:integrationTest` (sourceSet `integrationTest` và task đã khai báo trong apps/server/app/build.gradle.kts). Bắt buộc: **Testcontainers PostgreSQL 17** + **Flyway `V0001..V0013`** chạy sạch từ schema trống + nạp 99 bài từ Git + **`pg_dump`/`pg_restore` với `search_path=''` kiểm `platform.immutable_unaccent` không lỗi** (TC-43) + **`amcheck` (`bt_index_check`) 0 lỗi** + **`EXPLAIN (ANALYZE, BUFFERS)` 0 Seq Scan** trên 9 truy vấn nóng + **jOOQ codegen parity** (sinh lại mã từ schema đã migrate rồi `diff` phải sạch, cấm lệch codegen giữa máy dev và CI). Anti-NO-SOURCE/anti-skip: Gradle không được báo task bắt buộc `NO-SOURCE` hoặc skip. | Thư mục apps/server đang tồn tại trên working tree nhưng là **untracked** (đang được xây dựng đồng thời cho ghép Phase 06); đã thấy đủ 13 file `V0001`..`V0013` trong apps/server/app/src/main/resources/db/migration/. `integrationTest` và Testcontainers PostgreSQL 17 đã khai báo trong Gradle; **jOOQ plugin/codegen chưa thấy khai báo trong các file Gradle hiện đọc được** và chưa thấy script riêng cho `pg_dump`/`pg_restore` + `immutable_unaccent` + `amcheck` ở cổng này — phải bổ sung trước khi nghiệm thu mốc 95 trên Spring. |
+| Spring | apps/server/** (+ `packages/contracts/**` qua shared trigger) | `spring-unit-arch`, `spring-pg17-integration` (+ `contracts-compat`) | Từ apps/server: `./gradlew test :architecture-tests:test :contract-tests:test :app:bootJar`; task `./gradlew :app:integrationTest` (sourceSet `integrationTest` và task đã khai báo trong apps/server/app/build.gradle.kts). Bắt buộc: **Testcontainers PostgreSQL 17** + **Flyway `V0001..V0013`** chạy sạch từ schema trống + nạp 99 bài từ Git + **`pg_dump`/`pg_restore` với `search_path=''` kiểm `platform.immutable_unaccent` không lỗi** (TC-43) + **`amcheck` (`bt_index_check`) 0 lỗi** + **`EXPLAIN (ANALYZE, BUFFERS)` 0 Seq Scan** trên 9 truy vấn nóng + **jOOQ codegen parity** (sinh lại mã từ schema đã migrate rồi `diff` phải sạch, cấm lệch codegen giữa máy dev và CI). Anti-NO-SOURCE/anti-skip: Gradle không được báo task bắt buộc `NO-SOURCE` hoặc skip. | `apps/server` đã được track trên HEAD (commit `6c8e358`), gồm đủ 13 migration `V0001..V0013`. `spring-unit-arch` đã nối vào job chặn `spring-jvm` (JDK Temurin 24, `./gradlew test :architecture-tests:test :contract-tests:test :app:bootJar`, gộp XML từ 6 thư mục `apps/server/**/build/test-results/test` qua `junitXmlDirs`, cổng bằng chứng + artifact 14 ngày; `apps/server/gradlew` có bit thực thi; CI Linux vẫn `NOT_RUN_CI`). `spring-pg17-integration` và Testcontainers PostgreSQL 17 (`postgres:17-alpine`) đã khai báo trong Gradle nhưng **chưa nằm trong job chặn** vì cần Docker daemon/Testcontainers (job giới hạn không dùng DinD hay service Postgres giả lập); `contract-tests` có `FixtureDigestParityTest` kiểm lock digest fixture xuyên stack. **jOOQ plugin/codegen chưa khai báo trong apps/server** (đang dùng Spring JDBC `JdbcClient`) nên jOOQ codegen parity vẫn là khoảng trống phải bổ sung trước nghiệm thu đầy đủ mốc 95. |
 | Android | `apps/android/**` (+ `packages/contracts/**` khi đổi wire contract) | `android-debug-checks`, `android-connected` (+ `contracts-compat` cho parity JSON/codec) | Từ apps/android: `./gradlew :app:assembleDebug testDebugUnitTest lintDebug` rồi `./gradlew connectedDebugAndroidTest` trên thiết bị/emulator đã chọn; `./gradlew :app:bundleRelease` trong môi trường ký được duyệt (debug không thay release). Kiểm migration DAO, quyền, deep/app links, token. | Project `apps/android` đã được track trên `main` (commit `369b6a6`): `android-debug-checks` chạy trong job chặn `android-jvm` và đọc số test từ JUnit XML `app/build/test-results/testDebugUnitTest/TEST-*.xml` sau khi xóa XML cũ (29 test JVM/Robolectric ở lượt đo local, CI Linux vẫn `NOT_RUN_CI`). `android-connected` (`connectedDebugAndroidTest` trên emulator/thiết bị) chưa có trong job chặn của `ci.yml` và `NOT_RUN` trên host này; `bundleRelease` cần môi trường ký được duyệt. |
 | Go | `workers/go-runner/**`, `packages/judge-patterns/**` (+ `packages/contracts/**`) | `go-vet-test`, `go-race`, `go-integration` (+ `patterns-live-g6`, `certify-*` theo tác động) | Từ workers/go-runner trên runner Linux có sandbox thật: `go vet ./...`, `go test ./...`, `go test -race ./...`, `go test -tags=integration ./...` (go-judge thật, lỗi worker, dọn tài nguyên, hủy). Báo cáo test count > 0 cho từng gói bắt buộc, không chấp nhận `[no test files]` ở gói bắt buộc. | `workers/go-runner` đã được track trên `main` (commit `4fbedd50`): `go-vet-test` và `go-race` (dùng `go test -v` để bộ đếm đọc được `--- PASS`) đã chạy trong job `go-worker` của `ci.yml` (43 test local lượt đo trước commit `8376c81`; CI Linux `NOT_RUN_CI`). `go-integration` (`-tags=integration` cần go-judge Linux sandbox thật) chưa nằm trong job chặn `ci.yml` và giữ trạng thái `NOT_RUN_EXTERNAL_SANDBOX` trên host Windows; script executor Node không thay thế bằng chứng go-judge G6. |
 | Python | `workers/sql/**`, `tests/sql/**`, `requirements` lock của SQL worker (+ `packages/contracts/**` cho codec) | `python-sql`, `python-codec` (+ `certify-sql-local` ở G6 khi đổi thực thi chấm) | Từ gốc: `npm run test:sql` (chạy `python -m unittest discover -s tests/sql -p test_*.py -v` với `PYTHONPATH` trỏ `workers/sql/src`, phủ các file trong `tests/sql/` gồm `test_contract_transport.py` cho transport/hợp đồng). Bổ sung test codec cho hợp đồng mới đối chiếu `packages/contracts/fixtures/compat/wire-codecs.json` và `tests/contracts/protocol.test.cjs` (`python-codec`). Ở G6 chạy thêm `certify:sql:local` trong cấu hình cô lập trên worker thật. | `npm run test:sql` và thư mục `tests/sql` tồn tại và đang chạy trong job `checks`; `certify:sql:local` tồn tại trong `package.json` nhưng chưa có trong `ci.yml`. |
@@ -84,10 +87,10 @@ Nguyên tắc chọn suite:
 
 Bất kỳ thay đổi nào dưới `packages/contracts/**` (kể cả snapshot trong `packages/contracts/fixtures/compat/`) đều kích hoạt tối thiểu:
 
-1. `contracts-compat` — chạy `node --test tests/contracts/protocol.test.cjs tests/contracts/api-evolution-tc22.test.mjs` (protocol codec và ca tương thích ngược TC-22) và đối chiếu snapshot trong `packages/contracts/fixtures/compat/` (`openapi-v1-prod-snapshot.json`, `route-snapshot.json`, `tc22-cases.json`, `wire-codecs.json`). Cấm tự động ghi đè snapshot chuẩn để bỏ qua lỗi parity trong CI (không truyền cờ update/generate khi chạy cổng PR).
+1. `contracts-compat` — chạy `node --test tests/contracts/protocol.test.cjs tests/contracts/api-evolution-tc22.test.mjs tests/contracts/fixture-parity.test.mjs` (protocol codec, ca tương thích ngược TC-22 và parity digest fixture xuyên stack) và đối chiếu snapshot trong `packages/contracts/fixtures/compat/` (`openapi-v1-prod-snapshot.json`, `route-snapshot.json`, `tc22-cases.json`, `wire-codecs.json`). Cấm tự động ghi đè snapshot chuẩn để bỏ qua lỗi parity trong CI (không truyền cờ update/generate khi chạy cổng PR).
 2. `spring-pg17-integration` (module `:contract-tests:test` + OpenAPI parity) và codec Android (apps/android khi tồn tại) — mọi consumer của hợp đồng phải chứng minh đọc/ghi được cùng phiên bản.
 3. `python-codec` và `go-vet-test`/`go-integration` cho worker codec tương ứng khi contract thay đổi wire format.
-4. Cổng bằng chứng phải so được digest của tập ca fixture (digest SHA-256 của tệp fixture hoặc hash nội dung bundle) giữa các stack: các stack phải chạy trên **cùng SHA commit** và **cùng phiên bản hợp đồng**; lệch digest fixture giữa hai stack là lỗi parity, không phải hai kết quả độc lập đều pass.
+4. **Đã nối parity digest fixture xuyên 5 stack (offline):** `packages/contracts/fixture-parity-v1.json` khóa `contractVersion` và digest SHA-256 LF-normalized của 3 bundle `compat` (4 tệp), `judging` (18 tệp), `mobile-v1` (8 tệp) cùng digest tổ hợp `combinedSha256`. Mỗi stack có consumer/test xác minh cùng lock: Web/Node (`tests/contracts/fixture-parity.test.mjs` + `mobile-v1.test.mjs`), Spring (`apps/server/contract-tests/src/test/kotlin/vn/codenavi/contracts/FixtureDigestParityTest.kt`), Android (`apps/android/app/src/test/java/dev/codenavi/app/testing/FixtureParityLockTest.kt` + `MobileV1Corpus.kt`), Go (`workers/go-runner/internal/workerproto/fixture_parity_test.go`), Python (`tests/sql/test_contract_transport.py`). Runner kiểm lock trước khi chạy (lệch lock → lỗi nội bộ exit 2), ghi `fixtureDigest` + `contractVersion` vào từng record và manifest `policy` (`fixtureDigest`, `contractVersion`, `requireFixtureParity: true`); cổng trả `FIXTURE_PARITY_MISMATCH`/`CONTRACT_VERSION_MISMATCH` khi lệch giữa các stack hoặc khác policy pin. Các stack vẫn phải chạy trên **cùng SHA commit** và **cùng phiên bản hợp đồng**; lệch digest fixture giữa hai stack là lỗi parity, không phải hai kết quả độc lập đều pass.
 
 ## 4. Quy tắc cổng bằng chứng (`ci-evidence-gate.mjs`)
 
@@ -112,7 +115,7 @@ Tệp manifest JSON tối thiểu:
 
 Trong thư mục bằng chứng, cổng chấp nhận đồng thời hai dạng:
 
-- Bản ghi JSON (`<suiteId>.json`) với cấu trúc `{ suiteId, sha, exitCode, tests, pass, fail, skipped, todo, startedAt, digest? }`. Bản ghi JSON có thể kèm `logFile` trỏ tới tệp log cùng thư mục; trường `log` (chuỗi log nhúng sẵn) cũng được đối chiếu chéo số lượng test và SHA trong log.
+- Bản ghi JSON (`<suiteId>.json`) với cấu trúc `{ suiteId, sha, exitCode, tests, pass, fail, skipped, todo, startedAt, digest?, contractVersion?, fixtureDigest? }`. Runner TC-95 luôn điền `contractVersion` và `fixtureDigest` tính từ lock `packages/contracts/fixture-parity-v1.json`; manifest policy tương ứng có `{ fixtureDigest, contractVersion, requireFixtureParity: true }`. Với suite Gradle nhiều module, catalog khai báo `junitXmlDirs` để runner xóa `TEST-*.xml` cũ và cộng dồn XML mới từ mọi thư mục (không đọc log console Gradle làm số test). Bản ghi JSON có thể kèm `logFile` trỏ tới tệp log cùng thư mục; trường `log` (chuỗi log nhúng sẵn) cũng được đối chiếu chéo số lượng test và SHA trong log.
 - Tệp `.tap` hoặc `.log` thuần văn bản: cổng tự phân tích tổng kết Node spec reporter (`ℹ tests N`, `ℹ pass N`, `ℹ fail N`, `ℹ skipped N`, `ℹ todo N`), TAP v13 (`1..N`, `# tests N`, `# pass N`, `# fail N`, `# skipped N`) hoặc JUnit XML (`<testsuite tests="..." failures="..." skipped="...">`), tự bỏ mã màu ANSI `\x1b[...m`. Metadata trong header log dùng dòng comment `# sha: <40hex>`, `# suite: <id>`, `# exitCode: <n>`, `# startedAt: <ISO-8601>`, `# digest: <sha256hex>`.
 
 Mã thoát CLI: `0` khi toàn bộ điều kiện đạt (`ok: true`), `1` khi bị chặn (`ok: false`, bao gồm lỗi đọc manifest/bằng chứng — fail-closed). Hàm `evaluateEvidence` luôn trả `{ ok, exitCode, reasons }` thuần túy và chỉ dùng đồng hồ hệ thống khi caller không truyền `nowMs`.
@@ -127,7 +130,9 @@ Mã thoát CLI: `0` khi toàn bộ điều kiện đạt (`ok: true`), `1` khi b
 | `SUITE_EXIT_NONZERO` | `exitCode !== 0` (hoặc thiếu `exitCode` numeric) | Bắt buộc kiểm cả hai chiều: pass count không che được exit code lỗi, exit code 0 cũng không che được các lỗi dưới đây. |
 | `UNEXPECTED_FAILURES` | `fail > 0` hoặc `failed > 0` dù `exitCode === 0` | Chặn trình chạy gọi qua wrapper nuốt mã lỗi hoặc parser lỗi làm tổng kết exit sai. |
 | `FORBIDDEN_SKIP` | Suite bắt buộc có `skipped > 0` hoặc `todo > 0` mà không được cho phép rõ ràng | Mặc định `allowSkipped: false` cho required. Chỉ cho phép qua `allowSkipped: true` tường minh hoặc khai báo trong `policy.allowedSkips` có `reason` bắt buộc, ràng buộc được `suiteId`, `platform` và `maxSkipped` (ví dụ test POSIX-only bỏ qua trên Windows). |
-| `DIGEST_MISMATCH` | `policy.digests[suiteId]` hoặc `suite.digest` pin digest mà `record.digest` khác/thiếu; hoặc `logSha256` khai báo không khớp SHA-256 thật của `record.log` | Phát hiện log/artifact bị sửa sau khi chạy hoặc ghép log từ hai lượt khác nhau. |
+| `DIGEST_MISMATCH` | `policy.digests[suiteId]` hoặc `suite.digest` pin digest mà `record.digest` khác/thiếu; `policy.fixtureDigest` pin mà `record.fixtureDigest` khác/thiếu/không đúng 64 hex; hoặc `logSha256` khai báo không khớp SHA-256 thật của `record.log` | Phát hiện log/artifact bị sửa sau khi chạy, ghép log từ hai lượt khác nhau hoặc bằng chứng chạy trên bộ fixture khác. |
+| `FIXTURE_PARITY_MISMATCH` | Các record trong cùng manifest có `fixtureDigest` khác nhau (lệch giữa các stack), hoặc `requireFixtureParity` bật mà record thiếu `fixtureDigest` | Lệch digest fixture giữa hai stack là lỗi parity, không phải hai kết quả độc lập đều pass. |
+| `CONTRACT_VERSION_MISMATCH` | `record.contractVersion` khác `policy.contractVersion` pin, thiếu khi `requireFixtureParity` bật, hoặc khác nhau giữa các record | Bằng chứng của hai phiên bản hợp đồng khác nhau không được ghép chung một manifest. |
 | `STALE_EVIDENCE` | `clockMs - startedAt > policy.maxAgeMs`, hoặc `startedAt` trước `commitTimestamp`/`commitTimestampMs` của manifest, hoặc thiếu `startedAt` khi policy yêu cầu độ tươi | Bằng chứng cũ không thuộc vòng đờii bản dựng hiện tại bị loại. Đồng hồ tiêm qua `nowMs` để kiểm thử tất định. |
 | `DUPLICATE_SUITE` | Nhiều bản ghi cùng `suiteId` mặc định (kể cả 1 fail + 1 pass sau đó); chỉ được phép khi `policy.allowRerunById: true` và mọi bản ghi có metadata `attempt`/`attemptId`/`runId` duy nhất — khi đó chọn attempt cao nhất | Cấm ghi đè ngầm một lượt fail bằng một file pass giả chép vào cùng tên suite. |
 
@@ -151,7 +156,7 @@ Một bản ghi bằng chứng chỉ còn hiệu lực khi thỏa mãn đồng t
 
 1. **Đổi SHA commit (`sha`)**: bao gồm cả push mới vào nhánh PR (kể cả merge commit mới tạo bởi GitHub khi PR cập nhật). Mọi suite chạy trên SHA cũ đều trả `SHA_MISMATCH` khi đối chiếu `GITHUB_SHA` mới. Cấm trộn bằng chứng của hai SHA khác nhau trong cùng một manifest.
 2. **Đổi runtime / toolchain / image môi trường**: phiên bản Node, Python, JDK/Spring Boot/Kotlin, Gradle, Android SDK/AGP/NDK, Go toolchain; digest image Docker của runner, PostgreSQL (`postgres:17...` pin digest), go-judge/sandbox image; phiên bản OS runner chính (`ubuntu-24.04` vs runner khác) hoặc chế độ sandbox (`CODENAVI_LOCAL_PATTERN_CERT`, cấu hình cô lập). Ghi các giá trị này vào `runtimeFingerprint` và pin `digest` trong policy (`policy.digests[suiteId]`) — digest môi trường đổi làm `policy.digests` không còn khớp hoặc manifest mới bắt buộc chạy lại.
-3. **Đổi `policyVersion`**: hiện tại `policyVersion: 1` (trong khối JSON chuẩn ở mục 7). Khi đổi danh sách suite bắt buộc, thay đổi rule `allowSkipped`/`allowedSkips`, `maxAgeMs` hoặc siết digest/SHA policy thì tăng `policyVersion`. Pipeline phải ghi `policyVersion` vào manifest/evidence và từ chối mọi evidence thu thập dưới policy version cũ hơn.
+3. **Đổi `policyVersion`**: hiện tại `policyVersion: 1` (trong khối JSON chuẩn ở mục 8). Khi đổi danh sách suite bắt buộc, thay đổi rule `allowSkipped`/`allowedSkips`, `maxAgeMs` hoặc siết digest/SHA policy thì tăng `policyVersion`. Pipeline phải ghi `policyVersion` vào manifest/evidence và từ chối mọi evidence thu thập dưới policy version cũ hơn. Đổi `contractVersion` hoặc bất kỳ tệp nào trong bundle fixture cũng làm `fixtureDigest` đổi và vô hiệu evidence cũ (`DIGEST_MISMATCH`/`FIXTURE_PARITY_MISMATCH`).
 4. **Quá tuổi tối đa (`maxAgeMs`) hoặc chạy trước commit**: evidence có `startedAt` quá cũ so với `nowMs` hoặc trước thời điểm commit của chính bản ứng viên bị `STALE_EVIDENCE` — chặn kiểu "lấy log chạy tay từ hôm qua ghép vào PR hôm nay".
 5. **Thay đổi nội dung đề/fixture/dữ liệu seed hoặc hợp đồng** (`content/**`, `packages/contracts/fixtures/**`, migration Flyway): vô hiệu bằng chứng G4/G6 và `contracts-compat` của phiên bản dữ liệu cũ, kể cả khi SHA commit của code runtime chưa đổi.
 
@@ -164,18 +169,19 @@ Không bao giờ tự động rerun vô hạn để lấy pass. Chỉ khi `polic
 | Thiếu 5 bộ browser `.mjs` (`studio`, `contest`, `pages-contrast`, `editor-layout`, `design-system-page-browser`) hoặc 3 script G3 trong CI | Web G3 | Web Frontend QA Lead | CI/DevOps owner | Bổ sung các bước chạy script tương ứng vào job `browser` (hoặc job path-trigger mới) và ghi JSON/TAP evidence kèm `# sha` + exitCode vào artifact; đảm bảo Chromium sẵn sàng. |
 | Thiếu `test:split` trong CI / thiếu bằng chứng G5 | `web-role-split` (G5) | Backend Platform QA | CI owner | Chạy `npm run test:split` trên môi trường tách tiến trình thử và nộp evidence; không suy từ `npm test` đơn tiến trình. |
 | Thiếu hoặc `BLOCKED_CAPABILITY` ở `test:patterns:live` / `certify:*:local` | G6 (không phải G4) | Judge Sandbox Lead | QA G6 + Infra | Chuẩn bị môi trường cô lập có 4 toolchain thật + Docker sandbox riêng, cấu hình thử biệt lập không dùng `.env` thật; chạy 4 script `certify:*:local` và `test:patterns:live`. Chưa đủ điều kiện phải ghi `BLOCKED_CAPABILITY` và giữ chặn mốc. |
-| `MISSING_SUITE` ở suite Spring (`spring-*`) hoặc migration V0001..V0013 thiếu | Spring / G1, G5, G6 | Spring Backend Lead | DB/PostgreSQL owner | Đưa apps/server vào git tracking tại SHA ghép, chạy `./gradlew` unit/arch/contract/bootJar và `:app:integrationTest` trên Testcontainers PG 17. |
-| Thiếu chứng cứ `pg_dump`/`pg_restore` `immutable_unaccent`, `amcheck` hoặc jOOQ codegen parity | `spring-pg17-integration` | PostgreSQL/DB Lead | Spring Backend Lead | Bổ sung script kiểm `pg_dump` → `pg_restore` với `search_path=''`, `bt_index_check` qua `amcheck` và task jOOQ codegen + diff parity; ghi log không có lỗi và exitCode thật. |
+| `MISSING_SUITE` ở suite Spring (`spring-*`) hoặc migration V0001..V0013 thiếu | Spring / G1, G5, G6 | Spring Backend Lead | DB/PostgreSQL owner | Kiểm job `spring-jvm` (`spring-unit-arch`: `./gradlew test :architecture-tests:test :contract-tests:test :app:bootJar`) trên SHA ghép; bật thêm `spring-pg17-integration` (`:app:integrationTest` trên Testcontainers PG 17) khi môi trường Docker/Testcontainers được duyệt. |
+| Thiếu chứng cứ `pg_dump`/`pg_restore` `immutable_unaccent`, `amcheck` hoặc jOOQ codegen parity | `spring-pg17-integration` | PostgreSQL/DB Lead | Spring Backend Lead | Chạy `spring-pg17-integration` trên runner có Docker/Testcontainers; bổ sung task jOOQ codegen + diff parity vào apps/server; ghi log không có lỗi và exitCode thật. |
 | Thiếu suite Android khi diff chạm `apps/android/**` | `android-debug-checks`, `android-connected` | Android Lead (Phase 11–14) | Mobile QA | Tạo/đưa project apps/android vào tree; chạy `assembleDebug`, `testDebugUnitTest`, `lintDebug`, `connectedDebugAndroidTest` trên thiết bị/emulator và pin thiết bị vào evidence. |
 | Thiếu suite Go khi diff chạm `workers/go-runner/**` hoặc hợp đồng runner | `go-vet-test`, `go-race`, `go-integration` | Go Runner Lead (Phase 16) | Judge Sandbox Lead | Tạo workers/go-runner; chạy vet/test/test `-race`/`-tags=integration` trên Linux có go-judge thật; chặn khi 0 test. |
 | Lỗi Python SQL / codec (`python-sql`, `python-codec`) | Python G4 / G6 | SQL Worker Owner | Python/Contract QA | Sửa worker/codec theo hợp đồng, chạy `npm run test:sql` và bổ sung unit test codec mới vào `tests/sql/`; không nới comparator để che lỗi. |
 | Lỗi `SHA_MISMATCH` hoặc `STALE_EVIDENCE` trên mọi stack | Cross-stack CI integrity | CI/DevOps owner | QA cổng G1–G6 | Chạy lại đúng workflow trên head SHA mới nhất, truyền `GITHUB_SHA` qua `--expected-sha` hoặc `policy.expectedSha`, tải artifact từ đúng run-id của SHA đó; điều tra mọi dấu hiệu ghép artifact tay. |
 | Lỗi `ZERO_TESTS`, `UNEXPECTED_FAILURES`, `FORBIDDEN_SKIP`, `DUPLICATE_SUITE` | Suite id được nêu trong `reasons` | Chủ suite tương ứng trong mục 2–3 | QA Gatekeeper | Sửa filter/test command hoặc mã runner nuốt lỗi; bổ sung khai báo skip có lý do vào policy nếu thuộc platform-conditioned hợp lệ (cần review của QA Gatekeeper). |
-| Thiếu/thay đổi hợp đồng chung `contracts-compat` | `contracts-compat` (mọi stack) | API/Contracts Owner (Phase 09) | Đại diện cả 5 stack | Chạy lại parity snapshot và tất cả consumer contract suites trên cùng SHA; thay đổi breaking phải qua phê duyệt hợp đồng, không cập nhật snapshot tự động. |
+| Thiếu/thay đổi hợp đồng chung `contracts-compat` | `contracts-compat` (mọi stack) | API/Contracts Owner (Phase 09) | Đại diện cả 5 stack | Chạy lại parity snapshot và tất cả consumer contract suites trên cùng SHA; cập nhật `packages/contracts/fixture-parity-v1.json` cùng lúc khi đổi fixture và đồng bộ test 5 stack; thay đổi breaking phải qua phê duyệt hợp đồng, không cập nhật snapshot tự động. |
+| `FIXTURE_PARITY_MISMATCH` / `CONTRACT_VERSION_MISMATCH` / `DIGEST_MISMATCH` do `fixtureDigest` | Cross-stack fixture parity (cả 5 stack) | API/Contracts Owner (Phase 09) | Chủ 5 stack + QA Gatekeeper | Không trộn evidence khác bộ fixture/phiên bản hợp đồng; cập nhật `fixture-parity-v1.json` từ đúng cây nguồn, chạy lại `node --test tests/contracts/fixture-parity.test.mjs`, test fixture của 4 stack còn lại và toàn bộ suite trên cùng SHA. |
 
 ## 7. Ghi chú về đăng ký layout test khi ghép
 
-`tests/infra/folder-layout.test.mjs` mục `INFRA_SCRIPT_GROUPS.gates` đã đăng ký đủ hai script mới: `ci-evidence-gate.mjs` và `ci-suite-runner.mjs` (cùng `boundaries.mjs`, `check-doc-links.mjs`, `check.mjs`, `test.mjs`). Mọi script mới thêm sau này trong `infra/scripts/gates/` phải cập nhật allowlist này đồng bộ. Các lệnh test tự kiểm chạy trực tiếp bằng `node --test tests/infra/ci-evidence-gate.test.mjs tests/infra/ci-suite-runner.test.mjs` và qua suite `ci-evidence-self-test` trong job `contracts-evidence`.
+`tests/infra/folder-layout.test.mjs` mục `INFRA_SCRIPT_GROUPS.gates` đã đăng ký đủ hai script mới: `ci-evidence-gate.mjs` và `ci-suite-runner.mjs` (cùng `boundaries.mjs`, `check-doc-links.mjs`, `check.mjs`, `test.mjs`). Mọi script mới thêm sau này trong `infra/scripts/gates/` phải cập nhật allowlist này đồng bộ. Các lệnh test tự kiểm chạy trực tiếp bằng `node --test tests/infra/ci-evidence-gate.test.mjs tests/infra/ci-suite-runner.test.mjs tests/contracts/fixture-parity.test.mjs` và qua suite `ci-evidence-self-test` / `contracts-compat` trong job `contracts-evidence`.
 
 ## 8. Catalog bằng máy đọc được (canonical JSON)
 
@@ -194,7 +200,8 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "role-split-g5",
       "browser-g3-evidence",
       "go-worker",
-      "android-jvm"
+      "android-jvm",
+      "spring-jvm"
     ],
     "allActionsShaPinned": true,
     "usesRefs": [
@@ -218,6 +225,10 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
       "actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
       "actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff",
+      "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+      "actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+      "actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961",
+      "actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
       "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
       "actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
       "actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961",
@@ -460,10 +471,11 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "file": "tests/contracts/protocol.test.cjs",
       "files": [
         "tests/contracts/api-evolution-tc22.test.mjs",
+        "tests/contracts/fixture-parity.test.mjs",
         "packages/contracts/fixtures/compat/wire-codecs.json"
       ],
       "commands": [
-        "node --test tests/contracts/protocol.test.cjs tests/contracts/api-evolution-tc22.test.mjs"
+        "node --test tests/contracts/protocol.test.cjs tests/contracts/api-evolution-tc22.test.mjs tests/contracts/fixture-parity.test.mjs"
       ]
     },
     {
@@ -694,6 +706,14 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "commandDir": "apps/server",
       "commands": [
         "./gradlew test :architecture-tests:test :contract-tests:test :app:bootJar"
+      ],
+      "junitXmlDirs": [
+        "app/build/test-results/test",
+        "platform/build/test-results/test",
+        "modules/audit/build/test-results/test",
+        "modules/contest/build/test-results/test",
+        "architecture-tests/build/test-results/test",
+        "contract-tests/build/test-results/test"
       ]
     },
     {

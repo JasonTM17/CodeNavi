@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { parseTapSummary } from './ci-evidence-gate.mjs';
+import { computeFixtureParity, parseTapSummary, verifyFixtureParityLock } from './ci-evidence-gate.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const DEFAULT_CATALOG_DOC = join(ROOT, 'docs/ci-evidence-matrix.md');
@@ -196,7 +196,7 @@ function cleanChildEnv(extraEnv = {}) {
     return env;
 }
 
-export function runSuiteCommand(suite, { cwd = ROOT, sha, extraEnv = {}, spawnImpl = spawnSync } = {}) {
+export function runSuiteCommand(suite, { cwd = ROOT, sha, extraEnv = {}, spawnImpl = spawnSync, fixtureParity = computeFixtureParity(ROOT) } = {}) {
     if (typeof sha !== 'string' || !/^[0-9a-f]{40}$/i.test(sha)) {
         throw new Error(`runSuiteCommand requires a 40-hex commit sha, got ${String(sha)}`);
     }
@@ -207,10 +207,20 @@ export function runSuiteCommand(suite, { cwd = ROOT, sha, extraEnv = {}, spawnIm
     const dirExists = existsSync(commandDir);
     // JUnit XML mode (e.g. Gradle): wipe stale TEST-*.xml before running so a failed
     // build or filtered-out test class can never inherit counts from an earlier run.
-    const junitXmlDir = typeof suite.junitXmlDir === 'string' && suite.junitXmlDir.trim() ? resolve(commandDir, suite.junitXmlDir) : null;
-    if (junitXmlDir && existsSync(junitXmlDir)) {
-        for (const entry of readdirSync(junitXmlDir)) {
-            if (/^TEST-.*\.xml$/i.test(entry)) rmSync(join(junitXmlDir, entry), { force: true });
+    // junitXmlDirs aggregates multi-module Gradle test results (Spring server).
+    const junitXmlRelDirs = [];
+    if (typeof suite.junitXmlDir === 'string' && suite.junitXmlDir.trim()) junitXmlRelDirs.push(suite.junitXmlDir.trim());
+    if (Array.isArray(suite.junitXmlDirs)) {
+        for (const relDir of suite.junitXmlDirs) {
+            if (typeof relDir === 'string' && relDir.trim() && !junitXmlRelDirs.includes(relDir.trim())) junitXmlRelDirs.push(relDir.trim());
+        }
+    }
+    const junitXmlDirs = junitXmlRelDirs.map((relDir) => resolve(commandDir, relDir));
+    for (const junitXmlDir of junitXmlDirs) {
+        if (existsSync(junitXmlDir)) {
+            for (const entry of readdirSync(junitXmlDir)) {
+                if (/^TEST-.*\.xml$/i.test(entry)) rmSync(join(junitXmlDir, entry), { force: true });
+            }
         }
     }
     const chunks = [];
@@ -240,21 +250,25 @@ export function runSuiteCommand(suite, { cwd = ROOT, sha, extraEnv = {}, spawnIm
     const finishedAt = new Date();
     let body = chunks.join('\n');
     let counts = parseRunnerCounts(body);
-    if (junitXmlDir) {
-        const xmlFiles = existsSync(junitXmlDir)
-            ? readdirSync(junitXmlDir).filter((name) => /^TEST-.*\.xml$/i.test(name)).sort()
-            : [];
+    if (junitXmlDirs.length) {
         const xmlTotals = { tests: 0, pass: 0, fail: 0, skipped: 0, todo: 0 };
-        for (const name of xmlFiles) {
-            const parsed = parseJUnitCounts(readFileSync(join(junitXmlDir, name), 'utf8'));
-            if (parsed) {
-                xmlTotals.tests += parsed.tests;
-                xmlTotals.pass += parsed.pass;
-                xmlTotals.fail += parsed.fail;
-                xmlTotals.skipped += parsed.skipped;
+        let xmlFileCount = 0;
+        for (const junitXmlDir of junitXmlDirs) {
+            const xmlFiles = existsSync(junitXmlDir)
+                ? readdirSync(junitXmlDir).filter((name) => /^TEST-.*\.xml$/i.test(name)).sort()
+                : [];
+            for (const name of xmlFiles) {
+                const parsed = parseJUnitCounts(readFileSync(join(junitXmlDir, name), 'utf8'));
+                if (parsed) {
+                    xmlFileCount += 1;
+                    xmlTotals.tests += parsed.tests;
+                    xmlTotals.pass += parsed.pass;
+                    xmlTotals.fail += parsed.fail;
+                    xmlTotals.skipped += parsed.skipped;
+                }
             }
         }
-        body += `\n# junitXmlFiles=${xmlFiles.length} tests=${xmlTotals.tests} fail=${xmlTotals.fail} skipped=${xmlTotals.skipped}\n`;
+        body += `\n# junitXmlFiles=${xmlFileCount} tests=${xmlTotals.tests} fail=${xmlTotals.fail} skipped=${xmlTotals.skipped}\n`;
         counts = xmlTotals;
     }
     const header = [
@@ -282,6 +296,8 @@ export function runSuiteCommand(suite, { cwd = ROOT, sha, extraEnv = {}, spawnIm
             logFile: `${suite.id}.log`,
             logSha256: sha256Hex(log),
             runtimeFingerprint: `node=${process.version};platform=${process.platform};arch=${process.arch}`,
+            contractVersion: fixtureParity.contractVersion,
+            fixtureDigest: fixtureParity.combinedSha256,
             policyVersion: 1,
         },
     };
@@ -335,6 +351,11 @@ export function runCli(argv = process.argv.slice(2)) {
         if (args['catalog-json']) catalog = JSON.parse(readFileSync(resolve(args['catalog-json']), 'utf8'));
         else catalog = extractCatalog(readFileSync(resolve(args['catalog-doc'] || DEFAULT_CATALOG_DOC), 'utf8'));
         const suitesById = new Map(catalog.suites.map((s) => [s.id, s]));
+        const fixtureParityCheck = verifyFixtureParityLock(ROOT);
+        if (!fixtureParityCheck.ok) {
+            throw new Error(`fixture parity lock check failed: ${fixtureParityCheck.errors.join('; ')}`);
+        }
+        const fixtureParity = fixtureParityCheck.computed;
 
         const requestedIds = [
             ...args.runSuites,
@@ -361,7 +382,15 @@ export function runCli(argv = process.argv.slice(2)) {
             .map((id) => suitesById.get(id))
             .filter((suite) => isSuiteTriggered(suite, changedFiles));
 
-        writeManifest(resolve(manifestOut), { sha, suites: triggered });
+        writeManifest(resolve(manifestOut), {
+            sha,
+            suites: triggered,
+            policy: {
+                fixtureDigest: fixtureParity.combinedSha256,
+                contractVersion: fixtureParity.contractVersion,
+                requireFixtureParity: true,
+            },
+        });
 
         for (const suite of requestedIds.map((id) => suitesById.get(id))) {
             if (!triggered.includes(suite)) {
@@ -369,7 +398,7 @@ export function runCli(argv = process.argv.slice(2)) {
                 continue;
             }
             console.log(`RUN suite=${suite.id} sha=${sha}`);
-            const result = runSuiteCommand(suite, { cwd: ROOT, sha });
+            const result = runSuiteCommand(suite, { cwd: ROOT, sha, fixtureParity });
             writeFileSync(join(resolve(evidenceDir), `${suite.id}.log`), result.log, 'utf8');
             writeFileSync(join(resolve(evidenceDir), `${suite.id}.json`), JSON.stringify(result.record, null, 2) + '\n', 'utf8');
             console.log(`DONE suite=${suite.id} exitCode=${result.record.exitCode} tests=${result.record.tests} fail=${result.record.fail}`);
