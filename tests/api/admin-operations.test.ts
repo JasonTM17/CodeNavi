@@ -161,6 +161,8 @@ test('guest, learner and a problem-owning author get 403 on all three admin read
         await guest.session();
         await learner.session();
         await author.session();
+        const sessionRes = await guest.req('GET', `${API}/session`);
+        assert.equal(sessionRes.status, 200, sessionRes.text);
 
         for (const path of ['/admin/operations', '/admin/audit', '/admin/users']) {
             assertDenied(await guest.req('GET', `${API}${path}`), 403, 'PERMISSION_DENIED');

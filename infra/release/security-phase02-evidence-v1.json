@@ -832,17 +832,17 @@
   "sourceAudit": {
     "ci": {
       "allCheckoutsPersistCredentialsFalse": true,
-      "checkoutUsesCount": 8,
+      "checkoutUsesCount": 9,
       "deployJobPresent": false,
       "environmentBlockPresent": false,
       "leastPrivilegeNoSecrets": true,
       "noDeployWorkflow": true,
       "permissionsContentsRead": true,
-      "persistCredentialsFalseCount": 8,
-      "pinnedUsesReferenceCount": 25,
+      "persistCredentialsFalseCount": 9,
+      "pinnedUsesReferenceCount": 29,
       "secretReferenceCount": 0,
       "unpinnedUsesReferenceCount": 0,
-      "usesReferenceCount": 25,
+      "usesReferenceCount": 29,
       "writePermissionPresent": false
     },
     "compose": {
