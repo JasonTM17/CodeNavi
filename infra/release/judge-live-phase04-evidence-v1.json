@@ -1,0 +1,219 @@
+{
+  "algorithm": {
+    "cancellationAcknowledged": true,
+    "cancellationBoundMs": 5000,
+    "cancellationStatus": "pass",
+    "customRunCells": 12,
+    "customRunStatus": "pass",
+    "executedPairs": 12,
+    "expectedPairs": 12,
+    "fullMatrix": false,
+    "missingPairs": 0,
+    "modesSorted": [
+      "class_sequence",
+      "function",
+      "stdin_stdout"
+    ],
+    "mutantRuns": 12,
+    "mutantRunsByRuntime": {
+      "cpp": 3,
+      "java": 3,
+      "javascript": 3,
+      "python": 3
+    },
+    "notRun": [
+      "Full Algorithm matrix 32 problems / 128 runtime pairs is NOT_RUN in this bounded canonical audit; run with CODENAVI_ALGORITHM_ALL=1 on the repository live matrix for the full scope."
+    ],
+    "referenceRuns": 12,
+    "referenceRunsByMode": {
+      "class_sequence": 4,
+      "function": 4,
+      "stdin_stdout": 4
+    },
+    "referenceRunsByRuntime": {
+      "cpp": 3,
+      "java": 3,
+      "javascript": 3,
+      "python": 3
+    },
+    "resourcesStatus": "pass",
+    "resourcesTested": [
+      "case-reset",
+      "cpu-timeout",
+      "egress",
+      "environment",
+      "exception",
+      "memory",
+      "output",
+      "wall-timeout"
+    ],
+    "runner": "tests/algorithm/live-matrix.ts",
+    "runtimesSorted": [
+      "cpp",
+      "java",
+      "javascript",
+      "python"
+    ],
+    "scope": "3-problems-4-runtimes",
+    "selectedProblems": 3,
+    "status": "pass"
+  },
+  "boundaries": {
+    "browserUi": "NOT_RUN",
+    "g4Live": "NOT_RUN",
+    "g6Certification": "NOT_RUN",
+    "githubActionsCi": "NOT_RUN_CI",
+    "humanStudy": "NOT_RUN_HUMAN_STUDY",
+    "j4Certification": "NOT_RUN",
+    "j5FairnessMeasurements": "NOT_RUN",
+    "mongodbProduction": "NOT_RUN",
+    "productionCgroupSeccompHostIsolation": "NOT_RUN_EXTERNAL_SANDBOX",
+    "productionLinuxGoJudgeService": "NOT_RUN",
+    "springLive": "NOT_RUN_SPRING_LIVE",
+    "sqlWorkerFullMatrix": "NOT_RUN",
+    "staging": "NOT_RUN"
+  },
+  "cleanup": {
+    "foreignResourcesTouched": false,
+    "ownedContainerPrefix": "codenavi-tc04live-",
+    "ownedContainersCreated": 1,
+    "ownedContainersRemainingAfterCleanup": 0,
+    "ownedNetworksCreated": 0,
+    "ownedNetworksRemainingAfterCleanup": 0,
+    "port8888Used": false,
+    "tempDirsRemoved": true
+  },
+  "images": {
+    "mysql": {
+      "imageId": "sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea",
+      "ref": "mysql@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea",
+      "repoDigest": "mysql@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea"
+    },
+    "postgres": {
+      "imageId": "sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57",
+      "ref": "postgres@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57",
+      "repoDigest": "postgres@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57"
+    },
+    "sandbox": {
+      "imageId": "sha256:7f5dbe947b0999af0803ecb49c597bd4d5ab7e7b694b63ed1e21066ea2bc44f1",
+      "ref": "codenavi-sandbox@sha256:7f5dbe947b0999af0803ecb49c597bd4d5ab7e7b694b63ed1e21066ea2bc44f1",
+      "repoDigest": "codenavi-sandbox@sha256:7f5dbe947b0999af0803ecb49c597bd4d5ab7e7b694b63ed1e21066ea2bc44f1"
+    },
+    "sqlWorker": {
+      "imageId": "sha256:fc0875ffa6ccba0f28100352368566e61cf3dd218f8cea982f9907c2ef6b38e7",
+      "ref": "codenavi-sql-worker@sha256:fc0875ffa6ccba0f28100352368566e61cf3dd218f8cea982f9907c2ef6b38e7",
+      "repoDigest": "codenavi-sql-worker@sha256:fc0875ffa6ccba0f28100352368566e61cf3dd218f8cea982f9907c2ef6b38e7"
+    }
+  },
+  "item": "Phase 04 TC-04 live missing-image fail-closed; Phase 52 real local Linux container judge matrices (Algorithm, Patterns, System Design)",
+  "patterns": {
+    "artifactsTrackedAfter": 0,
+    "cancellationStatus": "pass",
+    "fullMatrix": true,
+    "mutantsWA": 120,
+    "pairs": 60,
+    "problems": 15,
+    "referenceRunAC": 60,
+    "referenceSubmitAC": 60,
+    "resourceCases": 5,
+    "runner": "tests/patterns/gojudge-matrix.ts",
+    "runtimes": 4,
+    "status": "pass",
+    "workers": 4
+  },
+  "sandbox": {
+    "buildVersion": "v1.14.0",
+    "cgroupType": 2,
+    "controllers": [
+      "cpu",
+      "cpuset",
+      "memory",
+      "pids"
+    ],
+    "fixSymlinkEscape": true,
+    "goJudgeContainer": {
+      "guestNetworkIsolated": true,
+      "imageRef": "codenavi-sandbox@sha256:7f5dbe947b0999af0803ecb49c597bd4d5ab7e7b694b63ed1e21066ea2bc44f1",
+      "platform": "linux"
+    },
+    "seccomp": true
+  },
+  "schemaVersion": "judge-live-phase04-evidence-v1",
+  "scope": {
+    "externalSandboxLinuxService": "NOT_RUN_EXTERNAL_SANDBOX",
+    "hostPlatform": "win32/x64",
+    "judgeServiceContainerNote": "The go-judge v1.14.0 process runs from the pinned local sandbox image in a dedicated local Linux container (privileged + cgroup namespace host only so nested guest cgroups can be created); guest commands run under go-judge seccomp/cgroup/mount isolation.",
+    "kind": "local-docker-desktop-linux-container-live-judge-matrices",
+    "productionIsolationEvidence": false,
+    "sandboxContainerImageDigest": "sha256:7f5dbe947b0999af0803ecb49c597bd4d5ab7e7b694b63ed1e21066ea2bc44f1"
+  },
+  "systemDesign": {
+    "command": "node --test --test-reporter=tap tests/sysdesign/golden.test.ts tests/sysdesign/engine.test.ts",
+    "fail": 0,
+    "goldenLevels": 20,
+    "goldenMutants": 68,
+    "goldenReferences": 20,
+    "goldenStarters": 20,
+    "pass": 22,
+    "status": "pass",
+    "tests": 22
+  },
+  "tc04": {
+    "missingImage": {
+      "containerCreated": false,
+      "containerExistsAfter": false,
+      "createExitNonZero": true,
+      "createStdoutEmpty": true,
+      "errorClass": "no-such-image",
+      "imageStoreUnchanged": true,
+      "inspectExitNonZero": true,
+      "judgeBlocked": {
+        "admissionHttpStatus": 503,
+        "codenavi.admission.locks": 0,
+        "codenavi.operations": 0,
+        "errorCode": "CAPABILITY_UNAVAILABLE",
+        "positiveControlDirectPassed": 1,
+        "positiveControlDirectTotal": 1,
+        "positiveControlDirectVerdict": "AC",
+        "positiveControlHttpStatus": 202,
+        "positiveControlRecords": 1,
+        "positiveControlTasks": 1,
+        "recordHandleReturned": false,
+        "records": 0,
+        "tasks": 0,
+        "verdictProduced": false
+      },
+      "missingRef": "codenavi-sandbox@sha256:7f5dbe947b0999af0803ecb49c597bd4d5ab7e7b694b63ed1e21066ea2bc44f0",
+      "missingStillAbsentAfterProbe": true,
+      "pullPolicy": "never"
+    },
+    "missingRuntime": {
+      "algorithmUnavailableReason": "EXECUTION_SYSTEM_ERROR",
+      "algorithmUnavailableVerdict": "SE",
+      "algorithmUnknownRuntimePassed": 0,
+      "algorithmUnknownRuntimeReason": "EXECUTION_SYSTEM_ERROR",
+      "algorithmUnknownRuntimeTotal": 1,
+      "algorithmUnknownRuntimeVerdict": "SE",
+      "patternUnavailableReason": "PATTERN_EXECUTION_ERROR",
+      "patternUnavailableVerdict": "SE",
+      "patternUnconfiguredReason": "SANDBOX_NOT_CONFIGURED",
+      "patternUnconfiguredVerdict": "SE",
+      "patternUnknownRuntimeRejected": true,
+      "runtimeReferenceRejectedByContract": {
+        "unknownModePair": "RUNTIME_MODE_MISMATCH",
+        "unknownRuntime": "UNKNOWN_RUNTIME"
+      },
+      "verdictsAreSeOnly": true
+    },
+    "missingSqlImage": {
+      "available": true,
+      "availableImageMatches": true,
+      "dialect": "postgresql",
+      "missingAvailable": false,
+      "reasonCode": "CONTAINER_CONTROL_ERROR",
+      "slotEntered": false,
+      "slotErrorCode": "CONTAINER_CONTROL_ERROR",
+      "slotVerdict": "SE"
+    }
+  }
+}
