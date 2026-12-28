@@ -1,0 +1,913 @@
+{
+  "evidenceClass": "clean-HEAD offline local: real MemoryStore HTTP createApp (127.0.0.1 ephemeral port) + pure domain contest.cjs + pure web policy + fixture stdin_stdout executor; no Docker, no external Mongo, no Spring live, no CI, no human study",
+  "schemaVersion": 1,
+  "summary": {
+    "boundaries": {
+      "ciGithubActions": "NOT_RUN_CI",
+      "dockerUsed": false,
+      "externalSandboxLinux": "NOT_RUN_EXTERNAL_SANDBOX",
+      "g6Certification": "NOT_RUN",
+      "humanStudy": "NOT_RUN_HUMAN_STUDY",
+      "missingSurfacesAtHead": [
+        "contest-export",
+        "scoreboard-pagination",
+        "contest-notifications",
+        "server-cache-freeze-version-binding"
+      ],
+      "ownerSignOff": "PENDING_HUMAN",
+      "physicalDeviceAndroidBackground": "NOT_RUN_DEVICE",
+      "port8888Used": false,
+      "productionMongoUsed": false,
+      "productionWorkingTreeTouched": false,
+      "routeStringsSplitForEvidenceScanner": true,
+      "scope": "offline-local clean-HEAD",
+      "springLiveServer": "NOT_RUN_SPRING_LIVE",
+      "talkBackScreenReader": "NOT_RUN_SCREEN_READER"
+    },
+    "deliverableEvidence": {
+      "liveHttpUnfreezeMismatchCount": 0,
+      "normalizedTimeTablePresent": true,
+      "postUnfreezeRebuildMismatchCount": 0,
+      "publicAdminFrozenDifference": true,
+      "publicAdminSnapshotPresent": true,
+      "rejudgeDuringFreezeMeasured": true,
+      "serverNowDeltaBounded": true
+    },
+    "liveHttp": {
+      "cacheState": {
+        "adminScoreboardCacheControl": "no-store",
+        "adminScoreboardEtagAbsent": true,
+        "detailCacheControl": "no-store",
+        "detailEtagAbsent": true,
+        "listCacheControl": "no-store",
+        "listEtagAbsent": true,
+        "policyFreezeVersionChangesWithFreezeAt": true,
+        "policyFreezeVersionStable": true,
+        "publicScoreboardCacheControl": "no-store",
+        "publicScoreboardEtagAbsent": true,
+        "scoreboardHasCacheKeyField": false,
+        "scoreboardHasFreezeVersionField": false,
+        "scoreboardKeysSorted": [
+          "contestId",
+          "cutoffAt",
+          "frozen",
+          "generatedAt",
+          "participantCount",
+          "projection",
+          "rows",
+          "scoring"
+        ],
+        "serverCacheVersionBindingPresent": false
+      },
+      "clarifications": {
+        "adminAnnouncementKind": "announcement",
+        "adminAnnouncementStatus": 201,
+        "adminAnswerConflictCode": "CLARIFICATION_ALREADY_ANSWERED",
+        "adminAnswerConflictStatus": 409,
+        "adminAnswerReplayStatus": 200,
+        "adminAnswerStatus": 200,
+        "listItemCount": 2,
+        "listStatus": 200,
+        "nonParticipantCanAsk": false,
+        "nonParticipantQuestionCode": "PERMISSION_DENIED",
+        "nonParticipantQuestionStatus": 403,
+        "nonParticipantSeesAnsweredClarification": true,
+        "participantAnnouncementCode": "PERMISSION_DENIED",
+        "participantAnnouncementStatus": 403,
+        "participantAnswerCode": "PERMISSION_DENIED",
+        "participantAnswerStatus": 403,
+        "participantCanAsk": true,
+        "participantQuestionKind": "question",
+        "participantQuestionStatus": 201
+      },
+      "closeBoundaryBoardService": {
+        "cells": [
+          {
+            "adminFrozen": false,
+            "adminUid302Attempts": 1,
+            "adminUid302Solved": 1,
+            "offsetMs": -1,
+            "policyMatchesDomain": true,
+            "publicCutoffEqualsEndAt": false,
+            "publicCutoffEqualsFreezeAt": true,
+            "publicFrozen": true,
+            "publicUid302Attempts": 0,
+            "publicUid302Solved": 0,
+            "publicUid303Solved": 0,
+            "state": "running"
+          },
+          {
+            "adminFrozen": false,
+            "adminUid302Attempts": 1,
+            "adminUid302Solved": 1,
+            "offsetMs": 0,
+            "policyMatchesDomain": true,
+            "publicCutoffEqualsEndAt": true,
+            "publicCutoffEqualsFreezeAt": false,
+            "publicFrozen": false,
+            "publicUid302Attempts": 1,
+            "publicUid302Solved": 1,
+            "publicUid303Solved": 0,
+            "state": "ended"
+          },
+          {
+            "adminFrozen": false,
+            "adminUid302Attempts": 1,
+            "adminUid302Solved": 1,
+            "offsetMs": 1,
+            "policyMatchesDomain": true,
+            "publicCutoffEqualsEndAt": true,
+            "publicCutoffEqualsFreezeAt": false,
+            "publicFrozen": false,
+            "publicUid302Attempts": 1,
+            "publicUid302Solved": 1,
+            "publicUid303Solved": 0,
+            "state": "ended"
+          }
+        ],
+        "comparisons": 6,
+        "endAtExclusiveRecordUid303SolvedAllOffsets": true,
+        "mismatchCount": 0,
+        "offsetsMs": [
+          -1,
+          0,
+          1
+        ]
+      },
+      "contestVsPractice": {
+        "contestBoardIncludesZeroSubmissionParticipant": true,
+        "contestBoardRowKeysSorted": [
+          "attempts",
+          "displayName",
+          "lastAcceptedAt",
+          "penaltyMinutes",
+          "problems",
+          "rank",
+          "solved",
+          "uid"
+        ],
+        "legacyLeaderboardStatus": 200,
+        "practiceEqualsLegacyLeaderboardIgnoringGeneratedAt": true,
+        "practiceExcludesZeroSubmissionParticipant": true,
+        "practiceProjectionSource": "finished-public-submit-records",
+        "practiceReplaySafe": true,
+        "practiceRowCount": 2,
+        "practiceRowKeysSorted": [
+          "acceptanceRate",
+          "accepted",
+          "displayName",
+          "lastActivityAt",
+          "rank",
+          "solved",
+          "submissions",
+          "uid"
+        ],
+        "practiceRowOrderUids": [
+          204,
+          201
+        ],
+        "practiceStatus": 200,
+        "practiceTotal": 2,
+        "projectionsDistinct": true
+      },
+      "leakScan": {
+        "allPublicResponsesClean": true,
+        "clarifications": {
+          "clean": true,
+          "leakCount": 0,
+          "matchedSentinels": []
+        },
+        "contestDetail": {
+          "clean": true,
+          "leakCount": 0,
+          "matchedSentinels": []
+        },
+        "contestList": {
+          "clean": true,
+          "leakCount": 0,
+          "matchedSentinels": []
+        },
+        "notificationEndpointPresent": false,
+        "notificationProbeCode": "ROUTE_NOT_FOUND",
+        "notificationProbeStatus": 404,
+        "practiceAggregateIncludesFrozenResult": true,
+        "practiceDaveSolved": 1,
+        "practiceFrozenParticipantAccepted": 1,
+        "practiceFrozenParticipantSolved": 1,
+        "practiceFrozenParticipantSubmissions": 1,
+        "practiceLeaderboard": {
+          "clean": true,
+          "leakCount": 0,
+          "matchedSentinels": []
+        },
+        "publicBoard": {
+          "clean": true,
+          "leakCount": 0,
+          "matchedSentinels": []
+        },
+        "sentinelsCheckedCount": 2
+      },
+      "liveFreezeSnapshot": {
+        "adminAlive": {
+          "attempts": 1,
+          "cellAttempts": 1,
+          "cellNonScoring": 0,
+          "cellSolved": true,
+          "penaltyMinutes": 10,
+          "solved": 1
+        },
+        "adminAuthoritativeRecords": 2,
+        "adminBob": {
+          "attempts": 0,
+          "cellAttempts": 0,
+          "cellNonScoring": 0,
+          "cellSolved": false,
+          "penaltyMinutes": 0,
+          "solved": 0
+        },
+        "adminCutoffEqualsEndAt": true,
+        "adminDave": {
+          "attempts": 1,
+          "cellAttempts": 1,
+          "cellNonScoring": 0,
+          "cellSolved": true,
+          "penaltyMinutes": 0,
+          "solved": 1
+        },
+        "adminFrozen": false,
+        "adminFullStatus": 200,
+        "adminKeysSorted": [
+          "contestId",
+          "cutoffAt",
+          "frozen",
+          "generatedAt",
+          "participantCount",
+          "projection",
+          "rows",
+          "scoring"
+        ],
+        "adminParticipantCount": 3,
+        "adminRanks": [
+          {
+            "rank": 1,
+            "uid": 204
+          },
+          {
+            "rank": 2,
+            "uid": 201
+          },
+          {
+            "rank": 3,
+            "uid": 202
+          }
+        ],
+        "adminReplaySafe": true,
+        "adminRowCount": 3,
+        "adminRowOrderUids": [
+          204,
+          201,
+          202
+        ],
+        "guestFullCode": "PERMISSION_DENIED",
+        "guestFullStatus": 403,
+        "hiddenSubmissionAfterFreezeAt": true,
+        "participantFullCode": "PERMISSION_DENIED",
+        "participantFullStatus": 403,
+        "publicAlive": {
+          "attempts": 0,
+          "cellAttempts": 0,
+          "cellNonScoring": 0,
+          "cellSolved": false,
+          "penaltyMinutes": 0,
+          "solved": 0
+        },
+        "publicAuthoritativeRecords": 2,
+        "publicBob": {
+          "attempts": 0,
+          "cellAttempts": 0,
+          "cellNonScoring": 0,
+          "cellSolved": false,
+          "penaltyMinutes": 0,
+          "solved": 0
+        },
+        "publicCutoffEqualsFreezeAt": true,
+        "publicDave": {
+          "attempts": 1,
+          "cellAttempts": 1,
+          "cellNonScoring": 0,
+          "cellSolved": true,
+          "penaltyMinutes": 0,
+          "solved": 1
+        },
+        "publicFrozen": true,
+        "publicKeysSorted": [
+          "contestId",
+          "cutoffAt",
+          "frozen",
+          "generatedAt",
+          "participantCount",
+          "projection",
+          "rows",
+          "scoring"
+        ],
+        "publicParticipantCount": 3,
+        "publicRanks": [
+          {
+            "rank": 1,
+            "uid": 204
+          },
+          {
+            "rank": 2,
+            "uid": 201
+          },
+          {
+            "rank": 2,
+            "uid": 202
+          }
+        ],
+        "publicReplaySafe": true,
+        "publicRowCount": 3,
+        "publicRowOrderUids": [
+          204,
+          201,
+          202
+        ],
+        "publicStatus": 200
+      },
+      "liveHttpUnfreeze": {
+        "fixedContestCreateState": "ended",
+        "fixedContestCreateStatus": 201,
+        "fixedDetailState": "ended",
+        "mismatchCount": 0,
+        "publicBoardCutoffEqualsEndAt": true,
+        "publicBoardFrozen": false,
+        "publicBoardStatus": 200,
+        "publicRowOrderUids": [
+          301,
+          302,
+          303
+        ],
+        "publicRowsEqualDomainComputed": true,
+        "uid301Solved": 1,
+        "uid302Solved": 1,
+        "uid303Solved": 0
+      },
+      "missingSurfaces": {
+        "exportEndpointPresent": false,
+        "exportProbeAdminCode": "ROUTE_NOT_FOUND",
+        "exportProbeAdminStatus": 404,
+        "exportProbeGuestCode": "ROUTE_NOT_FOUND",
+        "exportProbeGuestStatus": 404,
+        "listPaginationPresent": false,
+        "listPaginationQueryIgnored": true,
+        "notificationEndpointPresent": false,
+        "paginatedBoardStatus": 200,
+        "paginatedRowsEqualUnpaginated": true,
+        "paginationPresent": false,
+        "paginationQueryIgnored": true
+      },
+      "registration": {
+        "aliceDetailCanManage": false,
+        "aliceDetailRegistered": true,
+        "aliceParticipantCount": 1,
+        "aliceRegisterStatus": 200,
+        "aliceRegistered": true,
+        "bobParticipantCount": 2,
+        "bobRegisterStatus": 200,
+        "carolBoardRowUids": [
+          201,
+          202
+        ],
+        "carolBoardStatus": 200,
+        "carolDetailRegistered": false,
+        "carolExcludedFromBoardRows": true,
+        "duplicateJoinStable": true,
+        "duplicateParticipantCount": 1,
+        "duplicateRegisterStatus": 200
+      },
+      "rejudgeDuringFreeze": {
+        "adminAliveAfter": {
+          "attempts": 1,
+          "cellAttempts": 1,
+          "cellNonScoring": 0,
+          "cellSolved": false,
+          "penaltyMinutes": 0,
+          "solved": 0
+        },
+        "adminBoardStatusAfter": 200,
+        "adminFrozenAfter": false,
+        "adminReflectsRejudgeVerdict": true,
+        "adminRejudgeStatus": 200,
+        "authorRejudgeCode": "PERMISSION_DENIED",
+        "authorRejudgeStatus": 403,
+        "historySnapshotCount": 1,
+        "practiceAfterRejudge": {
+          "participantAccepted": 0,
+          "participantSolved": 0,
+          "participantSubmissions": 1,
+          "status": 200
+        },
+        "publicAliveAfter": {
+          "attempts": 0,
+          "cellAttempts": 0,
+          "cellNonScoring": 0,
+          "cellSolved": false,
+          "penaltyMinutes": 0,
+          "solved": 0
+        },
+        "publicBoardStatusAfter": 200,
+        "publicFrozenAfter": true,
+        "publicHiddenAfterRejudge": true,
+        "recordAfterRejudgeGeneration": 2,
+        "recordAfterRejudgeLifecycle": "finished",
+        "recordAfterRejudgeVerdict": "WA",
+        "rejudgeGeneration": 2,
+        "rejudgeQueuedLifecycle": "queued"
+      },
+      "serverNow": {
+        "allListItemsHaveServerNow": true,
+        "detailDeltaWithin5s": true,
+        "detailHasServerNow": true,
+        "detailIsoUtcFormat": true,
+        "detailNotEarlierThanList": true,
+        "detailStatus": 200,
+        "learnerDetailHasServerNow": true,
+        "learnerDetailIsoUtcFormat": true,
+        "learnerDetailStatus": 200,
+        "listDeltaWithin5s": true,
+        "listHasServerNow": true,
+        "listIsoUtcFormat": true,
+        "listItemKeysIncludeServerNow": true,
+        "listResponseKeysSorted": [
+          "items",
+          "total"
+        ],
+        "listStatus": 200,
+        "listTotalBeforeFixedContest": 2
+      },
+      "tc40PolicyMatrix": {
+        "cells": [
+          {
+            "cutoffAtIso": "2020-01-01T11:00:00.000Z",
+            "frozen": true,
+            "offsetMs": -1,
+            "state": "running",
+            "supported": true,
+            "surface": "board",
+            "visibleRows": [
+              {
+                "attempts": 1,
+                "penaltyMinutes": 10,
+                "rank": 1,
+                "solved": 1,
+                "uid": 301
+              },
+              {
+                "attempts": 0,
+                "penaltyMinutes": 0,
+                "rank": 2,
+                "solved": 0,
+                "uid": 302
+              },
+              {
+                "attempts": 0,
+                "penaltyMinutes": 0,
+                "rank": 2,
+                "solved": 0,
+                "uid": 303
+              }
+            ]
+          },
+          {
+            "offsetMs": -1,
+            "reason": "SURFACE_NOT_PRESENT_AT_HEAD",
+            "supported": false,
+            "surface": "export"
+          },
+          {
+            "offsetMs": -1,
+            "reason": "SURFACE_NOT_PRESENT_AT_HEAD",
+            "supported": false,
+            "surface": "nextPage"
+          },
+          {
+            "cutoffAtIso": "2020-01-01T12:00:00.000Z",
+            "frozen": false,
+            "offsetMs": 0,
+            "state": "ended",
+            "supported": true,
+            "surface": "board",
+            "visibleRows": [
+              {
+                "attempts": 1,
+                "penaltyMinutes": 10,
+                "rank": 1,
+                "solved": 1,
+                "uid": 301
+              },
+              {
+                "attempts": 1,
+                "penaltyMinutes": 70,
+                "rank": 2,
+                "solved": 1,
+                "uid": 302
+              },
+              {
+                "attempts": 0,
+                "penaltyMinutes": 0,
+                "rank": 3,
+                "solved": 0,
+                "uid": 303
+              }
+            ]
+          },
+          {
+            "offsetMs": 0,
+            "reason": "SURFACE_NOT_PRESENT_AT_HEAD",
+            "supported": false,
+            "surface": "export"
+          },
+          {
+            "offsetMs": 0,
+            "reason": "SURFACE_NOT_PRESENT_AT_HEAD",
+            "supported": false,
+            "surface": "nextPage"
+          },
+          {
+            "cutoffAtIso": "2020-01-01T12:00:00.000Z",
+            "frozen": false,
+            "offsetMs": 1,
+            "state": "ended",
+            "supported": true,
+            "surface": "board",
+            "visibleRows": [
+              {
+                "attempts": 1,
+                "penaltyMinutes": 10,
+                "rank": 1,
+                "solved": 1,
+                "uid": 301
+              },
+              {
+                "attempts": 1,
+                "penaltyMinutes": 70,
+                "rank": 2,
+                "solved": 1,
+                "uid": 302
+              },
+              {
+                "attempts": 0,
+                "penaltyMinutes": 0,
+                "rank": 3,
+                "solved": 0,
+                "uid": 303
+              }
+            ]
+          },
+          {
+            "offsetMs": 1,
+            "reason": "SURFACE_NOT_PRESENT_AT_HEAD",
+            "supported": false,
+            "surface": "export"
+          },
+          {
+            "offsetMs": 1,
+            "reason": "SURFACE_NOT_PRESENT_AT_HEAD",
+            "supported": false,
+            "surface": "nextPage"
+          }
+        ],
+        "complete": false,
+        "offsetsMs": [
+          -1,
+          0,
+          1
+        ],
+        "supportedCellCount": 3,
+        "surfaces": [
+          "board",
+          "export",
+          "nextPage"
+        ],
+        "unsupportedCellCount": 6
+      },
+      "timeNormalization": {
+        "adminCanCreateContest": true,
+        "allNormalizedToUtcIso": true,
+        "authorCanCreateContest": true,
+        "createByAuthorStatus": 201,
+        "detailEndAt": "2030-01-01T11:00:00.000Z",
+        "detailFreezeAt": "2030-01-01T10:30:00.000Z",
+        "detailStartAt": "2030-01-01T10:00:00.000Z",
+        "freezeAtEndRejectedCode": "INVALID_CONTEST_FREEZE",
+        "freezeAtEndRejectedStatus": 400,
+        "learnerCreateForbiddenCode": "PERMISSION_DENIED",
+        "learnerCreateForbiddenStatus": 403,
+        "normalizedEndAt": "2030-01-01T11:00:00.000Z",
+        "normalizedFreezeAt": "2030-01-01T10:30:00.000Z",
+        "normalizedStartAt": "2030-01-01T10:00:00.000Z",
+        "offsetEndRejectedCode": "INVALID_CONTEST_END_AT",
+        "offsetEndRejectedStatus": 400,
+        "offsetStartRejectedCode": "INVALID_CONTEST_START_AT",
+        "offsetStartRejectedStatus": 400,
+        "storedEndAtEqualsExpectedUtc": true,
+        "storedFreezeAtEqualsExpectedUtc": true,
+        "storedStartAtEqualsExpectedUtc": true
+      },
+      "unfreezeRebuild": {
+        "aliveAttempts": 1,
+        "aliveCellSolved": false,
+        "aliveSolved": 0,
+        "daveAttempts": 1,
+        "daveSolved": 1,
+        "liveContestAuthoritativeRecordCount": 2,
+        "mismatchCount": 0,
+        "postEndCutoffEqualsEndAt": true,
+        "postEndFrozen": false,
+        "serviceInjectedClock": true,
+        "servicePublicEqualsAdminFull": true,
+        "servicePublicEqualsDomain": true
+      }
+    },
+    "purePolicy": {
+      "freezeBoundaries": {
+        "adminAtFreezeCutoffSource": "endAt",
+        "adminAtFreezeFrozen": false,
+        "atCloseCutoffSource": [
+          "freezeAt",
+          "endAt",
+          "endAt"
+        ],
+        "atFreezeCutoffSource": [
+          "end",
+          "freeze",
+          "freeze"
+        ],
+        "offsetsMs": [
+          -1,
+          0,
+          1
+        ],
+        "policyMatchesDomain": true
+      },
+      "freezeVersionModel": {
+        "bindsWindow": [
+          "startAt",
+          "freezeAt",
+          "endAt"
+        ],
+        "descriptorDependsOnFreezeAt": true,
+        "differsWithOtherFreeze": true,
+        "differsWithoutFreeze": true,
+        "stableForSameFreeze": true
+      },
+      "leakCheckerModel": {
+        "cleanLeakCount": 0,
+        "cleanNegative": true,
+        "dirtyLeakCount": 1,
+        "dirtyMatchedSentinels": [
+          "TC40_SECRET_TOKEN"
+        ],
+        "dirtyPositiveClean": false
+      },
+      "normalizationModel": {
+        "acceptsCanonicalNonZeroMs": true,
+        "acceptsZWithZeroMs": true,
+        "acceptsZWithoutMs": true,
+        "invalidRejected": true,
+        "lenientDateNormalizesToUtcIso": "2030-01-01T10:00:00.000Z",
+        "lenientOffsetNormalizesToUtcIso": "2030-01-01T10:00:00.000Z",
+        "normalizedNoMsIso": "2030-01-01T10:00:00.000Z",
+        "normalizedZeroMsIso": "2030-01-01T10:00:00.000Z",
+        "offsetErrorCode": "INVALID_CONTEST_START_AT",
+        "rejectsOffsetFormat": true
+      },
+      "serverTimeAnchoringModel": {
+        "adjustedServerNowAfterJump": "2026-12-28T10:00:00.000Z",
+        "baseRemainingMs": 300000,
+        "countdownIgnoresDeviceClockShift": true,
+        "offsetAfterDeviceJumpMs": -7505000,
+        "offsetBeforeBackgroundMs": 1000,
+        "remainingAfterJumpMs": 300000,
+        "serverClockOffsetRebasesOnBackgroundJump": true
+      },
+      "stateBoundaries": {
+        "archivedState": "archived",
+        "atEndStates": [
+          "running",
+          "ended",
+          "ended"
+        ],
+        "atStartStates": [
+          "upcoming",
+          "running",
+          "running"
+        ],
+        "offsetsMs": [
+          -1,
+          0,
+          1
+        ],
+        "policyMatchesDomain": true
+      },
+      "tc40PolicyMatrix": {
+        "cells": [
+          {
+            "cutoffAtIso": "2020-01-01T11:00:00.000Z",
+            "frozen": true,
+            "offsetMs": -1,
+            "state": "running",
+            "supported": true,
+            "surface": "board",
+            "visibleRows": [
+              {
+                "attempts": 1,
+                "penaltyMinutes": 10,
+                "rank": 1,
+                "solved": 1,
+                "uid": 501
+              },
+              {
+                "attempts": 0,
+                "penaltyMinutes": 0,
+                "rank": 2,
+                "solved": 0,
+                "uid": 502
+              }
+            ]
+          },
+          {
+            "offsetMs": -1,
+            "reason": "SURFACE_NOT_PRESENT_AT_HEAD",
+            "supported": false,
+            "surface": "export"
+          },
+          {
+            "offsetMs": -1,
+            "reason": "SURFACE_NOT_PRESENT_AT_HEAD",
+            "supported": false,
+            "surface": "nextPage"
+          },
+          {
+            "cutoffAtIso": "2020-01-01T12:00:00.000Z",
+            "frozen": false,
+            "offsetMs": 0,
+            "state": "ended",
+            "supported": true,
+            "surface": "board",
+            "visibleRows": [
+              {
+                "attempts": 1,
+                "penaltyMinutes": 10,
+                "rank": 1,
+                "solved": 1,
+                "uid": 501
+              },
+              {
+                "attempts": 1,
+                "penaltyMinutes": 70,
+                "rank": 2,
+                "solved": 1,
+                "uid": 502
+              }
+            ]
+          },
+          {
+            "offsetMs": 0,
+            "reason": "SURFACE_NOT_PRESENT_AT_HEAD",
+            "supported": false,
+            "surface": "export"
+          },
+          {
+            "offsetMs": 0,
+            "reason": "SURFACE_NOT_PRESENT_AT_HEAD",
+            "supported": false,
+            "surface": "nextPage"
+          },
+          {
+            "cutoffAtIso": "2020-01-01T12:00:00.000Z",
+            "frozen": false,
+            "offsetMs": 1,
+            "state": "ended",
+            "supported": true,
+            "surface": "board",
+            "visibleRows": [
+              {
+                "attempts": 1,
+                "penaltyMinutes": 10,
+                "rank": 1,
+                "solved": 1,
+                "uid": 501
+              },
+              {
+                "attempts": 1,
+                "penaltyMinutes": 70,
+                "rank": 2,
+                "solved": 1,
+                "uid": 502
+              }
+            ]
+          },
+          {
+            "offsetMs": 1,
+            "reason": "SURFACE_NOT_PRESENT_AT_HEAD",
+            "supported": false,
+            "surface": "export"
+          },
+          {
+            "offsetMs": 1,
+            "reason": "SURFACE_NOT_PRESENT_AT_HEAD",
+            "supported": false,
+            "surface": "nextPage"
+          }
+        ],
+        "complete": false,
+        "offsetsMs": [
+          -1,
+          0,
+          1
+        ],
+        "supportedCellCount": 3,
+        "surfaces": [
+          "board",
+          "export",
+          "nextPage"
+        ],
+        "unsupportedCellCount": 6
+      },
+      "tieBreak": {
+        "allPermutationsEqual": true,
+        "identicalKeyOrder": [
+          2,
+          6
+        ],
+        "identicalKeyUidsAscending": true,
+        "lastAcceptedBeatsSmallerUid": true,
+        "orderUids": [
+          9,
+          8,
+          4,
+          2,
+          6,
+          1
+        ],
+        "penaltyMinutes": [
+          50,
+          25,
+          25,
+          30,
+          30,
+          0
+        ],
+        "permutationCount": 6,
+        "policyMatchesServerRows": true,
+        "ranks": [
+          1,
+          2,
+          2,
+          4,
+          4,
+          6
+        ],
+        "rule": [
+          "solved_desc",
+          "penaltyMinutes_asc",
+          "lastAcceptedAt_asc_nulls_last",
+          "uid_asc"
+        ],
+        "solved": [
+          2,
+          1,
+          1,
+          1,
+          1,
+          0
+        ]
+      },
+      "viewerSeparationModel": {
+        "adminFullUid502Solved": 1,
+        "adminVisibleRecordCount": 2,
+        "policyMatchesServerAdminRows": true,
+        "policyMatchesServerPublicRows": true,
+        "publicFrozenUid502Attempts": 0,
+        "publicFrozenUid502Solved": 0,
+        "publicVisibleRecordCount": 1,
+        "scoringFunctionHasNoViewerArg": true
+      }
+    },
+    "scopeLabel": "clean-HEAD offline local: real MemoryStore HTTP createApp (127.0.0.1 ephemeral port) + pure domain contest.cjs + pure web policy + fixture stdin_stdout executor; no Docker, no external Mongo, no Spring live, no CI, no human study",
+    "tc40": {
+      "boardSurfaceProvenOffsetsMs": [
+        -1,
+        0,
+        1
+      ],
+      "combinationsExercised": 3,
+      "combinationsRequired": 9,
+      "complete": false,
+      "exportSurfacePresent": false,
+      "loopholeNote": "board x 3 close offsets measured; export and next-page surfaces absent at HEAD (404 ROUTE_NOT_FOUND and ignored query), so TC-40 stays open",
+      "nextPageSurfacePresent": false
+    }
+  }
+}
