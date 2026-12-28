@@ -33,6 +33,7 @@ export const EXPECTED_TOP_LEVEL_TESTS = [
     'TestPhase16AlgorithmRunnerRealRuns',
     'TestPhase16PatternsRunnerRealRuns',
     'TestPhase16SysdesignSimulatorCleanScenarioParityAndNegatives',
+    'TestPhase52SysdesignAllPublishedProblemsParity',
 ].sort();
 
 export const BOUNDARIES = {
