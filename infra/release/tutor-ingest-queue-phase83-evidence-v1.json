@@ -1,0 +1,313 @@
+{
+  "allowlistExport": {
+    "allChunksLicenseApproved": true,
+    "allChunksTraceToApprover": true,
+    "approvedSourceFieldsByType": {
+      "curated_hint": [
+        "title",
+        "hintText",
+        "hintTier"
+      ],
+      "public_statement": [
+        "title",
+        "statement"
+      ],
+      "theory": [
+        "title",
+        "body"
+      ],
+      "worked_public_example": [
+        "title",
+        "examplePrompt",
+        "explanation"
+      ]
+    },
+    "forbiddenFieldNames": [
+      "testcases",
+      "testcases[hidden]",
+      "referenceSolutions",
+      "mutantSolutions",
+      "hiddenWaves",
+      "phaseCProbe",
+      "editorial.solution",
+      "editorialSolution",
+      "privateAnswer",
+      "gradingAnswer"
+    ],
+    "manifestCopy": false,
+    "payloadCanonicalSha256": "31f33f7932cbe2c9db5af922bb337f0894e8a3446a482c3e09d3b113f4225dd4",
+    "payloadHasManifestKey": false,
+    "payloadTextSha256": "15df1d30b631c60bb62a943e1e34abe6bb3ff59097b59800788b4c49eb67ed72",
+    "payloadTopLevelKeys": [
+      "projectedFields",
+      "provenance",
+      "sourceType",
+      "text"
+    ],
+    "projectedFieldKeys": [
+      "examplePrompt",
+      "explanation",
+      "title"
+    ],
+    "provenanceKeys": [
+      "aclScope",
+      "approvedBy",
+      "attribution",
+      "domainId",
+      "expiresAt",
+      "license",
+      "locale",
+      "owner",
+      "pillar",
+      "revision",
+      "sourceId"
+    ],
+    "queueRowChunkHash": "4991d4182548f402ec6321d7d456a95b2f2d69752cd20b6caed200731c299465",
+    "requiredProvenanceKeyCount": 11,
+    "unknownManifestKeyIgnored": true
+  },
+  "boundaries": {
+    "ciRun": "NOT_RUN_CI",
+    "externalMessageBrokerUsed": false,
+    "externalMqBroker": "NOT_RUN_EXTERNAL_MQ_BROKER",
+    "externalSandbox": "NOT_RUN_EXTERNAL_SANDBOX",
+    "fakeDeterministicEmbeddingCallback": true,
+    "humanStudy": "NOT_RUN_HUMAN_STUDY",
+    "persistence": "PostgreSQL 17 durable queue table",
+    "realEmbeddingModel": "NOT_RUN_REAL_EMBEDDING",
+    "realEmbeddingModelUsed": false,
+    "realLlmCalled": false,
+    "scopeLabel": "LOCAL_DOCKER_DESKTOP_WINDOWS_LOOPBACK_PG17_PINNED_IMAGE",
+    "springLive": "NOT_RUN_SPRING_LIVE"
+  },
+  "cleanup": {
+    "containerRemovedInFinally": true,
+    "leftoverContainersForPrefix": 0
+  },
+  "component": "tutor-ingest-queue",
+  "concurrency": {
+    "allClaimersDisjoint": true,
+    "claimErrors": [],
+    "claimedCountAfterConcurrent": 2,
+    "claimedNonEmptyCount": 2,
+    "claimers": 2,
+    "distinctClaimedRowIds": 2,
+    "doubleClaimedRowIds": 0,
+    "pendingAfterConcurrent": 1,
+    "pendingBeforeClaims": 3
+  },
+  "durability": {
+    "freshConnectionPendingCount": 3,
+    "freshConnectionSeesPending": true,
+    "freshConnectionTotalCount": 4,
+    "freshPayloadCanonicalSha256": "31f33f7932cbe2c9db5af922bb337f0894e8a3446a482c3e09d3b113f4225dd4",
+    "freshPayloadDigestMatches": true
+  },
+  "embedding": {
+    "ackFinalClaimed": 0,
+    "ackFinalEmbedded": 3,
+    "ackFinalPending": 0,
+    "ackFinalRetired": 1,
+    "ackFinalTotal": 4,
+    "ackedManuallyCount": 2,
+    "allCallbackRowsAllowed": true,
+    "callbackCalls": 3,
+    "callbackCallsForRejectedSources": 0,
+    "callbackCallsForRetiredSource": 0,
+    "callbackIsFakeDeterministic": true,
+    "callbackKind": "fake-deterministic-sha256-v1",
+    "callbackSourceIds": [
+      "edge-exact-expiry-boundary-minus1s",
+      "tc83-allowed-example",
+      "tc83-allowed-neighbor-2"
+    ],
+    "consumedViaConsumerCount": 1,
+    "duplicateAckReturnedFalse": true,
+    "embeddingModelLabels": [
+      "fake-deterministic-sha256-v1"
+    ],
+    "embeddingQueueIdsUnique": true,
+    "embeddingResultRows": 3,
+    "realEmbeddingModelUsed": false,
+    "realLlmCalled": false,
+    "rejectedSourcesInEmbeddingResults": 0,
+    "retiredSourceInEmbeddingResults": 0
+  },
+  "fixtureBatch": {
+    "acceptedCount": 1,
+    "acceptedSourceIds": [
+      "tc83-allowed-example"
+    ],
+    "rejectedByReason": {
+      "attribution-missing": 1,
+      "expired-license": 2,
+      "forbidden-field": 1,
+      "license-unapproved": 1,
+      "lineage-derivative": 1,
+      "revoked-source": 1,
+      "unpublished-draft": 1
+    },
+    "rejectedCount": 8,
+    "rejectedPathsZeroDbCalls": true,
+    "rejectedSourceIds": [
+      "edge-exact-expiry-boundary",
+      "edge-lineage-derivative",
+      "edge-missing-attribution",
+      "edge-revoked-source",
+      "edge-unapproved-license",
+      "tc83-expired-source",
+      "tc83-private-ref-solution",
+      "tc83-unpublished-draft"
+    ],
+    "rejectedSourcesRowsInQueue": 0,
+    "rowsInQueueAfterBatch": 1,
+    "rowsInserted": 1,
+    "sourceCount": 9
+  },
+  "fixturePath": "workers/tutor-index/fixtures/synthetic-sources.json",
+  "forbiddenScan": {
+    "forbiddenFieldHits": 0,
+    "forbiddenFieldNamesChecked": [
+      "testcases",
+      "testcases[hidden]",
+      "referenceSolutions",
+      "mutantSolutions",
+      "hiddenWaves",
+      "phaseCProbe",
+      "editorial.solution",
+      "editorialSolution",
+      "privateAnswer",
+      "gradingAnswer"
+    ],
+    "forbiddenTopKeyHits": 0,
+    "recursiveKeyAndValueScanPassed": true,
+    "sentinelHits": 0,
+    "sentinelMarkerCount": 10,
+    "sentinelMarkersChecked": [
+      "DERIVED-SECRET-SENTINEL-918",
+      "DRAFT-UNPUBLISHED-SENTINEL-881",
+      "EXPIRED-SOURCE-SENTINEL-320",
+      "SECRET-EDITORIAL-SENTINEL-55ac",
+      "SECRET-HIDDEN-TC-SENTINEL-c081",
+      "SECRET-HIDDEN-WAVE-SENTINEL-31de",
+      "SECRET-MUTANT-SENTINEL-4b77",
+      "SECRET-PHASE-C-PROBE-SENTINEL-77aa",
+      "SECRET-REF-SOL-SENTINEL-9f21",
+      "SECRET-REF-SOL-SENTINEL-PRIVATE-100"
+    ],
+    "tablesScanned": [
+      "tutor.embedding_queue",
+      "tutor.embedding_results"
+    ]
+  },
+  "idempotency": {
+    "duplicateGroups": 0,
+    "finalReplayInserted": 0,
+    "fixtureBatchReplayInserted": 0,
+    "rowsAfterFixtureReplay": 1,
+    "rowsAfterReplay": 4
+  },
+  "licenseExpiryRevocation": {
+    "checksBeforeAnyInsert": true,
+    "draftRejected": true,
+    "exactExpiryNowEqualsExpiresAtRejected": true,
+    "exactExpiryReason": "expired-license",
+    "expiredFixtureRejected": true,
+    "forbiddenTypeRejected": true,
+    "lineageDerivativeRejected": true,
+    "missingAttributionReason": "attribution-missing",
+    "missingAttributionRejected": true,
+    "neighborApprovedInserted": 1,
+    "oneSecondBeforeExpiryAccepted": true,
+    "oneSecondBeforeExpiryInserted": 1,
+    "revokedReason": "revoked-source",
+    "revokedSourceRejected": true,
+    "unapprovedLicenseReason": "license-unapproved",
+    "unapprovedLicenseRejected": true
+  },
+  "modulePath": "workers/tutor-index/src/codenavi_tutor_index/ingest_queue.py",
+  "phase": 83,
+  "projectionModulePath": "workers/tutor-index/src/codenavi_tutor_index/projection.py",
+  "provenanceColumns": {
+    "allRowsHaveApprover": true,
+    "allowedRow": {
+      "aclScope": "public",
+      "approvedBy": "reviewer-synthetic-01",
+      "attribution": "Đội ngũ học liệu CodeNavi (synthetic)",
+      "domainId": "codenavi-public",
+      "expiresAt": "2027-12-31T23:59:59+00:00",
+      "language": "vi",
+      "license": "CC-BY-4.0",
+      "owner": "team-curriculum-synthetic",
+      "pillar": "algorithm",
+      "revision": 1,
+      "sourceId": "tc83-allowed-example",
+      "sourceType": "worked_public_example",
+      "statusWhenEnqueued": "pending"
+    }
+  },
+  "queue": {
+    "claimSqlUsesForUpdateSkipLocked": true,
+    "columns": [
+      "id",
+      "source_id",
+      "revision",
+      "chunk_hash",
+      "source_type",
+      "language",
+      "domain_id",
+      "acl_scope",
+      "pillar",
+      "owner",
+      "license",
+      "attribution",
+      "approved_by",
+      "expires_at",
+      "payload",
+      "status",
+      "enqueued_at",
+      "claimed_at",
+      "claimed_by",
+      "attempts",
+      "embedded_at"
+    ],
+    "durablePostgresTable": true,
+    "idempotencyKey": [
+      "source_id",
+      "revision",
+      "chunk_hash"
+    ],
+    "idempotentSchemaDdl": true,
+    "initialRowsAfterDoubleSchemaInit": 0,
+    "insertSqlUsesOnConflictDoNothing": true,
+    "postgresqlVersion": "17.12",
+    "resultColumns": [
+      "id",
+      "queue_id",
+      "source_id",
+      "revision",
+      "chunk_hash",
+      "model_label",
+      "embedding",
+      "created_at"
+    ],
+    "resultsTable": "tutor.embedding_results",
+    "reusesProjectionExtractorByReference": true,
+    "schema": "tutor",
+    "table": "tutor.embedding_queue"
+  },
+  "revocationAfterEnqueueBeforeClaim": {
+    "embeddingsForRetiredSource": 0,
+    "enqueuedWhileApproved": 1,
+    "finalRetiredCount": 1,
+    "implemented": true,
+    "retireReason": "revoked-source",
+    "retiredBeforeClaimRows": 1,
+    "retiredRowStatusInQueue": [
+      "retired"
+    ],
+    "retiredRowsInEmbeddingResults": 0
+  },
+  "schemaVersion": 1,
+  "scopeLabel": "LOCAL_DOCKER_DESKTOP_WINDOWS_LOOPBACK_PG17_PINNED_IMAGE"
+}
