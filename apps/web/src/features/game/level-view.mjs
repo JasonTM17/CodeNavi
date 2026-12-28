@@ -1,11 +1,11 @@
-import { el, uid, skeleton, markdown, verdictBadge, showTable } from '../../core/ui/dom.mjs';
+import { el, skeleton, markdown, verdictBadge, showTable } from '../../core/ui/dom.mjs';
 import { icon } from '../../core/ui/icons.mjs';
 import { api, base, clientState } from '../../core/http/api.mjs';
 import { errorMessage, getLocale, MODE_LABELS, RUNTIME_LABELS } from '../../core/i18n/i18n.mjs';
 import { tg, gameTopicLabel, displayGameLevelTitle } from '../../core/i18n/strings/game.mjs';
 import { gameGlyphSvg } from './world-diagrams.mjs';
 import { displayProblemTitle } from '../../core/i18n/strings/problem-titles.mjs';
-import { starGlyphs, boundedDelay, cellText } from '../../core/state/state.mjs';
+import { starGlyphs, cellText } from '../../core/state/state.mjs';
 import { createSysDesignWorkbench } from '../../components/sd-board.mjs';
 import { createPhoneSheet } from '../../components/system-design/phone-sheet.mjs';
 import { createPatternBlueprint, renderPatternVerdict } from '../../components/pattern-studio.mjs';
@@ -13,13 +13,19 @@ import { sampleChips } from '../../components/diff-view.mjs';
 import { attachCodeEditorGutter, commentPrefixForRuntime } from '../../components/code-editor-gutter.mjs';
 import { createHintPanel, buildHintContent } from './hint-panel.mjs';
 import { validateLocalTopology } from '../../domain/sysdesign/topology.mjs';
+import {
+    CODE_MODES,
+    gameDraftKey,
+    gameCodeDraftKey,
+    readGameDraft,
+    writeGameDraft,
+    removeGameDraft,
+    createLevelDrafts,
+} from './level-drafts.mjs';
+import { createGameLevelSession } from './level-session.mjs';
 
-export { buildHintContent };
+export { buildHintContent, gameDraftKey, gameCodeDraftKey, readGameDraft, writeGameDraft, removeGameDraft };
 
-const CODE_MODES = new Set(['stdin_stdout', 'function', 'class_sequence', 'sql_query']);
-const GAME_DRAFT_KEY_VERSION = 2;
-const GAME_DRAFT_PREFIX = 'codenavi:game:draft';
-const GAME_CODE_DRAFT_PREFIX = 'codenavi:game:code:draft';
 const CODE_REASON_KEYS = Object.freeze({
     WRONG_ANSWER: 'game.code.reason.wrongAnswer',
     COMPILE_ERROR: 'game.code.reason.compileError',
@@ -29,98 +35,6 @@ const CODE_REASON_KEYS = Object.freeze({
     OUTPUT_LIMIT_EXCEEDED: 'game.code.reason.outputLimit',
     SYSTEM_ERROR: 'game.code.reason.systemError',
 });
-
-function draftPart(value) {
-    if (value === null || value === undefined) return '';
-    return String(value).trim();
-}
-
-function encodedDraftPart(value, fallback) {
-    return encodeURIComponent(draftPart(value) || fallback);
-}
-
-function gameDraftOwnerSegment(session) {
-    const domainId = encodedDraftPart(session?.domainId, 'default');
-    const uid = draftPart(session?.user?.id ?? session?.userId);
-    return `domain:${domainId}:uid:${uid ? encodeURIComponent(uid) : 'guest'}`;
-}
-
-function buildGameDraftKey(prefix, { session, levelId, revisionId } = {}) {
-    const level = draftPart(levelId);
-    if (!level) return null;
-    const revision = encodedDraftPart(revisionId, 'unknown');
-    return `${prefix}:v${GAME_DRAFT_KEY_VERSION}:${gameDraftOwnerSegment(session)}:level:${encodeURIComponent(level)}:revision:${revision}`;
-}
-
-/**
- * Scoped localStorage key for a generic (System Design) game draft.
- * Legacy unscoped `codenavi:game:draft:<levelId>` keys have no known owner and
- * are intentionally neither read nor migrated.
- */
-export function gameDraftKey(scope = {}) {
-    if (!scope || typeof scope !== 'object') return null;
-    return buildGameDraftKey(GAME_DRAFT_PREFIX, scope);
-}
-
-/**
- * Scoped localStorage key for an Algorithm/SQL code draft. Includes domain,
- * account (or guest fallback), level, revision and runtime. Legacy unscoped
- * keys are intentionally ignored so an unknown owner's draft never leaks.
- */
-export function gameCodeDraftKey(scope = {}) {
-    if (!scope || typeof scope !== 'object') return null;
-    const runtime = draftPart(scope.runtimeId);
-    if (!runtime) return null;
-    const base = buildGameDraftKey(GAME_CODE_DRAFT_PREFIX, scope);
-    return base ? `${base}:runtime:${encodeURIComponent(runtime)}` : null;
-}
-
-function resolveDraftStorage(storage) {
-    if (storage !== undefined) return storage;
-    try {
-        return typeof localStorage !== 'undefined' ? localStorage : null;
-    } catch {
-        return null;
-    }
-}
-
-/** Read a scoped draft; missing storage/quota/security errors degrade to null. */
-export function readGameDraft(key, storage) {
-    const target = resolveDraftStorage(storage);
-    if (!key || !target) return null;
-    try {
-        const value = typeof target.getItem === 'function' ? target.getItem(key) : null;
-        return typeof value === 'string' ? value : null;
-    } catch {
-        return null;
-    }
-}
-
-/** Persist a scoped draft; storage failures never break editing. */
-export function writeGameDraft(key, value, storage) {
-    const target = resolveDraftStorage(storage);
-    if (!key || !target) return false;
-    try {
-        if (typeof target.setItem !== 'function') return false;
-        target.setItem(key, value);
-        return true;
-    } catch {
-        return false;
-    }
-}
-
-/** Remove a scoped draft; storage failures are reported via the boolean. */
-export function removeGameDraft(key, storage) {
-    const target = resolveDraftStorage(storage);
-    if (!key || !target) return false;
-    try {
-        if (typeof target.removeItem !== 'function') return false;
-        target.removeItem(key);
-        return true;
-    } catch {
-        return false;
-    }
-}
 
 function availableCodeRuntimes(problem, capabilities) {
     const runtimes = Array.isArray(problem?.runtimes) ? problem.runtimes : [];
@@ -322,11 +236,13 @@ export async function renderGameLevelView(main, levelId, ctx) {
               href: `${base}/game/level/${encodeURIComponent(nextLevel.levelId)}`,
           }
         : null;
-    const draftStorageKey = () => gameDraftKey({
-        session: clientState.session,
+    const levelDrafts = createLevelDrafts({
         levelId,
-        revisionId: problem.revisionId ?? level.revisionId,
+        getRevisionId: () => problem.revisionId ?? level.revisionId,
+        getSession: () => clientState.session,
+        isSessionInvalid: () => Boolean(clientState.sessionInvalid),
     });
+    const { patternDrafts, codeDrafts } = levelDrafts;
     const patternRuntimes = isPattern ? availablePatternRuntimes(problem, clientState.capabilities) : [];
     const codeRuntimes = isCode ? availableCodeRuntimes(problem, clientState.capabilities) : [];
     let runtime = isPattern
@@ -336,9 +252,6 @@ export async function renderGameLevelView(main, levelId, ctx) {
           : ((problem.runtimes && problem.runtimes[0]) || 'sysdesign_sim');
 
     let disposed = false;
-    let runSeq = 0;
-    let activeController = null;
-    let pendingOperation = null;
     let profile = initialProfile;
     let hintPanel = null;
     let runButton = null;
@@ -384,9 +297,6 @@ export async function renderGameLevelView(main, levelId, ctx) {
     let unsubscribePhoneMedia = () => {};
     let unsubscribeDesktopMedia = () => {};
     let resizeLayoutFallback = null;
-    const pollWaiters = new Set();
-    const patternDrafts = new Map();
-    const codeDrafts = new Map();
 
     const live = () => !disposed && routeActive();
 
@@ -547,117 +457,29 @@ export async function renderGameLevelView(main, levelId, ctx) {
         return workbench ? workbench.getValue() : null;
     }
 
-    function waitForNextPoll(ms, signal) {
-        if (signal?.aborted) return Promise.resolve();
-        return new Promise((resolve) => {
-            const waiter = { timer: null, resolve: null };
-            let settled = false;
-            const finish = () => {
-                if (settled) return;
-                settled = true;
-                clearTimeout(waiter.timer);
-                pollWaiters.delete(waiter);
-                signal?.removeEventListener('abort', finish);
-                resolve();
-            };
-            waiter.resolve = finish;
-            pollWaiters.add(waiter);
-            waiter.timer = setTimeout(finish, ms);
-            signal?.addEventListener('abort', finish, { once: true });
-        });
-    }
-
-    function cancelPollWaits() {
-        for (const waiter of [...pollWaiters]) waiter.resolve();
-    }
-
-    // Same idempotency discipline as the practice workspace: an identical
-    // design retains its key, so retrying cannot reserve a second daily run.
-    function operationKey(purpose, body) {
-        const fingerprint = `${purpose}:${JSON.stringify(body)}`;
-        if (!pendingOperation || pendingOperation.fingerprint !== fingerprint) {
-            pendingOperation = { fingerprint, key: uid(''), recordId: null };
-        }
-        return pendingOperation.key;
-    }
-
-    async function poll(recordId, controller, seq) {
-        let failures = 0;
-        for (let attempt = 0; attempt < 60; attempt += 1) {
-            if (!live() || seq !== runSeq || controller.signal.aborted) return null;
-            let record;
-            try {
-                record = await api(`/submissions/${encodeURIComponent(recordId)}`, undefined, { signal: controller.signal });
-                failures = 0;
-            } catch (error) {
-                if (!live() || seq !== runSeq || controller.signal.aborted || error?.name === 'AbortError') return null;
-                failures += 1;
-                if (failures >= 8) throw error;
-                await waitForNextPoll(boundedDelay(failures - 1), controller.signal);
-                continue;
+    const levelSession = createGameLevelSession({
+        levelId,
+        getRevisionId: () => problem.revisionId,
+        getRuntime: () => runtime,
+        getSource,
+        live,
+        isPattern,
+        isCode,
+        onBeforeStart: () => {
+            if (isSysDesign) {
+                if (hintSheet?.isOpen()) hintSheet.close({ restoreFocus: false });
+                workbench?.closePhonePanel?.({ restoreFocus: false });
             }
-            if (!live() || seq !== runSeq || controller.signal.aborted) return null;
-            if (record?.lifecycle === 'finished' || record?.lifecycle === 'canceled') return record;
-            await waitForNextPoll(500, controller.signal);
-        }
-        throw Object.assign(new Error('RUN_TIMEOUT'), { code: 'RUN_TIMEOUT' });
-    }
-
-    async function submit(purpose) {
-        if (!live() || activeController) return;
-        const source = getSource();
-        if (source == null) return;
-        if (isSysDesign) {
-            if (hintSheet?.isOpen()) hintSheet.close({ restoreFocus: false });
-            workbench?.closePhonePanel?.({ restoreFocus: false });
-        }
-        const seq = ++runSeq;
-        activeController?.abort();
-        cancelPollWaits();
-        const controller = new AbortController();
-        activeController = controller;
-        setControlsDisabled(true);
-        setStatus(
-            isPattern ? 'game.pattern.running' : isCode ? 'game.code.running' : 'game.running',
-            {},
-            'running',
-            { announce: false },
-        );
-        let operation = null;
-        try {
-            const request = {
-                problemId: Number(levelId),
-                revisionId: problem.revisionId,
-                runtimeId: runtime,
-                source,
-            };
-            const key = operationKey(purpose, request);
-            operation = pendingOperation;
-            let recordId = operation?.recordId || null;
-            if (!recordId) {
-                const started = purpose === 'submit'
-                    ? await api('/game/runs', {
-                        levelId: Number(levelId),
-                        topology: source,
-                        runtimeId: runtime,
-                        revisionId: problem.revisionId,
-                        idempotencyKey: key,
-                    }, { signal: controller.signal })
-                    : await api('/runs', { ...request, idempotencyKey: key }, { signal: controller.signal });
-                if (!live() || seq !== runSeq || controller.signal.aborted) return;
-                recordId = started.recordId || started._id || started.id;
-                if (!recordId) throw Object.assign(new Error('RUN_TIMEOUT'), { code: 'RUN_TIMEOUT' });
-                if (pendingOperation === operation) operation.recordId = recordId;
-            }
-            const record = await poll(recordId, controller, seq);
-            if (!record || !live() || seq !== runSeq) return;
-            if (pendingOperation === operation) pendingOperation = null;
-            if (record?.lifecycle === 'canceled') {
-                resultHost.replaceChildren();
-                if (resultDock) resultDock.hidden = true;
-                setStatus('game.statusFailed', {}, 'crash');
-                return;
-            }
+        },
+        setControlsDisabled,
+        setStatus,
+        setRawStatus,
+        formatError: gameError,
+        onCanceled: () => {
+            resultHost.replaceChildren();
+            if (resultDock) resultDock.hidden = true;
+        },
+        onResult: async (purpose, record, { signal: reqSignal, isCurrent }) => {
             resultHost.replaceChildren();
             if (isPattern) {
                 const rendered = renderPatternVerdict(resultHost, record, problem, getLocale);
@@ -687,11 +509,11 @@ export async function renderGameLevelView(main, levelId, ctx) {
                 // Code verdict DTOs keep their existing starless contract; the game map
                 // remains the authoritative presentation source for the awarded stars.
                 try {
-                    const nextMap = await api('/game/map', undefined, { signal: controller.signal });
+                    const nextMap = await api('/game/map', undefined, { signal: reqSignal });
                     const updated = Array.isArray(nextMap?.levels)
                         ? nextMap.levels.find((entry) => String(entry.levelId) === String(levelId))
                         : null;
-                    if (live() && seq === runSeq && Number.isSafeInteger(updated?.stars)) {
+                    if (isCurrent() && Number.isSafeInteger(updated?.stars)) {
                         level.stars = updated.stars;
                         if (Number.isSafeInteger(updated.engineStars)) level.engineStars = updated.engineStars;
                     }
@@ -699,6 +521,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
                     // The stars stay at their previous value until the next map read.
                 }
             }
+            if (!isCurrent()) return;
             paintStars();
             if (isPattern) {
                 setStatus(
@@ -719,26 +542,13 @@ export async function renderGameLevelView(main, levelId, ctx) {
                     record?.verdict === 'AC' ? 'ok' : 'crash',
                 );
             }
-            try {
-                const nextProfile = await api('/game/profile', undefined, { signal: controller.signal });
-                if (live() && seq === runSeq) {
-                    profile = nextProfile;
-                    paintQuota();
-                }
-            } catch {
-                // A profile refresh failure must not turn a finished simulation
-                // into a failed run; the next map/profile read can retry it.
-            }
-        } catch (error) {
-            if (!live() || seq !== runSeq || error?.name === 'AbortError') return;
-            setRawStatus(gameError(error));
-        } finally {
-            if (live() && seq === runSeq) {
-                setControlsDisabled(false);
-                activeController = null;
-            }
-        }
-    }
+        },
+        onProfileRefresh: (nextProfile) => {
+            profile = nextProfile;
+            paintQuota();
+        },
+    });
+    const submit = (purpose) => levelSession.submit(purpose);
 
     async function openHint(tier) {
         const result = await api('/game/hints', { levelId: Number(levelId), tier });
@@ -1057,17 +867,11 @@ export async function renderGameLevelView(main, levelId, ctx) {
         const statementHeading = el('h3', { class: 'cn-game-pattern-section-title' });
         const statementBody = el('div', { class: 'cn-game-pattern-statement cn-game-code-statement' });
         const runtimeLabelEl = el('span', { class: 'cn-game-pattern-runtime-label' });
-        const draftKeyFor = (runtimeId) => gameCodeDraftKey({
-            session: clientState.session,
-            levelId,
-            revisionId: problem.revisionId ?? level.revisionId,
-            runtimeId,
-        });
-        const readCodeDraft = (runtimeId) => readGameDraft(draftKeyFor(runtimeId));
+        const readCodeDraft = (runtimeId) => levelDrafts.readCode(runtimeId);
         const persistCodeDraft = () => {
             if (!codeEditor || !codeRuntimes.includes(runtime)) return;
             // Storage is a convenience only; editing never depends on it.
-            writeGameDraft(draftKeyFor(runtime), codeEditor.value);
+            levelDrafts.writeCode(runtime, codeEditor.value);
         };
         const starterForRuntime = (runtimeId) => String(problem.starterCode?.[runtimeId] ?? '');
         const restoreCodeDraft = (runtimeId) => {
@@ -1296,7 +1100,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
 
         let initialTopology = null;
         try {
-            const savedDraft = readGameDraft(draftStorageKey());
+            const savedDraft = levelDrafts.readSysDesign();
             if (savedDraft) {
                 const parsed = JSON.parse(savedDraft);
                 const check = validateLocalTopology(parsed, problem.systemDesign?.allowedComponents);
@@ -1372,10 +1176,10 @@ export async function renderGameLevelView(main, levelId, ctx) {
             resultSlot: resultDock,
             initialTopology,
             onChange: (json) => {
-                writeGameDraft(draftStorageKey(), json);
+                levelDrafts.writeSysDesign(json);
             },
             onResetStarter: () => {
-                removeGameDraft(draftStorageKey());
+                levelDrafts.removeSysDesign();
             },
             onRun: () => submit('run'),
             onSubmit: () => submit('submit'),
@@ -1657,10 +1461,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
             topbarObserver?.disconnect();
             topbarObserver = null;
             pendingFocusTarget = null;
-            runSeq += 1;
-            activeController?.abort();
-            activeController = null;
-            cancelPollWaits();
+            levelSession.dispose();
             hintSheet?.dispose();
             hintPanel.dispose();
             patternEditorGutter?.dispose();

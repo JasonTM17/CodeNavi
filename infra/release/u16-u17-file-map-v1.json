@@ -154,7 +154,7 @@
       ],
       "importedBy": [
         "apps/web/src/features/game/level-view.mjs",
-        "apps/web/src/features/workspace/workspace-view.mjs"
+        "apps/web/src/features/workspace/result-panel.mjs"
       ],
       "imports": [
         {
@@ -202,7 +202,7 @@
       ]
     },
     {
-      "consumerCount": 2,
+      "consumerCount": 3,
       "directTestReferences": [
         "tests/infra/service-boundaries.test.mjs"
       ],
@@ -213,6 +213,7 @@
       ],
       "importedBy": [
         "apps/web/src/features/game/level-view.mjs",
+        "apps/web/src/features/workspace/result-panel.mjs",
         "apps/web/src/features/workspace/workspace-view.mjs"
       ],
       "imports": [
@@ -432,7 +433,7 @@
       ],
       "importedBy": [
         "apps/web/src/features/authoring/author-view.mjs",
-        "apps/web/src/features/workspace/workspace-view.mjs"
+        "apps/web/src/features/workspace/layout-controller.mjs"
       ],
       "imports": [
         {
@@ -709,7 +710,7 @@
       ]
     },
     {
-      "consumerCount": 16,
+      "consumerCount": 20,
       "directTestReferences": [
         "tests/contracts/build-codenavi-openapi.mjs",
         "tests/contracts/kotlin-mobile-client/generate-models.mjs",
@@ -734,9 +735,13 @@
         "apps/web/src/features/catalog/catalog-view.mjs",
         "apps/web/src/features/contests/contest-view.mjs",
         "apps/web/src/features/game/game-view.mjs",
+        "apps/web/src/features/game/level-session.mjs",
         "apps/web/src/features/game/level-view.mjs",
         "apps/web/src/features/history/history-view.mjs",
         "apps/web/src/features/leaderboard/leaderboard-view.mjs",
+        "apps/web/src/features/spring-local/practice.mjs",
+        "apps/web/src/features/workspace/result-panel.mjs",
+        "apps/web/src/features/workspace/submission-session.mjs",
         "apps/web/src/features/workspace/workspace-utils.mjs",
         "apps/web/src/features/workspace/workspace-view.mjs",
         "apps/web/src/main.mjs"
@@ -967,7 +972,7 @@
       ]
     },
     {
-      "consumerCount": 15,
+      "consumerCount": 20,
       "directTestReferences": [
         "tests/api/catalog-filter.test.ts",
         "tests/e2e/browser-check.mjs",
@@ -1000,7 +1005,12 @@
         "apps/web/src/features/auth/auth-view.mjs",
         "apps/web/src/features/authoring/author-view.mjs",
         "apps/web/src/features/catalog/catalog-view.mjs",
+        "apps/web/src/features/game/level-session.mjs",
         "apps/web/src/features/game/level-view.mjs",
+        "apps/web/src/features/spring-local/practice.mjs",
+        "apps/web/src/features/workspace/draft-session.mjs",
+        "apps/web/src/features/workspace/result-panel.mjs",
+        "apps/web/src/features/workspace/submission-session.mjs",
         "apps/web/src/features/workspace/workspace-view.mjs",
         "apps/web/src/main.mjs"
       ],
@@ -1433,7 +1443,7 @@
       "importedBy": [
         "apps/web/src/core/interactions/palette.mjs",
         "apps/web/src/features/catalog/catalog-view.mjs",
-        "apps/web/src/features/workspace/workspace-view.mjs"
+        "apps/web/src/features/workspace/result-panel.mjs"
       ],
       "imports": [
         {
@@ -2153,6 +2163,16 @@
         },
         {
           "kind": "static",
+          "resolvedPath": "apps/web/src/features/game/level-drafts.mjs",
+          "specifier": "./level-drafts.mjs"
+        },
+        {
+          "kind": "static",
+          "resolvedPath": "apps/web/src/features/game/level-session.mjs",
+          "specifier": "./level-session.mjs"
+        },
+        {
+          "kind": "static",
           "resolvedPath": "apps/web/src/features/game/world-diagrams.mjs",
           "specifier": "./world-diagrams.mjs"
         }
@@ -2172,6 +2192,8 @@
         "apps/web/src/core/ui/icons.mjs",
         "apps/web/src/domain/sysdesign/topology.mjs",
         "apps/web/src/features/game/hint-panel.mjs",
+        "apps/web/src/features/game/level-drafts.mjs",
+        "apps/web/src/features/game/level-session.mjs",
         "apps/web/src/features/game/world-diagrams.mjs"
       ],
       "path": "apps/web/src/features/game/level-view.mjs",
@@ -2394,11 +2416,6 @@
         },
         {
           "kind": "static",
-          "resolvedPath": "apps/web/src/components/diff-view.mjs",
-          "specifier": "../../components/diff-view.mjs"
-        },
-        {
-          "kind": "static",
           "resolvedPath": "apps/web/src/components/pattern-studio.mjs",
           "specifier": "../../components/pattern-studio.mjs"
         },
@@ -2416,11 +2433,6 @@
           "kind": "static",
           "resolvedPath": "apps/web/src/components/sd-board.mjs",
           "specifier": "../../components/sd-board.mjs"
-        },
-        {
-          "kind": "static",
-          "resolvedPath": "apps/web/src/components/split-pane.mjs",
-          "specifier": "../../components/split-pane.mjs"
         },
         {
           "kind": "static",
@@ -2469,13 +2481,28 @@
         },
         {
           "kind": "static",
-          "resolvedPath": "apps/web/src/domain/recommendations.mjs",
-          "specifier": "../../domain/recommendations.mjs"
+          "resolvedPath": "apps/web/src/features/workspace/draft-session.mjs",
+          "specifier": "./draft-session.mjs"
+        },
+        {
+          "kind": "static",
+          "resolvedPath": "apps/web/src/features/workspace/layout-controller.mjs",
+          "specifier": "./layout-controller.mjs"
         },
         {
           "kind": "static",
           "resolvedPath": "apps/web/src/features/workspace/result-labels.mjs",
           "specifier": "./result-labels.mjs"
+        },
+        {
+          "kind": "static",
+          "resolvedPath": "apps/web/src/features/workspace/result-panel.mjs",
+          "specifier": "./result-panel.mjs"
+        },
+        {
+          "kind": "static",
+          "resolvedPath": "apps/web/src/features/workspace/submission-session.mjs",
+          "specifier": "./submission-session.mjs"
         },
         {
           "kind": "static",
@@ -2485,12 +2512,10 @@
       ],
       "internalDependencies": [
         "apps/web/src/components/code-editor-gutter.mjs",
-        "apps/web/src/components/diff-view.mjs",
         "apps/web/src/components/pattern-studio.mjs",
         "apps/web/src/components/problem-drawer.mjs",
         "apps/web/src/components/profile-strip.mjs",
         "apps/web/src/components/sd-board.mjs",
-        "apps/web/src/components/split-pane.mjs",
         "apps/web/src/core/http/api.mjs",
         "apps/web/src/core/http/catalog-cache.mjs",
         "apps/web/src/core/i18n/i18n.mjs",
@@ -2500,8 +2525,11 @@
         "apps/web/src/core/ui/dom.mjs",
         "apps/web/src/core/ui/icons.mjs",
         "apps/web/src/domain/editor-settings.mjs",
-        "apps/web/src/domain/recommendations.mjs",
+        "apps/web/src/features/workspace/draft-session.mjs",
+        "apps/web/src/features/workspace/layout-controller.mjs",
         "apps/web/src/features/workspace/result-labels.mjs",
+        "apps/web/src/features/workspace/result-panel.mjs",
+        "apps/web/src/features/workspace/submission-session.mjs",
         "apps/web/src/features/workspace/workspace-utils.mjs"
       ],
       "path": "apps/web/src/features/workspace/workspace-view.mjs",
@@ -5882,7 +5910,6 @@
         "apps/web/src/components/problem-drawer.mjs",
         "apps/web/src/components/profile-strip.mjs",
         "apps/web/src/components/sd-board.mjs",
-        "apps/web/src/components/split-pane.mjs",
         "apps/web/src/components/system-design/node-shapes.mjs",
         "apps/web/src/components/system-design/phone-sheet.mjs",
         "apps/web/src/core/http/api.mjs",
@@ -5895,56 +5922,61 @@
         "apps/web/src/core/ui/dom.mjs",
         "apps/web/src/core/ui/icons.mjs",
         "apps/web/src/domain/editor-settings.mjs",
-        "apps/web/src/domain/recommendations.mjs",
         "apps/web/src/domain/sysdesign/catalog.mjs",
         "apps/web/src/domain/sysdesign/topology.mjs",
         "apps/web/src/features/game/hint-panel.mjs",
+        "apps/web/src/features/game/level-drafts.mjs",
+        "apps/web/src/features/game/level-session.mjs",
         "apps/web/src/features/game/world-diagrams.mjs",
+        "apps/web/src/features/workspace/draft-session.mjs",
+        "apps/web/src/features/workspace/layout-controller.mjs",
         "apps/web/src/features/workspace/result-labels.mjs",
+        "apps/web/src/features/workspace/result-panel.mjs",
+        "apps/web/src/features/workspace/submission-session.mjs",
         "apps/web/src/features/workspace/workspace-utils.mjs"
       ],
       "proposedModules": [
         {
-          "existsInRoot": false,
+          "existsInRoot": true,
           "path": "apps/web/src/features/workspace/draft-session.mjs",
           "responsibility": "Khóa nháp theo chủ sở hữu, saveDraft/flushDraft/restoreDraft và custom input; đổi tài khoản không flush nháp cũ.",
           "sourcePath": "apps/web/src/features/workspace/workspace-view.mjs",
-          "status": "proposed-not-in-head"
+          "status": "implemented-in-head"
         },
         {
-          "existsInRoot": false,
+          "existsInRoot": true,
           "path": "apps/web/src/features/workspace/submission-session.mjs",
           "responsibility": "submit, pollSubmission, schedulePoll, resumePendingSubmission; một bộ hẹn giờ cho một lượt, hủy trên dispose.",
           "sourcePath": "apps/web/src/features/workspace/workspace-view.mjs",
-          "status": "proposed-not-in-head"
+          "status": "implemented-in-head"
         },
         {
-          "existsInRoot": false,
+          "existsInRoot": true,
           "path": "apps/web/src/features/workspace/result-panel.mjs",
           "responsibility": "renderStepper/renderResult thuần hiển thị dữ liệu công khai của panel kết quả.",
           "sourcePath": "apps/web/src/features/workspace/workspace-view.mjs",
-          "status": "proposed-not-in-head"
+          "status": "implemented-in-head"
         },
         {
-          "existsInRoot": false,
+          "existsInRoot": true,
           "path": "apps/web/src/features/workspace/layout-controller.mjs",
           "responsibility": "Tab, split pane, chiều cao console, bố cục mobile, focus và lịch sử khi kiểm thử độc lập được.",
           "sourcePath": "apps/web/src/features/workspace/workspace-view.mjs",
-          "status": "proposed-not-in-head"
+          "status": "implemented-in-head"
         },
         {
-          "existsInRoot": false,
+          "existsInRoot": true,
           "path": "apps/web/src/features/game/level-session.mjs",
-          "responsibility": "operationKey, submit, poll và cancelPollWaits của Game; hủy chờ UI khi rồi màn không hủy bài trên server.",
+          "responsibility": "operationKey, submit, poll và cancelPollWaits của Game; hủy chờ UI khi rời màn không hủy bài trên server.",
           "sourcePath": "apps/web/src/features/game/level-view.mjs",
-          "status": "proposed-not-in-head"
+          "status": "implemented-in-head"
         },
         {
-          "existsInRoot": false,
+          "existsInRoot": true,
           "path": "apps/web/src/features/game/level-drafts.mjs",
           "responsibility": "Nháp code, Pattern và sơ đồ theo hợp đồng 06A; dữ liệu không lẫn giữa các game.",
           "sourcePath": "apps/web/src/features/game/level-view.mjs",
-          "status": "proposed-not-in-head"
+          "status": "implemented-in-head"
         }
       ],
       "publicApiNames": [
@@ -6261,7 +6293,6 @@
       "id": "u17-a-value-display",
       "internalDependencies": [
         "apps/web/src/components/code-editor-gutter.mjs",
-        "apps/web/src/components/diff-view.mjs",
         "apps/web/src/components/pattern-studio.mjs",
         "apps/web/src/components/problem-drawer.mjs",
         "apps/web/src/components/profile-strip.mjs",
@@ -6279,12 +6310,15 @@
         "apps/web/src/domain/ide-history.mjs",
         "apps/web/src/domain/lcs.mjs",
         "apps/web/src/domain/primitives.mjs",
-        "apps/web/src/domain/recommendations.mjs",
         "apps/web/src/domain/sysdesign/catalog.mjs",
         "apps/web/src/domain/sysdesign/topology.mjs",
         "apps/web/src/domain/tracks.mjs",
         "apps/web/src/features/authoring/author-draft.mjs",
+        "apps/web/src/features/workspace/draft-session.mjs",
+        "apps/web/src/features/workspace/layout-controller.mjs",
         "apps/web/src/features/workspace/result-labels.mjs",
+        "apps/web/src/features/workspace/result-panel.mjs",
+        "apps/web/src/features/workspace/submission-session.mjs",
         "apps/web/src/features/workspace/workspace-utils.mjs"
       ],
       "proposedModules": [],
@@ -6579,7 +6613,7 @@
   ],
   "phase": 33,
   "schemaVersion": 1,
-  "scope": "U16–U17 tracked modules, CSS stylesheets and tests at HEAD (clean blobs read from root); proposed new split targets marked proposed-not-in-head",
+  "scope": "U16–U17 tracked modules, CSS stylesheets and tests at HEAD (clean blobs read from root); split targets report implemented-in-head vs proposed-not-in-head accurately",
   "summary": {
     "allMappedFilesExist": true,
     "allRegressionTestsExist": true,

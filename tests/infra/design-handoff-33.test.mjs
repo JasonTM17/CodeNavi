@@ -351,8 +351,11 @@ test('U16–U17 file map matches live clean-source build and maps existing files
         assert.ok(g.rollbackSteps.length >= 2, `concrete rollback steps for ${g.id}`);
         assert.ok(g.regressionTests.length > 0);
         for (const pm of g.proposedModules) {
-            assert.equal(pm.status, 'proposed-not-in-head');
-            assert.equal(pm.existsInRoot, false);
+            assert.ok(
+                pm.status === 'proposed-not-in-head' || pm.status === 'implemented-in-head',
+                `unexpected status for ${pm.path}: ${pm.status}`,
+            );
+            assert.equal(pm.existsInRoot, pm.status === 'implemented-in-head', `${pm.path} existence must match status`);
             assert.ok(pm.responsibility.length > 0);
         }
     }

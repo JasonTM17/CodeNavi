@@ -509,37 +509,37 @@ const U16_U17_GROUP_DEFS = [
         proposedModules: [
             {
                 path: 'apps/web/src/features/workspace/draft-session.mjs',
-                status: 'proposed-not-in-head',
+                status: 'implemented-in-head',
                 sourcePath: 'apps/web/src/features/workspace/workspace-view.mjs',
                 responsibility: 'Khóa nháp theo chủ sở hữu, saveDraft/flushDraft/restoreDraft và custom input; đổi tài khoản không flush nháp cũ.',
             },
             {
                 path: 'apps/web/src/features/workspace/submission-session.mjs',
-                status: 'proposed-not-in-head',
+                status: 'implemented-in-head',
                 sourcePath: 'apps/web/src/features/workspace/workspace-view.mjs',
                 responsibility: 'submit, pollSubmission, schedulePoll, resumePendingSubmission; một bộ hẹn giờ cho một lượt, hủy trên dispose.',
             },
             {
                 path: 'apps/web/src/features/workspace/result-panel.mjs',
-                status: 'proposed-not-in-head',
+                status: 'implemented-in-head',
                 sourcePath: 'apps/web/src/features/workspace/workspace-view.mjs',
                 responsibility: 'renderStepper/renderResult thuần hiển thị dữ liệu công khai của panel kết quả.',
             },
             {
                 path: 'apps/web/src/features/workspace/layout-controller.mjs',
-                status: 'proposed-not-in-head',
+                status: 'implemented-in-head',
                 sourcePath: 'apps/web/src/features/workspace/workspace-view.mjs',
                 responsibility: 'Tab, split pane, chiều cao console, bố cục mobile, focus và lịch sử khi kiểm thử độc lập được.',
             },
             {
                 path: 'apps/web/src/features/game/level-session.mjs',
-                status: 'proposed-not-in-head',
+                status: 'implemented-in-head',
                 sourcePath: 'apps/web/src/features/game/level-view.mjs',
-                responsibility: 'operationKey, submit, poll và cancelPollWaits của Game; hủy chờ UI khi rồi màn không hủy bài trên server.',
+                responsibility: 'operationKey, submit, poll và cancelPollWaits của Game; hủy chờ UI khi rời màn không hủy bài trên server.',
             },
             {
                 path: 'apps/web/src/features/game/level-drafts.mjs',
-                status: 'proposed-not-in-head',
+                status: 'implemented-in-head',
                 sourcePath: 'apps/web/src/features/game/level-view.mjs',
                 responsibility: 'Nháp code, Pattern và sơ đồ theo hợp đồng 06A; dữ liệu không lẫn giữa các game.',
             },
@@ -1029,7 +1029,7 @@ export function buildFileMap({ root = REPO_ROOT } = {}) {
     return {
         schemaVersion: 1,
         phase: 33,
-        scope: 'U16–U17 tracked modules, CSS stylesheets and tests at HEAD (clean blobs read from root); proposed new split targets marked proposed-not-in-head',
+        scope: 'U16–U17 tracked modules, CSS stylesheets and tests at HEAD (clean blobs read from root); split targets report implemented-in-head vs proposed-not-in-head accurately',
         groups,
         files,
         summary: {
