@@ -34,7 +34,9 @@
     "httpAuditEntriesAllHaveActorUid": true,
     "httpAuditEntriesAllHaveRequestId": true,
     "httpAuditEntriesContainDomainId": false,
+    "httpAuditEntriesMissingRequiredFieldCount": 0,
     "httpAuditEntriesTotalCount": 39,
+    "httpAuditEntriesUnexpectedFieldCount": 0,
     "httpAuditEntriesWithReasonCount": 2,
     "httpAuditEntriesWithRequestIdCount": 39,
     "httpItemKeysSorted": [
@@ -72,9 +74,32 @@
       "privateLeakCount": 0
     },
     "publishResponseRequestIdHeaderEchoed": true,
+    "restoreAuditEntryCount": 1,
+    "restoreAuditEntryKeysSorted": [
+      "action",
+      "createdAt",
+      "reason",
+      "requestId",
+      "subject",
+      "uid"
+    ],
+    "restoreAuditEntryReason": "restore archived revision",
+    "restoreAuditEntryRequestIdPatternValid": true,
+    "restoreAuditEntryUidIsAdminUid": true,
     "restoreAuditLogged": true,
     "restoreDecisionEventCount": 1,
+    "rev2PublishEntryHasReason": false,
+    "rev2PublishEntryRequestIdPatternValid": true,
+    "rev2PublishEntryUidIsOwnerUid": true,
     "storeAuditEntriesContainDomainId": true,
+    "storeAuditEntriesCountEqualsHttpCount": true,
+    "storeAuditEntriesTotalCount": 39,
+    "storeAuditEntriesWithReasonCount": 2,
+    "storeAuditEntriesWithRequestIdCount": 39,
+    "storeFinalItemKeyPatterns": [
+      "[\"_id\",\"action\",\"createdAt\",\"domainId\",\"reason\",\"requestId\",\"subject\",\"uid\"]",
+      "[\"_id\",\"action\",\"createdAt\",\"domainId\",\"requestId\",\"subject\",\"uid\"]"
+    ],
     "storeItemKeysSorted": [
       "_id",
       "action",
@@ -84,6 +109,9 @@
       "subject",
       "uid"
     ],
+    "storePublishEntryReasonMatchesHttp": true,
+    "storePublishEntryRequestIdMatchesHttp": true,
+    "storePublishEntryUidMatchesHttp": true,
     "validateDecisionEventCount": 6
   },
   "concurrentPublish": {
@@ -132,12 +160,34 @@
   "evidenceClass": "clean-head-http-memory-store-authoring-phase41",
   "expectedVersionBoundary": {
     "createDraftWithExpectedVersionErrorCode": "UNEXPECTED_FIELD",
+    "createDraftWithExpectedVersionResponseKeysSorted": [
+      "error"
+    ],
     "createDraftWithExpectedVersionStatus": 400,
     "modelDecisionForWrongExpectedVersion": "conflict_stale",
     "pointerUnchangedAfterRejectedStaleDraftPublish": true,
     "publicationVersionOnPointerAfterRev1Publish": 1,
+    "publicationVersionOnPointerAfterRev2Publish": 2,
     "publishIgnoredExpectedVersionBecauseStatusWas200": false,
     "publishRouteHonorsExpectedVersionBody": true,
+    "publishWithInvalidExpectedVersionErrorCode": "INVALID_EXPECTED_VERSION",
+    "publishWithInvalidExpectedVersionErrorObjectKeysSorted": [
+      "code",
+      "requestId"
+    ],
+    "publishWithInvalidExpectedVersionPointerUnchanged": true,
+    "publishWithInvalidExpectedVersionResponseKeysSorted": [
+      "error"
+    ],
+    "publishWithInvalidExpectedVersionRevisionStillValidated": true,
+    "publishWithInvalidExpectedVersionStatus": 400,
+    "publishWithMatchingExpectedVersionAfterFirstPublishPublicationVersion": 2,
+    "publishWithMatchingExpectedVersionAfterFirstPublishResponseKeysSorted": [
+      "publicationVersion",
+      "revisionId",
+      "status"
+    ],
+    "publishWithMatchingExpectedVersionAfterFirstPublishStatus": 200,
     "publishWithMatchingExpectedVersionPublicationVersion": 1,
     "publishWithMatchingExpectedVersionResponseKeysSorted": [
       "publicationVersion",
@@ -146,18 +196,33 @@
     ],
     "publishWithMatchingExpectedVersionResponseStatus": "published",
     "publishWithMatchingExpectedVersionStatus": 200,
+    "publishWithStaleExpectedVersionAfterFirstPublishCatalogStillRev1": true,
+    "publishWithStaleExpectedVersionAfterFirstPublishErrorCode": "VERSION_CONFLICT",
+    "publishWithStaleExpectedVersionAfterFirstPublishPointerUnchanged": true,
+    "publishWithStaleExpectedVersionAfterFirstPublishResponseKeysSorted": [
+      "error"
+    ],
+    "publishWithStaleExpectedVersionAfterFirstPublishRevisionStillValidated": true,
+    "publishWithStaleExpectedVersionAfterFirstPublishStatus": 409,
     "publishWithWrongExpectedVersionErrorCode": "VERSION_CONFLICT",
+    "publishWithWrongExpectedVersionErrorObjectKeysSorted": [
+      "code",
+      "requestId"
+    ],
     "publishWithWrongExpectedVersionPointerUnchanged": true,
     "publishWithWrongExpectedVersionResponseKeysSorted": [
       "error"
     ],
     "publishWithWrongExpectedVersionResponseStatus": null,
+    "publishWithWrongExpectedVersionRevisionStillValidated": true,
     "publishWithWrongExpectedVersionStatus": 409,
+    "serverEnforcedExpectedVersionOnSubsequentPublish": true,
     "serverEnforcedExpectedVersionOptimisticLock": true,
     "staleDraftPublishErrorCode": "VALIDATED_REVISION_REQUIRED",
     "staleDraftPublishStatus": 409
   },
   "lifecycle": {
+    "archivePublicationVersion": 2,
     "archiveResponseKeysSorted": [
       "publicationVersion",
       "revisionId",
@@ -171,6 +236,7 @@
     "archivedPublicOwnerReadErrorCode": "PROBLEM_NOT_PUBLISHED",
     "archivedPublicOwnerReadStatus": 404,
     "archivedPublicationPointerCleared": true,
+    "archivedPublicationVersionOnPointer": 2,
     "archivedRepublishErrorCode": "VALIDATED_REVISION_REQUIRED",
     "archivedRepublishStatus": 409,
     "archivedSubmissionAttemptErrorCode": "PROBLEM_NOT_FOUND",
@@ -212,13 +278,23 @@
     "restoreEndpointCatalogGuestStillHiddenStatus": 404,
     "restoreEndpointDetailStatus": "validated",
     "restoreEndpointErrorCode": null,
+    "restoreEndpointHistoricalSubmissionHistoryStatus": 200,
+    "restoreEndpointHistoricalSubmissionInHistory": true,
+    "restoreEndpointHistoricalSubmissionRevisionIdEqualsImported": true,
+    "restoreEndpointHistoricalSubmissionVerdict": "AC",
+    "restoreEndpointListStatus": 200,
+    "restoreEndpointListedCreatedByPreserved": true,
+    "restoreEndpointListedDigestPreserved": true,
+    "restoreEndpointListedStatus": "validated",
     "restoreEndpointNonArchivedRetryErrorCode": "INVALID_REVISION_STATE",
     "restoreEndpointNonArchivedRetryStatus": 409,
+    "restoreEndpointPointerStillCleared": true,
     "restoreEndpointPreservesDigest": true,
     "restoreEndpointPreservesHistoricalRecord": true,
     "restoreEndpointPreservesManifest": true,
     "restoreEndpointProblemRemainsHidden": true,
     "restoreEndpointPublicationVersion": 3,
+    "restoreEndpointPublicationVersionOnPointer": 3,
     "restoreEndpointResponseKeysSorted": [
       "publicationVersion",
       "revisionId",
@@ -227,6 +303,11 @@
     "restoreEndpointRevisionIdEqualsArchived": true,
     "restoreEndpointStatus": 200,
     "restoreEndpointStatusValue": "validated",
+    "restoreStaleExpectedVersionCatalogGuestStillHiddenStatus": 404,
+    "restoreStaleExpectedVersionErrorCode": "VERSION_CONFLICT",
+    "restoreStaleExpectedVersionPointerUnchanged": true,
+    "restoreStaleExpectedVersionRevisionStillArchived": true,
+    "restoreStaleExpectedVersionStatus": 409,
     "updateByNewImmutableDraftResponseKeysSorted": [
       "digest",
       "revisionId",
@@ -417,6 +498,7 @@
       "status": 201,
       "statusValue": "draft"
     },
+    "distinctReviewerDtoExists": false,
     "distinctReviewerRoleExists": false,
     "publicCatalogGuestDto": {
       "containsManifestKey": false,
@@ -514,6 +596,23 @@
         "publicationVersion"
       ],
       "status": 200
+    },
+    "rolePermissionsFromDevRoleSwitch": {
+      "admin": {
+        "author": true,
+        "publish": true,
+        "rejudge": true
+      },
+      "author": {
+        "author": true,
+        "publish": true,
+        "rejudge": false
+      },
+      "learner": {
+        "author": false,
+        "publish": false,
+        "rejudge": false
+      }
     },
     "roleStatusMatrix": {
       "adminAuditList": {
@@ -656,6 +755,10 @@
           "status": 200
         }
       }
+    },
+    "staffRoleSwitch": {
+      "errorCode": "INVALID_ROLE",
+      "status": 400
     }
   },
   "schemaVersion": 1,
