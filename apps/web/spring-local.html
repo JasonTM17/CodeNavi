@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Luyện tập Spring local · CodeNavi</title>
+  <script src="/codenavi/src/theme-boot.js"></script>
+  <link rel="stylesheet" href="/codenavi/src/styles/tokens.css">
+  <link rel="stylesheet" href="/codenavi/src/styles/features/spring-local.css">
+</head>
+<body>
+  <main class="cn-app cn-spring-practice">
+    <header class="spring-header">
+      <div>
+        <p>CodeNavi · Spring local</p>
+        <h1>Luyện tập với máy chấm</h1>
+      </div>
+      <button id="spring-sign-out" type="button" hidden>Đăng xuất</button>
+    </header>
+    <p id="spring-status" class="spring-status" role="status">Đang kiểm tra phiên đăng nhập…</p>
+    <form id="spring-auth" class="spring-card spring-auth" method="post" hidden>
+      <h2>Tài khoản thử local</h2>
+      <label for="spring-username">Tên đăng nhập</label>
+      <input id="spring-username" autocomplete="username" maxlength="80" required>
+      <label for="spring-password">Mật khẩu</label>
+      <input id="spring-password" type="password" autocomplete="current-password" maxlength="256" required>
+      <div class="spring-actions">
+        <button id="spring-sign-in" type="submit">Đăng nhập</button>
+        <button id="spring-register" type="submit">Tạo tài khoản thử</button>
+      </div>
+    </form>
+    <div id="spring-workspace" class="spring-columns" hidden>
+      <section class="spring-card">
+        <h2>Chọn bài mẫu</h2>
+        <label for="spring-problem">Bài luyện tập</label>
+        <select id="spring-problem" disabled></select>
+        <p id="spring-runtime" class="spring-hint"></p>
+        <form id="spring-judge" method="post">
+          <label for="spring-source">Mã hoặc cấu hình</label>
+          <textarea id="spring-source" rows="12" spellcheck="false" required></textarea>
+          <p class="spring-hint">Chế độ thử chỉ chấm bài mẫu đã cấp. Run dùng mẫu công khai, Submit kiểm tra toàn bộ bộ mẫu.</p>
+          <div class="spring-actions">
+            <button id="spring-run" type="submit" disabled>Run</button>
+            <button id="spring-submit" type="submit" disabled>Submit</button>
+          </div>
+        </form>
+      </section>
+      <section class="spring-card">
+        <h2>Kết quả đã lưu</h2>
+        <output id="spring-latest" class="spring-result" aria-live="polite">Chưa có lượt chấm.</output>
+        <div class="spring-history">
+          <table>
+            <thead><tr><th scope="col">Bài</th><th scope="col">Lượt</th><th scope="col">Kết quả</th></tr></thead>
+            <tbody id="spring-history"></tbody>
+          </table>
+        </div>
+        <button id="spring-refresh" type="button">Tải lại lịch sử</button>
+      </section>
+    </div>
+    <noscript>JavaScript cần được bật để gửi bài và đọc kết quả.</noscript>
+  </main>
+  <script type="module" src="/codenavi/src/features/spring-local/practice.mjs"></script>
+</body>
+</html>

@@ -338,7 +338,8 @@ const INFRA_SCRIPT_GROUPS = {
         'restore.sh',
         'seed-restore-fixture.mjs',
     ],
-    local: ['compose.sh', 'prepare-local.mjs'],
+    local: ['compose.sh', 'prepare-local.mjs', 'spring-judge-engine.mjs', 'spring-judge-smoke.mjs',
+        'spring-web-browser.mjs', 'spring-web-proof.mjs', 'spring-web-proxy.mjs'],
     lib: ['command-runner.mjs', 'local-env.mjs', 'restore-fixture.mjs'],
 };
 
