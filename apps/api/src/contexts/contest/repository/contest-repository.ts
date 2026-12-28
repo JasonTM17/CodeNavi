@@ -1,4 +1,4 @@
-import type { SubmissionRecordReadPort } from '../../../platform/contracts/ports.ts';
+import type { ContestRecordReadPort } from '../../../platform/contracts/ports.ts';
 import type { CollectionLike, Store } from '../../../platform/store.ts';
 
 /**
@@ -7,7 +7,7 @@ import type { CollectionLike, Store } from '../../../platform/store.ts';
  * context never opens that collection itself.
  */
 export interface ContestSources {
-    records: SubmissionRecordReadPort;
+    records: ContestRecordReadPort;
 }
 
 /**

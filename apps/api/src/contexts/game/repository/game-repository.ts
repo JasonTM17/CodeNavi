@@ -1,8 +1,8 @@
 import type { CollectionLike, Store } from '../../../platform/store.ts';
 import type {
     CampaignManifest,
+    GameRecordReadPort,
     SubmissionAdmissionReadPort,
-    SubmissionRecordReadPort,
 } from '../../../platform/contracts/ports.ts';
 
 // Campaign progression spans all four pillars. The port names the filter `pillars`,
@@ -11,7 +11,7 @@ import type {
 const CAMPAIGN_MODES = ['system_design', 'design_pattern', 'stdin_stdout', 'function', 'class_sequence', 'sql_query'];
 
 export interface GameSources {
-    records: SubmissionRecordReadPort;
+    records: GameRecordReadPort;
     /**
      * Optional admission evidence source. When wired, stale holds are reconciled
      * against admitted operations before sweeping and known operations replay

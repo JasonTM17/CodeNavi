@@ -8,7 +8,7 @@ Nguồn chuẩn HTTP là `apps/api/src/app.ts`, `apps/api/src/transport/api-cont
 - `dto/`: map request/response và validate shape ở boundary; không sở hữu collection.
 - `service/`: use case và domain rules; không tạo collection hoặc thực hiện persistence query.
 - `repository/`: owner duy nhất của collection construction và persistence query trong context.
-- Root `http.ts`, `*-service.ts` và `*-context.ts` là thin compatibility façade. Audit là non-HTTP context nên có DTO/service/repository nhưng không có controller.
+- Mỗi context root chỉ có `http.ts` là thin façade re-export từ `controller/`; không còn root `*-service.ts`/`*-context.ts` façade. Audit là context HTTP read-only (`GET /admin/audit`) với đủ controller/DTO/service/repository; write path vẫn append-only.
 - Judging nhận persistence qua narrow `JudgingRecordStore`; composition root nối adapter `SubmissionRecordStore` thuộc submission, không truyền raw record/operation collection.
 
 ## Session/auth

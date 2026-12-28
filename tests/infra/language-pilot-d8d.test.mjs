@@ -62,8 +62,8 @@ test('D8.3 test command and ADR 0009 gate pass on clean HEAD', async () => {
     const boundaries = doc.summary.boundaries;
     assert.equal(boundaries.exitCode, 0);
     assert.equal(boundaries.passed, true);
-    assert.equal(boundaries.internalImportEdges, 746);
-    assert.equal(boundaries.sourceFiles, 312);
+    assert.equal(boundaries.internalImportEdges, 753);
+    assert.equal(boundaries.sourceFiles, 313);
     assert.equal(boundaries.importCycles, 0);
     assert.equal(boundaries.apiModules, 152);
     assert.equal(boundaries.trackedOrphans, 0);
@@ -92,9 +92,9 @@ test('D8.3 test command and ADR 0009 gate pass on clean HEAD', async () => {
 test('route facade catalog, OpenAPI, snapshot and mounted inventory agree with zero mismatches', async () => {
     const doc = await rerunAudit();
     const route = doc.summary.routeFacade;
-    assert.equal(route.snapshot.operations, 72);
-    assert.deepEqual(route.snapshot.operationsByRole, { canonical: 60, 'legacy-alias': 12 });
-    assert.deepEqual(route.snapshot.operationsByMethod, { GET: 41, POST: 31 });
+    assert.equal(route.snapshot.operations, 74);
+    assert.deepEqual(route.snapshot.operationsByRole, { canonical: 62, 'legacy-alias': 12 });
+    assert.deepEqual(route.snapshot.operationsByMethod, { GET: 42, POST: 32 });
     assert.equal(route.snapshot.devOnlyOperations, 2);
     assert.equal(route.snapshot.nonContractEdgeRoutes, 1);
     assert.equal(route.snapshot.handlerModuleCount, 13);
@@ -107,25 +107,25 @@ test('route facade catalog, OpenAPI, snapshot and mounted inventory agree with z
 
     assert.equal(route.routeCatalog.routeFiles, 10);
     assert.equal(route.routeCatalog.groups, 10);
-    assert.equal(route.routeCatalog.canonicalEntries, 60);
+    assert.equal(route.routeCatalog.canonicalEntries, 62);
     assert.equal(route.routeCatalog.legacyAliasEntries, 12);
     assert.equal(route.routeCatalog.groupsWithLegacyAlias, 7);
-    assert.equal(route.routeCatalog.distinctCanonicalPaths, 56);
+    assert.equal(route.routeCatalog.distinctCanonicalPaths, 58);
     assert.equal(route.routeCatalog.distinctAliasPaths, 12);
     assert.equal(route.routeCatalog.routeFilesOnlyTypeImports, true);
     assert.equal(route.routeCatalog.routeFileDataAccessSites, 0);
-    assert.equal(route.openApiStatic.paths, 68);
-    assert.equal(route.openApiStatic.operations, 72);
+    assert.equal(route.openApiStatic.paths, 70);
+    assert.equal(route.openApiStatic.operations, 74);
     assert.equal(route.openApiStatic.scannedFiles, 13);
     assert.equal(route.openApiStatic.pathModuleFiles.length, 10);
-    assert.deepEqual(route.openApiStatic.operationsByMethod, { GET: 41, POST: 31 });
+    assert.deepEqual(route.openApiStatic.operationsByMethod, { GET: 42, POST: 32 });
 
-    assert.equal(route.inventory.totalRoutes, 73);
-    assert.equal(route.inventory.apiBranches, 66);
+    assert.equal(route.inventory.totalRoutes, 75);
+    assert.equal(route.inventory.apiBranches, 68);
     assert.equal(route.inventory.edgeRoutes, 7);
     assert.equal(route.inventory.methodWildcardEdgeRoutes, 6);
     assert.deepEqual(route.inventory.nonContractEdgeRoutes, ['* /']);
-    assert.equal(route.inventory.matchedSnapshotOperations, 72);
+    assert.equal(route.inventory.matchedSnapshotOperations, 74);
     assert.deepEqual(route.inventory.missingSnapshotOperations, []);
     assert.deepEqual(route.inventory.unmatchedInventoryRoutes, []);
     assert.equal(route.comparisons.mismatchCount, 0);
@@ -157,7 +157,7 @@ test('route facade catalog, OpenAPI, snapshot and mounted inventory agree with z
     ]);
     assert.equal(facade.allNineThinFacades, true);
     assert.equal(facade.allNineHaveFourSubstantialLayers, true);
-    assert.equal(facade.httpFacadeDeprecatedCommentCount, 9);
+    assert.equal(facade.httpFacadeDeprecatedCommentCount, 0);
     assert.deepEqual(facade.controllerDataAccessSites, []);
     for (const context of facade.contexts) {
         assert.deepEqual(context.rootFiles, ['http.ts']);
@@ -181,7 +181,7 @@ test('route facade catalog, OpenAPI, snapshot and mounted inventory agree with z
     assert.equal(facade.app.cookieHelperIsHandler, false);
 });
 
-test('ADR/doc sync and indirect data access gaps stay open with exact measured numbers', async () => {
+test('ADR/doc sync closes facade, contract and indirect-data gaps while README and snapshot-meta gaps remain measured', async () => {
     const doc = await rerunAudit();
     const adr = doc.summary.adrSync;
     assert.equal(adr.adr0009.ruleTableRows, 21);
@@ -199,20 +199,20 @@ test('ADR/doc sync and indirect data access gaps stay open with exact measured n
     assert.equal(adr.adr0009.auditOperationsAllGet, true);
     assert.equal(adr.adr0009.auditControllerPresent, true);
     assert.equal(adr.adr0009.auditHttpFacadePresent, true);
-    assert.equal(adr.adr0009.snapshotApiModulesClaim, 147);
+    assert.equal(adr.adr0009.snapshotApiModulesClaim, 152);
     assert.equal(adr.adr0009.measuredApiModules, 152);
-    assert.equal(adr.adr0009.snapshotApiModulesMatches, false);
+    assert.equal(adr.adr0009.snapshotApiModulesMatches, true);
     assert.equal(adr.adr0012.nineContextShapeClaim, true);
     assert.equal(adr.adr0012.choosesHttpTsRouteFacade, true);
     assert.equal(adr.adr0012.measuredNineContextShapeMatches, true);
-    assert.equal(adr.adr0012.httpFacadeDeprecatedCommentCount, 9);
-    assert.equal(adr.adr0012.deprecatedCommentConflictsWithAdr0012, true);
-    assert.equal(adr.docs.apiContracts.staleAuditNoControllerClaim, true);
-    assert.equal(adr.docs.apiContracts.staleLegacyRootFacadeLine, 11);
-    assert.equal(adr.docs.apiContracts.staleLegacyRootFacadeClaim, true);
+    assert.equal(adr.adr0012.httpFacadeDeprecatedCommentCount, 0);
+    assert.equal(adr.adr0012.deprecatedCommentConflictsWithAdr0012, false);
+    assert.equal(adr.docs.apiContracts.staleAuditNoControllerClaim, false);
+    assert.equal(adr.docs.apiContracts.staleLegacyRootFacadeLine, null);
+    assert.equal(adr.docs.apiContracts.staleLegacyRootFacadeClaim, false);
     assert.equal(adr.docs.apiContracts.auditControllerPresent, true);
     assert.equal(adr.docs.apiContracts.legacyRootModuleCount, 0);
-    assert.equal(adr.docs.apiContracts.synced, false);
+    assert.equal(adr.docs.apiContracts.synced, true);
     assert.equal(adr.docs.readme.importRuleCountClaim, 20);
     assert.equal(adr.docs.readme.importRuleCountMeasured, 21);
     assert.equal(adr.docs.readme.importRuleCountMatches, false);
@@ -220,20 +220,25 @@ test('ADR/doc sync and indirect data access gaps stay open with exact measured n
     assert.equal(adr.docs.readme.apiModulesMeasured, 152);
     assert.equal(adr.docs.readme.apiModulesMatches, false);
     assert.equal(adr.docs.architectureCurrent.auditControllerSynced, true);
-    assert.equal(adr.mismatchCount, 6);
+    assert.equal(adr.mismatchCount, 3);
+    assert.deepEqual(adr.mismatches, [
+        'readme-api-modules-115-vs-152',
+        'readme-import-rule-count-20-vs-21',
+        'route-snapshot-meta-catalogGroupsWithLegacyAlias-12-is-alias-entries-not-7-groups',
+    ]);
     assert.equal(adr.syncedWithAdr, false);
 
     const graph = doc.summary.importGraph;
-    assert.equal(graph.filesScanned, 312);
-    assert.equal(graph.internalImportEdges, 746);
+    assert.equal(graph.filesScanned, 313);
+    assert.equal(graph.internalImportEdges, 753);
     assert.equal(graph.forbiddenImportEdgeCount, 0);
     assert.deepEqual(graph.forbiddenImportEdges, []);
     assert.equal(graph.importCycles, 0);
     assert.deepEqual(graph.cycleFailures, []);
     assert.equal(graph.apiSourceFilesScanned, 152);
     assert.equal(graph.directCollectionAccessOutsideAllowedModules, 0);
-    assert.equal(graph.indirectDataAccessConstraintHolds, false);
-    assert.equal(graph.dataAccessViolationCount, 8);
+    assert.equal(graph.indirectDataAccessConstraintHolds, true);
+    assert.equal(graph.dataAccessViolationCount, 0);
 
     const data = graph.dataAccess;
     assert.equal(data.collectionOpens.total, 34);
@@ -245,30 +250,19 @@ test('ADR/doc sync and indirect data access gaps stay open with exact measured n
     assert.equal(data.collectionOpens.allowedFiles.length, 16);
     assert.equal(data.persistenceQueries.allowedFiles.length, 15);
     assert.ok(!data.persistenceQueries.allowedFiles.includes('apps/api/src/bootstrap/content/problem-seeder.ts'));
-    assert.equal(data.persistenceQueries.total, 115);
-    assert.equal(data.persistenceQueries.contextRepository, 109);
+    assert.equal(data.persistenceQueries.total, 120);
+    assert.equal(data.persistenceQueries.contextRepository, 118);
     assert.equal(data.persistenceQueries.platformStore, 0);
     assert.equal(data.persistenceQueries.rateLimitInfrastructure, 2);
-    assert.equal(data.persistenceQueries.outsideAllowedZone, 4);
-    assert.equal(data.persistenceQueries.violations.length, 4);
-    assert.deepEqual(
-        data.persistenceQueries.violations.map((entry) => entry.line),
-        [192, 248, 274, 289],
-    );
-    for (const entry of data.persistenceQueries.violations) {
-        assert.equal(entry.file, 'apps/api/src/bootstrap/content/problem-seeder.ts');
-        assert.equal(entry.method, 'updateOne');
-        assert.equal(entry.reason, 'persistence-query-outside-allowed-zone');
-    }
+    assert.equal(data.persistenceQueries.outsideAllowedZone, 0);
+    assert.equal(data.persistenceQueries.violations.length, 0);
+    assert.deepEqual(data.persistenceQueries.violations, []);
     assert.equal(data.serviceCollectionHandles.exposedCount, 17);
     assert.equal(data.serviceCollectionHandles.exposedProperties.length, 17);
-    assert.equal(data.serviceCollectionHandles.accessSiteCount, 4);
-    assert.equal(data.serviceCollectionHandles.violations.length, 4);
-    assert.deepEqual(
-        data.serviceCollectionHandles.violations.map((entry) => `${entry.line}:${entry.property}`),
-        ['192:revisions', '248:revisions', '274:publications', '289:problems'],
-    );
-    assert.equal(data.ctxServiceCalls.total, 53);
+    assert.equal(data.serviceCollectionHandles.accessSiteCount, 0);
+    assert.equal(data.serviceCollectionHandles.violations.length, 0);
+    assert.deepEqual(data.serviceCollectionHandles.violations, []);
+    assert.equal(data.ctxServiceCalls.total, 44);
     assert.equal(data.ctxServiceCalls.collectionPropertyCalls, 0);
     assert.deepEqual(data.ctxServiceCalls.collectionPropertySites, []);
 
@@ -279,7 +273,7 @@ test('ADR/doc sync and indirect data access gaps stay open with exact measured n
         boundariesGateClean: true,
         d8_3TestCommandPassed: true,
         facadeCommentsAndDocsSyncedWithAdr: false,
-        indirectDataAccessConstraintsHold: false,
+        indirectDataAccessConstraintsHold: true,
         nineContextsHaveRealStructure: true,
         noConflictingDataOwners: true,
         noForbiddenImportEdges: true,
@@ -287,11 +281,18 @@ test('ADR/doc sync and indirect data access gaps stay open with exact measured n
         routeFacadeMatchesSnapshotAndOpenApi: true,
         syntheticViolationsDetectedWithCorrectReason: true,
     });
-    assert.equal(decision.openGaps.length, 14);
-    assert.ok(decision.openGaps.some((gap) => gap.includes('http-facade-deprecated-comment-count-9')));
-    assert.ok(decision.openGaps.some((gap) => gap.includes('docs-api-contracts-line-11')));
-    assert.ok(decision.openGaps.some((gap) => gap.includes('adr0009-snapshot-api-modules-147-vs-152')));
-    assert.ok(decision.openGaps.some((gap) => gap.includes('problem-seeder.ts:192:updateOne')));
+    assert.equal(decision.openGaps.length, 3);
+    assert.deepEqual(decision.openGaps, [
+        'facade-adr-sync:readme-api-modules-115-vs-152',
+        'facade-adr-sync:readme-import-rule-count-20-vs-21',
+        'facade-adr-sync:route-snapshot-meta-catalogGroupsWithLegacyAlias-12-is-alias-entries-not-7-groups',
+    ]);
+    assert.ok(!decision.openGaps.some((gap) => gap.includes('http-facade-deprecated-comment')));
+    assert.ok(!decision.openGaps.some((gap) => gap.includes('docs-api-contracts')));
+    assert.ok(!decision.openGaps.some((gap) => gap.includes('adr0009-snapshot-api-modules')));
+    assert.ok(!decision.openGaps.some((gap) => gap.includes('indirect-data-access')));
+    assert.ok(!decision.openGaps.some((gap) => gap.includes('service-collection-handle')));
+    assert.ok(!decision.openGaps.some((gap) => gap.includes('problem-seeder.ts')));
 
     const neg = doc.summary.negativeControls;
     assert.equal(neg.totalCases, 14);

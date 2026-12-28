@@ -44,13 +44,13 @@
         "ownershipDocMismatches": [],
         "ruleTableMatchesGate": true,
         "ruleTableRows": 21,
-        "snapshotApiModulesClaim": 147,
-        "snapshotApiModulesMatches": false
+        "snapshotApiModulesClaim": 152,
+        "snapshotApiModulesMatches": true
       },
       "adr0012": {
         "choosesHttpTsRouteFacade": true,
-        "deprecatedCommentConflictsWithAdr0012": true,
-        "httpFacadeDeprecatedCommentCount": 9,
+        "deprecatedCommentConflictsWithAdr0012": false,
+        "httpFacadeDeprecatedCommentCount": 0,
         "measuredNineContextShapeMatches": true,
         "nineContextShapeClaim": true,
         "nineContextShapeMatches": true
@@ -59,10 +59,10 @@
         "apiContracts": {
           "auditControllerPresent": true,
           "legacyRootModuleCount": 0,
-          "staleAuditNoControllerClaim": true,
-          "staleLegacyRootFacadeClaim": true,
-          "staleLegacyRootFacadeLine": 11,
-          "synced": false
+          "staleAuditNoControllerClaim": false,
+          "staleLegacyRootFacadeClaim": false,
+          "staleLegacyRootFacadeLine": null,
+          "synced": true
         },
         "architectureCurrent": {
           "auditControllerSynced": true
@@ -76,11 +76,8 @@
           "importRuleCountMeasured": 21
         }
       },
-      "mismatchCount": 6,
+      "mismatchCount": 3,
       "mismatches": [
-        "adr0009-snapshot-api-modules-147-vs-152",
-        "docs-api-contracts-line-11-stale-audit-no-controller-and-legacy-root-facades",
-        "http-facade-deprecated-comment-count-9-conflicts-with-adr0012",
         "readme-api-modules-115-vs-152",
         "readme-import-rule-count-20-vs-21",
         "route-snapshot-meta-catalogGroupsWithLegacyAlias-12-is-alias-entries-not-7-groups"
@@ -105,12 +102,12 @@
       "exemptionsDeclared": 0,
       "exitCode": 0,
       "importCycles": 0,
-      "internalImportEdges": 746,
+      "internalImportEdges": 753,
       "inventoryDocRows": 24,
       "orphansDeclared": 0,
       "outputLines": [
-        "Boundary gate passed: 746 internal import edges across 312 source files honour ADR 0009.",
-        "Import-cycle gate passed: 0 dependency cycles across 312 source modules.",
+        "Boundary gate passed: 753 internal import edges across 313 source files honour ADR 0009.",
+        "Import-cycle gate passed: 0 dependency cycles across 313 source modules.",
         "Reachability gate passed: 152 API modules, every one reachable from a production entrypoint except 0 tracked orphan(s).",
         "Data-ownership gate passed: 24 collections opened by a context, each by exactly one owner (24 declared in DATA_OWNERSHIP).",
         "Inventory-doc gate passed: 24 rows in docs/audit/database-inventory.md name the same owner as DATA_OWNERSHIP, so the published migration list cannot drift from the enforced one.",
@@ -119,16 +116,16 @@
       "passed": true,
       "ruleDocRows": 21,
       "rulesDeclaredInGate": 21,
-      "sourceFiles": 312,
-      "sourceModules": 312,
+      "sourceFiles": 313,
+      "sourceModules": 313,
       "structuredCheck": {
         "collections": 24,
         "cycles": 0,
         "docRows": 24,
-        "edges": 746,
+        "edges": 753,
         "exempted": 0,
         "failures": 0,
-        "files": 312,
+        "files": 313,
         "modules": 152,
         "owned": 24,
         "ruleRows": 21,
@@ -162,7 +159,7 @@
         "boundariesGateClean": true,
         "d8_3TestCommandPassed": true,
         "facadeCommentsAndDocsSyncedWithAdr": false,
-        "indirectDataAccessConstraintsHold": false,
+        "indirectDataAccessConstraintsHold": true,
         "nineContextsHaveRealStructure": true,
         "noConflictingDataOwners": true,
         "noForbiddenImportEdges": true,
@@ -172,20 +169,9 @@
       },
       "decision": "open",
       "openGaps": [
-        "facade-adr-sync:adr0009-snapshot-api-modules-147-vs-152",
-        "facade-adr-sync:docs-api-contracts-line-11-stale-audit-no-controller-and-legacy-root-facades",
-        "facade-adr-sync:http-facade-deprecated-comment-count-9-conflicts-with-adr0012",
         "facade-adr-sync:readme-api-modules-115-vs-152",
         "facade-adr-sync:readme-import-rule-count-20-vs-21",
-        "facade-adr-sync:route-snapshot-meta-catalogGroupsWithLegacyAlias-12-is-alias-entries-not-7-groups",
-        "indirect-data-access:apps/api/src/bootstrap/content/problem-seeder.ts:192:updateOne:persistence-query-outside-allowed-zone",
-        "indirect-data-access:apps/api/src/bootstrap/content/problem-seeder.ts:248:updateOne:persistence-query-outside-allowed-zone",
-        "indirect-data-access:apps/api/src/bootstrap/content/problem-seeder.ts:274:updateOne:persistence-query-outside-allowed-zone",
-        "indirect-data-access:apps/api/src/bootstrap/content/problem-seeder.ts:289:updateOne:persistence-query-outside-allowed-zone",
-        "service-collection-handle:apps/api/src/bootstrap/content/problem-seeder.ts:192:revisions:service-collection-handle-access",
-        "service-collection-handle:apps/api/src/bootstrap/content/problem-seeder.ts:248:revisions:service-collection-handle-access",
-        "service-collection-handle:apps/api/src/bootstrap/content/problem-seeder.ts:274:publications:service-collection-handle-access",
-        "service-collection-handle:apps/api/src/bootstrap/content/problem-seeder.ts:289:problems:service-collection-handle-access"
+        "facade-adr-sync:route-snapshot-meta-catalogGroupsWithLegacyAlias-12-is-alias-entries-not-7-groups"
       ]
     },
     "facade": {
@@ -242,7 +228,7 @@
           "controllerTargetExists": true,
           "handler": "handleAuditApi",
           "httpCodeLineCount": 1,
-          "httpDeprecatedComment": true,
+          "httpDeprecatedComment": false,
           "httpHasCollectionAccess": false,
           "httpHasPersistenceQuery": false,
           "layerFacts": {
@@ -282,7 +268,7 @@
           "controllerTargetExists": true,
           "handler": "handleAuthoringApi",
           "httpCodeLineCount": 1,
-          "httpDeprecatedComment": true,
+          "httpDeprecatedComment": false,
           "httpHasCollectionAccess": false,
           "httpHasPersistenceQuery": false,
           "layerFacts": {
@@ -322,7 +308,7 @@
           "controllerTargetExists": true,
           "handler": "handleCatalogApi",
           "httpCodeLineCount": 1,
-          "httpDeprecatedComment": true,
+          "httpDeprecatedComment": false,
           "httpHasCollectionAccess": false,
           "httpHasPersistenceQuery": false,
           "layerFacts": {
@@ -362,7 +348,7 @@
           "controllerTargetExists": true,
           "handler": "handleContestHttpApi",
           "httpCodeLineCount": 1,
-          "httpDeprecatedComment": true,
+          "httpDeprecatedComment": false,
           "httpHasCollectionAccess": false,
           "httpHasPersistenceQuery": false,
           "layerFacts": {
@@ -402,7 +388,7 @@
           "controllerTargetExists": true,
           "handler": "handleGameApi",
           "httpCodeLineCount": 1,
-          "httpDeprecatedComment": true,
+          "httpDeprecatedComment": false,
           "httpHasCollectionAccess": false,
           "httpHasPersistenceQuery": false,
           "layerFacts": {
@@ -442,7 +428,7 @@
           "controllerTargetExists": true,
           "handler": "handleIdentityApi",
           "httpCodeLineCount": 1,
-          "httpDeprecatedComment": true,
+          "httpDeprecatedComment": false,
           "httpHasCollectionAccess": false,
           "httpHasPersistenceQuery": false,
           "layerFacts": {
@@ -482,7 +468,7 @@
           "controllerTargetExists": true,
           "handler": "handleJudgingApi",
           "httpCodeLineCount": 1,
-          "httpDeprecatedComment": true,
+          "httpDeprecatedComment": false,
           "httpHasCollectionAccess": false,
           "httpHasPersistenceQuery": false,
           "layerFacts": {
@@ -522,7 +508,7 @@
           "controllerTargetExists": true,
           "handler": "handleLeaderboardApi",
           "httpCodeLineCount": 1,
-          "httpDeprecatedComment": true,
+          "httpDeprecatedComment": false,
           "httpHasCollectionAccess": false,
           "httpHasPersistenceQuery": false,
           "layerFacts": {
@@ -562,7 +548,7 @@
           "controllerTargetExists": true,
           "handler": "handleSubmissionApi",
           "httpCodeLineCount": 1,
-          "httpDeprecatedComment": true,
+          "httpDeprecatedComment": false,
           "httpHasCollectionAccess": false,
           "httpHasPersistenceQuery": false,
           "layerFacts": {
@@ -598,7 +584,7 @@
       ],
       "controllerDataAccessSites": [],
       "controllerFileCount": 15,
-      "httpFacadeDeprecatedCommentCount": 9
+      "httpFacadeDeprecatedCommentCount": 0
     },
     "importGraph": {
       "apiSourceFilesScanned": 152,
@@ -634,7 +620,7 @@
         "ctxServiceCalls": {
           "collectionPropertyCalls": 0,
           "collectionPropertySites": [],
-          "total": 53
+          "total": 44
         },
         "persistenceQueries": {
           "allowedFiles": [
@@ -654,40 +640,15 @@
             "apps/api/src/contexts/submission/repository/submission-repository.ts",
             "apps/api/src/platform/http/rate-limit.ts"
           ],
-          "contextRepository": 109,
-          "outsideAllowedZone": 4,
+          "contextRepository": 118,
+          "outsideAllowedZone": 0,
           "platformStore": 0,
           "rateLimitInfrastructure": 2,
-          "total": 115,
-          "violations": [
-            {
-              "file": "apps/api/src/bootstrap/content/problem-seeder.ts",
-              "line": 192,
-              "method": "updateOne",
-              "reason": "persistence-query-outside-allowed-zone"
-            },
-            {
-              "file": "apps/api/src/bootstrap/content/problem-seeder.ts",
-              "line": 248,
-              "method": "updateOne",
-              "reason": "persistence-query-outside-allowed-zone"
-            },
-            {
-              "file": "apps/api/src/bootstrap/content/problem-seeder.ts",
-              "line": 274,
-              "method": "updateOne",
-              "reason": "persistence-query-outside-allowed-zone"
-            },
-            {
-              "file": "apps/api/src/bootstrap/content/problem-seeder.ts",
-              "line": 289,
-              "method": "updateOne",
-              "reason": "persistence-query-outside-allowed-zone"
-            }
-          ]
+          "total": 120,
+          "violations": []
         },
         "serviceCollectionHandles": {
-          "accessSiteCount": 4,
+          "accessSiteCount": 0,
           "exposedCount": 17,
           "exposedProperties": [
             "admissionLocks",
@@ -708,42 +669,17 @@
             "revisions",
             "userProfiles"
           ],
-          "violations": [
-            {
-              "file": "apps/api/src/bootstrap/content/problem-seeder.ts",
-              "line": 192,
-              "property": "revisions",
-              "reason": "service-collection-handle-access"
-            },
-            {
-              "file": "apps/api/src/bootstrap/content/problem-seeder.ts",
-              "line": 248,
-              "property": "revisions",
-              "reason": "service-collection-handle-access"
-            },
-            {
-              "file": "apps/api/src/bootstrap/content/problem-seeder.ts",
-              "line": 274,
-              "property": "publications",
-              "reason": "service-collection-handle-access"
-            },
-            {
-              "file": "apps/api/src/bootstrap/content/problem-seeder.ts",
-              "line": 289,
-              "property": "problems",
-              "reason": "service-collection-handle-access"
-            }
-          ]
+          "violations": []
         }
       },
-      "dataAccessViolationCount": 8,
+      "dataAccessViolationCount": 0,
       "directCollectionAccessOutsideAllowedModules": 0,
-      "filesScanned": 312,
+      "filesScanned": 313,
       "forbiddenImportEdgeCount": 0,
       "forbiddenImportEdges": [],
       "importCycles": 0,
-      "indirectDataAccessConstraintHolds": false,
-      "internalImportEdges": 746
+      "indirectDataAccessConstraintHolds": true,
+      "internalImportEdges": 753
     },
     "negativeControls": {
       "allDetected": true,
@@ -994,22 +930,22 @@
         "domainMismatches": []
       },
       "inventory": {
-        "apiBranches": 66,
+        "apiBranches": 68,
         "edgeRoutes": 7,
-        "matchedSnapshotOperations": 72,
+        "matchedSnapshotOperations": 74,
         "methodWildcardEdgeRoutes": 6,
         "missingSnapshotOperations": [],
         "nonContractEdgeRoutes": [
           "* /"
         ],
-        "totalRoutes": 73,
+        "totalRoutes": 75,
         "unmatchedInventoryRoutes": []
       },
       "openApiStatic": {
-        "operations": 72,
+        "operations": 74,
         "operationsByMethod": {
-          "GET": 41,
-          "POST": 31
+          "GET": 42,
+          "POST": 32
         },
         "pathModuleFiles": [
           "audit.ts",
@@ -1023,13 +959,13 @@
           "submission.ts",
           "system.ts"
         ],
-        "paths": 68,
+        "paths": 70,
         "scannedFiles": 13
       },
       "routeCatalog": {
-        "canonicalEntries": 60,
+        "canonicalEntries": 62,
         "distinctAliasPaths": 12,
-        "distinctCanonicalPaths": 56,
+        "distinctCanonicalPaths": 58,
         "groupNames": [
           "audit",
           "authoring",
@@ -1047,9 +983,9 @@
         "legacyAliasEntries": 12,
         "operationsByDomain": {
           "audit": 1,
-          "authoring": 10,
+          "authoring": 11,
           "catalog": 3,
-          "contest": 9,
+          "contest": 10,
           "game": 5,
           "identity": 18,
           "judging": 2,
@@ -1081,43 +1017,43 @@
         "metaAliasGroupsAnomaly": true,
         "metaAliasGroupsClaim": 12,
         "metaCountsClaimed": {
-          "apiBranches": 66,
-          "canonicalOperations": 60,
-          "catalogCanonicalEntries": 60,
+          "apiBranches": 68,
+          "canonicalOperations": 62,
+          "catalogCanonicalEntries": 62,
           "catalogGroupCount": 10,
           "catalogGroupsWithLegacyAlias": 12,
           "distinctAliasPaths": 12,
-          "distinctCanonicalPaths": 56,
+          "distinctCanonicalPaths": 58,
           "edgeRoutes": 7,
           "legacyAliasOperations": 12,
           "nonContractEdgeRoutes": [
             "* /"
           ],
-          "nonDevOpenApiOperations": 70,
-          "nonDevOpenApiPaths": 66,
-          "openApiOperations": 72,
-          "openApiPaths": 68,
-          "totalDiscoveredRoutes": 73
+          "nonDevOpenApiOperations": 72,
+          "nonDevOpenApiPaths": 68,
+          "openApiOperations": 74,
+          "openApiPaths": 70,
+          "totalDiscoveredRoutes": 75
         },
         "metaCountsMeasured": {
-          "canonicalOperations": 60,
-          "catalogCanonicalEntries": 60,
+          "canonicalOperations": 62,
+          "catalogCanonicalEntries": 62,
           "catalogGroupCount": 10,
           "distinctAliasPaths": 12,
-          "distinctCanonicalPaths": 56,
+          "distinctCanonicalPaths": 58,
           "legacyAliasOperations": 12,
-          "nonDevOpenApiOperations": 70,
-          "nonDevOpenApiPaths": 66,
-          "openApiOperations": 72,
-          "openApiPaths": 68
+          "nonDevOpenApiOperations": 72,
+          "nonDevOpenApiPaths": 68,
+          "openApiOperations": 74,
+          "openApiPaths": 70
         },
         "nonContractEdgeRoutes": 1,
-        "operations": 72,
+        "operations": 74,
         "operationsByCatalogDomain": {
           "audit": 2,
-          "authoring": 10,
+          "authoring": 11,
           "catalog": 6,
-          "contest": 9,
+          "contest": 10,
           "game": 5,
           "identity": 19,
           "judging": 4,
@@ -1126,18 +1062,18 @@
           "system": 8
         },
         "operationsByMethod": {
-          "GET": 41,
-          "POST": 31
+          "GET": 42,
+          "POST": 32
         },
         "operationsByRole": {
-          "canonical": 60,
+          "canonical": 62,
           "legacy-alias": 12
         },
         "operationsByTargetModule": {
           "audit": 2,
-          "authoring": 10,
+          "authoring": 11,
           "catalog": 6,
-          "contest": 9,
+          "contest": 10,
           "game": 5,
           "identity": 19,
           "judging": 4,

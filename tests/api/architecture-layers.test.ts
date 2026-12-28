@@ -31,7 +31,13 @@ const NAMED_RECORD_READ_METHODS = [
     'finishedCampaignRecords',
 ];
 const NAMED_PROBLEM_READ_METHODS = ['publicProblemIds'];
-const NARROW_RECORD_SOURCE_PATTERN = /\brecords\s*:\s*SubmissionRecordReadPort\b/;
+const NARROW_RECORD_SOURCE_PATTERN =
+    /\brecords\s*:\s*(?:SubmissionRecordReadPort|ContestRecordReadPort|GameRecordReadPort|LeaderboardRecordReadPort)\b/;
+const EXPECTED_RECORD_SOURCE_PORTS: Record<string, RegExp> = {
+    'contest/repository/contest-repository.ts': /\brecords\s*:\s*ContestRecordReadPort\b/,
+    'game/repository/game-repository.ts': /\brecords\s*:\s*GameRecordReadPort\b/,
+    'leaderboard/repository/leaderboard-repository.ts': /\brecords\s*:\s*LeaderboardRecordReadPort\b/,
+};
 const NARROW_PROBLEM_SOURCE_PATTERN = /\bproblems\s*:\s*ProblemReadPort\b/;
 
 interface LayerExpectation {
@@ -129,6 +135,18 @@ test('contest, game and leaderboard read sources come only from purpose-specific
     const ports = readFileSync(resolve(CONTEXTS_ROOT, '../platform/contracts/ports.ts'), 'utf8');
     assert.match(ports, /export interface SubmissionRecordReadPort\b/);
     assert.match(ports, /export interface ProblemReadPort\b/);
+    assert.match(
+        ports,
+        /export type ContestRecordReadPort\s*=\s*Pick<SubmissionRecordReadPort,\s*'scoreboardRecords'\s*>/,
+    );
+    assert.match(
+        ports,
+        /export type GameRecordReadPort\s*=\s*Pick<\s*SubmissionRecordReadPort,\s*'finishedCampaignRecords'\s*\|\s*'weeklyCampaignRecords'\s*>/,
+    );
+    assert.match(
+        ports,
+        /export type LeaderboardRecordReadPort\s*=\s*Pick<\s*SubmissionRecordReadPort,\s*'finishedSubmitRecords'\s*\|\s*'hasSolvedSubmission'\s*\|\s*'hasSubmission'\s*\|\s*'acceptedStarRows'\s*>/,
+    );
     const recordPortBody = (ports.match(/export interface SubmissionRecordReadPort\b[^{]*\{([\s\S]*?)\n\}/) || [])[1] || '';
     for (const method of NAMED_RECORD_READ_METHODS) {
         assert.match(recordPortBody, new RegExp(`\\b${method}\\s*\\(`), `SubmissionRecordReadPort must expose ${method}`);
@@ -163,7 +181,11 @@ test('contest, game and leaderboard read sources come only from purpose-specific
         const source = readFileSync(resolve(CONTEXTS_ROOT, relative), 'utf8');
         assert.doesNotMatch(source, RAW_SOURCE_TYPE_PATTERN, `${relative} still types a read source as CollectionLike`);
         assert.doesNotMatch(source, /\bsources\.(?:records|problems)\b[^\n]*CollectionLike/, relative);
-        assert.match(source, NARROW_RECORD_SOURCE_PATTERN, `${relative} must read records through SubmissionRecordReadPort`);
+        assert.match(
+            source,
+            EXPECTED_RECORD_SOURCE_PORTS[relative],
+            `${relative} must read records through its narrow read port`,
+        );
         assert.doesNotMatch(
             source,
             FOREIGN_RECORD_COLLECTION_PATTERN,
@@ -248,6 +270,9 @@ test('architecture patterns fire on synthetic violations and stay silent on lega
     assert.doesNotMatch('finishedSubmitRecords(domainId)', GENERIC_READ_METHOD_PATTERN);
 
     assert.match('records: SubmissionRecordReadPort;', NARROW_RECORD_SOURCE_PATTERN);
+    assert.match('records: ContestRecordReadPort;', NARROW_RECORD_SOURCE_PATTERN);
+    assert.match('records: GameRecordReadPort;', NARROW_RECORD_SOURCE_PATTERN);
+    assert.match('records: LeaderboardRecordReadPort;', NARROW_RECORD_SOURCE_PATTERN);
     assert.doesNotMatch('records: CollectionLike<any>;', NARROW_RECORD_SOURCE_PATTERN);
     assert.match('problems: ProblemReadPort;', NARROW_PROBLEM_SOURCE_PATTERN);
     assert.doesNotMatch('problems: CollectionLike<any>;', NARROW_PROBLEM_SOURCE_PATTERN);

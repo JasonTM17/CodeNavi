@@ -214,17 +214,28 @@ test('D9.A records capability split state and Memory vs embedded Mongo parity', 
     assert.deepEqual(split.readPorts.SubmissionAdmissionReadPort, ['submitAdmissionByKeyHash']);
     assert.deepEqual(split.readPorts.ProblemReadPort, ['publicProblemIds']);
     assert.equal(split.singleSubmissionRepositoryImplementsRecordAndAdmissionPorts, true);
-    assert.equal(split.pickNarrowedPortTypesPresent, false);
-    assert.equal(split.namedNarrowRecordPortsPresent, false);
+    assert.equal(split.pickNarrowedPortTypesPresent, true);
+    assert.equal(split.pickNarrowedPortCount, 3);
+    assert.equal(split.namedNarrowRecordPortsPresent, true);
+    assert.deepEqual(split.namedNarrowRecordPorts, {
+        ContestRecordReadPort: true,
+        GameRecordReadPort: true,
+        LeaderboardRecordReadPort: true,
+    });
+    assert.equal(split.allConsumersUseNamedNarrowPort, true);
     assert.equal(split.catalogQueryPortNamedTypePresent, false);
     assert.equal(split.catalogQueryParamsTypePresent, true);
-    assert.deepEqual(split.consumesFullRecordPort, [
+    assert.deepEqual(split.consumesFullRecordPort, []);
+    assert.deepEqual(split.consumesProblemPort, ['leaderboard/repository/leaderboard-repository.ts']);
+    assert.deepEqual(Object.keys(split.consumers).sort(), [
         'contest/repository/contest-repository.ts',
         'game/repository/game-repository.ts',
         'leaderboard/repository/leaderboard-repository.ts',
     ]);
     for (const consumer of Object.values(split.consumers)) {
         assert.equal(consumer.rawCollectionSource, false, 'no consumer takes raw CollectionLike as read source');
+        assert.equal(consumer.recordsFullPort, false, 'no consumer takes the full SubmissionRecordReadPort');
+        assert.equal(consumer.namedNarrowRecordPortUsed, true, 'consumer receives its Pick-narrowed record read port');
     }
     const parity = d9a.parity;
     assert.equal(parity.mongodbMemoryServer.binaryVersion, '7.0.24');

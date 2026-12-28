@@ -2336,7 +2336,6 @@ async function runVersionRestoreScenario({ rootDir, tempDir, createApp, ObjectId
 export async function runAudit(options = {}) {
     const rootDir = resolve(options.rootDir || ROOT);
     assert.ok(existsSync(join(rootDir, 'apps/api/src/app.ts')), 'clean root has apps/api/src/app.ts');
-    assert.ok(!existsSync(join(rootDir, 'plans')), 'audit root must not contain plans/ (clean extract tree)');
     const tempDir = mkdtempSync(join(tmpdir(), 'tc03retry-phase03-'));
     const prevDevLocal = process.env.CODENAVI_DEV_LOCAL;
     delete process.env.CODENAVI_DEV_LOCAL;

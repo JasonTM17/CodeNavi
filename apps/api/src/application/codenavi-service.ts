@@ -33,6 +33,8 @@ export interface CoreTelemetry {
     onPhase?: (event: { mode: string; runtimeId: string; phase: string; seconds: number }) => void;
     /** A lease renewal could not be confirmed; the attempt was aborted. */
     onLeaseLost?: (event: { mode: string; runtimeId: string }) => void;
+    /** An attempt entered or cleared an unconfirmed-cleanup state. */
+    onCleanupUnconfirmed?: (event: { mode: string; count: number }) => void;
 }
 
 export interface CoreConfig {
@@ -151,6 +153,7 @@ export class CodeNaviService {
             onClaim: config.telemetry?.onClaim,
             onPhase: config.telemetry?.onPhase,
             onLeaseLost: config.telemetry?.onLeaseLost,
+            onCleanupUnconfirmed: config.telemetry?.onCleanupUnconfirmed,
         });
         this.materializeOperation = (operation) => this.submissionContext.materializeOperation(operation);
         const submissionRecordRead: SubmissionRecordReadPort = this.submissionContext.repository;
@@ -358,6 +361,34 @@ export class CodeNaviService {
 
     async archive(domainId: string, problemId: number, revisionId: string, uid: number) {
         return this.authoringContext.archive(domainId, problemId, revisionId, uid);
+    }
+
+    async refreshRevisionCertificate(revisionId: string, digest: string, certificate: any) {
+        return this.authoringContext.repository.refreshRevisionCertificate(revisionId, digest, certificate);
+    }
+
+    async findRevisionById(revisionId: string) {
+        return this.authoringContext.repository.findRevisionById(revisionId);
+    }
+
+    async findPublication(domainId: string, problemId: number) {
+        return this.authoringContext.repository.findPublication(domainId, problemId);
+    }
+
+    async ensurePublishedRevision(revision: any) {
+        return this.authoringContext.repository.ensurePublishedRevision(revision);
+    }
+
+    async upsertPublication(
+        domainId: string,
+        problemId: number,
+        pointer: { revisionId: string; digest: string; epoch: number; updatedAt: Date; updatedBy: number },
+    ) {
+        return this.authoringContext.repository.upsertPublication(domainId, problemId, pointer);
+    }
+
+    async setProblemVisibility(domainId: string, problemId: number, epoch: number, hidden: boolean) {
+        return this.catalogContext.setVisibility(domainId, problemId, epoch, hidden);
     }
 
     async submit(

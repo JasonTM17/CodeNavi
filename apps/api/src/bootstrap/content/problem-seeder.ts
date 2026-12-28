@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -189,23 +190,20 @@ export async function seedDevCatalog(
             await refreshRoster();
             const runtimesCert = runtimeCertificates(certified, entry, usable);
             if (certificateManagedBySeeder(existing, ownerUid) && certificateNeedsRefresh(existing, runtimesCert)) {
-                await service.revisions.updateOne(
-                    { _id: existing._id, digest },
-                    {
-                        $set: {
-                            certificate: {
-                                contractVersion: CONTRACT_VERSION,
-                                manifestDigest: digest,
-                                runtimes: { ...(existing.certificate?.runtimes || {}), ...runtimesCert },
-                                validatedAt: existing.certificate.validatedAt,
-                                validatedBy: existing.certificate.validatedBy,
-                                refreshedAt: new Date(),
-                                refreshedBy: ownerUid,
-                            },
-                        },
-                    },
-                );
+                await service.refreshRevisionCertificate(existing._id, digest, {
+                    contractVersion: CONTRACT_VERSION,
+                    manifestDigest: digest,
+                    runtimes: { ...(existing.certificate?.runtimes || {}), ...runtimesCert },
+                    validatedAt: existing.certificate.validatedAt,
+                    validatedBy: existing.certificate.validatedBy,
+                    refreshedAt: new Date(),
+                    refreshedBy: ownerUid,
+                });
             }
+            continue;
+        }
+        // Never overwrite a custom revision published by an author with a different digest.
+        if (existing && !certificateManagedBySeeder(existing, ownerUid)) {
             continue;
         }
 
@@ -244,52 +242,39 @@ export async function seedDevCatalog(
         const runtimesCert = runtimeCertificates(certified, entry, usable);
 
         const now = new Date();
-        const revisionId = deterministicRevisionId(entry.problemId);
-        await service.revisions.updateOne(
-            { _id: revisionId },
-            {
-                $setOnInsert: {
-                    _id: revisionId,
-                    domainId,
-                    problemId: entry.problemId,
-                    manifest: entry.manifest,
-                    digest,
-                    status: 'published',
-                    createdBy: ownerUid,
-                    createdAt: now,
-                    publishedAt: now,
-                    publishedBy: ownerUid,
-                    controlEpoch: 1,
-                    certificate: {
-                        contractVersion: CONTRACT_VERSION,
-                        manifestDigest: digest,
-                        runtimes: runtimesCert,
-                        validatedAt: now,
-                        validatedBy: ownerUid,
-                    },
-                },
+        const detId = deterministicRevisionId(entry.problemId);
+        const existingAtDetId = await service.findRevisionById(detId);
+        const revisionId = existingAtDetId && existingAtDetId.digest !== digest ? randomUUID() : detId;
+        const existingPub = await service.findPublication(domainId, entry.problemId);
+        const nextEpoch = Math.max(1, Number(existingPub?.epoch || 0) + 1);
+        await service.ensurePublishedRevision({
+            _id: revisionId,
+            domainId,
+            problemId: entry.problemId,
+            manifest: entry.manifest,
+            digest,
+            status: 'published',
+            createdBy: ownerUid,
+            createdAt: now,
+            publishedAt: now,
+            publishedBy: ownerUid,
+            controlEpoch: nextEpoch,
+            certificate: {
+                contractVersion: CONTRACT_VERSION,
+                manifestDigest: digest,
+                runtimes: runtimesCert,
+                validatedAt: now,
+                validatedBy: ownerUid,
             },
-            { upsert: true },
-        );
-        await service.publications.updateOne(
-            { domainId, problemId: entry.problemId },
-            {
-                $set: {
-                    domainId,
-                    problemId: entry.problemId,
-                    revisionId,
-                    digest,
-                    epoch: 1,
-                    updatedAt: now,
-                    updatedBy: ownerUid,
-                },
-            },
-            { upsert: true },
-        );
-        await service.problems.updateOne(
-            { domainId, docId: entry.problemId },
-            { $set: { hidden: false, 'codenavi.managed': true, 'codenavi.epoch': 1 } },
-        );
+        });
+        await service.upsertPublication(domainId, entry.problemId, {
+            revisionId,
+            digest,
+            epoch: nextEpoch,
+            updatedAt: now,
+            updatedBy: ownerUid,
+        });
+        await service.setProblemVisibility(domainId, entry.problemId, nextEpoch, false);
         seeded++;
     }
 

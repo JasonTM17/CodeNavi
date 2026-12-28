@@ -56,6 +56,21 @@ export interface SubmissionRecordReadPort {
     weeklyCampaignRecords(domainId: string, modes: string[], problemIds: number[], start: Date, end: Date): Promise<any[]>;
 }
 
+/** Narrow contest scoreboard read over the submission record port. */
+export type ContestRecordReadPort = Pick<SubmissionRecordReadPort, 'scoreboardRecords'>;
+
+/** Narrow game campaign read over the submission record port. */
+export type GameRecordReadPort = Pick<
+    SubmissionRecordReadPort,
+    'finishedCampaignRecords' | 'weeklyCampaignRecords'
+>;
+
+/** Narrow leaderboard replay read over the submission record port. */
+export type LeaderboardRecordReadPort = Pick<
+    SubmissionRecordReadPort,
+    'finishedSubmitRecords' | 'hasSolvedSubmission' | 'hasSubmission' | 'acceptedStarRows'
+>;
+
 /**
  * Narrow admission evidence read used by game budget reconciliation. A game
  * reservation stores only the submit idempotency key hash; this port resolves

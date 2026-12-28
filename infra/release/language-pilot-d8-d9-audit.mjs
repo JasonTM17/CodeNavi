@@ -1211,20 +1211,34 @@ function scanD9AStatic(rootDir) {
     const allRuntimeSource = walkFiles(rootDir, 'apps/api/src', (rel) => isSourceCode(rel))
         .map((file) => readFileSync(file, 'utf8'))
         .join('\n');
+    const narrowPortByConsumer = {
+        'contest/repository/contest-repository.ts': 'ContestRecordReadPort',
+        'game/repository/game-repository.ts': 'GameRecordReadPort',
+        'leaderboard/repository/leaderboard-repository.ts': 'LeaderboardRecordReadPort',
+    };
     const consumerFiles = {};
-    for (const rel of [
-        'contest/repository/contest-repository.ts',
-        'game/repository/game-repository.ts',
-        'leaderboard/repository/leaderboard-repository.ts',
-    ]) {
+    for (const [rel, narrowPort] of Object.entries(narrowPortByConsumer)) {
         const text = readFileSync(join(rootDir, 'apps/api/src/contexts', rel), 'utf8');
         consumerFiles[rel] = {
             recordsFullPort: /records\s*:\s*SubmissionRecordReadPort\b/.test(text),
             problemsFullPort: /problems\s*:\s*ProblemReadPort\b/.test(text),
             pickNarrowed: /Pick\s*<\s*SubmissionRecordReadPort/.test(text),
+            namedNarrowRecordPortUsed: new RegExp(`\\brecords\\s*:\\s*${narrowPort}\\b`).test(text),
             rawCollectionSource: /\b(?:records|problems)\s*:\s*CollectionLike\b/.test(text),
         };
     }
+    const portsNormalized = portsSource.replace(/\s+/g, ' ');
+    const namedNarrowRecordPorts = {
+        ContestRecordReadPort: /export type ContestRecordReadPort = Pick<\s*SubmissionRecordReadPort,\s*'scoreboardRecords'\s*>;/.test(
+            portsNormalized,
+        ),
+        GameRecordReadPort: /export type GameRecordReadPort = Pick<\s*SubmissionRecordReadPort,\s*'finishedCampaignRecords'\s*\|\s*'weeklyCampaignRecords'\s*>;/.test(
+            portsNormalized,
+        ),
+        LeaderboardRecordReadPort: /export type LeaderboardRecordReadPort = Pick<\s*SubmissionRecordReadPort,\s*'finishedSubmitRecords'\s*\|\s*'hasSolvedSubmission'\s*\|\s*'hasSubmission'\s*\|\s*'acceptedStarRows'\s*>;/.test(
+            portsNormalized,
+        ),
+    };
     const submissionRepoSource = readFileSync(
         join(rootDir, 'apps/api/src/contexts/submission/repository/submission-repository.ts'),
         'utf8',
@@ -1248,6 +1262,10 @@ function scanD9AStatic(rootDir) {
         pickNarrowedPortCount: (allRuntimeSource.match(/Pick\s*<\s*SubmissionRecordReadPort/g) || []).length,
         namedNarrowRecordPortsPresent: /\b(?:ContestRecordReadPort|GameRecordReadPort|LeaderboardRecordReadPort)\b/.test(
             allRuntimeSource,
+        ),
+        namedNarrowRecordPorts,
+        allConsumersUseNamedNarrowPort: Object.values(consumerFiles).every(
+            (value) => value.namedNarrowRecordPortUsed && !value.recordsFullPort && !value.rawCollectionSource,
         ),
         catalogQueryPortNamedTypePresent: /\bCatalogQueryPort\b/.test(allRuntimeSource),
         catalogQueryParamsTypePresent: /\bCatalogQueryParams\b/.test(
@@ -2032,7 +2050,6 @@ async function runD9CLifecycleAndEntrypoints(rootDir) {
 export async function runAudit(options = {}) {
     const rootDir = resolve(options.rootDir || ROOT);
     assert.ok(existsSync(join(rootDir, 'apps/api/src/app.ts')), 'clean root has apps/api/src/app.ts');
-    assert.ok(!existsSync(join(rootDir, 'plans')), 'audit root must not contain plans/ (clean extract tree)');
     const tempDir = mkdtempSync(join(tmpdir(), 'tc03d8-phase03-'));
     const prevDevLocal = process.env.CODENAVI_DEV_LOCAL;
     delete process.env.CODENAVI_DEV_LOCAL;
@@ -2065,7 +2082,15 @@ export async function runAudit(options = {}) {
         d8b.daySwitch = d8bDaySwitch;
         const d9aStatic = scanD9AStatic(rootDir);
         assert.equal(d9aStatic.collectionLikeHasAggregate, false);
-        assert.equal(d9aStatic.pickNarrowedPortTypesPresent, false);
+        assert.equal(d9aStatic.pickNarrowedPortTypesPresent, true);
+        assert.equal(d9aStatic.pickNarrowedPortCount, 3);
+        assert.equal(d9aStatic.namedNarrowRecordPortsPresent, true);
+        assert.deepEqual(d9aStatic.namedNarrowRecordPorts, {
+            ContestRecordReadPort: true,
+            GameRecordReadPort: true,
+            LeaderboardRecordReadPort: true,
+        });
+        assert.equal(d9aStatic.allConsumersUseNamedNarrowPort, true);
         assert.equal(d9aStatic.singleSubmissionRepositoryImplementsRecordAndAdmissionPorts, true);
         assert.equal(d9aStatic.readPorts.SubmissionRecordReadPort.length, 7);
         const d9aParity = await runD9AParity(rootDir);

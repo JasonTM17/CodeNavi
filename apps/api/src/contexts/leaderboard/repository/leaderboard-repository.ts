@@ -1,10 +1,10 @@
-import type { ProblemReadPort, SubmissionRecordReadPort } from '../../../platform/contracts/ports.ts';
+import type { LeaderboardRecordReadPort, ProblemReadPort } from '../../../platform/contracts/ports.ts';
 import type { CollectionLike, Store } from '../../../platform/store.ts';
 
 /** Read-only sources owned by other contexts and wired by the composition root. */
 export interface LeaderboardSources {
     problems: ProblemReadPort;
-    records: SubmissionRecordReadPort;
+    records: LeaderboardRecordReadPort;
 }
 
 /** All leaderboard queries, including its owned profile collection, live here. */
