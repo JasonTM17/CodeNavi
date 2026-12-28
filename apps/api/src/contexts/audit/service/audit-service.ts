@@ -14,8 +14,16 @@ export class AuditService {
         return this.repository.createIndexes();
     }
 
-    async log(domainId: string, uid: number, action: string, subject: string) {
-        await this.repository.insert(auditRecordDto({ domainId, uid, action, subject }));
+    async log(
+        domainId: string,
+        uid: number,
+        action: string,
+        subject: string,
+        meta: { reason?: string; requestId?: string } = {},
+    ) {
+        await this.repository.insert(
+            auditRecordDto({ domainId, uid, action, subject, reason: meta.reason, requestId: meta.requestId }),
+        );
     }
 
     async list(domainId: string, options: { action?: string; uid?: number; limit?: number } = {}) {

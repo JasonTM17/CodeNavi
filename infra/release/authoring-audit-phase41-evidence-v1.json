@@ -4,68 +4,83 @@
     "auditHttpPrivateSentinelOccurrences": 0,
     "auditPublishEntriesForRev1AfterTwoRevisions": 1,
     "auditPublishEntriesForRev2AfterTwoRevisions": 1,
+    "auditPublishEntryRequestIdEqualsHeaderValue": true,
     "auditSentinelsCheckedCount": 36,
-    "auditSerializedContainsPublishRequestIdHeaderValue": false,
+    "auditSerializedContainsPublishRequestIdHeaderValue": true,
     "auditStorePrivateSentinelOccurrences": 0,
     "errorEnvelopeRequestIdMatchesHeader": true,
     "finalHttpItemKeyPatterns": [
-      "[\"action\",\"createdAt\",\"subject\",\"uid\"]"
+      "[\"action\",\"createdAt\",\"reason\",\"requestId\",\"subject\",\"uid\"]",
+      "[\"action\",\"createdAt\",\"requestId\",\"subject\",\"uid\"]"
     ],
     "finalPublishEntryVerification": {
       "fields": [
         "action",
         "createdAt",
+        "requestId",
         "subject",
         "uid"
       ],
       "hasActor": true,
       "hasReason": false,
-      "hasRequestId": false,
-      "minimalFieldsOnly": true,
+      "hasRequestId": true,
+      "minimalFieldsOnly": false,
       "missingFields": [],
-      "ok": true,
+      "ok": false,
       "privateLeakCount": 0
     },
     "fullExportAuditEventCount": 2,
     "fullExportAuditLogged": true,
     "httpAuditEntriesAllHaveActorUid": true,
+    "httpAuditEntriesAllHaveRequestId": true,
     "httpAuditEntriesContainDomainId": false,
-    "httpAuditEntriesWithReasonCount": 0,
-    "httpAuditEntriesWithRequestIdCount": 0,
+    "httpAuditEntriesTotalCount": 39,
+    "httpAuditEntriesWithReasonCount": 2,
+    "httpAuditEntriesWithRequestIdCount": 39,
     "httpItemKeysSorted": [
       "action",
       "createdAt",
+      "reason",
+      "requestId",
       "subject",
       "uid"
     ],
-    "privateReadAuditEventCount": 10,
+    "privateReadAuditEventCount": 11,
     "privateReadAuditLogged": true,
     "publishDecisionEventCount": 9,
     "publishEntryCountAfterFirstPublish": 1,
+    "publishEntryReason": "phase41 release candidate",
+    "publishEntryReasonSanitized": true,
+    "publishEntryRequestIdMatchesHeader": true,
     "publishEntrySubjectEqualsRevisionId": true,
     "publishEntryUidIsOwnerUid": true,
     "publishEntryVerification": {
       "fields": [
         "action",
         "createdAt",
+        "reason",
+        "requestId",
         "subject",
         "uid"
       ],
       "hasActor": true,
-      "hasReason": false,
-      "hasRequestId": false,
-      "minimalFieldsOnly": true,
+      "hasReason": true,
+      "hasRequestId": true,
+      "minimalFieldsOnly": false,
       "missingFields": [],
-      "ok": true,
+      "ok": false,
       "privateLeakCount": 0
     },
     "publishResponseRequestIdHeaderEchoed": true,
+    "restoreAuditLogged": true,
+    "restoreDecisionEventCount": 1,
     "storeAuditEntriesContainDomainId": true,
     "storeItemKeysSorted": [
       "_id",
       "action",
       "createdAt",
       "domainId",
+      "requestId",
       "subject",
       "uid"
     ],
@@ -118,22 +133,33 @@
   "expectedVersionBoundary": {
     "createDraftWithExpectedVersionErrorCode": "UNEXPECTED_FIELD",
     "createDraftWithExpectedVersionStatus": 400,
-    "expectedVersionFieldExistsInCleanHeadRouteSchema": false,
     "modelDecisionForWrongExpectedVersion": "conflict_stale",
     "pointerUnchangedAfterRejectedStaleDraftPublish": true,
-    "publishIgnoredExpectedVersionBecauseStatusWas200": true,
-    "publishWithWrongExpectedVersionResponseKeysSorted": [
+    "publicationVersionOnPointerAfterRev1Publish": 1,
+    "publishIgnoredExpectedVersionBecauseStatusWas200": false,
+    "publishRouteHonorsExpectedVersionBody": true,
+    "publishWithMatchingExpectedVersionPublicationVersion": 1,
+    "publishWithMatchingExpectedVersionResponseKeysSorted": [
+      "publicationVersion",
       "revisionId",
       "status"
     ],
-    "publishWithWrongExpectedVersionResponseStatus": "published",
-    "publishWithWrongExpectedVersionStatus": 200,
-    "serverEnforcedExpectedVersionOptimisticLock": false,
+    "publishWithMatchingExpectedVersionResponseStatus": "published",
+    "publishWithMatchingExpectedVersionStatus": 200,
+    "publishWithWrongExpectedVersionErrorCode": "VERSION_CONFLICT",
+    "publishWithWrongExpectedVersionPointerUnchanged": true,
+    "publishWithWrongExpectedVersionResponseKeysSorted": [
+      "error"
+    ],
+    "publishWithWrongExpectedVersionResponseStatus": null,
+    "publishWithWrongExpectedVersionStatus": 409,
+    "serverEnforcedExpectedVersionOptimisticLock": true,
     "staleDraftPublishErrorCode": "VALIDATED_REVISION_REQUIRED",
     "staleDraftPublishStatus": 409
   },
   "lifecycle": {
     "archiveResponseKeysSorted": [
+      "publicationVersion",
       "revisionId",
       "status"
     ],
@@ -168,6 +194,7 @@
     "importStatusValue": "draft",
     "previewStatus": 200,
     "publishResponseKeysSorted": [
+      "publicationVersion",
       "revisionId",
       "status"
     ],
@@ -181,8 +208,25 @@
     "recoveryPublishStatus": 200,
     "recoveryPublishStatusValue": "published",
     "recoveryValidateStatus": 200,
-    "restoreEndpointErrorCode": "ROUTE_NOT_FOUND",
-    "restoreEndpointStatus": 404,
+    "restoreEndpointCatalogGuestStillHiddenCode": "PROBLEM_NOT_FOUND",
+    "restoreEndpointCatalogGuestStillHiddenStatus": 404,
+    "restoreEndpointDetailStatus": "validated",
+    "restoreEndpointErrorCode": null,
+    "restoreEndpointNonArchivedRetryErrorCode": "INVALID_REVISION_STATE",
+    "restoreEndpointNonArchivedRetryStatus": 409,
+    "restoreEndpointPreservesDigest": true,
+    "restoreEndpointPreservesHistoricalRecord": true,
+    "restoreEndpointPreservesManifest": true,
+    "restoreEndpointProblemRemainsHidden": true,
+    "restoreEndpointPublicationVersion": 3,
+    "restoreEndpointResponseKeysSorted": [
+      "publicationVersion",
+      "revisionId",
+      "status"
+    ],
+    "restoreEndpointRevisionIdEqualsArchived": true,
+    "restoreEndpointStatus": 200,
+    "restoreEndpointStatusValue": "validated",
     "updateByNewImmutableDraftResponseKeysSorted": [
       "digest",
       "revisionId",
@@ -216,9 +260,16 @@
   "restoreByPointer": {
     "activePointerRestoredToRev2": true,
     "activePointerSwitchedToRev1": true,
-    "archiveThenRestoreArchivedRevisionSameIdErrorCode": "VALIDATED_REVISION_REQUIRED",
-    "archiveThenRestoreArchivedRevisionSameIdStatus": 409,
-    "archiveThenRestoreArchivedRevisionSameIdSupported": false,
+    "archiveThenRestoreArchivedRevisionSameIdErrorCode": null,
+    "archiveThenRestoreArchivedRevisionSameIdStatus": 200,
+    "archiveThenRestoreArchivedRevisionSameIdSupported": true,
+    "archiveThenRestorePreservesDigest": true,
+    "archiveThenRestorePreservesHistoricalRecord": true,
+    "archiveThenRestorePreservesManifest": true,
+    "archiveThenRestorePreservesRevisionId": true,
+    "archiveThenRestoreResponseStatusValue": "validated",
+    "archivedRepublishBeforeRestoreErrorCode": "VALIDATED_REVISION_REQUIRED",
+    "archivedRepublishBeforeRestoreStatus": 409,
     "catalogPublicRevisionIsRev1": true,
     "catalogPublicRevisionIsRev2": true,
     "modelSingleCurrentInvariantRev1": {
@@ -267,10 +318,12 @@
       "keysSorted": [
         "digest",
         "manifest",
+        "publicationVersion",
         "revisionId",
         "status"
       ],
       "privateSentinelCountPositive": true,
+      "publicationVersion": 0,
       "status": 200
     },
     "authorDetailDto": {
@@ -279,10 +332,12 @@
       "keysSorted": [
         "digest",
         "manifest",
+        "publicationVersion",
         "revisionId",
         "status"
       ],
       "privateSentinelCountPositive": true,
+      "publicationVersion": 0,
       "status": 200
     },
     "authorExportFullDto": {
@@ -450,11 +505,13 @@
         "status"
       ],
       "privateSentinelCount": 0,
+      "publicationVersion": 0,
       "responseKeysSorted": [
         "hasMore",
         "items",
         "nextCursor",
-        "pageSize"
+        "pageSize",
+        "publicationVersion"
       ],
       "status": 200
     },
@@ -623,6 +680,7 @@
     "devOutboxStatus": 200,
     "publishDecoupledFromSearchIndexObservable": false,
     "publishResponseKeysSorted": [
+      "publicationVersion",
       "revisionId",
       "status"
     ],

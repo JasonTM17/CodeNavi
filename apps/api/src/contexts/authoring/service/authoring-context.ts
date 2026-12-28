@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { CONTRACT_VERSION } from '@codenavi/contracts';
 import { ObjectId, type Store } from '../../../platform/store.ts';
-import type { AuditPort, CatalogPort, JudgePort } from '../../../platform/contracts/ports.ts';
+import type { CatalogPort, JudgePort } from '../../../platform/contracts/ports.ts';
 import { AuthoringRepository } from '../repository/authoring-repository.ts';
 
 import domain from '../../../domain/bridge.ts';
@@ -10,11 +10,80 @@ const date = () => new Date();
 const VALIDATION_BUDGET_CAP_MS = 120000;
 const VALIDATION_BUDGET_SLACK_MS = 10000;
 const PUBLICATION_LOCK_MS = 30000;
+const MAX_REASON_LENGTH = 200;
+const REQUEST_ID_PATTERN = /^[A-Za-z0-9._-]{8,64}$/;
+
+export interface AuthoringAuditMeta {
+    reason?: string;
+    requestId?: string;
+}
+
+export interface AuthoringAuditLogger {
+    log(
+        domainId: string,
+        uid: number,
+        action: string,
+        subject: string,
+        meta?: AuthoringAuditMeta,
+    ): Promise<unknown>;
+}
+
+export interface AuthoringActionOptions extends AuthoringAuditMeta {
+    expectedVersion?: number;
+}
+
+export interface PublicationChangedEvent {
+    problemId: number;
+    revisionId: string;
+    publicationVersion: number;
+    status: string;
+    requestId: string | undefined;
+}
+
+export type PublicationChangedHook = (event: PublicationChangedEvent) => void | Promise<void>;
 
 export interface AuthoringDeps {
     judge: JudgePort;
     catalog: CatalogPort;
-    audit: AuditPort;
+    audit: AuthoringAuditLogger;
+    /** Post-commit index/notification seam; failures never roll back or block a committed publish. */
+    onPublicationChanged?: PublicationChangedHook;
+}
+
+function normalizePublicationVersion(value: unknown): number {
+    return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : 0;
+}
+
+function normalizeExpectedVersion(value: unknown): number | undefined {
+    if (value === undefined) return undefined;
+    if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) {
+        domain.fail('INVALID_EXPECTED_VERSION', 400);
+    }
+    return value;
+}
+
+function sanitizeReasonOption(value: unknown): string | undefined {
+    if (value === undefined) return undefined;
+    if (typeof value !== 'string') domain.fail('INVALID_REASON', 400);
+    const cleaned = value.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!cleaned) return undefined;
+    if (cleaned.length > MAX_REASON_LENGTH) domain.fail('INVALID_REASON', 400);
+    return cleaned;
+}
+
+function sanitizeRequestId(value: unknown): string | undefined {
+    if (typeof value !== 'string') return undefined;
+    const trimmed = value.trim();
+    return REQUEST_ID_PATTERN.test(trimmed) ? trimmed : undefined;
+}
+
+function actionMeta(options: AuthoringAuditMeta = {}): AuthoringAuditMeta {
+    const reason = sanitizeReasonOption(options.reason);
+    const requestId = sanitizeRequestId(options.requestId);
+    return {
+        ...(reason !== undefined ? { reason } : {}),
+        ...(requestId !== undefined ? { requestId } : {}),
+    };
 }
 
 /**
@@ -31,14 +100,16 @@ export interface AuthoringDeps {
  */
 export class AuthoringContext {
     public readonly repository: AuthoringRepository;
+    public onPublicationChanged?: PublicationChangedHook;
     private readonly judge: JudgePort;
     private readonly catalog: CatalogPort;
-    private readonly audit: AuditPort;
+    private readonly audit: AuthoringAuditLogger;
 
     constructor(store: Store, deps: AuthoringDeps) {
         this.judge = deps.judge;
         this.catalog = deps.catalog;
         this.audit = deps.audit;
+        this.onPublicationChanged = deps.onPublicationChanged;
         this.repository = new AuthoringRepository(store);
     }
 
@@ -54,6 +125,15 @@ export class AuthoringContext {
 
     async revision(domainId: string, problemId: number, revisionId: string) {
         return this.repository.findRevision(domainId, problemId, revisionId);
+    }
+
+    async publicationVersion(domainId: string, problemId: number) {
+        const publication = await this.repository.findPublication(domainId, problemId);
+        return normalizePublicationVersion(publication?.publicationVersion);
+    }
+
+    async log(domainId: string, uid: number, action: string, subject: string, meta: AuthoringAuditMeta = {}) {
+        await this.audit.log(domainId, uid, action, subject, actionMeta(meta));
     }
 
     async listRevisions(domainId: string, problemId: number, options: any = {}) {
@@ -78,7 +158,13 @@ export class AuthoringContext {
         };
     }
 
-    async createDraft(domainId: string, problemId: number, uid: number, rawManifest: any) {
+    async createDraft(
+        domainId: string,
+        problemId: number,
+        uid: number,
+        rawManifest: any,
+        meta: AuthoringAuditMeta = {},
+    ) {
         const manifest = domain.validateManifest(rawManifest);
         const revision = {
             _id: randomUUID(),
@@ -91,11 +177,17 @@ export class AuthoringContext {
             createdAt: date(),
         };
         await this.repository.insertRevision(revision);
-        await this.audit.log(domainId, uid, 'revision.create', revision._id);
+        await this.audit.log(domainId, uid, 'revision.create', revision._id, actionMeta(meta));
         return { revisionId: revision._id, digest: revision.digest, status: revision.status };
     }
 
-    async validateDraft(domainId: string, problemId: number, revisionId: string, uid: number) {
+    async validateDraft(
+        domainId: string,
+        problemId: number,
+        revisionId: string,
+        uid: number,
+        meta: AuthoringAuditMeta = {},
+    ) {
         const revision = await this.revision(domainId, problemId, revisionId);
         if (!revision || revision.status !== 'draft') domain.fail('DRAFT_NOT_FOUND', 404);
         if (domain.digest(revision.manifest) !== revision.digest) domain.fail('REVISION_DIGEST_MISMATCH', 409);
@@ -192,7 +284,7 @@ export class AuthoringContext {
                 certificate,
             );
             if (!result.modifiedCount) domain.fail('REVISION_CONFLICT', 409);
-            await this.audit.log(domainId, uid, 'revision.validate', revisionId);
+            await this.audit.log(domainId, uid, 'revision.validate', revisionId, actionMeta(meta));
             return { revisionId, status: 'validated', runtimes: Object.keys(runtimes) };
         } catch (error: any) {
             if (error?.cleanupPending === true) {
@@ -239,8 +331,51 @@ export class AuthoringContext {
         }
     }
 
-    async publish(domainId: string, problemId: number, revisionId: string, uid: number) {
-        return this.publicationLock(domainId, problemId, async (lock) => {
+    private assertExpectedVersion(expectedVersion: number | undefined, lock: any) {
+        if (expectedVersion === undefined) return;
+        const currentVersion = normalizePublicationVersion(lock.publicationVersion);
+        if (expectedVersion !== currentVersion) domain.fail('VERSION_CONFLICT', 409);
+    }
+
+    /** Fail stale writes before even taking the publication lease, so no pointer/lease state is touched. */
+    private async assertExpectedVersionPrecondition(
+        domainId: string,
+        problemId: number,
+        expectedVersion: number | undefined,
+    ) {
+        if (expectedVersion === undefined) return;
+        const publication = await this.repository.findPublication(domainId, problemId);
+        if (expectedVersion !== normalizePublicationVersion(publication?.publicationVersion)) {
+            domain.fail('VERSION_CONFLICT', 409);
+        }
+    }
+
+    private notifyPublicationChanged(event: PublicationChangedEvent) {
+        const hook = this.onPublicationChanged;
+        if (!hook) return;
+        try {
+            const result = hook(event);
+            if (result && typeof (result as Promise<void>).catch === 'function') {
+                // Index/catalog refresh is post-commit and must never reject the caller or roll back.
+                (result as Promise<void>).catch(() => {});
+            }
+        } catch {
+            // Same fail-open contract for synchronous hooks.
+        }
+    }
+
+    async publish(
+        domainId: string,
+        problemId: number,
+        revisionId: string,
+        uid: number,
+        options: AuthoringActionOptions = {},
+    ) {
+        const expectedVersion = normalizeExpectedVersion(options.expectedVersion);
+        const meta = actionMeta(options);
+        await this.assertExpectedVersionPrecondition(domainId, problemId, expectedVersion);
+        const committed = await this.publicationLock(domainId, problemId, async (lock) => {
+            this.assertExpectedVersion(expectedVersion, lock);
             const revision = await this.revision(domainId, problemId, revisionId);
             if (!revision || !['validated', 'published'].includes(revision.status)) {
                 domain.fail('VALIDATED_REVISION_REQUIRED', 409);
@@ -262,18 +397,41 @@ export class AuthoringContext {
                 revision.digest,
                 uid,
             );
-            if (!active.matchedCount) domain.fail('PUBLICATION_LEASE_EXPIRED', 409);
+            if (!active) domain.fail('PUBLICATION_LEASE_EXPIRED', 409);
+            const publicationVersion = normalizePublicationVersion(active.publicationVersion);
             await this.catalog.setVisibility(domainId, problemId, lock.epoch, false);
-            await this.audit.log(domainId, uid, 'revision.publish', revisionId);
-            return { revisionId, status: 'published' };
+            await this.audit.log(domainId, uid, 'revision.publish', revisionId, meta);
+            return {
+                result: { revisionId, status: 'published', publicationVersion },
+                event: {
+                    problemId,
+                    revisionId,
+                    publicationVersion,
+                    status: 'published',
+                    requestId: meta.requestId,
+                } satisfies PublicationChangedEvent,
+            };
         });
+        this.notifyPublicationChanged(committed.event);
+        return committed.result;
     }
 
-    async archive(domainId: string, problemId: number, revisionId: string, uid: number) {
-        return this.publicationLock(domainId, problemId, async (lock) => {
+    async archive(
+        domainId: string,
+        problemId: number,
+        revisionId: string,
+        uid: number,
+        options: AuthoringActionOptions = {},
+    ) {
+        const expectedVersion = normalizeExpectedVersion(options.expectedVersion);
+        const meta = actionMeta(options);
+        await this.assertExpectedVersionPrecondition(domainId, problemId, expectedVersion);
+        const committed = await this.publicationLock(domainId, problemId, async (lock) => {
+            this.assertExpectedVersion(expectedVersion, lock);
             const revision = await this.revision(domainId, problemId, revisionId);
             if (!revision) domain.fail('REVISION_NOT_FOUND', 404);
             const current = await this.repository.findPublicationForRevision(domainId, problemId, revisionId);
+            let publicationVersion: number;
             if (current) {
                 const removed = await this.repository.clearActiveRevision(
                     domainId,
@@ -283,13 +441,77 @@ export class AuthoringContext {
                     lock.lockToken,
                     uid,
                 );
-                if (!removed.matchedCount) domain.fail('PUBLICATION_LEASE_EXPIRED', 409);
+                if (!removed) domain.fail('PUBLICATION_LEASE_EXPIRED', 409);
+                publicationVersion = normalizePublicationVersion(removed.publicationVersion);
                 await this.catalog.setVisibility(domainId, problemId, lock.epoch, true);
+                const archived = await this.repository.markRevisionArchived(revision._id, lock.epoch, uid);
+                if (!archived.matchedCount) domain.fail('REVISION_CONFLICT', 409);
+            } else {
+                const archived = await this.repository.markRevisionArchived(revision._id, lock.epoch, uid);
+                if (!archived.matchedCount) domain.fail('REVISION_CONFLICT', 409);
+                const bumped = await this.repository.incrementPublicationVersion(
+                    domainId,
+                    problemId,
+                    lock.epoch,
+                    lock.lockToken,
+                );
+                if (!bumped) domain.fail('PUBLICATION_LEASE_EXPIRED', 409);
+                publicationVersion = normalizePublicationVersion(bumped.publicationVersion);
             }
-            const archived = await this.repository.markRevisionArchived(revision._id, lock.epoch, uid);
-            if (!archived.matchedCount) domain.fail('REVISION_CONFLICT', 409);
-            await this.audit.log(domainId, uid, 'revision.archive', revisionId);
-            return { revisionId, status: 'archived' };
+            await this.audit.log(domainId, uid, 'revision.archive', revisionId, meta);
+            return {
+                result: { revisionId, status: 'archived', publicationVersion },
+                event: {
+                    problemId,
+                    revisionId,
+                    publicationVersion,
+                    status: 'archived',
+                    requestId: meta.requestId,
+                } satisfies PublicationChangedEvent,
+            };
         });
+        this.notifyPublicationChanged(committed.event);
+        return committed.result;
+    }
+
+    async restore(
+        domainId: string,
+        problemId: number,
+        revisionId: string,
+        uid: number,
+        options: AuthoringActionOptions = {},
+    ) {
+        const expectedVersion = normalizeExpectedVersion(options.expectedVersion);
+        const meta = actionMeta(options);
+        await this.assertExpectedVersionPrecondition(domainId, problemId, expectedVersion);
+        const committed = await this.publicationLock(domainId, problemId, async (lock) => {
+            this.assertExpectedVersion(expectedVersion, lock);
+            const revision = await this.revision(domainId, problemId, revisionId);
+            if (!revision) domain.fail('REVISION_NOT_FOUND', 404);
+            if (revision.status !== 'archived') domain.fail('INVALID_REVISION_STATE', 409);
+            const restored = await this.repository.markRevisionRestored(revision._id, lock.epoch, uid);
+            if (!restored.matchedCount) domain.fail('INVALID_REVISION_STATE', 409);
+            const bumped = await this.repository.incrementPublicationVersion(
+                domainId,
+                problemId,
+                lock.epoch,
+                lock.lockToken,
+            );
+            if (!bumped) domain.fail('PUBLICATION_LEASE_EXPIRED', 409);
+            const publicationVersion = normalizePublicationVersion(bumped.publicationVersion);
+            await this.audit.log(domainId, uid, 'revision.restore', revisionId, meta);
+            return {
+                result: { revisionId, status: 'validated', publicationVersion },
+                event: {
+                    problemId,
+                    revisionId,
+                    publicationVersion,
+                    status: 'validated',
+                    requestId: meta.requestId,
+                } satisfies PublicationChangedEvent,
+            };
+        });
+        this.notifyPublicationChanged(committed.event);
+        return committed.result;
     }
 }

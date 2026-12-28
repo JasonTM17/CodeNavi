@@ -318,6 +318,17 @@ async function executeRecordTask(app, ObjectId, recordId) {
     await app.service.executeTask(task);
 }
 
+function recordSnapshot(record) {
+    return {
+        revisionId: record?.codenavi?.revisionId ?? null,
+        revisionDigest: record?.codenavi?.revisionDigest ?? null,
+        code: record?.code ?? null,
+        lifecycle: record?.codenavi?.lifecycle ?? null,
+        verdict: record?.codenavi?.verdict ?? null,
+        generation: record?.codenavi?.generation ?? null,
+    };
+}
+
 async function collect(app, info, ObjectId) {
     const origin = info.origin;
     const clients = {
@@ -422,13 +433,34 @@ async function collect(app, info, ObjectId) {
 
     const validateRev1 = await author101.req('POST', `${revUrl1(rev1)}/validate`, {});
     assert.equal(validateRev1.status, 200, `P1 validate failed: ${validateRev1.status} ${validateRev1.text}`);
-    const publishWrongExpectedVersion = await author101.req(
+    const publishWrongExpectedVersion = await admin.req(
         'POST',
         `${revUrl1(rev1)}/publish`,
         { expectedVersion: 999 },
+        { 'X-Request-Id': 'tc41-req-publish-wrong-1' },
+    );
+    assert.equal(
+        publishWrongExpectedVersion.status,
+        409,
+        `P1 wrong expectedVersion must conflict: ${publishWrongExpectedVersion.status} ${publishWrongExpectedVersion.text}`,
+    );
+    assert.equal(publishWrongExpectedVersion.json?.error?.code, 'VERSION_CONFLICT');
+    const pointerAfterWrongExpectedVersion = await publicationRows(app, pid1);
+    assert.equal(
+        pointerAfterWrongExpectedVersion.some((row) => typeof row.revisionId === 'string' && row.revisionId.length > 0),
+        false,
+        'rejected stale expectedVersion must not create or move the active pointer',
+    );
+    const publishRev1 = await author101.req(
+        'POST',
+        `${revUrl1(rev1)}/publish`,
+        { expectedVersion: 0, reason: '  phase41\n release\tcandidate  ' },
         { 'X-Request-Id': 'tc41-req-publish-p1' },
     );
-    assert.equal(publishWrongExpectedVersion.status, 200, `P1 publish failed: ${publishWrongExpectedVersion.status} ${publishWrongExpectedVersion.text}`);
+    assert.equal(publishRev1.status, 200, `P1 publish failed: ${publishRev1.status} ${publishRev1.text}`);
+    assert.equal(publishRev1.json.status, 'published');
+    assert.equal(publishRev1.json.revisionId, rev1);
+    assert.equal(publishRev1.json.publicationVersion, 1);
 
     const publishedDetailResponses = {};
     for (const [role, client] of Object.entries(hiddenRoleClients)) {
@@ -448,6 +480,7 @@ async function collect(app, info, ObjectId) {
     const pointerAfterPublish1 = await publicationRows(app, pid1);
     assert.equal(pointerAfterPublish1.length, 1);
     assert.equal(pointerAfterPublish1[0].revisionId, rev1);
+    assert.equal(pointerAfterPublish1[0].publicationVersion, 1);
 
     // Learner submission against the published revision 1, executed to completion.
     const submitRev1 = await learner.req('POST', SUBMISSIONS_PATH, {
@@ -476,12 +509,16 @@ async function collect(app, info, ObjectId) {
     const auditAfterRev1 = await admin.req('GET', `${AUDIT_LOGS_PATH}?limit=100`);
     assert.equal(auditAfterRev1.status, 200);
     const auditItemsAfterRev1 = auditAfterRev1.json.items;
-    const auditHttpItemKeys = keysOf(auditItemsAfterRev1[0]);
     const publishEntriesRev1 = auditItemsAfterRev1.filter(
         (item) => item.action === 'revision.publish' && item.subject === rev1,
     );
     assert.equal(publishEntriesRev1.length, 1);
-    const publishAuditVerification = verifyAuditEvent(publishEntriesRev1[0], { sentinels: ALL_SENTINELS });
+    const publishAuditEntryRev1 = publishEntriesRev1[0];
+    const auditHttpItemKeys = keysOf(publishAuditEntryRev1);
+    assert.equal(publishAuditEntryRev1.uid, 101);
+    assert.equal(publishAuditEntryRev1.reason, 'phase41 release candidate');
+    assert.equal(publishAuditEntryRev1.requestId, 'tc41-req-publish-p1');
+    const publishAuditVerification = verifyAuditEvent(publishAuditEntryRev1, { sentinels: ALL_SENTINELS });
     const storeAuditRowsProbe = await app.service.audit.find({ domainId: 'default' }).toArray();
     const auditStoreItemKeys = keysOf(storeAuditRowsProbe[0]);
 
@@ -646,6 +683,8 @@ async function collect(app, info, ObjectId) {
     await executeRecordTask(app, ObjectId, rid2);
     const readP2Submission = await learner.req('GET', `${SUBMISSIONS_PATH}/${rid2}`);
     assert.equal(readP2Submission.status, 200);
+    const p2RecordBeforeArchive = await app.service.records.findOne({ _id: new ObjectId(rid2) });
+    const p2RecordBeforeArchiveSnapshot = recordSnapshot(p2RecordBeforeArchive);
 
     const archiveP2 = await author102a.req('POST', `${revUrl2(revImported)}/archive`, {});
     assert.equal(archiveP2.status, 200);
@@ -663,7 +702,37 @@ async function collect(app, info, ObjectId) {
     const historyP2Archived = await learner.req('GET', `${SUBMISSIONS_PATH}?problemId=${pid2}`);
     assert.equal(historyP2Archived.status, 200);
     const archivedRepublishP2 = await author102a.req('POST', `${revUrl2(revImported)}/publish`, {});
-    const restoreEndpointP2 = await author102a.req('POST', `${revUrl2(revImported)}/restore`, {});
+    assert.equal(archivedRepublishP2.status, 409);
+    assert.equal(archivedRepublishP2.json?.error?.code, 'VALIDATED_REVISION_REQUIRED');
+    const restoreEndpointP2 = await admin.req('POST', `${revUrl2(revImported)}/restore`, {
+        reason: 'restore archived revision',
+    });
+    assert.equal(restoreEndpointP2.status, 200, `P2 restore failed: ${restoreEndpointP2.status} ${restoreEndpointP2.text}`);
+    assert.equal(restoreEndpointP2.json.status, 'validated');
+    assert.equal(restoreEndpointP2.json.revisionId, revImported);
+    assert.equal(restoreEndpointP2.json.publicationVersion, 3);
+    const restoredDetailP2 = await author102a.req('GET', `${revUrl2(revImported)}`);
+    assert.equal(restoredDetailP2.status, 200);
+    assert.equal(restoredDetailP2.json.status, 'validated');
+    assert.equal(restoredDetailP2.json.revisionId, revImported);
+    assert.equal(restoredDetailP2.json.digest, importP2.json.digest, 'restore must preserve the revision digest');
+    const restoredManifestMatchesOriginal = isDeepStrictEqual(
+        restoredDetailP2.json.manifest,
+        manifest(21, SENTINEL_BASES.p2r21),
+    );
+    assert.equal(restoredManifestMatchesOriginal, true, 'restore must preserve the immutable manifest');
+    const p2RecordAfterRestore = await app.service.records.findOne({ _id: new ObjectId(rid2) });
+    const p2RecordAfterRestoreSnapshot = recordSnapshot(p2RecordAfterRestore);
+    const p2RecordUnchangedByRestore = isDeepStrictEqual(p2RecordAfterRestoreSnapshot, p2RecordBeforeArchiveSnapshot);
+    assert.equal(p2RecordUnchangedByRestore, true, 'restore must leave historical submissions untouched');
+    const problemP2AfterRestore = await problemRow(app, pid2);
+    const catalogP2AfterRestoreGuest = await guest.req('GET', `${CATALOG_PATH}/${pid2}`);
+    assert.equal(problemP2AfterRestore?.hidden, true);
+    assert.equal(catalogP2AfterRestoreGuest.status, 404);
+    assert.equal(catalogP2AfterRestoreGuest.json?.error?.code, 'PROBLEM_NOT_FOUND');
+    const restoreNonArchivedP2 = await admin.req('POST', `${revUrl2(revImported)}/restore`, {});
+    assert.equal(restoreNonArchivedP2.status, 409);
+    assert.equal(restoreNonArchivedP2.json?.error?.code, 'INVALID_REVISION_STATE');
 
     const recoveryCreate = await author102a.req('POST', `${AUTHORING_PATH}/${pid2}/revisions`, {
         manifest: manifest(21, SENTINEL_BASES.p2r21),
@@ -802,7 +871,7 @@ async function collect(app, info, ObjectId) {
     const finalAudit = await admin.req('GET', `${AUDIT_LOGS_PATH}?limit=100`);
     assert.equal(finalAudit.status, 200);
     const finalAuditItems = finalAudit.json.items;
-    const finalAuditKeysSet = [...new Set(finalAuditItems.map((item) => JSON.stringify(keysOf(item))))];
+    const finalAuditKeysSet = [...new Set(finalAuditItems.map((item) => JSON.stringify(keysOf(item))))].sort();
     const publishAuditItems = finalAuditItems.filter((item) => item.action === 'revision.publish');
     assert.ok(publishAuditItems.length > 0);
     const finalAuditVerification = verifyAuditEvent(publishAuditItems[0], { sentinels: ALL_SENTINELS });
@@ -813,9 +882,16 @@ async function collect(app, info, ObjectId) {
     const auditEntriesWithRequestId = finalAuditItems.filter(
         (item) => Object.hasOwn(item, 'requestId') || Object.hasOwn(item, 'request_id'),
     ).length;
+    const auditAllHaveRequestId = finalAuditItems.every(
+        (item) => typeof item.requestId === 'string' && item.requestId.length >= 8 && item.requestId.length <= 64,
+    );
+    assert.equal(auditAllHaveRequestId, true);
+    assert.equal(auditEntriesWithReason, 2);
+    assert.equal(auditEntriesWithRequestId, finalAuditItems.length);
     const auditAllHaveActorUid = finalAuditItems.every(
         (item) => typeof item.uid === 'number' && Number.isSafeInteger(item.uid) && item.uid >= 0,
     );
+    assert.equal(auditAllHaveActorUid, true);
     const auditActionCount = (action) => finalAuditItems.filter((item) => item.action === action).length;
 
     const publicLeakCounts = {
@@ -862,12 +938,14 @@ async function collect(app, info, ObjectId) {
                 hasHiddenTestcase: Array.isArray(authorDetail.json.manifest?.testcases)
                     ? authorDetail.json.manifest.testcases.some((testcase) => testcase.hidden === true)
                     : false,
+                publicationVersion: authorDetail.json.publicationVersion,
                 privateSentinelCountPositive: privatePresentInAuthorDetail,
             },
             adminDetailDto: {
                 status: adminDetail.status,
                 keysSorted: adminDetailKeys,
                 keysEqualAuthorDetailKeys: JSON.stringify(adminDetailKeys) === JSON.stringify(authorDetailKeys),
+                publicationVersion: adminDetail.json.publicationVersion,
                 privateSentinelCountPositive: auditLeakCount(adminDetail.text, ALL_SENTINELS) > 0,
             },
             authorPreviewDto: {
@@ -894,6 +972,7 @@ async function collect(app, info, ObjectId) {
             revisionListDto: {
                 status: revisionListDraft.status,
                 responseKeysSorted: keysOf(revisionListDraft.json),
+                publicationVersion: revisionListDraft.json.publicationVersion,
                 itemKeysSorted: revisionListItemKeys,
                 privateSentinelCount: publicLeakCounts.revisionList,
                 itemHasManifest: Object.hasOwn(revisionListDraft.json.items[0] || {}, 'manifest'),
@@ -940,19 +1019,32 @@ async function collect(app, info, ObjectId) {
             },
         },
         expectedVersionBoundary: {
-            expectedVersionFieldExistsInCleanHeadRouteSchema: false,
             createDraftWithExpectedVersionStatus: unexpectedDraftField.status,
             createDraftWithExpectedVersionErrorCode: unexpectedDraftField.json?.error?.code ?? null,
+            publishRouteHonorsExpectedVersionBody: publishWrongExpectedVersion.status === 409
+                && publishRev1.status === 200,
             publishWithWrongExpectedVersionStatus: publishWrongExpectedVersion.status,
+            publishWithWrongExpectedVersionErrorCode: publishWrongExpectedVersion.json?.error?.code ?? null,
             publishWithWrongExpectedVersionResponseKeysSorted: keysOf(publishWrongExpectedVersion.json),
             publishWithWrongExpectedVersionResponseStatus: publishWrongExpectedVersion.json?.status ?? null,
+            publishWithWrongExpectedVersionPointerUnchanged: pointerAfterWrongExpectedVersion.every(
+                (row) => typeof row.revisionId !== 'string' || row.revisionId.length === 0,
+            ),
+            publishWithMatchingExpectedVersionStatus: publishRev1.status,
+            publishWithMatchingExpectedVersionResponseKeysSorted: keysOf(publishRev1.json),
+            publishWithMatchingExpectedVersionResponseStatus: publishRev1.json?.status ?? null,
+            publishWithMatchingExpectedVersionPublicationVersion: publishRev1.json?.publicationVersion ?? null,
+            publicationVersionOnPointerAfterRev1Publish: pointerAfterPublish1[0]?.publicationVersion ?? null,
             publishIgnoredExpectedVersionBecauseStatusWas200: publishWrongExpectedVersion.status === 200,
             modelDecisionForWrongExpectedVersion: modelRejectedExpectedVersion.decision,
             staleDraftPublishStatus: publishDraftRev2.status,
             staleDraftPublishErrorCode: publishDraftRev2.json?.error?.code ?? null,
             pointerUnchangedAfterRejectedStaleDraftPublish:
                 pointerAfterRejectedDraftPublish[0]?.revisionId === rev1,
-            serverEnforcedExpectedVersionOptimisticLock: false,
+            serverEnforcedExpectedVersionOptimisticLock: publishWrongExpectedVersion.status === 409
+                && publishWrongExpectedVersion.json?.error?.code === 'VERSION_CONFLICT'
+                && publishRev1.status === 200
+                && publishRev1.json?.publicationVersion === 1,
         },
         lifecycle: {
             createStatus: p1Create.status,
@@ -962,9 +1054,9 @@ async function collect(app, info, ObjectId) {
             validateRuntimes: validateRev1.json?.runtimes ?? [],
             validateStatusValue: validateRev1.json?.status ?? null,
             previewStatus: preview.status,
-            publishStatus: publishWrongExpectedVersion.status,
-            publishResponseKeysSorted: keysOf(publishWrongExpectedVersion.json),
-            publishStatusValue: publishWrongExpectedVersion.json?.status ?? null,
+            publishStatus: publishRev1.status,
+            publishResponseKeysSorted: keysOf(publishRev1.json),
+            publishStatusValue: publishRev1.json?.status ?? null,
             updateByNewImmutableDraftStatus: createRev2.status,
             updateByNewImmutableDraftResponseKeysSorted: keysOf(createRev2.json),
             importStatus: importP2.status,
@@ -990,6 +1082,19 @@ async function collect(app, info, ObjectId) {
             archivedRepublishErrorCode: archivedRepublishP2.json?.error?.code ?? null,
             restoreEndpointStatus: restoreEndpointP2.status,
             restoreEndpointErrorCode: restoreEndpointP2.json?.error?.code ?? null,
+            restoreEndpointResponseKeysSorted: keysOf(restoreEndpointP2.json),
+            restoreEndpointStatusValue: restoreEndpointP2.json?.status ?? null,
+            restoreEndpointRevisionIdEqualsArchived: restoreEndpointP2.json?.revisionId === revImported,
+            restoreEndpointPublicationVersion: restoreEndpointP2.json?.publicationVersion ?? null,
+            restoreEndpointPreservesDigest: restoredDetailP2.json?.digest === importP2.json?.digest,
+            restoreEndpointPreservesManifest: restoredManifestMatchesOriginal,
+            restoreEndpointPreservesHistoricalRecord: p2RecordUnchangedByRestore,
+            restoreEndpointDetailStatus: restoredDetailP2.json?.status ?? null,
+            restoreEndpointProblemRemainsHidden: problemP2AfterRestore?.hidden === true,
+            restoreEndpointCatalogGuestStillHiddenStatus: catalogP2AfterRestoreGuest.status,
+            restoreEndpointCatalogGuestStillHiddenCode: catalogP2AfterRestoreGuest.json?.error?.code ?? null,
+            restoreEndpointNonArchivedRetryStatus: restoreNonArchivedP2.status,
+            restoreEndpointNonArchivedRetryErrorCode: restoreNonArchivedP2.json?.error?.code ?? null,
             recoveryNewDraftStatus: recoveryCreate.status,
             recoveryNewDraftDigestEqualsArchivedDigest:
                 recoveryCreate.json?.digest === importP2.json?.digest,
@@ -1007,16 +1112,23 @@ async function collect(app, info, ObjectId) {
             publishEntryCountAfterFirstPublish: publishEntriesRev1.length,
             publishEntryUidIsOwnerUid: publishEntriesRev1[0]?.uid === 101,
             publishEntrySubjectEqualsRevisionId: publishEntriesRev1[0]?.subject === rev1,
+            publishEntryReasonSanitized: publishEntriesRev1[0]?.reason === 'phase41 release candidate',
+            publishEntryReason: publishEntriesRev1[0]?.reason ?? null,
+            publishEntryRequestIdMatchesHeader: publishEntriesRev1[0]?.requestId === 'tc41-req-publish-p1',
             publishEntryVerification: publishAuditVerification,
             finalPublishEntryVerification: finalAuditVerification,
             httpAuditEntriesWithReasonCount: auditEntriesWithReason,
             httpAuditEntriesWithRequestIdCount: auditEntriesWithRequestId,
+            httpAuditEntriesTotalCount: finalAuditItems.length,
+            httpAuditEntriesAllHaveRequestId: auditAllHaveRequestId,
             httpAuditEntriesAllHaveActorUid: auditAllHaveActorUid,
             httpAuditEntriesContainDomainId: finalAuditKeysSet.some((pattern) => pattern.includes('domainId')),
             storeAuditEntriesContainDomainId: auditStoreItemKeys.includes('domainId'),
             publishDecisionEventCount: auditActionCount('revision.publish'),
             validateDecisionEventCount: auditActionCount('revision.validate'),
             archiveDecisionEventCount: auditActionCount('revision.archive'),
+            restoreDecisionEventCount: auditActionCount('revision.restore'),
+            restoreAuditLogged: finalAuditItems.some((item) => item.action === 'revision.restore'),
             fullExportAuditEventCount: auditActionCount('revision.full-export'),
             privateReadAuditEventCount: auditActionCount('revision.private-read'),
             fullExportAuditLogged: auditItemsAfterRev1.some((item) => item.action === 'revision.full-export'),
@@ -1024,12 +1136,14 @@ async function collect(app, info, ObjectId) {
             auditPublishEntriesForRev1AfterTwoRevisions: auditRev1CountAfterRev2,
             auditPublishEntriesForRev2AfterTwoRevisions: auditRev2CountAfterRev2,
             publishResponseRequestIdHeaderEchoed:
-                publishWrongExpectedVersion.headers.get('x-request-id') === 'tc41-req-publish-p1',
+                publishRev1.headers.get('x-request-id') === 'tc41-req-publish-p1',
             errorEnvelopeRequestIdMatchesHeader:
                 guestCreateAttempt.headers.get('x-request-id') === guestCreateAttempt.json?.error?.requestId &&
                 typeof guestCreateAttempt.json?.error?.requestId === 'string' &&
                 guestCreateAttempt.json.error.requestId.length > 0,
             auditSerializedContainsPublishRequestIdHeaderValue: auditAfterRev1.text.includes('tc41-req-publish-p1'),
+            auditPublishEntryRequestIdEqualsHeaderValue:
+                publishEntriesRev1[0]?.requestId === 'tc41-req-publish-p1',
             auditHttpPrivateSentinelOccurrences: auditHttpLeakCount,
             auditStorePrivateSentinelOccurrences: auditStoreLeakCount,
             auditSentinelsCheckedCount: ALL_SENTINELS.length,
@@ -1145,15 +1259,23 @@ async function collect(app, info, ObjectId) {
             secondRevisionRepublishedStatus: restorePointerRev2.status,
             activePointerRestoredToRev2: pointerAfterRestoreRev2[0]?.revisionId === rev2,
             catalogPublicRevisionIsRev2: catalogAfterRestoreRev2.json?.revisionId === rev2,
-            archiveThenRestoreArchivedRevisionSameIdSupported: false,
-            archiveThenRestoreArchivedRevisionSameIdStatus: archivedRepublishP2.status,
-            archiveThenRestoreArchivedRevisionSameIdErrorCode: archivedRepublishP2.json?.error?.code ?? null,
+            archivedRepublishBeforeRestoreStatus: archivedRepublishP2.status,
+            archivedRepublishBeforeRestoreErrorCode: archivedRepublishP2.json?.error?.code ?? null,
+            archiveThenRestoreArchivedRevisionSameIdSupported:
+                restoreEndpointP2.status === 200 && restoreEndpointP2.json?.status === 'validated',
+            archiveThenRestoreArchivedRevisionSameIdStatus: restoreEndpointP2.status,
+            archiveThenRestoreArchivedRevisionSameIdErrorCode: restoreEndpointP2.json?.error?.code ?? null,
+            archiveThenRestoreResponseStatusValue: restoreEndpointP2.json?.status ?? null,
+            archiveThenRestorePreservesRevisionId: restoreEndpointP2.json?.revisionId === revImported,
+            archiveThenRestorePreservesDigest: restoredDetailP2.json?.digest === importP2.json?.digest,
+            archiveThenRestorePreservesManifest: restoredManifestMatchesOriginal,
+            archiveThenRestorePreservesHistoricalRecord: p2RecordUnchangedByRestore,
         },
         searchIndexDecoupling: {
-            publishResponseKeysSorted: keysOf(publishWrongExpectedVersion.json),
+            publishResponseKeysSorted: keysOf(publishRev1.json),
             publishReturnsSearchIndexJobId:
-                Object.hasOwn(publishWrongExpectedVersion.json || {}, 'indexJobId') ||
-                Object.hasOwn(publishWrongExpectedVersion.json || {}, 'searchIndexJobId'),
+                Object.hasOwn(publishRev1.json || {}, 'indexJobId') ||
+                Object.hasOwn(publishRev1.json || {}, 'searchIndexJobId'),
             devOutboxStatus: devOutbox.status,
             devOutboxKeysSorted: outboxKeys,
             devOutboxEntryCount: outboxEntries,

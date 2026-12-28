@@ -45,14 +45,67 @@ export function exportQueryDto(searchParams: URLSearchParams): boolean {
     return searchParams.get('full') === 'true';
 }
 
+/** Bounded single-line audit reason; control characters are stripped, never stored. */
+export const MAX_REASON_LENGTH = 200;
+
+export function sanitizeReason(value: unknown): string | undefined {
+    if (value === undefined) return undefined;
+    if (typeof value !== 'string') domain.fail('INVALID_REASON', 400);
+    const cleaned = value.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!cleaned) return undefined;
+    if (cleaned.length > MAX_REASON_LENGTH) domain.fail('INVALID_REASON', 400);
+    return cleaned;
+}
+
+/** Optional optimistic lock value; absent preserves legacy callers, invalid types fail 400. */
+export function parseExpectedVersion(value: unknown): number {
+    if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) {
+        domain.fail('INVALID_EXPECTED_VERSION', 400);
+    }
+    return value;
+}
+
+/** Mutating revision action body (`publish`/`archive`/`restore`/`validate`). */
+export function revisionActionBodyDto(
+    body: any,
+    options: { allowExpectedVersion?: boolean } = {},
+): { expectedVersion?: number; reason?: string } {
+    if (!body || typeof body !== 'object' || Array.isArray(body)) domain.fail('INVALID_JSON', 400);
+    const result: { expectedVersion?: number; reason?: string } = {};
+    if (options.allowExpectedVersion && Object.hasOwn(body, 'expectedVersion') && body.expectedVersion !== undefined) {
+        result.expectedVersion = parseExpectedVersion(body.expectedVersion);
+    }
+    if (Object.hasOwn(body, 'reason') && body.reason !== undefined) {
+        const reason = sanitizeReason(body.reason);
+        if (reason !== undefined) result.reason = reason;
+    }
+    return result;
+}
+
+/** GET export/read query reason, if supplied. */
+export function queryReasonDto(searchParams: URLSearchParams): string | undefined {
+    if (!searchParams.has('reason')) return undefined;
+    return sanitizeReason(searchParams.get('reason') ?? undefined);
+}
+
+export function normalizePublicationVersion(value: unknown): number {
+    return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : 0;
+}
+
 /** Private single-revision read response. */
-export function revisionDetailDto(revision: any) {
+export function revisionDetailDto(revision: any, publicationVersion = 0) {
     return {
         revisionId: revision._id,
         status: revision.status,
         digest: revision.digest,
         manifest: revision.manifest,
+        publicationVersion: normalizePublicationVersion(publicationVersion),
     };
+}
+
+/** Revision list response with the problem's current publication version. */
+export function revisionListDto(page: any, publicationVersion = 0) {
+    return { ...page, publicationVersion: normalizePublicationVersion(publicationVersion) };
 }
 
 /** Public preview projection of a revision. */

@@ -289,10 +289,26 @@ test('Phase 41 clean-HEAD HTTP audit rerun matches committed evidence and measur
     assert.equal(s.rolesAndDtos.reviewerRoleSwitch.status, 400);
     assert.equal(s.rolesAndDtos.reviewerRoleSwitch.errorCode, 'INVALID_ROLE');
     assert.equal(s.rolesAndDtos.distinctReviewerRoleExists, false);
-    assert.deepEqual(s.rolesAndDtos.authorDetailDto.keysSorted, ['digest', 'manifest', 'revisionId', 'status']);
+    assert.deepEqual(s.rolesAndDtos.authorDetailDto.keysSorted, [
+        'digest',
+        'manifest',
+        'publicationVersion',
+        'revisionId',
+        'status',
+    ]);
+    assert.equal(s.rolesAndDtos.authorDetailDto.publicationVersion, 0);
     assert.equal(s.rolesAndDtos.authorDetailDto.hasHiddenTestcase, true);
     assert.equal(s.rolesAndDtos.authorDetailDto.privateSentinelCountPositive, true);
     assert.equal(s.rolesAndDtos.adminDetailDto.keysEqualAuthorDetailKeys, true);
+    assert.equal(s.rolesAndDtos.adminDetailDto.publicationVersion, 0);
+    assert.deepEqual(s.rolesAndDtos.revisionListDto.responseKeysSorted, [
+        'hasMore',
+        'items',
+        'nextCursor',
+        'pageSize',
+        'publicationVersion',
+    ]);
+    assert.equal(s.rolesAndDtos.revisionListDto.publicationVersion, 0);
     assert.deepEqual(s.rolesAndDtos.authorExportFullDto.keysSorted, ['manifest']);
     assert.equal(s.rolesAndDtos.authorExportFullDto.privateSentinelCountPositive, true);
     assert.equal(s.rolesAndDtos.publicCatalogGuestDto.privateSentinelCount, 0);
@@ -331,19 +347,31 @@ test('Phase 41 clean-HEAD HTTP audit rerun matches committed evidence and measur
     assert.equal(matrix.nonOwnerAuthorCreateDraft.status, 403);
     assert.equal(matrix.adminStaffPublishOtherAuthorProblem.status, 200);
 
-    // Expected-version boundary: absent on clean HEAD.
+    // Expected-version boundary: stale version conflicts without moving the pointer.
     const ev = s.expectedVersionBoundary;
-    assert.equal(ev.expectedVersionFieldExistsInCleanHeadRouteSchema, false);
     assert.equal(ev.createDraftWithExpectedVersionStatus, 400);
     assert.equal(ev.createDraftWithExpectedVersionErrorCode, 'UNEXPECTED_FIELD');
-    assert.equal(ev.publishWithWrongExpectedVersionStatus, 200);
-    assert.equal(ev.publishWithWrongExpectedVersionResponseStatus, 'published');
-    assert.equal(ev.publishIgnoredExpectedVersionBecauseStatusWas200, true);
+    assert.equal(ev.publishRouteHonorsExpectedVersionBody, true);
+    assert.equal(ev.publishWithWrongExpectedVersionStatus, 409);
+    assert.equal(ev.publishWithWrongExpectedVersionErrorCode, 'VERSION_CONFLICT');
+    assert.deepEqual(ev.publishWithWrongExpectedVersionResponseKeysSorted, ['error']);
+    assert.equal(ev.publishWithWrongExpectedVersionResponseStatus, null);
+    assert.equal(ev.publishWithWrongExpectedVersionPointerUnchanged, true);
+    assert.equal(ev.publishWithMatchingExpectedVersionStatus, 200);
+    assert.deepEqual(ev.publishWithMatchingExpectedVersionResponseKeysSorted, [
+        'publicationVersion',
+        'revisionId',
+        'status',
+    ]);
+    assert.equal(ev.publishWithMatchingExpectedVersionResponseStatus, 'published');
+    assert.equal(ev.publishWithMatchingExpectedVersionPublicationVersion, 1);
+    assert.equal(ev.publicationVersionOnPointerAfterRev1Publish, 1);
+    assert.equal(ev.publishIgnoredExpectedVersionBecauseStatusWas200, false);
     assert.equal(ev.modelDecisionForWrongExpectedVersion, 'conflict_stale');
     assert.equal(ev.staleDraftPublishStatus, 409);
     assert.equal(ev.staleDraftPublishErrorCode, 'VALIDATED_REVISION_REQUIRED');
     assert.equal(ev.pointerUnchangedAfterRejectedStaleDraftPublish, true);
-    assert.equal(ev.serverEnforcedExpectedVersionOptimisticLock, false);
+    assert.equal(ev.serverEnforcedExpectedVersionOptimisticLock, true);
 
     // Lifecycle + archive + recovery.
     const lc = s.lifecycle;
@@ -352,6 +380,8 @@ test('Phase 41 clean-HEAD HTTP audit rerun matches committed evidence and measur
     assert.deepEqual(lc.validateRuntimes, ['javascript']);
     assert.equal(lc.previewStatus, 200);
     assert.equal(lc.publishStatus, 200);
+    assert.deepEqual(lc.publishResponseKeysSorted, ['publicationVersion', 'revisionId', 'status']);
+    assert.equal(lc.publishStatusValue, 'published');
     assert.equal(lc.updateByNewImmutableDraftStatus, 201);
     assert.equal(lc.importStatus, 201);
     assert.equal(lc.exportPublicStatus, 200);
@@ -368,8 +398,21 @@ test('Phase 41 clean-HEAD HTTP audit rerun matches committed evidence and measur
     assert.equal(lc.archivedSubmissionStillInLearnerHistory, true);
     assert.equal(lc.archivedRepublishStatus, 409);
     assert.equal(lc.archivedRepublishErrorCode, 'VALIDATED_REVISION_REQUIRED');
-    assert.equal(lc.restoreEndpointStatus, 404);
-    assert.equal(lc.restoreEndpointErrorCode, 'ROUTE_NOT_FOUND');
+    assert.equal(lc.restoreEndpointStatus, 200);
+    assert.equal(lc.restoreEndpointErrorCode, null);
+    assert.deepEqual(lc.restoreEndpointResponseKeysSorted, ['publicationVersion', 'revisionId', 'status']);
+    assert.equal(lc.restoreEndpointStatusValue, 'validated');
+    assert.equal(lc.restoreEndpointRevisionIdEqualsArchived, true);
+    assert.equal(lc.restoreEndpointPublicationVersion, 3);
+    assert.equal(lc.restoreEndpointPreservesDigest, true);
+    assert.equal(lc.restoreEndpointPreservesManifest, true);
+    assert.equal(lc.restoreEndpointPreservesHistoricalRecord, true);
+    assert.equal(lc.restoreEndpointDetailStatus, 'validated');
+    assert.equal(lc.restoreEndpointProblemRemainsHidden, true);
+    assert.equal(lc.restoreEndpointCatalogGuestStillHiddenStatus, 404);
+    assert.equal(lc.restoreEndpointCatalogGuestStillHiddenCode, 'PROBLEM_NOT_FOUND');
+    assert.equal(lc.restoreEndpointNonArchivedRetryStatus, 409);
+    assert.equal(lc.restoreEndpointNonArchivedRetryErrorCode, 'INVALID_REVISION_STATE');
     assert.equal(lc.recoveryNewDraftStatus, 201);
     assert.equal(lc.recoveryNewDraftDigestEqualsArchivedDigest, true);
     assert.equal(lc.recoveryNewDraftRevisionIdDiffersFromArchived, true);
@@ -378,36 +421,67 @@ test('Phase 41 clean-HEAD HTTP audit rerun matches committed evidence and measur
     assert.equal(lc.recoveredProblemHidden, false);
     assert.equal(lc.recoveredPublicRevisionIdIsRecovery, true);
 
-    // Audit minimal fields and zero private-test leak.
+    // Audit entries carry actor, optional sanitized reason and requestId with zero private-test leak.
     const au = s.audit;
-    assert.deepEqual(au.httpItemKeysSorted, ['action', 'createdAt', 'subject', 'uid']);
-    assert.ok(au.storeItemKeysSorted.includes('domainId'));
+    assert.deepEqual(au.httpItemKeysSorted, ['action', 'createdAt', 'reason', 'requestId', 'subject', 'uid']);
+    assert.deepEqual(au.storeItemKeysSorted, [
+        '_id',
+        'action',
+        'createdAt',
+        'domainId',
+        'requestId',
+        'subject',
+        'uid',
+    ]);
+    assert.deepEqual(au.finalHttpItemKeyPatterns, [
+        '["action","createdAt","reason","requestId","subject","uid"]',
+        '["action","createdAt","requestId","subject","uid"]',
+    ]);
     assert.equal(au.publishEntryCountAfterFirstPublish, 1);
     assert.equal(au.publishEntryUidIsOwnerUid, true);
     assert.equal(au.publishEntrySubjectEqualsRevisionId, true);
+    assert.equal(au.publishEntryReasonSanitized, true);
+    assert.equal(au.publishEntryReason, 'phase41 release candidate');
+    assert.equal(au.publishEntryRequestIdMatchesHeader, true);
     assert.equal(au.publishEntryVerification.hasActor, true);
-    assert.equal(au.publishEntryVerification.hasReason, false);
-    assert.equal(au.publishEntryVerification.hasRequestId, false);
-    assert.equal(au.publishEntryVerification.minimalFieldsOnly, true);
+    assert.equal(au.publishEntryVerification.hasReason, true);
+    assert.equal(au.publishEntryVerification.hasRequestId, true);
+    assert.equal(au.publishEntryVerification.minimalFieldsOnly, false);
+    assert.deepEqual(au.publishEntryVerification.fields, [
+        'action',
+        'createdAt',
+        'reason',
+        'requestId',
+        'subject',
+        'uid',
+    ]);
     assert.equal(au.publishEntryVerification.privateLeakCount, 0);
-    assert.equal(au.publishEntryVerification.ok, true);
-    assert.equal(au.finalPublishEntryVerification.ok, true);
-    assert.equal(au.httpAuditEntriesWithReasonCount, 0);
-    assert.equal(au.httpAuditEntriesWithRequestIdCount, 0);
+    assert.equal(au.finalPublishEntryVerification.hasActor, true);
+    assert.equal(au.finalPublishEntryVerification.hasReason, false);
+    assert.equal(au.finalPublishEntryVerification.hasRequestId, true);
+    assert.equal(au.finalPublishEntryVerification.privateLeakCount, 0);
+    assert.equal(au.httpAuditEntriesWithReasonCount, 2);
+    assert.equal(au.httpAuditEntriesWithRequestIdCount, au.httpAuditEntriesTotalCount);
+    assert.equal(au.httpAuditEntriesWithRequestIdCount, 39);
+    assert.equal(au.httpAuditEntriesAllHaveRequestId, true);
     assert.equal(au.httpAuditEntriesAllHaveActorUid, true);
     assert.equal(au.httpAuditEntriesContainDomainId, false);
     assert.equal(au.storeAuditEntriesContainDomainId, true);
     assert.equal(au.publishDecisionEventCount, 9);
     assert.equal(au.validateDecisionEventCount, 6);
     assert.equal(au.archiveDecisionEventCount, 1);
+    assert.equal(au.restoreDecisionEventCount, 1);
+    assert.equal(au.restoreAuditLogged, true);
     assert.equal(au.fullExportAuditEventCount, 2);
+    assert.equal(au.privateReadAuditEventCount, 11);
     assert.equal(au.fullExportAuditLogged, true);
     assert.equal(au.privateReadAuditLogged, true);
     assert.equal(au.auditPublishEntriesForRev1AfterTwoRevisions, 1);
     assert.equal(au.auditPublishEntriesForRev2AfterTwoRevisions, 1);
     assert.equal(au.publishResponseRequestIdHeaderEchoed, true);
     assert.equal(au.errorEnvelopeRequestIdMatchesHeader, true);
-    assert.equal(au.auditSerializedContainsPublishRequestIdHeaderValue, false);
+    assert.equal(au.auditSerializedContainsPublishRequestIdHeaderValue, true);
+    assert.equal(au.auditPublishEntryRequestIdEqualsHeaderValue, true);
     assert.equal(au.auditHttpPrivateSentinelOccurrences, 0);
     assert.equal(au.auditStorePrivateSentinelOccurrences, 0);
     assert.equal(au.auditSentinelsCheckedCount, 36);
@@ -522,14 +596,21 @@ test('Phase 41 clean-HEAD HTTP audit rerun matches committed evidence and measur
     assert.equal(rp.secondRevisionRepublishedStatus, 200);
     assert.equal(rp.activePointerRestoredToRev2, true);
     assert.equal(rp.catalogPublicRevisionIsRev2, true);
-    assert.equal(rp.archiveThenRestoreArchivedRevisionSameIdSupported, false);
-    assert.equal(rp.archiveThenRestoreArchivedRevisionSameIdStatus, 409);
-    assert.equal(rp.archiveThenRestoreArchivedRevisionSameIdErrorCode, 'VALIDATED_REVISION_REQUIRED');
+    assert.equal(rp.archivedRepublishBeforeRestoreStatus, 409);
+    assert.equal(rp.archivedRepublishBeforeRestoreErrorCode, 'VALIDATED_REVISION_REQUIRED');
+    assert.equal(rp.archiveThenRestoreArchivedRevisionSameIdSupported, true);
+    assert.equal(rp.archiveThenRestoreArchivedRevisionSameIdStatus, 200);
+    assert.equal(rp.archiveThenRestoreArchivedRevisionSameIdErrorCode, null);
+    assert.equal(rp.archiveThenRestoreResponseStatusValue, 'validated');
+    assert.equal(rp.archiveThenRestorePreservesRevisionId, true);
+    assert.equal(rp.archiveThenRestorePreservesDigest, true);
+    assert.equal(rp.archiveThenRestorePreservesManifest, true);
+    assert.equal(rp.archiveThenRestorePreservesHistoricalRecord, true);
 
     // Search index decoupling is not observable on clean HEAD.
     const si = s.searchIndexDecoupling;
     assert.equal(si.publishReturnsSearchIndexJobId, false);
-    assert.deepEqual(si.publishResponseKeysSorted, ['revisionId', 'status']);
+    assert.deepEqual(si.publishResponseKeysSorted, ['publicationVersion', 'revisionId', 'status']);
     assert.equal(si.devOutboxStatus, 200);
     assert.deepEqual(si.devOutboxKeysSorted, ['emailVerifications', 'passwordResets']);
     assert.equal(si.devOutboxEntryCount, 0);

@@ -204,7 +204,7 @@ export class AuthoringRepository {
         try {
             await this.publications.updateOne(
                 { domainId, problemId },
-                { $setOnInsert: { domainId, problemId, epoch: 0 } },
+                { $setOnInsert: { domainId, problemId, epoch: 0, publicationVersion: 0 } },
                 { upsert: true },
             );
         } catch (error: any) {
@@ -272,7 +272,27 @@ export class AuthoringRepository {
         );
     }
 
-    /** Point the publication lease at a revision while the lock is held. */
+    /** Restore an archived revision to validated without rewriting its immutable manifest/digest. */
+    async markRevisionRestored(revisionId: string, epoch: number, uid: number) {
+        return this.revisions.updateOne(
+            {
+                _id: revisionId,
+                status: 'archived',
+                $or: [{ controlEpoch: { $exists: false } }, { controlEpoch: { $lte: epoch } }],
+            },
+            {
+                $set: {
+                    status: 'validated',
+                    controlEpoch: epoch,
+                    restoredAt: new Date(),
+                    restoredBy: uid,
+                },
+                $unset: { archivedAt: '', archivedBy: '' },
+            },
+        );
+    }
+
+    /** Point the publication lease at a revision while the lock is held; bumps publicationVersion atomically. */
     async setActiveRevision(
         domainId: string,
         problemId: number,
@@ -282,7 +302,7 @@ export class AuthoringRepository {
         digest: string,
         uid: number,
     ) {
-        return this.publications.updateOne(
+        return this.publications.findOneAndUpdate(
             {
                 domainId,
                 problemId,
@@ -290,11 +310,15 @@ export class AuthoringRepository {
                 lockToken,
                 lockUntil: { $gt: new Date() },
             },
-            { $set: { revisionId, digest, updatedAt: new Date(), updatedBy: uid } },
+            {
+                $set: { revisionId, digest, updatedAt: new Date(), updatedBy: uid },
+                $inc: { publicationVersion: 1 },
+            },
+            { returnDocument: 'after' },
         );
     }
 
-    /** Remove the active pointer while the lock is held (archive path). */
+    /** Remove the active pointer while the lock is held (archive path); bumps publicationVersion atomically. */
     async clearActiveRevision(
         domainId: string,
         problemId: number,
@@ -303,7 +327,7 @@ export class AuthoringRepository {
         lockToken: string,
         uid: number,
     ) {
-        return this.publications.updateOne(
+        return this.publications.findOneAndUpdate(
             {
                 domainId,
                 problemId,
@@ -315,7 +339,61 @@ export class AuthoringRepository {
             {
                 $unset: { revisionId: '', digest: '' },
                 $set: { updatedAt: new Date(), updatedBy: uid },
+                $inc: { publicationVersion: 1 },
             },
+            { returnDocument: 'after' },
+        );
+    }
+
+    /** Bump publicationVersion for pointer-independent lifecycle changes (non-active archive, restore). */
+    async incrementPublicationVersion(
+        domainId: string,
+        problemId: number,
+        epoch: number,
+        lockToken: string,
+    ) {
+        return this.publications.findOneAndUpdate(
+            {
+                domainId,
+                problemId,
+                epoch,
+                lockToken,
+                lockUntil: { $gt: new Date() },
+            },
+            { $inc: { publicationVersion: 1 } },
+            { returnDocument: 'after' },
+        );
+    }
+
+    /** Refresh a revision certificate, fenced on the revision digest. */
+    async refreshRevisionCertificate(revisionId: string, digest: string, certificate: any) {
+        return this.revisions.updateOne({ _id: revisionId, digest }, { $set: { certificate } });
+    }
+
+    /** Insert a deterministic seeded revision once; an existing row stays untouched. */
+    async findRevisionById(revisionId: string) {
+        return this.revisions.findOne({ _id: revisionId });
+    }
+
+    /** Insert a deterministic seeded revision once; an existing row stays untouched. */
+    async ensurePublishedRevision(revision: any) {
+        return this.revisions.updateOne(
+            { _id: revision._id },
+            { $setOnInsert: revision },
+            { upsert: true },
+        );
+    }
+
+    /** Upsert the active publication pointer for a problem. */
+    async upsertPublication(
+        domainId: string,
+        problemId: number,
+        pointer: { revisionId: string; digest: string; epoch: number; updatedAt: Date; updatedBy: number },
+    ) {
+        return this.publications.updateOne(
+            { domainId, problemId },
+            { $set: { domainId, problemId, ...pointer } },
+            { upsert: true },
         );
     }
 }

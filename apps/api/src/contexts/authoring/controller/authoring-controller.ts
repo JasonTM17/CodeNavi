@@ -5,10 +5,14 @@ import {
     exportQueryDto,
     importBodyDto,
     publicRevisionDto,
+    queryReasonDto,
+    revisionActionBodyDto,
     revisionDetailDto,
     revisionExportDto,
+    revisionListDto,
     revisionQueryDto,
 } from '../dto/authoring-dto.ts';
+import type { AuthoringContext } from '../service/authoring-context.ts';
 
 import domain from '../../../domain/bridge.ts';
 
@@ -18,8 +22,20 @@ const REVISION_PREVIEW = /^\/authoring\/problems\/([^/]+)\/revisions\/([^/]+)\/p
 const REVISION_VALIDATE = /^\/authoring\/problems\/([^/]+)\/revisions\/([^/]+)\/validate$/;
 const REVISION_PUBLISH = /^\/authoring\/problems\/([^/]+)\/revisions\/([^/]+)\/publish$/;
 const REVISION_ARCHIVE = /^\/authoring\/problems\/([^/]+)\/revisions\/([^/]+)\/archive$/;
+const REVISION_RESTORE = /^\/authoring\/problems\/([^/]+)\/revisions\/([^/]+)\/restore$/;
 const REVISION_EXPORT = /^\/authoring\/problems\/([^/]+)\/revisions\/([^/]+)\/export$/;
 const PROBLEM_IMPORT = /^\/authoring\/problems\/([^/]+)\/import$/;
+
+/**
+ * The composition root wraps the context in thin 4-arg delegates; request
+ * metadata (requestId/reason/expectedVersion) is passed straight to the
+ * context seam owned by this slice.
+ */
+function authoringOf(ctx: ApiContext): AuthoringContext {
+    const authoring = (ctx.service as unknown as { authoringContext?: AuthoringContext }).authoringContext;
+    if (!authoring) domain.fail('INTERNAL_ERROR', 500);
+    return authoring;
+}
 
 /**
  * Authoring context HTTP surface. Every hidden-data route asks for
@@ -30,6 +46,8 @@ const PROBLEM_IMPORT = /^\/authoring\/problems\/([^/]+)\/import$/;
  */
 export const handleAuthoringApi: ApiRouteHandler = async (ctx: ApiContext) => {
     const { method, path } = ctx;
+    const authoring = authoringOf(ctx);
+    const requestId = ctx.requestId;
     let match: RegExpExecArray | null;
 
     if (method === 'POST' && path === '/authoring/problems') {
@@ -38,14 +56,16 @@ export const handleAuthoringApi: ApiRouteHandler = async (ctx: ApiContext) => {
         const body = await ctx.readJsonBody(5 * 1024 * 1024);
         const manifest = createProblemBodyDto(body);
         const pid = await ctx.service.createProblemDoc(ctx.domainId, ctx.user.id, manifest, { hidden: true });
-        const result = await ctx.service.createDraft(ctx.domainId, pid, ctx.user.id, manifest);
+        const result = await authoring.createDraft(ctx.domainId, pid, ctx.user.id, manifest, { requestId });
         ctx.sendJson(201, { problemId: pid, ...result });
         return true;
     }
 
     if (method === 'GET' && (match = REVISIONS.exec(path))) {
         const pdoc = await ctx.authorizeAuthorProblem(match[1]);
-        ctx.sendJson(200, await ctx.service.listRevisions(ctx.domainId, pdoc.docId, revisionQueryDto(ctx.url.searchParams)));
+        const page = await ctx.service.listRevisions(ctx.domainId, pdoc.docId, revisionQueryDto(ctx.url.searchParams));
+        const version = await authoring.publicationVersion(ctx.domainId, pdoc.docId);
+        ctx.sendJson(200, revisionListDto(page, version));
         return true;
     }
 
@@ -53,7 +73,10 @@ export const handleAuthoringApi: ApiRouteHandler = async (ctx: ApiContext) => {
         const pdoc = await ctx.authorizePrivateProblem(match[1]);
         await ctx.rateLimiter.check(`author:${ctx.user.id}`, 60, 10);
         const body = await ctx.readJsonBody(5 * 1024 * 1024);
-        ctx.sendJson(201, await ctx.service.createDraft(ctx.domainId, pdoc.docId, ctx.user.id, createDraftBodyDto(body)));
+        ctx.sendJson(
+            201,
+            await authoring.createDraft(ctx.domainId, pdoc.docId, ctx.user.id, createDraftBodyDto(body), { requestId }),
+        );
         return true;
     }
 
@@ -61,14 +84,21 @@ export const handleAuthoringApi: ApiRouteHandler = async (ctx: ApiContext) => {
         const pdoc = await ctx.authorizePrivateProblem(match[1]);
         await ctx.rateLimiter.check(`author:${ctx.user.id}`, 60, 10);
         const body = await ctx.readJsonBody(12 * 1024 * 1024);
-        ctx.sendJson(201, await ctx.service.createDraft(ctx.domainId, pdoc.docId, ctx.user.id, importBodyDto(body)));
+        ctx.sendJson(
+            201,
+            await authoring.createDraft(ctx.domainId, pdoc.docId, ctx.user.id, importBodyDto(body), { requestId }),
+        );
         return true;
     }
 
     if (method === 'POST' && (match = REVISION_VALIDATE.exec(path))) {
         const pdoc = await ctx.authorizePrivateProblem(match[1]);
         await ctx.rateLimiter.check(`author:${ctx.user.id}`, 60, 10);
-        ctx.sendJson(200, await ctx.service.validateDraft(ctx.domainId, pdoc.docId, match[2], ctx.user.id));
+        const body = revisionActionBodyDto(await ctx.readJsonBody(64 * 1024));
+        ctx.sendJson(
+            200,
+            await authoring.validateDraft(ctx.domainId, pdoc.docId, match[2], ctx.user.id, { ...body, requestId }),
+        );
         return true;
     }
 
@@ -76,7 +106,11 @@ export const handleAuthoringApi: ApiRouteHandler = async (ctx: ApiContext) => {
         const pdoc = await ctx.authorizePrivateProblem(match[1]);
         ctx.requirePerm(ctx.user.permissions.publish);
         await ctx.rateLimiter.check(`author:${ctx.user.id}`, 60, 10);
-        ctx.sendJson(200, await ctx.service.publish(ctx.domainId, pdoc.docId, match[2], ctx.user.id));
+        const body = revisionActionBodyDto(await ctx.readJsonBody(64 * 1024), { allowExpectedVersion: true });
+        ctx.sendJson(
+            200,
+            await authoring.publish(ctx.domainId, pdoc.docId, match[2], ctx.user.id, { ...body, requestId }),
+        );
         return true;
     }
 
@@ -84,18 +118,37 @@ export const handleAuthoringApi: ApiRouteHandler = async (ctx: ApiContext) => {
         const pdoc = await ctx.authorizeAuthorProblem(match[1]);
         ctx.requirePerm(ctx.user.permissions.publish);
         await ctx.rateLimiter.check(`author:${ctx.user.id}`, 60, 10);
-        ctx.sendJson(200, await ctx.service.archive(ctx.domainId, pdoc.docId, match[2], ctx.user.id));
+        const body = revisionActionBodyDto(await ctx.readJsonBody(64 * 1024), { allowExpectedVersion: true });
+        ctx.sendJson(
+            200,
+            await authoring.archive(ctx.domainId, pdoc.docId, match[2], ctx.user.id, { ...body, requestId }),
+        );
+        return true;
+    }
+
+    if (method === 'POST' && (match = REVISION_RESTORE.exec(path))) {
+        const pdoc = await ctx.authorizeAuthorProblem(match[1]);
+        ctx.requirePerm(ctx.user.permissions.publish);
+        await ctx.rateLimiter.check(`author:${ctx.user.id}`, 60, 10);
+        const body = revisionActionBodyDto(await ctx.readJsonBody(64 * 1024), { allowExpectedVersion: true });
+        ctx.sendJson(
+            200,
+            await authoring.restore(ctx.domainId, pdoc.docId, match[2], ctx.user.id, { ...body, requestId }),
+        );
         return true;
     }
 
     if (method === 'GET' && (match = REVISION_EXPORT.exec(path))) {
         const pdoc = await ctx.authorizeAuthorProblem(match[1]);
-        const revision = await ctx.service.revision(ctx.domainId, pdoc.docId, match[2]);
+        const revision = await authoring.revision(ctx.domainId, pdoc.docId, match[2]);
         if (!revision) domain.fail('REVISION_NOT_FOUND', 404);
         const full = exportQueryDto(ctx.url.searchParams);
         if (full) {
             ctx.requirePerm(ctx.user.permissions.readProblemData);
-            await ctx.service.log(ctx.domainId, ctx.user.id, 'revision.full-export', revision._id);
+            await authoring.log(ctx.domainId, ctx.user.id, 'revision.full-export', revision._id, {
+                reason: queryReasonDto(ctx.url.searchParams),
+                requestId,
+            });
         }
         const exported = revisionExportDto(revision, pdoc, full);
         ctx.sendJson(200, exported.body, { 'Content-Disposition': exported.contentDisposition });
@@ -104,7 +157,7 @@ export const handleAuthoringApi: ApiRouteHandler = async (ctx: ApiContext) => {
 
     if (method === 'GET' && (match = REVISION_PREVIEW.exec(path))) {
         const pdoc = await ctx.authorizeAuthorProblem(match[1]);
-        const revision = await ctx.service.revision(ctx.domainId, pdoc.docId, match[2]);
+        const revision = await authoring.revision(ctx.domainId, pdoc.docId, match[2]);
         if (!revision) domain.fail('REVISION_NOT_FOUND', 404);
         ctx.sendJson(200, publicRevisionDto(revision, pdoc));
         return true;
@@ -112,10 +165,14 @@ export const handleAuthoringApi: ApiRouteHandler = async (ctx: ApiContext) => {
 
     if (method === 'GET' && (match = REVISION.exec(path))) {
         const pdoc = await ctx.authorizePrivateProblem(match[1]);
-        const revision = await ctx.service.revision(ctx.domainId, pdoc.docId, match[2]);
+        const revision = await authoring.revision(ctx.domainId, pdoc.docId, match[2]);
         if (!revision) domain.fail('REVISION_NOT_FOUND', 404);
-        await ctx.service.log(ctx.domainId, ctx.user.id, 'revision.private-read', revision._id);
-        ctx.sendJson(200, revisionDetailDto(revision));
+        await authoring.log(ctx.domainId, ctx.user.id, 'revision.private-read', revision._id, {
+            reason: queryReasonDto(ctx.url.searchParams),
+            requestId,
+        });
+        const version = await authoring.publicationVersion(ctx.domainId, pdoc.docId);
+        ctx.sendJson(200, revisionDetailDto(revision, version));
         return true;
     }
 

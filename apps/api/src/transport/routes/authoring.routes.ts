@@ -14,6 +14,7 @@ export const authoringRoutes: ApiRouteGroup = {
         { method: 'POST', path: '/codenavi/api/v1/authoring/problems/:pid/revisions/:rid/validate', summary: 'Validate a draft revision against judge runtimes' },
         { method: 'POST', path: '/codenavi/api/v1/authoring/problems/:pid/revisions/:rid/publish', summary: 'Publish a validated revision' },
         { method: 'POST', path: '/codenavi/api/v1/authoring/problems/:pid/revisions/:rid/archive', summary: 'Archive a revision' },
+        { method: 'POST', path: '/codenavi/api/v1/authoring/problems/:pid/revisions/:rid/restore', summary: 'Restore an archived revision back to validated' },
         { method: 'GET', path: '/codenavi/api/v1/authoring/problems/:pid/revisions/:rid/export', summary: 'Export public or full revision bundle' },
     ],
 };
