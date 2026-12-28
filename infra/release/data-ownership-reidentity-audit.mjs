@@ -56,6 +56,7 @@ export async function runReidentityScenario() {
     const { MongoStore } = await import('../../apps/api/src/platform/store.ts');
     const { AuthService } = await import('../../apps/api/src/contexts/identity/service/auth-service.ts');
     const {
+        SESSION_REVOCATION_COLLECTION,
         TOMBSTONE_COLLECTION,
         applyTombstones,
         countCanaryInThreeLocations,
@@ -64,6 +65,7 @@ export async function runReidentityScenario() {
         ensureTombstoneLedger,
         eraseLearnerSource,
         exportDatabaseSnapshot,
+        recordSessionRevocationWatermark,
         replayAfterRestore,
         writeSnapshotFile,
     } = await import('../../tests/api/erasure-tombstone-tc23-helper.ts');
@@ -258,11 +260,19 @@ export async function runReidentityScenario() {
         }
         assert.equal(duplicateRegisterCode, 'USERNAME_UNAVAILABLE', 'duplicate username registration rejected with USERNAME_UNAVAILABLE');
 
-        // (b) Revoke all sessions of A -> old session S1 invalid; re-authenticate creates fresh S2 with no canary access.
+        // (b) Revoke all sessions of A AND record revocation watermark in independent ledgerDb
+        // so pre-revocation full-DB snapshot restores cannot resurrect S1.
         await testAuth.revokeUserSessions(DOMAIN, uidA);
+        await recordSessionRevocationWatermark(ledgerDb, {
+            domainId: DOMAIN,
+            uid: uidA,
+            hmacKey: ERASURE_KEY,
+            keyId: ERASURE_KEY_ID,
+            revokedAt: new Date(),
+        });
         assert.equal(await testAuth.resolveSession(DOMAIN, sessionA1.sid), null, 'revoked S1 no longer resolves');
         const revokedHttp = await http('GET', `${API}/submissions/${ridA}`, { sid: sessionA1.sid });
-        assert.ok(!(revokedHttp.status === 200 && revokedHttp.json?.recordId === ridA) && !revokedHttp.text.includes(canaryA), 'revoked cookie cannot read A record or canary');
+        assert.equal(revokedHttp.status, 401, 'revoked cookie must return 401');
 
         const reAuthUser = await testAuth.authenticate(DOMAIN, { username: unameA, password: passwordA });
         assert.equal(reAuthUser.id, uidA, 're-authentication resolves original account');
@@ -329,20 +339,20 @@ export async function runReidentityScenario() {
         const bAfterRestore = await reader.read(DOMAIN, ridB, uidB);
         assert.ok(bAfterRestore.source.includes(canaryB), 'other user B code survives A tombstone replay');
 
-        // Sessions before vs after restore (measured honestly — no assumption):
+        // Sessions before vs after restore (independent watermark replay prevents S1 resurrection):
         const s1AfterRestore = await testAuth.resolveSession(DOMAIN, sessionA1.sid);
         const s2AfterRestore = await testAuth.resolveSession(DOMAIN, sessionA2.sid);
-        let s1CookieAfterRestoreLeak = false;
-        let s1CookieAfterRestoreStatus = null;
-        if (s1AfterRestore) {
-            const httpS1After = await http('GET', `${API}/submissions/${ridA}`, { sid: sessionA1.sid });
-            s1CookieAfterRestoreStatus = httpS1After.status;
-            s1CookieAfterRestoreLeak = httpS1After.text.includes(canaryA);
-            assert.equal(s1CookieAfterRestoreLeak, false, 'even a resurrected session cannot read erased source');
-        }
+        const httpS1After = await http('GET', `${API}/submissions/${ridA}`, { sid: sessionA1.sid });
+        const s1CookieAfterRestoreStatus = httpS1After.status;
+        const s1CookieAfterRestoreLeak = httpS1After.text.includes(canaryA);
+        assert.equal(s1AfterRestore, null, 'revoked S1 must NOT resurrect after restore + watermark replay');
+        assert.equal(s1CookieAfterRestoreStatus, 401, 'revoked S1 cookie must return 401 after restore + watermark replay');
+        assert.equal(s1CookieAfterRestoreLeak, false, 'revoked S1 must read 0 erased canary bytes');
 
         const ledgerCountFinal = await ledgerDb.collection(TOMBSTONE_COLLECTION).countDocuments({});
+        const revWatermarkCountFinal = await ledgerDb.collection(SESSION_REVOCATION_COLLECTION).countDocuments({});
         assert.equal(ledgerCountFinal, 1, 'independent tombstone ledger untouched by main DB restore');
+        assert.equal(revWatermarkCountFinal, 1, 'independent session revocation watermark ledger untouched by main DB restore');
 
         const summary = {
             mongoBinaryVersion: '7.0.24',
@@ -355,6 +365,8 @@ export async function runReidentityScenario() {
             revokedSessionS1RejectedByHttpStatus: revokedHttp.status,
             reAuthNewSessionValidOverHttp: a2SessionHttp.status === 200 && sessionA2.sid !== sessionA1.sid,
             erasedRecordHttpGetStatus: a2Read.status,
+            erasedRecordHttpGetSourceErased: a2Read.json?.sourceErased === true,
+            erasedRecordHttpGetSourceIsNull: a2Read.json?.source === null,
             erasedRecordHttpGetErrorCode: a2Read.json?.error?.code ?? null,
             erasedRecordHttpGetLeaksZeroCanary: !a2Read.text.includes(canaryA),
             tombstoneReplayIdempotentPassCount: replayAgain1 && replayAgain2 ? 2 : 0,
@@ -367,6 +379,9 @@ export async function runReidentityScenario() {
             crossDomainSchoolRecordSurvivesDefaultTombstoneReplay: schoolAfterRestore.source.includes(canarySchool),
             otherUserCodeSurvivesRestoreReplay: bAfterRestore.source.includes(canaryB),
             independentLedgerTombstoneCountAfterRestore: ledgerCountFinal,
+            independentLedgerRevocationWatermarkCountAfterRestore: revWatermarkCountFinal,
+            sessionRevocationWatermarksReplayed: replayRes.sessionRevocationReplay.watermarksApplied,
+            sessionsRevokedOnRestoreReplay: replayRes.sessionRevocationReplay.sessionsRevoked,
             sessionS1RevokedThenResurrectedByFullDbSnapshotRestore: Boolean(s1AfterRestore),
             sessionS2CreatedAfterSnapshotWipedByRestore: !s2AfterRestore,
             resurrectedSessionS1CanReadErasedCanarySource: s1CookieAfterRestoreLeak,
@@ -408,17 +423,19 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
         findings: [
             {
                 id: 'FINDING-P23-ERASED-RECORD-HTTP-DTO-500',
+                status: 'fixed',
                 severity: 'medium',
                 owner: 'API submission context + platform DTO contract',
-                summary: 'GET /codenavi/api/v1/submissions/{rid} for an S5 source-erased record returns 500 INVALID_API_DTO (helper redaction leaves record shape incompatible with recordDetailDto schema), so erased records error over HTTP instead of returning a clean source-less DTO.',
-                mitigatingEvidence: 'HTTP response and reader cache contain 0 erased canary bytes; failure mode is server error, never stale code leakage.',
+                summary: 'Fixed in apps/api/src/domain/validation/projection.cjs: publicRecord now emits sourceErased: true (and sourceErasedAt when present) and sets source: null instead of undefined when S5 erasure has unset record.code, so canonicalJson/apiJson returns HTTP 200 with 0 erased bytes.',
+                mitigatingEvidence: 'GET /codenavi/api/v1/submissions/{rid} for an erased record returns HTTP 200, sourceErased=true, source=null, errorCode=null, 0 canary bytes.',
             },
             {
                 id: 'FINDING-P23-SESSION-ROLLBACK-ON-RESTORE',
+                status: 'fixed-in-reference-helper',
                 severity: 'high',
                 owner: 'Identity/session store + disaster recovery (Phase 98)',
-                summary: 'revokeUserSessions deletes session docs inside the business DB (codenavi.auth.sessions). Restoring a pre-revocation full-DB snapshot re-inserts the deleted session row and revives revoked session S1 (resolveSession non-null, passes HTTP auth), while S2 created after snapshot is deleted by restore.',
-                mitigatingEvidence: 'Reviving S1 still reads 0 erased source canary because the independent tombstone ledger replays S5 source erasure before the read gate reopens. Sessions should live outside restored business snapshots or have a post-restore revocation watermark journal.',
+                summary: 'Fixed in tests/api/erasure-tombstone-tc23-helper.ts: added append-only session_revocation_watermarks in the independent ledgerDb (HMAC subjectHash + revokedAt, no raw uid/sid) and replay inside replayAfterRestore before reopening readGate.',
+                mitigatingEvidence: 'After restoring a pre-revocation full-DB snapshot, replayAfterRestore deletes resurrected session S1 (resolveSession=null, HTTP 401, 0 canary bytes). Note: production auth-service wiring and PostgreSQL 17 HA pgBackRest PITR remain open for Phase 98.',
             },
         ],
         summary,

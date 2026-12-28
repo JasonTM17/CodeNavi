@@ -23,6 +23,7 @@ import { BSON, ObjectId } from 'mongodb';
 const EJSON = BSON.EJSON;
 
 export const TOMBSTONE_COLLECTION = 'erasure_tombstones';
+export const SESSION_REVOCATION_COLLECTION = 'session_revocation_watermarks';
 export const TOMBSTONE_SCHEMA_VERSION = 1;
 export const SCOPE_SUBMISSION_SOURCE = 'submission-source';
 
@@ -201,6 +202,117 @@ export async function ensureTombstoneLedger(ledgerDb: any): Promise<void> {
     const coll = ledgerDb.collection(TOMBSTONE_COLLECTION);
     await coll.createIndex({ tombstoneId: 1 }, { unique: true, name: 'tombstoneId_unique' });
     await coll.createIndex({ domainId: 1, erasedAt: 1 }, { name: 'domainId_1_erasedAt_1' });
+    const revColl = ledgerDb.collection(SESSION_REVOCATION_COLLECTION);
+    await revColl.createIndex({ watermarkId: 1 }, { unique: true, name: 'watermarkId_unique' });
+    await revColl.createIndex({ domainId: 1, revokedAt: 1 }, { name: 'domainId_1_revokedAt_1' });
+}
+
+export interface SessionRevocationWatermark {
+    _id?: string;
+    watermarkId: string;
+    subjectHash: string;
+    keyId: string;
+    domainId: string;
+    revokedAt: string;
+    schemaVersion: number;
+}
+
+/**
+ * Append a domain-separated, HMAC-hashed session revocation watermark to the
+ * independent ledger DB (never stores raw uid or raw sid). Replayed on restore
+ * BEFORE opening the read gate so pre-revocation snapshots cannot resurrect
+ * revoked sessions.
+ */
+export async function recordSessionRevocationWatermark(
+    ledgerDb: any,
+    input: {
+        domainId: string;
+        uid: number | string;
+        hmacKey: string | Buffer;
+        keyId?: string;
+        revokedAt?: Date | string;
+        watermarkId?: string;
+    },
+    options: { journal?: boolean } = {},
+): Promise<SessionRevocationWatermark> {
+    if (!ledgerDb || typeof ledgerDb.collection !== 'function') {
+        throw codedError('ERASURE_LEDGER_INVALID', 'ledgerDb must be a Mongo Db');
+    }
+    const watermarkId = input.watermarkId || randomUUID();
+    const keyId = input.keyId || 'erasure-key-1';
+    const revokedAtDate = input.revokedAt === undefined ? new Date() : new Date(input.revokedAt);
+    if (!Number.isFinite(revokedAtDate.getTime())) {
+        throw codedError('REVOCATION_WATERMARK_INVALID', 'revokedAt must be a valid timestamp');
+    }
+    const subjectHash = computeSubjectHash(input.hmacKey, input.domainId, input.uid);
+    const doc: SessionRevocationWatermark = {
+        _id: watermarkId,
+        watermarkId,
+        subjectHash,
+        keyId,
+        domainId: input.domainId,
+        revokedAt: revokedAtDate.toISOString(),
+        schemaVersion: TOMBSTONE_SCHEMA_VERSION,
+    };
+    const revColl = ledgerDb.collection(SESSION_REVOCATION_COLLECTION);
+    try {
+        await revColl.insertOne({ ...doc }, options.journal === false ? {} : { writeConcern: { w: 1, j: true } });
+        return doc;
+    } catch (error: any) {
+        if (error?.code !== 11000) throw error;
+        const existing = await revColl.findOne({ _id: doc._id });
+        if (!existing) throw error;
+        const { _id: _ie, ...existingRest } = existing;
+        const { _id: _id, ...docRest } = doc;
+        if (canonicalJson(existingRest) !== canonicalJson(docRest)) {
+            throw codedError('REVOCATION_WATERMARK_CONFLICT', `watermarkId ${doc.watermarkId} reused with different payload`);
+        }
+        return { ...existing } as SessionRevocationWatermark;
+    }
+}
+
+/**
+ * Replays independent session revocation watermarks against `codenavi.auth.sessions`.
+ * Deletes any session belonging to `(domainId, subjectHash)` created at or before
+ * `revokedAt` so snapshot restores cannot resurrect revoked sessions, while
+ * preserving newer post-revocation sessions and other users/domains.
+ */
+export async function applySessionRevocations(
+    targetDbOrStore: any,
+    watermarks: any[],
+    options: { hmacKey?: string | Buffer; hmacKeysByKeyId?: Record<string, string | Buffer> } = {},
+) {
+    if (!Array.isArray(watermarks)) {
+        throw codedError('REVOCATION_WATERMARK_INVALID', 'watermarks must be an array');
+    }
+    const db = resolveDb(targetDbOrStore);
+    const sessionsCol = db.collection('codenavi.auth.sessions');
+    const ordered = [...watermarks].sort(
+        (a, b) => String(a.revokedAt).localeCompare(String(b.revokedAt)) || String(a.watermarkId).localeCompare(String(b.watermarkId)),
+    );
+    let watermarksApplied = 0;
+    let sessionsRevoked = 0;
+    for (const w of ordered) {
+        const key = options.hmacKeysByKeyId?.[w.keyId] ?? options.hmacKey;
+        if (!key) {
+            throw codedError('ERASURE_KEY_NOT_FOUND', `no HMAC key available for keyId=${String(w.keyId)}`);
+        }
+        const revokedAtMs = Date.parse(w.revokedAt);
+        if (!Number.isFinite(revokedAtMs)) {
+            throw codedError('REVOCATION_WATERMARK_INVALID', `invalid revokedAt=${String(w.revokedAt)}`);
+        }
+        const domainSessions = await sessionsCol.find({ domainId: w.domainId }).toArray();
+        for (const sess of domainSessions) {
+            if (typeof sess.uid !== 'number') continue;
+            if (computeSubjectHash(key, w.domainId, sess.uid) !== w.subjectHash) continue;
+            const createdMs = new Date(sess.createdAt).getTime();
+            if (!Number.isFinite(createdMs) || createdMs > revokedAtMs) continue;
+            const res = await sessionsCol.deleteOne({ _id: sess._id, domainId: w.domainId });
+            sessionsRevoked += res.deletedCount ?? 0;
+        }
+        watermarksApplied += 1;
+    }
+    return { watermarksApplied, sessionsRevoked };
 }
 
 /**
@@ -680,6 +792,34 @@ export async function replayAfterRestore(params: {
         }
 
         const replay = await applyTombstones(db, tombstones, { hmacKey, hmacKeysByKeyId, cache });
+        const ledgerParentDb = typeof liveTombstoneLog?.databaseName === 'string' && typeof liveTombstoneLog?.collection === 'function'
+            ? liveTombstoneLog
+            : liveTombstoneLog?.db ?? null;
+        let sessionRevocationReplay = { watermarksApplied: 0, sessionsRevoked: 0 };
+        if (ledgerParentDb && typeof ledgerParentDb.collection === 'function') {
+            const watermarks = await ledgerParentDb.collection(SESSION_REVOCATION_COLLECTION).find({}).toArray();
+            if (watermarks.length > 0) {
+                sessionRevocationReplay = await applySessionRevocations(db, watermarks, { hmacKey, hmacKeysByKeyId });
+                // Verify 0 resurrected sessions remain at or before any revocation watermark.
+                for (const w of watermarks) {
+                    const key = hmacKeysByKeyId?.[w.keyId] ?? hmacKey;
+                    const cutoff = Date.parse(w.revokedAt);
+                    const remaining = await db.collection('codenavi.auth.sessions').find({ domainId: w.domainId }).toArray();
+                    const resurrected = remaining.filter(
+                        (s: any) =>
+                            typeof s.uid === 'number' &&
+                            computeSubjectHash(key!, w.domainId, s.uid) === w.subjectHash &&
+                            new Date(s.createdAt).getTime() <= cutoff,
+                    );
+                    if (resurrected.length > 0) {
+                        throw codedError(
+                            'SESSION_REVOCATION_REPLAY_FAILED',
+                            `${resurrected.length} revoked session(s) still present after watermark replay; refusing to open reads`,
+                        );
+                    }
+                }
+            }
+        }
         await clearCacheAll(cache);
 
         const scan = await scanCollectionsForMarkers(db, forbiddenMarkers);
@@ -719,6 +859,7 @@ export async function replayAfterRestore(params: {
             restoredCollections: names,
             tombstoneCount: tombstones.length,
             replay,
+            sessionRevocationReplay,
             verification: {
                 markerOccurrences: scan.totalOccurrences,
                 residualCodeFields,

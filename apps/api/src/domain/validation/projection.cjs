@@ -213,8 +213,12 @@ function publicRecord(record, includeSource = false) {
       dto.monthlyCostUsd = c.monthlyCostUsd;
     }
   }
+  if (c.sourceErased === true) {
+    dto.sourceErased = true;
+    if (typeof c.sourceErasedAt === 'string') dto.sourceErasedAt = c.sourceErasedAt;
+  }
   if (includeSource) {
-    dto.source = record.code;
+    dto.source = c.sourceErased === true ? null : (typeof record.code === 'string' ? record.code : null);
     // This flag is used only after the native owner/staff code-read permission
     // check. List/history callers never receive custom input or raw output.
     if (custom && own(c, 'customInput')) {

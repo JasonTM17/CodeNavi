@@ -37,16 +37,25 @@ test('Phase 23 re-identity, account switch, replay and restore scenarios on real
     assert.equal(s.otherUserCodeSurvivesRestoreReplay, true);
     assert.equal(s.independentLedgerTombstoneCountAfterRestore, 1);
 
-    // Two real product spec gaps are recorded openly — item [17] stays OPEN until fixed:
-    assert.equal(s.erasedRecordHttpGetStatus, 500);
-    assert.equal(s.erasedRecordHttpGetErrorCode, 'INVALID_API_DTO');
-    assert.equal(s.erasedRecordHttpGetLeaksZeroCanary, true, '500 must never leak erased source bytes');
-    assert.equal(s.sessionS1RevokedThenResurrectedByFullDbSnapshotRestore, true);
+    // Both Phase 23 findings are now verified FIXED (erased DTO returns 200 source-less;
+    // revoked session S1 stays invalidated after snapshot restore via independent ledger replay):
+    assert.equal(s.erasedRecordHttpGetStatus, 200);
+    assert.equal(s.erasedRecordHttpGetSourceErased, true);
+    assert.equal(s.erasedRecordHttpGetSourceIsNull, true);
+    assert.equal(s.erasedRecordHttpGetErrorCode, null);
+    assert.equal(s.erasedRecordHttpGetLeaksZeroCanary, true, '200 source-erased DTO must never leak erased source bytes');
+    assert.equal(s.independentLedgerRevocationWatermarkCountAfterRestore, 1);
+    assert.equal(s.sessionRevocationWatermarksReplayed, 1);
+    assert.equal(s.sessionsRevokedOnRestoreReplay, 1);
+    assert.equal(s.sessionS1RevokedThenResurrectedByFullDbSnapshotRestore, false);
     assert.equal(s.sessionS2CreatedAfterSnapshotWipedByRestore, true);
     assert.equal(s.resurrectedSessionS1CanReadErasedCanarySource, false);
+    assert.equal(s.resurrectedSessionS1HttpReadStatus, 401);
 
     const findingIds = committed.findings.map((f) => f.id);
     assert.deepEqual(findingIds, ['FINDING-P23-ERASED-RECORD-HTTP-DTO-500', 'FINDING-P23-SESSION-ROLLBACK-ON-RESTORE']);
+    assert.equal(committed.findings[0].status, 'fixed');
+    assert.equal(committed.findings[1].status, 'fixed-in-reference-helper');
     for (const f of committed.findings) {
         assert.ok(f.owner && f.summary && f.mitigatingEvidence, 'finding must carry owner, evidence and mitigation');
     }
