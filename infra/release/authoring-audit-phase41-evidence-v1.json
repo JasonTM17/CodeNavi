@@ -1,0 +1,727 @@
+{
+  "audit": {
+    "archiveDecisionEventCount": 1,
+    "auditHttpPrivateSentinelOccurrences": 0,
+    "auditPublishEntriesForRev1AfterTwoRevisions": 1,
+    "auditPublishEntriesForRev2AfterTwoRevisions": 1,
+    "auditSentinelsCheckedCount": 36,
+    "auditSerializedContainsPublishRequestIdHeaderValue": false,
+    "auditStorePrivateSentinelOccurrences": 0,
+    "errorEnvelopeRequestIdMatchesHeader": true,
+    "finalHttpItemKeyPatterns": [
+      "[\"action\",\"createdAt\",\"subject\",\"uid\"]"
+    ],
+    "finalPublishEntryVerification": {
+      "fields": [
+        "action",
+        "createdAt",
+        "subject",
+        "uid"
+      ],
+      "hasActor": true,
+      "hasReason": false,
+      "hasRequestId": false,
+      "minimalFieldsOnly": true,
+      "missingFields": [],
+      "ok": true,
+      "privateLeakCount": 0
+    },
+    "fullExportAuditEventCount": 2,
+    "fullExportAuditLogged": true,
+    "httpAuditEntriesAllHaveActorUid": true,
+    "httpAuditEntriesContainDomainId": false,
+    "httpAuditEntriesWithReasonCount": 0,
+    "httpAuditEntriesWithRequestIdCount": 0,
+    "httpItemKeysSorted": [
+      "action",
+      "createdAt",
+      "subject",
+      "uid"
+    ],
+    "privateReadAuditEventCount": 10,
+    "privateReadAuditLogged": true,
+    "publishDecisionEventCount": 9,
+    "publishEntryCountAfterFirstPublish": 1,
+    "publishEntrySubjectEqualsRevisionId": true,
+    "publishEntryUidIsOwnerUid": true,
+    "publishEntryVerification": {
+      "fields": [
+        "action",
+        "createdAt",
+        "subject",
+        "uid"
+      ],
+      "hasActor": true,
+      "hasReason": false,
+      "hasRequestId": false,
+      "minimalFieldsOnly": true,
+      "missingFields": [],
+      "ok": true,
+      "privateLeakCount": 0
+    },
+    "publishResponseRequestIdHeaderEchoed": true,
+    "storeAuditEntriesContainDomainId": true,
+    "storeItemKeysSorted": [
+      "_id",
+      "action",
+      "createdAt",
+      "domainId",
+      "subject",
+      "uid"
+    ],
+    "validateDecisionEventCount": 6
+  },
+  "concurrentPublish": {
+    "importPreviewExportExercised": {
+      "exportFullPrivateSentinelCountPositive": true,
+      "exportFullStatus": 200,
+      "exportPublicPrivateSentinelCount": 0,
+      "exportPublicStatus": 200,
+      "importStatus": 201,
+      "previewPrivateSentinelCount": 0,
+      "previewStatus": 200
+    },
+    "interleavedLearnerSubmission": {
+      "afterPublishAdmissionStatus": 202,
+      "afterPublishExecuteLifecycle": "finished",
+      "afterPublishExecuteRevisionIdEqualsImported": true,
+      "afterPublishExecuteVerdict": "AC",
+      "afterPublishResponseRevisionIdEqualsImported": true,
+      "beforeValidateErrorCode": "PROBLEM_NOT_FOUND",
+      "beforeValidateStatus": 404,
+      "validatedNotPublishedErrorCode": "PROBLEM_NOT_FOUND",
+      "validatedNotPublishedStatus": 404
+    },
+    "twoAuthorSessionsP2": {
+      "activePointerEqualsImportedRevision": true,
+      "catalogPublicRevisionEqualsImported": true,
+      "conflictCount": 1,
+      "conflictErrorCode": "PUBLICATION_BUSY",
+      "conflictHttpStatus": 409,
+      "draftStatusRowsForProblem": 1,
+      "modelSingleCurrentInvariant": {
+        "activeRevisionIdPresent": true,
+        "ok": true,
+        "violations": []
+      },
+      "publicationPointerCount": 1,
+      "publishedStatusRowsForProblem": 1,
+      "responseStatusesSorted": [
+        200,
+        409
+      ],
+      "successCount": 1,
+      "successResponseStatus": "published"
+    }
+  },
+  "evidenceClass": "clean-head-http-memory-store-authoring-phase41",
+  "expectedVersionBoundary": {
+    "createDraftWithExpectedVersionErrorCode": "UNEXPECTED_FIELD",
+    "createDraftWithExpectedVersionStatus": 400,
+    "expectedVersionFieldExistsInCleanHeadRouteSchema": false,
+    "modelDecisionForWrongExpectedVersion": "conflict_stale",
+    "pointerUnchangedAfterRejectedStaleDraftPublish": true,
+    "publishIgnoredExpectedVersionBecauseStatusWas200": true,
+    "publishWithWrongExpectedVersionResponseKeysSorted": [
+      "revisionId",
+      "status"
+    ],
+    "publishWithWrongExpectedVersionResponseStatus": "published",
+    "publishWithWrongExpectedVersionStatus": 200,
+    "serverEnforcedExpectedVersionOptimisticLock": false,
+    "staleDraftPublishErrorCode": "VALIDATED_REVISION_REQUIRED",
+    "staleDraftPublishStatus": 409
+  },
+  "lifecycle": {
+    "archiveResponseKeysSorted": [
+      "revisionId",
+      "status"
+    ],
+    "archiveStatus": 200,
+    "archiveStatusValue": "archived",
+    "archivedProblemHidden": true,
+    "archivedPublicGuestReadErrorCode": "PROBLEM_NOT_FOUND",
+    "archivedPublicGuestReadStatus": 404,
+    "archivedPublicOwnerReadErrorCode": "PROBLEM_NOT_PUBLISHED",
+    "archivedPublicOwnerReadStatus": 404,
+    "archivedPublicationPointerCleared": true,
+    "archivedRepublishErrorCode": "VALIDATED_REVISION_REQUIRED",
+    "archivedRepublishStatus": 409,
+    "archivedSubmissionAttemptErrorCode": "PROBLEM_NOT_FOUND",
+    "archivedSubmissionAttemptStatus": 404,
+    "archivedSubmissionStillInLearnerHistory": true,
+    "createResponseKeysSorted": [
+      "digest",
+      "problemId",
+      "revisionId",
+      "status"
+    ],
+    "createStatus": 201,
+    "exportFullStatus": 200,
+    "exportPublicStatus": 200,
+    "importResponseKeysSorted": [
+      "digest",
+      "revisionId",
+      "status"
+    ],
+    "importStatus": 201,
+    "importStatusValue": "draft",
+    "previewStatus": 200,
+    "publishResponseKeysSorted": [
+      "revisionId",
+      "status"
+    ],
+    "publishStatus": 200,
+    "publishStatusValue": "published",
+    "recoveredProblemHidden": false,
+    "recoveredPublicRevisionIdIsRecovery": true,
+    "recoveryNewDraftDigestEqualsArchivedDigest": true,
+    "recoveryNewDraftRevisionIdDiffersFromArchived": true,
+    "recoveryNewDraftStatus": 201,
+    "recoveryPublishStatus": 200,
+    "recoveryPublishStatusValue": "published",
+    "recoveryValidateStatus": 200,
+    "restoreEndpointErrorCode": "ROUTE_NOT_FOUND",
+    "restoreEndpointStatus": 404,
+    "updateByNewImmutableDraftResponseKeysSorted": [
+      "digest",
+      "revisionId",
+      "status"
+    ],
+    "updateByNewImmutableDraftStatus": 201,
+    "validateResponseKeysSorted": [
+      "revisionId",
+      "runtimes",
+      "status"
+    ],
+    "validateRuntimes": [
+      "javascript"
+    ],
+    "validateStatus": 200,
+    "validateStatusValue": "validated"
+  },
+  "publicProjectionLeaks": {
+    "authorExportPublic": 0,
+    "authorPreview": 0,
+    "catalogGuest": 0,
+    "catalogLearner": 0,
+    "p2ExportPublic": 0,
+    "p2Preview": 0,
+    "privatePresentInAuthorDetail": true,
+    "privatePresentInFullExport": true,
+    "privatePresentInP2FullExport": true,
+    "revisionList": 0,
+    "totalPublicPrivateSentinelOccurrences": 0
+  },
+  "restoreByPointer": {
+    "activePointerRestoredToRev2": true,
+    "activePointerSwitchedToRev1": true,
+    "archiveThenRestoreArchivedRevisionSameIdErrorCode": "VALIDATED_REVISION_REQUIRED",
+    "archiveThenRestoreArchivedRevisionSameIdStatus": 409,
+    "archiveThenRestoreArchivedRevisionSameIdSupported": false,
+    "catalogPublicRevisionIsRev1": true,
+    "catalogPublicRevisionIsRev2": true,
+    "modelSingleCurrentInvariantRev1": {
+      "activeRevisionIdPresent": true,
+      "ok": true,
+      "violations": []
+    },
+    "priorPublishedRevisionIdRepublishedStatus": 200,
+    "secondRevisionRepublishedStatus": 200
+  },
+  "revisionSwitchAndOldRecord": {
+    "activePointerEqualsRev2": true,
+    "catalogProblemItemCountForProblem": 1,
+    "catalogProblemItemRevisionIdEqualsRev2": true,
+    "catalogPublicRevisionEqualsRev2": true,
+    "draftStatusRowsForProblem": 0,
+    "modelSingleCurrentInvariant": {
+      "activeRevisionIdPresent": true,
+      "ok": true,
+      "violations": []
+    },
+    "oldRecordCodeUnchanged": true,
+    "oldRecordGenerationUnchanged": true,
+    "oldRecordLifecycleUnchanged": true,
+    "oldRecordRevisionDigestUnchanged": true,
+    "oldRecordRevisionIdStillRev1": true,
+    "oldRecordRevisionIdUnchanged": true,
+    "oldRecordVerdictUnchanged": true,
+    "oldSubmissionInLearnerHistory": true,
+    "oldSubmissionLifecycle": "finished",
+    "oldSubmissionReadStatus": 200,
+    "oldSubmissionRevisionIdEqualsRev1": true,
+    "oldSubmissionRevisionIdEqualsRev2": false,
+    "oldSubmissionVerdict": "AC",
+    "publishedStatusRowsForProblem": 2,
+    "rejectedDraftSubmissionCreatedNoRecord": true,
+    "rejectedDraftSubmissionErrorCode": "REVISION_CHANGED",
+    "rejectedDraftSubmissionStatus": 409,
+    "rejectedValidatedNotActiveSubmissionErrorCode": "REVISION_CHANGED",
+    "rejectedValidatedNotActiveSubmissionStatus": 409,
+    "singlePublicationPointerCountAfterRev2": 1
+  },
+  "rolesAndDtos": {
+    "adminDetailDto": {
+      "keysEqualAuthorDetailKeys": true,
+      "keysSorted": [
+        "digest",
+        "manifest",
+        "revisionId",
+        "status"
+      ],
+      "privateSentinelCountPositive": true,
+      "status": 200
+    },
+    "authorDetailDto": {
+      "hasHiddenTestcase": true,
+      "hasManifest": true,
+      "keysSorted": [
+        "digest",
+        "manifest",
+        "revisionId",
+        "status"
+      ],
+      "privateSentinelCountPositive": true,
+      "status": 200
+    },
+    "authorExportFullDto": {
+      "contentDispositionContainsJudgeFilename": true,
+      "keysSorted": [
+        "manifest"
+      ],
+      "privateSentinelCountPositive": true,
+      "status": 200
+    },
+    "authorExportPublicDto": {
+      "contentDispositionContainsPublicFilename": true,
+      "keysSorted": [
+        "algorithm",
+        "bestStars",
+        "bookmarked",
+        "constraints",
+        "designPattern",
+        "difficulty",
+        "editorial",
+        "limits",
+        "mode",
+        "patternFamily",
+        "problemId",
+        "progress",
+        "provenance",
+        "revisionId",
+        "runtimes",
+        "samples",
+        "sqlSchema",
+        "starterCode",
+        "statement",
+        "systemDesign",
+        "tags",
+        "title",
+        "world"
+      ],
+      "privateSentinelCount": 0,
+      "status": 200
+    },
+    "authorPreviewDto": {
+      "keysSorted": [
+        "algorithm",
+        "bestStars",
+        "bookmarked",
+        "constraints",
+        "designPattern",
+        "difficulty",
+        "editorial",
+        "limits",
+        "mode",
+        "patternFamily",
+        "problemId",
+        "progress",
+        "provenance",
+        "revisionId",
+        "runtimes",
+        "samples",
+        "sqlSchema",
+        "starterCode",
+        "statement",
+        "systemDesign",
+        "tags",
+        "title",
+        "world"
+      ],
+      "privateSentinelCount": 0,
+      "status": 200
+    },
+    "createProblemAuthoringDto": {
+      "keysSorted": [
+        "digest",
+        "problemId",
+        "revisionId",
+        "status"
+      ],
+      "status": 201,
+      "statusValue": "draft"
+    },
+    "distinctReviewerRoleExists": false,
+    "publicCatalogGuestDto": {
+      "containsManifestKey": false,
+      "containsReferenceSolutionsKey": false,
+      "containsTestcasesKey": false,
+      "keysEqualAuthorDetailKeys": false,
+      "keysEqualPreviewKeys": true,
+      "keysSorted": [
+        "algorithm",
+        "bestStars",
+        "bookmarked",
+        "constraints",
+        "designPattern",
+        "difficulty",
+        "editorial",
+        "limits",
+        "mode",
+        "patternFamily",
+        "problemId",
+        "progress",
+        "provenance",
+        "revisionId",
+        "runtimes",
+        "samples",
+        "sqlSchema",
+        "starterCode",
+        "statement",
+        "systemDesign",
+        "tags",
+        "title",
+        "world"
+      ],
+      "privateSentinelCount": 0,
+      "revisionIdIsActivePublishedRevision": true,
+      "status": 200
+    },
+    "publicCatalogLearnerDto": {
+      "keysEqualAuthorDetailKeys": false,
+      "keysEqualGuestKeys": true,
+      "keysSorted": [
+        "algorithm",
+        "bestStars",
+        "bookmarked",
+        "constraints",
+        "designPattern",
+        "difficulty",
+        "editorial",
+        "limits",
+        "mode",
+        "patternFamily",
+        "problemId",
+        "progress",
+        "provenance",
+        "revisionId",
+        "runtimes",
+        "samples",
+        "sqlSchema",
+        "starterCode",
+        "statement",
+        "systemDesign",
+        "tags",
+        "title",
+        "world"
+      ],
+      "privateSentinelCount": 0,
+      "status": 200
+    },
+    "publicCatalogP2PreviewComparison": {
+      "exportFullPrivateSentinelCountPositive": true,
+      "exportPublicPrivateSentinelCount": 0,
+      "previewKeysEqualGuestPublicKeys": true,
+      "previewPrivateSentinelCount": 0
+    },
+    "reviewerEquivalentRole": "admin (staff permissions include author, publish, rejudge, readProblemData)",
+    "reviewerRoleSwitch": {
+      "errorCode": "INVALID_ROLE",
+      "status": 400
+    },
+    "revisionListDto": {
+      "itemHasManifest": false,
+      "itemKeysSorted": [
+        "createdAt",
+        "createdBy",
+        "digest",
+        "revisionId",
+        "status"
+      ],
+      "privateSentinelCount": 0,
+      "responseKeysSorted": [
+        "hasMore",
+        "items",
+        "nextCursor",
+        "pageSize"
+      ],
+      "status": 200
+    },
+    "roleStatusMatrix": {
+      "adminAuditList": {
+        "admin": {
+          "errorCode": null,
+          "status": 200
+        },
+        "authorNonOwner": {
+          "errorCode": "PERMISSION_DENIED",
+          "status": 403
+        },
+        "authorOwner": {
+          "errorCode": "PERMISSION_DENIED",
+          "status": 403
+        },
+        "guest": {
+          "errorCode": "PERMISSION_DENIED",
+          "status": 403
+        },
+        "learner": {
+          "errorCode": "PERMISSION_DENIED",
+          "status": 403
+        }
+      },
+      "adminStaffPublishOtherAuthorProblem": {
+        "errorCode": null,
+        "status": 200
+      },
+      "createProblemPost": {
+        "admin": {
+          "errorCode": null,
+          "status": 201
+        },
+        "authorOwner": {
+          "errorCode": null,
+          "status": 201
+        },
+        "guest": {
+          "errorCode": "AUTHENTICATION_REQUIRED",
+          "status": 401
+        },
+        "learner": {
+          "errorCode": "PERMISSION_DENIED",
+          "status": 403
+        }
+      },
+      "nonOwnerAuthorCreateDraft": {
+        "errorCode": "PERMISSION_DENIED",
+        "status": 403
+      },
+      "nonOwnerAuthorPublish": {
+        "errorCode": "PERMISSION_DENIED",
+        "status": 403
+      },
+      "privateRevisionReadHiddenDraft": {
+        "admin": {
+          "errorCode": null,
+          "status": 200
+        },
+        "authorNonOwner": {
+          "errorCode": "PERMISSION_DENIED",
+          "status": 403
+        },
+        "authorOwner": {
+          "errorCode": null,
+          "status": 200
+        },
+        "guest": {
+          "errorCode": "AUTHENTICATION_REQUIRED",
+          "status": 401
+        },
+        "learner": {
+          "errorCode": "PROBLEM_NOT_FOUND",
+          "status": 404
+        }
+      },
+      "privateRevisionReadPublished": {
+        "admin": {
+          "errorCode": null,
+          "status": 200
+        },
+        "authorNonOwner": {
+          "errorCode": "PERMISSION_DENIED",
+          "status": 403
+        },
+        "authorOwner": {
+          "errorCode": null,
+          "status": 200
+        },
+        "guest": {
+          "errorCode": "AUTHENTICATION_REQUIRED",
+          "status": 401
+        },
+        "learner": {
+          "errorCode": "PERMISSION_DENIED",
+          "status": 403
+        }
+      },
+      "publicProblemReadHiddenDraft": {
+        "admin": {
+          "errorCode": "PROBLEM_NOT_PUBLISHED",
+          "status": 404
+        },
+        "authorNonOwner": {
+          "errorCode": "PROBLEM_NOT_PUBLISHED",
+          "status": 404
+        },
+        "authorOwner": {
+          "errorCode": "PROBLEM_NOT_PUBLISHED",
+          "status": 404
+        },
+        "guest": {
+          "errorCode": "PROBLEM_NOT_FOUND",
+          "status": 404
+        },
+        "learner": {
+          "errorCode": "PROBLEM_NOT_FOUND",
+          "status": 404
+        }
+      },
+      "publicProblemReadPublished": {
+        "admin": {
+          "errorCode": null,
+          "status": 200
+        },
+        "authorNonOwner": {
+          "errorCode": null,
+          "status": 200
+        },
+        "authorOwner": {
+          "errorCode": null,
+          "status": 200
+        },
+        "guest": {
+          "errorCode": null,
+          "status": 200
+        },
+        "learner": {
+          "errorCode": null,
+          "status": 200
+        }
+      }
+    }
+  },
+  "schemaVersion": 1,
+  "scope": {
+    "ci": "NOT_RUN_CI",
+    "evidenceScopeLabel": "SCOPE_CLEAN_HEAD_HTTP_MEMORY_STORE_AUTHORING_PHASE41",
+    "externalSandbox": "NOT_RUN_EXTERNAL_SANDBOX",
+    "humanStudy": "NOT_RUN_HUMAN_STUDY",
+    "judgeExecutor": "trusted in-process fixture executor via app.service.capabilities (no sandboxed subprocess)",
+    "ownerSignOff": "PENDING_HUMAN",
+    "serverBind": "127.0.0.1 ephemeral port 0 (never 8888)",
+    "springLive": "NOT_RUN_SPRING_LIVE",
+    "store": "in-memory MemoryStore (no external MongoDB)"
+  },
+  "searchIndexDecoupling": {
+    "devOutboxContainsPublishOrSearchEvent": false,
+    "devOutboxEntryCount": 0,
+    "devOutboxKeysSorted": [
+      "emailVerifications",
+      "passwordResets"
+    ],
+    "devOutboxStatus": 200,
+    "publishDecoupledFromSearchIndexObservable": false,
+    "publishResponseKeysSorted": [
+      "revisionId",
+      "status"
+    ],
+    "publishReturnsSearchIndexJobId": false
+  },
+  "tc41": {
+    "conflictDraftRetention": {
+      "draftManifestMatchesOriginal": true,
+      "draftManifestStillOriginalAfterSecondPublish": true,
+      "draftRetrievedBySessionAStatus": 200,
+      "draftRetrievedBySessionBStatus": 200,
+      "draftStatus": "draft",
+      "listItemCount": 2,
+      "modelRetentionFirst": {
+        "checks": {
+          "afterPresent": true,
+          "digestUnchanged": true,
+          "manifestEqual": true,
+          "notCurrentRevision": true,
+          "sameRevisionId": true,
+          "statusPreserved": true,
+          "statusUnchanged": true
+        },
+        "retained": true
+      },
+      "modelRetentionSecond": {
+        "checks": {
+          "afterPresent": true,
+          "digestUnchanged": true,
+          "manifestEqual": true,
+          "notCurrentRevision": true,
+          "sameRevisionId": true,
+          "statusPreserved": true,
+          "statusUnchanged": true
+        },
+        "retained": true
+      },
+      "revisionStatusesInListSorted": [
+        "draft",
+        "published"
+      ]
+    },
+    "distinctUidAuthorAdminConcurrent": {
+      "activePointerEqualsRev32": true,
+      "catalogPublicRevisionEqualsRev32": true,
+      "conflictCount": 1,
+      "conflictErrorCode": "PUBLICATION_BUSY",
+      "conflictHttpStatus": 409,
+      "distinctUidCount": 2,
+      "draftStatusRowsForProblem": 1,
+      "modelSingleCurrentInvariant": {
+        "activeRevisionIdPresent": true,
+        "ok": true,
+        "violations": []
+      },
+      "principalRolesSorted": [
+        "admin",
+        "author"
+      ],
+      "publicationPointerCount": 1,
+      "publishedStatusRowsForProblem": 2,
+      "responseStatusesSorted": [
+        200,
+        409
+      ],
+      "successCount": 1,
+      "successResponseStatus": "published"
+    },
+    "objectScope": {
+      "nonOwnerAuthorCreateDraft": {
+        "errorCode": "PERMISSION_DENIED",
+        "status": 403
+      },
+      "nonOwnerAuthorPublish": {
+        "errorCode": "PERMISSION_DENIED",
+        "status": 403
+      },
+      "ownerScopeNote": "author role requires problem.owner === uid; admin staff (rejudge) is the cross-owner grant at clean HEAD"
+    },
+    "twoAuthorSessionsSameOwner": {
+      "activePointerEqualsRev30": true,
+      "catalogPublicRevisionEqualsRev30": true,
+      "conflictCount": 1,
+      "conflictErrorCode": "PUBLICATION_BUSY",
+      "conflictHttpStatus": 409,
+      "draftStatusRowsForProblem": 1,
+      "modelSingleCurrentInvariant": {
+        "activeRevisionIdPresent": true,
+        "ok": true,
+        "violations": []
+      },
+      "publicationPointerCount": 1,
+      "publishedStatusRowsForProblem": 1,
+      "responseStatusesSorted": [
+        200,
+        409
+      ],
+      "successCount": 1,
+      "successResponseStatus": "published"
+    }
+  }
+}
