@@ -391,34 +391,54 @@ test('TC-28: double Enter while Run is submitting and Dialog open/Escape focus +
         const midSecond = await runPage.evaluate(() => {
             const btn = document.querySelector('#main [data-action="game-run"]');
             const disabledBeforeClick = Boolean(btn?.disabled);
-            if (disabledBeforeClick) btn.click();
+            // Always attempt the programmatic activation: a disabled native button
+            // ignores it, and any unguarded handler would expose a second run here.
+            btn?.click();
             return {
                 elapsedMsSinceFirstRunFetch: performance.now() - (window.__firstRunStart ?? performance.now()),
                 runCalls: window.__runCalls,
                 disabledBeforeProgrammaticClick: disabledBeforeClick,
                 disabledAfterProgrammaticClick: Boolean(btn?.disabled),
+                ariaBusyDuringPending: btn?.getAttribute('aria-busy') || null,
             };
         });
         await runPage.waitForFunction(() => document.querySelector('#main [data-action="game-run"]')?.disabled === false, null, { timeout: 10000 });
-        const finalRun = await runPage.evaluate(() => ({
-            runCalls: window.__runCalls,
-            disabled: document.querySelector('#main [data-action="game-run"]')?.disabled,
-        }));
+        const finalRun = await runPage.evaluate(() => {
+            const btn = document.querySelector('#main [data-action="game-run"]');
+            const live = document.querySelector('#main .cn-game-status-live[role="status"][aria-live="polite"]');
+            const visual = document.querySelector('#main .cn-game-status');
+            return {
+                runCalls: window.__runCalls,
+                disabled: btn?.disabled,
+                activeIsRun: document.activeElement === btn && document.activeElement?.getAttribute('data-action') === 'game-run',
+                focusReturnedToRun: document.activeElement === btn,
+                ariaBusyAfter: btn?.getAttribute('aria-busy') || null,
+                visualStatusText: visual?.textContent || '',
+                liveStatusText: live?.textContent || '',
+                visualIsLive: visual?.getAttribute('role') === 'status' || Boolean(visual?.getAttribute('aria-live')),
+            };
+        });
 
         report.run = {
             midAfterSecondEnter: midSecond,
             afterCompletion: finalRun,
             networkRunPostCount: state.runPosts,
-            protectionMechanism: 'setControlsDisabled(true) in level-view.mjs sets native `disabled` on runButton before awaiting api(\'/runs\') (plus idempotencyKey reuse in operationKey); native button activation is suppressed while disabled and re-enabled in finally.',
+            protectionMechanism: 'setControlsDisabled(true) in level-view.mjs sets native `disabled` on runButton before awaiting api(\'/runs\') (plus idempotencyKey reuse in operationKey and submit() in-flight guard); native button activation is suppressed while disabled, aria-busy is exposed, and finally re-enables controls and restores focus to the Run trigger if focus dropped to body.',
         };
 
         assert.equal(midSecond.runCalls, 1, 'window.__runCalls === 1 right after double Enter while submitting');
         assert.equal(midSecond.disabledBeforeProgrammaticClick, true, 'Run button is natively disabled inside the slow request window');
         assert.ok(midSecond.elapsedMsSinceFirstRunFetch < 600, `mid-flight snapshot taken inside 650ms window (elapsed ${midSecond.elapsedMsSinceFirstRunFetch.toFixed(1)}ms)`);
         assert.equal(midSecond.disabledAfterProgrammaticClick, true, 'programmatic click on disabled Run button cannot start another Run');
+        assert.equal(midSecond.ariaBusyDuringPending, 'true', 'Run exposes aria-busy while pending');
         assert.equal(finalRun.runCalls, 1, 'window.__runCalls === 1 after Run completes');
         assert.equal(state.runPosts, 1, 'server received exactly one POST /api/v1/runs');
         assert.equal(finalRun.disabled, false, 'Run button re-enabled after completion');
+        assert.equal(finalRun.ariaBusyAfter, null, 'aria-busy cleared after completion');
+        assert.equal(finalRun.focusReturnedToRun, true, 'focus restored to Run after completion');
+        assert.equal(finalRun.visualIsLive, false, 'visual status is not the live region');
+        assert.ok(finalRun.visualStatusText.length > 0, 'visual status shows final outcome');
+        assert.equal(finalRun.liveStatusText, finalRun.visualStatusText, 'live region announces final outcome once');
 
         // Part B: real Design System gallery Field + Dialog (sample-gallery.mjs).
         const galleryPage = await context.newPage();

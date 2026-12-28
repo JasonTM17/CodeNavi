@@ -228,8 +228,8 @@ try {
             const numbers = await page.locator('[data-testid="crash-reason"]').textContent();
             assert.match(numbers || '', /\d+.*req\/s/, `${label}: the crash reason must carry numbers per second`);
         }
-        const live = await page.locator('.cn-game-status[role="status"]').count();
-        assert.equal(live, 1, `${label}: the verdict needs a polite live region`);
+        const live = await page.locator('.cn-game-status-live[role="status"][aria-live="polite"]').count();
+        assert.equal(live, 1, `${label}: the verdict needs a dedicated polite live region outside visual status`);
         if (label !== '390x844') {
             assert.equal(await page.locator('.cn-game-result-dock').isVisible(), true, `${label}: result dock appears after Run`);
             assert.equal(await page.locator('.cn-game-hint-content:visible').count(), 0, `${label}: open hint panels collapse so the result dock is unobstructed`);

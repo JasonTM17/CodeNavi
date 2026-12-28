@@ -358,6 +358,8 @@ export async function renderGameLevelView(main, levelId, ctx) {
     let statusKey = '';
     let statusParams = {};
     let statusRaw = '';
+    let statusPending = false;
+    let pendingFocusTarget = null;
     const phoneMedia =
         typeof window !== 'undefined' && typeof window.matchMedia === 'function'
             ? window.matchMedia('(max-width: 740px)')
@@ -388,7 +390,15 @@ export async function renderGameLevelView(main, levelId, ctx) {
 
     const live = () => !disposed && routeActive();
 
-    const status = el('p', { class: 'cn-game-status', role: 'status', 'aria-live': 'polite' });
+    // Visual status is readable in place; only the dedicated live region announces,
+    // and only final outcomes are written to it (never the pending/running text).
+    const status = el('p', { class: 'cn-game-status' });
+    const statusLive = el('p', {
+        class: 'cn-sr-only cn-game-status-live',
+        role: 'status',
+        'aria-live': 'polite',
+        'aria-atomic': 'true',
+    });
     const quota = el('p', { class: 'cn-game-quota-line' });
     const boardHost = el('div', { class: 'cn-game-board' });
     const resultHost = el('div', {
@@ -426,13 +436,20 @@ export async function renderGameLevelView(main, levelId, ctx) {
         text: tg(isPattern ? 'game.pattern.note' : isCode ? 'game.code.note' : 'game.note'),
     });
 
-    function setStatus(key, params = {}, tone = '') {
+    function announceStatus(message) {
+        if (!live()) return;
+        statusLive.textContent = message;
+    }
+
+    function setStatus(key, params = {}, tone = '', { announce = true } = {}) {
         statusKey = key;
         statusParams = params;
         statusRaw = '';
+        statusPending = !announce;
         if (live()) {
             status.textContent = key ? tg(key, params) : '';
             status.className = `cn-game-status${tone ? ` is-${tone}` : ''}`;
+            if (announce) announceStatus(status.textContent);
         }
     }
 
@@ -440,9 +457,11 @@ export async function renderGameLevelView(main, levelId, ctx) {
         statusKey = '';
         statusParams = {};
         statusRaw = String(message || '');
+        statusPending = false;
         if (live()) {
             status.textContent = statusRaw;
             status.className = `cn-game-status${tone ? ` is-${tone}` : ''}`;
+            announceStatus(statusRaw);
         }
     }
 
@@ -487,12 +506,33 @@ export async function renderGameLevelView(main, levelId, ctx) {
     function setControlsDisabled(disabled) {
         const unavailable =
             (isPattern && patternRuntimes.length === 0) || (isCode && codeRuntimes.length === 0);
-        if (runButton) runButton.disabled = disabled || unavailable;
-        if (submitButton) submitButton.disabled = disabled || unavailable;
+        if (disabled) {
+            const active = typeof document !== 'undefined' ? document.activeElement : null;
+            pendingFocusTarget =
+                active && (active === runButton || active === submitButton) ? active : null;
+        }
+        for (const button of [runButton, submitButton]) {
+            if (!button) continue;
+            button.disabled = disabled || unavailable;
+            if (disabled) button.setAttribute('aria-busy', 'true');
+            else button.removeAttribute('aria-busy');
+        }
         if (patternRuntimeSelect) patternRuntimeSelect.disabled = disabled || unavailable;
         if (patternEditor) patternEditor.disabled = unavailable;
         if (codeRuntimeSelect) codeRuntimeSelect.disabled = disabled || unavailable;
         if (codeEditor) codeEditor.disabled = unavailable;
+        if (!disabled) {
+            const target = pendingFocusTarget;
+            pendingFocusTarget = null;
+            if (target?.isConnected && !target.disabled) {
+                const active = typeof document !== 'undefined' ? document.activeElement : null;
+                // Restore only when disabling dropped focus to the document body; never
+                // steal focus the user deliberately moved elsewhere while pending.
+                if (!active || active === document.body || active === document.documentElement) {
+                    target.focus({ preventScroll: true });
+                }
+            }
+        }
     }
 
     function getSource() {
@@ -564,7 +604,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
     }
 
     async function submit(purpose) {
-        if (!live()) return;
+        if (!live() || activeController) return;
         const source = getSource();
         if (source == null) return;
         if (isSysDesign) {
@@ -581,6 +621,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
             isPattern ? 'game.pattern.running' : isCode ? 'game.code.running' : 'game.running',
             {},
             'running',
+            { announce: false },
         );
         let operation = null;
         try {
@@ -1375,6 +1416,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
     const subBar = el('div', { class: `cn-game-subbar${isSysDesign ? ' is-below-board' : ''}` }, [
         quota,
         status,
+        statusLive,
         isSysDesign ? controlHint : null,
     ].filter(Boolean));
     const node = el('section', {
@@ -1587,8 +1629,11 @@ export async function renderGameLevelView(main, levelId, ctx) {
             blueprint?.refresh?.();
         }
         if (isCode) paintCode();
-        if (statusKey) status.textContent = tg(statusKey, statusParams);
-        else status.textContent = statusRaw;
+        const nextStatusText = statusKey ? tg(statusKey, statusParams) : statusRaw;
+        status.textContent = nextStatusText;
+        if (!statusPending && nextStatusText && nextStatusText !== statusLive.textContent) {
+            statusLive.textContent = nextStatusText;
+        }
         // The board instance and its topology/positions are intentionally kept.
         workbench?.refresh?.();
         syncHintsBadge();
@@ -1611,6 +1656,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
             }
             topbarObserver?.disconnect();
             topbarObserver = null;
+            pendingFocusTarget = null;
             runSeq += 1;
             activeController?.abort();
             activeController = null;

@@ -1574,9 +1574,9 @@ const COMPONENT_META = Object.freeze({
             { name: 'aria-busy', type: 'string boolean ARIA', required: false, source: 'gallery loading button aria-busy="true"' },
         ],
         events: [{ type: 'click', detailVi: 'button(text, action) gắn qua onclick/addEventListener; native disabled chặn click' }, { type: 'keydown:Enter/Space', detailVi: 'native button activation' }],
-        pending: { applicable: true, declaredState: 'loading', domContract: 'aria-busy="true" + disabled trên .cn-button.primary', reasonVi: 'Nút đang gửi khóa thao tác lặp bằng disabled native và có aria-busy.' },
+        pending: { applicable: true, declaredState: 'loading', domContract: 'aria-busy="true" + disabled trên .cn-button.primary (production level-view: nút Run/Submit disabled native + aria-busy="true" khi chạy; text chờ nằm ở .cn-game-status không live)', reasonVi: 'Nút đang gửi khóa thao tác lặp bằng disabled native, có aria-busy, và trạng thái chờ không ghi vào live region; chỉ kết quả cuối được thông báo một lần.' },
         error: { applicable: false, declaredState: null, domContract: 'dùng toast/notice bên ngoài hoặc nhãn hành động thử lại', reasonVi: 'Button không có state error riêng trong khai báo gallery; lỗi do feedback/notice hoặc hành động retry thể hiện.' },
-        focusRecovery: { applicable: true, target: 'self-or-run-button', selector: '[data-action="game-run"]', ruleVi: 'Nút Run bị disable khi gửi nhưng không bị gỡ khỏi DOM nên giữ focus trên chính nút Run sau lỗi và sau khi bật lại (level-view finally setControlsDisabled(false)).' },
+        focusRecovery: { applicable: true, target: 'self-or-run-button', selector: '[data-action="game-run"]', ruleVi: 'Nút Run/Submit bị disabled native khi gửi nên focus tạm rơi về body; khi hoàn tất (lỗi hoặc thành công), level-view.mjs bật lại nút, gỡ aria-busy và khôi phục focus về đúng nút đã kích hoạt nếu focus còn ở body (không cướp focus người dùng đã chuyển đi); Enter hai lần vẫn chỉ 1 request.' },
     },
     input: {
         label: 'TextField / Input',
@@ -1827,6 +1827,11 @@ export function buildComponentContracts(input) {
         galleryCardCountExcludedFromCoverage: true,
         reproductionDescriptorCount: Object.keys(REPRO_SPECS).length,
         unusedReproductionDescriptorKeys: Object.keys(REPRO_SPECS).filter((k) => !reproKeysSeen.has(k)).sort(),
+        liveAnnouncementPolicy: {
+            ruleVi: 'Trạng thái chờ chỉ hiển thị trực quan (text + aria-busy/disabled) và không ghi vào live region; chỉ trạng thái cuối được ghi đúng một lần vào live region role="status" aria-live="polite" aria-atomic="true".',
+            productionExample: 'apps/web/src/features/game/level-view.mjs tách .cn-game-status (trực quan, không role/aria-live) khỏi .cn-game-status-live.cn-sr-only[role="status"][aria-live="polite"]; pending 0 mutation, final 1 batch/1 record.',
+            chromeEvidence: 'tests/infra/design-tokens-components-tc27-28.test.mjs: production level-view error 503 + retry success; real screen reader (NVDA/VoiceOver/TalkBack) NOT_RUN.',
+        },
         components,
     };
 }

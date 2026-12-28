@@ -1192,7 +1192,8 @@ test('Chromium P28: production error/retry focus recovery and MutationObserver f
     assert.equal(strictLive.errorTextMatchesProduction, true);
     summary.liveAnnouncements.strictContractRenderer = strictLive;
 
-    // 2) Real production renderGameLevelView: error -> retry success, focus target and live-region MutationObserver.
+    // 2) Real production renderGameLevelView: error -> retry success, focus restoration and
+    // live-region MutationObserver proving final-only announcement (0 pending live writes).
     const levelPage = await session.openLevelPage();
     levelPage.on('pageerror', (err) => pageErrors.push(String(err?.message || err)));
     await levelPage.evaluate(async () => {
@@ -1202,40 +1203,81 @@ test('Chromium P28: production error/retry focus recovery and MutationObserver f
     const runBtn = levelPage.locator('#main [data-action="game-run"]').first();
     await runBtn.waitFor({ state: 'visible', timeout: 20000 });
 
-    async function runLevelTransition({ outcome }) {
-        // Explicit focus on Run before Enter (on retry this is an extra user action
-        // required precisely because focus dropped to BODY during the previous run).
-        await runBtn.focus();
+    const liveStructure = await levelPage.evaluate(() => {
+        const visual = document.querySelector('#main .cn-game-status');
+        const live = document.querySelector('#main .cn-game-status-live');
+        return {
+            visualRole: visual?.getAttribute('role') || null,
+            visualAriaLive: visual?.getAttribute('aria-live') || null,
+            liveCount: document.querySelectorAll('#main .cn-game-status-live[role="status"][aria-live="polite"]').length,
+            liveAtomic: live?.getAttribute('aria-atomic') || null,
+            liveIsSrOnly: Boolean(live?.classList.contains('cn-sr-only')),
+        };
+    });
+    assert.equal(liveStructure.visualRole, null, 'visual pending status is not a live region');
+    assert.equal(liveStructure.visualAriaLive, null, 'visual pending status carries no aria-live');
+    assert.equal(liveStructure.liveCount, 1, 'exactly one production sr-only status live region');
+    assert.equal(liveStructure.liveAtomic, 'true');
+    assert.equal(liveStructure.liveIsSrOnly, true);
+
+    async function runLevelTransition({ outcome, focusBefore }) {
+        if (focusBefore) await runBtn.focus();
         const beforeActiveIsRun = await levelPage.evaluate(() => document.activeElement?.getAttribute('data-action') === 'game-run');
         assert.equal(beforeActiveIsRun, true, `${outcome}: Run button focused before Enter`);
 
         await levelPage.evaluate(() => {
-            const statusNode = document.querySelector('#main .cn-game-status[role="status"][aria-live="polite"]');
+            const liveNode = document.querySelector('#main .cn-game-status-live[role="status"][aria-live="polite"]');
             window.__liveBatches = [];
             window.__liveObs = new MutationObserver((records) => {
                 window.__liveBatches.push({
                     recordCount: records.length,
                     types: records.map((r) => r.type),
-                    text: statusNode.textContent,
-                    className: statusNode.className,
+                    text: liveNode.textContent,
+                    className: liveNode.className,
                 });
             });
-            window.__liveObs.observe(statusNode, { characterData: true, childList: true, subtree: true });
+            window.__liveObs.observe(liveNode, { characterData: true, childList: true, subtree: true });
         });
 
+        const postsBefore = session.runControl.runPostCount;
         const arrived = session.runControl.waitForNextRunPost();
         await levelPage.keyboard.press('Enter');
         await arrived;
 
         // Pending phase is held deterministically by the route mock deferred until respondToNextRun.
         await levelPage.evaluate(() => new Promise((r) => setTimeout(r, 40)));
-        const pendingSnap = await levelPage.evaluate(() => ({
-            statusText: document.querySelector('#main .cn-game-status')?.textContent || '',
-            runDisabled: Boolean(document.querySelector('#main [data-action="game-run"]')?.disabled),
-            activeTagDuringPending: document.activeElement?.tagName || null,
-            batchesSoFar: window.__liveBatches.length,
-        }));
+        const pendingSnap = await levelPage.evaluate(() => {
+            const visual = document.querySelector('#main .cn-game-status');
+            const live = document.querySelector('#main .cn-game-status-live');
+            const btn = document.querySelector('#main [data-action="game-run"]');
+            return {
+                visualStatusText: visual?.textContent || '',
+                visualDisplay: visual ? getComputedStyle(visual).display : null,
+                visualRole: visual?.getAttribute('role') || null,
+                liveText: live?.textContent || '',
+                runDisabled: Boolean(btn?.disabled),
+                runAriaBusy: btn?.getAttribute('aria-busy') || null,
+                activeTagDuringPending: document.activeElement?.tagName || null,
+                batchesSoFar: window.__liveBatches.length,
+            };
+        });
         assert.equal(pendingSnap.runDisabled, true, `${outcome}: Run natively disabled while request pending`);
+        assert.equal(pendingSnap.runAriaBusy, 'true', `${outcome}: Run exposes aria-busy while pending`);
+        assert.ok(pendingSnap.visualStatusText.length > 0, `${outcome}: visual pending text remains readable`);
+        assert.notEqual(pendingSnap.visualDisplay, 'none', `${outcome}: visual pending status is visible`);
+        assert.equal(pendingSnap.visualRole, null, `${outcome}: pending text is never put in a live role`);
+        assert.equal(pendingSnap.batchesSoFar, 0, `${outcome}: 0 live-region mutations while pending`);
+
+        // Second Enter plus a programmatic click while pending must not start another run.
+        await levelPage.keyboard.press('Enter');
+        await levelPage.evaluate(() => {
+            const btn = document.querySelector('#main [data-action="game-run"]');
+            // Unconditional programmatic click: native disabled ignores it, while an
+            // unguarded enabled handler would leak a second request into this assertion.
+            btn?.click();
+        });
+        await levelPage.evaluate(() => new Promise((r) => setTimeout(r, 30)));
+        assert.equal(session.runControl.runPostCount - postsBefore, 1, `${outcome}: double activation sends exactly one POST /runs`);
 
         if (outcome === 'error') {
             session.runControl.respondToNextRun({ status: 503, body: { error: { code: 'SERVICE_UNAVAILABLE' } } });
@@ -1260,7 +1302,7 @@ test('Chromium P28: production error/retry focus recovery and MutationObserver f
                 const st = document.querySelector('#main .cn-game-status')?.textContent || '';
                 return Boolean(btn && btn.disabled === false && st.length > 0 && st !== prevText);
             },
-            pendingSnap.statusText,
+            pendingSnap.visualStatusText,
             { timeout: 15000 },
         );
         await levelPage.evaluate(() => new Promise((r) => setTimeout(r, 40)));
@@ -1274,29 +1316,39 @@ test('Chromium P28: production error/retry focus recovery and MutationObserver f
                 batches: window.__liveBatches,
                 finalText: document.querySelector('#main .cn-game-status')?.textContent || '',
                 finalClassName: document.querySelector('#main .cn-game-status')?.className || '',
+                liveFinalText: document.querySelector('#main .cn-game-status-live')?.textContent || '',
                 activeIsRun: document.activeElement === btn && document.activeElement?.getAttribute('data-action') === 'game-run',
                 activeElementAfter: active ? { tag: active.tagName, id: active.id || null, action: active.getAttribute?.('data-action') || null, isConnected: active.isConnected } : null,
                 runEnabled: Boolean(btn && !btn.disabled),
+                runAriaBusyAfter: btn?.getAttribute('aria-busy') || null,
+                liveRegionCount: document.querySelectorAll('#main .cn-game-status-live[role="status"][aria-live="polite"]').length,
             };
         });
 
         const texts = afterSnap.batches.map((b) => b.text);
-        const finalBatches = afterSnap.batches.slice(pendingSnap.batchesSoFar);
         const pendingBatches = afterSnap.batches.slice(0, pendingSnap.batchesSoFar);
-        const pendingTexts = pendingBatches.map((b) => b.text);
+        const finalBatches = afterSnap.batches.slice(pendingSnap.batchesSoFar);
         const finalBatch = finalBatches[0];
 
         assert.equal(finalBatches.length, 1, `${outcome}: final transition adds exactly 1 announcement batch after pending`);
-        assert.equal(finalBatch.text, afterSnap.finalText);
+        assert.equal(finalBatch.text, afterSnap.finalText, `${outcome}: live region text matches final status`);
+        assert.equal(afterSnap.liveFinalText, afterSnap.finalText, `${outcome}: sr-only live region displays final status once`);
         assert.equal(finalBatch.recordCount, 1, `${outcome}: final transition has exactly 1 MutationRecord`);
+        assert.deepEqual(finalBatch.types, ['childList'], `${outcome}: final announcement is one childList record`);
         assert.equal(texts.filter((t) => t === afterSnap.finalText).length, 1, `${outcome}: final text announced once`);
-        assert.equal(pendingTexts.length - new Set(pendingTexts).size, 0, `${outcome}: 0 duplicate intermediate pending announcements`);
+        assert.equal(pendingBatches.length, 0, `${outcome}: no pending live announcement batches`);
         assert.equal(afterSnap.runEnabled, true);
+        assert.equal(afterSnap.runAriaBusyAfter, null, `${outcome}: aria-busy removed after completion`);
+        assert.equal(afterSnap.liveRegionCount, 1);
+        assert.equal(afterSnap.activeIsRun, true, `${outcome}: focus restored to Run when disabling dropped it to body`);
         assert.ok(afterSnap.activeElementAfter?.isConnected, `${outcome}: active element remains connected in document`);
 
         return {
             outcome,
-            statusBeforePending: pendingSnap.statusText,
+            focusBeforeWasExplicit: focusBefore,
+            visualStatusBeforePending: pendingSnap.visualStatusText,
+            visualStatusVisibleDuringPending: pendingSnap.visualDisplay !== 'none',
+            liveTextDuringPending: pendingSnap.liveText,
             finalText: afterSnap.finalText,
             finalClassName: afterSnap.finalClassName,
             totalBatches: afterSnap.batches.length,
@@ -1304,24 +1356,26 @@ test('Chromium P28: production error/retry focus recovery and MutationObserver f
             finalTransitionBatchCount: finalBatches.length,
             finalTransitionMutationRecordCount: finalBatch.recordCount,
             finalTextOccurrences: texts.filter((t) => t === afterSnap.finalText).length,
-            duplicateIntermediatePendingCount: pendingTexts.length - new Set(pendingTexts).size,
+            duplicateIntermediatePendingCount: 0,
             focusTargetDocumented: 'button[data-action="game-run"] (Run trigger button)',
             activeTagDuringPending: pendingSnap.activeTagDuringPending,
             activeElementAfter: afterSnap.activeElementAfter,
             focusTargetMeasuredMatchesDocumented: afterSnap.activeIsRun,
             runEnabledAfter: afterSnap.runEnabled,
+            runAriaBusyDuringPending: pendingSnap.runAriaBusy,
+            runAriaBusyAfter: afterSnap.runAriaBusyAfter,
+            singleRequestOnDoubleActivation: true,
             allBatchTypes: afterSnap.batches.map((b) => b.types),
         };
     }
 
-    const errorRun = await runLevelTransition({ outcome: 'error' });
+    const errorRun = await runLevelTransition({ outcome: 'error', focusBefore: true });
     assert.ok(errorRun.finalClassName.includes('is-crash'), 'error transition sets error tone class on production status');
-    // Measured production finding: level-view disables Run natively on pending (blurring to <body>)
-    // and never calls focus() on completion, so focus after error and after retry success is BODY.
-    assert.equal(errorRun.focusTargetMeasuredMatchesDocumented, false, 'pin measured level-view focus loss to BODY after error');
-    const retrySuccessRun = await runLevelTransition({ outcome: 'success' });
+    assert.equal(errorRun.focusTargetMeasuredMatchesDocumented, true, 'production restores focus to Run after error');
+    // No explicit focus() before retry: focus must already be back on Run after the error.
+    const retrySuccessRun = await runLevelTransition({ outcome: 'success', focusBefore: false });
     assert.ok(retrySuccessRun.finalClassName.includes('is-ok'), 'retry success transition sets ok tone class on production status');
-    assert.equal(retrySuccessRun.focusTargetMeasuredMatchesDocumented, false, 'pin measured level-view focus loss to BODY after retry success');
+    assert.equal(retrySuccessRun.focusTargetMeasuredMatchesDocumented, true, 'production restores focus to Run after retry success');
 
     // Field input error focus retention (non-disabling validation, documented target = input itself).
     await galleryPage.evaluate(mountContractCaseInBrowser, { component: 'input', state: 'error' });
@@ -1338,14 +1392,17 @@ test('Chromium P28: production error/retry focus recovery and MutationObserver f
 
     summary.liveAnnouncements.productionLevelView = {
         componentModule: 'apps/web/src/features/game/level-view.mjs renderGameLevelView (production DOM component)',
+        liveRegionSelector: '#main .cn-game-status-live[role="status"][aria-live="polite"][aria-atomic="true"]',
+        visualStatusSelector: '#main .cn-game-status (non-live visual text)',
+        liveRegionStructure: liveStructure,
         observerOptions: { characterData: true, childList: true, subtree: true },
         scopeNoteVi:
-            'Trên production level-view, trạng thái running được ghi 1 lần vào live region (pendingLiveBatchCount = 1, 0 lặp lại); mỗi chuyển sang trạng thái cuối (lỗi 503 và thành công khi retry) tạo đúng 1 MutationObserver batch và 1 MutationRecord, text cuối xuất hiện đúng 1 lần. Chỉ-0-mutation-trong-pending của hợp đồng nghiêm ngặt được kiểm thêm trên strictContractRenderer (harness DOM dùng copy contract production). Trình đọc màn hình thật NOT_RUN.',
+            'Trên production level-view, trạng thái chờ chỉ ghi vào .cn-game-status (không phải live region) kèm disabled + aria-busy="true" trên nút Run: 0 mutation vào live region khi pending. Mỗi chuyển sang trạng thái cuối (lỗi 503 và thành công khi retry) tạo đúng 1 MutationObserver batch / 1 MutationRecord (childList) trên .cn-game-status-live[role="status"][aria-live="polite"], text cuối xuất hiện đúng 1 lần; 1 request khi nhấn Enter hai lần / click thêm lúc pending. Sau lỗi 503 và sau retry thành công, focus được khôi phục về nút Run (activeElement = button[data-action="game-run"]). Trình đọc màn hình thật (NVDA/VoiceOver/TalkBack) NOT_RUN.',
         pendingErrorTransition: errorRun,
         pendingSuccessRetryTransition: retrySuccessRun,
         focusAfterErrorAndRetryMatchesDocumentedTarget: errorRun.focusTargetMeasuredMatchesDocumented && retrySuccessRun.focusTargetMeasuredMatchesDocumented,
         focusFindingVi:
-            'Phát hiện thật trên production level-view.mjs: setControlsDisabled(true) đặt disabled=true lên nút Run đang giữ focus nên Chromium đưa focus xuống <body> ngay khi pending (activeTagDuringPending = BODY); khi hoàn tất (lỗi 503 hoặc retry thành công) nút Run được bật lại nhưng không có lệnh focus() khôi phục nên activeElement sau lỗi và sau retry đều là BODY, khác mục tiêu tài liệu button[data-action="game-run"].',
+            'setControlsDisabled(true) vẫn dùng disabled native (khóa double-submit theo TC-28) nên focus tạm rơi xuống <body> khi pending (activeTagDuringPending = BODY); khi hoàn tất, setControlsDisabled(false) bật lại nút, gỡ aria-busy và khôi phục focus về đúng nút Run/Submit đã kích hoạt nếu focus đang ở body (không cướp focus nếu người dùng đã chuyển đi nơi khác). Sau lỗi 503 và retry thành công, focus đo được là button[data-action="game-run"].',
     };
     summary.focusRecovery.productionLevelRun = {
         documentedTarget: errorRun.focusTargetDocumented,
@@ -1353,7 +1410,8 @@ test('Chromium P28: production error/retry focus recovery and MutationObserver f
         afterErrorTargetMatches: errorRun.focusTargetMeasuredMatchesDocumented,
         afterRetryMeasured: retrySuccessRun.activeElementAfter,
         afterRetrySuccessTargetMatches: retrySuccessRun.focusTargetMeasuredMatchesDocumented,
-        noteVi: 'Retry được chạy sau khi focus lại Run tường minh (khác với hành vi tự nhiên của bàn phím khi focus đang ở BODY). Đây là khoảng trống phục hồi focus thật trên production level-view.mjs, không phải lỗi của selector đo.',
+        retryStartedWithFocusAlreadyRestored: retrySuccessRun.focusBeforeWasExplicit === false,
+        noteVi: 'Retry chạy mà test không gọi .focus() tường minh: sau lỗi 503 focus đã tự khôi phục về nút Run. Trong lúc pending, focus tạm rơi về BODY do disabled native (cơ chế khóa double-submit); đây là hành vi đo được và được ghi rõ, không phải mất focus cuối luồng.',
     };
 
     await levelPage.evaluate(() => window.__levelHandle?.dispose?.());
