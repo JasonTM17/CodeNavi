@@ -61,16 +61,10 @@ import { loadSettings, saveSettings, FONT_SIZE_MIN, FONT_SIZE_MAX } from '../../
 
 import { recommendNextProblem, formatRecommendationReason } from '../../domain/recommendations.mjs';
 
-const CONSOLE_SPLIT_KEY = 'codenavi.consoleSplit';
+import { formatElapsed, navigateInPlace, reducedMotion, clampInt } from './workspace-utils.mjs';
+import { lifecycleLabel, reasonLabel, recordBadge } from './result-labels.mjs';
 
-function formatElapsed(seconds) {
-    const s = Math.max(0, Math.floor(seconds));
-    const h = Math.floor(s / 3600);
-    const m = Math.floor((s % 3600) / 60);
-    const rem = s % 60;
-    const pad = (n) => String(n).padStart(2, '0');
-    return h > 0 ? `${h}:${pad(m)}:${pad(rem)}` : `${pad(m)}:${pad(rem)}`;
-}
+const CONSOLE_SPLIT_KEY = 'codenavi.consoleSplit';
 
 async function copyText(text, okVi = 'Đã sao chép', okEn = 'Copied') {
     const str = String(text ?? '');
@@ -97,95 +91,6 @@ async function copyText(text, okVi = 'Đã sao chép', okEn = 'Copied') {
     } catch {}
     toast(t('Không thể sao chép tự động.', 'Unable to copy automatically.'), { kind: 'error', timeout: 2800 });
     return false;
-}
-
-function navigateInPlace(path) {
-    const target = `${base}${path.startsWith('/') ? path : `/${path}`}`;
-    const url = new URL(target, location.href);
-    if (url.origin !== location.origin) return;
-    if (url.pathname === location.pathname && url.search === location.search) return;
-    history.pushState(null, '', url.pathname + url.search + url.hash);
-    window.dispatchEvent(new PopStateEvent('popstate'));
-}
-
-/** L2: lifecycle codes mapped through t() (verdict codes stay universal, e.g. AC/WA). */
-const LIFECYCLE_LABELS = {
-    queued: ['Đang chờ', 'Queued'],
-    preparing: ['Đang chuẩn bị', 'Preparing'],
-    compiling: ['Đang biên dịch', 'Compiling'],
-    running: ['Đang chạy', 'Running'],
-    checking: ['Đang kiểm tra', 'Checking'],
-    finished: ['Hoàn tất', 'Finished'],
-    canceled: ['Đã hủy', 'Canceled'],
-};
-
-function lifecycleLabel(lifecycle) {
-    const pair = LIFECYCLE_LABELS[lifecycle];
-    return pair ? t(pair[0], pair[1]) : String(lifecycle || '');
-}
-
-// Friendly localized text for raw judge reason codes surfaced in result meta.
-const REASON_LABELS = {
-    ALL_PATTERN_CHECKS_PASSED: ['Đạt mọi kiểm tra mẫu thiết kế', 'All pattern checks passed'],
-    ANTI_PATTERN_TYPE_SWITCH_DETECTED: [
-        'Phát hiện rẽ nhánh theo kiểu hoặc chuỗi',
-        'Conditional type/string branching detected',
-    ],
-    TIGHT_CONCRETE_COUPLING: [
-        'Phụ thuộc trực tiếp vào lớp cụ thể',
-        'Direct coupling to concrete classes',
-    ],
-    MISSING_COMPOSITION_DELEGATION: [
-        'Thiếu ủy quyền gọi collaborator abstraction',
-        'Missing delegation to collaborator abstraction',
-    ],
-    MISSING_REQUIRED_DECLARATION: [
-        'Thiếu lớp, interface hoặc phương thức bắt buộc',
-        'Missing required declaration',
-    ],
-    BROKEN_ENCAPSULATION: ['Thuộc tính nội bộ chưa được đóng gói', 'Internal state is not encapsulated'],
-    OCP_EXTENSION_PROBE_FAILED: [
-        'Kiểm thử mở rộng OCP thất bại',
-        'OCP extension probe failed',
-    ],
-    STRUCTURAL_RULE_FAILED: ['Chưa đạt kiểm tra cấu trúc', 'Structural rule failed'],
-    FUNCTIONAL_PARITY_FAILED: ['Chưa đạt kiểm tra hành vi chức năng', 'Functional parity failed'],
-    PATTERN_INVARIANT_FAILED: ['Chưa đạt bất biến mẫu thiết kế', 'Pattern invariant failed'],
-    SKIPPED_STRUCTURAL_FAIL: [
-        'Bỏ qua vì chưa đạt kiểm tra cấu trúc',
-        'Skipped after structural failure',
-    ],
-    HARNESS_PROTOCOL_VIOLATION: ['Lỗi giao thức bộ chấm mẫu', 'Pattern harness protocol violation'],
-    COMPILE_ERROR: ['Lỗi biên dịch', 'Compile error'],
-    PATTERN_EXECUTION_ERROR: ['Lỗi thực thi bộ chấm mẫu', 'Pattern execution error'],
-    SOURCE_LIMIT: ['Mã nguồn vượt quá giới hạn', 'Source limit exceeded'],
-    CANCELED: ['Đã hủy', 'Canceled'],
-    CUSTOM_RUN_COMPLETED: ['Đã chạy xong', 'Run completed'],
-};
-
-function reasonLabel(code) {
-    const pair = REASON_LABELS[code];
-    return pair ? t(pair[0], pair[1]) : String(code || '');
-}
-
-function recordBadge(record) {
-    const badge = verdictBadge(record);
-    const ungraded =
-        record.purpose === 'run' &&
-        record.runKind === 'custom' &&
-        record.verdict == null &&
-        record.executionStatus === 'completed';
-    if (!record.verdict && !ungraded) badge.textContent = lifecycleLabel(record.lifecycle);
-    return badge;
-}
-
-function reducedMotion() {
-    return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
-function clampInt(value, min, max, fallback) {
-    const n = Number.parseInt(value, 10);
-    return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
 }
 
 export async function renderWorkspaceView(main, app, pid, ctx) {

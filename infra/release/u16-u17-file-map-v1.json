@@ -32,6 +32,7 @@
     {
       "consumerCount": 0,
       "directTestReferences": [
+        "tests/e2e/navigation-phase26-fixes.test.mjs",
         "tests/infra/navigation-tc26.test.mjs"
       ],
       "existsAtHead": true,
@@ -80,6 +81,7 @@
       "publicSelectors": null,
       "regressionTests": [
         "tests/e2e/i18n-terms.test.mjs",
+        "tests/e2e/navigation-phase26-fixes.test.mjs",
         "tests/e2e/state.test.mjs",
         "tests/e2e/view-lifecycle.test.mjs",
         "tests/infra/navigation-tc26.test.mjs",
@@ -707,7 +709,7 @@
       ]
     },
     {
-      "consumerCount": 15,
+      "consumerCount": 16,
       "directTestReferences": [
         "tests/contracts/build-codenavi-openapi.mjs",
         "tests/contracts/kotlin-mobile-client/generate-models.mjs",
@@ -735,6 +737,7 @@
         "apps/web/src/features/game/level-view.mjs",
         "apps/web/src/features/history/history-view.mjs",
         "apps/web/src/features/leaderboard/leaderboard-view.mjs",
+        "apps/web/src/features/workspace/workspace-utils.mjs",
         "apps/web/src/features/workspace/workspace-view.mjs",
         "apps/web/src/main.mjs"
       ],
@@ -971,6 +974,7 @@
         "tests/e2e/catalog-cache.test.mjs",
         "tests/e2e/state.test.mjs",
         "tests/e2e/sysdesign-domain.test.mjs",
+        "tests/e2e/u17a-shared-helpers.test.mjs",
         "tests/infra/capacity-budget.test.mjs",
         "tests/infra/editor-feedback-tc31-32.test.mjs",
         "tests/infra/folder-layout.test.mjs",
@@ -1010,11 +1014,17 @@
           "kind": "reexport",
           "resolvedPath": "apps/web/src/domain/sysdesign/topology.mjs",
           "specifier": "../../domain/sysdesign/topology.mjs"
+        },
+        {
+          "kind": "static",
+          "resolvedPath": "apps/web/src/domain/tracks.mjs",
+          "specifier": "../../domain/tracks.mjs"
         }
       ],
       "internalDependencies": [
         "apps/web/src/domain/sysdesign/catalog.mjs",
-        "apps/web/src/domain/sysdesign/topology.mjs"
+        "apps/web/src/domain/sysdesign/topology.mjs",
+        "apps/web/src/domain/tracks.mjs"
       ],
       "path": "apps/web/src/core/state/state.mjs",
       "publicExportCount": 27,
@@ -1061,6 +1071,7 @@
         "tests/e2e/recommendations.test.mjs",
         "tests/e2e/state.test.mjs",
         "tests/e2e/sysdesign-domain.test.mjs",
+        "tests/e2e/u17a-shared-helpers.test.mjs",
         "tests/e2e/view-lifecycle.test.mjs",
         "tests/infra/capacity-budget.test.mjs",
         "tests/infra/editor-feedback-tc31-32.test.mjs",
@@ -1087,10 +1098,16 @@
           "kind": "static",
           "resolvedPath": "apps/web/src/domain/ide-history.mjs",
           "specifier": "./ide-history.mjs"
+        },
+        {
+          "kind": "static",
+          "resolvedPath": "apps/web/src/domain/primitives.mjs",
+          "specifier": "./primitives.mjs"
         }
       ],
       "internalDependencies": [
-        "apps/web/src/domain/ide-history.mjs"
+        "apps/web/src/domain/ide-history.mjs",
+        "apps/web/src/domain/primitives.mjs"
       ],
       "path": "apps/web/src/domain/compile-diagnostics.mjs",
       "publicExportCount": 7,
@@ -1126,8 +1143,16 @@
         "u17-a-value-display"
       ],
       "importedBy": [],
-      "imports": [],
-      "internalDependencies": [],
+      "imports": [
+        {
+          "kind": "static",
+          "resolvedPath": "apps/web/src/domain/primitives.mjs",
+          "specifier": "./primitives.mjs"
+        }
+      ],
+      "internalDependencies": [
+        "apps/web/src/domain/primitives.mjs"
+      ],
       "path": "apps/web/src/domain/custom-tests.mjs",
       "publicExportCount": 20,
       "publicExports": [
@@ -1166,7 +1191,8 @@
     {
       "consumerCount": 0,
       "directTestReferences": [
-        "tests/e2e/dashboard.test.mjs"
+        "tests/e2e/dashboard.test.mjs",
+        "tests/e2e/u17a-shared-helpers.test.mjs"
       ],
       "existsAtHead": true,
       "format": "mjs",
@@ -1174,8 +1200,22 @@
         "u17-a-value-display"
       ],
       "importedBy": [],
-      "imports": [],
-      "internalDependencies": [],
+      "imports": [
+        {
+          "kind": "static",
+          "resolvedPath": "apps/web/src/domain/primitives.mjs",
+          "specifier": "./primitives.mjs"
+        },
+        {
+          "kind": "static",
+          "resolvedPath": "apps/web/src/domain/tracks.mjs",
+          "specifier": "./tracks.mjs"
+        }
+      ],
+      "internalDependencies": [
+        "apps/web/src/domain/primitives.mjs",
+        "apps/web/src/domain/tracks.mjs"
+      ],
       "path": "apps/web/src/domain/dashboard.mjs",
       "publicExportCount": 18,
       "publicExports": [
@@ -1206,7 +1246,8 @@
         "tests/e2e/i18n-terms.test.mjs",
         "tests/e2e/ide-history.test.mjs",
         "tests/e2e/ide-settings.test.mjs",
-        "tests/e2e/recommendations.test.mjs"
+        "tests/e2e/recommendations.test.mjs",
+        "tests/e2e/u17a-shared-helpers.test.mjs"
       ]
     },
     {
@@ -1222,8 +1263,16 @@
       "importedBy": [
         "apps/web/src/features/workspace/workspace-view.mjs"
       ],
-      "imports": [],
-      "internalDependencies": [],
+      "imports": [
+        {
+          "kind": "static",
+          "resolvedPath": "apps/web/src/domain/primitives.mjs",
+          "specifier": "./primitives.mjs"
+        }
+      ],
+      "internalDependencies": [
+        "apps/web/src/domain/primitives.mjs"
+      ],
       "path": "apps/web/src/domain/editor-settings.mjs",
       "publicExportCount": 21,
       "publicExports": [
@@ -1283,10 +1332,16 @@
           "kind": "static",
           "resolvedPath": "apps/web/src/domain/lcs.mjs",
           "specifier": "./lcs.mjs"
+        },
+        {
+          "kind": "static",
+          "resolvedPath": "apps/web/src/domain/primitives.mjs",
+          "specifier": "./primitives.mjs"
         }
       ],
       "internalDependencies": [
-        "apps/web/src/domain/lcs.mjs"
+        "apps/web/src/domain/lcs.mjs",
+        "apps/web/src/domain/primitives.mjs"
       ],
       "path": "apps/web/src/domain/ide-history.mjs",
       "publicExportCount": 24,
@@ -1367,7 +1422,8 @@
     {
       "consumerCount": 3,
       "directTestReferences": [
-        "tests/e2e/recommendations.test.mjs"
+        "tests/e2e/recommendations.test.mjs",
+        "tests/e2e/u17a-shared-helpers.test.mjs"
       ],
       "existsAtHead": true,
       "format": "mjs",
@@ -1396,9 +1452,10 @@
         "apps/web/src/core/state/state.mjs"
       ],
       "path": "apps/web/src/domain/recommendations.mjs",
-      "publicExportCount": 5,
+      "publicExportCount": 6,
       "publicExports": [
         "RECOMMENDATION_LIMIT",
+        "formatRecommendationReason",
         "nextRecommendation",
         "recommendNextProblem",
         "recommendProblems",
@@ -1412,7 +1469,8 @@
         "tests/e2e/i18n-terms.test.mjs",
         "tests/e2e/ide-history.test.mjs",
         "tests/e2e/ide-settings.test.mjs",
-        "tests/e2e/recommendations.test.mjs"
+        "tests/e2e/recommendations.test.mjs",
+        "tests/e2e/u17a-shared-helpers.test.mjs"
       ]
     },
     {
@@ -1779,6 +1837,11 @@
         },
         {
           "kind": "static",
+          "resolvedPath": "apps/web/src/domain/navigation/route-state.mjs",
+          "specifier": "../../domain/navigation/route-state.mjs"
+        },
+        {
+          "kind": "static",
           "resolvedPath": "apps/web/src/domain/recommendations.mjs",
           "specifier": "../../domain/recommendations.mjs"
         }
@@ -1796,6 +1859,7 @@
         "apps/web/src/core/ui/dom.mjs",
         "apps/web/src/core/ui/icons.mjs",
         "apps/web/src/domain/engagement.mjs",
+        "apps/web/src/domain/navigation/route-state.mjs",
         "apps/web/src/domain/recommendations.mjs"
       ],
       "path": "apps/web/src/features/catalog/catalog-view.mjs",
@@ -2407,6 +2471,16 @@
           "kind": "static",
           "resolvedPath": "apps/web/src/domain/recommendations.mjs",
           "specifier": "../../domain/recommendations.mjs"
+        },
+        {
+          "kind": "static",
+          "resolvedPath": "apps/web/src/features/workspace/result-labels.mjs",
+          "specifier": "./result-labels.mjs"
+        },
+        {
+          "kind": "static",
+          "resolvedPath": "apps/web/src/features/workspace/workspace-utils.mjs",
+          "specifier": "./workspace-utils.mjs"
         }
       ],
       "internalDependencies": [
@@ -2426,7 +2500,9 @@
         "apps/web/src/core/ui/dom.mjs",
         "apps/web/src/core/ui/icons.mjs",
         "apps/web/src/domain/editor-settings.mjs",
-        "apps/web/src/domain/recommendations.mjs"
+        "apps/web/src/domain/recommendations.mjs",
+        "apps/web/src/features/workspace/result-labels.mjs",
+        "apps/web/src/features/workspace/workspace-utils.mjs"
       ],
       "path": "apps/web/src/features/workspace/workspace-view.mjs",
       "publicExportCount": 1,
@@ -5670,6 +5746,7 @@
         "apps/web/src/core/ui/theme.mjs",
         "apps/web/src/domain/sysdesign/catalog.mjs",
         "apps/web/src/domain/sysdesign/topology.mjs",
+        "apps/web/src/domain/tracks.mjs",
         "apps/web/src/features/auth/auth-view.mjs",
         "apps/web/src/features/authoring/author-view.mjs",
         "apps/web/src/features/catalog/catalog-view.mjs",
@@ -5750,9 +5827,11 @@
         "tests/e2e/i18n-terms.test.mjs",
         "tests/e2e/ide-history.test.mjs",
         "tests/e2e/ide-settings.test.mjs",
+        "tests/e2e/navigation-phase26-fixes.test.mjs",
         "tests/e2e/recommendations.test.mjs",
         "tests/e2e/state.test.mjs",
         "tests/e2e/sysdesign-domain.test.mjs",
+        "tests/e2e/u17a-shared-helpers.test.mjs",
         "tests/e2e/ui-components.test.mjs",
         "tests/e2e/view-lifecycle.test.mjs",
         "tests/infra/capacity-budget.test.mjs",
@@ -5820,7 +5899,9 @@
         "apps/web/src/domain/sysdesign/catalog.mjs",
         "apps/web/src/domain/sysdesign/topology.mjs",
         "apps/web/src/features/game/hint-panel.mjs",
-        "apps/web/src/features/game/world-diagrams.mjs"
+        "apps/web/src/features/game/world-diagrams.mjs",
+        "apps/web/src/features/workspace/result-labels.mjs",
+        "apps/web/src/features/workspace/workspace-utils.mjs"
       ],
       "proposedModules": [
         {
@@ -6053,6 +6134,7 @@
         "apps/web/src/core/ui/icons.mjs",
         "apps/web/src/core/ui/overlay.mjs",
         "apps/web/src/domain/engagement.mjs",
+        "apps/web/src/domain/navigation/route-state.mjs",
         "apps/web/src/domain/recommendations.mjs",
         "apps/web/src/domain/server-time.mjs",
         "apps/web/src/features/authoring/author-draft.mjs"
@@ -6196,10 +6278,14 @@
         "apps/web/src/domain/editor-settings.mjs",
         "apps/web/src/domain/ide-history.mjs",
         "apps/web/src/domain/lcs.mjs",
+        "apps/web/src/domain/primitives.mjs",
         "apps/web/src/domain/recommendations.mjs",
         "apps/web/src/domain/sysdesign/catalog.mjs",
         "apps/web/src/domain/sysdesign/topology.mjs",
-        "apps/web/src/features/authoring/author-draft.mjs"
+        "apps/web/src/domain/tracks.mjs",
+        "apps/web/src/features/authoring/author-draft.mjs",
+        "apps/web/src/features/workspace/result-labels.mjs",
+        "apps/web/src/features/workspace/workspace-utils.mjs"
       ],
       "proposedModules": [],
       "publicApiNames": [
@@ -6267,6 +6353,7 @@
         "duplicateCase",
         "effectiveRecords",
         "filterCatalogItems",
+        "formatRecommendationReason",
         "getClientState",
         "historyScopeKey",
         "inputBytes",
@@ -6344,6 +6431,7 @@
         "tests/e2e/state.test.mjs",
         "tests/e2e/sysdesign-domain.test.mjs",
         "tests/e2e/sysdesign-rag.test.mjs",
+        "tests/e2e/u17a-shared-helpers.test.mjs",
         "tests/e2e/view-lifecycle.test.mjs",
         "tests/infra/capacity-budget.test.mjs",
         "tests/infra/editor-feedback-tc31-32.test.mjs",
@@ -6393,6 +6481,7 @@
         "apps/web/src/core/ui/dom.mjs",
         "apps/web/src/core/ui/icons.mjs",
         "apps/web/src/domain/lcs.mjs",
+        "apps/web/src/domain/primitives.mjs",
         "apps/web/src/domain/sysdesign/catalog.mjs",
         "apps/web/src/domain/sysdesign/graph-traversal.mjs",
         "apps/web/src/domain/sysdesign/labels.mjs",
