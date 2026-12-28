@@ -1,0 +1,73 @@
+services:
+  postgres-primary:
+    image: postgres:17-alpine
+    container_name: codenavi-pg17-primary
+    environment:
+      POSTGRES_DB: codenavi
+      POSTGRES_USER: codenavi_migrator
+      POSTGRES_PASSWORD: ${CODENAVI_PG_PASSWORD:?Set CODENAVI_PG_PASSWORD in a local non-committed override}
+      POSTGRES_INITDB_ARGS: "--data-checksums --encoding=UTF8 --locale=C"
+    command:
+      - postgres
+      - -c
+      - fsync=on
+      - -c
+      - full_page_writes=on
+      - -c
+      - synchronous_commit=on
+      - -c
+      - wal_level=replica
+      - -c
+      - wal_compression=zstd
+      - -c
+      - transaction_timeout=30s
+      - -c
+      - idle_in_transaction_session_timeout=10s
+      - -c
+      - statement_timeout=5s
+      - -c
+      - lock_timeout=1500ms
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - max_connections=120
+    ports:
+      - "127.0.0.1:5439:5432"
+    volumes:
+      - codenavi_pg17_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U codenavi_migrator -d codenavi"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - codenavi_backend_only
+
+  pgbouncer:
+    image: edoburu/pgbouncer:v1.24.0-p0
+    container_name: codenavi-pgbouncer
+    depends_on:
+      postgres-primary:
+        condition: service_healthy
+    environment:
+      DB_HOST: postgres-primary
+      DB_PORT: 5432
+      DB_USER: codenavi_migrator
+      DB_PASSWORD: ${CODENAVI_PG_PASSWORD:?Set CODENAVI_PG_PASSWORD in a local non-committed override}
+      DB_NAME: codenavi
+      POOL_MODE: transaction
+      DEFAULT_POOL_SIZE: 25
+      MAX_CLIENT_CONN: 500
+      QUERY_WAIT_TIMEOUT: 5
+    ports:
+      - "127.0.0.1:6432:5432"
+    networks:
+      - codenavi_backend_only
+
+volumes:
+  codenavi_pg17_data:
+
+networks:
+  # Isolated from SQL judge sandbox networks (workers/sql)
+  codenavi_backend_only:
+    driver: bridge

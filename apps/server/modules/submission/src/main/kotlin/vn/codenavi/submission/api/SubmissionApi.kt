@@ -1,0 +1,74 @@
+package vn.codenavi.submission.api
+
+import java.math.BigDecimal
+import java.time.Instant
+import java.util.UUID
+
+data class AdmitSubmissionCommand(
+    val domainId: String,
+    val uid: Long,
+    val pid: Int,
+    val contestId: UUID? = null,
+    val revisionId: UUID,
+    val purpose: String, // run | submit | rejudge
+    val runKind: String? = null,
+    val pillar: String,
+    val mode: String,
+    val runtimeId: String,
+    val idempotencyKey: String,
+    val sourceCode: String,
+    val customInput: String? = null,
+    val manifestSnapshot: Map<String, Any?>? = null,
+    val traceId: String? = null,
+    val perUserActiveCap: Int = 5,
+    val domainActiveCap: Int = 500,
+)
+
+data class AcceptedSubmission(
+    val recordId: UUID,
+    val domainId: String,
+    val uid: Long,
+    val pid: Int,
+    val generation: Int,
+    val lifecycle: String,
+    val replayed: Boolean,
+)
+
+data class FinalizeRecordCommand(
+    val domainId: String,
+    val recordId: UUID,
+    val expectedGeneration: Int,
+    val revisionId: UUID,
+    val verdict: String,
+    val score: BigDecimal?,
+    val stars: Int?,
+    val publicResult: Map<String, Any?>,
+    val privateResult: Map<String, Any?>,
+    val now: Instant,
+)
+
+data class SubmissionSummaryView(
+    val recordId: UUID,
+    val pid: Int,
+    val purpose: String,
+    val pillar: String,
+    val runtimeId: String,
+    val lifecycle: String,
+    val verdict: String?,
+    val score: BigDecimal?,
+    val stars: Int?,
+    val generation: Int,
+    val createdAt: Instant,
+)
+
+interface SubmissionApi {
+    fun admit(command: AdmitSubmissionCommand, now: Instant): AcceptedSubmission
+    fun finalizeRecord(command: FinalizeRecordCommand): Boolean
+    fun cancelRecord(domainId: String, recordId: UUID, now: Instant): Boolean = false
+    fun prepareRejudge(domainId: String, recordId: UUID, newRevisionId: UUID, now: Instant): Int? = null
+    fun existsById(domainId: String, recordId: UUID): Boolean
+    fun listHistory(domainId: String, uid: Long, limit: Int): List<SubmissionSummaryView>
+    fun findPublicSummary(domainId: String, uid: Long, recordId: UUID): SubmissionSummaryView?
+    fun eraseUserPayloads(domainId: String, uid: Long, subjectHash: String, now: Instant): Int
+    fun createRejudgeBatch(domainId: String, problemId: Int, targetRevId: UUID, requestedBy: Long, reason: String, now: Instant): UUID
+}

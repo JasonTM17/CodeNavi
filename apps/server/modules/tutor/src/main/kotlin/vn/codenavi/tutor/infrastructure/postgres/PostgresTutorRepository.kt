@@ -1,0 +1,210 @@
+package vn.codenavi.tutor.infrastructure.postgres
+
+import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.transaction.annotation.Transactional
+import vn.codenavi.tutor.api.TutorApi
+import vn.codenavi.tutor.api.TutorChunkHit
+import java.math.BigDecimal
+import java.sql.Date
+import java.sql.Timestamp
+import java.time.Instant
+import java.time.LocalDate
+
+open class PostgresTutorRepository(
+    private val jdbc: JdbcClient,
+) : TutorApi {
+
+    @Transactional
+    override fun createActiveSnapshot(snapshotId: String, version: Long, checksumSha256: String, now: Instant) {
+        jdbc.sql("UPDATE tutor.index_snapshots SET status = 'retired' WHERE status = 'active'").update()
+        jdbc.sql(
+            """
+            INSERT INTO tutor.index_snapshots (snapshot_id, version, status, checksum_sha256, published_at, created_at)
+            VALUES (:id, :version, 'active', :checksum, :now, :now)
+            """.trimIndent(),
+        )
+            .param("id", snapshotId)
+            .param("version", version)
+            .param("checksum", checksumSha256)
+            .param("now", Timestamp.from(now))
+            .update()
+    }
+
+    override fun indexChunk(
+        snapshotId: String,
+        chunkId: String,
+        sourceId: String,
+        revisionId: String,
+        domainId: String,
+        pillar: String,
+        aclScope: String,
+        content: String,
+        exactTokens: List<String>,
+    ) {
+        jdbc.sql(
+            """
+            INSERT INTO tutor.chunks (
+                snapshot_id, chunk_id, source_id, revision_id, domain_id, pillar,
+                acl_scope, codepoint_start, codepoint_end, content, exact_tokens
+            ) VALUES (
+                :snapshotId, :chunkId, :sourceId, :revisionId, :domainId, :pillar,
+                :aclScope, 0, :endCp, :content, :exactTokens
+            )
+            ON CONFLICT (snapshot_id, chunk_id) DO NOTHING
+            """.trimIndent(),
+        )
+            .param("snapshotId", snapshotId)
+            .param("chunkId", chunkId)
+            .param("sourceId", sourceId)
+            .param("revisionId", revisionId)
+            .param("domainId", domainId)
+            .param("pillar", pillar)
+            .param("aclScope", aclScope)
+            .param("endCp", content.codePointCount(0, content.length))
+            .param("content", content)
+            .param("exactTokens", exactTokens.toTypedArray())
+            .update()
+    }
+
+    override fun revokeSource(domainId: String, sourceId: String, revisionId: String, epoch: Long, reason: String, now: Instant) {
+        jdbc.sql(
+            """
+            INSERT INTO tutor.tombstones (domain_id, source_id, revision_id, revoked_epoch, revoked_at, reason)
+            VALUES (:domainId, :sourceId, :revisionId, :epoch, :now, :reason)
+            ON CONFLICT (domain_id, source_id, revision_id) DO UPDATE
+            SET revoked_epoch = GREATEST(tutor.tombstones.revoked_epoch, EXCLUDED.revoked_epoch),
+                revoked_at = EXCLUDED.revoked_at
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("sourceId", sourceId)
+            .param("revisionId", revisionId)
+            .param("epoch", epoch)
+            .param("now", Timestamp.from(now))
+            .param("reason", reason)
+            .update()
+    }
+
+    /**
+     * Dual Vietnamese lexical retrieval (diacritic + accent-folded + exact_tokens) with fail-closed tombstone gate.
+     */
+    override fun searchLexical(
+        domainId: String,
+        pillar: String,
+        allowedAclScopes: List<String>,
+        query: String,
+        exactToken: String?,
+        limit: Int,
+    ): List<TutorChunkHit> {
+        val sql = buildString {
+            append(
+                """
+                SELECT c.chunk_id, c.source_id, c.revision_id, c.content
+                FROM tutor.chunks c
+                JOIN tutor.index_snapshots s ON s.snapshot_id = c.snapshot_id AND s.status = 'active'
+                WHERE c.domain_id = :domainId
+                  AND c.pillar = :pillar
+                  AND c.acl_scope = ANY(:aclScopes::TEXT[])
+                  AND NOT EXISTS (
+                      SELECT 1 FROM tutor.tombstones t
+                      WHERE t.domain_id = c.domain_id
+                        AND t.source_id = c.source_id
+                        AND t.revision_id = c.revision_id
+                  )
+                  AND (
+                      c.tsv_diacritic @@ plainto_tsquery('simple', :query)
+                      OR c.tsv_folded @@ plainto_tsquery('simple', platform.immutable_unaccent(lower(:query)))
+                """.trimIndent(),
+            )
+            if (exactToken != null) append(" OR c.exact_tokens @> ARRAY[:exactToken]::TEXT[]")
+            append(" ) LIMIT :limit")
+        }
+        var spec = jdbc.sql(sql)
+            .param("domainId", domainId)
+            .param("pillar", pillar)
+            .param("aclScopes", allowedAclScopes.toTypedArray())
+            .param("query", query)
+            .param("limit", limit.coerceIn(1, 20))
+        if (exactToken != null) spec = spec.param("exactToken", exactToken)
+        return spec.query { rs, _ ->
+            TutorChunkHit(
+                chunkId = rs.getString("chunk_id").trim(),
+                sourceId = rs.getString("source_id"),
+                revisionId = rs.getString("revision_id"),
+                content = rs.getString("content"),
+            )
+        }.list()
+    }
+
+    override fun ensureDailyBudget(scopeKey: String, dayKey: LocalDate, capUsd: BigDecimal, now: Instant) {
+        jdbc.sql(
+            """
+            INSERT INTO tutor.daily_budgets (scope_key, day_key, cap_usd, reserved_usd, spent_usd, updated_at)
+            VALUES (:scopeKey, :dayKey, :cap, 0, 0, :now)
+            ON CONFLICT (scope_key, day_key) DO NOTHING
+            """.trimIndent(),
+        )
+            .param("scopeKey", scopeKey)
+            .param("dayKey", Date.valueOf(dayKey))
+            .param("cap", capUsd)
+            .param("now", Timestamp.from(now))
+            .update()
+    }
+
+    @Transactional
+    override fun reserveBudget(
+        scopeKey: String,
+        dayKey: LocalDate,
+        requestId: String,
+        domainId: String,
+        uid: Long,
+        estimatedMaxUsd: BigDecimal,
+        now: Instant,
+    ): Boolean {
+        val insertedLedger = jdbc.sql(
+            """
+            INSERT INTO tutor.usage_ledger (
+                request_id, domain_id, uid, day_key, status, estimated_max_usd, created_at, updated_at
+            ) VALUES (
+                :requestId, :domainId, :uid, :dayKey, 'reserved', :est, :now, :now
+            )
+            ON CONFLICT (request_id) DO NOTHING
+            """.trimIndent(),
+        )
+            .param("requestId", requestId)
+            .param("domainId", domainId)
+            .param("uid", uid)
+            .param("dayKey", Date.valueOf(dayKey))
+            .param("est", estimatedMaxUsd)
+            .param("now", Timestamp.from(now))
+            .update()
+
+        if (insertedLedger == 0) {
+            return false // Duplicate requestId — never double-reserve
+        }
+
+        val updated = jdbc.sql(
+            """
+            UPDATE tutor.daily_budgets
+            SET reserved_usd = reserved_usd + :est, updated_at = :now
+            WHERE scope_key = :scopeKey
+              AND day_key = :dayKey
+              AND spent_usd + reserved_usd + :est <= cap_usd
+            """.trimIndent(),
+        )
+            .param("est", estimatedMaxUsd)
+            .param("now", Timestamp.from(now))
+            .param("scopeKey", scopeKey)
+            .param("dayKey", Date.valueOf(dayKey))
+            .update()
+
+        if (updated == 0) {
+            jdbc.sql("UPDATE tutor.usage_ledger SET status = 'released', updated_at = :now WHERE request_id = :requestId")
+                .param("now", Timestamp.from(now))
+                .param("requestId", requestId)
+                .update()
+            return false
+        }
+        return true
+    }
+}

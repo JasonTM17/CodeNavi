@@ -1,0 +1,42 @@
+spring:
+  application:
+    name: codenavi-server
+  datasource:
+    url: ${CODENAVI_PG_URL:jdbc:postgresql://localhost:6432/codenavi?prepareThreshold=0}
+    username: ${CODENAVI_PG_USER:codenavi_app}
+    password: ${CODENAVI_PG_PASSWORD:}
+    hikari:
+      pool-name: codenavi-api-pool
+      maximum-pool-size: 16
+      minimum-idle: 4
+      connection-timeout: 3000
+      idle-timeout: 300000
+      max-lifetime: 1800000
+      leak-detection-threshold: 10000
+  flyway:
+    enabled: ${CODENAVI_FLYWAY_ENABLED:true}
+    validate-on-migrate: true
+    out-of-order: false
+    locations: classpath:db/migration
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+  error:
+    include-stacktrace: never
+    include-message: never
+    include-binding-errors: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      show-details: never
+
+codenavi:
+  role: ${CODENAVI_ROLE:all}
+  session-secret: ${CODENAVI_SESSION_SECRET:dev-only-change-in-production-not-a-real-secret-0123456789}
+  secure-cookies: ${CODENAVI_SECURE_COOKIES:true}

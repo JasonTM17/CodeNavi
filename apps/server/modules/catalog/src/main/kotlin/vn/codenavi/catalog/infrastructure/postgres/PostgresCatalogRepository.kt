@@ -1,0 +1,185 @@
+package vn.codenavi.catalog.infrastructure.postgres
+
+import com.fasterxml.jackson.databind.ObjectMapper
+import org.springframework.jdbc.core.simple.JdbcClient
+import vn.codenavi.catalog.api.CatalogPage
+import vn.codenavi.catalog.api.ProblemCard
+import vn.codenavi.catalog.api.ProblemReadPort
+import vn.codenavi.catalog.api.PublicProblemDetail
+import vn.codenavi.catalog.api.SeedProblemCommand
+import vn.codenavi.platform.domain.UuidV7
+import java.sql.Timestamp
+import java.time.Instant
+import java.util.UUID
+
+class PostgresCatalogRepository(
+    private val jdbc: JdbcClient,
+    private val objectMapper: ObjectMapper,
+) : ProblemReadPort {
+
+    override fun listPublished(
+        domainId: String,
+        afterSortKey: Int?,
+        afterDocId: Int?,
+        limit: Int,
+        pillar: String?,
+    ): CatalogPage {
+        val safeLimit = limit.coerceIn(1, 100)
+        val sql = buildString {
+            append(
+                """
+                SELECT doc_id, slug, pillar, mode, difficulty, title, tags, sort_key
+                FROM catalog.problems
+                WHERE domain_id = :domainId
+                  AND visibility = 'published'
+                """.trimIndent(),
+            )
+            if (pillar != null) append(" AND pillar = :pillar")
+            if (afterSortKey != null && afterDocId != null) {
+                append(" AND (sort_key, doc_id) > (:afterSortKey, :afterDocId)")
+            }
+            append(" ORDER BY sort_key ASC, doc_id ASC LIMIT :fetchLimit")
+        }
+        var spec = jdbc.sql(sql)
+            .param("domainId", domainId)
+            .param("fetchLimit", safeLimit + 1)
+        if (pillar != null) spec = spec.param("pillar", pillar)
+        if (afterSortKey != null && afterDocId != null) {
+            spec = spec.param("afterSortKey", afterSortKey).param("afterDocId", afterDocId)
+        }
+        val rows = spec.query { rs, _ ->
+            val tagsArr = rs.getArray("tags")?.array as? Array<*>
+            ProblemCard(
+                docId = rs.getInt("doc_id"),
+                slug = rs.getString("slug"),
+                pillar = rs.getString("pillar"),
+                mode = rs.getString("mode"),
+                difficulty = rs.getString("difficulty"),
+                title = rs.getString("title"),
+                tags = tagsArr?.map { it.toString() } ?: emptyList(),
+                sortKey = rs.getInt("sort_key"),
+            )
+        }.list()
+        val hasMore = rows.size > safeLimit
+        val items = if (hasMore) rows.take(safeLimit) else rows
+        val last = if (hasMore) items.lastOrNull() else null
+        return CatalogPage(items = items, nextSortKey = last?.sortKey, nextDocId = last?.docId)
+    }
+
+    override fun findPublishedByDocId(domainId: String, docId: Int): PublicProblemDetail? {
+        return jdbc.sql(
+            """
+            SELECT doc_id, slug, pillar, mode, difficulty, title, tags, active_revision_id
+            FROM catalog.problems
+            WHERE domain_id = :domainId AND doc_id = :docId AND visibility = 'published'
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("docId", docId)
+            .query { rs, _ ->
+                val tagsArr = rs.getArray("tags")?.array as? Array<*>
+                PublicProblemDetail(
+                    docId = rs.getInt("doc_id"),
+                    slug = rs.getString("slug"),
+                    pillar = rs.getString("pillar"),
+                    mode = rs.getString("mode"),
+                    difficulty = rs.getString("difficulty"),
+                    title = rs.getString("title"),
+                    tags = tagsArr?.map { it.toString() } ?: emptyList(),
+                    activeRevisionId = rs.getObject("active_revision_id", UUID::class.java),
+                )
+            }
+            .optional()
+            .orElse(null)
+    }
+
+    override fun isAccessible(domainId: String, docId: Int, includeDrafts: Boolean): Boolean {
+        val sql = if (includeDrafts) {
+            "SELECT EXISTS(SELECT 1 FROM catalog.problems WHERE domain_id = :domainId AND doc_id = :docId)"
+        } else {
+            "SELECT EXISTS(SELECT 1 FROM catalog.problems WHERE domain_id = :domainId AND doc_id = :docId AND visibility = 'published')"
+        }
+        return jdbc.sql(sql)
+            .param("domainId", domainId)
+            .param("docId", docId)
+            .query(Boolean::class.java)
+            .single()
+    }
+
+    override fun setBookmark(domainId: String, docId: Int, uid: Long, bookmarked: Boolean, now: Instant) {
+        if (bookmarked) {
+            jdbc.sql(
+                """
+                INSERT INTO catalog.bookmarks (domain_id, pid, uid, created_at)
+                VALUES (:domainId, :pid, :uid, :now)
+                ON CONFLICT (domain_id, pid, uid) DO NOTHING
+                """.trimIndent(),
+            )
+                .param("domainId", domainId)
+                .param("pid", docId)
+                .param("uid", uid)
+                .param("now", Timestamp.from(now))
+                .update()
+        } else {
+            jdbc.sql("DELETE FROM catalog.bookmarks WHERE domain_id = :domainId AND pid = :pid AND uid = :uid")
+                .param("domainId", domainId)
+                .param("pid", docId)
+                .param("uid", uid)
+                .update()
+        }
+    }
+
+    override fun isBookmarked(domainId: String, docId: Int, uid: Long): Boolean {
+        return jdbc.sql(
+            "SELECT EXISTS(SELECT 1 FROM catalog.bookmarks WHERE domain_id = :domainId AND pid = :pid AND uid = :uid)",
+        )
+            .param("domainId", domainId)
+            .param("pid", docId)
+            .param("uid", uid)
+            .query(Boolean::class.java)
+            .single()
+    }
+
+    override fun upsertFromSeed(command: SeedProblemCommand, now: Instant) {
+        val id = UuidV7.generate(now)
+        val metaJson = objectMapper.writeValueAsString(command.metadata)
+        jdbc.sql(
+            """
+            INSERT INTO catalog.problems (
+                id, domain_id, doc_id, slug, pillar, mode, difficulty, title, tags,
+                active_revision_id, visibility, sort_key, metadata, created_at, updated_at
+            ) VALUES (
+                :id, :domainId, :docId, :slug, :pillar, :mode, :difficulty, :title, :tags,
+                :activeRevId, :visibility, :sortKey, :metadata::jsonb, :now, :now
+            )
+            ON CONFLICT (domain_id, doc_id) DO UPDATE
+            SET slug = EXCLUDED.slug,
+                pillar = EXCLUDED.pillar,
+                mode = EXCLUDED.mode,
+                difficulty = EXCLUDED.difficulty,
+                title = EXCLUDED.title,
+                tags = EXCLUDED.tags,
+                active_revision_id = EXCLUDED.active_revision_id,
+                visibility = EXCLUDED.visibility,
+                sort_key = EXCLUDED.sort_key,
+                metadata = EXCLUDED.metadata,
+                updated_at = EXCLUDED.updated_at
+            """.trimIndent(),
+        )
+            .param("id", id)
+            .param("domainId", command.domainId)
+            .param("docId", command.docId)
+            .param("slug", command.slug)
+            .param("pillar", command.pillar)
+            .param("mode", command.mode)
+            .param("difficulty", command.difficulty)
+            .param("title", command.title)
+            .param("tags", command.tags.toTypedArray())
+            .param("activeRevId", command.activeRevisionId)
+            .param("visibility", command.visibility)
+            .param("sortKey", command.sortKey)
+            .param("metadata", metaJson)
+            .param("now", Timestamp.from(now))
+            .update()
+    }
+}

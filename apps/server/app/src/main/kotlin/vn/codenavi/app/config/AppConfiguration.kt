@@ -1,0 +1,87 @@
+package vn.codenavi.app.config
+
+import com.fasterxml.jackson.databind.ObjectMapper
+import com.fasterxml.jackson.databind.SerializationFeature
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
+import com.fasterxml.jackson.module.kotlin.registerKotlinModule
+import org.springframework.beans.factory.annotation.Value
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.jdbc.core.simple.JdbcClient
+import vn.codenavi.audit.api.AuditPort
+import vn.codenavi.audit.infrastructure.postgres.PostgresAuditRepository
+import vn.codenavi.authoring.api.AuthoringApi
+import vn.codenavi.authoring.infrastructure.postgres.PostgresAuthoringRepository
+import vn.codenavi.catalog.api.ProblemReadPort
+import vn.codenavi.catalog.infrastructure.postgres.PostgresCatalogRepository
+import vn.codenavi.catalog.service.CatalogService
+import vn.codenavi.contest.api.ContestApi
+import vn.codenavi.contest.infrastructure.postgres.PostgresContestRepository
+import vn.codenavi.game.api.GameApi
+import vn.codenavi.game.infrastructure.postgres.PostgresGameRepository
+import vn.codenavi.identity.api.IdentityApi
+import vn.codenavi.identity.infrastructure.postgres.PostgresIdentityRepository
+import vn.codenavi.judging.api.JudgingApi
+import vn.codenavi.judging.infrastructure.postgres.PostgresJudgingRepository
+import vn.codenavi.leaderboard.api.LeaderboardApi
+import vn.codenavi.leaderboard.infrastructure.postgres.PostgresLeaderboardRepository
+import vn.codenavi.submission.api.SubmissionApi
+import vn.codenavi.submission.infrastructure.postgres.PostgresSubmissionRepository
+import vn.codenavi.tutor.api.TutorApi
+import vn.codenavi.tutor.infrastructure.postgres.PostgresTutorRepository
+import java.time.Clock
+
+@Configuration
+class AppConfiguration {
+    @Bean
+    fun systemClock(): Clock = Clock.systemUTC()
+
+    @Bean
+    fun objectMapper(): ObjectMapper = ObjectMapper()
+        .registerKotlinModule()
+        .registerModule(JavaTimeModule())
+        .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+
+    @Bean
+    fun auditPort(jdbc: JdbcClient, mapper: ObjectMapper): AuditPort =
+        PostgresAuditRepository(jdbc, mapper)
+
+    @Bean
+    fun identityApi(
+        jdbc: JdbcClient,
+        @Value("\${codenavi.session-secret}") sessionSecret: String,
+    ): IdentityApi = PostgresIdentityRepository(jdbc, sessionSecret)
+
+    @Bean
+    fun problemReadPort(jdbc: JdbcClient, mapper: ObjectMapper): ProblemReadPort =
+        PostgresCatalogRepository(jdbc, mapper)
+
+    @Bean
+    fun catalogService(problemReadPort: ProblemReadPort): CatalogService =
+        CatalogService(problemReadPort)
+
+    @Bean
+    fun authoringApi(jdbc: JdbcClient, auditPort: AuditPort, mapper: ObjectMapper): AuthoringApi =
+        PostgresAuthoringRepository(jdbc, auditPort, mapper)
+
+    @Bean
+    fun submissionApi(jdbc: JdbcClient, mapper: ObjectMapper): SubmissionApi =
+        PostgresSubmissionRepository(jdbc, mapper)
+
+    @Bean
+    fun judgingApi(jdbc: JdbcClient, submissionApi: SubmissionApi, mapper: ObjectMapper): JudgingApi =
+        PostgresJudgingRepository(jdbc, submissionApi, mapper)
+
+    @Bean
+    fun gameApi(jdbc: JdbcClient, problemReadPort: ProblemReadPort, submissionApi: SubmissionApi): GameApi =
+        PostgresGameRepository(jdbc, problemReadPort, submissionApi)
+
+    @Bean
+    fun contestApi(jdbc: JdbcClient): ContestApi = PostgresContestRepository(jdbc)
+
+    @Bean
+    fun leaderboardApi(jdbc: JdbcClient): LeaderboardApi = PostgresLeaderboardRepository(jdbc)
+
+    @Bean
+    fun tutorApi(jdbc: JdbcClient): TutorApi = PostgresTutorRepository(jdbc)
+}
