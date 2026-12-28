@@ -1,0 +1,1896 @@
+{
+  "evidenceClass": "clean-HEAD offline local: real HTTP createApp on 127.0.0.1 ephemeral non-8888 with MemoryStore and local fixture system_design executor registered via public service.registerExecutor; shared-store two-domain isolation; authoring revision publish/restore; no production Mongo, no Docker, no Spring live, no external sandbox, no CI",
+  "schemaVersion": 1,
+  "summary": {
+    "boundaries": {
+      "ciGithubActions": "NOT_RUN_CI",
+      "dockerUsed": false,
+      "embeddedTestMongodUsed": false,
+      "externalNetworkUsed": false,
+      "externalSandboxLinux": "NOT_RUN_EXTERNAL_SANDBOX",
+      "g6Certification": "NOT_RUN_G6_CERTIFICATION",
+      "humanStudy": "NOT_RUN_HUMAN_STUDY",
+      "mainEntryExecuted": false,
+      "memoryStoreOnly": true,
+      "ownerSignOff": "PENDING_HUMAN",
+      "port8888Used": false,
+      "productionMongoUsed": false,
+      "productionWorkingTreeTouched": false,
+      "realSandboxExecutorUsed": false,
+      "screenReader": "NOT_RUN_SCREEN_READER",
+      "sharedStoreDomainIsolationMeasured": true,
+      "springLiveServer": "NOT_RUN_SPRING_LIVE",
+      "transportFailureRealNetwork": "NOT_RUN",
+      "workerEntryExecuted": false
+    },
+    "domainIsolation": {
+      "apps": 2,
+      "authoringIsolation": {
+        "listA": {
+          "containsRevA": true,
+          "containsRevB": false,
+          "itemCount": 1,
+          "status": 200
+        },
+        "listB": {
+          "containsRevA": false,
+          "containsRevB": true,
+          "itemCount": 1,
+          "status": 200
+        },
+        "previewForeignRevision": {
+          "code": "REVISION_NOT_FOUND",
+          "status": 404
+        },
+        "privateReadForeignRevision": {
+          "code": "REVISION_NOT_FOUND",
+          "status": 404
+        }
+      },
+      "bookmarkIsolation": {
+        "aReadAfterBSet": {
+          "bookmarked": true,
+          "status": 200
+        },
+        "aReadAfterFalse": {
+          "bookmarked": false,
+          "status": 200
+        },
+        "aReadAfterSet": {
+          "bookmarked": true,
+          "status": 200
+        },
+        "aSetFalse": {
+          "bookmarked": false,
+          "status": 200
+        },
+        "aSetTrue": {
+          "bookmarked": true,
+          "status": 200
+        },
+        "bReadAfterAFalse": {
+          "bookmarked": true,
+          "status": 200
+        },
+        "bReadBeforeOwnBookmark": {
+          "bookmarked": false,
+          "status": 200
+        },
+        "bSetTrue": {
+          "bookmarked": true,
+          "status": 200
+        },
+        "bookmarkRows": {
+          "a": 1,
+          "b": 1,
+          "total": 2
+        }
+      },
+      "catalogIsolation": {
+        "listA": {
+          "itemRevisionEqualsRevA": true,
+          "itemTitleMatchesA": true,
+          "itemsCount": 1,
+          "status": 200,
+          "total": 1
+        },
+        "listB": {
+          "itemRevisionEqualsRevB": true,
+          "itemTitleMatchesB": true,
+          "itemsCount": 1,
+          "status": 200,
+          "total": 1
+        },
+        "readA": {
+          "revisionIdEqualsRevA": true,
+          "revisionIdEqualsRevB": false,
+          "statementMatchesA": true,
+          "status": 200,
+          "titleMatchesA": true,
+          "titleMatchesB": false
+        },
+        "readB": {
+          "revisionIdEqualsRevA": false,
+          "revisionIdEqualsRevB": true,
+          "statementMatchesB": true,
+          "status": 200,
+          "titleMatchesA": false,
+          "titleMatchesB": true
+        }
+      },
+      "gameRunIsolation": {
+        "crossDomainRecordReads": {
+          "adminBReadsA": {
+            "code": "RECORD_NOT_FOUND",
+            "status": 404
+          },
+          "learnerBHistory": {
+            "itemsCount": 0,
+            "status": 200,
+            "total": 0
+          },
+          "learnerBReadsA": {
+            "code": "RECORD_NOT_FOUND",
+            "status": 404
+          },
+          "learnerBReadsAAfterBWrite": {
+            "code": "RECORD_NOT_FOUND",
+            "status": 404
+          }
+        },
+        "domainAUnchangedAfterBWrite": {
+          "detailA1": {
+            "hasStarsField": true,
+            "lifecycle": "finished",
+            "revisionIdEqualsExpected": true,
+            "stars": 3,
+            "status": 200,
+            "verdict": "AC"
+          },
+          "leaderboardUnchanged": true,
+          "map": {
+            "levelOneStars": 3,
+            "status": 200,
+            "totalStars": 3
+          },
+          "mapUnchanged": true,
+          "profile": {
+            "runsUsed": 2,
+            "status": 200,
+            "totalStars": 3
+          },
+          "profileUnchanged": true
+        },
+        "leaderboardABeforeBWrite": {
+          "authoritativeRecords": 2,
+          "itemsCount": 1,
+          "rowsSortedByUid": [
+            {
+              "acceptanceRate": 100,
+              "accepted": 2,
+              "rank": 1,
+              "solved": 1,
+              "submissions": 2
+            }
+          ],
+          "status": 200,
+          "total": 1,
+          "viewerRow": {
+            "acceptanceRate": 100,
+            "accepted": 2,
+            "rank": 1,
+            "solved": 1,
+            "submissions": 2
+          }
+        },
+        "leaderboardBAfterWrite": {
+          "authoritativeRecords": 1,
+          "itemsCount": 1,
+          "rowsSortedByUid": [
+            {
+              "acceptanceRate": 100,
+              "accepted": 1,
+              "rank": 1,
+              "solved": 1,
+              "submissions": 1
+            }
+          ],
+          "status": 200,
+          "total": 1,
+          "viewerRow": {
+            "acceptanceRate": 100,
+            "accepted": 1,
+            "rank": 1,
+            "solved": 1,
+            "submissions": 1
+          }
+        },
+        "leaderboardBBeforeBWrite": {
+          "authoritativeRecords": 0,
+          "itemsCount": 0,
+          "rowsSortedByUid": [],
+          "status": 200,
+          "total": 0,
+          "viewerRow": null
+        },
+        "mapABeforeBWrite": {
+          "levelOneStars": 3,
+          "status": 200,
+          "totalStars": 3
+        },
+        "mapBAfterWrite": {
+          "levelOneStars": 3,
+          "status": 200,
+          "totalStars": 3
+        },
+        "mapBBeforeBWrite": {
+          "levelOneStars": 0,
+          "status": 200,
+          "totalStars": 0
+        },
+        "profileABeforeBWrite": {
+          "runsUsed": 2,
+          "status": 200,
+          "totalStars": 3
+        },
+        "profileBAfterWrite": {
+          "runsUsed": 1,
+          "status": 200,
+          "totalStars": 3
+        },
+        "profileBBeforeBWrite": {
+          "runsUsed": 0,
+          "status": 200,
+          "totalStars": 0
+        },
+        "runA1": {
+          "counted": true,
+          "detail": {
+            "hasStarsField": true,
+            "lifecycle": "finished",
+            "revisionIdEqualsExpected": true,
+            "stars": 3,
+            "status": 200,
+            "verdict": "AC"
+          },
+          "runsUsed": 1,
+          "status": 202
+        },
+        "runA2": {
+          "counted": true,
+          "detail": {
+            "hasStarsField": true,
+            "lifecycle": "finished",
+            "revisionIdEqualsExpected": true,
+            "stars": 3,
+            "status": 200,
+            "verdict": "AC"
+          },
+          "runsUsed": 2,
+          "status": 202
+        },
+        "runB": {
+          "counted": true,
+          "detail": {
+            "hasStarsField": true,
+            "lifecycle": "finished",
+            "revisionIdEqualsExpected": true,
+            "stars": 3,
+            "status": 200,
+            "verdict": "AC"
+          },
+          "limit": 50,
+          "recordIdDiffersFromA": true,
+          "runsUsed": 1,
+          "status": 202
+        }
+      },
+      "identityIsolation": {
+        "foreignCookieProfileOnB": {
+          "code": "AUTHENTICATION_REQUIRED",
+          "status": 401
+        },
+        "foreignCookieSessionOnB": {
+          "authenticated": false,
+          "status": 200
+        },
+        "registerStatuses": [
+          201,
+          201
+        ],
+        "sameNumericUidBothDomains": true,
+        "sameUsernameAllowedBothDomains": true,
+        "userRows": {
+          "a": 1,
+          "b": 1,
+          "total": 2
+        },
+        "verifyStatuses": [
+          200,
+          200
+        ]
+      },
+      "preCreateDomainB": {
+        "authoringRevisionList": {
+          "code": "PROBLEM_NOT_FOUND",
+          "status": 404
+        },
+        "catalogList": {
+          "itemsCount": 0,
+          "status": 200,
+          "total": 0
+        },
+        "catalogProblem": {
+          "code": "PROBLEM_NOT_FOUND",
+          "status": 404
+        },
+        "rows": {
+          "problems": {
+            "a": 1,
+            "b": 0,
+            "total": 1
+          },
+          "publications": {
+            "a": 1,
+            "b": 0,
+            "total": 1
+          },
+          "revisions": {
+            "a": 1,
+            "b": 0,
+            "total": 1
+          }
+        }
+      },
+      "problemCreation": {
+        "domainAProblemIdIsOne": true,
+        "domainBProblemIdSameNumberAsDomainA": true,
+        "revisionsDistinctAcrossDomains": true,
+        "rows": {
+          "problems": {
+            "a": 1,
+            "b": 1,
+            "total": 2
+          },
+          "publications": {
+            "a": 1,
+            "b": 1,
+            "total": 2
+          },
+          "revisions": {
+            "a": 1,
+            "b": 1,
+            "total": 2
+          }
+        }
+      },
+      "scope": "clean-HEAD HTTP: one shared MemoryStore injected into two createApp instances (domainId phase03iso-a / phase03iso-b), both listening on 127.0.0.1 ephemeral non-8888, devLocal=false, worker=false, real registered+verified learners reusing the same username (both uid 1) and problems colliding at numeric problemId 1, header authenticate overlay for author/admin, local fixture executor per app",
+      "sharedStoreDomainScopedCounts": {
+        "bookmarks": {
+          "a": 1,
+          "b": 1,
+          "total": 2
+        },
+        "gameRuns": {
+          "a": 2,
+          "b": 1,
+          "total": 3
+        },
+        "operations": {
+          "a": 2,
+          "b": 1,
+          "total": 3
+        },
+        "problems": {
+          "a": 1,
+          "b": 1,
+          "total": 2
+        },
+        "publications": {
+          "a": 1,
+          "b": 1,
+          "total": 2
+        },
+        "records": {
+          "a": 2,
+          "b": 1,
+          "total": 3
+        },
+        "revisions": {
+          "a": 1,
+          "b": 1,
+          "total": 2
+        },
+        "tasksTotal": 3,
+        "users": {
+          "a": 1,
+          "b": 1,
+          "total": 2
+        }
+      },
+      "sharedStoreKind": "memory"
+    },
+    "previousVersionRestore": {
+      "invariants": {
+        "allClausesProven": true,
+        "catalogFollowedActivePointer": true,
+        "oldSubmissionRemainedConsistent": true,
+        "publicationPointerSingleRowThroughout": true,
+        "restoredRevisionAcceptedNewSubmission": true,
+        "revisionHistoryPreservedBothRevisions": true,
+        "staleRev1SubmitRejectedWhileRev2Active": true
+      },
+      "newSubmissionAfterRestore": {
+        "detail": {
+          "hasStarsField": true,
+          "lifecycle": "finished",
+          "revisionIdEqualsExpected": true,
+          "stars": 3,
+          "status": 200,
+          "verdict": "AC"
+        },
+        "history": {
+          "allItemsRevisionIdEqualsRev1": true,
+          "containsNewRecord": true,
+          "containsOldRecord": true,
+          "itemsCount": 2,
+          "status": 200,
+          "total": 2
+        },
+        "profile": {
+          "runsUsed": 0,
+          "status": 200,
+          "totalStars": 3
+        },
+        "recordCountForDomain": 2,
+        "recordIdDiffersFromOld": true,
+        "submitRevisionIdEqualsRev1": true,
+        "submitStatus": 202
+      },
+      "oldRecordAfterRev2": {
+        "detail": {
+          "hasStarsField": true,
+          "lifecycle": "finished",
+          "revisionIdEqualsExpected": true,
+          "stars": 3,
+          "status": 200,
+          "verdict": "AC"
+        },
+        "history": {
+          "itemRevisionIdEqualsRev1": true,
+          "itemsCount": 1,
+          "status": 200,
+          "total": 1
+        },
+        "priorRevisionReadable": {
+          "exportRevisionIdEqualsRev1": true,
+          "exportStatus": 200,
+          "exportTitleEqualsRev1": true,
+          "previewRevisionIdEqualsRev1": true,
+          "previewStatus": 200,
+          "previewTitleEqualsRev1": true
+        },
+        "profile": {
+          "runsUsed": 0,
+          "status": 200,
+          "totalStars": 3
+        },
+        "staleRev1Submit": {
+          "code": "REVISION_CHANGED",
+          "recordCountAfter": 1,
+          "status": 409
+        },
+        "storedRecord": {
+          "codeUnchanged": true,
+          "generationUnchanged": true,
+          "lifecycleUnchanged": true,
+          "revisionDigestUnchanged": true,
+          "revisionIdEqualsRev1": true,
+          "verdictUnchanged": true
+        }
+      },
+      "problemIdIsOne": true,
+      "publishRev1": {
+        "catalogList": {
+          "itemRevisionEqualsRev1": true,
+          "itemTitleEqualsRev1": true,
+          "itemsCount": 1,
+          "status": 200,
+          "total": 1
+        },
+        "catalogProblem": {
+          "mode": "system_design",
+          "revisionIdEqualsRev1": true,
+          "starterCodeEqualsStarter": true,
+          "statementMatchesRev1": true,
+          "status": 200,
+          "titleEqualsRev1": true
+        },
+        "createStatus": 201,
+        "createStatusField": "draft",
+        "publicationRows": {
+          "activePointerEqualsRev1": true,
+          "count": 1
+        },
+        "publishRevisionIdEqualsRev1": true,
+        "publishStatus": 200,
+        "publishStatusField": "published",
+        "revisionList": {
+          "containsRev1": true,
+          "itemCount": 1,
+          "status": 200,
+          "statusesSorted": [
+            "published"
+          ]
+        },
+        "validateStatus": 200,
+        "validateStatusField": "validated"
+      },
+      "publishRev2": {
+        "catalogList": {
+          "itemRevisionEqualsRev2": true,
+          "itemTitleEqualsRev2": true,
+          "itemsCount": 1,
+          "status": 200,
+          "total": 1
+        },
+        "catalogProblem": {
+          "revisionIdEqualsRev1": false,
+          "revisionIdEqualsRev2": true,
+          "starterCodeEqualsAlt": true,
+          "statementMatchesRev2": true,
+          "status": 200,
+          "titleEqualsRev1": false,
+          "titleEqualsRev2": true
+        },
+        "createRevisionIdDiffersFromRev1": true,
+        "createStatus": 201,
+        "createStatusField": "draft",
+        "publicationRows": {
+          "activePointerEqualsRev2": true,
+          "count": 1
+        },
+        "publishRevisionIdEqualsRev2": true,
+        "publishStatus": 200,
+        "publishStatusField": "published",
+        "revisionList": {
+          "containsRev1": true,
+          "containsRev2": true,
+          "itemCount": 2,
+          "status": 200,
+          "statusCounts": {
+            "published": 2
+          }
+        },
+        "revisionRows": {
+          "count": 2,
+          "statusCounts": {
+            "published": 2
+          }
+        },
+        "validateStatus": 200,
+        "validateStatusField": "validated"
+      },
+      "restoreRev1": {
+        "catalogList": {
+          "itemRevisionEqualsRev1": true,
+          "itemTitleEqualsRev1": true,
+          "itemsCount": 1,
+          "status": 200,
+          "total": 1
+        },
+        "catalogProblem": {
+          "revisionIdEqualsRev1": true,
+          "revisionIdEqualsRev2": false,
+          "starterCodeEqualsStarter": true,
+          "statementMatchesRev1": true,
+          "status": 200,
+          "titleEqualsRev1": true
+        },
+        "oldRecord": {
+          "detail": {
+            "hasStarsField": true,
+            "lifecycle": "finished",
+            "revisionIdEqualsExpected": true,
+            "stars": 3,
+            "status": 200,
+            "verdict": "AC"
+          },
+          "history": {
+            "itemRevisionIdEqualsRev1": true,
+            "itemsCount": 1,
+            "status": 200,
+            "total": 1
+          },
+          "storedDigestUnchanged": true,
+          "storedRevisionIdEqualsRev1": true
+        },
+        "profile": {
+          "runsUsed": 0,
+          "status": 200,
+          "totalStars": 3
+        },
+        "publicationRows": {
+          "activePointerEqualsRev1": true,
+          "count": 1
+        },
+        "publishRevisionIdEqualsRev1": true,
+        "publishStatus": 200,
+        "publishStatusField": "published",
+        "revisionList": {
+          "containsRev1": true,
+          "containsRev2": true,
+          "itemCount": 2,
+          "status": 200,
+          "statusCounts": {
+            "published": 2
+          }
+        },
+        "revisionRows": {
+          "count": 2,
+          "statusCounts": {
+            "published": 2
+          }
+        },
+        "revisionsStillReadable": {
+          "rev1PreviewStatus": 200,
+          "rev1PreviewTitleEqualsRev1": true,
+          "rev2PreviewStatus": 200,
+          "rev2PreviewTitleEqualsRev2": true
+        }
+      },
+      "scope": "clean-HEAD HTTP createApp (devLocal=false, MemoryStore, 127.0.0.1 ephemeral non-8888, worker=false) with real verified learner and header authenticate overlay author/admin; author creates/validates revisions, admin publishes rev1 -> rev2 -> republish rev1; local fixture system_design executor registered via public service.registerExecutor",
+      "submissionOnRev1": {
+        "detail": {
+          "hasStarsField": true,
+          "lifecycle": "finished",
+          "revisionIdEqualsExpected": true,
+          "stars": 3,
+          "status": 200,
+          "verdict": "AC"
+        },
+        "history": {
+          "itemRevisionIdEqualsRev1": true,
+          "itemsCount": 1,
+          "status": 200,
+          "total": 1
+        },
+        "profile": {
+          "runsUsed": 0,
+          "status": 200,
+          "totalStars": 3
+        },
+        "recordCountForDomain": 1,
+        "storedRecord": {
+          "codeMatchesSource": true,
+          "generation": 1,
+          "lifecycle": "finished",
+          "revisionDigestIsHexSha256": true,
+          "revisionIdEqualsRev1": true,
+          "verdict": "AC"
+        },
+        "submitRevisionIdEqualsRev1": true,
+        "submitStatus": 202,
+        "taskExecuted": true
+      }
+    },
+    "retryExactTurn": {
+      "accounts": {
+        "controlRegisterStatus": 201,
+        "controlVerifyStatus": 200,
+        "distinctLearnerCount": 2,
+        "distinctUids": true,
+        "retryRegisterStatus": 201,
+        "retryVerifyStatus": 200
+      },
+      "conflictDifferentTopology": {
+        "code": "IDEMPOTENCY_CONFLICT",
+        "countsAfter": {
+          "gameRuns": 1,
+          "operations": 1,
+          "records": 1,
+          "tasksForRecord": 1,
+          "tasksTotal": 2
+        },
+        "originalDetailStillAc": true,
+        "runsUsedAfter": 1,
+        "starsAfter": 3,
+        "status": 409
+      },
+      "controlSingleSubmit": {
+        "admissionCounts": {
+          "gameRuns": 1,
+          "operations": 1,
+          "records": 1,
+          "tasksForRecord": 1,
+          "tasksTotal": 1
+        },
+        "counted": true,
+        "limit": 50,
+        "runsUsed": 1,
+        "snapshot": {
+          "detail": {
+            "hasStarsField": true,
+            "lifecycle": "finished",
+            "revisionIdEqualsExpected": true,
+            "stars": 3,
+            "status": 200,
+            "verdict": "AC"
+          },
+          "leaderboard": {
+            "authoritativeRecords": 1,
+            "itemsCount": 1,
+            "rowsSortedByUid": [
+              {
+                "acceptanceRate": 100,
+                "accepted": 1,
+                "rank": 1,
+                "solved": 1,
+                "submissions": 1
+              }
+            ],
+            "status": 200,
+            "total": 1,
+            "viewerRow": {
+              "acceptanceRate": 100,
+              "accepted": 1,
+              "rank": 1,
+              "solved": 1,
+              "submissions": 1
+            }
+          },
+          "map": {
+            "levels": [
+              {
+                "engineStars": 3,
+                "hintTiers": [],
+                "stars": 3,
+                "worldUnlocked": true
+              },
+              {
+                "engineStars": 0,
+                "hintTiers": [],
+                "stars": 0,
+                "worldUnlocked": true
+              }
+            ],
+            "rank": "bronze",
+            "status": 200,
+            "totalStars": 3
+          },
+          "profile": {
+            "rank": "bronze",
+            "runLimit": 50,
+            "runsUsed": 1,
+            "status": 200,
+            "totalStars": 3,
+            "worlds": [
+              {
+                "cleared": 1,
+                "earned": 3,
+                "id": "w1",
+                "levels": 2,
+                "maxStars": 6,
+                "unlocked": true
+              }
+            ]
+          },
+          "weekly": {
+            "entriesCount": 1,
+            "status": 200,
+            "totalPlayers": 1,
+            "viewer": {
+              "bossClears": 0,
+              "clearedLevels": 1,
+              "isMe": true,
+              "points": 3
+            }
+          }
+        },
+        "status": 202
+      },
+      "controlVsRetryAfterRetries": {
+        "controlMapTotalStars": 3,
+        "controlProfileRunsUsed": 1,
+        "controlProfileTotalStars": 3,
+        "controlWeeklyViewerPoints": 3,
+        "leaderboardViewerAcceptedEqual": true,
+        "leaderboardViewerRowEqual": true,
+        "leaderboardViewerSolvedEqual": true,
+        "leaderboardViewerSubmissionsEqual": true,
+        "mapLevelsEqual": true,
+        "mapTotalStarsEqual": true,
+        "profileRunsUsedEqual": true,
+        "profileTotalStarsEqual": true,
+        "retryMapTotalStars": 3,
+        "retryProfileRunsUsed": 1,
+        "retryProfileTotalStars": 3,
+        "retryWeeklyViewerPoints": 3,
+        "weeklyViewerPointsEqual": true
+      },
+      "finalTotals": {
+        "controlGameRuns": 1,
+        "controlOperations": 2,
+        "controlRecords": 2,
+        "controlTotalStars": 6,
+        "retryGameRuns": 2,
+        "retryOperations": 2,
+        "retryRecords": 2,
+        "retryTotalStars": 6,
+        "tasksTotal": 4
+      },
+      "problems": {
+        "p1Publish": {
+          "createStatus": 201,
+          "problemIdIsOne": true,
+          "publishRevisionIdEquals": true,
+          "publishStatus": 200,
+          "publishStatusField": "published",
+          "validateRevisionIdEquals": true,
+          "validateStatus": 200,
+          "validateStatusField": "validated",
+          "version": "P1"
+        },
+        "p2Publish": {
+          "createStatus": 201,
+          "problemIdIsOne": false,
+          "publishRevisionIdEquals": true,
+          "publishStatus": 200,
+          "publishStatusField": "published",
+          "validateRevisionIdEquals": true,
+          "validateStatus": 200,
+          "validateStatusField": "validated",
+          "version": "P2"
+        }
+      },
+      "retries": [
+        {
+          "attempt": 1,
+          "counted": false,
+          "counts": {
+            "gameRuns": 1,
+            "operations": 1,
+            "records": 1,
+            "tasksForRecord": 1,
+            "tasksTotal": 2
+          },
+          "limit": 50,
+          "runsUsed": 1,
+          "sameRecordId": true,
+          "snapshot": {
+            "detail": {
+              "hasStarsField": true,
+              "lifecycle": "finished",
+              "revisionIdEqualsExpected": true,
+              "stars": 3,
+              "status": 200,
+              "verdict": "AC"
+            },
+            "leaderboard": {
+              "authoritativeRecords": 2,
+              "itemsCount": 2,
+              "rowsSortedByUid": [
+                {
+                  "acceptanceRate": 100,
+                  "accepted": 1,
+                  "rank": 1,
+                  "solved": 1,
+                  "submissions": 1
+                },
+                {
+                  "acceptanceRate": 100,
+                  "accepted": 1,
+                  "rank": 1,
+                  "solved": 1,
+                  "submissions": 1
+                }
+              ],
+              "status": 200,
+              "total": 2,
+              "viewerRow": {
+                "acceptanceRate": 100,
+                "accepted": 1,
+                "rank": 1,
+                "solved": 1,
+                "submissions": 1
+              }
+            },
+            "map": {
+              "levels": [
+                {
+                  "engineStars": 3,
+                  "hintTiers": [],
+                  "stars": 3,
+                  "worldUnlocked": true
+                },
+                {
+                  "engineStars": 0,
+                  "hintTiers": [],
+                  "stars": 0,
+                  "worldUnlocked": true
+                }
+              ],
+              "rank": "bronze",
+              "status": 200,
+              "totalStars": 3
+            },
+            "profile": {
+              "rank": "bronze",
+              "runLimit": 50,
+              "runsUsed": 1,
+              "status": 200,
+              "totalStars": 3,
+              "worlds": [
+                {
+                  "cleared": 1,
+                  "earned": 3,
+                  "id": "w1",
+                  "levels": 2,
+                  "maxStars": 6,
+                  "unlocked": true
+                }
+              ]
+            },
+            "weekly": {
+              "entriesCount": 2,
+              "status": 200,
+              "totalPlayers": 2,
+              "viewer": {
+                "bossClears": 0,
+                "clearedLevels": 1,
+                "isMe": true,
+                "points": 3
+              }
+            }
+          },
+          "status": 202
+        },
+        {
+          "attempt": 2,
+          "counted": false,
+          "counts": {
+            "gameRuns": 1,
+            "operations": 1,
+            "records": 1,
+            "tasksForRecord": 1,
+            "tasksTotal": 2
+          },
+          "limit": 50,
+          "runsUsed": 1,
+          "sameRecordId": true,
+          "snapshot": {
+            "detail": {
+              "hasStarsField": true,
+              "lifecycle": "finished",
+              "revisionIdEqualsExpected": true,
+              "stars": 3,
+              "status": 200,
+              "verdict": "AC"
+            },
+            "leaderboard": {
+              "authoritativeRecords": 2,
+              "itemsCount": 2,
+              "rowsSortedByUid": [
+                {
+                  "acceptanceRate": 100,
+                  "accepted": 1,
+                  "rank": 1,
+                  "solved": 1,
+                  "submissions": 1
+                },
+                {
+                  "acceptanceRate": 100,
+                  "accepted": 1,
+                  "rank": 1,
+                  "solved": 1,
+                  "submissions": 1
+                }
+              ],
+              "status": 200,
+              "total": 2,
+              "viewerRow": {
+                "acceptanceRate": 100,
+                "accepted": 1,
+                "rank": 1,
+                "solved": 1,
+                "submissions": 1
+              }
+            },
+            "map": {
+              "levels": [
+                {
+                  "engineStars": 3,
+                  "hintTiers": [],
+                  "stars": 3,
+                  "worldUnlocked": true
+                },
+                {
+                  "engineStars": 0,
+                  "hintTiers": [],
+                  "stars": 0,
+                  "worldUnlocked": true
+                }
+              ],
+              "rank": "bronze",
+              "status": 200,
+              "totalStars": 3
+            },
+            "profile": {
+              "rank": "bronze",
+              "runLimit": 50,
+              "runsUsed": 1,
+              "status": 200,
+              "totalStars": 3,
+              "worlds": [
+                {
+                  "cleared": 1,
+                  "earned": 3,
+                  "id": "w1",
+                  "levels": 2,
+                  "maxStars": 6,
+                  "unlocked": true
+                }
+              ]
+            },
+            "weekly": {
+              "entriesCount": 2,
+              "status": 200,
+              "totalPlayers": 2,
+              "viewer": {
+                "bossClears": 0,
+                "clearedLevels": 1,
+                "isMe": true,
+                "points": 3
+              }
+            }
+          },
+          "status": 202
+        },
+        {
+          "attempt": 3,
+          "counted": false,
+          "counts": {
+            "gameRuns": 1,
+            "operations": 1,
+            "records": 1,
+            "tasksForRecord": 1,
+            "tasksTotal": 2
+          },
+          "limit": 50,
+          "runsUsed": 1,
+          "sameRecordId": true,
+          "snapshot": {
+            "detail": {
+              "hasStarsField": true,
+              "lifecycle": "finished",
+              "revisionIdEqualsExpected": true,
+              "stars": 3,
+              "status": 200,
+              "verdict": "AC"
+            },
+            "leaderboard": {
+              "authoritativeRecords": 2,
+              "itemsCount": 2,
+              "rowsSortedByUid": [
+                {
+                  "acceptanceRate": 100,
+                  "accepted": 1,
+                  "rank": 1,
+                  "solved": 1,
+                  "submissions": 1
+                },
+                {
+                  "acceptanceRate": 100,
+                  "accepted": 1,
+                  "rank": 1,
+                  "solved": 1,
+                  "submissions": 1
+                }
+              ],
+              "status": 200,
+              "total": 2,
+              "viewerRow": {
+                "acceptanceRate": 100,
+                "accepted": 1,
+                "rank": 1,
+                "solved": 1,
+                "submissions": 1
+              }
+            },
+            "map": {
+              "levels": [
+                {
+                  "engineStars": 3,
+                  "hintTiers": [],
+                  "stars": 3,
+                  "worldUnlocked": true
+                },
+                {
+                  "engineStars": 0,
+                  "hintTiers": [],
+                  "stars": 0,
+                  "worldUnlocked": true
+                }
+              ],
+              "rank": "bronze",
+              "status": 200,
+              "totalStars": 3
+            },
+            "profile": {
+              "rank": "bronze",
+              "runLimit": 50,
+              "runsUsed": 1,
+              "status": 200,
+              "totalStars": 3,
+              "worlds": [
+                {
+                  "cleared": 1,
+                  "earned": 3,
+                  "id": "w1",
+                  "levels": 2,
+                  "maxStars": 6,
+                  "unlocked": true
+                }
+              ]
+            },
+            "weekly": {
+              "entriesCount": 2,
+              "status": 200,
+              "totalPlayers": 2,
+              "viewer": {
+                "bossClears": 0,
+                "clearedLevels": 1,
+                "isMe": true,
+                "points": 3
+              }
+            }
+          },
+          "status": 202
+        }
+      ],
+      "retryAfterRetriesSnapshot": {
+        "detail": {
+          "hasStarsField": true,
+          "lifecycle": "finished",
+          "revisionIdEqualsExpected": true,
+          "stars": 3,
+          "status": 200,
+          "verdict": "AC"
+        },
+        "leaderboard": {
+          "authoritativeRecords": 2,
+          "itemsCount": 2,
+          "rowsSortedByUid": [
+            {
+              "acceptanceRate": 100,
+              "accepted": 1,
+              "rank": 1,
+              "solved": 1,
+              "submissions": 1
+            },
+            {
+              "acceptanceRate": 100,
+              "accepted": 1,
+              "rank": 1,
+              "solved": 1,
+              "submissions": 1
+            }
+          ],
+          "status": 200,
+          "total": 2,
+          "viewerRow": {
+            "acceptanceRate": 100,
+            "accepted": 1,
+            "rank": 1,
+            "solved": 1,
+            "submissions": 1
+          }
+        },
+        "map": {
+          "levels": [
+            {
+              "engineStars": 3,
+              "hintTiers": [],
+              "stars": 3,
+              "worldUnlocked": true
+            },
+            {
+              "engineStars": 0,
+              "hintTiers": [],
+              "stars": 0,
+              "worldUnlocked": true
+            }
+          ],
+          "rank": "bronze",
+          "status": 200,
+          "totalStars": 3
+        },
+        "profile": {
+          "rank": "bronze",
+          "runLimit": 50,
+          "runsUsed": 1,
+          "status": 200,
+          "totalStars": 3,
+          "worlds": [
+            {
+              "cleared": 1,
+              "earned": 3,
+              "id": "w1",
+              "levels": 2,
+              "maxStars": 6,
+              "unlocked": true
+            }
+          ]
+        },
+        "weekly": {
+          "entriesCount": 2,
+          "status": 200,
+          "totalPlayers": 2,
+          "viewer": {
+            "bossClears": 0,
+            "clearedLevels": 1,
+            "isMe": true,
+            "points": 3
+          }
+        }
+      },
+      "retryFirstRun": {
+        "admissionCounts": {
+          "gameRuns": 1,
+          "operations": 1,
+          "records": 1,
+          "tasksForRecord": 1,
+          "tasksTotal": 2
+        },
+        "counted": true,
+        "limit": 50,
+        "recordIdDiffersFromControl": true,
+        "runsUsed": 1,
+        "snapshot": {
+          "detail": {
+            "hasStarsField": true,
+            "lifecycle": "finished",
+            "revisionIdEqualsExpected": true,
+            "stars": 3,
+            "status": 200,
+            "verdict": "AC"
+          },
+          "leaderboard": {
+            "authoritativeRecords": 2,
+            "itemsCount": 2,
+            "rowsSortedByUid": [
+              {
+                "acceptanceRate": 100,
+                "accepted": 1,
+                "rank": 1,
+                "solved": 1,
+                "submissions": 1
+              },
+              {
+                "acceptanceRate": 100,
+                "accepted": 1,
+                "rank": 1,
+                "solved": 1,
+                "submissions": 1
+              }
+            ],
+            "status": 200,
+            "total": 2,
+            "viewerRow": {
+              "acceptanceRate": 100,
+              "accepted": 1,
+              "rank": 1,
+              "solved": 1,
+              "submissions": 1
+            }
+          },
+          "map": {
+            "levels": [
+              {
+                "engineStars": 3,
+                "hintTiers": [],
+                "stars": 3,
+                "worldUnlocked": true
+              },
+              {
+                "engineStars": 0,
+                "hintTiers": [],
+                "stars": 0,
+                "worldUnlocked": true
+              }
+            ],
+            "rank": "bronze",
+            "status": 200,
+            "totalStars": 3
+          },
+          "profile": {
+            "rank": "bronze",
+            "runLimit": 50,
+            "runsUsed": 1,
+            "status": 200,
+            "totalStars": 3,
+            "worlds": [
+              {
+                "cleared": 1,
+                "earned": 3,
+                "id": "w1",
+                "levels": 2,
+                "maxStars": 6,
+                "unlocked": true
+              }
+            ]
+          },
+          "weekly": {
+            "entriesCount": 2,
+            "status": 200,
+            "totalPlayers": 2,
+            "viewer": {
+              "bossClears": 0,
+              "clearedLevels": 1,
+              "isMe": true,
+              "points": 3
+            }
+          }
+        },
+        "status": 202
+      },
+      "scope": "clean-HEAD HTTP createApp (devLocal=false, MemoryStore, 127.0.0.1 ephemeral non-8888, worker=false) with real registered+verified learner accounts, header authenticate overlay for author/admin, local fixture system_design sysdesign_sim executor registered via public service.registerExecutor; validation and task execution run in-process, no real sandbox or network transport",
+      "secondDistinctSubmission": {
+        "admissionCounts": {
+          "gameRuns": 2,
+          "operations": 2,
+          "records": 2,
+          "tasksForRecord": 1,
+          "tasksTotal": 3
+        },
+        "counted": true,
+        "detail": {
+          "hasStarsField": true,
+          "lifecycle": "finished",
+          "revisionIdEqualsExpected": true,
+          "stars": 3,
+          "status": 200,
+          "verdict": "AC"
+        },
+        "leaderboardItemsUnchanged": true,
+        "leaderboardTotalUnchanged": true,
+        "leaderboardViewerSolvedAfter": 2,
+        "leaderboardViewerSolvedBefore": 1,
+        "levelOneStarsAfter": 3,
+        "levelTwoStarsAfter": 3,
+        "limit": 50,
+        "recordIdDiffersFromControl": true,
+        "recordIdDiffersFromFirst": true,
+        "runsUsed": 2,
+        "snapshot": {
+          "detail": {
+            "hasStarsField": true,
+            "lifecycle": "finished",
+            "revisionIdEqualsExpected": true,
+            "stars": 3,
+            "status": 200,
+            "verdict": "AC"
+          },
+          "leaderboard": {
+            "authoritativeRecords": 3,
+            "itemsCount": 2,
+            "rowsSortedByUid": [
+              {
+                "acceptanceRate": 100,
+                "accepted": 1,
+                "rank": 2,
+                "solved": 1,
+                "submissions": 1
+              },
+              {
+                "acceptanceRate": 100,
+                "accepted": 2,
+                "rank": 1,
+                "solved": 2,
+                "submissions": 2
+              }
+            ],
+            "status": 200,
+            "total": 2,
+            "viewerRow": {
+              "acceptanceRate": 100,
+              "accepted": 2,
+              "rank": 1,
+              "solved": 2,
+              "submissions": 2
+            }
+          },
+          "map": {
+            "levels": [
+              {
+                "engineStars": 3,
+                "hintTiers": [],
+                "stars": 3,
+                "worldUnlocked": true
+              },
+              {
+                "engineStars": 3,
+                "hintTiers": [],
+                "stars": 3,
+                "worldUnlocked": true
+              }
+            ],
+            "rank": "bronze",
+            "status": 200,
+            "totalStars": 6
+          },
+          "profile": {
+            "rank": "bronze",
+            "runLimit": 50,
+            "runsUsed": 2,
+            "status": 200,
+            "totalStars": 6,
+            "worlds": [
+              {
+                "cleared": 2,
+                "earned": 6,
+                "id": "w1",
+                "levels": 2,
+                "maxStars": 6,
+                "unlocked": true
+              }
+            ]
+          },
+          "weekly": {
+            "entriesCount": 2,
+            "status": 200,
+            "totalPlayers": 2,
+            "viewer": {
+              "bossClears": 0,
+              "clearedLevels": 2,
+              "isMe": true,
+              "points": 6
+            }
+          }
+        },
+        "starsAfter": 6,
+        "starsBefore": 3,
+        "starsDelta": 3,
+        "starsIncreasedExactlyOnce": true,
+        "status": 202
+      },
+      "submissionEndpointReplay": {
+        "conflictDifferentSource": {
+          "code": "IDEMPOTENCY_CONFLICT",
+          "countsAfter": {
+            "gameRuns": 1,
+            "operations": 2,
+            "records": 2,
+            "tasksForRecord": 1,
+            "tasksTotal": 4
+          },
+          "detailStillAc": true,
+          "starsAfter": 6,
+          "status": 409
+        },
+        "countsAfterReplays": {
+          "gameRuns": 1,
+          "operations": 2,
+          "records": 2,
+          "tasksForRecord": 1,
+          "tasksTotal": 4
+        },
+        "firstSubmit": {
+          "admissionCounts": {
+            "gameRuns": 1,
+            "operations": 2,
+            "records": 2,
+            "tasksForRecord": 1,
+            "tasksTotal": 4
+          },
+          "detailAfterExecute": {
+            "hasStarsField": true,
+            "lifecycle": "finished",
+            "revisionIdEqualsExpected": true,
+            "stars": 3,
+            "status": 200,
+            "verdict": "AC"
+          },
+          "lifecycle": "queued",
+          "recordIdDiffersFromGameRun": true,
+          "snapshotAfterExecute": {
+            "detail": {
+              "hasStarsField": true,
+              "lifecycle": "finished",
+              "revisionIdEqualsExpected": true,
+              "stars": 3,
+              "status": 200,
+              "verdict": "AC"
+            },
+            "leaderboard": {
+              "authoritativeRecords": 4,
+              "itemsCount": 2,
+              "rowsSortedByUid": [
+                {
+                  "acceptanceRate": 100,
+                  "accepted": 2,
+                  "rank": 1,
+                  "solved": 2,
+                  "submissions": 2
+                },
+                {
+                  "acceptanceRate": 100,
+                  "accepted": 2,
+                  "rank": 1,
+                  "solved": 2,
+                  "submissions": 2
+                }
+              ],
+              "status": 200,
+              "total": 2,
+              "viewerRow": {
+                "acceptanceRate": 100,
+                "accepted": 2,
+                "rank": 1,
+                "solved": 2,
+                "submissions": 2
+              }
+            },
+            "map": {
+              "levels": [
+                {
+                  "engineStars": 3,
+                  "hintTiers": [],
+                  "stars": 3,
+                  "worldUnlocked": true
+                },
+                {
+                  "engineStars": 3,
+                  "hintTiers": [],
+                  "stars": 3,
+                  "worldUnlocked": true
+                }
+              ],
+              "rank": "bronze",
+              "status": 200,
+              "totalStars": 6
+            },
+            "profile": {
+              "rank": "bronze",
+              "runLimit": 50,
+              "runsUsed": 1,
+              "status": 200,
+              "totalStars": 6,
+              "worlds": [
+                {
+                  "cleared": 2,
+                  "earned": 6,
+                  "id": "w1",
+                  "levels": 2,
+                  "maxStars": 6,
+                  "unlocked": true
+                }
+              ]
+            },
+            "weekly": {
+              "entriesCount": 2,
+              "status": 200,
+              "totalPlayers": 2,
+              "viewer": {
+                "bossClears": 0,
+                "clearedLevels": 2,
+                "isMe": true,
+                "points": 6
+              }
+            }
+          },
+          "status": 202
+        },
+        "profileRunsUsedAfterSubmit": 1,
+        "profileRunsUsedUnchangedBySubmitEndpoint": true,
+        "profileTotalStarsAfterReplays": 6,
+        "retries": [
+          {
+            "attempt": 1,
+            "counts": {
+              "gameRuns": 1,
+              "operations": 2,
+              "records": 2,
+              "tasksForRecord": 1,
+              "tasksTotal": 4
+            },
+            "lifecycle": "finished",
+            "sameRecordId": true,
+            "snapshot": {
+              "detail": {
+                "hasStarsField": true,
+                "lifecycle": "finished",
+                "revisionIdEqualsExpected": true,
+                "stars": 3,
+                "status": 200,
+                "verdict": "AC"
+              },
+              "leaderboard": {
+                "authoritativeRecords": 4,
+                "itemsCount": 2,
+                "rowsSortedByUid": [
+                  {
+                    "acceptanceRate": 100,
+                    "accepted": 2,
+                    "rank": 1,
+                    "solved": 2,
+                    "submissions": 2
+                  },
+                  {
+                    "acceptanceRate": 100,
+                    "accepted": 2,
+                    "rank": 1,
+                    "solved": 2,
+                    "submissions": 2
+                  }
+                ],
+                "status": 200,
+                "total": 2,
+                "viewerRow": {
+                  "acceptanceRate": 100,
+                  "accepted": 2,
+                  "rank": 1,
+                  "solved": 2,
+                  "submissions": 2
+                }
+              },
+              "map": {
+                "levels": [
+                  {
+                    "engineStars": 3,
+                    "hintTiers": [],
+                    "stars": 3,
+                    "worldUnlocked": true
+                  },
+                  {
+                    "engineStars": 3,
+                    "hintTiers": [],
+                    "stars": 3,
+                    "worldUnlocked": true
+                  }
+                ],
+                "rank": "bronze",
+                "status": 200,
+                "totalStars": 6
+              },
+              "profile": {
+                "rank": "bronze",
+                "runLimit": 50,
+                "runsUsed": 1,
+                "status": 200,
+                "totalStars": 6,
+                "worlds": [
+                  {
+                    "cleared": 2,
+                    "earned": 6,
+                    "id": "w1",
+                    "levels": 2,
+                    "maxStars": 6,
+                    "unlocked": true
+                  }
+                ]
+              },
+              "weekly": {
+                "entriesCount": 2,
+                "status": 200,
+                "totalPlayers": 2,
+                "viewer": {
+                  "bossClears": 0,
+                  "clearedLevels": 2,
+                  "isMe": true,
+                  "points": 6
+                }
+              }
+            },
+            "stars": 3,
+            "status": 202,
+            "verdict": "AC"
+          },
+          {
+            "attempt": 2,
+            "counts": {
+              "gameRuns": 1,
+              "operations": 2,
+              "records": 2,
+              "tasksForRecord": 1,
+              "tasksTotal": 4
+            },
+            "lifecycle": "finished",
+            "sameRecordId": true,
+            "snapshot": {
+              "detail": {
+                "hasStarsField": true,
+                "lifecycle": "finished",
+                "revisionIdEqualsExpected": true,
+                "stars": 3,
+                "status": 200,
+                "verdict": "AC"
+              },
+              "leaderboard": {
+                "authoritativeRecords": 4,
+                "itemsCount": 2,
+                "rowsSortedByUid": [
+                  {
+                    "acceptanceRate": 100,
+                    "accepted": 2,
+                    "rank": 1,
+                    "solved": 2,
+                    "submissions": 2
+                  },
+                  {
+                    "acceptanceRate": 100,
+                    "accepted": 2,
+                    "rank": 1,
+                    "solved": 2,
+                    "submissions": 2
+                  }
+                ],
+                "status": 200,
+                "total": 2,
+                "viewerRow": {
+                  "acceptanceRate": 100,
+                  "accepted": 2,
+                  "rank": 1,
+                  "solved": 2,
+                  "submissions": 2
+                }
+              },
+              "map": {
+                "levels": [
+                  {
+                    "engineStars": 3,
+                    "hintTiers": [],
+                    "stars": 3,
+                    "worldUnlocked": true
+                  },
+                  {
+                    "engineStars": 3,
+                    "hintTiers": [],
+                    "stars": 3,
+                    "worldUnlocked": true
+                  }
+                ],
+                "rank": "bronze",
+                "status": 200,
+                "totalStars": 6
+              },
+              "profile": {
+                "rank": "bronze",
+                "runLimit": 50,
+                "runsUsed": 1,
+                "status": 200,
+                "totalStars": 6,
+                "worlds": [
+                  {
+                    "cleared": 2,
+                    "earned": 6,
+                    "id": "w1",
+                    "levels": 2,
+                    "maxStars": 6,
+                    "unlocked": true
+                  }
+                ]
+              },
+              "weekly": {
+                "entriesCount": 2,
+                "status": 200,
+                "totalPlayers": 2,
+                "viewer": {
+                  "bossClears": 0,
+                  "clearedLevels": 2,
+                  "isMe": true,
+                  "points": 6
+                }
+              }
+            },
+            "stars": 3,
+            "status": 202,
+            "verdict": "AC"
+          },
+          {
+            "attempt": 3,
+            "counts": {
+              "gameRuns": 1,
+              "operations": 2,
+              "records": 2,
+              "tasksForRecord": 1,
+              "tasksTotal": 4
+            },
+            "lifecycle": "finished",
+            "sameRecordId": true,
+            "snapshot": {
+              "detail": {
+                "hasStarsField": true,
+                "lifecycle": "finished",
+                "revisionIdEqualsExpected": true,
+                "stars": 3,
+                "status": 200,
+                "verdict": "AC"
+              },
+              "leaderboard": {
+                "authoritativeRecords": 4,
+                "itemsCount": 2,
+                "rowsSortedByUid": [
+                  {
+                    "acceptanceRate": 100,
+                    "accepted": 2,
+                    "rank": 1,
+                    "solved": 2,
+                    "submissions": 2
+                  },
+                  {
+                    "acceptanceRate": 100,
+                    "accepted": 2,
+                    "rank": 1,
+                    "solved": 2,
+                    "submissions": 2
+                  }
+                ],
+                "status": 200,
+                "total": 2,
+                "viewerRow": {
+                  "acceptanceRate": 100,
+                  "accepted": 2,
+                  "rank": 1,
+                  "solved": 2,
+                  "submissions": 2
+                }
+              },
+              "map": {
+                "levels": [
+                  {
+                    "engineStars": 3,
+                    "hintTiers": [],
+                    "stars": 3,
+                    "worldUnlocked": true
+                  },
+                  {
+                    "engineStars": 3,
+                    "hintTiers": [],
+                    "stars": 3,
+                    "worldUnlocked": true
+                  }
+                ],
+                "rank": "bronze",
+                "status": 200,
+                "totalStars": 6
+              },
+              "profile": {
+                "rank": "bronze",
+                "runLimit": 50,
+                "runsUsed": 1,
+                "status": 200,
+                "totalStars": 6,
+                "worlds": [
+                  {
+                    "cleared": 2,
+                    "earned": 6,
+                    "id": "w1",
+                    "levels": 2,
+                    "maxStars": 6,
+                    "unlocked": true
+                  }
+                ]
+              },
+              "weekly": {
+                "entriesCount": 2,
+                "status": 200,
+                "totalPlayers": 2,
+                "viewer": {
+                  "bossClears": 0,
+                  "clearedLevels": 2,
+                  "isMe": true,
+                  "points": 6
+                }
+              }
+            },
+            "stars": 3,
+            "status": 202,
+            "verdict": "AC"
+          }
+        ]
+      }
+    },
+    "scopeLabel": "clean-HEAD offline local: real HTTP createApp on 127.0.0.1 ephemeral non-8888 with MemoryStore and local fixture system_design executor registered via public service.registerExecutor; shared-store two-domain isolation; authoring revision publish/restore; no production Mongo, no Docker, no Spring live, no external sandbox, no CI"
+  }
+}
