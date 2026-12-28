@@ -178,6 +178,19 @@ const scrollPositions = new Map();
 let activeScrollKey = `${location.pathname}${location.search}`;
 let scrollGuard = false;
 let scrollToken = 0;
+let scrollTimers = [];
+
+function clearScrollTimers() {
+    for (const id of scrollTimers) clearTimeout(id);
+    scrollTimers = [];
+}
+
+function cancelScrollRestore() {
+    if (!scrollGuard && !scrollTimers.length) return;
+    scrollToken++;
+    clearScrollTimers();
+    scrollGuard = false;
+}
 
 function routeScrollKey(pathname = location.pathname, search = location.search) {
     return `${pathname}${search}`;
@@ -189,6 +202,7 @@ function saveCurrentScroll() {
 
 function beginScrollTransition(key) {
     scrollToken++;
+    clearScrollTimers();
     scrollGuard = true;
     activeScrollKey = key;
 }
@@ -204,6 +218,7 @@ function jumpToScroll(y) {
 
 function applyRouteScroll(key, y) {
     const token = ++scrollToken;
+    clearScrollTimers();
     scrollGuard = true;
     activeScrollKey = key;
     const restore = () => {
@@ -223,14 +238,20 @@ function applyRouteScroll(key, y) {
     // Views mount widgets asynchronously after their route promise resolves;
     // re-apply briefly so late layout growth settles on the stored position.
     for (const delay of [60, 180, 320]) {
-        setTimeout(() => {
+        const id = setTimeout(() => {
             if (token !== scrollToken) return;
             restore();
-            if (delay === 320) scrollGuard = false;
+            if (delay === 320) {
+                clearScrollTimers();
+                scrollGuard = false;
+            }
         }, delay);
+        scrollTimers.push(id);
     }
 }
 
+window.addEventListener('wheel', cancelScrollRestore, { passive: true });
+window.addEventListener('touchmove', cancelScrollRestore, { passive: true });
 window.addEventListener(
     'scroll',
     () => {
