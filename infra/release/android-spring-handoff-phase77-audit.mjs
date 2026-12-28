@@ -2,16 +2,20 @@
 /**
  * Phase 77 Android <-> Spring live handoff audit.
  *
- * Static half: deterministic source inspection of the Android client contract
- * surface, WireCodec requirements, the fake-server 4-target deep-link table and
- * the Spring Boot DTO/controller shapes, deriving the exact shape mismatches.
+ * Static half: deterministic source inspection of the Android production client
+ * surface (ApiClient/OkHttpApiClient/FakeApiClient/SpringCompatCodec/CookieJar/
+ * SessionManager), the strict WireCodec requirements, the dual-contract bridge,
+ * the fake-server 4-target deep-link table and the Spring Boot DTO/controller
+ * shapes.
  *
  * Live half (--live): starts its OWN PostgreSQL 17 container (`codenavi-tc77-*`)
  * on a random loopback port (never 8888) and its OWN Spring Boot jar built from
  * the clean tree on 127.0.0.1 port 0, seeds synthetic catalog problems, drives
- * real HTTP probes and (with --run-android) executes the Android JVM test
- * `AndroidSpringLiveCompatibilityTest` against the live Spring URL, parses the
- * real JUnit XML and cleans up its exact container/process/temp files in finally.
+ * real HTTP probes and (with --run-android) executes the Android JVM focused run
+ * (production OkHttpApiClient live Spring test + offline dual-contract test +
+ * existing fake 4-target test), parses the real JUnit XML, optionally runs the
+ * full Android unit suite (--full-suite, live Spring test skipped without env),
+ * and cleans up its exact container/process/temp files in finally.
  *
  * Output evidence is canonical JSON (sorted keys, LF, trailing newline) with no
  * host paths, timestamps, wall-clock durations, ports or secret values.
@@ -33,21 +37,43 @@ export const FORBIDDEN_PORT = 8888;
 export const EXPECTED_FLYWAY_MIGRATIONS = 13;
 export const EXPECTED_ANDROID_TEST_CLASS = 'dev.codenavi.app.core.network.AndroidSpringLiveCompatibilityTest';
 export const EXPECTED_ANDROID_TEST_METHOD = 'liveSpringLoginBookmarkAndExistingClientCompatibility';
+export const EXPECTED_OFFLINE_COMPAT_TEST_CLASS = 'dev.codenavi.app.core.network.SpringCompatDualContractTest';
+export const EXPECTED_OFFLINE_COMPAT_TEST_COUNT = 6;
+export const EXPECTED_FAKE_TARGET_TEST_CLASS = 'dev.codenavi.app.feature.catalog.DeepLinkAccessAndSingleFlightTest';
+export const EXPECTED_FAKE_TARGET_TEST_COUNT = 5;
 export const ANDROID_SPRING_ENV = 'CODENAVI_TC77_SPRING_URL';
 export const ANDROID_TEST_REL =
     'apps/android/app/src/test/java/dev/codenavi/app/core/network/AndroidSpringLiveCompatibilityTest.kt';
+export const ANDROID_OFFLINE_COMPAT_TEST_REL =
+    'apps/android/app/src/test/java/dev/codenavi/app/core/network/SpringCompatDualContractTest.kt';
+export const FOCUSED_TEST_CLASSES = Object.freeze([
+    EXPECTED_ANDROID_TEST_CLASS,
+    EXPECTED_OFFLINE_COMPAT_TEST_CLASS,
+    EXPECTED_FAKE_TARGET_TEST_CLASS,
+]);
+const FOCUSED_TEST_FILTERS = FOCUSED_TEST_CLASSES.map((name) => `--tests ${name}`).join(' ');
 export const BASE_GRADLE_COMMAND =
-    'gradlew.bat --no-daemon --max-workers=1 --offline --console=plain :app:testDebugUnitTest ' +
-    '--tests dev.codenavi.app.core.network.AndroidSpringLiveCompatibilityTest';
+    `gradlew.bat --no-daemon --max-workers=1 --offline --console=plain :app:testDebugUnitTest ${FOCUSED_TEST_FILTERS}`;
 export const OBSERVED_GRADLE_COMMAND =
     'gradlew.bat --no-daemon --max-workers=1 --offline --console=plain ' +
     '"-Dorg.gradle.jvmargs=-Xmx1024m -XX:MaxMetaspaceSize=512m -XX:+UseSerialGC -Dfile.encoding=UTF-8" ' +
-    '"-Pkotlin.compiler.execution.strategy=in-process" :app:testDebugUnitTest ' +
-    '--tests dev.codenavi.app.core.network.AndroidSpringLiveCompatibilityTest';
+    `"-Pkotlin.compiler.execution.strategy=in-process" :app:testDebugUnitTest ${FOCUSED_TEST_FILTERS}`;
+export const BASE_FULL_SUITE_COMMAND =
+    'gradlew.bat --no-daemon --max-workers=1 --offline --console=plain :app:testDebugUnitTest';
+export const OBSERVED_FULL_SUITE_COMMAND =
+    'gradlew.bat --no-daemon --max-workers=1 --offline --console=plain ' +
+    '"-Dorg.gradle.jvmargs=-Xmx1024m -XX:MaxMetaspaceSize=512m -XX:+UseSerialGC -Dfile.encoding=UTF-8" ' +
+    '"-Pkotlin.compiler.execution.strategy=in-process" :app:testDebugUnitTest';
 export const GRADLE_ENVIRONMENT_ADAPTATION =
     'base-command-hit-host-paging-file-oom-lowered-gradle-heap-and-kotlin-in-process';
 
-export const EXPECTED_API_CLIENT_METHODS = Object.freeze(['getCatalog', 'getProblem', 'getSession', 'refreshTokens']);
+export const EXPECTED_API_CLIENT_METHODS = Object.freeze([
+    'getCatalog', 'getProblem', 'getSession', 'refreshTokens', 'register', 'login', 'logout', 'setBookmark',
+]);
+export const EXPECTED_SPRING_COMPAT_FUNCTIONS = Object.freeze([
+    'decodeAuthSession', 'decodeBookmarkResult', 'decodeDualCatalogPage',
+    'decodeDualProblemDetail', 'decodeDualSession', 'decodeOkResponse',
+]);
 export const EXPECTED_SESSION_REQUIRED_KEYS = Object.freeze(['domainId', 'csrfToken', 'user', 'permissions']);
 export const EXPECTED_PROBLEM_SUMMARY_REQUIRED_KEYS = Object.freeze([
     'problemId', 'title', 'mode', 'difficulty', 'revisionId', 'bestStars', 'bookmarked',
@@ -63,31 +89,51 @@ export const EXPECTED_NODE_BOOKMARK_ROWS = Object.freeze(['default|9002|1', 'def
 export const EXPECTED_FINAL_BOOKMARK_ROWS = Object.freeze([
     'default|9002|1', 'default|9002|2', 'default|9004|1', 'default|9004|2',
 ]);
-export const EXPECTED_ANDROID_MARKERS = Object.freeze({
-    TC77_ANDROID_REGISTER_STATUS: '201',
-    TC77_ANDROID_WIRE_CODEC_REGISTER_DECODE: 'OK',
-    TC77_ANDROID_NATIVE_LOGIN_STATUS: '200',
-    TC77_ANDROID_WIRE_CODEC_LOGIN_DECODE: 'OK',
-    TC77_ANDROID_SESSION_MANAGER_TOKEN_STORED: 'true',
-    TC77_ANDROID_OKHTTP_BEARER_BOOKMARK: '200:true,200:false,200:true',
-    TC77_ANDROID_OKHTTP_COOKIE_CSRF_BOOKMARK: '200:true',
-    TC77_ANDROID_OKHTTP_COOKIE_NO_CSRF: '403:CSRF_INVALID',
-    TC77_OKHTTP_API_CLIENT_SESSION_GUEST: 'MISSING_REQUIRED_FIELD:csrfToken',
-    TC77_OKHTTP_API_CLIENT_SESSION_BEARER: 'MISSING_REQUIRED_FIELD:csrfToken',
-    TC77_OKHTTP_API_CLIENT_CATALOG: 'MISSING_REQUIRED_FIELD:total',
-    TC77_OKHTTP_API_CLIENT_PROBLEM: 'MISSING_REQUIRED_FIELD:problemId',
-    TC77_ANDROID_API_CLIENT_SPRING_COMPATIBLE: 'false',
-    TC77_ANDROID_API_CLIENT_LOGIN_METHOD_ABSENT: 'true',
-    TC77_ANDROID_API_CLIENT_BOOKMARK_METHOD_ABSENT: 'true',
+export const EXPECTED_FULL_SUITE_TOTALS = Object.freeze({
+    suites: 28, tests: 93, failures: 0, errors: 0, skipped: 1,
 });
+export const EXPECTED_ANDROID_MARKERS = Object.freeze({
+    TC77_ANDROID_API_CLIENT_METHOD_COUNT: '8',
+    TC77_ANDROID_API_CLIENT_LOGIN_METHOD_PRESENT: 'true',
+    TC77_ANDROID_API_CLIENT_BOOKMARK_METHOD_PRESENT: 'true',
+    TC77_ANDROID_API_CLIENT_SESSION_GUEST: 'OK',
+    TC77_ANDROID_API_CLIENT_REGISTER: '201',
+    TC77_ANDROID_API_CLIENT_REGISTER_DECODE: 'OK',
+    TC77_ANDROID_API_CLIENT_REGISTER_TOKEN_FORMAT: 'OK',
+    TC77_ANDROID_API_CLIENT_LOGIN: '200',
+    TC77_ANDROID_API_CLIENT_LOGIN_DECODE: 'OK',
+    TC77_ANDROID_API_CLIENT_LOGIN_WRONG_PASSWORD: '401:INVALID_CREDENTIALS',
+    TC77_ANDROID_SESSION_MANAGER_TOKEN_STORED: 'true',
+    TC77_ANDROID_API_CLIENT_SESSION_BEARER: 'OK',
+    TC77_ANDROID_API_CLIENT_CATALOG: 'OK:2',
+    TC77_ANDROID_API_CLIENT_CATALOG_IDS: '9002,9004',
+    TC77_ANDROID_API_CLIENT_PROBLEM: 'OK:9002',
+    TC77_ANDROID_API_CLIENT_PROBLEM_DRAFT: '404:PROBLEM_NOT_FOUND',
+    TC77_ANDROID_API_CLIENT_BEARER_BOOKMARK: '200:true,200:false,200:true',
+    TC77_ANDROID_API_CLIENT_SESSION_COOKIE: 'OK',
+    TC77_ANDROID_API_CLIENT_COOKIE_CSRF_BOOKMARK: '200:true',
+    TC77_ANDROID_API_CLIENT_COOKIE_NO_CSRF: '403:CSRF_INVALID',
+    TC77_ANDROID_API_CLIENT_LOGOUT: 'true',
+    TC77_ANDROID_API_CLIENT_SESSION_AFTER_LOGOUT: '401:TOKEN_INVALID',
+    TC77_ANDROID_SESSION_MANAGER_LOGOUT_CLEARED: 'true',
+    TC77_ANDROID_API_CLIENT_COOKIE_LOGOUT: 'true',
+    TC77_ANDROID_API_CLIENT_COOKIE_LOGOUT_GUEST: 'OK',
+    TC77_ANDROID_API_CLIENT_SPRING_COMPATIBLE: 'true',
+});
+export const EXPECTED_DYNAMIC_ANDROID_MARKERS = Object.freeze([
+    'TC77_ANDROID_API_CLIENT_REGISTER_USER_ID',
+    'TC77_ANDROID_API_CLIENT_SESSION_BEARER_USER_ID',
+]);
+export const EXPECTED_ANDROID_DYNAMIC_VALUE = '2';
 
 export const EXPECTED_LABELS = Object.freeze({
-    scope: 'LOCAL_SPRING_PG17_LIVE_HTTP_PLUS_ANDROID_JVM_OKHTTP_WIRECODEC_NO_DEVICE',
+    scope: 'LOCAL_SPRING_PG17_LIVE_HTTP_PLUS_ANDROID_PRODUCTION_CLIENT_JVM_NO_DEVICE',
     fakeServer4TargetTable: 'PROVEN_STATIC_AND_RECORDED_JVM_TEST',
     springLoginAndBookmarkHttp: 'VERIFIED_LIVE_LOCAL_SPRING_PG17',
-    androidWireCodecLoginDecode: 'VERIFIED_AGAINST_LIVE_SPRING',
-    androidExistingOkHttpApiClientSpringCompatibility: 'INCOMPATIBLE_MOBILE_V1_VS_SPRING_DTO',
-    androidApiClientLoginBookmarkMethods: 'NOT_IMPLEMENTED',
+    androidProductionApiClientSpringCompatibility: 'VERIFIED_LIVE_LOCAL_SPRING_PG17_AND_OFFLINE_DUAL_CONTRACT',
+    androidApiClientLoginRegisterBookmarkMethods: 'IMPLEMENTED_AND_LIVE_VERIFIED',
+    androidDualContractDtoTests: 'VERIFIED_OFFLINE_JVM',
+    androidFullUnitSuite: 'VERIFIED_LOCAL_JVM_NO_DEVICE_LIVE_TEST_SKIPPED_WITHOUT_ENV',
     androidUiLoginFlow: 'NOT_RUN',
     physicalDevice: 'NOT_RUN_PHYSICAL_DEVICE',
     talkback: 'NOT_RUN_TALKBACK',
@@ -134,6 +180,13 @@ export function normalizeWindowsEnv(envIn = process.env) {
     delete out.NODE_TEST_CONTEXT;
     out.PYTHONDONTWRITEBYTECODE = '1';
     return out;
+}
+
+function deleteEnvKeyCaseInsensitive(env, name) {
+    const lower = name.toLowerCase();
+    for (const key of Object.keys(env)) {
+        if (key.toLowerCase() === lower) delete env[key];
+    }
 }
 
 function sleep(ms) {
@@ -221,8 +274,11 @@ function countOccurrences(haystack, needles) {
 
 export function runStaticAudit(rootDir = DEFAULT_REPO_ROOT) {
     const apiClient = readText(rootDir, 'apps/android/app/src/main/java/dev/codenavi/app/core/network/ApiClient.kt');
+    const authContract = readText(rootDir, 'apps/android/app/src/main/java/dev/codenavi/app/core/network/AuthApiContract.kt');
     const okHttp = readText(rootDir, 'apps/android/app/src/main/java/dev/codenavi/app/core/network/OkHttpApiClient.kt');
     const wireCodec = readText(rootDir, 'apps/android/app/src/main/java/dev/codenavi/app/core/network/WireCodec.kt');
+    const springCompat = readText(rootDir, 'apps/android/app/src/main/java/dev/codenavi/app/core/network/SpringCompatCodec.kt');
+    const cookieJar = readText(rootDir, 'apps/android/app/src/main/java/dev/codenavi/app/core/network/InMemoryCookieJar.kt');
     const sessionManagerText = readText(rootDir, 'apps/android/app/src/main/java/dev/codenavi/app/core/session/SessionManager.kt');
     const tokenStore = readText(rootDir, 'apps/android/app/src/main/java/dev/codenavi/app/core/session/TokenStore.kt');
     const fakeApi = readText(rootDir, 'apps/android/app/src/main/java/dev/codenavi/app/core/testing/FakeApiClient.kt');
@@ -231,6 +287,7 @@ export function runStaticAudit(rootDir = DEFAULT_REPO_ROOT) {
         'apps/android/app/src/test/java/dev/codenavi/app/feature/catalog/DeepLinkAccessAndSingleFlightTest.kt',
     );
     const androidTest = readText(rootDir, ANDROID_TEST_REL);
+    const offlineCompatTest = readText(rootDir, ANDROID_OFFLINE_COMPAT_TEST_REL);
 
     const authController = readText(rootDir, 'apps/server/modules/identity/src/main/kotlin/vn/codenavi/identity/controller/AuthController.kt');
     const authService = readText(rootDir, 'apps/server/modules/identity/src/main/kotlin/vn/codenavi/identity/service/AuthService.kt');
@@ -240,9 +297,13 @@ export function runStaticAudit(rootDir = DEFAULT_REPO_ROOT) {
     const catalogDtos = readText(rootDir, 'apps/server/modules/catalog/src/main/kotlin/vn/codenavi/catalog/dto/CatalogDtos.kt');
 
     const apiClientBlock = extractBlock(apiClient, /interface\s+ApiClient\b/);
-    const apiClientMethods = parseKotlinFunNames(apiClientBlock);
+    const authApiBlock = extractBlock(authContract, /interface\s+AuthApiClient\b/);
+    const apiClientLocalMethods = parseKotlinFunNames(apiClientBlock);
+    const apiClientInheritedMethods = parseKotlinFunNames(authApiBlock);
+    const apiClientMethods = [...apiClientLocalMethods, ...apiClientInheritedMethods];
     const okHttpMethods = [...okHttp.matchAll(/override\s+suspend\s+fun\s+(\w+)\s*\(/g)].map((m) => m[1]);
     const fakeMethods = [...fakeApi.matchAll(/override\s+suspend\s+fun\s+(\w+)\s*\(/g)].map((m) => m[1]);
+    const fakeDelegatesAuthGateway = /override\s+val\s+authGateway\s*=\s*AuthGatewayState\(\)/.test(fakeApi);
 
     const maliciousBlock = /val\s+malicious\s*=\s*listOf\(([\s\S]*?)\n\s*\)/.exec(deepLinkTest);
     const maliciousLinkCount = maliciousBlock
@@ -263,11 +324,14 @@ export function runStaticAudit(rootDir = DEFAULT_REPO_ROOT) {
     const problemSummaryRequiredKeys = parseRequired(wireProblemBlock);
     const problemPageRequiredKeys = parseRequired(wirePageBlock);
 
+    const springCompatFunctions = EXPECTED_SPRING_COMPAT_FUNCTIONS.filter((name) =>
+        new RegExp(`\\bfun\\s+${name}\\s*\\(`).test(springCompat),
+    ).sort();
+
     const authControllerPostMappings = (authController.match(/@PostMapping/g) || []).length;
     const authControllerGetMappings = (authController.match(/@GetMapping/g) || []).length;
     const loginSection = extractBlock(authController, /@PostMapping\("\/codenavi\/api\/v1\/auth\/login"\)/);
     const registerSection = extractBlock(authController, /@PostMapping\("\/codenavi\/api\/v1\/auth\/register"\)/);
-    const sessionSection = extractBlock(authController, /@GetMapping/);
 
     const springCatalogPageKeys = sortedUnique(parseDataClassFields(problemPort, 'CatalogPage'));
     const springProblemCardKeys = sortedUnique(parseDataClassFields(problemPort, 'ProblemCard'));
@@ -302,29 +366,61 @@ export function runStaticAudit(rootDir = DEFAULT_REPO_ROOT) {
     const registerNativeHeader = /isNativeHeader\(request\)/.test(registerSection);
     const loginBodyAudience = /dto\.nativeHint/.test(loginSection) && /audience/.test(authDtos) && /codenavi-api/.test(authDtos);
 
+    const okHttpSpringCompatCallCount = (okHttp.match(/SpringCompatCodec\./g) || []).length;
+    const okHttpNativeAuthHeaderCount = (okHttp.match(/"X-CodeNavi-Client",\s*"native"/g) || []).length;
+
     return {
         androidClient: {
             apiClientMethods,
             apiClientMethodCount: apiClientMethods.length,
-            apiClientHasLoginMethod: apiClientMethods.includes('login') || apiClientMethods.includes('register'),
-            apiClientHasBookmarkMethod: apiClientMethods.some((name) => /bookmark/i.test(name)),
+            apiClientLocalMethods,
+            apiClientInheritedMethods,
+            apiClientExposesAuthApiClient: /interface\s+ApiClient\s*:\s*AuthApiClient\b/.test(apiClient),
+            apiClientHasLoginMethod: apiClientMethods.includes('login') && apiClientMethods.includes('register'),
+            apiClientHasBookmarkMethod: apiClientMethods.includes('setBookmark'),
             okHttpApiClientMethods: okHttpMethods,
             okHttpApiClientMethodCount: okHttpMethods.length,
-            okHttpApiClientHasCookieJar: /cookieJar\s*\(/.test(okHttp),
+            okHttpApiClientHasCookieJar: /cookieJar\s*\(/.test(okHttp) && /class\s+InMemoryCookieJar\s*:\s*CookieJar/.test(cookieJar),
             okHttpApiClientSendsCsrfHeader: /X-CodeNavi-CSRF/.test(okHttp),
+            okHttpApiClientSendsOriginHeader: /header\("Origin"/.test(okHttp),
+            okHttpApiClientUsesSpringCompatCodec: okHttpSpringCompatCallCount > 0,
+            okHttpApiClientSpringCompatCallCount: okHttpSpringCompatCallCount,
+            okHttpApiClientUsesSessionTokenBinding: /SessionTokenBinding/.test(okHttp) && /resolveBearer/.test(okHttp),
+            okHttpApiClientNativeAuthHeaderCount: okHttpNativeAuthHeaderCount,
             okHttpApiClientRequestUrlCount: (okHttp.match(/\.url\(/g) || []).length,
-            fakeApiClientImplementsApiClient: sameArray(sortedUnique(fakeMethods), [...apiClientMethods].sort()),
-            fakeApiClientMethodCount: fakeMethods.length,
+            okHttpApiClientClearSessionOnLogout: /clearLocalSessionState\(\)/.test(okHttp),
+            inMemoryCookieJarPresent: /class\s+InMemoryCookieJar\s*:\s*CookieJar/.test(cookieJar),
+            inMemoryCookieJarHonorsSecureLoopback: /isLoopback/.test(cookieJar),
+            inMemoryCookieJarNeverPersists: !/import\s+(?:androidx\.datastore|androidx\.room|android\.content\.SharedPreferences)|java\.io\.File/.test(cookieJar),
+            fakeApiClientImplementsApiClient:
+                /class\s+FakeApiClient\s*:\s*ApiClient\b/.test(fakeApi) &&
+                sameArray(fakeMethods, apiClientLocalMethods) &&
+                fakeDelegatesAuthGateway,
+            fakeApiClientOverrideMethods: fakeMethods,
+            fakeApiClientMethodCount: fakeMethods.length + apiClientInheritedMethods.length,
+            fakeApiClientDelegatesAuthGateway: fakeDelegatesAuthGateway,
             fakeApiClientZeroSockets: !/okhttp|HttpURLConnection|java\.net\.Socket|java\.net\.URL|newCall\(/i.test(fakeApi),
             sessionManagerHasLogin: /suspend\s+fun\s+login\s*\(/.test(sessionManagerText),
             sessionManagerHasTokenStoreAccessTokenForCheck:
                 /suspend\s+fun\s+tokenStoreAccessTokenForCheck\s*\(/.test(sessionManagerText),
+            sessionManagerBindsTokenProvider:
+                /SessionTokenBinding/.test(sessionManagerText) && /bindSessionTokenProvider/.test(sessionManagerText),
             inMemoryTokenStorePresent: /class\s+InMemoryTokenStore\s*:\s*TokenStore/.test(tokenStore),
         },
         wireCodec: {
             sessionRequiredKeys,
             problemSummaryRequiredKeys,
             problemPageRequiredKeys,
+        },
+        springCompatCodec: {
+            functions: springCompatFunctions,
+            functionCount: springCompatFunctions.length,
+            mapsDocIdToProblemId: /docId/.test(springCompat) && /problemId\s*=\s*docId/.test(springCompat),
+            acceptsMissingCsrfToken: /containsKey\("csrfToken"\)/.test(springCompat),
+            defaultsTotalToItemsSize: /items\.size/.test(springCompat),
+            supportsBearerTokenField: /bearerToken/.test(springCompat),
+            rejectsWrongTypesFailClosed: /ContractViolationException\("INVALID_FIELD_TYPE"/.test(springCompat),
+            fallbackRevisionPrefix: /SPRING_REVISION_FALLBACK_PREFIX\s*=\s*"spring-doc-"/.test(springCompat),
         },
         fakeServerFourTargets: {
             navCountsMarkerPresent: navMarkerMatch !== null,
@@ -363,12 +459,30 @@ export function runStaticAudit(rootDir = DEFAULT_REPO_ROOT) {
             lineCount: lineCount(androidTest),
             testAnnotationCount: (androidTest.match(/@Test\b/g) || []).length,
             usesEnvVar: androidTest.includes(ANDROID_SPRING_ENV),
-            usesOkHttpClient: /OkHttpClient/.test(androidTest),
-            usesWireCodecDecodeSession: /WireCodec\.decodeSession\(/.test(androidTest),
+            usesProductionOkHttpApiClient: /OkHttpApiClient\(/.test(androidTest),
+            usesRawOkHttpClient: /\bOkHttpClient\b/.test(androidTest),
             usesSessionManager: /SessionManager\(/.test(androidTest),
             usesInMemoryTokenStore: /InMemoryTokenStore\(/.test(androidTest),
-            probesExistingOkHttpApiClient: /OkHttpApiClient\(baseUrl\)/.test(androidTest),
+            usesCookieJar: /InMemoryCookieJar\(/.test(androidTest),
+            coversAuthLifecycle: ['register', 'login', 'logout', 'setBookmark'].every((name) => androidTest.includes(`.${name}(`)),
+            coversCatalogProblemSession: ['getCatalog', 'getProblem', 'getSession'].every((name) => androidTest.includes(`.${name}(`)),
+            coversCsrfRejection: /CSRF_INVALID/.test(androidTest) && /COOKIE_NO_CSRF/.test(androidTest),
+            coversBearerLogoutRevocation: /SESSION_AFTER_LOGOUT/.test(androidTest) && /TOKEN_INVALID/.test(androidTest),
             markerPrefix: androidTest.includes('TC77_') ? 'TC77_' : null,
+        },
+        offlineCompatTestSource: {
+            path: ANDROID_OFFLINE_COMPAT_TEST_REL,
+            exists: true,
+            lineCount: lineCount(offlineCompatTest),
+            testAnnotationCount: (offlineCompatTest.match(/@Test\b/g) || []).length,
+            usesSpringCompatCodec: /SpringCompatCodec\./.test(offlineCompatTest),
+            usesProductionOkHttpApiClient: /OkHttpApiClient\(/.test(offlineCompatTest),
+            usesLocalHttpServer: /HttpServer\./.test(offlineCompatTest),
+            usesSessionManager: /SessionManager\(/.test(offlineCompatTest),
+            checksStrictWireCodecStillRejectsSpringShapes:
+                /WireCodec\.decodeSession\(/.test(offlineCompatTest) &&
+                /WireCodec\.decodeCatalogPage\(/.test(offlineCompatTest) &&
+                /WireCodec\.decodeProblemSummary\(/.test(offlineCompatTest),
         },
     };
 }
@@ -419,26 +533,67 @@ function parseSuiteXml(xmlPath) {
     return { suite, testCases, markers };
 }
 
+function totalsOf(suites) {
+    return suites.reduce((acc, suite) => ({
+        suites: acc.suites + 1,
+        tests: acc.tests + suite.tests,
+        failures: acc.failures + suite.failures,
+        errors: acc.errors + suite.errors,
+        skipped: acc.skipped + suite.skipped,
+    }), { suites: 0, tests: 0, failures: 0, errors: 0, skipped: 0 });
+}
+
 export function parseAndroidLiveTestRun(xmlDir) {
-    const xmlPath = path.join(xmlDir, `TEST-${EXPECTED_ANDROID_TEST_CLASS}.xml`);
-    if (!fs.existsSync(xmlPath)) throw new Error('Android Phase 77 JUnit XML missing');
-    const { suite, testCases, markers } = parseSuiteXml(xmlPath);
+    const parsedByClass = {};
+    for (const className of FOCUSED_TEST_CLASSES) {
+        const xmlPath = path.join(xmlDir, `TEST-${className}.xml`);
+        if (!fs.existsSync(xmlPath)) throw new Error(`Android Phase 77 JUnit XML missing for ${className}`);
+        parsedByClass[className] = parseSuiteXml(xmlPath);
+    }
+    const suites = FOCUSED_TEST_CLASSES.map((className) => parsedByClass[className].suite);
+    const flatCases = [];
+    for (const className of FOCUSED_TEST_CLASSES) {
+        for (const tc of parsedByClass[className].testCases) {
+            flatCases.push({ className, name: tc.name, status: tc.status });
+        }
+    }
+    flatCases.sort((a, b) => (a.className === b.className ? a.name.localeCompare(b.name) : a.className.localeCompare(b.className)));
+    const liveMarkers = parsedByClass[EXPECTED_ANDROID_TEST_CLASS].markers;
+    const fakeMarkers = parsedByClass[EXPECTED_FAKE_TARGET_TEST_CLASS].markers;
     return {
         command: OBSERVED_GRADLE_COMMAND,
         baseCommand: BASE_GRADLE_COMMAND,
         environmentAdaptation: GRADLE_ENVIRONMENT_ADAPTATION,
         rerunSafeguard: 'OWN_TEST_RESULTS_DIR_CLEARED_BEFORE_GRADLE_RUN',
-        scopeLabel: 'JVM_OKHTTP_AND_WIRECODEC_LIVE_LOCAL_SPRING_NO_DEVICE',
-        totals: {
-            suites: 1,
-            tests: suite.tests,
-            failures: suite.failures,
-            errors: suite.errors,
-            skipped: suite.skipped,
-        },
-        suites: [suite],
-        testCases,
-        probeMarkers: canonicalValue(markers),
+        scopeLabel: 'JVM_PRODUCTION_OKHTTP_API_CLIENT_LIVE_LOCAL_SPRING_PLUS_OFFLINE_DUAL_CONTRACT_NO_DEVICE',
+        targetClasses: [...FOCUSED_TEST_CLASSES],
+        totals: totalsOf(suites),
+        suites,
+        testCases: flatCases,
+        probeMarkers: canonicalValue(liveMarkers),
+        fakeServerFourTargetMarker: fakeMarkers.TC77_4_CASE_NAV_COUNTS
+            ? `TC77_4_CASE_NAV_COUNTS=${fakeMarkers.TC77_4_CASE_NAV_COUNTS}`
+            : null,
+    };
+}
+
+export function parseAndroidFullUnitRun(xmlDir) {
+    const files = fs.readdirSync(xmlDir).filter((name) => /^TEST-.*\.xml$/.test(name)).sort();
+    if (files.length === 0) throw new Error('Android full unit suite produced no JUnit XML files');
+    const suites = [];
+    for (const file of files) {
+        const parsed = parseSuiteXml(path.join(xmlDir, file));
+        suites.push(parsed.suite);
+    }
+    suites.sort((a, b) => a.name.localeCompare(b.name));
+    return {
+        command: OBSERVED_FULL_SUITE_COMMAND,
+        baseCommand: BASE_FULL_SUITE_COMMAND,
+        environmentAdaptation: GRADLE_ENVIRONMENT_ADAPTATION,
+        rerunSafeguard: 'OWN_TEST_RESULTS_DIR_CLEARED_BEFORE_GRADLE_RUN',
+        scopeLabel: 'FULL_ANDROID_JVM_UNIT_SUITE_NO_DEVICE_LIVE_SPRING_SKIPPED_WITHOUT_ENV',
+        totals: totalsOf(suites),
+        suites,
     };
 }
 
@@ -448,14 +603,15 @@ export function parseAndroidLiveTestRun(xmlDir) {
 
 export function computeCompletion() {
     return {
-        androidAppEndToEndLoginBookmarkProven: false,
+        androidProductionClientCompatibilityProven: true,
         androidUiLoginFlowProven: false,
         physicalDeviceProven: false,
         talkbackProven: false,
         oidcProven: false,
         ciGitHubActionsProven: false,
         humanStudyComplete: false,
-        phase77HandoffComplete: false,
+        phase77EvidenceHandoffItemComplete: true,
+        productionReadyOverall: false,
         completionOK: false,
     };
 }
@@ -465,28 +621,80 @@ function probeByName(evidence) {
     return Object.fromEntries(probes.map((probe) => [probe.name, probe]));
 }
 
+function suiteByName(run, className) {
+    return (run?.suites || []).find((suite) => suite.name === className) || null;
+}
+
 export function computeAcceptance(evidence) {
     const sa = evidence?.staticAudit || {};
     const android = sa.androidClient || {};
     const compat = sa.shapeCompatibility || {};
+    const offlineTest = sa.offlineCompatTestSource || {};
     const live = evidence?.springLive || {};
     const probes = probeByName(evidence);
     const markers = evidence?.androidLiveRun?.probeMarkers || {};
-    const apiClientIncompatible =
-        sameArray(compat.catalogListMissingRequiredKeys, [...EXPECTED_CATALOG_LIST_MISSING_KEYS]) &&
-        sameArray(compat.catalogListItemMissingRequiredKeys, [...EXPECTED_ITEM_MISSING_KEYS]) &&
-        sameArray(compat.problemDetailMissingRequiredKeys, [...EXPECTED_ITEM_MISSING_KEYS]) &&
-        sameArray(compat.guestSessionMissingRequiredKeys, [...EXPECTED_SESSION_MISSING_KEYS]) &&
-        sameArray(compat.bearerSessionMissingRequiredKeys, [...EXPECTED_SESSION_MISSING_KEYS]) &&
-        markers.TC77_ANDROID_API_CLIENT_SPRING_COMPATIBLE === 'false';
-    const apiClientNoLoginBookmark =
-        android.apiClientHasLoginMethod === false && android.apiClientHasBookmarkMethod === false &&
-        markers.TC77_ANDROID_API_CLIENT_LOGIN_METHOD_ABSENT === 'true' &&
-        markers.TC77_ANDROID_API_CLIENT_BOOKMARK_METHOD_ABSENT === 'true';
+    const focused = evidence?.androidLiveRun || {};
+    const full = evidence?.androidFullUnitRun || {};
+    const offlineSuite = suiteByName(focused, EXPECTED_OFFLINE_COMPAT_TEST_CLASS);
+    const offlineCases = (focused.testCases || []).filter((tc) => tc.className === EXPECTED_OFFLINE_COMPAT_TEST_CLASS);
+    const fakeSuite = suiteByName(focused, EXPECTED_FAKE_TARGET_TEST_CLASS);
+    const fakeCases = (focused.testCases || []).filter((tc) => tc.className === EXPECTED_FAKE_TARGET_TEST_CLASS);
+    const apiClientExtended =
+        android.apiClientHasLoginMethod === true &&
+        android.apiClientHasBookmarkMethod === true &&
+        sameArray(android.apiClientMethods, [...EXPECTED_API_CLIENT_METHODS]) &&
+        markers.TC77_ANDROID_API_CLIENT_METHOD_COUNT === '8' &&
+        markers.TC77_ANDROID_API_CLIENT_LOGIN_METHOD_PRESENT === 'true' &&
+        markers.TC77_ANDROID_API_CLIENT_BOOKMARK_METHOD_PRESENT === 'true';
+    const productionClientLiveVerified =
+        markers.TC77_ANDROID_API_CLIENT_REGISTER === '201' &&
+        markers.TC77_ANDROID_API_CLIENT_REGISTER_DECODE === 'OK' &&
+        markers.TC77_ANDROID_API_CLIENT_REGISTER_TOKEN_FORMAT === 'OK' &&
+        markers.TC77_ANDROID_API_CLIENT_LOGIN === '200' &&
+        markers.TC77_ANDROID_API_CLIENT_LOGIN_DECODE === 'OK' &&
+        markers.TC77_ANDROID_API_CLIENT_LOGIN_WRONG_PASSWORD === '401:INVALID_CREDENTIALS' &&
+        markers.TC77_ANDROID_SESSION_MANAGER_TOKEN_STORED === 'true' &&
+        markers.TC77_ANDROID_API_CLIENT_LOGOUT === 'true' &&
+        markers.TC77_ANDROID_API_CLIENT_SESSION_AFTER_LOGOUT === '401:TOKEN_INVALID' &&
+        markers.TC77_ANDROID_SESSION_MANAGER_LOGOUT_CLEARED === 'true' &&
+        markers.TC77_ANDROID_API_CLIENT_SPRING_COMPATIBLE === 'true';
+    const productionClientReadVerified =
+        markers.TC77_ANDROID_API_CLIENT_SESSION_GUEST === 'OK' &&
+        markers.TC77_ANDROID_API_CLIENT_SESSION_BEARER === 'OK' &&
+        markers.TC77_ANDROID_API_CLIENT_SESSION_COOKIE === 'OK' &&
+        markers.TC77_ANDROID_API_CLIENT_CATALOG === 'OK:2' &&
+        markers.TC77_ANDROID_API_CLIENT_CATALOG_IDS === '9002,9004' &&
+        markers.TC77_ANDROID_API_CLIENT_PROBLEM === 'OK:9002' &&
+        markers.TC77_ANDROID_API_CLIENT_PROBLEM_DRAFT === '404:PROBLEM_NOT_FOUND';
+    const productionClientBookmarkVerified =
+        markers.TC77_ANDROID_API_CLIENT_BEARER_BOOKMARK === '200:true,200:false,200:true' &&
+        markers.TC77_ANDROID_API_CLIENT_COOKIE_CSRF_BOOKMARK === '200:true' &&
+        markers.TC77_ANDROID_API_CLIENT_COOKIE_NO_CSRF === '403:CSRF_INVALID' &&
+        markers.TC77_ANDROID_API_CLIENT_COOKIE_LOGOUT === 'true' &&
+        markers.TC77_ANDROID_API_CLIENT_COOKIE_LOGOUT_GUEST === 'OK' &&
+        sameArray(live.bookmarkRowsFinal, [...EXPECTED_FINAL_BOOKMARK_ROWS]);
+    const fakeServer4TargetsProven =
+        sa.fakeServerFourTargets?.navCountsMarkerPresent === true &&
+        sameArray(sa.fakeServerFourTargets?.navCounts, [...EXPECTED_NAV_COUNTS]) &&
+        focused.fakeServerFourTargetMarker === EXPECTED_NAV_COUNTS_MARKER &&
+        fakeSuite?.tests === EXPECTED_FAKE_TARGET_TEST_COUNT &&
+        fakeSuite?.failures === 0 && fakeSuite?.errors === 0 && fakeSuite?.skipped === 0 &&
+        fakeCases.length === EXPECTED_FAKE_TARGET_TEST_COUNT && fakeCases.every((tc) => tc.status === 'PASS');
+    const dualContractOfflinePassed =
+        offlineTest.exists === true &&
+        offlineTest.testAnnotationCount === EXPECTED_OFFLINE_COMPAT_TEST_COUNT &&
+        offlineSuite?.tests === EXPECTED_OFFLINE_COMPAT_TEST_COUNT &&
+        offlineSuite?.failures === 0 && offlineSuite?.errors === 0 && offlineSuite?.skipped === 0 &&
+        offlineCases.length === EXPECTED_OFFLINE_COMPAT_TEST_COUNT && offlineCases.every((tc) => tc.status === 'PASS');
+    const fullSuitePassed =
+        full.totals?.suites === EXPECTED_FULL_SUITE_TOTALS.suites &&
+        full.totals?.tests === EXPECTED_FULL_SUITE_TOTALS.tests &&
+        full.totals?.failures === EXPECTED_FULL_SUITE_TOTALS.failures &&
+        full.totals?.errors === EXPECTED_FULL_SUITE_TOTALS.errors &&
+        full.totals?.skipped === EXPECTED_FULL_SUITE_TOTALS.skipped &&
+        (full.suites || []).length === EXPECTED_FULL_SUITE_TOTALS.suites;
     return {
-        fakeServer4TargetsProven:
-            sa.fakeServerFourTargets?.navCountsMarkerPresent === true &&
-            sameArray(sa.fakeServerFourTargets?.navCounts, [...EXPECTED_NAV_COUNTS]),
+        fakeServer4TargetsProven,
         springLoginAndBookmarkLiveVerified:
             probes['auth.register']?.status === 201 &&
             probes['auth.login.cookie']?.status === 200 &&
@@ -499,24 +707,37 @@ export function computeAcceptance(evidence) {
             probes['catalog.bookmark.bearer']?.status === 200 &&
             probes['catalog.bookmark.bearer']?.bookmarked === true &&
             sameArray(live.bookmarkRowsAfterNodeProbes, [...EXPECTED_NODE_BOOKMARK_ROWS]),
-        androidWireCodecDecodedLiveSpringLogin:
-            markers.TC77_ANDROID_REGISTER_STATUS === '201' &&
-            markers.TC77_ANDROID_WIRE_CODEC_REGISTER_DECODE === 'OK' &&
-            markers.TC77_ANDROID_NATIVE_LOGIN_STATUS === '200' &&
-            markers.TC77_ANDROID_WIRE_CODEC_LOGIN_DECODE === 'OK',
-        androidSessionManagerStoredLiveSpringToken:
-            markers.TC77_ANDROID_SESSION_MANAGER_TOKEN_STORED === 'true',
-        androidOkHttpBookmarkCookieAndBearerVerified:
-            markers.TC77_ANDROID_OKHTTP_BEARER_BOOKMARK === '200:true,200:false,200:true' &&
-            markers.TC77_ANDROID_OKHTTP_COOKIE_CSRF_BOOKMARK === '200:true' &&
-            markers.TC77_ANDROID_OKHTTP_COOKIE_NO_CSRF === '403:CSRF_INVALID' &&
-            sameArray(live.bookmarkRowsFinal, [...EXPECTED_FINAL_BOOKMARK_ROWS]),
-        androidOkHttpApiClientSpringCompatible: !apiClientIncompatible,
-        androidApiClientHasLoginAndBookmarkMethods: !apiClientNoLoginBookmark,
+        androidProductionApiClientRegisterLoginLogoutLiveVerified: productionClientLiveVerified,
+        androidProductionApiClientSessionCatalogProblemLiveVerified: productionClientReadVerified,
+        androidProductionApiClientBookmarkCsrfAndBearerLiveVerified: productionClientBookmarkVerified,
+        androidApiClientExposesLoginRegisterLogoutBookmark: apiClientExtended,
+        androidDualContractOfflineTestsPassed: dualContractOfflinePassed,
+        androidOkHttpApiClientSpringCompatible:
+            android.okHttpApiClientUsesSpringCompatCodec === true &&
+            android.okHttpApiClientUsesSessionTokenBinding === true &&
+            android.okHttpApiClientHasCookieJar === true &&
+            android.okHttpApiClientSendsCsrfHeader === true &&
+            markers.TC77_ANDROID_API_CLIENT_SPRING_COMPATIBLE === 'true',
         androidAppEndToEndLoginBookmarkAgainstSpringProven:
-            apiClientIncompatible === false && apiClientNoLoginBookmark === false,
+            productionClientLiveVerified && productionClientReadVerified && productionClientBookmarkVerified && apiClientExtended,
+        androidFullUnitSuiteVerified: fullSuitePassed,
         phase77HandoffItemFullySatisfied:
-            apiClientIncompatible === false && apiClientNoLoginBookmark === false,
+            fakeServer4TargetsProven &&
+            productionClientLiveVerified &&
+            productionClientReadVerified &&
+            productionClientBookmarkVerified &&
+            apiClientExtended &&
+            dualContractOfflinePassed &&
+            fullSuitePassed &&
+            Array.isArray(evidence?.gaps) && evidence.gaps.length === 0,
+        // Kept for audit continuity but bounded to strict WireCodec source facts.
+        strictWireCodecStillRequiresMobileV1Fields: !(
+            sameArray(compat.catalogListMissingRequiredKeys, []) &&
+            sameArray(compat.catalogListItemMissingRequiredKeys, []) &&
+            sameArray(compat.problemDetailMissingRequiredKeys, []) &&
+            sameArray(compat.guestSessionMissingRequiredKeys, []) &&
+            sameArray(compat.bearerSessionMissingRequiredKeys, [])
+        ),
     };
 }
 
@@ -525,38 +746,70 @@ export function computeInvariants(evidence) {
     const sa = e.staticAudit || {};
     const android = sa.androidClient || {};
     const wire = sa.wireCodec || {};
+    const compatCodec = sa.springCompatCodec || {};
     const targets = sa.fakeServerFourTargets || {};
     const spring = sa.springSource || {};
     const compat = sa.shapeCompatibility || {};
     const androidTest = sa.androidLiveTestSource || {};
+    const offlineTest = sa.offlineCompatTestSource || {};
     const live = e.springLive || {};
     const springInfo = live.spring || {};
     const probes = probeByName(e);
     const markers = e.androidLiveRun?.probeMarkers || {};
     const androidRun = e.androidLiveRun || {};
+    const fullRun = e.androidFullUnitRun || {};
     const cleanup = live.cleanup || {};
     const logs = live.logs || {};
     const sanitization = live.sanitization || {};
     const acceptance = computeAcceptance(e);
     const recordedAcceptance = e.acceptance || {};
-    const userIdMarkerOk = /^[1-9][0-9]*$/.test(markers.TC77_ANDROID_WIRE_CODEC_LOGIN_USER_ID || '');
-    const expectedMarkersMatch = Object.entries(EXPECTED_ANDROID_MARKERS)
-        .every(([key, value]) => markers[key] === value);
-    const markerKeyCount = Object.keys(EXPECTED_ANDROID_MARKERS).length + 1;
+    const completion = computeCompletion();
+    const recordedCompletion = e.completion || {};
+    const expectedFixedMarkerEntries = Object.entries(EXPECTED_ANDROID_MARKERS);
+    const expectedMarkersMatch = expectedFixedMarkerEntries.every(([key, value]) => markers[key] === value);
+    const dynamicMarkersMatch = EXPECTED_DYNAMIC_ANDROID_MARKERS
+        .every((key) => markers[key] === EXPECTED_ANDROID_DYNAMIC_VALUE);
+    const expectedMarkerKeyCount = expectedFixedMarkerEntries.length + EXPECTED_DYNAMIC_ANDROID_MARKERS.length;
+    const liveSuite = suiteByName(androidRun, EXPECTED_ANDROID_TEST_CLASS);
+    const offlineSuite = suiteByName(androidRun, EXPECTED_OFFLINE_COMPAT_TEST_CLASS);
+    const fakeSuite = suiteByName(androidRun, EXPECTED_FAKE_TARGET_TEST_CLASS);
+    const liveCases = (androidRun.testCases || []).filter((tc) => tc.className === EXPECTED_ANDROID_TEST_CLASS);
+    const offlineCases = (androidRun.testCases || []).filter((tc) => tc.className === EXPECTED_OFFLINE_COMPAT_TEST_CLASS);
+    const fakeCases = (androidRun.testCases || []).filter((tc) => tc.className === EXPECTED_FAKE_TARGET_TEST_CLASS);
+    const fullSuites = fullRun.suites || [];
+    const fullLiveSuite = fullRun.suites?.find((s) => s.name === EXPECTED_ANDROID_TEST_CLASS) || null;
+    const fullOfflineSuite = fullRun.suites?.find((s) => s.name === EXPECTED_OFFLINE_COMPAT_TEST_CLASS) || null;
 
     return {
         staticAndroidClientSurfaceRecorded:
             sameArray(android.apiClientMethods, [...EXPECTED_API_CLIENT_METHODS]) &&
-            android.apiClientHasLoginMethod === false &&
-            android.apiClientHasBookmarkMethod === false &&
+            android.apiClientMethodCount === EXPECTED_API_CLIENT_METHODS.length &&
+            sameArray(android.apiClientLocalMethods, ['getCatalog', 'getProblem', 'getSession', 'refreshTokens']) &&
+            sameArray(android.apiClientInheritedMethods, ['register', 'login', 'logout', 'setBookmark']) &&
+            android.apiClientExposesAuthApiClient === true &&
+            android.apiClientHasLoginMethod === true &&
+            android.apiClientHasBookmarkMethod === true &&
             sameArray(android.okHttpApiClientMethods, [...EXPECTED_API_CLIENT_METHODS]) &&
-            android.okHttpApiClientHasCookieJar === false &&
-            android.okHttpApiClientSendsCsrfHeader === false &&
-            android.okHttpApiClientRequestUrlCount === 4 &&
+            android.okHttpApiClientMethodCount === EXPECTED_API_CLIENT_METHODS.length &&
+            android.okHttpApiClientHasCookieJar === true &&
+            android.okHttpApiClientSendsCsrfHeader === true &&
+            android.okHttpApiClientSendsOriginHeader === true &&
+            android.okHttpApiClientUsesSpringCompatCodec === true &&
+            android.okHttpApiClientSpringCompatCallCount === 7 &&
+            android.okHttpApiClientUsesSessionTokenBinding === true &&
+            android.okHttpApiClientNativeAuthHeaderCount === 2 &&
+            android.okHttpApiClientClearSessionOnLogout === true &&
+            android.inMemoryCookieJarPresent === true &&
+            android.inMemoryCookieJarHonorsSecureLoopback === true &&
+            android.inMemoryCookieJarNeverPersists === true &&
             android.fakeApiClientImplementsApiClient === true &&
+            sameArray(android.fakeApiClientOverrideMethods, ['getCatalog', 'getProblem', 'getSession', 'refreshTokens']) &&
+            android.fakeApiClientMethodCount === EXPECTED_API_CLIENT_METHODS.length &&
+            android.fakeApiClientDelegatesAuthGateway === true &&
             android.fakeApiClientZeroSockets === true &&
             android.sessionManagerHasLogin === true &&
             android.sessionManagerHasTokenStoreAccessTokenForCheck === true &&
+            android.sessionManagerBindsTokenProvider === true &&
             android.inMemoryTokenStorePresent === true,
         fakeServerFourTargetTableProven:
             targets.navCountsMarkerPresent === true &&
@@ -564,11 +817,54 @@ export function computeInvariants(evidence) {
             sameArray(targets.navCounts, [...EXPECTED_NAV_COUNTS]) &&
             targets.scenariosCount === 4 &&
             targets.maliciousLinkCount === EXPECTED_MALICIOUS_LINK_COUNT &&
-            targets.testFileCount === 1,
-        wireCodecRequirementsRecorded:
+            targets.testFileCount === 1 &&
+            androidRun.fakeServerFourTargetMarker === EXPECTED_NAV_COUNTS_MARKER &&
+            fakeSuite?.tests === EXPECTED_FAKE_TARGET_TEST_COUNT &&
+            fakeSuite?.failures === 0 && fakeSuite?.errors === 0 && fakeSuite?.skipped === 0 &&
+            fakeCases.length === EXPECTED_FAKE_TARGET_TEST_COUNT && fakeCases.every((tc) => tc.status === 'PASS'),
+        wireCodecStrictRequirementsUnchanged:
             sameArray(wire.sessionRequiredKeys, [...EXPECTED_SESSION_REQUIRED_KEYS]) &&
             sameArray(wire.problemSummaryRequiredKeys, [...EXPECTED_PROBLEM_SUMMARY_REQUIRED_KEYS]) &&
-            sameArray(wire.problemPageRequiredKeys, [...EXPECTED_PROBLEM_PAGE_REQUIRED_KEYS]),
+            sameArray(wire.problemPageRequiredKeys, [...EXPECTED_PROBLEM_PAGE_REQUIRED_KEYS]) &&
+            compat.loginResponseDecodableByWireCodecSession === true,
+        springCompatCodecBridgeRecorded:
+            sameArray(compatCodec.functions, [...EXPECTED_SPRING_COMPAT_FUNCTIONS]) &&
+            compatCodec.functionCount === EXPECTED_SPRING_COMPAT_FUNCTIONS.length &&
+            compatCodec.mapsDocIdToProblemId === true &&
+            compatCodec.acceptsMissingCsrfToken === true &&
+            compatCodec.defaultsTotalToItemsSize === true &&
+            compatCodec.supportsBearerTokenField === true &&
+            compatCodec.rejectsWrongTypesFailClosed === true &&
+            compatCodec.fallbackRevisionPrefix === true &&
+            offlineTest.exists === true &&
+            offlineTest.testAnnotationCount === EXPECTED_OFFLINE_COMPAT_TEST_COUNT &&
+            offlineTest.usesSpringCompatCodec === true &&
+            offlineTest.usesProductionOkHttpApiClient === true &&
+            offlineTest.usesLocalHttpServer === true &&
+            offlineTest.usesSessionManager === true &&
+            offlineTest.checksStrictWireCodecStillRejectsSpringShapes === true,
+        androidSpringShapeMismatchDerived:
+            sameArray(compat.catalogListMissingRequiredKeys, [...EXPECTED_CATALOG_LIST_MISSING_KEYS]) &&
+            sameArray(compat.catalogListItemMissingRequiredKeys, [...EXPECTED_ITEM_MISSING_KEYS]) &&
+            sameArray(compat.problemDetailMissingRequiredKeys, [...EXPECTED_ITEM_MISSING_KEYS]) &&
+            sameArray(compat.guestSessionMissingRequiredKeys, [...EXPECTED_SESSION_MISSING_KEYS]) &&
+            sameArray(compat.bearerSessionMissingRequiredKeys, [...EXPECTED_SESSION_MISSING_KEYS]) &&
+            sameArray(compat.cookieSessionMissingRequiredKeys, []) &&
+            compat.loginResponseDecodableByWireCodecSession === true,
+        androidLiveTestSourceReady:
+            androidTest.exists === true &&
+            androidTest.testAnnotationCount === 1 &&
+            androidTest.usesEnvVar === true &&
+            androidTest.usesProductionOkHttpApiClient === true &&
+            androidTest.usesRawOkHttpClient === false &&
+            androidTest.usesSessionManager === true &&
+            androidTest.usesInMemoryTokenStore === true &&
+            androidTest.usesCookieJar === true &&
+            androidTest.coversAuthLifecycle === true &&
+            androidTest.coversCatalogProblemSession === true &&
+            androidTest.coversCsrfRejection === true &&
+            androidTest.coversBearerLogoutRevocation === true &&
+            androidTest.markerPrefix === 'TC77_',
         springContractSourceRecorded:
             spring.authControllerPostMappings === 3 &&
             spring.authControllerGetMappings === 1 &&
@@ -587,24 +883,6 @@ export function computeInvariants(evidence) {
             sameArray(spring.catalogProblemDetailKeys, [
                 'activeRevisionId', 'difficulty', 'docId', 'mode', 'pillar', 'slug', 'tags', 'title',
             ]),
-        androidSpringShapeMismatchDerived:
-            sameArray(compat.catalogListMissingRequiredKeys, [...EXPECTED_CATALOG_LIST_MISSING_KEYS]) &&
-            sameArray(compat.catalogListItemMissingRequiredKeys, [...EXPECTED_ITEM_MISSING_KEYS]) &&
-            sameArray(compat.problemDetailMissingRequiredKeys, [...EXPECTED_ITEM_MISSING_KEYS]) &&
-            sameArray(compat.guestSessionMissingRequiredKeys, [...EXPECTED_SESSION_MISSING_KEYS]) &&
-            sameArray(compat.bearerSessionMissingRequiredKeys, [...EXPECTED_SESSION_MISSING_KEYS]) &&
-            sameArray(compat.cookieSessionMissingRequiredKeys, []) &&
-            compat.loginResponseDecodableByWireCodecSession === true,
-        androidLiveTestSourceReady:
-            androidTest.exists === true &&
-            androidTest.testAnnotationCount === 1 &&
-            androidTest.usesEnvVar === true &&
-            androidTest.usesOkHttpClient === true &&
-            androidTest.usesWireCodecDecodeSession === true &&
-            androidTest.usesSessionManager === true &&
-            androidTest.usesInMemoryTokenStore === true &&
-            androidTest.probesExistingOkHttpApiClient === true &&
-            androidTest.markerPrefix === 'TC77_',
         springLiveReadyAndMigrated:
             springInfo.readyzStatus === 200 &&
             springInfo.healthzStatus === 200 &&
@@ -694,24 +972,49 @@ export function computeInvariants(evidence) {
             probes['catalog.bookmark.unauth']?.status === 401 &&
             probes['catalog.bookmark.unauth']?.errorCode === 'AUTH_REQUIRED' &&
             sameArray(live.bookmarkRowsAfterNodeProbes, [...EXPECTED_NODE_BOOKMARK_ROWS]),
-        androidLiveTestRunPassed:
-            androidRun.totals?.suites === 1 &&
-            androidRun.totals?.tests === 1 &&
+        androidFocusedRunPassed:
+            androidRun.totals?.suites === FOCUSED_TEST_CLASSES.length &&
+            androidRun.totals?.tests ===
+                1 + EXPECTED_OFFLINE_COMPAT_TEST_COUNT + EXPECTED_FAKE_TARGET_TEST_COUNT &&
             androidRun.totals?.failures === 0 &&
             androidRun.totals?.errors === 0 &&
             androidRun.totals?.skipped === 0 &&
-            Array.isArray(androidRun.testCases) &&
-            androidRun.testCases.length === 1 &&
-            androidRun.testCases[0]?.name === EXPECTED_ANDROID_TEST_METHOD &&
-            androidRun.testCases[0]?.status === 'PASS' &&
-            androidRun.scopeLabel === 'JVM_OKHTTP_AND_WIRECODEC_LIVE_LOCAL_SPRING_NO_DEVICE' &&
-            androidRun.rerunSafeguard === 'OWN_TEST_RESULTS_DIR_CLEARED_BEFORE_GRADLE_RUN',
+            sameArray(androidRun.targetClasses, [...FOCUSED_TEST_CLASSES]) &&
+            liveSuite?.tests === 1 && liveSuite?.failures === 0 && liveSuite?.errors === 0 && liveSuite?.skipped === 0 &&
+            offlineSuite?.tests === EXPECTED_OFFLINE_COMPAT_TEST_COUNT &&
+            offlineSuite?.failures === 0 && offlineSuite?.errors === 0 && offlineSuite?.skipped === 0 &&
+            fakeSuite?.tests === EXPECTED_FAKE_TARGET_TEST_COUNT &&
+            fakeSuite?.failures === 0 && fakeSuite?.errors === 0 && fakeSuite?.skipped === 0 &&
+            liveCases.length === 1 && liveCases[0]?.name === EXPECTED_ANDROID_TEST_METHOD && liveCases[0]?.status === 'PASS' &&
+            offlineCases.length === EXPECTED_OFFLINE_COMPAT_TEST_COUNT &&
+            offlineCases.every((tc) => tc.status === 'PASS') &&
+            fakeCases.length === EXPECTED_FAKE_TARGET_TEST_COUNT && fakeCases.every((tc) => tc.status === 'PASS') &&
+            androidRun.scopeLabel === 'JVM_PRODUCTION_OKHTTP_API_CLIENT_LIVE_LOCAL_SPRING_PLUS_OFFLINE_DUAL_CONTRACT_NO_DEVICE' &&
+            androidRun.rerunSafeguard === 'OWN_TEST_RESULTS_DIR_CLEARED_BEFORE_GRADLE_RUN' &&
+            androidRun.command?.includes('--offline') === true &&
+            FOCUSED_TEST_CLASSES.every((name) => androidRun.command?.includes(name) === true),
         androidLiveProbeMarkersVerified:
             expectedMarkersMatch &&
-            userIdMarkerOk &&
-            Object.keys(markers).length === markerKeyCount &&
-            markers.TC77_ANDROID_WIRE_CODEC_LOGIN_USER_ID === '2' &&
+            dynamicMarkersMatch &&
+            Object.keys(markers).length === expectedMarkerKeyCount &&
+            live.bookmarkRowsFinal !== undefined &&
             sameArray(live.bookmarkRowsFinal, [...EXPECTED_FINAL_BOOKMARK_ROWS]),
+        androidFullUnitSuitePassed:
+            fullRun.totals?.suites === EXPECTED_FULL_SUITE_TOTALS.suites &&
+            fullRun.totals?.tests === EXPECTED_FULL_SUITE_TOTALS.tests &&
+            fullRun.totals?.failures === EXPECTED_FULL_SUITE_TOTALS.failures &&
+            fullRun.totals?.errors === EXPECTED_FULL_SUITE_TOTALS.errors &&
+            fullRun.totals?.skipped === EXPECTED_FULL_SUITE_TOTALS.skipped &&
+            fullSuites.length === EXPECTED_FULL_SUITE_TOTALS.suites &&
+            fullSuites.every((suite) => suite.failures === 0 && suite.errors === 0) &&
+            fullLiveSuite?.tests === 1 && fullLiveSuite?.skipped === 1 &&
+            fullOfflineSuite?.tests === EXPECTED_OFFLINE_COMPAT_TEST_COUNT &&
+            fullOfflineSuite?.skipped === 0 &&
+            fullSuites.reduce((sum, suite) => sum + suite.skipped, 0) === EXPECTED_FULL_SUITE_TOTALS.skipped &&
+            fullRun.scopeLabel === 'FULL_ANDROID_JVM_UNIT_SUITE_NO_DEVICE_LIVE_SPRING_SKIPPED_WITHOUT_ENV' &&
+            fullRun.rerunSafeguard === 'OWN_TEST_RESULTS_DIR_CLEARED_BEFORE_GRADLE_RUN' &&
+            fullRun.command?.includes('--offline') === true &&
+            fullRun.command?.includes(':app:testDebugUnitTest') === true,
         logsContainNoSecrets:
             logs.dbPasswordOccurrences === 0 &&
             logs.sessionSecretOccurrences === 0 &&
@@ -737,16 +1040,34 @@ export function computeInvariants(evidence) {
         acceptanceMatchesComputed:
             Object.keys(acceptance).every((key) => recordedAcceptance[key] === acceptance[key]) &&
             Object.keys(recordedAcceptance).length === Object.keys(acceptance).length,
-        honestOpenGapRecorded:
+        completionMatchesComputed:
+            Object.keys(completion).every((key) => recordedCompletion[key] === completion[key]) &&
+            Object.keys(recordedCompletion).length === Object.keys(completion).length &&
+            e.completionOK === false &&
+            completion.completionOK === false,
+        gapsEmpty:
+            Array.isArray(e.gaps) && e.gaps.length === 0,
+        phase77HandoffProvenWithHonestBoundaries:
             acceptance.fakeServer4TargetsProven === true &&
-            acceptance.springLoginAndBookmarkLiveVerified === true &&
-            acceptance.androidWireCodecDecodedLiveSpringLogin === true &&
-            acceptance.androidSessionManagerStoredLiveSpringToken === true &&
-            acceptance.androidOkHttpBookmarkCookieAndBearerVerified === true &&
-            acceptance.androidOkHttpApiClientSpringCompatible === false &&
-            acceptance.androidApiClientHasLoginAndBookmarkMethods === false &&
-            acceptance.androidAppEndToEndLoginBookmarkAgainstSpringProven === false &&
-            acceptance.phase77HandoffItemFullySatisfied === false,
+            acceptance.androidProductionApiClientRegisterLoginLogoutLiveVerified === true &&
+            acceptance.androidProductionApiClientSessionCatalogProblemLiveVerified === true &&
+            acceptance.androidProductionApiClientBookmarkCsrfAndBearerLiveVerified === true &&
+            acceptance.androidApiClientExposesLoginRegisterLogoutBookmark === true &&
+            acceptance.androidDualContractOfflineTestsPassed === true &&
+            acceptance.androidFullUnitSuiteVerified === true &&
+            acceptance.androidOkHttpApiClientSpringCompatible === true &&
+            acceptance.androidAppEndToEndLoginBookmarkAgainstSpringProven === true &&
+            acceptance.phase77HandoffItemFullySatisfied === true &&
+            recordedCompletion.phase77EvidenceHandoffItemComplete === true &&
+            recordedCompletion.androidProductionClientCompatibilityProven === true &&
+            recordedCompletion.androidUiLoginFlowProven === false &&
+            recordedCompletion.physicalDeviceProven === false &&
+            recordedCompletion.talkbackProven === false &&
+            recordedCompletion.oidcProven === false &&
+            recordedCompletion.ciGitHubActionsProven === false &&
+            recordedCompletion.humanStudyComplete === false &&
+            recordedCompletion.productionReadyOverall === false &&
+            recordedCompletion.completionOK === false,
     };
 }
 
@@ -758,6 +1079,7 @@ export function evaluateEvidenceInvariants(evidence) {
     if (evidence.scope !== SCOPE) fail('scope mismatch');
     if (evidence.invariantsOK !== true) fail('invariantsOK must be true');
     if (evidence.completionOK !== false) fail('completionOK must be false');
+    if (!Array.isArray(evidence.gaps) || evidence.gaps.length !== 0) fail('gaps must be empty');
     const labels = evidence.labels || {};
     for (const [key, expected] of Object.entries(EXPECTED_LABELS)) {
         if (labels[key] !== expected) fail(`label mismatch: ${key}`);
@@ -766,11 +1088,18 @@ export function evaluateEvidenceInvariants(evidence) {
     const computedCompletion = computeCompletion();
     const recordedCompletion = evidence.completion || {};
     for (const [key, expected] of Object.entries(computedCompletion)) {
-        if (expected !== false) fail(`completion key must be false: ${key}`);
         if (recordedCompletion[key] !== expected) fail(`completion mismatch: ${key}`);
     }
     if (Object.keys(recordedCompletion).length !== Object.keys(computedCompletion).length) {
         fail('completion map size mismatch');
+    }
+    const computedAcceptance = computeAcceptance(evidence);
+    const recordedAcceptance = evidence.acceptance || {};
+    for (const [key, value] of Object.entries(computedAcceptance)) {
+        if (recordedAcceptance[key] !== value) fail(`acceptance mismatch: ${key}`);
+    }
+    if (Object.keys(recordedAcceptance).length !== Object.keys(computedAcceptance).length) {
+        fail('acceptance map size mismatch');
     }
     const computed = computeInvariants(evidence);
     const recorded = evidence.invariants || {};
@@ -783,7 +1112,7 @@ export function evaluateEvidenceInvariants(evidence) {
     return { ok: errors.length === 0, errors };
 }
 
-export function runAudit({ rootDir = DEFAULT_REPO_ROOT, springLive, androidLiveRun }) {
+export function runAudit({ rootDir = DEFAULT_REPO_ROOT, springLive, androidLiveRun, androidFullUnitRun }) {
     const staticAudit = runStaticAudit(rootDir);
     const evidence = {
         schemaVersion: SCHEMA_VERSION,
@@ -792,6 +1121,8 @@ export function runAudit({ rootDir = DEFAULT_REPO_ROOT, springLive, androidLiveR
         staticAudit,
         springLive,
         androidLiveRun,
+        androidFullUnitRun,
+        gaps: [],
         completion: computeCompletion(),
         invariantsOK: false,
         completionOK: false,
@@ -913,21 +1244,25 @@ function buildBootJar(repoRoot, env, roots, secrets) {
     }
 }
 
+const ANDROID_RESULTS_REL = path.join('app', 'build', 'test-results', 'testDebugUnitTest');
+
+function androidGradleEnv(env, extra = {}) {
+    const gradleEnv = normalizeWindowsEnv({ ...env, ...extra });
+    if (process.env.JAVA_HOME) gradleEnv.JAVA_HOME = process.env.JAVA_HOME;
+    if (process.env.ANDROID_HOME) gradleEnv.ANDROID_HOME = process.env.ANDROID_HOME;
+    return gradleEnv;
+}
+
 function runAndroidGradle(repoRoot, springUrl, env, roots, secrets) {
     const androidDir = path.join(repoRoot, 'apps', 'android');
     const gradlew = path.join(androidDir, 'gradlew.bat');
     if (!fs.existsSync(gradlew)) throw new Error('Android Gradle wrapper missing in tree');
-    const gradleEnv = normalizeWindowsEnv({
-        ...env,
-        [ANDROID_SPRING_ENV]: springUrl,
-    });
-    if (process.env.JAVA_HOME) gradleEnv.JAVA_HOME = process.env.JAVA_HOME;
-    if (process.env.ANDROID_HOME) gradleEnv.ANDROID_HOME = process.env.ANDROID_HOME;
-    fs.rmSync(path.join(androidDir, 'app', 'build', 'test-results', 'testDebugUnitTest'), { recursive: true, force: true });
+    const gradleEnv = androidGradleEnv(env, { [ANDROID_SPRING_ENV]: springUrl });
+    fs.rmSync(path.join(androidDir, ANDROID_RESULTS_REL), { recursive: true, force: true });
     const cmd = `"${gradlew}" --no-daemon --max-workers=1 --offline --console=plain ` +
         '"-Dorg.gradle.jvmargs=-Xmx1024m -XX:MaxMetaspaceSize=512m -XX:+UseSerialGC -Dfile.encoding=UTF-8" ' +
         '"-Pkotlin.compiler.execution.strategy=in-process" :app:testDebugUnitTest ' +
-        `--tests ${EXPECTED_ANDROID_TEST_CLASS}`;
+        FOCUSED_TEST_FILTERS;
     const res = spawnSync(cmd, {
         cwd: androidDir,
         env: gradleEnv,
@@ -938,10 +1273,36 @@ function runAndroidGradle(repoRoot, springUrl, env, roots, secrets) {
         maxBuffer: 32 * 1024 * 1024,
     });
     if (res.status !== 0) {
-        const detail = sanitize(`${res.error ? String(res.error.message || res.error) : ''}\n${res.stdout || ''}\n${res.stderr || ''}`.slice(-2000), secrets, roots);
-        throw new Error(`Android live Spring Gradle test failed (exit ${res.status}): ${detail}`);
+        const detail = sanitize(`${res.error ? String(res.error.message || res.error) : ''}\n${res.stdout || ''}\n${res.stderr || ''}`.slice(-2500), secrets, roots);
+        throw new Error(`Android focused Spring Gradle test failed (exit ${res.status}): ${detail}`);
     }
-    return path.join(androidDir, 'app', 'build', 'test-results', 'testDebugUnitTest');
+    return path.join(androidDir, ANDROID_RESULTS_REL);
+}
+
+function runAndroidFullSuite(repoRoot, env, roots, secrets) {
+    const androidDir = path.join(repoRoot, 'apps', 'android');
+    const gradlew = path.join(androidDir, 'gradlew.bat');
+    if (!fs.existsSync(gradlew)) throw new Error('Android Gradle wrapper missing in tree');
+    const gradleEnv = androidGradleEnv(env);
+    deleteEnvKeyCaseInsensitive(gradleEnv, ANDROID_SPRING_ENV);
+    fs.rmSync(path.join(androidDir, ANDROID_RESULTS_REL), { recursive: true, force: true });
+    const cmd = `"${gradlew}" --no-daemon --max-workers=1 --offline --console=plain ` +
+        '"-Dorg.gradle.jvmargs=-Xmx1024m -XX:MaxMetaspaceSize=512m -XX:+UseSerialGC -Dfile.encoding=UTF-8" ' +
+        '"-Pkotlin.compiler.execution.strategy=in-process" :app:testDebugUnitTest';
+    const res = spawnSync(cmd, {
+        cwd: androidDir,
+        env: gradleEnv,
+        encoding: 'utf8',
+        timeout: 600000,
+        windowsHide: true,
+        shell: true,
+        maxBuffer: 32 * 1024 * 1024,
+    });
+    if (res.status !== 0) {
+        const detail = sanitize(`${res.error ? String(res.error.message || res.error) : ''}\n${res.stdout || ''}\n${res.stderr || ''}`.slice(-2500), secrets, roots);
+        throw new Error(`Android full unit suite Gradle test failed (exit ${res.status}): ${detail}`);
+    }
+    return path.join(androidDir, ANDROID_RESULTS_REL);
 }
 
 export async function runLiveAudit(options = {}) {
@@ -1442,6 +1803,7 @@ INSERT INTO catalog.problems (id, domain_id, doc_id, slug, pillar, mode, difficu
         };
 
         let androidLiveRun;
+        let androidFullUnitRun;
         let androidXmlDir = null;
         if (options.androidXmlDir) {
             androidXmlDir = path.resolve(options.androidXmlDir);
@@ -1452,6 +1814,10 @@ INSERT INTO catalog.problems (id, domain_id, doc_id, slug, pillar, mode, difficu
             androidLiveRun = parseAndroidLiveTestRun(androidXmlDir);
         } else {
             throw new Error('Live audit requires --run-android or --android-xml to capture Android JVM evidence');
+        }
+        if (options.fullSuite === true) {
+            const fullXmlDir = runAndroidFullSuite(repoRoot, process.env, roots, secrets);
+            androidFullUnitRun = parseAndroidFullUnitRun(fullXmlDir);
         }
 
         const bookmarkRowsFinal = psqlQuery(
@@ -1487,6 +1853,7 @@ INSERT INTO catalog.problems (id, domain_id, doc_id, slug, pillar, mode, difficu
                 sanitization: {},
             },
             androidLiveRun,
+            androidFullUnitRun,
         };
         const textForSanitization = JSON.stringify(partialEvidence);
         const sanitization = {
@@ -1507,6 +1874,7 @@ INSERT INTO catalog.problems (id, domain_id, doc_id, slug, pillar, mode, difficu
             rootDir: repoRoot,
             springLive: partialEvidence.springLive,
             androidLiveRun,
+            androidFullUnitRun,
         });
         if (options.outputPath) {
             fs.mkdirSync(path.dirname(path.resolve(options.outputPath)), { recursive: true });
@@ -1528,6 +1896,7 @@ async function main() {
     for (let i = 0; i < args.length; i += 1) {
         if (args[i] === '--live') live = true;
         else if (args[i] === '--run-android') opts.runAndroid = true;
+        else if (args[i] === '--full-suite') opts.fullSuite = true;
         else if (args[i] === '--rebuild-jar') opts.rebuildJar = true;
         else if (args[i] === '--repo-root' && args[i + 1]) opts.repoRoot = path.resolve(args[++i]);
         else if (args[i] === '--out' && args[i + 1]) opts.outputPath = path.resolve(args[++i]);
@@ -1535,7 +1904,7 @@ async function main() {
         else if (args[i] === '--android-xml' && args[i + 1]) opts.androidXmlDir = path.resolve(args[++i]);
     }
     if (!live) {
-        console.error('Usage: node infra/release/android-spring-handoff-phase77-audit.mjs --live --repo-root <tree> --run-android --out <evidence.json>');
+        console.error('Usage: node infra/release/android-spring-handoff-phase77-audit.mjs --live --repo-root <tree> --run-android --full-suite --out <evidence.json>');
         process.exitCode = 2;
         return;
     }

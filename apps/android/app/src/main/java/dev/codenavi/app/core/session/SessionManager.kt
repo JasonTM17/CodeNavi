@@ -1,6 +1,7 @@
 package dev.codenavi.app.core.session
 
 import dev.codenavi.app.core.network.ApiClient
+import dev.codenavi.app.core.network.SessionTokenBinding
 import dev.codenavi.app.core.network.TokenBundle
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
@@ -38,6 +39,14 @@ class SessionManager(
 
     private val stateLock = Mutex()
     private val refreshMutex = Mutex()
+
+    init {
+        // Production OkHttp transports resolve the active Bearer token from this manager's
+        // TokenStore when a caller passes a null access token (never persisted outside TokenStore).
+        (apiClient as? SessionTokenBinding)?.bindSessionTokenProvider {
+            tokenStoreAccessTokenForCheck()
+        }
+    }
 
     @Volatile
     private var generationCounter: Long = 0L

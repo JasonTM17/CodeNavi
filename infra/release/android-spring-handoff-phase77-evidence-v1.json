@@ -1,39 +1,267 @@
 {
   "acceptance": {
-    "androidApiClientHasLoginAndBookmarkMethods": false,
-    "androidAppEndToEndLoginBookmarkAgainstSpringProven": false,
-    "androidOkHttpApiClientSpringCompatible": false,
-    "androidOkHttpBookmarkCookieAndBearerVerified": true,
-    "androidSessionManagerStoredLiveSpringToken": true,
-    "androidWireCodecDecodedLiveSpringLogin": true,
+    "androidApiClientExposesLoginRegisterLogoutBookmark": true,
+    "androidAppEndToEndLoginBookmarkAgainstSpringProven": true,
+    "androidDualContractOfflineTestsPassed": true,
+    "androidFullUnitSuiteVerified": true,
+    "androidOkHttpApiClientSpringCompatible": true,
+    "androidProductionApiClientBookmarkCsrfAndBearerLiveVerified": true,
+    "androidProductionApiClientRegisterLoginLogoutLiveVerified": true,
+    "androidProductionApiClientSessionCatalogProblemLiveVerified": true,
     "fakeServer4TargetsProven": true,
-    "phase77HandoffItemFullySatisfied": false,
-    "springLoginAndBookmarkLiveVerified": true
+    "phase77HandoffItemFullySatisfied": true,
+    "springLoginAndBookmarkLiveVerified": true,
+    "strictWireCodecStillRequiresMobileV1Fields": true
+  },
+  "androidFullUnitRun": {
+    "baseCommand": "gradlew.bat --no-daemon --max-workers=1 --offline --console=plain :app:testDebugUnitTest",
+    "command": "gradlew.bat --no-daemon --max-workers=1 --offline --console=plain \"-Dorg.gradle.jvmargs=-Xmx1024m -XX:MaxMetaspaceSize=512m -XX:+UseSerialGC -Dfile.encoding=UTF-8\" \"-Pkotlin.compiler.execution.strategy=in-process\" :app:testDebugUnitTest",
+    "environmentAdaptation": "base-command-hit-host-paging-file-oom-lowered-gradle-heap-and-kotlin-in-process",
+    "rerunSafeguard": "OWN_TEST_RESULTS_DIR_CLEARED_BEFORE_GRADLE_RUN",
+    "scopeLabel": "FULL_ANDROID_JVM_UNIT_SUITE_NO_DEVICE_LIVE_SPRING_SKIPPED_WITHOUT_ENV",
+    "suites": [
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.core.database.RoomMigrationTest",
+        "skipped": 0,
+        "tests": 2
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.core.designsystem.ComposeTokenContrastTest",
+        "skipped": 0,
+        "tests": 4
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.core.network.AndroidSpringLiveCompatibilityTest",
+        "skipped": 1,
+        "tests": 1
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.core.network.CatalogDtoCompatibilityTest",
+        "skipped": 0,
+        "tests": 7
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.core.network.MobileV1BoundaryCodecFixtureTest",
+        "skipped": 0,
+        "tests": 4
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.core.network.MobileV1PaginationAndRequestFixtureTest",
+        "skipped": 0,
+        "tests": 5
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.core.network.MobileV1ProblemSummaryAndSessionFixtureTest",
+        "skipped": 0,
+        "tests": 4
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.core.network.MobileV1RouteSamplesAlignmentTest",
+        "skipped": 0,
+        "tests": 6
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.core.network.PkceRfc7636Test",
+        "skipped": 0,
+        "tests": 4
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.core.network.SpringCompatDualContractTest",
+        "skipped": 0,
+        "tests": 6
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.core.network.VersionLockV1AlignmentTest",
+        "skipped": 0,
+        "tests": 3
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.core.persistence.MigrationKillChildWorkerTest",
+        "skipped": 0,
+        "tests": 1
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.core.persistence.RoomMigrationInterruptionAndSessionTest",
+        "skipped": 0,
+        "tests": 3
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.core.session.LogoutDuringInFlightQueryTest",
+        "skipped": 0,
+        "tests": 3
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.core.sync.DraftReceiptRecoveryModelTest",
+        "skipped": 0,
+        "tests": 6
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.core.sync.DraftReceiptRoomRecoveryTest",
+        "skipped": 0,
+        "tests": 1
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.feature.catalog.DeepLinkAccessAndSingleFlightTest",
+        "skipped": 0,
+        "tests": 5
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.feature.catalog.DeepLinkLatestLinkWinsTest",
+        "skipped": 0,
+        "tests": 3
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.feature.learning.ContestResultGateTest",
+        "skipped": 0,
+        "tests": 2
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.feature.learning.ContestSessionClockTest",
+        "skipped": 0,
+        "tests": 3
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.feature.learning.FourGameEntryModelTest",
+        "skipped": 0,
+        "tests": 3
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.feature.learning.OfflineIntentLedgerTest",
+        "skipped": 0,
+        "tests": 3
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.feature.learning.TouchEditorModelTest",
+        "skipped": 0,
+        "tests": 4
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.feature.workspace.DraftRecoveryAndRotationTest",
+        "skipped": 0,
+        "tests": 3
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.feature.workspace.ModeScopedDraftIsolationTest",
+        "skipped": 0,
+        "tests": 1
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.testing.AndroidStringsLocaleParityTest",
+        "skipped": 0,
+        "tests": 2
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.testing.FixtureParityLockTest",
+        "skipped": 0,
+        "tests": 1
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.testing.SecurityAndStorageInvariantTest",
+        "skipped": 0,
+        "tests": 3
+      }
+    ],
+    "totals": {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 1,
+      "suites": 28,
+      "tests": 93
+    }
   },
   "androidLiveRun": {
-    "baseCommand": "gradlew.bat --no-daemon --max-workers=1 --offline --console=plain :app:testDebugUnitTest --tests dev.codenavi.app.core.network.AndroidSpringLiveCompatibilityTest",
-    "command": "gradlew.bat --no-daemon --max-workers=1 --offline --console=plain \"-Dorg.gradle.jvmargs=-Xmx1024m -XX:MaxMetaspaceSize=512m -XX:+UseSerialGC -Dfile.encoding=UTF-8\" \"-Pkotlin.compiler.execution.strategy=in-process\" :app:testDebugUnitTest --tests dev.codenavi.app.core.network.AndroidSpringLiveCompatibilityTest",
+    "baseCommand": "gradlew.bat --no-daemon --max-workers=1 --offline --console=plain :app:testDebugUnitTest --tests dev.codenavi.app.core.network.AndroidSpringLiveCompatibilityTest --tests dev.codenavi.app.core.network.SpringCompatDualContractTest --tests dev.codenavi.app.feature.catalog.DeepLinkAccessAndSingleFlightTest",
+    "command": "gradlew.bat --no-daemon --max-workers=1 --offline --console=plain \"-Dorg.gradle.jvmargs=-Xmx1024m -XX:MaxMetaspaceSize=512m -XX:+UseSerialGC -Dfile.encoding=UTF-8\" \"-Pkotlin.compiler.execution.strategy=in-process\" :app:testDebugUnitTest --tests dev.codenavi.app.core.network.AndroidSpringLiveCompatibilityTest --tests dev.codenavi.app.core.network.SpringCompatDualContractTest --tests dev.codenavi.app.feature.catalog.DeepLinkAccessAndSingleFlightTest",
     "environmentAdaptation": "base-command-hit-host-paging-file-oom-lowered-gradle-heap-and-kotlin-in-process",
+    "fakeServerFourTargetMarker": "TC77_4_CASE_NAV_COUNTS=1,0,0,0",
     "probeMarkers": {
-      "TC77_ANDROID_API_CLIENT_BOOKMARK_METHOD_ABSENT": "true",
-      "TC77_ANDROID_API_CLIENT_LOGIN_METHOD_ABSENT": "true",
-      "TC77_ANDROID_API_CLIENT_SPRING_COMPATIBLE": "false",
-      "TC77_ANDROID_NATIVE_LOGIN_STATUS": "200",
-      "TC77_ANDROID_OKHTTP_BEARER_BOOKMARK": "200:true,200:false,200:true",
-      "TC77_ANDROID_OKHTTP_COOKIE_CSRF_BOOKMARK": "200:true",
-      "TC77_ANDROID_OKHTTP_COOKIE_NO_CSRF": "403:CSRF_INVALID",
-      "TC77_ANDROID_REGISTER_STATUS": "201",
-      "TC77_ANDROID_SESSION_MANAGER_TOKEN_STORED": "true",
-      "TC77_ANDROID_WIRE_CODEC_LOGIN_DECODE": "OK",
-      "TC77_ANDROID_WIRE_CODEC_LOGIN_USER_ID": "2",
-      "TC77_ANDROID_WIRE_CODEC_REGISTER_DECODE": "OK",
-      "TC77_OKHTTP_API_CLIENT_CATALOG": "MISSING_REQUIRED_FIELD:total",
-      "TC77_OKHTTP_API_CLIENT_PROBLEM": "MISSING_REQUIRED_FIELD:problemId",
-      "TC77_OKHTTP_API_CLIENT_SESSION_BEARER": "MISSING_REQUIRED_FIELD:csrfToken",
-      "TC77_OKHTTP_API_CLIENT_SESSION_GUEST": "MISSING_REQUIRED_FIELD:csrfToken"
+      "TC77_ANDROID_API_CLIENT_BEARER_BOOKMARK": "200:true,200:false,200:true",
+      "TC77_ANDROID_API_CLIENT_BOOKMARK_METHOD_PRESENT": "true",
+      "TC77_ANDROID_API_CLIENT_CATALOG": "OK:2",
+      "TC77_ANDROID_API_CLIENT_CATALOG_IDS": "9002,9004",
+      "TC77_ANDROID_API_CLIENT_COOKIE_CSRF_BOOKMARK": "200:true",
+      "TC77_ANDROID_API_CLIENT_COOKIE_LOGOUT": "true",
+      "TC77_ANDROID_API_CLIENT_COOKIE_LOGOUT_GUEST": "OK",
+      "TC77_ANDROID_API_CLIENT_COOKIE_NO_CSRF": "403:CSRF_INVALID",
+      "TC77_ANDROID_API_CLIENT_LOGIN": "200",
+      "TC77_ANDROID_API_CLIENT_LOGIN_DECODE": "OK",
+      "TC77_ANDROID_API_CLIENT_LOGIN_METHOD_PRESENT": "true",
+      "TC77_ANDROID_API_CLIENT_LOGIN_WRONG_PASSWORD": "401:INVALID_CREDENTIALS",
+      "TC77_ANDROID_API_CLIENT_LOGOUT": "true",
+      "TC77_ANDROID_API_CLIENT_METHOD_COUNT": "8",
+      "TC77_ANDROID_API_CLIENT_PROBLEM": "OK:9002",
+      "TC77_ANDROID_API_CLIENT_PROBLEM_DRAFT": "404:PROBLEM_NOT_FOUND",
+      "TC77_ANDROID_API_CLIENT_REGISTER": "201",
+      "TC77_ANDROID_API_CLIENT_REGISTER_DECODE": "OK",
+      "TC77_ANDROID_API_CLIENT_REGISTER_TOKEN_FORMAT": "OK",
+      "TC77_ANDROID_API_CLIENT_REGISTER_USER_ID": "2",
+      "TC77_ANDROID_API_CLIENT_SESSION_AFTER_LOGOUT": "401:TOKEN_INVALID",
+      "TC77_ANDROID_API_CLIENT_SESSION_BEARER": "OK",
+      "TC77_ANDROID_API_CLIENT_SESSION_BEARER_USER_ID": "2",
+      "TC77_ANDROID_API_CLIENT_SESSION_COOKIE": "OK",
+      "TC77_ANDROID_API_CLIENT_SESSION_GUEST": "OK",
+      "TC77_ANDROID_API_CLIENT_SPRING_COMPATIBLE": "true",
+      "TC77_ANDROID_SESSION_MANAGER_LOGOUT_CLEARED": "true",
+      "TC77_ANDROID_SESSION_MANAGER_TOKEN_STORED": "true"
     },
     "rerunSafeguard": "OWN_TEST_RESULTS_DIR_CLEARED_BEFORE_GRADLE_RUN",
-    "scopeLabel": "JVM_OKHTTP_AND_WIRECODEC_LIVE_LOCAL_SPRING_NO_DEVICE",
+    "scopeLabel": "JVM_PRODUCTION_OKHTTP_API_CLIENT_LIVE_LOCAL_SPRING_PLUS_OFFLINE_DUAL_CONTRACT_NO_DEVICE",
     "suites": [
       {
         "errors": 0,
@@ -41,11 +269,86 @@
         "name": "dev.codenavi.app.core.network.AndroidSpringLiveCompatibilityTest",
         "skipped": 0,
         "tests": 1
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.core.network.SpringCompatDualContractTest",
+        "skipped": 0,
+        "tests": 6
+      },
+      {
+        "errors": 0,
+        "failures": 0,
+        "name": "dev.codenavi.app.feature.catalog.DeepLinkAccessAndSingleFlightTest",
+        "skipped": 0,
+        "tests": 5
       }
+    ],
+    "targetClasses": [
+      "dev.codenavi.app.core.network.AndroidSpringLiveCompatibilityTest",
+      "dev.codenavi.app.core.network.SpringCompatDualContractTest",
+      "dev.codenavi.app.feature.catalog.DeepLinkAccessAndSingleFlightTest"
     ],
     "testCases": [
       {
+        "className": "dev.codenavi.app.core.network.AndroidSpringLiveCompatibilityTest",
         "name": "liveSpringLoginBookmarkAndExistingClientCompatibility",
+        "status": "PASS"
+      },
+      {
+        "className": "dev.codenavi.app.core.network.SpringCompatDualContractTest",
+        "name": "authSessionAndBookmarkDecodersSupportSpringAndNodeShapes",
+        "status": "PASS"
+      },
+      {
+        "className": "dev.codenavi.app.core.network.SpringCompatDualContractTest",
+        "name": "fakeApiClientImplementsExtendedSurfaceAndCookieJarHonorsSecureLoopbackRules",
+        "status": "PASS"
+      },
+      {
+        "className": "dev.codenavi.app.core.network.SpringCompatDualContractTest",
+        "name": "productionOkHttpApiClientAutoAttachesBearerFromSessionManagerTokenStore",
+        "status": "PASS"
+      },
+      {
+        "className": "dev.codenavi.app.core.network.SpringCompatDualContractTest",
+        "name": "productionOkHttpApiClientSpeaksNodeCookieCsrfContractAgainstLocalStub",
+        "status": "PASS"
+      },
+      {
+        "className": "dev.codenavi.app.core.network.SpringCompatDualContractTest",
+        "name": "springCatalogAndDetailCompatMappingAndNodeMissingTotalFallback",
+        "status": "PASS"
+      },
+      {
+        "className": "dev.codenavi.app.core.network.SpringCompatDualContractTest",
+        "name": "strictMobileV1DecodersRemainStrictWhileSpringCompatBridgeAcceptsSpringShapes",
+        "status": "PASS"
+      },
+      {
+        "className": "dev.codenavi.app.feature.catalog.DeepLinkAccessAndSingleFlightTest",
+        "name": "authRequiredDeepLinkRevalidatesPermissionFromServerAfterLoginBeforeNavigating",
+        "status": "PASS"
+      },
+      {
+        "className": "dev.codenavi.app.feature.catalog.DeepLinkAccessAndSingleFlightTest",
+        "name": "concurrentRefreshPlusAccountSwitchDiscardsOldResultAndNeverOverwritesNewTokens",
+        "status": "PASS"
+      },
+      {
+        "className": "dev.codenavi.app.feature.catalog.DeepLinkAccessAndSingleFlightTest",
+        "name": "deepLinkParserAcceptsOnlyTypedPositiveTargetsAndRejectsMaliciousStrings",
+        "status": "PASS"
+      },
+      {
+        "className": "dev.codenavi.app.feature.catalog.DeepLinkAccessAndSingleFlightTest",
+        "name": "fourDeepLinkScenariosProduceExactlyOneNavigationAndZeroLeaksForOtherThree",
+        "status": "PASS"
+      },
+      {
+        "className": "dev.codenavi.app.feature.catalog.DeepLinkAccessAndSingleFlightTest",
+        "name": "singleFlightTwoAndFiveConcurrent401RefreshesTriggerExactlyOneHttpRefreshCall",
         "status": "PASS"
       }
     ],
@@ -53,33 +356,39 @@
       "errors": 0,
       "failures": 0,
       "skipped": 0,
-      "suites": 1,
-      "tests": 1
+      "suites": 3,
+      "tests": 12
     }
   },
   "completion": {
-    "androidAppEndToEndLoginBookmarkProven": false,
+    "androidProductionClientCompatibilityProven": true,
     "androidUiLoginFlowProven": false,
     "ciGitHubActionsProven": false,
     "completionOK": false,
     "humanStudyComplete": false,
     "oidcProven": false,
-    "phase77HandoffComplete": false,
+    "phase77EvidenceHandoffItemComplete": true,
     "physicalDeviceProven": false,
+    "productionReadyOverall": false,
     "talkbackProven": false
   },
   "completionOK": false,
+  "gaps": [],
   "invariants": {
     "acceptanceMatchesComputed": true,
+    "androidFocusedRunPassed": true,
+    "androidFullUnitSuitePassed": true,
     "androidLiveProbeMarkersVerified": true,
-    "androidLiveTestRunPassed": true,
     "androidLiveTestSourceReady": true,
     "androidSpringShapeMismatchDerived": true,
     "cleanupComplete": true,
+    "completionMatchesComputed": true,
     "fakeServerFourTargetTableProven": true,
-    "honestOpenGapRecorded": true,
+    "gapsEmpty": true,
     "logsContainNoSecrets": true,
+    "phase77HandoffProvenWithHonestBoundaries": true,
     "sanitizationClean": true,
+    "springCompatCodecBridgeRecorded": true,
     "springContractSourceRecorded": true,
     "springLiveBookmarkProbesVerified": true,
     "springLiveCatalogShapeVerified": true,
@@ -87,21 +396,22 @@
     "springLiveReadyAndMigrated": true,
     "springLiveSessionProbesVerified": true,
     "staticAndroidClientSurfaceRecorded": true,
-    "wireCodecRequirementsRecorded": true
+    "wireCodecStrictRequirementsUnchanged": true
   },
   "invariantsOK": true,
   "labels": {
-    "androidApiClientLoginBookmarkMethods": "NOT_IMPLEMENTED",
-    "androidExistingOkHttpApiClientSpringCompatibility": "INCOMPATIBLE_MOBILE_V1_VS_SPRING_DTO",
+    "androidApiClientLoginRegisterBookmarkMethods": "IMPLEMENTED_AND_LIVE_VERIFIED",
+    "androidDualContractDtoTests": "VERIFIED_OFFLINE_JVM",
+    "androidFullUnitSuite": "VERIFIED_LOCAL_JVM_NO_DEVICE_LIVE_TEST_SKIPPED_WITHOUT_ENV",
+    "androidProductionApiClientSpringCompatibility": "VERIFIED_LIVE_LOCAL_SPRING_PG17_AND_OFFLINE_DUAL_CONTRACT",
     "androidUiLoginFlow": "NOT_RUN",
-    "androidWireCodecLoginDecode": "VERIFIED_AGAINST_LIVE_SPRING",
     "ciGitHubActions": "NOT_RUN_CI",
     "fakeServer4TargetTable": "PROVEN_STATIC_AND_RECORDED_JVM_TEST",
     "gradleInNodeTest": "NOT_RUN_GRADLE_IN_NODE_TEST",
     "humanStudy": "NOT_RUN_HUMAN_STUDY",
     "oidc": "NOT_RUN",
     "physicalDevice": "NOT_RUN_PHYSICAL_DEVICE",
-    "scope": "LOCAL_SPRING_PG17_LIVE_HTTP_PLUS_ANDROID_JVM_OKHTTP_WIRECODEC_NO_DEVICE",
+    "scope": "LOCAL_SPRING_PG17_LIVE_HTTP_PLUS_ANDROID_PRODUCTION_CLIENT_JVM_NO_DEVICE",
     "springLoginAndBookmarkHttp": "VERIFIED_LIVE_LOCAL_SPRING_PG17",
     "talkback": "NOT_RUN_TALKBACK"
   },
@@ -452,44 +762,86 @@
   },
   "staticAudit": {
     "androidClient": {
-      "apiClientHasBookmarkMethod": false,
-      "apiClientHasLoginMethod": false,
-      "apiClientMethodCount": 4,
+      "apiClientExposesAuthApiClient": true,
+      "apiClientHasBookmarkMethod": true,
+      "apiClientHasLoginMethod": true,
+      "apiClientInheritedMethods": [
+        "register",
+        "login",
+        "logout",
+        "setBookmark"
+      ],
+      "apiClientLocalMethods": [
+        "getCatalog",
+        "getProblem",
+        "getSession",
+        "refreshTokens"
+      ],
+      "apiClientMethodCount": 8,
       "apiClientMethods": [
         "getCatalog",
         "getProblem",
         "getSession",
-        "refreshTokens"
+        "refreshTokens",
+        "register",
+        "login",
+        "logout",
+        "setBookmark"
       ],
+      "fakeApiClientDelegatesAuthGateway": true,
       "fakeApiClientImplementsApiClient": true,
-      "fakeApiClientMethodCount": 4,
-      "fakeApiClientZeroSockets": true,
-      "inMemoryTokenStorePresent": true,
-      "okHttpApiClientHasCookieJar": false,
-      "okHttpApiClientMethodCount": 4,
-      "okHttpApiClientMethods": [
+      "fakeApiClientMethodCount": 8,
+      "fakeApiClientOverrideMethods": [
         "getCatalog",
         "getProblem",
         "getSession",
         "refreshTokens"
       ],
-      "okHttpApiClientRequestUrlCount": 4,
-      "okHttpApiClientSendsCsrfHeader": false,
+      "fakeApiClientZeroSockets": true,
+      "inMemoryCookieJarHonorsSecureLoopback": true,
+      "inMemoryCookieJarNeverPersists": true,
+      "inMemoryCookieJarPresent": true,
+      "inMemoryTokenStorePresent": true,
+      "okHttpApiClientClearSessionOnLogout": true,
+      "okHttpApiClientHasCookieJar": true,
+      "okHttpApiClientMethodCount": 8,
+      "okHttpApiClientMethods": [
+        "getCatalog",
+        "getProblem",
+        "getSession",
+        "refreshTokens",
+        "register",
+        "login",
+        "logout",
+        "setBookmark"
+      ],
+      "okHttpApiClientNativeAuthHeaderCount": 2,
+      "okHttpApiClientRequestUrlCount": 8,
+      "okHttpApiClientSendsCsrfHeader": true,
+      "okHttpApiClientSendsOriginHeader": true,
+      "okHttpApiClientSpringCompatCallCount": 7,
+      "okHttpApiClientUsesSessionTokenBinding": true,
+      "okHttpApiClientUsesSpringCompatCodec": true,
+      "sessionManagerBindsTokenProvider": true,
       "sessionManagerHasLogin": true,
       "sessionManagerHasTokenStoreAccessTokenForCheck": true
     },
     "androidLiveTestSource": {
+      "coversAuthLifecycle": true,
+      "coversBearerLogoutRevocation": true,
+      "coversCatalogProblemSession": true,
+      "coversCsrfRejection": true,
       "exists": true,
-      "lineCount": 255,
+      "lineCount": 261,
       "markerPrefix": "TC77_",
       "path": "apps/android/app/src/test/java/dev/codenavi/app/core/network/AndroidSpringLiveCompatibilityTest.kt",
-      "probesExistingOkHttpApiClient": true,
       "testAnnotationCount": 1,
+      "usesCookieJar": true,
       "usesEnvVar": true,
       "usesInMemoryTokenStore": true,
-      "usesOkHttpClient": true,
-      "usesSessionManager": true,
-      "usesWireCodecDecodeSession": true
+      "usesProductionOkHttpApiClient": true,
+      "usesRawOkHttpClient": false,
+      "usesSessionManager": true
     },
     "fakeServerFourTargets": {
       "maliciousLinkCount": 20,
@@ -503,6 +855,17 @@
       "navCountsMarkerPresent": true,
       "scenariosCount": 4,
       "testFileCount": 1
+    },
+    "offlineCompatTestSource": {
+      "checksStrictWireCodecStillRejectsSpringShapes": true,
+      "exists": true,
+      "lineCount": 528,
+      "path": "apps/android/app/src/test/java/dev/codenavi/app/core/network/SpringCompatDualContractTest.kt",
+      "testAnnotationCount": 6,
+      "usesLocalHttpServer": true,
+      "usesProductionOkHttpApiClient": true,
+      "usesSessionManager": true,
+      "usesSpringCompatCodec": true
     },
     "shapeCompatibility": {
       "bearerSessionMissingRequiredKeys": [
@@ -530,6 +893,23 @@
         "problemId",
         "revisionId"
       ]
+    },
+    "springCompatCodec": {
+      "acceptsMissingCsrfToken": true,
+      "defaultsTotalToItemsSize": true,
+      "fallbackRevisionPrefix": true,
+      "functionCount": 6,
+      "functions": [
+        "decodeAuthSession",
+        "decodeBookmarkResult",
+        "decodeDualCatalogPage",
+        "decodeDualProblemDetail",
+        "decodeDualSession",
+        "decodeOkResponse"
+      ],
+      "mapsDocIdToProblemId": true,
+      "rejectsWrongTypesFailClosed": true,
+      "supportsBearerTokenField": true
     },
     "springSource": {
       "authControllerGetMappings": 1,

@@ -3,9 +3,10 @@
  *
  * Deterministic and offline at Node gate time: re-runs the static source audit
  * against the current tree, validates the recorded live Spring + Android JVM
- * handoff evidence and the exact gaps that keep the Phase 77 handoff item open.
- * The Node test never starts Docker/Spring/Gradle; the recorded Gradle JUnit XML
- * and live Spring probe summary were produced by the documented live audit run.
+ * handoff evidence (production OkHttpApiClient + SessionManager + dual-contract
+ * codecs + full unit suite) and the bounded completion decision. The Node test
+ * never starts Docker/Spring/Gradle; the recorded Gradle JUnit XML and live
+ * Spring probe summary were produced by the documented live audit run.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,21 +14,28 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import {
     EVIDENCE_REL,
+    EXPECTED_ANDROID_DYNAMIC_VALUE,
     EXPECTED_ANDROID_MARKERS,
+    EXPECTED_ANDROID_TEST_CLASS,
+    EXPECTED_ANDROID_TEST_METHOD,
     EXPECTED_API_CLIENT_METHODS,
     EXPECTED_CATALOG_LIST_MISSING_KEYS,
+    EXPECTED_FAKE_TARGET_TEST_CLASS,
+    EXPECTED_FAKE_TARGET_TEST_COUNT,
     EXPECTED_FINAL_BOOKMARK_ROWS,
+    EXPECTED_FULL_SUITE_TOTALS,
     EXPECTED_ITEM_MISSING_KEYS,
     EXPECTED_LABELS,
     EXPECTED_NAV_COUNTS,
     EXPECTED_NAV_COUNTS_MARKER,
     EXPECTED_NODE_BOOKMARK_ROWS,
+    EXPECTED_OFFLINE_COMPAT_TEST_CLASS,
+    EXPECTED_OFFLINE_COMPAT_TEST_COUNT,
     EXPECTED_PROBLEM_PAGE_REQUIRED_KEYS,
     EXPECTED_PROBLEM_SUMMARY_REQUIRED_KEYS,
     EXPECTED_SESSION_MISSING_KEYS,
     EXPECTED_SESSION_REQUIRED_KEYS,
-    EXPECTED_ANDROID_TEST_CLASS,
-    EXPECTED_ANDROID_TEST_METHOD,
+    EXPECTED_SPRING_COMPAT_FUNCTIONS,
     canonicalJson,
     evaluateEvidenceInvariants,
     runAudit,
@@ -42,6 +50,10 @@ function loadEvidence() {
 
 function probesByName(evidence) {
     return Object.fromEntries(evidence.springLive.probes.map((probe) => [probe.name, probe]));
+}
+
+function suiteByName(run, className) {
+    return run.suites.find((suite) => suite.name === className);
 }
 
 test('evidence JSON is canonical, LF-only, sorted keys and free of host paths, ports or volatile fields', () => {
@@ -63,15 +75,21 @@ test('static audit on the current tree deep-equals committed evidence', () => {
         rootDir: ROOT,
         springLive: evidence.springLive,
         androidLiveRun: evidence.androidLiveRun,
+        androidFullUnitRun: evidence.androidFullUnitRun,
     });
     assert.deepStrictEqual(fresh, evidence);
     assert.deepStrictEqual(
-        runAudit({ rootDir: ROOT, springLive: evidence.springLive, androidLiveRun: evidence.androidLiveRun }),
+        runAudit({
+            rootDir: ROOT,
+            springLive: evidence.springLive,
+            androidLiveRun: evidence.androidLiveRun,
+            androidFullUnitRun: evidence.androidFullUnitRun,
+        }),
         fresh,
     );
 });
 
-test('evidence invariants pass, completion stays open and labels declare NOT_RUN boundaries', () => {
+test('evidence invariants pass, completion stays bounded and labels declare NOT_RUN boundaries', () => {
     const evidence = loadEvidence();
     assert.equal(evidence.schemaVersion, 'android-spring-handoff-phase77-evidence-v1');
     assert.equal(evidence.scope, 'local-spring-pg17-live-http-and-android-jvm-client-handoff');
@@ -84,55 +102,95 @@ test('evidence invariants pass, completion stays open and labels declare NOT_RUN
     assert.equal(evidence.labels.humanStudy, 'NOT_RUN_HUMAN_STUDY');
     assert.equal(evidence.labels.oidc, 'NOT_RUN');
     assert.equal(evidence.labels.androidUiLoginFlow, 'NOT_RUN');
-    assert.equal(evidence.labels.androidApiClientLoginBookmarkMethods, 'NOT_IMPLEMENTED');
     assert.equal(evidence.labels.gradleInNodeTest, 'NOT_RUN_GRADLE_IN_NODE_TEST');
+    assert.equal(evidence.labels.androidProductionApiClientSpringCompatibility, 'VERIFIED_LIVE_LOCAL_SPRING_PG17_AND_OFFLINE_DUAL_CONTRACT');
+    assert.equal(evidence.labels.androidApiClientLoginRegisterBookmarkMethods, 'IMPLEMENTED_AND_LIVE_VERIFIED');
+    assert.equal(evidence.labels.androidFullUnitSuite, 'VERIFIED_LOCAL_JVM_NO_DEVICE_LIVE_TEST_SKIPPED_WITHOUT_ENV');
+    assert.deepStrictEqual(evidence.gaps, []);
     assert.equal(Object.values(evidence.invariants).every((value) => value === true), true);
-    assert.equal(Object.values(evidence.completion).every((value) => value === false), true);
+    assert.equal(Object.values(evidence.completion).filter((value) => value === false).length, 8);
+    assert.equal(evidence.completion.androidProductionClientCompatibilityProven, true);
+    assert.equal(evidence.completion.phase77EvidenceHandoffItemComplete, true);
+    assert.equal(evidence.completion.androidUiLoginFlowProven, false);
+    assert.equal(evidence.completion.physicalDeviceProven, false);
+    assert.equal(evidence.completion.talkbackProven, false);
+    assert.equal(evidence.completion.oidcProven, false);
+    assert.equal(evidence.completion.ciGitHubActionsProven, false);
+    assert.equal(evidence.completion.humanStudyComplete, false);
+    assert.equal(evidence.completion.productionReadyOverall, false);
+    assert.equal(evidence.completion.completionOK, false);
     const verdict = evaluateEvidenceInvariants(evidence);
     assert.deepStrictEqual(verdict, { ok: true, errors: [] });
 });
 
-test('Android client surface and fake-server 4-target deep-link table are recorded from source', () => {
-    const { staticAudit } = loadEvidence();
-    const { androidClient, fakeServerFourTargets, wireCodec, androidLiveTestSource } = staticAudit;
+test('Android production client surface, dual-contract bridge and fake-server 4-target table are recorded from source', () => {
+    const { staticAudit, acceptance } = loadEvidence();
+    const {
+        androidClient, fakeServerFourTargets, wireCodec, springCompatCodec,
+        springSource, shapeCompatibility, androidLiveTestSource, offlineCompatTestSource,
+    } = staticAudit;
 
     assert.deepStrictEqual(androidClient.apiClientMethods, [...EXPECTED_API_CLIENT_METHODS]);
-    assert.equal(androidClient.apiClientHasLoginMethod, false);
-    assert.equal(androidClient.apiClientHasBookmarkMethod, false);
+    assert.equal(androidClient.apiClientMethodCount, EXPECTED_API_CLIENT_METHODS.length);
+    assert.deepStrictEqual(androidClient.apiClientLocalMethods, ['getCatalog', 'getProblem', 'getSession', 'refreshTokens']);
+    assert.deepStrictEqual(androidClient.apiClientInheritedMethods, ['register', 'login', 'logout', 'setBookmark']);
+    assert.equal(androidClient.apiClientExposesAuthApiClient, true);
+    assert.equal(androidClient.apiClientHasLoginMethod, true);
+    assert.equal(androidClient.apiClientHasBookmarkMethod, true);
     assert.deepStrictEqual(androidClient.okHttpApiClientMethods, [...EXPECTED_API_CLIENT_METHODS]);
-    assert.equal(androidClient.okHttpApiClientHasCookieJar, false);
-    assert.equal(androidClient.okHttpApiClientSendsCsrfHeader, false);
+    assert.equal(androidClient.okHttpApiClientHasCookieJar, true);
+    assert.equal(androidClient.okHttpApiClientSendsCsrfHeader, true);
+    assert.equal(androidClient.okHttpApiClientSendsOriginHeader, true);
+    assert.equal(androidClient.okHttpApiClientUsesSpringCompatCodec, true);
+    assert.equal(androidClient.okHttpApiClientSpringCompatCallCount, 7);
+    assert.equal(androidClient.okHttpApiClientUsesSessionTokenBinding, true);
+    assert.equal(androidClient.okHttpApiClientNativeAuthHeaderCount, 2);
+    assert.equal(androidClient.okHttpApiClientClearSessionOnLogout, true);
+    assert.equal(androidClient.inMemoryCookieJarPresent, true);
+    assert.equal(androidClient.inMemoryCookieJarHonorsSecureLoopback, true);
+    assert.equal(androidClient.inMemoryCookieJarNeverPersists, true);
     assert.equal(androidClient.fakeApiClientImplementsApiClient, true);
+    assert.deepStrictEqual(androidClient.fakeApiClientOverrideMethods, ['getCatalog', 'getProblem', 'getSession', 'refreshTokens']);
+    assert.equal(androidClient.fakeApiClientMethodCount, EXPECTED_API_CLIENT_METHODS.length);
+    assert.equal(androidClient.fakeApiClientDelegatesAuthGateway, true);
     assert.equal(androidClient.fakeApiClientZeroSockets, true);
+    assert.equal(androidClient.sessionManagerBindsTokenProvider, true);
     assert.equal(androidClient.inMemoryTokenStorePresent, true);
 
-    assert.equal(fakeServerFourTargets.navCountsMarkerPresent, true);
-    assert.equal(fakeServerFourTargets.navCountsMarker, EXPECTED_NAV_COUNTS_MARKER);
-    assert.deepStrictEqual(fakeServerFourTargets.navCounts, [...EXPECTED_NAV_COUNTS]);
-    assert.equal(fakeServerFourTargets.scenariosCount, 4);
-    assert.equal(fakeServerFourTargets.maliciousLinkCount, 20);
-    assert.equal(fakeServerFourTargets.testFileCount, 1);
+    assert.deepStrictEqual(springCompatCodec.functions, [...EXPECTED_SPRING_COMPAT_FUNCTIONS].sort());
+    assert.equal(springCompatCodec.functionCount, EXPECTED_SPRING_COMPAT_FUNCTIONS.length);
+    assert.equal(springCompatCodec.mapsDocIdToProblemId, true);
+    assert.equal(springCompatCodec.acceptsMissingCsrfToken, true);
+    assert.equal(springCompatCodec.defaultsTotalToItemsSize, true);
+    assert.equal(springCompatCodec.supportsBearerTokenField, true);
+    assert.equal(springCompatCodec.rejectsWrongTypesFailClosed, true);
+    assert.equal(springCompatCodec.fallbackRevisionPrefix, true);
 
+    assert.equal(offlineCompatTestSource.exists, true);
+    assert.equal(offlineCompatTestSource.testAnnotationCount, EXPECTED_OFFLINE_COMPAT_TEST_COUNT);
+    assert.equal(offlineCompatTestSource.usesSpringCompatCodec, true);
+    assert.equal(offlineCompatTestSource.usesProductionOkHttpApiClient, true);
+    assert.equal(offlineCompatTestSource.usesLocalHttpServer, true);
+    assert.equal(offlineCompatTestSource.usesSessionManager, true);
+    assert.equal(offlineCompatTestSource.checksStrictWireCodecStillRejectsSpringShapes, true);
+
+    // Strict mobile-v1 WireCodec requirements stay untouched; Spring raw shapes still differ statically.
     assert.deepStrictEqual(wireCodec.sessionRequiredKeys, [...EXPECTED_SESSION_REQUIRED_KEYS]);
     assert.deepStrictEqual(wireCodec.problemSummaryRequiredKeys, [...EXPECTED_PROBLEM_SUMMARY_REQUIRED_KEYS]);
     assert.deepStrictEqual(wireCodec.problemPageRequiredKeys, [...EXPECTED_PROBLEM_PAGE_REQUIRED_KEYS]);
-
-    assert.equal(androidLiveTestSource.testAnnotationCount, 1);
-    assert.equal(androidLiveTestSource.usesEnvVar, true);
-    assert.equal(androidLiveTestSource.usesOkHttpClient, true);
-    assert.equal(androidLiveTestSource.usesWireCodecDecodeSession, true);
-    assert.equal(androidLiveTestSource.usesSessionManager, true);
-    assert.equal(androidLiveTestSource.usesInMemoryTokenStore, true);
-    assert.equal(androidLiveTestSource.probesExistingOkHttpApiClient, true);
-});
-
-test('Spring DTOs are statically incompatible with existing Android WireCodec/OkHttpApiClient shapes', () => {
-    const { staticAudit } = loadEvidence();
-    const { springSource, shapeCompatibility } = staticAudit;
+    assert.deepStrictEqual(shapeCompatibility.catalogListMissingRequiredKeys, [...EXPECTED_CATALOG_LIST_MISSING_KEYS]);
+    assert.deepStrictEqual(shapeCompatibility.catalogListItemMissingRequiredKeys, [...EXPECTED_ITEM_MISSING_KEYS]);
+    assert.deepStrictEqual(shapeCompatibility.problemDetailMissingRequiredKeys, [...EXPECTED_ITEM_MISSING_KEYS]);
+    assert.deepStrictEqual(shapeCompatibility.guestSessionMissingRequiredKeys, [...EXPECTED_SESSION_MISSING_KEYS]);
+    assert.deepStrictEqual(shapeCompatibility.bearerSessionMissingRequiredKeys, [...EXPECTED_SESSION_MISSING_KEYS]);
+    assert.deepStrictEqual(shapeCompatibility.cookieSessionMissingRequiredKeys, []);
+    assert.equal(shapeCompatibility.loginResponseDecodableByWireCodecSession, true);
+    assert.equal(acceptance.strictWireCodecStillRequiresMobileV1Fields, true);
 
     assert.equal(springSource.authControllerPostMappings, 3);
     assert.equal(springSource.authControllerGetMappings, 1);
     assert.equal(springSource.loginIssuesBearerOnNativeHeader, true);
+    assert.equal(springSource.registerIssuesBearerOnNativeHeader, true);
     assert.equal(springSource.loginSupportsBodyAudienceHint, true);
     assert.equal(springSource.bearerSessionOmitsCsrfToken, true);
     assert.equal(springSource.guestSessionOmitsCsrfToken, true);
@@ -145,13 +203,25 @@ test('Spring DTOs are statically incompatible with existing Android WireCodec/Ok
         'activeRevisionId', 'difficulty', 'docId', 'mode', 'pillar', 'slug', 'tags', 'title',
     ]);
 
-    assert.deepStrictEqual(shapeCompatibility.catalogListMissingRequiredKeys, [...EXPECTED_CATALOG_LIST_MISSING_KEYS]);
-    assert.deepStrictEqual(shapeCompatibility.catalogListItemMissingRequiredKeys, [...EXPECTED_ITEM_MISSING_KEYS]);
-    assert.deepStrictEqual(shapeCompatibility.problemDetailMissingRequiredKeys, [...EXPECTED_ITEM_MISSING_KEYS]);
-    assert.deepStrictEqual(shapeCompatibility.guestSessionMissingRequiredKeys, [...EXPECTED_SESSION_MISSING_KEYS]);
-    assert.deepStrictEqual(shapeCompatibility.bearerSessionMissingRequiredKeys, [...EXPECTED_SESSION_MISSING_KEYS]);
-    assert.deepStrictEqual(shapeCompatibility.cookieSessionMissingRequiredKeys, []);
-    assert.equal(shapeCompatibility.loginResponseDecodableByWireCodecSession, true);
+    assert.equal(fakeServerFourTargets.navCountsMarkerPresent, true);
+    assert.equal(fakeServerFourTargets.navCountsMarker, EXPECTED_NAV_COUNTS_MARKER);
+    assert.deepStrictEqual(fakeServerFourTargets.navCounts, [...EXPECTED_NAV_COUNTS]);
+    assert.equal(fakeServerFourTargets.scenariosCount, 4);
+    assert.equal(fakeServerFourTargets.maliciousLinkCount, 20);
+    assert.equal(fakeServerFourTargets.testFileCount, 1);
+    assert.equal(acceptance.fakeServer4TargetsProven, true);
+
+    assert.equal(androidLiveTestSource.testAnnotationCount, 1);
+    assert.equal(androidLiveTestSource.usesEnvVar, true);
+    assert.equal(androidLiveTestSource.usesProductionOkHttpApiClient, true);
+    assert.equal(androidLiveTestSource.usesRawOkHttpClient, false);
+    assert.equal(androidLiveTestSource.usesSessionManager, true);
+    assert.equal(androidLiveTestSource.usesInMemoryTokenStore, true);
+    assert.equal(androidLiveTestSource.usesCookieJar, true);
+    assert.equal(androidLiveTestSource.coversAuthLifecycle, true);
+    assert.equal(androidLiveTestSource.coversCatalogProblemSession, true);
+    assert.equal(androidLiveTestSource.coversCsrfRejection, true);
+    assert.equal(androidLiveTestSource.coversBearerLogoutRevocation, true);
 });
 
 test('live Spring PostgreSQL 17 probes verify login, session, catalog shape and bookmark safety', () => {
@@ -224,37 +294,61 @@ test('live Spring PostgreSQL 17 probes verify login, session, catalog shape and 
     });
 });
 
-test('recorded Android JVM run against live Spring passed and documented the exact compatibility gap', () => {
-    const { androidLiveRun, acceptance } = loadEvidence();
+test('recorded Android JVM focused run passed production client, dual-contract and fake 4-target suites', () => {
+    const { androidLiveRun, androidFullUnitRun, acceptance } = loadEvidence();
     const markers = androidLiveRun.probeMarkers;
 
-    assert.equal(androidLiveRun.totals.suites, 1);
-    assert.equal(androidLiveRun.totals.tests, 1);
-    assert.equal(androidLiveRun.totals.failures, 0);
-    assert.equal(androidLiveRun.totals.errors, 0);
-    assert.equal(androidLiveRun.totals.skipped, 0);
-    assert.equal(androidLiveRun.testCases.length, 1);
-    assert.equal(androidLiveRun.testCases[0].name, EXPECTED_ANDROID_TEST_METHOD);
-    assert.equal(androidLiveRun.testCases[0].status, 'PASS');
-    assert.equal(androidLiveRun.suites[0].name, EXPECTED_ANDROID_TEST_CLASS);
-    assert.equal(androidLiveRun.scopeLabel, 'JVM_OKHTTP_AND_WIRECODEC_LIVE_LOCAL_SPRING_NO_DEVICE');
+    assert.deepStrictEqual(androidLiveRun.targetClasses, [
+        EXPECTED_ANDROID_TEST_CLASS, EXPECTED_OFFLINE_COMPAT_TEST_CLASS, EXPECTED_FAKE_TARGET_TEST_CLASS,
+    ]);
+    assert.deepStrictEqual(androidLiveRun.totals, {
+        suites: 3, tests: 1 + EXPECTED_OFFLINE_COMPAT_TEST_COUNT + EXPECTED_FAKE_TARGET_TEST_COUNT,
+        failures: 0, errors: 0, skipped: 0,
+    });
+    assert.equal(suiteByName(androidLiveRun, EXPECTED_ANDROID_TEST_CLASS).tests, 1);
+    assert.equal(suiteByName(androidLiveRun, EXPECTED_OFFLINE_COMPAT_TEST_CLASS).tests, EXPECTED_OFFLINE_COMPAT_TEST_COUNT);
+    assert.equal(suiteByName(androidLiveRun, EXPECTED_FAKE_TARGET_TEST_CLASS).tests, EXPECTED_FAKE_TARGET_TEST_COUNT);
+    assert.equal(androidLiveRun.testCases.length, androidLiveRun.totals.tests);
+    assert.equal(androidLiveRun.testCases.every((tc) => tc.status === 'PASS'), true);
+    const liveCases = androidLiveRun.testCases.filter((tc) => tc.className === EXPECTED_ANDROID_TEST_CLASS);
+    assert.equal(liveCases.length, 1);
+    assert.equal(liveCases[0].name, EXPECTED_ANDROID_TEST_METHOD);
+    assert.equal(androidLiveRun.scopeLabel, 'JVM_PRODUCTION_OKHTTP_API_CLIENT_LIVE_LOCAL_SPRING_PLUS_OFFLINE_DUAL_CONTRACT_NO_DEVICE');
     assert.equal(androidLiveRun.rerunSafeguard, 'OWN_TEST_RESULTS_DIR_CLEARED_BEFORE_GRADLE_RUN');
+    assert.equal(androidLiveRun.fakeServerFourTargetMarker, EXPECTED_NAV_COUNTS_MARKER);
     assert.ok(androidLiveRun.command.includes('--offline'));
     assert.ok(androidLiveRun.command.includes(EXPECTED_ANDROID_TEST_CLASS));
+    assert.ok(androidLiveRun.command.includes(EXPECTED_OFFLINE_COMPAT_TEST_CLASS));
+    assert.ok(androidLiveRun.command.includes(EXPECTED_FAKE_TARGET_TEST_CLASS));
 
     for (const [key, value] of Object.entries(EXPECTED_ANDROID_MARKERS)) {
         assert.equal(markers[key], value, `marker ${key}`);
     }
-    assert.equal(markers.TC77_ANDROID_WIRE_CODEC_LOGIN_USER_ID, '2');
-    assert.equal(Object.keys(markers).length, Object.keys(EXPECTED_ANDROID_MARKERS).length + 1);
+    assert.equal(markers.TC77_ANDROID_API_CLIENT_REGISTER_USER_ID, EXPECTED_ANDROID_DYNAMIC_VALUE);
+    assert.equal(markers.TC77_ANDROID_API_CLIENT_SESSION_BEARER_USER_ID, EXPECTED_ANDROID_DYNAMIC_VALUE);
+    assert.equal(
+        Object.keys(markers).length,
+        Object.keys(EXPECTED_ANDROID_MARKERS).length + 2,
+    );
 
-    assert.equal(acceptance.fakeServer4TargetsProven, true);
-    assert.equal(acceptance.springLoginAndBookmarkLiveVerified, true);
-    assert.equal(acceptance.androidWireCodecDecodedLiveSpringLogin, true);
-    assert.equal(acceptance.androidSessionManagerStoredLiveSpringToken, true);
-    assert.equal(acceptance.androidOkHttpBookmarkCookieAndBearerVerified, true);
-    assert.equal(acceptance.androidOkHttpApiClientSpringCompatible, false);
-    assert.equal(acceptance.androidApiClientHasLoginAndBookmarkMethods, false);
-    assert.equal(acceptance.androidAppEndToEndLoginBookmarkAgainstSpringProven, false);
-    assert.equal(acceptance.phase77HandoffItemFullySatisfied, false);
+    assert.equal(acceptance.androidProductionApiClientRegisterLoginLogoutLiveVerified, true);
+    assert.equal(acceptance.androidProductionApiClientSessionCatalogProblemLiveVerified, true);
+    assert.equal(acceptance.androidProductionApiClientBookmarkCsrfAndBearerLiveVerified, true);
+    assert.equal(acceptance.androidApiClientExposesLoginRegisterLogoutBookmark, true);
+    assert.equal(acceptance.androidDualContractOfflineTestsPassed, true);
+    assert.equal(acceptance.androidOkHttpApiClientSpringCompatible, true);
+    assert.equal(acceptance.androidAppEndToEndLoginBookmarkAgainstSpringProven, true);
+    assert.equal(acceptance.phase77HandoffItemFullySatisfied, true);
+
+    assert.deepStrictEqual(androidFullUnitRun.totals, { ...EXPECTED_FULL_SUITE_TOTALS });
+    assert.equal(androidFullUnitRun.suites.length, EXPECTED_FULL_SUITE_TOTALS.suites);
+    assert.equal(androidFullUnitRun.suites.every((suite) => suite.failures === 0 && suite.errors === 0), true);
+    assert.equal(suiteByName(androidFullUnitRun, EXPECTED_ANDROID_TEST_CLASS).skipped, 1);
+    assert.equal(suiteByName(androidFullUnitRun, EXPECTED_OFFLINE_COMPAT_TEST_CLASS).tests, EXPECTED_OFFLINE_COMPAT_TEST_COUNT);
+    assert.equal(suiteByName(androidFullUnitRun, EXPECTED_OFFLINE_COMPAT_TEST_CLASS).skipped, 0);
+    assert.equal(androidFullUnitRun.scopeLabel, 'FULL_ANDROID_JVM_UNIT_SUITE_NO_DEVICE_LIVE_SPRING_SKIPPED_WITHOUT_ENV');
+    assert.equal(androidFullUnitRun.rerunSafeguard, 'OWN_TEST_RESULTS_DIR_CLEARED_BEFORE_GRADLE_RUN');
+    assert.ok(androidFullUnitRun.command.includes('--offline'));
+    assert.ok(androidFullUnitRun.command.includes(':app:testDebugUnitTest'));
+    assert.equal(acceptance.androidFullUnitSuiteVerified, true);
 });

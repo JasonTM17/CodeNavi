@@ -3,6 +3,7 @@ package dev.codenavi.app.core.testing
 import dev.codenavi.app.core.model.ProblemDetail
 import dev.codenavi.app.core.model.ProblemSummary
 import dev.codenavi.app.core.network.ApiClient
+import dev.codenavi.app.core.network.AuthGatewayState
 import dev.codenavi.app.core.network.ApiException
 import dev.codenavi.app.core.network.SessionCheck
 import dev.codenavi.app.core.network.TokenBundle
@@ -36,15 +37,14 @@ class FakeHttpGate<T> {
  * Race tests coordinate via [FakeHttpGate] latches, never Thread.sleep / delay races.
  */
 class FakeApiClient : ApiClient {
+    override val authGateway = AuthGatewayState()
     val catalogCalls = AtomicInteger(0)
     val problemCalls = AtomicInteger(0)
     val sessionCalls = AtomicInteger(0)
     val refreshCallCount = AtomicInteger(0)
-
     val cancelledCallCount = AtomicInteger(0)
     val observedTokens = java.util.concurrent.CopyOnWriteArrayList<String?>()
     val catalogAccountIds = java.util.concurrent.CopyOnWriteArrayList<String>()
-
     private val catalogGateRef = AtomicReference<FakeHttpGate<List<ProblemSummary>>?>(null)
     var catalogGate: FakeHttpGate<List<ProblemSummary>>?
         get() = catalogGateRef.get()
