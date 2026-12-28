@@ -1,10 +1,10 @@
 // Package tc47probe contains Phase 47 verification probes that connect the real
 // Go springclient worker loop to a live local Spring Boot + PostgreSQL 17 queue.
 //
-// It is an additive probe package: production go-runner code is not modified.
-// Host-wide RAM budgeting here is explicitly a probe-level budget policy applied
-// by the extra AdmissionGate before a Spring claim; production host RAM
-// enforcement remains NOT_RUN until HostBudget is wired into production workers.
+// The HostBudget type is the production runner.HostBudget; this probe measures
+// its host-wide RAM policy through the extra AdmissionGate before a Spring
+// claim. Production springclient.WorkerLoop wires the same HostBudget through
+// runner.HostGate (with slots, run budget, deadline and cleanup quarantine).
 package tc47probe
 
 import (
@@ -39,105 +39,12 @@ const (
 	CleanupHangProfile = 120 * time.Millisecond
 )
 
-// HostBudget tracks host-wide task memory reservations against a fixed limit.
-// TryReserve is fail-closed: it rejects any reservation that would exceed the
-// limit. Release is idempotent so a double release can never free another task's
-// reservation or push usage below zero.
-type HostBudget struct {
-	mu       sync.Mutex
-	limit    int64
-	used     int64
-	peak     int64
-	active   map[string]int64
-	rejected int
-	released int
-}
+// HostBudget is the production runner.HostBudget reused by the probe.
+type HostBudget = runner.HostBudget
 
 // NewHostBudget creates a fail-closed host-wide reservation budget.
 func NewHostBudget(limitBytes int64) *HostBudget {
-	return &HostBudget{
-		limit:  limitBytes,
-		active: make(map[string]int64),
-	}
-}
-
-// Limit returns the configured total memory ceiling in bytes.
-func (b *HostBudget) Limit() int64 {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	return b.limit
-}
-
-// TryReserve reserves bytes for taskID if and only if the task has no active
-// reservation and the sum of active reservations stays within the limit.
-func (b *HostBudget) TryReserve(taskID string, bytes int64) bool {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	if bytes <= 0 || b.limit <= 0 {
-		b.rejected++
-		return false
-	}
-	if _, exists := b.active[taskID]; exists {
-		b.rejected++
-		return false
-	}
-	if b.used+bytes > b.limit {
-		b.rejected++
-		return false
-	}
-	b.active[taskID] = bytes
-	b.used += bytes
-	if b.used > b.peak {
-		b.peak = b.used
-	}
-	return true
-}
-
-// Release frees taskID's reservation exactly once. It returns true only for the
-// first release of an active reservation.
-func (b *HostBudget) Release(taskID string) bool {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	bytes, ok := b.active[taskID]
-	if !ok {
-		return false
-	}
-	delete(b.active, taskID)
-	if bytes > b.used {
-		b.used = 0
-	} else {
-		b.used -= bytes
-	}
-	b.released++
-	return true
-}
-
-// Used returns the total reserved bytes across active tasks.
-func (b *HostBudget) Used() int64 {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	return b.used
-}
-
-// Peak returns the maximum total reserved bytes observed.
-func (b *HostBudget) Peak() int64 {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	return b.peak
-}
-
-// Rejected returns the number of refused reservation attempts.
-func (b *HostBudget) Rejected() int {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	return b.rejected
-}
-
-// Released returns the number of successful releases.
-func (b *HostBudget) Released() int {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	return b.released
+	return runner.NewHostBudget(limitBytes)
 }
 
 // AdmissionGate couples a local runner.Scheduler slot with a host-wide memory

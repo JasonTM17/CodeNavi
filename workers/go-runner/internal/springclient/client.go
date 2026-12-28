@@ -15,9 +15,24 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"codenavi.dev/workers/go-runner/internal/runner"
 )
 
 const TokenHeader = "X-CodeNavi-Worker-Token"
+
+const (
+	// DefaultHostMemoryLimitBytes bounds production host RAM reservations even
+	// when the operator does not override the host budget.
+	DefaultHostMemoryLimitBytes int64 = 2 << 30
+	// DefaultTaskMemoryBytes is the default per-task RAM reservation.
+	DefaultTaskMemoryBytes int64 = 512 << 20
+	// DefaultTaskDeadline bounds one claimed task's execution.
+	DefaultTaskDeadline = 2 * time.Minute
+	// DefaultCleanupTimeout is the cleanup confirmation grace period after
+	// cancellation, deadline expiry or lease loss.
+	DefaultCleanupTimeout = 2 * time.Second
+)
 
 var (
 	ErrUnauthorized       = errors.New("WORKER_AUTH_FAILED")
@@ -45,6 +60,15 @@ type Config struct {
 	PollInterval    time.Duration
 	RenewInterval   time.Duration
 	HTTPTimeout     time.Duration
+
+	// Production host memory/run-budget/deadline policy. Zero values select
+	// bounded defaults; negative or impossible configurations fail NewClient.
+	HostMemoryLimitBytes int64
+	TaskMemoryBytes      int64
+	RunBudget            int64
+	TaskRunWeight        int64
+	TaskDeadline         time.Duration
+	CleanupTimeout       time.Duration
 }
 
 type ClaimedTask struct {
@@ -151,6 +175,42 @@ func NewClient(cfg Config) (*Client, error) {
 	}
 	if cfg.HTTPTimeout <= 0 {
 		cfg.HTTPTimeout = 10 * time.Second
+	}
+	if cfg.HostMemoryLimitBytes == 0 {
+		cfg.HostMemoryLimitBytes = DefaultHostMemoryLimitBytes
+	}
+	if cfg.HostMemoryLimitBytes < 0 {
+		return nil, errors.New("hostMemoryLimitBytes must be positive")
+	}
+	if cfg.TaskMemoryBytes == 0 {
+		cfg.TaskMemoryBytes = DefaultTaskMemoryBytes
+	}
+	if cfg.TaskMemoryBytes < 0 || cfg.TaskMemoryBytes > cfg.HostMemoryLimitBytes {
+		return nil, errors.New("taskMemoryBytes must be positive and no larger than hostMemoryLimitBytes")
+	}
+	if cfg.RunBudget == 0 {
+		cfg.RunBudget = int64(cfg.TotalSlots)
+	}
+	if cfg.RunBudget < 0 {
+		return nil, errors.New("runBudget must be positive")
+	}
+	if cfg.TaskRunWeight == 0 {
+		cfg.TaskRunWeight = 1
+	}
+	if cfg.TaskRunWeight < 0 || cfg.TaskRunWeight > cfg.RunBudget {
+		return nil, errors.New("taskRunWeight must be positive and no larger than runBudget")
+	}
+	if cfg.TaskDeadline == 0 {
+		cfg.TaskDeadline = DefaultTaskDeadline
+	}
+	if cfg.TaskDeadline < 0 {
+		return nil, errors.New("taskDeadline must be positive")
+	}
+	if cfg.CleanupTimeout == 0 {
+		cfg.CleanupTimeout = DefaultCleanupTimeout
+	}
+	if cfg.CleanupTimeout < 0 {
+		return nil, errors.New("cleanupTimeout must be positive")
 	}
 	cfg.BaseURL = strings.TrimRight(cfg.BaseURL, "/")
 	return &Client{
@@ -400,27 +460,59 @@ func (c *Client) RequeueExpired(ctx context.Context) (RequeueSummary, error) {
 	}
 }
 
-// WorkerLoop only claims from Spring AFTER holding a local slot token, reports
-// real free/total slot counts via Heartbeat, renews active leases, and releases
-// every slot strictly once after cleanup finishes (even on panic or cancellation).
+// WorkerLoop only claims from Spring AFTER admitting a task under a local
+// slot, a host-wide RAM reservation and weighted run-budget capacity. It
+// reports real free/total slot counts via Heartbeat, renews active leases,
+// bounds each task with a deadline and cleanup timeout, quarantines slots whose
+// cleanup does not confirm in time, and releases resources strictly once.
 type WorkerLoop struct {
-	client    *Client
-	exec      JobExecutor
+	client *Client
+	exec   JobExecutor
+
 	inUse     atomic.Int64
 	peakInUse atomic.Int64
-	slots     chan struct{}
-	wg        sync.WaitGroup
+
+	scheduler *runner.Scheduler
+	budget    *runner.HostBudget
+	gate      *runner.HostGate
+	initErr   error
+
+	reservationSeq atomic.Int64
+	wg             sync.WaitGroup
 }
 
 func NewWorkerLoop(client *Client, exec JobExecutor) *WorkerLoop {
-	return &WorkerLoop{
-		client: client,
-		exec:   exec,
-		slots:  make(chan struct{}, client.cfg.TotalSlots),
+	cfg := client.cfg
+	sched := runner.NewScheduler(runner.SchedulerConfig{
+		Slots:         cfg.TotalSlots,
+		CompileBudget: int64(cfg.TotalSlots),
+		RunBudget:     cfg.RunBudget,
+	})
+	budget := runner.NewHostBudget(cfg.HostMemoryLimitBytes)
+	gate, err := runner.NewHostGate(runner.HostGateConfig{
+		Scheduler:    sched,
+		Budget:       budget,
+		RunSemaphore: sched.RunSem(),
+		TaskWeight:   cfg.TaskRunWeight,
+	})
+	w := &WorkerLoop{
+		client:    client,
+		exec:      exec,
+		scheduler: sched,
+		budget:    budget,
+		gate:      gate,
 	}
+	if err != nil {
+		w.initErr = err
+		sched.Close()
+	}
+	return w
 }
 
 func (w *WorkerLoop) FreeSlots() int {
+	if w.gate != nil {
+		return w.gate.FreeSlots()
+	}
 	free := w.client.cfg.TotalSlots - int(w.inUse.Load())
 	if free < 0 {
 		return 0
@@ -432,61 +524,112 @@ func (w *WorkerLoop) PeakInUse() int {
 	return int(w.peakInUse.Load())
 }
 
+// QuarantinedSlots returns slots permanently removed from admission after
+// unconfirmed cleanup.
+func (w *WorkerLoop) QuarantinedSlots() int {
+	if w.gate == nil {
+		return 0
+	}
+	return w.gate.QuarantinedSlots()
+}
+
+// BudgetUsedBytes returns reserved host RAM bytes.
+func (w *WorkerLoop) BudgetUsedBytes() int64 {
+	if w.budget == nil {
+		return 0
+	}
+	return w.budget.Used()
+}
+
+// BudgetPeakBytes returns peak reserved host RAM bytes.
+func (w *WorkerLoop) BudgetPeakBytes() int64 {
+	if w.budget == nil {
+		return 0
+	}
+	return w.budget.Peak()
+}
+
+// BudgetRejected returns refused host RAM reservation attempts.
+func (w *WorkerLoop) BudgetRejected() int {
+	if w.budget == nil {
+		return 0
+	}
+	return w.budget.Rejected()
+}
+
+// BudgetReleased returns successful host RAM reservations released.
+func (w *WorkerLoop) BudgetReleased() int {
+	if w.budget == nil {
+		return 0
+	}
+	return w.budget.Released()
+}
+
 func (w *WorkerLoop) Run(ctx context.Context) error {
+	if w.initErr != nil {
+		return w.initErr
+	}
+	defer w.scheduler.Close()
+
 	// Initial heartbeat before claiming anything.
 	if err := w.client.Heartbeat(ctx, w.FreeSlots()); err != nil && !errors.Is(err, context.Canceled) {
 		return err
 	}
 
 	var lastErr atomic.Value
-	for {
-		// Acquire local slot BEFORE claiming from Spring.
-		select {
-		case <-ctx.Done():
-			w.wg.Wait()
-			_ = w.client.Heartbeat(context.Background(), w.FreeSlots())
+	finish := func(returnLast bool) error {
+		w.wg.Wait()
+		_ = w.client.Heartbeat(context.Background(), w.FreeSlots())
+		if returnLast {
 			if v := lastErr.Load(); v != nil {
 				return v.(error)
 			}
-			return nil
-		case w.slots <- struct{}{}:
 		}
-
-		// Re-check context after acquiring slot so shutdown stops claiming immediately.
+		return nil
+	}
+	for {
 		if ctx.Err() != nil {
-			<-w.slots
+			return finish(true)
+		}
+		reservationID := fmt.Sprintf("%s:reservation:%d", w.client.cfg.WorkerID, w.reservationSeq.Add(1))
+		lease, err := w.gate.Acquire(ctx, reservationID, w.client.cfg.TaskMemoryBytes, w.client.cfg.TaskRunWeight)
+		if err != nil {
+			if ctx.Err() != nil {
+				return finish(true)
+			}
+			// Invalid/fail-closed gate configuration: never claim from Spring.
 			w.wg.Wait()
-			_ = w.client.Heartbeat(context.Background(), w.FreeSlots())
-			return nil
+			return err
+		}
+		if ctx.Err() != nil {
+			lease.Release()
+			return finish(true)
 		}
 
 		task, err := w.client.Claim(ctx)
 		if err != nil {
-			<-w.slots
+			lease.Release()
 			if errors.Is(err, ErrUnauthorized) {
 				lastErr.Store(err)
 				w.wg.Wait()
 				return err
 			}
 			if ctx.Err() != nil {
-				w.wg.Wait()
-				return nil
+				return finish(false)
 			}
 			select {
 			case <-ctx.Done():
-				w.wg.Wait()
-				return nil
+				return finish(false)
 			case <-time.After(w.client.cfg.PollInterval):
 			}
 			continue
 		}
 
 		if task == nil {
-			<-w.slots
+			lease.Release()
 			select {
 			case <-ctx.Done():
-				w.wg.Wait()
-				return nil
+				return finish(false)
 			case <-time.After(w.client.cfg.PollInterval):
 			}
 			continue
@@ -502,67 +645,115 @@ func (w *WorkerLoop) Run(ctx context.Context) error {
 		_ = w.client.Heartbeat(ctx, w.FreeSlots())
 
 		w.wg.Add(1)
-		go func(claimed ClaimedTask) {
-			var once sync.Once
-			release := func() {
-				once.Do(func() {
-					w.inUse.Add(-1)
-					<-w.slots
-					_ = w.client.Heartbeat(context.Background(), w.FreeSlots())
-				})
-			}
-			defer w.wg.Done()
-			defer release()
-
-			execCtx, cancelExec := context.WithCancel(ctx)
-			defer cancelExec()
-
-			renewDone := make(chan struct{})
-			go func() {
-				defer close(renewDone)
-				ticker := time.NewTicker(w.client.cfg.RenewInterval)
-				defer ticker.Stop()
-				for {
-					select {
-					case <-execCtx.Done():
-						return
-					case <-ticker.C:
-						if _, rErr := w.client.Renew(execCtx, claimed.TaskID, claimed.Attempt, claimed.LeaseHash); rErr != nil {
-							cancelExec()
-							return
-						}
-					}
-				}
-			}()
-
-			res, execErr := func() (r ResultPayload, e error) {
-				defer func() {
-					if rec := recover(); rec != nil {
-						e = fmt.Errorf("executor panic: %v", rec)
-					}
-				}()
-				return w.exec(execCtx, claimed)
-			}()
-			cancelExec()
-			<-renewDone
-
-			if execErr != nil {
-				return
-			}
-			if res.TaskID == "" {
-				res.TaskID = claimed.TaskID
-			}
-			if res.Attempt == 0 {
-				res.Attempt = claimed.Attempt
-			}
-			if res.LeaseHash == "" {
-				res.LeaseHash = claimed.LeaseHash
-			}
-			if res.Generation == 0 {
-				res.Generation = claimed.Generation
-			}
-			// ReportResult tolerates ErrStaleRejected cleanly; slot is released by defer.
-			_ = w.client.ReportResult(context.Background(), res)
-		}(*task)
+		go w.runTask(ctx, *task, lease)
 	}
+}
+
+func (w *WorkerLoop) runTask(loopCtx context.Context, claimed ClaimedTask, lease *runner.HostGateLease) {
+	defer w.wg.Done()
+
+	markInactive := func() {
+		w.inUse.Add(-1)
+		_ = w.client.Heartbeat(context.Background(), w.FreeSlots())
+	}
+
+	execCtx, cancelExec := context.WithCancel(loopCtx)
+	defer cancelExec()
+
+	renewDone := make(chan struct{})
+	var leaseLost atomic.Bool
+	go func() {
+		defer close(renewDone)
+		ticker := time.NewTicker(w.client.cfg.RenewInterval)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-execCtx.Done():
+				return
+			case <-ticker.C:
+				if _, rErr := w.client.Renew(execCtx, claimed.TaskID, claimed.Attempt, claimed.LeaseHash); rErr != nil {
+					// Only a renew failure while execution is still active is
+					// lease loss; a canceled execCtx error after cleanup is not.
+					if execCtx.Err() == nil {
+						leaseLost.Store(true)
+					}
+					cancelExec()
+					return
+				}
+			}
+		}
+	}()
+
+	runCtx, cancelDeadline := context.WithTimeout(execCtx, w.client.cfg.TaskDeadline)
+	defer cancelDeadline()
+
+	type execResult struct {
+		res ResultPayload
+		err error
+	}
+	done := make(chan execResult, 1)
+	go func() {
+		var out execResult
+		defer func() {
+			if rec := recover(); rec != nil {
+				out = execResult{err: fmt.Errorf("executor panic: %v", rec)}
+			}
+			done <- out
+		}()
+		out.res, out.err = w.exec(runCtx, claimed)
+	}()
+
+	var out execResult
+	cleanupTimedOut := false
+	select {
+	case out = <-done:
+	case <-runCtx.Done():
+		timer := time.NewTimer(w.client.cfg.CleanupTimeout)
+		select {
+		case out = <-done:
+			if !timer.Stop() {
+				select {
+				case <-timer.C:
+				default:
+				}
+			}
+		case <-timer.C:
+			cleanupTimedOut = true
+		}
+	}
+
+	cancelExec()
+	<-renewDone
+
+	if cleanupTimedOut {
+		// Cleanup did not confirm in time: never reuse this slot. Keep RAM and
+		// run-budget reservations held until the executor goroutine exits.
+		lease.QuarantineSlot()
+		markInactive()
+		go func() {
+			<-done
+			lease.Release()
+		}()
+		return
+	}
+
+	if out.err == nil && !leaseLost.Load() {
+		res := out.res
+		if res.TaskID == "" {
+			res.TaskID = claimed.TaskID
+		}
+		if res.Attempt == 0 {
+			res.Attempt = claimed.Attempt
+		}
+		if res.LeaseHash == "" {
+			res.LeaseHash = claimed.LeaseHash
+		}
+		if res.Generation == 0 {
+			res.Generation = claimed.Generation
+		}
+		// ReportResult tolerates ErrStaleRejected cleanly; resources are released below.
+		_ = w.client.ReportResult(context.Background(), res)
+	}
+	lease.Release()
+	markInactive()
 }

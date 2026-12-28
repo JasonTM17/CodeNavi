@@ -14,22 +14,25 @@ import (
 )
 
 type fakeSpringServer struct {
-	mu           sync.Mutex
-	token        string
-	queue        []ClaimedTask
-	heartbeats   []map[string]any
-	results      []ResultPayload
-	staleTaskIDs map[string]bool
-	renewCount   atomic.Int64
-	activeExec   atomic.Int64
-	maxObserved  atomic.Int64
-	srv          *httptest.Server
+	mu               sync.Mutex
+	token            string
+	queue            []ClaimedTask
+	heartbeats       []map[string]any
+	results          []ResultPayload
+	staleTaskIDs     map[string]bool
+	renewFailTaskIDs map[string]bool
+	claimRequests    atomic.Int64
+	renewCount       atomic.Int64
+	activeExec       atomic.Int64
+	maxObserved      atomic.Int64
+	srv              *httptest.Server
 }
 
 func newFakeSpringServer(token string) *fakeSpringServer {
 	f := &fakeSpringServer{
-		token:        token,
-		staleTaskIDs: map[string]bool{},
+		token:            token,
+		staleTaskIDs:     map[string]bool{},
+		renewFailTaskIDs: map[string]bool{},
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("/internal/judging/heartbeat", f.handleHeartbeat)
@@ -66,6 +69,7 @@ func (f *fakeSpringServer) handleClaim(w http.ResponseWriter, r *http.Request) {
 	if !f.checkAuth(w, r) {
 		return
 	}
+	f.claimRequests.Add(1)
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if len(f.queue) == 0 {
@@ -82,7 +86,19 @@ func (f *fakeSpringServer) handleRenew(w http.ResponseWriter, r *http.Request) {
 	if !f.checkAuth(w, r) {
 		return
 	}
+	var body struct {
+		TaskID string `json:"taskId"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&body)
 	f.renewCount.Add(1)
+	f.mu.Lock()
+	fail := f.renewFailTaskIDs[body.TaskID]
+	f.mu.Unlock()
+	if fail {
+		w.WriteHeader(http.StatusConflict)
+		_, _ = w.Write([]byte(`{"error":{"code":"LEASE_EXPIRED"}}`))
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	_, _ = w.Write([]byte(`{"leaseUntil":"2027-01-04T04:00:00Z"}`))
 }
