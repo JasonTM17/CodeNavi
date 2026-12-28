@@ -142,7 +142,7 @@
             "tests/api/worker-fault.integration.ts",
             "tests/infra/service-boundaries.test.mjs"
           ],
-          "fixtureMentionOccurrences": 54,
+          "fixtureMentionOccurrences": 57,
           "group": "audit",
           "serviceExposedProperties": [
             "audit"
@@ -253,7 +253,7 @@
             "tests/api/worker-fault.integration.ts",
             "tests/e2e/contest-browser.mjs"
           ],
-          "fixtureMentionOccurrences": 144,
+          "fixtureMentionOccurrences": 148,
           "group": "authoring",
           "serviceExposedProperties": [
             "publications",
@@ -807,12 +807,12 @@
         {
           "collection": "codenavi.ratelimits",
           "file": "apps/api/src/app.ts",
-          "line": 216
+          "line": 207
         },
         {
           "collection": "codenavi.ratelimits",
           "file": "apps/api/src/app.ts",
-          "line": 219
+          "line": 210
         }
       ],
       "method": "static scan of clean tree .ts/.cjs/.mjs (skips .git, plans/, node_modules); runtime=apps/api/src non-test; fixture=tests+infra+packages code",
@@ -955,7 +955,7 @@
             "tests/api/worker-fault.integration.ts",
             "tests/infra/service-boundaries.test.mjs"
           ],
-          "fixtureMentionOccurrences": 54,
+          "fixtureMentionOccurrences": 57,
           "group": "audit",
           "infrastructure": false,
           "owner": "audit",
@@ -1524,7 +1524,7 @@
             "tests/api/worker-fault.integration.ts",
             "tests/e2e/contest-browser.mjs"
           ],
-          "fixtureMentionOccurrences": 63,
+          "fixtureMentionOccurrences": 64,
           "group": "authoring",
           "infrastructure": false,
           "owner": "authoring",
@@ -1662,7 +1662,7 @@
             "tests/api/worker-fault.integration.ts",
             "tests/e2e/contest-browser.mjs"
           ],
-          "fixtureMentionOccurrences": 81,
+          "fixtureMentionOccurrences": 84,
           "group": "authoring",
           "infrastructure": false,
           "owner": "authoring",
@@ -2063,8 +2063,8 @@
         "businessCollections": 24,
         "contextOpenSites": 24,
         "fixtureApiCallSites": 491,
-        "fixtureFilesScanned": 388,
-        "fixtureMentionOccurrences": 826,
+        "fixtureFilesScanned": 393,
+        "fixtureMentionOccurrences": 833,
         "fixtureOnlyCollections": 6,
         "groups": 9,
         "infrastructureCollections": 1,
@@ -2248,7 +2248,7 @@
         "allProven": false,
         "criteria": {
           "allConsumersUseNamedNarrowPort": true,
-          "catalogQueryPortNamedTypeExported": false,
+          "catalogQueryPortNamedTypeExported": true,
           "collectionLikeNoAggregate": true,
           "memoryMongoParityAll": true,
           "memoryUpsertHelperExtracted": false,
@@ -2256,7 +2256,6 @@
         },
         "decision": "open",
         "openGaps": [
-          "d9a:catalog-query-port-not-exported:3-duplicated-catalogQuery-declarations",
           "d9a:memory-upsert-helper-not-extracted:2-construction-sites"
         ]
       },
@@ -2462,8 +2461,9 @@
           }
         ],
         "catalogQueryParamsTypePresent": true,
-        "catalogQueryPortNamedTypePresent": false,
+        "catalogQueryPortNamedTypePresent": true,
         "catalogRepositoryConsumesCatalogQueryParams": true,
+        "catalogRepositoryImplementsCatalogQueryPort": true,
         "collectionLikeHasAggregate": false,
         "collectionLikeMethods": [
           "countDocuments",
@@ -2516,6 +2516,9 @@
         "pickNarrowedPortCount": 3,
         "pickNarrowedPortTypesPresent": true,
         "readPorts": {
+          "CatalogQueryPort": [
+            "catalogQuery"
+          ],
           "ProblemReadPort": [
             "publicProblemIds"
           ],
@@ -2541,19 +2544,16 @@
     },
     "d9c": {
       "decision": {
-        "allProven": false,
+        "allProven": true,
         "criteria": {
-          "contractFilterModulesSplit": false,
+          "contractFilterModulesSplit": true,
           "entrypointsCompatible": true,
           "lifecycleCloseOwnershipProven": true,
-          "lifecycleModuleSplitPresent": false,
+          "lifecycleModuleSplitPresent": true,
           "publicFilteringZeroLeaks": true
         },
-        "decision": "open",
-        "openGaps": [
-          "d9c:lifecycle-module-not-split-under-bootstrap",
-          "d9c:contract-preview-filters-not-extracted-from-index-cjs"
-        ]
+        "decision": "tick",
+        "openGaps": []
       },
       "lifecycleAndEntrypoints": {
         "entrypoints": {
@@ -2627,10 +2627,11 @@
             "apps/api/src/bootstrap/config/runtime-config.ts",
             "apps/api/src/bootstrap/content/campaign-catalog.ts",
             "apps/api/src/bootstrap/content/problem-seeder.ts",
-            "apps/api/src/bootstrap/judge/judge-runtime.ts"
+            "apps/api/src/bootstrap/judge/judge-runtime.ts",
+            "apps/api/src/bootstrap/lifecycle.ts"
           ],
           "closePromiseIdempotent": true,
-          "contractFilterModulesSplit": false,
+          "contractFilterModulesSplit": true,
           "contractsRootFiles": [
             "fixture-parity-v1.json",
             "index.cjs",
@@ -2639,11 +2640,20 @@
             "tsconfig.json",
             "version-lock-v1.json"
           ],
+          "contractsSourceFiles": [
+            "packages/contracts/src/preview-filter.cjs"
+          ],
           "createAppOwnsStartAndClose": true,
           "createAppOwnsStoreLifecycle": true,
-          "lifecycleModulePresent": false,
-          "sanitizeDesignPatternPreviewInIndexCjs": true,
-          "sanitizeSystemDesignPreviewInIndexCjs": true
+          "lifecycleFile": "apps/api/src/bootstrap/lifecycle.ts",
+          "lifecycleModulePresent": true,
+          "lifecycleOwnsIdempotentClose": true,
+          "previewFilterFile": "packages/contracts/src/preview-filter.cjs",
+          "previewSanitizersReexportedFromIndexCjs": true,
+          "sanitizeDesignPatternPreviewInIndexCjs": false,
+          "sanitizeDesignPatternPreviewInPreviewFilter": true,
+          "sanitizeSystemDesignPreviewInIndexCjs": false,
+          "sanitizeSystemDesignPreviewInPreviewFilter": true
         }
       },
       "publicFiltering": {

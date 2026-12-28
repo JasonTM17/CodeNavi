@@ -135,6 +135,7 @@ test('contest, game and leaderboard read sources come only from purpose-specific
     const ports = readFileSync(resolve(CONTEXTS_ROOT, '../platform/contracts/ports.ts'), 'utf8');
     assert.match(ports, /export interface SubmissionRecordReadPort\b/);
     assert.match(ports, /export interface ProblemReadPort\b/);
+    assert.match(ports, /export interface CatalogQueryPort\b/);
     assert.match(
         ports,
         /export type ContestRecordReadPort\s*=\s*Pick<SubmissionRecordReadPort,\s*'scoreboardRecords'\s*>/,
@@ -172,10 +173,11 @@ test('contest, game and leaderboard read sources come only from purpose-specific
         assert.match(submissionRepository, new RegExp(`\\b${method}\\s*\\(`), `submission repository must own ${method}`);
     }
     const catalogRepository = readFileSync(resolve(CONTEXTS_ROOT, 'catalog/repository/catalog-repository.ts'), 'utf8');
-    assert.match(catalogRepository, /class CatalogRepository implements ProblemReadPort\b/);
+    assert.match(catalogRepository, /class CatalogRepository implements ProblemReadPort, CatalogQueryPort\b/);
     for (const method of NAMED_PROBLEM_READ_METHODS) {
-        assert.match(catalogRepository, new RegExp(`\\b${method}\\s*\\(`), `catalog repository must own ${method}`);
+        assert.match(catalogRepository, new RegExp(`\\b${method}\\s*\\(`), 'catalog repository must own publicProblemIds');
     }
+    assert.match(catalogRepository, /\bcatalogQuery\s*\(/, 'catalog repository must implement CatalogQueryPort');
 
     for (const relative of NARROW_SOURCE_REPOSITORIES) {
         const source = readFileSync(resolve(CONTEXTS_ROOT, relative), 'utf8');

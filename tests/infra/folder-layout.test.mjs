@@ -54,6 +54,7 @@ const INFRASTRUCTURE_ZONES = [
     'apps/api/src/bootstrap/content/campaign-catalog.ts',
     'apps/api/src/bootstrap/content/problem-seeder.ts',
     'apps/api/src/bootstrap/judge/judge-runtime.ts',
+    'apps/api/src/bootstrap/lifecycle.ts',
     'apps/api/src/contexts',
     'apps/api/src/domain',
     'apps/api/src/domain/validation.cjs',
@@ -121,6 +122,7 @@ const INFRASTRUCTURE_ZONES = [
     'apps/api/src/transport/openapi/authoring.ts',
     'apps/api/src/transport/openapi/game.ts',
     'packages/contracts',
+    'packages/contracts/src/preview-filter.cjs',
     'packages/judge-algorithm',
     'packages/judge-patterns',
     'packages/judge-sysdesign',
@@ -575,9 +577,19 @@ test('api shared kernel, bootstrap and transport follow their folder contracts',
 
     const bootstrapRoot = 'apps/api/src/bootstrap';
     const bootstrapEntries = directoryEntries(bootstrapRoot);
-    assert.ok(bootstrapEntries.every((entry) => entry.isDirectory()), 'bootstrap/ root may hold only purpose folders');
     assert.deepEqual(
-        bootstrapEntries.map((entry) => entry.name).sort(),
+        bootstrapEntries
+            .filter((entry) => entry.isFile())
+            .map((entry) => entry.name)
+            .sort(),
+        ['lifecycle.ts'],
+        'bootstrap/ root may hold only the lifecycle helper',
+    );
+    assert.deepEqual(
+        bootstrapEntries
+            .filter((entry) => entry.isDirectory())
+            .map((entry) => entry.name)
+            .sort(),
         Object.keys(BOOTSTRAP_LAYOUT).sort(),
         'bootstrap/ purpose folders drifted',
     );

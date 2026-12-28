@@ -1,4 +1,5 @@
 import type { AuthUser } from '../../domain/constants.ts';
+import type { CatalogQueryParams } from '../store/types.ts';
 
 /**
  * Shared kernel ports: the contracts every bounded context may depend on
@@ -92,6 +93,14 @@ export interface SubmissionAdmissionReadPort {
  */
 export interface ProblemReadPort {
     publicProblemIds(domainId: string): Promise<Array<{ docId: number }>>;
+}
+
+/**
+ * Read-only catalog query surface other contexts and callers depend on.
+ * CatalogRepository owns the store query pass-through and implements this port.
+ */
+export interface CatalogQueryPort {
+    catalogQuery(params: CatalogQueryParams): Promise<{ items: any[]; total: number }>;
 }
 
 /** Append-only audit trail port. */

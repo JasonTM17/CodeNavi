@@ -35,7 +35,7 @@
         ],
         "exemptionsDeclared": 0,
         "inventoryDocRows": 24,
-        "measuredApiModules": 152,
+        "measuredApiModules": 153,
         "nineHandlersMountedClaim": true,
         "nineHandlersMountedMatches": true,
         "nineHandlersMountedMeasured": 9,
@@ -44,7 +44,7 @@
         "ownershipDocMismatches": [],
         "ruleTableMatchesGate": true,
         "ruleTableRows": 21,
-        "snapshotApiModulesClaim": 152,
+        "snapshotApiModulesClaim": 153,
         "snapshotApiModulesMatches": true
       },
       "adr0012": {
@@ -68,23 +68,22 @@
           "auditControllerSynced": true
         },
         "readme": {
-          "apiModulesClaim": 152,
+          "apiModulesClaim": 153,
           "apiModulesMatches": true,
-          "apiModulesMeasured": 152,
-          "importRuleCountClaim": 20,
-          "importRuleCountMatches": false,
+          "apiModulesMeasured": 153,
+          "importRuleCountClaim": 21,
+          "importRuleCountMatches": true,
           "importRuleCountMeasured": 21
         }
       },
-      "mismatchCount": 2,
+      "mismatchCount": 1,
       "mismatches": [
-        "readme-import-rule-count-20-vs-21",
         "route-snapshot-meta-catalogGroupsWithLegacyAlias-12-is-alias-entries-not-7-groups"
       ],
       "syncedWithAdr": false
     },
     "boundaries": {
-      "apiModules": 152,
+      "apiModules": 153,
       "collectionsOpenedByContext": 24,
       "command": "node infra/scripts/gates/boundaries.mjs",
       "consistency": {
@@ -101,13 +100,13 @@
       "exemptionsDeclared": 0,
       "exitCode": 0,
       "importCycles": 0,
-      "internalImportEdges": 753,
+      "internalImportEdges": 759,
       "inventoryDocRows": 24,
       "orphansDeclared": 0,
       "outputLines": [
-        "Boundary gate passed: 753 internal import edges across 313 source files honour ADR 0009.",
-        "Import-cycle gate passed: 0 dependency cycles across 313 source modules.",
-        "Reachability gate passed: 152 API modules, every one reachable from a production entrypoint except 0 tracked orphan(s).",
+        "Boundary gate passed: 759 internal import edges across 315 source files honour ADR 0009.",
+        "Import-cycle gate passed: 0 dependency cycles across 315 source modules.",
+        "Reachability gate passed: 153 API modules, every one reachable from a production entrypoint except 0 tracked orphan(s).",
         "Data-ownership gate passed: 24 collections opened by a context, each by exactly one owner (24 declared in DATA_OWNERSHIP).",
         "Inventory-doc gate passed: 24 rows in docs/audit/database-inventory.md name the same owner as DATA_OWNERSHIP, so the published migration list cannot drift from the enforced one.",
         "Rule-doc gate passed: 21 rule rows in docs/adr/0009-modular-monolith-service-boundaries.md match the 21 enforced rules one for one."
@@ -115,17 +114,17 @@
       "passed": true,
       "ruleDocRows": 21,
       "rulesDeclaredInGate": 21,
-      "sourceFiles": 313,
-      "sourceModules": 313,
+      "sourceFiles": 315,
+      "sourceModules": 315,
       "structuredCheck": {
         "collections": 24,
         "cycles": 0,
         "docRows": 24,
-        "edges": 753,
+        "edges": 759,
         "exempted": 0,
         "failures": 0,
-        "files": 313,
-        "modules": 152,
+        "files": 315,
+        "modules": 153,
         "owned": 24,
         "ruleRows": 21,
         "tracked": 0
@@ -168,7 +167,6 @@
       },
       "decision": "open",
       "openGaps": [
-        "facade-adr-sync:readme-import-rule-count-20-vs-21",
         "facade-adr-sync:route-snapshot-meta-catalogGroupsWithLegacyAlias-12-is-alias-entries-not-7-groups"
       ]
     },
@@ -585,10 +583,10 @@
       "httpFacadeDeprecatedCommentCount": 0
     },
     "importGraph": {
-      "apiSourceFilesScanned": 152,
+      "apiSourceFilesScanned": 153,
       "cycleFailures": [],
       "dataAccess": {
-        "apiSourceFilesScanned": 152,
+        "apiSourceFilesScanned": 153,
         "collectionOpens": {
           "allowedFiles": [
             "apps/api/src/app.ts",
@@ -672,12 +670,12 @@
       },
       "dataAccessViolationCount": 0,
       "directCollectionAccessOutsideAllowedModules": 0,
-      "filesScanned": 313,
+      "filesScanned": 315,
       "forbiddenImportEdgeCount": 0,
       "forbiddenImportEdges": [],
       "importCycles": 0,
       "indirectDataAccessConstraintHolds": true,
-      "internalImportEdges": 753
+      "internalImportEdges": 759
     },
     "negativeControls": {
       "allDetected": true,

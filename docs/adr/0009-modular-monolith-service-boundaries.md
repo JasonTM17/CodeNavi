@@ -383,7 +383,7 @@ database split.
   Pattern renderer is shared at `components/pattern-studio.mjs`, so workspace has no sibling-feature
   import. CSS lives under `styles/design-system/` behind four ordered import façades, with ownership
   documented in `docs/design-system.md`.
-- Current gate snapshot: 152 API modules with 0 tracked orphans, 24 collections matching 24 inventory
+- Current gate snapshot: 153 API modules with 0 tracked orphans, 24 collections matching 24 inventory
   rows, 21 published rules, 0 import cycles and zero documented exemptions. Architecture tests cover real layers, thin
   façades, the narrow port and synthetic regex firing; boundary tests additionally cover synthetic
   non-http transport paths; `tests/e2e/design-system.test.mjs` pins stylesheet URL/import order.
@@ -398,8 +398,8 @@ database split.
 - Backend shared-kernel partition (2026-12-25, ADR 0012): `apps/api/src/platform/` holds
   `contracts/` (ports, errors), `execution/` (execution-spec, grading-ids), `http/` (request,
   response, rate-limit), `messaging/` (SMTP), `observability/` (routing, logger, metrics, index) and
-  the `store.ts` facade over `store/`. `apps/api/src/bootstrap/` holds `config/`, `content/` and
-  `judge/`; `apps/api/src/transport/openapi.ts` is a thin facade over per-domain path modules under
+  the `store.ts` facade over `store/`. `apps/api/src/bootstrap/` holds `config/`, `content/`,
+  `judge/` and the runtime `lifecycle.ts`; `apps/api/src/transport/openapi.ts` is a thin facade over per-domain path modules under
   `transport/openapi/`. The folder-layout gate pins each layout; boundary rules are unchanged.
 - Folder partition (2026-12-24): `platform/store.ts` is a thin facade over `platform/store/`
   (`types.ts`, `query.ts`, `memory-store.ts`, `mongo-store.ts`); `components/pattern-studio.mjs` is a
@@ -416,6 +416,11 @@ database split.
   imports between tracks (including through a root compatibility facade or re-export) and allows shared
   dependencies only from their explicit `platform/` home; `tests/infra/service-boundaries.test.mjs`
   carries its illegal/legal controls and `tests/infra/folder-layout.test.mjs` pins the new file.
+- Phase 03 D8.D/D9.C finish (2026-12-28): `apps/api/src/bootstrap/lifecycle.ts` owns the `createApp`
+  server/store start and idempotent close lifecycle helpers; `packages/contracts/src/preview-filter.cjs`
+  owns the public System Design/Design Pattern preview sanitizers re-exported unchanged by
+  `packages/contracts/index.cjs`; `CatalogQueryPort` is published in `platform/contracts/ports.ts`
+  and implemented by `CatalogRepository` alongside `ProblemReadPort`.
 
 See `docs/architecture-current.md` for the current runtime/module topology and
 `docs/api-contracts.md` for the unchanged HTTP contract plus the layered code map.

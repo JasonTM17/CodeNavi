@@ -62,10 +62,10 @@ test('D8.3 test command and ADR 0009 gate pass on clean HEAD', async () => {
     const boundaries = doc.summary.boundaries;
     assert.equal(boundaries.exitCode, 0);
     assert.equal(boundaries.passed, true);
-    assert.equal(boundaries.internalImportEdges, 753);
-    assert.equal(boundaries.sourceFiles, 313);
+    assert.equal(boundaries.internalImportEdges, 759);
+    assert.equal(boundaries.sourceFiles, 315);
     assert.equal(boundaries.importCycles, 0);
-    assert.equal(boundaries.apiModules, 152);
+    assert.equal(boundaries.apiModules, 153);
     assert.equal(boundaries.trackedOrphans, 0);
     assert.equal(boundaries.collectionsOpenedByContext, 24);
     assert.equal(boundaries.declaredCollections, 24);
@@ -181,7 +181,7 @@ test('route facade catalog, OpenAPI, snapshot and mounted inventory agree with z
     assert.equal(facade.app.cookieHelperIsHandler, false);
 });
 
-test('ADR/doc sync closes facade, contract and indirect-data gaps while README and snapshot-meta gaps remain measured', async () => {
+test('ADR/doc sync closes facade, contract, README and indirect-data gaps while the snapshot-meta gap remains measured', async () => {
     const doc = await rerunAudit();
     const adr = doc.summary.adrSync;
     assert.equal(adr.adr0009.ruleTableRows, 21);
@@ -199,8 +199,8 @@ test('ADR/doc sync closes facade, contract and indirect-data gaps while README a
     assert.equal(adr.adr0009.auditOperationsAllGet, true);
     assert.equal(adr.adr0009.auditControllerPresent, true);
     assert.equal(adr.adr0009.auditHttpFacadePresent, true);
-    assert.equal(adr.adr0009.snapshotApiModulesClaim, 152);
-    assert.equal(adr.adr0009.measuredApiModules, 152);
+    assert.equal(adr.adr0009.snapshotApiModulesClaim, 153);
+    assert.equal(adr.adr0009.measuredApiModules, 153);
     assert.equal(adr.adr0009.snapshotApiModulesMatches, true);
     assert.equal(adr.adr0012.nineContextShapeClaim, true);
     assert.equal(adr.adr0012.choosesHttpTsRouteFacade, true);
@@ -213,28 +213,27 @@ test('ADR/doc sync closes facade, contract and indirect-data gaps while README a
     assert.equal(adr.docs.apiContracts.auditControllerPresent, true);
     assert.equal(adr.docs.apiContracts.legacyRootModuleCount, 0);
     assert.equal(adr.docs.apiContracts.synced, true);
-    assert.equal(adr.docs.readme.importRuleCountClaim, 20);
+    assert.equal(adr.docs.readme.importRuleCountClaim, 21);
     assert.equal(adr.docs.readme.importRuleCountMeasured, 21);
-    assert.equal(adr.docs.readme.importRuleCountMatches, false);
-    assert.equal(adr.docs.readme.apiModulesClaim, 152);
-    assert.equal(adr.docs.readme.apiModulesMeasured, 152);
+    assert.equal(adr.docs.readme.importRuleCountMatches, true);
+    assert.equal(adr.docs.readme.apiModulesClaim, 153);
+    assert.equal(adr.docs.readme.apiModulesMeasured, 153);
     assert.equal(adr.docs.readme.apiModulesMatches, true);
     assert.equal(adr.docs.architectureCurrent.auditControllerSynced, true);
-    assert.equal(adr.mismatchCount, 2);
+    assert.equal(adr.mismatchCount, 1);
     assert.deepEqual(adr.mismatches, [
-        'readme-import-rule-count-20-vs-21',
         'route-snapshot-meta-catalogGroupsWithLegacyAlias-12-is-alias-entries-not-7-groups',
     ]);
     assert.equal(adr.syncedWithAdr, false);
 
     const graph = doc.summary.importGraph;
-    assert.equal(graph.filesScanned, 313);
-    assert.equal(graph.internalImportEdges, 753);
+    assert.equal(graph.filesScanned, 315);
+    assert.equal(graph.internalImportEdges, 759);
     assert.equal(graph.forbiddenImportEdgeCount, 0);
     assert.deepEqual(graph.forbiddenImportEdges, []);
     assert.equal(graph.importCycles, 0);
     assert.deepEqual(graph.cycleFailures, []);
-    assert.equal(graph.apiSourceFilesScanned, 152);
+    assert.equal(graph.apiSourceFilesScanned, 153);
     assert.equal(graph.directCollectionAccessOutsideAllowedModules, 0);
     assert.equal(graph.indirectDataAccessConstraintHolds, true);
     assert.equal(graph.dataAccessViolationCount, 0);
@@ -280,9 +279,8 @@ test('ADR/doc sync closes facade, contract and indirect-data gaps while README a
         routeFacadeMatchesSnapshotAndOpenApi: true,
         syntheticViolationsDetectedWithCorrectReason: true,
     });
-    assert.equal(decision.openGaps.length, 2);
+    assert.equal(decision.openGaps.length, 1);
     assert.deepEqual(decision.openGaps, [
-        'facade-adr-sync:readme-import-rule-count-20-vs-21',
         'facade-adr-sync:route-snapshot-meta-catalogGroupsWithLegacyAlias-12-is-alias-entries-not-7-groups',
     ]);
     assert.ok(!decision.openGaps.some((gap) => gap.includes('readme-api-modules')));

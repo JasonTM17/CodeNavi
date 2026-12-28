@@ -1270,6 +1270,7 @@ function scanD9AStatic(rootDir) {
             SubmissionRecordReadPort: interfaceMethods(portsSource, 'SubmissionRecordReadPort'),
             SubmissionAdmissionReadPort: interfaceMethods(portsSource, 'SubmissionAdmissionReadPort'),
             ProblemReadPort: interfaceMethods(portsSource, 'ProblemReadPort'),
+            CatalogQueryPort: interfaceMethods(portsSource, 'CatalogQueryPort'),
         },
         pickNarrowedPortTypesPresent: /Pick\s*<\s*SubmissionRecordReadPort/.test(allRuntimeSource),
         pickNarrowedPortCount: (allRuntimeSource.match(/Pick\s*<\s*SubmissionRecordReadPort/g) || []).length,
@@ -1281,6 +1282,8 @@ function scanD9AStatic(rootDir) {
             (value) => value.namedNarrowRecordPortUsed && !value.recordsFullPort && !value.rawCollectionSource,
         ),
         catalogQueryPortNamedTypePresent: /\bCatalogQueryPort\b/.test(allRuntimeSource),
+        catalogRepositoryImplementsCatalogQueryPort:
+            /class CatalogRepository implements ProblemReadPort, CatalogQueryPort\b/.test(catalogRepoSource),
         catalogQueryDeclarationCount,
         catalogQueryDeclarations,
         catalogQueryParamsTypePresent: /\bCatalogQueryParams\b/.test(
@@ -1971,17 +1974,22 @@ async function runD9CLifecycleAndEntrypoints(rootDir) {
         relPath(rootDir, file),
     );
     const appText = readFileSync(join(rootDir, 'apps/api/src/app.ts'), 'utf8');
+    const lifecycleFile = bootstrapFiles.find((file) => /lifecycle/i.test(file)) ?? null;
+    const lifecycleText = lifecycleFile ? readFileSync(join(rootDir, lifecycleFile), 'utf8') : '';
     const contractsRootEntries = readdirSync(join(rootDir, 'packages/contracts'), { withFileTypes: true })
         .filter((entry) => entry.isFile())
         .map((entry) => entry.name)
         .sort();
-    const contractsIndexText = readFileSync(join(rootDir, 'packages/contracts/index.cjs'), 'utf8');
-    const lifecycleModulePresent = bootstrapFiles.some((file) => /lifecycle/i.test(file));
-    const contractFilterModulesSplit = contractsRootEntries.some(
-        (file) => /\.(?:cjs|mjs|js|ts)$/.test(file) && /filter|preview/i.test(file),
+    const contractsSourceFiles = walkFiles(rootDir, 'packages/contracts/src', () => true).map((file) =>
+        relPath(rootDir, file),
     );
-    assert.equal(lifecycleModulePresent, false, 'D9.C lifecycle split is not present at HEAD');
-    assert.equal(contractFilterModulesSplit, false, 'D9.C contract filter split is not present at HEAD');
+    const contractsIndexText = readFileSync(join(rootDir, 'packages/contracts/index.cjs'), 'utf8');
+    const previewFilterFile = contractsSourceFiles.find((file) => /preview|filter/i.test(file)) ?? null;
+    const previewFilterText = previewFilterFile ? readFileSync(join(rootDir, previewFilterFile), 'utf8') : '';
+    const lifecycleModulePresent = Boolean(lifecycleFile);
+    const contractFilterModulesSplit = contractsSourceFiles.some((file) => /filter|preview/i.test(file));
+    assert.equal(lifecycleModulePresent, true, 'D9.C lifecycle module is split out of app.ts');
+    assert.equal(contractFilterModulesSplit, true, 'D9.C contract preview filter module is split out of index.cjs');
 
     return {
         scope:
@@ -1989,18 +1997,33 @@ async function runD9CLifecycleAndEntrypoints(rootDir) {
         staticStructure: {
             bootstrapFiles,
             lifecycleModulePresent,
+            lifecycleFile,
+            lifecycleOwnsIdempotentClose: /if \(closingPromise\) return closingPromise;/.test(lifecycleText),
             createAppOwnsStartAndClose:
                 /async function start\(/.test(appText) && /async function close\(/.test(appText),
             createAppOwnsStoreLifecycle: /const ownsStore = !options\.store;/.test(appText),
-            closePromiseIdempotent: /if \(closingPromise\) return closingPromise;/.test(appText),
+            closePromiseIdempotent: /if \(closingPromise\) return closingPromise;/.test(
+                `${appText}\n${lifecycleText}`,
+            ),
             contractsRootFiles: contractsRootEntries,
+            contractsSourceFiles,
             contractFilterModulesSplit,
+            previewFilterFile,
             sanitizeSystemDesignPreviewInIndexCjs: /function sanitizeSystemDesignPreview\(/.test(
                 contractsIndexText,
             ),
             sanitizeDesignPatternPreviewInIndexCjs: /function sanitizeDesignPatternPreview\(/.test(
                 contractsIndexText,
             ),
+            sanitizeSystemDesignPreviewInPreviewFilter: /function sanitizeSystemDesignPreview\(/.test(
+                previewFilterText,
+            ),
+            sanitizeDesignPatternPreviewInPreviewFilter: /function sanitizeDesignPatternPreview\(/.test(
+                previewFilterText,
+            ),
+            previewSanitizersReexportedFromIndexCjs:
+                /\bsanitizeSystemDesignPreview\b/.test(contractsIndexText) &&
+                /\bsanitizeDesignPatternPreview\b/.test(contractsIndexText),
         },
         lifecycle: {
             closeBeforeStart: {
@@ -2112,6 +2135,8 @@ export async function runAudit(options = {}) {
         assert.equal(d9aStatic.allConsumersUseNamedNarrowPort, true);
         assert.equal(d9aStatic.singleSubmissionRepositoryImplementsRecordAndAdmissionPorts, true);
         assert.equal(d9aStatic.readPorts.SubmissionRecordReadPort.length, 7);
+        assert.equal(d9aStatic.catalogQueryPortNamedTypePresent, true);
+        assert.equal(d9aStatic.catalogRepositoryImplementsCatalogQueryPort, true);
         const d9aParity = await runD9AParity(rootDir);
         assert.equal(d9aParity.parity.allParity, true);
         d9aParity.mongodbMemoryServer.stoppedInFinally = true;
@@ -2119,8 +2144,8 @@ export async function runAudit(options = {}) {
         assert.equal(d9cFiltering.zeroLeaks, true);
         const d9cLifecycle = await runD9CLifecycleAndEntrypoints(rootDir);
         assert.equal(d9cLifecycle.entrypoints.packageMainResolvesToAppTs, true);
-        assert.equal(d9cLifecycle.staticStructure.lifecycleModulePresent, false);
-        assert.equal(d9cLifecycle.staticStructure.contractFilterModulesSplit, false);
+        assert.equal(d9cLifecycle.staticStructure.lifecycleModulePresent, true);
+        assert.equal(d9cLifecycle.staticStructure.contractFilterModulesSplit, true);
 
         const d9aCriteria = {
             collectionLikeNoAggregate:

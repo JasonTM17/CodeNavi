@@ -8,6 +8,7 @@ import { OidcService, type OidcProviderConfig } from './contexts/identity/servic
 import { createSessionCookie } from './contexts/identity/controller/cookie.ts';
 import { registerJudgeRoster } from './bootstrap/judge/judge-runtime.ts';
 import { ROSTER_GRACE_MS, seedDevCatalog } from './bootstrap/content/problem-seeder.ts';
+import { createLifecycle } from './bootstrap/lifecycle.ts';
 import type { AlgorithmPluginConfig } from './executors/algorithm-executor.ts';
 import type { PatternPluginConfig } from './executors/pattern-executor.ts';
 import type { SqlConfig } from './executors/sql-executor.ts';
@@ -118,16 +119,6 @@ export function createApp(options: AppOptions = {}) {
     const judgeMetrics = new JudgeMetrics(metrics);
     const metricsToken = options.metricsToken ?? (process.env.CODENAVI_METRICS_TOKEN || undefined);
     const shutdownTimeoutMs = Math.max(1000, Math.min(60000, options.shutdownTimeoutMs ?? 10000));
-    let draining = false;
-    let inflightRequests = 0;
-    let closingPromise: Promise<void> | null = null;
-    const drainWaiters = new Set<() => void>();
-    const notifyIfDrained = () => {
-        if (inflightRequests === 0) {
-            for (const wake of drainWaiters) wake();
-            drainWaiters.clear();
-        }
-    };
 
     const service = new CodeNaviService(store, {
         worker: options.worker ?? true,
@@ -222,6 +213,15 @@ export function createApp(options: AppOptions = {}) {
     }
     const sessionCookie = createSessionCookie(!!options.secureCookies);
     const cleanups: Array<() => Promise<void> | void> = [];
+    const lifecycle = createLifecycle({
+        store,
+        ownsStore,
+        metrics,
+        logger,
+        shutdownTimeoutMs,
+        destroyService: () => service.destroy(),
+        cleanups,
+    });
 
     const resolveSession = createSessionResolver({
         auth,
@@ -269,7 +269,7 @@ export function createApp(options: AppOptions = {}) {
         devLocal,
         metricsToken,
         startedAtMs,
-        isDraining: () => draining,
+        isDraining: () => lifecycle.isDraining(),
     });
 
     const staticController = createStaticController({
@@ -286,16 +286,9 @@ export function createApp(options: AppOptions = {}) {
             createTelemetryMiddleware({
                 metrics,
                 logger,
-                isDraining: () => draining,
-                onRequestStart: () => {
-                    inflightRequests += 1;
-                    return inflightRequests;
-                },
-                onRequestEnd: () => {
-                    inflightRequests = Math.max(0, inflightRequests - 1);
-                    notifyIfDrained();
-                    return inflightRequests;
-                },
+                isDraining: () => lifecycle.isDraining(),
+                onRequestStart: () => lifecycle.requestStarted(),
+                onRequestEnd: () => lifecycle.requestEnded(),
                 onDrainedIdle: () => {
                     server.closeIdleConnections?.();
                 },
@@ -325,95 +318,44 @@ export function createApp(options: AppOptions = {}) {
     server = createServer(handleHttpRequest);
 
     async function start(): Promise<{ port: number; origin: string; seeded?: any }> {
-        await Promise.all([service.initialize(), auth.initialize(), oidc.init()]);
-        if (options.bootstrapAdminPassword) {
-            await auth.ensureBootstrapAdmin(domainId, options.bootstrapAdminPassword);
-        }
-        if (options.judgeRoster ?? true) {
-            cleanups.push(
-                ...(await registerJudgeRoster(service, {
-                    devLocal,
-                    goJudge: options.goJudge,
-                    patternJudge: options.patternJudge,
-                    sql: options.sql,
-                })),
-            );
-        }
-
-        let seeded: any = null;
-        if (options.seedProblems ?? devLocal) {
-            seeded = await seedDevCatalog(service, {
-                domainId,
-                ownerUid: 1,
-                problemsDir,
-                rosterGraceMs: options.judgeRoster === false ? ROSTER_GRACE_MS : 0,
-            });
-        }
-
         const listenHost = options.host || process.env.HOST || '127.0.0.1';
         const listenPort = options.port ?? (process.env.PORT ? Number(process.env.PORT) : 8888);
-        await new Promise<void>((resolveListen, rejectListen) => {
-            server.once('error', rejectListen);
-            server.listen(listenPort, listenHost, () => {
-                server.removeListener('error', rejectListen);
-                resolveListen();
-            });
+        return lifecycle.start({
+            server,
+            host: listenHost,
+            port: listenPort,
+            prepare: async () => {
+                await Promise.all([service.initialize(), auth.initialize(), oidc.init()]);
+                if (options.bootstrapAdminPassword) {
+                    await auth.ensureBootstrapAdmin(domainId, options.bootstrapAdminPassword);
+                }
+                if (options.judgeRoster ?? true) {
+                    cleanups.push(
+                        ...(await registerJudgeRoster(service, {
+                            devLocal,
+                            goJudge: options.goJudge,
+                            patternJudge: options.patternJudge,
+                            sql: options.sql,
+                        })),
+                    );
+                }
+
+                let seeded: any = null;
+                if (options.seedProblems ?? devLocal) {
+                    seeded = await seedDevCatalog(service, {
+                        domainId,
+                        ownerUid: 1,
+                        problemsDir,
+                        rosterGraceMs: options.judgeRoster === false ? ROSTER_GRACE_MS : 0,
+                    });
+                }
+                return { seeded };
+            },
         });
-        const addr = server.address();
-        const port = typeof addr === 'object' && addr ? addr.port : listenPort;
-        metrics.setGauge('codenavi_ready_state', 1);
-        return { port, origin: `http://${listenHost}:${port}`, seeded };
     }
 
     async function close() {
-        if (closingPromise) return closingPromise;
-        closingPromise = (async () => {
-            const closeStart = Date.now();
-            draining = true;
-            metrics.setGauge('codenavi_ready_state', 0);
-            logger.info('codenavi.shutdown.start', { inflightRequests, shutdownTimeoutMs });
-
-            const serverClosed = server.listening
-                ? new Promise<void>((done) => {
-                      server.close(() => done());
-                      server.closeIdleConnections?.();
-                  })
-                : Promise.resolve();
-
-            let timedOut = false;
-            let timeoutTimer: ReturnType<typeof setTimeout> | undefined;
-            if (inflightRequests > 0 || server.listening) {
-                const drained = new Promise<void>((done) => {
-                    if (inflightRequests === 0) {
-                        done();
-                        return;
-                    }
-                    drainWaiters.add(done);
-                });
-                const timeout = new Promise<void>((done) => {
-                    timeoutTimer = setTimeout(() => {
-                        timedOut = true;
-                        done();
-                    }, shutdownTimeoutMs);
-                    timeoutTimer.unref?.();
-                });
-                await Promise.race([Promise.all([drained, serverClosed]), timeout]);
-                if (timeoutTimer) clearTimeout(timeoutTimer);
-                if (timedOut) {
-                    logger.warn('codenavi.shutdown.timeout', { inflightRequests, shutdownTimeoutMs });
-                    server.closeAllConnections?.();
-                    await Promise.race([serverClosed, new Promise<void>((done) => setTimeout(done, 500).unref?.())]);
-                }
-            }
-
-            await service.destroy();
-            for (const fn of cleanups.splice(0)) {
-                await fn();
-            }
-            if (ownsStore) await store.close();
-            logger.info('codenavi.shutdown.done', { durationMs: Date.now() - closeStart, timedOut });
-        })();
-        return closingPromise;
+        return lifecycle.close();
     }
 
     return {

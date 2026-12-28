@@ -213,6 +213,7 @@ test('D9.A records capability split state and Memory vs embedded Mongo parity', 
     ]);
     assert.deepEqual(split.readPorts.SubmissionAdmissionReadPort, ['submitAdmissionByKeyHash']);
     assert.deepEqual(split.readPorts.ProblemReadPort, ['publicProblemIds']);
+    assert.deepEqual(split.readPorts.CatalogQueryPort, ['catalogQuery']);
     assert.equal(split.singleSubmissionRepositoryImplementsRecordAndAdmissionPorts, true);
     assert.equal(split.pickNarrowedPortTypesPresent, true);
     assert.equal(split.pickNarrowedPortCount, 3);
@@ -223,7 +224,8 @@ test('D9.A records capability split state and Memory vs embedded Mongo parity', 
         LeaderboardRecordReadPort: true,
     });
     assert.equal(split.allConsumersUseNamedNarrowPort, true);
-    assert.equal(split.catalogQueryPortNamedTypePresent, false);
+    assert.equal(split.catalogQueryPortNamedTypePresent, true);
+    assert.equal(split.catalogRepositoryImplementsCatalogQueryPort, true);
     assert.equal(split.catalogQueryParamsTypePresent, true);
     assert.equal(split.catalogQueryDeclarationCount, 3);
     assert.deepEqual(split.catalogQueryDeclarations, [
@@ -235,7 +237,7 @@ test('D9.A records capability split state and Memory vs embedded Mongo parity', 
     assert.equal(split.memoryUpsertConstructionSites, 2);
     assert.deepEqual(d9a.decision.criteria, {
         allConsumersUseNamedNarrowPort: true,
-        catalogQueryPortNamedTypeExported: false,
+        catalogQueryPortNamedTypeExported: true,
         collectionLikeNoAggregate: true,
         memoryMongoParityAll: true,
         memoryUpsertHelperExtracted: false,
@@ -244,7 +246,6 @@ test('D9.A records capability split state and Memory vs embedded Mongo parity', 
     assert.equal(d9a.decision.allProven, false);
     assert.equal(d9a.decision.decision, 'open');
     assert.deepEqual(d9a.decision.openGaps, [
-        'd9a:catalog-query-port-not-exported:3-duplicated-catalogQuery-declarations',
         'd9a:memory-upsert-helper-not-extracted:2-construction-sites',
     ]);
     assert.deepEqual(split.consumesFullRecordPort, []);
@@ -335,6 +336,7 @@ test('D9.C proves public filtering, lifecycle close ownership and entrypoint com
     assert.deepEqual(entry.appModuleChildImport.exportedKeys, ['SlidingRateLimiter', 'createApp']);
     assert.equal(entry.appModuleChildImport.timedOut, false);
     assert.equal(entry.contractsPackageRequire.resolved, true);
+    assert.equal(entry.contractsPackageRequire.exportedKeyCount, 18);
     assert.equal(entry.contractsPackageRequire.hasParseSubmissionRequest, true);
     assert.equal(entry.contractsPackageRequire.hasSanitizeSystemDesignPreview, true);
     assert.equal(entry.contractsPackageRequire.hasSanitizeDesignPatternPreview, true);
@@ -344,12 +346,18 @@ test('D9.C proves public filtering, lifecycle close ownership and entrypoint com
     assert.equal(entry.workerEntryExecuted, false);
 
     const structure = lifecycleAndEntry.staticStructure;
-    assert.equal(structure.lifecycleModulePresent, false);
+    assert.equal(structure.lifecycleModulePresent, true);
+    assert.equal(structure.lifecycleFile, 'apps/api/src/bootstrap/lifecycle.ts');
+    assert.equal(structure.lifecycleOwnsIdempotentClose, true);
     assert.equal(structure.createAppOwnsStartAndClose, true);
     assert.equal(structure.closePromiseIdempotent, true);
-    assert.equal(structure.contractFilterModulesSplit, false);
-    assert.equal(structure.sanitizeSystemDesignPreviewInIndexCjs, true);
-    assert.equal(structure.sanitizeDesignPatternPreviewInIndexCjs, true);
+    assert.equal(structure.contractFilterModulesSplit, true);
+    assert.equal(structure.previewFilterFile, 'packages/contracts/src/preview-filter.cjs');
+    assert.equal(structure.sanitizeSystemDesignPreviewInIndexCjs, false);
+    assert.equal(structure.sanitizeDesignPatternPreviewInIndexCjs, false);
+    assert.equal(structure.sanitizeSystemDesignPreviewInPreviewFilter, true);
+    assert.equal(structure.sanitizeDesignPatternPreviewInPreviewFilter, true);
+    assert.equal(structure.previewSanitizersReexportedFromIndexCjs, true);
     assert.deepEqual(structure.contractsRootFiles, [
         'fixture-parity-v1.json',
         'index.cjs',
@@ -358,25 +366,24 @@ test('D9.C proves public filtering, lifecycle close ownership and entrypoint com
         'tsconfig.json',
         'version-lock-v1.json',
     ]);
+    assert.deepEqual(structure.contractsSourceFiles, ['packages/contracts/src/preview-filter.cjs']);
     assert.deepEqual(structure.bootstrapFiles, [
         'apps/api/src/bootstrap/config/runtime-config.ts',
         'apps/api/src/bootstrap/content/campaign-catalog.ts',
         'apps/api/src/bootstrap/content/problem-seeder.ts',
         'apps/api/src/bootstrap/judge/judge-runtime.ts',
+        'apps/api/src/bootstrap/lifecycle.ts',
     ]);
     assert.deepEqual(d9c.decision.criteria, {
-        contractFilterModulesSplit: false,
+        contractFilterModulesSplit: true,
         entrypointsCompatible: true,
         lifecycleCloseOwnershipProven: true,
-        lifecycleModuleSplitPresent: false,
+        lifecycleModuleSplitPresent: true,
         publicFilteringZeroLeaks: true,
     });
-    assert.equal(d9c.decision.allProven, false);
-    assert.equal(d9c.decision.decision, 'open');
-    assert.deepEqual(d9c.decision.openGaps, [
-        'd9c:lifecycle-module-not-split-under-bootstrap',
-        'd9c:contract-preview-filters-not-extracted-from-index-cjs',
-    ]);
+    assert.equal(d9c.decision.allProven, true);
+    assert.equal(d9c.decision.decision, 'tick');
+    assert.deepEqual(d9c.decision.openGaps, []);
     assert.deepEqual(doc.summary.boundaries.springLiveServer, 'NOT_RUN_SPRING_LIVE');
     assert.deepEqual(doc.summary.boundaries.ciGithubActions, 'NOT_RUN_CI');
     assert.equal(doc.summary.boundaries.productionMongoUsed, false);
