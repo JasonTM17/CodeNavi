@@ -30,6 +30,30 @@ export function setLocale(next) {
 
 export const t = (vi, en) => (currentLocale === 'en' ? en : vi);
 
+/**
+ * Bind localized text/attribute updaters to a view-owned registry array so
+ * switching locales updates only live views (zero global listener list).
+ */
+export function createLocaleBinder(registry = []) {
+    const tx = (node, vi, en) => {
+        const apply = () => {
+            node.textContent = t(vi, en);
+        };
+        apply();
+        registry.push(apply);
+        return node;
+    };
+    const attrTx = (node, name, vi, en) => {
+        const apply = () => {
+            node.setAttribute(name, t(vi, en));
+        };
+        apply();
+        registry.push(apply);
+        return node;
+    };
+    return { tx, attrTx };
+}
+
 /** Static shell strings rendered by index.html (consumed via data-i18n / data-i18n-aria). */
 export const SHELL_STRINGS = Object.freeze({
     'shell.skip': ['Bỏ qua nội dung chính', 'Skip to main content'],

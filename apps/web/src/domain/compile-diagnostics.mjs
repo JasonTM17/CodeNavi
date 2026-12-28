@@ -29,6 +29,8 @@
  * `digestSource` is reused from `ide-history.mjs` so the editor binds one
  * digest convention across history and diagnostics. No DOM, no fetch, no clock.
  */
+
+import { deepFreeze, fail, plain } from './primitives.mjs';
 import { digestSource } from './ide-history.mjs';
 
 export const COMPILE_DIAGNOSTIC_CODES = Object.freeze({
@@ -78,34 +80,6 @@ const POSIX_FILE_PATH =
     /(^|[\s("'`=])(\/(?:[^\r\n"<>|]*?)\.(?:py|java|cpp|c|js|ts|txt|out|err|log))(?=:\d|\s*[:(]|[\s,;."]|$)/gi;
 const POSIX_LOCATED_PATH =
     /(File\s+"|at\s+|in\s+|opening\s+)(\/(?:[^\r\n"<>|]*?))(?="|:\d|[,\s]+line\b|$)/g;
-
-function fail(code, details = null) {
-    const error = new Error(code);
-    error.code = code;
-    if (details) Object.assign(error, details);
-    throw error;
-}
-
-function plain(value) {
-    return (
-        value !== null &&
-        typeof value === 'object' &&
-        !Array.isArray(value) &&
-        [Object.prototype, null].includes(Object.getPrototypeOf(value))
-    );
-}
-
-function deepFreeze(value) {
-    if (Array.isArray(value)) {
-        for (const item of value) deepFreeze(item);
-        return Object.freeze(value);
-    }
-    if (plain(value)) {
-        for (const child of Object.values(value)) deepFreeze(child);
-        return Object.freeze(value);
-    }
-    return value;
-}
 
 const utf8Encoder = new TextEncoder();
 

@@ -21,30 +21,20 @@
  * pillar totals can be asserted against it without a cycle.
  */
 
+import { plain } from './primitives.mjs';
+import { ALGORITHM_MODES, TRACK_IDS, trackForMode } from './tracks.mjs';
+
+export { ALGORITHM_MODES, TRACK_IDS };
+
 export const DAY_MS = 86400000;
 
 /** Star cap and record mode families shared with the rest of the web domain. */
 export const MAX_STARS = 3;
-export const ALGORITHM_MODES = Object.freeze(['stdin_stdout', 'function', 'class_sequence']);
 export const AC_RATE_WINDOW_DAYS = 30;
 export const LOW_DATA_ATTEMPTS = 5;
 
-export const TRACK_IDS = Object.freeze(['algorithm', 'sql', 'system_design', 'design_pattern']);
-
 export function modeTrack(mode) {
-    if (mode === 'sql_query') return 'sql';
-    if (mode === 'system_design') return 'system_design';
-    if (mode === 'design_pattern') return 'design_pattern';
-    return 'algorithm';
-}
-
-function plain(value) {
-    return (
-        value !== null &&
-        typeof value === 'object' &&
-        !Array.isArray(value) &&
-        [Object.prototype, null].includes(Object.getPrototypeOf(value))
-    );
+    return trackForMode(mode);
 }
 
 function listOf(value) {

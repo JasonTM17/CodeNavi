@@ -1,4 +1,4 @@
-import { t } from '../core/i18n/i18n.mjs';
+import { getLocale, t } from '../core/i18n/i18n.mjs';
 import { problemTrack } from '../core/state/state.mjs';
 
 /**
@@ -8,6 +8,16 @@ import { problemTrack } from '../core/state/state.mjs';
  */
 
 export const RECOMMENDATION_LIMIT = 3;
+
+/** Format a recommendation's localized reason with fallback to `reasonKey`. */
+export function formatRecommendationReason(rec, locale) {
+    const reason = rec?.reason;
+    if (reason && typeof reason === 'object') {
+        const active = locale || getLocale();
+        return reason[active] || reason.vi || reason.en || String(rec?.reasonKey || '');
+    }
+    return String(reason || rec?.reasonKey || '');
+}
 
 const TRACK_IDS = ['algorithm', 'sql', 'system_design', 'design_pattern'];
 const DIFFICULTY_RANK = { easy: 0, medium: 1, hard: 2 };

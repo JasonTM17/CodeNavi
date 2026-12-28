@@ -32,6 +32,7 @@
  */
 
 import { computeLcsOps } from './lcs.mjs';
+import { deepFreeze, fail, plain } from './primitives.mjs';
 
 /** Stable reason codes for UI branches and i18n. */
 export const HISTORY_CODES = Object.freeze({
@@ -81,38 +82,10 @@ const MAX_NAME_BYTES = 120;
 const MAX_RECORD_ID_BYTES = 64;
 const MAX_DIGEST_BYTES = 128;
 
-function fail(code, details = null) {
-    const error = new Error(code);
-    error.code = code;
-    if (details) Object.assign(error, details);
-    throw error;
-}
-
-function plain(value) {
-    return (
-        value !== null &&
-        typeof value === 'object' &&
-        !Array.isArray(value) &&
-        [Object.prototype, null].includes(Object.getPrototypeOf(value))
-    );
-}
-
 const utf8Encoder = new TextEncoder();
 
 function utf8Bytes(text) {
     return utf8Encoder.encode(String(text)).length;
-}
-
-function deepFreeze(value) {
-    if (Array.isArray(value)) {
-        for (const item of value) deepFreeze(item);
-        return Object.freeze(value);
-    }
-    if (plain(value)) {
-        for (const child of Object.values(value)) deepFreeze(child);
-        return Object.freeze(value);
-    }
-    return value;
 }
 
 /**

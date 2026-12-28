@@ -19,6 +19,8 @@
  * `affectsScore: false` itself, so a caller cannot opt in.
  */
 
+import { deepFreeze, fail, plain } from './primitives.mjs';
+
 /** Real custom-input byte budget, before JSON framing (see the module doc). */
 export const MAX_CUSTOM_INPUT_BYTES = 65536;
 
@@ -46,22 +48,6 @@ export const CUSTOM_TEST_CODES = Object.freeze({
     OFFICIAL_VERDICT_REJECTED: 'OFFICIAL_VERDICT_REJECTED',
     INVALID_RUN_RESULT: 'INVALID_RUN_RESULT',
 });
-
-function fail(code, details = null) {
-    const error = new Error(code);
-    error.code = code;
-    if (details) Object.assign(error, details);
-    throw error;
-}
-
-function plain(value) {
-    return (
-        value !== null &&
-        typeof value === 'object' &&
-        !Array.isArray(value) &&
-        [Object.prototype, null].includes(Object.getPrototypeOf(value))
-    );
-}
 
 const utf8Encoder = new TextEncoder();
 
@@ -123,19 +109,6 @@ function cloneInput(input) {
         fail(CUSTOM_TEST_CODES.INVALID_CASE_INPUT);
         return null;
     }
-}
-
-/** Stored case input is deeply frozen: a renderer cannot edit a bound snapshot. */
-function deepFreeze(value) {
-    if (Array.isArray(value)) {
-        for (const item of value) deepFreeze(item);
-        return Object.freeze(value);
-    }
-    if (plain(value)) {
-        for (const child of Object.values(value)) deepFreeze(child);
-        return Object.freeze(value);
-    }
-    return value;
 }
 
 function scopeOf(scope) {

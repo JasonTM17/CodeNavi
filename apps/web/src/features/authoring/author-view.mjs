@@ -10,7 +10,7 @@ import {
     skeleton,
     markdown,
 } from '../../core/ui/dom.mjs';
-import { t, errorMessage } from '../../core/i18n/i18n.mjs';
+import { t, createLocaleBinder, errorMessage } from '../../core/i18n/i18n.mjs';
 import { api, base, freshSession, clientState } from '../../core/http/api.mjs';
 import { createSplitPane } from '../../components/split-pane.mjs';
 import { readDraft, writeDraft, clearDraft } from './author-draft.mjs';
@@ -88,22 +88,7 @@ export async function renderAuthorView(main, ctx) {
     let draftBannerKind = null;
     let discarding = false;
     const relabels = [];
-    const tx = (node, vi, en) => {
-        const apply = () => {
-            node.textContent = t(vi, en);
-        };
-        apply();
-        relabels.push(apply);
-        return node;
-    };
-    const attrTx = (node, name, vi, en) => {
-        const apply = () => {
-            node.setAttribute(name, t(vi, en));
-        };
-        apply();
-        relabels.push(apply);
-        return node;
-    };
+    const { tx, attrTx } = createLocaleBinder(relabels);
     function draftEligible() {
         const session = clientState.session;
         if (!session || clientState.sessionInvalid) return false;

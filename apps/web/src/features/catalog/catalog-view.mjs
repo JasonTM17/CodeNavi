@@ -32,7 +32,7 @@ import { anyModalOpen, isEditableTarget } from '../../core/interactions/shortcut
 
 import { pickRandomProblem } from '../../components/problem-drawer.mjs';
 import { mountAntdWidget } from '../../components/antd-bridge.mjs';
-import { recommendProblems } from '../../domain/recommendations.mjs';
+import { recommendProblems, formatRecommendationReason } from '../../domain/recommendations.mjs';
 import { buildActivityHeatmap, pickDailyChallenge } from '../../domain/engagement.mjs';
 import { projectShareableQuery } from '../../domain/navigation/route-state.mjs';
 
@@ -657,15 +657,6 @@ export async function renderCatalogView(main, ctx) {
     sidebarWidget = mountAntdWidget(sideColumn, 'CatalogSidebar', getSidebarProps());
     loadHeatmapData();
 
-    function recReasonText(rec) {
-        const reason = rec?.reason;
-        if (reason && typeof reason === 'object') {
-            const locale = getLocale();
-            return reason[locale] || reason.vi || reason.en || String(rec?.reasonKey || '');
-        }
-        return String(reason || rec?.reasonKey || '');
-    }
-
     function renderRecommendations() {
         if (!catalogSnapshotLoaded || !catalogSnapshot.length) {
             lastRecs = [];
@@ -697,7 +688,7 @@ export async function renderCatalogView(main, ctx) {
                 difficultyLabel: diffMap[rec.difficulty] || String(rec.difficulty || ''),
                 modeLabel: MODE_LABELS[rec.mode] || rec.mode || '',
                 pillar: problemTrack(rec.mode),
-                reason: recReasonText(rec),
+                reason: formatRecommendationReason(rec, getLocale()),
                 href: `${base}/problems/${rec.problemId}`,
             }));
         sidebarWidget?.update(getSidebarProps());

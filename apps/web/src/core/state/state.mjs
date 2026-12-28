@@ -1,3 +1,5 @@
+import { trackForMode } from '../../domain/tracks.mjs';
+
 // S1: single encapsulated client store. api.mjs re-exports this object as
 // `clientState` for backward compatibility; prefer the helpers below.
 const clientStore = {
@@ -41,10 +43,7 @@ export const TRACKS = Object.freeze([
 ]);
 
 export function problemTrack(mode) {
-    if (mode === 'sql_query') return 'sql';
-    if (mode === 'system_design') return 'system_design';
-    if (mode === 'design_pattern') return 'design_pattern';
-    return 'algorithm';
+    return trackForMode(mode);
 }
 
 export function starGlyphs(stars) {

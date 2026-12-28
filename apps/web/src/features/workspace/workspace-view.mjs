@@ -30,7 +30,7 @@ import {
     uid,
 } from '../../core/ui/dom.mjs';
 
-import { t, getLocale, MODE_LABELS, RUNTIME_LABELS, errorMessage } from '../../core/i18n/i18n.mjs';
+import { t, getLocale, createLocaleBinder, MODE_LABELS, RUNTIME_LABELS, errorMessage } from '../../core/i18n/i18n.mjs';
 import { displayProblemTitle } from '../../core/i18n/strings/problem-titles.mjs';
 import { icon } from '../../core/ui/icons.mjs';
 
@@ -59,7 +59,7 @@ import { createPatternBlueprint, renderPatternVerdict } from '../../components/p
 import { invalidateProfileStrip } from '../../components/profile-strip.mjs';
 import { loadSettings, saveSettings, FONT_SIZE_MIN, FONT_SIZE_MAX } from '../../domain/editor-settings.mjs';
 
-import { recommendNextProblem } from '../../domain/recommendations.mjs';
+import { recommendNextProblem, formatRecommendationReason } from '../../domain/recommendations.mjs';
 
 const CONSOLE_SPLIT_KEY = 'codenavi.consoleSplit';
 
@@ -197,22 +197,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
     const viewSignal = viewController.signal;
     const live = () => !disposed && routeActive();
     const relabels = [];
-    const tx = (node, vi, en) => {
-        const apply = () => {
-            node.textContent = t(vi, en);
-        };
-        apply();
-        relabels.push(apply);
-        return node;
-    };
-    const attrTx = (node, name, vi, en) => {
-        const apply = () => {
-            node.setAttribute(name, t(vi, en));
-        };
-        apply();
-        relabels.push(apply);
-        return node;
-    };
+    const { tx, attrTx } = createLocaleBinder(relabels);
     const onRelabel = (fn) => {
         fn();
         relabels.push(fn);
@@ -553,15 +538,6 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
         const resultBody = el('div', { class: 'cn-result-body' });
         const nextRecCache = new Map();
 
-        function nextRecReasonText(rec) {
-            const reason = rec?.reason;
-            if (reason && typeof reason === 'object') {
-                const locale = getLocale();
-                return reason[locale] || reason.vi || reason.en || String(rec?.reasonKey || '');
-            }
-            return String(reason || rec?.reasonKey || '');
-        }
-
         function buildNextRecBlock(rec) {
             const link = el(
                 'a',
@@ -580,7 +556,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                     ]),
                 ],
             );
-            const reasonText = nextRecReasonText(rec);
+            const reasonText = formatRecommendationReason(rec, getLocale());
             return el('div', { class: 'cn-next-rec' }, [
                 el('span', {
                     class: 'cn-next-rec-label',
