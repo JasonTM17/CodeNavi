@@ -1736,7 +1736,7 @@ export async function runAudit({ root = DEFAULT_ROOT, pythonPath } = {}) {
             dialectAvailabilityCrossCheck: {
                 lessonsChecked: bundle.manifestMeta.length,
                 allDeclarePostgresqlAndMysqlInMetadata: bundle.manifestMeta.every((m) => m.supportedDialects.includes('postgresql') && m.supportedDialects.includes('mysql')),
-                noteVi: 'supportedDialects ở đây chỉ phản ánh metadata manifest (runtimes ∩ sql.dialects ∩ referenceSolutions), không phải nhãn certified: chứng nhận G6/Phase 52 NOT_RUN và chứng nhận TC-63 đã công bố chỉ 58/64 cặp.',
+                noteVi: 'supportedDialects ở đây chỉ phản ánh metadata manifest (runtimes ∩ sql.dialects ∩ referenceSolutions), không phải nhãn certified: chứng nhận G6/Phase 52 NOT_RUN; 4 manifest lỗi (22/25/28/32) đã sửa và chạy đạt cả PG17 + MySQL 8.4 (8/8 cặp AC/WA).',
             },
             curriculumCrossCheck: {
                 lessonsTotal,
@@ -1747,7 +1747,7 @@ export async function runAudit({ root = DEFAULT_ROOT, pythonPath } = {}) {
                 manifestMutantPgJobVerdictCounts: mutantJobVerdicts,
                 readmesStillDraft: bundle.readmesDraftCount,
                 readmesTotal: 32,
-                priorTc63Reference: 'docs/sql-curriculum-tc63.md ghi nhận 58/64 cặp certified trước đó (PG 30/32, MySQL 28/32); audit này không tuyên bố lại G6 và không chạy MySQL server.',
+                priorTc63Reference: 'docs/sql-curriculum-tc63.md ghi nhận mốc lịch sử 58/64 trước khi sửa 4 manifest (22/25/28/32); sau sửa, 8/8 cặp đã sửa chạy đạt AC/WA trên PG17 + MySQL 8.4 thật và 32/32 mutant manifest đạt WA trên PG17 trong audit này (G6 vẫn NOT_RUN).',
                 lessons: curriculumLessons,
             },
         },

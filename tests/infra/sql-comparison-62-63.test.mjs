@@ -243,8 +243,8 @@ test('P63 item 2 full curriculum mapping: 32/32 correct passed, 32/32 wrong reje
         assert.ok(Array.isArray(lesson.supportedDialectsPerManifest));
     }
     assert.equal(levels.size, 32);
-    // Manifest mutant outcome cross-check documented honestly (TC-63 PG distribution).
-    assert.equal(cc.manifestMutantPgJobVerdictCounts.WA, 30);
+    // All 32 manifest mutants are rejected as WA on PostgreSQL 17.
+    assert.equal(cc.manifestMutantPgJobVerdictCounts.WA, 32);
 });
 
 test('test file wall time stays below 120s budget', () => {

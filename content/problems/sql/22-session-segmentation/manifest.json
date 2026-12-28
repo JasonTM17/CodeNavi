@@ -490,14 +490,14 @@
   },
   "referenceSolutions": {
     "postgresql": "WITH lagged AS (SELECT user_id, event_at, LAG(event_at) OVER (PARTITION BY user_id ORDER BY event_at) AS prev_at FROM clicks) SELECT user_id, SUM(CASE WHEN prev_at IS NULL OR EXTRACT(EPOCH FROM (event_at - prev_at)) > 1800 THEN 1 ELSE 0 END) AS session_count FROM lagged GROUP BY user_id",
-    "mysql": "WITH lagged AS (SELECT user_id, event_at, LAG(event_at) OVER (PARTITION BY user_id ORDER BY event_at) AS prev_at FROM clicks) SELECT user_id, SUM(CASE WHEN prev_at IS NULL OR event_at > DATE_ADD(prev_at, INTERVAL 30 MINUTE) THEN 1 ELSE 0 END) AS session_count FROM lagged GROUP BY user_id"
+    "mysql": "WITH lagged AS (SELECT user_id, event_at, LAG(event_at) OVER (PARTITION BY user_id ORDER BY event_at) AS prev_at FROM clicks) SELECT user_id, CAST(SUM(CASE WHEN prev_at IS NULL OR event_at > DATE_ADD(prev_at, INTERVAL 30 MINUTE) THEN 1 ELSE 0 END) AS SIGNED) AS session_count FROM lagged GROUP BY user_id"
   },
   "mutantSolutions": {
     "postgresql": [
       "WITH lagged AS (SELECT user_id, event_at, LAG(event_at) OVER (PARTITION BY user_id ORDER BY event_at) AS prev_at FROM clicks) SELECT user_id, SUM(CASE WHEN prev_at IS NULL OR EXTRACT(EPOCH FROM (event_at - prev_at)) >= 1800 THEN 1 ELSE 0 END) AS session_count FROM lagged GROUP BY user_id"
     ],
     "mysql": [
-      "WITH lagged AS (SELECT user_id, event_at, LAG(event_at) OVER (PARTITION BY user_id ORDER BY event_at) AS prev_at FROM clicks) SELECT user_id, SUM(CASE WHEN prev_at IS NULL OR event_at >= DATE_ADD(prev_at, INTERVAL 30 MINUTE) THEN 1 ELSE 0 END) AS session_count FROM lagged GROUP BY user_id"
+      "WITH lagged AS (SELECT user_id, event_at, LAG(event_at) OVER (PARTITION BY user_id ORDER BY event_at) AS prev_at FROM clicks) SELECT user_id, CAST(SUM(CASE WHEN prev_at IS NULL OR event_at >= DATE_ADD(prev_at, INTERVAL 30 MINUTE) THEN 1 ELSE 0 END) AS SIGNED) AS session_count FROM lagged GROUP BY user_id"
     ]
   },
   "sql": {

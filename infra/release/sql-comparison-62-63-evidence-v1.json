@@ -718,9 +718,9 @@
   },
   "phase63": {
     "curriculumCrossCheck": {
-      "correctDatasetACAcrossCurriculum": 140,
+      "correctDatasetACAcrossCurriculum": 141,
       "correctPassed": 32,
-      "datasetsTotalAcrossCurriculum": 140,
+      "datasetsTotalAcrossCurriculum": 141,
       "lessons": [
         {
           "correct": {
@@ -2998,12 +2998,12 @@
           "engineDifferenceReason": "Cùng câu SQL nhưng xử lý chia cho 0 khác engine: PG chia 0 ném lỗi runtime RE (SQLSTATE 22012), MySQL trong SELECT trả NULL kèm warning. Đây chính là lý do mutant bỏ guard prev_rev=0 bị RE trên PG nhưng lọt AC trên MySQL (TC-63). Biến thể sai chính của audit này đảo dấu tử số nên cho WA RESULT_MISMATCH trên PG, tránh bẫy chia 0.",
           "levelId": "84",
           "manifestMutantOnPg": {
-            "comparatorRejectedDatasets": 0,
+            "comparatorRejectedDatasets": 1,
             "datasetsAC": 4,
             "datasetsRun": 5,
-            "executionErrorDatasets": 1,
-            "jobReasonFirstNonAC": "SQL_EXECUTION_ERROR",
-            "jobVerdictFirstNonAC": "RE",
+            "executionErrorDatasets": 0,
+            "jobReasonFirstNonAC": "RESULT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
             "publicDataset": {
               "actualRowCount": 3,
               "comparisonReasonCode": "ACCEPTED",
@@ -3015,7 +3015,7 @@
             },
             "summaryCodeCounts": {
               "ACCEPTED": 4,
-              "SQL_EXECUTION_ERROR": 1
+              "RESULT_MISMATCH": 1
             }
           },
           "misconceptionCode": "INVERTED_GROWTH_NUMERATOR",
@@ -3244,8 +3244,8 @@
         {
           "correct": {
             "comparatorRejectedDatasets": 0,
-            "datasetsAC": 5,
-            "datasetsRun": 5,
+            "datasetsAC": 6,
+            "datasetsRun": 6,
             "executionErrorDatasets": 0,
             "jobReasonFirstNonAC": "ACCEPTED",
             "jobVerdictFirstNonAC": "AC",
@@ -3259,12 +3259,12 @@
               "verdict": "AC"
             },
             "summaryCodeCounts": {
-              "ACCEPTED": 5
+              "ACCEPTED": 6
             }
           },
           "correctPassed": true,
           "correctSqlDialect": "postgresql",
-          "datasetsTotal": 5,
+          "datasetsTotal": 6,
           "declaredRuntimes": [
             "mysql",
             "postgresql"
@@ -3274,12 +3274,12 @@
           "engineDifferenceReason": "Không có khác biệt cú pháp SQL giữa hai dialect cho bài này (referenceSolutions giống hệt), cùng mode comparator bag và không rơi vào bẫy SUM kiểu, /0 hay date arithmetic đã ghi nhận; so chuỗi ở comparator là exact trong khi collation DB của cả hai slot (en_US.utf8 và utf8mb4_0900_bin) đều phân biệt hoa/thường. Lưu ý MySQL server execution trong audit này là NOT_RUN.",
           "levelId": "87",
           "manifestMutantOnPg": {
-            "comparatorRejectedDatasets": 0,
+            "comparatorRejectedDatasets": 1,
             "datasetsAC": 5,
-            "datasetsRun": 5,
+            "datasetsRun": 6,
             "executionErrorDatasets": 0,
-            "jobReasonFirstNonAC": "ACCEPTED",
-            "jobVerdictFirstNonAC": "AC",
+            "jobReasonFirstNonAC": "RESULT_MISMATCH",
+            "jobVerdictFirstNonAC": "WA",
             "publicDataset": {
               "actualRowCount": 1,
               "comparisonReasonCode": "ACCEPTED",
@@ -3290,7 +3290,8 @@
               "verdict": "AC"
             },
             "summaryCodeCounts": {
-              "ACCEPTED": 5
+              "ACCEPTED": 5,
+              "RESULT_MISMATCH": 1
             }
           },
           "misconceptionCode": "BOM_MULTIPLIER_IGNORED",
@@ -3307,9 +3308,9 @@
             "cost-rollup"
           ],
           "wrong": {
-            "comparatorRejectedDatasets": 3,
+            "comparatorRejectedDatasets": 4,
             "datasetsAC": 2,
-            "datasetsRun": 5,
+            "datasetsRun": 6,
             "executionErrorDatasets": 0,
             "jobReasonFirstNonAC": "RESULT_MISMATCH",
             "jobVerdictFirstNonAC": "WA",
@@ -3324,7 +3325,7 @@
             },
             "summaryCodeCounts": {
               "ACCEPTED": 2,
-              "RESULT_MISMATCH": 3
+              "RESULT_MISMATCH": 4
             },
             "wrongRejectedByComparator": true
           },
@@ -3641,7 +3642,7 @@
             "mysql": "SUM(CASE...) -> NEWDECIMAL -> decimal (lệch spec integer)",
             "mysqlServerExecutionThisAudit": "NOT_RUN",
             "postgres": "SUM(CASE...) -> bigint -> integer",
-            "sqlStringsIdentical": true,
+            "sqlStringsIdentical": false,
             "summaryVi": "Cùng câu SQL nhưng SUM(CASE...) trên MySQL trả NEWDECIMAL (decimal) trong khi spec khai breached integer; PG SUM(int4) trả bigint (integer) nên PG AC còn MySQL bị comparator chặn COLUMN_TYPE_MISMATCH (TC-63)."
           },
           "engineDifferenceReason": "Cùng câu SQL nhưng SUM(CASE...) trên MySQL trả NEWDECIMAL (decimal) trong khi spec khai breached integer; PG SUM(int4) trả bigint (integer) nên PG AC còn MySQL bị comparator chặn COLUMN_TYPE_MISMATCH (TC-63).",
@@ -3709,11 +3710,9 @@
       ],
       "lessonsTotal": 32,
       "manifestMutantPgJobVerdictCounts": {
-        "AC": 1,
-        "RE": 1,
-        "WA": 30
+        "WA": 32
       },
-      "priorTc63Reference": "docs/sql-curriculum-tc63.md ghi nhận 58/64 cặp certified trước đó (PG 30/32, MySQL 28/32); audit này không tuyên bố lại G6 và không chạy MySQL server.",
+      "priorTc63Reference": "docs/sql-curriculum-tc63.md ghi nhận mốc lịch sử 58/64 trước khi sửa 4 manifest (22/25/28/32); sau sửa, 8/8 cặp đã sửa chạy đạt AC/WA trên PG17 + MySQL 8.4 thật và 32/32 mutant manifest đạt WA trên PG17 trong audit này (G6 vẫn NOT_RUN).",
       "readmesStillDraft": 32,
       "readmesTotal": 32,
       "wrongRejectedByComparator": 32
@@ -3721,7 +3720,7 @@
     "dialectAvailabilityCrossCheck": {
       "allDeclarePostgresqlAndMysqlInMetadata": true,
       "lessonsChecked": 32,
-      "noteVi": "supportedDialects ở đây chỉ phản ánh metadata manifest (runtimes ∩ sql.dialects ∩ referenceSolutions), không phải nhãn certified: chứng nhận G6/Phase 52 NOT_RUN và chứng nhận TC-63 đã công bố chỉ 58/64 cặp."
+      "noteVi": "supportedDialects ở đây chỉ phản ánh metadata manifest (runtimes ∩ sql.dialects ∩ referenceSolutions), không phải nhãn certified: chứng nhận G6/Phase 52 NOT_RUN; 4 manifest lỗi (22/25/28/32) đã sửa và chạy đạt cả PG17 + MySQL 8.4 (8/8 cặp AC/WA)."
     },
     "draftDialectSwitchDom": {
       "dialectBackPgLabel": "postgresql",
@@ -4226,8 +4225,8 @@
   "scope": "phase-62-sql-comparison-ui-and-phase-63-curriculum-checks",
   "summary": {
     "correctPassed": 32,
-    "curriculumCorrectDatasetAC": 140,
-    "curriculumDatasetsTotal": 140,
+    "curriculumCorrectDatasetAC": 141,
+    "curriculumDatasetsTotal": 141,
     "draftModelLessonsChecked": 32,
     "draftModelRoundTripPreserved": 32,
     "draftSwitchDomPass": true,

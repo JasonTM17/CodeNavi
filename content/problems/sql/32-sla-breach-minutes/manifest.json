@@ -626,14 +626,14 @@
   },
   "referenceSolutions": {
     "postgresql": "SELECT queue, SUM(CASE WHEN closed <> 'yes' OR minutes_open IS NULL OR minutes_open > sla_limit THEN 1 ELSE 0 END) AS breached, CAST(SUM(CASE WHEN closed <> 'yes' OR minutes_open IS NULL OR minutes_open > sla_limit THEN 1 ELSE 0 END) * 100.0 / COUNT(*) AS DECIMAL(10,2)) AS breach_pct FROM tickets GROUP BY queue",
-    "mysql": "SELECT queue, SUM(CASE WHEN closed <> 'yes' OR minutes_open IS NULL OR minutes_open > sla_limit THEN 1 ELSE 0 END) AS breached, CAST(SUM(CASE WHEN closed <> 'yes' OR minutes_open IS NULL OR minutes_open > sla_limit THEN 1 ELSE 0 END) * 100.0 / COUNT(*) AS DECIMAL(10,2)) AS breach_pct FROM tickets GROUP BY queue"
+    "mysql": "SELECT queue, CAST(SUM(CASE WHEN closed <> 'yes' OR minutes_open IS NULL OR minutes_open > sla_limit THEN 1 ELSE 0 END) AS SIGNED) AS breached, CAST(SUM(CASE WHEN closed <> 'yes' OR minutes_open IS NULL OR minutes_open > sla_limit THEN 1 ELSE 0 END) * 100.0 / COUNT(*) AS DECIMAL(10,2)) AS breach_pct FROM tickets GROUP BY queue"
   },
   "mutantSolutions": {
     "postgresql": [
       "SELECT queue, SUM(CASE WHEN closed <> 'yes' OR minutes_open IS NULL OR minutes_open >= sla_limit THEN 1 ELSE 0 END) AS breached, CAST(SUM(CASE WHEN closed <> 'yes' OR minutes_open IS NULL OR minutes_open >= sla_limit THEN 1 ELSE 0 END) * 100.0 / COUNT(*) AS DECIMAL(10,2)) AS breach_pct FROM tickets GROUP BY queue"
     ],
     "mysql": [
-      "SELECT queue, SUM(CASE WHEN closed <> 'yes' OR minutes_open IS NULL OR minutes_open >= sla_limit THEN 1 ELSE 0 END) AS breached, CAST(SUM(CASE WHEN closed <> 'yes' OR minutes_open IS NULL OR minutes_open >= sla_limit THEN 1 ELSE 0 END) * 100.0 / COUNT(*) AS DECIMAL(10,2)) AS breach_pct FROM tickets GROUP BY queue"
+      "SELECT queue, CAST(SUM(CASE WHEN closed <> 'yes' OR minutes_open IS NULL OR minutes_open >= sla_limit THEN 1 ELSE 0 END) AS SIGNED) AS breached, CAST(SUM(CASE WHEN closed <> 'yes' OR minutes_open IS NULL OR minutes_open >= sla_limit THEN 1 ELSE 0 END) * 100.0 / COUNT(*) AS DECIMAL(10,2)) AS breach_pct FROM tickets GROUP BY queue"
     ]
   },
   "sql": {
