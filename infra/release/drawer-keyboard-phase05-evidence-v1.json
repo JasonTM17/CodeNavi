@@ -1,0 +1,615 @@
+{
+  "allChecksPassed": true,
+  "checks": {
+    "draftPreservedAcrossResizeCloseReopen": true,
+    "focusReturnValidatorsPass": true,
+    "focusReturnsExactlyOnceCloseButton": true,
+    "focusReturnsExactlyOnceEscape": true,
+    "negativeControlsCatchDefects": true,
+    "noLeftoverOverlayOrListenerTimerLeak": true,
+    "openEnterKeyboardOnly": true,
+    "openSpaceKeyboardOnly": true,
+    "resizeClampAndKeyboardPointer": true,
+    "tabTrapStaysInsideDialog": true,
+    "zeroPageErrors": true
+  },
+  "closeFocus": {
+    "closeButtonEnter": {
+      "activeElementId": "drawer-opener",
+      "activeElementIsOpener": true,
+      "closeClickDetail": 0,
+      "closeReason": "close-button",
+      "extraEscapeCloseCountAfter": 2,
+      "extraEscapeFocusDelta": 0,
+      "ok": true,
+      "openerFocusEventsAfter500ms": 4,
+      "openerFocusEventsBeforeClose": 3,
+      "openerFocusEventsDeltaDuringCloseAnd500ms": 1,
+      "openerFocusinEventsDeltaDuringCloseAnd500ms": 1,
+      "validation": {
+        "activeElementIsOpener": true,
+        "actual": 1,
+        "expected": 1,
+        "failures": [],
+        "ok": true
+      }
+    },
+    "closedStateInvariantsAfterFirstClose": {
+      "expectedOverlayMounted": false,
+      "failures": [],
+      "focusReturnedAtMostOnce": true,
+      "ok": true,
+      "overlayMounted": false,
+      "phase": "closed",
+      "widthWithinBounds": true
+    },
+    "closedStateInvariantsAfterSecondClose": {
+      "expectedOverlayMounted": false,
+      "failures": [],
+      "focusReturnedAtMostOnce": true,
+      "ok": true,
+      "overlayMounted": false,
+      "phase": "closed",
+      "widthWithinBounds": true
+    },
+    "escape": {
+      "activeElementId": "drawer-opener",
+      "activeElementIsOpener": true,
+      "closeReason": "escape",
+      "extraEscapeCloseCountAfter": 1,
+      "extraEscapeFocusDelta": 0,
+      "lateAddedControlFocusDelta": 0,
+      "lateAddedControlKeepsOpenerFocused": true,
+      "ok": true,
+      "openerFocusEventsAfter500ms": 2,
+      "openerFocusEventsAfterLateSave": 2,
+      "openerFocusEventsBeforeClose": 1,
+      "openerFocusEventsDeltaDuringCloseAnd500ms": 1,
+      "openerFocusEventsDeltaImmediate": 1,
+      "openerFocusEventsImmediatelyAfterClose": 2,
+      "openerFocusinEventsDeltaDuringCloseAnd500ms": 1,
+      "validation": {
+        "activeElementIsOpener": true,
+        "actual": 1,
+        "expected": 1,
+        "failures": [],
+        "ok": true
+      }
+    },
+    "ok": true,
+    "openStateInvariantsControl": {
+      "expectedOverlayMounted": true,
+      "failures": [],
+      "focusReturnedAtMostOnce": true,
+      "ok": true,
+      "overlayMounted": true,
+      "phase": "open",
+      "widthWithinBounds": true
+    },
+    "reopenState": {
+      "draftVersion": 1,
+      "focusReturnCountAfterReopenReset": true,
+      "lastSaveOutcomeBeforeCycle2Close": "preserved",
+      "savedVersion": 1,
+      "widthAfterReopen": 368,
+      "widthPersisted": true
+    }
+  },
+  "draft": {
+    "afterReopenText": "Lời giải: quy hoạch động O(n²) — nháp 🚀\nDòng 2: kiểm tra dấu tiếng Việt ă â đ ê ô ơ ư\nDòng 3: ắ ằ ẳ ẵ ặ ấ ầ ẩ ẫ ậ\nDòng 4: emoji ✨🧪📝 và ngoặc «»\nDòng 5: giữ nháp khi đổi chiều rộng\nDòng 6: đóng rồi mở lại vẫn còn nguyên\nDòng 7: lưu bất đồng bộ muộn không mở lại\nDòng 8: không có lớp phủ tồn dư\nDòng 9: focus quay về nút mở đúng một lần\nDòng 10: kết thúc nháp",
+    "afterReopenUtf8Bytes": 491,
+    "afterResizesUtf8Bytes": 491,
+    "inputText": "Lời giải: quy hoạch động O(n²) — nháp 🚀\nDòng 2: kiểm tra dấu tiếng Việt ă â đ ê ô ơ ư\nDòng 3: ắ ằ ẳ ẵ ặ ấ ầ ẩ ẫ ậ\nDòng 4: emoji ✨🧪📝 và ngoặc «»\nDòng 5: giữ nháp khi đổi chiều rộng\nDòng 6: đóng rồi mở lại vẫn còn nguyên\nDòng 7: lưu bất đồng bộ muộn không mở lại\nDòng 8: không có lớp phủ tồn dư\nDòng 9: focus quay về nút mở đúng một lần\nDòng 10: kết thúc nháp",
+    "lateSaveDraftValidation": {
+      "afterUtf8Bytes": 491,
+      "beforeUtf8Bytes": 491,
+      "byteEqual": true,
+      "failures": [],
+      "ok": true,
+      "textEqual": true
+    },
+    "lateSaveFocusStable": true,
+    "lateSaveResolution": {
+      "applied": true,
+      "closeCount": 1,
+      "draft": "Lời giải: quy hoạch động O(n²) — nháp 🚀\nDòng 2: kiểm tra dấu tiếng Việt ă â đ ê ô ơ ư\nDòng 3: ắ ằ ẳ ẵ ặ ấ ầ ẩ ẫ ậ\nDòng 4: emoji ✨🧪📝 và ngoặc «»\nDòng 5: giữ nháp khi đổi chiều rộng\nDòng 6: đóng rồi mở lại vẫn còn nguyên\nDòng 7: lưu bất đồng bộ muộn không mở lại\nDòng 8: không có lớp phủ tồn dư\nDòng 9: focus quay về nút mở đúng một lần\nDòng 10: kết thúc nháp",
+      "drawerPanelCount": 0,
+      "effects": {
+        "overwroteDraft": false,
+        "reopened": false
+      },
+      "openCount": 1,
+      "overlayElementCount": 0,
+      "overlayMounted": false,
+      "phaseAfter": "closed",
+      "reason": "saved-after-close"
+    },
+    "lateSaveStayedClosed": true,
+    "ok": true,
+    "overflowingBeforeClose": true,
+    "pendingSaveAtClose": true,
+    "pendingSaveToken": 1,
+    "reopenValidation": {
+      "afterUtf8Bytes": 491,
+      "beforeUtf8Bytes": 491,
+      "byteEqual": true,
+      "failures": [],
+      "ok": true,
+      "textEqual": true
+    },
+    "resizeValidation": {
+      "afterUtf8Bytes": 491,
+      "beforeUtf8Bytes": 491,
+      "byteEqual": true,
+      "failures": [],
+      "ok": true,
+      "textEqual": true
+    },
+    "scrollPreserved": true,
+    "scrollTopAfterReopen": 127,
+    "scrollTopAfterResizes": 127,
+    "scrollTopAfterTyping": 107,
+    "scrollTopBeforeClose": 127,
+    "typedEqualsInput": true,
+    "typedText": "Lời giải: quy hoạch động O(n²) — nháp 🚀\nDòng 2: kiểm tra dấu tiếng Việt ă â đ ê ô ơ ư\nDòng 3: ắ ằ ẳ ẵ ặ ấ ầ ẩ ẫ ậ\nDòng 4: emoji ✨🧪📝 và ngoặc «»\nDòng 5: giữ nháp khi đổi chiều rộng\nDòng 6: đóng rồi mở lại vẫn còn nguyên\nDòng 7: lưu bất đồng bộ muộn không mở lại\nDòng 8: không có lớp phủ tồn dư\nDòng 9: focus quay về nút mở đúng một lần\nDòng 10: kết thúc nháp",
+    "typedUtf8Bytes": 491
+  },
+  "instrumentation": {
+    "listeners": "CDP DOMDebugger.getEventListeners on window, document, opener and background button; addInitScript tracked setTimeout/clearTimeout/setInterval/clearInterval active handles.",
+    "network": "context.route fulfills only the virtual origin; every other origin is aborted and counted.",
+    "timers": "addInitScript wraps setTimeout/clearTimeout/setInterval/clearInterval with active-handle Sets; snapshot taken at baseline and after close."
+  },
+  "keyboardOpen": {
+    "enter": {
+      "activeElementId": "drawer-close",
+      "ariaExpanded": "true",
+      "ariaLabelledby": "drawer-title",
+      "ariaModal": "true",
+      "backdropCount": 1,
+      "bodyHasModalClass": true,
+      "bodyOverflow": "hidden",
+      "dialogElements": 1,
+      "dialogRole": "dialog",
+      "focusInsideDialog": true,
+      "headerInert": true,
+      "mainInert": true,
+      "method": "Enter",
+      "mouseClicksDuringOpen": 0,
+      "ok": true,
+      "openClickDetail": 0,
+      "overlayCount": 1,
+      "overlayDisplay": "flex",
+      "overlayPresent": true,
+      "phase": "open"
+    },
+    "space": {
+      "activeElementId": "drawer-close",
+      "ariaExpanded": "true",
+      "ariaLabelledby": "drawer-title",
+      "ariaModal": "true",
+      "backdropCount": 1,
+      "bodyHasModalClass": true,
+      "bodyOverflow": "hidden",
+      "dialogElements": 1,
+      "dialogRole": "dialog",
+      "focusInsideDialog": true,
+      "headerInert": true,
+      "mainInert": true,
+      "method": "Space",
+      "mouseClicksDuringOpen": 0,
+      "ok": true,
+      "openClickDetail": 0,
+      "overlayCount": 1,
+      "overlayDisplay": "flex",
+      "overlayPresent": true,
+      "phase": "open"
+    }
+  },
+  "negativeControls": {
+    "allModelChecksPassed": true,
+    "doubleRestoreVariant": {
+      "activeId": "drawer-opener",
+      "blockedExternalRequests": 0,
+      "closeCount": 1,
+      "openerFocusEventsDelta": 2,
+      "overlayElementCount": 0,
+      "pageErrors": [],
+      "validation": {
+        "activeElementIsOpener": true,
+        "actual": 2,
+        "expected": 1,
+        "failures": [
+          "focus-restored-multiple-times"
+        ],
+        "ok": false
+      },
+      "variant": "double-restore"
+    },
+    "modelNegativeChecks": {
+      "doubleFocusRestoreRejected": true,
+      "focusCountOneAccepted": true,
+      "focusCountTwoRejected": true,
+      "focusCountZeroRejected": true,
+      "leftoverOverlayRejected": true,
+      "listenerDeltaRejected": true,
+      "overlayInvariantAfterCloseRejectsLeftover": true,
+      "staleSaveDoesNotOverwriteOrReopen": true,
+      "staleSaveTokenRejected": true
+    },
+    "noRestoreVariant": {
+      "activeId": null,
+      "blockedExternalRequests": 0,
+      "closeCount": 1,
+      "openerFocusEventsDelta": 0,
+      "overlayElementCount": 0,
+      "pageErrors": [],
+      "validation": {
+        "activeElementIsOpener": false,
+        "actual": 0,
+        "expected": 1,
+        "failures": [
+          "focus-not-restored",
+          "active-element-not-opener"
+        ],
+        "ok": false
+      },
+      "variant": "no-restore"
+    },
+    "ok": true
+  },
+  "overlayCleanup": {
+    "afterFirstClose": {
+      "backdropCount": 0,
+      "backgroundClickDelta": 1,
+      "backgroundInert": false,
+      "baselineCdpListeners": {
+        "background": 1,
+        "document": 0,
+        "opener": 3,
+        "window": 14
+      },
+      "baselineTimers": {
+        "activeIntervals": 0,
+        "activeTimeouts": 0
+      },
+      "bodyHasModalClass": false,
+      "bodyOverflow": "visible",
+      "bodyOverflowHidden": false,
+      "cdpListenersAfterClose": {
+        "background": 1,
+        "document": 0,
+        "opener": 3,
+        "window": 14
+      },
+      "cdpListenersDuringOpen": {
+        "background": 1,
+        "document": 2,
+        "opener": 3,
+        "window": 14
+      },
+      "dialogElementCount": 0,
+      "drawerLayerCount": 0,
+      "headerInert": false,
+      "hitTestExpectedId": "background-action",
+      "hitTestId": "background-action",
+      "immediateSnapshot": {
+        "ariaExpanded": "false",
+        "dialogElementCount": 0,
+        "overlayElementCount": 0,
+        "overlayMountedState": false,
+        "phase": "closed",
+        "visibleOverlayCount": 0
+      },
+      "listenerDeltaAfterClose": {
+        "background": 0,
+        "document": 0,
+        "opener": 0,
+        "window": 0
+      },
+      "listenerDeltaDuringOpen": {
+        "background": 0,
+        "document": 2,
+        "opener": 0,
+        "window": 0
+      },
+      "mainInert": false,
+      "overlayElementCount": 0,
+      "timerDeltaAfterClose": {
+        "activeIntervals": 0,
+        "activeTimeouts": 0
+      },
+      "timersAfterClose": {
+        "activeIntervals": 0,
+        "activeTimeouts": 0
+      },
+      "validation": {
+        "failures": [],
+        "ok": true
+      },
+      "visibleOverlayCount": 0
+    },
+    "afterSecondClose": {
+      "backdropCount": 0,
+      "backgroundInert": false,
+      "bodyHasModalClass": false,
+      "bodyOverflow": "visible",
+      "bodyOverflowHidden": false,
+      "cdpListenersAfterClose": {
+        "background": 1,
+        "document": 0,
+        "opener": 3,
+        "window": 14
+      },
+      "dialogElementCount": 0,
+      "drawerLayerCount": 0,
+      "headerInert": false,
+      "hitTestExpectedId": "background-action",
+      "hitTestId": "background-action",
+      "listenerDeltaAfterClose": {
+        "background": 0,
+        "document": 0,
+        "opener": 0,
+        "window": 0
+      },
+      "mainInert": false,
+      "overlayElementCount": 0,
+      "timerDeltaAfterClose": {
+        "activeIntervals": 0,
+        "activeTimeouts": 0
+      },
+      "timersAfterClose": {
+        "activeIntervals": 0,
+        "activeTimeouts": 0
+      },
+      "validation": {
+        "failures": [],
+        "ok": true
+      },
+      "visibleOverlayCount": 0
+    },
+    "ok": true
+  },
+  "pageErrors": [],
+  "payloadSha256": "f237b557ef61c5dfe36f969f0061c2e5def2a2e549f5ccfe0ad6e4bbfaf349cb",
+  "phase": 5,
+  "resize": {
+    "cancelMidDragRestoredWidth": true,
+    "draftBytesIdenticalAcrossResizes": true,
+    "draftResizeValidation": {
+      "afterUtf8Bytes": 491,
+      "beforeUtf8Bytes": 491,
+      "byteEqual": true,
+      "failures": [],
+      "ok": true,
+      "textEqual": true
+    },
+    "escapeDuringResizeCancelledOnlyResize": true,
+    "escapeDuringResizePhaseStayedOpen": true,
+    "expectedWidths": {
+      "arrowAtMax": 720,
+      "arrowAtMin": 320,
+      "arrowRightStep": 584,
+      "dragLeft140": 560,
+      "endMax": 720,
+      "escapeCancelRestored": 320,
+      "escapeDuringDrag": 380,
+      "finalTwice": 368,
+      "homeMin": 320,
+      "initial": 420,
+      "pointerCancelDuringDrag": 420,
+      "pointerCancelRestored": 320
+    },
+    "maxWidth": 720,
+    "minWidth": 320,
+    "step": 24,
+    "transitions": [
+      {
+        "ariaValueNow": "420",
+        "draftUtf8Bytes": 491,
+        "isResizing": false,
+        "maxWidth": 720,
+        "method": "open-default",
+        "minWidth": 320,
+        "phase": "open",
+        "stateWidth": 420,
+        "step": "initial-open-default",
+        "width": 420,
+        "withinBounds": true
+      },
+      {
+        "ariaValueNow": "560",
+        "draftUtf8Bytes": 491,
+        "isResizing": false,
+        "maxWidth": 720,
+        "method": "pointer-drag",
+        "minWidth": 320,
+        "phase": "open",
+        "stateWidth": 560,
+        "step": "pointer-drag-left-140",
+        "width": 560,
+        "withinBounds": true
+      },
+      {
+        "ariaValueNow": "584",
+        "draftUtf8Bytes": 491,
+        "isResizing": false,
+        "maxWidth": 720,
+        "method": "keyboard",
+        "minWidth": 320,
+        "phase": "open",
+        "stateWidth": 584,
+        "step": "keyboard-arrow-right-step",
+        "width": 584,
+        "withinBounds": true
+      },
+      {
+        "ariaValueNow": "720",
+        "draftUtf8Bytes": 491,
+        "isResizing": false,
+        "maxWidth": 720,
+        "method": "keyboard",
+        "minWidth": 320,
+        "phase": "open",
+        "stateWidth": 720,
+        "step": "keyboard-end-clamp-max",
+        "width": 720,
+        "withinBounds": true
+      },
+      {
+        "ariaValueNow": "720",
+        "draftUtf8Bytes": 491,
+        "isResizing": false,
+        "maxWidth": 720,
+        "method": "keyboard",
+        "minWidth": 320,
+        "phase": "open",
+        "stateWidth": 720,
+        "step": "keyboard-arrow-right-at-max",
+        "width": 720,
+        "withinBounds": true
+      },
+      {
+        "ariaValueNow": "320",
+        "draftUtf8Bytes": 491,
+        "isResizing": false,
+        "maxWidth": 720,
+        "method": "keyboard",
+        "minWidth": 320,
+        "phase": "open",
+        "stateWidth": 320,
+        "step": "keyboard-home-clamp-min",
+        "width": 320,
+        "withinBounds": true
+      },
+      {
+        "ariaValueNow": "320",
+        "draftUtf8Bytes": 491,
+        "isResizing": false,
+        "maxWidth": 720,
+        "method": "keyboard",
+        "minWidth": 320,
+        "phase": "open",
+        "stateWidth": 320,
+        "step": "keyboard-arrow-left-at-min",
+        "width": 320,
+        "withinBounds": true
+      },
+      {
+        "ariaValueNow": "420",
+        "draftUtf8Bytes": 491,
+        "isResizing": true,
+        "maxWidth": 720,
+        "method": "pointer-drag",
+        "minWidth": 320,
+        "phase": "open",
+        "stateWidth": 420,
+        "step": "mid-drag-before-pointercancel",
+        "width": 420,
+        "withinBounds": true
+      },
+      {
+        "ariaValueNow": "320",
+        "draftUtf8Bytes": 491,
+        "isResizing": false,
+        "maxWidth": 720,
+        "method": "pointercancel",
+        "minWidth": 320,
+        "phase": "open",
+        "stateWidth": 320,
+        "step": "pointercancel-restores-start-width",
+        "width": 320,
+        "withinBounds": true
+      },
+      {
+        "ariaValueNow": "380",
+        "draftUtf8Bytes": 491,
+        "isResizing": true,
+        "maxWidth": 720,
+        "method": "pointer-drag",
+        "minWidth": 320,
+        "phase": "open",
+        "stateWidth": 380,
+        "step": "mid-drag-before-escape",
+        "width": 380,
+        "withinBounds": true
+      },
+      {
+        "ariaValueNow": "320",
+        "draftUtf8Bytes": 491,
+        "isResizing": false,
+        "maxWidth": 720,
+        "method": "escape-during-resize",
+        "minWidth": 320,
+        "phase": "open",
+        "stateWidth": 320,
+        "step": "escape-cancels-resize-only",
+        "width": 320,
+        "withinBounds": true
+      },
+      {
+        "ariaValueNow": "368",
+        "draftUtf8Bytes": 491,
+        "isResizing": false,
+        "maxWidth": 720,
+        "method": "keyboard",
+        "minWidth": 320,
+        "phase": "open",
+        "stateWidth": 368,
+        "step": "keyboard-arrow-right-twice-final",
+        "width": 368,
+        "withinBounds": true
+      }
+    ],
+    "widthSequenceOk": true
+  },
+  "schemaVersion": 1,
+  "scope": {
+    "browserEngine": "Chromium via playwright-core headless",
+    "cleanHeadModulesUsed": [
+      "apps/web/src/core/ui/overlay.mjs"
+    ],
+    "cleanModuleExportsUsed": [
+      "createFocusTrap",
+      "setBackgroundInert",
+      "lockBackgroundScroll",
+      "focusableWithin"
+    ],
+    "dirtyWorkingTreeModulesImported": false,
+    "harnessWiring": "Local drawer DOM, width resizer, draft textarea and delayed-save deferred wired in the audit harness; production workspace-view/problem-drawer code is not imported or modified.",
+    "hostSocketsListened": 0,
+    "kind": "HARNESS_WITH_CLEAN_HEAD_MODULES_PLUS_PURE_MODEL",
+    "modelPath": "apps/web/src/domain/drawer-keyboard-model.mjs",
+    "productionWorkspaceViewWiringModified": false,
+    "productionWorkspaceViewWiringTested": false,
+    "virtualOrigin": "http://tc05-drawer.test"
+  },
+  "scopeLabels": {
+    "githubActionsCi": "NOT_RUN_CI",
+    "humanStudy": "NOT_RUN_HUMAN_STUDY",
+    "physicalDevice": "NOT_RUN_PHYSICAL_DEVICE",
+    "productionScreenIntegration": "NOT_RUN_PRODUCTION_SCREEN_INTEGRATION",
+    "screenReader": "NOT_RUN_SCREEN_READER",
+    "tc05": "PASS_HARNESS_WITH_CLEAN_MODULES_REAL_CHROMIUM"
+  },
+  "tabTrap": {
+    "allFocusStayedInsideDialog": true,
+    "backwardIds": [
+      "drawer-resizer",
+      "drawer-close",
+      "drawer-save",
+      "drawer-draft"
+    ],
+    "backwardTabs": 4,
+    "forwardIds": [
+      "drawer-resizer",
+      "drawer-draft",
+      "drawer-save",
+      "drawer-close",
+      "drawer-resizer",
+      "drawer-draft"
+    ],
+    "forwardTabs": 6,
+    "ok": true
+  },
+  "target": "TC-05"
+}
