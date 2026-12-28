@@ -135,6 +135,8 @@ def execute_job(raw: dict, config: SlotConfig, cancel: threading.Event | None = 
                 finally:
                     result["timingMs"]["query"] += round((time.monotonic()-step)*1000, 3)
                 # Cleanup is checked before accepting a dataset result.
+            if cancel.is_set():
+                raise JudgeError("CANCELED")
             step = time.monotonic()
             comparison = compare(expected, actual, spec.comparison, spec.limits)
             result["timingMs"]["compare"] += round((time.monotonic()-step)*1000, 3)
