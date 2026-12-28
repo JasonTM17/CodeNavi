@@ -1,0 +1,991 @@
+{
+  "auditDate": "2026-12-28",
+  "controls": {
+    "cookie": {
+      "accessControlAllowCredentialsAbsent": true,
+      "accessControlAllowOriginAbsent": true,
+      "hostOnlyNoDomain": true,
+      "httpOnly": true,
+      "maxAge604800": true,
+      "nameIsCodenaviSid": true,
+      "pathRoot": true,
+      "sameSiteLax": true,
+      "secureAbsentWhenFlagOff": true,
+      "sessionCacheControlNoStore": true,
+      "valueIs64Hex": true
+    },
+    "csp": {
+      "allClassesHaveCsp": true,
+      "allFrameDeny": true,
+      "allNosniff": true,
+      "allStatusesMatched": true,
+      "fontSrcHasGoogleFonts": true,
+      "frameAncestorsNone": true,
+      "header": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+      "objectSrcNone": true,
+      "responseClasses": [
+        {
+          "id": "root-redirect",
+          "status": 302,
+          "statusMatched": true
+        },
+        {
+          "id": "healthz",
+          "status": 200,
+          "statusMatched": true
+        },
+        {
+          "id": "readyz",
+          "status": 200,
+          "statusMatched": true
+        },
+        {
+          "id": "session-api",
+          "status": 200,
+          "statusMatched": true
+        },
+        {
+          "id": "spa-html",
+          "status": 200,
+          "statusMatched": true
+        },
+        {
+          "id": "static-js",
+          "status": 200,
+          "statusMatched": true
+        },
+        {
+          "id": "api-error",
+          "status": 404,
+          "statusMatched": true
+        },
+        {
+          "id": "missing-route",
+          "status": 404,
+          "statusMatched": true
+        }
+      ],
+      "scriptSrcNoUnsafeEval": true,
+      "scriptSrcNoUnsafeInline": true,
+      "scriptSrcSelfOnly": true,
+      "sessionNoStore": true,
+      "styleSrcHasGoogleFonts": true,
+      "styleSrcHasUnsafeInline": true,
+      "uniqueCspHeaderCount": 1
+    },
+    "defaultRosterCapabilities": {
+      "algorithmPresent": false,
+      "keys": [
+        "system_design:sysdesign_sim"
+      ],
+      "patternPresent": false,
+      "sqlPresent": false,
+      "status": 200,
+      "sysDesignPresent": true
+    },
+    "devLocalGuard": {
+      "deleteRouteErrorCode": null,
+      "deleteRouteStatus": 404,
+      "devOutboxErrorCode": "ROUTE_NOT_FOUND",
+      "devOutboxStatus": 404,
+      "devRoleErrorCode": "ROUTE_NOT_FOUND",
+      "devRoleStatus": 404
+    },
+    "metrics": {
+      "mainAppNoTokenErrorCode": "ROUTE_NOT_FOUND",
+      "mainAppNoTokenStatus": 404,
+      "noRosterNoTokenErrorCode": "UNAUTHORIZED",
+      "noRosterNoTokenStatus": 401,
+      "noRosterRightTokenContentType": "text/plain; version=0.0.4; charset=utf-8",
+      "noRosterRightTokenHasMetric": true,
+      "noRosterRightTokenStatus": 200,
+      "noRosterWrongTokenStatus": 401
+    },
+    "noCapabilityAdmission": {
+      "capabilitiesStatus": 200,
+      "capabilityCount": 0,
+      "readyStrictErrorCode": "CAPABILITIES_EMPTY",
+      "readyStrictStatus": 503,
+      "submitDelta": {
+        "audit": 0,
+        "operations": 0,
+        "problems": 0,
+        "records": 0,
+        "revisions": 0,
+        "tasks": 0
+      },
+      "submitErrorCode": "CAPABILITY_UNAVAILABLE",
+      "submitStatus": 503
+    },
+    "providers": {
+      "emailVerifyDeliverable": false,
+      "emailVerifyRequestStatus": 200,
+      "emailVerifyTokensCreated": 0,
+      "oidcProviderCount": 0,
+      "oidcProvidersStatus": 200,
+      "oidcUnknownErrorCode": "OIDC_PROVIDER_UNKNOWN",
+      "oidcUnknownStatus": 404,
+      "passwordForgotStatus": 200,
+      "passwordResetTokensCreated": 0
+    },
+    "rateLimiter": {
+      "limit": 1,
+      "secondCallErrorCode": "RATE_LIMITED"
+    },
+    "runtimeConfig": {
+      "devLocalRejected": true,
+      "missingMongoRejected": true,
+      "missingSessionSecretRejected": true,
+      "productionConfigValid": true,
+      "productionGoJudgeConfigured": false,
+      "productionMongoConfigured": true,
+      "productionPatternConfigured": false,
+      "productionSqlConfigured": false,
+      "sqlCertificateErrorCode": "SQL_CERTIFICATE_IDENTITY_REQUIRED"
+    }
+  },
+  "exceptionRegister": [
+    {
+      "expiresOn": "2027-02-13",
+      "id": "JUDGE-001",
+      "killSwitch": {
+        "kind": "RUNTIME_LIVE_PROBE",
+        "mechanism": "Judge profile is opt-in and uncertified runtimes are not advertised; admission fails closed with 503 CAPABILITY_UNAVAILABLE and zero writes.",
+        "probeIds": [
+          "judgeProfileOptIn",
+          "webNoDockerSocketNoPrivileged",
+          "defaultRosterOmitsUncertifiedRuntimes",
+          "noCapabilityAdmissionDenied",
+          "noRosterReadyStrictFailsClosed"
+        ],
+        "verified": true
+      },
+      "kind": "RUNTIME_LIVE_PROBE",
+      "limitation": "Kill switch blocks new uncertified execution; it does not certify Linux namespace/cgroup/seccomp isolation.",
+      "owner": "judge"
+    },
+    {
+      "expiresOn": "2027-02-13",
+      "id": "SQL-001",
+      "killSwitch": {
+        "kind": "RUNTIME_LIVE_PROBE",
+        "mechanism": "SQL executors are absent without a valid native certificate and token; SQL judge profile is opt-in; without capability admission fails closed.",
+        "probeIds": [
+          "judgeProfileOptIn",
+          "sqlCertificateRejected",
+          "sqlAbsentWithoutCertificate",
+          "noCapabilityAdmissionDenied"
+        ],
+        "verified": true
+      },
+      "kind": "RUNTIME_LIVE_PROBE",
+      "limitation": "Blocks admission without certificate evidence; does not prove Unix-socket/no-network/slot cleanup on Linux.",
+      "owner": "judge"
+    },
+    {
+      "expiresOn": "2027-02-13",
+      "id": "JUDGE-003",
+      "killSwitch": {
+        "kind": "RUNTIME_LIVE_PROBE",
+        "mechanism": "Pattern harness is not advertised as anti-cheat; without a certified capability admission fails closed with zero writes.",
+        "probeIds": [
+          "defaultRosterOmitsUncertifiedRuntimes",
+          "noCapabilityAdmissionDenied"
+        ],
+        "verified": true
+      },
+      "kind": "RUNTIME_LIVE_PROBE",
+      "limitation": "Does not claim Pattern nonce resistance; process/VM isolation remains required before advertising Pattern runtime.",
+      "owner": "judge"
+    },
+    {
+      "expiresOn": "2027-02-13",
+      "id": "F2",
+      "killSwitch": {
+        "kind": "CONFIG_ONLY",
+        "mechanism": "CSP is emitted centrally on every response class; narrowing style-src/font-src removes inline style and Google Fonts while strict script-src and frame-ancestors stay enforced.",
+        "probeIds": [
+          "cspCentralHeaderAllClasses",
+          "cspStrictScriptAndFrame",
+          "cspStyleExceptionPresent"
+        ],
+        "verified": true
+      },
+      "kind": "CONFIG_ONLY",
+      "limitation": "Config-time header change, not a runtime toggle; staging CSP report-only validation is NOT_RUN.",
+      "owner": "frontend"
+    },
+    {
+      "expiresOn": "2027-02-13",
+      "id": "P-01/P-02",
+      "killSwitch": {
+        "kind": "PARTIAL",
+        "mechanism": "Removing executor capabilities stops new submission admission with 503 and zero record/task/operation writes.",
+        "probeIds": [
+          "noCapabilityAdmissionDenied"
+        ],
+        "verified": true
+      },
+      "kind": "PARTIAL",
+      "limitation": "Partial: blocks new source intake only; it does not delete or expire already stored source, records, audit or user PII.",
+      "owner": "data"
+    },
+    {
+      "expiresOn": "2027-02-13",
+      "id": "AUTH-008",
+      "killSwitch": {
+        "kind": "RUNTIME_LIVE_PROBE",
+        "mechanism": "Missing OIDC provider returns 404 OIDC_PROVIDER_UNKNOWN; missing SMTP/verification delivery creates no reset or verification token.",
+        "probeIds": [
+          "oidcProviderFailClosed",
+          "passwordResetNoChannelFailsClosed",
+          "emailVerifyNoChannelFailsClosed"
+        ],
+        "verified": true
+      },
+      "kind": "RUNTIME_LIVE_PROBE",
+      "limitation": "Real external IdP and SMTP delivery remain NOT_RUN; local fail-closed behavior is proven.",
+      "owner": "identity"
+    },
+    {
+      "expiresOn": "2027-02-13",
+      "id": "AUTH-009",
+      "killSwitch": {
+        "kind": "PARTIAL",
+        "mechanism": "Sliding limiter rejects over-limit requests with 429 RATE_LIMITED.",
+        "probeIds": [
+          "rateLimitRejectsOverLimit"
+        ],
+        "verified": true
+      },
+      "kind": "PARTIAL",
+      "limitation": "Partial: single-process limiter probe here; multi-process shared limiter is covered by the existing Mongo TC-02 integration test, distributed edge limiter absent.",
+      "owner": "operations"
+    },
+    {
+      "expiresOn": "2027-02-13",
+      "id": "OPS-001",
+      "killSwitch": {
+        "kind": "CONFIG_ONLY",
+        "mechanism": "Production boot refuses missing Mongo/session secret and forbids devLocal; gateway binds loopback only; database/control networks are internal; no CI deploy job exists.",
+        "probeIds": [
+          "productionRequiresMongo",
+          "productionRequiresSessionSecret",
+          "productionRejectsDevLocal",
+          "loopbackAndInternalNetworks",
+          "noCiDeployJob"
+        ],
+        "verified": true
+      },
+      "kind": "CONFIG_ONLY",
+      "limitation": "Containment only; off-host encrypted backup/restore and staged deployment approval/rollback remain NOT_RUN.",
+      "owner": "operations"
+    },
+    {
+      "expiresOn": "2027-02-13",
+      "id": "SUPPLY-001",
+      "killSwitch": {
+        "kind": "CONFIG_ONLY",
+        "mechanism": "CI runs with read-only contents permission, zero secrets, SHA-pinned actions and non-persisted checkout credentials; Node lock integrity, Python hash pins and base image digests are verified.",
+        "probeIds": [
+          "ciLeastPrivilegeNoSecrets",
+          "nodeLockIntegrityComplete",
+          "pythonLockPinnedWithHashes",
+          "imageDigestsPinned"
+        ],
+        "verified": true
+      },
+      "kind": "CONFIG_ONLY",
+      "limitation": "Containment only; secret scanning, dependency CVE audit, image scan, SBOM, application image digest and signing remain NOT_RUN.",
+      "owner": "operations"
+    }
+  ],
+  "groups": {
+    "S1": {
+      "checks": {
+        "allPermissionsHaveAllowAndDeny": true,
+        "authorCannotPublishOtherOwner": true,
+        "crossDomainRecordHidden": true,
+        "crossOwnerRecordHidden": true,
+        "hiddenProblemHiddenFromLearner": true,
+        "hiddenTestcaseNotPublic": true,
+        "publicCatalogExcludesHidden": true
+      },
+      "notRun": [
+        "multi-domain-real-mongo-index-drill",
+        "real-browser-route-matrix"
+      ],
+      "status": "PASS_OFFLINE_HTTP_MEMORY_STORE"
+    },
+    "S2": {
+      "checks": {
+        "cookieFlagsOk": true,
+        "csrfFailClosed": true,
+        "revocationDrillPassed": true,
+        "sessionRotationObserved": true
+      },
+      "notRun": [
+        "two-browser-tabs-over-https",
+        "real-mongo-two-instance-tc02-rerun",
+        "real-oidc-smtp-providers"
+      ],
+      "status": "PASS_OFFLINE_HTTP_MEMORY_STORE"
+    },
+    "S3": {
+      "checks": {
+        "apiJsonNoStore": true,
+        "cspCentralHeaderAllClasses": true,
+        "cspStrictScriptAndFrame": true,
+        "hiddenTestcaseNotPublic": true,
+        "securityHeadersAllClasses": true
+      },
+      "notRun": [
+        "staging-csp-report-only-real-browser",
+        "https-secure-cookie-browser-jar"
+      ],
+      "status": "PASS_OFFLINE_WITH_DOCUMENTED_CSP_EXCEPTION"
+    },
+    "S4": {
+      "checks": {
+        "defaultRosterOmitsUncertifiedRuntimes": true,
+        "judgeProfileOptIn": true,
+        "noCapabilityAdmissionDenied": true,
+        "noRosterReadyStrictFailsClosed": true,
+        "sqlAbsentWithoutCertificate": true,
+        "sqlCertificateRejected": true,
+        "webNoDockerSocketNoPrivileged": true
+      },
+      "notRun": [
+        "linux-isolated-judge-host-sandbox-certification",
+        "sql-worker-linux-isolation-certification",
+        "two-process-mongo-g5-harness"
+      ],
+      "status": "PARTIAL_OFFLINE_FAIL_CLOSED_CERTIFICATION_NOT_RUN"
+    },
+    "S5": {
+      "checks": {
+        "ciLeastPrivilegeNoSecrets": true,
+        "emailVerifyNoChannelFailsClosed": true,
+        "hiddenTestcaseNotPublic": true,
+        "imageDigestsPinned": true,
+        "metricsFailsClosed": true,
+        "nodeLockIntegrityComplete": true,
+        "oidcProviderFailClosed": true,
+        "passwordResetNoChannelFailsClosed": true,
+        "pythonLockPinnedWithHashes": true
+      },
+      "notRun": [
+        "secret-scan",
+        "dependency-cve-audit",
+        "image-scan",
+        "sbom",
+        "app-image-digest",
+        "offhost-encrypted-backup-restore",
+        "retention-erasure-drill"
+      ],
+      "status": "PARTIAL_OFFLINE_PRIVACY_GAPS_AND_SCANS_NOT_RUN"
+    },
+    "S6": {
+      "checks": {
+        "devRoutesNotFoundOutsideDevLocal": true,
+        "exceptionsRegisterComplete": true,
+        "metricsFailsClosed": true,
+        "oidcProviderFailClosed": true,
+        "productionRejectsDevLocal": true,
+        "productionRequiresMongo": true,
+        "productionRequiresSessionSecret": true,
+        "threatModelDocBoundariesPresent": true,
+        "threatModelDocSecretNamesPresent": true
+      },
+      "notRun": [
+        "staging-secret-rotation-drill",
+        "github-actions-ci-run",
+        "branch-protection-audit",
+        "periodic-access-review-signoff"
+      ],
+      "status": "PARTIAL_OFFLINE_THREAT_MODEL_AND_EXCEPTIONS_STAGING_DRILL_NOT_RUN"
+    }
+  },
+  "permissionCases": {
+    "author": {
+      "allow": {
+        "actor": "author",
+        "errorCode": null,
+        "expectationMet": true,
+        "request": "POST /codenavi/api/v1/authoring/problems",
+        "status": 201
+      },
+      "deny": {
+        "actor": "learner",
+        "delta": {
+          "audit": 0,
+          "operations": 0,
+          "problems": 0,
+          "records": 0,
+          "revisions": 0,
+          "tasks": 0
+        },
+        "errorCode": "PERMISSION_DENIED",
+        "request": "POST /codenavi/api/v1/authoring/problems",
+        "secretLeaked": false,
+        "stateUnchanged": true,
+        "status": 403
+      }
+    },
+    "publish": {
+      "allow": {
+        "actor": "author",
+        "errorCode": null,
+        "expectationMet": true,
+        "request": "POST /codenavi/api/v1/authoring/problems/104/revisions/rev-104/publish",
+        "status": 200
+      },
+      "deny": {
+        "actor": "author(cross-owner)",
+        "delta": {
+          "audit": 0,
+          "operations": 0,
+          "problems": 0,
+          "records": 0,
+          "revisions": 0,
+          "tasks": 0
+        },
+        "errorCode": "PERMISSION_DENIED",
+        "request": "POST /codenavi/api/v1/authoring/problems/101/revisions/rev-101/publish",
+        "secretLeaked": false,
+        "stateUnchanged": true,
+        "status": 403
+      }
+    },
+    "readProblemData": {
+      "allow": {
+        "actor": "author",
+        "errorCode": null,
+        "expectationMet": true,
+        "request": "GET /codenavi/api/v1/authoring/problems/102/revisions/rev-102/export?full=true",
+        "status": 200
+      },
+      "deny": {
+        "actor": "identity-overlay:author:readProblemData=false",
+        "delta": {
+          "audit": 0,
+          "operations": 0,
+          "problems": 0,
+          "records": 0,
+          "revisions": 0,
+          "tasks": 0
+        },
+        "errorCode": "PERMISSION_DENIED",
+        "request": "GET /codenavi/api/v1/authoring/problems/102/revisions/rev-102/export?full=true",
+        "secretLeaked": false,
+        "stateUnchanged": true,
+        "status": 403
+      }
+    },
+    "readRecordCode": {
+      "allow": {
+        "actor": "admin",
+        "errorCode": null,
+        "expectationMet": true,
+        "request": "GET /codenavi/api/v1/submissions/:foreignRecordId",
+        "status": 200
+      },
+      "deny": {
+        "actor": "learner",
+        "delta": {
+          "audit": 0,
+          "operations": 0,
+          "problems": 0,
+          "records": 0,
+          "revisions": 0,
+          "tasks": 0
+        },
+        "errorCode": "RECORD_NOT_FOUND",
+        "request": "GET /codenavi/api/v1/submissions/:foreignRecordId",
+        "secretLeaked": false,
+        "stateUnchanged": true,
+        "status": 404
+      }
+    },
+    "rejudge": {
+      "allow": {
+        "actor": "admin",
+        "errorCode": null,
+        "expectationMet": true,
+        "request": "POST /codenavi/api/v1/admin/submissions/:recordId/rejudge",
+        "status": 200
+      },
+      "deny": {
+        "actor": "learner",
+        "delta": {
+          "audit": 0,
+          "operations": 0,
+          "problems": 0,
+          "records": 0,
+          "revisions": 0,
+          "tasks": 0
+        },
+        "errorCode": "PERMISSION_DENIED",
+        "request": "POST /codenavi/api/v1/admin/submissions/:recordId/rejudge",
+        "secretLeaked": false,
+        "stateUnchanged": true,
+        "status": 403
+      }
+    },
+    "submit": {
+      "allow": {
+        "actor": "learner",
+        "errorCode": null,
+        "expectationMet": true,
+        "request": "POST /codenavi/api/v1/submissions",
+        "status": 202
+      },
+      "deny": {
+        "actor": "guest",
+        "delta": {
+          "audit": 0,
+          "operations": 0,
+          "problems": 0,
+          "records": 0,
+          "revisions": 0,
+          "tasks": 0
+        },
+        "errorCode": "AUTHENTICATION_REQUIRED",
+        "request": "POST /codenavi/api/v1/submissions",
+        "secretLeaked": false,
+        "stateUnchanged": true,
+        "status": 401
+      }
+    },
+    "view": {
+      "allow": {
+        "actor": "guest",
+        "errorCode": null,
+        "expectationMet": true,
+        "request": "GET /codenavi/api/v1/problems",
+        "status": 200
+      },
+      "deny": {
+        "actor": "identity-overlay:view=false",
+        "delta": {
+          "audit": 0,
+          "operations": 0,
+          "problems": 0,
+          "records": 0,
+          "revisions": 0,
+          "tasks": 0
+        },
+        "errorCode": "PERMISSION_DENIED",
+        "request": "GET /codenavi/api/v1/problems",
+        "secretLeaked": false,
+        "stateUnchanged": true,
+        "status": 403
+      }
+    },
+    "viewHidden": {
+      "allow": {
+        "actor": "admin",
+        "errorCode": null,
+        "expectationMet": true,
+        "request": "GET /codenavi/api/v1/problems/:hiddenId",
+        "status": 200
+      },
+      "deny": {
+        "actor": "learner",
+        "delta": {
+          "audit": 0,
+          "operations": 0,
+          "problems": 0,
+          "records": 0,
+          "revisions": 0,
+          "tasks": 0
+        },
+        "errorCode": "PROBLEM_NOT_FOUND",
+        "request": "GET /codenavi/api/v1/problems/:hiddenId",
+        "secretLeaked": false,
+        "stateUnchanged": true,
+        "status": 404
+      }
+    },
+    "viewProblem": {
+      "allow": {
+        "actor": "guest",
+        "errorCode": null,
+        "expectationMet": true,
+        "request": "GET /codenavi/api/v1/problems/:publicId",
+        "status": 200
+      },
+      "deny": {
+        "actor": "identity-overlay:viewProblem=false",
+        "delta": {
+          "audit": 0,
+          "operations": 0,
+          "problems": 0,
+          "records": 0,
+          "revisions": 0,
+          "tasks": 0
+        },
+        "errorCode": "PERMISSION_DENIED",
+        "request": "GET /codenavi/api/v1/problems",
+        "secretLeaked": false,
+        "stateUnchanged": true,
+        "status": 403
+      }
+    }
+  },
+  "probeResults": {
+    "apiJsonNoStore": true,
+    "authorCannotPublishOtherOwner": true,
+    "ciLeastPrivilegeNoSecrets": true,
+    "cookieFlagsOk": true,
+    "crossDomainRecordHidden": true,
+    "crossOwnerRecordHidden": true,
+    "cspCentralHeaderAllClasses": true,
+    "cspStrictScriptAndFrame": true,
+    "cspStyleExceptionPresent": true,
+    "csrfFailClosed": true,
+    "defaultRosterOmitsUncertifiedRuntimes": true,
+    "devRoutesNotFoundOutsideDevLocal": true,
+    "drillChecklistDocsPresent": true,
+    "emailVerifyNoChannelFailsClosed": true,
+    "exceptionRegisterAllVerified": true,
+    "hiddenProblemHiddenFromLearner": true,
+    "hiddenTestcaseNotPublic": true,
+    "imageDigestsPinned": true,
+    "judgeProfileOptIn": true,
+    "loopbackAndInternalNetworks": true,
+    "metricsFailsClosed": true,
+    "noCapabilityAdmissionDenied": true,
+    "noCiDeployJob": true,
+    "noRosterReadyStrictFailsClosed": true,
+    "nodeLockIntegrityComplete": true,
+    "oidcProviderFailClosed": true,
+    "passwordResetNoChannelFailsClosed": true,
+    "privacyAccountDeletionRouteAbsent": true,
+    "productionRejectsDevLocal": true,
+    "productionRequiresMongo": true,
+    "productionRequiresSessionSecret": true,
+    "publicCatalogExcludesHidden": true,
+    "pythonLockPinnedWithHashes": true,
+    "rateLimitRejectsOverLimit": true,
+    "securityHeadersAllClasses": true,
+    "sessionRotationObserved": true,
+    "sqlAbsentWithoutCertificate": true,
+    "sqlCertificateRejected": true,
+    "threatModelDocBoundariesPresent": true,
+    "threatModelDocSecretNamesPresent": true,
+    "webNoDockerSocketNoPrivileged": true
+  },
+  "revocationDrill": {
+    "controlWrite": {
+      "delta": {
+        "audit": 0,
+        "operations": 1,
+        "problems": 0,
+        "records": 1,
+        "revisions": 0,
+        "tasks": 1
+      },
+      "errorCode": null,
+      "status": 202
+    },
+    "missingCsrf": {
+      "delta": {
+        "audit": 0,
+        "operations": 0,
+        "problems": 0,
+        "records": 0,
+        "revisions": 0,
+        "tasks": 0
+      },
+      "errorCode": "CSRF",
+      "status": 403
+    },
+    "passwordChange": {
+      "errorCode": null,
+      "sessionsRemaining": 0,
+      "status": 200
+    },
+    "revokedTabAWrite": {
+      "delta": {
+        "audit": 0,
+        "operations": 0,
+        "problems": 0,
+        "records": 0,
+        "revisions": 0,
+        "tasks": 0
+      },
+      "errorCode": "AUTHENTICATION_REQUIRED",
+      "status": 401
+    },
+    "revokedTabBSession": {
+      "userIsNull": true
+    },
+    "revokedTabBWrite": {
+      "delta": {
+        "audit": 0,
+        "operations": 0,
+        "problems": 0,
+        "records": 0,
+        "revisions": 0,
+        "tasks": 0
+      },
+      "errorCode": "AUTHENTICATION_REQUIRED",
+      "status": 401
+    },
+    "roleDowngrade": {
+      "authoringDelta": {
+        "problems": 1,
+        "revisions": 1
+      },
+      "authoringStatus": 201,
+      "delta": {
+        "audit": 0,
+        "operations": 0,
+        "problems": 0,
+        "records": 0,
+        "revisions": 0,
+        "tasks": 0
+      },
+      "downgradedStatus": 403,
+      "errorCode": "PERMISSION_DENIED",
+      "sessionRowsRemainingPositive": true
+    },
+    "suspension": {
+      "errorCode": null,
+      "revokedWriteDelta": {
+        "audit": 0,
+        "operations": 0,
+        "problems": 0,
+        "records": 0,
+        "revisions": 0,
+        "tasks": 0
+      },
+      "revokedWriteErrorCode": "AUTHENTICATION_REQUIRED",
+      "revokedWriteStatus": 401,
+      "sessionsRemaining": 0,
+      "status": 200,
+      "userIsNull": true
+    }
+  },
+  "rolePermissions": {
+    "admin": {
+      "author": true,
+      "publish": true,
+      "readProblemData": true,
+      "readRecordCode": true,
+      "rejudge": true,
+      "submit": true,
+      "view": true,
+      "viewHidden": true,
+      "viewProblem": true
+    },
+    "author": {
+      "author": true,
+      "publish": true,
+      "readProblemData": true,
+      "readRecordCode": false,
+      "rejudge": false,
+      "submit": true,
+      "view": true,
+      "viewHidden": true,
+      "viewProblem": true
+    },
+    "guest": {
+      "author": false,
+      "publish": false,
+      "readProblemData": false,
+      "readRecordCode": false,
+      "rejudge": false,
+      "submit": false,
+      "view": true,
+      "viewHidden": false,
+      "viewProblem": true
+    },
+    "learner": {
+      "author": false,
+      "publish": false,
+      "readProblemData": false,
+      "readRecordCode": false,
+      "rejudge": false,
+      "submit": true,
+      "view": true,
+      "viewHidden": false,
+      "viewProblem": true
+    }
+  },
+  "schemaVersion": "security-phase02-evidence-v1",
+  "scope": {
+    "boundariesNotClaimed": [
+      "two-browser-tabs-https",
+      "real-mongo-two-instance-tc02",
+      "linux-isolated-judge-host",
+      "staging-csp-report-only",
+      "github-actions-ci",
+      "real-oidc-smtp-providers",
+      "secret-cve-image-sbom-scan",
+      "production-offhost-encrypted-backup-restore"
+    ],
+    "environment": "createApp+MemoryStore over ephemeral loopback HTTP; two in-process app instances share one MemoryStore for the revocation drill",
+    "label": "OFFLINE_NODE_HTTP_MEMORY_STORE_PHASE02"
+  },
+  "sourceAudit": {
+    "ci": {
+      "allCheckoutsPersistCredentialsFalse": true,
+      "checkoutUsesCount": 8,
+      "deployJobPresent": false,
+      "environmentBlockPresent": false,
+      "leastPrivilegeNoSecrets": true,
+      "noDeployWorkflow": true,
+      "permissionsContentsRead": true,
+      "persistCredentialsFalseCount": 8,
+      "pinnedUsesReferenceCount": 25,
+      "secretReferenceCount": 0,
+      "unpinnedUsesReferenceCount": 0,
+      "usesReferenceCount": 25,
+      "writePermissionPresent": false
+    },
+    "compose": {
+      "controlNetworkInternal": true,
+      "databaseNetworkInternal": true,
+      "dockerSocketServices": [
+        "sql-worker"
+      ],
+      "gatewayCapDropAll": true,
+      "gatewayLoopbackBind": true,
+      "gatewayReadOnly": true,
+      "judgeProfileOptIn": true,
+      "loopbackAndInternalNetworks": true,
+      "privilegedServices": [
+        "sandbox"
+      ],
+      "sandboxHasJudgeProfile": true,
+      "sandboxHostCgroup": true,
+      "sandboxMountsHostCgroup": true,
+      "sandboxPrivileged": true,
+      "serviceNames": [
+        "dispatcher",
+        "gateway",
+        "mongo",
+        "sandbox",
+        "sql-worker",
+        "web"
+      ],
+      "sqlWorkerGroupAdd": true,
+      "sqlWorkerHasJudgeProfile": true,
+      "sqlWorkerMountsDockerSocket": true,
+      "webCapDropAll": true,
+      "webNoNewPrivileges": true,
+      "webNoPrivilegedNoDockerSocket": true,
+      "webReadOnly": true
+    },
+    "imageLock": {
+      "allDigestPinned": true,
+      "imageCount": 7
+    },
+    "nodeLock": {
+      "allResolvedHaveIntegrity": true,
+      "integrityCount": 160,
+      "lockfileVersion": 3,
+      "packageCount": 166,
+      "workspaceEntryCount": 6
+    },
+    "pythonLock": {
+      "allPinsHaveSha256Hash": true,
+      "ciInstallUsesRequireHashes": true,
+      "pinCount": 5
+    },
+    "threatModel": {
+      "boundaryDocsPresent": true,
+      "boundaryIds": [
+        "browser-to-api",
+        "api-to-storage",
+        "api-to-worker-to-execution",
+        "ci-to-staging-to-production"
+      ],
+      "docPresent": true,
+      "drillChecklistDocsPresent": true,
+      "secretNameCount": 12,
+      "secretNameDocsPresent": true,
+      "secretNames": [
+        "CODENAVI_SESSION_SECRET",
+        "CODENAVI_METRICS_TOKEN",
+        "CODENAVI_MONGO_URL",
+        "mongo_root_password",
+        "bootstrap_admin_password",
+        "CODENAVI_SQL_TOKEN",
+        "CODENAVI_SMTP_URL",
+        "OIDC clientSecret",
+        "config.json Mongo URI",
+        "TLS certificate and key",
+        "passwordHash",
+        "GITHUB_TOKEN"
+      ]
+    }
+  },
+  "summary": {
+    "allExceptionsHaveOwnerExpiryKillSwitch": true,
+    "allSensitivePermissionsHaveAllowAndDeny": true,
+    "boundariesNotClaimedCount": 8,
+    "exceptionsTotal": 9,
+    "exceptionsWithVerifiedKillSwitchCount": 9,
+    "notRunBoundariesCount": 21,
+    "permissionsComplete": 9,
+    "permissionsTotal": 9,
+    "revocationDrillPassed": true,
+    "s1OfflinePass": true,
+    "s2OfflinePass": true,
+    "s3OfflineWithException": true,
+    "s4PartialFailClosedOffline": true,
+    "s5PartialOffline": true,
+    "s6PartialOffline": true
+  },
+  "threatModel": {
+    "boundaries": [
+      {
+        "id": "browser-to-api",
+        "owner": "identity",
+        "title": "Browser to API"
+      },
+      {
+        "id": "api-to-storage",
+        "owner": "data",
+        "title": "API to DB and storage"
+      },
+      {
+        "id": "api-to-worker-to-execution",
+        "owner": "judge",
+        "title": "API to worker to execution environment"
+      },
+      {
+        "id": "ci-to-staging-to-production",
+        "owner": "operations",
+        "title": "CI to staging to production"
+      }
+    ],
+    "docEvidence": {
+      "boundaryDocsPresent": true,
+      "docPresent": true,
+      "drillChecklistDocsPresent": true,
+      "secretNameDocsPresent": true
+    },
+    "secretCatalog": {
+      "count": 12,
+      "nameOnly": true,
+      "names": [
+        "CODENAVI_SESSION_SECRET",
+        "CODENAVI_METRICS_TOKEN",
+        "CODENAVI_MONGO_URL",
+        "mongo_root_password",
+        "bootstrap_admin_password",
+        "CODENAVI_SQL_TOKEN",
+        "CODENAVI_SMTP_URL",
+        "OIDC clientSecret",
+        "config.json Mongo URI",
+        "TLS certificate and key",
+        "passwordHash",
+        "GITHUB_TOKEN"
+      ]
+    }
+  }
+}
