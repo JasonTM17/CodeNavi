@@ -45,41 +45,41 @@ before(async () => {
     liveEvidence = await runAudit({ root });
 }, { timeout: 360_000 });
 
-test('SQL: 64 pairs executed honestly with 58 certified and 6 explicit blockers', () => {
+test('SQL: 64 pairs executed and certified 64/64 after Phase 52 manifest fixes', () => {
     const sql = liveEvidence.sql;
     assert.equal(sql.problemsTotal, 32);
     assert.equal(sql.pairsTotal, 64);
     assert.equal(sql.pairsExecuted, 64);
     assert.equal(sql.pairKeysUnique, 64);
     assert.equal(sql.pairs.length, 64);
-    assert.equal(sql.pairsCertified, 58);
-    assert.equal(sql.oracleAC, 62);
-    assert.equal(sql.mutantWA, 60);
-    assert.equal(sql.mutantRejectedNoAC, 61);
-    assert.equal(sql.oracleDatasetRuns, 280);
-    assert.equal(sql.oracleDatasetsTotal, 280);
+    assert.equal(sql.pairsCertified, 64);
+    assert.equal(sql.oracleAC, 64);
+    assert.equal(sql.mutantWA, 64);
+    assert.equal(sql.mutantRejectedNoAC, 64);
+    assert.equal(sql.oracleDatasetRuns, 282);
+    assert.equal(sql.oracleDatasetsTotal, 282);
     assert.equal(sql.mutantsRunTotal, 64);
     assert.equal(sql.mutantsTotalAvailable, 64);
     assert.deepEqual(sql.dialects, ['postgresql', 'mysql']);
-    assert.deepEqual(sql.oracleVerdictCounts, { AC: 270, WA: 10 });
-    assert.deepEqual(sql.mutantVerdictCounts, { AC: 3, RE: 1, WA: 60 });
+    assert.deepEqual(sql.oracleVerdictCounts, { AC: 282 });
+    assert.deepEqual(sql.mutantVerdictCounts, { WA: 64 });
     assert.deepEqual(sql.byDialect, {
         mysql: {
             pairs: 32,
-            certified: 28,
-            oracleAC: 30,
-            mutantWA: 30,
-            mutantRejectedNoAC: 30,
-            oracleDatasetRuns: 140,
+            certified: 32,
+            oracleAC: 32,
+            mutantWA: 32,
+            mutantRejectedNoAC: 32,
+            oracleDatasetRuns: 141,
             mutantsRun: 32,
         },
         postgresql: {
             pairs: 32,
-            certified: 30,
+            certified: 32,
             oracleAC: 32,
-            mutantWA: 30,
-            mutantRejectedNoAC: 31,
-            oracleDatasetRuns: 140,
+            mutantWA: 32,
+            mutantRejectedNoAC: 32,
+            oracleDatasetRuns: 141,
             mutantsRun: 32,
         },
     });
@@ -129,57 +129,25 @@ test('SQL: 64 pairs executed honestly with 58 certified and 6 explicit blockers'
         }
     }
 
-    // Failed pairs are recorded as evidence, not hidden or forced to certify.
-    const uncertified = new Map(sql.uncertifiedPairs.map((entry) => [entry.pairKey, entry]));
-    assert.deepEqual([...uncertified.keys()].sort(), [
-        '81:mysql',
-        '84:mysql',
-        '84:postgresql',
-        '87:mysql',
-        '87:postgresql',
-        '91:mysql',
-    ]);
-    assert.equal(uncertified.size, 64 - sql.pairsCertified);
-
-    const mysqlTypeMismatch = uncertified.get('81:mysql');
-    assert.equal(mysqlTypeMismatch.slug, '22-session-segmentation');
-    assert.equal(mysqlTypeMismatch.blockReason, 'ORACLE_NOT_ACCEPTED');
-    assert.deepEqual(mysqlTypeMismatch.oracleVerdicts, ['WA', 'WA', 'WA', 'WA', 'WA']);
-    assert.deepEqual(mysqlTypeMismatch.oracleReasonCodes, ['RESULT_MISMATCH', 'RESULT_MISMATCH', 'RESULT_MISMATCH', 'RESULT_MISMATCH', 'RESULT_MISMATCH']);
-    assert.deepEqual(mysqlTypeMismatch.oracleComparisonReasonCodes, [
-        'COLUMN_TYPE_MISMATCH', 'COLUMN_TYPE_MISMATCH', 'COLUMN_TYPE_MISMATCH', 'COLUMN_TYPE_MISMATCH', 'COLUMN_TYPE_MISMATCH',
-    ]);
-    assert.deepEqual(mysqlTypeMismatch.mutantVerdicts, ['WA']);
-    assert.equal(mysqlTypeMismatch.mutantDetails[0].reasonCode, 'RESULT_MISMATCH');
-    assert.equal(mysqlTypeMismatch.mutantDetails[0].datasetsEvaluated, 1);
-    assert.equal(mysqlTypeMismatch.mutantDetails[0].mismatchDatasetId, 'sample');
-
-    const slaMismatch = uncertified.get('91:mysql');
-    assert.equal(slaMismatch.slug, '32-sla-breach-minutes');
-    assert.equal(slaMismatch.blockReason, 'ORACLE_NOT_ACCEPTED');
-    assert.deepEqual(slaMismatch.oracleVerdicts, ['WA', 'WA', 'WA', 'WA', 'WA']);
-    assert.deepEqual(slaMismatch.oracleComparisonReasonCodes, [
-        'COLUMN_TYPE_MISMATCH', 'COLUMN_TYPE_MISMATCH', 'COLUMN_TYPE_MISMATCH', 'COLUMN_TYPE_MISMATCH', 'COLUMN_TYPE_MISMATCH',
-    ]);
-
-    const pgYoy = uncertified.get('84:postgresql');
-    assert.equal(pgYoy.slug, '25-yoy-growth-rate');
-    assert.equal(pgYoy.blockReason, 'NO_EXPECTED_MUTANT_REJECTION');
-    assert.deepEqual(pgYoy.oracleVerdicts, ['AC', 'AC', 'AC', 'AC', 'AC']);
-    assert.deepEqual(pgYoy.mutantVerdicts, ['RE']);
-    assert.deepEqual(pgYoy.mutantReasonCodes, ['SQL_EXECUTION_ERROR']);
-    assert.equal(pgYoy.mutantDetails[0].reasonCode, 'SQL_EXECUTION_ERROR');
-    assert.equal(pgYoy.mutantDetails[0].datasetsEvaluated, 2);
-    assert.equal(pgYoy.mutantDetails[0].datasetsTotal, 5);
-    assert.equal(pgYoy.mutantDetails[0].mismatchDatasetId, 'edge-1');
-
-    for (const key of ['84:mysql', '87:postgresql', '87:mysql']) {
-        const entry = uncertified.get(key);
-        assert.equal(entry.blockReason, 'WRONG_VARIANT_PASSED', key);
-        assert.deepEqual(entry.mutantVerdicts, ['AC'], key);
-        assert.deepEqual(entry.mutantReasonCodes, ['ACCEPTED'], key);
-        assert.equal(entry.mutantDetails[0].datasetsEvaluated, 5, key);
-        assert.equal(entry.mutantDetails[0].mismatchDatasetId, null, key);
+    // All 6 previously blocked pairs are now certified after commit 3afcde5.
+    assert.deepEqual(sql.uncertifiedPairs, []);
+    for (const [key, expectedSlug, expectedDatasets] of [
+        ['81:mysql', '22-session-segmentation', 5],
+        ['84:postgresql', '25-yoy-growth-rate', 5],
+        ['84:mysql', '25-yoy-growth-rate', 5],
+        ['87:postgresql', '28-bom-cost-rollup', 6],
+        ['87:mysql', '28-bom-cost-rollup', 6],
+        ['91:mysql', '32-sla-breach-minutes', 5],
+    ]) {
+        const pair = byKey.get(key);
+        assert.ok(pair, `missing ${key}`);
+        assert.equal(pair.slug, expectedSlug, key);
+        assert.equal(pair.datasetsTotal, expectedDatasets, key);
+        assert.equal(pair.certification.certified, true, key);
+        assert.equal(pair.certification.blockReason, null, key);
+        assert.equal(pair.oracle.verdicts.every((v) => v === 'AC'), true, `${key} oracle AC`);
+        assert.deepEqual(pair.mutants.verdicts, ['WA'], `${key} mutant WA`);
+        assert.deepEqual(pair.mutants.reasonCodes, ['RESULT_MISMATCH'], `${key} mutant reason`);
     }
 
     const cross = sql.crossCheckExecuteJob;
@@ -357,17 +325,17 @@ test('tamper tests: altered evidence is rejected by validateParityEvidence', () 
     rejects((e) => { e.sql.pairs[0].mutants.verdicts[0] = 'AC'; });
     rejects((e) => { e.sql.pairs.pop(); });
     rejects((e) => { e.sql.pairs[1].pairKey = e.sql.pairs[0].pairKey; });
-    rejects((e) => { e.sql.pairsCertified = 64; });
+    rejects((e) => { e.sql.pairsCertified = 63; });
     rejects((e) => { e.sql.pairs.push({ ...e.sql.pairs[0] }); });
-    rejects((e) => { e.sql.uncertifiedPairs.pop(); });
+    rejects((e) => { e.sql.uncertifiedPairs.push({ pairKey: '81:mysql', blockReason: 'ORACLE_NOT_ACCEPTED' }); });
     rejects((e) => {
         const pair = e.sql.pairs.find((entry) => entry.pairKey === '81:mysql');
-        pair.certification.certified = true;
-        pair.certification.blockReason = null;
+        pair.certification.certified = false;
+        pair.certification.blockReason = 'ORACLE_NOT_ACCEPTED';
     });
     rejects((e) => {
-        const entry = e.sql.uncertifiedPairs.find((item) => item.pairKey === '81:mysql');
-        entry.oracleComparisonReasonCodes[0] = 'ACCEPTED';
+        const pair = e.sql.pairs.find((entry) => entry.pairKey === '81:mysql');
+        pair.oracle.comparisonReasonCodes[0] = 'COLUMN_TYPE_MISMATCH';
     });
     rejects((e) => { e.sql.crossCheckExecuteJob.results.mysql.verdict = 'WA'; });
     rejects((e) => { e.sql.crossCheckExecuteJob.slotContainersLeftAfterRun = 1; });

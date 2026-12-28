@@ -1,6 +1,6 @@
 # SQL 64 cặp dialect và System Design 20 bài trên container thật (Phase 52 / Phase 04)
 
-Trạng thái: **đã chạy thật local, SQL chưa đủ 64/64 chứng nhận** — 64/64 cặp SQL được thực thi trên PostgreSQL 17.12 + MySQL 8.4.13 thật, **58/64 cặp đạt cổng chứng nhận TC-63**, 6 cặp không đạt được ghi rõ lý do bên dưới (không ép xanh, không đăng ký khả năng chưa chứng minh). System Design đạt **20/20** trên Node golden vector và **20/20** trên Go simulator chạy trong container Linux.
+Trạng thái: **đã chạy thật local, SQL đạt 64/64 chứng nhận sau sửa 4 manifest (`3afcde5`)** — 64/64 cặp SQL được thực thi trên PostgreSQL 17.12 + MySQL 8.4.13 thật, **64/64 cặp đạt cổng chứng nhận TC-63** (`uncertifiedPairs = []`, oracle `AC` `282/282`, mutant `WA` `64/64`). Trước đó mốc lịch sử `c7a9a6a` ghi nhận `58/64` với 6 lỗi nội dung/dialect (đã sửa ở `3afcde5`). System Design đạt **20/20** trên Node golden vector và **20/20** trên Go simulator chạy trong container Linux.
 
 - Phạm vi: `LOCAL_DOCKER_DESKTOP_WINDOWS_LOOPBACK_PG17_MYSQL84_SYSDESIGN_GO_CONTAINER_AND_NODE`.
 - Audit: `infra/release/sql-sysdesign-live-phase52-audit.mjs` (import an toàn, không đọc `plans/` hay `.git`, không dùng cổng `8888`).
@@ -24,33 +24,33 @@ Trạng thái: **đã chạy thật local, SQL chưa đủ 64/64 chứng nhận*
 
 Mã Python thật `codenavi_sql` (policy sqlglot 30.35.0, driver psycopg/PyMySQL, comparator, `execute_job`) chạy trên Python 3.12.13 với đúng gói trong venv của worker; mỗi cặp dùng manifest thật (`content/problems/sql`), nạp lại schema/database sạch trước từng dataset và kiểm tập bảng DDL khớp tuyệt đối. Cổng chứng nhận giống `evaluate_pair_certification` của TC-63: oracle phải AC toàn bộ dataset; mutant không được AC và phải có ít nhất một WA (`RESULT_MISMATCH`).
 
-Kết quả thực đo (64/64 cặp chạy, 280/280 lượt dataset oracle, 64/64 mutant):
+Kết quả thực đo (64/64 cặp chạy, 282/282 lượt dataset oracle, 64/64 mutant):
 
 | Chỉ số | PostgreSQL | MySQL | Tổng |
 | --- | --- | --- | --- |
 | Cặp thực thi | 32 | 32 | 64 |
-| Cặp được chứng nhận | 30 | 28 | **58/64** |
-| Oracle AC toàn bộ | 32 | 30 | 62 |
-| Mutant WA (bị bắt đúng) | 30 | 30 | 60 |
-| Mutant bị từ chối không-AC (gồm RE) | 31 | 30 | 61 |
-| Lượt dataset oracle | 140 | 140 | 280 |
+| Cặp được chứng nhận | 32 | 32 | **64/64** |
+| Oracle AC toàn bộ | 32 | 32 | 64 |
+| Mutant WA (bị bắt đúng) | 32 | 32 | 64 |
+| Mutant bị từ chối không-AC (gồm RE) | 32 | 32 | 64 |
+| Lượt dataset oracle | 141 | 141 | 282 |
 
-Phân bố verdict: oracle `AC=270, WA=10`; mutant `WA=60, AC=3, RE=1`.
+Phân bố verdict: oracle `AC=282`; mutant `WA=64` (`uncertifiedPairs=[]`).
 
 Cross-check `execute_job` thật trên bài `01-paid-orders` (mục `submit`, 4 dataset, slot container thật do `Slot` tạo/dọn): cả hai dialect đều `AC/ACCEPTED`, `passed 4/4`, `lifecycle=finished`, `slotContainersLeftAfterRun=0`.
 
-### 6 cặp không được chứng nhận (không ép đạt)
+### Lịch sử 6 cặp từng bị chặn tại mốc `c7a9a6a` (đã sửa ở commit `3afcde5`)
 
-| Cặp | Bài | Lý do chặn | Quan sát thật |
+| Cặp | Bài | Lý do chặn trước sửa | Cách sửa đã kiểm chứng live |
 | --- | --- | --- | --- |
-| `81:mysql` | `22-session-segmentation` | `ORACLE_NOT_ACCEPTED` | Oracle WA cả 5 dataset, `comparisonReasonCode=COLUMN_TYPE_MISMATCH`: `SUM(CASE ...)` trên MySQL 8.4 trả DECIMAL trong khi manifest khai báo cột `integer`. |
-| `91:mysql` | `32-sla-breach-minutes` | `ORACLE_NOT_ACCEPTED` | Oracle WA cả 5 dataset, `COLUMN_TYPE_MISMATCH`: cột `breached` dùng `SUM(CASE ...)` trả DECIMAL thay vì `integer`. |
-| `84:postgresql` | `25-yoy-growth-rate` | `NO_EXPECTED_MUTANT_REJECTION` | Mutant bỏ nhánh `prev_rev = 0`, chia cho 0 tại dataset `edge-1` (sau 2 dataset) → `RE/SQL_EXECUTION_ERROR`, không phải WA. |
-| `84:mysql` | `25-yoy-growth-rate` | `WRONG_VARIANT_PASSED` | Cùng mutant chia cho 0 nhưng MySQL trả NULL khớp expected trên cả 5 dataset → mutant `AC/ACCEPTED` (lọt biến thể sai). |
-| `87:postgresql` | `28-bom-cost-rollup` | `WRONG_VARIANT_PASSED` | Mutant đổi `UNION ALL` thành `UNION` trong CTE đệ quy cho kết quả giống hệt trên cả 5 dataset → `AC/ACCEPTED`. |
-| `87:mysql` | `28-bom-cost-rollup` | `WRONG_VARIANT_PASSED` | Như trên trên MySQL: mutant `AC/ACCEPTED` cả 5 dataset. |
+| `81:mysql` | `22-session-segmentation` | `ORACLE_NOT_ACCEPTED` (`COLUMN_TYPE_MISMATCH`) | Bọc `CAST(SUM(...) AS SIGNED)` cho `referenceSolutions.mysql` và `mutantSolutions.mysql` → `AC` 5/5, mutant `WA`. |
+| `91:mysql` | `32-sla-breach-minutes` | `ORACLE_NOT_ACCEPTED` (`COLUMN_TYPE_MISMATCH`) | Bọc `CAST(SUM(...) AS SIGNED) AS breached` cho `referenceSolutions.mysql` và `mutantSolutions.mysql` → `AC` 5/5, mutant `WA`. |
+| `84:postgresql` | `25-yoy-growth-rate` | `NO_EXPECTED_MUTANT_REJECTION` (`RE` chia 0) | Đổi mutant bỏ điều kiện năm liền kề (`year_num - LAG(year_num) = 1`) và giữ guard chia 0 → `AC` 5/5, mutant `WA`. |
+| `84:mysql` | `25-yoy-growth-rate` | `WRONG_VARIANT_PASSED` (MySQL `/0 → NULL`) | Cùng mutant khoảng trống năm như trên → `AC` 5/5, mutant `WA`. |
+| `87:postgresql` | `28-bom-cost-rollup` | `WRONG_VARIANT_PASSED` (`UNION` không gặp tuple trùng) | Thêm testcase ẩn `edge-5` hình thoi đối xứng (`(4, 6, 2)` × 2: `64.00` vs `34.00`) → `AC` 6/6, mutant `WA`. |
+| `87:mysql` | `28-bom-cost-rollup` | `WRONG_VARIANT_PASSED` | Cùng `edge-5` hình thoi đối xứng → `AC` 6/6, mutant `WA`. |
 
-Ghi chú phạm vi SQL: audit dùng một container thật riêng cho mỗi dialect và reset schema/database sạch trước từng dataset (kiểm tập bảng khớp DDL), không tạo 64 container riêng cho 64 cặp như mô hình opt-in của TC-63; cross-check `execute_job` dùng slot container riêng thật cho từng dataset. Lỗi nội dung/dialect ở 6 cặp trên chưa được sửa trong audit này; cần sửa content/comparator hoặc chấp nhận bằng quy trình riêng trước khi tuyên bố đủ 64/64.
+Ghi chú phạm vi SQL: audit dùng một container thật riêng cho mỗi dialect và reset schema/database sạch trước từng dataset (kiểm tập bảng khớp DDL), không tạo 64 container riêng cho 64 cặp như mô hình opt-in của TC-63; cross-check `execute_job` dùng slot container riêng thật cho từng dataset. Chứng nhận production Linux / G6 / Spring live vẫn `NOT_RUN`.
 
 ## 3. System Design: 20/20 bài
 

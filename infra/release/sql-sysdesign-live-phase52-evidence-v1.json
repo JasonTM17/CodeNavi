@@ -57,21 +57,21 @@
   "sql": {
     "byDialect": {
       "mysql": {
-        "certified": 28,
-        "mutantRejectedNoAC": 30,
-        "mutantWA": 30,
+        "certified": 32,
+        "mutantRejectedNoAC": 32,
+        "mutantWA": 32,
         "mutantsRun": 32,
-        "oracleAC": 30,
-        "oracleDatasetRuns": 140,
+        "oracleAC": 32,
+        "oracleDatasetRuns": 141,
         "pairs": 32
       },
       "postgresql": {
-        "certified": 30,
-        "mutantRejectedNoAC": 31,
-        "mutantWA": 30,
+        "certified": 32,
+        "mutantRejectedNoAC": 32,
+        "mutantWA": 32,
         "mutantsRun": 32,
         "oracleAC": 32,
-        "oracleDatasetRuns": 140,
+        "oracleDatasetRuns": 141,
         "pairs": 32
       }
     },
@@ -119,21 +119,18 @@
       "postgresql",
       "mysql"
     ],
-    "mutantRejectedNoAC": 61,
+    "mutantRejectedNoAC": 64,
     "mutantVerdictCounts": {
-      "AC": 3,
-      "RE": 1,
-      "WA": 60
+      "WA": 64
     },
-    "mutantWA": 60,
+    "mutantWA": 64,
     "mutantsRunTotal": 64,
     "mutantsTotalAvailable": 64,
-    "oracleAC": 62,
-    "oracleDatasetRuns": 280,
-    "oracleDatasetsTotal": 280,
+    "oracleAC": 64,
+    "oracleDatasetRuns": 282,
+    "oracleDatasetsTotal": 282,
     "oracleVerdictCounts": {
-      "AC": 270,
-      "WA": 10
+      "AC": 282
     },
     "pairKeysUnique": 64,
     "pairs": [
@@ -1903,14 +1900,14 @@
       },
       {
         "certification": {
-          "blockReason": "NO_EXPECTED_MUTANT_REJECTION",
-          "certified": false,
+          "blockReason": null,
+          "certified": true,
           "gateResult": {
-            "blockReason": "NO_EXPECTED_MUTANT_REJECTION",
-            "certified": false,
+            "blockReason": null,
+            "certified": true,
             "mutantExpectedVerdict": "WA",
             "mutantVerdictCounts": {
-              "RE": 1
+              "WA": 1
             },
             "mutantsRun": 1,
             "oracleCount": 5,
@@ -1928,25 +1925,25 @@
           "acPassedCount": 0,
           "details": [
             {
-              "comparisonReasonCode": null,
+              "comparisonReasonCode": "RESULT_MISMATCH",
               "datasetsEvaluated": 2,
               "datasetsTotal": 5,
               "mismatchDatasetId": "edge-1",
               "mutantIndex": 0,
-              "reasonCode": "SQL_EXECUTION_ERROR",
-              "verdict": "RE"
+              "reasonCode": "RESULT_MISMATCH",
+              "verdict": "WA"
             }
           ],
-          "otherCount": 1,
+          "otherCount": 0,
           "reasonCodes": [
-            "SQL_EXECUTION_ERROR"
+            "RESULT_MISMATCH"
           ],
           "run": 1,
           "total": 1,
           "verdicts": [
-            "RE"
+            "WA"
           ],
-          "waCount": 0
+          "waCount": 1
         },
         "oracle": {
           "allAccepted": true,
@@ -2131,50 +2128,50 @@
       },
       {
         "certification": {
-          "blockReason": "WRONG_VARIANT_PASSED",
-          "certified": false,
+          "blockReason": null,
+          "certified": true,
           "gateResult": {
-            "blockReason": "WRONG_VARIANT_PASSED",
-            "certified": false,
+            "blockReason": null,
+            "certified": true,
             "mutantExpectedVerdict": "WA",
             "mutantVerdictCounts": {
-              "AC": 1
+              "WA": 1
             },
             "mutantsRun": 1,
-            "oracleCount": 5,
+            "oracleCount": 6,
             "oracleOk": true,
             "oracleVerdictCounts": {
-              "AC": 5
+              "AC": 6
             }
           }
         },
-        "datasetsTotal": 5,
+        "datasetsTotal": 6,
         "dialect": "postgresql",
         "fixtureIsolationVerified": true,
         "levelId": "87",
         "mutants": {
-          "acPassedCount": 1,
+          "acPassedCount": 0,
           "details": [
             {
-              "comparisonReasonCode": "ACCEPTED",
-              "datasetsEvaluated": 5,
-              "datasetsTotal": 5,
-              "mismatchDatasetId": null,
+              "comparisonReasonCode": "RESULT_MISMATCH",
+              "datasetsEvaluated": 6,
+              "datasetsTotal": 6,
+              "mismatchDatasetId": "edge-5",
               "mutantIndex": 0,
-              "reasonCode": "ACCEPTED",
-              "verdict": "AC"
+              "reasonCode": "RESULT_MISMATCH",
+              "verdict": "WA"
             }
           ],
           "otherCount": 0,
           "reasonCodes": [
-            "ACCEPTED"
+            "RESULT_MISMATCH"
           ],
           "run": 1,
           "total": 1,
           "verdicts": [
-            "AC"
+            "WA"
           ],
-          "waCount": 0
+          "waCount": 1
         },
         "oracle": {
           "allAccepted": true,
@@ -2183,11 +2180,13 @@
             "ACCEPTED",
             "ACCEPTED",
             "ACCEPTED",
+            "ACCEPTED",
             "ACCEPTED"
           ],
-          "datasetsRun": 5,
-          "datasetsTotal": 5,
+          "datasetsRun": 6,
+          "datasetsTotal": 6,
           "reasonCodes": [
+            "ACCEPTED",
             "ACCEPTED",
             "ACCEPTED",
             "ACCEPTED",
@@ -2195,6 +2194,7 @@
             "ACCEPTED"
           ],
           "verdicts": [
+            "AC",
             "AC",
             "AC",
             "AC",
@@ -4047,20 +4047,20 @@
       },
       {
         "certification": {
-          "blockReason": "ORACLE_NOT_ACCEPTED",
-          "certified": false,
+          "blockReason": null,
+          "certified": true,
           "gateResult": {
-            "blockReason": "ORACLE_NOT_ACCEPTED",
-            "certified": false,
+            "blockReason": null,
+            "certified": true,
             "mutantExpectedVerdict": "WA",
             "mutantVerdictCounts": {
               "WA": 1
             },
             "mutantsRun": 1,
             "oracleCount": 5,
-            "oracleOk": false,
+            "oracleOk": true,
             "oracleVerdictCounts": {
-              "WA": 5
+              "AC": 5
             }
           }
         },
@@ -4072,10 +4072,10 @@
           "acPassedCount": 0,
           "details": [
             {
-              "comparisonReasonCode": "COLUMN_TYPE_MISMATCH",
-              "datasetsEvaluated": 1,
+              "comparisonReasonCode": "RESULT_MISMATCH",
+              "datasetsEvaluated": 2,
               "datasetsTotal": 5,
-              "mismatchDatasetId": "sample",
+              "mismatchDatasetId": "edge-1",
               "mutantIndex": 0,
               "reasonCode": "RESULT_MISMATCH",
               "verdict": "WA"
@@ -4093,29 +4093,29 @@
           "waCount": 1
         },
         "oracle": {
-          "allAccepted": false,
+          "allAccepted": true,
           "comparisonReasonCodes": [
-            "COLUMN_TYPE_MISMATCH",
-            "COLUMN_TYPE_MISMATCH",
-            "COLUMN_TYPE_MISMATCH",
-            "COLUMN_TYPE_MISMATCH",
-            "COLUMN_TYPE_MISMATCH"
+            "ACCEPTED",
+            "ACCEPTED",
+            "ACCEPTED",
+            "ACCEPTED",
+            "ACCEPTED"
           ],
           "datasetsRun": 5,
           "datasetsTotal": 5,
           "reasonCodes": [
-            "RESULT_MISMATCH",
-            "RESULT_MISMATCH",
-            "RESULT_MISMATCH",
-            "RESULT_MISMATCH",
-            "RESULT_MISMATCH"
+            "ACCEPTED",
+            "ACCEPTED",
+            "ACCEPTED",
+            "ACCEPTED",
+            "ACCEPTED"
           ],
           "verdicts": [
-            "WA",
-            "WA",
-            "WA",
-            "WA",
-            "WA"
+            "AC",
+            "AC",
+            "AC",
+            "AC",
+            "AC"
           ]
         },
         "pairKey": "81:mysql",
@@ -4275,14 +4275,14 @@
       },
       {
         "certification": {
-          "blockReason": "WRONG_VARIANT_PASSED",
-          "certified": false,
+          "blockReason": null,
+          "certified": true,
           "gateResult": {
-            "blockReason": "WRONG_VARIANT_PASSED",
-            "certified": false,
+            "blockReason": null,
+            "certified": true,
             "mutantExpectedVerdict": "WA",
             "mutantVerdictCounts": {
-              "AC": 1
+              "WA": 1
             },
             "mutantsRun": 1,
             "oracleCount": 5,
@@ -4297,28 +4297,28 @@
         "fixtureIsolationVerified": true,
         "levelId": "84",
         "mutants": {
-          "acPassedCount": 1,
+          "acPassedCount": 0,
           "details": [
             {
-              "comparisonReasonCode": "ACCEPTED",
-              "datasetsEvaluated": 5,
+              "comparisonReasonCode": "RESULT_MISMATCH",
+              "datasetsEvaluated": 2,
               "datasetsTotal": 5,
-              "mismatchDatasetId": null,
+              "mismatchDatasetId": "edge-1",
               "mutantIndex": 0,
-              "reasonCode": "ACCEPTED",
-              "verdict": "AC"
+              "reasonCode": "RESULT_MISMATCH",
+              "verdict": "WA"
             }
           ],
           "otherCount": 0,
           "reasonCodes": [
-            "ACCEPTED"
+            "RESULT_MISMATCH"
           ],
           "run": 1,
           "total": 1,
           "verdicts": [
-            "AC"
+            "WA"
           ],
-          "waCount": 0
+          "waCount": 1
         },
         "oracle": {
           "allAccepted": true,
@@ -4503,50 +4503,50 @@
       },
       {
         "certification": {
-          "blockReason": "WRONG_VARIANT_PASSED",
-          "certified": false,
+          "blockReason": null,
+          "certified": true,
           "gateResult": {
-            "blockReason": "WRONG_VARIANT_PASSED",
-            "certified": false,
+            "blockReason": null,
+            "certified": true,
             "mutantExpectedVerdict": "WA",
             "mutantVerdictCounts": {
-              "AC": 1
+              "WA": 1
             },
             "mutantsRun": 1,
-            "oracleCount": 5,
+            "oracleCount": 6,
             "oracleOk": true,
             "oracleVerdictCounts": {
-              "AC": 5
+              "AC": 6
             }
           }
         },
-        "datasetsTotal": 5,
+        "datasetsTotal": 6,
         "dialect": "mysql",
         "fixtureIsolationVerified": true,
         "levelId": "87",
         "mutants": {
-          "acPassedCount": 1,
+          "acPassedCount": 0,
           "details": [
             {
-              "comparisonReasonCode": "ACCEPTED",
-              "datasetsEvaluated": 5,
-              "datasetsTotal": 5,
-              "mismatchDatasetId": null,
+              "comparisonReasonCode": "RESULT_MISMATCH",
+              "datasetsEvaluated": 6,
+              "datasetsTotal": 6,
+              "mismatchDatasetId": "edge-5",
               "mutantIndex": 0,
-              "reasonCode": "ACCEPTED",
-              "verdict": "AC"
+              "reasonCode": "RESULT_MISMATCH",
+              "verdict": "WA"
             }
           ],
           "otherCount": 0,
           "reasonCodes": [
-            "ACCEPTED"
+            "RESULT_MISMATCH"
           ],
           "run": 1,
           "total": 1,
           "verdicts": [
-            "AC"
+            "WA"
           ],
-          "waCount": 0
+          "waCount": 1
         },
         "oracle": {
           "allAccepted": true,
@@ -4555,11 +4555,13 @@
             "ACCEPTED",
             "ACCEPTED",
             "ACCEPTED",
+            "ACCEPTED",
             "ACCEPTED"
           ],
-          "datasetsRun": 5,
-          "datasetsTotal": 5,
+          "datasetsRun": 6,
+          "datasetsTotal": 6,
           "reasonCodes": [
+            "ACCEPTED",
             "ACCEPTED",
             "ACCEPTED",
             "ACCEPTED",
@@ -4567,6 +4569,7 @@
             "ACCEPTED"
           ],
           "verdicts": [
+            "AC",
             "AC",
             "AC",
             "AC",
@@ -4807,20 +4810,20 @@
       },
       {
         "certification": {
-          "blockReason": "ORACLE_NOT_ACCEPTED",
-          "certified": false,
+          "blockReason": null,
+          "certified": true,
           "gateResult": {
-            "blockReason": "ORACLE_NOT_ACCEPTED",
-            "certified": false,
+            "blockReason": null,
+            "certified": true,
             "mutantExpectedVerdict": "WA",
             "mutantVerdictCounts": {
               "WA": 1
             },
             "mutantsRun": 1,
             "oracleCount": 5,
-            "oracleOk": false,
+            "oracleOk": true,
             "oracleVerdictCounts": {
-              "WA": 5
+              "AC": 5
             }
           }
         },
@@ -4832,10 +4835,10 @@
           "acPassedCount": 0,
           "details": [
             {
-              "comparisonReasonCode": "COLUMN_TYPE_MISMATCH",
-              "datasetsEvaluated": 1,
+              "comparisonReasonCode": "RESULT_MISMATCH",
+              "datasetsEvaluated": 2,
               "datasetsTotal": 5,
-              "mismatchDatasetId": "sample",
+              "mismatchDatasetId": "edge-1",
               "mutantIndex": 0,
               "reasonCode": "RESULT_MISMATCH",
               "verdict": "WA"
@@ -4853,36 +4856,36 @@
           "waCount": 1
         },
         "oracle": {
-          "allAccepted": false,
+          "allAccepted": true,
           "comparisonReasonCodes": [
-            "COLUMN_TYPE_MISMATCH",
-            "COLUMN_TYPE_MISMATCH",
-            "COLUMN_TYPE_MISMATCH",
-            "COLUMN_TYPE_MISMATCH",
-            "COLUMN_TYPE_MISMATCH"
+            "ACCEPTED",
+            "ACCEPTED",
+            "ACCEPTED",
+            "ACCEPTED",
+            "ACCEPTED"
           ],
           "datasetsRun": 5,
           "datasetsTotal": 5,
           "reasonCodes": [
-            "RESULT_MISMATCH",
-            "RESULT_MISMATCH",
-            "RESULT_MISMATCH",
-            "RESULT_MISMATCH",
-            "RESULT_MISMATCH"
+            "ACCEPTED",
+            "ACCEPTED",
+            "ACCEPTED",
+            "ACCEPTED",
+            "ACCEPTED"
           ],
           "verdicts": [
-            "WA",
-            "WA",
-            "WA",
-            "WA",
-            "WA"
+            "AC",
+            "AC",
+            "AC",
+            "AC",
+            "AC"
           ]
         },
         "pairKey": "91:mysql",
         "slug": "32-sla-breach-minutes"
       }
     ],
-    "pairsCertified": 58,
+    "pairsCertified": 64,
     "pairsExecuted": 64,
     "pairsTotal": 64,
     "problemsTotal": 32,
@@ -4913,278 +4916,7 @@
         "sqlglotVersion": "30.35.0"
       }
     },
-    "uncertifiedPairs": [
-      {
-        "blockReason": "NO_EXPECTED_MUTANT_REJECTION",
-        "dialect": "postgresql",
-        "levelId": "84",
-        "mutantDetails": [
-          {
-            "comparisonReasonCode": null,
-            "datasetsEvaluated": 2,
-            "datasetsTotal": 5,
-            "mismatchDatasetId": "edge-1",
-            "mutantIndex": 0,
-            "reasonCode": "SQL_EXECUTION_ERROR",
-            "verdict": "RE"
-          }
-        ],
-        "mutantReasonCodes": [
-          "SQL_EXECUTION_ERROR"
-        ],
-        "mutantVerdicts": [
-          "RE"
-        ],
-        "oracleComparisonReasonCodes": [
-          "ACCEPTED",
-          "ACCEPTED",
-          "ACCEPTED",
-          "ACCEPTED",
-          "ACCEPTED"
-        ],
-        "oracleReasonCodes": [
-          "ACCEPTED",
-          "ACCEPTED",
-          "ACCEPTED",
-          "ACCEPTED",
-          "ACCEPTED"
-        ],
-        "oracleVerdicts": [
-          "AC",
-          "AC",
-          "AC",
-          "AC",
-          "AC"
-        ],
-        "pairKey": "84:postgresql",
-        "slug": "25-yoy-growth-rate"
-      },
-      {
-        "blockReason": "WRONG_VARIANT_PASSED",
-        "dialect": "postgresql",
-        "levelId": "87",
-        "mutantDetails": [
-          {
-            "comparisonReasonCode": "ACCEPTED",
-            "datasetsEvaluated": 5,
-            "datasetsTotal": 5,
-            "mismatchDatasetId": null,
-            "mutantIndex": 0,
-            "reasonCode": "ACCEPTED",
-            "verdict": "AC"
-          }
-        ],
-        "mutantReasonCodes": [
-          "ACCEPTED"
-        ],
-        "mutantVerdicts": [
-          "AC"
-        ],
-        "oracleComparisonReasonCodes": [
-          "ACCEPTED",
-          "ACCEPTED",
-          "ACCEPTED",
-          "ACCEPTED",
-          "ACCEPTED"
-        ],
-        "oracleReasonCodes": [
-          "ACCEPTED",
-          "ACCEPTED",
-          "ACCEPTED",
-          "ACCEPTED",
-          "ACCEPTED"
-        ],
-        "oracleVerdicts": [
-          "AC",
-          "AC",
-          "AC",
-          "AC",
-          "AC"
-        ],
-        "pairKey": "87:postgresql",
-        "slug": "28-bom-cost-rollup"
-      },
-      {
-        "blockReason": "ORACLE_NOT_ACCEPTED",
-        "dialect": "mysql",
-        "levelId": "81",
-        "mutantDetails": [
-          {
-            "comparisonReasonCode": "COLUMN_TYPE_MISMATCH",
-            "datasetsEvaluated": 1,
-            "datasetsTotal": 5,
-            "mismatchDatasetId": "sample",
-            "mutantIndex": 0,
-            "reasonCode": "RESULT_MISMATCH",
-            "verdict": "WA"
-          }
-        ],
-        "mutantReasonCodes": [
-          "RESULT_MISMATCH"
-        ],
-        "mutantVerdicts": [
-          "WA"
-        ],
-        "oracleComparisonReasonCodes": [
-          "COLUMN_TYPE_MISMATCH",
-          "COLUMN_TYPE_MISMATCH",
-          "COLUMN_TYPE_MISMATCH",
-          "COLUMN_TYPE_MISMATCH",
-          "COLUMN_TYPE_MISMATCH"
-        ],
-        "oracleReasonCodes": [
-          "RESULT_MISMATCH",
-          "RESULT_MISMATCH",
-          "RESULT_MISMATCH",
-          "RESULT_MISMATCH",
-          "RESULT_MISMATCH"
-        ],
-        "oracleVerdicts": [
-          "WA",
-          "WA",
-          "WA",
-          "WA",
-          "WA"
-        ],
-        "pairKey": "81:mysql",
-        "slug": "22-session-segmentation"
-      },
-      {
-        "blockReason": "WRONG_VARIANT_PASSED",
-        "dialect": "mysql",
-        "levelId": "84",
-        "mutantDetails": [
-          {
-            "comparisonReasonCode": "ACCEPTED",
-            "datasetsEvaluated": 5,
-            "datasetsTotal": 5,
-            "mismatchDatasetId": null,
-            "mutantIndex": 0,
-            "reasonCode": "ACCEPTED",
-            "verdict": "AC"
-          }
-        ],
-        "mutantReasonCodes": [
-          "ACCEPTED"
-        ],
-        "mutantVerdicts": [
-          "AC"
-        ],
-        "oracleComparisonReasonCodes": [
-          "ACCEPTED",
-          "ACCEPTED",
-          "ACCEPTED",
-          "ACCEPTED",
-          "ACCEPTED"
-        ],
-        "oracleReasonCodes": [
-          "ACCEPTED",
-          "ACCEPTED",
-          "ACCEPTED",
-          "ACCEPTED",
-          "ACCEPTED"
-        ],
-        "oracleVerdicts": [
-          "AC",
-          "AC",
-          "AC",
-          "AC",
-          "AC"
-        ],
-        "pairKey": "84:mysql",
-        "slug": "25-yoy-growth-rate"
-      },
-      {
-        "blockReason": "WRONG_VARIANT_PASSED",
-        "dialect": "mysql",
-        "levelId": "87",
-        "mutantDetails": [
-          {
-            "comparisonReasonCode": "ACCEPTED",
-            "datasetsEvaluated": 5,
-            "datasetsTotal": 5,
-            "mismatchDatasetId": null,
-            "mutantIndex": 0,
-            "reasonCode": "ACCEPTED",
-            "verdict": "AC"
-          }
-        ],
-        "mutantReasonCodes": [
-          "ACCEPTED"
-        ],
-        "mutantVerdicts": [
-          "AC"
-        ],
-        "oracleComparisonReasonCodes": [
-          "ACCEPTED",
-          "ACCEPTED",
-          "ACCEPTED",
-          "ACCEPTED",
-          "ACCEPTED"
-        ],
-        "oracleReasonCodes": [
-          "ACCEPTED",
-          "ACCEPTED",
-          "ACCEPTED",
-          "ACCEPTED",
-          "ACCEPTED"
-        ],
-        "oracleVerdicts": [
-          "AC",
-          "AC",
-          "AC",
-          "AC",
-          "AC"
-        ],
-        "pairKey": "87:mysql",
-        "slug": "28-bom-cost-rollup"
-      },
-      {
-        "blockReason": "ORACLE_NOT_ACCEPTED",
-        "dialect": "mysql",
-        "levelId": "91",
-        "mutantDetails": [
-          {
-            "comparisonReasonCode": "COLUMN_TYPE_MISMATCH",
-            "datasetsEvaluated": 1,
-            "datasetsTotal": 5,
-            "mismatchDatasetId": "sample",
-            "mutantIndex": 0,
-            "reasonCode": "RESULT_MISMATCH",
-            "verdict": "WA"
-          }
-        ],
-        "mutantReasonCodes": [
-          "RESULT_MISMATCH"
-        ],
-        "mutantVerdicts": [
-          "WA"
-        ],
-        "oracleComparisonReasonCodes": [
-          "COLUMN_TYPE_MISMATCH",
-          "COLUMN_TYPE_MISMATCH",
-          "COLUMN_TYPE_MISMATCH",
-          "COLUMN_TYPE_MISMATCH",
-          "COLUMN_TYPE_MISMATCH"
-        ],
-        "oracleReasonCodes": [
-          "RESULT_MISMATCH",
-          "RESULT_MISMATCH",
-          "RESULT_MISMATCH",
-          "RESULT_MISMATCH",
-          "RESULT_MISMATCH"
-        ],
-        "oracleVerdicts": [
-          "WA",
-          "WA",
-          "WA",
-          "WA",
-          "WA"
-        ],
-        "pairKey": "91:mysql",
-        "slug": "32-sla-breach-minutes"
-      }
-    ]
+    "uncertifiedPairs": []
   },
   "systemDesign": {
     "allGoldenMatch": true,
