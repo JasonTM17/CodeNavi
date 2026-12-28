@@ -1,0 +1,765 @@
+{
+  "evidenceClass": "clean-HEAD offline local: real MemoryStore HTTP createApp (127.0.0.1 port 0) + pure model + sysdesign_sim in-process + dev-local Node algorithm/pattern executor + local fixture executor for AC->WA rejudge drill and simulated SE failure",
+  "schemaVersion": 1,
+  "summary": {
+    "accessControl": {
+      "emailVerificationStatus": 200,
+      "gameRunRowsAfterAllRejections": 0,
+      "guestMapStatus": 200,
+      "guestProfileCode": "AUTHENTICATION_REQUIRED",
+      "guestProfileStatus": 401,
+      "guestRunCode": "AUTHENTICATION_REQUIRED",
+      "guestRunStatus": 401,
+      "guestSessionUserIsNull": true,
+      "noSubmitPermissionEmptyBodyCode": "PERMISSION_DENIED",
+      "noSubmitPermissionEmptyBodyStatus": 403,
+      "noSubmitPermissionRunCode": "PERMISSION_DENIED",
+      "noSubmitPermissionRunStatus": 403,
+      "realLearnerAccountUidConsistent": true,
+      "unverifiedGameRunRows": 0,
+      "unverifiedRegisterStatus": 201,
+      "unverifiedRunCode": "EMAIL_VERIFICATION_REQUIRED",
+      "unverifiedRunStatus": 403,
+      "verifiedInvalidLevelCode": "PROBLEM_NOT_FOUND",
+      "verifiedInvalidLevelGameRunRows": 0,
+      "verifiedInvalidLevelStatus": 404,
+      "verifiedProfileRunsUsed": 0
+    },
+    "boundaries": {
+      "ciGithubActions": "NOT_RUN_CI",
+      "dockerUsed": false,
+      "externalSandboxLinux": "NOT_RUN_EXTERNAL_SANDBOX",
+      "g6Certification": "NOT_RUN_G6_CERTIFICATION",
+      "goJudgeSandboxUsed": false,
+      "humanStudy": "NOT_RUN_HUMAN_STUDY",
+      "nativePostgresMysqlWorkerUsed": false,
+      "ownerSignOff": "PENDING_HUMAN",
+      "port8888Used": false,
+      "productionMongoUsed": false,
+      "productionWorkingTreeTouched": false,
+      "ruleVersionPersistedOnHoldAtHead": false,
+      "screenReader": "NOT_RUN_SCREEN_READER",
+      "springLiveServer": "NOT_RUN_SPRING_LIVE",
+      "sqlPillarLiveRun": "NOT_RUN"
+    },
+    "dayBoundary": {
+      "fixedClockGameContext": {
+        "beforeCounted": true,
+        "beforeDayKey": "2026-03-03",
+        "clockInjection": "GameContext.reserveRun(now) direct clean-HEAD; HTTP controller passes new Date() and is not injectable",
+        "holdHasContractVersionField": false,
+        "holdHasRuleVersionField": false,
+        "holdIdEmbedsVietnamDayKey": true,
+        "holdKeysLength": 1,
+        "holdKeysStoreOperationKeyHash": true,
+        "holdRefsBeforeCommit": 1,
+        "holdSettledBeforeCommit": false,
+        "nextVietnamDayCounted": true,
+        "nextVietnamDayKey": "2026-03-04",
+        "nextVietnamDayRunsUsed": 1,
+        "releaseRemovesUnsettledHold": true,
+        "rowsAcrossTwoVietnamDays": 2,
+        "rowsAfterNextDayRelease": 1,
+        "runsUsedAfterReleaseNextDay": 0,
+        "runsUsedSameDay": 1,
+        "sameDayReplayCounted": false
+      },
+      "modelQuotaDays": {
+        "dayKeys": [
+          "2026-03-03",
+          "2026-03-04"
+        ],
+        "nextDayFreshUnit": true,
+        "usedPerDay": [
+          1,
+          1
+        ],
+        "wrongDayKeyTamperCode": "DAY_KEY_MISMATCH"
+      },
+      "timezoneDayBoundary": {
+        "afterInstant": "2026-03-03T17:00:00.000Z",
+        "beforeInstant": "2026-03-03T16:59:59.999Z",
+        "flipsAtVietnamMidnight": true,
+        "midnightSamples": {
+          "utc1659VietnamDay": "2026-03-03",
+          "utc1700VietnamDay": "2026-03-04"
+        },
+        "modelAfterDayKey": "2026-03-04",
+        "modelBeforeDayKey": "2026-03-03",
+        "progressionAfterDayKey": "2026-03-04",
+        "progressionBeforeDayKey": "2026-03-03"
+      }
+    },
+    "modelProof": {
+      "crossLevelIsolation": {
+        "failedLevelStars": 0,
+        "otherLevelIds": [
+          "a1",
+          "c1",
+          "p1l1"
+        ],
+        "otherLevelsUnchanged": true,
+        "sourceIdsUnchangedForOtherLevels": true,
+        "totalStarsAfter": 9,
+        "totalStarsBefore": 9,
+        "unlockedUnchanged": true
+      },
+      "deterministicOrderAndReplay": {
+        "allPermutationsEqual": true,
+        "duplicateAccepted": false,
+        "duplicateDoesNotChangeProjection": true,
+        "duplicateIgnored": true,
+        "permutationsCompared": 3,
+        "rebuildTwiceIdentical": true
+      },
+      "quotaLedger": {
+        "afterReleaseBothUsed": 0,
+        "afterReleaseOneStillUsed": 1,
+        "crossLevelSameDesignDigestCountedSeparately": true,
+        "duplicateReplayNoDoubleCount": true,
+        "overLimitFlag": true,
+        "overLimitUsed": 2,
+        "quotaLimit": 1,
+        "rejectCounted": 0,
+        "settledUnitSurvivesRelease": true,
+        "sharedUnitUsedWithTwoRefs": 1
+      },
+      "ruleVersionTagging": {
+        "invalidRuleVersionErrorCode": "INVALID_RULE_VERSION",
+        "mismatchErrorCode": "RULE_VERSION_MISMATCH",
+        "stampedRuleVersion": "game-rules-v1"
+      },
+      "sameContentIsolation": {
+        "levels": [
+          "a1",
+          "a2"
+        ],
+        "quotaDayUsed": 2,
+        "quotaUnits": 2,
+        "sameDesignDigestAcrossLevels": true,
+        "sourceIdsDistinct": true,
+        "starsEach": [
+          3,
+          3
+        ],
+        "totalStars": 6
+      },
+      "sourceIdsOnEveryStarChange": {
+        "allHaveRuleVersion": true,
+        "allHaveSourceId": true,
+        "finalLevelStars": {
+          "a1": 0,
+          "a2": 2
+        },
+        "finalTotalStars": 2,
+        "noDoubleReward": true,
+        "replacedSources": [
+          "src-1"
+        ],
+        "starChanges": 4,
+        "starDeltaChanges": 3
+      },
+      "starAndUnlockRules": {
+        "afterSolutionHintWorld1Earned": 10,
+        "earnedAtNineStars": 9,
+        "firstPatternWorldUnlocked": true,
+        "patternStarsDoNotUnlockSystemWorld3": true,
+        "ratio": 0.7,
+        "solutionHintCapStars": 1,
+        "solutionHintEngineStarsUnchanged": 3,
+        "thresholdWorld2": 11,
+        "totalAfterHint": 13,
+        "totalStarsAfterW1TwelvePlusPattern": 15,
+        "world1EarnedAtTwelveStars": 12,
+        "world2StillUnlockedAfterStarDrop": true,
+        "world2UnlockedAtNine": false,
+        "world2UnlockedAtTwelve": true,
+        "world3UnlockedAtTwelve": false
+      },
+      "tamperRejections": {
+        "eventIdConflict": "EVENT_ID_CONFLICT",
+        "invalidEngineStars": "INVALID_ENGINE_STARS",
+        "invalidHintTier": "INVALID_HINT_TIER",
+        "invalidVerdict": "INVALID_VERDICT",
+        "nonAcWithStars": "NON_AC_STARS_FORBIDDEN",
+        "operationRefConflict": "OPERATION_REF_CONFLICT",
+        "ruleVersionMismatch": "RULE_VERSION_MISMATCH",
+        "sourceLevelMismatch": "SOURCE_LEVEL_MISMATCH",
+        "sourceRevisionConflict": "SOURCE_REVISION_CONFLICT",
+        "unknownLevel": "UNKNOWN_LEVEL",
+        "wrongExplicitDayKey": "DAY_KEY_MISMATCH"
+      },
+      "timezone": {
+        "afterDayKey": "2026-03-04",
+        "afterInstant": "2026-03-03T17:00:00.000Z",
+        "beforeDayKey": "2026-03-03",
+        "beforeInstant": "2026-03-03T16:59:59.999Z",
+        "flipsAtVietnamMidnight": true,
+        "progressionMatches": true
+      }
+    },
+    "projectionReconciliation": {
+      "acRuns": 7,
+      "allMatch": true,
+      "failedRunIsolation": {
+        "level45Stars": 0,
+        "levelId": "45",
+        "lifecycle": "finished",
+        "otherLevelsStarsAfter": {
+          "1": 3,
+          "41": 3,
+          "42": 3,
+          "43": 3,
+          "44": 3,
+          "53": 3,
+          "92": 3
+        },
+        "otherLevelsStarsBefore": {
+          "1": 3,
+          "41": 3,
+          "42": 3,
+          "43": 3,
+          "44": 3,
+          "53": 3,
+          "92": 3
+        },
+        "otherStarredLevelsUnchanged": true,
+        "recordHasStars": false,
+        "runStatus": 202,
+        "runsUsedAfterFailedRun": 8,
+        "totalStarsAfterFailedRun": 21,
+        "unlockedSetUnchanged": true,
+        "verdict": "WA",
+        "worldTotalsUnchanged": true
+      },
+      "failedRuns": 1,
+      "historyFinishedSubmitRecords": 7,
+      "httpReplay": {
+        "mapUnchanged": true,
+        "quotaCounted": false,
+        "recordsForLevel41": 1,
+        "runsUsedAfterReplay": 8,
+        "sameRecordId": true,
+        "status": 202,
+        "totalStarsAfterReplay": 21
+      },
+      "levelCount": 99,
+      "mismatches": {
+        "dayKeyMismatches": 0,
+        "mapStarsVsHistory": 0,
+        "recordLinksMissing": 0,
+        "runsUsedVsLedger": 0,
+        "totalStars": 0,
+        "unlocks": 0,
+        "worldTotals": 0
+      },
+      "rank": "silver",
+      "readReplayStable": {
+        "mapReads": 3,
+        "mapStable": true,
+        "profileReads": 3,
+        "profileStable": true
+      },
+      "runLimit": 100,
+      "runsExecuted": 7,
+      "runsUsed": 8,
+      "solutionHintCap": {
+        "capped": true,
+        "hintRepeatStatus": 200,
+        "hintRowsForLevel": 1,
+        "hintStatus": 200,
+        "liveUnlockedMatchesMonotonicRule": true,
+        "mapLevel43EngineStars": 3,
+        "mapLevel43HintTiers": [
+          "solution"
+        ],
+        "mapLevel43Stars": 1,
+        "openedFirst": true,
+        "openedSecond": false,
+        "responseStars": 1,
+        "responseStarsAfterRepeat": 1,
+        "responseTotalStars": 19,
+        "responseTotalStarsAfterRepeat": 19,
+        "totalStarsAfterHint": 19,
+        "world1EarnedAfterHint": 10,
+        "world2StillUnlockedAfterStarDrop": true
+      },
+      "starredLevelsSorted": [
+        {
+          "levelId": "1",
+          "stars": 3,
+          "worldId": "algo-1-foundations",
+          "worldUnlocked": true
+        },
+        {
+          "levelId": "41",
+          "stars": 3,
+          "worldId": "world-1-surge",
+          "worldUnlocked": true
+        },
+        {
+          "levelId": "42",
+          "stars": 3,
+          "worldId": "world-1-surge",
+          "worldUnlocked": true
+        },
+        {
+          "levelId": "43",
+          "stars": 3,
+          "worldId": "world-1-surge",
+          "worldUnlocked": true
+        },
+        {
+          "levelId": "44",
+          "stars": 3,
+          "worldId": "world-2-bottleneck",
+          "worldUnlocked": true
+        },
+        {
+          "levelId": "53",
+          "stars": 3,
+          "worldId": "patterns-creational",
+          "worldUnlocked": false
+        },
+        {
+          "levelId": "92",
+          "stars": 3,
+          "worldId": "world-1-surge",
+          "worldUnlocked": true
+        }
+      ],
+      "totalStars": 21,
+      "unlockRuleProof": {
+        "algorithmWorld2Unlocked": false,
+        "expectedUnlocked": [
+          "algo-1-foundations",
+          "patterns-behavioral",
+          "sql-1-analytics",
+          "world-1-surge",
+          "world-2-bottleneck"
+        ],
+        "firstWorldsOfEachPillarUnlocked": true,
+        "liveUnlockedMatchesExpected": true,
+        "patternsCreationalUnlocked": false,
+        "ratio": 0.7,
+        "sqlWorld1Unlocked": true,
+        "sqlWorld2Unlocked": false,
+        "world1Earned": 12,
+        "world1MaxStars": 15,
+        "world2Earned": 3,
+        "world2ThresholdStars": 11,
+        "world2Unlocked": true,
+        "world3Earned": 0,
+        "world3ThresholdStars": 21,
+        "world3Unlocked": false
+      },
+      "worldCount": 12,
+      "worldRows": [
+        {
+          "cleared": 1,
+          "earned": 3,
+          "id": "algo-1-foundations",
+          "levels": 20,
+          "maxStars": 60,
+          "pillar": "algorithm",
+          "unlocked": true
+        },
+        {
+          "cleared": 0,
+          "earned": 0,
+          "id": "algo-2-advanced",
+          "levels": 12,
+          "maxStars": 36,
+          "pillar": "algorithm",
+          "unlocked": false
+        },
+        {
+          "cleared": 0,
+          "earned": 0,
+          "id": "patterns-behavioral",
+          "levels": 5,
+          "maxStars": 15,
+          "pillar": "design_pattern",
+          "unlocked": true
+        },
+        {
+          "cleared": 1,
+          "earned": 3,
+          "id": "patterns-creational",
+          "levels": 4,
+          "maxStars": 12,
+          "pillar": "design_pattern",
+          "unlocked": false
+        },
+        {
+          "cleared": 0,
+          "earned": 0,
+          "id": "patterns-resilience",
+          "levels": 1,
+          "maxStars": 3,
+          "pillar": "design_pattern",
+          "unlocked": false
+        },
+        {
+          "cleared": 0,
+          "earned": 0,
+          "id": "patterns-structural",
+          "levels": 5,
+          "maxStars": 15,
+          "pillar": "design_pattern",
+          "unlocked": false
+        },
+        {
+          "cleared": 0,
+          "earned": 0,
+          "id": "sql-1-analytics",
+          "levels": 20,
+          "maxStars": 60,
+          "pillar": "sql",
+          "unlocked": true
+        },
+        {
+          "cleared": 0,
+          "earned": 0,
+          "id": "sql-2-advanced",
+          "levels": 12,
+          "maxStars": 36,
+          "pillar": "sql",
+          "unlocked": false
+        },
+        {
+          "cleared": 4,
+          "earned": 12,
+          "id": "world-1-surge",
+          "levels": 5,
+          "maxStars": 15,
+          "pillar": "system_design",
+          "unlocked": true
+        },
+        {
+          "cleared": 1,
+          "earned": 3,
+          "id": "world-2-bottleneck",
+          "levels": 5,
+          "maxStars": 15,
+          "pillar": "system_design",
+          "unlocked": true
+        },
+        {
+          "cleared": 0,
+          "earned": 0,
+          "id": "world-3-chaos",
+          "levels": 5,
+          "maxStars": 15,
+          "pillar": "system_design",
+          "unlocked": false
+        },
+        {
+          "cleared": 0,
+          "earned": 0,
+          "id": "world-4-ai",
+          "levels": 5,
+          "maxStars": 15,
+          "pillar": "system_design",
+          "unlocked": false
+        }
+      ]
+    },
+    "quotaPermissionsAndAudit": {
+      "cancelQueuedRun": {
+        "cancelStatus": 200,
+        "canceledLifecycle": "canceled",
+        "canceledVerdict": null,
+        "holdRefs": 0,
+        "holdSettled": true,
+        "quotaRestored": false,
+        "runQuotaCounted": true,
+        "runQuotaRunsUsed": 2,
+        "runStatus": 202,
+        "runsUsedAfterCancel": 2,
+        "taskDequeued": true,
+        "totalStarsAfterCancel": 3
+      },
+      "rejectedAttempts": {
+        "cases": [
+          {
+            "code": "PROBLEM_NOT_FOUND",
+            "gameRunRowsAfter": 0,
+            "name": "unknownLevel",
+            "status": 404
+          },
+          {
+            "code": "INVALID_PROBLEM_ID",
+            "gameRunRowsAfter": 0,
+            "name": "invalidLevelIdFormat",
+            "status": 400
+          },
+          {
+            "code": "INVALID_TOPOLOGY",
+            "gameRunRowsAfter": 0,
+            "name": "missingTopology",
+            "status": 400
+          },
+          {
+            "code": "UNEXPECTED_FIELD",
+            "gameRunRowsAfter": 0,
+            "name": "unexpectedField",
+            "status": 400
+          },
+          {
+            "code": "REVISION_CHANGED",
+            "gameRunRowsAfter": 0,
+            "name": "revisionChangedAfterReserve",
+            "status": 409
+          },
+          {
+            "code": "RUNTIME_NOT_ALLOWED",
+            "gameRunRowsAfter": 0,
+            "name": "runtimeNotAllowed",
+            "status": 400
+          }
+        ],
+        "gameRunRowsAfterRejects": 0,
+        "operationsAfterRejects": 0,
+        "postReserveFailureReleasedHold": true,
+        "profileRunsUsedAfterRejects": 0,
+        "recordsAfterRejects": 0,
+        "rejectedAttemptsConsumeQuota": false,
+        "tasksAfterRejects": 0
+      },
+      "validRunHoldAudit": {
+        "campaignContractVersion": 1,
+        "campaignRulesKeys": [
+          "dailyRunQuota",
+          "solutionHintStarCap",
+          "timezone",
+          "worldUnlockStarRatio"
+        ],
+        "designDigestMatchesCanonicalTopologySha256": true,
+        "detailLifecycle": "finished",
+        "detailStatus": 200,
+        "detailVerdict": "AC",
+        "gameRuleVersionPersistedAtHead": false,
+        "holdDayKeyMatchesVietnamDayOfHoldCreatedAt": true,
+        "holdHasContractVersionField": false,
+        "holdHasRuleVersionField": false,
+        "holdIdEmbedsDomainUserDayLevelDigest": true,
+        "holdKeysClearedAfterCommit": true,
+        "holdLinkedToRecordId": true,
+        "holdRecordIdEqualsOperationRecordId": true,
+        "holdRefsAfterCommit": 0,
+        "holdRowCount": 1,
+        "holdSettledAfterCommit": true,
+        "mapLevelEngineStars": 3,
+        "mapLevelStars": 3,
+        "operationKeyHashMatchesSubmitKeyDigest": true,
+        "operationQuotaUnitRefEqualsHoldId": true,
+        "operationRowCount": 1,
+        "profileRunsUsedAfterCommit": 1,
+        "profileTotalStarsAfterCommit": 3,
+        "quotaCounted": true,
+        "quotaLimit": 100,
+        "quotaRunsUsed": 1,
+        "recordContractVersion": 1,
+        "recordHasRuleVersionField": false,
+        "runStatus": 202
+      },
+      "viewingSeparateFromSubmit": {
+        "gameRunRowsAfterViews": 0,
+        "hintFirstOpened": true,
+        "hintFirstStatus": 200,
+        "hintRepeatOpened": false,
+        "hintRepeatStatus": 200,
+        "hintTiersAfterRepeat": [
+          "nudge"
+        ],
+        "hintUnlockRows": 1,
+        "mapStatus": 200,
+        "problemDetailStatus": 200,
+        "profileRunsUsedAfterViews": 0,
+        "profileStatus": 200,
+        "profileTotalStarsAfterViews": 0,
+        "viewingConsumesRunQuota": false,
+        "weeklyStatus": 200
+      }
+    },
+    "quotaRace": {
+      "admittedCount": 1,
+      "admittedLimit": 1,
+      "admittedQuotaCounted": true,
+      "admittedRunsUsed": 1,
+      "atMostOneUnitAdded": true,
+      "concurrentRequests": 2,
+      "gameRunRowsAfterRace": 1,
+      "gameRunRowsAfterThird": 1,
+      "holdRefs": 0,
+      "holdSettled": true,
+      "profileRunLimit": 1,
+      "profileRunsUsedAfterRace": 1,
+      "quotaUnitsAdded": 1,
+      "rejectedCount": 1,
+      "rejectedErrorCode": "GAME_DAILY_RUN_QUOTA",
+      "sequentialThirdCode": "GAME_DAILY_RUN_QUOTA",
+      "sequentialThirdStatus": 429,
+      "statusPairSorted": [
+        202,
+        429
+      ]
+    },
+    "scopeLabel": "clean-HEAD offline local: real MemoryStore HTTP createApp (127.0.0.1 port 0) + pure model + sysdesign_sim in-process + dev-local Node algorithm/pattern executor + local fixture executor for AC->WA rejudge drill and simulated SE failure",
+    "tc39Drill": {
+      "acRunBeforeRejudge": {
+        "detailGeneration": 1,
+        "detailLifecycle": "finished",
+        "detailVerdict": "AC",
+        "gameRunRows": 2,
+        "historySnapshots": 0,
+        "mapLevelEngineStars": 3,
+        "mapLevelStars": 3,
+        "profileRunsUsed": 2,
+        "profileTotalStars": 3,
+        "quotaCounted": true,
+        "quotaLimit": 5,
+        "rawRecordStars": 3,
+        "runStatus": 202,
+        "runsUsedAfterRun": 2
+      },
+      "afterRejudge": {
+        "detailGeneration": 2,
+        "detailHasStarsField": false,
+        "detailLifecycle": "finished",
+        "detailReasonCode": "TC39_FIXTURE_WA",
+        "detailVerdict": "WA",
+        "gameRunRows": 2,
+        "historySnapshots": 1,
+        "mapLevelEngineStars": 0,
+        "mapLevelStars": 0,
+        "mapWorldEarned": 0,
+        "profileRunsUsed": 2,
+        "profileTotalStars": 0,
+        "rawRecordStarsAfter": null,
+        "recordRowsForProblem": 1
+      },
+      "beforeAfterTable": {
+        "rows": [
+          {
+            "after": 0,
+            "before": 3,
+            "metric": "totalStars"
+          },
+          {
+            "after": 0,
+            "before": 3,
+            "metric": "levelStars"
+          },
+          {
+            "after": 2,
+            "before": 2,
+            "metric": "runsUsed"
+          },
+          {
+            "after": 2,
+            "before": 2,
+            "metric": "gameRunRows"
+          },
+          {
+            "after": 1,
+            "before": 0,
+            "metric": "historySnapshots"
+          },
+          {
+            "after": 1,
+            "before": 0,
+            "metric": "replacedSourceCount"
+          }
+        ]
+      },
+      "infraFailureRun": {
+        "detailHasStarsField": false,
+        "detailLifecycle": "finished",
+        "detailReasonCode": "WORKER_FAILURE",
+        "detailVerdict": "SE",
+        "holdRefs": 0,
+        "holdSettled": true,
+        "profileRunsUsedAfter": 1,
+        "profileTotalStarsAfter": 0,
+        "quotaCounted": true,
+        "quotaRestored": false,
+        "quotaRunsUsed": 1,
+        "runStatus": 202
+      },
+      "readReplay": {
+        "mapReads": 3,
+        "mapStable": true,
+        "profileReads": 3,
+        "profileStable": true
+      },
+      "rejudge": {
+        "gameRunRowsAfterRejudge": 2,
+        "historySnapshotsAfterArchive": 1,
+        "profileWhileQueuedRunsUsed": 2,
+        "profileWhileQueuedTotalStars": 0,
+        "returnedGeneration": 2,
+        "returnedLifecycle": "queued",
+        "returnedRevisionIsRev2": true,
+        "status": 200
+      },
+      "replayAfterRejudge": {
+        "detailGeneration": 3,
+        "detailHasStarsField": false,
+        "detailVerdict": "WA",
+        "gameRunRows": 2,
+        "historySnapshots": 2,
+        "noDoubleReward": true,
+        "profileRunsUsed": 2,
+        "profileTotalStars": 0,
+        "projectionMatchesLive": true,
+        "secondRejudgeGeneration": 3,
+        "secondRejudgeStatus": 200,
+        "sourceEventRebuildQuotaUsed": 2,
+        "sourceEventRebuildTotalStars": 0
+      },
+      "rev2": {
+        "draftStatus": 201,
+        "oldRecordRawStarsBeforeRejudge": 3,
+        "oldRecordStillRev1BeforeRejudge": true,
+        "oldRecordVerdictBeforeRejudge": "AC",
+        "publishStatus": 200,
+        "validateStatus": 200
+      },
+      "setup": {
+        "authMode": "real registered+email-verified learner; author/admin via authenticate overlay headers; devLocal=false",
+        "campaignDailyRunQuota": 5,
+        "campaignLevelCount": 2,
+        "createdProblemCount": 2,
+        "fixtureExecutorVersion": "tc39-fixture-v1",
+        "fixtureRuntimeDigestStable": true,
+        "learnerUidIsPositiveSafeInteger": true
+      },
+      "sourceEventRebuildAfterRejudge": {
+        "allStarChangesHaveSourceId": true,
+        "matchesLive": true,
+        "rebuildTwiceIdentical": true,
+        "rebuiltLevelStars": 0,
+        "rebuiltQuotaUsed": 2,
+        "rebuiltTotalStars": 0,
+        "replacedContributionNotDoubled": true,
+        "replacedSourceCount": 1,
+        "resultEvents": 3,
+        "starDeltaChanges": 2
+      },
+      "sourceEventRebuildBeforeRejudge": {
+        "allStarChangesHaveSourceId": true,
+        "matchesLive": true,
+        "rebuildTwiceIdentical": true,
+        "rebuiltLevelStars": 3,
+        "rebuiltQuotaUsed": 2,
+        "rebuiltTotalStars": 3,
+        "resultSourceEvents": 2,
+        "sourceIdsPresentForContributingLevel": true,
+        "starDeltaChanges": 1
+      },
+      "tc39Passed": true
+    }
+  }
+}
