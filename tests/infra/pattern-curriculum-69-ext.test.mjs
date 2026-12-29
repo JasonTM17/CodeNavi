@@ -18,6 +18,7 @@ import { createRequire } from 'node:module';
 import { dirname, isAbsolute, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import { detectBrowserExecutable } from '../e2e/browser-setup.mjs';
 
 import {
     CROSS_DOMAIN_SCENARIOS,
@@ -379,13 +380,8 @@ test('live 4-runtime local-toolchain audit matches committed canonical evidence 
 const VIRTUAL_ORIGIN = 'http://pattern69ext.test';
 
 function detectChromeExecutable() {
-    const candidates = [
-        process.env.CODENAVI_CHROMIUM,
-        'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-        'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
-    ].filter(Boolean);
-    for (const c of candidates) if (isAbsolute(c) && existsSync(c)) return c;
-    return null;
+    const detected = detectBrowserExecutable();
+    return detected && isAbsolute(detected) && existsSync(detected) ? detected : null;
 }
 
 function resolvePlaywrightChromium() {

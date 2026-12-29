@@ -43,6 +43,7 @@ export async function resolvePlaywright({
 
 export function detectBrowserExecutable({ env = process.env, platform = process.platform, exists = existsSync } = {}) {
     if (env.CODENAVI_CHROMIUM) return env.CODENAVI_CHROMIUM;
+    if (env.CODENAVI_CHROME_PATH) return env.CODENAVI_CHROME_PATH;
     const candidates = [];
     if (platform === 'win32') {
         const pf = env.PROGRAMFILES || 'C:\\Program Files';

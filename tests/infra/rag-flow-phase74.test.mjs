@@ -4,6 +4,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
+import { detectBrowserExecutable } from '../e2e/browser-setup.mjs';
 
 import { runRagFlowPhase74Audit, canonicalJson, EVIDENCE_REL, SVG_BEFORE_REL, SVG_AFTER_REL } from '../../infra/release/rag-flow-phase74-audit.mjs';
 import { buildRagFlowDiagramModel } from '../../apps/web/src/domain/sysdesign/rag-flow-diagram.mjs';
@@ -16,10 +17,7 @@ function loadPlaywright() {
 }
 
 function chromePath() {
-    for (const p of [process.env.CODENAVI_CHROME_PATH, 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', 'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe'].filter(Boolean)) {
-        try { readFileSync(p); return p; } catch { /* next */ }
-    }
-    return undefined;
+    return detectBrowserExecutable();
 }
 
 test('Phase 74 flow diagram model: cache positions, tokens, budget reference, hidden wave guard, deterministic canonical artifacts', async () => {

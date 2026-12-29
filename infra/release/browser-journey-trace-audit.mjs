@@ -14,6 +14,7 @@ import { createHash } from 'node:crypto';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
+import { detectBrowserExecutable } from '../../tests/e2e/browser-setup.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const EVIDENCE_REL = 'infra/release/browser-journey-trace-tc19-v1.json';
@@ -83,8 +84,8 @@ export async function runBrowserJourneyTrace() {
         });
         await app.store.collection('codenavi.publications').insertOne({ domainId: 'default', problemId, revisionId });
 
-        const chromePath = process.env.CODENAVI_CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-        browser = await chromium.launch({ executablePath: chromePath, headless: true });
+        const chromePath = detectBrowserExecutable();
+        browser = await chromium.launch({ ...(chromePath ? { executablePath: chromePath } : {}), headless: true });
         const context = await browser.newContext();
         const page = await context.newPage();
 

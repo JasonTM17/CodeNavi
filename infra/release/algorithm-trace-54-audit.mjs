@@ -25,6 +25,7 @@ import {
     reduceStepAction,
     tableRows as legacyTableRows,
 } from '../../apps/web/src/domain/algorithm-learning/step-player.mjs';
+import { detectBrowserExecutable } from '../../tests/e2e/browser-setup.mjs';
 import {
     TRACE_STRUCTURE_KINDS,
     ILLUSTRATION_LABEL,
@@ -643,16 +644,6 @@ async function resolvePlaywright() {
         } catch {}
     }
     throw new Error('playwright-core not found');
-}
-
-function detectBrowserExecutable() {
-    if (process.env.CODENAVI_CHROMIUM) return process.env.CODENAVI_CHROMIUM;
-    const pf = process.env.PROGRAMFILES || 'C:\\Program Files';
-    const candidates = [
-        'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-        join(pf, 'Google', 'Chrome', 'Application', 'chrome.exe'),
-    ];
-    return candidates.find((c) => existsSync(c));
 }
 
 async function readDomSnapshot(page, kind) {

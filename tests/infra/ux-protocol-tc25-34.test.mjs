@@ -11,6 +11,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
+import { detectBrowserExecutable } from '../e2e/browser-setup.mjs';
 import { extname, join, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -74,16 +75,6 @@ async function resolvePlaywright() {
         } catch {}
     }
     throw new Error('Playwright module not found');
-}
-
-function detectBrowserExecutable() {
-    if (process.env.CODENAVI_CHROMIUM) return process.env.CODENAVI_CHROMIUM;
-    if (process.platform !== 'win32') return undefined;
-    const pf = process.env.PROGRAMFILES || 'C:\\Program Files';
-    return [
-        join(pf, 'Google', 'Chrome', 'Application', 'chrome.exe'),
-        'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-    ].find((candidate) => existsSync(candidate));
 }
 
 function sha256Hex(text) {
