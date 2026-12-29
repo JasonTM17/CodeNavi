@@ -19,10 +19,13 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -37,16 +40,37 @@ import dev.codenavi.app.core.designsystem.DesignTokens
 import dev.codenavi.app.core.designsystem.WindowWidthClass
 import dev.codenavi.app.core.model.ErrorMapper
 import dev.codenavi.app.core.model.ProblemSummary
+import dev.codenavi.app.data.catalog.CatalogFilter
 import dev.codenavi.app.data.catalog.CatalogState
 
 @Composable
 fun CatalogScreen(
     viewModel: CatalogViewModel,
+    onNavigateToProblem: (Int) -> Unit = {},
+    onShowSnackbar: (String) -> Unit = {},
+    compactLayout: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val filter by viewModel.filter.collectAsStateWithLifecycle()
+    val bookmarkInFlight by viewModel.bookmarkInFlight.collectAsStateWithLifecycle()
+    val navToProblem by rememberUpdatedState(onNavigateToProblem)
+    val showSnackbar by rememberUpdatedState(onShowSnackbar)
+
+    LaunchedEffect(viewModel) {
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                is CatalogUiEffect.NavigateToProblem -> navToProblem(effect.problemId)
+                is CatalogUiEffect.ShowSnackbar -> showSnackbar(effect.message)
+            }
+        }
+    }
+
     CatalogScreen(
         state = state,
+        filter = filter,
+        bookmarkInFlight = bookmarkInFlight,
+        compactLayout = compactLayout,
         onAction = viewModel::onAction,
         modifier = modifier,
     )
@@ -57,6 +81,9 @@ fun CatalogScreen(
     state: CatalogState,
     onAction: (CatalogAction) -> Unit,
     modifier: Modifier = Modifier,
+    filter: CatalogFilter = CatalogFilter(),
+    bookmarkInFlight: Set<Int> = emptySet(),
+    compactLayout: Boolean = false,
 ) {
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -67,17 +94,60 @@ fun CatalogScreen(
                     style = MaterialTheme.typography.headlineSmall,
                 )
                 Spacer(modifier = Modifier.heightIn(min = 8.dp))
-                OutlinedButton(
-                    onClick = { onAction(CatalogAction.ClearFilters) },
-                    modifier = Modifier.heightIn(min = DesignTokens.MinTouchTarget),
+                OutlinedTextField(
+                    value = filter.query,
+                    onValueChange = { onAction(CatalogAction.SearchQuery(it)) },
+                    label = { Text(stringResource(R.string.catalog_search_label)) },
+                    placeholder = { Text(stringResource(R.string.catalog_search_placeholder)) },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("catalog_search_input"),
+                )
+                Spacer(modifier = Modifier.heightIn(min = 8.dp))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(stringResource(R.string.catalog_clear_filters))
+                    if (filter.bookmarkedOnly) {
+                        Button(
+                            onClick = { onAction(CatalogAction.FilterBookmarked(false)) },
+                            modifier = Modifier
+                                .heightIn(min = DesignTokens.MinTouchTarget)
+                                .testTag("catalog_filter_bookmarked"),
+                        ) {
+                            Text(stringResource(R.string.catalog_filter_bookmarked))
+                        }
+                    } else {
+                        OutlinedButton(
+                            onClick = { onAction(CatalogAction.FilterBookmarked(true)) },
+                            modifier = Modifier
+                                .heightIn(min = DesignTokens.MinTouchTarget)
+                                .testTag("catalog_filter_bookmarked"),
+                        ) {
+                            Text(stringResource(R.string.catalog_filter_bookmarked))
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = { onAction(CatalogAction.ClearFilters) },
+                        modifier = Modifier
+                            .heightIn(min = DesignTokens.MinTouchTarget)
+                            .testTag("catalog_clear_filters"),
+                    ) {
+                        Text(stringResource(R.string.catalog_clear_filters))
+                    }
                 }
                 Spacer(modifier = Modifier.heightIn(min = 8.dp))
                 HorizontalDivider()
                 Spacer(modifier = Modifier.heightIn(min = 8.dp))
 
-                CatalogStateBody(state = state, onAction = onAction, widthClass = widthClass)
+                CatalogStateBody(
+                    state = state,
+                    onAction = onAction,
+                    widthClass = widthClass,
+                    bookmarkInFlight = bookmarkInFlight,
+                    compactLayout = compactLayout,
+                )
             }
         }
     }
@@ -88,6 +158,8 @@ private fun CatalogStateBody(
     state: CatalogState,
     onAction: (CatalogAction) -> Unit,
     widthClass: WindowWidthClass,
+    bookmarkInFlight: Set<Int>,
+    compactLayout: Boolean,
 ) {
     when (state) {
         is CatalogState.Loading -> {
@@ -113,7 +185,7 @@ private fun CatalogStateBody(
         is CatalogState.StaleContent -> {
             Column {
                 Banner(stringResource(R.string.catalog_stale_banner))
-                ProblemList(state.items, onAction, widthClass)
+                ProblemList(state.items, onAction, widthClass, bookmarkInFlight, compactLayout)
             }
         }
 
@@ -140,7 +212,7 @@ private fun CatalogStateBody(
 
         is CatalogState.Content -> {
             if (state.isStale) Banner(stringResource(R.string.catalog_stale_banner))
-            ProblemList(state.items, onAction, widthClass)
+            ProblemList(state.items, onAction, widthClass, bookmarkInFlight, compactLayout)
         }
     }
 }
@@ -150,10 +222,14 @@ private fun ProblemList(
     items: List<ProblemSummary>,
     onAction: (CatalogAction) -> Unit,
     widthClass: WindowWidthClass,
+    bookmarkInFlight: Set<Int>,
+    compactLayout: Boolean,
 ) {
     val twoPane = CatalogLayoutPolicy.paneLayout(widthClass) ==
         dev.codenavi.app.core.designsystem.CatalogPaneLayout.ListDetailTwoPane
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("catalog_list")) {
+    val cardPadding = if (compactLayout) 12.dp else 16.dp
+    val spacing = if (compactLayout) 6.dp else 8.dp
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(spacing), modifier = Modifier.testTag("catalog_list")) {
         items(items, key = { it.problemId }) { problem ->
             val progressLabel = problem.bestStars?.let { "$it/3 sao" } ?: "Chưa có sao"
             val a11y = stringResource(
@@ -162,20 +238,44 @@ private fun ProblemList(
                 problem.difficulty,
                 progressLabel,
             )
+            val bookmarkLabel = stringResource(
+                if (problem.bookmarked) R.string.bookmark_remove else R.string.bookmark_add,
+            )
+            val bookmarkBusy = problem.problemId in bookmarkInFlight
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = DesignTokens.MinTouchTarget)
                     .semantics { contentDescription = a11y }
-                    .clickable { onAction(CatalogAction.OpenProblem(problem.problemId)) },
+                    .clickable { onAction(CatalogAction.OpenProblem(problem.problemId)) }
+                    .testTag("problem_card_${problem.problemId}"),
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(text = problem.title, style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        text = "${problem.difficulty} · $progressLabel" + (if (twoPane) " · Chi tiết" else ""),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth().padding(cardPadding),
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(text = problem.title, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = "${problem.difficulty} · $progressLabel" + (if (twoPane) " · Chi tiết" else ""),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    OutlinedButton(
+                        onClick = {
+                            onAction(CatalogAction.ToggleBookmark(problem.problemId, !problem.bookmarked))
+                        },
+                        enabled = !bookmarkBusy,
+                        modifier = Modifier
+                            .heightIn(min = DesignTokens.MinTouchTarget)
+                            .semantics { contentDescription = bookmarkLabel }
+                            .testTag("problem_bookmark_${problem.problemId}"),
+                    ) {
+                        Text(bookmarkLabel)
+                    }
                 }
             }
         }

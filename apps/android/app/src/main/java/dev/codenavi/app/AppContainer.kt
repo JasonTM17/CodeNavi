@@ -1,13 +1,16 @@
 package dev.codenavi.app
 
 import android.app.Application
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.room.Room
 import androidx.work.WorkManager
-import dev.codenavi.app.core.database.CodeNaviDatabase
 import dev.codenavi.app.core.database.ALL_MIGRATIONS
+import dev.codenavi.app.core.database.CodeNaviDatabase
 import dev.codenavi.app.core.network.ApiClient
 import dev.codenavi.app.core.network.OkHttpApiClient
+import dev.codenavi.app.core.preferences.UserPreferencesRepository
+import dev.codenavi.app.core.preferences.userPreferencesDataStore
 import dev.codenavi.app.core.session.CacheCleaner
 import dev.codenavi.app.core.session.KeystoreTokenStore
 import dev.codenavi.app.core.session.SessionManager
@@ -15,7 +18,12 @@ import dev.codenavi.app.core.session.TokenStore
 import dev.codenavi.app.core.session.WorkManagerCanceller
 import dev.codenavi.app.data.catalog.CatalogRepository
 import dev.codenavi.app.feature.catalog.CatalogViewModel
+import dev.codenavi.app.feature.catalog.DeepLinkViewModel
+import dev.codenavi.app.feature.home.HomeViewModel
+import dev.codenavi.app.feature.problem.ProblemDetailViewModel
+import dev.codenavi.app.feature.settings.SettingsViewModel
 import dev.codenavi.app.feature.workspace.WorkspaceDraftStore
+import dev.codenavi.app.feature.workspace.WorkspaceViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -35,6 +43,9 @@ class AppContainer(application: Application) {
         .addMigrations(*ALL_MIGRATIONS)
         // Destructive schema fallback is intentionally never enabled: drafts must survive upgrades.
         .build()
+
+    val userPreferencesRepository: UserPreferencesRepository =
+        UserPreferencesRepository(application.userPreferencesDataStore)
 
     val tokenStore: TokenStore = KeystoreTokenStore(application)
 
@@ -58,11 +69,45 @@ class AppContainer(application: Application) {
 
     val draftStore: WorkspaceDraftStore by lazy { WorkspaceDraftStore(database) }
 
+    fun homeViewModelFactory(): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T =
+            HomeViewModel(sessionManager) as T
+    }
+
     fun catalogViewModelFactory(): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
-        override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T =
+        override fun <T : ViewModel> create(modelClass: Class<T>): T =
             CatalogViewModel(catalogRepository) as T
     }
+
+    fun settingsViewModelFactory(): ViewModelProvider.Factory =
+        SettingsViewModel.factory(userPreferencesRepository, sessionManager)
+
+    fun deepLinkViewModelFactory(): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T =
+            DeepLinkViewModel(apiClient, sessionManager) as T
+    }
+
+    fun problemDetailViewModelFactory(problemId: Int): ViewModelProvider.Factory =
+        ProblemDetailViewModel.factory(problemId, apiClient, catalogRepository, sessionManager)
+
+    fun workspaceViewModelFactory(
+        problemId: Int,
+        revisionId: String,
+        mode: String = "",
+        problemTitle: String = "",
+        problemStatement: String = "",
+    ): ViewModelProvider.Factory = WorkspaceViewModel.factory(
+        sessionManager = sessionManager,
+        draftStore = draftStore,
+        problemId = problemId,
+        revisionId = revisionId,
+        mode = mode,
+        problemTitle = problemTitle,
+        problemStatement = problemStatement,
+    )
 }
 
 private object BuildConfigApiBaseUrl {

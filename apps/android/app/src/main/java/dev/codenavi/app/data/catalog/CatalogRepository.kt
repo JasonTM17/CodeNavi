@@ -10,6 +10,7 @@ import dev.codenavi.app.core.network.ApiClient
 import dev.codenavi.app.core.network.ApiException
 import dev.codenavi.app.core.session.ActiveSession
 import dev.codenavi.app.core.session.SessionManager
+import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -26,8 +27,16 @@ data class CatalogFilter(
     val mode: ProblemMode? = null,
     val difficulty: String? = null,
     val bookmarkedOnly: Boolean = false,
+    val query: String = "",
 ) {
-    val isActive: Boolean get() = mode != null || difficulty != null || bookmarkedOnly
+    val isActive: Boolean get() = mode != null || difficulty != null || bookmarkedOnly || query.isNotBlank()
+}
+
+sealed interface BookmarkToggleResult {
+    data class Updated(val problemId: Int, val bookmarked: Boolean) : BookmarkToggleResult
+    data object AuthRequired : BookmarkToggleResult
+    data object StaleDropped : BookmarkToggleResult
+    data class Failed(val code: String, val messageKey: String) : BookmarkToggleResult
 }
 
 sealed interface CatalogState {
@@ -125,6 +134,62 @@ class CatalogRepository(
         runFetch(sessionManager.currentSession)
     }
 
+    suspend fun getCachedProblem(problemId: Int): ProblemSummary? {
+        if (problemId <= 0) return null
+        val session = sessionManager.currentSession
+        val accountKey = session?.accountId ?: CatalogCacheEntity.GUEST_CATALOG_ACCOUNT_KEY
+        val domainId = session?.domainId ?: "default"
+        val entity = catalogDao.getProblem(accountKey, problemId) ?: return null
+        if (entity.domainId != domainId) return null
+        return entity.toSummary()
+    }
+
+    /**
+     * Sends a server bookmark toggle POST and updates the account-scoped Room cache ONLY after
+     * confirming the active session generation has not changed. Guest calls fail closed without
+     * mutating server state or local cache.
+     */
+    suspend fun setBookmark(problemId: Int, bookmarked: Boolean): BookmarkToggleResult {
+        if (problemId <= 0) {
+            return BookmarkToggleResult.Failed("INVALID_PROBLEM_ID", ErrorMapper.messageKeyFor("INVALID_PROBLEM_ID"))
+        }
+        val session = sessionManager.currentSession ?: return BookmarkToggleResult.AuthRequired
+        val capturedGen = sessionManager.currentGeneration
+        return try {
+            val result = apiClient.setBookmark(problemId = problemId, bookmarked = bookmarked, accessToken = null)
+            if (!isStillCurrent(session, capturedGen)) {
+                _staleDropEvents.value += 1
+                return BookmarkToggleResult.StaleDropped
+            }
+            if (result.problemId != problemId) {
+                return BookmarkToggleResult.Failed("CONTRACT_MISMATCH", ErrorMapper.messageKeyFor("CONTRACT_MISMATCH"))
+            }
+            catalogDao.updateBookmark(session.accountId, problemId, result.bookmarked)
+            BookmarkToggleResult.Updated(problemId = result.problemId, bookmarked = result.bookmarked)
+        } catch (ce: CancellationException) {
+            if (!isStillCurrent(session, capturedGen)) {
+                _staleDropEvents.value += 1
+            }
+            throw ce
+        } catch (e: ApiException) {
+            if (!isStillCurrent(session, capturedGen)) {
+                _staleDropEvents.value += 1
+                return BookmarkToggleResult.StaleDropped
+            }
+            if (e.httpStatus == 401) {
+                BookmarkToggleResult.AuthRequired
+            } else {
+                BookmarkToggleResult.Failed(e.code, ErrorMapper.messageKeyFor(e.code))
+            }
+        } catch (_: Exception) {
+            if (!isStillCurrent(session, capturedGen)) {
+                _staleDropEvents.value += 1
+                return BookmarkToggleResult.StaleDropped
+            }
+            BookmarkToggleResult.Failed("NETWORK_OFFLINE", ErrorMapper.messageKeyFor("NETWORK_OFFLINE"))
+        }
+    }
+
     private suspend fun runFetch(session: ActiveSession?) {
         val capturedGen = sessionManager.currentGeneration
         val accountKey = session?.accountId ?: CatalogCacheEntity.GUEST_CATALOG_ACCOUNT_KEY
@@ -195,25 +260,19 @@ class CatalogRepository(
         f: CatalogFilter,
         outcome: FetchOutcome,
     ): CatalogState {
+        val normalizedQuery = f.query.trim().lowercase(Locale.ROOT)
         val filtered = cached.filter { entity ->
+            val matchesQuery = normalizedQuery.isEmpty() ||
+                entity.title.lowercase(Locale.ROOT).contains(normalizedQuery) ||
+                entity.problemId.toString().contains(normalizedQuery) ||
+                entity.difficulty.lowercase(Locale.ROOT).contains(normalizedQuery) ||
+                entity.modeRaw.lowercase(Locale.ROOT).contains(normalizedQuery)
             (f.mode == null || entity.mode == f.mode.wire) &&
                 (f.difficulty == null || entity.difficulty == f.difficulty) &&
-                (!f.bookmarkedOnly || entity.bookmarked)
+                (!f.bookmarkedOnly || entity.bookmarked) &&
+                matchesQuery
         }
-        val mapped = filtered.map { entity ->
-            ProblemSummary(
-                problemId = entity.problemId,
-                title = entity.title,
-                mode = ProblemMode.fromWireOrUnknown(entity.mode),
-                modeRaw = entity.modeRaw,
-                enumDegraded = entity.enumDegraded,
-                difficulty = entity.difficulty,
-                difficultyRaw = entity.difficulty,
-                revisionId = entity.revisionId,
-                bestStars = entity.bestStars,
-                bookmarked = entity.bookmarked,
-            )
-        }
+        val mapped = filtered.map { entity -> entity.toSummary() }
 
         when (outcome) {
             is FetchOutcome.Failed -> {
@@ -263,4 +322,17 @@ class CatalogRepository(
     suspend fun cleanupAccount(accountId: String) {
         catalogDao.deleteByAccount(accountId)
     }
+
+    private fun CatalogCacheEntity.toSummary() = ProblemSummary(
+        problemId = problemId,
+        title = title,
+        mode = ProblemMode.fromWireOrUnknown(mode),
+        modeRaw = modeRaw,
+        enumDegraded = enumDegraded,
+        difficulty = difficulty,
+        difficultyRaw = difficulty,
+        revisionId = revisionId,
+        bestStars = bestStars,
+        bookmarked = bookmarked,
+    )
 }

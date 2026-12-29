@@ -14,6 +14,12 @@ interface CatalogDao {
     @Query("SELECT * FROM catalog_cache WHERE accountId = :accountId ORDER BY problemId ASC")
     suspend fun getCatalogOnce(accountId: String): List<CatalogCacheEntity>
 
+    @Query("SELECT * FROM catalog_cache WHERE accountId = :accountId AND problemId = :problemId LIMIT 1")
+    suspend fun getProblem(accountId: String, problemId: Int): CatalogCacheEntity?
+
+    @Query("UPDATE catalog_cache SET bookmarked = :bookmarked WHERE accountId = :accountId AND problemId = :problemId")
+    suspend fun updateBookmark(accountId: String, problemId: Int, bookmarked: Boolean): Int
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(items: List<CatalogCacheEntity>)
 

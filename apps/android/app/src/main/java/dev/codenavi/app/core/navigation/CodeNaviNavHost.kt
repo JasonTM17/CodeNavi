@@ -1,0 +1,311 @@
+package dev.codenavi.app.core.navigation
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import dev.codenavi.app.AppContainer
+import dev.codenavi.app.R
+import dev.codenavi.app.core.designsystem.DesignTokens
+import dev.codenavi.app.core.preferences.UserPreferences
+import dev.codenavi.app.feature.catalog.CatalogScreen
+import dev.codenavi.app.feature.catalog.CatalogViewModel
+import dev.codenavi.app.feature.catalog.DeepLinkUiEffect
+import dev.codenavi.app.feature.catalog.DeepLinkViewModel
+import dev.codenavi.app.feature.catalog.SafeFallbackDestination
+import dev.codenavi.app.feature.home.HomeScreen
+import dev.codenavi.app.feature.home.HomeViewModel
+import dev.codenavi.app.feature.problem.ProblemDetailScreen
+import dev.codenavi.app.feature.problem.ProblemDetailViewModel
+import dev.codenavi.app.feature.settings.SettingsScreen
+import dev.codenavi.app.feature.settings.SettingsViewModel
+import dev.codenavi.app.feature.workspace.WorkspaceScreen
+import dev.codenavi.app.feature.workspace.WorkspaceViewModel
+import kotlinx.coroutines.launch
+
+@Composable
+fun CodeNaviAppScaffold(
+    container: AppContainer,
+    preferences: UserPreferences,
+    pendingDeepLink: String? = null,
+    onDeepLinkConsumed: () -> Unit = {},
+    navController: NavHostController = rememberNavController(),
+) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+    val deepLinkVm: DeepLinkViewModel = viewModel(factory = container.deepLinkViewModelFactory())
+
+    LaunchedEffect(pendingDeepLink) {
+        if (!pendingDeepLink.isNullOrBlank()) {
+            deepLinkVm.openDeepLink(pendingDeepLink)
+            onDeepLinkConsumed()
+        }
+    }
+
+    LaunchedEffect(deepLinkVm, navController) {
+        deepLinkVm.effects.collect { effect ->
+            when (effect) {
+                is DeepLinkUiEffect.NavigateToProblem -> {
+                    navController.navigate(CodeNaviRoutes.problemDetail(effect.problemId)) {
+                        launchSingleTop = true
+                    }
+                }
+                is DeepLinkUiEffect.NavigateToFallback -> {
+                    val targetRoute = when (effect.destination) {
+                        SafeFallbackDestination.Home -> CodeNaviRoutes.HOME
+                        SafeFallbackDestination.Catalog -> CodeNaviRoutes.CATALOG
+                    }
+                    navController.navigateTopLevel(targetRoute)
+                }
+            }
+        }
+    }
+
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+    val showBottomBar = currentRoute in CodeNaviRoutes.TOP_LEVEL_ROUTES
+
+    val showSnackbar: (String) -> Unit = { message ->
+        coroutineScope.launch {
+            snackbarHostState.showSnackbar(message)
+        }
+    }
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        bottomBar = {
+            if (showBottomBar) {
+                NavigationBar(modifier = Modifier.testTag("main_bottom_bar")) {
+                    NavigationBarItem(
+                        selected = currentRoute == CodeNaviRoutes.HOME,
+                        onClick = { navController.navigateTopLevel(CodeNaviRoutes.HOME) },
+                        icon = { Text("H") },
+                        label = { Text(stringResource(R.string.nav_home)) },
+                        modifier = Modifier.testTag("nav_tab_home"),
+                    )
+                    NavigationBarItem(
+                        selected = currentRoute == CodeNaviRoutes.CATALOG,
+                        onClick = { navController.navigateTopLevel(CodeNaviRoutes.CATALOG) },
+                        icon = { Text("C") },
+                        label = { Text(stringResource(R.string.nav_catalog)) },
+                        modifier = Modifier.testTag("nav_tab_catalog"),
+                    )
+                    NavigationBarItem(
+                        selected = currentRoute == CodeNaviRoutes.SETTINGS,
+                        onClick = { navController.navigateTopLevel(CodeNaviRoutes.SETTINGS) },
+                        icon = { Text("S") },
+                        label = { Text(stringResource(R.string.nav_settings)) },
+                        modifier = Modifier.testTag("nav_tab_settings"),
+                    )
+                }
+            }
+        },
+    ) { innerPadding ->
+        CodeNaviNavHost(
+            container = container,
+            preferences = preferences,
+            navController = navController,
+            onShowSnackbar = showSnackbar,
+            modifier = Modifier.padding(innerPadding),
+        )
+    }
+}
+
+@Composable
+fun CodeNaviNavHost(
+    container: AppContainer,
+    preferences: UserPreferences,
+    navController: NavHostController,
+    onShowSnackbar: (String) -> Unit = {},
+    startDestination: String = CodeNaviRoutes.CATALOG,
+    modifier: Modifier = Modifier,
+) {
+    NavHost(
+        navController = navController,
+        startDestination = startDestination,
+        modifier = modifier,
+    ) {
+        composable(CodeNaviRoutes.HOME) {
+            val homeVm: HomeViewModel = viewModel(factory = container.homeViewModelFactory())
+            HomeScreen(
+                viewModel = homeVm,
+                onOpenCatalog = { navController.navigateTopLevel(CodeNaviRoutes.CATALOG) },
+                onOpenSettings = { navController.navigateTopLevel(CodeNaviRoutes.SETTINGS) },
+                onContinueProblem = { pid ->
+                    navController.navigate(CodeNaviRoutes.problemDetail(pid)) {
+                        launchSingleTop = true
+                    }
+                },
+            )
+        }
+
+        composable(CodeNaviRoutes.CATALOG) {
+            val catalogVm: CatalogViewModel = viewModel(factory = container.catalogViewModelFactory())
+            CatalogScreen(
+                viewModel = catalogVm,
+                onNavigateToProblem = { pid ->
+                    navController.navigate(CodeNaviRoutes.problemDetail(pid)) {
+                        launchSingleTop = true
+                    }
+                },
+                onShowSnackbar = onShowSnackbar,
+                compactLayout = preferences.compactCatalogLayout,
+            )
+        }
+
+        composable(CodeNaviRoutes.SETTINGS) {
+            val settingsVm: SettingsViewModel = viewModel(factory = container.settingsViewModelFactory())
+            SettingsScreen(viewModel = settingsVm)
+        }
+
+        composable(
+            route = CodeNaviRoutes.PROBLEM_DETAIL_PATTERN,
+            arguments = listOf(navArgument(CodeNaviRoutes.ARG_PROBLEM_ID) { type = NavType.IntType }),
+        ) { entry ->
+            val problemId = entry.arguments?.getInt(CodeNaviRoutes.ARG_PROBLEM_ID) ?: 0
+            val detailVm: ProblemDetailViewModel = viewModel(
+                key = "problem_detail_$problemId",
+                factory = container.problemDetailViewModelFactory(problemId),
+            )
+            ProblemDetailScreen(
+                viewModel = detailVm,
+                onBack = { navController.popBackStack() },
+                onOpenWorkspace = { pid, revisionId, mode, _, _ ->
+                    navController.navigate(CodeNaviRoutes.workspace(pid, revisionId, mode)) {
+                        launchSingleTop = true
+                    }
+                },
+                onShowMessage = onShowSnackbar,
+            )
+        }
+
+        composable(
+            route = CodeNaviRoutes.WORKSPACE_PATTERN,
+            arguments = listOf(
+                navArgument(CodeNaviRoutes.ARG_PROBLEM_ID) { type = NavType.IntType },
+                navArgument(CodeNaviRoutes.ARG_REVISION_ID) {
+                    type = NavType.StringType
+                    defaultValue = ""
+                },
+                navArgument(CodeNaviRoutes.ARG_MODE) {
+                    type = NavType.StringType
+                    defaultValue = ""
+                },
+            ),
+        ) { entry ->
+            val problemId = entry.arguments?.getInt(CodeNaviRoutes.ARG_PROBLEM_ID) ?: 0
+            val revisionId = entry.arguments?.getString(CodeNaviRoutes.ARG_REVISION_ID).orEmpty()
+                .ifBlank { "rev-$problemId" }
+            val mode = entry.arguments?.getString(CodeNaviRoutes.ARG_MODE).orEmpty()
+            val workspaceVm: WorkspaceViewModel = viewModel(
+                key = "workspace_${problemId}_${revisionId}_$mode",
+                factory = container.workspaceViewModelFactory(
+                    problemId = problemId,
+                    revisionId = revisionId,
+                    mode = mode,
+                ),
+            )
+            WorkspaceScreen(
+                viewModel = workspaceVm,
+                onNavigateToProblem = { pid ->
+                    navController.navigate(CodeNaviRoutes.problemDetail(pid)) {
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToHistory = { pid ->
+                    navController.navigate(CodeNaviRoutes.history(pid)) {
+                        launchSingleTop = true
+                    }
+                },
+                onShowMessage = onShowSnackbar,
+            )
+        }
+
+        composable(
+            route = CodeNaviRoutes.HISTORY_PATTERN,
+            arguments = listOf(navArgument(CodeNaviRoutes.ARG_PROBLEM_ID) { type = NavType.IntType }),
+        ) { entry ->
+            val problemId = entry.arguments?.getInt(CodeNaviRoutes.ARG_PROBLEM_ID) ?: 0
+            SubmissionHistoryDestinationScreen(
+                problemId = problemId,
+                onBack = { navController.popBackStack() },
+                onBackToCatalog = { navController.navigateTopLevel(CodeNaviRoutes.CATALOG) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun SubmissionHistoryDestinationScreen(
+    problemId: Int,
+    onBack: () -> Unit,
+    onBackToCatalog: () -> Unit,
+) {
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.history_title, problemId),
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.testTag("history_title"),
+            )
+            Text(
+                text = stringResource(R.string.history_placeholder),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            OutlinedButton(
+                onClick = onBack,
+                modifier = Modifier.heightIn(min = DesignTokens.MinTouchTarget),
+            ) {
+                Text(stringResource(R.string.nav_back))
+            }
+            Button(
+                onClick = onBackToCatalog,
+                modifier = Modifier.heightIn(min = DesignTokens.MinTouchTarget),
+            ) {
+                Text(stringResource(R.string.nav_catalog))
+            }
+        }
+    }
+}
+
+private fun NavHostController.navigateTopLevel(route: String) {
+    navigate(route) {
+        popUpTo(graph.findStartDestination().id) {
+            saveState = true
+        }
+        launchSingleTop = true
+        restoreState = true
+    }
+}

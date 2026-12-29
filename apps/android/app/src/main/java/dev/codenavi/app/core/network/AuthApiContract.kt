@@ -87,6 +87,9 @@ class AuthGatewayState : AuthGateway {
     @Volatile
     var nextAuthSession: (() -> AuthSession)? = null
 
+    @Volatile
+    var bookmarkHandler: (suspend (problemId: Int, bookmarked: Boolean, accessToken: String?) -> BookmarkResult)? = null
+
     override suspend fun register(username: String, password: String, displayName: String?): AuthSession {
         registerCalls.incrementAndGet()
         nextAuthSession?.let { return it() }
@@ -130,6 +133,11 @@ class AuthGatewayState : AuthGateway {
     override suspend fun setBookmark(problemId: Int, bookmarked: Boolean, accessToken: String?): BookmarkResult {
         bookmarkCalls.incrementAndGet()
         require(problemId > 0) { "problemId must be positive" }
+        bookmarkHandler?.let { handler ->
+            val result = handler(problemId, bookmarked, accessToken)
+            bookmarkStates[result.problemId] = result.bookmarked
+            return result
+        }
         bookmarkStates[problemId] = bookmarked
         return BookmarkResult(problemId = problemId, bookmarked = bookmarked, httpStatus = 200)
     }

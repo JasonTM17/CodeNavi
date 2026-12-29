@@ -47,7 +47,7 @@ class AndroidStringsLocaleParityTest {
         val vi = parseStrings(valuesXml)
         val en = parseStrings(valuesEnXml)
 
-        assertEquals(15, vi.size)
+        assertEquals(46, vi.size)
         assertEquals("values-en must have the exact key set of default values (no missing/extra keys)", vi.keys, en.keys)
         for ((key, viVal) in vi) {
             assertEquals("Format placeholders must match for $key", placeholders(viVal), placeholders(en[key].orEmpty()))
