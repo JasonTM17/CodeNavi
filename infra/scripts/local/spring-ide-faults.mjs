@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtemp, readFile, realpath, unlink, writeFile } from 'node:fs/promises';
+import { lstat, mkdtemp, readFile, realpath, rm, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { isAbsolute, join, relative, sep } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { createInterface } from 'node:readline';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -143,6 +143,19 @@ async function exercise(context, dir, fault) {
     }
 }
 
+async function removeTempDir(dir, parent, prefix) {
+    const info = await lstat(dir).catch((error) => {
+        if (error.code === 'ENOENT') return null;
+        throw error;
+    });
+    if (!info || info.isSymbolicLink() || !info.isDirectory()) return;
+    const resolved = await realpath(dir);
+    assert.equal(resolved, dir);
+    assert.equal(dirname(resolved), parent);
+    assert.ok(basename(resolved).startsWith(prefix));
+    await rm(resolved, { recursive: true, force: true });
+}
+
 export async function runFaults(context, repeat = 0) {
     const origin = new URL(context.spring);
     assert.ok(origin.protocol === 'http:' && origin.hostname === '127.0.0.1' && origin.port);
@@ -152,30 +165,35 @@ export async function runFaults(context, repeat = 0) {
     const checkout = await realpath(fileURLToPath(new URL('../../..', import.meta.url)));
     const rel = relative(checkout, temp);
     assert.ok(rel === '..' || rel.startsWith('..' + sep) || isAbsolute(rel));
-    const dir = await mkdtemp(join(temp, 'cn-ide-faults-'));
-    assert.equal(await realpath(dir), dir);
-    const results = [];
-    if (repeat) {
-        assert.ok(Number.isInteger(repeat) && repeat >= 30 && repeat <= 100);
-        for (let i = 1; i <= repeat; i++) {
-            const sample = await exercise(context, await mkdtemp(join(dir, 'sample-')), 'stop');
-            assert.ok(Number.isFinite(sample.visibleMs));
-            results.push(sample);
-            console.log(JSON.stringify({ sample: i, ...sample }));
+    const prefix = 'cn-ide-faults-';
+    const dir = await mkdtemp(join(temp, prefix));
+    try {
+        assert.equal(await realpath(dir), dir);
+        const results = [];
+        if (repeat) {
+            assert.ok(Number.isInteger(repeat) && repeat >= 30 && repeat <= 100);
+            for (let i = 1; i <= repeat; i++) {
+                const sample = await exercise(context, await mkdtemp(join(dir, 'sample-')), 'stop');
+                assert.ok(Number.isFinite(sample.visibleMs));
+                results.push(sample);
+                console.log(JSON.stringify({ sample: i, ...sample }));
+            }
+            const summary = { mode: context.fixture.mode, count: results.length, leaseSeconds: 5, method: 'nearest-rank' };
+            for (const field of ['stopMs', 'claimMs', 'visibleMs', 'reloadMs']) {
+                const sorted = results.map(r => r[field]).sort((a, b) => a - b);
+                const rank = p => sorted[Math.ceil(p * sorted.length) - 1];
+                summary[field] = { p50: rank(.50), p95: rank(.95), max: sorted.at(-1) };
+            }
+            console.log(JSON.stringify(summary));
+            return results;
         }
-        const summary = { mode: context.fixture.mode, count: results.length, leaseSeconds: 5, method: 'nearest-rank' };
-        for (const field of ['stopMs', 'claimMs', 'visibleMs', 'reloadMs']) {
-            const sorted = results.map(r => r[field]).sort((a, b) => a - b);
-            const rank = p => sorted[Math.ceil(p * sorted.length) - 1];
-            summary[field] = { p50: rank(.50), p95: rank(.95), max: sorted.at(-1) };
+        for (const fault of ['stop', 'deadline', 'cancel']) {
+            const result = await exercise(context, dir, fault);
+            console.log(JSON.stringify(result));
+            results.push(result);
         }
-        console.log(JSON.stringify(summary));
         return results;
+    } finally {
+        await removeTempDir(dir, temp, prefix);
     }
-    for (const fault of ['stop', 'deadline', 'cancel']) {
-        const result = await exercise(context, dir, fault);
-        console.log(JSON.stringify(result));
-        results.push(result);
-    }
-    return results;
 }
