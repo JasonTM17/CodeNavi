@@ -224,8 +224,7 @@
 .cn-sd-palette-label {
     font-size: var(--text-2xs);
     font-weight: var(--w-700);
-    text-transform: uppercase;
-    letter-spacing: 0.6px;
+    letter-spacing: 0.01em;
     color: var(--muted);
 }
 .cn-sd-palette-items,
@@ -300,7 +299,7 @@
 }
 .cn-sd-comp-spec {
     font-family: var(--font-mono);
-    font-size: 10px;
+    font-size: var(--text-2xs);
     color: var(--muted);
     font-variant-numeric: tabular-nums;
 }
@@ -320,34 +319,141 @@
 .cn-sd-palette-locked-list {
     margin-top: 6px;
 }
-/* True 200Lab GonnaCrash 3-pane studio layout on wide Game screen, compact top palette inside narrower Practice workspace */
+/* True 200Lab GonnaCrash 3-pane studio layout on wide Game screen, compact tray + scrollable stage inside narrower Practice workspace */
 .cn-sd-studio-grid {
     display: grid;
     grid-template-columns: 224px minmax(0, 1fr) 272px;
     gap: var(--space-3);
     align-items: start;
 }
+.cn-workspace .cn-sd-workbench {
+    padding: var(--space-3);
+    gap: var(--space-2);
+}
+.cn-workspace .cn-sd-header {
+    padding: var(--space-2) var(--space-3);
+    gap: 6px;
+}
+.cn-workspace .cn-sd-budget-bar {
+    gap: 4px;
+}
 .cn-workspace .cn-sd-studio-grid {
-    grid-template-columns: minmax(0, 1fr) 256px;
+    grid-template-columns: minmax(0, 1fr) 232px;
+    gap: var(--space-2);
 }
 .cn-workspace .cn-sd-palette {
     grid-column: 1 / -1;
+    padding: var(--space-2) var(--space-3);
+    gap: 6px;
+}
+.cn-workspace .cn-sd-palette-head {
+    padding-bottom: 4px;
+}
+.cn-workspace .cn-sd-palette-groups {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    max-height: 92px;
+    overflow-y: auto;
 }
 .cn-workspace .cn-sd-palette-group {
     flex-direction: row;
     align-items: center;
     flex-wrap: wrap;
+    gap: 4px;
 }
 .cn-workspace .cn-sd-palette-label {
-    min-width: 104px;
+    display: none;
 }
 .cn-workspace .cn-sd-palette-items,
 .cn-workspace .cn-sd-palette-locked-list {
     flex-direction: row;
     flex-wrap: wrap;
+    gap: 4px;
 }
 .cn-workspace .cn-sd-comp-btn {
     width: auto;
+    padding: 4px 7px;
+    gap: 5px;
+    min-height: 32px;
+}
+.cn-workspace .cn-sd-comp-icon {
+    flex: 0 0 20px;
+    width: 20px;
+    height: 20px;
+}
+.cn-workspace .cn-sd-palette-locked {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+}
+.cn-workspace .cn-sd-palette-search {
+    height: 28px;
+}
+.cn-workspace .cn-sd-wave-strip {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    padding: 4px var(--space-2);
+    gap: 4px 8px;
+}
+.cn-workspace .cn-sd-toolbar {
+    gap: 4px;
+}
+.cn-workspace .cn-sd-tool-btn {
+    padding: 3px 7px;
+}
+.cn-sd-stage-scroll {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+}
+.cn-workspace .cn-sd-stage-scroll {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--code);
+}
+.cn-workspace .cn-sd-stage {
+    min-width: 800px;
+    min-height: 428px;
+    border: 0;
+    border-radius: 0;
+}
+.cn-workspace .cn-sd-node {
+    padding: 5px 8px;
+}
+.cn-workspace .cn-sd-node[data-node-shape='cylinder'] {
+    padding: 14px 8px 4px;
+}
+.cn-workspace .cn-sd-node[data-node-shape='trapezoid'] {
+    padding: 6px 10px 5px;
+}
+.cn-workspace .cn-sd-node[data-node-shape='hexagon'] {
+    padding: 6px 12px 5px;
+}
+.cn-workspace .cn-sd-node-badge {
+    flex: 0 0 22px;
+    width: 22px;
+    height: 22px;
+}
+.cn-workspace .cn-sd-node-row {
+    gap: 5px;
+}
+.cn-workspace .cn-sd-inspector {
+    padding: var(--space-2) var(--space-3);
+    max-height: 600px;
+}
+.cn-sd-node:focus-visible,
+.cn-sd-comp-btn:focus-visible,
+.cn-sd-tool-btn:focus-visible,
+.cn-sd-cat-pill:focus-visible,
+.cn-sd-preflight-item.is-clickable:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
 }
 .cn-sd-main-grid {
     display: grid;
@@ -582,10 +688,10 @@
     border-radius: var(--radius-xs);
     background: var(--code);
     color: var(--text);
-    font-size: 10px;
+    font-size: var(--text-2xs);
     line-height: 1;
-    min-width: 22px;
-    height: 20px;
+    min-width: 24px;
+    height: 22px;
     padding: 0 4px;
     cursor: pointer;
 }
@@ -740,7 +846,7 @@
 .cn-sd-edge-label-text {
     fill: var(--text);
     font-family: var(--font-mono);
-    font-size: 9px;
+    font-size: 11px;
     font-weight: 700;
     pointer-events: none;
 }
@@ -940,7 +1046,7 @@
     border-color: var(--warn);
 }
 .cn-sd-orphan-pill {
-    font-size: 9px;
+    font-size: var(--text-2xs);
     font-weight: var(--w-700);
     background: var(--warn-soft);
     color: var(--warn);
@@ -987,8 +1093,8 @@
 }
 .cn-sd-node-load-text {
     font-family: var(--font-mono);
-    font-size: 9px;
-    line-height: 1.1;
+    font-size: var(--text-2xs);
+    line-height: 1.15;
     color: var(--muted);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -1028,7 +1134,7 @@
     display: flex;
     justify-content: space-between;
     gap: var(--space-1);
-    font-size: 9.5px;
+    font-size: var(--text-2xs);
     color: var(--muted);
     white-space: nowrap;
     overflow: hidden;
@@ -1214,7 +1320,7 @@
 .cn-sd-edge-chip {
     flex: 0 0 auto;
     font-family: var(--font-mono);
-    font-size: 9px;
+    font-size: var(--text-2xs);
     font-weight: var(--w-700);
     padding: 1px 5px;
     border-radius: var(--radius-xs);

@@ -14,6 +14,7 @@ export function createWorkspaceLayoutController({
     isSysDesign,
     supportsCustom,
     problem,
+    showArchTab = Boolean(isSysDesign || problem?.designPattern),
     tabProblemContent,
     tabArchContent,
     tabEditorialContent,
@@ -41,10 +42,15 @@ export function createWorkspaceLayoutController({
     // ---------------------------------------------------------------- Left tabs
     const leftTabsMeta = [
         { id: 'problem', label: () => t('Đề bài', 'Problem'), pane: tabProblemContent },
-        { id: 'arch', label: () => t('Kiến trúc / UML', 'Architecture / UML'), pane: tabArchContent },
+        showArchTab
+            ? { id: 'arch', label: () => t('Kiến trúc / UML', 'Architecture / UML'), pane: tabArchContent }
+            : null,
         { id: 'editorial', label: () => t('Lời giải', 'Editorial'), pane: tabEditorialContent },
         { id: 'history', label: () => t('Lịch sử', 'History'), pane: tabHistoryContent },
-    ];
+    ].filter(Boolean);
+    if (!showArchTab && tabArchContent) {
+        tabArchContent.hidden = true;
+    }
     let activeLeftTab = 'problem';
     const leftTabButtons = new Map();
     const leftTabBar = attrTx(
@@ -103,10 +109,10 @@ export function createWorkspaceLayoutController({
     const statement = el('article', { class: 'cn-statement' }, [
         leftTabBar,
         tabProblemContent,
-        tabArchContent,
+        showArchTab ? tabArchContent : null,
         tabEditorialContent,
         tabHistoryContent,
-    ]);
+    ].filter(Boolean));
 
     // -------------------------------------------------------------- Console split
     const defaultConsoleSplitPct = supportsCustom ? 42 : 30;

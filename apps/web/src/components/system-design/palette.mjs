@@ -71,17 +71,35 @@ function renderPaletteItem(comp, allowed, t, addNode, gameLayout = false) {
 }
 
 /** Searchable & category-filterable component palette with crisp vector SVG icons. */
-export function createSysDesignPalette({ t, allowedSet, addNode, gameLayout = false }) {
+export function createSysDesignPalette({ t, allowedSet, addNode, gameLayout = false, collapsible = false }) {
     const paletteSection = el('div', {
-        class: 'cn-sd-palette',
+        class: `cn-sd-palette${collapsible ? ' is-collapsible' : ''}`,
         role: 'region',
         'aria-label': t('Bảng linh kiện', 'Component palette'),
     });
 
+    let collapsed = false;
+    const collapseBtn = collapsible
+        ? el('button', {
+              type: 'button',
+              class: 'cn-sd-palette-toggle',
+              'aria-expanded': 'true',
+              'data-action': 'toggle-palette',
+              text: t('Thu gọn', 'Collapse'),
+              onclick: () => {
+                  collapsed = !collapsed;
+                  paletteSection.classList.toggle('is-collapsed', collapsed);
+                  collapseBtn.setAttribute('aria-expanded', String(!collapsed));
+                  collapseBtn.textContent = collapsed ? t('Mở rộng', 'Expand') : t('Thu gọn', 'Collapse');
+              },
+          })
+        : null;
+
     const header = el('div', { class: 'cn-sd-palette-head' }, [
         el('strong', { text: t('Linh kiện', 'Components') }),
         el('span', { class: 'cn-sd-palette-hint', text: t('Kéo thả / nhấp', 'Drag or click') }),
-    ]);
+        collapseBtn,
+    ].filter(Boolean));
 
     let query = '';
     let activeCat = 'all';

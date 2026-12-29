@@ -38,13 +38,21 @@
         display: none;
     }
     .cn-sd-node-title {
-        font-size: 11px;
+        font-size: var(--text-2xs);
     }
     .cn-sd-node-meta {
-        font-size: 9px;
+        font-size: var(--text-2xs);
     }
     .cn-sd-node-tier {
         display: none;
+    }
+}
+@media (max-width: 1120px) {
+    .cn-workspace .cn-sd-studio-grid {
+        grid-template-columns: 1fr;
+    }
+    .cn-workspace .cn-sd-inspector {
+        max-height: none;
     }
 }
 @media (max-width: 920px) {

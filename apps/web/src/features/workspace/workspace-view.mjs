@@ -47,6 +47,14 @@ import { loadSettings, saveSettings, FONT_SIZE_MIN, FONT_SIZE_MAX } from '../../
 
 import { formatElapsed, navigateInPlace, clampInt } from './workspace-utils.mjs';
 import { recordBadge } from './result-labels.mjs';
+import { buildWorkspaceSpecStrip } from './workspace-metadata.mjs';
+import {
+    formatSqlSampleExpectedText,
+    formatSqlSampleInputText,
+    renderSqlSampleExpected,
+    renderSqlSampleInput,
+    renderSqlSchemaSection,
+} from './sql-sample-view.mjs';
 import { createWorkspaceDraftSession } from './draft-session.mjs';
 import { createWorkspaceResultPanel } from './result-panel.mjs';
 import { createWorkspaceSubmissionSession } from './submission-session.mjs';
@@ -170,6 +178,11 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
 
         const isSysDesign = problem.mode === 'system_design';
         const isPattern = problem.mode === 'design_pattern';
+        const isSqlQuery = problem.mode === 'sql_query';
+        const sqlSampleRenderers = [];
+        const renderAllSqlSamples = () => {
+            for (const renderFn of sqlSampleRenderers) renderFn();
+        };
 
         const runtimeSelect = select(
             problem.runtimes.map((x) => [x, RUNTIME_LABELS[x] || x]),
@@ -464,6 +477,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             runtime = runtimeSelect.value;
             draftSession?.restoreDraft();
             editorGutter?.sync();
+            if (isSqlQuery) renderAllSqlSamples();
             setAvailability();
             clientState.editor?.setLanguage?.(
                 {
@@ -649,39 +663,18 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
         onRelabel(() => {
             statementMarkdown.replaceChildren(markdown(localized(problem.statement)));
         });
-        const specItems = [];
-        if (Number.isFinite(problem.limits?.cpuMs)) {
-            const secs = problem.limits.cpuMs / 1000;
-            const timeText = secs >= 1 ? `${secs % 1 === 0 ? secs.toFixed(0) : secs.toFixed(1)}s` : `${problem.limits.cpuMs}ms`;
-            specItems.push(
-                el('span', { class: 'cn-work-spec-item' }, [
-                    el('span', { class: 'cn-work-spec-label', text: t('Thời gian:', 'Time:') }),
-                    el('strong', { text: timeText }),
-                ]),
+        const specStripSlot = el('div', { class: 'cn-work-spec-host' });
+        const syncSpecStrip = () => {
+            specStripSlot.replaceChildren(
+                buildWorkspaceSpecStrip({
+                    problem,
+                    modeLabel: MODE_LABELS[problem.mode] || problem.mode,
+                    historyHref: `${base}/history?problemId=${problem.problemId}`,
+                    t,
+                }),
             );
-        }
-        if (Number.isFinite(problem.limits?.memoryMb)) {
-            specItems.push(
-                el('span', { class: 'cn-work-spec-item' }, [
-                    el('span', { class: 'cn-work-spec-label', text: t('Bộ nhớ:', 'Memory:') }),
-                    el('strong', { text: `${problem.limits.memoryMb} MB` }),
-                ]),
-            );
-        }
-        const specStrip = el('div', { class: 'cn-work-spec-strip' }, [
-            el('div', { class: 'cn-work-spec-meta' }, [
-                ...specItems,
-                el('span', { class: 'cn-work-spec-item' }, [
-                    el('span', { class: 'cn-work-spec-label', text: t('Chế độ:', 'Track:') }),
-                    el('strong', { text: MODE_LABELS[problem.mode] || problem.mode }),
-                ]),
-            ]),
-            el('a', {
-                class: 'cn-work-spec-link',
-                href: `${base}/history?problemId=${problem.problemId}`,
-                text: t('Lịch sử bài này →', 'My submissions →'),
-            }),
-        ]);
+        };
+        onRelabel(syncSpecStrip);
 
         const tabProblemContent = el(
             'div',
@@ -693,7 +686,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             },
             [
                 tags([MODE_LABELS[problem.mode] || problem.mode, ...(problem.tags || [])]),
-                specStrip,
+                specStripSlot,
                 problemDescriptionHeading,
                 statementMarkdown,
             ],
@@ -717,14 +710,21 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
         }
         if (problem.sqlSchema) {
             const schemaHeading = tx(el('h3'), 'Lược đồ dữ liệu', 'Database schema');
-            tabProblemContent.append(schemaHeading, pre(problem.sqlSchema));
+            const schemaHost = el('div', { class: 'cn-sql-schema-host' });
+            const syncSchema = () => {
+                schemaHost.replaceChildren(renderSqlSchemaSection(problem.sqlSchema, { t }));
+            };
+            onRelabel(syncSchema);
+            tabProblemContent.append(schemaHeading, schemaHost);
         }
         function formatSampleInput(sample) {
+            if (isSqlQuery) return formatSqlSampleInputText(sample?.input, runtime);
             return problem.mode === 'stdin_stdout'
                 ? String(sample?.input ?? '')
                 : stringifyJson(sample?.input ?? [], 2);
         }
         function formatSampleExpected(sample) {
+            if (isSqlQuery) return formatSqlSampleExpectedText(sample?.expected, runtime);
             return typeof sample?.expected === 'string'
                 ? sample.expected
                 : stringifyJson(sample?.expected ?? null, 2);
@@ -808,13 +808,27 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                     `Use example ${i + 1} as custom input`,
                 );
             }
+            const inputNode = isSqlQuery
+                ? el('div', { class: 'cn-sql-sample-host' })
+                : pre(formatCompactSampleValue(s.input));
+            const expectedNode = isSqlQuery
+                ? el('div', { class: 'cn-sql-sample-host' })
+                : pre(formatCompactSampleValue(s.expected));
+            if (isSqlQuery) {
+                const syncSqlSample = () => {
+                    inputNode.replaceChildren(renderSqlSampleInput(s.input, { dialect: runtime, t }));
+                    expectedNode.replaceChildren(renderSqlSampleExpected(s.expected, { dialect: runtime, t }));
+                };
+                sqlSampleRenderers.push(syncSqlSample);
+                onRelabel(syncSqlSample);
+            }
             tabProblemContent.append(
                 el('section', { class: 'cn-sample' }, [
                     el('div', { class: 'cn-sample-head' }, [sampleHeading, useSampleBtn]),
                     el('div', { class: 'cn-sample-block-head' }, [inputLabel, copyInBtn]),
-                    pre(formatCompactSampleValue(s.input)),
+                    inputNode,
                     el('div', { class: 'cn-sample-block-head' }, [expectedLabel, copyOutBtn]),
-                    pre(formatCompactSampleValue(s.expected)),
+                    expectedNode,
                     s.explanation ? el('p', { class: 'cn-sample-explanation', text: s.explanation }) : null,
                 ]),
             );
@@ -1007,10 +1021,14 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             }
         }
 
+        const showArchTab = Boolean(
+            (isPattern && problem.designPattern) || (isSysDesign && problem.systemDesign),
+        );
         layout = createWorkspaceLayoutController({
             isSysDesign,
             supportsCustom,
             problem,
+            showArchTab,
             tabProblemContent,
             tabArchContent,
             tabEditorialContent,
