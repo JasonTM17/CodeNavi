@@ -126,7 +126,8 @@ export function formatInstant(epochMs, { locale = 'vi', timeZone = ACCOUNT_TIMEZ
     for (const part of formatterFor(loc, zone, seconds === true).formatToParts(date)) {
         if (part.type !== 'literal') parts[part.type] = part.value;
     }
-    const zoneLabel = parts.timeZoneName ?? '';
+    const rawZoneLabel = parts.timeZoneName ?? '';
+    const zoneLabel = rawZoneLabel === 'GMT+00:00' ? 'GMT' : rawZoneLabel;
     delete parts.timeZoneName;
     const time = seconds === true ? `${parts.hour}:${parts.minute}:${parts.second}` : `${parts.hour}:${parts.minute}`;
     const dateText = loc === 'en' ? `${parts.month}/${parts.day}/${parts.year}` : `${parts.day}/${parts.month}/${parts.year}`;
