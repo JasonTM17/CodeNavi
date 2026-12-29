@@ -84,7 +84,7 @@ export async function startSpringWebProxy({ spring, webRoot }) {
                 return forward(req, res, origin + path.pathname + path.search);
             }
             if (req.method !== 'GET' && req.method !== 'HEAD') return res.writeHead(405).end();
-            if (/^\/codenavi(?:\/(?:index\.html|account|history|problems\/\d+)?)?$/.test(path.pathname)) {
+            if (/^\/codenavi(?:\/(?:index\.html|account|history|game(?:\/level\/\d+)?|leaderboard|author|contests(?:\/[a-f0-9-]{36})?|problems\/\d+)?)?$/.test(path.pathname)) {
                 const html = await readFile(resolve(root, 'index.html'), 'utf8');
                 res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
                 return res.end(html.replace('<head>', '<head><meta name="cn-local-spring" content="1">')
