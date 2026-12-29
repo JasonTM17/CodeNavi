@@ -9,6 +9,7 @@ import vn.codenavi.learning.service.LearningService
 import vn.codenavi.support.api.SupportApi
 import vn.codenavi.support.infrastructure.postgres.PostgresSupportRepository
 import vn.codenavi.support.service.SupportService
+import java.time.Clock
 
 /**
  * Wires the extracted `learning` and `support` modules in a standalone configuration class
@@ -26,5 +27,5 @@ class LearningSupportConfiguration {
     fun supportApi(jdbc: JdbcClient): SupportApi = PostgresSupportRepository(jdbc)
 
     @Bean
-    fun supportService(supportApi: SupportApi): SupportService = SupportService(supportApi)
+    fun supportService(supportApi: SupportApi, clock: Clock): SupportService = SupportService(supportApi, clock)
 }

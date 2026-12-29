@@ -14,7 +14,7 @@ Index 12 module nghiệp vụ của modular monolith Spring Boot trên PostgreSQ
 | [leaderboard](leaderboard/README.md) | `leaderboard` | `LeaderboardApi`, `ContestStandingsPort` | `PostgresLeaderboardRepository` | `LeaderboardController`, `LeaderboardService` | Standings contest theo `view_scope` và practice leaderboard qua read port | `platform`, `catalog`, `identity`, `submission` |
 | `learning` | `learning` | `LearningApi` | `PostgresLearningRepository` | `LearningService` *(chưa có controller riêng)* | Draft mã nguồn & tùy chọn người học (`INSERT ... ON CONFLICT DO NOTHING` + `FOR UPDATE`) | `platform` |
 | [submission](submission/README.md) | `submission` | `SubmissionApi` + các read port (`ContestRecordReadPort`, `LeaderboardRecordReadPort`, `GameRecordReadPort`, `SubmissionCountReadPort`, `SubmissionRuntimePolicy`) | `PostgresSubmissionRepository` | `SubmissionController`, `SubmissionService` | Admission idempotent, quota, lifecycle, cancel/rejudge, outbox, xóa S5 | `platform`, `catalog` |
-| `support` | `support` | `SupportApi` | `PostgresSupportRepository` | `SupportService` *(chưa có controller riêng)* | Phiếu hỗ trợ (`TicketSummaryPolicy` cắt theo Unicode code point) | `platform` |
+| `support` | `support` | `SupportApi` | `PostgresSupportRepository` | `SupportController`, `SupportService` | Phiếu hỗ trợ (`TicketSummaryPolicy` cắt theo Unicode code point, `TicketStatusPolicy` chuyển trạng thái) | `platform` |
 | [tutor](tutor/README.md) | `tutor` | `TutorApi` | `PostgresTutorRepository` | `TutorController`, `TutorService` | Truy hồi từ vựng tiếng Việt, tombstone, sổ ngân sách; capability/search nền | `platform` |
 
 ## Quy tắc sở hữu & ranh giới
@@ -29,14 +29,14 @@ Index 12 module nghiệp vụ của modular monolith Spring Boot trên PostgreSQ
 - **Đã xử lý hoàn toàn:**
   - Toàn bộ truy vấn SQL chéo schema trong `apps/server/modules/` và `ContentSeedService.kt` đã được loại bỏ (kiểm chứng tự động bởi `ModuleFolderStructureTest.modulesDoNotExecuteCrossSchemaSql`, baseline tạm đã gỡ).
   - `ContestService` đã rời khỏi `leaderboard.domain.*` sang `leaderboard.api.ContestStandingsPort` (baseline tạm trong `ArchitectureBoundaryTest` đã gỡ).
-  - `learning` và `support` đã được tách thành module Gradle riêng (`:modules:learning`, `:modules:support`); `app/support/LearningAndSupportService.kt` chỉ còn là facade `@Deprecated` bọc lại cho tương thích ngược.
-  - `OutboxDispatcher` (`app/worker/OutboxDispatcher.kt`) xử lý `submission.outbox_events` bằng `FOR UPDATE SKIP LOCKED` và chống lặp qua `platform.processed_events`.
+  - `learning` và `support` đã được tách thành module Gradle riêng (`:modules:learning`, `:modules:support`); facade `@Deprecated` `app/support/LearningAndSupportService.kt` đã được gỡ bỏ sau khi không còn caller, và `support` đã mở `SupportController` REST.
+  - `OutboxDispatcher` (`app/worker/OutboxDispatcher.kt`) xử lý `submission.outbox_events` bằng `FOR UPDATE SKIP LOCKED`, chống lặp qua `platform.processed_events` và giao event cho `ApplicationOutboxEventConsumer` (`platform-event-router-v1`).
 - **Còn mở / ghi chú:**
   - `PostgresSubmissionRepository.eraseUserPayloads` ghi `platform.erasure_tombstones` trong cùng transaction xóa; `platform` là schema vận hành dùng chung nên nằm trong allowlist.
   - `PostgresGameRepository.sweepAbandonedHolds` gọi `submissionApi.existsById` qua port `api` công khai (không có SQL chéo schema).
   - Một số bảng migration chưa có luồng nghiệp vụ đầy đủ: `identity.password_resets`, `identity.email_tokens`, `identity.external_identities`, `platform.rate_limits`.
   - `authoring`, `catalog`, `identity`, `learning`, `submission` chưa có gói `domain/` riêng — logic kiểm tra nằm trong `service/`, `api/` hoặc `platform` tùy module.
-  - `learning` và `support` chưa có `controller/` và `README.md` riêng.
+  - `learning` chưa có `controller/` riêng; `learning` và `support` chưa có `README.md` riêng.
 
 ## Kiểm chứng
 

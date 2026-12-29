@@ -129,6 +129,18 @@ interface AuthoringApi {
         now: Instant,
     ): RevisionActionResult = throw UnsupportedOperationException("validateRevision not implemented")
 
+    fun reviewRevision(
+        domainId: String,
+        problemId: Int,
+        revisionId: UUID,
+        decision: String,
+        actorUid: Long,
+        actorRole: String,
+        requestId: String?,
+        reason: String?,
+        now: Instant,
+    ): RevisionActionResult = throw UnsupportedOperationException("reviewRevision not implemented")
+
     fun archiveRevision(
         domainId: String,
         problemId: Int,

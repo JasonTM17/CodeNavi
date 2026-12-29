@@ -29,7 +29,7 @@ class ModuleFolderStructureTest {
     )
 
     /** Extracted internal modules that do not expose HTTP controllers directly yet. */
-    private val modulesWithoutHttpController = setOf("learning", "support")
+    private val modulesWithoutHttpController = setOf("learning")
 
     private val knownDbSchemas = expectedModules + "platform"
 
@@ -321,11 +321,10 @@ class ModuleFolderStructureTest {
         }
 
         val appRoot = serverRoot.resolve("app/src/main/kotlin/vn/codenavi/app")
-        // app/support remains as a temporary deprecated facade over :modules:learning and :modules:support
         if (!Files.isDirectory(appRoot)) {
             violations += "missing app source root: apps/server/app/src/main/kotlin/vn/codenavi/app"
         } else {
-            for (folder in listOf("config", "seed", "system", "worker", "support")) {
+            for (folder in listOf("config", "seed", "system", "worker")) {
                 if (!Files.isDirectory(appRoot.resolve(folder))) {
                     violations += "missing app layer folder: app/$folder"
                 }
