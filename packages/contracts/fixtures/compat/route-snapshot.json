@@ -3790,8 +3790,8 @@
         "tests/api/openapi-contract.test.ts",
         "tests/api/game-backend-depth.test.ts",
         "tests/api/game-hint-authorization.test.ts",
-        "tests/api/game-runs.test.ts",
-        "tests/api/observability-openapi.test.ts"
+        "tests/api/game-projection.test.ts",
+        "tests/api/game-runs.test.ts"
       ],
       "handler": "handleGameApi (apps/api/src/contexts/game/controller/game-controller.ts)",
       "handlerModule": "apps/api/src/contexts/game/controller/game-controller.ts",
@@ -4059,6 +4059,7 @@
       "existingTests": [
         "tests/api/openapi-contract.test.ts",
         "tests/api/game-backend-depth.test.ts",
+        "tests/api/game-projection.test.ts",
         "tests/infra/observability-tc96.test.mjs"
       ],
       "handler": "handleGameApi (apps/api/src/contexts/game/controller/game-controller.ts)",

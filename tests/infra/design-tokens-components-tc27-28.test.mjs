@@ -246,7 +246,7 @@ test('CSS ↔ AntD ↔ Compose mapping uses real adapter keys and reports Androi
     assert.equal(af.composeJsonAlpha, 0);
     assert.equal(af.composeJsonContrastVsLightPanel, 1);
     assert.equal(af.composeJsonContrastVsDarkPanel, 1);
-    assert.equal(af.kotlinFocusRingConstantPresent, false);
+    assert.equal(af.kotlinFocusRingConstantPresent, true, 'ThemeTokens.kt defines LIGHT_HEX_FOCUS_RING / DARK_HEX_FOCUS_RING per owner sign-off #2=A');
     assert.deepEqual(Object.keys(af.composeJsonValuesByCombination).sort(), ['dark-en', 'dark-vi', 'light-en', 'light-vi']);
     for (const v of Object.values(af.composeJsonValuesByCombination)) assert.equal(v, '#00000000');
     assert.equal(af.gameFocusRingJsonLight, '#FF0A8460');

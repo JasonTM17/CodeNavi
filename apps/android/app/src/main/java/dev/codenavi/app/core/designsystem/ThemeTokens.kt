@@ -35,6 +35,11 @@ object DesignTokens {
     const val LIGHT_HEX_LINE = 0xFFE2E7E5L
     const val LIGHT_HEX_DANGER = 0xFFC81E3FL
     const val LIGHT_HEX_ON_DANGER = 0xFFFFFFFFL
+    // Standalone focus ring colors matching Web :focus-visible outline var(--accent)
+    // (owner sign-off #2=A, 2026-12-29). android-compose-tokens-v1.json captures
+    // #00000000 for --focus-ring because primitives.css defines it as a box-shadow shorthand
+    // using color-mix(..., transparent); do NOT use #00000000 as a Compose focus indicator.
+    const val LIGHT_HEX_FOCUS_RING = 0xFF047857L
 
     const val DARK_HEX_BG = 0xFF0C0F12L
     const val DARK_HEX_PANEL = 0xFF13171CL
@@ -48,6 +53,7 @@ object DesignTokens {
     const val DARK_HEX_LINE = 0xFF252B33L
     const val DARK_HEX_DANGER = 0xFFFFB4ABL
     const val DARK_HEX_ON_DANGER = 0xFF3A0910L
+    const val DARK_HEX_FOCUS_RING = 0xFF6EE7B7L
 
     val MinTouchTarget = 48.dp
 }

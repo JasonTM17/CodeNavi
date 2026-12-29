@@ -1483,7 +1483,7 @@ export function buildTokenAnalysis(input) {
         cssFocusRingRawLight: resolvedByName.get('--focus-ring').rawLight,
         cssFocusRingResolvedLight: resolvedByName.get('--focus-ring').resolvedLight,
         rootCauseAndScopeVi:
-            '--focus-ring trong CSS là box-shadow color-mix 32% accent (không phải màu phẳng). Bộ export android-compose-tokens-v1.json đo qua background-color của probe: giá trị rgba(0,0,0,0) vẫn được giữ vì định nghĩa CSS chứa chữ "transparent" trong color-mix, nên JSON ghi #00000000. ThemeTokens.kt không có hằng focus-ring. Không được coi #00000000 là vòng focus đạt 3:1; runtime Compose/Android chưa chạy (NOT_RUN).',
+            '--focus-ring trong CSS là box-shadow color-mix 32% accent (không phải màu phẳng). Bộ export android-compose-tokens-v1.json đo qua background-color của probe: giá trị rgba(0,0,0,0) vẫn được giữ vì định nghĩa CSS chứa chữ "transparent" trong color-mix, nên JSON ghi #00000000. ThemeTokens.kt đã bổ sung hằng độc lập LIGHT_HEX_FOCUS_RING (#047857) / DARK_HEX_FOCUS_RING (#6EE7B7) khớp outline :focus-visible của Web (--accent, owner sign-off #2=A ngày 2026-12-29); không được dùng #00000000 trong JSON làm vòng focus; runtime Compose/Android chưa chạy (NOT_RUN).',
     };
 
     // Usage examples per token group.
