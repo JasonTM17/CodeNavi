@@ -13,6 +13,8 @@ import vn.codenavi.audit.api.AuditPort
 import vn.codenavi.audit.infrastructure.postgres.PostgresAuditRepository
 import vn.codenavi.authoring.api.AuthoringApi
 import vn.codenavi.authoring.infrastructure.postgres.PostgresAuthoringRepository
+import vn.codenavi.catalog.api.CatalogSharedCachePort
+import vn.codenavi.catalog.api.NoopCatalogSharedCache
 import vn.codenavi.catalog.api.ProblemReadPort
 import vn.codenavi.catalog.api.PublicRevisionReadPort
 import vn.codenavi.catalog.infrastructure.postgres.PostgresCatalogRepository
@@ -36,6 +38,7 @@ import vn.codenavi.submission.infrastructure.postgres.PostgresSubmissionReposito
 import vn.codenavi.tutor.api.TutorApi
 import vn.codenavi.tutor.infrastructure.postgres.PostgresTutorRepository
 import java.time.Clock
+import java.time.Duration
 
 @Configuration
 class AppConfiguration {
@@ -75,11 +78,33 @@ class AppConfiguration {
         PublicRevisionReadAdapter(authoringApi)
 
     @Bean
+    fun catalogSharedCachePort(
+        mapper: ObjectMapper,
+        @Value("\${codenavi.redis.url:}") redisUrl: String,
+        @Value("\${codenavi.redis.connect-timeout-ms:500}") connectTimeoutMs: Int,
+        @Value("\${codenavi.redis.read-timeout-ms:500}") readTimeoutMs: Int,
+        @Value("\${codenavi.redis.detail-ttl-seconds:300}") detailTtlSeconds: Long,
+        @Value("\${codenavi.redis.revision-ttl-seconds:21600}") revisionTtlSeconds: Long,
+    ): CatalogSharedCachePort {
+        val trimmed = redisUrl.trim()
+        if (trimmed.isEmpty()) return NoopCatalogSharedCache
+        return RedisCatalogSharedCache(
+            endpoint = RedisEndpoint.parse(trimmed),
+            objectMapper = mapper,
+            detailTtl = Duration.ofSeconds(detailTtlSeconds.coerceAtLeast(1L)),
+            revisionTtl = Duration.ofSeconds(revisionTtlSeconds.coerceAtLeast(1L)),
+            connectTimeoutMs = connectTimeoutMs.coerceAtLeast(50),
+            readTimeoutMs = readTimeoutMs.coerceAtLeast(50),
+        )
+    }
+
+    @Bean
     fun catalogService(
         problemReadPort: ProblemReadPort,
         publicRevisionReadPort: PublicRevisionReadPort,
+        sharedCache: CatalogSharedCachePort,
     ): CatalogService =
-        CatalogService(problemReadPort, publicRevisionReadPort)
+        CatalogService(problemReadPort, publicRevisionReadPort, sharedCache)
 
     @Bean
     fun catalogCacheInvalidationBus(

@@ -98,14 +98,14 @@ export const EXPECTED_PHASE12_SAMPLE_STATUSES = Object.freeze({
     'game.run': 202,
 });
 export const EXPECTED_SPRING_TEST_SOURCE_INVENTORY = Object.freeze({
-    testSourceFiles: 49,
-    testFilesWithMethods: 48,
-    testMethodsTotal: 134,
+    testSourceFiles: 50,
+    testFilesWithMethods: 49,
+    testMethodsTotal: 139,
     suites: Object.freeze({
         architecture: Object.freeze({ files: 2, testFiles: 2, methods: 16 }),
         contract: Object.freeze({ files: 3, testFiles: 3, methods: 8 }),
         integration: Object.freeze({ files: 24, testFiles: 23, methods: 60 }),
-        unit: Object.freeze({ files: 20, testFiles: 20, methods: 50 }),
+        unit: Object.freeze({ files: 21, testFiles: 21, methods: 55 }),
     }),
 });
 
