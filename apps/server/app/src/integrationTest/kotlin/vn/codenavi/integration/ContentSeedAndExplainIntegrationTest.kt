@@ -144,4 +144,41 @@ class ContentSeedAndExplainIntegrationTest : Postgres17IntegrationSupport() {
             }
         }
     }
+
+    @Test
+    fun `Flyway 16 and pillar-filtered browse uses idx_problems_published_pillar_sort`() {
+        val maxVersion = jdbc.sql(
+            "SELECT MAX(version::int) FROM flyway_schema_history WHERE success = true",
+        ).query(Int::class.java).single()
+        assertThat(maxVersion).isGreaterThanOrEqualTo(16)
+
+        val repoRoot = Path.of(System.getProperty("codenavi.repo.root"))
+        contentSeedService.seedFromRepo(
+            repoRoot,
+            domainId = "explain-pillar",
+            gitSha = "2".repeat(40),
+            now = Instant.parse("2027-01-04T03:00:00Z"),
+        )
+        jdbc.sql("VACUUM ANALYZE catalog.problems").update()
+        // Force index usage check even on small table by disabling seqscan in this session.
+        jdbc.sql("SET enable_seqscan = off").update()
+        val plan = try {
+            jdbc.sql(
+                """
+                EXPLAIN (COSTS OFF)
+                SELECT doc_id, slug, pillar, mode, difficulty, title, tags, sort_key
+                FROM catalog.problems
+                WHERE domain_id = 'explain-pillar'
+                  AND visibility = 'published'
+                  AND active_revision_id IS NOT NULL
+                  AND pillar = 'algorithm'
+                ORDER BY sort_key ASC, doc_id ASC
+                LIMIT 21
+                """.trimIndent(),
+            ).query(String::class.java).list().joinToString("\n")
+        } finally {
+            jdbc.sql("RESET enable_seqscan").update()
+        }
+        assertThat(plan).contains("idx_problems_published_pillar_sort")
+    }
 }

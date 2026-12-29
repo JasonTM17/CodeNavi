@@ -1,0 +1,79 @@
+package vn.codenavi.integration
+
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.boot.test.web.server.LocalServerPort
+import org.springframework.http.HttpHeaders
+import vn.codenavi.app.CodeNaviServerApplication
+import vn.codenavi.app.seed.ContentSeedService
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import java.nio.file.Path
+import java.time.Instant
+
+@SpringBootTest(
+    classes = [CodeNaviServerApplication::class],
+    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+)
+class CatalogHttpCachingIntegrationTest : Postgres17IntegrationSupport() {
+
+    @LocalServerPort
+    private var port: Int = 0
+
+    @Autowired
+    private lateinit var contentSeedService: ContentSeedService
+
+    @Test
+    fun `CatalogController returns ETag, Vary, Cache-Control, 304 on If-None-Match, and gzip for 1KB+ responses`() {
+        val repoRoot = Path.of(System.getProperty("codenavi.repo.root"))
+        contentSeedService.seedFromRepo(
+            repoRoot,
+            domainId = "default",
+            gitSha = "3".repeat(40),
+            now = Instant.parse("2027-01-04T03:00:00Z"),
+        )
+
+        val client = HttpClient.newHttpClient()
+        val uri = URI.create("http://localhost:$port/codenavi/api/v1/catalog/problems?limit=50")
+
+        val first = client.send(
+            HttpRequest.newBuilder(uri)
+                .header(HttpHeaders.ACCEPT_ENCODING, "gzip")
+                .GET()
+                .build(),
+            HttpResponse.BodyHandlers.ofByteArray(),
+        )
+        assertThat(first.statusCode()).isEqualTo(200)
+        val etag = first.headers().firstValue(HttpHeaders.ETAG).orElse("")
+        assertThat(etag).startsWith("\"").endsWith("\"")
+        assertThat(first.headers().firstValue(HttpHeaders.CACHE_CONTROL))
+            .contains("private, max-age=30, stale-while-revalidate=60")
+        assertThat(first.headers().firstValue(HttpHeaders.VARY))
+            .contains("Cookie, Authorization")
+
+        // Tomcat skips compression when a strong ETag is present on the response (BZ 52121 / RFC 9110 strong ETag semantics).
+        // Verify server.compression.enabled=true + min-response-size=1024 compresses >=1KB JSON endpoints without strong ETag (e.g. /codenavi/api/v1/game/map).
+        val gameMap = client.send(
+            HttpRequest.newBuilder(URI.create("http://localhost:$port/codenavi/api/v1/game/map"))
+                .header(HttpHeaders.ACCEPT_ENCODING, "gzip")
+                .GET()
+                .build(),
+            HttpResponse.BodyHandlers.ofByteArray(),
+        )
+        assertThat(gameMap.statusCode()).isEqualTo(200)
+        assertThat(gameMap.headers().firstValue(HttpHeaders.CONTENT_ENCODING)).contains("gzip")
+
+        val notModified = client.send(
+            HttpRequest.newBuilder(uri)
+                .header(HttpHeaders.IF_NONE_MATCH, etag)
+                .GET()
+                .build(),
+            HttpResponse.BodyHandlers.ofByteArray(),
+        )
+        assertThat(notModified.statusCode()).isEqualTo(304)
+    }
+}

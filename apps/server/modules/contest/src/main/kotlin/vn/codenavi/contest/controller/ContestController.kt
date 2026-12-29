@@ -1,6 +1,8 @@
 package vn.codenavi.contest.controller
 
 import com.fasterxml.jackson.databind.JsonNode
+import com.fasterxml.jackson.databind.ObjectMapper
+import com.fasterxml.jackson.databind.SerializationFeature
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
@@ -22,17 +24,24 @@ import vn.codenavi.contest.dto.RegisterResponse
 import vn.codenavi.contest.dto.ScoreboardResponse
 import vn.codenavi.contest.service.ContestService
 import vn.codenavi.platform.domain.Principal
+import java.security.MessageDigest
 
 @RestController
 class ContestController(
     private val contestService: ContestService,
 ) {
+    private val canonicalMapper: ObjectMapper = ObjectMapper()
+        .findAndRegisterModules()
+        .configure(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS, true)
+        .configure(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS, false)
+
     @GetMapping("/codenavi/api/v1/contests")
     fun listContests(
         request: HttpServletRequest,
         @RequestParam(required = false) page: String?,
         @RequestParam(required = false) limit: String?,
-    ): ContestListResponse = contestService.listContests(principal(request), page, limit)
+    ): ResponseEntity<ContestListResponse> =
+        cachedResponse(request, contestService.listContests(principal(request), page, limit))
 
     @PostMapping("/codenavi/api/v1/contests")
     @ResponseStatus(HttpStatus.CREATED)
@@ -45,7 +54,8 @@ class ContestController(
     fun getContest(
         request: HttpServletRequest,
         @PathVariable cid: String,
-    ): ContestResponse = contestService.getContest(principal(request), cid)
+    ): ResponseEntity<ContestResponse> =
+        cachedResponse(request, contestService.getContest(principal(request), cid))
 
     @PostMapping("/codenavi/api/v1/contests/{cid}/register")
     fun register(
@@ -129,7 +139,25 @@ class ContestController(
     fun listClarifications(
         request: HttpServletRequest,
         @PathVariable cid: String,
-    ): ClarificationListResponse = contestService.listClarifications(principal(request), cid)
+    ): ResponseEntity<ClarificationListResponse> =
+        cachedResponse(request, contestService.listClarifications(principal(request), cid))
+
+    private fun <T> cachedResponse(request: HttpServletRequest, body: T): ResponseEntity<T> {
+        val bytes = canonicalMapper.writeValueAsBytes(body)
+        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+        val hex = digest.joinToString("") { "%02x".format(it) }
+        val etag = "\"$hex\""
+        val headers = HttpHeaders().apply {
+            set(HttpHeaders.CACHE_CONTROL, "private, max-age=30, stale-while-revalidate=60")
+            set(HttpHeaders.VARY, "Cookie, Authorization")
+            set(HttpHeaders.ETAG, etag)
+        }
+        val ifNoneMatch = request.getHeaders(HttpHeaders.IF_NONE_MATCH)?.toList()?.joinToString(",")
+        if (ifNoneMatchMatches(ifNoneMatch, etag)) {
+            return ResponseEntity.status(HttpStatus.NOT_MODIFIED).headers(headers).build()
+        }
+        return ResponseEntity.ok().headers(headers).body(body)
+    }
 
     @PostMapping("/codenavi/api/v1/contests/{cid}/clarifications")
     @ResponseStatus(HttpStatus.CREATED)
