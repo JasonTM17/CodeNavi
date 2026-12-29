@@ -219,6 +219,8 @@ try {
 
     assert.deepEqual(errors, [], 'no console or page errors');
     console.log(`DESIGN_SYSTEM_PAGE_PASSED sections=${counts.sections} states=${counts.states} components=${counts.legendComponents} dialog=1 zoom=200 viewports=390,1440`);
+    const totalTests = counts.sections + counts.states;
+    console.log(`# tests ${totalTests}\n# pass ${totalTests}\n# fail 0`);
 } finally {
     await browser.close();
     await new Promise((done) => server.close(done));

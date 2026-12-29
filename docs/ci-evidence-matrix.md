@@ -190,6 +190,23 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
 ```json
 {
   "policyVersion": 1,
+  "allowedSkips": [
+    {
+      "suiteId": "android-debug-checks",
+      "reason": "AndroidSpringLiveCompatibilityTest#liveSpringLoginBookmarkAndExistingClientCompatibility is an opt-in Phase 77 live Spring probe gated on CODENAVI_TC77_SPRING_URL",
+      "maxSkipped": 1
+    },
+    {
+      "suiteId": "go-vet-test",
+      "reason": "TestLiveSpringQueueProbe (workers/go-runner/internal/tc47probe/probe_test.go:358) is an opt-in live probe gated on CODENAVI_TC47_SPRING_URL / CODENAVI_TC47_WORKER_TOKEN / CODENAVI_TC47_PG_CONTAINER / CODENAVI_TC47_RESULT_JSON",
+      "maxSkipped": 1
+    },
+    {
+      "suiteId": "go-race",
+      "reason": "TestLiveSpringQueueProbe (workers/go-runner/internal/tc47probe/probe_test.go:358) is an opt-in live probe gated on CODENAVI_TC47_SPRING_URL / CODENAVI_TC47_WORKER_TOKEN / CODENAVI_TC47_PG_CONTAINER / CODENAVI_TC47_RESULT_JSON",
+      "maxSkipped": 1
+    }
+  ],
   "workflow": {
     "path": ".github/workflows/ci.yml",
     "jobs": [

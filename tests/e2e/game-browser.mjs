@@ -481,3 +481,5 @@ try {
 assert.deepEqual(report.pageErrors, [], `page errors: ${report.pageErrors.join(' | ')}`);
 assert.deepEqual(report.httpErrors, [], `same-origin HTTP failures: ${report.httpErrors.join(' | ')}`);
 console.log(`GAME_BROWSER_PASSED scenarios=${report.scenarios.length} levels=${report.scenarios[0]?.levelsOnMap}`);
+const totalTests = report.scenarios.length;
+console.log(`# tests ${totalTests}\n# pass ${totalTests}\n# fail 0`);

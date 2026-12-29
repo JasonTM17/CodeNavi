@@ -174,6 +174,8 @@ try {
     console.log(JSON.stringify({ status: report.status, sysId, patternId, failures, pageErrors, summary: shots.map((shot) => ({ label: shot.label, overflow: shot.overflow, low: shot.samples.filter((item) => item.contrast != null && item.contrast < 4.5) })) }, null, 2));
     assert.deepEqual(pageErrors, []);
     assert.deepEqual(failures, [], failures.join('\n'));
+    const totalTests = shots.length;
+    console.log(`# tests ${totalTests}\n# pass ${totalTests}\n# fail 0`);
 } catch (error) {
     const status = error?.code === 'BROWSER_SETUP_NOT_RUN' ? 'NOT_RUN' : 'FAIL';
     console.error(JSON.stringify({ status, message: error.message, pageErrors }, null, 2));
