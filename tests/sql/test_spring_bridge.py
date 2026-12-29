@@ -1,0 +1,192 @@
+"""Unit tests for the Python SQL worker job-v1 <-> Spring HTTP bridge."""
+from __future__ import annotations
+
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import threading
+import unittest
+
+from codenavi_sql.contracts.errors import ConfigurationError
+from codenavi_sql.transport.spring_bridge import (
+    TOKEN_HEADER,
+    SpringBridgeError,
+    SpringWorkerClient,
+    SpringWorkerConfig,
+    map_sql_result_to_result_v1,
+    validate_result_v1,
+    validate_sql_job_v1,
+)
+
+TASK_ID = "01950000-0000-7000-8000-000000000301"
+RECORD_ID = "01950000-0000-7000-8000-000000000302"
+REV_ID = "01950000-0000-7000-8000-000000000303"
+LEASE_TOKEN = "a" * 64
+
+
+def valid_job(**overrides):
+    job = {
+        "schemaVersion": "job-v1",
+        "jobId": TASK_ID,
+        "recordId": RECORD_ID,
+        "domainId": "system",
+        "attemptId": f"{TASK_ID}-a1",
+        "generation": 1,
+        "leaseToken": LEASE_TOKEN,
+        "sequence": 1,
+        "mode": "sql_query",
+        "pillar": "sql",
+        "purpose": "submit",
+        "runtimeId": "postgresql",
+        "revisionId": REV_ID,
+        "priority": 5,
+        "deadlineAt": "2026-12-29T05:00:00.000Z",
+    }
+    job.update(overrides)
+    return job
+
+
+class SpringBridgeTest(unittest.TestCase):
+    def _start_server(self, handler_fn):
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *_args):
+                return
+
+            def do_POST(self):  # noqa: N802
+                length = int(self.headers.get("Content-Length", "0"))
+                raw = self.rfile.read(length) if length else b""
+                status, body = handler_fn(self.path, self.headers, raw)
+                self.send_response(status)
+                if body is not None:
+                    data = json.dumps(body).encode("utf-8")
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(data)))
+                    self.end_headers()
+                    self.wfile.write(data)
+                else:
+                    self.end_headers()
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        return f"http://127.0.0.1:{port}"
+
+    def _client(self, base_url: str, token: str = "tok-sql-v1") -> SpringWorkerClient:
+        return SpringWorkerClient(
+            SpringWorkerConfig(
+                base_url=base_url,
+                token=token,
+                worker_id="sql-w1",
+                capability_key="sql_query:postgresql",
+                executor_version="sql-v1",
+                runtime_digest="sha256:pg17",
+            )
+        )
+
+    def test_validate_sql_job_v1_rejects_bad_envelopes(self):
+        self.assertEqual(validate_sql_job_v1(valid_job())["runtimeId"], "postgresql")
+        for bad in (
+            valid_job(schemaVersion="job-v2"),
+            valid_job(mode="stdin_stdout", pillar="algorithm", runtimeId="cpp"),
+            valid_job(runtimeId="cpp"),
+            valid_job(generation="1"),
+            valid_job(generation=0),
+            valid_job(leaseToken="short"),
+            valid_job(extra=True),
+            valid_job(priority=-20),
+        ):
+            with self.assertRaises(ConfigurationError):
+                validate_sql_job_v1(bad)
+
+    def test_map_sql_result_preserves_null_infra_and_blocks_learner_blame(self):
+        job = valid_job()
+        ac = map_sql_result_to_result_v1(
+            job,
+            {"verdict": "AC", "reasonCode": "ACCEPTED", "passed": 5, "total": 5, "timingMs": {"query": 12.3, "cleanup": 4.1, "total": 10.0}},
+        )
+        self.assertIn("infraErrorCode", ac)
+        self.assertIsNone(ac["infraErrorCode"])
+        self.assertEqual(ac["sequence"], 2)
+        self.assertEqual(ac["phaseTimingsMs"]["total"], 12.3)
+
+        se_infra = map_sql_result_to_result_v1(
+            job,
+            {"verdict": "SE", "reasonCode": "CONTAINER_CONTROL_ERROR", "timingMs": {"total": 1.0}},
+        )
+        self.assertEqual(se_infra["infraErrorCode"], "SQL_WORKER_UNAVAILABLE")
+
+        se_timeout = map_sql_result_to_result_v1(
+            job,
+            {"verdict": "TLE", "reasonCode": "SQL_QUERY_TIMEOUT", "timingMs": {"query": 2000, "total": 2000}},
+        )
+        self.assertIsNone(se_timeout["infraErrorCode"])
+
+        bad = dict(ac, verdict="WA", infraErrorCode="SQL_WORKER_UNAVAILABLE")
+        with self.assertRaises(ConfigurationError) as ctx:
+            validate_result_v1(bad)
+        self.assertEqual(ctx.exception.code, "ERR_INFRA_VERDICT_CONFLICT")
+
+    def test_http_heartbeat_claim_report_replay_conflict_and_secret_safe_failure(self):
+        seen: list[tuple[str, str, dict]] = []
+        state = {"claim_calls": 0, "result_calls": 0}
+
+        def handler(path, headers, raw):
+            tok = headers.get(TOKEN_HEADER, "")
+            if tok != "tok-sql-v1":
+                return 401, {"error": {"code": "WORKER_AUTH_FAILED"}}
+            body = json.loads(raw.decode("utf-8")) if raw else {}
+            seen.append((path, tok, body))
+            if path == "/internal/judging/heartbeat":
+                return 200, {"ok": True, "freeSlots": body["freeSlots"], "totalSlots": body["totalSlots"]}
+            if path == "/internal/judging/v1/claim":
+                state["claim_calls"] += 1
+                if state["claim_calls"] == 1:
+                    return 204, None
+                if state["claim_calls"] == 4:
+                    return 200, valid_job(schemaVersion="job-v2")
+                return 200, valid_job()
+            if path == "/internal/judging/v1/result":
+                self.assertIn("infraErrorCode", body)
+                state["result_calls"] += 1
+                if body["verdict"] == "WA":
+                    return 409, {"error": {"code": "RESULT_CONFLICT"}}
+                return 200, {"outcome": "ACCEPTED", "idempotentReplay": state["result_calls"] > 1}
+            return 404, {"error": {"code": "NOT_FOUND"}}
+
+        base_url = self._start_server(handler)
+        client = self._client(base_url)
+
+        self.assertTrue(client.heartbeat(1)["ok"])
+        self.assertIsNone(client.run_once(lambda _j: {"verdict": "AC"}))
+
+        res = client.run_once(lambda _j: {"verdict": "AC", "reasonCode": "ACCEPTED", "passed": 3, "total": 3, "timingMs": {"query": 5, "total": 5}})
+        self.assertEqual(res, {"outcome": "ACCEPTED", "idempotentReplay": False})
+
+        # Executor failure maps safely to SE/SQL_WORKER_UNAVAILABLE with zero secret leakage.
+        res_err = client.run_once(lambda _j: (_ for _ in ()).throw(RuntimeError("SECRET_DB_PASSWORD_LEAK")))
+        self.assertEqual(res_err, {"outcome": "ACCEPTED", "idempotentReplay": True})
+        err_payload = [b for p, _, b in seen if p == "/internal/judging/v1/result"][-1]
+        self.assertEqual(err_payload["verdict"], "SE")
+        self.assertEqual(err_payload["infraErrorCode"], "SQL_WORKER_UNAVAILABLE")
+        self.assertNotIn("SECRET_DB_PASSWORD_LEAK", json.dumps(err_payload))
+
+        with self.assertRaises(ConfigurationError) as bad_ver:
+            client.claim_job_v1()
+        self.assertEqual(bad_ver.exception.code, "ERR_UNSUPPORTED_VERSION")
+
+        wa_res = map_sql_result_to_result_v1(valid_job(), {"verdict": "WA", "reasonCode": "ROW_COUNT_MISMATCH", "timingMs": {"total": 2}})
+        with self.assertRaises(SpringBridgeError) as conflict:
+            client.report_result_v1(wa_res)
+        self.assertEqual(conflict.exception.code, "RESULT_CONFLICT")
+        self.assertEqual(conflict.exception.http_status, 409)
+
+        with self.assertRaises(SpringBridgeError) as unauth:
+            self._client(base_url, token="wrong").heartbeat(1)
+        self.assertEqual(unauth.exception.code, "WORKER_AUTH_FAILED")
+        self.assertEqual(unauth.exception.http_status, 401)
+
+
+if __name__ == "__main__":
+    unittest.main()

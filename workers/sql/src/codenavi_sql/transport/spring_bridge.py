@@ -1,0 +1,374 @@
+"""Stdlib-only HTTP bridge connecting Python SQL workers to Spring's /internal/judging/v1/* endpoints."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import json
+import math
+import re
+from typing import Any, Callable
+import urllib.error
+import urllib.parse
+import urllib.request
+
+from ..contracts.errors import ConfigurationError, JudgeError
+
+SCHEMA_VERSION_V1 = "job-v1"
+TOKEN_HEADER = "X-CodeNavi-Worker-Token"
+MAX_SAFE_INT = 9_007_199_254_740_991
+MAX_ENVELOPE_BYTES = 1_048_576
+
+_JOB_REQUIRED = frozenset({
+    "schemaVersion", "jobId", "recordId", "domainId", "attemptId",
+    "generation", "leaseToken", "sequence", "mode", "purpose",
+    "runtimeId", "revisionId",
+})
+_JOB_ALLOWED = _JOB_REQUIRED | {"pillar", "priority", "traceparent", "deadlineAt", "limits"}
+
+_RESULT_REQUIRED = frozenset({
+    "schemaVersion", "jobId", "recordId", "attemptId", "generation",
+    "leaseToken", "sequence", "verdict", "reasonCode", "infraErrorCode",
+    "phaseTimingsMs",
+})
+_RESULT_ALLOWED = _RESULT_REQUIRED | {"domainId", "timeMs", "memoryKiB", "passed", "total"}
+_TIMING_PHASES = ("compile", "run", "check", "cleanup")
+_TIMING_ALLOWED = frozenset(_TIMING_PHASES) | {"total"}
+
+_SQL_RUNTIMES = frozenset({"postgresql", "mysql"})
+_VALID_PURPOSES = frozenset({"run", "submit"})
+_VALID_PRIORITIES = frozenset({1, 5, 10, 50})
+_VALID_VERDICTS = frozenset({"AC", "WA", "CE", "RE", "TLE", "MLE", "OLE", "SE"})
+_INFRA_ERROR_CODES = frozenset({
+    "SANDBOX_TIMEOUT",
+    "CLEANUP_FAILED",
+    "IMAGE_MISSING",
+    "GOJUDGE_UNAVAILABLE",
+    "SQL_WORKER_UNAVAILABLE",
+    "CAPABILITY_UNAVAILABLE",
+})
+_REASON_TO_INFRA = {
+    "SQL_WORKER_UNAVAILABLE": "SQL_WORKER_UNAVAILABLE",
+    "CONTAINER_CONTROL_ERROR": "SQL_WORKER_UNAVAILABLE",
+    "SLOT_CLEANUP_FAILED": "CLEANUP_FAILED",
+    "CLEANUP_FAILED": "CLEANUP_FAILED",
+    "SANDBOX_TIMEOUT": "SANDBOX_TIMEOUT",
+    "SQL_QUERY_TIMEOUT": None,  # Learner query timeout stays TLE/SE without blaming worker infra
+    "IMAGE_MISSING": "IMAGE_MISSING",
+    "CAPABILITY_UNAVAILABLE": "CAPABILITY_UNAVAILABLE",
+    "GOJUDGE_UNAVAILABLE": "GOJUDGE_UNAVAILABLE",
+}
+
+_RE_ID = re.compile(r"^([a-f0-9]{24}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$")
+_RE_DOMAIN = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_.-]*$")
+_RE_TOKEN = re.compile(r"^[a-zA-Z0-9_-]+$")
+_RE_REASON = re.compile(r"^[A-Z][A-Z0-9_]{0,79}$")
+_RE_TRACEPARENT = re.compile(r"^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$")
+_RE_DEADLINE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z$")
+
+
+def _is_safe_int(value: Any, minimum: int = 0) -> bool:
+    return type(value) is int and minimum <= value <= MAX_SAFE_INT
+
+
+def _is_nonneg_number(value: Any) -> bool:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    return math.isfinite(value) and 0.0 <= float(value) <= float(MAX_SAFE_INT)
+
+
+def _round_ms(value: Any) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        return 0.0
+    return round(max(0.0, float(value)), 3)
+
+
+def validate_sql_job_v1(job: Any) -> dict[str, Any]:
+    """Validate a claimed job-v1 envelope strictly for Python SQL execution."""
+    if not isinstance(job, dict):
+        raise ConfigurationError("ERR_INVALID_FIELD")
+    if set(job.keys()) - _JOB_ALLOWED:
+        raise ConfigurationError("ERR_INVALID_FIELD")
+    if job.get("schemaVersion") != SCHEMA_VERSION_V1:
+        raise ConfigurationError("ERR_UNSUPPORTED_VERSION")
+    missing = _JOB_REQUIRED - set(job.keys())
+    if missing:
+        raise ConfigurationError("ERR_INVALID_GENERATION" if "generation" in missing else "ERR_MISSING_FIELD")
+    if not isinstance(job["jobId"], str) or not _RE_ID.fullmatch(job["jobId"]):
+        raise ConfigurationError("ERR_INVALID_FIELD")
+    if not isinstance(job["recordId"], str) or not _RE_ID.fullmatch(job["recordId"]):
+        raise ConfigurationError("ERR_INVALID_FIELD")
+    if not isinstance(job["domainId"], str) or not (1 <= len(job["domainId"]) <= 160) or not _RE_DOMAIN.fullmatch(job["domainId"]):
+        raise ConfigurationError("ERR_INVALID_FIELD")
+    if not isinstance(job["attemptId"], str) or not (16 <= len(job["attemptId"]) <= 128) or not _RE_TOKEN.fullmatch(job["attemptId"]):
+        raise ConfigurationError("ERR_INVALID_FIELD")
+    if not _is_safe_int(job["generation"], minimum=1):
+        raise ConfigurationError("ERR_INVALID_GENERATION")
+    if not isinstance(job["leaseToken"], str) or not (32 <= len(job["leaseToken"]) <= 256) or not _RE_TOKEN.fullmatch(job["leaseToken"]):
+        raise ConfigurationError("ERR_INVALID_FIELD")
+    if not _is_safe_int(job["sequence"], minimum=0):
+        raise ConfigurationError("ERR_INVALID_FIELD")
+    if job["mode"] != "sql_query":
+        raise ConfigurationError("ERR_UNKNOWN_MODE")
+    if "pillar" in job and job["pillar"] != "sql":
+        raise ConfigurationError("ERR_INVALID_FIELD")
+    if job["purpose"] not in _VALID_PURPOSES:
+        raise ConfigurationError("ERR_INVALID_FIELD")
+    if job["runtimeId"] not in _SQL_RUNTIMES:
+        raise ConfigurationError("ERR_INVALID_FIELD")
+    if not isinstance(job["revisionId"], str) or not (1 <= len(job["revisionId"]) <= 128) or not _RE_TOKEN.fullmatch(job["revisionId"]):
+        raise ConfigurationError("ERR_INVALID_FIELD")
+    if "priority" in job and (type(job["priority"]) is not int or job["priority"] not in _VALID_PRIORITIES):
+        raise ConfigurationError("ERR_INVALID_FIELD")
+    if "traceparent" in job and (not isinstance(job["traceparent"], str) or not _RE_TRACEPARENT.fullmatch(job["traceparent"])):
+        raise ConfigurationError("ERR_INVALID_FIELD")
+    if "deadlineAt" in job and (not isinstance(job["deadlineAt"], str) or not _RE_DEADLINE.fullmatch(job["deadlineAt"])):
+        raise ConfigurationError("ERR_INVALID_FIELD")
+    return job
+
+
+def validate_result_v1(res: Any) -> dict[str, Any]:
+    """Validate a ResultEnvelopeV1 payload before sending it to Spring Boot."""
+    if not isinstance(res, dict):
+        raise ConfigurationError("ERR_INVALID_FIELD")
+    if set(res.keys()) - _RESULT_ALLOWED:
+        raise ConfigurationError("ERR_INVALID_FIELD")
+    if res.get("schemaVersion") != SCHEMA_VERSION_V1:
+        raise ConfigurationError("ERR_UNSUPPORTED_VERSION")
+    missing = _RESULT_REQUIRED - set(res.keys())
+    if missing:
+        raise ConfigurationError("ERR_INVALID_GENERATION" if "generation" in missing else "ERR_MISSING_FIELD")
+    if not isinstance(res["jobId"], str) or not _RE_ID.fullmatch(res["jobId"]):
+        raise ConfigurationError("ERR_INVALID_FIELD")
+    if not isinstance(res["recordId"], str) or not _RE_ID.fullmatch(res["recordId"]):
+        raise ConfigurationError("ERR_INVALID_FIELD")
+    if "domainId" in res and (not isinstance(res["domainId"], str) or not _RE_DOMAIN.fullmatch(res["domainId"])):
+        raise ConfigurationError("ERR_INVALID_FIELD")
+    if not isinstance(res["attemptId"], str) or not (16 <= len(res["attemptId"]) <= 128) or not _RE_TOKEN.fullmatch(res["attemptId"]):
+        raise ConfigurationError("ERR_INVALID_FIELD")
+    if not _is_safe_int(res["generation"], minimum=1):
+        raise ConfigurationError("ERR_INVALID_GENERATION")
+    if not isinstance(res["leaseToken"], str) or not (32 <= len(res["leaseToken"]) <= 256) or not _RE_TOKEN.fullmatch(res["leaseToken"]):
+        raise ConfigurationError("ERR_INVALID_FIELD")
+    if not _is_safe_int(res["sequence"], minimum=0):
+        raise ConfigurationError("ERR_INVALID_FIELD")
+    if res["verdict"] not in _VALID_VERDICTS:
+        raise ConfigurationError("ERR_INVALID_FIELD")
+    if not isinstance(res["reasonCode"], str) or not _RE_REASON.fullmatch(res["reasonCode"]):
+        raise ConfigurationError("ERR_INVALID_FIELD")
+    infra = res["infraErrorCode"]
+    if infra is not None:
+        if not isinstance(infra, str) or infra not in _INFRA_ERROR_CODES:
+            raise ConfigurationError("ERR_INVALID_FIELD")
+        if res["verdict"] != "SE":
+            raise ConfigurationError("ERR_INFRA_VERDICT_CONFLICT")
+    timings = res["phaseTimingsMs"]
+    if not isinstance(timings, dict) or set(timings.keys()) - _TIMING_ALLOWED or "total" not in timings:
+        raise ConfigurationError("ERR_INVALID_FIELD")
+    if not _is_nonneg_number(timings["total"]):
+        raise ConfigurationError("ERR_INVALID_FIELD")
+    total_ms = float(timings["total"])
+    for phase in _TIMING_PHASES:
+        if phase in timings:
+            if not _is_nonneg_number(timings[phase]) or float(timings[phase]) > total_ms:
+                raise ConfigurationError("ERR_INVALID_FIELD")
+    for opt in ("timeMs", "memoryKiB"):
+        if opt in res and not _is_nonneg_number(res[opt]):
+            raise ConfigurationError("ERR_INVALID_FIELD")
+    for opt in ("passed", "total"):
+        if opt in res and not _is_safe_int(res[opt], minimum=0):
+            raise ConfigurationError("ERR_INVALID_FIELD")
+    return res
+
+
+def map_sql_result_to_result_v1(job: dict[str, Any], sql_result: dict[str, Any]) -> dict[str, Any]:
+    """Convert codenavi_sql executor output (protocol-v1 shape) into ResultEnvelopeV1."""
+    validated_job = validate_sql_job_v1(job)
+    verdict = str(sql_result.get("verdict") or "SE")
+    raw_reason = str(sql_result.get("reasonCode") or ("ACCEPTED" if verdict == "AC" else "WORKER_FAILURE"))
+    reason_code = raw_reason if _RE_REASON.fullmatch(raw_reason) else "WORKER_FAILURE"
+
+    infra_error_code: str | None = None
+    if verdict == "SE":
+        infra_error_code = _REASON_TO_INFRA.get(reason_code)
+
+    raw_timings = sql_result.get("timingMs") if isinstance(sql_result.get("timingMs"), dict) else {}
+    phase_timings: dict[str, float] = {}
+    if "query" in raw_timings:
+        phase_timings["run"] = _round_ms(raw_timings["query"])
+    if "run" in raw_timings:
+        phase_timings["run"] = _round_ms(raw_timings["run"])
+    if "check" in raw_timings:
+        phase_timings["check"] = _round_ms(raw_timings["check"])
+    if "cleanup" in raw_timings:
+        phase_timings["cleanup"] = _round_ms(raw_timings["cleanup"])
+    raw_total = _round_ms(raw_timings.get("total", 0.0))
+    phase_timings["total"] = round(max([raw_total, *phase_timings.values()]), 3)
+
+    envelope: dict[str, Any] = {
+        "schemaVersion": SCHEMA_VERSION_V1,
+        "jobId": validated_job["jobId"],
+        "recordId": validated_job["recordId"],
+        "attemptId": validated_job["attemptId"],
+        "generation": validated_job["generation"],
+        "leaseToken": validated_job["leaseToken"],
+        "sequence": validated_job["sequence"] + 1,
+        "verdict": verdict,
+        "reasonCode": reason_code,
+        "infraErrorCode": infra_error_code,  # explicitly serialized as null when non-infra
+        "phaseTimingsMs": phase_timings,
+    }
+    if "run" in phase_timings:
+        envelope["timeMs"] = phase_timings["run"]
+    if type(sql_result.get("passed")) is int and sql_result["passed"] >= 0:
+        envelope["passed"] = sql_result["passed"]
+    if type(sql_result.get("total")) is int and sql_result["total"] >= 0:
+        envelope["total"] = sql_result["total"]
+    return validate_result_v1(envelope)
+
+
+class SpringBridgeError(JudgeError):
+    """Typed HTTP error returned by Spring Boot's /internal/judging/* bridge."""
+
+    def __init__(self, code: str, http_status: int) -> None:
+        super().__init__(code, "SE")
+        self.http_status = http_status
+
+
+@dataclass(frozen=True)
+class SpringWorkerConfig:
+    base_url: str
+    token: str
+    worker_id: str
+    capability_key: str
+    executor_version: str
+    runtime_digest: str
+    profile_digest: str = "sha256:unattested"
+    instance_id: str = ""
+    total_slots: int = 1
+    max_allowed_priority: int = 50
+    lease_ttl_seconds: int = 30
+    heartbeat_ttl_seconds: int = 30
+    timeout_seconds: float = 10.0
+
+    def __post_init__(self) -> None:
+        parsed = urllib.parse.urlparse(self.base_url)
+        if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+            raise ValueError("base_url must be an absolute http/https URL")
+        if not self.token.strip():
+            raise ValueError("token is required")
+        if not self.worker_id.strip() or not self.capability_key.strip():
+            raise ValueError("worker_id and capability_key are required")
+        if self.total_slots < 1:
+            raise ValueError("total_slots must be positive")
+
+
+def _error_code_from_body(raw: bytes) -> str:
+    try:
+        parsed = json.loads(raw.decode("utf-8"))
+        err = parsed.get("error") if isinstance(parsed, dict) else None
+        if isinstance(err, dict) and isinstance(err.get("code"), str):
+            return err["code"]
+    except (UnicodeDecodeError, ValueError):
+        pass
+    return "SPRING_BRIDGE_ERROR"
+
+
+class SpringWorkerClient:
+    """Thread-safe stdlib HTTP client for Spring Boot's job-v1 worker bridge."""
+
+    def __init__(self, config: SpringWorkerConfig) -> None:
+        self._cfg = config
+        self._base = config.base_url.rstrip("/")
+        self._instance_id = config.instance_id or config.worker_id
+
+    def _post_json(self, path: str, payload: dict[str, Any]) -> tuple[int, bytes]:
+        raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
+        if len(raw) > MAX_ENVELOPE_BYTES:
+            raise ConfigurationError("ERR_PAYLOAD_TOO_LARGE")
+        req = urllib.request.Request(
+            url=f"{self._base}{path}",
+            data=raw,
+            method="POST",
+            headers={
+                "Content-Type": "application/json",
+                TOKEN_HEADER: self._cfg.token,
+            },
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=self._cfg.timeout_seconds) as resp:
+                return int(resp.status), resp.read(MAX_ENVELOPE_BYTES + 1)
+        except urllib.error.HTTPError as exc:
+            return int(exc.code), exc.read(MAX_ENVELOPE_BYTES + 1)
+
+    def heartbeat(self, free_slots: int) -> dict[str, Any]:
+        status, body = self._post_json(
+            "/internal/judging/heartbeat",
+            {
+                "capabilityKey": self._cfg.capability_key,
+                "instanceId": self._instance_id,
+                "workerId": self._cfg.worker_id,
+                "executorVersion": self._cfg.executor_version,
+                "runtimeDigest": self._cfg.runtime_digest,
+                "profileDigest": self._cfg.profile_digest,
+                "freeSlots": max(0, int(free_slots)),
+                "totalSlots": self._cfg.total_slots,
+                "ttlSeconds": self._cfg.heartbeat_ttl_seconds,
+            },
+        )
+        if status == 401:
+            raise SpringBridgeError("WORKER_AUTH_FAILED", 401)
+        if status != 200:
+            raise SpringBridgeError(_error_code_from_body(body), status)
+        return json.loads(body.decode("utf-8"))
+
+    def claim_job_v1(self) -> dict[str, Any] | None:
+        status, body = self._post_json(
+            "/internal/judging/v1/claim",
+            {
+                "workerId": self._cfg.worker_id,
+                "capabilityKey": self._cfg.capability_key,
+                "executorVersion": self._cfg.executor_version,
+                "runtimeDigest": self._cfg.runtime_digest,
+                "maxAllowedPriority": self._cfg.max_allowed_priority,
+                "leaseTtlSeconds": self._cfg.lease_ttl_seconds,
+            },
+        )
+        if status == 204:
+            return None
+        if status == 401:
+            raise SpringBridgeError("WORKER_AUTH_FAILED", 401)
+        if status != 200:
+            raise SpringBridgeError(_error_code_from_body(body), status)
+        if len(body) > MAX_ENVELOPE_BYTES:
+            raise ConfigurationError("ERR_PAYLOAD_TOO_LARGE")
+        try:
+            job = json.loads(body.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError) as exc:
+            raise ConfigurationError("ERR_INVALID_FIELD") from exc
+        return validate_sql_job_v1(job)
+
+    def report_result_v1(self, result_v1: dict[str, Any]) -> dict[str, Any]:
+        validated = validate_result_v1(result_v1)
+        status, body = self._post_json("/internal/judging/v1/result", validated)
+        if status == 401:
+            raise SpringBridgeError("WORKER_AUTH_FAILED", 401)
+        if status == 409:
+            raise SpringBridgeError(_error_code_from_body(body), 409)
+        if status != 200:
+            raise SpringBridgeError(_error_code_from_body(body), status)
+        parsed = json.loads(body.decode("utf-8")) if body else {"outcome": "ACCEPTED"}
+        return parsed
+
+    def run_once(self, execute_fn: Callable[[dict[str, Any]], dict[str, Any]]) -> dict[str, Any] | None:
+        """Claim one SQL job-v1 envelope, execute safely, and report ResultEnvelopeV1."""
+        job = self.claim_job_v1()
+        if job is None:
+            return None
+        try:
+            raw_result = execute_fn(job)
+            result_v1 = map_sql_result_to_result_v1(job, raw_result)
+        except Exception:  # noqa: BLE001 — never leak driver/exception details to caller
+            result_v1 = map_sql_result_to_result_v1(
+                job,
+                {"verdict": "SE", "reasonCode": "SQL_WORKER_UNAVAILABLE", "timingMs": {"total": 0}},
+            )
+        return self.report_result_v1(result_v1)
