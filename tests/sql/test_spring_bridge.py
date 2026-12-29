@@ -209,6 +209,54 @@ class SpringBridgeTest(unittest.TestCase):
         self.assertEqual(unauth.exception.code, "WORKER_AUTH_FAILED")
         self.assertEqual(unauth.exception.http_status, 401)
 
+    def test_problem_id_lifecycle_compare_timing_and_renew_lease_parity(self):
+        job_with_pid = valid_job(problemId=42)
+        self.assertEqual(validate_sql_job_v1(job_with_pid)["problemId"], 42)
+        for bad_pid in (0, -1, "42", True):
+            with self.assertRaises(ConfigurationError):
+                validate_sql_job_v1(valid_job(problemId=bad_pid))
+
+        canceled = map_sql_result_to_result_v1(
+            job_with_pid,
+            {
+                "verdict": "SE",
+                "lifecycle": "canceled",
+                "reasonCode": "CANCELED",
+                "timingMs": {"query": 5.0, "compare": 1.25, "cleanup": 2.0, "total": 8.25},
+            },
+        )
+        self.assertEqual(canceled["lifecycle"], "canceled")
+        self.assertIsNone(canceled["infraErrorCode"])
+        self.assertEqual(canceled["phaseTimingsMs"]["check"], 1.25)
+
+        seccomp_err = map_sql_result_to_result_v1(
+            job_with_pid,
+            {"verdict": "SE", "reasonCode": "SECCOMP_REQUIRED", "timingMs": {"total": 1.0}},
+        )
+        self.assertEqual(seccomp_err["infraErrorCode"], "CAPABILITY_UNAVAILABLE")
+
+        with self.assertRaises(ConfigurationError):
+            validate_result_v1({**canceled, "lifecycle": "cancelled"})
+
+        def handler(path, headers, raw):
+            if headers.get(TOKEN_HEADER) != "tok-sql-v1":
+                return 401, {"error": {"code": "WORKER_AUTH_FAILED"}}
+            body = json.loads(raw.decode("utf-8"))
+            if path == "/internal/judging/renew":
+                if body["attempt"] == 2:
+                    return 409, {"error": {"code": "LEASE_EXPIRED"}}
+                return 200, {"leaseUntil": "2026-12-29T05:01:00.000Z"}
+            return 404, {"error": {"code": "NOT_FOUND"}}
+
+        base_url = self._start_server(handler)
+        client = self._client(base_url)
+        renewed = client.renew_lease(TASK_ID, 1, LEASE_TOKEN, 60)
+        self.assertEqual(renewed["leaseUntil"], "2026-12-29T05:01:00.000Z")
+        with self.assertRaises(SpringBridgeError) as expired:
+            client.renew_lease(TASK_ID, 2, LEASE_TOKEN, 60)
+        self.assertEqual(expired.exception.code, "LEASE_EXPIRED")
+        self.assertEqual(expired.exception.http_status, 409)
+
 
 if __name__ == "__main__":
     unittest.main()

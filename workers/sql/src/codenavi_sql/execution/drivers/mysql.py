@@ -68,6 +68,7 @@ def execute(slot: Slot, spec: SqlSpec, source: str, cancel: threading.Event) -> 
                 control.execute("SET SESSION time_zone = '+00:00'")
                 control.execute("SET SESSION max_execution_time = %s", (spec.limits.query_ms,))
                 control.execute("SET SESSION innodb_lock_wait_timeout = 1")
+                control.execute("SET SESSION TRANSACTION READ ONLY")
                 control.execute("START TRANSACTION READ ONLY")
             with connection.cursor(pymysql.cursors.SSCursor) as cursor:
                 cursor.execute(source)
@@ -121,7 +122,7 @@ def execute(slot: Slot, spec: SqlSpec, source: str, cancel: threading.Event) -> 
             raise JudgeError("SQL_QUERY_TIMEOUT", "TLE") from None
         if number in {1064, 1149}:
             raise JudgeError("SQL_SYNTAX_ERROR", "RE") from None
-        if number in {1142, 1143, 1227, 1370}:
+        if number in {1044, 1045, 1142, 1143, 1227, 1290, 1370, 1792}:
             raise JudgeError("SQL_PERMISSION_DENIED", "RE") from None
         if number in {2006, 2013, 2002, 2003}:
             if slot.was_oom_killed():

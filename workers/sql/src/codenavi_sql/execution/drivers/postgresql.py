@@ -81,6 +81,8 @@ def provision(slot: Slot, spec: SqlSpec, dataset: dict, cancel: threading.Event)
                         raise JudgeError("CANCELED")
                     author.execute(statement, prepare=True)
                 slot.seed_ms = (time.perf_counter() - seed_start) * 1000
+            admin.execute("REVOKE CREATE, TEMP ON DATABASE codenavi FROM codenavi_candidate")
+            admin.execute("ALTER ROLE codenavi_candidate SET default_transaction_read_only = on")
             admin.execute("GRANT SELECT ON ALL TABLES IN SCHEMA exercise TO codenavi_candidate")
             admin.execute("REVOKE ALL ON ALL SEQUENCES IN SCHEMA exercise FROM PUBLIC, codenavi_candidate")
             return {"dialect": "postgresql", "serverVersion": version, "driverVersion": psycopg.__version__}
@@ -119,7 +121,7 @@ def execute(slot: Slot, spec: SqlSpec, source: str, cancel: threading.Event) -> 
             raise JudgeError("SQL_QUERY_TIMEOUT", "TLE") from None
         if exc.sqlstate == "42601":
             raise JudgeError("SQL_SYNTAX_ERROR", "RE") from None
-        if exc.sqlstate == "42501":
+        if exc.sqlstate in {"42501", "25006"}:
             raise JudgeError("SQL_PERMISSION_DENIED", "RE") from None
         if exc.sqlstate == "53100":
             raise JudgeError("SQL_DISK_SPACE_EXHAUSTED", "SE") from None

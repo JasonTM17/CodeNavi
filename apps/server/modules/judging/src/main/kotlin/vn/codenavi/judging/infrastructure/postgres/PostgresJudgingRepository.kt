@@ -697,7 +697,7 @@ open class PostgresJudgingRepository(
         return jdbc.sql(
             """
             SELECT capability_key, instance_id, worker_id, executor_version, runtime_digest,
-                   free_slots, total_slots, expires_at
+                   profile_digest, free_slots, total_slots, expires_at
             FROM judging.executor_capabilities
             WHERE capability_key = :capKey AND expires_at > :now
             ORDER BY free_slots DESC, instance_id ASC
@@ -713,7 +713,7 @@ open class PostgresJudgingRepository(
         return jdbc.sql(
             """
             SELECT capability_key, instance_id, worker_id, executor_version, runtime_digest,
-                   free_slots, total_slots, expires_at
+                   profile_digest, free_slots, total_slots, expires_at
             FROM judging.executor_capabilities
             WHERE expires_at > :now
             ORDER BY capability_key ASC, free_slots DESC, instance_id ASC
@@ -805,5 +805,6 @@ open class PostgresJudgingRepository(
         freeSlots = rs.getInt("free_slots"),
         totalSlots = rs.getInt("total_slots"),
         expiresAt = rs.getTimestamp("expires_at").toInstant(),
+        profileDigest = rs.getString("profile_digest"),
     )
 }
