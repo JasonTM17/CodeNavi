@@ -488,9 +488,9 @@
     top: 1px;
     right: 1px;
     bottom: 1px;
-    width: 28px;
+    width: 44px;
     border-radius: 0 var(--radius-md) var(--radius-md) 0;
-    background: linear-gradient(to left, var(--panel), transparent);
+    background: linear-gradient(to left, var(--panel) 18%, transparent);
     pointer-events: none;
     opacity: 0;
     transition: opacity var(--dur-1) var(--ease-out);
@@ -2268,7 +2268,7 @@ button.cn-tag {
     }
     .cn-app .cn-catalog .cn-table tbody tr {
         display: grid;
-        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-columns: auto minmax(0, 1fr) auto;
         align-items: center;
         column-gap: var(--space-2);
         row-gap: var(--space-1);
@@ -2292,8 +2292,8 @@ button.cn-tag {
         grid-area: 1 / 1 / 2 / -1;
     }
     .cn-app .cn-catalog .cn-table td:nth-child(3) {
-        grid-area: 2 / 2;
-        justify-self: start;
+        grid-area: 2 / 3;
+        justify-self: end;
     }
     .cn-app .cn-catalog .cn-table tbody tr:hover,
     .cn-app .cn-catalog .cn-table tbody tr:hover td {

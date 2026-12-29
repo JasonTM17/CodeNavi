@@ -88,7 +88,7 @@
         display: flex;
         flex-wrap: nowrap;
         overflow-x: auto;
-        padding-right: var(--space-6);
+        padding-right: 44px;
         scrollbar-width: none;
         -webkit-overflow-scrolling: touch;
     }
